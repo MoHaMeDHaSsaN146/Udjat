@@ -1,0 +1,13 @@
+id: ssti-probe
+category: INPVAL
+trigger:
+  indicator: "endpoint accepts input that appears in a server-rendered template context (e.g. a 'name' field echoed into a page, or a templating engine identified by tech_fingerprint)"
+  context: "any server-side templating engine (Jinja2, Twig, Freemarker, Velocity...)"
+technique: "Submit engine-specific arithmetic/polyglot probes (e.g. {{7*7}}, ${7*7}, #{7*7}) and check whether the response evaluates them instead of echoing them literally"
+tool_hint: "manual probe set in Burp/ZAP, or tplmap for automated detection"
+confidence: medium
+severity: critical
+auto_try: false
+requires_second_confirmation: false
+source: "manual"
+notes: "Stop at confirming evaluation happened — do not escalate the probe toward RCE payloads"

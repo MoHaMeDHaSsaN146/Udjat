@@ -1,0 +1,218 @@
+"""CLI — Phase 2: run recon scans, playbook engine suggests tests. No web UI yet."""
+
+from __future__ import annotations
+
+import argparse
+import logging
+import sys
+
+from app import db
+from app.scan import COLLECTORS, DEFAULT_ORDER, ensure_project, run_scan
+
+logging.basicConfig(
+    level=logging.INFO, format="%(levelname)s %(name)s: %(message)s", stream=sys.stdout
+)
+log = logging.getLogger("udjat")
+
+
+def build_parser() -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(prog="udjat", description="Udjat recon CLI (Phase 2)")
+    p.add_argument("--target", help="domain to scan, e.g. example.com")
+    p.add_argument("--project", default=None, help="project name (default: from target)")
+    p.add_argument(
+        "--collectors", default=",".join(DEFAULT_ORDER),
+        help=f"comma list, or 'all'. known: {sorted(COLLECTORS)} "
+             "(nuclei_scan is active/opt-in, not a default)",
+    )
+    p.add_argument("--list-collectors", action="store_true")
+    p.add_argument("--list-playbooks", action="store_true",
+                   help="validate + list playbooks/*.yaml without scanning")
+    p.add_argument("--resume", type=int, default=None, metavar="SCAN_ID",
+                   help="resume an interrupted scan: skip collectors already "
+                        "marked done for SCAN_ID (needs --project). Re-runs the "
+                        "default set unless --collectors is given explicitly")
+    p.add_argument("--perf-profile", default="balanced",
+                   choices=["low", "balanced", "max"],
+                   help="collectors running at once (default balanced)")
+    p.add_argument("--dry-run", action="store_true",
+                   help="preview scope, tier plan, binaries and ETA — runs nothing, writes nothing")
+    p.add_argument("--nuclei-dast", dest="nuclei_dast", action=argparse.BooleanOptionalAction,
+                   default=None,
+                   help="toggle nuclei DAST template category for this project (needs nuclei_scan selected)")
+    p.add_argument("--nuclei-headless", dest="nuclei_headless",
+                   action=argparse.BooleanOptionalAction, default=None,
+                   help="toggle nuclei headless JS-rendering mode (needs Chromium + nuclei_scan selected)")
+    return p
+
+
+def _print_dry_run(preview: dict) -> None:
+    print(f"[*] dry run — scope ({preview['scope_note']}):")
+    for line in preview["scope_preview"]:
+        print(f"      {line}")
+    print(f"[*] profile {preview['profile']} ({preview['workers']} workers) — "
+          f"ETA ~{preview['eta_total']:.0f}s")
+    for i, tier in enumerate(preview["tiers"]):
+        print(f"    tier {i} (~{preview['tier_etas'][i]:.0f}s): {', '.join(tier)}")
+    missing = [(b["collector"], b["missing"]) for b in preview["binaries"] if b["missing"]]
+    if missing:
+        print("[*] missing binaries (fallbacks will be used):")
+        for cname, bins in missing:
+            print(f"      {cname}: {', '.join(bins)}")
+    else:
+        print("[*] all collector binaries present")
+    print("[*] starts nothing, writes nothing")
+
+
+def _apply_nuclei_opts(project, args) -> None:
+    """Persist explicit --nuclei-dast/--no-... toggles to project_meta.
+
+    Only touches the keys the operator explicitly passed (None = leave
+    unchanged). The collector reads them at scan time; defaults are off.
+    """
+    for flag, key in (("nuclei_dast", "nuclei_dast"),
+                      ("nuclei_headless", "nuclei_headless")):
+        value = getattr(args, flag, None)
+        if value is None:
+            continue
+        try:
+            db.set_meta(project.db_path, key, "1" if value else "0")
+            print(f"[+] {key} = {'on' if value else 'off'} (project setting)")
+        except (OSError, ValueError) as exc:
+            print(f"error: cannot store {key}: {exc}", file=sys.stderr)
+
+
+def _print_suggestions(project, scan_id: int) -> None:
+    rows = db.get_suggestions_for_scan(project.db_path, scan_id)
+    print(f"[*] suggestions: {len(rows)} (status=suggested — nothing executed)")
+    if not rows:
+        return
+    try:
+        from app import playbook_engine
+        lib = {pb.id: pb for pb in playbook_engine.load_playbooks()}
+    except (ImportError, OSError, ValueError) as exc:
+        print(f"    [!] could not reload playbook details: {exc}")
+        lib = {}
+    for i, r in enumerate(rows, 1):
+        pb = lib.get(r["playbook_id"])
+        sev = (pb.severity if pb else "?") or "?"
+        hint = (pb.tool_hint if pb else "") or ""
+        print(f"    {i}. [{sev}] {r['playbook_id']}")
+        print(f"       finding : {r['hostname']} :: {r['finding_value'][:160]}")
+        print(f"       why     : {r['result']}")
+        if hint:
+            print(f"       try     : {hint[:160]}")
+    print("    [i] approval/execution flow arrives in Phase 3 (dashboard).")
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = build_parser().parse_args(argv)
+    from app.scan import PERF_PROFILES
+
+    workers = PERF_PROFILES[args.perf_profile]
+    if args.list_collectors:
+        print("collectors: " + ", ".join(sorted(COLLECTORS)))
+        print("defaults : " + ", ".join(DEFAULT_ORDER))
+        return 0
+    if args.list_playbooks:
+        try:
+            from app import playbook_engine
+        except ImportError as exc:
+            print(f"error: {exc} (pip install -r requirements.txt)", file=sys.stderr)
+            return 1
+        pbs = playbook_engine.load_playbooks()
+        print(f"playbooks: {len(pbs)} valid")
+        for pb in pbs:
+            print(f"  - {pb.id} [{pb.category}/{pb.severity}] auto_try={pb.auto_try}")
+        return 0
+    if args.resume is not None:
+        if not args.project:
+            print("--resume needs --project (which interrupted scan to resume?)",
+                  file=sys.stderr)
+            return 2
+        from app.scheduler import resolve_project
+
+        project = resolve_project(args.project)
+        scan = db.get_scan(project.db_path, args.resume)
+        if scan is None:
+            print(f"error: no scan {args.resume} in project {args.project}",
+                  file=sys.stderr)
+            return 2
+        if scan["status"] != "running":
+            print(f"error: scan {args.resume} is {scan['status']} — resume is only "
+                  f"for interrupted (running) scans; start a fresh scan instead",
+                  file=sys.stderr)
+            return 2
+        done = db.checkpoint_done(project.db_path, args.resume)
+        print(f"[+] resuming scan {args.resume}: skipping {sorted(done) or 'none'}")
+        _apply_nuclei_opts(project, args)
+        # The interrupted scan's original collector set isn't stored anywhere,
+        # so resume with an explicit --collectors if given, else the full
+        # default set — checkpoints skip what's already done either way
+        # (nuclei stays opt-in: DEFAULT_ORDER never contains it).
+        raw_argv = list(argv) if argv is not None else sys.argv[1:]
+        if "--collectors" in raw_argv:
+            resume_collectors = (
+                sorted(COLLECTORS)
+                if args.collectors.strip().lower() == "all"
+                else [c.strip() for c in args.collectors.split(",") if c.strip()]
+            )
+        else:
+            resume_collectors = list(DEFAULT_ORDER)
+        scan_id = run_scan(project, resume_collectors, scan_id=args.resume,
+                           max_workers=workers)
+        _print_suggestions(project, scan_id)
+        return 0
+    if not args.target:
+        print("--target is required (passive recon still needs an operator target)",
+              file=sys.stderr)
+        return 2
+    collectors = (
+        sorted(COLLECTORS)
+        if args.collectors.strip().lower() == "all"
+        else [c.strip() for c in args.collectors.split(",") if c.strip()]
+    )
+    from app.scan import dry_run as _dry_run
+
+    if args.dry_run:
+        project = None
+        target_input = args.target or ""
+        if args.project:
+            from app.config import PROJECTS_DIR as _PD
+            from app.scheduler import resolve_project
+
+            if (_PD / args.project / "project.db").exists():
+                project = resolve_project(args.project)
+                target_input = ""
+        if not target_input and project is None:
+            print("--dry-run needs --target or an existing --project",
+                  file=sys.stderr)
+            return 2
+        preview = _dry_run(target_input, project,
+                           [c for c in collectors if c in COLLECTORS],
+                           profile=args.perf_profile)
+        _print_dry_run(preview)
+        return 0
+    try:
+        project = ensure_project(args.target, args.project)
+    except ValueError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+    print(f"[+] project : {project.name} ({project.project_dir})")
+    print(f"[+] target  : {project.root_target}")
+    print(f"[+] scope   : {project.scope_path} (passive recon — no match needed to run)")
+    print(f"[+] profile : {args.perf_profile}")
+    _apply_nuclei_opts(project, args)
+    scan_id = run_scan(project, collectors, max_workers=workers)
+    n_hosts = db.count_table(project.db_path, "hosts")
+    n_eps = db.count_table(project.db_path, "endpoints")
+    n_tech = db.count_table(project.db_path, "tech_stack")
+    n_find = db.count_table(project.db_path, "findings")
+    print(f"[+] scan {scan_id} done — hosts={n_hosts} endpoints={n_eps} "
+          f"tech={n_tech} findings={n_find}")
+    print(f"[+] db: {project.db_path}")
+    _print_suggestions(project, scan_id)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

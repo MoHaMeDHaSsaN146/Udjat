@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %} — Playbooks{% endblock %}
+{% block body %}
+<h1>Playbook library <span class="muted">operator-curated techniques</span></h1>
+<p><a href="/playbooks/import"><button>Import from write-up</button></a></p>
+<form method="get" action="/playbooks">
+<label>Search: <input name="q" value="{{ q }}" size="24"></label>
+<label>Category: <select name="category"><option value="">all</option>
+{% for c in categories %}<option value="{{ c }}" {% if category == c %}selected{% endif %}>{{ c }}</option>{% endfor %}</select></label>
+<button type="submit">Filter</button>
+</form>
+<table>
+<tr><th>id</th><th>category</th><th>severity</th><th>technique</th><th>auto_try</th></tr>
+{% for pb in playbooks %}
+<tr><td><a href="/playbooks/{{ pb.id }}"><code>{{ pb.id }}</code></a></td>
+<td>{{ pb.category }}</td><td>{{ pb.severity }}</td>
+<td>{{ (pb.technique or "")[:140] }}</td><td>{{ pb.auto_try }}</td></tr>
+{% else %}<tr><td colspan="5" class="muted">no playbooks match</td></tr>
+{% endfor %}
+</table>
+{% if invalid %}
+<h3>Files needing repair (skipped by the engine)</h3>
+<table>
+<tr><th>file</th><th>problem</th></tr>
+{% for name, err in invalid %}
+<tr><td><code>{{ name }}</code></td><td class="muted">{{ err[:300] }}</td></tr>
+{% endfor %}
+</table>
+{% endif %}
+{% endblock %}

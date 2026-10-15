@@ -1,0 +1,12 @@
+id: jwt-alg-none-bypass
+category: AUTHN
+trigger:
+  indicator: "JWT token found in Authorization header or cookie"
+  context: "token-based auth endpoint"
+technique: "Decode the JWT header, change 'alg' to 'none', strip the signature segment, resend, and check whether the server still accepts it"
+tool_hint: "jwt_tool -X a <token>"
+confidence: medium
+severity: high
+auto_try: false
+source: "manual"
+notes: "Confirm the server truly skips signature verification rather than just tolerating a malformed header — false positives are common"

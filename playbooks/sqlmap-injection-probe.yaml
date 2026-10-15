@@ -1,0 +1,13 @@
+id: sqlmap-injection-probe
+category: INPVAL
+trigger:
+  indicator: "endpoint has a query parameter, form field, or JSON body field that reaches a database-backed response"
+  context: "any parameterized endpoint, especially ones discovered via param_discovery"
+technique: "Run sqlmap's detection-only mode against the parameter to confirm whether it's injectable, without proceeding to data extraction"
+tool_hint: "sqlmap -u \"<url>\" --batch --level=1 --risk=1 --technique=BEU"
+confidence: medium
+severity: critical
+auto_try: false
+requires_second_confirmation: false
+source: "manual"
+notes: "Keep --level/--risk low for the initial detection pass — higher levels generate far more requests and are noisier than needed just to confirm a finding"

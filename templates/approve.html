@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %} — Review match {{ match.match_id }}{% endblock %}
+{% block body %}
+<h1>Review suggestion #{{ match.match_id }}</h1>
+<div class="card">
+<p><code>{{ match.playbook_id }}</code>
+{% if pb %}<span class="muted">[{{ pb.category }}/{{ pb.severity }} · confidence {{ pb.confidence }}]</span>{% endif %}</p>
+{% if pb %}
+<p><b>Test:</b> {{ pb.technique }}</p>
+<p><b>How:</b> <code>{{ pb.tool_hint }}</code></p>
+<p class="muted"><b>Notes:</b> {{ pb.notes }}</p>
+{% endif %}
+<p><b>Finding:</b> <code>{{ match.hostname }}</code> — {{ match.finding_value }}</p>
+<p class="muted"><b>Why suggested:</b> {{ match.result }}</p>
+</div>
+{% if match.status != "suggested" %}
+<p>Already decided: <span class="badge {{ match.status }}">{{ match.status }}</span></p>
+{% else %}
+<div class="card">
+<h3>Approve = the tool runs the check itself</h3>
+{% if not automated %}
+<p class="muted">No automated check exists for this playbook yet — approving records your decision and you log a manual verdict below.</p>
+{% elif not fields %}
+<p>Fully automatic — no input needed. Pressing <b>Run check</b> executes the test now (scope-checked, rate-limited, audited).</p>
+{% else %}
+<p> needs one thing from you, then the tool does the checking:</p>
+{% endif %}
+<form method="post" action="/projects/{{ project_name }}/suggestions/{{ match.match_id }}/approve">
+<label>Approved by: <input name="approved_by" value="operator" size="12"></label><br><br>
+{% for fld in fields %}
+{% if fld.kind == "textarea" %}
+<label>{{ fld.label }}{% if fld.required %} *{% endif %}<br><textarea name="{{ fld.name }}" rows="4" cols="70">{{ fld.default }}</textarea></label><br>
+{% if fld.help %}<p class="muted">{{ fld.help }}</p>{% endif %}
+{% elif fld.kind == "checkbox" %}
+<label><input type="checkbox" name="{{ fld.name }}"> <b>{{ fld.label }}</b>{% if fld.required %} *{% endif %}</label><br>
+{% elif fld.kind == "password" %}
+<label>{{ fld.label }}{% if fld.required %} *{% endif %}: <input type="password" name="{{ fld.name }}"></label><br>
+{% if fld.help %}<p class="muted">{{ fld.help }}</p>{% endif %}
+{% else %}
+<label>{{ fld.label }}{% if fld.required %} *{% endif %}: <input name="{{ fld.name }}" value="{{ fld.default }}" {% if fld.kind == "url" %}size="60"{% endif %}></label>
+{% if fld.help %}<span class="muted">{{ fld.help }}</span>{% endif %}<br>
+{% endif %}
+{% endfor %}
+{% if second_confirm %}<p class="muted">This check is credential-adjacent: the checkbox above is a separate, explicit confirmation (Hard Rule 3) and the run stays rate-limited.</p>{% endif %}
+<p><button type="submit">Run check</button></p>
+</form>
+</div>
+<div class="card">
+<h3>…or log a manual verdict</h3>
+<form method="post" action="/projects/{{ project_name }}/suggestions/{{ match.match_id }}/manual">
+<label>Approved by: <input name="approved_by" value="operator" size="12"></label>
+<label>Verdict: <select name="verdict"><option value="confirmed">confirmed</option><option value="not_found">not_found</option><option value="inconclusive">inconclusive</option></select></label><br>
+<label>Note:<br><textarea name="note" rows="2" cols="70"></textarea></label><br>
+<button type="submit">Record manual verdict</button>
+</form>
+</div>
+{% endif %}
+{% endblock %}

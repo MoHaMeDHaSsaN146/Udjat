@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %} — Projects{% endblock %}
+{% block body %}
+<div class="hero">
+<h2>What are we testing today?</h2>
+<p>Paste a domain, URL, IP, or CIDR — Udjat figures out the rest.</p>
+<form method="post" action="/start">
+<input type="text" name="target" placeholder="example.com — or https://staging.example.com/app" required>
+<button type="submit" class="primary">Continue →</button>
+</form>
+</div>
+<h1>Projects</h1>
+<table>
+<tr><th>Project</th><th>Target</th><th>Scans</th><th>Findings</th><th>Suggested</th><th>Last scan</th></tr>
+{% for p in projects %}
+<tr>
+<td><a href="/projects/{{ p.name }}">{{ p.name }}</a></td>
+<td><code>{{ p.target }}</code></td>
+<td>{{ p.scans }}</td><td>{{ p.findings }}</td><td>{{ p.suggested }}</td>
+<td class="muted">{{ p.last_scan or "—" }} ({{ p.last_status or "—" }})</td>
+</tr>
+{% else %}
+<tr><td colspan="6" class="muted">no projects yet — start one above</td></tr>
+{% endfor %}
+</table>
+{% endblock %}

@@ -1,0 +1,156 @@
+"""port_scan: naabu for fast discovery, then nmap -sV for service versions.
+
+Active-ish (noisier than passive enum) → scope.check_or_raise per host FIRST
+(Hard Rule 1); refusals are logged and skipped, never silent. Writes:
+- tech_stack rows (service+version → feeds the cross-project watchlist), and
+- findings rows (category CONFIG, kind open_port).
+CDN-aware: if cdn_detect already fingerprinted the host (tech "cdn:*"), the
+finding says the scanned IP is the CDN edge, not the origin.
+Missing binaries (naabu/nmap) → stdlib connect-scan fallback over common
+ports, clearly sourced as such.
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+import re
+import socket
+from pathlib import Path
+
+from app import db, scope
+from app.collectors import _shell
+from app.models import Finding, Project
+
+log = logging.getLogger(__name__)
+
+MAX_HOSTS = 10
+
+
+def _targets(project: Project) -> list[str]:
+    """Alive hosts first (a dead host's filtered ports just burn timeouts).
+    When liveness is still unknown (same-tier race with live_hosts under the
+    parallel executor), use all known hosts — never silently narrow."""
+    try:
+        summary = db.host_finding_summary(project.db_path)
+    except (OSError, ValueError):
+        summary = []
+    alive = [h["hostname"] for h in summary if h["status"] == "alive"]
+    if alive:
+        return alive[:MAX_HOSTS]
+    return (db.list_hostnames(project.db_path) or [project.root_target])[:MAX_HOSTS]
+# stdlib fallback coverage when naabu is absent (most-targeted ports).
+COMMON_PORTS = [21, 22, 23, 25, 53, 80, 110, 111, 135, 139, 143, 443, 445,
+                993, 995, 1723, 3306, 3389, 5432, 5900, 6379, 8080, 8443,
+                27017, 5000, 8000, 8888, 9200]
+CONNECT_TIMEOUT = 1.0  # open ports answer instantly; filtered ones just burn this
+
+
+def _naabu(hosts: list[str], workdir: Path) -> dict[str, list[int]] | None:
+    """Returns {host: [ports]} or None if naabu is missing."""
+    infile = workdir / "portscan_targets.txt"
+    infile.write_text("\n".join(hosts) + "\n", encoding="utf-8")
+    res = _shell.run(["naabu", "-list", str(infile), "-silent", "-json",
+                      "-top-ports", "100"], timeout=900)
+    if res.missing_binary:
+        log.warning("naabu not on PATH — %s", res.stderr)
+        return None
+    found: dict[str, list[int]] = {}
+    for line in res.stdout.splitlines():
+        if not line.strip():
+            continue
+        try:
+            obj = json.loads(line)
+        except ValueError:
+            continue
+        host = str(obj.get("host", "") or obj.get("ip", "")).lower()
+        port = obj.get("port")
+        if host and isinstance(port, int):
+            found.setdefault(host, []).append(port)
+    return found
+
+
+def _nmap_versions(host: str, ports: list[int]) -> list[tuple[int, str, str]]:
+    """nmap -sV over known-open ports. Returns [(port, service, version)]."""
+    if not ports:
+        return []
+    res = _shell.run(["nmap", "-sV", "--open", "-p", ",".join(map(str, ports)),
+                      host], timeout=600)
+    if res.missing_binary:
+        log.warning("nmap not on PATH — %s", res.stderr)
+        return [(p, "unknown", "") for p in ports]
+    out: list[tuple[int, str, str]] = []
+    for line in res.stdout.splitlines():
+        m = re.match(r"^(\d+)/tcp\s+open\s+(\S+)\s*(.*)$", line.strip())
+        if m:
+            out.append((int(m.group(1)), m.group(2), m.group(3).strip()[:100]))
+    return out or [(p, "unknown", "") for p in ports]
+
+
+def _stdlib_scan(host: str) -> list[int]:
+    import concurrent.futures
+
+    open_ports: list[int] = []
+
+    def probe(port: int) -> int | None:
+        try:
+            with socket.create_connection((host, port), timeout=CONNECT_TIMEOUT):
+                return port
+        except (OSError, socket.timeout):
+            return None
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=16) as pool:
+        for result in pool.map(probe, COMMON_PORTS):
+            if result is not None:
+                open_ports.append(result)
+    return sorted(open_ports)
+
+
+def run(project: Project, workdir: Path) -> list[Finding]:
+    hosts = _targets(project)
+    in_scope: list[str] = []
+    for h in hosts:
+        try:
+            scope.check_or_raise(h, project.project_dir)
+            in_scope.append(h)
+        except PermissionError as exc:
+            log.warning("port_scan refusing out-of-scope host: %s", exc)
+    if not in_scope:
+        return []
+
+    found = _naabu(in_scope, workdir)
+    stdlib = found is None
+    findings: list[Finding] = []
+    for host in in_scope:
+        cdn = next((t for t in db.tech_for_host(project.db_path, host)
+                    if t["software_name"].lower().startswith("cdn:")), None)
+        edge_note = (f" — scanned IP is the {cdn['software_name']} edge, "
+                     f"not the origin" if cdn else "")
+        ports = found.get(host, []) if found is not None else _stdlib_scan(host)
+        if found is not None and ports:
+            services = _nmap_versions(host, ports)
+        else:
+            services = [(p, "unknown", "") for p in ports]
+            if found is not None:
+                log.info("port_scan: naabu found no ports on %s", host)
+        for port, service, version in services:
+            label = f"{service}" + (f" {version}" if version else "")
+            findings.append(Finding(
+                hostname=host, category="CONFIG", kind="open_port",
+                value=f"{host}:{port}/{service}{edge_note}",
+                raw_json=json.dumps({
+                    "host": host, "port": port, "service": service,
+                    "version": version,
+                    "source": "stdlib-connect" if stdlib else "naabu+nmap",
+                    "cdn_edge": bool(cdn)})))
+            if service != "unknown":
+                findings.append(Finding(
+                    hostname=host, category="INFO", kind="tech",
+                    value=f"{service} {version}".strip(),
+                    raw_json=json.dumps({
+                        "software": service, "version": version or None,
+                        "source": "nmap" if not stdlib else "port-guess"})))
+    log.info("port_scan: %d open ports on %d in-scope hosts (stdlib=%s)",
+             len([f for f in findings if f.kind == "open_port"]),
+             len(in_scope), stdlib)
+    return findings

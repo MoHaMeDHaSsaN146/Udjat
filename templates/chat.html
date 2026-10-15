@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %} — Chat{% endblock %}
+{% block body %}
+<h1>Chat <span class="muted">read-only recon assistant</span></h1>
+{% if not llm.configured %}
+<div class="card">
+<h3>Standing by — no model configured</h3>
+<pre>{{ standby or "Set LLM_API_BASE / LLM_MODEL / LLM_API_KEY (key optional for local models), then restart the dashboard." }}</pre>
+<p class="muted">Uses {{ llm.base }} · {{ llm.model }} when configured (Ollama at http://localhost:11434/v1 works and costs nothing). The assistant can only read collected data — never scan, approve, or change anything.</p>
+</div>
+{% endif %}
+<div class="card">
+<form method="post" action="/chat">
+<label>Project context (optional): <input name="project" value="{{ project }}" size="24" placeholder="phase3test"></label><br>
+<label>Question:<br><textarea name="question" rows="4" cols="80" placeholder="Which live hosts do we have? Any KEV alerts?">{{ question }}</textarea></label><br>
+<p><button type="submit" {% if not llm.configured %}disabled title="configure a model first"{% endif %}>Ask</button></p>
+</form>
+</div>
+{% if error and error != "STANDBY" %}<div class="card"><p><b>{{ error }}</b></p></div>{% endif %}
+{% if answer %}
+<div class="card"><h3>Answer</h3><pre class="evidence">{{ answer }}</pre></div>
+{% endif %}
+{% if trace %}
+<div class="card"><h3>Tool trace (what it actually looked at)</h3>
+<table>
+<tr><th>tool</th><th>args</th><th>result preview</th></tr>
+{% for t in trace %}
+<tr><td><code>{{ t.tool }}</code></td><td><code>{{ t.args }}</code></td><td class="muted">{{ t.result_preview[:300] }}</td></tr>
+{% endfor %}
+</table>
+</div>
+{% endif %}
+{% endblock %}

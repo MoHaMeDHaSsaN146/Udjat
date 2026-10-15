@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %} — {% if mode == "draft" %}Review draft{% else %}Edit {{ original_id }}{% endif %}{% endblock %}
+{% block body %}
+<h1>{% if mode == "draft" %}Review draft{% else %}Edit <code>{{ original_id }}</code>{% endif %}</h1>
+{% if source_note %}<p class="muted">{{ source_note }}</p>{% endif %}
+{% if error %}<div class="card"><p><b>Fix this:</b> {{ error }}</p></div>{% endif %}
+<form method="post" action="{% if mode == "draft" %}/playbooks/save-form{% else %}/playbooks/{{ original_id }}/edit{% endif %}">
+{% if mode == "draft" %}
+<label>id (kebab-case): <input name="id" value="{{ vals.id }}" size="40" required></label><br>
+{% endif %}
+<label>Category: <select name="category">
+{% for c in ["INFO","CONFIG","IDENT","AUTHN","AUTHZ","SESS","INPVAL","ERR","CRYPST","BUSLOGIC","CLIENT"] %}
+<option value="{{ c }}" {% if vals.category == c %}selected{% endif %}>{{ c }}</option>{% endfor %}</select></label><br>
+<label>Trigger indicator:<br><textarea name="indicator" rows="2" cols="80" required>{{ vals.indicator }}</textarea></label><br>
+<label>Trigger context:<br><input name="context" value="{{ vals.context }}" size="80"></label><br>
+<label>Technique:<br><textarea name="technique" rows="3" cols="80">{{ vals.technique }}</textarea></label><br>
+<label>Tool hint:<br><input name="tool_hint" value="{{ vals.tool_hint }}" size="80"></label><br>
+<label>Confidence: <select name="confidence">
+{% for c in ["low","medium","high"] %}<option value="{{ c }}" {% if vals.confidence == c %}selected{% endif %}>{{ c }}</option>{% endfor %}</select></label>
+<label>Severity: <select name="severity">
+{% for s in ["info","low","medium","high","critical"] %}<option value="{{ s }}" {% if vals.severity == s %}selected{% endif %}>{{ s }}</option>{% endfor %}</select></label><br>
+<label><input type="checkbox" name="auto_try" {% if vals.auto_try %}checked{% endif %}> auto_try (default off — only you flip this, deliberately)</label><br>
+<label><input type="checkbox" name="requires_second_confirmation" {% if vals.requires_second_confirmation %}checked{% endif %}> requires_second_confirmation (ONLY for credential-related playbooks — adds a separate "are you sure" step at Approve time)</label><br>
+<label>Source: <input name="source" value="{{ vals.source }}" size="60"></label><br>
+<label>Notes:<br><textarea name="notes" rows="3" cols="80">{{ vals.notes }}</textarea></label><br>
+{% if mode == "draft" %}<label><input type="checkbox" name="overwrite"> overwrite if this id already exists</label><br>{% endif %}
+<p><button type="submit">{% if mode == "draft" %}Save playbook{% else %}Save changes{% endif %}</button></p>
+</form>
+{% endblock %}

@@ -1,0 +1,12 @@
+id: otp-rate-limit-check
+category: AUTHN
+trigger:
+  indicator: "a 2FA/OTP entry step is observed"
+  context: "any 2FA flow (SMS, email, or TOTP)"
+technique: "Submit repeated incorrect OTP guesses against the same session/account and confirm whether the server enforces a lockout, delay, or attempt cap"
+tool_hint: "scripted loop against the OTP-verification endpoint, observing status codes/timing per attempt"
+confidence: high
+severity: high
+auto_try: false
+source: "manual"
+notes: "Keep attempt volume low, test only against the operator's own test account"

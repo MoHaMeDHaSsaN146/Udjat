@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %} — Watchlist{% endblock %}
+{% block body %}
+<h1>Watchlist <span class="muted">cross-project CVE / exploit alerts</span></h1>
+<div class="card">
+tracked fingerprints <b>{{ counts.tech }}</b> · unacknowledged <b>{{ counts.unacknowledged }}</b> ·
+actively-exploited (KEV) unack <b>{{ counts.kev_unack }}</b>
+<form class="inline" method="post" action="/watchlist/sync">
+<button type="submit" {% if sync_state.running %}disabled{% endif %}>
+{% if sync_state.running %}Syncing ({{ sync_state.current }}/{{ sync_state.total }} {{ sync_state.label }})…{% else %}Sync now (Exploit-DB + NVD + KEV){% endif %}</button>
+</form>
+{% if sync_state.summary %}<p class="muted">last sync: {{ sync_state.summary }}</p>{% endif %}
+{% if sync_state.error %}<p>sync error: {{ sync_state.error }}</p>{% endif %}
+<span class="muted"><a href="/api/watchlist/status">status JSON</a> ·
+webhook: {% if webhook %}configured{% else %}not set (NOTIFY_WEBHOOK_URL){% endif %}</span>
+</div>
+<p><a href="/watchlist?show=unack">unacknowledged</a> · <a href="/watchlist?show=all">all</a></p>
+{% for project, alerts in grouped.items() %}
+<div class="card">
+<h3><a href="/projects/{{ project }}">{{ project }}</a></h3>
+<table>
+<tr><th></th><th>software</th><th>host</th><th>source</th><th>id</th><th>severity</th><th>title</th><th>found</th><th></th></tr>
+{% for a in alerts %}
+<tr>
+<td>{% if a.is_kev %}<span class="badge confirmed">KEV</span>{% endif %}{% if a.acknowledged %}<span class="badge executed">ack</span>{% endif %}</td>
+<td><code>{{ a.software_name }}{% if a.version %} {{ a.version }}{% endif %}</code></td>
+<td><code>{{ a.host }}</code></td>
+<td>{{ a.source }}</td>
+<td><code>{{ a.identifier }}</code></td>
+<td>{{ a.severity or "—" }}</td>
+<td>{{ (a.title or "")[:160] }}</td>
+<td class="muted">{{ a.found_at[:16] }}</td>
+<td>{% if not a.acknowledged %}<form class="inline" method="post" action="/watchlist/alerts/{{ a.id }}/ack"><button type="submit">Ack</button></form>{% endif %}</td>
+</tr>
+{% endfor %}
+</table>
+</div>
+{% else %}
+<p class="muted">no alerts{% if show != "all" %} — run a scan (fingerprints land here automatically), then Sync{% endif %}</p>
+{% endfor %}
+<details class="card"><summary>tracked fingerprints ({{ tech|length }})</summary>
+<table>
+<tr><th>project</th><th>host</th><th>software</th><th>version</th><th>last checked</th></tr>
+{% for t in tech %}
+<tr><td>{{ t.project_name }}</td><td><code>{{ t.host }}</code></td><td><code>{{ t.software_name }}</code></td><td>{{ t.version or "—" }}</td><td class="muted">{{ t.last_checked or "never" }}</td></tr>
+{% endfor %}
+</table>
+</details>
+{% endblock %}

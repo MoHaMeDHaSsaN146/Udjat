@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %} — Suggestions{% endblock %}
+{% block body %}
+<h1>Suggestions queue <span class="muted">{{ project_name }}</span></h1>
+<p><a href="/projects/{{ project_name }}/suggestions?show=suggested">suggested</a> · <a href="/projects/{{ project_name }}/suggestions?show=all">all (incl. decided)</a></p>
+<table>
+<tr><th>match</th><th>playbook</th><th>finding</th><th>status</th><th>why / result</th><th></th></tr>
+{% for r in rows %}
+<tr>
+<td>{{ r.match_id }}</td>
+<td><code>{{ r.playbook_id }}</code><br><span class="muted">{{ (lib[r.playbook_id].severity if r.playbook_id in lib else "?") }} · {{ (lib[r.playbook_id].category if r.playbook_id in lib else "?") }}</span></td>
+<td><code>{{ r.hostname }}</code><br>{{ r.finding_value[:140] }}</td>
+<td><span class="badge {{ r.status }}">{{ r.status }}</span>{% if r.approved_by %}<br><span class="muted">by {{ r.approved_by }}<br>{{ r.approved_at or "" }}</span>{% endif %}</td>
+<td class="muted">{{ (r.result or "")[:220] }}</td>
+<td>{% if r.status == "suggested" %}
+<a href="/projects/{{ project_name }}/suggestions/{{ r.match_id }}/approve"><button>Review &amp; Approve</button></a>
+<form class="inline" method="post" action="/projects/{{ project_name }}/suggestions/{{ r.match_id }}/reject"><button type="submit">Reject</button></form>
+{% endif %}</td>
+</tr>
+{% else %}
+<tr><td colspan="6" class="muted">queue empty</td></tr>
+{% endfor %}
+</table>
+{% endblock %}

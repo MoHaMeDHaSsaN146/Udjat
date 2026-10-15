@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %} — Screenshots{% endblock %}
+{% block body %}
+<h1>Screenshots <span class="muted">{{ project_name }}</span></h1>
+{% if shots %}
+<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px">
+{% for path in shots %}
+<div class="card">
+<a href="/projects/{{ project_name }}/screenshots/{{ path.split('/')[-1] }}">
+<img src="/projects/{{ project_name }}/screenshots/{{ path.split('/')[-1] }}" alt="{{ path }}" style="width:100%;border:1px solid var(--border);border-radius:6px" loading="lazy">
+</a>
+<p class="muted"><code>{{ path }}</code></p>
+</div>
+{% endfor %}
+</div>
+{% else %}
+<p class="muted">no screenshots yet — run a scan with the <code>screenshot</code> collector (needs gowitness on PATH)</p>
+{% endif %}
+{% endblock %}

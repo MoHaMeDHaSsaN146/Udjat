@@ -1,0 +1,13 @@
+id: graphql-introspection-exposure
+category: CONFIG
+trigger:
+  indicator: "a GraphQL endpoint was confirmed by graphql_detect"
+  context: "any GraphQL API"
+technique: "Confirm whether introspection is enabled in production (full schema dump via a standard introspection query) and whether any mutations are exposed without authentication"
+tool_hint: "graphql-cop <url>, or a manual introspection query in a GraphQL client"
+confidence: high
+severity: medium
+auto_try: false
+requires_second_confirmation: false
+source: "manual"
+notes: "Introspection alone is informational, not critical — severity escalates sharply if unauthenticated mutations are also exposed, note that separately if found"

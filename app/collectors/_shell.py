@@ -1,0 +1,130 @@
+"""The ONLY place subprocess.run may be called. Every collector uses this."""
+
+from __future__ import annotations
+
+import shutil
+import subprocess
+import threading
+import time
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Callable
+
+
+@dataclass
+class ShellResult:
+    returncode: int
+    stdout: str
+    stderr: str
+    timed_out: bool = False
+    missing_binary: str | None = None
+
+
+def which(tool: str) -> str | None:
+    return shutil.which(tool)
+
+
+def run(
+    cmd: list[str],
+    timeout: int = 180,
+    cwd: Path | None = None,
+) -> ShellResult:
+    """Run cmd, capturing output. Missing binary -> structured result, no raise."""
+    if not cmd:
+        raise ValueError("empty command")
+    if which(cmd[0]) is None:
+        return ShellResult(
+            returncode=127,
+            stdout="",
+            stderr=f"binary not found: {cmd[0]} — install it, collector will skip",
+            missing_binary=cmd[0],
+        )
+    try:
+        proc = subprocess.run(
+            cmd,
+            capture_output=True,
+            text=True,
+            timeout=timeout,
+            cwd=str(cwd) if cwd else None,
+        )
+        return ShellResult(
+            returncode=proc.returncode,
+            stdout=proc.stdout or "",
+            stderr=proc.stderr or "",
+        )
+    except subprocess.TimeoutExpired as exc:
+        out = exc.stdout.decode() if isinstance(exc.stdout, bytes) else (exc.stdout or "")
+        err = exc.stderr.decode() if isinstance(exc.stderr, bytes) else (exc.stderr or "")
+        return ShellResult(returncode=124, stdout=out, stderr=err, timed_out=True)
+
+
+def run_streaming(
+    cmd: list[str],
+    on_line: Callable[[str], None] | None = None,
+    timeout: int = 180,
+    cwd: Path | None = None,
+) -> ShellResult:
+    """Same contract as run(), but calls on_line(line) as each stdout line
+    arrives — lets live collectors (subfinder, hakrawler, ffuf -v, ...) push
+    results to the UI the moment the tool prints them, instead of only after
+    the whole process exits. Still returns the full ShellResult at the end
+    (stdout/stderr fully captured) so every existing caller keeps working.
+    on_line failures are swallowed (never kill the scan over a UI hiccup).
+    """
+    if not cmd:
+        raise ValueError("empty command")
+    if which(cmd[0]) is None:
+        return ShellResult(
+            returncode=127, stdout="", stderr=f"binary not found: {cmd[0]} — install it, collector will skip",
+            missing_binary=cmd[0],
+        )
+    try:
+        proc = subprocess.Popen(
+            cmd, cwd=str(cwd) if cwd else None,
+            stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+            text=True, bufsize=1,
+        )
+    except OSError as exc:
+        return ShellResult(returncode=127, stdout="", stderr=str(exc), missing_binary=cmd[0])
+
+    out_lines: list[str] = []
+    err_lines: list[str] = []
+
+    def _pump_stdout() -> None:
+        assert proc.stdout is not None
+        for line in proc.stdout:
+            out_lines.append(line)
+            if on_line is not None:
+                stripped = line.rstrip("\n")
+                if stripped:
+                    try:
+                        on_line(stripped)
+                    except (OSError, ValueError, RuntimeError):
+                        pass
+
+    def _pump_stderr() -> None:
+        assert proc.stderr is not None
+        for line in proc.stderr:
+            err_lines.append(line)
+
+    t_out = threading.Thread(target=_pump_stdout, daemon=True)
+    t_err = threading.Thread(target=_pump_stderr, daemon=True)
+    t_out.start()
+    t_err.start()
+    start = time.monotonic()
+    timed_out = False
+    try:
+        proc.wait(timeout=timeout)
+    except subprocess.TimeoutExpired:
+        timed_out = True
+        proc.kill()
+        try:
+            proc.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            pass  # already killed; returncode stays None -> reported as -1
+    t_out.join(timeout=max(0, timeout - (time.monotonic() - start)) + 2)
+    t_err.join(timeout=2)
+    return ShellResult(
+        returncode=proc.returncode if proc.returncode is not None else -1,
+        stdout="".join(out_lines), stderr="".join(err_lines), timed_out=timed_out,
+    )

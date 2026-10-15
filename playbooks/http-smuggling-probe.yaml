@@ -1,0 +1,13 @@
+id: http-smuggling-probe
+category: CONFIG
+trigger:
+  indicator: "host sits behind a reverse proxy, load balancer, or CDN (confirmed via cdn_detect or server headers) and a second front-end/back-end server pair is identifiable"
+  context: "any architecture with more than one HTTP server in the chain"
+technique: "Send CL.TE / TE.CL probe requests to detect disagreement between the front-end and back-end on request boundaries"
+tool_hint: "smuggler.py, or manual Burp HTTP Request Smuggler extension probes"
+confidence: low
+severity: critical
+auto_try: false
+requires_second_confirmation: false
+source: "manual"
+notes: "High false-positive risk — confirm with more than one probe variant before treating this as a real finding"

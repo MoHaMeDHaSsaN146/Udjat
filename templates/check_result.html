@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %} — Check result{% endblock %}
+{% block body %}
+<h1>Check result <span class="muted">#{{ match.match_id }} {{ match.playbook_id }}</span></h1>
+{% if error %}
+<div class="card"><p>{{ error }}</p></div>
+{% elif manual %}
+<div class="card">
+<p>Manual verdict recorded: <span class="badge {{ manual_verdict }}">{{ manual_verdict }}</span></p>
+{% if manual_note %}<p>{{ manual_note }}</p>{% endif %}
+</div>
+{% elif result %}
+<div class="card">
+<p>Verdict: <span class="badge {{ result.verdict }}">{{ result.verdict }}</span></p>
+<p><b>{{ result.summary }}</b></p>
+<p class="muted">target <code>{{ result.target }}</code> · {{ result.checked_at }}</p>
+{% if result.evidence %}<pre class="evidence">{{ result.evidence }}</pre>{% endif %}
+{% if result.verdict == "confirmed" %}
+<p><b>The issue was verified to actually exist.</b> Next step is yours (retest after fix, escalate in report) — the tool stops at detection.</p>
+{% elif result.verdict == "not_found" %}
+<p>No evidence of the issue with this testing method.</p>
+{% elif result.verdict == "inconclusive" %}
+<p>Could not decide — read the evidence/summary above; it usually names exactly what is missing (a valid token, reachability, more samples).</p>
+{% else %}
+<p>Blocked by a safety rail (most often scope). Nothing was sent.</p>
+{% endif %}
+</div>
+{% endif %}
+<div class="card">
+<p><b>Audit row</b> (status=executed{% if not manual and not error %}, approved by the approver{% endif %}):</p>
+<pre class="evidence">{{ match.result }}</pre>
+</div>
+<p><a href="/projects/{{ project_name }}/suggestions">back to queue</a> · <a href="/projects/{{ project_name }}/suggestions?show=all">all matches</a></p>
+{% endblock %}

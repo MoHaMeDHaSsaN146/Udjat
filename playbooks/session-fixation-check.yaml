@@ -1,0 +1,12 @@
+id: session-fixation-check
+category: SESS
+trigger:
+  indicator: "a session cookie or session-id parameter is set before login"
+  context: "any login flow"
+technique: "Capture the pre-login session identifier, complete a login without letting the server issue a new one, and confirm whether the same identifier stays valid post-authentication"
+tool_hint: "manual Burp/ZAP walkthrough: note the cookie before login, repeat after, diff"
+confidence: medium
+severity: high
+auto_try: false
+source: "manual"
+notes: "Also check whether the app accepts an attacker-supplied session id passed via URL/cookie before the victim ever logs in"

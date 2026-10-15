@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %} — New scan{% endblock %}
+{% block body %}
+<h1>New scan {% if known %}for {{ project_name }}{% else %}(new project: {{ project_name }}){% endif %}</h1>
+<div class="steps"><span><b>1 · Target ✓</b></span><span>→ <b>2 · Scope</b></span><span>→ 3 · Modules → Start</span></div>
+{% if not known %}
+<div class="card"><label>Target (creates the project): <input form="scanform" name="target" value="{{ pre_target }}" size="50" required></label></div>
+{% endif %}
+{% if parsed %}
+<div class="card">
+<p><b>Understood as:</b> {{ parsed.kind }} — <code>{{ parsed.display }}</code></p>
+<p class="muted">{{ parsed.detail }}</p>
+</div>
+{% endif %}
+<form id="scanform" method="post" action="/projects/{{ project_name }}/scan">
+<h3>Step 1 · Scope</h3>
+<label class="radio-card"><input type="radio" name="scope_mode" value="auto" checked onchange="document.getElementById('custombox').style.display='none'">
+<b>Full scan</b> <span class="muted">— everything reachable{% if parsed and parsed.kind in ["domain","url"] %} under {{ parsed.host }}{% endif %} (scope <code>*</code>)</span></label>
+<label class="radio-card"><input type="radio" name="scope_mode" value="custom" onchange="document.getElementById('custombox').style.display=''">
+<b>Custom scope</b> <span class="muted">— you list exactly what is in scope, one per line</span></label>
+<div id="custombox" style="display:none">
+<textarea name="scope_text" rows="6" cols="60" placeholder="example.com&#10;api.example.com&#10;10.0.0.0/24">{% for l in scope_lines %}{{ l }}
+{% endfor %}</textarea>
+<p class="muted">Typing <code>*</code> here is the same as Full scan.</p>
+</div>
+{% if show_subdomains %}
+<h3>Step 2 · Subdomains</h3>
+<div class="card">
+<label><input type="checkbox" name="include_subdomains" value="on" checked
+onchange="document.getElementById('subnote').style.display=this.checked?'':'none'">
+<b>Search all subdomains too</b> <span class="muted">(*.<code>{{ parsed.host.split('.')[-2:]|join('.') }}</code> — runs subdomain + DNS discovery)</span></label>
+<p class="muted" id="subnote">Untick for a single-host scan: discovery collectors are skipped and scope becomes this host only.</p>
+</div>
+{% endif %}
+<h3>Step 3 · Modules</h3>
+{% for c in collectors %}
+<label><input type="checkbox" name="collectors" value="{{ c }}" {% if c in defaults %}checked{% endif %}> <code>{{ c }}</code>{% if c == "nuclei_scan" %} <span class="muted">(active/opt-in — scope-checked per host)</span>{% endif %}{% if c in ["subdomain_enum","dns_enum"] %} <span class="muted">(discovery)</span>{% endif %}</label><br>
+{% endfor %}
+<p><label>Speed: <select name="perf_profile">
+<option value="low">low — 2 at once (quiet)</option>
+<option value="balanced" selected>balanced — 4 at once</option>
+<option value="max">max — 8 at once (your own box)</option>
+</select></label></p>
+<h4>Nuclei options (only used when nuclei_scan is ticked above)</h4>
+<p><label><input type="checkbox" name="nuclei_dast" {% if nuclei_dast %}checked{% endif %}> DAST template category <span class="muted">(dynamic/fuzzing templates alongside static signatures; skipped with a log line if this nuclei build lacks the flag)</span></label><br>
+<label><input type="checkbox" name="nuclei_headless" {% if nuclei_headless %}checked{% endif %}> Headless JS-rendering mode <span class="muted">(needs Chromium/Chrome installed; skipped with a log line if absent)</span></label></p>
+<h3>Step 4 · Directory fuzzing (runs itself after recon)</h3>
+<div class="card">
+<label class="radio-card"><input type="radio" name="fuzz_mode" value="off" checked> <b>Off</b> <span class="muted">— recon only</span></label>
+<label class="radio-card"><input type="radio" name="fuzz_mode" value="full"> <b>Full</b> <span class="muted">— fuzz directories on every in-scope host found (after you pick scope above)</span></label>
+<label class="radio-card"><input type="radio" name="fuzz_mode" value="custom"> <b>Custom</b> <span class="muted">— run your saved modes below (create them on the <a href="/projects/{{ project_name }}/fuzzer">Fuzzer page</a>)</span></label>
+<div>
+<label>Rate for Full mode (req/s): <input name="fuzz_rate" value="20" size="5"></label>
+<label>Approved by: <input name="approved_by" value="operator" size="12"></label>
+</div>
+{% if presets %}
+<p><b>Saved modes:</b></p>
+{% for p in presets %}
+<label><input type="checkbox" name="fuzz_presets" value="{{ p.id }}"> <code>{{ p.name }}</code>
+<span class="muted">{{ p.mode }} · {{ p.rate }}/s · {{ p.target_template }}</span></label><br>
+{% endfor %}
+{% else %}
+<p class="muted">No saved modes yet — <a href="/projects/{{ project_name }}/fuzzer">create one on the Fuzzer page</a> (name it anything, make as many as you like).</p>
+{% endif %}
+</div>
+<p><button type="submit" class="primary">Start scan</button>
+<button type="submit" formaction="/projects/{{ project_name }}/preview">Preview</button></p>
+<p class="muted">Preview shows scope, tier plan, binaries and ETA without starting or writing anything.</p>
+</form>
+{% endblock %}

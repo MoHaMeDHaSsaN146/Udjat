@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %} — Import from write-up{% endblock %}
+{% block body %}
+<h1>Import from write-up</h1>
+{% if not llm.configured %}
+<div class="card">
+<h3>Standing by — no model configured</h3>
+<pre>{{ standby or "Set LLM_API_BASE / LLM_MODEL / LLM_API_KEY (key optional for local models), then restart the dashboard." }}</pre>
+<p class="muted">Uses {{ llm.base }} · {{ llm.model }} when configured. Point it at a free local model (e.g. Ollama at http://localhost:11434/v1) and this feature costs nothing. Everything else in Udjat works without it.</p>
+</div>
+{% endif %}
+<div class="card">
+<h3>1 · Give the write-up (one source is enough)</h3>
+<form method="post" action="/playbooks/import" enctype="multipart/form-data">
+<label>Paste text:<br><textarea name="text" rows="8" cols="80"></textarea></label><br>
+<label>…or upload (.txt/.md/.pdf/.docx): <input type="file" name="file"></label><br>
+<label>…or URL: <input name="url" size="60"></label><br>
+<p><button type="submit" {% if not llm.configured %}disabled title="configure a model first"{% endif %}>Extract playbook</button></p>
+</form>
+</div>
+{% if error and error != "STANDBY" %}
+<div class="card"><h3>2 · Needs a manual fix (nothing was discarded)</h3>
+<p><b>{{ error }}</b></p>
+{% if raw %}<pre class="evidence">{{ raw[:4000] }}</pre>{% endif %}
+<h3>3 · Fix the YAML and save directly</h3>
+<form method="post" action="/playbooks/save-raw">
+<textarea name="raw" rows="16" cols="80">{{ raw }}</textarea><br>
+<label><input type="checkbox" name="overwrite"> overwrite if this id already exists</label>
+<button type="submit">Validate &amp; save</button>
+</form>
+</div>
+{% endif %}
+{% endblock %}

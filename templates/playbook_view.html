@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %} — {{ pb.id }}{% endblock %}
+{% block body %}
+<h1><code>{{ pb.id }}</code> <span class="muted">[{{ pb.category }}/{{ pb.severity }} · {{ pb.confidence }}]</span></h1>
+<div class="card">
+<p><b>Trigger:</b> {{ pb.trigger.indicator }} <span class="muted">({{ pb.trigger.context }})</span></p>
+<p><b>Test:</b> {{ pb.technique }}</p>
+<p><b>How:</b> <code>{{ pb.tool_hint }}</code></p>
+<p><b>Notes:</b> {{ pb.notes }}</p>
+<p class="muted">source: {{ pb.source }} · auto_try: {{ pb.auto_try }} · requires_second_confirmation: {{ pb.requires_second_confirmation }}</p>
+<p><a href="/playbooks/{{ pb.id }}/edit"><button>Edit</button></a></p>
+</div>
+{% endblock %}

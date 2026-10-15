@@ -1,0 +1,13 @@
+id: dalfox-xss-probe
+category: INPVAL
+trigger:
+  indicator: "endpoint reflects a query parameter or form field back into the HTML response"
+  context: "any endpoint with reflected input"
+technique: "Run dalfox against the parameter to confirm whether injected markup survives unescaped (reflected/DOM XSS), stopping at proof of reflection"
+tool_hint: "dalfox url \"<url>\""
+confidence: medium
+severity: high
+auto_try: false
+requires_second_confirmation: false
+source: "manual"
+notes: "A confirmed reflection is the finding — no need to chase a full exploit chain (cookie theft, etc.) to prove the weakness exists"

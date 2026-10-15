@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %} — Findings{% endblock %}
+{% block body %}
+<h1>Findings <span class="muted">{{ project_name }} ({{ total }})</span></h1>
+<form method="get" action="/projects/{{ project_name }}/findings">
+<label>Category: <select name="category"><option value="">all</option>
+{% for c in categories %}<option value="{{ c }}" {% if f.category == c %}selected{% endif %}>{{ c }}</option>{% endfor %}</select></label>
+<label>Kind: <input name="kind" value="{{ f.kind }}" placeholder="live_host, tech, ..." size="14"></label>
+<label>Scan: <select name="scan_id"><option value="">all</option>
+{% for s in scans %}<option value="{{ s.id }}" {% if f.scan_id == s.id|string %}selected{% endif %}>#{{ s.id }} {{ s.started_at[:16] }}</option>{% endfor %}</select></label>
+<label>Search: <input name="q" value="{{ f.q }}" size="18"></label>
+<button type="submit">Filter</button>
+</form>
+{% for host, g in grouped.items() %}
+<div class="card">
+<h3><code>{{ host }}</code></h3>
+{% if g.endpoints %}
+<p class="muted">endpoints ({{ g.endpoints|length }}): {% for e in g.endpoints[:30] %}<code>{{ e.path }}</code>{% if not loop.last %}, {% endif %}{% endfor %}{% if g.endpoints|length > 30 %}…{% endif %}</p>
+{% endif %}
+<table>
+<tr><th>scan</th><th>kind</th><th>category</th><th>value</th></tr>
+{% for r in g.rows %}
+<tr><td>{{ r.scan_id }}</td><td>{{ r.kind }}</td><td>{{ r.category }}</td><td>{{ r.value[:220] }}{% if r.endpoint_path %} <span class="muted">({{ r.endpoint_path }})</span>{% endif %}</td></tr>
+{% endfor %}
+</table>
+</div>
+{% else %}
+<p class="muted">no findings match</p>
+{% endfor %}
+{% endblock %}

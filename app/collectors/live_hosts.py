@@ -1,0 +1,123 @@
+"""live_hosts: httpx first, pure-Python HTTP fallback.
+
+Reads hostnames already in project.db (written by subdomain_enum),
+probes them, returns list[Finding(kind=live_host)]. scan.py flips
+hosts.status from these findings.
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+import re
+import urllib.request
+from pathlib import Path
+
+from app import db
+from app.collectors import _shell
+from app.models import Finding, Project
+
+log = logging.getLogger(__name__)
+_TITLE_RE = re.compile(r"<title[^>]*>(.*?)</title>", re.IGNORECASE | re.DOTALL)
+
+
+def _via_httpx(hosts: list[str], workdir: Path) -> list[Finding] | None:
+    infile = workdir / "live_hosts_input.txt"
+    infile.write_text("\n".join(hosts) + "\n", encoding="utf-8")
+    res = _shell.run(
+        ["httpx", "-l", str(infile), "-silent", "-json",
+         "-status-code", "-title", "-tech-detect", "-follow-redirects"],
+        timeout=600,
+    )
+    if res.missing_binary:
+        log.warning("httpx not on PATH — %s", res.stderr)
+        return None
+    findings: list[Finding] = []
+    for line in res.stdout.splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        try:
+            obj = json.loads(line)
+        except ValueError:
+            continue
+        host = str(obj.get("host", "") or obj.get("input", "")).lower()
+        if not host:
+            continue
+        code = obj.get("status_code", "")
+        title = str(obj.get("title", "") or "")[:200]
+        tech = obj.get("tech", [])
+        raw = json.dumps(obj)[:4000]
+        findings.append(
+            Finding(
+                hostname=host, category="INFO", kind="live_host",
+                value=f"{host} [{code}] {title}".strip(), raw_json=raw,
+            )
+        )
+        for t in tech if isinstance(tech, list) else []:
+            findings.append(
+                Finding(hostname=host, category="INFO", kind="tech",
+                        value=str(t)[:200],
+                        raw_json=json.dumps({"software": str(t), "source": "httpx"}))
+            )
+    return findings
+
+
+def _fetch(url: str) -> tuple[int, str, str]:
+    """Returns (status, server_header, title). Raises OSError/ValueError on fail."""
+    req = urllib.request.Request(
+        url, headers={"User-Agent": "Mozilla/5.0 (Udjat phase1)"}
+    )
+    with urllib.request.urlopen(req, timeout=12) as resp:
+        body = resp.read(300_000).decode("utf-8", "replace")
+        server = resp.headers.get("Server", "")
+        m = _TITLE_RE.search(body)
+        title = (m.group(1).strip()[:200] if m else "")
+        return resp.status, server, " ".join(title.split())
+
+
+def _via_python(hosts: list[str]) -> list[Finding]:
+    findings: list[Finding] = []
+    for host in hosts:
+        probed = False
+        for scheme in ("https", "http"):
+            url = f"{scheme}://{host}"
+            try:
+                code, server, title = _fetch(url)
+            except (OSError, ValueError, TimeoutError) as exc:
+                log.debug("probe %s failed: %s", url, exc)
+                continue
+            probed = True
+            raw = json.dumps({"url": url, "status": code, "server": server, "title": title})
+            findings.append(
+                Finding(
+                    hostname=host, category="INFO", kind="live_host",
+                    value=f"{host} [{code}] {title}".strip(), raw_json=raw,
+                )
+            )
+            if server:
+                findings.append(
+                    Finding(hostname=host, category="INFO", kind="tech",
+                            value=f"server-header: {server}"[:200],
+                            raw_json=json.dumps({"software": server, "source": "banner-grab"}))
+                )
+            break  # https worked — no need to try http
+        if not probed:
+            log.debug("host looks dead: %s", host)
+    return findings
+
+
+def run(project: Project, workdir: Path) -> list[Finding]:
+    hosts = db.list_hostnames(project.db_path)
+    if not hosts:
+        hosts = [project.root_target]
+    log.info("live_hosts: probing %d hostnames", len(hosts))
+
+    findings = _via_httpx(hosts, workdir)
+    if findings is None:
+        log.info("httpx missing — Python fallback probe")
+        findings = _via_python(hosts)
+
+    alive = {f.hostname for f in findings if f.kind == "live_host"}
+    log.info("live_hosts: %d alive of %d probed", len(alive), len(hosts))
+    return findings

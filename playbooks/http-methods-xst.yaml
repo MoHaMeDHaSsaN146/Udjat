@@ -1,0 +1,12 @@
+id: http-methods-xst
+category: CONFIG
+trigger:
+  indicator: "live host responds to OPTIONS"
+  context: "any web server"
+technique: "Enumerate allowed methods via OPTIONS, then specifically check whether TRACE is enabled (cross-site tracing / XST risk) and whether PUT/DELETE are unexpectedly open"
+tool_hint: "curl -X OPTIONS http://<target> -i ; curl -X TRACE http://<target> -i"
+confidence: high
+severity: medium
+auto_try: false
+source: "manual"
+notes: "TRACE alone is low-impact — dangerous only combined with another flaw. Flag, don't over-rate it alone."

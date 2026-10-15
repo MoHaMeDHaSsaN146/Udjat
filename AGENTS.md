@@ -1,0 +1,1272 @@
+# AGENTS.md
+## Project overview
+
+You are building **Udjat** (working codename — rename freely) — a recon-focused penetration-testing automation framework for a single operator, built around:
+
+1. A **playbook engine**: fixed-schema YAML entries that match against recon findings and *suggest* a testing technique — never auto-executes without operator approval.
+2. A **write-up ingestion pipeline**: operator pastes/uploads a pentest write-up → an LLM call extracts it into a playbook YAML using a fixed prompt → operator reviews and saves it → the library grows over time.
+3. A **full web dashboard** for running scans, reviewing findings, approving suggested tests, browsing the playbook library, visualizing the attack surface, fuzzing, and chatting with an AI that can query the collected data.
+4. **Project isolation with a cross-project watchlist**: every target is its own self-contained project, but a lightweight global index tracks every piece of software+version ever fingerprinted across all projects, so a newly published CVE/exploit for something seen months ago on an old project still reaches the operator.
+5. Everything core to the tool (recon, playbook matching, the attack-surface graph, exploit-db/CVE sync, fuzzing) runs on **free, local, open-source tooling with zero ongoing cost**. The only components that can ever cost money are the two LLM-dependent features (write-up ingestion, AI chat) — both optional, both behind one config the operator controls, and both able to point at a free local model instead of a paid API.
+
+Read this whole file before writing any code. Build in the phases listed near the end, **one phase at a time, stopping to check in with the operator after each one** — see "Working across sessions" below.
+
+## Hard rules — never violate these, no matter what else you're asked to optimize for
+
+1. **Scope enforcement is mandatory.** Every target must be checked against a `.scope` file before any *active* test runs (anything beyond passive recon — i.e. anything that becomes a `playbook_matches` execution). If a target isn't listed, refuse and log it. Never skip this silently.
+2. **`auto_try` defaults to `false` on every playbook, always.** The engine may *suggest* a matched playbook. It may only *execute* it if the operator explicitly approves that specific match, or has deliberately flipped `auto_try: true` on that one playbook file themselves.
+3. **No credential spraying without a second, explicit confirmation**, separate from the normal suggestion-approval flow, and always rate-limited.
+4. **The fuzzing module is always rate-limited** (see Fast fuzzing module below) — default to a conservative requests/second cap; the operator can raise it, but the default must never be "as fast as possible."
+5. **Every executed active test (including fuzzing runs) is logged**: target, playbook/job id, timestamp, who approved it, result. This is the operator's audit trail, not optional telemetry.
+6. Passive recon does not require a scope-file match to *run*, but always requires an operator-supplied target — never scan opportunistically, and never silently follow a discovered link onto a different root domain without flagging it as a new, unconfirmed asset first.
+7. Playbook `technique` / `notes` / `tool_hint` fields, and anything the fuzzing module stores as a "payload", describe **testing and detection methodology** — confirming whether a weakness exists — never multi-step exploitation chains or anything beyond what's needed to prove a finding.
+
+## Tech stack and why
+
+- **Orchestrator / backend: Python 3.11+, FastAPI.** Async, native WebSocket support (live scan progress, live fuzz progress), and the easiest path for the LLM-calling features. Pydantic for every schema.
+- **Database: SQLite, one file per project** (see Project isolation below) **plus one small global file.** Zero-ops, portable, and a project folder can be zipped/archived/deleted independently of every other project.
+- **Recon tools: shelled out as subprocesses, never reimplemented.** subfinder, httpx, dnsx, naabu, hakrawler, nuclei, gowitness, ffuf — fast, maintained Go binaries. Python's job is sequencing, parsing, and deciding what happens next, exactly like reconFTW/Osmedeus.
+- **Frontend: server-rendered Jinja2 + HTMX** for most pages, plus **vis-network** (MIT-licensed, loaded from a single CDN `<script>` tag, nothing to build) just for the one attack-surface-graph page — the only page that genuinely needs a JS visualization library. Skip a full SPA pipeline; it's extra moving parts a single build pass is less likely to get right end to end.
+- **LLM calls** (write-up ingestion + AI chat — the *only* two features with any possible cost): one unified config, `LLM_API_BASE` / `LLM_API_KEY` / `LLM_MODEL` env vars, OpenAI-compatible endpoint. Leaving these unset simply disables both features — the rest of the tool works fully without them. Pointing them at a local free model (e.g. an Ollama endpoint) makes these features free too.
+- **AI access to the tool's own data: an MCP server**, not a bespoke protocol. See "AI access layer" below — it's free, it's self-documenting (which is exactly the "guide file" you asked for), and it means Claude Desktop, Claude Code, OpenCode, or the in-dashboard chat can all use the exact same tool definitions.
+
+## Project isolation & the cross-project watchlist
+
+Every target the operator scans is a **project**, stored completely self-contained:
+
+```
+projects/
+└── <project_name>/
+    ├── project.db            # SQLite — everything about this project only
+    └── runs/
+        └── <timestamp>/      # raw collector output + run.log for one scan
+```
+
+A project folder can be copied, zipped, archived, or deleted without touching any other project.
+
+Separately, at the repository root, one small **global** database tracks only what's needed to answer "has anything new come out for software I've seen before, on *any* past engagement":
+
+```
+watchlist/
+└── watchlist.db              # global, tiny — just tech fingerprints + alerts
+```
+
+At the end of every scan, the backend upserts that scan's `tech_stack` rows into `watchlist.db`'s `tech_watchlist` table, tagged with the project name they came from. A separate sync job (see next section) checks this global table against new CVEs/exploits — *not* against any one project's full data — so checking for new vulnerabilities never requires opening every project's database.
+
+## Data model — per project (`project.db`)
+
+```sql
+CREATE TABLE project_meta (key TEXT PRIMARY KEY, value TEXT);
+-- holds: name, root_target, created_at
+
+CREATE TABLE scans (
+  id INTEGER PRIMARY KEY,
+  started_at TEXT NOT NULL,
+  finished_at TEXT,
+  status TEXT NOT NULL                 -- running | done | failed
+);
+
+CREATE TABLE hosts (
+  id INTEGER PRIMARY KEY,
+  hostname TEXT NOT NULL UNIQUE,       -- e.g. api.target.com
+  parent_domain TEXT NOT NULL,         -- e.g. target.com
+  is_root BOOLEAN DEFAULT 0,
+  status TEXT,                         -- alive | dead | unknown (from httpx)
+  first_seen_scan_id INTEGER REFERENCES scans(id),
+  last_seen_scan_id INTEGER REFERENCES scans(id)
+);
+
+CREATE TABLE endpoints (                -- "كل صب دومين الدايرز بتوعه": every dir/path belongs to its host
+  id INTEGER PRIMARY KEY,
+  host_id INTEGER REFERENCES hosts(id),
+  path TEXT NOT NULL,                  -- /api/v1/users, /admin, ...
+  method TEXT,
+  source TEXT,                         -- hakrawler | dir_bruteforce | manual
+  first_seen_scan_id INTEGER REFERENCES scans(id),
+  last_seen_scan_id INTEGER REFERENCES scans(id)
+);
+
+CREATE TABLE tech_stack (
+  id INTEGER PRIMARY KEY,
+  host_id INTEGER REFERENCES hosts(id),
+  software_name TEXT NOT NULL,         -- "nginx", "WordPress", "OpenSSL"...
+  version TEXT,
+  cpe TEXT,                            -- NVD-style CPE if resolvable
+  detection_source TEXT,               -- httpx | wappalyzer | banner-grab | manual
+  detected_at TEXT NOT NULL
+);
+
+CREATE TABLE findings (
+  id INTEGER PRIMARY KEY,
+  scan_id INTEGER REFERENCES scans(id),
+  host_id INTEGER REFERENCES hosts(id),
+  endpoint_id INTEGER REFERENCES endpoints(id),   -- nullable
+  category TEXT NOT NULL,              -- WSTG category, see below
+  kind TEXT NOT NULL,                  -- subdomain | js_secret | bucket | ...
+  value TEXT NOT NULL,
+  raw_json TEXT,
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE relationships (            -- feeds the attack-surface graph
+  id INTEGER PRIMARY KEY,
+  source_host_id INTEGER REFERENCES hosts(id),
+  target_host_id INTEGER REFERENCES hosts(id),
+  relation_kind TEXT NOT NULL,          -- calls_api | links_to | cors_allows
+  evidence TEXT,                        -- the JS file / page this was seen in
+  scan_id INTEGER REFERENCES scans(id)
+);
+
+CREATE TABLE playbook_matches (
+  id INTEGER PRIMARY KEY,
+  finding_id INTEGER REFERENCES findings(id),
+  playbook_id TEXT NOT NULL,
+  status TEXT NOT NULL,                 -- suggested | approved | rejected | executed
+  approved_by TEXT,
+  approved_at TEXT,
+  result TEXT
+);
+
+CREATE TABLE scan_diffs (
+  id INTEGER PRIMARY KEY,
+  finding_value TEXT NOT NULL,
+  change_type TEXT NOT NULL,            -- new | changed | gone
+  detected_at TEXT NOT NULL
+);
+```
+
+`category` everywhere uses the **OWASP WSTG test categories** — the one fixed taxonomy shared by findings, playbooks, and the final report:
+`INFO, CONFIG, IDENT, AUTHN, AUTHZ, SESS, INPVAL, ERR, CRYPST, BUSLOGIC, CLIENT`
+
+## Data model — global (`watchlist/watchlist.db`)
+
+```sql
+CREATE TABLE tech_watchlist (
+  id INTEGER PRIMARY KEY,
+  project_name TEXT NOT NULL,
+  host TEXT NOT NULL,
+  software_name TEXT NOT NULL,
+  version TEXT,
+  cpe TEXT,
+  first_seen TEXT NOT NULL,
+  last_checked TEXT
+);
+
+CREATE TABLE alerts (
+  id INTEGER PRIMARY KEY,
+  tech_watchlist_id INTEGER REFERENCES tech_watchlist(id),
+  source TEXT NOT NULL,                 -- nvd | exploitdb | kev
+  identifier TEXT NOT NULL,             -- CVE id or EDB-ID
+  title TEXT,
+  severity TEXT,
+  is_kev BOOLEAN DEFAULT 0,             -- true = CISA-confirmed actively exploited in the wild
+  found_at TEXT NOT NULL,
+  acknowledged BOOLEAN DEFAULT 0
+);
+```
+
+## Exploit-DB / NVD / CISA KEV sync module
+
+`app/watchlist/sync.py`, runs on a schedule (e.g. daily) or on demand from the dashboard:
+
+1. **searchsploit** (local, free, offline-capable): `searchsploit -u` to refresh the local Exploit-DB copy, then for each row in `tech_watchlist`, `searchsploit "<software_name> <version>"` — it already does version-range matching. Any hit → new `alerts` row, `source: exploitdb`.
+2. **NVD CVE API 2.0** (`https://services.nvd.nist.gov/rest/json/cves/2.0`, free, no key required — a free key just raises the rate limit from 5 to 50 requests/30s): query by CPE where you have one, else by keyword (software name). Poll using the `lastModDays` style window so you only ever ask "what's new since I last checked," not the whole database. Any match against a `tech_watchlist` row → new `alerts` row, `source: nvd`.
+3. **CISA KEV catalog** (free, no key, the list of vulnerabilities confirmed to be *actively exploited in the wild*): cross-reference every CVE id you already matched via NVD against KEV. If it's in KEV, set `is_kev = true` on that alert — this is the signal that should actually interrupt the operator, since it means the bug isn't just theoretical.
+4. Surface unacknowledged `alerts` (especially `is_kev = true` ones) on a dedicated dashboard **Watchlist / Alerts** page, and optionally through the notification webhook — grouped by `project_name`, so the operator immediately knows *which* old engagement is now worth a second look.
+
+This module needs no AI, no manual curation, and nothing that isn't free — it's pure data matching.
+
+## Attack-surface graph
+
+The dashboard's **Graph** page answers "who talks to whom" for one project, rendered with **vis-network** (one CDN `<script>` tag, nothing else to install):
+
+- **Nodes** = `hosts` (and optionally `endpoints` for a more detailed view), colored by WSTG category of their worst finding or by live/dead status.
+- **Edges** = `relationships` rows.
+
+Populate `relationships` during the crawl/JS-analysis step (`app/collectors/crawler.py` and a small JS-scanning helper): scan every crawled JS file and page for patterns like `fetch("https://...")`, `axios.get(...)`, hardcoded base URLs, and any `Access-Control-Allow-Origin` response header — each is one `relationships` row (source = the host serving that JS/page, target = the host being called, `relation_kind` set accordingly). This needs no LLM call — it's pattern matching over already-collected text.
+
+## Gap-fill collectors (added after comparing against reconFTW / Axiom / Osmedeus)
+
+Four real gaps identified by comparing this spec against established recon frameworks — these are missing capability, not deliberate scope differences, so add them as first-class collectors:
+
+- **`app/collectors/port_scan.py`** — `naabu` for fast port discovery, then `nmap -sV` on whatever naabu finds open for service/version fingerprinting. Writes to both `tech_stack` (service+version, feeding the cross-project watchlist same as any other fingerprint) and `findings` (category `CONFIG`). Respect Hard Rule 1 like any active-ish step (naabu/nmap are noisier than passive DNS/subdomain enum) — check scope before scanning.
+- **`app/collectors/graphql_detect.py`** — probe common paths (`/graphql`, `/api/graphql`, `/graphiql`, `/v1/graphql`, etc.) on every discovered host, confirm via an introspection query, write a `findings` row (category `CONFIG`) when one responds. This is detection only — do not attempt a full schema dump or mutation testing here, that becomes a playbook suggestion (`graphql-introspection-exposure`, below).
+- **`app/collectors/cdn_detect.py`** — check response headers (`CF-Ray`, `X-Served-By`, `X-Akamai-*`, `Via`...) and known CDN IP ranges against each host. Write a `tech_stack` row (`software_name: "cdn:<provider>"`). Other collectors should read this before running: if a host is CDN-fronted, `port_scan` should flag that the scanned IP is the CDN edge, not the origin, rather than silently reporting CDN infrastructure as if it were the target's own server.
+- **`app/collectors/param_discovery.py`** — `arjun` against discovered endpoints to find hidden/unlinked parameters, written as `endpoints` rows (`source: param_discovery`) so the Fuzzer module has real targets to aim at instead of only what the crawler happened to find linked.
+
+## Scan resumption & scheduling
+
+Two practical gaps, both missing from the current design:
+
+- **Resumption/checkpoint.** Add a `scan_checkpoints` table to `project.db` (`scan_id`, `collector_name`, `status`, `finished_at`). Each collector marks itself done here as it finishes. If a scan process is interrupted and re-started against the same `scan_id`, `scan.py` must skip any collector already marked done and resume with the rest — never silently restart from zero on a long scan.
+- **Scheduled re-scanning.** A project can have an optional `schedule` field in `project_meta` (`off` / `daily` / `weekly`). A small background loop (APScheduler, or even a plain `while True` + `sleep` in its own thread is fine for a single-operator tool — don't over-engineer this) checks due projects and kicks off a new scan automatically, which then flows into the existing diff logic (`scan_diffs`) and the watchlist sync exactly like a manually-triggered scan.
+
+## Fast fuzzing module (Intruder-style)
+
+`app/fuzzer/` wraps **ffuf** (already Go, already fast — this directly satisfies "not slow"):
+
+- **Wordlist manager**: operator can select *multiple* wordlists for one job; the manager merges and deduplicates them (`sort -u` equivalent) before handing them to ffuf, so the operator never preps a combined list by hand.
+- **Payload library by vulnerability class**: `wordlists/xss/`, `wordlists/sqli/`, `wordlists/lfi/`, `wordlists/dirs/`, `wordlists/params/` — seed this folder from **SecLists** (free, the de-facto standard collection, almost certainly already on a Kali box or one `apt install seclists` away) so there's real coverage on day one, not empty folders.
+- **Attack modes map directly onto ffuf's own multi-position support** — don't reinvent Burp's Sniper/Pitchfork/Cluster-bomb concepts from scratch, just expose ffuf's existing `-w list1:KW1 -w list2:KW2` (cluster-bomb-style, every combination) and single-position modes through the dashboard UI.
+- A **Fuzzer** dashboard page: pick target + position(s), pick wordlist(s), pick rate limit (defaults conservative — Hard Rule 4), run, see live hits via WebSocket. Interesting hits become `findings` rows like everything else, which the playbook engine can then match against too.
+
+## AI access layer (optional, zero cost unless you choose otherwise)
+
+Two things share one implementation:
+
+1. **`app/tools.py`** — plain Python functions with clear docstrings: `query_findings(project, category=None)`, `query_playbooks(query=None)`, `get_project_summary(project)`, `search_exploits(software, version)`, `get_graph(project)`, etc. Read-only. This is the single source of truth for "what data can an AI pull from this program" — write it once.
+2. **`app/mcp_server.py`** — a thin MCP (Model Context Protocol) wrapper exposing every function in `tools.py` as an MCP tool. This *is* the "guide file for how the AI works and takes information from the program" you asked for — MCP tool definitions are self-describing (name, description, schema), so any MCP-aware client (Claude Desktop, Claude Code, OpenCode, or anything else that speaks MCP) can connect to it with no separate documentation to write or keep in sync. It's a free, open protocol — no cost to implement or run.
+
+The dashboard's **Chat** page is a thin layer on top of the same `tools.py`: it sends the operator's question plus the `tools.py` function signatures as OpenAI-style function-calling tools to whatever's configured in `LLM_API_BASE`/`LLM_API_KEY`/`LLM_MODEL`, executes whichever functions the model calls, and shows the answer. Since it's read-only against `tools.py`, the chat feature can never itself trigger an active test — it can only look at data that already exists.
+
+(For reference/validation that this general direction is sound: open-source attack-surface-management projects like **OASM** and **CISOToolbox/Surface** already ship almost exactly this pattern — NVD + CISA KEV syncing, an attack-surface graph, and an MCP server for AI querying — which is good confirmation this is a well-trodden, sensible design, not a shot in the dark.)
+
+## Write-up ingestion pipeline
+
+`app/ingestion/extractor.py`:
+
+1. Accepts raw text — pasted, uploaded (.txt/.pdf/.docx), or a URL.
+2. Sends it to the configured LLM (same `LLM_API_BASE`/`LLM_API_KEY`/`LLM_MODEL` as the chat feature) with the fixed prompt in `prompts.py` below, asking for *only* the Playbook YAML fields.
+3. Parses the response as YAML, validates against the Playbook schema.
+4. On validation failure: show the raw error to the operator for a manual fix — never silently discard.
+5. On success: show it as a **draft**, not yet saved.
+6. Operator edits if needed, clicks Save → written to `playbooks/<id>.yaml`.
+
+Extraction prompt — put this verbatim in `prompts.py`:
+
+```
+You are extracting a structured testing-technique record from a penetration-test write-up.
+Read the write-up below and output ONLY a YAML object with exactly these fields, no other text:
+id, category, trigger.indicator, trigger.context, technique, tool_hint, confidence, severity, source, notes.
+category must be one of: INFO, CONFIG, IDENT, AUTHN, AUTHZ, SESS, INPVAL, ERR, CRYPST, BUSLOGIC, CLIENT.
+Keep "technique" and "notes" strictly descriptive of the TESTING/detection method, not a weaponized payload
+or multi-step exploitation chain.
+If the write-up doesn't give enough information for a field, write null instead of inventing detail.
+
+Write-up:
+{{writeup_text}}
+```
+
+## Playbook schema — fixed field names, never rename these
+
+```yaml
+id: string                   # kebab-case, unique
+category: string             # one of the WSTG categories above
+trigger:
+  indicator: string          # what pattern in a Finding should match this
+  context: string             # when this applies
+technique: string            # human-readable description of the test to try
+tool_hint: string            # a concrete command or tool invocation
+confidence: low|medium|high
+severity: info|low|medium|high|critical
+auto_try: false               # MUST default to false — see Hard Rules
+requires_second_confirmation: false   # true ONLY for credential-related playbooks (Hard Rule 3) — the Suggestions queue must show a separate, explicit "are you sure" step beyond the normal Approve button when this is true
+source: string                # "writeup: <name/link>" or "manual"
+notes: string                  # caveats, false-positive risk, anything to watch for
+```
+
+`playbook_engine.py` loads every `*.yaml` under `playbooks/` at the start of each scan (hot-reload), validates with Pydantic, and **skips + logs a warning** for anything that fails validation rather than crashing.
+
+**Two separate sources feed the engine, and they stay separate:**
+- `playbooks/` — the operator's own hand/AI-curated techniques (the 8 seed files below), small in number, high value, specific to lessons they've personally learned.
+- **nuclei + nuclei-templates** — run as its own collector, using the ~free, community-maintained, constantly-updated template repository as-is (`nuclei -ut` to fetch/update it). This is "all the famous ones" with zero hand-writing required — don't try to convert thousands of nuclei templates into the custom Playbook schema; let nuclei do what it already does best, and let its hits land in `findings` like any other collector's output.
+
+## Seed playbooks — create these exact files in `playbooks/`
+
+```yaml
+# playbooks/jwt-alg-none-bypass.yaml
+id: jwt-alg-none-bypass
+category: AUTHN
+trigger:
+  indicator: "JWT token found in Authorization header or cookie"
+  context: "token-based auth endpoint"
+technique: "Decode the JWT header, change 'alg' to 'none', strip the signature segment, resend, and check whether the server still accepts it"
+tool_hint: "jwt_tool -X a <token>"
+confidence: medium
+severity: high
+auto_try: false
+source: "manual"
+notes: "Confirm the server truly skips signature verification rather than just tolerating a malformed header — false positives are common"
+```
+
+```yaml
+# playbooks/shellshock-cgi-probe.yaml
+id: shellshock-cgi-probe
+category: CONFIG
+trigger:
+  indicator: "a discovered path contains /cgi-bin/"
+  context: "legacy Apache/CGI server"
+technique: "Send a request with a crafted User-Agent that exploits unsanitized environment-variable parsing in old Bash (CVE-2014-6271), and check for evidence the injected command ran"
+tool_hint: "curl -A \"() { :;}; echo VULNERABLE-SHELLSHOCK-TEST\" http://<target>/cgi-bin/<script>"
+confidence: medium
+severity: critical
+auto_try: false
+source: "manual"
+notes: "Very old CVE — only worth testing on clearly legacy-looking hosts. Use a harmless marker string, never a real command."
+```
+
+```yaml
+# playbooks/http-methods-xst.yaml
+id: http-methods-xst
+category: CONFIG
+trigger:
+  indicator: "live host responds to OPTIONS"
+  context: "any web server"
+technique: "Enumerate allowed methods via OPTIONS, then specifically check whether TRACE is enabled (cross-site tracing / XST risk) and whether PUT/DELETE are unexpectedly open"
+tool_hint: "curl -X OPTIONS http://<target> -i ; curl -X TRACE http://<target> -i"
+confidence: high
+severity: medium
+auto_try: false
+source: "manual"
+notes: "TRACE alone is low-impact — dangerous only combined with another flaw. Flag, don't over-rate it alone."
+```
+
+```yaml
+# playbooks/heartbleed-weak-ssl.yaml
+id: heartbleed-weak-ssl
+category: CRYPST
+trigger:
+  indicator: "host serves HTTPS on 443"
+  context: "any TLS endpoint"
+technique: "Run nmap's ssl-enum-ciphers to grade supported cipher suites/protocol versions, and separately check for Heartbleed (CVE-2014-0160) on hosts reporting OpenSSL 1.0.1 through 1.0.1f"
+tool_hint: "nmap --script ssl-enum-ciphers -p 443 <target>"
+confidence: high
+severity: critical
+auto_try: false
+source: "manual"
+notes: "Old CVE but a cheap automated check worth keeping — occasionally shows up on forgotten legacy hosts"
+```
+
+```yaml
+# playbooks/session-fixation-check.yaml
+id: session-fixation-check
+category: SESS
+trigger:
+  indicator: "a session cookie or session-id parameter is set before login"
+  context: "any login flow"
+technique: "Capture the pre-login session identifier, complete a login without letting the server issue a new one, and confirm whether the same identifier stays valid post-authentication"
+tool_hint: "manual Burp/ZAP walkthrough: note the cookie before login, repeat after, diff"
+confidence: medium
+severity: high
+auto_try: false
+source: "manual"
+notes: "Also check whether the app accepts an attacker-supplied session id passed via URL/cookie before the victim ever logs in"
+```
+
+```yaml
+# playbooks/timing-attack-user-enum.yaml
+id: timing-attack-user-enum
+category: AUTHN
+trigger:
+  indicator: "login or password-reset form"
+  context: "any authentication endpoint"
+technique: "Compare response time for a known-invalid username against a guessed-valid username with a wrong password — a slower response suggests a hash comparison happened, implying the username exists"
+tool_hint: "scripted timing harness: N requests per candidate, compare median latency"
+confidence: medium
+severity: medium
+auto_try: false
+source: "manual"
+notes: "Needs enough samples to be statistically meaningful — never conclude from one request pair"
+```
+
+```yaml
+# playbooks/oauth-redirect-uri-check.yaml
+id: oauth-redirect-uri-check
+category: AUTHN
+trigger:
+  indicator: "an OAuth authorization request is observed (response_type, redirect_uri params present)"
+  context: "any OAuth/SSO login flow"
+technique: "Check whether redirect_uri is strictly matched against a registered allow-list, or whether it can be tampered with (different domain, open-redirect path, subdomain tricks) and still accepted"
+tool_hint: "manual parameter tampering on the authorize request in Burp/ZAP"
+confidence: medium
+severity: high
+auto_try: false
+source: "manual"
+notes: "Also worth checking whether returned authorization codes are bound to the original client_id"
+```
+
+```yaml
+# playbooks/otp-rate-limit-check.yaml
+id: otp-rate-limit-check
+category: AUTHN
+trigger:
+  indicator: "a 2FA/OTP entry step is observed"
+  context: "any 2FA flow (SMS, email, or TOTP)"
+technique: "Submit repeated incorrect OTP guesses against the same session/account and confirm whether the server enforces a lockout, delay, or attempt cap"
+tool_hint: "scripted loop against the OTP-verification endpoint, observing status codes/timing per attempt"
+confidence: high
+severity: high
+auto_try: false
+source: "manual"
+notes: "Keep attempt volume low, test only against the operator's own test account"
+```
+
+```yaml
+# playbooks/sqlmap-injection-probe.yaml
+id: sqlmap-injection-probe
+category: INPVAL
+trigger:
+  indicator: "endpoint has a query parameter, form field, or JSON body field that reaches a database-backed response"
+  context: "any parameterized endpoint, especially ones discovered via param_discovery"
+technique: "Run sqlmap's detection-only mode against the parameter to confirm whether it's injectable, without proceeding to data extraction"
+tool_hint: "sqlmap -u \"<url>\" --batch --level=1 --risk=1 --technique=BEU"
+confidence: medium
+severity: critical
+auto_try: false
+requires_second_confirmation: false
+source: "manual"
+notes: "Keep --level/--risk low for the initial detection pass — higher levels generate far more requests and are noisier than needed just to confirm a finding"
+```
+
+```yaml
+# playbooks/dalfox-xss-probe.yaml
+id: dalfox-xss-probe
+category: INPVAL
+trigger:
+  indicator: "endpoint reflects a query parameter or form field back into the HTML response"
+  context: "any endpoint with reflected input"
+technique: "Run dalfox against the parameter to confirm whether injected markup survives unescaped (reflected/DOM XSS), stopping at proof of reflection"
+tool_hint: "dalfox url \"<url>\""
+confidence: medium
+severity: high
+auto_try: false
+requires_second_confirmation: false
+source: "manual"
+notes: "A confirmed reflection is the finding — no need to chase a full exploit chain (cookie theft, etc.) to prove the weakness exists"
+```
+
+```yaml
+# playbooks/ssti-probe.yaml
+id: ssti-probe
+category: INPVAL
+trigger:
+  indicator: "endpoint accepts input that appears in a server-rendered template context (e.g. a 'name' field echoed into a page, or a templating engine identified by tech_fingerprint)"
+  context: "any server-side templating engine (Jinja2, Twig, Freemarker, Velocity...)"
+technique: "Submit engine-specific arithmetic/polyglot probes (e.g. {{7*7}}, ${7*7}, #{7*7}) and check whether the response evaluates them instead of echoing them literally"
+tool_hint: "manual probe set in Burp/ZAP, or tplmap for automated detection"
+confidence: medium
+severity: critical
+auto_try: false
+requires_second_confirmation: false
+source: "manual"
+notes: "Stop at confirming evaluation happened — do not escalate the probe toward RCE payloads"
+```
+
+```yaml
+# playbooks/command-injection-probe.yaml
+id: command-injection-probe
+category: INPVAL
+trigger:
+  indicator: "endpoint parameter appears to be passed to a shell/system call (e.g. a 'filename', 'host', or 'ping'-style diagnostic field)"
+  context: "any endpoint that looks like it shells out to the OS"
+technique: "Submit a harmless, observable injection probe (e.g. a command separator followed by a sleep/delay, or a unique marker written to a benign location) and confirm execution via timing or an out-of-band callback"
+tool_hint: "manual timing-based probe (e.g. ; sleep 10) in Burp/ZAP, or commix for automated detection"
+confidence: medium
+severity: critical
+auto_try: false
+requires_second_confirmation: false
+source: "manual"
+notes: "Timing/OOB confirmation only — never chain into an actual reverse shell or persistence to prove this finding"
+```
+
+```yaml
+# playbooks/http-smuggling-probe.yaml
+id: http-smuggling-probe
+category: CONFIG
+trigger:
+  indicator: "host sits behind a reverse proxy, load balancer, or CDN (confirmed via cdn_detect or server headers) and a second front-end/back-end server pair is identifiable"
+  context: "any architecture with more than one HTTP server in the chain"
+technique: "Send CL.TE / TE.CL probe requests to detect disagreement between the front-end and back-end on request boundaries"
+tool_hint: "smuggler.py, or manual Burp HTTP Request Smuggler extension probes"
+confidence: low
+severity: critical
+auto_try: false
+requires_second_confirmation: false
+source: "manual"
+notes: "High false-positive risk — confirm with more than one probe variant before treating this as a real finding"
+```
+
+```yaml
+# playbooks/graphql-introspection-exposure.yaml
+id: graphql-introspection-exposure
+category: CONFIG
+trigger:
+  indicator: "a GraphQL endpoint was confirmed by graphql_detect"
+  context: "any GraphQL API"
+technique: "Confirm whether introspection is enabled in production (full schema dump via a standard introspection query) and whether any mutations are exposed without authentication"
+tool_hint: "graphql-cop <url>, or a manual introspection query in a GraphQL client"
+confidence: high
+severity: medium
+auto_try: false
+requires_second_confirmation: false
+source: "manual"
+notes: "Introspection alone is informational, not critical — severity escalates sharply if unauthenticated mutations are also exposed, note that separately if found"
+```
+
+```yaml
+# playbooks/password-spray-check.yaml
+id: password-spray-check
+category: AUTHN
+trigger:
+  indicator: "a login form or auth endpoint is confirmed, and the operator has supplied a candidate username list for this engagement"
+  context: "any authentication endpoint, operator's own test scope only"
+technique: "Attempt a small set of common/seasonal passwords against the supplied username list, one attempt per username per round, with delay between rounds, to check for weak-password exposure and lockout-policy behavior"
+tool_hint: "a rate-limited scripted loop — never a raw brute-force tool run unattended"
+confidence: medium
+severity: high
+auto_try: false
+requires_second_confirmation: true
+source: "manual"
+notes: "Operator must supply the username list explicitly per engagement — never auto-generate it from discovered emails/usernames. Must be rate-limited independently of the normal Suggestions-queue rate limit. Real account lockouts and alerting are expected side effects — confirm this is acceptable for the specific engagement before approving."
+```
+
+## Dashboard — required pages
+
+1. **Projects** — list/create/switch projects; shows each project's root target and last-scan time.
+2. **New scan** — exact flow:
+   - Enter a domain or URL (this also creates the project if it doesn't exist yet).
+   - Choose: **Auto** (equivalent to scope `*` — recon everything reachable) **or Custom scope** (a text box to list explicit domains/CIDRs/paths, one per line, written straight into that project's `.scope` file). Typing `*` in the custom box is explicitly equivalent to Auto — same mechanism, matching the `.scope`/`*` convention the operator already uses.
+   - Pick which collector modules to run.
+3. **Live scan view** — WebSocket progress per collector, findings streaming in.
+4. **Findings browser** — filterable by WSTG category, scan, kind; grouped by host → its endpoints, matching the domain → subdomain → dirs hierarchy.
+5. **Attack-surface graph** — the vis-network view described above.
+6. **Suggestions queue** — every `playbook_matches` row with `status=suggested`; Approve runs `scope.py`'s check then executes.
+7. **Playbook library** — browse/search/edit playbooks; "Import from write-up" opens the ingestion flow.
+8. **Fuzzer** — the Intruder-style module above.
+9. **Watchlist / Alerts** — unacknowledged cross-project alerts from the Exploit-DB/NVD/KEV sync, `is_kev` ones flagged first.
+10. **Chat** — the AI access layer above.
+11. **Diff / monitoring view** — per project, NEW / CHANGED / GONE between the last two scans.
+12. **Report** — Markdown/HTML report grouped by WSTG category.
+
+## Working across sessions
+
+Maintain **`PROGRESS.md`** at the repo root, updated at the end of every phase (and every meaningful sub-step within a long phase): what's built, what's decided, what's next, any deviation from this file and why. Before starting work in any session, read `AGENTS.md` (this file, the fixed plan) and then `PROGRESS.md` (the current state) — this is what lets a brand-new chat, or a second chat running in parallel, pick up exactly where the last one stopped without re-explaining anything.
+
+**Stop and ask the operator for confirmation before starting the next phase.** Don't chain all phases into one uninterrupted run — each phase should end with a short summary of what now works and a question of whether to continue, adjust, or go deeper on something specific first.
+
+## Build order
+
+1. **Phase 1 — core + collectors, no web UI.** `subdomain_enum`, `live_hosts`, `crawler`, `tech_fingerprint`, `dns_enum`, `waf_detect`, writing into a real project's `project.db` (hosts/endpoints/findings). CLI only. Verify against one real domain.
+2. **Phase 2 — playbook engine.** Schema, loader, matcher, the 8 seed playbooks, nuclei-templates as a separate collector, `playbook_matches` table — still CLI, print suggestions to the terminal.
+3. **Phase 3 — FastAPI dashboard core.** Projects, New scan (with the exact scope flow above), Live scan view, Findings browser, Suggestions queue wired to real approve/reject + `scope.py`.
+4. **Phase 4 — attack-surface graph.** `relationships` population from JS/page analysis + the Graph page.
+5. **Phase 5 — cross-project watchlist.** `watchlist.db`, the sync-on-scan-completion step, the Exploit-DB/NVD/KEV sync module, Watchlist/Alerts page.
+6. **Phase 6 — fuzzing module.** Wordlist manager, SecLists-seeded payload library, ffuf wrapper, Fuzzer page.
+7. **Phase 7 — write-up ingestion + Playbook library page.**
+8. **Phase 8 — AI access layer.** `tools.py`, `mcp_server.py`, Chat page.
+9. **Phase 9 — remaining collectors** (`github_recon`, `cloud_storage_recon`, subdomain takeover check), Diff/monitoring view, notifications webhook, Report.
+## Phase 10 — Speed & parallel orchestration (the #1 operator complaint)
+
+**Why:** `scan.py::run_scan` currently runs all 14 DEFAULT_ORDER collectors in a
+flat `for` loop, one at a time. Verified by reading the code directly (not
+assumed): there is no ThreadPoolExecutor, no asyncio.gather, nothing — pure
+sequential execution. This is the actual root cause of "it's slow," separate
+from (and in addition to) the WebSocket bug below.
+
+**Also verified directly in the current code (do not trust PROGRESS.md's
+"MERGE" entry on this point — it only covers streaming/noise-filtering, not
+this):** `app/web.py`'s `async def scan_ws` (~line 501) and
+`async def fuzz_job_ws` (~line 886) both still call bare `time.sleep(1)`
+inside their polling loop. Since both are `async def` running on FastAPI's
+single event loop, this freezes the *entire app* — every other request,
+every other project's WebSocket — for a full second on every iteration,
+for the whole duration of any scan or fuzz job. Fix this for real this time.
+
+### 10.1 — Fix the blocking bug (do this first, it's one line each)
+Replace every bare `time.sleep(` found inside an `async def` function with
+`await asyncio.sleep(`, adding `import asyncio` where missing. Scope: the
+whole codebase, not just the two lines above — grep for it, don't assume
+these are the only two. (Collectors' own `time.sleep` calls, e.g. in
+`checks.py`'s rate-limited playbook checks or `param_discovery.py`'s token
+bucket, run in background *threads*, not the event loop — those are correct
+as-is and must NOT be touched.) Also remove the duplicate `_scan_snapshot()`
+call per loop iteration in `scan_ws` — compute it once per tick, reuse for
+both the send and the done-check.
+
+### 10.2 — Real collector dependency graph (verified from actual DB reads)
+
+Replace the flat `DEFAULT_ORDER` list with an explicit dependency graph. I
+traced every collector's `db.list_*`/`db.host_finding_summary` calls to
+build this — it is not a guess:
+
+```python
+# app/scan.py — replaces DEFAULT_ORDER
+COLLECTOR_DEPS: dict[str, set[str]] = {
+    # Tier 0 — need only root_target + scope, nothing else has run yet
+    "subdomain_enum": set(),
+    "github_recon": set(),             # project.root_target only, no host dep at all
+
+    # Tier 1 — need subdomain_enum's hosts persisted (db.list_hostnames)
+    "live_hosts": {"subdomain_enum"},
+    "dns_enum": {"subdomain_enum"},
+    "crawler": {"subdomain_enum"},
+    "tech_fingerprint": {"subdomain_enum"},
+    "waf_detect": {"subdomain_enum"},
+    "cloud_storage_recon": {"subdomain_enum"},
+    "takeover_check": {"subdomain_enum"},
+    "graphql_detect": {"subdomain_enum"},
+
+    # Tier 2 — need live_hosts' alive/dead status (db.host_finding_summary)
+    # or crawler's endpoints (db.list_endpoints)
+    "cdn_detect": {"live_hosts"},
+    "js_analysis": {"crawler"},
+    "param_discovery": {"crawler"},
+
+    # Tier 3 — port_scan reads cdn_detect's tech_stack rows to label the
+    # scanned IP as CDN-edge vs origin (see port_scan.py's own docstring:
+    # "CDN-aware: if cdn_detect already fingerprinted the host...")
+    "port_scan": {"cdn_detect"},
+}
+# nuclei_scan stays opt-in, never in the default graph. If selected, treat
+# it as depending on {"live_hosts"} — same tier as cdn_detect.
+```
+
+Executor: resolve `COLLECTOR_DEPS` into **tiers** (topological batches —
+Kahn's algorithm, ~15 lines, stdlib only) and run each tier with
+`concurrent.futures.ThreadPoolExecutor(max_workers=<profile limit>)`,
+waiting for the whole tier (`as_completed`) before starting the next one.
+This is the same "group size" batching reconFTW itself uses
+(`PAR_SUB_PASSIVE_GROUP_SIZE` etc.) — don't build fine-grained per-edge
+scheduling, tier-batching is simpler, correct, and enough here.
+
+This reuses the *exact same* `COLLECTORS[cname]` function objects and the
+*exact same* `run(project, workdir, on_item=...)` contract — no collector's
+internal code changes. Each collector still does its own
+`scope.check_or_raise` for active-ish steps (Hard Rule 1 is enforced inside
+the collector, not by the scheduler, so it's untouched by this refactor).
+
+**Thread-safety note:** today only one collector writes to the shared
+in-memory progress state / `on_progress` callback at a time, so there's no
+race. Once collectors run concurrently, two threads can call `on_progress`
+at the same moment — audit every place that mutates shared scan state
+(the dict behind `_scan_snapshot`, `_SCAN_LOCK` usage in `web.py`) and make
+sure every write is lock-protected. `_persist(project, scan_id, findings)`
+and `db.mark_checkpoint_done` must also be safe to call from multiple
+threads landing at nearly the same time — SQLite's own locking handles the
+DB row-level part, but check for any read-modify-write pattern in Python
+around them.
+
+**Resumption (Phase 8.5) stays correct:** `checkpoint_done` must still be
+read once at scan start exactly as now; a tier's already-done collectors
+are skipped before submitting that tier to the executor, not during.
+
+### 10.3 — Perf profiles (reconFTW-style naming, operator-selectable per scan)
+
+```python
+PERF_PROFILES = {"low": 2, "balanced": 4, "max": 8}  # max_workers for ThreadPoolExecutor
+```
+Add a `perf_profile` choice (low/balanced/max, default `balanced`) to the
+New Scan form and to the CLI (`--perf-profile`), stored per-scan (not
+global) so the operator can go conservative on a sensitive target and max
+on their own box. This does not change Hard Rule 4 (fuzzer rate limit) —
+that's requests/second inside one job, this is collectors-running-at-once,
+a different axis entirely.
+
+### 10.4 — Dry-run (Osmedeus-style preview, commits nothing)
+
+A `dry_run=true` path (New Scan form checkbox + CLI `--dry-run`) that:
+- resolves the scope exactly as a real scan would (reuses `parse_target_input`
+  / `.scope` logic, zero writes),
+- prints the tier plan: which collectors run in which tier, grouped,
+- checks `shutil.which()` for every binary each selected collector needs and
+  reports found/missing per collector (reuse `_shell.which`),
+- shows the current ETA estimate (10.5) for this collector set and profile,
+- starts nothing, writes zero rows to `scans`/`findings`/anything.
+Dashboard: a "Preview" button next to "Start scan" that renders this as a
+read-only page/panel before the operator commits.
+
+### 10.5 — ETA that learns from history (not a static guess)
+
+Schema change — `scan_checkpoints` gains a `started_at` column (existing
+table, so guard the ALTER for already-initialized project DBs the same way
+`get_project_or_404`'s schema-ensure already handles old DBs elsewhere):
+
+```sql
+ALTER TABLE scan_checkpoints ADD COLUMN started_at TEXT;  -- wrap in try/except, ignore "duplicate column"
+```
+
+Each collector marks `started_at` when its tier is submitted to the
+executor (not when the function literally begins — close enough, avoids
+threading the timestamp through every collector signature) and
+`finished_at` as today. A new `app/db.py` helper,
+`collector_duration_estimate(db_path, collector_name) -> float | None`,
+averages `finished_at - started_at` over that **same project's** last 5
+completed scans for that collector (SQLite, isolated per project — do NOT
+build a cross-project timing table; that would reopen the "query every
+project's DB" problem the watchlist was specifically built to avoid).
+First-ever scan for a project (no history): fall back to a small hardcoded
+seed-guess table (document it as a rough starting point only, e.g.
+`subdomain_enum: 20, live_hosts: 15, dns_enum: 10, crawler: 60,
+js_analysis: 30, cdn_detect: 10, port_scan: 90, graphql_detect: 15,
+param_discovery: 45, tech_fingerprint: 20, waf_detect: 15,
+github_recon: 10, cloud_storage_recon: 20, takeover_check: 15` seconds) —
+self-corrects from scan 2 onward.
+
+**Tier-aware total:** ETA for a tier = the slowest collector's estimate in
+that tier (they run together), ETA for the whole scan = sum of tier ETAs.
+Show this both in dry-run (10.4) and live, updating as each tier finishes
+(don't just show one static number computed once at the start).
+
+### 10.6 — Live view: multiple rows "running" at once
+
+The stage table (already per-collector rows with status/duration/count/error
+from the earlier UI bundle) must show **several rows in "running" state
+simultaneously**, each with its own elapsed time and its own share of the
+tier ETA — not one spinner at a time like today. The per-item streaming
+boxes (Subdomains/Dirs grouped by host, from the earlier merge) keep working
+exactly as-is; they just now may receive items from two collectors'
+`on_item` callbacks interleaved, which is fine as long as each event is
+still tagged with its source collector/host as today.
+
+### Verification required before calling this done
+
+Run a real scan against a target you have permission to test (your own
+domain, not example.com) and show, pasted here — not summarized:
+1. A timestamped `run.log` excerpt proving at least two Tier-1 collectors
+   (e.g. `crawler` and `waf_detect`) literally have overlapping
+   start→finish wall-clock windows.
+2. Dry-run output for that same target, before the real run.
+3. While that scan is running, issue a plain `curl` (or hit `/projects`
+   from a second browser tab) and show it responds in well under a second —
+   proof the event-loop freeze is actually gone this time, not just claimed.
+4. Run a second scan on the *same* project and show the ETA displayed at
+   its start reflects the first scan's real timings (not the seed guesses).
+5. Confirm `--resume` still works: interrupt a scan mid-tier, resume it,
+   show the checkpointed collectors are skipped and the rest complete.
+
+Update `PROGRESS.md` with the same level of honesty as every previous
+phase — what's verified against a real run vs. only unit-tested, and any
+deviation with its reason. **Stop and summarize here. Do not start Phase 11
+automatically** — a separate prompt for it will come after this phase is
+reviewed, same convention as every phase before it.
+## Phase 11 — Coverage parity with reconFTW (full spec)
+
+**Scope decision from the operator:** build the OSINT *core* now (dorks,
+emails, metadata, favicon/CMS, a real gitleaks pass), defer the rest of
+reconFTW's OSINT bundle (noseyparker, gato, cloud_enum, mail hygiene) to
+Phase 12, already tracked below — do not build Phase 12 items here.
+
+### New entries in `COLLECTOR_DEPS` (app/scan.py) — merge into the existing dict, do not replace it
+
+```python
+COLLECTOR_DEPS.update({
+    # Tier 0 — no host dependency, same class as github_recon
+    "osint_dorks": set(),
+    "osint_emails": set(),
+
+    # Tier 1 — need subdomain_enum's hosts persisted
+    "wayback_urls": {"subdomain_enum"},
+
+    # Tier 2 — need live_hosts' alive/dead status, or crawler's endpoints,
+    # or dns_enum's A records already persisted
+    "screenshot": {"live_hosts"},
+    "favicon_cms": {"live_hosts"},
+    "osint_metadata": {"crawler"},
+    "dns_recon": {"dns_enum"},
+    "broken_links_check": {"crawler"},
+
+    # Tier 3 — needs cdn_detect's tech_stack CDN tags, same tier as port_scan
+    "cdn_bypass": {"cdn_detect"},
+})
+```
+
+Resulting tiers after this merge (for your own sanity-check before coding —
+recompute via the same Kahn's-algorithm function from Phase 10, don't
+hardcode this list anywhere):
+- Tier 0: subdomain_enum, github_recon, osint_dorks, osint_emails
+- Tier 1: live_hosts, dns_enum, crawler, tech_fingerprint, waf_detect, cloud_storage_recon, takeover_check, graphql_detect, wayback_urls
+- Tier 2: cdn_detect, js_analysis, param_discovery, screenshot, favicon_cms, osint_metadata, dns_recon, broken_links_check
+- Tier 3: port_scan, cdn_bypass
+
+### 11.1 — `app/collectors/wayback_urls.py`
+
+`waymore` first (covers Wayback + OTX + CommonCrawl in one pass — closest
+free equivalent to reconFTW's own tool), fallback to `waybackurls` if
+present, fallback to a direct `http://web.archive.org/cdx/search/cdx`
+stdlib query (JSON output, no binary needed at all — document this as the
+"always works, zero install" tier, same spirit as every other collector's
+3-tier fallback). Passive — no scope check (same class as subdomain_enum,
+queries a third party, never touches the target). Writes **both**:
+- `findings` rows (`category=INFO`, `kind=wayback_url`), and
+- `endpoints` rows (`source=wayback`) — so the Fuzzer and `param_discovery`
+  get real historical paths to aim at, not just what the live crawler found
+  today. Cap at a sane number per host (e.g. 500) with a clear "truncated,
+  N more available" note in the log — don't silently drop, don't silently
+  explode a huge project.db on an old domain with 50k archived URLs.
+
+### 11.2 — `app/collectors/screenshot.py`
+
+`gowitness` (already a declared Prerequisite since Phase 1, never actually
+used until now — verify that before writing a line of code, don't assume).
+**Active** (it renders the live page) → `scope.check_or_raise` per host,
+same discipline as `port_scan`. Missing binary → warn-and-skip, no
+Python-rendering fallback (headless Chromium fallback is out of scope —
+too heavy a dependency for a "keep it free and light" tool; document this
+explicitly as a deliberate gap, not a silent omission). Saves screenshots
+under `projects/<name>/runs/<ts>/screenshots/<host>.png`, writes a
+`findings` row (`category=INFO`, `kind=screenshot`, `value=<relative path>`).
+New dashboard page `/projects/{name}/screenshots` — a simple thumbnail
+grid (host name under each image, click to open full-size), reusing the
+same static-file-serving pattern already used for the Udjat logo/Logo/
+assets. No new JS library — plain CSS grid.
+
+### 11.3 — `app/collectors/favicon_cms.py`
+
+Two independent, cheap checks in one collector (both only need a live host,
+share the one HTTP round-trip where possible):
+- **Favicon hashing**: fetch `/favicon.ico`, compute `mmh3.hash(base64.encode(content))`
+  (the Shodan/Censys-style hash). Keep a tiny curated table of known
+  product/framework favicon hashes (WordPress default, Jenkins, Grafana,
+  phpMyAdmin, a handful of the most common self-hosted panels — document
+  the table as a living, operator-extendable list, same spirit as
+  `config/noise_domains.txt`-style editable files, not a one-time hardcode).
+  A match → `tech_stack` row (feeds the watchlist like any other
+  fingerprint) + `findings` row (`category=INFO`, `kind=favicon_match`).
+- **CMS detection**: lightweight signature matching (known paths like
+  `/wp-login.php`, `/administrator/`, meta-generator tags in the HTML,
+  known static-asset paths) for WordPress/Joomla/Drupal/Magento — same
+  style as the existing `tech_fingerprint.py` ("banner-grab + body
+  signatures"), not a dependency on CMSeeK (heavy, many transitive deps —
+  against the "keep it free and light" principle; note this explicitly as
+  the reason for *not* shelling out to CMSeeK). `tech_stack` row +
+  `findings` row (`category=CONFIG` — a fingerprinted CMS+version is
+  security-relevant, not just informational, and it's what feeds the
+  watchlist's CVE matching).
+**Active** → scope-checked per host, same as screenshot.
+
+### 11.4 — `app/collectors/dns_recon.py` (separate file from `dns_enum.py` on purpose — see rationale)
+
+Rationale for a *new* file instead of extending `dns_enum.py`: zone
+transfer is meaningfully more active/noisy than a plain A-record lookup
+(a direct TCP connection attempting a full zone dump against the target's
+own nameservers), so it deserves the same "active-ish, scope-checked"
+treatment as `port_scan`/`graphql_detect` rather than quietly riding along
+inside the passive `dns_enum`. Depends on `dns_enum` (Tier 2) so its A
+records are already persisted and readable via `db.list_hostnames`/the
+existing findings.
+
+Four checks, each independently failable (one failing must never skip the
+rest — same discipline as every other collector):
+- **Zone transfer (AXFR)**: resolve NS records for the root domain first
+  (via `dnsx -ns` if present, else `dnspython` — already a dependency
+  since Phase 9's `takeover_check`, no new install needed), then attempt
+  AXFR against each nameserver. A successful transfer is a severe,
+  conclusive finding on its own — no playbook needed for this one, it's
+  not a "maybe, go confirm it" suggestion, the collector already proved it.
+  `findings` row `category=CONFIG`, `kind=zone_transfer_exposed`,
+  `value=<full zone dump summary, or just the record count — don't dump
+  the whole zone into one Finding row if it's huge>`. Scope-check the
+  nameserver host before attempting (Hard Rule 1 spirit).
+- **ASN enumeration**: `asnmap` if present, else a free lookup (BGPView's
+  free JSON API or Team Cymru's whois, stdlib-only) against each resolved
+  IP. `tech_stack`/`findings` row (`category=INFO`, `kind=asn_info`).
+- **Reverse PTR sweep**: for each resolved IP's /24 (bounded — never sweep
+  more than ~256 addresses per host's range, and only for IPs actually
+  seen, not speculative ranges), `socket.gethostbyaddr` each address.
+  Findings only for PTR records that resolve to something in-scope or
+  obviously related — don't flood findings with every unrelated PTR hit
+  on a shared range. `category=INFO`, `kind=ptr_record`.
+- **SRV/MX/TXT/NS/CAA records**: `dnsx` with the matching flags if present,
+  else `dnspython` resolver fallback for each type. Reuse the existing
+  `kind=dns_record` naming (same as `dns_enum`'s A-record findings) with
+  the record type tagged in `raw_json`, so the Findings page's existing
+  `kind` filter doesn't fragment into five near-duplicate filter options.
+
+### 11.5 — `app/collectors/osint_dorks.py`
+
+**Two genuinely different things, do not conflate them:**
+1. **Google dorks**: Udjat does **not** scrape Google search results —
+   Google's ToS prohibits automated scraping and it's unreliable
+   (CAPTCHAs, rate limits) even if attempted. Instead, generate a curated
+   set of dork query strings for the target domain (`site:<target>
+   filetype:env`, `site:<target> intitle:"index of"`,
+   `site:<target> ext:sql`, `site:<target> inurl:admin`, etc. — a
+   maintainable list, same editable-file spirit as the noise-domains list)
+   and write each as a `findings` row (`category=INFO`,
+   `kind=dork_suggestion`, `value=<query string + a ready-to-click
+   google.com/search?q=... link>`) for the operator to open themselves.
+   Zero requests to Google from the collector. Document this choice
+   plainly in the collector's docstring so a future session doesn't
+   "helpfully" add scraping later.
+2. **GitHub dorks**: this one *does* execute, via the GitHub Search API —
+   reuse `github_recon.py`'s existing `_api_get` auth/token pattern, don't
+   duplicate it (import and call it, or extract it to a tiny shared
+   helper if that's cleaner). Difference from `github_recon`'s existing
+   code search: `github_recon` searches for the target *domain name*
+   appearing in code; `osint_dorks` searches a curated set of
+   *sensitive-filename* dork patterns scoped to the target
+   (`filename:.env <target>`, `filename:config <target> password`,
+   `extension:sql <target>`, `extension:log <target>`) — genuinely
+   different queries, not a re-run of the same search. Needs
+   `GITHUB_TOKEN` exactly like the code-search tier already does; without
+   one, log exactly that and skip this half (the Google-dork half still
+   runs regardless). `findings` row `category=CONFIG`,
+   `kind=github_dork_hit`.
+No scope check needed for either half — neither ever sends a single
+request to the target's own infrastructure.
+
+### 11.6 — `app/collectors/osint_emails.py`
+
+Free, no-binary core (always runs):
+- **WHOIS/RDAP**: query the free RDAP endpoint (`rdap.org` redirects to
+  the right registry, stdlib `urllib`, no API key) for the root domain,
+  extract any non-privacy-redacted registrant/admin/tech email.
+- **Homepage scrape**: fetch a small fixed set of pages on the root
+  domain only — `/`, `/contact`, `/about`, `/team`, `/privacy` — and
+  regex for `[\w.+-]+@[\w-]+\.[\w.-]+` patterns, filtering obvious
+  placeholders (`example@`, `your@email`, image/CSS false-positives).
+  This only ever touches `project.root_target` itself — never a
+  discovered subdomain — so it stays within Hard Rule 6's "operator-
+  supplied target" without needing a `.scope` lookup, but scope-check it
+  anyway for consistency with every other collector that sends a request
+  (cheap, always passes, keeps the discipline uniform rather than being
+  an unexplained exception).
+Optional enhancement layer: if `theHarvester` is installed (new optional
+Prerequisite, pip), run it too and merge results (dedup by email string) —
+log plainly when it's absent and skip, same as every other optional tool.
+`findings` row `category=INFO`, `kind=email_found`,
+`raw_json={"source": "rdap|homepage|theharvester"}`.
+
+### 11.7 — `app/collectors/osint_metadata.py`
+
+Reads `db.list_endpoints(project.db_path)` (populated by `crawler`/
+`wayback_urls` by the time this runs — Tier 2, after crawler), filters to
+document-looking extensions (`.pdf`, `.docx`, `.xlsx`, `.pptx`, `.doc`,
+`.xls`), downloads a bounded number (e.g. 20, newest/first-seen first —
+document the cap) **from URLs already discovered by this project's own
+crawl, never a new host** (so no additional scope check beyond what
+`crawler` already enforced when it found them). Extracts metadata:
+`exiftool` if present (broadest format coverage), else `pypdf` (already a
+dependency since Phase 7's ingestion pipeline — PDF-only fallback,
+document that DOCX/XLSX metadata is skipped without exiftool rather than
+silently claiming full coverage). Flag especially: author names, software/
+producer strings (useful for tech fingerprinting), and GPS coordinates if
+present (a real, common, often-embarrassing finding in practice — call
+this out specifically in the Finding's `value` when present, don't bury it
+in a generic metadata blob). `findings` row `category=INFO`,
+`kind=doc_metadata`.
+
+### 11.8 — `app/collectors/cdn_bypass.py`
+
+Depends on `cdn_detect` (Tier 3, same tier as `port_scan`). For each host
+`cdn_detect` tagged as CDN-fronted: pull candidate origin IPs from crt.sh's
+certificate-transparency JSON (`crt.sh/?q=<host>&output=json` — same free
+source `subdomain_enum`'s fallback already uses, no new dependency) looking
+for SANs that resolve to a non-CDN IP, plus (if `hakoriginfinder` is
+installed — new optional Prerequisite) its own historical-DNS correlation.
+For each candidate IP, send a direct-IP request with the real `Host:`
+header set and compare response similarity (title + a cheap content hash)
+against the live CDN-fronted response. A strong match →
+`findings` row `category=CONFIG`, `kind=cdn_origin_candidate`,
+`value=<candidate IP + similarity evidence>` — **and** feed it into the
+attack-surface graph (Phase 4): add a node for the candidate origin IP and
+an edge `<host> --possible_origin_of--> <IP>` via the existing
+`db.add_relationship`/graph API, so it shows up visually next to the
+CDN-fronted host it maps to, not just buried in the findings table.
+Scope-check the host before attempting (it's an active probe against
+infrastructure tied to the target).
+
+### 11.9 — `app/collectors/broken_links_check.py` (operator addition, cheap reuse of existing data)
+
+Depends on `crawler` (Tier 2). Reuses the same-domain links `crawler`
+already extracted (no new network calls beyond a cheap DNS resolution
+check per unique external-looking hostname already recorded as
+`unconfirmed` by `js_analysis`'s Hard-Rule-6 handling, plus any dangling
+subdomain pattern among the project's own discovered subdomains). For each
+such reference, attempt a resolution; `NXDOMAIN` or a dangling CNAME
+pointing at a deprovisioned cloud resource → `findings` row
+`category=CONFIG`, `kind=dangling_link`, `value=<the dead target + where
+it was linked from>`. This complements `takeover_check` (which only
+checks the project's *own* subdomains' CNAMEs) by also checking outbound
+references *from* the target's pages — a different angle on the same
+takeover-vector class. Keep it genuinely cheap: skip if there's nothing
+new beyond what `takeover_check` already flagged, don't duplicate rows.
+
+### `github_recon.py` upgrade — real gitleaks pass (modifies existing file, no new DAG node)
+
+Today it only does GitHub repo-name/code *search* via the API — `gitleaks`
+has been a declared Prerequisite since Phase 8.5 and is never actually
+invoked (verify this yourself in the current code before writing anything,
+same discipline as the Phase 10 async-bug check — don't trust that a
+listed Prerequisite is wired up just because it's listed). Add: for each
+repo the existing search tier already finds as plausibly related to the
+target (cap at a small number, e.g. 5, to keep this fast and polite to
+GitHub), do a shallow (`--depth 1`) clone into a temp dir under `workdir`,
+run `gitleaks detect` against it, parse hits into `findings` rows
+(`category=CONFIG`, `kind=github_secret`, secrets redacted in `value` same
+as every other secret-handling path in this codebase — reuse the existing
+redaction helper, don't write a new one), then delete the clone. Missing
+`gitleaks` or `git` → warn-and-skip this half, the API-search half still
+runs regardless (same partial-failure discipline as everywhere else).
+
+### Prerequisites additions (append to the existing section, don't reorder what's there)
+
+```bash
+# Go-based (Phase 11)
+go install github.com/tomnomnom/waybackurls@latest            # fallback if waymore unavailable
+go install github.com/projectdiscovery/asnmap/cmd/asnmap@latest
+go install github.com/hakluke/hakoriginfinder@latest           # optional — cdn_bypass has a crt.sh-based fallback
+
+# Python-based
+pip install waymore --break-system-packages                    # preferred wayback source (wayback+OTX+CommonCrawl)
+pip install mmh3 --break-system-packages                       # favicon hashing
+pip install theHarvester --break-system-packages                # optional — osint_emails has a free fallback already
+
+# Usually already on Kali
+exiftool    # document metadata — osint_metadata falls back to pypdf (PDF-only) without it
+```
+`gowitness`, `gitleaks`, and `dnspython` are **already** declared
+Prerequisites from earlier phases — do not re-add them, just note in
+PROGRESS.md that this phase is what finally makes use of them.
+
+### Dashboard changes
+- New page `/projects/{name}/screenshots` (11.2).
+- Existing Findings page: new `kind` filter values appear automatically
+  since it already filters by whatever `kind` strings exist — no code
+  change needed there beyond making sure the new kinds show sensible
+  labels, not raw snake_case, if the page does any label-prettifying today.
+- Graph page (Phase 4): render `cdn_bypass`'s origin-candidate edges (11.8).
+
+### Verification required before calling this done
+
+Same discipline as Phase 10 — paste real, timestamped output, not a
+summary of having run it:
+1. A real scan on a target you have permission to test, showing at least
+   one hit from each new collector in `run.log` (or an honest "ran clean,
+   zero findings, here's why" for ones that legitimately found nothing —
+   silence isn't proof, say which case it was).
+2. One real screenshot file path that actually opens as an image.
+3. The exact dork query list `osint_dorks` generated for that target (the
+   Google half) plus one real GitHub API dork result or an honest "no
+   token configured, skipped, here's the log line proving it skipped
+   cleanly instead of crashing."
+4. If zone transfer is attempted against a target where it's expected to
+   be refused (most will be) — show the refusal is handled as a clean
+   non-finding, not an unhandled exception that kills the collector.
+5. Confirm scope enforcement on at least one of the newly active-ish
+   collectors (screenshot/favicon_cms/dns_recon/cdn_bypass): show a
+   deliberately out-of-scope host being refused and logged, same style as
+   Phase 2/8.5's scope self-tests.
+6. Confirm the tier placement is actually correct at runtime — paste the
+   `run.log` timing excerpt showing e.g. `osint_metadata`/`screenshot`
+   genuinely start only after `crawler`/`live_hosts` finished, not before.
+
+Update PROGRESS.md with the same honesty level as every previous phase.
+Stop and summarize here. Phase 12 (full OSINT parity backlog) stays
+exactly as already documented below — do not start it, it needs its own
+separate prompt.
+
+## Phase 12 — Full OSINT parity backlog (tracked on purpose, explicitly NOT scoped into Phase 11 — do not build until a dedicated prompt asks for it)
+
+- Leak-detection engines beyond gitleaks: noseyparker and/or a second differently-tuned pass.
+- GitHub Actions workflow audit (gato-equivalent — injectable triggers / secrets exposure in public Actions workflows).
+- Broader multi-cloud enumeration beyond the current S3/GCS/Azure guesser (cloud_enum-equivalent).
+- Mail hygiene: SPF/DMARC/DKIM record checks.
+- API-leak checking: keys found in JS/responses tested against known leaked-key detectors.
+- Third-party/SaaS exposure enumeration.
+
+## Phase 12 — Detection depth (nuclei tiers, fuzzer recursion, CDN-bypass verification)
+
+Three refinements to existing collectors, identified by comparing Udjat
+against reconFTW's depth on features we already have a shallow version of.
+This phase touches nuclei_scan.py, app/fuzzer/, and cdn_bypass.py — no new
+top-level collectors.
+
+### 12.1 — nuclei: severity tiers, DAST templates, headless mode
+
+nuclei_scan.py currently runs one flat pass. Change it to:
+- Severity-tiered waves: run -severity critical,high first and persist
+  those findings immediately, then continue with -severity medium,low,info
+  as a second wave in the same job. Both waves still go through the
+  existing scope-check-per-host logic (Hard Rule 1) — tiering changes
+  ordering, not the safety gate.
+- DAST template category: add an explicit, operator-visible toggle for
+  nuclei's dynamic/fuzzing template categories (as opposed to only static
+  CVE-signature templates). Verify the actual current flag name against
+  `nuclei -tl` / `nuclei -h` on the installed version rather than assuming
+  it hasn't changed since training data.
+- Headless mode: add -headless as an opt-in flag (off by default) for
+  JS-rendered-content detection. This needs a Chromium/Chrome binary — add
+  it to Prerequisites, and make nuclei_scan.py detect its absence and skip
+  headless templates with a clear log line rather than failing the whole
+  collector (same missing-binary discipline as every other collector).
+
+### 12.2 — Fuzzer: recursion, IIS shortname, LFI preset
+
+app/fuzzer/runner.py and the wordlist/preset system:
+- Recursion: add ffuf's -recursion with -recursion-depth capped at 2 by
+  default (operator-configurable, but the default must stay conservative —
+  this is a Hard Rule 4 rate-limit concern, recursive fuzzing multiplies
+  request volume fast).
+- IIS shortname scanning: only relevant when tech_fingerprint (or
+  cdn_detect/banner data) identifies IIS. Implement as its own small
+  technique, triggered as a playbook suggestion (iis-shortname-enum,
+  category CONFIG) rather than an always-on collector — conditional on
+  tech stack, exactly like the existing seed playbooks' trigger pattern.
+  Add this playbook to playbooks/.
+- LFI preset: wordlists/lfi/lfi.txt already exists but isn't wired into a
+  dedicated fuzz mode. Add a built-in Saved Mode called "LFI sweep" that
+  targets path/file-style parameters (from param_discovery findings) with
+  this wordlist and checks responses for path-traversal success
+  signatures (e.g. root:.*:0:0:, [extensions] from Windows ini files)
+  rather than just status code — a raw 200 is not proof of traversal.
+
+### 12.3 — CDN bypass: verify and fix
+
+Before building anything new here: read the current
+app/collectors/cdn_bypass.py against this definition and report which
+parts are real vs. which were a detection-only stub under the bypass
+name — per this project's verify-don't-trust rule, do not assume the
+Phase 11 version already does this correctly just because it exists.
+
+Real CDN-bypass origin-discovery needs ALL of:
+1. Historical DNS lookup for A/AAAA records that predate the CDN
+   migration (free sources: crt.sh certificate history often leaks an
+   origin IP from before CDN adoption, plus any dns_recon history already
+   collected).
+2. Checking response headers and error pages (502/504 from the CDN edge
+   sometimes leak the origin IP or an internal hostname).
+3. For each IP candidate found this way: a direct HTTPS request to that
+   IP with the Host: header set to the real hostname (bypassing the CDN's
+   edge routing), comparing the response body hash against the normal
+   CDN-fronted response.
+4. Only a candidate that passes step 3 (content hash match, served
+   without going through the CDN) counts as a confirmed origin — anything
+   short of that is a lead, not a finding, and must be labeled as such
+   (confidence: low) rather than reported as a confirmed bypass.
+
+Write this as a finding (category: CONFIG, kind: cdn_bypass_candidate for
+unconfirmed leads, kind: cdn_bypass_confirmed only when step 3-4 pass).
+
+## Phase 13 — OSINT parity backlog
+
+Everything here is a free, open-source tool or pure DNS/API query — flag
+clearly in Prerequisites if any step would ever need a paid tier, and
+prefer the free path explicitly (same discipline as nuclei -ut /
+searchsploit -u / NVD-without-a-key already in this file). Do not start
+this phase until Phase 12 is done, verified, and reported.
+
+### 13.1 — Second leak-engine: noseyparker
+
+github_recon.py already clones repos for gitleaks (Phase 11). Add
+noseyparker as a second pass over the same clone — do not clone twice.
+Tag findings with which engine caught them (detection_source: gitleaks
+vs detection_source: noseyparker) so overlap is visible rather than
+silently deduplicated.
+
+### 13.2 — GitHub Actions audit (gato-equivalent)
+
+New collector github_actions_audit.py, using gato (open-source, free) as
+a subprocess, same pattern as every other external-tool collector. Reuses
+the SAME GitHub token already required for Phase 11's osint_dorks/github
+code search — do not add a second token requirement or document a second
+one in Prerequisites. If the token is missing, skip with a clear log
+line, same as any other missing-prerequisite collector. Findings land as
+category: CONFIG.
+
+### 13.3 — Multi-cloud enumeration (extends cloud_storage_recon.py, not a new system)
+
+Extend the existing collector's provider coverage rather than building
+separate infrastructure:
+- Add naming-pattern coverage for providers beyond S3/GCS/Azure already
+  covered: DigitalOcean Spaces, Linode Object Storage, Backblaze B2 —
+  same unconfirmed-vs-confirmed-ownership discipline already in this
+  collector (bucket-name match alone is a lead, not a finding — this was
+  the exact lesson from the iana false-positive incident in this
+  project's own history, keep applying it here).
+- Scope stays unauthenticated external enumeration (public/private
+  status, listing if open) — not IAM/cloud-function enumeration, which
+  would need authenticated access and is out of scope for a recon tool.
+
+### 13.4 — API-leak checking (extends _jsparse.py's secret scanning, not a new collector)
+
+_jsparse.extract_secrets() currently uses generic regex. Add a named
+signature registry for common provider key formats (AWS access key
+AKIA[0-9A-Z]{16}, Google API key AIza[0-9A-Za-z_-]{35}, Stripe live key
+sk_live_/pk_live_, Slack token xox[baprs]-, generic JWT shape) so
+js_secret findings report WHICH provider's key format matched, not just
+"possible secret" — a precision improvement on existing code, same file,
+same function.
+
+### 13.5 — Third-party/SaaS exposure enumeration
+
+New lightweight collector saas_tool_detect.py: checks a curated list of
+common self-hosted enterprise tools (Jira, Confluence, Jenkins, GitLab,
+Grafana, Kibana, phpMyAdmin, pgAdmin, Portainer) by known default path +
+response-fingerprint pairs, against every discovered host. Detection
+only (category: CONFIG) — confirming a tool is reachable and its version
+if the banner reveals one. Never attempt default-credential login — that
+crosses into Hard Rule 3 territory and is explicitly out of scope for
+this phase.
+
+### 13.6 — Mail hygiene (SPF/DMARC/DKIM)
+
+New lightweight collector mail_hygiene.py: pure DNS TXT lookups on the
+root domain for SPF, DMARC, and DKIM selectors — checks presence and
+basic policy strength (e.g. SPF -all vs ~all vs missing; DMARC p=reject
+vs p=none/absent). Zero cost, no external tool needed — reuse whatever
+DNS library dns_enum.py already uses. Findings land as category: CONFIG.
+
+## Prerequisites — tools to install
+
+You do **not** need reconFTW, Axiom, or Osmedeus themselves — their useful ideas (`.scope`/wildcard scoping, modular collectors, YAML-defined workflows) are already designed into this project. What you do need are the underlying tools this project shells out to, and two data repos it uses directly:
+
+```bash
+# Go-based tools
+go install -v github.com/projectdiscovery/subfinder/v2/cmd/subfinder@latest
+go install -v github.com/projectdiscovery/httpx/cmd/httpx@latest
+go install -v github.com/projectdiscovery/dnsx/cmd/dnsx@latest
+go install -v github.com/projectdiscovery/naabu/v2/cmd/naabu@latest
+go install -v github.com/projectdiscovery/nuclei/v3/cmd/nuclei@latest
+go install github.com/hakluke/hakrawler@latest
+go install github.com/ffuf/ffuf/v2@latest
+go install github.com/sensepost/gowitness@latest
+go install github.com/zricethezav/gitleaks/v8@latest
+
+# Usually already on Kali, otherwise: sudo apt install <name>
+wafw00f
+nmap
+exploitdb        # ships searchsploit
+seclists         # wordlist collection
+
+# Python-based
+pip install jwt-tool --break-system-packages
+
+# Data repos — not binaries, keep them updated
+nuclei -ut                                                   # fetches/updates nuclei-templates
+searchsploit -u                                               # updates the local Exploit-DB copy
+
+go install github.com/hahwul/dalfox/v2@latest
+sqlmap   (apt install sqlmap)
+pip install arjun --break-system-packages
+pip install graphql-cop --break-system-packages
+git clone https://github.com/defparam/smuggler ~/tools/smuggler
+
+# Go-based (Phase 11)
+go install github.com/tomnomnom/waybackurls@latest            # fallback if waymore unavailable
+go install github.com/projectdiscovery/asnmap/cmd/asnmap@latest
+go install github.com/hakluke/hakoriginfinder@latest           # optional — cdn_bypass has a crt.sh-based fallback
+
+# Python-based
+pip install waymore --break-system-packages                    # preferred wayback source (wayback+OTX+CommonCrawl)
+pip install mmh3 --break-system-packages                       # favicon hashing
+pip install theHarvester --break-system-packages                # optional — osint_emails has a free fallback already
+
+# Usually already on Kali
+exiftool    # document metadata — osint_metadata falls back to pypdf (PDF-only) without it
+
+# Phase 12–13 additions
+chromium  (or google-chrome)   # nuclei -headless JS-rendered detection; skipped with a log line if absent
+noseyparker   # free (cargo install / binary release) — second leak-engine pass over the same clone as gitleaks
+gato          # free (pip / binary release) — GitHub Actions audit; reuses the existing GITHUB_TOKEN, not a new credential
+```
+
+If anything above isn't on the `PATH` when a collector tries to shell out to it, fail that one collector with a clear "install X" message in the log rather than crashing the whole scan (per the Conventions below).
+
+## Conventions
+
+- Every collector exposes exactly one function: `run(project: Project, workdir: Path) -> list[Finding]`. Keep each independently testable.
+- All subprocess calls go through the one helper in `app/collectors/_shell.py`, which enforces a timeout and captures stdout/stderr. Never call `subprocess.run` directly from a collector.
+- Log everything to `projects/<name>/runs/<timestamp>/run.log`, not just stdout.
+- No bare `except:` — catch specific exceptions, log them, let the scan continue. One collector (or one missing binary) failing must never kill the whole scan.
+- Favor explicit, boring code over clever abstractions — a single operator needs to be able to read and modify this at 2am during an engagement.

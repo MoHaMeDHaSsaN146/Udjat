@@ -1,0 +1,12 @@
+id: oauth-redirect-uri-check
+category: AUTHN
+trigger:
+  indicator: "an OAuth authorization request is observed (response_type, redirect_uri params present)"
+  context: "any OAuth/SSO login flow"
+technique: "Check whether redirect_uri is strictly matched against a registered allow-list, or whether it can be tampered with (different domain, open-redirect path, subdomain tricks) and still accepted"
+tool_hint: "manual parameter tampering on the authorize request in Burp/ZAP"
+confidence: medium
+severity: high
+auto_try: false
+source: "manual"
+notes: "Also worth checking whether returned authorization codes are bound to the original client_id"

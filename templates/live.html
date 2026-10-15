@@ -1,0 +1,256 @@
+{% extends "base.html" %}
+{% block title %} — Live scan {{ scan_id }}{% endblock %}
+{% block body %}
+<h1>Live scan {{ scan_id }} <span class="muted">{{ project_name }}</span></h1>
+<div class="card" id="runningbox">
+<div style="display:flex;gap:20px;align-items:center;flex-wrap:wrap">
+{% if not snap.done %}
+<iframe id="radar" src="/static/Radar%20Eye%20Animation.html" width="220" height="220"
+  style="border:1px solid var(--border);border-radius:12px;background:#000" title="scanning"></iframe>
+{% endif %}
+<div style="flex:1;min-width:220px">
+<div style="background:#010409;border:1px solid var(--border);border-radius:8px;height:26px;overflow:hidden">
+<div id="bar" style="height:100%;width:0%;background:linear-gradient(90deg,#1f6feb,#58a6ff);transition:width .4s"></div>
+</div>
+<p style="font-size:20px;margin:8px 0 0"><b id="pct">0%</b> <span class="muted">complete</span></p>
+<p class="muted" id="etaline">{% if snap.eta and snap.eta.total %}ETA ~{{ snap.eta.total }}s total{% endif %}</p>
+<p class="muted" id="phaseline">starting…</p>
+</div>
+</div>
+</div>
+<div class="card">
+Status: <b id="status">{{ snap.scan.status if snap.scan else "?" }}</b>
+<span id="done-links" {% if not snap.done %}style="display:none"{% endif %}>
+· <a href="/projects/{{ project_name }}/findings?scan_id={{ scan_id }}">findings</a>
+· <a href="/projects/{{ project_name }}/suggestions">suggestions (<span id="sugg">{{ snap.suggestions }}</span>)</a>
+</span>
+</div>
+<div class="card">
+<div id="counters">
+<a href="#" data-tab="hosts">hosts <b id="c-hosts">{{ snap.counts.hosts }}</b></a>
+· <a href="#" data-tab="endpoints">endpoints <b id="c-eps">{{ snap.counts.endpoints }}</b></a>
+· <a href="#" data-tab="tech">tech <b id="c-tech">{{ snap.counts.tech_stack }}</b></a>
+· <a href="#" data-tab="findings">findings <b id="c-find">{{ snap.counts.findings }}</b></a>
+</div>
+<div id="tabs" style="display:none;margin-top:12px">
+<div id="tabbtns">
+<button data-tab="hosts">Hosts</button>
+<button data-tab="endpoints">Endpoints</button>
+<button data-tab="tech">Tech</button>
+<button data-tab="findings">Findings</button>
+<span class="muted">· <a href="/projects/{{ project_name }}/findings?scan_id={{ scan_id }}">open full page →</a></span>
+</div>
+<div id="tab-hosts" class="tabpanel"></div>
+<div id="tab-endpoints" class="tabpanel" style="display:none"></div>
+<div id="tab-tech" class="tabpanel" style="display:none"></div>
+<div id="tab-findings" class="tabpanel" style="display:none"></div>
+</div>
+</div>
+<h3>Stages</h3>
+<table id="stages">
+<tr><th>stage</th><th>status</th><th>took</th><th>findings</th><th>error</th></tr>
+</table>
+
+<h3>Live results — one box per domain</h3>
+<div id="hostboxes" style="display:flex;gap:14px;flex-wrap:wrap"></div>
+
+<p class="muted"><a href="" id="toggle-log" onclick="var l=document.getElementById('rawlog');l.style.display=l.style.display==='none'?'':'none';return false">show raw log</a></p>
+<pre class="evidence" id="rawlog" style="display:none;max-height:200px;overflow-y:auto"></pre>
+
+<p class="muted">live via WebSocket; fallback: <a href="/api/projects/{{ project_name }}/scans/{{ scan_id }}/status">status JSON</a> · <a href="" onclick="location.reload();return false">refresh</a></p>
+<script>
+(function(){
+  var table = document.getElementById("stages");
+  var rows = {};
+  var rawlog = document.getElementById("rawlog");
+  var seenRaw = 0;
+  var boxes = {};
+  var estMap = {};
+
+  function esc(s){ var d=document.createElement("div"); d.textContent=(s==null?"":s); return d.innerHTML; }
+
+  function hostOf(url){
+    try { return new URL(url).hostname.toLowerCase(); }
+    catch(e){ return "other"; }
+  }
+
+  function hostBox(host){
+    if (boxes[host]) return boxes[host];
+    var card = document.createElement("div");
+    card.className = "card";
+    card.style.cssText = "flex:1;min-width:280px";
+    var h = document.createElement("h3");
+    h.style.marginTop = "0";
+    var code = document.createElement("code"); code.textContent = host;
+    h.appendChild(code);
+    var cnt = document.createElement("span"); cnt.className = "muted"; cnt.textContent = " (0)";
+    h.appendChild(cnt);
+    var subs = document.createElement("div");
+    subs.style.cssText = "max-height:180px;overflow-y:auto;font-family:var(--mono);font-size:13px";
+    var paths = document.createElement("div");
+    paths.style.cssText = "max-height:180px;overflow-y:auto;font-family:var(--mono);font-size:13px;margin-top:6px";
+    card.appendChild(h); card.appendChild(subs); card.appendChild(paths);
+    document.getElementById("hostboxes").appendChild(card);
+    boxes[host] = {card: card, cnt: cnt, subs: subs, paths: paths,
+                   n: 0, seen: {}};
+    return boxes[host];
+  }
+
+  function addLine(box, key, where, html){
+    if (box.seen[key]) return;
+    box.seen[key] = true;
+    var line = document.createElement("div");
+    line.innerHTML = html;
+    box[where].appendChild(line);
+    box.n++;
+    box.cnt.textContent = " (" + box.n + ")";
+  }
+
+  function handleItems(evts){
+    for (var i = seenRaw; i < evts.length; i++){
+      var e = evts[i];
+      if (e.state === "item" && e.type === "subdomain" && e.host){
+        var b = hostBox(e.host);
+        addLine(b, "sub:" + e.host, "subs", esc(e.host));
+      } else if (e.state === "item" && e.type === "path" && e.host){
+        var b2 = hostBox(e.host);
+        addLine(b2, "path:" + e.host + (e.path || ""), "paths",
+                "<b>" + esc(e.host) + "</b> " + esc(e.path || ""));
+      } else if (e.state === "hit" && e.url){
+        var h = hostOf(e.url);
+        var b3 = hostBox(h);
+        addLine(b3, "fuzz:" + e.url, "paths",
+                "<b>" + esc(e.status == null ? "" : e.status) + "</b> " + esc(e.url));
+      }
+      if (e.state !== "item"){
+        var raw = document.createElement("div");
+        raw.textContent = "[" + e.collector + "] " + e.state + (e.error ? (" — " + e.error) : "");
+        rawlog.appendChild(raw);
+      }
+    }
+    seenRaw = evts.length;
+  }
+  function fmt(ms){ if(ms==null||isNaN(ms)) return "—"; var s=Math.round(ms/1000);
+    return s < 60 ? s+"s" : Math.floor(s/60)+"m "+(s%60)+"s"; }
+  function render(evts, total){
+    var order = [], seen = {};
+    evts.forEach(function(e){
+      if(!(e.collector in seen)){ seen[e.collector]=1; order.push(e.collector); }
+    });
+    var doneCount = 0;
+    order.forEach(function(name){
+      var rel = evts.filter(function(e){ return e.collector===name; });
+      var started = null, finished = null, info = {};
+      rel.forEach(function(e){ if(e.state==="started") started=e;
+        if(e.state==="finished"){ finished=e; info=e; } if(e.state==="hit") info=e; });
+      var status = finished ? (info.error ? "failed" : "done") : "running";
+      if(finished) doneCount++;
+      var took = (started&&finished) ? (finished.at-started.at)*1000 : null;
+      var tr = rows[name];
+      if(!tr){ tr = document.createElement("tr"); rows[name]=tr; table.appendChild(tr); }
+      tr.innerHTML = "";
+      var td0=document.createElement("td"); var c=document.createElement("code");
+      c.textContent=name; td0.appendChild(c); tr.appendChild(td0);
+      var td1=document.createElement("td");
+      td1.innerHTML='<span class="badge '+status+'">'+status+'</span>'; tr.appendChild(td1);
+      var td2=document.createElement("td");
+      // Running rows tick their own elapsed live (snapshots arrive ~1/s);
+      // finished rows show final duration. Estimate shown alongside.
+      var live_took = took;
+      if(!finished && started){ live_took = (Date.now()/1000 - started.at)*1000; }
+      var est = (typeof estMap[name] === "number") ? (" (~" + estMap[name] + "s est)") : "";
+      td2.textContent=fmt(live_took) + est; tr.appendChild(td2);
+      var td3=document.createElement("td");
+      td3.textContent=(info.findings!=null)?info.findings:(info.type==="hit"?"…":"—");
+      tr.appendChild(td3);
+      var td4=document.createElement("td"); td4.className="muted";
+      td4.textContent=info.error||""; tr.appendChild(td4);
+      if(name==="fuzz-phase"&&finished){
+        var p=document.createElement("p"); p.className="muted";
+        p.textContent="auto-fuzz: "+JSON.stringify(info); td4.appendChild(p);
+      }
+    });
+    var pct = total>0 ? Math.round(doneCount/total*100) : (order.length?0:0);
+    document.getElementById("bar").style.width = pct+"%";
+    document.getElementById("pct").textContent = pct+"%";
+    var last = order[order.length-1];
+    document.getElementById("phaseline").textContent = last ? ("stage: "+last) : "";
+    return doneCount;
+  }
+
+  // ---- counter tabs (contents below, data from scan API) ----
+  var tabData = null;
+  function esc2(s){ var d=document.createElement("div"); d.textContent=(s==null?"":s); return d.textContent; }
+  function renderTabs(){
+    if (!tabData) return;
+    var hosts = {}, eps = tabData.endpoints || [], tech = [], finds = tabData.findings || [];
+    finds.forEach(function(f){
+      hosts[f.hostname] = (hosts[f.hostname] || 0) + 1;
+      if (f.kind === "tech") tech.push(f);
+    });
+    function fill(id, rows){
+      var el = document.getElementById(id);
+      el.innerHTML = "";
+      if (!rows.length){ el.innerHTML = '<p class="muted">none in this scan</p>'; return; }
+      var t = document.createElement("table");
+      var html = "";
+      rows.forEach(function(r){ html += "<tr>" + r.map(function(c){
+        return "<td>" + esc2(String(c).slice(0, 180)) + "</td>"; }).join("") + "</tr>"; });
+      t.innerHTML = html;
+      el.appendChild(t);
+    }
+    fill("tab-hosts", Object.keys(hosts).sort().map(function(h){ return [h, hosts[h] + " findings"]; }));
+    fill("tab-endpoints", eps.map(function(e){ return [e.hostname, e.path, e.source || ""]; }));
+    fill("tab-tech", tech.map(function(f){ return [f.hostname, f.value]; }));
+    fill("tab-findings", finds.map(function(f){ return [f.hostname, f.kind, f.value]; }));
+  }
+  function showTab(which){
+    document.getElementById("tabs").style.display = "";
+    ["hosts", "endpoints", "tech", "findings"].forEach(function(k){
+      document.getElementById("tab-" + k).style.display = (k === which) ? "" : "none";
+    });
+    if (!tabData){
+      fetch("/api/projects/{{ project_name }}/scans/{{ scan_id }}/findings")
+        .then(function(r){ return r.json(); })
+        .then(function(d){ tabData = d; renderTabs(); });
+    } else { renderTabs(); }
+    document.getElementById("tabs").scrollIntoView();
+  }
+  document.querySelectorAll("#counters a, #tabbtns button").forEach(function(el){
+    el.addEventListener("click", function(ev){ ev.preventDefault(); showTab(el.getAttribute("data-tab")); });
+  });
+
+  var initial = {{ snap.events|tojson }};
+  estMap = {{ (snap.eta.per_collector if snap.eta else {})|tojson }};
+  handleItems(initial);
+  render(initial, {{ snap.total or 0 }});
+  var ws;
+  try { ws = new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host + "{{ ws_url }}"); }
+  catch(e){ return; }
+  ws.onmessage = function(ev){
+    var s = JSON.parse(ev.data);
+    document.getElementById("status").textContent = s.scan ? s.scan.status : "?";
+    document.getElementById("c-hosts").textContent = s.counts.hosts;
+    document.getElementById("c-eps").textContent = s.counts.endpoints;
+    document.getElementById("c-tech").textContent = s.counts.tech_stack;
+    document.getElementById("c-find").textContent = s.counts.findings;
+    document.getElementById("sugg").textContent = s.suggestions;
+    handleItems(s.events);
+    if (s.eta && s.eta.per_collector) estMap = s.eta.per_collector;
+    render(s.events, s.total||0);
+    if (s.eta && s.eta.total){
+      document.getElementById("etaline").textContent =
+        "ETA ~" + s.eta.total + "s total · ~" + s.eta.remaining + "s left";
+    }
+    if (s.done){
+      tabData = null; // scan finished — next tab click re-fetches final data
+      document.getElementById("done-links").style.display = "";
+      document.getElementById("phaseline").textContent = "finished";
+      var radar = document.getElementById("radar");
+      if (radar) radar.style.display = "none";
+      ws.close();
+    }
+  };
+})();
+</script>
+{% endblock %}

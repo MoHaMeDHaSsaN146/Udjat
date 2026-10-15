@@ -1,0 +1,28 @@
+"""Shared paths + constants. Single place for every filesystem location."""
+
+from __future__ import annotations
+
+import os
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+PROJECTS_DIR = ROOT / "projects"
+PLAYBOOKS_DIR = ROOT / "playbooks"
+WATCHLIST_DIR = ROOT / "watchlist"
+WORDLISTS_DIR = ROOT / "wordlists"
+
+for _d in (PROJECTS_DIR, PLAYBOOKS_DIR, WATCHLIST_DIR, WORDLISTS_DIR):
+    _d.mkdir(parents=True, exist_ok=True)
+
+# Fixed OWASP WSTG taxonomy shared by findings / playbooks / report.
+WSTG_CATEGORIES = [
+    "INFO", "CONFIG", "IDENT", "AUTHN", "AUTHZ", "SESS",
+    "INPVAL", "ERR", "CRYPST", "BUSLOGIC", "CLIENT",
+]
+
+# One unified LLM config (only used by Phase 7 ingestion + Phase 8 chat).
+LLM_API_BASE = os.environ.get("LLM_API_BASE", "")
+LLM_API_KEY = os.environ.get("LLM_API_KEY", "")
+LLM_MODEL = os.environ.get("LLM_MODEL", "")
+
+DEFAULT_SUBPROCESS_TIMEOUT = 180

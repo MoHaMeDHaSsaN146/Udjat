@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %} — Report{% endblock %}
+{% block body %}
+<h1>Report <span class="muted">{{ rep.project }} (<code>{{ rep.target }}</code>)</span></h1>
+<p class="muted">generated {{ rep.generated_at }} · {{ rep.scans }} scans ·
+<a href="/projects/{{ project_name }}/report.md">download Markdown</a></p>
+<div class="card">
+hosts <b>{{ rep.counts.hosts }}</b> · findings <b>{{ rep.counts.findings }}</b> ·
+relationships <b>{{ rep.counts.relationships }}</b> · fuzz jobs <b>{{ rep.counts.fuzz_jobs }}</b>
+</div>
+{% for cat, rows in rep.by_category.items() %}
+<h3>{{ cat }} ({{ rows|length }})</h3>
+<table>
+<tr><th>host</th><th>kind</th><th>value</th></tr>
+{% for f in rows %}<tr><td><code>{{ f.hostname }}</code></td><td>{{ f.kind }}</td><td>{{ f.value[:220] }}</td></tr>{% endfor %}
+</table>
+{% endfor %}
+{% if rep.uncategorized %}
+<h3>UNCLASSIFIED ({{ rep.uncategorized|length }})</h3>
+<table>
+<tr><th>host</th><th>kind</th><th>value</th></tr>
+{% for f in rep.uncategorized %}<tr><td><code>{{ f.hostname }}</code></td><td>{{ f.kind }}</td><td>{{ f.value[:220] }}</td></tr>{% endfor %}
+</table>
+{% endif %}
+<h3>Suggestions queue</h3>
+<table>
+<tr><th>status</th><th>count</th></tr>
+{% for status, n in rep.matches.items() %}<tr><td>{{ status }}</td><td>{{ n }}</td></tr>{% endfor %}
+</table>
+{% if rep.watchlist_alerts %}
+<h3>Watchlist alerts for this project</h3>
+<table>
+<tr><th></th><th>source</th><th>id</th><th>software</th><th>title</th></tr>
+{% for a in rep.watchlist_alerts %}
+<tr><td>{% if a.is_kev %}<span class="badge confirmed">KEV</span>{% endif %}</td>
+<td>{{ a.source }}</td><td><code>{{ a.identifier }}</code></td>
+<td><code>{{ a.software_name }} {{ a.version or "" }}</code></td><td>{{ (a.title or "")[:160] }}</td></tr>
+{% endfor %}
+</table>
+{% endif %}
+{% endblock %}

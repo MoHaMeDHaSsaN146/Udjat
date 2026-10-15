@@ -1,0 +1,12 @@
+id: timing-attack-user-enum
+category: AUTHN
+trigger:
+  indicator: "login or password-reset form"
+  context: "any authentication endpoint"
+technique: "Compare response time for a known-invalid username against a guessed-valid username with a wrong password — a slower response suggests a hash comparison happened, implying the username exists"
+tool_hint: "scripted timing harness: N requests per candidate, compare median latency"
+confidence: medium
+severity: medium
+auto_try: false
+source: "manual"
+notes: "Needs enough samples to be statistically meaningful — never conclude from one request pair"

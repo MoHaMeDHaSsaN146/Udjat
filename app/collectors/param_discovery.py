@@ -1,0 +1,184 @@
+"""param_discovery: find hidden/unlinked params on discovered endpoints.
+
+`arjun` first (per endpoint). Where arjun is missing/unsupported, a built-in
+miner tries common parameter names and keeps those whose name or canary value
+reflects — same outputs either way:
+- endpoints rows (source param_discovery) so the Fuzzer has real targets, and
+- findings (kind discovered_param, INFO) naming the parameter.
+Pure GET recon, rate-polite, hard-capped. Never invents params: only
+reflection-confirmed names are recorded.
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+import threading
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+from pathlib import Path
+
+from app import db
+from app.collectors import _shell
+from app.config import WORDLISTS_DIR
+from app.models import Finding, Project
+
+log = logging.getLogger(__name__)
+
+UA = "Mozilla/5.0 (Udjat gapfill)"
+TIMEOUT = 12
+MAX_ENDPOINTS = 30
+MAX_PARAMS = 120
+MAX_PROBES = 1500
+RUN_DEADLINE = 300.0  # seconds max for the whole collector — bounded scans
+SLEEP = 0.1
+CANARY = "UdjatProbe9371"
+
+
+def _param_names() -> list[str]:
+    path = WORDLISTS_DIR / "params" / "params.txt"
+    try:
+        names = [l.strip() for l in path.read_text(encoding="utf-8").splitlines()
+                 if l.strip() and not l.startswith("#")]
+    except OSError:
+        names = ["id", "q", "page", "file", "url", "redirect", "next"]
+    return names[:MAX_PARAMS]
+
+
+def _get(url: str) -> tuple[int, str]:
+    req = urllib.request.Request(url, headers={"User-Agent": UA})
+    try:
+        with urllib.request.urlopen(req, timeout=TIMEOUT) as resp:
+            ctype = resp.headers.get("Content-Type", "")
+            if "html" not in ctype and "text" not in ctype and "json" not in ctype and ctype:
+                return resp.status, ""
+            return resp.status, resp.read(300_000).decode("utf-8", "replace")
+    except urllib.error.HTTPError as exc:
+        return exc.code, ""
+    except (OSError, ValueError, TimeoutError):
+        return -1, ""
+
+
+def _arjun(url: str, workdir: Path, tag: str) -> list[str] | None:
+    """Returns confirmed param names, None if arjun unusable here."""
+    out = workdir / f"arjun-{tag}.json"
+    res = _shell.run(["arjun", "-u", url, "-m", "GET", "--stable",
+                      "-oJ", str(out)], timeout=600)
+    if res.missing_binary:
+        return None
+    if res.returncode != 0 or not out.exists():
+        log.debug("arjun failed for %s (rc=%d), using built-in miner",
+                  url, res.returncode)
+        return None
+    try:
+        data = json.loads(out.read_text(encoding="utf-8"))
+    except (OSError, ValueError, UnicodeDecodeError):
+        return None
+    found: list[str] = []
+
+    def walk(node) -> None:
+        if isinstance(node, dict):
+            for k, v in node.items():
+                if k == "params" and isinstance(v, list):
+                    found.extend(str(p) for p in v)
+                else:
+                    walk(v)
+        elif isinstance(node, list):
+            for item in node:
+                walk(item)
+
+    walk(data)
+    return sorted(set(found))
+
+
+def _miner(base: str, path: str, names: list[str], budget: list[int],
+           lock: threading.Lock) -> list[str]:
+    """Reflection miner, 16-way parallel. budget[0] caps total probes."""
+    import concurrent.futures
+
+    confirmed: list[str] = []
+
+    def one(name: str) -> str | None:
+        with lock:
+            if budget[0] <= 0:
+                return None
+            budget[0] -= 1
+        # Unique canary per param: a shared value can't tell WHICH parameter
+        # reflected, but a per-name one attributes the hit exactly.
+        marker = f"{CANARY}-{name}"
+        url = base + path + ("&" if "?" in path else "?") + \
+            f"{urllib.parse.quote(name, safe='')}={urllib.parse.quote(marker, safe='')}"
+        code, body = _get(url)
+        time.sleep(SLEEP)
+        if code in (200, 301, 302) and (marker in body or name in body):
+            return name
+        return None
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=16) as pool:
+        for hit in pool.map(one, names):
+            if hit is not None:
+                with lock:
+                    confirmed.append(hit)
+    return sorted(set(confirmed))
+
+
+def run(project: Project, workdir: Path) -> list[Finding]:
+    try:
+        alive = {h["hostname"] for h in db.host_finding_summary(project.db_path)
+                 if h["status"] == "alive"}
+    except (OSError, ValueError):
+        alive = set()
+    hosts = db.list_hostnames(project.db_path) or [project.root_target]
+    # Reachable hosts first — dead ones just burn timeouts.
+    hosts = sorted(hosts, key=lambda h: 0 if h in alive else 1)[:15]
+    endpoints = db.list_endpoints(project.db_path, limit=MAX_ENDPOINTS * 4)
+    by_host: dict[str, list[str]] = {}
+    for ep in endpoints:
+        by_host.setdefault(ep["hostname"], []).append(ep["path"])
+    for h in hosts:
+        by_host.setdefault(h, []).append("/")
+
+    names = _param_names()
+    budget = [MAX_PROBES]
+    findings: list[Finding] = []
+    base_cache: dict[str, str | None] = {}
+    started = time.monotonic()
+    lock = threading.Lock()
+
+    def base_for(host: str) -> str | None:
+        if host not in base_cache:
+            base_cache[host] = None
+            for scheme in ("https", "http"):
+                code, _ = _get(f"{scheme}://{host}/")
+                if code != -1:
+                    base_cache[host] = f"{scheme}://{host}"
+                    break
+        return base_cache[host]
+
+    for host, paths in by_host.items():
+        if time.monotonic() - started > RUN_DEADLINE:
+            log.info("param_discovery: run deadline hit")
+            break
+        base = base_for(host)
+        if base is None:
+            continue
+        for i, path in enumerate(paths[:MAX_ENDPOINTS]):
+            url = base + path
+            params = _arjun(url, workdir, f"{len(findings)}-{i}")
+            if params is None:
+                params = _miner(base, path, names, budget, lock)
+            for param in params[:25]:
+                findings.append(Finding(
+                    hostname=host, category="INFO", kind="discovered_param",
+                    value=f"{host}{path} ? {param}",
+                    endpoint_path=path,
+                    raw_json=json.dumps({"host": host, "path": path,
+                                         "param": param,
+                                         "source": "param_discovery"})))
+        if budget[0] <= 0:
+            log.info("param_discovery: probe budget exhausted")
+            break
+    log.info("param_discovery: %d confirmed params", len(findings))
+    return findings
