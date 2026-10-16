@@ -40,6 +40,14 @@
 | `ControlContext._execute(self, name, args)` | 238 | راجع التنفيذ والـcallers في الملف. |
 | `ControlContext._check(self, match_id)` | 264 | راجع التنفيذ والـcallers في الملف. |
 
+## app/authz.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `mutate_known_id(url, mutation)` | 13 | One explicitly selected query parameter; never enumerate unknown IDs. |
+| `plan(project, inputs)` | 65 | Validate the complete matrix before any network activity. |
+| `execute(finding, inputs, project)` | 151 | راجع التنفيذ والـcallers في الملف. |
+
 ## app/budget.py
 
 | الدالة / method | السطر | الوصف |
@@ -65,8 +73,8 @@
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
 | `BudgetTransport.do_open(self, connection, req, **kwargs)` | 13 | راجع التنفيذ والـcallers في الملف. |
-| `handlers(context=None)` | 55 | راجع التنفيذ والـcallers في الملف. |
-| `provider_urlopen(url, *args, **kwargs)` | 58 | Separate per-provider quota; redirects cannot escape the named provider. |
+| `handlers(context=None)` | 62 | راجع التنفيذ والـcallers في الملف. |
+| `provider_urlopen(url, *args, **kwargs)` | 65 | Separate per-provider quota; redirects cannot escape the named provider. |
 
 ## app/budget_io.py
 
@@ -132,12 +140,12 @@
 | `check_smuggling_probe(finding: dict, inputs: dict, project: Project)` | 1339 | smuggler.py CL.TE/TE.CL detection probes (high-FP class: confirm twice). |
 | `check_smuggling_probe.decide(out: str, host: str, timeout: int)` | 1353 | راجع التنفيذ والـcallers في الملف. |
 | `_smuggler_entry()` | 1374 | Locate smuggler.py without hardcoding one operator's home layout. |
-| `needs_input(playbook_id: str)` | 1543 | راجع التنفيذ والـcallers في الملف. |
-| `is_automated(playbook_id: str)` | 1547 | راجع التنفيذ والـcallers في الملف. |
-| `_validate_inputs(playbook_id: str, inputs: dict)` | 1551 | Returns an error string, or None when inputs are acceptable. |
-| `run_check(project: Project, match_id: int, playbook_id: str, finding: dict, inputs: dict, approved_by: str)` | 1568 | Central runner: scope first, approve, execute, audit. Never raises. |
-| `_audit(project: Project, match_id: int, playbook_id: str, approved_by: str, result: CheckResult, secrets: list[str], executed: bool=True)` | 1647 | Write the audit trail. executed=False = blocked BEFORE anything ran |
-| `record_manual_verdict(project: Project, match_id: int, playbook_id: str, verdict: Verdict, note: str, approved_by: str)` | 1669 | For checks with no automation (or assisted ones the operator ran by |
+| `needs_input(playbook_id: str)` | 1552 | راجع التنفيذ والـcallers في الملف. |
+| `is_automated(playbook_id: str)` | 1556 | راجع التنفيذ والـcallers في الملف. |
+| `_validate_inputs(playbook_id: str, inputs: dict)` | 1560 | Returns an error string, or None when inputs are acceptable. |
+| `run_check(project: Project, match_id: int, playbook_id: str, finding: dict, inputs: dict, approved_by: str)` | 1577 | Central runner: scope first, approve, execute, audit. Never raises. |
+| `_audit(project: Project, match_id: int, playbook_id: str, approved_by: str, result: CheckResult, secrets: list[str], executed: bool=True)` | 1656 | Write the audit trail. executed=False = blocked BEFORE anything ran |
+| `record_manual_verdict(project: Project, match_id: int, playbook_id: str, verdict: Verdict, note: str, approved_by: str)` | 1678 | For checks with no automation (or assisted ones the operator ran by |
 
 ## app/cli.py
 
@@ -1041,49 +1049,49 @@
 | `create_app.reject_match(name: str, match_id: int, approved_by: str=Form('operator'))` | 880 | راجع التنفيذ والـcallers في الملف. |
 | `create_app.approve_form(request: Request, name: str, match_id: int)` | 901 | راجع التنفيذ والـcallers في الملف. |
 | `create_app.approve_run(request: Request, name: str, match_id: int)` | 918 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.manual_verdict(request: Request, name: str, match_id: int)` | 950 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.watchlist_page(request: Request, show: str='unack')` | 979 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.watchlist_sync()` | 998 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.watchlist_sync._bg()` | 1006 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.watchlist_sync._bg._progress(cur: int, total: int, label: str)` | 1009 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.watchlist_status()` | 1038 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.watchlist_ack(alert_id: int)` | 1043 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.fuzzer_page(request: Request, name: str)` | 1053 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.preset_create(request: Request, name: str)` | 1067 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.preset_delete(name: str, preset_id: int)` | 1122 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.fuzzer_start(request: Request, name: str)` | 1129 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.fuzzer_start._bg()` | 1179 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.fuzzer_start._bg._on_event(ev: dict)` | 1186 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.fuzzer_lfi_sweep(request: Request, name: str)` | 1213 | Built-in "LFI sweep" Saved Mode: one job per parameterized endpoint |
-| `create_app.fuzzer_lfi_sweep._bg()` | 1226 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.fuzz_job_page(request: Request, name: str, job_id: int)` | 1236 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.fuzz_job_status(name: str, job_id: int)` | 1247 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.fuzz_job_ws(websocket: WebSocket, name: str, job_id: int)` | 1261 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.playbook_library(request: Request, q: str='', category: str='')` | 1291 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.import_form(request: Request)` | 1312 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.import_run(request: Request)` | 1321 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.import_offline_run(request: Request)` | 1376 | 16.3 offline parse: same three inputs, zero model calls. |
-| `create_app.save_raw(request: Request)` | 1427 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.playbook_draft_save(request: Request)` | 1456 | Save a reviewed draft as a NEW playbook file. |
-| `create_app.playbook_draft_save._form_error(message: str)` | 1466 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.playbook_view(request: Request, playbook_id: str)` | 1484 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.playbook_edit_form(request: Request, playbook_id: str)` | 1496 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.playbook_edit_save(request: Request, playbook_id: str)` | 1510 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.playbook_edit_save._form_error(message: str)` | 1523 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.diff_view(request: Request, name: str, a: str='', b: str='')` | 1542 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.report_view(request: Request, name: str)` | 1565 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.report_markdown(name: str)` | 1575 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.chat_form(request: Request, project: str='', session_id: str='')` | 1587 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.ai_actions(name: str)` | 1603 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.chat_run(request: Request)` | 1608 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.chat_run.render(answer='', trace=None, error='', standby='')` | 1620 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.encoder_form(request: Request)` | 1662 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.encoder_run(request: Request)` | 1670 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.encode_api(request: Request)` | 1688 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.system_budgets()` | 1711 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.configure_budget(request: Request)` | 1716 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.system_page(request: Request)` | 1727 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.system_restart(request: Request)` | 1736 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.manual_verdict(request: Request, name: str, match_id: int)` | 962 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.watchlist_page(request: Request, show: str='unack')` | 991 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.watchlist_sync()` | 1010 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.watchlist_sync._bg()` | 1018 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.watchlist_sync._bg._progress(cur: int, total: int, label: str)` | 1021 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.watchlist_status()` | 1050 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.watchlist_ack(alert_id: int)` | 1055 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.fuzzer_page(request: Request, name: str)` | 1065 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.preset_create(request: Request, name: str)` | 1079 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.preset_delete(name: str, preset_id: int)` | 1134 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.fuzzer_start(request: Request, name: str)` | 1141 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.fuzzer_start._bg()` | 1191 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.fuzzer_start._bg._on_event(ev: dict)` | 1198 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.fuzzer_lfi_sweep(request: Request, name: str)` | 1225 | Built-in "LFI sweep" Saved Mode: one job per parameterized endpoint |
+| `create_app.fuzzer_lfi_sweep._bg()` | 1238 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.fuzz_job_page(request: Request, name: str, job_id: int)` | 1248 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.fuzz_job_status(name: str, job_id: int)` | 1259 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.fuzz_job_ws(websocket: WebSocket, name: str, job_id: int)` | 1273 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.playbook_library(request: Request, q: str='', category: str='')` | 1303 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.import_form(request: Request)` | 1324 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.import_run(request: Request)` | 1333 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.import_offline_run(request: Request)` | 1388 | 16.3 offline parse: same three inputs, zero model calls. |
+| `create_app.save_raw(request: Request)` | 1439 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.playbook_draft_save(request: Request)` | 1468 | Save a reviewed draft as a NEW playbook file. |
+| `create_app.playbook_draft_save._form_error(message: str)` | 1478 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.playbook_view(request: Request, playbook_id: str)` | 1496 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.playbook_edit_form(request: Request, playbook_id: str)` | 1508 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.playbook_edit_save(request: Request, playbook_id: str)` | 1522 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.playbook_edit_save._form_error(message: str)` | 1535 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.diff_view(request: Request, name: str, a: str='', b: str='')` | 1554 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.report_view(request: Request, name: str)` | 1577 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.report_markdown(name: str)` | 1587 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.chat_form(request: Request, project: str='', session_id: str='')` | 1599 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.ai_actions(name: str)` | 1615 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.chat_run(request: Request)` | 1620 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.chat_run.render(answer='', trace=None, error='', standby='')` | 1632 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.encoder_form(request: Request)` | 1674 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.encoder_run(request: Request)` | 1682 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.encode_api(request: Request)` | 1700 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.system_budgets()` | 1723 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.configure_budget(request: Request)` | 1728 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.system_page(request: Request)` | 1739 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.system_restart(request: Request)` | 1748 | راجع التنفيذ والـcallers في الملف. |
 
 ## scripts/check.py
 
@@ -1098,6 +1106,19 @@
 | `generate()` | 9 | راجع التنفيذ والـcallers في الملف. |
 | `generate.walk(node, prefix='')` | 26 | راجع التنفيذ والـcallers في الملف. |
 | `main()` | 61 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_authz.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `matrix_inputs(base, variant='horizontal')` | 9 | راجع التنفيذ والـcallers في الملف. |
+| `AuthorizationTests.setUp(self)` | 22 | راجع التنفيذ والـcallers في الملف. |
+| `AuthorizationTests.test_horizontal_vertical_tenant_anonymous_and_secure(self)` | 28 | راجع التنفيذ والـcallers في الملف. |
+| `AuthorizationTests.test_missing_confirmation_stale_preview_and_scope_refuse_before_network(self)` | 44 | راجع التنفيذ والـcallers في الملف. |
+| `AuthorizationTests.test_matrix_cap_and_identity_validation(self)` | 58 | راجع التنفيذ والـcallers في الملف. |
+| `AuthorizationTests.test_known_id_mutations_and_exact_cap(self)` | 71 | راجع التنفيذ والـcallers في الملف. |
+| `AuthorizationTests.test_transport_cap_and_redirect_do_not_leak_sessions(self)` | 93 | راجع التنفيذ والـcallers في الملف. |
+| `AuthorizationTests.test_web_preview_is_separate_and_execution_is_audited(self)` | 102 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_budget.py
 

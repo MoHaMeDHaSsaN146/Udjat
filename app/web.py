@@ -929,6 +929,18 @@ def create_app() -> FastAPI:
         form = await request.form()
         inputs = {k: str(v) for k, v in form.items()}
         approved_by = inputs.pop("approved_by", "").strip() or "operator"
+        if match["playbook_id"] == "authorization-matrix":
+            from app import authz
+            try:
+                preview = authz.plan(project, inputs)
+            except (ValueError, PermissionError) as exc:
+                raise HTTPException(400, str(exc))
+            if inputs.get("preview_digest") != preview["digest"] or inputs.get("confirm") != "on":
+                return templates.TemplateResponse(request, "matrix_preview.html", {
+                    "project_name": name, "match": match, "preview": preview,
+                    "inputs": {k: v for k, v in inputs.items() if k not in ("confirm", "preview_digest")},
+                    "approved_by": approved_by,
+                }, headers={"Cache-Control": "no-store"})
         finding = {
             "id": match["finding_id"], "hostname": match["hostname"],
             "endpoint_path": match["endpoint_path"], "category": match["category"],

@@ -1171,3 +1171,9 @@ Added per-scan evidence ZIP export/verification with SHA-256 manifests and execu
 - Service-aware endpoints, findings, technology, relationships, check snapshots, matching/dedup, fuzzer persistence, crawler source merging, scan diff and endpoint displays integrated. Unknown service/method remain explicit; no default GET/443 attribution for legacy rows.
 - Initial complete suite: 282 tests passed in 83.661s. Additional crawler/relationship/diff integration tests: 9 service tests passed in 1.942s. Final gate passed: 284 tests in 82.473s, 26 templates compiled, generated documentation current.
 - Decisions 4–16 remain pending; full Phase 16 lab acceptance and Phase 15 backlog remain open. No external scan or restart performed.
+
+## Phase 17 decision 4 — read-only acceptance VERIFIED
+
+- Implemented single-service A/B/anonymous GET matrix with explicit roles/tenant/ownership, positive baselines for BOTH sessions, protected controls and distinct object canaries. Separate preview and confirmation bind matrix, cookies and scope; AI returns approval page.
+- 20-object/60-send caps checked before network and at transport. No redirects/session mixing, exact canary ownership comparison, no 200-only confirmation. Known-ID decimal ±1/base64/hex/explicit UUID query mutations; one parameter only.
+- Final scripts/check.py passed: 290 tests in 93.293s, 27 templates compiled, generated docs current. State-changing/mass-assignment and compound mutation workflows remain disabled; no coverage claim. Decisions 5–16 pending; no restart.

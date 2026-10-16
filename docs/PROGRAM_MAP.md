@@ -119,3 +119,7 @@ app/scope.py validates the entire policy and applies deny-first host/URL/path ru
 الترحيل يحفظ endpoint IDs التاريخية وmapping عند split/merge. الدليل غير الكافي يبقى legacy-unresolved؛ لا تُنسب نتائج قديمة لخدمة بالتخمين. snapshots v3 منفصلة عن snapshots القديمة، وعدادات overall التاريخية لا تنسخ للخدمات. الأحداث الجديدة تحمل معرفًا فريدًا وتحدث overall مرة واحدة. مقارنة scans وعرض endpoints يعرضان الفصل بين الخدمات. attribution لنتيجة check يُستمد من الطلبات المرصودة، وتعدد الخدمات لا يُنسب لخدمة واحدة.
 
 راجع `docs/SERVICE_MIGRATION.md` للاستعادة والحدود.
+
+## مصفوفة الصلاحيات
+
+`app/authz.py` يبني خطة محدودة لجلسات A/B/anonymous قبل الشبكة. `matrix_preview.html` يعرض الطلبات ثم التأكيد الثاني؛ `checks.py` يربطها بالـplaybook والتدقيق. `budget_http.py` يفرض سقف الطلبات عند الإرسال. fixtures وground truth في `tests/lab_app/`؛ تفاصيل المدخلات والقيود في `docs/AUTHORIZATION_MATRIX.md`.

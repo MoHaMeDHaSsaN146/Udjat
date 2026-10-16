@@ -1,0 +1,126 @@
+{
+  "schema_version": 1,
+  "scope": "authorization matrix only; full-library acceptance remains pending",
+  "fixtures": [
+    {
+      "id": "authz-horizontal",
+      "scenario": "horizontal",
+      "roles": [
+        "A",
+        "B",
+        "anonymous"
+      ],
+      "request_cap": 9,
+      "expected_verdict": "confirmed",
+      "forbidden_verdicts": [
+        "not_found",
+        "inconclusive"
+      ]
+    },
+    {
+      "id": "authz-vertical",
+      "scenario": "vertical",
+      "roles": [
+        "A",
+        "B",
+        "anonymous"
+      ],
+      "request_cap": 9,
+      "expected_verdict": "confirmed",
+      "forbidden_verdicts": [
+        "not_found",
+        "inconclusive"
+      ]
+    },
+    {
+      "id": "authz-tenant",
+      "scenario": "tenant",
+      "roles": [
+        "A",
+        "B",
+        "anonymous"
+      ],
+      "request_cap": 9,
+      "expected_verdict": "confirmed",
+      "forbidden_verdicts": [
+        "not_found",
+        "inconclusive"
+      ]
+    },
+    {
+      "id": "authz-anonymous",
+      "scenario": "anonymous",
+      "roles": [
+        "A",
+        "B",
+        "anonymous"
+      ],
+      "request_cap": 9,
+      "expected_verdict": "confirmed",
+      "forbidden_verdicts": [
+        "not_found",
+        "inconclusive"
+      ]
+    },
+    {
+      "id": "authz-secure",
+      "scenario": "secure",
+      "roles": [
+        "A",
+        "B",
+        "anonymous"
+      ],
+      "request_cap": 9,
+      "expected_verdict": "not_found",
+      "forbidden_verdicts": [
+        "confirmed",
+        "inconclusive"
+      ]
+    },
+    {
+      "id": "authz-login",
+      "scenario": "login",
+      "roles": [
+        "A",
+        "B",
+        "anonymous"
+      ],
+      "request_cap": 9,
+      "expected_verdict": "inconclusive",
+      "forbidden_verdicts": [
+        "confirmed",
+        "not_found"
+      ]
+    },
+    {
+      "id": "authz-bad-control",
+      "scenario": "bad-control",
+      "roles": [
+        "A",
+        "B",
+        "anonymous"
+      ],
+      "request_cap": 9,
+      "expected_verdict": "inconclusive",
+      "forbidden_verdicts": [
+        "confirmed",
+        "not_found"
+      ]
+    },
+    {
+      "id": "authz-csrf",
+      "scenario": "csrf",
+      "roles": [
+        "A",
+        "B",
+        "anonymous"
+      ],
+      "request_cap": 9,
+      "expected_verdict": "inconclusive",
+      "forbidden_verdicts": [
+        "confirmed",
+        "not_found"
+      ]
+    }
+  ]
+}

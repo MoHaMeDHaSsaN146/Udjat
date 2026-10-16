@@ -1,0 +1,13 @@
+id: authorization-matrix
+category: AUTHZ
+trigger:
+  indicator: "endpoint object identifier API resource owner tenant"
+  context: "authenticated application with operator-supplied test identities"
+technique: "Compare A, B and anonymous access to known canary objects, including positive ownership baselines and a protected negative control."
+tool_hint: "Use the authorization matrix preview and separate confirmation."
+confidence: medium
+severity: high
+auto_try: false
+requires_second_confirmation: true
+source: manual
+notes: "GET only, one service, maximum 20 objects and 60 requests; a 200 response alone is never confirmation."

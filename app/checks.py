@@ -68,7 +68,7 @@ TIMING_MIN_DELAY = 0.5
 # Legacy fallback for playbook files predating the schema field — new files
 # use `requires_second_confirmation: true` in their own YAML instead.
 NEEDS_SECOND_CONFIRM = frozenset(
-    {"otp-rate-limit-check", "timing-attack-user-enum", "session-fixation-check"}
+    {"otp-rate-limit-check", "timing-attack-user-enum", "session-fixation-check", "authorization-matrix"}
 )
 
 SPRAY_MAX_PASSWORDS = 5
@@ -1392,7 +1392,10 @@ def _smuggler_entry() -> str | None:
 
 # ---------------------------------------------------------------- registry
 
+from app.authz import execute as check_authorization_matrix
+
 CHECK_FUNCS: dict[str, Callable[[dict, dict, Project], CheckResult]] = {
+    "authorization-matrix": check_authorization_matrix,
     "http-methods-xst": check_http_methods_xst,
     "heartbleed-weak-ssl": check_heartbleed_weak_ssl,
     "shellshock-cgi-probe": check_shellshock_cgi,
@@ -1410,6 +1413,12 @@ CHECK_FUNCS: dict[str, Callable[[dict, dict, Project], CheckResult]] = {
 }
 
 INPUT_SPECS: dict[str, list[InputField]] = {
+    "authorization-matrix": [
+        InputField("matrix", "Session metadata and known test objects (JSON)", "textarea", True, "",
+            "A/B roles, tenants and user IDs; 3–20 objects with known canary/ownership fields, allowed sessions and a protected negative control. GET only."),
+        InputField("cookie_a", "Session A cookie", "password", True),
+        InputField("cookie_b", "Session B cookie", "password", True),
+    ],
     "jwt-alg-none-bypass": [
         InputField("token", "JWT token", "textarea", True, "",
                    "A currently-valid token from your own test session — the tool "
@@ -1576,7 +1585,7 @@ def run_check(
     """Central runner: scope first, approve, execute, audit. Never raises."""
     target = str(finding.get("hostname", ""))
     secrets = [str(inputs.get(k) or "")
-               for k in ("token", "password", "cookie") if inputs.get(k)]
+               for k in ("token", "password", "cookie", "cookie_a", "cookie_b") if inputs.get(k)]
     # Preserve pre-login cookies only as names in evidence (values redacted).
     try:
         scope.check_or_raise(str(inputs.get("url") or target), project.project_dir)

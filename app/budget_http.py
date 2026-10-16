@@ -26,6 +26,13 @@ class BudgetTransport:
         if ctx and self.provider_host is None:
             from app.services import identity as service_identity
             ctx.setdefault('observed_services',set()).add(service_identity(req.full_url))
+        if ctx and self.provider_host is None and 'request_cap' in ctx:
+            import threading
+            lock = ctx.setdefault('request_count_lock', threading.Lock())
+            with lock:
+                if ctx.get('request_count', 0) >= ctx['request_cap']:
+                    raise PermissionError('per-job request cap exhausted before sending')
+                ctx['request_count'] = ctx.get('request_count', 0) + 1
         budget = Budget()
         token = budget.acquire(host, source, {'project': ctx['project'].name, 'scan_id': ctx['scan_id']} if ctx else {'provider': True})
         status, headers, body = None, {}, b''
