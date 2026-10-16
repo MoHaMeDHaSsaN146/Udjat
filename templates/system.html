@@ -1,14 +1,31 @@
 {% extends "base.html" %}
-{% block title %} — System{% endblock %}
+{% block title %} â€” System{% endblock %}
 {% block body %}
 <h1>System</h1>
-<p class="muted">Server process {{ pid or "unknown" }} · started {{ started or "unknown" }}
-— reload this page after a restart (the PID must change) to confirm the fresh process.</p>
+<div class="card">
+  <h3>Shared request budgets</h3>
+  <p>Limits apply across scans and processes. Unsupported external active tools are blocked;
+  Python HTTP fallbacks remain available. A paused host retains its cooldown across restarts.</p>
+  <form action="/system/budgets" method="post">
+    <label>Host <input name="host" required placeholder="example.com"></label>
+    <label>Requests/s <input name="rate" type="number" min="0.1" max="1000" step="0.1" value="2" required></label>
+    <label>Burst <input name="burst" type="number" min="1" max="1000" value="2" required></label>
+    <label>In flight <input name="inflight" type="number" min="1" max="50" value="2" required></label>
+    <button type="submit">Save host limits</button>
+    <p class="muted">Limits apply globally to this host; changing them preserves any server cooldown.</p>
+  </form>
+  <table><thead><tr><th>Host</th><th>State</th><th>Requests/s</th><th>In flight</th><th>Retry at (Unix UTC)</th></tr></thead>
+  <tbody>{% for b in budgets|default([]) %}<tr><td>{{ b.host }}</td><td>{{ b.status }}</td>
+  <td>{{ b.rate }}</td><td>{{ b.active }}/{{ b.inflight }}</td><td>{{ b.retry_at }}</td></tr>
+  {% else %}<tr><td colspan="5">No target requests recorded yet.</td></tr>{% endfor %}</tbody></table>
+</div>
+<p class="muted">Server process {{ pid or "unknown" }} Â· started {{ started or "unknown" }}
+â€” reload this page after a restart (the PID must change) to confirm the fresh process.</p>
 {% if restarting %}
 <div class="card">
-  <h3>Restart in progress…</h3>
+  <h3>Restart in progressâ€¦</h3>
   <p class="muted">The server is respawning with the current code. This page answers
-  again in a few seconds — reload it to confirm.</p>
+  again in a few seconds â€” reload it to confirm.</p>
 </div>
 {% else %}
 <div class="card">

@@ -34,6 +34,7 @@ import logging
 import random
 import re
 import socket
+from app.budget_io import tcp_connection
 import ssl
 import statistics
 import time
@@ -161,6 +162,7 @@ def _http(
         url, data=body, method=method.upper(),
         headers={"User-Agent": UA, **(headers or {})},
     )
+    from app.budget_http import handlers as budget_handlers
     if follow_redirects:
         class ScopedRedirect(urllib.request.HTTPRedirectHandler):
             def redirect_request(self, req, fp, code, msg, headers, newurl):
@@ -170,9 +172,9 @@ def _http(
                     raise PermissionError("missing test scope context")
                 scope.check_or_raise(newurl, ctx["project"].project_dir)
                 return super().redirect_request(req, fp, code, msg, headers, newurl)
-        opener = urllib.request.build_opener(ScopedRedirect())
+        opener = urllib.request.build_opener(ScopedRedirect(), *budget_handlers())
     else:
-        opener = urllib.request.build_opener(_NoRedirect)
+        opener = urllib.request.build_opener(_NoRedirect, *budget_handlers())
     try:
         with opener.open(req, timeout=timeout) as resp:
             raw = resp.read(200_000).decode("utf-8", "replace")
@@ -213,7 +215,7 @@ def _tls_info(host: str, port: int = 443) -> dict:
     """
     ctx = _detection_tls_context()
     info: dict = {}
-    with socket.create_connection((host, port), timeout=REQ_TIMEOUT) as sock:
+    with tcp_connection((host, port), timeout=REQ_TIMEOUT) as sock:
         with ctx.wrap_socket(sock, server_hostname=host) as tls:
             info["tls_version"] = tls.version() or "unknown"
             cipher = tls.cipher()

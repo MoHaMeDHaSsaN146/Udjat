@@ -1,0 +1,63 @@
+"""Enforce the shared budget on every urllib HTTP exchange including redirects."""
+import io
+import urllib.request
+import urllib.response
+
+from app.budget import Budget, identity
+
+MAX_RESPONSE = 8 * 1024 * 1024
+
+
+class BudgetTransport:
+    provider_host = None
+    def do_open(self, connection, req, **kwargs):
+        from app.runtime import current
+        from app import scope
+        ctx = current.get()
+        if self.provider_host is None:
+            if ctx is None:
+                raise PermissionError('budgeted target HTTP requires a run context')
+            scope.check_or_raise(req.full_url, ctx['project'].project_dir)
+        host, source = identity(req.full_url, dict(req.header_items()))
+        if self.provider_host is not None:
+            if host != self.provider_host:
+                raise PermissionError('passive provider redirect changed host; refused')
+            host = 'provider:' + host
+        budget = Budget()
+        token = budget.acquire(host, source, {'project': ctx['project'].name, 'scan_id': ctx['scan_id']} if ctx else {'provider': True})
+        status, headers, body = None, {}, b''
+        failed = True
+        try:
+            with super().do_open(connection, req, **kwargs) as response:
+                status, headers = response.status, response.headers
+                body = response.read(MAX_RESPONSE + 1)
+                if len(body) > MAX_RESPONSE:
+                    raise OSError('budget transport response exceeds 8 MiB cap; coverage incomplete')
+                result = urllib.response.addinfourl(io.BytesIO(body), headers, response.url, status)
+                result.msg = response.reason
+                failed = False
+                return result
+        finally:
+            budget.finish(token, status, headers, body, error=failed)
+
+
+class HTTPHandler(BudgetTransport, urllib.request.HTTPHandler):
+    pass
+
+
+class HTTPSHandler(BudgetTransport, urllib.request.HTTPSHandler):
+    pass
+
+
+def handlers(context=None):
+    return [HTTPHandler(), HTTPSHandler(context=context)]
+
+def provider_urlopen(url, *args, **kwargs):
+    """Separate per-provider quota; redirects cannot escape the named provider."""
+    from app.scope import target_host
+    address = url.full_url if isinstance(url, urllib.request.Request) else url
+    host = target_host(address)
+    context = kwargs.pop('context', None)
+    http, https = HTTPHandler(), HTTPSHandler(context=context)
+    http.provider_host = https.provider_host = host
+    return urllib.request.build_opener(http, https).open(url, *args, **kwargs)

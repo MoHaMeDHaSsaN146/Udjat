@@ -15,6 +15,7 @@ DNS-only like dns_enum, so no scope check (same precedent).
 """
 
 from __future__ import annotations
+from app.budget_io import dns_call as budget_dns_call
 
 import json
 import logging
@@ -32,7 +33,7 @@ MAX_HOSTS = 100
 
 def _resolves(host: str) -> bool | None:
     try:
-        socket.gethostbyname_ex(host)
+        budget_dns_call(socket.gethostbyname_ex, host)
         return True
     except socket.gaierror as exc:
         return False if exc.errno == socket.EAI_NONAME else None
@@ -46,7 +47,7 @@ def _cname_of(host: str) -> str | None:
     except ImportError:
         return None
     try:
-        answers = dns.resolver.resolve(host, "CNAME", lifetime=8)
+        answers = budget_dns_call(dns.resolver.resolve, host, "CNAME", lifetime=8)
         for rdata in answers:
             return str(rdata.target).rstrip(".")
     except Exception:  # noqa: BLE001 - no CNAME is the common case, not error

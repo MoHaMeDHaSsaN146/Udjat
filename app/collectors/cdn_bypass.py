@@ -2,7 +2,7 @@
 
 Depends on cdn_detect (Tier 3, same tier as port_scan). For each CDN-tagged
 host: pull candidate origin IPs from crt.sh certificate-transparency JSON
-(the same free source subdomain_enum's fallback already uses — no new
+(the same free source subdomain_enum's fallback already uses â€” no new
 dependency) looking for SANs that resolve to a non-CDN IP, plus
 hakoriginfinder's historical-DNS correlation if installed (new OPTIONAL
 Prerequisite). Each candidate gets a direct-IP request with the real Host:
@@ -11,13 +11,15 @@ serve the wrong default site); title + cheap content hash are compared
 against the live CDN-fronted response.
 Two finding kinds, never conflated: kind=cdn_bypass_confirmed (CONFIG) only
 for hash-matched origins; kind=cdn_bypass_candidate (CONFIG, confidence low
-in raw_json) for unconfirmed leads — error-page leaks and probed-but-
+in raw_json) for unconfirmed leads â€” error-page leaks and probed-but-
 unmatched responders. Only confirmed origins get the graph edge
 (<host> --possible_origin_of--> <IP>); leads stay out of the graph.
 Scope-check the host first (active probes against target-tied infra).
 """
 
 from __future__ import annotations
+from app.budget_http import provider_urlopen
+from app.budget_io import dns_call as budget_dns_call
 
 import functools
 import hashlib
@@ -47,7 +49,7 @@ TITLE_RE = re.compile(r"<title[^>]*>(.*?)</title>", re.IGNORECASE | re.DOTALL)
 
 def _resolve(host: str) -> list[str]:
     try:
-        return sorted(set(socket.gethostbyname_ex(host)[2]))
+        return sorted(set(budget_dns_call(socket.gethostbyname_ex, host)[2]))
     except (OSError, socket.gaierror):
         return []
 
@@ -58,7 +60,7 @@ def _crt_sans(host: str) -> list[str]:
     req = urllib.request.Request(
         f"https://crt.sh/?q={q}&output=json", headers={"User-Agent": UA})
     try:
-        with urllib.request.urlopen(req, timeout=30) as resp:
+        with provider_urlopen(req, timeout=30) as resp:
             data = json.loads(resp.read(1_000_000).decode("utf-8", "replace"))
     except (OSError, ValueError, TimeoutError) as exc:
         log.debug("cdn_bypass: crt.sh failed for %s: %s", host, exc)
@@ -78,7 +80,7 @@ def _crt_sans(host: str) -> list[str]:
 def _hakoriginfinder(host: str) -> list[str]:
     res = _shell.run(["hakoriginfinder", "-h", host], timeout=300)
     if res.missing_binary:
-        log.debug("cdn_bypass: hakoriginfinder absent — crt.sh correlation only")
+        log.debug("cdn_bypass: hakoriginfinder absent â€” crt.sh correlation only")
         return []
     if res.returncode != 0:
         return []
@@ -89,7 +91,7 @@ def _hakoriginfinder(host: str) -> list[str]:
 class _SNIHTTPSConnection(http.client.HTTPSConnection):
     """HTTPS to an IP literal while offering SNI for the real hostname.
 
-    stdlib derives SNI from the URL host — for a direct-IP origin check
+    stdlib derives SNI from the URL host â€” for a direct-IP origin check
     that's the IP itself (CPython sends no SNI at all for IP literals),
     so SNI-routed vhosts answer with the wrong default site. TCP still
     connects to self.host (the IP); only the TLS server_hostname differs.
@@ -108,7 +110,10 @@ class _SNIHTTPSConnection(http.client.HTTPSConnection):
                                               server_hostname=server_hostname)
 
 
-class _SNIHTTPSHandler(urllib.request.HTTPSHandler):
+from app.budget_http import HTTPSHandler as BudgetHTTPSHandler, HTTPHandler as BudgetHTTPHandler
+
+
+class _SNIHTTPSHandler(BudgetHTTPSHandler):
     """HTTPSHandler pinned to one SNI name (one direct-IP check)."""
 
     def __init__(self, sni_hostname: str, **kwargs):
@@ -118,7 +123,7 @@ class _SNIHTTPSHandler(urllib.request.HTTPSHandler):
     def https_open(self, req):
         conn_cls = functools.partial(_SNIHTTPSConnection,
                                      sni_hostname=self._sni_hostname)
-        # context must be forwarded like stdlib does — dropping it would
+        # context must be forwarded like stdlib does â€” dropping it would
         # silently re-enable cert verification and break every check.
         return self.do_open(conn_cls, req, context=self._context)
 
@@ -149,7 +154,7 @@ def _snapshot(url: str, host_header: str | None = None,
             return opener.open(r, timeout=TIMEOUT)
     else:
         def _open(r):
-            return urllib.request.build_opener(urllib.request.HTTPSHandler(context=ctx), NoRedirect()).open(r, timeout=TIMEOUT)
+            return urllib.request.build_opener(BudgetHTTPSHandler(context=ctx), NoRedirect(), BudgetHTTPHandler()).open(r, timeout=TIMEOUT)
 
     try:
         with _open(req) as resp:
@@ -160,6 +165,7 @@ def _snapshot(url: str, host_header: str | None = None,
         except (OSError, ValueError):
             body = ""
         code = exc.code
+        exc.close()
     else:
         code = resp.status
     title = ""
@@ -194,7 +200,7 @@ HOST_RE = re.compile(r"\b(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}\b"
 def _leak_hunt(host: str, edge_ips: set[str]) -> list[dict]:
     """Mine CDN error pages/headers for leaked origin IPs or internal
     hostnames (502/504 from the edge sometimes name them). Returns lead
-    dicts (never findings directly — the caller labels them low-confidence).
+    dicts (never findings directly â€” the caller labels them low-confidence).
     Hostname leaks must resolve to a non-edge IP to count (a routable
     candidate); unresolvable names are page furniture, not leads. Capped.
     """
@@ -251,7 +257,7 @@ def run(project: Project, workdir: Path) -> list[Finding]:
         log.warning("cdn_bypass: host read failed: %s", exc)
         return []
     if not cdn_hosts:
-        log.info("cdn_bypass: no CDN-fronted hosts — nothing to do")
+        log.info("cdn_bypass: no CDN-fronted hosts â€” nothing to do")
         return []
     findings: list[Finding] = []
     for host in cdn_hosts[:MAX_HOSTS]:
@@ -337,7 +343,7 @@ def run(project: Project, workdir: Path) -> list[Finding]:
                 except (OSError, ValueError) as exc:
                     log.debug("cdn_bypass graph write failed: %s", exc)
             else:
-                # Already reported as a leak lead above — don't emit a
+                # Already reported as a leak lead above â€” don't emit a
                 # second candidate row for the same IP with weaker evidence.
                 if ip in lead_ips:
                     continue

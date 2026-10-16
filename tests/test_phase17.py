@@ -44,7 +44,8 @@ class OTPVerdictTests(ProjectCase):
         for fixture in matrix['fixtures']:
             with self.subTest(fixture=fixture['id']), otp_server(
                     fixture['status'], fixture['body'], fixture['headers']) as (url, requests):
-                with runtime.run_context(self.project), patch.object(checks.time, 'sleep'):
+                with runtime.run_context(self.project), patch.object(checks.time, 'sleep'), \
+                     patch('app.budget.store_path', return_value=self.root/(fixture['id']+'.sqlite3')):
                     result = checks.check_otp_rate_limit(
                         {'hostname':'127.0.0.1'}, {'url':url, 'attempts':'2'}, self.project)
                 self.assertEqual(result.verdict, fixture['expected_verdict'])

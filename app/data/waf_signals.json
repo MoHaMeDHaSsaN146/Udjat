@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "source": "Conservative local response signatures; heuristic warning only, calibrated by lab fixtures",
+  "signals": [
+    {"id":"cloudflare_block","statuses":[403,503],"contains_all":["cloudflare","sorry, you have been blocked"]},
+    {"id":"akamai_denial","statuses":[403],"contains_all":["access denied","errors.edgesuite.net"]},
+    {"id":"imperva_block","statuses":[403],"contains_all":["incapsula","incident id"]},
+    {"id":"captcha","statuses":[403,429,503],"contains_all":["captcha"]}
+  ]
+}

@@ -583,6 +583,8 @@ def _run_scan(
                     "scope_lines": list(ctx["scope"] if ctx else scope.load_scope_lines(project.project_dir)),
                     "nuclei_dast": db.get_meta(project.db_path, "nuclei_dast") or "0",
                     "nuclei_headless": db.get_meta(project.db_path, "nuclei_headless") or "0"}
+        from app.budget import DEFAULTS
+        settings["request_budget"] = dict(DEFAULTS)
         db.set_meta(project.db_path, f"scan_config:{scan_id}", json.dumps(settings))
         from app.evidence import capture_environment
         capture_environment(rundir, settings)

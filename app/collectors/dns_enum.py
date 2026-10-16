@@ -1,6 +1,7 @@
 """dns_enum: dnsx first, stdlib socket fallback. Passive — no scope check needed."""
 
 from __future__ import annotations
+from app.budget_io import dns_call as budget_dns_call
 
 import json
 import logging
@@ -47,7 +48,7 @@ def _via_python(hosts: list[str]) -> list[Finding]:
     findings: list[Finding] = []
     for host in hosts:
         try:
-            _, _, ips = socket.gethostbyname_ex(host)
+            _, _, ips = budget_dns_call(socket.gethostbyname_ex, host)
         except (socket.gaierror, socket.herror, OSError) as exc:
             log.debug("DNS miss %s: %s", host, exc)
             continue

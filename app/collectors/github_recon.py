@@ -20,6 +20,7 @@ Findings: kind=github_hit (INFO); kind=github_secret (CONFIG, redacted).
 """
 
 from __future__ import annotations
+from app.budget_http import provider_urlopen
 
 import json
 import logging
@@ -52,7 +53,7 @@ def _api_get(path: str, token: str) -> tuple[int, dict | list | None]:
         headers={"User-Agent": UA, "Accept": "application/vnd.github+json",
                  **({"Authorization": f"Bearer {token}"} if token else {})})
     try:
-        with urllib.request.urlopen(req, timeout=TIMEOUT) as resp:
+        with provider_urlopen(req, timeout=TIMEOUT) as resp:
             return resp.status, json.loads(resp.read(500_000).decode("utf-8", "replace"))
     except urllib.error.HTTPError as exc:
         return exc.code, None

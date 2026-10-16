@@ -1669,12 +1669,29 @@ def create_app() -> FastAPI:
 
     process_started = time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime())
 
+    @app.get("/system/budgets")
+    def system_budgets():
+        from app.budget import Budget
+        return {"hosts": Budget().snapshot()}
+
+    @app.post("/system/budgets")
+    async def configure_budget(request: Request):
+        from app.budget import Budget
+        form = await request.form()
+        try:
+            Budget().configure(str(form.get("host", "")), float(form.get("rate", 2)),
+                               int(form.get("burst", 2)), int(form.get("inflight", 2)))
+        except (ValueError, TypeError) as exc:
+            raise HTTPException(400, str(exc))
+        return RedirectResponse("/system", status_code=303)
+
     @app.get("/system", response_class=HTMLResponse)
     def system_page(request: Request):
         from app import restart
+        from app.budget import Budget
         return templates.TemplateResponse(request, "system.html", {
             "request": request, "project_name": "", "active": restart.active_jobs(),
-            "restarting": False, "error": "",
+            "restarting": False, "error": "", "budgets": Budget().snapshot(),
             "pid": os.getpid(), "started": process_started})
 
     @app.post("/system/restart", response_class=HTMLResponse)

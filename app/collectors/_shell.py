@@ -27,6 +27,21 @@ class ShellResult:
             mark_outcome("partial", f"tool exited {self.returncode}: {self.stderr[:200]}")
 
 
+def budget_blocked(cmd):
+    """No installed binary is evidence that its requests share our bucket.
+
+    Introspection is local. Passive/local tools are explicitly enumerated;
+    unsupported target-facing adapters fail visibly until gateway integration.
+    """
+    if not cmd:
+        return False
+    name = Path(cmd[0]).stem.lower()
+    if len(cmd) == 2 and cmd[1] in ('-h', '--help', '-V', '--version', '-version', '-ver'):
+        return False
+    local_or_passive = {'gitleaks', 'noseyparker', 'exiftool', 'alterx', 'gotator'}
+    return name not in local_or_passive
+
+
 def which(tool: str) -> str | None:
     return shutil.which(tool)
 
@@ -45,6 +60,8 @@ def run(
     """
     if not cmd:
         raise ValueError("empty command")
+    if budget_blocked(cmd):
+        return ShellResult(126, '', 'BUDGET BLOCKED: adapter has no enforceable shared per-request transport; coverage incomplete')
     if which(cmd[0]) is None:
         return ShellResult(
             returncode=127,
@@ -94,6 +111,8 @@ def run_streaming(
     """
     if not cmd:
         raise ValueError("empty command")
+    if budget_blocked(cmd):
+        return ShellResult(126, '', 'BUDGET BLOCKED: adapter has no enforceable shared per-request transport; coverage incomplete')
     if which(cmd[0]) is None:
         return ShellResult(
             returncode=127, stdout="", stderr=f"binary not found: {cmd[0]} — install it, collector will skip",

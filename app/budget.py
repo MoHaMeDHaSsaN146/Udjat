@@ -1,0 +1,272 @@
+"""Cross-process host token buckets and auditable adaptive cooldowns.
+
+SQLite transactions serialize admission, not network IO. State survives scans
+and process restarts. Abandoned permits fail closed until operator recovery.
+"""
+from contextlib import contextmanager, closing
+import hashlib
+import json
+import math
+import os
+import socket
+from pathlib import Path
+import sqlite3
+import time
+import uuid
+from urllib.parse import urlsplit
+
+from app.http_signals import retry_after_seconds
+
+DEFAULTS = {'rate': 2.0, 'burst': 2, 'inflight': 2}
+
+
+def store_path():
+    from app.config import PROJECTS_DIR
+    return PROJECTS_DIR / '.request-budget.sqlite3'
+
+
+def identity(url, headers=None):
+    from app.scope import target_host
+    parts = urlsplit(url)
+    host = target_host(url)
+    service = f'{parts.scheme}://{host}:{parts.port or (443 if parts.scheme == "https" else 80)}'
+    headers = {k.lower(): v for k, v in (headers or {}).items()}
+    # No URLs, query values, tokens or cookie material enter the audit store.
+    material = [service, parts.path, parts.query, headers.get('authorization', ''),
+                headers.get('cookie', ''), headers.get('user-agent', '')]
+    source = hashlib.sha256(json.dumps(material).encode()).hexdigest()
+    return host, source
+
+
+def process_alive(pid):
+    """Unknown/access denied is alive; never reclaim an unproven live permit."""
+    if os.name == 'nt':
+        import ctypes
+        from ctypes import wintypes
+        kernel = ctypes.WinDLL('kernel32', use_last_error=True)
+        kernel.OpenProcess.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
+        kernel.OpenProcess.restype = wintypes.HANDLE
+        kernel.GetExitCodeProcess.argtypes = [wintypes.HANDLE, ctypes.POINTER(wintypes.DWORD)]
+        kernel.CloseHandle.argtypes = [wintypes.HANDLE]
+        handle = kernel.OpenProcess(0x1000, False, pid)
+        if not handle:
+            return ctypes.get_last_error() != 87
+        try:
+            code = wintypes.DWORD()
+            return not kernel.GetExitCodeProcess(handle, ctypes.byref(code)) or code.value == 259
+        finally:
+            kernel.CloseHandle(handle)
+    try:
+        os.kill(pid, 0)
+        return True
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+
+
+class Budget:
+    def __init__(self, path=None, clock=time.time, sleep=time.sleep):
+        self.path = Path(path) if path is not None else store_path()
+        self.clock, self.sleep = clock, sleep
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        with closing(self.connect()) as con:
+            con.executescript('''
+                CREATE TABLE IF NOT EXISTS budgets(host TEXT PRIMARY KEY, state TEXT NOT NULL);
+                CREATE TABLE IF NOT EXISTS permits(id TEXT PRIMARY KEY, host TEXT NOT NULL,
+                  source TEXT NOT NULL, created REAL NOT NULL, context TEXT NOT NULL);
+                CREATE TABLE IF NOT EXISTS budget_events(id INTEGER PRIMARY KEY, host TEXT,
+                  at REAL NOT NULL, kind TEXT NOT NULL, details TEXT NOT NULL);
+                CREATE INDEX IF NOT EXISTS permit_host ON permits(host);
+            ''')
+
+    def connect(self):
+        return sqlite3.connect(self.path, timeout=10)
+
+    @contextmanager
+    def transaction(self):
+        con = self.connect()
+        try:
+            con.execute('BEGIN IMMEDIATE')
+            yield con
+            con.commit()
+        except BaseException:
+            con.rollback()
+            raise
+        finally:
+            con.close()
+
+    def state(self, con, host, now):
+        row = con.execute('SELECT state FROM budgets WHERE host=?', (host,)).fetchone()
+        return json.loads(row[0]) if row else {
+            **DEFAULTS, 'base_rate': DEFAULTS['rate'], 'tokens': DEFAULTS['burst'],
+            'updated': now, 'retry_at': 0, 'circuit_until': 0, 'half_open': False,
+            'last_signal': now, 'ramp_at': now, 'backoffs': [], 'level': 0,
+            'sources': {}, 'transport': [], 'baseline': None}
+
+    def save(self, con, host, state):
+        con.execute('INSERT OR REPLACE INTO budgets VALUES (?, ?)', (host, json.dumps(state)))
+
+    def event(self, con, host, kind, details):
+        con.execute('INSERT INTO budget_events(host,at,kind,details) VALUES (?,?,?,?)',
+                    (host, self.clock(), kind, json.dumps(details)))
+
+    def try_acquire(self, host, source, context=None):
+        now = self.clock()
+        with self.transaction() as con:
+            state = self.state(con, host, now)
+            for row in con.execute('SELECT id,context FROM permits WHERE host=?', (host,)).fetchall():
+                owner = json.loads(row[1]).get('_owner', {})
+                if owner.get('machine') == socket.gethostname() and not process_alive(owner['pid']):
+                    con.execute('DELETE FROM permits WHERE id=?', (row[0],))
+                    self.event(con,host,'abandoned_permit',{'permit':row[0]})
+            active = con.execute('SELECT COUNT(*) FROM permits WHERE host=?', (host,)).fetchone()[0]
+            if state['circuit_until'] and now >= state['circuit_until'] and not state['half_open']:
+                state['half_open'] = True
+                self.event(con, host, 'half_open', {'source': source, 'retry_at': now})
+            if now - max(state['last_signal'], state['ramp_at']) >= 30 and not state['circuit_until']:
+                old = state['rate']
+                state['rate'] = min(state['base_rate'], old + state['base_rate'] * .25)
+                state['ramp_at'] = now
+                if old != state['rate']:
+                    self.event(con, host, 'recovery', {'old_rate': old, 'new_rate': state['rate']})
+            elapsed = max(0, now - state['updated'])
+            state['tokens'] = min(state['burst'], state['tokens'] + elapsed * state['rate'])
+            state['updated'] = now
+            wait = max(0, state['retry_at'] - now, state['circuit_until'] - now)
+            limit = 1 if state['half_open'] else state['inflight']
+            if active >= limit:
+                wait = max(wait, .1)
+            if state['tokens'] < 1:
+                wait = max(wait, (1 - state['tokens']) / state['rate'])
+            token = None
+            if wait == 0:
+                token = uuid.uuid4().hex
+                state['tokens'] -= 1
+                con.execute('INSERT INTO permits VALUES (?,?,?,?,?)',
+                            (token, host, source, now, json.dumps({**(context or {}),
+                                '_owner': {'machine':socket.gethostname(),'pid':os.getpid()}})))
+            self.save(con, host, state)
+            return token, wait
+
+    def acquire(self, host, source, context=None, max_wait=125):
+        start = self.clock()
+        while True:
+            token, wait = self.try_acquire(host, source, context)
+            if token:
+                return token
+            if self.clock() - start + wait > max_wait:
+                raise TimeoutError('shared request budget cooldown/capacity; request not sent')
+            self.sleep(min(wait, .5))
+
+    def finish(self, token, status=None, headers=None, body=b'', error=False):
+        now = self.clock()
+        with self.transaction() as con:
+            permit = con.execute('SELECT host,source,context FROM permits WHERE id=?', (token,)).fetchone()
+            if permit is None:
+                return  # duplicate completion cannot create an independent signal
+            host, source, context = permit
+            con.execute('DELETE FROM permits WHERE id=?', (token,))
+            state = self.state(con, host, now)
+            sources = state['sources']
+            previous = sources.get(source, {})
+            signal = detect_signal(status, body, previous.get('baseline_status', previous.get('status')))
+            samples = [r for r in state['transport'] if now - r[0] <= 60]
+            samples.append([now, bool(error)])
+            samples = samples[-20:]
+            if len(samples) == 20:
+                ratio = sum(r[1] for r in samples) / 20
+                if ratio >= .5 and state['baseline'] is not None and state['baseline'] < .1:
+                    signal = signal or 'transport_error_burst'
+                elif ratio < .1:
+                    state['baseline'] = ratio
+            state['transport'] = samples
+            normalized = {k.lower(): v for k, v in (headers or {}).items()}
+            delay = retry_after_seconds(normalized.get('retry-after'), now=now)
+            if delay is not None:
+                state['retry_at'] = max(state['retry_at'], now + delay)
+                self.event(con, host, 'retry_after', {'source': source, 'retry_at': state['retry_at'],
+                                                     'context': json.loads(context)})
+            if signal:
+                old = state['rate']
+                state['last_signal'] = now
+                consecutive = previous.get('signal') == signal and now - previous.get('at', 0) <= 30
+                kind = 'warning'
+                if consecutive or state['half_open']:
+                    state['level'] += 1
+                    backoff = min(60, 2 ** min(state['level'], 6))
+                    state['rate'] = max(.1, old / 2)
+                    state['retry_at'] = max(state['retry_at'], now + backoff)
+                    state['backoffs'] = [t for t in state['backoffs'] if now - t <= 60] + [now]
+                    kind = 'backoff'
+                    if len(state['backoffs']) >= 3 or state['half_open']:
+                        state['circuit_until'] = now + 120
+                        state['retry_at'] = max(state['retry_at'], now + 120)
+                        state['half_open'] = False
+                        kind = 'circuit_open'
+                self.event(con, host, kind, {'source': source, 'signal': signal, 'old_rate': old,
+                    'new_rate': state['rate'], 'retry_at': state['retry_at'], 'context': json.loads(context)})
+            elif state['half_open']:
+                if error or status is None or status >= 400:
+                    state['circuit_until'] = now + 120
+                    state['retry_at'] = max(state['retry_at'], now + 120)
+                    self.event(con, host, 'circuit_open', {'source': source, 'retry_at': state['retry_at']})
+                else:
+                    state['circuit_until'] = 0
+                    state['ramp_at'] = now
+                    self.event(con, host, 'circuit_closed', {'source': source, 'rate': state['rate']})
+                state['half_open'] = False
+            sources[source] = {'status': status, 'baseline_status': 200 if status == 200 else previous.get('baseline_status'), 'signal': signal, 'at': now}
+            state['sources'] = dict(sorted(sources.items(), key=lambda row: row[1]['at'])[-1000:])
+            self.save(con, host, state)
+
+    def configure(self, host, rate=2, burst=2, inflight=2):
+        from app.scope import target_host
+        host = target_host(host)
+        rate = float(rate)
+        if not math.isfinite(rate) or not .1 <= rate <= 1000:
+            raise ValueError('rate must be finite and between 0.1 and 1000')
+        if isinstance(burst, bool) or int(burst) != burst or not 1 <= burst <= 1000:
+            raise ValueError('burst must be an integer from 1 to 1000')
+        if isinstance(inflight, bool) or int(inflight) != inflight or not 1 <= inflight <= 50:
+            raise ValueError('inflight must be an integer from 1 to 50')
+        with self.transaction() as con:
+            state = self.state(con, host, self.clock())
+            old = {key: state[key] for key in ('rate','burst','inflight')}
+            slowed = state['rate'] < state['base_rate']
+            state.update(base_rate=rate, burst=int(burst), inflight=int(inflight))
+            state['rate'] = min(state['rate'],rate) if slowed else rate
+            state['tokens'] = min(state['tokens'],burst)
+            # Configuration never clears cooldown/circuit or existing permits.
+            self.save(con, host, state)
+            self.event(con, host, 'configured', {'old':old,'rate':rate,'burst':burst,
+                                                'inflight':inflight,'retry_at':state['retry_at']})
+
+    def snapshot(self):
+        with closing(self.connect()) as con:
+            rows = con.execute('SELECT host,state FROM budgets ORDER BY host').fetchall()
+            result = []
+            for host, raw in rows:
+                state = json.loads(raw)
+                state.pop('sources'); state.pop('transport')
+                state['host'] = host
+                state['active'] = con.execute('SELECT COUNT(*) FROM permits WHERE host=?', (host,)).fetchone()[0]
+                state['status'] = ('paused' if state['retry_at'] > self.clock() else
+                                   'slowed' if state['rate'] < state['base_rate'] else 'normal')
+                result.append(state)
+            return result
+
+
+def detect_signal(status, body=b'', previous_status=None):
+    if status == 429:
+        return 'http_429'
+    text = body[:8192].decode('utf-8', 'replace').lower() if isinstance(body, bytes) else body[:8192].lower()
+    if status in (401, 403) and any(s in text for s in ('csrf', 'session expired', 'login required')):
+        return None
+    rules = json.loads((Path(__file__).parent / 'data/waf_signals.json').read_text(encoding='utf-8'))
+    for rule in rules['signals']:
+        if status in rule['statuses'] and all(s in text for s in rule['contains_all']):
+            return rule['id']
+    if status == 403 and previous_status == 200:
+        return 'transition_200_403'
+    return None

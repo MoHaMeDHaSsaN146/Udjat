@@ -163,7 +163,8 @@ def _job_options(job: dict) -> dict:
 
 
 def ffuf_available() -> bool:
-    return shutil.which("ffuf") is not None
+    from app.collectors._shell import budget_blocked
+    return shutil.which("ffuf") is not None and not budget_blocked(['ffuf', '-u', 'target'])
 
 
 def _now() -> str:
@@ -611,6 +612,9 @@ def _run_job(project, job_id: int, on_event: ProgressFn | None = None) -> dict:
         if job["status"] != "running":
             raise ValueError(f"job {job_id} is {job['status']}, not running")
         job_dir = _job_dir(project, job_id)
+        if summary["engine"] == "python-fallback":
+            summary["coverage"] = "ffuf has no enforceable shared transport; using bounded Python fallback"
+            _audit(job_dir, summary["coverage"])
         lists_1 = json.loads(job["lists1"])
         words_1 = (job_dir / "merged_1.txt").read_text(encoding="utf-8").splitlines()
         pairs = [(job_dir / "merged_1.txt", job["keyword1"])]

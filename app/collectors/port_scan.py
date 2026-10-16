@@ -16,6 +16,7 @@ import json
 import logging
 import re
 import socket
+from app.budget_io import tcp_connection
 from pathlib import Path
 
 from app import db, scope
@@ -140,13 +141,15 @@ def _stdlib_scan(host: str) -> list[int]:
 
     def probe(port: int) -> int | None:
         try:
-            with socket.create_connection((host, port), timeout=CONNECT_TIMEOUT):
+            with tcp_connection((host, port), timeout=CONNECT_TIMEOUT):
                 return port
         except (OSError, socket.timeout):
             return None
 
+    from contextvars import copy_context
     with concurrent.futures.ThreadPoolExecutor(max_workers=16) as pool:
-        for result in pool.map(probe, COMMON_PORTS):
+        jobs = [pool.submit(copy_context().run, probe, port) for port in COMMON_PORTS]
+        for result in (job.result() for job in jobs):
             if result is not None:
                 open_ports.append(result)
     return sorted(open_ports)

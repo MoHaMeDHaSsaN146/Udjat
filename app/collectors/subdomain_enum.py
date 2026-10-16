@@ -4,6 +4,8 @@ run(project, workdir) -> list[Finding(kind=subdomain)]
 """
 
 from __future__ import annotations
+from app.budget_http import provider_urlopen
+from app.budget_io import dns_call as budget_dns_call
 
 import json
 import logging
@@ -44,7 +46,7 @@ def _resolve_ips(name: str) -> set[str] | None:
         from dns.resolver import NXDOMAIN, NoAnswer
     except ImportError:
         try:
-            return set(socket.gethostbyname_ex(name)[2])
+            return set(budget_dns_call(socket.gethostbyname_ex, name)[2])
         except socket.gaierror as exc:
             return None if exc.errno == socket.EAI_AGAIN else set()
         except (OSError, UnicodeError):
@@ -52,7 +54,7 @@ def _resolve_ips(name: str) -> set[str] | None:
     try:
         answers = dns.resolver.Resolver(configure=True)
         answers.lifetime = 5
-        return {r.to_text().rstrip(".") for r in answers.resolve(name, "A")}
+        return {r.to_text().rstrip(".") for r in budget_dns_call(answers.resolve, name, "A", resolver=answers)}
     except (NXDOMAIN, NoAnswer):
         return set()
     except DNSException as exc:
@@ -109,7 +111,7 @@ def _via_crtsh(root: str) -> list[str]:
     url = f"https://crt.sh/?q={q}&output=json"
     req = urllib.request.Request(url, headers={"User-Agent": "Udjat/phase1"})
     try:
-        with urllib.request.urlopen(req, timeout=30) as resp:
+        with provider_urlopen(req, timeout=30) as resp:
             data = json.loads(resp.read().decode("utf-8", "replace"))
     except (OSError, ValueError, TimeoutError) as exc:
         log.warning("crt.sh fallback failed for %s: %s", root, exc)

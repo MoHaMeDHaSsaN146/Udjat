@@ -103,3 +103,7 @@ CIDR مدعوم في قواعد scope، لكن هدف scan يجب أن يكون 
 ## مختبر Phase 17 المحلي
 
 `tests/lab_app/` يوفر HTTP loopback مع cookie وCSRF وground_truth.json. `tests/test_phase17.py` يتحقق من تمييز رفض 403 عن throttling ومن توقف المحاولات ومنع الطلب خارج النطاق. هذه نواة قبول القرار 0 فقط؛ باقي مختبر المرحلة وخطة 1–16 غير منفذين.
+
+## Shared request transport (Phase 17 decision 1)
+
+app/budget.py coordinates SQLite token buckets across threads/processes and persists cooldowns and redacted audit. app/budget_http.py enforces each HTTP exchange/redirect; app/budget_io.py wraps DNS messages and TCP/TLS probe lifetimes. WAF signatures: app/data/waf_signals.json. System exposes status and host caps. Unsupported subprocess network adapters/AXFR are explicitly blocked; docs/REQUEST_BUDGET.md records coverage. Python fuzzing uses the same budget. Later Phase 17 decisions remain pending.

@@ -6,7 +6,7 @@ Read `docs/PROGRAM_MAP.md`, `docs/CODE_MAP.md` and `docs/FUNCTION_INDEX.md` befo
 
 ## Current planning state — 2026-10-16
 
-The newest plan is **Phase 17**, documented below as numbered decisions 0–16, all PLANNED. This delivery is documentation-only: even the immediate OTP fix (decision 0) is specified, not implemented. Execute it first when implementation is authorized. Phase 16 implementation exists in commit b4eabc2, but its deferred lab acceptance remains open; Phase 15 remains backlog. Earlier phase descriptions are historical build specifications, not declarations of current completion. The Phase 17 status/evidence section resolves numbering and supersedes the older statement that no Phase 17 exists. Do not start implementation merely because this document is saved.
+The newest plan is **Phase 17**, decisions 0–16. The operator explicitly authorized all remaining implementation without intermediate check-ins and a restart ONLY after the entire implementation is complete and verified. Decision 0 is committed (5245cdb). Decision 1 is being verified; subsequent decisions remain pending. Earlier documentation-only language is historical. Phase 16 deferred full-library lab acceptance remains open; Phase 15 remains backlog. Read PROGRESS for actual evidence.
 
 ## Agent coordination (operator-requested)
 

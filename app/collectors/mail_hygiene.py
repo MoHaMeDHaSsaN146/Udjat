@@ -1,7 +1,7 @@
 """mail_hygiene: SPF/DMARC/DKIM posture via pure DNS TXT on the root domain.
 
 Zero cost, no external tool (dnspython is a real dependency since Phase 9;
-if somehow missing the collector warns and skips — no silent gap). Only
+if somehow missing the collector warns and skips â€” no silent gap). Only
 ever queries the project's own root_target (never discovered subdomains),
 same passive-DNS class as dns_enum -> no .scope lookup needed.
 
@@ -12,7 +12,7 @@ Policy grading (presence + basic strength, per spec):
   p=quarantine/reject -> healthy (noted in the summary file only).
 - DKIM (<selector>._domainkey.<root> over a curated selector list):
   zero selectors answering -> one gap finding; else healthy (selectors
-  listed in the summary file). Presence only — no strength claim.
+  listed in the summary file). Presence only â€” no strength claim.
 
 Findings: category=CONFIG, kind=mail_hygiene, value prefixed
 [SPF]/[DMARC]/[DKIM]. Healthy checks stay silent as findings but appear in
@@ -20,6 +20,7 @@ mail_hygiene.txt (same "ran clean, here's proof" discipline as elsewhere).
 """
 
 from __future__ import annotations
+from app.budget_io import dns_call as budget_dns_call
 
 import json
 import logging
@@ -34,7 +35,7 @@ TIMEOUT = 10
 # Curated selector list (living, operator-extendable): "20230601" verified
 # live against google.com 2026-10-15 (Google rotates date-based selectors,
 # so a miss here means "none of THESE answered", never "domain has no DKIM"
-# — the finding value says which were tried).
+# â€” the finding value says which were tried).
 DKIM_SELECTORS = ["default", "google", "selector1", "selector2", "k1",
                   "mail", "dkim", "20230601"]
 
@@ -49,7 +50,7 @@ def _txt_all(name: str) -> list[str]:
     try:
         resolver = dns.resolver.Resolver()
         resolver.lifetime = TIMEOUT
-        answers = resolver.resolve(name, "TXT", lifetime=TIMEOUT)
+        answers = budget_dns_call(resolver.resolve, name, "TXT", lifetime=TIMEOUT, resolver=resolver)
     except (dns.resolver.NXDOMAIN, dns.resolver.NoAnswer):
         return []
     except (dns.exception.DNSException, OSError, ValueError) as exc:
@@ -97,7 +98,7 @@ def run(project: Project, workdir: Path) -> list[Finding]:
     try:
         spf_records = _txt_all(root)
     except RuntimeError as exc:
-        log.warning("mail_hygiene: %s — skipped", exc)
+        log.warning("mail_hygiene: %s â€” skipped", exc)
         from app.runtime import mark_outcome
         mark_outcome("partial", str(exc))
         return []
@@ -123,7 +124,7 @@ def run(project: Project, workdir: Path) -> list[Finding]:
         findings.append(Finding(
             hostname=root, category="CONFIG", kind="mail_hygiene",
             value="[DKIM] missing: no answering selectors "
-                  f"({','.join(DKIM_SELECTORS[:4])}… tried)",
+                  f"({','.join(DKIM_SELECTORS[:4])}â€¦ tried)",
             raw_json=json.dumps({"check": "dkim", "verdict": "missing",
                                  "tried": DKIM_SELECTORS})))
     (workdir / "mail_hygiene.txt").write_text(

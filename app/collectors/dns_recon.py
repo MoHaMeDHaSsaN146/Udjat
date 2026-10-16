@@ -9,6 +9,8 @@ persisted and readable. Four checks, each independently failable.
 """
 
 from __future__ import annotations
+from app.budget_http import provider_urlopen
+from app.budget_io import dns_call as budget_dns_call
 
 import json
 import logging
@@ -67,7 +69,7 @@ def _nameservers(root: str) -> list[str]:
         return []
     try:
         return sorted({str(r.target).rstrip(".")
-                       for r in dns.resolver.resolve(root, "NS", lifetime=10)})
+                       for r in budget_dns_call(dns.resolver.resolve, root, "NS", lifetime=10)})
     except Exception as exc:  # noqa: BLE001 - any DNS failure = skip
         log.debug("dns_recon: NS lookup failed for %s: %s", root, exc)
         return []
@@ -81,7 +83,7 @@ def _try_axfr(ns_host: str, zone: str) -> list[str] | None:
     except ImportError:
         return None
     try:
-        zone_obj = dns.query.xfr(ns_host, zone, timeout=AXFR_TIMEOUT)
+        zone_obj = budget_dns_call(dns.query.xfr, ns_host, zone, timeout=AXFR_TIMEOUT)
         zn = dns.zone.from_xfr(zone_obj)
     except Exception as exc:  # noqa: BLE001 - refused/timeout all mean "no"
         log.debug("dns_recon: AXFR refused by %s (%s)", ns_host, exc)
@@ -128,7 +130,7 @@ def asn_info(ip: str) -> dict | None:
     req = urllib.request.Request(f"https://api.bgpview.io/ip/{ip}",
                                  headers={"User-Agent": "Udjat dns-recon"})
     try:
-        with urllib.request.urlopen(req, timeout=20) as resp:
+        with provider_urlopen(req, timeout=20) as resp:
             data = json.loads(resp.read(200_000).decode("utf-8", "replace"))
     except (OSError, ValueError, TimeoutError) as exc:
         log.debug("dns_recon: BGPView failed for %s: %s", ip, exc)
@@ -155,7 +157,7 @@ def ptr_sweep(ip: str, cap: int = PTR_CAP_PER_RANGE) -> list[tuple[str, str]]:
 
     def one(addr: str) -> tuple[str, str] | None:
         try:
-            name, _, _ = socket.gethostbyaddr(addr)
+            name, _, _ = budget_dns_call(socket.gethostbyaddr, addr)
             return addr, name.rstrip(".")
         except (OSError, socket.herror):
             return None
@@ -182,7 +184,7 @@ def _rrsets(host: str, rdtype: str) -> list[str]:
         return []
     try:
         return sorted({r.to_text().strip('"') for r in
-                       dns.resolver.resolve(host, rdtype, lifetime=10)})
+                       budget_dns_call(dns.resolver.resolve, host, rdtype, lifetime=10)})
     except Exception as exc:  # noqa: BLE001 - missing type = no finding, not error
         log.debug("dns_recon: %s %s failed: %s", host, rdtype, exc)
         return []
@@ -213,7 +215,7 @@ def run(project: Project, workdir: Path) -> list[Finding]:
         ips: list[str] = list(dict.fromkeys(prior.get(host, [])))
         if not ips:
             try:
-                ips = [socket.gethostbyname(host)]
+                ips = [budget_dns_call(socket.gethostbyname, host)]
             except (OSError, socket.gaierror):
                 ips = []
         for ip in ips[:4]:

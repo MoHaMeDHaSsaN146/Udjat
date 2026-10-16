@@ -95,10 +95,11 @@ def urlopen(url, *args, **kwargs):
         def redirect_request(self, req, fp, code, msg, headers, newurl):
             check_or_raise(newurl, ctx['project'].project_dir)
             return super().redirect_request(req, fp, code, msg, headers, newurl)
-    handlers = [ScopedRedirect()]
+    from app.budget_http import handlers as budget_handlers
+    handlers = [ScopedRedirect(), *budget_handlers(kwargs.get("context"))]
     context = kwargs.pop('context', None)
     if context is not None:
-        handlers.append(urllib.request.HTTPSHandler(context=context))
+        pass  # SSL context is supplied to the budget HTTPS handler above.
     proxy = kwargs.pop('proxy', None)
     if proxy:
         try:

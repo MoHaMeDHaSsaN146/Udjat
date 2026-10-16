@@ -13,6 +13,7 @@ merged + deduped; absent -> plain log + skip, like every optional tool.
 """
 
 from __future__ import annotations
+from app.budget_http import provider_urlopen
 
 import json
 import logging
@@ -60,7 +61,7 @@ def _rdap_emails(root: str) -> list[str]:
                                  headers={"User-Agent": "Udjat osint",
                                           "Accept": "application/json"})
     try:
-        with urllib.request.urlopen(req, timeout=TIMEOUT) as resp:
+        with provider_urlopen(req, timeout=TIMEOUT) as resp:
             data = json.loads(resp.read(500_000).decode("utf-8", "replace"))
     except (OSError, ValueError, TimeoutError) as exc:
         log.debug("osint_emails: RDAP failed for %s: %s", root, exc)

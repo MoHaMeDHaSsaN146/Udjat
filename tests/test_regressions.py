@@ -25,6 +25,9 @@ class ProjectCase(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory(dir=workspace)
         self.root = Path(self.temp.name)
         self.project = Project('fixture', 'example.test', self.root, self.root/'project.db', self.root/'.scope')
+        self.budget_patch = patch('app.budget.store_path', return_value=self.root/'budget.sqlite3')
+        self.budget_patch.start()
+        self.addCleanup(self.budget_patch.stop)
         db.init_project_db(self.project.db_path)
         scope.write_scope(self.root, ['example.test'])
     def tearDown(self):

@@ -50,7 +50,7 @@ class IntegrationTests(ProjectCase):
         self.assertFalse(any(h == 'foreign.test' for h,p in pairs))
 
     def test_dns_transient_is_inconclusive(self):
-        with patch.object(socket, 'gethostbyname_ex', side_effect=socket.gaierror(socket.EAI_AGAIN, 'temporary')):
+        with patch.object(broken_links_check, 'budget_dns_call', side_effect=socket.gaierror(socket.EAI_AGAIN, 'temporary')):
             self.assertIsNone(broken_links_check._resolves('example.test'))
 
     def test_directory_fuzz_merges_with_crawler(self):

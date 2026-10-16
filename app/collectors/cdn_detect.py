@@ -12,6 +12,8 @@ their edge headers (below) identify them reliably.
 """
 
 from __future__ import annotations
+from app.budget_http import provider_urlopen
+from app.budget_io import dns_call as budget_dns_call
 
 import json
 import logging
@@ -66,7 +68,7 @@ def _fetch_headers(host: str) -> tuple[dict[str, str], list[str]]:
             with urlopen(req, timeout=TIMEOUT) as resp:
                 headers = {k.lower(): v for k, v in resp.headers.items()}
                 try:
-                    _, _, ips = socket.gethostbyname_ex(host)
+                    _, _, ips = budget_dns_call(socket.gethostbyname_ex, host)
                 except (socket.gaierror, OSError):
                     ips = []
                 return headers, ips
@@ -98,7 +100,7 @@ def _from_headers(headers: dict[str, str]) -> str | None:
 
 def _from_rdns(host: str) -> str | None:
     try:
-        ptr = socket.getfqdn(host).lower()
+        ptr = budget_dns_call(socket.getfqdn, host).lower()
     except OSError:
         return None
     for frag, provider in RDNS_SIGNS.items():
@@ -118,7 +120,7 @@ def _cloudflare_nets(workdir: Path) -> list[str]:
             pass
     req = urllib.request.Request(CF_V4_URL, headers={"User-Agent": UA})
     try:
-        with urllib.request.urlopen(req, timeout=TIMEOUT) as resp:
+        with provider_urlopen(req, timeout=TIMEOUT) as resp:
             text = resp.read(100_000).decode("utf-8", "replace")
     except (OSError, ValueError, TimeoutError) as exc:
         log.debug("cloudflare ip list fetch failed: %s", exc)

@@ -11,6 +11,7 @@ truncation note — never silent on either side.
 """
 
 from __future__ import annotations
+from app.budget_http import provider_urlopen
 
 import json
 import logging
@@ -86,7 +87,7 @@ def _via_cdx(host: str) -> list[str]:
         "http://web.archive.org/cdx/search/cdx?" + qs,
         headers={"User-Agent": "Udjat wayback"})
     try:
-        with urllib.request.urlopen(req, timeout=CDX_TIMEOUT) as resp:
+        with provider_urlopen(req, timeout=CDX_TIMEOUT) as resp:
             data = json.loads(resp.read(5_000_000).decode("utf-8", "replace"))
     except (OSError, ValueError, TimeoutError) as exc:
         log.warning("CDX query failed for %s: %s", host, exc)

@@ -9,6 +9,7 @@ collector logs and skips instead of guessing from A records.
 """
 
 from __future__ import annotations
+from app.budget_io import dns_call as budget_dns_call
 
 import json
 import logging
@@ -59,7 +60,7 @@ def resolve_cname(host: str) -> str | None:
                     "(pip install dnspython)")
         raise LookupError("dnspython missing")
     try:
-        answers = dns.resolver.resolve(host, "CNAME", lifetime=8)
+        answers = budget_dns_call(dns.resolver.resolve, host, "CNAME", lifetime=8)
         for rdata in answers:
             return str(rdata.target).rstrip(".")
     except Exception as exc:  # noqa: BLE001 - any DNS failure = no claim
@@ -76,7 +77,7 @@ def service_gone(cname: str, markers: list[str]) -> bool:
     except ImportError:
         return False
     try:
-        dns.resolver.resolve(cname, "A", lifetime=8)
+        budget_dns_call(dns.resolver.resolve, cname, "A", lifetime=8)
     except dns.resolver.NXDOMAIN:
         return True
     except (dns.exception.DNSException, OSError) as exc:

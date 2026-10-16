@@ -23,6 +23,9 @@
 - `app/__main__.py` — Allows `python -m app` from the repo root.
 - `app/_restart_worker.py` — One-shot restart worker: sleeps briefly, launches the new server, exits.
 - `app/ai_control.py` — Project-bound AI actions: validated tools, durable audit, asynchronous existing runners.
+- `app/budget.py` — Cross-process host token buckets and auditable adaptive cooldowns.
+- `app/budget_http.py` — Enforce the shared budget on every urllib HTTP exchange including redirects.
+- `app/budget_io.py` — Conservative raw transport boundary until per-message adapters exist.
 - `app/chat.py` — Dashboard assistant: read tools plus operator-enabled, project-bound audited actions.
 - `app/checks.py` — Check engine (Phase 3): Approve == the tool verifies the issue itself.
 - `app/cli.py` — CLI — Phase 2: run recon scans, playbook engine suggests tests. No web UI yet.
@@ -90,6 +93,7 @@
 - `app/web.py` — Dashboard core (Phase 3): FastAPI + Jinja2 (+ HTMX via CDN).
 - `scripts/check.py` — One local verification command: documentation freshness, tests and template syntax.
 - `scripts/update_docs.py` — Generate navigation documentation from the current source without importing the app.
+- `tests/test_budget.py` — Real cross-process admission and deterministic cooldown state-machine tests.
 - `tests/test_encoder.py` — Encoder toolbox tests: codec round-trips, scan reuse, web UI and CLI.
 - `tests/test_integration.py` — Local HTTP, persistence, evidence and lifecycle regression tests; no remote traffic.
 - `tests/test_phase14.py` — Phase 14 detection-depth tests: one class per sub-section, offline fixtures only.
@@ -155,8 +159,10 @@
 - `GET /tools/encoder` → `app/web.py:1624` / `create_app.encoder_form`
 - `POST /tools/encoder` → `app/web.py:1632` / `create_app.encoder_run`
 - `POST /api/encode` → `app/web.py:1650` / `create_app.encode_api`
-- `GET /system` → `app/web.py:1673` / `create_app.system_page`
-- `POST /system/restart` → `app/web.py:1681` / `create_app.system_restart`
+- `GET /system/budgets` → `app/web.py:1673` / `create_app.system_budgets`
+- `POST /system/budgets` → `app/web.py:1678` / `create_app.configure_budget`
+- `GET /system` → `app/web.py:1689` / `create_app.system_page`
+- `POST /system/restart` → `app/web.py:1698` / `create_app.system_restart`
 
 ## Collectors: dependencies and binaries
 
