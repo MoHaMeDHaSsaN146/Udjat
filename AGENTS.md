@@ -4,9 +4,13 @@
 
 Read `docs/PROGRAM_MAP.md`, `docs/CODE_MAP.md` and `docs/FUNCTION_INDEX.md` before editing. After each completed change, update PROGRAM_MAP if architecture changed, update PROGRESS, run `python scripts/update_docs.py`, then `python scripts/update_docs.py --check` and `python -m unittest discover -s tests -v`. Never claim completion with stale generated documentation.
 
+## Current planning state — 2026-10-16
+
+The newest plan is **Phase 17**, documented below as numbered decisions 0–16, all PLANNED. This delivery is documentation-only: even the immediate OTP fix (decision 0) is specified, not implemented. Execute it first when implementation is authorized. Phase 16 implementation exists in commit b4eabc2, but its deferred lab acceptance remains open; Phase 15 remains backlog. Earlier phase descriptions are historical build specifications, not declarations of current completion. The Phase 17 status/evidence section resolves numbering and supersedes the older statement that no Phase 17 exists. Do not start implementation merely because this document is saved.
+
 ## Agent coordination (operator-requested)
 
-`agent work/` is the shared handoff directory for Codex and Muse-Spark. At the beginning of each work session, read the other agent's latest `work-log.txt` and compare it with the current files and Git state. Each agent owns its own folder: `agent work/Codex/` or `agent work/Muse-Spark/`. Append to your own log after each meaningful work batch; never rewrite the other agent's history.
+`agent work/` is the shared handoff directory for Codex, Muse-Spark, Opencode, and subsequent agents. At the beginning of each work session, read the other agent's latest `work-log.txt` and compare it with the current files and Git state. Each agent owns its own folder: `agent work/Codex/`, `agent work/Muse-Spark/`, or `agent work/Opencode/` (subsequent agents use their own named folder). Append to your own log after each meaningful work batch; never rewrite the other agent's history.
 
 Use `=== YYYY-MM-DD HH:mm:ss UTC — subject/status ===`, followed by changes and exact file paths, checks actually run and their results, limitations/blockers, and the next handoff. Mark another agent's claims and user-reported runtime results as reported, not independently verified. Record files being worked on before a code change and recheck the other log before touching overlapping files. Logs communicate intent; they are not an atomic lock. Resolve overlapping ownership before editing. Do not place credentials or raw sensitive findings in these logs.
 
@@ -1754,7 +1758,230 @@ Update PROGRESS.md per sub-section with the same true/false-per-claim
 detail as Phase 14. Full regression (`update_docs.py`, `--check`,
 `unittest discover`, `check.py`) after every sub-section. Stop and
 report full Phase 16 status when 16.1–16.5 are done — do not start
-anything beyond it (no Phase 17 exists).
+implementation beyond it without operator authorization. Phase 17 now exists as a documentation-only plan below; its creation does not close the deferred Phase 16 lab acceptance or authorize execution.
+
+## Phase 17 — خطة القرارات التالية (توثيق فقط؛ لم يبدأ التنفيذ)
+
+### حالة المستودع ودليل الترقيم — 2026-10-16
+
+- فُحص سجل Git ومحتوى الملفات، وليس اسم المرحلة وحده: `46fc37e` أساس حتى Phase 12، و`b4eabc2` بعنوان `Phase 14 detection depth + Phase 16 playbook skills + encoder toolbox` يحتوي فعليًا `app/ingestion/offline.py` و`miners.py` وحقول schema v2 وstats/tiers/tech_snapshot في المحرك واختبارات Phase 16.
+- `c0eb2587cf4d37a035ff389af78c2d52761ab501` هو checkpoint بطلب المشغل قبل تحرير هذه الخطة. يحفظ تعديلات الوكلاء اللاحقة: cookie carriage، التعامل مع httpx غير المناسب، إصلاحات ffuf/dalfox، سلّم sqlmap، زر إعادة التشغيل، وتكبير الرادار. هذا حفظ للحالة، وليس شهادة اختبار جديدة.
+- Phase 14 منفذة وفق السجل والكود. Phase 16 لها تنفيذ مدمج بالفعل؛ **قبولها الكامل غير مغلق** لأن fixture lab وقياسات precision/recall أُجّلت صراحة. Phase 15 backlog لم يُعلن إنجازه. تقارير 208/216/245 اختبارًا في سجلات الوكلاء تقارير سابقة وليست اختبارات أعيد تشغيلها عند كتابة هذه الخطة.
+- إذًا الرقم التالي غير المستخدم هو **Phase 17**. هذا رقم الخطة الجديدة فقط، لا إعادة تسمية Phase 16 ولا إعلان اكتمال Phase 15/16. البنود P0/P1/P2/P3 أقسام أولوية داخل Phase 17؛ أرقام القرارات 0–16 ثابتة للربط بطلب المشغل.
+- تسليم هذه الجلسة هو AGENTS.md النهائي قبل أي كود. القرار 0 إصلاح مستقل أولًا عند بدء التنفيذ؛ لم يُصلح في جلسة الوثيقة. أي صيغة «يُضاف/يُنفذ/يلزم» أدناه متطلب مستقبلي، وليست وصفًا لسلوك موجود.
+
+### ترتيب التنفيذ والتقاطعات الملزمة
+
+| البند | يسبقه | الالتزام |
+|---|---|---|
+| 0 | لا شيء | إصلاح مستقل قبل كل التوسعات، دون انتظار مرحلة كاملة. |
+| P0: 1 ثم 2 ثم 3 ثم 4 ثم 5 | بالترتيب | إنشاء نواة fixture مشتركة من 11 مع 0/1؛ توسيع حالات IDOR عند 4. لا انتظار P1 لبناء اختبار P0. |
+| 1 ↔ 4 | budget قبل matrix | كل baseline/replay/retry/ID mutation يستهلك من نفس budget؛ توازي العمال ليس rate limit. |
+| 3 ↔ 7 | service identity أولًا | تخصيص التقنيات والفحوصات لكل service، لا خلط خدمات المضيف. |
+| 6 ↔ 11 | نفس tests/lab_app/ | contract tests وground-truth runner يشتركان في fixtures؛ لا مختبر مكرر. |
+| 7 ↔ Phase 16 applies_to | امتداد لا محرك بديل | hard filter للاقتراحات يبقى fail-closed؛ اختيار probes العامة عند عدم الثقة قرار مختلف. |
+| P1: 6 ثم 7 ثم 8 ثم 9 ثم 10 ثم إغلاق 11 | P0 | 4 يستعمل جلسات يوردها المشغل؛ 8 يضيف crawl لاختيار موارد matrix لاحقًا. |
+| P2: 12 ثم 13 ثم 14 | P0 + fixture/contract gates | OAST في 5 سابق لفروع 14 التي تحتاج callbacks. |
+| P3: 15 ثم 16 | نموذج evidence في 10 | redaction مطلوب من أول evidence؛ 15 يضيف التخزين المفهرس ولا يؤجل الخصوصية إليه. |
+
+تُسجل نتيجة كل بند في PROGRESS وسجل الوكيل: منفذ/غير منفذ، unit/fixture/أداة حقيقية، القيود، والملفات. لا تنفيذ تلقائي لكل القائمة لمجرد إقرار وثيقتها. لا إعادة ترتيب P0 دون قرار موثق من المشغل.
+
+### قرار 0 — فصل رفض CSRF عن إثبات OTP throttling (إصلاح مستقل)
+
+**القرار:** ثبت من الكود في checkpoint أن `check_otp_rate_limit` داخل `app/checks.py` يتوقف عند 403/429 ويعيد `not_found` لكليهما (حول 500–506؛ المرجع الثابت اسم الدالة). 403 وحده يصبح `inconclusive`، حتى لو تكرر؛ نوقف المحاولات عند الرفض بدل زيادة الضغط. لا يسمى rate limiting إلا مع 429 أو دليل مستقل واضح: Retry-After صالح مرتبط بهذه الاستجابة أو رسالة throttling صريحة من مسار OTP. body يظهر CSRF/auth error فقط لا يعد دليل throttling. يحتفظ التحليل بالـheaders وجزء محدود من body بدل إسقاطه؛ الدليل المنقح يشرح أساس الحكم، و`not_found` هنا يعني حماية لوحظت ضمن حدود التجربة وليس إثبات حصانة مطلقة.
+
+**السبب:** 403 قد ينتج عن CSRF أو صلاحيات الجلسة؛ الحكم الحالي يخفي نتيجة غير حاسمة. **المقايضة:** تزيد حالات المراجعة اليدوية مقابل منع طمأنة خاطئة؛ لا تغيير تلقائي لحكم بقية فحوصات 403 أو لعتبة نجاح OTP في هذا الإصلاح.
+
+**القبول:** اختبار 403 فقط، و403+CSRF body، و403+Retry-After صالح، و403+رسالة rate-limit صريحة، و429، وRetry-After تالف، و200/400 الحالية، ورفض scope. الأولان `inconclusive`؛ دليل throttle الواضح `not_found`؛ header التالف وحده لا يكفي. إعادة اختبار CSRF/cookie carriage وبوابات التأكيد. الملفات المتوقعة: checks.py واختباراته فقط مع التوثيق.
+
+### قرار 1 — P0: ميزانية طلبات موحدة وWAF-aware backoff
+
+**القرار:** منسق مشترك بين threads/processes لكل target host، يشمل collectors وfuzzer وchecks وmatrix/retries. token bucket افتراضي 2 طلب/ثانية، burst=2، in-flight=2؛ إعدادات المشغل تسجل وتُحفظ مع scan. بعد 3 يصبح مفتاح المراقبة service مع budget أبوي للـhost حتى لا تضاعف الخدمات الحد الإجمالي. ميزانيات API الخارجية وDNS لها مفاتيح مستقلة؛ لا يُحسب طلب إلى مزود passive recon على أنه اتصال بالهدف.
+
+الـHTTP الداخلي يأخذ permit قبل كل إرسال وredirect وإعادة محاولة. العمليات الخارجية لا تكفيها flags rate الخاصة بها: يلزم adapter يمرر الطلبات عبر وسيط محلي قابل للإنفاذ/واجهة permits مشتركة ويُثبت العد عند fixture. HTTPS يتطلب مسارًا يرى الطلبات فعلًا، وليس مجرد عد CONNECT. الـraw TCP/UDP/browser يحتاج تكاملًا مكافئًا موثقًا؛ adapter لا يمكن ضبطه يُحجب من التشغيل النشط تحت الميزانية الموحدة مع coverage صريح، ولا يوصف التنفيذ بأنه يغطي «كل الأدوات» مع استثناء صامت.
+
+الإشارات: 429 مع/بدون Retry-After، تغير 200→403 لنفس endpoint/session/profile، صفحات حظر Cloudflare/Akamai/Imperva، CAPTCHA كشف فقط، وزيادة timeouts/resets مقارنة بنافذة baseline. signatures في ملف بيانات مستقل ذي نسخة ومصدر واختبارات، لا نصوص مبعثرة داخل adapters. التزامن لا يجعل استجابتين مكررتين لنفس الطلب إشارتين مستقلتين. يُحفظ مصدر الإشارة: service/endpoint/profile ونوع الكاشف؛ 401/403 المتوقع أو CSRF/login expiry لا يصنف WAF تلقائيًا.
+
+أول إشارة محتملة = تنبيه؛ إشارتان متتاليتان مؤهلتان من نفس المصدر خلال 30 ثانية = backoff. نافذة النقل 20 محاولة/60 ثانية، زيادة الخطأ إلى 50% مع baseline أقل من 10% تؤهل إشارة burst؛ غياب baseline يبقى unknown. ثوابت مستقبلية معلنة: BACKOFF_MIN_SECONDS=2 وMAX=60، تضاعف التأخير ويخفض المعدل للنصف حتى 0.1 req/s. ثلاث نوبات backoff خلال 60 ثانية تفتح circuit لمدة 120 ثانية؛ half-open يسمح بطلب تحقق واحد، وفشله يعيد الفتح. بعد 30 ثانية هدوء يرتفع المعدل تدريجيًا 25% من الحد الأصلي كل 30 ثانية، ولا يتجاوز إعداد المشغل. Retry-After الصالح يُحترم من أول استجابة كتوجيه انتظار من السيرفر؛ ليس ذلك حكم WAF ولا يلزم انتظار الإشارة الثانية. لو مدته أكبر من حد backoff، يحتفظ cooldown بكامل الموعد أو يتوقف حتى يتدخل المشغل، ولا يُقصّر الانتظار.
+
+**السبب:** ضبط حجم الطلبات prerequisite لـ4 وكل feature تضاعف الإرسال. **المقايضة:** بنية مشتركة وتعقيد adapters وبطء على الأهداف الحساسة، مقابل حد حقيقي قابل للقياس؛ اختيار ثوابت محافظة يمكن ضبطها لاحقًا بقياسات موثقة.
+
+**القبول:** ساعة مزيفة وfixture تعد الطلبات من مصدرين متوازيين/عمليتين؛ لا تجاوز المعدل أو burst، لا reset للـcooldown بإعادة scan. إشارة واحدة و403 طبيعي لا يفتحان circuit؛ تتابع مؤهل يبطئ ثم يوقف ثم يتعافى تدريجيًا. audit لكل transition بمصدره والوقت والمعدل القديم/الجديد وretry_at وscan/job، مثل وضوح scope BLOCKED؛ dashboard يعرض عادي/مبطّئ/متوقف مؤقتًا. لا tokens أو bodies حساسة في audit.
+
+### قرار 2 — P0: scope على مستوى URL/path واستيراد البرامج
+
+**القرار:** توسيع parser واحد في `app/scope.py` مع preview قبل الحفظ: `example.com/app` يطابق المسار /app بالضبط، و`example.com/api/*` يتطلب /api/ ولا يسمح /apiary؛ `!staging.example.com` deny يتقدم على أي allow، بما فيه wildcard. URL كامل يقيّد scheme/port؛ النمط بلا scheme لا يسمح إلا HTTP/HTTPS بمنافذهما الافتراضية ما لم يذكر port. query لا توسع scope ولا تُحذف من هوية endpoint؛ fragments ليست جزءًا من الطلب. تظل دلالة bare-domain القديمة موثقة ومتوافقة ولا تُحوّل URL محدودًا إلى domain واسع.
+
+تطبيع host/IDNA/default ports مع الحفاظ على case للمسار؛ معالجة dot segments وencoded separators/invalid percent encoding تمنع الالتباس ولا توسع الصلاحية. قاعدة غير مفهومة ترفض ملف السياسة كاملًا مع رقم السطر؛ لا تثبت سياسة جزئية ولا يبدأ scan جديد. كل redirect وطلب browser/subresource وreplay يفحص URL الفعلي فور الإرسال، مع scope snapshot خاص بالـrun ورفض resume عند تغيره. اكتشاف أصل خارج scope يسجل discovery فقط.
+
+HackerOne structured scope يقرأ Domain/Wildcard/URL/CIDR وفق asset_type/schema الفعلي، ويحفظ eligible_for_submission وeligible_for_bounty كمعلومات منفصلة؛ المكافأة ليست إذن اختبار، وsubmission=false لا يصير allow. غياب eligibility أو تعليمات نصية لا يمكن تمثيلها يمنع التفعيل حتى مراجعة المشغل. يدمج exclusions صراحة. Bugcrowd CSV يستخدم profile mapping معلن للأعمدة مع صفوف source وeligibility/in-scope؛ لا نفترض أسماء أعمدة ثابتة غير موثقة. أي صف/نوع غير معروف يرفض الاستيراد؛ preview ثم موافقة ثم استبدال ذري. لا fetch لأهداف الملفات أثناء الاستيراد.
+
+**السبب:** حماية برامج تسمح بجزء من موقع أو تستثني أصلًا. **المقايضة:** قد يحتاج CSV مراجعة mapping وتقل تغطية الأدوات غير القادرة على احترام path؛ fail-closed مقصود. CIDR في scope لا يضيف subnet scanner جديدًا تلقائيًا.
+
+**القبول:** مصفوفة exact/wildcard/deny-first/ports/IPv6/redirect/encoded traversal، واستيراد eligible وغير eligible وCSV مجهول/تالف دون كتابة جزئية. مقارنة scope القديم على fixtures regression.
+
+### قرار 3 — P0: schema v3 تفصل service عن endpoint بعد Phase 16 المدمجة
+
+**القرار:** يُطبق **بعد** تنفيذ Phase 16 الموجود في الكوميتات؛ لا rollback ولا إعادة apply لها. جدول services به host_id/port/scheme/tls/server وهوية UNIQUE(host_id,port,scheme). هوية endpoints هي (service_id,path,query,method)، مع الاحتفاظ بترتيب query والقيم المتكررة وcase/path trailing slash وعدم تحويل method المجهول إلى GET. tech_stack/findings/relationships/snapshots تحمل service_id عند توفره.
+
+Migration versioned في transaction مع backup SQLite متسق وschema_version. تُستخرج هوية الخدمة من URL/الأدلة الموثوقة؛ لا نفترض 443 أو http من صف host/path قديم. حالة غامضة تُحفظ كـlegacy unresolved مع endpoint ID القديم وسبب الغموض، ولا تستخدم suppression على خدمة محددة حتى تتوفر provenance. عند وجود مصدرين فعليين لخدمتين تُنشأ هويتان مع mapping للصف القديم؛ لا يتضاعف عد تنفيذ واحد عند split. استعادة backup تعيد إصدار البيانات السابق؛ إعادة تشغيل migration لا تكرر الصفوف.
+
+Dedup الجديد service×playbook×tech_snapshot_version، ويمنع فقط confirmed/not_found لنفس الخدمة ونفس snapshot؛ inconclusive/error يعاد اقتراحهما. snapshot قديم بلا attribution لا يسقط اقتراحًا على كل منافذ المضيف. إحصاءات Phase 16 التاريخية وoverall لا تصفر ولا تنسخ لكل service. stats الجديدة تضيف service dimension مع tech_key الحالي؛ اختيار prior: service+tech إن وجد، ثم legacy kind+tech المطابق فقط، ثم overall، ثم 1.0. لا نقل evidence لتقنية خدمة أخرى؛ prior التاريخي لا يُستعمل كإثبات fingerprint.
+
+Promotion ثابت: YAML floor، tested عند overall executed>=1، trusted عند confirmed>=3، وثوابت PRIOR_ALPHA/BETA=1 والمعادلة والعتبة الحالية محفوظة. بناء overall من أحداث تنفيذ فريدة مرة واحدة، وليس مجموع overall مع صفوف tech/service. tier للترتيب فقط ولا يغير auto_try. بعد migration، versioned snapshots تفصل الجديد عن القديم ولا تحول نجاحًا واحدًا إلى نجاحين.
+
+**السبب:** HTTP/HTTPS ومنافذ نفس host موارد مختلفة؛ هذا أساس 7 و4 و8–10. **المقايضة:** joins وترحيل أكثر تعقيدًا وبعض التاريخ يبقى unresolved بدل نسبه لخدمة تخمينًا.
+
+**القبول:** نسخ DB قديمة بجميع الحالات، rollback/idempotence/FK، endpoint واحد قديم مع دليل متعارض، HTTP/HTTPS ومنفذان مختلفان، إثبات بقاء executed/confirmed/prior/tier كما هي وأن split لا يكرر العد أو suppression.
+
+### قرار 4 — P0: dual-session authorization matrix للـIDOR/BOLA
+
+**القرار:** جلسة A وجلسة B أقل صلاحية وبدون جلسة، مع metadata صريح للـrole والـtenant وملكية object. يسمح بزوج بنفس الدور لاختبار أفقي وزوج أدوار مختلفة لاختبار رأسي؛ لا تُستنتج الملكية من كود 200. تُعرض خطة requests للمشغل ثم requires_second_confirmation:true وscope check عند كل إرسال. جلسات يقدمها المشغل مباشرة الآن؛ role-diff crawl في 8 يغذيها لاحقًا.
+
+ID mutations محدودة: ±1 للمعرف الرقمي، decode/encode لـbase64/hex المعروف، وUUID-neighborhood على معرفات fixture/المشغل فقط؛ لا brute-force لمساحة UUID ولا حسابات حقيقية مخمّنة. تغيير param واحد أولًا، ومركبات parameters اختيار صريح. ثوابت ملزمة: AUTHZ_MAX_COMBINATIONS=20 وAUTHZ_MAX_REQUESTS=60 لكل job تشمل baselines و3 sessions وretries/redirects. يحسب الحجم قبل الإنشاء ويُرفض ما يتجاوز الحد؛ generator محدود لا يبني Cartesian product غير محدود ثم يقطعه.
+
+كل request يخضع لـ1 و2؛ defaults للقراءة، والعمليات المعدلة لحالة بيانات تحتاج fixture أو موافقة مستقلة موثقة وإعداد cleanup. credentials تبقى منفصلة ومنقحة ولا تتسرب بين sessions عند redirect. استنتاج تسرب صلاحية يحتاج canary/حقول ownership مقارنة بbaseline إيجابي وآخر محمي؛ تشابه status/body وحده inconclusive.
+
+**السبب:** أولوية IDOR/BOLA العملية مرتفعة، لكن المصفوفات تضاعف الطلبات. **المقايضة:** caps والـread-only تقلل عمق التغطية مقابل تجنب الانفجار التركيبي وتلف بيانات الاختبار.
+
+**القبول:** fixture أفقي/رأسي/tenant-boundary/anonymous/محمي وCSRF من tests/lab_app؛ رفض قبل الشبكة عند غياب التأكيد أو scope أو تجاوز 20/60؛ fixture mass-assignment canary عند الحاجة؛ لا نجاح على صفحة login مشتركة. budget يثبت عدد الرسائل الحقيقي.
+
+### قرار 5 — P0: عميل OAST باستخدام interactsh
+
+**القرار:** opt-in لكل engagement، برسالة صريحة «outbound traffic لمورد خارجي»، وself-hosted server هو الخيار الموصى به دون اختيار public server تلقائي. registration/polling موثقان؛ token عشوائي فريد لكل probe يُربط محليًا بـproject/run/service/check/payload_id ووقت الانتهاء، دون تضمين أسماء أهداف أو cookies أو request bodies في token. يمنع upload/إرسال request كاملة إلى المزود؛ يرسل فقط token وبيانات البروتوكول الدنيا اللازمة للتسجيل/polling.
+
+callback يسجل finding مع correlation وprotocol والتوقيت وservice والأدلة المنقحة ونوع التفاعل. لا نسجل أسرار خادم OAST أو كامل محتوى callback؛ التواصل نفسه يكشف metadata شبكة للمزود وهذا يُذكر في opt-in. تعامل unmatched/expired/duplicate/replayed callbacks صريح؛ poll timeout ليس not_found، وDNS callback وحده ليس إثبات قراءة بيانات أو تنفيذ كود. تتوقف probes عند scope/consent revocation، ويكون إنهاء polling والتسجيل موثقًا.
+
+**السبب:** التقاط الآثار غير المتزامنة التي لا تظهر في response. **المقايضة:** إدارة خادم/جلسة وتأخر النتائج ومخاطر خصوصية metadata مقابل أدلة أفضل؛ الحاجة إلى OAST لا توسع scope ولا تتخطى التأكيد.
+
+**القبول:** fake OAST محلي لا شبكة خارجية في CI، token uniqueness/TTL/cross-project isolation، timeout/duplicate/revocation/redaction، وإثبات أن outbound control requests لا تحمل بيانات الهدف. server حقيقي opt-in في اختبار مستقل.
+
+### قرار 6 — P1: adapter contract tests وكشف drift
+
+**القرار:** كل adapter له نسخة أداة مدعومة وعقد input/output/flags وfixtures من **tests/lab_app/** نفسها في 11. قبل كل scan يُشغل help probe محدود الزمن والخرج لكل executable فريد، مع مقارنة snapshot محفوظ لأداة/version/platform. لا نفترض أن `-h` يعني help؛ probe معرّف لكل أداة، لأن hakrawler قد يستخدمه لمعنى آخر. يظهر فرق capabilities وإصدار الأداة ومسارها؛ foreign httpx حالة فشل توافق صريحة.
+
+drift غير مؤثر = warning وتشغيل بالقدرات المثبتة؛ تغير flag لازم لـscope/rate/safety = تعطيل adapter أو fallback معلن coverage=degraded، لا حذف flag الحماية والمحاولة سرًا. snapshot لا يُستبدل تلقائيًا بالمخرجات الجديدة قبل مراجعة. CI يشغل جميع عقود parsers، وعلى Linux يثبت إصدارات الأدوات ويشغل كل adapter ضد fixture؛ Windows يسجل skips الخارجية صراحة ولا يسميها passes.
+
+**السبب:** أخطاء -silent في ffuf و-p في dalfox وhelp الخاص بـhakrawler وforeign httpx ظهرت في سجلات التشغيل. **المقايضة:** وقت preflight وصيانة snapshots مقابل اكتشاف تغيرات CLI قبل scan.
+
+**القبول:** help غير صفر/timeout/اسم أداة منتحل/flags محذوفة/صيغة output متغيرة، وتغطية budget/scope لكل adapter؛ لا اتصال خارج lab في CI، ولا claim «كل adapters اختُبرت حيًا» مع skips.
+
+### قرار 7 — P1: تقييد probes حسب تقنية الخدمة والثقة
+
+**القرار:** تقييم البدائل: (أ) python-Wappalyzer يزيد dependency/واجهة وتدقيق ترخيص البيانات التابعة؛ (ب) signature matcher محلي خفيف لـheaders/meta/cookies/JS globals يمنح تحكمًا لكنه يكرر المحرك ويتطلب صيانة corpus؛ **نختار (ج) توسيع إشارات httpx/nuclei الحالية** مع confidence/provenance وتوافق service. لا نستورد مكتبة أو قاعدة Wappalyzer/webappanalyzer الآن؛ لا ندعي أن ترخيصها يسمح بإعادة التوزيع. أي اقتراح لاحق باستيرادها يتوقف على فحص LICENSE للإصدار/الـdataset الفعلي وتوثيق الالتزامات قبل الدمج، وليس رخصة wrapper وحدها.
+
+إضافة إلى tech_stack الحالي لا استبداله: كل observation يحمل source/version/service/time/confidence/evidence. درجات أولية موثقة وقابلة للاختبار: استدلال ضعيف 0.4، مؤشر نوعي واحد 0.7، تأكيدان مستقلان 0.9؛ تكرار نفس engine أو wrapper لنفس مصدر البيانات ليس استقلالًا. threshold للتقييد=0.85. تقنيات متعايشة تُحفظ؛ ادعاءات متنافية في نفس الفئة تُوسم conflict وتعود probes عامة حتى الحسم، لا last-write-wins ولا جمع درجات بلا تفسير.
+
+عند ثقة كافية يسمح فقط بعائلات probes المتوافقة وبالاختبارات العامة الملائمة. تحت threshold/غياب دليل/conflict يرجع الاختبار المأذون بالفعل إلى probes عامة محدودة. هذا **لا يتجاوز applies_to**: playbook ذو tech constraint مع unknown/mismatch يُحجب كما تقرر في Phase 16؛ الرجوع للعام يخص اختيار probes داخل check عام اجتاز scope/approval، ولا يولد اقتراح playbook متخصص محجوب.
+
+**السبب:** تقليل ضوضاء payloads على خدمات غير مناسبة دون فقد العام عند الجهل. **المقايضة:** تغطية أقل من corpus خارجي كبير، وتحتاج الدرجات calibration في 11؛ الدرجة ترتيب ثقة وليست احتمالًا إحصائيًا مثبتًا.
+
+**القبول:** host واحد عليه service MySQL وأخرى MSSQL، لكل واحدة probes المناسبة فقط؛ PostgreSQL معروف يمنع probes MSSQL غير المتوافقة على نفس service؛ unknown/conflict يتيح العام ويبقي applies_to المتخصص suppressed. prior/tier في Phase 16 لا يتحول إلى confidence fingerprint.
+
+### قرار 8 — P1: authenticated crawling وHAR import
+
+**القرار:** cookies/جلسات من المشغل محفوظة per role/service؛ crawl A وB يعطي role-diff مرشحًا لمصفوفة 4 ولا يُعد وحده authorization finding. كل link/redirect/subresource يمر بـscope/budget، ولا forwarding للكوكيز إلى host آخر. حدود crawl الافتراضية 100 صفحة/role وعمق 3، وأي form submission مؤثر يحتاج موافقة منفصلة.
+
+HAR import passive بالكامل: parse محلي محدود الحجم يضيف seeds/provenance/session-label دون DNS أو replay أو fetch للموارد. redact tokens/cookies/body secrets قبل التخزين، واستيراد بيانات auth الفعلية عبر مدخل الجلسة الصريح لا من HAR تلقائيًا. URLs خارج scope discovery-only ولا توسع سياسة الاختبار.
+
+**السبب:** كشف المسارات المخفية خلف الجلسات وتغذية 4. **المقايضة:** انتهاء sessions وتباين الأدوار قد ينتج اختلافًا غير أمني؛ refresh يحتاج تدخلًا بدل تخمين تسجيل دخول.
+
+**القبول:** fake transport يثبت صفر شبكة عند HAR import، fixtures role-diff/login expiry/redirect خارج النطاق وعدم خلط jars، caps محسوبة ضمن budget.
+
+### قرار 9 — P1: استخراج endpoints من API schemas وJS
+
+**القرار:** OpenAPI محلي أو fetched بإذن، GraphQL introspection المصرح بها، و.well-known المحددة تدخل operations إلى services/endpoints مع source/schema-version/method/parameters ودرجة اكتمال. placeholder غير المحلول operation template وليس URL صالحًا للإرسال. import لا ينفذ mutations أو جميع العمليات تلقائيًا؛ fetch/introspection نفسها active ومقيدة بـ1/2.
+
+توسيع JS route extraction وsourcemap reconstruction الموجودين في Phase 14، دون إعادة بناء collector موازٍ: المصادر المعاد تركيبها evidence فقط، لا eval وتنفيذ JS ولا كتابة مسارات من sourceRoot إلى خارج مخزن المشروع. external $ref يخضع scope قبل fetch، وcaps 2MiB للمستند و50 ref وعمق 5؛ cycles/zip bombs/خرائط تالفة تعطي coverage صريحًا. default values لا تتحول إلى credentials.
+
+**السبب:** عمليات الـAPI لا تظهر كلها في crawl؛ الحفاظ على المصدر يجعل الاختبارات قابلة للتفسير. **المقايضة:** schemas ناقصة أو قديمة قد تحتاج مراجعة، وتعطيل fetch الخارجي يقلل حل بعض المراجع.
+
+**القبول:** GET/POST لنفس path كيانان، refs خارج scope لا تُجلب، GraphQL introspection-disabled لا يعني عدم وجود API، خريطة فيها path traversal لا تكتب خارج المخزن، dedup يحفظ تعدد المصادر.
+
+### قرار 10 — P1: retest lifecycle وقوالب التقارير
+
+**القرار:** حالات finding تشمل open/claimed-fixed/retest-pending/verified-closed/reopened مع history لا يمحو الأدلة. ادعاء الإصلاح ينشئ retest plan مستقلًا بنفس service/operation ونوع دليل التأكيد، مع scope/consent الحاليين؛ retest error/inconclusive/unreachable لا يغلق finding. إغلاق verified-closed يتطلب negative control صالحًا وbaseline يثبت وصول الفحص للمسار الصحيح وتوثيق النتيجة والمشغل؛ return of vulnerability يعيد الفتح.
+
+قالب تقرير يتضمن CVSS version+vector+مبررات الدرجة، WSTG id+version، impact محدود بما ثبت، reproduction مرجعي، evidence منقح، constraints وretest diff. CSV وJira-compatible export محلي، مع حماية CSV formula injection؛ إرسال Jira عبر API ليس ضمن هذا القرار ويحتاج تفويضًا منفصلًا. إعادة الاختبار لا تُحجب بالـdedup القديم وتحتفظ بربط التنفيذ الجديد دون مضاعفة stats لنفس event.
+
+**السبب:** فصل الاختفاء بسبب تعطل الفحص عن الإصلاح الحقيقي. **المقايضة:** مراجعة إضافية وحالات أكثر مقابل lifecycle قابل للتدقيق.
+
+**القبول:** fixed/failed/inconclusive/reopened، مصدر خدمة تغيّر أثناء retest، لا إغلاق عند صفحة login، تقارير قابلة لإعادة التوليد بلا أسرار وروابط evidence صالحة.
+
+### قرار 11 — P1 إغلاقًا، prerequisite تدريجيًا: مختبر واحد مع ground truth
+
+**القرار:** المسار المعتمد `tests/lab_app/`؛ يحل محل المسار المقترح تاريخيًا `tests/fixtures/vuln_lab/` في Phase 16، وتُعاد الاستفادة من fixtures القائمة بدل نسخها. تُنشأ النواة مع 0/1 وتكبر مع كل قرار؛ ليست مرحلة مستقبلية تؤجل اختبار P0. Python-only Windows/Linux، loopback، بيانات canary ومستخدمون اصطناعيون. أمثلة IDOR/tenant/mass-assignment تضاف مع 4 وAPI/HAR مع 8/9.
+
+لكل fixture جدول إلزامي versioned: fixture ID/service/role/input، expected findings وverdicts، forbidden suggestions، سبب التوقع وحدود الطلبات. يشمل XSS/SQLi/LFI محاكية، cookies/headers/GraphQL، auth/oauth word boundaries، tech mismatch/unknown وexclude، CSRF-403 مقابل rate limit، WAF طبيعي/حظر، وMySQL/MSSQL على host واحد. تُحفظ thresholds قبل القياس لا تُعدل لإخفاء regression.
+
+**السبب:** إغلاق دين Phase 16 والتحقق الواقعي من 6 بنفس المصدر. **المقايضة:** fixture لا يثبت توافق إنتاجي مع كل WAF/أداة؛ تحافظ النتائج على الفصل بين simulated وbinary integration وKali lab.
+
+**القبول:** baseline من checkpoint قبل التنفيذ ثم after لكل تغيير matcher، TP/FP/FN وprecision/recall مع الجدول لا أرقام وحدها؛ denominator صفر = N/A. إحصاءات tiers تتولد من approve/reject/execute الحقيقي في lab، positive وnegative controls، و10k-library performance regression وفق بوابة Phase 16. skips خارجية معلنة؛ لا إعلان Phase 16 accepted قبل سد القياسات المؤجلة.
+
+### قرار 12 — P2: race-condition harness محدود
+
+**القرار:** opt-in وتأكيد ثانٍ، N افتراضي 5 وحد صلب RACE_MAX_CONCURRENCY=10 وحد 30 طلبًا لكل job شامل baselines/repeats. منع login/OTP/spray ومسارات تغيير credentials بفحص registry وتصنيف endpoint، والملتبس يرفض حتى تصنيف يدوي. التجربة ضمن fixture/موارد disposable وافق عليها المشغل؛ لا تُستخدم للتلاعب بأرصدة حقيقية.
+
+يُحجز burst عبر budget 1؛ إطلاق المجموعة يتطلب capacity معتمدة لا bypass. إن كانت ميزانية host تمنع التزامن المطلوب يُرفض plan أو يُخفض N مع إظهار ذلك قبل الموافقة. outlier timing وحده inconclusive؛ التأكيد يحتاج state/canary invariant وbaseline تسلسلي وتكرار محدود.
+
+**السبب:** إيجاد أخطاء التزامن دون تحويل أدوات auth إلى هجوم كثيف. **المقايضة:** cap 10 قد يفوّت بعض races مقابل أثر محدود وقابل للتفسير.
+
+**القبول:** fixture vulnerable ومحمي/بطيء فقط، رفض N>10 وlogin/OTP/spray قبل الشبكة، و30 سقف فعلي يشمل المحاولات المعادة والتدقيق.
+
+### قرار 13 — P2: Desync v2 للكشف فقط
+
+**القرار:** دعم حالات CL.TE/TE.CL/CL.0/0.CL وH2 downgrade كتصنيفات detection، auto_try:false وتأكيد ثانٍ، detect-before-confirm بقياس timing مقابل baseline وnegative controls في fixture مخصصة. لا تضمين وصفات requests مسلحة أو chain لاستغلال مستخدم آخر في playbooks؛ لا response queue poisoning ولا replay عابر للمستخدمين.
+
+default معزول في lab؛ target حقيقي يحتاج موافقة على أثر الاختبار وخدمة مخصصة دون حركة مستخدمين مشتركة. connections قصيرة منفصلة، حد 12 probe وtimeout=5s، التوقف عند اضطراب الخدمة. adapters الخام تحتاج إنفاذ budget/scope مستقلًا مثبتًا، لا المرور عبر proxy قد يعيد كتابة framing ويغير معنى التجربة. timing-only = inconclusive؛ اختلاف protocol مدعوم بأدلة مقارنة لا يساوي exploitability مؤكدة.
+
+**السبب:** فحص فروق تفسير البروتوكول مع تقليل خطر التأثير على طلبات الآخرين. **المقايضة:** قيود العزل تقلل التغطية الحية؛ رفضها أفضل من نتائج timing زائفة أو أثر غير مضبوط.
+
+**القبول:** fixtures لطبقتين وnegative latency controls لكل تصنيف، timeout/circuit/scope/confirmation، وعدم تسريب طلب إلى اتصال مشترك أو تجاوز حد 12.
+
+### قرار 14 — P2: CORS/CSP/JWT وcache oracle
+
+**القرار:** suite واحدة بفروع مستقلة ودليل خاص لكل فرع: CORS matrix لorigins/credentials/preflight، CSP parsing/report-only/effective policy، JWT detection لـkid traversal وjwk injection وRS-HS confusion على مفاتيح/ملفات canary أو fixtures يملكها المشغل، وcache poisoning/deception detection على namespace اختباري فريد. لا قراءة ملفات حساسة أو توقيع هوية مستخدم فعلي أو تسميم موارد عامة.
+
+تكامل OAST من 5 حين يكون هناك تحميل remote key/مرجع أو callback مناسب؛ لا ندعي أن RS-HS confusion يُثبت بـOAST وحده، فهو يحتاج مقارنة قبول التوقيع داخل fixture. غياب opt-in يعطل فرع callback فقط ويظهر coverage. CORS wildcard مع credentials لا يكفي وحده لإثبات تسريب لأن المتصفح قد يرفضه؛ يلزم إثبات السلوك المتوقع. cache oracle يحتاج MISS/HIT/control وmarker فريد وعزل التنظيف، ولا يعتبر Age وحده دليل poisoning.
+
+**السبب:** جمع فحوصات سياسة المتصفح والتوكن والكاش مع الحفاظ على اختلاف أدلتها. **المقايضة:** اعتماد بعض الفروع على fixture/OAST وقواعد cache يقلل التأكيد الآلي، لكنه يمنع findings تتجاوز ما لوحظ.
+
+**القبول:** secure/vulnerable controls لكل فرع، session redaction، scope لكل callback target request، caps 30 طلبًا لكل suite job والـbudget الموحد، وauto_try:false للفروع النشطة مع التأكيد المناسب.
+
+### قرار 15 — P3: FTS5 وevidence blob store
+
+**القرار:** مخزن per-project محتواه منقح **قبل الكتابة**؛ content-hash يحسب على bytes المنقحة وتُخزن blobs immutable مع manifest (service/run/time/content-type/hash/redaction-version). FTS5 يفهرس response text المنقح فقط ويربطه بـevidence_id؛ لا raw bodies في SQLite logs/temp files قبل التنقيح. sensitive/unparseable bodies تُستبعد أو تحجب كاملة مع coverage، لا نَعِد بأن regex يكشف كل سر.
+
+حد افتراضي 1MiB للنص/response و1GiB للمشروع قابل للضبط مع quota/retention معلنين. امتلاء القرص يوقف حفظ evidence بوضوح ويمنع claim اكتفاء الأدلة، لا يمسح أدلة قيد retest بصمت. عند عدم توفر FTS5 يظل evidence قابلًا للعرض وتعلن search unavailable. hashing ليس anonymization، والمخزن لا يشارك بين مشاريع.
+
+**السبب:** بحث سريع وأدلة قابلة للمراجعة بلا تكرار ضخم. **المقايضة:** redaction قد يخفي تفاصيل لازمة؛ إعادة جمع دليل حساس تتم بقرار منفصل، لا تخزين خام افتراضيًا.
+
+**القبول:** أسرار canary لا تظهر في blob/index/temp/log، dedup وhash integrity، binary/huge bodies، حذف retention يحدّث index، quota/disk-full وغياب FTS5، ولا وصول cross-project.
+
+### قرار 16 — P3: ترتيب EPSS/KEV/SSVC وattack paths مقترحة
+
+**القرار:** إعادة استخدام OSV/EPSS/KEV/watchlist القائمة، مع المصدر والوقت/version وmissing/stale flags. EPSS ترتيب لاحتمال استغلال CVE لا confirmation لوجوده؛ KEV لا يثبت انطباقه على النسخة المكتشفة. SSVC شجرة قرار موثقة بإصدارها ومدخلات operator عن exposure/criticality/impact؛ unknown يظل unknown ولا تُختلق قيم لإنتاج ترتيب رقمي.
+
+relationships graph ينتج hypotheses لمسارات اختبار مترابطة مع أدلة كل edge وشروط مسبقة وثقة، لا سلسلة استغلال تُنفذ تلقائيًا. cap عمق=4 وعدد paths=50 مع cycle detection؛ dedup/service identity وscope وbudget تطبق عند أي check مقترح. لا تتحول trusted tier أو درجة خطورة إلى إذن تنفيذ. external enrichment يرسل identifiers اللازمة فقط ولا request/session data.
+
+**السبب:** تقديم ما يستحق مراجعة المشغل أولًا مع بيان سبب الأولوية. **المقايضة:** جودة البيانات العامة وحداثتها تحدان دقة الترتيب؛ مسار محتمل ليس ثغرة مركبة مؤكدة.
+
+**القبول:** CVE غير منطبق لا يترقى لمؤكد بسبب KEV، EPSS ناقص/قديم، SSVC بمدخل مجهول، graph دائري وedge غير موثوق وخدمة خارج scope؛ قائمة توصيات مفسرة دون أي تنفيذ تلقائي أو HTTP إرسال تقارير.
+
+### بوابة التسليم والتنفيذ لهذه الخطة
+
+- تسليم هذه الوثيقة لا يغيّر كود OTP أو migrations أو budgets أو playbooks أو dependencies. حالات القرارات 0–16 كلها **PLANNED** في هذا التسليم.
+- عند بدء التنفيذ: إصلاح 0 أولًا، ثم P0 بالترتيب. acceptance المختبرات متطلب لكل بند ولا يجوز تأجيل 11 كله إلى نهاية P1. أي claim لم تُنفذ تجربته يبقى unverified.
+- كل تعديل كود يستوفي فحص docs والاختبارات والقوالب كما سبق؛ الفرق بين تحديث الوثيقة ونجاح الكود صريح. لا تستخدم نتائج checkpoint/sessions السابقة كأنها نتائج جديدة.
+- phase labels القديمة محفوظة للتاريخ؛ البنود المتداخلة في Phase 15 ليست مكتملة تلقائيًا بهذه الخطة. المرحلة الجديدة لا تلغي قواعد scope/approval/redaction ولا تجعل tier يغير auto_try.
+- التنسيق يشمل Codex وMuse-Spark وOpencode وأي وكيل لاحق. قراءة أحدث السجلات وحجز الملفات في سجل الوكيل قبل تحريرها، ثم إعادة قراءة الحالة قبل commit؛ لا الكتابة فوق تعديلات وكيل آخر. agent work/ مستبعد من Git ويُنسخ مستقلًا عند الحاجة.
+
+### مصادر تحقق خارجية وحدودها (راجعت 2026-10-16)
+
+- [HackerOne structured-scope API](https://api.hackerone.com/customer-resources/) و[أنواع الأصول](https://docs.hackerone.com/en/articles/8486276-asset-types): مرجع asset_type وeligible_for_submission/eligible_for_bounty؛ يثبت وجود الحقول، لا تفويض engagement معين. يجب تثبيت schema للـAPI الفعلي وقت تنفيذ importer.
+- [Bugcrowd API](https://docs.bugcrowd.com/api/1.0.0/) و[وثائق التقارير](https://docs.bugcrowd.com/customers/reporting-security-program/the-insights-dashboard/): توجد بيانات targets وCSV submissions؛ لم يُثبت من هذه المصادر شكل CSV scope موحد. لذلك القرار 2 يطلب mapping ومعاينة وعينة fixture معتمدة بدل اختراع أعمدة أو اعتبار submission export قائمة سماح.
+- [ProjectDiscovery interactsh](https://github.com/projectdiscovery/interactsh): مرجع العميل والخادم self-hosted والتسجيل والتفاعلات؛ المشروع هنا يختار subset للتواصل بالتوكن فقط، لا upload ولا استيراد جميع قدرات الخادم.
+- اختيار 7 هو قرار معماري للمشروع؛ لا claim عن ترخيص قاعدة Wappalyzer/webappanalyzer بدون قراءة artifact المحدد، ولا إضافة لها ضمن هذه الخطة.
 
 ## Prerequisites — tools to install
 
