@@ -51,56 +51,56 @@
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `needs_second_confirmation(playbook_id: str)` | 79 | Flag-driven (schema field on the playbook file), legacy set as fallback. |
-| `CheckResult.audit_line(self, playbook_id: str, approved_by: str)` | 112 | راجع التنفيذ والـcallers في الملف. |
-| `_now()` | 122 | راجع التنفيذ والـcallers في الملف. |
-| `_redact(text: str, secrets: list[str])` | 126 | راجع التنفيذ والـcallers في الملف. |
-| `_NoRedirect.redirect_request(self, req, fp, code, msg, headers, newurl)` | 140 | راجع التنفيذ والـcallers في الملف. |
-| `_http(method: str, url: str, headers: dict[str, str] | None=None, body: bytes | None=None, timeout: int=REQ_TIMEOUT, follow_redirects: bool=True)` | 144 | One raw HTTP request. Returns (status, lowercased headers, body head). |
-| `_http.ScopedRedirect.redirect_request(self, req, fp, code, msg, headers, newurl)` | 165 | راجع التنفيذ والـcallers في الملف. |
-| `_base_url(host: str)` | 187 | Prefer https, fall back to http. None if host is unreachable. |
-| `_tls_info(host: str, port: int=443)` | 199 | Pure-stdlib TLS handshake facts. Raises OSError/ssl.SSLError on fail. |
-| `_detection_tls_context()` | 225 | One-purpose TLS context for the weak-SSL DETECTION probe only. |
-| `_https_ports(project: Project, host: str)` | 250 | HTTPS ports live_hosts/port_scan actually saw (never just 443). |
-| `check_http_methods_xst(finding: dict, inputs: dict, project: Project)` | 283 | راجع التنفيذ والـcallers في الملف. |
-| `check_heartbleed_weak_ssl(finding: dict, inputs: dict, project: Project)` | 316 | راجع التنفيذ والـcallers في الملف. |
-| `check_shellshock_cgi(finding: dict, inputs: dict, project: Project)` | 363 | راجع التنفيذ والـcallers في الملف. |
-| `_b64url_json(segment: str)` | 401 | راجع التنفيذ والـcallers في الملف. |
-| `_b64url(obj: dict)` | 408 | راجع التنفيذ والـcallers في الملف. |
-| `check_jwt_alg_none(finding: dict, inputs: dict, project: Project)` | 413 | راجع التنفيذ والـcallers في الملف. |
-| `check_otp_rate_limit(finding: dict, inputs: dict, project: Project)` | 460 | راجع التنفيذ والـcallers في الملف. |
-| `check_timing_user_enum(finding: dict, inputs: dict, project: Project)` | 517 | راجع التنفيذ والـcallers في الملف. |
-| `check_oauth_redirect(finding: dict, inputs: dict, project: Project)` | 575 | راجع التنفيذ والـcallers في الملف. |
-| `check_session_fixation(finding: dict, inputs: dict, project: Project)` | 637 | راجع التنفيذ والـcallers في الملف. |
-| `_parse_cookies(header_value: str)` | 703 | راجع التنفيذ والـcallers في الملف. |
-| `_tag_attrs(tag: str)` | 735 | راجع التنفيذ والـcallers في الملف. |
-| `fetch_form_state(url: str, project: Project, timeout: int=15)` | 743 | GET a form page → (cookies, hidden_fields). |
-| `_cookie_header(jar: dict[str, str])` | 786 | راجع التنفيذ والـcallers في الملف. |
-| `_merge_set_cookie(jar: dict[str, str], headers: dict[str, str])` | 792 | Fold a response's Set-Cookie into the jar (names kept, values capped). |
-| `check_password_spray(finding: dict, inputs: dict, project: Project)` | 800 | Credential spray with Hard Rule 3 enforced in code, not just UI. |
-| `_looks_authenticated(code: int, headers: dict, body: str)` | 897 | Heuristic, documented as such: granted looks different from denied. |
-| `_checked_host(url: str, project: Project, finding_host: str)` | 929 | Scope-gate a check URL. Returns the hostname or raises CheckResult-shaped errors. |
-| `_run_detection_tool(finding: dict, project: Project, url: str, cmd: list[str], timeout: int, tool_name: str, install_hint: str, decide, cmd_alt: list[str] | None=None, alt_note: str='')` | 938 | Shared shell-out spine for the loud INPVAL checks. |
-| `_tool_flag_drift(returncode: int, output: str)` | 997 | CLI flag-rejection fingerprints across common parsers. |
-| `_operator_cookie(inputs: dict, flag: str='--cookie')` | 1009 | Operator-supplied session cookie for the loud INPVAL tool checks. |
-| `check_sqlmap_injection(finding: dict, inputs: dict, project: Project)` | 1036 | sqlmap detection-only (level 1, risk 1) against one operator URL+param. |
-| `check_sqlmap_injection._decide(technique_note: str)` | 1075 | راجع التنفيذ والـcallers في الملف. |
-| `check_sqlmap_injection._decide.decide(out: str, host: str, timeout: int)` | 1076 | راجع التنفيذ والـcallers في الملف. |
-| `check_dalfox_xss(finding: dict, inputs: dict, project: Project)` | 1122 | dalfox reflected/DOM XSS detection against one operator URL+param. |
-| `check_dalfox_xss.decide(out: str, host: str, timeout: int)` | 1160 | راجع التنفيذ والـcallers في الملف. |
-| `check_ssti_probe(finding: dict, inputs: dict, project: Project)` | 1184 | Polyglot SSTI detection with a FIXED 4-payload set (pure Python, no binary). |
-| `check_ssti_probe.send(payload: str)` | 1211 | راجع التنفيذ والـcallers في الملف. |
-| `check_commix_injection(finding: dict, inputs: dict, project: Project)` | 1259 | commix detection mode (timing/OOB confirmation only, never a shell). |
-| `check_commix_injection.decide(out: str, host: str, timeout: int)` | 1297 | راجع التنفيذ والـcallers في الملف. |
-| `check_smuggling_probe(finding: dict, inputs: dict, project: Project)` | 1321 | smuggler.py CL.TE/TE.CL detection probes (high-FP class: confirm twice). |
-| `check_smuggling_probe.decide(out: str, host: str, timeout: int)` | 1335 | راجع التنفيذ والـcallers في الملف. |
-| `_smuggler_entry()` | 1356 | Locate smuggler.py without hardcoding one operator's home layout. |
-| `needs_input(playbook_id: str)` | 1525 | راجع التنفيذ والـcallers في الملف. |
-| `is_automated(playbook_id: str)` | 1529 | راجع التنفيذ والـcallers في الملف. |
-| `_validate_inputs(playbook_id: str, inputs: dict)` | 1533 | Returns an error string, or None when inputs are acceptable. |
-| `run_check(project: Project, match_id: int, playbook_id: str, finding: dict, inputs: dict, approved_by: str)` | 1550 | Central runner: scope first, approve, execute, audit. Never raises. |
-| `_audit(project: Project, match_id: int, playbook_id: str, approved_by: str, result: CheckResult, secrets: list[str], executed: bool=True)` | 1622 | Write the audit trail. executed=False = blocked BEFORE anything ran |
-| `record_manual_verdict(project: Project, match_id: int, playbook_id: str, verdict: Verdict, note: str, approved_by: str)` | 1644 | For checks with no automation (or assisted ones the operator ran by |
+| `needs_second_confirmation(playbook_id: str)` | 80 | Flag-driven (schema field on the playbook file), legacy set as fallback. |
+| `CheckResult.audit_line(self, playbook_id: str, approved_by: str)` | 113 | راجع التنفيذ والـcallers في الملف. |
+| `_now()` | 123 | راجع التنفيذ والـcallers في الملف. |
+| `_redact(text: str, secrets: list[str])` | 127 | راجع التنفيذ والـcallers في الملف. |
+| `_NoRedirect.redirect_request(self, req, fp, code, msg, headers, newurl)` | 141 | راجع التنفيذ والـcallers في الملف. |
+| `_http(method: str, url: str, headers: dict[str, str] | None=None, body: bytes | None=None, timeout: int=REQ_TIMEOUT, follow_redirects: bool=True)` | 145 | One raw HTTP request. Returns (status, lowercased headers, body head). |
+| `_http.ScopedRedirect.redirect_request(self, req, fp, code, msg, headers, newurl)` | 166 | راجع التنفيذ والـcallers في الملف. |
+| `_base_url(host: str)` | 190 | Prefer https, fall back to http. None if host is unreachable. |
+| `_tls_info(host: str, port: int=443)` | 202 | Pure-stdlib TLS handshake facts. Raises OSError/ssl.SSLError on fail. |
+| `_detection_tls_context()` | 228 | One-purpose TLS context for the weak-SSL DETECTION probe only. |
+| `_https_ports(project: Project, host: str)` | 253 | HTTPS ports live_hosts/port_scan actually saw (never just 443). |
+| `check_http_methods_xst(finding: dict, inputs: dict, project: Project)` | 286 | راجع التنفيذ والـcallers في الملف. |
+| `check_heartbleed_weak_ssl(finding: dict, inputs: dict, project: Project)` | 319 | راجع التنفيذ والـcallers في الملف. |
+| `check_shellshock_cgi(finding: dict, inputs: dict, project: Project)` | 366 | راجع التنفيذ والـcallers في الملف. |
+| `_b64url_json(segment: str)` | 404 | راجع التنفيذ والـcallers في الملف. |
+| `_b64url(obj: dict)` | 411 | راجع التنفيذ والـcallers في الملف. |
+| `check_jwt_alg_none(finding: dict, inputs: dict, project: Project)` | 416 | راجع التنفيذ والـcallers في الملف. |
+| `check_otp_rate_limit(finding: dict, inputs: dict, project: Project)` | 463 | راجع التنفيذ والـcallers في الملف. |
+| `check_timing_user_enum(finding: dict, inputs: dict, project: Project)` | 529 | راجع التنفيذ والـcallers في الملف. |
+| `check_oauth_redirect(finding: dict, inputs: dict, project: Project)` | 587 | راجع التنفيذ والـcallers في الملف. |
+| `check_session_fixation(finding: dict, inputs: dict, project: Project)` | 649 | راجع التنفيذ والـcallers في الملف. |
+| `_parse_cookies(header_value: str)` | 715 | راجع التنفيذ والـcallers في الملف. |
+| `_tag_attrs(tag: str)` | 747 | راجع التنفيذ والـcallers في الملف. |
+| `fetch_form_state(url: str, project: Project, timeout: int=15)` | 755 | GET a form page → (cookies, hidden_fields). |
+| `_cookie_header(jar: dict[str, str])` | 798 | راجع التنفيذ والـcallers في الملف. |
+| `_merge_set_cookie(jar: dict[str, str], headers: dict[str, str])` | 804 | Fold a response's Set-Cookie into the jar (names kept, values capped). |
+| `check_password_spray(finding: dict, inputs: dict, project: Project)` | 812 | Credential spray with Hard Rule 3 enforced in code, not just UI. |
+| `_looks_authenticated(code: int, headers: dict, body: str)` | 909 | Heuristic, documented as such: granted looks different from denied. |
+| `_checked_host(url: str, project: Project, finding_host: str)` | 941 | Scope-gate a check URL. Returns the hostname or raises CheckResult-shaped errors. |
+| `_run_detection_tool(finding: dict, project: Project, url: str, cmd: list[str], timeout: int, tool_name: str, install_hint: str, decide, cmd_alt: list[str] | None=None, alt_note: str='')` | 950 | Shared shell-out spine for the loud INPVAL checks. |
+| `_tool_flag_drift(returncode: int, output: str)` | 1009 | CLI flag-rejection fingerprints across common parsers. |
+| `_operator_cookie(inputs: dict, flag: str='--cookie')` | 1021 | Operator-supplied session cookie for the loud INPVAL tool checks. |
+| `check_sqlmap_injection(finding: dict, inputs: dict, project: Project)` | 1048 | sqlmap detection-only (level 1, risk 1) against one operator URL+param. |
+| `check_sqlmap_injection._decide(technique_note: str)` | 1087 | راجع التنفيذ والـcallers في الملف. |
+| `check_sqlmap_injection._decide.decide(out: str, host: str, timeout: int)` | 1088 | راجع التنفيذ والـcallers في الملف. |
+| `check_dalfox_xss(finding: dict, inputs: dict, project: Project)` | 1134 | dalfox reflected/DOM XSS detection against one operator URL+param. |
+| `check_dalfox_xss.decide(out: str, host: str, timeout: int)` | 1172 | راجع التنفيذ والـcallers في الملف. |
+| `check_ssti_probe(finding: dict, inputs: dict, project: Project)` | 1196 | Polyglot SSTI detection with a FIXED 4-payload set (pure Python, no binary). |
+| `check_ssti_probe.send(payload: str)` | 1223 | راجع التنفيذ والـcallers في الملف. |
+| `check_commix_injection(finding: dict, inputs: dict, project: Project)` | 1271 | commix detection mode (timing/OOB confirmation only, never a shell). |
+| `check_commix_injection.decide(out: str, host: str, timeout: int)` | 1309 | راجع التنفيذ والـcallers في الملف. |
+| `check_smuggling_probe(finding: dict, inputs: dict, project: Project)` | 1333 | smuggler.py CL.TE/TE.CL detection probes (high-FP class: confirm twice). |
+| `check_smuggling_probe.decide(out: str, host: str, timeout: int)` | 1347 | راجع التنفيذ والـcallers في الملف. |
+| `_smuggler_entry()` | 1368 | Locate smuggler.py without hardcoding one operator's home layout. |
+| `needs_input(playbook_id: str)` | 1537 | راجع التنفيذ والـcallers في الملف. |
+| `is_automated(playbook_id: str)` | 1541 | راجع التنفيذ والـcallers في الملف. |
+| `_validate_inputs(playbook_id: str, inputs: dict)` | 1545 | Returns an error string, or None when inputs are acceptable. |
+| `run_check(project: Project, match_id: int, playbook_id: str, finding: dict, inputs: dict, approved_by: str)` | 1562 | Central runner: scope first, approve, execute, audit. Never raises. |
+| `_audit(project: Project, match_id: int, playbook_id: str, approved_by: str, result: CheckResult, secrets: list[str], executed: bool=True)` | 1634 | Write the audit trail. executed=False = blocked BEFORE anything ran |
+| `record_manual_verdict(project: Project, match_id: int, playbook_id: str, verdict: Verdict, note: str, approved_by: str)` | 1656 | For checks with no automation (or assisted ones the operator ran by |
 
 ## app/cli.py
 
@@ -619,6 +619,13 @@
 | `list_wordlists()` | 23 | {class: [{name, path, lines}]} — unreadable files are skipped, not fatal. |
 | `resolve(names: list[str])` | 44 | Validate operator-chosen names (must stay inside wordlists/). |
 | `merge(paths: list[Path], dest: Path, cap: int=200000)` | 60 | Merge + dedupe (sort -u equivalent) into dest. Returns word count. |
+
+## app/http_signals.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `retry_after_seconds(value: str | None, now: float | None=None)` | 10 | Parse Retry-After delta-seconds or an HTTP date, rejecting invalid values. |
+| `otp_throttle_signal(status: int, headers: dict, body: str)` | 31 | Return the evidence *kind*, never raw headers/body or their secrets. |
 
 ## app/ingestion/__init__.py
 
@@ -1308,6 +1315,18 @@
 | `Test165FreeTierDocs.test_ingestion_sends_only_writeup(self)` | 809 | راجع التنفيذ والـcallers في الملف. |
 | `Test165FreeTierDocs.test_ingestion_sends_only_writeup.fake_chat(messages, temperature=0.1, max_tokens=1500)` | 815 | راجع التنفيذ والـcallers في الملف. |
 | `Test165FreeTierDocs.test_docs_cover_free_tiers(self)` | 826 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_phase17.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `RetryAfterTests.test_seconds_and_http_date(self)` | 16 | راجع التنفيذ والـcallers في الملف. |
+| `RetryAfterTests.test_invalid_header_is_not_evidence(self)` | 22 | راجع التنفيذ والـcallers في الملف. |
+| `RetryAfterTests.test_ambiguous_text_not_throttle(self)` | 27 | راجع التنفيذ والـcallers في الملف. |
+| `RetryAfterTests.test_header_case_date_and_positive_message(self)` | 33 | راجع التنفيذ والـcallers في الملف. |
+| `OTPVerdictTests.test_ground_truth_matrix_over_real_http(self)` | 41 | راجع التنفيذ والـcallers في الملف. |
+| `OTPVerdictTests.test_scope_refusal_precedes_network(self)` | 58 | راجع التنفيذ والـcallers في الملف. |
+| `OTPVerdictTests.test_403_stops_without_another_guess_or_delay(self)` | 66 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_regressions.py
 

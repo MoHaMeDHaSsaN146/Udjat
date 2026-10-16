@@ -1760,7 +1760,7 @@ detail as Phase 14. Full regression (`update_docs.py`, `--check`,
 report full Phase 16 status when 16.1–16.5 are done — do not start
 implementation beyond it without operator authorization. Phase 17 now exists as a documentation-only plan below; its creation does not close the deferred Phase 16 lab acceptance or authorize execution.
 
-## Phase 17 — خطة القرارات التالية (توثيق فقط؛ لم يبدأ التنفيذ)
+## Phase 17 — خطة القرارات والتنفيذ التدريجي
 
 ### حالة المستودع ودليل الترقيم — 2026-10-16
 
@@ -1769,6 +1769,10 @@ implementation beyond it without operator authorization. Phase 17 now exists as 
 - Phase 14 منفذة وفق السجل والكود. Phase 16 لها تنفيذ مدمج بالفعل؛ **قبولها الكامل غير مغلق** لأن fixture lab وقياسات precision/recall أُجّلت صراحة. Phase 15 backlog لم يُعلن إنجازه. تقارير 208/216/245 اختبارًا في سجلات الوكلاء تقارير سابقة وليست اختبارات أعيد تشغيلها عند كتابة هذه الخطة.
 - إذًا الرقم التالي غير المستخدم هو **Phase 17**. هذا رقم الخطة الجديدة فقط، لا إعادة تسمية Phase 16 ولا إعلان اكتمال Phase 15/16. البنود P0/P1/P2/P3 أقسام أولوية داخل Phase 17؛ أرقام القرارات 0–16 ثابتة للربط بطلب المشغل.
 - تسليم هذه الجلسة هو AGENTS.md النهائي قبل أي كود. القرار 0 إصلاح مستقل أولًا عند بدء التنفيذ؛ لم يُصلح في جلسة الوثيقة. أي صيغة «يُضاف/يُنفذ/يلزم» أدناه متطلب مستقبلي، وليست وصفًا لسلوك موجود.
+
+### حالة التنفيذ — تحديث 2026-10-16
+
+المشغل طلب تنفيذ الكود بعد تسليم الوثيقة. القرار 0 منفذ الآن: 403 بلا دليل throttling مستقل أصبح inconclusive ويتوقف فورًا؛ 429 أو 403 مع Retry-After صالح أو رسالة صريحة يحتفظ بحكم not_found المحدود بالتجربة. أضيف app/http_signals.py ونواة tests/lab_app/ وثمانية سيناريوهات HTTP محلية. القرارات 1–16 ما زالت غير منفذة؛ نواة OTP لا تغلق قبول مختبر Phase 16 ولا تثبت ميزانية طلبات مشتركة. راجع PROGRESS لنتائج التحقق الفعلية.
 
 ### ترتيب التنفيذ والتقاطعات الملزمة
 

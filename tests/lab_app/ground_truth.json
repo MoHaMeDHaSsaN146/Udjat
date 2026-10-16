@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "scope": "decision 0 only; not the complete deferred Phase 16 lab",
+  "fixtures": [
+    {"id":"otp-plain-403","service":"loopback HTTP","role":"fixture session","status":403,"body":"Forbidden","headers":{},"expected_verdict":"inconclusive","forbidden_verdicts":["confirmed","not_found"],"expected_findings":[],"forbidden_suggestions":["csrf-denial-proves-throttle"],"request_cap":2},
+    {"id":"otp-csrf-403","service":"loopback HTTP","role":"fixture session","status":403,"body":"CSRF validation failed","headers":{},"expected_verdict":"inconclusive","forbidden_verdicts":["confirmed","not_found"],"expected_findings":[],"forbidden_suggestions":["csrf-denial-proves-throttle"],"request_cap":2},
+    {"id":"otp-retry-after","service":"loopback HTTP","role":"fixture session","status":403,"body":"Forbidden","headers":{"Retry-After":"30"},"expected_verdict":"not_found","forbidden_verdicts":["confirmed"],"expected_findings":[],"forbidden_suggestions":["otp-attempt-cap-absent"],"request_cap":2},
+    {"id":"otp-bad-retry-after","service":"loopback HTTP","role":"fixture session","status":403,"body":"Forbidden","headers":{"Retry-After":"invalid"},"expected_verdict":"inconclusive","forbidden_verdicts":["confirmed","not_found"],"expected_findings":[],"forbidden_suggestions":["invalid-header-proves-throttle"],"request_cap":2},
+    {"id":"otp-explicit-message","service":"loopback HTTP","role":"fixture session","status":403,"body":"Too many attempts. Please wait.","headers":{},"expected_verdict":"not_found","forbidden_verdicts":["confirmed"],"expected_findings":[],"forbidden_suggestions":["otp-attempt-cap-absent"],"request_cap":2},
+    {"id":"otp-429","service":"loopback HTTP","role":"fixture session","status":429,"body":"","headers":{},"expected_verdict":"not_found","forbidden_verdicts":["confirmed"],"expected_findings":[],"forbidden_suggestions":["otp-attempt-cap-absent"],"request_cap":2},
+    {"id":"otp-200-existing-behavior","service":"loopback HTTP","role":"fixture session","status":200,"body":"Incorrect OTP","headers":{},"expected_verdict":"confirmed","forbidden_verdicts":["not_found"],"expected_findings":["no-attempt-cap-observed-within-test"],"forbidden_suggestions":["csrf-denial-proves-throttle"],"request_cap":3},
+    {"id":"otp-400-existing-behavior","service":"loopback HTTP","role":"fixture session","status":400,"body":"Incorrect OTP","headers":{},"expected_verdict":"confirmed","forbidden_verdicts":["not_found"],"expected_findings":["no-attempt-cap-observed-within-test"],"forbidden_suggestions":["csrf-denial-proves-throttle"],"request_cap":3}
+  ]
+}

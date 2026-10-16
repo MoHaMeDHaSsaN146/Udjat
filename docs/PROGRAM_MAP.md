@@ -17,6 +17,7 @@ app/
   db.py                 schema وترقيات SQLite واستعلامات المشروع
   scope.py              سياسة نطاق الأهداف
   checks.py             تنفيذ الاختبارات المعتمدة والتدقيق
+  http_signals.py        تصنيف دليل OTP throttling وتحليل Retry-After دون حفظ أسرار
   collectors/           adapters للأدوات وجمع المعلومات
   fuzzer/               الوظائف، wordlists، rates وpresets
   playbook_engine.py    تحميل YAML والتحقق والمطابقة
@@ -98,3 +99,7 @@ CIDR مدعوم في قواعد scope، لكن هدف scan يجب أن يكون 
 عند كل مجموعة تعديلات مكتملة: حدّث هذا الملف إذا تغير التدفق/المسؤوليات، وحدّث PROGRESS.md بالمنجز والتحقق والقيود، ثم نفّذ `python scripts/update_docs.py` و`python scripts/update_docs.py --check`. فهرس الدوال وCODE_MAP مولدان من AST دون استيراد التطبيق أو تشغيل scheduler. التحديث مرتبط بتغيير الكود، وليس مهمة زمنية تعمل في الخلفية.
 
 لا تُعلن اكتمال تغيير إذا فشل فحص freshness. لا تعتبر نتائج mocks إثباتًا لتوافق نسخة أداة خارجية؛ تحقق من نسخة الأداة على بيئة التشغيل المقصودة ووثق ما لم يُختبر.
+
+## مختبر Phase 17 المحلي
+
+`tests/lab_app/` يوفر HTTP loopback مع cookie وCSRF وground_truth.json. `tests/test_phase17.py` يتحقق من تمييز رفض 403 عن throttling ومن توقف المحاولات ومنع الطلب خارج النطاق. هذه نواة قبول القرار 0 فقط؛ باقي مختبر المرحلة وخطة 1–16 غير منفذين.

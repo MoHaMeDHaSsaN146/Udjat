@@ -1144,3 +1144,11 @@ Added per-scan evidence ZIP export/verification with SHA-256 manifests and execu
 - Confirmed the current OTP 403 branch in app/checks.py; decision 0 is the first independent repair to implement next, NOT fixed in this documentation-only delivery. All new decisions remain PLANNED. No code/tests/schema/playbooks/dependencies changed by this delivery.
 - Chose existing httpx/nuclei sources for fingerprint enrichment (no Wappalyzer dataset imported). Official HackerOne/interactsh references included. Bugcrowd CSV scope schema not established by sources; importer must use explicit reviewed column mapping, not a guessed fixed schema.
 - Coordination now includes Opencode. Verification and after-commit identifier are recorded in agent work/Codex/work-log.txt. Full runtime tests are not claimed for this documentation-only change.
+
+## Phase 17 implementation — decision 0 — 2026-10-16
+- Operator authorized code implementation after the documentation-only delivery. Baseline HEAD: 0470af4; baseline check.py rerun with installed Python 3.14: 245 tests OK and 25 templates compiled.
+- Implemented OTP denial/throttling distinction in app/checks.py and app/http_signals.py: plain 403/CSRF rejection is inconclusive and stops immediately; 429, valid Retry-After on 403 or explicit throttling message produce not_found limited to observed evidence. Existing 200/400 semantics unchanged, not independently validated as proof of an exploitable weakness.
+- HTTPError response handles now close after reading, including read failures; real fixture tests exposed the resource leak.
+- Added reusable loopback OTP fixture with cookie/CSRF enforcement and eight ground-truth scenarios. Tests cover malformed headers, scope refusal before network, no extra guesses/delay after 403, and no fixture secrets in evidence. No external target or Kali application restarted.
+- Decisions 1–16 remain pending; this fixture does NOT close Phase 16 full-library precision/recall acceptance. Full verification results will be recorded below after execution.
+- Verification completed: scripts/check.py passed (252 tests in 59.880s, 25 templates compiled, documentation current); git diff --check passed. Existing synthetic HTTPError fixture emitted one ResourceWarning; no failures. This is a code-tested decision-0 delivery, not completion of decisions 1-16.

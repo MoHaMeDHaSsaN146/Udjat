@@ -46,6 +46,7 @@ from pathlib import Path
 from typing import Callable, Literal, Optional
 
 from app import db, scope
+from app.http_signals import otp_throttle_signal
 from app.models import Project
 
 log = logging.getLogger(__name__)
@@ -181,6 +182,8 @@ def _http(
             raw = exc.read(200_000).decode("utf-8", "replace")
         except (OSError, ValueError):
             raw = ""
+        finally:
+            exc.close()
         return exc.code, {k.lower(): v for k, v in (exc.headers or {}).items()}, raw
 
 
@@ -482,10 +485,11 @@ def check_otp_rate_limit(finding: dict, inputs: dict, project: Project) -> Check
     csrf_note = (f"csrf_fields={sorted(form) or 'none'} "
                  f"cookies={sorted(jar) or 'none'}")
     codes: list[int] = []
+    throttle_signal = None
     for i in range(max(attempts, 1)):
         payload = urllib.parse.urlencode({field: f"00000{i % 10}", **form}).encode()
         try:
-            code, resp_hdrs, _ = _http(
+            code, resp_hdrs, response_body = _http(
                 "POST", url, body=payload,
                 headers={"Content-Type": "application/x-www-form-urlencoded",
                          **_cookie_header(jar)})
@@ -495,14 +499,22 @@ def check_otp_rate_limit(finding: dict, inputs: dict, project: Project) -> Check
                                f"codes so far={codes} {csrf_note}", parts.hostname or "", _now())
         jar = _merge_set_cookie(jar, resp_hdrs)
         codes.append(code)
+        throttle_signal = otp_throttle_signal(code, resp_hdrs, response_body)
+        # Stop on a denial without spending another attempt. A plain 403 can
+        # be CSRF/auth rejection, NOT evidence of an OTP attempt cap.
+        if throttle_signal or code == 403:
+            break
         if i < attempts - 1:
             time.sleep(delay)
-        if code in (429, 403) :
-            break
-    evidence = f"{len(codes)} attempts field={field} codes={codes} {csrf_note}"
-    if any(c in (429, 403) for c in codes):
+    evidence = (f"{len(codes)} attempts field={field} codes={codes} {csrf_note} "
+                f"throttle_signal={throttle_signal or 'none'}")
+    if throttle_signal:
         return CheckResult("not_found",
-                           "server throttled/blocked the guesses (rate limiting present)",
+                           "server returned explicit throttling evidence within this test",
+                           evidence, parts.hostname or "", _now())
+    if 403 in codes:
+        return CheckResult("inconclusive",
+                           "403 denial without throttling evidence; inspect CSRF/session guards",
                            evidence, parts.hostname or "", _now())
     if len(set(codes)) == 1 and codes[0] in (200, 400):
         return CheckResult("confirmed",

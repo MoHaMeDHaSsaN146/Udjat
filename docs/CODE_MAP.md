@@ -64,6 +64,7 @@
 - `app/fuzzer/__init__.py` — Intruder-style fuzzing package (Phase 6): ffuf wrapper + wordlists.
 - `app/fuzzer/runner.py` — Fuzz job runner (Phase 6): ffuf first, stdlib fallback when ffuf is missing.
 - `app/fuzzer/words.py` — Wordlist manager: inventory by vuln class + merge/dedupe for jobs.
+- `app/http_signals.py` — Bounded HTTP response signals; a denial alone never proves throttling.
 - `app/ingestion/__init__.py` — Write-up ingestion package (Phase 7).
 - `app/ingestion/extractor.py` — Write-up ingestion: raw write-up in, validated Playbook draft out.
 - `app/ingestion/miners.py` — Free-corpora miners (16.4): deterministic parsers, never AI, never raw payloads.
@@ -93,6 +94,7 @@
 - `tests/test_integration.py` — Local HTTP, persistence, evidence and lifecycle regression tests; no remote traffic.
 - `tests/test_phase14.py` — Phase 14 detection-depth tests: one class per sub-section, offline fixtures only.
 - `tests/test_phase16.py` — Phase 16 skill-system tests (16.1: schema v2 + filters + dual-dir loader).
+- `tests/test_phase17.py` — Phase 17 regressions: real loopback evidence plus explicit negative controls.
 - `tests/test_regressions.py` — Offline regressions. No remote target traffic and no writes to engagement databases.
 - `tests/test_restart.py` — Self-restart (app/restart.py + app/_restart_worker.py): command
 
