@@ -62,6 +62,13 @@ def _via_httpx_td(hosts: list[str], workdir: Path) -> dict[str, list[str]] | Non
     if res.missing_binary:
         log.warning("httpx not on PATH — tech -td tier skipped (current behavior)")
         return None
+    if res.returncode != 0 and (not res.stdout.strip()
+                                or "no such option" in res.stderr.lower()):
+        # Same foreign-binary class as live_hosts: exit != 0 with no usable
+        # output means the -td tier is unavailable, degrade like missing.
+        log.warning("httpx -td unusable (exit %d): %s — tier skipped",
+                    res.returncode, res.stderr.strip()[:200])
+        return None
     if res.timed_out:
         log.warning("httpx -td timed out — partial lines still parsed")
     found: dict[str, list[str]] = {}

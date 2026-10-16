@@ -1070,6 +1070,12 @@ Added per-scan evidence ZIP export/verification with SHA-256 manifests and execu
 - الإثبات الحي (pipeline حقيقي): اقتراح → 3 ‏confirmed → ‏trusted → إعادة الفحص تُسقط الاقتراح (dedup)؛ والـ experience بصف واحد مدمج.
 - كشف التحقق: ‏snapshot كان يُكتب بالأسماء ويُقارن بالأسماء+النسخ (أُصلح بتوحيدهما على الصفوف الكاملة).
 
+### Cookie carriage for tool checks — DONE (fix, 5 new tests + 5 existing isolated, 208/208)
+- المشكلة مؤكدة مسبقًا: فحوصات sqlmap/dalfox/commix كانت تبني الأوامر من url+param فقط بلا سيشن.
+- ‏checks.py: الدوال الثلاث تستدعي ‏fetch_form_state بنفس نمط OTP/session/spray، وتضيف ‏--cookie عند وجود jar، ولا يتغير شيء عند غيابه (أسماء الكوكيز فقط في الأدلة).
+- أسماء الفلاجات من المعرفة الراسخة (‏--cookie في الأدوات الثلاث) — تعذر التأكيد live (لا Kali ولا binaries هنا)؛ مسار flag-drift الموجود يحول أي اسم خاطئ إلى inconclusive واضح لا crash. يُعاد التحقق بـ ‏-h على Kali.
+- لم يُمس: ‏param_discovery ولا أي ملف آخر (‏checks.py + ‏test_phase14.py فقط).
+
 ## Phase 16 — مسودة فقط (بانتظار تأكيد المشغل، لا كود بُني)
 - قرأت أقسام AGENTS.md (ingestion/schema) + الكود الحالي (engine/matcher/checks/llm/UI) ثم صغت `## Phase 16` في AGENTS.md (16.1-16.5 + تحقق + نقطة توقف، قبل Prerequisites) بنفس صرامة المراحل.
 - تعديلات مقصودة عن المسودة الأصلية بعد القراءة: (1) مطابقة الـ token ووزن raw_json تمّا فعلًا في 14.10 — فقرة 16.1 تبني عليهما ولا تعيد بناءهما؛ (2) الترقية التلقائية للـ tiers محسوبة من البيانات لا كتابة YAML (يحفظ قاعدة "مسار YAML-write واحد")؛ (3) ‏tier الافتراضي ‏tested يحفظ سلوك الملفات الـ16؛ (4) ‏tech_snapshot عمود جديد مطلوب للـ dedup؛ (5) شروط 16.5 تُتحقق live قبل كتابتها.
@@ -1088,3 +1094,45 @@ Added per-scan evidence ZIP export/verification with SHA-256 manifests and execu
 - الواجهة: ‏steps/verification ظاهرة في ‏Suggestions (عمود) وApprove (كاملة) وصفحة الـ playbook + فورم الحفظ/التعديل يحافظ على round-trip (كان سيُسقطها بصمت — اكتُشف وأُصلح) + بحث المكتبة يشمل ‏steps.
 - كشف التحقق: ‏validator الجديد كسر helper اختبارات 14.10 (بلا technique) — حُدث الـ helper (ملفات YAML الحقيقية كلها فيها technique، فلا كسر حقيقي).
 - limitation: قياس precision/recall على الـ lab مؤجل بقرار المشغل (ملاحظة مسجلة في AGENTS.md)؛ الـ prompt أُضيفت له الحقول دون إعادة صياغة سطوره الأصلية.
+
+## Agent coordination — 2026-10-16 03:53:24 UTC
+- بطلب المشغل، اعتماد agent work/ حلقة وصل بين Codex وMuse-Spark، وإنشاء agent work/Codex/work-log.txt بسجل UTC تراكمي.
+- إضافة البروتوكول إلى AGENTS.md: قراءة سجل الطرف الآخر أول كل جلسة، توثيق الملفات والتحقق والقيود والتسليم، والفصل بين نتائج الآخرين والتحقق المستقل.
+- راجعت سجل سبارك والمستجدات على HEAD=b4eabc2؛ لا تغييرات في كود التطبيق. فحص حداثة التوثيق ناجح؛ لم أُعد تشغيل مجموعة الاختبارات الكاملة في جلسة التنسيق هذه.
+- agent work/ مستبعد من Git ويحتاج نسخًا صريحًا عند نقل المشروع؛ التنسيق عند العمل على الجلسات وليس مراقبة خلفية.
+
+## Radar display size — 2026-10-16 03:55:52 UTC
+- templates/live.html: increased the live-scan radar iframe from 220x220 to 300x300, with responsive width and a square aspect ratio on narrow screens. Animation source and scan behavior unchanged. Verification recorded in agent work/Codex/work-log.txt.
+- Validation: generated docs current; diff check passed. Full suite attempted: 203 tests, 1 failure and 74 errors in the available Python environment (missing dns/fastapi/jinja2/yaml; second-confirmation assertion also failed). Full output and limitations are in agent work/Codex/radar-unittest.log and work-log.txt; no browser visual verification claimed.
+
+## Live lab — DVWA run #1 + robustness fixes — 2026-10-16 (جلسة Opencode)
+- Lab حي على Kali 192.168.1.5: DVWA على منفذ 80؛ scan رقم 1 لمشروع dvwa-lab = partial في ~7 ثوانٍ: 11 finding و0 suggestions. أبرز ما التُقط: 4 endpoints من الـ crawler (/، /login.php، css، logo)، 2 من js_analysis، 4 منافذ مفتوحة (port_scan)، ولقطات tech/waf. live_hosts=0 لأن httpx الموجود على PATH هو Python httpx (رفض `-l`) والـ fallback لم يُفعَّل لأنه كان يشترط غياب الملف التنفيذي فقط.
+- fuzz job #1 (SQLi مصادق) فشل في ~103ms؛ سبب الفشل كان يُكتب فقط في fuzz/job-1/fuzz.log على Kali ولا يظهر في أي API. قراءة السبب الأصلي من الكالي ما زالت مطلوبة للمشغل (تقرير نهائي) — والكود الجديد يعرض السبب من الآن.
+- إصلاحات (كلها باختبارات): live_hosts + tech_fingerprint يعتبران httpx الغريب unusable (returncode≠0 / "No such option" / stdout فارغ) فيعودان fallback/يتخطيان الـ tier؛ runner._run_job يخزّن نص الفشل في summary + حدث done وweb.py يوصله إلى _FUZZ_STATE (يظهر في status API)؛ _flag_rejected يلتقط أيضًا صيغة Go "flag provided but not defined"؛ فحوصات sqlmap/dalfox/commix تقبل حقل cookie اختياريًا من المشغل (أولوية على jar المجهول؛ الأدلة بأسماء الكوكيز فقط؛ رفض CR/LF؛ القيمة أُضيفت لقائمة redaction).
+- التحقق محليًا: update_docs مُحدَّث + 213/213 اختبار + 24 قالب. التحقق الحي لهذه الإصلاحات بعد النسخ اليدوي إلى Kali (قائمة الملفات في agent work/Opencode/work-log.txt).
+- Next: إعادة تشغيل مهمة الفز المصادقة على SQLi بعد المزامنة، ثم approve لفحوصات sqlmap/dalfox بكوكي المشغل، ثم مسح كل وحدات DVWA عبر مستويات low/medium/high/impossible.
+
+## Live lab — متابعة: إصلاح ffuf 2.1 + فلاج dalfox — 2026-10-16 (جلسة Opencode)
+- إعادة تشغيل فز job #1 على الكالي فشلت بنفس الرسالة؛ أرقام الأسطر في التراسيب (raise عند runner.py:402) تطابق النسخة القديمة — ملفات الجلسة السابقة لم تكن قد نُسخت إلى Kali بعد (كانت إعادة التشغيل لأخذ PATH الجديد فقط).
+- الإصلاح الجذري: ffuf 2.1.0-dev (نسخة Kali) أزال فلاج `-silent` — حُذف نهائيًا من أمر ffuf (stdout غير مستخدم؛ النتائج تُقرأ من ملف `-o FILE -of json`). سلّم الريتري الثلاثي كما هو.
+- إصلاح مؤكد من مصدر dalfox v2 الرسمي: أمر الفحص كان يمرر اسم الباراميتر إلى `--custom-payload` (المخصص لملف payloads) — الصحيح `-p <param>`.
+- اختبارات: assertNotIn("-silent") + اختبار جديد لصيغة Go "flag provided but not defined" في سلّم الريتري + تحديث توقّع أمر dalfox. التحقق محليًا: update_docs + 214/214 + 24 قالب.
+- حالة المشغل على Kali: httpx صار PD v1.12.0 على PATH، وcommix وdalfox أصبحا مثبتين (نسخ غير مبلَّغة بعد)، وأُعيد تشغيل Udjat.
+- التالي: مزامنة الملفات المحدّثة (قائمة النسخ في agent work/Opencode/work-log.txt) + إعادة التشغيل، ثم إعادة فز SQLi المصادق واعتماد فحوصات sqlmap/dalfox بحقل cookie.
+
+## Live lab — متابعة 2: شير الكالي + أول suggestion حقيقي + سلّم sqlmap — 2026-10-16 (جلسة Opencode)
+- البنية اتغيرت: الكالي بيشغّل Udjat مباشرة من الشير `/mnt/hgfs/Udjat` (= `D:\Udjat`) — التعديلات تصل بعد إعادة تشغيل التطبيق فقط، وبيانات المشاريع صارت مقروءة من ويندوز. مشروع dvwa-lab أُعيد إنشاؤه (نسخة مشتركة فاضية)، جلسة DVWA جديدة security=low مؤكدة بحقن فعلي.
+- فز SQLi المصادق نجح أخيرًا: hits=1 (`id='` → 500/0b)، suggestions=0، ffuf 2.1.0-dev بالأمر الصحيح بدون -silent.
+- سبب 0 suggestions = دقة المُطابق (by design وليس bug): finding الفز التيرس لا يحمل أي كلمة من trigger الـ sqlmap (score 0.000؛ أعلى تطابق 0.024)؛ discovered_param=0.033 وendpoint=0.10 — كلها تحت عتبة 0.35. الإثبات الإيجابي: سكان كامل #2 على 127.0.0.1 = 28 finding واقتراح حقيقي واحد — http-methods-xst على live_host بدرجة 0.40 ("matched [live, host]") — اعتُمد ونُفذ (verdict=inconclusive لأن الفحص يضرب الجذر الجذر 404 بعد نقل DVWA لمسار فرعي).
+- قرار المشغل: seed يدوي شفاف لمقترح sqlmap على finding الفز + إرجاع DVWA للجذر لاحقًا. الـ seed اعتُمد بالكوكي + confirm ونفّذ sqlmap حيًا على الكالي → not_found، لكنه false negative مؤكد بالاستنساخ المباشر: BEU وحده على DVWA-low يسقط (UNION يُلتقط ثم يقتله فحص الـ false-positive — PHP 8.4 يرمي 500 فاضي على error-based والصفحة تعكس الـ payload)، وبدون `--technique` يكتشف time-based blind + UNION ويصرّح "is vulnerable".
+- الإصلاح: سلّم إعادة محاولة في `check_sqlmap_injection` — BEU أولًا (نفس البروفايل الهادئ)، ولو رجّع not_found تُعاد مرة واحدة بدون فلتر التقنية (نفس الحدود: --batch --level=1 --risk=1 --threads=1، نفس الكوكي، 300s لكل لفة)؛ نتيجة اللفة الثانية تُوسم صراحةً، وnot_found لا يثبت إلا بسلبيّة اللفّتين معًا. اختباران جديدان (سلّم الأوامر + not_found المزدوج) → update_docs + **216/216** + 24 قالب.
+- match 2 أُعيد إلى حالة suggested لانتظار إعادة تشغيل التطبيق على الكالي (لتحميل checks.py الجديد) ثم إعادة الاعتماد — المتوقع confirmed (time-based blind + UNION).
+- ملاحظات سكان #2 للمراجعة: drift جديد في hakrawler (`flag needs an argument: -h` — الكراولر partial)، waymore/arjun/gitleaks/git/mmh3 غائبة على الكالي، dns_recon timeout، وكلها سُجلت للمراجعة.
+- التالي: إعادة تشغيل Udjat على الكالي → إعادة اعتماد match 2 (url id=1، param id، كوكي المشغل، confirm) → التأكد confirmed، ثم مسح وحدات DVWA module-by-module عبر low/medium/high/impossible.
+
+## Self-restart button/endpoint - 2026-10-16 (Opencode session)
+- New: app/restart.py - self-restart helper. Reconstructs the launch command (python -m app.web | script | uvicorn console script | python -m uvicorn), stages a small JSON config in the temp dir, spawns the one-shot worker module `python -m app._restart_worker <cfg>` (app/_restart_worker.py) which sleeps (port release + HTTP response flush) then launches the relaunch via Popen and exits. Popen replaced os.execv: Windows execv does not quote argv, so any path containing spaces broke the relaunch. Single-flight (a second request is refused); a failed staging/spawn clears the pending state and leaves the server running. The server hard-exits (os._exit) only after the worker is spawned.
+- New: GET /system + POST /system/restart in app/web.py with templates/system.html and a nav link. Confirm checkbox required (400 otherwise); refuses while scans/fuzz jobs run across projects unless force=on (409); inherits AccessGuard (auth + cross-origin POST protection). The page shows the current PID + start time so a respawn is verifiable over HTTP.
+- Tests: tests/test_restart.py (19 unit tests; Popen/os._exit always mocked) + 5 route tests in test_regressions.WebTests. Gates run below.
+- Local end-to-end smoke (Windows, path with spaces): POST /system/restart -> old PID exits rc=0 -> new server up in ~3s with a fresh PID; restart of the restarted server also verified. Full gate: 245 tests OK + 25 templates + docs current.
+- Practical effect: an agent driving the dashboard over HTTP (Basic operator auth) can restart after every code edit without the operator touching the box. The first use still needs one manual restart because this very code is not loaded yet.

@@ -317,19 +317,28 @@ def _audit_cmd(job_dir: Path, cmd: list[str]) -> None:
     _audit(job_dir, "cmd: " + " ".join(red))
 
 
+def _flag_rejected(text: str) -> bool:
+    """True when a tool rejected an unknown flag — Go binaries say either
+    'unknown flag' or 'flag provided but not defined'."""
+    low = (text or "").lower()
+    return ("unknown flag" in low or "flag provided but not defined" in low
+            or "unknown option" in low)
+
+
 def _ffuf_cmd(target: str, pairs: list[tuple[Path, str]], rate: float,
               job_dir: Path, recursion_depth: int, options: dict,
               full: bool = True, legacy: bool = False) -> list[str]:
     """Build the ffuf command. full=False drops the version-sensitive
     calibration/filter flags for the ancient-ffuf retry path; legacy=True
-    uses -json instead of -o/-of for the same reason."""
+    uses -json instead of -o/-of for the same reason. -silent is never
+    passed: ffuf >= 2.1 removed the flag and stdout is not parsed."""
     out_file = job_dir / "ffuf_out.json"
     cmd = ["ffuf", "-u", target, "-rate", str(int(rate)),
            "-mc", ",".join(str(c) for c in sorted(MATCH_CODES))]
     if legacy:
-        cmd += ["-json", "-o", str(out_file), "-silent"]
+        cmd += ["-json", "-o", str(out_file)]
     else:
-        cmd += ["-o", str(out_file), "-of", "json", "-silent"]
+        cmd += ["-o", str(out_file), "-of", "json"]
     if full and options["calibrate"]:
         cmd.append("-ac")
     if full:
@@ -379,7 +388,7 @@ def _ffuf_fuzz(target: str, pairs: list[tuple[Path, str]], rate: float,
     if res.missing_binary:  # raced with uninstall; caller already checked
         raise FileNotFoundError("ffuf disappeared mid-job")
     legacy = False
-    if "unknown flag" in (res.stdout + res.stderr).lower() and "-of" in cmd:
+    if _flag_rejected(res.stdout + res.stderr) and "-of" in cmd:
         # ancient ffuf: -json instead of -o/-of
         legacy = True
         cmd2 = _ffuf_cmd(target, pairs, rate, job_dir, recursion_depth, opts,
@@ -387,7 +396,7 @@ def _ffuf_fuzz(target: str, pairs: list[tuple[Path, str]], rate: float,
         _audit_cmd(job_dir, cmd2)
         _audit(job_dir, "cmd(fallback-legacy): retried with -json")
         res = _shell.run(cmd2, timeout=3600)
-    if "unknown flag" in (res.stdout + res.stderr).lower():
+    if _flag_rejected(res.stdout + res.stderr):
         # Version-sensitive calibration/filter flags rejected: drop them once,
         # staying in whichever output mode already worked above.
         cmd3 = _ffuf_cmd(target, pairs, rate, job_dir, recursion_depth, opts,
@@ -425,15 +434,26 @@ def _ffuf_fuzz(target: str, pairs: list[tuple[Path, str]], rate: float,
     return hits
 
 
-def _lfi_filter(hits: list[dict], job_dir: Path, rate: int = DEFAULT_RATE) -> list[dict]:
+def _lfi_filter(hits: list[dict], job_dir: Path, rate: int = DEFAULT_RATE,
+                headers: dict | None = None) -> list[dict]:
     """Keep only hits whose response body carries a traversal signature.
 
-    A raw 200 is not proof of traversal — the body must contain e.g. a
+    A raw 200 is not proof of traversal � the body must contain e.g. a
     passwd-style root line or a Windows-ini [extensions] section. Bodies are
     re-fetched (bounded by hit count, not wordlist size) for both engines,
-    so behavior is identical with ffuf or the python fallback.
+    so behavior is identical with ffuf or the python fallback. The job's
+    headers (e.g. session Cookie) ride the re-fetch � without them an
+    authenticated target answers with the login page and every real hit is
+    dropped. Proxy is deliberately not re-applied here.
     """
     import re as _re
+
+    req_headers = {"User-Agent": "Mozilla/5.0 (Udjat fuzzer)"}
+    for name, value in (headers or {}).items():
+        name, value = str(name), str(value)
+        if any(ch in name + value for ch in "\r\n"):
+            continue  # never smuggle malformed header lines
+        req_headers[name] = value
 
     kept: list[dict] = []
     limiter = RateLimiter(rate)
@@ -443,8 +463,7 @@ def _lfi_filter(hits: list[dict], job_dir: Path, rate: int = DEFAULT_RATE) -> li
         if not url:
             continue
         try:
-            req = urllib.request.Request(
-                url, headers={"User-Agent": "Mozilla/5.0 (Udjat fuzzer)"})
+            req = urllib.request.Request(url, headers=req_headers)
             with target_urlopen(req, timeout=15) as resp:
                 body = resp.read(500_000).decode("utf-8", "replace")
         except (OSError, ValueError, TimeoutError, urllib.error.HTTPError):
@@ -621,7 +640,8 @@ def _run_job(project, job_id: int, on_event: ProgressFn | None = None) -> dict:
             hits = _python_fuzz(job["target"], job["keyword1"], words_1,
                                 job["rate"], job_dir, None, options=options)
         if check == "lfi":
-            hits = _lfi_filter(hits, job_dir, job["rate"])
+            hits = _lfi_filter(hits, job_dir, job["rate"],
+                               headers=options["headers"])
         # Only validated, unique hits reach storage or live UI.
         from app.normalize import endpoint_path
         from app import scope
@@ -654,6 +674,7 @@ def _run_job(project, job_id: int, on_event: ProgressFn | None = None) -> dict:
                  len(hits), n_sugg)
     except (OSError, ValueError, TimeoutError, RuntimeError) as exc:
         log.exception("fuzz job %d failed", job_id)
+        summary["error"] = str(exc)[:500]
         try:
             from app import db as _db
             _db.finish_fuzz_job(project.db_path, job_id, "failed",

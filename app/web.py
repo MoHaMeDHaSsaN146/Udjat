@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import os
 import re
 import sqlite3
 import threading
@@ -1153,9 +1154,13 @@ def create_app() -> FastAPI:
                             st["events"].pop(0)
 
             try:
-                runner.run_job(project, job_id, on_event=_on_event)
+                result = runner.run_job(project, job_id, on_event=_on_event)
                 with _SCAN_LOCK:
-                    _FUZZ_STATE[(name, job_id)]["done"] = True
+                    st = _FUZZ_STATE.get((name, job_id))
+                    if st is not None:
+                        st["done"] = True
+                        if result and result.get("error"):
+                            st["error"] = str(result["error"])[:500]
             except (OSError, ValueError, RuntimeError) as exc:
                 log.exception("fuzz job %d crashed", job_id)
                 with _SCAN_LOCK:
@@ -1659,6 +1664,41 @@ def create_app() -> FastAPI:
             raise HTTPException(400, str(exc))
         return {"codec": body.get("codec"), "direction": body.get("direction", "decode"),
                 "result": result}
+
+    # ---- System: self-restart reloads edited code without leaving the box ----
+
+    process_started = time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime())
+
+    @app.get("/system", response_class=HTMLResponse)
+    def system_page(request: Request):
+        from app import restart
+        return templates.TemplateResponse(request, "system.html", {
+            "request": request, "project_name": "", "active": restart.active_jobs(),
+            "restarting": False, "error": "",
+            "pid": os.getpid(), "started": process_started})
+
+    @app.post("/system/restart", response_class=HTMLResponse)
+    async def system_restart(request: Request):
+        from app import restart
+        form = await request.form()
+        active = restart.active_jobs()
+        force = str(form.get("force", "")) == "on"
+        error, status = "", 200
+        if str(form.get("confirm", "")) != "on":
+            error, status = "tick the confirmation box first", 400
+        elif active and not force:
+            error, status = ("scans/fuzz jobs are running — tick force to restart "
+                             "anyway: " + "; ".join(active[:5])), 409
+        else:
+            try:
+                restart.request_restart(marker="operator request via /system")
+            except RuntimeError as exc:
+                error, status = str(exc), 409
+        return templates.TemplateResponse(request, "system.html", {
+            "request": request, "project_name": "", "active": active,
+            "restarting": not error, "error": error,
+            "pid": os.getpid(), "started": process_started},
+            status_code=status)
 
     return app
 

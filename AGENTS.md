@@ -4,6 +4,14 @@
 
 Read `docs/PROGRAM_MAP.md`, `docs/CODE_MAP.md` and `docs/FUNCTION_INDEX.md` before editing. After each completed change, update PROGRAM_MAP if architecture changed, update PROGRESS, run `python scripts/update_docs.py`, then `python scripts/update_docs.py --check` and `python -m unittest discover -s tests -v`. Never claim completion with stale generated documentation.
 
+## Agent coordination (operator-requested)
+
+`agent work/` is the shared handoff directory for Codex and Muse-Spark. At the beginning of each work session, read the other agent's latest `work-log.txt` and compare it with the current files and Git state. Each agent owns its own folder: `agent work/Codex/` or `agent work/Muse-Spark/`. Append to your own log after each meaningful work batch; never rewrite the other agent's history.
+
+Use `=== YYYY-MM-DD HH:mm:ss UTC — subject/status ===`, followed by changes and exact file paths, checks actually run and their results, limitations/blockers, and the next handoff. Mark another agent's claims and user-reported runtime results as reported, not independently verified. Record files being worked on before a code change and recheck the other log before touching overlapping files. Logs communicate intent; they are not an atomic lock. Resolve overlapping ownership before editing. Do not place credentials or raw sensitive findings in these logs.
+
+Keep PROGRESS.md and the generated documentation workflow in sync with completed code changes. This is session-based coordination, not a background watcher. `agent work/` is Git-ignored: copy it explicitly when moving the project to Kali or another checkout.
+
 ## Project overview
 
 You are building **Udjat** (working codename — rename freely) — a recon-focused penetration-testing automation framework for a single operator, built around:

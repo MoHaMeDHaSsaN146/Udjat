@@ -40,7 +40,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Callable, Literal, Optional
@@ -937,12 +937,16 @@ def _checked_host(url: str, project: Project, finding_host: str) -> str:
 
 def _run_detection_tool(finding: dict, project: Project, url: str, cmd: list[str],
                         timeout: int, tool_name: str, install_hint: str,
-                        decide) -> CheckResult:
+                        decide, cmd_alt: list[str] | None = None,
+                        alt_note: str = "") -> CheckResult:
     """Shared shell-out spine for the loud INPVAL checks.
 
     decide(output, host) -> CheckResult maps tool text to a verdict; its
     markers are documented per tool and must be re-verified against the
     installed version on Kali (`<tool> -h` / one known-vulnerable fixture).
+    When the installed build rejects the primary command's flags (CLI
+    drift) and cmd_alt is supplied, the command is retried once with the
+    alternate flag set (e.g. dalfox v3 --cookies vs v2 --cookie).
     """
     from app.collectors import _shell
     host = finding.get("hostname", "")
@@ -962,7 +966,27 @@ def _run_detection_tool(finding: dict, project: Project, url: str, cmd: list[str
                            "against this same URL", f"capped at {timeout}s",
                            target_host, _now())
     out = (res.stdout or "") + (res.stderr or "")
-    if res.returncode == 2 or "flag provided but not defined" in out:
+    if _tool_flag_drift(res.returncode, out):
+        if cmd_alt is not None:
+            res2 = _shell.run(cmd_alt, timeout=timeout)
+            if res2.missing_binary:
+                return CheckResult("error", f"{tool_name} not installed: {install_hint}",
+                                   "", target_host, _now())
+            if res2.timed_out:
+                return CheckResult("inconclusive",
+                                   f"{tool_name} hit the {timeout}s cap — rerun on Kali "
+                                   "against this same URL", f"capped at {timeout}s",
+                                   target_host, _now())
+            out2 = (res2.stdout or "") + (res2.stderr or "")
+            if _tool_flag_drift(res2.returncode, out2):
+                return CheckResult("inconclusive",
+                                   f"{tool_name} rejected these flags (version drift?) — "
+                                   f"verify with `{tool_name} -h` on Kali, then rerun",
+                                   out2[-500:], target_host, _now())
+            result = decide(out2, target_host, timeout)
+            if alt_note:
+                result = replace(result, evidence=f"{result.evidence} [{alt_note}]")
+            return result
         return CheckResult("inconclusive",
                            f"{tool_name} rejected these flags (version drift?) — "
                            f"verify with `{tool_name} -h` on Kali, then rerun",
@@ -970,8 +994,56 @@ def _run_detection_tool(finding: dict, project: Project, url: str, cmd: list[str
     return decide(out, target_host, timeout)
 
 
+def _tool_flag_drift(returncode: int, output: str) -> bool:
+    """CLI flag-rejection fingerprints across common parsers.
+
+    clap (Rust): exit 2 / "unexpected argument"; cobra + Go flag: rc or
+    "unknown flag" / "flag provided but not defined".
+    """
+    return (returncode == 2
+            or "flag provided but not defined" in output
+            or "unknown flag" in output
+            or "unexpected argument" in output)
+
+
+def _operator_cookie(inputs: dict, flag: str = "--cookie") -> tuple[list[str], str, str]:
+    """Operator-supplied session cookie for the loud INPVAL tool checks.
+
+    Returns (cookie_args, evidence_note, error). A pasted cookie wins over
+    the auto-fetched anonymous jar (anonymous can never reach authenticated
+    modules). Values ride the tool command only — evidence carries cookie
+    NAMES, never values. CR/LF rejected (header-injection guard). `flag`
+    is the tool's cookie option: --cookie for sqlmap/commix, --cookies for
+    dalfox v3 (v2 renamed it).
+    """
+    raw = (inputs.get("cookie") or "").strip()
+    if not raw:
+        return [], "", ""
+    if "\r" in raw or "\n" in raw:
+        return [], "", "cookie must be a single line (no CR/LF)"
+    if len(raw) > 2000:
+        return [], "", "cookie is too long (max 2000 characters)"
+    names: list[str] = []
+    for part in raw.split(";"):
+        name, sep, _value = part.partition("=")
+        name = name.strip()
+        if sep and name and len(name) <= 64:
+            names.append(name)
+    names_note = ",".join(sorted(set(names))) if names else "unnamed"
+    return ([flag, raw], f"cookies=[operator:{names_note}]", "")
+
+
 def check_sqlmap_injection(finding: dict, inputs: dict, project: Project) -> CheckResult:
-    """sqlmap detection-only (BEU, level 1, risk 1) against one operator URL+param."""
+    """sqlmap detection-only (level 1, risk 1) against one operator URL+param.
+
+    BEU (boolean/error/union) runs first — the tightest noise profile. A
+    not_found from that pass is re-checked ONCE with sqlmap's full default
+    technique suite (sqlmap's own CRITICAL advice) because apps that fatal
+    on error-based payloads (HTTP 500, no DB error text) while reflecting
+    the input can make the union finding get false-positive-checked away.
+    Level/risk/threads/timeout caps and the cookie carriage are identical
+    in both passes; a not_found stands only when BOTH passes are negative.
+    """
     url = (inputs.get("url") or "").strip()
     param = (inputs.get("param") or "").strip()
     if not url:
@@ -980,36 +1052,71 @@ def check_sqlmap_injection(finding: dict, inputs: dict, project: Project) -> Che
     if not param:
         return CheckResult("error", "the parameter to test is required — the tool "
                            "never picks one by itself", "", finding["hostname"], _now())
+    # Session carriage: an operator-pasted cookie wins (authenticated
+    # modules); otherwise reuse the shared cookie jar (same pattern as the
+    # OTP/session/spray checks). Cookie names only in evidence, never
+    # values. Empty jar = today's command, unchanged.
+    cookie_args, cookie_note, cookie_err = _operator_cookie(inputs)
+    if cookie_err:
+        return CheckResult("error", cookie_err, "", finding["hostname"], _now())
+    if not cookie_args:
+        try:
+            jar, _form = fetch_form_state(url, project)
+        except PermissionError as exc:
+            return CheckResult("error", f"scope refusal: {exc}", "", finding["hostname"], _now())
+        cookie_note = "cookies=none"
+        if jar:
+            cookie_args = ["--cookie", "; ".join(f"{k}={v}" for k, v in jar.items())]
+            cookie_note = "cookies=[%s]" % ",".join(sorted(jar))
     cmd = ["sqlmap", "-u", url, "-p", param, "--batch",
-           "--level=1", "--risk=1", "--technique=BEU", "--threads=1"]
+           "--level=1", "--risk=1", "--technique=BEU", "--threads=1",
+           *cookie_args]
 
-    def decide(out: str, host: str, timeout: int) -> CheckResult:
-        # Real sqlmap text names the parameter and the technique inline
-        # ("Parameter 'id' is 'Generic UNION query ...' injectable"), so
-        # match the negative verdicts FIRST (they also contain the word
-        # "injectable"), then require parameter/payload context for positive.
-        low = out.lower()
-        evidence = f"sqlmap BEU L1/R1 on {param} ({timeout}s cap)"
-        if ("do not appear to be injectable" in low or "not injectable" in low
-                or "no parameter" in low and "injectable" in low):
-            return CheckResult("not_found",
-                               f"sqlmap detection pass found '{param}' not injectable",
-                               evidence, host, _now())
-        if "injectable" in low and ("parameter" in low or "payload" in low
-                                    or "vector" in low):
-            return CheckResult("confirmed",
-                               f"sqlmap reports parameter '{param}' injectable "
-                               "(detection only — no data extracted)",
-                               evidence, host, _now())
-        return CheckResult("inconclusive",
-                           "sqlmap output matched neither verdict marker — "
-                           "read the full log before concluding",
-                           (evidence + " :: " + out[-800:]), host, _now())
+    def _decide(technique_note: str):
+        def decide(out: str, host: str, timeout: int) -> CheckResult:
+            # Real sqlmap text names the parameter and the technique inline
+            # ("Parameter 'id' is 'Generic UNION query ...' injectable"), so
+            # match the negative verdicts FIRST (they also contain the word
+            # "injectable"), then require parameter/payload context for positive.
+            low = out.lower()
+            evidence = (f"sqlmap {technique_note} L1/R1 on {param} "
+                        f"({timeout}s cap); {cookie_note}")
+            if ("do not appear to be injectable" in low or "not injectable" in low
+                    or "no parameter" in low and "injectable" in low):
+                return CheckResult("not_found",
+                                   f"sqlmap detection pass found '{param}' not injectable",
+                                   evidence, host, _now())
+            if "injectable" in low and ("parameter" in low or "payload" in low
+                                        or "vector" in low):
+                return CheckResult("confirmed",
+                                   f"sqlmap reports parameter '{param}' injectable "
+                                   "(detection only — no data extracted)",
+                                   evidence, host, _now())
+            return CheckResult("inconclusive",
+                               "sqlmap output matched neither verdict marker — "
+                               "read the full log before concluding",
+                               (evidence + " :: " + out[-800:]), host, _now())
+        return decide
 
-    return _run_detection_tool(
-        finding, project, url, cmd, SQLMAP_TIMEOUT, "sqlmap",
-        "apt install sqlmap (detection flags: --batch --level=1 --risk=1 --technique=BEU)",
-        decide)
+    hint = "apt install sqlmap (detection flags: --batch --level=1 --risk=1 --technique=BEU)"
+    first = _run_detection_tool(finding, project, url, cmd, SQLMAP_TIMEOUT,
+                                "sqlmap", hint, _decide("BEU"))
+    if first.verdict != "not_found":
+        return first
+    # Retry ladder (14.2, mirrors the ffuf flag-drift ladder): a BEU-only
+    # miss is retried once without the technique filter. Only the filter
+    # changes — caps and cookie carriage stay identical.
+    cmd_full = [c for c in cmd if c != "--technique=BEU"]
+    second = _run_detection_tool(finding, project, url, cmd_full, SQLMAP_TIMEOUT,
+                                 "sqlmap", hint, _decide("full default suite"))
+    if second.verdict == "confirmed":
+        return replace(second, summary=(
+            second.summary + " [BEU-only pass missed it — full default suite confirmed]"),
+            evidence=(second.evidence + f" || first pass: {first.summary}"))
+    if second.verdict == "not_found":
+        return replace(second, evidence=(
+            (second.evidence or "") + " [both passes negative: BEU, then full default suite]"))
+    return second
 
 
 def check_dalfox_xss(finding: dict, inputs: dict, project: Project) -> CheckResult:
@@ -1022,11 +1129,37 @@ def check_dalfox_xss(finding: dict, inputs: dict, project: Project) -> CheckResu
     if not param:
         return CheckResult("error", "the parameter to test is required", "",
                            finding["hostname"], _now())
-    cmd = ["dalfox", "url", url, "--custom-payload", param]
+    # Session carriage: operator-pasted cookie wins; otherwise the shared
+    # jar (dalfox probes behind login otherwise test the anonymous page).
+    # Names only in evidence. -p/--param selects the parameter to test.
+    # dalfox v3 (Rust rewrite) renamed -C/--cookie to --cookies, so the
+    # command is built with the v3 flag first and retried once with the
+    # v2 --cookie flag when the installed build rejects it (flag-drift
+    # ladder — live drift found on the Kali box, 2026-10-16).
+    cookie_args, cookie_note, cookie_err = _operator_cookie(inputs, flag="--cookies")
+    if cookie_err:
+        return CheckResult("error", cookie_err, "", finding["hostname"], _now())
+    alt_cookie_args: list[str] = []
+    if not cookie_args:
+        try:
+            jar, _form = fetch_form_state(url, project)
+        except PermissionError as exc:
+            return CheckResult("error", f"scope refusal: {exc}", "", finding["hostname"], _now())
+        cookie_note = "cookies=none"
+        if jar:
+            joined = "; ".join(f"{k}={v}" for k, v in jar.items())
+            cookie_args = ["--cookies", joined]
+            alt_cookie_args = ["--cookie", joined]
+            cookie_note = "cookies=[%s]" % ",".join(sorted(jar))
+    else:
+        alt_cookie_args = ["--cookie", *cookie_args[1:]]
+    cmd = ["dalfox", "url", url, "-p", param, *cookie_args]
+    cmd_alt = (["dalfox", "url", url, "-p", param, *alt_cookie_args]
+               if alt_cookie_args else None)
 
     def decide(out: str, host: str, timeout: int) -> CheckResult:
         # dalfox marks verified findings with [V]; [G]/[P] are weaker signals.
-        evidence = f"dalfox on {param} ({timeout}s cap)"
+        evidence = f"dalfox on {param} ({timeout}s cap); {cookie_note}"
         if "[V]" in out:
             return CheckResult("confirmed",
                                f"dalfox verified reflection/execution via '{param}' "
@@ -1043,7 +1176,9 @@ def check_dalfox_xss(finding: dict, inputs: dict, project: Project) -> CheckResu
 
     return _run_detection_tool(
         finding, project, url, cmd, DALFOX_TIMEOUT, "dalfox",
-        "go install github.com/hahwul/dalfox/v2@latest", decide)
+        "dalfox not found — v3: cargo install dalfox; "
+        "v2: go install github.com/hahwul/dalfox/v2@latest",
+        decide, cmd_alt=cmd_alt, alt_note="v2 flag fallback used (--cookie)")
 
 
 def check_ssti_probe(finding: dict, inputs: dict, project: Project) -> CheckResult:
@@ -1125,19 +1260,45 @@ def check_commix_injection(finding: dict, inputs: dict, project: Project) -> Che
     """commix detection mode (timing/OOB confirmation only, never a shell)."""
     url = (inputs.get("url") or "").strip()
     param = (inputs.get("param") or "").strip()
+    post_data = (inputs.get("data") or "").strip()
     if not url:
         return CheckResult("error", "the target URL is required", "",
                            finding["hostname"], _now())
     if not param:
         return CheckResult("error", "the parameter to test is required", "",
                            finding["hostname"], _now())
+    if len(post_data) > 4000:
+        return CheckResult("error", "POST body is too long (max 4000 characters)",
+                           "", finding["hostname"], _now())
+    # Session carriage: operator-pasted cookie wins; otherwise the shared
+    # jar — commix probes behind login otherwise test the anonymous
+    # surface. Names only in evidence. Verify flag names with `commix -h`
+    # on Kali; drift hits the existing flag-drift path (clear
+    # inconclusive), never a crash. `data` turns the probe into a POST:
+    # DVWA-style forms only execute on a POST submit, so a GET URL alone
+    # never reaches the injectable code (live finding, 2026-10-16).
+    cookie_args, cookie_note, cookie_err = _operator_cookie(inputs)
+    if cookie_err:
+        return CheckResult("error", cookie_err, "", finding["hostname"], _now())
+    if not cookie_args:
+        try:
+            jar, _form = fetch_form_state(url, project)
+        except PermissionError as exc:
+            return CheckResult("error", f"scope refusal: {exc}", "", finding["hostname"], _now())
+        cookie_note = "cookies=none"
+        if jar:
+            cookie_args = ["--cookie", "; ".join(f"{k}={v}" for k, v in jar.items())]
+            cookie_note = "cookies=[%s]" % ",".join(sorted(jar))
     cmd = ["commix", f"--url={url}", "-p", param, "--batch",
-           "--level=1", "--skip-waf"]
+           "--level=1", "--skip-waf", *cookie_args]
+    if post_data:
+        cmd.append(f"--data={post_data}")
 
     def decide(out: str, host: str, timeout: int) -> CheckResult:
         low = out.lower()
-        evidence = f"commix detection on {param} ({timeout}s cap)"
-        if "appears to be injectable" in low:
+        method_note = "POST body supplied" if post_data else "GET (no body)"
+        evidence = f"commix detection on {param} ({timeout}s cap, {method_note}); {cookie_note}"
+        if "appears to be injectable" in low or "is vulnerable to" in low:
             return CheckResult("confirmed",
                                f"commix reports '{param}' injectable "
                                "(timing/OOB confirmation only — no shell, no chain)",
@@ -1303,6 +1464,11 @@ INPUT_SPECS: dict[str, list[InputField]] = {
                    "Detection-only sqlmap pass (BEU, level 1, risk 1) — one URL only."),
         InputField("param", "Parameter to test", "text", True, "",
                    "The tool never picks a parameter by itself."),
+        InputField("cookie", "Session cookie (optional — authenticated targets)",
+                   "text", False, "",
+                   "e.g. PHPSESSID=...; security=low. Sent to the tool as-is "
+                   "so logged-in modules are the ones tested; leave blank to "
+                   "auto-use the shared cookie jar. Values are never logged."),
         InputField("confirm", "Second confirmation: sqlmap sends multiple requests "
                    "with real payloads — I accept the noise on this in-scope target",
                    "checkbox", True, ""),
@@ -1311,6 +1477,11 @@ INPUT_SPECS: dict[str, list[InputField]] = {
         InputField("url", "Target URL (with the parameter)", "url", True, "",
                    "dalfox detection pass — one URL only."),
         InputField("param", "Parameter to test", "text", True, "", ""),
+        InputField("cookie", "Session cookie (optional — authenticated targets)",
+                   "text", False, "",
+                   "e.g. PHPSESSID=...; security=low. Sent to the tool as-is "
+                   "so logged-in modules are the ones tested; leave blank to "
+                   "auto-use the shared cookie jar. Values are never logged."),
         InputField("confirm", "Second confirmation: dalfox sends multiple payload "
                    "requests — I accept the noise on this in-scope target",
                    "checkbox", True, ""),
@@ -1327,6 +1498,16 @@ INPUT_SPECS: dict[str, list[InputField]] = {
         InputField("url", "Target URL", "url", True, "",
                    "commix detection mode — timing/OOB confirmation only, no shell."),
         InputField("param", "Parameter to test", "text", True, "", ""),
+        InputField("data", "POST body (optional — required for POST-only forms)",
+                   "text", False, "",
+                   "e.g. ip=127.0.0.1&Submit=Submit. commix then injects into "
+                   "'param' inside this body; DVWA exec only executes on a "
+                   "POST submit, so a GET URL alone never reaches the code."),
+        InputField("cookie", "Session cookie (optional — authenticated targets)",
+                   "text", False, "",
+                   "e.g. PHPSESSID=...; security=low. Sent to the tool as-is "
+                   "so logged-in modules are the ones tested; leave blank to "
+                   "auto-use the shared cookie jar. Values are never logged."),
         InputField("confirm", "Second confirmation: commix sends multiple requests "
                    "with payloads — I accept the noise on this in-scope target",
                    "checkbox", True, ""),
@@ -1377,7 +1558,7 @@ def run_check(
     """Central runner: scope first, approve, execute, audit. Never raises."""
     target = str(finding.get("hostname", ""))
     secrets = [str(inputs.get(k) or "")
-               for k in ("token", "password") if inputs.get(k)]
+               for k in ("token", "password", "cookie") if inputs.get(k)]
     # Preserve pre-login cookies only as names in evidence (values redacted).
     try:
         scope.check_or_raise(target, project.project_dir)

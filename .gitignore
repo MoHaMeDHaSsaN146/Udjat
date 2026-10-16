@@ -16,4 +16,6 @@ server_out.log
 server_err.log
 # Agent work logs (per-agent coordination notes - never commit)
 agent work/
-=
+
+# Lab playground (DVWA / Juice Shop / test corpora - local space, never commit)
+Deep Seek Test/

@@ -199,3 +199,41 @@ class IntegrationTests(ProjectCase):
         self.assertEqual(result['hits'],1)
         self.assertIsNone(engine.call_args.args[-1])
         self.assertEqual([e['url'] for e in events if e['type']=='hit'],[hit['url']])
+
+    def test_lfi_filter_carries_job_headers_into_refetch(self):
+        seen=[]
+        def fake_urlopen(req,timeout=15):
+            headers={k.lower():v for k,v in req.header_items()}
+            seen.append(headers)
+            body=(b'root:x:0:0:root:/root:/bin/bash\n' if 'cookie' in headers
+                  else b'<html>Please login</html>')
+            class _Resp:
+                def __enter__(self): return self
+                def __exit__(self,*_): return False
+                def read(self,n=-1): return body
+            return _Resp()
+        directory=runner._job_dir(self.project,1)
+        hit={'url':'https://example.test/vuln?page=../../etc/passwd','status':200,'length':7306}
+        with patch.object(runner,'target_urlopen',side_effect=fake_urlopen):
+            without=runner._lfi_filter([hit],directory,50)
+            with_cookie=runner._lfi_filter(
+                [hit],directory,50,headers={'Cookie':'PHPSESSID=x; security=low'})
+        self.assertEqual(without,[])
+        self.assertEqual(len(with_cookie),1)
+        self.assertIn('root:',with_cookie[0]['evidence'])
+        self.assertIn('udjat fuzzer',seen[0]['user-agent'].lower())
+        self.assertEqual(seen[1]['cookie'],'PHPSESSID=x; security=low')
+
+    def test_fuzz_failure_reason_is_surfaced(self):
+        job={'id':1,'status':'running','target':'https://example.test/FUZZ',
+             'lists1':'["dirs/dirs.txt"]','mode':'single','keyword1':'FUZZ',
+             'rate':5,'recursion_depth':0,'content_check':None}
+        directory=runner._job_dir(self.project,1)
+        (directory/'merged_1.txt').write_text('admin\n',encoding='utf-8')
+        events=[]
+        with runtime.run_context(self.project),patch.object(db,'get_fuzz_job',return_value=job),patch.object(db,'finish_fuzz_job'),patch.object(runner,'ffuf_available',return_value=True),patch.object(runner,'_ffuf_fuzz',side_effect=ValueError('ffuf exited 1: boom stderr')),patch.object(runner,'_record_hits',return_value=0):
+            result=runner._run_job(self.project,1,on_event=events.append)
+        self.assertEqual(result['status'],'failed')
+        self.assertIn('boom',result['error'])
+        done=[e for e in events if e['type']=='done'][-1]
+        self.assertIn('boom',done.get('error',''))

@@ -193,5 +193,36 @@ class WebTests(ProjectCase):
         with patch.object(self.web,'get_project_or_404',return_value=self.project),patch.object(db,'get_fuzz_job',return_value={'status':'running'}):
             response=self.client.get('/api/projects/a/fuzzer/jobs/1/status')
         self.assertEqual(response.json()['events'][0]['value'],'A')
+    def test_system_page_renders(self):
+        with patch('app.restart.active_jobs',return_value=[]):
+            response=self.client.get('/system')
+        self.assertEqual(response.status_code,200)
+        self.assertIn('Restart service',response.text)
+    def test_system_restart_needs_confirmation(self):
+        with patch('app.restart.active_jobs',return_value=[]),patch('app.restart.request_restart') as req:
+            response=self.client.post('/system/restart',data={})
+        self.assertEqual(response.status_code,400)
+        self.assertIn('confirmation',response.text)
+        req.assert_not_called()
+    def test_system_restart_refuses_running_jobs_unless_forced(self):
+        with patch('app.restart.active_jobs',return_value=['proj-a: scan 3']),patch('app.restart.request_restart') as req:
+            denied=self.client.post('/system/restart',data={'confirm':'on'})
+            forced=self.client.post('/system/restart',data={'confirm':'on','force':'on'})
+        self.assertEqual(denied.status_code,409)
+        self.assertIn('proj-a: scan 3',denied.text)
+        self.assertEqual(forced.status_code,200)
+        self.assertIn('Restart in progress',forced.text)
+        req.assert_called_once()
+    def test_system_restart_schedules_then_pages(self):
+        with patch('app.restart.active_jobs',return_value=[]),patch('app.restart.request_restart') as req:
+            response=self.client.post('/system/restart',data={'confirm':'on'})
+        self.assertEqual(response.status_code,200)
+        self.assertIn('Restart in progress',response.text)
+        req.assert_called_once()
+    def test_system_restart_surfaces_inflight_clash(self):
+        with patch('app.restart.active_jobs',return_value=[]),patch('app.restart.request_restart',side_effect=RuntimeError('restart already in progress')):
+            response=self.client.post('/system/restart',data={'confirm':'on'})
+        self.assertEqual(response.status_code,409)
+        self.assertIn('already in progress',response.text)
 
 if __name__=='__main__': unittest.main()

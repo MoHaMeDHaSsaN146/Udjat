@@ -33,6 +33,14 @@ def _via_httpx(hosts: list[str], workdir: Path) -> list[Finding] | None:
     if res.missing_binary:
         log.warning("httpx not on PATH — %s", res.stderr)
         return None
+    if res.returncode != 0 and (not res.stdout.strip()
+                                or "no such option" in res.stderr.lower()):
+        # A foreign binary named "httpx" (e.g. the Python httpx CLI that
+        # distro packages ship) rejects ProjectDiscovery flags — that must
+        # fall back to the Python prober, not report an empty live-host set.
+        log.warning("httpx unusable (exit %d): %s — Python fallback probe",
+                    res.returncode, res.stderr.strip()[:200])
+        return None
     findings: list[Finding] = []
     for line in res.stdout.splitlines():
         line = line.strip()

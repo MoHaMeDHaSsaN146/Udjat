@@ -243,7 +243,8 @@ class Test142InpvalChecks(ProjectCase):
 
         mid = self._match("sqlmap-injection-probe")
         with runtime.run_context(self.project), \
-                patch.object(_shell, "run", side_effect=fake_run):
+                patch.object(_shell, "run", side_effect=fake_run), \
+                patch.object(checks, "fetch_form_state", return_value=({}, {})):
             result = checks.run_check(
                 self.project, mid, "sqlmap-injection-probe", self._finding(),
                 {"url": "http://example.test/s?id=1", "param": "id", "confirm": "on"},
@@ -258,7 +259,8 @@ class Test142InpvalChecks(ProjectCase):
         from app import checks
         from app.collectors import _shell
         base = {"url": "http://example.test/s?id=1", "param": "id", "confirm": "on"}
-        with runtime.run_context(self.project):
+        with runtime.run_context(self.project), \
+                patch.object(checks, "fetch_form_state", return_value=({}, {})):
             with patch.object(_shell, "run",
                               return_value=ShellResult(0, "all tested parameters do not "
                                                            "appear to be injectable", "", None)):
@@ -272,12 +274,57 @@ class Test142InpvalChecks(ProjectCase):
                 self.assertEqual(checks.check_sqlmap_injection(
                     self._finding(), base, self.project).verdict, "inconclusive")
 
+    def test_sqlmap_beu_miss_retries_full_default_suite(self):
+        from app import checks
+        from app.collectors import _shell
+        cmds = []
+
+        def fake_run(cmd, timeout=None):
+            cmds.append(list(cmd))
+            if "--technique=BEU" in cmd:
+                return ShellResult(0, "all tested parameters do not appear to "
+                                      "be injectable", "", None)
+            return ShellResult(0, "GET parameter 'id' appears to be 'MySQL >= 5.0.12 "
+                                  "AND time-based blind (query SLEEP)' injectable", "", None)
+
+        mid = self._match("sqlmap-injection-probe")
+        with runtime.run_context(self.project), \
+                patch.object(_shell, "run", side_effect=fake_run), \
+                patch.object(checks, "fetch_form_state", return_value=({}, {})):
+            result = checks.run_check(
+                self.project, mid, "sqlmap-injection-probe", self._finding(),
+                {"url": "http://example.test/s?id=1", "param": "id", "confirm": "on"},
+                "tester")
+        self.assertEqual(result.verdict, "confirmed")
+        self.assertEqual(len(cmds), 2)
+        self.assertIn("--technique=BEU", cmds[0])
+        self.assertNotIn("--technique=BEU", cmds[1])
+        self.assertEqual([c for c in cmds[1] if c.startswith("--level")
+                          or c.startswith("--risk")], ["--level=1", "--risk=1"])
+        self.assertIn("BEU-only pass missed", result.summary)
+
+    def test_sqlmap_both_passes_negative_stays_not_found(self):
+        from app import checks
+        from app.collectors import _shell
+        with runtime.run_context(self.project), \
+                patch.object(_shell, "run",
+                             return_value=ShellResult(0, "all tested parameters do not "
+                                                          "appear to be injectable", "", None)), \
+                patch.object(checks, "fetch_form_state", return_value=({}, {})):
+            result = checks.check_sqlmap_injection(
+                self._finding(),
+                {"url": "http://example.test/s", "param": "id", "confirm": "on"},
+                self.project)
+        self.assertEqual(result.verdict, "not_found")
+        self.assertIn("both passes negative", result.evidence)
+
     def test_sqlmap_flag_drift_is_inconclusive(self):
         from app import checks
         from app.collectors import _shell
         with runtime.run_context(self.project), patch.object(
                 _shell, "run",
-                return_value=ShellResult(2, "", "flag provided but not defined: --technique", None)):
+                return_value=ShellResult(2, "", "flag provided but not defined: --technique", None)), \
+                patch.object(checks, "fetch_form_state", return_value=({}, {})):
             result = checks.check_sqlmap_injection(
                 self._finding(),
                 {"url": "http://example.test/s", "param": "id", "confirm": "on"},
@@ -298,7 +345,8 @@ class Test142InpvalChecks(ProjectCase):
         from app import checks
         from app.collectors import _shell
         base = {"url": "http://example.test/s?q=1", "param": "q", "confirm": "on"}
-        with runtime.run_context(self.project):
+        with runtime.run_context(self.project), \
+                patch.object(checks, "fetch_form_state", return_value=({}, {})):
             with patch.object(_shell, "run",
                               return_value=ShellResult(0, "[V] param q reflected", "", None)):
                 self.assertEqual(checks.check_dalfox_xss(
@@ -348,7 +396,8 @@ class Test142InpvalChecks(ProjectCase):
     def test_commix_and_smuggler_parse(self):
         from app import checks
         from app.collectors import _shell
-        with runtime.run_context(self.project):
+        with runtime.run_context(self.project), \
+                patch.object(checks, "fetch_form_state", return_value=({}, {})):
             with patch.object(_shell, "run",
                               return_value=ShellResult(0, "checked... appears to be "
                                                            "injectable (delay)", "", None)):
@@ -363,6 +412,39 @@ class Test142InpvalChecks(ProjectCase):
                         self._finding(), {"url": "http://example.test/",
                                           "confirm": "on"},
                         self.project).verdict, "not_found")
+
+    def test_commix_post_body_reaches_cmd_and_marker(self):
+        from app import checks
+        from app.collectors import _shell
+        seen = {}
+
+        def fake(cmd, timeout=None):
+            seen["cmd"] = list(cmd)
+            return ShellResult(0, "The (POST) parameter 'ip' is vulnerable to "
+                                   "Results-based Command Injection.", "", None)
+
+        with runtime.run_context(self.project), \
+                patch.object(checks, "fetch_form_state", return_value=({}, {})), \
+                patch.object(_shell, "run", side_effect=fake):
+            result = checks.check_commix_injection(
+                self._finding(),
+                {"url": "http://example.test/exec/", "param": "ip",
+                 "data": "ip=127.0.0.1&Submit=Submit", "confirm": "on"},
+                self.project)
+        self.assertEqual(result.verdict, "confirmed")
+        self.assertIn("--data=ip=127.0.0.1&Submit=Submit", seen["cmd"])
+        self.assertIn("POST body supplied", result.evidence)
+
+    def test_commix_post_body_length_capped(self):
+        from app import checks
+        with runtime.run_context(self.project):
+            result = checks.check_commix_injection(
+                self._finding(),
+                {"url": "http://example.test/exec/", "param": "ip",
+                 "data": "x" * 4001, "confirm": "on"},
+                self.project)
+        self.assertEqual(result.verdict, "error")
+        self.assertIn("too long", result.summary)
 
     def test_smuggler_missing_is_error(self):
         from app import checks
@@ -637,6 +719,7 @@ class Test144FuzzerDepth(ProjectCase):
                      "-d", "q=FUZZ", "-x", "http://127.0.0.1:8080"):
             self.assertIn(flag, cmd)
         self.assertIn("-H", cmd)
+        self.assertNotIn("-silent", cmd)
         self.assertEqual(hits[0]["url"], "http://example.test/a")
         log = (job_dir / "fuzz.log").read_text(encoding="utf-8")
         self.assertIn("Cookie:", log)
@@ -679,6 +762,39 @@ class Test144FuzzerDepth(ProjectCase):
         self.assertNotIn("-ac", runs[2])
         self.assertNotIn("-fs", runs[2])
         self.assertIn("fallback-nocalib", (job_dir / "fuzz.log").read_text(encoding="utf-8"))
+
+    def test_ffuf_retry_on_go_flag_phrasing(self):
+        from app.fuzzer import runner
+        from app.collectors import _shell
+        from app.collectors._shell import ShellResult
+        job_dir = self.root / "fakejob3"
+        job_dir.mkdir(exist_ok=True)
+        words = job_dir / "w.txt"
+        words.write_text("a\n", encoding="utf-8")
+        import json as _json
+        calls = []
+
+        def fake(cmd, timeout=None):
+            calls.append(list(cmd))
+            if "-u" not in cmd:
+                return ShellResult(0, "ffuf v2.1.0-dev", "", False)
+            if sum(1 for c in calls if "-u" in c) == 1:
+                return ShellResult(2, "", "flag provided but not defined: -ac", False)
+            (job_dir / "ffuf_out.json").write_text(
+                _json.dumps({"results": []}), encoding="utf-8")
+            return ShellResult(0, "", "", False)
+
+        options = {"method": "GET", "post_data": "", "headers": {},
+                   "proxy": "", "calibrate": True,
+                   "filter_sizes": [], "filter_words": []}
+        with patch.object(_shell, "run", side_effect=fake):
+            hits = runner._ffuf_fuzz("http://example.test/FUZZ",
+                                     [(words, "FUZZ")], 5, job_dir, None,
+                                     recursion_depth=0, options=options)
+        self.assertEqual(hits, [])
+        runs = [c for c in calls if "-u" in c]
+        self.assertEqual(len(runs), 2)
+        self.assertIn("-json", runs[1])
 
     def test_python_post_and_calibration_live(self):
         from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -1541,6 +1657,243 @@ class TestDoubleGateLoudChecks(ProjectCase):
                 if out.get("status") != "operator_input_required" or "/approve" not in out.get("url", ""):
                     refused.append(f"{pid}: got {out.get('status')}")
         self.assertEqual(refused, [])
+
+
+class TestToolCookieCarriage(ProjectCase):
+    """Tool checks reuse the shared cookie jar (fix verification).
+
+    With a jar: the --cookie flag + value reach the tool command, and only
+    cookie NAMES reach the evidence. Without: the command is byte-identical
+    to the pre-fix shape (additive, no behavior change).
+    """
+
+    def _finding(self):
+        return {"hostname": "example.test", "endpoint_path": "/s",
+                "category": "INPVAL", "kind": "endpoint",
+                "value": "example.test/s", "raw_json": "{}"}
+
+    def _run_cmd(self, func, url, param):
+        from app import checks
+        from app.collectors import _shell
+        from app.collectors._shell import ShellResult
+        seen = {}
+
+        def fake(cmd, timeout=None):
+            seen["cmd"] = list(cmd)
+            return ShellResult(0, "checked... appears to be injectable (delay)",
+                               "", None)
+
+        with runtime.run_context(self.project), \
+                patch.object(checks, "fetch_form_state",
+                             return_value=({"sid": "sess-1", "csrftoken": "ct-9"}, {})), \
+                patch.object(_shell, "run", side_effect=fake):
+            result = func(self._finding(),
+                          {"url": url, "param": param, "confirm": "on"},
+                          self.project)
+        return result, seen.get("cmd", [])
+
+    def test_sqlmap_sends_cookie(self):
+        from app import checks
+        result, cmd = self._run_cmd(checks.check_sqlmap_injection,
+                                    "http://example.test/s?id=1", "id")
+        self.assertIn("--cookie", cmd)
+        self.assertIn("sid=sess-1", " ".join(cmd))
+        self.assertIn("csrftoken=ct-9", " ".join(cmd))
+        self.assertNotIn("sess-1", result.evidence)
+        self.assertIn("cookies=[csrftoken,sid]", result.evidence)
+
+    def test_dalfox_sends_cookie(self):
+        from app import checks
+        _, cmd = self._run_cmd(checks.check_dalfox_xss,
+                               "http://example.test/s?q=1", "q")
+        self.assertIn("--cookies", cmd)
+        self.assertNotIn("--cookie", cmd)
+        self.assertIn("sid=sess-1", " ".join(cmd))
+
+    def test_dalfox_flag_drift_retries_with_v2_cookie(self):
+        from app import checks
+        from app.collectors import _shell
+        from app.collectors._shell import ShellResult
+        seen = []
+
+        def fake(cmd, timeout=None):
+            seen.append(list(cmd))
+            if len(seen) == 1:
+                return ShellResult(1, "", "Error: unknown flag: --cookies", None)
+            return ShellResult(0, "[V] param q reflected", "", None)
+
+        with runtime.run_context(self.project), \
+                patch.object(checks, "fetch_form_state",
+                             side_effect=AssertionError("jar fetched")), \
+                patch.object(_shell, "run", side_effect=fake):
+            result = checks.check_dalfox_xss(
+                self._finding(),
+                {"url": "http://example.test/s?q=1", "param": "q",
+                 "cookie": "sid=sess-1", "confirm": "on"},
+                self.project)
+        self.assertEqual(result.verdict, "confirmed")
+        self.assertEqual(len(seen), 2)
+        self.assertIn("--cookies", seen[0])
+        self.assertIn("--cookie", seen[1])
+        self.assertNotIn("--cookies", seen[1])
+        self.assertIn("sid=sess-1", " ".join(seen[1]))
+        self.assertIn("v2 flag fallback used (--cookie)", result.evidence)
+
+    def test_dalfox_flag_drift_on_both_passes_stays_inconclusive(self):
+        from app import checks
+        from app.collectors import _shell
+        from app.collectors._shell import ShellResult
+
+        def fake(cmd, timeout=None):
+            return ShellResult(2, "", "error: unexpected argument '--cookie' found",
+                               None)
+
+        with runtime.run_context(self.project), \
+                patch.object(checks, "fetch_form_state",
+                             side_effect=AssertionError("jar fetched")), \
+                patch.object(_shell, "run", side_effect=fake):
+            result = checks.check_dalfox_xss(
+                self._finding(),
+                {"url": "http://example.test/s?q=1", "param": "q",
+                 "cookie": "sid=sess-1", "confirm": "on"},
+                self.project)
+        self.assertEqual(result.verdict, "inconclusive")
+        self.assertIn("version drift", result.summary)
+
+    def test_commix_sends_cookie(self):
+        from app import checks
+        _, cmd = self._run_cmd(checks.check_commix_injection,
+                               "http://example.test/ping", "host")
+        self.assertIn("--cookie", cmd)
+        self.assertIn("sid=sess-1", " ".join(cmd))
+
+    def test_empty_jar_keeps_old_command(self):
+        from app import checks
+        from app.collectors import _shell
+        from app.collectors._shell import ShellResult
+        seen = {}
+
+        def fake(cmd, timeout=None):
+            seen["cmd"] = list(cmd)
+            return ShellResult(0, "not vulnerable", "", None)
+
+        with runtime.run_context(self.project), \
+                patch.object(checks, "fetch_form_state", return_value=({}, {})), \
+                patch.object(_shell, "run", side_effect=fake):
+            result = checks.check_dalfox_xss(
+                self._finding(),
+                {"url": "http://example.test/s?q=1", "param": "q", "confirm": "on"},
+                self.project)
+        self.assertNotIn("--cookie", seen["cmd"])
+        self.assertEqual(seen["cmd"][:4],
+                         ["dalfox", "url", "http://example.test/s?q=1", "-p"])
+        self.assertIn("cookies=none", result.evidence)
+
+    def test_fetch_scope_refusal_is_error(self):
+        from app import checks
+        with runtime.run_context(self.project), \
+                patch.object(checks, "fetch_form_state",
+                             side_effect=PermissionError("out of scope")):
+            result = checks.check_sqlmap_injection(
+                self._finding(),
+                {"url": "http://example.test/s", "param": "id", "confirm": "on"},
+                self.project)
+        self.assertEqual(result.verdict, "error")
+        self.assertIn("scope", result.summary)
+
+
+class TestOperatorCookieInputs(ProjectCase):
+    """The optional `cookie` input wins over the anonymous jar (lab fix).
+
+    Authenticated modules (DVWA) can never be reached with fetched
+    anonymous cookies, so the operator can paste their own session cookie
+    — sent to the tool as-is, names only in evidence, CR/LF refused.
+    """
+
+    def _finding(self):
+        return {"hostname": "example.test", "endpoint_path": "/s",
+                "category": "INPVAL", "kind": "endpoint",
+                "value": "example.test/s", "raw_json": "{}"}
+
+    def test_sqlmap_operator_cookie_wins_and_jar_skipped(self):
+        from app import checks
+        from app.collectors import _shell
+        from app.collectors._shell import ShellResult
+        seen = {}
+
+        def fake(cmd, timeout=None):
+            seen["cmd"] = list(cmd)
+            return ShellResult(0, "Parameter 'id' is 'Generic UNION query' "
+                                   "injectable", "", None)
+
+        def jar_must_not_run(*args, **kwargs):
+            raise AssertionError("fetch_form_state ran despite operator cookie")
+
+        with runtime.run_context(self.project), \
+                patch.object(checks, "fetch_form_state",
+                             side_effect=jar_must_not_run), \
+                patch.object(_shell, "run", side_effect=fake):
+            result = checks.check_sqlmap_injection(
+                self._finding(),
+                {"url": "http://example.test/s?id=1", "param": "id",
+                 "cookie": "PHPSESSID=abc123; security=low", "confirm": "on"},
+                self.project)
+        self.assertEqual(result.verdict, "confirmed")
+        self.assertIn("--cookie", seen["cmd"])
+        self.assertIn("PHPSESSID=abc123; security=low", " ".join(seen["cmd"]))
+        self.assertIn("cookies=[operator:PHPSESSID,security]", result.evidence)
+        self.assertNotIn("abc123", result.evidence)
+
+    def test_dalfox_and_commix_operator_cookie_reach_cmd(self):
+        from app import checks
+        from app.collectors import _shell
+        from app.collectors._shell import ShellResult
+        cases = (
+            (checks.check_dalfox_xss, "http://example.test/s?q=1", "q",
+             "not vulnerable", "--cookies"),
+            (checks.check_commix_injection, "http://example.test/ping", "host",
+             "do not appear to be injectable", "--cookie"),
+        )
+        for func, url, param, output, flag in cases:
+            seen = {}
+
+            def fake(cmd, timeout=None, _out=output):
+                seen["cmd"] = list(cmd)
+                return ShellResult(0, _out, "", None)
+
+            with runtime.run_context(self.project), \
+                    patch.object(checks, "fetch_form_state",
+                                 side_effect=AssertionError("jar fetched")), \
+                    patch.object(_shell, "run", side_effect=fake):
+                result = func(self._finding(),
+                              {"url": url, "param": param,
+                               "cookie": "sid=sess-op; csrftoken=ct-1",
+                               "confirm": "on"},
+                              self.project)
+            self.assertEqual(result.verdict, "not_found")
+            self.assertIn(flag, seen["cmd"])
+            self.assertIn("sid=sess-op; csrftoken=ct-1", " ".join(seen["cmd"]))
+            self.assertNotIn("sess-op", result.evidence)
+
+    def test_cookie_crlf_rejected_before_any_request(self):
+        from app import checks
+        with runtime.run_context(self.project):
+            result = checks.check_dalfox_xss(
+                self._finding(),
+                {"url": "http://example.test/s?q=1", "param": "q",
+                 "cookie": "sid=1\r\nX-Inject: 1", "confirm": "on"},
+                self.project)
+        self.assertEqual(result.verdict, "error")
+        self.assertIn("single line", result.summary)
+
+    def test_cookie_field_present_on_the_three_tool_checks(self):
+        from app import checks
+        for pid in ("sqlmap-injection-probe", "dalfox-xss-probe",
+                    "command-injection-probe"):
+            names = [f.name for f in checks.needs_input(pid)]
+            self.assertIn("cookie", names)
+        names = [f.name for f in checks.needs_input("command-injection-probe")]
+        self.assertIn("data", names)
 
 
 if __name__ == "__main__":
