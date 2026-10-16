@@ -1606,9 +1606,10 @@ def run_check(
         return result
 
     db.set_match_approved(project.db_path, match_id, approved_by)
+    execution_context = {}
     try:
         from app.runtime import run_context
-        with run_context(project):
+        with run_context(project) as execution_context:
             result = func(finding, inputs, project)
     except (OSError, ValueError, TimeoutError, ssl.SSLError,
             KeyError, AttributeError, TypeError) as exc:
@@ -1624,15 +1625,21 @@ def run_check(
     # 16.2 skill feedback: snapshot current tech for dedup + record the
     # execution (and confirmation + redacted experience marker when earned).
     from app import playbook_engine as _pe
-    _tech = _pe.host_tech_names(project.db_path, target)
-    try:
-        db.set_match_tech_snapshot(project.db_path, match_id,
-                                   _pe.tech_snapshot_for(project.db_path, target))
-    except (OSError, ValueError) as exc:
-        log.warning("tech snapshot failed for match %d: %s", match_id, exc)
-    _pe.record_executed(project.db_path, playbook_id,
-                        str(finding.get("kind", "")), _tech, result.verdict,
-                        _redact(result.evidence, secrets))
+    from app import services
+    service_id = None
+    observed = execution_context.get("observed_services",set())
+    if len(observed) == 1:
+        host, port, scheme = next(iter(observed))
+        hid = db.upsert_unconfirmed_host(project.db_path,host,None)
+        authority = f"[{host}]" if ":" in host else host
+        service_id = services.ensure_service(project.db_path,hid,f"{scheme}://{authority}:{port}")
+    _tech = ([r["software_name"] for r in services.tech_for_service(project.db_path,service_id)]
+             if service_id is not None else ([] if observed else _pe.host_tech_names(project.db_path,target)))
+    snapshot = (services.snapshot(project.db_path,service_id) if service_id is not None
+                else _pe.tech_snapshot_for(project.db_path,target))
+    db.set_match_tech_snapshot(project.db_path,match_id,snapshot,service_id)
+    _pe.record_executed(project.db_path,playbook_id,str(finding.get("kind","")),_tech,
+                        result.verdict,_redact(result.evidence,secrets),service_id=service_id)
     _audit(project, match_id, playbook_id, approved_by, result, secrets)
     return result
 

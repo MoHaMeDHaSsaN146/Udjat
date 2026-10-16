@@ -111,3 +111,11 @@ app/budget.py coordinates SQLite token buckets across threads/processes and pers
 ## URL scope and offline program imports
 
 app/scope.py validates the entire policy and applies deny-first host/URL/path rules; writes replace .scope atomically. app/scope_import.py parses offline HackerOne structured-scope JSON and explicitly mapped CSV without network. templates/scope_import.html previews rules and requires confirmation; unresolved eligibility/instructions block activation. Legacy bare-host/CIDR rules retain all-service compatibility; path/URL rules constrain scheme/port/path. Run context validates and snapshots policy; resume rejects changed policy.
+
+## هوية الخدمات — schema v3
+
+`app/services.py` مسؤول عن الترحيل والنسخة الاحتياطية وهوية HTTP(S) حسب المضيف والمنفذ والبروتوكول. هوية endpoint تشمل service/path/query/method؛ method المجهول لا يتحول إلى GET. يبقى ترتيب query وحالة الحروف والشرطة النهائية محفوظًا. crawler يحتفظ بالـURL قبل دمج المصادر، وfuzzer يسجل طريقة الطلب الفعلية.
+
+الترحيل يحفظ endpoint IDs التاريخية وmapping عند split/merge. الدليل غير الكافي يبقى legacy-unresolved؛ لا تُنسب نتائج قديمة لخدمة بالتخمين. snapshots v3 منفصلة عن snapshots القديمة، وعدادات overall التاريخية لا تنسخ للخدمات. الأحداث الجديدة تحمل معرفًا فريدًا وتحدث overall مرة واحدة. مقارنة scans وعرض endpoints يعرضان الفصل بين الخدمات. attribution لنتيجة check يُستمد من الطلبات المرصودة، وتعدد الخدمات لا يُنسب لخدمة واحدة.
+
+راجع `docs/SERVICE_MIGRATION.md` للاستعادة والحدود.

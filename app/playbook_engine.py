@@ -189,6 +189,7 @@ class Playbook(BaseModel):
 
 
 class Suggestion(BaseModel):
+    service_id: Optional[int] = None
     finding_id: int
     hostname: str
     finding_value: str
@@ -378,22 +379,16 @@ def record_suggested(db_path: Path, playbook_id: str, kind: str, tech_names) -> 
 
 
 def record_executed(db_path: Path, playbook_id: str, kind: str, tech_names,
-                    verdict: str, redacted_evidence: str) -> None:
-    """executed++ (+confirmed++ + experience on confirmed). Call with the
-    ALREADY-REDACTED evidence — secrets must never reach experience."""
-    try:
-        db.bump_playbook_stat(db_path, playbook_id, "overall", "executed")
-        key = tech_key(kind, tech_names)
-        if key != "overall":
-            db.bump_playbook_stat(db_path, playbook_id, key, "executed")
-        if verdict == "confirmed":
-            db.bump_playbook_stat(db_path, playbook_id, "overall", "confirmed")
-            if key != "overall":
-                db.bump_playbook_stat(db_path, playbook_id, key, "confirmed")
-            marker = f"{key} :: {(redacted_evidence or '')[:200]}"
-            db.add_playbook_experience(db_path, playbook_id, key, marker)
-    except (OSError, ValueError) as exc:
-        log.warning("stat record failed for %s: %s", playbook_id, exc)
+                    verdict: str, redacted_evidence: str, service_id=None, event_id=None) -> None:
+    """A unique event changes overall exactly once; service stats are a dimension."""
+    from app import services
+    import uuid
+    key = tech_key(kind, tech_names)
+    inserted = services.record_execution(db_path,event_id or uuid.uuid4().hex,
+                                         playbook_id,service_id,key,verdict)
+    if inserted and verdict == "confirmed":
+        marker = f"{key} :: {(redacted_evidence or '')[:200]}"
+        db.add_playbook_experience(db_path,playbook_id,key,marker)
 
 
 def record_rejected(db_path: Path, playbook_id: str, kind: str, tech_names) -> None:
@@ -407,7 +402,7 @@ def record_rejected(db_path: Path, playbook_id: str, kind: str, tech_names) -> N
         log.warning("stat record failed for %s: %s", playbook_id, exc)
 
 
-def _deduped(project: Project, hostname: str, playbook_id: str) -> bool:
+def _deduped(project: Project, hostname: str, playbook_id: str, service_id=None) -> bool:
     """True when a prior CONFIRMED/NOT_FOUND execution covers current tech.
 
     inconclusive/error rows never dedup (re-trying after a fix is
@@ -417,7 +412,10 @@ def _deduped(project: Project, hostname: str, playbook_id: str) -> bool:
     try:
         if hostname:
             current = tech_signature(db.tech_for_host(project.db_path, hostname))
-        priors = db.prior_executions(project.db_path, hostname, playbook_id)
+        if service_id is not None:
+            from app.services import snapshot
+            current = snapshot(project.db_path,service_id)
+        priors = db.prior_executions(project.db_path, hostname, playbook_id,service_id)
     except (OSError, ValueError):
         return False
     for row in priors:
@@ -573,6 +571,14 @@ def host_tech_map(db_path: Path, hostnames) -> dict[str, list[str]]:
     return out
 
 
+def service_tech_map(db_path, findings):
+    from app.services import tech_for_service
+    result=host_tech_map(db_path,[f.get("hostname","") for f in findings])
+    for sid in {f.get("service_id") for f in findings if f.get("service_id") is not None}:
+        result[f"service:{sid}"]=[row["software_name"] for row in tech_for_service(db_path,sid)]
+    return result
+
+
 def match_all(
     playbooks: list[Playbook], findings: list[dict],
     tech_map: dict[str, list[str]] | None = None,
@@ -599,7 +605,9 @@ def match_all(
     for f in findings:
         host = str(f.get("hostname", "")).lower()
         kind = str(f.get("kind", ""))
-        tech = tech_map.get(host) if tech_map is not None else None
+        service_id = f.get("service_id")
+        lookup = f"service:{service_id}" if service_id is not None else host
+        tech = tech_map.get(lookup, []) if tech_map is not None else None
         main_tokens = _main_tokens(f)
         json_tokens = set(_TOKEN_RE.findall(str(f.get("raw_json") or "").lower()))
         for pb, ind_kws, ctx_kws in pbkws:
@@ -607,7 +615,7 @@ def match_all(
                                          main_tokens, json_tokens)
             if score < SUGGEST_THRESHOLD:
                 continue
-            prior, prior_note = _prior_for(stats, pb.id, f.get("kind", ""), tech)
+            prior, prior_note = _prior_for(stats, pb.id, f.get("kind", ""), tech, service_id)
             effective = score * prior
             if effective < SUGGEST_THRESHOLD:
                 continue
@@ -618,7 +626,7 @@ def match_all(
             )
             tier = effective_tier(pb.tier, (stats or {}).get((pb.id, "overall")))
             scored_all.append((_TIER_RANK[tier], effective, Suggestion(
-                finding_id=int(f["id"]),
+                finding_id=int(f["id"]), service_id=service_id,
                 hostname=str(f.get("hostname", "")),
                 finding_value=str(f.get("value", "")),
                 playbook_id=pb.id,
@@ -633,11 +641,15 @@ def match_all(
 
 
 def _prior_for(stats: dict[tuple[str, str], dict] | None, playbook_id: str,
-               kind: str, tech: list[str] | None) -> tuple[float, str]:
+               kind: str, tech: list[str] | None, service_id=None) -> tuple[float, str]:
     """(prior, note). Tech-specific row wins, else overall, else neutral."""
     if not stats:
         return 1.0, ""
     key = tech_key(kind, tech or [])
+    if service_id is not None:
+        row=stats.get((playbook_id,f"service:{service_id}:{key}"))
+        if row and row.get("executed",0)>0:
+            return success_prior(row["confirmed"],row["executed"]), f" [service {service_id} {key}]"
     row = stats.get((playbook_id, key))
     if row and row.get("executed", 0) > 0:
         prior = success_prior(row["confirmed"], row["executed"])
@@ -657,8 +669,7 @@ def match_and_record(
     if not playbooks:
         return []
     findings = db.get_scan_findings(project.db_path, scan_id)
-    tech_map = host_tech_map(project.db_path,
-                             [f.get("hostname", "") for f in findings])
+    tech_map = service_tech_map(project.db_path, findings)
     try:
         stats = db.get_all_playbook_stats(project.db_path)
     except (OSError, ValueError):
@@ -674,7 +685,7 @@ def match_and_record(
         seen.add(key)
         # 16.2 dedup: a prior confirmed/not_found execution on unchanged
         # tech already answered this — do not re-suggest it.
-        if _deduped(project, s.hostname, s.playbook_id):
+        if _deduped(project, s.hostname, s.playbook_id,s.service_id):
             log.info("dedup: skipping %s on %s (prior verdict, tech unchanged)",
                      s.playbook_id, s.hostname)
             continue
@@ -692,7 +703,7 @@ def match_and_record(
             finding = next((f for f in findings if f.get("id") == s.finding_id), {})
             record_suggested(project.db_path, s.playbook_id,
                              finding.get("kind", ""),
-                             tech_map.get(s.hostname.lower(), []))
+                             tech_map.get(f"service:{s.service_id}" if s.service_id is not None else s.hostname.lower(), []))
         except (OSError, ValueError) as exc:
             log.error("could not record match %s: %s", key, exc)
     log.info(

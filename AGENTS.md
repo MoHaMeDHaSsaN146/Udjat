@@ -6,7 +6,7 @@ Read `docs/PROGRAM_MAP.md`, `docs/CODE_MAP.md` and `docs/FUNCTION_INDEX.md` befo
 
 ## Current planning state — 2026-10-16
 
-The newest plan is **Phase 17**, decisions 0–16. The operator explicitly authorized all remaining implementation without intermediate check-ins and a restart ONLY after the entire implementation is complete and verified. Decision 0 is committed (5245cdb). Decisions 1 and 2 are implemented and regression-verified (coverage limitations in PROGRESS); decisions 3–16 remain pending. Earlier documentation-only language is historical. Phase 16 deferred full-library lab acceptance remains open; Phase 15 remains backlog. Read PROGRESS for actual evidence.
+The newest plan is **Phase 17**, decisions 0–16. The operator explicitly authorized all remaining implementation without intermediate check-ins and a restart ONLY after the entire implementation is complete and verified. Decision 0 is committed (5245cdb). Decisions 1 and 2 are implemented and regression-verified (coverage limitations in PROGRESS); decision 3 is implemented and regression-verified; decisions 4–16 remain pending. Earlier documentation-only language is historical. Phase 16 deferred full-library lab acceptance remains open; Phase 15 remains backlog. Read PROGRESS for actual evidence.
 
 ## Agent coordination (operator-requested)
 

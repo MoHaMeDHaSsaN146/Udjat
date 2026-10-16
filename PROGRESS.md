@@ -1164,3 +1164,10 @@ Added per-scan evidence ZIP export/verification with SHA-256 manifests and execu
 - Official HackerOne schema consulted: https://api.hackerone.com/customer-resources/ (structured-scope attributes). Bare-scheme-less URL assets require manual normalization, not guessed authorization. No universal Bugcrowd CSV schema assumed.
 - 11 targeted policy/import/UI tests passed before adding real redirected-path negative control. Full gate follows. Decisions 3–16 pending; no restart.
 - Decision-2 final gate passed: scripts/check.py, 275 tests in 77.754s, 26 templates, docs current. Added path-aware crawl starts and discovery-only candidate filtering so path-limited hosts are not discarded; every actual request remains URL-gated. Redirect-refusal response handles close. No runtime restart.
+
+## Phase 17 decision 3 — VERIFIED
+
+- Schema v3 service identities, backup/transaction/idempotence, conservative provenance and legacy split mapping implemented. Historical Phase 16 overall counts/prior/tier preserved; unique execution events update service dimensions without copying historical counts.
+- Service-aware endpoints, findings, technology, relationships, check snapshots, matching/dedup, fuzzer persistence, crawler source merging, scan diff and endpoint displays integrated. Unknown service/method remain explicit; no default GET/443 attribution for legacy rows.
+- Initial complete suite: 282 tests passed in 83.661s. Additional crawler/relationship/diff integration tests: 9 service tests passed in 1.942s. Final gate passed: 284 tests in 82.473s, 26 templates compiled, generated documentation current.
+- Decisions 4–16 remain pending; full Phase 16 lab acceptance and Phase 15 backlog remain open. No external scan or restart performed.

@@ -45,7 +45,7 @@ def _key(f: dict) -> tuple:
         kind, identity = 'endpoint', ''
     elif kind == 'discovered_param':
         identity = raw.get('param', value)
-    return (f.get('hostname', ''), kind, endpoint_path(f['endpoint_path']) if f.get('endpoint_path') else '', str(identity))
+    return (f.get('hostname', ''), f.get('service_id'), f.get('endpoint_method'), kind, endpoint_path(f['endpoint_path']) if f.get('endpoint_path') else '', str(identity))
 
 
 def diff_findings(previous: list[dict], latest: list[dict]) -> dict:

@@ -114,8 +114,8 @@ Status: <b id="status">{{ snap.scan.status if snap.scan else "?" }}</b>
         addLine(b, "sub:" + e.host, "subs", esc(e.host));
       } else if (e.state === "item" && e.type === "path" && e.host){
         var b2 = hostBox(e.host);
-        addLine(b2, "path:" + e.host + (e.path || ""), "paths",
-                "<b>" + esc(e.host) + "</b> " + esc(e.path || ""));
+        addLine(b2, "path:" + (e.url || e.host + (e.path || "")), "paths",
+                "<b>" + esc(e.host) + "</b> " + esc(e.url || e.path || ""));
       } else if (e.state === "hit" && e.url){
         var h = hostOf(e.url);
         var b3 = hostBox(h);
@@ -200,7 +200,7 @@ Status: <b id="status">{{ snap.scan.status if snap.scan else "?" }}</b>
       el.appendChild(t);
     }
     fill("tab-hosts", Object.keys(hosts).sort().map(function(h){ return [h, hosts[h] + " findings"]; }));
-    fill("tab-endpoints", eps.map(function(e){ return [e.hostname, e.path, e.source || ""]; }));
+    fill("tab-endpoints", eps.map(function(e){ return [e.hostname, (e.method || "?") + " " + e.path + (e.query ? "?" + e.query : "") + " [service " + (e.service_id || "unresolved") + "]", e.source || ""]; }));
     fill("tab-tech", tech.map(function(f){ return [f.hostname, f.value]; }));
     fill("tab-findings", finds.map(function(f){ return [f.hostname, f.kind, f.value]; }));
   }

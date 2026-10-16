@@ -179,6 +179,8 @@ def init_project_db(db_path: Path) -> None:
     finally:
         conn.close()
     ensure_scan_checkpoints_started(db_path)
+    from app.services import migrate
+    migrate(db_path)
 
 
 def set_meta(db_path: Path, key: str, value: str) -> None:
@@ -286,43 +288,11 @@ def list_hostnames(db_path: Path) -> list[str]:
         conn.close()
 
 
-def add_endpoint(
-    db_path: Path,
-    host_id: int,
-    path: str,
-    scan_id: int,
-    source: str | None = None,
-    method: str | None = None,
-) -> int:
-    from app.normalize import endpoint_path
-    path = endpoint_path(path)
-    method = (method or "GET").upper()
-    # Serialize identity lookup and insert across connections.
-    conn = get_conn(db_path)
-    try:
-        conn.execute("BEGIN IMMEDIATE")
-        row = conn.execute(
-            "SELECT id, source FROM endpoints WHERE host_id=? AND path=? AND "
-            "COALESCE(NULLIF(method, ''), 'GET')=?",
-            (host_id, path, method),
-        ).fetchone()
-        if row is not None:
-            eid = int(row["id"])
-            conn.execute(
-                "UPDATE endpoints SET last_seen_scan_id=?, source=? WHERE id=?",
-                (scan_id, ",".join(sorted((set((row["source"] or "").split(",")) | set((source or "").split(","))) - {""})), eid)
-            )
-            conn.commit()
-            return eid
-        cur = conn.execute(
-            "INSERT INTO endpoints(host_id, path, method, source, "
-            "first_seen_scan_id, last_seen_scan_id) VALUES(?, ?, ?, ?, ?, ?)",
-            (host_id, path, method, source, scan_id, scan_id),
-        )
-        conn.commit()
-        return int(cur.lastrowid)
-    finally:
-        conn.close()
+def add_endpoint(db_path: Path, host_id: int, path: str, scan_id: int,
+                 source: str | None = None, method: str | None = None,
+                 url: str | None = None, service_id: int | None = None) -> int:
+    from app.services import add_endpoint as service_endpoint
+    return service_endpoint(db_path,host_id,path,scan_id,source,method,url,service_id)
 
 
 def add_tech(
@@ -331,13 +301,14 @@ def add_tech(
     software_name: str,
     version: str | None,
     source: str | None,
+    service_id: int | None = None,
 ) -> int:
     conn = get_conn(db_path)
     try:
         cur = conn.execute(
             "INSERT INTO tech_stack(host_id, software_name, version, cpe, "
-            "detection_source, detected_at) VALUES(?, ?, ?, NULL, ?, ?)",
-            (host_id, software_name, version, source, now_iso()),
+            "detection_source, detected_at, service_id) VALUES(?, ?, ?, NULL, ?, ?, ?)",
+            (host_id, software_name, version, source, now_iso(), service_id),
         )
         conn.commit()
         return int(cur.lastrowid)
@@ -354,10 +325,14 @@ def add_finding(
     kind: str,
     value: str,
     raw_json: str | None,
+    service_id: int | None = None,
 ) -> int:
     conn = get_conn(db_path)
     try:
         conn.execute("BEGIN IMMEDIATE")
+        if endpoint_id is not None and service_id is None:
+            endpoint = conn.execute("SELECT service_id FROM endpoints WHERE id=?",(endpoint_id,)).fetchone()
+            service_id = endpoint[0] if endpoint else None
         if kind in ("endpoint", "wayback_url") and endpoint_id is not None:
             incoming_source = kind
             kind = "endpoint"
@@ -385,14 +360,14 @@ def add_finding(
             payload['sources'] = sorted(sources)
             raw_json = json.dumps(payload)
         else:
-            row = conn.execute("SELECT id FROM findings WHERE scan_id=? AND host_id=? AND COALESCE(endpoint_id,-1)=COALESCE(?,-1) AND kind=? AND value=?", (scan_id, host_id, endpoint_id, kind, value)).fetchone()
+            row = conn.execute("SELECT id FROM findings WHERE scan_id=? AND host_id=? AND COALESCE(endpoint_id,-1)=COALESCE(?,-1) AND kind=? AND value=? AND service_id IS ?", (scan_id, host_id, endpoint_id, kind, value, service_id)).fetchone()
             if row:
                 conn.commit()
                 return int(row['id'])
         cur = conn.execute(
             "INSERT INTO findings(scan_id, host_id, endpoint_id, category, kind, "
-            "value, raw_json, created_at) VALUES(?, ?, ?, ?, ?, ?, ?, ?)",
-            (scan_id, host_id, endpoint_id, category, kind, value, raw_json, now_iso()),
+            "value, raw_json, created_at, service_id) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (scan_id, host_id, endpoint_id, category, kind, value, raw_json, now_iso(), service_id),
         )
         conn.commit()
         return int(cur.lastrowid)
@@ -432,7 +407,7 @@ def get_scan_findings(db_path: Path, scan_id: int) -> list[dict]:
     conn = get_conn(db_path)
     try:
         rows = conn.execute(
-            "SELECT f.id, h.hostname, e.path AS endpoint_path, f.category, "
+            "SELECT f.id, f.service_id, h.hostname, e.method AS endpoint_method, e.path || CASE WHEN e.query!='' THEN '?'||e.query ELSE '' END AS endpoint_path, f.category, "
             "f.kind, f.value, f.raw_json "
             "FROM findings f JOIN hosts h ON h.id=f.host_id "
             "LEFT JOIN endpoints e ON e.id=f.endpoint_id "
@@ -528,7 +503,7 @@ def get_finding(db_path: Path, finding_id: int) -> dict | None:
     conn = get_conn(db_path)
     try:
         row = conn.execute(
-            "SELECT f.id, f.scan_id, h.hostname, e.path AS endpoint_path, "
+            "SELECT f.id, f.service_id, f.scan_id, h.hostname, e.method AS endpoint_method, e.path || CASE WHEN e.query!='' THEN '?'||e.query ELSE '' END AS endpoint_path, "
             "f.category, f.kind, f.value, f.raw_json, f.created_at "
             "FROM findings f JOIN hosts h ON h.id=f.host_id "
             "LEFT JOIN endpoints e ON e.id=f.endpoint_id "
@@ -549,7 +524,7 @@ def query_findings(
     limit: int = 500,
 ) -> list[dict]:
     sql = (
-        "SELECT f.id, f.scan_id, h.hostname, e.path AS endpoint_path, "
+        "SELECT f.id, f.service_id, f.scan_id, h.hostname, e.method AS endpoint_method, e.path || CASE WHEN e.query!='' THEN '?'||e.query ELSE '' END AS endpoint_path, "
         "f.category, f.kind, f.value, f.raw_json, f.created_at "
         "FROM findings f JOIN hosts h ON h.id=f.host_id "
         "LEFT JOIN endpoints e ON e.id=f.endpoint_id WHERE 1=1"
@@ -580,8 +555,8 @@ def list_endpoints_for_host(db_path: Path, hostname: str) -> list[dict]:
     conn = get_conn(db_path)
     try:
         rows = conn.execute(
-            "SELECT e.path, e.method, e.source FROM endpoints e "
-            "JOIN hosts h ON h.id=e.host_id WHERE h.hostname=? "
+            "SELECT e.path, e.query, e.method, e.service_id, e.resolution, e.source FROM endpoints e "
+            "JOIN hosts h ON h.id=e.host_id WHERE h.hostname=? AND e.resolution NOT IN ('legacy-split','legacy-merged') "
             "ORDER BY e.path LIMIT 200",
             (hostname,),
         ).fetchall()
@@ -595,9 +570,9 @@ def list_endpoints_for_scan(db_path: Path, scan_id: int) -> list[dict]:
     conn = get_conn(db_path)
     try:
         rows = conn.execute(
-            "SELECT h.hostname, e.path, e.method, e.source FROM endpoints e "
+            "SELECT h.hostname, e.path, e.query, e.service_id, e.resolution, e.method, e.source FROM endpoints e "
             "JOIN hosts h ON h.id=e.host_id "
-            "WHERE e.first_seen_scan_id=? ORDER BY h.hostname, e.path LIMIT 1000",
+            "WHERE e.first_seen_scan_id=? AND e.resolution NOT IN ('legacy-split','legacy-merged') ORDER BY h.hostname, e.path LIMIT 1000",
             (scan_id,),
         ).fetchall()
         return [dict(r) for r in rows]
@@ -608,7 +583,7 @@ def list_endpoints_for_scan(db_path: Path, scan_id: int) -> list[dict]:
 def list_matches(db_path: Path, status: str | None = None) -> list[dict]:
     sql = (
         "SELECT m.id AS match_id, m.playbook_id, m.status, m.result, "
-        "m.approved_by, m.approved_at, f.id AS finding_id, f.scan_id, "
+        "m.approved_by, m.approved_at, f.id AS finding_id, f.service_id, f.scan_id, "
         "h.hostname, f.kind, f.value AS finding_value "
         "FROM playbook_matches m "
         "JOIN findings f ON f.id=m.finding_id "
@@ -631,8 +606,8 @@ def get_match(db_path: Path, match_id: int) -> dict | None:
     try:
         row = conn.execute(
             "SELECT m.id AS match_id, m.playbook_id, m.status, m.result, "
-            "m.approved_by, m.approved_at, f.id AS finding_id, f.scan_id, "
-            "h.hostname, e.path AS endpoint_path, f.category, f.kind, "
+            "m.approved_by, m.approved_at, f.id AS finding_id, f.service_id, f.scan_id, "
+            "h.hostname, e.method AS endpoint_method, e.path || CASE WHEN e.query!='' THEN '?'||e.query ELSE '' END AS endpoint_path, f.category, f.kind, "
             "f.value AS finding_value, f.raw_json "
             "FROM playbook_matches m "
             "JOIN findings f ON f.id=m.finding_id "
@@ -777,10 +752,13 @@ def get_all_playbook_stats(db_path: Path) -> dict[tuple[str, str], dict]:
     _ensure_skill_tables(db_path)
     conn = get_conn(db_path)
     try:
-        return {((r["playbook_id"], r["tech_key"])):
+        result = {((r["playbook_id"], r["tech_key"])):
                 {"suggested": r["suggested"], "executed": r["executed"],
                  "confirmed": r["confirmed"], "rejected": r["rejected"]}
                 for r in conn.execute("SELECT * FROM playbook_stats")}
+        for r in conn.execute("SELECT * FROM service_playbook_stats"):
+            result[(r["playbook_id"], f"service:{r['service_id']}:{r['tech_key']}")] = dict(r)
+        return result
     finally:
         conn.close()
 
@@ -808,18 +786,18 @@ def add_playbook_experience(db_path: Path, playbook_id: str, tech: str,
         conn.close()
 
 
-def set_match_tech_snapshot(db_path: Path, match_id: int, snapshot: str) -> None:
+def set_match_tech_snapshot(db_path: Path, match_id: int, snapshot: str, service_id=None) -> None:
     _ensure_skill_tables(db_path)
     conn = get_conn(db_path)
     try:
-        conn.execute("UPDATE playbook_matches SET tech_snapshot=? WHERE id=?",
-                     ((snapshot or "")[:500], match_id))
+        conn.execute("UPDATE playbook_matches SET tech_snapshot=?,service_id=?,snapshot_version=? WHERE id=?",
+                     ((snapshot or "")[:500], service_id, 3 if service_id is not None else 2, match_id))
         conn.commit()
     finally:
         conn.close()
 
 
-def prior_executions(db_path: Path, hostname: str, playbook_id: str) -> list[dict]:
+def prior_executions(db_path: Path, hostname: str, playbook_id: str, service_id=None) -> list[dict]:
     """Executed rows for one host×playbook (verdict lives in the audit text)."""
     _ensure_skill_tables(db_path)
     conn = get_conn(db_path)
@@ -828,8 +806,9 @@ def prior_executions(db_path: Path, hostname: str, playbook_id: str) -> list[dic
             "SELECT m.result, m.tech_snapshot FROM playbook_matches m "
             "JOIN findings f ON f.id=m.finding_id "
             "JOIN hosts h ON h.id=f.host_id "
-            "WHERE h.hostname=? AND m.playbook_id=? AND m.status='executed'",
-            (hostname, playbook_id))]
+            "WHERE (? IS NOT NULL OR h.hostname=?) AND m.playbook_id=? AND m.status='executed' "
+            "AND (? IS NULL OR (m.service_id=? AND m.snapshot_version=3))",
+            (service_id, hostname, playbook_id, service_id, service_id))]
     finally:
         conn.close()
 
@@ -1018,8 +997,9 @@ def list_endpoints(db_path: Path, limit: int = 300) -> list[dict]:
     conn = get_conn(db_path)
     try:
         rows = conn.execute(
-            "SELECT h.hostname, e.path, e.source FROM endpoints e "
-            "JOIN hosts h ON h.id=e.host_id ORDER BY h.hostname, e.path LIMIT ?",
+            "SELECT h.hostname, e.path, e.query, e.method, e.service_id, e.resolution, e.source, s.scheme, s.port FROM endpoints e "
+            "JOIN hosts h ON h.id=e.host_id LEFT JOIN services s ON s.id=e.service_id "
+            "WHERE e.resolution NOT IN ('legacy-split','legacy-merged') ORDER BY h.hostname, e.path LIMIT ?",
             (limit,),
         ).fetchall()
         return [dict(r) for r in rows]
@@ -1051,40 +1031,33 @@ def upsert_unconfirmed_host(db_path: Path, hostname: str, scan_id: int | None) -
 
 
 def add_relationship(
-    db_path: Path,
-    source_host_id: int,
-    target_host_id: int | None,
-    kind: str,
-    evidence: str | None,
-    scan_id: int | None,
+    db_path: Path, source_host_id: int, target_host_id: int | None,
+    kind: str, evidence: str | None, scan_id: int | None,
+    source_service_id: int | None = None, target_service_id: int | None = None,
 ) -> int | None:
-    """One edge. Returns None when this exact edge already exists for the scan."""
-    if kind not in ("calls_api", "links_to", "cors_allows",
-                    "possible_origin_of"):
+    """Persist a service-attributed edge without guessing legacy identities."""
+    if kind not in ("calls_api", "links_to", "cors_allows", "possible_origin_of"):
         raise ValueError(f"bad relation_kind {kind!r}")
     conn = get_conn(db_path)
     try:
-        if target_host_id is None:
-            dup = conn.execute(
-                "SELECT id FROM relationships WHERE source_host_id=? "
-                "AND target_host_id IS NULL AND relation_kind=? AND scan_id IS ?",
-                (source_host_id, kind, scan_id),
-            ).fetchone()
-        else:
-            dup = conn.execute(
-                "SELECT id FROM relationships WHERE source_host_id=? "
-                "AND target_host_id=? AND relation_kind=? AND scan_id IS ?",
-                (source_host_id, target_host_id, kind, scan_id),
-            ).fetchone()
-        if dup is not None:
+        conn.execute('BEGIN IMMEDIATE')
+        for hid, sid in ((source_host_id, source_service_id), (target_host_id, target_service_id)):
+            if sid is not None:
+                row = conn.execute('SELECT host_id FROM services WHERE id=?', (sid,)).fetchone()
+                if row is None or row[0] != hid:
+                    raise ValueError('relationship service does not belong to its host')
+        duplicate = conn.execute(
+            'SELECT id FROM relationships WHERE source_host_id=? AND target_host_id IS ? '
+            'AND relation_kind=? AND scan_id IS ? AND source_service_id IS ? AND target_service_id IS ?',
+            (source_host_id,target_host_id,kind,scan_id,source_service_id,target_service_id)).fetchone()
+        if duplicate:
             return None
-        cur = conn.execute(
-            "INSERT INTO relationships(source_host_id, target_host_id, "
-            "relation_kind, evidence, scan_id) VALUES(?, ?, ?, ?, ?)",
-            (source_host_id, target_host_id, kind, evidence, scan_id),
-        )
+        cursor = conn.execute(
+            'INSERT INTO relationships(source_host_id,target_host_id,relation_kind,evidence,scan_id,'
+            'source_service_id,target_service_id) VALUES(?,?,?,?,?,?,?)',
+            (source_host_id,target_host_id,kind,evidence,scan_id,source_service_id,target_service_id))
         conn.commit()
-        return int(cur.lastrowid)
+        return cursor.lastrowid
     finally:
         conn.close()
 
@@ -1093,7 +1066,7 @@ def list_relationships(db_path: Path) -> list[dict]:
     conn = get_conn(db_path)
     try:
         rows = conn.execute(
-            "SELECT r.id, r.source_host_id, r.target_host_id, r.relation_kind, "
+            "SELECT r.id, r.source_host_id, r.target_host_id, r.source_service_id, r.target_service_id, r.relation_kind, "
             "r.evidence, r.scan_id, s.hostname AS source_host, "
             "t.hostname AS target_host "
             "FROM relationships r "

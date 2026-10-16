@@ -15,7 +15,7 @@
 <div class="card">
 <h3><code>{{ host }}</code></h3>
 {% if g.endpoints %}
-<p class="muted">endpoints ({{ g.endpoints|length }}): {% for e in g.endpoints[:30] %}<code>{{ e.path }}</code>{% if not loop.last %}, {% endif %}{% endfor %}{% if g.endpoints|length > 30 %}…{% endif %}</p>
+<p class="muted">endpoints ({{ g.endpoints|length }}): {% for e in g.endpoints[:30] %}<code>{{ e.method or "?" }} {{ e.path }}{% if e.query %}?{{ e.query }}{% endif %} [service {{ e.service_id or "unresolved" }}]</code>{% if not loop.last %}, {% endif %}{% endfor %}{% if g.endpoints|length > 30 %}…{% endif %}</p>
 {% endif %}
 <table>
 <tr><th>scan</th><th>kind</th><th>category</th><th>value</th></tr>

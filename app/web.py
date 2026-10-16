@@ -933,7 +933,7 @@ def create_app() -> FastAPI:
             "id": match["finding_id"], "hostname": match["hostname"],
             "endpoint_path": match["endpoint_path"], "category": match["category"],
             "kind": match["kind"], "value": match["finding_value"],
-            "raw_json": match["raw_json"],
+            "raw_json": match["raw_json"], "service_id": match.get("service_id"),
         }
         result = await asyncio.to_thread(
             checks.run_check, project, match_id, match["playbook_id"],

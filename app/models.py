@@ -36,6 +36,8 @@ class Finding(BaseModel):
         default=None,
         description="endpoints-table source override (defaults to kind); "
                     "e.g. wayback_urls sets 'wayback' while kind stays 'wayback_url'")
+    service_url: Optional[str] = Field(default=None, description="Observed concrete service URL; never guessed")
+    endpoint_method: Optional[str] = Field(default=None, description="Observed HTTP method, unknown stays null")
     raw_json: Optional[str] = Field(default=None, description="JSON-encoded extra detail")
 
     def model_post_init(self, __context=None) -> None:

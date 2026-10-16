@@ -23,6 +23,9 @@ class BudgetTransport:
             if host != self.provider_host:
                 raise PermissionError('passive provider redirect changed host; refused')
             host = 'provider:' + host
+        if ctx and self.provider_host is None:
+            from app.services import identity as service_identity
+            ctx.setdefault('observed_services',set()).add(service_identity(req.full_url))
         budget = Budget()
         token = budget.acquire(host, source, {'project': ctx['project'].name, 'scan_id': ctx['scan_id']} if ctx else {'provider': True})
         status, headers, body = None, {}, b''

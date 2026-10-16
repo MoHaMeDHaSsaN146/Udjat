@@ -274,7 +274,7 @@ class ControlContext:
         if match['status'] not in ('suggested','approved'):
             raise ValueError('Match already decided; no automatic rerun')
         finding = {'id':match['finding_id'],'hostname':match['hostname'],'endpoint_path':match['endpoint_path'],
-                   'category':match['category'],'kind':match['kind'],'value':match['finding_value'],'raw_json':match['raw_json']}
+                   'category':match['category'],'kind':match['kind'],'value':match['finding_value'],'raw_json':match['raw_json'],'service_id':match.get('service_id')}
         result = checks.run_check(self.project,match_id,match['playbook_id'],finding,{},self.actor)
         return {'status':'failed' if result.verdict == 'error' else 'done','match_id':match_id,
                 'check':asdict(result),'url':url}

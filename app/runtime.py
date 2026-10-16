@@ -73,7 +73,7 @@ def project_lock(path):
 @contextmanager
 def run_context(project, scan_id=None, scope_lines=None):
     from app.scope import load_scope_lines, validate_lines
-    token = current.set({'project': project, 'scan_id': scan_id,
+    token = current.set({'project': project, 'scan_id': scan_id, 'observed_services': set(),
                          'scope': tuple(validate_lines(list(scope_lines)) if scope_lines is not None else load_scope_lines(project.project_dir))})
     try:
         yield current.get()

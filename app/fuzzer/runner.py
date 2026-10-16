@@ -696,7 +696,7 @@ def _run_job(project, job_id: int, on_event: ProgressFn | None = None) -> dict:
 
 def _record_hits(project, job: dict, hits: list[dict], engine: str) -> int:
     """Persist hits as findings + run the playbook engine over them."""
-    from app import db
+    from app import db, services
 
     host = target_host(job["target"])
     scan_id = db.current_scan_id(project.db_path)
@@ -711,6 +711,7 @@ def _record_hits(project, job: dict, hits: list[dict], engine: str) -> int:
         hhost = target_host(h["url"]) if h.get("url") else host
         hid = db.upsert_host(project.db_path, hhost, hhost, scan_id,
                              is_root=(hhost == project.root_target.lower()))
+        service_id = services.ensure_service(project.db_path, hid, h["url"])
         category = "INPVAL" if vuln else "INFO"
         value = f"[{h['status']} {h['length']}b] {h['url']}"
         if h.get("evidence"):
@@ -718,7 +719,7 @@ def _record_hits(project, job: dict, hits: list[dict], engine: str) -> int:
         value = value[:500]
         raw = json.dumps({"job_id": job["id"], "payload": h.get("payload", "")[:300],
                           "status": h["status"], "length": h["length"],
-                          "engine": engine, "mode": job["mode"],
+                          "engine": engine, "url": h["url"], "mode": job["mode"],
                           "evidence": h.get("evidence", "")[:300]})[:4000]
         endpoint_id = None
         kind = "fuzz_hit"
@@ -728,22 +729,21 @@ def _record_hits(project, job: dict, hits: list[dict], engine: str) -> int:
         if is_directory:
             from app.normalize import endpoint_path
             path = endpoint_path(h["url"])
-            endpoint_id = db.add_endpoint(project.db_path, hid, path, scan_id, source=engine)
+            endpoint_id = db.add_endpoint(project.db_path, hid, path, scan_id, source=engine, method=_job_options(job)['method'], url=h['url'])
             kind, value = "endpoint", hhost + path
             payload = json.loads(raw)
             payload["sources"] = [engine]
             raw = json.dumps(payload)
         fid = db.add_finding(project.db_path, scan_id, hid, endpoint_id,
-                             category, kind, value, raw)
-        finding_rows.append({"id": fid, "hostname": hhost, "endpoint_path": None,
+                             category, kind, value, raw, service_id=service_id)
+        finding_rows.append({"id": fid, "service_id": service_id, "hostname": hhost, "endpoint_path": None,
                              "category": category, "kind": kind,
                              "value": value, "raw_json": raw})
     if not finding_rows:
         return 0
     try:
         from app import playbook_engine
-        tech_map = playbook_engine.host_tech_map(
-            project.db_path, [r.get("hostname", "") for r in finding_rows])
+        tech_map = playbook_engine.service_tech_map(project.db_path, finding_rows)
         suggestions = playbook_engine.match_all(
             playbook_engine.load_playbooks(), finding_rows, tech_map)
     except (ImportError, OSError, ValueError) as exc:
@@ -756,6 +756,8 @@ def _record_hits(project, job: dict, hits: list[dict], engine: str) -> int:
         if key in seen:
             continue
         seen.add(key)
+        if playbook_engine._deduped(project, s.hostname, s.playbook_id, s.service_id):
+            continue
         try:
             db.add_match(project.db_path, s.finding_id, s.playbook_id,
                          status="suggested", result=f"[fuzz job {job['id']}] {s.reason}")

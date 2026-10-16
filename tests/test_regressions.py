@@ -70,7 +70,7 @@ class FindingTests(ProjectCase):
     def test_endpoint_merges_sources(self):
         sid=db.create_scan(self.project.db_path)
         hid=db.upsert_host(self.project.db_path,'example.test','example.test',sid)
-        a=db.add_endpoint(self.project.db_path,hid,'/%61dmin#x',sid,'hakrawler')
+        a=db.add_endpoint(self.project.db_path,hid,'/%61dmin#x',sid,'hakrawler','GET')
         b=db.add_endpoint(self.project.db_path,hid,'/admin',sid,'katana','GET')
         self.assertEqual(a,b)
         rows=db.list_endpoints(self.project.db_path)

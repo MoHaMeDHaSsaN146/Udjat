@@ -512,13 +512,16 @@ def _persist(project: Project, scan_id: int, findings: list[Finding]) -> None:
             is_root=(f.hostname.lower() == project.root_target.lower()),
             status="alive" if f.kind == "live_host" else None,
         )
+        from app import services
+        service_url = f.service_url or services.provenance_url(f.value,f.raw_json,f.hostname)
+        service_id = services.ensure_service(project.db_path,host_id,service_url) if service_url else None
         endpoint_id: int | None = None
         if f.endpoint_path:
             from app.normalize import endpoint_path
             f.endpoint_path = endpoint_path(f.endpoint_path)
             endpoint_id = db.add_endpoint(
                 project.db_path, host_id, f.endpoint_path, scan_id,
-                source=f.endpoint_source or f.kind,
+                source=f.endpoint_source or f.kind, method=f.endpoint_method, service_id=service_id,
             )
         if f.kind == "tech":
             val = f.value
@@ -532,10 +535,10 @@ def _persist(project: Project, scan_id: int, findings: list[Finding]) -> None:
                 src = str(raw.get("source", "banner-grab"))
             except ValueError:
                 src = "banner-grab"
-            db.add_tech(project.db_path, host_id, software[:200], version, src)
+            db.add_tech(project.db_path, host_id, software[:200], version, src, service_id)
         db.add_finding(
             project.db_path, scan_id, host_id, endpoint_id,
-            f.category, f.kind, f.value, f.raw_json,
+            f.category, f.kind, f.value, f.raw_json, service_id,
         )
 
 

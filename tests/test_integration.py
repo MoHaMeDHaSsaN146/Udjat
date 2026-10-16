@@ -45,8 +45,8 @@ class IntegrationTests(ProjectCase):
         }
         with runtime.run_context(self.project), patch.object(crawler, '_fetch_text', side_effect=lambda u: pages.get(u,'')), patch.object(runner.RateLimiter, 'wait'):
             pairs = crawler._python('example.test', self.project)
-        self.assertIn(('example.test', '/second?x=1'), pairs)
-        self.assertIn(('example.test', '/map'), pairs)
+        self.assertIn(('example.test', 'https://example.test:443/second?x=1'), pairs)
+        self.assertIn(('example.test', 'https://example.test:443/map'), pairs)
         self.assertFalse(any(h == 'foreign.test' for h,p in pairs))
 
     def test_dns_transient_is_inconclusive(self):
@@ -56,7 +56,7 @@ class IntegrationTests(ProjectCase):
     def test_directory_fuzz_merges_with_crawler(self):
         sid = db.create_scan(self.project.db_path)
         hid = db.upsert_host(self.project.db_path, 'example.test', 'example.test', sid)
-        eid = db.add_endpoint(self.project.db_path, hid, '/admin', sid, source='katana')
+        eid = db.add_endpoint(self.project.db_path, hid, '/admin', sid, source='katana', method='GET', url='https://example.test/admin')
         db.add_finding(self.project.db_path,sid,hid,eid,'INFO','endpoint','example.test/admin','{"sources":["katana"]}')
         job = {'id':1,'target':'https://example.test/FUZZ','lists1':'["dirs/dirs.txt"]','lists2':'[]','mode':'single'}
         hits = [{'url':'https://example.test/admin','status':200,'length':42}]*2

@@ -25,7 +25,10 @@ def _pair(url, project):
         if parts.scheme not in ('http', 'https') or not parts.hostname:
             return None
         scope.check_or_raise(url, project.project_dir)
-        return parts.hostname.lower(), endpoint_path(url)
+        from app.services import identity
+        host, port, scheme = identity(url)
+        authority = f'[{host}]' if ':' in host else host
+        return host, f'{scheme}://{authority}:{port}' + endpoint_path(url)
     except (ValueError, PermissionError):
         return None
 
@@ -96,11 +99,12 @@ def _python(host, project):
     return sorted(found)
 
 def merge_results(results):
-    """Map (host,path) to all discovery sources, before persistence or UI events."""
+    """Map (host,URL) to all discovery sources; retain legacy path-only input, before persistence or UI events."""
     merged = {}
     for source, pairs in results:
         for host, path in pairs:
-            merged.setdefault((host.lower(), endpoint_path(path)), set()).add(source)
+            key = path if path.startswith(('http://','https://')) else endpoint_path(path)
+            merged.setdefault((host.lower(), key), set()).add(source)
     return merged
 
 def run(project: Project, workdir: Path, on_item=None) -> list[Finding]:
@@ -126,13 +130,15 @@ def run(project: Project, workdir: Path, on_item=None) -> list[Finding]:
                 results.append(('python-crawler', _python(host, project)))
     merged = merge_results(results)
     findings = []
-    for (host, path), sources in sorted(merged.items()):
+    for (host, discovered), sources in sorted(merged.items()):
+        service_url = discovered if discovered.startswith(('http://','https://')) else None
+        path = endpoint_path(discovered)
         if on_item:
-            on_item({'type':'path','host':host,'path':path,'sources':sorted(sources)})
+            on_item({'type':'path','host':host,'path':path,'sources':sorted(sources),'url':service_url})
         findings.append(Finding(hostname=host, category='INFO', kind='endpoint',
-                                value=host+path, endpoint_path=path,
+                                value=host+path, endpoint_path=path, service_url=service_url,
                                 endpoint_source=','.join(sorted(sources)),
-                                raw_json=json.dumps({'sources':sorted(sources)})))
-    (workdir/'crawled_urls.txt').write_text('\n'.join(f'{h}{p}' for h,p in sorted(merged))+'\n',encoding='utf-8')
+                                raw_json=json.dumps({'sources':sorted(sources),'url':service_url})))
+    (workdir/'crawled_urls.txt').write_text('\n'.join((p if p.startswith(('http://','https://')) else f'{h}{p}') for h,p in sorted(merged))+'\n',encoding='utf-8')
     log.info('crawler: %d unique endpoints after merging tool results', len(findings))
     return findings
