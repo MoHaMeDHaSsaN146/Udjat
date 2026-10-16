@@ -1,4 +1,9 @@
 # AGENTS.md
+
+## Maintenance documentation (required after every code change)
+
+Read `docs/PROGRAM_MAP.md`, `docs/CODE_MAP.md` and `docs/FUNCTION_INDEX.md` before editing. After each completed change, update PROGRAM_MAP if architecture changed, update PROGRESS, run `python scripts/update_docs.py`, then `python scripts/update_docs.py --check` and `python -m unittest discover -s tests -v`. Never claim completion with stale generated documentation.
+
 ## Project overview
 
 You are building **Udjat** (working codename — rename freely) — a recon-focused penetration-testing automation framework for a single operator, built around:
@@ -1207,6 +1212,542 @@ basic policy strength (e.g. SPF -all vs ~all vs missing; DMARC p=reject
 vs p=none/absent). Zero cost, no external tool needed — reuse whatever
 DNS library dns_enum.py already uses. Findings land as category: CONFIG.
 
+## Phase 14 — Detection depth (external security review, 2026-10-16)
+
+**Context:** an external code-level security review (not from this
+session — a separate review pass) read the actual current code
+(checks.py, scope.py, playbook_engine.py, all 26 collectors,
+fuzzer/runner.py, watchlist/sync.py, security.py, ai_control.py) and
+rated the scope/audit/AI-guardrail layer as excellent, but flagged a real
+gap: content data (JS/params/fuzzing) isn't consistently becoming
+testable targets, and the highest-severity vuln classes (injection) still
+have no automated check functions. Ten items, ranked by leverage on
+actual vulnerability discovery. Build them one sub-section at a time,
+full regression after each, same discipline as Phase 12/13 — not all ten
+in parallel.
+
+### 14.0 — Provenance check FIRST, before any of the below
+
+`security.py` (AccessGuard: loopback-default, peer-IP+Host-header check,
+Origin/sec-fetch-site CSRF check, constant-time compare) and
+`ai_control.py` (strict Pydantic+extra=forbid on every AI tool, frozen
+scope compared before execution, 3-active-action cap, FUZZ banned in
+netloc/username, rate≤20/recursion≤2 floors) were praised by the review
+as the strongest part of the codebase — but neither file was ever speced
+in any AGENTS.md phase across this project's history. Before trusting
+that review of them, or building anything in 14.1-14.10 that touches
+the same active-execution path these two files guard: find out when and
+why they were added (check for an undocumented PROGRESS.md entry, git
+log if this became a repo, or just ask directly), read both files in
+full yourself, and report what you find — don't assume they're exactly
+as described just because the description sounds right.
+
+### 14.1 — JS → endpoints + source maps (highest leverage, build first)
+
+In `js_analysis.py`: any JS reference that starts with `/` (a relative
+API path like `fetch("/api/v1/users")`) or any same-host absolute API
+call is currently only recorded as a graph self-edge and then dropped
+(documented in Phase 4's PROGRESS.md entry as deliberate — correct for
+the *graph*, wrong for *endpoint discovery*, these are two different
+uses of the same data). Fix: every such reference must ALSO become an
+`endpoints` row (`source=js_analysis`), independent of whether it
+becomes a graph edge. This directly feeds `param_discovery` and the
+Fuzzer with real API surface they currently never see.
+
+Also add: `.js.map` source-map detection and parsing (if a `.js` file
+has a matching `.map`, fetch it, extract original file paths — these
+frequently contain unminified source with more endpoints/internal
+comments than the bundle itself). If `katana` is present, prefer it with
+`-jc -kf -fx` (JS-crawl + known-files + form-extraction) over the
+existing crawler for this phase's hosts — document it as an enhancement
+tier, same fallback discipline as every other collector (katana absent →
+current crawler behavior, unchanged).
+
+Also, same file: expand the secrets pattern registry (AWS secret-key
+format beyond the AKIA-prefix check, GCP service-account JSON shape,
+SendGrid/Twilio/Discord/Telegram/OpenAI/NPM token formats) and add a
+CORS misconfiguration finding specifically for
+`Access-Control-Allow-Origin: *` combined with
+`Access-Control-Allow-Credentials: true` (a real, distinct, currently
+unflagged misconfig — not just "CORS edge recorded").
+
+### 14.2 — Automated INPVAL checks (same rails as the existing 8, with ONE important difference)
+
+Add real `checks.py` functions for the playbooks that have had only a
+`tool_hint` since Phase 8.5 and never an actual check: SQLi
+(`sqlmap --batch --level=1 --risk=1 --technique=BEU`, detection-only),
+XSS (`dalfox`), SSTI (polyglot probe), command injection (`commix`
+detection mode), HTTP smuggling (`smuggler`, detection mode). Same
+`run_check` pipeline as every existing check: scope first, approve,
+execute, audit, redact. **Important difference from the original 8**:
+those are near-zero-footprint single probes (one TRACE request, one JWT
+swap). sqlmap/dalfox/commix send multiple requests with real payloads —
+meaningfully louder. Treat them with the SAME caution as the
+password-spray playbook, not the same as heartbleed: hard-coded request
+caps and timeouts in the code (not just in the tool_hint string), and
+set `requires_second_confirmation: true` on these five playbook files
+(the schema field already exists from Phase 8.5) rather than leaving
+them on the plain single-click Approve flow.
+
+Widen `run_check`'s exception handling at the runner boundary (currently
+catches a bounded set — confirm exactly what, per 14.0's "read before
+trusting" rule — a bare `KeyError` or similar from a new check function
+must become `error` + logged, never an unhandled crash).
+
+### 14.3 — Wildcard DNS + subdomain depth
+
+`subdomain_enum.py`: before anything else runs, resolve one random
+non-existent label under the root domain; if it resolves, the domain has
+wildcard DNS and every "discovered" subdomain downstream is potentially
+fabricated — flag this prominently (a `findings` row, `category=INFO`,
+`kind=wildcard_dns_detected`) and filter it out of further processing
+rather than letting it poison every subsequent collector silently. Add
+brute-force/permutation generation (`alterx`/`gotator` if present,
+resolved via `massdns`/`dnsx`) and recursive discovery (subdomains of
+subdomains) as an opt-in deeper mode, same fallback discipline as
+everywhere else.
+
+### 14.4 — ffuf auto-calibration + response filters
+
+`fuzzer/runner.py`: add `-ac` (ffuf's auto-calibration) as the default,
+and size/word-count filters, so a dynamic site whose error page returns
+200 doesn't turn every wordlist entry into a false hit. Also add: a
+ready-made "backup files" preset (`.bak`, `.old`, `.swp`, `.git/`, cheap
+and high-yield), POST-body fuzzing, custom-header support (for
+authenticated fuzzing), and optional proxy pass-through (for manual
+Burp review) — the current GET-only, no-auth-header mode misses most
+modern app vulns.
+
+### 14.5 — OSV.dev + EPSS in the watchlist
+
+`watchlist/sync.py`: add OSV.dev (free, no key, far more accurate than
+NVD for npm/PyPI/Go packages that show up in `tech_stack`) as a second
+source alongside NVD/KEV, and EPSS (free) as a triage signal alongside
+KEV. Same dedup/overlap discipline as the existing NVD sync.
+
+### 14.6 — nuclei rate limit + naabu top-1000 + nmap scripts
+
+`nuclei_scan.py`: add an explicit `-rl` (rate limit) flag — currently
+unset, meaning nuclei's own default concurrency applies with no Hard
+Rule 4-style floor. `port_scan.py`: naabu's port list widens from
+top-100 to top-1000 by default (opt-in full-range scan stays available);
+add optional nmap NSE scripts (`http-title,http-headers,ssl-cert`, and
+`http-vuln-cve2017-5638` as an opt-in example) — document the stdlib
+28/29-port fallback explicitly as "degraded coverage," not a silent
+equivalent.
+
+### 14.7 — httpx -td in tech_fingerprint
+
+`tech_fingerprint.py` feeds the entire cross-project watchlist — every
+missed fingerprint is a missed CVE match. When `httpx` is present, use
+its `-td` (technology detection, Wappalyzer DB) output and merge with
+the existing banner/body-signature results rather than relying on the
+signature set alone.
+
+### 14.8 — CSRF-aware checks + cookie jar
+
+Several existing checks (OTP rate-limit, session fixation, password
+spray) currently return `inconclusive` against any modern app with a
+CSRF token, because they don't fetch/carry one. Add a shared cookie-jar
++ CSRF-token-fetch helper in `checks.py` that these checks use before
+submitting a form action, so they can actually reach a real
+confirmed/not_found verdict on CSRF-protected apps instead of defaulting
+to inconclusive every time.
+
+### 14.9 — Fix the dead TLS-downgrade branch in the Heartbleed/weak-SSL check
+
+Verify first (per 14.0's discipline) exactly what SSL context the
+current Heartbleed check builds. If it's `ssl.create_default_context()`
+(or equivalent), that already blocks TLS<1.2 and weak ciphers at the
+Python/OpenSSL level — meaning the "detect weak TLS" branch can never
+actually fire; every genuinely vulnerable server would be misreported as
+`inconclusive`. Fix: a dedicated, clearly-commented detection-only
+context (`minimum_version` lowered, `set_ciphers('DEFAULT@SECLEVEL=0')`)
+used ONLY for this one check, never reused elsewhere in the codebase.
+Also stop hardcoding port 443 — check whatever HTTPS ports `live_hosts`
+actually found (including 8443).
+
+### 14.10 — Playbook matcher word-boundary + LFI signature set + param_discovery budget
+
+`playbook_engine.py`: the keyword matcher currently does substring
+matching (`auth` matches `oauth` and `author`) — switch to real token
+matching with word boundaries. Also reduce the weight given to
+`raw_json` in the match haystack (currently adds a lot of noise).
+
+Fuzzer's LFI content-check: expand past the current 2 signatures —
+`/etc/shadow` lines, `[boot loader]`, `[fonts]`,
+`/proc/self/environ`, `<?php` (source disclosure), `win.ini`.
+
+`param_discovery.py`: `MAX_PROBES` is currently a single global budget
+shared across every host in the project, meaning the first ~12 endpoints
+can exhaust it and starve every host discovered after. Verify this
+yourself first (read the actual cap logic, per 14.0's discipline), then
+fix it to a per-host budget (or a rate-based cap) instead of one global
+total.
+
+### Verification required (same discipline as every phase so far)
+
+For each sub-section: positive + negative-control unit tests, then a
+real run against a target you have permission to test, pasted here —
+not summarized. Specifically:
+- 14.1: a real relative-path JS endpoint that previously would have
+  been dropped, now showing up as an `endpoints` row — paste the
+  before/after.
+- 14.2: one real sqlmap/dalfox detection-only run, its request count and
+  timing (proving the tighter caps are real, not just documented), and
+  the `requires_second_confirmation` step actually firing in the
+  dashboard.
+- 14.9: confirm the fixed Heartbleed check can actually reach
+  `confirmed` against a deliberately-vulnerable test target (an old
+  OpenSSL test server, or a local fixture) — if it still can't,
+  the fix isn't done.
+- Everything else: at minimum, one real finding or an honest "ran clean,
+  here's why" per sub-section.
+
+Update PROGRESS.md per sub-section, same explicit true/false-per-claim
+detail as Phase 12/13. Stop and report full Phase 14 status when all ten
+sub-sections (14.1-14.10) are done — do not start Phase 15.
+
+## Phase 15 — detection-quality backlog (tracked, not started)
+
+Smaller items from the same review, real but lower individual leverage
+— build only when a dedicated prompt asks for them:
+- JWT check: add the empty-signature (`alg` unchanged, signature
+  stripped) variant alongside the existing `alg:none` swap.
+- OAuth redirect check: compare the `Location` header's actual domain,
+  not a `"code="` substring match (false-positive prone).
+- Session fixation: also test fixation via URL parameter, not cookie
+  only.
+- `mail_hygiene.py`: SPF lookup-count (>10 = permerror), DKIM key
+  length (flag 1024-bit), DMARC `sp=`/`rua` presence, MTA-STS — all
+  DNS-only, zero cost.
+- `takeover_check.py`: widen the CNAME fingerprint table from the
+  community `can-i-take-over-xyz` list.
+- `gitleaks`/`noseyparker`: optionally add `trufflehog` (verified-secrets
+  mode) as a third engine.
+- `nuclei_scan.py`: support a custom-templates directory for
+  operator-written templates alongside the community set.
+- XST check: also probe TRACE on non-root paths, not just `/`.
+- Timing-attack check: consider a basic Mann-Whitney test instead of
+  median+spread for a more rigorous statistical verdict.
+
+## Phase 16 — Playbook skill system (skills without a model)
+
+**Context:** the Playbook system today is a single `technique` prose
+string plus a keyword matcher — and the scan data the project already
+collects (every check's confirmed/not_found/inconclusive verdict, every
+operator approve/reject) is never fed back into anything. This phase
+turns playbooks toward real "skills" two ways, with no model training
+involved (no budget/hardware for that): (1) structured bodies (ordered
+steps + explicit verification criteria) instead of one prose string,
+and (2) a feedback loop that writes what worked back into files and
+tables every future session or AI reads immediately. "The model doesn't
+get trained — the repo does."
+
+**Hard-rules-preserved note (read first, non-negotiable):** nothing in
+this phase renames a schema field, changes a Hard Rule, or touches
+`auto_try`'s default-false behavior anywhere. Scope enforcement,
+second-confirmation gates (all six loud playbooks + the double-gate
+regression test from Phase 14's closing addendum), and the suggest-only
+engine stay exactly as they are — schema/matcher changes must keep
+`TestDoubleGateLoudChecks` green, or they are not done. New schema
+fields are OPTIONAL with defaults; every one of the 16 existing
+playbook files must keep loading byte-identical in behavior.
+
+### 16.1 — Local vulnerability lab + schema v2 + matcher filters (foundation — build together)
+
+**Lab first, before touching the matcher.** Build a small set of
+deliberate local fixtures — your own HTTP server(s) on localhost, never
+a real target — covering XSS (reflector), SQLi (simulated injectable
+parameter), LFI (simulated traversal read), insecure cookies, missing
+security headers, and a minimal GraphQL endpoint. Each fixture ships
+with a KNOWN, documented correct answer (which finding must fire, which
+must not). Fixtures simulate with canary markers only (same discipline
+as the existing SSTI/canary probes) — no real exploit payloads beyond
+detection markers. Store the set reusably (e.g.
+`tests/fixtures/vuln_lab/`) plus a precision/recall runner over it, so
+it keeps paying off for every future phase, not just this one.
+
+Two lab requirements (non-negotiable, locked in at approval): (1) the
+lab must run FULLY on a plain Windows dev box — Python-only fixtures;
+anything needing external binaries (dalfox/sqlmap-style confirmation)
+is skip-with-log here and proven later on Kali, same discipline as
+every "needs Kali" item so far. 16.1/16.2 evidence is only accepted
+from runs that actually executed here. (2) a ground-truth matrix is
+mandatory, not optional: every fixture documents its expected findings
+AND its explicitly forbidden suggestions — at minimum an auth/oauth
+word-boundary case, a tech-mismatch (`applies_to`) case including the
+unknown-tech (no tech_stack rows at all) case, and an
+exclude-suppression case. A precision/recall number reported without
+this matrix is not evidence — never paste one without it.
+
+Scope note (operator decision 2026-10-16, locked): the fixture lab +
+precision/recall measurement are DEFERRED, not cancelled — 16.1 ships
+with unit + loopback evidence instead, and the lab stays a future
+requirement before any recall claim is reported. Nothing else in 16.1
+changes.
+
+**Schema v2 (all new fields OPTIONAL — old files load unchanged):**
+- `applies_to`: hard filter `{tech: [...], kind: [...]}` against the
+  finding host's `tech_stack` software names and finding kind, using
+  TOKEN/word-boundary matching with the main matcher's own tokenizer —
+  not substring (same bug class 14.10 already fixed once). Either list
+  empty = no constraint on that axis; field absent = today's behavior.
+  (E.g. jwt-alg-none-bypass only fires on node/express/flask/django/spring
+  tech.) Unknown-tech policy (deliberate precision-first design
+  decision, not a default): when a playbook declares an `applies_to`
+  constraint and the host has NO tech_stack data at all, the suggestion
+  is SUPPRESSED (fail-closed) — and the lab's ground-truth matrix must
+  contain a negative-control fixture for exactly this case.
+- `exclude`: list of negative-trigger strings (case-insensitive exact
+  tokens, same tokenization as the matcher). A hit suppresses the match
+  only against the finding's MAIN trigger tokens (the indicator/context
+  fields — kind/value/endpoint_path/category), never `raw_json` — same
+  noise-avoidance reasoning as 14.10's raw_json weight cut.
+- `steps`: ordered list of non-empty strings (cap ~20 steps, ~2000
+  chars each). When present, the Suggestions UI shows numbered steps
+  INSTEAD of the `technique` prose. Validation: at least one of
+  `technique`/`steps` must be present (Pydantic model validator) —
+  `technique` keeps working for all old files.
+- `verification`: `{true_positive: str, false_positive: str}` —
+  explicit pass/fail criteria text. Shown PROMINENTLY in the
+  Suggestions queue (new column/panel in `suggestions.html` + the
+  approve page): this is the single most valuable new field.
+- `references`: list of http(s) URLs (cap 10, scheme-validated).
+- `tier`: `draft` | `tested` | `trusted`, model default `tested` (so
+  all 16 existing hand-curated files behave exactly as today).
+  Machine-generated playbooks (16.2 imports, 16.3 drafts, 16.4 miners)
+  MUST stamp `tier: draft` explicitly at their writer paths AND live
+  in a separate sibling directory `playbooks_drafts/` (GLOBAL, not
+  per-project — mined knowledge is target-agnostic, same as the
+  existing global `playbooks/` library). The engine loads BOTH
+  directories; anything under `playbooks_drafts/` is machine-owned
+  (re-mining may overwrite it — operator edits belong in `playbooks/`
+  via save/promote). The "no draft-status file ships" test checks
+  `playbooks/` only.
+
+**Matcher (adjustment from the brief, verified in current code):**
+14.10 ALREADY switched the matcher to real word-boundary token matching
+with `raw_json` at 0.25 weight (confirmed in current
+`playbook_engine.py` — do not rebuild that). 16.1 keeps it and adds:
+`applies_to`/`exclude` evaluated as HARD filters (score 0 on
+mismatch/suppression) BEFORE scoring, nothing else in the scoring
+formula changes. Then measure precision/recall on the fixture lab
+BEFORE (current code = the baseline) and AFTER — paste both numbers,
+not a summary. A threshold change is NOT part of 16.1.
+
+The LLM extraction prompt (`prompts.py` verbatim block) and
+`extract_*` validation must accept the new optional fields (old
+extractions without them still validate) — same review-before-save
+flow, unchanged.
+
+### 16.2 — Stats + feedback loop (the actual "training," from data already collected)
+
+New tables in `project.db` (CREATE IF NOT EXISTS + the guarded-ALTER
+pattern — never a migration that breaks old DBs):
+- `playbook_stats(playbook_id, tech_key, suggested, executed, confirmed,
+  rejected)` — UNIQUE(playbook_id, tech_key); `tech_key` is `overall`
+  (written on every event) plus one row per distinct tech signature
+  seen. `tech_key` shape: `<finding-kind>::<first-software-or-unknown>`,
+  capped.
+- `playbook_experience(playbook_id, tech, marker, first_seen, times)` —
+  short fingerprints (tech + evidence marker, first 200 chars) from
+  checks that returned `confirmed`. The marker derives from the
+  ALREADY-REDACTED audit evidence — secrets never enter this table.
+
+Keep this per-project. Do NOT reopen the "query every project's DB"
+problem the watchlist was built to avoid — no cross-project rollup
+unless a future phase justifies the watchlist's own pattern for it.
+
+Recording points (all in the existing flows, no new paths):
+`suggested++` in `match_and_record`; `executed++` wherever a match
+becomes executed (`run_check` success path + manual verdicts);
+`confirmed++` + experience row when the verdict is `confirmed`;
+`rejected++` in the dashboard reject route. `mark_checked`-style
+discipline: counters only move on real transitions, never on render.
+
+**Scoring:** `effective_score = match_score × success_prior`. The
+prior comes from the tech_key-specific stats row when one exists for
+the finding host's detected tech, else the `overall` row for that
+playbook, else neutral `1.0` (no-history behavior is then IDENTICAL to
+today). Formula with named Beta-prior constants (never inline magic
+numbers): `success_prior = (confirmed + PRIOR_ALPHA) / (executed +
+PRIOR_ALPHA + PRIOR_BETA)` with `PRIOR_ALPHA = 1`, `PRIOR_BETA = 1`.
+Documented small-sample behavior (expected, not a bug — write it in a
+code comment AND the test names): with these defaults ONE failure on a
+tech visibly suppresses suggestions for every host sharing that tech,
+and one hit shows up fast in the lab, which interacts with dedup
+below. Threshold 0.35 applies to `effective_score`; the reason string
+shows both components so the operator sees why a suggestion moved.
+
+**Negative memory:** when the same (playbook × tech/kind) key is
+rejected REJECTS_FOR_EXCLUDE_PROMPT = 3 times, the Suggestions queue
+shows a dismissible one-click "add this as an exclude pattern?" prompt
+for that match. On explicit operator approval ONLY, the pattern is
+appended to that playbook's `exclude:` list under this NON-NEGOTIABLE
+write protocol (this is the only path in the whole project that writes
+back into a playbook file at runtime): process-wide thread lock around
+the whole read-modify-write; full Pydantic validation of the new file
+content IN MEMORY before touching disk; atomic write via temp-file +
+`os.replace`; keep one `.bak` beside the file; reload + re-validate
+after the replace and RESTORE the `.bak` on any failure. Never
+automatically, never from a background process (Phase 10 runs
+collectors concurrently in threads; concurrent YAML writers would
+corrupt the file — dashboard request thread + explicit action is the
+whole writer set).
+
+**Dedup:** `match_and_record` skips a host×playbook combo that already
+has an executed CONFIRMED-or-NOT_FOUND verdict from a prior scan —
+`inconclusive` and `error` do NOT count (an inconclusive result isn't
+an answer; re-trying after a fix like the 14.8 CSRF work is legitimate,
+not noise), UNLESS the host's current tech signature differs from the
+snapshot stored at execution. Verdict of a prior executed row is read
+from its `verdict=` audit marker in the match `result` text (bounded
+regex — the same text `_audit` already writes). The snapshot needs a
+home: add `tech_snapshot TEXT` to `playbook_matches` (guarded ALTER),
+written at execution time, read at match time. Snapshot format:
+lowercase, sorted `name version` tokens, capped at 500 chars.
+
+**Skill tiers (hard constraint — write it exactly like this and do not
+loosen it later): tier only ever affects suggestion RANKING/priority,
+never auto_try. A `trusted` playbook is still suggest-only unless an
+operator explicitly flips auto_try themselves.** Mechanics that honor
+the no-YAML-write rule above: the YAML `tier` field is the
+operator-set FLOOR; the EFFECTIVE tier shown and ranked is
+`max(YAML tier, stats-derived tier)` computed per project from the
+OVERALL stats row — `trusted` when overall `confirmed >=
+SUCCESS_CONFIRMS_FOR_TRUSTED = 3` (configurable constant), `draft`
+YAML rows rise to `tested` once overall `executed >= 1` (no separate
+'approved' counter: every execution in this system already requires
+prior approval per Hard Rule 2, so it is functionally the same signal
+without a fifth column). Both transitions are pure computation over
+match rows — zero file writes. Sort key: (tier rank, effective_score
+desc); `draft` is ranked lower, never hidden.
+
+Measure: run the fixture lab again — stats/tiers must populate from
+REAL check results against the lab (approve/reject/confirm a few lab
+matches through the real pipeline), not just unit-mocked counters.
+
+### 16.3 — Offline assisted extractor (ingestion without needing any LLM)
+
+A fully deterministic, non-AI parsing mode ALONGSIDE (never replacing)
+the existing LLM ingestion path — it must work with the LLM
+unconfigured. Paste a write-up → local heuristics fill a draft the
+operator edits and saves through the SAME review-before-save UI:
+- section headings matching common patterns ("How to test",
+  "Testing", "Exploitation"→ detection steps only, "Impact") split
+  into `steps` (numbered/bullet lines) filtered through a CONCRETE,
+  tested weapon-content denylist — a named pattern list in the module
+  (reverse-shell one-liners, `msfvenom` invocations, `nc -e`/`ncat
+  --exec`, `curl|sh` / `wget|sh` pipes, base64 blobs piped into
+  shells, credential-dumping commands, and the like): any step matching
+  it is dropped (logged) and its absence is asserted by real
+  negative-control test cases proving the patterns actually strip —
+  a described intention is not enough. Nothing weaponized is ever
+  imported as technique (Hard Rule 7);
+- fenced/indented code blocks → `tool_hint` (first block, capped —
+  single concrete invocation, not a dump);
+- known vuln-class keywords → `category` via the existing fixed WSTG
+  mapping (reuse `WSTG_CATEGORIES`, unknown → operator picks);
+- URLs / header names / error strings → `trigger.indicator`.
+Output goes through `Playbook` validation + `tier: draft` +
+`auto_try: false` + the existing draft-review-save UI. No network, no
+model, works offline on the box.
+
+### 16.4 — Free corpora mining (nuclei-templates, OWASP WSTG, optionally HackTricks/PayloadsAllTheThings)
+
+Local deterministic parsers (not AI) converting structured sources
+into `draft`-tier playbooks, entering through the SAME draft-review
+flow as 16.3: miners write ONLY into `playbooks_drafts/` (never into
+`playbooks/` directly) and stamp `tier: draft`. Mined IDs are
+namespaced to never collide with hand-written ones (`nuclei-*`,
+`wstg-*`, same pattern for the optional third source). Re-mining is
+idempotent: drafts are keyed by filename `<id>.yaml`; an unchanged
+upstream source skips the write, a changed one overwrites (the drafts
+dir is machine-owned — operator edits belong in `playbooks/` via the
+review save); re-mining NEVER duplicates. The upstream source link goes
+in `references`.
+- nuclei-templates (already a declared Prerequisite/data-repo via
+  `nuclei -ut`; local path configurable, e.g. `NUCLEI_TEMPLATES_DIR`
+  env): id/name/severity/description/matchers per template.
+  **Sanitize on the way in — Hard Rule 7 compliance, not style**: a
+  template's raw `requests` block can carry exploitation-adjacent
+  payloads for some RCE/SSRF-class templates. Imported
+  `steps`/`tool_hint` describe ONLY confirming that template's own
+  detection logic (point nuclei at the host with that template ID +
+  the expected matcher signal) — never paste a raw request/payload
+  body verbatim as a standalone technique. Same bar as 16.3's
+  denylist: negative-control tests with real RCE-class templates
+  proving raw payloads do not appear verbatim in any imported step.
+- OWASP WSTG markdown chapters ("How to Test" + expected-outcome
+  sections) → one draft playbook per WSTG test case, `category` from
+  the chapter's own WSTG mapping.
+- HackTricks / PayloadsAllTheThings as an optional third source
+  (optional git-clone prereq), same sanitization discipline.
+All mined playbooks start at tier `draft` — never pre-approved, never
+auto_try, exactly like every manually written playbook. Performance is
+part of 16.4-done (nuclei-templates is >10k entries now): cache each
+finding's token sets ONCE per `match_and_record` call instead of
+recomputing them per playbook comparison (hoist out of the
+per-comparison path), and add a NUMERIC throughput ceiling test in the
+lab at that scale (a synthesized ~10k-draft library matched over lab
+findings) — assert a hard ceiling set at build time from the first
+measurement and documented in the test; any later slowdown fails the
+suite. After mining, re-run the fixture lab against the enlarged
+library: the matcher must neither choke nor slow down meaningfully
+(log matcher throughput; precision/recall must not regress vs
+16.1-after).
+
+### 16.5 — Optional free LLM tier (docs-only: quality improvement, not required)
+
+Document (Prerequisites section + README, docs only — no behavior
+change) that `llm.py`'s existing OpenAI-compatible client already
+works against free tiers — OpenRouter `:free` models, Google AI
+Studio's Gemini free layer, Groq/Cerebras free tiers — via the same
+`LLM_API_BASE`/`LLM_API_KEY`/`LLM_MODEL` env vars as the existing
+local-Ollama option. Confirm each provider's CURRENT free-tier terms
+yourself with a live check before writing them down (these change over
+time — names without verified terms do not go in). State explicitly:
+write-up ingestion only ever sends the pasted PUBLIC write-up text
+(verify: `extract_raw` sends only `writeup_text`, no project/finding
+data — true in current `extractor.py`), so an external free tier is
+fine for THIS feature specifically. This is NOT a blanket approval for
+pointing the in-dashboard Chat (which reads real project/finding data
+through tools) at the same external free tier — that stays a separate,
+explicit operator decision. Wire nothing here.
+
+### Verification required (same discipline as every phase so far)
+
+Per sub-section: positive + negative-control unit tests, then real
+evidence pasted here — not summarized. Specifically:
+- 16.1: fixture-lab precision/recall BEFORE (current matcher) and
+  AFTER (with hard filters) — both numbers, each accompanied by the
+  ground-truth matrix (expected findings + forbidden suggestions per
+  fixture); the lab runs fully on Windows (external-binary parts
+  skip-with-log); the 16 seed playbooks all still load and
+  `TestDoubleGateLoudChecks` stays green.
+- 16.2: stats/tiers populated from REAL lab check results through the
+  real approve/reject pipeline; small-sample prior behavior
+  demonstrated (one lab failure visibly moves a suggestion down);
+  one exclude-prompt approval visibly appending to a YAML `exclude:`
+  list under the write protocol; dedup skipping a re-suggestion after
+  no tech change and re-suggesting after one (inconclusive/error rows
+  re-suggested as specified).
+- 16.3: one real write-up → draft form fields filled without any LLM
+  configured (prove the standby path), operator-edited, saved, loaded;
+  denylist negative controls green (weapon patterns provably stripped).
+- 16.4: counts of mined drafts per source + sanitization spot-check
+  (an RCE-class template's raw payload MUST NOT appear verbatim in
+  any imported step); throughput ceiling test green at ~10k-draft
+  scale; fixture-lab re-run numbers at library scale.
+- 16.5: live-confirmed free-tier terms pasted per provider (or an
+  honest "could not confirm, omitted" per provider).
+Update PROGRESS.md per sub-section with the same true/false-per-claim
+detail as Phase 14. Full regression (`update_docs.py`, `--check`,
+`unittest discover`, `check.py`) after every sub-section. Stop and
+report full Phase 16 status when 16.1–16.5 are done — do not start
+anything beyond it (no Phase 17 exists).
+
 ## Prerequisites — tools to install
 
 You do **not** need reconFTW, Axiom, or Osmedeus themselves — their useful ideas (`.scope`/wildcard scoping, modular collectors, YAML-defined workflows) are already designed into this project. What you do need are the underlying tools this project shells out to, and two data repos it uses directly:
@@ -1260,6 +1801,41 @@ chromium  (or google-chrome)   # nuclei -headless JS-rendered detection; skipped
 noseyparker   # free (cargo install / binary release) — second leak-engine pass over the same clone as gitleaks
 gato          # free (pip / binary release) — GitHub Actions audit; reuses the existing GITHUB_TOKEN, not a new credential
 ```
+
+## Free LLM tiers (16.5 — docs only, verified 2026-10-16, re-verify live: terms change)
+
+`llm.py` speaks OpenAI-compatible `/chat/completions`, so these free
+options work through the SAME `LLM_API_BASE`/`LLM_API_KEY`/`LLM_MODEL`
+env vars as Ollama (no code change — this section is the whole 16.5):
+- Local Ollama (existing default recommendation): `LLM_API_BASE=http://localhost:11434/v1`,
+  no key, fully private — still the first choice for anything sensitive.
+- OpenRouter `:free` models: `LLM_API_BASE=https://openrouter.ai/api/v1` + key (no card).
+  Confirmed 2026-10-16 from OpenRouter's own limits doc: every `:free` id shares
+  20 req/min and 50 req/day per account (1,000/day once the account ever bought
+  $10 credits). Model list changes — check `/api/v1/models` for `:free` ids.
+  Note: retention/training policy varies per underlying provider.
+- Google AI Studio (Gemini API free tier): OpenAI-compatible endpoint + key (no card).
+  Confirmed 2026-10-16: a real free tier exists, but Google stopped publishing static
+  per-model numbers — read YOUR live limits in the AI Studio console. Free-tier
+  prompts may be used to improve Google products.
+- Groq free plan: `LLM_API_BASE=https://api.groq.com/openai/v1` + key (no card).
+  Confirmed 2026-10-16: free plan exists with PER-MODEL limits published on the
+  console rate-limits page — read them live before sizing anything.
+- Cerebras: DELIBERATELY OMITTED — official docs describe a $5 trial credit
+  (card required, 30-day expiry, no auto-renewing tier) while third parties claim
+  a daily free tier. Could not confirm; omitted per the 16.5 rule. Revisit only
+  with provider-doc evidence.
+
+Privacy boundary (verified in current code, not assumed): write-up
+ingestion sends ONLY the pasted public write-up text (`extract_raw`
+builds one user message from `writeup_text` — no project/finding data),
+so an external free tier is fine for THIS feature specifically. The
+in-dashboard Chat is different: it reads real project/finding data
+through tools, so pointing Chat at an external free tier stays a
+separate, explicit operator decision — 16.5 wires nothing there.
+Practical caveat: Chat needs a function-calling-capable model; plain
+ingestion works on any chat model — recommend free tiers for ingestion
+first.
 
 If anything above isn't on the `PATH` when a collector tries to shell out to it, fail that one collector with a clear "install X" message in the log rather than crashing the whole scan (per the Conventions below).
 

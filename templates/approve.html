@@ -7,6 +7,14 @@
 {% if pb %}<span class="muted">[{{ pb.category }}/{{ pb.severity }} · confidence {{ pb.confidence }}]</span>{% endif %}</p>
 {% if pb %}
 <p><b>Test:</b> {{ pb.technique }}</p>
+{% if pb.steps %}
+<p><b>Steps:</b></p>
+<ol>{% for s in pb.steps %}<li>{{ s }}</li>{% endfor %}</ol>
+{% endif %}
+{% if pb.verification and (pb.verification.true_positive or pb.verification.false_positive) %}
+<p><b>Confirm as TRUE positive when:</b> {{ pb.verification.true_positive or "—" }}</p>
+<p><b>Dismiss as FALSE positive when:</b> {{ pb.verification.false_positive or "—" }}</p>
+{% endif %}
 <p><b>How:</b> <code>{{ pb.tool_hint }}</code></p>
 <p class="muted"><b>Notes:</b> {{ pb.notes }}</p>
 {% endif %}

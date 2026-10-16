@@ -1,0 +1,1295 @@
+# فهرس الدوال — مولّد آليًا
+
+للتحديث: `python scripts/update_docs.py`. للتحقق: أضف `--check`.
+
+يشمل الدوال والـmethods والدوال الداخلية والـroutes؛ أرقام السطور من النسخة الحالية.
+
+## app/__init__.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+
+## app/__main__.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+
+## app/ai_control.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `tool_schemas()` | 59 | راجع التنفيذ والـcallers في الملف. |
+| `resolve_project(name: str)` | 64 | راجع التنفيذ والـcallers في الملف. |
+| `_connection(project)` | 70 | راجع التنفيذ والـcallers في الملف. |
+| `history(project, session_id)` | 84 | راجع التنفيذ والـcallers في الملف. |
+| `save_turn(project, session_id, request_id, question, answer)` | 94 | راجع التنفيذ والـcallers في الملف. |
+| `get_action(project, action_id)` | 104 | راجع التنفيذ والـcallers في الملف. |
+| `list_actions(project)` | 119 | راجع التنفيذ والـcallers في الملف. |
+| `_finish(project, action_id, status, result)` | 128 | راجع التنفيذ والـcallers في الملف. |
+| `_launch(fn)` | 138 | راجع التنفيذ والـcallers في الملف. |
+| `ControlContext.options(self)` | 151 | راجع التنفيذ والـcallers في الملف. |
+| `ControlContext.dispatch(self, name, arguments)` | 162 | راجع التنفيذ والـcallers في الملف. |
+| `ControlContext.dispatch.work()` | 196 | راجع التنفيذ والـcallers في الملف. |
+| `ControlContext._validate(self, name, args)` | 216 | راجع التنفيذ والـcallers في الملف. |
+| `ControlContext._execute(self, name, args)` | 238 | راجع التنفيذ والـcallers في الملف. |
+| `ControlContext._check(self, match_id)` | 264 | راجع التنفيذ والـcallers في الملف. |
+
+## app/chat.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `run_conversation(question: str, project: str='', *, allow_control: bool=False, writeup: str='', source: str='operator chat message', session_id: str='', request_id: str='')` | 88 | Run a bounded tool loop; history and action authority come from server-side UI context. |
+| `run_conversation.finish(answer, error=False)` | 116 | راجع التنفيذ والـcallers في الملف. |
+
+## app/checks.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `needs_second_confirmation(playbook_id: str)` | 79 | Flag-driven (schema field on the playbook file), legacy set as fallback. |
+| `CheckResult.audit_line(self, playbook_id: str, approved_by: str)` | 112 | راجع التنفيذ والـcallers في الملف. |
+| `_now()` | 122 | راجع التنفيذ والـcallers في الملف. |
+| `_redact(text: str, secrets: list[str])` | 126 | راجع التنفيذ والـcallers في الملف. |
+| `_NoRedirect.redirect_request(self, req, fp, code, msg, headers, newurl)` | 140 | راجع التنفيذ والـcallers في الملف. |
+| `_http(method: str, url: str, headers: dict[str, str] | None=None, body: bytes | None=None, timeout: int=REQ_TIMEOUT, follow_redirects: bool=True)` | 144 | One raw HTTP request. Returns (status, lowercased headers, body head). |
+| `_http.ScopedRedirect.redirect_request(self, req, fp, code, msg, headers, newurl)` | 165 | راجع التنفيذ والـcallers في الملف. |
+| `_base_url(host: str)` | 187 | Prefer https, fall back to http. None if host is unreachable. |
+| `_tls_info(host: str, port: int=443)` | 199 | Pure-stdlib TLS handshake facts. Raises OSError/ssl.SSLError on fail. |
+| `_detection_tls_context()` | 225 | One-purpose TLS context for the weak-SSL DETECTION probe only. |
+| `_https_ports(project: Project, host: str)` | 250 | HTTPS ports live_hosts/port_scan actually saw (never just 443). |
+| `check_http_methods_xst(finding: dict, inputs: dict, project: Project)` | 283 | راجع التنفيذ والـcallers في الملف. |
+| `check_heartbleed_weak_ssl(finding: dict, inputs: dict, project: Project)` | 316 | راجع التنفيذ والـcallers في الملف. |
+| `check_shellshock_cgi(finding: dict, inputs: dict, project: Project)` | 363 | راجع التنفيذ والـcallers في الملف. |
+| `_b64url_json(segment: str)` | 401 | راجع التنفيذ والـcallers في الملف. |
+| `_b64url(obj: dict)` | 408 | راجع التنفيذ والـcallers في الملف. |
+| `check_jwt_alg_none(finding: dict, inputs: dict, project: Project)` | 413 | راجع التنفيذ والـcallers في الملف. |
+| `check_otp_rate_limit(finding: dict, inputs: dict, project: Project)` | 460 | راجع التنفيذ والـcallers في الملف. |
+| `check_timing_user_enum(finding: dict, inputs: dict, project: Project)` | 517 | راجع التنفيذ والـcallers في الملف. |
+| `check_oauth_redirect(finding: dict, inputs: dict, project: Project)` | 575 | راجع التنفيذ والـcallers في الملف. |
+| `check_session_fixation(finding: dict, inputs: dict, project: Project)` | 637 | راجع التنفيذ والـcallers في الملف. |
+| `_parse_cookies(header_value: str)` | 703 | راجع التنفيذ والـcallers في الملف. |
+| `_tag_attrs(tag: str)` | 735 | راجع التنفيذ والـcallers في الملف. |
+| `fetch_form_state(url: str, project: Project, timeout: int=15)` | 743 | GET a form page → (cookies, hidden_fields). |
+| `_cookie_header(jar: dict[str, str])` | 786 | راجع التنفيذ والـcallers في الملف. |
+| `_merge_set_cookie(jar: dict[str, str], headers: dict[str, str])` | 792 | Fold a response's Set-Cookie into the jar (names kept, values capped). |
+| `check_password_spray(finding: dict, inputs: dict, project: Project)` | 800 | Credential spray with Hard Rule 3 enforced in code, not just UI. |
+| `_looks_authenticated(code: int, headers: dict, body: str)` | 897 | Heuristic, documented as such: granted looks different from denied. |
+| `_checked_host(url: str, project: Project, finding_host: str)` | 929 | Scope-gate a check URL. Returns the hostname or raises CheckResult-shaped errors. |
+| `_run_detection_tool(finding: dict, project: Project, url: str, cmd: list[str], timeout: int, tool_name: str, install_hint: str, decide)` | 938 | Shared shell-out spine for the loud INPVAL checks. |
+| `check_sqlmap_injection(finding: dict, inputs: dict, project: Project)` | 973 | sqlmap detection-only (BEU, level 1, risk 1) against one operator URL+param. |
+| `check_sqlmap_injection.decide(out: str, host: str, timeout: int)` | 986 | راجع التنفيذ والـcallers في الملف. |
+| `check_dalfox_xss(finding: dict, inputs: dict, project: Project)` | 1015 | dalfox reflected/DOM XSS detection against one operator URL+param. |
+| `check_dalfox_xss.decide(out: str, host: str, timeout: int)` | 1027 | راجع التنفيذ والـcallers في الملف. |
+| `check_ssti_probe(finding: dict, inputs: dict, project: Project)` | 1049 | Polyglot SSTI detection with a FIXED 4-payload set (pure Python, no binary). |
+| `check_ssti_probe.send(payload: str)` | 1076 | راجع التنفيذ والـcallers في الملف. |
+| `check_commix_injection(finding: dict, inputs: dict, project: Project)` | 1124 | commix detection mode (timing/OOB confirmation only, never a shell). |
+| `check_commix_injection.decide(out: str, host: str, timeout: int)` | 1137 | راجع التنفيذ والـcallers في الملف. |
+| `check_smuggling_probe(finding: dict, inputs: dict, project: Project)` | 1160 | smuggler.py CL.TE/TE.CL detection probes (high-FP class: confirm twice). |
+| `check_smuggling_probe.decide(out: str, host: str, timeout: int)` | 1174 | راجع التنفيذ والـcallers في الملف. |
+| `_smuggler_entry()` | 1195 | Locate smuggler.py without hardcoding one operator's home layout. |
+| `needs_input(playbook_id: str)` | 1344 | راجع التنفيذ والـcallers في الملف. |
+| `is_automated(playbook_id: str)` | 1348 | راجع التنفيذ والـcallers في الملف. |
+| `_validate_inputs(playbook_id: str, inputs: dict)` | 1352 | Returns an error string, or None when inputs are acceptable. |
+| `run_check(project: Project, match_id: int, playbook_id: str, finding: dict, inputs: dict, approved_by: str)` | 1369 | Central runner: scope first, approve, execute, audit. Never raises. |
+| `_audit(project: Project, match_id: int, playbook_id: str, approved_by: str, result: CheckResult, secrets: list[str], executed: bool=True)` | 1441 | Write the audit trail. executed=False = blocked BEFORE anything ran |
+| `record_manual_verdict(project: Project, match_id: int, playbook_id: str, verdict: Verdict, note: str, approved_by: str)` | 1463 | For checks with no automation (or assisted ones the operator ran by |
+
+## app/cli.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `build_parser()` | 18 | راجع التنفيذ والـcallers في الملف. |
+| `_print_dry_run(preview: dict)` | 51 | راجع التنفيذ والـcallers في الملف. |
+| `_apply_nuclei_opts(project, args)` | 69 | Persist explicit --nuclei-dast/--no-... toggles to project_meta. |
+| `_print_suggestions(project, scan_id: int)` | 97 | راجع التنفيذ والـcallers في الملف. |
+| `main(argv: list[str] | None=None)` | 120 | راجع التنفيذ والـcallers في الملف. |
+
+## app/collectors/__init__.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+
+## app/collectors/_jsparse.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_attr_re(tag: str, attr: str)` | 26 | راجع التنفيذ والـcallers في الملف. |
+| `_attr_val(m: 're.Match')` | 40 | راجع التنفيذ والـcallers في الملف. |
+| `_clean(raw: str)` | 60 | راجع التنفيذ والـcallers في الملف. |
+| `extract_refs(text: str, page_url: str, is_js: bool)` | 67 | All outbound http(s) references in an HTML page or a JS file. |
+| `extract_refs.add(kind: str, raw: str)` | 72 | راجع التنفيذ والـcallers في الملف. |
+| `extract_secrets(text: str)` | 157 | راجع التنفيذ والـcallers في الملف. |
+| `host_of(url: str)` | 189 | راجع التنفيذ والـcallers في الملف. |
+
+## app/collectors/_shell.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `ShellResult.__post_init__(self)` | 22 | راجع التنفيذ والـcallers في الملف. |
+| `which(tool: str)` | 30 | راجع التنفيذ والـcallers في الملف. |
+| `run(cmd: list[str], timeout: int=180, cwd: Path | None=None, env: dict[str, str] | None=None, input_text: str | None=None)` | 34 | Run cmd, capturing output. Missing binary -> structured result, no raise. |
+| `run_streaming(cmd: list[str], on_line: Callable[[str], None] | None=None, timeout: int=180, cwd: Path | None=None)` | 82 | Same contract as run(), but calls on_line(line) as each stdout line |
+| `run_streaming._pump_stdout()` | 114 | راجع التنفيذ والـcallers في الملف. |
+| `run_streaming._pump_stderr()` | 126 | راجع التنفيذ والـcallers في الملف. |
+
+## app/collectors/broken_links_check.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_resolves(host: str)` | 33 | راجع التنفيذ والـcallers في الملف. |
+| `_cname_of(host: str)` | 43 | راجع التنفيذ والـcallers في الملف. |
+| `_linked_from(db_path: Path, hostname: str)` | 57 | Where was this hostname referenced? source + evidence snippet. |
+| `_already_flagged(db_path: Path, hostname: str)` | 69 | راجع التنفيذ والـcallers في الملف. |
+| `run(project: Project, workdir: Path)` | 87 | راجع التنفيذ والـcallers في الملف. |
+
+## app/collectors/cdn_bypass.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_resolve(host: str)` | 48 | راجع التنفيذ والـcallers في الملف. |
+| `_crt_sans(host: str)` | 55 | SAN hostnames from crt.sh for one host (stdlib, free). |
+| `_hakoriginfinder(host: str)` | 78 | راجع التنفيذ والـcallers في الملف. |
+| `_SNIHTTPSConnection.__init__(self, *args, sni_hostname: str | None=None, **kwargs)` | 98 | راجع التنفيذ والـcallers في الملف. |
+| `_SNIHTTPSConnection.connect(self)` | 102 | راجع التنفيذ والـcallers في الملف. |
+| `_SNIHTTPSHandler.__init__(self, sni_hostname: str, **kwargs)` | 114 | راجع التنفيذ والـcallers في الملف. |
+| `_SNIHTTPSHandler.https_open(self, req)` | 118 | راجع التنفيذ والـcallers في الملف. |
+| `_snapshot(url: str, host_header: str | None=None, sni_hostname: str | None=None)` | 126 | (status, title, content-hash) of one response. Raises on failure. |
+| `_snapshot.NoRedirect.redirect_request(self, *args, **kwargs)` | 137 | راجع التنفيذ والـcallers في الملف. |
+| `_snapshot._open(r)` | 148 | راجع التنفيذ والـcallers في الملف. |
+| `_snapshot._open(r)` | 151 | راجع التنفيذ والـcallers في الملف. |
+| `similarity(live: tuple[int, str, str], direct: tuple[int, str, str])` | 173 | 0..1 heuristic (unit-testable): title equality weighs most. |
+| `_leak_hunt(host: str, edge_ips: set[str])` | 194 | Mine CDN error pages/headers for leaked origin IPs or internal |
+| `run(project: Project, workdir: Path)` | 245 | راجع التنفيذ والـcallers في الملف. |
+
+## app/collectors/cdn_detect.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_fetch_headers(host: str)` | 58 | Returns (lowercased headers, resolved IPs). Raises on unreachable. |
+| `_from_headers(headers: dict[str, str])` | 79 | راجع التنفيذ والـcallers في الملف. |
+| `_from_rdns(host: str)` | 99 | راجع التنفيذ والـcallers في الملف. |
+| `_cloudflare_nets(workdir: Path)` | 110 | Live Cloudflare v4 list, cached per run. [] on any failure. |
+| `_in_nets(ip: str, nets: list[str])` | 135 | راجع التنفيذ والـcallers في الملف. |
+| `run(project: Project, workdir: Path)` | 151 | راجع التنفيذ والـcallers في الملف. |
+
+## app/collectors/cloud_storage_recon.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `candidate_names(root: str, subdomains: list[str])` | 58 | Target-derived bucket names (unit-testable, no I/O). |
+| `candidate_names.add(host: str, bucket: set[str])` | 67 | راجع التنفيذ والـcallers في الملف. |
+| `bucket_urls(name: str)` | 93 | (provider, url) for one bucket name across all providers/regions. |
+| `classify(status: int, body: str)` | 98 | 200-listing / private / absent — explicit S3/GCS/Azure signals. |
+| `_get(url: str)` | 117 | راجع التنفيذ والـcallers في الملف. |
+| `run(project: Project, workdir: Path)` | 132 | راجع التنفيذ والـcallers في الملف. |
+| `run.fetch(job: tuple[str, str, str])` | 152 | راجع التنفيذ والـcallers في الملف. |
+
+## app/collectors/crawler.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_pair(url, project)` | 22 | راجع التنفيذ والـcallers في الملف. |
+| `_external(engine, host, project, workdir)` | 32 | Require installed-tool scope/redirect flags; never silently use unsafe defaults. |
+| `_fetch_text(url)` | 56 | راجع التنفيذ والـcallers في الملف. |
+| `_python(host, project)` | 61 | Breadth-first crawl including sitemap locs; depth 2, pages 40, 5 req/s. |
+| `merge_results(results)` | 98 | Map (host,path) to all discovery sources, before persistence or UI events. |
+| `run(project: Project, workdir: Path, on_item=None)` | 106 | راجع التنفيذ والـcallers في الملف. |
+
+## app/collectors/dns_enum.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_via_dnsx(hosts: list[str], workdir: Path)` | 17 | راجع التنفيذ والـcallers في الملف. |
+| `_via_python(hosts: list[str])` | 46 | راجع التنفيذ والـcallers في الملف. |
+| `run(project: Project, workdir: Path)` | 65 | راجع التنفيذ والـcallers في الملف. |
+
+## app/collectors/dns_recon.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_prior_a_records(db_path: Path)` | 29 | Hostname -> A IPs from dns_enum's persisted findings (kind=dns_record). |
+| `_nameservers(root: str)` | 56 | NS hostnames for root: dnsx -ns first, dnspython fallback. |
+| `_try_axfr(ns_host: str, zone: str)` | 76 | Zone names from one nameserver, or None (refused/unreachable/error). |
+| `check_axfr(project: Project, root: str)` | 92 | راجع التنفيذ والـcallers في الملف. |
+| `asn_info(ip: str)` | 113 | ASN/org/prefix for one IP: asnmap first, else free BGPView JSON API. |
+| `ptr_sweep(ip: str, cap: int=PTR_CAP_PER_RANGE)` | 144 | /24 PTR sweep around one seen IP (bounded). Returns [(ip, ptr)]. |
+| `ptr_sweep.one(addr: str)` | 156 | راجع التنفيذ والـcallers في الملف. |
+| `_rrsets(host: str, rdtype: str)` | 170 | dnsx flag per type if present, else dnspython. [] on any failure. |
+| `_is_related(ptr: str, root: str, host: str)` | 191 | راجع التنفيذ والـcallers في الملف. |
+| `run(project: Project, workdir: Path)` | 197 | راجع التنفيذ والـcallers في الملف. |
+
+## app/collectors/favicon_cms.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `favicon_hash(content: bytes)` | 65 | Shodan-style hash. Raises ImportError without mmh3, ValueError if empty. |
+| `_get(url: str)` | 76 | راجع التنفيذ والـcallers في الملف. |
+| `detect_cms(body: str, code: int, probe_200s: list[str])` | 88 | Pure signature match (unit-testable). Returns [(product, version?)]. |
+| `run(project: Project, workdir: Path)` | 104 | راجع التنفيذ والـcallers في الملف. |
+
+## app/collectors/github_actions_audit.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_token()` | 72 | The SAME token as Phase 11's GitHub tiers — no second credential. |
+| `_gato_cmd(repo: str)` | 77 | راجع التنفيذ والـcallers في الملف. |
+| `parse_gato_output(text: str)` | 81 | Tolerant parser (unit-testable): gato stdout -> risk dicts. |
+| `_audit_repo(repo: str, token: str)` | 118 | راجع التنفيذ والـcallers في الملف. |
+| `run(project: Project, workdir: Path)` | 147 | راجع التنفيذ والـcallers في الملف. |
+
+## app/collectors/github_recon.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_api_get(path: str, token: str)` | 49 | راجع التنفيذ والـcallers في الملف. |
+| `_repo_search(root: str, token: str)` | 63 | راجع التنفيذ والـcallers في الملف. |
+| `_code_search(root: str, token: str)` | 75 | راجع التنفيذ والـcallers في الملف. |
+| `parse_gitleaks_report(data: object)` | 88 | Pure parser (unit-testable): gitleaks JSON array -> hit dicts with |
+| `_gitleaks_scan(root: str, repos: list[str], workdir: Path)` | 110 | Shallow-clone up to MAX_GITLEAKS_REPOS + gitleaks detect + noseyparker |
+| `parse_noseyparker_report(data: object)` | 169 | Pure parser (unit-testable): noseyparker JSON report -> hit dicts. |
+| `_noseyparker_scan(dest: Path, repo: str)` | 213 | Second leak-engine pass over an ALREADY-CLONED repo (never clones). |
+| `parse_repo_item(item: dict, root: str)` | 264 | Pure constructor (unit-testable): repo hit -> Finding or None. |
+| `run(project: Project, workdir: Path)` | 281 | راجع التنفيذ والـcallers في الملف. |
+
+## app/collectors/graphql_detect.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_post_json(url: str, payload: dict)` | 30 | راجع التنفيذ والـcallers في الملف. |
+| `_base_for(host: str)` | 48 | راجع التنفيذ والـcallers في الملف. |
+| `_alive_targets(project: Project)` | 60 | Probe alive hosts first; when liveness is still unknown (e.g. this |
+| `run(project: Project, workdir: Path)` | 74 | راجع التنفيذ والـcallers في الملف. |
+
+## app/collectors/js_analysis.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_is_noise(hostname: str)` | 77 | راجع التنفيذ والـcallers في الملف. |
+| `_same_root(candidate: str, root: str)` | 82 | راجع التنفيذ والـcallers في الملف. |
+| `_fetch(url: str)` | 87 | Returns (final_url, lowercased headers, body head ≤ MAX_BYTES). |
+| `_base_for(host: str, cache: dict[str, str | None])` | 100 | راجع التنفيذ والـcallers في الملف. |
+| `_katana_supported()` | 115 | Flags the installed katana actually supports, or None if absent. |
+| `_via_katana(project: Project, root: str, bases: list[tuple[str, str]])` | 129 | katana -jc -kf -fx discovery per host; None when the tier is unavailable. |
+| `_sourcemap_url(js_body: str, js_url: str)` | 175 | Matching .map URL from the trailer comment, else the sibling guess. |
+| `_sourcemap_paths(map_body: str, map_url: str)` | 194 | Original (host, path) pairs from a source-map's `sources` array. |
+| `run(project: Project, workdir: Path)` | 226 | راجع التنفيذ والـcallers في الملف. |
+| `run.host_id(hostname: str)` | 242 | راجع التنفيذ والـcallers في الملف. |
+| `run.emit_endpoint(target_host: str, url: str, via: str)` | 255 | Phase 14.1: same-root JS references are ALSO endpoint discovery. |
+| `run.record(source_host: str, ref: _jsparse.Ref)` | 285 | راجع التنفيذ والـcallers في الملف. |
+| `run.handle_response(source_host: str, url: str, headers: dict, body: str)` | 313 | راجع التنفيذ والـcallers في الملف. |
+
+## app/collectors/live_hosts.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_via_httpx(hosts: list[str], workdir: Path)` | 25 | راجع التنفيذ والـcallers في الملف. |
+| `_fetch(url: str)` | 72 | Returns (status, server_header, title). Raises OSError/ValueError on fail. |
+| `_via_python(hosts: list[str])` | 85 | راجع التنفيذ والـcallers في الملف. |
+| `run(project: Project, workdir: Path)` | 116 | راجع التنفيذ والـcallers في الملف. |
+
+## app/collectors/mail_hygiene.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_txt_all(name: str)` | 42 | All TXT strings for name (dnspython). [] on absent records; transient errors fail the collector. |
+| `grade_spf(records: list[str])` | 66 | (verdict, detail). verdict in {missing, weak, strong}. |
+| `grade_dmarc(records: list[str])` | 80 | (verdict, detail). verdict in {missing, gap, healthy}. |
+| `run(project: Project, workdir: Path)` | 94 | راجع التنفيذ والـcallers في الملف. |
+
+## app/collectors/nuclei_scan.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_opt(project: Project, key: str)` | 48 | راجع التنفيذ والـcallers في الملف. |
+| `_rate_limit(project: Project)` | 55 | Per-project nuclei -rl (meta nuclei_rate), else the conservative default. |
+| `_dast_flags()` | 66 | Pick the DAST flag the INSTALLED nuclei actually supports. |
+| `_dast_flags_from_help(help_text: str)` | 79 | راجع التنفيذ والـcallers في الملف. |
+| `_chrome_available()` | 89 | راجع التنفيذ والـcallers في الملف. |
+| `_parse_lines(text: str)` | 102 | Tolerate JSON-lines (-jsonl) and a single JSON array (-json). |
+| `_wave_cmd(targets_file: Path, out_file: Path, severities: str, extra: list[str], rate: int, legacy_json: bool=False)` | 127 | One builder for both output modes so -rl can never be dropped by a retry. |
+| `_run_wave(targets_file: Path, out_file: Path, severities: str, extra: list[str], rate: int=NUCLEI_DEFAULT_RL)` | 137 | One severity wave. Returns parsed hits (possibly partial on timeout). |
+| `_to_findings(hits: list[dict])` | 162 | راجع التنفيذ والـcallers في الملف. |
+| `_persist_wave1(project: Project, scan_id: int, hits: list[dict])` | 193 | Persist critical/high hits IMMEDIATELY so a wave-2 crash or timeout |
+| `run(project: Project, workdir: Path)` | 212 | راجع التنفيذ والـcallers في الملف. |
+
+## app/collectors/osint_dorks.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `google_link(query: str)` | 55 | راجع التنفيذ والـcallers في الملف. |
+| `run(project: Project, workdir: Path)` | 59 | راجع التنفيذ والـcallers في الملف. |
+
+## app/collectors/osint_emails.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_clean(candidates: list[str])` | 39 | راجع التنفيذ والـcallers في الملف. |
+| `_rdap_emails(root: str)` | 58 | راجع التنفيذ والـcallers في الملف. |
+| `_rdap_emails.walk(node)` | 70 | راجع التنفيذ والـcallers في الملف. |
+| `_fetch_text(url: str)` | 85 | راجع التنفيذ والـcallers في الملف. |
+| `_theharvester(root: str, workdir: Path)` | 98 | راجع التنفيذ والـcallers في الملف. |
+| `run(project: Project, workdir: Path)` | 123 | راجع التنفيذ والـcallers في الملف. |
+| `run.add(email: str, source: str)` | 133 | راجع التنفيذ والـcallers في الملف. |
+
+## app/collectors/osint_metadata.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_download(url: str, dest: Path)` | 35 | راجع التنفيذ والـcallers في الملف. |
+| `_exiftool(path: Path)` | 51 | راجع التنفيذ والـcallers في الملف. |
+| `_pypdf_meta(path: Path)` | 64 | راجع التنفيذ والـcallers في الملف. |
+| `_gps(meta: dict)` | 78 | راجع التنفيذ والـcallers في الملف. |
+| `_interesting(meta: dict)` | 87 | راجع التنفيذ والـcallers في الملف. |
+| `run(project: Project, workdir: Path)` | 97 | راجع التنفيذ والـcallers في الملف. |
+
+## app/collectors/param_discovery.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_param_names()` | 44 | راجع التنفيذ والـcallers في الملف. |
+| `_get(url: str)` | 54 | راجع التنفيذ والـcallers في الملف. |
+| `_arjun(url: str, workdir: Path, tag: str)` | 68 | Returns confirmed param names, None if arjun unusable here. |
+| `_arjun.walk(node)` | 85 | راجع التنفيذ والـcallers في الملف. |
+| `_miner(base: str, path: str, names: list[str], budget: list[int], lock: threading.Lock)` | 100 | Reflection miner, 16-way parallel. budget[0] caps probes for THIS host. |
+| `_miner.one(name: str)` | 107 | راجع التنفيذ والـcallers في الملف. |
+| `run(project: Project, workdir: Path)` | 134 | راجع التنفيذ والـcallers في الملف. |
+| `run.base_for(host: str)` | 156 | راجع التنفيذ والـcallers في الملف. |
+
+## app/collectors/port_scan.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_full_range()` | 41 | راجع التنفيذ والـcallers في الملف. |
+| `_vuln_scripts()` | 46 | راجع التنفيذ والـcallers في الملف. |
+| `_targets(project: Project)` | 51 | Alive hosts first (a dead host's filtered ports just burn timeouts). |
+| `_naabu(hosts: list[str], workdir: Path)` | 70 | Returns {host: [ports]} or None if naabu is missing. |
+| `_nmap_versions(host: str, ports: list[int])` | 99 | nmap -sV over known-open ports. Returns [(port, service, version, script_evidence)]. |
+| `_stdlib_scan(host: str)` | 136 | راجع التنفيذ والـcallers في الملف. |
+| `_stdlib_scan.probe(port: int)` | 141 | راجع التنفيذ والـcallers في الملف. |
+| `run(project: Project, workdir: Path)` | 155 | راجع التنفيذ والـcallers في الملف. |
+
+## app/collectors/saas_tool_detect.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_get(url: str)` | 97 | راجع التنفيذ والـcallers في الملف. |
+| `detect_tool(body: str, headers: dict[str, str], code: int, tool: str)` | 109 | Pure matcher (unit-testable): (matched, version?). |
+| `run(project: Project, workdir: Path)` | 132 | راجع التنفيذ والـcallers في الملف. |
+
+## app/collectors/screenshot.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_shot_flags(url: str, dest: Path)` | 33 | Pick gowitness single-shot flags by probing --help (v1 vs v2 CLI). |
+| `run(project: Project, workdir: Path)` | 44 | راجع التنفيذ والـcallers في الملف. |
+
+## app/collectors/subdomain_enum.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_deep_enabled()` | 34 | راجع التنفيذ والـcallers في الملف. |
+| `_resolve_ips(name: str)` | 38 | A records for one name. None = transient failure (unknown, keep the |
+| `_wildcard_ips(root: str)` | 65 | IPs of a certainly-nonexistent label. Non-empty = wildcard DNS; |
+| `_via_subfinder(root: str, workdir: Path, on_item=None)` | 79 | None = binary missing (caller falls back). [] = ran, found nothing. |
+| `_via_subfinder._line(line: str)` | 83 | راجع التنفيذ والـcallers في الملف. |
+| `_via_crtsh(root: str)` | 106 | Free passive fallback — Certificate Transparency, no key, no cost. |
+| `_via_alterx(names: list[str], workdir: Path)` | 130 | Permutation candidates via alterx. None = absent/unusable (skip tier). |
+| `_via_gotator(names: list[str], workdir: Path)` | 148 | Permutation candidates via gotator + built-in seed list. |
+| `_resolve_candidates(candidates: list[str], root: str, via: str)` | 169 | Keep only candidates that actually resolve (resolution IS the check). |
+| `run(project: Project, workdir: Path, on_item=None)` | 202 | راجع التنفيذ والـcallers في الملف. |
+
+## app/collectors/takeover_check.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `match_fingerprint(cname: str)` | 44 | Pure lookup (unit-testable): CNAME -> (provider, markers) or None. |
+| `resolve_cname(host: str)` | 53 | CNAME target or None (no CNAME / NXDOMAIN / timeout). Never raises. |
+| `service_gone(cname: str, markers: list[str])` | 70 | Verify the claim is dangling: NXDOMAIN on the target, or the |
+| `run(project: Project, workdir: Path)` | 100 | راجع التنفيذ والـcallers في الملف. |
+
+## app/collectors/tech_fingerprint.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_via_httpx_td(hosts: list[str], workdir: Path)` | 47 | httpx -td technology detection. None = binary missing (caller keeps |
+| `_probe(host: str)` | 88 | Returns (headers dict, body head). Raises OSError/ValueError on fail. |
+| `run(project: Project, workdir: Path)` | 108 | راجع التنفيذ والـcallers في الملف. |
+
+## app/collectors/waf_detect.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_via_wafw00f(host: str)` | 37 | WAF name, 'no-waf', or None if binary missing. |
+| `_via_python(host: str)` | 53 | راجع التنفيذ والـcallers في الملف. |
+| `run(project: Project, workdir: Path)` | 75 | راجع التنفيذ والـcallers في الملف. |
+
+## app/collectors/wayback_urls.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_same_root(host: str, root: str)` | 31 | راجع التنفيذ والـcallers في الملف. |
+| `split_url(url: str)` | 36 | Absolute URL -> (host, path) or None when unusable. |
+| `_via_waymore(host: str, workdir: Path)` | 50 | Wayback+OTX+CommonCrawl. None = missing/failed (fall through). |
+| `_via_waybackurls(host: str)` | 70 | راجع التنفيذ والـcallers في الملف. |
+| `_via_cdx(host: str)` | 80 | Direct CDX API (stdlib). [] on any failure — the always-works tier. |
+| `run(project: Project, workdir: Path)` | 101 | راجع التنفيذ والـcallers في الملف. |
+
+## app/config.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+
+## app/db.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `ensure_scan_checkpoints_started(db_path: Path)` | 144 | Guarded ALTER for pre-Phase-10 project DBs (same pattern as the |
+| `now_iso()` | 163 | راجع التنفيذ والـcallers في الملف. |
+| `get_conn(db_path: Path)` | 167 | راجع التنفيذ والـcallers في الملف. |
+| `init_project_db(db_path: Path)` | 173 | راجع التنفيذ والـcallers في الملف. |
+| `set_meta(db_path: Path, key: str, value: str)` | 184 | راجع التنفيذ والـcallers في الملف. |
+| `create_scan(db_path: Path)` | 197 | راجع التنفيذ والـcallers في الملف. |
+| `finish_scan(db_path: Path, scan_id: int, status: str)` | 209 | راجع التنفيذ والـcallers في الملف. |
+| `upsert_host(db_path: Path, hostname: str, parent_domain: str, scan_id: int, is_root: bool=False, status: str | None=None)` | 221 | راجع التنفيذ والـcallers في الملف. |
+| `set_host_status(db_path: Path, hostname: str, status: str, scan_id: int)` | 263 | راجع التنفيذ والـcallers في الملف. |
+| `list_hostnames(db_path: Path)` | 275 | راجع التنفيذ والـcallers في الملف. |
+| `add_endpoint(db_path: Path, host_id: int, path: str, scan_id: int, source: str | None=None, method: str | None=None)` | 289 | راجع التنفيذ والـcallers في الملف. |
+| `add_tech(db_path: Path, host_id: int, software_name: str, version: str | None, source: str | None)` | 328 | راجع التنفيذ والـcallers في الملف. |
+| `add_finding(db_path: Path, scan_id: int, host_id: int, endpoint_id: int | None, category: str, kind: str, value: str, raw_json: str | None)` | 348 | راجع التنفيذ والـcallers في الملف. |
+| `count_table(db_path: Path, table: str)` | 403 | راجع التنفيذ والـcallers في الملف. |
+| `tech_rows_for_test(db_path: Path)` | 417 | Small helper used by manual verification, not by scans. |
+| `get_scan_findings(db_path: Path, scan_id: int)` | 430 | All findings of one scan, with hostname + endpoint path joined in. |
+| `add_match(db_path: Path, finding_id: int, playbook_id: str, status: str, result: str | None=None, approved_by: str | None=None)` | 447 | راجع التنفيذ والـcallers في الملف. |
+| `get_suggestions_for_scan(db_path: Path, scan_id: int)` | 472 | Suggested matches of one scan, for CLI/terminal display (Phase 2). |
+| `get_meta(db_path: Path, key: str)` | 492 | راجع التنفيذ والـcallers في الملف. |
+| `list_scans(db_path: Path, limit: int=50)` | 503 | راجع التنفيذ والـcallers في الملف. |
+| `get_scan(db_path: Path, scan_id: int)` | 515 | راجع التنفيذ والـcallers في الملف. |
+| `get_finding(db_path: Path, finding_id: int)` | 527 | راجع التنفيذ والـcallers في الملف. |
+| `query_findings(db_path: Path, category: str | None=None, kind: str | None=None, scan_id: int | None=None, q: str | None=None, limit: int=500)` | 543 | راجع التنفيذ والـcallers في الملف. |
+| `list_endpoints_for_host(db_path: Path, hostname: str)` | 579 | راجع التنفيذ والـcallers في الملف. |
+| `list_endpoints_for_scan(db_path: Path, scan_id: int)` | 593 | Endpoints first seen in one scan (for the live-scan tabs). |
+| `list_matches(db_path: Path, status: str | None=None)` | 608 | راجع التنفيذ والـcallers في الملف. |
+| `get_match(db_path: Path, match_id: int)` | 629 | راجع التنفيذ والـcallers في الملف. |
+| `set_match_approved(db_path: Path, match_id: int, approved_by: str)` | 649 | راجع التنفيذ والـcallers في الملف. |
+| `set_match_rejected(db_path: Path, match_id: int, approved_by: str)` | 662 | راجع التنفيذ والـcallers في الملف. |
+| `set_match_executed(db_path: Path, match_id: int, result: str)` | 675 | راجع التنفيذ والـcallers في الملف. |
+| `append_match_note(db_path: Path, match_id: int, note: str)` | 687 | Append to result WITHOUT changing status — for blocked (never-ran) checks. |
+| `_ensure_skill_tables(db_path: Path)` | 705 | New tables (IF NOT EXISTS via SCHEMA on init) + guarded ALTER for the |
+| `bump_playbook_stat(db_path: Path, playbook_id: str, tech_key: str, field: str)` | 742 | Increment one counter (only on real transitions — never on render). |
+| `get_playbook_stats(db_path: Path, playbook_id: str)` | 762 | tech_key -> {suggested, executed, confirmed, rejected} for one playbook. |
+| `get_all_playbook_stats(db_path: Path)` | 775 | One query for the matcher: (playbook_id, tech_key) -> counts. |
+| `add_playbook_experience(db_path: Path, playbook_id: str, tech: str, marker: str)` | 788 | Fingerprint from a CONFIRMED check (marker already redacted + capped). |
+| `set_match_tech_snapshot(db_path: Path, match_id: int, snapshot: str)` | 811 | راجع التنفيذ والـcallers في الملف. |
+| `prior_executions(db_path: Path, hostname: str, playbook_id: str)` | 822 | Executed rows for one host×playbook (verdict lives in the audit text). |
+| `match_exists(db_path: Path, finding_id: int, playbook_id: str)` | 837 | True when a match row already exists (keeps suggested++ idempotent). |
+| `_ensure_fuzz_columns(db_path: Path)` | 867 | Guarded ALTERs for pre-Phase-12 fuzz tables (same pattern as |
+| `_ensure_presets(db_path: Path)` | 903 | راجع التنفيذ والـcallers في الملف. |
+| `create_preset(db_path: Path, name: str, target_template: str, mode: str, lists1: list[str], lists2: list[str] | None, rate: int, recursion_depth: int=2, content_check: str | None=None, options: dict | None=None)` | 912 | راجع التنفيذ والـcallers في الملف. |
+| `list_presets(db_path: Path)` | 955 | راجع التنفيذ والـcallers في الملف. |
+| `get_preset(db_path: Path, preset_id: int)` | 965 | راجع التنفيذ والـcallers في الملف. |
+| `delete_preset(db_path: Path, preset_id: int)` | 976 | راجع التنفيذ والـcallers في الملف. |
+| `tech_for_host(db_path: Path, hostname: str)` | 987 | Tech rows of one host — checks cross-reference these (e.g. OpenSSL). |
+| `current_scan_id(db_path: Path)` | 1004 | راجع التنفيذ والـcallers في الملف. |
+| `list_endpoints(db_path: Path, limit: int=300)` | 1017 | راجع التنفيذ والـcallers في الملف. |
+| `upsert_unconfirmed_host(db_path: Path, hostname: str, scan_id: int | None)` | 1030 | Hard Rule 6: off-domain references become 'unknown' hosts, never silent. |
+| `add_relationship(db_path: Path, source_host_id: int, target_host_id: int | None, kind: str, evidence: str | None, scan_id: int | None)` | 1053 | One edge. Returns None when this exact edge already exists for the scan. |
+| `list_relationships(db_path: Path)` | 1092 | راجع التنفيذ والـcallers في الملف. |
+| `host_finding_summary(db_path: Path)` | 1109 | One row per host: status + finding count per WSTG category (for graph). |
+| `create_fuzz_job(db_path: Path, target: str, mode: str, keyword1: str, keyword2: str | None, lists_1: list[str], lists_2: list[str] | None, rate: int, approved_by: str, recursion_depth: int=2, content_check: str | None=None, options: dict | None=None)` | 1134 | راجع التنفيذ والـcallers في الملف. |
+| `get_fuzz_job(db_path: Path, job_id: int)` | 1163 | راجع التنفيذ والـcallers في الملف. |
+| `list_fuzz_jobs(db_path: Path, limit: int=50)` | 1173 | راجع التنفيذ والـcallers في الملف. |
+| `finish_fuzz_job(db_path: Path, job_id: int, status: str, engine: str, hits: int, suggestions: int)` | 1182 | راجع التنفيذ والـcallers في الملف. |
+| `mark_checkpoint_done(db_path: Path, scan_id: int, collector_name: str)` | 1198 | راجع التنفيذ والـcallers في الملف. |
+| `checkpoint_done(db_path: Path, scan_id: int)` | 1213 | راجع التنفيذ والـcallers في الملف. |
+| `mark_checkpoint_started(db_path: Path, scan_id: int, collector_name: str)` | 1224 | Record started_at when a tier is submitted. Refreshes the timestamp on |
+| `collector_duration_estimate(db_path: Path, collector_name: str)` | 1254 | Average seconds for one collector over the SAME project's last 5 |
+| `mark_checkpoint_result(db_path: Path, scan_id: int, collector_name: str, status: str)` | 1279 | Record done/partial/failed without claiming incomplete collectors succeeded. |
+
+## app/diff.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_key(f: dict)` | 23 | راجع التنفيذ والـcallers في الملف. |
+| `diff_findings(previous: list[dict], latest: list[dict])` | 51 | Pure comparison. Returns {"new": [...], "changed": [...], "gone": [...]}, |
+| `diff_scans(db_path: Path, scan_a: int, scan_b: int, record: bool=True)` | 67 | Diff two scans of one project; optionally log rows to scan_diffs. |
+| `last_two_scans(db_path: Path)` | 99 | راجع التنفيذ والـcallers في الملف. |
+
+## app/encoder.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_check_size(text: str)` | 47 | راجع التنفيذ والـcallers في الملف. |
+| `_parse_key(key: str | None)` | 57 | راجع التنفيذ والـcallers في الملف. |
+| `url_encode(text: str)` | 72 | راجع التنفيذ والـcallers في الملف. |
+| `url_decode(text: str)` | 76 | راجع التنفيذ والـcallers في الملف. |
+| `form_encode(text: str)` | 80 | راجع التنفيذ والـcallers في الملف. |
+| `form_decode(text: str)` | 84 | راجع التنفيذ والـcallers في الملف. |
+| `double_url_encode(text: str)` | 88 | راجع التنفيذ والـcallers في الملف. |
+| `double_url_decode(text: str)` | 92 | راجع التنفيذ والـcallers في الملف. |
+| `html_encode(text: str)` | 96 | راجع التنفيذ والـcallers في الملف. |
+| `html_decode(text: str)` | 100 | راجع التنفيذ والـcallers في الملف. |
+| `base64_encode(text: str)` | 104 | راجع التنفيذ والـcallers في الملف. |
+| `base64_decode(text: str)` | 108 | راجع التنفيذ والـcallers في الملف. |
+| `base64url_encode(text: str)` | 116 | راجع التنفيذ والـcallers في الملف. |
+| `base64url_decode(text: str)` | 120 | راجع التنفيذ والـcallers في الملف. |
+| `hex_encode(text: str)` | 129 | راجع التنفيذ والـcallers في الملف. |
+| `hex_decode(text: str)` | 133 | راجع التنفيذ والـcallers في الملف. |
+| `rot13_encode(text: str)` | 143 | راجع التنفيذ والـcallers في الملف. |
+| `unicode_encode(text: str)` | 153 | راجع التنفيذ والـcallers في الملف. |
+| `unicode_decode(text: str)` | 165 | راجع التنفيذ والـcallers في الملف. |
+| `unicode_decode._one(match: re.Match)` | 170 | راجع التنفيذ والـcallers في الملف. |
+| `utf16le_b64_encode(text: str)` | 180 | PowerShell ``-EncodedCommand`` style: UTF-16LE bytes, then base64. |
+| `utf16le_b64_decode(text: str)` | 185 | راجع التنفيذ والـcallers في الملف. |
+| `gzip_b64_encode(text: str)` | 193 | راجع التنفيذ والـcallers في الملف. |
+| `gzip_b64_decode(text: str)` | 197 | راجع التنفيذ والـcallers في الملف. |
+| `xor_encode(text: str, key: str | None=None)` | 221 | راجع التنفيذ والـcallers في الملف. |
+| `xor_decode(text: str, key: str | None=None)` | 226 | راجع التنفيذ والـcallers في الملف. |
+| `jwt_decode(token: str)` | 236 | Inspect a JWT header/payload without verifying anything. |
+| `b64url_json(segment: str)` | 257 | Lenient base64url-JSON reader for check helpers; None when undecodable. |
+| `b64url_object(obj: dict)` | 266 | راجع التنفيذ والـcallers في الملف. |
+| `_is_textual(decoded: str)` | 275 | Keep decodes that look like text; binary garbage cannot hold a secret match. |
+| `embedded_decodes(text: str, limit: int=20)` | 284 | Decode base64/hex-looking substrings embedded in a larger body. |
+| `decoded_variants(text: str)` | 337 | Decode layers an operator (or attacker) may have stacked, bounded. |
+| `list_codecs()` | 373 | راجع التنفيذ والـcallers في الملف. |
+| `convert(codec: str, text: str, direction: str='encode', key: str | None=None)` | 405 | One dispatch for UI/CLI/API; raises ValueError on bad codec or input. |
+| `main(argv: list[str] | None=None)` | 426 | راجع التنفيذ والـcallers في الملف. |
+
+## app/evidence.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_json(value)` | 16 | راجع التنفيذ والـcallers في الملف. |
+| `capture_environment(rundir: Path, settings: dict)` | 20 | Capture source fingerprints at execution time, without reading credentials. |
+| `export_bundle(project, scan_id: int, output: Path)` | 31 | Export one consistent DB snapshot; never copy unrelated project data or secrets. |
+| `export_bundle.rows(sql)` | 39 | راجع التنفيذ والـcallers في الملف. |
+| `verify_bundle(path: Path)` | 79 | Verify every member in-place without extraction; reject extras and duplicates. |
+| `main()` | 98 | راجع التنفيذ والـcallers في الملف. |
+
+## app/fuzzer/__init__.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+
+## app/fuzzer/runner.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_valid_proxy(proxy: str)` | 76 | راجع التنفيذ والـcallers في الملف. |
+| `parse_headers(text: str)` | 85 | Parse "Name: value" lines. Raises ValueError on malformed lines. |
+| `_filter_ints(text: str)` | 105 | راجع التنفيذ والـcallers في الملف. |
+| `_form_options(method: str, post_data: str, headers_text: str, proxy: str, filter_sizes: str, filter_words: str, calibrate_flag)` | 117 | Validate dashboard form fields into start_job()/preset options. |
+| `_job_options(job: dict)` | 138 | Validated options for one job row; legacy rows get defaults. |
+| `ffuf_available()` | 165 | راجع التنفيذ والـcallers في الملف. |
+| `_now()` | 169 | راجع التنفيذ والـcallers في الملف. |
+| `target_host(target_url: str)` | 173 | راجع التنفيذ والـcallers في الملف. |
+| `RateLimiter.__init__(self, rate: float)` | 186 | راجع التنفيذ والـcallers في الملف. |
+| `RateLimiter.wait(self)` | 191 | راجع التنفيذ والـcallers في الملف. |
+| `_probe_one(url: str, timeout: int=15, method: str='GET', data: bytes | None=None, headers: dict | None=None, proxy: str='')` | 200 | One request. Returns (status, body_len, word_count); (-1, 0, 0) on failure. |
+| `_python_fuzz(target: str, keyword: str, words: list[str], rate: float, job_dir: Path, on_event: ProgressFn | None, options: dict | None=None)` | 221 | Single-position fallback prober (ffuf missing). Returns hit dicts. |
+| `_python_fuzz.probe(word: str)` | 241 | راجع التنفيذ والـcallers في الملف. |
+| `_python_fuzz.one(word: str)` | 261 | راجع التنفيذ والـcallers في الملف. |
+| `_audit_cmd(job_dir: Path, cmd: list[str])` | 289 | Audit the ffuf command with secret-bearing values masked. |
+| `_ffuf_cmd(target: str, pairs: list[tuple[Path, str]], rate: float, job_dir: Path, recursion_depth: int, options: dict, full: bool=True, legacy: bool=False)` | 320 | Build the ffuf command. full=False drops the version-sensitive |
+| `_ffuf_fuzz(target: str, pairs: list[tuple[Path, str]], rate: float, job_dir: Path, on_event: ProgressFn | None, recursion_depth: int=DEFAULT_RECURSION_DEPTH, options: dict | None=None)` | 353 | ffuf run. pairs = [(merged_wordlist, KEYWORD)]. Returns hit dicts. |
+| `_lfi_filter(hits: list[dict], job_dir: Path, rate: int=DEFAULT_RATE)` | 428 | Keep only hits whose response body carries a traversal signature. |
+| `_job_dir(project, job_id: int)` | 470 | راجع التنفيذ والـcallers في الملف. |
+| `_audit(job_dir: Path, line: str)` | 476 | راجع التنفيذ والـcallers في الملف. |
+| `start_job(project, target_url: str, mode: str, lists_1: list[str], lists_2: list[str] | None, rate: int, approved_by: str, recursion_depth: int=DEFAULT_RECURSION_DEPTH, content_check: str | None=None, method: str='GET', post_data: str='', headers: dict | None=None, proxy: str='', calibrate: bool=True, filter_sizes: list[int] | None=None, filter_words: list[int] | None=None)` | 481 | Reserve + prepare a job (fast). Raises on scope refusal / bad input. |
+| `_run_job(project, job_id: int, on_event: ProgressFn | None=None)` | 581 | Execute a prepared job to completion. Never raises (records failed). |
+| `_record_hits(project, job: dict, hits: list[dict], engine: str)` | 672 | Persist hits as findings + run the playbook engine over them. |
+| `_auto_bases(project)` | 749 | Reachable base URLs for AUTO jobs: alive hosts first, https preferred. |
+| `run_auto_fuzz(project, approved_by: str, mode: str='full', preset_ids: list[int] | None=None, rate: int=DEFAULT_RATE, on_event: ProgressFn | None=None)` | 778 | Fuzz phase that runs itself after recon. Never raises. |
+| `run_lfi_sweep(project, approved_by: str, rate: int=DEFAULT_RATE, on_event: ProgressFn | None=None)` | 868 | Built-in "LFI sweep" Saved Mode: one single-position job per |
+| `run_lfi_sweep.base_for(host: str)` | 890 | راجع التنفيذ والـcallers في الملف. |
+| `run_job(project, job_id: int, on_event=None)` | 939 | Use parent scan identity or a dedicated scan for standalone fuzzing. |
+
+## app/fuzzer/words.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `list_wordlists()` | 23 | {class: [{name, path, lines}]} — unreadable files are skipped, not fatal. |
+| `resolve(names: list[str])` | 44 | Validate operator-chosen names (must stay inside wordlists/). |
+| `merge(paths: list[Path], dest: Path, cap: int=200000)` | 60 | Merge + dedupe (sort -u equivalent) into dest. Returns word count. |
+
+## app/ingestion/__init__.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+
+## app/ingestion/extractor.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `read_text_source(text: str)` | 43 | راجع التنفيذ والـcallers في الملف. |
+| `read_upload(filename: str, data: bytes)` | 54 | راجع التنفيذ والـcallers في الملف. |
+| `_docx_to_text(data: bytes)` | 84 | Minimal .docx -> text via stdlib (word/document.xml paragraphs). |
+| `read_url(url: str)` | 101 | راجع التنفيذ والـcallers في الملف. |
+| `_html_to_text(body: str)` | 123 | راجع التنفيذ والـcallers في الملف. |
+| `_strip_fences(text: str)` | 130 | راجع التنفيذ والـcallers في الملف. |
+| `extract_raw(writeup_text: str)` | 136 | LLM call only. Returns the stripped model output. |
+| `parse_model_output(raw: str)` | 148 | YAML -> validated Playbook. Raises ValueError / ValidationError — |
+| `extract(writeup_text: str)` | 160 | LLM extraction -> (validated Playbook, raw model output). |
+| `playbook_to_yaml(pb: Playbook)` | 166 | راجع التنفيذ والـcallers في الملف. |
+| `save_playbook(data: dict, overwrite: bool=False)` | 171 | Validate + write playbooks/<id>.yaml. Returns the path. |
+| `extract_many(writeup_text: str)` | 192 | Extract up to eight validated methodologies; source content has no tool authority. |
+| `_technique_key(pb: Playbook)` | 230 | راجع التنفيذ والـcallers في الملف. |
+| `import_writeup(writeup_text: str, source: str)` | 236 | Save validated new methods with provenance, never overwrite existing playbooks. |
+
+## app/ingestion/miners.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_kebab(text: str, prefix: str, limit: int=80)` | 50 | راجع التنفيذ والـcallers في الملف. |
+| `_clean_lines(lines: list[str], cap: int=20)` | 56 | Keep non-weapon lines (capped); return (kept, dropped_count). |
+| `assert_clean(pb: Playbook)` | 74 | Sanitization gate: no weapon pattern in any human-facing body field. |
+| `_matcher_signal(template: dict)` | 87 | Human-readable summary of a nuclei template's own matchers (capped). |
+| `mine_nuclei_template(path: Path)` | 112 | One nuclei template file -> draft Playbook, or None (skip quietly). |
+| `_category_from_tags(tags)` | 159 | راجع التنفيذ والـcallers في الملف. |
+| `_markdown_sections(text: str)` | 178 | راجع التنفيذ والـcallers في الملف. |
+| `_section_body(sections: list[tuple[str, str]], *wants: str, max_lines: int=40)` | 192 | راجع التنفيذ والـcallers في الملف. |
+| `mine_wstg_chapter(path: Path, base_url: str='')` | 203 | One WSTG markdown chapter -> draft Playbook, or None. |
+| `mine_markdown_dir(root: Path, prefix: str, base_url: str='')` | 244 | Generic markdown miner (HackTricks/PayloadsAllTheThings-style repos). |
+| `default_templates_dir()` | 290 | راجع التنفيذ والـcallers في الملف. |
+| `write_drafts(playbooks: list[Playbook], drafts_dir: Path)` | 295 | Idempotent draft write: filename-keyed; identical bytes skipped. |
+| `main(argv: list[str] | None=None)` | 327 | راجع التنفيذ والـcallers في الملف. |
+
+## app/ingestion/offline.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_is_weapon(text: str)` | 89 | Name of the first denylist family matching, else None. |
+| `_sections(text: str)` | 97 | Split into (heading, body) by markdown/underline headings. |
+| `_body_lines(body: str)` | 118 | راجع التنفيذ والـcallers في الملف. |
+| `_extract_steps(text: str)` | 122 | Steps from test-section lines (bullets preferred, then any line). |
+| `_extract_steps.take(lines: list[str])` | 131 | راجع التنفيذ والـcallers في الملف. |
+| `_extract_hint(text: str)` | 160 | First fenced/indented code block that is NOT weapon content. |
+| `_classify(text: str)` | 179 | WSTG category by keyword hits (deterministic fixed order). |
+| `_indicator(text: str)` | 188 | First URL, header token, or quoted error string — else head excerpt. |
+| `_indicator.line_of(pos: int)` | 198 | راجع التنفيذ والـcallers في الملف. |
+| `_slug(text: str)` | 214 | راجع التنفيذ والـcallers في الملف. |
+| `extract_offline(writeup_text: str)` | 221 | Deterministic parse -> (unstamped Playbook draft, report). |
+
+## app/ingestion/prompts.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+
+## app/llm.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `is_configured()` | 41 | راجع التنفيذ والـcallers في الملف. |
+| `describe()` | 45 | Safe-to-display config summary (key never exposed). |
+| `chat(messages: list[dict], temperature: float=0.2, max_tokens: int=2000, timeout: int=120)` | 53 | One OpenAI-compatible chat call. Returns the assistant text. |
+| `chat_with_tools(messages: list[dict], tools: list[dict] | None, temperature: float=0.2, max_tokens: int=2000, timeout: int=120)` | 64 | Chat call with optional OpenAI-style function tools. |
+
+## app/mcp_server.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_call(fn, *args, **kwargs)` | 25 | Run a read-only tool, returning errors as data (not tracebacks). |
+| `list_projects()` | 40 | List all projects with target, scan count, finding count, last scan. |
+| `get_project_summary(project: str)` | 46 | One-project overview: counts, hosts by status, tech stack, recent scans. |
+| `query_findings(project: str, category: Optional[str]=None, kind: Optional[str]=None, scan_id: Optional[int]=None, q: Optional[str]=None, limit: int=50)` | 52 | Search a project's findings by WSTG category, kind, scan id, or text. |
+| `query_playbooks(query: Optional[str]=None, category: Optional[str]=None)` | 61 | Search the operator's playbook library by text and/or WSTG category. |
+| `get_graph(project: str)` | 68 | Attack-surface graph: hosts (status + worst category) and relationships. |
+| `search_exploits(software: str, version: Optional[str]=None)` | 74 | Known exploits/CVEs for software. Offline-first, read-only. |
+| `get_watchlist_summary()` | 80 | Global watchlist: tracked fingerprints + unacknowledged alerts (KEV first). |
+| `get_diff(project: str, scan_a: Optional[int]=None, scan_b: Optional[int]=None)` | 86 | NEW / CHANGED / GONE findings between two scans (defaults: last two). |
+
+## app/models.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `Finding.model_post_init(self, __context=None)` | 41 | راجع التنفيذ والـcallers في الملف. |
+
+## app/normalize.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `endpoint_path(value: str)` | 6 | راجع التنفيذ والـcallers في الملف. |
+| `endpoint_path.decode(match)` | 9 | راجع التنفيذ والـcallers في الملف. |
+| `software_version(value: str)` | 15 | راجع التنفيذ والـcallers في الملف. |
+
+## app/notify.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_url()` | 21 | راجع التنفيذ والـcallers في الملف. |
+| `_events()` | 25 | راجع التنفيذ والـcallers في الملف. |
+| `is_configured()` | 30 | راجع التنفيذ والـcallers في الملف. |
+| `wants(event: str)` | 34 | راجع التنفيذ والـcallers في الملف. |
+| `send(event: str, text: str, extra: dict | None=None)` | 38 | POST {"event", "text", ...extra}. Returns True if delivered. |
+| `alert_summary(project: str, kev: int, unack: int)` | 59 | راجع التنفيذ والـcallers في الملف. |
+
+## app/playbook_engine.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `Playbook._kebab(cls, v: str)` | 137 | راجع التنفيذ والـcallers في الملف. |
+| `Playbook._wstg(cls, v: str)` | 144 | راجع التنفيذ والـcallers في الملف. |
+| `Playbook._steps_capped(cls, v: Optional[list[str]])` | 151 | راجع التنفيذ والـcallers في الملف. |
+| `Playbook._refs_http(cls, v: list[str])` | 164 | راجع التنفيذ والـcallers في الملف. |
+| `Playbook._exclude_capped(cls, v: list[str])` | 178 | راجع التنفيذ والـcallers في الملف. |
+| `Playbook._body_present(self)` | 185 | راجع التنفيذ والـcallers في الملف. |
+| `keywords_of(text: str | None)` | 203 | راجع التنفيذ والـcallers في الملف. |
+| `_main_tokens(finding: dict)` | 217 | Token set of the finding's MAIN fields (never raw_json). |
+| `_host_tech_names(tech: list | str | None)` | 229 | Tokenize host tech_stack software names with the matcher tokenizer. |
+| `_applies(playbook: Playbook, kind: str, tech)` | 241 | 16.1 hard filter. True = may fire; False = score 0, no suggestion. |
+| `_excluded(playbook: Playbook, main_tokens: set[str])` | 268 | 16.1 negative triggers. Returns the killing entry or None. |
+| `_suppressed(playbook: Playbook, finding: dict)` | 282 | راجع التنفيذ والـcallers في الملف. |
+| `_suppressed_tok(playbook: Playbook, kind: str, tech, main_tokens: set[str])` | 288 | Suppression with precomputed tokens (16.4 token cache path). |
+| `tech_key(kind: str, tech_names)` | 301 | Stats bucket for one finding: <kind>::<first-software-or-unknown>. |
+| `tech_signature(tech_names)` | 315 | Lowercase sorted 'name version' tokens for dedup snapshots (≤500). |
+| `host_tech_names(db_path: Path, hostname: str)` | 330 | Software names for one host (for stats keys + snapshots). |
+| `tech_snapshot_for(db_path: Path, hostname: str)` | 340 | Dedup snapshot: full name+version rows (never names-only — the |
+| `success_prior(confirmed: int, executed: int)` | 350 | Beta-mean prior. Small-sample sensitivity is EXPECTED (documented in |
+| `effective_tier(yaml_tier: str, overall: dict | None)` | 356 | max(YAML floor, stats-derived tier) — pure computation, zero writes. |
+| `record_suggested(db_path: Path, playbook_id: str, kind: str, tech_names)` | 369 | suggested++ on overall + tech-specific rows (called per suggestion). |
+| `record_executed(db_path: Path, playbook_id: str, kind: str, tech_names, verdict: str, redacted_evidence: str)` | 380 | executed++ (+confirmed++ + experience on confirmed). Call with the |
+| `record_rejected(db_path: Path, playbook_id: str, kind: str, tech_names)` | 399 | rejected++ on overall + tech-specific rows (called per rejection). |
+| `_deduped(project: Project, hostname: str, playbook_id: str)` | 410 | True when a prior CONFIRMED/NOT_FOUND execution covers current tech. |
+| `exclude_prompt_for(project: Project, match: dict)` | 432 | Pattern proposal when (playbook × tech/kind) was rejected 3x, else None. |
+| `match_score(playbook: Playbook, finding: dict)` | 450 | راجع التنفيذ والـcallers في الملف. |
+| `_score_with(playbook: Playbook, kind: str, tech, ind_kws: list[str], ctx_kws: list[str], main_tokens: set[str], json_tokens: set[str])` | 462 | Score with precomputed keywords + token sets (16.4: match_all |
+| `_score_with.weight(kws: list[str], field_weight: float)` | 472 | راجع التنفيذ والـcallers في الملف. |
+| `_load_one(path: Path)` | 488 | Returns (playbook, None) on success or (None, error message). |
+| `load_playbooks(playbooks_dir: Path | None=None)` | 513 | Hot-reload: read every *.yaml fresh. Invalid files are skipped + warned. |
+| `_library_dirs(base: Path | None=None)` | 521 | Library dirs in load order. Explicit base = that dir only (tests); |
+| `load_playbooks_with_errors(playbooks_dir: Path | None=None)` | 529 | Like load_playbooks, but also returns [(filename, error)] for bad files |
+| `host_tech_map(db_path: Path, hostnames)` | 557 | hostname(lower) -> [software names] for applies_to filtering. |
+| `match_all(playbooks: list[Playbook], findings: list[dict], tech_map: dict[str, list[str]] | None=None, stats: dict[tuple[str, str], dict] | None=None)` | 576 | Match with optional per-host tech (applies_to) and priors (16.2). |
+| `_prior_for(stats: dict[tuple[str, str], dict] | None, playbook_id: str, kind: str, tech: list[str] | None)` | 635 | (prior, note). Tech-specific row wins, else overall, else neutral. |
+| `match_and_record(project: Project, scan_id: int, playbooks_dir: Path | None=None)` | 652 | Load (hot), match this scan's findings, record status='suggested' rows. |
+| `find_playbook_file(playbook_id: str)` | 709 | Locate the YAML file behind an id across both library dirs. |
+| `append_exclude_pattern(playbook_id: str, pattern: str)` | 727 | 16.2 negative memory: THE ONLY runtime YAML-write path in Udjat. |
+
+## app/report.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `build_report(project)` | 20 | Assemble everything worth reporting. Read-only, never raises. |
+| `to_markdown(rep: dict)` | 75 | Render the report dict as Markdown. |
+
+## app/runtime.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `ProjectLock.__init__(self, directory)` | 17 | راجع التنفيذ والـcallers في الملف. |
+| `ProjectLock.__enter__(self)` | 23 | راجع التنفيذ والـcallers في الملف. |
+| `ProjectLock.__exit__(self, *args)` | 54 | راجع التنفيذ والـcallers في الملف. |
+| `project_lock(path)` | 69 | راجع التنفيذ والـcallers في الملف. |
+| `run_context(project, scan_id=None, scope_lines=None)` | 74 | راجع التنفيذ والـcallers في الملف. |
+| `mark_outcome(status, reason)` | 83 | راجع التنفيذ والـcallers في الملف. |
+
+## app/scan.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_all_deps()` | 204 | راجع التنفيذ والـcallers في الملف. |
+| `plan_tiers(collector_names: list[str], include_subdomains: bool=True)` | 210 | Topological batches (Kahn's algorithm) over the dependency graph. |
+| `estimate_scan(db_path=None, collector_names: list[str] | None=None)` | 246 | Per-collector seconds (history else seed), tier ETAs (slowest per tier), |
+| `dry_run(target_input: str='', project=None, collector_names: list[str] | None=None, profile: str='balanced')` | 273 | Osmedeus-style preview: resolve scope, tier plan, binaries, ETA. |
+| `parse_target_input(raw: str)` | 334 | Understand one operator input: domain, URL, IP, or CIDR. |
+| `_check_domain(host: str)` | 430 | راجع التنفيذ والـcallers في الملف. |
+| `_emit(on_progress: ProgressFn | None, name: str, state: str, info: dict | None=None)` | 444 | راجع التنفيذ والـcallers في الملف. |
+| `sanitize_name(target: str)` | 454 | راجع التنفيذ والـcallers في الملف. |
+| `parent_domain_of(hostname: str, root: str)` | 465 | راجع التنفيذ والـcallers في الملف. |
+| `ensure_project(target: str, name: str | None=None)` | 473 | راجع التنفيذ والـcallers في الملف. |
+| `_persist(project: Project, scan_id: int, findings: list[Finding])` | 506 | راجع التنفيذ والـcallers في الملف. |
+| `_run_scan(project: Project, collector_names: list[str] | None=None, workdir: Path | None=None, on_progress: ProgressFn | None=None, scan_id: int | None=None, max_workers: int=4, include_subdomains: bool=True)` | 542 | راجع التنفيذ والـcallers في الملف. |
+| `_run_scan._one(cname: str)` | 618 | راجع التنفيذ والـcallers في الملف. |
+| `run_scan(project, collector_names=None, workdir=None, on_progress=None, scan_id=None, max_workers=4, include_subdomains=True, scope_lines=None)` | 722 | Serialize each project across callers; independent collectors run concurrently. |
+
+## app/scheduler.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `get_schedule(db_path: Path)` | 32 | راجع التنفيذ والـcallers في الملف. |
+| `set_schedule(db_path: Path, value: str)` | 40 | راجع التنفيذ والـcallers في الملف. |
+| `_last_finished_iso(db_path: Path)` | 48 | راجع التنفيذ والـcallers في الملف. |
+| `is_due(db_path: Path, now: float | None=None)` | 55 | راجع التنفيذ والـcallers في الملف. |
+| `check_once()` | 69 | Run one due-check pass. Returns [(project_name, scan_id)] started. |
+| `loop(stop: threading.Event, interval: int=CHECK_INTERVAL)` | 116 | راجع التنفيذ والـcallers في الملف. |
+| `ensure_started()` | 128 | Start the daemon scheduler once per process. Returns True if started. |
+| `resolve_project(name: str)` | 143 | Re-open an existing project by name (for scheduler/CLI reuse). |
+
+## app/scope.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `target_host(target: str)` | 8 | راجع التنفيذ والـcallers في الملف. |
+| `load_scope_lines(project_dir: Path)` | 27 | راجع التنفيذ والـcallers في الملف. |
+| `validate_lines(lines: list[str])` | 32 | راجع التنفيذ والـcallers في الملف. |
+| `write_scope(project_dir: Path, lines: list[str])` | 43 | راجع التنفيذ والـcallers في الملف. |
+| `is_in_scope(target: str, scope_lines: list[str])` | 46 | راجع التنفيذ والـcallers في الملف. |
+| `check_or_raise(target: str, project_dir: Path)` | 74 | راجع التنفيذ والـcallers في الملف. |
+| `urlopen(url, *args, **kwargs)` | 81 | Validate the destination before the first request and each redirect. |
+| `urlopen.ScopedRedirect.redirect_request(self, req, fp, code, msg, headers, newurl)` | 95 | راجع التنفيذ والـcallers في الملف. |
+
+## app/security.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `AccessGuard.__init__(self, app)` | 9 | راجع التنفيذ والـcallers في الملف. |
+| `AccessGuard.__call__(self, scope, receive, send)` | 12 | راجع التنفيذ والـcallers في الملف. |
+| `AccessGuard.__call__.local(value)` | 34 | راجع التنفيذ والـcallers في الملف. |
+
+## app/tools.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_project_db(project: str)` | 29 | راجع التنفيذ والـcallers في الملف. |
+| `list_projects()` | 38 | List all projects with target, scan count, finding count, last scan. |
+| `get_project_summary(project: str)` | 64 | One-project overview: counts, hosts by status, tech stack, recent scans. |
+| `query_findings(project: str, category: Optional[str]=None, kind: Optional[str]=None, scan_id: Optional[int]=None, q: Optional[str]=None, limit: int=50)` | 90 | Search a project's findings. Filter by WSTG category, kind, scan, text. |
+| `query_playbooks(query: Optional[str]=None, category: Optional[str]=None)` | 103 | Search the operator's playbook library by text and/or WSTG category. |
+| `get_graph(project: str)` | 131 | Attack-surface graph: hosts (status + worst category) and relationships. |
+| `search_exploits(software: str, version: Optional[str]=None)` | 153 | Known exploits/CVEs for a software name. Offline-first, read-only. |
+| `get_watchlist_summary()` | 200 | Global watchlist: tracked fingerprint count + unacknowledged alerts. |
+| `get_diff(project: str, scan_a: Optional[int]=None, scan_b: Optional[int]=None)` | 215 | NEW / CHANGED / GONE findings between two scans (defaults: last two). |
+
+## app/watchlist/__init__.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+
+## app/watchlist/store.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `set_epss(identifier: str, epss: float, percentile: float | None, db_path: Path | None=None)` | 56 | Stamp EPSS enrichment on every alert carrying this CVE id. |
+| `now_iso()` | 88 | راجع التنفيذ والـcallers في الملف. |
+| `get_conn(db_path: Path | None=None)` | 92 | راجع التنفيذ والـcallers في الملف. |
+| `init_db(db_path: Path | None=None)` | 118 | راجع التنفيذ والـcallers في الملف. |
+| `upsert_tech(project_name: str, host: str, software_name: str, version: str | None, cpe: str | None=None, db_path: Path | None=None)` | 129 | Insert or refresh one fingerprint. Returns the tech_watchlist id. |
+| `list_tech(db_path: Path | None=None)` | 154 | راجع التنفيذ والـcallers في الملف. |
+| `mark_checked(tech_id: int, db_path: Path | None=None)` | 163 | راجع التنفيذ والـcallers في الملف. |
+| `add_alert(tech_id: int, source: str, identifier: str, title: str | None, severity: str | None, db_path: Path | None=None)` | 173 | Insert an alert. None = already known (idempotent re-syncs). |
+| `mark_kev(tech_id: int, identifier: str, db_path: Path | None=None)` | 191 | Flag matching alerts as actively exploited. Returns rows updated. |
+| `list_alerts(acknowledged: bool | None=None, db_path: Path | None=None)` | 205 | راجع التنفيذ والـcallers في الملف. |
+| `acknowledge(alert_id: int, db_path: Path | None=None)` | 226 | راجع التنفيذ والـcallers في الملف. |
+| `counts(db_path: Path | None=None)` | 236 | راجع التنفيذ والـcallers في الملف. |
+| `upsert_project_tech(project_name: str, project_db: Path, since_iso: str | None=None, db_path: Path | None=None)` | 251 | Copy a project's tech_stack rows into the global watchlist. |
+
+## app/watchlist/sync.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_nvd_get(params: dict)` | 52 | راجع التنفيذ والـcallers في الملف. |
+| `_nvd_window(since_iso: str | None)` | 83 | راجع التنفيذ والـcallers في الملف. |
+| `_nvd_window.fmt(dt: datetime)` | 88 | راجع التنفيذ والـcallers في الملف. |
+| `_cve_severity(cve: dict)` | 106 | راجع التنفيذ والـcallers في الملف. |
+| `_cpe_products(cve: dict)` | 121 | Vendor/product tokens from the CVE's CPE configuration (NVD 2.0). |
+| `_cve_matches(cve: dict, software: str, version: str | None)` | 143 | Match vulnerable product CPEs and structured inclusive/exclusive bounds. |
+| `_cve_matches.walk(node)` | 148 | راجع التنفيذ والـcallers في الملف. |
+| `_sync_nvd_row(row: dict, since_iso: str | None)` | 185 | Exhaust all pages/windows; raise on source failure to retain watermark. |
+| `_sync_searchsploit_row(row: dict)` | 228 | راجع التنفيذ والـcallers في الملف. |
+| `fetch_kev()` | 254 | CISA KEV catalog -> set of CVE ids. Empty set on any failure. |
+| `_osv_post(payload: dict)` | 268 | One OSV.dev query. None = transport failure (caller retains watermark). |
+| `_osv_matches(affected: list, version: str | None)` | 286 | Client-side range check mirroring the NVD bound discipline. |
+| `_osv_severity(vuln: dict)` | 342 | راجع التنفيذ والـcallers في الملف. |
+| `_sync_osv_row(row: dict)` | 349 | Query npm/PyPI/Go for one fingerprint. Raises on source failure so |
+| `fetch_epss(cve_ids: set[str])` | 390 | FIRST EPSS scores for CVE ids (batched, 100/request). Empty on failure. |
+| `sync_all(progress=None)` | 422 | One full pass over every fingerprint. Never raises. |
+
+## app/web.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_import_page(request: Request, templates: Jinja2Templates, llm_info: dict, error: str, raw: str, source_note: str, standby: str='')` | 51 | راجع التنفيذ والـcallers في الملف. |
+| `_vals_from_playbook(pb)` | 60 | راجع التنفيذ والـcallers في الملف. |
+| `_vals_from_playbook.g(key: str)` | 68 | راجع التنفيذ والـcallers في الملف. |
+| `_vals_from_playbook.sub(key: str)` | 76 | راجع التنفيذ والـcallers في الملف. |
+| `_vals_from_playbook.lines(key: str)` | 89 | راجع التنفيذ والـcallers في الملف. |
+| `_playbook_dict_from_form(form, force_id: str | None=None)` | 119 | راجع التنفيذ والـcallers في الملف. |
+| `_playbook_dict_from_form.s(key: str)` | 120 | راجع التنفيذ والـcallers في الملف. |
+| `_playbook_dict_from_form.splitlines(key: str)` | 124 | راجع التنفيذ والـcallers في الملف. |
+| `_playbook_dict_from_form.splitcsv(key: str)` | 127 | راجع التنفيذ والـcallers في الملف. |
+| `_project_lock(name: str)` | 168 | راجع التنفيذ والـcallers في الملف. |
+| `get_project_or_404(name: str)` | 173 | راجع التنفيذ والـcallers في الملف. |
+| `project_summaries()` | 193 | راجع التنفيذ والـcallers في الملف. |
+| `_prune_live_states(states: dict)` | 224 | Retain at most 100 completed jobs; never evict running jobs. Caller holds lock. |
+| `_record_event(name: str, scan_id: int, collector: str, state: str, info: dict | None=None)` | 231 | راجع التنفيذ والـcallers في الملف. |
+| `_run_scan_bg(name: str, scan_id: int, collectors: list[str], fuzz: dict | None=None, workers: int=4, options: dict | None=None)` | 256 | Thread body: serialize per project, run, mark state. Never raises out. |
+| `_run_scan_fuzz(name: str, scan_id: int, project: Project, fuzz: dict)` | 309 | Automatic fuzz phase after recon (operator chose it on the scan form). |
+| `_run_scan_fuzz._on_event(ev: dict)` | 313 | راجع التنفيذ والـcallers في الملف. |
+| `_scan_snapshot(project: Project, scan_id: int)` | 340 | راجع التنفيذ والـcallers في الملف. |
+| `_scan_eta(project: Project, scan_id: int, st: dict)` | 359 | Recomputed every tick: total + remaining from checkpoints + history. |
+| `_playbook_map()` | 395 | راجع التنفيذ والـcallers في الملف. |
+| `create_app()` | 404 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.index()` | 419 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.projects(request: Request)` | 425 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.create_project(name: str=Form(''), target: str=Form(''))` | 430 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.project_detail(request: Request, name: str)` | 441 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.set_project_schedule(name: str, schedule: str=Form(''))` | 459 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.start_form(request: Request)` | 472 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.start_parse(request: Request, target: str=Form(''), name: str=Form(''))` | 479 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.new_scan_form(request: Request, name: str, target: str='', input: str='')` | 502 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.start_scan_with_fuzz(request: Request, name: str)` | 548 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.scan_preview(request: Request, name: str)` | 616 | Dry-run panel: scope, tier plan, binaries, ETA. Writes nothing. |
+| `create_app.live_view(request: Request, name: str, scan_id: int)` | 660 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.scan_status(name: str, scan_id: int)` | 671 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.scan_findings(name: str, scan_id: int)` | 679 | This scan's findings + endpoints, for the live-view tabs below. |
+| `create_app.scan_ws(websocket: WebSocket, name: str, scan_id: int)` | 688 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.screenshots_page(request: Request, name: str)` | 709 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.screenshot_file(name: str, fname: str)` | 720 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.graph_view(request: Request, name: str)` | 740 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.graph_data(name: str)` | 748 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.findings(request: Request, name: str, category: str='', kind: str='', scan_id: str='', q: str='')` | 765 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.suggestions(request: Request, name: str, show: str='suggested')` | 792 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.exclude_save(name: str, match_id: int, pattern: str=Form(''))` | 816 | 16.2 negative memory: operator-approved exclude pattern → YAML. |
+| `create_app.reject_match(name: str, match_id: int, approved_by: str=Form('operator'))` | 841 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.approve_form(request: Request, name: str, match_id: int)` | 862 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.approve_run(request: Request, name: str, match_id: int)` | 879 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.manual_verdict(request: Request, name: str, match_id: int)` | 911 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.watchlist_page(request: Request, show: str='unack')` | 940 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.watchlist_sync()` | 959 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.watchlist_sync._bg()` | 967 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.watchlist_sync._bg._progress(cur: int, total: int, label: str)` | 970 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.watchlist_status()` | 999 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.watchlist_ack(alert_id: int)` | 1004 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.fuzzer_page(request: Request, name: str)` | 1014 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.preset_create(request: Request, name: str)` | 1028 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.preset_delete(name: str, preset_id: int)` | 1083 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.fuzzer_start(request: Request, name: str)` | 1090 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.fuzzer_start._bg()` | 1140 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.fuzzer_start._bg._on_event(ev: dict)` | 1147 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.fuzzer_lfi_sweep(request: Request, name: str)` | 1170 | Built-in "LFI sweep" Saved Mode: one job per parameterized endpoint |
+| `create_app.fuzzer_lfi_sweep._bg()` | 1183 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.fuzz_job_page(request: Request, name: str, job_id: int)` | 1193 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.fuzz_job_status(name: str, job_id: int)` | 1204 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.fuzz_job_ws(websocket: WebSocket, name: str, job_id: int)` | 1218 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.playbook_library(request: Request, q: str='', category: str='')` | 1248 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.import_form(request: Request)` | 1269 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.import_run(request: Request)` | 1278 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.import_offline_run(request: Request)` | 1333 | 16.3 offline parse: same three inputs, zero model calls. |
+| `create_app.save_raw(request: Request)` | 1384 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.playbook_draft_save(request: Request)` | 1413 | Save a reviewed draft as a NEW playbook file. |
+| `create_app.playbook_draft_save._form_error(message: str)` | 1423 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.playbook_view(request: Request, playbook_id: str)` | 1441 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.playbook_edit_form(request: Request, playbook_id: str)` | 1453 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.playbook_edit_save(request: Request, playbook_id: str)` | 1467 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.playbook_edit_save._form_error(message: str)` | 1480 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.diff_view(request: Request, name: str, a: str='', b: str='')` | 1499 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.report_view(request: Request, name: str)` | 1522 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.report_markdown(name: str)` | 1532 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.chat_form(request: Request, project: str='', session_id: str='')` | 1544 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.ai_actions(name: str)` | 1560 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.chat_run(request: Request)` | 1565 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.chat_run.render(answer='', trace=None, error='', standby='')` | 1577 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.encoder_form(request: Request)` | 1619 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.encoder_run(request: Request)` | 1627 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.encode_api(request: Request)` | 1645 | راجع التنفيذ والـcallers في الملف. |
+
+## scripts/check.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `main()` | 7 | راجع التنفيذ والـcallers في الملف. |
+
+## scripts/update_docs.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `generate()` | 9 | راجع التنفيذ والـcallers في الملف. |
+| `generate.walk(node, prefix='')` | 26 | راجع التنفيذ والـcallers في الملف. |
+| `main()` | 61 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_encoder.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `RoundTripTests.test_all_codecs_roundtrip(self)` | 25 | راجع التنفيذ والـcallers في الملف. |
+| `RoundTripTests.test_xor_roundtrip_char_and_numeric_key(self)` | 37 | راجع التنفيذ والـcallers في الملف. |
+| `RoundTripTests.test_form_codec_handles_plus_as_space(self)` | 43 | راجع التنفيذ والـcallers في الملف. |
+| `RoundTripTests.test_list_codecs_covers_registry(self)` | 47 | راجع التنفيذ والـcallers في الملف. |
+| `InvalidInputTests.test_bad_payloads_raise(self)` | 55 | راجع التنفيذ والـcallers في الملف. |
+| `InvalidInputTests.test_gzip_decode_rejects_expansion_beyond_cap(self)` | 73 | راجع التنفيذ والـcallers في الملف. |
+| `InvalidInputTests.test_jwt_decode_real_shape(self)` | 79 | راجع التنفيذ والـcallers في الملف. |
+| `InvalidInputTests.test_checks_helpers_share_implementation(self)` | 87 | راجع التنفيذ والـcallers في الملف. |
+| `ScanReuseTests.test_url_encoded_secret_still_detected(self)` | 99 | راجع التنفيذ والـcallers في الملف. |
+| `ScanReuseTests.test_base64_blob_secret_still_detected(self)` | 104 | راجع التنفيذ والـcallers في الملف. |
+| `ScanReuseTests.test_hex_embedded_secret_still_detected(self)` | 109 | راجع التنفيذ والـcallers في الملف. |
+| `ScanReuseTests.test_binary_garbage_never_crashes_nor_matches(self)` | 114 | راجع التنفيذ والـcallers في الملف. |
+| `ScanReuseTests.test_plain_and_encoded_same_secret_yield_one(self)` | 118 | راجع التنفيذ والـcallers في الملف. |
+| `ScanReuseTests.test_decoded_variants_bounded_and_total(self)` | 123 | راجع التنفيذ والـcallers في الملف. |
+| `WebTests.setUp(self)` | 131 | راجع التنفيذ والـcallers في الملف. |
+| `WebTests.test_form_roundtrip(self)` | 137 | راجع التنفيذ والـcallers في الملف. |
+| `WebTests.test_form_error_is_shown_not_500(self)` | 149 | راجع التنفيذ والـcallers في الملف. |
+| `WebTests.test_api_ok_and_400(self)` | 156 | راجع التنفيذ والـcallers في الملف. |
+| `CliTests.test_list_and_convert(self)` | 167 | راجع التنفيذ والـcallers في الملف. |
+| `CliTests.test_cli_bad_codec_exit_2(self)` | 177 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_integration.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `IntegrationTests.test_http_redirect_blocked_before_request(self)` | 17 | راجع التنفيذ والـcallers في الملف. |
+| `IntegrationTests.test_http_redirect_blocked_before_request.Handler.do_GET(self)` | 20 | راجع التنفيذ والـcallers في الملف. |
+| `IntegrationTests.test_http_redirect_blocked_before_request.Handler.log_message(self, *args)` | 25 | راجع التنفيذ والـcallers في الملف. |
+| `IntegrationTests.test_fallback_crawls_nested_pages_and_sitemap(self)` | 40 | راجع التنفيذ والـcallers في الملف. |
+| `IntegrationTests.test_dns_transient_is_inconclusive(self)` | 52 | راجع التنفيذ والـcallers في الملف. |
+| `IntegrationTests.test_directory_fuzz_merges_with_crawler(self)` | 56 | راجع التنفيذ والـcallers في الملف. |
+| `IntegrationTests.test_standalone_fuzz_gets_own_scan(self)` | 70 | راجع التنفيذ والـcallers في الملف. |
+| `IntegrationTests.test_standalone_fuzz_gets_own_scan.execute(*args)` | 74 | راجع التنفيذ والـcallers في الملف. |
+| `IntegrationTests.test_rejected_fuzz_execution_marks_failure(self)` | 82 | راجع التنفيذ والـcallers في الملف. |
+| `IntegrationTests.test_repeat_suggestion_preserves_approval(self)` | 90 | راجع التنفيذ والـcallers في الملف. |
+| `IntegrationTests.test_resume_restores_original_plan(self)` | 99 | راجع التنفيذ والـcallers في الملف. |
+| `IntegrationTests.test_resume_restores_original_plan.collect(*args)` | 103 | راجع التنفيذ والـcallers في الملف. |
+| `IntegrationTests.test_project_lock_is_reentrant_and_serializes_threads(self)` | 119 | راجع التنفيذ والـcallers في الملف. |
+| `IntegrationTests.test_project_lock_is_reentrant_and_serializes_threads.worker()` | 122 | راجع التنفيذ والـcallers في الملف. |
+| `IntegrationTests.test_evidence_roundtrip_and_tamper_detection(self)` | 133 | راجع التنفيذ والـcallers في الملف. |
+| `IntegrationTests.test_empty_selection_is_rejected(self)` | 148 | راجع التنفيذ والـcallers في الملف. |
+| `IntegrationTests.test_ipv6_url_target(self)` | 152 | راجع التنفيذ والـcallers في الملف. |
+| `IntegrationTests.test_auto_fuzz_keeps_scan_running_and_context(self)` | 155 | راجع التنفيذ والـcallers في الملف. |
+| `IntegrationTests.test_auto_fuzz_keeps_scan_running_and_context.recon(*args, **kwargs)` | 159 | راجع التنفيذ والـcallers في الملف. |
+| `IntegrationTests.test_auto_fuzz_keeps_scan_running_and_context.fuzz(*args)` | 161 | راجع التنفيذ والـcallers في الملف. |
+| `IntegrationTests.test_missing_binary_is_partial_not_clean(self)` | 170 | راجع التنفيذ والـcallers في الملف. |
+| `IntegrationTests.test_missing_binary_is_partial_not_clean.collect(*args)` | 174 | راجع التنفيذ والـcallers في الملف. |
+| `IntegrationTests.test_all_template_syntax(self)` | 182 | راجع التنفيذ والـcallers في الملف. |
+| `IntegrationTests.test_fuzz_ui_only_receives_filtered_unique_hits(self)` | 189 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_phase14.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_missing(tool='katana')` | 25 | راجع التنفيذ والـcallers في الملف. |
+| `Test141JSEndpoints._serve(self, routes)` | 32 | راجع التنفيذ والـcallers في الملف. |
+| `Test141JSEndpoints._serve.Handler.do_GET(self)` | 36 | راجع التنفيذ والـcallers في الملف. |
+| `Test141JSEndpoints._serve.Handler.log_message(self, *args)` | 47 | راجع التنفيذ والـcallers في الملف. |
+| `Test141JSEndpoints.setUp(self)` | 57 | راجع التنفيذ والـcallers في الملف. |
+| `Test141JSEndpoints._run_js(self, routes)` | 62 | راجع التنفيذ والـcallers في الملف. |
+| `Test141JSEndpoints.test_relative_js_ref_becomes_endpoint(self)` | 75 | راجع التنفيذ والـcallers في الملف. |
+| `Test141JSEndpoints.test_navigation_link_is_not_an_endpoint(self)` | 82 | راجع التنفيذ والـcallers في الملف. |
+| `Test141JSEndpoints.test_offdomain_ref_never_becomes_endpoint(self)` | 87 | راجع التنفيذ والـcallers في الملف. |
+| `Test141JSEndpoints.test_sourcemap_paths_become_endpoints(self)` | 93 | راجع التنفيذ والـcallers في الملف. |
+| `Test141JSEndpoints.test_malformed_sourcemap_is_safe(self)` | 108 | راجع التنفيذ والـcallers في الملف. |
+| `Test141JSEndpoints.test_sourcemap_url_helpers(self)` | 118 | راجع التنفيذ والـcallers في الملف. |
+| `Test141JSEndpoints.test_katana_missing_means_none(self)` | 128 | راجع التنفيذ والـcallers في الملف. |
+| `Test141JSEndpoints.test_katana_flag_drift_means_none(self)` | 133 | راجع التنفيذ والـcallers في الملف. |
+| `Test141JSEndpoints.test_katana_output_filtered_by_scope(self)` | 139 | راجع التنفيذ والـcallers في الملف. |
+| `Test141JSEndpoints.test_new_secret_formats(self)` | 148 | راجع التنفيذ والـcallers في الملف. |
+| `Test141JSEndpoints.test_secret_placeholders_still_dropped(self)` | 165 | راجع التنفيذ والـcallers في الملف. |
+| `Test141JSEndpoints.test_cors_credentials_wildcard(self)` | 169 | راجع التنفيذ والـcallers في الملف. |
+| `Test141JSEndpoints.test_cors_star_without_credentials_not_flagged(self)` | 176 | راجع التنفيذ والـcallers في الملف. |
+| `Test141JSEndpoints.test_js_endpoint_merges_with_crawler_source(self)` | 182 | راجع التنفيذ والـcallers في الملف. |
+| `Test142InpvalChecks._finding(self)` | 202 | راجع التنفيذ والـcallers في الملف. |
+| `Test142InpvalChecks._match(self, playbook_id, status='suggested')` | 207 | راجع التنفيذ والـcallers في الملف. |
+| `Test142InpvalChecks.test_second_confirmation_on_all_five(self)` | 215 | راجع التنفيذ والـcallers في الملف. |
+| `Test142InpvalChecks.test_run_check_refuses_without_confirm(self)` | 223 | راجع التنفيذ والـcallers في الملف. |
+| `Test142InpvalChecks.test_sqlmap_detection_only_flags_and_caps(self)` | 234 | راجع التنفيذ والـcallers في الملف. |
+| `Test142InpvalChecks.test_sqlmap_detection_only_flags_and_caps.fake_run(cmd, timeout=None)` | 239 | راجع التنفيذ والـcallers في الملف. |
+| `Test142InpvalChecks.test_sqlmap_negative_and_missing_and_timeout(self)` | 257 | راجع التنفيذ والـcallers في الملف. |
+| `Test142InpvalChecks.test_sqlmap_flag_drift_is_inconclusive(self)` | 275 | راجع التنفيذ والـcallers في الملف. |
+| `Test142InpvalChecks.test_sqlmap_refuses_out_of_scope_url(self)` | 287 | راجع التنفيذ والـcallers في الملف. |
+| `Test142InpvalChecks.test_dalfox_confirmed_and_negative(self)` | 297 | راجع التنفيذ والـcallers في الملف. |
+| `Test142InpvalChecks.test_ssti_confirmed_with_request_cap(self)` | 311 | راجع التنفيذ والـcallers في الملف. |
+| `Test142InpvalChecks.test_ssti_confirmed_with_request_cap.fake_http(method, url, headers=None, body=None, timeout=None)` | 316 | راجع التنفيذ والـcallers في الملف. |
+| `Test142InpvalChecks.test_ssti_literal_echo_is_not_found(self)` | 334 | راجع التنفيذ والـcallers في الملف. |
+| `Test142InpvalChecks.test_ssti_literal_echo_is_not_found.fake_http(method, url, headers=None, body=None, timeout=None)` | 337 | راجع التنفيذ والـcallers في الملف. |
+| `Test142InpvalChecks.test_commix_and_smuggler_parse(self)` | 348 | راجع التنفيذ والـcallers في الملف. |
+| `Test142InpvalChecks.test_smuggler_missing_is_error(self)` | 367 | راجع التنفيذ والـcallers في الملف. |
+| `Test142InpvalChecks.test_keyerror_becomes_error_not_crash(self)` | 377 | راجع التنفيذ والـcallers في الملف. |
+| `Test142InpvalChecks.test_keyerror_becomes_error_not_crash.boom(finding, inputs, project)` | 380 | راجع التنفيذ والـcallers في الملف. |
+| `Test142InpvalChecks.test_ai_chat_cannot_auto_run_loud_checks(self)` | 390 | راجع التنفيذ والـcallers في الملف. |
+| `Test143WildcardDepth._run_sub(self, resolve=None, subfinder=None, crtsh=None, deep='')` | 403 | راجع التنفيذ والـcallers في الملف. |
+| `Test143WildcardDepth._wild(self, wild_ips)` | 422 | راجع التنفيذ والـcallers في الملف. |
+| `Test143WildcardDepth._wild.resolve(name)` | 423 | راجع التنفيذ والـcallers في الملف. |
+| `Test143WildcardDepth.test_wildcard_detected_and_filtered(self)` | 430 | راجع التنفيذ والـcallers في الملف. |
+| `Test143WildcardDepth.test_no_wildcard_no_filtering(self)` | 443 | راجع التنفيذ والـcallers في الملف. |
+| `Test143WildcardDepth.test_transient_probe_is_unknown(self)` | 455 | راجع التنفيذ والـcallers في الملف. |
+| `Test143WildcardDepth.test_deep_off_by_default(self)` | 463 | راجع التنفيذ والـcallers في الملف. |
+| `Test143WildcardDepth.test_deep_alterx_adds_resolved(self)` | 473 | راجع التنفيذ والـcallers في الملف. |
+| `Test143WildcardDepth.test_deep_gotator_fallback(self)` | 486 | راجع التنفيذ والـcallers في الملف. |
+| `Test143WildcardDepth.test_deep_skips_brute_under_wildcard_but_keeps_recursive(self)` | 499 | راجع التنفيذ والـcallers في الملف. |
+| `Test143WildcardDepth.test_recursive_crtsh_only_when_deep(self)` | 512 | راجع التنفيذ والـcallers في الملف. |
+| `Test143WildcardDepth.test_dnsx_output_parsing(self)` | 519 | راجع التنفيذ والـcallers في الملف. |
+| `Test143WildcardDepth.test_resolve_candidates_socket_fallback(self)` | 531 | راجع التنفيذ والـcallers في الملف. |
+| `Test143WildcardDepth.test_resolve_ips_taxonomy(self)` | 541 | راجع التنفيذ والـcallers في الملف. |
+| `Test144FuzzerDepth.test_form_options_ok_and_bad(self)` | 555 | راجع التنفيذ والـcallers في الملف. |
+| `Test144FuzzerDepth.test_start_job_post_and_validation(self)` | 578 | راجع التنفيذ والـcallers في الملف. |
+| `Test144FuzzerDepth._ffuf_ok(self, job_dir, results)` | 603 | راجع التنفيذ والـcallers في الملف. |
+| `Test144FuzzerDepth._ffuf_ok.fake(cmd, timeout=None)` | 606 | راجع التنفيذ والـcallers في الملف. |
+| `Test144FuzzerDepth.test_ffuf_cmd_flags(self)` | 612 | راجع التنفيذ والـcallers في الملف. |
+| `Test144FuzzerDepth.test_ffuf_cmd_flags.fake(cmd, timeout=None)` | 627 | راجع التنفيذ والـcallers في الملف. |
+| `Test144FuzzerDepth.test_ffuf_unknown_flag_retry(self)` | 645 | راجع التنفيذ والـcallers في الملف. |
+| `Test144FuzzerDepth.test_ffuf_unknown_flag_retry.fake(cmd, timeout=None)` | 657 | راجع التنفيذ والـcallers في الملف. |
+| `Test144FuzzerDepth.test_python_post_and_calibration_live(self)` | 683 | راجع التنفيذ والـcallers في الملف. |
+| `Test144FuzzerDepth.test_python_post_and_calibration_live.Handler._send(self, body)` | 688 | راجع التنفيذ والـcallers في الملف. |
+| `Test144FuzzerDepth.test_python_post_and_calibration_live.Handler.do_GET(self)` | 696 | راجع التنفيذ والـcallers في الملف. |
+| `Test144FuzzerDepth.test_python_post_and_calibration_live.Handler.log_message(self, *args)` | 702 | راجع التنفيذ والـcallers في الملف. |
+| `Test144FuzzerDepth.test_python_filters_drop(self)` | 726 | راجع التنفيذ والـcallers في الملف. |
+| `Test144FuzzerDepth.test_python_filters_drop.Handler.do_GET(self)` | 731 | راجع التنفيذ والـcallers في الملف. |
+| `Test144FuzzerDepth.test_python_filters_drop.Handler.log_message(self, *args)` | 738 | راجع التنفيذ والـcallers في الملف. |
+| `Test144FuzzerDepth.test_backups_wordlist_and_endpoint_kind(self)` | 761 | راجع التنفيذ والـcallers في الملف. |
+| `Test144FuzzerDepth.test_post_dedup_keeps_variants_get_merges(self)` | 784 | راجع التنفيذ والـcallers في الملف. |
+| `Test144FuzzerDepth.test_legacy_row_defaults(self)` | 809 | راجع التنفيذ والـcallers في الملف. |
+| `Test144FuzzerDepth.test_preset_options_roundtrip(self)` | 814 | راجع التنفيذ والـcallers في الملف. |
+| `Test145OsvEpss.setUp(self)` | 831 | راجع التنفيذ والـcallers في الملف. |
+| `Test145OsvEpss._tech(self, name='lodash', version='4.17.20')` | 840 | راجع التنفيذ والـcallers في الملف. |
+| `Test145OsvEpss.test_osv_matches_ranges(self)` | 844 | راجع التنفيذ والـcallers في الملف. |
+| `Test145OsvEpss._osv_payload(self)` | 861 | راجع التنفيذ والـcallers في الملف. |
+| `Test145OsvEpss.test_sync_osv_row_creates_and_dedupes(self)` | 879 | راجع التنفيذ والـcallers في الملف. |
+| `Test145OsvEpss.test_sync_osv_row_skips_non_package_names(self)` | 896 | راجع التنفيذ والـcallers في الملف. |
+| `Test145OsvEpss.test_sync_osv_row_failure_raises(self)` | 905 | راجع التنفيذ والـcallers في الملف. |
+| `Test145OsvEpss._fake_urlopen(self, payload=None, fail=False)` | 914 | راجع التنفيذ والـcallers في الملف. |
+| `Test145OsvEpss._fake_urlopen.FakeResp.__enter__(self)` | 919 | راجع التنفيذ والـcallers في الملف. |
+| `Test145OsvEpss._fake_urlopen.FakeResp.__exit__(self, *a)` | 922 | راجع التنفيذ والـcallers في الملف. |
+| `Test145OsvEpss._fake_urlopen.FakeResp.read(self)` | 925 | راجع التنفيذ والـcallers في الملف. |
+| `Test145OsvEpss.test_fetch_epss_parsing(self)` | 932 | راجع التنفيذ والـcallers في الملف. |
+| `Test145OsvEpss.test_fetch_epss_failure_is_empty(self)` | 944 | راجع التنفيذ والـcallers في الملف. |
+| `Test145OsvEpss.test_set_epss(self)` | 950 | راجع التنفيذ والـcallers في الملف. |
+| `Test145OsvEpss.test_epss_column_migration(self)` | 963 | راجع التنفيذ والـcallers في الملف. |
+| `Test146NucleiPorts.test_nuclei_rate_default_and_meta(self)` | 982 | راجع التنفيذ والـcallers في الملف. |
+| `Test146NucleiPorts.test_nuclei_wave_carries_rl_and_keeps_it_on_retry(self)` | 993 | راجع التنفيذ والـcallers في الملف. |
+| `Test146NucleiPorts.test_nuclei_wave_carries_rl_and_keeps_it_on_retry.fake(cmd, timeout=None)` | 1001 | راجع التنفيذ والـcallers في الملف. |
+| `Test146NucleiPorts.test_cli_nuclei_rate(self)` | 1018 | راجع التنفيذ والـcallers في الملف. |
+| `Test146NucleiPorts.test_naabu_top1000_default_and_full_opt_in(self)` | 1025 | راجع التنفيذ والـcallers في الملف. |
+| `Test146NucleiPorts.test_naabu_top1000_default_and_full_opt_in.fake(cmd, timeout=None)` | 1032 | راجع التنفيذ والـcallers في الملف. |
+| `Test146NucleiPorts.test_nmap_scripts_default_and_vuln_opt_in(self)` | 1047 | راجع التنفيذ والـcallers في الملف. |
+| `Test146NucleiPorts.test_nmap_missing_shape(self)` | 1071 | راجع التنفيذ والـcallers في الملف. |
+| `Test146NucleiPorts.test_stdlib_findings_marked_degraded(self)` | 1078 | راجع التنفيذ والـcallers في الملف. |
+| `Test147HttpxTd.test_td_parsing(self)` | 1098 | راجع التنفيذ والـcallers في الملف. |
+| `Test147HttpxTd.test_td_missing_binary_is_none(self)` | 1111 | راجع التنفيذ والـcallers في الملف. |
+| `Test147HttpxTd.test_merge_with_banner(self)` | 1117 | راجع التنفيذ والـcallers في الملف. |
+| `Test147HttpxTd.test_absent_httpx_keeps_current_behavior(self)` | 1137 | راجع التنفيذ والـcallers في الملف. |
+| `Test148CsrfJar._serve(self)` | 1155 | راجع التنفيذ والـcallers في الملف. |
+| `Test148CsrfJar._serve.Handler._form(self)` | 1159 | راجع التنفيذ والـcallers في الملف. |
+| `Test148CsrfJar._serve.Handler._check(self)` | 1165 | راجع التنفيذ والـcallers في الملف. |
+| `Test148CsrfJar._serve.Handler.do_GET(self)` | 1174 | راجع التنفيذ والـcallers في الملف. |
+| `Test148CsrfJar._serve.Handler._reply(self, code, body, cookie=None, location=None)` | 1184 | راجع التنفيذ والـcallers في الملف. |
+| `Test148CsrfJar._serve.Handler.do_POST(self)` | 1196 | راجع التنفيذ والـcallers في الملف. |
+| `Test148CsrfJar._serve.Handler.log_message(self, *args)` | 1216 | راجع التنفيذ والـcallers في الملف. |
+| `Test148CsrfJar._project127(self)` | 1224 | راجع التنفيذ والـcallers في الملف. |
+| `Test148CsrfJar.test_fetch_form_state_parsing(self)` | 1231 | راجع التنفيذ والـcallers في الملف. |
+| `Test148CsrfJar.test_fetch_form_state_unreachable_and_scope(self)` | 1242 | راجع التنفيذ والـcallers في الملف. |
+| `Test148CsrfJar.test_otp_reaches_verdict_with_csrf(self)` | 1251 | راجع التنفيذ والـcallers في الملف. |
+| `Test148CsrfJar.test_session_rotation_with_csrf(self)` | 1265 | راجع التنفيذ والـcallers في الملف. |
+| `Test148CsrfJar.test_spray_confirms_weak_password_with_csrf(self)` | 1278 | راجع التنفيذ والـcallers في الملف. |
+| `Test149TlsContext.test_detection_context_is_permissive_and_single_use(self)` | 1297 | راجع التنفيذ والـcallers في الملف. |
+| `Test149TlsContext._seed_ports(self, *ports)` | 1322 | راجع التنفيذ والـcallers في الملف. |
+| `Test149TlsContext.test_https_ports_from_findings(self)` | 1331 | راجع التنفيذ والـcallers في الملف. |
+| `Test149TlsContext.test_https_ports_capped(self)` | 1339 | راجع التنفيذ والـcallers في الملف. |
+| `Test149TlsContext.test_weak_tls11_on_8443_confirmed(self)` | 1344 | راجع التنفيذ والـcallers في الملف. |
+| `Test149TlsContext.test_weak_tls11_on_8443_confirmed.fake_tls(host, port=443)` | 1347 | راجع التنفيذ والـcallers في الملف. |
+| `Test149TlsContext.test_all_ports_fail_is_inconclusive(self)` | 1358 | راجع التنفيذ والـcallers في الملف. |
+| `Test149TlsContext.test_heartbleed_fingerprint_half_kept(self)` | 1367 | راجع التنفيذ والـcallers في الملف. |
+| `Test1410MatcherLfiBudget._pb(self, indicator, context=None)` | 1385 | راجع التنفيذ والـcallers في الملف. |
+| `Test1410MatcherLfiBudget._finding(self, value, kind='endpoint', raw='{}')` | 1393 | راجع التنفيذ والـcallers في الملف. |
+| `Test1410MatcherLfiBudget.test_substring_no_longer_matches(self)` | 1398 | راجع التنفيذ والـcallers في الملف. |
+| `Test1410MatcherLfiBudget.test_token_positive_control(self)` | 1407 | راجع التنفيذ والـcallers في الملف. |
+| `Test1410MatcherLfiBudget.test_raw_json_weight_reduced(self)` | 1414 | راجع التنفيذ والـcallers في الملف. |
+| `Test1410MatcherLfiBudget.test_seed_playbooks_still_fire(self)` | 1427 | راجع التنفيذ والـcallers في الملف. |
+| `Test1410MatcherLfiBudget.test_lfi_signatures(self)` | 1446 | راجع التنفيذ والـcallers في الملف. |
+| `Test1410MatcherLfiBudget.test_param_budget_is_per_host(self)` | 1462 | راجع التنفيذ والـcallers في الملف. |
+| `Test1410MatcherLfiBudget.test_param_budget_is_per_host.fake_get(url)` | 1473 | راجع التنفيذ والـcallers في الملف. |
+| `TestDoubleGateLoudChecks.test_both_gates_on_all_six(self)` | 1506 | راجع التنفيذ والـcallers في الملف. |
+| `TestDoubleGateLoudChecks.test_chat_refuses_all_six(self)` | 1528 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_phase16.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_pb(**over)` | 18 | راجع التنفيذ والـcallers في الملف. |
+| `_finding(value='widget panel on host', kind='endpoint', raw='{}')` | 28 | راجع التنفيذ والـcallers في الملف. |
+| `Test161Schema.test_new_fields_validate(self)` | 35 | راجع التنفيذ والـcallers في الملف. |
+| `Test161Schema.test_old_files_unchanged(self)` | 46 | راجع التنفيذ والـcallers في الملف. |
+| `Test161Schema.test_no_draft_ships_in_playbooks(self)` | 57 | راجع التنفيذ والـcallers في الملف. |
+| `Test161Schema.test_body_required(self)` | 64 | راجع التنفيذ والـcallers في الملف. |
+| `Test161Schema.test_bad_values_rejected(self)` | 76 | راجع التنفيذ والـcallers في الملف. |
+| `Test161Filters.test_applies_to_tech_token(self)` | 92 | راجع التنفيذ والـcallers في الملف. |
+| `Test161Filters.test_applies_to_unknown_tech_fails_closed(self)` | 102 | راجع التنفيذ والـcallers في الملف. |
+| `Test161Filters._finding_no_tech(self)` | 110 | راجع التنفيذ والـcallers في الملف. |
+| `Test161Filters.test_applies_to_kind(self)` | 113 | راجع التنفيذ والـcallers في الملف. |
+| `Test161Filters.test_no_applies_to_unaffected(self)` | 119 | راجع التنفيذ والـcallers في الملف. |
+| `Test161Filters.test_exclude_main_tokens_only(self)` | 123 | راجع التنفيذ والـcallers في الملف. |
+| `Test161Filters.test_exclude_and_semantics(self)` | 132 | راجع التنفيذ والـcallers في الملف. |
+| `Test161Loader.test_dual_dir_and_dedupe(self)` | 142 | راجع التنفيذ والـcallers في الملف. |
+| `Test161Loader.test_missing_drafts_dir_is_fine(self)` | 165 | راجع التنفيذ والـcallers في الملف. |
+| `Test161Loader.test_match_all_tech_map_plumbing(self)` | 172 | راجع التنفيذ والـcallers في الملف. |
+| `Test161Loader.test_match_and_record_enriches_tech(self)` | 182 | راجع التنفيذ والـcallers في الملف. |
+| `Test161ImportUi.test_import_stamps_draft(self)` | 207 | راجع التنفيذ والـcallers في الملف. |
+| `Test161ImportUi.test_prompt_accepts_new_fields(self)` | 222 | راجع التنفيذ والـcallers في الملف. |
+| `Test161ImportUi.test_form_roundtrip_keeps_v2(self)` | 238 | راجع التنفيذ والـcallers في الملف. |
+| `Test161ImportUi.test_ui_renders_steps_and_verification(self)` | 268 | راجع التنفيذ والـcallers في الملف. |
+| `Test162FeedbackLoop.test_stat_counters(self)` | 296 | راجع التنفيذ والـcallers في الملف. |
+| `Test162FeedbackLoop.test_prior_math_and_fallback(self)` | 310 | راجع التنفيذ والـcallers في الملف. |
+| `Test162FeedbackLoop.test_effective_tier(self)` | 328 | راجع التنفيذ والـcallers في الملف. |
+| `Test162FeedbackLoop.test_ranking_tier_then_effective(self)` | 336 | راجع التنفيذ والـcallers في الملف. |
+| `Test162FeedbackLoop.test_threshold_on_effective(self)` | 350 | راجع التنفيذ والـcallers في الملف. |
+| `Test162FeedbackLoop.test_small_sample_sensitivity_is_expected(self)` | 358 | راجع التنفيذ والـcallers في الملف. |
+| `Test162FeedbackLoop._seed_match(self, playbook_id='skill-x', status='suggested', result='', tech_snapshot=None)` | 367 | راجع التنفيذ والـcallers في الملف. |
+| `Test162FeedbackLoop._lib(self, playbooks)` | 378 | راجع التنفيذ والـcallers في الملف. |
+| `Test162FeedbackLoop.test_dedup_skips_and_reopens_on_tech_change(self)` | 387 | راجع التنفيذ والـcallers في الملف. |
+| `Test162FeedbackLoop.test_inconclusive_never_dedups(self)` | 404 | راجع التنفيذ والـcallers في الملف. |
+| `Test162FeedbackLoop.test_executed_counters_and_redacted_experience(self)` | 415 | راجع التنفيذ والـcallers في الملف. |
+| `Test162FeedbackLoop.test_executed_counters_and_redacted_experience.echo(finding, inputs, project)` | 421 | راجع التنفيذ والـcallers في الملف. |
+| `Test162FeedbackLoop.test_rejected_and_exclude_prompt_threshold(self)` | 448 | راجع التنفيذ والـcallers في الملف. |
+| `Test162FeedbackLoop.test_append_exclude_safe(self)` | 459 | راجع التنفيذ والـcallers في الملف. |
+| `Test162FeedbackLoop.test_reject_route_records(self)` | 484 | راجع التنفيذ والـcallers في الملف. |
+| `Test162FeedbackLoop.test_exclude_route_end_to_end(self)` | 499 | راجع التنفيذ والـcallers في الملف. |
+| `Test163OfflineExtractor.test_steps_and_weapon_count(self)` | 545 | راجع التنفيذ والـcallers في الملف. |
+| `Test163OfflineExtractor.test_denylist_families_strip(self)` | 554 | راجع التنفيذ والـcallers في الملف. |
+| `Test163OfflineExtractor.test_hint_first_clean_block(self)` | 579 | راجع التنفيذ والـcallers في الملف. |
+| `Test163OfflineExtractor.test_category_mapping(self)` | 589 | راجع التنفيذ والـcallers في الملف. |
+| `Test163OfflineExtractor.test_indicator_and_slug(self)` | 597 | راجع التنفيذ والـcallers في الملف. |
+| `Test163OfflineExtractor.test_indicator_skips_weapon_lines(self)` | 606 | راجع التنفيذ والـcallers في الملف. |
+| `Test163OfflineExtractor.test_deterministic(self)` | 612 | راجع التنفيذ والـcallers في الملف. |
+| `Test163OfflineExtractor.test_caps(self)` | 618 | راجع التنفيذ والـcallers في الملف. |
+| `Test163OfflineExtractor.test_route_needs_no_llm(self)` | 623 | راجع التنفيذ والـcallers في الملف. |
+| `Test163OfflineExtractor.test_llm_draft_displays_draft_tier(self)` | 636 | راجع التنفيذ والـcallers في الملف. |
+| `Test164Miners.test_nuclei_miner_sanitizes(self)` | 682 | راجع التنفيذ والـcallers في الملف. |
+| `Test164Miners.test_nuclei_miner_skips_bad_files(self)` | 697 | راجع التنفيذ والـcallers في الملف. |
+| `Test164Miners.test_wstg_miner(self)` | 706 | راجع التنفيذ والـcallers في الملف. |
+| `Test164Miners.test_markdown_miner_and_missing_dir(self)` | 720 | راجع التنفيذ والـcallers في الملف. |
+| `Test164Miners.test_assert_clean_fires(self)` | 731 | راجع التنفيذ والـcallers في الملف. |
+| `Test164Miners.test_write_drafts_idempotent(self)` | 737 | راجع التنفيذ والـcallers في الملف. |
+| `Test164Miners.test_cli_nuclei_with_limit(self)` | 753 | راجع التنفيذ والـcallers في الملف. |
+| `Test164Miners.test_token_cache_counts(self)` | 767 | راجع التنفيذ والـcallers في الملف. |
+| `Test164Miners.test_token_cache_counts.counting(text)` | 772 | راجع التنفيذ والـcallers في الملف. |
+| `Test164Miners.test_throughput_ceiling_at_10k(self)` | 783 | راجع التنفيذ والـcallers في الملف. |
+| `Test165FreeTierDocs.test_ingestion_sends_only_writeup(self)` | 809 | راجع التنفيذ والـcallers في الملف. |
+| `Test165FreeTierDocs.test_ingestion_sends_only_writeup.fake_chat(messages, temperature=0.1, max_tokens=1500)` | 815 | راجع التنفيذ والـcallers في الملف. |
+| `Test165FreeTierDocs.test_docs_cover_free_tiers(self)` | 826 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_regressions.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `ProjectCase.setUp(self)` | 22 | راجع التنفيذ والـcallers في الملف. |
+| `ProjectCase.tearDown(self)` | 30 | راجع التنفيذ والـcallers في الملف. |
+| `ScopeTests.test_cidr(self)` | 35 | راجع التنفيذ والـcallers في الملف. |
+| `ScopeTests.test_ipv6(self)` | 38 | راجع التنفيذ والـcallers في الملف. |
+| `ScopeTests.test_wildcard_exact(self)` | 41 | راجع التنفيذ والـcallers في الملف. |
+| `ScopeTests.test_frozen_scope(self)` | 46 | راجع التنفيذ والـcallers في الملف. |
+| `ScopeTests.test_missing_context_refuses_network(self)` | 51 | راجع التنفيذ والـcallers في الملف. |
+| `ScopeTests.test_project_path(self)` | 54 | راجع التنفيذ والـcallers في الملف. |
+| `ScopeTests.test_single_host_plan(self)` | 59 | راجع التنفيذ والـcallers في الملف. |
+| `ScopeTests.test_estimate_dependencies(self)` | 63 | راجع التنفيذ والـcallers في الملف. |
+| `FindingTests.test_endpoint_merges_sources(self)` | 67 | راجع التنفيذ والـcallers في الملف. |
+| `FindingTests.test_concurrent_endpoint_insert(self)` | 77 | راجع التنفيذ والـcallers في الملف. |
+| `FindingTests.test_same_endpoint_one_finding_per_scan(self)` | 83 | راجع التنفيذ والـcallers في الملف. |
+| `FindingTests.test_merge_preserves_distinct_paths(self)` | 89 | راجع التنفيذ والـcallers في الملف. |
+| `FindingTests.test_diff_ports(self)` | 93 | راجع التنفيذ والـcallers في الملف. |
+| `FindingTests.test_diff_reorder(self)` | 97 | راجع التنفيذ والـcallers في الملف. |
+| `FindingTests.test_scan_context_not_max_id(self)` | 100 | راجع التنفيذ والـcallers في الملف. |
+| `AccuracyTests.test_tls13_not_weak(self)` | 108 | راجع التنفيذ والـcallers في الملف. |
+| `AccuracyTests.test_jwt_public_endpoint(self)` | 112 | راجع التنفيذ والـcallers في الملف. |
+| `AccuracyTests.test_generic_page_not_bucket(self)` | 116 | راجع التنفيذ والـcallers في الملف. |
+| `AccuracyTests.test_version_range(self)` | 118 | راجع التنفيذ والـcallers في الملف. |
+| `AccuracyTests.test_nvd_failure_not_empty_success(self)` | 123 | راجع التنفيذ والـcallers في الملف. |
+| `AccuracyTests.test_nvd_pagination(self)` | 127 | راجع التنفيذ والـcallers في الملف. |
+| `ConcurrencyTests.test_collectors_actually_overlap(self)` | 134 | راجع التنفيذ والـcallers في الملف. |
+| `ConcurrencyTests.test_collectors_actually_overlap.collector(name)` | 137 | راجع التنفيذ والـcallers في الملف. |
+| `ConcurrencyTests.test_collectors_actually_overlap.collector.run(project, workdir)` | 138 | راجع التنفيذ والـcallers في الملف. |
+| `ConcurrencyTests.test_two_directory_engines_overlap_and_dedupe(self)` | 151 | راجع التنفيذ والـcallers في الملف. |
+| `ConcurrencyTests.test_two_directory_engines_overlap_and_dedupe.external(engine, *args)` | 153 | راجع التنفيذ والـcallers في الملف. |
+| `ConcurrencyTests.test_failed_collector_is_partial(self)` | 162 | راجع التنفيذ والـcallers في الملف. |
+| `ConcurrencyTests.test_failed_collector_is_partial.fail(*args)` | 163 | راجع التنفيذ والـcallers في الملف. |
+| `WebTests.setUp(self)` | 169 | راجع التنفيذ والـcallers في الملف. |
+| `WebTests.test_cross_origin_post_blocked(self)` | 175 | راجع التنفيذ والـcallers في الملف. |
+| `WebTests.test_dns_rebinding_host_blocked(self)` | 177 | راجع التنفيذ والـcallers في الملف. |
+| `WebTests.test_remote_token(self)` | 179 | راجع التنفيذ والـcallers في الملف. |
+| `WebTests.test_preview_exact_scope(self)` | 185 | راجع التنفيذ والـcallers في الملف. |
+| `WebTests.test_fuzzer_states_separate(self)` | 190 | راجع التنفيذ والـcallers في الملف. |
+

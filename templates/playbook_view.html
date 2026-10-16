@@ -5,9 +5,26 @@
 <div class="card">
 <p><b>Trigger:</b> {{ pb.trigger.indicator }} <span class="muted">({{ pb.trigger.context }})</span></p>
 <p><b>Test:</b> {{ pb.technique }}</p>
+{% if pb.steps %}
+<p><b>Steps:</b></p>
+<ol>{% for s in pb.steps %}<li>{{ s }}</li>{% endfor %}</ol>
+{% endif %}
+{% if pb.verification and (pb.verification.true_positive or pb.verification.false_positive) %}
+<p><b>True positive when:</b> {{ pb.verification.true_positive or "—" }}</p>
+<p><b>False positive when:</b> {{ pb.verification.false_positive or "—" }}</p>
+{% endif %}
+{% if pb.applies_to and (pb.applies_to.tech or pb.applies_to.kind) %}
+<p><b>Applies to:</b> <span class="muted">tech={{ (pb.applies_to.tech or [])|join(", ") or "any" }} · kind={{ (pb.applies_to.kind or [])|join(", ") or "any" }}</span></p>
+{% endif %}
+{% if pb.exclude %}
+<p><b>Exclude:</b> <span class="muted">{{ pb.exclude|join("; ") }}</span></p>
+{% endif %}
+{% if pb.references %}
+<p><b>References:</b> {% for u in pb.references %}<a href="{{ u }}">{{ u }}</a>{% endfor %}</p>
+{% endif %}
 <p><b>How:</b> <code>{{ pb.tool_hint }}</code></p>
 <p><b>Notes:</b> {{ pb.notes }}</p>
-<p class="muted">source: {{ pb.source }} · auto_try: {{ pb.auto_try }} · requires_second_confirmation: {{ pb.requires_second_confirmation }}</p>
+<p class="muted">source: {{ pb.source }} · tier: {{ pb.tier }} · auto_try: {{ pb.auto_try }} · requires_second_confirmation: {{ pb.requires_second_confirmation }}</p>
 <p><a href="/playbooks/{{ pb.id }}/edit"><button>Edit</button></a></p>
 </div>
 {% endblock %}

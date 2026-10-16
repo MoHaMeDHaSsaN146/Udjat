@@ -1,6 +1,8 @@
 {% extends "base.html" %}
 {% block title %} — Report{% endblock %}
 {% block body %}
+{% if rep.truncated %}<p class="error">Finding details truncated to the newest 5000 rows. Counts include all rows.</p>{% endif %}
+{% for check in rep.executed_checks %}<details><summary>Executed: {{ check.playbook_id }}</summary><pre>{{ check.result }}</pre></details>{% endfor %}
 <h1>Report <span class="muted">{{ rep.project }} (<code>{{ rep.target }}</code>)</span></h1>
 <p class="muted">generated {{ rep.generated_at }} · {{ rep.scans }} scans ·
 <a href="/projects/{{ project_name }}/report.md">download Markdown</a></p>

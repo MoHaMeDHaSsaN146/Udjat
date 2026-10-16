@@ -42,11 +42,47 @@ CREATE TABLE IF NOT EXISTS alerts (
   title TEXT,
   severity TEXT,
   is_kev BOOLEAN DEFAULT 0,
+  epss REAL,                 -- 14.5: EPSS probability (0..1), NULL = unfetched
+  epss_percentile REAL,      -- 14.5: EPSS percentile (0..1), NULL = unfetched
   found_at TEXT NOT NULL,
   acknowledged BOOLEAN DEFAULT 0,
   UNIQUE(tech_watchlist_id, source, identifier)
 );
 """
+
+_ALTERED: set[str] = set()
+
+
+def set_epss(identifier: str, epss: float, percentile: float | None,
+             db_path: Path | None = None) -> int:
+    """Stamp EPSS enrichment on every alert carrying this CVE id.
+
+    Keyed by identifier (EPSS is CVE-scoped) across all sources — an OSV
+    GHSA row is untouched, an NVD/OSV CVE row gains its triage signal.
+    Returns rows updated. Never raises on bad input (logs + 0).
+    """
+    try:
+        score = float(epss)
+        pct = float(percentile) if percentile is not None else None
+    except (TypeError, ValueError):
+        return 0
+    if not (0.0 <= score <= 1.0):
+        return 0
+    if pct is not None and not (0.0 <= pct <= 1.0):
+        pct = None
+    ident = (identifier or "").strip().upper()
+    if not ident.startswith("CVE-"):
+        return 0
+    conn = get_conn(db_path)
+    try:
+        cur = conn.execute(
+            "UPDATE alerts SET epss=?, epss_percentile=? "
+            "WHERE UPPER(identifier)=?",
+            (score, pct, ident))
+        conn.commit()
+        return cur.rowcount
+    finally:
+        conn.close()
 
 
 def now_iso() -> str:
@@ -62,6 +98,20 @@ def get_conn(db_path: Path | None = None) -> sqlite3.Connection:
         conn.executescript(SCHEMA)
         conn.commit()
         _INITED.add(str(path))
+    key = "alertcols:" + str(path)
+    if key not in _ALTERED:
+        # Guarded ALTERs for pre-14.5 watchlist DBs (same pattern as db.py).
+        for ddl in (
+            "ALTER TABLE alerts ADD COLUMN epss REAL",
+            "ALTER TABLE alerts ADD COLUMN epss_percentile REAL",
+        ):
+            try:
+                conn.execute(ddl)
+                conn.commit()
+            except sqlite3.OperationalError as exc:
+                if "duplicate column" not in str(exc).lower():
+                    raise
+        _ALTERED.add(key)
     return conn
 
 
@@ -143,7 +193,7 @@ def mark_kev(tech_id: int, identifier: str, db_path: Path | None = None) -> int:
     conn = get_conn(db_path)
     try:
         cur = conn.execute(
-            "UPDATE alerts SET is_kev=1 WHERE tech_watchlist_id=? AND identifier=?",
+            "UPDATE alerts SET is_kev=1 WHERE tech_watchlist_id=? AND identifier=? AND is_kev=0",
             (tech_id, identifier),
         )
         conn.commit()
@@ -156,6 +206,7 @@ def list_alerts(acknowledged: bool | None = None,
                 db_path: Path | None = None) -> list[dict]:
     sql = (
         "SELECT a.id, a.source, a.identifier, a.title, a.severity, a.is_kev, "
+        "a.epss, a.epss_percentile, "
         "a.found_at, a.acknowledged, t.project_name, t.host, t.software_name, "
         "t.version FROM alerts a "
         "JOIN tech_watchlist t ON t.id=a.tech_watchlist_id"

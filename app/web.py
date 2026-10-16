@@ -72,6 +72,28 @@ def _vals_from_playbook(pb) -> dict:
     auto = pb.get("auto_try") if isinstance(pb, dict) else getattr(pb, "auto_try", False)
     rsc = pb.get("requires_second_confirmation") if isinstance(pb, dict) \
         else getattr(pb, "requires_second_confirmation", False)
+
+    def sub(key: str) -> dict:
+        v = pb.get(key) if isinstance(pb, dict) else getattr(pb, key, None)
+        if isinstance(v, dict):
+            return v
+        dump = getattr(v, "model_dump", None)
+        if callable(dump):
+            try:
+                out = dump()
+                return out if isinstance(out, dict) else {}
+            except (ValueError, TypeError):
+                return {}
+        return {}
+
+    def lines(key: str) -> str:
+        v = pb.get(key) if isinstance(pb, dict) else getattr(pb, key, None)
+        if isinstance(v, str):
+            v = [v]
+        return "\n".join(str(x or "") for x in (v or []) if str(x or "").strip())
+
+    ver = sub("verification")
+    app = sub("applies_to")
     return {"id": g("id"), "category": g("category") or "INFO",
             "indicator": ind, "context": ctx,
             "technique": g("technique"), "tool_hint": g("tool_hint"),
@@ -79,13 +101,31 @@ def _vals_from_playbook(pb) -> dict:
             "severity": g("severity") or "medium",
             "auto_try": bool(auto),
             "requires_second_confirmation": bool(rsc),
-            "source": g("source"), "notes": g("notes")}
+            "source": g("source"), "notes": g("notes"),
+            # 16.1 skill fields (form round-trips them; blank = absent).
+            "steps": lines("steps"),
+            "verify_tp": ver.get("true_positive", "") or "",
+            "verify_fp": ver.get("false_positive", "") or "",
+            "applies_tech": ", ".join(str(x or "") for x in (app.get("tech") or [])
+                                      if str(x or "").strip()),
+            "applies_kind": ", ".join(str(x or "") for x in (app.get("kind") or [])
+                                      if str(x or "").strip()),
+            "exclude": lines("exclude"),
+            "references": lines("references"),
+            "tier": (pb.get("tier") if isinstance(pb, dict)
+                     else getattr(pb, "tier", "tested")) or "tested"}
 
 
 def _playbook_dict_from_form(form, force_id: str | None = None) -> dict:
     def s(key: str) -> str:
         v = form.get(key, "")
         return str(v).strip() if v is not None else ""
+
+    def splitlines(key: str) -> list[str]:
+        return [l.strip() for l in s(key).splitlines() if l.strip()]
+
+    def splitcsv(key: str) -> list[str]:
+        return [c.strip() for c in s(key).replace("\n", ",").split(",") if c.strip()]
 
     return {
         "id": force_id or s("id"),
@@ -100,6 +140,17 @@ def _playbook_dict_from_form(form, force_id: str | None = None) -> dict:
             form.get("requires_second_confirmation", "")) in ("on", "true", "1"),
         "source": s("source") or None,
         "notes": s("notes") or None,
+        # 16.1: blank lists/objects collapse to absent (model defaults).
+        "steps": splitlines("steps") or None,
+        "verification": {"true_positive": s("verify_tp") or None,
+                         "false_positive": s("verify_fp") or None}
+        if (s("verify_tp") or s("verify_fp")) else None,
+        "applies_to": {"tech": splitcsv("applies_tech"),
+                        "kind": splitcsv("applies_kind")}
+        if (s("applies_tech") or s("applies_kind")) else None,
+        "exclude": splitlines("exclude"),
+        "references": splitlines("references"),
+        "tier": s("tier") if s("tier") in ("draft", "tested", "trusted") else None,
     }
 
 # (project_name, scan_id) -> {"events": [...], "done": bool, "error": str|None}
@@ -109,7 +160,7 @@ _SCAN_LOCK = threading.Lock()
 _SYNC_STATE: dict = {"running": False, "done": False, "error": None,
                      "current": 0, "total": 0, "label": "", "summary": None}
 # Fuzz job live state: job_id -> {"events": [...], "done": bool, ...}
-_FUZZ_STATE: dict[int, dict] = {}
+_FUZZ_STATE: dict[tuple[str, int], dict] = {}
 # project_name -> threading.Lock (serialize scan starts per project)
 _PROJECT_SCAN_LOCKS: dict[str, threading.Lock] = {}
 
@@ -170,11 +221,25 @@ def project_summaries() -> list[dict]:
 MAX_ITEM_EVENTS = 5000
 
 
+def _prune_live_states(states: dict) -> None:
+    """Retain at most 100 completed jobs; never evict running jobs. Caller holds lock."""
+    completed = [key for key, value in states.items() if value.get("done")]
+    for key in completed[:-100]:
+        del states[key]
+
+
 def _record_event(name: str, scan_id: int, collector: str, state: str,
                   info: dict | None = None) -> None:
     with _SCAN_LOCK:
         st = _SCAN_STATE.get((name, scan_id))
         if st is not None:
+            if state == "item" and info and info.get("path"):
+                from app.normalize import endpoint_path
+                key = (info.get("host", "").lower(), endpoint_path(info["path"]))
+                seen = st.setdefault("seen_paths", set())
+                if key in seen:
+                    return
+                seen.add(key)
             if state == "item":
                 items = [e for e in st["events"] if e.get("state") == "item"]
                 if len(items) >= MAX_ITEM_EVENTS:
@@ -189,29 +254,49 @@ def _record_event(name: str, scan_id: int, collector: str, state: str,
 
 
 def _run_scan_bg(name: str, scan_id: int, collectors: list[str],
-                 fuzz: dict | None = None, workers: int = 4) -> None:
+                 fuzz: dict | None = None, workers: int = 4, options: dict | None = None) -> None:
     """Thread body: serialize per project, run, mark state. Never raises out."""
     try:
         project = get_project_or_404(name)
     except HTTPException as exc:
         log.warning("background scan %d aborted: %s", scan_id, exc.detail)
         with _SCAN_LOCK:
-            _SCAN_STATE[(name, scan_id)]["done"] = True
-            _SCAN_STATE[(name, scan_id)]["error"] = str(exc.detail)
+            _SCAN_STATE[(name, scan_id)] = {"events": [], "done": True, "error": str(exc.detail)}
         return
     with _SCAN_LOCK:
+        _prune_live_states(_SCAN_STATE)
         _SCAN_STATE[(name, scan_id)] = {"events": [], "done": False, "error": None,
                                         "total": len(collectors),
                                         "collectors": list(collectors),
                                         "fuzz": dict(fuzz or {}),
                                         "workers": workers}
-    lock = _project_lock(name)
+    from app.runtime import project_lock
+    lock = project_lock(project.project_dir)
     with lock:
         try:
+            options = options or {}
+            if options.get("scope_lines") is not None:
+                scope.write_scope(project.project_dir, options["scope_lines"])
+            for key in ("nuclei_dast", "nuclei_headless"):
+                if key in options:
+                    db.set_meta(project.db_path, key, options[key])
             run_scan(project, collectors, scan_id=scan_id, max_workers=workers,
+                     include_subdomains=options.get("include_subdomains", True),
+                     scope_lines=options.get("scope_lines"),
                      on_progress=lambda c, s, i=None: _record_event(name, scan_id, c, s, i))
             if fuzz:
-                _run_scan_fuzz(name, scan_id, project, fuzz)
+                from app.runtime import run_context
+                recon_status = db.get_scan(project.db_path, scan_id)["status"]
+                conn = db.get_conn(project.db_path)
+                try:
+                    conn.execute("UPDATE scans SET status='running', finished_at=NULL WHERE id=?", (scan_id,))
+                    conn.commit()
+                finally:
+                    conn.close()
+                with run_context(project, scan_id, options.get("scope_lines")):
+                    _run_scan_fuzz(name, scan_id, project, fuzz)
+                if db.get_scan(project.db_path, scan_id)["status"] == "running":
+                    db.finish_scan(project.db_path, scan_id, recon_status)
             with _SCAN_LOCK:
                 _SCAN_STATE[(name, scan_id)]["done"] = True
         except (OSError, ValueError, RuntimeError, sqlite3.Error) as exc:
@@ -231,6 +316,8 @@ def _run_scan_fuzz(name: str, scan_id: int, project: Project, fuzz: dict) -> Non
             if st is not None:
                 st["events"].append({"collector": "fuzz", "state": "hit",
                                      "at": time.time(), **ev})
+                if len(st["events"]) > MAX_ITEM_EVENTS:
+                    st["events"].pop(0)
 
     _record_event(name, scan_id, "fuzz-phase", "started",
                   {"mode": fuzz.get("mode", "?")})
@@ -241,8 +328,11 @@ def _run_scan_fuzz(name: str, scan_id: int, project: Project, fuzz: dict) -> Non
             preset_ids=list(fuzz.get("presets") or []),
             rate=int(fuzz.get("rate") or runner.DEFAULT_RATE),
             on_event=_on_event)
+        if any(j.get("status") == "failed" for j in summary.get("jobs", [])):
+            db.finish_scan(project.db_path, scan_id, "partial")
         _record_event(name, scan_id, "fuzz-phase", "finished", summary)
     except (OSError, ValueError, RuntimeError) as exc:
+        db.finish_scan(project.db_path, scan_id, "partial")
         log.exception("auto fuzz failed for scan %d", scan_id)
         _record_event(name, scan_id, "fuzz-phase", "finished", {"error": str(exc)[:200]})
 
@@ -254,7 +344,7 @@ def _scan_snapshot(project: Project, scan_id: int) -> dict:
                                    "total": 0, "fuzz": {}}))
     st.setdefault("total", 0)
     scan = db.get_scan(project.db_path, scan_id)
-    if scan and scan["status"] in ("done", "failed"):
+    if scan and scan["status"] in ("done", "partial", "failed") and (project.name, scan_id) not in _SCAN_STATE:
         st["done"] = True
     counts = {t: db.count_table(project.db_path, t)
               for t in ("hosts", "endpoints", "tech_stack", "findings")}
@@ -314,8 +404,12 @@ def _playbook_map() -> dict:
 def create_app() -> FastAPI:
     from app import scheduler
 
-    scheduler.ensure_started()
+    import os
+    if os.environ.get("UDJAT_DISABLE_SCHEDULER") != "1":
+        scheduler.ensure_started()
     app = FastAPI(title="Udjat")
+    from app.security import AccessGuard
+    app.add_middleware(AccessGuard)
     templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
     logo_dir = ROOT / "Logo"
     if logo_dir.is_dir():
@@ -458,7 +552,7 @@ def create_app() -> FastAPI:
         target = str(form.get("target", "") or "")
         scope_mode = str(form.get("scope_mode", "auto") or "auto")
         scope_text = str(form.get("scope_text", "") or "")
-        include_subdomains = str(form.get("include_subdomains", "on") or "on")
+        include_subdomains = str(form.get("include_subdomains", "off") or "off")
         collectors = [str(v) for v in form.getlist("collectors")]
         approved_by = str(form.get("approved_by", "") or "").strip() or "operator"
         fuzz_mode = str(form.get("fuzz_mode", "off") or "off").strip().lower()
@@ -479,14 +573,17 @@ def create_app() -> FastAPI:
             except ValueError as exc:
                 raise HTTPException(400, str(exc))
         subdomains_on = include_subdomains.strip().lower() == "on"
-        if scope_mode == "auto" or scope_text.strip() == "*":
-            lines = ["*"] if subdomains_on else [project.root_target]
+        if scope_mode == "auto":
+            lines = [project.root_target] if subdomains_on else ["=" + project.root_target]
         else:
             lines = [l.strip() for l in scope_text.splitlines()
                      if l.strip() and not l.strip().startswith("#")]
             if not lines:
                 raise HTTPException(400, "custom scope is empty — pick Auto or list targets")
-        scope.write_scope(project.project_dir, lines)
+        try:
+            lines = scope.validate_lines(lines)
+        except ValueError as exc:
+            raise HTTPException(400, str(exc))
         wanted = [c for c in collectors if c in COLLECTORS] or list(DEFAULT_ORDER)
         if not subdomains_on:
             wanted = [c for c in wanted if c not in ("subdomain_enum", "dns_enum")]
@@ -503,17 +600,13 @@ def create_app() -> FastAPI:
                 raise HTTPException(400, "custom fuzz needs at least one saved mode")
             fuzz = {"mode": fuzz_mode, "presets": fuzz_presets,
                     "rate": fuzz_rate, "approved_by": approved_by}
-        try:
-            db.set_meta(project.db_path, "nuclei_dast",
-                        "1" if "nuclei_dast" in form else "0")
-            db.set_meta(project.db_path, "nuclei_headless",
-                        "1" if "nuclei_headless" in form else "0")
-        except (OSError, ValueError) as exc:
-            log.warning("could not store nuclei toggles: %s", exc)
+        options = {"scope_lines": lines, "include_subdomains": subdomains_on,
+                   "nuclei_dast": "1" if "nuclei_dast" in form else "0",
+                   "nuclei_headless": "1" if "nuclei_headless" in form else "0"}
         scan_id = db.create_scan(project.db_path)
         thread = threading.Thread(
             target=_run_scan_bg,
-            args=(project.name, scan_id, wanted, fuzz, _PROFILES[perf_profile]),
+            args=(project.name, scan_id, wanted, fuzz, _PROFILES[perf_profile], options),
             daemon=True)
         thread.start()
         return RedirectResponse(
@@ -540,7 +633,20 @@ def create_app() -> FastAPI:
         if not target.strip() and project is None:
             raise HTTPException(400, "target is required to preview a new project")
         try:
+            from app.scan import parse_target_input, plan_tiers
+            subdomains_on = form.get("include_subdomains") == "on"
             preview = _dry_run(target, project, wanted, profile=perf_profile)
+            root = project.root_target if project else parse_target_input(target)["value"]
+            lines = ([root] if subdomains_on else ["=" + root]) if scope_mode == "auto" else [v.strip() for v in scope_text.splitlines() if v.strip() and not v.lstrip().startswith("#")]
+            if not lines:
+                raise ValueError("scope is empty")
+            preview["scope_preview"] = scope.validate_lines(lines)
+            preview["scope_note"] = "exact submitted scan scope"
+            preview["tiers"] = plan_tiers(wanted, subdomains_on)
+            flat = {c for tier in preview["tiers"] for c in tier}
+            preview["binaries"] = [b for b in preview["binaries"] if b["collector"] in flat]
+            preview["tier_etas"] = [max(preview["per_collector"][c] for c in tier) for tier in preview["tiers"]]
+            preview["eta_total"] = sum(preview["tier_etas"])
         except ValueError as exc:
             raise HTTPException(400, str(exc))
         return templates.TemplateResponse(request, "preview.html", {
@@ -684,18 +790,58 @@ def create_app() -> FastAPI:
 
     @app.get("/projects/{name}/suggestions", response_class=HTMLResponse)
     def suggestions(request: Request, name: str, show: str = "suggested"):
+        from app import playbook_engine as _pe
+
         project = get_project_or_404(name)
         rows = db.list_matches(project.db_path,
                                status=None if show == "all" else "suggested")
         lib = _playbook_map()
+        prompts = {}
+        if show != "all":
+            for r in rows:
+                try:
+                    pattern = _pe.exclude_prompt_for(project, r)
+                except (OSError, ValueError, KeyError) as exc:
+                    log.warning("exclude prompt failed for match %s: %s",
+                                r.get("match_id"), exc)
+                    pattern = None
+                if pattern:
+                    prompts[r["match_id"]] = pattern
         return templates.TemplateResponse(request, "suggestions.html", {
             "request": request, "project_name": name, "rows": rows,
-            "lib": lib, "show": show,
+            "lib": lib, "show": show, "exclude_prompts": prompts,
         })
+
+    @app.post("/projects/{name}/suggestions/{match_id}/exclude")
+    def exclude_save(name: str, match_id: int, pattern: str = Form("")):
+        """16.2 negative memory: operator-approved exclude pattern → YAML.
+
+        The ONLY runtime playbook-file write path (locked, validated,
+        atomic, .bak, restore-on-invalid — see append_exclude_pattern).
+        """
+        from app import playbook_engine as _pe
+
+        project = get_project_or_404(name)
+        match = db.get_match(project.db_path, match_id)
+        if match is None:
+            raise HTTPException(404, "unknown match")
+        if match["status"] != "suggested":
+            raise HTTPException(400, f"match is {match['status']}, not suggested")
+        proposed = _pe.exclude_prompt_for(project, match)
+        if not proposed:
+            raise HTTPException(400, "no exclude prompt is due for this match "
+                                     "(needs 3 prior rejections on its tech)")
+        try:
+            _pe.append_exclude_pattern(match["playbook_id"], pattern.strip())
+        except (ValueError, OSError) as exc:
+            raise HTTPException(400, str(exc))
+        return RedirectResponse(f"/projects/{name}/suggestions", status_code=302)
 
     @app.post("/projects/{name}/suggestions/{match_id}/reject")
     def reject_match(name: str, match_id: int,
                      approved_by: str = Form("operator")):
+        from app import playbook_engine as _pe
+
         project = get_project_or_404(name)
         match = db.get_match(project.db_path, match_id)
         if match is None:
@@ -703,6 +849,13 @@ def create_app() -> FastAPI:
         if match["status"] != "suggested":
             raise HTTPException(400, f"match is {match['status']}, not suggested")
         db.set_match_rejected(project.db_path, match_id, approved_by.strip() or "operator")
+        # 16.2 negative memory: rejected++ on overall + tech rows (never breaks).
+        try:
+            _pe.record_rejected(
+                project.db_path, match["playbook_id"], match.get("kind", ""),
+                _pe.host_tech_names(project.db_path, match.get("hostname", "")))
+        except (OSError, ValueError, KeyError) as exc:
+            log.warning("reject stat failed for match %d: %s", match_id, exc)
         return RedirectResponse(f"/projects/{name}/suggestions", status_code=302)
 
     @app.get("/projects/{name}/suggestions/{match_id}/approve", response_class=HTMLResponse)
@@ -894,13 +1047,26 @@ def create_app() -> FastAPI:
         pcheck = str(form.get("pcheck", "") or "").strip() or None
         if pcheck not in (None, "lfi"):
             raise HTTPException(400, "bad content check")
+        try:
+            poptions = runner._form_options(
+                str(form.get("pmethod", "GET") or "GET"),
+                str(form.get("ppost_data", "") or ""),
+                str(form.get("pheaders", "") or ""),
+                str(form.get("pproxy", "") or ""),
+                str(form.get("pfilter_sizes", "") or ""),
+                str(form.get("pfilter_words", "") or ""),
+                form.get("pcalibrate"))
+        except ValueError as exc:
+            raise HTTPException(400, str(exc))
         if ptarget != "AUTO":
             try:
                 runner.target_host(ptarget)
             except ValueError as exc:
                 raise HTTPException(400, str(exc))
-            if "FUZZ" not in ptarget:
-                raise HTTPException(400, "template must contain FUZZ (or be AUTO)")
+            if "FUZZ" not in ptarget and not (
+                    poptions["method"] == "POST" and "FUZZ" in poptions["post_data"]):
+                raise HTTPException(400, "template must contain FUZZ (URL or POST "
+                                         "body) or be AUTO")
         if pmode == "cluster" and not runner.ffuf_available():
             raise HTTPException(400, "cluster needs ffuf")
         if not pw1:
@@ -908,7 +1074,7 @@ def create_app() -> FastAPI:
         try:
             db.create_preset(project.db_path, pname, ptarget, pmode, pw1,
                              pw2 or None, prate, recursion_depth=prec,
-                             content_check=pcheck)
+                             content_check=pcheck, options=poptions)
         except ValueError as exc:
             raise HTTPException(400, str(exc))
         return RedirectResponse(f"/projects/{name}/fuzzer", status_code=302)
@@ -944,10 +1110,28 @@ def create_app() -> FastAPI:
         if content_check not in (None, "lfi"):
             raise HTTPException(400, "bad content check")
         try:
+            options = runner._form_options(
+                str(form.get("method", "GET") or "GET"),
+                str(form.get("post_data", "") or ""),
+                str(form.get("headers", "") or ""),
+                str(form.get("proxy", "") or ""),
+                str(form.get("filter_sizes", "") or ""),
+                str(form.get("filter_words", "") or ""),
+                form.get("calibrate"))
+        except ValueError as exc:
+            raise HTTPException(400, str(exc))
+        try:
             job_id = runner.start_job(project, target, mode, lists_1,
                                       lists_2 or None, rate, approved_by,
                                       recursion_depth=recursion_depth,
-                                      content_check=content_check)
+                                      content_check=content_check,
+                                      method=options["method"],
+                                      post_data=options["post_data"],
+                                      headers=options["headers"],
+                                      proxy=options["proxy"],
+                                      calibrate=options["calibrate"],
+                                      filter_sizes=options["filter_sizes"],
+                                      filter_words=options["filter_words"])
         except PermissionError as exc:
             raise HTTPException(400, f"scope refusal: {exc}")
         except (ValueError, OSError) as exc:
@@ -956,24 +1140,27 @@ def create_app() -> FastAPI:
         def _bg() -> None:
             events: list[dict] = []
             with _SCAN_LOCK:
-                _FUZZ_STATE[job_id] = {"events": events, "done": False,
+                _prune_live_states(_FUZZ_STATE)
+                _FUZZ_STATE[(name, job_id)] = {"events": events, "done": False,
                                        "error": None, "project": name}
 
             def _on_event(ev: dict) -> None:
                 with _SCAN_LOCK:
-                    st = _FUZZ_STATE.get(job_id)
+                    st = _FUZZ_STATE.get((name, job_id))
                     if st is not None:
                         st["events"].append(ev)
+                        if len(st["events"]) > MAX_ITEM_EVENTS:
+                            st["events"].pop(0)
 
             try:
                 runner.run_job(project, job_id, on_event=_on_event)
                 with _SCAN_LOCK:
-                    _FUZZ_STATE[job_id]["done"] = True
+                    _FUZZ_STATE[(name, job_id)]["done"] = True
             except (OSError, ValueError, RuntimeError) as exc:
                 log.exception("fuzz job %d crashed", job_id)
                 with _SCAN_LOCK:
-                    _FUZZ_STATE[job_id]["done"] = True
-                    _FUZZ_STATE[job_id]["error"] = str(exc)
+                    _FUZZ_STATE[(name, job_id)]["done"] = True
+                    _FUZZ_STATE[(name, job_id)]["error"] = str(exc)
 
         threading.Thread(target=_bg, daemon=True).start()
         return RedirectResponse(
@@ -1020,9 +1207,9 @@ def create_app() -> FastAPI:
         if job is None:
             raise HTTPException(404, "unknown fuzz job")
         with _SCAN_LOCK:
-            st = dict(_FUZZ_STATE.get(job_id, {"events": [], "done": False,
+            st = dict(_FUZZ_STATE.get((name, job_id), {"events": [], "done": False,
                                                "error": None}))
-        if job["status"] in ("done", "failed"):
+        if job["status"] in ("done", "partial", "failed"):
             st["done"] = True
         st["job"] = job
         return st
@@ -1043,9 +1230,9 @@ def create_app() -> FastAPI:
                 project = get_project_or_404(name)
                 job = db.get_fuzz_job(project.db_path, job_id)
                 with _SCAN_LOCK:
-                    st = dict(_FUZZ_STATE.get(job_id, {"events": [], "done": False,
+                    st = dict(_FUZZ_STATE.get((name, job_id), {"events": [], "done": False,
                                                        "error": None}))
-                if job and job["status"] in ("done", "failed"):
+                if job and job["status"] in ("done", "partial", "failed"):
                     st["done"] = True
                 st["job"] = job
                 await websocket.send_json(st)
@@ -1067,6 +1254,7 @@ def create_app() -> FastAPI:
             valid = [pb for pb in valid
                      if ql in pb.id.lower()
                      or ql in (pb.technique or "").lower()
+                     or ql in " ".join(pb.steps or []).lower()
                      or ql in (pb.trigger.indicator or "").lower()
                      or ql in (pb.tool_hint or "").lower()]
         if category:
@@ -1133,11 +1321,63 @@ def create_app() -> FastAPI:
             return _import_page(request, templates, llm_info,
                                 f"could not use model output: {exc}", raw,
                                 source_note)
+        pb.tier = "draft"  # 16.1: machine-extracted drafts display as drafts
         return templates.TemplateResponse(request, "playbook_form.html", {
             "request": request, "project_name": "", "mode": "draft",
             "vals": _vals_from_playbook(pb),
             "error": "", "is_new": True, "original_id": pb.id,
             "source_note": f"draft extracted from {source_note} — review, then save",
+        })
+
+    @app.post("/playbooks/import-offline", response_class=HTMLResponse)
+    async def import_offline_run(request: Request):
+        """16.3 offline parse: same three inputs, zero model calls.
+
+        Always available (even with the LLM unconfigured) — deterministic
+        heuristics fill the same draft-review form the LLM path uses.
+        """
+        from app import llm
+        from app.ingestion import extractor, offline
+        from pydantic import ValidationError as _VE
+
+        llm_info = llm.describe()
+        form = await request.form()
+        text = str(form.get("text", "") or "")
+        url = str(form.get("url", "") or "")
+        upload = form.get("file")
+        filename = getattr(upload, "filename", "") or ""
+        data = b""
+        if filename:
+            try:
+                data = bytes(await upload.read(6_000_000))
+            except (OSError, ValueError) as exc:
+                return _import_page(request, templates, llm_info,
+                                    f"upload read failed: {exc}", "", "")
+        source_note = ("pasted text" if text.strip()
+                       else (f"file {filename}" if filename else f"URL {url}"))
+        try:
+            if filename:
+                writeup = extractor.read_upload(filename, data)
+            elif url.strip():
+                writeup = extractor.read_url(url)
+            else:
+                writeup = extractor.read_text_source(text)
+        except (ValueError, RuntimeError) as exc:
+            return _import_page(request, templates, llm_info, str(exc), "",
+                                source_note)
+        try:
+            pb, report = offline.extract_offline(writeup)
+        except (ValueError, _VE) as exc:
+            return _import_page(request, templates, llm_info,
+                                f"offline parse failed: {exc}", "", source_note)
+        pb.tier = "draft"
+        return templates.TemplateResponse(request, "playbook_form.html", {
+            "request": request, "project_name": "", "mode": "draft",
+            "vals": _vals_from_playbook(pb),
+            "error": "", "is_new": True, "original_id": pb.id,
+            "source_note": f"offline draft from {source_note} "
+                           f"({report['dropped_steps']} weapon line(s) dropped, "
+                           f"{report['skipped_blocks']} block(s) skipped) — review, then save",
         })
 
     @app.post("/playbooks/save-raw", response_class=HTMLResponse)
@@ -1268,7 +1508,7 @@ def create_app() -> FastAPI:
         result = {"new": [], "changed": [], "gone": []}
         if scan_a is not None and scan_b is not None:
             try:
-                result = _diff.diff_scans(project.db_path, scan_a, scan_b)
+                result = _diff.diff_scans(project.db_path, scan_a, scan_b, record=False)
             except (OSError, ValueError) as exc:
                 log.warning("diff failed (ignored): %s", exc)
         return templates.TemplateResponse(request, "diff.html", {
@@ -1298,52 +1538,127 @@ def create_app() -> FastAPI:
         return PlainTextResponse(_report.to_markdown(_report.build_report(project)),
                                  media_type="text/markdown")
 
-    # ---- AI Chat (Phase 8, global; read-only tools, standby without LLM) ----
+    # ---- AI Chat: read tools + explicit, project-bound control mode ----
 
     @app.get("/chat", response_class=HTMLResponse)
-    def chat_form(request: Request, project: str = ""):
-        from app import llm
+    def chat_form(request: Request, project: str = "", session_id: str = ""):
+        import uuid
+        from app import llm, ai_control
+        selected = get_project_or_404(project) if project else None
+        try:
+            session_id = str(uuid.UUID(session_id)) if session_id else str(uuid.uuid4())
+        except ValueError:
+            raise HTTPException(400,"Invalid chat session")
+        return templates.TemplateResponse(request,"chat.html",{
+            "request":request,"project_name":"","llm":llm.describe(),"project":project,
+            "question":"","answer":"","trace":[],"error":"","allow_control":bool(project),
+            "session_id":session_id,"request_id":str(uuid.uuid4()),
+            "history":ai_control.history(selected,session_id) if selected else [],
+            "actions":ai_control.list_actions(selected) if selected else []})
 
-        return templates.TemplateResponse(request, "chat.html", {
-            "request": request, "project_name": "", "llm": llm.describe(),
-            "question": "", "project": project, "answer": "", "trace": [],
-            "error": "",
-        })
+    @app.get("/api/projects/{name}/ai/actions")
+    def ai_actions(name: str):
+        from app import ai_control
+        return {"actions":ai_control.list_actions(get_project_or_404(name))}
 
     @app.post("/chat", response_class=HTMLResponse)
     async def chat_run(request: Request):
         import asyncio
-
-        from app import chat as _chat
-        from app import llm
-
-        llm_info = llm.describe()
+        import uuid
+        from app import chat as _chat, llm, ai_control
+        from app.ingestion import extractor
         form = await request.form()
-        question = str(form.get("question", "") or "")
-        project = str(form.get("project", "") or "")
-
-        def _render(answer: str, trace: list, error: str):
-            return templates.TemplateResponse(request, "chat.html", {
-                "request": request, "project_name": "", "llm": llm_info,
-                "question": question, "project": project,
-                "answer": answer, "trace": trace, "error": error,
-            })
-
-        if not question.strip():
-            return _render("", [], "ask something first")
+        question = str(form.get("question","") or "")
+        project = str(form.get("project","") or "").strip()
+        allow_control = form.get("allow_control") == "on"
+        selected = get_project_or_404(project) if project else None
+        session_id = str(form.get("session_id","") or "")
+        request_id = str(form.get("request_id","") or "")
+        def render(answer="",trace=None,error="",standby=""):
+            return templates.TemplateResponse(request,"chat.html",{
+                "request":request,"project_name":"","llm":llm.describe(),"project":project,
+                "question":question,"answer":answer,"trace":trace or [],"error":error,"standby":standby,
+                "allow_control":allow_control,"session_id":session_id or str(uuid.uuid4()),
+                "request_id":str(uuid.uuid4()),"history":ai_control.history(selected,session_id) if selected else [],
+                "actions":ai_control.list_actions(selected) if selected else []})
         try:
-            out = await asyncio.to_thread(_chat.run_conversation, question, project)
+            session_id = str(uuid.UUID(session_id)) if session_id else str(uuid.uuid4())
+            request_id = str(uuid.UUID(request_id)) if request_id else str(uuid.uuid4())
+            text = str(form.get("writeup_text","") or "").strip()
+            url = str(form.get("writeup_url","") or "").strip()
+            upload = form.get("writeup_file")
+            has_upload = bool(upload and getattr(upload,"filename",None))
+            if sum((bool(text),bool(url),has_upload))>1:
+                raise ValueError("Provide one write-up source: text, URL or file")
+            source = "operator chat message"
+            if has_upload:
+                data = await upload.read(extractor.MAX_UPLOAD_BYTES+1)
+                text = await asyncio.to_thread(extractor.read_upload,upload.filename,data)
+                source = "uploaded " + Path(upload.filename).name
+            elif url:
+                text = await asyncio.to_thread(extractor.read_url,url)
+                source = url
+            elif text:
+                text = extractor.read_text_source(text)
+                source = "pasted write-up"
+            if not question.strip() and text:
+                question = "Extract the testing techniques from this write-up and add the new playbooks to our library."
+            out = await asyncio.to_thread(_chat.run_conversation,question,project,
+                                         allow_control=allow_control,writeup=text,source=source,
+                                         session_id=session_id,request_id=request_id)
+            session_id = out["session_id"]
+            return render(out.get("answer",""),out.get("trace",[]),"Provider error" if out.get("error") else "")
         except llm.LLMNotConfigured as exc:
-            return templates.TemplateResponse(request, "chat.html", {
-                "request": request, "project_name": "", "llm": llm_info,
-                "question": question, "project": project,
-                "answer": "", "trace": [],
-                "error": "STANDBY", "standby": str(exc),
-            })
-        except ValueError as exc:
-            return _render("", [], str(exc))
-        return _render(out.get("answer", ""), out.get("trace", []),
-                       "provider trouble (see answer)" if out.get("error") else "")
+            return render(error="STANDBY",standby=str(exc))
+        except (ValueError,OSError,RuntimeError,sqlite3.Error) as exc:
+            return render(error=str(exc))
+
+    # ---- Encoder toolbox: manual use of the same decoders scans rely on ----
+
+    @app.get("/tools/encoder", response_class=HTMLResponse)
+    def encoder_form(request: Request):
+        from app import encoder as _enc
+        return templates.TemplateResponse(request, "encoder.html", {
+            "request": request, "project_name": "", "codecs": _enc.list_codecs(),
+            "codec": "base64", "direction": "decode", "text": "", "key": "",
+            "result": "", "error": ""})
+
+    @app.post("/tools/encoder", response_class=HTMLResponse)
+    async def encoder_run(request: Request):
+        from app import encoder as _enc
+        form = await request.form()
+        codec = str(form.get("codec", "base64") or "base64")
+        direction = str(form.get("direction", "decode") or "decode")
+        text = str(form.get("text", "") or "")
+        key = str(form.get("key", "") or "")
+        result, error = "", ""
+        try:
+            result = _enc.convert(codec, text, direction, key or None)
+        except (ValueError, UnicodeError) as exc:
+            error = str(exc)
+        return templates.TemplateResponse(request, "encoder.html", {
+            "request": request, "project_name": "", "codecs": _enc.list_codecs(),
+            "codec": codec, "direction": direction, "text": text, "key": key,
+            "result": result, "error": error})
+
+    @app.post("/api/encode")
+    async def encode_api(request: Request):
+        from app import encoder as _enc
+        try:
+            body = await request.json()
+        except ValueError:
+            raise HTTPException(400, "body must be JSON")
+        if not isinstance(body, dict):
+            raise HTTPException(400, "body must be a JSON object")
+        try:
+            result = _enc.convert(str(body.get("codec", "base64")),
+                                  str(body.get("text", "")),
+                                  str(body.get("direction", "decode") or "decode"),
+                                  body.get("key"))
+        except (ValueError, UnicodeError) as exc:
+            raise HTTPException(400, str(exc))
+        return {"codec": body.get("codec"), "direction": body.get("direction", "decode"),
+                "result": result}
 
     return app
 
@@ -1360,5 +1675,5 @@ if __name__ == "__main__":
     # box holding the recon binaries) can open the dashboard. Single-operator
     # tool with no auth — keep it on trusted networks only. Override with
     # UDJAT_HOST=127.0.0.1 to bind locally.
-    uvicorn.run("app.web:app", host=_os.environ.get("UDJAT_HOST", "0.0.0.0"),
+    uvicorn.run("app.web:app", host=_os.environ.get("UDJAT_HOST", "127.0.0.1"),
                 port=8000)

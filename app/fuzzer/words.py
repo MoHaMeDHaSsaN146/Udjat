@@ -3,6 +3,7 @@
 Library layout (seeded at build; extend freely on Kali with SecLists):
     wordlists/dirs/*.txt  wordlists/params/*.txt  wordlists/xss/*.txt
     wordlists/sqli/*.txt  wordlists/lfi/*.txt     wordlists/custom/*.txt
+    wordlists/backups/*.txt (backup-file names: .bak/.old/.swp/.git/...)
 The operator picks MULTIPLE lists per job; merge() dedupes them into the one
 file ffuf (or the fallback prober) actually consumes.
 """
@@ -16,7 +17,7 @@ from app.config import WORDLISTS_DIR
 
 log = logging.getLogger(__name__)
 
-CLASSES = ("dirs", "params", "xss", "sqli", "lfi", "custom")
+CLASSES = ("dirs", "params", "xss", "sqli", "lfi", "backups", "custom")
 
 
 def list_wordlists() -> dict[str, list[dict]]:

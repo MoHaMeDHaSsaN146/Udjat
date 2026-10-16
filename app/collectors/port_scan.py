@@ -26,6 +26,27 @@ log = logging.getLogger(__name__)
 
 MAX_HOSTS = 10
 
+# 14.6: naabu covers top-1000 by default (was top-100). Full-range stays
+# opt-in via UDYAT_FULL_PORTS=1 — a full sweep is loud and slow, so it must
+# be a deliberate choice, never the default.
+NAABU_TOP_PORTS = 1000
+
+# Cheap, single-shot NSE scripts run with every nmap pass. The vuln script
+# is an opt-in EXAMPLE (UDYAT_NMAP_VULN=1), not a default — vuln scripts are
+# louder and version-sensitive.
+NMAP_DEFAULT_SCRIPTS = "http-title,http-headers,ssl-cert"
+NMAP_VULN_SCRIPT = "http-vuln-cve2017-5638"
+
+
+def _full_range() -> bool:
+    import os
+    return os.environ.get("UDYAT_FULL_PORTS", "").strip().lower() in ("1", "true", "yes")
+
+
+def _vuln_scripts() -> bool:
+    import os
+    return os.environ.get("UDYAT_NMAP_VULN", "").strip().lower() in ("1", "true", "yes")
+
 
 def _targets(project: Project) -> list[str]:
     """Alive hosts first (a dead host's filtered ports just burn timeouts).
@@ -50,8 +71,13 @@ def _naabu(hosts: list[str], workdir: Path) -> dict[str, list[int]] | None:
     """Returns {host: [ports]} or None if naabu is missing."""
     infile = workdir / "portscan_targets.txt"
     infile.write_text("\n".join(hosts) + "\n", encoding="utf-8")
-    res = _shell.run(["naabu", "-list", str(infile), "-silent", "-json",
-                      "-top-ports", "100"], timeout=900)
+    if _full_range():
+        cmd = ["naabu", "-list", str(infile), "-silent", "-json", "-ports", "-"]
+        log.warning("port_scan: FULL port range requested (UDYAT_FULL_PORTS=1)")
+    else:
+        cmd = ["naabu", "-list", str(infile), "-silent", "-json",
+               "-top-ports", str(NAABU_TOP_PORTS)]
+    res = _shell.run(cmd, timeout=3600 if _full_range() else 900)
     if res.missing_binary:
         log.warning("naabu not on PATH — %s", res.stderr)
         return None
@@ -70,21 +96,41 @@ def _naabu(hosts: list[str], workdir: Path) -> dict[str, list[int]] | None:
     return found
 
 
-def _nmap_versions(host: str, ports: list[int]) -> list[tuple[int, str, str]]:
-    """nmap -sV over known-open ports. Returns [(port, service, version)]."""
+def _nmap_versions(host: str, ports: list[int]) -> list[tuple[int, str, str, str]]:
+    """nmap -sV over known-open ports. Returns [(port, service, version, script_evidence)].
+
+    Script output (|_http-title: ...) is captured as evidence, bounded —
+    it is detection detail, not a separate finding per script line.
+    """
     if not ports:
         return []
-    res = _shell.run(["nmap", "-sV", "--open", "-p", ",".join(map(str, ports)),
-                      host], timeout=600)
+    scripts = NMAP_DEFAULT_SCRIPTS
+    if _vuln_scripts():
+        scripts += "," + NMAP_VULN_SCRIPT
+        log.warning("port_scan: opt-in vuln script %s enabled for %s",
+                    NMAP_VULN_SCRIPT, host)
+    res = _shell.run(["nmap", "-sV", "--open", "--script", scripts,
+                      "-p", ",".join(map(str, ports)), host], timeout=600)
     if res.missing_binary:
         log.warning("nmap not on PATH — %s", res.stderr)
-        return [(p, "unknown", "") for p in ports]
-    out: list[tuple[int, str, str]] = []
+        return [(p, "unknown", "", "") for p in ports]
+    current: list | None = None
+    out: list[tuple[int, str, str, str]] = []
+    extras: dict[int, list[str]] = {}
     for line in res.stdout.splitlines():
         m = re.match(r"^(\d+)/tcp\s+open\s+(\S+)\s*(.*)$", line.strip())
         if m:
-            out.append((int(m.group(1)), m.group(2), m.group(3).strip()[:100]))
-    return out or [(p, "unknown", "") for p in ports]
+            current = [int(m.group(1)), m.group(2), m.group(3).strip()[:100]]
+            out.append(current)
+            continue
+        sm = re.match(r"^\|\s*_?([^:]+):\s*(.*)$", line.strip())
+        if sm and current is not None:
+            extras.setdefault(current[0], []).append(
+                f"{sm.group(1).strip()}: {sm.group(2).strip()}"[:200])
+    if not out:
+        return [(p, "unknown", "", "") for p in ports]
+    return [(port, svc, ver, "; ".join(extras.get(port, []))[:500])
+            for port, svc, ver in out]
 
 
 def _stdlib_scan(host: str) -> list[int]:
@@ -120,6 +166,11 @@ def run(project: Project, workdir: Path) -> list[Finding]:
 
     found = _naabu(in_scope, workdir)
     stdlib = found is None
+    if stdlib:
+        # Explicitly degraded coverage — a 29-port connect scan is NOT a
+        # naabu top-1000 + nmap -sV equivalent; findings carry the marker.
+        log.warning("port_scan: stdlib fallback (%d ports) — degraded coverage, "
+                    "verify on Kali with naabu+nmap", len(COMMON_PORTS))
     findings: list[Finding] = []
     for host in in_scope:
         cdn = next((t for t in db.tech_for_host(project.db_path, host)
@@ -130,19 +181,25 @@ def run(project: Project, workdir: Path) -> list[Finding]:
         if found is not None and ports:
             services = _nmap_versions(host, ports)
         else:
-            services = [(p, "unknown", "") for p in ports]
+            services = [(p, "unknown", "", "") for p in ports]
             if found is not None:
                 log.info("port_scan: naabu found no ports on %s", host)
-        for port, service, version in services:
+        for port, service, version, script_ev in services:
             label = f"{service}" + (f" {version}" if version else "")
+            raw: dict = {
+                "host": host, "port": port, "service": service,
+                "version": version,
+                "source": "stdlib-connect" if stdlib else "naabu+nmap",
+                "cdn_edge": bool(cdn)}
+            if script_ev:
+                raw["script_evidence"] = script_ev
+            if stdlib:
+                raw["coverage"] = (f"degraded: {len(COMMON_PORTS)}-port stdlib "
+                                   "connect scan, no service fingerprinting")
             findings.append(Finding(
                 hostname=host, category="CONFIG", kind="open_port",
                 value=f"{host}:{port}/{service}{edge_note}",
-                raw_json=json.dumps({
-                    "host": host, "port": port, "service": service,
-                    "version": version,
-                    "source": "stdlib-connect" if stdlib else "naabu+nmap",
-                    "cdn_edge": bool(cdn)})))
+                raw_json=json.dumps(raw)))
             if service != "unknown":
                 findings.append(Finding(
                     hostname=host, category="INFO", kind="tech",

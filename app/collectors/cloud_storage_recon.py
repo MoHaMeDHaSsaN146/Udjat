@@ -1,10 +1,19 @@
 """cloud_storage_recon: probe predictable bucket URLs for target-derived names.
 
-Shapes: AWS S3 (virtual-hosted + path style), GCS, Azure Blob. Names come
-from the root + subdomain labels + common mutations (-backup/-dev/-assets…).
+Shapes: AWS S3 (virtual-hosted + path style), GCS, Azure Blob,
+DigitalOcean Spaces, Linode Object Storage, Backblaze B2. The three new
+providers are probed via their S3-COMPATIBLE endpoints (deliberate: same
+ListBucketResult/NoSuchBucket/AccessDenied XML vocabulary as S3, so
+classify() and the exact-name ownership discipline below apply unchanged —
+no simplified second code path). B2's native f000.backblazeb2.com host
+needs a file path, not a bucket root, so it is not probed. Regions are
+pinned to each provider's most common ones; extend SHAPES freely.
+Names come from the root + subdomain labels + common mutations.
 Classification is explicit, never guessed:
 - 200 with a bucket listing / object → EXPOSED (CONFIG finding, kind=bucket)
-- 403 / AccessDenied → exists-but-private (INFO finding — still an asset)
+- 403 / AccessDenied → exists-but-private (INFO finding — still an asset,
+  and ONLY when the name matches the target exactly; generic private names
+  are skipped+counted, never reported — the iana lesson)
 - NoSuchBucket / 404 / NXDOMAIN → nothing recorded at all
 Hard-capped counts; pure GET recon.
 """
@@ -25,16 +34,24 @@ log = logging.getLogger(__name__)
 UA = "Mozilla/5.0 (Udjat gapfill9)"
 TIMEOUT = 10
 MAX_NAMES = 40
+MAX_JOBS = 600  # safety rail: names x shapes must never explode a scan
 MUTATIONS = ["", "-backup", "-backups", "-dev", "-prod", "-assets", "-static",
              "-media", "-logs", "-data", "-files", "-public", "-private",
              "-test", "-staging", "-old"]
 
-SHAPES = [
-    "https://{name}.s3.amazonaws.com/",
-    "https://s3.amazonaws.com/{name}/",
-    "https://{name}.s3.{region}.amazonaws.com/",
-    "https://storage.googleapis.com/{name}/",
-    "https://{name}.blob.core.windows.net/",
+# (provider, url-template). {name} only — regions pinned per shape above.
+SHAPES: list[tuple[str, str]] = [
+    ("s3", "https://{name}.s3.amazonaws.com/"),
+    ("s3", "https://s3.amazonaws.com/{name}/"),
+    ("s3", "https://{name}.s3.us-east-1.amazonaws.com/"),
+    ("gcs", "https://storage.googleapis.com/{name}/"),
+    ("azure", "https://{name}.blob.core.windows.net/"),
+    ("do", "https://{name}.nyc3.digitaloceanspaces.com/"),
+    ("do", "https://{name}.ams3.digitaloceanspaces.com/"),
+    ("linode", "https://{name}.us-east-1.linodeobjects.com/"),
+    ("linode", "https://{name}.eu-central-1.linodeobjects.com/"),
+    ("b2", "https://{name}.s3.us-west-004.backblazeb2.com/"),
+    ("b2", "https://{name}.s3.eu-central-003.backblazeb2.com/"),
 ]
 
 
@@ -73,8 +90,9 @@ def candidate_names(root: str, subdomains: list[str]) -> list[str]:
     return out
 
 
-def bucket_urls(name: str, region: str = "us-east-1") -> list[str]:
-    return [s.format(name=name, region=region) for s in SHAPES]
+def bucket_urls(name: str) -> list[tuple[str, str]]:
+    """(provider, url) for one bucket name across all providers/regions."""
+    return [(provider, tmpl.format(name=name)) for provider, tmpl in SHAPES]
 
 
 def classify(status: int, body: str) -> str:
@@ -86,7 +104,7 @@ def classify(status: int, body: str) -> str:
     if status == 200 and len(body.strip()) > 0 and (
             "nosuchbucket" not in low and "nosuchkey" not in low
             and "blobnotfound" not in low):
-        return "exposed" if len(body) > 200 else "absent"
+        return "absent"
     if status in (401, 403) or "accessdenied" in low or "authorization" in low:
         return "private"
     if "nosuchbucket" in low or "nosuchkey" in low or "blobnotfound" in low:
@@ -99,7 +117,8 @@ def classify(status: int, body: str) -> str:
 def _get(url: str) -> tuple[int, str]:
     req = urllib.request.Request(url, headers={"User-Agent": UA})
     try:
-        with urllib.request.urlopen(req, timeout=TIMEOUT) as resp:
+        from app.scope import urlopen
+        with urlopen(req, timeout=TIMEOUT) as resp:
             return resp.status, resp.read(200_000).decode("utf-8", "replace")
     except urllib.error.HTTPError as exc:
         try:
@@ -116,8 +135,13 @@ def run(project: Project, workdir: Path) -> list[Finding]:
     root = project.root_target.lower()
     hosts = db.list_hostnames(project.db_path) or [root]
     names = candidate_names(root, hosts)
-    jobs = [(name, url) for name in names for url in bucket_urls(name)]
-    probed = len(jobs)
+    jobs = [(name, provider, url) for name in names
+            for provider, url in bucket_urls(name)][:MAX_JOBS]
+    if len(names) * len(SHAPES) > MAX_JOBS:
+        log.warning("cloud_storage_recon: job list truncated to %d (names=%d shapes=%d)",
+                    MAX_JOBS, len(names), len(SHAPES))
+    probed = 0
+    skipped_scope = 0
     # Ownership honesty: a 403 proves a bucket EXISTS, not that it's ours.
     # Generic names (api-backup, test-assets, …) exist all over the cloud and
     # mean nothing — flag those only when listable. Exact target names are
@@ -125,18 +149,28 @@ def run(project: Project, workdir: Path) -> list[Finding]:
     exact = {root.replace(".", "-"), root.replace(".", ""),
              root.split(".")[0]} - {""}
 
-    def fetch(job: tuple[str, str]) -> tuple[str, str, int, str]:
-        name, url = job
+    def fetch(job: tuple[str, str, str]) -> tuple[str, str, str, int, str]:
+        name, provider, url = job
+        from app import scope
+        try:
+            scope.check_or_raise(url, project.project_dir)
+        except PermissionError:
+            return name, provider, url, -1, ""
         code, body = _get(url)
-        return name, url, code, body
+        return name, provider, url, code, body
 
     seen: set[str] = set()
     skipped_private = 0
     findings: list[Finding] = []
     with concurrent.futures.ThreadPoolExecutor(max_workers=16) as pool:
-        for name, url, code, body in pool.map(fetch, jobs):
+        from contextvars import copy_context
+        futures = [pool.submit(copy_context().run, fetch, job) for job in jobs]
+        for future in futures:
+            name, provider, url, code, body = future.result()
             if code == -1:
+                skipped_scope += 1
                 continue
+            probed += 1
             verdict = classify(code, body)
             if verdict == "absent" or url in seen:
                 continue
@@ -144,21 +178,26 @@ def run(project: Project, workdir: Path) -> list[Finding]:
             if verdict == "exposed":
                 findings.append(Finding(
                     hostname=root, category="CONFIG", kind="bucket",
-                    value=f"exposed storage bucket {url}",
-                    raw_json=json.dumps({"url": url, "status": code,
+                    value=f"public storage candidate {url} (ownership unconfirmed)",
+                    raw_json=json.dumps({"url": url, "provider": provider,
+                                         "status": code,
                                          "snippet": body[:300]})))
             elif name in exact:
                 findings.append(Finding(
                     hostname=root, category="INFO", kind="bucket",
                     value=f"closed storage bucket {url} (exists — verify "
                           f"ownership, name matches target)",
-                    raw_json=json.dumps({"url": url, "status": code})))
+                    raw_json=json.dumps({"url": url, "provider": provider,
+                                         "status": code})))
             else:
                 skipped_private += 1
     findings.sort(key=lambda f: f.value)
     (workdir / "cloud_storage.txt").write_text(
         f"names={len(names)} probed={probed} hits={len(findings)} "
-        f"skipped_private_generic={skipped_private}\n", encoding="utf-8")
+        f"skipped_private_generic={skipped_private} skipped_scope={skipped_scope}\n", encoding="utf-8")
+    if skipped_scope:
+        from app.runtime import mark_outcome
+        mark_outcome("partial", f"{skipped_scope} storage candidates outside explicit scope were not probed")
     log.info("cloud_storage_recon: %d probed, %d hits (%d generic-private skipped)",
              probed, len(findings), skipped_private)
     return findings

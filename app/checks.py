@@ -29,7 +29,6 @@ Automation levels per playbook:
 
 from __future__ import annotations
 
-import base64
 import json
 import logging
 import random
@@ -43,6 +42,7 @@ import urllib.parse
 import urllib.request
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
+from pathlib import Path
 from typing import Callable, Literal, Optional
 
 from app import db, scope
@@ -161,7 +161,15 @@ def _http(
         headers={"User-Agent": UA, **(headers or {})},
     )
     if follow_redirects:
-        opener = urllib.request.build_opener()
+        class ScopedRedirect(urllib.request.HTTPRedirectHandler):
+            def redirect_request(self, req, fp, code, msg, headers, newurl):
+                from app.runtime import current
+                ctx = current.get()
+                if not ctx:
+                    raise PermissionError("missing test scope context")
+                scope.check_or_raise(newurl, ctx["project"].project_dir)
+                return super().redirect_request(req, fp, code, msg, headers, newurl)
+        opener = urllib.request.build_opener(ScopedRedirect())
     else:
         opener = urllib.request.build_opener(_NoRedirect)
     try:
@@ -189,8 +197,18 @@ def _base_url(host: str) -> str | None:
 
 
 def _tls_info(host: str, port: int = 443) -> dict:
-    """Pure-stdlib TLS handshake facts. Raises OSError/ssl.SSLError on fail."""
-    ctx = ssl.create_default_context()
+    """Pure-stdlib TLS handshake facts. Raises OSError/ssl.SSLError on fail.
+
+    14.9: uses the DEDICATED detection-only context below, never the default
+    one — create_default_context() blocks TLS<1.2 + weak ciphers at the
+    OpenSSL level, which made the weak-TLS branch below unreachable (every
+    weak server surfaced as "handshake failed" instead). Hostname checking
+    is off here on purpose: grading a misconfigured server requires
+    completing the handshake WITH it (testssl.sh works the same way), and
+    this probe sends no secrets. Certificate validity is a separate
+    concern covered by other findings, not this one.
+    """
+    ctx = _detection_tls_context()
     info: dict = {}
     with socket.create_connection((host, port), timeout=REQ_TIMEOUT) as sock:
         with ctx.wrap_socket(sock, server_hostname=host) as tls:
@@ -202,6 +220,60 @@ def _tls_info(host: str, port: int = 443) -> dict:
                 info["cert_subject"] = str(cert.get("subject", ""))[:200]
                 info["cert_issuer"] = str(cert.get("issuer", ""))[:200]
     return info
+
+
+def _detection_tls_context() -> ssl.SSLContext:
+    """One-purpose TLS context for the weak-SSL DETECTION probe only.
+
+    Deliberately permissive (old minimum version, SECLEVEL=0, no hostname
+    check) so the handshake can COMPLETE against weak servers and report
+    what was negotiated. Detection only — it observes, never exploits —
+    and it must never be reused anywhere else in the codebase (grep for
+    callers: only _tls_info may call this).
+    """
+    ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+    ctx.check_hostname = False
+    ctx.verify_mode = ssl.CERT_NONE
+    minimum = getattr(ssl.TLSVersion, "TLSv1", None)
+    if minimum is not None:
+        try:
+            ctx.minimum_version = minimum
+        except ValueError:
+            pass  # build refuses below some floor — still weaker than default
+    try:
+        ctx.set_ciphers("DEFAULT@SECLEVEL=0")
+    except ssl.SSLError:
+        pass  # build without SECLEVEL support — minimum_version still applies
+    return ctx
+
+
+def _https_ports(project: Project, host: str) -> list[int]:
+    """HTTPS ports live_hosts/port_scan actually saw (never just 443).
+
+    From open_port findings on this host (TLS-ish service or a known TLS
+    port); 443 always included; capped at 4. Empty history → [443].
+    """
+    ports: list[int] = []
+    try:
+        rows = db.query_findings(project.db_path, kind="open_port", limit=500)
+    except (OSError, ValueError):
+        rows = []
+    for row in rows:
+        if str(row.get("hostname", "")).lower() != host.lower():
+            continue
+        try:
+            raw = json.loads(row.get("raw_json") or "{}")
+            port = int(raw.get("port", 0))
+        except (ValueError, TypeError, AttributeError):
+            continue
+        service = str(raw.get("service", "")).lower()
+        tlsish = port in (443, 8443) or any(
+            token in service for token in ("https", "tls", "ssl", "http"))
+        if tlsish and port not in ports and 1 <= port <= 65535:
+            ports.append(port)
+    if 443 not in ports:
+        ports.append(443)
+    return sorted(ports)[:4]
 
 
 # ---------------------------------------------------------------- checks
@@ -243,12 +315,24 @@ def check_http_methods_xst(finding: dict, inputs: dict, project: Project) -> Che
 
 def check_heartbleed_weak_ssl(finding: dict, inputs: dict, project: Project) -> CheckResult:
     host = finding["hostname"]
-    parts: list[str] = []
-    try:
-        tls = _tls_info(host)
-        parts.append(f"TLS={tls.get('tls_version')} cipher={tls.get('cipher')}")
-    except (OSError, ssl.SSLError, ValueError, TimeoutError) as exc:
-        return CheckResult("inconclusive", f"TLS handshake to {host}:443 failed: {exc}",
+    probed: list[str] = []
+    weak_hits: list[str] = []
+    # 14.9: every HTTPS port actually seen (not just 443) — a weak config on
+    # 8443 counts exactly like one on 443.
+    for port in _https_ports(project, host):
+        try:
+            tls = _tls_info(host, port)
+        except (OSError, ssl.SSLError, ValueError, TimeoutError) as exc:
+            probed.append(f"{port}: handshake failed ({exc})".strip()[:160])
+            continue
+        probed.append(f"{port}: TLS={tls.get('tls_version')} cipher={tls.get('cipher')}")
+        weak = [w for w in ("SSLv2", "SSLv3", "TLSv1", "TLSv1.1", "RC4", "DES", "3DES", "MD5")
+                if (w == tls.get("tls_version", "") if w.startswith(("SSL", "TLS")) else w.lower() in tls.get("cipher", "").lower())]
+        weak_hits += [f"{port}:{w}" for w in weak]
+    if not weak_hits and all("handshake failed" in p for p in probed):
+        return CheckResult("inconclusive",
+                           "TLS handshake failed on all probed ports "
+                           f"({'; '.join(probed) or 'none reachable'})",
                            "", host, _now())
     # Cross-reference fingerprinted software: only a known-vulnerable OpenSSL
     # version line is treated as confirmation for the Heartbleed half.
@@ -259,21 +343,20 @@ def check_heartbleed_weak_ssl(finding: dict, inputs: dict, project: Project) -> 
          for t in tech if vuln_re.search(f"{t['software_name']} {t.get('version') or ''}")),
         None,
     )
-    weak = [w for w in ("SSLv2", "SSLv3", "TLSv1", "TLSv1.1", "RC4", "DES", "3DES", "MD5")
-            if w.lower() in (tls.get("tls_version", "") + tls.get("cipher", "")).lower()]
-    evidence = "; ".join(parts) + (f"; fingerprinted: {hb_evidence}" if hb_evidence else "")
+    evidence = "; ".join(probed) + (f"; fingerprinted: {hb_evidence}" if hb_evidence else "")
     if hb_evidence:
-        return CheckResult("confirmed",
+        return CheckResult("inconclusive",
                            f"fingerprinted {hb_evidence} is in the Heartbleed range "
-                           "(1.0.1–1.0.1f) — patch/retest, do not exploit",
+                           "(1.0.1-1.0.1f) — patch/retest, do not exploit",
                            evidence, host, _now())
-    if weak:
+    if weak_hits:
         return CheckResult("confirmed",
-                           f"weak TLS configuration: {', '.join(weak)}",
+                           f"weak TLS configuration: {', '.join(weak_hits)}",
                            evidence, host, _now())
     return CheckResult("inconclusive",
-                       "TLS looks modern; Heartbleed cannot be confirmed without "
-                       "version evidence (no vulnerable OpenSSL fingerprinted)",
+                       "TLS looks modern on all probed ports; Heartbleed cannot be "
+                       "confirmed without version evidence (no vulnerable OpenSSL "
+                       "fingerprinted)",
                        evidence, host, _now())
 
 
@@ -300,7 +383,7 @@ def check_shellshock_cgi(finding: dict, inputs: dict, project: Project) -> Check
     evidence = (f"GET {path} baseline={base_code} marker_in_baseline={in_baseline}; "
                 f"crafted-UA -> {code} marker_in_response={in_probed}")
     if in_probed and not in_baseline:
-        return CheckResult("confirmed",
+        return CheckResult("inconclusive",
                            "server reflected the crafted-header marker (consistent "
                            "with unsanitized env parsing, CVE-2014-6271 family) — "
                            "verify on an isolated copy, do not escalate",
@@ -316,15 +399,15 @@ def check_shellshock_cgi(finding: dict, inputs: dict, project: Project) -> Check
 
 
 def _b64url_json(segment: str) -> dict | None:
-    try:
-        padded = segment + "=" * (-len(segment) % 4)
-        return json.loads(base64.urlsafe_b64decode(padded).decode("utf-8"))
-    except (ValueError, UnicodeDecodeError):
-        return None
+    # Single implementation lives in app.encoder (shared with the UI toolbox);
+    # this stays a thin wrapper so check behavior never drifts from it.
+    from app import encoder
+    return encoder.b64url_json(segment)
 
 
 def _b64url(obj: dict) -> str:
-    return base64.urlsafe_b64encode(json.dumps(obj).encode()).rstrip(b"=").decode()
+    from app import encoder
+    return encoder.b64url_object(obj)
 
 
 def check_jwt_alg_none(finding: dict, inputs: dict, project: Project) -> CheckResult:
@@ -342,6 +425,9 @@ def check_jwt_alg_none(finding: dict, inputs: dict, project: Project) -> CheckRe
     if base is None:
         return CheckResult("inconclusive", f"{host} unreachable", "", host, _now())
     url = base + (endpoint if endpoint.startswith("/") else "/" + endpoint)
+    anonymous_code, _, _ = _http("GET", url, follow_redirects=False)
+    if anonymous_code not in (401, 403):
+        return CheckResult("inconclusive", "endpoint does not reject anonymous access; authentication bypass cannot be established", "", host, _now())
     orig_code, _, orig_body = _http("GET", url, headers={"Authorization": f"Bearer {token}"},
                                    follow_redirects=False)
     if orig_code in (401, 403):
@@ -361,7 +447,7 @@ def check_jwt_alg_none(finding: dict, inputs: dict, project: Project) -> CheckRe
                            "valid one — signature verification is skipped",
                            evidence, host, _now())
     if none_code < 400:
-        return CheckResult("confirmed",
+        return CheckResult("inconclusive",
                            f"server did not reject the alg=none token ({none_code}) — "
                            "review whether it was truly authenticated",
                            evidence, host, _now())
@@ -386,22 +472,34 @@ def check_otp_rate_limit(finding: dict, inputs: dict, project: Project) -> Check
         return CheckResult("error", f"scope refusal: {exc}", "", finding["hostname"], _now())
     except ValueError as exc:
         return CheckResult("error", f"bad URL: {exc}", "", finding["hostname"], _now())
+    # 14.8: carry the session cookies + CSRF token a modern form demands —
+    # without them every guess dies at 403/419 and the check can never reach
+    # a real verdict. Names only in evidence, never token values.
+    try:
+        jar, form = fetch_form_state(url, project)
+    except PermissionError as exc:
+        return CheckResult("error", f"scope refusal: {exc}", "", finding["hostname"], _now())
+    csrf_note = (f"csrf_fields={sorted(form) or 'none'} "
+                 f"cookies={sorted(jar) or 'none'}")
     codes: list[int] = []
     for i in range(max(attempts, 1)):
-        payload = urllib.parse.urlencode({field: f"00000{i % 10}"}).encode()
+        payload = urllib.parse.urlencode({field: f"00000{i % 10}", **form}).encode()
         try:
-            code, _, _ = _http("POST", url, body=payload,
-                               headers={"Content-Type": "application/x-www-form-urlencoded"})
+            code, resp_hdrs, _ = _http(
+                "POST", url, body=payload,
+                headers={"Content-Type": "application/x-www-form-urlencoded",
+                         **_cookie_header(jar)})
         except (OSError, ValueError, TimeoutError) as exc:
             return CheckResult("inconclusive",
                                f"request {i + 1} failed: {exc} — rerun when reachable",
-                               f"codes so far={codes}", parts.hostname or "", _now())
+                               f"codes so far={codes} {csrf_note}", parts.hostname or "", _now())
+        jar = _merge_set_cookie(jar, resp_hdrs)
         codes.append(code)
         if i < attempts - 1:
             time.sleep(delay)
         if code in (429, 403) :
             break
-    evidence = f"{len(codes)} attempts field={field} codes={codes}"
+    evidence = f"{len(codes)} attempts field={field} codes={codes} {csrf_note}"
     if any(c in (429, 403) for c in codes):
         return CheckResult("not_found",
                            "server throttled/blocked the guesses (rate limiting present)",
@@ -552,13 +650,14 @@ def check_session_fixation(finding: dict, inputs: dict, project: Project) -> Che
         return CheckResult("error", f"scope refusal: {exc}", "", finding["hostname"], _now())
     except ValueError as exc:
         return CheckResult("error", f"bad URL: {exc}", "", finding["hostname"], _now())
+    # 14.8: the pre-login GET doubles as the CSRF fetch — without the token
+    # the login POST silently fails on modern apps and fixation can never be
+    # assessed. Token travels in the payload, its NAME (never value) in evidence.
     try:
-        _, pre_hdrs, _ = _http("GET", url, follow_redirects=False)
-    except (OSError, ValueError, TimeoutError) as exc:
-        return CheckResult("inconclusive", f"login page unreachable: {exc} — rerun",
-                           "", parts.hostname or "", _now())
-    pre = _parse_cookies(pre_hdrs.get("set-cookie", "") + ";" +
-                         pre_hdrs.get("set-cookie2", ""))
+        jar, form = fetch_form_state(url, project)
+    except PermissionError as exc:
+        return CheckResult("error", f"scope refusal: {exc}", "", finding["hostname"], _now())
+    pre = dict(jar)
     if cookie_name:
         pre = {k: v for k, v in pre.items() if k.lower() == cookie_name.lower()}
     if not pre:
@@ -568,7 +667,7 @@ def check_session_fixation(finding: dict, inputs: dict, project: Project) -> Che
                            "", parts.hostname or "", _now())
     payload = urllib.parse.urlencode(
         {"username": username, "password": password,
-         "user": username, "pass": password}).encode()
+         "user": username, "pass": password, **form}).encode()
     cookie_hdr = "; ".join(f"{k}={v}" for k, v in pre.items())
     try:
         _, post_hdrs, _ = _http("POST", url, body=payload,
@@ -584,7 +683,8 @@ def check_session_fixation(finding: dict, inputs: dict, project: Project) -> Che
     same = [k for k in pre if k in post and pre[k] == post[k]]
     rotated = [k for k in pre if k in post and pre[k] != post[k]]
     evidence = (f"pre-login cookies={sorted(pre)}; "
-                f"preserved={same or 'none'}; rotated={rotated or 'none'}")
+                f"preserved={same or 'none'}; rotated={rotated or 'none'}; "
+                f"csrf_fields={sorted(form) or 'none'}")
     if same:
         return CheckResult("confirmed",
                            f"session id {same} stayed valid across login — fixation "
@@ -610,6 +710,91 @@ def _parse_cookies(header_value: str) -> dict[str, str]:
             if k and k.lower() not in ("expires", "max-age", "path", "domain"):
                 out.setdefault(k, v)
     return out
+
+
+# ---------------------------------------------------------------- 14.8 CSRF
+# Modern apps reject bare form POSTs (403/419) without a CSRF token and the
+# session cookie that set it — so OTP/spray/session checks used to stall at
+# `inconclusive` without ever reaching a real verdict. One shared helper:
+# GET the form page (scope-gated), collect cookies + CSRFish hidden inputs,
+# hand both to the check. Evidence carries NAMES only, never token values.
+
+CSRF_FIELD_RES = [
+    re.compile(r"csrf", re.IGNORECASE),
+    re.compile(r"authenticity[_-]?token", re.IGNORECASE),
+    re.compile(r"__RequestVerificationToken", re.IGNORECASE),
+    re.compile(r"_token$", re.IGNORECASE),
+]
+_INPUT_TAG_RE = re.compile(r"<input\b[^>]*>", re.IGNORECASE)
+_ATTR_RE = re.compile(r'''(\w[\w-]*)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'`>]+))''')
+_META_CSRF_RE = re.compile(
+    r"""<meta\b[^>]*\bname\s*=\s*["']?(?:csrf-token|_token)["']?[^>]*\bcontent\s*=\s*"""
+    r'''(?:"([^"]*)"|'([^']*)'|([^\s"'`>]+))''', re.IGNORECASE)
+
+
+def _tag_attrs(tag: str) -> dict[str, str]:
+    attrs: dict[str, str] = {}
+    for m in _ATTR_RE.finditer(tag):
+        key = m.group(1).lower()
+        attrs[key] = next(g for g in m.groups()[1:] if g is not None)
+    return attrs
+
+
+def fetch_form_state(url: str, project: Project,
+                     timeout: int = 15) -> tuple[dict[str, str], dict[str, str]]:
+    """GET a form page → (cookies, hidden_fields).
+
+    Cookies come from the RAW multi-Set-Cookie headers (the collapsed _http
+    dict would keep only one); hidden fields cover CSRFish input names plus
+    <meta csrf-token>. Values capped at 500 chars. Network/parse trouble →
+    ({}, {}) so the caller falls back to its legacy path; a SCOPE refusal
+    (PermissionError) always propagates — refusals are never silent.
+    """
+    from app.scope import urlopen as _urlopen
+    parts = urllib.parse.urlsplit((url or "").strip())
+    if parts.scheme not in ("http", "https") or not parts.hostname:
+        return {}, {}
+    scope.check_or_raise(parts.hostname, project.project_dir)
+    req = urllib.request.Request(url, headers={"User-Agent": UA})
+    try:
+        with _urlopen(req, timeout=timeout) as resp:
+            try:
+                raw_cookies = resp.headers.get_all("Set-Cookie", [])
+            except AttributeError:
+                raw_cookies = [resp.headers.get("Set-Cookie", "")]
+            cookies: dict[str, str] = {}
+            for header in raw_cookies:
+                cookies.update(_parse_cookies(header or ""))
+            body = resp.read(200_000).decode("utf-8", "replace")
+    except (OSError, ValueError, TimeoutError):
+        return {}, {}
+    fields: dict[str, str] = {}
+    for tag in _INPUT_TAG_RE.findall(body):
+        attrs = _tag_attrs(tag)
+        if attrs.get("type", "").lower() != "hidden":
+            continue
+        name = attrs.get("name", "")
+        if name and any(rx.search(name) for rx in CSRF_FIELD_RES):
+            fields[name] = attrs.get("value", "")[:500]
+    for m in _META_CSRF_RE.finditer(body):
+        token = next(g for g in m.groups() if g is not None)
+        if token:
+            fields.setdefault("meta-csrf-token", token[:500])
+    return cookies, fields
+
+
+def _cookie_header(jar: dict[str, str]) -> dict[str, str]:
+    if not jar:
+        return {}
+    return {"Cookie": "; ".join(f"{k}={v}" for k, v in jar.items())}
+
+
+def _merge_set_cookie(jar: dict[str, str], headers: dict[str, str]) -> dict[str, str]:
+    """Fold a response's Set-Cookie into the jar (names kept, values capped)."""
+    jar = dict(jar)
+    for k, v in _parse_cookies(headers.get("set-cookie", "")).items():
+        jar[k] = v[:500]
+    return jar
 
 
 def check_password_spray(finding: dict, inputs: dict, project: Project) -> CheckResult:
@@ -652,6 +837,14 @@ def check_password_spray(finding: dict, inputs: dict, project: Project) -> Check
         return CheckResult("error", f"bad URL: {exc}", "", finding["hostname"], _now())
 
     host = parts.hostname or ""
+    # 14.8: same CSRF/cookie carriage as OTP — a bare spray against a
+    # token-guarded form measures the WAF, not the password policy.
+    try:
+        jar, form = fetch_form_state(url, project)
+    except PermissionError as exc:
+        return CheckResult("error", f"scope refusal: {exc}", "", finding["hostname"], _now())
+    csrf_note = (f"csrf_fields={sorted(form) or 'none'} "
+                 f"cookies={sorted(jar) or 'none'}")
     baseline: tuple[int, str] | None = None
     successes: list[str] = []
     lockouts = 0
@@ -659,16 +852,18 @@ def check_password_spray(finding: dict, inputs: dict, project: Project) -> Check
     for password in passwords:
         for user in usernames:
             payload = urllib.parse.urlencode(
-                {user_field: user, pass_field: password}).encode()
+                {user_field: user, pass_field: password, **form}).encode()
             try:
                 code, hdrs, body = _http(
                     "POST", url, body=payload,
-                    headers={"Content-Type": "application/x-www-form-urlencoded"},
+                    headers={"Content-Type": "application/x-www-form-urlencoded",
+                             **_cookie_header(jar)},
                     follow_redirects=False)
             except (OSError, ValueError, TimeoutError) as exc:
                 return CheckResult("inconclusive",
                                    f"request failed mid-spray: {exc} — rerun",
-                                   f"attempts so far={attempts}", host, _now())
+                                   f"attempts so far={attempts} {csrf_note}", host, _now())
+            jar = _merge_set_cookie(jar, hdrs)
             attempts += 1
             if code == 429:
                 lockouts += 1
@@ -683,7 +878,7 @@ def check_password_spray(finding: dict, inputs: dict, project: Project) -> Check
         time.sleep(round_delay)
     evidence = (f"{attempts} attempts ({len(usernames)} users x {len(passwords)} "
                 f"passwords, {round_delay:g}s between rounds); "
-                f"lockout-class responses={lockouts}")
+                f"lockout-class responses={lockouts}; {csrf_note}")
     if successes:
         return CheckResult("confirmed",
                            f"weak credentials accepted for: {', '.join(successes[:10])} "
@@ -713,6 +908,309 @@ def _looks_authenticated(code: int, headers: dict, body: str) -> bool:
     return False
 
 
+# ---------------------------------------------------------------- 14.2 INPVAL
+# These five drive louder tools than the original 8 (single probes) — each
+# sends multiple requests with real payloads. Same caution as the spray
+# playbook: hard request/timeout caps in CODE (not just tool_hint text),
+# second confirmation mandatory (schema field on the playbook files), and
+# detection-only invocations (confirm the weakness exists, never extract,
+# never escalate). Missing binary / flag drift = error/inconclusive with
+# an install/verify hint — never a crash, never a silent downgrade.
+
+SQLMAP_TIMEOUT = 300
+DALFOX_TIMEOUT = 180
+COMMIX_TIMEOUT = 300
+SMUGGLER_TIMEOUT = 180
+SSTI_PROBES = ["{{7*7}}", "${7*7}", "#{7*7}", "*{7*7}"]
+SSTI_TIMEOUT = 15
+SSTI_MAX_REQUESTS = 1 + 4  # one benign baseline + the fixed probe set
+
+
+def _checked_host(url: str, project: Project, finding_host: str) -> str:
+    """Scope-gate a check URL. Returns the hostname or raises CheckResult-shaped errors."""
+    parts = urllib.parse.urlsplit((url or "").strip())
+    if parts.scheme not in ("http", "https") or not parts.hostname:
+        raise ValueError("URL must be absolute http(s)")
+    scope.check_or_raise(parts.hostname, project.project_dir)
+    return parts.hostname
+
+
+def _run_detection_tool(finding: dict, project: Project, url: str, cmd: list[str],
+                        timeout: int, tool_name: str, install_hint: str,
+                        decide) -> CheckResult:
+    """Shared shell-out spine for the loud INPVAL checks.
+
+    decide(output, host) -> CheckResult maps tool text to a verdict; its
+    markers are documented per tool and must be re-verified against the
+    installed version on Kali (`<tool> -h` / one known-vulnerable fixture).
+    """
+    from app.collectors import _shell
+    host = finding.get("hostname", "")
+    try:
+        target_host = _checked_host(url, project, host)
+    except PermissionError as exc:
+        return CheckResult("error", f"scope refusal: {exc}", "", host, _now())
+    except ValueError as exc:
+        return CheckResult("error", f"bad URL: {exc}", "", host, _now())
+    res = _shell.run(cmd, timeout=timeout)
+    if res.missing_binary:
+        return CheckResult("error", f"{tool_name} not installed: {install_hint}",
+                           "", target_host, _now())
+    if res.timed_out:
+        return CheckResult("inconclusive",
+                           f"{tool_name} hit the {timeout}s cap — rerun on Kali "
+                           "against this same URL", f"capped at {timeout}s",
+                           target_host, _now())
+    out = (res.stdout or "") + (res.stderr or "")
+    if res.returncode == 2 or "flag provided but not defined" in out:
+        return CheckResult("inconclusive",
+                           f"{tool_name} rejected these flags (version drift?) — "
+                           f"verify with `{tool_name} -h` on Kali, then rerun",
+                           out[-500:], target_host, _now())
+    return decide(out, target_host, timeout)
+
+
+def check_sqlmap_injection(finding: dict, inputs: dict, project: Project) -> CheckResult:
+    """sqlmap detection-only (BEU, level 1, risk 1) against one operator URL+param."""
+    url = (inputs.get("url") or "").strip()
+    param = (inputs.get("param") or "").strip()
+    if not url:
+        return CheckResult("error", "the target URL is required", "",
+                           finding["hostname"], _now())
+    if not param:
+        return CheckResult("error", "the parameter to test is required — the tool "
+                           "never picks one by itself", "", finding["hostname"], _now())
+    cmd = ["sqlmap", "-u", url, "-p", param, "--batch",
+           "--level=1", "--risk=1", "--technique=BEU", "--threads=1"]
+
+    def decide(out: str, host: str, timeout: int) -> CheckResult:
+        # Real sqlmap text names the parameter and the technique inline
+        # ("Parameter 'id' is 'Generic UNION query ...' injectable"), so
+        # match the negative verdicts FIRST (they also contain the word
+        # "injectable"), then require parameter/payload context for positive.
+        low = out.lower()
+        evidence = f"sqlmap BEU L1/R1 on {param} ({timeout}s cap)"
+        if ("do not appear to be injectable" in low or "not injectable" in low
+                or "no parameter" in low and "injectable" in low):
+            return CheckResult("not_found",
+                               f"sqlmap detection pass found '{param}' not injectable",
+                               evidence, host, _now())
+        if "injectable" in low and ("parameter" in low or "payload" in low
+                                    or "vector" in low):
+            return CheckResult("confirmed",
+                               f"sqlmap reports parameter '{param}' injectable "
+                               "(detection only — no data extracted)",
+                               evidence, host, _now())
+        return CheckResult("inconclusive",
+                           "sqlmap output matched neither verdict marker — "
+                           "read the full log before concluding",
+                           (evidence + " :: " + out[-800:]), host, _now())
+
+    return _run_detection_tool(
+        finding, project, url, cmd, SQLMAP_TIMEOUT, "sqlmap",
+        "apt install sqlmap (detection flags: --batch --level=1 --risk=1 --technique=BEU)",
+        decide)
+
+
+def check_dalfox_xss(finding: dict, inputs: dict, project: Project) -> CheckResult:
+    """dalfox reflected/DOM XSS detection against one operator URL+param."""
+    url = (inputs.get("url") or "").strip()
+    param = (inputs.get("param") or "").strip()
+    if not url:
+        return CheckResult("error", "the target URL is required", "",
+                           finding["hostname"], _now())
+    if not param:
+        return CheckResult("error", "the parameter to test is required", "",
+                           finding["hostname"], _now())
+    cmd = ["dalfox", "url", url, "--custom-payload", param]
+
+    def decide(out: str, host: str, timeout: int) -> CheckResult:
+        # dalfox marks verified findings with [V]; [G]/[P] are weaker signals.
+        evidence = f"dalfox on {param} ({timeout}s cap)"
+        if "[V]" in out:
+            return CheckResult("confirmed",
+                               f"dalfox verified reflection/execution via '{param}' "
+                               "(proof of reflection only — no exploit chain)",
+                               evidence, host, _now())
+        low = out.lower()
+        if "not vulnerable" in low or "no xss" in low or "0 poc" in low:
+            return CheckResult("not_found",
+                               f"dalfox found no XSS via '{param}'", evidence, host, _now())
+        return CheckResult("inconclusive",
+                           "dalfox output matched neither verdict marker — "
+                           "read the full log before concluding",
+                           (evidence + " :: " + out[-800:]), host, _now())
+
+    return _run_detection_tool(
+        finding, project, url, cmd, DALFOX_TIMEOUT, "dalfox",
+        "go install github.com/hahwul/dalfox/v2@latest", decide)
+
+
+def check_ssti_probe(finding: dict, inputs: dict, project: Project) -> CheckResult:
+    """Polyglot SSTI detection with a FIXED 4-payload set (pure Python, no binary).
+
+    At most SSTI_MAX_REQUESTS requests (1 benign baseline + 4 probes).
+    confirmed = the server evaluated arithmetic (49) instead of echoing the
+    literal probe. Stops at confirmation — never escalates toward RCE.
+    """
+    url = (inputs.get("url") or "").strip()
+    param = (inputs.get("param") or "").strip()
+    method = (inputs.get("method") or "GET").strip().upper() or "GET"
+    if not url:
+        return CheckResult("error", "the target URL is required", "",
+                           finding["hostname"], _now())
+    if not param:
+        return CheckResult("error", "the parameter to test is required", "",
+                           finding["hostname"], _now())
+    if method not in ("GET", "POST"):
+        return CheckResult("error", "method must be GET or POST", "",
+                           finding["hostname"], _now())
+    try:
+        host = _checked_host(url, project, finding["hostname"])
+    except PermissionError as exc:
+        return CheckResult("error", f"scope refusal: {exc}", "",
+                           finding["hostname"], _now())
+    except ValueError as exc:
+        return CheckResult("error", f"bad URL: {exc}", "", finding["hostname"], _now())
+
+    def send(payload: str) -> tuple[int, str]:
+        if method == "POST":
+            body = urllib.parse.urlencode({param: payload}).encode()
+            code, _, resp_body = _http("POST", url, body=body,
+                                       headers={"Content-Type":
+                                                "application/x-www-form-urlencoded"},
+                                       timeout=SSTI_TIMEOUT)
+            return code, resp_body
+        parts = urllib.parse.urlsplit(url)
+        query = urllib.parse.parse_qsl(parts.query, keep_blank_values=True)
+        query = [(k, v) for k, v in query if k != param] + [(param, payload)]
+        target = urllib.parse.urlunsplit(
+            (parts.scheme, parts.netloc, parts.path,
+             urllib.parse.urlencode(query), ""))
+        code, _, resp_body = _http("GET", target, timeout=SSTI_TIMEOUT)
+        return code, resp_body
+
+    sent = 0
+    try:
+        _, baseline = send("UdjatProbe7")
+        sent += 1
+    except (OSError, ValueError, TimeoutError) as exc:
+        return CheckResult("inconclusive", f"baseline request failed: {exc} — rerun",
+                           "sent=0", host, _now())
+    if "UdjatProbe7" not in baseline:
+        return CheckResult("not_found",
+                           "baseline marker not reflected — this input is not "
+                           "rendered into the response at all",
+                           "sent=1", host, _now())
+    for i, probe in enumerate(SSTI_PROBES):
+        try:
+            _, body = send(probe)
+            sent += 1
+        except (OSError, ValueError, TimeoutError) as exc:
+            return CheckResult("inconclusive",
+                               f"probe {i + 1} failed: {exc} — rerun",
+                               f"sent={sent}", host, _now())
+        if "49" in body and probe not in body:
+            return CheckResult("confirmed",
+                               f"probe {i + 1} evaluated arithmetic (49) instead of "
+                               "echoing literally — template evaluation confirmed, "
+                               "stopping here (no RCE escalation)",
+                               f"sent={sent}/{SSTI_MAX_REQUESTS}", host, _now())
+    return CheckResult("not_found",
+                       "all 4 polyglot probes echoed literally — no evaluation observed",
+                       f"sent={sent}/{SSTI_MAX_REQUESTS}", host, _now())
+
+
+def check_commix_injection(finding: dict, inputs: dict, project: Project) -> CheckResult:
+    """commix detection mode (timing/OOB confirmation only, never a shell)."""
+    url = (inputs.get("url") or "").strip()
+    param = (inputs.get("param") or "").strip()
+    if not url:
+        return CheckResult("error", "the target URL is required", "",
+                           finding["hostname"], _now())
+    if not param:
+        return CheckResult("error", "the parameter to test is required", "",
+                           finding["hostname"], _now())
+    cmd = ["commix", f"--url={url}", "-p", param, "--batch",
+           "--level=1", "--skip-waf"]
+
+    def decide(out: str, host: str, timeout: int) -> CheckResult:
+        low = out.lower()
+        evidence = f"commix detection on {param} ({timeout}s cap)"
+        if "appears to be injectable" in low:
+            return CheckResult("confirmed",
+                               f"commix reports '{param}' injectable "
+                               "(timing/OOB confirmation only — no shell, no chain)",
+                               evidence, host, _now())
+        if "do not appear to be injectable" in low or "not injectable" in low:
+            return CheckResult("not_found",
+                               f"commix found '{param}' not injectable",
+                               evidence, host, _now())
+        return CheckResult("inconclusive",
+                           "commix output matched neither verdict marker — "
+                           "read the full log before concluding",
+                           (evidence + " :: " + out[-800:]), host, _now())
+
+    return _run_detection_tool(
+        finding, project, url, cmd, COMMIX_TIMEOUT, "commix",
+        "pip install commix (detection flags verified with `commix -h` on Kali)",
+        decide)
+
+
+def check_smuggling_probe(finding: dict, inputs: dict, project: Project) -> CheckResult:
+    """smuggler.py CL.TE/TE.CL detection probes (high-FP class: confirm twice)."""
+    url = (inputs.get("url") or "").strip()
+    if not url:
+        return CheckResult("error", "the target URL is required", "",
+                           finding["hostname"], _now())
+    tool = _smuggler_entry()
+    if tool is None:
+        return CheckResult("error",
+                           "smuggler.py not found — git clone "
+                           "https://github.com/defparam/smuggler ~/tools/smuggler",
+                           "", finding["hostname"], _now())
+    cmd = [tool, "-u", url]
+
+    def decide(out: str, host: str, timeout: int) -> CheckResult:
+        low = out.lower()
+        evidence = f"smuggler CL.TE/TE.CL probes ({timeout}s cap)"
+        if "vulnerable" in low and "not vulnerable" not in low:
+            return CheckResult("confirmed",
+                               "smuggler reports a desync (confirm with a second "
+                               "probe variant before treating as real — high FP risk)",
+                               evidence, host, _now())
+        if "not vulnerable" in low:
+            return CheckResult("not_found", "smuggler probes show no desync",
+                               evidence, host, _now())
+        return CheckResult("inconclusive",
+                           "smuggler output matched neither verdict marker — "
+                           "read the full log before concluding",
+                           (evidence + " :: " + out[-800:]), host, _now())
+
+    return _run_detection_tool(
+        finding, project, url, cmd, SMUGGLER_TIMEOUT, "smuggler",
+        "git clone https://github.com/defparam/smuggler ~/tools/smuggler", decide)
+
+
+def _smuggler_entry() -> str | None:
+    """Locate smuggler.py without hardcoding one operator's home layout."""
+    import shutil
+    found = shutil.which("smuggler.py") or shutil.which("smuggler")
+    if found:
+        return found
+    home = Path.home() if hasattr(Path, "home") else None
+    candidates = []
+    if home is not None:
+        candidates.append(home / "tools" / "smuggler" / "smuggler.py")
+    for cand in candidates:
+        try:
+            if cand.is_file():
+                return str(cand)
+        except OSError:
+            continue
+    return None
+
+
 # ---------------------------------------------------------------- registry
 
 CHECK_FUNCS: dict[str, Callable[[dict, dict, Project], CheckResult]] = {
@@ -725,6 +1223,11 @@ CHECK_FUNCS: dict[str, Callable[[dict, dict, Project], CheckResult]] = {
     "oauth-redirect-uri-check": check_oauth_redirect,
     "session-fixation-check": check_session_fixation,
     "password-spray-check": check_password_spray,
+    "sqlmap-injection-probe": check_sqlmap_injection,
+    "dalfox-xss-probe": check_dalfox_xss,
+    "ssti-probe": check_ssti_probe,
+    "command-injection-probe": check_commix_injection,
+    "http-smuggling-probe": check_smuggling_probe,
 }
 
 INPUT_SPECS: dict[str, list[InputField]] = {
@@ -790,6 +1293,50 @@ INPUT_SPECS: dict[str, list[InputField]] = {
         InputField("confirm", "Second confirmation (separate step): I accept that "
                    "real lockouts/alerting may trigger on this engagement, and this "
                    "list is mine to test", "checkbox", True, ""),
+    ],
+    # 14.2: loud INPVAL tools — every one needs url (+param) AND its own
+    # second confirmation, same caution class as the spray playbook. The AI
+    # chat layer refuses to auto-run anything with needs_input (see
+    # ai_control._check), so these can never fire from chat alone.
+    "sqlmap-injection-probe": [
+        InputField("url", "Target URL (with the parameter)", "url", True, "",
+                   "Detection-only sqlmap pass (BEU, level 1, risk 1) — one URL only."),
+        InputField("param", "Parameter to test", "text", True, "",
+                   "The tool never picks a parameter by itself."),
+        InputField("confirm", "Second confirmation: sqlmap sends multiple requests "
+                   "with real payloads — I accept the noise on this in-scope target",
+                   "checkbox", True, ""),
+    ],
+    "dalfox-xss-probe": [
+        InputField("url", "Target URL (with the parameter)", "url", True, "",
+                   "dalfox detection pass — one URL only."),
+        InputField("param", "Parameter to test", "text", True, "", ""),
+        InputField("confirm", "Second confirmation: dalfox sends multiple payload "
+                   "requests — I accept the noise on this in-scope target",
+                   "checkbox", True, ""),
+    ],
+    "ssti-probe": [
+        InputField("url", "Target URL", "url", True, "",
+                   "At most 5 requests: 1 benign baseline + 4 fixed polyglot probes."),
+        InputField("param", "Parameter to test", "text", True, "", ""),
+        InputField("method", "Method (GET or POST)", "text", False, "GET", ""),
+        InputField("confirm", "Second confirmation: I accept sending template probes "
+                   "to this in-scope target", "checkbox", True, ""),
+    ],
+    "command-injection-probe": [
+        InputField("url", "Target URL", "url", True, "",
+                   "commix detection mode — timing/OOB confirmation only, no shell."),
+        InputField("param", "Parameter to test", "text", True, "", ""),
+        InputField("confirm", "Second confirmation: commix sends multiple requests "
+                   "with payloads — I accept the noise on this in-scope target",
+                   "checkbox", True, ""),
+    ],
+    "http-smuggling-probe": [
+        InputField("url", "Target URL", "url", True, "",
+                   "smuggler.py CL.TE/TE.CL probes. High false-positive risk — "
+                   "confirm any hit with a second variant."),
+        InputField("confirm", "Second confirmation: I accept sending desync probes "
+                   "to this in-scope target", "checkbox", True, ""),
     ],
 }
 
@@ -861,14 +1408,32 @@ def run_check(
 
     db.set_match_approved(project.db_path, match_id, approved_by)
     try:
-        result = func(finding, inputs, project)
-    except (OSError, ValueError, TimeoutError, ssl.SSLError) as exc:
+        from app.runtime import run_context
+        with run_context(project):
+            result = func(finding, inputs, project)
+    except (OSError, ValueError, TimeoutError, ssl.SSLError,
+            KeyError, AttributeError, TypeError) as exc:
+        # 14.2: a bare KeyError/AttributeError from a NEW check function must
+        # land here as `error` + logged — never an unhandled crash. The tuple
+        # stays explicit (no bare except) per the project conventions.
         log.exception("check %s failed on %s", playbook_id, target)
         result = CheckResult("error", f"check crashed safely: {exc}", "", target, _now())
     if not result.checked_at:
         result.checked_at = _now()
     if not result.target:
         result.target = target
+    # 16.2 skill feedback: snapshot current tech for dedup + record the
+    # execution (and confirmation + redacted experience marker when earned).
+    from app import playbook_engine as _pe
+    _tech = _pe.host_tech_names(project.db_path, target)
+    try:
+        db.set_match_tech_snapshot(project.db_path, match_id,
+                                   _pe.tech_snapshot_for(project.db_path, target))
+    except (OSError, ValueError) as exc:
+        log.warning("tech snapshot failed for match %d: %s", match_id, exc)
+    _pe.record_executed(project.db_path, playbook_id,
+                        str(finding.get("kind", "")), _tech, result.verdict,
+                        _redact(result.evidence, secrets))
     _audit(project, match_id, playbook_id, approved_by, result, secrets)
     return result
 
@@ -913,4 +1478,14 @@ def record_manual_verdict(
     db.set_match_approved(project.db_path, match_id, approved_by)
     result = CheckResult(verdict, f"manual verdict by {approved_by}: {note[:500]}",
                          "", target, _now())
+    # 16.2: manual executions feed the same stats (verdict known, no secrets).
+    from app import playbook_engine as _pe
+    _tech = _pe.host_tech_names(project.db_path, target)
+    try:
+        db.set_match_tech_snapshot(project.db_path, match_id,
+                                   _pe.tech_snapshot_for(project.db_path, target))
+    except (OSError, ValueError) as exc:
+        log.warning("tech snapshot failed for match %d: %s", match_id, exc)
+    _pe.record_executed(project.db_path, playbook_id,
+                        str((match or {}).get("kind", "")), _tech, verdict, "")
     _audit(project, match_id, playbook_id, approved_by, result, [])

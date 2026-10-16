@@ -1,4 +1,4 @@
-"""Exploit-DB / NVD / CISA KEV sync (Phase 5).
+"""Exploit-DB / NVD / CISA KEV / OSV.dev / EPSS sync (Phase 5 + 14.5).
 
 Pure data matching — no AI, no cost, nothing to curate:
 1. searchsploit (local Exploit-DB copy): `-u` refresh once per run, then one
@@ -10,6 +10,12 @@ Pure data matching — no AI, no cost, nothing to curate:
    description, plus the version string when we know one (precision-first).
 3. CISA KEV feed (free, fetched once per run): any matched CVE present in
    KEV gets is_kev=1 — the "actually exploited in the wild" interrupt signal.
+4. OSV.dev (14.5; free, no key): per fingerprint across the npm/PyPI/Go
+   ecosystems — far more accurate than NVD for language packages. A miss
+   (no such package in that ecosystem) is just an empty answer, and version
+   ranges are evaluated client-side exactly like NVD bounds.
+5. EPSS (14.5; free, fetched once per run like KEV): exploitation
+   probability stamped onto CVE alerts as a triage signal next to KEV.
 
 Re-syncs are idempotent (UNIQUE guards in store.py) and every row's
 last_checked advances only after its own sources were attempted.
@@ -34,8 +40,12 @@ log = logging.getLogger(__name__)
 NVD_API_URL = "https://services.nvd.nist.gov/rest/json/cves/2.0"
 KEV_URL = ("https://www.cisa.gov/sites/default/files/feeds/"
            "known_exploited_vulnerabilities.json")
+OSV_API_URL = "https://api.osv.dev/v1/query"
+EPSS_API_URL = "https://api.first.org/data/v1/epss"
+OSV_ECOSYSTEMS = ("npm", "PyPI", "Go")
 NVD_API_KEY = os.environ.get("NVD_API_KEY", "")
 NVD_SLEEP = 0.7 if NVD_API_KEY else 6.0  # 50/30s with key, 5/30s without
+OSV_SLEEP = 1.0  # free tier is generous; this is politeness, not a limit
 FIRST_SYNC_WINDOW_DAYS = 30
 
 
@@ -131,56 +141,88 @@ def _cpe_products(cve: dict) -> set[str]:
 
 
 def _cve_matches(cve: dict, software: str, version: str | None) -> bool:
-    """Client-side precision filter on one NVD item (unit-testable).
-
-    CPE-gated, no exceptions: the software must appear as a vendor or product
-    token in the CVE's structured configuration. Pure description mentions
-    ("reported by X", "file named y/X.js") are NOT matches — the first live
-    run proved they generate dozens of junk alerts. CVEs without CPE data
-    are skipped (counted, logged); the 3-day poll overlap gives them another
-    chance once NVD attributes them.
-    """
-    soft = software.lower()
-    if not any(soft in p or p in soft for p in _cpe_products(cve)):
-        return False
-    if version:
-        blob = (" ".join(d.get("value", "") for d in cve.get("descriptions", [])
-                         if isinstance(d, dict))
-                + " " + json.dumps(cve.get("configurations", [])).lower())
-        if version.lower() not in blob:
-            return False
-    return True
+    """Match vulnerable product CPEs and structured inclusive/exclusive bounds."""
+    from packaging.version import Version, InvalidVersion
+    import re
+    canonical = lambda text: re.sub(r'[^a-z0-9]', '', text.lower())
+    def walk(node):
+        if isinstance(node, dict):
+            if 'criteria' in node:
+                yield node
+            for value in node.values():
+                yield from walk(value)
+        elif isinstance(node, list):
+            for value in node:
+                yield from walk(value)
+    for match in walk(cve.get('configurations', [])):
+        if match.get('vulnerable') is False:
+            continue
+        parts = str(match.get('criteria', '')).split(':')
+        if len(parts) < 6 or canonical(parts[4]) != canonical(software):
+            continue
+        if not version:
+            # Version unknown: possible applicability; the alert is not proof.
+            return True
+        try:
+            installed = Version(version)
+            if parts[5] not in ('*', '-') and installed != Version(parts[5]):
+                continue
+            valid = True
+            for key, compare in (
+                ('versionStartIncluding', lambda a,b:a>=b),
+                ('versionStartExcluding', lambda a,b:a>b),
+                ('versionEndIncluding', lambda a,b:a<=b),
+                ('versionEndExcluding', lambda a,b:a<b)):
+                if match.get(key) and not compare(installed, Version(match[key])):
+                    valid = False
+            if valid:
+                return True
+        except InvalidVersion:
+            log.warning('unsupported version syntax for %s: %s; not asserting applicability', software, version)
+    return False
 
 
 def _sync_nvd_row(row: dict, since_iso: str | None) -> tuple[int, list[str], int]:
-    """Returns (new alerts, matched CVE ids, CVEs skipped for lack of CPEs)."""
-    software = row["software_name"]
-    version = row.get("version")
-    start, end = _nvd_window(since_iso or row.get("last_checked"))
-    data = _nvd_get({"keywordSearch": software, "resultsPerPage": "20",
-                     "lastModStartDate": start, "lastModEndDate": end})
-    if not data:
-        return 0, [], 0
+    """Exhaust all pages/windows; raise on source failure to retain watermark."""
+    software, version = row['software_name'], row.get('version')
+    start, end = _nvd_window(since_iso or row.get('last_checked'))
+    begin, stop = datetime.fromisoformat(start), datetime.fromisoformat(end)
     new, matched, skipped = 0, [], 0
-    for item in data.get("vulnerabilities", []):
-        cve = item.get("cve", {})
-        cve_id = cve.get("id", "")
-        if not cve_id:
-            continue
-        if not _cpe_products(cve):
-            skipped += 1
-            continue
-        if not _cve_matches(cve, software, version):
-            continue
-        matched.append(cve_id)
-        descs = [d.get("value", "") for d in cve.get("descriptions", [])
-                 if d.get("lang") == "en"] or [d.get("value", "") for d in
-                 cve.get("descriptions", []) if isinstance(d, dict)]
-        title = (descs[0][:300] if descs else cve_id)
-        if store.add_alert(row["id"], "nvd", cve_id, title,
-                           _cve_severity(cve)) is not None:
-            new += 1
-    return new, matched, skipped
+    while begin < stop:
+        finish = min(begin + timedelta(days=120), stop)
+        offset = 0
+        while True:
+            data = _nvd_get({'keywordSearch':software, 'resultsPerPage':2000,
+                             'startIndex':offset, 'lastModStartDate':begin.isoformat(timespec='milliseconds'),
+                             'lastModEndDate':finish.isoformat(timespec='milliseconds')})
+            if data is None:
+                raise RuntimeError(f'NVD sync failed for {software}; last_checked unchanged')
+            items = data.get('vulnerabilities', [])
+            for item in items:
+                cve = item.get('cve', {})
+                if not cve.get('id'):
+                    continue
+                if not _cpe_products(cve):
+                    skipped += 1
+                    continue
+                if not _cve_matches(cve, software, version):
+                    continue
+                matched.append(cve['id'])
+                descs = [d.get('value','') for d in cve.get('descriptions',[]) if d.get('lang') == 'en']
+                title = (descs[0] if descs else cve['id'])[:300]
+                if store.add_alert(row['id'], 'nvd', cve['id'], title, _cve_severity(cve)) is not None:
+                    new += 1
+            total = int(data.get('totalResults', len(items)))
+            offset += len(items)
+            if offset >= total:
+                break
+            if not items:
+                raise RuntimeError('NVD returned an incomplete empty page')
+            time.sleep(NVD_SLEEP)
+        begin = finish
+        if begin < stop:
+            time.sleep(NVD_SLEEP)
+    return new, list(dict.fromkeys(matched)), skipped
 
 
 def _sync_searchsploit_row(row: dict) -> int:
@@ -223,12 +265,167 @@ def fetch_kev() -> set[str]:
             if isinstance(v, dict) and v.get("cveID")}
 
 
+def _osv_post(payload: dict) -> dict | None:
+    """One OSV.dev query. None = transport failure (caller retains watermark)."""
+    req = urllib.request.Request(
+        OSV_API_URL,
+        data=json.dumps(payload).encode(),
+        headers={"User-Agent": "Udjat/watchlist", "Content-Type": "application/json"},
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            return json.loads(resp.read().decode("utf-8", "replace"))
+    except urllib.error.HTTPError as exc:
+        log.warning("OSV request failed: HTTP %s", exc.code)
+        return None
+    except (OSError, ValueError, TimeoutError) as exc:
+        log.warning("OSV request failed: %s", exc)
+        return None
+
+
+def _osv_matches(affected: list, version: str | None) -> bool:
+    """Client-side range check mirroring the NVD bound discipline.
+
+    affected = OSV "affected" entries for OUR package+ecosystem. No known
+    installed version -> possible applicability (same rule as NVD). Ranges
+    are [introduced, fixed) windows; an explicit "versions" list is an
+    exact-membership check. Unparseable versions never assert (log + skip).
+    """
+    from packaging.version import Version, InvalidVersion
+    if not isinstance(affected, list) or not affected:
+        return False
+    if not version:
+        return True
+    try:
+        installed = Version(version)
+    except InvalidVersion:
+        log.warning("unsupported version syntax for OSV check: %s; not asserting", version)
+        return False
+    for entry in affected:
+        if not isinstance(entry, dict):
+            continue
+        for known in entry.get("versions", []) or []:
+            try:
+                if installed == Version(str(known)):
+                    return True
+            except InvalidVersion:
+                continue
+        for rng in entry.get("ranges", []) or []:
+            if not isinstance(rng, dict):
+                continue
+            if rng.get("type") not in ("ECOSYSTEM", "SEMVER"):
+                continue
+            introduced: str | None = None
+            for event in rng.get("events", []) or []:
+                if not isinstance(event, dict):
+                    continue
+                if "introduced" in event:
+                    introduced = str(event["introduced"])
+                if "fixed" in event:
+                    fixed = str(event["fixed"])
+                    try:
+                        low_ok = introduced in (None, "0") or installed >= Version(introduced)
+                        if low_ok and installed < Version(fixed):
+                            return True
+                    except InvalidVersion:
+                        continue
+                    introduced = None
+            if introduced not in (None, "0"):
+                try:
+                    if installed >= Version(introduced):
+                        return True  # window never fixed upstream
+                except InvalidVersion:
+                    continue
+    return False
+
+
+def _osv_severity(vuln: dict) -> str | None:
+    for sev in vuln.get("severity", []) or []:
+        if isinstance(sev, dict) and sev.get("score") is not None:
+            return f"score {sev['score']}"
+    return None
+
+
+def _sync_osv_row(row: dict) -> tuple[int, list[str]]:
+    """Query npm/PyPI/Go for one fingerprint. Raises on source failure so
+    the row's watermark is retained (same discipline as _sync_nvd_row)."""
+    from app.watchlist import store as _store
+    software = (row["software_name"] or "").strip()
+    version = (row.get("version") or "").strip() or None
+    if len(software) < 2 or " " in software:
+        return 0, []  # not a package id in any ecosystem — nothing to ask
+    new, matched = 0, []
+    for eco in OSV_ECOSYSTEMS:
+        payload: dict = {"package": {"name": software, "ecosystem": eco}}
+        if version:
+            payload["version"] = version
+        data = _osv_post(payload)
+        time.sleep(OSV_SLEEP)
+        if data is None:
+            raise RuntimeError(f"OSV sync failed for {software} ({eco}); "
+                               "last_checked unchanged")
+        vulns = data.get("vulns", []) if isinstance(data, dict) else []
+        for vuln in vulns if isinstance(vulns, list) else []:
+            if not isinstance(vuln, dict) or not vuln.get("id"):
+                continue
+            mine = [a for a in vuln.get("affected", []) or []
+                    if isinstance(a, dict)
+                    and str((a.get("package") or {}).get("name", "")).lower()
+                    == software.lower()
+                    and str((a.get("package") or {}).get("ecosystem", ""))
+                    == eco]
+            if not mine or not _osv_matches(mine, version):
+                continue
+            vid = str(vuln["id"])
+            matched.append(vid)
+            summary = str(vuln.get("summary", "") or "")
+            details = str(vuln.get("details", "") or "")
+            title = (summary or details or vid)[:300]
+            if _store.add_alert(row["id"], "osv", vid, title,
+                                _osv_severity(vuln)) is not None:
+                new += 1
+    return new, list(dict.fromkeys(matched))
+
+
+def fetch_epss(cve_ids: set[str]) -> dict[str, tuple[float, float | None]]:
+    """FIRST EPSS scores for CVE ids (batched, 100/request). Empty on failure.
+
+    Enrichment only — a failure never blocks watermarks, it just means no
+    triage signal this pass.
+    """
+    ids = sorted({c.upper() for c in cve_ids if c and c.upper().startswith("CVE-")})
+    out: dict[str, tuple[float, float | None]] = {}
+    for i in range(0, len(ids), 100):
+        chunk = ids[i:i + 100]
+        qs = urllib.parse.urlencode({"cve": ",".join(chunk)})
+        req = urllib.request.Request(f"{EPSS_API_URL}?{qs}",
+                                     headers={"User-Agent": "Udjat/watchlist"})
+        try:
+            with urllib.request.urlopen(req, timeout=30) as resp:
+                data = json.loads(resp.read().decode("utf-8", "replace"))
+        except (OSError, ValueError, TimeoutError, urllib.error.HTTPError) as exc:
+            log.warning("EPSS fetch failed: %s", exc)
+            return out
+        for row in (data.get("data", []) if isinstance(data, dict) else []) or []:
+            if not isinstance(row, dict) or not row.get("cve"):
+                continue
+            try:
+                score = float(row["epss"])
+                pct = float(row["percentile"]) if row.get("percentile") is not None else None
+            except (TypeError, ValueError):
+                continue
+            out[str(row["cve"]).upper()] = (score, pct)
+        time.sleep(1.0)
+    return out
+
+
 def sync_all(progress=None) -> dict:
     """One full pass over every fingerprint. Never raises."""
     store.init_db()
     rows = store.list_tech()
     summary: dict = {"tech": len(rows), "exploitdb_new": 0, "nvd_new": 0,
-                     "kev_marked": 0, "cpe_skipped": 0, "errors": []}
+                      "osv_new": 0, "kev_marked": 0, "epss_updated": 0,
+                      "cpe_skipped": 0, "errors": []}
 
     ss = _shell.run(["searchsploit", "-u"], timeout=600)
     if ss.missing_binary:
@@ -242,6 +439,14 @@ def sync_all(progress=None) -> dict:
 
     kev = fetch_kev()
     log.info("KEV catalog: %d entries", len(kev))
+    epss_cves: set[str] = set()
+    conn = store.get_conn()
+    try:
+        for alert in conn.execute("SELECT tech_watchlist_id, identifier FROM alerts WHERE is_kev=0").fetchall():
+            if alert['identifier'].upper() in kev:
+                summary['kev_marked'] += store.mark_kev(alert['tech_watchlist_id'], alert['identifier'])
+    finally:
+        conn.close()
 
     for i, row in enumerate(rows):
         if len(row["software_name"]) < 2:
@@ -255,18 +460,34 @@ def sync_all(progress=None) -> dict:
         try:
             if have_ss:
                 summary["exploitdb_new"] += _sync_searchsploit_row(row)
-        except (OSError, ValueError) as exc:
+        except (OSError, ValueError, RuntimeError) as exc:
             summary["errors"].append(f"searchsploit {row['software_name']}: {exc}")
+        row_ok = True
+        matched_cves: list[str] = []
         try:
             new, matched, skipped = _sync_nvd_row(row, row.get("last_checked"))
             summary["nvd_new"] += new
             summary["cpe_skipped"] += skipped
-            for cve_id in matched:
-                if cve_id.upper() in kev:
-                    summary["kev_marked"] += store.mark_kev(row["id"], cve_id)
-            store.mark_checked(row["id"])
-        except (OSError, ValueError) as exc:
+            matched_cves += [c for c in matched if c.upper().startswith("CVE-")]
+        except (OSError, ValueError, RuntimeError) as exc:
             summary["errors"].append(f"nvd {row['software_name']}: {exc}")
+            row_ok = False
+        try:
+            new, matched = _sync_osv_row(row)
+            summary["osv_new"] += new
+            matched_cves += [c for c in matched if c.upper().startswith("CVE-")]
+        except (OSError, ValueError, RuntimeError) as exc:
+            summary["errors"].append(f"osv {row['software_name']}: {exc}")
+            row_ok = False
+        for cve_id in dict.fromkeys(matched_cves):
+            if cve_id.upper() in kev:
+                summary["kev_marked"] += store.mark_kev(row["id"], cve_id)
+            epss_cves.add(cve_id.upper())
+        if row_ok:
+            store.mark_checked(row["id"])
         time.sleep(NVD_SLEEP)
+    if epss_cves:
+        for cve_id, (score, pct) in fetch_epss(epss_cves).items():
+            summary["epss_updated"] += store.set_epss(cve_id, score, pct)
     log.info("watchlist sync done: %s", summary)
     return summary

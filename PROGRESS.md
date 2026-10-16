@@ -786,3 +786,305 @@ Regression كامل أُعيد: 19+24+19+6+7 = **75 فحصًا fresh** كلها 
 16 playbook + استيراد web سليم.
 
 ## NEXT — Phase 13 (مجدولة — لا تبدأ إلا بأمر منفصل، بعد مراجعة Phase 12)
+
+## Phase 13 — OSINT parity backlog — IN PROGRESS (بدأت 2026-10-15 بأمر منفصل)
+
+**قاعدة العمل:** تُبنى sub-section واحدة في المرة بالترتيب، وبعد كل واحدة
+regression كامل (كل فحوصات Phase 12 السابقة + smoke) قبل التالية. الفحوصات
+ad-hoc بنفس أسلوب المراحل السابقة (لا ملفات اختبار مثبتة في الريبو).
+
+**تحققان مسبقان (قبل أي كود، كما طُلب):**
+- Token flow لـ 13.2: TRUE — متغير واحد `GITHUB_TOKEN` يُقرأ بـ
+  `os.environ.get("GITHUB_TOKEN", "")` في `github_recon.py:179` و
+  `osint_dorks.py:70` (لا helper مشترك لكن نفس المتغير). جامع 13.2 سيقرأ
+  نفس المتغير ويمرره للـ subprocess كـ `GH_TOKEN` (+`GITHUB_TOKEN` دفاعيًا)
+  — لا credential ثانية.
+- Ownership logic لـ 13.3: TRUE كما في المواصفة — `classify()` تعطي
+  exposed/private/absent؛ exposed (listing حقيقي) → CONFIG؛ private + اسم
+  مطابق تمامًا للتارجت → INFO "verify ownership"؛ private + اسم generic
+  → تُتجاهل وتُحتسب (`skipped_private`)؛ absent → لا شيء. المزودون الجدد
+  سيتبعون نفس التقسيم حرفيًا.
+- محاولة `pip install gato` للفحص المباشر: FAILED (بناء الـ wheel يفشل
+  على Python 3.14/Windows) — جامع 13.2 سيُكتب دفاعيًا (مسار الغياب مُتحقق
+  حيًا، والتحليل الكامل يحتاج Kali + توكن، مثل gitleaks في Phase 11).
+
+### 13.1 — noseyparker second pass — DONE (16 فحصًا + regression أخضر)
+
+**اتعمل (في `github_recon.py` فقط — لا DAG node جديدة):**
+- `parse_noseyparker_report` متسامح (matches-dict وbare-list ومفاتيح
+  بديلة، الغريب يُتجاهل ولا crash) + `_noseyparker_scan(dest, repo)` تمر
+  ثانية على **نفس الـ clone** قبل حذفه (لا clone مرتين) + findings
+  `kind=github_secret` بـ `detection_source=noseyparker`.
+- الـ gitleaks الموجودة وُسمت رجعيًا بـ `detection_source=gitleaks` (كما
+  تأمر المواصفة: الـ overlap ظاهر لا مدمج بصمت). الأسرار تُحجب بنفس
+  `checks._redact` في المحركين. الغياب → skip مسجل، والـ gitleaks تكمل.
+
+**تحقق fresh (16):** أشكال الـ parser ± + غياب نظيف + إثبات الـ clone
+الواحد (mock: clone واحدة وكلتا الأداتين عليها) + وسم المحركين + الخام
+لا يُخزن أبدًا + حذف الـ clone والـ store + غياب git يوقف الكل. ثم
+regression كامل أخضر (75 + smoke: 4 tiers/23 collectors/16 playbooks/
+54 routes).
+
+### 13.2 — gato GitHub Actions audit — DONE (17 فحصًا + regression أخضر)
+
+**اتعمل (ملف جديد `github_actions_audit.py` + تسجيل Tier-0):**
+- التوكن: نفس `GITHUB_TOKEN` (مقروء هنا، يُمرر للـ subprocess كـ `GH_TOKEN`
+  +`GITHUB_TOKEN` دفاعيًا — لا credential ثانية، كما تأمر المواصفة).
+  غيابه → skip مسجل. غياب الـ binary → warn-and-skip.
+- اكتشاف الريpos عبر `github_recon._repo_search` المستوردة (لا تكرار)،
+  cap 5 مثل gitleaks. `gato enumerate -r <repo>` لكل واحد؛ رفض الفلاج
+  (rc=2/usage) → skip للريبو لا killer للفحص (اسم الفلاج يُتحقق على نسخة
+  Kali لا من هنا — `pip install gato` فشل على Python 3.14 هنا).
+- `parse_gato_output` متسامح (JSON أولًا ثم 7 إشارات regex: pr_target/
+  workflow_run/script-injection/secrets/unsecure-commands/broad-perms/
+  self-hosted). Findings: CONFIG + `kind=github_actions_risk` + evidence
+  capped. Passive (GitHub API فقط) → بلا scope-check مثل github_recon.
+- `_shell.run` اكتسب براميتر `env` (اختياري، يُدمج فوق نسخة من
+  os.environ — لا يمس env الأب: الـ collectors ثريدز) لأن حقن التوكن
+  للـ subprocess يتطلبها، و subprocess مباشر ممنوع بالقواعد.
+- التسجيل: COLLECTORS + Tier-0 (`set()`) + BINS + SEED 60 → الآن
+  24 collector.
+
+**تحقق fresh (17):** الـ parser ± (نص/JSON/فارغ) + التوكن (نفس المتغير/
+غياب→[]) + غياب حي → [] + mock كامل (تمرير GH_TOKEN/cap-5/الشكل/
+تحمل rc=2/عزل الفشل) + توافق `env` رجعي. **غير مُتحقق حيًا (بأمانة):**
+تحليل gato حقيقي بتوكن (يحتاج Kali + GITHUB_TOKEN).
+ثم regression كامل أخضر (75 + smoke: 4 tiers/24 collectors).
+
+### 13.3 — multi-cloud extension — DONE (19 فحصًا + regression أخضر)
+
+**اتعمل (توسيع `cloud_storage_recon.py` فقط — لا DAG جديد):**
+- 6 أشكال S3-compatible جديدة: DO Spaces (nyc3/ams3) + Linode
+  (us-east-1/eu-central-1) + B2 (s3.us-west-004/s3.eu-central-003) —
+  الإجمالي 11. الـ regions مثبتة على الأكثر شيوعًا وموثقة قابلة للتمديد.
+  اختيار S3-compat مقصود وموثق (نفس مفردات XML في classify + B2 الأصلية
+  تحتاج file path لا bucket root).
+- **نفس الانضباط حرفيًا، لا نسخة مبسطة**: `classify()` و`exact` و
+  `skipped_private` لم تتغير سطورها المنطقية — الأشكال الجديدة تمر من
+  نفس المسار. `bucket_urls` أصبحت `(provider, url)` والـ provider يُختم
+  في raw_json. سقف `MAX_JOBS=600` (الافتراضي 440 تحته).
+
+**تحقق fresh (19):** الأشكال/العدد/السلامة + classify على أجسام DO ± +
+الانضباط لكل مزود جديد (exposed→CONFIG / private-exact→INFOverify /
+private-generic→skip+count: درس iana مطبق) + سلبي حي (404 شامل → صفر)
++ السقف. ثم regression كامل أخضر.
+
+### 13.4 — API-leak signature registry — DONE (17 فحصًا + regression أخضر)
+
+**اتعمل (سطران في `_jsparse.py` — نفس الملف والدالة):** المواصفة تطلب 5
+توقيعات مسماة — 3 موجودة أصلًا (aws/google/slack، متحقق وجودها)، فأُضيف
+الناقصان فقط: `stripe_key` (`sk_live_|pk_live_` + 16 حرفًا، و`sk_test_`
+مرفوض عمدًا) و`jwt` (ثلاثي المقاطع بهيدر `eyJ`، بلا `\b` ذيلية لأن
+base64url قد ينتهي بـ `-`). الـ findings تقول اسم المزود لا "possible
+secret" — عبر نفس `extract_secrets` التي يستهلكها js_analysis و
+github_recon.
+
+**ملاحظة صراحة (مقصود، لا bug):** فلتر الـ placeholders القديم substring
+(أي توكن طويل يحوي "test"/"12345"/"abcd" يُسقط — precision-first). عيناتي
+الأولى نفسها وقعت فيه 4 مرات قبل تصليح العينات (مثال AWS التوثيقي فيه
+"EXAMPLE" فيُرفض صح). يسري على الجديد والقديم سواء — توثيق لا تغيير.
+
+**تحقق fresh (17):** التسجيل ×5 + موجب لكل مزود + سوالب (قصير/test/
+مقطعان/نثر/placeholder) + القديم سليم. ثم regression كامل أخضر.
+
+### 13.5 — saas_tool_detect — DONE (15 فحصًا + regression أخضر)
+
+**اتعمل (ملف جديد + تسجيل Tier-2 بعد live_hosts):** 9 أدوات (Jira/
+Confluence/Jenkins/GitLab/Grafana/Kibana/phpMyAdmin/pgAdmin/Portainer)
+بأزواج path+fingerprint بنفس أسلوب favicon_cms (alive→scope→https/http→
+pure detect): مسارات API الخاصة تكتفي بماركر واحد، وصفحات /login العامة
+تحتاج ماركرين. النسخة من الـ banner حيث تُكشف (X-Jenkins header/
+Portainer-API/Jira-serverInfo/phpMyAdmin-title) وإلا "version unknown".
+Findings: CONFIG + `kind=saas_tool` + صف tech_stack (يغذي الـ watchlist).
+Active → scope-check لكل host. لا login افتراضي أبدًا (موثق).
+
+**تحقق fresh (15):** الـ pure لكل الحالات ± (بينها X-Jenkins وAPI JSON
+وعنوان phpMyAdmin) + fixtures حية (Jenkins/Portainer/plain-negative) +
+رفض خارج-scope + إغلاق الـ tiers (live_hosts قبل saas، Tier-2). ثم
+regression كامل أخضر (75 + smoke: 25 collectors).
+
+### 13.6 — mail_hygiene — DONE (20 فحصًا + regression أخضر)
+
+**اتعمل (ملف جديد + تسجيل Tier-0):** DNS TXT خالص على الـ root (dnspython
+الحقيقية منذ Phase 9؛ غيابها النظري → skip مسجل): SPF (غياب/ضعف `~all`/
+`?all`/بلا qualifier → gap، و`-all` سليم صامت) + DMARC (غياب/p=none →
+gap، وquarantine/reject سليم) + DKIM (قائمة selectors، صفر مجيب → gap
+واحد، والحكم presence فقط). Findings: CONFIG + `kind=mail_hygiene` +
+بادئة [SPF]/[DMARC]/[DKIM]. السليم صامت كـ finding لكنه في
+mail_hygiene.txt دائمًا. DNS سلبي (مثل dns_enum) → بلا scope-check
+(موثق السبب).
+
+**كشف حي مهم:** أول تشغيل حي ضد google.com أعطى DKIM-missing زائفًا —
+الـ selectors الدوارة (التاريخية) لجوجل خارج القائمة. اتصلح بالفحص لا
+بالتخمين: `20230601._domainkey.google.com` مجيب فعلًا (مُتحقق 2026-10-15،
+موثق بجانب القائمة كـ living list)، وحُذف `everlytick` غير المُتحقق.
+الإعادة الحية: SPF weak حقيقي (`~all` — صحيح لجوجل) + DMARC سليم صامت
++ DKIM موجود. عينة الـ `[DMAR`/`[DMARC` كانت bug اختبار (5 ضد 6 حروف).
+
+**تحقق fresh (20):** التقييم ± ×10 + run مموّه (3 gaps/صفر للسليم/
+ملخص) + Tier-0 بلا deps + حي كامل ضد google.com. ثم regression أخضر.
+
+## Phase 13 — DONE (2026-10-15): الستة جميعًا + regression نهائي أخضر
+
+**الإجمالي fresh:** 13.1=16، 13.2=17، 13.3=19، 13.4=17، 13.5=15،
+13.6=20 → **104 فحوصات جديدة** + 75 regression قديمة + smoke
+(4 tiers / **26 collectors** / 16 playbooks / 54 routes) — الكل أخضر.
+ملفات جديدة: `github_actions_audit.py` + `saas_tool_detect.py` +
+`mail_hygiene.py`؛ موسعة: `github_recon.py` + `cloud_storage_recon.py` +
+`_jsparse.py` + `_shell.py` (براميتر env) + `scan.py` (تسجيل الثلاثة +
+SEEDs). بلا dependencies جديدة، بلا credential جديدة، بلا paid tier.
+
+**غير مُتحقق حيًا هنا (بأمانة، يحتاج Kali):** تحليل gato حقيقي بتوكن،
+clone+detect حقيقيان لـ noseyparker، باكت DO/Linode/B2 مكشوفة فعلًا،
+SaaS حقيقي reachable (Jenkins/Portainer على تارجت مملوك) — المسارات
+المعنية كلها warn-and-skip مُتحقق حيًا هنا، والمنطق مغطى بالـ mocks.
+
+
+## 2026-10-15 — Review remediation, navigation docs and evidence export
+
+Implemented PROGRAM_MAP, generated CODE_MAP/FUNCTION_INDEX, and scripts/update_docs.py + scripts/check.py. AGENTS requires refreshing documentation with code changes. Fixed scope parsing/redirect gates/single-host planning/project validation, local web access control, check false positives, run-context attribution, shared project locking, failure/partial checkpoints, persisted resume configuration, fuzz identity and lifecycle, endpoint/source deduplication, diff identity, NVD pagination/ranges/watermarks/KEV, bounded parallel crawler, collector accuracy and report transparency.
+
+Added per-scan evidence ZIP export/verification with SHA-256 manifests and execution-time source provenance. Added requirements-dev.txt and practical README. Verification: 45 tests passed, 23 templates compiled, 66 Python sources parsed, 538 functions indexed, generated documentation fresh, git diff --check passed. Tests use temporary fixture DBs and loopback HTTP, not remote targets. External hakrawler/katana/ffuf/nuclei/gato/noseyparker binaries were absent; their live integration is NOT verified. CIDR is supported in scope rules but subnet enumeration is not implemented. Endpoint identity still does not separate HTTP scheme/service port; historical records preserved. See README/PROGRAM_MAP for limits. No claim of complete production certification.
+
+## 2026-10-16 — Encoder/decoder toolbox + docs refresh (operator request)
+
+**المطلوب:** جزء encoder/decoder يستخدمه البرنامج أثناء الفحص والمستخدم يدويًا.
+
+**اتعمل:**
+- `app/encoder.py` جديد (stdlib فقط): url/form/double_url/html/base64/base64url/hex/rot13/unicode/utf16le_b64/gzip_b64/xor بمفتاح + `jwt` فك/فحص فقط (لا يصنع توكنات — probe الـ alg=none يبقى داخل `checks.py` المعتمد). حدود: 200k حرف، variants محدودة، `embedded_decodes` للـ blobs المضمنة مع فلتر نصي يرفض binary garbage.
+- ربط الفحص (حقيقي، لا شكلي): `_jsparse.extract_secrets` يطابق أيضًا على متغيرات الفك (كشف secret مشفر بـ URL/base64/hex ما زال يُكتشف، والقيمة المكررة عادي+مشفر تُسجل مرة واحدة) + `checks._b64url_json/_b64url` أصبحا wrapper فوق نفس تنفيذ encoder (سلوك متطابق، مصدر واحد).
+- واجهة: `/tools/encoder` (فورم) + `POST /api/encode` (JSON) + رابط Encoder في الـ nav + `python -m app.encoder --list/--codec/--decode/--key` (يقرأ stdin عند غياب النص).
+- `tests/test_encoder.py` جديد (18 فحصًا): round-trip كل الـ codecs، مدخلات باطلة ترفع ValueError، شكل JWT حقيقي، تطابق checks، كشف مشفر URL/base64/hex، عدم تكرار، garbage ثنائي لا crash ولا match، ويب (فورم/API/خطأ معروض لا 500)، CLI (list/convert/exit-2).
+- كشف التحقق bug حقيقيًا في التصميم الأول (فك الجسم كله لا يجد blob مضمنًا وسط كود — أُضيف `embedded_decodes`)، وlimitation موثقة: الفك طبقتان كحد أقصى وXOR بمفتاح مجهول لا يُكسر (المستخدم يدخل المفتاح).
+- توثيق: PROGRAM_MAP (قسم Encoder + سطر الهيكل)، README (قسم Encoder)، CODE_MAP generator (صف Encoder)، ثم `update_docs.py` و`--check`.
+
+**تحقق:** 18/18 encoder خضراء + full suite و`scripts/check.py` (النتيجة النهائية في قسم التحقق أدناه). الباينريز الخارجية غائبة هنا كالعادة — تكامل hakrawler/katana/ffuf الحي غير متحقق.
+
+**مراجعة لاحقة:** فُك ضغط `gzip_b64` كان يتحقق من حد 200k بعد فك الملف كاملًا؛ أُصلح إلى فك محدود بحد `MAX_INPUT_CHARS + 1` مع اختبار لقنبلة ضغط أكبر من الحد. تحقق المجموعة الكاملة من هذه البيئة غير متاح: Python المرفق يفتقد حزم المشروع (FastAPI/Jinja2/PyYAML)، لذلك ظهرت أخطاء استيراد في 15 اختبارًا. لا أعدّ ذلك نجاحًا لإعادة التشغيل هنا.
+
+## 2026-10-16 — Advanced pentest/bug-bounty review (report only, no deferred phase started)
+
+اقتراحات عملية قابلة للاختبار ضمن البنية الحالية (لم يُبنَ منها شيء هنا — Phase 12/13 المؤجلة لم تُمس):
+1. جودة الأدلة: إرفاق `provenance.json` تلقائيًا بتقارير HTML/Markdown (hash + إعدادات الفحص) بدل تصدير ZIP يدوي فقط.
+2. الثقة وتقليل false positives: درجة ثقة لكل finding من مصدرين متقاطعين (مثلًا tech_fingerprint + favicon_cms يؤكدان نفس CMS) مع قاعدة دمج معلنة.
+3. إدارة الأصول والتغيرات: صفحة watch بسيطة تعرض hosts/endpoints الجديدة-المختفية بين آخر فحصين تلقائيًا بعد كل فحص (diff موجود لكنه يدوي).
+4. تقارير قابلة للمراجعة: ختم كل finding بمعرف collector + timestamp + raw evidence capped (موجود جزئيًا في raw_json — يحتاج توحيد الحقول).
+5. ضوابط التشغيل: سقف طلبات/ثانية إجمالي لكل مشروع أثناء التوازي (اليوم حد workers فقط، والـ rate للـ fuzzer فقط) + زر إيقاف فحص جارٍ من الـ Live view.
+كلها تحترم: استخدام مصرح فقط، إنفاذ scope، detection/verification بلا استغلال، mocks/loopback في الاختبارات لا أهداف خارجية.
+
+## Phase 14 — Detection depth (external security review, 2026-10-16) — IN PROGRESS
+
+**القاعدة:** بند واحد في المرة بالترتيب، regression كامل بعده، إثبات حي (fixture محلية أو تارجت مملوك) لكل بند — بلا أهداف خارجية.
+
+### 14.0 — Provenance check — DONE (تقرير فقط، بلا كود)
+- `security.py` (61 سطرًا): وُلد في جلسة review-remediation (موثق بسطر واحد "local web access control")، موصول كـ middleware في `web.py:360-361`. `ai_control.py` (280 سطرًا): أحدث ملف في الريبو (10/16 1:56 AM) **بلا أي entry في PROGRESS** — فجوة موثقة. السلوك الحقيقي لكليهما قُرئ من الكود وسُلّم للمشغل قبل 14.1. الخلاصة للحذر: مسار الموديل→تنفيذ بلا اختبار مخصص واحد (فقط `test_remote_token` يغطي وضع التوكن).
+
+### 14.1 — JS → endpoints + source maps — DONE (14 فحصًا + regression أخضر، 78/78)
+- `js_analysis.py`: مراجع `calls_api` لنفس الهوست → صفوف `endpoints` (`source=js_analysis`) بجانب الـ graph (الذي ما زال يسقط self-edges — صحيح للجراف). katana (`-jc -kf -fx`، متحقق منها ضد `-h` وقت التشغيل، والسقوط نظيف) تدخل نفس الـ pipeline. كشف `.js.map` (trailer أو sibling، بحد 5 خرائط) ومساراته → endpoints + finding. finding جديد `cors_credentialed_wildcard` (ACAO:* + credentials:true).
+- `_jsparse.py`: سجل أسرار موسع (aws_secret/sendgrid/twilio-SID/discord/telegram/openai/npm/gcp-service-account).
+- الإثبات الحي (fixture loopback): `/api/v1/users` النسبي — الذي كان يُسقط حسب توثيق Phase 4 — أصبح `endpoints` row، مع `/js-api` و`/src/cart.js` من الـ map، وصفر self-edges.
+- كشف التحقق bug حقيقيًا (الخريطة التالفة كانت تُسجل finding فارغًا — أصبحت None تُتجاهل) وخطأ اختيار عينة (توكن اختبار يحوي `12345` أسقطه الفلتر بحق).
+- limitation: أسماء فلاجات katana من المواصفة لا من `katana -h` (غائبة هنا) — إعادة التحقق على Kali واجبة؛ أي drift يُسقط الـ tier بلوج لا crash.
+
+### 14.2 — Automated INPVAL checks — DONE (13 فحصًا جديدًا + regression أخضر، 91/91)
+- `checks.py`: خمس دوال حقيقية بنفس خط run_check (scope أولًا + audit + redact): ‏sqlmap (`--batch --level=1 --risk=1 --technique=BEU --threads=1`، cap ‏300s)، ‏dalfox (`url`، cap ‏180s)، ‏SSTI polyglot خالص بايثون (4 probes ثابتة + baseline = حد 5 طلبات)، ‏commix detection (`--batch --level=1`)، ‏smuggler (`-u` مع اكتشاف المسار). عمود فقري مشترك `_run_detection_tool` (missing→error، timeout→inconclusive، flag-drift→inconclusive مع تلميح التحقق). حدّ الـ runner اتسع لـ (KeyError, AttributeError, TypeError) صراحةً — بلا bare except.
+- الـ 5 playbooks أصبحت `requires_second_confirmation: true` + حقول `confirm` في INPUT_SPECS — نفس درجة spray: الشات لا يستطيع تشغيلها تلقائيًا (مُثبت: `operator_input_required`).
+- الإثبات الحي (fixture loopback): ‏SSTI confirmed حقيقي (probe 1 قيّم 49) — طلبان فقط من سقف 5 في 0.05s. ‏sqlmap بلا binary هنا → error نظيف بتلميح التثبيت.
+- كشف التحقق bug حقيقيًا في كودي (`send()` كانت ترجع headers بدل body بسبب `[:2]` — كل الفحوصات كانت ستعطي not_found دائمًا) + ماركر sqlmap أضيق من المخرجات الحقيقية (أُعيد ترتيبه: السلبي أولًا).
+- غير متحقق حيًا: sqlmap/dalfox/commix/smuggler الحقيقية (غائبة على Windows) — تحتاج Kali + تارجت مملوك؛ markers التفسير موثقة كـ heuristic يُعاد التحقق منه.
+
+### 14.3 — Wildcard DNS + subdomain depth — DONE (11 فحصًا جديدًا + regression أخضر، 102/102)
+- `subdomain_enum.py`: بوابة wildcard أولًا (ليبل عشوائي `udjat-nx-*` عبر dnspython بمهلة 5s ثم socket fallback) + finding ‏`wildcard_dns_detected` + فلترة الأسماء التي تُحل ل IPs الـ wildcard فقط (التاريخي والمجهول يُحفظان — live_hosts يحسم والـ finding يحذر). وضع عميق opt-in (`UDJAT_DEEP_ENUM=1`): ‏alterx ثم gotator+seed داخلي، والتحقق بالحل عبر dnsx ثم socket، وrecursive عبر crt.sh — يُتخطى الـ brute تحت wildcard (بيانات CT حقيقية فتبقى الـ recursive).
+- الإثبات الحي (DNS حقيقي سلبي): ‏`_wildcard_ips('127.0.0.1.nip.io')` → `{'127.0.0.1'}` (wildcard حقيقي مكتشف)، و`example.test` → `set()` (سليم، بلا finding).
+- limitation: دقة الفلترة تعتمد على استقرار IPs الـ wildcard أثناء الفحص؛ وضع الـ deep مطفأ افتراضيًا عمدًا.
+
+### 14.4 — ffuf auto-calibration + response filters — DONE (10 فحوصات جديدة + regression أخضر، 112/112)
+- `runner.py`: ‏`-ac` افتراضيًا (مع retry يسقط `-ac/-fs/-fw` عند flag-drift، ومسار legacy ‏`-json` محفوظ) + `-fs/-fw` اختيارية + POST (`-X/-d`) + هيدرز (`-H`) + بروكسي (`-x`) + fallback بايثون بنفس السلوك (baseline canary + فلاتر + POST/proxy عبر `scope.urlopen` الممتد). كل الخيارات في blob ‏JSON واحد (`options`) بلا migrations مستقبلية؛ قيم الهيدرز/البوست لا تُسجل إلا أسماءً/أطوالًا في `fuzz.log`.
+- `words.py` + ‏`wordlists/backups/backups.txt` (seed ‏~60 اسمًا): preset جاهز يظهر في الواجهة تلقائيًا؛ hits الـ backups تُسجل endpoints (INFO) مثل dirs.
+- الواجهة: حقول method/post/headers/proxy/calibrate/fs/fw في فورم Job والـ presets (تُحفظ وتُمرر لـ auto-fuzz). ‏`ai_control` يعمل بالافتراضات دون تغيير.
+- الإثبات الحي (loopback حقيقي): موقع يرد 200 بنفس الصفحة لكل مسار ما عدا `/real-admin` → الـ calibration أسقطت كل الضجيج وأبقت hit واحدًا فقط؛ وPOST/filters/proxy plumbing مُغطاة.
+- كشف التحقق: الماسك كان يخفي أسماء الهيدرز (أُصلح: الاسم يظهر والقيمة تُحجب)، و`create_preset` كان يرفض FUZZ في الـ body (أُصلح).
+- غير متحقق حيًا: ffuf نفسها (غائبة) — سلسلة الـ retry مغطاة بـ mocks؛ التحقق على Kali واجب.
+
+### 14.5 — OSV.dev + EPSS — DONE (8 فحوصات جديدة + regression أخضر، 120/120)
+- `sync.py`: مصدر OSV.dev (npm/PyPI/Go، بلا مفتاح) بنفس انضباط NVD (تقييم ranges ‏[introduced,fixed) عميلًا + watermark يُحفظ عند فشل المصدر) + EPSS (batch ‏100/طلب، enrichment لا يحجب watermarks). ملخص جديد: ‏osv_new/epss_updated.
+- `store.py`: عمودا ‏epss/epss_percentile (CREATE + ALTER محمي) + ‏set_epss حسب CVE id + ظهور EPSS في صفحة Watchlist.
+- الإثبات الحي (APIs حقيقية مجانية): ‏OSV lodash@4.17.20 → خمس GHSAs حقيقية، وEPSS ‏CVE-2021-44228 → ‏(0.99999, 1.0). ملاحظة صدق: الإثبات كتب 5 صفوف يتيمة في ‏watchlist.db الحقيقية (tech id وهمي) — حُذفت فورًا (0 alerts متبقية، 5 tech أصلية لم تُمس).
+- limitation: أسماء بمسافات لا تُسأل في OSV (ليست package ids)؛ نفس الاسم في ecosystem مختلف قد يعطي تنبيهًا — الفحص بالنسخة هو المرشح.
+
+### 14.6 — nuclei -rl + naabu top-1000 + nmap NSE — DONE (7 فحوصات جديدة + regression أخضر، 127/127)
+- `nuclei_scan.py`: فلاج `-rl` صريح دائمًا (افتراضي 50، meta ‏`nuclei_rate` + CLI ‏`--nuclei-rate` بحد 1–1000) + builder واحد للأمر حتى لا يسقطه retry الـ legacy.
+- `port_scan.py`: ‏naabu top-1000 افتراضيًا (full-range عبر `UDYAT_FULL_PORTS=1` فقط) + سكربتات nmap ‏(http-title,http-headers,ssl-cert دائمًا، وcve2017-5638 عبر `UDYAT_NMAP_VULN=1`) مع evidence محدود + وسم ‏coverage:degraded صريح على نتائج الـ stdlib.
+- الإثبات الحي (loopback): منفذ حقيقي وُجد عبر stdlib مع الوسم، وnuclei بلا binary → صفر نظيف.
+- غير متحقق حيًا: naabu/nmap/nuclei الحقيقية — تحتاج Kali.
+
+### 14.8 — CSRF-aware checks + cookie jar — DONE (5 فحوصات جديدة + regression أخضر، 136/136)
+- `checks.py`: مساعد مشترك ‏fetch_form_state (كوكيز من multi-Set-Cookie الخام + حقول CSRF hidden/meta، والقيم محدودة؛ الرفض scope يُعاد رفعه دائمًا) + ‏_cookie_header/_merge_set_cookie. الفحوصات الثلاثة (OTP/session/spray) تحمل الجرة والتوكن في كل طلب، والأدلة بأسماء الحقول فقط.
+- الإثبات الحي (تطبيق loopback حقيقي بحماية CSRF): ‏OTP وصل confirmed (كان مستحيلًا بلا توكن — 419)، وsession ‏not_found بالتدوير، وspray ‏confirmed على كلمة ضعيفة — كلها كانت inconclusive/عمياء قبل المساعد. قيم التوكن/الباسورد غائبة من الأدلة (مُثبت).
+- limitation: الهيدرز المنهارة في ‏_http ما زالت تلتقط Set-Cookie واحدًا لكل رد (المساعد الأول يلتقط الكل؛ الدمج اللاحق best-effort).
+
+### 14.9 — TLS context + non-443 ports — DONE (6 فحوصات جديدة + regression أخضر، 142/142)
+- تحقق أولًا من الكود: ‏`_tls_info` كانت تبني `create_default_context()` فعلًا — الفرع الميت مؤكد (أي سيرفر ضعيف كان يفشل الـ handshake فيُسجل inconclusive، والشهادات mismatched مثل staging كانت تفشل أيضًا).
+- الإصلاح: سياق كشف مخصص (minimum منخفض + SECLEVEL=0 + بلا hostname-check، موثق كـ detection-only ولا يُستخدم إلا في ‏`_tls_info` — مُثبت بفحص المصدر) + فحص كل منافذ HTTPS المرصودة (`_https_ports` من open_port findings، بحد 4، و443 دائمًا).
+- الإثبات الحي (staging.modeefe.com، تارجت مصرّح): القديم → ‏SSLCertVerificationError، والجديد → ‏TLSv1.3/TLS_AES_256_GCM_SHA384 مصنّفة صح. مسار confirmed مُثبت منطقيًا (TLSv1.1 على 8443 → ‏confirmed مسماة بالمنفذ).
+- غير متحقق end-to-end: سيرفر ضعيف حقيقي (لا شهادة محلية ولا openssl CLI هنا) — الوصفة لـ Kali: ‏`openssl s_server -tls1 -cipher 'AES128-SHA' -www` ضد 127.0.0.1 ثم نفس الفحص يجب أن يعطي ‏confirmed.
+
+### 14.10 — matcher + LFI + param budget — DONE (6 فحوصات جديدة + regression أخضر، 148/148)
+- `playbook_engine.py`: مطابقة token حقيقية (مساواة tokens لا substring — ‏auth لم تعد تطابق oauth/author) + وزن ‏raw_json ‏0.25x مع وسم المصدر في السبب. العتبة والمقام بلا تغيير.
+- `runner.py`: توقيعات LFI ‏(shadow/[boot loader]/[fonts]/environ/php/win.ini) بجانب الأصليتين.
+- `param_discovery.py`: ثبتت أنها global فعلًا (`budget=[MAX_PROBES]` مشترك) ثم أُصلحت إلى ‏MAX_PROBES_PER_HOST=600 لكل هوست (مقايضة موثقة: عدالة التغطية مقابل عمق أول هوست).
+- الإثبات الحي (16 playbook حقيقية + matcher حقيقي): ‏heartbleed/xst/shellshock تُقترح، وصفر false-positives من نوع auth على صفحة author.
+- limitation: درجات بعض المطابقات الحدّية ستنخفض (مقصود — precision-first)؛ سقف 600/هوست قد يحتاج ضبطًا ميدانيًا على Kali.
+
+### Phase 14 — إضافة ختامية (Double-gate regression — ليست phase جديدة)
+- بناءً على ملاحظة §14.0 (خطر سقوط إحدى البوابتين بصمت في تعديل مستقبلي): اختبار جديد ‏TestDoubleGateLoudChecks يثبت لكل فحص صاخب من الستة (الخمسة الجدد + ‏password-spray-check القديم) البوابتين معًا — ‏requires_second_confirmation:true في الـ YAML وحقل confirm ‏checkbox إجباري في INPUT_SPECS — ويثبت أن الشات يرفض الستة (‏operator_input_required مع رابط الموافقة، لا تنفيذ أبدًا).
+- التحقق: ‏150/150 خضراء + ‏24 templates + ‏update_docs/--check. الـ residual مغلق باختبار لا بكلام.
+
+### 14.7 — httpx -td في tech_fingerprint — DONE (4 فحوصات جديدة + regression أخضر، 131/131)
+- `tech_fingerprint.py`: طبقة `httpx -td` (Wappalyzer DB، بحد 50 هوست) تُدمج مع banner/body-sign عبر نفس dedupe (الصف versioned والصف المؤكِد يتكاملان لا يتكرران). غياب httpx = السلوك الحالي حرفيًا.
+- الإثبات الحي (loopback): ‏banner ‏nginx/1.24 + ‏body-sign ‏WordPress عبر HTTP حقيقي، وtier الـ -td سُقط بلوج موثق. الدمج نفسه مُثبت بـ mocks.
+- limitation: اسم الفلاج `-td` من المواصفة (مقابل `-tech-detect` المستخدم في live_hosts والمؤكد) — يُعاد التحقق بـ `httpx -h` على Kali؛ أي drift يُسقط الـ tier بلوج.
+
+### 16.5 — free-tier docs — DONE (2 فحوصات + regression أخضر، 203/203)
+- ‏AGENTS.md (Prerequisites) + ‏README.md: خيارات ‏Ollama/OpenRouter/Google/Groq بنفس المتغيرات + حد الخصوصية (الاستيراد يرسل النص العام فقط — مثبت بفحص يعترض الخرج) + تنبيه function-calling للشات.
+- الشروط مؤكدة live بتاريخ 2026-10-16 (بحث حقيقي): ‏OpenRouter (20RPM/50-1000 يوميًا من docs الرسمية) + ‏Google (طبقة مجانية حقيقية والأرقام في الكونسول) + ‏Groq (خطة مجانية بحدود كل موديل). ‏Cerebras مُستبعد عمدًا (تعارض المصادر: الرسمي يقول trial credit فقط) — بصراحة وسبب موثق بدل التخمين.
+- بلا أي تغيير سلوكي (docs فقط) — ‏llm.py لم يُمس.
+
+### 16.4 — miners + perf — DONE (9 فحوصات + regression أخضر، 201/201)
+- ‏app/ingestion/miners.py جديد: ‏mine_nuclei_template (يقرأ id/info/matchers فقط — الـ requests لا تُفتح للمحتوى أبدًا) + ‏mine_wstg_chapter (كود WSTG من المحتوى + أقسام How to Test) + ‏mine_markdown_dir للمصدر الثالث + ‏assert_clean كبوابة + ‏write_drafts بدون تكرار (مفتاح اسم الملف) + ‏CLI (‏--source/--dir/--out/--limit).
+- ‏playbook_engine.py: تخزين التوكنز مرة واحدة لكل finding وكل playbook (بدل كل مقارنة) — ‏10k playbook × ‏20 finding في 0.30s (سقف الاختبار 30s).
+- الإثبات الحي (CLI حقيقي): 3 مسودات (منها RCE بلا أي تسرب payload) + إعادة تشغيل ‏skipped-identical + المكتبة الأصلية 16 سليمة.
+- limitation: مجلد ‏playbooks_drafts/ الآمن للترقية عبر edit-save ينسخ إلى ‏playbooks/ (تكرار id يُحذر بصوت عالٍ) — مسار promote المخصص مستقبلي.
+
+### 16.3 — offline extractor — DONE (10 فحوصات + regression أخضر، 192/192)
+- ‏app/ingestion/offline.py جديد (بلا شبكة/نموذج/عشوائية): خطوات من عناوين الاختبار + ‏tool_hint من أول بلوك نظيف + تصنيف WSTG بجدول ثابت + ‏indicator/id/slug + ‏denylist مسماة (13 عائلة) تُسقط وتُحصي.
+- ‏web.py/import.html: مسار ‏POST /playbooks/import-offline بنفس المدخلات الثلاثة ونفس فورم المراجعة (يعمل بلا LLM) + مسار LLM يعرض ‏tier=draft.
+- الإثبات الحي (نص حقيقي بأفخاخ): 3 خطوات نظيفة + سطر مسلح مُسقط معدود + ‏hint سليم + ‏id صحيح + حتمية تامة.
+- كشف التحقق (2 bugs حقيقية): ريجيكس العناوين الكسول أنتج ‏slug من حرف واحد (أُصلح بـ MULTILINE صحيح)، والـ ‏indicator التُقط من سطر مسلح مُسقط (أُصلح بتخطي أسطر الـ denylist في المرشحات والمقتطف).
+- limitation: التصنيف إحصاء كلمات (يراجعه المشغل)؛ ‏severity تُترك فارغة عمدًا.
+
+### 16.2 — stats + feedback loop — DONE (13 فحصًا جديدة + regression أخضر، 182/182)
+- ‏db.py: جداول ‏playbook_stats (بمفتاح overall + tech_key) وplaybook_experience + عمود ‏tech_snapshot (CREATE + ALTER محمي) + دوال العد/القراءة.
+- ‏playbook_engine.py: ‏effective_score (prior من صف tech ثم overall ثم 1.0 محايد، بثوابت PRIOR_ALPHA/BETA) + ‏tiers محسوبة (trusted عند 3 confirmed، وtested عند executed≥1) + ترتيب tier ثم score + ‏dedup (confirmed/not_found فقط، وإعادة فتح عند تغير tech) + ‏exclude prompt عند 3 رفض + كاتب YAML الآمن الوحيد (قفل + تحقق + os.replace + ‏.bak + استعادة).
+- ‏checks.py (تلقائي + يدوي) وweb.py (رفض) يسجلون العدادات؛ صفحة ‏Suggestions تعرض نموذج الـ exclude.
+- الإثبات الحي (pipeline حقيقي): اقتراح → 3 ‏confirmed → ‏trusted → إعادة الفحص تُسقط الاقتراح (dedup)؛ والـ experience بصف واحد مدمج.
+- كشف التحقق: ‏snapshot كان يُكتب بالأسماء ويُقارن بالأسماء+النسخ (أُصلح بتوحيدهما على الصفوف الكاملة).
+
+## Phase 16 — مسودة فقط (بانتظار تأكيد المشغل، لا كود بُني)
+- قرأت أقسام AGENTS.md (ingestion/schema) + الكود الحالي (engine/matcher/checks/llm/UI) ثم صغت `## Phase 16` في AGENTS.md (16.1-16.5 + تحقق + نقطة توقف، قبل Prerequisites) بنفس صرامة المراحل.
+- تعديلات مقصودة عن المسودة الأصلية بعد القراءة: (1) مطابقة الـ token ووزن raw_json تمّا فعلًا في 14.10 — فقرة 16.1 تبني عليهما ولا تعيد بناءهما؛ (2) الترقية التلقائية للـ tiers محسوبة من البيانات لا كتابة YAML (يحفظ قاعدة "مسار YAML-write واحد")؛ (3) ‏tier الافتراضي ‏tested يحفظ سلوك الملفات الـ16؛ (4) ‏tech_snapshot عمود جديد مطلوب للـ dedup؛ (5) شروط 16.5 تُتحقق live قبل كتابتها.
+- لم يُبنَ شيء. التأكيد قبل 16.1 مطلوب.
+
+## Phase 16 — تحديث المسودة بالقرارات الـ12 (موافقة المشغل، لا كود بُني)
+- حدثت `## Phase 16` في AGENTS.md لتعكس القرارات المعتمدة: مجلد `playbooks_drafts/` العام والمحرك يقرأ الاتجاهين؛ الترقية عبر `executed >= 1`؛ الـ prior من صف tech_key ثم overall؛ الـ dedup يستثني inconclusive/error مع snapshot منظم؛ ‏applies_to بـ tokens مع fail-closed ملائم؛ ‏exclude على التوكنز الرئيسية فقط؛ بروتوكول كتابة YAML (قفل + تحقق + os.replace + ‏.bak + استعادة)؛ ‏denylist مسماة ومختبرة (16.3 و16.4)؛ IDs بأسماء نطاقات + re-mining بدون تكرار + ‏references + تخزين توكنز مرة واحدة + سقف throughput رقمي؛ المختبر يعمل على Windows؛ مصفوفة ground-truth إجبارية؛ ثوابت PRIOR_ALPHA/BETA مع توثيق الحساسية.
+- بانتظار تأكيد بدء 16.1.
+
+## Phase 16 — IN PROGRESS (المختبرات مؤجلة بقرار المشغل، التحقق برمجي + loopback)
+
+### 16.1 — schema v2 + filters + dual loader — DONE (19 فحصًا جديدًا + regression أخضر، 169/169)
+- ‏playbook_engine.py: حقول ‏applies_to/exclude/steps/verification/references/tier (كلها اختيارية — الملفات الـ16 تحمل كما هي) + ‏loader يقرأ ‏playbooks/ وplaybooks_drafts/ + فلاتر صلبة (توكنز، وfail-closed عند غياب tech) + ‏tech_map في ‏match_all (ومنه ‏match_and_record والـ fuzzer).
+- ‏config.py: ‏PLAYBOOKS_DRAFTS_DIR (لا يُنشأ تلقائيًا — غيابه = لا drafts).
+- ‏extractor: ختم ‏tier=draft في ‏import_writeup + الـ prompt يقبل الحقول الجديدة.
+- الواجهة: ‏steps/verification ظاهرة في ‏Suggestions (عمود) وApprove (كاملة) وصفحة الـ playbook + فورم الحفظ/التعديل يحافظ على round-trip (كان سيُسقطها بصمت — اكتُشف وأُصلح) + بحث المكتبة يشمل ‏steps.
+- كشف التحقق: ‏validator الجديد كسر helper اختبارات 14.10 (بلا technique) — حُدث الـ helper (ملفات YAML الحقيقية كلها فيها technique، فلا كسر حقيقي).
+- limitation: قياس precision/recall على الـ lab مؤجل بقرار المشغل (ملاحظة مسجلة في AGENTS.md)؛ الـ prompt أُضيفت له الحقول دون إعادة صياغة سطوره الأصلية.

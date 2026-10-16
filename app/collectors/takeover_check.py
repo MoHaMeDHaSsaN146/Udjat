@@ -77,14 +77,17 @@ def service_gone(cname: str, markers: list[str]) -> bool:
         return False
     try:
         dns.resolver.resolve(cname, "A", lifetime=8)
-    except Exception as exc:  # noqa: BLE001 - NXDOMAIN/NoAnswer/timeout all count
-        log.debug("takeover_check: %s does not resolve (%s)", cname, exc)
+    except dns.resolver.NXDOMAIN:
         return True
+    except (dns.exception.DNSException, OSError) as exc:
+        log.debug("takeover_check: inconclusive DNS for %s: %s", cname, exc)
+        return False
     for scheme in ("https", "http"):
         req = urllib.request.Request(f"{scheme}://{cname}/",
                                      headers={"User-Agent": UA})
         try:
-            with urllib.request.urlopen(req, timeout=TIMEOUT) as resp:
+            from app.scope import urlopen
+            with urlopen(req, timeout=TIMEOUT) as resp:
                 body = resp.read(100_000).decode("utf-8", "replace").lower()
         except (OSError, ValueError, TimeoutError):
             continue

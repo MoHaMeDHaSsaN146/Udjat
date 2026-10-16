@@ -1,4 +1,4 @@
-"""Scan orchestrator: project setup, sequential collectors, DB persistence,
+"""Scan orchestrator: project setup, parallel dependency tiers, DB persistence,
 then the playbook engine (suggest-only) and the watchlist upsert.
 
 Passive recon collectors need no scope match to RUN, but the target must
@@ -36,16 +36,19 @@ from app.collectors import (
     dns_enum,
     dns_recon,
     favicon_cms,
+    github_actions_audit,
     github_recon,
     graphql_detect,
     js_analysis,
     live_hosts,
+    mail_hygiene,
     nuclei_scan,
     osint_dorks,
     osint_emails,
     osint_metadata,
     param_discovery,
     port_scan,
+    saas_tool_detect,
     screenshot,
     subdomain_enum,
     takeover_check,
@@ -85,6 +88,9 @@ COLLECTORS: dict[str, CollectorFn] = {
     "osint_metadata": osint_metadata.run,
     "cdn_bypass": cdn_bypass.run,
     "broken_links_check": broken_links_check.run,
+    "github_actions_audit": github_actions_audit.run,
+    "saas_tool_detect": saas_tool_detect.run,
+    "mail_hygiene": mail_hygiene.run,
     # Active (sends probes) — opt-in via --collectors, never a default.
     "nuclei_scan": nuclei_scan.run,
 }
@@ -121,6 +127,8 @@ COLLECTOR_DEPS.update({
     # Tier 0 — no host dependency, same class as github_recon
     "osint_dorks": set(),
     "osint_emails": set(),
+    "github_actions_audit": set(),  # own repo search, GitHub API only
+    "mail_hygiene": set(),  # root-domain DNS TXT only
 
     # Tier 1 — need subdomain_enum's hosts persisted
     "wayback_urls": {"subdomain_enum"},
@@ -129,9 +137,10 @@ COLLECTOR_DEPS.update({
     # or dns_enum's A records already persisted
     "screenshot": {"live_hosts"},
     "favicon_cms": {"live_hosts"},
+    "saas_tool_detect": {"live_hosts"},
     "osint_metadata": {"crawler"},
     "dns_recon": {"dns_enum"},
-    "broken_links_check": {"crawler"},
+    "broken_links_check": {"js_analysis", "takeover_check"},
 
     # Tier 3 — needs cdn_detect's tech_stack CDN tags, same tier as port_scan
     "cdn_bypass": {"cdn_detect"},
@@ -152,6 +161,9 @@ SEED_ESTIMATES: dict[str, float] = {
     "param_discovery": 45, "tech_fingerprint": 20, "waf_detect": 15,
     "github_recon": 10, "cloud_storage_recon": 20, "takeover_check": 15,
     "nuclei_scan": 300,
+    "github_actions_audit": 60,
+    "saas_tool_detect": 30,
+    "mail_hygiene": 10,
 }
 
 # Binary each collector shells out to (stdlib-only collectors: []). Used by
@@ -161,7 +173,7 @@ COLLECTOR_BINS: dict[str, list[str]] = {
     "subdomain_enum": ["subfinder (fallback: crt.sh)"],
     "live_hosts": ["httpx (fallback: python probe)"],
     "dns_enum": ["dnsx (fallback: socket)"],
-    "crawler": ["hakrawler (fallback: python crawler)"],
+    "crawler": ["hakrawler (parallel engine)", "katana (parallel engine; fallback: python crawler)"],
     "js_analysis": [],
     "cdn_detect": [],
     "port_scan": ["naabu", "nmap (fallback: stdlib connect scan)"],
@@ -183,6 +195,9 @@ COLLECTOR_BINS: dict[str, list[str]] = {
     "osint_metadata": ["exiftool (fallback: pypdf, PDF-only)"],
     "cdn_bypass": ["hakoriginfinder (optional, crt.sh fallback)"],
     "broken_links_check": ["py:dnspython (optional, socket fallback)"],
+    "github_actions_audit": ["gato (needs GITHUB_TOKEN; skipped if missing)"],
+    "saas_tool_detect": [],
+    "mail_hygiene": ["py:dnspython"],
 }
 
 
@@ -192,7 +207,7 @@ def _all_deps() -> dict[str, set[str]]:
     return merged
 
 
-def plan_tiers(collector_names: list[str]) -> list[list[str]]:
+def plan_tiers(collector_names: list[str], include_subdomains: bool = True) -> list[list[str]]:
     """Topological batches (Kahn's algorithm) over the dependency graph.
 
     Unknown names raise ValueError. A selected collector pulls in its
@@ -200,6 +215,9 @@ def plan_tiers(collector_names: list[str]) -> list[list[str]]:
     runs cdn_detect first. Deterministic: ready sets are sorted.
     """
     deps = _all_deps()
+    if not include_subdomains:
+        deps = {k: v - {"subdomain_enum", "dns_enum"} for k, v in deps.items()}
+        collector_names = [c for c in collector_names if c not in ("subdomain_enum", "dns_enum")]
     unknown = [n for n in collector_names if n not in deps]
     if unknown:
         raise ValueError(f"unknown collectors: {unknown} (known: {sorted(deps)})")
@@ -228,8 +246,9 @@ def plan_tiers(collector_names: list[str]) -> list[list[str]]:
 def estimate_scan(db_path=None, collector_names: list[str] | None = None) -> dict:
     """Per-collector seconds (history else seed), tier ETAs (slowest per tier),
     whole-scan total (sum). Pure function of inputs + past checkpoints."""
-    names = collector_names or list(DEFAULT_ORDER)
+    names = collector_names if collector_names is not None else list(DEFAULT_ORDER)
     tiers = plan_tiers(names)
+    names = [c for tier in tiers for c in tier]
     per: dict[str, float] = {}
     for cname in names:
         est: float | None = None
@@ -264,7 +283,9 @@ def dry_run(target_input: str = "", project=None,
     from app.collectors import _shell
 
     workers = PERF_PROFILES.get(profile, PERF_PROFILES["balanced"])
-    names = collector_names or list(DEFAULT_ORDER)
+    names = list(DEFAULT_ORDER) if collector_names is None else collector_names
+    if not names:
+        raise ValueError("select at least one collector")
     tiers = plan_tiers(names)  # validates + closes over deps
     flat = [c for tier in tiers for c in tier]
     if target_input.strip():
@@ -286,7 +307,7 @@ def dry_run(target_input: str = "", project=None,
             # "py:<pkg>" = importable python package, not a PATH binary.
             if spec.startswith("py:"):
                 try:
-                    __import__(spec[3:].split(" ")[0])
+                    __import__(spec[3:].split(" ")[0].replace("dnspython", "dns"))
                     found.append(spec)
                 except ImportError:
                     missing.append(spec)
@@ -336,7 +357,7 @@ def parse_target_input(raw: str) -> dict:
         try:
             net = ipaddress.ip_network(s, strict=False)
             return {"kind": "cidr", "host": str(net.network_address),
-                    "display": str(net), "detail": f"Network {net} — every address in range",
+                    "display": str(net), "detail": f"Network {net} — scope range; scanning requires an individual host",
                     "likely_subdomain": False, "value": str(net)}
         except ValueError:
             pass
@@ -357,6 +378,7 @@ def parse_target_input(raw: str) -> dict:
         host = (parts.hostname or "").lower()
         if not host:
             raise ValueError("URL has no host")
+        scope.target_host(s)  # validate scheme, credentials and IPv6
         _check_domain(host)
         path = parts.path if parts.path not in ("", "/") else ""
         return {"kind": "url", "host": host,
@@ -406,6 +428,12 @@ def parse_target_input(raw: str) -> dict:
 
 
 def _check_domain(host: str) -> None:
+    import ipaddress
+    try:
+        ipaddress.ip_address(host)
+        return
+    except ValueError:
+        pass
     if not host or len(host) > 253:
         raise ValueError(f"bad host {host!r}")
     for label in host.split("."):
@@ -443,15 +471,14 @@ def parent_domain_of(hostname: str, root: str) -> str:
 
 
 def ensure_project(target: str, name: str | None = None) -> Project:
-    clean_target = target.strip().lower()
-    if "://" in clean_target:
-        clean_target = clean_target.split("://", 1)[1].split("/", 1)[0]
-    clean_target = clean_target.split(":")[0].lstrip("*.")
-    if not clean_target:
-        raise ValueError("empty target — operator must supply a domain (--target)")
-
+    parsed = parse_target_input(target)
+    clean_target = parsed['value']
     proj_name = name or sanitize_name(clean_target)
-    project_dir = PROJECTS_DIR / proj_name
+    if not re.fullmatch(r'[a-z0-9][a-z0-9_-]{0,99}', proj_name):
+        raise ValueError('project name must use lowercase letters, digits, - and _')
+    project_dir = (PROJECTS_DIR / proj_name).resolve()
+    if project_dir.parent != PROJECTS_DIR.resolve():
+        raise ValueError('project directory escapes projects root')
     project_dir.mkdir(parents=True, exist_ok=True)
     (project_dir / "runs").mkdir(exist_ok=True)
     db_path = project_dir / "project.db"
@@ -459,8 +486,13 @@ def ensure_project(target: str, name: str | None = None) -> Project:
 
     db.init_project_db(db_path)
     db.set_meta(db_path, "name", proj_name)
-    db.set_meta(db_path, "root_target", clean_target)
-    db.set_meta(db_path, "created_at", datetime.now(timezone.utc).isoformat())
+    existing = db.get_meta(db_path, "root_target")
+    if existing and existing != clean_target:
+        raise ValueError("project already belongs to a different target")
+    if not existing:
+        db.set_meta(db_path, "root_target", clean_target)
+    if not db.get_meta(db_path, "created_at"):
+        db.set_meta(db_path, "created_at", datetime.now(timezone.utc).isoformat())
 
     if not scope_path.exists():
         scope.write_scope(project_dir, [clean_target])
@@ -482,6 +514,8 @@ def _persist(project: Project, scan_id: int, findings: list[Finding]) -> None:
         )
         endpoint_id: int | None = None
         if f.endpoint_path:
+            from app.normalize import endpoint_path
+            f.endpoint_path = endpoint_path(f.endpoint_path)
             endpoint_id = db.add_endpoint(
                 project.db_path, host_id, f.endpoint_path, scan_id,
                 source=f.endpoint_source or f.kind,
@@ -491,9 +525,8 @@ def _persist(project: Project, scan_id: int, findings: list[Finding]) -> None:
             # values like "server-header: nginx/1.24" or plain "WordPress"
             if val.startswith("server-header:"):
                 val = val[len("server-header:"):].strip()
-            software, _, version = val.partition(" ")
-            software = software.strip() or val.strip()
-            version = version.strip() or None
+            from app.normalize import software_version
+            software, version = software_version(val)
             try:
                 raw = json.loads(f.raw_json) if f.raw_json else {}
                 src = str(raw.get("source", "banner-grab"))
@@ -506,22 +539,25 @@ def _persist(project: Project, scan_id: int, findings: list[Finding]) -> None:
         )
 
 
-def run_scan(
+def _run_scan(
     project: Project,
     collector_names: list[str] | None = None,
     workdir: Path | None = None,
     on_progress: ProgressFn | None = None,
     scan_id: int | None = None,
     max_workers: int = 4,
+    include_subdomains: bool = True,
 ) -> int:
-    names = collector_names or list(DEFAULT_ORDER)
-    tiers = plan_tiers(names)  # validates names + closes over dependencies
+    names = list(DEFAULT_ORDER) if collector_names is None else collector_names
+    if not names:
+        raise ValueError("select at least one collector")
+    tiers = plan_tiers(names, include_subdomains)  # one planner for preview and execution
     flat = [c for tier in tiers for c in tier]
     if len(flat) != len(names):
         extra = sorted(set(flat) - set(names))
         log.info("scan dependencies auto-included: %s", extra)
 
-    ts = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
+    ts = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S-%f")
     rundir = project.project_dir / "runs" / ts
     rundir.mkdir(parents=True, exist_ok=True)
     if workdir is None:
@@ -530,12 +566,30 @@ def run_scan(
     # log everything to runs/<ts>/run.log, not just stdout
     logfile = rundir / "run.log"
     file_handler = logging.FileHandler(logfile, encoding="utf-8")
+    from app.runtime import current as log_context
+    file_handler.addFilter(lambda record: bool(log_context.get() and log_context.get()['project'].db_path == project.db_path))
     file_handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(name)s: %(message)s"))
     root_logger = logging.getLogger()
     root_logger.addHandler(file_handler)
     try:
         if scan_id is None:
             scan_id = db.create_scan(project.db_path)
+        from app.runtime import current
+        ctx = current.get()
+        if ctx is not None:
+            ctx["scan_id"] = scan_id
+        settings = {"collectors": names, "max_workers": max_workers,
+                    "include_subdomains": include_subdomains,
+                    "scope_lines": list(ctx["scope"] if ctx else scope.load_scope_lines(project.project_dir)),
+                    "nuclei_dast": db.get_meta(project.db_path, "nuclei_dast") or "0",
+                    "nuclei_headless": db.get_meta(project.db_path, "nuclei_headless") or "0"}
+        db.set_meta(project.db_path, f"scan_config:{scan_id}", json.dumps(settings))
+        from app.evidence import capture_environment
+        capture_environment(rundir, settings)
+        db.set_meta(project.db_path, f"scan_run:{scan_id}", str(rundir.relative_to(project.project_dir)))
+        root_host = project.root_target
+        if "/" not in root_host:
+            db.upsert_host(project.db_path, root_host, root_host, scan_id, is_root=True)
         log.info("scan %d started: project=%s target=%s tiers=%s workers=%d",
                  scan_id, project.name, project.root_target, tiers, max_workers)
         failed: list[str] = []
@@ -559,6 +613,8 @@ def run_scan(
                 log.info("--- collector: %s ---", cname)
                 _emit(on_progress, cname, "started")
 
+            collector_outcomes = {}
+
             def _one(cname: str) -> tuple[str, list]:
                 fn = COLLECTORS[cname]
                 kwargs: dict = {}
@@ -569,8 +625,16 @@ def run_scan(
                     kwargs["on_item"] = (
                         lambda info, _c=cname: _emit(on_progress, _c, "item", info))
                 try:
-                    return cname, fn(project, workdir, **kwargs)
-                except (OSError, ValueError, TimeoutError, PermissionError) as exc:
+                    from app.runtime import run_context, outcome as collector_state
+                    messages = []
+                    collector_outcomes[cname] = messages
+                    token = collector_state.set(messages)
+                    try:
+                        with run_context(project, scan_id, ctx["scope"] if ctx else None):
+                            return cname, fn(project, workdir, **kwargs)
+                    finally:
+                        collector_state.reset(token)
+                except Exception as exc:  # isolate collector plugin failures
                     log.exception("collector %s failed: %s", cname, exc)
                     return cname, exc
 
@@ -581,13 +645,14 @@ def run_scan(
                     cname = futures[future]
                     try:
                         _, outcome = future.result()
-                    except (OSError, ValueError, RuntimeError) as exc:
+                    except Exception as exc:
                         log.exception("collector %s crashed: %s", cname, exc)
                         failed.append(cname)
                         _emit(on_progress, cname, "finished",
                               {"error": str(exc)[:200]})
                         continue
                     if isinstance(outcome, BaseException):
+                        db.mark_checkpoint_result(project.db_path, scan_id, cname, "failed")
                         failed.append(cname)
                         _emit(on_progress, cname, "finished",
                               {"error": str(outcome)[:200]})
@@ -602,13 +667,18 @@ def run_scan(
                               {"error": f"persist: {exc}"[:200]})
                         continue
                     try:
-                        db.mark_checkpoint_done(project.db_path, scan_id, cname)
+                        messages = collector_outcomes.get(cname, [])
+                        status = "partial" if messages else "done"
+                        db.mark_checkpoint_result(project.db_path, scan_id, cname, status)
+                        if messages:
+                            failed.append(cname)
+                            log.warning("collector %s coverage incomplete: %s", cname, messages)
                     except (OSError, ValueError) as exc:
                         log.warning("checkpoint write failed for %s (ignored): %s",
                                     cname, exc)
                     log.info("collector %s: %d findings persisted",
                              cname, len(findings))
-                    _emit(on_progress, cname, "finished", {"findings": len(findings)})
+                    _emit(on_progress, cname, "finished", {"findings": len(findings), "status": status, "warnings": messages})
         # Playbook engine (hot-reload + suggest-only). Its failure must never
         # fail the scan — suggestions are advisory, recon data is the asset.
         _emit(on_progress, "playbook_engine", "started")
@@ -631,8 +701,8 @@ def run_scan(
         except (ImportError, OSError, ValueError) as exc:
             log.warning("watchlist upsert skipped for scan %d: %s", scan_id, exc)
         _emit(on_progress, "watchlist", "finished")
-        db.finish_scan(project.db_path, scan_id, "done")
-        log.info("scan %d finished (done). failed collectors: %s",
+        db.finish_scan(project.db_path, scan_id, "partial" if failed else "done")
+        log.info("scan %d finished. failed/degraded collectors: %s",
                  scan_id, failed or "none")
         return scan_id
     except (OSError, ValueError, RuntimeError, sqlite3.Error) as exc:
@@ -640,10 +710,36 @@ def run_scan(
         # operational DB failure) must mark the scan failed, not traceback.
         log.exception("scan crashed: %s", exc)
         try:
-            db.finish_scan(project.db_path, db.create_scan(project.db_path), "failed")
-        except (OSError, ValueError) as e2:
+            db.finish_scan(project.db_path, scan_id, "failed") if scan_id is not None else None
+        except (OSError, ValueError, sqlite3.Error) as e2:
             log.error("could not mark scan failed: %s", e2)
         raise
     finally:
         root_logger.removeHandler(file_handler)
         file_handler.close()
+
+
+def run_scan(project, collector_names=None, workdir=None, on_progress=None,
+             scan_id=None, max_workers=4, include_subdomains=True, scope_lines=None):
+    """Serialize each project across callers; independent collectors run concurrently."""
+    from app.runtime import project_lock, run_context
+    with project_lock(project.project_dir):
+        if "/" in project.root_target:
+            raise ValueError("CIDR is supported in .scope, but scan targets must be individual hosts; subnet enumeration is not implemented")
+        if scan_id is not None:
+            saved = db.get_meta(project.db_path, f"scan_config:{scan_id}")
+            if saved:
+                settings = json.loads(saved)
+                if collector_names is not None and set(collector_names) != set(settings["collectors"]):
+                    raise ValueError("resume must retain original collectors; start a new scan to change them")
+                collector_names = settings["collectors"]
+                include_subdomains = settings["include_subdomains"]
+                max_workers = settings["max_workers"]
+                if scope.load_scope_lines(project.project_dir) != settings["scope_lines"]:
+                    raise ValueError("scope changed since this scan; start a new scan")
+                scope_lines = settings["scope_lines"]
+                for key in ("nuclei_dast", "nuclei_headless"):
+                    db.set_meta(project.db_path, key, settings[key])
+        with run_context(project, scan_id, scope_lines):
+            return _run_scan(project, collector_names, workdir, on_progress,
+                             scan_id, max_workers, include_subdomains)

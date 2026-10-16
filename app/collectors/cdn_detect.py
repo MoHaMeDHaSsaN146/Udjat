@@ -62,7 +62,8 @@ def _fetch_headers(host: str) -> tuple[dict[str, str], list[str]]:
         req = urllib.request.Request(f"{scheme}://{host}/",
                                      headers={"User-Agent": UA})
         try:
-            with urllib.request.urlopen(req, timeout=TIMEOUT) as resp:
+            from app.scope import urlopen
+            with urlopen(req, timeout=TIMEOUT) as resp:
                 headers = {k.lower(): v for k, v in resp.headers.items()}
                 try:
                     _, _, ips = socket.gethostbyname_ex(host)

@@ -20,9 +20,32 @@ from app import db
 log = logging.getLogger(__name__)
 
 
-def _key(f: dict) -> tuple[str, str, str]:
-    return (str(f.get("hostname", "")), str(f.get("kind", "")),
-            str(f.get("endpoint_path") or ""))
+def _key(f: dict) -> tuple:
+    import json
+    import re
+    from app.normalize import endpoint_path, software_version
+    try:
+        raw = json.loads(f.get('raw_json') or '{}')
+    except (ValueError, TypeError):
+        raw = {}
+    kind, value = f.get('kind', ''), f.get('value', '')
+    identity = value
+    if kind == 'open_port':
+        match = re.search(r':(\d+)', value)
+        identity = raw.get('port', match.group(1) if match else value)
+    elif kind == 'tech':
+        identity = software_version(value)[0]
+    elif kind == 'mail_hygiene':
+        identity = raw.get('check') or value.split(']')[0]
+    elif kind == 'nuclei_hit':
+        identity = (raw.get('template-id', value), raw.get('matched-at', ''))
+    elif kind in ('live_host', 'dns_record', 'waf', 'cdn'):
+        identity = kind
+    elif kind in ('endpoint', 'wayback_url'):
+        kind, identity = 'endpoint', ''
+    elif kind == 'discovered_param':
+        identity = raw.get('param', value)
+    return (f.get('hostname', ''), kind, endpoint_path(f['endpoint_path']) if f.get('endpoint_path') else '', str(identity))
 
 
 def diff_findings(previous: list[dict], latest: list[dict]) -> dict:

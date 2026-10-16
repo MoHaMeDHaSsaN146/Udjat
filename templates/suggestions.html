@@ -4,21 +4,30 @@
 <h1>Suggestions queue <span class="muted">{{ project_name }}</span></h1>
 <p><a href="/projects/{{ project_name }}/suggestions?show=suggested">suggested</a> · <a href="/projects/{{ project_name }}/suggestions?show=all">all (incl. decided)</a></p>
 <table>
-<tr><th>match</th><th>playbook</th><th>finding</th><th>status</th><th>why / result</th><th></th></tr>
+<tr><th>match</th><th>playbook</th><th>finding</th><th>status</th><th>why / result</th><th>verify: true vs false positive</th><th></th></tr>
 {% for r in rows %}
+{% set pb = lib[r.playbook_id] if r.playbook_id in lib else none %}
 <tr>
 <td>{{ r.match_id }}</td>
-<td><code>{{ r.playbook_id }}</code><br><span class="muted">{{ (lib[r.playbook_id].severity if r.playbook_id in lib else "?") }} · {{ (lib[r.playbook_id].category if r.playbook_id in lib else "?") }}</span></td>
+<td><code>{{ r.playbook_id }}</code><br><span class="muted">{{ (pb.severity if pb else "?") }} · {{ (pb.category if pb else "?") }}{% if pb and pb.tier != "tested" %} · tier:{{ pb.tier }}{% endif %}</span>{% if pb and pb.steps %}<br><span class="muted">{{ pb.steps|length }} steps: {{ (pb.steps[0] or "")[:90] }}{% if pb.steps|length > 1 %} …{% endif %}</span>{% endif %}</td>
 <td><code>{{ r.hostname }}</code><br>{{ r.finding_value[:140] }}</td>
 <td><span class="badge {{ r.status }}">{{ r.status }}</span>{% if r.approved_by %}<br><span class="muted">by {{ r.approved_by }}<br>{{ r.approved_at or "" }}</span>{% endif %}</td>
 <td class="muted">{{ (r.result or "")[:220] }}</td>
+<td>{% if pb and pb.verification and (pb.verification.true_positive or pb.verification.false_positive) %}<b>TP:</b> {{ (pb.verification.true_positive or "—")[:160] }}<br><b>FP:</b> {{ (pb.verification.false_positive or "—")[:160] }}{% else %}<span class="muted">—</span>{% endif %}</td>
 <td>{% if r.status == "suggested" %}
 <a href="/projects/{{ project_name }}/suggestions/{{ r.match_id }}/approve"><button>Review &amp; Approve</button></a>
 <form class="inline" method="post" action="/projects/{{ project_name }}/suggestions/{{ r.match_id }}/reject"><button type="submit">Reject</button></form>
+{% if exclude_prompts and r.match_id in exclude_prompts %}
+<form method="post" action="/projects/{{ project_name }}/suggestions/{{ r.match_id }}/exclude">
+<span class="muted">Rejected 3× on this tech — add as exclude?</span><br>
+<input name="pattern" value="{{ exclude_prompts[r.match_id] }}" size="24">
+<button type="submit">Save exclude</button>
+</form>
+{% endif %}
 {% endif %}</td>
 </tr>
 {% else %}
-<tr><td colspan="6" class="muted">queue empty</td></tr>
+<tr><td colspan="7" class="muted">queue empty</td></tr>
 {% endfor %}
 </table>
 {% endblock %}

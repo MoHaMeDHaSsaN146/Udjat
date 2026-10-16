@@ -8,6 +8,6 @@ tool_hint: "manual probe set in Burp/ZAP, or tplmap for automated detection"
 confidence: medium
 severity: critical
 auto_try: false
-requires_second_confirmation: false
+requires_second_confirmation: true
 source: "manual"
 notes: "Stop at confirming evaluation happened — do not escalate the probe toward RCE payloads"

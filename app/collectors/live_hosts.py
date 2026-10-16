@@ -11,6 +11,7 @@ import json
 import logging
 import re
 import urllib.request
+from app.scope import urlopen as target_urlopen
 from pathlib import Path
 
 from app import db
@@ -26,7 +27,7 @@ def _via_httpx(hosts: list[str], workdir: Path) -> list[Finding] | None:
     infile.write_text("\n".join(hosts) + "\n", encoding="utf-8")
     res = _shell.run(
         ["httpx", "-l", str(infile), "-silent", "-json",
-         "-status-code", "-title", "-tech-detect", "-follow-redirects"],
+         "-status-code", "-title", "-tech-detect"],
         timeout=600,
     )
     if res.missing_binary:
@@ -43,6 +44,11 @@ def _via_httpx(hosts: list[str], workdir: Path) -> list[Finding] | None:
             continue
         host = str(obj.get("host", "") or obj.get("input", "")).lower()
         if not host:
+            continue
+        from app.scope import target_host
+        try:
+            host = target_host(host)
+        except ValueError:
             continue
         code = obj.get("status_code", "")
         title = str(obj.get("title", "") or "")[:200]
@@ -68,7 +74,7 @@ def _fetch(url: str) -> tuple[int, str, str]:
     req = urllib.request.Request(
         url, headers={"User-Agent": "Mozilla/5.0 (Udjat phase1)"}
     )
-    with urllib.request.urlopen(req, timeout=12) as resp:
+    with target_urlopen(req, timeout=12) as resp:
         body = resp.read(300_000).decode("utf-8", "replace")
         server = resp.headers.get("Server", "")
         m = _TITLE_RE.search(body)
@@ -113,6 +119,15 @@ def run(project: Project, workdir: Path) -> list[Finding]:
         hosts = [project.root_target]
     log.info("live_hosts: probing %d hostnames", len(hosts))
 
+    from app import scope
+    from app.runtime import current
+    ctx = current.get()
+    lines = ctx["scope"] if ctx else scope.load_scope_lines(project.project_dir)
+    hosts = [h for h in hosts if scope.is_in_scope(h, lines)]
+    sid = db.current_scan_id(project.db_path)
+    if sid is not None:
+        for host in hosts:
+            db.set_host_status(project.db_path, host, "unknown", sid)
     findings = _via_httpx(hosts, workdir)
     if findings is None:
         log.info("httpx missing — Python fallback probe")

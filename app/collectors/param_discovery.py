@@ -18,9 +18,10 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from app.scope import urlopen as target_urlopen
 from pathlib import Path
 
-from app import db
+from app import db, scope
 from app.collectors import _shell
 from app.config import WORDLISTS_DIR
 from app.models import Finding, Project
@@ -31,7 +32,10 @@ UA = "Mozilla/5.0 (Udjat gapfill)"
 TIMEOUT = 12
 MAX_ENDPOINTS = 30
 MAX_PARAMS = 120
-MAX_PROBES = 1500
+# 14.10: per-HOST probe budget (was one global MAX_PROBES shared by every
+# host — the first ~12 endpoints could starve the rest). Fairness costs
+# depth: each host gets a full mine of its first few endpoints instead.
+MAX_PROBES_PER_HOST = 600
 RUN_DEADLINE = 300.0  # seconds max for the whole collector — bounded scans
 SLEEP = 0.1
 CANARY = "UdjatProbe9371"
@@ -50,7 +54,7 @@ def _param_names() -> list[str]:
 def _get(url: str) -> tuple[int, str]:
     req = urllib.request.Request(url, headers={"User-Agent": UA})
     try:
-        with urllib.request.urlopen(req, timeout=TIMEOUT) as resp:
+        with target_urlopen(req, timeout=TIMEOUT) as resp:
             ctype = resp.headers.get("Content-Type", "")
             if "html" not in ctype and "text" not in ctype and "json" not in ctype and ctype:
                 return resp.status, ""
@@ -95,7 +99,7 @@ def _arjun(url: str, workdir: Path, tag: str) -> list[str] | None:
 
 def _miner(base: str, path: str, names: list[str], budget: list[int],
            lock: threading.Lock) -> list[str]:
-    """Reflection miner, 16-way parallel. budget[0] caps total probes."""
+    """Reflection miner, 16-way parallel. budget[0] caps probes for THIS host."""
     import concurrent.futures
 
     confirmed: list[str] = []
@@ -112,12 +116,15 @@ def _miner(base: str, path: str, names: list[str], budget: list[int],
             f"{urllib.parse.quote(name, safe='')}={urllib.parse.quote(marker, safe='')}"
         code, body = _get(url)
         time.sleep(SLEEP)
-        if code in (200, 301, 302) and (marker in body or name in body):
+        if code in (200, 301, 302) and marker in body:
             return name
         return None
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=16) as pool:
-        for hit in pool.map(one, names):
+        from contextvars import copy_context
+        futures = [pool.submit(copy_context().run, one, name) for name in names]
+        for future in futures:
+            hit = future.result()
             if hit is not None:
                 with lock:
                     confirmed.append(hit)
@@ -141,7 +148,6 @@ def run(project: Project, workdir: Path) -> list[Finding]:
         by_host.setdefault(h, []).append("/")
 
     names = _param_names()
-    budget = [MAX_PROBES]
     findings: list[Finding] = []
     base_cache: dict[str, str | None] = {}
     started = time.monotonic()
@@ -158,13 +164,23 @@ def run(project: Project, workdir: Path) -> list[Finding]:
         return base_cache[host]
 
     for host, paths in by_host.items():
+        try:
+            scope.check_or_raise(host, project.project_dir)
+        except PermissionError as exc:
+            log.warning("out-of-scope target skipped: %s", exc)
+            continue
         if time.monotonic() - started > RUN_DEADLINE:
             log.info("param_discovery: run deadline hit")
             break
         base = base_for(host)
         if base is None:
             continue
+        budget = [MAX_PROBES_PER_HOST]
         for i, path in enumerate(paths[:MAX_ENDPOINTS]):
+            if budget[0] <= 0:
+                log.info("param_discovery: per-host probe budget exhausted for %s",
+                         host)
+                break
             url = base + path
             params = _arjun(url, workdir, f"{len(findings)}-{i}")
             if params is None:
@@ -177,8 +193,5 @@ def run(project: Project, workdir: Path) -> list[Finding]:
                     raw_json=json.dumps({"host": host, "path": path,
                                          "param": param,
                                          "source": "param_discovery"})))
-        if budget[0] <= 0:
-            log.info("param_discovery: probe budget exhausted")
-            break
     log.info("param_discovery: %d confirmed params", len(findings))
     return findings

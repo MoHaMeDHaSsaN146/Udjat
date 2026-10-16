@@ -133,6 +133,9 @@ def _snapshot(url: str, host_header: str | None = None,
     comparison). Ignored for plain-http URLs and when None (legacy
     behavior: SNI derived from the URL host, i.e. absent for IP literals).
     """
+    class NoRedirect(urllib.request.HTTPRedirectHandler):
+        def redirect_request(self, *args, **kwargs):
+            return None
     headers = {"User-Agent": UA}
     if host_header:
         headers["Host"] = host_header
@@ -140,13 +143,13 @@ def _snapshot(url: str, host_header: str | None = None,
     ctx = ssl._create_unverified_context()
     if sni_hostname and urllib.parse.urlsplit(url).scheme == "https":
         opener = urllib.request.build_opener(
-            _SNIHTTPSHandler(sni_hostname, context=ctx))
+            _SNIHTTPSHandler(sni_hostname, context=ctx), NoRedirect())
 
         def _open(r):
             return opener.open(r, timeout=TIMEOUT)
     else:
         def _open(r):
-            return urllib.request.urlopen(r, timeout=TIMEOUT, context=ctx)
+            return urllib.request.build_opener(urllib.request.HTTPSHandler(context=ctx), NoRedirect()).open(r, timeout=TIMEOUT)
 
     try:
         with _open(req) as resp:
@@ -205,7 +208,7 @@ def _leak_hunt(host: str, edge_ips: set[str]) -> list[dict]:
         try:
             req = urllib.request.Request(url, headers={"User-Agent": UA})
             ctx = ssl._create_unverified_context()
-            with urllib.request.urlopen(req, timeout=TIMEOUT,
+            with scope.urlopen(req, timeout=TIMEOUT,
                                         context=ctx) as resp:
                 code, headers, body = (resp.status,
                                        {k.lower(): v for k, v in
@@ -297,6 +300,12 @@ def run(project: Project, workdir: Path) -> list[Finding]:
         host_id = db.upsert_host(project.db_path, host, host,
                                  db.current_scan_id(project.db_path) or 0)
         for ip in sorted(candidates)[:MAX_CANDIDATES]:
+            from app.runtime import current
+            context = current.get()
+            candidate_scope = context["scope"] if context else scope.load_scope_lines(project.project_dir)
+            if not scope.is_in_scope(ip, candidate_scope):
+                findings.append(Finding(hostname=host, category="CONFIG", kind="cdn_bypass_candidate", value=f"unconfirmed origin candidate {ip} (outside IP scope; not probed)"))
+                continue
             direct = None
             for scheme in ("https", "http"):
                 try:
@@ -310,7 +319,7 @@ def run(project: Project, workdir: Path) -> list[Finding]:
             if direct is None:
                 continue
             sim = similarity(live, direct)
-            if sim >= 0.6:
+            if live[0] == direct[0] == 200 and live[2] == direct[2] and live[1] and direct[1] == live[1]:
                 findings.append(Finding(
                     hostname=host, category="CONFIG", kind="cdn_bypass_confirmed",
                     value=f"confirmed origin of {host}: {ip} "

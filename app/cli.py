@@ -30,7 +30,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--resume", type=int, default=None, metavar="SCAN_ID",
                    help="resume an interrupted scan: skip collectors already "
                         "marked done for SCAN_ID (needs --project). Re-runs the "
-                        "default set unless --collectors is given explicitly")
+                        "saved configuration; legacy scans need --collectors explicitly")
     p.add_argument("--perf-profile", default="balanced",
                    choices=["low", "balanced", "max"],
                    help="collectors running at once (default balanced)")
@@ -42,6 +42,9 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--nuclei-headless", dest="nuclei_headless",
                    action=argparse.BooleanOptionalAction, default=None,
                    help="toggle nuclei headless JS-rendering mode (needs Chromium + nuclei_scan selected)")
+    p.add_argument("--nuclei-rate", dest="nuclei_rate", type=int, default=None,
+                   metavar="RPS",
+                   help="nuclei requests/second cap for this project (default 50)")
     return p
 
 
@@ -79,6 +82,16 @@ def _apply_nuclei_opts(project, args) -> None:
             print(f"[+] {key} = {'on' if value else 'off'} (project setting)")
         except (OSError, ValueError) as exc:
             print(f"error: cannot store {key}: {exc}", file=sys.stderr)
+    rate = getattr(args, "nuclei_rate", None)
+    if rate is not None:
+        try:
+            from app.collectors import nuclei_scan
+            clamped = max(nuclei_scan.NUCLEI_MIN_RL,
+                          min(nuclei_scan.NUCLEI_MAX_RL, int(rate)))
+            db.set_meta(project.db_path, "nuclei_rate", str(clamped))
+            print(f"[+] nuclei_rate = {clamped}/s (project setting)")
+        except (OSError, ValueError) as exc:
+            print(f"error: cannot store nuclei_rate: {exc}", file=sys.stderr)
 
 
 def _print_suggestions(project, scan_id: int) -> None:
@@ -137,18 +150,14 @@ def main(argv: list[str] | None = None) -> int:
             print(f"error: no scan {args.resume} in project {args.project}",
                   file=sys.stderr)
             return 2
-        if scan["status"] != "running":
+        if scan["status"] not in ("running", "partial", "failed"):
             print(f"error: scan {args.resume} is {scan['status']} — resume is only "
-                  f"for interrupted (running) scans; start a fresh scan instead",
+                  f"for interrupted, partial or failed scans; start a fresh scan instead",
                   file=sys.stderr)
             return 2
         done = db.checkpoint_done(project.db_path, args.resume)
         print(f"[+] resuming scan {args.resume}: skipping {sorted(done) or 'none'}")
-        _apply_nuclei_opts(project, args)
-        # The interrupted scan's original collector set isn't stored anywhere,
-        # so resume with an explicit --collectors if given, else the full
-        # default set — checkpoints skip what's already done either way
-        # (nuclei stays opt-in: DEFAULT_ORDER never contains it).
+        # Original run configuration is restored by run_scan; do not broaden it.
         raw_argv = list(argv) if argv is not None else sys.argv[1:]
         if "--collectors" in raw_argv:
             resume_collectors = (
@@ -157,7 +166,10 @@ def main(argv: list[str] | None = None) -> int:
                 else [c.strip() for c in args.collectors.split(",") if c.strip()]
             )
         else:
-            resume_collectors = list(DEFAULT_ORDER)
+            resume_collectors = None
+            if not db.get_meta(project.db_path, f"scan_config:{args.resume}"):
+                print("legacy scan has no saved plan; provide --collectors explicitly", file=sys.stderr)
+                return 2
         scan_id = run_scan(project, resume_collectors, scan_id=args.resume,
                            max_workers=workers)
         _print_suggestions(project, scan_id)
@@ -201,13 +213,16 @@ def main(argv: list[str] | None = None) -> int:
     print(f"[+] target  : {project.root_target}")
     print(f"[+] scope   : {project.scope_path} (passive recon — no match needed to run)")
     print(f"[+] profile : {args.perf_profile}")
-    _apply_nuclei_opts(project, args)
-    scan_id = run_scan(project, collectors, max_workers=workers)
+    from app.runtime import project_lock
+    with project_lock(project.project_dir):
+        _apply_nuclei_opts(project, args)
+        scan_id = run_scan(project, collectors, max_workers=workers)
     n_hosts = db.count_table(project.db_path, "hosts")
     n_eps = db.count_table(project.db_path, "endpoints")
     n_tech = db.count_table(project.db_path, "tech_stack")
     n_find = db.count_table(project.db_path, "findings")
-    print(f"[+] scan {scan_id} done — hosts={n_hosts} endpoints={n_eps} "
+    status = db.get_scan(project.db_path, scan_id)['status']
+    print(f"[+] scan {scan_id} {status} — hosts={n_hosts} endpoints={n_eps} "
           f"tech={n_tech} findings={n_find}")
     print(f"[+] db: {project.db_path}")
     _print_suggestions(project, scan_id)

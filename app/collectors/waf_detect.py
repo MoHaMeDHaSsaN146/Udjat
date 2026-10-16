@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import logging
 import urllib.request
+from app.scope import urlopen as target_urlopen
 from pathlib import Path
 
 from app import db
@@ -56,7 +57,7 @@ def _via_python(host: str) -> str:
                 f"{scheme}://{host}",
                 headers={"User-Agent": "Mozilla/5.0 (Udjat phase1)"},
             )
-            with urllib.request.urlopen(req, timeout=12) as resp:
+            with target_urlopen(req, timeout=12) as resp:
                 headers = {k.lower(): v for k, v in resp.headers.items()}
                 for h, waf in WAF_HEADERS.items():
                     if h in headers and waf:

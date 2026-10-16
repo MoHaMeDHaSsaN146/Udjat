@@ -16,6 +16,7 @@ from __future__ import annotations
 import json
 import logging
 import urllib.request
+from app.scope import urlopen as target_urlopen
 from pathlib import Path
 
 from app import db
@@ -34,7 +35,7 @@ UA = "Mozilla/5.0 (Udjat metadata)"
 def _download(url: str, dest: Path) -> bool:
     req = urllib.request.Request(url, headers={"User-Agent": UA})
     try:
-        with urllib.request.urlopen(req, timeout=TIMEOUT) as resp:
+        with target_urlopen(req, timeout=TIMEOUT) as resp:
             if int(resp.headers.get("Content-Length", "0") or 0) > MAX_BYTES:
                 return False
             data = resp.read(MAX_BYTES + 1)
@@ -122,7 +123,7 @@ def run(project: Project, workdir: Path) -> list[Finding]:
             try:
                 req = urllib.request.Request(f"{scheme}://{host}/",
                                              headers={"User-Agent": UA})
-                with urllib.request.urlopen(req, timeout=TIMEOUT):
+                with target_urlopen(req, timeout=TIMEOUT):
                     base = f"{scheme}://{host}"
                     break
             except (OSError, ValueError, TimeoutError):

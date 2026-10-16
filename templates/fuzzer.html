@@ -14,6 +14,13 @@
 <label>Rate (req/s, min 1, default {{ default_rate }}): <input name="rate" value="{{ default_rate }}" size="5"></label>
 <label>Recursion depth (0–5, default 2): <input name="recursion" value="2" size="3"></label>
 <label>Content check: <select name="content_check"><option value="">none (status codes only)</option><option value="lfi">LFI signatures (body must prove traversal)</option></select></label>
+<label>Method: <select name="method"><option value="GET">GET</option><option value="POST">POST</option></select></label>
+<label><input type="checkbox" name="calibrate" checked> auto-calibrate (ffuf -ac / fallback baseline filter)</label><br>
+<label>POST body (FUZZ allowed here for POST):<br><textarea name="post_data" rows="2" cols="70" placeholder="q=FUZZ&x=1"></textarea></label><br>
+<label>Custom headers (Name: value per line, e.g. Cookie):<br><textarea name="headers" rows="2" cols="70" placeholder="Cookie: session=YOUR-OWN-TEST-VALUE"></textarea></label><br>
+<label>Proxy (http(s)://host:port, e.g. Burp 127.0.0.1:8080): <input name="proxy" size="30" placeholder=""></label>
+<label>Ignore sizes (ffuf -fs, space/comma separated): <input name="filter_sizes" size="14" placeholder="1234 5678"></label>
+<label>Ignore word-counts (-fw): <input name="filter_words" size="14" placeholder=""></label>
 <label>Approved by: <input name="approved_by" value="operator" size="12"></label><br>
 <h4>Position 1 wordlists (merged + deduped)</h4>
 {% for cls, items in inventory.items() %}
@@ -50,7 +57,14 @@
 {% if ffuf %}<option value="cluster">cluster</option>{% endif %}</select></label>
 <label>Rate: <input name="prate" value="{{ default_rate }}" size="5"></label>
 <label>Recursion (0–5, default 2): <input name="precursion" value="2" size="3"></label>
-<label>Content check: <select name="pcheck"><option value="">none</option><option value="lfi">LFI signatures</option></select></label><br>
+<label>Content check: <select name="pcheck"><option value="">none</option><option value="lfi">LFI signatures</option></select></label>
+<label>Method: <select name="pmethod"><option value="GET">GET</option><option value="POST">POST</option></select></label>
+<label><input type="checkbox" name="pcalibrate" checked> auto-calibrate</label><br>
+<label>POST body:<br><textarea name="ppost_data" rows="2" cols="70"></textarea></label><br>
+<label>Custom headers (Name: value per line):<br><textarea name="pheaders" rows="2" cols="70"></textarea></label><br>
+<label>Proxy: <input name="pproxy" size="30"></label>
+<label>Ignore sizes: <input name="pfilter_sizes" size="14"></label>
+<label>Ignore word-counts: <input name="pfilter_words" size="14"></label><br>
 <b>Wordlists 1:</b><br>
 {% for cls, items in inventory.items() %}
 {{ cls }}: {% for w in items %}<label><input type="checkbox" name="pw1" value="{{ w.name }}"> <code>{{ w.name }}</code></label> {% endfor %}<br>

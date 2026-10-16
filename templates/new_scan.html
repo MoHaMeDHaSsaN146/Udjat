@@ -15,20 +15,20 @@
 <form id="scanform" method="post" action="/projects/{{ project_name }}/scan">
 <h3>Step 1 · Scope</h3>
 <label class="radio-card"><input type="radio" name="scope_mode" value="auto" checked onchange="document.getElementById('custombox').style.display='none'">
-<b>Full scan</b> <span class="muted">— everything reachable{% if parsed and parsed.kind in ["domain","url"] %} under {{ parsed.host }}{% endif %} (scope <code>*</code>)</span></label>
+<b>Full scan</b> <span class="muted">— everything reachable{% if parsed and parsed.kind in ["domain","url"] %} under {{ parsed.host }}{% endif %} (scope limited to this target)</span></label>
 <label class="radio-card"><input type="radio" name="scope_mode" value="custom" onchange="document.getElementById('custombox').style.display=''">
 <b>Custom scope</b> <span class="muted">— you list exactly what is in scope, one per line</span></label>
 <div id="custombox" style="display:none">
 <textarea name="scope_text" rows="6" cols="60" placeholder="example.com&#10;api.example.com&#10;10.0.0.0/24">{% for l in scope_lines %}{{ l }}
 {% endfor %}</textarea>
-<p class="muted">Typing <code>*</code> here is the same as Full scan.</p>
+<p class="muted">A bare domain includes its subdomains. Use <code>=host</code> for exact-host scope. <code>*</code> explicitly allows all destinations.</p>
 </div>
-{% if show_subdomains %}
+{% if parsed and parsed.kind in ["domain", "url"] %}
 <h3>Step 2 · Subdomains</h3>
 <div class="card">
 <label><input type="checkbox" name="include_subdomains" value="on" checked
 onchange="document.getElementById('subnote').style.display=this.checked?'':'none'">
-<b>Search all subdomains too</b> <span class="muted">(*.<code>{{ parsed.host.split('.')[-2:]|join('.') }}</code> — runs subdomain + DNS discovery)</span></label>
+<b>Search all subdomains too</b> <span class="muted">(*.<code>{{ parsed.host }}</code> — runs subdomain + DNS discovery)</span></label>
 <p class="muted" id="subnote">Untick for a single-host scan: discovery collectors are skipped and scope becomes this host only.</p>
 </div>
 {% endif %}

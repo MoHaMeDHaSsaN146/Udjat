@@ -18,6 +18,16 @@
 <p><button type="submit" {% if not llm.configured %}disabled title="configure a model first"{% endif %}>Extract playbook</button></p>
 </form>
 </div>
+<div class="card">
+<h3>…or parse offline (no model needed)</h3>
+<p class="muted">Deterministic local heuristics fill the same draft-review form below. A tested weapon-content denylist strips attack payloads (counted in the result) — nothing leaves this box.</p>
+<form method="post" action="/playbooks/import-offline" enctype="multipart/form-data">
+<label>Paste text:<br><textarea name="text" rows="8" cols="80"></textarea></label><br>
+<label>…or upload (.txt/.md/.pdf/.docx): <input type="file" name="file"></label><br>
+<label>…or URL: <input name="url" size="60"></label><br>
+<p><button type="submit">Parse offline</button></p>
+</form>
+</div>
 {% if error and error != "STANDBY" %}
 <div class="card"><h3>2 · Needs a manual fix (nothing was discarded)</h3>
 <p><b>{{ error }}</b></p>

@@ -8,6 +8,6 @@ tool_hint: "dalfox url \"<url>\""
 confidence: medium
 severity: high
 auto_try: false
-requires_second_confirmation: false
+requires_second_confirmation: true
 source: "manual"
 notes: "A confirmed reflection is the finding — no need to chase a full exploit chain (cookie theft, etc.) to prove the weakness exists"

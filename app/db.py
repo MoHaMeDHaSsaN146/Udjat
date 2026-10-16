@@ -75,7 +75,8 @@ CREATE TABLE IF NOT EXISTS playbook_matches (
   status TEXT NOT NULL,
   approved_by TEXT,
   approved_at TEXT,
-  result TEXT
+  result TEXT,
+  tech_snapshot TEXT              -- 16.2: host tech signature at execution (dedup)
 );
 
 CREATE TABLE IF NOT EXISTS scan_diffs (
@@ -113,6 +114,28 @@ CREATE TABLE IF NOT EXISTS scan_checkpoints (
   finished_at TEXT NOT NULL,
   UNIQUE(scan_id, collector_name)
 );
+
+-- 16.2 skill feedback (per-project — never queried cross-project, same
+-- reason the watchlist exists as a separate global index).
+CREATE TABLE IF NOT EXISTS playbook_stats (
+  playbook_id TEXT NOT NULL,
+  tech_key TEXT NOT NULL DEFAULT 'overall',
+  suggested INTEGER NOT NULL DEFAULT 0,
+  executed INTEGER NOT NULL DEFAULT 0,
+  confirmed INTEGER NOT NULL DEFAULT 0,
+  rejected INTEGER NOT NULL DEFAULT 0,
+  updated_at TEXT,
+  PRIMARY KEY (playbook_id, tech_key)
+);
+
+CREATE TABLE IF NOT EXISTS playbook_experience (
+  id INTEGER PRIMARY KEY,
+  playbook_id TEXT NOT NULL,
+  tech TEXT,
+  marker TEXT,                          -- from REDACTED evidence only, capped
+  first_seen TEXT NOT NULL,
+  times INTEGER NOT NULL DEFAULT 1
+);
 """
 
 _ALTERED: set[str] = set()
@@ -124,7 +147,6 @@ def ensure_scan_checkpoints_started(db_path: Path) -> None:
     key = str(db_path)
     if key in _ALTERED:
         return
-    _ALTERED.add(key)
     conn = get_conn(db_path)
     try:
         try:
@@ -133,6 +155,7 @@ def ensure_scan_checkpoints_started(db_path: Path) -> None:
         except sqlite3.OperationalError as exc:
             if "duplicate column" not in str(exc).lower():
                 raise
+        _ALTERED.add(key)
     finally:
         conn.close()
 
@@ -142,7 +165,7 @@ def now_iso() -> str:
 
 
 def get_conn(db_path: Path) -> sqlite3.Connection:
-    conn = sqlite3.connect(str(db_path))
+    conn = sqlite3.connect(str(db_path), timeout=30)
     conn.row_factory = sqlite3.Row
     return conn
 
@@ -252,7 +275,13 @@ def set_host_status(db_path: Path, hostname: str, status: str, scan_id: int) -> 
 def list_hostnames(db_path: Path) -> list[str]:
     conn = get_conn(db_path)
     try:
-        return [r["hostname"] for r in conn.execute("SELECT hostname FROM hosts")]
+        hosts = [r["hostname"] for r in conn.execute("SELECT hostname FROM hosts")]
+        from app.runtime import current
+        from app.scope import is_in_scope
+        ctx = current.get()
+        if ctx and ctx["project"].db_path == db_path:
+            hosts = [h for h in hosts if is_in_scope(h, ctx["scope"])]
+        return hosts
     finally:
         conn.close()
 
@@ -265,21 +294,23 @@ def add_endpoint(
     source: str | None = None,
     method: str | None = None,
 ) -> int:
-    # No retry loop here, deliberately: only the crawler writes endpoint rows
-    # and it never shares a tier with another endpoint writer, so the
-    # SELECT-then-INSERT race cannot occur (unlike upsert_host, where three
-    # Tier-1 collectors upsert the same hostnames concurrently).
+    from app.normalize import endpoint_path
+    path = endpoint_path(path)
+    method = (method or "GET").upper()
+    # Serialize identity lookup and insert across connections.
     conn = get_conn(db_path)
     try:
+        conn.execute("BEGIN IMMEDIATE")
         row = conn.execute(
-            "SELECT id FROM endpoints WHERE host_id=? AND path=? AND "
-            "IFNULL(method, '')=IFNULL(?, '')",
+            "SELECT id, source FROM endpoints WHERE host_id=? AND path=? AND "
+            "COALESCE(NULLIF(method, ''), 'GET')=?",
             (host_id, path, method),
         ).fetchone()
         if row is not None:
             eid = int(row["id"])
             conn.execute(
-                "UPDATE endpoints SET last_seen_scan_id=? WHERE id=?", (scan_id, eid)
+                "UPDATE endpoints SET last_seen_scan_id=?, source=? WHERE id=?",
+                (scan_id, ",".join(sorted((set((row["source"] or "").split(",")) | set((source or "").split(","))) - {""})), eid)
             )
             conn.commit()
             return eid
@@ -326,6 +357,38 @@ def add_finding(
 ) -> int:
     conn = get_conn(db_path)
     try:
+        conn.execute("BEGIN IMMEDIATE")
+        if kind in ("endpoint", "wayback_url") and endpoint_id is not None:
+            incoming_source = kind
+            kind = "endpoint"
+            row = conn.execute("SELECT id, raw_json FROM findings WHERE scan_id=? AND host_id=? AND endpoint_id=? AND kind='endpoint'", (scan_id, host_id, endpoint_id)).fetchone()
+            try:
+                payload = json.loads(raw_json or '{}')
+            except ValueError:
+                payload = {}
+            sources = set(payload.get('sources', [])) | {incoming_source}
+            if row:
+                try:
+                    previous = json.loads(row['raw_json'] or '{}')
+                except ValueError:
+                    previous = {}
+                sources.update(previous.get('sources', []))
+                previous['sources'] = sorted(sources)
+                observation = {k:v for k,v in payload.items() if k not in ('sources', 'observations')}
+                if observation:
+                    observations = previous.setdefault('observations', [])
+                    if observation not in observations:
+                        observations.append(observation)
+                conn.execute('UPDATE findings SET raw_json=? WHERE id=?', (json.dumps(previous), row['id']))
+                conn.commit()
+                return int(row['id'])
+            payload['sources'] = sorted(sources)
+            raw_json = json.dumps(payload)
+        else:
+            row = conn.execute("SELECT id FROM findings WHERE scan_id=? AND host_id=? AND COALESCE(endpoint_id,-1)=COALESCE(?,-1) AND kind=? AND value=?", (scan_id, host_id, endpoint_id, kind, value)).fetchone()
+            if row:
+                conn.commit()
+                return int(row['id'])
         cur = conn.execute(
             "INSERT INTO findings(scan_id, host_id, endpoint_id, category, kind, "
             "value, raw_json, created_at) VALUES(?, ?, ?, ?, ?, ?, ?, ?)",
@@ -391,6 +454,10 @@ def add_match(
 ) -> int:
     conn = get_conn(db_path)
     try:
+        conn.execute("BEGIN IMMEDIATE")
+        existing = conn.execute("SELECT id FROM playbook_matches WHERE finding_id=? AND playbook_id=?", (finding_id, playbook_id)).fetchone()
+        if existing:
+            return int(existing["id"])
         cur = conn.execute(
             "INSERT INTO playbook_matches(finding_id, playbook_id, status, "
             "approved_by, approved_at, result) VALUES(?, ?, ?, ?, NULL, ?)",
@@ -630,6 +697,155 @@ def append_match_note(db_path: Path, match_id: int, note: str) -> None:
         conn.close()
 
 
+# ---- 16.2 skill feedback (per-project counters + experience) ----
+
+_STAT_FIELDS = ("suggested", "executed", "confirmed", "rejected")
+
+
+def _ensure_skill_tables(db_path: Path) -> None:
+    """New tables (IF NOT EXISTS via SCHEMA on init) + guarded ALTER for the
+    tech_snapshot column on pre-16.2 project DBs. Once per process per path."""
+    key = "skill:" + str(db_path)
+    if key in _ALTERED:
+        return
+    conn = get_conn(db_path)
+    try:
+        conn.executescript(
+            "CREATE TABLE IF NOT EXISTS playbook_stats ("
+            "  playbook_id TEXT NOT NULL,"
+            "  tech_key TEXT NOT NULL DEFAULT 'overall',"
+            "  suggested INTEGER NOT NULL DEFAULT 0,"
+            "  executed INTEGER NOT NULL DEFAULT 0,"
+            "  confirmed INTEGER NOT NULL DEFAULT 0,"
+            "  rejected INTEGER NOT NULL DEFAULT 0,"
+            "  updated_at TEXT,"
+            "  PRIMARY KEY (playbook_id, tech_key));"
+            "CREATE TABLE IF NOT EXISTS playbook_experience ("
+            "  id INTEGER PRIMARY KEY,"
+            "  playbook_id TEXT NOT NULL,"
+            "  tech TEXT,"
+            "  marker TEXT,"
+            "  first_seen TEXT NOT NULL,"
+            "  times INTEGER NOT NULL DEFAULT 1);")
+        conn.commit()
+        try:
+            conn.execute("ALTER TABLE playbook_matches ADD COLUMN tech_snapshot TEXT")
+            conn.commit()
+        except sqlite3.OperationalError as exc:
+            if "duplicate column" not in str(exc).lower():
+                raise
+        _ALTERED.add(key)
+    finally:
+        conn.close()
+
+
+def bump_playbook_stat(db_path: Path, playbook_id: str, tech_key: str,
+                       field: str) -> None:
+    """Increment one counter (only on real transitions — never on render)."""
+    if field not in _STAT_FIELDS:
+        raise ValueError(f"bad stat field {field!r}")
+    _ensure_skill_tables(db_path)
+    conn = get_conn(db_path)
+    try:
+        conn.execute(
+            f"INSERT INTO playbook_stats(playbook_id, tech_key, {field}, updated_at)"
+            " VALUES(?, ?, 1, ?) "
+            f"ON CONFLICT(playbook_id, tech_key) DO UPDATE SET {field}={field}+1,"
+            " updated_at=excluded.updated_at",
+            (playbook_id, tech_key[:100], now_iso()),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+
+def get_playbook_stats(db_path: Path, playbook_id: str) -> dict[str, dict]:
+    """tech_key -> {suggested, executed, confirmed, rejected} for one playbook."""
+    _ensure_skill_tables(db_path)
+    conn = get_conn(db_path)
+    try:
+        return {r["tech_key"]: {"suggested": r["suggested"], "executed": r["executed"],
+                                "confirmed": r["confirmed"], "rejected": r["rejected"]}
+                for r in conn.execute(
+                    "SELECT * FROM playbook_stats WHERE playbook_id=?", (playbook_id,))}
+    finally:
+        conn.close()
+
+
+def get_all_playbook_stats(db_path: Path) -> dict[tuple[str, str], dict]:
+    """One query for the matcher: (playbook_id, tech_key) -> counts."""
+    _ensure_skill_tables(db_path)
+    conn = get_conn(db_path)
+    try:
+        return {((r["playbook_id"], r["tech_key"])):
+                {"suggested": r["suggested"], "executed": r["executed"],
+                 "confirmed": r["confirmed"], "rejected": r["rejected"]}
+                for r in conn.execute("SELECT * FROM playbook_stats")}
+    finally:
+        conn.close()
+
+
+def add_playbook_experience(db_path: Path, playbook_id: str, tech: str,
+                            marker: str) -> None:
+    """Fingerprint from a CONFIRMED check (marker already redacted + capped)."""
+    _ensure_skill_tables(db_path)
+    conn = get_conn(db_path)
+    try:
+        row = conn.execute(
+            "SELECT id, times FROM playbook_experience WHERE playbook_id=? "
+            "AND tech=? AND marker=?",
+            (playbook_id, (tech or "")[:200], (marker or "")[:200])).fetchone()
+        if row:
+            conn.execute("UPDATE playbook_experience SET times=times+1 WHERE id=?",
+                         (row["id"],))
+        else:
+            conn.execute(
+                "INSERT INTO playbook_experience(playbook_id, tech, marker, "
+                "first_seen, times) VALUES(?, ?, ?, ?, 1)",
+                (playbook_id, (tech or "")[:200], (marker or "")[:200], now_iso()))
+        conn.commit()
+    finally:
+        conn.close()
+
+
+def set_match_tech_snapshot(db_path: Path, match_id: int, snapshot: str) -> None:
+    _ensure_skill_tables(db_path)
+    conn = get_conn(db_path)
+    try:
+        conn.execute("UPDATE playbook_matches SET tech_snapshot=? WHERE id=?",
+                     ((snapshot or "")[:500], match_id))
+        conn.commit()
+    finally:
+        conn.close()
+
+
+def prior_executions(db_path: Path, hostname: str, playbook_id: str) -> list[dict]:
+    """Executed rows for one host×playbook (verdict lives in the audit text)."""
+    _ensure_skill_tables(db_path)
+    conn = get_conn(db_path)
+    try:
+        return [dict(r) for r in conn.execute(
+            "SELECT m.result, m.tech_snapshot FROM playbook_matches m "
+            "JOIN findings f ON f.id=m.finding_id "
+            "JOIN hosts h ON h.id=f.host_id "
+            "WHERE h.hostname=? AND m.playbook_id=? AND m.status='executed'",
+            (hostname, playbook_id))]
+    finally:
+        conn.close()
+
+
+def match_exists(db_path: Path, finding_id: int, playbook_id: str) -> bool:
+    """True when a match row already exists (keeps suggested++ idempotent)."""
+    conn = get_conn(db_path)
+    try:
+        row = conn.execute(
+            "SELECT id FROM playbook_matches WHERE finding_id=? AND playbook_id=?",
+            (finding_id, playbook_id)).fetchone()
+        return row is not None
+    finally:
+        conn.close()
+
+
 # ---- Fuzz presets (named, reusable, auto-runnable modes) ----
 
 PRESETS_SCHEMA = """
@@ -655,7 +871,6 @@ def _ensure_fuzz_columns(db_path: Path) -> None:
     key = "fuzzcols:" + str(db_path)
     if key in _ALTERED:
         return
-    _ALTERED.add(key)
     conn = get_conn(db_path)
     try:
         for table, column, ddl in (
@@ -667,6 +882,12 @@ def _ensure_fuzz_columns(db_path: Path) -> None:
              "ALTER TABLE fuzz_presets ADD COLUMN recursion_depth INTEGER NOT NULL DEFAULT 2"),
             ("fuzz_presets", "content_check",
              "ALTER TABLE fuzz_presets ADD COLUMN content_check TEXT"),
+            # 14.4: one JSON blob for method/post/headers/proxy/calibration/
+            # filters (explicit columns would need a migration per option).
+            ("fuzz_jobs", "options",
+             "ALTER TABLE fuzz_jobs ADD COLUMN options TEXT"),
+            ("fuzz_presets", "options",
+             "ALTER TABLE fuzz_presets ADD COLUMN options TEXT"),
         ):
             try:
                 conn.execute(ddl)
@@ -674,6 +895,7 @@ def _ensure_fuzz_columns(db_path: Path) -> None:
             except sqlite3.OperationalError as exc:
                 if "duplicate column" not in str(exc).lower():
                     raise
+        _ALTERED.add(key)
     finally:
         conn.close()
 
@@ -688,9 +910,10 @@ def _ensure_presets(db_path: Path) -> None:
 
 
 def create_preset(db_path: Path, name: str, target_template: str, mode: str,
-                  lists1: list[str], lists2: list[str] | None, rate: int,
-                  recursion_depth: int = 2,
-                  content_check: str | None = None) -> int:
+                   lists1: list[str], lists2: list[str] | None, rate: int,
+                   recursion_depth: int = 2,
+                   content_check: str | None = None,
+                   options: dict | None = None) -> int:
     import json as _json
 
     _ensure_presets(db_path)
@@ -700,8 +923,13 @@ def create_preset(db_path: Path, name: str, target_template: str, mode: str,
         raise ValueError("preset needs a name")
     if mode not in ("single", "cluster"):
         raise ValueError(f"bad mode {mode!r}")
-    if target_template != "AUTO" and "FUZZ" not in target_template:
-        raise ValueError("template must contain FUZZ (or be AUTO)")
+    opts = options or {}
+    opts_method = str(opts.get("method", "GET")).upper()
+    opts_body = str(opts.get("post_data", ""))
+    has_marker = (target_template == "AUTO" or "FUZZ" in target_template
+                  or (opts_method == "POST" and "FUZZ" in opts_body))
+    if not has_marker:
+        raise ValueError("template must contain FUZZ (URL or POST body) or be AUTO")
     depth = max(0, min(5, int(recursion_depth)))
     if content_check not in (None, "lfi"):
         raise ValueError(f"bad content_check {content_check!r}")
@@ -709,11 +937,12 @@ def create_preset(db_path: Path, name: str, target_template: str, mode: str,
     try:
         cur = conn.execute(
             "INSERT INTO fuzz_presets(name, target_template, mode, lists1, "
-            "lists2, rate, recursion_depth, content_check, created_at) "
-            "VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "lists2, rate, recursion_depth, content_check, options, created_at) "
+            "VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (name, target_template, mode, _json.dumps(lists1),
              _json.dumps(lists2) if lists2 is not None else None,
-             max(1, int(rate)), depth, content_check, now_iso()),
+             max(1, int(rate)), depth, content_check,
+             _json.dumps(options) if options else None, now_iso()),
         )
         conn.commit()
         return int(cur.lastrowid)
@@ -773,6 +1002,10 @@ def tech_for_host(db_path: Path, hostname: str) -> list[dict]:
 # ---- Phase 4: attack-surface graph helpers ----
 
 def current_scan_id(db_path: Path) -> int | None:
+    from app.runtime import current
+    ctx = current.get()
+    if ctx and ctx["project"].db_path == db_path:
+        return ctx["scan_id"]
     conn = get_conn(db_path)
     try:
         row = conn.execute("SELECT MAX(id) AS m FROM scans").fetchone()
@@ -899,9 +1132,10 @@ def host_finding_summary(db_path: Path) -> list[dict]:
 # ---- Phase 6: fuzz jobs ----
 
 def create_fuzz_job(db_path: Path, target: str, mode: str, keyword1: str,
-                    keyword2: str | None, lists_1: list[str], lists_2: list[str] | None,
-                    rate: int, approved_by: str, recursion_depth: int = 2,
-                    content_check: str | None = None) -> int:
+                     keyword2: str | None, lists_1: list[str], lists_2: list[str] | None,
+                     rate: int, approved_by: str, recursion_depth: int = 2,
+                     content_check: str | None = None,
+                     options: dict | None = None) -> int:
     import json as _json
 
     _ensure_fuzz_columns(db_path)
@@ -913,11 +1147,12 @@ def create_fuzz_job(db_path: Path, target: str, mode: str, keyword1: str,
         cur = conn.execute(
             "INSERT INTO fuzz_jobs(target, mode, keyword1, keyword2, lists1, "
             "lists2, rate, status, approved_by, started_at, recursion_depth, "
-            "content_check) "
-            "VALUES(?, ?, ?, ?, ?, ?, ?, 'running', ?, ?, ?, ?)",
+            "content_check, options) "
+            "VALUES(?, ?, ?, ?, ?, ?, ?, 'running', ?, ?, ?, ?, ?)",
             (target, mode, keyword1, keyword2, _json.dumps(lists_1),
              _json.dumps(lists_2) if lists_2 is not None else None,
-             rate, approved_by, now_iso(), depth, content_check),
+             rate, approved_by, now_iso(), depth, content_check,
+             _json.dumps(options) if options else None),
         )
         conn.commit()
         return int(cur.lastrowid)
@@ -1037,5 +1272,15 @@ def collector_duration_estimate(db_path: Path, collector_name: str) -> float | N
         if not secs:
             return None
         return sum(secs) / len(secs)
+    finally:
+        conn.close()
+
+
+def mark_checkpoint_result(db_path: Path, scan_id: int, collector_name: str, status: str) -> None:
+    """Record done/partial/failed without claiming incomplete collectors succeeded."""
+    conn = get_conn(db_path)
+    try:
+        conn.execute("UPDATE scan_checkpoints SET status=?, finished_at=? WHERE scan_id=? AND collector_name=?", (status, now_iso(), scan_id, collector_name))
+        conn.commit()
     finally:
         conn.close()

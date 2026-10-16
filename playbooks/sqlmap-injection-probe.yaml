@@ -8,6 +8,6 @@ tool_hint: "sqlmap -u \"<url>\" --batch --level=1 --risk=1 --technique=BEU"
 confidence: medium
 severity: critical
 auto_try: false
-requires_second_confirmation: false
+requires_second_confirmation: true
 source: "manual"
 notes: "Keep --level/--risk low for the initial detection pass — higher levels generate far more requests and are noisier than needed just to confirm a finding"

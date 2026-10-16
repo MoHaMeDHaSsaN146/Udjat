@@ -19,6 +19,13 @@ class ShellResult:
     timed_out: bool = False
     missing_binary: str | None = None
 
+    def __post_init__(self):
+        from app.runtime import mark_outcome
+        if self.missing_binary:
+            mark_outcome("partial", f"missing tool: {self.missing_binary}; fallback coverage may differ")
+        elif self.timed_out or self.returncode > 1:
+            mark_outcome("partial", f"tool exited {self.returncode}: {self.stderr[:200]}")
+
 
 def which(tool: str) -> str | None:
     return shutil.which(tool)
@@ -28,8 +35,14 @@ def run(
     cmd: list[str],
     timeout: int = 180,
     cwd: Path | None = None,
+    env: dict[str, str] | None = None,
+    input_text: str | None = None,
 ) -> ShellResult:
-    """Run cmd, capturing output. Missing binary -> structured result, no raise."""
+    """Run cmd, capturing output. Missing binary -> structured result, no raise.
+
+    env: extra/override variables merged over os.environ for the child only
+    (never mutates the parent process env — collectors run in threads).
+    """
     if not cmd:
         raise ValueError("empty command")
     if which(cmd[0]) is None:
@@ -40,12 +53,20 @@ def run(
             missing_binary=cmd[0],
         )
     try:
+        import os as _os
+
+        child_env = dict(_os.environ)
+        if env:
+            child_env.update(env)
         proc = subprocess.run(
             cmd,
             capture_output=True,
             text=True,
             timeout=timeout,
             cwd=str(cwd) if cwd else None,
+            env=child_env,
+            input=input_text,
+            encoding="utf-8", errors="replace",
         )
         return ShellResult(
             returncode=proc.returncode,
@@ -82,7 +103,7 @@ def run_streaming(
         proc = subprocess.Popen(
             cmd, cwd=str(cwd) if cwd else None,
             stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-            text=True, bufsize=1,
+            text=True, bufsize=1, encoding="utf-8", errors="replace",
         )
     except OSError as exc:
         return ShellResult(returncode=127, stdout="", stderr=str(exc), missing_binary=cmd[0])

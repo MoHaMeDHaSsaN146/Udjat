@@ -8,6 +8,11 @@ category must be one of: INFO, CONFIG, IDENT, AUTHN, AUTHZ, SESS, INPVAL, ERR, C
 Keep "technique" and "notes" strictly descriptive of the TESTING/detection method, not a weaponized payload
 or multi-step exploitation chain.
 If the write-up doesn't give enough information for a field, write null instead of inventing detail.
+Optional skill fields (use null when the write-up gives nothing — never invent):
+steps (ordered test steps, list of strings), verification.true_positive / verification.false_positive
+(how to confirm the finding vs dismiss it as a false positive), references (source links),
+applies_to.tech / applies_to.kind (only when the technique fits specific stacks),
+exclude (terms that rule the technique out).
 
 Write-up:
 {{writeup_text}}"""

@@ -7,7 +7,7 @@ tracked fingerprints <b>{{ counts.tech }}</b> · unacknowledged <b>{{ counts.una
 actively-exploited (KEV) unack <b>{{ counts.kev_unack }}</b>
 <form class="inline" method="post" action="/watchlist/sync">
 <button type="submit" {% if sync_state.running %}disabled{% endif %}>
-{% if sync_state.running %}Syncing ({{ sync_state.current }}/{{ sync_state.total }} {{ sync_state.label }})…{% else %}Sync now (Exploit-DB + NVD + KEV){% endif %}</button>
+{% if sync_state.running %}Syncing ({{ sync_state.current }}/{{ sync_state.total }} {{ sync_state.label }})…{% else %}Sync now (Exploit-DB + NVD + KEV + OSV + EPSS){% endif %}</button>
 </form>
 {% if sync_state.summary %}<p class="muted">last sync: {{ sync_state.summary }}</p>{% endif %}
 {% if sync_state.error %}<p>sync error: {{ sync_state.error }}</p>{% endif %}
@@ -19,7 +19,7 @@ webhook: {% if webhook %}configured{% else %}not set (NOTIFY_WEBHOOK_URL){% endi
 <div class="card">
 <h3><a href="/projects/{{ project }}">{{ project }}</a></h3>
 <table>
-<tr><th></th><th>software</th><th>host</th><th>source</th><th>id</th><th>severity</th><th>title</th><th>found</th><th></th></tr>
+<tr><th></th><th>software</th><th>host</th><th>source</th><th>id</th><th>severity</th><th>epss</th><th>title</th><th>found</th><th></th></tr>
 {% for a in alerts %}
 <tr>
 <td>{% if a.is_kev %}<span class="badge confirmed">KEV</span>{% endif %}{% if a.acknowledged %}<span class="badge executed">ack</span>{% endif %}</td>
@@ -28,6 +28,7 @@ webhook: {% if webhook %}configured{% else %}not set (NOTIFY_WEBHOOK_URL){% endi
 <td>{{ a.source }}</td>
 <td><code>{{ a.identifier }}</code></td>
 <td>{{ a.severity or "—" }}</td>
+<td>{% if a.epss is not none %}{{ "%.2f"|format(a.epss) }}{% if a.epss_percentile is not none %} <span class="muted">({{ "%.0f"|format(a.epss_percentile*100) }}%)</span>{% endif %}{% else %}—{% endif %}</td>
 <td>{{ (a.title or "")[:160] }}</td>
 <td class="muted">{{ a.found_at[:16] }}</td>
 <td>{% if not a.acknowledged %}<form class="inline" method="post" action="/watchlist/alerts/{{ a.id }}/ack"><button type="submit">Ack</button></form>{% endif %}</td>

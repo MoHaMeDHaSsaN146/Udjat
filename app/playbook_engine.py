@@ -11,31 +11,50 @@ Hard Rules honored here:
 Matcher design (deliberately simple, works for future operator playbooks too):
 - keywords are taken from trigger.indicator (weight 1) and trigger.context
   (weight 0.5), after dropping glue words and tokens shorter than 3 chars.
-- score = matched_weight / total_weight against the finding's
-  kind + value + endpoint_path + category + raw_json.
-- suggest when score >= SUGGEST_THRESHOLD. Precision over recall: a terse
-  finding may miss a suggestion; a rich finding matches. The reason string
-  (matched keywords + score) is stored in the match row's `result` column so
-  the operator can see WHY it was suggested; a later execution overwrites it.
+- 14.10: matching is REAL TOKEN matching — a keyword scores only on exact
+  token equality against the finding's token set (so "auth" no longer
+  matches "oauth"/"author"). raw_json matches count at 0.25x (they are
+  noisy metadata, not the finding itself).
+- score = matched_weight / total_weight; suggest when score >=
+  SUGGEST_THRESHOLD. Precision over recall: a terse finding may miss a
+  suggestion; a rich finding matches. The reason string (matched keywords
+  + score) is stored in the match row's `result` column so the operator
+  can see WHY it was suggested; a later execution overwrites it.
 """
 
 from __future__ import annotations
 
 import logging
+import os
 import re
+import shutil
+import threading
+import urllib.parse
 from pathlib import Path
 from typing import Literal, Optional
 
 import yaml
-from pydantic import BaseModel, ConfigDict, ValidationError, field_validator
+from pydantic import BaseModel, ConfigDict, ValidationError, field_validator, model_validator
 
 from app import db
-from app.config import PLAYBOOKS_DIR, WSTG_CATEGORIES
+from app.config import PLAYBOOKS_DIR, PLAYBOOKS_DRAFTS_DIR, WSTG_CATEGORIES
 from app.models import Project
 
 log = logging.getLogger(__name__)
 
 SUGGEST_THRESHOLD = 0.35
+
+# raw_json is metadata around the finding, not the finding — matches there
+# count at a quarter of the field weight.
+RAW_JSON_WEIGHT = 0.25
+
+# 16.2 skill-feedback constants (all configurable here, none inline).
+PRIOR_ALPHA = 1
+PRIOR_BETA = 1
+SUCCESS_CONFIRMS_FOR_TRUSTED = 3
+REJECTS_FOR_EXCLUDE_PROMPT = 3
+_TIER_RANK = {"draft": 0, "tested": 1, "trusted": 2}
+_VERDICT_RE = re.compile(r"verdict=(confirmed|not_found|inconclusive|error)")
 
 # Pure glue words + write-up meta-verbs ("found", "observed", ...) that describe
 # the write-up rather than the target system. Domain verbs (serves, responds,
@@ -64,6 +83,30 @@ class Trigger(BaseModel):
     context: Optional[str] = None
 
 
+class AppliesTo(BaseModel):
+    """16.1 hard filter: which stacks/kinds this playbook may fire on.
+
+    Empty list = no constraint on that axis; the whole field absent =
+    today's behavior (fires anywhere the keywords match).
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    tech: list[str] = []
+    kind: list[str] = []
+
+
+class Verification(BaseModel):
+    """16.1 explicit pass/fail criteria — the most valuable new field:
+    shown prominently wherever the operator decides (Suggestions queue,
+    approve page) so confirm-vs-dismiss is a reading task, not recall."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    true_positive: Optional[str] = None
+    false_positive: Optional[str] = None
+
+
 class Playbook(BaseModel):
     """Fixed schema — field names must never be renamed (see AGENTS.md)."""
 
@@ -80,6 +123,14 @@ class Playbook(BaseModel):
     requires_second_confirmation: bool = False
     source: Optional[str] = None
     notes: Optional[str] = None
+    # 16.1 skill fields — ALL optional, so every existing file loads with
+    # byte-identical behavior (model default `tested` preserves it).
+    applies_to: Optional[AppliesTo] = None
+    exclude: list[str] = []
+    steps: Optional[list[str]] = None
+    verification: Optional[Verification] = None
+    references: list[str] = []
+    tier: Literal["draft", "tested", "trusted"] = "tested"
 
     @field_validator("id")
     @classmethod
@@ -94,6 +145,47 @@ class Playbook(BaseModel):
         if v not in WSTG_CATEGORIES:
             raise ValueError(f"bad category {v!r}, must be one of {WSTG_CATEGORIES}")
         return v
+
+    @field_validator("steps")
+    @classmethod
+    def _steps_capped(cls, v: Optional[list[str]]) -> Optional[list[str]]:
+        if v is None:
+            return v
+        cleaned = [str(s or "").strip() for s in v if str(s or "").strip()]
+        if len(cleaned) > 20:
+            raise ValueError(f"at most 20 steps, got {len(cleaned)}")
+        for s in cleaned:
+            if len(s) > 2000:
+                raise ValueError("a step is over 2000 chars")
+        return cleaned
+
+    @field_validator("references")
+    @classmethod
+    def _refs_http(cls, v: list[str]) -> list[str]:
+        if len(v) > 10:
+            raise ValueError(f"at most 10 references, got {len(v)}")
+        for ref in v:
+            try:
+                parts = urllib.parse.urlsplit(str(ref or "").strip())
+            except ValueError as exc:
+                raise ValueError(f"bad reference {ref!r}: {exc}")
+            if parts.scheme not in ("http", "https") or not parts.hostname:
+                raise ValueError(f"reference must be absolute http(s): {ref!r}")
+        return v
+
+    @field_validator("exclude")
+    @classmethod
+    def _exclude_capped(cls, v: list[str]) -> list[str]:
+        cleaned = [str(e or "").strip()[:200] for e in v if str(e or "").strip()]
+        if len(cleaned) > 50:
+            raise ValueError(f"at most 50 exclude patterns, got {len(cleaned)}")
+        return cleaned
+
+    @model_validator(mode="after")
+    def _body_present(self) -> "Playbook":
+        if not (self.technique or "").strip() and not self.steps:
+            raise ValueError("need technique or steps (at least one body)")
+        return self
 
 
 class Suggestion(BaseModel):
@@ -122,25 +214,274 @@ def keywords_of(text: str | None) -> list[str]:
     return out
 
 
-def match_score(playbook: Playbook, finding: dict) -> tuple[float, list[str]]:
-    ind_kws = keywords_of(playbook.trigger.indicator)
-    ctx_kws = keywords_of(playbook.trigger.context)
-    if not ind_kws and not ctx_kws:
-        return 0.0, []
-    haystack = " ".join(
+def _main_tokens(finding: dict) -> set[str]:
+    """Token set of the finding's MAIN fields (never raw_json)."""
+    return set(_TOKEN_RE.findall(" ".join(
         [
             str(finding.get("kind", "")),
             str(finding.get("value", "")),
             str(finding.get("endpoint_path") or ""),
             str(finding.get("category", "")),
-            str(finding.get("raw_json") or ""),
         ]
-    ).lower()
-    m_ind = [k for k in ind_kws if k in haystack]
-    m_ctx = [k for k in ctx_kws if k in haystack]
+    ).lower()))
+
+
+def _host_tech_names(tech: list | str | None) -> set[str]:
+    """Tokenize host tech_stack software names with the matcher tokenizer."""
+    if isinstance(tech, str):
+        tech = [tech]
+    out: set[str] = set()
+    for entry in tech or []:
+        if isinstance(entry, dict):
+            entry = str(entry.get("software_name", "") or "")
+        out.update(_TOKEN_RE.findall(str(entry or "").lower()))
+    return out
+
+
+def _applies(playbook: Playbook, kind: str, tech) -> bool:
+    """16.1 hard filter. True = may fire; False = score 0, no suggestion.
+
+    Tech entries match by exact token against the host's tech tokens
+    (same tokenizer as the main matcher — never substring). Unknown-tech
+    policy (deliberate precision-first design): a declared applies_to
+    constraint with NO host tech data at all suppresses the suggestion.
+    """
+    app = playbook.applies_to
+    if app is None:
+        return True
+    kinds = [str(k or "").strip().lower() for k in (app.kind or []) if str(k or "").strip()]
+    if kinds and str(kind or "").lower() not in kinds:
+        return False
+    want = [str(t or "").strip().lower() for t in (app.tech or []) if str(t or "").strip()]
+    if not want:
+        return True
+    if not tech:
+        return False
+    have = _host_tech_names(tech)
+    for entry in want:
+        need = [t for t in _TOKEN_RE.findall(entry) if len(t) >= 2]
+        if need and all(t in have for t in need):
+            return True
+    return False
+
+
+def _excluded(playbook: Playbook, main_tokens: set[str]) -> str | None:
+    """16.1 negative triggers. Returns the killing entry or None.
+
+    One entry suppresses when ALL of its tokens (len>=3, stopwords kept —
+    the operator wrote them deliberately) sit in the finding's MAIN
+    tokens. raw_json never participates (noise discipline).
+    """
+    for entry in playbook.exclude or []:
+        toks = [t for t in _TOKEN_RE.findall(str(entry or "").lower()) if len(t) >= 3]
+        if toks and all(t in main_tokens for t in toks):
+            return str(entry)
+    return None
+
+
+def _suppressed(playbook: Playbook, finding: dict) -> bool:
+    tech = finding.get("tech_stack")
+    return _suppressed_tok(playbook, str(finding.get("kind", "")), tech,
+                           _main_tokens(finding))
+
+
+def _suppressed_tok(playbook: Playbook, kind: str, tech,
+                    main_tokens: set[str]) -> bool:
+    """Suppression with precomputed tokens (16.4 token cache path)."""
+    if not _applies(playbook, kind, tech):
+        return True
+    return _excluded(playbook, main_tokens) is not None
+
+
+# ---------------------------------------------------------------- 16.2 skill feedback
+# "The model doesn't get trained — the repo does": counters, experience
+# fingerprints, tiers and priors below are computed from data this project
+# already collects (verdicts + approve/reject rows). Per-project only.
+
+def tech_key(kind: str, tech_names) -> str:
+    """Stats bucket for one finding: <kind>::<first-software-or-unknown>.
+
+    Deterministic (alphabetically first software) so the same stack always
+    lands in the same bucket. Capped — it is a KEY, not evidence.
+    """
+    if isinstance(tech_names, str):
+        tech_names = [tech_names]
+    names = sorted({str(t or "").strip().lower() for t in (tech_names or [])
+                    if str(t or "").strip()})[:5]
+    first = names[0] if names else "unknown"
+    return f"{str(kind or '').lower() or 'unknown'}::{first}"[:100]
+
+
+def tech_signature(tech_names) -> str:
+    """Lowercase sorted 'name version' tokens for dedup snapshots (≤500)."""
+    if isinstance(tech_names, str):
+        tech_names = [tech_names]
+    toks: set[str] = set()
+    for entry in tech_names or []:
+        if isinstance(entry, dict):
+            name = str(entry.get("software_name", "") or "")
+            ver = str(entry.get("version", "") or "")
+            toks.add(f"{name} {ver}".strip().lower())
+        else:
+            toks.update(_TOKEN_RE.findall(str(entry or "").lower()))
+    return " ".join(sorted(toks))[:500]
+
+
+def host_tech_names(db_path: Path, hostname: str) -> list[str]:
+    """Software names for one host (for stats keys + snapshots)."""
+    try:
+        rows = db.tech_for_host(db_path, hostname)
+    except (OSError, ValueError):
+        return []
+    return [str(r.get("software_name", "") or "") for r in rows
+            if str(r.get("software_name", "") or "")]
+
+
+def tech_snapshot_for(db_path: Path, hostname: str) -> str:
+    """Dedup snapshot: full name+version rows (never names-only — the
+    reader compares against full rows, and the two must agree)."""
+    try:
+        rows = db.tech_for_host(db_path, hostname) if hostname else []
+    except (OSError, ValueError):
+        rows = []
+    return tech_signature(rows)
+
+
+def success_prior(confirmed: int, executed: int) -> float:
+    """Beta-mean prior. Small-sample sensitivity is EXPECTED (documented in
+    AGENTS.md 16.2): one failure on a tech visibly suppresses that tech."""
+    return (confirmed + PRIOR_ALPHA) / (executed + PRIOR_ALPHA + PRIOR_BETA)
+
+
+def effective_tier(yaml_tier: str, overall: dict | None) -> str:
+    """max(YAML floor, stats-derived tier) — pure computation, zero writes."""
+    base = _TIER_RANK.get(str(yaml_tier or "tested"), 1)
+    stats_rank = 0
+    if overall:
+        if overall.get("confirmed", 0) >= SUCCESS_CONFIRMS_FOR_TRUSTED:
+            stats_rank = 2
+        elif overall.get("executed", 0) >= 1:
+            stats_rank = 1
+    rank = max(base, stats_rank)
+    return {0: "draft", 1: "tested", 2: "trusted"}[rank]
+
+
+def record_suggested(db_path: Path, playbook_id: str, kind: str, tech_names) -> None:
+    """suggested++ on overall + tech-specific rows (called per suggestion)."""
+    try:
+        db.bump_playbook_stat(db_path, playbook_id, "overall", "suggested")
+        key = tech_key(kind, tech_names)
+        if key != "overall":
+            db.bump_playbook_stat(db_path, playbook_id, key, "suggested")
+    except (OSError, ValueError) as exc:
+        log.warning("stat record failed for %s: %s", playbook_id, exc)
+
+
+def record_executed(db_path: Path, playbook_id: str, kind: str, tech_names,
+                    verdict: str, redacted_evidence: str) -> None:
+    """executed++ (+confirmed++ + experience on confirmed). Call with the
+    ALREADY-REDACTED evidence — secrets must never reach experience."""
+    try:
+        db.bump_playbook_stat(db_path, playbook_id, "overall", "executed")
+        key = tech_key(kind, tech_names)
+        if key != "overall":
+            db.bump_playbook_stat(db_path, playbook_id, key, "executed")
+        if verdict == "confirmed":
+            db.bump_playbook_stat(db_path, playbook_id, "overall", "confirmed")
+            if key != "overall":
+                db.bump_playbook_stat(db_path, playbook_id, key, "confirmed")
+            marker = f"{key} :: {(redacted_evidence or '')[:200]}"
+            db.add_playbook_experience(db_path, playbook_id, key, marker)
+    except (OSError, ValueError) as exc:
+        log.warning("stat record failed for %s: %s", playbook_id, exc)
+
+
+def record_rejected(db_path: Path, playbook_id: str, kind: str, tech_names) -> None:
+    """rejected++ on overall + tech-specific rows (called per rejection)."""
+    try:
+        db.bump_playbook_stat(db_path, playbook_id, "overall", "rejected")
+        key = tech_key(kind, tech_names)
+        if key != "overall":
+            db.bump_playbook_stat(db_path, playbook_id, key, "rejected")
+    except (OSError, ValueError) as exc:
+        log.warning("stat record failed for %s: %s", playbook_id, exc)
+
+
+def _deduped(project: Project, hostname: str, playbook_id: str) -> bool:
+    """True when a prior CONFIRMED/NOT_FOUND execution covers current tech.
+
+    inconclusive/error rows never dedup (re-trying after a fix is
+    legitimate). Tech change since execution re-opens the suggestion.
+    """
+    current = ""
+    try:
+        if hostname:
+            current = tech_signature(db.tech_for_host(project.db_path, hostname))
+        priors = db.prior_executions(project.db_path, hostname, playbook_id)
+    except (OSError, ValueError):
+        return False
+    for row in priors:
+        m = _VERDICT_RE.search(str(row.get("result") or ""))
+        if not m or m.group(1) not in ("confirmed", "not_found"):
+            continue
+        if (str(row.get("tech_snapshot") or "") == current):
+            return True
+    return False
+
+
+def exclude_prompt_for(project: Project, match: dict) -> str | None:
+    """Pattern proposal when (playbook × tech/kind) was rejected 3x, else None.
+
+    The proposal defaults to the finding kind (narrow, safe) — the operator
+    edits or dismisses it; approval writes via append_exclude_pattern().
+    """
+    try:
+        stats = db.get_playbook_stats(project.db_path, match["playbook_id"])
+    except (OSError, ValueError, KeyError):
+        return None
+    tech_names = host_tech_names(project.db_path, match.get("hostname", ""))
+    key = tech_key(match.get("kind", ""), tech_names)
+    row = stats.get(key, {})
+    if row.get("rejected", 0) < REJECTS_FOR_EXCLUDE_PROMPT:
+        return None
+    return str(match.get("kind", "")).strip() or None
+
+
+def match_score(playbook: Playbook, finding: dict) -> tuple[float, list[str]]:
+    ind_kws = keywords_of(playbook.trigger.indicator)
+    ctx_kws = keywords_of(playbook.trigger.context)
+    if not ind_kws and not ctx_kws:
+        return 0.0, []
+    main_tokens = _main_tokens(finding)
+    json_tokens = set(_TOKEN_RE.findall(str(finding.get("raw_json") or "").lower()))
+    return _score_with(playbook, str(finding.get("kind", "")),
+                       finding.get("tech_stack"),
+                       ind_kws, ctx_kws, main_tokens, json_tokens)
+
+
+def _score_with(playbook: Playbook, kind: str, tech,
+                ind_kws: list[str], ctx_kws: list[str],
+                main_tokens: set[str], json_tokens: set[str]
+                ) -> tuple[float, list[str]]:
+    """Score with precomputed keywords + token sets (16.4: match_all
+    tokenizes each finding and each playbook ONCE instead of once per
+    playbook×finding comparison)."""
+    if _suppressed_tok(playbook, kind, tech, main_tokens):
+        return 0.0, []
+
+    def weight(kws: list[str], field_weight: float) -> tuple[float, list[str], list[str]]:
+        main = [k for k in kws if k in main_tokens]
+        rest = [k for k in kws if k not in main_tokens and k in json_tokens]
+        return (field_weight * (len(main) + RAW_JSON_WEIGHT * len(rest)),
+                main, rest)
+
+    ind_score, ind_main, ind_json = weight(ind_kws, 1.0)
+    ctx_score, ctx_main, ctx_json = weight(ctx_kws, 0.5)
     denom = len(ind_kws) + 0.5 * len(ctx_kws)
-    score = (len(m_ind) + 0.5 * len(m_ctx)) / denom if denom else 0.0
-    matched = list(m_ind) + [f"{c} (context)" for c in m_ctx]
+    score = (ind_score + ctx_score) / denom if denom else 0.0
+    matched = (list(ind_main) + [f"{c} (context)" for c in ctx_main]
+               + [f"{k} (raw_json)" for k in ind_json]
+               + [f"{c} (context, raw_json)" for c in ctx_json])
     return score, matched
 
 
@@ -164,7 +505,7 @@ def _load_one(path: Path) -> tuple[Playbook | None, str | None]:
         return None, f"schema failure: {detail}" if detail else "schema failure"
     if pb.auto_try:
         log.info(
-            "playbook %s sets auto_try=true — operator override, honored", pb.id
+            "playbook %s sets auto_try=true — operator override recorded; execution still requires approval (auto execution not implemented)", pb.id
         )
     return pb, None
 
@@ -177,53 +518,135 @@ def load_playbooks(playbooks_dir: Path | None = None) -> list[Playbook]:
     return valid
 
 
+def _library_dirs(base: Path | None = None) -> list[Path]:
+    """Library dirs in load order. Explicit base = that dir only (tests);
+    default = shipped library + machine-owned drafts (16.1)."""
+    if base is not None:
+        return [base]
+    return [PLAYBOOKS_DIR, PLAYBOOKS_DRAFTS_DIR]
+
+
 def load_playbooks_with_errors(
     playbooks_dir: Path | None = None,
 ) -> tuple[list[Playbook], list[tuple[str, str]]]:
     """Like load_playbooks, but also returns [(filename, error)] for bad files
     so the library page can show them for operator repair."""
-    d = playbooks_dir or PLAYBOOKS_DIR
-    if not d.exists():
-        log.warning("playbooks dir %s missing — no suggestions", d)
-        return [], []
     loaded: list[Playbook] = []
     bad: list[tuple[str, str]] = []
-    for path in sorted(d.glob("*.yaml")):
-        pb, err = _load_one(path)
-        if pb is not None:
+    seen_ids: set[str] = set()
+    for d in _library_dirs(playbooks_dir):
+        if not d.exists():
+            continue
+        for path in sorted(d.glob("*.yaml")):
+            pb, err = _load_one(path)
+            if pb is None:
+                bad.append((f"{d.name}/{path.name}", err or "unknown error"))
+                continue
+            if pb.id in seen_ids:
+                bad.append((f"{d.name}/{path.name}",
+                            f"duplicate id {pb.id!r} — first file wins"))
+                continue
+            seen_ids.add(pb.id)
             loaded.append(pb)
-        else:
-            bad.append((path.name, err or "unknown error"))
-    log.info("playbook loader: %d valid, %d invalid from %s", len(loaded), len(bad), d)
+    if not loaded and playbooks_dir is None:
+        log.warning("no playbooks loaded — no suggestions")
+    log.info("playbook loader: %d valid, %d invalid", len(loaded), len(bad))
     return loaded, bad
 
 
+def host_tech_map(db_path: Path, hostnames) -> dict[str, list[str]]:
+    """hostname(lower) -> [software names] for applies_to filtering.
+
+    One tech_for_host call per host; hosts with no rows map to [] (unknown
+    — applies_to declares fail-closed on that).
+    """
+    out: dict[str, list[str]] = {}
+    for host in dict.fromkeys(str(h or "").lower() for h in hostnames):
+        if not host:
+            continue
+        try:
+            rows = db.tech_for_host(db_path, host)
+        except (OSError, ValueError):
+            rows = []
+        out[host] = [str(r.get("software_name", "") or "") for r in rows
+                     if str(r.get("software_name", "") or "")]
+    return out
+
+
 def match_all(
-    playbooks: list[Playbook], findings: list[dict]
+    playbooks: list[Playbook], findings: list[dict],
+    tech_map: dict[str, list[str]] | None = None,
+    stats: dict[tuple[str, str], dict] | None = None,
 ) -> list[Suggestion]:
-    suggestions: list[Suggestion] = []
+    """Match with optional per-host tech (applies_to) and priors (16.2).
+
+    tech_map=None preserves legacy behavior exactly (unknown tech for all
+    — harmless today since no shipped playbook declares applies_to).
+    stats=None (or rows without executions) keeps scores identical to
+    match_score (neutral prior 1.0). Rank: tier desc, effective desc —
+    tier NEVER hides, only orders (Hard Rules).
+
+    16.4: each finding's token sets AND each playbook's keyword lists are
+    computed ONCE here (not once per comparison) — the >10k-library path.
+    """
+    pbkws: list[tuple] = []
+    for pb in playbooks:
+        ind_kws = keywords_of(pb.trigger.indicator)
+        ctx_kws = keywords_of(pb.trigger.context)
+        if ind_kws or ctx_kws:
+            pbkws.append((pb, ind_kws, ctx_kws))
+    scored_all: list[tuple[int, float, Suggestion, Playbook]] = []
     for f in findings:
-        for pb in playbooks:
-            score, matched = match_score(pb, f)
-            if score >= SUGGEST_THRESHOLD:
-                reason = (
-                    f"matched {len(matched)} keyword(s) "
-                    f"[{', '.join(matched)}] (score {score:.2f})"
-                )
-                suggestions.append(
-                    Suggestion(
-                        finding_id=int(f["id"]),
-                        hostname=str(f.get("hostname", "")),
-                        finding_value=str(f.get("value", "")),
-                        playbook_id=pb.id,
-                        severity=pb.severity,
-                        score=score,
-                        matched=matched,
-                        reason=reason,
-                        tool_hint=pb.tool_hint,
-                    )
-                )
-    return suggestions
+        host = str(f.get("hostname", "")).lower()
+        kind = str(f.get("kind", ""))
+        tech = tech_map.get(host) if tech_map is not None else None
+        main_tokens = _main_tokens(f)
+        json_tokens = set(_TOKEN_RE.findall(str(f.get("raw_json") or "").lower()))
+        for pb, ind_kws, ctx_kws in pbkws:
+            score, matched = _score_with(pb, kind, tech, ind_kws, ctx_kws,
+                                         main_tokens, json_tokens)
+            if score < SUGGEST_THRESHOLD:
+                continue
+            prior, prior_note = _prior_for(stats, pb.id, f.get("kind", ""), tech)
+            effective = score * prior
+            if effective < SUGGEST_THRESHOLD:
+                continue
+            reason = (
+                f"matched {len(matched)} keyword(s) "
+                f"[{', '.join(matched)}] (score {score:.2f}"
+                f" x prior {prior:.2f}{prior_note} = {effective:.2f})"
+            )
+            tier = effective_tier(pb.tier, (stats or {}).get((pb.id, "overall")))
+            scored_all.append((_TIER_RANK[tier], effective, Suggestion(
+                finding_id=int(f["id"]),
+                hostname=str(f.get("hostname", "")),
+                finding_value=str(f.get("value", "")),
+                playbook_id=pb.id,
+                severity=pb.severity,
+                score=round(effective, 4),
+                matched=matched,
+                reason=reason,
+                tool_hint=pb.tool_hint,
+            ), pb))
+    scored_all.sort(key=lambda t: (-t[0], -t[1]))
+    return [s for _, _, s, _ in scored_all]
+
+
+def _prior_for(stats: dict[tuple[str, str], dict] | None, playbook_id: str,
+               kind: str, tech: list[str] | None) -> tuple[float, str]:
+    """(prior, note). Tech-specific row wins, else overall, else neutral."""
+    if not stats:
+        return 1.0, ""
+    key = tech_key(kind, tech or [])
+    row = stats.get((playbook_id, key))
+    if row and row.get("executed", 0) > 0:
+        prior = success_prior(row["confirmed"], row["executed"])
+        return prior, f" [{key} {row['confirmed']}/{row['executed']}]"
+    row = stats.get((playbook_id, "overall"))
+    if row and row.get("executed", 0) > 0:
+        prior = success_prior(row["confirmed"], row["executed"])
+        return prior, f" [overall {row['confirmed']}/{row['executed']}]"
+    return 1.0, ""
 
 
 def match_and_record(
@@ -234,20 +657,42 @@ def match_and_record(
     if not playbooks:
         return []
     findings = db.get_scan_findings(project.db_path, scan_id)
-    suggestions = match_all(playbooks, findings)
+    tech_map = host_tech_map(project.db_path,
+                             [f.get("hostname", "") for f in findings])
+    try:
+        stats = db.get_all_playbook_stats(project.db_path)
+    except (OSError, ValueError):
+        stats = {}
+    suggestions = match_all(playbooks, findings, tech_map, stats)
     seen: set[tuple[int, str]] = set()
     recorded = 0
+    kept: list[Suggestion] = []
     for s in suggestions:
         key = (s.finding_id, s.playbook_id)
         if key in seen:
             continue
         seen.add(key)
+        # 16.2 dedup: a prior confirmed/not_found execution on unchanged
+        # tech already answered this — do not re-suggest it.
+        if _deduped(project, s.hostname, s.playbook_id):
+            log.info("dedup: skipping %s on %s (prior verdict, tech unchanged)",
+                     s.playbook_id, s.hostname)
+            continue
+        kept.append(s)
         try:
+            is_new = not db.match_exists(project.db_path, s.finding_id,
+                                         s.playbook_id)
             db.add_match(
                 project.db_path, s.finding_id, s.playbook_id,
                 status="suggested", result=s.reason,
             )
             recorded += 1
+            if not is_new:
+                continue  # repeat run: row already there, do not recount
+            finding = next((f for f in findings if f.get("id") == s.finding_id), {})
+            record_suggested(project.db_path, s.playbook_id,
+                             finding.get("kind", ""),
+                             tech_map.get(s.hostname.lower(), []))
         except (OSError, ValueError) as exc:
             log.error("could not record match %s: %s", key, exc)
     log.info(
@@ -255,4 +700,84 @@ def match_and_record(
         "(%d findings x %d playbooks)",
         recorded, scan_id, len(findings), len(playbooks),
     )
-    return suggestions
+    return kept
+
+
+_YAML_WRITE_LOCK = threading.Lock()
+
+
+def find_playbook_file(playbook_id: str) -> Path | None:
+    """Locate the YAML file behind an id across both library dirs."""
+    if not re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", playbook_id or ""):
+        return None
+    for d in _library_dirs(None):
+        try:
+            candidate = (d / f"{playbook_id}.yaml").resolve()
+        except (OSError, ValueError):
+            continue
+        try:
+            if candidate.parent != d.resolve() or not candidate.is_file():
+                continue
+        except (OSError, ValueError):
+            continue
+        return candidate
+    return None
+
+
+def append_exclude_pattern(playbook_id: str, pattern: str) -> Path:
+    """16.2 negative memory: THE ONLY runtime YAML-write path in Udjat.
+
+    Preconditions enforced here (never trust the caller): non-empty
+    tokenizable pattern, lock held for the whole read-modify-write, FULL
+    Pydantic validation of the new content IN MEMORY before touching
+    disk, atomic temp-file + os.replace, one .bak kept, reload +
+    re-validate after the replace with .bak RESTORE on any failure.
+    Raises ValueError/OSError with operator-readable messages.
+    """
+    toks = [t for t in _TOKEN_RE.findall(str(pattern or "").lower()) if len(t) >= 3]
+    if not toks:
+        raise ValueError("pattern must contain at least one 3+ char token")
+    if len(str(pattern)) > 200:
+        raise ValueError("pattern is over 200 chars")
+    with _YAML_WRITE_LOCK:
+        path = find_playbook_file(playbook_id)
+        if path is None:
+            raise ValueError(f"unknown playbook {playbook_id!r}")
+        try:
+            data = yaml.safe_load(path.read_text(encoding="utf-8"))
+        except (OSError, UnicodeDecodeError, yaml.YAMLError) as exc:
+            raise ValueError(f"cannot re-read {path.name}: {exc}")
+        if not isinstance(data, dict):
+            raise ValueError(f"{path.name} is not a YAML mapping")
+        existing = [str(e or "").strip() for e in (data.get("exclude") or [])
+                    if str(e or "").strip()]
+        if str(pattern).strip() not in existing:
+            existing.append(str(pattern).strip())
+        data["exclude"] = existing[:50]
+        try:
+            Playbook.model_validate(data)  # in-memory gate before disk
+        except ValidationError as exc:
+            raise ValueError(f"would invalidate {path.name}: {exc.errors()[0]['msg']}"
+                             if exc.errors() else f"would invalidate {path.name}")
+        bak = path.parent / (path.name + ".bak")
+        tmp = path.parent / f"{path.name}.tmp-{os.getpid()}"
+        try:
+            tmp.write_text(yaml.safe_dump(data, sort_keys=False,
+                                           allow_unicode=True), encoding="utf-8")
+            shutil.copy2(path, bak)
+            os.replace(tmp, path)
+        finally:
+            try:
+                if tmp.exists():
+                    tmp.unlink()
+            except OSError:
+                pass
+        pb, err = _load_one(path)
+        if pb is None or pb.id != playbook_id:
+            try:
+                shutil.copy2(bak, path)
+            except OSError:
+                pass
+            raise ValueError(f"post-write validation failed ({err}) — restored backup")
+        log.info("exclude pattern saved to %s (+.bak kept)", path.name)
+        return path

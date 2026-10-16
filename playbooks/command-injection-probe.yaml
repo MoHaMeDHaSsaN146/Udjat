@@ -8,6 +8,6 @@ tool_hint: "manual timing-based probe (e.g. ; sleep 10) in Burp/ZAP, or commix f
 confidence: medium
 severity: critical
 auto_try: false
-requires_second_confirmation: false
+requires_second_confirmation: true
 source: "manual"
 notes: "Timing/OOB confirmation only — never chain into an actual reverse shell or persistence to prove this finding"

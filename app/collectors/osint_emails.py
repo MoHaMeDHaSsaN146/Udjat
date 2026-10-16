@@ -85,7 +85,7 @@ def _rdap_emails(root: str) -> list[str]:
 def _fetch_text(url: str) -> str:
     req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (Udjat osint)"})
     try:
-        with urllib.request.urlopen(req, timeout=TIMEOUT) as resp:
+        with scope.urlopen(req, timeout=TIMEOUT) as resp:
             ctype = resp.headers.get("Content-Type", "")
             if "html" not in ctype and "text" not in ctype and ctype:
                 return ""

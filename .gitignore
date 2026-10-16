@@ -1,4 +1,6 @@
 __pycache__/
+.test-work/
+
 *.py[cod]
 .venv/
 venv/
@@ -12,4 +14,6 @@ Udjat-patched-diff/
 Udjat-patched-diff.zip
 server_out.log
 server_err.log
+# Agent work logs (per-agent coordination notes - never commit)
+agent work/
 =

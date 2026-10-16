@@ -1,141 +1,138 @@
-"""crawler: hakrawler first, small same-domain Python fallback.
-
-Hard Rule 6: NEVER follow a link onto a different root domain silently —
-off-domain URLs are skipped (not even queued).
-"""
-
+"""Parallel hakrawler + katana discovery, bounded Python fallback, one merged endpoint stream."""
 from __future__ import annotations
-
+import concurrent.futures
+from contextvars import copy_context
+import json
 import logging
 import re
 import urllib.parse
 import urllib.request
+import xml.etree.ElementTree as ET
 from pathlib import Path
-
-from app import db
+from app import db, scope, runtime
 from app.collectors import _shell
 from app.models import Finding, Project
+from app.normalize import endpoint_path
 
 log = logging.getLogger(__name__)
-HREF_RE = re.compile(r'''(?:href|src|action)\s*=\s*["']([^"'#]+)''', re.IGNORECASE)
+HREF_RE = re.compile(r'''(?:href|src|action)\s*=\s*["']([^"'#]+)''', re.I)
+MAX_PAGES = 40
+MAX_HOSTS = 30
 
-
-def _same_or_subdomain(candidate: str, root: str) -> bool:
-    c = candidate.lower()
-    return c == root or c.endswith("." + root)
-
-
-def _via_hakrawler(root: str, workdir: Path, on_item=None) -> list[tuple[str, str]] | None:
-    """Returns [(host, path)] or None if binary missing."""
-    out: list[tuple[str, str]] = []
-    seen: set[tuple[str, str]] = set()
-
-    def _line(line: str) -> None:
-        line = line.strip()
-        if not line.startswith("http"):
-            return
-        try:
-            parts = urllib.parse.urlsplit(line)
-        except ValueError:
-            return
-        host = (parts.hostname or "").lower()
-        if not host or not _same_or_subdomain(host, root):
-            return  # Hard Rule 6: stay in scope-domain, even live
-        pair = (host, parts.path or "/")
-        if pair in seen:
-            return
-        seen.add(pair)
-        out.append(pair)
-        if on_item:
-            on_item({"type": "path", "host": pair[0], "path": pair[1]})
-
-    res = _shell.run_streaming(
-        ["hakrawler", "-url", f"https://{root}", "-depth", "2", "-plain"],
-        on_line=_line, timeout=600,
-    )
-    if res.missing_binary:
-        log.warning("hakrawler not on PATH — %s", res.stderr)
+def _pair(url, project):
+    try:
+        parts = urllib.parse.urlsplit(url)
+        if parts.scheme not in ('http', 'https') or not parts.hostname:
+            return None
+        scope.check_or_raise(url, project.project_dir)
+        return parts.hostname.lower(), endpoint_path(url)
+    except (ValueError, PermissionError):
         return None
-    return out
 
+def _external(engine, host, project, workdir):
+    """Require installed-tool scope/redirect flags; never silently use unsafe defaults."""
+    help_result = _shell.run([engine, '-h'], timeout=15)
+    if help_result.missing_binary:
+        return None
+    help_text = help_result.stdout + help_result.stderr
+    if '-dr' not in help_text:
+        log.warning('%s lacks a verified disable-redirect flag; using bounded fallback', engine)
+        return None
+    url = f'https://{host}/'
+    if engine == 'hakrawler':
+        cmd = [engine, '-d', '2', '-dr', '-t', '2']
+        result = _shell.run(cmd, timeout=300, input_text=url + '\n')
+    else:
+        if '-cs' not in help_text:
+            return None
+        cmd = [engine, '-u', url, '-d', '2', '-silent', '-dr', '-cs',
+               '^https?://' + re.escape(host) + r'(?::\d+)?/', '-rl', '5', '-c', '2']
+        result = _shell.run(cmd, timeout=300)
+    if result.returncode != 0 or result.timed_out:
+        log.warning('%s failed: %s', engine, result.stderr[:200])
+        return None
+    return [pair for line in result.stdout.splitlines() if (pair := _pair(line.strip(), project))]
 
-def _fetch_text(url: str) -> str:
-    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (Udjat phase1)"})
-    with urllib.request.urlopen(req, timeout=15) as resp:
-        ctype = resp.headers.get("Content-Type", "")
-        if "html" not in ctype and "text" not in ctype and ctype:
-            return ""
-        return resp.read(500_000).decode("utf-8", "replace")
+def _fetch_text(url):
+    req = urllib.request.Request(url, headers={'User-Agent':'Udjat crawler'})
+    with scope.urlopen(req, timeout=12) as response:
+        return response.read(500_000).decode('utf-8','replace')
 
-
-def _via_python(root: str, on_item=None) -> list[tuple[str, str]]:
-    found: set[tuple[str, str]] = set()
-    queue = [f"https://{root}/", f"https://{root}/robots.txt", f"https://{root}/sitemap.xml"]
-    seen: set[str] = set()
-    for url in queue:
-        if url in seen:
+def _python(host, project):
+    """Breadth-first crawl including sitemap locs; depth 2, pages 40, 5 req/s."""
+    from app.fuzzer.runner import RateLimiter
+    limiter = RateLimiter(5)
+    queue = [(f'https://{host}{p}', 0) for p in ('/', '/robots.txt', '/sitemap.xml')]
+    seen, found = set(), set()
+    for url, depth in queue:
+        if len(seen) >= MAX_PAGES:
+            break
+        if url in seen or _pair(url, project) is None:
             continue
         seen.add(url)
+        limiter.wait()
         try:
             body = _fetch_text(url)
-        except (OSError, ValueError, TimeoutError) as exc:
-            log.debug("crawl fetch failed %s: %s", url, exc)
+        except (OSError, ValueError, TimeoutError):
+            if url.startswith('https://'):
+                queue.append(('http://' + url[8:], depth))
             continue
-        if url.endswith("robots.txt"):
-            for line in body.splitlines():
-                line = line.strip()
-                if line.lower().startswith(("disallow:", "allow:")):
-                    p = line.split(":", 1)[1].strip().split(" ")[0]
-                    if p.startswith("/"):
-                        pair = (root, p)
-                        if pair not in found and on_item:
-                            on_item({"type": "path", "host": pair[0],
-                                     "path": pair[1]})
-                        found.add(pair)
-            continue
-        for m in HREF_RE.finditer(body):
-            link = m.group(1).strip()
-            if link.startswith(("javascript:", "mailto:", "tel:", "data:")):
-                continue
-            abs_url = urllib.parse.urljoin(url, link)
+        links = [m.group(1) for m in HREF_RE.finditer(body)]
+        if url.endswith('robots.txt'):
+            links += [line.split(':',1)[1].strip() for line in body.splitlines() if line.lower().startswith(('allow:', 'disallow:', 'sitemap:'))]
+        if '<loc' in body or ':loc' in body:
             try:
-                parts = urllib.parse.urlsplit(abs_url)
-            except ValueError:
+                links += [e.text.strip() for e in ET.fromstring(body).iter() if e.tag.split('}')[-1] == 'loc' and e.text]
+            except ET.ParseError:
+                pass
+        for link in links:
+            absolute = urllib.parse.urljoin(url, link)
+            pair = _pair(absolute, project)
+            if pair is None:
                 continue
-            if parts.scheme not in ("http", "https"):
-                continue
-            host = (parts.hostname or "").lower()
-            if not host or not _same_or_subdomain(host, root):
-                continue
-            pair = (host, parts.path or "/")
-            if pair not in found and on_item:
-                on_item({"type": "path", "host": pair[0], "path": pair[1]})
             found.add(pair)
-        if len(found) > 2000:
-            break
+            if depth < 2 and len(queue) < MAX_PAGES * 4:
+                queue.append((urllib.parse.urldefrag(absolute)[0], depth + 1))
     return sorted(found)
 
+def merge_results(results):
+    """Map (host,path) to all discovery sources, before persistence or UI events."""
+    merged = {}
+    for source, pairs in results:
+        for host, path in pairs:
+            merged.setdefault((host.lower(), endpoint_path(path)), set()).add(source)
+    return merged
 
 def run(project: Project, workdir: Path, on_item=None) -> list[Finding]:
-    root = project.root_target.lower()
-    # Prefer crawling hosts already known-alive, else the root.
-    hosts = db.list_hostnames(project.db_path) or [root]
-    log.info("crawler: starting from %d known hosts", len(hosts))
-
-    urls = _via_hakrawler(root, workdir, on_item=on_item)
-    if urls is None:
-        urls = _via_python(root, on_item=on_item)
-
-    (workdir / "crawled_urls.txt").write_text(
-        "\n".join(f"https://{h}{p}" for h, p in urls) + "\n", encoding="utf-8"
-    )
-    log.info("crawler: %d in-scope URLs/paths", len(urls))
-    findings: list[Finding] = []
-    for host, path in urls:
-        if len(path) > 500:
-            continue
-        findings.append(
-            Finding(hostname=host, category="INFO", kind="endpoint",
-                    value=f"{host}{path}", endpoint_path=path)
-        )
+    ctx = runtime.current.get()
+    lines = ctx["scope"] if ctx else scope.load_scope_lines(project.project_dir)
+    hosts = [h for h in (db.list_hostnames(project.db_path) or [project.root_target])
+             if scope.is_in_scope(h, lines)][:MAX_HOSTS]
+    results = []
+    for host in hosts:
+        scope.check_or_raise(host, project.project_dir)
+        # Two engines overlap. Merge only after both finish, so UI sees unique rows.
+        with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+            jobs = {pool.submit(copy_context().run, _external, engine, host, project, workdir): engine
+                    for engine in ('hakrawler', 'katana')}
+            successful = 0
+            for future in concurrent.futures.as_completed(jobs):
+                engine = jobs[future]
+                pairs = future.result()
+                if pairs is not None:
+                    successful += 1
+                    results.append((engine, pairs))
+            if successful == 0:
+                results.append(('python-crawler', _python(host, project)))
+    merged = merge_results(results)
+    findings = []
+    for (host, path), sources in sorted(merged.items()):
+        if on_item:
+            on_item({'type':'path','host':host,'path':path,'sources':sorted(sources)})
+        findings.append(Finding(hostname=host, category='INFO', kind='endpoint',
+                                value=host+path, endpoint_path=path,
+                                endpoint_source=','.join(sorted(sources)),
+                                raw_json=json.dumps({'sources':sorted(sources)})))
+    (workdir/'crawled_urls.txt').write_text('\n'.join(f'{h}{p}' for h,p in sorted(merged))+'\n',encoding='utf-8')
+    log.info('crawler: %d unique endpoints after merging tool results', len(findings))
     return findings

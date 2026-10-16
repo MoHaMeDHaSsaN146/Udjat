@@ -143,7 +143,7 @@ Status: <b id="status">{{ snap.scan.status if snap.scan else "?" }}</b>
       var started = null, finished = null, info = {};
       rel.forEach(function(e){ if(e.state==="started") started=e;
         if(e.state==="finished"){ finished=e; info=e; } if(e.state==="hit") info=e; });
-      var status = finished ? (info.error ? "failed" : "done") : "running";
+      var status = finished ? (info.error ? "failed" : (info.status || "done")) : "running";
       if(finished) doneCount++;
       var took = (started&&finished) ? (finished.at-started.at)*1000 : null;
       var tr = rows[name];
@@ -164,7 +164,7 @@ Status: <b id="status">{{ snap.scan.status if snap.scan else "?" }}</b>
       td3.textContent=(info.findings!=null)?info.findings:(info.type==="hit"?"…":"—");
       tr.appendChild(td3);
       var td4=document.createElement("td"); td4.className="muted";
-      td4.textContent=info.error||""; tr.appendChild(td4);
+      td4.textContent=info.error||(info.warnings||[]).map(function(w){return w[1];}).join("; "); tr.appendChild(td4);
       if(name==="fuzz-phase"&&finished){
         var p=document.createElement("p"); p.className="muted";
         p.textContent="auto-fuzz: "+JSON.stringify(info); td4.appendChild(p);

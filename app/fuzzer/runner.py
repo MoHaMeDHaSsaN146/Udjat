@@ -28,6 +28,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from app.scope import urlopen as target_urlopen
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
@@ -43,11 +44,122 @@ MATCH_CODES = {200, 204, 301, 302, 307, 401, 403, 405, 500}
 VULN_CLASSES = {"xss", "sqli", "lfi"}  # payloads of these -> INPVAL findings
 # Content signatures proving traversal (a raw 200 is NOT proof). A hit only
 # survives an "lfi" content_check when one of these matches the body.
+# 14.10: past the original two — shadow hash lines, Windows ini sections,
+# environ leaks, PHP source disclosure, win.ini itself.
 LFI_SIGNS = [
     r"root:[^:\r\n]*:0:0:",
     r"\[\s*extensions\s*\]",
+    r"(?m)^[A-Za-z_][A-Za-z0-9_-]*:\$[^:\s]+:[^:]*:",
+    r"\[\s*boot\s+loader\s*\]",
+    r"\[\s*fonts\s*\]",
+    r"/proc/self/environ",
+    r"<\?php",
+    r"(?i)win\.ini",
 ]
 ProgressFn = Callable[[dict], None]  # {"type": "hit"|"status"|"done", ...}
+
+# 14.4 job options (one JSON blob in fuzz_jobs.options / fuzz_presets.options
+# so future knobs never need another migration). Old rows without the column
+# read back as defaults via _job_options().
+DEFAULT_JOB_OPTIONS = {
+    "method": "GET",       # GET | POST
+    "post_data": "",       # urlencoded body; FUZZ marker allowed when POST
+    "headers": {},         # {"Name": "value"} — values NEVER logged in full
+    "proxy": "",           # http(s)://host:port, no credentials, else ""
+    "calibrate": True,     # ffuf -ac / fallback canary-baseline filter
+    "filter_sizes": [],    # ffuf -fs response-size filters
+    "filter_words": [],    # ffuf -fw word-count filters
+}
+MAX_HEADERS = 10
+
+
+def _valid_proxy(proxy: str) -> bool:
+    try:
+        parts = urllib.parse.urlsplit((proxy or "").strip())
+    except ValueError:
+        return False
+    return (parts.scheme in ("http", "https") and bool(parts.hostname)
+            and not parts.username and not parts.password)
+
+
+def parse_headers(text: str) -> dict[str, str]:
+    """Parse "Name: value" lines. Raises ValueError on malformed lines."""
+    import re as _re
+    out: dict[str, str] = {}
+    for lineno, line in enumerate((text or "").splitlines(), 1):
+        line = line.strip()
+        if not line or line.startswith("#"):
+            continue
+        if ":" not in line:
+            raise ValueError(f"headers line {lineno} needs 'Name: value'")
+        name, _, value = line.partition(":")
+        name, value = name.strip(), value.strip()
+        if not _re.fullmatch(r"[A-Za-z0-9-]+", name) or not value:
+            raise ValueError(f"headers line {lineno} has a bad name or empty value")
+        if len(out) >= MAX_HEADERS:
+            raise ValueError(f"at most {MAX_HEADERS} custom headers")
+        out[name] = value[:2000]
+    return out
+
+
+def _filter_ints(text: str) -> list[int]:
+    out: list[int] = []
+    for chunk in (text or "").replace(",", " ").split():
+        try:
+            out.append(int(chunk))
+        except ValueError:
+            raise ValueError(f"filter value {chunk!r} is not a number")
+        if len(out) >= 20:
+            break
+    return [n for n in out if n >= 0]
+
+
+def _form_options(method: str, post_data: str, headers_text: str,
+                  proxy: str, filter_sizes: str, filter_words: str,
+                  calibrate_flag) -> dict:
+    """Validate dashboard form fields into start_job()/preset options.
+
+    calibrate_flag is the raw checkbox value ("on"/None). Raises ValueError.
+    """
+    method = (method or "GET").upper()
+    if method not in ("GET", "POST"):
+        raise ValueError("method must be GET or POST")
+    headers = parse_headers(headers_text)
+    proxy = (proxy or "").strip()
+    if proxy and not _valid_proxy(proxy):
+        raise ValueError("proxy must be http(s)://host:port with no credentials")
+    return {"method": method, "post_data": (post_data or "")[:4000],
+            "headers": headers, "proxy": proxy,
+            "calibrate": str(calibrate_flag).lower() in ("on", "true", "1"),
+            "filter_sizes": _filter_ints(filter_sizes),
+            "filter_words": _filter_ints(filter_words)}
+
+
+def _job_options(job: dict) -> dict:
+    """Validated options for one job row; legacy rows get defaults."""
+    opts = {"method": "GET", "post_data": "", "headers": {},
+            "proxy": "", "calibrate": True,
+            "filter_sizes": [], "filter_words": []}
+    try:
+        raw = json.loads(job.get("options") or "{}")
+    except (ValueError, TypeError):
+        raw = {}
+    if not isinstance(raw, dict):
+        raw = {}
+    method = str(raw.get("method", "GET")).upper()
+    opts["method"] = method if method in ("GET", "POST") else "GET"
+    opts["post_data"] = str(raw.get("post_data", ""))[:4000]
+    headers = raw.get("headers", {})
+    if isinstance(headers, dict):
+        opts["headers"] = {str(k)[:80]: str(v)[:2000]
+                           for k, v in list(headers.items())[:MAX_HEADERS]}
+    proxy = str(raw.get("proxy", "")).strip()
+    opts["proxy"] = proxy if proxy and _valid_proxy(proxy) else ""
+    opts["calibrate"] = bool(raw.get("calibrate", True))
+    for key in ("filter_sizes", "filter_words"):
+        vals = raw.get(key) or []
+        opts[key] = [int(v) for v in vals if isinstance(v, int) and v >= 0][:20]
+    return opts
 
 
 def ffuf_available() -> bool:
@@ -85,98 +197,211 @@ class RateLimiter:
             self._next = max(now, self._next) + self._interval
 
 
-def _probe_one(url: str, timeout: int = 15) -> tuple[int, int]:
-    """Single GET. Returns (status, body_len). Network failure -> (-1, 0)."""
-    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (Udjat fuzzer)"})
+def _probe_one(url: str, timeout: int = 15, method: str = "GET",
+               data: bytes | None = None, headers: dict | None = None,
+               proxy: str = "") -> tuple[int, int, int]:
+    """One request. Returns (status, body_len, word_count); (-1, 0, 0) on failure."""
+    req = urllib.request.Request(url, data=data, method=method,
+                                 headers={"User-Agent": "Mozilla/5.0 (Udjat fuzzer)",
+                                          **(headers or {})})
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
-            return resp.status, len(resp.read(500_000))
+        with target_urlopen(req, timeout=timeout, proxy=proxy or None) as resp:
+            body = resp.read(500_000)
+            return resp.status, len(body), len(body.split())
     except urllib.error.HTTPError as exc:
         try:
-            return exc.code, len(exc.read(500_000))
+            body = exc.read(500_000)
+            return exc.code, len(body), len(body.split())
         except (OSError, ValueError):
-            return exc.code, 0
+            return exc.code, 0, 0
     except (OSError, ValueError, TimeoutError):
-        return -1, 0
+        return -1, 0, 0
 
 
 def _python_fuzz(target: str, keyword: str, words: list[str], rate: float,
-                 job_dir: Path, on_event: ProgressFn | None) -> list[dict]:
-    """Single-position fallback prober (ffuf missing). Returns hit dicts."""
+                 job_dir: Path, on_event: ProgressFn | None,
+                 options: dict | None = None) -> list[dict]:
+    """Single-position fallback prober (ffuf missing). Returns hit dicts.
+
+    Honors method/POST-data/headers/proxy, explicit -fs/-fw filters, and a
+    calibration baseline (one canary request first; hits identical to the
+    baseline triple are dropped — the fallback equivalent of ffuf -ac).
+    """
+    opts = options or _job_options({})
+    method = opts["method"]
+    headers = opts["headers"]
+    proxy = opts["proxy"]
+    filter_sizes = set(opts["filter_sizes"])
+    filter_words = set(opts["filter_words"])
+    template = opts["post_data"] if method == "POST" else ""
     limiter = RateLimiter(rate)
     hits: list[dict] = []
     lock = threading.Lock()
 
-    def one(word: str) -> None:
+    def probe(word: str) -> tuple[int, int, int]:
         limiter.wait()
         # ffuf-like substitution: "/" stays intact so multi-segment words
         # (api/v1, cgi-bin/x.cgi) keep working; the rest is encoded.
-        url = target.replace(keyword, urllib.parse.quote(word, safe="/"))
-        code, length = _probe_one(url)
-        if code in MATCH_CODES:
-            hit = {"url": url, "payload": word, "status": code,
-                   "length": length, "engine": "python-fallback"}
-            with lock:
-                hits.append(hit)
-            if on_event:
-                try:
-                    on_event({"type": "hit", **hit})
-                except (OSError, ValueError, RuntimeError):
-                    pass
+        encoded = urllib.parse.quote(word, safe="/")
+        url = target.replace(keyword, encoded)
+        data = None
+        if method == "POST":
+            data = template.replace(keyword, encoded).encode()
+        return _probe_one(url, method=method, data=data, headers=headers,
+                          proxy=proxy)
+
+    baseline: tuple[int, int, int] | None = None
+    if opts["calibrate"]:
+        import random as _random
+        canary = f"udjatcalib{_random.getrandbits(32):08x}"
+        baseline = probe(canary)
+        _audit(job_dir, f"fallback calibration baseline: status={baseline[0]} "
+                        f"len={baseline[1]} words={baseline[2]}")
+
+    def one(word: str) -> None:
+        code, length, nwords = probe(word)
+        if code not in MATCH_CODES:
+            return
+        if length in filter_sizes or nwords in filter_words:
+            return
+        if baseline is not None and (code, length, nwords) == baseline:
+            return
+        hit = {"url": target.replace(keyword, urllib.parse.quote(word, safe="/")),
+               "payload": word, "status": code,
+               "length": length, "engine": "python-fallback"}
+        with lock:
+            hits.append(hit)
+        if on_event:
+            try:
+                on_event({"type": "hit", **hit})
+            except (OSError, ValueError, RuntimeError):
+                pass
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
-        list(pool.map(one, words))
+        from contextvars import copy_context
+        futures = [pool.submit(copy_context().run, one, word) for word in words]
+        for future in futures:
+            future.result()
     hits.sort(key=lambda h: (h["status"], h["url"]))
     return hits
 
 
+def _audit_cmd(job_dir: Path, cmd: list[str]) -> None:
+    """Audit the ffuf command with secret-bearing values masked.
+
+    -H header VALUES and -d post data never land in fuzz.log in full —
+    only names/lengths (Cookie/Authorization material lives in the local
+    project DB row, never in logs).
+    """
+    red: list[str] = []
+    mask_next: str | None = None
+    for tok in cmd:
+        if mask_next == "header":
+            # Keep the header NAME for debugging, mask only its value.
+            red.append(tok.split(":")[0] + ": ***(masked)")
+            mask_next = None
+            continue
+        if mask_next:
+            red.append("***(masked)")
+            mask_next = None
+            continue
+        if tok == "-H":
+            red.append(tok)
+            mask_next = "header"
+            continue
+        if tok == "-d":
+            red.append(tok)
+            mask_next = "data"
+            continue
+        red.append(tok)
+    _audit(job_dir, "cmd: " + " ".join(red))
+
+
+def _ffuf_cmd(target: str, pairs: list[tuple[Path, str]], rate: float,
+              job_dir: Path, recursion_depth: int, options: dict,
+              full: bool = True, legacy: bool = False) -> list[str]:
+    """Build the ffuf command. full=False drops the version-sensitive
+    calibration/filter flags for the ancient-ffuf retry path; legacy=True
+    uses -json instead of -o/-of for the same reason."""
+    out_file = job_dir / "ffuf_out.json"
+    cmd = ["ffuf", "-u", target, "-rate", str(int(rate)),
+           "-mc", ",".join(str(c) for c in sorted(MATCH_CODES))]
+    if legacy:
+        cmd += ["-json", "-o", str(out_file), "-silent"]
+    else:
+        cmd += ["-o", str(out_file), "-of", "json", "-silent"]
+    if full and options["calibrate"]:
+        cmd.append("-ac")
+    if full:
+        for size in options["filter_sizes"]:
+            cmd += ["-fs", str(size)]
+        for nwords in options["filter_words"]:
+            cmd += ["-fw", str(nwords)]
+    if options["method"] == "POST":
+        cmd += ["-X", "POST", "-d", options["post_data"]]
+    for name, value in options["headers"].items():
+        cmd += ["-H", f"{name}: {value}"]
+    if options["proxy"]:
+        cmd += ["-x", options["proxy"]]
+    if recursion_depth > 0:
+        cmd += ["-recursion", "-recursion-depth", str(int(recursion_depth))]
+    for path, keyword in pairs:
+        cmd += ["-w", f"{path}:{keyword}"]
+    return cmd
+
+
 def _ffuf_fuzz(target: str, pairs: list[tuple[Path, str]], rate: float,
                job_dir: Path, on_event: ProgressFn | None,
-               recursion_depth: int = DEFAULT_RECURSION_DEPTH) -> list[dict]:
+               recursion_depth: int = DEFAULT_RECURSION_DEPTH,
+               options: dict | None = None) -> list[dict]:
     """ffuf run. pairs = [(merged_wordlist, KEYWORD)]. Returns hit dicts.
 
     Failure policy (no more cryptic tracebacks):
     - ffuf exits non-zero -> the job fails with ffuf's own stderr excerpt,
       so the operator sees the real cause (bad flags, bad target, ...).
-    - ffuf exits zero but writes no output file -> treated as zero hits with
-      a logged warning (some builds skip the file when nothing matches).
+    - ffuf exits zero but writes no output file -> fails explicitly because
+      successful coverage cannot be verified from an absent artifact.
+    - "unknown flag" on the full command -> one retry without the
+      version-sensitive calibration/filter flags, then the normal policy.
     """
+    opts = options or _job_options({})
     out_file = job_dir / "ffuf_out.json"
-    cmd = ["ffuf", "-u", target, "-rate", str(int(rate)),
-           "-mc", ",".join(str(c) for c in sorted(MATCH_CODES)),
-           "-o", str(out_file), "-of", "json", "-silent"]
-    if recursion_depth > 0:
-        cmd += ["-recursion", "-recursion-depth", str(int(recursion_depth))]
-    for path, keyword in pairs:
-        cmd += ["-w", f"{path}:{keyword}"]
+    if recursion_depth > 0 and (urllib.parse.urlsplit(target).query or not urllib.parse.urlsplit(target).path.endswith('FUZZ')):
+        _audit(job_dir, "recursion disabled: ffuf requires FUZZ at the end of the URL path")
+        recursion_depth = 0
+    cmd = _ffuf_cmd(target, pairs, rate, job_dir, recursion_depth, opts)
     from app.collectors import _shell
 
     ver = _shell.run(["ffuf", "-V"], timeout=30)
     _audit(job_dir, f"ffuf version: {(ver.stdout or ver.stderr or '?').strip()[:120]}")
-    _audit(job_dir, "cmd: " + " ".join(cmd))
+    _audit_cmd(job_dir, cmd)
     res = _shell.run(cmd, timeout=3600)
     if res.missing_binary:  # raced with uninstall; caller already checked
         raise FileNotFoundError("ffuf disappeared mid-job")
+    legacy = False
     if "unknown flag" in (res.stdout + res.stderr).lower() and "-of" in cmd:
         # ancient ffuf: -json instead of -o/-of
-        cmd2 = ["ffuf", "-u", target, "-rate", str(int(rate)),
-                "-mc", ",".join(str(c) for c in sorted(MATCH_CODES))]
-        if recursion_depth > 0:
-            cmd2 += ["-recursion", "-recursion-depth", str(int(recursion_depth))]
-        cmd2 += ["-json", "-o", str(out_file), "-silent"]
-        for path, keyword in pairs:
-            cmd2 += ["-w", f"{path}:{keyword}"]
-        _audit(job_dir, "cmd(fallback): " + " ".join(cmd2))
+        legacy = True
+        cmd2 = _ffuf_cmd(target, pairs, rate, job_dir, recursion_depth, opts,
+                         legacy=True)
+        _audit_cmd(job_dir, cmd2)
+        _audit(job_dir, "cmd(fallback-legacy): retried with -json")
         res = _shell.run(cmd2, timeout=3600)
+    if "unknown flag" in (res.stdout + res.stderr).lower():
+        # Version-sensitive calibration/filter flags rejected: drop them once,
+        # staying in whichever output mode already worked above.
+        cmd3 = _ffuf_cmd(target, pairs, rate, job_dir, recursion_depth, opts,
+                         full=False, legacy=legacy)
+        _audit_cmd(job_dir, cmd3)
+        _audit(job_dir, "cmd(fallback-nocalib): retried without -ac/-fs/-fw")
+        res = _shell.run(cmd3, timeout=3600)
     if res.timed_out:
         raise TimeoutError("ffuf timed out after 1h")
     if res.returncode != 0:
         err = (res.stderr or res.stdout or "").strip()[:500]
         raise ValueError(f"ffuf exited {res.returncode}: {err or 'no output'}")
     if not out_file.exists():
-        log.warning("ffuf exited 0 but wrote no output file — treating as zero hits")
-        _audit(job_dir, "warning: no output file, zero hits assumed")
-        return []
+        raise ValueError("ffuf exited 0 without a result file; coverage cannot be verified")
     try:
         data = json.loads(out_file.read_text(encoding="utf-8"))
     except (OSError, ValueError, UnicodeDecodeError) as exc:
@@ -200,7 +425,7 @@ def _ffuf_fuzz(target: str, pairs: list[tuple[Path, str]], rate: float,
     return hits
 
 
-def _lfi_filter(hits: list[dict], job_dir: Path) -> list[dict]:
+def _lfi_filter(hits: list[dict], job_dir: Path, rate: int = DEFAULT_RATE) -> list[dict]:
     """Keep only hits whose response body carries a traversal signature.
 
     A raw 200 is not proof of traversal — the body must contain e.g. a
@@ -211,14 +436,16 @@ def _lfi_filter(hits: list[dict], job_dir: Path) -> list[dict]:
     import re as _re
 
     kept: list[dict] = []
+    limiter = RateLimiter(rate)
     for hit in hits:
+        limiter.wait()
         url = hit.get("url", "")
         if not url:
             continue
         try:
             req = urllib.request.Request(
                 url, headers={"User-Agent": "Mozilla/5.0 (Udjat fuzzer)"})
-            with urllib.request.urlopen(req, timeout=15) as resp:
+            with target_urlopen(req, timeout=15) as resp:
                 body = resp.read(500_000).decode("utf-8", "replace")
         except (OSError, ValueError, TimeoutError, urllib.error.HTTPError):
             continue
@@ -255,8 +482,19 @@ def start_job(project, target_url: str, mode: str,
               lists_1: list[str], lists_2: list[str] | None,
               rate: int, approved_by: str,
               recursion_depth: int = DEFAULT_RECURSION_DEPTH,
-              content_check: str | None = None) -> int:
-    """Reserve + prepare a job (fast). Raises on scope refusal / bad input."""
+              content_check: str | None = None,
+              method: str = "GET", post_data: str = "",
+              headers: dict | None = None, proxy: str = "",
+              calibrate: bool = True,
+              filter_sizes: list[int] | None = None,
+              filter_words: list[int] | None = None) -> int:
+    """Reserve + prepare a job (fast). Raises on scope refusal / bad input.
+
+    14.4: method POST sends post_data as the body (FUZZ may live in the
+    URL, the body, or both); headers/proxy ride both engines; -ac is on
+    unless calibrate=False. Header VALUES persist only in the local
+    project DB row — logs carry names/sizes, never values.
+    """
     from app import db, scope
     from app.fuzzer import words
 
@@ -276,9 +514,26 @@ def start_job(project, target_url: str, mode: str,
         log.warning("fuzz job refused (out of scope): %s", exc)
         raise
     kw1, kw2 = "FUZZ", "FUZZ2"
-    if kw1 not in target_url or (mode == "cluster" and kw2 not in target_url):
+    method = (method or "GET").upper()
+    if method not in ("GET", "POST"):
+        raise ValueError("method must be GET or POST")
+    post_data = (post_data or "")[:4000]
+    headers = dict(headers or {})
+    if len(headers) > MAX_HEADERS:
+        raise ValueError(f"at most {MAX_HEADERS} custom headers")
+    for name, value in headers.items():
+        import re as _re
+        if not _re.fullmatch(r"[A-Za-z0-9-]+", str(name)) or not str(value).strip():
+            raise ValueError(f"bad custom header {name!r}")
+    proxy = (proxy or "").strip()
+    if proxy and not _valid_proxy(proxy):
+        raise ValueError("proxy must be http(s)://host:port with no credentials")
+    if kw1 not in target_url and not (method == "POST" and kw1 in post_data):
         raise ValueError(f"target must contain the {kw1} marker"
+                         + (" (URL or POST body)" if method == "POST" else "")
                          + (" and FUZZ2 for cluster mode" if mode == "cluster" else ""))
+    if mode == "cluster" and kw2 not in target_url:
+        raise ValueError("cluster mode needs FUZZ2 in the URL")
     if mode == "cluster" and not ffuf_available():
         raise ValueError("cluster-bomb mode needs ffuf (not on PATH); "
                          "use single-position or install ffuf")
@@ -301,22 +556,29 @@ def start_job(project, target_url: str, mode: str,
         kw2 if mode == "cluster" else None,
         lists_1, lists_2 if mode == "cluster" else None,
         rate, approved_by.strip() or "operator",
-        recursion_depth=depth, content_check=content_check)
+        recursion_depth=depth, content_check=content_check,
+        options={"method": method, "post_data": post_data, "headers": headers,
+                 "proxy": proxy, "calibrate": bool(calibrate),
+                 "filter_sizes": [int(v) for v in (filter_sizes or [])],
+                 "filter_words": [int(v) for v in (filter_words or [])]})
     job_dir = _job_dir(project, job_id)
     n1 = words.merge(paths_1, job_dir / "merged_1.txt")
     n2 = words.merge(paths_2, job_dir / "merged_2.txt") if paths_2 else 0
+    header_names = ",".join(sorted(headers)) or "none"
     _audit(job_dir,
            f"job={job_id} target={target_url} mode={mode} rate={rate}/s "
            f"approved_by={approved_by.strip() or 'operator'} "
            f"engine={'ffuf' if ffuf_available() else 'python-fallback'} "
            f"recursion={depth} content_check={content_check} "
+           f"method={method} post_len={len(post_data)} headers=[{header_names}] "
+           f"proxy={'set' if proxy else 'none'} calibrate={bool(calibrate)} "
            f"words={n1}" + (f"+{n2}" if paths_2 else ""))
     log.info("fuzz job %d ready: %s mode=%s words=%d+%d", job_id, target_url,
              mode, n1, n2)
     return job_id
 
 
-def run_job(project, job_id: int, on_event: ProgressFn | None = None) -> dict:
+def _run_job(project, job_id: int, on_event: ProgressFn | None = None) -> dict:
     """Execute a prepared job to completion. Never raises (records failed)."""
     from app import db
 
@@ -345,10 +607,11 @@ def run_job(project, job_id: int, on_event: ProgressFn | None = None) -> dict:
         except (TypeError, ValueError):
             depth = DEFAULT_RECURSION_DEPTH
         check = job.get("content_check")
+        options = _job_options(job)
 
         if summary["engine"] == "ffuf":
             hits = _ffuf_fuzz(job["target"], pairs, job["rate"], job_dir,
-                              on_event, recursion_depth=depth)
+                              None, recursion_depth=depth, options=options)
         else:
             if depth > 0:
                 _audit(job_dir, "recursion ignored: python fallback is "
@@ -356,13 +619,33 @@ def run_job(project, job_id: int, on_event: ProgressFn | None = None) -> dict:
             if job["mode"] == "cluster":
                 raise ValueError("cluster mode needs ffuf")
             hits = _python_fuzz(job["target"], job["keyword1"], words_1,
-                                job["rate"], job_dir, on_event)
+                                job["rate"], job_dir, None, options=options)
         if check == "lfi":
-            hits = _lfi_filter(hits, job_dir)
+            hits = _lfi_filter(hits, job_dir, job["rate"])
+        # Only validated, unique hits reach storage or live UI.
+        from app.normalize import endpoint_path
+        from app import scope
+        unique = {}
+        for hit in hits:
+            try:
+                scope.check_or_raise(hit['url'], project.project_dir)
+                parts = urllib.parse.urlsplit(hit['url'])
+            except (ValueError, PermissionError):
+                continue
+            key = (parts.scheme, parts.netloc.lower(), endpoint_path(hit['url']))
+            if options["method"] == "POST":
+                # Same URL with different bodies are different tests;
+                # GET keeps the historical URL-only identity.
+                key += (str(hit.get("payload", "")),)
+            unique.setdefault(key, hit)
+        hits = list(unique.values())
         (job_dir / "hits.json").write_text(
-            json.dumps(hits, indent=1)[:5_000_000], encoding="utf-8")
+            json.dumps(hits, indent=1), encoding="utf-8")
 
         n_sugg = _record_hits(project, job, hits, summary["engine"])
+        if on_event:
+            for hit in hits:
+                on_event({"type": "hit", **hit})
         summary.update(hits=len(hits), suggestions=n_sugg, status="done")
         db.finish_fuzz_job(project.db_path, job_id, "done", summary["engine"],
                            len(hits), n_sugg)
@@ -412,17 +695,32 @@ def _record_hits(project, job: dict, hits: list[dict], engine: str) -> int:
                           "status": h["status"], "length": h["length"],
                           "engine": engine, "mode": job["mode"],
                           "evidence": h.get("evidence", "")[:300]})[:4000]
-        fid = db.add_finding(project.db_path, scan_id, hid, None,
-                             category, "fuzz_hit", value, raw)
+        endpoint_id = None
+        kind = "fuzz_hit"
+        dir_classes = {"dirs", "backups"}
+        is_directory = not vuln and all(n.split("/")[0] in dir_classes
+                                        for n in json.loads(job["lists1"]))
+        if is_directory:
+            from app.normalize import endpoint_path
+            path = endpoint_path(h["url"])
+            endpoint_id = db.add_endpoint(project.db_path, hid, path, scan_id, source=engine)
+            kind, value = "endpoint", hhost + path
+            payload = json.loads(raw)
+            payload["sources"] = [engine]
+            raw = json.dumps(payload)
+        fid = db.add_finding(project.db_path, scan_id, hid, endpoint_id,
+                             category, kind, value, raw)
         finding_rows.append({"id": fid, "hostname": hhost, "endpoint_path": None,
-                             "category": category, "kind": "fuzz_hit",
+                             "category": category, "kind": kind,
                              "value": value, "raw_json": raw})
     if not finding_rows:
         return 0
     try:
         from app import playbook_engine
+        tech_map = playbook_engine.host_tech_map(
+            project.db_path, [r.get("hostname", "") for r in finding_rows])
         suggestions = playbook_engine.match_all(
-            playbook_engine.load_playbooks(), finding_rows)
+            playbook_engine.load_playbooks(), finding_rows, tech_map)
     except (ImportError, OSError, ValueError) as exc:
         log.warning("playbook matching skipped for fuzz job %d: %s", job["id"], exc)
         return 0
@@ -469,7 +767,7 @@ def _auto_bases(project) -> list[str]:
                 req = urllib.request.Request(
                     f"{scheme}://{host}/",
                     headers={"User-Agent": "Mozilla/5.0 (Udjat fuzzer)"})
-                with urllib.request.urlopen(req, timeout=10):
+                with target_urlopen(req, timeout=10):
                     bases.append(f"{scheme}://{host}")
                     break
             except (OSError, ValueError, TimeoutError):
@@ -525,7 +823,8 @@ def run_auto_fuzz(project, approved_by: str, mode: str = "full",
                         "rate": max(MIN_RATE, int(preset["rate"])),
                         "recursion_depth": preset.get("recursion_depth",
                                                       DEFAULT_RECURSION_DEPTH),
-                        "content_check": preset.get("content_check")})
+                        "content_check": preset.get("content_check"),
+                        "options": _job_options(preset)})
             else:
                 jobs_spec.append({
                     "target": preset["target_template"], "mode": preset["mode"],
@@ -533,19 +832,28 @@ def run_auto_fuzz(project, approved_by: str, mode: str = "full",
                     "rate": max(MIN_RATE, int(preset["rate"])),
                     "recursion_depth": preset.get("recursion_depth",
                                                   DEFAULT_RECURSION_DEPTH),
-                    "content_check": preset.get("content_check")})
+                    "content_check": preset.get("content_check"),
+                    "options": _job_options(preset)})
     else:
         log.warning("auto fuzz: bad mode %r", mode)
         return summary
 
     for spec in jobs_spec:
         try:
+            spec_opts = spec.get("options") or _job_options({})
             job_id = start_job(project, spec["target"], spec["mode"],
                                spec["lists_1"], spec["lists_2"], spec["rate"],
                                approved_by + " (auto)",
                                recursion_depth=spec.get("recursion_depth",
                                                         DEFAULT_RECURSION_DEPTH),
-                               content_check=spec.get("content_check"))
+                               content_check=spec.get("content_check"),
+                               method=spec_opts["method"],
+                               post_data=spec_opts["post_data"],
+                               headers=spec_opts["headers"],
+                               proxy=spec_opts["proxy"],
+                               calibrate=spec_opts["calibrate"],
+                               filter_sizes=spec_opts["filter_sizes"],
+                               filter_words=spec_opts["filter_words"])
         except (PermissionError, ValueError, OSError) as exc:
             log.warning("auto fuzz job skipped for %s: %s", spec["target"], exc)
             continue
@@ -587,7 +895,7 @@ def run_lfi_sweep(project, approved_by: str, rate: int = DEFAULT_RATE,
                     req = urllib.request.Request(
                         f"{scheme}://{host}/",
                         headers={"User-Agent": "Mozilla/5.0 (Udjat fuzzer)"})
-                    with urllib.request.urlopen(req, timeout=10):
+                    with target_urlopen(req, timeout=10):
                         scheme_cache[host] = f"{scheme}://{host}"
                         break
                 except (OSError, ValueError, TimeoutError):
@@ -626,3 +934,27 @@ def run_lfi_sweep(project, approved_by: str, rate: int = DEFAULT_RATE,
     log.info("lfi sweep: %d jobs, %d signature-confirmed hits",
              len(summary["jobs"]), summary["hits"])
     return summary
+
+
+def run_job(project, job_id: int, on_event=None):
+    """Use parent scan identity or a dedicated scan for standalone fuzzing."""
+    from app.runtime import run_context, current, project_lock
+    from app import db, scope
+    with project_lock(project.project_dir):
+        job = db.get_fuzz_job(project.db_path, job_id)
+        if not job or job['status'] != 'running':
+            raise ValueError(f'Unknown or completed fuzz job {job_id}')
+        parent = current.get()
+        owned = not (parent and parent['project'].db_path == project.db_path and parent['scan_id'])
+        scan_id = db.create_scan(project.db_path) if owned else parent['scan_id']
+        with run_context(project, scan_id, parent['scope'] if not owned else None):
+            try:
+                scope.check_or_raise(target_host(job['target']), project.project_dir)
+                result = _run_job(project, job_id, on_event)
+            except (OSError, ValueError, RuntimeError) as exc:
+                db.finish_fuzz_job(project.db_path, job_id, 'failed', 'none', 0, 0)
+                _audit(_job_dir(project, job_id), f'FAILED: {exc}')
+                result = {'job_id':job_id, 'status':'failed', 'hits':0, 'suggestions':0, 'error':str(exc)}
+            if owned:
+                db.finish_scan(project.db_path, scan_id, result['status'])
+            return result

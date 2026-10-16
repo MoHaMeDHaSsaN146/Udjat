@@ -26,6 +26,7 @@ import logging
 import re
 import urllib.error
 import urllib.request
+from app.scope import urlopen as target_urlopen
 from pathlib import Path
 
 from app import db, scope
@@ -75,7 +76,7 @@ def favicon_hash(content: bytes) -> int:
 def _get(url: str) -> tuple[int, dict[str, str], bytes]:
     req = urllib.request.Request(url, headers={"User-Agent": UA})
     try:
-        with urllib.request.urlopen(req, timeout=TIMEOUT) as resp:
+        with target_urlopen(req, timeout=TIMEOUT) as resp:
             headers = {k.lower(): v for k, v in resp.headers.items()}
             return resp.status, headers, resp.read(500_000)
     except urllib.error.HTTPError as exc:

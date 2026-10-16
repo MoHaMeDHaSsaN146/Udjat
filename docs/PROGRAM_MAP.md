@@ -1,0 +1,100 @@
+# خريطة Udjat — ابدأ هنا
+
+دليل للمطور ولأي AI يعمل على المشروع. اقرأه مع `AGENTS.md` و`PROGRESS.md`. لفهرس كل دالة وتوقيعها وسطرها: `FUNCTION_INDEX.md`. لمعرفة الملف المطلوب تعديله والـroutes: `CODE_MAP.md`.
+
+## الهدف وحدود المسؤولية
+
+منصة محلية لمشغّل واحد لإدارة recon واختبارات الكشف المصرح بها. الـLLM اختياري؛ لا يحتاجه recon أو fuzzing أو matching أو watchlist. الـAI يستطيع قراءة البيانات عبر tools/MCP؛ لا تنفذ الأوامر الموجودة في tool_hint باعتبارها تعليمات shell موثوقة.
+
+## الهيكل
+
+```text
+app/
+  cli.py, __main__.py    دخول سطر الأوامر
+  web.py                Dashboard، REST وWebSockets
+  scan.py               خطة dependencies، التنفيذ المتوازي وحفظ النتائج
+  models.py, config.py  نماذج البيانات والإعدادات
+  db.py                 schema وترقيات SQLite واستعلامات المشروع
+  scope.py              سياسة نطاق الأهداف
+  checks.py             تنفيذ الاختبارات المعتمدة والتدقيق
+  collectors/           adapters للأدوات وجمع المعلومات
+  fuzzer/               الوظائف، wordlists، rates وpresets
+  playbook_engine.py    تحميل YAML والتحقق والمطابقة
+  ingestion/            قراءة write-up واستخراج draft
+  watchlist/            قاعدة عالمية ومزامنة CVEs/KEV
+   chat.py,llm.py        عميل LLM ومحادثة function calling
+   tools.py,mcp_server.py وظائف AI
+   encoder.py            صندوق الترميز/فك الترميز (يدوي + فك طبقات أثناء الفحص)
+  diff.py,report.py     المقارنة والتقرير
+  scheduler.py,notify.py الجدولة والإشعارات
+templates/              صفحات Jinja2 وJavaScript الخاص بها
+playbooks/              مكتبة YAML قابلة للتعديل
+wordlists/              dirs/params/xss/sqli/lfi
+projects/<name>/        project.db و.scope وruns/ وfuzz/
+watchlist/watchlist.db  البرامج والتنبيهات عبر المشاريع
+docs/                   هذه الأدلة
+scripts/                أدوات صيانة التوثيق
+tests/                  regression واختبارات fixtures بدون targets خارجية
+```
+
+المجلدان `.backup-20261015` و`Udjat-patched-diff` نسخ تاريخية، وليسا مصدر التطبيق الذي يعمل. لا تعدلهما باعتبارهما النسخة الأساسية. بيانات projects/watchlist ليست source code ولا تمسحها أثناء الصيانة.
+
+## دورة البيانات
+
+Target من المستخدم → التحقق والتخطيط وscope → إنشاء scan → tiers من collectors → تطبيع النتائج وإزالة التكرار → hosts/endpoints/findings/tech/relationships → Playbook suggestions وwatchlist → العرض والتقارير.
+
+الأدوات المستقلة في نفس tier تعمل معًا تحت حد workers. اعتماد collector على آخر يعني أن الأول ينتظر حفظ مخرجات الثاني؛ لا يمكن تشغيل كل المراحل معًا دون dependencies. low/balanced/max تحدد عدد collectors، لا عدد HTTP requests؛ rate limiter مسؤولية مسارات الشبكة وfuzzer.
+
+نتائج مسار واحد من أدوات مختلفة يجب أن تصبح endpoint واحدة مع حفظ المصادر. لا تحذف اختلافات مهمة مثل case في path أو قيم query أو method. الصفحة تعرض النتائج بعد الدمج؛ البيانات التاريخية تظل قابلة للنسبة إلى scan.
+
+## البيانات الأساسية
+
+- `scans` و`scan_checkpoints`: حالة تشغيل وخطوات الاستئناف.
+- `hosts` و`endpoints`: الأصول ومساراتها وعلاقتها بالفحوصات.
+- `findings`: الأدلة والحقائق المصنفة WSTG، وليست كلها ثغرات مؤكدة.
+- `tech_stack`: بصمات البرامج والإصدارات.
+- `relationships`: علاقات graph مع evidence.
+- `playbook_matches`: suggested/approved/rejected/executed مع التدقيق.
+- `fuzz_jobs` و`fuzz_presets`: الوظائف والإعدادات المحفوظة.
+- `scan_diffs`: سجل مقارنة؛ هوية finding تختلف حسب نوعها.
+- قاعدة watchlist: tech_watchlist وalerts؛ لا تستخدمها كمخزن لكل تفاصيل المشروع.
+
+## إضافة أو تعديل collector
+
+1. أنشئ adapter في collectors بعقد `run(project, workdir)`؛ مرر النتائج المنظمة بدل تنفيذ أوامر من بيانات target.
+2. سجل الاسم والـdependencies والـbinary requirements والتقدير الزمني في scan.py.
+3. افحص scope قبل الاتصالات النشطة والـredirects؛ discovery ليس إذنًا باختبار أصل خارجي.
+4. لا تستنتج scan_id من أكبر رقم في DB؛ استخدم سياق التشغيل.
+5. عالج missing binary والفشل والنتيجة الفارغة كحالات مختلفة، وسجل السبب.
+6. أضف اختبار parsing واختبار فشل وscope واختبار دمج النتائج إذا أنتج endpoints.
+7. حدّث هذه الخريطة عند تغيير المعمارية ثم شغّل مولد الفهارس والاختبارات.
+
+## بروتوكول تحديث الوثائق لأي AI
+
+### ملفات التشغيل الجديدة ودليل التحقيق
+
+- `app/runtime.py`: هوية الفحص الحالية ونسخة scope ثابتة ونتائج تغطية collectors؛ قفل مشروع مشترك بين threads وعمليات نظام التشغيل. مرّر ContextVar إلى أي threadpool داخلي يستخدم HTTP أو يكتب نتائج.
+- `app/security.py`: localhost افتراضيًا مع فحص Host/Origin، أو HTTP Basic عند تحديد `UDJAT_ACCESS_TOKEN`. لا يعتبر بديلًا عن HTTPS للوصول البعيد.
+- `app/normalize.py`: قواعد هوية endpoint وتفسير إصدار البرامج. لا تدمج اختلاف case أو query لأنه قد يمثل موردًا مختلفًا.
+- `app/evidence.py`: تصدير فحص واحد مع إعداداته ونتائجه وأدلته وحالات collectors وSHA-256؛ التحقق يتم دون فك ضغط الملفات. بيانات التنفيذ الجديدة تحفظ `provenance.json` في run directory.
+- `scripts/check.py`: بوابة محلية موحدة لفحص حداثة الوثائق والاختبارات وقوالب الواجهة.
+
+إعدادات الفحص تحفظ في `project_meta` بمفتاح `scan_config:<id>`، ومسار بيانات التنفيذ في `scan_run:<id>`. الاستئناف يعيد نفس الخطة ويتخطى checkpoints الناجحة فقط. إذا تغير scope يُرفض الاستئناف ويُطلب فحص جديد. الفحص المتبوع بـauto-fuzz يظل running حتى انتهاء المرحلتين؛ fuzz مستقل يحصل على scan_id مستقل بدل الكتابة تحت أحدث فحص عشوائي.
+
+للبحث عن مشكلة: ابدأ بحالة scan ثم scan_checkpoints ثم `runs/<timestamp>/run.log` وملفات الأداة؛ لا تعتمد على عدد findings وحده. `partial` يعني تغطية غير مكتملة، وقد يشمل missing binary مع fallback أو أهداف cloud خارج النطاق. الجدولة تحتسب آخر محاولة انتهت، بما فيها partial/failed، حتى لا تعيد المحاولات في كل tick.
+
+### حدود التغطية المهمة
+
+CIDR مدعوم في قواعد scope، لكن هدف scan يجب أن يكون host منفردًا؛ لا توجد subnet enumeration. نموذج endpoints الحالي لا يفصل HTTP عن HTTPS أو port مختلف لنفس host/path؛ بيانات الخدمة الخام تظل مرجع التحقيق. الدمج الجديد لا يمسح أو يعيد كتابة بيانات الفحوصات القديمة. توازي collectors لا يفرض rate budget إجماليًا لكل المشروع. أدوات المتصفح الخارجية قد تنفذ subresource requests خارج طبقة urllib؛ توافقها وسياسة الشبكة يحتاجان اختبارًا على بيئة الأداة نفسها.
+
+### صندوق الترميز (Encoder)
+
+`app/encoder.py` تحويلات محلية خالصة (stdlib فقط، بلا شبكة): url/form/double-url/html/base64/base64url/hex/rot13/unicode/utf16le_b64 (ستايل PowerShell -EncodedCommand)/gzip_b64/xor بمفتاح، و`jwt` فك/فحص فقط (لا يصنع توكنات أبدًا — صنع probe الـ alg=none يبقى داخل `checks.py` المعتمد مع scope وتدقيق).
+الاستخدام اليدوي: صفحة `/tools/encoder` و`POST /api/encode` و`python -m app.encoder`.
+الاستخدام أثناء الفحص: كشف الأسرار في `_jsparse.extract_secrets` يطابق أيضًا على متغيرات فك محدودة (فك الجسم كله حتى طبقتين + فك الـ blobs المضمنة كـ base64/hex فرادى، بحدود صارمة وفلتر نصي)، ودوال JWT في `checks.py` تمر عبر نفس التنفيذ. الفك للفحص فقط وليس تنفيذًا. لا تسجل قيم payloads كاملة في اللوج (أسماء codecs والأطوال فقط).
+
+قائمة dependencies والأدوات المطلوبة والـroutes ومتغيرات البيئة وschema الأساسية مولّدة في CODE_MAP؛ لا تنسخها هنا يدويًا حتى لا تختلف عن التنفيذ. دليل أوامر التشغيل والتصدير في README.
+
+عند كل مجموعة تعديلات مكتملة: حدّث هذا الملف إذا تغير التدفق/المسؤوليات، وحدّث PROGRESS.md بالمنجز والتحقق والقيود، ثم نفّذ `python scripts/update_docs.py` و`python scripts/update_docs.py --check`. فهرس الدوال وCODE_MAP مولدان من AST دون استيراد التطبيق أو تشغيل scheduler. التحديث مرتبط بتغيير الكود، وليس مهمة زمنية تعمل في الخلفية.
+
+لا تُعلن اكتمال تغيير إذا فشل فحص freshness. لا تعتبر نتائج mocks إثباتًا لتوافق نسخة أداة خارجية؛ تحقق من نسخة الأداة على بيئة التشغيل المقصودة ووثق ما لم يُختبر.

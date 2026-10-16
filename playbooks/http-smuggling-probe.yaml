@@ -8,6 +8,6 @@ tool_hint: "smuggler.py, or manual Burp HTTP Request Smuggler extension probes"
 confidence: low
 severity: critical
 auto_try: false
-requires_second_confirmation: false
+requires_second_confirmation: true
 source: "manual"
 notes: "High false-positive risk — confirm with more than one probe variant before treating this as a real finding"

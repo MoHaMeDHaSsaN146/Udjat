@@ -46,13 +46,20 @@ def build_report(project) -> dict:
                      if a["project_name"] == project.name][:50]
     except (OSError, ValueError, sqlite3.Error) as exc:
         log.debug("report watchlist skipped: %s", exc)
+    try:
+        host_count = db.count_table(project.db_path, "hosts")
+        finding_count = db.count_table(project.db_path, "findings")
+    except (OSError, ValueError, sqlite3.Error):
+        host_count, finding_count = 0, len(findings)
     return {
         "project": project.name,
         "target": project.root_target,
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "scans": len(scans),
-        "counts": {"hosts": len({f['hostname'] for f in findings}),
-                   "findings": len(findings),
+        "truncated": finding_count > len(findings),
+        "executed_checks": [m for m in matches if m["status"] == "executed"],
+        "counts": {"hosts": host_count,
+                   "findings": finding_count,
                    "relationships": len(rels),
                    "fuzz_jobs": len(jobs)},
         "by_category": {c: rows for c, rows in by_cat.items() if rows},
@@ -78,6 +85,10 @@ def to_markdown(rep: dict) -> str:
         f"- Fuzz jobs: {rep['counts']['fuzz_jobs']}",
         "",
     ]
+    if rep.get("truncated"):
+        L.append("WARNING: finding detail is limited to the newest 5000 rows; counts cover all rows.")
+    for check in rep.get("executed_checks", []):
+        L.append(f"- Executed check {check['playbook_id']}: {check.get('result') or 'no evidence'}")
     for cat, rows in rep["by_category"].items():
         L.append(f"## {cat} ({len(rows)})")
         for f in rows:

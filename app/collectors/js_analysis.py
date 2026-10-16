@@ -17,20 +17,37 @@ from __future__ import annotations
 
 import json
 import logging
+import re
+import urllib.parse
 import urllib.request
+from app.scope import urlopen as target_urlopen, check_or_raise
 from pathlib import Path
 
 from app import db
-from app.collectors import _jsparse
+from app.collectors import _jsparse, _shell
 from app.models import Finding, Project
+from app.normalize import endpoint_path as _norm_path
 
 log = logging.getLogger(__name__)
 
 MAX_PAGES = 40
 MAX_JS = 15
 MAX_BYTES = 300_000
+MAX_MAPS = 5
 REQ_TIMEOUT = 15
+KATANA_TIMEOUT = 300
+KATANA_MAX_HOSTS = 10
 UA = "Mozilla/5.0 (Udjat phase4)"
+
+# katana enhancement tier (Phase 14.1): JS-crawl + known-files +
+# form-extraction. Flag names are verified against `katana -h` at runtime —
+# if the installed version renamed them, the tier is skipped with a log
+# line (re-verify on Kali) instead of failing the collector.
+KATANA_REQUIRED_FLAGS = ("-jc", "-kf", "-fx")
+KATANA_OPTIONAL_FLAGS = ("-silent", "-d", "-rl", "-cs")
+
+# `//# sourceMappingURL=...` trailer comment inside a .js body.
+SOURCEMAP_TRAILER_RE = re.compile(r"sourceMappingURL\s*=\s*([^\s*'\";]+)")
 
 # Well-known third-party SaaS/social/CDN/analytics domains. Virtually every
 # site embeds a handful of these (share buttons, pixels, web fonts, JS
@@ -73,7 +90,7 @@ def _fetch(url: str) -> tuple[str, dict[str, str], str]:
     Raises OSError / ValueError / TimeoutError on failure.
     """
     req = urllib.request.Request(url, headers={"User-Agent": UA})
-    with urllib.request.urlopen(req, timeout=REQ_TIMEOUT) as resp:
+    with target_urlopen(req, timeout=REQ_TIMEOUT) as resp:
         headers = {k.lower(): v for k, v in resp.headers.items()}
         final = resp.url
         body = resp.read(MAX_BYTES + 1)[:MAX_BYTES].decode("utf-8", "replace")
@@ -95,6 +112,117 @@ def _base_for(host: str, cache: dict[str, str | None]) -> str | None:
     return base
 
 
+def _katana_supported() -> set[str] | None:
+    """Flags the installed katana actually supports, or None if absent.
+
+    None = binary missing (warn-and-skip tier). Empty/absent required flags
+    = version drift (warn-and-skip tier, re-verify flag names on Kali).
+    """
+    res = _shell.run(["katana", "-h"], timeout=20)
+    if res.missing_binary:
+        log.warning("katana not on PATH — js katana tier skipped (current behavior unchanged)")
+        return None
+    text = (res.stdout or "") + (res.stderr or "")
+    return {f for f in KATANA_REQUIRED_FLAGS + KATANA_OPTIONAL_FLAGS if f in text}
+
+
+def _via_katana(project: Project, root: str, bases: list[tuple[str, str]]) -> list[tuple[str, str]] | None:
+    """katana -jc -kf -fx discovery per host; None when the tier is unavailable.
+
+    Every returned URL is same-root AND scope-checked — katana output is
+    untrusted input, not authority. Usage errors (rc/usage text) also yield
+    None (tier didn't run) rather than [] (ran clean).
+    """
+    supported = _katana_supported()
+    if supported is None:
+        return None
+    if any(f not in supported for f in KATANA_REQUIRED_FLAGS):
+        log.warning("katana present but lacks %s — tier skipped (verify flags with `katana -h` on Kali)",
+                    [f for f in KATANA_REQUIRED_FLAGS if f not in supported])
+        return None
+    found: list[tuple[str, str]] = []
+    for host, base in bases[:KATANA_MAX_HOSTS]:
+        cmd = ["katana", "-u", base + "/", "-jc", "-kf", "-fx"]
+        if "-silent" in supported:
+            cmd.append("-silent")
+        if "-d" in supported:
+            cmd += ["-d", "2"]
+        if "-rl" in supported:
+            cmd += ["-rl", "5"]
+        if "-cs" in supported:
+            cmd += ["-cs", "^https?://" + re.escape(host) + r"(?::\d+)?/"]
+        res = _shell.run(cmd, timeout=KATANA_TIMEOUT)
+        if res.missing_binary or res.timed_out:
+            continue
+        if res.returncode not in (0, 1) or "flag provided but not defined" in (res.stderr or ""):
+            log.warning("katana tier did not run for %s (rc=%s) — continuing without it",
+                        host, res.returncode)
+            continue
+        for line in (res.stdout or "").splitlines():
+            line = line.strip()
+            if not line.startswith(("http://", "https://")):
+                continue
+            try:
+                check_or_raise(line, project.project_dir)
+            except (PermissionError, ValueError):
+                continue
+            target = _jsparse.host_of(line)
+            if target and _same_root(target, root):
+                found.append((target, line))
+    return found
+
+
+def _sourcemap_url(js_body: str, js_url: str) -> str | None:
+    """Matching .map URL from the trailer comment, else the sibling guess.
+
+    Returns None when neither exists as a candidate (caller still checks
+    same-root + fetches bounded). Never raises.
+    """
+    try:
+        trailers = SOURCEMAP_TRAILER_RE.findall(js_body[-2000:])
+        if trailers:
+            return urllib.parse.urljoin(js_url, trailers[-1].strip())
+        parts = urllib.parse.urlsplit(js_url)
+        if parts.path.lower().endswith(".js"):
+            return urllib.parse.urlunsplit(
+                (parts.scheme, parts.netloc, parts.path + ".map", "", ""))
+    except ValueError:
+        return None
+    return None
+
+
+def _sourcemap_paths(map_body: str, map_url: str) -> list[tuple[str, str]] | None:
+    """Original (host, path) pairs from a source-map's `sources` array.
+
+    Returns None when the body is not a valid source map at all (caller
+    records nothing — a broken fetch is not a finding); an empty list for
+    a valid-but-empty map. Bounded.
+    """
+    try:
+        data = json.loads(map_body)
+    except ValueError:
+        return None
+    sources = data.get("sources") if isinstance(data, dict) else None
+    if not isinstance(sources, list):
+        return None
+    out: list[str] = []
+    for src in sources[:200]:
+        if not isinstance(src, str) or not src.strip():
+            continue
+        cleaned = re.sub(r"^[a-zA-Z][a-zA-Z0-9+.-]*://[^/]*/", "/", src.strip())
+        abs_url = urllib.parse.urljoin(map_url, cleaned)
+        try:
+            parts = urllib.parse.urlsplit(abs_url)
+        except ValueError:
+            continue
+        if parts.scheme not in ("http", "https") or not parts.hostname:
+            continue
+        path = _norm_path(abs_url)
+        if len(path) <= 500:
+            out.append((_jsparse.host_of(abs_url), path))
+    return out
+
+
 def run(project: Project, workdir: Path) -> list[Finding]:
     root = project.root_target.lower()
     scan_id = db.current_scan_id(project.db_path)
@@ -104,8 +232,12 @@ def run(project: Project, workdir: Path) -> list[Finding]:
     findings: list[Finding] = []
     seen_edges: set[tuple[int, int | None, str]] = set()
     seen_unconfirmed: set[str] = set()
+    seen_ep: set[tuple[str, str]] = set()
     base_cache: dict[str, str | None] = {}
     host_id_cache: dict[str, int] = {}
+    ep_count = 0
+    maps_count = 0
+    katana_count = 0
 
     def host_id(hostname: str) -> int:
         if hostname not in host_id_cache:
@@ -119,6 +251,36 @@ def run(project: Project, workdir: Path) -> list[Finding]:
                 else ".".join(hostname.split(".")[-2:]),
                 sid, is_root=(hostname == root))
         return host_id_cache[hostname]
+
+    def emit_endpoint(target_host: str, url: str, via: str) -> None:
+        """Phase 14.1: same-root JS references are ALSO endpoint discovery.
+
+        The graph deliberately drops self-edges (noise for the graph), but
+        that same data is signal for endpoint discovery — it feeds
+        param_discovery and the Fuzzer. Off-domain targets are never
+        emitted (no silent scope expansion); persistence merges sources.
+        """
+        nonlocal ep_count
+        try:
+            parts = urllib.parse.urlsplit(url)
+        except ValueError:
+            return
+        host = (parts.hostname or "").lower()
+        if not host or not _same_root(host, root):
+            return
+        path = _norm_path(url)
+        if len(path) > 500:
+            return
+        key = (host, path)
+        if key in seen_ep:
+            return
+        seen_ep.add(key)
+        ep_count += 1
+        findings.append(Finding(
+            hostname=host, category="INFO", kind="endpoint",
+            value=f"{host}{path}", endpoint_path=path,
+            endpoint_source="js_analysis",
+            raw_json=json.dumps({"via": via})))
 
     def record(source_host: str, ref: _jsparse.Ref) -> None:
         target = _jsparse.host_of(ref.url)
@@ -191,6 +353,16 @@ def run(project: Project, workdir: Path) -> list[Finding]:
                 hostname=source_host, category="CONFIG", kind="cors_policy",
                 value=f"CORS {acao[:120]} on {source_host}",
                 raw_json=json.dumps({"url": url[:300], "acao": acao[:300]})))
+            # Phase 14.1: ACAO:* alone is recorded above; ACAO:* COMBINED
+            # with Allow-Credentials:true is a distinct, real misconfig —
+            # the browser will send cookies to a wildcard origin.
+            acc = headers.get("access-control-allow-credentials", "")
+            if acao.strip() == "*" and acc.strip().lower() == "true":
+                findings.append(Finding(
+                    hostname=source_host, category="CONFIG",
+                    kind="cors_credentialed_wildcard",
+                    value=f"ACAO * with credentials allowed on {source_host}",
+                    raw_json=json.dumps({"url": url[:300], "acao": acao[:50]})))
 
     # ---- seed URLs: homepages + known endpoints (same-root only) ----
     seed_urls: list[tuple[str, str]] = []  # (serving_host, url)
@@ -209,6 +381,20 @@ def run(project: Project, workdir: Path) -> list[Finding]:
         if base:
             seed_urls.append((h, base + ep["path"]))
 
+    # Phase 14.1 katana tier (preferred JS discovery when available):
+    # its URLs enter the same seed pipeline below — same record() graph
+    # edges, same emit_endpoint() rows, same scope discipline.
+    katana_bases = [(h.lower(), base_cache[h.lower()]) for h in hosts
+                    if base_cache.get(h.lower())]
+    seen_seed = {u for _, u in seed_urls}
+    for target_host, kurl in (_via_katana(project, root, katana_bases) or []):
+        if kurl not in seen_seed and len(seed_urls) < MAX_PAGES * 2:
+            seen_seed.add(kurl)
+            katana_count += 1
+            seed_urls.append((target_host, kurl))
+    if katana_count:
+        log.info("js_analysis: katana tier contributed %d urls", katana_count)
+
     js_queue: list[tuple[str, str]] = []
     pages_done = 0
     for serving_host, url in seed_urls[:MAX_PAGES]:
@@ -225,6 +411,11 @@ def run(project: Project, workdir: Path) -> list[Finding]:
         for ref in _jsparse.extract_refs(body, final, is_js=False):
             record(serving_host, ref)
             rh = _jsparse.host_of(ref.url)
+            # Only API-style refs (script/form/fetch/inline-JS) become
+            # endpoints — plain navigation links stay the crawler's job.
+            if ref.kind != _jsparse.LINK and rh and _same_root(rh, root):
+                emit_endpoint(rh, ref.url, "js_ref")
+            rh = _jsparse.host_of(ref.url)
             if (ref.url.lower().endswith(".js") and rh and _same_root(rh, root)
                     and len(js_queue) < MAX_JS * 3):
                 js_queue.append((serving_host, ref.url))
@@ -238,6 +429,7 @@ def run(project: Project, workdir: Path) -> list[Finding]:
 
     # ---- same-root JS files only; off-domain JS is referenced, never fetched ----
     js_done = 0
+    maps_done = 0
     for serving_host, js_url in js_queue:
         if js_done >= MAX_JS:
             break
@@ -253,6 +445,35 @@ def run(project: Project, workdir: Path) -> list[Finding]:
         handle_response(jhost, final, headers, body)
         for ref in _jsparse.extract_refs(body, final, is_js=True):
             record(jhost, ref)
+            rh = _jsparse.host_of(ref.url)
+            if rh and _same_root(rh, root):
+                emit_endpoint(rh, ref.url, "js_ref")
+        # Phase 14.1: source maps expose original (unminified) paths.
+        if maps_done < MAX_MAPS:
+            map_url = _sourcemap_url(body, final)
+            mhost = _jsparse.host_of(map_url) if map_url else ""
+            if map_url and mhost and _same_root(mhost, root):
+                try:
+                    _, _, map_body = _fetch(map_url)
+                except (OSError, ValueError, TimeoutError) as exc:
+                    log.debug("sourcemap fetch failed %s: %s", map_url, exc)
+                    continue
+                maps_done += 1
+                parsed = _sourcemap_paths(map_body, map_url)
+                if parsed is None:
+                    log.debug("not a valid source map: %s", map_url[:150])
+                    continue
+                map_paths = [(mh, mp) for mh, mp in parsed
+                             if _same_root(mh, root)]
+                for mh, mpath in map_paths:
+                    emit_endpoint(mh, f"https://{mh}{mpath}", "js_sourcemap")
+                maps_count += 1
+                findings.append(Finding(
+                    hostname=mhost, category="INFO", kind="js_sourcemap",
+                    value=f"source map {map_url[:150]} exposes "
+                          f"{len(map_paths)} original paths",
+                    raw_json=json.dumps({"map_url": map_url[:300],
+                                         "paths": len(map_paths)})))
         for secret in _jsparse.extract_secrets(body):
             findings.append(Finding(
                 hostname=jhost, category="CONFIG", kind="js_secret",
@@ -262,10 +483,13 @@ def run(project: Project, workdir: Path) -> list[Finding]:
                                      "url": js_url[:300]})))
 
     (workdir / "js_analysis.txt").write_text(
-        f"pages={pages_done} js_files={js_done} "
+        f"pages={pages_done} js_files={js_done} maps={maps_done} "
+        f"katana_urls={katana_count} endpoints={ep_count} "
         f"edges={len(seen_edges)} unconfirmed={len(seen_unconfirmed)}\n",
         encoding="utf-8")
-    log.info("js_analysis: %d pages, %d js files, %d edges, %d unconfirmed hosts, "
-             "%d findings", pages_done, js_done, len(seen_edges),
+    log.info("js_analysis: %d pages, %d js files, %d maps (%d katana urls), "
+             "%d endpoints, %d edges, %d unconfirmed hosts, "
+             "%d findings", pages_done, js_done, maps_done, katana_count,
+             ep_count, len(seen_edges),
              len(seen_unconfirmed), len(findings))
     return findings

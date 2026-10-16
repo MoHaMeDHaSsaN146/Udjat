@@ -36,12 +36,31 @@ log = logging.getLogger(__name__)
 
 MAX_HOSTS = 50
 
+# 14.6: explicit nuclei rate limit (requests/second). nuclei's own default
+# concurrency applies when -rl is unset — this floor makes the choice
+# deliberate (Hard Rule 4 spirit). Conservative default; the operator can
+# raise it per project (nuclei_rate meta / --nuclei-rate), never "unlimited".
+NUCLEI_DEFAULT_RL = 50
+NUCLEI_MIN_RL = 1
+NUCLEI_MAX_RL = 1000
+
 
 def _opt(project: Project, key: str) -> bool:
     try:
         return (db.get_meta(project.db_path, key) or "0").strip() == "1"
     except (OSError, ValueError):
         return False
+
+
+def _rate_limit(project: Project) -> int:
+    """Per-project nuclei -rl (meta nuclei_rate), else the conservative default."""
+    try:
+        raw = (db.get_meta(project.db_path, "nuclei_rate") or "").strip()
+        if raw:
+            return max(NUCLEI_MIN_RL, min(NUCLEI_MAX_RL, int(raw)))
+    except (OSError, ValueError, TypeError):
+        pass
+    return NUCLEI_DEFAULT_RL
 
 
 def _dast_flags() -> list[str] | None:
@@ -105,18 +124,28 @@ def _parse_lines(text: str) -> list[dict]:
     return out
 
 
-def _run_wave(targets_file: Path, out_file: Path, severities: str,
-              extra: list[str]) -> list[dict]:
-    """One severity wave. Returns parsed hits (possibly partial on timeout)."""
+def _wave_cmd(targets_file: Path, out_file: Path, severities: str,
+              extra: list[str], rate: int, legacy_json: bool = False) -> list[str]:
+    """One builder for both output modes so -rl can never be dropped by a retry."""
     base = ["nuclei", "-l", str(targets_file), "-silent",
-            "-severity", severities] + list(extra)
-    res = _shell.run(base + ["-jsonl", "-o", str(out_file)], timeout=1500)
+            "-severity", severities, "-rl", str(int(rate))] + list(extra)
+    if legacy_json:
+        return base + ["-json", "-o", str(out_file)]
+    return base + ["-jsonl", "-o", str(out_file)]
+
+
+def _run_wave(targets_file: Path, out_file: Path, severities: str,
+              extra: list[str], rate: int = NUCLEI_DEFAULT_RL) -> list[dict]:
+    """One severity wave. Returns parsed hits (possibly partial on timeout)."""
+    res = _shell.run(_wave_cmd(targets_file, out_file, severities, extra, rate),
+                     timeout=1500)
     if res.missing_binary:
         log.warning("nuclei not on PATH — %s", res.stderr)
         return []
     if res.returncode != 0 and "unknown flag" in (res.stdout + res.stderr).lower():
-        log.info("nuclei rejected -jsonl, retrying with -json")
-        res = _shell.run(base + ["-json", "-o", str(out_file)], timeout=1500)
+        log.info("nuclei rejected -jsonl, retrying with -json (rate limit kept)")
+        res = _shell.run(_wave_cmd(targets_file, out_file, severities, extra,
+                                   rate, legacy_json=True), timeout=1500)
     if res.timed_out:
         log.warning("nuclei wave [%s] timed out — parsing partial output if any",
                     severities)
@@ -146,6 +175,10 @@ def _to_findings(hits: list[dict]) -> list[Finding]:
             log.debug("skipping malformed nuclei hit: %s", exc)
             continue
         if not host:
+            continue
+        try:
+            host = scope.target_host(host)
+        except ValueError:
             continue
         value = f"[{severity}] {template} on {host}" + (f" — {name}" if name else "")
         findings.append(
@@ -212,7 +245,7 @@ def run(project: Project, workdir: Path) -> list[Finding]:
                         "binary found — headless templates skipped")
 
     wave1 = _run_wave(targets_file, workdir / "nuclei_wave1.json",
-                      "critical,high", extra)
+                       "critical,high", extra, _rate_limit(project))
     log.info("nuclei_scan: wave 1 (critical,high): %d hits", len(wave1))
     scan_id = db.current_scan_id(project.db_path)
     if scan_id is not None:
@@ -224,6 +257,6 @@ def run(project: Project, workdir: Path) -> list[Finding]:
         wave1_return = _to_findings(wave1)
 
     wave2 = _run_wave(targets_file, workdir / "nuclei_out.json",
-                      "medium,low,info", extra)
+                       "medium,low,info", extra, _rate_limit(project))
     log.info("nuclei_scan: wave 2 (medium,low,info): %d hits", len(wave2))
     return wave1_return + _to_findings(wave2)

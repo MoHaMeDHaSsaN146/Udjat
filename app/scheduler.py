@@ -48,7 +48,7 @@ def set_schedule(db_path: Path, value: str) -> str:
 def _last_finished_iso(db_path: Path) -> str | None:
     scans = db.list_scans(db_path, 100000)
     finished = [s["finished_at"] or s["started_at"] for s in scans
-                if s["status"] == "done" and (s["finished_at"] or s["started_at"])]
+                if s["status"] in ("done", "partial", "failed") and (s["finished_at"] or s["started_at"])]
     return max(finished) if finished else None
 
 
@@ -81,7 +81,7 @@ def check_once() -> list[tuple[str, int]]:
             if not is_due(db_path):
                 continue
             target = db.get_meta(db_path, "root_target") or child.name
-            project = ensure_project(target, child.name)
+            project = resolve_project(child.name)
             scan_id = run_scan(project)  # default collectors (nuclei stays opt-in)
             log.info("scheduler: project %s auto-scan %d", child.name, scan_id)
             started.append((child.name, scan_id))
@@ -148,4 +148,5 @@ def resolve_project(name: str) -> Project:
     if not (project_dir / "project.db").exists():
         raise ValueError(f"unknown project {name!r}")
     target = db.get_meta(project_dir / "project.db", "root_target") or name
-    return ensure_project(target, name)
+    from app.models import Project
+    return Project(name, target, project_dir, project_dir / "project.db", project_dir / ".scope")

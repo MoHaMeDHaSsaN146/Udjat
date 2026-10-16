@@ -30,12 +30,14 @@ log = logging.getLogger(__name__)
 MAX_HOSTS = 100
 
 
-def _resolves(host: str) -> bool:
+def _resolves(host: str) -> bool | None:
     try:
         socket.gethostbyname_ex(host)
         return True
-    except (OSError, socket.gaierror, socket.herror):
-        return False
+    except socket.gaierror as exc:
+        return False if exc.errno == socket.EAI_NONAME else None
+    except OSError:
+        return None
 
 
 def _cname_of(host: str) -> str | None:
@@ -69,8 +71,8 @@ def _already_flagged(db_path: Path, hostname: str) -> bool:
     try:
         row = conn.execute(
             "SELECT 1 FROM findings WHERE host_id=(SELECT id FROM hosts "
-            "WHERE hostname=?) AND kind IN ('takeover','dangling_link') LIMIT 1",
-            (hostname,)).fetchone()
+            "WHERE hostname=?) AND scan_id=? AND kind IN ('takeover','dangling_link') LIMIT 1",
+            (hostname, db.current_scan_id(db_path))).fetchone()
         return row is not None
     except Exception as exc:  # noqa: BLE001 - read helper, never fatal
         log.debug("broken_links: flagged-check failed: %s", exc)
@@ -99,7 +101,10 @@ def run(project: Project, workdir: Path) -> list[Finding]:
     for host in candidates:
         if _already_flagged(project.db_path, host):
             continue
-        if _resolves(host):
+        resolved = _resolves(host)
+        if resolved is None:
+            continue
+        if resolved:
             cname = _cname_of(host)
             matched = takeover_check.match_fingerprint(cname) if cname else None
             if not matched or not takeover_check.service_gone(cname, matched[1]):

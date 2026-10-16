@@ -11,9 +11,10 @@ import json
 import logging
 import urllib.error
 import urllib.request
+from app.scope import urlopen as target_urlopen
 from pathlib import Path
 
-from app import db
+from app import db, scope
 from app.models import Finding, Project
 
 log = logging.getLogger(__name__)
@@ -33,7 +34,7 @@ def _post_json(url: str, payload: dict) -> tuple[int, str]:
                  "Accept": "application/json"},
         method="POST")
     try:
-        with urllib.request.urlopen(req, timeout=TIMEOUT) as resp:
+        with target_urlopen(req, timeout=TIMEOUT) as resp:
             return resp.status, resp.read(100_000).decode("utf-8", "replace")
     except urllib.error.HTTPError as exc:
         try:
@@ -49,7 +50,7 @@ def _base_for(host: str) -> str | None:
         req = urllib.request.Request(f"{scheme}://{host}/",
                                      headers={"User-Agent": UA})
         try:
-            with urllib.request.urlopen(req, timeout=TIMEOUT):
+            with target_urlopen(req, timeout=TIMEOUT):
                 return f"{scheme}://{host}"
         except (OSError, ValueError, TimeoutError, urllib.error.HTTPError):
             continue
@@ -77,6 +78,11 @@ def run(project: Project, workdir: Path) -> list[Finding]:
     findings: list[Finding] = []
     checked = 0
     for host in hosts[:MAX_HOSTS]:
+        try:
+            scope.check_or_raise(host, project.project_dir)
+        except PermissionError as exc:
+            log.warning("out-of-scope target skipped: %s", exc)
+            continue
         base = _base_for(host)
         if base is None:
             continue
@@ -90,7 +96,11 @@ def run(project: Project, workdir: Path) -> list[Finding]:
             if code == -1:
                 continue
             low = body.lower()
-            if '"__typename"' in low or '"data"' in low or "graphql" in low:
+            try:
+                payload = json.loads(body)
+            except ValueError:
+                payload = {}
+            if code == 200 and isinstance(payload, dict) and isinstance(payload.get("data"), dict) and isinstance(payload["data"].get("__typename"), str):
                 findings.append(Finding(
                     hostname=host, category="CONFIG", kind="graphql",
                     value=f"GraphQL endpoint {url} (introspection answered {code})",

@@ -5,12 +5,17 @@ Three tiers:
    description, or topics mention the target. Always runs.
 2. Code search (needs GITHUB_TOKEN): file hits mentioning the target domain.
    Without a token the collector logs exactly that and skips this tier.
-3. gitleaks pass (needs `gitleaks` + `git` binaries): for each plausibly
+3. gitleaks pass (needs `git` + `gitleaks` binaries): for each plausibly
    related repo found above (cap 5), a shallow --depth 1 clone into a temp
    dir under workdir, `gitleaks detect` against it, hits parsed into
    kind=github_secret findings with secrets REDACTED (reuses checks._redact —
    raw secret strings are never stored), then the clone is deleted. Missing
    either binary -> warn-and-skip this half; the API-search halves still run.
+4. noseyparker second pass (needs `noseyparker` binary): runs over the SAME
+   clone from tier 3 before it is deleted — never cloned twice. Findings
+   carry detection_source=gitleaks|noseyparker so engine overlap is
+   visible, never silently deduplicated. Missing binary -> skip this pass
+   with a log line; the gitleaks half still runs.
 Findings: kind=github_hit (INFO); kind=github_secret (CONFIG, redacted).
 """
 
@@ -103,7 +108,8 @@ def parse_gitleaks_report(data: object) -> list[dict]:
 
 
 def _gitleaks_scan(root: str, repos: list[str], workdir: Path) -> list[Finding]:
-    """Shallow-clone up to MAX_GITLEAKS_REPOS + gitleaks detect. [] if the
+    """Shallow-clone up to MAX_GITLEAKS_REPOS + gitleaks detect + noseyparker
+    second pass over the SAME clone (never cloned twice). [] if the
     binaries are missing (logged) or nothing found. Clones always deleted."""
     from app.collectors import _shell
 
@@ -148,12 +154,110 @@ def _gitleaks_scan(root: str, repos: list[str], workdir: Path) -> list[Finding]:
                     value=_redact(redacted_value, [hit["secret"]])[:300],
                     raw_json=json.dumps({"repo": repo, "file": hit["file"],
                                          "rule": hit["rule"],
-                                         "preview": hit["match_preview"]})))
+                                         "preview": hit["match_preview"],
+                                         "detection_source": "gitleaks"})))
+            # Second engine, same clone, before the finally deletes it.
+            findings.extend(_noseyparker_scan(dest, repo))
         except (OSError, ValueError) as exc:
             log.warning("github_recon: gitleaks repo %s failed (rest continue): %s",
                         repo, exc)
         finally:
             shutil.rmtree(dest, ignore_errors=True)
+    return findings
+
+
+def parse_noseyparker_report(data: object) -> list[dict]:
+    """Pure parser (unit-testable): noseyparker JSON report -> hit dicts.
+
+    Schema tolerance is deliberate: the binary isn't installable on every
+    box (verified live here: absent -> clean skip), so the parser accepts
+    both {"matches": [...]} and bare-list shapes, and per-hit rule/file/
+    snippet under several plausible keys. Unknown shapes are ignored,
+    never crash. Raw secret values are kept separate for redaction.
+    """
+    if isinstance(data, dict):
+        items = data.get("matches", data.get("findings", []))
+    elif isinstance(data, list):
+        items = data
+    else:
+        return []
+    if not isinstance(items, list):
+        return []
+    out: list[dict] = []
+    for hit in items:
+        if not isinstance(hit, dict):
+            continue
+        rule = str(hit.get("rule_name", hit.get("rule", hit.get("RuleID", "rule"))))
+        loc = hit.get("location", {})
+        if not isinstance(loc, dict):
+            loc = {}
+        blob = hit.get("source_blob", {})
+        if not isinstance(blob, dict):
+            blob = {}
+        filename = str(hit.get("filename", loc.get("path",
+                         blob.get("path", hit.get("File", "")))))
+        secret = str(hit.get("match_content", hit.get("snippet",
+                         hit.get("Secret", ""))) or "")
+        if not secret:
+            continue
+        out.append({
+            "rule": rule,
+            "file": filename,
+            "line": str(loc.get("line", hit.get("StartLine", ""))),
+            "secret": secret,
+            "match_preview": secret[:4] + "…" + secret[-2:] if len(secret) > 8 else "****",
+        })
+    return out
+
+
+def _noseyparker_scan(dest: Path, repo: str) -> list[Finding]:
+    """Second leak-engine pass over an ALREADY-CLONED repo (never clones).
+
+    Returns [] with a logged line when `noseyparker` is missing (the
+    gitleaks half still runs regardless). Findings carry
+    detection_source=noseyparker so engine overlap stays visible.
+    """
+    from app.collectors import _shell
+
+    if _shell.which("noseyparker") is None:
+        log.debug("github_recon: noseyparker absent — gitleaks-only pass")
+        return []
+    findings: list[Finding] = []
+    store = dest.parent / (dest.name + ".np-store")
+    try:
+        scan = _shell.run(["noseyparker", "scan", "--datastore", str(store),
+                           str(dest)], timeout=600)
+        # exit 1 with matches is normal (same convention as gitleaks).
+        if scan.returncode not in (0, 1):
+            log.debug("github_recon: noseyparker scan rc=%d for %s",
+                      scan.returncode, repo)
+            return []
+        rep = _shell.run(["noseyparker", "report", "--datastore", str(store),
+                          "--format", "json"], timeout=300)
+        if rep.returncode not in (0, 1):
+            log.debug("github_recon: noseyparker report rc=%d for %s",
+                      rep.returncode, repo)
+            return []
+        try:
+            hits = parse_noseyparker_report(json.loads(rep.stdout or "[]"))
+        except ValueError as exc:
+            log.debug("github_recon: noseyparker report unparsable: %s", exc)
+            return []
+        for hit in hits:
+            redacted_value = (
+                f"possible secret ({hit['rule']}) in {repo}:{hit['file']} "
+                f"[{hit['match_preview']}]")
+            findings.append(Finding(
+                hostname=dest.name, category="CONFIG", kind="github_secret",
+                value=_redact(redacted_value, [hit["secret"]])[:300],
+                raw_json=json.dumps({"repo": repo, "file": hit["file"],
+                                     "rule": hit["rule"],
+                                     "preview": hit["match_preview"],
+                                     "detection_source": "noseyparker"})))
+    except (OSError, ValueError) as exc:
+        log.warning("github_recon: noseyparker repo %s failed: %s", repo, exc)
+    finally:
+        shutil.rmtree(store, ignore_errors=True)
     return findings
 
 

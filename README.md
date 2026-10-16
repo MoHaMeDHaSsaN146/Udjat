@@ -1,2 +1,109 @@
 # Udjat
-An automated reconnaissance framework for Penetration Testing and Bug Bounty.
+
+Local reconnaissance and pentest workspace: FastAPI dashboard, dependency-based parallel collectors, SQLite projects, playbook suggestions, fuzzing, diffs, reports and a CVE watchlist.
+
+## Start here
+
+- `docs/PROGRAM_MAP.md`: architecture, data flow, scope policy and AI maintenance instructions (Arabic).
+- `docs/CODE_MAP.md`: generated file navigation, collector dependencies/tools, routes, environment variables and base DB schema.
+- `docs/FUNCTION_INDEX.md`: generated function/method signatures and current line numbers.
+- `AGENTS.md`: repository-specific implementation rules.
+
+## Install and run
+
+Use Python 3.11 or newer. This repair was tested with Python 3.14 on Windows; external recon binaries need separate installation and OS compatibility checks.
+
+```powershell
+cd D:\Udjat
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
+.\.venv\Scripts\python.exe -m app.web
+```
+
+On Linux/macOS use `.venv/bin/python`. Open `http://127.0.0.1:8000`. The default permits loopback access only and validates Host/Origin. To enable authenticated remote use, set `UDJAT_ACCESS_TOKEN`, set `UDJAT_HOST` deliberately, and use HTTPS through your deployment proxy. HTTP Basic username is `operator`; the password is the token. Do not put tokens in source control.
+
+`UDJAT_DISABLE_SCHEDULER=1` disables the background scheduler for testing. Optional integrations use `GITHUB_TOKEN`, `NVD_API_KEY`, `LLM_API_BASE`, `LLM_API_KEY`, `LLM_MODEL`, `NOTIFY_WEBHOOK_URL` and `NOTIFY_ON`; see the generated code map for consumers. LLM settings are optional for recon.
+
+```text
+python -m app --list-collectors
+python -m app --target example.test --collectors crawler --dry-run
+python -m app --target example.test --collectors crawler --perf-profile balanced
+python -m app --project example-test --resume 1
+```
+
+Use the actual project name shown by the CLI/dashboard when resuming. A new scan records its collector selection, scope, worker count and nuclei settings. Resume restores that configuration and skips successful checkpoints; a changed scope requires a new scan. Legacy scans without saved settings require an explicit collector list. Nuclei remains opt-in. `auto_try` is metadata only; suggestions do not automatically execute checks.
+
+## Scope and concurrency
+
+`.scope` supports `example.test` (root and subdomains), `=example.test` (exact host), `*.example.test` (subdomains only), IPs and CIDRs. `*` explicitly permits all hosts; the default is restricted to the target. CIDR matching is supported in scope rules, but subnet enumeration is not implemented: use individual host targets. URL input tracks the host; it is not a guarantee of service-specific port coverage.
+
+Independent collectors run concurrently within dependency tiers: low=2, balanced=4, max=8 workers. Dependent tiers wait for persisted results. Scans/fuzz jobs on the same project serialize through a shared OS lock; different projects can overlap. Collector worker count is not a global HTTP request-rate limit.
+
+The crawler runs hakrawler and katana concurrently per host, then merges their paths before emitting rows. Missing/incompatible tools use a bounded Python crawler when neither external engine succeeds. The Python fallback follows links and sitemap locations, capped at 40 pages per host, depth 2 and 30 hosts. This is not equivalent to browser-driven coverage.
+
+Directory fuzz hits merge into the same endpoint records. Identity retains host, path case, query values/order, trailing slash and method; fragments and percent-encoded unreserved characters normalize. Sources and additional observations remain attached. HTTP/HTTPS and service ports are not separate endpoint identities in the current schema. Existing historical records are preserved.
+
+Collectors that fail or report degraded coverage produce `partial`, with diagnostics, rather than a clean `done`. Review coverage and raw evidence before treating an empty result as meaningful. Cloud storage candidates outside explicit scope are skipped and counted.
+
+## Evidence bundle (added for engagement handoff)
+
+```text
+python -m app.evidence --project PROJECT --scan 1 --output evidence-1.zip
+python -m app.evidence --verify evidence-1.zip
+```
+
+The bundle contains the selected scan's findings, playbook check results, collector checkpoints, saved settings and execution-time Python/source fingerprints. It uses a consistent DB snapshot, refuses to overwrite archives, and provides SHA-256 verification. It does not execute probes. Raw findings can include sensitive engagement data; inspect before sharing. Hashes detect corruption, not authorship. Legacy scans lack execution-time provenance; fuzz-only scans may have no collector checkpoints. These absences are explicit.
+
+## Encoder toolbox (manual + scan-time decoding)
+
+```text
+python -m app.encoder --list
+python -m app.encoder --codec base64 --decode "RlVaWg=="
+```
+
+The dashboard page `/tools/encoder` (form) and `POST /api/encode` (JSON
+`{codec, direction, text, key}`) expose the same pure-local codecs: URL,
+form, double-URL, HTML entities, base64, base64url, hex, ROT13, unicode
+escapes, UTF-16LE+base64 (PowerShell `-EncodedCommand` style), gzip+base64
+and single-byte XOR (hex output, needs a key). JWT is decode/inspect-only;
+nothing here mints tokens or strips signatures. Inputs over 200,000 chars
+are refused. The same decoders run inside scans: the JS secret scan also
+matches over bounded decode variants (whole-body layers plus individually
+decoded base64/hex blobs), and the JWT check helpers share the
+implementation — decoding is inspection, never execution.
+
+## Free model options (optional, ingestion-first)
+
+The two LLM features (write-up ingestion + AI chat) share one config and
+work against any OpenAI-compatible endpoint — no code change needed:
+
+```powershell
+$env:LLM_API_BASE = "http://localhost:11434/v1"  # free local Ollama (private, recommended)
+$env:LLM_MODEL = "llama3.1"
+# or OpenRouter :free / Google AI Studio / Groq free plan — same vars, key required
+$env:LLM_API_BASE = "https://openrouter.ai/api/v1"
+$env:LLM_API_KEY = "<key>"
+$env:LLM_MODEL = "<a :free model id>"
+```
+
+Terms confirmed 2026-10-16 (re-verify live — they change): OpenRouter
+`:free` = 20 req/min + 50 req/day (1,000/day after $10 credits, key, no
+card); Google AI Studio = real free tier, per-model limits shown live
+in its console; Groq = free plan with per-model limits on its console
+page. Cerebras deliberately omitted (trial credit only, per official
+docs). Privacy rule: ingestion sends only your pasted public write-up
+text, so external free tiers are fine for it; the Chat reads real
+engagement data, so pointing Chat outward stays your explicit decision.
+Chat also needs a function-calling-capable model; plain ingestion works
+on any chat model.
+
+## Maintain and verify
+
+```text
+python scripts/update_docs.py
+python scripts/check.py
+```
+
+The check command rejects stale generated docs, runs the regression suite with local fixtures and compiles every Jinja template. Tests disable scheduling and use temporary project databases in `.test-work`; they do not scan remote targets. Every AI/code change must update the architecture guide if needed, update `PROGRESS.md`, regenerate indexes and run checks. Documentation updates are tied to code changes, not a background timer.
+
+Adapters for external tools are not certified by mocked tests. Verify installed versions and behavior on a local or explicitly authorized lab before relying on a production engagement. The current verification did not run hakrawler, katana, ffuf, nuclei, gato or noseyparker binaries.

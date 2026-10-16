@@ -17,6 +17,7 @@ import json
 import logging
 import re
 import urllib.request
+from app.scope import urlopen as target_urlopen
 from pathlib import Path
 
 from app import db, scope
@@ -64,7 +65,7 @@ def run(project: Project, workdir: Path) -> list[Finding]:
                 f"{scheme}://{host}/",
                 headers={"User-Agent": "Mozilla/5.0 (Udjat screenshot)"})
             try:
-                with urllib.request.urlopen(req, timeout=12):
+                with target_urlopen(req, timeout=12):
                     base = f"{scheme}://{host}"
                     break
             except (OSError, ValueError, TimeoutError):

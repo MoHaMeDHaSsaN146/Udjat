@@ -121,7 +121,22 @@ SECRET_PATTERNS: list[tuple[str, re.Pattern]] = [
     ("aws_access_key", re.compile(r"\bAKIA[0-9A-Z]{16}\b")),
     ("github_token", re.compile(r"\b(?:ghp|gho|ghu|ghs|ghr|github_pat)_[A-Za-z0-9_]{20,}\b")),
     ("google_api_key", re.compile(r"\bAIza[0-9A-Za-z_-]{35}\b")),
+    ("stripe_key", re.compile(r"\b(?:sk_live|pk_live)_[0-9A-Za-z]{16,}\b")),
     ("slack_token", re.compile(r"\bxox[baprs]-[0-9A-Za-z-]{10,}\b")),
+    ("jwt", re.compile(r"\beyJ[A-Za-z0-9_-]*\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+")),
+    # Phase 14.1: beyond the AKIA-prefix check — key=value style secret keys,
+    # provider token formats, and the GCP service-account JSON shape.
+    ("aws_secret_key", re.compile(
+        r'''(?i)\baws_secret(?:_access)?_key\b["']?\s*[:=]\s*["']?([A-Za-z0-9/+=]{40})["']?''')),
+    ("gcp_service_account", re.compile(
+        r'''"type"\s*:\s*"service_account"''')),
+    ("sendgrid_key", re.compile(r"\bSG\.[A-Za-z0-9_-]{22,}\b")),
+    ("twilio_sid", re.compile(r"\bAC[0-9a-f]{32}\b")),
+    ("twilio_auth", re.compile(r"\bSK[0-9a-f]{32}\b")),
+    ("discord_token", re.compile(r"\b[mM][A-Za-z\d]{23}\.[\w-]{6}\.[\w-]{27}\b")),
+    ("telegram_token", re.compile(r"\b\d{8,10}:AA[0-9A-Za-z_-]{33}\b")),
+    ("openai_key", re.compile(r"\bsk-(?:proj-)?[A-Za-z0-9]{20,}\b")),
+    ("npm_token", re.compile(r"\bnpm_[A-Za-z0-9]{36}\b")),
     ("private_key", re.compile(r"-----BEGIN (?:RSA )?PRIVATE KEY-----")),
     ("generic_secret", re.compile(
         r"\b(?:api[_-]?key|api[_-]?secret|secret[_-]?key|access[_-]?token)\b"
@@ -142,16 +157,32 @@ class Secret:
 def extract_secrets(text: str) -> list[Secret]:
     found: list[Secret] = []
     seen: set[str] = set()
-    for label, rx in SECRET_PATTERNS:
-        for m in rx.finditer(text):
-            val = m.group(1) if m.lastindex else m.group(0)
-            if any(p.search(val) for p in _PLACEHOLDER_RES):
-                continue
-            if val in seen:
-                continue
-            seen.add(val)
-            preview = (val[:4] + "…" + val[-2:]) if len(val) > 8 else val[:8]
-            found.append(Secret(label, preview))
+    bodies = [text or ""]
+    try:
+        # One encoding layer must not hide a secret from the scan: also match
+        # over bounded decode variants (URL/HTML/base64/... of the whole body)
+        # plus individually-decoded blobs embedded in surrounding code
+        # (e.g. var k="Z2hw..."). Capped inside app.encoder; decoding is
+        # inspection, not execution.
+        from app import encoder
+        if text and len(text) <= encoder.MAX_INPUT_CHARS:
+            bodies = encoder.decoded_variants(text)
+            for blob in encoder.embedded_decodes(text):
+                if blob not in bodies and len(bodies) < encoder.MAX_VARIANTS + 20:
+                    bodies.append(blob)
+    except (ValueError, UnicodeError):
+        bodies = [text or ""]
+    for body in bodies:
+        for label, rx in SECRET_PATTERNS:
+            for m in rx.finditer(body):
+                val = m.group(1) if m.lastindex else m.group(0)
+                if any(p.search(val) for p in _PLACEHOLDER_RES):
+                    continue
+                if val in seen:
+                    continue
+                seen.add(val)
+                preview = (val[:4] + "…" + val[-2:]) if len(val) > 8 else val[:8]
+                found.append(Secret(label, preview))
     return found
 
 

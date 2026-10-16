@@ -14,12 +14,22 @@
 <label>Trigger indicator:<br><textarea name="indicator" rows="2" cols="80" required>{{ vals.indicator }}</textarea></label><br>
 <label>Trigger context:<br><input name="context" value="{{ vals.context }}" size="80"></label><br>
 <label>Technique:<br><textarea name="technique" rows="3" cols="80">{{ vals.technique }}</textarea></label><br>
+<label>Steps (ordered, one per line — shown instead of Technique when present):<br><textarea name="steps" rows="4" cols="80">{{ vals.steps }}</textarea></label><br>
+<label>Verify as TRUE positive when:<br><textarea name="verify_tp" rows="2" cols="80">{{ vals.verify_tp }}</textarea></label><br>
+<label>Dismiss as FALSE positive when:<br><textarea name="verify_fp" rows="2" cols="80">{{ vals.verify_fp }}</textarea></label><br>
+<label>Applies to tech (comma separated, blank = any): <input name="applies_tech" value="{{ vals.applies_tech }}" size="60"></label><br>
+<label>Applies to finding kinds (comma separated, blank = any): <input name="applies_kind" value="{{ vals.applies_kind }}" size="60"></label><br>
+<label>Exclude triggers (one per line — suppresses the match):<br><textarea name="exclude" rows="2" cols="80">{{ vals.exclude }}</textarea></label><br>
+<label>References (one URL per line):<br><textarea name="references" rows="2" cols="80">{{ vals.references }}</textarea></label><br>
+<label>Tier: <select name="tier">
+{% for t in ["draft","tested","trusted"] %}<option value="{{ t }}" {% if vals.tier == t %}selected{% endif %}>{{ t }}</option>{% endfor %}</select></label>
+<span class="muted">draft = machine-generated, ranked lower, never auto-approved</span><br>
 <label>Tool hint:<br><input name="tool_hint" value="{{ vals.tool_hint }}" size="80"></label><br>
 <label>Confidence: <select name="confidence">
 {% for c in ["low","medium","high"] %}<option value="{{ c }}" {% if vals.confidence == c %}selected{% endif %}>{{ c }}</option>{% endfor %}</select></label>
 <label>Severity: <select name="severity">
 {% for s in ["info","low","medium","high","critical"] %}<option value="{{ s }}" {% if vals.severity == s %}selected{% endif %}>{{ s }}</option>{% endfor %}</select></label><br>
-<label><input type="checkbox" name="auto_try" {% if vals.auto_try %}checked{% endif %}> auto_try (default off — only you flip this, deliberately)</label><br>
+<label><input type="checkbox" name="auto_try" {% if vals.auto_try %}checked{% endif %}> auto_try metadata (automatic execution is not supported; explicit approval remains required)</label><br>
 <label><input type="checkbox" name="requires_second_confirmation" {% if vals.requires_second_confirmation %}checked{% endif %}> requires_second_confirmation (ONLY for credential-related playbooks — adds a separate "are you sure" step at Approve time)</label><br>
 <label>Source: <input name="source" value="{{ vals.source }}" size="60"></label><br>
 <label>Notes:<br><textarea name="notes" rows="3" cols="80">{{ vals.notes }}</textarea></label><br>

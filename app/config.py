@@ -8,6 +8,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 PROJECTS_DIR = ROOT / "projects"
 PLAYBOOKS_DIR = ROOT / "playbooks"
+# 16.1: machine-generated drafts live here (global, like playbooks/).
+# Machine-owned: miners/extractor may overwrite; operator edits belong in
+# playbooks/ via save/promote. NOT auto-created (missing dir = no drafts).
+PLAYBOOKS_DRAFTS_DIR = ROOT / "playbooks_drafts"
 WATCHLIST_DIR = ROOT / "watchlist"
 WORDLISTS_DIR = ROOT / "wordlists"
 
