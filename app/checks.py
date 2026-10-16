@@ -170,7 +170,11 @@ def _http(
                 ctx = current.get()
                 if not ctx:
                     raise PermissionError("missing test scope context")
-                scope.check_or_raise(newurl, ctx["project"].project_dir)
+                try:
+                    scope.check_or_raise(newurl, ctx["project"].project_dir)
+                except (PermissionError, ValueError):
+                    fp.close()
+                    raise
                 return super().redirect_request(req, fp, code, msg, headers, newurl)
         opener = urllib.request.build_opener(ScopedRedirect(), *budget_handlers())
     else:
@@ -472,7 +476,7 @@ def check_otp_rate_limit(finding: dict, inputs: dict, project: Project) -> Check
                            finding["hostname"], _now())
     try:
         parts = urllib.parse.urlsplit(url)
-        scope.check_or_raise(parts.hostname or "", project.project_dir)
+        scope.check_or_raise(url, project.project_dir)
     except PermissionError as exc:
         return CheckResult("error", f"scope refusal: {exc}", "", finding["hostname"], _now())
     except ValueError as exc:
@@ -542,7 +546,7 @@ def check_timing_user_enum(finding: dict, inputs: dict, project: Project) -> Che
                            "", finding["hostname"], _now())
     try:
         parts = urllib.parse.urlsplit(url)
-        scope.check_or_raise(parts.hostname or "", project.project_dir)
+        scope.check_or_raise(url, project.project_dir)
     except PermissionError as exc:
         return CheckResult("error", f"scope refusal: {exc}", "", finding["hostname"], _now())
     except ValueError as exc:
@@ -593,7 +597,7 @@ def check_oauth_redirect(finding: dict, inputs: dict, project: Project) -> Check
                            finding["hostname"], _now())
     try:
         parts = urllib.parse.urlsplit(url)
-        scope.check_or_raise(parts.hostname or "", project.project_dir)
+        scope.check_or_raise(url, project.project_dir)
     except PermissionError as exc:
         return CheckResult("error", f"scope refusal: {exc}", "", finding["hostname"], _now())
     except ValueError as exc:
@@ -659,7 +663,7 @@ def check_session_fixation(finding: dict, inputs: dict, project: Project) -> Che
                            "", finding["hostname"], _now())
     try:
         parts = urllib.parse.urlsplit(url)
-        scope.check_or_raise(parts.hostname or "", project.project_dir)
+        scope.check_or_raise(url, project.project_dir)
     except PermissionError as exc:
         return CheckResult("error", f"scope refusal: {exc}", "", finding["hostname"], _now())
     except ValueError as exc:
@@ -768,7 +772,7 @@ def fetch_form_state(url: str, project: Project,
     parts = urllib.parse.urlsplit((url or "").strip())
     if parts.scheme not in ("http", "https") or not parts.hostname:
         return {}, {}
-    scope.check_or_raise(parts.hostname, project.project_dir)
+    scope.check_or_raise(url, project.project_dir)
     req = urllib.request.Request(url, headers={"User-Agent": UA})
     try:
         with _urlopen(req, timeout=timeout) as resp:
@@ -844,7 +848,7 @@ def check_password_spray(finding: dict, inputs: dict, project: Project) -> Check
                            "", finding["hostname"], _now())
     try:
         parts = urllib.parse.urlsplit(url)
-        scope.check_or_raise(parts.hostname or "", project.project_dir)
+        scope.check_or_raise(url, project.project_dir)
     except PermissionError as exc:
         return CheckResult("error", f"scope refusal: {exc}", "", finding["hostname"], _now())
     except ValueError as exc:
@@ -945,7 +949,7 @@ def _checked_host(url: str, project: Project, finding_host: str) -> str:
     parts = urllib.parse.urlsplit((url or "").strip())
     if parts.scheme not in ("http", "https") or not parts.hostname:
         raise ValueError("URL must be absolute http(s)")
-    scope.check_or_raise(parts.hostname, project.project_dir)
+    scope.check_or_raise(url, project.project_dir)
     return parts.hostname
 
 
@@ -1575,7 +1579,7 @@ def run_check(
                for k in ("token", "password", "cookie") if inputs.get(k)]
     # Preserve pre-login cookies only as names in evidence (values redacted).
     try:
-        scope.check_or_raise(target, project.project_dir)
+        scope.check_or_raise(str(inputs.get("url") or target), project.project_dir)
     except PermissionError as exc:
         log.warning("check refused (out of scope): %s", exc)
         result = CheckResult("error", f"scope refusal — active test blocked: {exc}",

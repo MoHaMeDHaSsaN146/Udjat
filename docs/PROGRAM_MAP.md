@@ -107,3 +107,7 @@ CIDR مدعوم في قواعد scope، لكن هدف scan يجب أن يكون 
 ## Shared request transport (Phase 17 decision 1)
 
 app/budget.py coordinates SQLite token buckets across threads/processes and persists cooldowns and redacted audit. app/budget_http.py enforces each HTTP exchange/redirect; app/budget_io.py wraps DNS messages and TCP/TLS probe lifetimes. WAF signatures: app/data/waf_signals.json. System exposes status and host caps. Unsupported subprocess network adapters/AXFR are explicitly blocked; docs/REQUEST_BUDGET.md records coverage. Python fuzzing uses the same budget. Later Phase 17 decisions remain pending.
+
+## URL scope and offline program imports
+
+app/scope.py validates the entire policy and applies deny-first host/URL/path rules; writes replace .scope atomically. app/scope_import.py parses offline HackerOne structured-scope JSON and explicitly mapped CSV without network. templates/scope_import.html previews rules and requires confirmation; unresolved eligibility/instructions block activation. Legacy bare-host/CIDR rules retain all-service compatibility; path/URL rules constrain scheme/port/path. Run context validates and snapshots policy; resume rejects changed policy.

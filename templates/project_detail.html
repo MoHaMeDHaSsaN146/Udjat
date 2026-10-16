@@ -8,6 +8,7 @@ tech <b>{{ counts.tech_stack }}</b> · findings <b>{{ counts.findings }}</b> ·
 <a href="/projects/{{ project_name }}/suggestions">suggestions ({{ suggested }})</a>
 </div>
 <div class="card">
+<p><a href="/projects/{{ project_name }}/scope/import">Review or import scope policy</a></p>
 <h3>Scope <span class="muted">(.scope — active tests are refused outside it)</span></h3>
 <pre>{% for l in scope_lines %}{{ l }}
 {% else %}(empty — passive recon only){% endfor %}</pre>

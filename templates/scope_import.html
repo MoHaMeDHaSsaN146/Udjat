@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %} — Scope import{% endblock %}
+{% block body %}
+<h1>Scope policy — {{ project_name }}</h1>
+<p>Preview first, then replace the policy. Import is offline and sends no target requests.
+Exclusions win over matching allow rules. Existing runs keep their original scope snapshot.</p>
+{% if error %}<p style="color:var(--red)">{{ error }}</p>{% endif %}
+<form method="post">
+<label>Format <select name="format">
+{% for value in ['rules','hackerone','bugcrowd_csv'] %}
+<option value="{{ value }}" {% if format == value %}selected{% endif %}>{{ value }}</option>
+{% endfor %}</select></label>
+<label>Policy or exported source<textarea name="source" rows="14" required>{{ source }}</textarea></label>
+<p>Rules: example.com/app (exact path), example.com/api/* (prefix), !staging.example.com (exclude),
+https://example.com:8443/app (scheme and port).
+Legacy bare domain rules include subdomains and all ports; use =host for an exact hostname.</p>
+<label>CSV column mapping (JSON)<textarea name="mapping" rows="3">{{ mapping }}</textarea></label>
+<p>Required CSV fields: asset, type, in_scope. Optional: bounty, instructions.
+Supported asset types: DOMAIN, WILDCARD, URL, CIDR, IP_ADDRESS.</p>
+<label>Row resolutions (JSON)<textarea name="resolutions" rows="3">{{ resolutions }}</textarea></label>
+<p>Missing eligibility needs a row's explicit in_scope boolean. Nonempty instructions require
+instructions_reviewed=true after you encode their restrictions into the source policy.
+A bounty flag never grants testing permission.</p>
+<button name="action" value="preview">Preview policy</button>
+{% if plan %}
+<h2>Preview</h2>
+<pre>{{ plan.rules|join('\n') }}</pre>
+{% for message in plan.pending %}<p>{{ message }}</p>{% endfor %}
+{% if plan.ready %}
+<input type="hidden" name="digest" value="{{ plan.digest }}">
+<label><input type="checkbox" name="confirm"> I reviewed this policy and authorize replacing the current scope</label>
+<button name="action" value="apply">Replace policy</button>
+{% endif %}
+{% endif %}
+</form>
+{% endblock %}
+

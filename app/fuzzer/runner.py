@@ -529,7 +529,7 @@ def start_job(project, target_url: str, mode: str,
     host = parts.hostname.lower()
     # Hard Rule 1 — before anything is sent, and logged on refusal.
     try:
-        scope.check_or_raise(host, project.project_dir)
+        scope.check_or_raise(target_url, project.project_dir)
     except PermissionError as exc:
         log.warning("fuzz job refused (out of scope): %s", exc)
         raise
@@ -974,7 +974,7 @@ def run_job(project, job_id: int, on_event=None):
         scan_id = db.create_scan(project.db_path) if owned else parent['scan_id']
         with run_context(project, scan_id, parent['scope'] if not owned else None):
             try:
-                scope.check_or_raise(target_host(job['target']), project.project_dir)
+                scope.check_or_raise(job['target'], project.project_dir)
                 result = _run_job(project, job_id, on_event)
             except (OSError, ValueError, RuntimeError) as exc:
                 db.finish_fuzz_job(project.db_path, job_id, 'failed', 'none', 0, 0)

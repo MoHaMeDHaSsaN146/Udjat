@@ -62,7 +62,7 @@ def _python(host, project):
     """Breadth-first crawl including sitemap locs; depth 2, pages 40, 5 req/s."""
     from app.fuzzer.runner import RateLimiter
     limiter = RateLimiter(5)
-    queue = [(f'https://{host}{p}', 0) for p in ('/', '/robots.txt', '/sitemap.xml')]
+    queue = [(url, 0) for url in scope.seed_urls(host, project.project_dir)]
     seen, found = set(), set()
     for url, depth in queue:
         if len(seen) >= MAX_PAGES:

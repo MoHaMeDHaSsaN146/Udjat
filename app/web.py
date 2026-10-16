@@ -456,6 +456,44 @@ def create_app() -> FastAPI:
             "schedule": scheduler.get_schedule(project.db_path),
         })
 
+    @app.get("/projects/{name}/scope/import", response_class=HTMLResponse)
+    def scope_import_form(request: Request, name: str):
+        project = get_project_or_404(name)
+        return templates.TemplateResponse(request, "scope_import.html", {
+            "request":request,"project_name":name,"source":"\n".join(scope.load_scope_lines(project.project_dir)),
+            "format":"rules","mapping":"{}","resolutions":"{}","plan":None,"error":""})
+
+    @app.post("/projects/{name}/scope/import", response_class=HTMLResponse)
+    async def scope_import_submit(request: Request, name: str):
+        import json
+        from app import scope_import
+        from app.runtime import project_lock
+        project = get_project_or_404(name)
+        form = await request.form()
+        source = str(form.get("source",""))
+        format_name = str(form.get("format","rules"))
+        mapping_text = str(form.get("mapping","{}"))
+        resolution_text = str(form.get("resolutions","{}"))
+        plan, error, status = None, "", 200
+        try:
+            mapping, resolutions = json.loads(mapping_text), json.loads(resolution_text)
+            if not isinstance(mapping,dict) or not isinstance(resolutions,dict):
+                raise ValueError("mapping and resolutions must be JSON objects")
+            plan = scope_import.preview(source,format_name,mapping,resolutions,
+                                        scope.load_scope_lines(project.project_dir))
+            if form.get("action") == "apply":
+                if str(form.get("digest","")) != plan["digest"]:
+                    raise ValueError("preview changed or missing; preview again before applying")
+                with project_lock(project.project_dir):
+                    scope_import.apply(project.project_dir,plan,form.get("confirm")=="on")
+                return RedirectResponse(f"/projects/{name}",status_code=303)
+        except (ValueError, TypeError, KeyError) as exc:
+            error, status = str(exc), 400
+        return templates.TemplateResponse(request, "scope_import.html", {
+            "request":request,"project_name":name,"source":source,"format":format_name,
+            "mapping":mapping_text,"resolutions":resolution_text,"plan":plan,"error":error},
+            status_code=status)
+
     @app.post("/projects/{name}/schedule")
     def set_project_schedule(name: str, schedule: str = Form("")):
         from app import scheduler

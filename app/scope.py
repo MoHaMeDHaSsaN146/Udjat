@@ -1,75 +1,213 @@
-"""Scope parsing and redirect-safe target HTTP. Bare domains include children; =host is exact."""
+"""Validated deny-first host/URL policy and redirect-safe target HTTP."""
 from __future__ import annotations
+from dataclasses import dataclass
+from functools import lru_cache
 import ipaddress
+import os
+from pathlib import Path
+import re
+import tempfile
 import urllib.parse
 import urllib.request
-from pathlib import Path
+
 
 def target_host(target: str) -> str:
     value = target.strip()
     if '://' in value:
         parts = urllib.parse.urlsplit(value)
-        if parts.scheme not in ('http', 'https') or parts.username or parts.password:
+        if parts.scheme not in ('http', 'https') or parts.username is not None or parts.password is not None:
             raise ValueError('target must be http(s), without credentials')
         value = parts.hostname or ''
     else:
         try:
             return str(ipaddress.ip_address(value.strip('[]')))
         except ValueError:
-            value = urllib.parse.urlsplit('//' + value).hostname or ''
+            parts = urllib.parse.urlsplit('//' + value)
+            if parts.username is not None or parts.password is not None:
+                raise ValueError('credentials are not a target host')
+            value = parts.hostname or ''
     if not value:
         raise ValueError('empty target host')
     try:
         return str(ipaddress.ip_address(value))
     except ValueError:
-        return value.rstrip('.').encode('idna').decode('ascii').lower()
+        host = value.rstrip('.').encode('idna').decode('ascii').lower()
+        if len(host) > 253 or any(not re.fullmatch(r'[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?', label)
+                                  for label in host.split('.')):
+            raise ValueError('invalid target hostname')
+        return host
+
+
+def normalized_path(path):
+    """Reject ambiguous decoding rather than widening a permission."""
+    if re.search(r'%(?![a-fA-F0-9]{2})', path):
+        raise ValueError('invalid percent escape in path')
+    decoded = path
+    for _ in range(4):
+        if re.search(r'%(?:2f|5c|00)', decoded, re.I):
+            raise ValueError('encoded separator/control in path')
+        next_value = urllib.parse.unquote(decoded, errors='strict')
+        if next_value == decoded:
+            break
+        decoded = next_value
+    if '%' in decoded or '\\' in decoded or any(ord(c) < 32 or ord(c) == 127 for c in decoded):
+        raise ValueError('ambiguous or control character in path')
+    if any(segment in ('.', '..') for segment in decoded.split('/')):
+        raise ValueError('dot segments are not permitted in scope paths')
+    return decoded or '/'
+
+
+@dataclass(frozen=True)
+class Rule:
+    deny: bool
+    host: str = ''
+    network: object = None
+    wildcard: bool = False
+    children: bool = False
+    scheme: str = ''
+    port: int | None = None
+    path: str | None = None
+    prefix: bool = False
+    universal: bool = False
+
+    def matches(self, target):
+        parts = urllib.parse.urlsplit(target if '://' in target else '//'+target)
+        host = target_host(target)
+        if parts.scheme and parts.scheme not in ('http', 'https'):
+            return False
+        if parts.username is not None or parts.password is not None:
+            return False
+        path = normalized_path(parts.path)
+        if self.universal:
+            return True
+        if self.network is not None:
+            try:
+                return ipaddress.ip_address(host) in self.network
+            except ValueError:
+                return False
+        same = host == self.host
+        child = host.endswith('.'+self.host)
+        if not ((same and not self.wildcard) or (child and (self.children or self.wildcard))):
+            return False
+        if self.scheme and parts.scheme != self.scheme:
+            return False
+        if self.path is not None or self.scheme or self.port is not None:
+            if parts.scheme not in ('http','https'):
+                return False
+            actual_port = parts.port or (443 if parts.scheme == 'https' else 80)
+            expected_port = self.port or (443 if parts.scheme == 'https' else 80)
+            if actual_port != expected_port:
+                return False
+        if self.path is not None:
+            return path.startswith(self.path) if self.prefix else path == self.path
+        # Legacy bare host/CIDR rules retain their existing all-services meaning.
+        return True
+
+
+@lru_cache(maxsize=2048)
+def parse_rule(raw):
+    value = raw.strip()
+    if not value or any(c.isspace() for c in value):
+        raise ValueError('empty rule or embedded whitespace')
+    deny = value.startswith('!')
+    value = value[1:] if deny else value
+    if value == '*':
+        return Rule(deny, universal=True)
+    exact, wildcard = value.startswith('='), value.startswith('*.')
+    value = value[1:] if exact else value[2:] if wildcard else value
+    if '/' in value and '://' not in value:
+        try:
+            network = ipaddress.ip_network(value, strict=False)
+        except ValueError:
+            network = None
+        if network is not None:
+            if exact or wildcard:
+                raise ValueError('CIDR cannot have exact/wildcard prefix')
+            return Rule(deny, network=network)
+    try:
+        literal = ipaddress.ip_address(value.strip('[]'))
+    except ValueError:
+        literal = None
+    if literal is not None:
+        if wildcard:
+            raise ValueError('IP address cannot have wildcard')
+        return Rule(deny,host=str(literal))
+    has_scheme = '://' in value
+    parts = urllib.parse.urlsplit(value if has_scheme else '//'+value)
+    if has_scheme and parts.scheme not in ('http','https'):
+        raise ValueError('only HTTP and HTTPS URL rules are supported')
+    if parts.username is not None or parts.password is not None or parts.query or parts.fragment:
+        raise ValueError('scope rules cannot contain credentials, query or fragment')
+    host = target_host(value)
+    port = parts.port  # validates malformed/out-of-range ports
+    if port == 0:
+        raise ValueError('port zero is not supported')
+    path = parts.path or None
+    prefix = bool(path and path.endswith('/*'))
+    if path:
+        path = normalized_path(path[:-1] if prefix else path)
+    if '*' in (path or '') or '*' in host:
+        raise ValueError('only host wildcard and terminal path /* are supported')
+    scheme = parts.scheme if has_scheme else ''
+    if scheme and port is None:
+        port = 443 if scheme == 'https' else 80
+    return Rule(deny, host, wildcard=wildcard,
+                children=not exact and not has_scheme and path is None and port is None,
+                scheme=scheme, port=port, path=path, prefix=prefix)
+
+
+def validate_lines(lines: list[str]) -> list[str]:
+    validated = []
+    if len(lines) > 10000:
+        raise ValueError('scope exceeds 10000 rules')
+    for number, raw in enumerate(lines,1):
+        value = raw.strip()
+        if not value or value.startswith('#'):
+            continue
+        try:
+            parse_rule(value)
+        except (ValueError, UnicodeError) as exc:
+            raise ValueError(f'scope line {number}: {exc}') from exc
+        if value not in validated:
+            validated.append(value)
+    return validated
+
 
 def load_scope_lines(project_dir: Path) -> list[str]:
     path = project_dir / '.scope'
-    return [line.strip() for line in path.read_text(encoding='utf-8').splitlines()
-            if line.strip() and not line.lstrip().startswith('#')] if path.exists() else []
+    if not path.exists():
+        return []
+    if path.stat().st_size > 2*1024*1024:
+        raise ValueError('scope file exceeds 2 MiB')
+    return validate_lines(path.read_text(encoding='utf-8').splitlines())
 
-def validate_lines(lines: list[str]) -> list[str]:
-    for line in lines:
-        if line == '*':
-            continue
-        value = line.removeprefix('=').removeprefix('*.')
-        if '/' in value and '://' not in value:
-            ipaddress.ip_network(value, strict=False)
-        else:
-            target_host(value)
-    return list(dict.fromkeys(lines))
 
-def write_scope(project_dir: Path, lines: list[str]) -> None:
-    (project_dir / '.scope').write_text('\n'.join(validate_lines(lines)) + '\n', encoding='utf-8')
+def write_scope(project_dir: Path, lines: list[str], metadata=None) -> None:
+    validated = validate_lines(lines)
+    text = '\n'.join(validated)+'\n'
+    if metadata is not None:
+        import json
+        text = '# import metadata: '+json.dumps(metadata,ensure_ascii=True)+'\n'+text
+    fd, name = tempfile.mkstemp(prefix='.scope-', dir=project_dir)
+    try:
+        with os.fdopen(fd,'w',encoding='utf-8') as handle:
+            handle.write(text)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(name,project_dir/'.scope')
+    finally:
+        if os.path.exists(name):
+            os.unlink(name)
+
 
 def is_in_scope(target: str, scope_lines: list[str]) -> bool:
     try:
-        host = target_host(target)
-    except ValueError:
+        rules = [parse_rule(line) for line in validate_lines(list(scope_lines))]
+        matching = [rule for rule in rules if rule.matches(target)]
+        return bool(matching) and not any(rule.deny for rule in matching)
+    except (ValueError, UnicodeError):
         return False
-    for raw in scope_lines:
-        value = raw.strip()
-        if value == '*':
-            return True
-        exact, wildcard = value.startswith('='), value.startswith('*.')
-        value = value.removeprefix('=').removeprefix('*.')
-        try:
-            if '/' in value and '://' not in value:
-                if ipaddress.ip_address(host) in ipaddress.ip_network(value, strict=False):
-                    return True
-                continue
-            allowed = target_host(value)
-            if host == allowed and not wildcard:
-                return True
-            try:
-                ipaddress.ip_address(allowed)
-            except ValueError:
-                if not exact and host.endswith('.' + allowed):
-                    return True
-        except ValueError:
-            continue
-    return False
+
 
 def check_or_raise(target: str, project_dir: Path) -> None:
     from app.runtime import current
@@ -78,11 +216,48 @@ def check_or_raise(target: str, project_dir: Path) -> None:
     if not is_in_scope(target, lines):
         raise PermissionError(f'target {target!r} is NOT in scope; active request refused')
 
+
+def host_is_candidate(host, lines):
+    """Discovery filter only: never use this helper to authorize a request."""
+    for line in validate_lines(list(lines)):
+        rule = parse_rule(line)
+        if rule.deny:
+            continue
+        if rule.universal or rule.network is not None:
+            if rule.matches(host):
+                return True
+        elif host == rule.host or ((rule.children or rule.wildcard) and host.endswith('.'+rule.host)):
+            return True
+    return False
+
+
+def seed_urls(host, project_dir):
+    """Return concrete allowed crawl starts, preserving path/port restrictions."""
+    from app.runtime import current
+    ctx = current.get()
+    lines = ctx['scope'] if ctx and ctx['project'].project_dir == project_dir else load_scope_lines(project_dir)
+    urls=[]
+    for line in validate_lines(list(lines)):
+        rule=parse_rule(line)
+        if rule.deny or not host_is_candidate(host,[line]):
+            continue
+        for scheme in ([rule.scheme] if rule.scheme else ['https','http']):
+            authority='['+host+']' if ':' in host else host
+            if rule.port is not None:
+                authority += ':'+str(rule.port)
+            paths=[rule.path] if rule.path is not None else ['/','/robots.txt','/sitemap.xml']
+            for path in paths:
+                url=f'{scheme}://{authority}{path}'
+                if is_in_scope(url,lines) and url not in urls:
+                    urls.append(url)
+    return urls
+
+
 def urlopen(url, *args, **kwargs):
     """Validate the destination before the first request and each redirect.
 
     Optional proxy="http(s)://host:port" (no credentials) routes the request
-    through a local inspection proxy (e.g. Burp) for manual review — the
+    through a local inspection proxy (e.g. Burp) for manual review â€” the
     DESTINATION is still scope-checked exactly as without a proxy.
     """
     from app.runtime import current
@@ -93,7 +268,11 @@ def urlopen(url, *args, **kwargs):
     check_or_raise(address, ctx['project'].project_dir)
     class ScopedRedirect(urllib.request.HTTPRedirectHandler):
         def redirect_request(self, req, fp, code, msg, headers, newurl):
-            check_or_raise(newurl, ctx['project'].project_dir)
+            try:
+                check_or_raise(newurl, ctx['project'].project_dir)
+            except (PermissionError, ValueError):
+                fp.close()
+                raise
             return super().redirect_request(req, fp, code, msg, headers, newurl)
     from app.budget_http import handlers as budget_handlers
     handlers = [ScopedRedirect(), *budget_handlers(kwargs.get("context"))]

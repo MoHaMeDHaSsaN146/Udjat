@@ -277,10 +277,10 @@ def list_hostnames(db_path: Path) -> list[str]:
     try:
         hosts = [r["hostname"] for r in conn.execute("SELECT hostname FROM hosts")]
         from app.runtime import current
-        from app.scope import is_in_scope
+        from app.scope import host_is_candidate
         ctx = current.get()
         if ctx and ctx["project"].db_path == db_path:
-            hosts = [h for h in hosts if is_in_scope(h, ctx["scope"])]
+            hosts = [h for h in hosts if host_is_candidate(h, ctx["scope"])]
         return hosts
     finally:
         conn.close()
