@@ -1283,6 +1283,41 @@ def create_app() -> FastAPI:
             "result": summary,
         }, headers={"Cache-Control": "no-store"})
 
+    @app.get("/projects/{name}/advanced", response_class=HTMLResponse)
+    def advanced_page(request: Request, name: str):
+        from app import advanced
+        project=get_project_or_404(name)
+        return templates.TemplateResponse(request,"advanced.html",{
+            "project_name":name,"history":advanced.history(project),"kinds":list(advanced.ENGINES),
+            "preview":None,"result":None},headers={"Cache-Control":"no-store"})
+
+    @app.post("/projects/{name}/advanced", response_class=HTMLResponse)
+    async def advanced_action(request: Request, name: str):
+        import json,uuid,asyncio
+        from app import advanced
+        project=get_project_or_404(name)
+        form=await request.form()
+        raw=str(form.get("inputs",""))
+        if len(raw.encode())>65536:
+            raise HTTPException(400,"inputs exceed 64 KiB")
+        try:
+            inputs=json.loads(raw)
+            if not isinstance(inputs,dict):
+                raise ValueError("inputs must be a JSON object")
+            kind=str(form.get("kind",""))
+            plan=advanced.preview(project,kind,inputs)
+            result=None
+            if form.get("confirm")=="on" and form.get("preview_digest")==plan["digest"]:
+                inputs.update(confirm="on",preview_digest=plan["digest"])
+                result=await asyncio.to_thread(advanced.run,project,kind,inputs,
+                    str(form.get("approved_by","operator")),str(form.get("job_id","")))
+            return templates.TemplateResponse(request,"advanced.html",{
+                "project_name":name,"history":advanced.history(project),"kinds":list(advanced.ENGINES),
+                "preview":None if result else plan,"result":result,"inputs":raw,"kind":kind,
+                "job_id":uuid.uuid4().hex},headers={"Cache-Control":"no-store"})
+        except (ValueError,PermissionError) as exc:
+            raise HTTPException(400,str(exc))
+
     # ---- Cross-project watchlist (Phase 5, global) ----
 
     @app.get("/watchlist", response_class=HTMLResponse)

@@ -127,3 +127,7 @@ app/scope.py validates the entire policy and applies deny-first host/URL/path ru
 ## OAST الاختياري
 
 `app/oast.py` يدير موافقة المشروع والتسجيل وcorrelation tokens وpolling وفك تشفير callbacks وتسجيل metadata منقحة. صفحة المشروع تربط بـ`oast.html`؛ لا polling خلفي ولا إرسال target request عند إنشاء token. الأسرار في الذاكرة فقط؛ بعد restart يلزم تسجيل جلسة جديدة. التفاصيل والقيود في `docs/OAST.md`، والاختبارات تستخدم خادمًا محليًا في lab_app.
+
+## الفحوصات المتقدمة — قرار 12 وما بعده
+
+`app/advanced.py` يوفر preview/confirmation وaudit jobs وunique execution events، مع واجهة `advanced.html` من صفحة المشروع. `app/race.py` يختبر single-use canary في namespaces مؤقتة فقط، بتجربة تسلسلية ثم مجموعتين متوازيتين وcleanup. `budget.py` يحجز المجموعة ذريًا و`budget_http.py` يستهلك التصريح مرة واحدة قبل الإرسال. تفاصيل عقد الـfixture والقيود في `docs/ADVANCED_CHECKS.md`.

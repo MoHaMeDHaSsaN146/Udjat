@@ -159,6 +159,74 @@ class Budget:
                 raise TimeoutError('shared request budget cooldown/capacity; request not sent')
             self.sleep(min(wait, .5))
 
+    def group_capacity(self, host, count):
+        """Read configured group limits; preview never changes a host budget."""
+        with self.transaction() as con:
+            state = self.state(con, host, self.clock())
+            if count > state['burst'] or count > state['inflight']:
+                raise ValueError('requested concurrency exceeds configured host burst/in-flight limits')
+            return {key: state[key] for key in ('base_rate','burst','inflight')}
+
+    def reserve_group(self, host, sources, context=None, max_wait=10):
+        """Atomically charge and reserve ALL permits, never a partial group."""
+        if not 1 <= len(sources) <= 10:
+            raise ValueError('reservation group must contain 1–10 requests')
+        start = self.clock()
+        while True:
+            now = self.clock()
+            with self.transaction() as con:
+                state = self.state(con,host,now)
+                count = len(sources)
+                if count > min(state['burst'],state['inflight']):
+                    raise ValueError('group exceeds host budget capacity; no automatic limit increase')
+                active = con.execute('SELECT COUNT(*) FROM permits WHERE host=?',(host,)).fetchone()[0]
+                state['tokens'] = min(state['burst'],state['tokens']+max(0,now-state['updated'])*state['rate'])
+                state['updated'] = now
+                cooling = state['retry_at']>now or state['circuit_until'] or state['half_open']
+                tokens=[]
+                if not cooling and active+count<=state['inflight'] and state['tokens']>=count:
+                    for source in sources:
+                        token=uuid.uuid4().hex
+                        metadata={**(context or {}),'_reserved':True,'_claimed':False,'_group_size':count,
+                                  '_owner':{'machine':socket.gethostname(),'pid':os.getpid()}}
+                        con.execute('INSERT INTO permits VALUES(?,?,?,?,?)',(token,host,source,now,json.dumps(metadata)))
+                        tokens.append(token)
+                    state['tokens']-=count
+                    self.event(con,host,'group_reserved',{'count':count})
+                self.save(con,host,state)
+            if tokens:
+                return tokens
+            if now-start>=max_wait:
+                raise TimeoutError('group budget unavailable; no race requests sent')
+            self.sleep(.05)
+
+    def claim_reserved(self, token, host, source):
+        """One-use transport claim, bound to owner, host and request profile."""
+        with self.transaction() as con:
+            row=con.execute('SELECT host,source,created,context FROM permits WHERE id=?',(token,)).fetchone()
+            if row is None or row[0]!=host or row[1]!=source:
+                raise PermissionError('invalid request reservation')
+            metadata=json.loads(row[3])
+            owner=metadata.get('_owner',{})
+            state=self.state(con,host,self.clock())
+            if (not metadata.get('_reserved') or metadata.get('_claimed') or
+                owner!={'machine':socket.gethostname(),'pid':os.getpid()} or self.clock()-row[2]>10 or
+                state['retry_at']>self.clock() or state['circuit_until'] or state['half_open'] or
+                metadata.get('_group_size',1)>min(state['burst'],state['inflight'])):
+                raise PermissionError('reservation expired, consumed, or blocked by current host budget')
+            metadata['_claimed']=True
+            con.execute('UPDATE permits SET context=? WHERE id=?',(json.dumps(metadata),token))
+
+    def cancel_reservations(self, tokens):
+        """Release unsent slots, without refunding tokens or inventing responses."""
+        with self.transaction() as con:
+            for token in tokens:
+                row=con.execute('SELECT host FROM permits WHERE id=?',(token,)).fetchone()
+                if row:
+                    con.execute('DELETE FROM permits WHERE id=?',(token,))
+                    self.event(con,row[0],'reservation_released',{'permit':token})
+
+
     def finish(self, token, status=None, headers=None, body=b'', error=False):
         now = self.clock()
         with self.transaction() as con:

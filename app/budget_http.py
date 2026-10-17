@@ -1,5 +1,8 @@
 """Enforce the shared budget on every urllib HTTP exchange including redirects."""
 import io
+from contextvars import ContextVar
+
+reserved_request = ContextVar("udjat_reserved_request", default=None)
 import urllib.request
 import urllib.response
 
@@ -34,10 +37,17 @@ class BudgetTransport:
                     raise PermissionError('per-job request cap exhausted before sending')
                 ctx['request_count'] = ctx.get('request_count', 0) + 1
         budget = Budget()
-        token = budget.acquire(host, source, {'project': ctx['project'].name, 'scan_id': ctx['scan_id']} if ctx else {'provider': True})
+        reservation = reserved_request.get() if self.provider_host is None else None
+        if reservation:
+            token, barrier = reservation
+            budget.claim_reserved(token,host,source)
+        else:
+            token = budget.acquire(host, source, {'project': ctx['project'].name, 'scan_id': ctx['scan_id']} if ctx else {'provider': True})
         status, headers, body = None, {}, b''
         failed = True
         try:
+            if reservation:
+                barrier.wait(timeout=5)
             with super().do_open(connection, req, **kwargs) as response:
                 status, headers = response.status, response.headers
                 body = response.read(MAX_RESPONSE + 1)
