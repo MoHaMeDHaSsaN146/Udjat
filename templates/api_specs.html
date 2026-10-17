@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %} — API schemas{% endblock %}
+{% block body %}<h1>API schema import</h1>
+<p>Operations enter the project with source, schema version, method, parameter names and a completeness degree. Paths with unresolved placeholders stay <b>templates</b> — recorded for review, never sendable. Import sends nothing: no operation, mutation or request is ever executed from a document. Default and example values are never copied (a documented default cannot become a stored credential).</p>
+{% if result %}<p><b>{{ result.message }}</b>{% if result.scan_id %} · run {{ result.scan_id }}{% endif %}</p>{% endif %}
+<h2>Local document (no network)</h2>
+<form method="post"><input type="hidden" name="action" value="import">
+<label>Label <input name="label" placeholder="petstore" pattern="[A-Za-z0-9._-]{1,40}"></label>
+<label>OpenAPI/Swagger JSON <textarea name="document" rows="6" cols="80" required placeholder='{"openapi": "3.0.3", "paths": {...}}'></textarea></label>
+<button>Import locally</button></form>
+<h2>Fetch or introspect (active)</h2>
+<p>Fetching a document, resolving external $refs, GraphQL introspection and .well-known probes are <b>active requests</b>: scope-checked and budget-metered like any other target traffic. External refs outside scope are never fetched.</p>
+<form method="post"><input type="hidden" name="action" value="fetch">
+<label>Schema URL <input name="target" type="url" placeholder="https://app.example.test/openapi.json"></label>
+<label>Label <input name="label" pattern="[A-Za-z0-9._-]{1,40}"></label>
+<label><input type="checkbox" name="consent" required> I approve active fetching against this target.</label>
+<button>Fetch schema</button></form>
+<form method="post"><input type="hidden" name="action" value="graphql">
+<label>GraphQL endpoint <input name="target" type="url" placeholder="https://app.example.test/graphql"></label>
+<label>Label <input name="label" pattern="[A-Za-z0-9._-]{1,40}"></label>
+<label><input type="checkbox" name="consent" required> I approve an introspection query.</label>
+<button>Introspect</button></form>
+<form method="post"><input type="hidden" name="action" value="well_known">
+<label>Host <input name="target" placeholder="app.example.test"></label>
+<label><input type="checkbox" name="consent" required> I approve fetching the fixed .well-known set.</label>
+<button>Fetch .well-known</button></form>
+<h2>Imported operations <span class="muted">(latest 100)</span></h2>
+{% if operations %}<table><tr><th>Method</th><th>Path</th><th>Completeness</th><th>Source</th><th>Version</th><th>Template</th></tr>
+{% for op in operations %}<tr><td>{{ op.method }}</td><td><code>{{ op.path }}</code></td><td>{{ op.completeness }}</td><td>{{ op.source }}</td><td>{{ op.spec_version }}</td><td>{{ "yes — not sendable" if op.template else "no" }}</td></tr>{% endfor %}</table>
+{% else %}<p>No operations imported yet.</p>{% endif %}
+{% endblock %}

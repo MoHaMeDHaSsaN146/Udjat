@@ -1112,6 +1112,69 @@ def create_app() -> FastAPI:
             "result": result,
         }, headers={"Cache-Control": "no-store"})
 
+    # ---- API schema import: OpenAPI / GraphQL / .well-known (Phase 17.9) ----
+
+    @app.get("/projects/{name}/api-specs", response_class=HTMLResponse)
+    def api_specs_page(request: Request, name: str):
+        from app import api_specs
+        project = get_project_or_404(name)
+        return templates.TemplateResponse(request, "api_specs.html", {
+            "project_name": name, "operations": api_specs.list_operations(project, 100),
+            "result": None,
+        }, headers={"Cache-Control": "no-store"})
+
+    @app.post("/projects/{name}/api-specs", response_class=HTMLResponse)
+    async def api_specs_action(request: Request, name: str):
+        from app import api_specs, runtime
+        project = get_project_or_404(name)
+        form = await request.form()
+        action = str(form.get("action", ""))
+
+        def _run(fn):
+            with runtime.run_context(project):
+                return fn()
+
+        try:
+            if action == "import":
+                document = str(form.get("document", ""))
+                if not document.strip():
+                    raise ValueError("paste an OpenAPI/Swagger document first")
+                result = await asyncio.to_thread(
+                    _run, lambda: api_specs.import_openapi(
+                        project, document, str(form.get("label", "")).strip() or "openapi"))
+                summary = await asyncio.to_thread(api_specs.record, project, result)
+                summary["message"] = (f"Imported {result['spec_version']}: "
+                                      f"{summary['operations']} operations, "
+                                      f"{summary['endpoints']} sendable, "
+                                      f"{summary['templates']} templates — no request was sent")
+            elif action in ("fetch", "graphql", "well_known"):
+                if form.get("consent") != "on":
+                    raise ValueError(
+                        "active fetch/introspection requires explicit consent for this engagement")
+                target = str(form.get("target", "")).strip()
+                label = str(form.get("label", "")).strip()
+                if action == "fetch":
+                    result = await asyncio.to_thread(
+                        _run, lambda: api_specs.fetch_openapi(project, target, label or "openapi"))
+                elif action == "graphql":
+                    result = await asyncio.to_thread(
+                        _run, lambda: api_specs.introspect_graphql(project, target, label or "graphql"))
+                else:
+                    result = await asyncio.to_thread(
+                        _run, lambda: api_specs.fetch_well_known(project, target, label or "well-known"))
+                summary = await asyncio.to_thread(api_specs.record, project, result)
+                summary["message"] = result.get("note") or (
+                    f"{summary['operations']} operations, {summary['endpoints']} sendable, "
+                    f"{summary['templates']} templates")
+            else:
+                raise ValueError("unknown api-specs action")
+        except (OSError, ValueError, RuntimeError, PermissionError) as exc:
+            raise HTTPException(400, str(exc))
+        return templates.TemplateResponse(request, "api_specs.html", {
+            "project_name": name, "operations": api_specs.list_operations(project, 100),
+            "result": summary,
+        }, headers={"Cache-Control": "no-store"})
+
     # ---- Cross-project watchlist (Phase 5, global) ----
 
     @app.get("/watchlist", response_class=HTMLResponse)

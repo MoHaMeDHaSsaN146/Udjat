@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import json
 import logging
+import posixpath
 import re
 import urllib.parse
 import urllib.request
@@ -48,6 +49,15 @@ KATANA_OPTIONAL_FLAGS = ("-silent", "-d", "-rl", "-cs")
 
 # `//# sourceMappingURL=...` trailer comment inside a .js body.
 SOURCEMAP_TRAILER_RE = re.compile(r"sourceMappingURL\s*=\s*([^\s*'\";]+)")
+
+# Phase 17.9 source reconstruction (evidence only, never executed): bounded
+# writes of sourcesContent under workdir/sourcemaps/<host>/. sourceRoot or
+# `sources` entries trying to escape the store are refused and COUNTED —
+# traversal never writes outside the project store, coverage stays explicit.
+RECON_MAX_FILES = 100
+RECON_MAX_FILE_BYTES = 200_000
+RECON_TOTAL_BYTES = 2_000_000
+_SAFE_HOST_RE = re.compile(r"[^A-Za-z0-9._-]")
 
 # Well-known third-party SaaS/social/CDN/analytics domains. Virtually every
 # site embeds a handful of these (share buttons, pixels, web fonts, JS
@@ -221,6 +231,102 @@ def _sourcemap_paths(map_body: str, map_url: str) -> list[tuple[str, str]] | Non
         if len(path) <= 500:
             out.append((_jsparse.host_of(abs_url), path))
     return out
+
+
+def _safe_relative(source: str) -> str | None:
+    """Traversal-safe relative store path for a reconstructed source, or None.
+
+    Refuses absolute paths, drive letters, backslash tricks, null bytes and
+    any `..` segment after normalization — such entries are counted, never
+    written (a malicious map cannot escape workdir/sourcemaps/<host>/).
+    """
+    if not source or "\x00" in source:
+        return None
+    cleaned = re.sub(r"^[a-zA-Z][a-zA-Z0-9+.-]*://[^/]*/", "", source.strip())
+    cleaned = cleaned.replace("\\", "/").lstrip("/")
+    if re.match(r"^[A-Za-z]:", cleaned):
+        return None
+    normalized = posixpath.normpath(cleaned)
+    if normalized in (".", "..") or normalized.startswith("../") or "/../" in f"/{normalized}/":
+        return None
+    parts = [p for p in normalized.split("/") if p not in ("", ".")]
+    if not parts or any(p == ".." for p in parts):
+        return None
+    if len("/".join(parts)) > 400:
+        return None
+    return "/".join(parts)
+
+
+def reconstruct_sources(workdir: Path, host: str, map_url: str,
+                        map_body: str) -> dict:
+    """Write a map's sourcesContent into the project store as evidence.
+
+    Bounded (file count/size/total) and traversal-safe. Returns explicit
+    coverage counters: files, empty, oversized, traversal_skipped, total_cap,
+    corrupt, sections_unsupported. Never executes or evaluates anything.
+    """
+    counts = {"files": 0, "empty": 0, "oversized": 0, "traversal_skipped": 0,
+              "total_cap": 0, "corrupt": 0, "sections_unsupported": 0}
+    try:
+        data = json.loads(map_body)
+    except ValueError:
+        counts["corrupt"] = 1
+        return counts
+    if not isinstance(data, dict) or not isinstance(data.get("sources"), list):
+        if isinstance(data, dict) and isinstance(data.get("sections"), list):
+            counts["sections_unsupported"] = 1
+        else:
+            counts["corrupt"] = 1
+        return counts
+    sources = data.get("sources") or []
+    contents = data.get("sourcesContent")
+    if not isinstance(contents, list):
+        return counts
+    source_root = data.get("sourceRoot")
+    if not isinstance(source_root, str):
+        source_root = ""
+    safe_host = _SAFE_HOST_RE.sub("_", (host or "unknown").lower())[:100] or "unknown"
+    root = Path(workdir) / "sourcemaps" / safe_host
+    written_total = 0
+    pending: list[tuple[Path, str]] = []
+    for index, content in enumerate(contents[:RECON_MAX_FILES]):
+        if counts["files"] + len(pending) >= RECON_MAX_FILES:
+            break
+        if not isinstance(content, str) or not content:
+            counts["empty"] += 1
+            continue
+        name = sources[index] if index < len(sources) else f"source-{index}.txt"
+        if not isinstance(name, str):
+            counts["traversal_skipped"] += 1
+            continue
+        combined = f"{source_root.rstrip('/')}/{name}" if source_root else name
+        relative = _safe_relative(combined)
+        if relative is None:
+            counts["traversal_skipped"] += 1
+            continue
+        payload = content.encode("utf-8", "replace")
+        if len(payload) > RECON_MAX_FILE_BYTES:
+            counts["oversized"] += 1
+            continue
+        if written_total + len(payload) > RECON_TOTAL_BYTES:
+            counts["total_cap"] += 1
+            continue
+        written_total += len(payload)
+        pending.append((root / relative, content))
+    if pending:
+        try:
+            for target, content in pending:
+                target.parent.mkdir(parents=True, exist_ok=True)
+                resolved = target.resolve()
+                store = root.resolve()
+                if not str(resolved).startswith(str(store)):
+                    counts["traversal_skipped"] += 1
+                    continue
+                target.write_text(content, encoding="utf-8")
+                counts["files"] += 1
+        except OSError as exc:
+            log.debug("sourcemap reconstruction write failed: %s", exc)
+    return counts
 
 
 def run(project: Project, workdir: Path) -> list[Finding]:
@@ -430,6 +536,8 @@ def run(project: Project, workdir: Path) -> list[Finding]:
     # ---- same-root JS files only; off-domain JS is referenced, never fetched ----
     js_done = 0
     maps_done = 0
+    map_coverage = {"files": 0, "empty": 0, "oversized": 0, "traversal_skipped": 0,
+                    "total_cap": 0, "corrupt": 0, "sections_unsupported": 0}
     for serving_host, js_url in js_queue:
         if js_done >= MAX_JS:
             break
@@ -461,8 +569,12 @@ def run(project: Project, workdir: Path) -> list[Finding]:
                 maps_done += 1
                 parsed = _sourcemap_paths(map_body, map_url)
                 if parsed is None:
+                    map_coverage["corrupt"] += 1
                     log.debug("not a valid source map: %s", map_url[:150])
                     continue
+                recon = reconstruct_sources(workdir, mhost, map_url, map_body)
+                for key, value in recon.items():
+                    map_coverage[key] += value
                 map_paths = [(mh, mp) for mh, mp in parsed
                              if _same_root(mh, root)]
                 for mh, mpath in map_paths:
@@ -471,9 +583,11 @@ def run(project: Project, workdir: Path) -> list[Finding]:
                 findings.append(Finding(
                     hostname=mhost, category="INFO", kind="js_sourcemap",
                     value=f"source map {map_url[:150]} exposes "
-                          f"{len(map_paths)} original paths",
+                          f"{len(map_paths)} original paths, "
+                          f"{recon['files']} reconstructed",
                     raw_json=json.dumps({"map_url": map_url[:300],
-                                         "paths": len(map_paths)})))
+                                         "paths": len(map_paths),
+                                         "reconstructed": recon})))
         for secret in _jsparse.extract_secrets(body):
             findings.append(Finding(
                 hostname=jhost, category="CONFIG", kind="js_secret",
@@ -482,10 +596,19 @@ def run(project: Project, workdir: Path) -> list[Finding]:
                                      "preview": secret.preview,
                                      "url": js_url[:300]})))
 
+    anomalies = {k: v for k, v in map_coverage.items()
+                 if k not in ("files", "empty") and v}
+    if anomalies:
+        findings.append(Finding(
+            hostname=root, category="INFO", kind="js_sourcemap_coverage",
+            value="sourcemap coverage: " + ", ".join(
+                f"{k}={v}" for k, v in sorted(map_coverage.items())),
+            raw_json=json.dumps({"coverage": map_coverage})))
     (workdir / "js_analysis.txt").write_text(
         f"pages={pages_done} js_files={js_done} maps={maps_done} "
         f"katana_urls={katana_count} endpoints={ep_count} "
-        f"edges={len(seen_edges)} unconfirmed={len(seen_unconfirmed)}\n",
+        f"edges={len(seen_edges)} unconfirmed={len(seen_unconfirmed)} "
+        f"sourcemap_coverage={json.dumps(map_coverage, sort_keys=True)}\n",
         encoding="utf-8")
     log.info("js_analysis: %d pages, %d js files, %d maps (%d katana urls), "
              "%d endpoints, %d edges, %d unconfirmed hosts, "

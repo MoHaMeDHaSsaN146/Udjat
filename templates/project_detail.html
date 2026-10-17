@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %} — {{ project_name }}{% endblock %}
 {% block body %}
-<p><a href="/projects/{{ project_name }}/oast">OAST interactions</a> · <a href="/projects/{{ project_name }}/sessions">Sessions, authenticated crawl &amp; HAR import</a></p>
+<p><a href="/projects/{{ project_name }}/oast">OAST interactions</a> · <a href="/projects/{{ project_name }}/sessions">Sessions, authenticated crawl &amp; HAR import</a> · <a href="/projects/{{ project_name }}/api-specs">API schemas &amp; introspection</a></p>
 <h1>{{ project_name }} <span class="muted"><code>{{ target }}</code></span></h1>
 <div class="card">
 hosts <b>{{ counts.hosts }}</b> · endpoints <b>{{ counts.endpoints }}</b> ·
