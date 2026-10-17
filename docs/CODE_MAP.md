@@ -91,6 +91,7 @@
 - `app/scope_import.py` — Offline, fail-closed program-scope import previews; never performs network IO.
 - `app/security.py` — Local-only by default; opt-in remote access uses HTTP Basic and same-origin writes.
 - `app/services.py` — Versioned service identities and conservative migration of historical endpoints.
+- `app/tech_confidence.py` — Decision 7: confidence-scored technology observations and probe-family gating.
 - `app/tools.py` — AI-visible data access (Phase 8): plain functions, clear docstrings.
 - `app/watchlist/__init__.py` — Cross-project watchlist package (Phase 5).
 - `app/watchlist/store.py` — Global watchlist store: one tiny SQLite file for ALL projects.
@@ -111,6 +112,7 @@
 - `tests/test_restart.py` — Self-restart (app/restart.py + app/_restart_worker.py): command
 - `tests/test_scope_policy.py` — Deny-first URL/path policy and offline import acceptance.
 - `tests/test_services.py` — Schema-v3 migration, rollback, service isolation and event accounting.
+- `tests/test_tech_confidence.py` — Phase 17 decision 7 — confidence-scored tech observations and probe-family
 
 ## Routes
 

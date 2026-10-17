@@ -156,23 +156,23 @@
 | `_tool_flag_drift(returncode: int, output: str)` | 1018 | CLI flag-rejection fingerprints across common parsers. |
 | `_operator_cookie(inputs: dict, flag: str='--cookie')` | 1036 | Operator-supplied session cookie for the loud INPVAL tool checks. |
 | `check_sqlmap_injection(finding: dict, inputs: dict, project: Project)` | 1063 | sqlmap detection-only (level 1, risk 1) against one operator URL+param. |
-| `check_sqlmap_injection._decide(technique_note: str)` | 1102 | راجع التنفيذ والـcallers في الملف. |
-| `check_sqlmap_injection._decide.decide(out: str, host: str, timeout: int)` | 1103 | راجع التنفيذ والـcallers في الملف. |
-| `check_dalfox_xss(finding: dict, inputs: dict, project: Project)` | 1149 | dalfox reflected/DOM XSS detection against one operator URL+param. |
-| `check_dalfox_xss.decide(out: str, host: str, timeout: int)` | 1187 | راجع التنفيذ والـcallers في الملف. |
-| `check_ssti_probe(finding: dict, inputs: dict, project: Project)` | 1216 | Polyglot SSTI detection with a FIXED 4-payload set (pure Python, no binary). |
-| `check_ssti_probe.send(payload: str)` | 1243 | راجع التنفيذ والـcallers في الملف. |
-| `check_commix_injection(finding: dict, inputs: dict, project: Project)` | 1291 | commix detection mode (timing/OOB confirmation only, never a shell). |
-| `check_commix_injection.decide(out: str, host: str, timeout: int)` | 1335 | راجع التنفيذ والـcallers في الملف. |
-| `check_smuggling_probe(finding: dict, inputs: dict, project: Project)` | 1359 | smuggler.py CL.TE/TE.CL detection probes (high-FP class: confirm twice). |
-| `check_smuggling_probe.decide(out: str, host: str, timeout: int)` | 1373 | راجع التنفيذ والـcallers في الملف. |
-| `_smuggler_entry()` | 1394 | Locate smuggler.py without hardcoding one operator's home layout. |
-| `needs_input(playbook_id: str)` | 1572 | راجع التنفيذ والـcallers في الملف. |
-| `is_automated(playbook_id: str)` | 1576 | راجع التنفيذ والـcallers في الملف. |
-| `_validate_inputs(playbook_id: str, inputs: dict)` | 1580 | Returns an error string, or None when inputs are acceptable. |
-| `run_check(project: Project, match_id: int, playbook_id: str, finding: dict, inputs: dict, approved_by: str)` | 1597 | Central runner: scope first, approve, execute, audit. Never raises. |
-| `_audit(project: Project, match_id: int, playbook_id: str, approved_by: str, result: CheckResult, secrets: list[str], executed: bool=True)` | 1695 | Write the audit trail. executed=False = blocked BEFORE anything ran |
-| `record_manual_verdict(project: Project, match_id: int, playbook_id: str, verdict: Verdict, note: str, approved_by: str)` | 1717 | For checks with no automation (or assisted ones the operator ran by |
+| `check_sqlmap_injection._decide(technique_note: str)` | 1109 | راجع التنفيذ والـcallers في الملف. |
+| `check_sqlmap_injection._decide.decide(out: str, host: str, timeout: int)` | 1110 | راجع التنفيذ والـcallers في الملف. |
+| `check_dalfox_xss(finding: dict, inputs: dict, project: Project)` | 1156 | dalfox reflected/DOM XSS detection against one operator URL+param. |
+| `check_dalfox_xss.decide(out: str, host: str, timeout: int)` | 1194 | راجع التنفيذ والـcallers في الملف. |
+| `check_ssti_probe(finding: dict, inputs: dict, project: Project)` | 1223 | Polyglot SSTI detection with a FIXED 4-payload set (pure Python, no binary). |
+| `check_ssti_probe.send(payload: str)` | 1250 | راجع التنفيذ والـcallers في الملف. |
+| `check_commix_injection(finding: dict, inputs: dict, project: Project)` | 1298 | commix detection mode (timing/OOB confirmation only, never a shell). |
+| `check_commix_injection.decide(out: str, host: str, timeout: int)` | 1342 | راجع التنفيذ والـcallers في الملف. |
+| `check_smuggling_probe(finding: dict, inputs: dict, project: Project)` | 1366 | smuggler.py CL.TE/TE.CL detection probes (high-FP class: confirm twice). |
+| `check_smuggling_probe.decide(out: str, host: str, timeout: int)` | 1380 | راجع التنفيذ والـcallers في الملف. |
+| `_smuggler_entry()` | 1401 | Locate smuggler.py without hardcoding one operator's home layout. |
+| `needs_input(playbook_id: str)` | 1579 | راجع التنفيذ والـcallers في الملف. |
+| `is_automated(playbook_id: str)` | 1583 | راجع التنفيذ والـcallers في الملف. |
+| `_validate_inputs(playbook_id: str, inputs: dict)` | 1587 | Returns an error string, or None when inputs are acceptable. |
+| `run_check(project: Project, match_id: int, playbook_id: str, finding: dict, inputs: dict, approved_by: str)` | 1604 | Central runner: scope first, approve, execute, audit. Never raises. |
+| `_audit(project: Project, match_id: int, playbook_id: str, approved_by: str, result: CheckResult, secrets: list[str], executed: bool=True)` | 1702 | Write the audit trail. executed=False = blocked BEFORE anything ran |
+| `record_manual_verdict(project: Project, match_id: int, playbook_id: str, verdict: Verdict, note: str, approved_by: str)` | 1724 | For checks with no automation (or assisted ones the operator ran by |
 
 ## app/cli.py
 
@@ -990,6 +990,18 @@
 | `record_execution(path, event_id, playbook_id, service_id, tech_key, verdict)` | 241 | One unique event updates overall once, never by summing dimension rows. |
 | `provenance_url(value, raw, hostname)` | 265 | راجع التنفيذ والـcallers في الملف. |
 
+## app/tech_confidence.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_normalize(name: str)` | 86 | راجع التنفيذ والـcallers في الملف. |
+| `_family_of(name: str, category: str)` | 90 | راجع التنفيذ والـcallers في الملف. |
+| `observations(db_path: Path, service_id: int)` | 98 | Enriched, read-only observations for one service. |
+| `family_confidence(observations: list[dict], category: str)` | 118 | Per-family confidence from engine independence (no unexplained sums). |
+| `service_profile(db_path: Path, service_id: int)` | 138 | Per-category state: pinned / weak / unknown / conflict, with claims. |
+| `service_for(db_path: Path, hostname: str, url: str)` | 163 | Read-only service id for hostname+URL. Never creates hosts/services rows. |
+| `probe_family(playbook_id: str, db_path: Path, finding: dict, url: str)` | 184 | What an already-authorized check may append for probe restriction. |
+
 ## app/tools.py
 
 | الدالة / method | السطر | الوصف |
@@ -1667,4 +1679,31 @@
 | `LegacyMigrationTests.test_conflicting_services_split_without_duplicating_stats(self)` | 143 | راجع التنفيذ والـcallers في الملف. |
 | `LegacyMigrationTests.test_migration_failure_rolls_back_schema_and_data(self)` | 154 | راجع التنفيذ والـcallers في الملف. |
 | `LegacyMigrationTests.test_migration_failure_rolls_back_schema_and_data.fail(con)` | 156 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_tech_confidence.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `TechConfidenceCase._service(self, url='http://shop.example.test:8080', hostname='shop.example.test')` | 21 | راجع التنفيذ والـcallers في الملف. |
+| `TechConfidenceCase._tech(self, hid, svc, name, source, version=None)` | 28 | راجع التنفيذ والـcallers في الملف. |
+| `TechConfidenceCase._finding(self, hostname='shop.example.test', service_id=None)` | 31 | راجع التنفيذ والـcallers في الملف. |
+| `TechScoringTests.test_scores_weak_qualitative_and_two_engines(self)` | 41 | راجع التنفيذ والـcallers في الملف. |
+| `TechScoringTests.test_single_qualitative_indicator_is_point_seven(self)` | 57 | راجع التنفيذ والـcallers في الملف. |
+| `TechScoringTests.test_same_engine_repeats_are_not_independence(self)` | 64 | راجع التنفيذ والـcallers في الملف. |
+| `TechScoringTests.test_unknown_source_counts_as_weak(self)` | 73 | راجع التنفيذ والـcallers في الملف. |
+| `ProbeFamilyTests.test_two_services_one_host_get_only_their_family_pins(self)` | 82 | راجع التنفيذ والـcallers في الملف. |
+| `ProbeFamilyTests.test_known_postgresql_blocks_mssql_probes(self)` | 108 | راجع التنفيذ والـcallers في الملف. |
+| `ProbeFamilyTests.test_single_qualitative_is_below_threshold(self)` | 120 | راجع التنفيذ والـcallers في الملف. |
+| `ProbeFamilyTests.test_unknown_service_stays_generic(self)` | 130 | راجع التنفيذ والـcallers في الملف. |
+| `ProbeFamilyTests.test_conflict_falls_back_to_generic(self)` | 138 | راجع التنفيذ والـcallers في الملف. |
+| `ProbeFamilyTests.test_weak_stray_does_not_block_pin(self)` | 151 | راجع التنفيذ والـcallers في الملف. |
+| `ProbeFamilyTests.test_unregistered_playbook_is_generic_noop(self)` | 162 | راجع التنفيذ والـcallers في الملف. |
+| `ProbeFamilyTests.test_resolution_and_profile_are_read_only(self)` | 170 | راجع التنفيذ والـcallers في الملف. |
+| `ProbeFamilyTests.test_prior_tier_never_becomes_confidence(self)` | 185 | راجع التنفيذ والـcallers في الملف. |
+| `ProbeFamilyTests.test_applies_to_stays_fail_closed_while_generic_allowed(self)` | 203 | راجع التنفيذ والـcallers في الملف. |
+| `SqlmapProbeWiringTests._run_check(self, finding, url)` | 220 | راجع التنفيذ والـcallers في الملف. |
+| `SqlmapProbeWiringTests._run_check.fake_run(cmd, timeout=None, **kwargs)` | 223 | راجع التنفيذ والـcallers في الملف. |
+| `SqlmapProbeWiringTests.test_confident_mysql_pins_dbms_and_records_family(self)` | 235 | راجع التنفيذ والـcallers في الملف. |
+| `SqlmapProbeWiringTests.test_unknown_service_keeps_bounded_generic(self)` | 249 | راجع التنفيذ والـcallers في الملف. |
+| `SqlmapProbeWiringTests.test_conflict_keeps_generic_and_notes_it(self)` | 256 | راجع التنفيذ والـcallers في الملف. |
 

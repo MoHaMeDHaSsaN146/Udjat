@@ -1089,6 +1089,13 @@ def check_sqlmap_injection(finding: dict, inputs: dict, project: Project) -> Che
     cmd = ["sqlmap", "-u", url, "-p", param, "--batch",
            "--level=1", "--risk=1", "--technique=BEU", "--threads=1",
            *cookie_args]
+    # 17.7 probe-family restriction: a pinned rdbms family narrows sqlmap's
+    # technique set to the observed engine (less noise); unknown/weak/conflict
+    # profiles keep the bounded generic probes. Never overrides scope/approval.
+    from app import tech_confidence
+    family = tech_confidence.probe_family("sqlmap-injection-probe",
+                                          project.db_path, finding, url)
+    cmd += family["args"]
 
     def _decide(technique_note: str):
         def decide(out: str, host: str, timeout: int) -> CheckResult:
@@ -1098,7 +1105,7 @@ def check_sqlmap_injection(finding: dict, inputs: dict, project: Project) -> Che
             # "injectable"), then require parameter/payload context for positive.
             low = out.lower()
             evidence = (f"sqlmap {technique_note} L1/R1 on {param} "
-                        f"({timeout}s cap); {cookie_note}")
+                        f"({timeout}s cap); {cookie_note}; {family['note']}")
             if ("do not appear to be injectable" in low or "not injectable" in low
                     or "no parameter" in low and "injectable" in low):
                 return CheckResult("not_found",
