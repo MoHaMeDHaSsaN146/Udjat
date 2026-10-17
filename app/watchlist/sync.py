@@ -25,7 +25,9 @@ from __future__ import annotations
 
 import json
 import logging
+import math
 import os
+import re
 import time
 import urllib.error
 import urllib.parse
@@ -258,11 +260,20 @@ def fetch_kev() -> set[str]:
         with urllib.request.urlopen(req, timeout=60) as resp:
             data = json.loads(resp.read().decode("utf-8", "replace"))
     except (OSError, ValueError, TimeoutError) as exc:
+        store.record_feed('kev','*','error')
         log.warning("KEV fetch failed: %s", exc)
         return set()
-    vulns = data.get("vulnerabilities", []) if isinstance(data, dict) else []
-    return {str(v.get("cveID", "")).upper() for v in vulns
-            if isinstance(v, dict) and v.get("cveID")}
+    if not isinstance(data, dict) or not isinstance(data.get("vulnerabilities"), list):
+        store.record_feed('kev','*','error')
+        return set()
+    vulns = data.get("vulnerabilities", [])
+    catalog = {str(v.get("cveID", "")).upper() for v in vulns
+               if isinstance(v, dict)
+               and re.fullmatch(r"CVE-\d{4}-\d{4,}", str(v.get("cveID", "")), re.I)}
+    store.refresh_kev_membership(catalog)
+    store.record_feed('kev','*','success', dataset_date=data.get("dateReleased"),
+                      version=data.get("catalogVersion"))
+    return catalog
 
 
 def _osv_post(payload: dict) -> dict | None:
@@ -362,6 +373,7 @@ def _sync_osv_row(row: dict) -> tuple[int, list[str]]:
         data = _osv_post(payload)
         time.sleep(OSV_SLEEP)
         if data is None:
+            _store.mark_feed_error_for_tech(row['id'],'osv')
             raise RuntimeError(f"OSV sync failed for {software} ({eco}); "
                                "last_checked unchanged")
         vulns = data.get("vulns", []) if isinstance(data, dict) else []
@@ -378,6 +390,8 @@ def _sync_osv_row(row: dict) -> tuple[int, list[str]]:
                 continue
             vid = str(vuln["id"])
             matched.append(vid)
+            _store.record_feed('osv',vid,'success',dataset_date=vuln.get('modified'),
+                               version=vuln.get('schema_version'))
             summary = str(vuln.get("summary", "") or "")
             details = str(vuln.get("details", "") or "")
             title = (summary or details or vid)[:300]
@@ -393,7 +407,8 @@ def fetch_epss(cve_ids: set[str]) -> dict[str, tuple[float, float | None]]:
     Enrichment only — a failure never blocks watermarks, it just means no
     triage signal this pass.
     """
-    ids = sorted({c.upper() for c in cve_ids if c and c.upper().startswith("CVE-")})
+    ids = sorted({c.upper() for c in cve_ids
+                  if isinstance(c, str) and re.fullmatch(r"CVE-\d{4}-\d{4,}", c, re.I)})
     out: dict[str, tuple[float, float | None]] = {}
     for i in range(0, len(ids), 100):
         chunk = ids[i:i + 100]
@@ -404,8 +419,11 @@ def fetch_epss(cve_ids: set[str]) -> dict[str, tuple[float, float | None]]:
             with urllib.request.urlopen(req, timeout=30) as resp:
                 data = json.loads(resp.read().decode("utf-8", "replace"))
         except (OSError, ValueError, TimeoutError, urllib.error.HTTPError) as exc:
+            for identifier in chunk:
+                store.record_feed('epss',identifier,'error')
             log.warning("EPSS fetch failed: %s", exc)
             return out
+        observed = set()
         for row in (data.get("data", []) if isinstance(data, dict) else []) or []:
             if not isinstance(row, dict) or not row.get("cve"):
                 continue
@@ -414,7 +432,18 @@ def fetch_epss(cve_ids: set[str]) -> dict[str, tuple[float, float | None]]:
                 pct = float(row["percentile"]) if row.get("percentile") is not None else None
             except (TypeError, ValueError):
                 continue
-            out[str(row["cve"]).upper()] = (score, pct)
+            identifier = str(row["cve"]).upper()
+            if identifier not in chunk or not math.isfinite(score) or not 0 <= score <= 1:
+                continue
+            if pct is not None and (not math.isfinite(pct) or not 0 <= pct <= 1):
+                pct = None
+            observed.add(identifier)
+            store.record_feed('epss', identifier, 'success', dataset_date=row.get("date"),
+                version='api-' + str(data.get('version', 'unknown'))
+                        + ' model-' + str(data.get('model_version', 'unknown')))
+            out[identifier] = (score, pct)
+        for identifier in set(chunk) - observed:
+            store.record_feed('epss', identifier, 'missing')
         time.sleep(1.0)
     return out
 

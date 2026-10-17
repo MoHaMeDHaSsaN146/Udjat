@@ -1365,6 +1365,29 @@ def create_app() -> FastAPI:
         except (ValueError,OSError) as exc:
             raise HTTPException(400,str(exc))
 
+    @app.get("/projects/{name}/priorities", response_class=HTMLResponse)
+    def priorities_page(request: Request, name: str):
+        from app import prioritization
+        project=get_project_or_404(name)
+        return templates.TemplateResponse(request,"priorities.html",{
+            "project_name":name,"alerts":prioritization.priorities(project),"options":prioritization.OPTIONS,
+            "graph":prioritization.graph_hypotheses(project),"message":""},headers={"Cache-Control":"no-store"})
+
+    @app.post("/projects/{name}/priorities", response_class=HTMLResponse)
+    async def priorities_action(request: Request, name: str):
+        from app import prioritization
+        project=get_project_or_404(name)
+        form=await request.form()
+        try:
+            prioritization.save_review(project,int(form.get("alert_id",0)),
+                {key:str(form.get(key,"unknown")) for key in prioritization.OPTIONS},str(form.get("actor","operator")))
+        except (ValueError,OSError) as exc:
+            raise HTTPException(400,str(exc))
+        return templates.TemplateResponse(request,"priorities.html",{
+            "project_name":name,"alerts":prioritization.priorities(project),"options":prioritization.OPTIONS,
+            "graph":prioritization.graph_hypotheses(project),"message":"Local context review saved."},
+            headers={"Cache-Control":"no-store"})
+
     # ---- Cross-project watchlist (Phase 5, global) ----
 
     @app.get("/watchlist", response_class=HTMLResponse)

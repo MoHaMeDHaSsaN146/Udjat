@@ -290,3 +290,76 @@ def upsert_project_tech(project_name: str, project_db: Path,
             import logging
             logging.getLogger(__name__).warning("watchlist upsert failed: %s", exc)
     return n
+
+
+# Appended to app/watchlist/store.py; no remote requests here.
+
+def feed_connection(db_path=None):
+    con=get_conn(db_path)
+    con.execute('''CREATE TABLE IF NOT EXISTS feed_observations(source TEXT NOT NULL,identifier TEXT NOT NULL,
+        retrieved_at TEXT,dataset_date TEXT,version TEXT,status TEXT NOT NULL,last_attempt TEXT NOT NULL,
+        PRIMARY KEY(source,identifier))''')
+    con.commit()
+    return con
+
+
+def record_feed(source,identifier,status,*,dataset_date=None,version=None,db_path=None):
+    """Keep last successful source version/date, plus the latest failure/missing flag."""
+    import re
+    if source not in ('osv','epss','kev') or status not in ('success','error','missing'):
+        raise ValueError('unknown feed or status')
+    if not isinstance(identifier,str) or not re.fullmatch(r'[A-Za-z0-9*._:/-]{1,200}',identifier):
+        return
+    if dataset_date:
+        try:
+            datetime.fromisoformat(str(dataset_date).replace('Z','+00:00'))
+        except ValueError:
+            dataset_date=None
+    version=str(version or 'unknown')[:100]
+    if not re.fullmatch(r'[A-Za-z0-9._:/+ -]{1,100}',version):
+        version='unknown'
+    con=feed_connection(db_path)
+    try:
+        now=now_iso()
+        con.execute('''INSERT INTO feed_observations VALUES(?,?,?,?,?,?,?)
+            ON CONFLICT(source,identifier) DO UPDATE SET
+            retrieved_at=CASE WHEN excluded.status='success' THEN excluded.retrieved_at ELSE feed_observations.retrieved_at END,
+            dataset_date=CASE WHEN excluded.status='success' THEN excluded.dataset_date ELSE feed_observations.dataset_date END,
+            version=CASE WHEN excluded.status='success' THEN excluded.version ELSE feed_observations.version END,
+            status=excluded.status,last_attempt=excluded.last_attempt''',
+            (source,identifier,now if status=='success' else None,dataset_date,version,status,now))
+        con.commit()
+    finally:
+        con.close()
+
+
+def feed_observations(identifier,db_path=None):
+    con=feed_connection(db_path)
+    try:
+        rows=con.execute("SELECT * FROM feed_observations WHERE (source IN ('osv','epss') AND identifier=?) OR (source='kev' AND identifier='*')",(identifier,)).fetchall()
+        return {r['source']:dict(r) for r in rows}
+    finally:
+        con.close()
+
+
+def mark_feed_error_for_tech(tech_id,source,db_path=None):
+    """A failed refresh keeps older successful observations and exposes the failure."""
+    con=get_conn(db_path)
+    try:
+        identifiers=[r[0] for r in con.execute('SELECT identifier FROM alerts WHERE tech_watchlist_id=? AND source=?',(tech_id,source))]
+    finally:
+        con.close()
+    for identifier in identifiers:
+        record_feed(source,identifier,'error',db_path=db_path)
+
+
+def refresh_kev_membership(identifiers,db_path=None):
+    """Refresh stored CVE flags only after a valid complete catalog was fetched."""
+    con=get_conn(db_path)
+    try:
+        con.execute('CREATE TEMP TABLE current_kev(identifier TEXT PRIMARY KEY)')
+        con.executemany('INSERT OR IGNORE INTO current_kev VALUES(?)',[(x.upper(),) for x in identifiers])
+        con.execute("UPDATE alerts SET is_kev=EXISTS(SELECT 1 FROM current_kev WHERE identifier=UPPER(alerts.identifier)) WHERE UPPER(alerts.identifier) LIKE 'CVE-%'")
+        con.commit()
+    finally:
+        con.close()

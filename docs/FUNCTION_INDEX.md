@@ -983,6 +983,21 @@
 | `execute(project, inputs)` | 102 | راجع التنفيذ والـcallers في الملف. |
 | `execute.request(method, path, headers=None, body=None)` | 121 | راجع التنفيذ والـcallers في الملف. |
 
+## app/prioritization.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `decision(inputs)` | 27 | CISA v2.0.3 plus explicit local applicability/context gate; unknown stays unknown. |
+| `connect(project)` | 61 | راجع التنفيذ والـcallers في الملف. |
+| `save_review(project, alert_id, inputs, actor, watch_db=None)` | 71 | راجع التنفيذ والـcallers في الملف. |
+| `context_key(alert)` | 84 | A changed fingerprint/advisory requires fresh operator context. |
+| `freshness(observation, now=None, max_age=172800)` | 89 | راجع التنفيذ والـcallers في الملف. |
+| `annotate(alert, review, observations, now=None)` | 108 | راجع التنفيذ والـcallers في الملف. |
+| `priorities(project, watch_db=None, now=None)` | 125 | راجع التنفيذ والـcallers في الملف. |
+| `priorities.key(row)` | 140 | راجع التنفيذ والـcallers في الملف. |
+| `graph_hypotheses(project, max_depth=4, max_paths=50)` | 147 | Enumerate bounded, cycle-free service paths with per-edge evidence review. |
+| `graph_hypotheses.visit(node, nodes, edges)` | 188 | راجع التنفيذ والـcallers في الملف. |
+
 ## app/race.py
 
 | الدالة / method | السطر | الوصف |
@@ -1211,27 +1226,32 @@
 | `acknowledge(alert_id: int, db_path: Path | None=None)` | 226 | راجع التنفيذ والـcallers في الملف. |
 | `counts(db_path: Path | None=None)` | 236 | راجع التنفيذ والـcallers في الملف. |
 | `upsert_project_tech(project_name: str, project_db: Path, since_iso: str | None=None, db_path: Path | None=None)` | 251 | Copy a project's tech_stack rows into the global watchlist. |
+| `feed_connection(db_path=None)` | 297 | راجع التنفيذ والـcallers في الملف. |
+| `record_feed(source, identifier, status, *, dataset_date=None, version=None, db_path=None)` | 306 | Keep last successful source version/date, plus the latest failure/missing flag. |
+| `feed_observations(identifier, db_path=None)` | 336 | راجع التنفيذ والـcallers في الملف. |
+| `mark_feed_error_for_tech(tech_id, source, db_path=None)` | 345 | A failed refresh keeps older successful observations and exposes the failure. |
+| `refresh_kev_membership(identifiers, db_path=None)` | 356 | Refresh stored CVE flags only after a valid complete catalog was fetched. |
 
 ## app/watchlist/sync.py
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `_nvd_get(params: dict)` | 52 | راجع التنفيذ والـcallers في الملف. |
-| `_nvd_window(since_iso: str | None)` | 83 | راجع التنفيذ والـcallers في الملف. |
-| `_nvd_window.fmt(dt: datetime)` | 88 | راجع التنفيذ والـcallers في الملف. |
-| `_cve_severity(cve: dict)` | 106 | راجع التنفيذ والـcallers في الملف. |
-| `_cpe_products(cve: dict)` | 121 | Vendor/product tokens from the CVE's CPE configuration (NVD 2.0). |
-| `_cve_matches(cve: dict, software: str, version: str | None)` | 143 | Match vulnerable product CPEs and structured inclusive/exclusive bounds. |
-| `_cve_matches.walk(node)` | 148 | راجع التنفيذ والـcallers في الملف. |
-| `_sync_nvd_row(row: dict, since_iso: str | None)` | 185 | Exhaust all pages/windows; raise on source failure to retain watermark. |
-| `_sync_searchsploit_row(row: dict)` | 228 | راجع التنفيذ والـcallers في الملف. |
-| `fetch_kev()` | 254 | CISA KEV catalog -> set of CVE ids. Empty set on any failure. |
-| `_osv_post(payload: dict)` | 268 | One OSV.dev query. None = transport failure (caller retains watermark). |
-| `_osv_matches(affected: list, version: str | None)` | 286 | Client-side range check mirroring the NVD bound discipline. |
-| `_osv_severity(vuln: dict)` | 342 | راجع التنفيذ والـcallers في الملف. |
-| `_sync_osv_row(row: dict)` | 349 | Query npm/PyPI/Go for one fingerprint. Raises on source failure so |
-| `fetch_epss(cve_ids: set[str])` | 390 | FIRST EPSS scores for CVE ids (batched, 100/request). Empty on failure. |
-| `sync_all(progress=None)` | 422 | One full pass over every fingerprint. Never raises. |
+| `_nvd_get(params: dict)` | 54 | راجع التنفيذ والـcallers في الملف. |
+| `_nvd_window(since_iso: str | None)` | 85 | راجع التنفيذ والـcallers في الملف. |
+| `_nvd_window.fmt(dt: datetime)` | 90 | راجع التنفيذ والـcallers في الملف. |
+| `_cve_severity(cve: dict)` | 108 | راجع التنفيذ والـcallers في الملف. |
+| `_cpe_products(cve: dict)` | 123 | Vendor/product tokens from the CVE's CPE configuration (NVD 2.0). |
+| `_cve_matches(cve: dict, software: str, version: str | None)` | 145 | Match vulnerable product CPEs and structured inclusive/exclusive bounds. |
+| `_cve_matches.walk(node)` | 150 | راجع التنفيذ والـcallers في الملف. |
+| `_sync_nvd_row(row: dict, since_iso: str | None)` | 187 | Exhaust all pages/windows; raise on source failure to retain watermark. |
+| `_sync_searchsploit_row(row: dict)` | 230 | راجع التنفيذ والـcallers في الملف. |
+| `fetch_kev()` | 256 | CISA KEV catalog -> set of CVE ids. Empty set on any failure. |
+| `_osv_post(payload: dict)` | 279 | One OSV.dev query. None = transport failure (caller retains watermark). |
+| `_osv_matches(affected: list, version: str | None)` | 297 | Client-side range check mirroring the NVD bound discipline. |
+| `_osv_severity(vuln: dict)` | 353 | راجع التنفيذ والـcallers في الملف. |
+| `_sync_osv_row(row: dict)` | 360 | Query npm/PyPI/Go for one fingerprint. Raises on source failure so |
+| `fetch_epss(cve_ids: set[str])` | 404 | FIRST EPSS scores for CVE ids (batched, 100/request). Empty on failure. |
+| `sync_all(progress=None)` | 451 | One full pass over every fingerprint. Never raises. |
 
 ## app/web.py
 
@@ -1301,50 +1321,52 @@
 | `create_app.evidence_page(request: Request, name: str, q: str='')` | 1322 | راجع التنفيذ والـcallers في الملف. |
 | `create_app.evidence_detail(request: Request, name: str, identifier: int)` | 1336 | راجع التنفيذ والـcallers في الملف. |
 | `create_app.evidence_action(request: Request, name: str)` | 1348 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.watchlist_page(request: Request, show: str='unack')` | 1371 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.watchlist_sync()` | 1390 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.watchlist_sync._bg()` | 1398 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.watchlist_sync._bg._progress(cur: int, total: int, label: str)` | 1401 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.watchlist_status()` | 1430 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.watchlist_ack(alert_id: int)` | 1435 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.fuzzer_page(request: Request, name: str)` | 1445 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.preset_create(request: Request, name: str)` | 1459 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.preset_delete(name: str, preset_id: int)` | 1514 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.fuzzer_start(request: Request, name: str)` | 1521 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.fuzzer_start._bg()` | 1571 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.fuzzer_start._bg._on_event(ev: dict)` | 1578 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.fuzzer_lfi_sweep(request: Request, name: str)` | 1605 | Built-in "LFI sweep" Saved Mode: one job per parameterized endpoint |
-| `create_app.fuzzer_lfi_sweep._bg()` | 1618 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.fuzz_job_page(request: Request, name: str, job_id: int)` | 1628 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.fuzz_job_status(name: str, job_id: int)` | 1639 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.fuzz_job_ws(websocket: WebSocket, name: str, job_id: int)` | 1653 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.playbook_library(request: Request, q: str='', category: str='')` | 1683 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.import_form(request: Request)` | 1704 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.import_run(request: Request)` | 1713 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.import_offline_run(request: Request)` | 1768 | 16.3 offline parse: same three inputs, zero model calls. |
-| `create_app.save_raw(request: Request)` | 1819 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.playbook_draft_save(request: Request)` | 1848 | Save a reviewed draft as a NEW playbook file. |
-| `create_app.playbook_draft_save._form_error(message: str)` | 1858 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.playbook_view(request: Request, playbook_id: str)` | 1876 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.playbook_edit_form(request: Request, playbook_id: str)` | 1888 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.playbook_edit_save(request: Request, playbook_id: str)` | 1902 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.playbook_edit_save._form_error(message: str)` | 1915 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.diff_view(request: Request, name: str, a: str='', b: str='')` | 1934 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.report_view(request: Request, name: str)` | 1957 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.report_markdown(name: str)` | 1967 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.report_csv(name: str)` | 1977 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.report_jira_csv(name: str)` | 1989 | Jira-compatible import file, generated locally — no Jira API call. |
-| `create_app.chat_form(request: Request, project: str='', session_id: str='')` | 2005 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.ai_actions(name: str)` | 2021 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.chat_run(request: Request)` | 2026 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.chat_run.render(answer='', trace=None, error='', standby='')` | 2038 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.encoder_form(request: Request)` | 2080 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.encoder_run(request: Request)` | 2088 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.encode_api(request: Request)` | 2106 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.system_budgets()` | 2129 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.configure_budget(request: Request)` | 2134 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.system_page(request: Request)` | 2145 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.system_restart(request: Request)` | 2154 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.priorities_page(request: Request, name: str)` | 1369 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.priorities_action(request: Request, name: str)` | 1377 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.watchlist_page(request: Request, show: str='unack')` | 1394 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.watchlist_sync()` | 1413 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.watchlist_sync._bg()` | 1421 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.watchlist_sync._bg._progress(cur: int, total: int, label: str)` | 1424 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.watchlist_status()` | 1453 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.watchlist_ack(alert_id: int)` | 1458 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.fuzzer_page(request: Request, name: str)` | 1468 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.preset_create(request: Request, name: str)` | 1482 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.preset_delete(name: str, preset_id: int)` | 1537 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.fuzzer_start(request: Request, name: str)` | 1544 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.fuzzer_start._bg()` | 1594 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.fuzzer_start._bg._on_event(ev: dict)` | 1601 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.fuzzer_lfi_sweep(request: Request, name: str)` | 1628 | Built-in "LFI sweep" Saved Mode: one job per parameterized endpoint |
+| `create_app.fuzzer_lfi_sweep._bg()` | 1641 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.fuzz_job_page(request: Request, name: str, job_id: int)` | 1651 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.fuzz_job_status(name: str, job_id: int)` | 1662 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.fuzz_job_ws(websocket: WebSocket, name: str, job_id: int)` | 1676 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.playbook_library(request: Request, q: str='', category: str='')` | 1706 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.import_form(request: Request)` | 1727 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.import_run(request: Request)` | 1736 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.import_offline_run(request: Request)` | 1791 | 16.3 offline parse: same three inputs, zero model calls. |
+| `create_app.save_raw(request: Request)` | 1842 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.playbook_draft_save(request: Request)` | 1871 | Save a reviewed draft as a NEW playbook file. |
+| `create_app.playbook_draft_save._form_error(message: str)` | 1881 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.playbook_view(request: Request, playbook_id: str)` | 1899 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.playbook_edit_form(request: Request, playbook_id: str)` | 1911 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.playbook_edit_save(request: Request, playbook_id: str)` | 1925 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.playbook_edit_save._form_error(message: str)` | 1938 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.diff_view(request: Request, name: str, a: str='', b: str='')` | 1957 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.report_view(request: Request, name: str)` | 1980 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.report_markdown(name: str)` | 1990 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.report_csv(name: str)` | 2000 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.report_jira_csv(name: str)` | 2012 | Jira-compatible import file, generated locally — no Jira API call. |
+| `create_app.chat_form(request: Request, project: str='', session_id: str='')` | 2028 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.ai_actions(name: str)` | 2044 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.chat_run(request: Request)` | 2049 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.chat_run.render(answer='', trace=None, error='', standby='')` | 2061 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.encoder_form(request: Request)` | 2103 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.encoder_run(request: Request)` | 2111 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.encode_api(request: Request)` | 2129 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.system_budgets()` | 2152 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.configure_budget(request: Request)` | 2157 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.system_page(request: Request)` | 2168 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.system_restart(request: Request)` | 2177 | راجع التنفيذ والـcallers في الملف. |
 
 ## scripts/check.py
 
@@ -1906,6 +1928,22 @@
 | `PolicyTests.test_cleanup_failure_does_not_claim_complete(self)` | 63 | راجع التنفيذ والـcallers في الملف. |
 | `PolicyTests.test_cleanup_failure_does_not_claim_complete.request(method, *args, **kwargs)` | 65 | راجع التنفيذ والـcallers في الملف. |
 | `PolicyTests.test_oast_optin_only_adds_callback_request_not_signature_proof(self)` | 75 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_prioritization.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `PriorityTests.setUp(self)` | 12 | راجع التنفيذ والـcallers في الملف. |
+| `PriorityTests.choices(self, **changes)` | 20 | راجع التنفيذ والـcallers في الملف. |
+| `PriorityTests.alert(self, project='fixture')` | 26 | راجع التنفيذ والـcallers في الملف. |
+| `PriorityTests.test_pinned_ssvc_table_known_rows_unknown_and_context(self)` | 33 | راجع التنفيذ والـcallers في الملف. |
+| `PriorityTests.test_kev_epss_do_not_confirm_inapplicable_cve(self)` | 42 | راجع التنفيذ والـcallers في الملف. |
+| `PriorityTests.test_stale_missing_dates_failure_and_source_versions(self)` | 50 | راجع التنفيذ والـcallers في الملف. |
+| `PriorityTests.test_feed_sync_metadata_records_public_identifiers_only(self)` | 68 | راجع التنفيذ والـcallers في الملف. |
+| `PriorityTests.test_graph_cycle_unknown_confidence_outscope_and_hard_caps(self)` | 82 | راجع التنفيذ والـcallers في الملف. |
+| `PriorityTests.test_graph_cycle_unknown_confidence_outscope_and_hard_caps.edge(left, right, evidence)` | 90 | راجع التنفيذ والـcallers في الملف. |
+| `PriorityTests.test_review_project_isolation_and_web_no_network(self)` | 108 | راجع التنفيذ والـcallers في الملف. |
+| `PriorityTests.test_review_is_append_only_and_changed_fingerprint_requires_fresh_context(self)` | 125 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_race.py
 
