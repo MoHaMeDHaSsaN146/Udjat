@@ -1032,6 +1032,86 @@ def create_app() -> FastAPI:
             raise HTTPException(400, str(exc))
         return JSONResponse(result, headers={"Cache-Control": "no-store"})
 
+    # ---- Operator sessions, authenticated crawl, passive HAR import (Phase 17.8) ----
+
+    @app.get("/projects/{name}/sessions", response_class=HTMLResponse)
+    def sessions_page(request: Request, name: str):
+        from app import authcrawl, role_diff, sessions
+        project = get_project_or_404(name)
+        return templates.TemplateResponse(request, "sessions.html", {
+            "project_name": name, "sessions": sessions.list_sessions(project),
+            "candidates": role_diff.list_candidates(project, limit=50),
+            "default_limits": {"pages": authcrawl.MAX_AUTH_PAGES,
+                               "depth": authcrawl.MAX_AUTH_DEPTH},
+            "result": None,
+        }, headers={"Cache-Control": "no-store"})
+
+    @app.post("/projects/{name}/sessions", response_class=HTMLResponse)
+    async def sessions_action(request: Request, name: str):
+        from app import authcrawl, har_import, role_diff, runtime, sessions
+        from app.runtime import project_lock
+        project = get_project_or_404(name)
+        form = await request.form()
+        action = str(form.get("action", ""))
+        try:
+            if action == "save":
+                sessions.save_session(project, str(form.get("session_name", "")).strip(),
+                                      str(form.get("role", "")).strip(),
+                                      str(form.get("host", "")).strip(),
+                                      str(form.get("cookies", "")),
+                                      str(form.get("notes", "")).strip())
+                result = {"status": "saved", "message": "Session stored (values are never shown again)"}
+            elif action == "delete":
+                removed = sessions.delete_session(project, str(form.get("session_name", "")))
+                result = {"status": "deleted" if removed else "missing"}
+            elif action == "crawl":
+                session_a = str(form.get("session_a", ""))
+                session_b = str(form.get("session_b", "")).strip()
+                def _crawl():
+                    scan_id = db.create_scan(project.db_path)
+                    with runtime.run_context(project, scan_id), project_lock(project.project_dir):
+                        if session_b:
+                            run = authcrawl.run_pair(project, session_a, session_b)
+                        else:
+                            run = {"a": authcrawl.crawl(project, session_a)}
+                        return authcrawl.record_run(project, run, scan_id)
+                result = await asyncio.to_thread(_crawl)
+                result["message"] = (
+                    "Crawl recorded; diff candidates await authorization-matrix review"
+                    if result.get("candidates") else "Crawl recorded")
+            elif action == "har":
+                upload = form.get("har")
+                if upload is None or not getattr(upload, "filename", ""):
+                    raise ValueError("choose a HAR file")
+                label = str(form.get("label", "")).strip() or "har"
+                blob = await upload.read()
+                if len(blob) > har_import.MAX_FILE_BYTES:
+                    raise ValueError(f"HAR upload too large (max {har_import.MAX_FILE_BYTES} bytes)")
+                upload_dir = Path(project.project_dir) / "har_imports"
+                upload_dir.mkdir(parents=True, exist_ok=True)
+                target = upload_dir / f"upload-{label}.har"
+                target.write_bytes(blob)
+                try:
+                    summary = har_import.import_har(project, target, label)
+                    recorded = har_import.record(project, summary)
+                finally:
+                    target.unlink(missing_ok=True)
+                result = {**recorded, "message": summary["note"],
+                          "out_of_scope": summary["out_of_scope"],
+                          "redactions": summary["redactions"],
+                          "truncated": summary["truncated"]}
+            else:
+                raise ValueError("unknown session action")
+        except (OSError, ValueError, RuntimeError, PermissionError) as exc:
+            raise HTTPException(400, str(exc))
+        return templates.TemplateResponse(request, "sessions.html", {
+            "project_name": name, "sessions": sessions.list_sessions(project),
+            "candidates": role_diff.list_candidates(project, limit=50),
+            "default_limits": {"pages": authcrawl.MAX_AUTH_PAGES,
+                               "depth": authcrawl.MAX_AUTH_DEPTH},
+            "result": result,
+        }, headers={"Cache-Control": "no-store"})
+
     # ---- Cross-project watchlist (Phase 5, global) ----
 
     @app.get("/watchlist", response_class=HTMLResponse)

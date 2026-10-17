@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %} — Sessions{% endblock %}
+{% block body %}<h1>Sessions &amp; authenticated crawl</h1>
+<p>Operator sessions are stored per project, bound to one host and role. Cookie values are never shown again after saving and never sent to another host. Exported HAR files are parsed locally and fully passively: no DNS, no replay, no resource fetch — secret headers, cookies and bodies are dropped or masked, and real credentials are only added here explicitly.</p>
+{% if result %}<p><b>{{ result.message or result.status }}</b>{% if result.scan_id %} · run {{ result.scan_id }}: {{ result.a_pages }} + {{ result.b_pages }} pages, {{ result.candidates }} candidates, {{ result.blocked }} blocked{% endif %}{% if result.out_of_scope is defined %} · {{ result.out_of_scope }} out-of-scope URLs archived (discovery only), {{ result.redactions }} secrets redacted{% endif %}</p>{% endif %}
+<h2>Stored sessions</h2>
+{% if sessions %}<table><tr><th>Name</th><th>Role</th><th>Host</th><th>Cookies</th><th>Notes</th><th></th></tr>
+{% for session in sessions %}<tr><td>{{ session.name }}</td><td>{{ session.role }}</td><td>{{ session.host }}</td><td>{{ session.cookie_count }}</td><td>{{ session.notes }}</td>
+<td><form method="post"><input type="hidden" name="action" value="delete"><input type="hidden" name="session_name" value="{{ session.name }}"><button>Delete</button></form></td></tr>{% endfor %}</table>
+{% else %}<p>No sessions yet.</p>{% endif %}
+<h2>Add or update a session</h2>
+<form method="post"><input type="hidden" name="action" value="save">
+<label>Name <input name="session_name" required pattern="[A-Za-z0-9._-]{1,40}"></label>
+<label>Role <input name="role" required placeholder="administrator"></label>
+<label>Host <input name="host" required placeholder="app.example.test or app.example.test:8443"></label>
+<label>Cookies <input name="cookies" required placeholder="sid=...; theme=dark"></label>
+<label>Notes <input name="notes" maxlength="500"></label>
+<button>Save session</button></form>
+<h2>Authenticated crawl &amp; role-diff</h2>
+<p>Caps: {{ default_limits.pages }} pages and depth {{ default_limits.depth }} per session, every request under scope + budget. With two sessions on the same host the crawl produces role-diff candidates for the authorization matrix — a difference alone is never an authorization verdict. Session expiry aborts the crawl; refresh the session here instead of guessing logins.</p>
+<form method="post"><input type="hidden" name="action" value="crawl">
+<label>Session A <select name="session_a" required>{% for session in sessions %}<option value="{{ session.name }}">{{ session.name }} ({{ session.role }} · {{ session.host }})</option>{% endfor %}</select></label>
+<label>Session B, optional role-diff <select name="session_b"><option value="">— none —</option>{% for session in sessions %}<option value="{{ session.name }}">{{ session.name }} ({{ session.role }})</option>{% endfor %}</select></label>
+<button>Crawl now</button></form>
+<h2>Import HAR (passive)</h2>
+<form method="post" enctype="multipart/form-data"><input type="hidden" name="action" value="har">
+<label>HAR file <input type="file" name="har" accept=".har,.json" required></label>
+<label>Label <input name="label" placeholder="pentest1" pattern="[A-Za-z0-9._-]{1,40}"></label>
+<button>Import</button></form>
+<h2>Role-diff candidates</h2>
+{% if candidates %}<table><tr><th>Kind</th><th>Host</th><th>Value</th><th>A</th><th>B</th><th>Note</th></tr>
+{% for candidate in candidates %}<tr><td>{{ candidate.kind }}</td><td>{{ candidate.host }}</td><td>{{ candidate.value }}</td><td>{{ candidate.status_a if candidate.status_a is not none }}</td><td>{{ candidate.status_b if candidate.status_b is not none }}</td><td>{{ candidate.note }}</td></tr>{% endfor %}</table>
+{% else %}<p>No candidates recorded yet.</p>{% endif %}
+{% endblock %}

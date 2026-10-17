@@ -1,0 +1,203 @@
+"""Operator session store (decision 17.8): cookies per role/service, host-locked.
+
+Sessions are stored per project in ``sessions.json``. A session's cookie header
+is produced only for the host it was bound to — no jar mixing, no cross-host
+forwarding. Cookie values never appear in findings, evidence or UI listings;
+surfaces show names, roles and hosts only. Actual credentials enter the tool
+exclusively through this explicit store (HAR imports are redacted, decision 17.8).
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+from pathlib import Path
+
+STORE_NAME = "sessions.json"
+STORE_VERSION = 1
+MAX_COOKIES = 50
+MAX_COOKIE_HEADER = 4096
+MAX_COOKIE_VALUE = 2000
+_NAME_RE = re.compile(r"^[A-Za-z0-9._-]{1,40}$")
+_COOKIE_NAME_RE = re.compile(r"^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$")
+_CONTROL_RE = re.compile(r"[\x00-\x1f\x7f]")
+
+
+class SessionError(ValueError):
+    """Invalid session input (name, role, host or cookie syntax)."""
+
+
+def _store_path(project) -> Path:
+    return Path(project.project_dir) / STORE_NAME
+
+
+def _load(project) -> dict:
+    path = _store_path(project)
+    if not path.exists():
+        return {"version": STORE_VERSION, "sessions": {}}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        raise SessionError(f"unreadable session store: {exc}")
+    if not isinstance(data, dict) or not isinstance(data.get("sessions"), dict):
+        raise SessionError("session store has an unexpected shape")
+    data.setdefault("version", STORE_VERSION)
+    return data
+
+
+def _save(project, data: dict) -> None:
+    path = _store_path(project)
+    path.write_text(json.dumps(data, indent=2, sort_keys=True), encoding="utf-8")
+    try:
+        os.chmod(path, 0o600)
+    except OSError:
+        pass
+
+
+def normalize_host(host: str) -> str:
+    """Accept a bare host or host:port; reject schemes, paths and spaces."""
+    host = (host or "").strip().lower()
+    if not host or any(c.isspace() for c in host) or "/" in host or "@" in host:
+        raise SessionError("host must be a bare hostname or host:port")
+    if "://" in host:
+        raise SessionError("host must not include a scheme")
+    if host.count(":") > 1:
+        raise SessionError("host must be host:port, not an IPv6 literal")
+    if ":" in host:
+        name, _, port = host.partition(":")
+        if not name or not port.isdigit() or not 0 < int(port) <= 65535:
+            raise SessionError("host port must be 1-65535")
+    return host
+
+
+def canonical_host(host: str) -> str:
+    """Comparison form: lowercase with default ports 443/80 stripped.
+
+    Seed builders may emit explicit ``:443``; a session bound to the bare
+    hostname must still match — while a non-default port stays significant.
+    """
+    host = (host or "").strip().lower()
+    for default in (":443", ":80"):
+        if host.endswith(default):
+            return host[: -len(default)]
+    return host
+
+
+def parse_cookies(text: str) -> list[str]:
+    """Parse ``a=1; b=2`` into validated ``["a=1", "b=2"]`` pairs."""
+    if not isinstance(text, str) or not text.strip():
+        raise SessionError("cookies are required (a=1; b=2)")
+    if _CONTROL_RE.search(text):
+        raise SessionError("cookies must not contain control characters or newlines")
+    pairs = [part.strip() for part in text.split(";") if part.strip()]
+    if not pairs:
+        raise SessionError("cookies are required (a=1; b=2)")
+    if len(pairs) > MAX_COOKIES:
+        raise SessionError(f"at most {MAX_COOKIES} cookies per session")
+    for pair in pairs:
+        name, sep, value = pair.partition("=")
+        if not sep or not _COOKIE_NAME_RE.match(name):
+            raise SessionError(f"bad cookie pair: {name[:40] or '<empty>'}")
+        if len(value) > MAX_COOKIE_VALUE:
+            raise SessionError(f"cookie {name} value too long (max {MAX_COOKIE_VALUE})")
+        if any(c.isspace() for c in value):
+            raise SessionError(f"cookie {name} value must not contain whitespace")
+    header = "; ".join(pairs)
+    if len(header) > MAX_COOKIE_HEADER:
+        raise SessionError(f"cookie header too long (max {MAX_COOKIE_HEADER})")
+    return pairs
+
+
+def cookie_header(pairs: list[str]) -> str:
+    return "; ".join(pairs or [])
+
+
+def save_session(project, name: str, role: str, host: str, cookies_text: str,
+                 notes: str = "") -> dict:
+    """Create or update a session; returns the redacted representation."""
+    if not _NAME_RE.match(name or ""):
+        raise SessionError("session name must be 1-40 chars of letters, digits, . _ -")
+    if not _NAME_RE.match(role or ""):
+        raise SessionError("role must be 1-40 chars of letters, digits, . _ -")
+    if len(notes or "") > 500 or _CONTROL_RE.search(notes or ""):
+        raise SessionError("notes must be plain text up to 500 chars")
+    pairs = parse_cookies(cookies_text)
+    data = _load(project)
+    data["sessions"][name] = {
+        "name": name,
+        "role": role,
+        "host": normalize_host(host),
+        "cookies": pairs,
+        "notes": notes or "",
+    }
+    _save(project, data)
+    return _redact(data["sessions"][name])
+
+
+def get_session(project, name: str) -> dict:
+    """Internal accessor — includes cookie values for the transport only."""
+    data = _load(project)
+    session = data["sessions"].get(name)
+    if session is None:
+        raise SessionError(f"unknown session: {name}")
+    return session
+
+
+def delete_session(project, name: str) -> bool:
+    data = _load(project)
+    existed = data["sessions"].pop(name, None) is not None
+    if existed:
+        _save(project, data)
+    return existed
+
+
+def _redact(session: dict) -> dict:
+    return {
+        "name": session["name"],
+        "role": session["role"],
+        "host": session["host"],
+        "cookie_count": len(session.get("cookies", [])),
+        "notes": session.get("notes", ""),
+    }
+
+
+def list_sessions(project) -> list[dict]:
+    """Redacted listing for UI/evidence — never includes cookie values."""
+    data = _load(project)
+    return [_redact(data["sessions"][name]) for name in sorted(data["sessions"])]
+
+
+def jar_for(project, name: str, host: str) -> str | None:
+    """Cookie header for this session *only when* host matches its binding.
+
+    Returns ``None`` for any other host (no jar mixing, no cross-host
+    forwarding); the caller still crawls the other host anonymously.
+    """
+    session = get_session(project, name)
+    try:
+        target = normalize_host(host)
+    except SessionError:
+        return None
+    if canonical_host(target) != canonical_host(session["host"]):
+        return None
+    return cookie_header(session.get("cookies", [])) or None
+
+
+_SECRET_HEADER_RE = re.compile(
+    r"(?im)^(authorization|proxy-authorization|cookie|set-cookie|x-api-key|"
+    r"x-auth-token)[ \t]*:[ \t]*.*$")
+_SECRET_INLINE_RE = re.compile(
+    r"(?i)\b(bearer)\s+[A-Za-z0-9._~+/=-]{8,}")
+_SECRET_PAIR_RE = re.compile(
+    r"(?i)\b(token|secret|password|passwd|api[_-]?key|session|sid)"
+    r"([\"']?\s*[:=]\s*[\"']?)([^\s\"'&;<>,]{4,})")
+
+
+def redact_text(text: str) -> str:
+    """Mask credential-looking material before it is stored or shown."""
+    if not text:
+        return text
+    text = _SECRET_HEADER_RE.sub(lambda m: f"{m.group(1)}: [REDACTED]", text)
+    text = _SECRET_INLINE_RE.sub(lambda m: f"{m.group(1)} [REDACTED]", text)
+    return _SECRET_PAIR_RE.sub(lambda m: f"{m.group(1)}{m.group(2)}[REDACTED]", text)

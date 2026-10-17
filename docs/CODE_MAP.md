@@ -24,6 +24,7 @@
 - `app/_restart_worker.py` — One-shot restart worker: sleeps briefly, launches the new server, exits.
 - `app/adapters.py` — Adapter contracts (Phase 17 decision 6): bounded probes, pinned snapshots,
 - `app/ai_control.py` — Project-bound AI actions: validated tools, durable audit, asynchronous existing runners.
+- `app/authcrawl.py` — Authenticated crawling and role-diff (decision 17.8).
 - `app/authz.py` — Bounded, operator-described authorization matrix with canary evidence.
 - `app/budget.py` — Cross-process host token buckets and auditable adaptive cooldowns.
 - `app/budget_http.py` — Enforce the shared budget on every urllib HTTP exchange including redirects.
@@ -69,6 +70,7 @@
 - `app/fuzzer/__init__.py` — Intruder-style fuzzing package (Phase 6): ffuf wrapper + wordlists.
 - `app/fuzzer/runner.py` — Fuzz job runner (Phase 6): ffuf first, stdlib fallback when ffuf is missing.
 - `app/fuzzer/words.py` — Wordlist manager: inventory by vuln class + merge/dedupe for jobs.
+- `app/har_import.py` — Fully passive HAR import (decision 17.8).
 - `app/http_signals.py` — Bounded HTTP response signals; a denial alone never proves throttling.
 - `app/ingestion/__init__.py` — Write-up ingestion package (Phase 7).
 - `app/ingestion/extractor.py` — Write-up ingestion: raw write-up in, validated Playbook draft out.
@@ -84,6 +86,7 @@
 - `app/playbook_engine.py` — Playbook engine (Phase 2): fixed-schema YAML, hot-reload loader, keyword matcher.
 - `app/report.py` — Engagement report (Phase 9): one builder, two renderings.
 - `app/restart.py` — Self-restart: reload edited code without an operator on the box.
+- `app/role_diff.py` — Role-diff candidates (decision 17.8): crawl A vs crawl B differences.
 - `app/runtime.py` — Per-run context, collector outcomes, and shared project execution locks.
 - `app/scan.py` — Scan orchestrator: project setup, parallel dependency tiers, DB persistence,
 - `app/scheduler.py` — Scheduled re-scanning (Phase 8.5): plain thread + sleep.
@@ -91,6 +94,7 @@
 - `app/scope_import.py` — Offline, fail-closed program-scope import previews; never performs network IO.
 - `app/security.py` — Local-only by default; opt-in remote access uses HTTP Basic and same-origin writes.
 - `app/services.py` — Versioned service identities and conservative migration of historical endpoints.
+- `app/sessions.py` — Operator session store (decision 17.8): cookies per role/service, host-locked.
 - `app/tech_confidence.py` — Decision 7: confidence-scored technology observations and probe-family gating.
 - `app/tools.py` — AI-visible data access (Phase 8): plain functions, clear docstrings.
 - `app/watchlist/__init__.py` — Cross-project watchlist package (Phase 5).
@@ -100,6 +104,7 @@
 - `scripts/check.py` — One local verification command: documentation freshness, tests and template syntax.
 - `scripts/update_docs.py` — Generate navigation documentation from the current source without importing the app.
 - `tests/test_adapters.py` — Phase 17 decision 6 — adapter contracts: bounded local probes, pinned
+- `tests/test_auth_crawl_har.py` — Phase 17 decision 8 — authenticated crawling + role-diff + passive HAR import.
 - `tests/test_authz.py` — Real loopback authorization matrix, denial controls and pre-send refusals.
 - `tests/test_budget.py` — Real cross-process admission and deterministic cooldown state-machine tests.
 - `tests/test_encoder.py` — Encoder toolbox tests: codec round-trips, scan reuse, web UI and CLI.
@@ -145,40 +150,42 @@
 - `POST /projects/{name}/suggestions/{match_id}/manual` → `app/web.py:962` / `create_app.manual_verdict`
 - `GET /projects/{name}/oast` → `app/web.py:989` / `create_app.oast_page`
 - `POST /projects/{name}/oast` → `app/web.py:1004` / `create_app.oast_action`
-- `GET /watchlist` → `app/web.py:1038` / `create_app.watchlist_page`
-- `POST /watchlist/sync` → `app/web.py:1057` / `create_app.watchlist_sync`
-- `GET /api/watchlist/status` → `app/web.py:1097` / `create_app.watchlist_status`
-- `POST /watchlist/alerts/{alert_id}/ack` → `app/web.py:1102` / `create_app.watchlist_ack`
-- `GET /projects/{name}/fuzzer` → `app/web.py:1112` / `create_app.fuzzer_page`
-- `POST /projects/{name}/fuzzer/presets` → `app/web.py:1126` / `create_app.preset_create`
-- `POST /projects/{name}/fuzzer/presets/{preset_id}/delete` → `app/web.py:1181` / `create_app.preset_delete`
-- `POST /projects/{name}/fuzzer` → `app/web.py:1188` / `create_app.fuzzer_start`
-- `POST /projects/{name}/fuzzer/lfi-sweep` → `app/web.py:1272` / `create_app.fuzzer_lfi_sweep`
-- `GET /projects/{name}/fuzzer/jobs/{job_id}` → `app/web.py:1295` / `create_app.fuzz_job_page`
-- `GET /api/projects/{name}/fuzzer/jobs/{job_id}/status` → `app/web.py:1306` / `create_app.fuzz_job_status`
-- `WEBSOCKET /ws/projects/{name}/fuzzer/jobs/{job_id}` → `app/web.py:1320` / `create_app.fuzz_job_ws`
-- `GET /playbooks` → `app/web.py:1350` / `create_app.playbook_library`
-- `GET /playbooks/import` → `app/web.py:1371` / `create_app.import_form`
-- `POST /playbooks/import` → `app/web.py:1380` / `create_app.import_run`
-- `POST /playbooks/import-offline` → `app/web.py:1435` / `create_app.import_offline_run`
-- `POST /playbooks/save-raw` → `app/web.py:1486` / `create_app.save_raw`
-- `POST /playbooks/save-form` → `app/web.py:1515` / `create_app.playbook_draft_save`
-- `GET /playbooks/{playbook_id}` → `app/web.py:1543` / `create_app.playbook_view`
-- `GET /playbooks/{playbook_id}/edit` → `app/web.py:1555` / `create_app.playbook_edit_form`
-- `POST /playbooks/{playbook_id}/edit` → `app/web.py:1569` / `create_app.playbook_edit_save`
-- `GET /projects/{name}/diff` → `app/web.py:1601` / `create_app.diff_view`
-- `GET /projects/{name}/report` → `app/web.py:1624` / `create_app.report_view`
-- `GET /projects/{name}/report.md` → `app/web.py:1634` / `create_app.report_markdown`
-- `GET /chat` → `app/web.py:1646` / `create_app.chat_form`
-- `GET /api/projects/{name}/ai/actions` → `app/web.py:1662` / `create_app.ai_actions`
-- `POST /chat` → `app/web.py:1667` / `create_app.chat_run`
-- `GET /tools/encoder` → `app/web.py:1721` / `create_app.encoder_form`
-- `POST /tools/encoder` → `app/web.py:1729` / `create_app.encoder_run`
-- `POST /api/encode` → `app/web.py:1747` / `create_app.encode_api`
-- `GET /system/budgets` → `app/web.py:1770` / `create_app.system_budgets`
-- `POST /system/budgets` → `app/web.py:1775` / `create_app.configure_budget`
-- `GET /system` → `app/web.py:1786` / `create_app.system_page`
-- `POST /system/restart` → `app/web.py:1795` / `create_app.system_restart`
+- `GET /projects/{name}/sessions` → `app/web.py:1038` / `create_app.sessions_page`
+- `POST /projects/{name}/sessions` → `app/web.py:1050` / `create_app.sessions_action`
+- `GET /watchlist` → `app/web.py:1118` / `create_app.watchlist_page`
+- `POST /watchlist/sync` → `app/web.py:1137` / `create_app.watchlist_sync`
+- `GET /api/watchlist/status` → `app/web.py:1177` / `create_app.watchlist_status`
+- `POST /watchlist/alerts/{alert_id}/ack` → `app/web.py:1182` / `create_app.watchlist_ack`
+- `GET /projects/{name}/fuzzer` → `app/web.py:1192` / `create_app.fuzzer_page`
+- `POST /projects/{name}/fuzzer/presets` → `app/web.py:1206` / `create_app.preset_create`
+- `POST /projects/{name}/fuzzer/presets/{preset_id}/delete` → `app/web.py:1261` / `create_app.preset_delete`
+- `POST /projects/{name}/fuzzer` → `app/web.py:1268` / `create_app.fuzzer_start`
+- `POST /projects/{name}/fuzzer/lfi-sweep` → `app/web.py:1352` / `create_app.fuzzer_lfi_sweep`
+- `GET /projects/{name}/fuzzer/jobs/{job_id}` → `app/web.py:1375` / `create_app.fuzz_job_page`
+- `GET /api/projects/{name}/fuzzer/jobs/{job_id}/status` → `app/web.py:1386` / `create_app.fuzz_job_status`
+- `WEBSOCKET /ws/projects/{name}/fuzzer/jobs/{job_id}` → `app/web.py:1400` / `create_app.fuzz_job_ws`
+- `GET /playbooks` → `app/web.py:1430` / `create_app.playbook_library`
+- `GET /playbooks/import` → `app/web.py:1451` / `create_app.import_form`
+- `POST /playbooks/import` → `app/web.py:1460` / `create_app.import_run`
+- `POST /playbooks/import-offline` → `app/web.py:1515` / `create_app.import_offline_run`
+- `POST /playbooks/save-raw` → `app/web.py:1566` / `create_app.save_raw`
+- `POST /playbooks/save-form` → `app/web.py:1595` / `create_app.playbook_draft_save`
+- `GET /playbooks/{playbook_id}` → `app/web.py:1623` / `create_app.playbook_view`
+- `GET /playbooks/{playbook_id}/edit` → `app/web.py:1635` / `create_app.playbook_edit_form`
+- `POST /playbooks/{playbook_id}/edit` → `app/web.py:1649` / `create_app.playbook_edit_save`
+- `GET /projects/{name}/diff` → `app/web.py:1681` / `create_app.diff_view`
+- `GET /projects/{name}/report` → `app/web.py:1704` / `create_app.report_view`
+- `GET /projects/{name}/report.md` → `app/web.py:1714` / `create_app.report_markdown`
+- `GET /chat` → `app/web.py:1726` / `create_app.chat_form`
+- `GET /api/projects/{name}/ai/actions` → `app/web.py:1742` / `create_app.ai_actions`
+- `POST /chat` → `app/web.py:1747` / `create_app.chat_run`
+- `GET /tools/encoder` → `app/web.py:1801` / `create_app.encoder_form`
+- `POST /tools/encoder` → `app/web.py:1809` / `create_app.encoder_run`
+- `POST /api/encode` → `app/web.py:1827` / `create_app.encode_api`
+- `GET /system/budgets` → `app/web.py:1850` / `create_app.system_budgets`
+- `POST /system/budgets` → `app/web.py:1855` / `create_app.configure_budget`
+- `GET /system` → `app/web.py:1866` / `create_app.system_page`
+- `POST /system/restart` → `app/web.py:1875` / `create_app.system_restart`
 
 ## Collectors: dependencies and binaries
 
@@ -378,6 +385,7 @@ CREATE TABLE IF NOT EXISTS playbook_experience (
 - `templates/report.html`
 - `templates/scope_import.html`
 - `templates/screenshots.html`
+- `templates/sessions.html`
 - `templates/start.html`
 - `templates/suggestions.html`
 - `templates/system.html`

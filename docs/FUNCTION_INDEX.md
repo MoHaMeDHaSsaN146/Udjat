@@ -67,6 +67,15 @@
 | `ControlContext._execute(self, name, args)` | 238 | راجع التنفيذ والـcallers في الملف. |
 | `ControlContext._check(self, match_id)` | 264 | راجع التنفيذ والـcallers في الملف. |
 
+## app/authcrawl.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_login_like(url: str)` | 40 | راجع التنفيذ والـcallers في الملف. |
+| `crawl(project, session_name: str, *, max_pages: int=MAX_AUTH_PAGES, max_depth: int=MAX_AUTH_DEPTH, on_item=None)` | 45 | Crawl one host while authenticated as ``session_name``. |
+| `run_pair(project, name_a: str, name_b: str, *, max_pages: int=MAX_AUTH_PAGES, max_depth: int=MAX_AUTH_DEPTH, on_item=None)` | 140 | Crawl the same host as two sessions; the diff becomes matrix candidates. |
+| `record_run(project, run: dict, scan_id: int | None=None, finish: bool=True)` | 161 | Persist crawled endpoints and diff candidates under one scan row. |
+
 ## app/authz.py
 
 | الدالة / method | السطر | الوصف |
@@ -693,6 +702,14 @@
 | `resolve(names: list[str])` | 44 | Validate operator-chosen names (must stay inside wordlists/). |
 | `merge(paths: list[Path], dest: Path, cap: int=200000)` | 60 | Merge + dedupe (sort -u equivalent) into dest. Returns word count. |
 
+## app/har_import.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_redact_url(url: str)` | 42 | Mask secret-looking query values (and drop userinfo); returns count. |
+| `import_har(project, har_path, label: str='har', on_item=None)` | 64 | Parse a HAR file locally into scope-checked seeds + a passive summary. |
+| `record(project, summary: dict, scan_id: int | None=None)` | 149 | Persist in-scope seeds with provenance + session label under one scan. |
+
 ## app/http_signals.py
 
 | الدالة / method | السطر | الوصف |
@@ -894,6 +911,16 @@
 | `request_restart(grace: float=DEFAULT_GRACE, delay: float=DEFAULT_RESPAWN_DELAY, marker: str='', argv: list[str] | None=None)` | 86 | Mark a restart pending and perform it in a daemon thread. |
 | `_perform_restart(grace: float, delay: float, marker: str, argv: list[str] | None)` | 102 | Stage the worker config, spawn the worker, then exit hard. |
 
+## app/role_diff.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_key(row: dict)` | 21 | راجع التنفيذ والـcallers في الملف. |
+| `diff(rows_a: list[dict], rows_b: list[dict])` | 25 | Pure comparison of two crawl page sets (no persistence, no verdict). |
+| `_candidates(result: dict, label_a: str, label_b: str)` | 60 | راجع التنفيذ والـcallers في الملف. |
+| `record(project, scan_id: int, result: dict, label_a: str, label_b: str)` | 81 | Persist diff candidates as AUTHZ candidates for matrix review. |
+| `list_candidates(project, limit: int=200)` | 100 | Read-only listing for UI/report; newest first. |
+
 ## app/runtime.py
 
 | الدالة / method | السطر | الوصف |
@@ -989,6 +1016,25 @@
 | `snapshot(path, service_id)` | 235 | راجع التنفيذ والـcallers في الملف. |
 | `record_execution(path, event_id, playbook_id, service_id, tech_key, verdict)` | 241 | One unique event updates overall once, never by summing dimension rows. |
 | `provenance_url(value, raw, hostname)` | 265 | راجع التنفيذ والـcallers في الملف. |
+
+## app/sessions.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_store_path(project)` | 31 | راجع التنفيذ والـcallers في الملف. |
+| `_load(project)` | 35 | راجع التنفيذ والـcallers في الملف. |
+| `_save(project, data: dict)` | 49 | راجع التنفيذ والـcallers في الملف. |
+| `normalize_host(host: str)` | 58 | Accept a bare host or host:port; reject schemes, paths and spaces. |
+| `canonical_host(host: str)` | 74 | Comparison form: lowercase with default ports 443/80 stripped. |
+| `parse_cookies(text: str)` | 87 | Parse ``a=1; b=2`` into validated ``["a=1", "b=2"]`` pairs. |
+| `cookie_header(pairs: list[str])` | 112 | راجع التنفيذ والـcallers في الملف. |
+| `save_session(project, name: str, role: str, host: str, cookies_text: str, notes: str='')` | 116 | Create or update a session; returns the redacted representation. |
+| `get_session(project, name: str)` | 138 | Internal accessor — includes cookie values for the transport only. |
+| `delete_session(project, name: str)` | 147 | راجع التنفيذ والـcallers في الملف. |
+| `_redact(session: dict)` | 155 | راجع التنفيذ والـcallers في الملف. |
+| `list_sessions(project)` | 165 | Redacted listing for UI/evidence — never includes cookie values. |
+| `jar_for(project, name: str, host: str)` | 171 | Cookie header for this session *only when* host matches its binding. |
+| `redact_text(text: str)` | 197 | Mask credential-looking material before it is stored or shown. |
 
 ## app/tech_confidence.py
 
@@ -1114,48 +1160,51 @@
 | `create_app.manual_verdict(request: Request, name: str, match_id: int)` | 962 | راجع التنفيذ والـcallers في الملف. |
 | `create_app.oast_page(request: Request, name: str)` | 989 | راجع التنفيذ والـcallers في الملف. |
 | `create_app.oast_action(request: Request, name: str)` | 1004 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.watchlist_page(request: Request, show: str='unack')` | 1038 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.watchlist_sync()` | 1057 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.watchlist_sync._bg()` | 1065 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.watchlist_sync._bg._progress(cur: int, total: int, label: str)` | 1068 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.watchlist_status()` | 1097 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.watchlist_ack(alert_id: int)` | 1102 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.fuzzer_page(request: Request, name: str)` | 1112 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.preset_create(request: Request, name: str)` | 1126 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.preset_delete(name: str, preset_id: int)` | 1181 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.fuzzer_start(request: Request, name: str)` | 1188 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.fuzzer_start._bg()` | 1238 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.fuzzer_start._bg._on_event(ev: dict)` | 1245 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.fuzzer_lfi_sweep(request: Request, name: str)` | 1272 | Built-in "LFI sweep" Saved Mode: one job per parameterized endpoint |
-| `create_app.fuzzer_lfi_sweep._bg()` | 1285 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.fuzz_job_page(request: Request, name: str, job_id: int)` | 1295 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.fuzz_job_status(name: str, job_id: int)` | 1306 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.fuzz_job_ws(websocket: WebSocket, name: str, job_id: int)` | 1320 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.playbook_library(request: Request, q: str='', category: str='')` | 1350 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.import_form(request: Request)` | 1371 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.import_run(request: Request)` | 1380 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.import_offline_run(request: Request)` | 1435 | 16.3 offline parse: same three inputs, zero model calls. |
-| `create_app.save_raw(request: Request)` | 1486 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.playbook_draft_save(request: Request)` | 1515 | Save a reviewed draft as a NEW playbook file. |
-| `create_app.playbook_draft_save._form_error(message: str)` | 1525 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.playbook_view(request: Request, playbook_id: str)` | 1543 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.playbook_edit_form(request: Request, playbook_id: str)` | 1555 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.playbook_edit_save(request: Request, playbook_id: str)` | 1569 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.playbook_edit_save._form_error(message: str)` | 1582 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.diff_view(request: Request, name: str, a: str='', b: str='')` | 1601 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.report_view(request: Request, name: str)` | 1624 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.report_markdown(name: str)` | 1634 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.chat_form(request: Request, project: str='', session_id: str='')` | 1646 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.ai_actions(name: str)` | 1662 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.chat_run(request: Request)` | 1667 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.chat_run.render(answer='', trace=None, error='', standby='')` | 1679 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.encoder_form(request: Request)` | 1721 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.encoder_run(request: Request)` | 1729 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.encode_api(request: Request)` | 1747 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.system_budgets()` | 1770 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.configure_budget(request: Request)` | 1775 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.system_page(request: Request)` | 1786 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.system_restart(request: Request)` | 1795 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.sessions_page(request: Request, name: str)` | 1038 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.sessions_action(request: Request, name: str)` | 1050 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.sessions_action._crawl()` | 1070 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.watchlist_page(request: Request, show: str='unack')` | 1118 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.watchlist_sync()` | 1137 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.watchlist_sync._bg()` | 1145 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.watchlist_sync._bg._progress(cur: int, total: int, label: str)` | 1148 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.watchlist_status()` | 1177 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.watchlist_ack(alert_id: int)` | 1182 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.fuzzer_page(request: Request, name: str)` | 1192 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.preset_create(request: Request, name: str)` | 1206 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.preset_delete(name: str, preset_id: int)` | 1261 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.fuzzer_start(request: Request, name: str)` | 1268 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.fuzzer_start._bg()` | 1318 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.fuzzer_start._bg._on_event(ev: dict)` | 1325 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.fuzzer_lfi_sweep(request: Request, name: str)` | 1352 | Built-in "LFI sweep" Saved Mode: one job per parameterized endpoint |
+| `create_app.fuzzer_lfi_sweep._bg()` | 1365 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.fuzz_job_page(request: Request, name: str, job_id: int)` | 1375 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.fuzz_job_status(name: str, job_id: int)` | 1386 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.fuzz_job_ws(websocket: WebSocket, name: str, job_id: int)` | 1400 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.playbook_library(request: Request, q: str='', category: str='')` | 1430 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.import_form(request: Request)` | 1451 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.import_run(request: Request)` | 1460 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.import_offline_run(request: Request)` | 1515 | 16.3 offline parse: same three inputs, zero model calls. |
+| `create_app.save_raw(request: Request)` | 1566 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.playbook_draft_save(request: Request)` | 1595 | Save a reviewed draft as a NEW playbook file. |
+| `create_app.playbook_draft_save._form_error(message: str)` | 1605 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.playbook_view(request: Request, playbook_id: str)` | 1623 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.playbook_edit_form(request: Request, playbook_id: str)` | 1635 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.playbook_edit_save(request: Request, playbook_id: str)` | 1649 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.playbook_edit_save._form_error(message: str)` | 1662 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.diff_view(request: Request, name: str, a: str='', b: str='')` | 1681 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.report_view(request: Request, name: str)` | 1704 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.report_markdown(name: str)` | 1714 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.chat_form(request: Request, project: str='', session_id: str='')` | 1726 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.ai_actions(name: str)` | 1742 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.chat_run(request: Request)` | 1747 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.chat_run.render(answer='', trace=None, error='', standby='')` | 1759 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.encoder_form(request: Request)` | 1801 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.encoder_run(request: Request)` | 1809 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.encode_api(request: Request)` | 1827 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.system_budgets()` | 1850 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.configure_budget(request: Request)` | 1855 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.system_page(request: Request)` | 1866 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.system_restart(request: Request)` | 1875 | راجع التنفيذ والـcallers في الملف. |
 
 ## scripts/check.py
 
@@ -1207,6 +1256,52 @@
 | `LiveAcceptanceTests.test_live_acceptance_is_explicit_and_evidenced(self)` | 378 | راجع التنفيذ والـcallers في الملف. |
 | `LiveAcceptanceTests.test_contract_probe_passing_never_claims_live(self)` | 391 | راجع التنفيذ والـcallers في الملف. |
 | `LiveExternalProbeTests.test_nmap_probe_on_real_binary(self)` | 405 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_auth_crawl_har.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `FakeResponse.__init__(self, status, final_url, body)` | 28 | راجع التنفيذ والـcallers في الملف. |
+| `FakeResponse.__enter__(self)` | 33 | راجع التنفيذ والـcallers في الملف. |
+| `FakeResponse.__exit__(self, *exc)` | 36 | راجع التنفيذ والـcallers في الملف. |
+| `FakeResponse.read(self, amount=-1)` | 39 | راجع التنفيذ والـcallers في الملف. |
+| `FakeResponse.geturl(self)` | 42 | راجع التنفيذ والـcallers في الملف. |
+| `FakeTransport.__init__(self, project, pages, refused=())` | 50 | راجع التنفيذ والـcallers في الملف. |
+| `FakeTransport.__call__(self, url, *args, **kwargs)` | 56 | راجع التنفيذ والـcallers في الملف. |
+| `FakeTransport.cookies_for(self, host)` | 73 | راجع التنفيذ والـcallers في الملف. |
+| `AuthCrawlCase.setUp(self)` | 80 | راجع التنفيذ والـcallers في الملف. |
+| `AuthCrawlCase._role_pages(self, cookie)` | 88 | راجع التنفيذ والـcallers في الملف. |
+| `SessionStoreTests.test_save_list_and_delete_never_expose_cookie_values(self)` | 110 | راجع التنفيذ والـcallers في الملف. |
+| `SessionStoreTests.test_save_update_and_unknown_session(self)` | 123 | راجع التنفيذ والـcallers في الملف. |
+| `SessionStoreTests.test_cookie_validation(self)` | 132 | راجع التنفيذ والـcallers في الملف. |
+| `SessionStoreTests.test_host_validation(self)` | 140 | راجع التنفيذ والـcallers في الملف. |
+| `SessionStoreTests.test_jar_is_host_locked(self)` | 148 | راجع التنفيذ والـcallers في الملف. |
+| `SessionStoreTests.test_redact_text_masks_credentials(self)` | 154 | راجع التنفيذ والـcallers في الملف. |
+| `AuthCrawlTests._crawl(self, fake, name, **kwargs)` | 163 | راجع التنفيذ والـcallers في الملف. |
+| `AuthCrawlTests.test_crawl_requires_run_context(self)` | 167 | راجع التنفيذ والـcallers في الملف. |
+| `AuthCrawlTests.test_cookies_only_for_bound_host_and_never_mixed(self)` | 171 | راجع التنفيذ والـcallers في الملف. |
+| `AuthCrawlTests.test_cookies_only_for_bound_host_and_never_mixed.table(cookie)` | 178 | راجع التنفيذ والـcallers في الملف. |
+| `AuthCrawlTests.test_login_expiry_aborts_without_attempting_login(self)` | 189 | راجع التنفيذ والـcallers في الملف. |
+| `AuthCrawlTests.test_mid_crawl_expiry_after_repeated_401(self)` | 201 | راجع التنفيذ والـcallers في الملف. |
+| `AuthCrawlTests.test_out_of_scope_redirect_is_refused_and_counted(self)` | 210 | راجع التنفيذ والـcallers في الملف. |
+| `AuthCrawlTests.test_page_caps_stop_the_crawl(self)` | 219 | راجع التنفيذ والـcallers في الملف. |
+| `AuthCrawlTests.test_depth_cap_limits_discovery(self)` | 235 | راجع التنفيذ والـcallers في الملف. |
+| `AuthCrawlTests.test_run_pair_role_diff_persists_candidates_not_verdicts(self)` | 245 | راجع التنفيذ والـcallers في الملف. |
+| `AuthCrawlTests.test_run_pair_rejects_mismatched_or_identical_sessions(self)` | 278 | راجع التنفيذ والـcallers في الملف. |
+| `_har_file(tmp, entries)` | 286 | راجع التنفيذ والـcallers في الملف. |
+| `HarImportTests.setUp(self)` | 294 | راجع التنفيذ والـcallers في الملف. |
+| `HarImportTests._entry(self, url, method='GET', status=200, headers=(), cookies=(), body=None)` | 298 | راجع التنفيذ والـcallers في الملف. |
+| `HarImportTests._fixture_entries(self)` | 310 | راجع التنفيذ والـcallers في الملف. |
+| `HarImportTests.test_import_is_fully_passive_with_zero_network(self)` | 320 | راجع التنفيذ والـcallers في الملف. |
+| `HarImportTests.test_secrets_never_reach_storage_or_summary(self)` | 335 | راجع التنفيذ والـcallers في الملف. |
+| `HarImportTests.test_provenance_and_session_label_are_recorded(self)` | 354 | راجع التنفيذ والـcallers في الملف. |
+| `HarImportTests.test_out_of_scope_file_is_discovery_only(self)` | 372 | راجع التنفيذ والـcallers في الملف. |
+| `HarImportTests.test_caps_and_validation(self)` | 381 | راجع التنفيذ والـcallers في الملف. |
+| `SessionsWebTests._client(self)` | 407 | راجع التنفيذ والـcallers في الملف. |
+| `SessionsWebTests.test_page_lists_sessions_without_cookie_values(self)` | 412 | راجع التنفيذ والـcallers في الملف. |
+| `SessionsWebTests.test_save_and_delete_via_web(self)` | 421 | راجع التنفيذ والـcallers في الملف. |
+| `SessionsWebTests.test_crawl_via_web_records_candidates(self)` | 436 | راجع التنفيذ والـcallers في الملف. |
+| `SessionsWebTests.test_har_upload_via_web_is_passive_and_never_creates_sessions(self)` | 447 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_authz.py
 
