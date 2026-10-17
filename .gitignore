@@ -20,3 +20,5 @@ agent work/
 
 # Lab playground (DVWA / Juice Shop / test corpora - local space, never commit)
 Deep Seek Test/
+# Operator live-lab training material / evidence reports - never commit
+Deep Training/

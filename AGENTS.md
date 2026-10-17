@@ -16,6 +16,10 @@ Use `=== YYYY-MM-DD HH:mm:ss UTC — subject/status ===`, followed by changes an
 
 Keep PROGRESS.md and the generated documentation workflow in sync with completed code changes. This is session-based coordination, not a background watcher. `agent work/` is Git-ignored: copy it explicitly when moving the project to Kali or another checkout.
 
+## Deep Training/ (operator live-lab material — never committed)
+
+`Deep Training/` holds the operator's live-lab training material and evidence reports (currently `DVWA/low-report.txt`: the DVWA security-level reports from the Kali live lab, companion to `agent work/Opencode/work-log.txt`). Source: the operator's own DVWA runs — training data and write-ups, not scratch files. It is listed in `.gitignore` and must never be committed. No application code reads this folder at runtime; it is evidence/documentation only and explains the live-lab tool fixes recorded in PROGRESS.
+
 ## Project overview
 
 You are building **Udjat** (working codename — rename freely) — a recon-focused penetration-testing automation framework for a single operator, built around:
