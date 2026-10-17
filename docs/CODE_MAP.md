@@ -66,6 +66,7 @@
 - `app/collectors/wayback_urls.py` — wayback_urls: archived URLs per host (3-tier fallback, passive).
 - `app/config.py` — Shared paths + constants. Single place for every filesystem location.
 - `app/db.py` — SQLite helpers — one file per project. Explicit, boring, stdlib only.
+- `app/desync.py` — Isolated framing-differential detection; timing alone never confirms.
 - `app/diff.py` — Scan diffing (Phase 9): NEW / CHANGED / GONE between two scans.
 - `app/encoder.py` — Encoder/decoder toolbox: manual payload work plus decode layers reused by scans.
 - `app/evidence.py` — Offline per-scan evidence bundles with coverage, provenance and integrity verification.
@@ -87,6 +88,7 @@
 - `app/oast.py` — Opt-in interactsh control client and project-local, redacted correlation.
 - `app/playbook_engine.py` — Playbook engine (Phase 2): fixed-schema YAML, hot-reload loader, keyword matcher.
 - `app/race.py` — Opt-in single-use canary race harness; shared-budget reservations only.
+- `app/raw_http.py` — One bounded HTTP/1 probe per connection, without environment proxies.
 - `app/report.py` — Engagement report (Phase 9): one builder, two renderings.
 - `app/restart.py` — Self-restart: reload edited code without an operator on the box.
 - `app/retest.py` — Phase 17.10 (decision 10) — retest lifecycle for findings.
@@ -112,6 +114,7 @@
 - `tests/test_auth_crawl_har.py` — Phase 17 decision 8 — authenticated crawling + role-diff + passive HAR import.
 - `tests/test_authz.py` — Real loopback authorization matrix, denial controls and pre-send refusals.
 - `tests/test_budget.py` — Real cross-process admission and deterministic cooldown state-machine tests.
+- `tests/test_desync.py` — Bounded framing checks: inert controls, admission, isolation and honest coverage.
 - `tests/test_encoder.py` — Encoder toolbox tests: codec round-trips, scan reuse, web UI and CLI.
 - `tests/test_integration.py` — Local HTTP, persistence, evidence and lifecycle regression tests; no remote traffic.
 - `tests/test_lab_training_ground_truth.py` — Decision 17.11 acceptance tests: the training-lab ground-truth stage.

@@ -642,6 +642,13 @@
 | `service_source(db_path: Path, service_id: int)` | 1513 | Resolved source of one service (scheme://host:port), None when the |
 | `list_assessments(db_path: Path)` | 1530 | راجع التنفيذ والـcallers في الملف. |
 
+## app/desync.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `plan(project, inputs)` | 13 | راجع التنفيذ والـcallers في الملف. |
+| `execute(project, inputs)` | 39 | راجع التنفيذ والـcallers في الملف. |
+
 ## app/diff.py
 
 | الدالة / method | السطر | الوصف |
@@ -949,6 +956,13 @@
 | `execute(project, inputs)` | 58 | راجع التنفيذ والـcallers في الملف. |
 | `execute.request(method, url, namespace)` | 76 | راجع التنفيذ والـcallers في الملف. |
 | `execute.worker(token, barrier, url, namespace)` | 87 | راجع التنفيذ والـcallers في الملف. |
+
+## app/raw_http.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `exchange(url, headers, body, *, timeout=5, http2=False)` | 12 | Send one inert POST; charge admission before opening the socket. |
+| `receive_h2(connection, protocol, started, timeout)` | 103 | Read one bounded stream; never admit pushes or another application stream. |
 
 ## app/report.py
 
@@ -1469,6 +1483,17 @@
 | `BudgetTests.test_dns_queries_and_tcp_retry_are_separately_charged.fake_resolve(instance, *args, **kwargs)` | 164 | راجع التنفيذ والـcallers في الملف. |
 | `BudgetTests.test_real_parallel_http_shares_bucket_and_releases(self)` | 175 | راجع التنفيذ والـcallers في الملف. |
 | `BudgetTests.test_real_parallel_http_shares_bucket_and_releases.get()` | 184 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_desync.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `DesyncTests.inputs(self, url, classification='CL.TE')` | 10 | راجع التنفيذ والـcallers في الملف. |
+| `DesyncTests.run_check(self, inputs)` | 13 | راجع التنفيذ والـcallers في الملف. |
+| `DesyncTests.test_four_classifications_positive_secure_and_latency_controls(self)` | 19 | راجع التنفيذ والـcallers في الملف. |
+| `DesyncTests.test_confirmation_scope_and_isolation_refuse_before_socket(self)` | 33 | راجع التنفيذ والـcallers في الملف. |
+| `DesyncTests.test_disturbance_and_missing_oracle_are_inconclusive(self)` | 48 | راجع التنفيذ والـcallers في الملف. |
+| `DesyncTests.test_raw_cap_scope_timeout_and_circuit_release(self)` | 56 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_encoder.py
 
