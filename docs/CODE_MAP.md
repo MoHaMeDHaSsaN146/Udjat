@@ -112,6 +112,7 @@
 - `tests/test_budget.py` — Real cross-process admission and deterministic cooldown state-machine tests.
 - `tests/test_encoder.py` — Encoder toolbox tests: codec round-trips, scan reuse, web UI and CLI.
 - `tests/test_integration.py` — Local HTTP, persistence, evidence and lifecycle regression tests; no remote traffic.
+- `tests/test_lab_training_ground_truth.py` — Decision 17.11 acceptance tests: the training-lab ground-truth stage.
 - `tests/test_oast.py` — OAST protocol interoperability fixture, consent, privacy and correlation.
 - `tests/test_phase14.py` — Phase 14 detection-depth tests: one class per sub-section, offline fixtures only.
 - `tests/test_phase16.py` — Phase 16 skill-system tests (16.1: schema v2 + filters + dual-dir loader).

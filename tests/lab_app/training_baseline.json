@@ -1,0 +1,105 @@
+{
+  "observed": {
+    "auth-boundary-word-boundaries": {
+      "login_help_page": false,
+      "login_page": true,
+      "oauthx_page": false,
+      "string_oauth_login": true,
+      "string_oauthx": false
+    },
+    "authz-matrix-crossref": {
+      "referenced": true
+    },
+    "budget-csrf-403-vs-rate-limit-vs-waf": {
+      "csrf_403": null,
+      "rate_limit_429": "http_429",
+      "waf_block": "cloudflare_block"
+    },
+    "dbms-family-conflict": {
+      "conflict_args": [],
+      "conflict_mode": "conflict",
+      "conflict_note_ok": true
+    },
+    "dbms-two-services-one-host": {
+      "mssql_pin": [
+        "--dbms=MSSQL"
+      ],
+      "mysql_pin": [
+        "--dbms=MySQL"
+      ]
+    },
+    "exclude-suppression-and-control": {
+      "control": [
+        "lab-exclude-probe"
+      ],
+      "excluded": []
+    },
+    "graphql-introspection-secure": {
+      "findings": 0,
+      "kinds": [],
+      "value_targets_graphql": false
+    },
+    "graphql-introspection-vulnerable": {
+      "findings": 1,
+      "kinds": [
+        "graphql"
+      ],
+      "value_targets_graphql": true
+    },
+    "http-methods-xst": {
+      "verdict": "not_found"
+    },
+    "matcher-graphql-suggestion": {
+      "forbidden_absent": true,
+      "proposal_present": true,
+      "reasons_present": true
+    },
+    "oauth-open-redirect-secure": {
+      "verdict": "not_found"
+    },
+    "oauth-open-redirect-vulnerable": {
+      "verdict": "confirmed"
+    },
+    "otp-rate-limit-crossref": {
+      "referenced": true
+    },
+    "perf-10k-matcher-ceiling": {
+      "under_gate": true
+    },
+    "reflection-param-miner": {
+      "finding_kinds": [
+        "discovered_param"
+      ],
+      "params": [
+        "q"
+      ]
+    },
+    "session-fixation-secure": {
+      "verdict": "not_found"
+    },
+    "session-fixation-vulnerable": {
+      "verdict": "confirmed"
+    },
+    "tech-fingerprint-bare-unknown": {
+      "tech_values": []
+    },
+    "tech-fingerprint-vulnerable": {
+      "tech_values": [
+        "WordPress",
+        "nginx/1.18.0"
+      ]
+    },
+    "waf-bare-none-detected": {
+      "waf_values": [
+        "no-waf-detected"
+      ]
+    },
+    "waf-header-vulnerable": {
+      "waf_values": [
+        "Sucuri"
+      ]
+    }
+  },
+  "schema_version": 1,
+  "thresholds_sha256": "7bab171f1b890d6d369bfe6f9c90b185bfff2319c9342b78229e4da03e6a251a"
+}
