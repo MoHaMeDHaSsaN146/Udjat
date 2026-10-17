@@ -382,6 +382,16 @@ def _ffuf_fuzz(target: str, pairs: list[tuple[Path, str]], rate: float,
     cmd = _ffuf_cmd(target, pairs, rate, job_dir, recursion_depth, opts)
     from app.collectors import _shell
 
+    # 17.6 adapter precondition: never spawn ffuf when its contract was
+    # disabled by the scan-time help probe (-rate/-of loss, identity failure)
+    # — coverage cannot be verified without the flags. Probing itself happens
+    # at scan preflight, not per job.
+    from app import adapters
+    if adapters.contract_disabled(['ffuf']):
+        raise ValueError("ffuf adapter disabled by its help-probe contract — "
+                         "coverage cannot be verified; verify `ffuf -h` and rerun "
+                         "a scan preflight")
+
     ver = _shell.run(["ffuf", "-V"], timeout=30)
     _audit(job_dir, f"ffuf version: {(ver.stdout or ver.stderr or '?').strip()[:120]}")
     _audit_cmd(job_dir, cmd)

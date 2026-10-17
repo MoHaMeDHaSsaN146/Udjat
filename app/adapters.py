@@ -1,0 +1,448 @@
+"""Adapter contracts (Phase 17 decision 6): bounded probes, pinned snapshots,
+explicit drift policy — never a silent flag-drop.
+
+Every executable the scanners shell out to is declared here with:
+- ONE bounded help/version probe per tool (not a blanket ``-h``: for
+  hakoriginfinder ``-h`` is a host value, not help),
+- the flag tokens the adapter depends on for scope/rate/safety/output,
+- an identity fingerprint so a foreign binary on PATH (the Python ``httpx``
+  CLI vs ProjectDiscovery's) is an explicit compatibility failure.
+
+Policy (AGENTS.md decision 6): before a scan each unique executable is probed
+and compared with the approved snapshot (tool/version/platform/digest). The
+snapshot is never replaced automatically — drift is recorded as *observed*
+and waits for review (``approve``). Non-impactful drift warns and the adapter
+runs with the pinned capabilities; a missing required flag disables the
+adapter explicitly (coverage degraded) — a protection/scope/rate flag is
+never dropped and silently retried. Live acceptance only exists when
+``record_live_acceptance`` says so; absence is reported, never claimed as
+"tested live".
+
+This module owns the introspection vocabulary that ``_shell.budget_blocked``
+reuses: help probes are local, must never count as target traffic, and are
+exempt from both the budget gate and the contract-disable gate.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import logging
+import platform
+import re
+import sys
+import threading
+import time
+from dataclasses import dataclass, field
+from datetime import datetime, timezone
+from pathlib import Path
+
+log = logging.getLogger(__name__)
+
+# Tokens that mean "local introspection, not target traffic". Shared with
+# app.collectors._shell (budget gate) and the contract-disable gate below.
+INTROSPECTION_TOKENS = ('-h', '--help', '-V', '--version', '-version', '-ver',
+                        '-help', 'version')
+
+MAX_PROBE_BYTES = 65536
+_CACHE_TTL = 600.0
+
+
+@dataclass(frozen=True)
+class Contract:
+    name: str                       # canonical executable token used in cmds
+    probe: tuple                    # argv after the binary (explicit per tool)
+    identity: str                   # regex proving the intended tool is on PATH
+    required: tuple = ()            # flag/output tokens that must appear in help
+    bins: tuple = ()                # alternate names (which() order)
+    budget: str = 'gateway'         # 'gateway' | 'local' (see _shell policy)
+    note: str = ''
+
+
+CONTRACTS: dict[str, Contract] = {c.name: c for c in (
+    # --- collectors -------------------------------------------------------
+    Contract('subfinder', ('-h',), r'(?i)\bsubfinder\b', ('-silent',),
+             note='PD passive enum; -silent keeps the line parser clean'),
+    Contract('httpx', ('-h',),
+             r'(?i)(projectdiscovery|multi-purpose http toolkit|tech-detect)',
+             ('-silent', '-json', '-td'),
+             note='ProjectDiscovery httpx only; the Python httpx CLI is an explicit impostor'),
+    Contract('dnsx', ('-h',), r'(?i)\bdnsx\b', ('-silent',),
+             note='resolver output is line-parsed; -silent removes banners'),
+    Contract('naabu', ('-h',), r'(?i)\bnaabu\b', ('-silent', '-json', '-top-ports'),
+             note='port scan output is JSONL-consumed; -top-ports is the bounded default'),
+    Contract('nmap', ('-h',), r'(?i)\bnmap\b', ('--script',),
+             note='--script carries the version/detection evidence; vuln script stays opt-in'),
+    Contract('katana', ('-h',), r'(?i)\bkatana\b', ('-dr', '-cs', '-rl'),
+             note='crawler requires disable-redirects, scope regex and rate; missing => python fallback'),
+    Contract('hakrawler', ('-h',), r'(?i)\bhakrawler\b', ('-dr',),
+             note='-dr (disable redirects) is the scope-safety flag for the parallel crawler'),
+    Contract('nuclei', ('-h',), r'(?i)\bnuclei\b', ('-rl',),
+             note='-jsonl already has a documented -json fallback: only the rate flag is required'),
+    Contract('arjun', ('-h',), r'(?i)\barjun\b', ('--stable',),
+             note='param_discovery uses --stable; missing => built-in miner fallback'),
+    Contract('theHarvester', ('-h',), r'(?i)theharvester', ('-b',),
+             note='-b selects the free source set; the free core always runs'),
+    Contract('waymore', ('-h',), r'(?i)\bwaymore\b', note='passive archive query'),
+    Contract('waybackurls', ('-h',), r'(?i)waybackurls', note='passive archive query'),
+    Contract('wafw00f', ('-h',), r'(?i)wafw00f', note='waf_detect has a header-heuristic fallback'),
+    Contract('gowitness', ('--help',), r'(?i)gowitness',
+             note='no fallback: screenshot is skipped when absent'),
+    Contract('asnmap', ('-h',), r'(?i)\basnmap\b', note='asn lookup for dns_recon'),
+    Contract('hakoriginfinder', ('-help',), r'(?i)hakorigin',
+             note='-h here means a host value, NOT help — the probe must never be -h'),
+    Contract('gato', ('--help',), r'(?i)\bgato\b',
+             note='needs GITHUB_TOKEN; skipped when absent'),
+    # --- checks -----------------------------------------------------------
+    Contract('sqlmap', ('--help',), r'(?i)\bsqlmap\b',
+             ('--batch', '--level', '--risk', '--technique'),
+             note='detection caps are code-enforced; these flags must exist or the adapter is disabled'),
+    Contract('dalfox', ('--help',), r'(?i)\bdalfox\b',
+             note='v3 scan/--cookies vs v2 url/--cookie ladder handles command drift; identity still required'),
+    Contract('commix', ('--help',), r'(?i)\bcommix\b', ('--batch', '--technique'),
+             note='--technique=rt + --batch keep the run bounded and non-interactive'),
+    Contract('smuggler.py', ('-h',), r'(?i)smuggler', bins=('smuggler.py', 'smuggler'),
+             note='python script or wrapper; -h is its documented usage flag'),
+    # --- fuzzer / watchlist ----------------------------------------------
+    Contract('ffuf', ('-h',), r'(?i)\bffuf\b', ('-rate', '-of'),
+             note='-of json is the parser contract, -rate the pacing contract'),
+    Contract('searchsploit', ('-h',), r'(?i)searchsploit', ('-j',),
+             note='local exploit-db query; -j JSON is the parser contract'),
+    # --- local / passive (budget-allowlisted) -----------------------------
+    Contract('gitleaks', ('version',), r'(?i)gitleaks', budget='local',
+             note='local repo scan'),
+    Contract('noseyparker', ('--version',), r'(?i)noseyparker', budget='local',
+             note='local secret scan'),
+    Contract('alterx', ('-h',), r'(?i)alterx', budget='local',
+             note='local permutation generator'),
+    Contract('gotator', ('-h',), r'(?i)gotator', budget='local',
+             note='local permutation generator'),
+    Contract('exiftool', ('-ver',), r'^\s*\d+\.\d+', budget='local',
+             note='local metadata reader; -ver prints just the version'),
+    Contract('git', ('--version',), r'(?i)git version',
+             note='clone fetch for github_recon; budget-gated like other target-facing fetches'),
+)}
+
+# Which executables each collector shells out to (pre-scan preflight input).
+# Kept consistent with app.scan.COLLECTOR_BINS by tests/test_adapters.py.
+COLLECTOR_ADAPTERS: dict[str, tuple] = {
+    'subdomain_enum': ('subfinder', 'alterx', 'gotator', 'dnsx'),
+    'live_hosts': ('httpx',),
+    'dns_enum': ('dnsx',),
+    'crawler': ('hakrawler', 'katana'),
+    'js_analysis': ('katana',),
+    'port_scan': ('naabu', 'nmap'),
+    'param_discovery': ('arjun',),
+    'waf_detect': ('wafw00f',),
+    'tech_fingerprint': ('httpx',),
+    'nuclei_scan': ('nuclei',),
+    'wayback_urls': ('waymore', 'waybackurls'),
+    'screenshot': ('gowitness',),
+    'dns_recon': ('dnsx', 'asnmap'),
+    'osint_emails': ('theHarvester',),
+    'osint_metadata': ('exiftool',),
+    'cdn_bypass': ('hakoriginfinder',),
+    'github_actions_audit': ('gato',),
+    'github_recon': ('git', 'gitleaks', 'noseyparker'),
+}
+
+# Tool checks that shell out to an adapter (run_check precondition).
+CHECK_ADAPTERS: dict[str, tuple] = {
+    'sqlmap-injection-probe': ('sqlmap',),
+    'dalfox-xss-probe': ('dalfox',),
+    'command-injection-probe': ('commix',),
+    'http-smuggling-probe': ('smuggler.py',),
+}
+
+_LOCK = threading.RLock()
+_cache: dict[str, dict] = {}
+_disabled: set[str] = set()
+
+
+def snapshot_path() -> Path:
+    from app.config import DATA_DIR
+    return DATA_DIR / 'adapter_snapshots.json'
+
+
+def _empty_entry() -> dict:
+    return {'approved': None, 'observed': None, 'pending_review': False,
+            'live_verified': ''}
+
+
+def _load() -> dict:
+    path = snapshot_path()
+    try:
+        data = json.loads(path.read_text(encoding='utf-8'))
+        if not isinstance(data, dict) or not isinstance(data.get('tools'), dict):
+            raise ValueError('bad snapshot shape')
+        for entry in data['tools'].values():
+            if not isinstance(entry, dict):
+                raise ValueError('bad snapshot entry')
+        return data
+    except FileNotFoundError:
+        return {'version': 1, 'tools': {}}
+    except (OSError, ValueError) as exc:
+        log.error('adapter snapshot unreadable (%s); starting a fresh file', exc)
+        try:
+            path.rename(path.with_suffix(f'.corrupt-{int(time.time())}.json'))
+        except OSError:
+            pass
+        return {'version': 1, 'tools': {}}
+
+
+def _save(data: dict) -> None:
+    path = snapshot_path()
+    tmp = path.with_suffix('.tmp')
+    tmp.write_text(json.dumps(data, indent=1, sort_keys=True), encoding='utf-8')
+    tmp.replace(path)
+
+
+def _now() -> str:
+    return datetime.now(timezone.utc).isoformat()
+
+
+def _platform() -> str:
+    return f'{sys.platform}-{platform.machine()}'
+
+
+def _digest(text: str) -> str:
+    return hashlib.sha256(text.replace('\r\n', '\n').rstrip().encode('utf-8')).hexdigest()
+
+
+def _version(text: str) -> str:
+    match = re.search(r'(?im)\bv?(\d+\.\d+(?:\.\d+)?)\b', text)
+    return match.group(1) if match else ''
+
+
+def is_introspection(cmd) -> bool:
+    return len(cmd) == 2 and cmd[1] in INTROSPECTION_TOKENS
+
+
+def blocked_by_contract(cmd) -> str | None:
+    """Return the disabled adapter stem if cmd must not spawn, else None."""
+    if not cmd:
+        return None
+    stem = Path(cmd[0]).stem.lower()
+    if stem in _disabled and not is_introspection(cmd):
+        return stem
+    return None
+
+
+def probe(contract: Contract, timeout: int = 15) -> dict:
+    """Run the contract's bounded help probe. Local only, no target traffic."""
+    from app.collectors import _shell
+
+    names = contract.bins or (contract.name,)
+    path = next((p for b in names for p in [_shell.which(b)] if p), None)
+    if path is None:
+        return {'status': 'missing', 'detail': f'{names[0]} not on PATH'}
+    try:
+        res = _shell.run([path, *contract.probe], timeout=timeout)
+    except (OSError, ValueError) as exc:
+        return {'status': 'probe-failed', 'detail': f'probe could not run: {exc}'}
+    if res.missing_binary:
+        return {'status': 'missing', 'detail': f'{contract.bins[0]} not on PATH'}
+    if res.timed_out:
+        return {'status': 'timeout', 'detail': f'probe exceeded {timeout}s'}
+    if res.returncode != 0:
+        return {'status': 'probe-failed', 'returncode': res.returncode,
+                'detail': f'probe exited {res.returncode}; help output is not trustworthy'}
+    text = (res.stdout or '') + '\n' + (res.stderr or '')
+    if not text.strip():
+        return {'status': 'probe-failed', 'detail': 'probe returned no output'}
+    truncated = len(text) > MAX_PROBE_BYTES
+    text = text[:MAX_PROBE_BYTES]
+    if re.search(contract.identity, text) is None:
+        return {'status': 'incompatible',
+                'detail': f"output does not identify {contract.name!r} — foreign binary on PATH?"}
+    missing = [token for token in contract.required if token not in text]
+    snapshot = {'version': _version(text), 'path': str(path), 'platform': _platform(),
+                'digest': _digest(text), 'recorded_at': _now(), 'truncated': truncated}
+    return {'status': 'ok', 'snapshot': snapshot, 'missing': missing, 'output': text}
+
+
+def _verify_one(contract: Contract, force: bool = False) -> dict:
+    now = time.time()
+    with _LOCK:
+        cached = _cache.get(contract.name)
+        if not force and cached and now - cached['at'] < _CACHE_TTL:
+            return dict(cached['verdict'])
+    result = probe(contract)
+    status = result['status']
+    with _LOCK:
+        data = _load()
+        entry = data['tools'].setdefault(contract.name, _empty_entry())
+        if status == 'ok':
+            observed = dict(result['snapshot'])
+            approved = entry.get('approved')
+            if approved is None:
+                if result['missing']:
+                    entry['observed'] = observed
+                    entry['pending_review'] = True
+                    verdict = {'verdict': 'drift-unsafe',
+                               'detail': f"first probe already lacks required flag token(s) "
+                                         f"{result['missing']}; refusing to pin a "
+                                         f"contract-violating snapshot"}
+                else:
+                    entry['approved'] = observed
+                    verdict = {'verdict': 'first-seen',
+                               'detail': f"snapshot recorded: {contract.name} "
+                                         f"{observed['version'] or '?'} at {observed['path']}"}
+            elif approved.get('digest') == observed['digest']:
+                approved['last_seen'] = observed['recorded_at']
+                verdict = {'verdict': 'ok',
+                           'detail': f"{contract.name} {observed['version'] or '?'} "
+                                     f"at {observed['path']}"}
+            else:
+                entry['observed'] = observed
+                entry['pending_review'] = True
+                if result['missing']:
+                    verdict = {'verdict': 'drift-unsafe',
+                               'detail': f"help changed and required flag token(s) "
+                                         f"{result['missing']} are gone; approved snapshot kept"}
+                else:
+                    verdict = {'verdict': 'drift-warn',
+                               'detail': 'help digest changed; pinned capabilities kept; '
+                                         'awaiting review'}
+            _save(data)
+        else:
+            verdict = {'verdict': status, 'detail': result.get('detail', '')}
+        _cache[contract.name] = {'at': now, 'verdict': dict(verdict)}
+    return verdict
+
+
+def verify(names, force: bool = False) -> dict:
+    """Probe + snapshot-compare without policy side effects (no disabling)."""
+    out: dict[str, dict] = {}
+    for name in dict.fromkeys(names):
+        contract = CONTRACTS.get(name)
+        if contract is None:
+            raise ValueError(f'no adapter contract registered for {name!r}')
+        out[name] = _verify_one(contract, force=force)
+    return out
+
+
+def ensure(names, force: bool = False) -> dict:
+    """verify() + drift policy: unsafe verdicts disable the adapter explicitly."""
+    verdicts = verify(names, force=force)
+    for name, verdict in verdicts.items():
+        kind = verdict['verdict']
+        stem = Path(name).stem.lower()
+        detail = verdict.get('detail', '')
+        if kind in ('ok', 'first-seen'):
+            _disabled.discard(stem)
+            log.info('adapter contract: %s — %s', name, detail)
+        elif kind == 'drift-warn':
+            _disabled.discard(stem)
+            log.warning('adapter contract: %s — %s', name, detail)
+        elif kind == 'missing':
+            log.info('adapter contract: %s not installed (fallbacks apply if declared)',
+                     name)
+        else:
+            newly = stem not in _disabled
+            _disabled.add(stem)
+            log.error('adapter contract: %s DISABLED (%s) — coverage degraded', name, kind)
+            if newly:
+                from app.runtime import mark_outcome
+                mark_outcome('partial', f'adapter {name} disabled: {detail}')
+    return verdicts
+
+
+def ensure_collectors(collector_names) -> dict:
+    """Pre-scan preflight: probe every unique executable the selected set uses."""
+    names: list[str] = []
+    for collector in collector_names:
+        for binary in COLLECTOR_ADAPTERS.get(collector, ()):
+            if binary not in names:
+                names.append(binary)
+    return ensure(names)
+
+
+def approve(name: str) -> dict:
+    """Promote the observed snapshot to approved (explicit operator review)."""
+    with _LOCK:
+        data = _load()
+        entry = data['tools'].get(name)
+        observed = (entry or {}).get('observed')
+        if not observed:
+            raise ValueError(f'no observed snapshot for {name!r} to approve')
+        observed = dict(observed, approved_at=_now())
+        entry['approved'] = observed
+        entry['observed'] = None
+        entry['pending_review'] = False
+        data['tools'][name] = entry
+        _save(data)
+        _cache.pop(name, None)
+    log.info('adapter contract: snapshot approved for %s (%s)', name,
+             observed.get('version') or '?')
+    return observed
+
+
+def record_live_acceptance(names, evidence: str) -> None:
+    """Record REAL live verification. Deliberately explicit: nothing sets this
+    automatically, so no report can claim live coverage without evidence."""
+    evidence = (evidence or '').strip()
+    if not evidence:
+        raise ValueError('live acceptance needs an evidence note (where/when/what was run)')
+    with _LOCK:
+        data = _load()
+        for name in names:
+            if name not in CONTRACTS:
+                raise ValueError(f'no adapter contract registered for {name!r}')
+            entry = data['tools'].setdefault(name, _empty_entry())
+            entry['live_verified'] = evidence[:200]
+        _save(data)
+
+
+def report() -> list[dict]:
+    with _LOCK:
+        data = _load()
+    rows = []
+    for name, contract in CONTRACTS.items():
+        entry = data['tools'].get(name) or {}
+        approved = entry.get('approved') or {}
+        rows.append({
+            'name': name,
+            'budget': contract.budget,
+            'required': list(contract.required),
+            'approved_version': approved.get('version', ''),
+            'approved_path': approved.get('path', ''),
+            'pending_review': bool(entry.get('pending_review')),
+            'live_verified': entry.get('live_verified', ''),
+        })
+    return rows
+
+
+def live_claim() -> str:
+    """Honest one-liner: never claims adapters were tested live without a note."""
+    verified = [(r['name'], r['live_verified']) for r in report() if r['live_verified']]
+    if not verified:
+        return ('no adapter is live-verified on this installation — contract checks '
+                'run local help probes only, not live target tests')
+    listed = ', '.join(f'{name} ({note})' for name, note in verified)
+    return f'live-verified adapters: {listed}; all others are local-help-verified only'
+
+
+def disabled_names() -> list[str]:
+    return sorted(_disabled)
+
+
+def contract_disabled(names) -> dict:
+    """Pure lookup (no probing): which of these adapters are disabled NOW?
+
+    Used by the check runner and fuzzer so an operator run can never spawn a
+    tool the scan-time preflight disabled. The in-process disable set is
+    populated by ensure(); a fresh process starts clean (probe at scan)."""
+    out: dict[str, str] = {}
+    for name in dict.fromkeys(names):
+        stem = Path(name).stem.lower()
+        if stem in _disabled:
+            out[name] = stem
+    return out
+
+
+def reset() -> None:
+    """Clear in-process state (disabled set + probe cache). Test hook."""
+    with _LOCK:
+        _cache.clear()
+        _disabled.clear()

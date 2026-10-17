@@ -1614,6 +1614,25 @@ def run_check(
                executed=False)
         return result
 
+    # 17.6 adapter precondition: never spawn a tool whose contract is already
+    # disabled by the scan-time help probe (identity/required-flag loss,
+    # bounded probe failure). "Missing" stays with the check's own install
+    # hint; probing happens at scan preflight, not per operator run.
+    from app import adapters
+    adapter_bins = adapters.CHECK_ADAPTERS.get(playbook_id, ())
+    if adapter_bins:
+        disabled = adapters.contract_disabled(adapter_bins)
+        if disabled:
+            result = CheckResult(
+                "error",
+                "adapter contract refusal — " + "; ".join(
+                    f"{name} disabled by its help-probe contract" for name in disabled)
+                + f"; verify `{adapter_bins[0]} --help` and rerun a scan preflight",
+                "", target, _now())
+            _audit(project, match_id, playbook_id, approved_by, result, secrets,
+                   executed=False)
+            return result
+
     db.set_match_approved(project.db_path, match_id, approved_by)
     execution_context = {}
     try:

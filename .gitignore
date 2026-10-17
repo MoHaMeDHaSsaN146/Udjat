@@ -9,6 +9,7 @@ venv/
 # Udjat runtime data (per-project scan DBs, logs, backups - never commit)
 projects/
 watchlist/*.db
+data/
 .backup-*/
 Udjat-patched-diff/
 Udjat-patched-diff.zip

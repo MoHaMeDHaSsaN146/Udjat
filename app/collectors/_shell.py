@@ -10,6 +10,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable
 
+from app import adapters
+
 
 @dataclass
 class ShellResult:
@@ -30,13 +32,14 @@ class ShellResult:
 def budget_blocked(cmd):
     """No installed binary is evidence that its requests share our bucket.
 
-    Introspection is local. Passive/local tools are explicitly enumerated;
+    Introspection is local (help/version tokens, shared vocabulary in
+    app.adapters). Passive/local tools are explicitly enumerated;
     unsupported target-facing adapters fail visibly until gateway integration.
     """
     if not cmd:
         return False
     name = Path(cmd[0]).stem.lower()
-    if len(cmd) == 2 and cmd[1] in ('-h', '--help', '-V', '--version', '-version', '-ver'):
+    if adapters.is_introspection(cmd):
         return False
     local_or_passive = {'gitleaks', 'noseyparker', 'exiftool', 'alterx', 'gotator'}
     return name not in local_or_passive
@@ -60,6 +63,9 @@ def run(
     """
     if not cmd:
         raise ValueError("empty command")
+    disabled = adapters.blocked_by_contract(cmd)
+    if disabled:
+        return ShellResult(126, '', f'ADAPTER CONTRACT: {disabled} disabled — its help probe failed identity/required-flag checks; coverage degraded')
     if budget_blocked(cmd):
         return ShellResult(126, '', 'BUDGET BLOCKED: adapter has no enforceable shared per-request transport; coverage incomplete')
     if which(cmd[0]) is None:
@@ -111,6 +117,9 @@ def run_streaming(
     """
     if not cmd:
         raise ValueError("empty command")
+    disabled = adapters.blocked_by_contract(cmd)
+    if disabled:
+        return ShellResult(126, '', f'ADAPTER CONTRACT: {disabled} disabled — its help probe failed identity/required-flag checks; coverage degraded')
     if budget_blocked(cmd):
         return ShellResult(126, '', 'BUDGET BLOCKED: adapter has no enforceable shared per-request transport; coverage incomplete')
     if which(cmd[0]) is None:

@@ -170,18 +170,19 @@ SEED_ESTIMATES: dict[str, float] = {
 # dry-run to report found/missing per collector. Fallbacks noted where a
 # pure-Python path exists when the binary is absent.
 COLLECTOR_BINS: dict[str, list[str]] = {
-    "subdomain_enum": ["subfinder (fallback: crt.sh)"],
+    "subdomain_enum": ["subfinder (fallback: crt.sh)", "alterx (deep)",
+                       "gotator (deep)", "dnsx (resolve tier)"],
     "live_hosts": ["httpx (fallback: python probe)"],
     "dns_enum": ["dnsx (fallback: socket)"],
     "crawler": ["hakrawler (parallel engine)", "katana (parallel engine; fallback: python crawler)"],
-    "js_analysis": [],
+    "js_analysis": ["katana (JS-endpoint tier)"],
     "cdn_detect": [],
     "port_scan": ["naabu", "nmap (fallback: stdlib connect scan)"],
     "graphql_detect": [],
     "param_discovery": ["arjun (fallback: built-in miner)"],
-    "tech_fingerprint": [],
+    "tech_fingerprint": ["httpx -td (optional tier)"],
     "waf_detect": ["wafw00f (fallback: header heuristic)"],
-    "github_recon": [],
+    "github_recon": ["git", "gitleaks", "noseyparker"],
     "cloud_storage_recon": [],
     "takeover_check": ["py:dnspython (python package)"],
     "nuclei_scan": ["nuclei"],
@@ -189,7 +190,8 @@ COLLECTOR_BINS: dict[str, list[str]] = {
                      "waybackurls"],
     "screenshot": ["gowitness (no fallback — skipped if missing)"],
     "favicon_cms": ["py:mmh3 (favicon hashing)"],
-    "dns_recon": ["dnsx (fallback: dnspython)", "py:dnspython"],
+    "dns_recon": ["dnsx (fallback: dnspython)", "asnmap (ASN tier)",
+                  "py:dnspython"],
     "osint_dorks": [],
     "osint_emails": ["theHarvester (optional, free core always runs)"],
     "osint_metadata": ["exiftool (fallback: pypdf, PDF-only)"],
@@ -320,11 +322,34 @@ def dry_run(target_input: str = "", project=None,
         binaries.append({"collector": cname, "found": found, "missing": missing})
     db_path = project.db_path if project is not None else None
     est = estimate_scan(db_path, flat)
+    from app import adapters
+
+    wanted_bins: list[str] = []
+    for cname in flat:
+        for binary in adapters.COLLECTOR_ADAPTERS.get(cname, ()):
+            if binary not in wanted_bins:
+                wanted_bins.append(binary)
+    rows = {row["name"]: row for row in adapters.report()}
+    disabled = set(adapters.disabled_names())
+    adapter_contracts = []
+    for name in wanted_bins:
+        row = rows.get(name, {})
+        adapter_contracts.append({
+            "name": name,
+            "required": row.get("required", []),
+            "approved_version": row.get("approved_version", ""),
+            "approved_path": row.get("approved_path", ""),
+            "pending_review": bool(row.get("pending_review")),
+            "live_verified": row.get("live_verified", ""),
+            "disabled": name.split(".")[0] in disabled,
+        })
     return {"scope_preview": scope_preview, "scope_note": root_note,
             "profile": profile, "workers": workers,
             "tiers": tiers, "tier_etas": [round(e, 1) for e in est["tier_etas"]],
             "per_collector": {k: round(v, 1) for k, v in est["per_collector"].items()},
             "binaries": binaries,
+            "adapter_contracts": adapter_contracts,
+            "adapter_claim": adapters.live_claim(),
             "eta_total": round(est["total"], 1)}
 
 _NAME_RE = re.compile(r"[^a-z0-9-_]+")
@@ -559,6 +584,13 @@ def _run_scan(
     if len(flat) != len(names):
         extra = sorted(set(flat) - set(names))
         log.info("scan dependencies auto-included: %s", extra)
+
+    # 17.6 adapter preflight: bounded LOCAL help probe per unique executable,
+    # compared with the approved snapshot. Unsafe drift disables the adapter
+    # (coverage degraded, explicit) — the collector's declared fallback path
+    # then runs instead; a protection/scope/rate flag is never dropped silently.
+    from app import adapters
+    adapters.ensure_collectors(flat)
 
     ts = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S-%f")
     rundir = project.project_dir / "runs" / ts

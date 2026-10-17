@@ -14,8 +14,10 @@ PLAYBOOKS_DIR = ROOT / "playbooks"
 PLAYBOOKS_DRAFTS_DIR = ROOT / "playbooks_drafts"
 WATCHLIST_DIR = ROOT / "watchlist"
 WORDLISTS_DIR = ROOT / "wordlists"
+# 17.6: runtime state that is never committed (adapter snapshots, live notes).
+DATA_DIR = ROOT / "data"
 
-for _d in (PROJECTS_DIR, PLAYBOOKS_DIR, WATCHLIST_DIR, WORDLISTS_DIR):
+for _d in (PROJECTS_DIR, PLAYBOOKS_DIR, WATCHLIST_DIR, WORDLISTS_DIR, DATA_DIR):
     _d.mkdir(parents=True, exist_ok=True)
 
 # Fixed OWASP WSTG taxonomy shared by findings / playbooks / report.

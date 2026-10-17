@@ -20,6 +20,33 @@
 |---|---:|---|
 | `main(argv: list[str] | None=None)` | 19 | راجع التنفيذ والـcallers في الملف. |
 
+## app/adapters.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `snapshot_path()` | 162 | راجع التنفيذ والـcallers في الملف. |
+| `_empty_entry()` | 167 | راجع التنفيذ والـcallers في الملف. |
+| `_load()` | 172 | راجع التنفيذ والـcallers في الملف. |
+| `_save(data: dict)` | 193 | راجع التنفيذ والـcallers في الملف. |
+| `_now()` | 200 | راجع التنفيذ والـcallers في الملف. |
+| `_platform()` | 204 | راجع التنفيذ والـcallers في الملف. |
+| `_digest(text: str)` | 208 | راجع التنفيذ والـcallers في الملف. |
+| `_version(text: str)` | 212 | راجع التنفيذ والـcallers في الملف. |
+| `is_introspection(cmd)` | 217 | راجع التنفيذ والـcallers في الملف. |
+| `blocked_by_contract(cmd)` | 221 | Return the disabled adapter stem if cmd must not spawn, else None. |
+| `probe(contract: Contract, timeout: int=15)` | 231 | Run the contract's bounded help probe. Local only, no target traffic. |
+| `_verify_one(contract: Contract, force: bool=False)` | 264 | راجع التنفيذ والـcallers في الملف. |
+| `verify(names, force: bool=False)` | 314 | Probe + snapshot-compare without policy side effects (no disabling). |
+| `ensure(names, force: bool=False)` | 325 | verify() + drift policy: unsafe verdicts disable the adapter explicitly. |
+| `ensure_collectors(collector_names)` | 351 | Pre-scan preflight: probe every unique executable the selected set uses. |
+| `approve(name: str)` | 361 | Promote the observed snapshot to approved (explicit operator review). |
+| `record_live_acceptance(names, evidence: str)` | 381 | Record REAL live verification. Deliberately explicit: nothing sets this |
+| `report()` | 397 | راجع التنفيذ والـcallers في الملف. |
+| `live_claim()` | 416 | Honest one-liner: never claims adapters were tested live without a note. |
+| `disabled_names()` | 426 | راجع التنفيذ والـcallers في الملف. |
+| `contract_disabled(names)` | 430 | Pure lookup (no probing): which of these adapters are disabled NOW? |
+| `reset()` | 444 | Clear in-process state (disabled set + probe cache). Test hook. |
+
 ## app/ai_control.py
 
 | الدالة / method | السطر | الوصف |
@@ -144,8 +171,8 @@
 | `is_automated(playbook_id: str)` | 1576 | راجع التنفيذ والـcallers في الملف. |
 | `_validate_inputs(playbook_id: str, inputs: dict)` | 1580 | Returns an error string, or None when inputs are acceptable. |
 | `run_check(project: Project, match_id: int, playbook_id: str, finding: dict, inputs: dict, approved_by: str)` | 1597 | Central runner: scope first, approve, execute, audit. Never raises. |
-| `_audit(project: Project, match_id: int, playbook_id: str, approved_by: str, result: CheckResult, secrets: list[str], executed: bool=True)` | 1676 | Write the audit trail. executed=False = blocked BEFORE anything ran |
-| `record_manual_verdict(project: Project, match_id: int, playbook_id: str, verdict: Verdict, note: str, approved_by: str)` | 1698 | For checks with no automation (or assisted ones the operator ran by |
+| `_audit(project: Project, match_id: int, playbook_id: str, approved_by: str, result: CheckResult, secrets: list[str], executed: bool=True)` | 1695 | Write the audit trail. executed=False = blocked BEFORE anything ran |
+| `record_manual_verdict(project: Project, match_id: int, playbook_id: str, verdict: Verdict, note: str, approved_by: str)` | 1717 | For checks with no automation (or assisted ones the operator ran by |
 
 ## app/cli.py
 
@@ -178,13 +205,13 @@
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `ShellResult.__post_init__(self)` | 22 | راجع التنفيذ والـcallers في الملف. |
-| `budget_blocked(cmd)` | 30 | No installed binary is evidence that its requests share our bucket. |
-| `which(tool: str)` | 45 | راجع التنفيذ والـcallers في الملف. |
-| `run(cmd: list[str], timeout: int=180, cwd: Path | None=None, env: dict[str, str] | None=None, input_text: str | None=None)` | 49 | Run cmd, capturing output. Missing binary -> structured result, no raise. |
-| `run_streaming(cmd: list[str], on_line: Callable[[str], None] | None=None, timeout: int=180, cwd: Path | None=None)` | 99 | Same contract as run(), but calls on_line(line) as each stdout line |
-| `run_streaming._pump_stdout()` | 133 | راجع التنفيذ والـcallers في الملف. |
-| `run_streaming._pump_stderr()` | 145 | راجع التنفيذ والـcallers في الملف. |
+| `ShellResult.__post_init__(self)` | 24 | راجع التنفيذ والـcallers في الملف. |
+| `budget_blocked(cmd)` | 32 | No installed binary is evidence that its requests share our bucket. |
+| `which(tool: str)` | 48 | راجع التنفيذ والـcallers في الملف. |
+| `run(cmd: list[str], timeout: int=180, cwd: Path | None=None, env: dict[str, str] | None=None, input_text: str | None=None)` | 52 | Run cmd, capturing output. Missing binary -> structured result, no raise. |
+| `run_streaming(cmd: list[str], on_line: Callable[[str], None] | None=None, timeout: int=180, cwd: Path | None=None)` | 105 | Same contract as run(), but calls on_line(line) as each stdout line |
+| `run_streaming._pump_stdout()` | 142 | راجع التنفيذ والـcallers في الملف. |
+| `run_streaming._pump_stderr()` | 154 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/collectors/broken_links_check.py
 
@@ -646,17 +673,17 @@
 | `_flag_rejected(text: str)` | 321 | True when a tool rejected an unknown flag — Go binaries say either |
 | `_ffuf_cmd(target: str, pairs: list[tuple[Path, str]], rate: float, job_dir: Path, recursion_depth: int, options: dict, full: bool=True, legacy: bool=False)` | 329 | Build the ffuf command. full=False drops the version-sensitive |
 | `_ffuf_fuzz(target: str, pairs: list[tuple[Path, str]], rate: float, job_dir: Path, on_event: ProgressFn | None, recursion_depth: int=DEFAULT_RECURSION_DEPTH, options: dict | None=None)` | 363 | ffuf run. pairs = [(merged_wordlist, KEYWORD)]. Returns hit dicts. |
-| `_lfi_filter(hits: list[dict], job_dir: Path, rate: int=DEFAULT_RATE, headers: dict | None=None)` | 438 | Keep only hits whose response body carries a traversal signature. |
-| `_job_dir(project, job_id: int)` | 490 | راجع التنفيذ والـcallers في الملف. |
-| `_audit(job_dir: Path, line: str)` | 496 | راجع التنفيذ والـcallers في الملف. |
-| `start_job(project, target_url: str, mode: str, lists_1: list[str], lists_2: list[str] | None, rate: int, approved_by: str, recursion_depth: int=DEFAULT_RECURSION_DEPTH, content_check: str | None=None, method: str='GET', post_data: str='', headers: dict | None=None, proxy: str='', calibrate: bool=True, filter_sizes: list[int] | None=None, filter_words: list[int] | None=None)` | 501 | Reserve + prepare a job (fast). Raises on scope refusal / bad input. |
-| `_run_job(project, job_id: int, on_event: ProgressFn | None=None)` | 601 | Execute a prepared job to completion. Never raises (records failed). |
-| `_record_hits(project, job: dict, hits: list[dict], engine: str)` | 697 | Persist hits as findings + run the playbook engine over them. |
-| `_auto_bases(project)` | 776 | Reachable base URLs for AUTO jobs: alive hosts first, https preferred. |
-| `run_auto_fuzz(project, approved_by: str, mode: str='full', preset_ids: list[int] | None=None, rate: int=DEFAULT_RATE, on_event: ProgressFn | None=None)` | 805 | Fuzz phase that runs itself after recon. Never raises. |
-| `run_lfi_sweep(project, approved_by: str, rate: int=DEFAULT_RATE, on_event: ProgressFn | None=None)` | 895 | Built-in "LFI sweep" Saved Mode: one single-position job per |
-| `run_lfi_sweep.base_for(host: str)` | 917 | راجع التنفيذ والـcallers في الملف. |
-| `run_job(project, job_id: int, on_event=None)` | 966 | Use parent scan identity or a dedicated scan for standalone fuzzing. |
+| `_lfi_filter(hits: list[dict], job_dir: Path, rate: int=DEFAULT_RATE, headers: dict | None=None)` | 448 | Keep only hits whose response body carries a traversal signature. |
+| `_job_dir(project, job_id: int)` | 500 | راجع التنفيذ والـcallers في الملف. |
+| `_audit(job_dir: Path, line: str)` | 506 | راجع التنفيذ والـcallers في الملف. |
+| `start_job(project, target_url: str, mode: str, lists_1: list[str], lists_2: list[str] | None, rate: int, approved_by: str, recursion_depth: int=DEFAULT_RECURSION_DEPTH, content_check: str | None=None, method: str='GET', post_data: str='', headers: dict | None=None, proxy: str='', calibrate: bool=True, filter_sizes: list[int] | None=None, filter_words: list[int] | None=None)` | 511 | Reserve + prepare a job (fast). Raises on scope refusal / bad input. |
+| `_run_job(project, job_id: int, on_event: ProgressFn | None=None)` | 611 | Execute a prepared job to completion. Never raises (records failed). |
+| `_record_hits(project, job: dict, hits: list[dict], engine: str)` | 707 | Persist hits as findings + run the playbook engine over them. |
+| `_auto_bases(project)` | 786 | Reachable base URLs for AUTO jobs: alive hosts first, https preferred. |
+| `run_auto_fuzz(project, approved_by: str, mode: str='full', preset_ids: list[int] | None=None, rate: int=DEFAULT_RATE, on_event: ProgressFn | None=None)` | 815 | Fuzz phase that runs itself after recon. Never raises. |
+| `run_lfi_sweep(project, approved_by: str, rate: int=DEFAULT_RATE, on_event: ProgressFn | None=None)` | 905 | Built-in "LFI sweep" Saved Mode: one single-position job per |
+| `run_lfi_sweep.base_for(host: str)` | 927 | راجع التنفيذ والـcallers في الملف. |
+| `run_job(project, job_id: int, on_event=None)` | 976 | Use parent scan identity or a dedicated scan for standalone fuzzing. |
 
 ## app/fuzzer/words.py
 
@@ -882,20 +909,20 @@
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `_all_deps()` | 204 | راجع التنفيذ والـcallers في الملف. |
-| `plan_tiers(collector_names: list[str], include_subdomains: bool=True)` | 210 | Topological batches (Kahn's algorithm) over the dependency graph. |
-| `estimate_scan(db_path=None, collector_names: list[str] | None=None)` | 246 | Per-collector seconds (history else seed), tier ETAs (slowest per tier), |
-| `dry_run(target_input: str='', project=None, collector_names: list[str] | None=None, profile: str='balanced')` | 273 | Osmedeus-style preview: resolve scope, tier plan, binaries, ETA. |
-| `parse_target_input(raw: str)` | 334 | Understand one operator input: domain, URL, IP, or CIDR. |
-| `_check_domain(host: str)` | 430 | راجع التنفيذ والـcallers في الملف. |
-| `_emit(on_progress: ProgressFn | None, name: str, state: str, info: dict | None=None)` | 444 | راجع التنفيذ والـcallers في الملف. |
-| `sanitize_name(target: str)` | 454 | راجع التنفيذ والـcallers في الملف. |
-| `parent_domain_of(hostname: str, root: str)` | 465 | راجع التنفيذ والـcallers في الملف. |
-| `ensure_project(target: str, name: str | None=None)` | 473 | راجع التنفيذ والـcallers في الملف. |
-| `_persist(project: Project, scan_id: int, findings: list[Finding])` | 506 | راجع التنفيذ والـcallers في الملف. |
-| `_run_scan(project: Project, collector_names: list[str] | None=None, workdir: Path | None=None, on_progress: ProgressFn | None=None, scan_id: int | None=None, max_workers: int=4, include_subdomains: bool=True)` | 545 | راجع التنفيذ والـcallers في الملف. |
-| `_run_scan._one(cname: str)` | 623 | راجع التنفيذ والـcallers في الملف. |
-| `run_scan(project, collector_names=None, workdir=None, on_progress=None, scan_id=None, max_workers=4, include_subdomains=True, scope_lines=None)` | 727 | Serialize each project across callers; independent collectors run concurrently. |
+| `_all_deps()` | 206 | راجع التنفيذ والـcallers في الملف. |
+| `plan_tiers(collector_names: list[str], include_subdomains: bool=True)` | 212 | Topological batches (Kahn's algorithm) over the dependency graph. |
+| `estimate_scan(db_path=None, collector_names: list[str] | None=None)` | 248 | Per-collector seconds (history else seed), tier ETAs (slowest per tier), |
+| `dry_run(target_input: str='', project=None, collector_names: list[str] | None=None, profile: str='balanced')` | 275 | Osmedeus-style preview: resolve scope, tier plan, binaries, ETA. |
+| `parse_target_input(raw: str)` | 359 | Understand one operator input: domain, URL, IP, or CIDR. |
+| `_check_domain(host: str)` | 455 | راجع التنفيذ والـcallers في الملف. |
+| `_emit(on_progress: ProgressFn | None, name: str, state: str, info: dict | None=None)` | 469 | راجع التنفيذ والـcallers في الملف. |
+| `sanitize_name(target: str)` | 479 | راجع التنفيذ والـcallers في الملف. |
+| `parent_domain_of(hostname: str, root: str)` | 490 | راجع التنفيذ والـcallers في الملف. |
+| `ensure_project(target: str, name: str | None=None)` | 498 | راجع التنفيذ والـcallers في الملف. |
+| `_persist(project: Project, scan_id: int, findings: list[Finding])` | 531 | راجع التنفيذ والـcallers في الملف. |
+| `_run_scan(project: Project, collector_names: list[str] | None=None, workdir: Path | None=None, on_progress: ProgressFn | None=None, scan_id: int | None=None, max_workers: int=4, include_subdomains: bool=True)` | 570 | راجع التنفيذ والـcallers في الملف. |
+| `_run_scan._one(cname: str)` | 655 | راجع التنفيذ والـcallers في الملف. |
+| `run_scan(project, collector_names=None, workdir=None, on_progress=None, scan_id=None, max_workers=4, include_subdomains=True, scope_lines=None)` | 759 | Serialize each project across callers; independent collectors run concurrently. |
 
 ## app/scheduler.py
 
@@ -1131,6 +1158,43 @@
 | `generate()` | 9 | راجع التنفيذ والـcallers في الملف. |
 | `generate.walk(node, prefix='')` | 26 | راجع التنفيذ والـcallers في الملف. |
 | `main()` | 61 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_adapters.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_ffuf_flag_gone()` | 22 | راجع التنفيذ والـcallers في الملف. |
+| `AdapterRegistryTests.test_inventory_matches_collector_bins(self)` | 80 | راجع التنفيذ والـcallers في الملف. |
+| `AdapterRegistryTests.test_inventory_matches_collector_bins.tokens(entries)` | 83 | راجع التنفيذ والـcallers في الملف. |
+| `AdapterRegistryTests.test_budget_kind_matches_shell_policy(self)` | 100 | راجع التنفيذ والـcallers في الملف. |
+| `AdapterRegistryTests.test_probes_are_local_introspection(self)` | 105 | راجع التنفيذ والـcallers في الملف. |
+| `AdapterRegistryTests.test_every_contract_is_satisfiable_by_synthetic_help(self)` | 113 | راجع التنفيذ والـcallers في الملف. |
+| `AdapterRegistryTests.test_parser_contract_coverage_map(self)` | 124 | راجع التنفيذ والـcallers في الملف. |
+| `AdapterSnapshotTests.setUp(self)` | 139 | راجع التنفيذ والـcallers في الملف. |
+| `AdapterSnapshotTests._snap(self)` | 148 | راجع التنفيذ والـcallers في الملف. |
+| `AdapterSnapshotTests.test_missing_binary(self)` | 151 | راجع التنفيذ والـcallers في الملف. |
+| `AdapterSnapshotTests.test_probe_nonzero_exit_is_probe_failed(self)` | 157 | راجع التنفيذ والـcallers في الملف. |
+| `AdapterSnapshotTests.test_probe_timeout_disables(self)` | 165 | راجع التنفيذ والـcallers في الملف. |
+| `AdapterSnapshotTests.test_foreign_httpx_cli_is_explicit_failure(self)` | 173 | راجع التنفيذ والـcallers في الملف. |
+| `AdapterSnapshotTests.test_first_probe_with_missing_flag_is_refused(self)` | 183 | راجع التنفيذ والـcallers في الملف. |
+| `AdapterSnapshotTests.test_first_seen_then_ok_against_pinned_snapshot(self)` | 193 | راجع التنفيذ والـcallers في الملف. |
+| `AdapterSnapshotTests.test_drift_warn_keeps_pinned_caps_then_approve_promotes(self)` | 209 | راجع التنفيذ والـcallers في الملف. |
+| `AdapterSnapshotTests.test_drift_unsafe_disables_adapter_and_shell_refuses(self)` | 240 | راجع التنفيذ والـcallers في الملف. |
+| `AdapterSnapshotTests.test_probe_cache_avoids_repeated_spawns(self)` | 270 | راجع التنفيذ والـcallers في الملف. |
+| `AdapterSnapshotTests.test_probe_cache_avoids_repeated_spawns.fake_run(cmd, timeout=None)` | 273 | راجع التنفيذ والـcallers في الملف. |
+| `AdapterSnapshotTests.test_real_bounded_process_probe(self)` | 285 | راجع التنفيذ والـcallers في الملف. |
+| `AdapterSnapshotTests.test_ensure_collectors_probes_unique_binaries(self)` | 294 | راجع التنفيذ والـcallers في الملف. |
+| `AdapterSnapshotTests.test_ensure_collectors_probes_unique_binaries.fake_verify(names, force=False)` | 297 | راجع التنفيذ والـcallers في الملف. |
+| `AdapterWiringTests.setUp(self)` | 308 | راجع التنفيذ والـcallers في الملف. |
+| `AdapterWiringTests._finding(self)` | 317 | راجع التنفيذ والـcallers في الملف. |
+| `AdapterWiringTests._match(self, playbook_id, status='suggested')` | 322 | راجع التنفيذ والـcallers في الملف. |
+| `AdapterWiringTests.test_run_check_refuses_when_adapter_disabled(self)` | 330 | راجع التنفيذ والـcallers في الملف. |
+| `AdapterWiringTests.test_ffuf_job_refuses_when_ffuf_disabled(self)` | 348 | راجع التنفيذ والـcallers في الملف. |
+| `LiveAcceptanceTests.setUp(self)` | 366 | راجع التنفيذ والـcallers في الملف. |
+| `LiveAcceptanceTests.test_default_claim_admits_no_live_coverage(self)` | 375 | راجع التنفيذ والـcallers في الملف. |
+| `LiveAcceptanceTests.test_live_acceptance_is_explicit_and_evidenced(self)` | 378 | راجع التنفيذ والـcallers في الملف. |
+| `LiveAcceptanceTests.test_contract_probe_passing_never_claims_live(self)` | 391 | راجع التنفيذ والـcallers في الملف. |
+| `LiveExternalProbeTests.test_nmap_probe_on_real_binary(self)` | 405 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_authz.py
 

@@ -1,0 +1,413 @@
+"""Phase 17 decision 6 — adapter contracts: bounded local probes, pinned
+snapshots, explicit drift policy, and wiring into scan/checks/fuzzer.
+
+CI honesty: external live probes are Linux-only and surface as skips (or as
+"tool not installed" skips) — never reported as passes. No test claims an
+adapter was tested live without record_live_acceptance evidence.
+"""
+
+import importlib
+import json
+import sys
+import unittest
+from unittest.mock import patch
+
+from app import adapters
+from app.collectors import _shell
+from app.collectors._shell import ShellResult
+from lab_app import tool_outputs
+from test_regressions import ProjectCase
+
+
+def _ffuf_flag_gone() -> str:
+    text = '\n'.join(line for line in tool_outputs.FFUF_HELP.splitlines()
+                     if '-rate' not in line)
+    return text.replace('v2.1.0', 'v2.1.2') + '\n'
+
+
+# Named CI tests that pin each adapter's output/flags contract. Adapters that
+# have no dedicated parser test yet must appear in KNOWN_PARSER_GAPS with an
+# honest reason — the pair must cover the registry EXACTLY (no silent gap).
+PARSED_SURFACES = {
+    'sqlmap': [('test_phase14', 'Test142InpvalChecks',
+                'test_sqlmap_detection_only_flags_and_caps'),
+               ('test_phase14', 'Test142InpvalChecks',
+                'test_sqlmap_negative_and_missing_and_timeout')],
+    'dalfox': [('test_phase14', 'Test142InpvalChecks',
+                'test_dalfox_confirmed_and_negative'),
+               ('test_phase14', 'TestToolCookieCarriage',
+                'test_dalfox_flag_drift_retries_with_v2_cookie')],
+    'commix': [('test_phase14', 'Test142InpvalChecks',
+                'test_commix_and_smuggler_parse')],
+    'smuggler.py': [('test_phase14', 'Test142InpvalChecks',
+                     'test_commix_and_smuggler_parse')],
+    'ffuf': [('test_phase14', 'Test144FuzzerDepth', 'test_ffuf_cmd_flags')],
+    'nuclei': [('test_phase14', 'Test146NucleiPorts',
+                'test_nuclei_rate_default_and_meta')],
+    'naabu': [('test_phase14', 'Test146NucleiPorts',
+               'test_naabu_top1000_default_and_full_opt_in')],
+    'nmap': [('test_phase14', 'Test146NucleiPorts',
+              'test_nmap_scripts_default_and_vuln_opt_in')],
+    'httpx': [('test_phase14', 'Test147HttpxTd', 'test_td_parsing')],
+    'katana': [('test_phase14', 'Test141JSEndpoints',
+                'test_katana_output_filtered_by_scope')],
+}
+
+KNOWN_PARSER_GAPS = {
+    'subfinder': 'line-split only; enum behavior covered with mocked shell',
+    'dnsx': 'line-split only; resolver wrappers covered with mocked shell',
+    'hakrawler': 'URL line-split; ranking/fallback covered via crawler tests',
+    'arjun': 'JSON parse pending; built-in miner fallback is the covered path',
+    'theHarvester': 'optional tier; free-core behavior covered where mocked',
+    'waymore': 'URL line-split; archive fallback covered',
+    'waybackurls': 'URL line-split; archive fallback covered',
+    'wafw00f': 'header-heuristic fallback covered; tool output parse pending',
+    'gowitness': 'no output parsing (screenshot artifact only)',
+    'asnmap': 'JSON shape covered via mocked dns_recon tests',
+    'hakoriginfinder': 'crt.sh fallback covered; tool output parse pending',
+    'gato': 'token-gated optional tier; skipped when absent',
+    'searchsploit': 'JSON shape covered via mocked watchlist tests',
+    'gitleaks': 'JSON shape covered via mocked github_recon tests',
+    'noseyparker': 'JSONL shape covered via mocked github_recon tests',
+    'alterx': 'generator; no output parsing beyond line-split',
+    'gotator': 'generator; no output parsing beyond line-split',
+    'exiftool': 'metadata parse; pypdf fallback is the covered path',
+    'git': 'clone fetch; no output parsing',
+}
+
+
+class AdapterRegistryTests(ProjectCase):
+    def test_inventory_matches_collector_bins(self):
+        from app import scan
+
+        def tokens(entries):
+            names = set()
+            for entry in entries:
+                token = entry.strip().split(' ')[0]
+                if token and not token.startswith('py:'):
+                    names.add(token)
+            return names
+
+        for collector, entries in scan.COLLECTOR_BINS.items():
+            self.assertEqual(tokens(entries),
+                             set(adapters.COLLECTOR_ADAPTERS.get(collector, ())),
+                             collector)
+        referenced = {b for bins in adapters.COLLECTOR_ADAPTERS.values() for b in bins}
+        referenced |= {b for bins in adapters.CHECK_ADAPTERS.values() for b in bins}
+        referenced |= {'ffuf', 'searchsploit'}
+        self.assertLessEqual(referenced, set(adapters.CONTRACTS))
+
+    def test_budget_kind_matches_shell_policy(self):
+        for name, contract in adapters.CONTRACTS.items():
+            self.assertEqual(_shell.budget_blocked([name, '-x']),
+                             contract.budget == 'gateway', name)
+
+    def test_probes_are_local_introspection(self):
+        for name, contract in adapters.CONTRACTS.items():
+            self.assertEqual(len(contract.probe), 1, name)
+            self.assertNotIn('http', ' '.join(contract.probe).lower(), name)
+            self.assertFalse(_shell.budget_blocked([name, *contract.probe]), name)
+        # hakoriginfinder -h means a host value, never help
+        self.assertEqual(adapters.CONTRACTS['hakoriginfinder'].probe, ('-help',))
+
+    def test_every_contract_is_satisfiable_by_synthetic_help(self):
+        for name in adapters.CONTRACTS:
+            text = tool_outputs.synthetic_help(name)
+            with patch.object(_shell, 'which', return_value=f'/fake/bin/{name}'), \
+                    patch.object(_shell, 'run',
+                                 return_value=ShellResult(0, text, '', None)):
+                result = adapters.probe(adapters.CONTRACTS[name])
+            self.assertEqual(result['status'], 'ok', f'{name}: {result}')
+            self.assertEqual(result['missing'], [], name)
+            self.assertTrue(result['snapshot']['digest'], name)
+
+    def test_parser_contract_coverage_map(self):
+        covered = set(PARSED_SURFACES)
+        gaps = set(KNOWN_PARSER_GAPS)
+        self.assertEqual(covered & gaps, set(),
+                         'adapter listed as both covered and a declared gap')
+        self.assertEqual(covered | gaps, set(adapters.CONTRACTS),
+                         'every contract must map to a CI test or a declared gap')
+        for name, refs in PARSED_SURFACES.items():
+            for module, cls, method in refs:
+                mod = importlib.import_module(module)
+                self.assertTrue(hasattr(getattr(mod, cls), method),
+                                f'{module}.{cls}.{method} missing for {name}')
+
+
+class AdapterSnapshotTests(ProjectCase):
+    def setUp(self):
+        super().setUp()
+        adapters.reset()
+        self.addCleanup(adapters.reset)
+        self.snap = patch.object(adapters, 'snapshot_path',
+                                 return_value=self.root / 'adapter_snapshots.json')
+        self.snap.start()
+        self.addCleanup(self.snap.stop)
+
+    def _snap(self) -> dict:
+        return json.loads(adapters.snapshot_path().read_text(encoding='utf-8'))
+
+    def test_missing_binary(self):
+        with patch.object(_shell, 'which', return_value=None):
+            result = adapters.probe(adapters.CONTRACTS['ffuf'])
+        self.assertEqual(result['status'], 'missing')
+        self.assertIn('ffuf', result['detail'])
+
+    def test_probe_nonzero_exit_is_probe_failed(self):
+        with patch.object(_shell, 'which', return_value='/fake/bin/ffuf'), \
+                patch.object(_shell, 'run', return_value=ShellResult(
+                    2, '', 'flag provided but not defined', None)):
+            verdict = adapters.ensure(['ffuf'], force=True)['ffuf']
+        self.assertEqual(verdict['verdict'], 'probe-failed')
+        self.assertIn('ffuf', adapters.disabled_names())
+
+    def test_probe_timeout_disables(self):
+        with patch.object(_shell, 'which', return_value='/fake/bin/ffuf'), \
+                patch.object(_shell, 'run',
+                             return_value=ShellResult(124, '', '', True)):
+            verdict = adapters.ensure(['ffuf'], force=True)['ffuf']
+        self.assertEqual(verdict['verdict'], 'timeout')
+        self.assertIn('ffuf', adapters.disabled_names())
+
+    def test_foreign_httpx_cli_is_explicit_failure(self):
+        with patch.object(_shell, 'which', return_value='/usr/bin/httpx'), \
+                patch.object(_shell, 'run', return_value=ShellResult(
+                    0, tool_outputs.PYTHON_HTTPX_HELP, '', None)):
+            result = adapters.probe(adapters.CONTRACTS['httpx'])
+            verdict = adapters.ensure(['httpx'], force=True)['httpx']
+        self.assertEqual(result['status'], 'incompatible')
+        self.assertEqual(verdict['verdict'], 'incompatible')
+        self.assertIn('httpx', adapters.disabled_names())
+
+    def test_first_probe_with_missing_flag_is_refused(self):
+        with patch.object(_shell, 'which', return_value='/fake/bin/sqlmap'), \
+                patch.object(_shell, 'run', return_value=ShellResult(
+                    0, tool_outputs.SQLMAP_FLAG_GONE, '', None)):
+            verdict = adapters.ensure(['sqlmap'], force=True)['sqlmap']
+        self.assertEqual(verdict['verdict'], 'drift-unsafe')
+        entry = self._snap()['tools']['sqlmap']
+        self.assertIsNone(entry['approved'])
+        self.assertTrue(entry['pending_review'])
+
+    def test_first_seen_then_ok_against_pinned_snapshot(self):
+        env = (patch.object(_shell, 'which', return_value='/fake/bin/ffuf'),
+               patch.object(_shell, 'run', return_value=ShellResult(
+                   0, tool_outputs.FFUF_HELP, '', None)))
+        with env[0], env[1]:
+            first = adapters.ensure(['ffuf'], force=True)['ffuf']
+        self.assertEqual(first['verdict'], 'first-seen')
+        entry = self._snap()['tools']['ffuf']
+        self.assertEqual(entry['approved']['digest'],
+                         adapters._digest(tool_outputs.FFUF_HELP))
+        self.assertFalse(entry['pending_review'])
+        self.assertEqual(adapters.disabled_names(), [])
+        with env[0], env[1]:
+            second = adapters.ensure(['ffuf'], force=True)['ffuf']
+        self.assertEqual(second['verdict'], 'ok')
+
+    def test_drift_warn_keeps_pinned_caps_then_approve_promotes(self):
+        with patch.object(_shell, 'which', return_value='/fake/bin/ffuf'), \
+                patch.object(_shell, 'run', return_value=ShellResult(
+                    0, tool_outputs.FFUF_HELP, '', None)):
+            adapters.ensure(['ffuf'], force=True)
+        with patch.object(_shell, 'which', return_value='/fake/bin/ffuf'), \
+                patch.object(_shell, 'run', return_value=ShellResult(
+                    0, tool_outputs.FFUF_NEWER, '', None)):
+            verdict = adapters.ensure(['ffuf'], force=True)['ffuf']
+        self.assertEqual(verdict['verdict'], 'drift-warn')
+        entry = self._snap()['tools']['ffuf']
+        self.assertEqual(entry['approved']['digest'],
+                         adapters._digest(tool_outputs.FFUF_HELP))
+        self.assertEqual(entry['observed']['digest'],
+                         adapters._digest(tool_outputs.FFUF_NEWER))
+        self.assertTrue(entry['pending_review'])
+        self.assertNotIn('ffuf', adapters.disabled_names())
+        rows = {r['name']: r for r in adapters.report()}
+        self.assertTrue(rows['ffuf']['pending_review'])
+        adapters.approve('ffuf')
+        entry = self._snap()['tools']['ffuf']
+        self.assertEqual(entry['approved']['digest'],
+                         adapters._digest(tool_outputs.FFUF_NEWER))
+        self.assertFalse(entry['pending_review'])
+        self.assertIsNone(entry['observed'])
+        with patch.object(_shell, 'which', return_value='/fake/bin/ffuf'), \
+                patch.object(_shell, 'run', return_value=ShellResult(
+                    0, tool_outputs.FFUF_NEWER, '', None)):
+            self.assertEqual(adapters.ensure(['ffuf'], force=True)['ffuf']['verdict'],
+                             'ok')
+
+    def test_drift_unsafe_disables_adapter_and_shell_refuses(self):
+        with patch.object(_shell, 'which', return_value='/fake/bin/hakrawler'), \
+                patch.object(_shell, 'run', return_value=ShellResult(
+                    0, tool_outputs.HAKRAWLER_HELP, '', None)):
+            adapters.ensure(['hakrawler'], force=True)
+        with patch.object(_shell, 'which', return_value='/fake/bin/hakrawler'), \
+                patch.object(_shell, 'run', return_value=ShellResult(
+                    0, tool_outputs.HAKRAWLER_DRIFT, '', None)):
+            verdict = adapters.ensure(['hakrawler'], force=True)['hakrawler']
+        self.assertEqual(verdict['verdict'], 'drift-unsafe')
+        self.assertEqual(adapters.disabled_names(), ['hakrawler'])
+        entry = self._snap()['tools']['hakrawler']
+        self.assertEqual(entry['approved']['digest'],
+                         adapters._digest(tool_outputs.HAKRAWLER_HELP))
+        self.assertTrue(entry['pending_review'])
+        # a scope/rate flag is never silently dropped: the seam refuses
+        res = _shell.run(['hakrawler', '-d', '2', '-dr'])
+        self.assertEqual(res.returncode, 126)
+        self.assertIn('ADAPTER CONTRACT', res.stderr)
+        other = _shell.run(['ffuf', '-u', 'http://example.test/FUZZ'])
+        self.assertEqual(other.returncode, 126)
+        self.assertIn('BUDGET BLOCKED', other.stderr)
+        self.assertNotIn('ADAPTER CONTRACT', other.stderr)
+        # introspection still reaches the binary (missing here -> 127)
+        with patch.object(_shell, 'which', return_value=None):
+            probe_res = _shell.run(['hakrawler', '-h'])
+        self.assertEqual(probe_res.missing_binary, 'hakrawler')
+        adapters.reset()
+        self.assertEqual(adapters.disabled_names(), [])
+
+    def test_probe_cache_avoids_repeated_spawns(self):
+        calls = []
+
+        def fake_run(cmd, timeout=None):
+            calls.append(list(cmd))
+            return ShellResult(0, tool_outputs.FFUF_HELP, '', None)
+
+        with patch.object(_shell, 'which', return_value='/fake/bin/ffuf'), \
+                patch.object(_shell, 'run', side_effect=fake_run):
+            adapters.verify(['ffuf'])
+            adapters.verify(['ffuf'])
+            self.assertEqual(len(calls), 1)
+            adapters.verify(['ffuf'], force=True)
+            self.assertEqual(len(calls), 2)
+
+    def test_real_bounded_process_probe(self):
+        contract = adapters.Contract('fixturepy', ('-h',), r'(?i)python', ('-c',))
+        with patch.object(_shell, 'which', return_value=sys.executable):
+            result = adapters.probe(contract)
+        self.assertEqual(result['status'], 'ok')
+        self.assertIn('-c', result['output'])
+        self.assertTrue(result['snapshot']['digest'])
+        self.assertFalse(_shell.budget_blocked([sys.executable, '-h']))
+
+    def test_ensure_collectors_probes_unique_binaries(self):
+        seen = {}
+
+        def fake_verify(names, force=False):
+            seen['names'] = list(names)
+            return {n: {'verdict': 'ok', 'detail': 'fixture'} for n in names}
+
+        with patch.object(adapters, 'verify', side_effect=fake_verify):
+            out = adapters.ensure_collectors(['crawler', 'port_scan', 'crawler'])
+        self.assertEqual(seen['names'], ['hakrawler', 'katana', 'naabu', 'nmap'])
+        self.assertEqual(set(out), {'hakrawler', 'katana', 'naabu', 'nmap'})
+
+
+class AdapterWiringTests(ProjectCase):
+    def setUp(self):
+        super().setUp()
+        adapters.reset()
+        self.addCleanup(adapters.reset)
+        self.snap = patch.object(adapters, 'snapshot_path',
+                                 return_value=self.root / 'adapter_snapshots.json')
+        self.snap.start()
+        self.addCleanup(self.snap.stop)
+
+    def _finding(self):
+        return {"hostname": "example.test", "endpoint_path": "/s",
+                "category": "INPVAL", "kind": "endpoint",
+                "value": "example.test/s", "raw_json": "{}"}
+
+    def _match(self, playbook_id, status="suggested"):
+        from app import db
+        sid = db.create_scan(self.project.db_path)
+        hid = db.upsert_host(self.project.db_path, "example.test", "example.test", sid)
+        fid = db.add_finding(self.project.db_path, sid, hid, None,
+                             "INPVAL", "endpoint", "example.test/s", "{}")
+        return db.add_match(self.project.db_path, fid, playbook_id, status)
+
+    def test_run_check_refuses_when_adapter_disabled(self):
+        from app import checks, runtime
+        with patch.object(_shell, 'which', return_value='/fake/bin/sqlmap'), \
+                patch.object(_shell, 'run', return_value=ShellResult(
+                    0, tool_outputs.SQLMAP_FLAG_GONE, '', None)):
+            verdict = adapters.ensure(['sqlmap'], force=True)['sqlmap']
+        self.assertEqual(verdict['verdict'], 'drift-unsafe')
+        mid = self._match("sqlmap-injection-probe")
+        with patch.object(_shell, 'run',
+                          side_effect=AssertionError('must not spawn a disabled adapter')):
+            with runtime.run_context(self.project):
+                result = checks.run_check(
+                    self.project, mid, "sqlmap-injection-probe", self._finding(),
+                    {"url": "http://example.test/s?id=1", "param": "id",
+                     "confirm": "on"}, "tester")
+        self.assertEqual(result.verdict, "error")
+        self.assertIn("adapter contract refusal", result.summary)
+
+    def test_ffuf_job_refuses_when_ffuf_disabled(self):
+        from app.fuzzer import runner
+        with patch.object(_shell, 'which', return_value='/fake/bin/ffuf'), \
+                patch.object(_shell, 'run', return_value=ShellResult(
+                    0, _ffuf_flag_gone(), '', None)):
+            verdict = adapters.ensure(['ffuf'], force=True)['ffuf']
+        self.assertEqual(verdict['verdict'], 'drift-unsafe')
+        job_dir = self.root / 'job'
+        job_dir.mkdir()
+        with patch.object(_shell, 'run',
+                          side_effect=AssertionError('must not spawn a disabled adapter')):
+            with self.assertRaisesRegex(ValueError, 'disabled by its help-probe contract'):
+                runner._ffuf_fuzz('http://example.test/FUZZ',
+                                  [(job_dir / 'w.txt', 'FUZZ')],
+                                  5.0, job_dir, None)
+
+
+class LiveAcceptanceTests(ProjectCase):
+    def setUp(self):
+        super().setUp()
+        adapters.reset()
+        self.addCleanup(adapters.reset)
+        self.snap = patch.object(adapters, 'snapshot_path',
+                                 return_value=self.root / 'adapter_snapshots.json')
+        self.snap.start()
+        self.addCleanup(self.snap.stop)
+
+    def test_default_claim_admits_no_live_coverage(self):
+        self.assertIn('no adapter is live-verified', adapters.live_claim())
+
+    def test_live_acceptance_is_explicit_and_evidenced(self):
+        with self.assertRaises(ValueError):
+            adapters.record_live_acceptance(['ffuf'], '   ')
+        with self.assertRaises(ValueError):
+            adapters.record_live_acceptance(['nope'], 'evidence')
+        adapters.record_live_acceptance(
+            ['ffuf'], 'DVWA lab run, Kali, 2026-10-16, manual JSON match')
+        claim = adapters.live_claim()
+        self.assertIn('ffuf (DVWA lab run', claim)
+        rows = {r['name']: r for r in adapters.report()}
+        self.assertTrue(rows['ffuf']['live_verified'])
+        self.assertFalse(rows['sqlmap']['live_verified'])
+
+    def test_contract_probe_passing_never_claims_live(self):
+        with patch.object(_shell, 'which', return_value='/fake/bin/ffuf'), \
+                patch.object(_shell, 'run', return_value=ShellResult(
+                    0, tool_outputs.FFUF_HELP, '', None)):
+            adapters.ensure(['ffuf'], force=True)
+        rows = {r['name']: r for r in adapters.report()}
+        self.assertEqual(rows['ffuf']['live_verified'], '')
+        self.assertIn('no adapter is live-verified', adapters.live_claim())
+
+
+@unittest.skipUnless(sys.platform.startswith('linux'),
+                     'external live probe: Linux/Kali host only — recorded as a '
+                     'skip, never reported as a pass')
+class LiveExternalProbeTests(unittest.TestCase):
+    def test_nmap_probe_on_real_binary(self):
+        if _shell.which('nmap') is None:
+            self.skipTest('nmap is not installed on this host')
+        result = adapters.probe(adapters.CONTRACTS['nmap'])
+        self.assertEqual(result['status'], 'ok')
+
+
+if __name__ == '__main__':
+    unittest.main()

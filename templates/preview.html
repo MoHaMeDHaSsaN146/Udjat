@@ -29,5 +29,19 @@ ETA <b>~{{ preview.eta_total }}s</b></p>
 {% endfor %}
 </table>
 </div>
+<div class="card">
+<h3>Adapter contracts (17.6 — from the pinned help-probe snapshot)</h3>
+<table>
+<tr><th>tool</th><th>approved version</th><th>path</th><th>required flags</th><th>state</th></tr>
+{% for a in preview.adapter_contracts %}
+<tr><td><code>{{ a.name }}</code></td>
+<td>{{ a.approved_version or "not probed yet" }}</td>
+<td class="muted">{{ a.approved_path or "—" }}</td>
+<td class="muted">{{ a.required|join(", ") or "—" }}</td>
+<td>{% if a.disabled %}<b>DISABLED (contract drift)</b>{% elif a.pending_review %}drift pending review{% else %}ok{% endif %}</td></tr>
+{% endfor %}
+</table>
+<p class="muted">{{ preview.adapter_claim }}</p>
+</div>
 <p><a href="/projects/{{ preview_name }}/scan{% if target %}?input={{ target }}{% endif %}"><button class="primary">Back to start it for real</button></a></p>
 {% endblock %}

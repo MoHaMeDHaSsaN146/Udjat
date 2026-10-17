@@ -22,6 +22,7 @@
 - `app/__init__.py` — Udjat — recon-focused pentest automation framework (Phase 1: core, no web UI).
 - `app/__main__.py` — Allows `python -m app` from the repo root.
 - `app/_restart_worker.py` — One-shot restart worker: sleeps briefly, launches the new server, exits.
+- `app/adapters.py` — Adapter contracts (Phase 17 decision 6): bounded probes, pinned snapshots,
 - `app/ai_control.py` — Project-bound AI actions: validated tools, durable audit, asynchronous existing runners.
 - `app/authz.py` — Bounded, operator-described authorization matrix with canary evidence.
 - `app/budget.py` — Cross-process host token buckets and auditable adaptive cooldowns.
@@ -97,6 +98,7 @@
 - `app/web.py` — Dashboard core (Phase 3): FastAPI + Jinja2 (+ HTMX via CDN).
 - `scripts/check.py` — One local verification command: documentation freshness, tests and template syntax.
 - `scripts/update_docs.py` — Generate navigation documentation from the current source without importing the app.
+- `tests/test_adapters.py` — Phase 17 decision 6 — adapter contracts: bounded local probes, pinned
 - `tests/test_authz.py` — Real loopback authorization matrix, denial controls and pre-send refusals.
 - `tests/test_budget.py` — Real cross-process admission and deterministic cooldown state-machine tests.
 - `tests/test_encoder.py` — Encoder toolbox tests: codec round-trips, scan reuse, web UI and CLI.
@@ -180,18 +182,18 @@
 
 | Collector | Dependencies | Binaries / Python modules |
 |---|---|---|
-| `subdomain_enum` | — | subfinder (fallback: crt.sh) |
-| `github_recon` | — | Python / API |
+| `subdomain_enum` | — | subfinder (fallback: crt.sh), alterx (deep), gotator (deep), dnsx (resolve tier) |
+| `github_recon` | — | git, gitleaks, noseyparker |
 | `live_hosts` | subdomain_enum | httpx (fallback: python probe) |
 | `dns_enum` | subdomain_enum | dnsx (fallback: socket) |
 | `crawler` | subdomain_enum | hakrawler (parallel engine), katana (parallel engine; fallback: python crawler) |
-| `tech_fingerprint` | subdomain_enum | Python / API |
+| `tech_fingerprint` | subdomain_enum | httpx -td (optional tier) |
 | `waf_detect` | subdomain_enum | wafw00f (fallback: header heuristic) |
 | `cloud_storage_recon` | subdomain_enum | Python / API |
 | `takeover_check` | subdomain_enum | py:dnspython (python package) |
 | `graphql_detect` | subdomain_enum | Python / API |
 | `cdn_detect` | live_hosts | Python / API |
-| `js_analysis` | crawler | Python / API |
+| `js_analysis` | crawler | katana (JS-endpoint tier) |
 | `param_discovery` | crawler | arjun (fallback: built-in miner) |
 | `port_scan` | cdn_detect | naabu, nmap (fallback: stdlib connect scan) |
 
