@@ -116,7 +116,7 @@ def plan(project, inputs):
         seen.add(url)
         owner = obj['owner']
         allowed = obj['allowed_sessions']
-        if owner not in sessions or not isinstance(allowed, list) or owner not in allowed:
+        if not isinstance(owner,str) or owner not in sessions or not isinstance(allowed, list) or owner not in allowed:
             raise ValueError('owner must be A or B and present in allowed_sessions')
         if any(not isinstance(x,str) or x not in ('A','B','anonymous') for x in allowed) or len(allowed) != len(set(allowed)):
             raise ValueError('invalid allowed_sessions')

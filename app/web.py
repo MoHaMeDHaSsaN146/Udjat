@@ -27,7 +27,7 @@ from collections import OrderedDict
 from pathlib import Path
 
 from fastapi import FastAPI, Form, HTTPException, Request, WebSocket, WebSocketDisconnect
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, RedirectResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from pydantic import ValidationError
@@ -984,6 +984,53 @@ def create_app() -> FastAPI:
             "result": None, "manual": True,
             "manual_verdict": verdict, "manual_note": note, "error": "",
         })
+
+    @app.get("/projects/{name}/oast", response_class=HTMLResponse)
+    def oast_page(request: Request, name: str):
+        from app import oast
+        from contextlib import closing
+        project = get_project_or_404(name)
+        with closing(oast.connection(project)) as con:
+            sessions = [dict(row) for row in con.execute('SELECT * FROM oast_sessions ORDER BY created DESC LIMIT 50')]
+            probes = [dict(row) for row in con.execute('SELECT token,session_id,service_id,check_id,payload_id,expires FROM oast_probes ORDER BY created DESC LIMIT 100')]
+            service_rows = [dict(row) for row in con.execute('SELECT s.id,s.scheme,s.port,h.hostname FROM services s JOIN hosts h ON h.id=s.host_id ORDER BY h.hostname,s.port')]
+            runs = [dict(row) for row in con.execute('SELECT id,started_at,status FROM scans ORDER BY id DESC LIMIT 100')]
+        return templates.TemplateResponse(request, "oast.html", {
+            "project_name": name, "settings": oast.settings(project),
+            "sessions": sessions, "probes": probes, "services": service_rows, "runs": runs, "result": None,
+        }, headers={"Cache-Control": "no-store"})
+
+    @app.post("/projects/{name}/oast")
+    async def oast_action(request: Request, name: str):
+        import asyncio
+        from app import oast
+        project = get_project_or_404(name)
+        form = await request.form()
+        action = str(form.get("action", ""))
+        try:
+            if action == "configure":
+                await asyncio.to_thread(oast.configure, project, str(form.get("server", "")),
+                    str(form.get("domain", "")), form.get("consent") == "on")
+                result = {"status": "enabled", "message": "Outbound consent saved for this project"}
+            elif action == "revoke":
+                await asyncio.to_thread(oast.revoke, project)
+                result = {"status": "revoked"}
+            elif action == "register":
+                result = {"session_id": await asyncio.to_thread(oast.register, project, str(form.get("token", "")))}
+            elif action == "close":
+                result = {"status": await asyncio.to_thread(oast.close, project, str(form.get("session_id", "")))}
+            elif action == "probe":
+                result = await asyncio.to_thread(oast.new_probe, project, str(form.get("session_id", "")),
+                    int(form.get("scan_id", "0")), int(form.get("service_id", "0")),
+                    str(form.get("check_id", "")), str(form.get("payload_id", "")),
+                    str(form.get("target", "")), int(form.get("ttl", "300")))
+            elif action == "poll":
+                result = await asyncio.to_thread(oast.poll, project, str(form.get("session_id", "")))
+            else:
+                raise ValueError("unknown OAST action")
+        except (OSError, ValueError, PermissionError) as exc:
+            raise HTTPException(400, str(exc))
+        return JSONResponse(result, headers={"Cache-Control": "no-store"})
 
     # ---- Cross-project watchlist (Phase 5, global) ----
 

@@ -123,3 +123,7 @@ app/scope.py validates the entire policy and applies deny-first host/URL/path ru
 ## مصفوفة الصلاحيات
 
 `app/authz.py` يبني خطة محدودة لجلسات A/B/anonymous قبل الشبكة. `matrix_preview.html` يعرض الطلبات ثم التأكيد الثاني؛ `checks.py` يربطها بالـplaybook والتدقيق. `budget_http.py` يفرض سقف الطلبات عند الإرسال. fixtures وground truth في `tests/lab_app/`؛ تفاصيل المدخلات والقيود في `docs/AUTHORIZATION_MATRIX.md`.
+
+## OAST الاختياري
+
+`app/oast.py` يدير موافقة المشروع والتسجيل وcorrelation tokens وpolling وفك تشفير callbacks وتسجيل metadata منقحة. صفحة المشروع تربط بـ`oast.html`؛ لا polling خلفي ولا إرسال target request عند إنشاء token. الأسرار في الذاكرة فقط؛ بعد restart يلزم تسجيل جلسة جديدة. التفاصيل والقيود في `docs/OAST.md`، والاختبارات تستخدم خادمًا محليًا في lab_app.

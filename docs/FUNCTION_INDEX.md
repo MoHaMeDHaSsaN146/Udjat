@@ -126,26 +126,26 @@
 | `_looks_authenticated(code: int, headers: dict, body: str)` | 915 | Heuristic, documented as such: granted looks different from denied. |
 | `_checked_host(url: str, project: Project, finding_host: str)` | 947 | Scope-gate a check URL. Returns the hostname or raises CheckResult-shaped errors. |
 | `_run_detection_tool(finding: dict, project: Project, url: str, cmd: list[str], timeout: int, tool_name: str, install_hint: str, decide, cmd_alt: list[str] | None=None, alt_note: str='')` | 956 | Shared shell-out spine for the loud INPVAL checks. |
-| `_tool_flag_drift(returncode: int, output: str)` | 1015 | CLI flag-rejection fingerprints across common parsers. |
-| `_operator_cookie(inputs: dict, flag: str='--cookie')` | 1027 | Operator-supplied session cookie for the loud INPVAL tool checks. |
-| `check_sqlmap_injection(finding: dict, inputs: dict, project: Project)` | 1054 | sqlmap detection-only (level 1, risk 1) against one operator URL+param. |
-| `check_sqlmap_injection._decide(technique_note: str)` | 1093 | راجع التنفيذ والـcallers في الملف. |
-| `check_sqlmap_injection._decide.decide(out: str, host: str, timeout: int)` | 1094 | راجع التنفيذ والـcallers في الملف. |
-| `check_dalfox_xss(finding: dict, inputs: dict, project: Project)` | 1140 | dalfox reflected/DOM XSS detection against one operator URL+param. |
-| `check_dalfox_xss.decide(out: str, host: str, timeout: int)` | 1178 | راجع التنفيذ والـcallers في الملف. |
-| `check_ssti_probe(finding: dict, inputs: dict, project: Project)` | 1202 | Polyglot SSTI detection with a FIXED 4-payload set (pure Python, no binary). |
-| `check_ssti_probe.send(payload: str)` | 1229 | راجع التنفيذ والـcallers في الملف. |
-| `check_commix_injection(finding: dict, inputs: dict, project: Project)` | 1277 | commix detection mode (timing/OOB confirmation only, never a shell). |
-| `check_commix_injection.decide(out: str, host: str, timeout: int)` | 1315 | راجع التنفيذ والـcallers في الملف. |
-| `check_smuggling_probe(finding: dict, inputs: dict, project: Project)` | 1339 | smuggler.py CL.TE/TE.CL detection probes (high-FP class: confirm twice). |
-| `check_smuggling_probe.decide(out: str, host: str, timeout: int)` | 1353 | راجع التنفيذ والـcallers في الملف. |
-| `_smuggler_entry()` | 1374 | Locate smuggler.py without hardcoding one operator's home layout. |
-| `needs_input(playbook_id: str)` | 1552 | راجع التنفيذ والـcallers في الملف. |
-| `is_automated(playbook_id: str)` | 1556 | راجع التنفيذ والـcallers في الملف. |
-| `_validate_inputs(playbook_id: str, inputs: dict)` | 1560 | Returns an error string, or None when inputs are acceptable. |
-| `run_check(project: Project, match_id: int, playbook_id: str, finding: dict, inputs: dict, approved_by: str)` | 1577 | Central runner: scope first, approve, execute, audit. Never raises. |
-| `_audit(project: Project, match_id: int, playbook_id: str, approved_by: str, result: CheckResult, secrets: list[str], executed: bool=True)` | 1656 | Write the audit trail. executed=False = blocked BEFORE anything ran |
-| `record_manual_verdict(project: Project, match_id: int, playbook_id: str, verdict: Verdict, note: str, approved_by: str)` | 1678 | For checks with no automation (or assisted ones the operator ran by |
+| `_tool_flag_drift(returncode: int, output: str)` | 1018 | CLI flag-rejection fingerprints across common parsers. |
+| `_operator_cookie(inputs: dict, flag: str='--cookie')` | 1036 | Operator-supplied session cookie for the loud INPVAL tool checks. |
+| `check_sqlmap_injection(finding: dict, inputs: dict, project: Project)` | 1063 | sqlmap detection-only (level 1, risk 1) against one operator URL+param. |
+| `check_sqlmap_injection._decide(technique_note: str)` | 1102 | راجع التنفيذ والـcallers في الملف. |
+| `check_sqlmap_injection._decide.decide(out: str, host: str, timeout: int)` | 1103 | راجع التنفيذ والـcallers في الملف. |
+| `check_dalfox_xss(finding: dict, inputs: dict, project: Project)` | 1149 | dalfox reflected/DOM XSS detection against one operator URL+param. |
+| `check_dalfox_xss.decide(out: str, host: str, timeout: int)` | 1187 | راجع التنفيذ والـcallers في الملف. |
+| `check_ssti_probe(finding: dict, inputs: dict, project: Project)` | 1216 | Polyglot SSTI detection with a FIXED 4-payload set (pure Python, no binary). |
+| `check_ssti_probe.send(payload: str)` | 1243 | راجع التنفيذ والـcallers في الملف. |
+| `check_commix_injection(finding: dict, inputs: dict, project: Project)` | 1291 | commix detection mode (timing/OOB confirmation only, never a shell). |
+| `check_commix_injection.decide(out: str, host: str, timeout: int)` | 1335 | راجع التنفيذ والـcallers في الملف. |
+| `check_smuggling_probe(finding: dict, inputs: dict, project: Project)` | 1359 | smuggler.py CL.TE/TE.CL detection probes (high-FP class: confirm twice). |
+| `check_smuggling_probe.decide(out: str, host: str, timeout: int)` | 1373 | راجع التنفيذ والـcallers في الملف. |
+| `_smuggler_entry()` | 1394 | Locate smuggler.py without hardcoding one operator's home layout. |
+| `needs_input(playbook_id: str)` | 1572 | راجع التنفيذ والـcallers في الملف. |
+| `is_automated(playbook_id: str)` | 1576 | راجع التنفيذ والـcallers في الملف. |
+| `_validate_inputs(playbook_id: str, inputs: dict)` | 1580 | Returns an error string, or None when inputs are acceptable. |
+| `run_check(project: Project, match_id: int, playbook_id: str, finding: dict, inputs: dict, approved_by: str)` | 1597 | Central runner: scope first, approve, execute, audit. Never raises. |
+| `_audit(project: Project, match_id: int, playbook_id: str, approved_by: str, result: CheckResult, secrets: list[str], executed: bool=True)` | 1676 | Write the audit trail. executed=False = blocked BEFORE anything ran |
+| `record_manual_verdict(project: Project, match_id: int, playbook_id: str, verdict: Verdict, note: str, approved_by: str)` | 1698 | For checks with no automation (or assisted ones the operator ran by |
 
 ## app/cli.py
 
@@ -784,6 +784,29 @@
 | `send(event: str, text: str, extra: dict | None=None)` | 38 | POST {"event", "text", ...extra}. Returns True if delivered. |
 | `alert_summary(project: str, kev: int, unack: int)` | 59 | راجع التنفيذ والـcallers في الملف. |
 
+## app/oast.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `connection(project)` | 23 | راجع التنفيذ والـcallers في الملف. |
+| `settings(project)` | 37 | راجع التنفيذ والـcallers في الملف. |
+| `configure(project, server, domain, consent)` | 43 | راجع التنفيذ والـcallers في الملف. |
+| `revoke(project)` | 65 | راجع التنفيذ والـcallers في الملف. |
+| `NoRedirect.redirect_request(self, *args)` | 74 | راجع التنفيذ والـcallers في الملف. |
+| `Client.__init__(self, server, token='')` | 79 | راجع التنفيذ والـcallers في الملف. |
+| `Client.request(self, path, payload=None)` | 93 | راجع التنفيذ والـcallers في الملف. |
+| `Client.register(self)` | 118 | راجع التنفيذ والـcallers في الملف. |
+| `Client.poll(self)` | 127 | راجع التنفيذ والـcallers في الملف. |
+| `Client.deregister(self)` | 151 | راجع التنفيذ والـcallers في الملف. |
+| `register(project, token='')` | 155 | راجع التنفيذ والـcallers في الملف. |
+| `close(project, session_id)` | 168 | راجع التنفيذ والـcallers في الملف. |
+| `active_client(project, session_id)` | 184 | راجع التنفيذ والـcallers في الملف. |
+| `new_probe(project, session_id, scan_id, service_id, check_id, payload_id, target, ttl=300)` | 201 | راجع التنفيذ والـcallers في الملف. |
+| `consume(project, session_id, event, now=None)` | 225 | راجع التنفيذ والـcallers في الملف. |
+| `poll(project, session_id)` | 268 | راجع التنفيذ والـcallers في الملف. |
+| `_serialized(function)` | 283 | Make revocation atomic against in-process issue/poll/registration. |
+| `_serialized.guarded(*args, **kwargs)` | 287 | راجع التنفيذ والـcallers في الملف. |
+
 ## app/playbook_engine.py
 
 | الدالة / method | السطر | الوصف |
@@ -1050,48 +1073,50 @@
 | `create_app.approve_form(request: Request, name: str, match_id: int)` | 901 | راجع التنفيذ والـcallers في الملف. |
 | `create_app.approve_run(request: Request, name: str, match_id: int)` | 918 | راجع التنفيذ والـcallers في الملف. |
 | `create_app.manual_verdict(request: Request, name: str, match_id: int)` | 962 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.watchlist_page(request: Request, show: str='unack')` | 991 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.watchlist_sync()` | 1010 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.watchlist_sync._bg()` | 1018 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.watchlist_sync._bg._progress(cur: int, total: int, label: str)` | 1021 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.watchlist_status()` | 1050 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.watchlist_ack(alert_id: int)` | 1055 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.fuzzer_page(request: Request, name: str)` | 1065 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.preset_create(request: Request, name: str)` | 1079 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.preset_delete(name: str, preset_id: int)` | 1134 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.fuzzer_start(request: Request, name: str)` | 1141 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.fuzzer_start._bg()` | 1191 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.fuzzer_start._bg._on_event(ev: dict)` | 1198 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.fuzzer_lfi_sweep(request: Request, name: str)` | 1225 | Built-in "LFI sweep" Saved Mode: one job per parameterized endpoint |
-| `create_app.fuzzer_lfi_sweep._bg()` | 1238 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.fuzz_job_page(request: Request, name: str, job_id: int)` | 1248 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.fuzz_job_status(name: str, job_id: int)` | 1259 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.fuzz_job_ws(websocket: WebSocket, name: str, job_id: int)` | 1273 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.playbook_library(request: Request, q: str='', category: str='')` | 1303 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.import_form(request: Request)` | 1324 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.import_run(request: Request)` | 1333 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.import_offline_run(request: Request)` | 1388 | 16.3 offline parse: same three inputs, zero model calls. |
-| `create_app.save_raw(request: Request)` | 1439 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.playbook_draft_save(request: Request)` | 1468 | Save a reviewed draft as a NEW playbook file. |
-| `create_app.playbook_draft_save._form_error(message: str)` | 1478 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.playbook_view(request: Request, playbook_id: str)` | 1496 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.playbook_edit_form(request: Request, playbook_id: str)` | 1508 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.playbook_edit_save(request: Request, playbook_id: str)` | 1522 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.playbook_edit_save._form_error(message: str)` | 1535 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.diff_view(request: Request, name: str, a: str='', b: str='')` | 1554 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.report_view(request: Request, name: str)` | 1577 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.report_markdown(name: str)` | 1587 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.chat_form(request: Request, project: str='', session_id: str='')` | 1599 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.ai_actions(name: str)` | 1615 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.chat_run(request: Request)` | 1620 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.chat_run.render(answer='', trace=None, error='', standby='')` | 1632 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.encoder_form(request: Request)` | 1674 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.encoder_run(request: Request)` | 1682 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.encode_api(request: Request)` | 1700 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.system_budgets()` | 1723 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.configure_budget(request: Request)` | 1728 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.system_page(request: Request)` | 1739 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.system_restart(request: Request)` | 1748 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.oast_page(request: Request, name: str)` | 989 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.oast_action(request: Request, name: str)` | 1004 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.watchlist_page(request: Request, show: str='unack')` | 1038 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.watchlist_sync()` | 1057 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.watchlist_sync._bg()` | 1065 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.watchlist_sync._bg._progress(cur: int, total: int, label: str)` | 1068 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.watchlist_status()` | 1097 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.watchlist_ack(alert_id: int)` | 1102 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.fuzzer_page(request: Request, name: str)` | 1112 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.preset_create(request: Request, name: str)` | 1126 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.preset_delete(name: str, preset_id: int)` | 1181 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.fuzzer_start(request: Request, name: str)` | 1188 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.fuzzer_start._bg()` | 1238 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.fuzzer_start._bg._on_event(ev: dict)` | 1245 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.fuzzer_lfi_sweep(request: Request, name: str)` | 1272 | Built-in "LFI sweep" Saved Mode: one job per parameterized endpoint |
+| `create_app.fuzzer_lfi_sweep._bg()` | 1285 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.fuzz_job_page(request: Request, name: str, job_id: int)` | 1295 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.fuzz_job_status(name: str, job_id: int)` | 1306 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.fuzz_job_ws(websocket: WebSocket, name: str, job_id: int)` | 1320 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.playbook_library(request: Request, q: str='', category: str='')` | 1350 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.import_form(request: Request)` | 1371 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.import_run(request: Request)` | 1380 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.import_offline_run(request: Request)` | 1435 | 16.3 offline parse: same three inputs, zero model calls. |
+| `create_app.save_raw(request: Request)` | 1486 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.playbook_draft_save(request: Request)` | 1515 | Save a reviewed draft as a NEW playbook file. |
+| `create_app.playbook_draft_save._form_error(message: str)` | 1525 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.playbook_view(request: Request, playbook_id: str)` | 1543 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.playbook_edit_form(request: Request, playbook_id: str)` | 1555 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.playbook_edit_save(request: Request, playbook_id: str)` | 1569 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.playbook_edit_save._form_error(message: str)` | 1582 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.diff_view(request: Request, name: str, a: str='', b: str='')` | 1601 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.report_view(request: Request, name: str)` | 1624 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.report_markdown(name: str)` | 1634 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.chat_form(request: Request, project: str='', session_id: str='')` | 1646 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.ai_actions(name: str)` | 1662 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.chat_run(request: Request)` | 1667 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.chat_run.render(answer='', trace=None, error='', standby='')` | 1679 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.encoder_form(request: Request)` | 1721 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.encoder_run(request: Request)` | 1729 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.encode_api(request: Request)` | 1747 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.system_budgets()` | 1770 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.configure_budget(request: Request)` | 1775 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.system_page(request: Request)` | 1786 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.system_restart(request: Request)` | 1795 | راجع التنفيذ والـcallers في الملف. |
 
 ## scripts/check.py
 
@@ -1206,6 +1231,19 @@
 | `IntegrationTests.test_lfi_filter_carries_job_headers_into_refetch.fake_urlopen._Resp.read(self, n=-1)` | 213 | راجع التنفيذ والـcallers في الملف. |
 | `IntegrationTests.test_fuzz_failure_reason_is_surfaced(self)` | 227 | راجع التنفيذ والـcallers في الملف. |
 
+## tests/test_oast.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `OASTTests.setUp(self)` | 15 | راجع التنفيذ والـcallers في الملف. |
+| `OASTTests.tearDown(self)` | 22 | راجع التنفيذ والـcallers في الملف. |
+| `OASTTests.prepare(self, base)` | 26 | راجع التنفيذ والـcallers في الملف. |
+| `OASTTests.test_real_encrypted_poll_metadata_only_and_duplicate(self)` | 34 | راجع التنفيذ والـcallers في الملف. |
+| `OASTTests.test_uniqueness_ttl_replay_unmatched_and_cross_project(self)` | 54 | راجع التنفيذ والـcallers في الملف. |
+| `OASTTests.test_consent_scope_revocation_and_timeout_are_explicit(self)` | 72 | راجع التنفيذ والـcallers في الملف. |
+| `OASTTests.test_public_http_and_unknown_service_refused(self)` | 94 | راجع التنفيذ والـcallers في الملف. |
+| `OASTTests.test_web_controls_consent_registration_and_revoke(self)` | 102 | راجع التنفيذ والـcallers في الملف. |
+
 ## tests/test_phase14.py
 
 | الدالة / method | السطر | الوصف |
@@ -1243,134 +1281,134 @@
 | `Test142InpvalChecks.test_sqlmap_flag_drift_is_inconclusive(self)` | 321 | راجع التنفيذ والـcallers في الملف. |
 | `Test142InpvalChecks.test_sqlmap_refuses_out_of_scope_url(self)` | 334 | راجع التنفيذ والـcallers في الملف. |
 | `Test142InpvalChecks.test_dalfox_confirmed_and_negative(self)` | 344 | راجع التنفيذ والـcallers في الملف. |
-| `Test142InpvalChecks.test_ssti_confirmed_with_request_cap(self)` | 359 | راجع التنفيذ والـcallers في الملف. |
-| `Test142InpvalChecks.test_ssti_confirmed_with_request_cap.fake_http(method, url, headers=None, body=None, timeout=None)` | 364 | راجع التنفيذ والـcallers في الملف. |
-| `Test142InpvalChecks.test_ssti_literal_echo_is_not_found(self)` | 382 | راجع التنفيذ والـcallers في الملف. |
-| `Test142InpvalChecks.test_ssti_literal_echo_is_not_found.fake_http(method, url, headers=None, body=None, timeout=None)` | 385 | راجع التنفيذ والـcallers في الملف. |
-| `Test142InpvalChecks.test_commix_and_smuggler_parse(self)` | 396 | راجع التنفيذ والـcallers في الملف. |
-| `Test142InpvalChecks.test_commix_post_body_reaches_cmd_and_marker(self)` | 416 | راجع التنفيذ والـcallers في الملف. |
-| `Test142InpvalChecks.test_commix_post_body_reaches_cmd_and_marker.fake(cmd, timeout=None)` | 421 | راجع التنفيذ والـcallers في الملف. |
-| `Test142InpvalChecks.test_commix_post_body_length_capped(self)` | 438 | راجع التنفيذ والـcallers في الملف. |
-| `Test142InpvalChecks.test_smuggler_missing_is_error(self)` | 449 | راجع التنفيذ والـcallers في الملف. |
-| `Test142InpvalChecks.test_keyerror_becomes_error_not_crash(self)` | 459 | راجع التنفيذ والـcallers في الملف. |
-| `Test142InpvalChecks.test_keyerror_becomes_error_not_crash.boom(finding, inputs, project)` | 462 | راجع التنفيذ والـcallers في الملف. |
-| `Test142InpvalChecks.test_ai_chat_cannot_auto_run_loud_checks(self)` | 472 | راجع التنفيذ والـcallers في الملف. |
-| `Test143WildcardDepth._run_sub(self, resolve=None, subfinder=None, crtsh=None, deep='')` | 485 | راجع التنفيذ والـcallers في الملف. |
-| `Test143WildcardDepth._wild(self, wild_ips)` | 504 | راجع التنفيذ والـcallers في الملف. |
-| `Test143WildcardDepth._wild.resolve(name)` | 505 | راجع التنفيذ والـcallers في الملف. |
-| `Test143WildcardDepth.test_wildcard_detected_and_filtered(self)` | 512 | راجع التنفيذ والـcallers في الملف. |
-| `Test143WildcardDepth.test_no_wildcard_no_filtering(self)` | 525 | راجع التنفيذ والـcallers في الملف. |
-| `Test143WildcardDepth.test_transient_probe_is_unknown(self)` | 537 | راجع التنفيذ والـcallers في الملف. |
-| `Test143WildcardDepth.test_deep_off_by_default(self)` | 545 | راجع التنفيذ والـcallers في الملف. |
-| `Test143WildcardDepth.test_deep_alterx_adds_resolved(self)` | 555 | راجع التنفيذ والـcallers في الملف. |
-| `Test143WildcardDepth.test_deep_gotator_fallback(self)` | 568 | راجع التنفيذ والـcallers في الملف. |
-| `Test143WildcardDepth.test_deep_skips_brute_under_wildcard_but_keeps_recursive(self)` | 581 | راجع التنفيذ والـcallers في الملف. |
-| `Test143WildcardDepth.test_recursive_crtsh_only_when_deep(self)` | 594 | راجع التنفيذ والـcallers في الملف. |
-| `Test143WildcardDepth.test_dnsx_output_parsing(self)` | 601 | راجع التنفيذ والـcallers في الملف. |
-| `Test143WildcardDepth.test_resolve_candidates_socket_fallback(self)` | 613 | راجع التنفيذ والـcallers في الملف. |
-| `Test143WildcardDepth.test_resolve_ips_taxonomy(self)` | 623 | راجع التنفيذ والـcallers في الملف. |
-| `Test144FuzzerDepth.test_form_options_ok_and_bad(self)` | 637 | راجع التنفيذ والـcallers في الملف. |
-| `Test144FuzzerDepth.test_start_job_post_and_validation(self)` | 660 | راجع التنفيذ والـcallers في الملف. |
-| `Test144FuzzerDepth._ffuf_ok(self, job_dir, results)` | 685 | راجع التنفيذ والـcallers في الملف. |
-| `Test144FuzzerDepth._ffuf_ok.fake(cmd, timeout=None)` | 688 | راجع التنفيذ والـcallers في الملف. |
-| `Test144FuzzerDepth.test_ffuf_cmd_flags(self)` | 694 | راجع التنفيذ والـcallers في الملف. |
-| `Test144FuzzerDepth.test_ffuf_cmd_flags.fake(cmd, timeout=None)` | 709 | راجع التنفيذ والـcallers في الملف. |
-| `Test144FuzzerDepth.test_ffuf_unknown_flag_retry(self)` | 728 | راجع التنفيذ والـcallers في الملف. |
-| `Test144FuzzerDepth.test_ffuf_unknown_flag_retry.fake(cmd, timeout=None)` | 740 | راجع التنفيذ والـcallers في الملف. |
-| `Test144FuzzerDepth.test_ffuf_retry_on_go_flag_phrasing(self)` | 766 | راجع التنفيذ والـcallers في الملف. |
-| `Test144FuzzerDepth.test_ffuf_retry_on_go_flag_phrasing.fake(cmd, timeout=None)` | 777 | راجع التنفيذ والـcallers في الملف. |
-| `Test144FuzzerDepth.test_python_post_and_calibration_live(self)` | 799 | راجع التنفيذ والـcallers في الملف. |
-| `Test144FuzzerDepth.test_python_post_and_calibration_live.Handler._send(self, body)` | 804 | راجع التنفيذ والـcallers في الملف. |
-| `Test144FuzzerDepth.test_python_post_and_calibration_live.Handler.do_GET(self)` | 812 | راجع التنفيذ والـcallers في الملف. |
-| `Test144FuzzerDepth.test_python_post_and_calibration_live.Handler.log_message(self, *args)` | 818 | راجع التنفيذ والـcallers في الملف. |
-| `Test144FuzzerDepth.test_python_filters_drop(self)` | 842 | راجع التنفيذ والـcallers في الملف. |
-| `Test144FuzzerDepth.test_python_filters_drop.Handler.do_GET(self)` | 847 | راجع التنفيذ والـcallers في الملف. |
-| `Test144FuzzerDepth.test_python_filters_drop.Handler.log_message(self, *args)` | 854 | راجع التنفيذ والـcallers في الملف. |
-| `Test144FuzzerDepth.test_backups_wordlist_and_endpoint_kind(self)` | 877 | راجع التنفيذ والـcallers في الملف. |
-| `Test144FuzzerDepth.test_post_dedup_keeps_variants_get_merges(self)` | 900 | راجع التنفيذ والـcallers في الملف. |
-| `Test144FuzzerDepth.test_legacy_row_defaults(self)` | 925 | راجع التنفيذ والـcallers في الملف. |
-| `Test144FuzzerDepth.test_preset_options_roundtrip(self)` | 930 | راجع التنفيذ والـcallers في الملف. |
-| `Test145OsvEpss.setUp(self)` | 947 | راجع التنفيذ والـcallers في الملف. |
-| `Test145OsvEpss._tech(self, name='lodash', version='4.17.20')` | 956 | راجع التنفيذ والـcallers في الملف. |
-| `Test145OsvEpss.test_osv_matches_ranges(self)` | 960 | راجع التنفيذ والـcallers في الملف. |
-| `Test145OsvEpss._osv_payload(self)` | 977 | راجع التنفيذ والـcallers في الملف. |
-| `Test145OsvEpss.test_sync_osv_row_creates_and_dedupes(self)` | 995 | راجع التنفيذ والـcallers في الملف. |
-| `Test145OsvEpss.test_sync_osv_row_skips_non_package_names(self)` | 1012 | راجع التنفيذ والـcallers في الملف. |
-| `Test145OsvEpss.test_sync_osv_row_failure_raises(self)` | 1021 | راجع التنفيذ والـcallers في الملف. |
-| `Test145OsvEpss._fake_urlopen(self, payload=None, fail=False)` | 1030 | راجع التنفيذ والـcallers في الملف. |
-| `Test145OsvEpss._fake_urlopen.FakeResp.__enter__(self)` | 1035 | راجع التنفيذ والـcallers في الملف. |
-| `Test145OsvEpss._fake_urlopen.FakeResp.__exit__(self, *a)` | 1038 | راجع التنفيذ والـcallers في الملف. |
-| `Test145OsvEpss._fake_urlopen.FakeResp.read(self)` | 1041 | راجع التنفيذ والـcallers في الملف. |
-| `Test145OsvEpss.test_fetch_epss_parsing(self)` | 1048 | راجع التنفيذ والـcallers في الملف. |
-| `Test145OsvEpss.test_fetch_epss_failure_is_empty(self)` | 1060 | راجع التنفيذ والـcallers في الملف. |
-| `Test145OsvEpss.test_set_epss(self)` | 1066 | راجع التنفيذ والـcallers في الملف. |
-| `Test145OsvEpss.test_epss_column_migration(self)` | 1079 | راجع التنفيذ والـcallers في الملف. |
-| `Test146NucleiPorts.test_nuclei_rate_default_and_meta(self)` | 1098 | راجع التنفيذ والـcallers في الملف. |
-| `Test146NucleiPorts.test_nuclei_wave_carries_rl_and_keeps_it_on_retry(self)` | 1109 | راجع التنفيذ والـcallers في الملف. |
-| `Test146NucleiPorts.test_nuclei_wave_carries_rl_and_keeps_it_on_retry.fake(cmd, timeout=None)` | 1117 | راجع التنفيذ والـcallers في الملف. |
-| `Test146NucleiPorts.test_cli_nuclei_rate(self)` | 1134 | راجع التنفيذ والـcallers في الملف. |
-| `Test146NucleiPorts.test_naabu_top1000_default_and_full_opt_in(self)` | 1141 | راجع التنفيذ والـcallers في الملف. |
-| `Test146NucleiPorts.test_naabu_top1000_default_and_full_opt_in.fake(cmd, timeout=None)` | 1148 | راجع التنفيذ والـcallers في الملف. |
-| `Test146NucleiPorts.test_nmap_scripts_default_and_vuln_opt_in(self)` | 1163 | راجع التنفيذ والـcallers في الملف. |
-| `Test146NucleiPorts.test_nmap_missing_shape(self)` | 1187 | راجع التنفيذ والـcallers في الملف. |
-| `Test146NucleiPorts.test_stdlib_findings_marked_degraded(self)` | 1194 | راجع التنفيذ والـcallers في الملف. |
-| `Test147HttpxTd.test_td_parsing(self)` | 1214 | راجع التنفيذ والـcallers في الملف. |
-| `Test147HttpxTd.test_td_missing_binary_is_none(self)` | 1227 | راجع التنفيذ والـcallers في الملف. |
-| `Test147HttpxTd.test_merge_with_banner(self)` | 1233 | راجع التنفيذ والـcallers في الملف. |
-| `Test147HttpxTd.test_absent_httpx_keeps_current_behavior(self)` | 1253 | راجع التنفيذ والـcallers في الملف. |
-| `Test148CsrfJar._serve(self)` | 1271 | راجع التنفيذ والـcallers في الملف. |
-| `Test148CsrfJar._serve.Handler._form(self)` | 1275 | راجع التنفيذ والـcallers في الملف. |
-| `Test148CsrfJar._serve.Handler._check(self)` | 1281 | راجع التنفيذ والـcallers في الملف. |
-| `Test148CsrfJar._serve.Handler.do_GET(self)` | 1290 | راجع التنفيذ والـcallers في الملف. |
-| `Test148CsrfJar._serve.Handler._reply(self, code, body, cookie=None, location=None)` | 1300 | راجع التنفيذ والـcallers في الملف. |
-| `Test148CsrfJar._serve.Handler.do_POST(self)` | 1312 | راجع التنفيذ والـcallers في الملف. |
-| `Test148CsrfJar._serve.Handler.log_message(self, *args)` | 1332 | راجع التنفيذ والـcallers في الملف. |
-| `Test148CsrfJar._project127(self)` | 1340 | راجع التنفيذ والـcallers في الملف. |
-| `Test148CsrfJar.test_fetch_form_state_parsing(self)` | 1347 | راجع التنفيذ والـcallers في الملف. |
-| `Test148CsrfJar.test_fetch_form_state_unreachable_and_scope(self)` | 1358 | راجع التنفيذ والـcallers في الملف. |
-| `Test148CsrfJar.test_otp_reaches_verdict_with_csrf(self)` | 1367 | راجع التنفيذ والـcallers في الملف. |
-| `Test148CsrfJar.test_session_rotation_with_csrf(self)` | 1381 | راجع التنفيذ والـcallers في الملف. |
-| `Test148CsrfJar.test_spray_confirms_weak_password_with_csrf(self)` | 1394 | راجع التنفيذ والـcallers في الملف. |
-| `Test149TlsContext.test_detection_context_is_permissive_and_single_use(self)` | 1413 | راجع التنفيذ والـcallers في الملف. |
-| `Test149TlsContext._seed_ports(self, *ports)` | 1438 | راجع التنفيذ والـcallers في الملف. |
-| `Test149TlsContext.test_https_ports_from_findings(self)` | 1447 | راجع التنفيذ والـcallers في الملف. |
-| `Test149TlsContext.test_https_ports_capped(self)` | 1455 | راجع التنفيذ والـcallers في الملف. |
-| `Test149TlsContext.test_weak_tls11_on_8443_confirmed(self)` | 1460 | راجع التنفيذ والـcallers في الملف. |
-| `Test149TlsContext.test_weak_tls11_on_8443_confirmed.fake_tls(host, port=443)` | 1463 | راجع التنفيذ والـcallers في الملف. |
-| `Test149TlsContext.test_all_ports_fail_is_inconclusive(self)` | 1474 | راجع التنفيذ والـcallers في الملف. |
-| `Test149TlsContext.test_heartbleed_fingerprint_half_kept(self)` | 1483 | راجع التنفيذ والـcallers في الملف. |
-| `Test1410MatcherLfiBudget._pb(self, indicator, context=None)` | 1501 | راجع التنفيذ والـcallers في الملف. |
-| `Test1410MatcherLfiBudget._finding(self, value, kind='endpoint', raw='{}')` | 1509 | راجع التنفيذ والـcallers في الملف. |
-| `Test1410MatcherLfiBudget.test_substring_no_longer_matches(self)` | 1514 | راجع التنفيذ والـcallers في الملف. |
-| `Test1410MatcherLfiBudget.test_token_positive_control(self)` | 1523 | راجع التنفيذ والـcallers في الملف. |
-| `Test1410MatcherLfiBudget.test_raw_json_weight_reduced(self)` | 1530 | راجع التنفيذ والـcallers في الملف. |
-| `Test1410MatcherLfiBudget.test_seed_playbooks_still_fire(self)` | 1543 | راجع التنفيذ والـcallers في الملف. |
-| `Test1410MatcherLfiBudget.test_lfi_signatures(self)` | 1562 | راجع التنفيذ والـcallers في الملف. |
-| `Test1410MatcherLfiBudget.test_param_budget_is_per_host(self)` | 1578 | راجع التنفيذ والـcallers في الملف. |
-| `Test1410MatcherLfiBudget.test_param_budget_is_per_host.fake_get(url)` | 1589 | راجع التنفيذ والـcallers في الملف. |
-| `TestDoubleGateLoudChecks.test_both_gates_on_all_six(self)` | 1622 | راجع التنفيذ والـcallers في الملف. |
-| `TestDoubleGateLoudChecks.test_chat_refuses_all_six(self)` | 1644 | راجع التنفيذ والـcallers في الملف. |
-| `TestToolCookieCarriage._finding(self)` | 1670 | راجع التنفيذ والـcallers في الملف. |
-| `TestToolCookieCarriage._run_cmd(self, func, url, param)` | 1675 | راجع التنفيذ والـcallers في الملف. |
-| `TestToolCookieCarriage._run_cmd.fake(cmd, timeout=None)` | 1681 | راجع التنفيذ والـcallers في الملف. |
-| `TestToolCookieCarriage.test_sqlmap_sends_cookie(self)` | 1695 | راجع التنفيذ والـcallers في الملف. |
-| `TestToolCookieCarriage.test_dalfox_sends_cookie(self)` | 1705 | راجع التنفيذ والـcallers في الملف. |
-| `TestToolCookieCarriage.test_dalfox_flag_drift_retries_with_v2_cookie(self)` | 1713 | راجع التنفيذ والـcallers في الملف. |
-| `TestToolCookieCarriage.test_dalfox_flag_drift_retries_with_v2_cookie.fake(cmd, timeout=None)` | 1719 | راجع التنفيذ والـcallers في الملف. |
-| `TestToolCookieCarriage.test_dalfox_flag_drift_on_both_passes_stays_inconclusive(self)` | 1742 | راجع التنفيذ والـcallers في الملف. |
-| `TestToolCookieCarriage.test_dalfox_flag_drift_on_both_passes_stays_inconclusive.fake(cmd, timeout=None)` | 1747 | راجع التنفيذ والـcallers في الملف. |
-| `TestToolCookieCarriage.test_commix_sends_cookie(self)` | 1763 | راجع التنفيذ والـcallers في الملف. |
-| `TestToolCookieCarriage.test_empty_jar_keeps_old_command(self)` | 1770 | راجع التنفيذ والـcallers في الملف. |
-| `TestToolCookieCarriage.test_empty_jar_keeps_old_command.fake(cmd, timeout=None)` | 1776 | راجع التنفيذ والـcallers في الملف. |
-| `TestToolCookieCarriage.test_fetch_scope_refusal_is_error(self)` | 1792 | راجع التنفيذ والـcallers في الملف. |
-| `TestOperatorCookieInputs._finding(self)` | 1813 | راجع التنفيذ والـcallers في الملف. |
-| `TestOperatorCookieInputs.test_sqlmap_operator_cookie_wins_and_jar_skipped(self)` | 1818 | راجع التنفيذ والـcallers في الملف. |
-| `TestOperatorCookieInputs.test_sqlmap_operator_cookie_wins_and_jar_skipped.fake(cmd, timeout=None)` | 1824 | راجع التنفيذ والـcallers في الملف. |
-| `TestOperatorCookieInputs.test_sqlmap_operator_cookie_wins_and_jar_skipped.jar_must_not_run(*args, **kwargs)` | 1829 | راجع التنفيذ والـcallers في الملف. |
-| `TestOperatorCookieInputs.test_dalfox_and_commix_operator_cookie_reach_cmd(self)` | 1847 | راجع التنفيذ والـcallers في الملف. |
-| `TestOperatorCookieInputs.test_dalfox_and_commix_operator_cookie_reach_cmd.fake(cmd, timeout=None, _out=output)` | 1860 | راجع التنفيذ والـcallers في الملف. |
-| `TestOperatorCookieInputs.test_cookie_crlf_rejected_before_any_request(self)` | 1878 | راجع التنفيذ والـcallers في الملف. |
-| `TestOperatorCookieInputs.test_cookie_field_present_on_the_three_tool_checks(self)` | 1889 | راجع التنفيذ والـcallers في الملف. |
+| `Test142InpvalChecks.test_ssti_confirmed_with_request_cap(self)` | 363 | راجع التنفيذ والـcallers في الملف. |
+| `Test142InpvalChecks.test_ssti_confirmed_with_request_cap.fake_http(method, url, headers=None, body=None, timeout=None)` | 368 | راجع التنفيذ والـcallers في الملف. |
+| `Test142InpvalChecks.test_ssti_literal_echo_is_not_found(self)` | 386 | راجع التنفيذ والـcallers في الملف. |
+| `Test142InpvalChecks.test_ssti_literal_echo_is_not_found.fake_http(method, url, headers=None, body=None, timeout=None)` | 389 | راجع التنفيذ والـcallers في الملف. |
+| `Test142InpvalChecks.test_commix_and_smuggler_parse(self)` | 400 | راجع التنفيذ والـcallers في الملف. |
+| `Test142InpvalChecks.test_commix_post_body_reaches_cmd_and_marker(self)` | 420 | راجع التنفيذ والـcallers في الملف. |
+| `Test142InpvalChecks.test_commix_post_body_reaches_cmd_and_marker.fake(cmd, timeout=None)` | 425 | راجع التنفيذ والـcallers في الملف. |
+| `Test142InpvalChecks.test_commix_post_body_length_capped(self)` | 442 | راجع التنفيذ والـcallers في الملف. |
+| `Test142InpvalChecks.test_smuggler_missing_is_error(self)` | 453 | راجع التنفيذ والـcallers في الملف. |
+| `Test142InpvalChecks.test_keyerror_becomes_error_not_crash(self)` | 463 | راجع التنفيذ والـcallers في الملف. |
+| `Test142InpvalChecks.test_keyerror_becomes_error_not_crash.boom(finding, inputs, project)` | 466 | راجع التنفيذ والـcallers في الملف. |
+| `Test142InpvalChecks.test_ai_chat_cannot_auto_run_loud_checks(self)` | 476 | راجع التنفيذ والـcallers في الملف. |
+| `Test143WildcardDepth._run_sub(self, resolve=None, subfinder=None, crtsh=None, deep='')` | 489 | راجع التنفيذ والـcallers في الملف. |
+| `Test143WildcardDepth._wild(self, wild_ips)` | 508 | راجع التنفيذ والـcallers في الملف. |
+| `Test143WildcardDepth._wild.resolve(name)` | 509 | راجع التنفيذ والـcallers في الملف. |
+| `Test143WildcardDepth.test_wildcard_detected_and_filtered(self)` | 516 | راجع التنفيذ والـcallers في الملف. |
+| `Test143WildcardDepth.test_no_wildcard_no_filtering(self)` | 529 | راجع التنفيذ والـcallers في الملف. |
+| `Test143WildcardDepth.test_transient_probe_is_unknown(self)` | 541 | راجع التنفيذ والـcallers في الملف. |
+| `Test143WildcardDepth.test_deep_off_by_default(self)` | 549 | راجع التنفيذ والـcallers في الملف. |
+| `Test143WildcardDepth.test_deep_alterx_adds_resolved(self)` | 559 | راجع التنفيذ والـcallers في الملف. |
+| `Test143WildcardDepth.test_deep_gotator_fallback(self)` | 572 | راجع التنفيذ والـcallers في الملف. |
+| `Test143WildcardDepth.test_deep_skips_brute_under_wildcard_but_keeps_recursive(self)` | 585 | راجع التنفيذ والـcallers في الملف. |
+| `Test143WildcardDepth.test_recursive_crtsh_only_when_deep(self)` | 598 | راجع التنفيذ والـcallers في الملف. |
+| `Test143WildcardDepth.test_dnsx_output_parsing(self)` | 605 | راجع التنفيذ والـcallers في الملف. |
+| `Test143WildcardDepth.test_resolve_candidates_socket_fallback(self)` | 617 | راجع التنفيذ والـcallers في الملف. |
+| `Test143WildcardDepth.test_resolve_ips_taxonomy(self)` | 627 | راجع التنفيذ والـcallers في الملف. |
+| `Test144FuzzerDepth.test_form_options_ok_and_bad(self)` | 641 | راجع التنفيذ والـcallers في الملف. |
+| `Test144FuzzerDepth.test_start_job_post_and_validation(self)` | 664 | راجع التنفيذ والـcallers في الملف. |
+| `Test144FuzzerDepth._ffuf_ok(self, job_dir, results)` | 689 | راجع التنفيذ والـcallers في الملف. |
+| `Test144FuzzerDepth._ffuf_ok.fake(cmd, timeout=None)` | 692 | راجع التنفيذ والـcallers في الملف. |
+| `Test144FuzzerDepth.test_ffuf_cmd_flags(self)` | 698 | راجع التنفيذ والـcallers في الملف. |
+| `Test144FuzzerDepth.test_ffuf_cmd_flags.fake(cmd, timeout=None)` | 713 | راجع التنفيذ والـcallers في الملف. |
+| `Test144FuzzerDepth.test_ffuf_unknown_flag_retry(self)` | 732 | راجع التنفيذ والـcallers في الملف. |
+| `Test144FuzzerDepth.test_ffuf_unknown_flag_retry.fake(cmd, timeout=None)` | 744 | راجع التنفيذ والـcallers في الملف. |
+| `Test144FuzzerDepth.test_ffuf_retry_on_go_flag_phrasing(self)` | 770 | راجع التنفيذ والـcallers في الملف. |
+| `Test144FuzzerDepth.test_ffuf_retry_on_go_flag_phrasing.fake(cmd, timeout=None)` | 781 | راجع التنفيذ والـcallers في الملف. |
+| `Test144FuzzerDepth.test_python_post_and_calibration_live(self)` | 803 | راجع التنفيذ والـcallers في الملف. |
+| `Test144FuzzerDepth.test_python_post_and_calibration_live.Handler._send(self, body)` | 808 | راجع التنفيذ والـcallers في الملف. |
+| `Test144FuzzerDepth.test_python_post_and_calibration_live.Handler.do_GET(self)` | 816 | راجع التنفيذ والـcallers في الملف. |
+| `Test144FuzzerDepth.test_python_post_and_calibration_live.Handler.log_message(self, *args)` | 822 | راجع التنفيذ والـcallers في الملف. |
+| `Test144FuzzerDepth.test_python_filters_drop(self)` | 846 | راجع التنفيذ والـcallers في الملف. |
+| `Test144FuzzerDepth.test_python_filters_drop.Handler.do_GET(self)` | 851 | راجع التنفيذ والـcallers في الملف. |
+| `Test144FuzzerDepth.test_python_filters_drop.Handler.log_message(self, *args)` | 858 | راجع التنفيذ والـcallers في الملف. |
+| `Test144FuzzerDepth.test_backups_wordlist_and_endpoint_kind(self)` | 881 | راجع التنفيذ والـcallers في الملف. |
+| `Test144FuzzerDepth.test_post_dedup_keeps_variants_get_merges(self)` | 904 | راجع التنفيذ والـcallers في الملف. |
+| `Test144FuzzerDepth.test_legacy_row_defaults(self)` | 929 | راجع التنفيذ والـcallers في الملف. |
+| `Test144FuzzerDepth.test_preset_options_roundtrip(self)` | 934 | راجع التنفيذ والـcallers في الملف. |
+| `Test145OsvEpss.setUp(self)` | 951 | راجع التنفيذ والـcallers في الملف. |
+| `Test145OsvEpss._tech(self, name='lodash', version='4.17.20')` | 960 | راجع التنفيذ والـcallers في الملف. |
+| `Test145OsvEpss.test_osv_matches_ranges(self)` | 964 | راجع التنفيذ والـcallers في الملف. |
+| `Test145OsvEpss._osv_payload(self)` | 981 | راجع التنفيذ والـcallers في الملف. |
+| `Test145OsvEpss.test_sync_osv_row_creates_and_dedupes(self)` | 999 | راجع التنفيذ والـcallers في الملف. |
+| `Test145OsvEpss.test_sync_osv_row_skips_non_package_names(self)` | 1016 | راجع التنفيذ والـcallers في الملف. |
+| `Test145OsvEpss.test_sync_osv_row_failure_raises(self)` | 1025 | راجع التنفيذ والـcallers في الملف. |
+| `Test145OsvEpss._fake_urlopen(self, payload=None, fail=False)` | 1034 | راجع التنفيذ والـcallers في الملف. |
+| `Test145OsvEpss._fake_urlopen.FakeResp.__enter__(self)` | 1039 | راجع التنفيذ والـcallers في الملف. |
+| `Test145OsvEpss._fake_urlopen.FakeResp.__exit__(self, *a)` | 1042 | راجع التنفيذ والـcallers في الملف. |
+| `Test145OsvEpss._fake_urlopen.FakeResp.read(self)` | 1045 | راجع التنفيذ والـcallers في الملف. |
+| `Test145OsvEpss.test_fetch_epss_parsing(self)` | 1052 | راجع التنفيذ والـcallers في الملف. |
+| `Test145OsvEpss.test_fetch_epss_failure_is_empty(self)` | 1064 | راجع التنفيذ والـcallers في الملف. |
+| `Test145OsvEpss.test_set_epss(self)` | 1070 | راجع التنفيذ والـcallers في الملف. |
+| `Test145OsvEpss.test_epss_column_migration(self)` | 1083 | راجع التنفيذ والـcallers في الملف. |
+| `Test146NucleiPorts.test_nuclei_rate_default_and_meta(self)` | 1102 | راجع التنفيذ والـcallers في الملف. |
+| `Test146NucleiPorts.test_nuclei_wave_carries_rl_and_keeps_it_on_retry(self)` | 1113 | راجع التنفيذ والـcallers في الملف. |
+| `Test146NucleiPorts.test_nuclei_wave_carries_rl_and_keeps_it_on_retry.fake(cmd, timeout=None)` | 1121 | راجع التنفيذ والـcallers في الملف. |
+| `Test146NucleiPorts.test_cli_nuclei_rate(self)` | 1138 | راجع التنفيذ والـcallers في الملف. |
+| `Test146NucleiPorts.test_naabu_top1000_default_and_full_opt_in(self)` | 1145 | راجع التنفيذ والـcallers في الملف. |
+| `Test146NucleiPorts.test_naabu_top1000_default_and_full_opt_in.fake(cmd, timeout=None)` | 1152 | راجع التنفيذ والـcallers في الملف. |
+| `Test146NucleiPorts.test_nmap_scripts_default_and_vuln_opt_in(self)` | 1167 | راجع التنفيذ والـcallers في الملف. |
+| `Test146NucleiPorts.test_nmap_missing_shape(self)` | 1191 | راجع التنفيذ والـcallers في الملف. |
+| `Test146NucleiPorts.test_stdlib_findings_marked_degraded(self)` | 1198 | راجع التنفيذ والـcallers في الملف. |
+| `Test147HttpxTd.test_td_parsing(self)` | 1218 | راجع التنفيذ والـcallers في الملف. |
+| `Test147HttpxTd.test_td_missing_binary_is_none(self)` | 1231 | راجع التنفيذ والـcallers في الملف. |
+| `Test147HttpxTd.test_merge_with_banner(self)` | 1237 | راجع التنفيذ والـcallers في الملف. |
+| `Test147HttpxTd.test_absent_httpx_keeps_current_behavior(self)` | 1257 | راجع التنفيذ والـcallers في الملف. |
+| `Test148CsrfJar._serve(self)` | 1275 | راجع التنفيذ والـcallers في الملف. |
+| `Test148CsrfJar._serve.Handler._form(self)` | 1279 | راجع التنفيذ والـcallers في الملف. |
+| `Test148CsrfJar._serve.Handler._check(self)` | 1285 | راجع التنفيذ والـcallers في الملف. |
+| `Test148CsrfJar._serve.Handler.do_GET(self)` | 1294 | راجع التنفيذ والـcallers في الملف. |
+| `Test148CsrfJar._serve.Handler._reply(self, code, body, cookie=None, location=None)` | 1304 | راجع التنفيذ والـcallers في الملف. |
+| `Test148CsrfJar._serve.Handler.do_POST(self)` | 1316 | راجع التنفيذ والـcallers في الملف. |
+| `Test148CsrfJar._serve.Handler.log_message(self, *args)` | 1336 | راجع التنفيذ والـcallers في الملف. |
+| `Test148CsrfJar._project127(self)` | 1344 | راجع التنفيذ والـcallers في الملف. |
+| `Test148CsrfJar.test_fetch_form_state_parsing(self)` | 1351 | راجع التنفيذ والـcallers في الملف. |
+| `Test148CsrfJar.test_fetch_form_state_unreachable_and_scope(self)` | 1362 | راجع التنفيذ والـcallers في الملف. |
+| `Test148CsrfJar.test_otp_reaches_verdict_with_csrf(self)` | 1371 | راجع التنفيذ والـcallers في الملف. |
+| `Test148CsrfJar.test_session_rotation_with_csrf(self)` | 1385 | راجع التنفيذ والـcallers في الملف. |
+| `Test148CsrfJar.test_spray_confirms_weak_password_with_csrf(self)` | 1398 | راجع التنفيذ والـcallers في الملف. |
+| `Test149TlsContext.test_detection_context_is_permissive_and_single_use(self)` | 1417 | راجع التنفيذ والـcallers في الملف. |
+| `Test149TlsContext._seed_ports(self, *ports)` | 1442 | راجع التنفيذ والـcallers في الملف. |
+| `Test149TlsContext.test_https_ports_from_findings(self)` | 1451 | راجع التنفيذ والـcallers في الملف. |
+| `Test149TlsContext.test_https_ports_capped(self)` | 1459 | راجع التنفيذ والـcallers في الملف. |
+| `Test149TlsContext.test_weak_tls11_on_8443_confirmed(self)` | 1464 | راجع التنفيذ والـcallers في الملف. |
+| `Test149TlsContext.test_weak_tls11_on_8443_confirmed.fake_tls(host, port=443)` | 1467 | راجع التنفيذ والـcallers في الملف. |
+| `Test149TlsContext.test_all_ports_fail_is_inconclusive(self)` | 1478 | راجع التنفيذ والـcallers في الملف. |
+| `Test149TlsContext.test_heartbleed_fingerprint_half_kept(self)` | 1487 | راجع التنفيذ والـcallers في الملف. |
+| `Test1410MatcherLfiBudget._pb(self, indicator, context=None)` | 1505 | راجع التنفيذ والـcallers في الملف. |
+| `Test1410MatcherLfiBudget._finding(self, value, kind='endpoint', raw='{}')` | 1513 | راجع التنفيذ والـcallers في الملف. |
+| `Test1410MatcherLfiBudget.test_substring_no_longer_matches(self)` | 1518 | راجع التنفيذ والـcallers في الملف. |
+| `Test1410MatcherLfiBudget.test_token_positive_control(self)` | 1527 | راجع التنفيذ والـcallers في الملف. |
+| `Test1410MatcherLfiBudget.test_raw_json_weight_reduced(self)` | 1534 | راجع التنفيذ والـcallers في الملف. |
+| `Test1410MatcherLfiBudget.test_seed_playbooks_still_fire(self)` | 1547 | راجع التنفيذ والـcallers في الملف. |
+| `Test1410MatcherLfiBudget.test_lfi_signatures(self)` | 1566 | راجع التنفيذ والـcallers في الملف. |
+| `Test1410MatcherLfiBudget.test_param_budget_is_per_host(self)` | 1582 | راجع التنفيذ والـcallers في الملف. |
+| `Test1410MatcherLfiBudget.test_param_budget_is_per_host.fake_get(url)` | 1593 | راجع التنفيذ والـcallers في الملف. |
+| `TestDoubleGateLoudChecks.test_both_gates_on_all_six(self)` | 1626 | راجع التنفيذ والـcallers في الملف. |
+| `TestDoubleGateLoudChecks.test_chat_refuses_all_six(self)` | 1648 | راجع التنفيذ والـcallers في الملف. |
+| `TestToolCookieCarriage._finding(self)` | 1674 | راجع التنفيذ والـcallers في الملف. |
+| `TestToolCookieCarriage._run_cmd(self, func, url, param)` | 1679 | راجع التنفيذ والـcallers في الملف. |
+| `TestToolCookieCarriage._run_cmd.fake(cmd, timeout=None)` | 1685 | راجع التنفيذ والـcallers في الملف. |
+| `TestToolCookieCarriage.test_sqlmap_sends_cookie(self)` | 1699 | راجع التنفيذ والـcallers في الملف. |
+| `TestToolCookieCarriage.test_dalfox_sends_cookie(self)` | 1709 | راجع التنفيذ والـcallers في الملف. |
+| `TestToolCookieCarriage.test_dalfox_flag_drift_retries_with_v2_cookie(self)` | 1717 | راجع التنفيذ والـcallers في الملف. |
+| `TestToolCookieCarriage.test_dalfox_flag_drift_retries_with_v2_cookie.fake(cmd, timeout=None)` | 1723 | راجع التنفيذ والـcallers في الملف. |
+| `TestToolCookieCarriage.test_dalfox_flag_drift_on_both_passes_stays_inconclusive(self)` | 1746 | راجع التنفيذ والـcallers في الملف. |
+| `TestToolCookieCarriage.test_dalfox_flag_drift_on_both_passes_stays_inconclusive.fake(cmd, timeout=None)` | 1751 | راجع التنفيذ والـcallers في الملف. |
+| `TestToolCookieCarriage.test_commix_sends_cookie(self)` | 1769 | راجع التنفيذ والـcallers في الملف. |
+| `TestToolCookieCarriage.test_empty_jar_keeps_old_command(self)` | 1778 | راجع التنفيذ والـcallers في الملف. |
+| `TestToolCookieCarriage.test_empty_jar_keeps_old_command.fake(cmd, timeout=None)` | 1784 | راجع التنفيذ والـcallers في الملف. |
+| `TestToolCookieCarriage.test_fetch_scope_refusal_is_error(self)` | 1800 | راجع التنفيذ والـcallers في الملف. |
+| `TestOperatorCookieInputs._finding(self)` | 1821 | راجع التنفيذ والـcallers في الملف. |
+| `TestOperatorCookieInputs.test_sqlmap_operator_cookie_wins_and_jar_skipped(self)` | 1826 | راجع التنفيذ والـcallers في الملف. |
+| `TestOperatorCookieInputs.test_sqlmap_operator_cookie_wins_and_jar_skipped.fake(cmd, timeout=None)` | 1832 | راجع التنفيذ والـcallers في الملف. |
+| `TestOperatorCookieInputs.test_sqlmap_operator_cookie_wins_and_jar_skipped.jar_must_not_run(*args, **kwargs)` | 1837 | راجع التنفيذ والـcallers في الملف. |
+| `TestOperatorCookieInputs.test_dalfox_and_commix_operator_cookie_reach_cmd(self)` | 1855 | راجع التنفيذ والـcallers في الملف. |
+| `TestOperatorCookieInputs.test_dalfox_and_commix_operator_cookie_reach_cmd.fake(cmd, timeout=None, _out=output)` | 1868 | راجع التنفيذ والـcallers في الملف. |
+| `TestOperatorCookieInputs.test_cookie_crlf_rejected_before_any_request(self)` | 1886 | راجع التنفيذ والـcallers في الملف. |
+| `TestOperatorCookieInputs.test_cookie_field_present_on_the_three_tool_checks(self)` | 1897 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_phase16.py
 

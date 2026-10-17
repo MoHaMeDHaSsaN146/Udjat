@@ -91,3 +91,63 @@ def authz_server(scenario='horizontal'):
         server.shutdown()
         thread.join(3)
         server.server_close()
+
+
+@contextmanager
+def oast_server():
+    """Local interactsh wire fixture: real RSA-OAEP/AES-CTR poll encryption."""
+    import base64
+    import json
+    import secrets
+    from cryptography.hazmat.primitives import hashes, serialization
+    from cryptography.hazmat.primitives.asymmetric import padding
+    from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
+    records, sessions, queued = [], {}, []
+    class Handler(BaseHTTPRequestHandler):
+        def reply(self,payload,status=200):
+            raw=json.dumps(payload).encode()
+            self.send_response(status)
+            self.send_header('Content-Type','application/json')
+            self.send_header('Content-Length',str(len(raw)))
+            self.end_headers()
+            self.wfile.write(raw)
+        def do_POST(self):
+            payload=json.loads(self.rfile.read(int(self.headers.get('Content-Length','0'))))
+            records.append({'path':self.path,'payload':payload})
+            sid=payload['correlation-id']
+            if self.path=='/register':
+                pem=base64.b64decode(payload['public-key']).replace(b'RSA PUBLIC KEY',b'PUBLIC KEY')
+                sessions[sid]=(payload['secret-key'],serialization.load_pem_public_key(pem))
+                self.reply({'message':'registration successful'})
+            elif self.path=='/deregister' and sid in sessions and sessions[sid][0]==payload['secret-key']:
+                del sessions[sid]
+                self.reply({'message':'deregistration successful'})
+            else:
+                self.reply({'message':'denied'},403)
+        def do_GET(self):
+            params=urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
+            records.append({'path':'/poll','params':params})
+            sid=params.get('id',[''])[0]
+            if sid not in sessions or sessions[sid][0]!=params.get('secret',[''])[0]:
+                self.reply({'error':'denied'},403)
+                return
+            key=secrets.token_bytes(32)
+            wrapped=sessions[sid][1].encrypt(key,padding.OAEP(mgf=padding.MGF1(hashes.SHA256()),algorithm=hashes.SHA256(),label=None))
+            encrypted=[]
+            for event in queued:
+                iv=secrets.token_bytes(16)
+                encryptor=Cipher(algorithms.AES(key),modes.CTR(iv)).encryptor()
+                encrypted.append(base64.b64encode(iv+encryptor.update(json.dumps(event).encode())+encryptor.finalize()).decode())
+            queued.clear()
+            self.reply({'data':encrypted,'aes_key':base64.b64encode(wrapped).decode()})
+        def log_message(self,*args):
+            pass
+    server=ThreadingHTTPServer(('127.0.0.1',0),Handler)
+    thread=threading.Thread(target=server.serve_forever,daemon=True)
+    thread.start()
+    try:
+        yield f'http://127.0.0.1:{server.server_port}',records,queued
+    finally:
+        server.shutdown()
+        thread.join(3)
+        server.server_close()

@@ -10,3 +10,4 @@ mcp>=2.0
 dnspython>=2.0
 mmh3>=4.0
 packaging>=24.0
+cryptography>=43.0
