@@ -948,6 +948,21 @@
 | `find_playbook_file(playbook_id: str)` | 720 | Locate the YAML file behind an id across both library dirs. |
 | `append_exclude_pattern(playbook_id: str, pattern: str)` | 738 | 16.2 negative memory: THE ONLY runtime YAML-write path in Udjat. |
 
+## app/policy_suite.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `http_request(method, url, headers, body)` | 18 | Preserve all enforced CSP policies and use the normal budget transport. |
+| `http_request.NoRedirect.redirect_request(self, *args)` | 22 | راجع التنفيذ والـcallers في الملف. |
+| `plan(project, inputs)` | 38 | راجع التنفيذ والـcallers في الملف. |
+| `b64(value)` | 58 | راجع التنفيذ والـcallers في الملف. |
+| `public_jwk(key)` | 62 | راجع التنفيذ والـcallers في الملف. |
+| `public_jwk.integer(value)` | 64 | راجع التنفيذ والـcallers في الملف. |
+| `token(header, claims, key)` | 69 | راجع التنفيذ والـcallers في الملف. |
+| `csp_observation(headers)` | 76 | Intersect enforced policies; report-only never counts as enforcement. |
+| `execute(project, inputs)` | 102 | راجع التنفيذ والـcallers في الملف. |
+| `execute.request(method, path, headers=None, body=None)` | 121 | راجع التنفيذ والـcallers في الملف. |
+
 ## app/race.py
 
 | الدالة / method | السطر | الوصف |
@@ -1835,6 +1850,20 @@
 | `OTPVerdictTests.test_ground_truth_matrix_over_real_http(self)` | 41 | راجع التنفيذ والـcallers في الملف. |
 | `OTPVerdictTests.test_scope_refusal_precedes_network(self)` | 59 | راجع التنفيذ والـcallers في الملف. |
 | `OTPVerdictTests.test_403_stops_without_another_guess_or_delay(self)` | 67 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_policy_suite.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `PolicyTests.inputs(self, url, branches=None)` | 10 | راجع التنفيذ والـcallers في الملف. |
+| `PolicyTests.run_suite(self, inputs)` | 16 | راجع التنفيذ والـcallers في الملف. |
+| `PolicyTests.test_every_branch_vulnerable_and_secure_with_cleanup(self)` | 22 | راجع التنفيذ والـcallers في الملف. |
+| `PolicyTests.test_wildcard_credentials_not_browser_readable(self)` | 39 | راجع التنفيذ والـcallers في الملف. |
+| `PolicyTests.test_policy_intersection_report_only_nonce_and_duplicate_directives(self)` | 45 | راجع التنفيذ والـcallers في الملف. |
+| `PolicyTests.test_confirmation_scope_disposable_and_invalid_branch_refuse(self)` | 52 | راجع التنفيذ والـcallers في الملف. |
+| `PolicyTests.test_cleanup_failure_does_not_claim_complete(self)` | 63 | راجع التنفيذ والـcallers في الملف. |
+| `PolicyTests.test_cleanup_failure_does_not_claim_complete.request(method, *args, **kwargs)` | 65 | راجع التنفيذ والـcallers في الملف. |
+| `PolicyTests.test_oast_optin_only_adds_callback_request_not_signature_proof(self)` | 75 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_race.py
 

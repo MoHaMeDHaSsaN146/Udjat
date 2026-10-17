@@ -5,9 +5,9 @@ import json
 import re
 import uuid
 
-from app import db, race, desync, runtime, services
+from app import db, race, desync, policy_suite, runtime, services
 
-ENGINES={'race':race, 'desync':desync}
+ENGINES={'race':race, 'desync':desync, 'policy':policy_suite}
 
 
 def connect(project):

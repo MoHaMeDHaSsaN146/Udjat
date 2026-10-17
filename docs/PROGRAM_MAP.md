@@ -133,3 +133,5 @@ app/scope.py validates the entire policy and applies deny-first host/URL/path ru
 `app/advanced.py` يوفر preview/confirmation وaudit jobs وunique execution events، مع واجهة `advanced.html` من صفحة المشروع. `app/race.py` يختبر single-use canary في namespaces مؤقتة فقط، بتجربة تسلسلية ثم مجموعتين متوازيتين وcleanup. `budget.py` يحجز المجموعة ذريًا و`budget_http.py` يستهلك التصريح مرة واحدة قبل الإرسال. تفاصيل عقد الـfixture والقيود في `docs/ADVANCED_CHECKS.md`.
 
 Decision13: app/desync.py plans isolated instrumented parser comparisons; app/raw_http.py enforces per-message scope/budget/caps and direct HTTP/1 or single-stream HTTP/2. tests/lab_app/desync_lab.py provides parser-model twins; production proxy compatibility is unverified.
+
+Decision14: app/policy_suite.py supplies independent canary-only CORS/CSP/JWT/cache branches under app/advanced.py preview/audit. It preserves repeated CSP headers, uses ephemeral JWT canary keys and optional existing OAST correlation, and cleans isolated namespaces.

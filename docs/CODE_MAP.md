@@ -87,6 +87,7 @@
 - `app/notify.py` — Notifications webhook (Phase 9): optional POST on key events, never blocking.
 - `app/oast.py` — Opt-in interactsh control client and project-local, redacted correlation.
 - `app/playbook_engine.py` — Playbook engine (Phase 2): fixed-schema YAML, hot-reload loader, keyword matcher.
+- `app/policy_suite.py` — Independent policy checks on operator-owned disposable canary fixtures.
 - `app/race.py` — Opt-in single-use canary race harness; shared-budget reservations only.
 - `app/raw_http.py` — One bounded HTTP/1 probe per connection, without environment proxies.
 - `app/report.py` — Engagement report (Phase 9): one builder, two renderings.
@@ -122,6 +123,7 @@
 - `tests/test_phase14.py` — Phase 14 detection-depth tests: one class per sub-section, offline fixtures only.
 - `tests/test_phase16.py` — Phase 16 skill-system tests (16.1: schema v2 + filters + dual-dir loader).
 - `tests/test_phase17.py` — Phase 17 regressions: real loopback evidence plus explicit negative controls.
+- `tests/test_policy_suite.py` — Policy suite branch controls, cleanup, redaction and bounded execution.
 - `tests/test_race.py` — Race detection acceptance, real parallel sends and atomic budget admission.
 - `tests/test_regressions.py` — Offline regressions. No remote target traffic and no writes to engagement databases.
 - `tests/test_restart.py` — Self-restart (app/restart.py + app/_restart_worker.py): command

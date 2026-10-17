@@ -1243,3 +1243,6 @@ Added per-scan evidence ZIP export/verification with SHA-256 manifests and execu
 
 ## Phase 17 decision 13 — VERIFIED within instrumented-fixture scope
 - Implemented five instrumented framing classifications, inert controls, separate reviewed approval, direct short-lived HTTP/1 and HTTP/2 connections, host budget/scope/caps/deadlines. Fixtures use two parser models, not real commercial proxy chains; exploitability is not claimed. Focused four tests including real H2 passed in 14.019s. Full scripts/check.py passed: 429 tests in 198.505s (1 skipped), 32 templates compiled, generated docs current. No restart or external target traffic.
+
+## Phase 17 decision 14 — VERIFIED within disposable-fixture scope
+- Implemented independent disposable fixture CORS/CSP/JWT/cache branches; two cache oracles, ephemeral JWT keys/virtual kid canary, optional OAST integration, redacted evidence, scope/shared budget/30 cap and cleanup. No real identities or public cache paths. Six focused tests passed in 9.590s. Full scripts/check.py passed:435 tests in 214.147s (1 skipped),32 templates and generated docs current. Browser execution and production adapters remain unverified.
