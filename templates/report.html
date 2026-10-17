@@ -5,7 +5,9 @@
 {% for check in rep.executed_checks %}<details><summary>Executed: {{ check.playbook_id }}</summary><pre>{{ check.result }}</pre></details>{% endfor %}
 <h1>Report <span class="muted">{{ rep.project }} (<code>{{ rep.target }}</code>)</span></h1>
 <p class="muted">generated {{ rep.generated_at }} · {{ rep.scans }} scans ·
-<a href="/projects/{{ project_name }}/report.md">download Markdown</a></p>
+<a href="/projects/{{ project_name }}/report.md">download Markdown</a> ·
+<a href="/projects/{{ project_name }}/report.csv">CSV</a> ·
+<a href="/projects/{{ project_name }}/report-jira.csv">Jira CSV (local import file)</a></p>
 <div class="card">
 hosts <b>{{ rep.counts.hosts }}</b> · findings <b>{{ rep.counts.findings }}</b> ·
 relationships <b>{{ rep.counts.relationships }}</b> · fuzz jobs <b>{{ rep.counts.fuzz_jobs }}</b>
@@ -29,6 +31,18 @@ relationships <b>{{ rep.counts.relationships }}</b> · fuzz jobs <b>{{ rep.count
 <tr><th>status</th><th>count</th></tr>
 {% for status, n in rep.matches.items() %}<tr><td>{{ status }}</td><td>{{ n }}</td></tr>{% endfor %}
 </table>
+<h3>Retest lifecycle</h3>
+<p class="muted">{% for s, n in rep.lifecycle_counts.items() %}{{ s }}: <b>{{ n }}</b>{% if not loop.last %} · {% endif %}{% endfor %}{% if not rep.lifecycle_counts %}no lifecycle events yet{% endif %}</p>
+{% if rep.retest_findings %}
+<table>
+<tr><th>finding</th><th>host</th><th>state</th><th>retest</th><th>playbook</th><th>status</th></tr>
+{% for rf in rep.retest_findings %}{% for r in rf.retests %}
+<tr><td><a href="/projects/{{ project_name }}/findings/{{ rf.finding_id }}">#{{ rf.finding_id }}</a></td>
+<td><code>{{ rf.hostname }}</code></td><td>{{ rf.state }}</td><td>#{{ r.id }}</td>
+<td>{{ r.playbook_id }}</td><td>{{ r.status }}</td></tr>
+{% endfor %}{% endfor %}
+</table>
+{% endif %}
 {% if rep.watchlist_alerts %}
 <h3>Watchlist alerts for this project</h3>
 <table>

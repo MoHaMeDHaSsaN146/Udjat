@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %} — Finding {{ finding.id }}{% endblock %}
+{% block body %}
+<h1>Finding #{{ finding.id }} <span class="muted">{{ finding.hostname }}</span></h1>
+<p><code>{{ finding.kind }}</code> · {{ finding.category }} · scan {{ finding.scan_id }} ·
+service {{ finding.service_id or "unresolved" }}{% if finding.endpoint_path %} · <code>{{ finding.endpoint_path }}</code>{% endif %}</p>
+<p>value: <code>{{ finding.value[:400] }}</code></p>
+<p>Target: {{ finding.hostname }} · state: <b>{{ state }}</b></p>
+{% if message %}<p><b>{{ message }}</b></p>{% endif %}
+<p class="muted">Lifecycle history is append-only: no claim, retest or closure erases earlier evidence. Closing needs a passing retest, a baseline that reached the path, and a negative control; error/inconclusive/unreachable never closes.</p>
+<h2>Lifecycle history</h2>
+{% if lifecycle %}<table><tr><th>when</th><th>state</th><th>actor</th><th>note</th><th>ref</th></tr>
+{% for h in lifecycle %}<tr><td>{{ h.created_at[:19] }}</td><td>{{ h.state }}</td><td>{{ h.actor }}</td><td>{{ h.note }}</td><td>{{ h.evidence_ref or "" }}</td></tr>{% endfor %}</table>
+{% else %}<p class="muted">No lifecycle events yet — this finding is open.</p>{% endif %}
+<h2>Claim fix</h2>
+<form method="post"><input type="hidden" name="action" value="claim">
+<label>Note <input name="note" maxlength="2000" size="40"></label>
+<label>Actor <input name="actor" placeholder="operator"></label>
+<button>Claim fixed</button></form>
+<h2>Plan retest</h2>
+<p class="muted">Same service/operation and the same evidence type (playbook). Not blocked by the old suggestion dedup; runs under the current scope.</p>
+<form method="post"><input type="hidden" name="action" value="plan">
+<label>Playbook <input name="playbook_id" value="{{ default_playbook }}" required></label>
+<label>Service id <input name="service_id" size="6" placeholder="keep"></label>
+<label>Inputs JSON <input name="inputs_json" size="40" placeholder='{"url": "http://..."}'></label>
+<button>Plan retest</button></form>
+<h2>Retests</h2>
+{% if retests %}<table><tr><th>#</th><th>playbook</th><th>status</th><th>verdict</th><th>service</th><th>when</th><th></th></tr>
+{% for r in retests %}
+<tr><td>{{ r.id }}</td><td>{{ r.playbook_id }}</td><td>{{ r.status }}</td>
+<td>{{ r.payload.verdict or "—" }}{% if r.payload.service_changed %} <b>[service changed]</b>{% endif %}{% if r.payload.login_page and r.payload.has_auth %} <b>[login page]</b>{% endif %}</td>
+<td>{{ r.service_url or "unresolved" }}</td><td>{{ (r.finished_at or r.created_at)[:19] }}</td>
+<td>
+{% if r.status == "planned" %}<form method="post"><input type="hidden" name="action" value="run"><input type="hidden" name="retest_id" value="{{ r.id }}"><button>Run now</button></form>{% endif %}
+{% if r.status == "passed" %}<form method="post"><input type="hidden" name="action" value="close"><input type="hidden" name="retest_id" value="{{ r.id }}"><label><input type="checkbox" name="baseline_ok"> baseline reached the path</label> <input name="control_note" size="30" placeholder="negative control"><button>Close</button></form>{% endif %}
+</td></tr>
+{% if r.payload.summary %}<tr><td colspan="7" class="muted">{{ r.payload.summary[:400] }}</td></tr>{% endif %}
+{% endfor %}</table>
+{% else %}<p class="muted">No retests planned.</p>{% endif %}
+<h2>Reopen</h2>
+<form method="post"><input type="hidden" name="action" value="reopen">
+<label>Note <input name="note" required size="40" placeholder="what returned, or why"></label>
+<button>Reopen</button></form>
+<h2>Report assessment</h2>
+<p class="muted">CVSS version+vector+score with justification, WSTG id+version, impact limited to what was proven, reference reproduction, constraints. Empty fields stay empty in exports — no score is ever fabricated.</p>
+<form method="post"><input type="hidden" name="action" value="assess">
+<label>CVSS version <input name="cvss_version" value="{{ assessment.cvss_version or '' }}" size="8" placeholder="3.1"></label>
+<label>CVSS vector <input name="cvss_vector" value="{{ assessment.cvss_vector or '' }}" size="44" placeholder="CVSS:3.1/AV:N/..."></label>
+<label>CVSS score <input name="cvss_score" value="{{ assessment.cvss_score or '' }}" size="6"></label>
+<label>Justification <input name="cvss_justification" value="{{ assessment.cvss_justification or '' }}" size="40"></label>
+<label>WSTG id <input name="wstg_id" value="{{ assessment.wstg_id or '' }}" placeholder="WSTG-INPV-05"></label>
+<label>WSTG version <input name="wstg_version" value="{{ assessment.wstg_version or '' }}" size="6"></label>
+<label>Impact (proven only) <input name="impact" value="{{ assessment.impact or '' }}" size="40"></label>
+<label>Reproduction <input name="reproduction" value="{{ assessment.reproduction or '' }}" size="40"></label>
+<label>Constraints <input name="constraints" value="{{ assessment.constraints or '' }}" size="30"></label>
+<label>Updated by <input name="updated_by" placeholder="operator"></label>
+<button>Save assessment</button></form>
+{% endblock %}

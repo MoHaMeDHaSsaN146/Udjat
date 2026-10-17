@@ -138,7 +138,46 @@ CREATE TABLE IF NOT EXISTS playbook_experience (
 );
 """
 
+# 17.10 retest lifecycle + report assessments. Append-only history: the current
+# finding state is always the newest finding_lifecycle row; rows are never
+# rewritten, so evidence survives every claim, retest and closure.
+_LIFECYCLE_SCHEMA = """
+CREATE TABLE IF NOT EXISTS finding_lifecycle (
+  id INTEGER PRIMARY KEY,
+  finding_id INTEGER NOT NULL REFERENCES findings(id),
+  state TEXT NOT NULL,                  -- open|claimed-fixed|retest-pending|verified-closed|reopened
+  actor TEXT,
+  note TEXT,
+  evidence_ref TEXT,                    -- retest:<id> | match:<id> | scan:<id>
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS retests (
+  id INTEGER PRIMARY KEY,
+  finding_id INTEGER NOT NULL REFERENCES findings(id),
+  playbook_id TEXT NOT NULL,
+  service_id INTEGER,                   -- planned service (NULL = unresolved)
+  service_url TEXT,                     -- planned source, re-read at run time
+  inputs_json TEXT NOT NULL DEFAULT '{}',
+  status TEXT NOT NULL,                 -- planned|running|passed|failed|inconclusive|error
+  result_json TEXT,
+  operator TEXT,
+  created_at TEXT NOT NULL,
+  finished_at TEXT
+);
+
+CREATE TABLE IF NOT EXISTS finding_assessments (
+  finding_id INTEGER PRIMARY KEY REFERENCES findings(id),
+  cvss_version TEXT, cvss_vector TEXT, cvss_score TEXT, cvss_justification TEXT,
+  wstg_id TEXT, wstg_version TEXT,
+  impact TEXT, reproduction TEXT, constraints TEXT,
+  updated_at TEXT NOT NULL,
+  updated_by TEXT
+);
+"""
+
 _ALTERED: set[str] = set()
+_ENSURED: set[str] = set()
 
 
 def ensure_scan_checkpoints_started(db_path: Path) -> None:
@@ -175,6 +214,7 @@ def init_project_db(db_path: Path) -> None:
     conn = get_conn(db_path)
     try:
         conn.executescript(SCHEMA)
+        conn.executescript(_LIFECYCLE_SCHEMA)
         conn.commit()
     finally:
         conn.close()
@@ -1255,5 +1295,243 @@ def mark_checkpoint_result(db_path: Path, scan_id: int, collector_name: str, sta
     try:
         conn.execute("UPDATE scan_checkpoints SET status=?, finished_at=? WHERE scan_id=? AND collector_name=?", (status, now_iso(), scan_id, collector_name))
         conn.commit()
+    finally:
+        conn.close()
+
+
+# ---- Phase 17.10: retest lifecycle + finding assessments ----
+
+def ensure_lifecycle_schema(db_path: Path) -> None:
+    """Idempotent CREATE for project DBs made before 17.10 (once per path)."""
+    key = str(db_path)
+    if key in _ENSURED:
+        return
+    conn = get_conn(db_path)
+    try:
+        conn.executescript(_LIFECYCLE_SCHEMA)
+        conn.commit()
+        _ENSURED.add(key)
+    finally:
+        conn.close()
+
+
+def finding_detail_row(db_path: Path, finding_id: int) -> dict | None:
+    """One finding with its host/endpoint context (finding detail page)."""
+    ensure_lifecycle_schema(db_path)
+    conn = get_conn(db_path)
+    try:
+        row = conn.execute(
+            "SELECT f.id, f.service_id, f.scan_id, f.category, f.kind, f.value, "
+            "f.raw_json, f.created_at, h.id AS host_id, h.hostname, "
+            "e.method AS endpoint_method, "
+            "e.path || CASE WHEN e.query!='' THEN '?'||e.query ELSE '' END AS endpoint_path "
+            "FROM findings f JOIN hosts h ON h.id=f.host_id "
+            "LEFT JOIN endpoints e ON e.id=f.endpoint_id WHERE f.id=?",
+            (finding_id,),
+        ).fetchone()
+        return dict(row) if row else None
+    finally:
+        conn.close()
+
+
+def matches_for_finding(db_path: Path, finding_id: int) -> list[dict]:
+    conn = get_conn(db_path)
+    try:
+        rows = conn.execute(
+            "SELECT id AS match_id, playbook_id, status, result, approved_by, "
+            "approved_at FROM playbook_matches WHERE finding_id=? ORDER BY id",
+            (finding_id,),
+        ).fetchall()
+        return [dict(r) for r in rows]
+    finally:
+        conn.close()
+
+
+def add_lifecycle_row(db_path: Path, finding_id: int, state: str,
+                      actor: str, note: str, evidence_ref: str | None) -> int:
+    """Append one lifecycle event. Never updates or deletes prior rows."""
+    ensure_lifecycle_schema(db_path)
+    conn = get_conn(db_path)
+    try:
+        conn.execute("BEGIN IMMEDIATE")
+        cur = conn.execute(
+            "INSERT INTO finding_lifecycle(finding_id, state, actor, note, "
+            "evidence_ref, created_at) VALUES(?, ?, ?, ?, ?, ?)",
+            (finding_id, state, actor, note, evidence_ref, now_iso()),
+        )
+        conn.commit()
+        return int(cur.lastrowid)
+    finally:
+        conn.close()
+
+
+def list_lifecycle(db_path: Path, finding_id: int) -> list[dict]:
+    ensure_lifecycle_schema(db_path)
+    conn = get_conn(db_path)
+    try:
+        rows = conn.execute(
+            "SELECT id, finding_id, state, actor, note, evidence_ref, created_at "
+            "FROM finding_lifecycle WHERE finding_id=? ORDER BY id",
+            (finding_id,),
+        ).fetchall()
+        return [dict(r) for r in rows]
+    finally:
+        conn.close()
+
+
+def latest_lifecycle_states(db_path: Path) -> dict[int, str]:
+    """{finding_id: newest state} — findings without history stay 'open'."""
+    ensure_lifecycle_schema(db_path)
+    conn = get_conn(db_path)
+    try:
+        rows = conn.execute(
+            "SELECT l.finding_id, l.state FROM finding_lifecycle l "
+            "JOIN (SELECT finding_id, MAX(id) AS mid FROM finding_lifecycle "
+            "GROUP BY finding_id) m ON m.mid=l.id"
+        ).fetchall()
+        return {int(r["finding_id"]): str(r["state"]) for r in rows}
+    finally:
+        conn.close()
+
+
+def add_retest(db_path: Path, finding_id: int, playbook_id: str,
+               service_id: int | None, service_url: str | None,
+               inputs_json: str, operator: str) -> int:
+    ensure_lifecycle_schema(db_path)
+    conn = get_conn(db_path)
+    try:
+        cur = conn.execute(
+            "INSERT INTO retests(finding_id, playbook_id, service_id, service_url, "
+            "inputs_json, status, operator, created_at) "
+            "VALUES(?, ?, ?, ?, ?, 'planned', ?, ?)",
+            (finding_id, playbook_id, service_id, service_url, inputs_json,
+             operator, now_iso()),
+        )
+        conn.commit()
+        return int(cur.lastrowid)
+    finally:
+        conn.close()
+
+
+def get_retest(db_path: Path, retest_id: int) -> dict | None:
+    ensure_lifecycle_schema(db_path)
+    conn = get_conn(db_path)
+    try:
+        row = conn.execute(
+            "SELECT * FROM retests WHERE id=?", (retest_id,)).fetchone()
+        return dict(row) if row else None
+    finally:
+        conn.close()
+
+
+def list_retests(db_path: Path, finding_id: int | None = None,
+                 limit: int = 500) -> list[dict]:
+    ensure_lifecycle_schema(db_path)
+    conn = get_conn(db_path)
+    try:
+        if finding_id is None:
+            rows = conn.execute(
+                "SELECT * FROM retests ORDER BY id DESC LIMIT ?", (limit,)).fetchall()
+        else:
+            rows = conn.execute(
+                "SELECT * FROM retests WHERE finding_id=? ORDER BY id",
+                (finding_id,)).fetchall()
+        return [dict(r) for r in rows]
+    finally:
+        conn.close()
+
+
+def claim_retest_running(db_path: Path, retest_id: int) -> bool:
+    """planned -> running under one immediate transaction. False when the row
+    is gone or was already claimed (a second run would double-count stats)."""
+    ensure_lifecycle_schema(db_path)
+    conn = get_conn(db_path)
+    try:
+        conn.execute("BEGIN IMMEDIATE")
+        cur = conn.execute(
+            "UPDATE retests SET status='running' WHERE id=? AND status='planned'",
+            (retest_id,))
+        conn.commit()
+        return cur.rowcount == 1
+    finally:
+        conn.close()
+
+
+def finish_retest(db_path: Path, retest_id: int, status: str,
+                  result_json: str, service_url: str | None) -> None:
+    ensure_lifecycle_schema(db_path)
+    conn = get_conn(db_path)
+    try:
+        conn.execute(
+            "UPDATE retests SET status=?, result_json=?, service_url=COALESCE(?, service_url), "
+            "finished_at=? WHERE id=?",
+            (status, result_json, service_url, now_iso(), retest_id))
+        conn.commit()
+    finally:
+        conn.close()
+
+
+def save_assessment(db_path: Path, finding_id: int, fields: dict,
+                    updated_by: str) -> None:
+    """Operator-authored report fields. Score is text (validated by caller)."""
+    ensure_lifecycle_schema(db_path)
+    keys = ("cvss_version", "cvss_vector", "cvss_score", "cvss_justification",
+            "wstg_id", "wstg_version", "impact", "reproduction", "constraints")
+    values = [str(fields.get(k) or "") for k in keys]
+    conn = get_conn(db_path)
+    try:
+        conn.execute(
+            "INSERT INTO finding_assessments(finding_id, cvss_version, cvss_vector, "
+            "cvss_score, cvss_justification, wstg_id, wstg_version, impact, "
+            "reproduction, constraints, updated_at, updated_by) "
+            "VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) "
+            "ON CONFLICT(finding_id) DO UPDATE SET cvss_version=excluded.cvss_version, "
+            "cvss_vector=excluded.cvss_vector, cvss_score=excluded.cvss_score, "
+            "cvss_justification=excluded.cvss_justification, wstg_id=excluded.wstg_id, "
+            "wstg_version=excluded.wstg_version, impact=excluded.impact, "
+            "reproduction=excluded.reproduction, constraints=excluded.constraints, "
+            "updated_at=excluded.updated_at, updated_by=excluded.updated_by",
+            (finding_id, *values, now_iso(), updated_by),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+
+def get_assessment(db_path: Path, finding_id: int) -> dict | None:
+    ensure_lifecycle_schema(db_path)
+    conn = get_conn(db_path)
+    try:
+        row = conn.execute(
+            "SELECT * FROM finding_assessments WHERE finding_id=?",
+            (finding_id,)).fetchone()
+        return dict(row) if row else None
+    finally:
+        conn.close()
+
+
+def service_source(db_path: Path, service_id: int) -> str | None:
+    """Resolved source of one service (scheme://host:port), None when the
+    service row is gone — retest uses this to detect a moved/changed source."""
+    conn = get_conn(db_path)
+    try:
+        row = conn.execute(
+            "SELECT sv.scheme, sv.port, h.hostname FROM services sv "
+            "JOIN hosts h ON h.id=sv.host_id WHERE sv.id=?",
+            (service_id,)).fetchone()
+        if row is None:
+            return None
+        authority = f"[{row['hostname']}]" if ":" in row["hostname"] else row["hostname"]
+        return f"{row['scheme']}://{authority}:{row['port']}"
+    finally:
+        conn.close()
+
+
+def list_assessments(db_path: Path) -> dict[int, dict]:
+    ensure_lifecycle_schema(db_path)
+    conn = get_conn(db_path)
+    try:
+        rows = conn.execute("SELECT * FROM finding_assessments").fetchall()
+        return {int(r["finding_id"]): dict(r) for r in rows}
     finally:
         conn.close()

@@ -825,6 +825,114 @@ def create_app() -> FastAPI:
             "total": len(rows),
         })
 
+    # ---- Finding detail: retest lifecycle + report assessment (17.10) ----
+
+    def _finding_page_context(project, finding: dict, message: str = "") -> dict:
+        import json as _json
+
+        rows = db.list_lifecycle(project.db_path, finding["id"])
+        retests = []
+        for r in db.list_retests(project.db_path, finding["id"]):
+            row = dict(r)
+            try:
+                row["payload"] = _json.loads(r["result_json"] or "{}")
+            except ValueError:
+                row["payload"] = {}
+            retests.append(row)
+        matches = db.matches_for_finding(project.db_path, finding["id"])
+        return {
+            "finding": finding, "lifecycle": rows,
+            "state": rows[-1]["state"] if rows else "open",
+            "retests": retests, "matches": matches,
+            "assessment": db.get_assessment(project.db_path, finding["id"]) or {},
+            "default_playbook": matches[-1]["playbook_id"] if matches else "",
+            "message": message,
+        }
+
+    @app.get("/projects/{name}/findings/{finding_id}", response_class=HTMLResponse)
+    def finding_detail(request: Request, name: str, finding_id: int):
+        project = get_project_or_404(name)
+        finding = db.finding_detail_row(project.db_path, finding_id)
+        if finding is None:
+            raise HTTPException(404, "unknown finding")
+        ctx = _finding_page_context(project, finding)
+        return templates.TemplateResponse(request, "finding_detail.html",
+                                          {"request": request, "project_name": name, **ctx})
+
+    @app.post("/projects/{name}/findings/{finding_id}/lifecycle", response_class=HTMLResponse)
+    async def finding_lifecycle(request: Request, name: str, finding_id: int):
+        # Async shell: run executes the retest via the normal check runner in
+        # a worker thread so the event loop stays free.
+        import json as _json
+
+        from app import retest
+
+        project = get_project_or_404(name)
+        finding = db.finding_detail_row(project.db_path, finding_id)
+        if finding is None:
+            raise HTTPException(404, "unknown finding")
+        form = await request.form()
+        inputs = {k: str(v) for k, v in form.items()}
+        action = inputs.get("action", "")
+        actor = (inputs.get("actor", "").strip()
+                 or inputs.get("operator", "").strip() or "operator")
+        try:
+            if action == "claim":
+                retest.claim_fixed(project, finding_id, inputs.get("note", ""), actor)
+                message = "fix claimed — plan an independent retest with the same evidence type"
+            elif action == "plan":
+                payload = {}
+                raw = inputs.get("inputs_json", "").strip()
+                if raw:
+                    payload = _json.loads(raw)
+                    if not isinstance(payload, dict):
+                        raise ValueError("inputs must be a JSON object")
+                sid_text = inputs.get("service_id", "").strip()
+                if sid_text and not sid_text.isdigit():
+                    raise ValueError("service_id must be numeric (or left empty)")
+                rid = retest.plan_retest(
+                    project, finding_id, inputs.get("playbook_id", ""), payload,
+                    actor, service_id=int(sid_text) if sid_text else None)
+                message = (f"retest #{rid} planned — same service/operation, "
+                           "current scope and consent apply")
+            elif action == "run":
+                rid = int(inputs.get("retest_id", "0"))
+                outcome = await asyncio.to_thread(retest.run_retest, project, rid, actor)
+                message = (f"retest #{rid}: {outcome['status']} "
+                           f"(verdict={outcome['verdict']})")
+            elif action == "close":
+                retest.close(project, finding_id, int(inputs.get("retest_id", "0")),
+                             inputs.get("baseline_ok") == "on",
+                             inputs.get("control_note", ""), actor)
+                message = "finding verified-closed — baseline and negative control recorded"
+            elif action == "reopen":
+                retest.reopen(project, finding_id, inputs.get("note", ""), actor)
+                message = "finding reopened"
+            elif action == "assess":
+                score = inputs.get("cvss_score", "").strip()
+                if score:
+                    try:
+                        value = float(score)
+                    except ValueError:
+                        raise ValueError("cvss_score must be a number between 0 and 10")
+                    if not 0.0 <= value <= 10.0:
+                        raise ValueError("cvss_score must be a number between 0 and 10")
+                db.save_assessment(project.db_path, finding_id, {
+                    k: inputs.get(k, "") for k in (
+                        "cvss_version", "cvss_vector", "cvss_score",
+                        "cvss_justification", "wstg_id", "wstg_version",
+                        "impact", "reproduction", "constraints")},
+                    inputs.get("updated_by", "").strip() or "operator")
+                message = "assessment saved"
+            else:
+                raise ValueError(f"unknown lifecycle action {action!r}")
+        except (retest.RetestError, ValueError) as exc:
+            raise HTTPException(400, str(exc))
+        fresh = db.finding_detail_row(project.db_path, finding_id)
+        ctx = _finding_page_context(project, fresh, message)
+        return templates.TemplateResponse(request, "finding_detail.html",
+                                          {"request": request, "project_name": name, **ctx})
+
     # ---- Suggestions queue ----
 
     @app.get("/projects/{name}/suggestions", response_class=HTMLResponse)
@@ -1782,6 +1890,32 @@ def create_app() -> FastAPI:
         project = get_project_or_404(name)
         return PlainTextResponse(_report.to_markdown(_report.build_report(project)),
                                  media_type="text/markdown")
+
+    @app.get("/projects/{name}/report.csv")
+    def report_csv(name: str):
+        from fastapi.responses import PlainTextResponse
+
+        from app import report as _report
+
+        project = get_project_or_404(name)
+        body = _report.export_csv(_report.build_report(project))
+        return PlainTextResponse(
+            body, media_type="text/csv; charset=utf-8",
+            headers={"Content-Disposition": f'attachment; filename="{name}-report.csv"'})
+
+    @app.get("/projects/{name}/report-jira.csv")
+    def report_jira_csv(name: str):
+        """Jira-compatible import file, generated locally — no Jira API call."""
+        from fastapi.responses import PlainTextResponse
+
+        from app import report as _report
+
+        project = get_project_or_404(name)
+        body = _report.export_jira_csv(_report.build_report(project))
+        return PlainTextResponse(
+            body, media_type="text/csv; charset=utf-8",
+            headers={"Content-Disposition":
+                     f'attachment; filename="{name}-jira-import.csv"'})
 
     # ---- AI Chat: read tools + explicit, project-bound control mode ----
 

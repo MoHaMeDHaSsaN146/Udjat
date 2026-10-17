@@ -7,6 +7,8 @@ Grouped by WSTG category throughout, per the fixed taxonomy.
 
 from __future__ import annotations
 
+import csv
+import io
 import logging
 import sqlite3
 from datetime import datetime, timezone
@@ -15,6 +17,21 @@ from app import db
 from app.config import WSTG_CATEGORIES
 
 log = logging.getLogger(__name__)
+
+ASSESSMENT_KEYS = ("cvss_version", "cvss_vector", "cvss_score",
+                   "cvss_justification", "wstg_id", "wstg_version",
+                   "impact", "reproduction", "constraints")
+
+
+def _redact_cell(value) -> str:
+    """One report cell, redacted for secrets (best-effort, never raises)."""
+    text = str(value if value is not None else "")
+    try:
+        from app import sessions
+
+        return sessions.redact_text(text)
+    except (OSError, ValueError, TypeError):
+        return text
 
 
 def build_report(project) -> dict:
@@ -28,6 +45,19 @@ def build_report(project) -> dict:
     except (OSError, ValueError, sqlite3.Error) as exc:
         log.warning("report build degraded: %s", exc)
         scans, findings, matches, rels, jobs = [], [], [], [], []
+    try:
+        states = db.latest_lifecycle_states(project.db_path)
+        assessments = db.list_assessments(project.db_path)
+        retests = db.list_retests(project.db_path, None, limit=500)
+    except (OSError, ValueError, sqlite3.Error) as exc:
+        log.warning("report lifecycle data skipped: %s", exc)
+        states, assessments, retests = {}, {}, []
+    for f in findings:
+        f["state"] = states.get(f["id"], "open")
+        a = assessments.get(f["id"])
+        f["assessed"] = a is not None
+        for k in ASSESSMENT_KEYS:
+            f[k] = str((a or {}).get(k) or "")
     by_cat: dict[str, list[dict]] = {c: [] for c in WSTG_CATEGORIES}
     uncategorized: list[dict] = []
     for f in findings:
@@ -35,6 +65,24 @@ def build_report(project) -> dict:
             by_cat[f["category"]].append(f)
         else:
             uncategorized.append(f)
+    lifecycle_counts: dict[str, int] = {}
+    for f in findings:
+        lifecycle_counts[f["state"]] = lifecycle_counts.get(f["state"], 0) + 1
+    by_id = {f["id"]: f for f in findings}
+    retest_groups: dict[int, list[dict]] = {}
+    for r in retests:
+        retest_groups.setdefault(r["finding_id"], []).append(r)
+    retest_findings: list[dict] = []
+    for fid, rows in sorted(retest_groups.items()):
+        f = by_id.get(fid, {})
+        retest_findings.append({
+            "finding_id": fid,
+            "hostname": f.get("hostname", "?"),
+            "kind": f.get("kind", ""),
+            "value": f.get("value", ""),
+            "state": f.get("state", states.get(fid, "open")),
+            "retests": rows,
+        })
     match_stats: dict[str, int] = {}
     for m in matches:
         match_stats[m["status"]] = match_stats.get(m["status"], 0) + 1
@@ -69,6 +117,8 @@ def build_report(project) -> dict:
         "relationships": len(rels),
         "fuzz_jobs": jobs[:20],
         "watchlist_alerts": watchlist,
+        "lifecycle_counts": lifecycle_counts,
+        "retest_findings": retest_findings,
     }
 
 
@@ -114,4 +164,133 @@ def to_markdown(rep: dict) -> str:
                      f"{a['software_name']} {a['version'] or ''} — "
                      f"{(a['title'] or '')[:160]}")
         L.append("")
+    lc = rep.get("lifecycle_counts") or {}
+    L.append("## Retest lifecycle")
+    for state, n in sorted(lc.items()):
+        L.append(f"- {state}: {n}")
+    for rf in rep.get("retest_findings") or []:
+        for r in rf["retests"]:
+            verdict = ""
+            try:
+                import json as _json
+
+                verdict = _json.loads(r.get("result_json") or "{}").get("verdict", "")
+            except ValueError:
+                verdict = ""
+            L.append(f"- finding #{rf['finding_id']} `{rf['hostname']}` "
+                     f"[{rf['state']}]: retest #{r['id']} `{r['playbook_id']}` "
+                     f"-> {r['status']}{f' (verdict={verdict})' if verdict else ''} "
+                     f"· evidence: finding #{rf['finding_id']} "
+                     f"(scan #{_finding_scan(rep, rf['finding_id']) or '?'})")
+    L.append("")
     return "\n".join(L) + "\n"
+
+
+def _finding_scan(rep: dict, finding_id: int) -> int | None:
+    for rows in list(rep["by_category"].values()) + [rep["uncategorized"]]:
+        for f in rows:
+            if f["id"] == finding_id:
+                return f.get("scan_id")
+    return None
+
+
+def _flat_rows(rep: dict) -> list[dict]:
+    out: list[dict] = []
+    for rows in list(rep["by_category"].values()) + [rep["uncategorized"]]:
+        out.extend(rows)
+    return out
+
+
+def _latest_retest_by_finding(rep: dict) -> dict[int, dict]:
+    latest: dict[int, dict] = {}
+    for rf in rep.get("retest_findings") or []:
+        if rf["retests"]:
+            latest[rf["finding_id"]] = rf["retests"][-1]
+    return latest
+
+
+CSV_COLUMNS = [
+    "finding_id", "hostname", "category", "kind", "value", "state",
+    *ASSESSMENT_KEYS, "latest_retest",
+]
+
+
+def _csv_safe(value) -> str:
+    """CSV formula-injection guard: leading =,+,-,@,tab,CR are prefixed."""
+    text = _redact_cell(value)
+    if text[:1] in ("=", "+", "-", "@", "\t", "\r"):
+        return "'" + text
+    return text
+
+
+def export_csv(rep: dict) -> str:
+    """Local CSV export of the report, formula-safe and secret-redacted."""
+    buf = io.StringIO()
+    writer = csv.writer(buf)
+    writer.writerow(CSV_COLUMNS)
+    latest = _latest_retest_by_finding(rep)
+    for f in _flat_rows(rep):
+        rt = latest.get(f["id"])
+        writer.writerow([_csv_safe(f.get(c)) for c in (
+            "id", "hostname", "category", "kind", "value", "state",
+            *ASSESSMENT_KEYS)]
+            + [_csv_safe(f"#{rt['id']} {rt['status']}") if rt else ""])
+    return buf.getvalue()
+
+
+JIRA_COLUMNS = ["Summary", "Description", "Issue Type", "Priority", "Labels"]
+
+
+def _priority_band(score: str) -> str:
+    try:
+        value = float(score)
+    except (TypeError, ValueError):
+        return ""
+    if value >= 9.0:
+        return "Critical"
+    if value >= 7.0:
+        return "High"
+    if value >= 4.0:
+        return "Medium"
+    return "Low"
+
+
+def export_jira_csv(rep: dict) -> str:
+    """Jira-compatible CSV import file, generated LOCALLY.
+
+    Sending to a Jira API is outside this decision and needs separate
+    authorization; an unassessed finding keeps an empty Priority (never a
+    fabricated score) and carries the `unassessed` label instead.
+    """
+    buf = io.StringIO()
+    writer = csv.writer(buf)
+    writer.writerow(JIRA_COLUMNS)
+    latest = _latest_retest_by_finding(rep)
+    for f in _flat_rows(rep):
+        score = f.get("cvss_score") or ""
+        rt = latest.get(f["id"])
+        desc = [
+            f"Finding #{f['id']} [{f['kind']}] on {f['hostname']}",
+            f"State: {f['state']}",
+            f"CVSS: {f.get('cvss_version') or 'unassessed'} "
+            f"{f.get('cvss_score') or ''} {f.get('cvss_vector') or ''}".strip(),
+            f"Justification: {f.get('cvss_justification') or '—'}",
+            f"WSTG: {f.get('wstg_id') or '—'} {f.get('wstg_version') or ''}".strip(),
+            f"Impact (proven only): {f.get('impact') or '—'}",
+            f"Reproduction: {f.get('reproduction') or '—'}",
+            f"Constraints: {f.get('constraints') or '—'}",
+            f"Evidence: finding #{f['id']} (scan #{f.get('scan_id') or '?'}) "
+            f"in project {rep['project']}",
+            f"Latest retest: #{rt['id']} {rt['status']}" if rt else "Latest retest: none",
+        ]
+        labels = [str(f["category"] or "uncategorized"), str(f["state"])]
+        if not score:
+            labels.append("unassessed")
+        writer.writerow([
+            _csv_safe(f"[{f['kind']}] {str(f['value'])[:120]} on {f['hostname']}"),
+            _csv_safe("\n".join(desc)),
+            "Bug",
+            _priority_band(score),
+            _csv_safe(",".join(labels)),
+        ])
+    return buf.getvalue()

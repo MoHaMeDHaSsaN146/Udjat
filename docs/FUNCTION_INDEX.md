@@ -552,67 +552,82 @@
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `ensure_scan_checkpoints_started(db_path: Path)` | 144 | Guarded ALTER for pre-Phase-10 project DBs (same pattern as the |
-| `now_iso()` | 163 | راجع التنفيذ والـcallers في الملف. |
-| `get_conn(db_path: Path)` | 167 | راجع التنفيذ والـcallers في الملف. |
-| `init_project_db(db_path: Path)` | 173 | راجع التنفيذ والـcallers في الملف. |
-| `set_meta(db_path: Path, key: str, value: str)` | 186 | راجع التنفيذ والـcallers في الملف. |
-| `create_scan(db_path: Path)` | 199 | راجع التنفيذ والـcallers في الملف. |
-| `finish_scan(db_path: Path, scan_id: int, status: str)` | 211 | راجع التنفيذ والـcallers في الملف. |
-| `upsert_host(db_path: Path, hostname: str, parent_domain: str, scan_id: int, is_root: bool=False, status: str | None=None)` | 223 | راجع التنفيذ والـcallers في الملف. |
-| `set_host_status(db_path: Path, hostname: str, status: str, scan_id: int)` | 265 | راجع التنفيذ والـcallers في الملف. |
-| `list_hostnames(db_path: Path)` | 277 | راجع التنفيذ والـcallers في الملف. |
-| `add_endpoint(db_path: Path, host_id: int, path: str, scan_id: int, source: str | None=None, method: str | None=None, url: str | None=None, service_id: int | None=None)` | 291 | راجع التنفيذ والـcallers في الملف. |
-| `add_tech(db_path: Path, host_id: int, software_name: str, version: str | None, source: str | None, service_id: int | None=None)` | 298 | راجع التنفيذ والـcallers في الملف. |
-| `add_finding(db_path: Path, scan_id: int, host_id: int, endpoint_id: int | None, category: str, kind: str, value: str, raw_json: str | None, service_id: int | None=None)` | 319 | راجع التنفيذ والـcallers في الملف. |
-| `count_table(db_path: Path, table: str)` | 378 | راجع التنفيذ والـcallers في الملف. |
-| `tech_rows_for_test(db_path: Path)` | 392 | Small helper used by manual verification, not by scans. |
-| `get_scan_findings(db_path: Path, scan_id: int)` | 405 | All findings of one scan, with hostname + endpoint path joined in. |
-| `add_match(db_path: Path, finding_id: int, playbook_id: str, status: str, result: str | None=None, approved_by: str | None=None)` | 422 | راجع التنفيذ والـcallers في الملف. |
-| `get_suggestions_for_scan(db_path: Path, scan_id: int)` | 447 | Suggested matches of one scan, for CLI/terminal display (Phase 2). |
-| `get_meta(db_path: Path, key: str)` | 467 | راجع التنفيذ والـcallers في الملف. |
-| `list_scans(db_path: Path, limit: int=50)` | 478 | راجع التنفيذ والـcallers في الملف. |
-| `get_scan(db_path: Path, scan_id: int)` | 490 | راجع التنفيذ والـcallers في الملف. |
-| `get_finding(db_path: Path, finding_id: int)` | 502 | راجع التنفيذ والـcallers في الملف. |
-| `query_findings(db_path: Path, category: str | None=None, kind: str | None=None, scan_id: int | None=None, q: str | None=None, limit: int=500)` | 518 | راجع التنفيذ والـcallers في الملف. |
-| `list_endpoints_for_host(db_path: Path, hostname: str)` | 554 | راجع التنفيذ والـcallers في الملف. |
-| `list_endpoints_for_scan(db_path: Path, scan_id: int)` | 568 | Endpoints first seen in one scan (for the live-scan tabs). |
-| `list_matches(db_path: Path, status: str | None=None)` | 583 | راجع التنفيذ والـcallers في الملف. |
-| `get_match(db_path: Path, match_id: int)` | 604 | راجع التنفيذ والـcallers في الملف. |
-| `set_match_approved(db_path: Path, match_id: int, approved_by: str)` | 624 | راجع التنفيذ والـcallers في الملف. |
-| `set_match_rejected(db_path: Path, match_id: int, approved_by: str)` | 637 | راجع التنفيذ والـcallers في الملف. |
-| `set_match_executed(db_path: Path, match_id: int, result: str)` | 650 | راجع التنفيذ والـcallers في الملف. |
-| `append_match_note(db_path: Path, match_id: int, note: str)` | 662 | Append to result WITHOUT changing status — for blocked (never-ran) checks. |
-| `_ensure_skill_tables(db_path: Path)` | 680 | New tables (IF NOT EXISTS via SCHEMA on init) + guarded ALTER for the |
-| `bump_playbook_stat(db_path: Path, playbook_id: str, tech_key: str, field: str)` | 717 | Increment one counter (only on real transitions — never on render). |
-| `get_playbook_stats(db_path: Path, playbook_id: str)` | 737 | tech_key -> {suggested, executed, confirmed, rejected} for one playbook. |
-| `get_all_playbook_stats(db_path: Path)` | 750 | One query for the matcher: (playbook_id, tech_key) -> counts. |
-| `add_playbook_experience(db_path: Path, playbook_id: str, tech: str, marker: str)` | 766 | Fingerprint from a CONFIRMED check (marker already redacted + capped). |
-| `set_match_tech_snapshot(db_path: Path, match_id: int, snapshot: str, service_id=None)` | 789 | راجع التنفيذ والـcallers في الملف. |
-| `prior_executions(db_path: Path, hostname: str, playbook_id: str, service_id=None)` | 800 | Executed rows for one host×playbook (verdict lives in the audit text). |
-| `match_exists(db_path: Path, finding_id: int, playbook_id: str)` | 816 | True when a match row already exists (keeps suggested++ idempotent). |
-| `_ensure_fuzz_columns(db_path: Path)` | 846 | Guarded ALTERs for pre-Phase-12 fuzz tables (same pattern as |
-| `_ensure_presets(db_path: Path)` | 882 | راجع التنفيذ والـcallers في الملف. |
-| `create_preset(db_path: Path, name: str, target_template: str, mode: str, lists1: list[str], lists2: list[str] | None, rate: int, recursion_depth: int=2, content_check: str | None=None, options: dict | None=None)` | 891 | راجع التنفيذ والـcallers في الملف. |
-| `list_presets(db_path: Path)` | 934 | راجع التنفيذ والـcallers في الملف. |
-| `get_preset(db_path: Path, preset_id: int)` | 944 | راجع التنفيذ والـcallers في الملف. |
-| `delete_preset(db_path: Path, preset_id: int)` | 955 | راجع التنفيذ والـcallers في الملف. |
-| `tech_for_host(db_path: Path, hostname: str)` | 966 | Tech rows of one host — checks cross-reference these (e.g. OpenSSL). |
-| `current_scan_id(db_path: Path)` | 983 | راجع التنفيذ والـcallers في الملف. |
-| `list_endpoints(db_path: Path, limit: int=300)` | 996 | راجع التنفيذ والـcallers في الملف. |
-| `upsert_unconfirmed_host(db_path: Path, hostname: str, scan_id: int | None)` | 1010 | Hard Rule 6: off-domain references become 'unknown' hosts, never silent. |
-| `add_relationship(db_path: Path, source_host_id: int, target_host_id: int | None, kind: str, evidence: str | None, scan_id: int | None, source_service_id: int | None=None, target_service_id: int | None=None)` | 1033 | Persist a service-attributed edge without guessing legacy identities. |
-| `list_relationships(db_path: Path)` | 1065 | راجع التنفيذ والـcallers في الملف. |
-| `host_finding_summary(db_path: Path)` | 1082 | One row per host: status + finding count per WSTG category (for graph). |
-| `create_fuzz_job(db_path: Path, target: str, mode: str, keyword1: str, keyword2: str | None, lists_1: list[str], lists_2: list[str] | None, rate: int, approved_by: str, recursion_depth: int=2, content_check: str | None=None, options: dict | None=None)` | 1107 | راجع التنفيذ والـcallers في الملف. |
-| `get_fuzz_job(db_path: Path, job_id: int)` | 1136 | راجع التنفيذ والـcallers في الملف. |
-| `list_fuzz_jobs(db_path: Path, limit: int=50)` | 1146 | راجع التنفيذ والـcallers في الملف. |
-| `finish_fuzz_job(db_path: Path, job_id: int, status: str, engine: str, hits: int, suggestions: int)` | 1155 | راجع التنفيذ والـcallers في الملف. |
-| `mark_checkpoint_done(db_path: Path, scan_id: int, collector_name: str)` | 1171 | راجع التنفيذ والـcallers في الملف. |
-| `checkpoint_done(db_path: Path, scan_id: int)` | 1186 | راجع التنفيذ والـcallers في الملف. |
-| `mark_checkpoint_started(db_path: Path, scan_id: int, collector_name: str)` | 1197 | Record started_at when a tier is submitted. Refreshes the timestamp on |
-| `collector_duration_estimate(db_path: Path, collector_name: str)` | 1227 | Average seconds for one collector over the SAME project's last 5 |
-| `mark_checkpoint_result(db_path: Path, scan_id: int, collector_name: str, status: str)` | 1252 | Record done/partial/failed without claiming incomplete collectors succeeded. |
+| `ensure_scan_checkpoints_started(db_path: Path)` | 183 | Guarded ALTER for pre-Phase-10 project DBs (same pattern as the |
+| `now_iso()` | 202 | راجع التنفيذ والـcallers في الملف. |
+| `get_conn(db_path: Path)` | 206 | راجع التنفيذ والـcallers في الملف. |
+| `init_project_db(db_path: Path)` | 212 | راجع التنفيذ والـcallers في الملف. |
+| `set_meta(db_path: Path, key: str, value: str)` | 226 | راجع التنفيذ والـcallers في الملف. |
+| `create_scan(db_path: Path)` | 239 | راجع التنفيذ والـcallers في الملف. |
+| `finish_scan(db_path: Path, scan_id: int, status: str)` | 251 | راجع التنفيذ والـcallers في الملف. |
+| `upsert_host(db_path: Path, hostname: str, parent_domain: str, scan_id: int, is_root: bool=False, status: str | None=None)` | 263 | راجع التنفيذ والـcallers في الملف. |
+| `set_host_status(db_path: Path, hostname: str, status: str, scan_id: int)` | 305 | راجع التنفيذ والـcallers في الملف. |
+| `list_hostnames(db_path: Path)` | 317 | راجع التنفيذ والـcallers في الملف. |
+| `add_endpoint(db_path: Path, host_id: int, path: str, scan_id: int, source: str | None=None, method: str | None=None, url: str | None=None, service_id: int | None=None)` | 331 | راجع التنفيذ والـcallers في الملف. |
+| `add_tech(db_path: Path, host_id: int, software_name: str, version: str | None, source: str | None, service_id: int | None=None)` | 338 | راجع التنفيذ والـcallers في الملف. |
+| `add_finding(db_path: Path, scan_id: int, host_id: int, endpoint_id: int | None, category: str, kind: str, value: str, raw_json: str | None, service_id: int | None=None)` | 359 | راجع التنفيذ والـcallers في الملف. |
+| `count_table(db_path: Path, table: str)` | 418 | راجع التنفيذ والـcallers في الملف. |
+| `tech_rows_for_test(db_path: Path)` | 432 | Small helper used by manual verification, not by scans. |
+| `get_scan_findings(db_path: Path, scan_id: int)` | 445 | All findings of one scan, with hostname + endpoint path joined in. |
+| `add_match(db_path: Path, finding_id: int, playbook_id: str, status: str, result: str | None=None, approved_by: str | None=None)` | 462 | راجع التنفيذ والـcallers في الملف. |
+| `get_suggestions_for_scan(db_path: Path, scan_id: int)` | 487 | Suggested matches of one scan, for CLI/terminal display (Phase 2). |
+| `get_meta(db_path: Path, key: str)` | 507 | راجع التنفيذ والـcallers في الملف. |
+| `list_scans(db_path: Path, limit: int=50)` | 518 | راجع التنفيذ والـcallers في الملف. |
+| `get_scan(db_path: Path, scan_id: int)` | 530 | راجع التنفيذ والـcallers في الملف. |
+| `get_finding(db_path: Path, finding_id: int)` | 542 | راجع التنفيذ والـcallers في الملف. |
+| `query_findings(db_path: Path, category: str | None=None, kind: str | None=None, scan_id: int | None=None, q: str | None=None, limit: int=500)` | 558 | راجع التنفيذ والـcallers في الملف. |
+| `list_endpoints_for_host(db_path: Path, hostname: str)` | 594 | راجع التنفيذ والـcallers في الملف. |
+| `list_endpoints_for_scan(db_path: Path, scan_id: int)` | 608 | Endpoints first seen in one scan (for the live-scan tabs). |
+| `list_matches(db_path: Path, status: str | None=None)` | 623 | راجع التنفيذ والـcallers في الملف. |
+| `get_match(db_path: Path, match_id: int)` | 644 | راجع التنفيذ والـcallers في الملف. |
+| `set_match_approved(db_path: Path, match_id: int, approved_by: str)` | 664 | راجع التنفيذ والـcallers في الملف. |
+| `set_match_rejected(db_path: Path, match_id: int, approved_by: str)` | 677 | راجع التنفيذ والـcallers في الملف. |
+| `set_match_executed(db_path: Path, match_id: int, result: str)` | 690 | راجع التنفيذ والـcallers في الملف. |
+| `append_match_note(db_path: Path, match_id: int, note: str)` | 702 | Append to result WITHOUT changing status — for blocked (never-ran) checks. |
+| `_ensure_skill_tables(db_path: Path)` | 720 | New tables (IF NOT EXISTS via SCHEMA on init) + guarded ALTER for the |
+| `bump_playbook_stat(db_path: Path, playbook_id: str, tech_key: str, field: str)` | 757 | Increment one counter (only on real transitions — never on render). |
+| `get_playbook_stats(db_path: Path, playbook_id: str)` | 777 | tech_key -> {suggested, executed, confirmed, rejected} for one playbook. |
+| `get_all_playbook_stats(db_path: Path)` | 790 | One query for the matcher: (playbook_id, tech_key) -> counts. |
+| `add_playbook_experience(db_path: Path, playbook_id: str, tech: str, marker: str)` | 806 | Fingerprint from a CONFIRMED check (marker already redacted + capped). |
+| `set_match_tech_snapshot(db_path: Path, match_id: int, snapshot: str, service_id=None)` | 829 | راجع التنفيذ والـcallers في الملف. |
+| `prior_executions(db_path: Path, hostname: str, playbook_id: str, service_id=None)` | 840 | Executed rows for one host×playbook (verdict lives in the audit text). |
+| `match_exists(db_path: Path, finding_id: int, playbook_id: str)` | 856 | True when a match row already exists (keeps suggested++ idempotent). |
+| `_ensure_fuzz_columns(db_path: Path)` | 886 | Guarded ALTERs for pre-Phase-12 fuzz tables (same pattern as |
+| `_ensure_presets(db_path: Path)` | 922 | راجع التنفيذ والـcallers في الملف. |
+| `create_preset(db_path: Path, name: str, target_template: str, mode: str, lists1: list[str], lists2: list[str] | None, rate: int, recursion_depth: int=2, content_check: str | None=None, options: dict | None=None)` | 931 | راجع التنفيذ والـcallers في الملف. |
+| `list_presets(db_path: Path)` | 974 | راجع التنفيذ والـcallers في الملف. |
+| `get_preset(db_path: Path, preset_id: int)` | 984 | راجع التنفيذ والـcallers في الملف. |
+| `delete_preset(db_path: Path, preset_id: int)` | 995 | راجع التنفيذ والـcallers في الملف. |
+| `tech_for_host(db_path: Path, hostname: str)` | 1006 | Tech rows of one host — checks cross-reference these (e.g. OpenSSL). |
+| `current_scan_id(db_path: Path)` | 1023 | راجع التنفيذ والـcallers في الملف. |
+| `list_endpoints(db_path: Path, limit: int=300)` | 1036 | راجع التنفيذ والـcallers في الملف. |
+| `upsert_unconfirmed_host(db_path: Path, hostname: str, scan_id: int | None)` | 1050 | Hard Rule 6: off-domain references become 'unknown' hosts, never silent. |
+| `add_relationship(db_path: Path, source_host_id: int, target_host_id: int | None, kind: str, evidence: str | None, scan_id: int | None, source_service_id: int | None=None, target_service_id: int | None=None)` | 1073 | Persist a service-attributed edge without guessing legacy identities. |
+| `list_relationships(db_path: Path)` | 1105 | راجع التنفيذ والـcallers في الملف. |
+| `host_finding_summary(db_path: Path)` | 1122 | One row per host: status + finding count per WSTG category (for graph). |
+| `create_fuzz_job(db_path: Path, target: str, mode: str, keyword1: str, keyword2: str | None, lists_1: list[str], lists_2: list[str] | None, rate: int, approved_by: str, recursion_depth: int=2, content_check: str | None=None, options: dict | None=None)` | 1147 | راجع التنفيذ والـcallers في الملف. |
+| `get_fuzz_job(db_path: Path, job_id: int)` | 1176 | راجع التنفيذ والـcallers في الملف. |
+| `list_fuzz_jobs(db_path: Path, limit: int=50)` | 1186 | راجع التنفيذ والـcallers في الملف. |
+| `finish_fuzz_job(db_path: Path, job_id: int, status: str, engine: str, hits: int, suggestions: int)` | 1195 | راجع التنفيذ والـcallers في الملف. |
+| `mark_checkpoint_done(db_path: Path, scan_id: int, collector_name: str)` | 1211 | راجع التنفيذ والـcallers في الملف. |
+| `checkpoint_done(db_path: Path, scan_id: int)` | 1226 | راجع التنفيذ والـcallers في الملف. |
+| `mark_checkpoint_started(db_path: Path, scan_id: int, collector_name: str)` | 1237 | Record started_at when a tier is submitted. Refreshes the timestamp on |
+| `collector_duration_estimate(db_path: Path, collector_name: str)` | 1267 | Average seconds for one collector over the SAME project's last 5 |
+| `mark_checkpoint_result(db_path: Path, scan_id: int, collector_name: str, status: str)` | 1292 | Record done/partial/failed without claiming incomplete collectors succeeded. |
+| `ensure_lifecycle_schema(db_path: Path)` | 1304 | Idempotent CREATE for project DBs made before 17.10 (once per path). |
+| `finding_detail_row(db_path: Path, finding_id: int)` | 1318 | One finding with its host/endpoint context (finding detail page). |
+| `matches_for_finding(db_path: Path, finding_id: int)` | 1337 | راجع التنفيذ والـcallers في الملف. |
+| `add_lifecycle_row(db_path: Path, finding_id: int, state: str, actor: str, note: str, evidence_ref: str | None)` | 1350 | Append one lifecycle event. Never updates or deletes prior rows. |
+| `list_lifecycle(db_path: Path, finding_id: int)` | 1368 | راجع التنفيذ والـcallers في الملف. |
+| `latest_lifecycle_states(db_path: Path)` | 1382 | {finding_id: newest state} — findings without history stay 'open'. |
+| `add_retest(db_path: Path, finding_id: int, playbook_id: str, service_id: int | None, service_url: str | None, inputs_json: str, operator: str)` | 1397 | راجع التنفيذ والـcallers في الملف. |
+| `get_retest(db_path: Path, retest_id: int)` | 1416 | راجع التنفيذ والـcallers في الملف. |
+| `list_retests(db_path: Path, finding_id: int | None=None, limit: int=500)` | 1427 | راجع التنفيذ والـcallers في الملف. |
+| `claim_retest_running(db_path: Path, retest_id: int)` | 1444 | planned -> running under one immediate transaction. False when the row |
+| `finish_retest(db_path: Path, retest_id: int, status: str, result_json: str, service_url: str | None)` | 1460 | راجع التنفيذ والـcallers في الملف. |
+| `save_assessment(db_path: Path, finding_id: int, fields: dict, updated_by: str)` | 1474 | Operator-authored report fields. Score is text (validated by caller). |
+| `get_assessment(db_path: Path, finding_id: int)` | 1501 | راجع التنفيذ والـcallers في الملف. |
+| `service_source(db_path: Path, service_id: int)` | 1513 | Resolved source of one service (scheme://host:port), None when the |
+| `list_assessments(db_path: Path)` | 1530 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/diff.py
 
@@ -917,8 +932,16 @@
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `build_report(project)` | 20 | Assemble everything worth reporting. Read-only, never raises. |
-| `to_markdown(rep: dict)` | 75 | Render the report dict as Markdown. |
+| `_redact_cell(value)` | 26 | One report cell, redacted for secrets (best-effort, never raises). |
+| `build_report(project)` | 37 | Assemble everything worth reporting. Read-only, never raises. |
+| `to_markdown(rep: dict)` | 125 | Render the report dict as Markdown. |
+| `_finding_scan(rep: dict, finding_id: int)` | 189 | راجع التنفيذ والـcallers في الملف. |
+| `_flat_rows(rep: dict)` | 197 | راجع التنفيذ والـcallers في الملف. |
+| `_latest_retest_by_finding(rep: dict)` | 204 | راجع التنفيذ والـcallers في الملف. |
+| `_csv_safe(value)` | 218 | CSV formula-injection guard: leading =,+,-,@,tab,CR are prefixed. |
+| `export_csv(rep: dict)` | 226 | Local CSV export of the report, formula-safe and secret-redacted. |
+| `_priority_band(score: str)` | 244 | راجع التنفيذ والـcallers في الملف. |
+| `export_jira_csv(rep: dict)` | 258 | Jira-compatible CSV import file, generated LOCALLY. |
 
 ## app/restart.py
 
@@ -929,6 +952,20 @@
 | `active_jobs()` | 63 | Running scans/fuzz jobs a restart would interrupt, across projects. |
 | `request_restart(grace: float=DEFAULT_GRACE, delay: float=DEFAULT_RESPAWN_DELAY, marker: str='', argv: list[str] | None=None)` | 86 | Mark a restart pending and perform it in a daemon thread. |
 | `_perform_restart(grace: float, delay: float, marker: str, argv: list[str] | None)` | 102 | Stage the worker config, spawn the worker, then exit hard. |
+
+## app/retest.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `state_of(project, finding_id: int)` | 66 | Current lifecycle state; findings without history are 'open'. |
+| `history(project, finding_id: int)` | 72 | راجع التنفيذ والـcallers في الملف. |
+| `looks_like_login(text: str)` | 76 | Page-level login/authentication marker (not a bare endpoint name). |
+| `_redact_evidence(text: str, inputs: dict)` | 81 | راجع التنفيذ والـcallers في الملف. |
+| `claim_fixed(project, finding_id: int, note: str, actor: str)` | 96 | Operator claims the fix. Idempotent by history, never erases anything. |
+| `plan_retest(project, finding_id: int, playbook_id: str, inputs: dict | None, operator: str, service_id: int | None=None)` | 109 | Independent retest plan: same service/operation, same evidence type. |
+| `run_retest(project, retest_id: int, approved_by: str)` | 144 | Execute one planned retest through the normal check runner. |
+| `close(project, finding_id: int, retest_id: int, baseline_ok: bool, control_note: str, closed_by: str)` | 219 | verified-closed gate: passing retest + baseline + negative control. |
+| `reopen(project, finding_id: int, note: str, actor: str)` | 256 | Manual reopen (a failed retest reopens automatically). |
 
 ## app/role_diff.py
 
@@ -1171,62 +1208,67 @@
 | `create_app.graph_view(request: Request, name: str)` | 779 | راجع التنفيذ والـcallers في الملف. |
 | `create_app.graph_data(name: str)` | 787 | راجع التنفيذ والـcallers في الملف. |
 | `create_app.findings(request: Request, name: str, category: str='', kind: str='', scan_id: str='', q: str='')` | 804 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.suggestions(request: Request, name: str, show: str='suggested')` | 831 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.exclude_save(name: str, match_id: int, pattern: str=Form(''))` | 855 | 16.2 negative memory: operator-approved exclude pattern → YAML. |
-| `create_app.reject_match(name: str, match_id: int, approved_by: str=Form('operator'))` | 880 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.approve_form(request: Request, name: str, match_id: int)` | 901 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.approve_run(request: Request, name: str, match_id: int)` | 918 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.manual_verdict(request: Request, name: str, match_id: int)` | 962 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.oast_page(request: Request, name: str)` | 989 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.oast_action(request: Request, name: str)` | 1004 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.sessions_page(request: Request, name: str)` | 1038 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.sessions_action(request: Request, name: str)` | 1050 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.sessions_action._crawl()` | 1070 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.api_specs_page(request: Request, name: str)` | 1118 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.api_specs_action(request: Request, name: str)` | 1127 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.api_specs_action._run(fn)` | 1133 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.watchlist_page(request: Request, show: str='unack')` | 1181 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.watchlist_sync()` | 1200 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.watchlist_sync._bg()` | 1208 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.watchlist_sync._bg._progress(cur: int, total: int, label: str)` | 1211 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.watchlist_status()` | 1240 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.watchlist_ack(alert_id: int)` | 1245 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.fuzzer_page(request: Request, name: str)` | 1255 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.preset_create(request: Request, name: str)` | 1269 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.preset_delete(name: str, preset_id: int)` | 1324 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.fuzzer_start(request: Request, name: str)` | 1331 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.fuzzer_start._bg()` | 1381 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.fuzzer_start._bg._on_event(ev: dict)` | 1388 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.fuzzer_lfi_sweep(request: Request, name: str)` | 1415 | Built-in "LFI sweep" Saved Mode: one job per parameterized endpoint |
-| `create_app.fuzzer_lfi_sweep._bg()` | 1428 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.fuzz_job_page(request: Request, name: str, job_id: int)` | 1438 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.fuzz_job_status(name: str, job_id: int)` | 1449 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.fuzz_job_ws(websocket: WebSocket, name: str, job_id: int)` | 1463 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.playbook_library(request: Request, q: str='', category: str='')` | 1493 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.import_form(request: Request)` | 1514 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.import_run(request: Request)` | 1523 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.import_offline_run(request: Request)` | 1578 | 16.3 offline parse: same three inputs, zero model calls. |
-| `create_app.save_raw(request: Request)` | 1629 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.playbook_draft_save(request: Request)` | 1658 | Save a reviewed draft as a NEW playbook file. |
-| `create_app.playbook_draft_save._form_error(message: str)` | 1668 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.playbook_view(request: Request, playbook_id: str)` | 1686 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.playbook_edit_form(request: Request, playbook_id: str)` | 1698 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.playbook_edit_save(request: Request, playbook_id: str)` | 1712 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.playbook_edit_save._form_error(message: str)` | 1725 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.diff_view(request: Request, name: str, a: str='', b: str='')` | 1744 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.report_view(request: Request, name: str)` | 1767 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.report_markdown(name: str)` | 1777 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.chat_form(request: Request, project: str='', session_id: str='')` | 1789 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.ai_actions(name: str)` | 1805 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.chat_run(request: Request)` | 1810 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.chat_run.render(answer='', trace=None, error='', standby='')` | 1822 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.encoder_form(request: Request)` | 1864 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.encoder_run(request: Request)` | 1872 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.encode_api(request: Request)` | 1890 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.system_budgets()` | 1913 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.configure_budget(request: Request)` | 1918 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.system_page(request: Request)` | 1929 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.system_restart(request: Request)` | 1938 | راجع التنفيذ والـcallers في الملف. |
+| `create_app._finding_page_context(project, finding: dict, message: str='')` | 830 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.finding_detail(request: Request, name: str, finding_id: int)` | 853 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.finding_lifecycle(request: Request, name: str, finding_id: int)` | 863 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.suggestions(request: Request, name: str, show: str='suggested')` | 939 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.exclude_save(name: str, match_id: int, pattern: str=Form(''))` | 963 | 16.2 negative memory: operator-approved exclude pattern → YAML. |
+| `create_app.reject_match(name: str, match_id: int, approved_by: str=Form('operator'))` | 988 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.approve_form(request: Request, name: str, match_id: int)` | 1009 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.approve_run(request: Request, name: str, match_id: int)` | 1026 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.manual_verdict(request: Request, name: str, match_id: int)` | 1070 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.oast_page(request: Request, name: str)` | 1097 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.oast_action(request: Request, name: str)` | 1112 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.sessions_page(request: Request, name: str)` | 1146 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.sessions_action(request: Request, name: str)` | 1158 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.sessions_action._crawl()` | 1178 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.api_specs_page(request: Request, name: str)` | 1226 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.api_specs_action(request: Request, name: str)` | 1235 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.api_specs_action._run(fn)` | 1241 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.watchlist_page(request: Request, show: str='unack')` | 1289 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.watchlist_sync()` | 1308 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.watchlist_sync._bg()` | 1316 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.watchlist_sync._bg._progress(cur: int, total: int, label: str)` | 1319 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.watchlist_status()` | 1348 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.watchlist_ack(alert_id: int)` | 1353 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.fuzzer_page(request: Request, name: str)` | 1363 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.preset_create(request: Request, name: str)` | 1377 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.preset_delete(name: str, preset_id: int)` | 1432 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.fuzzer_start(request: Request, name: str)` | 1439 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.fuzzer_start._bg()` | 1489 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.fuzzer_start._bg._on_event(ev: dict)` | 1496 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.fuzzer_lfi_sweep(request: Request, name: str)` | 1523 | Built-in "LFI sweep" Saved Mode: one job per parameterized endpoint |
+| `create_app.fuzzer_lfi_sweep._bg()` | 1536 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.fuzz_job_page(request: Request, name: str, job_id: int)` | 1546 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.fuzz_job_status(name: str, job_id: int)` | 1557 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.fuzz_job_ws(websocket: WebSocket, name: str, job_id: int)` | 1571 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.playbook_library(request: Request, q: str='', category: str='')` | 1601 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.import_form(request: Request)` | 1622 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.import_run(request: Request)` | 1631 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.import_offline_run(request: Request)` | 1686 | 16.3 offline parse: same three inputs, zero model calls. |
+| `create_app.save_raw(request: Request)` | 1737 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.playbook_draft_save(request: Request)` | 1766 | Save a reviewed draft as a NEW playbook file. |
+| `create_app.playbook_draft_save._form_error(message: str)` | 1776 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.playbook_view(request: Request, playbook_id: str)` | 1794 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.playbook_edit_form(request: Request, playbook_id: str)` | 1806 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.playbook_edit_save(request: Request, playbook_id: str)` | 1820 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.playbook_edit_save._form_error(message: str)` | 1833 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.diff_view(request: Request, name: str, a: str='', b: str='')` | 1852 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.report_view(request: Request, name: str)` | 1875 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.report_markdown(name: str)` | 1885 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.report_csv(name: str)` | 1895 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.report_jira_csv(name: str)` | 1907 | Jira-compatible import file, generated locally — no Jira API call. |
+| `create_app.chat_form(request: Request, project: str='', session_id: str='')` | 1923 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.ai_actions(name: str)` | 1939 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.chat_run(request: Request)` | 1944 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.chat_run.render(answer='', trace=None, error='', standby='')` | 1956 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.encoder_form(request: Request)` | 1998 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.encoder_run(request: Request)` | 2006 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.encode_api(request: Request)` | 2024 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.system_budgets()` | 2047 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.configure_budget(request: Request)` | 2052 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.system_page(request: Request)` | 2063 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.system_restart(request: Request)` | 2072 | راجع التنفيذ والـcallers في الملف. |
 
 ## scripts/check.py
 
@@ -1797,6 +1839,43 @@
 | `RestartWorkerTests.test_missing_config_argument_prints_usage(self)` | 239 | راجع التنفيذ والـcallers في الملف. |
 | `RestartWorkerTests.test_unreadable_config_fails_without_spawning(self)` | 242 | راجع التنفيذ والـcallers في الملف. |
 | `RestartWorkerTests.test_relaunch_failure_keeps_config_for_debugging(self)` | 254 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_retest_report.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_stub(verdict, summary='stub summary', evidence='stub evidence')` | 23 | راجع التنفيذ والـcallers في الملف. |
+| `_stub.fn(finding, inputs, project)` | 24 | راجع التنفيذ والـcallers في الملف. |
+| `RetestCase.setUp(self)` | 32 | راجع التنفيذ والـcallers في الملف. |
+| `RetestCase._run(self, verdict, inputs=None, evidence='stub evidence', finding_id=None)` | 41 | راجع التنفيذ والـcallers في الملف. |
+| `RetestCase._rows(rep)` | 48 | راجع التنفيذ والـcallers في الملف. |
+| `RetestCase._passed_then_close(self)` | 53 | راجع التنفيذ والـcallers في الملف. |
+| `LifecycleTests.test_open_claim_and_history_append_only(self)` | 64 | راجع التنفيذ والـcallers في الملف. |
+| `LifecycleTests.test_failed_retest_reopens_and_never_closes(self)` | 74 | راجع التنفيذ والـcallers في الملف. |
+| `LifecycleTests.test_error_and_inconclusive_never_close(self)` | 83 | راجع التنفيذ والـcallers في الملف. |
+| `LifecycleTests.test_close_requires_baseline_and_control_note(self)` | 96 | راجع التنفيذ والـcallers في الملف. |
+| `LifecycleTests.test_claim_after_closure_requires_reopen(self)` | 112 | راجع التنفيذ والـcallers في الملف. |
+| `LifecycleTests.test_reopen_needs_a_note(self)` | 121 | راجع التنفيذ والـcallers في الملف. |
+| `LifecycleTests.test_login_page_never_closes(self)` | 125 | راجع التنفيذ والـcallers في الملف. |
+| `LifecycleTests.test_login_marker_without_supplied_session_is_ordinary_evidence(self)` | 135 | راجع التنفيذ والـcallers في الملف. |
+| `LifecycleTests.test_plan_requires_same_service_and_playbook(self)` | 145 | راجع التنفيذ والـcallers في الملف. |
+| `LifecycleTests.test_service_source_change_during_retest_is_recorded(self)` | 161 | راجع التنفيذ والـcallers في الملف. |
+| `LifecycleTests.test_retest_bypasses_suggestion_dedup(self)` | 187 | راجع التنفيذ والـcallers في الملف. |
+| `LifecycleTests.test_one_run_per_plan_no_double_stats(self)` | 194 | راجع التنفيذ والـcallers في الملف. |
+| `LifecycleTests.test_retest_evidence_is_redacted(self)` | 208 | راجع التنفيذ والـcallers في الملف. |
+| `ReportTests._report(self)` | 218 | راجع التنفيذ والـcallers في الملف. |
+| `ReportTests.test_report_merges_state_assessment_and_retest_diff(self)` | 221 | راجع التنفيذ والـcallers في الملف. |
+| `ReportTests.test_markdown_retest_diff_and_evidence_link(self)` | 238 | راجع التنفيذ والـcallers في الملف. |
+| `ReportTests.test_csv_formula_injection_guard(self)` | 246 | راجع التنفيذ والـcallers في الملف. |
+| `ReportTests.test_csv_and_jira_redact_secrets(self)` | 264 | راجع التنفيذ والـcallers في الملف. |
+| `ReportTests.test_jira_export_local_formula_safe_and_honest_priority(self)` | 275 | راجع التنفيذ والـcallers في الملف. |
+| `ReportTests.test_exports_regenerate_identically(self)` | 293 | راجع التنفيذ والـcallers في الملف. |
+| `RetestWebTests._client(self)` | 304 | راجع التنفيذ والـcallers في الملف. |
+| `RetestWebTests.test_finding_page_shows_lifecycle(self)` | 309 | راجع التنفيذ والـcallers في الملف. |
+| `RetestWebTests.test_web_claim_run_close_flow_and_csv(self)` | 316 | راجع التنفيذ والـcallers في الملف. |
+| `RetestWebTests.test_web_close_refuses_without_control(self)` | 348 | راجع التنفيذ والـcallers في الملف. |
+| `RetestWebTests.test_web_assessment_saves_and_page_shows_it(self)` | 359 | راجع التنفيذ والـcallers في الملف. |
+| `RetestWebTests.test_web_assessment_rejects_fake_score(self)` | 374 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_scope_policy.py
 

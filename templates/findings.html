@@ -20,7 +20,7 @@
 <table>
 <tr><th>scan</th><th>kind</th><th>category</th><th>value</th></tr>
 {% for r in g.rows %}
-<tr><td>{{ r.scan_id }}</td><td>{{ r.kind }}</td><td>{{ r.category }}</td><td>{{ r.value[:220] }}{% if r.endpoint_path %} <span class="muted">({{ r.endpoint_path }})</span>{% endif %}</td></tr>
+<tr><td>{{ r.scan_id }}</td><td>{{ r.kind }}</td><td>{{ r.category }}</td><td><a href="/projects/{{ project_name }}/findings/{{ r.id }}">{{ r.value[:220] }}</a>{% if r.endpoint_path %} <span class="muted">({{ r.endpoint_path }})</span>{% endif %}</td></tr>
 {% endfor %}
 </table>
 </div>
