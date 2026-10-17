@@ -355,6 +355,10 @@ class Test142InpvalChecks(ProjectCase):
                               return_value=ShellResult(0, "not vulnerable", "", None)):
                 self.assertEqual(checks.check_dalfox_xss(
                     self._finding(), base, self.project).verdict, "not_found")
+            with patch.object(_shell, "run",
+                              return_value=ShellResult(0, "XSS found 0 XSS", "", None)):
+                self.assertEqual(checks.check_dalfox_xss(
+                    self._finding(), base, self.project).verdict, "not_found")
 
     def test_ssti_confirmed_with_request_cap(self):
         from urllib.parse import unquote
@@ -1737,7 +1741,7 @@ class TestToolCookieCarriage(ProjectCase):
         self.assertIn("--cookie", seen[1])
         self.assertNotIn("--cookies", seen[1])
         self.assertIn("sid=sess-1", " ".join(seen[1]))
-        self.assertIn("v2 flag fallback used (--cookie)", result.evidence)
+        self.assertIn("v2 fallback used (url --cookie)", result.evidence)
 
     def test_dalfox_flag_drift_on_both_passes_stays_inconclusive(self):
         from app import checks
@@ -1759,6 +1763,8 @@ class TestToolCookieCarriage(ProjectCase):
                 self.project)
         self.assertEqual(result.verdict, "inconclusive")
         self.assertIn("version drift", result.summary)
+        self.assertIn("pass1:", result.evidence)
+        self.assertIn("pass2:", result.evidence)
 
     def test_commix_sends_cookie(self):
         from app import checks
@@ -1766,6 +1772,8 @@ class TestToolCookieCarriage(ProjectCase):
                                "http://example.test/ping", "host")
         self.assertIn("--cookie", cmd)
         self.assertIn("sid=sess-1", " ".join(cmd))
+        self.assertIn("--technique=rt", cmd)
+        self.assertIn("--disable-coloring", cmd)
 
     def test_empty_jar_keeps_old_command(self):
         from app import checks
@@ -1786,7 +1794,7 @@ class TestToolCookieCarriage(ProjectCase):
                 self.project)
         self.assertNotIn("--cookie", seen["cmd"])
         self.assertEqual(seen["cmd"][:4],
-                         ["dalfox", "url", "http://example.test/s?q=1", "-p"])
+                         ["dalfox", "scan", "http://example.test/s?q=1", "-p"])
         self.assertIn("cookies=none", result.evidence)
 
     def test_fetch_scope_refusal_is_error(self):

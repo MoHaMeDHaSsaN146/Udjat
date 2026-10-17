@@ -964,7 +964,9 @@ def _run_detection_tool(finding: dict, project: Project, url: str, cmd: list[str
     installed version on Kali (`<tool> -h` / one known-vulnerable fixture).
     When the installed build rejects the primary command's flags (CLI
     drift) and cmd_alt is supplied, the command is retried once with the
-    alternate flag set (e.g. dalfox v3 --cookies vs v2 --cookie).
+    alternate flag/subcommand set (e.g. dalfox v3 `scan --cookies` vs v2
+    `url --cookie`). Drift is judged from output fingerprints only —
+    never from exit codes alone.
     """
     from app.collectors import _shell
     host = finding.get("hostname", "")
@@ -1000,7 +1002,8 @@ def _run_detection_tool(finding: dict, project: Project, url: str, cmd: list[str
                 return CheckResult("inconclusive",
                                    f"{tool_name} rejected these flags (version drift?) — "
                                    f"verify with `{tool_name} -h` on Kali, then rerun",
-                                   out2[-500:], target_host, _now())
+                                   f"pass1: {out[-400:]} || pass2: {out2[-400:]}",
+                                   target_host, _now())
             result = decide(out2, target_host, timeout)
             if alt_note:
                 result = replace(result, evidence=f"{result.evidence} [{alt_note}]")
@@ -1015,13 +1018,19 @@ def _run_detection_tool(finding: dict, project: Project, url: str, cmd: list[str
 def _tool_flag_drift(returncode: int, output: str) -> bool:
     """CLI flag-rejection fingerprints across common parsers.
 
-    clap (Rust): exit 2 / "unexpected argument"; cobra + Go flag: rc or
-    "unknown flag" / "flag provided but not defined".
+    clap (Rust): "unexpected argument" / "a similar argument exists";
+    cobra (Go): "unknown flag" / "unknown command"; Go flag: "flag
+    provided but not defined". Exit codes are deliberately NOT used:
+    dalfox v3 exits 2 for input/runtime errors as well (session loss,
+    skipped targets, request loss), which is not flag drift.
     """
-    return (returncode == 2
-            or "flag provided but not defined" in output
+    return ("unexpected argument" in output
+            or "a similar argument exists" in output
+            or "For more information, try" in output
             or "unknown flag" in output
-            or "unexpected argument" in output)
+            or "unknown command" in output
+            or "unrecognized subcommand" in output
+            or "flag provided but not defined" in output)
 
 
 def _operator_cookie(inputs: dict, flag: str = "--cookie") -> tuple[list[str], str, str]:
@@ -1157,10 +1166,11 @@ def check_dalfox_xss(finding: dict, inputs: dict, project: Project) -> CheckResu
     # Session carriage: operator-pasted cookie wins; otherwise the shared
     # jar (dalfox probes behind login otherwise test the anonymous page).
     # Names only in evidence. -p/--param selects the parameter to test.
-    # dalfox v3 (Rust rewrite) renamed -C/--cookie to --cookies, so the
-    # command is built with the v3 flag first and retried once with the
-    # v2 --cookie flag when the installed build rejects it (flag-drift
-    # ladder — live drift found on the Kali box, 2026-10-16).
+    # v3 (Rust rewrite) canonical form is `dalfox scan` + --cookies; v2
+    # needs the hidden `url` command + --cookie. Primary first, one retry
+    # with the v2 shape on CLI-drift fingerprints only (live Kali,
+    # 2026-10-16: the old bare exit-code heuristic misread a v3 runtime
+    # rc=2 as flag drift and lost the primary log).
     cookie_args, cookie_note, cookie_err = _operator_cookie(inputs, flag="--cookies")
     if cookie_err:
         return CheckResult("error", cookie_err, "", finding["hostname"], _now())
@@ -1178,12 +1188,13 @@ def check_dalfox_xss(finding: dict, inputs: dict, project: Project) -> CheckResu
             cookie_note = "cookies=[%s]" % ",".join(sorted(jar))
     else:
         alt_cookie_args = ["--cookie", *cookie_args[1:]]
-    cmd = ["dalfox", "url", url, "-p", param, *cookie_args]
-    cmd_alt = (["dalfox", "url", url, "-p", param, *alt_cookie_args]
-               if alt_cookie_args else None)
+    cmd = ["dalfox", "scan", url, "-p", param, *cookie_args]
+    cmd_alt = ["dalfox", "url", url, "-p", param, *alt_cookie_args]
 
     def decide(out: str, host: str, timeout: int) -> CheckResult:
-        # dalfox marks verified findings with [V]; [G]/[P] are weaker signals.
+        # dalfox marks verified findings with [V]; [G]/[P] are weaker
+        # signals. v3 (live 3.2.2, 2026-10-16) ends clean negatives with
+        # "XSS found 0 XSS" (v2 said "not vulnerable" / "no XSS").
         evidence = f"dalfox on {param} ({timeout}s cap); {cookie_note}"
         if "[V]" in out:
             return CheckResult("confirmed",
@@ -1191,7 +1202,8 @@ def check_dalfox_xss(finding: dict, inputs: dict, project: Project) -> CheckResu
                                "(proof of reflection only — no exploit chain)",
                                evidence, host, _now())
         low = out.lower()
-        if "not vulnerable" in low or "no xss" in low or "0 poc" in low:
+        if ("not vulnerable" in low or "no xss" in low or "0 poc" in low
+                or "found 0 xss" in low):
             return CheckResult("not_found",
                                f"dalfox found no XSS via '{param}'", evidence, host, _now())
         return CheckResult("inconclusive",
@@ -1199,11 +1211,13 @@ def check_dalfox_xss(finding: dict, inputs: dict, project: Project) -> CheckResu
                            "read the full log before concluding",
                            (evidence + " :: " + out[-800:]), host, _now())
 
+    alt_note = ("v2 fallback used (url --cookie)" if alt_cookie_args
+                else "v2 fallback used (url)")
     return _run_detection_tool(
         finding, project, url, cmd, DALFOX_TIMEOUT, "dalfox",
         "dalfox not found — v3: cargo install dalfox; "
         "v2: go install github.com/hahwul/dalfox/v2@latest",
-        decide, cmd_alt=cmd_alt, alt_note="v2 flag fallback used (--cookie)")
+        decide, cmd_alt=cmd_alt, alt_note=alt_note)
 
 
 def check_ssti_probe(finding: dict, inputs: dict, project: Project) -> CheckResult:
@@ -1302,6 +1316,11 @@ def check_commix_injection(finding: dict, inputs: dict, project: Project) -> Che
     # inconclusive), never a crash. `data` turns the probe into a POST:
     # DVWA-style forms only execute on a POST submit, so a GET URL alone
     # never reaches the injectable code (live finding, 2026-10-16).
+    # --technique=rt pins results-based + time-based only: the default
+    # 'rbtf' also runs the file-based technique, which writes files to the
+    # target and, when its output-URL check 404s (web root is not the app
+    # root), silently aborts the whole run in batch mode (live: DVWA exec
+    # skipped, 2026-10-17). --disable-coloring keeps stored evidence clean.
     cookie_args, cookie_note, cookie_err = _operator_cookie(inputs)
     if cookie_err:
         return CheckResult("error", cookie_err, "", finding["hostname"], _now())
@@ -1315,7 +1334,8 @@ def check_commix_injection(finding: dict, inputs: dict, project: Project) -> Che
             cookie_args = ["--cookie", "; ".join(f"{k}={v}" for k, v in jar.items())]
             cookie_note = "cookies=[%s]" % ",".join(sorted(jar))
     cmd = ["commix", f"--url={url}", "-p", param, "--batch",
-           "--level=1", "--skip-waf", *cookie_args]
+           "--level=1", "--skip-waf", "--technique=rt",
+           "--disable-coloring", *cookie_args]
     if post_data:
         cmd.append(f"--data={post_data}")
 
