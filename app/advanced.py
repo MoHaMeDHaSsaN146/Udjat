@@ -45,11 +45,16 @@ def run(project,kind,inputs,approved_by,job_id):
         with closing(connect(project)) as con, con:
             con.execute('INSERT INTO advanced_jobs(id,kind,service_id,scan_id,approved_by,started_at,status) VALUES(?,?,?,?,?,?,?)',
                 (job_id,kind,service_id,scan_id,str(approved_by or 'operator')[:100],datetime.now(timezone.utc).isoformat(),'running'))
-        with runtime.run_context(project,scan_id):
+        with runtime.run_context(project,scan_id) as context:
             try:
                 result=ENGINES[kind].execute(project,inputs)
             except (OSError,ValueError,PermissionError,RuntimeError):
                 result={'verdict':'inconclusive','summary':'Advanced check stopped; result incomplete','evidence':{}}
+        if context.get('evidence_ids') or context.get('evidence_coverage'):
+            result['evidence']['storage']={'saved':len(context.get('evidence_ids',[])),
+                'coverage':context.get('evidence_coverage',[])}
+            if context.get('evidence_coverage'):
+                result['summary']='Evidence storage incomplete. '+result['summary']
         if result['verdict'] not in ('confirmed','not_found','inconclusive','error'):
             raise ValueError('invalid advanced check verdict')
         result.update(job_id=job_id,scan_id=scan_id,service_id=service_id)

@@ -23,7 +23,7 @@ class DesyncTests(ProjectCase):
             for mode in ('vulnerable','secure','slow'):
                 with self.subTest(classification=classification,mode=mode),desync_server(classification,mode) as (url,seen):
                     result = self.run_check(self.inputs(url,classification))
-                    self.assertEqual(result['verdict'],'confirmed' if mode=='vulnerable' else 'not_found')
+                    self.assertEqual(result['verdict'],'confirmed' if mode=='vulnerable' else 'not_found',result)
                     self.assertEqual(len(seen),6)
                     self.assertEqual(len({row['peer'] for row in seen}),6)
                     if classification!='H2-downgrade':

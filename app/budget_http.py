@@ -53,6 +53,10 @@ class BudgetTransport:
                 body = response.read(MAX_RESPONSE + 1)
                 if len(body) > MAX_RESPONSE:
                     raise OSError('budget transport response exceeds 8 MiB cap; coverage incomplete')
+                if ctx and self.provider_host is None:
+                    from app.evidence_store import capture
+                    capture_headers={key:'; '.join(headers.get_all(key)) if hasattr(headers,'get_all') else value for key,value in headers.items()}
+                    capture(ctx,req.full_url,dict(req.header_items()),capture_headers,body)
                 result = urllib.response.addinfourl(io.BytesIO(body), headers, response.url, status)
                 result.msg = response.reason
                 failed = False

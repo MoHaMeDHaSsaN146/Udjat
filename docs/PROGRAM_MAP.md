@@ -135,3 +135,5 @@ app/scope.py validates the entire policy and applies deny-first host/URL/path ru
 Decision13: app/desync.py plans isolated instrumented parser comparisons; app/raw_http.py enforces per-message scope/budget/caps and direct HTTP/1 or single-stream HTTP/2. tests/lab_app/desync_lab.py provides parser-model twins; production proxy compatibility is unverified.
 
 Decision14: app/policy_suite.py supplies independent canary-only CORS/CSP/JWT/cache branches under app/advanced.py preview/audit. It preserves repeated CSP headers, uses ephemeral JWT canary keys and optional existing OAST correlation, and cleans isolated namespaces.
+
+Decision15: app/evidence_store.py stores per-project redacted immutable hash blobs and manifests with optional FTS5. budget_http.py and raw_http.py capture only when explicitly enabled in Evidence settings. Separate evidence lock preserves race concurrency; active retests protect all evidence from retention. Missing FTS5 keeps viewing available and recovery rebuilds the index from verified redacted blobs.

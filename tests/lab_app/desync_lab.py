@@ -2,6 +2,7 @@
 from contextlib import contextmanager
 import json
 import socketserver
+import socket
 import threading
 import time
 
@@ -90,6 +91,14 @@ def desync_server(classification='CL.TE',mode='vulnerable'):
                         protocol.send_headers(1,[(':status','503' if mode=='disturbed' else '200'),('content-length',str(len(payload)))])
                         protocol.send_data(1,payload,end_stream=True)
                         self.request.sendall(protocol.data_to_send())
+                        # Half-close output, then drain SETTINGS/flow-control ACKs.
+                        # Closing with unread client frames can RST the final response.
+                        self.request.shutdown(socket.SHUT_WR)
+                        try:
+                            while self.request.recv(4096):
+                                pass
+                        except (OSError,TimeoutError):
+                            pass
                         return
                 self.request.sendall(protocol.data_to_send())
     class Server(socketserver.ThreadingTCPServer):

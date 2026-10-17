@@ -55,6 +55,7 @@ def exchange(url, headers, body, *, timeout=5, http2=False):
             context = ssl.create_default_context()
             if http2:
                 context.set_alpn_protocols(['h2'])
+            plain.settimeout(max(.001,timeout-(time.monotonic()-started)))
             connection = context.wrap_socket(plain,server_hostname=host) if scheme=='https' else plain
             with connection:
                 if http2 and scheme=='https' and connection.selected_alpn_protocol()!='h2':
@@ -64,6 +65,8 @@ def exchange(url, headers, body, *, timeout=5, http2=False):
                 if http2:
                     status,response_headers,payload = receive_h2(connection,h2_connection,started,timeout)
                     ctx.setdefault('observed_services',set()).add((host,port,scheme))
+                    from app.evidence_store import capture
+                    capture(ctx,url,headers,response_headers,payload)
                     failed = False
                     return status,response_headers,payload,time.monotonic()-started
                 data = bytearray()
@@ -94,6 +97,8 @@ def exchange(url, headers, body, *, timeout=5, http2=False):
         if 'transfer-encoding' in response_headers or int(response_headers.get('content-length',len(payload))) != len(payload):
             raise OSError('unsupported or incomplete response framing')
         ctx.setdefault('observed_services',set()).add((host,port,scheme))
+        from app.evidence_store import capture
+        capture(ctx,url,headers,response_headers,payload)
         failed = False
         return status, response_headers, payload, time.monotonic()-started
     finally:
@@ -117,7 +122,8 @@ def receive_h2(connection, protocol, started, timeout):
             if isinstance(event,(events.StreamReset,events.ConnectionTerminated,events.PushedStreamReceived)):
                 raise OSError('HTTP/2 stream refused or unexpected push')
             if isinstance(event,events.ResponseReceived):
-                headers = dict(event.headers)
+                for key,value in event.headers:
+                    headers[key]=headers[key]+'; '+value if key in headers else value
             elif isinstance(event,events.DataReceived):
                 if event.stream_id!=1:
                     raise OSError('unexpected HTTP/2 stream')

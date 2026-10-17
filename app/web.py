@@ -1318,6 +1318,53 @@ def create_app() -> FastAPI:
         except (ValueError,PermissionError) as exc:
             raise HTTPException(400,str(exc))
 
+    @app.get("/projects/{name}/evidence", response_class=HTMLResponse)
+    def evidence_page(request: Request, name: str, q: str = ""):
+        from app import evidence_store as evidence
+        project=get_project_or_404(name)
+        try:
+            results=evidence.search(project,q) if q else None
+            return templates.TemplateResponse(request,"evidence.html",{
+                "project_name":name,"config":evidence.settings(project),"q":q,
+                "rows":results["results"] if results else evidence.list_evidence(project),
+                "detail":None,"body":"","message":"Search unavailable" if results and not results["available"] else ""},
+                headers={"Cache-Control":"no-store"})
+        except (evidence.EvidenceError,OSError) as exc:
+            raise HTTPException(400,str(exc))
+
+    @app.get("/projects/{name}/evidence/{identifier}", response_class=HTMLResponse)
+    def evidence_detail(request: Request, name: str, identifier: int):
+        from app import evidence_store as evidence
+        project=get_project_or_404(name)
+        try:
+            metadata,body=evidence.read(project,identifier)
+            return templates.TemplateResponse(request,"evidence.html",{
+                "project_name":name,"config":evidence.settings(project),"q":"","rows":[],
+                "detail":metadata,"body":body,"message":""},headers={"Cache-Control":"no-store"})
+        except (evidence.EvidenceError,OSError) as exc:
+            raise HTTPException(404,str(exc))
+
+    @app.post("/projects/{name}/evidence", response_class=HTMLResponse)
+    async def evidence_action(request: Request, name: str):
+        from app import evidence_store as evidence
+        project=get_project_or_404(name)
+        form=await request.form()
+        try:
+            if form.get("action")=="configure":
+                evidence.configure(project,form.get("enabled")=="on",int(form.get("max_text",1048576)),
+                    int(form.get("quota",1073741824)),int(form.get("retention_days",30)))
+                message="Evidence capture settings saved."
+            elif form.get("action")=="retain" and form.get("confirm")=="on":
+                message=str(evidence.retain(project))
+            else:
+                raise ValueError("unknown action or missing retention confirmation")
+            return templates.TemplateResponse(request,"evidence.html",{
+                "project_name":name,"config":evidence.settings(project),"q":"",
+                "rows":evidence.list_evidence(project),"detail":None,"body":"","message":message},
+                headers={"Cache-Control":"no-store"})
+        except (ValueError,OSError) as exc:
+            raise HTTPException(400,str(exc))
+
     # ---- Cross-project watchlist (Phase 5, global) ----
 
     @app.get("/watchlist", response_class=HTMLResponse)
