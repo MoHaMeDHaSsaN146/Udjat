@@ -1,0 +1,13 @@
+id: cors-live-probe
+category: CLIENT
+trigger:
+  indicator: "CORS policy"
+  context: "access-control-allow-origin header observed on a live endpoint"
+technique: "Active CORS probe on the recorded URL: baseline, canary-origin GET, preflight OPTIONS and null-origin GET (4 requests, no redirect follow). confirmed = the canary origin (or 'null') is reflected together with Access-Control-Allow-Credentials: true."
+tool_hint: "built-in cors-live-probe check from the matching report page (url prefilled from the CORS finding)"
+confidence: medium
+severity: medium
+auto_try: false
+requires_second_confirmation: false
+source: "manual"
+notes: "A-21: live-target companion to the fixture-only policy_suite CORS oracle. The canary origin is a .invalid name used as a header value only — it is never contacted. Suggestion-stage only."

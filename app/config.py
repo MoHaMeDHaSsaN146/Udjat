@@ -16,6 +16,8 @@ WATCHLIST_DIR = ROOT / "watchlist"
 WORDLISTS_DIR = ROOT / "wordlists"
 # 17.6: runtime state that is never committed (adapter snapshots, live notes).
 DATA_DIR = ROOT / "data"
+# Lookup-only root: does not install tools or change PATH.
+TOOLS_ROOT = Path(os.environ.get("UDJAT_TOOLS_ROOT") or Path.home() / "tools").expanduser()
 
 for _d in (PROJECTS_DIR, PLAYBOOKS_DIR, WATCHLIST_DIR, WORDLISTS_DIR, DATA_DIR):
     _d.mkdir(parents=True, exist_ok=True)

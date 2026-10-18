@@ -109,3 +109,14 @@ python scripts/check.py
 The check command rejects stale generated docs, runs the regression suite with local fixtures and compiles every Jinja template. Tests disable scheduling and use temporary project databases in `.test-work`; they do not scan remote targets. Every AI/code change must update the architecture guide if needed, update `PROGRESS.md`, regenerate indexes and run checks. Documentation updates are tied to code changes, not a background timer.
 
 Adapters for external tools are not certified by mocked tests. Verify installed versions and behavior on a local or explicitly authorized lab before relying on a production engagement. The current verification did not run hakrawler, katana, ffuf, nuclei, gato or noseyparker binaries.
+
+
+## Local tool diagnostics and STEP8 workflows
+
+`python -m app.cli --doctor` probes installed tool help using each registered contract's exact arguments (including hakoriginfinder `-help`). It sends no target requests, records local help snapshots, and returns a nonzero exit status when tools are missing or incompatible. It does not certify live compatibility. Run it from your Udjat environment on Kali as well.
+
+Set `UDJAT_TOOLS_ROOT="$HOME/Desktop/Tools"` before starting the application to change the smuggler fallback lookup and install hints. PATH takes priority; the default remains `~/tools`. This variable does not install tools or modify PATH. Adapter disable decisions persist in ignored `data/adapter_disabled.sqlite3`; a safe contract preflight clears that adapter, while corrupted state blocks registered adapters until repaired.
+
+Remote browser WebSockets use an HttpOnly, SameSite=Strict WS-only credential derived from the access token; HTTPS responses add Secure. `UDJAT_REQUIRE_ORIGIN=1` rejects missing Origin on write requests and WebSockets. The default remains terminal-client friendly; cross-origin requests are refused in both modes. Repeated bad authentication is limited per peer, in memory. Proxy deployments must preserve the intended scheme and client identity.
+
+The session invalidation check needs distinct old/new cookies and an operator-created private `protected_marker`. It compares anonymous, fresh and old sessions (three GETs) after you perform the account change. HTTP 200 alone is not evidence of session validity. Price reflection stays an inconclusive candidate until independently verified; no checkout or account mutation is performed. For SPA authentication, use the passive HAR import on the sessions page.

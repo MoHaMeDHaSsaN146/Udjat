@@ -24,6 +24,7 @@ Matcher design (deliberately simple, works for future operator playbooks too):
 
 from __future__ import annotations
 
+import json
 import logging
 import os
 import re
@@ -53,6 +54,13 @@ PRIOR_ALPHA = 1
 PRIOR_BETA = 1
 SUCCESS_CONFIRMS_FOR_TRUSTED = 3
 REJECTS_FOR_EXCLUDE_PROMPT = 3
+# A-23: a prior may FILTER only after this many executions (ordering is
+# allowed earlier); 0/1 not_found from a WAF misread must not hide a
+# correct playbook.
+PRIOR_MIN_EXECUTIONS = 2
+# A-28: KEV/EPSS ordering-only multiplier — bounded, never admits anything
+# below SUGGEST_THRESHOLD and never changes the reported score.
+EXPLOIT_BOOST_MAX = 1.5
 _TIER_RANK = {"draft": 0, "tested": 1, "trusted": 2}
 _VERDICT_RE = re.compile(r"verdict=(confirmed|not_found|inconclusive|error)")
 
@@ -131,6 +139,10 @@ class Playbook(BaseModel):
     verification: Optional[Verification] = None
     references: list[str] = []
     tier: Literal["draft", "tested", "trusted"] = "tested"
+    # A-24: declared short tokens ("s3", "db", "ci", "ip") that the global
+    # 3-char tokenizer floor would drop. Weighted like indicator keywords;
+    # the floor stays untouched for free-text trigger writing.
+    keywords: list[str] = []
 
     @field_validator("id")
     @classmethod
@@ -172,6 +184,27 @@ class Playbook(BaseModel):
             if parts.scheme not in ("http", "https") or not parts.hostname:
                 raise ValueError(f"reference must be absolute http(s): {ref!r}")
         return v
+
+    @field_validator("keywords")
+    @classmethod
+    def _declared_keywords(cls, v: list[str]) -> list[str]:
+        """Operator-declared tokens: lowercase, 1-40 chars, token charset.
+
+        This is the A-24 escape hatch for tokens shorter than the free-text
+        tokenizer floor (len>=3) — deliberately explicit, never implicit.
+        """
+        cleaned: list[str] = []
+        for entry in v:
+            tok = str(entry or "").strip().lower()
+            if not tok:
+                continue
+            if not re.fullmatch(r"[a-z0-9][a-z0-9._-]{0,39}", tok):
+                raise ValueError(f"bad declared keyword {entry!r}")
+            if tok not in cleaned:
+                cleaned.append(tok)
+        if len(cleaned) > 20:
+            raise ValueError(f"at most 20 declared keywords, got {len(cleaned)}")
+        return cleaned
 
     @field_validator("exclude")
     @classmethod
@@ -447,6 +480,9 @@ def exclude_prompt_for(project: Project, match: dict) -> str | None:
 
 def match_score(playbook: Playbook, finding: dict) -> tuple[float, list[str]]:
     ind_kws = keywords_of(playbook.trigger.indicator)
+    for tok in playbook.keywords:
+        if tok not in ind_kws:
+            ind_kws.append(tok)
     ctx_kws = keywords_of(playbook.trigger.context)
     if not ind_kws and not ctx_kws:
         return 0.0, []
@@ -583,24 +619,39 @@ def match_all(
     playbooks: list[Playbook], findings: list[dict],
     tech_map: dict[str, list[str]] | None = None,
     stats: dict[tuple[str, str], dict] | None = None,
+    boosts: dict[str, tuple[float, str]] | None = None,
+    forced: set[tuple[str, str]] | None = None,
 ) -> list[Suggestion]:
     """Match with optional per-host tech (applies_to) and priors (16.2).
 
-    tech_map=None preserves legacy behavior exactly (unknown tech for all
-    — harmless today since no shipped playbook declares applies_to).
-    stats=None (or rows without executions) keeps scores identical to
-    match_score (neutral prior 1.0). Rank: tier desc, effective desc —
+    tech_map=None preserves legacy behavior exactly (unknown tech for all —
+    harmless today since every shipped applies_to is explicit).
+    stats=None (or rows below the A-23 execution gate) keeps scores
+    identical to match_score (neutral prior 1.0).
+    boosts: hostname -> (multiplier, note); A-28 ordering ONLY — the
+    reported score never changes and the threshold filter runs first.
+    forced: (playbook_id, kind) pairs already operator-approved on this
+    project (A-23 force-list) — bypass the keyword gate and prior filter.
+    Rank: tier desc, then A-29 order key (prior x dismiss x boost) desc —
     tier NEVER hides, only orders (Hard Rules).
 
     16.4: each finding's token sets AND each playbook's keyword lists are
     computed ONCE here (not once per comparison) — the >10k-library path.
+    A-24 declared `keywords:` ride the indicator bucket (explicit short
+    tokens); A-31: offline.miners keyword dicts stay OUT of matching by
+    design — kind/value/endpoint_path/category (plus raw_json at 0.25).
     """
     pbkws: list[tuple] = []
     for pb in playbooks:
         ind_kws = keywords_of(pb.trigger.indicator)
+        for tok in pb.keywords:
+            if tok not in ind_kws:
+                ind_kws.append(tok)
         ctx_kws = keywords_of(pb.trigger.context)
         if ind_kws or ctx_kws:
             pbkws.append((pb, ind_kws, ctx_kws))
+    forced = forced or set()
+    boosts = boosts or {}
     scored_all: list[tuple[int, float, Suggestion, Playbook]] = []
     for f in findings:
         host = str(f.get("hostname", "")).lower()
@@ -610,22 +661,36 @@ def match_all(
         tech = tech_map.get(lookup, []) if tech_map is not None else None
         main_tokens = _main_tokens(f)
         json_tokens = set(_TOKEN_RE.findall(str(f.get("raw_json") or "").lower()))
+        boost, boost_note = boosts.get(host, (1.0, ""))
         for pb, ind_kws, ctx_kws in pbkws:
+            # Safety suppression (applies_to / exclude) is NEVER bypassed by
+            # the force-list — only the keyword threshold and the prior.
+            if _suppressed_tok(pb, kind, tech, main_tokens):
+                continue
+            force = (pb.id, kind) in forced
             score, matched = _score_with(pb, kind, tech, ind_kws, ctx_kws,
                                          main_tokens, json_tokens)
-            if score < SUGGEST_THRESHOLD:
+            if score < SUGGEST_THRESHOLD and not force:
                 continue
-            prior, prior_note = _prior_for(stats, pb.id, f.get("kind", ""), tech, service_id)
+            prior, prior_note = _prior_for(stats, pb.id, kind, tech, service_id)
             effective = score * prior
-            if effective < SUGGEST_THRESHOLD:
+            if effective < SUGGEST_THRESHOLD and not force:
+                log.debug("suppressed by prior: %s on %s kind=%s "
+                          "(score %.2f x prior %.2f)", pb.id, host, kind,
+                          score, prior)
                 continue
+            dismiss, dismiss_note = _dismiss_factor(
+                stats, pb.id, kind, tech, service_id)
+            order = effective * dismiss * boost
+            prefix = "force-listed (operator-approved here); " if force else ""
             reason = (
-                f"matched {len(matched)} keyword(s) "
+                f"{prefix}matched {len(matched)} keyword(s) "
                 f"[{', '.join(matched)}] (score {score:.2f}"
-                f" x prior {prior:.2f}{prior_note} = {effective:.2f})"
+                f" x prior {prior:.2f}{prior_note}{dismiss_note}{boost_note}"
+                f" = {order:.2f})"
             )
             tier = effective_tier(pb.tier, (stats or {}).get((pb.id, "overall")))
-            scored_all.append((_TIER_RANK[tier], effective, Suggestion(
+            scored_all.append((_TIER_RANK[tier], order, Suggestion(
                 finding_id=int(f["id"]), service_id=service_id,
                 hostname=str(f.get("hostname", "")),
                 finding_value=str(f.get("value", "")),
@@ -640,25 +705,115 @@ def match_all(
     return [s for _, _, s, _ in scored_all]
 
 
-def _prior_for(stats: dict[tuple[str, str], dict] | None, playbook_id: str,
-               kind: str, tech: list[str] | None, service_id=None) -> tuple[float, str]:
-    """(prior, note). Tech-specific row wins, else overall, else neutral."""
+def _stat_row(stats: dict[tuple[str, str], dict] | None, playbook_id: str,
+              kind: str, tech: list[str] | None, service_id=None
+              ) -> tuple[dict | None, str]:
+    """Most specific stat row with any signal (executions or dismissals)."""
     if not stats:
-        return 1.0, ""
+        return None, ""
     key = tech_key(kind, tech or [])
     if service_id is not None:
-        row=stats.get((playbook_id,f"service:{service_id}:{key}"))
-        if row and row.get("executed",0)>0:
-            return success_prior(row["confirmed"],row["executed"]), f" [service {service_id} {key}]"
+        row = stats.get((playbook_id, f"service:{service_id}:{key}"))
+        if row and row.get("executed", 0) + row.get("rejected", 0) > 0:
+            return row, f" [service {service_id} {key}]"
     row = stats.get((playbook_id, key))
-    if row and row.get("executed", 0) > 0:
-        prior = success_prior(row["confirmed"], row["executed"])
-        return prior, f" [{key} {row['confirmed']}/{row['executed']}]"
+    if row and row.get("executed", 0) + row.get("rejected", 0) > 0:
+        return row, f" [{key}]"
     row = stats.get((playbook_id, "overall"))
-    if row and row.get("executed", 0) > 0:
-        prior = success_prior(row["confirmed"], row["executed"])
-        return prior, f" [overall {row['confirmed']}/{row['executed']}]"
-    return 1.0, ""
+    if row and row.get("executed", 0) + row.get("rejected", 0) > 0:
+        return row, " [overall]"
+    return None, ""
+
+
+def _prior_for(stats: dict[tuple[str, str], dict] | None, playbook_id: str,
+               kind: str, tech: list[str] | None, service_id=None) -> tuple[float, str]:
+    """(prior, note). Tech-specific row wins, else overall, else neutral.
+
+    A-23 execution gate: a prior may FILTER only once the row has at least
+    PRIOR_MIN_EXECUTIONS executions. One not_found (e.g. a WAF 403 read as
+    "not vulnerable") must not hide a correct playbook.
+    """
+    row, note = _stat_row(stats, playbook_id, kind, tech, service_id)
+    if not row:
+        return 1.0, ""
+    executed = int(row.get("executed", 0) or 0)
+    confirmed = int(row.get("confirmed", 0) or 0)
+    if executed < PRIOR_MIN_EXECUTIONS:
+        return 1.0, (f"{note} ({confirmed}/{executed} — below the "
+                     f"{PRIOR_MIN_EXECUTIONS}-execution gate)")
+    return success_prior(confirmed, executed), f"{note} {confirmed}/{executed}"
+
+
+def _dismiss_factor(stats: dict[tuple[str, str], dict] | None,
+                    playbook_id: str, kind: str, tech: list[str] | None,
+                    service_id=None) -> tuple[float, str]:
+    """A-29: operator dismissals downweight ORDERING only (never the score,
+    never the threshold). Beta-style factor with rejections as failures."""
+    row, note = _stat_row(stats, playbook_id, kind, tech, service_id)
+    if not row:
+        return 1.0, ""
+    rejected = int(row.get("rejected", 0) or 0)
+    if rejected <= 0:
+        return 1.0, ""
+    confirmed = int(row.get("confirmed", 0) or 0)
+    factor = ((confirmed + PRIOR_ALPHA)
+              / (confirmed + rejected + PRIOR_ALPHA + PRIOR_BETA))
+    return factor, f" x dismiss {factor:.2f}{note} ({rejected} rejected)"
+
+
+def exploit_ordering_boost(project_name: str, software_names,
+                           watchlist_path: Path | None = None
+                           ) -> tuple[float, str]:
+    """A-28: KEV / EPSS ordering-only boost, bounded by EXPLOIT_BOOST_MAX.
+
+    Reads the global watchlist for THIS project's software names; any
+    unacknowledged KEV alert → the cap, else 1 + 0.5*EPSS. No data or any
+    error → neutral 1.0. This never changes a score and never admits a
+    suggestion below SUGGEST_THRESHOLD (filter runs before ordering).
+    """
+    names = sorted({str(n or "").strip().lower()
+                    for n in (software_names or []) if str(n or "").strip()})
+    if not names or not str(project_name or "").strip():
+        return 1.0, ""
+    try:
+        from app.watchlist import store
+
+        signal = store.software_exploit_signal(project_name, names,
+                                               db_path=watchlist_path)
+    except (ImportError, OSError, ValueError) as exc:
+        log.debug("watchlist boost unavailable: %s", exc)
+        return 1.0, ""
+    if signal.get("kev"):
+        return EXPLOIT_BOOST_MAX, f" [KEV ordering x{EXPLOIT_BOOST_MAX:.2f}]"
+    epss = float(signal.get("epss") or 0.0)
+    if epss <= 0:
+        return 1.0, ""
+    boost = min(EXPLOIT_BOOST_MAX,
+                1.0 + (EXPLOIT_BOOST_MAX - 1.0) * min(epss, 1.0))
+    return boost, f" [EPSS {epss:.2f} ordering x{boost:.2f}]"
+
+
+def _suggestion_endpoint_key(finding: dict) -> tuple[str, str, str, str]:
+    """GLM 5.4 canonical key: (scheme, host, lower(path-without-query), param).
+
+    endpoint_path keeps case and query variants, so one collector run can
+    match the same real endpoint repeatedly under distinct raw paths; this
+    key folds those into one suggestion slot without touching displayed
+    values. Empty-host keys are ignored by the caller (unrelated findings).
+    """
+    raw: dict = {}
+    try:
+        raw = json.loads(finding.get("raw_json") or "{}")
+    except (ValueError, TypeError):
+        raw = {}
+    if not isinstance(raw, dict):
+        raw = {}
+    host = str(raw.get("host") or finding.get("hostname") or "").lower()
+    path = str(raw.get("path") or finding.get("endpoint_path") or "")
+    path = path.split("?", 1)[0].lower()
+    param = str(raw.get("param") or "").strip().lower()
+    scheme = str(raw.get("scheme") or "").lower()
+    return (scheme, host, path, param)
 
 
 def match_and_record(
@@ -669,13 +824,25 @@ def match_and_record(
     if not playbooks:
         return []
     findings = db.get_scan_findings(project.db_path, scan_id)
+    by_id = {f.get("id"): f for f in findings}
     tech_map = service_tech_map(project.db_path, findings)
     try:
         stats = db.get_all_playbook_stats(project.db_path)
     except (OSError, ValueError):
         stats = {}
-    suggestions = match_all(playbooks, findings, tech_map, stats)
+    try:
+        forced = db.approved_playbook_kinds(project.db_path)
+    except (OSError, ValueError):
+        forced = set()
+    boosts: dict[str, tuple[float, str]] = {}
+    for host, names in tech_map.items():
+        if host.startswith("service:") or not names:
+            continue
+        boosts[host] = exploit_ordering_boost(project.name, names)
+    suggestions = match_all(playbooks, findings, tech_map, stats,
+                            boosts=boosts, forced=forced)
     seen: set[tuple[int, str]] = set()
+    seen_canonical: set[tuple[str, tuple[str, str, str, str]]] = set()
     recorded = 0
     kept: list[Suggestion] = []
     for s in suggestions:
@@ -683,6 +850,18 @@ def match_and_record(
         if key in seen:
             continue
         seen.add(key)
+        # A-26 canonical dedup (GLM 5.4): the best-scored match for one real
+        # endpoint (scheme+host+lower(path)+param) wins; path/case/query
+        # variants of the same endpoint do not re-enter the review queue.
+        # Suggestions are score-ordered, so the first hit is the strongest.
+        canon = _suggestion_endpoint_key(by_id.get(s.finding_id, {}))
+        if canon[1] and canon[2]:  # host + recorded path — a real endpoint
+            dedup_key = (s.playbook_id, canon)
+            if dedup_key in seen_canonical:
+                log.info("dedup: skipping %s on %s (canonical endpoint already "
+                         "suggested this run)", s.playbook_id, s.hostname)
+                continue
+            seen_canonical.add(dedup_key)
         # 16.2 dedup: a prior confirmed/not_found execution on unchanged
         # tech already answered this — do not re-suggest it.
         if _deduped(project, s.hostname, s.playbook_id,s.service_id):
@@ -700,7 +879,7 @@ def match_and_record(
             recorded += 1
             if not is_new:
                 continue  # repeat run: row already there, do not recount
-            finding = next((f for f in findings if f.get("id") == s.finding_id), {})
+            finding = by_id.get(s.finding_id, {})
             record_suggested(project.db_path, s.playbook_id,
                              finding.get("kind", ""),
                              tech_map.get(f"service:{s.service_id}" if s.service_id is not None else s.hostname.lower(), []))

@@ -11,6 +11,7 @@ import threading
 import unittest
 import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 from unittest.mock import patch
 
 os.environ["UDJAT_DISABLE_SCHEDULER"] = "1"
@@ -266,9 +267,16 @@ class Test142InpvalChecks(ProjectCase):
                                                            "appear to be injectable", "", None)):
                 self.assertEqual(checks.check_sqlmap_injection(
                     self._finding(), base, self.project).verdict, "not_found")
-            with patch.object(_shell, "run", return_value=_missing("sqlmap")):
-                self.assertEqual(checks.check_sqlmap_injection(
-                    self._finding(), base, self.project).verdict, "error")
+            # A-19: a missing binary now falls back to the bounded in-house
+            # probe instead of dead-ending in "not installed" (the budget
+            # gate can block sqlmap entirely, making this the only path).
+            with patch.object(_shell, "run", return_value=_missing("sqlmap")), \
+                    patch.object(checks, "_http",
+                                 return_value=(200, {}, "plain page")):
+                fallback = checks.check_sqlmap_injection(
+                    self._finding(), base, self.project)
+            self.assertEqual(fallback.verdict, "not_found")
+            self.assertIn("in-house", fallback.summary)
             with patch.object(_shell, "run",
                               return_value=ShellResult(124, "", "", True)):
                 self.assertEqual(checks.check_sqlmap_injection(
@@ -481,6 +489,214 @@ class Test142InpvalChecks(ProjectCase):
             out = ctx._check(mid)
         self.assertEqual(out["status"], "operator_input_required")
         self.assertIn("/approve", out["url"])
+
+
+class Test142InputWhitelist(ProjectCase):
+    """A-32: unknown input keys fail loudly instead of being silently ignored."""
+
+    def _match(self, playbook_id, status="suggested"):
+        from app import checks as _c
+        sid = db.create_scan(self.project.db_path)
+        hid = db.upsert_host(self.project.db_path, "example.test", "example.test", sid)
+        fid = db.add_finding(self.project.db_path, sid, hid, None,
+                             "INPVAL", "endpoint", "example.test/s", "{}")
+        return db.add_match(self.project.db_path, fid, playbook_id, status)
+
+    def _finding(self):
+        return {"hostname": "example.test", "endpoint_path": "/s",
+                "category": "INPVAL", "kind": "endpoint",
+                "value": "example.test/s", "raw_json": "{}"}
+
+    def test_typo_cookie_key_is_refused_and_nothing_runs(self):
+        from app import checks
+        from app.collectors import _shell
+        mid = self._match("sqlmap-injection-probe")
+        with runtime.run_context(self.project), \
+                patch.object(checks, "fetch_form_state", return_value=({}, {})), \
+                patch.object(_shell, "run",
+                             side_effect=AssertionError("tool must not run")):
+            result = checks.run_check(
+                self.project, mid, "sqlmap-injection-probe", self._finding(),
+                {"url": "http://example.test/s", "param": "id", "confirm": "on",
+                 "cookies_a": "PHPSESSID=x"},
+                "tester")
+        self.assertEqual(result.verdict, "error")
+        self.assertIn("unknown input field", result.summary)
+        self.assertIn("cookies_a", result.summary)
+
+    def test_runner_owned_keys_stay_accepted(self):
+        from app import checks
+        self.assertIsNone(checks._validate_inputs(
+            "sqlmap-injection-probe",
+            {"url": "http://example.test/s", "param": "id", "confirm": "on",
+             "preview_digest": "d", "approved_by": "operator"}))
+        self.assertIsNone(checks._validate_inputs("http-methods-xst", {}))
+
+    def test_empty_optional_values_do_not_trip_the_whitelist(self):
+        from app import checks
+        from app.collectors import _shell
+        mid = self._match("sqlmap-injection-probe")
+        with runtime.run_context(self.project), \
+                patch.object(checks, "fetch_form_state", return_value=({}, {})), \
+                patch.object(_shell, "run",
+                             return_value=ShellResult(0, "not injectable", "", None)):
+            result = checks.run_check(
+                self.project, mid, "sqlmap-injection-probe", self._finding(),
+                {"url": "http://example.test/s", "param": "id", "confirm": "on",
+                 "cookie": "", "preview_digest": ""},
+                "tester")
+        self.assertEqual(result.verdict, "not_found")
+
+
+class Test142BudgetGateSurfacing(ProjectCase):
+    """A-42: gate refusals (126) surface as crisp errors, never fall through
+    to decide()'s misleading inconclusive; acceptance admits only the
+    bounded shape; the approve form is the acceptance carrier."""
+
+    def _match(self, playbook_id, status="suggested"):
+        sid = db.create_scan(self.project.db_path)
+        hid = db.upsert_host(self.project.db_path, "example.test", "example.test", sid)
+        fid = db.add_finding(self.project.db_path, sid, hid, None,
+                             "INPVAL", "endpoint", "example.test/s", "{}")
+        return db.add_match(self.project.db_path, fid, playbook_id, status)
+
+    def _finding(self):
+        return {"hostname": "example.test", "endpoint_path": "/s",
+                "category": "INPVAL", "kind": "endpoint",
+                "value": "example.test/s", "raw_json": "{}"}
+
+    # A-19 note: sqlmap/dalfox now fall back to their bounded in-house probes
+    # when the gate refuses the binary, so the A-42 surfacing contract is
+    # exercised on commix (no in-house fallback — the refusal must surface).
+    def test_budget_blocked_surfaces_as_error_not_inconclusive(self):
+        from app import checks
+        from app.collectors import _shell
+        mid = self._match("command-injection-probe")
+        with runtime.run_context(self.project), \
+                patch.object(checks, "fetch_form_state", return_value=({}, {})), \
+                patch.object(_shell, "run", return_value=ShellResult(
+                    126, "", "BUDGET BLOCKED: adapter has no enforceable shared "
+                             "per-request transport; coverage incomplete", None)):
+            result = checks.run_check(
+                self.project, mid, "command-injection-probe", self._finding(),
+                {"url": "http://example.test/s", "param": "id", "confirm": "on"},
+                "tester")
+        self.assertEqual(result.verdict, "error")
+        self.assertIn("did not run", result.summary)
+        self.assertIn("BUDGET BLOCKED", result.summary)
+
+    def test_adapter_contract_refusal_surfaces_too(self):
+        from app import checks
+        from app.collectors import _shell
+        mid = self._match("command-injection-probe")
+        with runtime.run_context(self.project), \
+                patch.object(checks, "fetch_form_state", return_value=({}, {})), \
+                patch.object(_shell, "run", return_value=ShellResult(
+                    126, "", "ADAPTER CONTRACT: commix disabled — its help probe "
+                             "failed identity/required-flag checks; coverage degraded",
+                    None)):
+            result = checks.run_check(
+                self.project, mid, "command-injection-probe", self._finding(),
+                {"url": "http://example.test/s", "param": "id", "confirm": "on"},
+                "tester")
+        self.assertEqual(result.verdict, "error")
+        self.assertIn("ADAPTER CONTRACT", result.summary)
+
+    def test_gate_composition_end_to_end(self):
+        from app import adapters
+        from app.collectors import _shell
+        snap = patch.object(adapters, "snapshot_path",
+                            return_value=self.root / "adapter_snapshots.json")
+        snap.start()
+        self.addCleanup(snap.stop)
+        cmd = ["sqlmap", "-u", "http://example.test/s?id=1", "-p", "id",
+               "--batch", "--level=1", "--risk=1", "--threads=1"]
+        with patch.object(_shell, "which", return_value=None):
+            blocked = _shell.run(cmd)
+            adapters.record_live_acceptance(["sqlmap"],
+                                            "DVWA low local 2026-10-17 bounded pass")
+            admitted = _shell.run(cmd)
+        self.assertEqual(blocked.returncode, 126)
+        self.assertTrue(blocked.stderr.startswith("BUDGET BLOCKED:"))
+        self.assertTrue(admitted.missing_binary)
+
+    def test_approve_form_records_live_acceptance_and_requires_note(self):
+        from app import adapters, checks, web
+        from app.collectors import _shell
+        from fastapi.testclient import TestClient
+        snap = patch.object(adapters, "snapshot_path",
+                            return_value=self.root / "adapter_snapshots.json")
+        snap.start()
+        self.addCleanup(snap.stop)
+        mid_ok = self._match("sqlmap-injection-probe")
+        mid_bad = self._match("sqlmap-injection-probe")
+        client = TestClient(web.app, base_url="http://localhost",
+                            client=("127.0.0.1", 50007), follow_redirects=False)
+        data = {"approved_by": "tester", "url": "http://example.test/s?id=1",
+                "param": "id", "confirm": "on", "live_acceptance": "on",
+                "live_acceptance_note": "DVWA low local 2026-10-17, bounded BEU pass"}
+        with runtime.run_context(self.project), \
+                patch.object(web, "get_project_or_404", return_value=self.project), \
+                patch.object(checks, "fetch_form_state", return_value=({}, {})), \
+                patch.object(_shell, "run",
+                             return_value=ShellResult(0, "not injectable", "", None)):
+            page = client.get(f"/projects/x/suggestions/{mid_ok}/approve")
+            ok = client.post(f"/projects/x/suggestions/{mid_ok}/approve", data=data)
+            bad = client.post(f"/projects/x/suggestions/{mid_bad}/approve",
+                              data={**data, "live_acceptance_note": ""})
+        self.assertIn("Record live acceptance", page.text)
+        self.assertEqual(ok.status_code, 200)
+        self.assertTrue(adapters.live_verified("sqlmap"))
+        self.assertEqual(bad.status_code, 400)
+
+
+class Test142Prefill(ProjectCase):
+    """A-26: approve-form prefill from the finding's own raw_json (zero traffic)."""
+
+    SQLMAP = "sqlmap-injection-probe"
+
+    def _discovered(self):
+        sid = db.create_scan(self.project.db_path)
+        hid = db.upsert_host(self.project.db_path, "example.test", "example.test", sid)
+        raw = json.dumps({"host": "example.test", "path": "/s", "param": "id",
+                          "source": "param_discovery"})
+        fid = db.add_finding(self.project.db_path, sid, hid, None, "INFO",
+                             "discovered_param", "example.test/s ? id", raw)
+        return db.add_match(self.project.db_path, fid, self.SQLMAP, "suggested")
+
+    def test_url_and_param_prefilled_from_discovered_param(self):
+        from app import checks
+        finding = {"hostname": "example.test", "endpoint_path": "/s",
+                   "raw_json": json.dumps({"host": "example.test", "path": "/s",
+                                           "param": "id"})}
+        by = {f.name: f for f in checks.prefill_fields(
+            finding, checks.needs_input(self.SQLMAP))}
+        self.assertEqual(by["url"].default, "https://example.test/s?id=")
+        self.assertEqual(by["param"].default, "id")
+        self.assertTrue(by["confirm"].required)
+        self.assertEqual(by["confirm"].default, "")
+
+    def test_existing_defaults_and_empty_context_untouched(self):
+        from app import checks
+        fields = [checks.InputField("url", "URL", default="https://keep/"),
+                  checks.InputField("param", "Param", default="keep")]
+        out = checks.prefill_fields({"hostname": "h", "raw_json": "not json"}, fields)
+        self.assertEqual([f.default for f in out], ["https://keep/", "keep"])
+        out2 = checks.prefill_fields({"hostname": "", "endpoint_path": None,
+                                      "raw_json": "{}"}, fields)
+        self.assertEqual([f.default for f in out2], ["https://keep/", "keep"])
+
+    def test_approve_form_renders_prefill(self):
+        from app import web
+        from fastapi.testclient import TestClient
+        mid = self._discovered()
+        client = TestClient(web.app, base_url="http://localhost",
+                            client=("127.0.0.1", 50008), follow_redirects=False)
+        with patch.object(web, "get_project_or_404", return_value=self.project):
+            page = client.get(f"/projects/x/suggestions/{mid}/approve")
+        self.assertEqual(page.status_code, 200)
+        self.assertIn('value="https://example.test/s?id="', page.text)
+        self.assertIn('value="id"', page.text)
 
 
 class Test143WildcardDepth(ProjectCase):
@@ -1320,7 +1536,7 @@ class Test148CsrfJar(ProjectCase):
                     return
                 if self.path == "/otp":
                     self._reply(200, "wrong code, try again")
-                elif self.path == "/login":
+                elif urllib.parse.urlsplit(self.path).path == "/login":
                     self._reply(302, "", cookie="sid=sess-2; Path=/",
                                 location="/home")
                 elif self.path == "/spray":
@@ -1684,6 +1900,10 @@ class TestToolCookieCarriage(ProjectCase):
 
         def fake(cmd, timeout=None):
             seen["cmd"] = list(cmd)
+            if "-r" in cmd:
+                path = cmd[cmd.index("-r") + 1]
+                seen["request"] = Path(path).read_text(encoding="utf-8")
+                seen["request_path"] = path
             return ShellResult(0, "checked... appears to be injectable (delay)",
                                "", None)
 
@@ -1694,22 +1914,28 @@ class TestToolCookieCarriage(ProjectCase):
             result = func(self._finding(),
                           {"url": url, "param": param, "confirm": "on"},
                           self.project)
-        return result, seen.get("cmd", [])
+        return result, seen
 
     def test_sqlmap_sends_cookie(self):
         from app import checks
-        result, cmd = self._run_cmd(checks.check_sqlmap_injection,
-                                    "http://example.test/s?id=1", "id")
-        self.assertIn("--cookie", cmd)
-        self.assertIn("sid=sess-1", " ".join(cmd))
-        self.assertIn("csrftoken=ct-9", " ".join(cmd))
+        self.addCleanup(lambda: None)
+        result, seen = self._run_cmd(checks.check_sqlmap_injection,
+                                     "http://example.test/s?id=1", "id")
+        cmd = seen["cmd"]
+        # A-11: cookies ride the -r request file, never the argv.
+        self.assertIn("-r", cmd)
+        self.assertNotIn("--cookie", cmd)
+        self.assertIn("Cookie: sid=sess-1; csrftoken=ct-9", seen["request"])
+        self.assertNotIn("sess-1", " ".join(cmd))
+        self.assertFalse(Path(seen["request_path"]).exists())
         self.assertNotIn("sess-1", result.evidence)
         self.assertIn("cookies=[csrftoken,sid]", result.evidence)
 
     def test_dalfox_sends_cookie(self):
         from app import checks
-        _, cmd = self._run_cmd(checks.check_dalfox_xss,
-                               "http://example.test/s?q=1", "q")
+        _, seen = self._run_cmd(checks.check_dalfox_xss,
+                                "http://example.test/s?q=1", "q")
+        cmd = seen["cmd"]
         self.assertIn("--cookies", cmd)
         self.assertNotIn("--cookie", cmd)
         self.assertIn("sid=sess-1", " ".join(cmd))
@@ -1768,8 +1994,9 @@ class TestToolCookieCarriage(ProjectCase):
 
     def test_commix_sends_cookie(self):
         from app import checks
-        _, cmd = self._run_cmd(checks.check_commix_injection,
-                               "http://example.test/ping", "host")
+        _, seen = self._run_cmd(checks.check_commix_injection,
+                                "http://example.test/ping", "host")
+        cmd = seen["cmd"]
         self.assertIn("--cookie", cmd)
         self.assertIn("sid=sess-1", " ".join(cmd))
         self.assertIn("--technique=rt", cmd)
@@ -1831,6 +2058,9 @@ class TestOperatorCookieInputs(ProjectCase):
 
         def fake(cmd, timeout=None):
             seen["cmd"] = list(cmd)
+            if "-r" in cmd:
+                seen["request"] = Path(
+                    cmd[cmd.index("-r") + 1]).read_text(encoding="utf-8")
             return ShellResult(0, "Parameter 'id' is 'Generic UNION query' "
                                    "injectable", "", None)
 
@@ -1847,8 +2077,11 @@ class TestOperatorCookieInputs(ProjectCase):
                  "cookie": "PHPSESSID=abc123; security=low", "confirm": "on"},
                 self.project)
         self.assertEqual(result.verdict, "confirmed")
-        self.assertIn("--cookie", seen["cmd"])
-        self.assertIn("PHPSESSID=abc123; security=low", " ".join(seen["cmd"]))
+        # A-11: operator cookie also rides the -r file, not the argv.
+        self.assertNotIn("--cookie", seen["cmd"])
+        self.assertNotIn("abc123", " ".join(seen["cmd"]))
+        self.assertIn("Cookie: PHPSESSID=abc123; security=low",
+                      seen["request"])
         self.assertIn("cookies=[operator:PHPSESSID,security]", result.evidence)
         self.assertNotIn("abc123", result.evidence)
 

@@ -1,0 +1,13 @@
+id: xxe-oob-probe
+category: INPVAL
+trigger:
+  indicator: "XML input endpoint (soap, xml, sitemap, import) parsed server-side"
+  context: "any XML parser processing operator-visible input"
+technique: "POST a marker XML body whose external DTD points at a unique OAST callback; confirmed only via a correlated OAST event. No file-read payloads are ever sent."
+tool_hint: "built-in xxe-oob-probe check from the matching report page, with an active OAST session"
+confidence: medium
+severity: high
+auto_try: false
+requires_second_confirmation: false
+source: "manual"
+notes: "Fully double-gated: approval + in-check oob_confirm; external-DTD OOB confirmation only."

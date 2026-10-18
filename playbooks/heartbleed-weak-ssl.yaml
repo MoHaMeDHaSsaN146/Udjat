@@ -5,6 +5,8 @@ trigger:
   context: "any TLS endpoint"
 technique: "Run nmap's ssl-enum-ciphers to grade supported cipher suites/protocol versions, and separately check for Heartbleed (CVE-2014-0160) on hosts reporting OpenSSL 1.0.1 through 1.0.1f"
 tool_hint: "nmap --script ssl-enum-ciphers -p 443 <target>"
+applies_to:
+  kind: ["live_host"]
 confidence: high
 severity: critical
 auto_try: false

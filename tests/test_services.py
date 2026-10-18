@@ -78,10 +78,14 @@ class ServiceIdentityTests(ProjectCase):
         self.assertEqual((overall['executed'],overall['confirmed']),(1,1))
         stats=db.get_all_playbook_stats(self.project.db_path)
         prior,note=pe._prior_for(stats,'probe','endpoint',['nginx'],sid)
-        self.assertEqual(prior,2/3)
+        self.assertEqual(prior,1.0)  # A-23: one unique execution is below the gate.
+        self.assertIn('execution gate',note)
         self.assertIn('service',note)
         self.assertEqual(pe.effective_tier('draft',overall),'tested')
         services.record_execution(self.project.db_path,'new-event','probe',sid,key,'confirmed')
+        prior,note=pe._prior_for(db.get_all_playbook_stats(self.project.db_path),'probe','endpoint',['nginx'],sid)
+        self.assertEqual(prior,3/4)  # Two distinct events enable the service prior.
+        self.assertNotIn('execution gate',note)
         services.record_execution(self.project.db_path,'third-event','probe',sid,key,'confirmed')
         self.assertEqual(pe.effective_tier('draft',db.get_playbook_stats(self.project.db_path,'probe')['overall']),'trusted')
 

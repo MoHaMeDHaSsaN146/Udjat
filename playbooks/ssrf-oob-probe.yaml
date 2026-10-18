@@ -1,0 +1,13 @@
+id: ssrf-oob-probe
+category: INPVAL
+trigger:
+  indicator: "URL-fetch parameter (url, redirect, next, callback, webhook, host) consumed server-side"
+  context: "any server-side fetch of an operator-controllable URL"
+technique: "Baseline GET vs a reserved .invalid canary injected through the parameter (reflection approximation, zero external traffic); with an operator-approved OAST session the OOB path injects a unique callback URL and confirms SSRF only via a correlated OAST event. Cloud-metadata ranges are default-DENY behind an explicit opt-in."
+tool_hint: "built-in ssrf-oob-probe check from the matching report page, or manual Collaborator payloads"
+confidence: medium
+severity: high
+auto_try: false
+requires_second_confirmation: false
+source: "manual"
+notes: "OOB path is double-gated: approval + in-check oob_confirm with an active OAST session. Metadata-range payloads are never sent unless allow_metadata is explicitly checked."

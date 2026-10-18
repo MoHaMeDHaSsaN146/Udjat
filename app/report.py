@@ -138,23 +138,26 @@ def to_markdown(rep: dict) -> str:
     if rep.get("truncated"):
         L.append("WARNING: finding detail is limited to the newest 5000 rows; counts cover all rows.")
     for check in rep.get("executed_checks", []):
-        L.append(f"- Executed check {check['playbook_id']}: {check.get('result') or 'no evidence'}")
+        L.append(f"- Executed check {check['playbook_id']}: "
+                 f"{_redact_cell(check.get('result') or 'no evidence')}")
     for cat, rows in rep["by_category"].items():
         L.append(f"## {cat} ({len(rows)})")
         for f in rows:
-            L.append(f"- `{f['hostname']}` [{f['kind']}] {f['value'][:200]}")
+            L.append(f"- `{f['hostname']}` [{f['kind']}] "
+                     f"{_redact_cell(f['value'])[:200]}")
         L.append("")
     if rep["uncategorized"]:
         L.append(f"## UNCLASSIFIED ({len(rep['uncategorized'])})")
         for f in rep["uncategorized"]:
-            L.append(f"- `{f['hostname']}` [{f['kind']}] {f['value'][:200]}")
+            L.append(f"- `{f['hostname']}` [{f['kind']}] "
+                     f"{_redact_cell(f['value'])[:200]}")
         L.append("")
     L.append("## Suggestions queue")
     for status, n in sorted(rep["matches"].items()):
         L.append(f"- {status}: {n}")
     for m in rep["suggested"]:
         L.append(f"- [suggested] `{m['playbook_id']}` on `{m['hostname']}`: "
-                 f"{m['finding_value'][:160]}")
+                 f"{_redact_cell(m['finding_value'])[:160]}")
     L.append("")
     if rep["watchlist_alerts"]:
         L.append("## Watchlist alerts for this project")

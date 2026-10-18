@@ -567,6 +567,115 @@ def _persist(project: Project, scan_id: int, findings: list[Finding]) -> None:
         )
 
 
+def _bridge_redirect_params(project, scan_id: int, playbook_engine) -> int:
+    """A-20: discovered redirect-shaped parameters reach open-redirect-probe.
+
+    Keyword scoring cannot see a family token for every spelling (a 'next'
+    finding matches none of the other family words), so this mirrors A-18's
+    fuzz class bridge: suggestion-stage only, deduped per host+service, and
+    execution stays behind the normal approval gate.
+    """
+    from app import checks as checks_module
+    try:
+        rows = db.query_findings(project.db_path, kind="discovered_param",
+                                 scan_id=scan_id, limit=500)
+    except (OSError, ValueError):
+        return 0
+    n = 0
+    for row in rows:
+        try:
+            raw = json.loads(row.get("raw_json") or "{}")
+        except (ValueError, TypeError):
+            continue
+        param = str(raw.get("param", "")).strip().lower() if isinstance(raw, dict) else ""
+        if param not in checks_module.REDIRECT_PARAM_FAMILIES:
+            continue
+        hostname = row.get("hostname", "")
+        if playbook_engine._deduped(project, hostname, "open-redirect-probe",
+                                    row.get("service_id")):
+            continue
+        try:
+            db.add_match(project.db_path, row["id"], "open-redirect-probe",
+                         status="suggested",
+                         result=f"[scan {scan_id}] param bridge: "
+                                f"redirect-shaped parameter '{param}'")
+            n += 1
+        except (OSError, ValueError) as exc:
+            log.error("redirect param bridge match failed: %s", exc)
+    return n
+
+
+def _bridge_cors_and_hygiene(project, scan_id: int, playbook_engine) -> int:
+    """A-21: CORS findings reach cors-live-probe; every live_host gets one
+    transport-hygiene suggestion. One suggestion per host per playbook
+    (suggestion-stage only)."""
+    n = 0
+    seen: set[tuple[str, str]] = set()
+    sources = (("cors_credentialed_wildcard", "cors-live-probe",
+                "credentialed wildcard CORS"),
+               ("cors_policy", "cors-live-probe", "observed CORS policy"),
+               ("live_host", "transport-hygiene-check", "live host"))
+    for kind, pid, note in sources:
+        try:
+            rows = db.query_findings(project.db_path, kind=kind,
+                                     scan_id=scan_id, limit=500)
+        except (OSError, ValueError):
+            continue
+        for row in rows:
+            hostname = row.get("hostname", "")
+            key = (hostname, pid)
+            if not hostname or key in seen:
+                continue
+            if playbook_engine._deduped(project, hostname, pid,
+                                        row.get("service_id")):
+                seen.add(key)
+                continue
+            try:
+                db.add_match(project.db_path, row["id"], pid,
+                             status="suggested",
+                             result=f"[scan {scan_id}] coverage bridge: {note}")
+                seen.add(key)
+                n += 1
+            except (OSError, ValueError) as exc:
+                log.error("cors/hygiene bridge match failed: %s", exc)
+    return n
+
+
+def _bridge_upload_paths(project, scan_id: int, playbook_engine) -> int:
+    """A-22: endpoint findings whose path looks like an upload surface get
+    one file-upload-probe suggestion per host (suggestion-stage only)."""
+    from app import checks as checks_module
+    try:
+        rows = db.query_findings(project.db_path, kind="endpoint",
+                                 scan_id=scan_id, limit=500)
+    except (OSError, ValueError):
+        return 0
+    n = 0
+    seen: set[str] = set()
+    for row in rows:
+        hostname = row.get("hostname", "")
+        if not hostname or hostname in seen:
+            continue
+        path = str(row.get("endpoint_path") or row.get("value") or "").lower()
+        words = {w for w in re.split(r"[^a-z0-9]+", path) if w}
+        if not words & checks_module.UPLOAD_PATH_WORDS:
+            continue
+        if playbook_engine._deduped(project, hostname, "file-upload-probe",
+                                    row.get("service_id")):
+            seen.add(hostname)
+            continue
+        try:
+            db.add_match(project.db_path, row["id"], "file-upload-probe",
+                         status="suggested",
+                         result=f"[scan {scan_id}] coverage bridge: "
+                                "upload-shaped endpoint path")
+            seen.add(hostname)
+            n += 1
+        except (OSError, ValueError) as exc:
+            log.error("upload bridge match failed: %s", exc)
+    return n
+
+
 def _run_scan(
     project: Project,
     collector_names: list[str] | None = None,
@@ -722,6 +831,9 @@ def _run_scan(
         try:
             from app import playbook_engine
             n_sugg = len(playbook_engine.match_and_record(project, scan_id))
+            n_sugg += _bridge_redirect_params(project, scan_id, playbook_engine)
+            n_sugg += _bridge_cors_and_hygiene(project, scan_id, playbook_engine)
+            n_sugg += _bridge_upload_paths(project, scan_id, playbook_engine)
             log.info("playbook engine: %d suggestions for scan %d", n_sugg, scan_id)
         except (ImportError, OSError, ValueError) as exc:
             log.warning("playbook engine skipped for scan %d: %s", scan_id, exc)

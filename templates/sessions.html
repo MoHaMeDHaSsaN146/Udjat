@@ -4,8 +4,8 @@
 <p>Operator sessions are stored per project, bound to one host and role. Cookie values are never shown again after saving and never sent to another host. Exported HAR files are parsed locally and fully passively: no DNS, no replay, no resource fetch — secret headers, cookies and bodies are dropped or masked, and real credentials are only added here explicitly.</p>
 {% if result %}<p><b>{{ result.message or result.status }}</b>{% if result.scan_id %} · run {{ result.scan_id }}: {{ result.a_pages }} + {{ result.b_pages }} pages, {{ result.candidates }} candidates, {{ result.blocked }} blocked{% endif %}{% if result.out_of_scope is defined %} · {{ result.out_of_scope }} out-of-scope URLs archived (discovery only), {{ result.redactions }} secrets redacted{% endif %}</p>{% endif %}
 <h2>Stored sessions</h2>
-{% if sessions %}<table><tr><th>Name</th><th>Role</th><th>Host</th><th>Cookies</th><th>Notes</th><th></th></tr>
-{% for session in sessions %}<tr><td>{{ session.name }}</td><td>{{ session.role }}</td><td>{{ session.host }}</td><td>{{ session.cookie_count }}</td><td>{{ session.notes }}</td>
+{% if sessions %}<table><tr><th>Name</th><th>Role</th><th>Host</th><th>HTTPS only</th><th>Cookies</th><th>Notes</th><th></th></tr>
+{% for session in sessions %}<tr><td>{{ session.name }}</td><td>{{ session.role }}</td><td>{{ session.host }}</td><td>{{ "yes" if session.https_only else "no" }}</td><td>{{ session.cookie_count }}</td><td>{{ session.notes }}</td>
 <td><form method="post"><input type="hidden" name="action" value="delete"><input type="hidden" name="session_name" value="{{ session.name }}"><button>Delete</button></form></td></tr>{% endfor %}</table>
 {% else %}<p>No sessions yet.</p>{% endif %}
 <h2>Add or update a session</h2>
@@ -14,6 +14,7 @@
 <label>Role <input name="role" required placeholder="administrator"></label>
 <label>Host <input name="host" required placeholder="app.example.test or app.example.test:8443"></label>
 <label>Cookies <input name="cookies" required placeholder="sid=...; theme=dark"></label>
+<label><input type="checkbox" name="https_only"> HTTPS only — never send these cookies over cleartext http</label>
 <label>Notes <input name="notes" maxlength="500"></label>
 <button>Save session</button></form>
 <h2>Authenticated crawl &amp; role-diff</h2>
@@ -23,6 +24,7 @@
 <label>Session B, optional role-diff <select name="session_b"><option value="">— none —</option>{% for session in sessions %}<option value="{{ session.name }}">{{ session.name }} ({{ session.role }})</option>{% endfor %}</select></label>
 <button>Crawl now</button></form>
 <h2>Import HAR (passive)</h2>
+<p class="muted">SPA / JavaScript login flows: the crawler stops on recognized authentication failures, while an HTTP 200 login shell can hide API endpoints, and the API surface often lives in XHRs that a plain crawl never sees. Recommended path: open DevTools &rarr; Network in your browser session, exercise the app logged in, then right-click &rarr; "Save all as HAR with content" and import it here. HAR import is fully passive: no replay, no DNS, secrets masked.</p>
 <form method="post" enctype="multipart/form-data"><input type="hidden" name="action" value="har">
 <label>HAR file <input type="file" name="har" accept=".har,.json" required></label>
 <label>Label <input name="label" placeholder="pentest1" pattern="[A-Za-z0-9._-]{1,40}"></label>

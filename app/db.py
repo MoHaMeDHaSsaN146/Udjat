@@ -699,6 +699,22 @@ def set_match_executed(db_path: Path, match_id: int, result: str) -> None:
         conn.close()
 
 
+def approved_playbook_kinds(db_path: Path) -> set[tuple[str, str]]:
+    """A-23 force-list: (playbook_id, finding kind) pairs this project has
+    already approved/executed. Once the operator approved a playbook for a
+    finding kind, keyword drift must not hide it from the queue again."""
+    conn = get_conn(db_path)
+    try:
+        rows = conn.execute(
+            "SELECT DISTINCT m.playbook_id, f.kind FROM playbook_matches m "
+            "JOIN findings f ON f.id = m.finding_id "
+            "WHERE m.status IN ('approved', 'executed') AND f.kind IS NOT NULL"
+        ).fetchall()
+        return {(str(r["playbook_id"]), str(r["kind"])) for r in rows}
+    finally:
+        conn.close()
+
+
 def append_match_note(db_path: Path, match_id: int, note: str) -> None:
     """Append to result WITHOUT changing status — for blocked (never-ran) checks."""
     conn = get_conn(db_path)

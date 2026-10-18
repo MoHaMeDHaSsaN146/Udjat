@@ -35,7 +35,7 @@ from types import SimpleNamespace
 
 import yaml
 
-from app import checks, db, scope
+from app import checks, db, scope, sessions
 from app.config import PROJECTS_DIR, WSTG_CATEGORIES
 from app.models import Project
 from app.scan import COLLECTORS, DEFAULT_ORDER, ensure_project, run_scan
@@ -117,6 +117,10 @@ def _vals_from_playbook(pb) -> dict:
                      else getattr(pb, "tier", "tested")) or "tested"}
 
 
+def _auto_try_requested(form) -> bool:
+    return str(form.get("auto_try", "")) in ("on", "true", "1")
+
+
 def _playbook_dict_from_form(form, force_id: str | None = None) -> dict:
     def s(key: str) -> str:
         v = form.get(key, "")
@@ -136,7 +140,10 @@ def _playbook_dict_from_form(form, force_id: str | None = None) -> dict:
         "tool_hint": s("tool_hint") or None,
         "confidence": s("confidence") or None,
         "severity": s("severity") or None,
-        "auto_try": str(form.get("auto_try", "")) in ("on", "true", "1"),
+        # A-36: the form never persists auto_try=true. Execution is an
+        # operator gate that YAML alone must not open; the engine log still
+        # covers hand-authored files. The save routes show a notice.
+        "auto_try": False,
         "requires_second_confirmation": str(
             form.get("requires_second_confirmation", "")) in ("on", "true", "1"),
         "source": s("source") or None,
@@ -169,6 +176,12 @@ _PROJECT_SCAN_LOCKS: dict[str, threading.Lock] = {}
 def _project_lock(name: str) -> threading.Lock:
     with _SCAN_LOCK:
         return _PROJECT_SCAN_LOCKS.setdefault(name, threading.Lock())
+
+
+def _known_project_name(name: str) -> bool:
+    # A-35: validate the name before probing the filesystem so the response
+    # cannot be used as a project-name existence oracle.
+    return bool(_NAME_RE.fullmatch(name)) and (PROJECTS_DIR / name).exists()
 
 
 def get_project_or_404(name: str) -> Project:
@@ -402,6 +415,93 @@ def _playbook_map() -> dict:
         return {}
 
 
+def _redact_render_value(value):
+    """A-10: the ONE output boundary — raw URLs stay in the DB as the audit
+    surface; every Jinja-rendered string is masked at render time. CSV/JSON
+    exports call sessions.redact_text through report._redact_cell and the
+    live API helpers below."""
+    return sessions.redact_text(value) if isinstance(value, str) else value
+
+
+def _redacted_rows(rows, fields=("value", "raw_json", "url")):
+    """Redact listed string columns of dict rows for JSON output surfaces."""
+    out = []
+    for row in rows or []:
+        row = dict(row)
+        for key in fields:
+            if isinstance(row.get(key), str):
+                row[key] = sessions.redact_text(row[key])
+        out.append(row)
+    return out
+
+
+_COOKIE_FIELDS = frozenset({"cookie", "cookie_a", "cookie_b", "old_cookie", "new_cookie"})
+
+# (project, match_id) -> (expires_at, {"cookie_a": ..., "cookie_b": ...})
+# A-27/A-10: matrix previews carry cookies server-side only, so the hidden
+# form fields never contain a value and the render boundary stays uniform.
+_MATRIX_PREVIEWS: dict[tuple[str, int], tuple[float, dict]] = {}
+_MATRIX_PREVIEW_TTL = 900.0
+
+
+def _stash_matrix_cookies(project_name: str, match_id: int, inputs: dict) -> None:
+    now = time.time()
+    with _SCAN_LOCK:
+        for key in [k for k, (expires, _) in _MATRIX_PREVIEWS.items()
+                    if expires < now]:
+            _MATRIX_PREVIEWS.pop(key, None)
+        if len(_MATRIX_PREVIEWS) > 128:
+            _MATRIX_PREVIEWS.clear()
+        _MATRIX_PREVIEWS[(project_name, match_id)] = (
+            now + _MATRIX_PREVIEW_TTL,
+            {k: inputs.get(k, "") for k in ("cookie_a", "cookie_b")})
+
+
+def _restore_matrix_cookies(project_name: str, match_id: int, inputs: dict) -> dict:
+    with _SCAN_LOCK:
+        entry = _MATRIX_PREVIEWS.get((project_name, match_id))
+    if entry is None or entry[0] < time.time():
+        return inputs
+    for key, value in entry[1].items():
+        if not inputs.get(key):
+            inputs[key] = value
+    return inputs
+
+
+def _session_cookie_options(project, host: str) -> list[dict]:
+    """A-27: sessions whose host binding matches, redacted (no cookie values).
+
+    The approve form offers these names as a prefill choice; the POST handler
+    resolves the selected name through sessions.jar_for server-side, so a
+    cookie value is never rendered into the page.
+    """
+    try:
+        host = sessions.normalize_host(host)
+    except sessions.SessionError:
+        return []
+    out = []
+    for item in sessions.list_sessions(project):
+        try:
+            if sessions.canonical_host(item["host"]) == sessions.canonical_host(host):
+                out.append(item)
+        except sessions.SessionError:
+            continue
+    return out
+
+
+def _finding_scheme(match) -> str:
+    import json
+    raw = {}
+    try:
+        raw = json.loads(match.get("raw_json") or "{}")
+    except (ValueError, TypeError):
+        raw = {}
+    scheme = urllib.parse.urlsplit(str(raw.get("url") or "")).scheme.lower()
+    # Unknown transport is treated as cleartext so https_only sessions are
+    # never downgraded silently.
+    return scheme if scheme in ("http", "https") else "http"
+
+
 def create_app() -> FastAPI:
     from app import scheduler
 
@@ -412,6 +512,7 @@ def create_app() -> FastAPI:
     from app.security import AccessGuard
     app.add_middleware(AccessGuard)
     templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
+    templates.env.finalize = _redact_render_value
     logo_dir = ROOT / "Logo"
     if logo_dir.is_dir():
         app.mount("/static", StaticFiles(directory=str(logo_dir)), name="static")
@@ -541,7 +642,7 @@ def create_app() -> FastAPI:
     def new_scan_form(request: Request, name: str, target: str = "", input: str = ""):
         from app.scan import parse_target_input
 
-        known = name if (PROJECTS_DIR / name).exists() else ""
+        known = name if _known_project_name(name) else ""
         pre_target = target
         scope_lines: list[str] = []
         parsed: dict | None = None
@@ -602,7 +703,7 @@ def create_app() -> FastAPI:
 
         if perf_profile not in _PROFILES:
             raise HTTPException(400, "perf profile must be low, balanced, or max")
-        if (PROJECTS_DIR / name).exists():
+        if _known_project_name(name):
             project = get_project_or_404(name)
         else:
             if not target.strip():
@@ -667,7 +768,7 @@ def create_app() -> FastAPI:
             raise HTTPException(400, "perf profile must be low, balanced, or max")
         wanted = [c for c in collectors if c in COLLECTORS] or list(DEFAULT_ORDER)
         project = None
-        if (PROJECTS_DIR / name).exists():
+        if _known_project_name(name):
             project = get_project_or_404(name)
         if not target.strip() and project is None:
             raise HTTPException(400, "target is required to preview a new project")
@@ -720,17 +821,22 @@ def create_app() -> FastAPI:
         project = get_project_or_404(name)
         if db.get_scan(project.db_path, scan_id) is None:
             raise HTTPException(404, "unknown scan")
-        return {"findings": db.get_scan_findings(project.db_path, scan_id)[:2000],
-                "endpoints": db.list_endpoints_for_scan(project.db_path, scan_id)}
+        return {"findings": _redacted_rows(
+                    db.get_scan_findings(project.db_path, scan_id)[:2000]),
+                "endpoints": _redacted_rows(
+                    db.list_endpoints_for_scan(project.db_path, scan_id),
+                    fields=("url", "path", "query"))}
 
     @app.websocket("/ws/projects/{name}/scans/{scan_id}")
     async def scan_ws(websocket: WebSocket, name: str, scan_id: int):
-        await websocket.accept()
+        # A-15: validate the project BEFORE accepting the socket; an unknown
+        # project closes at the handshake instead of accepting then 4404.
         try:
             get_project_or_404(name)
         except HTTPException:
             await websocket.close(code=4404)
             return
+        await websocket.accept()
         try:
             for _ in range(1800):  # up to ~30 min
                 project = get_project_or_404(name)
@@ -840,11 +946,25 @@ def create_app() -> FastAPI:
                 row["payload"] = {}
             retests.append(row)
         matches = db.matches_for_finding(project.db_path, finding["id"])
+        assessment = db.get_assessment(project.db_path, finding["id"]) or {}
+        # A-9: draft reproduction from the last EXECUTED check's audit row —
+        # a starting text the operator edits and explicitly saves; nothing is
+        # auto-exported, and a saved assessment always wins over the draft.
+        reproduction_draft = ""
+        executed = [m for m in matches
+                    if m.get("status") == "executed" and m.get("result")]
+        if executed and not assessment.get("reproduction"):
+            body = str(executed[-1]["result"])
+            body = body.partition(" :: ")[2] or body
+            reproduction_draft = (
+                "Draft from the last automated check — edit before saving:\n"
+                + body.strip())[:4000]
         return {
             "finding": finding, "lifecycle": rows,
             "state": rows[-1]["state"] if rows else "open",
             "retests": retests, "matches": matches,
-            "assessment": db.get_assessment(project.db_path, finding["id"]) or {},
+            "assessment": assessment,
+            "reproduction_draft": reproduction_draft,
             "default_playbook": matches[-1]["playbook_id"] if matches else "",
             "message": message,
         }
@@ -1014,13 +1134,21 @@ def create_app() -> FastAPI:
         lib = _playbook_map()
         pb = lib.get(match["playbook_id"])
         fields = checks.needs_input(match["playbook_id"])
+        fields = checks.prefill_fields(match, fields)  # A-26: zero-traffic prefill
+        from app import adapters
+        # A-27: offer host-matched stored sessions as a prefill choice.
+        cookie_sessions = (_session_cookie_options(project, match["hostname"])
+                           if any(f.name in _COOKIE_FIELDS for f in fields) else [])
         return templates.TemplateResponse(request, "approve.html", {
             "request": request, "project_name": name, "match": match,
             "pb": pb, "fields": fields,
+            "cookie_fields": _COOKIE_FIELDS,
+            "cookie_sessions": cookie_sessions,
             "second_confirm": checks.needs_second_confirmation(match["playbook_id"]),
             "automated": checks.is_automated(match["playbook_id"]),
+            "live_tools": list(adapters.CHECK_ADAPTERS.get(match["playbook_id"], ())),
             "error": "",
-        })
+        }, headers={"Cache-Control": "no-store"})
 
     @app.post("/projects/{name}/suggestions/{match_id}/approve", response_class=HTMLResponse)
     async def approve_run(request: Request, name: str, match_id: int):
@@ -1037,16 +1165,56 @@ def create_app() -> FastAPI:
         form = await request.form()
         inputs = {k: str(v) for k, v in form.items()}
         approved_by = inputs.pop("approved_by", "").strip() or "operator"
+        # A-42: the approve-form checkbox is the per-tool live-acceptance
+        # carrier; it never reaches the check inputs (also rides the A-32
+        # whitelist cleanly). The evidence note is mandatory by contract.
+        # A-27: resolve a selected stored session into the cookie field here
+        # (server-side, after submit) — the page only ever shows session names.
+        spec_names = {f.name for f in checks.needs_input(match["playbook_id"])}
+        scheme = _finding_scheme(match)
+        for field in _COOKIE_FIELDS & spec_names:
+            chosen = inputs.pop(field + "_session", "").strip()
+            if not chosen or inputs.get(field):
+                continue
+            try:
+                value = sessions.jar_for(project, chosen, match["hostname"],
+                                         scheme=scheme)
+            except sessions.SessionError as exc:
+                raise HTTPException(400, f"session prefill: {exc}")
+            if not value:
+                raise HTTPException(400, (
+                    "session prefill: session is bound to another host or is "
+                    "https-only for this cleartext finding — paste the cookie "
+                    "manually only if that is intended"))
+            inputs[field] = value
+        for key in [k for k in inputs if k.endswith("_session")]:
+            inputs.pop(key)
+        live_flag = inputs.pop("live_acceptance", "")
+        live_note = inputs.pop("live_acceptance_note", "").strip()
+        if live_flag:
+            from app import adapters
+            live_tools = list(adapters.CHECK_ADAPTERS.get(match["playbook_id"], ()))
+            if not live_tools:
+                raise HTTPException(400, "this check has no shell adapter to accept")
+            if not live_note:
+                raise HTTPException(400, "live acceptance needs an evidence note "
+                                         "(where/when/what was run)")
+            adapters.record_live_acceptance(live_tools, live_note)
         if match["playbook_id"] == "authorization-matrix":
             from app import authz
+            inputs = _restore_matrix_cookies(name, match_id, inputs)
             try:
                 preview = authz.plan(project, inputs)
             except (ValueError, PermissionError) as exc:
                 raise HTTPException(400, str(exc))
             if inputs.get("preview_digest") != preview["digest"] or inputs.get("confirm") != "on":
+                _stash_matrix_cookies(name, match_id, inputs)
                 return templates.TemplateResponse(request, "matrix_preview.html", {
                     "project_name": name, "match": match, "preview": preview,
-                    "inputs": {k: v for k, v in inputs.items() if k not in ("confirm", "preview_digest")},
+                    "inputs": {k: v for k, v in inputs.items()
+                               if k not in ("confirm", "preview_digest")
+                               and k not in _COOKIE_FIELDS},
+                    "cookies_stashed": True,
                     "approved_by": approved_by,
                 }, headers={"Cache-Control": "no-store"})
         finding = {
@@ -1054,10 +1222,13 @@ def create_app() -> FastAPI:
             "endpoint_path": match["endpoint_path"], "category": match["category"],
             "kind": match["kind"], "value": match["finding_value"],
             "raw_json": match["raw_json"], "service_id": match.get("service_id"),
+            "scan_id": match.get("scan_id"),
         }
         result = await asyncio.to_thread(
             checks.run_check, project, match_id, match["playbook_id"],
             finding, inputs, approved_by)
+        with _SCAN_LOCK:
+            _MATRIX_PREVIEWS.pop((name, match_id), None)
         fresh = db.get_match(project.db_path, match_id)
         lib = _playbook_map()
         return templates.TemplateResponse(request, "check_result.html", {
@@ -1167,7 +1338,8 @@ def create_app() -> FastAPI:
                                       str(form.get("role", "")).strip(),
                                       str(form.get("host", "")).strip(),
                                       str(form.get("cookies", "")),
-                                      str(form.get("notes", "")).strip())
+                                      str(form.get("notes", "")).strip(),
+                                      https_only=form.get("https_only") == "on")
                 result = {"status": "saved", "message": "Session stored (values are never shown again)"}
             elif action == "delete":
                 removed = sessions.delete_session(project, str(form.get("session_name", "")))
@@ -1192,12 +1364,22 @@ def create_app() -> FastAPI:
                 if upload is None or not getattr(upload, "filename", ""):
                     raise ValueError("choose a HAR file")
                 label = str(form.get("label", "")).strip() or "har"
+                # Label validation must precede ANY path construction: it is a
+                # file-name component (write-before-validate was a traversal).
+                if not har_import.valid_label(label):
+                    raise ValueError("label must be 1-40 chars of letters, digits, . _ -")
                 blob = await upload.read()
                 if len(blob) > har_import.MAX_FILE_BYTES:
                     raise ValueError(f"HAR upload too large (max {har_import.MAX_FILE_BYTES} bytes)")
-                upload_dir = Path(project.project_dir) / "har_imports"
+                upload_dir = (Path(project.project_dir) / "har_imports").resolve()
                 upload_dir.mkdir(parents=True, exist_ok=True)
-                target = upload_dir / f"upload-{label}.har"
+                target = (upload_dir / f"upload-{label}.har").resolve()
+                try:
+                    contained = os.path.commonpath([str(upload_dir), str(target)])
+                except ValueError:
+                    contained = ""
+                if contained != str(upload_dir) or target.parent != upload_dir:
+                    raise ValueError("invalid HAR label (path containment)")
                 target.write_bytes(blob)
                 try:
                     summary = har_import.import_har(project, target, label)
@@ -1893,18 +2075,21 @@ def create_app() -> FastAPI:
             return _form_error("; ".join(f"{e['loc']}: {e['msg']}" for e in errs[:5]))
         except (FileExistsError, ValueError, OSError) as exc:
             return _form_error(str(exc))
-        return RedirectResponse(f"/playbooks/{path.stem}", status_code=302)
+        suffix = "?notice=auto_try_refused" if _auto_try_requested(form) else ""
+        return RedirectResponse(f"/playbooks/{path.stem}{suffix}", status_code=302)
 
     @app.get("/playbooks/{playbook_id}", response_class=HTMLResponse)
-    def playbook_view(request: Request, playbook_id: str):
+    def playbook_view(request: Request, playbook_id: str, notice: str = ""):
         from app import playbook_engine
 
         lib = {pb.id: pb for pb in playbook_engine.load_playbooks()}
         pb = lib.get(playbook_id)
         if pb is None:
             raise HTTPException(404, "unknown playbook")
+        note = ("auto_try was refused: this form always saves auto_try=false — "
+                "execution stays approval-gated.") if notice == "auto_try_refused" else ""
         return templates.TemplateResponse(request, "playbook_view.html", {
-            "request": request, "project_name": "", "pb": pb,
+            "request": request, "project_name": "", "pb": pb, "notice": note,
         })
 
     @app.get("/playbooks/{playbook_id}/edit", response_class=HTMLResponse)
@@ -1949,7 +2134,8 @@ def create_app() -> FastAPI:
             return _form_error("; ".join(f"{e['loc']}: {e['msg']}" for e in errs[:5]))
         except (ValueError, OSError) as exc:
             return _form_error(str(exc))
-        return RedirectResponse(f"/playbooks/{playbook_id}", status_code=302)
+        suffix = "?notice=auto_try_refused" if _auto_try_requested(form) else ""
+        return RedirectResponse(f"/playbooks/{playbook_id}{suffix}", status_code=302)
 
     # ---- Diff / monitoring view (Phase 9) ----
 
@@ -2207,9 +2393,10 @@ if __name__ == "__main__":
 
     import uvicorn
 
-    # LAN-reachable by default so any machine on the network (e.g. the Kali
-    # box holding the recon binaries) can open the dashboard. Single-operator
-    # tool with no auth — keep it on trusted networks only. Override with
-    # UDJAT_HOST=127.0.0.1 to bind locally.
+    # Loopback-only by default (127.0.0.1). To reach the dashboard from
+    # another machine (e.g. the Kali box holding the recon binaries) opt in
+    # explicitly with UDJAT_HOST=0.0.0.0 AND UDJAT_ACCESS_TOKEN — remote
+    # access requires Basic auth; without the token those requests are
+    # refused. Still a single-operator tool: keep it on trusted networks.
     uvicorn.run("app.web:app", host=_os.environ.get("UDJAT_HOST", "127.0.0.1"),
                 port=8000)

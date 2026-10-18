@@ -151,6 +151,20 @@ class SessionStoreTests(ProjectCase):
         self.assertEqual(sessions.jar_for(self.project, "s", "api.example.test"), None)
         self.assertEqual(sessions.jar_for(self.project, "s", "evil.test"), None)
 
+    def test_https_only_session_denies_http_jar(self):
+        sessions.save_session(self.project, "secure", "admin", APP, "sid=abc",
+                              https_only=True)
+        sessions.save_session(self.project, "plain", "admin", APP, "sid=def")
+        self.assertEqual(
+            sessions.jar_for(self.project, "secure", APP, scheme="https"), "sid=abc")
+        self.assertEqual(
+            sessions.jar_for(self.project, "secure", APP, scheme="http"), None)
+        self.assertEqual(
+            sessions.jar_for(self.project, "plain", APP, scheme="http"), "sid=def")
+        advertised = {row["name"]: row["https_only"]
+                      for row in sessions.list_sessions(self.project)}
+        self.assertEqual(advertised, {"plain": False, "secure": True})
+
     def test_redact_text_masks_credentials(self):
         out = sessions.redact_text(
             "Authorization: Bearer ABCDEF123456\ncookie: sid=abcdef123\n"
@@ -282,6 +296,68 @@ class AuthCrawlTests(AuthCrawlCase):
         with self.assertRaises(ValueError):
             authcrawl.run_pair(self.project, "user-a", "user-a")
 
+    def test_run_pair_accepts_default_port_spelling_variants(self):
+        # A-34: "app.example.test" and "app.example.test:443" are one host;
+        # the raw string compare used to refuse this pair as a mismatch.
+        sessions.save_session(self.project, "admin-443", "administrator",
+                              APP + ":443", ADMIN_COOKIE)
+
+        def stub_crawl(project, name, **kwargs):
+            session = sessions.get_session(project, name)
+            return {"session": name, "role": session["role"],
+                    "host": session["host"], "pages": [], "blocked": 0,
+                    "failed": 0, "truncated": False}
+
+        with patch.object(authcrawl, "crawl", side_effect=stub_crawl):
+            run = authcrawl.run_pair(self.project, "user-a", "admin-443",
+                                     max_pages=5, max_depth=0)
+        self.assertEqual(run["label_b"], "admin-443")
+
+    def test_failed_https_is_never_retried_in_cleartext(self):
+        scope.write_scope(self.root, [APP])  # bare rule: http is in scope too
+
+        class DowngradeProbe(FakeTransport):
+            """Only the https homepage links to /boom; the https /boom fetch fails."""
+
+            def __call__(self, url, *args, **kwargs):
+                full = url.full_url if isinstance(url, urllib.request.Request) else str(url)
+                headers = getattr(url, "headers", {}) or {}
+                scope.check_or_raise(full, self.project.project_dir)
+                self.network.append((full, headers.get("Cookie")))
+                if full == f"https://{APP}/boom":
+                    raise OSError("tls reset")
+                body = '<a href="/boom">b</a>' if full == f"https://{APP}/" else ""
+                return FakeResponse(200, full, body)
+
+        fake = DowngradeProbe(self.project, {})
+        with runtime.run_context(self.project), patch("app.scope.urlopen", fake):
+            result = authcrawl.crawl(self.project, "user-a", max_pages=10, max_depth=1)
+        self.assertGreaterEqual(result["failed"], 1)
+        self.assertNotIn(f"http://{APP}/boom", [url for url, _ in fake.network])
+
+    def test_https_only_session_never_sends_cookies_over_http(self):
+        scope.write_scope(self.root, [APP])  # dual-scheme seeds exist
+        sessions.save_session(self.project, "secure", "customer", APP, USER_COOKIE,
+                              https_only=True)
+        fake = FakeTransport(self.project, self._role_pages(USER_COOKIE))
+        self._crawl(fake, "secure", max_pages=10, max_depth=1)
+        http_requests = [(url, cookie) for url, cookie in fake.network
+                         if url.startswith("http://")]
+        https_requests = [(url, cookie) for url, cookie in fake.network
+                          if url.startswith("https://")]
+        self.assertTrue(http_requests)  # http seeds still crawled — anonymously
+        self.assertTrue(all(cookie is None for _, cookie in http_requests))
+        self.assertTrue(https_requests)
+        self.assertTrue(all(cookie == USER_COOKIE for _, cookie in https_requests))
+
+    def test_cleartext_http_seed_is_logged_loudly(self):
+        scope.write_scope(self.root, [APP])
+        fake = FakeTransport(self.project, self._role_pages(USER_COOKIE))
+        with self.assertLogs("app.authcrawl", level="WARNING") as captured:
+            self._crawl(fake, "user-a", max_pages=5, max_depth=0)
+        self.assertTrue(any("cleartext http request" in line.lower()
+                            for line in captured.output), captured.output)
+
 
 def _har_file(tmp, entries):
     path = tmp / "capture.har"
@@ -402,6 +478,37 @@ class HarImportTests(ProjectCase):
         with self.assertRaises(har_import.HarError):
             har_import.import_har(self.project, self.root / "nope.har", "pentest1")
 
+    def test_traversal_label_rejected_before_any_write(self):
+        path = _har_file(self.root, self._fixture_entries())
+        for label in ("..\\..\\escape", "../escape", "a\\b", "x/../y", ""):
+            with self.assertRaises(har_import.HarError, msg=label):
+                har_import.import_har(self.project, path, label)
+            self.assertFalse(har_import.valid_label(label), label)
+        self.assertFalse((self.root / "har_imports").exists())
+        self.assertTrue(har_import.valid_label("pentest-1.x"))
+
+    def test_malformed_entries_skip_individually_without_abort(self):
+        entries = [
+            "not-a-dict",
+            {"request": "not-a-dict"},
+            {"request": {"url": f"https://{APP}/good", "headers": "nope",
+                         "cookies": "nope", "postData": "nope"},
+             "response": ["not-a-dict"]},
+            {"request": {"url": f"https://{APP}/good2"},
+             "response": {"status": "weird", "cookies": "nope"}},
+            {"request": {"url": 42}},
+            {"request": {"url": f"https://{APP}/good3"}},
+        ]
+        path = _har_file(self.root, entries)
+        summary = har_import.import_har(self.project, path, "ragged")
+        self.assertEqual(summary["entries_total"], 6)
+        self.assertEqual(summary["unique_urls"], 3)
+        good2 = [row for row in summary["seeds_meta"]
+                 if row["url"].endswith("/good2")][0]
+        self.assertIsNone(good2["status"])
+        recorded = har_import.record(self.project, summary)
+        self.assertEqual(recorded["recorded"], 3)
+
 
 class SessionsWebTests(AuthCrawlCase):
     def _client(self):
@@ -443,6 +550,34 @@ class SessionsWebTests(AuthCrawlCase):
         self.assertIn("Crawl recorded", response.text)
         self.assertIn("matrix review", response.text)
         self.assertTrue(role_diff.list_candidates(self.project))
+
+    def test_save_session_with_https_only_checkbox(self):
+        with patch.object(web, "get_project_or_404", return_value=self.project):
+            response = self._client().post("/projects/fixture/sessions", data={
+                "action": "save", "session_name": "sec", "role": "admin",
+                "host": APP, "cookies": "sid=zz", "https_only": "on"})
+        self.assertEqual(response.status_code, 200)
+        rows = {row["name"]: row for row in sessions.list_sessions(self.project)}
+        self.assertTrue(rows["sec"]["https_only"])
+
+    def test_har_upload_ragged_entries_survive_and_bad_label_gets_400(self):
+        har = json.dumps({"log": {"version": "1.2", "entries": [
+            {"request": "garbage", "response": {"status": 200}},
+            {"request": {"url": f"https://{APP}/ok"},
+             "response": {"status": 200}},
+        ]}}).encode("utf-8")
+        with patch.object(web, "get_project_or_404", return_value=self.project):
+            client = self._client()
+            ok = client.post("/projects/fixture/sessions",
+                             data={"action": "har", "label": "ragged1"},
+                             files={"har": ("c.har", har, "application/json")})
+            bad = client.post("/projects/fixture/sessions",
+                              data={"action": "har", "label": "..\\..\\evil"},
+                              files={"har": ("c.har", har, "application/json")})
+        self.assertEqual(ok.status_code, 200)
+        self.assertEqual(bad.status_code, 400)
+        self.assertIn("label", bad.text)
+        self.assertFalse(any("evil" in path.name for path in self.root.rglob("*evil*")))
 
     def test_har_upload_via_web_is_passive_and_never_creates_sessions(self):
         from app import sessions

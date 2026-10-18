@@ -5,6 +5,7 @@ Lab-based precision/recall measurement was deferred by operator decision
 (see AGENTS.md Phase 16 scope note) — these tests prove the code paths
 with unit + loopback evidence instead.
 """
+import json
 import os
 import unittest
 from unittest.mock import patch
@@ -43,13 +44,19 @@ class Test161Schema(ProjectCase):
         self.assertEqual(pb.verification.true_positive, "dial moves")
         self.assertEqual(pb.tier, "draft")
 
+    A25_APPLIES = {"shellshock-cgi-probe", "heartbleed-weak-ssl",
+                   "iis-shortname-enum"}
+
     def test_old_files_unchanged(self):
         from app import playbook_engine
         lib = playbook_engine.load_playbooks()
         self.assertGreaterEqual(len(lib), 16)
         for pb in lib:
             self.assertEqual(pb.tier, "tested")
-            self.assertIsNone(pb.applies_to)
+            if pb.id in self.A25_APPLIES:
+                self.assertIsNotNone(pb.applies_to, pb.id)
+            else:
+                self.assertIsNone(pb.applies_to, pb.id)
             self.assertEqual(pb.exclude, [])
             self.assertIsNone(pb.steps)
             self.assertTrue((pb.technique or "").strip())
@@ -203,6 +210,65 @@ class Test161Loader(ProjectCase):
         self.assertTrue(any(r["playbook_id"] == "tech-gated" for r in rows))
 
 
+class Test162CanonicalSuggestionDedup(ProjectCase):
+    """A-26 (GLM 5.4): path-case/query variants of one real endpoint collapse
+    to a single suggestion per canonical (scheme+host+lower(path)+param) key."""
+
+    def _libdir(self):
+        import yaml as _yaml
+        libdir = self.root / "plib26"
+        libdir.mkdir()
+        (libdir / "t.yaml").write_text(_yaml.safe_dump({
+            "id": "widget-probe", "category": "INPVAL",
+            "trigger": {"indicator": "widget panel"},
+            "technique": "look", "source": "test"}), encoding="utf-8")
+        return libdir
+
+    def _seed(self, *path_params):
+        sid = db.create_scan(self.project.db_path)
+        hid = db.upsert_host(self.project.db_path, "example.test", "example.test", sid)
+        ids = []
+        for path, param in path_params:
+            raw = json.dumps({"host": "example.test", "path": path, "param": param})
+            ids.append(db.add_finding(
+                self.project.db_path, sid, hid, None, "INFO", "endpoint",
+                f"widget panel at {path}?{param}=", raw))
+        return sid, ids
+
+    def _matches(self):
+        return [r for r in db.list_matches(self.project.db_path)
+                if r["playbook_id"] == "widget-probe"]
+
+    def test_case_and_param_variants_collapse_to_one_suggestion(self):
+        from app import playbook_engine
+        sid, _ = self._seed(("/page", "id"), ("/PAGE", "id"))
+        with runtime.run_context(self.project):
+            kept = playbook_engine.match_and_record(self.project, sid, self._libdir())
+        self.assertEqual(len(kept), 1)
+        self.assertEqual(len(self._matches()), 1)
+
+    def test_different_params_keep_separate_suggestions(self):
+        from app import playbook_engine
+        sid, _ = self._seed(("/page", "id"), ("/page", "uid"))
+        with runtime.run_context(self.project):
+            kept = playbook_engine.match_and_record(self.project, sid, self._libdir())
+        self.assertEqual(len(kept), 2)
+        self.assertEqual(len(self._matches()), 2)
+
+    def test_pathless_findings_never_collide(self):
+        # host-level findings (no recorded path) stay independent — the
+        # canonical key only folds real endpoint rows.
+        from app import playbook_engine
+        sid = db.create_scan(self.project.db_path)
+        hid = db.upsert_host(self.project.db_path, "example.test", "example.test", sid)
+        for i in range(2):
+            db.add_finding(self.project.db_path, sid, hid, None, "INFO",
+                           "live_host", f"widget panel banner {i}", "{}")
+        with runtime.run_context(self.project):
+            kept = playbook_engine.match_and_record(self.project, sid, self._libdir())
+        self.assertEqual(len(kept), 2)
+
+
 class Test161ImportUi(ProjectCase):
     def test_import_stamps_draft(self):
         import tempfile
@@ -316,14 +382,16 @@ class Test162FeedbackLoop(ProjectCase):
         prior, note = _prior_for(stats, "pb", "endpoint", ["nginx"])
         self.assertAlmostEqual(prior, 1 / 5)
         self.assertIn("endpoint::nginx", note)
-        # tech row without executions -> falls back to overall
+        # tech row without executions -> falls back to overall; A-23: a
+        # single overall execution is below the filter gate (neutral prior)
         stats = {("pb", "endpoint::nginx"): {"suggested": 5, "executed": 0,
                                              "confirmed": 0, "rejected": 0},
                  ("pb", "overall"): {"suggested": 0, "executed": 1,
                                      "confirmed": 1, "rejected": 0}}
         prior, note = _prior_for(stats, "pb", "endpoint", ["nginx"])
-        self.assertAlmostEqual(prior, 2 / 3)
+        self.assertEqual(prior, 1.0)
         self.assertIn("overall", note)
+        self.assertIn("execution gate", note)
 
     def test_effective_tier(self):
         from app.playbook_engine import effective_tier
@@ -355,12 +423,24 @@ class Test162FeedbackLoop(ProjectCase):
                                              "confirmed": 0, "rejected": 0}}
         self.assertEqual(pe.match_all([pb], findings, {"example.test": []}, stats), [])
 
-    def test_small_sample_sensitivity_is_expected(self):
-        # AGENTS.md 16.2: ONE failure on a tech visibly suppresses that tech.
+    def test_one_execution_cannot_filter_the_prior(self):
+        # A-23 (supersedes the 16.2 one-failure sensitivity): a 0/1 prior is
+        # below the 2-execution gate — the playbook still appears (neutral
+        # prior), so one WAF-403 misread cannot hide a correct playbook.
         from app import playbook_engine as pe
         pb = _pb(id="sensitive")
         findings = [dict(_finding("widget panel here"), id=1)]
         stats = {("sensitive", "endpoint::unknown"): {"suggested": 0, "executed": 1,
+                                                      "confirmed": 0, "rejected": 0}}
+        got = pe.match_all([pb], findings, None, stats)
+        self.assertEqual([s.playbook_id for s in got], ["sensitive"])
+        self.assertIn("execution gate", got[0].reason)
+
+    def test_two_executions_may_filter_the_prior(self):
+        from app import playbook_engine as pe
+        pb = _pb(id="sensitive")
+        findings = [dict(_finding("widget panel here"), id=1)]
+        stats = {("sensitive", "endpoint::unknown"): {"suggested": 0, "executed": 2,
                                                       "confirmed": 0, "rejected": 0}}
         self.assertEqual(pe.match_all([pb], findings, None, stats), [])
 
@@ -429,7 +509,9 @@ class Test162FeedbackLoop(ProjectCase):
                    "value": "v", "endpoint_path": None, "category": "INFO",
                    "raw_json": "{}"}
         with runtime.run_context(self.project), \
-             patch.dict(checks.CHECK_FUNCS, {"pb-echo": echo}):
+             patch.dict(checks.CHECK_FUNCS, {"pb-echo": echo}), \
+             patch.dict(checks.INPUT_SPECS, {"pb-echo": [
+                 checks.InputField("token", "Stub token", "text")]}):
             result = checks.run_check(self.project, mid, "pb-echo", finding,
                                       {"token": secret}, "tester")
         self.assertEqual(result.verdict, "confirmed")

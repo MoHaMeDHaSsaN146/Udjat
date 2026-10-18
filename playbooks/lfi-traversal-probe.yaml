@@ -1,0 +1,13 @@
+id: lfi-traversal-probe
+category: INPVAL
+trigger:
+  indicator: "path/file parameter (file, path, page, download, include) used in a server-side file operation"
+  context: "file download/include endpoints and fuzz hits from lfi payload lists"
+technique: "Bounded dotdot reflect probe: a plain marker filename vs literal and URL-encoded dotdot spellings — 4 requests total, harmless nonexistent marker files only, status/body deltas as the signal. No file content is ever requested or echoed; real LFI confirmation stays manual (e.g. the LFI sweep content-check)."
+tool_hint: "built-in lfi-traversal-probe check from the matching report page, or the LFI sweep saved mode"
+confidence: low
+severity: high
+auto_try: false
+requires_second_confirmation: false
+source: "manual"
+notes: "A-18 fuzz-hit class bridge points lfi fuzz hits here; the probe is an approximation by design and never claims confirmation."

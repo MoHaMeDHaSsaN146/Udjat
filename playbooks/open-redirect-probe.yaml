@@ -1,0 +1,13 @@
+id: open-redirect-probe
+category: INPVAL
+trigger:
+  indicator: "redirect-shaped parameter (next, url, return, continue, redirect) discovered on an endpoint"
+  context: "discovered parameters on crawled URLs used by the open-redirect probe bridge"
+technique: "Bounded open-redirect probe: up to 3 GET requests swapping only the chosen parameter for reserved example.org canary spellings (absolute, protocol-relative, backslash) and reading the Location header without following it. The canary host is never contacted."
+tool_hint: "built-in open-redirect-probe check from the matching report page (url + param prefilled)"
+confidence: medium
+severity: medium
+auto_try: false
+requires_second_confirmation: false
+source: "manual"
+notes: "A-20: discovered_params with redirect-shaped names reach this playbook through the scan-time param bridge even though keyword scoring cannot see a family token. Suggestions only — execution requires approval."

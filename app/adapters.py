@@ -154,6 +154,20 @@ CHECK_ADAPTERS: dict[str, tuple] = {
     'http-smuggling-probe': ('smuggler.py',),
 }
 
+# A-30: verdict-marker contracts pinned with the SAME snapshot machinery as
+# the help-text contract. The literals below are the sentinels the checks'
+# decide() functions key on; test_a30_markers.py asserts each still exists in
+# app/checks.py, so silent marker drift fails the suite. A live snapshot is
+# only "pinned" while the recorded marker digest matches this table.
+MARKER_CONTRACTS: dict[str, tuple[str, ...]] = {
+    'sqlmap': ('do not appear to be injectable', 'not injectable',
+               'injectable'),
+    'dalfox': ('[V]', 'not vulnerable', 'no xss'),
+    'commix': ('appears to be injectable', 'is vulnerable to',
+               'do not appear to be injectable', 'not injectable'),
+    'smuggler.py': ('vulnerable', 'not vulnerable'),
+}
+
 _LOCK = threading.RLock()
 _cache: dict[str, dict] = {}
 _disabled: set[str] = set()
@@ -209,6 +223,25 @@ def _digest(text: str) -> str:
     return hashlib.sha256(text.replace('\r\n', '\n').rstrip().encode('utf-8')).hexdigest()
 
 
+def marker_digest(name: str) -> str:
+    """A-30: digest of one tool's pinned verdict-marker literals."""
+    markers = MARKER_CONTRACTS.get(name)
+    return _digest('\n'.join(markers)) if markers else ''
+
+
+def marker_pin_status(name: str) -> str:
+    """A-30: 'no-snapshot' | 'unpinned' | 'pinned' | 'markers-changed'."""
+    with _LOCK:
+        entry = _load()['tools'].get(name, {})
+        approved = entry.get('approved') or {}
+        recorded = approved.get('marker_digest')
+    if not approved:
+        return 'no-snapshot'
+    if not recorded:
+        return 'unpinned'
+    return 'pinned' if recorded == marker_digest(name) else 'markers-changed'
+
+
 def _version(text: str) -> str:
     match = re.search(r'(?im)\bv?(\d+\.\d+(?:\.\d+)?)\b', text)
     return match.group(1) if match else ''
@@ -223,7 +256,7 @@ def blocked_by_contract(cmd) -> str | None:
     if not cmd:
         return None
     stem = Path(cmd[0]).stem.lower()
-    if stem in _disabled and not is_introspection(cmd):
+    if not is_introspection(cmd) and stem in disabled_names():
         return stem
     return None
 
@@ -257,7 +290,8 @@ def probe(contract: Contract, timeout: int = 15) -> dict:
                 'detail': f"output does not identify {contract.name!r} — foreign binary on PATH?"}
     missing = [token for token in contract.required if token not in text]
     snapshot = {'version': _version(text), 'path': str(path), 'platform': _platform(),
-                'digest': _digest(text), 'recorded_at': _now(), 'truncated': truncated}
+                'digest': _digest(text), 'recorded_at': _now(), 'truncated': truncated,
+                'marker_digest': marker_digest(contract.name)}
     return {'status': 'ok', 'snapshot': snapshot, 'missing': missing, 'output': text}
 
 
@@ -288,7 +322,7 @@ def _verify_one(contract: Contract, force: bool = False) -> dict:
                     verdict = {'verdict': 'first-seen',
                                'detail': f"snapshot recorded: {contract.name} "
                                          f"{observed['version'] or '?'} at {observed['path']}"}
-            elif approved.get('digest') == observed['digest']:
+            elif approved.get('digest') == observed['digest'] and not result['missing']:
                 approved['last_seen'] = observed['recorded_at']
                 verdict = {'verdict': 'ok',
                            'detail': f"{contract.name} {observed['version'] or '?'} "
@@ -330,17 +364,17 @@ def ensure(names, force: bool = False) -> dict:
         stem = Path(name).stem.lower()
         detail = verdict.get('detail', '')
         if kind in ('ok', 'first-seen'):
-            _disabled.discard(stem)
+            _persist_disable(stem, False)
             log.info('adapter contract: %s — %s', name, detail)
         elif kind == 'drift-warn':
-            _disabled.discard(stem)
+            _persist_disable(stem, False)
             log.warning('adapter contract: %s — %s', name, detail)
         elif kind == 'missing':
             log.info('adapter contract: %s not installed (fallbacks apply if declared)',
                      name)
         else:
-            newly = stem not in _disabled
-            _disabled.add(stem)
+            newly = stem not in disabled_names()
+            _persist_disable(stem, True, detail)
             log.error('adapter contract: %s DISABLED (%s) — coverage degraded', name, kind)
             if newly:
                 from app.runtime import mark_outcome
@@ -394,6 +428,23 @@ def record_live_acceptance(names, evidence: str) -> None:
         _save(data)
 
 
+def live_verified(name: str) -> bool:
+    """A-42 admission half: does this tool carry an operator live-acceptance note?
+
+    Resolves by contract name or any registered binary stem (e.g. the
+    'smuggler' binary maps to the 'smuggler.py' contract), so the _shell
+    budget gate can ask with the plain executable stem.
+    """
+    stem = Path(name).stem.lower()
+    with _LOCK:
+        data = _load()
+    for cname, contract in CONTRACTS.items():
+        names = {Path(b).stem.lower() for b in (contract.name, *contract.bins)}
+        if stem in names:
+            return bool((data['tools'].get(cname) or {}).get('live_verified'))
+    return False
+
+
 def report() -> list[dict]:
     with _LOCK:
         data = _load()
@@ -424,25 +475,94 @@ def live_claim() -> str:
 
 
 def disabled_names() -> list[str]:
-    return sorted(_disabled)
+    with _LOCK:
+        return sorted(_disabled | _persisted_disabled())
 
 
 def contract_disabled(names) -> dict:
     """Pure lookup (no probing): which of these adapters are disabled NOW?
 
     Used by the check runner and fuzzer so an operator run can never spawn a
-    tool the scan-time preflight disabled. The in-process disable set is
-    populated by ensure(); a fresh process starts clean (probe at scan)."""
+    tool the scan-time preflight disabled. The installation-local disable set is
+    populated by ensure() and survives process restarts until a safe preflight."""
     out: dict[str, str] = {}
     for name in dict.fromkeys(names):
         stem = Path(name).stem.lower()
-        if stem in _disabled:
+        if stem in disabled_names():
             out[name] = stem
     return out
 
 
 def reset() -> None:
-    """Clear in-process state (disabled set + probe cache). Test hook."""
+    """Clear memory only; persisted disable decisions survive restart simulation."""
     with _LOCK:
         _cache.clear()
         _disabled.clear()
+
+
+
+def disabled_path() -> Path:
+    """Installation-local state, alongside help snapshots; never a Git artifact."""
+    return snapshot_path().with_name('adapter_disabled.sqlite3')
+
+
+def _known_stems() -> set[str]:
+    return {Path(binary).stem.lower() for contract in CONTRACTS.values()
+            for binary in (contract.name, *contract.bins)}
+
+
+def _persisted_disabled(strict: bool = False) -> set[str]:
+    from contextlib import closing
+    import sqlite3
+    path = disabled_path()
+    if not path.exists():
+        return set()
+    try:
+        if path.is_symlink():
+            raise ValueError('disabled state must not be a symlink')
+        with closing(sqlite3.connect(path.absolute().as_uri()+'?mode=ro', uri=True, timeout=5)) as con:
+            if con.execute('PRAGMA user_version').fetchone()[0] != 1:
+                raise ValueError('unknown disabled-state schema')
+            stems = {row[0] for row in con.execute('SELECT tool FROM adapter_disabled')}
+        if not stems <= _known_stems():
+            raise ValueError('unknown adapter in disabled state')
+        return stems
+    except (OSError, ValueError, sqlite3.Error) as exc:
+        if strict:
+            raise RuntimeError('adapter disable state unreadable; repair it before enabling tools') from exc
+        log.error('adapter disable state unreadable; registered adapters remain blocked')
+        return _known_stems()
+
+
+def _persist_disable(stem: str, disabled: bool, reason: str = '') -> None:
+    """Transactional across processes; enabling requires readable committed state."""
+    from contextlib import closing
+    import sqlite3
+    with _LOCK:
+        if disabled:
+            _disabled.add(stem)
+        path = disabled_path()
+        if not disabled and not path.exists():
+            _disabled.discard(stem)
+            return
+        _persisted_disabled(strict=True)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            with closing(sqlite3.connect(path, timeout=15)) as con:
+                con.execute('BEGIN IMMEDIATE')
+                try:
+                    con.execute('CREATE TABLE IF NOT EXISTS adapter_disabled(tool TEXT PRIMARY KEY,reason TEXT NOT NULL,disabled_at TEXT NOT NULL)')
+                    con.execute('PRAGMA user_version=1')
+                    if disabled:
+                        con.execute('INSERT INTO adapter_disabled VALUES(?,?,?) ON CONFLICT(tool) DO UPDATE SET reason=excluded.reason,disabled_at=excluded.disabled_at',
+                                    (stem, reason[:500], _now()))
+                    else:
+                        con.execute('DELETE FROM adapter_disabled WHERE tool=?', (stem,))
+                    con.commit()
+                except BaseException:
+                    con.rollback()
+                    raise
+        except (OSError, sqlite3.Error) as exc:
+            raise RuntimeError('adapter disable decision could not be saved; tool remains blocked') from exc
+        if not disabled:
+            _disabled.discard(stem)

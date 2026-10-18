@@ -80,6 +80,9 @@ def authz_server(scenario='horizontal'):
             self.send_header('Content-Length',str(len(raw)))
             self.end_headers()
             self.wfile.write(raw)
+        def do_POST(self):
+            self.rfile.read(int(self.headers.get('Content-Length', '0')))
+            self.do_GET()  # This fixture's POST is a read-only query.
         def log_message(self,*args):
             pass
     server=ThreadingHTTPServer(('127.0.0.1',0),Handler)

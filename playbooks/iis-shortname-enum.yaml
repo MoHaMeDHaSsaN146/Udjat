@@ -1,8 +1,10 @@
 id: iis-shortname-enum
 category: CONFIG
 trigger:
-  indicator: "tech_stack reports Microsoft-IIS (Server header, banner, or Wappalyzer-style fingerprint)"
-  context: "any host serving content from Microsoft IIS"
+  indicator: "Microsoft-IIS detected (banner or fingerprint)"
+  context: "any Microsoft-IIS host"
+applies_to:
+  tech: ["iis"]
 technique: "Confirm 8.3 shortname disclosure by requesting a definitely-nonexistent tilde path versus a wildcard tilde path and comparing status codes — a consistent difference proves the server resolves shortnames"
 tool_hint: "curl http://<target>/a*~1*/.aspx ; curl http://<target>/zzz*~1*/.aspx — different codes mean shortnames resolve"
 confidence: medium

@@ -228,4 +228,30 @@ class WebTests(ProjectCase):
         self.assertEqual(response.status_code,409)
         self.assertIn('already in progress',response.text)
 
+class LiveTemplateTests(unittest.TestCase):
+    """A-1: the live dashboard must never splice raw target text into HTML.
+
+    The regression fixture is the tab-cell path: an <img onerror> value from a
+    target page must go through the escaping helper (esc) before innerHTML —
+    the raw-text esc2 helper that made that a DOM XSS sink stays deleted.
+    """
+
+    def _source(self):
+        return (Path(__file__).resolve().parents[1] / "templates" / "live.html").read_text(
+            encoding="utf-8")
+
+    def test_raw_text_helper_stays_deleted(self):
+        text = self._source()
+        self.assertNotIn("esc2", text)
+        self.assertIn("function esc(s)", text)
+
+    def test_tab_cells_escape_every_value(self):
+        text = self._source()
+        cell_lines = [line for line in text.splitlines()
+                      if "String(c).slice(0, 180)" in line]
+        self.assertTrue(cell_lines, "tab cell builder missing")
+        for line in cell_lines:
+            self.assertIn("esc(", line)
+        self.assertIn("t.innerHTML = html;", text)
+
 if __name__=='__main__': unittest.main()

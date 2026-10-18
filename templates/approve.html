@@ -36,6 +36,14 @@
 <form method="post" action="/projects/{{ project_name }}/suggestions/{{ match.match_id }}/approve">
 <label>Approved by: <input name="approved_by" value="operator" size="12"></label><br><br>
 {% for fld in fields %}
+{% if fld.name in cookie_fields and cookie_sessions %}
+<p class="muted">Stored sessions for this host (cookie values are never shown):</p>
+<label>{{ fld.label }} — prefill from session store:
+<select name="{{ fld.name }}_session">
+<option value="">— paste manually —</option>
+{% for s in cookie_sessions %}<option value="{{ s.name }}">{{ s.name }} ({{ s.role }} @ {{ s.host }})</option>{% endfor %}
+</select></label><br>
+{% endif %}
 {% if fld.kind == "textarea" %}
 <label>{{ fld.label }}{% if fld.required %} *{% endif %}<br><textarea name="{{ fld.name }}" rows="4" cols="70">{{ fld.default }}</textarea></label><br>
 {% if fld.help %}<p class="muted">{{ fld.help }}</p>{% endif %}
@@ -50,6 +58,12 @@
 {% endif %}
 {% endfor %}
 {% if second_confirm %}<p class="muted">This check is credential-adjacent: the checkbox above is a separate, explicit confirmation (Hard Rule 3) and the run stays rate-limited.</p>{% endif %}
+{% if live_tools %}
+<hr>
+<p class="muted">Budget gate (A-42): a target-facing tool passes ONLY when its bounded profile matches AND you recorded a live acceptance for it. Record it here after verifying the bounded run yourself.</p>
+<label><input type="checkbox" name="live_acceptance"> Record live acceptance for <code>{{ live_tools|join(", ") }}</code></label><br>
+<label>Live acceptance evidence (where/when/what was run): <input name="live_acceptance_note" size="60"></label>
+{% endif %}
 <p><button type="submit">Run check</button></p>
 </form>
 </div>

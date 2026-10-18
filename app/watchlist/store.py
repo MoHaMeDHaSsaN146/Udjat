@@ -223,6 +223,35 @@ def list_alerts(acknowledged: bool | None = None,
         conn.close()
 
 
+def software_exploit_signal(project_name: str, software_names,
+                            db_path: Path | None = None) -> dict:
+    """A-28: max KEV flag + max EPSS for one project's software names.
+
+    Unacknowledged alerts only (an acknowledged advisory is not an active
+    ordering signal). Returns {"kev": bool, "epss": float}; neutral on no
+    rows. Ordering-only input for playbook_engine.exploit_ordering_boost.
+    """
+    names = [str(n or "").strip().lower() for n in (software_names or [])
+             if str(n or "").strip()][:50]
+    if not names or not str(project_name or "").strip():
+        return {"kev": False, "epss": 0.0}
+    marks = ",".join("?" * len(names))
+    conn = get_conn(db_path)
+    try:
+        row = conn.execute(
+            "SELECT MAX(a.is_kev) AS kev, MAX(a.epss) AS epss FROM alerts a "
+            "JOIN tech_watchlist t ON t.id = a.tech_watchlist_id "
+            f"WHERE lower(t.project_name) = lower(?) "
+            f"AND lower(t.software_name) IN ({marks}) "
+            "AND a.acknowledged = 0",
+            [project_name, *names],
+        ).fetchone()
+    finally:
+        conn.close()
+    return {"kev": bool(row["kev"]) if row and row["kev"] else False,
+            "epss": float(row["epss"]) if row and row["epss"] else 0.0}
+
+
 def acknowledge(alert_id: int, db_path: Path | None = None) -> bool:
     conn = get_conn(db_path)
     try:

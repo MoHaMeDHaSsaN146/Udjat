@@ -29,12 +29,54 @@ class ShellResult:
             mark_outcome("partial", f"tool exited {self.returncode}: {self.stderr[:200]}")
 
 
+# A-42 (operator-approved). Admission test for the composed budget-gate
+# exemption: a target-facing detection command passes ONLY when BOTH hold —
+#   1. it matches its tool's bounded profile (below), and
+#   2. the operator recorded a live acceptance for that tool
+#      (adapters.record_live_acceptance — evidence note required).
+# The profiles pin the code-enforced bounded shape of the INPVAL checks:
+# one URL, level/risk 1, single thread, plus the callers' hard timeouts
+# (SQLMAP_TIMEOUT / DALFOX_TIMEOUT / COMMIX_TIMEOUT / SMUGGLER_TIMEOUT in
+# app.checks — those live in code, not in argv). Anything else stays blocked.
+BOUNDED_PROFILES: dict[str, dict] = {
+    'sqlmap': {'required': ('-u', '--batch', '--level=1', '--risk=1', '--threads=1'),
+               'forbidden': ('--dump', '--dump-all', '--file-read', '--file-write',
+                             '--os-shell', '--os-pwn', '--os-cmd', '--sql-shell')},
+    'dalfox': {'required': ('-p',), 'subcommands': ('scan', 'url'),
+               'forbidden': ()},
+    'commix': {'required': ('--batch', '--level=1', '--technique=rt'),
+               'forbidden': ('--os-cmd', '--os-shell', '--upload', '--file-write')},
+    'smuggler': {'required': ('-u',), 'forbidden': ()},
+}
+
+
+def _bounded_profile(cmd) -> bool:
+    """True when cmd is the pinned bounded detection shape for its binary."""
+    if not cmd:
+        return False
+    profile = BOUNDED_PROFILES.get(Path(cmd[0]).stem.lower())
+    if profile is None:
+        return False
+    tokens = set(cmd)
+    if not set(profile.get('required', ())) <= tokens:
+        return False
+    subcommands = profile.get('subcommands')
+    if subcommands and not tokens & set(subcommands):
+        return False
+    if tokens & set(profile.get('forbidden', ())):
+        return False
+    return True
+
+
 def budget_blocked(cmd):
     """No installed binary is evidence that its requests share our bucket.
 
     Introspection is local (help/version tokens, shared vocabulary in
-    app.adapters). Passive/local tools are explicitly enumerated;
-    unsupported target-facing adapters fail visibly until gateway integration.
+    app.adapters). Passive/local tools are explicitly enumerated; unsupported
+    target-facing adapters fail visibly until gateway integration. A-42 adds
+    the composed exemption: a bounded-profile detection command passes ONLY
+    with a recorded live acceptance for its tool; either half alone stays
+    blocked.
     """
     if not cmd:
         return False
@@ -42,7 +84,9 @@ def budget_blocked(cmd):
     if adapters.is_introspection(cmd):
         return False
     local_or_passive = {'gitleaks', 'noseyparker', 'exiftool', 'alterx', 'gotator'}
-    return name not in local_or_passive
+    if name in local_or_passive:
+        return False
+    return not (_bounded_profile(cmd) and adapters.live_verified(name))
 
 
 def which(tool: str) -> str | None:

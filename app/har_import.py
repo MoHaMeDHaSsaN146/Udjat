@@ -39,6 +39,11 @@ class HarError(ValueError):
     """Invalid HAR input (missing/oversized/unparseable file, bad label)."""
 
 
+def valid_label(label: str) -> bool:
+    """Labels become file-name components — validate BEFORE any path is built."""
+    return bool(_LABEL_RE.match(label or ""))
+
+
 def _redact_url(url: str) -> tuple[str, int]:
     """Mask secret-looking query values (and drop userinfo); returns count."""
     parts = urllib.parse.urlsplit(url)
@@ -64,7 +69,7 @@ def _redact_url(url: str) -> tuple[str, int]:
 def import_har(project, har_path, label: str = "har", on_item=None) -> dict:
     """Parse a HAR file locally into scope-checked seeds + a passive summary."""
     path = Path(har_path)
-    if not _LABEL_RE.match(label or ""):
+    if not valid_label(label):
         raise HarError("label must be 1-40 chars of letters, digits, . _ -")
     if not path.is_file():
         raise HarError(f"HAR file not found: {path}")
@@ -88,7 +93,11 @@ def import_har(project, har_path, label: str = "har", on_item=None) -> dict:
     for entry in entries[:MAX_ENTRIES]:
         if not isinstance(entry, dict):
             continue
-        request = entry.get("request") or {}
+        # Malformed per-entry shapes are skipped individually — a hostile or
+        # broken entry must never abort the whole import (or escape as a 500).
+        request = entry.get("request")
+        if not isinstance(request, dict):
+            continue
         url = request.get("url")
         if not isinstance(url, str) or not url:
             continue
@@ -96,16 +105,20 @@ def import_har(project, har_path, label: str = "har", on_item=None) -> dict:
             skipped_long += 1
             continue
         method = str(request.get("method") or "GET").upper()
-        status = (entry.get("response") or {}).get("status")
+        response = entry.get("response")
+        if not isinstance(response, dict):
+            response = {}
+        status = response.get("status")
         for header in request.get("headers") or []:
             if isinstance(header, dict) and \
                     str(header.get("name", "")).lower() in SECRET_HEADERS:
                 redactions += 1
-        for cookie_holder in (request, entry.get("response") or {}):
+        for cookie_holder in (request, response):
             cookies = cookie_holder.get("cookies")
             if isinstance(cookies, list):
                 redactions += len(cookies)
-        if (request.get("postData") or {}).get("text"):
+        post = request.get("postData")
+        if isinstance(post, dict) and post.get("text"):
             bodies_omitted += 1
         clean_url, url_redactions = _redact_url(url)
         redactions += url_redactions

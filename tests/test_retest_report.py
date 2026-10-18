@@ -38,9 +38,13 @@ class RetestCase(ProjectCase):
             self.project.db_path, self.scan_id, self.host_id, None,
             "WSTG-INPV", "sqli", "' OR 1=1", "{}")
 
+    STUB_FIELDS = [checks.InputField("token", "Stub token", "text"),
+                   checks.InputField("cookie", "Stub cookie", "text")]
+
     def _run(self, verdict, inputs=None, evidence="stub evidence", finding_id=None):
         fid = finding_id if finding_id is not None else self.finding_id
-        with patch.dict(checks.CHECK_FUNCS, {STUB: _stub(verdict, evidence=evidence)}):
+        with patch.dict(checks.CHECK_FUNCS, {STUB: _stub(verdict, evidence=evidence)}), \
+                patch.dict(checks.INPUT_SPECS, {STUB: self.STUB_FIELDS}):
             plan = retest.plan_retest(self.project, fid, STUB, inputs or {}, "operator")
             return retest.run_retest(self.project, plan, "operator")
 

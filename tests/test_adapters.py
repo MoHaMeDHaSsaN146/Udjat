@@ -135,6 +135,67 @@ class AdapterRegistryTests(ProjectCase):
                                 f'{module}.{cls}.{method} missing for {name}')
 
 
+class BudgetAdmissionTests(ProjectCase):
+    """A-42: bounded profile AND recorded live acceptance -> pass; else blocked."""
+
+    BOUNDED_SQLMAP = ['sqlmap', '-u', 'http://example.test/s?id=1', '-p', 'id',
+                      '--batch', '--level=1', '--risk=1', '--threads=1']
+
+    def setUp(self):
+        super().setUp()
+        self.snap = patch.object(adapters, 'snapshot_path',
+                                 return_value=self.root / 'adapter_snapshots.json')
+        self.snap.start()
+        self.addCleanup(self.snap.stop)
+
+    def test_bounded_command_stays_blocked_without_acceptance(self):
+        self.assertTrue(_shell.budget_blocked(self.BOUNDED_SQLMAP))
+
+    def test_bounded_command_passes_after_recorded_acceptance(self):
+        adapters.record_live_acceptance(
+            ['sqlmap'], 'DVWA low (local) 2026-10-17: bounded BEU pass verified')
+        self.assertTrue(adapters.live_verified('sqlmap'))
+        self.assertFalse(_shell.budget_blocked(self.BOUNDED_SQLMAP))
+
+    def test_acceptance_alone_never_admits_unbounded_commands(self):
+        adapters.record_live_acceptance(['sqlmap'], 'DVWA low (local) 2026-10-17')
+        for cmd in (['sqlmap', '-u', 'http://example.test/', '--dump'],
+                    ['sqlmap', '-u', 'http://example.test/', '--batch',
+                     '--level=1', '--risk=1'],  # no --threads=1
+                    ['sqlmap', '-u', 'http://example.test/', '--batch',
+                     '--level=5', '--risk=3', '--threads=10']):
+            self.assertTrue(_shell.budget_blocked(cmd), cmd)
+
+    def test_other_bounded_profiles(self):
+        adapters.record_live_acceptance(
+            ['dalfox', 'commix', 'smuggler.py'], 'all three live-verified 2026-10-17')
+        self.assertFalse(_shell.budget_blocked(['dalfox', 'scan', 'http://example.test/',
+                                                '-p', 'q']))
+        self.assertFalse(_shell.budget_blocked(['dalfox', 'url', 'http://example.test/',
+                                                '-p', 'q']))
+        self.assertFalse(_shell.budget_blocked(
+            ['commix', '--url=http://example.test/', '-p', 'ip', '--batch',
+             '--level=1', '--technique=rt']))
+        self.assertFalse(_shell.budget_blocked(
+            ['/opt/tools/smuggler/smuggler.py', '-u', 'http://example.test/']))
+        # subcommand missing / dangerous flags keep them blocked even accepted
+        self.assertTrue(_shell.budget_blocked(['dalfox', 'http://example.test/', '-p', 'q']))
+        self.assertTrue(_shell.budget_blocked(
+            ['commix', '--url=http://example.test/', '-p', 'ip', '--batch',
+             '--level=1', '--technique=rt', '--os-shell']))
+
+    def test_local_and_introspection_paths_unaffected(self):
+        self.assertFalse(_shell.budget_blocked(['exiftool', '-ver', 'x']))
+        self.assertFalse(_shell.budget_blocked(['sqlmap', '--help']))
+        self.assertTrue(_shell.budget_blocked(['git', 'clone', 'http://example.test/r.git']))
+
+    def test_live_verified_resolves_binary_stems_to_contracts(self):
+        self.assertFalse(adapters.live_verified('smuggler'))
+        adapters.record_live_acceptance(['smuggler.py'], 'live-verified 2026-10-17')
+        self.assertTrue(adapters.live_verified('smuggler'))
+        self.assertFalse(adapters.live_verified('no-such-tool'))
+
+
 class AdapterSnapshotTests(ProjectCase):
     def setUp(self):
         super().setUp()
@@ -265,7 +326,7 @@ class AdapterSnapshotTests(ProjectCase):
             probe_res = _shell.run(['hakrawler', '-h'])
         self.assertEqual(probe_res.missing_binary, 'hakrawler')
         adapters.reset()
-        self.assertEqual(adapters.disabled_names(), [])
+        self.assertEqual(adapters.disabled_names(), ['hakrawler'])  # A-41 survives restart
 
     def test_probe_cache_avoids_repeated_spawns(self):
         calls = []

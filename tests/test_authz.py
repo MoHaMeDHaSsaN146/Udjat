@@ -32,6 +32,9 @@ class AuthorizationTests(ProjectCase):
             scenario,expected=case['scenario'],case['expected_verdict']
             with self.subTest(scenario=scenario), authz_server(scenario) as (base, visits):
                 inputs=matrix_inputs(base,scenario)
+                data=json.loads(inputs['matrix'])
+                data['objects'][0].update(method='POST', read_only=True)
+                inputs['matrix']=json.dumps(data)
                 inputs['preview_digest']=authz.plan(self.project,inputs)['digest']
                 with runtime.run_context(self.project):
                     result=authz.execute({},inputs,self.project)
@@ -99,6 +102,56 @@ class AuthorizationTests(ProjectCase):
                     checks._http('GET',base+'/control/2')
             self.assertEqual(visits,['A'])
 
+    def test_declared_method_is_preview_bound(self):
+        # A-33: an operator-declared method only exists inside the digest-
+        # bound matrix and applies to every session row of that object.
+        inputs = matrix_inputs('http://127.0.0.1:1234')
+        data = json.loads(inputs['matrix'])
+        data['objects'][0]['method'] = 'POST'
+        with self.assertRaisesRegex(ValueError, 'read_only'):
+            authz.plan(self.project, dict(inputs, matrix=json.dumps(data)))
+        data['objects'][0]['read_only'] = True
+        declared = dict(inputs, matrix=json.dumps(data))
+        plan_get = authz.plan(self.project, inputs)
+        plan_post = authz.plan(self.project, declared)
+        self.assertNotEqual(plan_get['digest'], plan_post['digest'])
+        posted = [r for r in plan_post['requests'] if r['object'] == 0]
+        self.assertEqual({r['method'] for r in posted}, {'POST'})
+        self.assertEqual({r['method'] for r in plan_post['requests']
+                          if r['object'] != 0}, {'GET'})
+        data['objects'][0]['method'] = 'DELETE'
+        with self.assertRaises(ValueError):
+            authz.plan(self.project, dict(inputs, matrix=json.dumps(data)))
+
+    def test_evidence_carries_the_observed_row_matrix(self):
+        with authz_server('horizontal') as (base, _visits):
+            inputs = matrix_inputs(base)
+            inputs['preview_digest'] = authz.plan(self.project, inputs)['digest']
+            with runtime.run_context(self.project):
+                result = authz.execute({}, inputs, self.project)
+        evidence = json.loads(result.evidence)
+        self.assertEqual(len(evidence['rows']), 9)
+        row = evidence['rows'][0]
+        self.assertEqual(set(row), {'object', 'session', 'method',
+                                    'expected', 'status', 'matches'})
+        self.assertTrue(all(r['method'] == 'GET' for r in evidence['rows']))
+        self.assertNotIn('fixture-canary-', result.evidence)
+
+    def test_dead_cookie_is_named_in_the_inconclusive_summary(self):
+        # A-13: a 200 login page for the owned-object baseline means the
+        # session is dead — the summary must say so instead of leaving the
+        # operator with a bare inconclusive.
+        with authz_server('login') as (base, _visits):
+            inputs = matrix_inputs(base)
+            inputs['preview_digest'] = authz.plan(self.project, inputs)['digest']
+            with runtime.run_context(self.project):
+                result = authz.execute({}, inputs, self.project)
+        self.assertEqual(result.verdict, 'inconclusive')
+        self.assertIn('cookie may be expired or rotated', result.summary)
+        self.assertIn('session(s) A, B', result.summary)
+        failures = json.loads(result.evidence)['baseline_failures']
+        self.assertEqual({f['session'] for f in failures}, {'A', 'B'})
+
     def test_web_preview_is_separate_and_execution_is_audited(self):
         from fastapi.testclient import TestClient
         from app import web
@@ -114,6 +167,7 @@ class AuthorizationTests(ProjectCase):
                 self.assertEqual(response.status_code,200)
                 self.assertIn('Review authorization matrix',response.text)
                 self.assertEqual(response.headers['cache-control'],'no-store')
+                self.assertIn('<th>Method</th>',response.text)
                 self.assertEqual(visits,[])
                 inputs['preview_digest']=authz.plan(self.project,inputs)['digest']
                 response=client.post(f'/projects/fixture/suggestions/{mid}/approve',data=inputs)

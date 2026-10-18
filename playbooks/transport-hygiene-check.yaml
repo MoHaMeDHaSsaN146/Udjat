@@ -1,0 +1,13 @@
+id: transport-hygiene-check
+category: CONFIG
+trigger:
+  indicator: "live host"
+  context: "cookie attributes, CSP and HSTS hygiene on a reachable page"
+technique: "One bounded page visit (plus at most one redirect hop): Set-Cookie attribute presence (Secure/HttpOnly/SameSite), the policy_suite CSP oracle on the actual response headers, and Strict-Transport-Security presence. Cookie values are never recorded."
+tool_hint: "built-in transport-hygiene-check from the matching report page (url optional — blank probes https://host/)"
+confidence: low
+severity: low
+auto_try: false
+requires_second_confirmation: false
+source: "manual"
+notes: "A-21 registry-absence half: Secure/HttpOnly/SameSite confirmation and CSP/HSTS hygiene had no runnable check. Missing HSTS alone is note-level (inconclusive); weak cookie attributes or no enforced CSP are confirmed. Suggestion-stage only."

@@ -99,11 +99,22 @@ def plan(project, inputs):
     canaries = set()
     for index, obj in enumerate(objects):
         required = {'url', 'owner', 'allowed_sessions', 'canary', 'owner_field', 'tenant_field', 'canary_field', 'negative_control'}
-        if not isinstance(obj, dict) or set(obj) not in (required, required | {'mutation'}):
+        if not isinstance(obj, dict) or not required <= set(obj) or set(obj) - required - {'mutation', 'method', 'read_only'}:
             raise ValueError('each object needs URL, owner, allowed_sessions, canary, three field names and negative_control')
         url = obj['url']
         if not isinstance(url, str) or len(url) > 4096 or urlsplit(url).fragment:
             raise ValueError('object URL is invalid')
+        # A-33 middle ground: an operator-declared method is accepted ONLY
+        # when it rides the preview-bound digest (it does — it is part of the
+        # matrix JSON) and is applied to every session row including both
+        # role baselines. Mutating verbs stay out of the matrix.
+        method = str(obj.get('method', 'GET')).upper()
+        if method not in ('GET', 'POST'):
+            raise ValueError('object method must be GET or POST')
+        if 'read_only' in obj and not isinstance(obj['read_only'], bool):
+            raise ValueError('read_only must be boolean')
+        if method == 'POST' and obj.get('read_only') is not True:
+            raise ValueError('POST requires explicit read_only=true for a query endpoint')
         if 'mutation' in obj:
             url = mutate_known_id(url,obj['mutation'])
         service = identity(url)
@@ -134,7 +145,8 @@ def plan(project, inputs):
         canaries.add(obj['canary'])
         controls += int(obj['negative_control'])
         for session in ('A', 'B', 'anonymous'):
-            rows.append({'object': index, 'url': url, 'session': session, 'method': 'GET',
+            rows.append({'object': index, 'url': url, 'session': session,
+                         'method': method,
                          'expected': 'allow' if session in allowed else 'deny'})
     if {obj['owner'] for obj in objects} != {'A','B'}:
         raise ValueError('both A and B require a known owned object as positive session baseline')
@@ -168,7 +180,10 @@ def execute(finding, inputs, project):
         headers = {'Accept': 'application/json'}
         if cookie:
             headers['Cookie'] = cookie
-        status, _, body = _http("GET", row['url'], headers=headers, follow_redirects=False)
+        method = row.get('method', 'GET')
+        status, _, body = _http(method, row['url'], headers=headers,
+                                body=b'' if method == 'POST' else None,
+                                follow_redirects=False)
         obj = data['objects'][row['object']]
         owner = data['sessions'][obj['owner']]
         try:
@@ -183,9 +198,17 @@ def execute(finding, inputs, project):
     controls_valid = True
     leaks = []
     unknown = False
+    baseline_failures = []
     for index, obj in enumerate(data['objects']):
         baseline = observed[index, obj['owner']]
         valid = 200 <= baseline['status'] < 300 and baseline['matches']
+        if not valid:
+            # A-13: name a failed owned-object baseline so an expired cookie
+            # is an operational instruction, not a mystery inconclusive.
+            baseline_failures.append(
+                {'object': index, 'session': obj['owner'],
+                 'status': baseline['status'],
+                 'canary_seen': bool(baseline['matches'])})
         for session in ('A', 'B', 'anonymous'):
             result = observed[index, session]
             if result['csrf_denial']:
@@ -202,10 +225,30 @@ def execute(finding, inputs, project):
             controls_valid = controls_valid and valid
         elif not valid:
             unknown = True
-    evidence = json.dumps({'requests': ctx['request_count'], 'combinations': len(data['objects']),
-        'protected_control_valid': controls_valid, 'canary_leaks': leaks})
+    # A-33: row matrix in evidence at zero request cost (status/matches per
+    # combination; no canary values ever leak into the evidence string).
+    rows_evidence = []
+    for row in prepared['requests']:
+        seen = observed.get((row['object'], row['session']), {})
+        rows_evidence.append({
+            'object': row['object'], 'session': row['session'],
+            'method': row.get('method', 'GET'), 'expected': row['expected'],
+            'status': seen.get('status'), 'matches': bool(seen.get('matches'))})
+    evidence = json.dumps({'requests': ctx['request_count'],
+        'combinations': len(data['objects']),
+        'protected_control_valid': controls_valid, 'canary_leaks': leaks,
+        'baseline_failures': baseline_failures,
+        'rows': rows_evidence})
     if not controls_valid or unknown:
-        return CheckResult('inconclusive', 'Authorization baselines or protected controls are inconclusive', evidence)
+        summary = 'Authorization baselines or protected controls are inconclusive'
+        if baseline_failures:
+            owners = sorted({f['session'] for f in baseline_failures})
+            codes = sorted({str(f['status']) for f in baseline_failures})
+            summary += (f" — owned-object baseline failed for session(s) "
+                        f"{', '.join(owners)} (HTTP {', '.join(codes)}): the "
+                        "cookie may be expired or rotated; refresh that "
+                        "session and re-preview (not a target finding)")
+        return CheckResult('inconclusive', summary, evidence)
     if leaks:
         return CheckResult('confirmed', 'Unauthorized session received the known object canary and ownership fields', evidence)
     return CheckResult('not_found', 'Known test objects denied to all unauthorized sessions in this matrix', evidence)

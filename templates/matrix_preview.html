@@ -2,9 +2,10 @@
 {% block title %} — Authorization matrix preview{% endblock %}
 {% block body %}
 <h1>Review authorization matrix</h1>
-<p>{{ preview.count }} GET requests including positive baselines, protected controls and anonymous requests. Redirects are not followed. No requests have been sent yet.</p>
-<table><thead><tr><th>Object</th><th>Session</th><th>URL</th><th>Expected access</th></tr></thead><tbody>
-{% for row in preview.requests %}<tr><td>{{ row.object }}</td><td>{{ row.session }}</td><td>{{ row.url }}</td><td>{{ row.expected }}</td></tr>{% endfor %}
+<p>{{ preview.count }} requests (methods shown below; POST requires a declared read-only query endpoint) including positive baselines, protected controls and anonymous requests. Redirects are not followed. No requests have been sent yet.</p>
+{% if cookies_stashed %}<p class="muted">Session cookies stay server-side for this preview (bound to the digest) and are never echoed into the form.</p>{% endif %}
+<table><thead><tr><th>Object</th><th>Session</th><th>Method</th><th>URL</th><th>Expected access</th></tr></thead><tbody>
+{% for row in preview.requests %}<tr><td>{{ row.object }}</td><td>{{ row.session }}</td><td>{{ row.method }}</td><td>{{ row.url }}</td><td>{{ row.expected }}</td></tr>{% endfor %}
 </tbody></table>
 <form method="post" action="/projects/{{ project_name }}/suggestions/{{ match.match_id }}/approve">
 {% for key,value in inputs.items() %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}

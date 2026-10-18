@@ -1,0 +1,14 @@
+id: price-tamper-reflect
+category: BUSLOGIC
+trigger:
+  indicator: "price, amount, total, coupon or discount parameter discovered on a cart/checkout endpoint"
+  context: "operator-approved business-logic lane (A-37); suggestions only, never auto-run"
+keywords: ["price", "amount", "total", "coupon", "discount"]
+technique: "Two-request reflect/compare probe: fetch the operator URL unchanged, then replace only the chosen price-family parameter with a bounded canary amount. reflection/comparison produces an inconclusive candidate only; confirmation requires independent values and authoritative server-side pricing evidence; redirects are not followed and no cart/checkout action is taken."
+tool_hint: "built-in price-tamper-reflect check from the matching report page (url/param prefilled)"
+confidence: low
+severity: medium
+auto_try: false
+requires_second_confirmation: false
+source: "manual"
+notes: "A-37: suggest-only business-logic lane, bounded to 2 GETs. Idempotent by design: it never posts, updates a cart or reaches checkout; a human confirms the finding with a second amount and the real payment flow."

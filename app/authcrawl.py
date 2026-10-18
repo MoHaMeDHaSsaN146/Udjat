@@ -68,6 +68,7 @@ def crawl(project, session_name: str, *, max_pages: int = MAX_AUTH_PAGES,
     blocked = failed = 0
     consecutive_401 = 0
     truncated = False
+    cleartext_warned: set[str] = set()
     while queue:
         url, depth = queue.pop(0)
         if len(seen) >= max_pages:
@@ -76,8 +77,21 @@ def crawl(project, session_name: str, *, max_pages: int = MAX_AUTH_PAGES,
         if url in seen:
             continue
         seen.add(url)
-        limit_host = urllib.parse.urlsplit(url).netloc.lower()
-        cookie = sessions.jar_for(project, session_name, limit_host)
+        parts = urllib.parse.urlsplit(url)
+        limit_host = parts.netloc.lower()
+        cookie = sessions.jar_for(project, session_name, limit_host,
+                                  scheme=parts.scheme)
+        if parts.scheme == "http" and limit_host not in cleartext_warned:
+            cleartext_warned.add(limit_host)
+            if cookie:
+                log.warning(
+                    "authcrawl[%s]: CLEARTEXT http request to %s will carry the "
+                    "session cookie — declare the session https_only to forbid this",
+                    session_name, limit_host)
+            else:
+                log.warning(
+                    "authcrawl[%s]: cleartext http request to %s — no session "
+                    "cookie sent", session_name, limit_host)
         headers = {"User-Agent": USER_AGENT}
         if cookie:
             headers["Cookie"] = cookie
@@ -92,9 +106,9 @@ def crawl(project, session_name: str, *, max_pages: int = MAX_AUTH_PAGES,
             blocked += 1
             continue
         except (OSError, ValueError, TimeoutError):
+            # No silent https->http requeue: a failed TLS fetch must never be
+            # retried in cleartext (that would leak the session cookie).
             failed += 1
-            if url.startswith("https://"):
-                queue.append(("http://" + url[8:], depth))
             continue
         if not pages and (status in (401, 403) or _login_like(final)):
             raise SessionExpired(
@@ -143,7 +157,11 @@ def run_pair(project, name_a: str, name_b: str, *, max_pages: int = MAX_AUTH_PAG
     from app import role_diff
     session_a = sessions.get_session(project, name_a)
     session_b = sessions.get_session(project, name_b)
-    if session_a["host"] != session_b["host"]:
+    # A-34: compare canonical forms — the whole rest of the stack (jar_for,
+    # role_diff keys, seeding) canonicalizes, so "app.test" vs "app.test:443"
+    # is one host here too, not a spurious mismatch.
+    if sessions.canonical_host(session_a["host"]) != sessions.canonical_host(
+            session_b["host"]):
         raise ValueError(
             "role-diff requires both sessions bound to the same host "
             f"({session_a['host']} != {session_b['host']})")

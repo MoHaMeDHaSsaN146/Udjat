@@ -41,12 +41,13 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+import uuid
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Callable, Literal, Optional
 
-from app import db, scope
+from app import db, scope, sessions
 from app.http_signals import otp_throttle_signal
 from app.models import Project
 
@@ -56,6 +57,9 @@ Verdict = Literal["confirmed", "not_found", "inconclusive", "error"]
 
 UA = "Mozilla/5.0 (Udjat check)"
 EVIDENCE_CAP = 3000
+EXCERPT_CAP = 800
+ARTIFACT_CAP = 512 * 1024
+ARTIFACT_DIR = "tool_logs"
 REQ_TIMEOUT = 15
 
 # Hard floors/ceilings enforced in code regardless of UI input.
@@ -110,6 +114,11 @@ class CheckResult:
     evidence: str = ""
     target: str = ""
     checked_at: str = ""
+    # A-8 structured evidence: the signal exchange (one request/response pair)
+    # and the full-run log artifact, plumbed explicitly — never thread-local.
+    request_line: str = ""
+    response_excerpt: str = ""
+    artifact_path: str = ""
 
     def audit_line(self, playbook_id: str, approved_by: str) -> str:
         return (
@@ -119,6 +128,20 @@ class CheckResult:
         )
 
 
+@dataclass
+class HTTPExchange:
+    """One captured request/response pair (A-8 explicit plumbing).
+
+    Check functions pass a list to ``_http(capture=...)`` and attach the
+    exchange carrying the signal to their CheckResult. No thread-local state:
+    the runner uses asyncio.to_thread, so per-call lists are the only safe
+    carrier.
+    """
+
+    request_line: str
+    response_excerpt: str
+
+
 # ---------------------------------------------------------------- helpers
 
 def _now() -> str:
@@ -126,13 +149,85 @@ def _now() -> str:
 
 
 def _redact(text: str, secrets: list[str]) -> str:
+    """A-14: mask every operand secret in the encodings evidence can carry.
+
+    Literal + the common transforms an operator/tool echo might apply:
+    percent (path-safe and query-safe), HTML entity, \\uXXXX, base64 and
+    base64url. Transform failures are skipped (never raises).
+    """
+    from app import encoder
+
     out = text
     for s in secrets:
-        if s and len(s) >= 4:
-            out = out.replace(s, "***")
-            # also redact when URL-encoded in evidence
-            out = out.replace(urllib.parse.quote(s, safe=""), "***")
+        if not (s and len(s) >= 4):
+            continue
+        variants = [s, urllib.parse.quote(s, safe=""),
+                    urllib.parse.quote_plus(s, safe="")]
+        for transform in (encoder.html_encode, encoder.unicode_encode,
+                          encoder.base64_encode, encoder.base64url_encode):
+            try:
+                encoded = transform(s)
+            except (ValueError, TypeError, IndexError):
+                continue
+            if encoded:
+                variants.append(encoded)
+        for variant in dict.fromkeys(variants):
+            out = out.replace(variant, "***")
     return out
+
+
+def _input_secrets(inputs: dict) -> list[str]:
+    """Scrub operand credentials, cookie components and protected canaries."""
+    values = [str(inputs[k]) for k in ('token','password','cookie','cookie_a','cookie_b','old_cookie','new_cookie','protected_marker') if inputs.get(k)]
+    for key in ('cookie','cookie_a','cookie_b','old_cookie','new_cookie'):
+        for component in str(inputs.get(key) or '').split(';'):
+            if '=' in component:
+                value = component.partition('=')[2].strip()
+                if value:
+                    values.append(value)
+    return list(dict.fromkeys(values))
+
+
+def _cap_with_note(text: str, note: str = "") -> str:
+    """EVIDENCE_CAP prose cap that preserves a trailing artifact pointer."""
+    if not note:
+        return text[:EVIDENCE_CAP]
+    room = EVIDENCE_CAP - len(note)
+    return (text[:room] + note) if room > 0 else note
+
+
+def _response_excerpt(status: int, headers: dict[str, str], body: str) -> str:
+    """Bounded, credential-masked HTTP response summary for CheckResult."""
+    head = "\n".join(f"{k}: {v}" for k, v in list(headers.items())[:15])
+    return sessions.redact_text(f"HTTP {status}\n{head}\n\n{body}")[:EXCERPT_CAP]
+
+
+def _persist_tool_artifact(project: Project, tool_name: str, text: str,
+                           secrets: list[str] | None = None) -> str:
+    """Persist the FULL output of one tool run; project-relative POSIX path.
+
+    A-7 gate: marker-contract and reproduction work need the whole log, not
+    tails. Every chunk is redacted BEFORE the disk write — operand secrets via
+    ``_redact`` AND credential-pattern masking via ``sessions.redact_text``
+    (tool output echoes request headers, including cookies the tool fetched
+    from the shared jar, which are not part of ``secrets``). Capped at
+    ``ARTIFACT_CAP`` with an explicit truncation marker. Empty output -> ""
+    (no file, no pointer).
+    """
+    text = text or ""
+    if not text.strip():
+        return ""
+    redacted = sessions.redact_text(_redact(text, secrets or []))
+    if len(redacted) > ARTIFACT_CAP:
+        redacted = (redacted[:ARTIFACT_CAP]
+                    + f"\n[... truncated at {ARTIFACT_CAP} chars ...]")
+    safe_tool = re.sub(r"[^A-Za-z0-9._-]+", "-", tool_name)[:40] or "tool"
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S")
+    path = (project.project_dir / ARTIFACT_DIR
+            / f"{safe_tool}-{stamp}-{uuid.uuid4().hex[:8]}.log")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(redacted, encoding="utf-8")
+    return path.relative_to(project.project_dir).as_posix()
 
 
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -150,6 +245,7 @@ def _http(
     body: bytes | None = None,
     timeout: int = REQ_TIMEOUT,
     follow_redirects: bool = True,
+    capture: list[HTTPExchange] | None = None,
 ) -> tuple[int, dict[str, str], str]:
     """One raw HTTP request. Returns (status, lowercased headers, body head).
 
@@ -157,6 +253,9 @@ def _http(
     HTTP error statuses (401, 404, ...) do NOT raise — they are evidence.
     Pass follow_redirects=False wherever the redirect itself is evidence
     (login POSTs, authorize URLs, session cookies).
+    ``capture`` (A-8): an explicit per-call list the caller owns — the
+    completed exchange is appended as a request_line/response_excerpt pair
+    (credential-masked). No global or thread-local state.
     """
     req = urllib.request.Request(
         url, data=body, method=method.upper(),
@@ -179,10 +278,18 @@ def _http(
         opener = urllib.request.build_opener(ScopedRedirect(), *budget_handlers())
     else:
         opener = urllib.request.build_opener(_NoRedirect, *budget_handlers())
+    def _record(status: int, resp_headers: dict[str, str], raw: str) -> None:
+        if capture is not None:
+            capture.append(HTTPExchange(
+                request_line=f"{method.upper()} {url}",
+                response_excerpt=_response_excerpt(status, resp_headers, raw)))
+
     try:
         with opener.open(req, timeout=timeout) as resp:
             raw = resp.read(200_000).decode("utf-8", "replace")
-            return resp.status, {k.lower(): v for k, v in resp.headers.items()}, raw
+            lowered = {k.lower(): v for k, v in resp.headers.items()}
+            _record(resp.status, lowered, raw)
+            return resp.status, lowered, raw
     except urllib.error.HTTPError as exc:
         try:
             raw = exc.read(200_000).decode("utf-8", "replace")
@@ -190,7 +297,9 @@ def _http(
             raw = ""
         finally:
             exc.close()
-        return exc.code, {k.lower(): v for k, v in (exc.headers or {}).items()}, raw
+        lowered = {k.lower(): v for k, v in (exc.headers or {}).items()}
+        _record(exc.code, lowered, raw)
+        return exc.code, lowered, raw
 
 
 def _base_url(host: str) -> str | None:
@@ -295,31 +404,40 @@ def check_http_methods_xst(finding: dict, inputs: dict, project: Project) -> Che
     if base is None:
         return CheckResult("inconclusive", f"{host} unreachable over http/https",
                            "", host, _now())
-    opt_code, opt_hdrs, _ = _http("OPTIONS", base + "/")
+    exchanges: list[HTTPExchange] = []
+    opt_code, opt_hdrs, _ = _http("OPTIONS", base + "/", capture=exchanges)
     allow = (opt_hdrs.get("allow", "") + " " + opt_hdrs.get("public", "")).upper()
     methods = sorted({m for m in re.findall(r"[A-Z]+", allow)
                       if m in ("GET", "POST", "PUT", "DELETE", "TRACE", "OPTIONS",
                                "HEAD", "PATCH", "CONNECT")})
-    tr_code, _, tr_body = _http("TRACE", base + "/")
+    tr_code, _, tr_body = _http("TRACE", base + "/", capture=exchanges)
     trace_echo = "TRACE" in tr_body.upper() or "TRACE" in json.dumps(dict(opt_hdrs)).upper()
     risky = [m for m in methods if m in ("TRACE", "PUT", "DELETE")]
     evidence = (f"OPTIONS -> {opt_code} allow=[{', '.join(methods) or 'none listed'}]; "
                 f"TRACE -> {tr_code} echo={trace_echo}")
+
+    def tie(result: CheckResult) -> CheckResult:
+        # A-8: the TRACE exchange is the headline signal — carry it structured.
+        if not exchanges:
+            return result
+        return replace(result, request_line=exchanges[-1].request_line,
+                       response_excerpt=exchanges[-1].response_excerpt)
+
     if "TRACE" in methods or (tr_code == 200 and trace_echo):
-        return CheckResult("confirmed",
-                           "TRACE appears enabled (XST-relevant) — see evidence",
-                           evidence, host, _now())
+        return tie(CheckResult("confirmed",
+                               "TRACE appears enabled (XST-relevant) — see evidence",
+                               evidence, host, _now()))
     if risky:
-        return CheckResult("confirmed",
-                           f"unexpectedly open methods: {', '.join(risky)}",
-                           evidence, host, _now())
+        return tie(CheckResult("confirmed",
+                               f"unexpectedly open methods: {', '.join(risky)}",
+                               evidence, host, _now()))
     if opt_code >= 400:
-        return CheckResult("inconclusive",
-                           f"OPTIONS refused ({opt_code}) — cannot enumerate methods",
-                           evidence, host, _now())
-    return CheckResult("not_found",
-                       "OPTIONS answers, no TRACE/PUT/DELETE advertised",
-                       evidence, host, _now())
+        return tie(CheckResult("inconclusive",
+                               f"OPTIONS refused ({opt_code}) — cannot enumerate methods",
+                               evidence, host, _now()))
+    return tie(CheckResult("not_found",
+                           "OPTIONS answers, no TRACE/PUT/DELETE advertised",
+                           evidence, host, _now()))
 
 
 def check_heartbleed_weak_ssl(finding: dict, inputs: dict, project: Project) -> CheckResult:
@@ -382,29 +500,39 @@ def check_shellshock_cgi(finding: dict, inputs: dict, project: Project) -> Check
         return CheckResult("inconclusive", f"{host} unreachable", "", host, _now())
     marker = f"UDJAT-{random.randrange(10**11, 10**12)}"
     url = base + path
-    base_code, _, base_body = _http("GET", url)
+    exchanges: list[HTTPExchange] = []
+    base_code, _, base_body = _http("GET", url, capture=exchanges)
     # Harmless marker: even if the ancient bash bug executed it, `echo MARKER`
     # prints a static string — no command, no output channel, nothing weaponized.
     evil_ua = f"() {{ :;}}; echo {marker}"
-    code, _, body = _http("GET", url, headers={"User-Agent": evil_ua})
+    code, _, body = _http("GET", url, headers={"User-Agent": evil_ua},
+                          capture=exchanges)
     in_baseline = marker in base_body
     in_probed = marker in body
     evidence = (f"GET {path} baseline={base_code} marker_in_baseline={in_baseline}; "
                 f"crafted-UA -> {code} marker_in_response={in_probed}")
+
+    def tie(result: CheckResult) -> CheckResult:
+        # A-8: the crafted-UA probe exchange is the signal — carry it structured.
+        if not exchanges:
+            return result
+        return replace(result, request_line=exchanges[-1].request_line,
+                       response_excerpt=exchanges[-1].response_excerpt)
+
     if in_probed and not in_baseline:
-        return CheckResult("inconclusive",
-                           "server reflected the crafted-header marker (consistent "
-                           "with unsanitized env parsing, CVE-2014-6271 family) — "
-                           "verify on an isolated copy, do not escalate",
-                           evidence, host, _now())
+        return tie(CheckResult("inconclusive",
+                               "server reflected the crafted-header marker (consistent "
+                               "with unsanitized env parsing, CVE-2014-6271 family) — "
+                               "verify on an isolated copy, do not escalate",
+                               evidence, host, _now()))
     if in_probed and in_baseline:
-        return CheckResult("inconclusive",
-                           "marker appears in both baseline and probe (page echoes "
-                           "input) — cannot distinguish from reflection",
-                           evidence, host, _now())
-    return CheckResult("not_found",
-                       "crafted User-Agent produced no marker reflection",
-                       evidence, host, _now())
+        return tie(CheckResult("inconclusive",
+                               "marker appears in both baseline and probe (page echoes "
+                               "input) — cannot distinguish from reflection",
+                               evidence, host, _now()))
+    return tie(CheckResult("not_found",
+                           "crafted User-Agent produced no marker reflection",
+                           evidence, host, _now()))
 
 
 def _b64url_json(segment: str) -> dict | None:
@@ -420,50 +548,66 @@ def _b64url(obj: dict) -> str:
 
 
 def check_jwt_alg_none(finding: dict, inputs: dict, project: Project) -> CheckResult:
-    token = (inputs.get("token") or "").strip()
-    endpoint = (inputs.get("endpoint") or "/").strip() or "/"
-    host = finding["hostname"]
-    if not token or token.count(".") != 2:
-        return CheckResult("error", "a JWT (header.payload.signature) is required",
-                           "", host, _now())
-    header_b64, payload_b64, _sig = token.split(".")
+    """A-6: anonymous and invalid-signature controls before unsigned twins."""
+    token = (inputs.get('token') or '').strip()
+    endpoint = (inputs.get('endpoint') or '/').strip() or '/'
+    host = finding['hostname']
+    if not token or len(token) > 8192 or token.count('.') != 2 or '\r' in token or '\n' in token:
+        return CheckResult('error','a bounded JWT (header.payload.signature) is required','',host,_now())
+    header_b64,payload_b64,signature = token.split('.')
     header = _b64url_json(header_b64)
-    if not isinstance(header, dict):
-        return CheckResult("error", "JWT header is not decodable JSON", "", host, _now())
+    if not isinstance(header,dict) or not signature or str(header.get('alg','')).lower() == 'none':
+        return CheckResult('error','provide a signed original JWT with a decodable JSON header','',host,_now())
     base = _base_url(host)
     if base is None:
-        return CheckResult("inconclusive", f"{host} unreachable", "", host, _now())
-    url = base + (endpoint if endpoint.startswith("/") else "/" + endpoint)
-    anonymous_code, _, _ = _http("GET", url, follow_redirects=False)
-    if anonymous_code not in (401, 403):
-        return CheckResult("inconclusive", "endpoint does not reject anonymous access; authentication bypass cannot be established", "", host, _now())
-    orig_code, _, orig_body = _http("GET", url, headers={"Authorization": f"Bearer {token}"},
-                                   follow_redirects=False)
-    if orig_code in (401, 403):
-        return CheckResult("inconclusive",
-                           f"the supplied token itself is rejected ({orig_code}) — "
-                           "supply a currently-valid token and rerun",
-                           f"original token -> {orig_code}", host, _now())
-    none_token = f"{_b64url({**header, 'alg': 'none'})}.{payload_b64}."
-    none_code, _, none_body = _http("GET", url,
-                                    headers={"Authorization": f"Bearer {none_token}"},
-                                    follow_redirects=False)
-    evidence = (f"valid token -> {orig_code} ({len(orig_body)}b); "
-                f"alg=none token -> {none_code} ({len(none_body)}b)")
-    if none_code == orig_code and orig_code < 400 and none_body == orig_body:
-        return CheckResult("confirmed",
-                           "server accepted the alg=none token identically to the "
-                           "valid one — signature verification is skipped",
-                           evidence, host, _now())
-    if none_code < 400:
-        return CheckResult("inconclusive",
-                           f"server did not reject the alg=none token ({none_code}) — "
-                           "review whether it was truly authenticated",
-                           evidence, host, _now())
-    return CheckResult("not_found",
-                       f"alg=none token rejected ({none_code}) while valid token "
-                       f"works ({orig_code}) — signature is enforced here",
-                       evidence, host, _now())
+        return CheckResult('inconclusive',f'{host} unreachable','',host,_now())
+    url = base + (endpoint if endpoint.startswith('/') else '/' + endpoint)
+    exchanges: list[HTTPExchange] = []
+    observations=[]
+
+    def request(label,bearer=None):
+        kwargs={'follow_redirects':False,'capture':exchanges}
+        if bearer:
+            kwargs['headers']={'Authorization':f'Bearer {bearer}'}
+        code,_,body=_http('GET',url,**kwargs)
+        body=body or ''
+        observations.append(f'{label}={code} ({len(body)}b)')
+        return code,body
+
+    def result(verdict,summary,sample=None):
+        sample=sample or (exchanges[-1] if exchanges else None)
+        return CheckResult(verdict,summary,'; '.join(observations),host,_now(),
+                           request_line=sample.request_line if sample else '',
+                           response_excerpt=sample.response_excerpt if sample else '')
+
+    anon_code,anon_body=request('anonymous')
+    if anon_code not in (401,403):
+        return result('inconclusive','endpoint does not reject anonymous access; authentication bypass cannot be established')
+    orig_code,orig_body=request('original',token)
+    if not 200 <= orig_code < 300 or not orig_body or orig_body == anon_body:
+        return result('inconclusive',f'original token has no distinct successful baseline ({orig_code}); supply a valid token and private response')
+    # Keep the signed header/payload, corrupt only the signature; a middleware
+    # that responds identically to any Bearer token cannot prove alg=none bypass.
+    invalid=f'{header_b64}.{payload_b64}.udjat-invalid-{random.randrange(10**11,10**12)}'
+    invalid_code,invalid_body=request('invalid-signature',invalid)
+    if invalid_code not in (401,403) or invalid_body == orig_body:
+        return result('inconclusive','invalid-signature control is not distinctly denied; a generic Bearer response cannot prove signature bypass')
+    unsigned=f"{_b64url({**header,'alg':'none'})}.{payload_b64}"
+    confirmed=[]
+    statuses=[]
+    for label,bearer in (('alg=none-three-segment',unsigned+'.'),('alg=none-two-segment',unsigned)):
+        code,body=request(label,bearer)
+        statuses.append(code)
+        if 200 <= code < 300 and code == orig_code and body == orig_body:
+            confirmed.append((label,exchanges[-1] if exchanges else None))
+        if code == 429 or code >= 500:
+            break
+    if confirmed:
+        label,sample=confirmed[0]
+        return result('confirmed',f'{label} reproduced the distinct authenticated response while anonymous and invalid-signature controls were denied; verify account identity before reporting',sample)
+    if len(statuses)==2 and all(code in (401,403) for code in statuses):
+        return result('not_found','both unsigned JWT variants were rejected while the signed baseline worked; this is limited to these variants')
+    return result('inconclusive','unsigned variants did not reproduce the authenticated baseline; redirects, rate limits and other responses do not establish signature enforcement')
 
 
 def check_otp_rate_limit(finding: dict, inputs: dict, project: Project) -> CheckResult:
@@ -551,27 +695,65 @@ def check_timing_user_enum(finding: dict, inputs: dict, project: Project) -> Che
         return CheckResult("error", f"scope refusal: {exc}", "", finding["hostname"], _now())
     except ValueError as exc:
         return CheckResult("error", f"bad URL: {exc}", "", finding["hostname"], _now())
+    # A-4 (14.8 pattern): a modern login form demands session cookies + a CSRF
+    # token — without them EVERY sample dies at the same guard page and the
+    # timing comparison is meaningless. Fetch the state once, carry it in
+    # every attempt; token names (never values) go to evidence.
+    try:
+        jar, form = fetch_form_state(url, project)
+    except PermissionError as exc:
+        return CheckResult("error", f"scope refusal: {exc}", "", finding["hostname"], _now())
+    csrf_note = (f"csrf_fields={sorted(form) or 'none'} "
+                 f"cookies={sorted(jar) or 'none'}")
     wrong = "UdjatWrong!123"
     times: dict[str, list[float]] = {"invalid": [], "candidate": []}
+    codes: list[int] = []
     for i in range(max(samples, 1)):
         for label, user in (("invalid", invalid_user), ("candidate", candidate)):
             payload = urllib.parse.urlencode(
-                {user_field: user, pass_field: wrong}).encode()
+                {user_field: user, pass_field: wrong, **form}).encode()
             try:
                 t0 = time.monotonic()
-                _http("POST", url, body=payload,
-                      headers={"Content-Type": "application/x-www-form-urlencoded"})
+                code, resp_hdrs, _body = _http(
+                    "POST", url, body=payload,
+                    headers={"Content-Type": "application/x-www-form-urlencoded",
+                             **_cookie_header(jar)})
+                jar = _merge_set_cookie(jar, resp_hdrs)
                 times[label].append((time.monotonic() - t0) * 1000)
             except (OSError, ValueError, TimeoutError) as exc:
                 return CheckResult("inconclusive", f"request failed: {exc} — rerun",
                                    "", parts.hostname or "", _now())
+            codes.append(code)
             time.sleep(delay)
     med_inv = statistics.median(times["invalid"])
     med_cand = statistics.median(times["candidate"])
     spread = max(times["invalid"] + times["candidate"]) - min(times["invalid"] + times["candidate"])
     diff = med_cand - med_inv
+    surface = sorted(set(codes))
     evidence = (f"samples={samples} median_invalid={med_inv:.0f}ms "
-                f"median_candidate={med_cand:.0f}ms diff={diff:+.0f}ms spread={spread:.0f}ms")
+                f"median_candidate={med_cand:.0f}ms diff={diff:+.0f}ms "
+                f"spread={spread:.0f}ms codes={surface} {csrf_note}")
+    # A-4: the failed-login-surface gate runs BEFORE the ladder so one gate
+    # protects BOTH branches. Both users are wrong-password attempts, so a
+    # healthy flow answers every sample with the SAME credential-failure
+    # surface (200 page or 3xx back to /login). Guard/denial codes (403 CSRF
+    # walls, 419, 429, 5xx), validation rejections (4xx) or mixed codes mean
+    # the comparison measures the guard, not the credential lookup —
+    # confirmed and not_found would both be poison.
+    guard = [c for c in surface if c in (401, 403, 419, 429) or c >= 500]
+    if guard:
+        return CheckResult("inconclusive",
+                           f"guard/denial surface observed (codes={surface}) — CSRF "
+                           "walls, WAF or auth guards poisoned the timing "
+                           "comparison; fix the login flow (cookies/CSRF) and rerun",
+                           evidence, parts.hostname or "", _now())
+    if len(surface) != 1 or not (200 <= surface[0] < 400):
+        return CheckResult("inconclusive",
+                           f"responses do not present one stable credential-failure "
+                           f"surface (codes={surface}) — a validation/denial response "
+                           "means the credential lookup never ran; inspect manually "
+                           "before concluding anything from timing",
+                           evidence, parts.hostname or "", _now())
     if samples < 10:
         return CheckResult("inconclusive",
                            "fewer than 10 samples — not statistically meaningful, raise N",
@@ -615,6 +797,30 @@ def check_oauth_redirect(finding: dict, inputs: dict, project: Project) -> Check
         "open-redirect path": original.rstrip("/") + "/..%2fudjat-test",
         "subdomain trick": original.replace("://", "://udjat.", 1),
     }
+    evil_host = "example.org"
+    origin_host = (parts.hostname or "").lower()
+
+    def _location_facts(loc: str) -> tuple[str, bool, bool]:
+        """(hostname, marker path?, real code= param?) for a Location header.
+
+        A-5: hostname comparison + parse_qsl instead of substring matching —
+        the old `"udjat" in loc` self-hit on any target whose name contains
+        'udjat', and `"code=" in loc` matched authcode=/verifycode= lookalikes.
+        """
+        loc = (loc or "").strip()
+        if not loc:
+            return "", False, False
+        if loc.startswith("/"):
+            loc = f"{parts.scheme}://{parts.netloc}{loc}"
+        try:
+            u = urllib.parse.urlsplit(loc)
+        except ValueError:
+            return loc.lower(), False, False
+        host = (u.hostname or "").lower()
+        marker = "udjat-test" in u.path.lower()
+        has_code = "code" in {k for k, _ in urllib.parse.parse_qsl(u.query)}
+        return host, marker, has_code
+
     outcomes: list[str] = []
     accepted: list[str] = []
     for label, evil in variants.items():
@@ -629,15 +835,26 @@ def check_oauth_redirect(finding: dict, inputs: dict, project: Project) -> Check
             outcomes.append(f"{label}: request failed ({exc})")
             continue
         loc = hdrs.get("location", "")
-        redirected_to_evil = "example.org" in loc or "udjat" in loc.lower()
-        got_code = "code=" in loc or "code=" in body[:2000]
-        if redirected_to_evil or got_code:
+        loc_host, loc_marker, got_code = _location_facts(loc)
+        reasons = []
+        if loc_host == evil_host or loc_host.endswith("." + evil_host):
+            reasons.append("foreign-host")
+        elif loc_host and loc_host != origin_host:
+            reasons.append("off-origin-host")
+        if loc_marker:
+            reasons.append("marker-path")
+        if got_code:
+            reasons.append("code-param")
+        if reasons:
             accepted.append(label)
-            outcomes.append(f"{label}: ACCEPTED ({code} loc={loc[:120]})")
+            outcomes.append(f"{label}: ACCEPTED ({code}; {','.join(reasons)}; "
+                            f"loc={loc[:120]})")
         elif code in (400, 401, 403) or "invalid" in body[:2000].lower():
             outcomes.append(f"{label}: rejected ({code})")
         else:
-            outcomes.append(f"{label}: unclear ({code})")
+            note = (" [body mentions a code-like token — evidence only, not a "
+                    "verdict signal]" if "code=" in body[:2000].lower() else "")
+            outcomes.append(f"{label}: unclear ({code}){note}")
     evidence = "; ".join(outcomes)[:EVIDENCE_CAP]
     if accepted:
         return CheckResult("confirmed",
@@ -688,13 +905,15 @@ def check_session_fixation(finding: dict, inputs: dict, project: Project) -> Che
          "user": username, "pass": password, **form}).encode()
     cookie_hdr = "; ".join(f"{k}={v}" for k, v in pre.items())
     try:
-        _, post_hdrs, _ = _http("POST", url, body=payload,
+        post_status, post_hdrs, _ = _http("POST", url, body=payload,
                                 headers={"Content-Type": "application/x-www-form-urlencoded",
                                          "Cookie": cookie_hdr},
                                 follow_redirects=False)
     except (OSError, ValueError, TimeoutError) as exc:
         return CheckResult("inconclusive", f"login POST failed: {exc} — rerun",
                            "", parts.hostname or "", _now())
+    if not 200 <= post_status < 400:
+        return CheckResult("inconclusive", "login was refused; cookie changes do not prove authentication", "", parts.hostname or "", _now())
     post = _parse_cookies(post_hdrs.get("set-cookie", ""))
     if cookie_name:
         post = {k: v for k, v in post.items() if k.lower() == cookie_name.lower()}
@@ -709,8 +928,45 @@ def check_session_fixation(finding: dict, inputs: dict, project: Project) -> Che
                            "possible with an attacker-supplied id",
                            evidence, parts.hostname or "", _now())
     if rotated:
+        # MiMo 2.1: one extra bounded request tests URL-parameter fixation.
+        # The pre-login id rides the query string of the same login POST; the
+        # server "adopts" it when the post-login Set-Cookie carries that exact
+        # seeded value. Cookie values never enter evidence (the name only).
+        seeded_name, seeded_value = next(iter(pre.items()))
+        if cookie_name:
+            seeded_name, seeded_value = next((k,v) for k,v in pre.items() if k.lower()==cookie_name.lower())
+        query_url = _with_param(url, seeded_name, seeded_value)
+        try:
+            q_status, q_hdrs, _ = _http(
+                "POST", query_url, body=payload,
+                headers={"Content-Type": "application/x-www-form-urlencoded",
+                         "Cookie": cookie_hdr},
+                follow_redirects=False)
+        except (OSError, ValueError, TimeoutError) as exc:
+            return CheckResult(
+                "inconclusive",
+                f"cookie was rotated, but the URL-parameter fixation probe "
+                f"failed ({exc}) — rerun to cover that vector",
+                evidence + f"; url_param_name={seeded_name}; url_param_probe=failed",
+                parts.hostname or "", _now())
+        if not 200 <= q_status < 400:
+            return CheckResult("inconclusive", "URL-seeded login was refused; no fixation verdict", evidence, parts.hostname or "", _now())
+        q_post = _parse_cookies(q_hdrs.get("set-cookie", ""))
+        if cookie_name:
+            q_post = {k: v for k, v in q_post.items()
+                      if k.lower() == cookie_name.lower()}
+        adopted = any(v == seeded_value for v in q_post.values())
+        evidence += (f"; url_param_name={seeded_name}; "
+                     f"url_param_adopted={adopted}")
+        if adopted:
+            return CheckResult(
+                "confirmed",
+                f"login adopted the pre-seeded URL session id via "
+                f"'{seeded_name}' — URL-parameter fixation possible",
+                evidence, parts.hostname or "", _now())
         return CheckResult("not_found",
-                           "server rotated the session id at login — not fixable here",
+                           "server rotated the session id at login and ignored "
+                           "the URL-seeded id — not fixable here",
                            evidence, parts.hostname or "", _now())
     return CheckResult("inconclusive",
                        "login did not re-issue cookies — could not verify auth "
@@ -956,17 +1212,21 @@ def _checked_host(url: str, project: Project, finding_host: str) -> str:
 def _run_detection_tool(finding: dict, project: Project, url: str, cmd: list[str],
                         timeout: int, tool_name: str, install_hint: str,
                         decide, cmd_alt: list[str] | None = None,
-                        alt_note: str = "") -> CheckResult:
+                        alt_note: str = "",
+                        secrets: list[str] | None = None) -> CheckResult:
     """Shared shell-out spine for the loud INPVAL checks.
 
-    decide(output, host) -> CheckResult maps tool text to a verdict; its
-    markers are documented per tool and must be re-verified against the
-    installed version on Kali (`<tool> -h` / one known-vulnerable fixture).
-    When the installed build rejects the primary command's flags (CLI
-    drift) and cmd_alt is supplied, the command is retried once with the
-    alternate flag/subcommand set (e.g. dalfox v3 `scan --cookies` vs v2
-    `url --cookie`). Drift is judged from output fingerprints only —
-    never from exit codes alone.
+    A-7: every run's FULL stdout+stderr is persisted (redacted before the
+    write) as a project tool_logs artifact; the deciding pass's path lands in
+    CheckResult.artifact_path and in the evidence tail, so "read the full
+    log" always has a concrete destination. decide(output, host) ->
+    CheckResult maps tool text to a verdict; its markers are documented per
+    tool and must be re-verified against the installed version on Kali
+    (`<tool> -h` / one known-vulnerable fixture). When the installed build
+    rejects the primary command's flags (CLI drift) and cmd_alt is supplied,
+    the command is retried once with the alternate flag/subcommand set (e.g.
+    dalfox v3 `scan --cookies` vs v2 `url --cookie`). Drift is judged from
+    output fingerprints only — never from exit codes alone.
     """
     from app.collectors import _shell
     host = finding.get("hostname", "")
@@ -976,43 +1236,82 @@ def _run_detection_tool(finding: dict, project: Project, url: str, cmd: list[str
         return CheckResult("error", f"scope refusal: {exc}", "", host, _now())
     except ValueError as exc:
         return CheckResult("error", f"bad URL: {exc}", "", host, _now())
+
+    def stamp(result: CheckResult, artifact: str, note: str = "") -> CheckResult:
+        """Attach the artifact pointer + enforce the prose cap."""
+        note = note or (f" || full tool log: {artifact}" if artifact else "")
+        return replace(result, artifact_path=artifact,
+                       evidence=_cap_with_note(result.evidence, note))
+
     res = _shell.run(cmd, timeout=timeout)
     if res.missing_binary:
         return CheckResult("error", f"{tool_name} not installed: {install_hint}",
                            "", target_host, _now())
-    if res.timed_out:
-        return CheckResult("inconclusive",
-                           f"{tool_name} hit the {timeout}s cap — rerun on Kali "
-                           "against this same URL", f"capped at {timeout}s",
-                           target_host, _now())
+    blocked = _shell_blocked(res)
+    if blocked:
+        return CheckResult("error",
+                           f"{tool_name} did not run — {blocked}",
+                           "", target_host, _now())
     out = (res.stdout or "") + (res.stderr or "")
+    artifact = _persist_tool_artifact(project, tool_name, out, secrets)
+    if res.timed_out:
+        return stamp(CheckResult("inconclusive",
+                                 f"{tool_name} hit the {timeout}s cap — rerun on Kali "
+                                 "against this same URL", f"capped at {timeout}s",
+                                 target_host, _now()), artifact)
     if _tool_flag_drift(res.returncode, out):
         if cmd_alt is not None:
             res2 = _shell.run(cmd_alt, timeout=timeout)
             if res2.missing_binary:
                 return CheckResult("error", f"{tool_name} not installed: {install_hint}",
                                    "", target_host, _now())
-            if res2.timed_out:
-                return CheckResult("inconclusive",
-                                   f"{tool_name} hit the {timeout}s cap — rerun on Kali "
-                                   "against this same URL", f"capped at {timeout}s",
-                                   target_host, _now())
+            blocked2 = _shell_blocked(res2)
+            if blocked2:
+                return CheckResult("error",
+                                   f"{tool_name} did not run — {blocked2}",
+                                   "", target_host, _now())
             out2 = (res2.stdout or "") + (res2.stderr or "")
+            artifact2 = _persist_tool_artifact(project, tool_name, out2, secrets)
+            if res2.timed_out:
+                return stamp(CheckResult("inconclusive",
+                                         f"{tool_name} hit the {timeout}s cap — rerun on Kali "
+                                         "against this same URL", f"capped at {timeout}s",
+                                         target_host, _now()), artifact2)
             if _tool_flag_drift(res2.returncode, out2):
-                return CheckResult("inconclusive",
-                                   f"{tool_name} rejected these flags (version drift?) — "
-                                   f"verify with `{tool_name} -h` on Kali, then rerun",
-                                   f"pass1: {out[-400:]} || pass2: {out2[-400:]}",
-                                   target_host, _now())
+                logs = ", ".join(p for p in (artifact, artifact2) if p)
+                return stamp(CheckResult("inconclusive",
+                                         f"{tool_name} rejected these flags (version drift?) — "
+                                         f"verify with `{tool_name} -h` on Kali, then rerun",
+                                         f"pass1: {out[-400:]} || pass2: {out2[-400:]}",
+                                         target_host, _now()),
+                             artifact2 or artifact,
+                             f" || full logs: {logs}" if logs else "")
             result = decide(out2, target_host, timeout)
             if alt_note:
                 result = replace(result, evidence=f"{result.evidence} [{alt_note}]")
-            return result
-        return CheckResult("inconclusive",
-                           f"{tool_name} rejected these flags (version drift?) — "
-                           f"verify with `{tool_name} -h` on Kali, then rerun",
-                           out[-500:], target_host, _now())
-    return decide(out, target_host, timeout)
+            return stamp(result, artifact2)
+        return stamp(CheckResult("inconclusive",
+                                 f"{tool_name} rejected these flags (version drift?) — "
+                                 f"verify with `{tool_name} -h` on Kali, then rerun",
+                                 out[-500:], target_host, _now()), artifact)
+    return stamp(decide(out, target_host, timeout), artifact)
+
+
+def _shell_blocked(res) -> str | None:
+    """Crisp message when the gate refused before the tool ever ran (A-42).
+
+    Returncode 126 from _shell.run means ADAPTER CONTRACT or BUDGET BLOCKED:
+    nothing reached the target. Falling through to decide() would map that to
+    "inconclusive — read the full log", which misleads the operator; the
+    blocked state must surface as a crisp error verdict.
+    """
+    if res.returncode != 126:
+        return None
+    detail = (res.stderr or "").strip()
+    for marker in ("BUDGET BLOCKED:", "ADAPTER CONTRACT:"):
+        if detail.startswith(marker):
+            return detail
+    return None
 
 
 def _tool_flag_drift(returncode: int, output: str) -> bool:
@@ -1060,6 +1359,201 @@ def _operator_cookie(inputs: dict, flag: str = "--cookie") -> tuple[list[str], s
     return ([flag, raw], f"cookies=[operator:{names_note}]", "")
 
 
+# ---------------------------------------------------------------- A-19
+# In-house SQLi/XSS probes: with the budget gate in force the external
+# binaries can be blocked entirely, so these bounded marker probes are the
+# only working detection path in that situation. Same shape as the SSTI
+# probe: benign baseline, fixed probe set, boolean/reflection only, stop at
+# confirmation, never escalate.
+
+SQLI_IN_HOUSE_BASE = "udjat1"
+SQLI_ERROR_SIGNATURES = (
+    "you have an error in your sql", "sql syntax", "mysql_", "warning: mysqli",
+    "pg_query", "postgresql", "ora-0", "ora-1", "oracle error", "sqlite",
+    "unclosed quotation mark", "odbc sql", "jdbc", "sqlexception",
+    "quoted string not properly terminated", "syntax error at or near",
+)
+
+
+def _in_house_cookie_header(inputs: dict, cookie_args: list[str],
+                            jar: dict) -> str:
+    """Cookie header for the in-house probes (values only ride the wire)."""
+    raw = (inputs.get("cookie") or "").strip()
+    if raw:
+        return raw
+    if cookie_args and len(cookie_args) > 1:
+        return cookie_args[1]
+    if jar:
+        return "; ".join(f"{k}={v}" for k, v in jar.items())
+    return ""
+
+
+def _probe_get(url: str, param: str, payload: str, cookie_header: str,
+               exchanges: list) -> tuple[int, str]:
+    headers = {"Cookie": cookie_header} if cookie_header else None
+    code, _, body = _http("GET", _with_param(url, param, payload),
+                          headers=headers, follow_redirects=False,
+                          capture=exchanges)
+    return code, body
+
+
+def _sqli_in_house_probe(finding: dict, project: Project, url: str, param: str,
+                         cookie_header: str, cookie_note: str,
+                         reason: str) -> CheckResult:
+    """4-request boolean/error SQLi probe (sqlmap unavailable/blocked path)."""
+    exchanges: list[HTTPExchange] = []
+    prefix = f"in-house probe (sqlmap unavailable: {reason})"
+    try:
+        base_code, base_body = _probe_get(url, param, SQLI_IN_HOUSE_BASE,
+                                          cookie_header, exchanges)
+    except (OSError, ValueError, TimeoutError) as exc:
+        return CheckResult("inconclusive",
+                           f"{prefix}; baseline request failed: {exc} — rerun",
+                           "sent=0", finding["hostname"], _now())
+    base_low = base_body.lower()
+    base_sigs = {s for s in SQLI_ERROR_SIGNATURES if s in base_low}
+
+    def result(verdict: str, summary: str, sent: int) -> CheckResult:
+        tail = exchanges[-1] if exchanges else None
+        return replace(CheckResult(
+            verdict, f"{prefix}: {summary}",
+            f"sent={sent}/4; GET only; {cookie_note}",
+            finding["hostname"], _now()),
+            request_line=tail.request_line if tail else "",
+            response_excerpt=tail.response_excerpt if tail else "")
+
+    try:
+        _, quoted_body = _probe_get(url, param, SQLI_IN_HOUSE_BASE + "'",
+                                    cookie_header, exchanges)
+    except (OSError, ValueError, TimeoutError) as exc:
+        return CheckResult("inconclusive",
+                           f"{prefix}; quote probe failed: {exc} — rerun",
+                           "sent=1", finding["hostname"], _now())
+    new_sigs = [s for s in SQLI_ERROR_SIGNATURES
+                if s in quoted_body.lower() and s not in base_sigs]
+    if new_sigs:
+        return result("confirmed",
+                      "a single quote triggered a new SQL error signature "
+                      f"({new_sigs[0]!r}) — error-based injectable, detection "
+                      "only (no data extraction, no escalation)", 2)
+    try:
+        t_code, t_body = _probe_get(url, param,
+                                    SQLI_IN_HOUSE_BASE + "' AND '1'='1",
+                                    cookie_header, exchanges)
+        f_code, f_body = _probe_get(url, param,
+                                    SQLI_IN_HOUSE_BASE + "' AND '1'='2",
+                                    cookie_header, exchanges)
+    except (OSError, ValueError, TimeoutError) as exc:
+        return CheckResult("inconclusive",
+                           f"{prefix}; boolean pair failed: {exc} — rerun",
+                           "sent=3", finding["hostname"], _now())
+    delta = abs(len(t_body) - len(f_body))
+    stable = abs(len(t_body) - len(base_body)) <= max(40, len(base_body) // 12)
+    significant = delta >= max(40, len(t_body) // 20)
+    if t_code == f_code == base_code and stable and significant:
+        return result("confirmed",
+                      "the boolean true/false pair returned different bodies "
+                      f"({delta} byte delta) while the true condition matched "
+                      "the baseline — boolean-based injectable, detection only",
+                      4)
+    if t_code == f_code == base_code and not significant:
+        return result("not_found",
+                      "no SQL error signature and no boolean differential "
+                      "across the 4 bounded probes", 4)
+    return result("inconclusive",
+                  "status/body deltas are inconsistent across the boolean "
+                  "pair — review the exchange excerpts", 4)
+
+
+def _xss_in_house_probe(finding: dict, project: Project, url: str, param: str,
+                        cookie_header: str, cookie_note: str,
+                        reason: str) -> CheckResult:
+    """3-request reflection probe (dalfox unavailable/blocked path).
+
+    Markup-only payloads: an inert <b> tag break and a bare custom tag.
+    No script is ever sent and no alert-style payload is used — confirmed
+    means the response reflected injectable markup verbatim.
+    """
+    exchanges: list[HTTPExchange] = []
+    marker = "udjatx" + uuid.uuid4().hex[:8]
+    prefix = f"in-house probe (dalfox unavailable: {reason})"
+    try:
+        _, base_body = _probe_get(url, param, marker, cookie_header, exchanges)
+    except (OSError, ValueError, TimeoutError) as exc:
+        return CheckResult("inconclusive",
+                           f"{prefix}; baseline request failed: {exc} — rerun",
+                           "sent=0", finding["hostname"], _now())
+    if marker not in base_body:
+        return replace(CheckResult(
+            "not_found",
+            f"{prefix}: the marker is not reflected — this parameter is not "
+            "rendered into the response", f"sent=1/3; {cookie_note}",
+            finding["hostname"], _now()),
+            request_line=exchanges[-1].request_line,
+            response_excerpt=exchanges[-1].response_excerpt)
+    probes = (("attribute-break", f'"><b>{marker}</b>'),
+              ("bare-tag", f"<{marker}>"))
+    reflected_encoded = False
+    sent = 1
+    for label, payload in probes:
+        try:
+            _, body = _probe_get(url, param, payload, cookie_header, exchanges)
+            sent += 1
+        except (OSError, ValueError, TimeoutError) as exc:
+            return CheckResult("inconclusive",
+                               f"{prefix}; {label} probe failed: {exc} — rerun",
+                               f"sent={sent}/3", finding["hostname"], _now())
+        if payload in body:
+            return replace(CheckResult(
+                "confirmed",
+                f"{prefix}: the {label} probe was reflected verbatim — HTML/"
+                "attribute injection context (inert markup only, no script "
+                "sent, stopping here)",
+                f"sent={sent}/3; {cookie_note}", finding["hostname"], _now()),
+                request_line=exchanges[-1].request_line,
+                response_excerpt=exchanges[-1].response_excerpt)
+        if marker in body:
+            reflected_encoded = True
+    return replace(CheckResult(
+        "not_found",
+        f"{prefix}: no unencoded markup reflected across the 3 bounded probes"
+        + (" (marker reflected only in encoded form)" if reflected_encoded
+           else ""),
+        f"sent={sent}/3; {cookie_note}", finding["hostname"], _now()),
+        request_line=exchanges[-1].request_line,
+        response_excerpt=exchanges[-1].response_excerpt)
+
+
+def _external_tool_unavailable(result: CheckResult) -> bool:
+    summary = result.summary or ""
+    return (result.verdict == "error"
+            and ("not installed" in summary or "did not run" in summary))
+
+
+def _sqlmap_request_file(url: str, cookie_header: str = "") -> str:
+    """A-11: write the raw request to a temp file for `sqlmap -r`.
+
+    Cookie values stay off the child-process argv (visible in OS process
+    listings); the caller MUST unlink the returned path after the run.
+    """
+    import tempfile
+
+    parts = urllib.parse.urlsplit(url)
+    target = (parts.path or "/") + (f"?{parts.query}" if parts.query else "")
+    lines = [f"GET {target} HTTP/1.1", f"Host: {parts.netloc}",
+             f"User-Agent: {UA}", "Accept: */*", "Connection: close"]
+    if cookie_header:
+        lines.append(f"Cookie: {cookie_header}")
+    handle = tempfile.NamedTemporaryFile(
+        mode="w", encoding="utf-8", newline="\n",
+        suffix=".req", prefix="udjat-sqlmap-", delete=False)
+    try:
+        handle.write("\n".join(lines) + "\n\n")
+        return handle.name
+    finally:
+        handle.close()
+
+
 def check_sqlmap_injection(finding: dict, inputs: dict, project: Project) -> CheckResult:
     """sqlmap detection-only (level 1, risk 1) against one operator URL+param.
 
@@ -1082,10 +1576,13 @@ def check_sqlmap_injection(finding: dict, inputs: dict, project: Project) -> Che
     # Session carriage: an operator-pasted cookie wins (authenticated
     # modules); otherwise reuse the shared cookie jar (same pattern as the
     # OTP/session/spray checks). Cookie names only in evidence, never
-    # values. Empty jar = today's command, unchanged.
+    # values. A-11: the cookie header rides a request FILE (`sqlmap -r`),
+    # never the child-process argv, and the file is removed after the run.
     cookie_args, cookie_note, cookie_err = _operator_cookie(inputs)
     if cookie_err:
         return CheckResult("error", cookie_err, "", finding["hostname"], _now())
+    jar: dict = {}
+    cookie_header = cookie_args[1] if cookie_args else ""
     if not cookie_args:
         try:
             jar, _form = fetch_form_state(url, project)
@@ -1093,64 +1590,82 @@ def check_sqlmap_injection(finding: dict, inputs: dict, project: Project) -> Che
             return CheckResult("error", f"scope refusal: {exc}", "", finding["hostname"], _now())
         cookie_note = "cookies=none"
         if jar:
-            cookie_args = ["--cookie", "; ".join(f"{k}={v}" for k, v in jar.items())]
+            cookie_header = "; ".join(f"{k}={v}" for k, v in jar.items())
             cookie_note = "cookies=[%s]" % ",".join(sorted(jar))
-    cmd = ["sqlmap", "-u", url, "-p", param, "--batch",
-           "--level=1", "--risk=1", "--technique=BEU", "--threads=1",
-           *cookie_args]
-    # 17.7 probe-family restriction: a pinned rdbms family narrows sqlmap's
-    # technique set to the observed engine (less noise); unknown/weak/conflict
-    # profiles keep the bounded generic probes. Never overrides scope/approval.
-    from app import tech_confidence
-    family = tech_confidence.probe_family("sqlmap-injection-probe",
-                                          project.db_path, finding, url)
-    cmd += family["args"]
+    request_file = _sqlmap_request_file(url, cookie_header)
+    try:
+        cmd = ["sqlmap", "-r", request_file, "-p", param, "--batch",
+               "--level=1", "--risk=1", "--technique=BEU", "--threads=1"]
+        if url.lower().startswith("https://"):
+            cmd.append("--force-ssl")
+        # 17.7 probe-family restriction: a pinned rdbms family narrows
+        # sqlmap's technique set to the observed engine (less noise);
+        # unknown/weak/conflict profiles keep the bounded generic probes.
+        from app import tech_confidence
+        family = tech_confidence.probe_family("sqlmap-injection-probe",
+                                              project.db_path, finding, url)
+        cmd += family["args"]
 
-    def _decide(technique_note: str):
-        def decide(out: str, host: str, timeout: int) -> CheckResult:
-            # Real sqlmap text names the parameter and the technique inline
-            # ("Parameter 'id' is 'Generic UNION query ...' injectable"), so
-            # match the negative verdicts FIRST (they also contain the word
-            # "injectable"), then require parameter/payload context for positive.
-            low = out.lower()
-            evidence = (f"sqlmap {technique_note} L1/R1 on {param} "
-                        f"({timeout}s cap); {cookie_note}; {family['note']}")
-            if ("do not appear to be injectable" in low or "not injectable" in low
-                    or "no parameter" in low and "injectable" in low):
-                return CheckResult("not_found",
-                                   f"sqlmap detection pass found '{param}' not injectable",
-                                   evidence, host, _now())
-            if "injectable" in low and ("parameter" in low or "payload" in low
-                                        or "vector" in low):
-                return CheckResult("confirmed",
-                                   f"sqlmap reports parameter '{param}' injectable "
-                                   "(detection only — no data extracted)",
-                                   evidence, host, _now())
-            return CheckResult("inconclusive",
-                               "sqlmap output matched neither verdict marker — "
-                               "read the full log before concluding",
-                               (evidence + " :: " + out[-800:]), host, _now())
-        return decide
+        def _decide(technique_note: str):
+            def decide(out: str, host: str, timeout: int) -> CheckResult:
+                # Real sqlmap text names the parameter and the technique
+                # inline ("Parameter 'id' is 'Generic UNION query ...'
+                # injectable"), so match negative verdicts FIRST (they also
+                # contain the word "injectable"), then require
+                # parameter/payload context for positive.
+                low = out.lower()
+                evidence = (f"sqlmap {technique_note} L1/R1 on {param} "
+                            f"({timeout}s cap); {cookie_note}; {family['note']}")
+                if ("do not appear to be injectable" in low or "not injectable" in low
+                        or "no parameter" in low and "injectable" in low):
+                    return CheckResult("not_found",
+                                       f"sqlmap detection pass found '{param}' not injectable",
+                                       evidence, host, _now())
+                if "injectable" in low and ("parameter" in low or "payload" in low
+                                            or "vector" in low):
+                    return CheckResult("confirmed",
+                                       f"sqlmap reports parameter '{param}' injectable "
+                                       "(detection only — no data extracted)",
+                                       evidence, host, _now())
+                return CheckResult("inconclusive",
+                                   "sqlmap output matched neither verdict marker — "
+                                   "read the full log before concluding",
+                                   (evidence + " :: " + out[-800:]), host, _now())
+            return decide
 
-    hint = "apt install sqlmap (detection flags: --batch --level=1 --risk=1 --technique=BEU)"
-    first = _run_detection_tool(finding, project, url, cmd, SQLMAP_TIMEOUT,
-                                "sqlmap", hint, _decide("BEU"))
-    if first.verdict != "not_found":
-        return first
-    # Retry ladder (14.2, mirrors the ffuf flag-drift ladder): a BEU-only
-    # miss is retried once without the technique filter. Only the filter
-    # changes — caps and cookie carriage stay identical.
-    cmd_full = [c for c in cmd if c != "--technique=BEU"]
-    second = _run_detection_tool(finding, project, url, cmd_full, SQLMAP_TIMEOUT,
-                                 "sqlmap", hint, _decide("full default suite"))
-    if second.verdict == "confirmed":
-        return replace(second, summary=(
-            second.summary + " [BEU-only pass missed it — full default suite confirmed]"),
-            evidence=(second.evidence + f" || first pass: {first.summary}"))
-    if second.verdict == "not_found":
-        return replace(second, evidence=(
-            (second.evidence or "") + " [both passes negative: BEU, then full default suite]"))
-    return second
+        hint = "apt install sqlmap (detection flags: --batch --level=1 --risk=1 --technique=BEU)"
+        secrets = _input_secrets(inputs)
+        first = _run_detection_tool(finding, project, url, cmd, SQLMAP_TIMEOUT,
+                                    "sqlmap", hint, _decide("BEU"), secrets=secrets)
+        if _external_tool_unavailable(first):
+            # A-19: sqlmap missing/budget-blocked — the bounded in-house probe
+            # (4 requests, boolean/error only) is the working detection path.
+            return _sqli_in_house_probe(
+                finding, project, url, param,
+                _in_house_cookie_header(inputs, cookie_args, jar),
+                cookie_note or "cookies=none", first.summary)
+        if first.verdict != "not_found":
+            return first
+        # Retry ladder (14.2, mirrors the ffuf flag-drift ladder): a BEU-only
+        # miss is retried once without the technique filter. Only the filter
+        # changes — caps and cookie carriage stay identical.
+        cmd_full = [c for c in cmd if c != "--technique=BEU"]
+        second = _run_detection_tool(finding, project, url, cmd_full, SQLMAP_TIMEOUT,
+                                     "sqlmap", hint, _decide("full default suite"),
+                                     secrets=secrets)
+        if second.verdict == "confirmed":
+            first_pass = f"first pass: {first.summary}"
+            if first.artifact_path:
+                first_pass += f" [log: {first.artifact_path}]"
+            return replace(second, summary=(
+                second.summary + " [BEU-only pass missed it — full default suite confirmed]"),
+                evidence=(second.evidence + f" || {first_pass}"))
+        if second.verdict == "not_found":
+            return replace(second, evidence=(
+                (second.evidence or "") + " [both passes negative: BEU, then full default suite]"))
+        return second
+    finally:
+        Path(request_file).unlink(missing_ok=True)
 
 
 def check_dalfox_xss(finding: dict, inputs: dict, project: Project) -> CheckResult:
@@ -1175,6 +1690,7 @@ def check_dalfox_xss(finding: dict, inputs: dict, project: Project) -> CheckResu
     if cookie_err:
         return CheckResult("error", cookie_err, "", finding["hostname"], _now())
     alt_cookie_args: list[str] = []
+    jar: dict = {}
     if not cookie_args:
         try:
             jar, _form = fetch_form_state(url, project)
@@ -1213,11 +1729,20 @@ def check_dalfox_xss(finding: dict, inputs: dict, project: Project) -> CheckResu
 
     alt_note = ("v2 fallback used (url --cookie)" if alt_cookie_args
                 else "v2 fallback used (url)")
-    return _run_detection_tool(
+    tool_result = _run_detection_tool(
         finding, project, url, cmd, DALFOX_TIMEOUT, "dalfox",
         "dalfox not found — v3: cargo install dalfox; "
         "v2: go install github.com/hahwul/dalfox/v2@latest",
-        decide, cmd_alt=cmd_alt, alt_note=alt_note)
+        decide, cmd_alt=cmd_alt, alt_note=alt_note,
+        secrets=_input_secrets(inputs))
+    if _external_tool_unavailable(tool_result):
+        # A-19: dalfox missing/budget-blocked — bounded in-house reflection
+        # probe (3 requests, inert markup only) is the working path.
+        return _xss_in_house_probe(
+            finding, project, url, param,
+            _in_house_cookie_header(inputs, cookie_args, jar),
+            cookie_note or "cookies=none", tool_result.summary)
+    return tool_result
 
 
 def check_ssti_probe(finding: dict, inputs: dict, project: Project) -> CheckResult:
@@ -1360,7 +1885,7 @@ def check_commix_injection(finding: dict, inputs: dict, project: Project) -> Che
     return _run_detection_tool(
         finding, project, url, cmd, COMMIX_TIMEOUT, "commix",
         "pip install commix (detection flags verified with `commix -h` on Kali)",
-        decide)
+        decide, secrets=_input_secrets(inputs))
 
 
 def check_smuggling_probe(finding: dict, inputs: dict, project: Project) -> CheckResult:
@@ -1372,8 +1897,7 @@ def check_smuggling_probe(finding: dict, inputs: dict, project: Project) -> Chec
     tool = _smuggler_entry()
     if tool is None:
         return CheckResult("error",
-                           "smuggler.py not found — git clone "
-                           "https://github.com/defparam/smuggler ~/tools/smuggler",
+                           "smuggler.py not found — " + _smuggler_install_hint(),
                            "", finding["hostname"], _now())
     cmd = [tool, "-u", url]
 
@@ -1395,7 +1919,14 @@ def check_smuggling_probe(finding: dict, inputs: dict, project: Project) -> Chec
 
     return _run_detection_tool(
         finding, project, url, cmd, SMUGGLER_TIMEOUT, "smuggler",
-        "git clone https://github.com/defparam/smuggler ~/tools/smuggler", decide)
+        _smuggler_install_hint(), decide,
+        secrets=_input_secrets(inputs))
+
+
+def _smuggler_install_hint() -> str:
+    from app.config import TOOLS_ROOT
+    # Display guidance only; never executed by the application.
+    return f'git clone https://github.com/defparam/smuggler "{TOOLS_ROOT / "smuggler"}"'
 
 
 def _smuggler_entry() -> str | None:
@@ -1404,10 +1935,8 @@ def _smuggler_entry() -> str | None:
     found = shutil.which("smuggler.py") or shutil.which("smuggler")
     if found:
         return found
-    home = Path.home() if hasattr(Path, "home") else None
-    candidates = []
-    if home is not None:
-        candidates.append(home / "tools" / "smuggler" / "smuggler.py")
+    from app.config import TOOLS_ROOT
+    candidates = [TOOLS_ROOT / "smuggler" / "smuggler.py", TOOLS_ROOT / "smuggler.py"]
     for cand in candidates:
         try:
             if cand.is_file():
@@ -1420,6 +1949,1097 @@ def _smuggler_entry() -> str | None:
 # ---------------------------------------------------------------- registry
 
 from app.authz import execute as check_authorization_matrix
+
+# ---------------------------------------------------------------- A-17
+# SSRF/XXE live-target probes (operator-approved package; OAST-assisted).
+# The basic SSRF path is a reflection approximation on a `.invalid` canary —
+# guaranteed never to resolve, so no external traffic is possible from it.
+# The OOB path is DOUBLE-gated (approval + in-check oob_confirm) and confirms
+# ONLY a correlated OAST event (oast.new_probe -> oast_events), never a body
+# guess. Cloud-metadata payloads are default-DENY behind an explicit
+# checkbox. XXE is external-DTD OOB only (marker body); no file-read
+# payloads are ever sent.
+
+SSRF_OAST_POLLS = 2
+SSRF_OAST_DELAY = 4.0
+SSRF_METADATA_URLS = (
+    "http://169.254.169.254/latest/meta-data/",
+    "http://metadata.google.internal/computeMetadata/v1/",
+)
+SSRF_METADATA_MARKERS = ("ami-id", "instance-id", "computemetadata",
+                         "metadata-flavor", "local-ipv4")
+
+
+def _oast_scan_context(project: Project, finding: dict, url: str) -> tuple[int, int]:
+    """(scan_id, service_id) for oast.new_probe from a scan-bound finding."""
+    from app import services
+    scan_id = finding.get("scan_id")
+    if not scan_id:
+        raise ValueError("OAST probing needs a scan-bound match (run a scan and "
+                         "approve from its suggestion)")
+    host, port, scheme = services.identity(url)
+    host_id = db.upsert_host(project.db_path, host, project.root_target, int(scan_id))
+    authority = f"[{host}]" if ":" in host else host
+    service_id = services.ensure_service(
+        project.db_path, host_id, f"{scheme}://{authority}:{port}")
+    return int(scan_id), int(service_id)
+
+
+def _oast_wait_for_event(project: Project, session_id: str,
+                         token: str) -> tuple[dict | None, bool]:
+    """Bounded poll of one OAST session; -> (event_row_for_token, poll_failed)."""
+    from contextlib import closing
+    from app import oast
+    poll_failed = False
+    for attempt in range(SSRF_OAST_POLLS):
+        try:
+            oast.poll(project, session_id)
+        except (OSError, ValueError, PermissionError):
+            poll_failed = True
+            break
+        with closing(oast.connection(project)) as con:
+            row = con.execute(
+                "SELECT protocol, timestamp FROM oast_events WHERE token=?",
+                (token,)).fetchone()
+        if row is not None:
+            return dict(row), False
+        if attempt < SSRF_OAST_POLLS - 1:
+            time.sleep(SSRF_OAST_DELAY)
+    return None, poll_failed
+
+
+def _with_param(url: str, param: str, value: str) -> str:
+    """Replace one query parameter's value (append when absent)."""
+    parts = urllib.parse.urlsplit(url)
+    pairs = urllib.parse.parse_qsl(parts.query, keep_blank_values=True)
+    had = any(k == param for k, _ in pairs)
+    pairs = [(k, value) if k == param else (k, v) for k, v in pairs]
+    if not had:
+        pairs.append((param, value))
+    return urllib.parse.urlunsplit(
+        (parts.scheme, parts.netloc, parts.path,
+         urllib.parse.urlencode(pairs), ""))
+
+
+def check_ssrf_probe(finding: dict, inputs: dict, project: Project) -> CheckResult:
+    url = (inputs.get("url") or "").strip()
+    param = (inputs.get("param") or "").strip()
+    session_id = (inputs.get("oast_session") or "").strip()
+    oob_on = str(inputs.get("oob_confirm") or "") == "on"
+    metadata_on = str(inputs.get("allow_metadata") or "") == "on"
+    if not url or not param:
+        return CheckResult("error", "the endpoint URL and the parameter name are required",
+                           "", finding["hostname"], _now())
+    try:
+        scope.check_or_raise(url, project.project_dir)
+        parts = urllib.parse.urlsplit(url)
+    except PermissionError as exc:
+        return CheckResult("error", f"scope refusal: {exc}", "", finding["hostname"], _now())
+    except ValueError as exc:
+        return CheckResult("error", f"bad URL: {exc}", "", finding["hostname"], _now())
+
+    def replace_param(value: str) -> str:
+        return _with_param(url, param, value)
+
+    exchanges: list[HTTPExchange] = []
+
+    def tie(result: CheckResult) -> CheckResult:
+        if not exchanges:
+            return result
+        return replace(result, request_line=exchanges[-1].request_line,
+                       response_excerpt=exchanges[-1].response_excerpt)
+
+    try:
+        base_code, _, base_body = _http("GET", url, follow_redirects=False,
+                                        capture=exchanges)
+    except (OSError, ValueError, TimeoutError) as exc:
+        return CheckResult("inconclusive", f"baseline request failed: {exc} — rerun",
+                           "", finding["hostname"], _now())
+    canary = f"udjat-ssrf-{uuid.uuid4().hex[:8]}.invalid"
+    probe_url = f"https://{canary}/"
+    probe_note = ""
+    signal = False
+    try:
+        probe_code, _, probe_body = _http("GET", replace_param(probe_url),
+                                          follow_redirects=False, capture=exchanges)
+        mentioned = canary in probe_body and canary not in base_body
+        if mentioned:
+            signal = True
+            probe_note = "the canary host appears in the probe response only"
+        elif probe_code >= 500 and base_code < 400:
+            signal = True
+            probe_note = (f"probe flipped the response to {probe_code} "
+                          f"(baseline {base_code})")
+    except (OSError, ValueError, TimeoutError) as exc:
+        signal = True
+        probe_code = 0
+        probe_note = f"the probe request failed ({exc}) while the baseline succeeded"
+    evidence = (f"baseline={base_code} probe={probe_code} canary={canary} "
+                f"param={param}")
+    if probe_note:
+        evidence += f"; {probe_note}"
+
+    if metadata_on:
+        meta_rows = []
+        for meta in SSRF_METADATA_URLS:
+            try:
+                meta_code, _, meta_body = _http("GET", replace_param(meta),
+                                                follow_redirects=False,
+                                                capture=exchanges)
+            except (OSError, ValueError, TimeoutError) as exc:
+                meta_rows.append(f"{meta}: request failed ({exc})")
+                continue
+            hit = next((m for m in SSRF_METADATA_MARKERS
+                        if m in meta_body.lower()), None)
+            if hit:
+                return tie(CheckResult(
+                    "confirmed",
+                    f"cloud-metadata content exposed via {param} — response "
+                    f"contains '{hit}' (explicit operator opt-in was given)",
+                    evidence + f"; metadata {meta} -> {meta_code} marker={hit}",
+                    finding["hostname"], _now()))
+            meta_rows.append(f"{meta}: {meta_code} no marker")
+        evidence += "; metadata opt-in: " + "; ".join(meta_rows)
+    else:
+        evidence += ("; cloud-metadata ranges default-DENY (allow_metadata not "
+                     "checked; nothing was sent)")
+
+    if oob_on:
+        if not session_id:
+            return CheckResult(
+                "error",
+                "oob_confirm is checked but no OAST session id was supplied — "
+                "register/select a session in the project OAST page, or uncheck "
+                "the double-gate",
+                evidence, finding["hostname"], _now())
+        from app import oast
+        try:
+            scan_id, service_id = _oast_scan_context(project, finding, url)
+            probe = oast.new_probe(project, session_id, scan_id, service_id,
+                                   "ssrf-probe", "param",
+                                   urllib.parse.urlunsplit(
+                                       (parts.scheme, parts.netloc, parts.path, "", "")))
+        except PermissionError as exc:
+            return CheckResult("error", f"OAST refused: {exc}", evidence,
+                               finding["hostname"], _now())
+        except (ValueError, OSError) as exc:
+            return CheckResult("error", f"OAST probe could not be created: {exc}",
+                               evidence, finding["hostname"], _now())
+        callback = f"https://{probe['callback']}/ssrf"
+        try:
+            _http("GET", replace_param(callback), follow_redirects=False,
+                  capture=exchanges)
+        except (OSError, ValueError, TimeoutError) as exc:
+            return tie(CheckResult("inconclusive",
+                                   f"OOB payload request failed: {exc} — no callback "
+                                   "can be expected", evidence,
+                                   finding["hostname"], _now()))
+        event, poll_failed = _oast_wait_for_event(project, session_id, probe["token"])
+        if event:
+            return tie(CheckResult(
+                "confirmed",
+                f"correlated OAST callback ({event.get('protocol')} at "
+                f"{event.get('timestamp')}) — the target fetched the injected "
+                "URL server-side",
+                evidence + f"; oast token={probe['token']} callback={callback}",
+                finding["hostname"], _now()))
+        if poll_failed:
+            return tie(CheckResult("inconclusive",
+                                   "OAST poll failed during the wait window — "
+                                   "re-poll the session for late events", evidence,
+                                   finding["hostname"], _now()))
+        return tie(CheckResult(
+            "not_found",
+            "no OAST callback within the wait window — may be non-blind, "
+            "egress-blocked or delayed; re-poll OAST for late events",
+            evidence + f"; oast token={probe['token']}", finding["hostname"], _now()))
+
+    if signal:
+        return tie(CheckResult(
+            "inconclusive",
+            "reflection-approximation only: the target appears to consume the "
+            "parameter as a URL — enable OAST (oast_session + oob_confirm) for a "
+            "definitive out-of-band confirmation",
+            evidence, finding["hostname"], _now()))
+    return tie(CheckResult(
+        "not_found",
+        "no URL-consumption signal in this reflection check (baseline vs "
+        ".invalid canary) — SSRF cannot be excluded without OAST",
+        evidence, finding["hostname"], _now()))
+
+
+def check_xxe_probe(finding: dict, inputs: dict, project: Project) -> CheckResult:
+    url = (inputs.get("url") or "").strip()
+    session_id = (inputs.get("oast_session") or "").strip()
+    oob_on = str(inputs.get("oob_confirm") or "") == "on"
+    if not url:
+        return CheckResult("error", "the XML endpoint URL is required", "",
+                           finding["hostname"], _now())
+    if not oob_on:
+        return CheckResult("error",
+                           "XXE confirmation is OOB-only: check the double-gate "
+                           "oob_confirm and supply an OAST session", "",
+                           finding["hostname"], _now())
+    if not session_id:
+        return CheckResult("error",
+                           "an OAST session id is required — register/select one "
+                           "in the project OAST page", "",
+                           finding["hostname"], _now())
+    try:
+        scope.check_or_raise(url, project.project_dir)
+    except PermissionError as exc:
+        return CheckResult("error", f"scope refusal: {exc}", "", finding["hostname"], _now())
+    except ValueError as exc:
+        return CheckResult("error", f"bad URL: {exc}", "", finding["hostname"], _now())
+    from app import oast
+    try:
+        scan_id, service_id = _oast_scan_context(project, finding, url)
+        probe = oast.new_probe(project, session_id, scan_id, service_id,
+                               "xxe-probe", "external-dtd", url)
+    except PermissionError as exc:
+        return CheckResult("error", f"OAST refused: {exc}", "",
+                           finding["hostname"], _now())
+    except (ValueError, OSError) as exc:
+        return CheckResult("error", f"OAST probe could not be created: {exc}",
+                           "", finding["hostname"], _now())
+    marker = f"udjat-xxe-{uuid.uuid4().hex[:8]}"
+    dtd_url = f"https://{probe['callback']}/{marker}"
+    body = ('<?xml version="1.0" encoding="UTF-8"?>\n'
+            f'<!DOCTYPE udjat [<!ENTITY % udjat SYSTEM "{dtd_url}">%udjat;]>\n'
+            f"<udjat>{marker}</udjat>")
+    exchanges: list[HTTPExchange] = []
+    try:
+        code, _, resp_body = _http(
+            "POST", url, body=body.encode(),
+            headers={"Content-Type": "application/xml; charset=utf-8"},
+            follow_redirects=False, capture=exchanges)
+    except (OSError, ValueError, TimeoutError) as exc:
+        return CheckResult("inconclusive", f"XML request failed: {exc} — rerun",
+                           "", finding["hostname"], _now())
+    echoed = marker in resp_body
+    evidence = (f"POST application/xml -> {code}; entity marker "
+                f"{'reflected' if echoed else 'not reflected'}; "
+                f"oast token={probe['token']}")
+
+    def tie(result: CheckResult) -> CheckResult:
+        if not exchanges:
+            return result
+        return replace(result, request_line=exchanges[-1].request_line,
+                       response_excerpt=exchanges[-1].response_excerpt)
+
+    event, poll_failed = _oast_wait_for_event(project, session_id, probe["token"])
+    if event:
+        return tie(CheckResult(
+            "confirmed",
+            f"correlated OAST callback ({event.get('protocol')} at "
+            f"{event.get('timestamp')}) — the XML parser resolved the external "
+            "DTD server-side",
+            evidence, finding["hostname"], _now()))
+    if poll_failed:
+        return tie(CheckResult("inconclusive",
+                               "OAST poll failed during the wait window — re-poll "
+                               "the session for late events", evidence,
+                               finding["hostname"], _now()))
+    return tie(CheckResult(
+        "not_found",
+        "no OAST callback within the wait window — external entities may be "
+        "disabled or the callback delayed; re-poll OAST for late events",
+        evidence, finding["hostname"], _now()))
+
+
+# ---------------------------------------------------------------- A-18
+# Bounded path-traversal reflect probe (the lfi playbook the fuzz-hit class
+# bridge points at). Four requests total; only harmless nonexistent marker
+# filenames are requested and no response content is ever echoed — status
+# and body deltas between the plain marker and dotdot spellings are the
+# whole signal. Never confirmed here: real LFI confirmation stays manual.
+
+LFI_TRAVERSAL_VARIANTS = (
+    ("plain", "{marker}"),
+    ("dotdot", "../../{marker}"),
+    ("dotdot-encoded", "..%2f..%2f{marker}"),
+    ("dotdot-dotencoded", "%2e%2e/%2e%2e/{marker}"),
+)
+
+
+def check_lfi_traversal_probe(finding: dict, inputs: dict,
+                              project: Project) -> CheckResult:
+    url = (inputs.get("url") or "").strip()
+    param = (inputs.get("param") or "").strip()
+    if str(inputs.get("confirm") or "") != "on":
+        return CheckResult("error",
+                           "this check needs its explicit second confirmation",
+                           "", finding["hostname"], _now())
+    if not url or not param:
+        return CheckResult("error",
+                           "the endpoint URL and the parameter name are required",
+                           "", finding["hostname"], _now())
+    try:
+        scope.check_or_raise(url, project.project_dir)
+    except PermissionError as exc:
+        return CheckResult("error", f"scope refusal: {exc}", "", finding["hostname"], _now())
+    except ValueError as exc:
+        return CheckResult("error", f"bad URL: {exc}", "", finding["hostname"], _now())
+    marker = f"udjat-lfi-{uuid.uuid4().hex[:8]}.marker"
+    exchanges: list[HTTPExchange] = []
+    codes: list[str] = []
+    deltas: list[str] = []
+    base_code: int | None = None
+    base_body: str | None = None
+    for name, template in LFI_TRAVERSAL_VARIANTS:
+        try:
+            code, _, body = _http("GET",
+                                  _with_param(url, param, template.format(marker=marker)),
+                                  follow_redirects=False, capture=exchanges)
+        except (OSError, ValueError, TimeoutError) as exc:
+            codes.append(f"{name}=failed")
+            continue
+        codes.append(f"{name}={code}")
+        if name == "plain":
+            base_code, base_body = code, body
+            continue
+        if code != base_code or body != base_body:
+            deltas.append(f"{name}: status {code} vs {base_code}")
+    evidence = (f"bounded dotdot reflect probe "
+                f"({len(LFI_TRAVERSAL_VARIANTS)} requests); marker={marker}; "
+                + ", ".join(codes))
+    if not exchanges or base_body is None:
+        return CheckResult("inconclusive",
+                           "the plain-marker baseline request failed — rerun the "
+                           "probe before drawing any conclusion",
+                           evidence, finding["hostname"], _now())
+    if deltas:
+        summary = ("traversal-spelling reflect signal (approximate only): the "
+                   "target handled dotdot variants differently from a plain "
+                   "marker — no file content was requested or echoed; confirm "
+                   "manually or with the LFI sweep")
+        evidence += "; deltas: " + "; ".join(deltas)
+        verdict = "inconclusive"
+    else:
+        summary = ("all dotdot spellings handled identically to a plain marker "
+                   "across 4 bounded requests — no traversal reflect signal")
+        verdict = "not_found"
+    return replace(
+        CheckResult(verdict, summary, evidence, finding["hostname"], _now()),
+        request_line=exchanges[-1].request_line,
+        response_excerpt=exchanges[-1].response_excerpt)
+
+
+# ---------------------------------------------------------------- A-25
+# Stranded playbook wiring: bounded detection probes so Approve never
+# dead-ends in the manual_required branch. Detection-only by design:
+# GraphQL makes no pagination follow-up, IIS does no shortname brute-force.
+
+GRAPHQL_INTROSPECTION_QUERY = "{__schema{types{name}}}"
+IIS_TILDE_PATHS = ("/a*~1*/.aspx", "/zzz*~1*/.aspx")
+
+
+def _graphql_type_names(body: str) -> list[str] | None:
+    """Schema type names when the body is a real introspection answer."""
+    try:
+        payload = json.loads(body)
+    except (ValueError, TypeError):
+        return None
+    if not isinstance(payload, dict):
+        return None
+    data = payload.get("data")
+    schema = data.get("__schema") if isinstance(data, dict) else None
+    types = schema.get("types") if isinstance(schema, dict) else None
+    if not isinstance(types, list):
+        return None
+    return [str(t.get("name", "")) for t in types if isinstance(t, dict)]
+
+
+def check_graphql_introspection(finding: dict, inputs: dict,
+                                project: Project) -> CheckResult:
+    url = (inputs.get("url") or "").strip()
+    if not url:
+        return CheckResult("error", "the GraphQL endpoint URL is required", "",
+                           finding["hostname"], _now())
+    try:
+        scope.check_or_raise(url, project.project_dir)
+    except PermissionError as exc:
+        return CheckResult("error", f"scope refusal: {exc}", "", finding["hostname"], _now())
+    except ValueError as exc:
+        return CheckResult("error", f"bad URL: {exc}", "", finding["hostname"], _now())
+    exchanges: list[HTTPExchange] = []
+    get_url = url + ("&" if "?" in url else "?") + urllib.parse.urlencode(
+        {"query": GRAPHQL_INTROSPECTION_QUERY})
+    attempts = (
+        ("POST", url, {"Content-Type": "application/json"},
+         json.dumps({"query": GRAPHQL_INTROSPECTION_QUERY}).encode()),
+        ("GET", get_url, None, None),
+    )
+    codes: list[str] = []
+    for method, target, headers, body in attempts:
+        try:
+            code, _, resp = _http(method, target, headers=headers, body=body,
+                                  follow_redirects=False, capture=exchanges)
+        except (OSError, ValueError, TimeoutError) as exc:
+            codes.append(f"{method}=failed ({exc})")
+            continue
+        codes.append(f"{method}={code}")
+        types = _graphql_type_names(resp)
+        if code == 200 and types is not None:
+            names = ", ".join(types[:5]) + ("..." if len(types) > 5 else "")
+            evidence = (f"{method} returned {len(types)} type(s); "
+                        f"{'; '.join(codes)}; first: {names}")
+            return replace(CheckResult(
+                "confirmed",
+                f"GraphQL introspection is enabled — the endpoint returned "
+                f"{len(types)} schema type(s) unauthenticated (no pagination "
+                "follow-up was made)",
+                evidence, finding["hostname"], _now()),
+                request_line=exchanges[-1].request_line,
+                response_excerpt=exchanges[-1].response_excerpt)
+    if all("failed" in c for c in codes):
+        return CheckResult("inconclusive",
+                           f"both introspection requests failed ({'; '.join(codes)}) "
+                           "— rerun", "; ".join(codes), finding["hostname"], _now())
+    return replace(CheckResult(
+        "not_found",
+        "introspection did not return a schema (disabled, authenticated-only, "
+        "or blocked) — no pagination follow-up was made",
+        "; ".join(codes), finding["hostname"], _now()),
+        request_line=exchanges[-1].request_line,
+        response_excerpt=exchanges[-1].response_excerpt)
+
+
+# ---------------------------------------------------------------- A-20
+# Generic open-redirect probe. Only the OAuth variant existed before; the
+# bridge in scan.py points discovered redirect-shaped parameters here.
+
+REDIRECT_PARAM_FAMILIES = {"next", "url", "return", "continue", "redirect"}
+OPEN_REDIRECT_CANARY = "example.org"
+
+
+def check_open_redirect(finding: dict, inputs: dict,
+                        project: Project) -> CheckResult:
+    """Bounded (<=3 requests) open-redirect probe on one chosen parameter.
+
+    Each variant swaps only the parameter's value for a reserved
+    example.org canary spelling; redirects are NEVER followed and the
+    canary host is never contacted. confirmed = the Location header points
+    at the canary host.
+    """
+    url = (inputs.get("url") or "").strip()
+    param = (inputs.get("param") or "").strip()
+    if not url or not param:
+        return CheckResult("error",
+                           "the endpoint URL and the redirect-shaped parameter "
+                           "are required", "", finding["hostname"], _now())
+    try:
+        host = _checked_host(url, project, finding["hostname"])
+    except PermissionError as exc:
+        return CheckResult("error", f"scope refusal: {exc}", "",
+                           finding["hostname"], _now())
+    except ValueError as exc:
+        return CheckResult("error", f"bad URL: {exc}", "", finding["hostname"], _now())
+    variants = (
+        ("absolute", f"https://{OPEN_REDIRECT_CANARY}/"),
+        ("protocol-relative", f"//{OPEN_REDIRECT_CANARY}/"),
+        ("backslash", f"/\\{OPEN_REDIRECT_CANARY}/"),
+    )
+    exchanges: list[HTTPExchange] = []
+    accepted: list[str] = []
+    failed = 0
+    outcomes: list[str] = []
+
+    def _location_host(loc: str) -> str:
+        loc = (loc or "").strip()
+        try:
+            if loc.startswith("//"):
+                return (urllib.parse.urlsplit("https:" + loc).hostname or "").lower()
+            return (urllib.parse.urlsplit(loc).hostname or "").lower()
+        except ValueError:
+            return ""
+
+    for label, value in variants:
+        target = _with_param(url, param, value)
+        try:
+            code, hdrs, _ = _http("GET", target, follow_redirects=False,
+                                  capture=exchanges)
+        except (OSError, ValueError, TimeoutError) as exc:
+            failed += 1
+            outcomes.append(f"{label}: request failed ({exc})")
+            continue
+        loc = hdrs.get("location", "")
+        loc_host = _location_host(loc)
+        if loc_host == OPEN_REDIRECT_CANARY or loc_host.endswith("." + OPEN_REDIRECT_CANARY):
+            outcomes.append(f"{label}: ACCEPTED ({code}; loc={loc[:120]})")
+            accepted.append(label)
+            break
+        note = f" (redirected off-origin to {loc_host} — evidence only)" if loc_host else ""
+        outcomes.append(f"{label}: {code}, no canary redirect{note}")
+    evidence = "; ".join(outcomes)[:EVIDENCE_CAP]
+    if accepted:
+        return replace(CheckResult(
+            "confirmed",
+            f"open redirect: the server redirected to the reserved "
+            f"{OPEN_REDIRECT_CANARY} canary via '{param}' ({', '.join(accepted)}); "
+            "the redirect was not followed and the canary was never contacted",
+            evidence, host, _now()),
+            request_line=exchanges[-1].request_line,
+            response_excerpt=exchanges[-1].response_excerpt)
+    if not accepted and failed == len(variants):
+        return CheckResult("inconclusive",
+                           "all open-redirect variants failed at the transport "
+                           "level — rerun", evidence, host, _now())
+    return replace(CheckResult(
+        "not_found",
+        f"none of the 3 bounded variants redirected '{param}' to the reserved "
+        "canary — no open redirect indicated",
+        evidence, host, _now()),
+        request_line=exchanges[-1].request_line,
+        response_excerpt=exchanges[-1].response_excerpt)
+
+
+# ---------------------------------------------------------------- A-21
+# Live-target companions for the fixture-only policy_suite oracles: an
+# active CORS probe and the cookie-attribute / CSP / HSTS hygiene check.
+
+CORS_CANARY_ORIGIN = "https://udjat-canary.invalid"
+
+
+def check_cors_live_probe(finding: dict, inputs: dict, project: Project) -> CheckResult:
+    """Observe origin/credential policy; protected data access needs its own proof."""
+    url = (inputs.get('url') or '').strip()
+    try:
+        host = _checked_host(url, project, finding['hostname'])
+    except (PermissionError, ValueError) as exc:
+        return CheckResult('error', f'scope refusal or invalid target: {exc}', '', finding['hostname'], _now())
+    exchanges: list[HTTPExchange] = []
+    outcomes = []
+    observed = {}
+    incomplete = False
+
+    def result(verdict, summary, exchange=None):
+        sample = exchange or (exchanges[-1] if exchanges else None)
+        return CheckResult(verdict, summary, '; '.join(outcomes)[:EVIDENCE_CAP], host, _now(),
+            request_line=sample.request_line if sample else '',
+            response_excerpt=sample.response_excerpt if sample else '')
+
+    try:
+        code, _, _ = _http('GET', url, follow_redirects=False, capture=exchanges)
+        outcomes.append(f'baseline={code}')
+    except (OSError, ValueError, TimeoutError):
+        return result('inconclusive', 'baseline request failed; no policy verdict')
+    if not 200 <= code < 300:
+        return result('inconclusive', f'baseline HTTP {code} did not reach a usable endpoint')
+    probes = [('canary-origin GET', 'GET', {'Origin': CORS_CANARY_ORIGIN}),
+              ('preflight', 'OPTIONS', {'Origin': CORS_CANARY_ORIGIN,
+                  'Access-Control-Request-Method': 'GET',
+                  'Access-Control-Request-Headers': 'x-udjat-canary'}),
+              ('null-origin GET', 'GET', {'Origin': 'null'})]
+    for label, method, headers in probes:
+        try:
+            code, response, _ = _http(method, url, headers=headers,
+                follow_redirects=False, capture=exchanges)
+        except (OSError, ValueError, TimeoutError):
+            outcomes.append(f'{label} failed')
+            incomplete = True
+            continue
+        acao = (response.get('access-control-allow-origin') or '').strip()
+        credentials = (response.get('access-control-allow-credentials') or '').strip().lower() == 'true'
+        outcomes.append(f'{label}={code} ACAO={acao[:60]!r} ACAC={credentials}')
+        observed[label] = (code, acao, credentials, exchanges[-1] if exchanges else None)
+        if code == 429 or code >= 500:
+            return result('inconclusive', 'service disturbance; remaining CORS probes stopped')
+    for label, expected in [('canary-origin GET', CORS_CANARY_ORIGIN), ('null-origin GET', 'null')]:
+        code, acao, credentials, exchange = observed.get(label, (0, '', False, None))
+        if 200 <= code < 300 and acao == expected and credentials:
+            return result('confirmed',
+                f"credentialed CORS policy: ACAO '{expected}' with Access-Control-Allow-Credentials: true; "
+                'policy observation only, authenticated data access is not verified', exchange)
+    if incomplete:
+        return result('inconclusive', 'CORS transport coverage incomplete; failed probes are not negative evidence')
+    if observed.get('canary-origin GET', (0, '', False))[1] == CORS_CANARY_ORIGIN:
+        return result('not_found', 'canary origin reflected without credentials; not evidence of privileged read access')
+    return result('not_found', 'no successful credentialed canary/null-origin response in this bounded probe set')
+
+
+def _cookie_issue(namelist: list[str], https: bool) -> tuple[list[str], list[str]]:
+    """(hard issues, soft notes) from Set-Cookie header text(s), names only."""
+    issues: list[str] = []
+    notes: list[str] = []
+    for raw in namelist:
+        raw = (raw or "").strip()
+        if not raw:
+            continue
+        head, _, rest = raw.partition(";")
+        name = head.split("=", 1)[0].strip() or "(unnamed)"
+        attrs = rest.lower()
+        attributes = {a.split("=", 1)[0].strip() for a in attrs.split(";")}
+        if "httponly" not in attributes:
+            issues.append(f"cookie '{name}' missing HttpOnly")
+        if https and "secure" not in attributes:
+            issues.append(f"cookie '{name}' missing Secure on HTTPS")
+        if https and "samesite" not in attributes:
+            notes.append(f"cookie '{name}' missing SameSite (note)")
+    return issues, notes
+
+
+def check_transport_hygiene(finding: dict, inputs: dict,
+                            project: Project) -> CheckResult:
+    """Cookie attributes + CSP + HSTS on one live URL (<=2 requests).
+
+    Reuses the policy_suite CSP oracle (fixture-free) for the header half;
+    cookie values are NEVER recorded — names and attribute presence only.
+    """
+    from app import policy_suite
+    url = (inputs.get("url") or "").strip().rstrip("/")
+    if url:
+        try:
+            host = _checked_host(url, project, finding["hostname"])
+        except PermissionError as exc:
+            return CheckResult("error", f"scope refusal: {exc}", "",
+                               finding["hostname"], _now())
+        except ValueError as exc:
+            return CheckResult("error", f"bad URL: {exc}", "", finding["hostname"], _now())
+    else:
+        base = _base_url(finding["hostname"])
+        if not base:
+            return CheckResult("error",
+                               "no reachable base URL — pass the page URL in "
+                               "the url field", "", finding["hostname"], _now())
+        url = base
+        host = finding["hostname"]
+    https = url.lower().startswith("https://")
+    hops: list[tuple[str, int, dict]] = []
+    exchange_list: list[HTTPExchange] = []
+    try:
+        code, hdrs, _ = _http("GET", url, follow_redirects=False,
+                              capture=exchange_list)
+        hops.append((url, code, hdrs))
+    except (OSError, ValueError, TimeoutError) as exc:
+        return CheckResult("inconclusive",
+                           f"request failed: {exc} — rerun", "", host, _now())
+    if 300 <= code < 400:
+        loc = (hdrs.get("location") or "").strip()
+        if loc:
+            nxt = loc if "://" in loc else urllib.parse.urljoin(url, loc)
+            try:
+                code2, hdrs2, _ = _http("GET", nxt, follow_redirects=False,
+                                        capture=exchange_list)
+                hops.append((nxt, code2, hdrs2))
+                if nxt.lower().startswith("https://"):
+                    https = True
+            except (OSError, ValueError, TimeoutError) as exc:
+                hops.append((loc[:80] + " (redirect hop failed)", 0, {}))
+    csp = policy_suite.csp_observation(hops[-1][2])
+    cookie_headers = [h.get("set-cookie", "") for _, _, h in hops
+                      if h.get("set-cookie")]
+    issues, notes = _cookie_issue(cookie_headers, https)
+    hsts = any("strict-transport-security" in h for _, _, h in hops)
+    parts = [f"{u[:80]} -> {c}" for u, c, _ in hops]
+    parts.append(f"cookies={len(cookie_headers)} set")
+    parts.append(f"csp: {csp['verdict']} ({csp['issue'] or 'enforced policy seen'})")
+    parts.append(f"hsts={'present' if hsts else 'missing'}"
+                 + (" (note)" if https and not hsts else ""))
+    parts += issues + notes
+    evidence = "; ".join(parts)[:EVIDENCE_CAP]
+    if issues:
+        return replace(CheckResult(
+            "confirmed",
+            "cookie-attribute gaps: " + "; ".join(issues) +
+            " — set Secure/HttpOnly on session cookies",
+            evidence, host, _now()),
+            request_line=exchange_list[-1].request_line,
+            response_excerpt=exchange_list[-1].response_excerpt)
+    if csp["verdict"] == "confirmed":
+        return replace(CheckResult(
+            "confirmed",
+            "transport hygiene: " + str(csp["issue"]) + " (no enforced CSP "
+            "restricting inline script elements)",
+            evidence, host, _now()),
+            request_line=exchange_list[-1].request_line,
+            response_excerpt=exchange_list[-1].response_excerpt)
+    if https and not hsts:
+        return replace(CheckResult(
+            "inconclusive",
+            "cookies and CSP look fine; HSTS header missing on an HTTPS "
+            "response (note-level finding — rerun after adding "
+            "Strict-Transport-Security)",
+            evidence, host, _now()),
+            request_line=exchange_list[-1].request_line,
+            response_excerpt=exchange_list[-1].response_excerpt)
+    return replace(CheckResult(
+        "not_found",
+        "enforced CSP present and cookie attributes carry Secure/HttpOnly",
+        evidence, host, _now()),
+        request_line=exchange_list[-1].request_line,
+        response_excerpt=exchange_list[-1].response_excerpt)
+
+
+# ---------------------------------------------------------------- A-22
+# File-upload probe: inert .html-suffix marker + fetch-back + content-type
+# check. Two requests max, one operator confirmation (uploading writes a
+# file to the target), marker file only — never script content.
+
+UPLOAD_PATH_WORDS = {"upload", "uploads", "attachment", "attachments",
+                     "avatar", "file", "files", "photo", "image"}
+
+
+def check_upload_probe(finding: dict, inputs: dict,
+                       project: Project) -> CheckResult:
+    if str(inputs.get("confirm") or "") != "on":
+        return CheckResult("error",
+                           "second confirmation required: uploading drops one "
+                           "inert .html marker file on the target",
+                           "", finding["hostname"], _now())
+    url = (inputs.get("url") or "").strip()
+    field = (inputs.get("field") or "file").strip() or "file"
+    fetch_url = (inputs.get("fetch_url") or "").strip()
+    if not url:
+        return CheckResult("error", "the upload endpoint URL is required", "",
+                           finding["hostname"], _now())
+    try:
+        host = _checked_host(url, project, finding["hostname"])
+    except PermissionError as exc:
+        return CheckResult("error", f"scope refusal: {exc}", "",
+                           finding["hostname"], _now())
+    except ValueError as exc:
+        return CheckResult("error", f"bad URL: {exc}", "", finding["hostname"], _now())
+    tag = uuid.uuid4().hex[:8]
+    fname = f"udjat-{tag}.html"
+    marker = f"udjat-upload-{tag}"
+    boundary = f"----udjat{tag}"
+    body = (
+        f"--{boundary}\r\n"
+        f'Content-Disposition: form-data; name="{field}"; filename="{fname}"\r\n'
+        "Content-Type: text/html\r\n\r\n"
+        f"{marker}\r\n"
+        f"--{boundary}--\r\n"
+    ).encode()
+    exchange_list: list[HTTPExchange] = []
+    try:
+        code, hdrs, resp_body = _http(
+            "POST", url, headers={"Content-Type":
+                                  f"multipart/form-data; boundary={boundary}"},
+            body=body, follow_redirects=False, capture=exchange_list)
+    except (OSError, ValueError, TimeoutError) as exc:
+        return CheckResult("inconclusive",
+                           f"upload request failed: {exc} — rerun", "",
+                           host, _now())
+    if 400 <= code < 500:
+        return replace(CheckResult(
+            "not_found",
+            f"the endpoint rejected the inert marker upload ({code}) — "
+            "no upload surface indicated",
+            f"POST {code}; filename={fname}", host, _now()),
+            request_line=exchange_list[-1].request_line,
+            response_excerpt=exchange_list[-1].response_excerpt)
+    candidate = fetch_url
+    if not candidate:
+        loc = (hdrs.get("location") or "").strip()
+        if loc:
+            candidate = urllib.parse.urljoin(url, loc)
+        else:
+            m = re.search(r'"(?:url|path|file|location)"\s*:\s*"([^"]+)"', resp_body)
+            if m:
+                candidate = m.group(1)
+            else:
+                m = re.search(
+                    r'(https?://[^\s"\'<>]+|/[\w./~%-]*' + re.escape(fname) + r')',
+                    resp_body)
+                if m:
+                    candidate = m.group(1)
+        if candidate and not candidate.lower().startswith(("http://", "https://")):
+            if candidate.startswith("/"):
+                candidate = urllib.parse.urljoin(url, candidate)
+            else:
+                candidate = urllib.parse.urljoin(url + "/", candidate)
+    if not candidate:
+        return replace(CheckResult(
+            "inconclusive",
+            f"upload accepted ({code}) but no fetch-back URL was derivable — "
+            "paste it in the fetch_url field to complete the check",
+            f"POST {code}; filename={fname}", host, _now()),
+            request_line=exchange_list[-1].request_line,
+            response_excerpt=exchange_list[-1].response_excerpt)
+    try:
+        scope.check_or_raise(candidate, project.project_dir)
+    except PermissionError as exc:
+        return replace(CheckResult(
+            "inconclusive",
+            f"fetch-back URL is out of scope ({exc}) — review manually",
+            f"POST {code}; candidate={candidate[:120]}", host, _now()),
+            request_line=exchange_list[-1].request_line,
+            response_excerpt=exchange_list[-1].response_excerpt)
+    except ValueError as exc:
+        return CheckResult("error", f"bad fetch-back URL: {exc}", "",
+                           host, _now())
+    try:
+        fb_code, fb_hdrs, fb_body = _http("GET", candidate,
+                                          follow_redirects=False,
+                                          capture=exchange_list)
+    except (OSError, ValueError, TimeoutError) as exc:
+        return replace(CheckResult(
+            "inconclusive",
+            f"fetch-back failed: {exc} — the marker may still have been "
+            "stored; review manually",
+            f"POST {code}; GET {candidate[:120]} failed", host, _now()),
+            request_line=exchange_list[-1].request_line,
+            response_excerpt=exchange_list[-1].response_excerpt)
+    served = fb_code == 200 and marker in fb_body
+    content_type = (fb_hdrs.get("content-type") or "").lower()
+    evidence = (f"POST {code}; GET {fb_code}; content-type="
+                f"{content_type[:60] or 'none'}; filename={fname}")
+    if served and "text/html" in content_type:
+        return replace(CheckResult(
+            "confirmed",
+            "stored upload served as text/html with the marker intact — "
+            "stored-XSS upload surface (an inert marker was uploaded; no "
+            "script was ever sent)",
+            evidence, host, _now()),
+            request_line=exchange_list[-1].request_line,
+            response_excerpt=exchange_list[-1].response_excerpt)
+    if served:
+        return replace(CheckResult(
+            "not_found",
+            "the marker fetched back but was not served as text/html — "
+            "upload exists without the stored-HTML risk",
+            evidence, host, _now()),
+            request_line=exchange_list[-1].request_line,
+            response_excerpt=exchange_list[-1].response_excerpt)
+    return replace(CheckResult(
+        "not_found",
+        f"the upload marker was not retrievable ({fb_code}) — no stored "
+        "upload indicated",
+        evidence, host, _now()),
+        request_line=exchange_list[-1].request_line,
+        response_excerpt=exchange_list[-1].response_excerpt)
+
+
+def check_iis_shortname(finding: dict, inputs: dict,
+                        project: Project) -> CheckResult:
+    host = finding["hostname"]
+    url = (inputs.get("url") or "").strip().rstrip("/")
+    if url:
+        try:
+            scope.check_or_raise(url, project.project_dir)
+        except PermissionError as exc:
+            return CheckResult("error", f"scope refusal: {exc}", "", host, _now())
+        except ValueError as exc:
+            return CheckResult("error", f"bad URL: {exc}", "", host, _now())
+    else:
+        url = _base_url(host) or ""
+        if not url:
+            return CheckResult("error",
+                               "no reachable base URL — pass the site root in "
+                               "the url field", "", host, _now())
+    exchanges: list[HTTPExchange] = []
+    baseline_path = f"/udjat-missing-{uuid.uuid4().hex[:8]}.aspx"
+    try:
+        base_code, _, base_body = _http("GET", url + baseline_path,
+                                        follow_redirects=False, capture=exchanges)
+    except (OSError, ValueError, TimeoutError) as exc:
+        return CheckResult("inconclusive",
+                           f"baseline request failed: {exc} — rerun", "", host, _now())
+    results: list[tuple[str, int, str]] = []
+    for path in IIS_TILDE_PATHS:
+        try:
+            code, _, body = _http("GET", url + path, follow_redirects=False,
+                                  capture=exchanges)
+        except (OSError, ValueError, TimeoutError) as exc:
+            return replace(CheckResult(
+                "inconclusive", f"tilde probe {path} failed: {exc} — rerun",
+                f"baseline={base_code}", host, _now()),
+                request_line=exchanges[-1].request_line,
+                response_excerpt=exchanges[-1].response_excerpt)
+        results.append((path, code, body))
+    codes = "; ".join([f"baseline={base_code}"]
+                      + [f"{p} -> {c}" for p, c, _ in results])
+    differ = any(c != base_code or b != base_body for _, c, b in results)
+    result = (CheckResult(
+        "inconclusive",
+        "8.3 shortname resolution possible: a tilde path answered differently "
+        "from a definitely-missing file — custom 404 pages cause false "
+        "positives; confirm the differential twice before rating it",
+        codes, host, _now()) if differ else CheckResult(
+        "not_found",
+        "no tilde-path differential across the bounded probe (3 requests) — "
+        "shortname resolution not indicated",
+        codes, host, _now()))
+    return replace(result, request_line=exchanges[-1].request_line,
+                   response_excerpt=exchanges[-1].response_excerpt)
+
+
+def check_price_tamper_reflect(finding: dict, inputs: dict,
+                               project: Project) -> CheckResult:
+    """A-37: bounded (2 requests) price-parameter reflect/compare probe.
+
+    Sends the operator's URL once untouched and once with only the chosen
+    price-family parameter replaced by a bounded canary amount, then compares
+    the reflected amount with the operator-declared server-side total field.
+    Detection only: no cart mutation, no checkout, redirects not followed.
+    """
+    url = (inputs.get("url") or "").strip()
+    param = (inputs.get("param") or "").strip()
+    amount = (inputs.get("amount") or "0.01").strip()
+    total_field = (inputs.get("total_field") or "").strip()
+    if not url or not param:
+        return CheckResult("error", "the endpoint URL and the price-family "
+                           "parameter are required", "",
+                           finding["hostname"], _now())
+    if not re.fullmatch(r"\d{1,9}(?:\.\d{1,4})?", amount):
+        return CheckResult("error", "amount must be a plain decimal number",
+                           "", finding["hostname"], _now())
+    try:
+        host = _checked_host(url, project, finding["hostname"])
+    except PermissionError as exc:
+        return CheckResult("error", f"scope refusal: {exc}", "",
+                           finding["hostname"], _now())
+    except ValueError as exc:
+        return CheckResult("error", f"bad URL: {exc}", "",
+                           finding["hostname"], _now())
+    tampered = _with_param(url, param, amount)
+    exchanges: list[HTTPExchange] = []
+    bodies = {}
+    codes = {}
+    for label, target in (("baseline", url), ("tampered", tampered)):
+        try:
+            code, _, body = _http("GET", target, follow_redirects=False,
+                                  capture=exchanges)
+        except (OSError, ValueError, TimeoutError) as exc:
+            return CheckResult("inconclusive",
+                               f"{label} request failed: {exc} — rerun", "",
+                               finding["hostname"], _now())
+        codes[label] = code
+        bodies[label] = body or ""
+    if not (200 <= codes["baseline"] < 300 and 200 <= codes["tampered"] < 300):
+        return replace(CheckResult(
+            "inconclusive",
+            f"both responses must be 2xx (baseline={codes['baseline']}, "
+            f"tampered={codes['tampered']}) — the page may need a session or "
+            "POST flow; nothing was changed",
+            f"baseline={codes['baseline']}; tampered={codes['tampered']}",
+            host, _now()),
+            request_line=exchanges[-1].request_line,
+            response_excerpt=exchanges[-1].response_excerpt)
+    reflection = amount in bodies["tampered"] and amount not in bodies["baseline"]
+
+    def _json_total(body: str):
+        try:
+            payload = json.loads(body)
+        except (ValueError, TypeError):
+            return None
+        if isinstance(payload, dict) and total_field in payload:
+            from decimal import Decimal, InvalidOperation
+            value = payload[total_field]
+            if isinstance(value, bool) or not isinstance(value, (int, float, str)) or len(str(value)) > 40:
+                return None
+            try:
+                number = Decimal(str(value))
+                return number if number.is_finite() and abs(number) <= Decimal('1e15') else None
+            except InvalidOperation:
+                return None
+        return None
+
+    baseline_total = tampered_total = None
+    if total_field:
+        baseline_total = _json_total(bodies["baseline"])
+        tampered_total = _json_total(bodies["tampered"])
+    evidence_parts = [
+        f"baseline={codes['baseline']}", f"tampered={codes['tampered']}",
+        f"amount_reflected={reflection}"]
+    if total_field:
+        evidence_parts.append(
+            f"server_total baseline={baseline_total!r} "
+            f"tampered={tampered_total!r}")
+    evidence = "; ".join(evidence_parts)[:EVIDENCE_CAP]
+    if not reflection:
+        return replace(CheckResult(
+            "not_found",
+            "the chosen price parameter did not reflect the canary amount in "
+            "the tampered response (2 GETs, nothing changed)", evidence, host,
+            _now()),
+            request_line=exchanges[-1].request_line,
+            response_excerpt=exchanges[-1].response_excerpt)
+    if not total_field or baseline_total is None or tampered_total is None:
+        return replace(CheckResult(
+            "inconclusive",
+            "the tampered amount is reflected in the client response; supply "
+            "the JSON field that carries the server-side total to compare "
+            "before rating this as price tampering", evidence, host, _now()),
+            request_line=exchanges[-1].request_line,
+            response_excerpt=exchanges[-1].response_excerpt)
+    if tampered_total == baseline_total:
+        return replace(CheckResult(
+            "inconclusive",
+            f"the response reflects amount {amount}, but the declared server total stayed unchanged; this is a display observation, not proof of trusted pricing",
+            evidence, host, _now()), request_line=exchanges[-1].request_line,
+            response_excerpt=exchanges[-1].response_excerpt)
+    else:
+        summary = (f"the declared server total changed ({baseline_total!r} -> {tampered_total!r}); "
+                   "candidate only: independent amounts and an authoritative operation "
+                   "are required to establish trusted pricing")
+    return replace(CheckResult("inconclusive", summary, evidence, host, _now()),
+                   request_line=exchanges[-1].request_line,
+                   response_excerpt=exchanges[-1].response_excerpt)
+
+
+def _validated_cookie_header(raw: str) -> str:
+    if not raw or len(raw) > 8192 or "\r" in raw or "\n" in raw:
+        raise ValueError("cookies must be a single bounded header line (a=1; b=2)")
+    pairs = sessions.parse_cookies(raw)
+    return sessions.cookie_header(pairs)
+
+
+def check_session_invalidation(finding: dict, inputs: dict, project: Project) -> CheckResult:
+    """Replay an old own-account session against a private canary and controls."""
+    url = (inputs.get('url') or '').strip()
+    marker = (inputs.get('protected_marker') or '').strip()
+    if inputs.get('confirm') not in ('on','true','1','yes'):
+        return CheckResult('error','separate confirmation is required for old-session replay','',finding['hostname'],_now())
+    try:
+        old_header = _validated_cookie_header(inputs.get('old_cookie') or '')
+        new_header = _validated_cookie_header(inputs.get('new_cookie') or '')
+        if set(sessions.parse_cookies(old_header)) == set(sessions.parse_cookies(new_header)):
+            raise ValueError('old and new cookies must be different')
+        host = _checked_host(url,project,finding['hostname'])
+    except (ValueError,PermissionError) as exc:
+        return CheckResult('error',f'session replay refused: {exc}','',finding['hostname'],_now())
+    if not 8 <= len(marker) <= 200 or '\r' in marker or '\n' in marker:
+        return CheckResult('error','provide a unique protected_marker (8–200 characters) visible only to your authenticated test account','',host,_now())
+    from app.runtime import current
+    ctx = current.get()
+    if ctx is not None:
+        ctx.update(request_cap=3,request_count=0)
+    exchanges: list[HTTPExchange] = []
+    observations = {}
+
+    def result(verdict,summary):
+        evidence = '; '.join(f'{label}_http={row[0]}; {label}_canary={row[1]}' for label,row in observations.items())
+        sample = exchanges[-1] if exchanges else None
+        secrets = _input_secrets(inputs)
+        return CheckResult(verdict,summary,evidence,host,_now(),
+            request_line=_redact(sample.request_line,secrets) if sample else '',
+            response_excerpt=_redact(sample.response_excerpt,secrets) if sample else '')
+
+    for label,header in [('anonymous',''),('post_change',new_header),('pre_change',old_header)]:
+        try:
+            code,headers,body = _http('GET',url,headers={'Cookie':header} if header else {},
+                follow_redirects=False,capture=exchanges)
+        except (OSError,ValueError,TimeoutError):
+            return result('inconclusive',f'{label} transport failed; session invalidation is unverified')
+        seen = marker in (body or '')
+        observations[label] = (code,seen)
+        if code==429 or code>=500:
+            return result('inconclusive','service disturbance; session replay stopped')
+        if label=='anonymous' and seen:
+            return result('inconclusive','protected canary is visible anonymously; this endpoint cannot prove session invalidation')
+        if label=='post_change' and (not 200<=code<300 or not seen):
+            return result('inconclusive','post-change session did not reach the protected canary; refresh the session/marker')
+        if label=='pre_change':
+            if 200<=code<300 and seen:
+                return result('confirmed','the old session still accesses the protected canary after the declared account change')
+            location=(headers.get('location') or '')
+            login_redirect=code in (301,302,303,307,308) and any(x in location.lower() for x in ('login','signin','auth'))
+            if not seen and (code in (401,403,404) or login_redirect):
+                return result('not_found','the old session did not retrieve this protected canary; access was rejected'+(' by the login flow' if login_redirect else ''))
+    return result('inconclusive','old-session response lacked the canary without a clear denial; HTTP 200 alone is not authentication proof')
+
 
 CHECK_FUNCS: dict[str, Callable[[dict, dict, Project], CheckResult]] = {
     "authorization-matrix": check_authorization_matrix,
@@ -1437,12 +3057,23 @@ CHECK_FUNCS: dict[str, Callable[[dict, dict, Project], CheckResult]] = {
     "ssti-probe": check_ssti_probe,
     "command-injection-probe": check_commix_injection,
     "http-smuggling-probe": check_smuggling_probe,
+    "ssrf-oob-probe": check_ssrf_probe,
+    "xxe-oob-probe": check_xxe_probe,
+    "lfi-traversal-probe": check_lfi_traversal_probe,
+    "graphql-introspection-exposure": check_graphql_introspection,
+    "iis-shortname-enum": check_iis_shortname,
+    "open-redirect-probe": check_open_redirect,
+    "cors-live-probe": check_cors_live_probe,
+    "transport-hygiene-check": check_transport_hygiene,
+    "file-upload-probe": check_upload_probe,
+    "price-tamper-reflect": check_price_tamper_reflect,
+    "session-invalidation-replay": check_session_invalidation,
 }
 
 INPUT_SPECS: dict[str, list[InputField]] = {
     "authorization-matrix": [
         InputField("matrix", "Session metadata and known test objects (JSON)", "textarea", True, "",
-            "A/B roles, tenants and user IDs; 3–20 objects with known canary/ownership fields, allowed sessions and a protected negative control. GET only."),
+            "A/B roles, tenants and user IDs; 3–20 objects with known canary/ownership fields, allowed sessions and a protected negative control. GET by default; query-only POST requires method=POST and read_only=true, bound to the preview."),
         InputField("cookie_a", "Session A cookie", "password", True),
         InputField("cookie_b", "Session B cookie", "password", True),
     ],
@@ -1481,6 +3112,93 @@ INPUT_SPECS: dict[str, list[InputField]] = {
         InputField("url", "Full authorize URL", "textarea", True, "",
                    "The authorize request incl. response_type + redirect_uri. Only "
                    "tampered variants pointing at reserved example.org are sent."),
+    ],
+    "ssrf-oob-probe": [
+        InputField("url", "Endpoint URL (with the URL-taking parameter)",
+                   "url", True, "",
+                   "The request you suspect fetches a URL server-side."),
+        InputField("param", "Parameter name", "text", True, "",
+                   "e.g. url, redirect, next, callback, image, import."),
+        InputField("allow_metadata", "Allow cloud-metadata range payloads "
+                   "(default-DENY — explicit opt-in)", "checkbox", False, "",
+                   "When off, nothing is ever sent to 169.254.x.x / "
+                   "metadata.google.internal."),
+        InputField("oast_session", "OAST session id (OOB path only)", "text",
+                   False, "",
+                   "From the project OAST page. Required only when the OOB "
+                   "double-gate is checked."),
+        InputField("oob_confirm", "Double-gate: send the OAST callback payload "
+                   "(needs an active OAST session)", "checkbox", False, "",
+                   "Off by default: the reflection check alone never contacts "
+                   "any external host."),
+    ],
+    "xxe-oob-probe": [
+        InputField("url", "XML endpoint URL", "url", True, "",
+                   "SOAP/upload/API endpoint that parses XML."),
+        InputField("oast_session", "OAST session id", "text", True, "",
+                   "External-DTD confirmation is OOB-only; register a session "
+                   "on the project OAST page first."),
+        InputField("oob_confirm", "Double-gate: send the external-DTD payload",
+                   "checkbox", True, "",
+                   "Marker body only — no file-read payloads are ever sent."),
+    ],
+    "lfi-traversal-probe": [
+        InputField("url", "Endpoint URL (with the file/path parameter)",
+                   "url", True, ""),
+        InputField("param", "Parameter name", "text", True, "",
+                   "e.g. file, path, page, download, include."),
+        InputField("confirm", "Second confirmation: I accept 4 bounded "
+                   "traversal-marker requests (no file content is read)",
+                   "checkbox", True, ""),
+    ],
+    "graphql-introspection-exposure": [
+        InputField("url", "GraphQL endpoint URL", "url", True, "",
+                   "The endpoint that answered, e.g. https://host/graphql. "
+                   "One POST + one GET introspection query — no pagination "
+                   "follow-up."),
+    ],
+    "iis-shortname-enum": [
+        InputField("url", "Site root URL (blank = auto-detect scheme)",
+                   "url", False, "",
+                   "Root like https://host — exactly 3 bounded tilde probes "
+                   "are sent; no shortname brute-forcing."),
+    ],
+    "open-redirect-probe": [
+        InputField("url", "Endpoint URL (with the redirect-shaped parameter)",
+                   "url", True, ""),
+        InputField("param", "Parameter name", "text", True, "",
+                   "e.g. next, url, return, continue, redirect. Only this "
+                   "parameter is swapped for reserved example.org canary "
+                   "spellings (<=3 requests); redirects are never followed."),
+    ],
+    "cors-live-probe": [
+        InputField("url", "URL to probe (an endpoint that answered with "
+                   "CORS headers)", "url", True, "",
+                   "Baseline + canary-origin GET + preflight OPTIONS + "
+                   "null-origin GET (4 requests, no redirect follow). The "
+                   "canary origin never resolves."),
+    ],
+    "transport-hygiene-check": [
+        InputField("url", "Page URL (blank = https://host/)", "url", False, "",
+                   "One GET (+ at most one redirect hop): cookie attribute "
+                   "presence, enforced CSP and HSTS are reported; cookie "
+                   "values are never recorded."),
+    ],
+    "file-upload-probe": [
+        InputField("url", "Upload endpoint URL", "url", True, "",
+                   "POST target (multipart). Exactly 2 requests: one "
+                   "inert-marker upload + one fetch-back when the server "
+                   "reveals the stored path."),
+        InputField("field", "Form field name", "text", False, "file",
+                   "The file input's name attribute."),
+        InputField("fetch_url", "Fetch-back URL (blank = parse from the "
+                   "upload response)", "url", False, "",
+                   "Override when the server's response does not reveal "
+                   "where the file landed."),
+        InputField("confirm", "Second confirmation: I accept dropping one "
+                   "inert .html marker file on the target", "checkbox",
+                   True, "",
+                   "No script content is ever uploaded."),
     ],
     "session-fixation-check": [
         InputField("url", "Login URL", "url", True, "", ""),
@@ -1566,6 +3284,37 @@ INPUT_SPECS: dict[str, list[InputField]] = {
                    "with payloads — I accept the noise on this in-scope target",
                    "checkbox", True, ""),
     ],
+    "price-tamper-reflect": [
+        InputField("url", "Cart/checkout URL (with the price parameter)", "url",
+                   True, "", "Fetched unchanged once, then with only the "
+                   "chosen price parameter replaced. Two GETs, no cart action."),
+        InputField("param", "Price-family parameter", "text", True, "",
+                   "e.g. price, amount, total, coupon — prefilled from the "
+                   "discovered parameter when available."),
+        InputField("amount", "Canary amount (plain decimal)", "text", False,
+                   "0.01", "Use an amount that cannot appear in the baseline "
+                   "page by accident (default 0.01)."),
+        InputField("total_field", "JSON field carrying the server-side total",
+                   "text", False, "", "Optional numeric JSON field to compare. "
+                   "Reflection or a changed response total is a candidate only; "
+                   "independent evidence of trusted pricing is required."),
+    ],
+    "session-invalidation-replay": [
+        InputField("protected_marker", "Unique marker in your protected test-account response", "text", True, "",
+                   "8–200 characters; must be absent anonymously. Three GETs compare anonymous/new/old sessions; no account change is performed."),
+        InputField("url", "Protected test URL", "url", True, "",
+                   "A page only your test account can open (used to compare "
+                   "both cookies). Read-only GET."),
+        InputField("old_cookie", "Cookie from BEFORE the change", "password",
+                   True, "", "The session cookie you captured before changing "
+                   "the password/role; replayed once."),
+        InputField("new_cookie", "Cookie from AFTER the change", "password",
+                   True, "", "A freshly logged-in cookie for the same account; "
+                   "the granted baseline."),
+        InputField("confirm", "Second confirmation: I already changed my OWN "
+                   "test account's password or role and want the old cookie "
+                   "replayed", "checkbox", True, ""),
+    ],
     "http-smuggling-probe": [
         InputField("url", "Target URL", "url", True, "",
                    "smuggler.py CL.TE/TE.CL probes. High false-positive risk — "
@@ -1584,8 +3333,67 @@ def is_automated(playbook_id: str) -> bool:
     return playbook_id in CHECK_FUNCS
 
 
+def prefill_fields(finding: dict, fields: list[InputField]) -> list[InputField]:
+    """A-26: derive approve-form defaults from the finding's own raw_json.
+
+    discovered_param (and endpoint) findings carry host/path/param already —
+    the URL and parameter name prefilled here are the same values the
+    collectors recorded, so prefill costs ZERO new traffic. Only empty
+    defaults are filled; every value stays operator-editable and nothing
+    runs until the operator submits.
+    """
+    raw: dict = {}
+    try:
+        raw = json.loads(finding.get("raw_json") or "{}")
+    except (ValueError, TypeError):
+        raw = {}
+    if not isinstance(raw, dict):
+        raw = {}
+    host = str(raw.get("host") or finding.get("hostname") or "").strip()
+    path = str(raw.get("path") or finding.get("endpoint_path") or "").strip()
+    param = str(raw.get("param") or "").strip()
+    if not (host and path):
+        return list(fields)
+    if not path.startswith("/"):
+        path = "/" + path
+    url = str(raw.get("url") or "").strip()
+    if not url:
+        url = f"https://{host}{path}"
+        if param:
+            sep = "&" if "?" in url else "?"
+            url = f"{url}{sep}{param}="
+    out: list[InputField] = []
+    for fld in fields:
+        if fld.default or not isinstance(fld, InputField):
+            out.append(fld)
+            continue
+        if fld.name == "url":
+            out.append(replace(fld, default=url))
+        elif fld.name == "param" and param:
+            out.append(replace(fld, default=param))
+        else:
+            out.append(fld)
+    return out
+
+
 def _validate_inputs(playbook_id: str, inputs: dict) -> str | None:
-    """Returns an error string, or None when inputs are acceptable."""
+    """Returns an error string, or None when inputs are acceptable.
+
+    A-32: the accepted key set is a WHITELIST — this playbook's INPUT_SPECS
+    fields plus the three runner-owned keys (confirm/preview_digest/
+    approved_by). Unknown non-empty keys fail loudly instead of being
+    forwarded and silently ignored (the operator-typo riddle: `cookies_a`
+    used to slip through, and the check ran without the intended
+    credential). Empty values stay tolerated for optional fields.
+    """
+    known = {spec.name for spec in needs_input(playbook_id)}
+    known |= {"confirm", "preview_digest", "approved_by"}
+    unknown = sorted(k for k, v in inputs.items()
+                     if k not in known and str(v or "").strip())
+    if unknown:
+        return ("unknown input field(s): " + ", ".join(unknown)
+                + " — this check accepts: " + ", ".join(sorted(known))
+                + " (nothing was run)")
     for spec in needs_input(playbook_id):
         val = (inputs.get(spec.name) or "").strip()
         if spec.kind == "checkbox":
@@ -1611,8 +3419,7 @@ def run_check(
 ) -> CheckResult:
     """Central runner: scope first, approve, execute, audit. Never raises."""
     target = str(finding.get("hostname", ""))
-    secrets = [str(inputs.get(k) or "")
-               for k in ("token", "password", "cookie", "cookie_a", "cookie_b") if inputs.get(k)]
+    secrets = _input_secrets(inputs)
     # Preserve pre-login cookies only as names in evidence (values redacted).
     try:
         scope.check_or_raise(str(inputs.get("url") or target), project.project_dir)
@@ -1677,6 +3484,15 @@ def run_check(
         result.checked_at = _now()
     if not result.target:
         result.target = target
+    # A-8: structured fields feed the reproduction draft (A-9) — scrub operand
+    # secrets once here; the prose evidence honors the EVIDENCE_CAP schema.
+    if len(result.evidence) > EVIDENCE_CAP:
+        result = replace(result, evidence=result.evidence[:EVIDENCE_CAP])
+    if result.request_line:
+        result = replace(result, request_line=_redact(result.request_line, secrets))
+    if result.response_excerpt:
+        result = replace(result,
+                         response_excerpt=_redact(result.response_excerpt, secrets))
     # 16.2 skill feedback: snapshot current tech for dedup + record the
     # execution (and confirmation + redacted experience marker when earned).
     from app import playbook_engine as _pe

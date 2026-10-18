@@ -180,7 +180,6 @@ Status: <b id="status">{{ snap.scan.status if snap.scan else "?" }}</b>
 
   // ---- counter tabs (contents below, data from scan API) ----
   var tabData = null;
-  function esc2(s){ var d=document.createElement("div"); d.textContent=(s==null?"":s); return d.textContent; }
   function renderTabs(){
     if (!tabData) return;
     var hosts = {}, eps = tabData.endpoints || [], tech = [], finds = tabData.findings || [];
@@ -195,7 +194,7 @@ Status: <b id="status">{{ snap.scan.status if snap.scan else "?" }}</b>
       var t = document.createElement("table");
       var html = "";
       rows.forEach(function(r){ html += "<tr>" + r.map(function(c){
-        return "<td>" + esc2(String(c).slice(0, 180)) + "</td>"; }).join("") + "</tr>"; });
+        return "<td>" + esc(String(c).slice(0, 180)) + "</td>"; }).join("") + "</tr>"; });
       t.innerHTML = html;
       el.appendChild(t);
     }

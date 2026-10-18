@@ -51,7 +51,7 @@ service {{ finding.service_id or "unresolved" }}{% if finding.endpoint_path %} Â
 <label>WSTG id <input name="wstg_id" value="{{ assessment.wstg_id or '' }}" placeholder="WSTG-INPV-05"></label>
 <label>WSTG version <input name="wstg_version" value="{{ assessment.wstg_version or '' }}" size="6"></label>
 <label>Impact (proven only) <input name="impact" value="{{ assessment.impact or '' }}" size="40"></label>
-<label>Reproduction <input name="reproduction" value="{{ assessment.reproduction or '' }}" size="40"></label>
+<label>Reproduction <textarea name="reproduction" rows="6" cols="74">{{ assessment.reproduction or reproduction_draft }}</textarea></label>
 <label>Constraints <input name="constraints" value="{{ assessment.constraints or '' }}" size="30"></label>
 <label>Updated by <input name="updated_by" placeholder="operator"></label>
 <button>Save assessment</button></form>

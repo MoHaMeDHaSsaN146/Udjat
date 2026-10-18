@@ -114,8 +114,13 @@ def cookie_header(pairs: list[str]) -> str:
 
 
 def save_session(project, name: str, role: str, host: str, cookies_text: str,
-                 notes: str = "") -> dict:
-    """Create or update a session; returns the redacted representation."""
+                 notes: str = "", https_only: bool = False) -> dict:
+    """Create or update a session; returns the redacted representation.
+
+    ``https_only`` is the operator-declared transport bind: a session saved
+    with it can never leak its cookies over cleartext http — ``jar_for``
+    denies http for the bound host.
+    """
     if not _NAME_RE.match(name or ""):
         raise SessionError("session name must be 1-40 chars of letters, digits, . _ -")
     if not _NAME_RE.match(role or ""):
@@ -130,6 +135,7 @@ def save_session(project, name: str, role: str, host: str, cookies_text: str,
         "host": normalize_host(host),
         "cookies": pairs,
         "notes": notes or "",
+        "https_only": bool(https_only),
     }
     _save(project, data)
     return _redact(data["sessions"][name])
@@ -159,6 +165,7 @@ def _redact(session: dict) -> dict:
         "host": session["host"],
         "cookie_count": len(session.get("cookies", [])),
         "notes": session.get("notes", ""),
+        "https_only": bool(session.get("https_only")),
     }
 
 
@@ -168,11 +175,13 @@ def list_sessions(project) -> list[dict]:
     return [_redact(data["sessions"][name]) for name in sorted(data["sessions"])]
 
 
-def jar_for(project, name: str, host: str) -> str | None:
+def jar_for(project, name: str, host: str, scheme: str = "") -> str | None:
     """Cookie header for this session *only when* host matches its binding.
 
     Returns ``None`` for any other host (no jar mixing, no cross-host
     forwarding); the caller still crawls the other host anonymously.
+    An ``https_only`` session additionally denies ``scheme="http"`` requests
+    even for the bound host — cookies are never sent over cleartext.
     """
     session = get_session(project, name)
     try:
@@ -180,6 +189,8 @@ def jar_for(project, name: str, host: str) -> str | None:
     except SessionError:
         return None
     if canonical_host(target) != canonical_host(session["host"]):
+        return None
+    if session.get("https_only") and scheme == "http":
         return None
     return cookie_header(session.get("cookies", [])) or None
 

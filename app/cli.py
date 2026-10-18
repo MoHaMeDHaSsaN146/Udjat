@@ -24,6 +24,7 @@ def build_parser() -> argparse.ArgumentParser:
         help=f"comma list, or 'all'. known: {sorted(COLLECTORS)} "
              "(nuclei_scan is active/opt-in, not a default)",
     )
+    p.add_argument("--doctor", action="store_true", help="local tool-contract help probes only; no target requests")
     p.add_argument("--list-collectors", action="store_true")
     p.add_argument("--list-playbooks", action="store_true",
                    help="validate + list playbooks/*.yaml without scanning")
@@ -122,6 +123,13 @@ def main(argv: list[str] | None = None) -> int:
     from app.scan import PERF_PROFILES
 
     workers = PERF_PROFILES[args.perf_profile]
+    if args.doctor:
+        from app import adapters
+        verdicts = adapters.verify(adapters.CONTRACTS, force=True)
+        for name, row in verdicts.items():
+            print(f"{name}: {row['verdict']} — {row.get('detail', '')}")
+        print(adapters.live_claim())
+        return int(any(row['verdict'] not in ('ok', 'first-seen', 'drift-warn') for row in verdicts.values()))
     if args.list_collectors:
         print("collectors: " + ", ".join(sorted(COLLECTORS)))
         print("defaults : " + ", ".join(DEFAULT_ORDER))

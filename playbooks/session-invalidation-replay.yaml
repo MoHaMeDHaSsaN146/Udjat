@@ -1,0 +1,16 @@
+id: session-invalidation-replay
+category: SESS
+trigger:
+  indicator: "logout, password-change or role-change flow observed on an authenticated area"
+  context: "session lifecycle review (A-38/MiMo 2.2): operator performs the change, the tool replays the old cookie"
+keywords: ["logout", "password", "change", "role", "session", "invalidate"]
+technique: "Three bounded GETs against one protected test URL: anonymous must lack the operator-created private protected_marker, the fresh session must show it, then the old cookie is replayed. confirmed requires the old cookie to show that same private canary after the declared change; not_found requires explicit rejection or a login redirect. HTTP 200 alone is inconclusive. No state changes are performed by the check."
+tool_hint: "built-in session-invalidation-replay check from the matching report page (URL prefilled; paste both cookies from the session store or manually)"
+confidence: medium
+severity: high
+auto_try: false
+requires_second_confirmation: true
+source: "manual"
+notes: "A-38/MiMo 2.2: own-test-account only. You change the password/role yourself, then replay the old cookie here; the second confirmation attests that. Values are redacted from evidence and never logged."
+
+# Acceptance requires an anonymous-negative control and a known protected_marker; HTTP 200 alone never confirms authenticated access.

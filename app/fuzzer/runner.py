@@ -704,6 +704,29 @@ def _run_job(project, job_id: int, on_event: ProgressFn | None = None) -> dict:
     return summary
 
 
+CLASS_PLAYBOOKS = {"lfi": "lfi-traversal-probe", "xss": "dalfox-xss-probe",
+                   "sqli": "sqlmap-injection-probe"}
+
+
+def _hit_payload_class(payload: str, classes: set[str]) -> str | None:
+    """A-18: which vuln class a fuzz payload belongs to (bounded shapes;
+    a single-class job falls back to that class for unshaped payloads)."""
+    import re as _re
+
+    p = str(payload or "").lower()
+    shapes = {
+        "lfi": r"(\.\./|%2e%2e|\.\.%2f|%2f\.\.|etc/passwd|boot\.ini|win\.ini)",
+        "xss": r"(<script|onerror\s*=|onload\s*=|javascript:|alert\s*\()",
+        "sqli": r"(union\s+select|or\s+1\s*=\s*1|sleep\s*\(|'\s*or\s|--\s|/\*)",
+    }
+    for cls in ("lfi", "sqli", "xss"):
+        if cls in classes and _re.search(shapes[cls], p):
+            return cls
+    if len(classes) == 1:
+        return next(iter(classes))
+    return None
+
+
 def _record_hits(project, job: dict, hits: list[dict], engine: str) -> int:
     """Persist hits as findings + run the playbook engine over them."""
     from app import db, services
@@ -774,6 +797,33 @@ def _record_hits(project, job: dict, hits: list[dict], engine: str) -> int:
             n += 1
         except (OSError, ValueError) as exc:
             log.error("fuzz match record failed: %s", exc)
+    # A-18: keyword scoring alone measurably leaves vuln-class fuzz hits at
+    # 0.000 against the 0.35 gate (the matcher never sees a class token) —
+    # the class bridge guarantees every lfi/xss/sqli hit reaches its
+    # playbook. Suggestion-stage only: execution still needs approval.
+    classes = {n_.split("/")[0] for n_ in (json.loads(job["lists1"]) +
+                                           json.loads(job["lists2"] or "[]"))}
+    classes &= VULN_CLASSES
+    if classes:
+        for hit, row in zip(hits, finding_rows):
+            cls = _hit_payload_class(hit.get("payload", ""), classes)
+            if cls is None:
+                continue
+            pid = CLASS_PLAYBOOKS[cls]
+            key = (row["id"], pid)
+            if key in seen:
+                continue
+            seen.add(key)
+            if playbook_engine._deduped(project, row["hostname"], pid,
+                                        row.get("service_id")):
+                continue
+            try:
+                db.add_match(project.db_path, row["id"], pid,
+                             status="suggested",
+                             result=f"[fuzz job {job['id']}] class bridge: {cls}")
+                n += 1
+            except (OSError, ValueError) as exc:
+                log.error("fuzz bridge match record failed: %s", exc)
     return n
 
 
