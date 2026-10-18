@@ -106,9 +106,10 @@ class AccessGuard:
                 reason = 'Remote access requires UDJAT_ACCESS_TOKEN'
         if scope['type'] == 'websocket' or scope.get('method') not in ('GET', 'HEAD', 'OPTIONS'):
             origin = headers.get('origin')
-            # A-40: default stays curl-friendly; the explicit env fails closed
-            # on an absent Origin for write methods and WS handshakes.
-            fail_closed = os.environ.get('UDJAT_REQUIRE_ORIGIN') == '1'
+            # Operator A-39/A-40 decision: every WS handshake must supply
+            # Origin, including local and authenticated non-browser clients.
+            # HTTP writes retain the explicit strict-Origin opt-in.
+            fail_closed = scope['type'] == 'websocket' or os.environ.get('UDJAT_REQUIRE_ORIGIN') == '1'
             try:
                 parsed_origin = urlsplit(origin) if origin else None
                 cross_origin = bool(origin and (parsed_origin.scheme not in ('http','https') or
@@ -121,7 +122,7 @@ class AccessGuard:
             if cross_origin:
                 reason, status = 'Cross-origin request refused', 403
             elif fail_closed and not origin:
-                reason, status = 'Origin header required (UDJAT_REQUIRE_ORIGIN=1)', 403
+                reason, status = 'Origin header required', 403
             if headers.get('sec-fetch-site') == 'cross-site':
                 reason, status = 'Cross-site request refused', 403
         if reason:

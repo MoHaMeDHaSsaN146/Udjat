@@ -1209,7 +1209,7 @@
 | `AccessGuard._record_failure(self, peer, now)` | 52 | راجع التنفيذ والـcallers في الملف. |
 | `AccessGuard.__call__(self, scope, receive, send)` | 59 | راجع التنفيذ والـcallers في الملف. |
 | `AccessGuard.__call__.local(value)` | 98 | راجع التنفيذ والـcallers في الملف. |
-| `AccessGuard.__call__.guarded_send(message)` | 136 | راجع التنفيذ والـcallers في الملف. |
+| `AccessGuard.__call__.guarded_send(message)` | 137 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/services.py
 
@@ -1719,7 +1719,10 @@
 | `WSTokenCookieTests.test_ws_handshake_rejects_bad_or_absent_cookie(self)` | 77 | راجع التنفيذ والـcallers في الملف. |
 | `WSTokenCookieTests.test_ws_cross_origin_is_refused_even_with_the_cookie(self)` | 87 | راجع التنفيذ والـcallers في الملف. |
 | `WSTokenCookieTests.test_fail_closed_env_requires_origin_only_when_explicit(self)` | 97 | راجع التنفيذ والـcallers في الملف. |
-| `WSTokenCookieTests.test_no_token_mode_loopback_needs_no_cookie_or_origin(self)` | 112 | راجع التنفيذ والـcallers في الملف. |
+| `WSTokenCookieTests.test_http_no_token_mode_loopback_needs_no_cookie_or_origin(self)` | 112 | راجع التنفيذ والـcallers في الملف. |
+| `WSTokenCookieTests.test_ws_requires_origin_even_with_valid_auth_and_strict_env_disabled(self)` | 123 | راجع التنفيذ والـcallers في الملف. |
+| `WSTokenCookieTests.test_loopback_ws_requires_origin_without_token(self)` | 139 | راجع التنفيذ والـcallers في الملف. |
+| `WSTokenCookieTests.test_browser_cookie_roundtrip_and_missing_origin_on_real_ws_route(self)` | 150 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_a41_persistence.py
 

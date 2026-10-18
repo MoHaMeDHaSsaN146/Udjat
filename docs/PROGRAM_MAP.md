@@ -145,7 +145,7 @@ Decision15: app/evidence_store.py stores per-project redacted immutable hash blo
 - `app/checks.py`: bounded live companion probes; request/response fields and redacted capped tool-log artifacts; sqlmap cookies use an ephemeral request file. CORS confirms only the observed policy, price changes stay candidates, session invalidation requires anonymous/fresh/old private-canary controls.
 - `app/authz.py` + `templates/matrix_preview.html`: method displayed and digest-bound for every A/B/anonymous row. GET default; empty-body query POST requires `read_only: true`. Per-row evidence contains status and match flags; failed role baselines identify lost sessions. State-changing matrices remain disabled.
 - `app/web.py` + `app/sessions.py`: stored sessions prefill the separate approval flow without echoing secrets; SPA operators are directed to passive HAR import. UI/AI cannot persist `auto_try: true`; manual YAML remains the deliberate operator path.
-- `app/security.py`: remote Basic login plants a derived WS-only HttpOnly cookie (Secure on HTTPS); same-origin checks and optional `UDJAT_REQUIRE_ORIGIN=1`; bounded per-peer authentication failures. Cookie rotation follows access-token rotation.
+- `app/security.py`: remote Basic login plants a derived WS-only HttpOnly cookie (Secure on HTTPS); mandatory WS Origin checks and opt-in HTTP write `UDJAT_REQUIRE_ORIGIN=1`; bounded per-peer authentication failures. Cookie rotation follows access-token rotation.
 - `app/adapters.py`: installation-local transactional `data/adapter_disabled.sqlite3` persists disabled contract stems across processes/restarts; unreadable state blocks registered tools. Only a valid safe preflight clears a tool, not a live-acceptance note or an unsafe snapshot approval. Snapshot and help checks are not live acceptance.
 - `app/cli.py --doctor` uses `Contract.probe` verbatim, without target traffic. `app/config.py TOOLS_ROOT` reads `UDJAT_TOOLS_ROOT`; `checks._smuggler_entry` uses PATH first, then configured fallback. Hints use the same root.
 
@@ -153,4 +153,6 @@ STEP8 acceptance is recorded in PROGRESS and docs/AGENT_TALK_COMPLETION.md. Agen
 
 A-6: `check_jwt_alg_none` now requires denied anonymous and invalid-signature controls plus a distinct 2xx signed baseline before comparing two-/three-segment unsigned variants (five endpoint GETs maximum). Redirect/error baselines and generic Bearer pages remain inconclusive.
 
-Original-prompt reconciliation (2026-10-18): mandatory absent-Origin refusal for WS remains open (current behavior is env-opt-in). DVWA MEDIUM final acceptance is not performed. See AGENT_TALK_COMPLETION.md; prior local-test completion does not imply full prompt acceptance.
+Original-prompt reconciliation (2026-10-18): mandatory absent-Origin refusal for WS is implemented and verified in the closure below. DVWA MEDIUM final acceptance is explicitly deferred by operator. See AGENT_TALK_COMPLETION.md; prior local-test completion does not imply full prompt acceptance.
+
+A39/A40 operator-required closure: AccessGuard now always refuses a missing/empty WS Origin, regardless of UDJAT_REQUIRE_ORIGIN, authentication or loopback mode. HTTP writes remain strict-Origin opt-in. Browser WS uses the existing automatic Origin and derived credential cookie. DVWA final acceptance explicitly deferred by operator.

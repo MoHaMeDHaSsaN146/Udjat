@@ -123,7 +123,7 @@
 - `tests/test_a30_markers.py` — A-30: verdict-marker contracts pinned with the adapter snapshot machinery.
 - `tests/test_a37_business_logic.py` — A-37: bounded suggest-only price-reflect business-logic lane.
 - `tests/test_a38_session_workflow.py` — A-38 / MiMo 2.1-2.3: URL-param fixation probe and invalidation replay.
-- `tests/test_a39_a40_ws_token.py` — A-39/A-40: header-class WS token cookie + optional fail-closed Origin.
+- `tests/test_a39_a40_ws_token.py` — A-39/A-40: header-class WS token, mandatory WS Origin, opt-in HTTP Origin.
 - `tests/test_a41_persistence.py` — A-41: actual cross-process persistence, corruption and recovery admission.
 - `tests/test_a6_jwt_controls.py` — A-6 negative twins for generic Bearer middleware and baseline failures.
 - `tests/test_a9_a10_a14.py` — A-9 (reproduction draft), A-10 (render/export redaction boundary),

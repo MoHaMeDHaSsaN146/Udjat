@@ -1,4 +1,4 @@
-"""A-39/A-40: header-class WS token cookie + optional fail-closed Origin."""
+"""A-39/A-40: header-class WS token, mandatory WS Origin, opt-in HTTP Origin."""
 import asyncio
 import base64
 import os
@@ -109,7 +109,7 @@ class WSTokenCookieTests(unittest.TestCase):
                                  'origin': 'http://box.local'}, method='POST')
             self.assertEqual(_status(sent), 200)
 
-    def test_no_token_mode_loopback_needs_no_cookie_or_origin(self):
+    def test_http_no_token_mode_loopback_needs_no_cookie_or_origin(self):
         guard, app = self._guard()
         with patch.dict(os.environ, {}, clear=False):
             os.environ.pop('UDJAT_ACCESS_TOKEN', None)
@@ -118,3 +118,53 @@ class WSTokenCookieTests(unittest.TestCase):
         self.assertFalse(any(k == b'set-cookie'
                              for m in sent if m['type'] == 'http.response.start'
                              for k, _ in (m.get('headers') or [])))
+
+
+    def test_ws_requires_origin_even_with_valid_auth_and_strict_env_disabled(self):
+        for configured in ('', '0', '1'):
+            for credentials in ({'authorization':_basic()},
+                    {'cookie':f'{WS_COOKIE_NAME}={_ws_cookie_value("fixture-secret")}'}):
+                for origin in (None, ''):
+                    with self.subTest(env=configured,auth=next(iter(credentials)),origin=origin):
+                        guard, app = self._guard()
+                        headers={'host':'box.local',**credentials}
+                        if origin is not None:
+                            headers['origin']=origin
+                        with patch.dict(os.environ,{'UDJAT_ACCESS_TOKEN':'fixture-secret',
+                                                    'UDJAT_REQUIRE_ORIGIN':configured}):
+                            sent=_call(guard,headers,kind='websocket')
+                        self.assertEqual(sent,[{'type':'websocket.close','code':4403}])
+                        self.assertEqual(app.calls,[])
+
+    def test_loopback_ws_requires_origin_without_token(self):
+        guard, app = self._guard()
+        with patch.dict(os.environ,{'UDJAT_ACCESS_TOKEN':'','UDJAT_REQUIRE_ORIGIN':''}):
+            refused=_call(guard,{'host':'localhost'},kind='websocket',peer='127.0.0.1')
+            self.assertEqual(refused,[{'type':'websocket.close','code':4403}])
+            self.assertEqual(app.calls,[])
+            accepted=_call(guard,{'host':'localhost','origin':'http://localhost'},
+                           kind='websocket',peer='127.0.0.1')
+        self.assertEqual(accepted,[{'type':'websocket.accept'}])
+        self.assertEqual(len(app.calls),1)
+
+    def test_browser_cookie_roundtrip_and_missing_origin_on_real_ws_route(self):
+        from fastapi.testclient import TestClient
+        from starlette.websockets import WebSocketDisconnect
+        from app import web
+        with patch.dict(os.environ,{'UDJAT_ACCESS_TOKEN':'fixture-secret',
+                                    'UDJAT_REQUIRE_ORIGIN':'0'}), \
+             patch.object(web,'get_project_or_404',return_value=object()) as resolve, \
+             patch.object(web,'_scan_snapshot',return_value={'done':True,'fixture':True}):
+            client=TestClient(web.app,base_url='http://box.local',client=('203.0.113.9',50000))
+            response=client.get('/__ws_auth_fixture__',headers={'Authorization':_basic()})
+            self.assertEqual(response.status_code,404)
+            self.assertIn(WS_COOKIE_NAME,client.cookies)
+            with self.assertRaises(WebSocketDisconnect) as missing:
+                with client.websocket_connect('ws://box.local/ws/projects/fixture/scans/1'):
+                    self.fail('WS without Origin was accepted')
+            self.assertEqual(missing.exception.code,4403)
+            resolve.assert_not_called()
+            with client.websocket_connect('ws://box.local/ws/projects/fixture/scans/1',
+                    headers={'Origin':'http://box.local'}) as ws:
+                self.assertEqual(ws.receive_json(),{'done':True,'fixture':True})
+            self.assertGreaterEqual(resolve.call_count,1)
