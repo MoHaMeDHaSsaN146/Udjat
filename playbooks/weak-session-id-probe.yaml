@@ -1,0 +1,15 @@
+id: weak-session-id-probe
+category: SESS
+trigger:
+  indicator: session cookie identifier
+  context: operator-reviewed authenticated web module
+technique: 'Six generated IDs: three training samples and three held-out predictions.
+  Confirms only a repeated arithmetic sequence, not account takeover or general entropy.'
+tool_hint: built-in weak-session-id-probe
+confidence: medium
+severity: medium
+auto_try: false
+requires_second_confirmation: true
+source: manual
+notes: Bounded shared-budget HTTP only. Scope, explicit approval, cookie redaction
+  and audit remain mandatory. No browser script execution.

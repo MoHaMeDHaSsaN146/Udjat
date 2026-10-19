@@ -91,12 +91,12 @@ class UploadProbeTests(ProjectCase):
         self.assertEqual(result.verdict, "not_found")
         self.assertIn("not served as text/html", result.summary)
 
-    def test_rejected_upload_is_not_found_after_one_request(self):
+    def test_access_denied_upload_is_inconclusive_after_one_request(self):
         fake = _UploadHTTP(post_code=403, no_candidate=True)
         result = self._run(fake)
-        self.assertEqual(result.verdict, "not_found")
+        self.assertEqual(result.verdict, "inconclusive")
         self.assertEqual(len(fake.calls), 1)
-        self.assertIn("rejected", result.summary)
+        self.assertIn("access", result.summary)
 
     def test_accepted_without_candidate_is_inconclusive(self):
         fake = _UploadHTTP(no_candidate=True)

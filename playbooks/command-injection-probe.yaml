@@ -1,13 +1,21 @@
 id: command-injection-probe
 category: INPVAL
 trigger:
-  indicator: "endpoint parameter appears to be passed to a shell/system call (e.g. a 'filename', 'host', or 'ping'-style diagnostic field)"
-  context: "any endpoint that looks like it shells out to the OS"
-technique: "Submit a harmless, observable injection probe (e.g. a command separator followed by a sleep/delay, or a unique marker written to a benign location) and confirm execution via timing or an out-of-band callback"
-tool_hint: "manual timing-based probe (e.g. ; sleep 10) in Burp/ZAP, or commix for automated detection"
+  indicator: endpoint parameter appears to be passed to a shell/system call (e.g.
+    a 'filename', 'host', or 'ping'-style diagnostic field)
+  context: any endpoint that looks like it shells out to the OS
+technique: Submit a harmless, observable injection probe (e.g. a command separator
+  followed by a sleep/delay, or a unique marker written to a benign location) and
+  confirm execution via timing or an out-of-band callback
+tool_hint: manual timing-based probe (e.g. ; sleep 10) in Burp/ZAP, or commix for
+  automated detection
 confidence: medium
 severity: critical
 auto_try: false
 requires_second_confirmation: true
-source: "manual"
-notes: "Timing/OOB confirmation only — never chain into an actual reverse shell or persistence to prove this finding"
+source: manual
+notes: "Timing/OOB confirmation only \u2014 never chain into an actual reverse shell\
+  \ or persistence to prove this finding If the external binary is unavailable, a\
+  \ three-request shared-budget fallback uses two independent split printf markers.\
+  \ It creates no shell session, files, delays or private-data output; unsupported\
+  \ syntax remains inconclusive."

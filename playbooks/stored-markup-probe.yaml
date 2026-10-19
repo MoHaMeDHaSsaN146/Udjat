@@ -1,0 +1,15 @@
+id: stored-markup-probe
+category: CLIENT
+trigger:
+  indicator: stored form textarea
+  context: operator-reviewed authenticated web module
+technique: One inert HTML marker POST and an independent GET; confirms persistent
+  markup injection, not browser script execution.
+tool_hint: built-in stored-markup-probe
+confidence: medium
+severity: medium
+auto_try: false
+requires_second_confirmation: true
+source: manual
+notes: Bounded shared-budget HTTP only. Scope, explicit approval, cookie redaction
+  and audit remain mandatory. No browser script execution.

@@ -1,0 +1,15 @@
+id: encoding-oracle-probe
+category: CRYPST
+trigger:
+  indicator: encoding message
+  context: operator-reviewed authenticated web module
+technique: Submit two own random plaintext markers; confirm exact Base64 outputs.
+  Reversible encoding is not encryption. No private message recovery.
+tool_hint: built-in encoding-oracle-probe
+confidence: medium
+severity: medium
+auto_try: false
+requires_second_confirmation: true
+source: manual
+notes: Bounded shared-budget HTTP only. Scope, explicit approval, cookie redaction
+  and audit remain mandatory. No browser script execution.

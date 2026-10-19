@@ -156,3 +156,10 @@ A-6: `check_jwt_alg_none` now requires denied anonymous and invalid-signature co
 Original-prompt reconciliation (2026-10-18): mandatory absent-Origin refusal for WS is implemented and verified in the closure below. DVWA MEDIUM final acceptance is explicitly deferred by operator. See AGENT_TALK_COMPLETION.md; prior local-test completion does not imply full prompt acceptance.
 
 A39/A40 operator-required closure: AccessGuard now always refuses a missing/empty WS Origin, regardless of UDJAT_REQUIRE_ORIGIN, authentication or loopback mode. HTTP writes remain strict-Origin opt-in. Browser WS uses the existing automatic Origin and derived credential cookie. DVWA final acceptance explicitly deferred by operator.
+
+
+## Authenticated detection companions (DVWA Low follow-up)
+
+`app/detection_probes.py` extends the normal `checks.run_check` / approval / lifecycle flow. It parses forms without running scripts, carries explicit own-test session cookies, refuses login/access gates, and uses the existing per-request scope/shared-budget transport. Six companion playbooks cover harmless local-file canaries, persisted inert markup, held-out arithmetic ID prediction, a three-attempt login-throttle observation, declared-role page access, and a two-plaintext Base64 oracle. These are assisted checks, not an automatic DVWA completion button.
+
+SQLi fallback retains the original query value and repeats boolean positives (six-request maximum); command fallback uses three split-marker requests when the binary is unavailable. Upload accepts explicit JSON form fields and same-service authenticated fetch-back. Approve pages expose the existing stored-session selector for the cookie fields. DOM script execution, live CSP bypass, CSRF password changes and CAPTCHA/account mutation remain outside these companion probes; static hints are not confirmations. All playbooks keep auto_try:false and explicit confirmation. The login check deliberately stops after three wrong attempts, so an absent lockout is inconclusive.

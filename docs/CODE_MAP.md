@@ -67,6 +67,7 @@
 - `app/config.py` — Shared paths + constants. Single place for every filesystem location.
 - `app/db.py` — SQLite helpers — one file per project. Explicit, boring, stdlib only.
 - `app/desync.py` — Isolated framing-differential detection; timing alone never confirms.
+- `app/detection_probes.py` — Bounded, authenticated web probes; no browser execution or exploit chains.
 - `app/diff.py` — Scan diffing (Phase 9): NEW / CHANGED / GONE between two scans.
 - `app/encoder.py` — Encoder/decoder toolbox: manual payload work plus decode layers reused by scans.
 - `app/evidence.py` — Offline per-scan evidence bundles with coverage, provenance and integrity verification.
@@ -134,6 +135,7 @@
 - `tests/test_budget.py` — Real cross-process admission and deterministic cooldown state-machine tests.
 - `tests/test_checks_evidence.py` — A-7/A-8 honest-evidence tests: full tool-log artifacts + structured fields.
 - `tests/test_desync.py` — Bounded framing checks: inert controls, admission, isolation and honest coverage.
+- `tests/test_detection_probes.py` — Regression controls for the live-lab detection gaps; no external network.
 - `tests/test_encoder.py` — Encoder toolbox tests: codec round-trips, scan reuse, web UI and CLI.
 - `tests/test_evidence.py` — Evidence acceptance: secrets before disk, immutable hashes, retention and failure modes.
 - `tests/test_integration.py` — Local HTTP, persistence, evidence and lifecycle regression tests; no remote traffic.
@@ -454,6 +456,7 @@ CREATE TABLE IF NOT EXISTS playbook_experience (
 - `playbooks/command-injection-probe.yaml`
 - `playbooks/cors-live-probe.yaml`
 - `playbooks/dalfox-xss-probe.yaml`
+- `playbooks/encoding-oracle-probe.yaml`
 - `playbooks/file-upload-probe.yaml`
 - `playbooks/graphql-introspection-exposure.yaml`
 - `playbooks/heartbleed-weak-ssl.yaml`
@@ -461,20 +464,25 @@ CREATE TABLE IF NOT EXISTS playbook_experience (
 - `playbooks/http-smuggling-probe.yaml`
 - `playbooks/iis-shortname-enum.yaml`
 - `playbooks/jwt-alg-none-bypass.yaml`
+- `playbooks/lfi-canary-probe.yaml`
 - `playbooks/lfi-traversal-probe.yaml`
+- `playbooks/login-throttle-probe.yaml`
 - `playbooks/oauth-redirect-uri-check.yaml`
 - `playbooks/open-redirect-probe.yaml`
 - `playbooks/otp-rate-limit-check.yaml`
 - `playbooks/password-spray-check.yaml`
 - `playbooks/price-tamper-reflect.yaml`
+- `playbooks/role-page-access-probe.yaml`
 - `playbooks/session-fixation-check.yaml`
 - `playbooks/session-invalidation-replay.yaml`
 - `playbooks/shellshock-cgi-probe.yaml`
 - `playbooks/sqlmap-injection-probe.yaml`
 - `playbooks/ssrf-oob-probe.yaml`
 - `playbooks/ssti-probe.yaml`
+- `playbooks/stored-markup-probe.yaml`
 - `playbooks/timing-attack-user-enum.yaml`
 - `playbooks/transport-hygiene-check.yaml`
+- `playbooks/weak-session-id-probe.yaml`
 - `playbooks/xxe-oob-probe.yaml`
 
 ## wordlists

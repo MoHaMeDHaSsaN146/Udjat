@@ -1,13 +1,23 @@
 id: file-upload-probe
 category: BUSLOGIC
 trigger:
-  indicator: "file upload"
-  context: "upload endpoints (upload, attachments, avatar, files) discovered on live hosts"
-technique: "Two-request stored-upload probe: one multipart POST with an inert .html marker file (no script content), then a fetch-back GET of the stored path with a content-type check. confirmed = fetched back with the marker intact and served as text/html (stored-XSS surface)."
-tool_hint: "built-in file-upload-probe check from the matching report page (url prefilled from the endpoint finding)"
+  indicator: file upload
+  context: upload endpoints (upload, attachments, avatar, files) discovered on live
+    hosts
+technique: 'Two-request stored-upload probe: one multipart POST with an inert .html
+  marker file (no script content), then a fetch-back GET of the stored path with a
+  content-type check. confirmed = fetched back with the marker intact and served as
+  text/html (stored-XSS surface).'
+tool_hint: built-in file-upload-probe check from the matching report page (url prefilled
+  from the endpoint finding)
 confidence: low
 severity: medium
 auto_try: false
 requires_second_confirmation: true
-source: "manual"
-notes: "A-22: uploads write one inert marker file to the target — second confirmation is required and the operator should delete the marker afterwards. Reachable through the scan-time upload-path bridge for endpoint findings."
+source: manual
+notes: "A-22: uploads write one inert marker file to the target \u2014 second confirmation\
+  \ is required and the operator should delete the marker afterwards. Reachable through\
+  \ the scan-time upload-path bridge for endpoint findings. Authenticated cookie and\
+  \ explicit additional multipart form fields are supported. Login/access/redirect\
+  \ gates stay inconclusive and cross-service fetch-back never receives the session\
+  \ cookie."

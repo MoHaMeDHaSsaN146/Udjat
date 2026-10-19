@@ -1,0 +1,288 @@
+"""Bounded, authenticated web probes; no browser execution or exploit chains.
+
+These checks share the existing scoped/budgeted HTTP transport and audit runner.
+Confirmed markup/encoding/page-access signals are deliberately narrower than RCE,
+browser XSS execution, cryptanalysis, or an unrestricted authorization matrix.
+"""
+from __future__ import annotations
+
+import base64
+import html
+from html.parser import HTMLParser
+import json
+import re
+import time
+import urllib.parse as urlparse
+import uuid
+from dataclasses import replace
+
+
+def _c():
+    from app import checks
+    return checks
+
+
+class FormPage(HTMLParser):
+    """Parse forms without executing page scripts or following external assets."""
+    def __init__(self, body):
+        super().__init__()
+        self.forms = []
+        self.current = None
+        self.feed(body)
+
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        if tag == 'form':
+            self.current = {'action': attrs.get('action', ''),
+                            'method': attrs.get('method', 'get').upper(), 'fields': []}
+            self.forms.append(self.current)
+        if tag in ('input', 'textarea', 'select') and self.current is not None:
+            self.current['fields'].append(attrs | {'tag': tag})
+
+    def handle_endtag(self, tag):
+        if tag == 'form':
+            self.current = None
+
+
+def cookie_headers(inputs):
+    args, _, error = _c()._operator_cookie(inputs)
+    if error:
+        raise ValueError(error)
+    return {'Cookie': args[1]} if args else {}
+
+
+def unavailable(code, headers, body):
+    """A login/error/redirect response cannot prove a protected module negative."""
+    login = bool(re.search(r'<title>\s*(?:login|sign[ -]?in)\b', body, re.I))
+    return code in (401, 403, 429) or code >= 500 or 300 <= code < 400 or login
+
+
+def result(finding, verdict, summary, exchanges, evidence=''):
+    c = _c()
+    tail = exchanges[-1] if exchanges else None
+    return replace(c.CheckResult(verdict, summary, evidence, finding['hostname'], c._now()),
+                   request_line=tail.request_line if tail else '',
+                   response_excerpt=tail.response_excerpt if tail else '')
+
+
+def get_page(finding, inputs, project, exchanges):
+    c = _c()
+    url = str(inputs.get('url') or '').strip()
+    c.scope.check_or_raise(url, project.project_dir)
+    headers = cookie_headers(inputs)
+    code, response_headers, body = c._http('GET', url, headers=headers,
+        follow_redirects=False, capture=exchanges)
+    if unavailable(code, response_headers, body) or not 200 <= code < 300:
+        raise ValueError(f'baseline unavailable ({code}); refresh session / inspect login or access gate')
+    return url, headers, body, response_headers
+
+
+def command_marker(finding, inputs, project, cookie, reason):
+    """Three requests: control + two split echo markers, no shell/session/file."""
+    c = _c()
+    exchanges = []
+    url = inputs['url']
+    param = inputs['param']
+    pairs = urlparse.parse_qsl(inputs.get('data') or '', keep_blank_values=True)
+    post = bool(inputs.get('data'))
+    original = next((v for k, v in (pairs if post else urlparse.parse_qsl(
+        urlparse.urlsplit(url).query, keep_blank_values=True)) if k == param), '')
+    if not original:
+        return result(finding, 'inconclusive', 'command marker fallback needs an existing benign parameter value', exchanges)
+    headers = {'Cookie': cookie} if cookie else {}
+    def send(value):
+        if post:
+            data = [(k, value if k == param else v) for k, v in pairs]
+            return c._http('POST', url, headers=headers | {'Content-Type': 'application/x-www-form-urlencoded'},
+                body=urlparse.urlencode(data).encode(), follow_redirects=False, capture=exchanges)
+        return c._http('GET', c._with_param(url, param, value), headers=headers,
+            follow_redirects=False, capture=exchanges)
+    code, hdr, body = send(original)
+    if unavailable(code, hdr, body):
+        return result(finding, 'inconclusive', 'command baseline unavailable; refresh session', exchanges)
+    for _ in range(2):
+        a, b = 'udjat' + uuid.uuid4().hex[:8], uuid.uuid4().hex[:8]
+        marker = a + b
+        # Splitting the marker prevents verbatim input reflection from confirming.
+        code, hdr, observed = send(original + '; printf %s%s ' + a + ' ' + b)
+        visible = re.sub(r'<[^>]*>', '', observed)
+        if unavailable(code, hdr, observed) or marker not in visible or marker in body:
+            return result(finding, 'inconclusive', 'bounded command markers did not confirm execution; no safety conclusion', exchanges)
+    return result(finding, 'confirmed', 'two independently generated split markers were printed by the command processor; detection only',
+        exchanges, 'sent=3/3; internal shared-budget transport; no files, shell session, data extraction or delays; external tool unavailable: ' + reason[:150])
+
+
+def check_lfi_canary(finding, inputs, project):
+    exchanges = []
+    try:
+        url, headers, baseline, _ = get_page(finding, inputs, project, exchanges)
+        path, marker = inputs.get('canary_path', ''), inputs.get('canary_marker', '')
+        if len(marker) < 12 or len(path) > 500 or not path or '\x00' in path or '://' in path:
+            raise ValueError('provide a known harmless local canary path and a >=12-character expected marker; no remote includes')
+        if marker in baseline:
+            raise ValueError('canary already occurs in the baseline; choose an independent control')
+        c = _c()
+        control = 'udjat-absent-' + uuid.uuid4().hex + '.txt'
+        probes = []
+        for value in (control, path, path):
+            code, hdr, body = c._http('GET', c._with_param(url, inputs['param'], value),
+                headers=headers, follow_redirects=False, capture=exchanges)
+            probes.append((code, marker in body, unavailable(code, hdr, body) and not (value == control and code in (404,500))))
+        if any(blocked for _, _, blocked in probes):
+            raise ValueError('canary/control request reached an access gate or failed')
+        confirmed = not probes[0][1] and all(code == 200 and found for code, found, _ in probes[1:])
+        return result(finding, 'confirmed' if confirmed else 'inconclusive',
+            'known harmless local canary included twice, absent in both baselines' if confirmed else
+            'local canary not independently confirmed; no file-inclusion safety conclusion', exchanges,
+            'sent=4/4; operator-known harmless canary; no sensitive system files requested')
+    except (OSError, ValueError, TimeoutError) as exc:
+        return result(finding, 'inconclusive', str(exc), exchanges)
+
+
+def check_stored_markup(finding, inputs, project):
+    exchanges = []
+    try:
+        url, headers, baseline, _ = get_page(finding, inputs, project, exchanges)
+        page = FormPage(baseline)
+        param = inputs['param']
+        form = next((f for f in page.forms if f['method'] == 'POST' and
+                     any(x.get('name') == param for x in f['fields'])), None)
+        if not form:
+            raise ValueError('no matching POST form; stored-markup check refused')
+        action = urlparse.urljoin(url, form['action'])
+        if urlparse.urlsplit(action)[:2] != urlparse.urlsplit(url)[:2]:
+            raise ValueError('form action crosses service; credentials withheld')
+        _c().scope.check_or_raise(action, project.project_dir)
+        data = json.loads(inputs.get('fields') or '{}')
+        if not isinstance(data, dict) or len(data) > 20 or any(not isinstance(v, str) for v in data.values()):
+            raise ValueError('fields must be a small JSON string map including the intended submit button')
+        for f in form['fields']:
+            if f.get('type') == 'hidden' and f.get('name'):
+                data.setdefault(f['name'], f.get('value', ''))
+        tag = 'udj' + uuid.uuid4().hex[:10]
+        payload = '<b>' + tag + '</b>'
+        data[param] = payload
+        code, hdr, body = _c()._http('POST', action,
+            headers=headers | {'Content-Type': 'application/x-www-form-urlencoded'},
+            body=urlparse.urlencode(data).encode(), follow_redirects=False, capture=exchanges)
+        if unavailable(code, hdr, body) and code != 303:
+            raise ValueError('POST did not reach the intended form; inspect access gate')
+        code, hdr, body = _c()._http('GET', url, headers=headers, follow_redirects=False, capture=exchanges)
+        if unavailable(code, hdr, body):
+            raise ValueError('independent fetch-back unavailable; refresh session')
+        found = code == 200 and payload in body and tag not in baseline
+        return result(finding, 'confirmed' if found else 'inconclusive',
+            'inert HTML persisted and reappeared unescaped on a separate GET; stored markup injection, browser script execution untested' if found else
+            'no independent stored-markup confirmation; not proof of XSS safety', exchanges,
+            'sent=3/3; one inert <b> marker record written; no script content; marker=' + tag)
+    except (OSError, ValueError, TimeoutError, StopIteration) as exc:
+        return result(finding, 'inconclusive', str(exc), exchanges)
+
+
+def check_weak_session(finding, inputs, project):
+    exchanges = []
+    try:
+        url, headers, _, _ = get_page(finding, inputs, project, exchanges)
+        name = inputs['cookie_name']
+        if not re.fullmatch(r'[A-Za-z0-9_-]{1,80}', name):
+            raise ValueError('invalid cookie name')
+        values = []
+        for _ in range(6):
+            code, hdr, body = _c()._http('POST', url, headers=headers, body=b'',
+                follow_redirects=False, capture=exchanges)
+            if unavailable(code, hdr, body):
+                raise ValueError('session-generation request unavailable')
+            value = _c()._parse_cookies(hdr.get('set-cookie', '')).get(name)
+            if value is None or not value.isascii() or not value.isdecimal() or len(value) > 40:
+                raise ValueError('no plain numeric identifier sample; bounded arithmetic detector does not cover this scheme')
+            values.append(int(value))
+        delta = values[1] - values[0]
+        predicted = delta != 0 and all(values[i] - values[i-1] == delta for i in range(2,6))
+        return result(finding, 'confirmed' if predicted else 'inconclusive',
+            'numeric session identifier is predictable: 3 training samples predicted all 3 held-out samples' if predicted else
+            'six samples do not demonstrate an arithmetic sequence; no entropy/security conclusion', exchanges,
+            'sent=7/7; samples=6; held_out=3; raw identifier values not recorded')
+    except (OSError, ValueError, TimeoutError) as exc:
+        return result(finding, 'inconclusive', str(exc), exchanges)
+
+
+def check_login_throttle(finding, inputs, project):
+    exchanges = []
+    try:
+        url, headers, baseline, _ = get_page(finding, inputs, project, exchanges)
+        form = next((f for f in FormPage(baseline).forms if any(
+            x.get('name') == inputs['pass_field'] for x in f['fields'])), None)
+        if not form:
+            raise ValueError('no matching login form')
+        action = urlparse.urljoin(url, form['action'])
+        if urlparse.urlsplit(action)[:2] != urlparse.urlsplit(url)[:2]:
+            raise ValueError('cross-service login action refused')
+        _c().scope.check_or_raise(action, project.project_dir)
+        observations = []
+        for i in range(3):
+            if i:
+                time.sleep(2)
+            fields = {x['name']: x.get('value', '') for x in form['fields']
+                      if x.get('name') and x.get('type') in ('hidden', 'submit')}
+            fields.update({inputs['user_field']: inputs['username'],
+                           inputs['pass_field']: 'udjat-deliberately-wrong-' + uuid.uuid4().hex})
+            encoded = urlparse.urlencode(fields)
+            target = action
+            if form['method'] == 'GET':
+                target = action.split('#')[0] + ('&' if '?' in action else '?') + encoded
+            start = time.monotonic()
+            code, hdr, body = _c()._http(form['method'], target, headers=headers | {'Content-Type':'application/x-www-form-urlencoded'},
+                body=encoded.encode() if form['method'] == 'POST' else None, follow_redirects=False, capture=exchanges)
+            observations.append({'status': code, 'seconds': round(time.monotonic()-start, 3)})
+            if code in (403,429) or hdr.get('retry-after') or re.search(r'locked|too many|try again later', body, re.I):
+                return result(finding, 'inconclusive', 'access/throttle signal observed; stopped without further attempts', exchanges, json.dumps(observations))
+            if code != 200 or inputs['failure_marker'] not in body:
+                raise ValueError('response did not prove rejected login; stopped')
+        return result(finding, 'inconclusive', 'three deliberately wrong attempts were rejected without a visible lockout; thresholds above 3 remain untested (not an unlimited-brute-force confirmation)', exchanges, json.dumps(observations))
+    except (OSError, ValueError, TimeoutError, StopIteration) as exc:
+        return result(finding, 'inconclusive', str(exc), exchanges)
+
+
+def check_role_page(finding, inputs, project):
+    exchanges = []
+    url, marker = inputs['url'], inputs['protected_marker']
+    _c().scope.check_or_raise(url, project.project_dir)
+    if len(marker) < 12 or inputs['cookie_a'] == inputs['cookie_b']:
+        return result(finding, 'error', 'distinct test sessions and a >=12-character protected page marker required', exchanges)
+    if not inputs.get('role_a') or not inputs.get('role_b') or inputs['role_a'] == inputs['role_b']:
+        return result(finding, 'error', 'declare distinct privileged and restricted test roles', exchanges)
+    for label, cookie in [('anonymous',''),('privileged',inputs['cookie_a']),('restricted',inputs['cookie_b'])]:
+        if '\r' in cookie or '\n' in cookie or len(cookie) > 8192:
+            return result(finding, 'error', 'invalid cookie', exchanges)
+        code, hdr, body = _c()._http('GET', url, headers={'Cookie':cookie} if cookie else {},
+            follow_redirects=False, capture=exchanges)
+        seen = marker in body and code == 200
+        if label == 'anonymous' and seen:
+            return result(finding, 'inconclusive', 'protected marker visible anonymously; role comparison baseline invalid', exchanges)
+        if label == 'privileged' and not seen:
+            return result(finding, 'inconclusive', 'privileged session cannot reach marker; refresh test session', exchanges)
+        if label == 'restricted':
+            return result(finding, 'confirmed' if seen else 'inconclusive',
+                'declared restricted role reached the privileged page marker; anonymous control did not. Page-level authorization bypass only; no object writes tested' if seen else
+                'restricted session did not prove page-level access; no object-level authorization conclusion', exchanges, 'sent=3/3; read-only GET controls; declared roles used')
+
+
+def check_encoding_oracle(finding, inputs, project):
+    exchanges = []
+    try:
+        url, headers, baseline, _ = get_page(finding, inputs, project, exchanges)
+        data = json.loads(inputs.get('fields') or '{}')
+        if not isinstance(data, dict) or len(data)>20 or any(not isinstance(v,str) for v in data.values()):
+            raise ValueError('fields must be a small JSON string map')
+        for _ in range(2):
+            marker = 'Udjat-' + uuid.uuid4().hex[:16]
+            data[inputs['param']] = marker
+            code, hdr, body = _c()._http('POST',url,headers=headers | {'Content-Type':'application/x-www-form-urlencoded'},
+                body=urlparse.urlencode(data).encode(), follow_redirects=False, capture=exchanges)
+            encoded = base64.b64encode(marker.encode()).decode()
+            if unavailable(code,hdr,body) or encoded not in body or encoded in baseline:
+                raise ValueError('two fresh Base64 oracle outputs were not confirmed; no cryptographic verdict')
+        return result(finding,'confirmed','two fresh plaintext markers returned their exact Base64 encodings; reversible encoding, not confidentiality encryption',exchanges,
+            'sent=3/3; own generated plaintext only; no password guessing/decryption of private data')
+    except (OSError,ValueError,TimeoutError) as exc:
+        return result(finding,'inconclusive',str(exc),exchanges)

@@ -30,6 +30,8 @@ Automation levels per playbook:
 from __future__ import annotations
 
 import json
+import html
+from html.parser import HTMLParser
 import logging
 import random
 import re
@@ -1400,16 +1402,42 @@ def _probe_get(url: str, param: str, payload: str, cookie_header: str,
 def _sqli_in_house_probe(finding: dict, project: Project, url: str, param: str,
                          cookie_header: str, cookie_note: str,
                          reason: str) -> CheckResult:
-    """4-request boolean/error SQLi probe (sqlmap unavailable/blocked path)."""
+    """Bounded SQLi controls: preserve original value, repeat positives (<=6 GETs)."""
     exchanges: list[HTTPExchange] = []
     prefix = f"in-house probe (sqlmap unavailable: {reason})"
+    original = dict(urllib.parse.parse_qsl(urllib.parse.urlsplit(url).query,
+                                          keep_blank_values=True)).get(param, "")
+    if not original:
+        return CheckResult("inconclusive", "SQLi fallback needs an existing benign parameter value; no requests sent", "", finding["hostname"], _now())
+    from app.detection_probes import unavailable
+    def semantic(body, payload):
+        # Ignore script/hidden-input churn and a query echo, not result rows.
+        class Text(HTMLParser):
+            def __init__(self):
+                super().__init__(); self.parts = []; self.skip = 0
+            def handle_starttag(self, tag, attrs):
+                if tag in ("script", "style"): self.skip += 1
+                if tag in ("br", "p", "pre", "div"): self.parts.append("\n")
+            def handle_endtag(self, tag):
+                if tag in ("script", "style"): self.skip = max(0, self.skip-1)
+                if tag in ("p", "pre", "div"): self.parts.append("\n")
+            def handle_data(self, data):
+                if not self.skip: self.parts.append(data)
+        parser = Text(); parser.feed(body)
+        text = "".join(parser.parts)
+        if len(payload) > 3:
+            text = text.replace(payload, "[INPUT]")
+        text = re.sub(r"(?im)^\s*(?:id|input|query|search)\s*:.*$", "", text)
+        return " ".join(text.split())
     try:
-        base_code, base_body = _probe_get(url, param, SQLI_IN_HOUSE_BASE,
+        base_code, base_body = _probe_get(url, param, original,
                                           cookie_header, exchanges)
     except (OSError, ValueError, TimeoutError) as exc:
         return CheckResult("inconclusive",
                            f"{prefix}; baseline request failed: {exc} — rerun",
                            "sent=0", finding["hostname"], _now())
+    if unavailable(base_code, {}, base_body) or not 200 <= base_code < 300:
+        return CheckResult("inconclusive", "SQLi baseline unavailable; refresh session / inspect access gate", "sent=1/6", finding["hostname"], _now())
     base_low = base_body.lower()
     base_sigs = {s for s in SQLI_ERROR_SIGNATURES if s in base_low}
 
@@ -1417,13 +1445,13 @@ def _sqli_in_house_probe(finding: dict, project: Project, url: str, param: str,
         tail = exchanges[-1] if exchanges else None
         return replace(CheckResult(
             verdict, f"{prefix}: {summary}",
-            f"sent={sent}/4; GET only; {cookie_note}",
+            f"sent={sent}/6; GET only; repeated boolean positive controls; {cookie_note}",
             finding["hostname"], _now()),
             request_line=tail.request_line if tail else "",
             response_excerpt=tail.response_excerpt if tail else "")
 
     try:
-        _, quoted_body = _probe_get(url, param, SQLI_IN_HOUSE_BASE + "'",
+        _, quoted_body = _probe_get(url, param, original + "'",
                                     cookie_header, exchanges)
     except (OSError, ValueError, TimeoutError) as exc:
         return CheckResult("inconclusive",
@@ -1438,31 +1466,27 @@ def _sqli_in_house_probe(finding: dict, project: Project, url: str, param: str,
                       "only (no data extraction, no escalation)", 2)
     try:
         t_code, t_body = _probe_get(url, param,
-                                    SQLI_IN_HOUSE_BASE + "' AND '1'='1",
+                                    original + "' AND '1'='1",
                                     cookie_header, exchanges)
         f_code, f_body = _probe_get(url, param,
-                                    SQLI_IN_HOUSE_BASE + "' AND '1'='2",
+                                    original + "' AND '1'='2",
                                     cookie_header, exchanges)
     except (OSError, ValueError, TimeoutError) as exc:
         return CheckResult("inconclusive",
                            f"{prefix}; boolean pair failed: {exc} — rerun",
                            "sent=3", finding["hostname"], _now())
-    delta = abs(len(t_body) - len(f_body))
-    stable = abs(len(t_body) - len(base_body)) <= max(40, len(base_body) // 12)
-    significant = delta >= max(40, len(t_body) // 20)
-    if t_code == f_code == base_code and stable and significant:
-        return result("confirmed",
-                      "the boolean true/false pair returned different bodies "
-                      f"({delta} byte delta) while the true condition matched "
-                      "the baseline — boolean-based injectable, detection only",
-                      4)
-    if t_code == f_code == base_code and not significant:
-        return result("not_found",
-                      "no SQL error signature and no boolean differential "
-                      "across the 4 bounded probes", 4)
-    return result("inconclusive",
-                  "status/body deltas are inconsistent across the boolean "
-                  "pair — review the exchange excerpts", 4)
+    t_payload, f_payload = original + "' AND '1'='1", original + "' AND '1'='2"
+    base_text = semantic(base_body, original)
+    t_text, f_text = semantic(t_body, t_payload), semantic(f_body, f_payload)
+    if t_text == f_text and t_code == f_code == base_code:
+        return result("not_found", "no SQL error signature and no boolean differential across the 4 bounded probes; other SQLi techniques untested", 4)
+    if t_text == base_text and t_text != f_text and t_code == base_code and f_code in (200, 404):
+        t2_code, t2_body = _probe_get(url, param, t_payload, cookie_header, exchanges)
+        f2_code, f2_body = _probe_get(url, param, f_payload, cookie_header, exchanges)
+        if t2_code == t_code and f2_code == f_code and semantic(t2_body,t_payload) == t_text and semantic(f2_body,f_payload) == f_text:
+            return result("confirmed", "repeated boolean-based injectable: original benign baseline and true controls match; two false controls differ after removing input echoes; detection only", 6)
+        return result("inconclusive", "boolean differential was not repeatable; no injection confirmation", 6)
+    return result("inconclusive", "status/body deltas do not match a stable benign baseline; no safety conclusion", 4)
 
 
 def _xss_in_house_probe(finding: dict, project: Project, url: str, param: str,
@@ -1882,10 +1906,17 @@ def check_commix_injection(finding: dict, inputs: dict, project: Project) -> Che
                            "read the full log before concluding",
                            (evidence + " :: " + out[-800:]), host, _now())
 
-    return _run_detection_tool(
+    external = _run_detection_tool(
         finding, project, url, cmd, COMMIX_TIMEOUT, "commix",
         "pip install commix (detection flags verified with `commix -h` on Kali)",
         decide, secrets=_input_secrets(inputs))
+    existing_pairs = urllib.parse.parse_qsl(post_data if post_data else urllib.parse.urlsplit(url).query,
+                                           keep_blank_values=True)
+    if _external_tool_unavailable(external) and any(k == param and v for k,v in existing_pairs):
+        from app.detection_probes import command_marker
+        return command_marker(finding, inputs, project,
+            _in_house_cookie_header(inputs, cookie_args, {}), external.summary)
+    return external
 
 
 def check_smuggling_probe(finding: dict, inputs: dict, project: Project) -> CheckResult:
@@ -2280,6 +2311,8 @@ def check_lfi_traversal_probe(finding: dict, inputs: dict,
         return CheckResult("error", f"scope refusal: {exc}", "", finding["hostname"], _now())
     except ValueError as exc:
         return CheckResult("error", f"bad URL: {exc}", "", finding["hostname"], _now())
+    from app.detection_probes import cookie_headers, unavailable
+    headers = cookie_headers(inputs)
     marker = f"udjat-lfi-{uuid.uuid4().hex[:8]}.marker"
     exchanges: list[HTTPExchange] = []
     codes: list[str] = []
@@ -2288,9 +2321,11 @@ def check_lfi_traversal_probe(finding: dict, inputs: dict,
     base_body: str | None = None
     for name, template in LFI_TRAVERSAL_VARIANTS:
         try:
-            code, _, body = _http("GET",
+            code, response_headers, body = _http("GET",
                                   _with_param(url, param, template.format(marker=marker)),
-                                  follow_redirects=False, capture=exchanges)
+                                  headers=headers, follow_redirects=False, capture=exchanges)
+            if unavailable(code, response_headers, body):
+                return CheckResult("inconclusive", "LFI marker request reached login/access/error gate; refresh session", "", finding["hostname"], _now())
         except (OSError, ValueError, TimeoutError) as exc:
             codes.append(f"{name}=failed")
             continue
@@ -2587,7 +2622,7 @@ def check_transport_hygiene(finding: dict, inputs: dict,
     cookie values are NEVER recorded — names and attribute presence only.
     """
     from app import policy_suite
-    url = (inputs.get("url") or "").strip().rstrip("/")
+    url = (inputs.get("url") or "").strip()
     if url:
         try:
             host = _checked_host(url, project, finding["hostname"])
@@ -2604,12 +2639,16 @@ def check_transport_hygiene(finding: dict, inputs: dict,
                                "the url field", "", finding["hostname"], _now())
         url = base
         host = finding["hostname"]
+    from app.detection_probes import cookie_headers, unavailable
+    request_headers = cookie_headers(inputs)
     https = url.lower().startswith("https://")
     hops: list[tuple[str, int, dict]] = []
     exchange_list: list[HTTPExchange] = []
     try:
-        code, hdrs, _ = _http("GET", url, follow_redirects=False,
+        code, hdrs, body = _http("GET", url, headers=request_headers, follow_redirects=False,
                               capture=exchange_list)
+        if unavailable(code, hdrs, body):
+            return CheckResult("inconclusive", "requested hygiene page unavailable (login/redirect/access gate); no CSP verdict for this endpoint", "", host, _now())
         hops.append((url, code, hdrs))
     except (OSError, ValueError, TimeoutError) as exc:
         return CheckResult("inconclusive",
@@ -2700,11 +2739,19 @@ def check_upload_probe(finding: dict, inputs: dict,
                            finding["hostname"], _now())
     except ValueError as exc:
         return CheckResult("error", f"bad URL: {exc}", "", finding["hostname"], _now())
+    from app.detection_probes import cookie_headers, unavailable
+    request_headers = cookie_headers(inputs)
+    extra_fields = json.loads(inputs.get("fields") or "{}")
+    if (not isinstance(extra_fields, dict) or len(extra_fields) > 20 or
+            any(not isinstance(k,str) or not isinstance(v,str) or len(k)>100 or len(v)>1000 or
+                any(x in k for x in ('\r','\n','"')) for k,v in extra_fields.items())):
+        return CheckResult("error", "fields must be a bounded JSON string map with safe names", "", host, _now())
     tag = uuid.uuid4().hex[:8]
     fname = f"udjat-{tag}.html"
     marker = f"udjat-upload-{tag}"
     boundary = f"----udjat{tag}"
-    body = (
+    field_parts = "".join(f'--{boundary}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n' for k,v in extra_fields.items())
+    body = (field_parts +
         f"--{boundary}\r\n"
         f'Content-Disposition: form-data; name="{field}"; filename="{fname}"\r\n'
         "Content-Type: text/html\r\n\r\n"
@@ -2714,13 +2761,15 @@ def check_upload_probe(finding: dict, inputs: dict,
     exchange_list: list[HTTPExchange] = []
     try:
         code, hdrs, resp_body = _http(
-            "POST", url, headers={"Content-Type":
+            "POST", url, headers={**request_headers, "Content-Type":
                                   f"multipart/form-data; boundary={boundary}"},
             body=body, follow_redirects=False, capture=exchange_list)
     except (OSError, ValueError, TimeoutError) as exc:
         return CheckResult("inconclusive",
                            f"upload request failed: {exc} — rerun", "",
                            host, _now())
+    if unavailable(code, hdrs, resp_body):
+        return CheckResult("inconclusive", "upload reached login/access/error gate; refresh session before drawing a conclusion", "", host, _now())
     if 400 <= code < 500:
         return replace(CheckResult(
             "not_found",
@@ -2740,7 +2789,7 @@ def check_upload_probe(finding: dict, inputs: dict,
                 candidate = m.group(1)
             else:
                 m = re.search(
-                    r'(https?://[^\s"\'<>]+|/[\w./~%-]*' + re.escape(fname) + r')',
+                    r'(https?://[^\s"\'<>]*' + re.escape(fname) + r'|(?:\.\./|/)[\w./~%-]*' + re.escape(fname) + r')',
                     resp_body)
                 if m:
                     candidate = m.group(1)
@@ -2748,7 +2797,7 @@ def check_upload_probe(finding: dict, inputs: dict,
             if candidate.startswith("/"):
                 candidate = urllib.parse.urljoin(url, candidate)
             else:
-                candidate = urllib.parse.urljoin(url + "/", candidate)
+                candidate = urllib.parse.urljoin(url, candidate)
     if not candidate:
         return replace(CheckResult(
             "inconclusive",
@@ -2769,8 +2818,10 @@ def check_upload_probe(finding: dict, inputs: dict,
     except ValueError as exc:
         return CheckResult("error", f"bad fetch-back URL: {exc}", "",
                            host, _now())
+    if request_headers and urllib.parse.urlsplit(candidate)[:2] != urllib.parse.urlsplit(url)[:2]:
+        return CheckResult("inconclusive", "cross-service upload fetch-back refused; session cookie withheld", "", host, _now())
     try:
-        fb_code, fb_hdrs, fb_body = _http("GET", candidate,
+        fb_code, fb_hdrs, fb_body = _http("GET", candidate, headers=request_headers,
                                           follow_redirects=False,
                                           capture=exchange_list)
     except (OSError, ValueError, TimeoutError) as exc:
@@ -2781,6 +2832,8 @@ def check_upload_probe(finding: dict, inputs: dict,
             f"POST {code}; GET {candidate[:120]} failed", host, _now()),
             request_line=exchange_list[-1].request_line,
             response_excerpt=exchange_list[-1].response_excerpt)
+    if unavailable(fb_code, fb_hdrs, fb_body):
+        return CheckResult("inconclusive", "fetch-back reached login/access/error gate; upload not verified", "", host, _now())
     served = fb_code == 200 and marker in fb_body
     content_type = (fb_hdrs.get("content-type") or "").lower()
     evidence = (f"POST {code}; GET {fb_code}; content-type="
@@ -3041,7 +3094,16 @@ def check_session_invalidation(finding: dict, inputs: dict, project: Project) ->
     return result('inconclusive','old-session response lacked the canary without a clear denial; HTTP 200 alone is not authentication proof')
 
 
+from app.detection_probes import (check_lfi_canary, check_stored_markup,
+    check_weak_session, check_login_throttle, check_role_page, check_encoding_oracle)
+
 CHECK_FUNCS: dict[str, Callable[[dict, dict, Project], CheckResult]] = {
+    "lfi-canary-probe": check_lfi_canary,
+    "stored-markup-probe": check_stored_markup,
+    "weak-session-id-probe": check_weak_session,
+    "login-throttle-probe": check_login_throttle,
+    "role-page-access-probe": check_role_page,
+    "encoding-oracle-probe": check_encoding_oracle,
     "authorization-matrix": check_authorization_matrix,
     "http-methods-xst": check_http_methods_xst,
     "heartbleed-weak-ssl": check_heartbleed_weak_ssl,
@@ -3324,6 +3386,22 @@ INPUT_SPECS: dict[str, list[InputField]] = {
     ],
 }
 
+# Shared cookie field exposes stored-session selection in the existing Approve UI.
+for _pb in ("lfi-traversal-probe", "file-upload-probe", "transport-hygiene-check"):
+    INPUT_SPECS[_pb].append(InputField("cookie", "Authenticated test-session cookie", "password", False, "", "Use an existing own test session; values are redacted."))
+INPUT_SPECS["file-upload-probe"].append(InputField("fields", "Additional multipart form fields (JSON)", "textarea", False, "{}", "Hidden/CSRF fields and the submit button, e.g. Upload. No file content here."))
+for _pb, _extra in {
+    "lfi-canary-probe": [InputField("param","File parameter",required=True), InputField("canary_path","Known harmless local canary path",required=True), InputField("canary_marker","Expected canary text (>=12 characters)",required=True)],
+    "stored-markup-probe": [InputField("param","POST message field",required=True), InputField("fields","Other form fields / selected submit button (JSON)","textarea",False,"{}")],
+    "weak-session-id-probe": [InputField("cookie_name","Generated identifier cookie name",required=True)],
+    "login-throttle-probe": [InputField("username","Your OWN test username",required=True), InputField("user_field","Username field",default="username"), InputField("pass_field","Password field",default="password"), InputField("failure_marker","Text proving login rejection",required=True)],
+    "role-page-access-probe": [InputField("cookie_a","Privileged own-test session","password",True), InputField("cookie_b","Restricted own-test session","password",True), InputField("role_a","Declared privileged role",required=True), InputField("role_b","Declared restricted role",required=True), InputField("protected_marker","Unique protected-page marker (>=12 characters)",required=True)],
+    "encoding-oracle-probe": [InputField("param","Message field",required=True), InputField("fields","Other encoding form fields (JSON)","textarea",False,"{}")],
+}.items():
+    INPUT_SPECS[_pb] = [InputField("url","Exact module/form URL","url",True),
+        InputField("cookie","Own authenticated session cookie","password"), *_extra,
+        InputField("confirm","Confirm this bounded test on your own lab/account (may write an inert marker or generate test cookies)","checkbox",True)]
+
 
 def needs_input(playbook_id: str) -> list[InputField]:
     return list(INPUT_SPECS.get(playbook_id, []))
@@ -3352,6 +3430,11 @@ def prefill_fields(finding: dict, fields: list[InputField]) -> list[InputField]:
     host = str(raw.get("host") or finding.get("hostname") or "").strip()
     path = str(raw.get("path") or finding.get("endpoint_path") or "").strip()
     param = str(raw.get("param") or "").strip()
+    if not path and raw.get("url"):
+        parsed = urllib.parse.urlsplit(str(raw["url"]))
+        path = parsed.path or "/"
+        if not param:
+            param = next(iter(urllib.parse.parse_qs(parsed.query)), "")
     if not (host and path):
         return list(fields)
     if not path.startswith("/"):

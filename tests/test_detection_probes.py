@@ -1,0 +1,182 @@
+"""Regression controls for the live-lab detection gaps; no external network."""
+import base64
+import json
+import re
+import urllib.parse
+from unittest.mock import patch
+
+from app import checks, detection_probes as probes
+from test_regressions import ProjectCase
+
+
+class DetectionProbeTests(ProjectCase):
+    def setUp(self):
+        super().setUp()
+        self.finding = {'hostname':'example.test','kind':'endpoint','category':'INFO',
+                        'value':'test','endpoint_path':'/module','raw_json':'{}'}
+        self.inputs = {'url':'http://example.test/module','cookie':'sid=private', 'confirm':'on'}
+
+    def run_probe(self, func, fake, **extra):
+        calls=[]
+        def transport(method,url,**kw):
+            calls.append((method,url,kw))
+            if kw.get('capture') is not None:
+                kw['capture'].append(checks.HTTPExchange(method+' '+url,'HTTP response'))
+            return fake(method,url,kw,len(calls))
+        with patch.object(checks,'_http',side_effect=transport):
+            output=func(self.finding,self.inputs | extra,self.project)
+        return output,calls
+
+    def test_lfi_canary_repeated_and_absent_controls(self):
+        marker='Known harmless lab phrase'
+        def http(method,url,kw,index):
+            value=urllib.parse.parse_qs(urllib.parse.urlsplit(url).query).get('page',[''])[0]
+            return 200,{},marker if value=='../../public/canary.txt' else 'normal'
+        output,calls=self.run_probe(probes.check_lfi_canary,http,param='page',canary_path='../../public/canary.txt',canary_marker=marker)
+        self.assertEqual(output.verdict,'confirmed'); self.assertEqual(len(calls),4)
+        self.assertTrue(all(c[2]['headers']['Cookie']=='sid=private' for c in calls))
+        self.assertNotIn('private',output.evidence)
+
+    def test_lfi_cannot_confirm_reflected_baseline_marker(self):
+        output,calls=self.run_probe(probes.check_lfi_canary,lambda *args:(200,{},'Known harmless lab phrase'),
+            param='page',canary_path='../../public/canary.txt',canary_marker='Known harmless lab phrase')
+        self.assertEqual(output.verdict,'inconclusive'); self.assertEqual(len(calls),1)
+
+    def test_login_redirect_never_becomes_lfi_negative(self):
+        output,calls=self.run_probe(probes.check_lfi_canary,lambda *args:(302,{'location':'/login.php'},''),
+            param='page',canary_path='../canary.txt',canary_marker='Known harmless lab phrase')
+        self.assertEqual(output.verdict,'inconclusive'); self.assertEqual(len(calls),1)
+
+    def test_stored_markup_requires_independent_get(self):
+        stored=[]
+        def http(method,url,kw,index):
+            if index==1:return 200,{},'<form method="post"><input name="name"><textarea name="message"></textarea><input name="save" type="submit"></form>'
+            if method=='POST':
+                data=urllib.parse.parse_qs(kw['body'].decode());stored.append(data['message'][0])
+                self.assertEqual(data['save'],['Save']); return 200,{},'accepted'
+            return 200,{},stored[0]
+        output,calls=self.run_probe(probes.check_stored_markup,http,param='message',fields=json.dumps({'name':'test','save':'Save'}))
+        self.assertEqual(output.verdict,'confirmed');self.assertEqual([x[0] for x in calls],['GET','POST','GET'])
+        self.assertNotIn('<script',stored[0]);self.assertIn('browser script execution untested',output.summary)
+
+    def test_stored_reflection_on_post_is_not_persistence(self):
+        def http(method,url,kw,index):
+            if index==1:return 200,{},'<form method="post"><textarea name="message"></textarea></form>'
+            return (200,{},kw['body'].decode()) if method=='POST' else (200,{},'clean')
+        output,_=self.run_probe(probes.check_stored_markup,http,param='message')
+        self.assertEqual(output.verdict,'inconclusive')
+
+    def test_cross_service_form_never_gets_credentials(self):
+        output,calls=self.run_probe(probes.check_stored_markup,lambda *args:(200,{},'<form method="post" action="http://other.test/save"><textarea name="message"></textarea></form>'),param='message')
+        self.assertEqual(output.verdict,'inconclusive'); self.assertEqual(len(calls),1)
+
+    def test_weak_ids_held_out_prediction(self):
+        def http(method,url,kw,index):return (200,{'set-cookie':f'generated={index}; Path=/'},'')
+        output,calls=self.run_probe(probes.check_weak_session,http,cookie_name='generated')
+        self.assertEqual(output.verdict,'confirmed');self.assertEqual(len(calls),7)
+        self.assertNotIn('generated=',output.evidence)
+
+    def test_weak_ids_small_nonconstant_sequence_not_declared_secure(self):
+        def http(method,url,kw,index):return (200,{'set-cookie':f'generated={index**2}; Path=/'},'')
+        output,_=self.run_probe(probes.check_weak_session,http,cookie_name='generated')
+        self.assertEqual(output.verdict,'inconclusive')
+
+    def test_brute_three_wrong_attempts_two_second_floors(self):
+        passwords=[]
+        def http(method,url,kw,index):
+            if index==1:return 200,{},'<form method="get"><input name="username"><input type="password" name="password"><input type="submit" name="Login" value="Login"></form>'
+            data=urllib.parse.parse_qs(urllib.parse.urlsplit(url).query)
+            passwords.append(data['password'][0]); self.assertEqual(data['username'],['admin'])
+            return 200,{},'Rejected login'
+        with patch.object(probes.time,'sleep') as sleep:
+            output,calls=self.run_probe(probes.check_login_throttle,http,username='admin',user_field='username',pass_field='password',failure_marker='Rejected login')
+        self.assertEqual(output.verdict,'inconclusive');self.assertEqual(len(passwords),3)
+        self.assertTrue(all(x.startswith('udjat-deliberately-wrong-') for x in passwords))
+        self.assertEqual([x.args for x in sleep.call_args_list],[(2,),(2,)])
+
+    def test_throttle_stops_after_first_signal(self):
+        def http(method,url,kw,index):
+            return (200,{},'<form method="post"><input type="password" name="password"></form>') if index==1 else (429,{'retry-after':'10'},'')
+        output,calls=self.run_probe(probes.check_login_throttle,http,username='admin',user_field='username',pass_field='password',failure_marker='Rejected login')
+        self.assertEqual(len(calls),2);self.assertEqual(output.verdict,'inconclusive')
+
+    def test_role_page_needs_anonymous_and_privileged_controls(self):
+        def http(method,url,kw,index):return (302,{},'') if index==1 else (200,{},'Protected administration marker')
+        output,calls=self.run_probe(probes.check_role_page,http,cookie_a='sid=admin',cookie_b='sid=own-user',role_a='admin',role_b='user',protected_marker='Protected administration marker')
+        self.assertEqual(output.verdict,'confirmed');self.assertEqual(len(calls),3)
+        self.assertIn('Page-level',output.summary)
+
+    def test_role_page_public_marker_is_not_bypass_proof(self):
+        output,calls=self.run_probe(probes.check_role_page,lambda *args:(200,{},'Protected administration marker'),cookie_a='sid=admin',cookie_b='sid=own-user',role_a='admin',role_b='user',protected_marker='Protected administration marker')
+        self.assertEqual(output.verdict,'inconclusive');self.assertEqual(len(calls),1)
+
+    def test_base64_requires_two_fresh_plaintext_outputs(self):
+        def http(method,url,kw,index):
+            if index==1:return 200,{},'normal'
+            data=urllib.parse.parse_qs(kw['body'].decode());self.assertEqual(data['direction'],['encode'])
+            return 200,{},'<pre>'+base64.b64encode(data['message'][0].encode()).decode()+'</pre>'
+        output,calls=self.run_probe(probes.check_encoding_oracle,http,param='message',fields='{"direction":"encode"}')
+        self.assertEqual(output.verdict,'confirmed');self.assertEqual(len(calls),3)
+
+    def test_command_split_marker_rejects_verbatim_echo(self):
+        def http(method,url,kw,index):return 200,{},kw.get('body',b'').decode()
+        with patch.object(checks,'_http',side_effect=lambda method,url,**kw:http(method,url,kw,0)):
+            output=probes.command_marker(self.finding,self.inputs | {'param':'ip','data':'ip=127.0.0.1&Submit=Submit'},self.project,'sid=private','blocked')
+        self.assertEqual(output.verdict,'inconclusive')
+
+    def test_command_two_split_markers_confirm_without_shell_session(self):
+        calls=[]
+        def http(method,url,**kw):
+            data=urllib.parse.parse_qs(kw.get('body',b'').decode());value=data['ip'][0];calls.append(value)
+            if '; printf' not in value:return 200,{},'baseline'
+            a,b=value.split()[-2:]; return 200,{},a+b
+        with patch.object(checks,'_http',side_effect=http):
+            output=probes.command_marker(self.finding,self.inputs | {'param':'ip','data':'ip=127.0.0.1&Submit=Submit'},self.project,'sid=private','blocked')
+        self.assertEqual(output.verdict,'confirmed');self.assertEqual(len(calls),3)
+        self.assertFalse(any('sleep' in v or '/etc/' in v for v in calls))
+
+    def test_all_new_probes_require_runner_confirmation_before_traffic(self):
+        names=['lfi-canary-probe','stored-markup-probe','weak-session-id-probe','login-throttle-probe','role-page-access-probe','encoding-oracle-probe']
+        for name in names:
+            self.assertTrue(checks.is_automated(name));self.assertTrue(checks.needs_second_confirmation(name))
+            self.assertIsNotNone(checks._validate_inputs(name,{'url':'http://example.test/module'}))
+
+    def test_sqli_original_baseline_and_small_repeatable_difference(self):
+        seen=[]
+        def http(method,url,**kw):
+            v=urllib.parse.parse_qs(urllib.parse.urlsplit(url).query)['id'][0];seen.append(v)
+            if kw.get('capture') is not None:kw['capture'].append(checks.HTTPExchange('GET '+url,''))
+            pre='static page '*400
+            if v.endswith("'1'='2"):return 200,{},pre
+            if v.endswith("'"):return 500,{},''
+            return 200,{},pre+'<pre>ID: '+v+'<br>First name: Alice<br>Surname: Test</pre>'
+        with patch.object(checks,'_http',side_effect=http):
+            output=checks._sqli_in_house_probe(self.finding,self.project,'http://example.test/s?id=1','id','sid=private','cookies=[sid]','blocked')
+        self.assertEqual(output.verdict,'confirmed');self.assertEqual(seen[0],'1');self.assertEqual(len(seen),6)
+
+    def test_sqli_input_echo_only_cannot_confirm(self):
+        def http(method,url,**kw):
+            v=urllib.parse.parse_qs(urllib.parse.urlsplit(url).query)['id'][0]
+            return 200,{},'<pre>ID: '+v+'<br>no result</pre>'
+        with patch.object(checks,'_http',side_effect=http):
+            output=checks._sqli_in_house_probe(self.finding,self.project,'http://example.test/s?id=1','id','','','blocked')
+        self.assertEqual(output.verdict,'not_found')
+
+    def test_cookie_carried_and_login_not_found_guard_in_existing_checks(self):
+        for func,extra in [(checks.check_lfi_traversal_probe,{'param':'page'}),(checks.check_upload_probe,{'field':'file'}),(checks.check_transport_hygiene,{})]:
+            output,calls=self.run_probe(func,lambda *args:(302,{'location':'/login.php'},''),**extra)
+            self.assertEqual(output.verdict,'inconclusive');self.assertEqual(len(calls),1)
+            self.assertEqual(calls[0][2]['headers']['Cookie'],'sid=private')
+
+    def test_upload_submit_fields_and_relative_path_fetch(self):
+        marker=[]
+        def http(method,url,kw,index):
+            if method=='POST':
+                body=kw['body'].decode();self.assertIn('name="Upload"',body)
+                filename=re.search('filename="([^"]+)"',body).group(1)
+                tag=filename.split('-')[1].split('.')[0];marker.append('udjat-upload-'+tag)
+                return 200,{},'../../uploads/'+filename+' successfully uploaded'
+            self.assertTrue(url.startswith('http://example.test/uploads/'))
+            return 200,{'content-type':'text/html'},marker[0]
+        output,calls=self.run_probe(checks.check_upload_probe,http,fields='{"Upload":"Upload","MAX_FILE_SIZE":"100000"}')
+        self.assertEqual(output.verdict,'confirmed');self.assertEqual(len(calls),2)

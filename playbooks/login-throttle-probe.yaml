@@ -1,0 +1,16 @@
+id: login-throttle-probe
+category: AUTHN
+trigger:
+  indicator: login rate limit
+  context: operator-reviewed authenticated web module
+technique: Exactly three deliberately wrong logins for one operator-owned account,
+  at least two seconds apart. Stops on a throttle signal. Absence after three remains
+  inconclusive.
+tool_hint: built-in login-throttle-probe
+confidence: medium
+severity: medium
+auto_try: false
+requires_second_confirmation: true
+source: manual
+notes: Bounded shared-budget HTTP only. Scope, explicit approval, cookie redaction
+  and audit remain mandatory. No browser script execution.

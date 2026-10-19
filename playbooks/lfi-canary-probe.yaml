@@ -1,0 +1,15 @@
+id: lfi-canary-probe
+category: INPVAL
+trigger:
+  indicator: local file inclusion
+  context: operator-reviewed authenticated web module
+technique: Read only an operator-known harmless local canary with two repeated proofs
+  and an absent-file control; never auto-select sensitive files.
+tool_hint: built-in lfi-canary-probe
+confidence: medium
+severity: medium
+auto_try: false
+requires_second_confirmation: true
+source: manual
+notes: Bounded shared-budget HTTP only. Scope, explicit approval, cookie redaction
+  and audit remain mandatory. No browser script execution.

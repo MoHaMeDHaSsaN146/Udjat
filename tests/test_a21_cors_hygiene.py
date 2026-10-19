@@ -187,14 +187,14 @@ class TransportHygieneTests(ProjectCase):
         self.assertEqual(result.verdict, "not_found")
         self.assertEqual(len(fake.calls), 1)
 
-    def test_redirect_hop_is_bounded_and_used(self):
+    def test_login_redirect_does_not_attribute_login_hygiene_to_target(self):
         fake = _HygieneHTTP(set_cookie="auth=zzz; Path=/",
                             csp=STRICT_CSP, hsts=True,
                             redirect_to="https://example.test/login")
         result = self._run(fake)
-        self.assertEqual(len(fake.calls), 2)  # <=2 requests
-        self.assertEqual(result.verdict, "confirmed")
-        self.assertIn("'auth'", result.summary)
+        self.assertEqual(len(fake.calls), 1)
+        self.assertEqual(result.verdict, "inconclusive")
+        self.assertIn("unavailable", result.summary)
 
     def test_http_cookie_without_secure_not_flagged_alone(self):
         fake = _HygieneHTTP(set_cookie="session=abc; Path=/; HttpOnly; SameSite=Lax",

@@ -1332,3 +1332,15 @@ Added per-scan evidence ZIP export/verification with SHA-256 manifests and execu
 - Focused46 tests OK4.675s. Final scripts/check.py: 675 tests OK in 267.775s (1 explicit Linux skip), 34 templates compiled; docs current and source fingerprints unchanged throughout verification. Log: workspace work/ws-origin-final-gate.log.
 - README, PROGRAM_MAP, generated maps, completion report and own handoff/log updated. All current agreed implementation items are closed within documented coverage; final DVWA MEDIUM acceptance remains intentionally DEFERRED, not passed. No active target requests or server restart in this closure.
 - Next action in this authorized turn: commit the verified closure and normal push origin/main (fetch showed behind0; no force push).
+
+
+## 2026-10-18 — DVWA Low page review / detection follow-up (verification in progress)
+
+Operator clarified Kali runs the Windows source through a shared folder; restart reloads those files. Browser login and Low selection were verified, then all 17 module pages and their help objectives were read before edits. Existing report's git-pull deployment assumption is superseded. Observed CAPTCHA configuration is missing its API key.
+
+Implemented original-value/repeated-positive SQLi controls; explicit authenticated cookies/login guards for LFI-marker/upload/hygiene, upload extra multipart fields and relative stored paths, cross-service cookie refusal; bounded internal split-marker command fallback; six normal-runner companion playbooks in app/detection_probes.py (canary LFI, persisted inert markup, numeric ID prediction, three wrong-login observations, declared-role read-only page access, Base64 encoding oracle). Fuzz URL prefill no longer requires endpoint_path when raw URL exists. Existing gates and explicit approvals remain enforced. No browser transport/budget exemption or external-tool live acceptance was added. Local targeted 20 new regression tests +10 fallback tests passed; full gate and live application results pending below. No claim of all DVWA modules automatically detected.
+
+### DVWA detection follow-up - VERIFIED locally (2026-10-19)
+- Operator-implemented batch reviewed as-is: six companion playbooks (lfi-canary, stored-markup, weak-session-id, login-throttle, role-page-access, encoding-oracle) load through the schema (32 valid playbooks total) and are wired through app/detection_probes.py; no live tool acceptance or browser transport exemption was added.
+- Targeted: tests/test_detection_probes.py 20 tests OK; scripts/update_docs.py --check = Documentation is current; git diff --check clean.
+- Full scripts/check.py: 695 tests OK in 334.867s (1 explicit Linux skip), 34 templates compiled. Live DVWA MEDIUM application results remain intentionally deferred and are NOT claimed here.

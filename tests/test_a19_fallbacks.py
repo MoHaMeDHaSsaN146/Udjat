@@ -78,7 +78,7 @@ class SqliInHouseTests(ProjectCase):
         self.assertIn("in-house probe", result.summary)
         self.assertIn("sqlmap unavailable", result.summary)
         self.assertIn("error-based injectable", result.summary)
-        self.assertIn("sent=2/4", result.evidence)
+        self.assertIn("sent=2/6", result.evidence)
 
     def test_boolean_pair_confirms(self):
         fake = _SqliHTTP()
@@ -95,7 +95,7 @@ class SqliInHouseTests(ProjectCase):
 
         result = self._run(fake_call)
         self.assertEqual(result.verdict, "confirmed")
-        self.assertEqual(len(fake.calls), 4)  # bounded at 4
+        self.assertEqual(len(fake.calls), 6)  # repeated positive controls
         self.assertIn("boolean-based injectable", result.summary)
 
     def test_clean_target_is_not_found(self):
