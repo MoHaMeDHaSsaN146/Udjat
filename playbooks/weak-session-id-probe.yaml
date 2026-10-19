@@ -13,3 +13,19 @@ requires_second_confirmation: true
 source: manual
 notes: Bounded shared-budget HTTP only. Scope, explicit approval, cookie redaction
   and audit remain mandatory. No browser script execution.
+steps:
+  - "Provide a URL that issues the session cookie, the cookie name and any required cookie header. The name must be a simple alphanumeric identifier."
+  - "Approve this match (layer 0) and check confirm (layer 2). Layer 1 is on because the check requests six sessions."
+  - "The detector only handles plain decimal identifiers up to 40 characters. Anything else is inconclusive by design; do not generalize it to hashes or UUIDs."
+  - "Read the six generated values internally: three training samples, three held-out predictions. The raw values are never written to evidence."
+  - "Confirmed means a non-zero constant difference predicts all three held-out samples: a repeated arithmetic sequence."
+  - "No arithmetic sequence is inconclusive, not a statement that the generator is secure. Entropy is not measured here."
+  - "Record sample count, held-out count and the prediction result only. Never record raw cookie values."
+verification:
+  true_positive: "All six session identifiers are plain decimal values, and the constant delta from the first three samples predicts the fourth, fifth and sixth exactly. The summary reports 3/3 held-out hits."
+  false_positive: "Any sample is missing, non-numeric, non-ASCII or over 40 characters; the six values do not form one arithmetic sequence; or a generation request hits an access gate. Random-looking values are inconclusive, not a pass."
+references:
+  - "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/06-Session_Management_Testing/01-Testing_for_Session_Management_Schema"
+  - "https://cwe.mitre.org/data/definitions/330.html"
+  - "https://portswigger.net/web-security/authentication"
+  - "https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html"

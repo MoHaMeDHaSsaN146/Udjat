@@ -21,3 +21,19 @@ notes: "A-22: uploads write one inert marker file to the target \u2014 second co
   \ explicit additional multipart form fields are supported. Login/access/redirect\
   \ gates stay inconclusive and cross-service fetch-back never receives the session\
   \ cookie."
+steps:
+  - "Provide the upload endpoint and field name. Add any required form fields as a bounded JSON map and, if you know it, the fetch-back URL."
+  - "Approve this match (layer 0) and check confirm (layer 2). The confirmation authorizes writing one inert .html marker file; delete it after the test."
+  - "The payload is a short text marker with an .html filename. Never send script content, a shell, or an executable extension."
+  - "Read the POST result. A 4xx is not_found for this surface; a login/access/error gate is inconclusive."
+  - "If no fetch-back URL was supplied, the check tries the Location header or a path/URL in the response. If none is derivable, supply fetch_url and rerun."
+  - "Confirmed requires the marker to be retrievable with HTTP 200 and served as text/html. Fetched back with another content type is not_found for stored-XSS risk."
+  - "Record both statuses, the derived URL and content type. Never paste session cookies; cross-service fetch-back withholds them."
+verification:
+  true_positive: "The multipart POST is accepted (non-4xx) and the stored marker is retrieved with HTTP 200, contains the exact marker, and is served with Content-Type text/html."
+  false_positive: "The endpoint rejects the upload with 4xx, the marker is not retrievable, it is served as text/plain or application/octet-stream, no fetch-back URL can be derived, the fetch-back is out of scope or hits an access gate, or the upload response is only a generic 200."
+references:
+  - "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/10-Business_Logic_Testing/09-Test_Upload_of_Unexpected_File_Types"
+  - "https://cwe.mitre.org/data/definitions/434.html"
+  - "https://portswigger.net/web-security/file-upload"
+  - "https://cheatsheetseries.owasp.org/cheatsheets/File_Upload_Cheat_Sheet.html"

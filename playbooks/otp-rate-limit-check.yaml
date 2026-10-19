@@ -8,5 +8,22 @@ tool_hint: "scripted loop against the OTP-verification endpoint, observing statu
 confidence: high
 severity: high
 auto_try: false
+requires_second_confirmation: true
 source: "manual"
 notes: "Keep attempt volume low, test only against the operator's own test account"
+steps:
+  - "Provide the OTP-verification URL, the field name, and a small attempt count with a delay. The check floors both values; treat the defaults as the safe envelope."
+  - "Approve this match (layer 0) and check confirm (layer 2). Layer 1 is on because repeated wrong guesses can lock the test account."
+  - "The check fetches the form state first and carries its CSRF token and session cookies. If that state is wrong every guess dies at the guard."
+  - "Read each status and the throttle signal. The loop stops early on a clear throttle signal or a 403."
+  - "Confirmed means every wrong guess returned the same 200/400 response with no lockout or delay. That is an absent attempt cap, not a bypass."
+  - "A throttle message/header/status is not_found for this test: the server enforced a limit. A 403 without throttle evidence is inconclusive (CSRF/session guard)."
+  - "Record attempt count, statuses, the throttle signal and CSRF field names. Never record OTP values or cookies."
+verification:
+  true_positive: "All bounded wrong guesses return one identical 200 or 400 response and no throttle signal appears. The summary states that no attempt cap was observed."
+  false_positive: "An explicit throttle message, Retry-After header, 429, lockout text or 403 appears (the check stops and does not call it a finding); mixed statuses; fewer attempts than configured; or a form state failure that prevents the OTP attempt from reaching verification."
+references:
+  - "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/04-Authentication_Testing/03-Testing_for_Weak_Lock_Out_Mechanism"
+  - "https://cwe.mitre.org/data/definitions/307.html"
+  - "https://portswigger.net/web-security/authentication"
+  - "https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html"

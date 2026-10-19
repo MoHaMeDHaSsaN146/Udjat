@@ -1,0 +1,21 @@
+id: session-hygiene
+title: Session lifecycle and credential timing
+type: runnable
+phase: confirm
+audience: intermediate
+members:
+  - session-fixation-check
+  - session-invalidation-replay
+  - otp-rate-limit-check
+  - timing-attack-user-enum
+prerequisites:
+  - web-boundary
+related_fixtures:
+  - session-fixation-vulnerable
+  - session-fixation-secure
+  - otp-rate-limit-crossref
+exam_lane: loopback-graded (session fixation, OTP cross-ref)
+revision_pin: b90ace3
+notes: >-
+  Every card needs an own-test account and a control that proves the baseline.
+  A 200 is never the finding; preserved state, stale access or a timing gap is.

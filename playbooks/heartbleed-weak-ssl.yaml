@@ -12,3 +12,19 @@ severity: critical
 auto_try: false
 source: "manual"
 notes: "Old CVE but a cheap automated check worth keeping — occasionally shows up on forgotten legacy hosts"
+steps:
+  - "Use the host from the finding and confirm it answers on at least one HTTPS port. The check is zero-input and probes every HTTPS port recorded for the host."
+  - "Approve this match (layer 0). No checkbox is required: the check performs TLS handshakes only and sends no exploit payload."
+  - "For each reachable port, read the negotiated protocol and cipher. Weak hits are SSLv2, SSLv3, TLS 1.0/1.1, RC4, DES, 3DES and MD5."
+  - "Read the fingerprint cross-reference separately. A recorded OpenSSL 1.0.1a-1.0.1f is an inconclusive patch/retest signal, never a Heartbleed confirmation."
+  - "Call it confirmed only for the weak-TLS half: at least one weak protocol or cipher actually negotiated."
+  - "Treat modern TLS on all reachable ports as inconclusive for Heartbleed when no vulnerable version is fingerprinted; all handshakes failing is also inconclusive."
+  - "Record each port, protocol, cipher and fingerprint match. Never send the heartbeat exploit or paste key material."
+verification:
+  true_positive: "A successful handshake negotiates a weak protocol (SSLv2, SSLv3, TLS 1.0 or 1.1) or a weak cipher (RC4, DES, 3DES, MD5). The evidence names the port and the weak item."
+  false_positive: "A handshake fails (that port is merely unreachable), the fingerprint shows an OpenSSL 1.0.1 range (raised as inconclusive, not confirmed), or modern TLS is negotiated on every port with no version evidence. Heartbleed itself is never claimed from this check."
+references:
+  - "https://nvd.nist.gov/vuln/detail/CVE-2014-0160"
+  - "https://cwe.mitre.org/data/definitions/327.html"
+  - "https://heartbleed.com/"
+  - "https://cheatsheetseries.owasp.org/cheatsheets/Transport_Layer_Security_Cheat_Sheet.html"

@@ -20,7 +20,10 @@
       "forbidden_suggestions": [],
       "reason": "vulnerable mode re-issues the exact pre-login cookie value after authentication; check_session_fixation must detect the preserved id",
       "limits": "loopback only; does not prove the check works against real SSO/proxy fronts",
-      "request_cap": 60
+      "request_cap": 60,
+"teaches": ["session-fixation-check"],
+"level": "intermediate",
+"phase": "confirm"
     },
     {
       "id": "session-fixation-secure",
@@ -36,7 +39,10 @@
       "forbidden_suggestions": [],
       "reason": "secure mode issues a fresh id after POST /login - a reported confirmation here would be a false positive",
       "limits": "loopback only",
-      "request_cap": 60
+      "request_cap": 60,
+"teaches": ["session-fixation-check"],
+"level": "intermediate",
+"phase": "confirm"
     },
     {
       "id": "oauth-open-redirect-vulnerable",
@@ -52,7 +58,10 @@
       "forbidden_suggestions": [],
       "reason": "vulnerable mode echoes any redirect_uri into Location - the tampered variants must be flagged",
       "limits": "loopback only; reserved example.org targets only",
-      "request_cap": 60
+      "request_cap": 60,
+"teaches": ["oauth-redirect-uri-check"],
+"level": "intermediate",
+"phase": "confirm"
     },
     {
       "id": "oauth-open-redirect-secure",
@@ -68,7 +77,10 @@
       "forbidden_suggestions": [],
       "reason": "secure mode allow-lists exactly one redirect_uri and 400s everything else",
       "limits": "loopback only",
-      "request_cap": 60
+      "request_cap": 60,
+"teaches": ["oauth-redirect-uri-check"],
+"level": "intermediate",
+"phase": "confirm"
     },
     {
       "id": "auth-boundary-word-boundaries",
@@ -83,7 +95,10 @@
       "forbidden_suggestions": [],
       "reason": "decision 10 close gate keys on looks_like_login - the boundary between '/oauthx' and '/oauth/login' must be exact, or verified-closed is unreachable on real apps",
       "limits": "body/string classification only; no browser rendering",
-      "request_cap": 30
+      "request_cap": 30,
+"teaches": [],
+"level": "intermediate",
+"phase": "confirm"
     },
     {
       "id": "reflection-param-miner",
@@ -98,7 +113,10 @@
       "forbidden_suggestions": [],
       "reason": "lab reflects only q; any additional confirmed param is a miner false positive (over-reflection)",
       "limits": "arjun binary declared external (pure-python miner under test); the probe-name list is pinned in input because the shipped 6453-entry wordlist is data - code under test is the miner, not the list",
-      "request_cap": 50
+      "request_cap": 50,
+"teaches": [],
+"level": "novice",
+"phase": "recon"
     },
     {
       "id": "graphql-introspection-vulnerable",
@@ -113,7 +131,10 @@
       "forbidden_suggestions": [],
       "reason": "vulnerable mode answers {__typename} introspection probes with data.__typename",
       "limits": "loopback only; first-hit path short-circuit is part of the expectation",
-      "request_cap": 60
+      "request_cap": 60,
+"teaches": ["graphql-introspection-exposure"],
+"level": "novice",
+"phase": "recon"
     },
     {
       "id": "graphql-introspection-secure",
@@ -128,7 +149,10 @@
       "forbidden_suggestions": [],
       "reason": "secure mode returns errors/introspection disabled - zero findings, all seven candidate paths probed",
       "limits": "loopback only",
-      "request_cap": 100
+      "request_cap": 100,
+"teaches": ["graphql-introspection-exposure"],
+"level": "novice",
+"phase": "recon"
     },
     {
       "id": "tech-fingerprint-vulnerable",
@@ -143,7 +167,10 @@
       "forbidden_suggestions": [],
       "reason": "decision 6 confidence scoring needs both an engine bannner and a body-sign observation from the same source",
       "limits": "exact set - any extra product inferred from the lab is a false positive",
-      "request_cap": 40
+      "request_cap": 40,
+"teaches": [],
+"level": "novice",
+"phase": "recon"
     },
     {
       "id": "tech-fingerprint-bare-unknown",
@@ -158,7 +185,10 @@
       "forbidden_suggestions": [],
       "reason": "unknown tech must stay unknown - no guessing from absence (precision-first, decision 7)",
       "limits": "loopback only",
-      "request_cap": 40
+      "request_cap": 40,
+"teaches": [],
+"level": "novice",
+"phase": "recon"
     },
     {
       "id": "waf-header-vulnerable",
@@ -173,7 +203,10 @@
       "forbidden_suggestions": [],
       "reason": "wafw00f declared external - the python header heuristic is under test and must map x-sucuri-id to Sucuri",
       "limits": "loopback only; header heuristic, not behavioural WAF testing",
-      "request_cap": 40
+      "request_cap": 40,
+"teaches": [],
+"level": "novice",
+"phase": "recon"
     },
     {
       "id": "waf-bare-none-detected",
@@ -188,7 +221,10 @@
       "forbidden_suggestions": [],
       "reason": "an absent WAF must be reported as such, not omitted",
       "limits": "loopback only",
-      "request_cap": 40
+      "request_cap": 40,
+"teaches": [],
+"level": "novice",
+"phase": "recon"
     },
     {
       "id": "budget-csrf-403-vs-rate-limit-vs-waf",
@@ -203,7 +239,10 @@
       "forbidden_suggestions": [],
       "reason": "budget back-off must distinguish self-inflicted CSRF 403s from real anti-automation blocks, or scans throttle themselves into false WAF conclusions",
       "limits": "pure classification of recorded responses - no real WAF was traversed",
-      "request_cap": 30
+      "request_cap": 30,
+"teaches": [],
+"level": "intermediate",
+"phase": "confirm"
     },
     {
       "id": "matcher-graphql-suggestion",
@@ -218,7 +257,10 @@
       "forbidden_suggestions": ["otp-rate-limit-check", "session-fixation-check"],
       "reason": "the same source (decision 6 wording) drives decision 0's matcher: a confirmed GraphQL endpoint must propose exactly the GraphQL playbook, never credential playbooks",
       "limits": "exact suggestion list may evolve with the shipped library; the pinned expectations are presence/absence of these ids",
-      "request_cap": 10
+      "request_cap": 10,
+"teaches": ["graphql-introspection-exposure"],
+"level": "intermediate",
+"phase": "confirm"
     },
     {
       "id": "exclude-suppression-and-control",
@@ -233,7 +275,10 @@
       "forbidden_suggestions": [],
       "reason": "decision 5 negative triggers must suppress on main tokens only, and must not eat the control",
       "limits": "hand-built temp playbooks in the test, loaded through the real loader, not shipped files",
-      "request_cap": 10
+      "request_cap": 10,
+"teaches": [],
+"level": "intermediate",
+"phase": "confirm"
     },
     {
       "id": "dbms-two-services-one-host",
@@ -248,7 +293,10 @@
       "forbidden_suggestions": [],
       "reason": "decision 7: two services on one host must not cross-contaminate DBMS pins (the decision 11 MySQL/MSSQL-on-one-host case)",
       "limits": "pin computation only - sqlmap itself declared external",
-      "request_cap": 10
+      "request_cap": 10,
+"teaches": [],
+"level": "intermediate",
+"phase": "recon"
     },
     {
       "id": "dbms-family-conflict",
@@ -263,7 +311,10 @@
       "forbidden_suggestions": [],
       "reason": "decision 7 (verified): contradictory high-confidence claims resolve to conflict/generic, never to a coin-flip pin",
       "limits": "pin computation only",
-      "request_cap": 10
+      "request_cap": 10,
+"teaches": [],
+"level": "intermediate",
+"phase": "recon"
     },
     {
       "id": "http-methods-xst",
@@ -279,7 +330,10 @@
       "forbidden_suggestions": [],
       "reason": "negative control for cross-site tracing: an XST-less server must never be reported as confirmed",
       "limits": "loopback HTTP/1.0 handler; does not emulate proxy quirks",
-      "request_cap": 40
+      "request_cap": 40,
+"teaches": ["http-methods-xst"],
+"level": "novice",
+"phase": "active"
     },
     {
       "id": "perf-10k-matcher-ceiling",
@@ -294,7 +348,10 @@
       "forbidden_suggestions": [],
       "reason": "decision 11 acceptance: performance regression per the Phase 16 gate (tests/test_phase16.py MATCH_CEILING assertLess 30s)",
       "limits": "same-host timing, no CI variance modelling",
-      "request_cap": 5
+      "request_cap": 5,
+"teaches": [],
+"level": "expert",
+"phase": "confirm"
     },
     {
       "id": "otp-rate-limit-crossref",
@@ -309,7 +366,10 @@
       "forbidden_suggestions": [],
       "reason": "decision 11: reuse existing fixtures instead of copying them",
       "limits": "cross-reference assertion only (files/tests exist)",
-      "request_cap": 5
+      "request_cap": 5,
+"teaches": ["otp-rate-limit-check"],
+"level": "expert",
+"phase": "confirm"
     },
     {
       "id": "authz-matrix-crossref",
@@ -324,7 +384,10 @@
       "forbidden_suggestions": [],
       "reason": "decision 11: reuse existing fixtures instead of copying them",
       "limits": "cross-reference assertion only",
-      "request_cap": 5
+      "request_cap": 5,
+"teaches": ["authorization-matrix"],
+"level": "expert",
+"phase": "confirm"
     },
     {
       "id": "sqlmap-injection-probe-declared-skip",
@@ -340,7 +403,10 @@
       "forbidden_suggestions": [],
       "reason": "external binary - declared skip, must never be silently treated as passed",
       "limits": "no measurement",
-      "request_cap": 0
+      "request_cap": 0,
+"teaches": ["sqlmap-injection-probe"],
+"level": "expert",
+"phase": "confirm"
     },
     {
       "id": "dalfox-xss-probe-declared-skip",
@@ -356,7 +422,10 @@
       "forbidden_suggestions": [],
       "reason": "external binary - declared skip",
       "limits": "no measurement",
-      "request_cap": 0
+      "request_cap": 0,
+"teaches": ["dalfox-xss-probe"],
+"level": "expert",
+"phase": "confirm"
     },
     {
       "id": "command-injection-probe-declared-skip",
@@ -372,7 +441,10 @@
       "forbidden_suggestions": [],
       "reason": "external binary - declared skip",
       "limits": "no measurement",
-      "request_cap": 0
+      "request_cap": 0,
+"teaches": ["command-injection-probe"],
+"level": "expert",
+"phase": "confirm"
     },
     {
       "id": "shellshock-cgi-probe-declared-skip",
@@ -388,7 +460,10 @@
       "forbidden_suggestions": [],
       "reason": "needs a CGI-capable target outside this python lab - declared skip",
       "limits": "no measurement",
-      "request_cap": 0
+      "request_cap": 0,
+"teaches": ["shellshock-cgi-probe"],
+"level": "expert",
+"phase": "confirm"
     },
     {
       "id": "http-smuggling-probe-declared-skip",
@@ -404,7 +479,10 @@
       "forbidden_suggestions": [],
       "reason": "a single python HTTP/1.0 loopback server cannot honestly emulate a smuggling chain - declared skip",
       "limits": "no measurement",
-      "request_cap": 0
+      "request_cap": 0,
+"teaches": ["http-smuggling-probe"],
+"level": "expert",
+"phase": "confirm"
     },
     {
       "id": "jwt-alg-none-bypass-declared-skip",
@@ -420,7 +498,10 @@
       "forbidden_suggestions": [],
       "reason": "the check itself is python, but a fair fixture needs a JWT-issuing auth flow - deferred with a declared skip rather than a fake target",
       "limits": "no measurement",
-      "request_cap": 0
+      "request_cap": 0,
+"teaches": ["jwt-alg-none-bypass"],
+"level": "expert",
+"phase": "confirm"
     },
     {
       "id": "heartbleed-weak-ssl-declared-skip",
@@ -436,7 +517,10 @@
       "forbidden_suggestions": [],
       "reason": "needs a heartbeat-enabled TLS endpoint; a half-faked TLS lab would prove nothing - declared skip",
       "limits": "no measurement",
-      "request_cap": 0
+      "request_cap": 0,
+"teaches": ["heartbleed-weak-ssl"],
+"level": "expert",
+"phase": "confirm"
     }
   ]
 }

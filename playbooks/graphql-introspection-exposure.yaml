@@ -11,3 +11,19 @@ auto_try: false
 requires_second_confirmation: false
 source: "manual"
 notes: "Introspection alone is informational, not critical — severity escalates sharply if unauthenticated mutations are also exposed, note that separately if found"
+steps:
+  - "Use the confirmed GraphQL endpoint URL and any required query-string context. The check sends a fixed schema query, not a custom operation."
+  - "Approve this match (layer 0). No checkbox is required; the probe is two requests (POST then GET) and makes no pagination follow-up."
+  - "Read the response as JSON with a data.__schema.types list. A 200 HTML page or an error envelope is not introspection."
+  - "Call it confirmed when either method returns a schema type list; record the count and the first few type names."
+  - "Treat introspection disabled, authenticated-only or blocked as not_found. Both transport failures are inconclusive; rerun."
+  - "Do not follow up with mutations, aliases or pagination from this card. That is a separate, explicitly scoped test."
+  - "Record endpoint, method, status and type count. Do not paste the full schema or any tokens."
+verification:
+  true_positive: "A POST or GET introspection response is valid JSON containing data.__schema.types as a list, returned with HTTP 200. The summary reports the number of types (no pagination was attempted)."
+  false_positive: "The endpoint returns HTML, a GraphQL error for a disabled schema, a 401/403, a WAF block, or a schema-shaped body without data.__schema.types. Only a 200 with the real types list confirms."
+references:
+  - "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/12-API_Testing/01-Testing_GraphQL"
+  - "https://cwe.mitre.org/data/definitions/200.html"
+  - "https://portswigger.net/web-security/graphql"
+  - "https://cheatsheetseries.owasp.org/cheatsheets/GraphQL_Cheat_Sheet.html"

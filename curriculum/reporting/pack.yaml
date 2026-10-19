@@ -1,0 +1,18 @@
+id: reporting
+title: Reporting and human scoring
+type: human-scored
+phase: confirm
+audience: expert
+members: []
+prerequisites:
+  - web-boundary
+  - session-hygiene
+  - lab-detection
+  - file-and-path
+related_fixtures: []
+exam_lane: human-scored (no automated runner by design)
+revision_pin: b90ace3
+notes: >-
+  Deliberately has no playbook members: reporting is graded by a human against
+  a rubric sourced from the real code gates. It runs after the detection
+  packs, never instead of them.

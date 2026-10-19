@@ -14,3 +14,19 @@ requires_second_confirmation: true
 source: manual
 notes: Bounded shared-budget HTTP only. Scope, explicit approval, cookie redaction
   and audit remain mandatory. No browser script execution.
+steps:
+  - "Provide a login URL, one operator-owned username, the user/password field names and the exact failure marker the page shows for a rejected login."
+  - "Approve this match (layer 0) and check confirm (layer 2). Layer 1 is on because the check performs real failed logins."
+  - "The check sends exactly three deliberately wrong logins, at least two seconds apart, and stops early on a throttle signal."
+  - "Read each observation: every attempt must be 200 with the declared failure marker. A different response means the attempt may not have been a credential check."
+  - "A visible lockout, 403/429, Retry-After or throttle text stops the probe. That is inconclusive for the untested higher thresholds, not a bypass."
+  - "Three rejected attempts with no visible limit are still inconclusive. This card never confirms an unlimited brute-force condition."
+  - "Record attempt count, statuses, seconds and the stop reason. Never record passwords or session cookies."
+verification:
+  true_positive: "This check has no confirmed verdict by design. Three clean wrong-password rejections are reported as inconclusive because thresholds above three remain untested."
+  false_positive: "A throttle/lockout signal is treated as a stop, not a finding; a non-200 response, a missing failure marker, a login form mismatch, or a cross-service action invalidates the run."
+references:
+  - "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/04-Authentication_Testing/03-Testing_for_Weak_Lock_Out_Mechanism"
+  - "https://cwe.mitre.org/data/definitions/307.html"
+  - "https://portswigger.net/web-security/authentication"
+  - "https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html"

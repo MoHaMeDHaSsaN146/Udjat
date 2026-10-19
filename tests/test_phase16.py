@@ -47,7 +47,7 @@ class Test161Schema(ProjectCase):
     A25_APPLIES = {"shellshock-cgi-probe", "heartbleed-weak-ssl",
                    "iis-shortname-enum"}
 
-    def test_old_files_unchanged(self):
+    def test_corpus_keeps_behavior_fields(self):
         from app import playbook_engine
         lib = playbook_engine.load_playbooks()
         self.assertGreaterEqual(len(lib), 16)
@@ -58,8 +58,13 @@ class Test161Schema(ProjectCase):
             else:
                 self.assertIsNone(pb.applies_to, pb.id)
             self.assertEqual(pb.exclude, [])
-            self.assertIsNone(pb.steps)
             self.assertTrue((pb.technique or "").strip())
+
+    def test_optional_skill_fields_default_off(self):
+        pb = _pb()
+        self.assertIsNone(pb.steps)
+        self.assertIsNone(pb.verification)
+        self.assertEqual(pb.references, [])
 
     def test_no_draft_ships_in_playbooks(self):
         from app import playbook_engine

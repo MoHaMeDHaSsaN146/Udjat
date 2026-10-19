@@ -11,3 +11,19 @@ auto_try: false
 requires_second_confirmation: true
 source: "manual"
 notes: "High false-positive risk — confirm with more than one probe variant before treating this as a real finding"
+steps:
+  - "Read the finding: a multi-server HTTP chain must be plausible (proxy/CDN plus origin). Apply this card only when the architecture, not just the banner, supports the question."
+  - "Approve the match (layer 0), then read the INPUT_SPECS fields: url, confirm. Keep the target to one URL and one host pair."
+  - "Check confirm only when you accept sending desync probes to this in-scope target (layer 2)."
+  - "Treat the first desync report as a candidate, not a finding. Confirm with a second, independent probe variant before writing anything up."
+  - "Do not chain a desync into request-queue poisoning, cache manipulation, or credential theft. This card stops at detection."
+  - "If the external tool is missing or the environment refuses it, record that as an environment fact. There is no in-house fallback for this class."
+  - "Record the URL pair, variants tried, and the observed disagreement. Stop at confirmation."
+verification:
+  true_positive: "Two independent probe variants reproduce a front-end/back-end disagreement about request boundaries on the same host pair, with a clear baseline."
+  false_positive: "Only one variant fires, a CDN or WAF normalizes the request, a timeout is read as a desync, the baseline is unstable, or the tool output matched neither verdict marker."
+references:
+  - "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/07-Input_Validation_Testing/16-Testing_for_HTTP_Request_Smuggling"
+  - "https://cwe.mitre.org/data/definitions/444.html"
+  - "https://portswigger.net/web-security/request-smuggling"
+  - "https://github.com/defparam/smuggler"

@@ -1,0 +1,20 @@
+id: loud-injection
+title: Loud injection probes
+type: runnable
+phase: active
+audience: expert
+members:
+  - ssti-probe
+  - sqlmap-injection-probe
+  - dalfox-xss-probe
+  - command-injection-probe
+  - http-smuggling-probe
+prerequisites:
+  - oob-probes
+related_fixtures: []
+exam_lane: operator-owned-lab
+revision_pin: b90ace3
+notes: >-
+  Five second-confirmation cards. External tools are declared-external by
+  nature; missing/refused tools are environment facts, never not_found.
+  Do not start here: read oob-probes and the authoring standard first.

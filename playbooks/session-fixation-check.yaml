@@ -8,5 +8,22 @@ tool_hint: "manual Burp/ZAP walkthrough: note the cookie before login, repeat af
 confidence: medium
 severity: high
 auto_try: false
+requires_second_confirmation: true
 source: "manual"
 notes: "Also check whether the app accepts an attacker-supplied session id passed via URL/cookie before the victim ever logs in"
+steps:
+  - "Provide the login URL and your OWN test-account credentials. The pre-login GET doubles as the CSRF fetch; without it modern login flows fail silently."
+  - "Approve this match (layer 0) and check the required confirm box (layer 2). Layer 1 is on because the check performs a real login."
+  - "Read the pre-login cookie jar. If no session cookie exists before login, the check stops as inconclusive: there is nothing to fixate."
+  - "After the login POST, compare cookies by name. Preserved means the same value survived login; rotated means the server replaced it."
+  - "A preserved session id is confirmed: an attacker-supplied pre-login id would still be valid after authentication."
+  - "If the cookie rotated, read the extra URL-parameter probe. Adoption of the seeded id is confirmed; rotation without adoption is not_found."
+  - "A refused login, a non-2xx/3xx response, or no Set-Cookie at all is inconclusive. Record cookie names, never values."
+verification:
+  true_positive: "The pre-login session cookie name/value pair is still present unchanged after a successful login, or the URL-seeded id is adopted in the post-login Set-Cookie."
+  false_positive: "The server issues a fresh value at login and ignores the URL seed (not_found), the login POST is refused or returns 4xx/5xx, no cookie was set before login, or the only shared cookie is a non-session preference."
+references:
+  - "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/06-Session_Management_Testing/03-Testing_for_Session_Fixation"
+  - "https://cwe.mitre.org/data/definitions/384.html"
+  - "https://portswigger.net/web-security/authentication"
+  - "https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html"

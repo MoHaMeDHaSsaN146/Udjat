@@ -14,3 +14,19 @@ source: "manual"
 notes: "A-38/MiMo 2.2: own-test-account only. You change the password/role yourself, then replay the old cookie here; the second confirmation attests that. Values are redacted from evidence and never logged."
 
 # Acceptance requires an anonymous-negative control and a known protected_marker; HTTP 200 alone never confirms authenticated access.
+steps:
+  - "Create a private protected_marker (8-200 characters) that only your authenticated test account can see on one URL, then perform the password/role change yourself."
+  - "Paste the URL, the old cookie and the newly issued cookie. The check refuses identical cookie name sets and caps the run at three requests."
+  - "Approve this match (layer 0) and check confirm (layer 2). The confirmation attests that you made the account change and own both sessions."
+  - "Read the three observations in order: anonymous must not see the marker; the new session must see it; the old cookie is then replayed."
+  - "Confirmed means the old cookie still returns the marker with 2xx after the declared change. That is stale-session acceptance, not merely a 200."
+  - "Not_found means the old cookie is explicitly rejected (401/403/404) or redirected to a login/sign-in path. A 200 without the marker is inconclusive."
+  - "Record statuses and marker presence only. Cookies and the marker value are redacted from evidence by the check."
+verification:
+  true_positive: "Anonymous lacks the marker, the new session sees it, and the old cookie still returns it with a 2xx after the declared password/role change."
+  false_positive: "The marker is visible anonymously (endpoint cannot prove invalidation), the new session fails to reach it, the old session gets 401/403/404 or a login redirect (not_found), the marker is absent from a 200 (inconclusive), or a 429/5xx stops the replay."
+references:
+  - "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/06-Session_Management_Testing/01-Testing_for_Session_Management_Schema"
+  - "https://cwe.mitre.org/data/definitions/613.html"
+  - "https://portswigger.net/web-security/authentication"
+  - "https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html"

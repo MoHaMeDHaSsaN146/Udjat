@@ -8,6 +8,10 @@ Read `docs/PROGRAM_MAP.md`, `docs/CODE_MAP.md` and `docs/FUNCTION_INDEX.md` befo
 
 The newest plan is **Phase 17**, decisions 0–16. The operator explicitly authorized all remaining implementation without intermediate check-ins and a restart ONLY after the entire implementation is complete and verified. Decision 0 is committed (5245cdb); decisions 1–4 are committed and regression-verified (976cce1, 14ec44d, 6c2c116, 28eb525; coverage limitations in PROGRESS; decision 4 covers the read-only matrix with state-changing/compound modes documented as disabled); decisions 5–11 are implemented, gate-verified and committed with this update; decisions 12–16 are implemented and gate-verified (decisions 13–15: instrumented/disposable fixtures and local opt-in evidence store, production compatibility unverified; decision 16: pinned local SSVC table, feed provenance with failure visibility and hypothesis-only graph, no automatic execution). Earlier documentation-only language is historical. Phase 16 deferred full-library lab acceptance remains open; Phase 15 remains backlog. Read PROGRESS for actual evidence.
 
+## In-Progress Work
+
+- Playbook curriculum rollout: see PROGRESS_playbook_talk.md — ALL STEPS COMPLETE (2026-10-19); final gate 714 tests OK (skipped=1)
+
 ## Agent coordination (operator-requested)
 
 `agent work/` is the shared handoff directory for Codex, Muse-Spark, Opencode, and subsequent agents. At the beginning of each work session, read the other agent's latest `work-log.txt` and compare it with the current files and Git state. Each agent owns its own folder: `agent work/Codex/`, `agent work/Muse-Spark/`, or `agent work/Opencode/` (subsequent agents use their own named folder). Append to your own log after each meaningful work batch; never rewrite the other agent's history.

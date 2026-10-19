@@ -11,3 +11,19 @@ auto_try: false
 requires_second_confirmation: true
 source: "manual"
 notes: "Stop at confirming evaluation happened — do not escalate the probe toward RCE payloads"
+steps:
+  - "Read the finding: the parameter must be rendered by a server-side template, not merely reflected or stored. A parameter that never appears in the response cannot be tested this way."
+  - "Approve the match (layer 0), then read the INPUT_SPECS fields: url, param, method, confirm. Prefilled URL/param values come from the finding's raw_json; verify them before submitting."
+  - "The check sends one benign baseline marker first. If that marker is not reflected, stop: the result is not_found because the input is not rendered at all."
+  - "The check then sends four fixed polyglot arithmetic probes. Confirmation requires the response to contain the evaluated value and to omit the literal probe."
+  - "Check confirm only when you accept sending these template probes to this in-scope target. This is the layer-2 second confirmation."
+  - "Record the parameter, method, number of requests, and which probe evaluated. Do not paste response bodies containing session data."
+  - "Stop at confirmation. Do not add RCE, file-read, or system-command payloads to this playbook."
+verification:
+  true_positive: "The benign baseline is reflected, and one fixed polyglot probe returns the evaluated value (49) while the literal probe text is absent — the server evaluated the expression."
+  false_positive: "The baseline marker is absent (input not rendered), the number 49 appears independently in the page, a WAF or error page replaces the response, or the probe is reflected with encoding that a careless read mistakes for evaluation."
+references:
+  - "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/07-Input_Validation_Testing/18-Testing_for_Server-side_Template_Injection"
+  - "https://cwe.mitre.org/data/definitions/1336.html"
+  - "https://portswigger.net/web-security/server-side-template-injection"
+  - "https://cheatsheetseries.owasp.org/cheatsheets/Server_Side_Template_Injection_Prevention_Cheat_Sheet.html"

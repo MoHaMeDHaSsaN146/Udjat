@@ -1,0 +1,21 @@
+id: lab-detection
+title: Evidence-first detection drills
+type: runnable
+phase: confirm
+audience: intermediate
+members:
+  - lfi-canary-probe
+  - stored-markup-probe
+  - weak-session-id-probe
+  - login-throttle-probe
+  - role-page-access-probe
+  - encoding-oracle-probe
+  - price-tamper-reflect
+prerequisites:
+  - web-boundary
+related_fixtures: []
+exam_lane: operator-owned lab (DVWA drill; no loopback fixture yet)
+revision_pin: b90ace3
+notes: >-
+  Use the DVWA Low drill sheet for the live version. Several cards deliberately
+  stop at inconclusive or candidate; read the verification block before running.

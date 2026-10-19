@@ -1,0 +1,16 @@
+id: oob-probes
+title: Out-of-band probes (SSRF and XXE)
+type: runnable
+phase: confirm
+audience: intermediate
+members:
+  - ssrf-oob-probe
+  - xxe-oob-probe
+prerequisites: []
+related_fixtures: []
+exam_lane: operator-owned-oast-lab
+revision_pin: b90ace3
+notes: >-
+  Worked-example pack. The reflection path is loopback-safe; real
+  confirmation needs an operator-owned OAST session. No training-table
+  fixture grades this pack at the current pin.

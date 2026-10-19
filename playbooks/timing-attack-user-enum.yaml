@@ -8,5 +8,22 @@ tool_hint: "scripted timing harness: N requests per candidate, compare median la
 confidence: medium
 severity: medium
 auto_try: false
+requires_second_confirmation: true
 source: "manual"
 notes: "Needs enough samples to be statistically meaningful — never conclude from one request pair"
+steps:
+  - "Provide the login URL, a known-invalid username, one candidate, and at least 10 samples. Fewer than 10 is inconclusive by code."
+  - "Approve this match (layer 0) and check confirm (layer 2). Layer 1 is on because the check performs many login attempts."
+  - "The check fetches form state once and carries its CSRF token and cookies through every sample. Confirm the invalid and candidate requests both look like normal wrong-password attempts."
+  - "Read the response-code surface first. Guard codes (401/403/419/429/5xx) or mixed codes poison the comparison and must be inconclusive."
+  - "Compare medians only after the surface is stable. Confirmation needs the candidate slower by more than 150ms and jitter spread below three times that gap."
+  - "A gap of 150ms or less is not_found. A larger gap with jitter dominating is inconclusive; raise samples and rerun, do not hand-wave it."
+  - "Record sample count, medians, gap, spread and status codes. Never record passwords or cookies."
+verification:
+  true_positive: "At least 10 samples, one stable 2xx/3xx credential-failure surface, no guard codes, and median(candidate) - median(invalid) > 150ms with spread < 3x the gap."
+  false_positive: "A 401/403/419/429/5xx guard appears, statuses are mixed, fewer than 10 samples were collected, or the gap is <=150ms. A large gap swamped by jitter is inconclusive, not a finding."
+references:
+  - "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/03-Identity_Management_Testing/04-Testing_for_Account_Enumeration_and_Guessable_User_Account"
+  - "https://cwe.mitre.org/data/definitions/208.html"
+  - "https://portswigger.net/web-security/authentication/password-based"
+  - "https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html"

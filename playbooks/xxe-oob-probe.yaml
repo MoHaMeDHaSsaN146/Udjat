@@ -11,3 +11,19 @@ auto_try: false
 requires_second_confirmation: false
 source: "manual"
 notes: "Fully double-gated: approval + in-check oob_confirm; external-DTD OOB confirmation only."
+steps:
+  - "Read the finding: the endpoint must actually parse XML (SOAP, import, sitemap, XML API). A generic POST target is not enough."
+  - "Approve this match first (layer 0 consent). Then register an OAST session on the project OAST page and copy its id into oast_session."
+  - "Check oob_confirm only after the session exists. Both fields are required for this check; it refuses before sending anything if either is missing or wrong."
+  - "The check sends a marker XML body whose external DTD points at the callback. It never sends file-read, file-write, or exfiltration payloads."
+  - "Confirm only from a correlated OAST event for the exact token submitted. Do not infer XXE from a parser error, a changed status code, or a reflected DTD string."
+  - "If the check returns an error because the environment refused it, record that as an environment fact - never as not_found."
+  - "Record the endpoint, content type sent, token, and the correlated event protocol/time. Never paste request bodies, cookies, or parser stack traces into the note."
+verification:
+  true_positive: "A unique OAST callback correlated to the exact external-DTD token submitted by this run. The XML was accepted by a server-side parser that resolved the external entity."
+  false_positive: "The callback came from another probe/session, the endpoint reflects the DTD without parsing it, a proxy or WAF fetched the DTD, the server answered with a generic parser error, or the event predates this run."
+references:
+  - "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/07-Input_Validation_Testing/07-Testing_for_XML_Injection"
+  - "https://cwe.mitre.org/data/definitions/611.html"
+  - "https://portswigger.net/web-security/xxe"
+  - "https://cheatsheetseries.owasp.org/cheatsheets/XML_External_Entity_Prevention_Cheat_Sheet.html"

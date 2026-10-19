@@ -10,3 +10,19 @@ severity: medium
 auto_try: false
 source: "manual"
 notes: "TRACE alone is low-impact — dangerous only combined with another flaw. Flag, don't over-rate it alone."
+steps:
+  - "Use the host from the finding and confirm DNS resolves over http or https. The check is zero-input: there is no form, only layer 0 approval."
+  - "Approve this match (layer 0). The check sends exactly two requests: OPTIONS / and TRACE /."
+  - "Read the OPTIONS response's Allow and Public headers. Only GET, POST, PUT, DELETE, TRACE, OPTIONS, HEAD, PATCH and CONNECT are parsed."
+  - "Read the TRACE response for an echo of the request line or method. A 200 alone is not an echo."
+  - "Call it confirmed if TRACE is advertised or a TRACE response echoes the method, or if PUT/DELETE are advertised as open."
+  - "Treat OPTIONS refused with 4xx/5xx as inconclusive: methods could not be enumerated. An empty Allow list with a 2xx is not_found."
+  - "Record the host, OPTIONS status, advertised methods, TRACE status and echo flag. Do not paste response bodies."
+verification:
+  true_positive: "TRACE appears in the OPTIONS Allow/Public method list, or TRACE returns 200 with the method/request line echoed; alternatively PUT or DELETE is advertised. The summary names the methods that triggered it."
+  false_positive: "OPTIONS is refused (4xx/5xx) so enumeration never happened; a HEAD/OPTIONS 200 with no TRACE and no risky methods is a clean negative; a generic WAF page answering every method identically is not a TRACE echo."
+references:
+  - "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/02-Configuration_and_Deployment_Management_Testing/06-Testing_for_HTTP_Strict_Transport_Security"
+  - "https://cwe.mitre.org/data/definitions/749.html"
+  - "https://portswigger.net/web-security/information-disclosure"
+  - "https://cheatsheetseries.owasp.org/cheatsheets/HTTP_Methods_Cheat_Sheet.html"

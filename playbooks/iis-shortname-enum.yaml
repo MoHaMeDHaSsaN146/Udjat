@@ -13,3 +13,19 @@ auto_try: false
 requires_second_confirmation: false
 source: "manual"
 notes: "Detection only — do not proceed to full filename brute-forcing from this playbook. Custom 404 pages cause false positives; confirm the differential twice before rating it."
+steps:
+  - "Provide the IIS site root. A blank url falls back to the host base URL; the check needs no cookie or filename wordlist."
+  - "Approve this match (layer 0). No checkbox is required: three bounded GETs."
+  - "The baseline is a definitely-missing random .aspx path. The two probes are wildcard tilde paths, not brute-force guesses."
+  - "Compare status and body for each tilde path against the baseline. A difference is only a shortname-resolution signal."
+  - "Any differential is reported inconclusive: custom 404 pages cause false positives. Confirm the same differential twice, manually, before rating it."
+  - "No differential across the three requests is not_found. Do not proceed to filename brute-force from this card."
+  - "Record the three statuses and whether the bodies differed. Do not paste full response bodies."
+verification:
+  true_positive: "This check has no confirmed verdict by design. A tilde path that answers differently from a definitely-missing file is returned as inconclusive with a double-confirmation warning."
+  false_positive: "Both tilde paths behave identically to the missing-file baseline (not_found), a custom 404 page changes only cosmetic text, or a WAF answers every path with the same block page. None of these proves shortname disclosure."
+references:
+  - "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/02-Configuration_and_Deployment_Management_Testing/03-Test_File_Extensions_Handling_for_Sensitive_Information"
+  - "https://cwe.mitre.org/data/definitions/200.html"
+  - "https://portswigger.net/web-security/information-disclosure"
+  - "https://cheatsheetseries.owasp.org/cheatsheets/Information_Disclosure_Cheat_Sheet.html"

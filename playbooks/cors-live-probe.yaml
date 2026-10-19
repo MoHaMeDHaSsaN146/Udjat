@@ -11,3 +11,19 @@ auto_try: false
 requires_second_confirmation: false
 source: "manual"
 notes: "A-21: live-target companion to the fixture-only policy_suite CORS oracle. The canary origin is a .invalid name used as a header value only — it is never contacted. Suggestion-stage only."
+steps:
+  - "Read the finding and confirm the recorded URL is the cross-origin endpoint under review, not the page that merely sets the header for its own origin."
+  - "Approve this match (layer 0). The probe needs no in-check checkbox: it sends only ordinary GET/OPTIONS requests and never follows a redirect."
+  - "Let the baseline GET succeed at 2xx. Anything else stops the probe as inconclusive; a login wall is not evidence about CORS."
+  - "Compare the three observations: canary-origin GET, preflight OPTIONS with the canary request headers, and null-origin GET. Read ACAO exactly, not as a substring."
+  - "Call it confirmed only when a 2xx response reflects the exact canary origin or 'null' together with Access-Control-Allow-Credentials: true."
+  - "Treat a reflected origin without credentials, or an off-origin redirect, as not_found/evidence only. The check verifies policy, not authenticated data access."
+  - "Record the URL, each probe status, the exact ACAO value and the credentials flag. Never paste cookies or response bodies into the note."
+verification:
+  true_positive: "A 2xx canary-origin or null-origin response carries Access-Control-Allow-Origin equal to that exact origin and Access-Control-Allow-Credentials: true. The summary still says policy observation only; privileged read access needs separate proof."
+  false_positive: "ACAO is '*' or echoes an unrelated origin, credentials are absent, the canary is only mentioned in the body, the baseline or a probe hit a login/WAF page, or a 429/5xx stopped coverage. Failed probes are not negative evidence."
+references:
+  - "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/11-Client-side_Testing/07-Testing_Cross_Origin_Resource_Sharing"
+  - "https://cwe.mitre.org/data/definitions/942.html"
+  - "https://portswigger.net/web-security/cors"
+  - "https://cheatsheetseries.owasp.org/cheatsheets/Cross-Origin_Resource_Sharing_Cheat_Sheet.html"

@@ -13,3 +13,19 @@ requires_second_confirmation: true
 source: manual
 notes: Bounded shared-budget HTTP only. Scope, explicit approval, cookie redaction
   and audit remain mandatory. No browser script execution.
+steps:
+  - "Provide a protected page URL, a unique marker (12+ characters) visible only to authorized users, and two distinct test sessions with declared role names."
+  - "Approve this match (layer 0) and check confirm (layer 2). Layer 1 is on because the check exercises real authorization boundaries."
+  - "The check makes three read-only GETs: anonymous, privileged and restricted. It never writes objects or changes roles."
+  - "Validate the controls first: anonymous must not see the marker and the privileged session must see it. Otherwise the comparison is invalid."
+  - "Confirmed means the restricted session also reaches the marker on a 200. This is page-level authorization only."
+  - "A restricted session that does not see the marker is inconclusive for this page, not proof that object-level authorization is safe."
+  - "Record role labels, statuses and marker presence. Never paste cookie values or page bodies."
+verification:
+  true_positive: "The anonymous control cannot see the protected marker, the privileged session can, and the declared restricted session also returns HTTP 200 containing the marker."
+  false_positive: "The marker is visible anonymously, the privileged session cannot reach it, both sessions are actually the same role, the restricted session gets a redirect/login page, or the response is a 200 without the marker."
+references:
+  - "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/05-Authorization_Testing/02-Testing_for_Bypassing_Authorization_Schema"
+  - "https://cwe.mitre.org/data/definitions/285.html"
+  - "https://portswigger.net/web-security/access-control"
+  - "https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html"

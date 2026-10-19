@@ -1,0 +1,17 @@
+id: credential-and-access
+title: Credential and access boundaries
+type: runnable
+phase: confirm
+audience: expert
+members:
+  - password-spray-check
+  - authorization-matrix
+prerequisites:
+  - oob-probes
+related_fixtures: []
+exam_lane: operator-owned-lab
+revision_pin: b90ace3
+notes: >-
+  Highest consent burden in the corpus. Password spraying can trigger real
+  lockouts; the authorization matrix needs real test identities on both
+  sides. Neither is a first drill.

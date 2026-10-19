@@ -19,3 +19,19 @@ notes: "Timing/OOB confirmation only \u2014 never chain into an actual reverse s
   \ three-request shared-budget fallback uses two independent split printf markers.\
   \ It creates no shell session, files, delays or private-data output; unsupported\
   \ syntax remains inconclusive."
+steps:
+  - "Read the finding: the parameter must plausibly reach a shell or system call. A diagnostic field (host, ping, filename) is a hint, not proof."
+  - "Approve the match (layer 0), then read the INPUT_SPECS fields: url, param, data, cookie, confirm. Prefilled URL/param values come from the finding's raw_json; verify them before submitting."
+  - "For a POST-only form, supply the full body in data and make sure the tested parameter appears there with its benign value. A GET URL alone may never reach the injectable code."
+  - "Check confirm only when you accept the tool's multiple payload requests on this in-scope target (layer 2). Keep the request POST body under the field cap."
+  - "Confirmation is timing- or OOB-based and detection-only. The check never opens a shell, writes files, or persists anything."
+  - "If the binary is missing or refused, the bounded fallback sends a control plus two split markers. Unsupported syntax stays inconclusive, never not_found."
+  - "Record the parameter, method/body presence, cookie names, and the signal class. Stop at confirmation; no reverse shell or persistence."
+verification:
+  true_positive: "The tool reports this parameter injectable from its timing/OOB detection mode, or the bounded fallback prints two independently generated split markers that were absent from the control response."
+  false_positive: "A slow baseline or network jitter is read as timing, a WAF/error page mimics the signal, the input is simply reflected (the marker was not split), the baseline was unavailable, or the parameter in data did not carry an existing benign value."
+references:
+  - "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/07-Input_Validation_Testing/12-Testing_for_Command_Injection"
+  - "https://cwe.mitre.org/data/definitions/78.html"
+  - "https://github.com/commixproject/commix"
+  - "https://cheatsheetseries.owasp.org/cheatsheets/OS_Command_Injection_Defense_Cheat_Sheet.html"

@@ -1,0 +1,28 @@
+id: web-boundary
+title: Browser and protocol boundaries
+type: runnable
+phase: active
+audience: intermediate
+members:
+  - cors-live-probe
+  - open-redirect-probe
+  - oauth-redirect-uri-check
+  - transport-hygiene-check
+  - http-methods-xst
+  - jwt-alg-none-bypass
+  - graphql-introspection-exposure
+  - heartbleed-weak-ssl
+prerequisites:
+  - oob-probes
+related_fixtures:
+  - oauth-open-redirect-vulnerable
+  - oauth-open-redirect-secure
+  - graphql-introspection-vulnerable
+  - graphql-introspection-secure
+  - http-methods-xst
+  - matcher-graphql-suggestion
+exam_lane: loopback-graded (OAuth, GraphQL, HTTP methods) + declared external
+revision_pin: b90ace3
+notes: >-
+  The widest pack: redirects and CORS are quiet, JWT and TLS can be loud.
+  Read each card's consent line before assuming the others behave the same.

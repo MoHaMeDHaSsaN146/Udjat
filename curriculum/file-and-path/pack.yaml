@@ -1,0 +1,18 @@
+id: file-and-path
+title: Files, paths and legacy handlers
+type: runnable
+phase: confirm
+audience: expert
+members:
+  - lfi-traversal-probe
+  - file-upload-probe
+  - iis-shortname-enum
+  - shellshock-cgi-probe
+prerequisites:
+  - lab-detection
+related_fixtures: []
+exam_lane: declared external / operator-owned lab (no loopback fixture)
+revision_pin: b90ace3
+notes: >-
+  The consent floor of this pack is real: traversal and upload write or request
+  files, and two cards never return confirmed. Approve only on a target you own.

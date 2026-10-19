@@ -13,3 +13,19 @@ requires_second_confirmation: true
 source: manual
 notes: Bounded shared-budget HTTP only. Scope, explicit approval, cookie redaction
   and audit remain mandatory. No browser script execution.
+steps:
+  - "Provide the POST endpoint, the parameter and any fixed JSON field map. The check adds its own two fresh plaintext markers, so no private ciphertext is needed."
+  - "Approve this match (layer 0) and check confirm (layer 2). Layer 1 is on because the check submits data to the target."
+  - "For each of two runs, read whether the exact Base64 encoding of that run's marker appears in the response."
+  - "Confirmed requires both fresh markers to return their exact encodings and the encoding must not already be in the baseline."
+  - "State the conclusion narrowly: reversible encoding, not confidentiality encryption. Never call it a decryption or key-recovery finding."
+  - "A missing encoding, a login/access gate, or a single match is inconclusive. Do not downgrade it to not_found."
+  - "Record the sent-request count and marker labels. Never submit a real password or recovered private message."
+verification:
+  true_positive: "Two independently generated plaintext markers each appear in the response as their exact Base64 encoding, and those encoded strings were absent from the baseline. The summary calls it reversible encoding, not encryption."
+  false_positive: "Only one marker matches, the response contains a different encoding (hex/URL/base64url), the input is reflected verbatim rather than encoded, the page hits an access gate, or the encoding already exists in the baseline."
+references:
+  - "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/09-Testing_for_Weak_Cryptography/04-Testing_for_Weak_Encryption"
+  - "https://cwe.mitre.org/data/definitions/261.html"
+  - "https://portswigger.net/web-security/essential-skills/obfuscating-attacks-using-encodings"
+  - "https://cheatsheetseries.owasp.org/cheatsheets/Cryptographic_Storage_Cheat_Sheet.html"
