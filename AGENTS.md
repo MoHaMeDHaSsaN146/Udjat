@@ -13,6 +13,18 @@ The newest plan is **Phase 17**, decisions 0–16. The operator explicitly autho
 - Framework training ingestion rollout: see PROGRESS_framework_training.md - ALL STEPS COMPLETE (2026-10-20); final gate 748 tests OK (skipped=1)
 - Playbook curriculum rollout: see PROGRESS_playbook_talk.md — ALL STEPS COMPLETE (2026-10-19); final gate 714 tests OK (skipped=1)
 
+## Framework training ingestion (completed 2026-10-20)
+
+Write-up learning is drafts-only and operator-reviewed:
+
+- `import_writeup`, `python -m app.ingestion.batch`, and the audited `propose_playbook` chat tool write only to `playbooks_drafts/` with `tier: draft`, `auto_try: false`, and forced low confidence. `propose_playbook` additionally requires the per-turn `allow_propose` toggle and makes zero model calls.
+- Dedup checks the playbook id and a technique key against both `playbooks/` and `playbooks_drafts/`; machine lanes never overwrite an existing file and add a `Related: <id>` note for near-misses instead of merging.
+- `app/ingestion/safety.py` is the shared denylist: auto-saving lanes refuse the whole document with the family + preview, while the web form strips and counts. The web path stays one write-up → one draft → one review form; multi-item volume belongs to the batch CLI.
+- Provenance uses `writeup:` / `mined:<corpus>` / `agent-proposed:<model>@<request-id>` / `manual:` prefixes plus one canonical `PROVENANCE:` notes block; no new Playbook field.
+- Review surface: `/playbooks?tier=draft` and a draft badge; one confirmed reject deletes the draft and appends an inert `rejected.log` line (never touching `playbooks/`).
+- Declared fences: no scrapers, no `api_specs.py`/CVE-sync coupling. G12 (automatic second confirmation covers only AUTHN/SESS, not INPVAL/OAST) is recorded in `docs/PLAYBOOK_AUTHORING.md`.
+- Verification: 748 tests OK (1 skipped), documentation current, 34 templates compile.
+
 ## Agent coordination (operator-requested)
 
 `agent work/` is the shared handoff directory for Codex, Muse-Spark, Opencode, and subsequent agents. At the beginning of each work session, read the other agent's latest `work-log.txt` and compare it with the current files and Git state. Each agent owns its own folder: `agent work/Codex/`, `agent work/Muse-Spark/`, or `agent work/Opencode/` (subsequent agents use their own named folder). Append to your own log after each meaningful work batch; never rewrite the other agent's history.
