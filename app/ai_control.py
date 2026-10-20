@@ -23,6 +23,37 @@ class Empty(Arguments):
     pass
 
 
+class ProposeTrigger(Arguments):
+    indicator: str = Field(min_length=1, max_length=12000)
+    context: str | None = Field(default=None, max_length=12000)
+
+
+class ProposeVerification(Arguments):
+    true_positive: str | None = Field(default=None, max_length=12000)
+    false_positive: str | None = Field(default=None, max_length=12000)
+
+
+class ProposeApplies(Arguments):
+    tech: list[str] = Field(default_factory=list, max_length=20)
+    kind: list[str] = Field(default_factory=list, max_length=20)
+
+
+class ProposeArgs(Arguments):
+    """Model-proposed draft fields. No auto_try/tier/source: stamped server-side."""
+    id: str = Field(min_length=3, max_length=100)
+    category: str = Field(min_length=2, max_length=20)
+    trigger: ProposeTrigger
+    technique: str | None = Field(default=None, max_length=12000)
+    steps: list[str] | None = Field(default=None, max_length=20)
+    verification: ProposeVerification | None = None
+    applies_to: ProposeApplies | None = None
+    exclude: list[str] = Field(default_factory=list, max_length=20)
+    tool_hint: str | None = Field(default=None, max_length=12000)
+    references: list[str] = Field(default_factory=list, max_length=20)
+    confidence: Literal['low', 'medium', 'high'] = 'low'
+    notes: str | None = Field(default=None, max_length=12000)
+
+
 class ScanArgs(Arguments):
     collectors: list[str] = Field(min_length=1, max_length=27)
     profile: Literal['low', 'balanced', 'max'] = 'balanced'
@@ -53,12 +84,15 @@ DEFINITIONS = {
     'get_action_status': (StatusArgs, 'Read one action status, result and scan/fuzz link. Do not repeatedly poll in a loop.'),
     'list_actions': (Empty, 'Read the latest 15 AI actions for the selected project, including results from earlier turns.'),
     'import_writeup': (Empty, 'Extract techniques from the operator-provided write-up attachment or original message, validate and save new playbooks, skip duplicates. Never accepts model-invented source text.'),
+    'propose_playbook': (ProposeArgs, 'Propose ONE detection methodology from model knowledge as an UNTESTED draft. No model call, no execution; the server validates the schema and denylist, dedupes, and saves only into the drafts library for operator review. Requires the per-turn propose toggle.'),
 }
 
 
-def tool_schemas():
-    return [{'type':'function', 'function':{'name':name, 'description':description,
-             'parameters':model.model_json_schema()}} for name,(model,description) in DEFINITIONS.items()]
+def tool_schemas(include_propose: bool = False):
+    names = [name for name in DEFINITIONS
+             if include_propose or name != 'propose_playbook']
+    return [{'type':'function', 'function':{'name':name, 'description':DEFINITIONS[name][1],
+             'parameters':DEFINITIONS[name][0].model_json_schema()}} for name in names]
 
 
 def resolve_project(name: str) -> Project:
@@ -147,6 +181,7 @@ class ControlContext:
     source: str = 'operator chat message'
     actor: str = 'operator via dashboard AI'
     actions_started: int = 0
+    allow_propose: bool = False
 
     def options(self):
         from app import scan, checks
@@ -160,6 +195,8 @@ class ControlContext:
                 'limits':{'actions_per_turn':3,'active_actions_per_project':3,'fuzz_max_rate':20}}
 
     def dispatch(self, name, arguments):
+        if name == 'propose_playbook' and not self.allow_propose:
+            raise PermissionError('propose_playbook is disabled for this turn')
         model, _ = DEFINITIONS[name]
         args = model.model_validate(arguments).model_dump()
         if name == 'get_control_options':
@@ -185,6 +222,9 @@ class ControlContext:
             stored = dict(args)
             if name == 'import_writeup':
                 stored.update(source=self.source,sha256=hashlib.sha256(self.writeup.encode()).hexdigest())
+            elif name == 'propose_playbook':
+                stored.update(source=self._agent_source(),
+                              sha256=hashlib.sha256(json.dumps(args,sort_keys=True).encode()).hexdigest())
             cur = conn.execute('INSERT INTO ai_actions(request_key,kind,arguments,status,actor,created_at) '
                                "VALUES(?,?,?,'queued',?,?)",(key,name,json.dumps(stored),self.actor,db.now_iso()))
             action_id = cur.lastrowid
@@ -204,7 +244,7 @@ class ControlContext:
                 _finish(self.project,action_id,result.get('status','done'),result)
             except Exception as exc:  # action boundary: persist failure, never claim success
                 _finish(self.project,action_id,'failed',{'error':str(exc)[:1000]})
-        if name == 'import_writeup':
+        if name in ('import_writeup','propose_playbook'):
             work()  # model can discuss the saved, validated playbooks in this answer
         else:
             try:
@@ -212,6 +252,10 @@ class ControlContext:
             except RuntimeError as exc:
                 _finish(self.project,action_id,'failed',{'error':str(exc)})
         return get_action(self.project,action_id)
+
+    def _agent_source(self):
+        from app import llm
+        return f"agent-proposed: {llm.describe()['model']}@{self.request_id}"
 
     def _validate(self,name,args):
         from app import scan
@@ -254,6 +298,15 @@ class ControlContext:
         if name == 'import_writeup':
             from app.ingestion import extractor
             result = extractor.import_writeup(self.writeup,self.source)
+            scans = db.list_scans(self.project.db_path,1)
+            if scans:
+                from app.playbook_engine import match_and_record
+                result['suggestions'] = len(match_and_record(self.project,scans[0]['id']))
+            return result
+        if name == 'propose_playbook':
+            from app import llm
+            from app.ingestion.propose import propose_playbook
+            result = propose_playbook(args,model=llm.describe()['model'],request_id=self.request_id)
             scans = db.list_scans(self.project.db_path,1)
             if scans:
                 from app.playbook_engine import match_and_record

@@ -67,21 +67,22 @@
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `tool_schemas()` | 59 | راجع التنفيذ والـcallers في الملف. |
-| `resolve_project(name: str)` | 64 | راجع التنفيذ والـcallers في الملف. |
-| `_connection(project)` | 70 | راجع التنفيذ والـcallers في الملف. |
-| `history(project, session_id)` | 84 | راجع التنفيذ والـcallers في الملف. |
-| `save_turn(project, session_id, request_id, question, answer)` | 94 | راجع التنفيذ والـcallers في الملف. |
-| `get_action(project, action_id)` | 104 | راجع التنفيذ والـcallers في الملف. |
-| `list_actions(project)` | 119 | راجع التنفيذ والـcallers في الملف. |
-| `_finish(project, action_id, status, result)` | 128 | راجع التنفيذ والـcallers في الملف. |
-| `_launch(fn)` | 138 | راجع التنفيذ والـcallers في الملف. |
-| `ControlContext.options(self)` | 151 | راجع التنفيذ والـcallers في الملف. |
-| `ControlContext.dispatch(self, name, arguments)` | 162 | راجع التنفيذ والـcallers في الملف. |
-| `ControlContext.dispatch.work()` | 196 | راجع التنفيذ والـcallers في الملف. |
-| `ControlContext._validate(self, name, args)` | 216 | راجع التنفيذ والـcallers في الملف. |
-| `ControlContext._execute(self, name, args)` | 238 | راجع التنفيذ والـcallers في الملف. |
-| `ControlContext._check(self, match_id)` | 264 | راجع التنفيذ والـcallers في الملف. |
+| `tool_schemas(include_propose: bool=False)` | 91 | راجع التنفيذ والـcallers في الملف. |
+| `resolve_project(name: str)` | 98 | راجع التنفيذ والـcallers في الملف. |
+| `_connection(project)` | 104 | راجع التنفيذ والـcallers في الملف. |
+| `history(project, session_id)` | 118 | راجع التنفيذ والـcallers في الملف. |
+| `save_turn(project, session_id, request_id, question, answer)` | 128 | راجع التنفيذ والـcallers في الملف. |
+| `get_action(project, action_id)` | 138 | راجع التنفيذ والـcallers في الملف. |
+| `list_actions(project)` | 153 | راجع التنفيذ والـcallers في الملف. |
+| `_finish(project, action_id, status, result)` | 162 | راجع التنفيذ والـcallers في الملف. |
+| `_launch(fn)` | 172 | راجع التنفيذ والـcallers في الملف. |
+| `ControlContext.options(self)` | 186 | راجع التنفيذ والـcallers في الملف. |
+| `ControlContext.dispatch(self, name, arguments)` | 197 | راجع التنفيذ والـcallers في الملف. |
+| `ControlContext.dispatch.work()` | 236 | راجع التنفيذ والـcallers في الملف. |
+| `ControlContext._agent_source(self)` | 256 | راجع التنفيذ والـcallers في الملف. |
+| `ControlContext._validate(self, name, args)` | 260 | راجع التنفيذ والـcallers في الملف. |
+| `ControlContext._execute(self, name, args)` | 282 | راجع التنفيذ والـcallers في الملف. |
+| `ControlContext._check(self, match_id)` | 317 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/api_specs.py
 
@@ -162,8 +163,8 @@
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `run_conversation(question: str, project: str='', *, allow_control: bool=False, writeup: str='', source: str='operator chat message', session_id: str='', request_id: str='')` | 88 | Run a bounded tool loop; history and action authority come from server-side UI context. |
-| `run_conversation.finish(answer, error=False)` | 116 | راجع التنفيذ والـcallers في الملف. |
+| `run_conversation(question: str, project: str='', *, allow_control: bool=False, allow_propose: bool=False, writeup: str='', source: str='operator chat message', session_id: str='', request_id: str='')` | 90 | Run a bounded tool loop; history and action authority come from server-side UI context. |
+| `run_conversation.finish(answer, error=False)` | 120 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/checks.py
 
@@ -878,63 +879,103 @@
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
 
+## app/ingestion/batch.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_files(folder: Path)` | 34 | راجع التنفيذ والـcallers في الملف. |
+| `_effective_limit(use_llm: bool, limit: int | None, exceed: bool)` | 39 | None = no cap. LLM default 50; >50 needs --exceed-limit. |
+| `save_drafts(items: list[Playbook], out: Path, existing: list[Playbook] | None=None)` | 52 | Write-new-only drafts; returns id arrays for the manifest. |
+| `_extract_offline(text: str, path: Path)` | 97 | راجع التنفيذ والـcallers في الملف. |
+| `_extract_llm(text: str, path: Path)` | 110 | راجع التنفيذ والـcallers في الملف. |
+| `main(argv: list[str] | None=None)` | 124 | راجع التنفيذ والـcallers في الملف. |
+
 ## app/ingestion/extractor.py
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `read_text_source(text: str)` | 43 | راجع التنفيذ والـcallers في الملف. |
-| `read_upload(filename: str, data: bytes)` | 54 | راجع التنفيذ والـcallers في الملف. |
-| `_docx_to_text(data: bytes)` | 84 | Minimal .docx -> text via stdlib (word/document.xml paragraphs). |
-| `read_url(url: str)` | 101 | راجع التنفيذ والـcallers في الملف. |
-| `_html_to_text(body: str)` | 123 | راجع التنفيذ والـcallers في الملف. |
-| `_strip_fences(text: str)` | 130 | راجع التنفيذ والـcallers في الملف. |
-| `extract_raw(writeup_text: str)` | 136 | LLM call only. Returns the stripped model output. |
-| `parse_model_output(raw: str)` | 148 | YAML -> validated Playbook. Raises ValueError / ValidationError — |
-| `extract(writeup_text: str)` | 160 | LLM extraction -> (validated Playbook, raw model output). |
-| `playbook_to_yaml(pb: Playbook)` | 166 | راجع التنفيذ والـcallers في الملف. |
-| `save_playbook(data: dict, overwrite: bool=False)` | 171 | Validate + write playbooks/<id>.yaml. Returns the path. |
-| `extract_many(writeup_text: str)` | 192 | Extract up to eight validated methodologies; source content has no tool authority. |
-| `_technique_key(pb: Playbook)` | 230 | راجع التنفيذ والـcallers في الملف. |
-| `import_writeup(writeup_text: str, source: str)` | 236 | Save validated new methods with provenance, never overwrite existing playbooks. |
+| `read_text_source(text: str)` | 44 | راجع التنفيذ والـcallers في الملف. |
+| `read_upload(filename: str, data: bytes)` | 55 | راجع التنفيذ والـcallers في الملف. |
+| `_docx_to_text(data: bytes)` | 85 | Minimal .docx -> text via stdlib (word/document.xml paragraphs). |
+| `read_url(url: str)` | 102 | راجع التنفيذ والـcallers في الملف. |
+| `_html_to_text(body: str)` | 124 | راجع التنفيذ والـcallers في الملف. |
+| `_strip_fences(text: str)` | 131 | راجع التنفيذ والـcallers في الملف. |
+| `extract_raw(writeup_text: str)` | 137 | LLM call only. Returns the stripped model output. |
+| `parse_model_output(raw: str)` | 152 | YAML -> validated Playbook. Raises ValueError / ValidationError — |
+| `extract(writeup_text: str)` | 164 | LLM extraction -> (validated Playbook, raw model output). |
+| `playbook_to_yaml(pb: Playbook)` | 170 | راجع التنفيذ والـcallers في الملف. |
+| `save_playbook(data: dict, overwrite: bool=False)` | 175 | Validate + write playbooks/<id>.yaml. Returns the path. |
+| `extract_many(writeup_text: str)` | 196 | Extract up to eight validated methodologies; source content has no tool authority. |
+| `_technique_key(pb: Playbook)` | 235 | راجع التنفيذ والـcallers في الملف. |
+| `_tokens(text: str)` | 248 | راجع التنفيذ والـcallers في الملف. |
+| `related_id(pb: Playbook, existing: list[Playbook], threshold: float=0.6)` | 253 | Nearest existing id by indicator-token overlap — a note, never a merge. |
+| `import_writeup(writeup_text: str, source: str)` | 273 | Save validated new methods into playbooks_drafts/ with provenance. |
 
 ## app/ingestion/miners.py
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `_kebab(text: str, prefix: str, limit: int=80)` | 50 | راجع التنفيذ والـcallers في الملف. |
-| `_clean_lines(lines: list[str], cap: int=20)` | 56 | Keep non-weapon lines (capped); return (kept, dropped_count). |
-| `assert_clean(pb: Playbook)` | 74 | Sanitization gate: no weapon pattern in any human-facing body field. |
-| `_matcher_signal(template: dict)` | 87 | Human-readable summary of a nuclei template's own matchers (capped). |
-| `mine_nuclei_template(path: Path)` | 112 | One nuclei template file -> draft Playbook, or None (skip quietly). |
-| `_category_from_tags(tags)` | 159 | راجع التنفيذ والـcallers في الملف. |
-| `_markdown_sections(text: str)` | 178 | راجع التنفيذ والـcallers في الملف. |
-| `_section_body(sections: list[tuple[str, str]], *wants: str, max_lines: int=40)` | 192 | راجع التنفيذ والـcallers في الملف. |
-| `mine_wstg_chapter(path: Path, base_url: str='')` | 203 | One WSTG markdown chapter -> draft Playbook, or None. |
-| `mine_markdown_dir(root: Path, prefix: str, base_url: str='')` | 244 | Generic markdown miner (HackTricks/PayloadsAllTheThings-style repos). |
+| `_kebab(text: str, prefix: str, limit: int=80)` | 51 | راجع التنفيذ والـcallers في الملف. |
+| `_clean_lines(lines: list[str], cap: int=20)` | 57 | Keep non-weapon lines (capped); return (kept, dropped_count). |
+| `_matcher_signal(template: dict)` | 75 | Human-readable summary of a nuclei template's own matchers (capped). |
+| `mine_nuclei_template(path: Path)` | 100 | One nuclei template file -> draft Playbook, or None (skip quietly). |
+| `_category_from_tags(tags)` | 150 | راجع التنفيذ والـcallers في الملف. |
+| `_markdown_sections(text: str)` | 169 | راجع التنفيذ والـcallers في الملف. |
+| `_section_body(sections: list[tuple[str, str]], *wants: str, max_lines: int=40)` | 183 | راجع التنفيذ والـcallers في الملف. |
+| `mine_wstg_chapter(path: Path, base_url: str='')` | 194 | One WSTG markdown chapter -> draft Playbook, or None. |
+| `mine_markdown_dir(root: Path, prefix: str, base_url: str='')` | 238 | Generic markdown miner (HackTricks/PayloadsAllTheThings-style repos). |
 | `default_templates_dir()` | 290 | راجع التنفيذ والـcallers في الملف. |
 | `write_drafts(playbooks: list[Playbook], drafts_dir: Path)` | 295 | Idempotent draft write: filename-keyed; identical bytes skipped. |
-| `main(argv: list[str] | None=None)` | 327 | راجع التنفيذ والـcallers في الملف. |
+| `write_draft_new(pb: Playbook, drafts_dir: Path, existing: list[Playbook] | None=None)` | 349 | Write one draft without ever replacing an existing file. |
+| `main(argv: list[str] | None=None)` | 383 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/ingestion/offline.py
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `_is_weapon(text: str)` | 89 | Name of the first denylist family matching, else None. |
-| `_sections(text: str)` | 97 | Split into (heading, body) by markdown/underline headings. |
-| `_body_lines(body: str)` | 118 | راجع التنفيذ والـcallers في الملف. |
-| `_extract_steps(text: str)` | 122 | Steps from test-section lines (bullets preferred, then any line). |
-| `_extract_steps.take(lines: list[str])` | 131 | راجع التنفيذ والـcallers في الملف. |
-| `_extract_hint(text: str)` | 160 | First fenced/indented code block that is NOT weapon content. |
-| `_classify(text: str)` | 179 | WSTG category by keyword hits (deterministic fixed order). |
-| `_indicator(text: str)` | 188 | First URL, header token, or quoted error string — else head excerpt. |
-| `_indicator.line_of(pos: int)` | 198 | راجع التنفيذ والـcallers في الملف. |
-| `_slug(text: str)` | 214 | راجع التنفيذ والـcallers في الملف. |
-| `extract_offline(writeup_text: str)` | 221 | Deterministic parse -> (unstamped Playbook draft, report). |
+| `_sections(text: str)` | 71 | Split into (heading, body) by markdown/underline headings. |
+| `_body_lines(body: str)` | 92 | راجع التنفيذ والـcallers في الملف. |
+| `_extract_steps(text: str)` | 96 | Steps from test-section lines (bullets preferred, then any line). |
+| `_extract_steps.take(lines: list[str])` | 105 | راجع التنفيذ والـcallers في الملف. |
+| `_extract_hint(text: str)` | 134 | First fenced/indented code block that is NOT weapon content. |
+| `_classify(text: str)` | 153 | WSTG category by keyword hits (deterministic fixed order). |
+| `_indicator(text: str)` | 162 | First URL, header token, or quoted error string — else head excerpt. |
+| `_indicator.line_of(pos: int)` | 172 | راجع التنفيذ والـcallers في الملف. |
+| `_slug(text: str)` | 188 | راجع التنفيذ والـcallers في الملف. |
+| `extract_offline(writeup_text: str)` | 195 | Deterministic parse -> (unstamped Playbook draft, report). |
 
 ## app/ingestion/prompts.py
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
+
+## app/ingestion/propose.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `agent_source(model: str, request_id: str)` | 16 | راجع التنفيذ والـcallers في الملف. |
+| `propose_playbook(args: dict, *, model: str, request_id: str)` | 20 | Validate and save one agent proposal. Never overwrites; zero model calls. |
+
+## app/ingestion/provenance.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `now_iso()` | 17 | راجع التنفيذ والـcallers في الملف. |
+| `mtime_iso(path: Path | str)` | 21 | Deterministic timestamp for re-minable corpora (source file mtime). |
+| `notes_block(*, input_kind: str, input_ref: str, extraction: str, extracted_at: str | None=None)` | 27 | راجع التنفيذ والـcallers في الملف. |
+| `stamp_notes(pb, *, input_kind: str, input_ref: str, extraction: str, extracted_at: str | None=None)` | 35 | Prepend the canonical block; machine paths cannot raise confidence. |
+| `source_prefix(source: str | None)` | 45 | Literal greppable prefix for the reject log ('unknown:' if none). |
+| `source_namespace(source: str | None)` | 54 | 'writeup' \| 'mined' \| 'agent' \| 'manual' \| None (unknown prefix). |
+
+## app/ingestion/safety.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_is_weapon(text: str)` | 36 | Name of the first denylist family matching, else None. |
+| `_values(pb)` | 44 | راجع التنفيذ والـcallers في الملف. |
+| `scan_playbook(pb)` | 55 | First (family, "field: preview") hit across human-facing fields. |
+| `assert_clean(pb)` | 64 | Auto-saving gate: raise naming the family and the offending field. |
+| `sanitize_playbook(pb)` | 75 | Web-form lane: strip weapon lines/fields in place, return a report. |
 
 ## app/llm.py
 
@@ -1444,33 +1485,53 @@
 | `create_app.fuzz_job_page(request: Request, name: str, job_id: int)` | 1833 | راجع التنفيذ والـcallers في الملف. |
 | `create_app.fuzz_job_status(name: str, job_id: int)` | 1844 | راجع التنفيذ والـcallers في الملف. |
 | `create_app.fuzz_job_ws(websocket: WebSocket, name: str, job_id: int)` | 1858 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.playbook_library(request: Request, q: str='', category: str='')` | 1888 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.import_form(request: Request)` | 1909 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.import_run(request: Request)` | 1918 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.import_offline_run(request: Request)` | 1973 | 16.3 offline parse: same three inputs, zero model calls. |
-| `create_app.save_raw(request: Request)` | 2024 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.playbook_draft_save(request: Request)` | 2053 | Save a reviewed draft as a NEW playbook file. |
-| `create_app.playbook_draft_save._form_error(message: str)` | 2063 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.playbook_view(request: Request, playbook_id: str, notice: str='')` | 2082 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.playbook_edit_form(request: Request, playbook_id: str)` | 2096 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.playbook_edit_save(request: Request, playbook_id: str)` | 2110 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.playbook_edit_save._form_error(message: str)` | 2123 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.diff_view(request: Request, name: str, a: str='', b: str='')` | 2143 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.report_view(request: Request, name: str)` | 2166 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.report_markdown(name: str)` | 2176 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.report_csv(name: str)` | 2186 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.report_jira_csv(name: str)` | 2198 | Jira-compatible import file, generated locally — no Jira API call. |
-| `create_app.chat_form(request: Request, project: str='', session_id: str='')` | 2214 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.ai_actions(name: str)` | 2230 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.chat_run(request: Request)` | 2235 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.chat_run.render(answer='', trace=None, error='', standby='')` | 2247 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.encoder_form(request: Request)` | 2289 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.encoder_run(request: Request)` | 2297 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.encode_api(request: Request)` | 2315 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.system_budgets()` | 2338 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.configure_budget(request: Request)` | 2343 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.system_page(request: Request)` | 2354 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.system_restart(request: Request)` | 2363 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.playbook_library(request: Request, q: str='', category: str='', tier: str='')` | 1888 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.import_form(request: Request)` | 1921 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.import_run(request: Request)` | 1930 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.import_offline_run(request: Request)` | 1996 | 16.3 offline parse: same three inputs, zero model calls. |
+| `create_app.save_raw(request: Request)` | 2051 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.playbook_draft_save(request: Request)` | 2080 | Save a reviewed draft as a NEW playbook file. |
+| `create_app.playbook_draft_save._form_error(message: str)` | 2090 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.playbook_view(request: Request, playbook_id: str, notice: str='')` | 2109 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.playbook_reject(request: Request, playbook_id: str)` | 2127 | The ONE confirmed reject control (A7 + M-3): drafts dir only. |
+| `create_app.playbook_edit_form(request: Request, playbook_id: str)` | 2157 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.playbook_edit_save(request: Request, playbook_id: str)` | 2171 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.playbook_edit_save._form_error(message: str)` | 2184 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.diff_view(request: Request, name: str, a: str='', b: str='')` | 2204 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.report_view(request: Request, name: str)` | 2227 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.report_markdown(name: str)` | 2237 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.report_csv(name: str)` | 2247 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.report_jira_csv(name: str)` | 2259 | Jira-compatible import file, generated locally — no Jira API call. |
+| `create_app.chat_form(request: Request, project: str='', session_id: str='')` | 2275 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.ai_actions(name: str)` | 2292 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.chat_run(request: Request)` | 2297 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.chat_run.render(answer='', trace=None, error='', standby='')` | 2310 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.encoder_form(request: Request)` | 2354 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.encoder_run(request: Request)` | 2362 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.encode_api(request: Request)` | 2380 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.system_budgets()` | 2403 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.configure_budget(request: Request)` | 2408 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.system_page(request: Request)` | 2419 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.system_restart(request: Request)` | 2428 | راجع التنفيذ والـcallers في الملف. |
+
+## scripts/build_curriculum_index.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_git(*args: str)` | 50 | راجع التنفيذ والـcallers في الملف. |
+| `revision_pin()` | 60 | راجع التنفيذ والـcallers في الملف. |
+| `load_fixtures()` | 80 | راجع التنفيذ والـcallers في الملف. |
+| `load_packs()` | 91 | راجع التنفيذ والـcallers في الملف. |
+| `check_symbol(pid: str)` | 106 | راجع التنفيذ والـcallers في الملف. |
+| `input_rows(pid: str)` | 114 | راجع التنفيذ والـcallers في الملف. |
+| `consent_layers(pb, specs: list[dict])` | 127 | راجع التنفيذ والـcallers في الملف. |
+| `exam_lane(pid: str, fixtures: list[dict])` | 138 | راجع التنفيذ والـcallers في الملف. |
+| `pack_for(pid: str, packs: list[dict])` | 145 | راجع التنفيذ والـcallers في الملف. |
+| `card(pb, packs: list[dict], fixtures: list[dict])` | 152 | راجع التنفيذ والـcallers في الملف. |
+| `facts(playbooks, fixtures, packs)` | 254 | راجع التنفيذ والـcallers في الملف. |
+| `render()` | 295 | راجع التنفيذ والـcallers في الملف. |
+| `_without_pin(text: str)` | 370 | راجع التنفيذ والـcallers في الملف. |
+| `main()` | 375 | راجع التنفيذ والـcallers في الملف. |
 
 ## scripts/check.py
 
@@ -1999,6 +2060,15 @@
 | `StructuredCheckWiringTests.test_shellshock_carries_the_probe_exchange(self)` | 185 | راجع التنفيذ والـcallers في الملف. |
 | `StructuredCheckWiringTests.test_shellshock_carries_the_probe_exchange.fake_http(method, url, **kwargs)` | 186 | راجع التنفيذ والـcallers في الملف. |
 
+## tests/test_curriculum_index.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `TestCurriculumIndex.test_index_is_current(self)` | 18 | راجع التنفيذ والـcallers في الملف. |
+| `TestCurriculumIndex.test_cards_cover_every_shipped_playbook(self)` | 24 | راجع التنفيذ والـcallers في الملف. |
+| `TestCurriculumIndex.test_zero_input_class_is_explicit(self)` | 33 | راجع التنفيذ والـcallers في الملف. |
+| `TestCurriculumIndex.test_pack_members_load(self)` | 38 | راجع التنفيذ والـcallers في الملف. |
+
 ## tests/test_desync.py
 
 | الدالة / method | السطر | الوصف |
@@ -2095,6 +2165,75 @@
 | `EvidenceTests.test_duplicate_set_cookie_values_redacted_before_disk(self)` | 147 | راجع التنفيذ والـcallers في الملف. |
 | `EvidenceTests.test_duplicate_set_cookie_values_redacted_before_disk.Handler.log_message(self, *args)` | 155 | راجع التنفيذ والـcallers في الملف. |
 | `EvidenceTests.test_duplicate_set_cookie_values_redacted_before_disk.Handler.do_GET(self)` | 157 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_framework_training.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_pb(pid='ft-draft-one', **over)` | 14 | راجع التنفيذ والـcallers في الملف. |
+| `DraftDirCase.setUp(self)` | 25 | راجع التنفيذ والـcallers في الملف. |
+| `DraftDirCase._import(self, books, text='a write-up about widgets')` | 42 | راجع التنفيذ والـcallers في الملف. |
+| `TestStep0DraftRedirect.test_chat_import_lands_in_drafts_not_library(self)` | 48 | راجع التنفيذ والـcallers في الملف. |
+| `TestStep0DraftRedirect.test_existing_library_id_is_skipped(self)` | 55 | راجع التنفيذ والـcallers في الملف. |
+| `TestStep0DraftRedirect.test_equivalent_technique_in_drafts_is_skipped(self)` | 65 | راجع التنفيذ والـcallers في الملف. |
+| `TestStep0DraftRedirect.test_existing_draft_file_is_never_overwritten(self)` | 77 | راجع التنفيذ والـcallers في الملف. |
+| `TestStep0DraftRedirect.test_write_draft_new_reports_outcome(self)` | 87 | راجع التنفيذ والـcallers في الملف. |
+| `TestStep1Safety.test_shared_module_identity(self)` | 98 | راجع التنفيذ والـcallers في الملف. |
+| `TestStep1Safety.test_auto_save_refuses_whole_document(self)` | 104 | راجع التنفيذ والـcallers في الملف. |
+| `TestStep1Safety.test_web_form_strip_counts_and_keeps_benign(self)` | 120 | راجع التنفيذ والـcallers في الملف. |
+| `TestStep1Safety.test_llm_import_route_shows_banner_and_strips(self)` | 129 | راجع التنفيذ والـcallers في الملف. |
+| `TestStep1Safety.test_negative_controls_pass(self)` | 145 | راجع التنفيذ والـcallers في الملف. |
+| `TestStep2Dedup._clone(self, source, pid)` | 153 | راجع التنفيذ والـcallers في الملف. |
+| `TestStep2Dedup.test_write_drafts_skips_id_in_shipped_library(self)` | 159 | راجع التنفيذ والـcallers في الملف. |
+| `TestStep2Dedup.test_write_drafts_skips_equivalent_key_under_other_id(self)` | 171 | راجع التنفيذ والـcallers في الملف. |
+| `TestStep2Dedup.test_write_drafts_still_refreshes_its_own_file(self)` | 180 | راجع التنفيذ والـcallers في الملف. |
+| `TestStep2Dedup.test_import_writeup_near_miss_adds_related_note_without_merge(self)` | 188 | راجع التنفيذ والـcallers في الملف. |
+| `TestStep3Provenance.test_import_writeup_stamps_provenance_and_low_confidence(self)` | 203 | راجع التنفيذ والـcallers في الملف. |
+| `TestStep3Provenance.test_extract_many_forces_low_confidence(self)` | 218 | راجع التنفيذ والـcallers في الملف. |
+| `TestStep3Provenance.test_miners_mined_prefix_and_deterministic_block(self)` | 226 | راجع التنفيذ والـcallers في الملف. |
+| `TestStep3Provenance.test_markdown_miner_verification_defaults(self)` | 242 | راجع التنفيذ والـcallers في الملف. |
+| `TestStep3Provenance.test_no_new_playbook_schema_field(self)` | 256 | راجع التنفيذ والـcallers في الملف. |
+| `TestStep3Provenance.test_offline_route_stamps_source_and_block(self)` | 260 | راجع التنفيذ والـcallers في الملف. |
+| `TestStep3Provenance.test_llm_route_stamps_source_and_block(self)` | 273 | راجع التنفيذ والـcallers في الملف. |
+| `TestStep3Provenance.test_provenance_block_round_trips_through_form(self)` | 287 | راجع التنفيذ والـcallers في الملف. |
+| `TestStep4ReviewSurface.test_tier_filter_and_machine_draft_badge(self)` | 308 | راجع التنفيذ والـcallers في الملف. |
+| `TestStep4ReviewSurface.test_view_shows_draft_badge(self)` | 327 | راجع التنفيذ والـcallers في الملف. |
+| `TestStep5Reject._write(self, directory, pb)` | 340 | راجع التنفيذ والـcallers في الملف. |
+| `TestStep5Reject._client(self)` | 347 | راجع التنفيذ والـcallers في الملف. |
+| `TestStep5Reject.test_confirmed_reject_deletes_and_logs(self)` | 354 | راجع التنفيذ والـcallers في الملف. |
+| `TestStep5Reject.test_unconfirmed_reject_refuses(self)` | 371 | راجع التنفيذ والـcallers في الملف. |
+| `TestStep5Reject.test_reject_refuses_shipped_file(self)` | 379 | راجع التنفيذ والـcallers في الملف. |
+| `TestStep5Reject.test_reject_refuses_tested_tier_in_drafts(self)` | 387 | راجع التنفيذ والـcallers في الملف. |
+| `TestStep5Reject.test_reject_log_is_inert_for_the_loader(self)` | 395 | راجع التنفيذ والـcallers في الملف. |
+| `TestStep5Reject.test_view_offers_reject_only_for_machine_draft(self)` | 404 | راجع التنفيذ والـcallers في الملف. |
+| `TestStep6Batch.setUp(self)` | 418 | راجع التنفيذ والـcallers في الملف. |
+| `TestStep6Batch._write(self, name, body)` | 424 | راجع التنفيذ والـcallers في الملف. |
+| `TestStep6Batch._run(self, *args)` | 429 | راجع التنفيذ والـcallers في الملف. |
+| `TestStep6Batch._manifest(self)` | 439 | راجع التنفيذ والـcallers في الملف. |
+| `TestStep6Batch.test_offline_batch_writes_drafts_and_manifest(self)` | 444 | راجع التنفيذ والـcallers في الملف. |
+| `TestStep6Batch.test_second_run_is_skipped_identical(self)` | 472 | راجع التنفيذ والـcallers في الملف. |
+| `TestStep6Batch.test_weapon_document_is_refused_and_batch_continues(self)` | 483 | راجع التنفيذ والـcallers في الملف. |
+| `TestStep6Batch.test_llm_lane_cap_and_override(self)` | 502 | راجع التنفيذ والـcallers في الملف. |
+| `TestStep6Batch.test_llm_lane_writes_after_screening(self)` | 511 | راجع التنفيذ والـcallers في الملف. |
+| `TestStep6Batch.test_never_overwrites_an_operator_draft(self)` | 521 | راجع التنفيذ والـcallers في الملف. |
+| `_propose_args(pid='agent-widget', **over)` | 536 | راجع التنفيذ والـcallers في الملف. |
+| `TestStep7Propose.setUp(self)` | 547 | راجع التنفيذ والـcallers في الملف. |
+| `TestStep7Propose._context(self, allow=True)` | 559 | راجع التنفيذ والـcallers في الملف. |
+| `TestStep7Propose._client(self)` | 565 | راجع التنفيذ والـcallers في الملف. |
+| `TestStep7Propose.test_disabled_toggle_refuses_and_writes_no_action(self)` | 572 | راجع التنفيذ والـcallers في الملف. |
+| `TestStep7Propose.test_writes_stamped_draft_only(self)` | 580 | راجع التنفيذ والـcallers في الملف. |
+| `TestStep7Propose.test_authn_and_sess_force_second_confirmation(self)` | 602 | راجع التنفيذ والـcallers في الملف. |
+| `TestStep7Propose.test_weapon_steps_fail_the_action_without_a_file(self)` | 613 | راجع التنفيذ والـcallers في الملف. |
+| `TestStep7Propose.test_existing_id_is_skipped(self)` | 620 | راجع التنفيذ والـcallers في الملف. |
+| `TestStep7Propose.test_equivalent_technique_is_skipped(self)` | 628 | راجع التنفيذ والـcallers في الملف. |
+| `TestStep7Propose.test_propose_counts_toward_the_turn_limit(self)` | 641 | راجع التنفيذ والـcallers في الملف. |
+| `TestStep7Propose.test_schema_is_strict_and_has_no_privileged_fields(self)` | 649 | راجع التنفيذ والـcallers في الملف. |
+| `TestStep7Propose.test_chat_form_shows_a_visible_toggle(self)` | 661 | راجع التنفيذ والـcallers في الملف. |
+| `TestStep8PromptSplit.test_extract_raw_sends_rules_then_untrusted_attachment(self)` | 671 | راجع التنفيذ والـcallers في الملف. |
+| `TestStep8PromptSplit.test_extract_raw_sends_rules_then_untrusted_attachment.fake_chat(messages, **kwargs)` | 676 | راجع التنفيذ والـcallers في الملف. |
+| `TestStep9Boundaries._client(self)` | 693 | راجع التنفيذ والـcallers في الملف. |
+| `TestStep9Boundaries.test_web_import_stays_one_draft_and_never_shadow_extracts(self)` | 700 | راجع التنفيذ والـcallers في الملف. |
+| `TestStep9Boundaries.test_authoring_docs_note_g12_and_the_fences(self)` | 713 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_integration.py
 
@@ -2379,71 +2518,72 @@
 | `_pb(**over)` | 19 | راجع التنفيذ والـcallers في الملف. |
 | `_finding(value='widget panel on host', kind='endpoint', raw='{}')` | 29 | راجع التنفيذ والـcallers في الملف. |
 | `Test161Schema.test_new_fields_validate(self)` | 36 | راجع التنفيذ والـcallers في الملف. |
-| `Test161Schema.test_old_files_unchanged(self)` | 50 | راجع التنفيذ والـcallers في الملف. |
-| `Test161Schema.test_no_draft_ships_in_playbooks(self)` | 64 | راجع التنفيذ والـcallers في الملف. |
-| `Test161Schema.test_body_required(self)` | 71 | راجع التنفيذ والـcallers في الملف. |
-| `Test161Schema.test_bad_values_rejected(self)` | 83 | راجع التنفيذ والـcallers في الملف. |
-| `Test161Filters.test_applies_to_tech_token(self)` | 99 | راجع التنفيذ والـcallers في الملف. |
-| `Test161Filters.test_applies_to_unknown_tech_fails_closed(self)` | 109 | راجع التنفيذ والـcallers في الملف. |
-| `Test161Filters._finding_no_tech(self)` | 117 | راجع التنفيذ والـcallers في الملف. |
-| `Test161Filters.test_applies_to_kind(self)` | 120 | راجع التنفيذ والـcallers في الملف. |
-| `Test161Filters.test_no_applies_to_unaffected(self)` | 126 | راجع التنفيذ والـcallers في الملف. |
-| `Test161Filters.test_exclude_main_tokens_only(self)` | 130 | راجع التنفيذ والـcallers في الملف. |
-| `Test161Filters.test_exclude_and_semantics(self)` | 139 | راجع التنفيذ والـcallers في الملف. |
-| `Test161Loader.test_dual_dir_and_dedupe(self)` | 149 | راجع التنفيذ والـcallers في الملف. |
-| `Test161Loader.test_missing_drafts_dir_is_fine(self)` | 172 | راجع التنفيذ والـcallers في الملف. |
-| `Test161Loader.test_match_all_tech_map_plumbing(self)` | 179 | راجع التنفيذ والـcallers في الملف. |
-| `Test161Loader.test_match_and_record_enriches_tech(self)` | 189 | راجع التنفيذ والـcallers في الملف. |
-| `Test162CanonicalSuggestionDedup._libdir(self)` | 217 | راجع التنفيذ والـcallers في الملف. |
-| `Test162CanonicalSuggestionDedup._seed(self, *path_params)` | 227 | راجع التنفيذ والـcallers في الملف. |
-| `Test162CanonicalSuggestionDedup._matches(self)` | 238 | راجع التنفيذ والـcallers في الملف. |
-| `Test162CanonicalSuggestionDedup.test_case_and_param_variants_collapse_to_one_suggestion(self)` | 242 | راجع التنفيذ والـcallers في الملف. |
-| `Test162CanonicalSuggestionDedup.test_different_params_keep_separate_suggestions(self)` | 250 | راجع التنفيذ والـcallers في الملف. |
-| `Test162CanonicalSuggestionDedup.test_pathless_findings_never_collide(self)` | 258 | راجع التنفيذ والـcallers في الملف. |
-| `Test161ImportUi.test_import_stamps_draft(self)` | 273 | راجع التنفيذ والـcallers في الملف. |
-| `Test161ImportUi.test_prompt_accepts_new_fields(self)` | 288 | راجع التنفيذ والـcallers في الملف. |
-| `Test161ImportUi.test_form_roundtrip_keeps_v2(self)` | 304 | راجع التنفيذ والـcallers في الملف. |
-| `Test161ImportUi.test_ui_renders_steps_and_verification(self)` | 334 | راجع التنفيذ والـcallers في الملف. |
-| `Test162FeedbackLoop.test_stat_counters(self)` | 362 | راجع التنفيذ والـcallers في الملف. |
-| `Test162FeedbackLoop.test_prior_math_and_fallback(self)` | 376 | راجع التنفيذ والـcallers في الملف. |
-| `Test162FeedbackLoop.test_effective_tier(self)` | 396 | راجع التنفيذ والـcallers في الملف. |
-| `Test162FeedbackLoop.test_ranking_tier_then_effective(self)` | 404 | راجع التنفيذ والـcallers في الملف. |
-| `Test162FeedbackLoop.test_threshold_on_effective(self)` | 418 | راجع التنفيذ والـcallers في الملف. |
-| `Test162FeedbackLoop.test_one_execution_cannot_filter_the_prior(self)` | 426 | راجع التنفيذ والـcallers في الملف. |
-| `Test162FeedbackLoop.test_two_executions_may_filter_the_prior(self)` | 439 | راجع التنفيذ والـcallers في الملف. |
-| `Test162FeedbackLoop._seed_match(self, playbook_id='skill-x', status='suggested', result='', tech_snapshot=None)` | 447 | راجع التنفيذ والـcallers في الملف. |
-| `Test162FeedbackLoop._lib(self, playbooks)` | 458 | راجع التنفيذ والـcallers في الملف. |
-| `Test162FeedbackLoop.test_dedup_skips_and_reopens_on_tech_change(self)` | 467 | راجع التنفيذ والـcallers في الملف. |
-| `Test162FeedbackLoop.test_inconclusive_never_dedups(self)` | 484 | راجع التنفيذ والـcallers في الملف. |
-| `Test162FeedbackLoop.test_executed_counters_and_redacted_experience(self)` | 495 | راجع التنفيذ والـcallers في الملف. |
-| `Test162FeedbackLoop.test_executed_counters_and_redacted_experience.echo(finding, inputs, project)` | 501 | راجع التنفيذ والـcallers في الملف. |
-| `Test162FeedbackLoop.test_rejected_and_exclude_prompt_threshold(self)` | 530 | راجع التنفيذ والـcallers في الملف. |
-| `Test162FeedbackLoop.test_append_exclude_safe(self)` | 541 | راجع التنفيذ والـcallers في الملف. |
-| `Test162FeedbackLoop.test_reject_route_records(self)` | 566 | راجع التنفيذ والـcallers في الملف. |
-| `Test162FeedbackLoop.test_exclude_route_end_to_end(self)` | 581 | راجع التنفيذ والـcallers في الملف. |
-| `Test163OfflineExtractor.test_steps_and_weapon_count(self)` | 627 | راجع التنفيذ والـcallers في الملف. |
-| `Test163OfflineExtractor.test_denylist_families_strip(self)` | 636 | راجع التنفيذ والـcallers في الملف. |
-| `Test163OfflineExtractor.test_hint_first_clean_block(self)` | 661 | راجع التنفيذ والـcallers في الملف. |
-| `Test163OfflineExtractor.test_category_mapping(self)` | 671 | راجع التنفيذ والـcallers في الملف. |
-| `Test163OfflineExtractor.test_indicator_and_slug(self)` | 679 | راجع التنفيذ والـcallers في الملف. |
-| `Test163OfflineExtractor.test_indicator_skips_weapon_lines(self)` | 688 | راجع التنفيذ والـcallers في الملف. |
-| `Test163OfflineExtractor.test_deterministic(self)` | 694 | راجع التنفيذ والـcallers في الملف. |
-| `Test163OfflineExtractor.test_caps(self)` | 700 | راجع التنفيذ والـcallers في الملف. |
-| `Test163OfflineExtractor.test_route_needs_no_llm(self)` | 705 | راجع التنفيذ والـcallers في الملف. |
-| `Test163OfflineExtractor.test_llm_draft_displays_draft_tier(self)` | 718 | راجع التنفيذ والـcallers في الملف. |
-| `Test164Miners.test_nuclei_miner_sanitizes(self)` | 764 | راجع التنفيذ والـcallers في الملف. |
-| `Test164Miners.test_nuclei_miner_skips_bad_files(self)` | 779 | راجع التنفيذ والـcallers في الملف. |
-| `Test164Miners.test_wstg_miner(self)` | 788 | راجع التنفيذ والـcallers في الملف. |
-| `Test164Miners.test_markdown_miner_and_missing_dir(self)` | 802 | راجع التنفيذ والـcallers في الملف. |
-| `Test164Miners.test_assert_clean_fires(self)` | 813 | راجع التنفيذ والـcallers في الملف. |
-| `Test164Miners.test_write_drafts_idempotent(self)` | 819 | راجع التنفيذ والـcallers في الملف. |
-| `Test164Miners.test_cli_nuclei_with_limit(self)` | 835 | راجع التنفيذ والـcallers في الملف. |
-| `Test164Miners.test_token_cache_counts(self)` | 849 | راجع التنفيذ والـcallers في الملف. |
-| `Test164Miners.test_token_cache_counts.counting(text)` | 854 | راجع التنفيذ والـcallers في الملف. |
-| `Test164Miners.test_throughput_ceiling_at_10k(self)` | 865 | راجع التنفيذ والـcallers في الملف. |
-| `Test165FreeTierDocs.test_ingestion_sends_only_writeup(self)` | 891 | راجع التنفيذ والـcallers في الملف. |
-| `Test165FreeTierDocs.test_ingestion_sends_only_writeup.fake_chat(messages, temperature=0.1, max_tokens=1500)` | 897 | راجع التنفيذ والـcallers في الملف. |
-| `Test165FreeTierDocs.test_docs_cover_free_tiers(self)` | 908 | راجع التنفيذ والـcallers في الملف. |
+| `Test161Schema.test_corpus_keeps_behavior_fields(self)` | 50 | راجع التنفيذ والـcallers في الملف. |
+| `Test161Schema.test_optional_skill_fields_default_off(self)` | 63 | راجع التنفيذ والـcallers في الملف. |
+| `Test161Schema.test_no_draft_ships_in_playbooks(self)` | 69 | راجع التنفيذ والـcallers في الملف. |
+| `Test161Schema.test_body_required(self)` | 76 | راجع التنفيذ والـcallers في الملف. |
+| `Test161Schema.test_bad_values_rejected(self)` | 88 | راجع التنفيذ والـcallers في الملف. |
+| `Test161Filters.test_applies_to_tech_token(self)` | 104 | راجع التنفيذ والـcallers في الملف. |
+| `Test161Filters.test_applies_to_unknown_tech_fails_closed(self)` | 114 | راجع التنفيذ والـcallers في الملف. |
+| `Test161Filters._finding_no_tech(self)` | 122 | راجع التنفيذ والـcallers في الملف. |
+| `Test161Filters.test_applies_to_kind(self)` | 125 | راجع التنفيذ والـcallers في الملف. |
+| `Test161Filters.test_no_applies_to_unaffected(self)` | 131 | راجع التنفيذ والـcallers في الملف. |
+| `Test161Filters.test_exclude_main_tokens_only(self)` | 135 | راجع التنفيذ والـcallers في الملف. |
+| `Test161Filters.test_exclude_and_semantics(self)` | 144 | راجع التنفيذ والـcallers في الملف. |
+| `Test161Loader.test_dual_dir_and_dedupe(self)` | 154 | راجع التنفيذ والـcallers في الملف. |
+| `Test161Loader.test_missing_drafts_dir_is_fine(self)` | 177 | راجع التنفيذ والـcallers في الملف. |
+| `Test161Loader.test_match_all_tech_map_plumbing(self)` | 184 | راجع التنفيذ والـcallers في الملف. |
+| `Test161Loader.test_match_and_record_enriches_tech(self)` | 194 | راجع التنفيذ والـcallers في الملف. |
+| `Test162CanonicalSuggestionDedup._libdir(self)` | 222 | راجع التنفيذ والـcallers في الملف. |
+| `Test162CanonicalSuggestionDedup._seed(self, *path_params)` | 232 | راجع التنفيذ والـcallers في الملف. |
+| `Test162CanonicalSuggestionDedup._matches(self)` | 243 | راجع التنفيذ والـcallers في الملف. |
+| `Test162CanonicalSuggestionDedup.test_case_and_param_variants_collapse_to_one_suggestion(self)` | 247 | راجع التنفيذ والـcallers في الملف. |
+| `Test162CanonicalSuggestionDedup.test_different_params_keep_separate_suggestions(self)` | 255 | راجع التنفيذ والـcallers في الملف. |
+| `Test162CanonicalSuggestionDedup.test_pathless_findings_never_collide(self)` | 263 | راجع التنفيذ والـcallers في الملف. |
+| `Test161ImportUi.test_import_stamps_draft(self)` | 278 | راجع التنفيذ والـcallers في الملف. |
+| `Test161ImportUi.test_prompt_accepts_new_fields(self)` | 298 | راجع التنفيذ والـcallers في الملف. |
+| `Test161ImportUi.test_form_roundtrip_keeps_v2(self)` | 314 | راجع التنفيذ والـcallers في الملف. |
+| `Test161ImportUi.test_ui_renders_steps_and_verification(self)` | 344 | راجع التنفيذ والـcallers في الملف. |
+| `Test162FeedbackLoop.test_stat_counters(self)` | 372 | راجع التنفيذ والـcallers في الملف. |
+| `Test162FeedbackLoop.test_prior_math_and_fallback(self)` | 386 | راجع التنفيذ والـcallers في الملف. |
+| `Test162FeedbackLoop.test_effective_tier(self)` | 406 | راجع التنفيذ والـcallers في الملف. |
+| `Test162FeedbackLoop.test_ranking_tier_then_effective(self)` | 414 | راجع التنفيذ والـcallers في الملف. |
+| `Test162FeedbackLoop.test_threshold_on_effective(self)` | 428 | راجع التنفيذ والـcallers في الملف. |
+| `Test162FeedbackLoop.test_one_execution_cannot_filter_the_prior(self)` | 436 | راجع التنفيذ والـcallers في الملف. |
+| `Test162FeedbackLoop.test_two_executions_may_filter_the_prior(self)` | 449 | راجع التنفيذ والـcallers في الملف. |
+| `Test162FeedbackLoop._seed_match(self, playbook_id='skill-x', status='suggested', result='', tech_snapshot=None)` | 457 | راجع التنفيذ والـcallers في الملف. |
+| `Test162FeedbackLoop._lib(self, playbooks)` | 468 | راجع التنفيذ والـcallers في الملف. |
+| `Test162FeedbackLoop.test_dedup_skips_and_reopens_on_tech_change(self)` | 477 | راجع التنفيذ والـcallers في الملف. |
+| `Test162FeedbackLoop.test_inconclusive_never_dedups(self)` | 494 | راجع التنفيذ والـcallers في الملف. |
+| `Test162FeedbackLoop.test_executed_counters_and_redacted_experience(self)` | 505 | راجع التنفيذ والـcallers في الملف. |
+| `Test162FeedbackLoop.test_executed_counters_and_redacted_experience.echo(finding, inputs, project)` | 511 | راجع التنفيذ والـcallers في الملف. |
+| `Test162FeedbackLoop.test_rejected_and_exclude_prompt_threshold(self)` | 540 | راجع التنفيذ والـcallers في الملف. |
+| `Test162FeedbackLoop.test_append_exclude_safe(self)` | 551 | راجع التنفيذ والـcallers في الملف. |
+| `Test162FeedbackLoop.test_reject_route_records(self)` | 576 | راجع التنفيذ والـcallers في الملف. |
+| `Test162FeedbackLoop.test_exclude_route_end_to_end(self)` | 591 | راجع التنفيذ والـcallers في الملف. |
+| `Test163OfflineExtractor.test_steps_and_weapon_count(self)` | 637 | راجع التنفيذ والـcallers في الملف. |
+| `Test163OfflineExtractor.test_denylist_families_strip(self)` | 646 | راجع التنفيذ والـcallers في الملف. |
+| `Test163OfflineExtractor.test_hint_first_clean_block(self)` | 671 | راجع التنفيذ والـcallers في الملف. |
+| `Test163OfflineExtractor.test_category_mapping(self)` | 681 | راجع التنفيذ والـcallers في الملف. |
+| `Test163OfflineExtractor.test_indicator_and_slug(self)` | 689 | راجع التنفيذ والـcallers في الملف. |
+| `Test163OfflineExtractor.test_indicator_skips_weapon_lines(self)` | 698 | راجع التنفيذ والـcallers في الملف. |
+| `Test163OfflineExtractor.test_deterministic(self)` | 704 | راجع التنفيذ والـcallers في الملف. |
+| `Test163OfflineExtractor.test_caps(self)` | 710 | راجع التنفيذ والـcallers في الملف. |
+| `Test163OfflineExtractor.test_route_needs_no_llm(self)` | 715 | راجع التنفيذ والـcallers في الملف. |
+| `Test163OfflineExtractor.test_llm_draft_displays_draft_tier(self)` | 728 | راجع التنفيذ والـcallers في الملف. |
+| `Test164Miners.test_nuclei_miner_sanitizes(self)` | 774 | راجع التنفيذ والـcallers في الملف. |
+| `Test164Miners.test_nuclei_miner_skips_bad_files(self)` | 791 | راجع التنفيذ والـcallers في الملف. |
+| `Test164Miners.test_wstg_miner(self)` | 800 | راجع التنفيذ والـcallers في الملف. |
+| `Test164Miners.test_markdown_miner_and_missing_dir(self)` | 814 | راجع التنفيذ والـcallers في الملف. |
+| `Test164Miners.test_assert_clean_fires(self)` | 825 | راجع التنفيذ والـcallers في الملف. |
+| `Test164Miners.test_write_drafts_idempotent(self)` | 831 | راجع التنفيذ والـcallers في الملف. |
+| `Test164Miners.test_cli_nuclei_with_limit(self)` | 847 | راجع التنفيذ والـcallers في الملف. |
+| `Test164Miners.test_token_cache_counts(self)` | 861 | راجع التنفيذ والـcallers في الملف. |
+| `Test164Miners.test_token_cache_counts.counting(text)` | 866 | راجع التنفيذ والـcallers في الملف. |
+| `Test164Miners.test_throughput_ceiling_at_10k(self)` | 877 | راجع التنفيذ والـcallers في الملف. |
+| `Test165FreeTierDocs.test_ingestion_sends_only_writeup(self)` | 903 | راجع التنفيذ والـcallers في الملف. |
+| `Test165FreeTierDocs.test_ingestion_sends_only_writeup.fake_chat(messages, temperature=0.1, max_tokens=1500)` | 909 | راجع التنفيذ والـcallers في الملف. |
+| `Test165FreeTierDocs.test_docs_cover_free_tiers(self)` | 920 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_phase17.py
 

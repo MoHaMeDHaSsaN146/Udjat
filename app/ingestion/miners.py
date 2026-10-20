@@ -29,7 +29,8 @@ from pathlib import Path
 import yaml
 
 from app.config import PLAYBOOKS_DRAFTS_DIR
-from app.ingestion.offline import WEAPON_PATTERNS, _is_weapon
+from app.ingestion import provenance
+from app.ingestion.safety import WEAPON_PATTERNS, _is_weapon, assert_clean
 from app.playbook_engine import Playbook
 
 log = logging.getLogger(__name__)
@@ -69,19 +70,6 @@ def _clean_lines(lines: list[str], cap: int = 20) -> tuple[list[str], int]:
         if len(kept) >= cap:
             break
     return kept, dropped
-
-
-def assert_clean(pb: Playbook) -> None:
-    """Sanitization gate: no weapon pattern in any human-facing body field.
-
-    Raises ValueError naming the family — miners must never emit it.
-    Detection probes ({{7*7}}, XSS markup) pass: the denylist targets
-    execution/exfiltration, and its negative tests prove the boundary.
-    """
-    for field in (pb.steps or []) + [pb.tool_hint or "", pb.technique or ""]:
-        family = _is_weapon(field)
-        if family:
-            raise ValueError(f"unsanitized {family} in draft {pb.id!r}")
 
 
 def _matcher_signal(template: dict) -> str:
@@ -146,12 +134,15 @@ def mine_nuclei_template(path: Path) -> Playbook | None:
         "confidence": "low",
         "severity": severity,
         "auto_try": False,
-        "source": "manual",
+        "source": "mined:nuclei",
         "notes": ("Mined from nuclei-templates (unreviewed draft). "
                   + description)[:1000] or None,
         "references": [],
         "tier": "draft",
     })
+    provenance.stamp_notes(pb, input_kind="corpus", input_ref=str(path),
+                           extraction="miner",
+                           extracted_at=provenance.mtime_iso(path))
     assert_clean(pb)
     return pb
 
@@ -232,11 +223,14 @@ def mine_wstg_chapter(path: Path, base_url: str = "") -> Playbook | None:
         "confidence": "low",
         "severity": None,
         "auto_try": False,
-        "source": "manual",
+        "source": "mined:wstg",
         "notes": "Mined from OWASP WSTG (unreviewed draft).",
         "references": references,
         "tier": "draft",
     })
+    provenance.stamp_notes(pb, input_kind="corpus", input_ref=str(path),
+                           extraction="miner",
+                           extracted_at=provenance.mtime_iso(path))
     assert_clean(pb)
     return pb
 
@@ -266,18 +260,24 @@ def mine_markdown_dir(root: Path, prefix: str, base_url: str = "") -> list[Playb
                 "trigger": {"indicator": title[:300], "context": f"mined notes ({prefix})"},
                 "technique": None,
                 "steps": steps,
-                "verification": None,
+                "verification": {
+                    "true_positive": "the notes' expected vulnerable behavior is observed",
+                    "false_positive": "behavior matches the remediated baseline — confirm against a patched instance",
+                },
                 "tool_hint": None,
                 "confidence": "low",
                 "severity": None,
                 "auto_try": False,
-                "source": "manual",
+                "source": f"mined:{prefix}",
                 "notes": f"Mined notes, unreviewed draft ({prefix}).",
                 "references": ([f"{base_url.rstrip('/')}/{path.name}"] if base_url else []),
                 "tier": "draft",
             })
         except ValueError:
             continue
+        provenance.stamp_notes(pb, input_kind="corpus", input_ref=str(path),
+                               extraction="miner",
+                               extracted_at=provenance.mtime_iso(path))
         try:
             assert_clean(pb)
         except ValueError as exc:
@@ -295,20 +295,41 @@ def default_templates_dir() -> Path | None:
 def write_drafts(playbooks: list[Playbook], drafts_dir: Path) -> dict:
     """Idempotent draft write: filename-keyed; identical bytes skipped.
 
-    Returns {written, skipped_identical, overwritten}. Machine-owned dir:
-    changed upstream content overwrites (operator edits belong in
-    playbooks/ via the review save).
+    Returns {written, skipped_identical, skipped_existing, overwritten}.
+    Machine-owned dir: changed upstream content overwrites the same file.
+    An id or technique-key already present in the shipped library (or under
+    another id) is skipped — dedup never deletes or merges content.
     """
-    counts = {"written": 0, "skipped_identical": 0, "overwritten": 0}
+    from app.ingestion.extractor import _technique_key, related_id
+    from app.playbook_engine import PLAYBOOKS_DIR, load_playbooks
+
+    counts = {"written": 0, "skipped_identical": 0,
+              "skipped_existing": 0, "overwritten": 0}
     drafts_dir.mkdir(parents=True, exist_ok=True)
+    existing = load_playbooks()
+    related_pool = list(existing)
+    owners = {_technique_key(pb): pb.id for pb in existing}
     for pb in playbooks:
         if pb.tier != "draft" or pb.auto_try:
             log.warning("miner refusing non-draft playbook %s", pb.id)
             continue
-        import yaml as _yaml
-        body = _yaml.safe_dump(pb.model_dump(exclude_none=True),
-                               sort_keys=False, allow_unicode=True)
-        dest = drafts_dir / f"{pb.id}.yaml"
+        dest = (drafts_dir / f"{pb.id}.yaml").resolve()
+        if dest.parent != drafts_dir.resolve():
+            log.warning("miner refusing path escape for %s", pb.id)
+            continue
+        if (PLAYBOOKS_DIR / f"{pb.id}.yaml").exists():
+            counts["skipped_existing"] += 1
+            continue
+        owner = owners.get(_technique_key(pb))
+        if owner and owner != pb.id:
+            counts["skipped_existing"] += 1
+            continue
+        related = related_id(pb, related_pool)
+        if related:
+            pb = pb.model_copy(deep=True)
+            pb.notes = (pb.notes or "") + f"\nRelated: {related}"
+        body = yaml.safe_dump(pb.model_dump(exclude_none=True),
+                              sort_keys=False, allow_unicode=True)
         if dest.is_file():
             try:
                 if dest.read_text(encoding="utf-8") == body:
@@ -320,8 +341,43 @@ def write_drafts(playbooks: list[Playbook], drafts_dir: Path) -> dict:
         else:
             counts["written"] += 1
         dest.write_text(body, encoding="utf-8")
+        owners[_technique_key(pb)] = pb.id
     log.info("miner drafts: %s into %s", counts, drafts_dir)
     return counts
+
+
+def write_draft_new(pb: Playbook, drafts_dir: Path,
+                    existing: list[Playbook] | None = None) -> tuple[str, Path]:
+    """Write one draft without ever replacing an existing file.
+
+    Returns ("written" | "skipped_existing", path). Used by the chat and
+    agent lanes: an existing file or an equivalent methodology always wins
+    (unlike miner re-runs, which may refresh their own machine-owned file).
+    """
+    if pb.tier != "draft" or pb.auto_try:
+        raise ValueError(f"refusing non-draft playbook {pb.id!r}")
+    drafts_dir.mkdir(parents=True, exist_ok=True)
+    dest = (drafts_dir / f"{pb.id}.yaml").resolve()
+    if dest.parent != drafts_dir.resolve():
+        raise ValueError(f"refusing to write outside drafts dir: {dest}")
+    if existing is None:
+        from app.playbook_engine import load_playbooks
+        existing = load_playbooks()
+    from app.ingestion.extractor import _technique_key
+    if pb.id in {p.id for p in existing}:
+        return "skipped_existing", dest
+    owners = {_technique_key(p): p.id for p in existing}
+    owner = owners.get(_technique_key(pb))
+    if owner and owner != pb.id:
+        return "skipped_existing", dest
+    body = yaml.safe_dump(pb.model_dump(exclude_none=True),
+                          sort_keys=False, allow_unicode=True)
+    try:
+        with dest.open("x", encoding="utf-8") as handle:
+            handle.write(body)
+    except FileExistsError:
+        return "skipped_existing", dest
+    return "written", dest
 
 
 def main(argv: list[str] | None = None) -> int:

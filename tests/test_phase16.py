@@ -276,19 +276,24 @@ class Test162CanonicalSuggestionDedup(ProjectCase):
 
 class Test161ImportUi(ProjectCase):
     def test_import_stamps_draft(self):
-        import tempfile
+        from app import playbook_engine
         from app.ingestion import extractor
-        tmp = self.root / "plib"
-        tmp.mkdir()
+        lib = self.root / "plib"
+        drafts = self.root / "pdrafts"
+        lib.mkdir()
         pb = _pb()
         with patch.object(extractor, "extract_many", return_value=[pb]), \
-             patch.object(extractor, "PLAYBOOKS_DIR", tmp):
+             patch.object(extractor, "PLAYBOOKS_DIR", lib), \
+             patch.object(extractor, "PLAYBOOKS_DRAFTS_DIR", drafts), \
+             patch.object(playbook_engine, "PLAYBOOKS_DIR", lib), \
+             patch.object(playbook_engine, "PLAYBOOKS_DRAFTS_DIR", drafts):
             out = extractor.import_writeup("some writeup text here", "test-src")
         self.assertEqual(len(out["saved"]), 1)
         import yaml as _yaml
-        saved = _yaml.safe_load((tmp / (pb.id + ".yaml")).read_text(encoding="utf-8"))
+        saved = _yaml.safe_load((drafts / (pb.id + ".yaml")).read_text(encoding="utf-8"))
         self.assertEqual(saved["tier"], "draft")
         self.assertFalse(saved["auto_try"])
+        self.assertFalse((lib / (pb.id + ".yaml")).exists())
 
     def test_prompt_accepts_new_fields(self):
         from app.ingestion import extractor, prompts
@@ -775,6 +780,8 @@ Encode output.
         self.assertEqual(pb.id, "nuclei-cve-2021-44228")
         self.assertEqual(pb.tier, "draft")
         self.assertFalse(pb.auto_try)
+        self.assertEqual(pb.source, "mined:nuclei")
+        self.assertTrue(pb.notes.startswith("PROVENANCE: input_kind=corpus; "))
         self.assertEqual(pb.severity, "critical")
         blob = " ".join((pb.steps or []) + [pb.tool_hint or "", pb.technique or ""])
         self.assertIn("-t CVE-2021-44228", blob)
@@ -826,7 +833,7 @@ Encode output.
         out = self.root / "drafts"
         first = miners.write_drafts([_pb(id="m-one", tier="draft")], out)
         self.assertEqual(first, {"written": 1, "skipped_identical": 0,
-                                 "overwritten": 0})
+                                 "skipped_existing": 0, "overwritten": 0})
         second = miners.write_drafts([_pb(id="m-one", tier="draft")], out)
         self.assertEqual(second["skipped_identical"], 1)
         third = miners.write_drafts(
@@ -834,7 +841,7 @@ Encode output.
         self.assertEqual(third["overwritten"], 1)
         refused = miners.write_drafts([_pb(id="m-two", tier="tested")], out)
         self.assertEqual(refused, {"written": 0, "skipped_identical": 0,
-                                   "overwritten": 0})
+                                   "skipped_existing": 0, "overwritten": 0})
         self.assertFalse((out / "m-two.yaml").exists())
 
     def test_cli_nuclei_with_limit(self):

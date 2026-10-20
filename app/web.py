@@ -1885,7 +1885,8 @@ def create_app() -> FastAPI:
     # ---- Playbook library + write-up ingestion (Phase 7, global) ----
 
     @app.get("/playbooks", response_class=HTMLResponse)
-    def playbook_library(request: Request, q: str = "", category: str = ""):
+    def playbook_library(request: Request, q: str = "", category: str = "",
+                         tier: str = ""):
         from app import playbook_engine
 
         valid, invalid = playbook_engine.load_playbooks_with_errors()
@@ -1899,10 +1900,21 @@ def create_app() -> FastAPI:
                      or ql in (pb.tool_hint or "").lower()]
         if category:
             valid = [pb for pb in valid if pb.category == category]
+        if tier:
+            valid = [pb for pb in valid if pb.tier == tier]
+        machine_drafts = set()
+        for pb in valid:
+            if pb.tier != "draft":
+                continue
+            path = playbook_engine.find_playbook_file(pb.id)
+            if (path is not None
+                    and path.parent == playbook_engine.PLAYBOOKS_DRAFTS_DIR.resolve()):
+                machine_drafts.add(pb.id)
         return templates.TemplateResponse(request, "playbooks.html", {
             "request": request, "project_name": "", "playbooks": valid,
-            "invalid": invalid, "q": q, "category": category,
-            "categories": WSTG_CATEGORIES,
+            "invalid": invalid, "q": q, "category": category, "tier": tier,
+            "tiers": ("draft", "tested", "trusted"),
+            "categories": WSTG_CATEGORIES, "machine_drafts": machine_drafts,
         })
 
     @app.get("/playbooks/import", response_class=HTMLResponse)
@@ -1946,6 +1958,8 @@ def create_app() -> FastAPI:
             return _import_page(request, templates, llm_info, str(exc), "",
                                 source_note)
         try:
+            # A13 boundary: one write-up -> one draft -> one review form.
+            # Multi-item volume is the batch CLI; never shadow-extract here.
             raw = extractor.extract_raw(writeup)
         except llm.LLMNotConfigured as exc:
             return _import_page(request, templates, llm_info, "STANDBY", "",
@@ -1961,12 +1975,21 @@ def create_app() -> FastAPI:
             return _import_page(request, templates, llm_info,
                                 f"could not use model output: {exc}", raw,
                                 source_note)
+        from app.ingestion import provenance, safety
+        report = safety.sanitize_playbook(pb)  # WEB-FORM lane: strip + count
         pb.tier = "draft"  # 16.1: machine-extracted drafts display as drafts
+        pb.source = f"writeup: {source_note}"
+        provenance.stamp_notes(pb, input_kind="writeup",
+                               input_ref=source_note, extraction="llm")
+        note = f"draft extracted from {source_note} — review, then save"
+        if report["dropped"]:
+            note += (f" · safety gate removed {report['dropped']} weapon-family "
+                     f"line(s)/field(s): {', '.join(report['families'])}")
         return templates.TemplateResponse(request, "playbook_form.html", {
             "request": request, "project_name": "", "mode": "draft",
             "vals": _vals_from_playbook(pb),
             "error": "", "is_new": True, "original_id": pb.id,
-            "source_note": f"draft extracted from {source_note} — review, then save",
+            "source_note": note,
         })
 
     @app.post("/playbooks/import-offline", response_class=HTMLResponse)
@@ -2010,7 +2033,11 @@ def create_app() -> FastAPI:
         except (ValueError, _VE) as exc:
             return _import_page(request, templates, llm_info,
                                 f"offline parse failed: {exc}", "", source_note)
+        from app.ingestion import provenance
         pb.tier = "draft"
+        pb.source = f"writeup: {source_note}"
+        provenance.stamp_notes(pb, input_kind="writeup",
+                               input_ref=source_note, extraction="offline")
         return templates.TemplateResponse(request, "playbook_form.html", {
             "request": request, "project_name": "", "mode": "draft",
             "vals": _vals_from_playbook(pb),
@@ -2088,9 +2115,43 @@ def create_app() -> FastAPI:
             raise HTTPException(404, "unknown playbook")
         note = ("auto_try was refused: this form always saves auto_try=false — "
                 "execution stays approval-gated.") if notice == "auto_try_refused" else ""
+        path = playbook_engine.find_playbook_file(pb.id)
+        machine_draft = (pb.tier == "draft" and path is not None and
+                         path.parent == playbook_engine.PLAYBOOKS_DRAFTS_DIR.resolve())
         return templates.TemplateResponse(request, "playbook_view.html", {
             "request": request, "project_name": "", "pb": pb, "notice": note,
+            "machine_draft": machine_draft,
         })
+
+    @app.post("/playbooks/{playbook_id}/reject", response_class=HTMLResponse)
+    async def playbook_reject(request: Request, playbook_id: str):
+        """The ONE confirmed reject control (A7 + M-3): drafts dir only.
+
+        Server-side preconditions: tier=draft, the resolved file lives
+        directly under PLAYBOOKS_DRAFTS_DIR, and the posted confirm value
+        equals the id. Deletes that file and appends one inert log line.
+        """
+        from app import playbook_engine
+        from app.ingestion import provenance
+
+        form = await request.form()
+        if str(form.get("confirm", "") or "") != playbook_id:
+            raise HTTPException(400, "reject requires confirmation")
+        lib = {pb.id: pb for pb in playbook_engine.load_playbooks()}
+        pb = lib.get(playbook_id)
+        path = playbook_engine.find_playbook_file(playbook_id)
+        drafts_root = playbook_engine.PLAYBOOKS_DRAFTS_DIR.resolve()
+        if (pb is None or pb.tier != "draft" or path is None
+                or path.parent != drafts_root):
+            raise HTTPException(
+                400, "reject is limited to draft files inside playbooks_drafts/")
+        path.unlink()
+        reason = " ".join(str(form.get("reason", "") or "").split())[:500]
+        line = (f"{provenance.now_iso()} | {provenance.source_prefix(pb.source)}"
+                f" | {pb.id} | {reason}\n")
+        with (drafts_root / "rejected.log").open("a", encoding="utf-8") as handle:
+            handle.write(line)
+        return RedirectResponse("/playbooks?tier=draft", status_code=302)
 
     @app.get("/playbooks/{playbook_id}/edit", response_class=HTMLResponse)
     def playbook_edit_form(request: Request, playbook_id: str):
@@ -2222,6 +2283,7 @@ def create_app() -> FastAPI:
         return templates.TemplateResponse(request,"chat.html",{
             "request":request,"project_name":"","llm":llm.describe(),"project":project,
             "question":"","answer":"","trace":[],"error":"","allow_control":bool(project),
+            "allow_propose":False,
             "session_id":session_id,"request_id":str(uuid.uuid4()),
             "history":ai_control.history(selected,session_id) if selected else [],
             "actions":ai_control.list_actions(selected) if selected else []})
@@ -2241,6 +2303,7 @@ def create_app() -> FastAPI:
         question = str(form.get("question","") or "")
         project = str(form.get("project","") or "").strip()
         allow_control = form.get("allow_control") == "on"
+        allow_propose = allow_control and form.get("allow_propose") == "on"
         selected = get_project_or_404(project) if project else None
         session_id = str(form.get("session_id","") or "")
         request_id = str(form.get("request_id","") or "")
@@ -2248,7 +2311,8 @@ def create_app() -> FastAPI:
             return templates.TemplateResponse(request,"chat.html",{
                 "request":request,"project_name":"","llm":llm.describe(),"project":project,
                 "question":question,"answer":answer,"trace":trace or [],"error":error,"standby":standby,
-                "allow_control":allow_control,"session_id":session_id or str(uuid.uuid4()),
+                "allow_control":allow_control,"allow_propose":allow_propose,
+                "session_id":session_id or str(uuid.uuid4()),
                 "request_id":str(uuid.uuid4()),"history":ai_control.history(selected,session_id) if selected else [],
                 "actions":ai_control.list_actions(selected) if selected else []})
         try:
@@ -2274,7 +2338,8 @@ def create_app() -> FastAPI:
             if not question.strip() and text:
                 question = "Extract the testing techniques from this write-up and add the new playbooks to our library."
             out = await asyncio.to_thread(_chat.run_conversation,question,project,
-                                         allow_control=allow_control,writeup=text,source=source,
+                                         allow_control=allow_control,allow_propose=allow_propose,
+                                         writeup=text,source=source,
                                          session_id=session_id,request_id=request_id)
             session_id = out["session_id"]
             return render(out.get("answer",""),out.get("trace",[]),"Provider error" if out.get("error") else "")

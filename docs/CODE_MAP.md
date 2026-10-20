@@ -78,10 +78,14 @@
 - `app/har_import.py` — Fully passive HAR import (decision 17.8).
 - `app/http_signals.py` — Bounded HTTP response signals; a denial alone never proves throttling.
 - `app/ingestion/__init__.py` — Write-up ingestion package (Phase 7).
+- `app/ingestion/batch.py` — Operator-initiated batch ingestion (A8/A9): files in, draft playbooks out.
 - `app/ingestion/extractor.py` — Write-up ingestion: raw write-up in, validated Playbook draft out.
 - `app/ingestion/miners.py` — Free-corpora miners (16.4): deterministic parsers, never AI, never raw payloads.
 - `app/ingestion/offline.py` — Offline assisted extractor (16.3): deterministic write-up parsing, no LLM.
 - `app/ingestion/prompts.py` — Fixed prompts for LLM features. The extraction prompt below is verbatim
+- `app/ingestion/propose.py` — Model-proposed drafts: schema-validated, denylisted, drafts-only (A10).
+- `app/ingestion/provenance.py` — One canonical provenance block and the four machine source prefixes.
+- `app/ingestion/safety.py` — Shared Hard Rule 7 safety: the weapon-content denylist and lane gates.
 - `app/llm.py` — Shared LLM client (Phase 7 ingestion + Phase 8 chat). OPTIONAL by design.
 - `app/mcp_server.py` — MCP server (Phase 8): exposes every tools.py function as an MCP tool.
 - `app/models.py` — Pydantic schemas + the Project handle. Every schema goes through Pydantic.
@@ -111,6 +115,7 @@
 - `app/watchlist/store.py` — Global watchlist store: one tiny SQLite file for ALL projects.
 - `app/watchlist/sync.py` — Exploit-DB / NVD / CISA KEV / OSV.dev / EPSS sync (Phase 5 + 14.5).
 - `app/web.py` — Dashboard core (Phase 3): FastAPI + Jinja2 (+ HTMX via CDN).
+- `scripts/build_curriculum_index.py` — Generate curriculum/CURRICULUM_INDEX.md (A1 census + SKILL CARDs).
 - `scripts/check.py` — One local verification command: documentation freshness, tests and template syntax.
 - `scripts/update_docs.py` — Generate navigation documentation from the current source without importing the app.
 - `tests/test_a16_a35_a36.py` — A-16 fail counter/comment, A-35 validation order, A-36 auto_try refusal.
@@ -134,10 +139,12 @@
 - `tests/test_authz.py` — Real loopback authorization matrix, denial controls and pre-send refusals.
 - `tests/test_budget.py` — Real cross-process admission and deterministic cooldown state-machine tests.
 - `tests/test_checks_evidence.py` — A-7/A-8 honest-evidence tests: full tool-log artifacts + structured fields.
+- `tests/test_curriculum_index.py` — Curriculum census/card regression tests (A1).
 - `tests/test_desync.py` — Bounded framing checks: inert controls, admission, isolation and honest coverage.
 - `tests/test_detection_probes.py` — Regression controls for the live-lab detection gaps; no external network.
 - `tests/test_encoder.py` — Encoder toolbox tests: codec round-trips, scan reuse, web UI and CLI.
 - `tests/test_evidence.py` — Evidence acceptance: secrets before disk, immutable hashes, retention and failure modes.
+- `tests/test_framework_training.py` — Framework-training ingestion rollout.
 - `tests/test_integration.py` — Local HTTP, persistence, evidence and lifecycle regression tests; no remote traffic.
 - `tests/test_lab_training_ground_truth.py` — Decision 17.11 acceptance tests: the training-lab ground-truth stage.
 - `tests/test_lfi_probe.py` — A-18: fuzz-hit class bridge + bounded lfi/path-traversal reflect probe.
@@ -215,29 +222,30 @@
 - `GET /api/projects/{name}/fuzzer/jobs/{job_id}/status` → `app/web.py:1844` / `create_app.fuzz_job_status`
 - `WEBSOCKET /ws/projects/{name}/fuzzer/jobs/{job_id}` → `app/web.py:1858` / `create_app.fuzz_job_ws`
 - `GET /playbooks` → `app/web.py:1888` / `create_app.playbook_library`
-- `GET /playbooks/import` → `app/web.py:1909` / `create_app.import_form`
-- `POST /playbooks/import` → `app/web.py:1918` / `create_app.import_run`
-- `POST /playbooks/import-offline` → `app/web.py:1973` / `create_app.import_offline_run`
-- `POST /playbooks/save-raw` → `app/web.py:2024` / `create_app.save_raw`
-- `POST /playbooks/save-form` → `app/web.py:2053` / `create_app.playbook_draft_save`
-- `GET /playbooks/{playbook_id}` → `app/web.py:2082` / `create_app.playbook_view`
-- `GET /playbooks/{playbook_id}/edit` → `app/web.py:2096` / `create_app.playbook_edit_form`
-- `POST /playbooks/{playbook_id}/edit` → `app/web.py:2110` / `create_app.playbook_edit_save`
-- `GET /projects/{name}/diff` → `app/web.py:2143` / `create_app.diff_view`
-- `GET /projects/{name}/report` → `app/web.py:2166` / `create_app.report_view`
-- `GET /projects/{name}/report.md` → `app/web.py:2176` / `create_app.report_markdown`
-- `GET /projects/{name}/report.csv` → `app/web.py:2186` / `create_app.report_csv`
-- `GET /projects/{name}/report-jira.csv` → `app/web.py:2198` / `create_app.report_jira_csv`
-- `GET /chat` → `app/web.py:2214` / `create_app.chat_form`
-- `GET /api/projects/{name}/ai/actions` → `app/web.py:2230` / `create_app.ai_actions`
-- `POST /chat` → `app/web.py:2235` / `create_app.chat_run`
-- `GET /tools/encoder` → `app/web.py:2289` / `create_app.encoder_form`
-- `POST /tools/encoder` → `app/web.py:2297` / `create_app.encoder_run`
-- `POST /api/encode` → `app/web.py:2315` / `create_app.encode_api`
-- `GET /system/budgets` → `app/web.py:2338` / `create_app.system_budgets`
-- `POST /system/budgets` → `app/web.py:2343` / `create_app.configure_budget`
-- `GET /system` → `app/web.py:2354` / `create_app.system_page`
-- `POST /system/restart` → `app/web.py:2363` / `create_app.system_restart`
+- `GET /playbooks/import` → `app/web.py:1921` / `create_app.import_form`
+- `POST /playbooks/import` → `app/web.py:1930` / `create_app.import_run`
+- `POST /playbooks/import-offline` → `app/web.py:1996` / `create_app.import_offline_run`
+- `POST /playbooks/save-raw` → `app/web.py:2051` / `create_app.save_raw`
+- `POST /playbooks/save-form` → `app/web.py:2080` / `create_app.playbook_draft_save`
+- `GET /playbooks/{playbook_id}` → `app/web.py:2109` / `create_app.playbook_view`
+- `POST /playbooks/{playbook_id}/reject` → `app/web.py:2127` / `create_app.playbook_reject`
+- `GET /playbooks/{playbook_id}/edit` → `app/web.py:2157` / `create_app.playbook_edit_form`
+- `POST /playbooks/{playbook_id}/edit` → `app/web.py:2171` / `create_app.playbook_edit_save`
+- `GET /projects/{name}/diff` → `app/web.py:2204` / `create_app.diff_view`
+- `GET /projects/{name}/report` → `app/web.py:2227` / `create_app.report_view`
+- `GET /projects/{name}/report.md` → `app/web.py:2237` / `create_app.report_markdown`
+- `GET /projects/{name}/report.csv` → `app/web.py:2247` / `create_app.report_csv`
+- `GET /projects/{name}/report-jira.csv` → `app/web.py:2259` / `create_app.report_jira_csv`
+- `GET /chat` → `app/web.py:2275` / `create_app.chat_form`
+- `GET /api/projects/{name}/ai/actions` → `app/web.py:2292` / `create_app.ai_actions`
+- `POST /chat` → `app/web.py:2297` / `create_app.chat_run`
+- `GET /tools/encoder` → `app/web.py:2354` / `create_app.encoder_form`
+- `POST /tools/encoder` → `app/web.py:2362` / `create_app.encoder_run`
+- `POST /api/encode` → `app/web.py:2380` / `create_app.encode_api`
+- `GET /system/budgets` → `app/web.py:2403` / `create_app.system_budgets`
+- `POST /system/budgets` → `app/web.py:2408` / `create_app.configure_budget`
+- `GET /system` → `app/web.py:2419` / `create_app.system_page`
+- `POST /system/restart` → `app/web.py:2428` / `create_app.system_restart`
 
 ## Collectors: dependencies and binaries
 

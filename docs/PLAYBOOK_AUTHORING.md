@@ -130,6 +130,12 @@ Rules for reading the table:
 - `authorization-matrix` has layer 1 plus a preview-digest binding rather
   than a `confirm` field; the operator authorizes the exact matrix that was
   previewed.
+- **G12 boundary (authoring rule, not engine behavior):** the automatic
+  `requires_second_confirmation` convention used when ingesting drafts
+  covers only the `AUTHN` and `SESS` categories. `INPVAL` techniques whose
+  confirmation depends on an out-of-band callback are **not** auto-flagged;
+  authors and reviewers must set `requires_second_confirmation` (and the
+  OAST `oob_confirm` opt-in where applicable) explicitly.
 
 ### 4.1 Environment gate: documented acceptance, not per-run consent
 
@@ -245,3 +251,21 @@ One corpus, two depths, no duplicate prose.
 - No auto-grader for report prose.
 - No engine behavior change, no second model dependency, no model training.
 - No reorganization of `playbooks/`.
+
+## 12. Ingestion boundaries (declared)
+
+These fences are deliberate, not pending work:
+
+- The single write-up web path stays `extract_raw` → **one** draft → **one**
+  review form. Multi-item volume belongs to
+  `python -m app.ingestion.batch`; the web path never extracts additional
+  items in the background and never silently discards any.
+- Reference scrapers and robots-driven feeds are out of scope. Only
+  operator-supplied files/URLs enter ingestion; `read_url` remains the
+  single-URL primitive.
+- `api_specs.py` and the global exploit/CVE sync lanes stay context/reference
+  lanes. They are not detection-pattern learning and are not hooked into
+  ingestion.
+- `EXTRACTION_PROMPT` keeps its spec-verbatim rules; the web path only
+  splits transport (rules as system, write-up as an untrusted user
+  attachment). This is not a claim that prompt injection is solved.

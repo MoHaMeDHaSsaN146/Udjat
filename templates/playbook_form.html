@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %} — {% if mode == "draft" %}Review draft{% else %}Edit {{ original_id }}{% endif %}{% endblock %}
 {% block body %}
-<h1>{% if mode == "draft" %}Review draft{% else %}Edit <code>{{ original_id }}</code>{% endif %}</h1>
+<h1>{% if mode == "draft" %}Review draft <span class="badge suggested">draft</span>{% else %}Edit <code>{{ original_id }}</code>{% endif %}</h1>
 {% if source_note %}<p class="muted">{{ source_note }}</p>{% endif %}
 {% if error %}<div class="card"><p><b>Fix this:</b> {{ error }}</p></div>{% endif %}
 <form method="post" action="{% if mode == "draft" %}/playbooks/save-form{% else %}/playbooks/{{ original_id }}/edit{% endif %}">

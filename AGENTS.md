@@ -10,6 +10,7 @@ The newest plan is **Phase 17**, decisions 0–16. The operator explicitly autho
 
 ## In-Progress Work
 
+- Framework training ingestion rollout: see PROGRESS_framework_training.md - ALL STEPS COMPLETE (2026-10-20); final gate 748 tests OK (skipped=1)
 - Playbook curriculum rollout: see PROGRESS_playbook_talk.md — ALL STEPS COMPLETE (2026-10-19); final gate 714 tests OK (skipped=1)
 
 ## Agent coordination (operator-requested)

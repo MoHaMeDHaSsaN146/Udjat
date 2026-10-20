@@ -16,3 +16,9 @@ exclude (terms that rule the technique out).
 
 Write-up:
 {{writeup_text}}"""
+
+# A11: the web extract path sends these rules as system and the write-up as a
+# separate untrusted user message. Only the trailing write-up section is
+# removed; the rules themselves stay verbatim.
+EXTRACTION_RULES = EXTRACTION_PROMPT.replace("\n\nWrite-up:\n{{writeup_text}}", "")
+assert EXTRACTION_RULES != EXTRACTION_PROMPT

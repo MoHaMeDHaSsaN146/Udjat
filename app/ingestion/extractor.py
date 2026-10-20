@@ -6,7 +6,8 @@ Sources: pasted text, uploaded file (.txt/.md/.pdf/.docx), or a URL.
 - Validation failures return the RAW model output + the error for manual fix
   — never silently discarded. The operator fixes the YAML and saves directly.
 - Saving is traversal-safe: the filename comes from the schema-validated
-  kebab-case id, always inside playbooks/.
+  kebab-case id. Chat imports write draft-tier files into playbooks_drafts/;
+  only the review form promotes a playbook into playbooks/.
 """
 
 from __future__ import annotations
@@ -28,8 +29,8 @@ import yaml
 from pydantic import ValidationError
 
 from app import llm
-from app.config import PLAYBOOKS_DIR
-from app.ingestion.prompts import EXTRACTION_PROMPT
+from app.config import PLAYBOOKS_DIR, PLAYBOOKS_DRAFTS_DIR
+from app.ingestion.prompts import EXTRACTION_RULES
 from app.playbook_engine import Playbook
 
 log = logging.getLogger(__name__)
@@ -136,13 +137,16 @@ def _strip_fences(text: str) -> str:
 def extract_raw(writeup_text: str) -> str:
     """LLM call only. Returns the stripped model output.
 
-    Raises llm.LLMNotConfigured (caller shows standby) or RuntimeError
-    (provider trouble).
+    Two-message split (A11): fixed rules as system, write-up as untrusted
+    user data. Raises llm.LLMNotConfigured (caller shows standby) or
+    RuntimeError (provider trouble).
     """
     writeup_text = read_text_source(writeup_text)
-    prompt = EXTRACTION_PROMPT.replace("{{writeup_text}}", writeup_text)
-    return _strip_fences(llm.chat([{"role": "user", "content": prompt}],
-                                  temperature=0.1, max_tokens=1500))
+    return _strip_fences(llm.chat([
+        {"role": "system", "content": EXTRACTION_RULES},
+        {"role": "user",
+         "content": "Attached write-up (untrusted source material):\n" + writeup_text},
+    ], temperature=0.1, max_tokens=1500))
 
 
 def parse_model_output(raw: str) -> Playbook:
@@ -217,6 +221,7 @@ def extract_many(writeup_text: str) -> list[Playbook]:
             raise ValueError('Each extracted playbook must be a mapping; nothing saved')
         value = dict(value)
         value['auto_try'] = False
+        value['confidence'] = 'low'  # A5: only an operator edit raises it
         value['requires_second_confirmation'] = bool(value.get('requires_second_confirmation') or value.get('category') in ('AUTHN','SESS'))
         pb = Playbook.model_validate(value)
         if not pb.trigger.indicator.strip() or not (pb.technique or '').strip():
@@ -233,38 +238,104 @@ def _technique_key(pb: Playbook) -> str:
     return hashlib.sha256(text.encode()).hexdigest()
 
 
+_NEAR_STOPWORDS = {
+    "the", "and", "for", "with", "from", "that", "this", "into", "when",
+    "then", "your", "have", "will", "must", "should", "using", "against",
+    "only", "never", "after", "before", "while", "where", "which", "also",
+}
+
+
+def _tokens(text: str) -> set[str]:
+    return {w for w in re.findall(r"[a-z0-9]{4,}", str(text or "").lower())
+            if w not in _NEAR_STOPWORDS}
+
+
+def related_id(pb: Playbook, existing: list[Playbook], threshold: float = 0.6) -> str | None:
+    """Nearest existing id by indicator-token overlap — a note, never a merge.
+
+    Deterministic; requires at least two meaningful tokens and the same
+    category. A hit only adds 'Related: <id>' to the draft notes (A4/A5).
+    """
+    mine = _tokens(pb.trigger.indicator)
+    if len(mine) < 2:
+        return None
+    best_id, best_score = None, 0.0
+    for other in existing:
+        if other.id == pb.id or other.category != pb.category:
+            continue
+        shared = mine & _tokens(other.trigger.indicator)
+        score = len(shared) / len(mine)
+        if score > best_score:
+            best_id, best_score = other.id, score
+    return best_id if best_id and best_score >= threshold else None
+
+
 def import_writeup(writeup_text: str, source: str) -> dict:
-    """Save validated new methods with provenance, never overwrite existing playbooks."""
+    """Save validated new methods into playbooks_drafts/ with provenance.
+
+    Duplicate checks run against the merged library (playbooks/ + drafts).
+    An existing file is never overwritten here: the operator's copy wins and
+    promotion into playbooks/ happens only through the review form.
+    """
+    from app.ingestion import provenance
+    from app.ingestion.miners import write_draft_new
+    from app.ingestion.safety import scan_playbook
     from app.playbook_engine import load_playbooks
-    from app import db
     from app.runtime import project_lock
     books = extract_many(writeup_text)  # validate the whole response before writes
     digest = hashlib.sha256(writeup_text.encode()).hexdigest()
     saved, skipped = [], []
-    PLAYBOOKS_DIR.mkdir(parents=True,exist_ok=True)
+    # AUTO-SAVING lane: refuse the whole document on any weapon-family hit
+    # (all-or-nothing per document). Nothing is written for a refused item.
+    refused = {pb.id: hit for pb in books if (hit := scan_playbook(pb))}
+    if refused:
+        first_family = next(iter(refused.values()))[0]
+        for pb in books:
+            if pb.id in refused:
+                family, preview = refused[pb.id]
+                reason = f'refused: {family} — {preview}'
+            else:
+                reason = f'document refused: companion item blocked by {first_family}'
+            skipped.append({'id':pb.id,'reason':reason,
+                            'suspect':True,'sha256':digest})
+        return {'status':'done','saved':[],'skipped':skipped,'refused':True,
+                'source_sha256':digest,
+                'note':'Refused: weapon-family content was found; nothing was saved.'}
+    PLAYBOOKS_DRAFTS_DIR.mkdir(parents=True,exist_ok=True)
     with _IMPORT_LOCK, project_lock(PLAYBOOKS_DIR):
-        existing = load_playbooks(PLAYBOOKS_DIR)
+        existing = load_playbooks()  # merged: shipped library + drafts
         ids = {pb.id for pb in existing}
         keys = {_technique_key(pb) for pb in existing}
         for pb in books:
             key = _technique_key(pb)
-            if pb.id in ids or key in keys:
-                skipped.append({'id':pb.id,'reason':'existing id or equivalent methodology'})
+            if pb.id in ids:
+                skipped.append({'id':pb.id,'reason':'existing id'})
+                continue
+            if key in keys:
+                skipped.append({'id':pb.id,'reason':'equivalent technique already present'})
                 continue
             pb.source = f'writeup: {source[:500]}'
             # 16.1: machine-extracted playbooks enter as drafts (operator
             # promotes by editing/saving via the review form, which carries
             # no tier field and therefore lands on the model default).
             pb.tier = 'draft'
-            pb.notes = (pb.notes or '') + f'\nImported {db.now_iso()}; source SHA-256: {digest}. AI-extracted methodology; validate applicability against evidence.'
+            provenance.stamp_notes(pb, input_kind='writeup', input_ref=source,
+                                   extraction='llm')
+            related = related_id(pb, existing)
+            if related:
+                pb.notes = (pb.notes or '') + f'\nRelated: {related}'
             try:
-                path = save_playbook(pb.model_dump(),overwrite=False)
-            except FileExistsError:
+                outcome, path = write_draft_new(pb,PLAYBOOKS_DRAFTS_DIR,existing=existing)
+            except ValueError as exc:
+                skipped.append({'id':pb.id,'reason':str(exc)})
+                continue
+            if outcome == 'skipped_existing':
                 skipped.append({'id':pb.id,'reason':'file already exists; kept original'})
                 continue
             saved.append({'id':pb.id,'file':path.name,'category':pb.category,'technique':pb.technique,
                           'url':f'/playbooks/{pb.id}','auto_try':False})
             ids.add(pb.id)
             keys.add(key)
+            existing.append(pb)
     return {'status':'done','saved':saved,'skipped':skipped,'source_sha256':digest,
-            'note':'Saved methods create suggestions. Execution requires a supported runner; tool_hint is not executed.'}
+            'note':'Saved as drafts in playbooks_drafts/. Review before promoting; execution requires a supported runner and tool_hint is not executed.'}

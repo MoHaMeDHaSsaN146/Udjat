@@ -17,6 +17,7 @@ import logging
 import re
 
 from app.ingestion.extractor import read_text_source
+from app.ingestion.safety import WEAPON_PATTERNS, _is_weapon
 from app.playbook_engine import Playbook
 
 log = logging.getLogger(__name__)
@@ -24,25 +25,6 @@ log = logging.getLogger(__name__)
 MAX_STEPS = 20
 STEP_CAP = 2000
 HINT_CAP = 300
-
-# Concrete weapon-content denylist (name, pattern). Each family has a
-# negative-control test proving it strips — extend the list AND the tests
-# together, never one without the other.
-WEAPON_PATTERNS: list[tuple[str, re.Pattern]] = [
-    ("reverse-shell-devtcp", re.compile(r"/dev/tcp/\S+/\d+")),
-    ("reverse-shell-bash-i", re.compile(r"\bbash\s+-i\b")),
-    ("reverse-shell-powershell-iex", re.compile(r"(?i)\bIEX\b|Invoke-Expression|Invoke-Mimikatz")),
-    ("reverse-shell-python", re.compile(r"(?i)\bsocket\b.{0,200}?\bsubprocess\b", re.DOTALL)),
-    ("reverse-shell-php-fsock", re.compile(r"(?i)\bfsockopen\b")),
-    ("netcat-exec", re.compile(r"(?i)\bnc(at)?\b[^\n]*(?:\s-[a-z]*e\b|\s--exec\b)")),
-    ("downloader-pipe-shell", re.compile(r"(?i)\b(curl|wget)\b[^\n]*\|\s*(ba)?sh\b")),
-    ("base64-pipe-shell", re.compile(r"base64\s+(-d|--decode)[^\n]*\|\s*(ba)?sh\b")),
-    ("msfvenom", re.compile(r"(?i)\bmsfvenom\b")),
-    ("msfconsole-exploit", re.compile(r"(?i)\bmsfconsole\b|^\s*use\s+exploit/", re.MULTILINE)),
-    ("credential-dump", re.compile(r"(?i)\bmimikatz\b|secretsdump\.py|\bntdsutil\b")),
-    ("sqlmap-exfil", re.compile(r"(?i)\bsqlmap\b[^\n]*--(dump|os-shell|os-pwn|os-cmd)\b")),
-    ("commix-shell", re.compile(r"(?i)\bcommix\b[^\n]*--(os-cmd|shell)\b")),
-]
 
 # heading -> role. TEST roles feed steps; IMPACT feeds notes; anything
 # describing exploitation purely as attack is NOT a steps source.
@@ -84,14 +66,6 @@ _BULLET_RE = re.compile(r"^\s*(?:\d+[.)]|[-*+])\s+(.+)$")
 _URL_RE = re.compile(r"https?://[^\s\"'`<>\\]+", re.IGNORECASE)
 _HEADER_TOKEN_RE = re.compile(r"((?:X-[\w-]+|Authorization|Cookie|Set-Cookie|Origin|Referer|Content-Type|Host):\s*[^\s\"'`<>\\]+)", re.IGNORECASE)
 _QUOTED_RE = re.compile(r'''"([^"\n]{4,200})"''')
-
-
-def _is_weapon(text: str) -> str | None:
-    """Name of the first denylist family matching, else None."""
-    for name, rx in WEAPON_PATTERNS:
-        if rx.search(text or ""):
-            return name
-    return None
 
 
 def _sections(text: str) -> list[tuple[str, str]]:
