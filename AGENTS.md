@@ -58,6 +58,80 @@ Read this whole file before writing any code. Build in the phases listed near th
 5. **Every executed active test (including fuzzing runs) is logged**: target, playbook/job id, timestamp, who approved it, result. This is the operator's audit trail, not optional telemetry.
 6. Passive recon does not require a scope-file match to *run*, but always requires an operator-supplied target — never scan opportunistically, and never silently follow a discovered link onto a different root domain without flagging it as a new, unconfirmed asset first.
 7. Playbook `technique` / `notes` / `tool_hint` fields, and anything the fuzzing module stores as a "payload", describe **testing and detection methodology** — confirming whether a weakness exists — never multi-step exploitation chains or anything beyond what's needed to prove a finding.
+8. **Every new check function is classified before it is written, and critical checks are never executed by the agent** (see "Check classification and independent review" below). The classification is a fixed rule, not the agent's judgement call.
+
+## Check classification and independent review — operator directive (2026-10-20)
+
+This applies to every check function or playbook draft written from now on. It is fail-closed: ambiguity means critical.
+
+### A. Classification rule
+
+A check is **critical** if any of these is true:
+
+- its category is `AUTHN`, or its draft/YAML has
+  `requires_second_confirmation: true` (use the existing flags as the
+  criterion, do not re-litigate them);
+- it can plausibly reach RCE, command injection or code execution — even
+  when the check is detection-only (Shellshock-style markers, command
+  execution probes);
+- it changes real account or session state: password/email/role changes,
+  CSRF, host-header reset, logout invalidation, or any action whose effect
+  outlives the request, even on a local lab;
+- it may carry weapon content under the Phase 16 decision #8 denylist.
+
+A check is **non-critical** only if all of these are true:
+
+- it is read-only and changes no target state;
+- its verdict is decided by one or two HTTP responses (header reflection,
+  CORS/CSP misconfiguration, cache miss/hit detection with no reset or
+  account action attached);
+- it runs against the isolated local lab only.
+
+Anything the agent cannot classify cleanly is treated as **critical**.
+
+### B. Critical checks — evidence collection only, no execution
+
+The agent must not run a critical check, even against a local lab, even
+when the tool would technically allow it. Instead it writes a dossier:
+
+- the exact request to send (method, path, headers, body) as a ready-to-run
+  `curl` command or equivalent;
+- the response expected if the target is actually weak, and how to tell it
+  apart from a false positive;
+- limits and warnings (single-use token, lockout, rotate credentials,
+  use a throwaway account, etc.);
+- the first line of the file must be exactly
+  `MANUAL VERIFICATION REQUIRED — DO NOT AUTO-RUN`, not buried in prose.
+- start from `docs/CHECK_DOSSIER_TEMPLATE.md`; it encodes the required
+  sections and the human sign-off checklist.
+
+Critical items go only in report section 2. They can never move to section 1.
+
+### C. Non-critical checks — execute, then independent review
+
+- The agent that writes a check must not grade its own result.
+- After running it and recording TP/TN/FP/FN, launch a reviewer with a
+  fresh context that did not see the check being written (a separate agent
+  invocation such as the Task tool, never a self-review prompt in the same
+  thread). The reviewer
+  verifies: (a) a real HTTP request actually occurred (an `error` or
+  exception with no request is not a result), and (b) the recorded verdict
+  matches the raw response evidence, not the author's claim.
+- The result reported to the operator is the reviewer's result, not the
+  author's self-assessment.
+
+### D. Required report shape
+
+Every new-work report has three visibly separate sections:
+
+1. **Executed and independently confirmed** — non-critical only.
+2. **Dossier ready for manual execution** — critical; no execution attempt.
+3. **Needs the operator's manual verification** — anything that failed,
+   passed only partially, or is uncertain, with the exact reason.
+
+Nothing critical may appear in section 1. No uncertain item may be buried in
+a generic "failed / not run" list; section 3 exists so the operator can retest
+quickly without rereading the whole report.
 
 ## Tech stack and why
 
