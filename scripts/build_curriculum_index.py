@@ -9,7 +9,9 @@ Facts only, derived every run:
   - consent layers and exam lane
 
 Line numbers appear only here, never in hand-authored curriculum artifacts.
-Run with --check to fail when the committed index is stale.
+Run with --check to fail when the committed index is stale. The revision pin
+line records the tree state at generation time; --check ignores that one line
+so committing the index cannot invalidate the index it just committed.
 
 This script is deliberately beside scripts/update_docs.py, not inside it:
 separate failure domains, same no-drift ethos.
@@ -365,6 +367,11 @@ def render() -> str:
     return "\n".join(lines)
 
 
+def _without_pin(text: str) -> str:
+    return "\n".join(line for line in text.splitlines()
+                     if not line.startswith("- Revision pin:"))
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true",
@@ -373,7 +380,7 @@ def main() -> int:
     text = render()
     if args.check:
         current = INDEX.read_text(encoding="utf-8") if INDEX.exists() else ""
-        if current != text:
+        if _without_pin(current) != _without_pin(text):
             print("CURRICULUM_INDEX is stale - run "
                   "python scripts/build_curriculum_index.py")
             return 1
