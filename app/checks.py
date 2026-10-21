@@ -2710,6 +2710,173 @@ def check_transport_hygiene(finding: dict, inputs: dict,
         response_excerpt=exchange_list[-1].response_excerpt)
 
 
+# ---------------------------------------------------------------- cache
+# CRITICAL live-target cache-poisoning probe (operator directive
+# 2026-10-20): it writes one cache entry that outlives the request, so the
+# agent must not run it -- the operator must confirm. The unique query
+# canary keeps the write out of every canonical URL and the only stored
+# value is a reserved .invalid hostname. The verdict requires the canary to
+# survive a header-less replay on the SAME URL while a different query key
+# stays clean, plus a cache-status HIT; Age alone is never treated as proof.
+
+CACHE_PROBE_HEADERS = frozenset({"x-forwarded-host", "x-forwarded-scheme",
+                                 "x-forwarded-proto"})
+
+
+def _has_token(body: str, headers: dict[str, str], token: str) -> bool:
+    return token in (body or "") or any(token in str(v) for v in headers.values())
+
+
+def _cache_signal(headers: dict[str, str]) -> tuple[bool, str]:
+    """(observed shared-cache HIT, human-readable evidence).
+
+    A public/s-maxage policy or a fresh Age value only says the response is
+    cacheable; it does not prove this response came from a shared cache. The
+    confirmation signal is a HIT status from a cache-status header.
+    """
+    xcache = (headers.get("x-cache") or "").strip()
+    cf = (headers.get("cf-cache-status") or "").strip()
+    age = (headers.get("age") or "").strip()
+    cc = (headers.get("cache-control") or "").strip()
+    parts = []
+    if xcache:
+        parts.append(f"x-cache={xcache[:40]}")
+    if cf:
+        parts.append(f"cf-cache-status={cf[:40]}")
+    if age:
+        parts.append(f"age={age[:20]}")
+    if "public" in cc.lower() or "s-maxage" in cc.lower():
+        parts.append(f"cache-control={cc[:60]}")
+    hit = "hit" in f"{xcache} {cf}".lower()
+    return hit, ", ".join(parts) or "none"
+
+
+def check_cache_poisoning_probe(finding: dict, inputs: dict,
+                                project: Project) -> CheckResult:
+    """Detection of unkeyed-header cache poisoning (4 GETs).
+
+    Critical classification (operator directive 2026-10-20): the probe
+    writes one cache entry that outlives the request, so the operator must
+    tick the second-confirmation checkbox. The agent must not run it. The
+    baseline uses its own query key so it cannot warm the probe key.
+    Confirmation requires the canary to be reflected by the poisoned
+    response, replayed to a header-less request on the same URL, absent on
+    a second query key, and a cache-status HIT on the replay -- Age or a
+    public/s-maxage policy alone is not proof of shared-cache reuse.
+    """
+    if str(inputs.get("confirm") or "") != "on":
+        return CheckResult(
+            "error",
+            "second confirmation required: the probe stores one cache entry "
+            "that outlives the request",
+            "", finding.get("hostname", ""), _now())
+    url = (inputs.get("url") or "").strip()
+    try:
+        host = _checked_host(url, project, finding["hostname"])
+    except PermissionError as exc:
+        return CheckResult("error", f"scope refusal: {exc}", "",
+                           finding.get("hostname", ""), _now())
+    except ValueError as exc:
+        return CheckResult("error", f"bad URL: {exc}", "",
+                           finding.get("hostname", ""), _now())
+    header_name = (inputs.get("header") or "X-Forwarded-Host").strip().lower()
+    if header_name not in CACHE_PROBE_HEADERS:
+        return CheckResult(
+            "error",
+            "header must be one of " + ", ".join(sorted(CACHE_PROBE_HEADERS)),
+            "", host, _now())
+    tag = uuid.uuid4().hex[:10]
+    canary = f"udjat-{tag}.invalid"
+    baseline_url = _with_param(url, "udjat_cache_probe", tag + "b")
+    probe_url = _with_param(url, "udjat_cache_probe", tag)
+    control_url = _with_param(url, "udjat_cache_probe", tag + "c")
+    exchanges: list[HTTPExchange] = []
+    outcomes: list[str] = []
+    replay_exchange: HTTPExchange | None = None
+
+    def result(verdict, summary, exchange=None):
+        sample = exchange or (exchanges[-1] if exchanges else None)
+        return CheckResult(verdict, summary, "; ".join(outcomes)[:EVIDENCE_CAP],
+                           host, _now(),
+                           request_line=sample.request_line if sample else "",
+                           response_excerpt=sample.response_excerpt if sample else "")
+
+    try:
+        code, headers, body = _http("GET", baseline_url,
+                                    follow_redirects=False, capture=exchanges)
+        outcomes.append(f"baseline={code} {_cache_signal(headers)[1]}")
+    except (OSError, ValueError, TimeoutError):
+        return result("inconclusive", "baseline request failed; no cache verdict")
+    if not 200 <= code < 300:
+        return result("inconclusive",
+                      f"baseline HTTP {code} did not reach a usable page")
+
+    try:
+        code1, headers1, body1 = _http(
+            "GET", probe_url, headers={header_name: canary},
+            follow_redirects=False, capture=exchanges)
+    except (OSError, ValueError, TimeoutError):
+        return result("inconclusive",
+                      "poisoned-header request failed; failed probes are not "
+                      "negative evidence")
+    if code1 == 429 or code1 >= 500:
+        return result("inconclusive", "service disturbance; probe stopped")
+    reflected = _has_token(body1, headers1, canary)
+    outcomes.append(f"{header_name}={canary} status={code1} reflected={reflected} "
+                    f"{_cache_signal(headers1)[1]}")
+    if not reflected:
+        return result("not_found",
+                      f"header '{header_name}' was not reflected or stored; "
+                      "no unkeyed cache input observed")
+
+    try:
+        code2, headers2, body2 = _http("GET", probe_url,
+                                       follow_redirects=False, capture=exchanges)
+    except (OSError, ValueError, TimeoutError):
+        return result("inconclusive",
+                      "header-less replay failed; cannot prove cache reuse")
+    if code2 == 429 or code2 >= 500:
+        return result("inconclusive", "service disturbance during replay; probe stopped")
+    replay_exchange = exchanges[-1] if exchanges else None
+    if code2 == 304:
+        return result("inconclusive",
+                      "header-less replay returned 304 Not Modified with no body; "
+                      "cannot prove the stored canary was served")
+    replayed = _has_token(body2, headers2, canary)
+    shared, cache_note = _cache_signal(headers2)
+    outcomes.append(f"replay={code2} canary_present={replayed} {cache_note}")
+    if not replayed:
+        return result("not_found",
+                      "canary was reflected but not replayed without the header; "
+                      "the cache key did not ignore it in this probe")
+
+    try:
+        code3, headers3, body3 = _http("GET", control_url,
+                                       follow_redirects=False, capture=exchanges)
+    except (OSError, ValueError, TimeoutError):
+        return result("inconclusive",
+                      "control request failed; cannot exclude app-wide persistence")
+    control_dirty = _has_token(body3, headers3, canary)
+    outcomes.append(f"control={code3} canary_present={control_dirty}")
+    if control_dirty:
+        return result("inconclusive",
+                      "canary persisted beyond the probe URL; that is application "
+                      "state, not proof of cache-key poisoning")
+    if not shared:
+        return result("inconclusive",
+                      "canary replayed on the same URL but the replay carried no "
+                      "cache-status HIT (Age or a public/s-maxage policy alone is "
+                      "not proof); a per-IP or in-process cache cannot be "
+                      "distinguished from shared-cache poisoning")
+    return result("confirmed",
+                  f"cache poisoning: unkeyed header '{header_name}' was stored and "
+                  "served from a shared cache-status HIT to a header-less request "
+                  "on the same URL, while a different query key stayed clean; only "
+                  "a reserved .invalid canary was written -- purge "
+                  f"{probe_url} or let its TTL expire before real users hit it",
+                  replay_exchange)
+
+
 # ---------------------------------------------------------------- A-22
 # File-upload probe: inert .html-suffix marker + fetch-back + content-type
 # check. Two requests max, one operator confirmation (uploading writes a
@@ -3127,6 +3294,7 @@ CHECK_FUNCS: dict[str, Callable[[dict, dict, Project], CheckResult]] = {
     "open-redirect-probe": check_open_redirect,
     "cors-live-probe": check_cors_live_probe,
     "transport-hygiene-check": check_transport_hygiene,
+    "cache-poisoning-probe": check_cache_poisoning_probe,
     "file-upload-probe": check_upload_probe,
     "price-tamper-reflect": check_price_tamper_reflect,
     "session-invalidation-replay": check_session_invalidation,
@@ -3383,6 +3551,17 @@ INPUT_SPECS: dict[str, list[InputField]] = {
                    "confirm any hit with a second variant."),
         InputField("confirm", "Second confirmation: I accept sending desync probes "
                    "to this in-scope target", "checkbox", True, ""),
+    ],
+    "cache-poisoning-probe": [
+        InputField("url", "Page URL to probe", "url", True, "",
+                   "A unique query key is added automatically; the canonical URL "
+                   "is never written to."),
+        InputField("header", "Unkeyed header to test", "text", False,
+                   "X-Forwarded-Host",
+                   "One of X-Forwarded-Host, X-Forwarded-Scheme or "
+                   "X-Forwarded-Proto. The value is a reserved .invalid canary."),
+        InputField("confirm", "Second confirmation: I accept that this writes one "
+                   "cache entry which outlives the request", "checkbox", True, ""),
     ],
 }
 

@@ -20,6 +20,7 @@ Canonical cards, rendered from live YAML + `INPUT_SPECS`, are in
 | `open-redirect-probe` | layer 0 | live probe; canary never contacted |
 | `oauth-redirect-uri-check` | layer 0 | loopback-graded |
 | `transport-hygiene-check` | layer 0 | live probe; one GET + hop |
+| `cache-poisoning-probe` | layer 0 + confirm | CRITICAL: dossier only, agent must not run |
 | `http-methods-xst` | layer 0 | loopback-graded |
 | `jwt-alg-none-bypass` | layer 0 | declared external |
 | `graphql-introspection-exposure` | layer 0 | loopback-graded |
@@ -61,6 +62,23 @@ Canonical cards, rendered from live YAML + `INPUT_SPECS`, are in
   the CSP oracle finds no enforced policy. Missing HSTS alone is a note.
 - **How it can lie:** login/access gate, a cookie set by another origin, or
   upgrading a report-only CSP to enforced by hand.
+
+### Card: `cache-poisoning-probe`
+
+- **Trigger / technique:** a live page behind a shared cache. Four GETs on
+  unique `udjat_cache_probe` keys: throwaway baseline, forwarded-header
+  canary, header-less replay, clean control key.
+- **Critical:** it stores one cache entry that outlives the request. The
+  agent delivers a dossier and does not execute; a human must tick the
+  in-check confirmation checkbox.
+- **Confirmed only when:** the reserved `.invalid` canary is reflected,
+  replayed without the header on the same key, absent on the control key,
+  and the replay carries an `X-Cache`/`CF-Cache-Status` HIT. Age or a
+  public/s-maxage `Cache-Control` alone is not proof.
+- **How it can lie:** reflection without replay, replay without a cache
+  HIT (per-IP/in-process), a 304 with no body, a control key that also
+  holds the canary, or a login/WAF page. See
+  `_mistakes/reflection-is-not-execution.md` for the same reflection trap.
 
 ### Card: `http-methods-xst`
 

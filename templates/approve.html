@@ -57,7 +57,10 @@
 {% if fld.help %}<span class="muted">{{ fld.help }}</span>{% endif %}<br>
 {% endif %}
 {% endfor %}
-{% if second_confirm %}<p class="muted">This check is credential-adjacent: the checkbox above is a separate, explicit confirmation (Hard Rule 3) and the run stays rate-limited.</p>{% endif %}
+{% if second_confirm and 'confirm' not in (fields | map(attribute='name') | list) %}
+<label><input type="checkbox" name="confirm"> <b>Second confirmation</b> *</label><br>
+<p class="muted">This playbook declares <code>requires_second_confirmation</code> but exposes no <code>confirm</code> field of its own: tick this box to authorize the loud action. It is a separate, explicit confirmation (Hard Rule 3) and the run stays rate-limited.</p>
+{% elif second_confirm %}<p class="muted">This check is credential-adjacent: the checkbox above is a separate, explicit confirmation (Hard Rule 3) and the run stays rate-limited.</p>{% endif %}
 {% if live_tools %}
 <hr>
 <p class="muted">Budget gate (A-42): a target-facing tool passes ONLY when its bounded profile matches AND you recorded a live acceptance for it. Record it here after verifying the bounded run yourself.</p>

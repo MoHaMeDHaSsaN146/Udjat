@@ -1,0 +1,29 @@
+id: cache-poisoning-probe
+category: CONFIG
+trigger:
+  indicator: "live host"
+  context: "shared cache in front of a reachable page; unkeyed forwarding headers"
+technique: "Four bounded GETs on unique query keys: a throwaway baseline key, a request carrying a reserved .invalid canary in one forwarding header, a header-less replay on the poison key, and a clean control on a third key. confirmed = the canary is reflected, replayed without the header on the same URL, absent on the control key, and the replay carries a cache-status HIT (X-Cache or CF-Cache-Status). Age or a public/s-maxage policy alone is not sufficient."
+tool_hint: "built-in cache-poisoning-probe from the matching report page (url prefilled; adds its own udjat_cache_probe query key; requires the in-check confirmation checkbox)"
+confidence: medium
+severity: medium
+auto_try: false
+requires_second_confirmation: true
+source: "manual"
+notes: "Operator directive 2026-10-20 classification: CRITICAL. The probe writes one cache entry that outlives the request, so it belongs to the dossier workflow: the agent must document it and must not execute it, even on a lab. An operator may run it only after ticking the second-confirmation checkbox and recording the exact probe URL for purge. The only stored value is a reserved .invalid hostname under a unique udjat_cache_probe query key, so no canonical URL is poisoned. Wrong classifications are caught by the fresh-context reviewer, not by trusting this note."
+steps:
+  - "Read the target page and confirm it is served through a shared cache (CDN or reverse proxy), not a per-user application cache. A private or no-store response means there is nothing to poison."
+  - "STOP if you are the agent: this check is critical and must be delivered as a dossier, not executed. A human operator may approve the match (layer 0) and tick the in-check confirmation checkbox; both are required."
+  - "Leave header at X-Forwarded-Host unless you have a specific reason to test X-Forwarded-Scheme or X-Forwarded-Proto. The canary value is a generated .invalid hostname, never a real host."
+  - "Read the four observations in order: baseline must be 2xx on its own throwaway key; the poisoned request must reflect the canary; the header-less replay on the SAME url must still contain it; the control query key must not."
+  - "Call it confirmed only when the replayed response carries an X-Cache/CF-Cache-Status HIT. Age or Cache-Control public/s-maxage alone is not proof of shared-cache reuse -- keep it inconclusive."
+  - "Treat transport failures, 429/5xx, 304 replays and login redirects as inconclusive. A failed request is never negative evidence."
+  - "Record the exact probe URL from the evidence so the entry can be purged or left to expire. Quote cache headers, never page bodies or cookies."
+verification:
+  true_positive: "The same probe URL returns the reserved canary to a request that does NOT carry the forwarding header, while a third query key stays clean, and the replay carries an X-Cache/CF-Cache-Status HIT. This proves the cache key ignored the header and served poisoned content."
+  false_positive: "The page is not cached (no cache-status HIT), the header is reflected only in a non-cacheable response, the canary persists on the control key (application state, not cache), the site is per-IP/user cached, the replay is a 304 with no body, or the response is a login/access gate. Do not upgrade reflection-only, Age-only or public-Cache-Control-only observations by hand."
+references:
+  - "https://portswigger.net/web-security/web-cache-poisoning"
+  - "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/02-Configuration_and_Deployment_Management_Testing/"
+  - "https://cwe.mitre.org/data/definitions/349.html"
+  - "https://cheatsheetseries.owasp.org/cheatsheets/Web_Cache_Poisoning_Prevention_Cheat_Sheet.html"

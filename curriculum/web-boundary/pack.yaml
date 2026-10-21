@@ -8,6 +8,7 @@ members:
   - open-redirect-probe
   - oauth-redirect-uri-check
   - transport-hygiene-check
+  - cache-poisoning-probe
   - http-methods-xst
   - jwt-alg-none-bypass
   - graphql-introspection-exposure
