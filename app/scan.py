@@ -607,14 +607,19 @@ def _bridge_redirect_params(project, scan_id: int, playbook_engine) -> int:
 
 def _bridge_cors_and_hygiene(project, scan_id: int, playbook_engine) -> int:
     """A-21: CORS findings reach cors-live-probe; every live_host gets one
-    transport-hygiene suggestion. One suggestion per host per playbook
-    (suggestion-stage only)."""
+    transport-hygiene suggestion. The cache-poisoning suggestion is only added
+    when the live_host row recorded a real cache-related response header
+    (Cache-Control, Age, X-Cache, CF-Cache-Status, ...) — a blind per-host add
+    was a structurally false-positive-prone suggestion. One suggestion per
+    host per playbook (suggestion-stage only)."""
     n = 0
     seen: set[tuple[str, str]] = set()
     sources = (("cors_credentialed_wildcard", "cors-live-probe",
                 "credentialed wildcard CORS"),
                ("cors_policy", "cors-live-probe", "observed CORS policy"),
-               ("live_host", "transport-hygiene-check", "live host"))
+               ("live_host", "transport-hygiene-check", "live host"),
+               ("live_host", "cache-poisoning-probe",
+                "live host cache-key probe"))
     for kind, pid, note in sources:
         try:
             rows = db.query_findings(project.db_path, kind=kind,
@@ -625,6 +630,11 @@ def _bridge_cors_and_hygiene(project, scan_id: int, playbook_engine) -> int:
             hostname = row.get("hostname", "")
             key = (hostname, pid)
             if not hostname or key in seen:
+                continue
+            if pid == "cache-poisoning-probe" and not \
+                    live_hosts.has_cache_signal(row.get("raw_json")):
+                log.debug("cache bridge: no cache header recorded for %s — "
+                          "not suggesting cache-poisoning-probe", hostname)
                 continue
             if playbook_engine._deduped(project, hostname, pid,
                                         row.get("service_id")):
@@ -724,6 +734,7 @@ def _run_scan(
             ctx["scan_id"] = scan_id
         settings = {"collectors": names, "max_workers": max_workers,
                     "include_subdomains": include_subdomains,
+                    "session": (ctx.get("session") if ctx else None),
                     "scope_lines": list(ctx["scope"] if ctx else scope.load_scope_lines(project.project_dir)),
                     "nuclei_dast": db.get_meta(project.db_path, "nuclei_dast") or "0",
                     "nuclei_headless": db.get_meta(project.db_path, "nuclei_headless") or "0"}
@@ -776,7 +787,8 @@ def _run_scan(
                     collector_outcomes[cname] = messages
                     token = collector_state.set(messages)
                     try:
-                        with run_context(project, scan_id, ctx["scope"] if ctx else None):
+                        with run_context(project, scan_id, ctx["scope"] if ctx else None,
+                                         session=ctx.get("session") if ctx else None):
                             return cname, fn(project, workdir, **kwargs)
                     finally:
                         collector_state.reset(token)
@@ -869,8 +881,15 @@ def _run_scan(
 
 
 def run_scan(project, collector_names=None, workdir=None, on_progress=None,
-             scan_id=None, max_workers=4, include_subdomains=True, scope_lines=None):
-    """Serialize each project across callers; independent collectors run concurrently."""
+             scan_id=None, max_workers=4, include_subdomains=True, scope_lines=None,
+             session=None):
+    """Serialize each project across callers; independent collectors run concurrently.
+
+    ``session`` optionally names a saved operator session (app/sessions.py).
+    Only the crawler consumes it, through ``sessions.jar_for`` — so cookies
+    are host-bound, https_only-aware, and refused for every other host. With
+    no session the run is byte-for-byte the old anonymous behavior.
+    """
     from app.runtime import project_lock, run_context
     with project_lock(project.project_dir):
         if "/" in project.root_target:
@@ -884,11 +903,18 @@ def run_scan(project, collector_names=None, workdir=None, on_progress=None,
                 collector_names = settings["collectors"]
                 include_subdomains = settings["include_subdomains"]
                 max_workers = settings["max_workers"]
+                session = settings.get("session")
                 if scope.load_scope_lines(project.project_dir) != settings["scope_lines"]:
                     raise ValueError("scope changed since this scan; start a new scan")
                 scope_lines = settings["scope_lines"]
                 for key in ("nuclei_dast", "nuclei_headless"):
                     db.set_meta(project.db_path, key, settings[key])
-        with run_context(project, scan_id, scope_lines):
+        if session:
+            from app import sessions
+            try:
+                sessions.get_session(project, session)
+            except sessions.SessionError as exc:
+                raise ValueError(f"session {session!r} is unavailable: {exc}") from exc
+        with run_context(project, scan_id, scope_lines, session=session):
             return _run_scan(project, collector_names, workdir, on_progress,
                              scan_id, max_workers, include_subdomains)

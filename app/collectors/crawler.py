@@ -9,15 +9,17 @@ import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
 from pathlib import Path
-from app import db, scope, runtime
+from app import db, scope, runtime, sessions
 from app.collectors import _shell
 from app.models import Finding, Project
 from app.normalize import endpoint_path
+from app.sessions import SessionError
 
 log = logging.getLogger(__name__)
 HREF_RE = re.compile(r'''(?:href|src|action)\s*=\s*["']([^"'#]+)''', re.I)
 MAX_PAGES = 40
 MAX_HOSTS = 30
+_cleartext_warned: set[tuple[str, str]] = set()
 
 def _pair(url, project):
     try:
@@ -33,7 +35,13 @@ def _pair(url, project):
         return None
 
 def _external(engine, host, project, workdir):
-    """Require installed-tool scope/redirect flags; never silently use unsafe defaults."""
+    """Require installed-tool scope/redirect flags; never silently use unsafe defaults.
+
+    External engines are always anonymous: an operator session's cookies are
+    never placed on a tool command line (process arguments are world-readable
+    on most systems). When a session is bound, ``run`` additionally performs
+    the authenticated Python crawl below, and merges both result sets.
+    """
     help_result = _shell.run([engine, '-h'], timeout=15)
     if help_result.missing_binary:
         return None
@@ -57,7 +65,27 @@ def _external(engine, host, project, workdir):
     return [pair for line in result.stdout.splitlines() if (pair := _pair(line.strip(), project))]
 
 def _fetch_text(url):
-    req = urllib.request.Request(url, headers={'User-Agent':'Udjat crawler'})
+    headers = {'User-Agent': 'Udjat crawler'}
+    ctx = runtime.current.get()
+    session_name = ctx.get('session') if ctx else None
+    project = ctx.get('project') if ctx else None
+    if session_name and project is not None:
+        parts = urllib.parse.urlsplit(url)
+        # Same host-binding / https_only rules as authcrawl: jar_for returns
+        # None for any host the session is not bound to, so a session for A
+        # can never leak into a crawl of B. SessionError (deleted session) is
+        # deliberately not swallowed — an anonymous downgrade would be silent.
+        cookie = sessions.jar_for(project, session_name, parts.netloc,
+                                  scheme=parts.scheme)
+        if cookie:
+            headers['Cookie'] = cookie
+            if parts.scheme == 'http' and (session_name, parts.netloc.lower()) not in _cleartext_warned:
+                _cleartext_warned.add((session_name, parts.netloc.lower()))
+                log.warning(
+                    'crawler[%s]: CLEARTEXT http request to %s carries the session '
+                    'cookie — declare the session https_only to forbid this',
+                    session_name, parts.netloc)
+    req = urllib.request.Request(url, headers=headers)
     with scope.urlopen(req, timeout=12) as response:
         return response.read(500_000).decode('utf-8','replace')
 
@@ -76,6 +104,8 @@ def _python(host, project):
         limiter.wait()
         try:
             body = _fetch_text(url)
+        except SessionError:
+            raise
         except (OSError, ValueError, TimeoutError):
             if url.startswith('https://'):
                 queue.append(('http://' + url[8:], depth))
@@ -109,9 +139,13 @@ def merge_results(results):
 
 def run(project: Project, workdir: Path, on_item=None) -> list[Finding]:
     ctx = runtime.current.get()
+    session = ctx.get('session') if ctx else None
     lines = ctx["scope"] if ctx else scope.load_scope_lines(project.project_dir)
     hosts = [h for h in (db.list_hostnames(project.db_path) or [project.root_target])
              if scope.is_in_scope(h, lines)][:MAX_HOSTS]
+    if session:
+        log.info("crawler: session %r bound — authenticated Python pass merges "
+                 "with the anonymous external engines", session)
     results = []
     for host in hosts:
         scope.check_or_raise(host, project.project_dir)
@@ -128,6 +162,8 @@ def run(project: Project, workdir: Path, on_item=None) -> list[Finding]:
                     results.append((engine, pairs))
             if successful == 0:
                 results.append(('python-crawler', _python(host, project)))
+            elif session:
+                results.append(('python-crawler-auth', _python(host, project)))
     merged = merge_results(results)
     findings = []
     for (host, discovered), sources in sorted(merged.items()):

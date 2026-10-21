@@ -297,6 +297,7 @@ def _run_scan_bg(name: str, scan_id: int, collectors: list[str],
             run_scan(project, collectors, scan_id=scan_id, max_workers=workers,
                      include_subdomains=options.get("include_subdomains", True),
                      scope_lines=options.get("scope_lines"),
+                     session=options.get("session"),
                      on_progress=lambda c, s, i=None: _record_event(name, scan_id, c, s, i))
             if fuzz:
                 from app.runtime import run_context
@@ -307,7 +308,8 @@ def _run_scan_bg(name: str, scan_id: int, collectors: list[str],
                     conn.commit()
                 finally:
                     conn.close()
-                with run_context(project, scan_id, options.get("scope_lines")):
+                with run_context(project, scan_id, options.get("scope_lines"),
+                                 session=options.get("session")):
                     _run_scan_fuzz(name, scan_id, project, fuzz)
                 if db.get_scan(project.db_path, scan_id)["status"] == "running":
                     db.finish_scan(project.db_path, scan_id, recon_status)
@@ -665,6 +667,7 @@ def create_app() -> FastAPI:
                                and parsed["likely_subdomain"] is not False
                                and len(parsed["host"].split(".")) >= 2)
         presets: list = db.list_presets(project.db_path) if known else []
+        saved_sessions = sessions.list_sessions(project) if known else []
         nuclei_flags = {"nuclei_dast": False, "nuclei_headless": False}
         if known:
             try:
@@ -679,7 +682,7 @@ def create_app() -> FastAPI:
             "pre_target": pre_target, "scope_lines": scope_lines,
             "collectors": sorted(COLLECTORS), "defaults": DEFAULT_ORDER,
             "parsed": parsed, "show_subdomains": show_subdomains,
-            "presets": presets,
+            "presets": presets, "sessions": saved_sessions,
             "nuclei_dast": nuclei_flags["nuclei_dast"],
             "nuclei_headless": nuclei_flags["nuclei_headless"],
         })
@@ -699,6 +702,7 @@ def create_app() -> FastAPI:
         fuzz_rate_raw = str(form.get("fuzz_rate", "") or "").strip()
         fuzz_presets = [str(v) for v in form.getlist("fuzz_presets")]
         perf_profile = str(form.get("perf_profile", "balanced") or "balanced").strip()
+        session_name = str(form.get("session_name", "") or "").strip()
         from app.scan import PERF_PROFILES as _PROFILES
 
         if perf_profile not in _PROFILES:
@@ -713,6 +717,13 @@ def create_app() -> FastAPI:
             except ValueError as exc:
                 raise HTTPException(400, str(exc))
         subdomains_on = include_subdomains.strip().lower() == "on"
+        if session_name:
+            # Existence is checked here; host-binding is enforced per request
+            # by sessions.jar_for at crawl time (never for a foreign host).
+            try:
+                sessions.get_session(project, session_name)
+            except sessions.SessionError as exc:
+                raise HTTPException(400, str(exc))
         if scope_mode == "auto":
             lines = [project.root_target] if subdomains_on else ["=" + project.root_target]
         else:
@@ -741,6 +752,7 @@ def create_app() -> FastAPI:
             fuzz = {"mode": fuzz_mode, "presets": fuzz_presets,
                     "rate": fuzz_rate, "approved_by": approved_by}
         options = {"scope_lines": lines, "include_subdomains": subdomains_on,
+                   "session": session_name or None,
                    "nuclei_dast": "1" if "nuclei_dast" in form else "0",
                    "nuclei_headless": "1" if "nuclei_headless" in form else "0"}
         scan_id = db.create_scan(project.db_path)

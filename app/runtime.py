@@ -71,9 +71,12 @@ def project_lock(path):
         return _locks.setdefault(str(path.resolve()), ProjectLock(path.resolve()))
 
 @contextmanager
-def run_context(project, scan_id=None, scope_lines=None):
+def run_context(project, scan_id=None, scope_lines=None, session=None):
+    """Bind the run; ``session`` names an operator session for authenticated
+    crawl coverage (cookie values never enter the context, only the name)."""
     from app.scope import load_scope_lines, validate_lines
     token = current.set({'project': project, 'scan_id': scan_id, 'observed_services': set(),
+                         'session': session,
                          'scope': tuple(validate_lines(list(scope_lines)) if scope_lines is not None else load_scope_lines(project.project_dir))})
     try:
         yield current.get()

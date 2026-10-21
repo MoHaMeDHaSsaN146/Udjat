@@ -35,6 +35,9 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--perf-profile", default="balanced",
                    choices=["low", "balanced", "max"],
                    help="collectors running at once (default balanced)")
+    p.add_argument("--session", default=None, metavar="NAME",
+                   help="saved operator session (Sessions page) for authenticated "
+                        "crawl coverage; default: anonymous, same as before")
     p.add_argument("--dry-run", action="store_true",
                    help="preview scope, tier plan, binaries and ETA — runs nothing, writes nothing")
     p.add_argument("--nuclei-dast", dest="nuclei_dast", action=argparse.BooleanOptionalAction,
@@ -221,10 +224,16 @@ def main(argv: list[str] | None = None) -> int:
     print(f"[+] target  : {project.root_target}")
     print(f"[+] scope   : {project.scope_path} (passive recon — no match needed to run)")
     print(f"[+] profile : {args.perf_profile}")
+    print(f"[+] session : {args.session or 'anonymous (no cookies)'}")
     from app.runtime import project_lock
     with project_lock(project.project_dir):
         _apply_nuclei_opts(project, args)
-        scan_id = run_scan(project, collectors, max_workers=workers)
+        try:
+            scan_id = run_scan(project, collectors, max_workers=workers,
+                               session=args.session)
+        except ValueError as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 2
     n_hosts = db.count_table(project.db_path, "hosts")
     n_eps = db.count_table(project.db_path, "endpoints")
     n_tech = db.count_table(project.db_path, "tech_stack")

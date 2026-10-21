@@ -33,6 +33,17 @@ onchange="document.getElementById('subnote').style.display=this.checked?'':'none
 </div>
 {% endif %}
 <h3>Step 3 · Modules</h3>
+{% if sessions %}
+<div class="card">
+<label>Authenticated crawl: <select name="session_name">
+<option value="">Anonymous — no cookies (default)</option>
+{% for s in sessions %}
+<option value="{{ s.name }}">{{ s.name }} — role {{ s.role }} @ {{ s.host }}{% if s.https_only %} (https only){% endif %}</option>
+{% endfor %}
+</select></label>
+<p class="muted">A saved session makes the crawler fetch pages with that session's cookies (bound host only, never a foreign host). Leave anonymous for today's behavior. Create sessions on the <a href="/projects/{{ project_name }}/sessions">Sessions page</a>.</p>
+</div>
+{% endif %}
 {% for c in collectors %}
 <label><input type="checkbox" name="collectors" value="{{ c }}" {% if c in defaults %}checked{% endif %}> <code>{{ c }}</code>{% if c == "nuclei_scan" %} <span class="muted">(active/opt-in — scope-checked per host)</span>{% endif %}{% if c in ["subdomain_enum","dns_enum"] %} <span class="muted">(discovery)</span>{% endif %}</label><br>
 {% endfor %}

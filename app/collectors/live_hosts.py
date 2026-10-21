@@ -20,6 +20,41 @@ from app.models import Finding, Project
 
 log = logging.getLogger(__name__)
 _TITLE_RE = re.compile(r"<title[^>]*>(.*?)</title>", re.IGNORECASE | re.DOTALL)
+# Cache-relevant response headers captured at collection time so the scan-time
+# cache-poisoning bridge can require a real cache signal instead of guessing.
+CACHE_SIGNAL_HEADERS = frozenset({
+    "cache-control", "age", "x-cache", "cf-cache-status", "x-proxy-cache",
+    "cdn-cache", "x-varnish", "surrogate-control", "akamai-cache-status",
+})
+
+
+def _cache_headers(headers) -> dict[str, str]:
+    """Case-insensitive subset of CACHE_SIGNAL_HEADERS with non-empty values."""
+    try:
+        items = headers.items()
+    except AttributeError:
+        return {}
+    found: dict[str, str] = {}
+    for name, value in items:
+        key = str(name).strip().lower()
+        if key in CACHE_SIGNAL_HEADERS and str(value).strip():
+            found[key] = str(value).strip()[:120]
+    return found
+
+
+def has_cache_signal(raw_json) -> bool:
+    """True when this live_host row recorded a cache-related response header."""
+    try:
+        raw = json.loads(raw_json or "{}")
+    except (TypeError, ValueError):
+        return False
+    if not isinstance(raw, dict):
+        return False
+    for name in ("cache_headers", "header", "headers"):
+        body = raw.get(name)
+        if isinstance(body, dict) and _cache_headers(body):
+            return True
+    return False
 
 
 def _via_httpx(hosts: list[str], workdir: Path) -> list[Finding] | None:
@@ -61,7 +96,11 @@ def _via_httpx(hosts: list[str], workdir: Path) -> list[Finding] | None:
         code = obj.get("status_code", "")
         title = str(obj.get("title", "") or "")[:200]
         tech = obj.get("tech", [])
-        raw = json.dumps(obj)[:4000]
+        payload = dict(obj)
+        cache = _cache_headers(obj.get("header") or obj.get("headers") or {})
+        if cache:
+            payload["cache_headers"] = cache
+        raw = json.dumps(payload)[:4000]
         findings.append(
             Finding(
                 hostname=host, category="INFO", kind="live_host",
@@ -77,17 +116,21 @@ def _via_httpx(hosts: list[str], workdir: Path) -> list[Finding] | None:
     return findings
 
 
-def _fetch(url: str) -> tuple[int, str, str]:
-    """Returns (status, server_header, title). Raises OSError/ValueError on fail."""
+def _fetch(url: str) -> tuple[int, str, str, dict[str, str]]:
+    """Returns (status, server_header, title, cache_headers).
+
+    Raises OSError/ValueError on fail.
+    """
     req = urllib.request.Request(
         url, headers={"User-Agent": "Mozilla/5.0 (Udjat phase1)"}
     )
     with target_urlopen(req, timeout=12) as resp:
         body = resp.read(300_000).decode("utf-8", "replace")
         server = resp.headers.get("Server", "")
+        cache = _cache_headers(resp.headers)
         m = _TITLE_RE.search(body)
         title = (m.group(1).strip()[:200] if m else "")
-        return resp.status, server, " ".join(title.split())
+        return resp.status, server, " ".join(title.split()), cache
 
 
 def _via_python(hosts: list[str]) -> list[Finding]:
@@ -97,12 +140,18 @@ def _via_python(hosts: list[str]) -> list[Finding]:
         for scheme in ("https", "http"):
             url = f"{scheme}://{host}"
             try:
-                code, server, title = _fetch(url)
+                code, server, title, cache = _fetch(url)
             except (OSError, ValueError, TimeoutError) as exc:
                 log.debug("probe %s failed: %s", url, exc)
                 continue
             probed = True
-            raw = json.dumps({"url": url, "status": code, "server": server, "title": title})
+            payload = {"url": url, "status": code, "server": server,
+                       "title": title}
+            if cache:
+                # Only present when real cache headers were observed; an empty
+                # key would itself feed the keyword matcher cache tokens.
+                payload["cache_headers"] = cache
+            raw = json.dumps(payload)
             findings.append(
                 Finding(
                     hostname=host, category="INFO", kind="live_host",

@@ -154,7 +154,11 @@ class FuzzClassBridgeTests(ProjectCase):
         row = next(m for m in rows
                    if m["playbook_id"] == "lfi-traversal-probe")
         self.assertEqual(row["status"], "suggested")  # never auto-executed
-        self.assertIn("class bridge", row["result"])
+        # A content-signature hit is now admitted by the deterministic
+        # signal-override rule (the live-signal replacement for the class
+        # bridge when an anomaly is stored) — still suggestion-only.
+        self.assertIn("[signal-override: fuzz-class-anomaly:lfi:content-signature]",
+                      row["result"])
 
     def test_unshaped_payload_in_single_class_job_still_bridges(self):
         n = self._bridge(

@@ -270,6 +270,9 @@ def _python_fuzz(target: str, keyword: str, words: list[str], rate: float,
         hit = {"url": target.replace(keyword, urllib.parse.quote(word, safe="/")),
                "payload": word, "status": code,
                "length": length, "engine": "python-fallback"}
+        if baseline is not None:
+            hit["baseline"] = {"status": baseline[0], "length": baseline[1],
+                               "words": baseline[2]}
         with lock:
             hits.append(hit)
         if on_event:
@@ -739,8 +742,14 @@ def _record_hits(project, job: dict, hits: list[dict], engine: str) -> int:
     vuln = any(n.split("/")[0] in VULN_CLASSES
                for n in (json.loads(job["lists1"]) +
                          json.loads(job["lists2"] or "[]")))
+    # A-18 class tag for the deterministic signal-override rule; computed once
+    # here so every persisted hit carries the class it was fuzzed with.
+    classes = {n_.split("/")[0] for n_ in (json.loads(job["lists1"]) +
+                                           json.loads(job["lists2"] or "[]"))}
+    classes &= VULN_CLASSES
     finding_rows: list[dict] = []
     for h in hits:
+        cls = _hit_payload_class(h.get("payload", ""), classes) if classes else None
         hhost = target_host(h["url"]) if h.get("url") else host
         hid = db.upsert_host(project.db_path, hhost, hhost, scan_id,
                              is_root=(hhost == project.root_target.lower()))
@@ -753,6 +762,8 @@ def _record_hits(project, job: dict, hits: list[dict], engine: str) -> int:
         raw = json.dumps({"job_id": job["id"], "payload": h.get("payload", "")[:300],
                           "status": h["status"], "length": h["length"],
                           "engine": engine, "url": h["url"], "mode": job["mode"],
+                          "vuln_class": cls or "",
+                          "baseline": h.get("baseline") or {},
                           "evidence": h.get("evidence", "")[:300]})[:4000]
         endpoint_id = None
         kind = "fuzz_hit"
@@ -801,9 +812,6 @@ def _record_hits(project, job: dict, hits: list[dict], engine: str) -> int:
     # 0.000 against the 0.35 gate (the matcher never sees a class token) —
     # the class bridge guarantees every lfi/xss/sqli hit reaches its
     # playbook. Suggestion-stage only: execution still needs approval.
-    classes = {n_.split("/")[0] for n_ in (json.loads(job["lists1"]) +
-                                           json.loads(job["lists2"] or "[]"))}
-    classes &= VULN_CLASSES
     if classes:
         for hit, row in zip(hits, finding_rows):
             cls = _hit_payload_class(hit.get("payload", ""), classes)

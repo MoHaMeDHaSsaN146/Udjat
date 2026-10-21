@@ -45,6 +45,21 @@ log = logging.getLogger(__name__)
 
 SUGGEST_THRESHOLD = 0.35
 
+# --- Deterministic signal overrides (operator directive, 2026-10-21) ---------
+# A bounded, auditable table of live machine-checkable signals that admit ONE
+# target playbook past the keyword gate. This runs ALONGSIDE the keyword
+# matcher: SUGGEST_THRESHOLD and every score stay untouched, and every use is
+# written into the match `result` as "[signal-override: <rule>]". It is the
+# live-signal counterpart of the operator force-list (db.approved_playbook_kinds),
+# not a second scoring system. Safety suppression (applies_to/exclude) still
+# wins, and the output is only ever a 'suggested' row (auto_try remains false).
+FUZZ_CLASS_PLAYBOOKS = {"lfi": "lfi-traversal-probe",
+                        "xss": "dalfox-xss-probe",
+                        "sqli": "sqlmap-injection-probe"}
+_PASSWORD_RESET_PLAYBOOK_RE = re.compile(
+    r"(?:password|passwd|forgot)[-_ ]?reset|reset[-_ ]?password", re.I)
+_OVERRIDE_KINDS = frozenset({"fuzz_hit", "endpoint", "discovered_param"})
+
 # raw_json is metadata around the finding, not the finding — matches there
 # count at a quarter of the field weight.
 RAW_JSON_WEIGHT = 0.25
@@ -615,6 +630,74 @@ def service_tech_map(db_path, findings):
     return result
 
 
+def _raw_obj(finding: dict) -> dict:
+    try:
+        raw = json.loads(finding.get("raw_json") or "{}")
+    except (ValueError, TypeError):
+        return {}
+    return raw if isinstance(raw, dict) else {}
+
+
+def _password_reset_path(finding: dict, raw: dict) -> bool:
+    """Structural password-reset endpoint shape (forgot/reset + password)."""
+    path = str(raw.get("path") or finding.get("endpoint_path")
+               or finding.get("value") or "")
+    words = {w for w in _TOKEN_RE.findall(path.split("?", 1)[0].lower()) if w}
+    return bool(words & {"forgot", "reset"}) and bool(
+        words & {"password", "passwd", "forgot", "reset"})
+
+
+def _fuzz_anomaly(raw: dict) -> str | None:
+    """One measurable response anomaly, or None. No timing data exists in the
+    fuzz pipeline, so this deliberately checks only stored signals."""
+    if str(raw.get("evidence") or "").strip():
+        return "content-signature"
+    try:
+        status = int(raw.get("status") or 0)
+    except (TypeError, ValueError):
+        status = 0
+    if 500 <= status <= 599:
+        return "server-error"
+    base = raw.get("baseline") if isinstance(raw.get("baseline"), dict) else {}
+    try:
+        if base.get("status") is not None and int(base["status"]) != status:
+            return "status-change"
+        if base.get("length") is not None and int(base["length"]) != int(
+                raw.get("length")):
+            return "length-delta"
+    except (TypeError, ValueError):
+        pass
+    return None
+
+
+def signal_override(playbook_id: str, finding: dict) -> str | None:
+    """Return the matching override-rule name, or None.
+
+    Two bounded rules:
+    - fuzz_hit carrying ``vuln_class`` PLUS a stored anomaly (verified content
+      signature, 5xx, or a status/length delta from the calibration baseline)
+      -> that class's playbook.
+    - endpoint/discovered_param on a password-reset-shaped path -> any playbook
+      whose id names password/forgot-reset poisoning (e.g. the host-header
+      reset draft).
+    """
+    kind = str(finding.get("kind") or "")
+    if kind not in _OVERRIDE_KINDS:
+        return None
+    raw = _raw_obj(finding)
+    if kind == "fuzz_hit":
+        cls = str(raw.get("vuln_class") or "").lower()
+        if cls and FUZZ_CLASS_PLAYBOOKS.get(cls) == playbook_id:
+            anomaly = _fuzz_anomaly(raw)
+            if anomaly:
+                return f"fuzz-class-anomaly:{cls}:{anomaly}"
+        return None
+    if (_PASSWORD_RESET_PLAYBOOK_RE.search(playbook_id or "")
+            and _password_reset_path(finding, raw)):
+        return "password-reset-endpoint"
+    return None
+
+
 def match_all(
     playbooks: list[Playbook], findings: list[dict],
     tech_map: dict[str, list[str]] | None = None,
@@ -632,6 +715,8 @@ def match_all(
     reported score never changes and the threshold filter runs first.
     forced: (playbook_id, kind) pairs already operator-approved on this
     project (A-23 force-list) — bypass the keyword gate and prior filter.
+    Signal overrides (``signal_override``) bypass the same two gates for one
+    explicit live signal and mark the reason; suppression is never bypassed.
     Rank: tier desc, then A-29 order key (prior x dismiss x boost) desc —
     tier NEVER hides, only orders (Hard Rules).
 
@@ -668,13 +753,14 @@ def match_all(
             if _suppressed_tok(pb, kind, tech, main_tokens):
                 continue
             force = (pb.id, kind) in forced
+            override = signal_override(pb.id, f)
             score, matched = _score_with(pb, kind, tech, ind_kws, ctx_kws,
                                          main_tokens, json_tokens)
-            if score < SUGGEST_THRESHOLD and not force:
+            if score < SUGGEST_THRESHOLD and not force and not override:
                 continue
             prior, prior_note = _prior_for(stats, pb.id, kind, tech, service_id)
             effective = score * prior
-            if effective < SUGGEST_THRESHOLD and not force:
+            if effective < SUGGEST_THRESHOLD and not force and not override:
                 log.debug("suppressed by prior: %s on %s kind=%s "
                           "(score %.2f x prior %.2f)", pb.id, host, kind,
                           score, prior)
@@ -683,6 +769,8 @@ def match_all(
                 stats, pb.id, kind, tech, service_id)
             order = effective * dismiss * boost
             prefix = "force-listed (operator-approved here); " if force else ""
+            if override:
+                prefix += f"[signal-override: {override}] "
             reason = (
                 f"{prefix}matched {len(matched)} keyword(s) "
                 f"[{', '.join(matched)}] (score {score:.2f}"

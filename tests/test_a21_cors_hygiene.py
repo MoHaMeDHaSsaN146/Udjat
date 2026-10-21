@@ -241,18 +241,31 @@ class CorsHygieneBridgeTests(ProjectCase):
         db.add_finding(self.project.db_path, scan_id, host_id, None, "INFO",
                        "live_host", "example.test [200] Home",
                        json.dumps({"url": "https://example.test/",
+                                   "status": 200,
+                                   "cache_headers": {"cache-control":
+                                                     "public, max-age=30"}}))
+        return scan_id
+
+    def _seed_no_cache(self):
+        scan_id = db.create_scan(self.project.db_path)
+        host_id = db.upsert_host(self.project.db_path, "plain.test",
+                                 "plain.test", scan_id)
+        db.add_finding(self.project.db_path, scan_id, host_id, None, "INFO",
+                       "live_host", "plain.test [200] Home",
+                       json.dumps({"url": "https://plain.test/",
                                    "status": 200}))
         return scan_id
 
     def _matches(self):
         return {m["playbook_id"] for m in db.list_matches(self.project.db_path)}
 
-    def test_cors_and_hygiene_reach_their_playbooks(self):
+    def test_cors_hygiene_and_cache_reach_their_playbooks(self):
         scan_id = self._seed()
         n = scan._bridge_cors_and_hygiene(self.project, scan_id, playbook_engine)
-        self.assertEqual(n, 2)
+        self.assertEqual(n, 3)
         self.assertTrue({"cors-live-probe",
-                         "transport-hygiene-check"} <= self._matches())
+                         "transport-hygiene-check",
+                         "cache-poisoning-probe"} <= self._matches())
 
     def test_one_suggestion_per_host_and_rerun_is_stable(self):
         scan_id = self._seed()
@@ -260,8 +273,65 @@ class CorsHygieneBridgeTests(ProjectCase):
         scan._bridge_cors_and_hygiene(self.project, scan_id, playbook_engine)
         rows = [m for m in db.list_matches(self.project.db_path)
                 if m["playbook_id"] in ("cors-live-probe",
-                                        "transport-hygiene-check")]
-        self.assertEqual(len(rows), 2)
+                                        "transport-hygiene-check",
+                                        "cache-poisoning-probe")]
+        self.assertEqual(len(rows), 3)
+
+    def test_no_cache_header_skips_the_cache_suggestion_only(self):
+        scan_id = self._seed_no_cache()
+        n = scan._bridge_cors_and_hygiene(self.project, scan_id, playbook_engine)
+        self.assertEqual(n, 1)  # transport-hygiene remains generic/relevant
+        self.assertEqual(self._matches(), {"transport-hygiene-check"})
+
+    def test_cache_header_in_httpx_header_map_also_counts(self):
+        scan_id = db.create_scan(self.project.db_path)
+        host_id = db.upsert_host(self.project.db_path, "cdn.test", "cdn.test",
+                                 scan_id)
+        db.add_finding(self.project.db_path, scan_id, host_id, None, "INFO",
+                       "live_host", "cdn.test [200] Home",
+                       json.dumps({"url": "https://cdn.test/", "status": 200,
+                                   "header": {"CF-Cache-Status": "HIT"}}))
+        scan._bridge_cors_and_hygiene(self.project, scan_id, playbook_engine)
+        self.assertIn("cache-poisoning-probe", self._matches())
+
+    def test_has_cache_signal_rejects_missing_or_odd_shapes(self):
+        from app.collectors import live_hosts
+        self.assertFalse(live_hosts.has_cache_signal(None))
+        self.assertFalse(live_hosts.has_cache_signal("not json"))
+        self.assertFalse(live_hosts.has_cache_signal(json.dumps({"status": 200})))
+        self.assertFalse(live_hosts.has_cache_signal(
+            json.dumps({"cache_headers": {"cache-control": "  "}})))
+        self.assertTrue(live_hosts.has_cache_signal(
+            json.dumps({"cache_headers": {"x-cache": "MISS"}})))
+
+
+class LiveHostCacheHeaderTests(ProjectCase):
+    def test_python_probe_captures_only_cache_relevant_headers(self):
+        from app.collectors import live_hosts
+
+        class Response:
+            status = 200
+            headers = {"Server": "lab", "Cache-Control": "public, max-age=30",
+                       "X-Cache": "MISS", "Set-Cookie": "a=b"}
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *exc):
+                return False
+
+            def read(self, amount=-1):
+                return b"<title>Home</title>"
+
+        with patch.object(live_hosts, "target_urlopen",
+                          return_value=Response()):
+            status, server, title, cache = live_hosts._fetch(
+                "http://example.test/")
+        self.assertEqual(status, 200)
+        self.assertEqual(server, "lab")
+        self.assertEqual(title, "Home")
+        self.assertEqual(cache, {"cache-control": "public, max-age=30",
+                                 "x-cache": "MISS"})
 
 
 if __name__ == "__main__":
