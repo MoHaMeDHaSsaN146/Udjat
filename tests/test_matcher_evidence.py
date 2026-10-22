@@ -1,0 +1,197 @@
+"""Evidence-scoring matcher tests (2026-10-22 redesign).
+
+These pin the behaviours the multi-vuln pilot exposed as broken: placeholder
+URL words, CVE text, OSINT leads and generic path vocabulary must not decide a
+match, while a documented path/segment must.
+"""
+
+import unittest
+
+from app import playbook_engine as pe
+
+
+def _pb(indicator, context=None, *, steps=None, body=None, keywords=None,
+        pid="t-evidence", **over):
+    data = {
+        "id": pid,
+        "category": "INFO",
+        "trigger": {"indicator": indicator, "context": context},
+        "technique": body or "test technique",
+        "confidence": "low",
+        "severity": "info",
+        "source": "test",
+    }
+    if steps:
+        data["steps"] = steps
+    if keywords:
+        data["keywords"] = keywords
+    data.update(over)
+    return pe.Playbook.model_validate(data)
+
+
+def _finding(value, *, kind="endpoint", path=None, raw="{}", fid=1):
+    return {"id": fid, "hostname": "example.test", "kind": kind,
+            "value": value, "endpoint_path": path, "category": "INFO",
+            "raw_json": raw}
+
+
+class PlaceholderURLTests(unittest.TestCase):
+    def test_trigger_url_path_is_the_evidence_not_the_host(self):
+        pb = _pb("https://host/actuator")
+        score, matched = pe.match_score(pb, _finding("example.test/actuator",
+                                                     path="/actuator"))
+        self.assertGreaterEqual(score, pe.SUGGEST_THRESHOLD)
+        self.assertIn("actuator", matched)
+        self.assertFalse([m for m in matched if m in ("https", "host")])
+
+    def test_placeholder_words_alone_never_match(self):
+        pb = _pb("https://host/admin")
+        score, matched = pe.match_score(
+            pb, _finding("https example test host", path="/home"))
+        self.assertEqual((score, matched), (0.0, []))
+
+    def test_extension_vocabulary_is_not_evidence(self):
+        pb = _pb("http://example.test/uploads/")
+        self.assertEqual(
+            pe.match_score(pb, _finding("example.test/Assets/index.php",
+                                        path="/Assets/index.php"))[0], 0.0)
+
+
+class StructuralEvidenceTests(unittest.TestCase):
+    def test_documented_request_path_in_the_body_bridges_a_cve_title(self):
+        pb = _pb("CVE-2024-0012 PAN-OS management authentication bypass",
+                 steps=["Baseline: GET /php/ztp_gate.php/.js.map with redirects "
+                        "disabled and record the status code."])
+        ok = _finding("example.test/php/ztp_gate.php/.js.map",
+                      path="/php/ztp_gate.php/.js.map")
+        no = _finding("example.test/login", path="/login")
+        self.assertGreaterEqual(pe.match_score(pb, ok)[0],
+                                pe.SUGGEST_THRESHOLD)
+        self.assertEqual(pe.match_score(pb, no)[0], 0.0)
+
+    def test_cve_identifier_is_one_structural_token(self):
+        pb = _pb("CVE-2021-41773 Apache HTTP Server path traversal")
+        score, matched = pe.match_score(pb, _finding("CVE-2021-41773 seen"))
+        self.assertGreaterEqual(score, pe.SUGGEST_THRESHOLD)
+        self.assertTrue(any("cve" in m for m in matched))
+
+    def test_numeric_id_path_shape(self):
+        pb = _pb("http://example.test/api/orders/42")
+        self.assertGreaterEqual(
+            pe.match_score(pb, _finding("example.test/api/users/1",
+                                        path="/api/users/1"))[0],
+            pe.SUGGEST_THRESHOLD)
+        self.assertEqual(
+            pe.match_score(pb, _finding("example.test/login",
+                                        path="/login"))[0], 0.0)
+
+    def test_file_artifacts_are_not_routes(self):
+        pb = _pb("X-Original-URL ACL bypass on /admin")
+        self.assertEqual(
+            pe.match_score(pb, _finding("example.test/admin.bak",
+                                        path="/admin.bak"))[0], 0.0)
+
+    def test_query_values_are_not_paths(self):
+        pb = _pb("https://host/account")
+        self.assertEqual(
+            pe.match_score(pb, _finding(
+                "example.test/oauth/callback?next=/account",
+                path="/oauth/callback"))[0], 0.0)
+
+    def test_parameter_alias_alone_never_admits(self):
+        # A finding exposes the bare name of each query parameter as a weak
+        # alias, because triggers legitimately name parameters in prose
+        # (open-redirect-probe: "next, url, return, continue"). The alias may
+        # corroborate a match, never carry one: alone it must stay far below
+        # the threshold, at its documented cap EVIDENCE_BASE * weight.
+        pb = _pb("object identifier resource owner")
+        score, _ = pe.match_score(pb, _finding(
+            "example.test/api/items?identifier=7", path="/api/items"))
+        self.assertLess(score, pe.SUGGEST_THRESHOLD)
+        self.assertLessEqual(score,
+                             pe.EVIDENCE_BASE * pe.PARAM_ALIAS_WEIGHT + 1e-9)
+
+    def test_parameter_alias_plus_one_soft_word_still_below_threshold(self):
+        # Worst case the matcher can produce: alias + the strongest single
+        # soft token (a context keyword, field weight 0.5) = 0.315. Two weak
+        # signals may never combine into an admission on their own.
+        pb = _pb("object identifier resource owner",
+                 context="served over the wire")
+        score, matched = pe.match_score(pb, _finding(
+            "example.test/wire?identifier=7", path="/wire"))
+        self.assertLess(score, pe.SUGGEST_THRESHOLD)
+        self.assertIn("wire", matched)
+
+    def test_parameter_alias_corroborates_a_real_anchor(self):
+        # The bridge ssrf-oob-probe/open-redirect-probe rely on still works:
+        # prose-named parameter plus one structural anchor clears the gate.
+        pb = _pb("callback consumed server-side",
+                 steps=["GET /fetch echoes the callback body verbatim."])
+        score, matched = pe.match_score(pb, _finding(
+            "shop.test/fetch?callback=https://x.invalid", path="/fetch"))
+        self.assertGreaterEqual(score, pe.SUGGEST_THRESHOLD)
+        self.assertIn("callback", " ".join(matched))
+
+
+class PopulationAndKindTests(unittest.TestCase):
+    def test_corpus_rarity_separates_a_specific_token_from_a_shared_one(self):
+        unique = _pb("widget", pid="unique")
+        shared_a = _pb("common", pid="shared-a")
+        shared_b = _pb("common", pid="shared-b")
+        got = pe.match_all([unique, shared_a, shared_b],
+                           [_finding("common widget on host")])
+        self.assertEqual([s.playbook_id for s in got], ["unique"])
+
+    def test_osint_lead_kinds_are_never_suggested(self):
+        pb = _pb("https://host/admin")
+        dork = _finding("site:example.test inurl:admin "
+                        "https://www.google.com/search?q=inurl%3Aadmin",
+                        kind="dork_suggestion")
+        repo = _finding("org/repo admin panel", kind="github_hit")
+        self.assertEqual(pe.match_all([pb], [dork]), [])
+        self.assertEqual(pe.match_all([pb], [repo]), [])
+
+    def test_collector_taxonomy_words_are_not_evidence(self):
+        pb = _pb("tech_fingerprint of the templating engine")
+        finding = _finding("nginx 1.24", kind="tech")
+        self.assertEqual(pe.match_score(pb, finding)[0], 0.0)
+
+    def test_pathtoken_population_dilutes_ubiquitous_segments(self):
+        # 'api' is on every finding, 'actuator' on one; the segment that is
+        # ubiquitous in this scan must not carry the same weight.
+        pb = _pb("https://host/api")
+        findings = [_finding("example.test/api", path="/api", fid=1)]
+        findings += [_finding(f"example.test/api/v{i}", path=f"/api/v{i}",
+                              fid=i + 2) for i in range(19)]
+        findings.append(_finding("example.test/actuator",
+                                 path="/actuator", fid=99))
+        got = pe.match_all([pb], findings)
+        self.assertNotIn(1, [s.finding_id for s in got])
+        self.assertNotIn(99, [s.finding_id for s in got])
+
+
+class SemanticsTests(unittest.TestCase):
+    def test_generic_overlap_alone_does_not_admit_a_suggestion(self):
+        pb = _pb("endpoint reflects a query parameter into the html response")
+        self.assertEqual(
+            pe.match_score(pb, _finding("example.test/page.html",
+                                        path="/page.html"))[0], 0.0)
+
+    def test_force_list_still_bypasses_and_is_marked(self):
+        pb = _pb("https://host/actuator")
+        got = pe.match_all([pb], [_finding("example.test/zzz", path="/zzz")],
+                           forced={("t-evidence", "endpoint")})
+        self.assertEqual([s.playbook_id for s in got], ["t-evidence"])
+        self.assertIn("force-listed", got[0].reason)
+
+    def test_signal_override_still_bypasses_and_is_marked(self):
+        pb = _pb("https://host/actuator", pid="password-reset-user-enumeration")
+        got = pe.match_all([pb], [_finding("example.test/password-reset",
+                                           path="/password-reset")])
+        self.assertEqual([s.playbook_id for s in got],
+                         ["password-reset-user-enumeration"])
+        self.assertIn("signal-override: password-reset-endpoint", got[0].reason)
+
+
+if __name__ == "__main__":
+    unittest.main()

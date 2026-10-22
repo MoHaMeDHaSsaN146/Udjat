@@ -48,8 +48,13 @@ class Test161Schema(ProjectCase):
                    "iis-shortname-enum"}
 
     def test_corpus_keeps_behavior_fields(self):
+        # Scope: the SHIPPED corpus. The merged library also carries
+        # machine-owned drafts (16.1), which are deliberately tier=draft and
+        # have no technique; asserting over it made this test fail as soon as
+        # the first draft existed (see test_no_draft_ships_in_playbooks).
+        from app.config import PLAYBOOKS_DIR
         from app import playbook_engine
-        lib = playbook_engine.load_playbooks()
+        lib = playbook_engine.load_playbooks(PLAYBOOKS_DIR)
         self.assertGreaterEqual(len(lib), 16)
         for pb in lib:
             self.assertEqual(pb.tier, "tested")
@@ -413,13 +418,18 @@ class Test162FeedbackLoop(ProjectCase):
 
     def test_ranking_tier_then_effective(self):
         from app import playbook_engine as pe
-        pb_a = _pb(id="rank-a", trigger={"indicator": "widget panel", "context": None},
+        # Three shared tokens: v2 evidence must clear the threshold after the
+        # prior (a 1/2 prior now needs a stronger match than the old 1.0
+        # count-ratio, because a score is bounded at EVIDENCE_MAX per token).
+        pb_a = _pb(id="rank-a",
+                   trigger={"indicator": "widget panel sprocket", "context": None},
                    tier="tested")
-        pb_b = _pb(id="rank-b", trigger={"indicator": "widget panel", "context": None},
+        pb_b = _pb(id="rank-b",
+                   trigger={"indicator": "widget panel sprocket", "context": None},
                    tier="draft")
-        findings = [dict(_finding("widget panel here"), id=1)]
+        findings = [dict(_finding("widget panel sprocket here"), id=1)]
         stats = {("rank-a", "overall"): {"suggested": 0, "executed": 2,
-                                         "confirmed": 1, "rejected": 0}}
+                                         "confirmed": 2, "rejected": 0}}
         got = pe.match_all([pb_a, pb_b], findings, {"example.test": []}, stats)
         # B scores higher raw (1.0 vs 0.5 after prior) but draft ranks below tested
         self.assertEqual([s.playbook_id for s in got], ["rank-a", "rank-b"])
@@ -860,19 +870,26 @@ Encode output.
 
     def test_token_cache_counts(self):
         from app import playbook_engine as pe
-        calls = {"n": 0}
-        real = pe.keywords_of
+        calls = {"pb": 0, "finding": 0}
+        real_pb, real_f = pe._playbook_evidence, pe._finding_evidence
 
-        def counting(text):
-            calls["n"] += 1
-            return real(text)
+        def count_pb(playbook):
+            calls["pb"] += 1
+            return real_pb(playbook)
 
+        def count_finding(finding):
+            calls["finding"] += 1
+            return real_finding(finding)
+
+        real_finding = real_f
         pbs = [_pb(id="c-%d" % i) for i in range(3)]
         findings = [dict(_finding("widget panel here"), id=j) for j in range(2)]
-        with patch.object(pe, "keywords_of", side_effect=counting):
+        with patch.object(pe, "_playbook_evidence", side_effect=count_pb),                 patch.object(pe, "_finding_evidence", side_effect=count_finding):
             pe.match_all(pbs, findings)
-        # 2 keyword lists per playbook (indicator+context), NOT per comparison
-        self.assertEqual(calls["n"], 6)
+        # one inventory per playbook and one evidence dict per finding,
+        # NOT per playbook x finding comparison
+        self.assertEqual(calls["pb"], 3)
+        self.assertEqual(calls["finding"], 2)
 
     def test_throughput_ceiling_at_10k(self):
         # Measured 0.32s on the dev box; ceiling 30s = ~100x headroom that

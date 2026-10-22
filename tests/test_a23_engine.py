@@ -154,8 +154,12 @@ class ExploitBoostTests(ProjectCase):
         got = pe.match_all([strong, weak], findings,
                            boosts={"example.test": (1.5, " [KEV]")})
         self.assertEqual([s.playbook_id for s in got], ["strong", "weak"])
+        # v2 scores accumulated evidence, not the fraction of trigger words
+        # seen: one distinctive anchor is enough. So the "rejected by the gate"
+        # case must share NO evidence with the finding — and the boost still
+        # must not admit it.
         marginal = _pb(id="marginal", trigger={
-            "indicator": "widget alpha beta gamma delta epsilon zeta eta theta "
+            "indicator": "alpha beta gamma delta epsilon zeta eta theta "
                          "iota kappa"})
         self.assertEqual(pe.match_all([marginal], findings,
                                       boosts={"example.test": (1.5, "")}), [])
@@ -174,15 +178,19 @@ class ExploitBoostTests(ProjectCase):
 
 class DismissDownweightTests(ProjectCase):
     def test_dismissals_order_but_do_not_change_scores_or_filter(self):
-        pb_a = _pb(id="dismiss-a")
-        pb_b = _pb(id="dismiss-b")
+        pb_a = _pb(id="dismiss-a", trigger={"indicator": "widget panel sprocket"})
+        pb_b = _pb(id="dismiss-b", trigger={"indicator": "widget panel sprocket"})
         stats = {
             ("dismiss-a", "overall"): {"suggested": 0, "executed": 2,
                                        "confirmed": 2, "rejected": 3},
             ("dismiss-b", "overall"): {"suggested": 0, "executed": 2,
                                        "confirmed": 2, "rejected": 0},
         }
-        got = pe.match_all([pb_a, pb_b], [_finding()], None, stats)
+        # Three shared tokens keep the evidence score above the threshold after
+        # the 0.75 prior (v2 sets are bounded by EVIDENCE_MAX per token).
+        got = pe.match_all([pb_a, pb_b],
+                           [_finding("widget panel sprocket on host")],
+                           None, stats)
         self.assertEqual([s.playbook_id for s in got], ["dismiss-b", "dismiss-a"])
         self.assertEqual(got[0].score, got[1].score)
 

@@ -8,24 +8,35 @@ Hard Rules honored here:
   executes anything. Approval + execution + scope enforcement live in later
   phases (Phase 3 wires approve/reject to scope.py).
 
-Matcher design (deliberately simple, works for future operator playbooks too):
-- keywords are taken from trigger.indicator (weight 1) and trigger.context
-  (weight 0.5), after dropping glue words and tokens shorter than 3 chars.
-- 14.10: matching is REAL TOKEN matching — a keyword scores only on exact
-  token equality against the finding's token set (so "auth" no longer
-  matches "oauth"/"author"). raw_json matches count at 0.25x (they are
-  noisy metadata, not the finding itself).
-- score = matched_weight / total_weight; suggest when score >=
-  SUGGEST_THRESHOLD. Precision over recall: a terse finding may miss a
-  suggestion; a rich finding matches. The reason string (matched keywords
-  + score) is stored in the match row's `result` column so the operator
-  can see WHY it was suggested; a later execution overwrites it.
+Matcher design — 2026-10-22 evidence scoring (replaces count-ratio):
+- every playbook exposes typed evidence: prose tokens from trigger.indicator
+  (weight 1), trigger.context (0.5) and declared `keywords` (1), PLUS
+  structured units — path segments, CVE ids, header names, query parameter
+  names, numeric-id path shapes — from those fields and from the documented
+  request path in technique/steps/tool_hint (weight 0.85).
+- the finding side exposes the same typed evidence from value, endpoint_path
+  and (at 0.25) raw_json; finding kind/category contribute only their
+  non-protocol words. Lead-only kinds (dork_suggestion, github_hit) never
+  keyword-match: they are OSINT pointers, not target assets.
+- a token's specificity is corpus-derived twice: how many playbooks could
+  claim it, and how many findings in THIS scan carry it. Ubiquitous terms
+  (`https`, `host`, `example`, `test`, `api`, `index`, extensions) therefore
+  carry almost no weight without a hand-maintained stopword list.
+- score = 1 - PROD(1 - p) over matched evidence, with
+  p = EVIDENCE_BASE * specificity * field_weight * class_multiplier.
+  It is accumulated evidence, not "fraction of the playbook's words seen":
+  one distinctive anchor (a documented path, product name, header or CVE)
+  clears SUGGEST_THRESHOLD; generic vocabulary overlap alone cannot.
+- precision over recall is unchanged in intent: a terse finding may still
+  miss; coincidental shared words no longer count. The reason string lists
+  the matched evidence and the score, so the operator can see WHY.
 """
 
 from __future__ import annotations
 
 import json
 import logging
+import math
 import os
 import re
 import shutil
@@ -97,6 +108,75 @@ STOPWORDS = frozenset(
 )
 
 _TOKEN_RE = re.compile(r"[a-z0-9]+")
+
+# --- 2026-10-22 evidence scoring constants ---------------------------------
+# p = EVIDENCE_BASE * specificity * field_weight * class_multiplier, capped at
+# EVIDENCE_MAX so no single match reaches SUGGEST_THRESHOLD on its own: the
+# weakest admissible suggestion is one strong structural anchor.
+EVIDENCE_BASE = 0.55
+EVIDENCE_MAX = 0.55
+FIELD_BODY_WEIGHT = 0.85
+EVIDENCE_CLASS_MULTIPLIER = {
+    "prose": 1.0,      # trigger words / declared keywords
+    "seg": 1.25,       # path segment ("actuator", "ztp_gate")
+    "hdr": 1.25,       # header name ("x-forwarded-vdom")
+    "cve": 1.30,       # a CVE id is the most specific identifier there is
+    "tmpl": 1.30,      # numeric-id path shape ("api/*/#")
+    "param": 0.75,     # a parameter NAME alone is weak evidence
+}
+# A bare parameter name is the prose echo of a `param:` token: it proves the
+# parameter exists, not that the weakness does. Triggers legitimately name
+# parameters in prose (open-redirect-probe: "next, url, return, continue,
+# redirect"; ssrf-oob-probe: "url, redirect, next, callback, webhook"), and
+# for a finding exposing only `?next=` this alias is the ONLY bridge. So the
+# alias must corroborate and never decide — with a derivable bound, worst
+# case the most permissive one-playbook corpus (specificity 1.0 there):
+#   alone:             EVIDENCE_BASE * w                    = 0.055
+#   + one soft word:   1-(1-0.055)(1-EVIDENCE_BASE * 0.5)   = 0.315 < threshold
+#   + one strong token:1-(1-0.055)(1-EVIDENCE_MAX)          = 0.575 >= threshold
+# At the old 0.6 a LONE alias scored 0.33 — 94% of SUGGEST_THRESHOLD — so any
+# single corroborating token admitted a suggestion. 0.10 keeps the bridge and
+# closes that door; tests/test_matcher_evidence.py pins all three bounds.
+PARAM_ALIAS_WEIGHT = 0.10
+# OSINT pointers are leads, not target assets; matching an endpoint playbook
+# against "https://www.google.com/search?q=..." is a category error.
+_LEAD_KINDS = frozenset({"dork_suggestion", "github_hit"})
+# Only asset-shaped kind names contribute their words as evidence. Taxonomy
+# labels (tech, waf, mail_hygiene, saas_tool) are collector bookkeeping; their
+# words must never satisfy a trigger ("tech" matching "tech_fingerprint").
+_KIND_WORDS = frozenset({"live_host", "fuzz_hit", "endpoint"})
+# Protocol/markup vocabulary: describes HTTP itself, never a weakness.
+_WEB_VOCAB = frozenset({
+    "http", "https", "www", "html", "url", "uri", "endpoint", "request",
+    "response", "parameter", "params", "field", "form", "page", "body",
+    "status", "type", "content",
+})
+# Downloaded artifacts are not routes: "/admin.bak" is a file, not the admin
+# page, so its stem must not count as path evidence.
+_ARTIFACT_EXT = frozenset({
+    "bak", "old", "backup", "tar", "tgz", "gz", "zip", "sql", "log", "tmp",
+    "swp", "orig", "save", "pem", "key", "csv", "xls", "xlsx", "pdf",
+})
+# Extension / default-document vocabulary: structurally ubiquitous.
+_NOT_EVIDENCE = frozenset({
+    "html", "htm", "php", "asp", "aspx", "jsp", "js", "css", "json", "xml",
+    "txt", "jpg", "jpeg", "png", "gif", "ico", "svg", "woff", "index",
+    "default",
+})
+_ESCAPED_SLASH = chr(92) + "/"
+_CVE_RE = re.compile(r"\bcve-\d{4}-\d{4,}\b", re.I)
+_URL_RE = re.compile(
+    r"https?://[A-Za-z0-9._~:/?#\[\]@!$&()*+,;=%-]+", re.I)
+_PATH_RE = re.compile(r"(?<![A-Za-z0-9._])/(?:[A-Za-z0-9._%~/-]+)")
+_HEADER_RE = re.compile(
+    r"\b(?:x-[a-z0-9]+(?:-[a-z0-9]+)*|content-type|set-cookie|cache-control|"
+    r"strict-transport-security|access-control-allow-origin|"
+    r"access-control-allow-credentials|user-agent|forwarded|referer|origin)\b",
+    re.I)
+_PARAM_RE = re.compile(r"[?&]([a-z][a-z0-9_]{1,30})=", re.I)
+# A scheme glued straight onto a path character ("/resourceshttps://host/")
+# is a scrape artifact, not a URL a target actually served.
+_GLUED_SCHEME_RE = re.compile(r"(?<=[A-Za-z0-9._%-])https?://", re.I)
 
 
 class Trigger(BaseModel):
@@ -261,6 +341,261 @@ def keywords_of(text: str | None) -> list[str]:
         if tok not in out:
             out.append(tok)
     return out
+
+
+def _prose_tokens(text: str | None) -> list[str]:
+    """Prose tokens only — URLs, paths and query strings are structural.
+
+    Keeping them out of the prose bucket is what stops a placeholder such as
+    "https://host/actuator" from matching "https" or "host" in a finding.
+    """
+    if not text:
+        return []
+    text = text.replace(_ESCAPED_SLASH, "/")
+    rest = _URL_RE.sub(" ", text)
+    rest = _PATH_RE.sub(" ", rest)
+    rest = re.sub(r"[?&][^\s]*", " ", rest)
+    return [tok for tok in keywords_of(rest)
+            if tok not in _WEB_VOCAB and tok not in _NOT_EVIDENCE]
+
+
+def _finding_tokens(text: str | None) -> list[str]:
+    """Finding-side prose tokens with NO 3-char floor.
+
+    A-24 exists so operators can declare short tokens ("s3", "ip", "db"); those
+    can only ever match if the finding side exposes them, so the shortest
+    tokens are kept here. Playbook free text keeps the floor (keywords_of).
+    """
+    if not text:
+        return []
+    if _GLUED_SCHEME_RE.search(text):
+        return []      # scrape artifact: not a route any target served
+    text = text.replace(_ESCAPED_SLASH, "/")
+    rest = _URL_RE.sub(" ", text)
+    rest = _PATH_RE.sub(" ", rest)
+    rest = re.sub(r"[?&][^\s]*", " ", rest)
+    out: list[str] = []
+    for tok in _TOKEN_RE.findall(rest.lower()):
+        if tok in STOPWORDS or tok in _WEB_VOCAB or tok in _NOT_EVIDENCE:
+            continue
+        if tok not in out:
+            out.append(tok)
+    return out
+
+
+def _path_segments(span: str) -> list[str]:
+    raw = span
+    if "://" in raw:
+        raw = urllib.parse.urlsplit(raw).path
+    else:
+        raw = raw.split("?")[0]
+    raw = urllib.parse.unquote(raw).replace("\r", "/").replace("\n", "/")
+    return [seg.strip(".,;:'\"{}()[]").lower() for seg in raw.split("/")
+            if seg.strip(".,;:'\"{}()[]") not in ("", ".", "..")]
+
+
+def _add_path_evidence(out: dict[str, str], span: str) -> None:
+    segs = _path_segments(span)
+    for seg in segs:
+        if seg.isdigit():
+            continue
+        base, dot, ext = seg.rpartition(".")
+        if dot and ext.lower() in _ARTIFACT_EXT:
+            continue                            # artifact, not a route
+        if dot and not base:                    # dotfile: .env, .git
+            seg = ext
+        elif dot and len(ext) <= 6 and ext.isalpha():
+            seg = base                          # index.php -> index
+        if len(seg) >= 3 and seg not in _NOT_EVIDENCE:
+            out.setdefault(seg, "seg")
+    if len(segs) >= 2 and segs[-1].isdigit():
+        # One concrete shape, not a matcher: an API resource addressed by a
+        # numeric id (the IDOR reachability case).
+        out.setdefault("tmpl:" + segs[0] + "/*/#", "tmpl")
+
+
+def structural_tokens(text: str | None) -> dict[str, str]:
+    """token -> class for each structured unit in `text`.
+
+    Structured units live in their own namespaces (param:/hdr:/cve:/tmpl:) so
+    a prose word can never match a parameter name, and path segments share the
+    prose namespace on purpose (a documented "/admin" should match a finding
+    whose path is /admin).
+    """
+    out: dict[str, str] = {}
+    if not text:
+        return out
+    text = text.replace(_ESCAPED_SLASH, "/")
+    for m in _CVE_RE.finditer(text):
+        out.setdefault("cve:" + m.group(0).lower(), "cve")
+    for m in _HEADER_RE.finditer(text):
+        out.setdefault("hdr:" + m.group(0).lower(), "hdr")
+    for m in _PARAM_RE.finditer(text):
+        name = m.group(1).lower()
+        if name not in _WEB_VOCAB:
+            out.setdefault("param:" + name, "param")
+    if _GLUED_SCHEME_RE.search(text):
+        # Keep the identifier classes mined above, drop the path evidence: the
+        # leftover prefix is not a route and the embedded links are third-party.
+        return out
+    for m in _URL_RE.finditer(text):
+        _add_path_evidence(out, m.group(0))
+    rest = _URL_RE.sub(" ", text)
+    rest = re.sub(r"[?&][^\s]*", " ", rest)   # query values are not paths
+    for m in _PATH_RE.finditer(rest):
+        _add_path_evidence(out, m.group(0))
+    return out
+
+
+def _playbook_evidence(playbook: "Playbook") -> dict[str, tuple[float, str]]:
+    """token -> (field_weight, class) for one playbook, built ONCE per load."""
+    ev: dict[str, tuple[float, str]] = {}
+
+    def add(tok: str, weight: float, cls: str) -> None:
+        cur = ev.get(tok)
+        if cur is None or weight > cur[0]:
+            ev[tok] = (weight, cls)
+
+    for text, weight in ((playbook.trigger.indicator, 1.0),
+                         (playbook.trigger.context, 0.5)):
+        for tok in _prose_tokens(text):
+            add(tok, weight, "prose")
+        for tok, cls in structural_tokens(text or "").items():
+            add(tok, weight, cls)
+    for tok in playbook.keywords:
+        add(str(tok).lower(), 1.0, "prose")
+    body = " ".join(
+        [str(playbook.technique or ""), str(playbook.tool_hint or "")]
+        + [str(step) for step in (playbook.steps or [])]
+    )
+    for tok, cls in structural_tokens(body).items():
+        add(tok, FIELD_BODY_WEIGHT, cls)
+    return ev
+
+
+def build_corpus_model(playbooks: list["Playbook"]) -> dict:
+    """Corpus model: per-playbook evidence + document frequency of each token.
+
+    Specificity is corpus-relative by design: the same token can be specific in
+    a five-playbook library and generic in a two-hundred-playbook one. The
+    per-scan finding population is added by match_all (see finding_df).
+    """
+    inventory = {pb.id: _playbook_evidence(pb) for pb in playbooks}
+    df: dict[str, int] = {}
+    for ev in inventory.values():
+        for tok in ev:
+            df[tok] = df.get(tok, 0) + 1
+    return {"df": df, "n": max(1, len(playbooks)), "inventory": inventory,
+            "finding_df": {}, "finding_n": 0}
+
+
+def _specificity(df: dict[str, int], n: int, token: str) -> float:
+    """Bounded (1+ln(N/df))/(1+ln N): rare-in-library tokens approach 1."""
+    if n <= 1:
+        return 1.0
+    d = df.get(token, 0)
+    if d <= 0:
+        return 0.0
+    return max(0.15, min(1.0, (1.0 + math.log(n / d)) / (1.0 + math.log(n))))
+
+
+def _population_specificity(df: dict[str, int], n: int, token: str) -> float:
+    """1/(1+0.5*ln df) over THIS scan: common in findings = not evidence."""
+    if n <= 1:
+        return 1.0
+    d = df.get(token, 0)
+    if d <= 0:
+        return 1.0
+    return max(0.15, min(1.0, 1.0 / (1.0 + 0.5 * math.log(d))))
+
+
+def _finding_evidence(finding: dict) -> dict[str, float]:
+    """token -> finding-side multiplier (1.0 direct, 0.25 raw_json)."""
+    value = str(finding.get("value") or "")
+    path = str(finding.get("endpoint_path") or "")
+    raw = str(finding.get("raw_json") or "")
+    out: dict[str, float] = {}
+    head, tail = _value_parts(value)
+    for tok in _finding_tokens(head):
+        out[tok] = 1.0
+    for tok in structural_tokens(tail):
+        out[tok] = 1.0
+    for tok in _finding_tokens(path):
+        out[tok] = 1.0
+    for tok in structural_tokens(path):
+        out[tok] = 1.0
+    for tok in _finding_tokens(raw):
+        out.setdefault(tok, RAW_JSON_WEIGHT)
+    # One structural pass over every field (raw_json included), reused below —
+    # structural_tokens runs whole-field regexes, so it must not run twice.
+    # `tail or value`: the path tail keeps "host/api/x" segmentable (the path
+    # regex will not see a slash glued to a host), while a scheme-bearing
+    # value has an empty tail but can still carry `?param=` evidence.
+    structural: dict[str, str] = {}
+    for text in (tail or value, path, raw):
+        for tok, cls in structural_tokens(text).items():
+            structural.setdefault(tok, cls)
+    for tok in structural:
+        out[tok] = 1.0
+    # A finding parameter also exposes its bare name, because triggers
+    # legitimately name parameters in prose ("next, url, return, continue").
+    # The alias is weak on purpose (PARAM_ALIAS_WEIGHT): it corroborates, it
+    # does not decide — never overrides a token already at full weight.
+    for tok, cls in structural.items():
+        if cls == "param":
+            out.setdefault(tok.partition(":")[2], PARAM_ALIAS_WEIGHT)
+    kind = str(finding.get("kind") or "").lower()
+    if kind in _KIND_WORDS:
+        for part in _TOKEN_RE.findall(kind):
+            if part not in _WEB_VOCAB:
+                out[part] = 1.0
+    return out
+
+
+def _value_parts(value: str) -> tuple[str, str]:
+    """Split the "host/path" value convention into (prose head, path tail).
+
+    Endpoint findings are written "192.168.1.2/api/users/1" without a scheme;
+    tokenizing that as prose leaks "api"/"users"/"web" as if they were words.
+    """
+    value = value or ""
+    if "://" in value:
+        return value, ""
+    m = re.match(r"^([A-Za-z0-9][A-Za-z0-9._:\[\]-]*)(/.*)$", value)
+    if m and (m.group(1).islower() or "." in m.group(1) or ":" in m.group(1)):
+        return m.group(1), m.group(2)
+    return value, ""
+
+
+def _finding_population_df(findings: list[dict]) -> dict[str, int]:
+    """Document frequency of each evidence token across one scan's findings.
+
+    Diagnostic entry point (labs harnesses). match_all builds the same table
+    inline from the evidence dicts it already computed, so a token can never
+    be "unknown to the population" (and therefore treated as maximally
+    specific) simply because this builder and the scorer disagree — both are
+    the pure function _finding_evidence over the same findings.
+    """
+    df: dict[str, int] = {}
+    for f in findings:
+        if str(f.get("kind") or "").lower() in _LEAD_KINDS:
+            continue
+        for tok in _finding_evidence(f):
+            df[tok] = df.get(tok, 0) + 1
+    return df
+
+
+def _evidence_label(token: str, cls: str) -> str:
+    if ":" not in token:
+        return token
+    _, _, bare = token.partition(":")
+    suffix = {"hdr": "header", "param": "parameter", "cve": "cve",
+              "tmpl": "path shape"}.get(cls, cls)
+    return f"{bare} ({suffix})"
+
+
+def _leading_kind(finding: dict) -> bool:
+    return str(finding.get("kind") or "").lower() in _LEAD_KINDS
 
 
 def _main_tokens(finding: dict) -> set[str]:
@@ -494,6 +829,14 @@ def exclude_prompt_for(project: Project, match: dict) -> str | None:
 
 
 def match_score(playbook: Playbook, finding: dict) -> tuple[float, list[str]]:
+    """One pair, scored with a one-playbook corpus (no scan population).
+
+    Diagnostic/test entry point: specificity is the playbook-corpus one and
+    every token is equally rare, so this is the most permissive form of the
+    same evidence score. Production matching goes through match_all, which
+    also weighs tokens against the scan's finding population.
+    """
+    model = build_corpus_model([playbook])
     ind_kws = keywords_of(playbook.trigger.indicator)
     for tok in playbook.keywords:
         if tok not in ind_kws:
@@ -505,35 +848,74 @@ def match_score(playbook: Playbook, finding: dict) -> tuple[float, list[str]]:
     json_tokens = set(_TOKEN_RE.findall(str(finding.get("raw_json") or "").lower()))
     return _score_with(playbook, str(finding.get("kind", "")),
                        finding.get("tech_stack"),
-                       ind_kws, ctx_kws, main_tokens, json_tokens)
+                       ind_kws, ctx_kws, main_tokens, json_tokens,
+                       model=model, evidence=_finding_evidence(finding))
 
 
 def _score_with(playbook: Playbook, kind: str, tech,
                 ind_kws: list[str], ctx_kws: list[str],
-                main_tokens: set[str], json_tokens: set[str]
+                main_tokens: set[str], json_tokens: set[str],
+                model: dict | None = None,
+                evidence: dict[str, float] | None = None
                 ) -> tuple[float, list[str]]:
-    """Score with precomputed keywords + token sets (16.4: match_all
-    tokenizes each finding and each playbook ONCE instead of once per
-    playbook×finding comparison)."""
+    """Evidence score for one playbook x finding pair.
+
+    16.4 keeps the per-finding/per-playbook work out of this function: the
+    corpus model (playbook inventories) and the finding's evidence dict are
+    built once per load / once per finding and passed in.
+
+    model=None keeps the legacy count-ratio for callers that have no corpus
+    (it is still what the 7-argument tests measure); every production path
+    passes a model and gets the evidence score.
+    """
     if _suppressed_tok(playbook, kind, tech, main_tokens):
         return 0.0, []
 
-    def weight(kws: list[str], field_weight: float) -> tuple[float, list[str], list[str]]:
-        main = [k for k in kws if k in main_tokens]
-        rest = [k for k in kws if k not in main_tokens and k in json_tokens]
-        return (field_weight * (len(main) + RAW_JSON_WEIGHT * len(rest)),
-                main, rest)
+    if model is None or evidence is None:
+        def weight(kws, field_weight):
+            main = [k for k in kws if k in main_tokens]
+            rest = [k for k in kws if k not in main_tokens and k in json_tokens]
+            return (field_weight * (len(main) + RAW_JSON_WEIGHT * len(rest)),
+                    main, rest)
 
-    ind_score, ind_main, ind_json = weight(ind_kws, 1.0)
-    ctx_score, ctx_main, ctx_json = weight(ctx_kws, 0.5)
-    denom = len(ind_kws) + 0.5 * len(ctx_kws)
-    score = (ind_score + ctx_score) / denom if denom else 0.0
-    matched = (list(ind_main) + [f"{c} (context)" for c in ctx_main]
-               + [f"{k} (raw_json)" for k in ind_json]
-               + [f"{c} (context, raw_json)" for c in ctx_json])
-    return score, matched
+        ind_score, ind_main, ind_json = weight(ind_kws, 1.0)
+        ctx_score, ctx_main, ctx_json = weight(ctx_kws, 0.5)
+        denom = len(ind_kws) + 0.5 * len(ctx_kws)
+        score = (ind_score + ctx_score) / denom if denom else 0.0
+        matched = (list(ind_main) + [f"{c} (context)" for c in ctx_main]
+                   + [f"{k} (raw_json)" for k in ind_json]
+                   + [f"{c} (context, raw_json)" for c in ctx_json])
+        return score, matched
 
-
+    if _leading_kind({"kind": kind}):
+        return 0.0, []
+    inventory = model["inventory"].get(playbook.id)
+    if not inventory:
+        return 0.0, []
+    df, n = model["df"], model["n"]
+    fdf, nf = model["finding_df"], model["finding_n"]
+    keep = 1.0
+    matched: list[tuple[float, str]] = []
+    for token, (field_weight, cls) in inventory.items():
+        find_mult = evidence.get(token)
+        if find_mult is None:
+            continue
+        specificity = min(_specificity(df, n, token),
+                          _population_specificity(fdf, nf, token))
+        if cls == "prose":
+            # Prose is the weakest evidence class: one generic word is not an
+            # anchor, so its specificity is raised to 1.5 (rare words stay
+            # strong, ubiquitous ones collapse faster). Structured classes
+            # stay linear.
+            specificity **= 1.5
+        p = min(EVIDENCE_MAX, EVIDENCE_BASE * specificity * field_weight
+                * EVIDENCE_CLASS_MULTIPLIER.get(cls, 1.0) * find_mult)
+        if p <= 0:
+            continue
+        keep *= (1.0 - p)
+        matched.append((p, _evidence_label(token, cls)))
+    matched.sort(key=lambda item: -item[0])
+    return 1.0 - keep, [label for _, label in matched]
 def _load_one(path: Path) -> tuple[Playbook | None, str | None]:
     """Returns (playbook, None) on success or (None, error message)."""
     try:
@@ -737,8 +1119,24 @@ def match_all(
             pbkws.append((pb, ind_kws, ctx_kws))
     forced = forced or set()
     boosts = boosts or {}
+    # 2026-10-22: build the corpus model and the scan's finding population
+    # ONCE. Every score below is evidence accumulated against both.
+    model = build_corpus_model(playbooks)
+    # One evidence dict per finding — NEVER per playbook x finding pair
+    # (16.4). The population df and every pair comparison below read the SAME
+    # dicts, so the two can never disagree about what a finding exposed.
+    # Lead-kind findings can only ever score 0.0, so they are not tokenized.
+    # Dicts are released as their finding is scored (evidence_list[i] = None).
+    evidence_list: list[dict[str, float] | None] = [
+        None if _leading_kind(f) else _finding_evidence(f) for f in findings]
+    fdf: dict[str, int] = {}
+    for ev in evidence_list:
+        for tok in ev or ():
+            fdf[tok] = fdf.get(tok, 0) + 1
+    model["finding_df"] = fdf
+    model["finding_n"] = sum(1 for ev in evidence_list if ev is not None)
     scored_all: list[tuple[int, float, Suggestion, Playbook]] = []
-    for f in findings:
+    for i, f in enumerate(findings):
         host = str(f.get("hostname", "")).lower()
         kind = str(f.get("kind", ""))
         service_id = f.get("service_id")
@@ -746,6 +1144,8 @@ def match_all(
         tech = tech_map.get(lookup, []) if tech_map is not None else None
         main_tokens = _main_tokens(f)
         json_tokens = set(_TOKEN_RE.findall(str(f.get("raw_json") or "").lower()))
+        evidence = evidence_list[i] or {}
+        evidence_list[i] = None
         boost, boost_note = boosts.get(host, (1.0, ""))
         for pb, ind_kws, ctx_kws in pbkws:
             # Safety suppression (applies_to / exclude) is NEVER bypassed by
@@ -755,7 +1155,8 @@ def match_all(
             force = (pb.id, kind) in forced
             override = signal_override(pb.id, f)
             score, matched = _score_with(pb, kind, tech, ind_kws, ctx_kws,
-                                         main_tokens, json_tokens)
+                                         main_tokens, json_tokens,
+                                         model=model, evidence=evidence)
             if score < SUGGEST_THRESHOLD and not force and not override:
                 continue
             prior, prior_note = _prior_for(stats, pb.id, kind, tech, service_id)

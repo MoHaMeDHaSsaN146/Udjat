@@ -192,11 +192,15 @@ class FuzzClassBridgeTests(ProjectCase):
             self.assertNotIn(pid, self._playbook_ids())
 
     def test_dirs_hits_never_bridge(self):
-        n = self._bridge(
+        self._bridge(
             "http://example.test/FUZZ", ["dirs/dirs.txt"],
             [{"url": "http://example.test/admin", "status": 200,
               "length": 10, "payload": "admin"}])
-        self.assertEqual(n, 0)
+        # A discovered /admin path may keyword-match an operator draft (that is
+        # the review queue working). The bridge contract is narrower: a dirs
+        # wordlist never maps a hit onto a fuzz-class (LFI/XSS/SQLi) playbook.
+        for pid in runner.CLASS_PLAYBOOKS.values():
+            self.assertNotIn(pid, self._playbook_ids())
 
 
 if __name__ == "__main__":

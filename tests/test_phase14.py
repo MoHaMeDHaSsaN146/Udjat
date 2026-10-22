@@ -1754,8 +1754,14 @@ class Test1410MatcherLfiBudget(ProjectCase):
         via_json = self._finding("nothing relevant", raw='{"note": "xyzzy inside"}')
         score_direct, _ = match_score(pb, direct)
         score_json, _ = match_score(pb, via_json)
-        self.assertEqual(score_direct, 1.0)
-        self.assertAlmostEqual(score_json, 0.25)
+        # v2: one maximally specific main-field token contributes
+        # EVIDENCE_MAX; a raw_json-only match contributes exactly a quarter
+        # of that (same 1:4 ratio the old count-ratio expressed as 1.0/0.25).
+        from app import playbook_engine as _pe
+        self.assertAlmostEqual(score_direct, _pe.EVIDENCE_MAX)
+        self.assertAlmostEqual(score_json,
+                               _pe.EVIDENCE_MAX * _pe.RAW_JSON_WEIGHT)
+        self.assertLess(score_json, _pe.SUGGEST_THRESHOLD)
         got = match_all([pb], [dict(direct, id=1), dict(via_json, id=2)])
         self.assertEqual([(s.finding_id, s.playbook_id) for s in got],
                          [(1, "t-probe")])
