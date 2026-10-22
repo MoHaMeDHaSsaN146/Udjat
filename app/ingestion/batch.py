@@ -94,31 +94,41 @@ def save_drafts(items: list[Playbook], out: Path,
     return result
 
 
+def _stamp_draft(pb: Playbook, path: Path, extraction: str) -> Playbook:
+    """Draft stamps shared by both batch lanes.
+
+    tier/auto_try/source are the drafts-only contract; the consent flag closes a
+    real gap: before this the batch lane wrote AUTHN/SESS drafts with
+    `requires_second_confirmation: false`, so they would have loaded as
+    approval-gated-less once promoted. Same rule the proposal lane and the review
+    form apply (`propose.SECOND_CONFIRM_CATEGORIES`). Never forces it off — an
+    input that already asked for it keeps it.
+    """
+    from app.ingestion.propose import SECOND_CONFIRM_CATEGORIES
+
+    pb.tier = "draft"
+    pb.auto_try = False
+    pb.source = f"writeup: {path}"
+    if pb.category in SECOND_CONFIRM_CATEGORIES:
+        pb.requires_second_confirmation = True
+    provenance.stamp_notes(pb, input_kind="writeup", input_ref=str(path),
+                           extraction=extraction,
+                           extracted_at=provenance.mtime_iso(path))
+    return pb
+
+
 def _extract_offline(text: str, path: Path) -> list[Playbook]:
     from app.ingestion.offline import extract_offline
 
     pb, _report = extract_offline(text)
-    pb.tier = "draft"
-    pb.auto_try = False
-    pb.source = f"writeup: {path}"
-    provenance.stamp_notes(pb, input_kind="writeup", input_ref=str(path),
-                           extraction="offline",
-                           extracted_at=provenance.mtime_iso(path))
-    return [pb]
+    return [_stamp_draft(pb, path, "offline")]
 
 
 def _extract_llm(text: str, path: Path) -> list[Playbook]:
     from app.ingestion.extractor import extract_many
 
     books = extract_many(text)
-    for pb in books:
-        pb.tier = "draft"
-        pb.auto_try = False
-        pb.source = f"writeup: {path}"
-        provenance.stamp_notes(pb, input_kind="writeup", input_ref=str(path),
-                               extraction="llm",
-                               extracted_at=provenance.mtime_iso(path))
-    return books
+    return [_stamp_draft(pb, path, "llm") for pb in books]
 
 
 def main(argv: list[str] | None = None) -> int:
