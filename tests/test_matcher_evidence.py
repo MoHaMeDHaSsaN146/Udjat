@@ -69,6 +69,33 @@ class StructuralEvidenceTests(unittest.TestCase):
                                 pe.SUGGEST_THRESHOLD)
         self.assertEqual(pe.match_score(pb, no)[0], 0.0)
 
+    def test_dotted_filename_is_not_reduced_to_generic_stem(self):
+        # "/web.config" used to be tokenized as "web" (any short alphabetic
+        # suffix was stripped as an extension), and "/debug.log" disappeared
+        # entirely (log was treated as a download artifact). Both are files a
+        # playbook documents by name, so the whole name is the evidence.
+        config = _pb("http://example.test/web.config")
+        log = _pb("https://host/debug.log")
+        self.assertGreaterEqual(
+            pe.match_score(config, _finding("example.test/web.config",
+                                            path="/web.config"))[0],
+            pe.SUGGEST_THRESHOLD)
+        self.assertGreaterEqual(
+            pe.match_score(log, _finding("example.test/debug.log",
+                                         path="/debug.log"))[0],
+            pe.SUGGEST_THRESHOLD)
+
+    def test_raw_json_structural_evidence_keeps_metadata_weight(self):
+        # A header name found only in raw_json is metadata (0.25), not direct
+        # evidence; the same header in the finding's own value is direct.
+        pb = _pb("X-Cache header reflection")
+        raw_only = _finding("example.test/page", path="/page",
+                            raw='{"x-cache": "HIT"}')
+        direct = _finding("x-cache header", path=None)
+        self.assertLess(pe.match_score(pb, raw_only)[0], pe.SUGGEST_THRESHOLD)
+        self.assertGreaterEqual(pe.match_score(pb, direct)[0],
+                                pe.SUGGEST_THRESHOLD)
+
     def test_cve_identifier_is_one_structural_token(self):
         pb = _pb("CVE-2021-41773 Apache HTTP Server path traversal")
         score, matched = pe.match_score(pb, _finding("CVE-2021-41773 seen"))
@@ -155,6 +182,20 @@ class PopulationAndKindTests(unittest.TestCase):
         pb = _pb("tech_fingerprint of the templating engine")
         finding = _finding("nginx 1.24", kind="tech")
         self.assertEqual(pe.match_score(pb, finding)[0], 0.0)
+
+    def test_ubiquitous_route_segment_cannot_decide_alone(self):
+        # "api" is claimed by many playbooks and by ordinary web paths; the
+        # convex specificity keeps it below the gate, while a playbook that
+        # documents one unique path still matches on that path alone.
+        pbs = [_pb("https://host/api", pid=f"api-{i}") for i in range(8)]
+        pbs.append(_pb("https://host/actuator", pid="actuator"))
+        got = pe.match_all(pbs, [
+            _finding("example.test/api/users/1", path="/api/users/1", fid=1),
+            _finding("example.test/actuator", path="/actuator", fid=2),
+        ])
+        self.assertIn((2, "actuator"), {(s.finding_id, s.playbook_id)
+                                        for s in got})
+        self.assertFalse([s for s in got if s.playbook_id.startswith("api-")])
 
     def test_pathtoken_population_dilutes_ubiquitous_segments(self):
         # 'api' is on every finding, 'actuator' on one; the segment that is

@@ -23,10 +23,12 @@ Matcher design — 2026-10-22 evidence scoring (replaces count-ratio):
   (`https`, `host`, `example`, `test`, `api`, `index`, extensions) therefore
   carry almost no weight without a hand-maintained stopword list.
 - score = 1 - PROD(1 - p) over matched evidence, with
-  p = EVIDENCE_BASE * specificity * field_weight * class_multiplier.
+  p = EVIDENCE_BASE * specificity**1.5 * field_weight * class_multiplier.
   It is accumulated evidence, not "fraction of the playbook's words seen":
   one distinctive anchor (a documented path, product name, header or CVE)
-  clears SUGGEST_THRESHOLD; generic vocabulary overlap alone cannot.
+  clears SUGGEST_THRESHOLD; generic vocabulary overlap alone cannot. The
+  exponent is convex for every class, so a token claimed by half the library
+  ("api", "admin", "login") is worth far less than half an anchor.
 - precision over recall is unchanged in intent: a terse finding may still
   miss; coincidental shared words no longer count. The reason string lists
   the matched evidence and the score, so the operator can see WHY.
@@ -124,6 +126,15 @@ EVIDENCE_CLASS_MULTIPLIER = {
     "tmpl": 1.30,      # numeric-id path shape ("api/*/#")
     "param": 0.75,     # a parameter NAME alone is weak evidence
 }
+# Specificity is convex for EVERY class, not just prose: a token claimed by half
+# the library is not half an anchor, it is a generic word. Without this, one
+# ubiquitous route segment ("api", "admin", "login", "search") reaches
+# 0.55 * 0.55 * 1.25 = 0.38 and suggests every playbook that ever documented
+# /api -- the exposure-library lab measured 115 suggestions on 55 findings, most
+# of them that single word. 1.5 keeps documented anchors (specificity >= 0.75)
+# above SUGGEST_THRESHOLD on their own and drops half-specific vocabulary below
+# it.
+SPECIFICITY_EXPONENT = 1.5
 # A bare parameter name is the prose echo of a `param:` token: it proves the
 # parameter exists, not that the weakness does. Triggers legitimately name
 # parameters in prose (open-redirect-probe: "next, url, return, continue,
@@ -131,9 +142,9 @@ EVIDENCE_CLASS_MULTIPLIER = {
 # for a finding exposing only `?next=` this alias is the ONLY bridge. So the
 # alias must corroborate and never decide — with a derivable bound, worst
 # case the most permissive one-playbook corpus (specificity 1.0 there):
-#   alone:             EVIDENCE_BASE * w                    = 0.055
-#   + one soft word:   1-(1-0.055)(1-EVIDENCE_BASE * 0.5)   = 0.315 < threshold
-#   + one strong token:1-(1-0.055)(1-EVIDENCE_MAX)          = 0.575 >= threshold
+#   alone:             EVIDENCE_BASE * w                    = 0.041
+#   + one soft word:   1-(1-0.041)(1-EVIDENCE_BASE * 0.5)   = 0.305 < threshold
+#   + one strong token:1-(1-0.041)(1-EVIDENCE_MAX)          = 0.568 >= threshold
 # At the old 0.6 a LONE alias scored 0.33 — 94% of SUGGEST_THRESHOLD — so any
 # single corroborating token admitted a suggestion. 0.10 keeps the bridge and
 # closes that door; tests/test_matcher_evidence.py pins all three bounds.
@@ -400,12 +411,19 @@ def _add_path_evidence(out: dict[str, str], span: str) -> None:
         if seg.isdigit():
             continue
         base, dot, ext = seg.rpartition(".")
-        if dot and ext.lower() in _ARTIFACT_EXT:
-            continue                            # artifact, not a route
         if dot and not base:                    # dotfile: .env, .git
             seg = ext
-        elif dot and len(ext) <= 6 and ext.isalpha():
+        elif dot and ext.lower() in _ARTIFACT_EXT:
+            # An artifact path is a FILE, not a route: "/admin.bak" must not
+            # feed the "/admin" route, but the whole filename is kept so a
+            # playbook documenting "/debug.log" still matches the file it
+            # names (no stem is emitted either way).
+            pass
+        elif dot and ext.lower() in _NOT_EVIDENCE:
             seg = base                          # index.php -> index
+        # Any other dotted segment ("web.config", "app.js.map") keeps its
+        # whole name: stripping a non-extension suffix turned "web.config"
+        # into the ubiquitous word "web" and lost the file that mattered.
         if len(seg) >= 3 and seg not in _NOT_EVIDENCE:
             out.setdefault(seg, "seg")
     if len(segs) >= 2 and segs[-1].isdigit():
@@ -461,7 +479,11 @@ def _playbook_evidence(playbook: "Playbook") -> dict[str, tuple[float, str]]:
         for tok in _prose_tokens(text):
             add(tok, weight, "prose")
         for tok, cls in structural_tokens(text or "").items():
-            add(tok, weight, cls)
+            # A documented path/header/CVE is exactly as specific in the
+            # context sentence as in the indicator; only PROSE is supporting
+            # evidence at 0.5. Without this a playbook whose context names the
+            # path ("POST /admin-roles denied") could never match that path.
+            add(tok, max(weight, FIELD_BODY_WEIGHT), cls)
     for tok in playbook.keywords:
         add(str(tok).lower(), 1.0, "prose")
     body = " ".join(
@@ -526,24 +548,36 @@ def _finding_evidence(finding: dict) -> dict[str, float]:
         out[tok] = 1.0
     for tok in _finding_tokens(raw):
         out.setdefault(tok, RAW_JSON_WEIGHT)
-    # One structural pass over every field (raw_json included), reused below —
-    # structural_tokens runs whole-field regexes, so it must not run twice.
-    # `tail or value`: the path tail keeps "host/api/x" segmentable (the path
-    # regex will not see a slash glued to a host), while a scheme-bearing
-    # value has an empty tail but can still carry `?param=` evidence.
+    # Structural evidence from the finding's MAIN fields is direct evidence;
+    # structural evidence found only in raw_json is metadata and keeps the
+    # documented RAW_JSON_WEIGHT. `tail or value`: the path tail keeps
+    # "host/api/x" segmentable (the path regex will not see a slash glued to a
+    # host), while a scheme-bearing value has an empty tail but can still carry
+    # `?param=` evidence.
     structural: dict[str, str] = {}
-    for text in (tail or value, path, raw):
+    for text in (tail or value, path):
         for tok, cls in structural_tokens(text).items():
             structural.setdefault(tok, cls)
     for tok in structural:
         out[tok] = 1.0
+    raw_structural: dict[str, str] = {}
+    for tok, cls in structural_tokens(raw).items():
+        if tok not in structural:
+            raw_structural.setdefault(tok, cls)
+    for tok in raw_structural:
+        out.setdefault(tok, RAW_JSON_WEIGHT)
     # A finding parameter also exposes its bare name, because triggers
     # legitimately name parameters in prose ("next, url, return, continue").
     # The alias is weak on purpose (PARAM_ALIAS_WEIGHT): it corroborates, it
-    # does not decide — never overrides a token already at full weight.
+    # does not decide — never overrides a token already at full weight. An
+    # alias seen only in raw_json is weaker still.
     for tok, cls in structural.items():
         if cls == "param":
             out.setdefault(tok.partition(":")[2], PARAM_ALIAS_WEIGHT)
+    for tok, cls in raw_structural.items():
+        if cls == "param":
+            bare = tok.partition(":")[2]
+            out.setdefault(bare, PARAM_ALIAS_WEIGHT * RAW_JSON_WEIGHT)
     kind = str(finding.get("kind") or "").lower()
     if kind in _KIND_WORDS:
         for part in _TOKEN_RE.findall(kind):
@@ -902,12 +936,11 @@ def _score_with(playbook: Playbook, kind: str, tech,
             continue
         specificity = min(_specificity(df, n, token),
                           _population_specificity(fdf, nf, token))
-        if cls == "prose":
-            # Prose is the weakest evidence class: one generic word is not an
-            # anchor, so its specificity is raised to 1.5 (rare words stay
-            # strong, ubiquitous ones collapse faster). Structured classes
-            # stay linear.
-            specificity **= 1.5
+        # One convex curve for every class (see SPECIFICITY_EXPONENT): rare
+        # tokens stay strong, ubiquitous ones collapse faster. The class
+        # multiplier below this line is what still separates a path segment
+        # from the same word in prose.
+        specificity **= SPECIFICITY_EXPONENT
         p = min(EVIDENCE_MAX, EVIDENCE_BASE * specificity * field_weight
                 * EVIDENCE_CLASS_MULTIPLIER.get(cls, 1.0) * find_mult)
         if p <= 0:
