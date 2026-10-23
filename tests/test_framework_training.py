@@ -93,6 +93,30 @@ class TestStep0DraftRedirect(DraftDirCase):
         outcome, path = write_draft_new(draft, self.drafts)
         self.assertEqual(outcome, "skipped_existing")
 
+    def test_write_draft_new_stamps_second_confirmation_for_authn(self):
+        # Direct-write lane (import_writeup/propose/offline callers) must
+        # enforce the flag even when the Playbook object lacks it — this is
+        # the gap the batch-lane tests did not cover.
+        import yaml
+        from app.ingestion.miners import write_draft_new
+        draft = _pb("ft-authn-direct", tier="draft", category="AUTHN",
+                    requires_second_confirmation=False)
+        outcome, path = write_draft_new(draft, self.drafts)
+        self.assertEqual(outcome, "written")
+        saved = yaml.safe_load(path.read_text(encoding="utf-8"))
+        self.assertTrue(saved["requires_second_confirmation"])
+        # Never forces the flag off, and non-sensitive categories untouched.
+        draft2 = _pb("ft-authn-already", tier="draft", category="SESS",
+                     requires_second_confirmation=True)
+        outcome, _ = write_draft_new(draft2, self.drafts)
+        self.assertEqual(outcome, "written")
+        draft3 = _pb("ft-info-direct", tier="draft", category="INFO",
+                     requires_second_confirmation=False)
+        outcome, path3 = write_draft_new(draft3, self.drafts)
+        self.assertEqual(outcome, "written")
+        saved3 = yaml.safe_load(path3.read_text(encoding="utf-8"))
+        self.assertFalse(saved3["requires_second_confirmation"])
+
 
 class TestStep1Safety(DraftDirCase):
     def test_shared_module_identity(self):
