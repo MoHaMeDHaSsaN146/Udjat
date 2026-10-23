@@ -68,7 +68,7 @@ def _run_scan() -> None:
     if project_dir.exists():
         shutil.rmtree(project_dir)
     argv = ["--target", _gt.TARGET, "--project", _gt.PROJECT,
-            "--collectors", "live_hosts,crawler,tech_fingerprint",
+            "--collectors", "live_hosts,crawler,crawl_modes,tech_fingerprint",
             "--perf-profile", "low"]
     with tempfile.TemporaryDirectory(prefix="udjat-recall-budget-") as tmp:
         with patch.object(budget, "store_path", return_value=Path(tmp) / "b.sqlite3"):

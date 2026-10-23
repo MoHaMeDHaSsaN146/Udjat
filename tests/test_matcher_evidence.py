@@ -40,8 +40,10 @@ class PlaceholderURLTests(unittest.TestCase):
         # Tier-gate era: one route word alone is NEVER enough, however
         # specific — the placeholder-host half of this test's name still
         # holds (https/host never match), but "actuator" alone now gates
-        # to zero. With a Tier B signal (documented HTTP 200 present in
-        # raw_json) the same pair fires and cites both tiers.
+        # to zero. With a Tier B signal (the captured response really was
+        # the actuator format) the same pair fires and cites both tiers.
+        # A bare "HTTP 200" is deliberately NOT enough any more: the route
+        # being reachable is what the crawl proved, not what it served.
         pb = _pb("https://host/actuator")
         self.assertEqual(
             pe.match_score(pb, _finding("example.test/actuator",
@@ -52,10 +54,11 @@ class PlaceholderURLTests(unittest.TestCase):
                    "exposed actuator returns HTTP 200 with JSON."])
         score, matched = pe.match_score(
             anchored, _finding("example.test/actuator", path="/actuator",
-                               raw='{"status": 200}'))
+                               raw='{"response": {"anon": {"status": 200, '
+                                   '"formats": ["spring-actuator"]}}}'))
         self.assertGreaterEqual(score, pe.SUGGEST_THRESHOLD)
         self.assertIn("actuator [Tier A]", matched)
-        self.assertIn("200 (status) [Tier B]", matched)
+        self.assertIn("spring-actuator (body format) [Tier B]", matched)
         self.assertFalse([m for m in matched if m in ("https", "host")])
 
     def test_placeholder_words_alone_never_match(self):
@@ -234,7 +237,8 @@ class PopulationAndKindTests(unittest.TestCase):
         ]
         self.assertEqual(pe.match_all(pbs, bare), [])
         exposed = _finding("example.test/actuator", path="/actuator",
-                           raw='{"status": 200}', fid=2)
+                           raw='{"response": {"anon": {"status": 200, '
+                               '"formats": ["spring-actuator"]}}}', fid=2)
         got = pe.match_all(pbs, [exposed])
         self.assertIn((2, "actuator"), {(s.finding_id, s.playbook_id)
                                         for s in got})

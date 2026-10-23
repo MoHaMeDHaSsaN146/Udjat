@@ -306,6 +306,37 @@ Four real gaps identified by comparing this spec against established recon frame
 - **`app/collectors/cdn_detect.py`** — check response headers (`CF-Ray`, `X-Served-By`, `X-Akamai-*`, `Via`...) and known CDN IP ranges against each host. Write a `tech_stack` row (`software_name: "cdn:<provider>"`). Other collectors should read this before running: if a host is CDN-fronted, `port_scan` should flag that the scanned IP is the CDN edge, not the origin, rather than silently reporting CDN infrastructure as if it were the target's own server.
 - **`app/collectors/param_discovery.py`** — `arjun` against discovered endpoints to find hidden/unlinked parameters, written as `endpoints` rows (`source: param_discovery`) so the Fuzzer module has real targets to aim at instead of only what the crawler happened to find linked.
 
+## Dual-mode crawling rule (operator directive 2026-10-24)
+
+A route reached by the crawler may be user-specific, so the program must observe
+**both** modes and show the comparison as data:
+
+- **Rule.** Every discovered route is requested twice: anonymously (no cookies)
+  and, when an operator session is bound, as that session. This applies to every
+  discovery stage — crawler, dirsearch/content discovery, wayback, JS analysis —
+  because the stage reads the project's `endpoints` table, not just its own links.
+- **Stage.** `crawl_modes` (in `app/scan.py`, depends on `crawler`) runs
+  automatically in the default scan. Caps: 40 routes/host, 5 req/s, every request
+  under scope + the shared budget. Redirects are NOT followed: the first-hop
+  status and `Location` are the evidence.
+- **No session = `uncompared`**, never "no difference". The dashboard says so
+  explicitly; the run directory gets `crawl-modes.json`.
+  Page: `/projects/<name>/crawl-modes` (linked from the project page).
+- **Classification** (`app/crawl_modes.py`): `auth-gated` (401/403 or a login
+  redirect anonymously, page for the session), `auth-diff` (different final
+  path/title), `auth-blocked` (session lost access), `same`, `uncompared`,
+  `unreachable`. None of these is an authorization verdict.
+- **Evidence → matcher.** The observation is attached to the endpoint finding
+  (`raw_json.response`). The matcher (`_response_tokens`) promotes, at full
+  weight: non-2xx statuses (Tier B corroboration only), specific header NAMES,
+  served body-format ids (`BODY_FORMATS`, e.g. autoindex/Prometheus/git-config),
+  and JSON top-level field names (minus a generic-key stoplist). A 2xx status is
+  never evidence; generic headers (`content-type`, `www-authenticate`, ...) and
+  generic JSON keys (`error`, `email`, ...) never admit a match.
+- **Secrets.** Cookies/authorization/API-key header values are redacted before
+  storage; bodies are never stored by this path (format ids only), and the
+  cookie jar remains host-bound and `https_only`-aware.
+
 ## Scan resumption & scheduling
 
 Two practical gaps, both missing from the current design:

@@ -106,6 +106,21 @@ CREATE TABLE IF NOT EXISTS fuzz_jobs (
   content_check TEXT
 );
 
+CREATE TABLE IF NOT EXISTS crawl_mode_diffs (
+  id INTEGER PRIMARY KEY,
+  scan_id INTEGER REFERENCES scans(id),
+  host TEXT NOT NULL,
+  path TEXT NOT NULL,
+  url TEXT NOT NULL,
+  classification TEXT NOT NULL,   -- auth-gated | auth-diff | anon-only | auth-blocked | same | uncompared | unreachable
+  anon_json TEXT,                 -- {status, final_url, title, length, headers}
+  auth_json TEXT,                 -- same shape; NULL when no session was bound
+  session_name TEXT,              -- provenance only, never cookies
+  role TEXT,
+  created_at TEXT NOT NULL,
+  UNIQUE(scan_id, host, path)
+);
+
 CREATE TABLE IF NOT EXISTS scan_checkpoints (
   scan_id INTEGER NOT NULL REFERENCES scans(id),
   collector_name TEXT NOT NULL,
@@ -511,6 +526,82 @@ def get_meta(db_path: Path, key: str) -> str | None:
             "SELECT value FROM project_meta WHERE key=?", (key,)
         ).fetchone()
         return str(row["value"]) if row else None
+    finally:
+        conn.close()
+
+
+def endpoint_findings(db_path: Path, scan_id: int) -> list[dict]:
+    """Endpoint findings of one scan with their resolved path (for enrichment)."""
+    conn = get_conn(db_path)
+    try:
+        rows = conn.execute(
+            "SELECT f.id, f.raw_json, h.hostname, "
+            "e.path || CASE WHEN e.query!='' THEN '?'||e.query ELSE '' END AS path "
+            "FROM findings f JOIN hosts h ON h.id=f.host_id "
+            "LEFT JOIN endpoints e ON e.id=f.endpoint_id "
+            "WHERE f.scan_id=? AND f.kind='endpoint' ORDER BY f.id",
+            (scan_id,)).fetchall()
+        return [dict(r) for r in rows]
+    finally:
+        conn.close()
+
+
+def set_finding_raw(db_path: Path, finding_id: int, raw_json: str) -> None:
+    """Replace one finding's raw_json (response evidence enrichment)."""
+    conn = get_conn(db_path)
+    try:
+        conn.execute("UPDATE findings SET raw_json=? WHERE id=?",
+                     (raw_json, finding_id))
+        conn.commit()
+    finally:
+        conn.close()
+
+
+def replace_crawl_modes(db_path: Path, scan_id: int, host: str,
+                        rows: list[dict]) -> int:
+    """Persist one scan+host's dual-mode comparison (idempotent per host)."""
+    conn = get_conn(db_path)
+    try:
+        conn.execute("BEGIN IMMEDIATE")
+        conn.execute("DELETE FROM crawl_mode_diffs WHERE scan_id=? AND host=?",
+                     (scan_id, host))
+        stamp = datetime.now(timezone.utc).isoformat()
+        conn.executemany(
+            "INSERT INTO crawl_mode_diffs(scan_id, host, path, url, "
+            "classification, anon_json, auth_json, session_name, role, "
+            "created_at) VALUES(?,?,?,?,?,?,?,?,?,?)",
+            [(scan_id, host, row.get("path", ""), row.get("url", ""),
+              row.get("classification", "uncompared"),
+              json.dumps(row.get("anon")) if row.get("anon") is not None else None,
+              json.dumps(row.get("auth")) if row.get("auth") is not None else None,
+              row.get("session_name"), row.get("role"), stamp)
+             for row in rows])
+        conn.commit()
+        return len(rows)
+    finally:
+        conn.close()
+
+
+def list_crawl_modes(db_path: Path, scan_id: int | None = None) -> list[dict]:
+    """Dual-mode comparison rows, newest scan first; parsed anon/auth blobs."""
+    conn = get_conn(db_path)
+    try:
+        if scan_id is None:
+            row = conn.execute("SELECT MAX(id) AS id FROM scans").fetchone()
+            scan_id = row["id"] if row else None
+        if scan_id is None:
+            return []
+        rows = conn.execute(
+            "SELECT * FROM crawl_mode_diffs WHERE scan_id=? "
+            "ORDER BY classification, host, path", (scan_id,)).fetchall()
+        out = []
+        for row in rows:
+            item = dict(row)
+            for side in ("anon", "auth"):
+                raw = item.pop(f"{side}_json")
+                item[side] = json.loads(raw) if raw else None
+            out.append(item)
+        return out
     finally:
         conn.close()
 

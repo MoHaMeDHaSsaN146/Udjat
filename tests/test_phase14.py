@@ -1726,9 +1726,9 @@ class Test1410MatcherLfiBudget(ProjectCase):
             "technique": "probe the thing",
             "confidence": "low", "severity": "info", "source": "test"})
 
-    def _finding(self, value, kind="endpoint", raw="{}"):
+    def _finding(self, value, kind="endpoint", raw="{}", path=None):
         return {"id": 1, "hostname": "example.test", "kind": kind,
-                "value": value, "endpoint_path": None,
+                "value": value, "endpoint_path": path,
                 "category": "INFO", "raw_json": raw}
 
     def test_substring_no_longer_matches(self):
@@ -1748,8 +1748,12 @@ class Test1410MatcherLfiBudget(ProjectCase):
     def test_token_positive_control(self):
         from app.playbook_engine import match_score, SUGGEST_THRESHOLD
         pb = self._pb("auth bypass on login", context="HTTP 401")
+        # Two independent Tier A signals from DIFFERENT fields (value + path)
+        # are the documented threshold; one field's words alone never admit,
+        # and a bare status no longer corroborates route words.
         score, matched = match_score(
-            pb, self._finding("auth bypass attempt at login HTTP 401"))
+            pb, self._finding("auth bypass attempt at login HTTP 401",
+                              path="/login"))
         self.assertGreaterEqual(score, SUGGEST_THRESHOLD)
         self.assertIn("auth [Tier A]", matched)
 
@@ -1777,8 +1781,13 @@ class Test1410MatcherLfiBudget(ProjectCase):
         pairs = [
             ("heartbleed-weak-ssl", self._finding(
                 "webhost serves HTTPS on 443 CVE-2014-0160", kind="live_host")),
-            ("http-methods-xst", self._finding("live host responds to OPTIONS",
-                                              kind="live_host")),
+            # The draft documents the Allow/Public header of the OPTIONS
+            # response, so the fixture carries that observed header: prose
+            # about OPTIONS alone is not a mechanism.
+            ("http-methods-xst", self._finding(
+                "live host responds to OPTIONS", kind="live_host",
+                raw='{"response": {"anon": {"status": 200, "headers": '
+                    '{"allow": "GET, POST, OPTIONS, TRACE"}}}}')),
             ("shellshock-cgi-probe", self._finding(
                 "host/cgi-bin/run CVE-2014-6271", kind="endpoint")),
             ("jwt-alg-none-bypass", self._finding(

@@ -144,7 +144,7 @@ EVIDENCE_CLASS_MULTIPLIER = {
 #   parameter names, and documented filenames. These name the mechanism,
 #   not a word that happens to appear on the route.
 TIER_B_CLASSES = frozenset({"hdr", "cve", "tmpl", "param", "file",
-                              "status", "tech"})
+                              "status", "tech", "body"})
 TIER_A_CLASSES = frozenset({"prose", "seg"})
 # Specificity is convex for EVERY class, not just prose: a token claimed by half
 # the library is not half an anchor, it is a generic word. Without this, one
@@ -569,6 +569,113 @@ def structural_tokens(text: str | None) -> dict[str, str]:
     return out
 
 
+# ---- response BODY formats (curated, mechanism-level) -------------------
+#
+# A 200 says a route exists; it says nothing about WHAT the route served.
+# These detectors name a served FORMAT, which is the mechanism a draft talks
+# about ("directory listing", "Prometheus exposition", "git config"). Both
+# sides share this table: the collector calls ``detect_body_formats`` on the
+# bytes it fetched and stores only the resulting ids (never the body), and
+# ``_playbook_evidence`` claims ``body:<id>`` when the draft's own wording
+# names that format. A token therefore means "draft describes format X" AND
+# "target really served format X" — the same both-sides rule the header and
+# path-shape evidence already follow.
+#
+# `markers` are groups; a format is detected when ANY group is fully present
+# in the lowercased body text. They are structural markers of the format, not
+# vulnerability words: none of them can be true of an unrelated HTML page.
+BODY_FORMATS: dict[str, dict] = {
+    "autoindex": {
+        "phrases": ("index of /", "directory listing", "directory index",
+                    "parent directory", "autoindex"),
+        "markers": (("index of /",), ("parent directory", "<pre>")),
+    },
+    "apache-status": {
+        "phrases": ("apache server status", "server-status", "server status for"),
+        "markers": (("apache server status",), ("server-status", "server version")),
+    },
+    "spring-actuator": {
+        "phrases": ("actuator", "heapdump", "actuator/env", "_links"),
+        "markers": (("\"_links\"", "heapdump"), ("\"_links\"", "actuator/env")),
+    },
+    "prometheus": {
+        "phrases": ("prometheus", "exposition format", "# help", "# type"),
+        "markers": (("# help", "# type"),),
+    },
+    "git-config": {
+        "phrases": ("git config", ".git/config", "repositoryformatversion"),
+        "markers": (("repositoryformatversion",), ("[core]", "[remote")),
+    },
+    "passwd-file": {
+        "phrases": ("passwd", "root:x:0:0", "/etc/passwd"),
+        "markers": (("root:x:0:0",),),
+    },
+    "phpinfo": {
+        "phrases": ("phpinfo", "php version", "php information"),
+        "markers": (("php version", "phpinfo"), ("php version", "configuration")),
+    },
+    "grafana-dashboard": {
+        "phrases": ("grafana", "dashboard json", "anonymous dashboards",
+                    "api/dashboards", "/api/dashboards/home"),
+        "markers": ((chr(34) + "dashboard" + chr(34),
+                     chr(34) + "cansave" + chr(34)),
+                    ("grafana", chr(34) + "panels" + chr(34))),
+    },
+    "rabbitmq-overview": {
+        "phrases": ("rabbitmq", "management_version"),
+        "markers": (("management_version", "rabbitmq_version"),),
+    },
+    "solr-admin": {
+        "phrases": ("solr admin", "solr"),
+        "markers": (("solr admin",), ("solr", "admin")),
+    },
+    "tomcat-manager": {
+        "phrases": ("tomcat manager", "tomcat web application manager"),
+        "markers": (("tomcat web application manager",), ("tomcat", "manager")),
+    },
+    "jenkins-script": {
+        "phrases": ("script console", "jenkins script"),
+        "markers": (("script console", "groovy"),),
+    },
+    "win-ini": {
+        "phrases": ("win.ini", "[extensions]"),
+        "markers": (("[extensions]", "[fonts]"),),
+    },
+}
+
+
+def detect_body_formats(body: bytes | str, limit: int = 200_000) -> list[str]:
+    """Ids of the served FORMATS present in `body` (see BODY_FORMATS).
+
+    Returns ids only — the caller stores a format, never the body — so a page
+    containing credentials or PII cannot leak through this evidence path.
+    """
+    if not body:
+        return []
+    text = body.decode("utf-8", "replace") if isinstance(body, bytes) else str(body)
+    text = text[:limit].lower()
+    found = []
+    for name, spec in BODY_FORMATS.items():
+        if any(all(marker in text for marker in group)
+               for group in spec["markers"]):
+            found.append(name)
+    return found
+
+
+def _playbook_body_formats(playbook: "Playbook") -> set[str]:
+    """Format ids whose wording this playbook uses, over ALL its text."""
+    text = " ".join(
+        str(part or "") for part in (
+            playbook.trigger.indicator, playbook.trigger.context,
+            playbook.technique, playbook.tool_hint,
+            *(playbook.steps or []))
+    ).lower()
+    if not text:
+        return set()
+    return {name for name, spec in BODY_FORMATS.items()
+            if any(phrase in text for phrase in spec["phrases"])}
+
+
 def _playbook_evidence(playbook: "Playbook") -> dict[str, tuple[float, str]]:
     """token -> (field_weight, class) for one playbook, built ONCE per load."""
     ev: dict[str, tuple[float, str]] = {}
@@ -607,6 +714,8 @@ def _playbook_evidence(playbook: "Playbook") -> dict[str, tuple[float, str]]:
     )
     for tok, cls in structural_tokens(body).items():
         add(tok, FIELD_BODY_WEIGHT, cls)
+    for name in _playbook_body_formats(playbook):
+        add(f"body:{name}", FIELD_BODY_WEIGHT, "body")
     return ev
 
 
@@ -657,6 +766,134 @@ def _live_host_value(value: str) -> str:
     return re.sub(r"\[\d{3}\].*$", "", value or "").strip()
 
 
+# Headers that are true of nearly every response carry the NAME only as
+# prose; they are observed, but they must not admit a pair on their own. A
+# draft that names one still scores from it (raw weight), it just cannot use
+# it as the Tier B signal the gate requires.
+_WEAK_RESPONSE_HEADERS = frozenset({
+    "content-type", "content-length", "cache-control", "server", "date",
+    "last-modified", "etag", "vary", "connection", "transfer-encoding",
+    "content-encoding", "expires", "pragma",
+    # A 401 challenge is true of every Basic/Bearer-protected route; it names
+    # "something needs auth", never WHICH mechanism. Keep it out of Tier B.
+    "www-authenticate",
+})
+
+# JSON field names too generic to name a mechanism: they appear in almost every
+# API response, so promoting them would recreate the one-word failure in a new
+# namespace. Structural, uncommon names (`chosen_discount`, `_links`,
+# `management_version`) are the ones worth promoting.
+_GENERIC_JSON_KEYS = frozenset({
+    "id", "ids", "name", "names", "title", "type", "code", "status", "error",
+    "errors", "message", "messages", "data", "result", "results", "success",
+    "ok", "version", "count", "total", "items", "item", "list", "page",
+    "pages", "next", "prev", "previous", "url", "uri", "path", "host", "email",
+    "user", "username", "role", "roles", "created_at", "updated_at", "meta",
+    "links", "self", "href", "value", "values", "key", "keys", "enabled",
+})
+
+
+def _response_tokens(finding: dict) -> dict[str, tuple[float, str]]:
+    """token -> (weight, class) from a captured anon/auth response block.
+
+    WHY THIS EXISTS (dual-mode crawl rule). Route/path words are Tier A and can
+    never admit a suggestion alone; what admits is a structural observation of
+    the mechanism. The crawler now observes each route twice — anonymous and
+    as the bound session — and stores the first-hop status, ``Location`` and
+    response headers in ``raw_json['response']``. Those are FIRST-HAND
+    observations of the target (not text scraped from a page), so they carry
+    full evidence weight (1.0) instead of the RAW_JSON_WEIGHT reserved for
+    metadata blobs. Only structural classes are promoted: status codes (which
+    the gate still refuses to accept alone, see ``_tier_gate``), header
+    NAMES (Tier B) and served body FORMAT ids (Tier B, see BODY_FORMATS).
+    2xx statuses are deliberately NOT promoted: the route being reachable is
+    what the crawl already proved, so it cannot corroborate the content.
+    Path segments
+    mined out of a ``Location`` value are deliberately dropped: the route's
+    own path already carries that evidence, and re-mining it would let a login
+    redirect smuggle route words in as if they were structural.
+    """
+    raw = finding.get("raw_json")
+    if not raw:
+        return {}
+    try:
+        data = json.loads(raw) if isinstance(raw, str) else raw
+    except (TypeError, ValueError):
+        return {}
+    block = data.get("response") if isinstance(data, dict) else None
+    if not isinstance(block, dict):
+        return {}
+    out: dict[str, tuple[float, str]] = {}
+    for side in ("anon", "auth"):
+        entry = block.get(side)
+        if not isinstance(entry, dict):
+            continue
+        status = entry.get("status")
+        # 2xx is a tautology here: the row exists because we fetched the route,
+        # so "HTTP 200" cannot corroborate anything about its content. When it
+        # was promoted, every route word inherited a free structural partner
+        # and the known-class recall run produced 64 suggestions instead of 19.
+        # A denial/redirect/server-error IS informative and stays.
+        if isinstance(status, int) and 100 <= status <= 599 and status >= 300:
+            out.setdefault(f"status:{status}", (1.0, "status"))
+            out.setdefault(f"status:{str(status)[0]}xx", (1.0, "status"))
+        for name in entry.get("formats") or ():
+            out.setdefault(f"body:{name}", (1.0, "body"))
+        # JSON field names are parameter-name evidence (Tier B), same
+        # namespace as `?param=` and quoted identifiers, so a draft that
+        # names `chosen_discount` matches a response that carries it.
+        for key in entry.get("json_keys") or ():
+            name = str(key).lower()
+            if (name and name not in _WEB_VOCAB
+                    and name not in _GENERIC_JSON_KEYS):
+                out.setdefault(f"param:{name}", (1.0, "param"))
+        headers = entry.get("headers")
+        if not isinstance(headers, dict):
+            continue
+        for name, value in headers.items():
+            name = str(name).lower()
+            if name in _WEAK_RESPONSE_HEADERS:
+                continue
+            if name == "location":
+                # A relative Location is navigation inside the app; only an
+                # absolute target proves a redirect OFF this origin, which is
+                # what redirect drafts actually describe. The relative value
+                # is still recorded for the operator, just not promoted.
+                if not str(value or "").lower().startswith(("http://",
+                                                            "https://", "//")):
+                    continue
+            text = f"{name}: {value}" if value not in (None, "") else name
+            # Header NAMES only: a quoted realm or parameter inside a header
+            # is a value, and promoting it would smuggle a param token out of
+            # every 401 challenge ("Basic realm=lab").
+            for tok, cls in structural_tokens(text).items():
+                if cls == "hdr":
+                    out.setdefault(tok, (1.0, cls))
+    return out
+
+
+def _raw_for_generic_tokens(finding: dict) -> str:
+    """raw_json text WITHOUT the captured response block.
+
+    The response block is mined by ``_response_tokens`` with explicit
+    weights/classes. Letting the generic raw pass see it would also mine the
+    block's own envelope keys — ``"location": ""`` alone produced
+    ``hdr:location`` on every probed route, which is exactly the kind of
+    accidental structural partner this redesign exists to remove.
+    """
+    raw = finding.get("raw_json") or ""
+    if not isinstance(raw, str) or '"response"' not in raw:
+        return str(raw)
+    try:
+        data = json.loads(raw)
+    except (TypeError, ValueError):
+        return raw
+    if isinstance(data, dict) and "response" in data:
+        return json.dumps({k: v for k, v in data.items() if k != "response"},
+                          sort_keys=True)
+    return raw
+
+
 def _finding_evidence(finding: dict) -> dict[str, float]:
     """token -> finding-side multiplier (1.0 direct, 0.25 raw_json)."""
     value = str(finding.get("value") or "")
@@ -664,7 +901,7 @@ def _finding_evidence(finding: dict) -> dict[str, float]:
     if kind_name == "live_host":
         value = _live_host_value(value)
     path = str(finding.get("endpoint_path") or "")
-    raw = str(finding.get("raw_json") or "")
+    raw = _raw_for_generic_tokens(finding)
     out: dict[str, float] = {}
     head, tail = _value_parts(value)
     for tok in _finding_tokens(head):
@@ -712,6 +949,8 @@ def _finding_evidence(finding: dict) -> dict[str, float]:
         for part in _TOKEN_RE.findall(kind):
             if part not in _WEB_VOCAB:
                 out[part] = 1.0
+    for tok, (weight, _cls) in _response_tokens(finding).items():
+        out[tok] = max(out.get(tok, 0.0), weight)
     return out
 
 
@@ -735,7 +974,7 @@ def _finding_evidence_fields(finding: dict) -> dict[str, set[str]]:
     if str(finding.get("kind") or "").lower() == "live_host":
         value = _live_host_value(value)
     path = str(finding.get("endpoint_path") or "")
-    raw = str(finding.get("raw_json") or "")
+    raw = _raw_for_generic_tokens(finding)
     head, tail = _value_parts(value)
     tag(_finding_tokens(head), "value")
     tag(structural_tokens(tail).keys(), "value")
@@ -757,6 +996,8 @@ def _finding_evidence_fields(finding: dict) -> dict[str, set[str]]:
         for part in _TOKEN_RE.findall(kind):
             if part not in _WEB_VOCAB:
                 out.setdefault(part, set()).add("kind")
+    for tok in _response_tokens(finding):
+        out.setdefault(tok, set()).add("response")
     return out
 
 
@@ -799,7 +1040,7 @@ def _evidence_label(token: str, cls: str) -> str:
     _, _, bare = token.partition(":")
     suffix = {"hdr": "header", "param": "parameter", "cve": "cve",
               "tmpl": "path shape", "status": "status",
-              "file": "file"}.get(cls, cls)
+              "file": "file", "body": "body format"}.get(cls, cls)
     return f"{bare} ({suffix})"
 
 
@@ -1059,7 +1300,20 @@ def match_score(playbook: Playbook, finding: dict) -> tuple[float, list[str]]:
                        finding.get("tech_stack"),
                        ind_kws, ctx_kws, main_tokens, json_tokens,
                        model=model, evidence=_finding_evidence(finding),
-                       evidence_fields=_finding_evidence_fields(finding))
+                       evidence_fields=_finding_evidence_fields(finding),
+                       identity_tokens=_tech_identity_tokens(finding))
+
+
+def _tech_identity_tokens(finding: dict) -> set[str]:
+    """Tokens of the SOFTWARE half of a tech finding's value.
+
+    ``tech_fingerprint`` writes values like ``server-header: Apache/2.4.6``.
+    Only the payload after the label names software; the label itself
+    ("server", "header") is a field name and must not be elevated to Tier B.
+    """
+    value = str(finding.get("value") or "")
+    payload = value.split(":", 1)[1] if ":" in value and "://" not in value else value
+    return set(_TOKEN_RE.findall(payload.lower()))
 
 
 def _tier_gate(matched: list[tuple[str, str, set[str]]]) -> bool:
@@ -1091,10 +1345,25 @@ def _tier_gate(matched: list[tuple[str, str, set[str]]]) -> bool:
     # route whose title merely contains a trigger word.
     status_hits = [(tok, frozenset(fields)) for tok, cls, fields in matched
                    if cls == "status"]
-    if status_hits and any(cls != "status" for _, cls, _ in matched):
+    # Corroboration requires a NON-status structural hit. A live_host's "[200]"
+    # plus a route word used to pass because "any other class" included Tier A,
+    # which is the same single-generic-word failure the 2026-10-23 review found
+    # (21/100 drafts firing on one word). Status now only ever supports real
+    # structural evidence.
+    if status_hits and any(cls in TIER_B_CLASSES and cls != "status"
+                           for _, cls, _ in matched):
         return True
-    tier_a = [(tok, frozenset(fields)) for tok, cls, fields in matched
-              if cls in TIER_A_CLASSES]
+    tier_a = []
+    for tok, cls, fields in matched:
+        if cls not in TIER_A_CLASSES:
+            continue
+        # The finding's KIND is shared by every finding of that kind, so it
+        # cannot independently corroborate anything: "tech_fingerprint" gives
+        # both "tech" and "fingerprint" to every tech finding. Drop that group
+        # before counting independent evidence.
+        fieldset = frozenset(fields) - {"kind"}
+        if fieldset:
+            tier_a.append((tok, fieldset))
     seen: dict[str, set[frozenset]] = {}
     for tok, fieldset in tier_a:
         seen.setdefault(tok, set()).add(fieldset)
@@ -1110,7 +1379,8 @@ def _score_with(playbook: Playbook, kind: str, tech,
                 main_tokens: set[str], json_tokens: set[str],
                 model: dict | None = None,
                 evidence: dict[str, float] | None = None,
-                evidence_fields: dict[str, set[str]] | None = None
+                evidence_fields: dict[str, set[str]] | None = None,
+                identity_tokens: set[str] | None = None
                 ) -> tuple[float, list[str]]:
     """Evidence score for one playbook x finding pair.
 
@@ -1179,9 +1449,15 @@ def _score_with(playbook: Playbook, kind: str, tech,
     # a route word. Only tokens actually present in the finding's own main
     # fields are elevated.
     tier_hits = []
+    identity = identity_tokens or set()
     for _, token, cls, _ in matched:
         if cls in TIER_A_CLASSES and token in main_tokens:
-            if kind.lower() == "tech" or token == kind.lower():
+            # `server-header: Apache/2.4.6` names software ("apache",
+            # "2.4.6"): structural. The label half ("server", "header") is a
+            # field name, so it stays prose — otherwise every tech banner
+            # would make "server" and "header" look like mechanisms.
+            if token == kind.lower() or (kind.lower() == "tech" and identity
+                                         and token in identity):
                 cls = "tech"
         tier_hits.append((token, cls, evidence_fields.get(token, set())))
     if not _tier_gate(tier_hits):
@@ -1438,7 +1714,8 @@ def match_all(
             score, matched = _score_with(pb, kind, tech, ind_kws, ctx_kws,
                                          main_tokens, json_tokens,
                                          model=model, evidence=evidence,
-                                         evidence_fields=ev_fields)
+                                         evidence_fields=ev_fields,
+                                         identity_tokens=_tech_identity_tokens(f))
             if score < SUGGEST_THRESHOLD and not force and not override:
                 continue
             prior, prior_note = _prior_for(stats, pb.id, kind, tech, service_id)

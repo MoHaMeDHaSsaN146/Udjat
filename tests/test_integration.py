@@ -43,7 +43,7 @@ class IntegrationTests(ProjectCase):
             'https://example.test/first': '<a href="/second?x=1">second</a>',
             'https://example.test/sitemap.xml': '<urlset><url><loc>https://example.test/map</loc></url></urlset>',
         }
-        with runtime.run_context(self.project), patch.object(crawler, '_fetch_text', side_effect=lambda u: pages.get(u,'')), patch.object(runner.RateLimiter, 'wait'):
+        with runtime.run_context(self.project), patch.object(crawler, '_fetch_text', side_effect=lambda u, **kw: pages.get(u,'')), patch.object(runner.RateLimiter, 'wait'):
             pairs = crawler._python('example.test', self.project)
         self.assertIn(('example.test', 'https://example.test:443/second?x=1'), pairs)
         self.assertIn(('example.test', 'https://example.test:443/map'), pairs)

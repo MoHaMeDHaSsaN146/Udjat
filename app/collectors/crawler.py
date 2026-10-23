@@ -64,10 +64,13 @@ def _external(engine, host, project, workdir):
         return None
     return [pair for line in result.stdout.splitlines() if (pair := _pair(line.strip(), project))]
 
-def _fetch_text(url):
+def _fetch_text(url, auth=True):
+    """Fetch one page. ``auth=False`` NEVER attaches cookies, even when the
+    run context names a session: the dual-mode rule needs an anonymous view of
+    the same route as evidence, not a second authenticated one."""
     headers = {'User-Agent': 'Udjat crawler'}
     ctx = runtime.current.get()
-    session_name = ctx.get('session') if ctx else None
+    session_name = ctx.get('session') if ctx and auth else None
     project = ctx.get('project') if ctx else None
     if session_name and project is not None:
         parts = urllib.parse.urlsplit(url)
@@ -89,8 +92,11 @@ def _fetch_text(url):
     with scope.urlopen(req, timeout=12) as response:
         return response.read(500_000).decode('utf-8','replace')
 
-def _python(host, project):
-    """Breadth-first crawl including sitemap locs; depth 2, pages 40, 5 req/s."""
+def _python(host, project, auth=True):
+    """Breadth-first crawl including sitemap locs; depth 2, pages 40, 5 req/s.
+
+    ``auth=False`` is the anonymous half of the dual-mode rule.
+    """
     from app.fuzzer.runner import RateLimiter
     limiter = RateLimiter(5)
     queue = [(url, 0) for url in scope.seed_urls(host, project.project_dir)]
@@ -103,7 +109,7 @@ def _python(host, project):
         seen.add(url)
         limiter.wait()
         try:
-            body = _fetch_text(url)
+            body = _fetch_text(url, auth=auth)
         except SessionError:
             raise
         except (OSError, ValueError, TimeoutError):
@@ -160,10 +166,16 @@ def run(project: Project, workdir: Path, on_item=None) -> list[Finding]:
                 if pairs is not None:
                     successful += 1
                     results.append((engine, pairs))
+            # Dual-mode rule: both views are always attempted. External
+            # engines can only ever be anonymous, so when they succeed they
+            # ARE the anonymous half; the Python pass adds the authenticated
+            # half. When they fail, the Python crawler supplies the anonymous
+            # half explicitly (auth=False) and then the authenticated one —
+            # never one instead of the other.
             if successful == 0:
-                results.append(('python-crawler', _python(host, project)))
-            elif session:
-                results.append(('python-crawler-auth', _python(host, project)))
+                results.append(('python-crawler', _python(host, project, auth=False)))
+            if session:
+                results.append(('python-crawler-auth', _python(host, project, auth=True)))
     merged = merge_results(results)
     findings = []
     for (host, discovered), sources in sorted(merged.items()):

@@ -1,18 +1,18 @@
 {
   "scan_id": 1,
   "findings": 40,
-  "suggestions": 19,
+  "suggestions": 42,
   "counts": {
     "tested": 26,
-    "fired_b": 10,
+    "fired_b": 19,
     "fired_a": 0,
-    "fn": 16,
+    "fn": 7,
     "reached": 26,
-    "cf_fires": 8,
-    "cf_total": 16,
-    "fn_collector": 8,
+    "cf_fires": 1,
+    "cf_total": 7,
+    "fn_collector": 1,
     "fn_by_design": 6,
-    "fn_tuning": 2
+    "fn_tuning": 0
   },
   "rows": [
     {
@@ -49,9 +49,10 @@
       "status": "fired-tier-b",
       "route": "/app.js.map",
       "reached": true,
-      "score": 0.5585,
+      "score": 0.7297,
       "matched": [
         "app.js.map [Tier B]",
+        "mappings (parameter) [Tier B]",
         "sources (parameter) [Tier B]"
       ],
       "note": "app.js.map [Tier B]",
@@ -79,7 +80,7 @@
       "status": "fired-tier-b",
       "route": "/phpinfo.php",
       "reached": true,
-      "score": 0.5044,
+      "score": 0.5126,
       "matched": [
         "phpinfo.php [Tier B]"
       ],
@@ -93,9 +94,10 @@
       "status": "fired-tier-b",
       "route": "/package.json",
       "reached": true,
-      "score": 0.55,
+      "score": 0.7078,
       "matched": [
-        "package.json [Tier B]"
+        "package.json [Tier B]",
+        "dependencies (parameter) [Tier B]"
       ],
       "note": "package.json [Tier B]",
       "counterfactual": null,
@@ -107,11 +109,12 @@
       "status": "fired-tier-b",
       "route": "/swagger-ui.html",
       "reached": true,
-      "score": 0.55,
+      "score": 0.682,
       "matched": [
-        "swagger-ui.html [Tier B]"
+        "api-docs [Tier A]",
+        "openapi (parameter) [Tier B]"
       ],
-      "note": "swagger-ui.html [Tier B]",
+      "note": "api-docs [Tier A]",
       "counterfactual": null,
       "instance": "real Swagger UI page linking /v3/api-docs"
     },
@@ -132,61 +135,47 @@
     {
       "id": "directory-listing-exposure",
       "category": "INFO",
-      "status": "fn",
+      "status": "fired-tier-b",
       "route": "/uploads/",
       "reached": true,
-      "score": null,
-      "matched": [],
-      "note": "collector gap: captured path only (no body); counterfactual with the real response FIRES",
-      "counterfactual": {
-        "fires": true,
-        "score": 0.5779,
-        "matched": [
-          "uploads [Tier A]",
-          "200 (status) [Tier B]",
-          "2xx (status) [Tier B]"
-        ]
-      },
+      "score": 0.6075,
+      "matched": [
+        "uploads [Tier A]",
+        "autoindex (body format) [Tier B]"
+      ],
+      "note": "uploads [Tier A]",
+      "counterfactual": null,
       "instance": "real autoindex listing (Index of /uploads + Parent Directory)"
     },
     {
       "id": "apache-status-page-anonymous-access",
       "category": "INFO",
-      "status": "fn",
+      "status": "fired-tier-b",
       "route": "/server-status",
       "reached": true,
-      "score": null,
-      "matched": [],
-      "note": "collector gap: captured path only (no body); counterfactual with the real response FIRES",
-      "counterfactual": {
-        "fires": true,
-        "score": 0.5779,
-        "matched": [
-          "server-status [Tier A]",
-          "200 (status) [Tier B]",
-          "2xx (status) [Tier B]"
-        ]
-      },
+      "score": 0.7069,
+      "matched": [
+        "server-status [Tier A]",
+        "apache-status (body format) [Tier B]"
+      ],
+      "note": "server-status [Tier A]",
+      "counterfactual": null,
       "instance": "real Apache server-status page, no auth"
     },
     {
       "id": "spring-actuator-exposure",
       "category": "AUTHN",
-      "status": "fn",
+      "status": "fired-tier-b",
       "route": "/actuator",
       "reached": true,
-      "score": null,
-      "matched": [],
-      "note": "collector gap: captured path only (no body); counterfactual with the real response FIRES",
-      "counterfactual": {
-        "fires": true,
-        "score": 0.5779,
-        "matched": [
-          "actuator [Tier A]",
-          "200 (status) [Tier B]",
-          "2xx (status) [Tier B]"
-        ]
-      },
+      "score": 0.8444,
+      "matched": [
+        "actuator [Tier A]",
+        "spring-actuator (body format) [Tier B]",
+        "_links (parameter) [Tier B]"
+      ],
+      "note": "actuator [Tier A]",
+      "counterfactual": null,
       "instance": "real actuator _links JSON with env/heapdump, no auth"
     },
     {
@@ -209,10 +198,11 @@
       "status": "fired-tier-b",
       "route": "/.git/config",
       "reached": true,
-      "score": 0.7975,
+      "score": 0.8922,
       "matched": [
         "git [Tier B]",
-        "config [Tier A]"
+        "config [Tier A]",
+        "git-config (body format) [Tier B]"
       ],
       "note": "git [Tier B]",
       "counterfactual": null,
@@ -221,83 +211,64 @@
     {
       "id": "nginx-alias-off-by-slash",
       "category": "INPVAL",
-      "status": "fn",
+      "status": "fired-tier-b",
       "route": "/static../",
       "reached": true,
-      "score": null,
-      "matched": [],
-      "note": "collector gap: captured path only (no body); counterfactual with the real response FIRES",
-      "counterfactual": {
-        "fires": true,
-        "score": 0.5779,
-        "matched": [
-          "static [Tier A]",
-          "200 (status) [Tier B]",
-          "2xx (status) [Tier B]"
-        ]
-      },
+      "score": 0.6584,
+      "matched": [
+        "static [Tier A]",
+        "autoindex (body format) [Tier B]"
+      ],
+      "note": "static [Tier A]",
+      "counterfactual": null,
       "instance": "real alias traversal serving the parent directory index"
     },
     {
       "id": "docker-registry-v2-anonymous",
       "category": "AUTHN",
-      "status": "fn",
+      "status": "fired-tier-b",
       "route": "/v2/",
       "reached": true,
-      "score": null,
-      "matched": [],
-      "note": "matcher/storage gap: real header present but the recorded weight keeps it below the gate",
-      "counterfactual": {
-        "fires": false,
-        "score": 0.3773692336082459,
-        "matched": [
-          "docker-distribution-api-version (header) [Tier B]",
-          "200 (status) [Tier B]",
-          "2xx (status) [Tier B]"
-        ]
-      },
+      "score": 0.55,
+      "matched": [
+        "docker-distribution-api-version (header) [Tier B]"
+      ],
+      "note": "docker-distribution-api-version (header) [Tier B]",
+      "counterfactual": null,
       "instance": "registry v2 API answering 200 with Docker-Distribution-Api-Version"
     },
     {
       "id": "grafana-anon-dashboards",
       "category": "AUTHN",
-      "status": "fn",
+      "status": "fired-tier-b",
       "route": "/api/dashboards/home",
       "reached": true,
-      "score": null,
-      "matched": [],
-      "note": "collector gap: captured path only (no body); counterfactual with the real response FIRES",
-      "counterfactual": {
-        "fires": true,
-        "score": 0.8342,
-        "matched": [
-          "dashboards [Tier A]",
-          "home [Tier A]",
-          "api [Tier A]",
-          "200 (status) [Tier B]",
-          "2xx (status) [Tier B]"
-        ]
-      },
+      "score": 0.9257,
+      "matched": [
+        "dashboards [Tier A]",
+        "home [Tier A]",
+        "grafana-dashboard (body format) [Tier B]",
+        "dashboard (parameter) [Tier B]",
+        "api [Tier A]"
+      ],
+      "note": "dashboards [Tier A]",
+      "counterfactual": null,
       "instance": "anonymous Grafana home-dashboard JSON"
     },
     {
       "id": "oauth-state-parameter-missing",
       "category": "AUTHN",
-      "status": "fn",
+      "status": "fired-tier-b",
       "route": "/oauth2/authorize",
       "reached": true,
-      "score": null,
-      "matched": [],
-      "note": "collector gap: captured path only (no header); counterfactual with the real response FIRES",
-      "counterfactual": {
-        "fires": true,
-        "score": 0.8092,
-        "matched": [
-          "oauth2 [Tier A]",
-          "authorize [Tier A]",
-          "location (header) [Tier B]"
-        ]
-      },
+      "score": 0.8473,
+      "matched": [
+        "oauth2 [Tier A]",
+        "authorize [Tier A]",
+        "location (header) [Tier B]"
+      ],
+      "note": "oauth2 [Tier A]",
+      "counterfactual": null,
       "instance": "authorize redirect with client_id+redirect_uri and no state"
     },
     {
@@ -311,7 +282,7 @@
       "note": "collector gap: captured path only (no body); counterfactual with the real response FIRES",
       "counterfactual": {
         "fires": true,
-        "score": 0.8996,
+        "score": 0.9013,
         "matched": [
           "tickets [Tier A]",
           "latest [Tier A]",
@@ -323,20 +294,16 @@
     {
       "id": "opencode3-open-redirect",
       "category": "INPVAL",
-      "status": "fn",
+      "status": "fired-tier-b",
       "route": "/redirect?next=",
       "reached": true,
-      "score": null,
-      "matched": [],
-      "note": "matcher/storage gap: real header present but the recorded weight keeps it below the gate",
-      "counterfactual": {
-        "fires": false,
-        "score": 0.55309375,
-        "matched": [
-          "redirect [Tier A]",
-          "next [Tier A]"
-        ]
-      },
+      "score": 0.422,
+      "matched": [
+        "location (header) [Tier B]",
+        "3xx (status) [Tier B]"
+      ],
+      "note": "location (header) [Tier B]",
+      "counterfactual": null,
       "instance": "Location header honours an external next value"
     },
     {
@@ -406,25 +373,16 @@
     {
       "id": "cors-live-probe",
       "category": "CLIENT",
-      "status": "fn",
+      "status": "fired-tier-b",
       "route": "/api/profile",
       "reached": true,
-      "score": null,
-      "matched": [],
-      "note": "collector gap: captured path only (no header); counterfactual with the real response FIRES",
-      "counterfactual": {
-        "fires": true,
-        "score": 0.383,
-        "matched": [
-          "access-control-allow-origin (header) [Tier B]",
-          "access-control-allow-credentials (header) [Tier B]",
-          "control [Tier A]",
-          "allow [Tier A]",
-          "origin [Tier A]",
-          "access [Tier A]",
-          "2xx (status) [Tier B]"
-        ]
-      },
+      "score": 0.7388,
+      "matched": [
+        "access-control-allow-origin (header) [Tier B]",
+        "access-control-allow-credentials (header) [Tier B]"
+      ],
+      "note": "access-control-allow-origin (header) [Tier B]",
+      "counterfactual": null,
       "instance": "API reflects any Origin with Allow-Credentials true"
     },
     {

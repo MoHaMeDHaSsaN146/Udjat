@@ -259,6 +259,11 @@ def urlopen(url, *args, **kwargs):
     Optional proxy="http(s)://host:port" (no credentials) routes the request
     through a local inspection proxy (e.g. Burp) for manual review â€” the
     DESTINATION is still scope-checked exactly as without a proxy.
+
+    ``follow_redirects=False`` returns the exact first-hop response and lets
+    urllib raise ``HTTPError`` for a 3xx. The dual-mode crawl needs that: a
+    redirect to a login page is evidence about that route, not a detour to be
+    silently followed (and the caller still gets the status/Location headers).
     """
     from app.runtime import current
     ctx = current.get()
@@ -274,8 +279,20 @@ def urlopen(url, *args, **kwargs):
                 fp.close()
                 raise
             return super().redirect_request(req, fp, code, msg, headers, newurl)
+    class ObservedRedirect(ScopedRedirect):
+        """Report the 3xx instead of following it.
+
+        The hop is deliberately NOT scope-checked: refusing it would hide the
+        most informative case (a login/OAuth redirect to a host outside the
+        engagement). Nothing is sent to that host — the response itself is the
+        evidence, and the Location header is stored redacted.
+        """
+        def redirect_request(self, req, fp, code, msg, headers, newurl):
+            return None
     from app.budget_http import handlers as budget_handlers
-    handlers = [ScopedRedirect(), *budget_handlers(kwargs.get("context"))]
+    redirect_handler = (ScopedRedirect() if kwargs.pop('follow_redirects', True)
+                        else ObservedRedirect())
+    handlers = [redirect_handler, *budget_handlers(kwargs.get("context"))]
     context = kwargs.pop('context', None)
     if context is not None:
         pass  # SSL context is supplied to the budget HTTPS handler above.

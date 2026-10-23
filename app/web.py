@@ -1337,6 +1337,22 @@ def create_app() -> FastAPI:
             "result": None,
         }, headers={"Cache-Control": "no-store"})
 
+    @app.get("/projects/{name}/crawl-modes", response_class=HTMLResponse)
+    def crawl_modes_page(request: Request, name: str, scan_id: int | None = None):
+        """Anon-vs-session comparison: the data behind the dual-mode rule."""
+        from app import crawl_modes
+        project = get_project_or_404(name)
+        scans = db.list_scans(project.db_path, 20)
+        chosen = scan_id or (scans[0]["id"] if scans else None)
+        rows = db.list_crawl_modes(project.db_path, chosen) if chosen else []
+        counts = crawl_modes.summary(rows)["by_class"]
+        return templates.TemplateResponse(request, "crawl_modes.html", {
+            "project_name": name, "scans": scans, "chosen": chosen,
+            "rows": rows, "counts": counts,
+            "auth_available": any(row.get("auth") for row in rows),
+            "caps": {"paths": crawl_modes.MAX_PATHS_PER_HOST},
+        }, headers={"Cache-Control": "no-store"})
+
     @app.post("/projects/{name}/sessions", response_class=HTMLResponse)
     async def sessions_action(request: Request, name: str):
         from app import authcrawl, har_import, role_diff, runtime, sessions

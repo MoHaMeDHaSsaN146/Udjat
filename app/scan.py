@@ -26,7 +26,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Callable, Optional
 
-from app import db, scope
+from app import crawl_modes, db, scope
 from app.collectors import (
     broken_links_check,
     cdn_bypass,
@@ -69,6 +69,9 @@ COLLECTORS: dict[str, CollectorFn] = {
     "live_hosts": live_hosts.run,
     "dns_enum": dns_enum.run,
     "crawler": crawler.run,
+    # Dual-mode rule: observe every discovered route anonymously AND as the
+    # bound session, so login-gated pages are data instead of blind spots.
+    "crawl_modes": crawl_modes.run,
     "js_analysis": js_analysis.run,
     "cdn_detect": cdn_detect.run,
     "port_scan": port_scan.run,
@@ -105,6 +108,7 @@ COLLECTOR_DEPS: dict[str, set[str]] = {
     "live_hosts": {"subdomain_enum"},
     "dns_enum": {"subdomain_enum"},
     "crawler": {"subdomain_enum"},
+    "crawl_modes": {"crawler"},
     "tech_fingerprint": {"subdomain_enum"},
     "waf_detect": {"subdomain_enum"},
     "cloud_storage_recon": {"subdomain_enum"},
@@ -157,6 +161,7 @@ PERF_PROFILES = {"low": 2, "balanced": 4, "max": 8}  # max_workers for ThreadPoo
 # once per-project history exists. Same values as the spec's seed table.
 SEED_ESTIMATES: dict[str, float] = {
     "subdomain_enum": 20, "live_hosts": 15, "dns_enum": 10, "crawler": 60,
+    "crawl_modes": 45,
     "js_analysis": 30, "cdn_detect": 10, "port_scan": 90, "graphql_detect": 15,
     "param_discovery": 45, "tech_fingerprint": 20, "waf_detect": 15,
     "github_recon": 10, "cloud_storage_recon": 20, "takeover_check": 15,
@@ -175,6 +180,7 @@ COLLECTOR_BINS: dict[str, list[str]] = {
     "live_hosts": ["httpx (fallback: python probe)"],
     "dns_enum": ["dnsx (fallback: socket)"],
     "crawler": ["hakrawler (parallel engine)", "katana (parallel engine; fallback: python crawler)"],
+    "crawl_modes": ["py:urllib (anon+auth first-hop probe, no external binary)"],
     "js_analysis": ["katana (JS-endpoint tier)"],
     "cdn_detect": [],
     "port_scan": ["naabu", "nmap (fallback: stdlib connect scan)"],
