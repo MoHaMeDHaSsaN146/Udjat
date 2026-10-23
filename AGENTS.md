@@ -359,6 +359,13 @@ Write-up:
 {{writeup_text}}
 ```
 
+## Duplicate/near-duplicate playbook policy (standing rule — operator directive 2026-10-23)
+
+- Never auto-delete a playbook that detects the same vulnerability class via a genuinely different method/signature, even if another playbook already covers that vulnerability class.
+- If two playbooks' detection logic can be cleanly merged into one (one is a strict superset or the methods are complementary), merge them and keep the best of both — but always show the diff for operator approval first, never auto-commit.
+- If merging is not clean (the methods are different enough that combining risks losing one path's edge-case handling), KEEP BOTH as separate playbooks tagged as variants of the same vulnerability class, rather than deleting either.
+- Deleting a playbook entirely (not merging) requires explicit operator approval every time — never automatic, never inferred from "looks similar enough."
+
 ## Playbook schema — fixed field names, never rename these
 
 ```yaml
