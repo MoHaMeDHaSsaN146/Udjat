@@ -1,0 +1,25 @@
+id: tomcat-manager-reachable
+category: AUTHN
+trigger:
+  indicator: https://host/manager/html
+confidence: low
+auto_try: false
+requires_second_confirmation: true
+source: 'writeup: h1-#1364022'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=hackerone.com/reports/1364022; extraction=offline;
+  extracted_at=2026-10-22T22:21:05+00:00; UNTESTED - methodology only, never auto-run.
+
+  Offline parse: 0 weapon line(s) and 0 code block(s) dropped by the denylist. Unreviewed
+  heuristic — operator must edit before saving. Bind the manager web application to
+  an internal interface, restrict it by remote address valve, and require strong credentials.'
+exclude: []
+steps:
+- Send a GET with no payload to `https://<host>/manager/html`; if the path is absent,
+  retry once with `/manager/status`.
+- Confirm only when the response is `200` and the body mentions the manager markers
+  (Tomcat / manager text) with no authentication challenge.
+- A `401` with a WWW-Authenticate header counts as auth-enforced; the verdict stays
+  not_found.
+references: []
+tier: draft
+keywords: []

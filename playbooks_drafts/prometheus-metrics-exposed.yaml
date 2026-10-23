@@ -1,0 +1,25 @@
+id: prometheus-metrics-exposed
+category: AUTHN
+trigger:
+  indicator: https://host/metrics
+confidence: low
+auto_try: false
+requires_second_confirmation: true
+source: 'writeup: h1-#1200583'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=hackerone.com/reports/1200583; extraction=offline;
+  extracted_at=2026-10-22T22:21:05+00:00; UNTESTED - methodology only, never auto-run.
+
+  Offline parse: 0 weapon line(s) and 0 code block(s) dropped by the denylist. Unreviewed
+  heuristic — operator must edit before saving. Expose `/metrics` only to the scraper
+  network, restrict by allowlist or authentication, and prefer a separate admin port.'
+exclude: []
+steps:
+- Send a GET with no payload to `https://<host>/metrics`; if absent, retry once with
+  the operator-supplied path.
+- Confirm only when the response is `200` and the body contains Go runtime family
+  markers such as `go_gc_duration_seconds` or `promhttp_metric_handler_requests`.
+- Evidence limited to matched family names and their count; series values are never
+  reported.
+references: []
+tier: draft
+keywords: []

@@ -1,0 +1,25 @@
+id: grafana-anon-dashboards
+category: AUTHN
+trigger:
+  indicator: https://host/api/dashboards/home
+confidence: low
+auto_try: false
+requires_second_confirmation: true
+source: 'writeup: h1-#764731'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=hackerone.com/reports/764731; extraction=offline;
+  extracted_at=2026-10-22T22:21:05+00:00; UNTESTED - methodology only, never auto-run.
+
+  Offline parse: 0 weapon line(s) and 0 code block(s) dropped by the denylist. Unreviewed
+  heuristic — operator must edit before saving. Keep anonymous access disabled (`allow_anonymous
+  = false`), restrict the UI to authenticated users, and firewall the instance from
+  untrusted networks.'
+exclude: []
+steps:
+- Send a GET with no payload to `https://<host>/api/dashboards/home`.
+- Confirm only when the response is `200` and the JSON body contains a `"dashboard"`
+  key (anonymous home dashboard allowed).
+- A `401`/`403` counts as authentication enforced; the verdict stays not_found. Datasource
+  queries are never attempted.
+references: []
+tier: draft
+keywords: []

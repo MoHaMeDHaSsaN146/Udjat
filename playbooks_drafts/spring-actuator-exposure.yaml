@@ -1,0 +1,26 @@
+id: spring-actuator-exposure
+category: AUTHN
+trigger:
+  indicator: https://host/actuator
+confidence: low
+auto_try: false
+requires_second_confirmation: true
+source: 'writeup: h1-#1662474'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=hackerone.com/reports/1662474; extraction=offline;
+  extracted_at=2026-10-21T03:38:44+00:00; UNTESTED - methodology only, never auto-run.
+
+  Offline parse: 0 weapon line(s) and 0 code block(s) dropped by the denylist. Unreviewed
+  heuristic — operator must edit before saving. Disable unused management endpoints,
+  bind actuator to an internal interface, and require management authentication.'
+exclude: []
+steps:
+- Send a GET with no payload to `https://<host>/actuator`; if the path is absent,
+  retry once with a trailing slash.
+- 'Confirm only when the response is 200 JSON containing the `_links` key and at least
+  one management link name in the set: env, heapdump, health, mappings, beans, refresh,
+  loggers.'
+- Verify reachability of `env` or `heapdump` only with a HEAD request; a body download
+  is never performed.
+references: []
+tier: draft
+keywords: []

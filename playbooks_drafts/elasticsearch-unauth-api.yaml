@@ -1,0 +1,25 @@
+id: elasticsearch-unauth-api
+category: AUTHN
+trigger:
+  indicator: http://host:9200/
+confidence: low
+auto_try: false
+requires_second_confirmation: true
+source: 'writeup: h1-#2231261'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=hackerone.com/reports/2231261; extraction=offline;
+  extracted_at=2026-10-22T22:21:05+00:00; UNTESTED - methodology only, never auto-run.
+
+  Offline parse: 0 weapon line(s) and 0 code block(s) dropped by the denylist. Unreviewed
+  heuristic — operator must edit before saving. Enable security (xpack), bind the
+  node to a private interface or firewall port 9200 from the internet, and disallow
+  anonymous access.'
+exclude: []
+steps:
+- Send a GET with no payload to the operator-supplied base URL of the node (`http://<host>:9200/`).
+- Confirm only when the response is `200` and the JSON body mentions both `"cluster_name"`
+  and `"version"`.
+- Evidence limited to the cluster_name value and status; index or document data is
+  never requested.
+references: []
+tier: draft
+keywords: []

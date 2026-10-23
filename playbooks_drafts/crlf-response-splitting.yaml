@@ -1,0 +1,26 @@
+id: crlf-response-splitting
+category: AUTHN
+trigger:
+  indicator: https://host/next%0d%0aSet-Cookie:%20udjat-crlf-confirm=confirm-only
+confidence: low
+auto_try: false
+requires_second_confirmation: true
+source: 'writeup: h1-#2147132'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=hackerone.com/reports/2147132; extraction=offline;
+  extracted_at=2026-10-21T03:38:44+00:00; UNTESTED - methodology only, never auto-run.
+
+  Offline parse: 0 weapon line(s) and 0 code block(s) dropped by the denylist. Unreviewed
+  heuristic — operator must edit before saving. Reject CR/LF and control characters
+  in any header source; keep OAuth callback allow-list validation strict.'
+exclude: []
+steps:
+- Pick one reflected parameter already known to appear in a redirect response (query
+  value that flows into `Location` or a session cookie).
+- Send a GET with no payload and record the baseline response (no injected bytes).
+- Same URL with the parameter value joined by percent-encoded `%0d%0a` plus a harmless
+  canary cookie name such as `udjat-crlf-confirm=confirm-only`.
+- Confirm only when the response itself carries a `Set-Cookie:`/`Location:` line containing
+  the canary name; reading page content is never part of the verdict.
+references: []
+tier: draft
+keywords: []
