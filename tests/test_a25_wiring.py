@@ -46,7 +46,7 @@ class A25AppliesToTests(ProjectCase):
                    "tech_stack": ["Microsoft-IIS 10.0"]}
         score, matched = playbook_engine.match_score(pb, finding)
         self.assertGreaterEqual(score, playbook_engine.SUGGEST_THRESHOLD)
-        self.assertIn("iis", matched)
+        self.assertTrue(any(m.startswith("iis") for m in matched), matched)
 
     def test_iis_without_tech_data_fails_closed(self):
         pb = _lib()["iis-shortname-enum"]
@@ -61,7 +61,7 @@ class A25AppliesToTests(ProjectCase):
         lib = _lib()
         seed = lib["heartbleed-weak-ssl"]
         ok = {"hostname": "example.test", "kind": "live_host",
-              "value": "webhost serves HTTPS on 443", "category": "INFO",
+              "value": "webhost serves HTTPS on 443 CVE-2014-0160", "category": "INFO",
               "endpoint_path": None, "raw_json": "{}"}
         score, _ = playbook_engine.match_score(seed, ok)
         self.assertGreaterEqual(score, playbook_engine.SUGGEST_THRESHOLD)
@@ -69,7 +69,8 @@ class A25AppliesToTests(ProjectCase):
         self.assertEqual(playbook_engine.match_score(seed, wrong)[0], 0.0)
         cgi = lib["shellshock-cgi-probe"]
         ep = dict(ok, kind="endpoint", value="host/cgi-bin/run",
-                  endpoint_path="/cgi-bin/run")
+                  endpoint_path="/cgi-bin/run",
+                  raw_json=json.dumps({"request_headers": {"User-Agent": "x"}}))
         score, _ = playbook_engine.match_score(cgi, ep)
         self.assertGreaterEqual(score, playbook_engine.SUGGEST_THRESHOLD)
         self.assertEqual(
@@ -243,7 +244,7 @@ class IisProbeTests(ProjectCase):
         lib = _lib()
         finding = {"hostname": "example.test", "kind": "graphql",
                    "value": "GraphQL endpoint http://example.test/graphql "
-                            "(introspection answered 200)",
+                            "(HTTP 200, introspection answered)",
                    "category": "CONFIG", "endpoint_path": None,
                    "raw_json": "{}"}
         score, _ = playbook_engine.match_score(

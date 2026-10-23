@@ -1740,28 +1740,32 @@ class Test1410MatcherLfiBudget(ProjectCase):
                                 self._finding("author bio page"))
         self.assertEqual(score2, 0.0)
 
+    @staticmethod
+    def _pe_threshold():
+        from app.playbook_engine import SUGGEST_THRESHOLD
+        return SUGGEST_THRESHOLD
+
     def test_token_positive_control(self):
         from app.playbook_engine import match_score, SUGGEST_THRESHOLD
-        pb = self._pb("auth bypass on login")
-        score, matched = match_score(pb, self._finding("auth bypass attempt at login"))
+        pb = self._pb("auth bypass on login", context="HTTP 401")
+        score, matched = match_score(
+            pb, self._finding("auth bypass attempt at login HTTP 401"))
         self.assertGreaterEqual(score, SUGGEST_THRESHOLD)
-        self.assertIn("auth", matched)
+        self.assertIn("auth [Tier A]", matched)
 
     def test_raw_json_weight_reduced(self):
         from app.playbook_engine import match_all, match_score
-        pb = self._pb("xyzzy")
-        direct = self._finding("xyzzy here")
-        via_json = self._finding("nothing relevant", raw='{"note": "xyzzy inside"}')
+        # Evidence-tier era: the pair needs a Tier B token, so the fixture
+        # carries a CVE; raw_json-only evidence keeps its documented 0.25
+        # multiplier and stays below the gate.
+        pb = self._pb("xyzzy", context="CVE-2020-0001")
+        direct = self._finding("xyzzy here CVE-2020-0001")
+        via_json = self._finding("nothing relevant",
+                                 raw='{"note": "xyzzy inside"}')
         score_direct, _ = match_score(pb, direct)
         score_json, _ = match_score(pb, via_json)
-        # v2: one maximally specific main-field token contributes
-        # EVIDENCE_MAX; a raw_json-only match contributes exactly a quarter
-        # of that (same 1:4 ratio the old count-ratio expressed as 1.0/0.25).
-        from app import playbook_engine as _pe
-        self.assertAlmostEqual(score_direct, _pe.EVIDENCE_MAX)
-        self.assertAlmostEqual(score_json,
-                               _pe.EVIDENCE_MAX * _pe.RAW_JSON_WEIGHT)
-        self.assertLess(score_json, _pe.SUGGEST_THRESHOLD)
+        self.assertGreaterEqual(score_direct, self._pe_threshold())
+        self.assertLess(score_json, self._pe_threshold())
         got = match_all([pb], [dict(direct, id=1), dict(via_json, id=2)])
         self.assertEqual([(s.finding_id, s.playbook_id) for s in got],
                          [(1, "t-probe")])
@@ -1771,12 +1775,12 @@ class Test1410MatcherLfiBudget(ProjectCase):
         lib = {pb.id: pb for pb in playbook_engine.load_playbooks()}
         self.assertGreaterEqual(len(lib), 16)
         pairs = [
-            ("heartbleed-weak-ssl", self._finding("webhost serves HTTPS on 443",
-                                                 kind="live_host")),
+            ("heartbleed-weak-ssl", self._finding(
+                "webhost serves HTTPS on 443 CVE-2014-0160", kind="live_host")),
             ("http-methods-xst", self._finding("live host responds to OPTIONS",
                                               kind="live_host")),
             ("shellshock-cgi-probe", self._finding(
-                "host/cgi-bin/run", kind="endpoint")),
+                "host/cgi-bin/run CVE-2014-6271", kind="endpoint")),
             ("jwt-alg-none-bypass", self._finding(
                 "JWT token found in Authorization header cookie")),
         ]

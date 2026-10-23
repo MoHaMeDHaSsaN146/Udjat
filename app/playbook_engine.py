@@ -32,6 +32,12 @@ Matcher design — 2026-10-22 evidence scoring (replaces count-ratio):
 - precision over recall is unchanged in intent: a terse finding may still
   miss; coincidental shared words no longer count. The reason string lists
   the matched evidence and the score, so the operator can see WHY.
+- evidence tiers (2026-10-24): a suggestion needs >=1 Tier B structural
+  signal (header, CVE, path shape, parameter, named file, response status
+  with corroboration) OR >=2 distinct Tier A tokens (prose/route words)
+  observed in DIFFERENT finding fields. A lone route word can never be
+  suggested, however high its accumulated score — see _tier_gate for the
+  enforced rule and _score_with for where it is applied.
 """
 
 from __future__ import annotations
@@ -121,11 +127,25 @@ FIELD_BODY_WEIGHT = 0.85
 EVIDENCE_CLASS_MULTIPLIER = {
     "prose": 1.0,      # trigger words / declared keywords
     "seg": 1.25,       # path segment ("actuator", "ztp_gate")
+    "file": 1.25,      # documented filename (".env", "web.config")
     "hdr": 1.25,       # header name ("x-forwarded-vdom")
     "cve": 1.30,       # a CVE id is the most specific identifier there is
     "tmpl": 1.30,      # numeric-id path shape ("api/*/#")
     "param": 0.75,     # a parameter NAME alone is weak evidence
+    "status": 1.25,    # a documented response status ("HTTP 200")
+    "tech": 1.25,      # fingerprint token from a tech/version finding
 }
+# Evidence tiers (operator directive 2026-10-24, known-class recall bar):
+# a single generic route/path word must NEVER suffice for a suggestion.
+# Tier A (weak): prose words and bare route segments — "login", "admin",
+#   "root", "api". A token claimed by half the library is not half an
+#   anchor; the vulnweb review showed 21/100 drafts firing on exactly this.
+# Tier B (structural): header names, CVE ids, numeric-id path shapes,
+#   parameter names, and documented filenames. These name the mechanism,
+#   not a word that happens to appear on the route.
+TIER_B_CLASSES = frozenset({"hdr", "cve", "tmpl", "param", "file",
+                              "status", "tech"})
+TIER_A_CLASSES = frozenset({"prose", "seg"})
 # Specificity is convex for EVERY class, not just prose: a token claimed by half
 # the library is not half an anchor, it is a generic word. Without this, one
 # ubiquitous route segment ("api", "admin", "login", "search") reaches
@@ -182,9 +202,40 @@ _PATH_RE = re.compile(r"(?<![A-Za-z0-9._])/(?:[A-Za-z0-9._%~/-]+)")
 _HEADER_RE = re.compile(
     r"\b(?:x-[a-z0-9]+(?:-[a-z0-9]+)*|content-type|set-cookie|cache-control|"
     r"strict-transport-security|access-control-allow-origin|"
-    r"access-control-allow-credentials|user-agent|forwarded|referer|origin)\b",
+    r"access-control-allow-credentials|access-control-allow-methods|"
+    r"www-authenticate|docker-distribution-api-version|"
+    r"user-agent|forwarded|referer|origin|allow|location|authorization)\b"
+    # "Host: <value>" names the header; "host:9200" names a port and
+    # "host" alone is ordinary prose — the colon with a non-port,
+    # non-path follower is what separates them.
+    r"|\bhost\s*:(?![\d/])",
     re.I)
 _PARAM_RE = re.compile(r"[?&]([a-z][a-z0-9_]{1,30})=", re.I)
+# Response-status patterns ("HTTP 200", "status 401", "`200`", "(401/403)",
+# "a 3xx"): a documented status the target must return is structural — it
+# names the mechanism's observable, not a route word. Both sides mine the
+# same "status:NNN" namespace, plus the class token "status:Nxx" so a
+# drafted "3xx" matches a finding that recorded 302 (and vice versa).
+# Bare digits are deliberately NOT mined: ports, lengths and counts would
+# drown the namespace. Backtick-quoting is the author's explicit "this is a
+# code" marker; HTTP/status-word forms and parenthesised slash-lists cover
+# the rest of the drafted conventions.
+_STATUS_RE = re.compile(
+    r"\bhttp(?:/\d(?:\.\d)?)?\s+(\d{3})\b"
+    r"|\bstatus(?:\s+code)?\s*[\"']?\s*[:=]?\s*[\"']?(\d{3})\b"
+    r"|`(\d{3})`"
+    r"|\b(\d{3}(?:\s*/\s*\d{3})+)\b"
+    r"|\b(?:response\s+is|returns?)\s+(\d{3})\b"
+    r"|\[(\d{3})\]"                      # live_hosts value: "host [200] title"
+    r"|\b([1-5]xx)\b", re.I)
+# Quoted identifiers ("`email`", '"cluster_name"'): a detection step that
+# names a field in quotes means the field — a form field, a JSON key, a
+# header value label. Both sides share the "param:" namespace (Tier B).
+# Unquoted prose and multiword quotes stay out: charset is identifier-only.
+# The crawler's own envelope key ("url") is excluded: it names the record,
+# never the target.
+_QUOTED_IDENT_RE = re.compile(r"[`\"']([A-Za-z_][A-Za-z0-9_]{1,30})[`\"']")
+_QUOTED_SKIP = frozenset({"url"})
 # A scheme glued straight onto a path character ("/resourceshttps://host/")
 # is a scrape artifact, not a URL a target actually served.
 _GLUED_SCHEME_RE = re.compile(r"(?<=[A-Za-z0-9._%-])https?://", re.I)
@@ -249,6 +300,11 @@ class Playbook(BaseModel):
     # 3-char tokenizer floor would drop. Weighted like indicator keywords;
     # the floor stays untouched for free-text trigger writing.
     keywords: list[str] = []
+    # Evidence-tier audit flag: True = this draft's trigger carries no Tier B
+    # structural signal (header, CVE, param, path shape, distinctive filename)
+    # because the source material genuinely has none to draft. Such drafts
+    # can only ever match Tier A route words and are gated accordingly.
+    needs_structural_signal: bool = False
 
     @field_validator("id")
     @classmethod
@@ -406,26 +462,53 @@ def _path_segments(span: str) -> list[str]:
 
 
 def _add_path_evidence(out: dict[str, str], span: str) -> None:
-    segs = _path_segments(span)
-    for seg in segs:
+    # NOTE: the leading-dot test runs on the RAW segment, not the stripped
+    # one — _path_segments strips dots, so ".env" arrives as "env" and the
+    # dotfile branch below would otherwise be dead code.
+    raw = span
+    if "://" in raw:
+        raw = urllib.parse.urlsplit(raw).path
+    else:
+        raw = raw.split("?")[0]
+    raw = urllib.parse.unquote(raw).replace("\r", "/").replace("\n", "/")
+    segs = []
+    for rseg in raw.split("/"):
+        seg = rseg.strip(".,;:'\"{}()[]").lower()
+        if seg in ("", ".", ".."):
+            continue
+        segs.append(seg)
         if seg.isdigit():
             continue
+        cls = "seg"
+        dotfile = rseg.strip().startswith(".")
         base, dot, ext = seg.rpartition(".")
-        if dot and not base:                    # dotfile: .env, .git
-            seg = ext
+        if dotfile:                             # dotfile: .env, .git
+            cls = "file"
         elif dot and ext.lower() in _ARTIFACT_EXT:
             # An artifact path is a FILE, not a route: "/admin.bak" must not
             # feed the "/admin" route, but the whole filename is kept so a
             # playbook documenting "/debug.log" still matches the file it
             # names (no stem is emitted either way).
-            pass
+            cls = "file"
         elif dot and ext.lower() in _NOT_EVIDENCE:
-            seg = base                          # index.php -> index
-        # Any other dotted segment ("web.config", "app.js.map") keeps its
-        # whole name: stripping a non-extension suffix turned "web.config"
-        # into the ubiquitous word "web" and lost the file that mattered.
+            # A named file with a generic extension (phpinfo.php,
+            # web.xml, package.json, crossdomain.xml) is still an artifact
+            # the draft names, so the WHOLE filename is the structural
+            # signal. Default documents carry no evidence at all: index.php
+            # is every site's home page, and emitting its stem would make
+            # "index" a suggestion every scan.
+            if base.lower() in _NOT_EVIDENCE:
+                continue
+            cls = "file"
+        elif dot:
+            # Any other dotted segment ("web.config", "app.js.map") keeps
+            # its whole name AND its file class: stripping a non-extension
+            # suffix turned "web.config" into the ubiquitous word "web"
+            # and lost the file that mattered. A documented filename is a
+            # Tier B structural signal, not a route word.
+            cls = "file"
         if len(seg) >= 3 and seg not in _NOT_EVIDENCE:
-            out.setdefault(seg, "seg")
+            out.setdefault(seg, cls)
     if len(segs) >= 2 and segs[-1].isdigit():
         # One concrete shape, not a matcher: an API resource addressed by a
         # numeric id (the IDOR reachability case).
@@ -447,10 +530,31 @@ def structural_tokens(text: str | None) -> dict[str, str]:
     for m in _CVE_RE.finditer(text):
         out.setdefault("cve:" + m.group(0).lower(), "cve")
     for m in _HEADER_RE.finditer(text):
-        out.setdefault("hdr:" + m.group(0).lower(), "hdr")
+        # The Host alternative carries its disambiguating colon with it;
+        # the namespace holds bare header names only.
+        out.setdefault("hdr:" + m.group(0).lower().rstrip(":"), "hdr")
     for m in _PARAM_RE.finditer(text):
         name = m.group(1).lower()
         if name not in _WEB_VOCAB:
+            out.setdefault("param:" + name, "param")
+    for m in _STATUS_RE.finditer(text):
+        if m.group(7):
+            out.setdefault("status:" + m.group(7).lower(), "status")
+            continue
+        code = (m.group(1) or m.group(2) or m.group(3) or m.group(5)
+                or m.group(6))
+        if code:
+            out.setdefault("status:" + code, "status")
+            out.setdefault("status:" + code[0] + "xx", "status")
+            continue
+        codes = m.group(4)
+        if codes:
+            for c in re.split(r"\s*/\s*", codes):
+                out.setdefault("status:" + c, "status")
+                out.setdefault("status:" + c[0] + "xx", "status")
+    for m in _QUOTED_IDENT_RE.finditer(text):
+        name = m.group(1).lower()
+        if name not in _WEB_VOCAB and name not in _QUOTED_SKIP:
             out.setdefault("param:" + name, "param")
     if _GLUED_SCHEME_RE.search(text):
         # Keep the identifier classes mined above, drop the path evidence: the
@@ -470,9 +574,20 @@ def _playbook_evidence(playbook: "Playbook") -> dict[str, tuple[float, str]]:
     ev: dict[str, tuple[float, str]] = {}
 
     def add(tok: str, weight: float, cls: str) -> None:
+        # Weight is max-wins, but class prefers the structural reading: a
+        # token that is BOTH an ordinary word and a structural unit (a
+        # filename, header, CVE, path shape, parameter, status) names the
+        # mechanism, so the inventory keeps the structural class even when
+        # a prose mention outranks it on weight. Without this, prose "git"
+        # @1.0 shadowed file "git" @0.85 and a /.git/HEAD draft inventoried
+        # as having no structural evidence at all.
         cur = ev.get(tok)
-        if cur is None or weight > cur[0]:
+        if cur is None:
             ev[tok] = (weight, cls)
+            return
+        w, c = cur
+        best_cls = cls if cls != "prose" else c
+        ev[tok] = (max(w, weight), best_cls)
 
     for text, weight in ((playbook.trigger.indicator, 1.0),
                          (playbook.trigger.context, 0.5)):
@@ -531,9 +646,23 @@ def _population_specificity(df: dict[str, int], n: int, token: str) -> float:
     return max(0.15, min(1.0, 1.0 / (1.0 + 0.5 * math.log(d))))
 
 
+def _live_host_value(value: str) -> str:
+    """Drop a live_host page title; keep the host and the bracketed status.
+
+    live_hosts writes "host [200] Page Title". The title is page text, not a
+    route: matching a playbook on the word "home" in "Recall Lab Home" is
+    the same category error as matching it in a DNS record, and it was the
+    last surviving path for the old single-word false signal.
+    """
+    return re.sub(r"\[\d{3}\].*$", "", value or "").strip()
+
+
 def _finding_evidence(finding: dict) -> dict[str, float]:
     """token -> finding-side multiplier (1.0 direct, 0.25 raw_json)."""
     value = str(finding.get("value") or "")
+    kind_name = str(finding.get("kind") or "").lower()
+    if kind_name == "live_host":
+        value = _live_host_value(value)
     path = str(finding.get("endpoint_path") or "")
     raw = str(finding.get("raw_json") or "")
     out: dict[str, float] = {}
@@ -586,6 +715,51 @@ def _finding_evidence(finding: dict) -> dict[str, float]:
     return out
 
 
+def _finding_evidence_fields(finding: dict) -> dict[str, set[str]]:
+    """token -> finding-field groups where it appeared.
+
+    Groups are finding FIELDS ("value", "path" = endpoint_path, "kind",
+    "raw" = raw_json), mirroring _finding_evidence source-for-source so the
+    two can never disagree. Used only by the Tier A independence check: two
+    Tier A tokens count as independent only if their field sets differ — the
+    same path string echoed in value AND endpoint_path (or raw_json) is one
+    signal written twice, not two signals.
+    """
+    out: dict[str, set[str]] = {}
+
+    def tag(tokens, group: str) -> None:
+        for tok in tokens:
+            out.setdefault(tok, set()).add(group)
+
+    value = str(finding.get("value") or "")
+    if str(finding.get("kind") or "").lower() == "live_host":
+        value = _live_host_value(value)
+    path = str(finding.get("endpoint_path") or "")
+    raw = str(finding.get("raw_json") or "")
+    head, tail = _value_parts(value)
+    tag(_finding_tokens(head), "value")
+    tag(structural_tokens(tail).keys(), "value")
+    if not tail:
+        # Scheme-bearing value: its structural units live in this field.
+        tag([t for t in structural_tokens(value).keys()
+             if t not in structural_tokens(tail).keys()], "value")
+    tag(_finding_tokens(path), "path")
+    tag(structural_tokens(path).keys(), "path")
+    tag(_finding_tokens(raw), "raw")
+    tag(structural_tokens(raw).keys(), "raw")
+    for text, group in ((tail or value, "value"), (path, "path"),
+                        (raw, "raw")):
+        for tok, cls in structural_tokens(text).items():
+            if cls == "param":
+                out.setdefault(tok.partition(":")[2], set()).add(group)
+    kind = str(finding.get("kind") or "").lower()
+    if kind in _KIND_WORDS:
+        for part in _TOKEN_RE.findall(kind):
+            if part not in _WEB_VOCAB:
+                out.setdefault(part, set()).add("kind")
+    return out
+
+
 def _value_parts(value: str) -> tuple[str, str]:
     """Split the "host/path" value convention into (prose head, path tail).
 
@@ -624,7 +798,8 @@ def _evidence_label(token: str, cls: str) -> str:
         return token
     _, _, bare = token.partition(":")
     suffix = {"hdr": "header", "param": "parameter", "cve": "cve",
-              "tmpl": "path shape"}.get(cls, cls)
+              "tmpl": "path shape", "status": "status",
+              "file": "file"}.get(cls, cls)
     return f"{bare} ({suffix})"
 
 
@@ -883,14 +1058,59 @@ def match_score(playbook: Playbook, finding: dict) -> tuple[float, list[str]]:
     return _score_with(playbook, str(finding.get("kind", "")),
                        finding.get("tech_stack"),
                        ind_kws, ctx_kws, main_tokens, json_tokens,
-                       model=model, evidence=_finding_evidence(finding))
+                       model=model, evidence=_finding_evidence(finding),
+                       evidence_fields=_finding_evidence_fields(finding))
+
+
+def _tier_gate(matched: list[tuple[str, str, set[str]]]) -> bool:
+    """True = this pair may be suggested. THE threshold (2026-10-24):
+
+    `matched` is (token, tier-class, finding-field-groups) per evidence hit.
+    - Tier B (hdr/cve/tmpl/param/file/status — the mechanism, not a word):
+      ONE hit suffices, from any field.
+    - Tier A (prose/seg — route words): needs TWO DISTINCT tokens whose
+      field sets DIFFER. The same path string echoed in value AND
+      endpoint_path (or raw_json) is one signal written twice, so identical
+      field sets never pass however many fields repeat the token.
+    A lone route word ("login", "admin", "root" in one field) therefore
+    scores 0.0 no matter what the accumulated score would have been: the
+    gate runs after scoring and zeroes failing pairs. Score >= threshold is
+    still required separately — the gate is necessary, not sufficient.
+    Signal overrides and the operator force-list bypass this gate (an
+    override IS a live Tier B signal; a force-list entry is the operator's
+    own decision). Suppression still wins over everything.
+    """
+    strong_b = [(tok, frozenset(fields)) for tok, cls, fields in matched
+                if cls in TIER_B_CLASSES and cls != "status"]
+    if strong_b:
+        return True
+    # A status code alone is NOT a Tier B admission: "HTTP 200" is true of
+    # almost every live page, so it can corroborate but never decide. It
+    # admits only with another token observed in a DIFFERENT field group —
+    # "[200]" from live_hosts is evidence about the host root, never about a
+    # route whose title merely contains a trigger word.
+    status_hits = [(tok, frozenset(fields)) for tok, cls, fields in matched
+                   if cls == "status"]
+    if status_hits and any(cls != "status" for _, cls, _ in matched):
+        return True
+    tier_a = [(tok, frozenset(fields)) for tok, cls, fields in matched
+              if cls in TIER_A_CLASSES]
+    seen: dict[str, set[frozenset]] = {}
+    for tok, fieldset in tier_a:
+        seen.setdefault(tok, set()).add(fieldset)
+    tokens = list(seen)
+    if len(tokens) < 2:
+        return False
+    fieldsets = {fs for sets in seen.values() for fs in sets}
+    return len(fieldsets) >= 2
 
 
 def _score_with(playbook: Playbook, kind: str, tech,
                 ind_kws: list[str], ctx_kws: list[str],
                 main_tokens: set[str], json_tokens: set[str],
                 model: dict | None = None,
-                evidence: dict[str, float] | None = None
+                evidence: dict[str, float] | None = None,
+                evidence_fields: dict[str, set[str]] | None = None
                 ) -> tuple[float, list[str]]:
     """Evidence score for one playbook x finding pair.
 
@@ -901,6 +1121,11 @@ def _score_with(playbook: Playbook, kind: str, tech,
     model=None keeps the legacy count-ratio for callers that have no corpus
     (it is still what the 7-argument tests measure); every production path
     passes a model and gets the evidence score.
+
+    Evidence-tier threshold (enforced, not described): after scoring, the
+    pair must pass _tier_gate — >=1 Tier B hit, or >=2 distinct Tier A
+    tokens in differing field sets — or the score is zeroed and nothing is
+    suggested. See _tier_gate for the exact rule.
     """
     if _suppressed_tok(playbook, kind, tech, main_tokens):
         return 0.0, []
@@ -929,7 +1154,7 @@ def _score_with(playbook: Playbook, kind: str, tech,
     df, n = model["df"], model["n"]
     fdf, nf = model["finding_df"], model["finding_n"]
     keep = 1.0
-    matched: list[tuple[float, str]] = []
+    matched: list[tuple[float, str, str, str]] = []
     for token, (field_weight, cls) in inventory.items():
         find_mult = evidence.get(token)
         if find_mult is None:
@@ -946,9 +1171,27 @@ def _score_with(playbook: Playbook, kind: str, tech,
         if p <= 0:
             continue
         keep *= (1.0 - p)
-        matched.append((p, _evidence_label(token, cls)))
+        matched.append((p, token, cls, _evidence_label(token, cls)))
+    if evidence_fields is None:
+        evidence_fields = {}
+    # A fingerprint/version finding (kind=tech) is structural evidence for
+    # the software identity it names: the tech name is a Tier B signal, not
+    # a route word. Only tokens actually present in the finding's own main
+    # fields are elevated.
+    tier_hits = []
+    for _, token, cls, _ in matched:
+        if cls in TIER_A_CLASSES and token in main_tokens:
+            if kind.lower() == "tech" or token == kind.lower():
+                cls = "tech"
+        tier_hits.append((token, cls, evidence_fields.get(token, set())))
+    if not _tier_gate(tier_hits):
+        return 0.0, []
     matched.sort(key=lambda item: -item[0])
-    return 1.0 - keep, [label for _, label in matched]
+    out = []
+    for _, token, cls, label in matched:
+        tier = "Tier B" if cls in TIER_B_CLASSES else "Tier A"
+        out.append(f"{label} [{tier}]")
+    return 1.0 - keep, out
 def _load_one(path: Path) -> tuple[Playbook | None, str | None]:
     """Returns (playbook, None) on success or (None, error message)."""
     try:
@@ -1162,6 +1405,9 @@ def match_all(
     # Dicts are released as their finding is scored (evidence_list[i] = None).
     evidence_list: list[dict[str, float] | None] = [
         None if _leading_kind(f) else _finding_evidence(f) for f in findings]
+    fields_list: list[dict[str, set[str]]] = [
+        {} if _leading_kind(f) else _finding_evidence_fields(f)
+        for f in findings]
     fdf: dict[str, int] = {}
     for ev in evidence_list:
         for tok in ev or ():
@@ -1179,6 +1425,8 @@ def match_all(
         json_tokens = set(_TOKEN_RE.findall(str(f.get("raw_json") or "").lower()))
         evidence = evidence_list[i] or {}
         evidence_list[i] = None
+        ev_fields = fields_list[i]
+        fields_list[i] = {}
         boost, boost_note = boosts.get(host, (1.0, ""))
         for pb, ind_kws, ctx_kws in pbkws:
             # Safety suppression (applies_to / exclude) is NEVER bypassed by
@@ -1189,7 +1437,8 @@ def match_all(
             override = signal_override(pb.id, f)
             score, matched = _score_with(pb, kind, tech, ind_kws, ctx_kws,
                                          main_tokens, json_tokens,
-                                         model=model, evidence=evidence)
+                                         model=model, evidence=evidence,
+                                         evidence_fields=ev_fields)
             if score < SUGGEST_THRESHOLD and not force and not override:
                 continue
             prior, prior_note = _prior_for(stats, pb.id, kind, tech, service_id)

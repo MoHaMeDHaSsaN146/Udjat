@@ -217,6 +217,7 @@ id: lab-exclude-probe
 category: INFO
 trigger:
   indicator: "a reflect param probe"
+  context: "the request carries ?reflect=1"
 technique: "training-lab control body"
 """
 
@@ -236,7 +237,7 @@ def _r_exclude(ctx) -> dict:
         _EXCLUDE_TWIN, encoding="utf-8")
     finding = {
         "id": 9001, "hostname": "127.0.0.1", "kind": "discovered_param",
-        "value": "127.0.0.1/reflect ? reflect", "endpoint_path": "/reflect",
+        "value": "127.0.0.1/reflect?reflect=1", "endpoint_path": "/reflect",
         "category": "INFO", "raw_json": "{}",
     }
     control = match_all(load_playbooks(tmp / "control"), [finding])

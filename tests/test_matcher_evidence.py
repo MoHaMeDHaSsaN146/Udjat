@@ -37,11 +37,25 @@ def _finding(value, *, kind="endpoint", path=None, raw="{}", fid=1):
 
 class PlaceholderURLTests(unittest.TestCase):
     def test_trigger_url_path_is_the_evidence_not_the_host(self):
+        # Tier-gate era: one route word alone is NEVER enough, however
+        # specific — the placeholder-host half of this test's name still
+        # holds (https/host never match), but "actuator" alone now gates
+        # to zero. With a Tier B signal (documented HTTP 200 present in
+        # raw_json) the same pair fires and cites both tiers.
         pb = _pb("https://host/actuator")
-        score, matched = pe.match_score(pb, _finding("example.test/actuator",
-                                                     path="/actuator"))
+        self.assertEqual(
+            pe.match_score(pb, _finding("example.test/actuator",
+                                        path="/actuator")), (0.0, []))
+        anchored = _pb(
+            "https://host/actuator",
+            steps=["Baseline: GET /actuator with redirects disabled; "
+                   "exposed actuator returns HTTP 200 with JSON."])
+        score, matched = pe.match_score(
+            anchored, _finding("example.test/actuator", path="/actuator",
+                               raw='{"status": 200}'))
         self.assertGreaterEqual(score, pe.SUGGEST_THRESHOLD)
-        self.assertIn("actuator", matched)
+        self.assertIn("actuator [Tier A]", matched)
+        self.assertIn("200 (status) [Tier B]", matched)
         self.assertFalse([m for m in matched if m in ("https", "host")])
 
     def test_placeholder_words_alone_never_match(self):
@@ -147,7 +161,7 @@ class StructuralEvidenceTests(unittest.TestCase):
         score, matched = pe.match_score(pb, _finding(
             "example.test/wire?identifier=7", path="/wire"))
         self.assertLess(score, pe.SUGGEST_THRESHOLD)
-        self.assertIn("wire", matched)
+        self.assertIn("wire [Tier A]", matched)
 
     def test_parameter_alias_corroborates_a_real_anchor(self):
         # The bridge ssrf-oob-probe/open-redirect-probe rely on still works:
@@ -162,12 +176,34 @@ class StructuralEvidenceTests(unittest.TestCase):
 
 class PopulationAndKindTests(unittest.TestCase):
     def test_corpus_rarity_separates_a_specific_token_from_a_shared_one(self):
+        # Tier-gate era: corpus rarity still separates the tokens, but a
+        # lone prose word is Tier A-only and gates to zero for EVERYONE —
+        # specificity convex or not, one generic word is never a suggestion.
+        # Give the specific playbook a structural anchor and it fires alone.
         unique = _pb("widget", pid="unique")
         shared_a = _pb("common", pid="shared-a")
         shared_b = _pb("common", pid="shared-b")
         got = pe.match_all([unique, shared_a, shared_b],
                            [_finding("common widget on host")])
-        self.assertEqual([s.playbook_id for s in got], ["unique"])
+        self.assertEqual(got, [])
+        anchored = _pb("widget CVE-2024-0001", pid="unique-anchored")
+        got2 = pe.match_all(
+            [anchored, shared_a, shared_b],
+            [_finding("common widget on host CVE-2024-0001")])
+        self.assertEqual([s.playbook_id for s in got2],
+                         ["unique-anchored"])
+
+    def test_live_host_title_and_root_status_are_not_route_evidence(self):
+        # Regression for the last surviving single-word signal: a page title
+        # ("Recall Lab Home") plus the host root's [200] admitted a
+        # path-specific draft. Titles are page text, not routes; a status
+        # code alone corroborates but never decides (see _tier_gate).
+        home = _pb("https://host/api/dashboards/home", pid="grafana")
+        live = {"id": 1, "hostname": "127.0.0.1", "kind": "live_host",
+                "value": "127.0.0.1 [200] Recall Lab Home",
+                "endpoint_path": None, "category": "INFO",
+                "raw_json": '{"status": 200, "title": "Recall Lab Home"}'}
+        self.assertEqual(pe.match_score(home, live), (0.0, []))
 
     def test_osint_lead_kinds_are_never_suggested(self):
         pb = _pb("https://host/admin")
@@ -184,15 +220,22 @@ class PopulationAndKindTests(unittest.TestCase):
         self.assertEqual(pe.match_score(pb, finding)[0], 0.0)
 
     def test_ubiquitous_route_segment_cannot_decide_alone(self):
-        # "api" is claimed by many playbooks and by ordinary web paths; the
-        # convex specificity keeps it below the gate, while a playbook that
-        # documents one unique path still matches on that path alone.
+        # Tier-gate era: this test's NAME is now the whole rule. Neither
+        # eight "api" claimants nor one unique "actuator" fires on a bare
+        # route word — the actuator playbook needs a Tier B signal too.
         pbs = [_pb("https://host/api", pid=f"api-{i}") for i in range(8)]
-        pbs.append(_pb("https://host/actuator", pid="actuator"))
-        got = pe.match_all(pbs, [
+        pbs.append(_pb(
+            "https://host/actuator", pid="actuator",
+            steps=["Baseline: GET /actuator; exposed actuator returns "
+                   "HTTP 200 with JSON."]))
+        bare = [
             _finding("example.test/api/users/1", path="/api/users/1", fid=1),
             _finding("example.test/actuator", path="/actuator", fid=2),
-        ])
+        ]
+        self.assertEqual(pe.match_all(pbs, bare), [])
+        exposed = _finding("example.test/actuator", path="/actuator",
+                           raw='{"status": 200}', fid=2)
+        got = pe.match_all(pbs, [exposed])
         self.assertIn((2, "actuator"), {(s.finding_id, s.playbook_id)
                                         for s in got})
         self.assertFalse([s for s in got if s.playbook_id.startswith("api-")])

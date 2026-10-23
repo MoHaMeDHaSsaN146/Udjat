@@ -1405,3 +1405,19 @@ Implemented original-value/repeated-positive SQLi controls; explicit authenticat
 - Draft-library self-check (each draft against the paths it documents): 83/90 path-bearing drafts match their own documented path (was 81/90; the context-weight fix and the dotted-filename fix account for the two). Remaining 7: docker-registry-v2 (two-char `v2` + missing header), elasticsearch / http-methods / cors-credentials / s3-bucket (host/root or header only), server-banner (version string `2.4.6`), struts (the only "path" in the file is `form-data.` from prose).
 - Hard Rules: lab traffic stayed on the LAN fixture (192.168.1.2:80, synthetic data); no exploitation, no scope change, `auto_try` still false, no draft content edited. The Kali dashboard at 192.168.1.10:8000 answered 401 Basic (up, code not reloaded because the remote restart needs the operator token; no credentials were guessed).
 - Follow-ups NOT done (flagged, not silently fixed): (a) duplicate suggestions for one playbook across a host (#100 joomla) still need a one-per-(playbook,host) dedup rule; (b) endpoint findings carry no response headers/body, so header/body-only classes (transport hygiene evidence, .log/.v2 detection, CSRF, dir listing, stack trace) stay unmatchable without collector work; (c) the 103 drafts and the pilot check modules added by the previous agents remain untracked/unregistered.
+
+## Matcher root-cause fix #3 — evidence tiers (2026-10-24)
+
+Operator bar: known-class recall ("if the target really has the instance, surface it"), not suggestion volume. Implemented in `app/playbook_engine.py`:
+
+- **Tier gate** (`_tier_gate`, applied in `_score_with`, documented in the module docstring): a pair is suggested only with >=1 Tier B signal (header, CVE, path shape, parameter, named file, status/tech corroborated) OR >=2 distinct Tier A tokens (prose/route words) from DIFFERENT finding fields. A lone route word is zeroed even when the accumulated score clears 0.35.
+- **Tier B miners**: named files (`.env`, `web.config`, `phpinfo.php`, `app.js.map`, `WEB-INF/web.xml`) are a `file` class; backtick/HTTP/status-word/bracket `[200]` statuses; quoted identifiers (JSON keys, form fields); extended header list (Host, Location, Allow, WWW-Authenticate, Authorization, Docker-Distribution-Api-Version); `tech` fingerprints for kind=tech findings or kind-named tokens.
+- **False-signal closures**: live_host page titles are no longer tokenized (the Fortinet "root" failure mode and the "Recall Lab Home" variant); a status code alone can corroborate but never admit.
+- **Duplicate policy** (AGENTS.md) unchanged; drafts only touched per the audit log in `labs/known-class-recall/draft_edits.md`.
+
+Draft audit: 133 valid playbooks; 9 drafts genuinely lacking a structural trigger were marked `needs_structural_signal: true` (all already `confidence: low`); 4 got a source-backed structural marker; 0 mismatches.
+
+Known-class recall (`labs/known-class-recall`, real target, real CLI scan, real matcher):
+26 drafts tested across CONFIG/INFO/AUTHN/INPVAL/CLIENT/SESS; 26/26 routes reached; **10 fired with Tier B, 0 fired Tier A-only, 16 false negatives** — 8 collector gaps (the counterfactual with the real captured response fires), 6 by design (behaviour/absence classes need check execution), 2 matcher/storage tuning gaps (docker registry header at raw_json weight, open-redirect). Top-priority gap is therefore collector evidence capture, not the gate.
+
+Gates: `tests.test_matcher_evidence` 22/22; full suite 1231 tests OK (1 skipped). Not pushed.

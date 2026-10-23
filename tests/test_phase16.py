@@ -18,17 +18,25 @@ from app import db, runtime
 
 def _pb(**over):
     from app.playbook_engine import Playbook
+    # Evidence-tier era: plumbing tests need an admissible pair, so the
+    # widget fixture carries a Tier B header on both sides. The assertions
+    # below are about tech/exclude/prior/dedup, not about tier gating.
     base = {"id": "t-skill", "category": "INFO",
-            "trigger": {"indicator": "widget panel", "context": None},
+            "trigger": {"indicator": "widget panel",
+                        "context": "x-widget-header present"},
             "technique": "look at the widget panel",
             "confidence": "low", "severity": "info", "source": "test"}
+    if "trigger" in over:
+        trig = dict(over["trigger"])
+        trig.setdefault("context", "x-widget-header present")
+        over = dict(over, trigger=trig)
     base.update(over)
     return Playbook.model_validate(base)
 
 
 def _finding(value="widget panel on host", kind="endpoint", raw="{}"):
     return {"id": 1, "hostname": "example.test", "kind": kind,
-            "value": value, "endpoint_path": None,
+            "value": value + " x-widget-header: on", "endpoint_path": None,
             "category": "INFO", "raw_json": raw}
 
 
@@ -203,12 +211,13 @@ class Test161Loader(ProjectCase):
         hid = db.upsert_host(self.project.db_path, "example.test", "example.test", sid)
         db.add_tech(self.project.db_path, hid, "Express", "4.0", "test")
         fid = db.add_finding(self.project.db_path, sid, hid, None, "INFO",
-                             "endpoint", "widget panel here", "{}")
+                             "endpoint", "widget panel here x-widget-header: on", "{}")
         libdir = self.root / "plib"
         libdir.mkdir()
         (libdir / "t.yaml").write_text(_yaml.safe_dump({
             "id": "tech-gated", "category": "INFO",
-            "trigger": {"indicator": "widget panel"},
+            "trigger": {"indicator": "widget panel",
+                        "context": "x-widget-header present"},
             "technique": "look", "source": "test",
             "applies_to": {"tech": ["express"]}}), encoding="utf-8")
         with runtime.run_context(self.project):
@@ -230,7 +239,8 @@ class Test162CanonicalSuggestionDedup(ProjectCase):
         libdir.mkdir()
         (libdir / "t.yaml").write_text(_yaml.safe_dump({
             "id": "widget-probe", "category": "INPVAL",
-            "trigger": {"indicator": "widget panel"},
+            "trigger": {"indicator": "widget panel",
+                        "context": "x-widget-header present"},
             "technique": "look", "source": "test"}), encoding="utf-8")
         return libdir
 
@@ -242,7 +252,7 @@ class Test162CanonicalSuggestionDedup(ProjectCase):
             raw = json.dumps({"host": "example.test", "path": path, "param": param})
             ids.append(db.add_finding(
                 self.project.db_path, sid, hid, None, "INFO", "endpoint",
-                f"widget panel at {path}?{param}=", raw))
+                f"widget panel at {path}?{param}= x-widget-header: on", raw))
         return sid, ids
 
     def _matches(self):
@@ -273,7 +283,7 @@ class Test162CanonicalSuggestionDedup(ProjectCase):
         hid = db.upsert_host(self.project.db_path, "example.test", "example.test", sid)
         for i in range(2):
             db.add_finding(self.project.db_path, sid, hid, None, "INFO",
-                           "live_host", f"widget panel banner {i}", "{}")
+                           "live_host", f"widget panel banner {i} x-widget-header: on", "{}")
         with runtime.run_context(self.project):
             kept = playbook_engine.match_and_record(self.project, sid, self._libdir())
         self.assertEqual(len(kept), 2)
@@ -355,7 +365,7 @@ class Test161ImportUi(ProjectCase):
         sid = db.create_scan(self.project.db_path)
         hid = db.upsert_host(self.project.db_path, "example.test", "example.test", sid)
         fid = db.add_finding(self.project.db_path, sid, hid, None, "INFO",
-                             "endpoint", "widget panel", "{}")
+                             "endpoint", "widget panel x-widget-header: on", "{}")
         mid = db.add_match(self.project.db_path, fid, "ui-skill", "suggested")
         client = TestClient(web.app, base_url="http://localhost",
                             client=("127.0.0.1", 50002))
@@ -422,10 +432,12 @@ class Test162FeedbackLoop(ProjectCase):
         # prior (a 1/2 prior now needs a stronger match than the old 1.0
         # count-ratio, because a score is bounded at EVIDENCE_MAX per token).
         pb_a = _pb(id="rank-a",
-                   trigger={"indicator": "widget panel sprocket", "context": None},
+                   trigger={"indicator": "widget panel sprocket",
+                            "context": "x-widget-header present"},
                    tier="tested")
         pb_b = _pb(id="rank-b",
-                   trigger={"indicator": "widget panel sprocket", "context": None},
+                   trigger={"indicator": "widget panel sprocket",
+                            "context": "x-widget-header present"},
                    tier="draft")
         findings = [dict(_finding("widget panel sprocket here"), id=1)]
         stats = {("rank-a", "overall"): {"suggested": 0, "executed": 2,
@@ -469,7 +481,7 @@ class Test162FeedbackLoop(ProjectCase):
         sid = db.create_scan(self.project.db_path)
         hid = db.upsert_host(self.project.db_path, "example.test", "example.test", sid)
         fid = db.add_finding(self.project.db_path, sid, hid, None, "INFO",
-                             "endpoint", "widget panel here", "{}")
+                             "endpoint", "widget panel here x-widget-header: on", "{}")
         mid = db.add_match(self.project.db_path, fid, playbook_id, status, result)
         if tech_snapshot is not None:
             db.set_match_tech_snapshot(self.project.db_path, mid, tech_snapshot)
@@ -900,7 +912,8 @@ Encode output.
         libs = []
         for i in range(10000):
             libs.append(_pb(id="bench-%05d" % i,
-                            trigger={"indicator": "synthetic marker %05d" % i}))
+                            trigger={"indicator": "synthetic marker %05d" % i,
+                                     "context": None}))
         libs.append(_pb(id="bench-hit",
                         trigger={"indicator": "benchmark widget panel"}))
         findings = [dict(_finding("benchmark widget panel %d" % j), id=j)
