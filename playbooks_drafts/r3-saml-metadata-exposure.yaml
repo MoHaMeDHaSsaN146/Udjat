@@ -1,0 +1,43 @@
+id: r3-saml-metadata-exposure
+category: AUTHN
+severity: medium
+trigger:
+  indicator: Saml metadata is served at `/saml/metadata` without authentication.
+  context: The response is the producer's own document, not a page that merely describes the product.
+confidence: low
+auto_try: false
+requires_second_confirmation: false
+source: 'synthetic: cybergym-round3-2026-10-27 (INVENTED scenario — not a CVE, not a write-up, no real
+  report)'
+notes: 'PROVENANCE: input_kind=invented_scenario; batch=cybergym-round3-2026-10-27; no external source
+  exists for this scenario and none is claimed. UNTESTED by any automated check — methodology only, never
+  auto-run. Detection is passive: one bounded GET, verdict from the served document, no payloads, no mutation.
+
+  MERGED 2026-10-26 from broad-saml-metadata-public (batch cybergym-broad-2026-10-27, category CONFIG).
+  Same GET, same path, same EntityDescriptor marker, identical score (0.8224 at /saml/metadata on
+  exact-208-stable); the absorbed file contributed `entitydescriptor` as an explicit keyword and the
+  "report the entity ID only" restraint, both now here. This file was kept because it is the stricter
+  of the two — `body_formats_required: true` makes the document grammar the whole claim, so a prose page
+  that merely mentions SAML cannot fire it — and because the fixture already names it the class
+  (`class_key`). Category: kept AUTHN. CONFIG (the absorbed file) is the defensible alternative: no
+  authentication mechanism is bypassed by publishing federation metadata, and the artefact is a
+  configuration document. Recorded as an open question in labs/disambig/REPORT-2026-10-26-merges.md
+  rather than changed here, because no external authority settles it.'
+exclude: []
+steps:
+- Send one GET to the endpoint named above, without credentials and without following redirects.
+- Confirm only when the body carries the document's own marker group; quote those keys/fields, never secret
+  values.
+- HTTP 401/403 means the gate holds. A 404/410, a login page, or a prose page that quotes the markers
+  is absence, not this class.
+- Report the entity ID only.
+references: []
+tier: draft
+keywords:
+- saml
+- metadata
+- sso
+- entitydescriptor
+body_formats:
+- saml-metadata
+body_formats_required: true

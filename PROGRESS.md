@@ -1432,3 +1432,75 @@ Operator bar restated: known-class recall ("if the target really has the instanc
 - **Neutral-target precision check** (`labs/crawl-modes-lab`, real login-gated server, 4 routes): 3 routes correctly `auth-gated`, 4/4 endpoint findings carry response evidence, full-library suggestions **11 -> 0** after the calibration rules.
 - **Known-class recall** (`labs/known-class-recall`, real target, real CLI scan incl. the new stage): 26 drafts with a confirmed real instance; **19 fired with Tier B (was 10), 0 fired Tier A-only, 7 false negatives** — 1 collector gap (behaviour: a protected endpoint that must be judged on its body content), 6 by design (SSTI/XXE/XSS arithmetic, clickjacking, cookie-hygiene and session-entropy classes need their checks to run). Suggestions 19 -> 42 on 40 findings; every one of the 26 cases that fires cites a structural signal. Top remaining gap is body-behaviour checks, then the one body-content FN.
 - Tests: `tests/test_crawl_modes.py` 22 OK; `tests.test_matcher_evidence` 22 OK; `tests.test_phase14` 112 OK; full suite **1353 tests OK (1 skipped)** in 381s. Not pushed; no draft deleted; draft content untouched this round.
+## Disambiguation: five duplicate bands, four merged, 266 -> 262 (2026-10-26) — AUTHOR'S NUMBERS, NOT YET INDEPENDENTLY REVIEWED
+
+- **Brief**: close the gap the exemplar path hit ("no exemplar can separate
+  classes whose evidence is the same bytes") by deciding the five duplicate
+  bands in `playbooks_drafts/`, then measure on the frozen snapshot. Report:
+  `labs/disambig/REPORT-2026-10-26-merges.md`; raw runs `merges-B1.txt`,
+  `merges-B2.txt`, `merges-B2-206.txt`.
+- **The five bands** (pair scores measured identical before the change):
+  etcd `broad-etcd-version-anonymous` -> `cybergym-etcd-version-exposure`
+  (0.7957, AUTHN vs INFO); crossdomain `broad-crossdomain-policy-wildcard` ->
+  `crossdomain-wildcard-trust-observation` (0.7288, CLIENT vs CONFIG); graphql
+  `broad-graphql-field-suggestions` -> `opencode4-graphql-suggestions` (0.5919,
+  INFO/INFO, GET vs POST); saml `broad-saml-metadata-public` ->
+  `r3-saml-metadata-exposure` (0.8224, CONFIG vs AUTHN); cors
+  `cors-live-probe` / `opencode3-cors-credentials` (0.7467) **not decided**.
+  Four merges are (a). The fifth is **not (b)**: (b) requires a discriminator
+  and none was added, so the earlier "kept apart (b)" wording was wrong. It is
+  recorded as an **exception pending operator approval** (merge would orphan a
+  wired check; (b) needs an engine/queue constraint that does not exist; (c)
+  deletes a load-bearing class and the fixture's `class_key`). Round status:
+  **4 of 5 bands closed, 1 exception.**
+- **No deletion**: the four absorbed files moved to
+  `playbooks_drafts/superseded/` with `# SUPERSEDED` headers naming the
+  survivor; the loader globs `playbooks_drafts/*.yaml` and does not descend.
+  All four still parse as valid `Playbook`s, so `mv` back is the rollback.
+  Deleting them is a separate operator-approved action.
+- **Before/after, one frozen population** (`exact-208-stable.db`, scan 1,
+  finished 2026-10-26T08:00:56Z, 223 findings; library 313 -> 309):
+  **B0 266 -> B1 (drop-only) 262 -> B2 (merged) 262**. Material: **0 added,
+  4 removed**, one per band (f110 `/crossdomain.xml`, f127 `/graphql`,
+  f172 `/saml/metadata`, f207 `/version`). **No material change outside the
+  bands.** B1 and B2 are byte-identical outside their label: the merged
+  keywords/body-formats/sequence change no score on this snapshot, so no recall
+  gain is claimed for them.
+- **Second population**: `exact-206-0157.db` (206 findings) **270 -> 266**,
+  same four rows (f102/f118/f160/f191), 0 added, nothing material outside the
+  bands. The survivor scores rise at their routes (`/version` 0.7957->0.8455,
+  `/crossdomain.xml` 0.7288->0.7604, `/saml/metadata` 0.8224->0.8455,
+  `/graphql` 0.5919->0.6046) because specificity is corpus-relative and N fell
+  313->309, not because of the merged text. 95 pairs outside the bands drift by
+  at most 0.0046; no threshold crossing.
+- **Residue, measured**: findings with a top-score tie 19 -> 16, redundant tie
+  suggestions **22 -> 18**. Inside the bands only two remain: `/api/profile`
+  (cors, exception) and `/graphql`, where four GraphQL classes still tie at
+  0.6046. The other 16 are unrelated (`password-reset-user-enumeration` x3,
+  cache deception, pprof, oauth, ...). The band list was a sample, not the whole
+  problem.
+- **A merge-induced false positive was found and removed**: the first graphql
+  draft said "without introspection being enabled", and format inference read
+  the negation as a CLAIM of `graphql-introspection`; the draft then fired on
+  f83 `/c2/graphql` (matched `[graphql, graphql-introspection (body format)]`,
+  0.6362), a different class. It had been suppressed with
+  `body_formats_required: true`, a flag present in neither source that also
+  narrows firing. Fixed by rewording the technique ("even when the server
+  intends to expose none") and dropping the flag; f83 is 0 before and after and
+  B1 == B2 again.
+- **Tests**: `test_disambiguation` + `test_a21_cors_hygiene` +
+  `test_matcher_evidence` + `test_doc_copy_guard` + `test_phase16` **180 OK**; loader
+  `309 valid / 5 invalid` (the five pre-existing `opencode4-cors-*` schema
+  failures); `_post_merge_check` corpus 47 entries / 44 classes, no orphans.
+  Nothing pushed; `app/` untouched.
+- **Needs independent review (Hard Rule 8)**: the SAML AUTHN-vs-CONFIG call,
+  the etcd INFO-vs-AUTHN call, the crossdomain CONFIG->CLIENT change, the
+  unmeasured value of the merged text, and the cors exception.
+- **graphql 4-way tie: deferred as an open item**, not attempted here. The
+  recorded `/c2/graphql` capture has an empty body and `/graphql` carries only
+  the introspection format, so there is no token to separate the four classes;
+  closing it needs collector work (error body/response shape) and its own
+  before/after. A tie-break written today would be a guess, not a measurement.
+- **`expect` in `fixtures.json` still names the retired ids on purpose** (any
+  acceptable spelling; editing ground truth to match the implementation would
+  weaken the fixture).
