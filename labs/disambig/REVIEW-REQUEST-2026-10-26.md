@@ -4,6 +4,10 @@ Reviewer: someone other than the author, with the shared checkout and a working
 shell. This round changes classification (Hard Rule 8), so the author's own
 numbers are not the close-out.
 
+**Status (2026-10-26): reviewed — see `REVIEW-RESULT-2026-10-26.md`; the
+category rulings are in its "Resolution" section. This file is kept as the
+original request, not rewritten.**
+
 Read first: `labs/disambig/REPORT-2026-10-26-merges.md`. The short version is in
 `PROGRESS.md` under "Disambiguation: five duplicate bands…". The recorded inputs
 are in `labs/disambig/merge-decisions/{before,absorbed,after}/`.
@@ -41,9 +45,11 @@ are in `labs/disambig/merge-decisions/{before,absorbed,after}/`.
   mTLS consequence in a step — defensible, or is AUTHN the class?
 - **crossdomain:** CONFIG → CLIENT is the only category change, justified by
   WSTG-CLNT-08. Accept, or revert to CONFIG?
-- **cors:** the report records an **exception, not a decision**. Is "two stages
-  of one condition, keep both, queue-level residue" acceptable, or must the
-  round choose (c) cancel one, or authorise a real (b) discriminator?
+- **cors:** the operator **adopted the exception on 2026-10-26** — both stay,
+  no merge, no discriminator, no code change. The reviewer should still test the
+  rationale (two stages of one condition) and decide whether the accepted
+  double row plus the unmeasured "stage" distinction is defensible, or whether
+  (c) / a queue rule was the honest choice.
 - **graphql 4-way tie:** deferred, because the `/c2/graphql` capture has an
   empty body and `/graphql` carries only the introspection format. Is deferral
   to a capture round right, or should a queue rule land first?
@@ -94,5 +100,5 @@ PYTHONPATH=".;tests" python -m unittest tests.test_disambiguation \
 | saml category |  |  |  |
 | etcd category |  |  |  |
 | crossdomain category |  |  |  |
-| cors exception |  |  |  |
+| cors adopted exception |  |  |  |
 | graphql tie deferred |  |  |  |

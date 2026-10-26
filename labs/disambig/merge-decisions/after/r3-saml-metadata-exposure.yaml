@@ -1,5 +1,5 @@
 id: r3-saml-metadata-exposure
-category: AUTHN
+category: CONFIG
 severity: medium
 trigger:
   indicator: Saml metadata is served at `/saml/metadata` without authentication.
@@ -19,10 +19,10 @@ notes: 'PROVENANCE: input_kind=invented_scenario; batch=cybergym-round3-2026-10-
   "report the entity ID only" restraint, both now here. This file was kept because it is the stricter
   of the two — `body_formats_required: true` makes the document grammar the whole claim, so a prose page
   that merely mentions SAML cannot fire it — and because the fixture already names it the class
-  (`class_key`). Category: kept AUTHN. CONFIG (the absorbed file) is the defensible alternative: no
-  authentication mechanism is bypassed by publishing federation metadata, and the artefact is a
-  configuration document. Recorded as an open question in labs/disambig/REPORT-2026-10-26-merges.md
-  rather than changed here, because no external authority settles it.'
+  (`class_key`). Category: CONFIG, signed off by the operator on 2026-10-26 after review (the category of the absorbed
+  file). No authentication mechanism is bypassed by publishing federation metadata, and the
+  artefact is a configuration document; AUTHN is recorded as the rejected alternative in
+  labs/disambig/REPORT-2026-10-26-merges.md and labs/disambig/REVIEW-RESULT-2026-10-26.md.'
 exclude: []
 steps:
 - Send one GET to the endpoint named above, without credentials and without following redirects.

@@ -6,14 +6,17 @@ finished `2026-10-26T08:00:56.862923+00:00`, **223 findings / 208 endpoints**
 **313** playbooks; after: **309** (five invalid `opencode4-cors-*` drafts are
 skipped on every load and are not part of this count).
 
-Status: **AUTHOR'S NUMBERS, NOT INDEPENDENTLY REVIEWED.** This round changes
-classification (Hard Rule 8) and must not be closed on the author's own
-measurement.
+Status: **AUTHOR'S NUMBERS, RE-RUN IN A SELF-REVIEW, WITH OPERATOR SIGN-OFF ON
+THE JUDGEMENT CALLS (2026-10-26).** `labs/disambig/REVIEW-RESULT-2026-10-26.md`
+re-ran every claim from source (four confirmed, one only partially
+reproducible). The category rulings are recorded in §7. Hard Rule 8 still wants
+a reviewer who did not write the round.
 
-**Round status: four of the five bands are decided and measured; the fifth
-(cors) is an explicit exception, not a closed decision.** The earlier wording
-that called it option (b) was wrong: (b) requires a discriminator, and none was
-added. See §2.
+**Round status: four of the five bands are merged and measured; the fifth
+(cors) is an adopted exception (2026-10-26), final by operator decision — not a
+TASK 2 merge, not a measurement, and not a code fix.** The earlier wording that
+called it option (b) was wrong: (b) requires a discriminator, and none was
+added. See §2 and §7.
 
 ---
 
@@ -66,12 +69,12 @@ the library.
 
 ### etcd — merge (a). Confidence: high on identity, medium on category.
 Same request, same path, same two markers, identical score on both snapshots
-tested. Survivor is the fixture `class_key`. Category kept **INFO**: the
-observable is a version string. The absorbed file called it AUTHN because the
-endpoint answered without a client certificate, but "no mTLS on `/version`" is
-an auth consequence stated in a step, not the class of the observation. AUTHN
-remains the defensible alternative and is recorded below as an open question.
-Absorbed content that survived: "Report the version pair only. Do not read a
+tested. Survivor is the fixture `class_key`. Category: **AUTHN**, operator
+sign-off 2026-10-26 (the absorbed file's category). The endpoint answered
+without the client certificate the mTLS gate should require — an
+authentication-boundary failure — so the version pair is the observable, not
+the whole class. INFO, kept in the first draft, is recorded as the rejected
+alternative. Absorbed content that survived: "Report the version pair only. Do not read a
 key." and the `etcd-version` body format.
 
 ### crossdomain — merge (a). Confidence: high on identity, medium on category.
@@ -79,12 +82,14 @@ Same GET, same wildcard grant, identical score. The survivor is the fixture
 `class_key`. The absorbed file's `keywords` (`cross-domain`,
 `allow-access-from`) and `body_formats` (`crossdomain-policy`) were previously
 only inferred from the survivor's prose; they are now declared. Its
-"report the policy path and the wildcard only" restraint was absorbed. This is
-the **only category change** in the round: CONFIG → CLIENT, because the
-mechanism is client-side trust in a legacy policy file, and OWASP WSTG v4.2
-covers it under Client-side Testing (WSTG-CLNT-08, Test Cross Site Flashing).
-The change moves toward the authority, not toward taste, but it is still a
-classification change and is flagged for review.
+"report the policy path and the wildcard only" restraint was absorbed.
+Category: **kept CONFIG** (2026-10-26). The operator approved the merge with a
+reservation but did not sign off a category change, so none was applied. The
+CONFIG → CLIENT proposal is recorded, not shipped: the mechanism is client-side
+trust in a legacy policy file and OWASP WSTG v4.2 covers it under Client-side
+Testing (WSTG-CLNT-08, Test Cross Site Flashing), but test location is not
+classification authority and the category has no measured effect in this
+round. Applying it needs explicit human sign-off.
 
 ### graphql — merge (a), as a sequence. Confidence: high on identity, high on the fix below.
 Same class, same marker, identical score, but genuinely different request
@@ -99,12 +104,14 @@ it was removed.
 Same GET, same `EntityDescriptor` marker, identical score. Survivor is the
 fixture `class_key` and the stricter of the two (its body format was already
 exclusive). Absorbed: the `entitydescriptor` keyword and "report the entity ID
-only". Category kept **AUTHN**, with CONFIG recorded as the defensible
-alternative: no authentication mechanism is bypassed by publishing federation
-metadata, and the artefact is a configuration document. No external authority
-settles it, so it was not changed silently.
+only". Category: **CONFIG**, operator sign-off 2026-10-26 (the absorbed
+file's category). Publishing federation metadata bypasses no authentication
+mechanism, and the artefact is a configuration document; AUTHN, the survivor's
+original category, is recorded as the rejected alternative. This is a ruled
+change, not a silent one: the question was raised in §5 and decided by the
+operator.
 
-### cors — **exception, pending operator approval. Not a TASK 2 decision.** Confidence: medium on "not a duplicate", low on "closed".
+### cors — **adopted exception (2026-10-26). Final by operator decision, not a TASK 2 merge.** Confidence: medium on "not a duplicate"; the exception is a product decision, not a measurement.
 As first written this section claimed option (b) ("keep both") while also saying
 "no new discriminator". That is a contradiction: **option (b) is defined as
 keeping them apart *with* a discriminating exemplar or signal**, and none was
@@ -135,13 +142,20 @@ observation vs the live 4-request confirmation), which is why the tie is not
 gap list grouped them because both had zero corpus coverage and tied on one
 route, not because their evidence is identical. That makes the residual row a
 **queue-presentation problem** (two rows for one finding), not a library
-defect — but it is still an open problem, and this report does not count it as
-solved.
+defect.
 
-Operator choice needed: approve the exception (both stay, one extra row on
-`/api/profile`), authorise (c), or authorise the queue rule "prefer the
-executable confirmation and collapse the passive observation" with its own
-before/after. Until then: **4 of 5 bands closed, 1 exception.**
+**Adopted 2026-10-26 (operator decision):** both stay, no merge, no
+discriminator, and **no code or playbook change**. This is recorded as an
+**adopted exception, not a code fix**: the operator explicitly accepted that
+the queue will keep showing a double row for this condition. The residual is accepted on
+purpose: the queue can still show two rows for one CORS condition on
+`/api/profile`, and that is a conscious trade — the alternatives were orphaning
+a wired check (a), adding an unmeasured new mechanism (b), or deleting a
+load-bearing class and the fixture's `class_key` (c). A future queue-level rule
+("prefer the executable confirmation and collapse the passive observation") is a
+separate change with its own before/after; it is **not** part of this round and
+is not a pending decision on this band. **4 of 5 bands closed by a documented
+decision, 1 adopted exception.**
 
 **No file was deleted.** The four absorbed files were moved to
 `playbooks_drafts/superseded/`, each with a `# SUPERSEDED` header naming the
@@ -262,13 +276,12 @@ removing the duplicate, and it changed it back to the pre-merge behaviour.
 
 ## 5. Open questions and disagreements (recorded, not silently decided)
 
-- **SAML category.** AUTHN (survivor) vs CONFIG (absorbed). Publishing metadata
-  bypasses no authentication. No authority settles it; a reviewer should.
-- **etcd category.** INFO (survivor) vs AUTHN (absorbed). Same shape: the
-  consequence is real, the observable is informational.
-- **crossdomain category.** CONFIG → CLIENT is the only category change. It is
-  justified by WSTG-CLNT-08 and by the file's own CLIENT claim, but it is still
-  a classification change.
+- **Categories — RESOLVED by operator sign-off (2026-10-26), see §7.** SAML is
+  CONFIG (publishing metadata bypasses no authentication); etcd is AUTHN (the
+  endpoint answered without the mTLS client certificate — an
+  authentication-boundary failure); crossdomain stays CONFIG (the merge is
+  approved, the CONFIG → CLIENT proposal is recorded but not adopted). These
+  are taxonomy rulings with zero measured score effect, not matcher changes.
 - **graphql, remaining tie — DECIDED AS AN OPEN ITEM, not this round.** Four
   GraphQL classes still tie at 0.6046 on `/graphql`
   (`opencode3-graphql-introspection`, `opencode4-graphql-batching`,
@@ -280,9 +293,10 @@ removing the duplicate, and it changed it back to the pre-merge behaviour.
   needs collector work (capture the GraphQL error body / response shape) and a
   real second route, so it is deferred to a dedicated round with that
   measurement — not folded into a merge review.
-- **cors, remaining tie.** An **exception, not a closed decision** (see §2):
-  both stay for now, pending operator approval of the exception, of (c), or of
-  the queue-level rule.
+- **cors, adopted exception (2026-10-26), not a fix.** Both stay, no
+  discriminator, no code change (see §2). The operator accepted the double row
+  on `/api/profile` explicitly; a queue-level collapse is future work, not a
+  pending decision on this band.
 - **The fixture still lists retired ids in `expect`** (e.g.
   `["broad-etcd-version-anonymous", "cybergym-etcd-version-exposure"]`).
   Deliberate: `expect` is "any acceptable spelling", and retro-editing ground
@@ -312,3 +326,30 @@ inputs: `merge-decisions/{before,absorbed,after}/`. Changed files:
 `playbooks_drafts/{cybergym-etcd-version-exposure,crossdomain-wildcard-trust-observation,opencode4-graphql-suggestions,r3-saml-metadata-exposure}.yaml`,
 the four files under `playbooks_drafts/superseded/`, `playbooks_drafts/superseded/README.md`,
 and the scripts named above. `app/` was not touched. Nothing pushed.
+
+---
+
+## 7. Resolution (2026-10-26)
+
+Reviewed in `labs/disambig/REVIEW-RESULT-2026-10-26.md` — a self-review that
+re-ran every number from source. Four of five claims reproduced; the pre-fix
+graphql score (0.6362) is author-log-only because the intermediate file was
+overwritten before the commit. Operator sign-off on the judgement calls:
+
+| band | ruling | shipped category |
+| --- | --- | --- |
+| etcd | merge (a) stands; **AUTHN** | AUTHN (`cybergym-etcd-version-exposure`) |
+| saml | merge (a) stands; **CONFIG** | CONFIG (`r3-saml-metadata-exposure`) |
+| crossdomain | merge (a) approved with reservation; **category unchanged** | CONFIG; CLIENT is a proposal, not adopted |
+| graphql | merge (a) stands; 4-way tie deferred | INFO (unchanged) |
+| cors | adopted exception; both stay; no discriminator; no code change | unchanged |
+
+Consequences: the category edits are applied to the three playbooks and to
+`merge-decisions/after/`; they change no score (category is not scored), so the
+measured merge is unchanged (B2 262 / 266, 0 added, 4 removed, nothing material
+outside the bands). The CORS residual is accepted on purpose and recorded as an
+**adopted exception, not a code fix** — the queue can still emit two rows for
+one condition. The graphql tie remains an open item with named missing evidence
+(the captured body for `/c2/graphql` is empty). The self-review reduces author
+bias but is not an independent review; Hard Rule 8 close-out still wants a
+reviewer who did not write the round.

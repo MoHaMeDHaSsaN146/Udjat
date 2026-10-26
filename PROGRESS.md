@@ -1446,13 +1446,15 @@ Operator bar restated: known-class recall ("if the target really has the instanc
   `broad-graphql-field-suggestions` -> `opencode4-graphql-suggestions` (0.5919,
   INFO/INFO, GET vs POST); saml `broad-saml-metadata-public` ->
   `r3-saml-metadata-exposure` (0.8224, CONFIG vs AUTHN); cors
-  `cors-live-probe` / `opencode3-cors-credentials` (0.7467) **not decided**.
-  Four merges are (a). The fifth is **not (b)**: (b) requires a discriminator
-  and none was added, so the earlier "kept apart (b)" wording was wrong. It is
-  recorded as an **exception pending operator approval** (merge would orphan a
-  wired check; (b) needs an engine/queue constraint that does not exist; (c)
-  deletes a load-bearing class and the fixture's `class_key`). Round status:
-  **4 of 5 bands closed, 1 exception.**
+  `cors-live-probe` / `opencode3-cors-credentials` (0.7467) **adopted exception
+  (2026-10-26)**. Four merges are (a). The fifth is **not (b)**: (b) requires a
+  discriminator and none was added, so the earlier "kept apart (b)" wording was
+  wrong. The operator adopted the exception as final: both stay, no merge, no
+  discriminator, no code/playbook change (merge would orphan a wired check; (b)
+  needs an engine/queue constraint that does not exist; (c) deletes a
+  load-bearing class and the fixture's `class_key`). Round status: **4 of 5
+  bands closed + 1 adopted exception.** The queue can still emit a double row
+  for one CORS condition; that is a conscious decision, not an unresolved bug.
 - **No deletion**: the four absorbed files moved to
   `playbooks_drafts/superseded/` with `# SUPERSEDED` headers naming the
   survivor; the loader globs `playbooks_drafts/*.yaml` and does not descend.
@@ -1493,14 +1495,30 @@ Operator bar restated: known-class recall ("if the target really has the instanc
   `309 valid / 5 invalid` (the five pre-existing `opencode4-cors-*` schema
   failures); `_post_merge_check` corpus 47 entries / 44 classes, no orphans.
   Nothing pushed; `app/` untouched.
-- **Needs independent review (Hard Rule 8)**: the SAML AUTHN-vs-CONFIG call,
-  the etcd INFO-vs-AUTHN call, the crossdomain CONFIG->CLIENT change, the
-  unmeasured value of the merged text, and the cors exception.
-- **graphql 4-way tie: deferred as an open item**, not attempted here. The
-  recorded `/c2/graphql` capture has an empty body and `/graphql` carries only
-  the introspection format, so there is no token to separate the four classes;
-  closing it needs collector work (error body/response shape) and its own
-  before/after. A tie-break written today would be a guess, not a measurement.
+- **Reviewed + operator sign-off (2026-10-26).** Self-review result:
+  `labs/disambig/REVIEW-RESULT-2026-10-26.md` (four claims reproduced; the
+  pre-fix graphql 0.6362 is author-log-only). Rulings: **saml -> CONFIG**,
+  **etcd -> AUTHN**, **crossdomain merge approved but category stays CONFIG**
+  (CLIENT proposal not adopted), **cors adopted exception accepted**. The
+  category edits are in the three playbooks and in `merge-decisions/after/`;
+  category is not scored, so the measured merge is unchanged. Hard Rule 8: the
+  self-review reduces author bias; it does not replace a reviewer who did not
+  write the round.
+- **graphql 4-way tie: OPEN ITEM, deferred to a collector round.** Not attempted
+  here. Exact missing evidence: the frozen snapshot's capture for f83
+  `/c2/graphql` is `status=200`, `content-type=application/json`,
+  `content-length=178`, **body `''` (stored empty)**, and the `/graphql` finding
+  carries only `body:graphql-introspection`. The four classes
+  (`opencode3-graphql-introspection`, `opencode4-graphql-batching`,
+  `opencode4-graphql-get-query`, `opencode4-graphql-suggestions`) all sit at
+  0.6046 with no separating token. Start the next round by capturing the actual
+  GraphQL error body / response shape for `/c2/graphql` (the capture path
+  currently yields an empty body), then re-run `_probe_evidence.py` /
+  `measure_merges.py` on a snapshot that carries it. A tie-break written today
+  would be a guess, not a measurement.
 - **`expect` in `fixtures.json` still names the retired ids on purpose** (any
   acceptable spelling; editing ground truth to match the implementation would
   weaken the fixture).
+- **External review (Hard Rule 8) still open**: the review above is a
+  self-review, not an independent one; a reviewer who did not write the round
+  is still needed to close the round.

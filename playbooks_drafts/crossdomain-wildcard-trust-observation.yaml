@@ -1,5 +1,5 @@
 id: crossdomain-wildcard-trust-observation
-category: CLIENT
+category: CONFIG
 trigger:
   indicator: http://example.test/crossdomain.xml
 confidence: low
@@ -21,11 +21,13 @@ notes: 'PROVENANCE: input_kind=writeup; input_ref=C:\Users\Mohamed Hassan\AppDat
   category CLIENT). Same GET, same path, same marker group, identical score (0.7288 at
   /crossdomain.xml on exact-208-stable); the absorbed file contributed the explicit
   `keywords`/`body_formats` declarations that were previously only inferred from this
-  file''s prose, plus its one-line absence rule. Category: CONFIG -> CLIENT. The
-  mechanism is client-side trust, not server configuration: OWASP WSTG v4.2 covers
-  crossdomain.xml under 4.11 Client-side Testing (WSTG-CLNT-08, Test Cross Site
-  Flashing), and the absorbed file already carried CLIENT. This is the only category
-  this round changed, and it changed toward the authority, not toward taste.'
+  file''s prose, plus its one-line absence rule. Category: kept CONFIG (2026-10-26).
+  The operator approved the merge with a reservation and did not sign off a category
+  change, so the shipped category is unchanged. The CONFIG -> CLIENT proposal
+  (client-side trust; OWASP WSTG v4.2 WSTG-CLNT-08, Test Cross Site Flashing; the
+  absorbed file''s own category) is recorded in labs/disambig/REPORT-2026-10-26-merges.md
+  and labs/disambig/REVIEW-RESULT-2026-10-26.md as a taxonomy proposal that needs
+  explicit human sign-off before it is applied.'
 exclude: []
 steps:
 - Send one HTTP GET to `<base>/crossdomain.xml`, without following redirects.
