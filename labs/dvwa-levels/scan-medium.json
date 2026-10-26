@@ -1,0 +1,17 @@
+{
+  "level": "medium",
+  "project": "dvwa6-medium",
+  "scan_id": 1,
+  "seconds": 512,
+  "collectors": [
+    "live_hosts",
+    "tech_fingerprint",
+    "waf_detect",
+    "crawler",
+    "param_discovery",
+    "js_analysis",
+    "broken_links_check",
+    "crawl_modes",
+    "favicon_cms"
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "level": "high",
+  "project": "dvwa6-high",
+  "scan_id": 1,
+  "seconds": 524,
+  "collectors": [
+    "live_hosts",
+    "tech_fingerprint",
+    "waf_detect",
+    "crawler",
+    "param_discovery",
+    "js_analysis",
+    "broken_links_check",
+    "crawl_modes",
+    "favicon_cms"
+  ]
+}

@@ -6,6 +6,7 @@ and process restarts. Abandoned permits fail closed until operator recovery.
 from contextlib import contextmanager, closing
 import hashlib
 import json
+import logging
 import math
 import os
 import socket
@@ -19,9 +20,25 @@ from app.http_signals import retry_after_seconds
 
 DEFAULTS = {'rate': 2.0, 'burst': 2, 'inflight': 2}
 
+log = logging.getLogger(__name__)
+
 
 def store_path():
+    """Where the shared token-bucket store lives.
+
+    ``UDJAT_BUDGET_DB`` overrides the default. The default is one file for the
+    whole machine, which is right for normal use (one operator, one scan) but
+    wrong for a lab harness that runs several scans back to back: the store is
+    written on every request, so a harness that restarts or aborts runs keeps
+    colliding with itself on one file. Measured 2026-10-26: four DVWA runs in a
+    row corrupted the shared store three times, and every run after the first
+    failed to crawl at all. Per-run isolation removes the collision without
+    changing what any single scan does.
+    """
     from app.config import PROJECTS_DIR
+    override = os.environ.get('UDJAT_BUDGET_DB')
+    if override:
+        return Path(override)
     return PROJECTS_DIR / '.request-budget.sqlite3'
 
 
@@ -70,6 +87,42 @@ class Budget:
         self.path = Path(path) if path is not None else store_path()
         self.clock, self.sleep = clock, sleep
         self.path.parent.mkdir(parents=True, exist_ok=True)
+        # A scan killed mid-transaction can leave the store unusable for every
+        # later run (measured 2026-10-26: three DVWA scans produced 0 endpoints
+        # because a leftover journal blocked every connection). WAL would
+        # avoid the hot journal, but on this filesystem it raises
+        # "attempt to write a readonly database" under two-process contention
+        # (1/200 writes), while the default rollback journal raised none — so
+        # the mode stays default and recovery is explicit instead.
+        try:
+            self._init_schema()
+        except sqlite3.DatabaseError as exc:
+            # One shot: quarantine the unusable file (never delete it — the
+            # operator may want to inspect it) and start a clean store. Losing
+            # this store costs rate-limit history only; every permit is
+            # re-derivable and abandoned permits fail closed by design.
+            log.warning("budget store unusable (%s); starting a fresh one", exc)
+            stamp = time.strftime("%Y%m%d-%H%M%S")
+            try:
+                self.path.rename(Path(str(self.path) + f".corrupt-{stamp}"))
+            except OSError:
+                pass
+            for suffix in ("-journal", "-wal", "-shm"):
+                sidecar = Path(str(self.path) + suffix)
+                try:
+                    if sidecar.exists():
+                        # Renamed, never unlinked: a delete here can be refused
+                        # by the host's delete guard, which then leaves the
+                        # sidecar in place and the store unusable again
+                        # (measured 2026-10-26: the guard failed closed and the
+                        # next two scans crawled nothing).
+                        sidecar.rename(sidecar.with_name(
+                            f"{sidecar.name}.orphan-{stamp}"))
+                except OSError:
+                    pass
+            self._init_schema()
+
+    def _init_schema(self) -> None:
         with closing(self.connect()) as con:
             con.executescript('''
                 CREATE TABLE IF NOT EXISTS budgets(host TEXT PRIMARY KEY, state TEXT NOT NULL);
@@ -81,6 +134,22 @@ class Budget:
             ''')
 
     def connect(self):
+        # A scan killed mid-transaction leaves a hot rollback journal behind.
+        # On Windows that leftover can keep a read-only mode bit, and SQLite
+        # then refuses EVERY later connection with "unable to open database
+        # file" — so one interrupted run poisoned every subsequent scan on the
+        # machine until the store was repaired by hand. Measured 2026-10-26:
+        # three DVWA runs produced 0 endpoints for exactly this reason, while
+        # the same collector ran fine standalone. Clearing the bit lets SQLite
+        # perform its own rollback, which is the only safe recovery; deleting
+        # the journal would discard a transaction SQLite still has to undo.
+        for suffix in ("-journal", "-wal", "-shm"):
+            leftover = Path(str(self.path) + suffix)
+            try:
+                if leftover.exists() and not os.access(leftover, os.W_OK):
+                    leftover.chmod(0o644)
+            except OSError:
+                pass
         return sqlite3.connect(self.path, timeout=10)
 
     @contextmanager

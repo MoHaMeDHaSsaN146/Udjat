@@ -1,0 +1,184 @@
+{
+  "brute": {
+    "endpoints": [
+      "/vulnerabilities/brute/"
+    ],
+    "n_endpoints": 1,
+    "params": [],
+    "top": [],
+    "expect_rank": null,
+    "hit": false
+  },
+  "exec": {
+    "endpoints": [
+      "/vulnerabilities/exec/"
+    ],
+    "n_endpoints": 1,
+    "params": [],
+    "top": [],
+    "expect_rank": null,
+    "hit": false
+  },
+  "csrf": {
+    "endpoints": [
+      "/vulnerabilities/csrf/"
+    ],
+    "n_endpoints": 1,
+    "params": [],
+    "top": [],
+    "expect_rank": null,
+    "hit": false
+  },
+  "fi": {
+    "endpoints": [
+      "/vulnerabilities/fi/?page=file1.php",
+      "/vulnerabilities/fi/?page=file2.php",
+      "/vulnerabilities/fi/?page=file3.php",
+      "/vulnerabilities/fi/?page=include.php"
+    ],
+    "n_endpoints": 4,
+    "params": [
+      "page"
+    ],
+    "top": [],
+    "expect_rank": null,
+    "hit": false
+  },
+  "upload": {
+    "endpoints": [
+      "/vulnerabilities/upload/"
+    ],
+    "n_endpoints": 1,
+    "params": [],
+    "top": [],
+    "expect_rank": null,
+    "hit": false
+  },
+  "captcha": {
+    "endpoints": [
+      "/vulnerabilities/captcha/"
+    ],
+    "n_endpoints": 1,
+    "params": [],
+    "top": [],
+    "expect_rank": null,
+    "hit": false
+  },
+  "sqli": {
+    "endpoints": [
+      "/vulnerabilities/sqli/",
+      "/vulnerabilities/sqli_blind/"
+    ],
+    "n_endpoints": 2,
+    "params": [],
+    "top": [],
+    "expect_rank": null,
+    "hit": false
+  },
+  "sqli_blind": {
+    "endpoints": [
+      "/vulnerabilities/sqli_blind/"
+    ],
+    "n_endpoints": 1,
+    "params": [],
+    "top": [],
+    "expect_rank": null,
+    "hit": false
+  },
+  "weak_id": {
+    "endpoints": [
+      "/vulnerabilities/weak_id/"
+    ],
+    "n_endpoints": 1,
+    "params": [],
+    "top": [],
+    "expect_rank": null,
+    "hit": false
+  },
+  "xss_d": {
+    "endpoints": [
+      "/vulnerabilities/xss_d/"
+    ],
+    "n_endpoints": 1,
+    "params": [],
+    "top": [],
+    "expect_rank": null,
+    "hit": false
+  },
+  "xss_r": {
+    "endpoints": [
+      "/vulnerabilities/xss_r/"
+    ],
+    "n_endpoints": 1,
+    "params": [],
+    "top": [],
+    "expect_rank": null,
+    "hit": false
+  },
+  "xss_s": {
+    "endpoints": [
+      "/vulnerabilities/xss_s/"
+    ],
+    "n_endpoints": 1,
+    "params": [],
+    "top": [],
+    "expect_rank": null,
+    "hit": false
+  },
+  "csp": {
+    "endpoints": [
+      "/vulnerabilities/csp/"
+    ],
+    "n_endpoints": 1,
+    "params": [],
+    "top": [],
+    "expect_rank": null,
+    "hit": false
+  },
+  "javascript": {
+    "endpoints": [
+      "/vulnerabilities/javascript/"
+    ],
+    "n_endpoints": 1,
+    "params": [],
+    "top": [],
+    "expect_rank": null,
+    "hit": false
+  },
+  "authbypass": {
+    "endpoints": [
+      "/vulnerabilities/authbypass/",
+      "/vulnerabilities/authbypass/authbypass.js"
+    ],
+    "n_endpoints": 2,
+    "params": [],
+    "top": [],
+    "expect_rank": null,
+    "hit": false
+  },
+  "open_redirect": {
+    "endpoints": [
+      "/vulnerabilities/open_redirect/",
+      "/vulnerabilities/open_redirect/source/low.php?redirect=info.php?id=1",
+      "/vulnerabilities/open_redirect/source/low.php?redirect=info.php?id=2"
+    ],
+    "n_endpoints": 3,
+    "params": [
+      "redirect"
+    ],
+    "top": [],
+    "expect_rank": null,
+    "hit": false
+  },
+  "cryptography": {
+    "endpoints": [
+      "/vulnerabilities/cryptography/",
+      "/vulnerabilities/cryptography/index.php"
+    ],
+    "n_endpoints": 2,
+    "params": [],
+    "top": [],
+    "expect_rank": null,
+    "hit": false
+  }
+}

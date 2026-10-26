@@ -22,11 +22,13 @@ import json
 import logging
 import re
 import sqlite3
+import urllib.parse
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Callable, Optional
 
-from app import crawl_modes, db, scope
+from app import crawl_modes, db, inputs, scope
+from app.inputs import GENERIC_FORM_NAMES, STRONG_FORM_PARAMS
 from app.collectors import (
     broken_links_check,
     cdn_bypass,
@@ -673,8 +675,13 @@ def _bridge_upload_paths(project, scan_id: int, playbook_engine) -> int:
         if not hostname or hostname in seen:
             continue
         path = str(row.get("endpoint_path") or row.get("value") or "").lower()
-        words = {w for w in re.split(r"[^a-z0-9]+", path) if w}
-        if not words & checks_module.UPLOAD_PATH_WORDS:
+        # Query names are inputs, not path segments. `/download?file=notes.txt`
+        # is a download surface; reading the query made the word `file` queue
+        # file-upload-probe on every download link (error-evidence lab, 2026-10-27).
+        # A static asset file (`/image/.../1.jpg`, measured on ginandjuice
+        # 2026-10-26) is a read surface too — checks.upload_surface_path holds
+        # the one rule both this bridge and the matcher gate use.
+        if not checks_module.upload_surface_path(path):
             continue
         if playbook_engine._deduped(project, hostname, "file-upload-probe",
                                     row.get("service_id")):
@@ -689,6 +696,237 @@ def _bridge_upload_paths(project, scan_id: int, playbook_engine) -> int:
             n += 1
         except (OSError, ValueError) as exc:
             log.error("upload bridge match failed: %s", exc)
+    return n
+
+
+# Form/param bridge vocabularies (operator directive 2026-10-26). These
+# choose ONE probe class per observed input; they never execute anything.
+_INPUT_SKIP_RE = re.compile(
+    r"(?:csrf|xsrf|token|nonce|authenticity|_wpnonce|captcha|submit)", re.I)
+_SQLI_INPUTS = frozenset({
+    "id", "ids", "item", "itemid", "product", "productid", "cat", "category",
+    "order", "sort", "filter", "q", "query", "search", "s",
+})
+# `doc` was removed deliberately (2026-10-27 review): DVWA's
+# /instructions.php?doc= is a whitelist ARRAY KEY (`$docs[$_GET['doc']]`, with
+# unknown keys falling back to 'readme'), not a filesystem path, so traversal
+# is structurally impossible there. A whitelist-key name must not sit in the
+# generic LFI vocabulary; adding it back requires evidence of a file sink.
+_LFI_INPUTS = frozenset({
+    "file", "filename", "path", "page", "include", "download",
+    "document", "template", "view", "load", "folder", "dir",
+})
+_CMD_INPUTS = frozenset({"cmd", "command", "exec", "ping", "host", "ip",
+                          "address", "target", "domain"})
+# An id-shaped parameter (`postId`, `orderID`, `user_id`, `id`) is a
+# database-row selector, so its probe class is sqlmap — reflection is not the
+# question it answers. Measured 2026-10-26 on ginandjuice: `productId` went to
+# sqlmap only because it was listed by name in _SQLI_INPUTS, while `postId`
+# (same shape) fell through to dalfox. The suffix must follow a lowercase
+# stem, so plain English words that merely end in "id" (`valid`, `grid`) and
+# shouting all-caps names (`VALID`) are not id-shaped.
+_ID_SHAPED_RE = re.compile(r"[a-z0-9](?:Id|ID|_id)$")
+_FORM_INPUT_TYPES = frozenset({"text", "search", "textarea", "select",
+                               "url", "email", "tel", "number", "query"})
+_MAX_INPUTS_PER_ENDPOINT = 6
+_MAX_INPUT_SUGGESTIONS = 120
+
+
+def _input_candidates(row: dict) -> list[dict]:
+    """Value-free inputs of one endpoint: query names + non-token form fields."""
+    out: list[dict] = []
+    seen: set[tuple] = set()
+
+    # How many text-shaped inputs does this endpoint expose in total? A route
+    # with exactly one is a lookup: the field names the record, so its NAME is
+    # the only thing that can be evidence. That is the one case where a
+    # "generic" name still identifies a mechanism (see add()).
+    _skipped_types = ("hidden", "submit", "button", "reset", "image",
+                      "password", "select")
+    n_inputs = len(row.get("params") or ())
+    n_inputs += len(urllib.parse.parse_qsl(row.get("query") or ""))
+    for _form in row.get("forms") or ():
+        for _field in _form.get("fields") or ():
+            if str(_field.get("type") or "text").lower() not in _skipped_types:
+                n_inputs += 1
+    lone_lookup = n_inputs == 1
+
+    def add(name: str, field_type: str, action: str, method: str,
+            action_path: str, post_body: tuple[str, ...] = ()) -> None:
+        name = str(name or "").strip()
+        if not name or _INPUT_SKIP_RE.search(name):
+            return
+        low = name.lower()
+        # Same rule as the matcher (one shared set, app.inputs): an ordinary
+        # slot (`name`, `username`, `message`) is not mechanism evidence, so it
+        # must not queue a probe either. A sink-shaped name or a file input
+        # stays a candidate.
+        #
+        # The record selector is the exception, and only on a lone-input route.
+        # `_input_playbook` already routes `id`/`*Id` to sqlmap, but this gate
+        # ran first and dropped the name, so that branch was unreachable from
+        # the bridge — measured on DVWA 2026-10-26, /vulnerabilities/sqli/ is a
+        # GET form whose only field is `id`, and it produced no suggestion at
+        # any security level. On a multi-input form the name really is just a
+        # label, so the generic rule keeps applying there.
+        if (low in GENERIC_FORM_NAMES and low not in STRONG_FORM_PARAMS
+                and field_type != "file"
+                and not (lone_lookup and (low in ("id", "ids")
+                                          or _ID_SHAPED_RE.search(name)))):
+            return
+        key = (name.lower(), field_type, action, method)
+        if key in seen:
+            return
+        seen.add(key)
+        out.append({"name": name, "type": field_type, "action": action,
+                    "method": method, "action_path": action_path,
+                    "post_fields": list(post_body)})
+
+    for param in row.get("params") or ():
+        add(param.get("name"), "query", "", "get", row.get("path") or "/")
+    # The endpoint's own query string is input evidence too. Discovery kept
+    # `?page=file1.php` links that no <form> mentions.
+    for name, _value in urllib.parse.parse_qsl(row.get("query") or ""):
+        add(name, "query", "", "get", row.get("path") or "/")
+    for form in row.get("forms") or ():
+        fields = form.get("fields") or ()
+        # A login form's text fields are credential slots, not injection
+        # parameters; the brute-force playbook already covers that surface.
+        # Without this, every login page queued an sqlmap/XSS suggestion.
+        auth_form = any(str(f.get("type") or "").lower() == "password"
+                        for f in fields)
+        post_body = tuple(inputs.post_fields(form))
+        for field in fields:
+            field_type = str(field.get("type") or "text").lower()
+            if field_type in ("hidden", "submit", "button", "reset",
+                              "image", "password"):
+                continue
+            # A <select> is a fixed choice list, not a text sink; DVWA's
+            # security-level and language selectors are not XSS parameters.
+            if field_type == "select":
+                continue
+            if auth_form and field_type in ("text", "email", "tel"):
+                continue
+            # A field of a GET form does not travel in a body: submitting it
+            # produces `?name=value`, which is a query parameter by every
+            # definition the rest of the tool uses. Passing the input's own
+            # `type` through instead made `_input_playbook` read a GET form's
+            # text field as a reflection question, so the query-parameter rule
+            # (`id` -> sqlmap) could never apply to it. Measured on DVWA
+            # 2026-10-26: /vulnerabilities/sqli/ is `<form method="GET">` with
+            # one text field named `id`, and it produced no suggestion at any
+            # security level while `?id=` links elsewhere did.
+            carried = ("query" if (form.get("method") or "get").lower() == "get"
+                       and field_type in ("text", "search", "number", "email",
+                                          "tel", "url")
+                       else field_type)
+            add(field.get("name"), carried, form.get("action") or "",
+                form.get("method") or "get", form.get("action_path") or "/",
+                post_body)
+    return out[:_MAX_INPUTS_PER_ENDPOINT]
+
+
+def _input_playbook(name: str, field_type: str) -> str | None:
+    """One probe class for one input; no execution, suggestion only."""
+    low = name.lower()
+    if field_type == "file":
+        return "file-upload-probe"
+    if low in _CMD_INPUTS:
+        return "command-injection-probe"
+    if low in _LFI_INPUTS:
+        return "lfi-traversal-probe"
+    from app import checks as checks_module
+    if low in checks_module.REDIRECT_PARAM_FAMILIES:
+        return "open-redirect-probe"
+    if low in _SQLI_INPUTS:
+        return "sqlmap-injection-probe"
+    if (field_type in ("query", "number")
+            and (low == "id" or _ID_SHAPED_RE.search(name))):
+        return "sqlmap-injection-probe"
+    if field_type in _FORM_INPUT_TYPES:
+        return "dalfox-xss-probe"
+    return None
+
+
+def _bridge_form_inputs(project, scan_id: int, playbook_engine) -> int:
+    """Queue behavioural probes for observed forms/params (suggestion only).
+
+    Every match still goes through the existing approval page and the same
+    scope/rate/second-confirmation gates as any other playbook. This bridge
+    only makes the input VISIBLE to the matcher queue; it never executes.
+    """
+    try:
+        rows = db.list_endpoint_inventory(project.db_path, scan_id)
+    except (OSError, ValueError) as exc:
+        log.warning("form/param bridge inventory failed: %s", exc)
+        return 0
+    n = 0
+    # One bridge suggestion per host+playbook: the same /instructions.php row
+    # exists once per resolved service, and four identical lfi suggestions are
+    # noise, not four findings.
+    queued: set[tuple[str, str, str]] = set()
+    for row in rows:
+        if n >= _MAX_INPUT_SUGGESTIONS:
+            break
+        endpoint_id = row.get("id")
+        finding_id = row.get("finding_id")
+        if finding_id is None or not endpoint_id:
+            continue
+        hostname = row.get("hostname") or ""
+        service_id = row.get("service_id")
+        existing = {m.get("playbook_id") for m in row.get("matches") or ()}
+        for candidate in _input_candidates(row):
+            playbook_id = _input_playbook(candidate["name"], candidate["type"])
+            if playbook_id is None:
+                continue
+            route = row.get("path") or "/"
+            if (hostname, route, playbook_id) in queued:
+                continue
+            if playbook_id == "file-upload-probe" and playbook_id in existing:
+                continue
+            if playbook_engine._deduped(project, hostname, playbook_id,
+                                        service_id):
+                continue
+            queued.add((hostname, route, playbook_id))
+            action = candidate["action"] or (row.get("origin", "") +
+                                              (row.get("path") or "/"))
+            # A form action of "#" addresses this page; the fragment is never
+            # sent, and leaving it in makes the queued target look like a URL
+            # with a query after the fragment.
+            action = urllib.parse.urldefrag(action)[0]
+            path = candidate["action_path"] or row.get("path") or "/"
+            param = candidate["name"]
+            raw = {
+                "host": hostname,
+                "path": path,
+                "param": param,
+                "url": action,
+                "source": "endpoint_inventory",
+                "endpoint_id": endpoint_id,
+                "field_type": candidate["type"],
+                "form_method": candidate["method"],
+            }
+            if candidate.get("post_fields"):
+                raw["post_fields"] = candidate["post_fields"]
+            try:
+                param_finding = db.add_finding(
+                    project.db_path, scan_id, row["host_id"], endpoint_id,
+                    "INFO", "discovered_param",
+                    f"{hostname}{path} ? {param}", json.dumps(raw),
+                    service_id)
+                db.add_match(
+                    project.db_path, param_finding, playbook_id,
+                    status="suggested",
+                    result=(f"[scan {scan_id}] form/param bridge: "
+                            f"{param} ({candidate['type']}, "
+                            f"{candidate['method'].upper()}) on {path}"))
+                n += 1
+            except (OSError, ValueError) as exc:
+                log.error("form/param bridge failed for %s/%s: %s",
+                          endpoint_id, param, exc)
+            if n >= _MAX_INPUT_SUGGESTIONS:
+                break
+    log.info("form/param bridge: %d suggestion(s)", n)
     return n
 
 
@@ -731,6 +969,7 @@ def _run_scan(
     file_handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(name)s: %(message)s"))
     root_logger = logging.getLogger()
     root_logger.addHandler(file_handler)
+    capture = None
     try:
         if scan_id is None:
             scan_id = db.create_scan(project.db_path)
@@ -755,6 +994,20 @@ def _run_scan(
             db.upsert_host(project.db_path, root_host, root_host, scan_id, is_root=True)
         log.info("scan %d started: project=%s target=%s tiers=%s workers=%d",
                  scan_id, project.name, project.root_target, tiers, max_workers)
+        # Registration-layer capture: every endpoint any collector creates is
+        # observed once in both modes. Started before discovery so the first
+        # route is not missed; closed in the outer finally, before the scan
+        # is marked finished. Priority-only backfill closes the highest-value
+        # gaps on projects that predate this rule.
+        from app import endpoint_capture
+        try:
+            capture = endpoint_capture.start(
+                project, scan_id, (ctx.get("session") if ctx else None),
+                lines=list(ctx["scope"]) if ctx else None)
+        except (OSError, ValueError) as exc:
+            # Evidence capture is an enhancement; it must never fail a scan.
+            capture = None
+            log.warning("registration capture disabled: %s", exc)
         failed: list[str] = []
         done_before = db.checkpoint_done(project.db_path, scan_id)
         if done_before:
@@ -795,11 +1048,26 @@ def _run_scan(
                     try:
                         with run_context(project, scan_id, ctx["scope"] if ctx else None,
                                          session=ctx.get("session") if ctx else None):
-                            return cname, fn(project, workdir, **kwargs)
+                            try:
+                                return cname, fn(project, workdir, **kwargs)
+                            except Exception as exc:
+                                # Logged INSIDE the context on purpose. The run
+                                # log handler filters every record by
+                                # run_context, so a traceback emitted after the
+                                # context exits is silently dropped and the
+                                # failure becomes invisible in
+                                # runs/<ts>/run.log. Measured 2026-10-26: three
+                                # scans reported "crawler failed" with no
+                                # reason at all, which cost a whole diagnosis
+                                # cycle (the real cause was a poisoned budget
+                                # store, not the crawler).
+                                log.exception("collector %s failed: %s", cname, exc)
+                                return cname, exc
                     finally:
                         collector_state.reset(token)
                 except Exception as exc:  # isolate collector plugin failures
-                    log.exception("collector %s failed: %s", cname, exc)
+                    log.exception("collector %s failed outside its context: %s",
+                                  cname, exc)
                     return cname, exc
 
             with concurrent.futures.ThreadPoolExecutor(
@@ -843,6 +1111,11 @@ def _run_scan(
                     log.info("collector %s: %d findings persisted",
                              cname, len(findings))
                     _emit(on_progress, cname, "finished", {"findings": len(findings), "status": status, "warnings": messages})
+        # Drain registration captures BEFORE matching, so every suggestion
+        # sees the evidence of every endpoint this scan registered.
+        if capture is not None:
+            capture.close()
+            capture = None
         # Playbook engine (hot-reload + suggest-only). Its failure must never
         # fail the scan — suggestions are advisory, recon data is the asset.
         _emit(on_progress, "playbook_engine", "started")
@@ -852,6 +1125,7 @@ def _run_scan(
             n_sugg += _bridge_redirect_params(project, scan_id, playbook_engine)
             n_sugg += _bridge_cors_and_hygiene(project, scan_id, playbook_engine)
             n_sugg += _bridge_upload_paths(project, scan_id, playbook_engine)
+            n_sugg += _bridge_form_inputs(project, scan_id, playbook_engine)
             log.info("playbook engine: %d suggestions for scan %d", n_sugg, scan_id)
         except (ImportError, OSError, ValueError) as exc:
             log.warning("playbook engine skipped for scan %d: %s", scan_id, exc)
@@ -882,6 +1156,8 @@ def _run_scan(
             log.error("could not mark scan failed: %s", e2)
         raise
     finally:
+        if capture is not None:
+            capture.close()
         root_logger.removeHandler(file_handler)
         file_handler.close()
 

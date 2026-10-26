@@ -40,6 +40,41 @@ RUN_DEADLINE = 300.0  # seconds max for the whole collector — bounded scans
 SLEEP = 0.1
 CANARY = "UdjatProbe9371"
 
+# Probing is parallel only as far as the TARGET allows. PHP's default file
+# session handler serialises every request that carries the same session id, so
+# on an authenticated crawl 16 workers buy no throughput and cost the rest of
+# the scan its HTTP budget: measured on DVWA 2026-10-26, a 16-way flood left the
+# registration-capture worker unable to finish (35/59 endpoints pending when
+# matching started, 0 forms parsed). Four workers still parallelise an anonymous
+# target and stop starving the evidence pipeline.
+PROBE_WORKERS = 4
+
+# Static assets carry no parameters and cannot be mined; spending the first
+# MAX_ENDPOINTS slots on them is how DVWA's 17 vulnerability pages never got
+# probed at all (the crawl returns /README.*.md and /dvwa/css/* first).
+_STATIC_SUFFIXES = (
+    ".png", ".jpg", ".jpeg", ".gif", ".svg", ".webp", ".ico", ".bmp",
+    ".css", ".js", ".map", ".woff", ".woff2", ".ttf", ".eot", ".otf",
+    ".pdf", ".zip", ".gz", ".tar", ".rar", ".7z", ".md", ".txt", ".yml",
+    ".yaml", ".toml", ".ini", ".conf", ".log", ".csv", ".xls", ".xlsx",
+    ".doc", ".docx", ".ppt", ".pptx", ".mp4", ".mp3", ".webm",
+)
+
+
+def _probe_priority(path: str) -> int:
+    """Lower sorts first. Dynamic, parameter-bearing routes outrank assets."""
+    clean = (path or "/").split("?")[0].lower()
+    if clean.endswith(_STATIC_SUFFIXES):
+        return 3
+    if "?" in (path or ""):
+        return 0
+    if clean.endswith(("/", ".php", ".asp", ".aspx", ".jsp", ".jspx", ".do",
+                       ".action", ".cgi", ".pl", ".py", ".rb")):
+        return 0
+    # A bare segment like /admin or /api is still worth a probe, just later.
+    return 1
+
+
 
 def _param_names() -> list[str]:
     path = WORDLISTS_DIR / "params" / "params.txt"
@@ -120,7 +155,7 @@ def _miner(base: str, path: str, names: list[str], budget: list[int],
             return name
         return None
 
-    with concurrent.futures.ThreadPoolExecutor(max_workers=16) as pool:
+    with concurrent.futures.ThreadPoolExecutor(max_workers=PROBE_WORKERS) as pool:
         from contextvars import copy_context
         futures = [pool.submit(copy_context().run, one, name) for name in names]
         for future in futures:
@@ -146,6 +181,11 @@ def run(project: Project, workdir: Path) -> list[Finding]:
         by_host.setdefault(ep["hostname"], []).append(ep["path"])
     for h in hosts:
         by_host.setdefault(h, []).append("/")
+    # MAX_ENDPOINTS is a hard cut, so ORDER IS THE BUDGET. Sorting by probe
+    # priority first means the cut falls on assets instead of on the routes that
+    # can actually carry a parameter.
+    for h in by_host:
+        by_host[h] = sorted(dict.fromkeys(by_host[h]), key=_probe_priority)
 
     names = _param_names()
     findings: list[Finding] = []
