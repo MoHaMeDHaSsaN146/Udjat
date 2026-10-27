@@ -1,8 +1,8 @@
 {
   "level": "high",
-  "project": "dvwa6-high",
+  "project": "dvwa10-high",
   "scan_id": 1,
-  "seconds": 524,
+  "seconds": 510,
   "collectors": [
     "live_hosts",
     "tech_fingerprint",

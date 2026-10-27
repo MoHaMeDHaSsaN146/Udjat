@@ -1,6 +1,6 @@
 {
   "level": "medium",
-  "project": "dvwa6-medium",
+  "project": "dvwa10-medium",
   "scan_id": 1,
   "seconds": 512,
   "collectors": [

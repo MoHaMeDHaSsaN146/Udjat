@@ -329,6 +329,111 @@ class InputCandidateTests(unittest.TestCase):
         self.assertEqual(scan._input_candidates(self._row([token_form])), [])
 
 
+class LoginBridgeTests(ProjectCase):
+    """Option B: one login-throttle suggestion per LOGIN FORM, not per route.
+
+    A login form is a credential-identity slot plus a password slot. The rule
+    is deliberately narrower than "any password field", and the suggestion is
+    deduped by the form's own identity (action + field set) because the same
+    form is served at every route that redirects to it.
+    """
+
+    def setUp(self):
+        super().setUp()
+        self.scan_id = db.create_scan(self.project.db_path)
+        self.host_id = db.upsert_host(self.project.db_path, "example.test",
+                                      "example.test", self.scan_id,
+                                      is_root=True)
+
+    def add(self, path, page):
+        eid = db.add_endpoint(self.project.db_path, self.host_id, path,
+                              self.scan_id, source="crawler",
+                              url=f"http://example.test{path}")
+        db.add_finding(self.project.db_path, self.scan_id, self.host_id, eid,
+                       "INFO", "endpoint", f"example.test{path}", "{}", None)
+        forms = inputs.parse_forms(page.encode(), f"http://example.test{path}")
+        db.replace_endpoint_inputs(self.project.db_path, eid,
+                                   {"anon": {"forms": forms}})
+        return eid
+
+    def suggestions(self):
+        out = []
+        for row in db.list_endpoint_inventory(self.project.db_path,
+                                              self.scan_id):
+            for match in row.get("matches") or ():
+                if match.get("playbook_id") == "login-throttle-probe":
+                    out.append((row.get("path"), match.get("result")))
+        return out
+
+    def bridge(self):
+        scan._bridge_form_inputs(self.project, self.scan_id, pe)
+        return self.suggestions()
+
+    LOGIN = ("<form method='post' action='/login'>"
+             "<input name='username'><input type='password' name='password'>"
+             "<input type='submit' name='Login'></form>")
+
+    def test_one_suggestion_per_form_however_many_routes_serve_it(self):
+        # /login, /login/ and both /profile routes all render action='/login'
+        # (measured on the non-DVWA PilotLab, 2026-10-27): four routes, one
+        # form, so one suggestion.
+        for path in ("/login", "/login/", "/profile", "/profile/email"):
+            self.add(path, self.LOGIN)
+        self.assertEqual(len(self.bridge()), 1, self.suggestions())
+
+    def test_two_different_login_forms_stay_two(self):
+        self.add("/login", self.LOGIN)
+        self.add("/admin", "<form method='post' action='/admin/login'>"
+                           "<input name='email'>"
+                           "<input type='password' name='pass'></form>")
+        self.assertEqual(len(self.bridge()), 2, self.suggestions())
+
+    def test_password_change_form_is_not_a_login_surface(self):
+        # DVWA's CSRF module is `password_new` + `password_conf`: a password
+        # change, not a login. A throttle probe there is a wrong playbook.
+        self.add("/vulnerabilities/csrf/",
+                 "<form method='post' action='/vulnerabilities/csrf/'>"
+                 "<input type='password' name='password_new'>"
+                 "<input type='password' name='password_conf'>"
+                 "<input type='submit' name='Change'></form>")
+        self.assertEqual(self.bridge(), [])
+
+    def test_a_token_only_password_form_is_not_a_login(self):
+        # `user_token` matches the identity pattern but is an anti-CSRF field;
+        # the token filter has to run first or every protected form reads as a
+        # login surface.
+        self.add("/protected",
+                 "<form method='post' action='/protected'>"
+                 "<input type='password' name='password'>"
+                 "<input type='hidden' name='user_token' value='x'></form>")
+        self.assertEqual(self.bridge(), [])
+
+    def test_account_recovery_form_is_not_a_login_surface(self):
+        # `username` + `new_password` is a credential CHANGE with an identity
+        # field, so the identity test alone lets it through. Measured on the
+        # stored corpus 2026-10-27: matrix-all-renamed
+        # /alt/191/account-recovery-reset and matrix-all195-exact
+        # /docs/account/reset were both queued as logins before this guard.
+        self.add("/alt/191/account-recovery-reset",
+                 "<form method='post' action='/alt/191/account-recovery-reset'>"
+                 "<input name='username'>"
+                 "<input type='password' name='new_password'>"
+                 "<input type='submit' name='Reset'></form>")
+        self.assertEqual(self.bridge(), [])
+
+    def test_the_suggestion_names_the_identity_slot(self):
+        self.add("/login.php",
+                 "<form method='post' action='/login.php'>"
+                 "<input name='username'><input type='password' name='password'>"
+                 "<input type='hidden' name='user_token' value='x'></form>")
+        hits = self.bridge()
+        self.assertEqual(len(hits), 1, hits)
+        # The probe fills both slots; the parameter it is recorded against is
+        # the identity one, never the anti-CSRF token.
+        self.assertIn("username+password", hits[0][1])
+        self.assertNotIn("user_token", hits[0][1])
+
+
 class RequestTestGateTests(ProjectCase):
     def setUp(self):
         super().setUp()

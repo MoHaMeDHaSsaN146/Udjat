@@ -744,6 +744,30 @@ _DECLARED_CLASS_ROUTE_RE = re.compile(
     r"weak_id)(?:[_\-.]|/|$)", re.I)
 _MAX_INPUTS_PER_ENDPOINT = 6
 _MAX_INPUT_SUGGESTIONS = 120
+# A form field carrying an anti-CSRF secret. Its presence means the form
+# already has the defence a CSRF playbook describes, and its NAME must never
+# be read as an identity field: DVWA's protected login form carries
+# `user_token`, which matches "user" and would otherwise make every protected
+# form look like a login surface.
+_TOKEN_FIELD_RE = re.compile(
+    r"(?:^|_)(?:csrf|xsrf|token|nonce|authenticity)(?:$|_)|"
+    r"authenticity_token|requestverificationtoken", re.I)
+# The field a login form asks for besides the password. Broad on purpose: the
+# question is "is there a credential identity slot here", not its exact label
+# (`username`, `user`, `email`, `login`, `uname`).
+_IDENTITY_FIELD_RE = re.compile(
+    r"user|login|email|account|uname|uid|mail|name", re.I)
+# A password field whose NAME says new/confirm/reset belongs to a credential
+# CHANGE, not a login: `username` + `new_password` is an account-recovery
+# form, and a throttle probe there answers no question. Measured on the stored
+# corpus 2026-10-27: without this guard the rule fired on
+# matrix-all-renamed `/alt/191/account-recovery-reset` and
+# matrix-all195-exact `/docs/account/reset`, both `username` + `new_password`.
+# With it, exactly those 4 fires (2 labs x exact/renamed) disappear and all 87
+# other fires — every real login page — stay. DVWA is unaffected: its login
+# and brute forms carry one password field named `password`.
+_CHANGE_PASSWORD_RE = re.compile(
+    r"new|conf|confirm|repeat|again|reset|retype", re.I)
 
 
 def _input_candidates(row: dict) -> list[dict]:
@@ -870,6 +894,56 @@ def _input_playbook(name: str, field_type: str) -> str | None:
     return None
 
 
+def _login_forms(row: dict) -> list[dict]:
+    """Forms that are LOGIN surfaces: an identity field plus a password field.
+
+    Deliberately not "any form with a password". DVWA's CSRF module is
+    `password_new` + `password_conf` — a password CHANGE — and queueing a
+    throttle probe there would be a wrong playbook. Requiring an identity
+    field is what separates the two, and the token filter has to run first or
+    the protected form's `user_token` reads as an identity.
+
+    Each returned form carries `identity` = (action, field set): the form's own
+    name. One login form is served at every route that redirects to it —
+    /login, /login/ and both /profile routes all render action='/login' — so
+    deduping by route produced four identical suggestions on one host (measured
+    on the non-DVWA PilotLab, 2026-10-27). Deduping by form identity collapses
+    them to one without losing a second, genuinely different login form.
+    """
+    out: list[dict] = []
+    for form in row.get("forms") or ():
+        fields = form.get("fields") or ()
+        types = {str(f.get("type") or "text").lower() for f in fields}
+        if "password" not in types:
+            continue
+        # A "new"/"confirm"/"reset" password field means this is a credential
+        # CHANGE form. It can still carry an identity field (`username` +
+        # `new_password` on an account-recovery page), so the identity test
+        # alone is not enough to keep it out.
+        if any(_CHANGE_PASSWORD_RE.search(str(f.get("name") or ""))
+               for f in fields
+               if str(f.get("type") or "").lower() == "password"):
+            continue
+        names = [str(f.get("name") or "") for f in fields if f.get("name")]
+        identity = [n for n in names
+                    if _IDENTITY_FIELD_RE.search(n)
+                    and not _TOKEN_FIELD_RE.search(n)]
+        if not identity:
+            continue
+        action = (form.get("action") or form.get("action_path")
+                  or row.get("path") or "/")
+        out.append({
+            "identity": (action, frozenset(n.lower() for n in names)),
+            "action": action,
+            "action_path": form.get("action_path") or row.get("path") or "/",
+            "method": (form.get("method") or "get").lower(),
+            "field": identity[0],
+            "names": names,
+            "post_fields": tuple(inputs.post_fields(form)),
+        })
+    return out
+
+
 def _bridge_form_inputs(project, scan_id: int, playbook_engine) -> int:
     """Queue behavioural probes for observed forms/params (suggestion only).
 
@@ -887,6 +961,9 @@ def _bridge_form_inputs(project, scan_id: int, playbook_engine) -> int:
     # exists once per resolved service, and four identical lfi suggestions are
     # noise, not four findings.
     queued: set[tuple[str, str, str]] = set()
+    # Login suggestions are deduped by FORM identity (action + field set), not
+    # by route: the same form is served at every route that redirects to it.
+    login_queued: set[tuple] = set()
     for row in rows:
         if n >= _MAX_INPUT_SUGGESTIONS:
             break
@@ -948,6 +1025,54 @@ def _bridge_form_inputs(project, scan_id: int, playbook_engine) -> int:
                           endpoint_id, param, exc)
             if n >= _MAX_INPUT_SUGGESTIONS:
                 break
+        # Login surfaces are a FORM-level question, not a field-level one: the
+        # probe fills both credential slots, so it is queued once per form and
+        # the parameter it is recorded against is the identity slot.
+        for login in _login_forms(row):
+            if n >= _MAX_INPUT_SUGGESTIONS:
+                break
+            login_key = (hostname,) + login["identity"]
+            if login_key in login_queued:
+                continue
+            if playbook_engine._deduped(project, hostname,
+                                        "login-throttle-probe", service_id):
+                continue
+            login_queued.add(login_key)
+            action = login["action"] or (row.get("origin", "") +
+                                         (row.get("path") or "/"))
+            action = urllib.parse.urldefrag(action)[0]
+            path = login["action_path"] or row.get("path") or "/"
+            param = login["field"]
+            raw = {
+                "host": hostname,
+                "path": path,
+                "param": param,
+                "url": action,
+                "source": "endpoint_inventory",
+                "endpoint_id": endpoint_id,
+                "field_type": "password",
+                "form_method": login["method"],
+                "login_form": True,
+                "form_fields": login["names"],
+            }
+            if login["post_fields"]:
+                raw["post_fields"] = list(login["post_fields"])
+            try:
+                login_finding = db.add_finding(
+                    project.db_path, scan_id, row["host_id"], endpoint_id,
+                    "INFO", "discovered_param",
+                    f"{hostname}{path} ? {param}", json.dumps(raw),
+                    service_id)
+                db.add_match(
+                    project.db_path, login_finding, "login-throttle-probe",
+                    status="suggested",
+                    result=(f"[scan {scan_id}] form/param bridge: login form "
+                            f"({param}+password, {login['method'].upper()}) "
+                            f"on {path}"))
+                n += 1
+            except (OSError, ValueError) as exc:
+                log.error("form/param bridge failed for login form %s: %s",
+                          endpoint_id, exc)
     log.info("form/param bridge: %d suggestion(s)", n)
     return n
 

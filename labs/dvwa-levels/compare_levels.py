@@ -63,13 +63,15 @@ def collect(project: str) -> dict:
                     or (m["value"] or "").split("?")[0].startswith(prefix)):
                 if m["pb"] not in pbs:
                     pbs.append(m["pb"])
-        rank = next((i + 1 for i, p in enumerate(pbs) if p in EXPECT[module]), None)
+        rank = (next((i + 1 for i, p in enumerate(pbs) if p in EXPECT[module]),
+                      None) if EXPECT[module] else None)
         mods[module] = {
             "endpoints": len(eps),
             "params": sorted({r["name"] for r in params
                               if str(r["path"]).startswith(prefix)}),
             "playbooks": pbs,
             "rank": rank,
+            "scored": bool(EXPECT[module]),
             "hit": rank is not None,
         }
     return {"scan": scan["id"], "captures": caps, "forms": n_forms,
@@ -122,7 +124,11 @@ def main() -> int:
                 cells.append("ABSENT".ljust(12))
                 continue
             present_any = True
-            if m["hit"]:
+            if not m["scored"]:
+                # No playbook in the library answers this class: reported, but
+                # excluded from the denominator (see analyze.UNSCORED).
+                cells.append("n/a".ljust(12))
+            elif m["hit"]:
                 cells.append(f"OK{m['rank']}".ljust(12))
                 tally[lv]["hit"] += 1
             elif m["playbooks"]:
@@ -141,7 +147,7 @@ def main() -> int:
         emit(f"  {module:14s} " + " ".join(cells) + "  " + verdict)
 
     emit()
-    emit("## Totals (absent modules excluded from the denominator)")
+    emit("## Totals (absent and unscored modules excluded from the denominator)")
     for lv in a.levels:
         t = tally[lv]
         denom = t["hit"] + t["miss"]

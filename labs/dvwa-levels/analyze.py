@@ -27,7 +27,21 @@ EXPECT = {
              "opencode4-csrf-token-missing", "opencode4-csrf-token-invalid"],
     "fi": ["lfi-traversal-probe", "lfi-canary-probe"],
     "upload": ["file-upload-probe"],
-    "captcha": ["otp-rate-limit-check", "login-throttle-probe"],
+    # BENCHMARK CORRECTION 2026-10-27 — this module has no playbook to match.
+    # `grep -il captcha playbooks/ playbooks_drafts/` returns nothing, so the
+    # library cannot express a captcha bypass at all. The previous entry
+    # (`otp-rate-limit-check` plus `login-throttle-probe`) scored the module
+    # against classes that describe other things: the first is a 2FA/OTP entry
+    # playbook ("a 2FA/OTP entry step is observed"), the second is credential
+    # rate limiting. DVWA's module is a CAPTCHA-BYPASS exercise, so a hit from
+    # either would have been a false positive counted as a win.
+    #
+    # The module is now UNSCORED rather than permanently impossible. This is a
+    # correction to the BENCHMARK, not a detection gain in the tool: it changes
+    # what is being measured, never what the tool found. It must never be
+    # reported as an improvement, and the 17-module denominator is still
+    # printed next to the scored one for anyone comparing with older reports.
+    "captcha": [],
     "sqli": ["sqlmap-injection-probe"],
     "sqli_blind": ["sqlmap-injection-probe"],
     "weak_id": ["weak-session-id-probe"],
@@ -39,6 +53,15 @@ EXPECT = {
     "authbypass": ["authorization-matrix", "role-page-access-probe"],
     "open_redirect": ["open-redirect-probe", "opencode3-open-redirect"],
     "cryptography": ["encoding-oracle-probe"],
+}
+
+# Modules the library cannot answer yet: `EXPECT` is empty, so no playbook can
+# ever hit them. They are excluded from the denominator and reported as `n/a`,
+# because scoring them turns a missing capability into a permanent miss and
+# makes the percentage depend on how many unanswerable questions the target
+# happens to contain. Each entry must name the missing capability.
+UNSCORED = {
+    "captcha": "no captcha-bypass playbook exists in the library (open item)",
 }
 
 MODULE_PATH = {
@@ -115,22 +138,36 @@ def main() -> int:
             if m["pb"] not in pbs:
                 pbs.append(m["pb"])
         expect = EXPECT[module]
-        rank = next((i + 1 for i, p in enumerate(pbs) if p in expect), None)
+        scored = bool(expect)
+        rank = (next((i + 1 for i, p in enumerate(pbs) if p in expect), None)
+                if scored else None)
         result[module] = {
             "n_endpoints": len(eps),
             "params": mod_params,
             "playbooks": pbs,
             "expect_rank": rank,
+            "scored": scored,
             "hit": rank is not None,
         }
-        flag = f"OK rank{rank}" if rank else ("--" if pbs else "none")
+        if not scored:
+            flag = "n/a"
+        else:
+            flag = f"OK rank{rank}" if rank else ("--" if pbs else "none")
         print(f"  {module:14s} eps={len(eps):2d} params={','.join(mod_params) or '-':22s} "
               f"{flag:10s} {','.join(pbs[:3]) or '-'}")
 
     if a.json:
         Path(a.json).write_text(json.dumps(result, indent=2), encoding="utf-8")
-    hit = sum(1 for v in result.values() if v["hit"])
-    print(f"  HIT: {hit}/{len(result)} modules carry the expected playbook")
+    scored_modules = [m for m, v in result.items() if v["scored"]]
+    hit = sum(1 for m in scored_modules if result[m]["hit"])
+    print(f"  HIT: {hit}/{len(scored_modules)} scored modules carry the "
+          f"expected playbook")
+    if len(scored_modules) != len(result):
+        for module in result:
+            if not result[module]["scored"]:
+                print(f"  UNSCORED {module}: {UNSCORED.get(module, 'no expectation')}")
+        print(f"  HIT (all {len(result)} modules, unscored counted as a miss): "
+              f"{hit}/{len(result)}")
     return 0
 
 
