@@ -728,6 +728,20 @@ _CMD_INPUTS = frozenset({"cmd", "command", "exec", "ping", "host", "ip",
 _ID_SHAPED_RE = re.compile(r"[a-z0-9](?:Id|ID|_id)$")
 _FORM_INPUT_TYPES = frozenset({"text", "search", "textarea", "select",
                                "url", "email", "tel", "number", "query"})
+# A route that NAMES a vulnerability class ("/vulnerabilities/xss_r/",
+# "/sqli/", "/brute/", "/fi/"). On such a page an ordinary field name is
+# mechanism evidence rather than a label: the page exists to be that exercise,
+# and its input is the only thing the exercise can act on. Deliberately narrow
+# -- it keys on the page DECLARING its class, not on the field being
+# interesting by itself, so an ordinary /search or /contact form is untouched.
+# Measured 2026-10-27: matches 11 of DVWA's 16 module routes and none of
+# `/`, `/login.php`, `/search`, `/contact`, `/account/profile`,
+# `/post/42/comment`, `/api/v1/users`, `/newsletter`, `/index.php`, `/about`,
+# `/assets/app.js`.
+_DECLARED_CLASS_ROUTE_RE = re.compile(
+    r"(?:^|/)(?:xss|sqli|blind|brute|fi|lfi|rfi|upload|csrf|redirect|exec|"
+    r"cmd|inject|injection|traversal|ssrf|xxe|deserial|include|authbypass|"
+    r"weak_id)(?:[_\-.]|/|$)", re.I)
 _MAX_INPUTS_PER_ENDPOINT = 6
 _MAX_INPUT_SUGGESTIONS = 120
 
@@ -750,6 +764,9 @@ def _input_candidates(row: dict) -> list[dict]:
             if str(_field.get("type") or "text").lower() not in _skipped_types:
                 n_inputs += 1
     lone_lookup = n_inputs == 1
+    # The page declares its class in the route: generic field names are then
+    # mechanism evidence, because the exercise can only act on its input.
+    declared = bool(_DECLARED_CLASS_ROUTE_RE.search(row.get("path") or ""))
 
     def add(name: str, field_type: str, action: str, method: str,
             action_path: str, post_body: tuple[str, ...] = ()) -> None:
@@ -771,6 +788,7 @@ def _input_candidates(row: dict) -> list[dict]:
         # label, so the generic rule keeps applying there.
         if (low in GENERIC_FORM_NAMES and low not in STRONG_FORM_PARAMS
                 and field_type != "file"
+                and not declared
                 and not (lone_lookup and (low in ("id", "ids")
                                           or _ID_SHAPED_RE.search(name)))):
             return
@@ -803,7 +821,11 @@ def _input_candidates(row: dict) -> list[dict]:
                 continue
             # A <select> is a fixed choice list, not a text sink; DVWA's
             # security-level and language selectors are not XSS parameters.
-            if field_type == "select":
+            # On a page that declares its class it IS the sink, though: DOM
+            # XSS exposes exactly one `<select name="default">` and nothing
+            # else, so the blanket skip made that module invisible at every
+            # security level (measured 2026-10-27).
+            if field_type == "select" and not declared:
                 continue
             if auth_form and field_type in ("text", "email", "tel"):
                 continue

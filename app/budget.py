@@ -103,24 +103,73 @@ class Budget:
             # re-derivable and abandoned permits fail closed by design.
             log.warning("budget store unusable (%s); starting a fresh one", exc)
             stamp = time.strftime("%Y%m%d-%H%M%S")
+            freed = self._quarantine(stamp)
+            if freed:
+                for suffix in ("-journal", "-wal", "-shm"):
+                    sidecar = Path(str(self.path) + suffix)
+                    try:
+                        if sidecar.exists():
+                            # Renamed, never unlinked: a delete here can be
+                            # refused by the host's delete guard, which then
+                            # leaves the sidecar in place and the store
+                            # unusable again (measured 2026-10-26: the guard
+                            # failed closed and the next two scans crawled
+                            # nothing).
+                            sidecar.rename(sidecar.with_name(
+                                f"{sidecar.name}.orphan-{stamp}"))
+                    except OSError as sidecar_exc:
+                        log.warning("could not move budget sidecar %s aside: %s",
+                                    sidecar, sidecar_exc)
+            else:
+                # The corrupt file could not be moved (another handle is open
+                # on it, or the delete guard refused the rename). Re-opening
+                # it would fail exactly as before, so this instance switches
+                # to a fresh store instead. The unusable file is left exactly
+                # where it is for the operator to inspect -- nothing is
+                # deleted, and the scan still gets rate limiting.
+                self.path = Path(str(self.path) + f".recovered-{stamp}")
+                log.warning("continuing on a fresh budget store: %s", self.path)
             try:
-                self.path.rename(Path(str(self.path) + f".corrupt-{stamp}"))
-            except OSError:
-                pass
-            for suffix in ("-journal", "-wal", "-shm"):
-                sidecar = Path(str(self.path) + suffix)
-                try:
-                    if sidecar.exists():
-                        # Renamed, never unlinked: a delete here can be refused
-                        # by the host's delete guard, which then leaves the
-                        # sidecar in place and the store unusable again
-                        # (measured 2026-10-26: the guard failed closed and the
-                        # next two scans crawled nothing).
-                        sidecar.rename(sidecar.with_name(
-                            f"{sidecar.name}.orphan-{stamp}"))
-                except OSError:
-                    pass
-            self._init_schema()
+                self._init_schema()
+            except sqlite3.DatabaseError:
+                # Same exception type as before, so existing callers keep
+                # working; the log is what was missing, not the raise.
+                log.error("budget store still unusable at %s after recovery; "
+                          "rate limiting is unavailable for this run", self.path)
+                raise
+
+    def _quarantine(self, stamp: str) -> bool:
+        """Move the unusable store aside. True when the path is free again.
+
+        The rename used to be wrapped in ``except OSError: pass``. That was the
+        wrong shape: when the move failed, ``_init_schema()`` retried the SAME
+        corrupt file, raised ``sqlite3.DatabaseError`` a second time, and that
+        one escaped from ``Budget.__init__`` -- which runs inside
+        ``budget_http.do_open``, i.e. on the live request path. The operator
+        saw a database error with no hint that a failed rename caused it.
+
+        Three bounded attempts (0.2/0.4/0.6 s via the injected clock, so tests
+        never really sleep) cover the transient case: on Windows the move is
+        refused while another process still holds a handle, and that window is
+        short. If all three fail the caller is told so explicitly and switches
+        stores instead of pretending the file was moved.
+        """
+        target = Path(str(self.path) + f".corrupt-{stamp}")
+        last: OSError | None = None
+        for attempt in range(3):
+            try:
+                self.path.rename(target)
+                return True
+            except FileNotFoundError:
+                # Nothing there to move: the path is already free.
+                return True
+            except OSError as exc:
+                last = exc
+                if attempt < 2:
+                    self.sleep(0.2 * (attempt + 1))
+        log.error("could not quarantine unusable budget store %s -> %s: %s",
+                  self.path, target, last)
+        return False
 
     def _init_schema(self) -> None:
         with closing(self.connect()) as con:
