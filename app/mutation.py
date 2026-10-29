@@ -1,0 +1,166 @@
+"""The one gate every state-changing request has to pass.
+
+A scanner that can POST is a scanner that can delete a row, create an order or
+change a password.  The default here is **deny**: ``checks._http`` refuses any
+method outside GET/HEAD/OPTIONS unless the operator has explicitly opened the
+door for this run *and* named the host it applies to.
+
+Opening the door
+----------------
+``UDJAT_MUTATION_POLICY``
+    ``deny`` (default) — refuse every non-safe method.
+    ``ask``  — print the exact request and wait for ``yes`` on a terminal.
+               Without a TTY this behaves like ``deny``: an unattended scan can
+               never approve its own mutation.
+    ``allow`` — approve, but only when ``UDJAT_MUTATION_SCOPE`` names the
+               request's host.  A policy without a scope is a configuration
+               error, not an open door.
+
+Every decision — allowed, refused or unanswered — is appended to
+``UDJAT_MUTATION_LOG`` (default ``data/mutations.jsonl``) with the method, the
+URL, the reason the caller gave and a body length/hash.  The body itself is
+never written: a subscription test carries an address and a login test carries
+a password.
+
+This module deliberately does no network I/O and imports nothing from the scan
+engine, so ``checks`` can depend on it without a cycle.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import logging
+import os
+import sys
+import threading
+from datetime import datetime, timezone
+from pathlib import Path
+
+log = logging.getLogger(__name__)
+
+SAFE_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
+POLICY_ENV = "UDJAT_MUTATION_POLICY"
+SCOPE_ENV = "UDJAT_MUTATION_SCOPE"
+AUDIT_ENV = "UDJAT_MUTATION_LOG"
+DEFAULT_AUDIT = Path("data") / "mutations.jsonl"
+POLICIES = ("deny", "ask", "allow")
+
+_lock = threading.Lock()
+
+
+def policy() -> str:
+    value = os.environ.get(POLICY_ENV, "deny").strip().lower() or "deny"
+    if value not in POLICIES:
+        log.warning("unknown %s=%r; treating as deny", POLICY_ENV, value)
+        return "deny"
+    return value
+
+
+def scope() -> str:
+    return os.environ.get(SCOPE_ENV, "").strip().lower()
+
+
+def audit_path() -> Path:
+    raw = os.environ.get(AUDIT_ENV, "").strip()
+    return Path(raw) if raw else DEFAULT_AUDIT
+
+
+def _host_of(url: str) -> str:
+    from urllib.parse import urlsplit
+
+    try:
+        return (urlsplit(url).hostname or "").lower()
+    except ValueError:
+        return ""
+
+
+def describe(method: str, url: str, body: bytes | None, reason: str) -> str:
+    body = body or b""
+    lines = [
+        "==== MUTATION CONFIRMATION ====",
+        f"{method.upper()} {url}",
+        f"reason: {reason or '(none given)'}",
+        f"body: {len(body)} bytes",
+    ]
+    return "\n".join(lines)
+
+
+def _audit(record: dict) -> None:
+    path = audit_path()
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with _lock, path.open("a", encoding="utf-8") as fh:
+            fh.write(json.dumps(record, ensure_ascii=False) + "\n")
+    except OSError as exc:  # an unwritable log must not become an approval
+        log.warning("mutation audit log unavailable: %s", exc)
+
+
+def confirm(method: str, url: str, body: bytes | None = None,
+            reason: str = "", *, prompt=None) -> bool:
+    """Decide one non-safe request, and record the decision either way."""
+    body = body or b""
+    method = method.upper()
+    host = _host_of(url)
+    record = {
+        "at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "method": method,
+        "url": url,
+        "host": host,
+        "reason": reason,
+        "body_len": len(body),
+        "body_sha256": hashlib.sha256(body).hexdigest()[:16] if body else "",
+        "policy": policy(),
+        "scope": scope(),
+    }
+    if method in SAFE_METHODS:
+        record["decision"] = "safe-method"
+        _audit(record)
+        return True
+
+    choice = policy()
+    approved = False
+    why = ""
+    if choice == "allow":
+        if not scope():
+            why = f"{SCOPE_ENV} is empty: allow policy without a scope is refused"
+        elif host != scope() and not host.endswith("." + scope()):
+            why = f"host {host!r} is outside {SCOPE_ENV}={scope()!r}"
+        else:
+            approved = True
+            why = "operator opened allow policy for this host"
+    elif choice == "ask":
+        print(describe(method, url, body, reason), file=sys.stderr)
+        ask = prompt or _read_tty
+        answer = ask("type 'yes' to send this request: ")
+        approved = (answer or "").strip().lower() == "yes"
+        why = "operator answered on the terminal" if approved else "no approval"
+    else:
+        why = f"policy {choice!r} refuses non-safe methods"
+
+    record["decision"] = "allowed" if approved else "refused"
+    record["why"] = why
+    _audit(record)
+    if approved:
+        print(describe(method, url, body, reason), file=sys.stderr)
+        log.warning("mutation allowed: %s %s (%s)", method, url, reason)
+    else:
+        log.warning("mutation refused: %s %s — %s", method, url, why)
+    return approved
+
+
+def _read_tty(prompt_text: str) -> str:
+    if not sys.stdin or not sys.stdin.isatty():
+        return ""
+    try:
+        return input(prompt_text)
+    except (EOFError, KeyboardInterrupt):
+        return ""
+
+
+def permit(method: str, url: str, body: bytes | None = None,
+           reason: str = "") -> bool:
+    """True for a safe method, otherwise the gate's decision."""
+    if method.upper() in SAFE_METHODS:
+        return True
+    return confirm(method, url, body, reason)

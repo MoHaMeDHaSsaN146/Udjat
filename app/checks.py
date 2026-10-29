@@ -248,8 +248,14 @@ def _http(
     timeout: int = REQ_TIMEOUT,
     follow_redirects: bool = True,
     capture: list[HTTPExchange] | None = None,
+    reason: str = "",
 ) -> tuple[int, dict[str, str], str]:
     """One raw HTTP request. Returns (status, lowercased headers, body head).
+
+    A non-safe method passes through ``app.mutation`` first.  The default policy
+    refuses it, so an ordinary scan cannot change state on a live target; a
+    verification that genuinely needs one POST must be run with that gate
+    opened for the named host (and the reason shows up in the audit log).
 
     Raises OSError / ValueError / TimeoutError on network failure.
     HTTP error statuses (401, 404, ...) do NOT raise — they are evidence.
@@ -259,6 +265,11 @@ def _http(
     completed exchange is appended as a request_line/response_excerpt pair
     (credential-masked). No global or thread-local state.
     """
+    from app import mutation
+    if not mutation.permit(method, url, body, reason):
+        raise PermissionError(
+            f"mutation refused by the gate: {method.upper()} {url} "
+            f"(policy {mutation.policy()!r})")
     req = urllib.request.Request(
         url, data=body, method=method.upper(),
         headers={"User-Agent": UA, **(headers or {})},
