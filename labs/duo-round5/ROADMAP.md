@@ -4,7 +4,7 @@
 > اترفضت بتتكتب هنا بسببها، عشان محدش يقترحها تاني من غير ما يعرف إنها
 > اترفضت ليه. المسح من غير سبب أسوأ من عدم التسجيل.
 
-**آخر تحديث:** 2026-10-28 (جولة 7)
+**آخر تحديث:** 2026-10-30 (جولة testaspnet — G-12..G-19)
 
 ---
 
@@ -289,3 +289,111 @@ TF-9/10/11 القديمة. كل واحدة فيها: المشكلة، الدلي
 (88 مسار Swagger، منهم spec واحد). tech/js فضلوا 0 على البيئتين — للأسباب فوق،
 مش لغياب الأدوات. بعد إصلاح G-9، قائمة r3 بقت **16 اقتراح** (−4 منتجات غلط،
 صفر إضافات) — راجع `labs/real-world/tf-r1/G9-BANNER-FP-FIX.md`.
+
+### تحديث 2026-10-30 — جولة testaspnet.vulnweb.com (G-12)
+
+**الهدف:** `http://testaspnet.vulnweb.com` — IIS 8.5 / ASP.NET 2.0.50727.
+**القياس:** Windows r1 (2 tech / 4 suggestions) → scan 2 (44 endpoint / 130 findings /
+15 matches) → r3 (31 endpoint / 10 matches) → Kali r1 (**43 endpoint / 55 findings /
+15 matches**). كلها `partial` بسبب `httpx` block و`endpoint_capture` 600s.
+
+#### G-12 — Microsoft banner/product collision (P1، مفتوح)
+
+- **المشكلة:** نفس عائلة **G-9** لكن عند Microsoft. الماتشر بيقرأ
+  `Microsoft-IIS/8.5` أو `ASP.NET` كدليل على منتجات/ملفات تانية (IIS shortname،
+  `web.config`، ASP.NET MVC) من غير دليل على الـartifact نفسه.
+- **الأدلة (كلها read-only، على target حي):**
+  1. **`iis-shortname-enum`** اتقترح مرتين من البانر لوحده. التنفيذ طلع
+     `inconclusive` (baseline 404، `/a*~1*/.aspx` 404، `/zzz*~1*/.aspx` 400)،
+     و8 مسارات يدوية (`readne~1.aspx` … `default~1.aspx`) كلها **404** زي
+     missing baseline. **صفر دليل shortname.**
+  2. **`broad-web-config-served`** اتقترح من `iis` فقط؛ `GET /web.config` =
+     **404** (500-byte HTML error)، مش IIS configuration document.
+  3. **`opencode4-x-aspnetmvc-version-disclosure`** اتقترح من `ASP.NET`؛
+     `X-AspNetMvc-Version` **غائب** من `/`, `/login.aspx`, `/ReadNews.aspx`.
+  4. **`opencode4-x-aspnet-version-disclosure`** صحيح موضوعيًا (`X-AspNet-Version:
+     2.0.50727` موجود)، لكن `tech_fingerprint` ما سجّلش الـheader: بيسجّل
+     `Server` + `X-Powered-By` بس. يعني الماتش جه من `ASP.NET`، مش من
+     الـversion header نفسه.
+- **الإصلاح العام المقترح:** توسيع `_tech_products` / `_tech_product_conflict`
+  لعائلة Microsoft: `microsoft-iis`/`iis` → `iis`، `asp.net` → `aspnet`،
+  `asp.net mvc` → `aspnetmvc`، مع شرط artifact صريح لكل draft منتج-محدد
+  (`web.config` body فيه `<configuration>` + `<system.web>`، shortname
+  differential، header موجود). الـbanner لوحده يفضل يولّد **generic lead**
+  واحد فقط (“Microsoft server banner — verify version”)، مش 4 منتجات.
+  وكمان تسجيل `X-AspNet-Version`/`X-AspNetMvc-Version` كـtech findings عشان
+  الـevidence يبقى كامل.
+- **معيار القبول:** بانر `Microsoft-IIS/8.5` لوحده → **صفر** `iis-shortname`،
+  `broad-web-config-served`، `aspnetmvc`؛ `/web.config` 200 + `<configuration>`
+  → `broad-web-config-served` فقط؛ `X-AspNet-Version` موجود →
+  `opencode4-x-aspnet-version-disclosure` فقط؛ `X-AspNetMvc-Version` غائب →
+  صفر MVC. اختبارات fixtures محلية، صفر أسماء targets في الكود.
+- **القرار:** **مش هتتصلح في الجولة دي** (بقرار الـlead). تتنفّذ بعد ما يتقرر
+  تعميم G-9 على Microsoft.
+
+#### G-13 — `id` على endpoint فيه أكتر من input (P0، false negative)
+
+- **المشكلة:** `id` داخل `_SQLI_INPUTS`، لكن `scan._input_candidates.add()`
+  بيرفضه لأنه داخل `GENERIC_FORM_NAMES` وأكتر من input في الـendpoint
+  (`lone_lookup=False`). النتيجة: `_input_playbook` ما بتوصلش لـ`id` أصلًا.
+- **الدليل:** `GET /ReadNews.aspx?id=0&NewsAd=ads/def.html` — 3 دورات،
+  `0 AND 2=2` = 22,848 بايت، `0 AND 2=3` = **13,444** بايت (المحتوى اختفى)؛
+  ونفس الشيء على `/Comments.aspx?id=0` (16,843 → **13,310**). SQLi مؤكد،
+  والأداة **صفر sqlmap** على `id` في المحاولات 2/3/4.
+- **الإصلاح العام:** `id`/`*Id` يفضل candidate حتى لو الـendpoint فيه inputs
+  تانية (record selector)، مع استثناء واضح للأسماء generic التانية
+  (`name`, `message` …). اختبار: page فيها `id`+`NewsAd` → sqlmap واحد؛
+  page فيها `name`+`message` → صفر.
+- **القرار:** **مفتوح** — يحتاج موافقة قبل تعديل `app/scan.py` لأنه بيغيّر
+  سلوك كل targets.
+
+#### G-14 — HTML entity double-decode في الـcrawl (P1)
+
+- **الدليل:** endpoints/`discovered_param` فيها `amp;NewsAd` و`amp;amp;NewsAd`،
+  وsuggestions dalfox مكررة على نفس الـparam. السبب: `&amp;` في الـHTML
+  بيتسجّل كـ`amp;` بدل ما يتحول لـ`&` مرة واحدة قبل `parse_qsl`.
+- **الإصلاح:** `html.unescape` مرة واحدة قبل urljoin/parse + dedupe على
+  (path، query). اختبار: `href="x?a=1&amp;b=2"` → endpoint واحد بـ`a`,`b`.
+
+#### G-15 — `param_discovery` dictionary noise + deadline (P1)
+
+- **الدليل:** 81 `discovered_param` على `/` فقط (`1`, `11`, `2`,
+  `3DSecureStatus` …)؛ ~17 دقيقة؛ `RUN_DEADLINE=300` مش متطبق جوه الـminer؛
+  مفيش probe على `ReadNews/Comments` رغم إنهم موجودين في الـcrawl.
+- **الإصلاح:** deadline check داخل حلقة الـminer، واكتشاف على الـendpoints
+  ذات الـparams المعروفة قبل dictionary root، وحد أقصى للـcandidates.
+
+#### G-16 — `robots` suggestion content-blind (P1)
+
+- **الدليل:** `robots.txt` = `User-agent: *` فقط (13 bytes)، مفيش Disallow،
+  وبرضه `robots-sensitive-path-disclosure-scan` اتقترح بمجرد وجود الملف.
+  الـplaybook نفسه بيشترط Disallow فيه sensitive token (admin/backup/…).
+- **الإصلاح:** الماتشر يقرأ محتوى `robots.txt` ويتطلب تطابق الـverification،
+  مش وجود الملف.
+
+#### G-17 — غياب XFO/CSP مش finding (P1، false negative)
+
+- **الدليل:** `login.aspx` بدون `X-Frame-Options` ولا `Content-Security-Policy`،
+  والـiframe من `example.com` اتحمّل كامل (Playwright) → clickjacking مؤكد.
+  الأداة ما اقترحتش `clickjacking-frame-protection-missing` لأن مفيش finding
+  لتسجيل غياب الـheaders.
+- **الإصلاح:** collector/header-check صغير يسجّل غياب XFO/CSP كـfinding
+  (INFO/CONFIG) مع نفس قاعدة الـevidence، ويغذي الـplaybook.
+
+#### G-18 — `tech_fingerprint` header whitelist (P2)
+
+- **الدليل:** `X-AspNet-Version: 2.0.50727` موجود على كل الصفحات، لكن الـtech
+  findings فيها `Server` و`X-Powered-By` فقط. الـversion disclosure اتقترح
+  من `ASP.NET` العام، مش من الـheader.
+- **الإصلاح:** إضافة `x-aspnet-version` و`x-aspnetmvc-version` (وأمثالها) إلى
+  الـheader capture، مع dedupe.
+
+#### G-19 — registration form اتصنّف login (P1)
+
+- **الدليل:** `/Signup.aspx` فيه `tbUsername` + `tbPassword` + `btnSignup`،
+  والـbridge اقترح `login-throttle-probe` عليه. ده **registration** مش login.
+- **الإصلاح:** استثناء أسماء/buttons (`signup`, `register`, `create`) من
+  `_login_forms`، أو شرط وجود `login` في الـaction/button.
+
+**ترتيب الأولويات:** G-13 (SQLi false negative) → G-12 (Microsoft FPs) →
+G-17 (clickjacking miss) → G-14/G-16 (noise/FPs) → G-15/G-18/G-19.

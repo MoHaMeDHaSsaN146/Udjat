@@ -60,8 +60,25 @@ TCP:80/443 مش redirect أو 4xx/5xx. يعني الهدف نفسه مش بير�
 514 findings / 500 endpoints. ده **تاريخي** ومش دليل على إن الهدف شغال
 دلوقتي، ومش هيتستخدم كقياس حي.
 
+## تحديث — 5 فحوصات أثناء الجولة الكاملة على ASP.NET
+
+اتعملت فحوصات سريعة (مش scans) قبل المحاولات، وكلها رجعت نفس النتيجة:
+
+| # | testphp | testhtml5 | testaspnet |
+|---|---|---|---|
+| 1 (قبل المحاولة 1) | timeout | timeout | 200 |
+| 2 (recheck) | timeout | timeout | 200 |
+| 3 (قبل المحاولة 3) | timeout 12s | timeout 12s | 200 · 0.66s |
+| 4 (recheck) | timeout | timeout | 200 |
+| 5 (قبل المحاولة 5) | timeout 12s | timeout 12s | 200 |
+
+الهدفان الفاشلان فضلوا على نفس الـIP (`44.228.249.3`) والفشل عند TCP.
+مفيش scan اتبدأ عليهم، وأرشيف `testphp` فضل مرجع تاريخي فقط.
+
 ## الحالة
 
-- مفيش scan كامل اتشغّل على أي هدف.
+- `testaspnet` اتاخد بالجولة الكاملة (5 محاولات) — التقرير:
+  `labs/real-world/vw/REPORT-FINAL-ASPNET.md`.
+- `testphp` و`testhtml5` لسه غير متاحين؛ صفر scans عليهم.
 - مفيش mutation، مفيش OAST، مفيش تعديل في `app/` أو `playbooks/`.
-- `testaspnet` جاهز للجولة الكاملة لما تقرر.
+- `budget-aspnet.sqlite3` محلي ومش هيتعمله commit.

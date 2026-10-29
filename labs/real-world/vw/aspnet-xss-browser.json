@@ -1,0 +1,58 @@
+{
+  "control": {
+    "url": "http://testaspnet.vulnweb.com/ReadNews.aspx?id=0&NewsAd=ads/def.html",
+    "title": "ReadNews",
+    "dialogs": [],
+    "console": [],
+    "reqfail": [],
+    "frames": [
+      {
+        "url": "http://testaspnet.vulnweb.com/ReadNews.aspx?id=0&NewsAd=ads/def.html",
+        "name": ""
+      },
+      {
+        "url": "http://testaspnet.vulnweb.com/ads/def.html",
+        "name": "adsFrame"
+      }
+    ]
+  },
+  "js_alert": {
+    "url": "http://testaspnet.vulnweb.com/ReadNews.aspx?id=0&NewsAd=javascript:alert(1)",
+    "title": "ReadNews",
+    "dialogs": [
+      {
+        "type": "alert",
+        "message": "1"
+      }
+    ],
+    "console": [],
+    "reqfail": [],
+    "frames": [
+      {
+        "url": "http://testaspnet.vulnweb.com/ReadNews.aspx?id=0&NewsAd=javascript:alert(1)",
+        "name": ""
+      },
+      {
+        "url": "",
+        "name": ""
+      }
+    ]
+  },
+  "js_title": {
+    "url": "http://testaspnet.vulnweb.com/ReadNews.aspx?id=0&NewsAd=javascript:document.title%3D%27UDJATXSS%27",
+    "title": "ReadNews",
+    "dialogs": [],
+    "console": [],
+    "reqfail": [],
+    "frames": [
+      {
+        "url": "http://testaspnet.vulnweb.com/ReadNews.aspx?id=0&NewsAd=javascript:document.title%3D%27UDJATXSS%27",
+        "name": ""
+      },
+      {
+        "url": "",
+        "name": ""
+      }
+    ]
+  }
+}
