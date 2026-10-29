@@ -24,13 +24,32 @@ disclosure).
 المدخل بيقرأ أي ملف تحت جذر الـwebapp (مش برّه الجذر: `../../../../etc/passwd`
 بيرجع 500).
 
-## 2. Reflected XSS — **مؤكدان**
+## 2. Reflected XSS — **مؤكدان** (وتصحيح: `index.jsp` HTML injection فقط)
 
 | # | الطلب | الدليل |
 |---|---|---|
-| 1 | `GET /index.jsp?content=<b>udjat</b>` | `<p>Failed due to The requested resource (/static/<b>udjat</b>) is not available</p>` — الوسم **خام** جوه `<p>` |
-| 2 | `GET /util/serverStatusCheckService.jsp?HostName=<script>udjat</script>` | `Content-Type: text/html` · الجسم `{ "HostName": "<script>udjat</script>", "HostStatus": "OK" }` — السكربت **خام** |
-| 3 | `GET /search.jsp?query=udjat"<udjatcanary>` | القيمة رجعت خام في `<p>No results…` (اتأكدت في المحاولة 3) |
+| 1 | `GET /util/serverStatusCheckService.jsp?HostName=<script>udjat(3)</script>` | **200** · `Content-Type: text/html` · الجسم `{ "HostName": "<script>udjat(3)</script>", "HostStatus": "OK" }` — السكربت **خام** (اتأكد مع `<svg onload=…>` كذلك) |
+| 2 | `GET /search.jsp?query=<script>udjat(2)</script>` | `<p>No results were found for the query:<br /><br /> <script>udjat(2)</script>` — الوسم **خام** (واتأكد مع `<svg onload=…>`) |
+
+### تصحيح ادّعاء سابق: `index.jsp?content` = HTML injection مش XSS
+
+الادّعاء الأول كان مبنيًا على إن `<b>udjat</b>` رجع **خام**:
+
+```
+<p>Failed due to The requested resource (/static/<b>udjat</b>) is not available</p>
+```
+
+لكن ده يثبت غياب الـencoding، مش غياب فلترة الوسوم. فحص لاحق بنفس المدخل:
+
+| payload | الرد |
+|---|---|
+| `<b>udjat</b>` | 200 · 6915 بايت · الوسم خام في نفس الـ`<p>` |
+| `<script>udjat(1)</script>` | 200 · **6853** بايت · **صفر انعكاس** (الصفحة الافتراضية) |
+| `<svg onload=udjat(1)>` | 200 · **6853** بايت · **صفر انعكاس** |
+
+يعني فيه فلتر بيسقط الوسوم التنفيذية ويرجّع الصفحة الافتراضية. التصنيف الصح:
+**HTML injection محدود** (وسوم غير تنفيذية زي `<b>`)، و**XSS غير مؤكد** —
+مسجّل كـTF-7-تصحيح، ومش محسوب في رقم الثغرات.
 
 **XSS #2 أخطر من شكلها:** الـendpoint مش في الـ48 مسار — اتلقى من قراءة
 `checkSiteStatus()` في `/status_check.jsp` اللي بينادي
@@ -85,7 +104,7 @@ frame-buster JS. يعني الصفحة قابلة للتأطير. **مش هسج�
 
 | الحقيقة | الأداة |
 |---|---|
-| XSS على `index.jsp?content` | ✅ اقترحت dalfox على نفس الـparam |
+| XSS على `index.jsp?content` | ⚠️ اقترحت dalfox — الـparam بينعكس، لكن الوسوم التنفيذية متفلترة (HTML injection فقط) |
 | XSS على `search.jsp?query` | ✅ اقترحت dalfox (بعد إصلاح الـqueue) |
 | **Path traversal على `index.jsp?content`** | ❌ مفيش lfi — `_LFI_INPUTS` مش فيها `content` |
 | XSS على `util/serverStatusCheckService.jsp` | ❌ الـendpoint مش في الـcrawl (مكتشف من JS يدويًا) |
@@ -95,8 +114,9 @@ frame-buster JS. يعني الصفحة قابلة للتأطير. **مش هسج�
 ## 8. الحالة النهائية للهدف
 
 **مؤكد بدرجة عالية:** path traversal/file read (CWE-22)، reflected XSS ×2
-(`index.jsp?content`, `util/serverStatusCheckService.jsp?HostName`)، reflected
-XSS على `search.jsp?query`، وكشف Swagger spec.
+(`util/serverStatusCheckService.jsp?HostName` و`search.jsp?query`)، وكشف
+Swagger spec. **HTML injection محدود** على `index.jsp?content` (وسوم تنفيذية
+متفلترة — مش XSS).
 
 **غير مؤكد:** clickjacking (دليل headers فقط)، وأي حاجة محتاجة POST
 (`sendFeedback`/`cfile`، `/transfer`، `/admin/*`).

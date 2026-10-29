@@ -194,8 +194,78 @@ DVWA الأول. **متحاولش تبدأها** قبل قرار صريح.
 |---|---|---|
 | TF-5 | **Path traversal/file read** `index.jsp?content=../WEB-INF/web.xml` (CWE-22) | ✅ مؤكد بدليل — الأداة **ما لقتهوش** |
 | TF-6 | **Reflected XSS** `util/serverStatusCheckService.jsp?HostName=` (text/html) | ✅ مؤكد — الـendpoint مش في الـcrawl |
-| TF-7 | Reflected XSS `index.jsp?content=` | ✅ مؤكد — الأداة اقترحت dalfox عليه (TP) |
+| TF-7 | `index.jsp?content=` HTML injection (وسوم غير تنفيذية) | ⚠️ **مصحّح:** `<b>` خام لكن `<script>`/`<svg onload>` متفلترين → **مش XSS**؛ الأداة اقترحت dalfox (إشارة انعكاس صحيحة، تصنيف XSS غير مثبت) |
 | TF-8 | Swagger spec مكشوف بدون مصادقة (`/swagger/properties.json`) | ✅ مؤكد — مفيش playbook |
-| TF-9 | `_LFI_INPUTS` مش فيها `content`/`include`/`file` → LFI اسم-فقط | مفتوح — مقترح: توسيع العيلة + فحص traversal بالدليل |
-| TF-10 | كشف endpoint من inline JS (util/…) | مفتوح — js_analysis محتاج katana/تحليل inline |
-| TF-11 | Clickjacking: XFO/CSP/frame-buster غائبين على login | دليل جزئي — محتاج متصفح للأثر |
+| TF-9 | `_LFI_INPUTS` مش فيها `content`/`include`/`file` → LFI اسم-فقط | 🔁 مدمج في **G-1** — اتأكد بدليل فعلي (path traversal حقيقي) |
+| TF-10 | كشف endpoint من inline JS (util/…) | 🔁 مدمج في **G-2** — اتأكد بدليل فعلي (endpoint مش في الـcrawl) |
+| TF-11 | Clickjacking: XFO/CSP/frame-buster غائبين على login | دليل جزئي — محتاج متصفح للأثر (لسه، مش من الفجوات الثلاث المؤكدة) |
+
+### تحديث 2026-10-29 — الفجوات الثلاث المؤكدة بدليل (أولوية أعلى من TF-9/10/11)
+
+الفجوات دي **اتأكدت على هدف حي** (demo.testfire.net:8080) مش نظرية، فترتيبها فوق
+TF-9/10/11 القديمة. كل واحدة فيها: المشكلة، الدليل، الإصلاح العام المقترح، ومعيار القبول.
+
+#### G-1 — فحص LFI/traversal بالاسم بدل الدليل (P0)
+
+- **المشكلة:** `checks._LFI_INPUTS` قائمة أسماء ثابتة (`page`, `file`, `template`, `path`…).
+  أي بارامتر بيقرأ ملف لكن اسمه مش في القايمة (`content`, `include`, `view`, `doc`, `sec`)
+  بيخرج من الفحص تمامًا. وباقي الفحص بيبعت `../../etc/passwd` جوّه قيمة الاسم، من غير
+  baseline ولا marker، فمش بيفرّق بين 200 soft-404 وقراءة حقيقية.
+- **الدليل:** `GET /index.jsp?content=../WEB-INF/web.xml` → **200 · 14471 بايت**، وفيه
+  `<servlet-name>AltoroAPI</servlet-name>` و`org.glassfish.jersey.servlet.ServletContainer`.
+  نفس المسار مباشرة (`/WEB-INF/web.xml`) → **404**. `../../etc/passwd` → 500 (القراءة
+  محصورة تحت جذر الـwebapp). الأداة ما اقترحتش أي حاجة على `content` لأن الاسم مش في القايمة.
+- **الإصلاح العام:** لكل بارامتر GET (أو لكل بارامتر قيمته شكل مسار/اسم قالب)، فحص من 3 خطوات:
+  1. **baseline**: الطلب بالقيمة الأصلية → 2xx، والجسم **ما يحتويش** أي marker؛ لو soft-404
+     أو 3xx/5xx يتخطى (مش inconclusive).
+  2. **control**: قيمة عشوائية بنفس الطول → لازم ما ترجعش marker (يمنع صفحات "الملف غير موجود"
+     اللي بتعرض اسم الملف).
+  3. **probe**: `../WEB-INF/web.xml` (علامة Java: `<web-app` أو `<servlet-name>`) و
+     `../../../../etc/passwd` (علامة Unix: `root:x:0:`) و`../../../../windows/win.ini`.
+     التأكيد = 200 + marker + اختلاف عن الـcontrol، ويتكرر N مرات (نفس قاعدة الإثبات).
+  مفيش قايمة أسماء، ومفيش fuzz عشوائي — 3 طلبات لكل بارامتر.
+- **معيار القبول:** اختبار وحدة بصفحة محلية بترجع marker لما تستقبل `../` و200 soft-404
+  لغيره؛ لازم confirmed للأولى ورفض للتانية. واختبار على هدف PHP (أسماء `page`) وJSP
+  (`content`) بنفس الكود، صفر منطق خاص بهدف.
+- **البديل المرفوض:** توسيع `_LFI_INPUTS` بأسماء أكتر — نفس العيب (اسمي) وهيزيد الاحتمالات
+  بدون دليل.
+
+#### G-2 — اكتشاف endpoints من inline JS (P0)
+
+- **المشكلة:** `js_analysis` بيعتمد على `katana` (مش مثبت) وعلى ملفات JS خارجية. الأكواد
+  اللي جوه `<script>` في الصفحات مش بتتفك، فأي endpoint مستخدم في `onclick`/`function`
+  محلي مش بيتضاف للـqueue — وده معناه مساحة هجوم كاملة مفقودة.
+- **الدليل:** `util/serverStatusCheckService.jsp` مش موجود في الـ87 endpoint ولا في أي رابط
+  `<a href>`؛ ظهر فقط جوّه `checkSiteStatus()` في `/status_check.jsp`:
+  `frmJsonSubmit.action = "util/serverStatusCheckService.jsp?HostName=" + ...`. وبعد ما
+  فتحته بالتحليل اليدوي: `HostName=<script>…</script>` رجع خام في `text/html` → **XSS مؤكد**
+  (TF-6).
+- **الإصلاح العام:** استخراج من كل HTML (مش JS خارجي بس):
+  1. قيم `action`/`src`/`href` اللي شكلها مسار.
+  2. النصوص داخل inline `<script>` اللي تطابق `^[\w./-]+\.(jsp|php|asp|aspx|do|action|cgi)(\?|$)`
+     وكمان نداءات `fetch(`/`open(`/`$.get(`/`XMLHttpRequest.open(` بأول argument نصي.
+  3. resolve نسبةً لمسار الصفحة، فلترة same-scope (`host_is_candidate` + `is_in_scope` على
+     الـURL الكامل)، dedupe، وإضافتها كـendpoint مصدرها `inline-js` (من غير أي طلب إضافي).
+  مفيش JS engine ومفيش تنفيذ — استخراج نصي فقط، فمفيش مخاطرة.
+- **معيار القبول:** fixture HTML فيه `<script>f.action="util/x.jsp?a="</script>` → لازم
+  يظهر endpoint واحد `util/x.jsp` + بارامتر `a`، و`javascript:void(0)`/`mailto:` مرفوضين،
+  والـscope بره النطاق مرفوض. صفر اعتماد على katana.
+
+#### G-3 — كشف Swagger/OpenAPI spec (P1)
+
+- **المشكلة:** مفيش أي playbook أو collector بيدوّر على وصف API مكشوف. `/swagger/index.html`
+  اتسجّل كصفحة عادية (200) لكن الـspec اللي جواه — وكل الـendpoints اللي بيوصفها — ضاع.
+- **الدليل:** `GET /swagger/properties.json` → **200 · OpenAPI 2.0** (`basePath: /api`،
+  `/account/{accountNo}`, `/transfer`, `/admin/addUser`, `/admin/changePassword`,
+  `/feedback/{feedbackId}` …). الـAPI نفسه محمي (كل `/api/*` → **401**)، يعني القيمة
+  discovery/attack-surface مش تجاوز.
+- **الإصلاح العام:** فحص مسارات spec الشائعة (`/swagger.json`, `/openapi.json`, `/v2/api-docs`,
+  `/swagger/properties.json`, `/swagger-resources`, `/api-docs`) → التأكيد = 2xx + JSON فيه
+  `swagger`/`openapi` + `paths` (مش صفحة HTML بتقول Swagger). بعدها: (أ) finding نوعه
+  `api_spec_exposed` بالـbasePath وعدد الـpaths؛ (ب) إضافة مسارات GET من الـspec للـqueue
+  **بعد** فلترة الـscope، وبدون أي mutation (POST/PUT/DELETE تتسجّل كسطح هجوم مش تتجرب).
+- **معيار القبول:** fixture spec محلي → finding واحد + عدد paths صح؛ صفحة HTML فيها كلمة
+  "swagger" → مرفوضة؛ spec فيه `/transfer` POST → يتسجّل كسطح مش كطلب.
+
+**الترتيب:** G-1 ثم G-2 ثم G-3. الثلاثة عامة بالكامل (مفيش أي اسم أو مسار خاص بـtestfire
+أو DVWA أو ginandjuice)، وكل واحدة ليها اختبار وحدة قبل أي قياس حي.
