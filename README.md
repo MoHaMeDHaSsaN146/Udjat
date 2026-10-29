@@ -35,6 +35,68 @@ python -m app --project example-test --resume 1
 
 Use the actual project name shown by the CLI/dashboard when resuming. A new scan records its collector selection, scope, worker count and nuclei settings. Resume restores that configuration and skips successful checkpoints; a changed scope requires a new scan. Legacy scans without saved settings require an explicit collector list. Nuclei remains opt-in. `auto_try` is metadata only; suggestions do not automatically execute checks.
 
+## Setup على Kali
+
+تعليمات من الصفر لجهاز Kali جديد (بدون أي مسار أو IP خاص بجهاز المؤلف). النسخة
+المفصّلة ببوابات القبول خطوة بخطوة في `labs/real-world/KALI-SETUP.md`.
+
+**المتطلبات:** Kali 2023+ أو أي Debian حديث، Python 3.11+، git، و`pip`. لو هتشغّل
+طبقة المتصفح: مساحة ~400MB لـChromium. لو هتقيس DVWA: DVWA + MariaDB شغالين محليًا
+(أو أي نسخة DVWA على الشبكة) — الافتراضي في الأوامر تحت `http://127.0.0.1:8081`.
+
+```bash
+git clone <repo-url> udjat && cd udjat
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install -U pip
+python -m pip install -r requirements.txt
+python -m pip install -r requirements-dev.txt      # للاختبارات فقط
+python -m playwright install --with-deps chromium  # طبقة المتصفح فقط
+```
+
+**التشغيل:**
+
+```bash
+python -m app.web                                  # داشبورد على http://127.0.0.1:8000
+python -m app.cli --target example.test --collectors crawler --dry-run
+python -m app.cli --target example.test --collectors crawler --perf-profile low
+python -m app.browser --list-detectors
+```
+
+**الاختبارات (بدون أي هدف حي):**
+
+```bash
+PYTHONPATH="$PWD:$PWD/tests" python -m unittest discover -s tests
+PYTHONPATH="$PWD:$PWD/tests" python -m unittest discover -s tests -p 'test_quote_*.py'
+```
+
+**قياس DVWA control** (لازم يفضل 47/52 على قاعدة اللعب، وعدد اقتراحات الـbridge
+ما يقلّش عن المرجع):
+
+```bash
+python labs/dvwa-levels/run_level.py --base http://127.0.0.1:8081     --host 127.0.0.1:8081 --level low --project dvwa-low --fresh
+```
+
+**تشغيل على هدف حي (ginandjuice.shop أو غيره):** المسح العادي GET-only. أي
+mutation لازم يتفعّل صراحةً:
+
+```bash
+# read-only
+python -m app.cli --target ginandjuice.shop --project gj-live     --collectors live_hosts,tech_fingerprint,crawler,crawl_modes,js_analysis     --perf-profile low
+
+# mutation: لازم policy + scope + سطر تأكيد في الـstderr، وكل قرار في data/mutations.jsonl
+UDJAT_MUTATION_POLICY=allow UDJAT_MUTATION_SCOPE=ginandjuice.shop UDJAT_MUTATION_LOG=data/mutations.jsonl python <script>
+```
+
+`UDJAT_MUTATION_POLICY` الافتراضي `deny`. `ask` بيطبع الطلب وبينتظر `yes` على
+الترمينال. الاستثناء الوحيد التلقائي هو loopback (fixtures/labs محلية)؛
+`UDJAT_MUTATION_POLICY=deny` الصريح بيلغيه. **مفيش default مفتوح لأي هدف حي.**
+
+**تحذيرات التشغيل الحي:** الـscope بيحدد الـhosts المسموحة بس، **مش البورت** —
+الهدف على بورت غير 80/443 محتاج دورة `port-aware targets` (مسجّلة في
+`REPORT-2026-10-29-round11.md §5`). خلّي pacing منخفض، راقب 429/403 ووقف فورًا،
+وما تشغّلش أي playbook بيكتب على هدف مش بتاعك.
+
 ## Scope and concurrency
 
 `.scope` supports `example.test` (root and subdomains), `=example.test` (exact host), `*.example.test` (subdomains only), IPs and CIDRs. `*` explicitly permits all hosts; the default is restricted to the target. CIDR matching is supported in scope rules, but subnet enumeration is not implemented: use individual host targets. URL input tracks the host; it is not a guarantee of service-specific port coverage.

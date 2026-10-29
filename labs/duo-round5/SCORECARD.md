@@ -261,3 +261,13 @@ playbook الجديدة ما ضافتش FP وما شالتش match على الأ
 لطبقة المتصفح (DVWA DOM XSS + ginandjuice) **لسه معلّق على Kali**؛ أي نتيجة
 تُكتب هنا لازم تكون من تقرير `labs/real-world/browser/*.json` بدليل canary
 و`runs_ok == runs_total`.
+
+## 2026-10-29 — جولة 11 (ginandjuice)
+
+**13/17 خلية بدليل تنفيذ فعلي** (كانت 9 في نهاية جولة 9 + طبقة المتصفح).
+الجديدة: #10 header injection (`X-Udjat-Injected: 1`)، #12 SQLi
+(`quote signal: HTTP 500`)، #15/#16 login XSS + DOM data manipulation.
+**مرفوضة**: #14 subscribe XSS (JSON + `textContent`). **غير مؤكدة**: #11 link
+manipulation. **غير حاسمة**: #13 XXE. **غير مختبرة كفاية**: #6 base64.
+**DVWA control**: replay 14 → 14 (0 added / 0 lost) — لا يُعاد كتابة 47/52 هنا
+لأنه مقاس على قاعدة اللعب المتنقلة ومش متأثر بتغييرات `app/scan.py`.

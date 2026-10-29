@@ -104,3 +104,13 @@ DVWA الأول. **متحاولش تبدأها** قبل قرار صريح.
 | B3 | توسيع `app/browser/cve-db.yaml` (React dev build / EOL) | مفتوح — لازم reference لكل إدخال |
 | B4 | session DVWA: العمر/التجديد (`--session`) وقرار POST login | مفتوح — قرار مشغّل على Kali |
 | B5 | دمج الطبقة داخل `run_scan` كـpost-pass (مش مطلوب دلوقتي) | مرفوض لحد قرار جديد؛ الطبقة standalone عن قصد |
+
+## بنود مفتوحة — جولة 11 (2026-10-29)
+
+| # | البند | الحالة |
+|---|---|---|
+| R11-1 | `port-aware targets`: البورت بيتم رميه في `parse_target_input` فالجلسات مربوطة بـhost:port ما بتتطبقش، وأي قياس حي على 8081/8080 مستحيل | مفتوح (P0 للقياس الحي) |
+| R11-2 | خلية base64 على `/catalog`: محتاجة writeup يحدد البارامتر | مفتوح |
+| R11-3 | link manipulation: تحديد البارامتر اللي بيغذّي `href` (المتصفح بيسجل same-origin فقط) | مفتوح |
+| R11-4 | XXE: OAST/out-of-band infrastructure | مفتوح — محاولتان غير حاسمتين |
+| R11-5 | bridge suggestions لمسارات POST login (discovery للانعكاس بعد فشل الدخول) | مفتوح — الدليل موجود، الكشف لأ |

@@ -487,3 +487,18 @@ playbooks_drafts/opencode4-cors-wildcard-credentials.yaml
   أي استدعاء من مسار المسح. إعادة القياس على Kali في `KALI-SETUP.md`.
 - **التجربة (DVWA DOM XSS + ginandjuice) لم تُنفّذ في التسليم** — أوامرها
   وبواباتها في `labs/real-world/KALI-SETUP.md`.
+
+## R11 — جولة الدليل على ginandjuice (2026-10-29)
+
+- **13/17 خلية بدليل تنفيذ فعلي** (كانت 9): اتضافت header injection (#10، CRLF في
+  `category`)، SQLi (#12، `quote signal: HTTP 500`)، login reflected XSS (#15)
+  وlogin DOM data manipulation (#16، POST فاشل بيرجّع `';alert(...);//` جوه
+  inline script). التفاصيل: `labs/real-world/REPORT-2026-10-29-round11.md`.
+- **الاقتراح بقى يحمل قياسه**: `_quote_measure` واحدة للاتجاهين، و`_quote_label`
+  بيكتب الـstatus اللي اتشاف؛ الـprobe بيتابع redirect نفس الهوست (http:80 → https).
+- **DVWA control**: الـlive scan على 8081 لسه مش ممكن (البورت بيتم رميه في
+  `parse_target_input`)، فالقياس اتعمل بـreplay: **14 → 14، 0 added، 0 lost**.
+- **بوابة الـmutation**: استثناء loopback واحد (صراحةً: `deny` صريح بيغلبه)،
+  لأن المنع الشامل كسر 45 اختبار. `test_mutation_gate` 11/11.
+- لسه مفتوح: #6 base64 (غير مختبرة كفاية)، #11 link manipulation (same-origin)،
+  #13 XXE (بدون OAST)، ودورة `port-aware targets`.
