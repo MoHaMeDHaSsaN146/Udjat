@@ -109,6 +109,11 @@ var username = 'udjatjs2';alert('udjatjs2');//';
 document.getElementById('usernameInput').value = username;
 ```
 الملفات: `gj-r11-login-exec2.html` + `gj-r11-login-exec2.log`.
+**إفصاح:** محاولات الاستكشاف الأولى (`gj-r11-login-post.log`) نادت `fetch` مباشرة
+بدون `mutation.permit`، فمااتسجلتش في الـaudit — وده خطأ في السكربت مش في البوابة.
+التشغيلة القانونية (اللي فوق) عدّت من البوابة واتسجلت في `mutations-round11.jsonl`
+بـ`decision: allowed`. المحاولات الأولى كانت كلها 400 (CSRF ناقص) أو 500 عابر،
+وما أحدثتش أي تغيير حالة.
 ده دليل تنفيذ فعلي: الاقتباس بيقفل الـstring والـ`alert` بيبقى JavaScript،
 ونفس السطر بيكتب القيمة في `input.value` (DOM data manipulation).
 الانعكاس مش موجود على GET — لازم POST فاشل، وده سبب عدم اكتشافه قبل كده.
