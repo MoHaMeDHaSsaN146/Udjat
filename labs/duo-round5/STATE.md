@@ -529,3 +529,13 @@ playbooks_drafts/opencode4-cors-wildcard-credentials.yaml
 - **الإصلاح العام**: `opencode3-xxe-file-read` — إثبات قراءة ملف بـdifferential
   بين مسار موجود ومسار مستحيل، مع شرط ثبات كل ذراع (12 اختبار).
 - التفاصيل: `labs/real-world/REPORT-2026-10-29-round13.md`.
+
+## R14 — سد فجوة الاكتشاف (2026-10-29)
+
+- `app/param_map.py`: خريطة بارامترات read-only (GET) بـbaseline مزدوج، canary
+  فريد، تمريرة base64 اختيارية، وتصنيف context (attribute/script/text).
+  `--scope` إجباري، مفيش POST، مفيش verdict.
+- 14 اختبار (منهم سيرفر loopback حقيقي).
+- صفر تغيير على الهدف: الجولة قياس-صفر، والفجوة اللي سدّتها كانت **اكتشاف**
+  مش كشف.
+- التفاصيل: `labs/real-world/REPORT-2026-10-29-round14.md`.
