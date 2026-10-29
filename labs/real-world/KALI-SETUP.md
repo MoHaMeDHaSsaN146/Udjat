@@ -431,3 +431,40 @@ $PY -m app.browser --url https://ginandjuice.shop/catalog \
 
 أي سطر `FAIL` أو `findings` مختلف: ابعتلي الـJSON + `data/browser-verify/guard-*.jsonl`
 قبل أي تعديل كود.
+
+---
+
+## 7. أدوات جولات 13–14 (read-only، مفيش متصفح مطلوب)
+
+### 7.1 خريطة بارامترات لأي endpoint
+
+```bash
+python -m app.param_map https://target.example/catalog \
+    --scope target.example --base64 --json out/params.json
+```
+
+- GET فقط، و`--scope` إجباري (مفيش default مفتوح).
+- `--pause` افتراضي 0.6 ثانية؛ `--max-names` يحد عدد الأسماء.
+- علامة النجاح: جدول فيه عمود `read` وقائمة `read: ...` في الآخر، ومفيش أي
+  طلب خارج الـscope.
+
+### 7.2 اختبارات الجولتين
+
+```bash
+PYTHONPATH="$PWD" python tests/test_param_map.py     # 14 اختبار
+PYTHONPATH="$PWD" python tests/test_xxe_file_read.py # 12 اختبار
+```
+
+علامة النجاح: `Ran 14 tests ... OK` و`Ran 12 tests ... OK` (مفيش شبكة خارجية؛
+اختبار `param_map` فيه سيرفر loopback واحد).
+
+### 7.3 check الـXXE الجديد (pilot، غير موصول بالـpipeline)
+
+`opencode3-xxe-file-read` بيطلب مسار موجود ومسار مستحيل ويقارن، ومش بيثبت
+finding غير لو كل ذراع ثابت والذراعين مختلفين. محتاج:
+
+- `xml_template` فيه `{entity}` (اللي بيحدده الـcapture، مش تخمين)،
+- `path`، و`url`،
+- تفعيل mutation صريح: `UDJAT_MUTATION_POLICY=allow` + `UDJAT_MUTATION_SCOPE=<host>`.
+
+من غير الـtemplate بيرجع `inconclusive` — وده السلوك الصح مش خطأ.
