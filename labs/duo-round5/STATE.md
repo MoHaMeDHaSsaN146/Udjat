@@ -502,3 +502,30 @@ playbooks_drafts/opencode4-cors-wildcard-credentials.yaml
   لأن المنع الشامل كسر 45 اختبار. `test_mutation_gate` 11/11.
 - لسه مفتوح: #6 base64 (غير مختبرة كفاية)، #11 link manipulation (same-origin)،
   #13 XXE (بدون OAST)، ودورة `port-aware targets`.
+
+## R12 — الفجوات المتبقية (2026-10-29)
+
+- **صفر تغيير في الكود.** الجولة قياس وتشخيص للأربع الباقية.
+- **#11 link manipulation**: كل sink على /catalog إما URL-encoded (href) أو
+  HTML/JS-escaped (attribute/string) → مفيش cross-origin ممكن. مرفوضة عمليًا.
+- **#13 XXE**: كيانات داخلية تتوسّع (200 مع `&udjat;` = "1")، كيانات SYSTEM
+  تتحل لفراغ (`php://filter` رجّع 200 بدل رفض "must be a number")، parameter
+  entities مرفوضة صراحة، ورقم المخزون عشوائي (320/729/189 لنفس الطلب) →
+  مفيش in-band proof ولا blind oracle. مقفولة بدليل.
+- **#6 base64**: صفر atob/btoa، ولا بارامتر بيحمل base64، وTrackingId cookie
+  مالوش أثر (5 نسخ → نفس 200/16837). محجوبة بمعلومة ناقصة.
+- **IDOR**: بانتظار موافقة محددة (إنشاء order + قراءته anonymously).
+- التفاصيل: `labs/real-world/REPORT-2026-10-29-round12.md`.
+
+## R13 — خريطة البارامترات وآخر آلية XXE (2026-10-29)
+
+- `/catalog` بيقرأ **بارامترين بس** من 32 اسم اتجرّبوا (64 GET): `category`
+  و`searchTerm`. الباقي بيرجّع الصفحة نفسها بايت-بايت (16837).
+- **#11 link manipulation**: الـhref الوحيد بيتغذّى من JSON بيترمّز server-side
+  (`%2f`) → مفيش cross-origin. مرفوضة بدليل.
+- **#6 base64**: صفر فك base64 على البارامترين. الحجب باقي على اسم البارامتر.
+- **#13 XXE**: XInclude مرفوض لأن الفلتر بيرفض `xmlns` نفسه (bare 200 مقابل
+  400 مع xmlns، بدون أي include). الآلية مش موجودة.
+- **الإصلاح العام**: `opencode3-xxe-file-read` — إثبات قراءة ملف بـdifferential
+  بين مسار موجود ومسار مستحيل، مع شرط ثبات كل ذراع (12 اختبار).
+- التفاصيل: `labs/real-world/REPORT-2026-10-29-round13.md`.

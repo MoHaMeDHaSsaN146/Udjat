@@ -114,3 +114,25 @@ DVWA الأول. **متحاولش تبدأها** قبل قرار صريح.
 | R11-3 | link manipulation: تحديد البارامتر اللي بيغذّي `href` (المتصفح بيسجل same-origin فقط) | مفتوح |
 | R11-4 | XXE: OAST/out-of-band infrastructure | مفتوح — محاولتان غير حاسمتين |
 | R11-5 | bridge suggestions لمسارات POST login (discovery للانعكاس بعد فشل الدخول) | مفتوح — الدليل موجود، الكشف لأ |
+
+## بنود مفتوحة — جولة 12 (2026-10-29)
+
+| # | البند | الحالة |
+|---|---|---|
+| R12-1 | `xml-entity-probe` كـcheck عام: internal-entity diagnostic + SYSTEM file، finding فقط لو المحتوى ظهر in-band | مقترح — التصميم في تقرير الجولة 12 |
+| R12-2 | كشف `base64-carrier` في الـcapture (بارامتر/cookie) كـobservation | مقترح |
+| R12-3 | static JS analysis لإسنادات `href`/`location` وربطها بالبارامترات | مقترح — يخدم #11 |
+| R12-4 | XInclude test على stock check (محتاج قناة إثبات غير الأرقام العشوائية) | مفتوح |
+| R12-5 | IDOR: إنشاء order تجريبي + قراءته anonymously | بانتظار موافقة صريحة |
+
+## بنود مفتوحة — جولة 13 (2026-10-29)
+
+| # | البند | الحالة |
+|---|---|---|
+| R12-1 | `xml-entity-probe` كـcheck عام | ✅ اتنفّذ كـ`opencode3-xxe-file-read` (differential، 12 اختبار) |
+| R13-1 | وصل الـpilot check بـ`CHECK_FUNCS` + ملء `xml_template` من الـcapture | مفتوح (الـcapture لازم يسجّل جسم XML للـendpoint) |
+| R13-2 | `opencode3-xxe-internal-entity` لسه بيستخدم `productId`/`storeId` hardcoded | مفتوح — overfit معروف، يتصلّح بنفس فكرة الـtemplate |
+| R12-2 | كشف `base64-carrier` في الـcapture كـobservation | مفتوح |
+| R12-3 | static JS analysis لإسنادات `href`/`location` وربطها بالبارامترات | مفتوح — يخدم #11 |
+| R13-3 | param-map كقدرة في الأداة (vocabulary + reflection context) | مفتوح — أثبت قيمته يدويًا في الجولة دي |
+| R12-5 | IDOR: إنشاء order تجريبي + قراءته anonymously | بانتظار موافقة صريحة |
