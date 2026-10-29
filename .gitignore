@@ -22,3 +22,33 @@ agent work/
 Deep Seek Test/
 # Operator live-lab training material / evidence reports - never commit
 Deep Training/
+# Portable lab runtime (PHP/MariaDB binaries downloaded for DVWA - never commit)
+.lab-runtime/
+
+# Kali dashboard operator token for labs/kali/remote_scan.py
+.kali-token
+.tmp/
+
+# Downloaded third-party binaries (nuclei, httpx, ...) - install, never commit
+tools/bin/
+
+# Fetched documentation corpora used as experiment input - reproducible, not source
+labs/disambig/docs/
+labs/disambig/docs-second/
+labs/disambig/docs-third/
+
+# Scratch checkout used to compare against HEAD during the matcher redesign
+labs/matcher_redesign/head_checkout/
+
+# Packaged hand-off archives
+labs/duo-round5/*.zip
+
+# Transient request/response dumps
+body.tmp
+man.tmp.json
+
+# Multi-agent debate transcripts (operator material, like the other talk folders)
+Agent Talk/
+Lab Prep Talk/
+Play Book Talk/
+framework training talk/
