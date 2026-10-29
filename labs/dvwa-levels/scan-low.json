@@ -1,8 +1,8 @@
 {
   "level": "low",
-  "project": "dvwa10-low",
+  "project": "t815-ctl-low4",
   "scan_id": 1,
-  "seconds": 516,
+  "seconds": 567,
   "collectors": [
     "live_hosts",
     "tech_fingerprint",

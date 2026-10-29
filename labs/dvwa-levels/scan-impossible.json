@@ -1,8 +1,8 @@
 {
   "level": "impossible",
-  "project": "dvwa10-impossible",
+  "project": "t815-p0-impossible",
   "scan_id": 1,
-  "seconds": 522,
+  "seconds": 588,
   "collectors": [
     "live_hosts",
     "tech_fingerprint",

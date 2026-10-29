@@ -39,7 +39,7 @@ route             anon    auth    classification
 /public           200     200     same
 
 endpoint findings carrying response evidence: 4/4
-  /account   auth-gated  tokens: status:302, status:3xx
+  /account   auth-gated  tokens: -   (302 to login is navigation, not content; P2)
   /admin     auth-gated  tokens: status:401, status:4xx
   /api/me    auth-gated  tokens: status:401, status:4xx
   /public    same        tokens: -

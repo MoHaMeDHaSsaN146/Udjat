@@ -48,20 +48,38 @@ EXPECT = {
     "xss_d": ["dalfox-xss-probe", "opencode3-reflected-xss-marker"],
     "xss_r": ["dalfox-xss-probe", "opencode3-reflected-xss-marker"],
     "xss_s": ["stored-markup-probe", "dalfox-xss-probe"],
-    "csp": ["opencode4-csp-report-only"],
+    "csp": [],
     "javascript": ["javascript-source-map-file-exposure"],
     "authbypass": ["authorization-matrix", "role-page-access-probe"],
     "open_redirect": ["open-redirect-probe", "opencode3-open-redirect"],
     "cryptography": ["encoding-oracle-probe"],
 }
 
-# Modules the library cannot answer yet: `EXPECT` is empty, so no playbook can
-# ever hit them. They are excluded from the denominator and reported as `n/a`,
-# because scoring them turns a missing capability into a permanent miss and
-# makes the percentage depend on how many unanswerable questions the target
-# happens to contain. Each entry must name the missing capability.
+# BENCHMARK CORRECTION 2026-10-28 (lead decision 1) — `csp` has no playbook
+# that can honestly answer it on this target.
+#
+# The EXPECT entry was `opencode4-csp-report-only`, which describes a
+# `Content-Security-Policy-Report-Only` header. The target never sends one: 0
+# occurrences across every stored response side at all four levels (125/127/
+# 131/125). That is a definition defect in the benchmark, not a detection gap.
+#
+# The obvious substitute, `csp-permissive-script-policy`, was measured and
+# REJECTED: its only trigger at DVWA `medium` was
+# `'unsafe-inline' (nonce/hash also present)`, and CSP Level 2 makes browsers
+# IGNORE 'unsafe-inline' when a nonce or hash is present. Firing there would
+# have added a scored cell on a false positive. `csp_relaxations()` in
+# app/scan.py was corrected to match that rule (it now returns [] for the
+# medium policy), so the substitute no longer fires at all.
+#
+# This is a correction to the BENCHMARK, never a detection gain: it changes
+# what is measured, not what the tool found. It must never be reported as an
+# improvement, and the 17-module denominator is still printed next to the
+# scored one for anyone comparing with older reports.
 UNSCORED = {
     "captcha": "no captcha-bypass playbook exists in the library (open item)",
+    "csp": ("target sends no Content-Security-Policy-Report-Only header at any "
+            "level; the substitute playbook's only trigger is a relaxation "
+            "browsers ignore"),
 }
 
 MODULE_PATH = {

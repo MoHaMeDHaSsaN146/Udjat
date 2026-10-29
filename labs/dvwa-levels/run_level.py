@@ -83,6 +83,13 @@ def main() -> int:
     ap.add_argument("--project", required=True)
     ap.add_argument("--user", default="admin")
     ap.add_argument("--password", default="password")
+    # A second, LOWER-privileged account. Authorization bypass is invisible to
+    # a single session: the finding is that a role which should be denied gets
+    # the same data anyway, so both roles must be observed. The role string is
+    # the operator's declaration — the scan never guesses a hierarchy.
+    ap.add_argument("--second-user", default="gordonb")
+    ap.add_argument("--second-password", default="abc123")
+    ap.add_argument("--no-second-role", action="store_true")
     ap.add_argument("--collectors", default=",".join(COLLECTOR_SET))
     ap.add_argument("--fresh", action="store_true", help="wipe the project dir first")
     ap.add_argument("--no-scan", action="store_true", help="login + save session only")
@@ -101,6 +108,19 @@ def main() -> int:
                                        notes=f"DVWA admin session pinned to security={a.level}")
     print(f"  session saved: role={saved['role']} host={saved['host']} "
           f"cookies={saved.get('cookie_names') or saved.get('cookies')}")
+    if not a.no_second_role:
+        try:
+            low_cookie = dvwa_login(a.base, a.level, a.second_user,
+                                    a.second_password)
+            low = session_store.save_session(
+                project, "dvwa-low", "user", a.host, low_cookie,
+                notes=(f"DVWA non-admin session ({a.second_user}) pinned to "
+                       f"security={a.level}"))
+            print(f"  session saved: role={low['role']} host={low['host']}")
+        except SystemExit as exc:
+            # A target without a second account is not an error: the authz
+            # bridge simply has nothing to compare and reports nothing.
+            print(f"  [!] second role unavailable ({exc}); authz bridge inert")
     if a.no_scan:
         return 0
 
