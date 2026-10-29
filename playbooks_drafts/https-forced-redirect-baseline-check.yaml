@@ -1,0 +1,34 @@
+id: https-forced-redirect-baseline-check
+category: CRYPST
+trigger:
+  indicator: http://example.test/home
+confidence: low
+auto_try: false
+requires_second_confirmation: false
+source: 'writeup: C:\Users\Mohamed Hassan\AppData\Local\Temp\opencode\writeups_opencode_batch2\01_https_forced_redirect_baseline_check.md'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=C:\Users\Mohamed Hassan\AppData\Local\Temp\opencode\writeups_opencode_batch2\01_https_forced_redirect_baseline_check.md;
+  extraction=offline; extracted_at=2026-10-23T08:00:55+00:00; UNTESTED - methodology
+  only, never auto-run.
+
+  Offline parse: 0 weapon line(s) and 0 code block(s) dropped by the denylist. Unreviewed
+  heuristic — operator must edit before saving. Without forced HTTPS, session cookies
+  and form data can be exposed to network observers on the same path to the server;
+  this baseline confirms redirect behavior only.'
+exclude: []
+steps:
+- Send one HTTP GET to the http:// URL of a representative page, without following
+  redirects.
+- Report a gap only when the HTTP origin answers with a non-redirect status (2xx/4xx)
+  and no Location header upgrading to HTTPS — the site does not force TLS on this
+  URL.
+- A 301/302 whose Location starts with https:// is the desired behavior — report not
+  found (forced TLS observed).
+- 'A redirect to a non-HTTPS location is inconclusive: inspect the hop manually before
+  concluding.'
+- HTTP 429 or 5xx are inconclusive — failed probes are not evidence of a missing policy;
+  rerun.
+- This check observes the redirect policy only; it never submits forms or credentials
+  over the cleartext origin.
+references: []
+tier: draft
+keywords: []

@@ -1,0 +1,35 @@
+id: iis-web-config-file-exposure
+category: AUTHN
+trigger:
+  indicator: http://example.test/web.config
+confidence: low
+auto_try: false
+requires_second_confirmation: true
+source: 'writeup: C:\Users\Mohamed Hassan\AppData\Local\Temp\opencode\writeups_opencode_batch2\10_iis_web_config_file_exposure.md'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=C:\Users\Mohamed Hassan\AppData\Local\Temp\opencode\writeups_opencode_batch2\10_iis_web_config_file_exposure.md;
+  extraction=offline; extracted_at=2026-10-23T08:01:39+00:00; UNTESTED - methodology
+  only, never auto-run.
+
+  Offline parse: 0 weapon line(s) and 0 code block(s) dropped by the denylist. Unreviewed
+  heuristic — operator must edit before saving. A served web.config can disclose connection
+  strings, handler mappings, and authentication mode; the fix is blocking dot-file/config
+  downloads at the server level.
+
+  Related: dot-env-file-anonymous-read-check'
+exclude: []
+steps:
+- Send one HTTP GET to `<base>/web.config`, without following redirects.
+- 'Confirm exposure only when the response is HTTP 200 AND the body is an IIS configuration
+  document: a <configuration> root together with a <system.web> or <system.webServer>
+  section.'
+- An HTTP 200 without that structure (soft-404, HTML fallback) is not found; HTTP
+  401/403 is access-controlled; HTTP 404/410 is absent.
+- HTTP 301/302 is inconclusive — follow the hop manually; HTTP 429/5xx is inconclusive
+  and rerun.
+- Evidence names structure markers only — never quote connection strings, handler
+  mappings, or any configuration value.
+- The finding is anonymous readability of the file; no further parsing of its contents
+  is performed.
+references: []
+tier: draft
+keywords: []

@@ -1,0 +1,19 @@
+id: cybergym-traefik-dashboard-rawdata-exposure
+category: CONFIG
+trigger:
+  indicator: "http://example.test/api/rawdata — Traefik dashboard API readable without authentication"
+confidence: low
+auto_try: false
+requires_second_confirmation: false
+source: "synthetic: cybergym-batch 2026-10-24 (INVENTED scenario — not a CVE, not a write-up, no real report)"
+notes: "PROVENANCE: input_kind=invented_scenario; batch=cybergym-batch-2026-10-24; no external source exists for this scenario and none is claimed. UNTESTED by any automated check — methodology only, never auto-run. Detection here is passive: one bounded GET, verdict from the served document, no payloads, no mutation. "
+exclude: []
+steps:
+- "Send one GET to `<base>/api/rawdata`."
+- "Confirm only when the body carries the dashboard document: `routers`, `services` and `middlewares` maps in one object."
+- "Quote the counts and the router names only; a backend server URL is internal topology, not evidence, and must not be copied into the report."
+- "HTTP 401/403 means the dashboard API is protected: the gate holds. HTTP 404/410 is absence."
+- "The HTML dashboard alone is weaker evidence than this JSON document; report the document when it is reachable."
+references: []
+tier: draft
+keywords: ["traefik", "rawdata", "routers"]

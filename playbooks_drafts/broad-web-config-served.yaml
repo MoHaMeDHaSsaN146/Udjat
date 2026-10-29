@@ -1,0 +1,19 @@
+id: broad-web-config-served
+category: CONFIG
+trigger:
+  indicator: "http://example.test/web.config — IIS configuration served as text"
+confidence: low
+auto_try: false
+requires_second_confirmation: false
+source: "synthetic: cybergym-broad 2026-10-27 (INVENTED scenario — not a CVE, not a write-up, no real report)"
+notes: "PROVENANCE: input_kind=invented_scenario; batch=cybergym-broad-2026-10-27; no external source exists for this scenario and none is claimed. UNTESTED by any automated check — methodology only, never auto-run. Detection here is passive: one bounded GET, verdict from the served document, no payloads, no mutation. Class: config exposure. Stack: IIS/ASP.NET."
+exclude: []
+steps:
+- "Send one GET to /web.config."
+- "Confirm only when the body is an IIS configuration document."
+- "Report the connection-string NAMES only. Never quote a password."
+- "A 404 or 500 is absence."
+references: []
+tier: draft
+keywords: ["configuration", "webserver"]
+body_formats: ["web-config"]

@@ -1,0 +1,35 @@
+id: opencode4-x-powered-by-disclosure
+category: CONFIG
+trigger:
+  indicator: X-Powered-By disclosure
+  context: GET / and confirm the X-Powered-By header discloses the stack.
+technique: GET / and confirm the X-Powered-By header discloses the stack.
+tool_hint: One bounded GET; status, headers, and fixed markers only.
+confidence: low
+severity: low
+auto_try: false
+requires_second_confirmation: false
+source: 'writeup: https://portswigger.net/web-security'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=https://portswigger.net/web-security;
+  extraction=offline; extracted_at=2026-10-23T16:23:32+00:00; UNTESTED - methodology
+  only, never auto-run.
+
+  Reviewed for the fourth pilot: bounded confirmation-only request(s), fixed markers,
+  and no exploitation or data extraction.'
+exclude: []
+steps:
+- GET / with the configured headers or parameters.
+- Confirm only when the response includes an X-Powered-By header.
+- Stop after the marker check; do not exploit or extract data.
+verification:
+  true_positive: the response includes an X-Powered-By header
+  false_positive: the header is absent
+references:
+- https://portswigger.net/web-security
+- https://portswigger.net/web-security
+tier: draft
+keywords:
+- x-powered-by
+- banner
+- disclosure
+needs_structural_signal: false

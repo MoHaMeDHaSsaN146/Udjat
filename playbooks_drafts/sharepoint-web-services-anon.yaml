@@ -1,0 +1,25 @@
+id: sharepoint-web-services-anon
+category: INFO
+trigger:
+  indicator: https://host/_vti_bin/
+confidence: low
+auto_try: false
+requires_second_confirmation: false
+source: 'writeup: h1-#300539'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=hackerone.com/reports/300539; extraction=offline;
+  extracted_at=2026-10-28T13:51:21+00:00; UNTESTED - methodology only, never auto-run.
+
+  Offline parse: 0 weapon line(s) and 0 code block(s) dropped by the denylist. Unreviewed
+  heuristic — operator must edit before saving. Disable unused legacy SharePoint web
+  services and require auth.'
+exclude: []
+steps:
+- Send a GET with no payload to `https://<host>/_vti_bin/`.
+- Confirm only when `_vti_bin` or `SharePoint` markers appear in the response.
+- Evidence limited to the matched marker names.
+references: []
+tier: draft
+keywords: []
+body_formats: []
+body_formats_required: false
+needs_structural_signal: false

@@ -1,0 +1,37 @@
+id: server-stack-trace-disclosure-marker-scan
+category: CONFIG
+trigger:
+  indicator: http://example.test/reports
+confidence: low
+auto_try: false
+requires_second_confirmation: false
+source: 'writeup: C:\Users\Mohamed Hassan\AppData\Local\Temp\opencode\writeups_opencode\08_server_stack_trace_disclosure_marker_scan.md'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=C:\Users\Mohamed Hassan\AppData\Local\Temp\opencode\writeups_opencode\08_server_stack_trace_disclosure_marker_scan.md;
+  extraction=offline; extracted_at=2026-10-22T00:13:16+00:00; UNTESTED - methodology
+  only, never auto-run.
+
+  Offline parse: 0 weapon line(s) and 0 code block(s) dropped by the denylist. Unreviewed
+  heuristic — operator must edit before saving. Disclosed stack traces leak internal
+  paths, framework versions, and code structure; this scan names the marker only and
+  reads no source into the report.
+
+  Related: missing-response-security-headers-baseline'
+exclude: []
+steps:
+- Send one HTTP GET to a page likely to trigger server-side handling (reports, exports,
+  parameterized views), without following redirects.
+- 'Scan the response BODY against a tight list of strong framework error markers only:
+  Python `Traceback (most recent call last)`, PHP `Fatal error:`, ASP.NET `Unhandled
+  exception.` / `System.Web.HttpUnhandledException`, Java `java.lang.NullPointerException`,
+  and the generic `Stack trace:` heading. Matching is case-insensitive.'
+- Confirm disclosure only when at least one strong marker is present, regardless of
+  status code (frameworks sometimes disclose traces on HTTP 200 with custom errors
+  disabled).
+- Evidence names the matched marker and the status code ONLY — never quote surrounding
+  source lines, file paths, or exception arguments, so this check cannot itself leak
+  code.
+- A clean 2xx/4xx body without markers is not found; HTTP 5xx WITHOUT a marker is
+  inconclusive (fault without proven disclosure); HTTP 429 is inconclusive.
+references: []
+tier: draft
+keywords: []

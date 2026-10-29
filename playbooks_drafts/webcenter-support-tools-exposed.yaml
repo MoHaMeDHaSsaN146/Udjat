@@ -1,0 +1,25 @@
+id: webcenter-support-tools-exposed
+category: INFO
+trigger:
+  indicator: https://host/cs/Satellite
+confidence: low
+auto_try: false
+requires_second_confirmation: false
+source: 'writeup: h1-#164581'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=hackerone.com/reports/164581; extraction=offline;
+  extracted_at=2026-10-28T13:51:20+00:00; UNTESTED - methodology only, never auto-run.
+
+  Offline parse: 0 weapon line(s) and 0 code block(s) dropped by the denylist. Unreviewed
+  heuristic — operator must edit before saving. Restrict WebCenter Content components
+  to staff networks.'
+exclude: []
+steps:
+- Send a GET with no payload to `https://<host>/cs/Satellite`.
+- Confirm only when the body contains `WebCenter` (case-insensitive).
+- Evidence limited to the matched marker; no tool interaction.
+references: []
+tier: draft
+keywords: []
+body_formats: []
+body_formats_required: false
+needs_structural_signal: false

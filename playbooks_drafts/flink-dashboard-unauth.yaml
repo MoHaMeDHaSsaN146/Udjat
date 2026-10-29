@@ -1,0 +1,26 @@
+id: flink-dashboard-unauth
+category: INFO
+trigger:
+  indicator: / (flink-dashboard-unauth) probe
+tool_hint: single safe GET to / marker-only confirm
+confidence: low
+auto_try: false
+requires_second_confirmation: false
+source: 'writeup: h1-#1262907'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=hackerone.com/reports/1262907; extraction=offline;
+  extracted_at=2026-10-28T13:58:02+00:00; UNTESTED - methodology only, never auto-run.
+
+  Offline parse: 0 weapon line(s) and 0 code block(s) dropped by the denylist. Unreviewed
+  heuristic — operator must edit before saving. Do not expose the Flink REST/dashboard
+  port publicly.'
+exclude: []
+steps:
+- Send a GET with no payload to `https://<host>/`.
+- Confirm only when the body contains `Flink` (case-insensitive).
+- Evidence limited to the matched marker; job APIs are never invoked.
+references: []
+tier: draft
+keywords: []
+body_formats: []
+body_formats_required: false
+needs_structural_signal: false

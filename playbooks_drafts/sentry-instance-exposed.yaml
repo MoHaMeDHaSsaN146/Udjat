@@ -1,0 +1,25 @@
+id: sentry-instance-exposed
+category: AUTHN
+trigger:
+  indicator: https://host/auth/login/
+confidence: low
+auto_try: false
+requires_second_confirmation: true
+source: 'writeup: h1-#697512'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=hackerone.com/reports/697512; extraction=offline;
+  extracted_at=2026-10-28T13:51:20+00:00; UNTESTED - methodology only, never auto-run.
+
+  Offline parse: 0 weapon line(s) and 0 code block(s) dropped by the denylist. Unreviewed
+  heuristic — operator must edit before saving. Restrict Sentry to an internal network
+  and require authentication.'
+exclude: []
+steps:
+- Send a GET with no payload to `https://<host>/auth/login/`.
+- Confirm only when the response is `200` and the body contains `sentry` (case-insensitive).
+- Evidence limited to the matched marker; registration or sign-in is never attempted.
+references: []
+tier: draft
+keywords: []
+body_formats: []
+body_formats_required: false
+needs_structural_signal: false

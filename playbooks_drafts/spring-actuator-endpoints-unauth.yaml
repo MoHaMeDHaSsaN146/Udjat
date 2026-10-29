@@ -1,0 +1,27 @@
+id: spring-actuator-endpoints-unauth
+category: AUTHN
+trigger:
+  indicator: /actuator (spring-actuator-endpoints-unauth) probe
+tool_hint: single safe GET to /actuator marker-only confirm
+confidence: low
+auto_try: false
+requires_second_confirmation: true
+source: 'writeup: h1-#1019367'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=hackerone.com/reports/1019367; extraction=offline;
+  extracted_at=2026-10-28T13:58:02+00:00; UNTESTED - methodology only, never auto-run.
+
+  Offline parse: 0 weapon line(s) and 0 code block(s) dropped by the denylist. Unreviewed
+  heuristic — operator must edit before saving. Bind the actuator to an internal port
+  and require authentication.'
+exclude: []
+steps:
+- Send a GET with no payload to `https://<host>/actuator`.
+- Confirm only when the response is `200` and the body contains the `_links` marker.
+- Evidence limited to the matched marker name; sensitive sub-endpoints (env, heapdump)
+  are never fetched.
+references: []
+tier: draft
+keywords: []
+body_formats: []
+body_formats_required: false
+needs_structural_signal: false

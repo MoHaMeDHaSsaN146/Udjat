@@ -1,0 +1,19 @@
+id: kubernetes-dashboard-anonymous-access
+category: AUTHN
+trigger:
+  indicator: 'http://example.test/kubernetes/ — Kubernetes Dashboard served without a token or login step'
+technique: 'A dashboard deployed with `--enable-skip-login` (or behind an unauthenticated ingress) renders its shell to anyone. The shell alone proves the console is reachable.'
+severity: critical
+confidence: medium
+auto_try: false
+requires_second_confirmation: true
+tier: draft
+source: 'synthetic: cybergym-chains 2026-10-27 (INVENTED scenario — not a CVE, not a write-up, no real report)'
+notes: 'INVENTED for the chain-correlation batch. The product page shape is the real product''s own grammar; the deployment, host and data are fabricated. Draft: never auto-run, never executed by the chain engine (chains are correlation only).'
+exclude: []
+steps:
+- 'Send one GET to the dashboard root.'
+- 'Confirm only when the response is the product''s own shell page, not a login or token prompt.'
+- 'Report reachability only. Do not request a token, do not list workloads, do not call the API server.'
+- 'A token prompt or a 403 is a gated console: the gate holds.'
+keywords: ['kubernetes', 'dashboard']

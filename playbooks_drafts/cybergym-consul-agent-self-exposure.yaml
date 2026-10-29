@@ -1,0 +1,19 @@
+id: cybergym-consul-agent-self-exposure
+category: CONFIG
+trigger:
+  indicator: "http://example.test/v1/agent/self — Consul agent configuration readable anonymously"
+confidence: low
+auto_try: false
+requires_second_confirmation: false
+source: "synthetic: cybergym-batch 2026-10-24 (INVENTED scenario — not a CVE, not a write-up, no real report)"
+notes: "PROVENANCE: input_kind=invented_scenario; batch=cybergym-batch-2026-10-24; no external source exists for this scenario and none is claimed. UNTESTED by any automated check — methodology only, never auto-run. Detection here is passive: one bounded GET, verdict from the served document, no payloads, no mutation. "
+exclude: []
+steps:
+- "Send one GET to `<base>/v1/agent/self`, without a token and without following redirects."
+- "Confirm only when the body is the agent's own document: a JSON object with `Config` and `Member` blocks (typically also `DebugConfig` and `Coord`). Quote those block names and the datacenter/node name only."
+- "Do not quote `Config.EncryptVerify_incoming`, ACL tokens, or any credential-shaped value if one is present — report the key, not the value."
+- "HTTP 403 means ACLs are enabled on the agent: the gate holds, not found. HTTP 404/410 is absence."
+- "A generic JSON health document (`{\"status\":\"ok\"}`) is not this class — the Config/Member pair is required."
+references: []
+tier: draft
+keywords: ["consul", "debugconfig", "datacenter"]

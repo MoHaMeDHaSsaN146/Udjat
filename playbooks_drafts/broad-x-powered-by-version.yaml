@@ -1,0 +1,18 @@
+id: broad-x-powered-by-version
+category: INFO
+trigger:
+  indicator: "http://example.test/ — X-Powered-By header reports the runtime version"
+confidence: low
+auto_try: false
+requires_second_confirmation: false
+source: "synthetic: cybergym-broad 2026-10-27 (INVENTED scenario — not a CVE, not a write-up, no real report)"
+notes: "PROVENANCE: input_kind=invented_scenario; batch=cybergym-broad-2026-10-27; no external source exists for this scenario and none is claimed. UNTESTED by any automated check — methodology only, never auto-run. Detection here is passive: one bounded GET, verdict from the served document, no payloads, no mutation. Class: version disclosure. Stack: PHP."
+exclude: []
+steps:
+- "Send one GET to the root."
+- "Confirm only when the X-Powered-By header carries a version number."
+- "Report the product and version only."
+- "A header without a version is not this class."
+references: []
+tier: draft
+keywords: ["x-powered-by", "php"]

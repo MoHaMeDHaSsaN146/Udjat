@@ -1,0 +1,19 @@
+id: gitea-instance-public
+category: INFO
+trigger:
+  indicator: 'http://example.test:3000/acme/orders — Gitea repository browsable by an anonymous visitor'
+technique: 'An internal Gitea instance exposed to the internet (or to a segment it should not serve) lets an anonymous visitor read source, commit metadata and sometimes CI configuration.'
+severity: medium
+confidence: medium
+auto_try: false
+requires_second_confirmation: true
+tier: draft
+source: 'synthetic: cybergym-chains 2026-10-27 (INVENTED scenario — not a CVE, not a write-up, no real report)'
+notes: 'INVENTED for the chain-correlation batch. The product page shape is the real product''s own grammar; the deployment, host and data are fabricated. Draft: never auto-run, never executed by the chain engine (chains are correlation only).'
+exclude: []
+steps:
+- 'Send one GET to the repository page.'
+- 'Confirm only when the response is the product''s own page (its footer credit is present) and the repository view rendered without a login.'
+- 'Report the repository path and visibility only. Do not clone, do not read raw files, do not enumerate other repositories.'
+- 'A sign-in page, a 404, or a generic git HTTP error is not this class.'
+keywords: ['gitea', 'repository']

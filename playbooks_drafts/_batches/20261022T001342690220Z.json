@@ -1,0 +1,34 @@
+{
+  "source": "C:\\Users\\Mohamed Hassan\\AppData\\Local\\Temp\\opencode\\writeups_opencode",
+  "files_seen": 10,
+  "processed": 10,
+  "written": [
+    "git-metadata-config-file-anonymous-read-check",
+    "dot-env-file-anonymous-read-check",
+    "missing-response-security-headers-baseline",
+    "session-cookie-attribute-hygiene-spot-check",
+    "login-error-message-username-enumeration-differential",
+    "horizontal-resource-reachability-access-control-probe",
+    "crlf-response-header-injection-canary-probe",
+    "server-stack-trace-disclosure-marker-scan",
+    "xpath-query-error-differential-probe",
+    "web-root-autoindex-directory-listing-probe"
+  ],
+  "skipped_identical": [],
+  "skipped_existing": [],
+  "dropped_weapon": {
+    "01_git_metadata_config_file_anonymous_read_check.md": 0,
+    "02_dot_env_file_anonymous_read_check.md": 0,
+    "03_missing_response_security_headers_baseline.md": 0,
+    "04_session_cookie_attribute_hygiene_spot_check.md": 0,
+    "05_login_error_message_username_enumeration_differential.md": 0,
+    "06_horizontal_resource_reachability_access_control_probe.md": 0,
+    "07_crlf_response_header_injection_canary_probe.md": 0,
+    "08_server_stack_trace_disclosure_marker_scan.md": 0,
+    "09_xpath_query_error_differential_probe.md": 0,
+    "10_web_root_autoindex_directory_listing_probe.md": 0
+  },
+  "refused_items": [],
+  "errors": [],
+  "run_digest": "cb3a82eca40602bb62556e56cce80712a28170a9b17c4173e6954ea2db1c935f"
+}

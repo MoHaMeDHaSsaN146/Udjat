@@ -1,0 +1,35 @@
+id: opencode4-docker-compose-exposed
+category: INFO
+trigger:
+  indicator: docker-compose.yml exposure
+  context: GET /docker-compose.yml and check for a readable compose file.
+technique: GET /docker-compose.yml and check for a readable compose file.
+tool_hint: One bounded GET; status, headers, and fixed markers only.
+confidence: low
+severity: medium
+auto_try: false
+requires_second_confirmation: false
+source: 'writeup: https://portswigger.net/web-security/information-disclosure'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=https://portswigger.net/web-security/information-disclosure;
+  extraction=offline; extracted_at=2026-10-23T16:23:32+00:00; UNTESTED - methodology
+  only, never auto-run.
+
+  Reviewed for the fourth pilot: bounded confirmation-only request(s), fixed markers,
+  and no exploitation or data extraction.'
+exclude: []
+steps:
+- GET /docker-compose.yml with the configured headers or parameters.
+- Confirm only when the response contains both services and image markers.
+- Stop after the marker check; do not exploit or extract data.
+verification:
+  true_positive: the response contains both services and image markers
+  false_positive: the path is 404 or the compose markers are absent
+references:
+- https://portswigger.net/web-security/information-disclosure
+- https://portswigger.net/web-security/information-disclosure
+tier: draft
+keywords:
+- docker
+- compose
+- exposure
+needs_structural_signal: false

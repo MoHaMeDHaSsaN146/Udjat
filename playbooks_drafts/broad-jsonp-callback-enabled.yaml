@@ -1,0 +1,18 @@
+id: broad-jsonp-callback-enabled
+category: CLIENT
+trigger:
+  indicator: "http://example.test/api/users?callback=cb — the API wraps its JSON in a caller-chosen callback"
+confidence: low
+auto_try: false
+requires_second_confirmation: false
+source: "synthetic: cybergym-broad 2026-10-27 (INVENTED scenario — not a CVE, not a write-up, no real report)"
+notes: "PROVENANCE: input_kind=invented_scenario; batch=cybergym-broad-2026-10-27; no external source exists for this scenario and none is claimed. UNTESTED by any automated check — methodology only, never auto-run. Detection here is passive: one bounded GET, verdict from the served document, no payloads, no mutation. Class: API behaviour. Stack: REST/JSONP."
+exclude: []
+steps:
+- "Send one GET with a benign callback value."
+- "Confirm only when the response is the data wrapped in exactly that callback name."
+- "Report the parameter name only. Do not test a malicious callback."
+- "A JSON response that ignores the parameter is not this class."
+references: []
+tier: draft
+keywords: ["jsonp", "jsonp_callback"]

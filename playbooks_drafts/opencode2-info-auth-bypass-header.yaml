@@ -1,0 +1,48 @@
+id: opencode2-info-auth-bypass-header
+category: AUTHZ
+trigger:
+  indicator: admin panel trusts a custom IP-authorization header
+  context: TRACE /admin discloses X-Custom-IP-Authorization; spoofing 127.0.0.1 grants
+    access
+technique: 'Detection-only: confirm the admin path is denied, use TRACE to observe
+  the custom IP header name, then repeat GET /admin with X-Custom-IP-Authorization:
+  127.0.0.1. Confirmed on a denied-to-allowed status transition; the admin body is
+  never read.'
+tool_hint: 'Three requests: GET /admin, TRACE /admin, GET /admin with the disclosed
+  header. Compare status and Location only.'
+confidence: low
+severity: critical
+auto_try: false
+requires_second_confirmation: true
+source: 'writeup: PortSwigger - Lab: Authentication bypass via information disclosure'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=https://portswigger.net/web-security/information-disclosure/exploiting/lab-infoleak-authentication-bypass;
+  extraction=offline; extracted_at=2026-10-22T18:07:08+00:00; UNTESTED - methodology
+  only, never auto-run.
+
+  Reviewed for the second pilot: status-only, no admin body, no admin action, and
+  no user deletion.'
+exclude: []
+steps:
+- GET /admin and record the denied status (401 or 403).
+- Send TRACE /admin and check the response headers for X-Custom-IP-Authorization;
+  record only the header name and status.
+- 'Repeat GET /admin with X-Custom-IP-Authorization: 127.0.0.1 and record status plus
+  Location.'
+- Confirm when the baseline is denied and the spoofed request is allowed; do not read
+  the admin body and do not delete any user.
+verification:
+  true_positive: 'The admin path is denied normally but allowed with X-Custom-IP-Authorization:
+    127.0.0.1, proving the front-end trusts a disclosed custom IP header.'
+  false_positive: TRACE is disabled and the header is not disclosed, both requests
+    are denied, a proxy rewrites the header, or the allowed response is an unrelated
+    redirect.
+references:
+- https://portswigger.net/web-security/information-disclosure/exploiting/lab-infoleak-authentication-bypass
+- https://portswigger.net/web-security/information-disclosure/exploiting
+tier: draft
+keywords:
+- information-disclosure
+- authentication
+- bypass
+- trace
+- x-custom-ip-authorization

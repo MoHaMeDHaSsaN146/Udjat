@@ -1,0 +1,19 @@
+id: broad-apache-info-served
+category: CONFIG
+trigger:
+  indicator: "http://example.test/server-info — mod_info dumps the server configuration"
+confidence: low
+auto_try: false
+requires_second_confirmation: false
+source: "synthetic: cybergym-broad 2026-10-27 (INVENTED scenario — not a CVE, not a write-up, no real report)"
+notes: "PROVENANCE: input_kind=invented_scenario; batch=cybergym-broad-2026-10-27; no external source exists for this scenario and none is claimed. UNTESTED by any automated check — methodology only, never auto-run. Detection here is passive: one bounded GET, verdict from the served document, no payloads, no mutation. Class: debug endpoint. Stack: Apache."
+exclude: []
+steps:
+- "Send one GET to /server-info."
+- "Confirm only when the page is the mod_info dump."
+- "Report the path only. Do not enumerate includes."
+- "A 404 is absence."
+references: []
+tier: draft
+keywords: ["mod_info", "server-info"]
+body_formats: ["apache-info"]

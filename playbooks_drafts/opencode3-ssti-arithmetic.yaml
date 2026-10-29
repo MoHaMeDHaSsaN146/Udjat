@@ -1,0 +1,44 @@
+id: opencode3-ssti-arithmetic
+category: INPVAL
+trigger:
+  indicator: template expression is evaluated in a reflected parameter
+  context: a unique prefix plus {{7391*3}} renders as the prefix plus 22173
+technique: 'Detection-only: send one unique prefix followed by a benign arithmetic
+  template expression and check for the evaluated result while the literal expression
+  is absent. Confirmed on server-side evaluation only; no object traversal, command
+  execution, or file access.'
+tool_hint: One GET with a unique prefix and a multiplication expression; compare evaluated
+  and literal forms.
+confidence: low
+severity: high
+auto_try: false
+needs_structural_signal: true
+requires_second_confirmation: false
+source: 'writeup: https://portswigger.net/web-security/server-side-template-injection'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=https://portswigger.net/web-security/server-side-template-injection;
+  extraction=offline; extracted_at=2026-10-22T22:18:17+00:00; UNTESTED - methodology
+  only, never auto-run.
+
+  Reviewed for the third pilot: one GET, benign arithmetic only, no command execution
+  or file access.'
+exclude: []
+steps:
+- GET the parameter with a unique prefix immediately followed by {{7391*3}}.
+- Check for the prefix followed by 22173 in the response.
+- Check that the literal {{7391*3}} expression is absent.
+- Confirm only on evaluated arithmetic; do not access objects, execute commands, or
+  read files.
+verification:
+  true_positive: The unique prefix is followed by the evaluated product 22173 and
+    the literal expression is absent, proving server-side template evaluation.
+  false_positive: The literal expression is reflected unchanged, the product appears
+    without the prefix, or the parameter is not rendered.
+references:
+- https://portswigger.net/web-security/server-side-template-injection
+- https://portswigger.net/web-security/server-side-template-injection
+tier: draft
+keywords:
+- ssti
+- template
+- arithmetic
+- evaluation

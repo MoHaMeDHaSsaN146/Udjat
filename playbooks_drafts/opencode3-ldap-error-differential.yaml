@@ -1,0 +1,43 @@
+id: opencode3-ldap-error-differential
+category: INPVAL
+trigger:
+  indicator: search parameter triggers an LDAP parser error
+  context: a malformed filter fragment produces an LDAP exception absent from the
+    baseline
+technique: 'Detection-only: compare a normal search value with a malformed LDAP filter
+  fragment and check for fixed LDAP error markers. Confirmed on the error differential
+  only; no authentication bypass and no directory data is read.'
+tool_hint: Two GETs with the same parameter; compare fixed LDAP error markers only.
+confidence: low
+severity: medium
+auto_try: false
+needs_structural_signal: true
+requires_second_confirmation: false
+source: 'writeup: https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/07-Input_Validation_Testing/06-Testing_for_LDAP_Injection'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/07-Input_Validation_Testing/06-Testing_for_LDAP_Injection;
+  extraction=offline; extracted_at=2026-10-22T22:18:17+00:00; UNTESTED - methodology
+  only, never auto-run.
+
+  Reviewed for the third pilot: two GETs, fixed markers only, no auth bypass and no
+  directory data.'
+exclude: []
+steps:
+- GET the parameter with a normal baseline value and record any LDAP markers.
+- GET the parameter with the malformed fragment *)(uid=* and record any LDAP markers.
+- Confirm when the malformed value introduces an LDAP exception or bad-filter marker
+  absent from baseline.
+- Do not attempt authentication bypass and do not read directory entries.
+verification:
+  true_positive: The malformed LDAP fragment introduces a parser/exception marker
+    absent from the baseline, proving unsanitized input reaches an LDAP filter.
+  false_positive: Both responses are identical, the fragment is encoded or stripped,
+    or the marker is generic error text unrelated to LDAP.
+references:
+- https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/07-Input_Validation_Testing/06-Testing_for_LDAP_Injection
+- https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/07-Input_Validation_Testing/06-Testing_for_LDAP_Injection
+tier: draft
+keywords:
+- ldap
+- injection
+- filter
+- error

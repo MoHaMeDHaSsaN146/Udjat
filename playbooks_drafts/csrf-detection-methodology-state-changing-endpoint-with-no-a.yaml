@@ -1,0 +1,48 @@
+id: csrf-detection-methodology-state-changing-endpoint-with-no-a
+category: AUTHZ
+trigger:
+  indicator: csrf token missing state change
+  context: cross-site request commits
+technique: 'Detection-only: replay one state-changing request with only the session
+  cookie, omitting any anti-CSRF token and the application Origin/Referer, then observe
+  the side effect through a follow-up authenticated read. Confirmed when the change
+  commits, no token was required, and the session cookie is not SameSite=Strict.'
+tool_hint: 'Manual/Burp Repeater or a bounded HTTP client with a stored test-account
+  session; no automated CSRF runner exists yet. Never point this at an account you do
+  not own.'
+confidence: low
+auto_try: false
+requires_second_confirmation: true
+source: 'writeup: C:\Users\Mohamed Hassan\AppData\Local\Temp\opencode\csrf-writeup\csrf-state-change-no-token.md'
+notes: |
+  PROVENANCE: input_kind=writeup; input_ref=C:\Users\Mohamed Hassan\AppData\Local\Temp\opencode\csrf-writeup\csrf-state-change-no-token.md; extraction=offline; extracted_at=2026-10-20T14:58:57+00:00; UNTESTED - methodology only, never auto-run.
+  Offline parse: 0 weapon line(s) and 0 code block(s) dropped by the denylist. Unreviewed heuristic — operator must edit before saving. An attacker who lures an authenticated victim to an attacker-controlled page can induce the victim's browser to commit unintended state changes (email/recovery-address takeover leading to full account compromise, unauthorized settings modification). Severity depends on the privilege of the affected action.
+  REVIEW 2026-10-20 (lab-prep, still tier=draft, not promoted):
+  - trigger.indicator 'cookie: absence' replaced: a cookie fragment is not a vuln statement and matched findings for unrelated reasons (every response that mentions a cookie). The indicator is now the defect itself.
+  - keywords added (csrf, samesite) so the keyword matcher can reach this draft at all. MATCHER NOTE: explicit keywords are appended verbatim and are NOT tokenized, so a hyphenated entry like 'no-token' can never match a finding token and only dilutes the score (score = matched indicator keywords / total indicator keywords, threshold 0.35 in app/playbook_engine.py). Keep this list to single alnum tokens.
+  - category CONFIG -> AUTHZ: the server performs a state change without proving the request carried the user's intent. That is an authorization decision, and AUTHZ also ranks it above CONFIG in prioritization, matching the account-takeover impact. Known divergence: app/ingestion/miners.py maps the word 'csrf' to CONFIG, so a re-ingest of this write-up would produce CONFIG again. Fixing that mapping is engine work and is out of scope here (documented in labs/drafts/REPORT.md as a follow-up, not changed).
+  - requires_second_confirmation false -> true: a confirming test performs a real state change on an account.
+  - verification block added using the host-header draft as the format reference.
+  - Lab evidence: labs/drafts/REPORT.md, ground truth labs/drafts/ground_truth.json.
+# A login page is where a session is CREATED, so it cannot be the CSRF target
+# this playbook describes (no victim session exists to be borrowed). The
+# technique text already said so; this makes the rule machine-readable after the
+# PilotLab control caught the matcher suggesting this playbook on /login/ with
+# nothing but the cookie token.
+exclude:
+- /login
+steps:
+- 'Enumerate state-changing endpoints reachable with an ordinary authenticated session: profile/email update, password change, settings save, comment or message post.'
+- 'For each candidate, inspect the request parameters: note whether any anti-CSRF token, nonce, or per-session secret parameter is present and required.'
+- 'Replay the identical request using only the captured session cookie, deliberately omitting the application''s own Origin and Referer headers, and confirm the server still processes the state change (HTTP 200 and the intended side effect observed via a follow-up authenticated GET).'
+- 'Inspect the Set-Cookie attributes on the session cookie: absence of SameSite=Strict (i.e. Lax or None, or no SameSite attribute at all) leaves top-level and cross-site requests carrying the cookie. The matcher token for "a cookie was set without a SameSite attribute" is cookie:no-samesite; it is emitted from the captured cookie facts, never from the redacted set-cookie header.'
+- 'Re-send the same state-changing request from a different origin context (an HTML form hosted on an unrelated origin, or curl with a foreign Origin header) and confirm the side effect still commits.'
+- 'Record the exact minimum request shape that reproduces the change: method, path, required parameters and their attacker-controllable values, plus the session cookie name (never the value).'
+verification:
+  true_positive: 'The same state-changing request commits with the session cookie and no anti-CSRF token, the session cookie lacks SameSite=Strict, and the side effect is observed through a follow-up authenticated read. A foreign Origin/Referer does not change the outcome.'
+  false_positive: 'The endpoint rejects a token-less request (403/419), or requires a per-session token, or the session cookie is SameSite=Strict, or the observed change was made by the test itself rather than by the replayed cross-origin request, or the 200 is a generic page with no observed side effect.'
+references: []
+tier: draft
+keywords:
+- csrf
+- samesite

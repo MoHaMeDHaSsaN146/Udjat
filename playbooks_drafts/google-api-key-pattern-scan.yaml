@@ -1,0 +1,36 @@
+id: google-api-key-pattern-scan
+category: INFO
+trigger:
+  indicator: http://example.test/app
+confidence: low
+auto_try: false
+requires_second_confirmation: false
+source: 'writeup: C:\Users\Mohamed Hassan\AppData\Local\Temp\opencode\writeups_opencode_batch3\45_google_api_key_pattern_scan.md'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=C:\Users\Mohamed Hassan\AppData\Local\Temp\opencode\writeups_opencode_batch3\45_google_api_key_pattern_scan.md;
+  extraction=offline; extracted_at=2026-10-28T09:42:06+00:00; UNTESTED - methodology
+  only, never auto-run.
+
+  Offline parse: 0 weapon line(s) and 0 code block(s) dropped by the denylist. Unreviewed
+  heuristic — operator must edit before saving. A browser-exposed API key can be lifted
+  and replayed against the project''s enabled APIs, exhausting quota, incurring billing,
+  and exposing the linked project resources.
+
+  Related: apache-config-info-page-anonymous-access'
+exclude: []
+steps:
+- Request the target with a single fixed request (GET, or the check's one benign POST
+  where noted), without following redirects, then analyze the returned body locally
+  — no exploit payload is sent and no state is touched.
+- Confirm only when the served assets contain text matching the Google API key shape
+  (the AIza prefix plus 35 key characters).
+- Too few matches, or a non-HTML body — report not found.
+- HTTP 401/403/404 is not found; HTTP 301/302 is inconclusive — analyze the final
+  page manually; HTTP 429/5xx is inconclusive and rerun.
+- Key material is truncated to ten characters in evidence — the full key is never
+  recorded.
+references: []
+tier: draft
+keywords: []
+body_formats: []
+body_formats_required: false
+needs_structural_signal: false

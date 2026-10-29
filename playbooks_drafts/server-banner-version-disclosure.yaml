@@ -1,0 +1,24 @@
+id: server-banner-version-disclosure
+category: CRYPST
+trigger:
+  indicator: https://host/
+confidence: low
+auto_try: false
+requires_second_confirmation: false
+source: 'writeup: h1-#215372'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=hackerone.com/reports/215372; extraction=offline;
+  extracted_at=2026-10-22T22:21:05+00:00; UNTESTED - methodology only, never auto-run.
+
+  Offline parse: 0 weapon line(s) and 0 code block(s) dropped by the denylist. Unreviewed
+  heuristic — operator must edit before saving. Set `ServerTokens Prod` and `ServerSignature
+  Off` on Apache or the equivalent settings on other servers, and let the reverse
+  proxy mask upstream banners.'
+exclude: []
+steps:
+- Send a GET with no payload to `https://<host>/`.
+- Read the `Server` response header; confirm only when it contains an explicit product
+  version token (a slash-separated number, e.g. `Apache/2.4.6`).
+- Evidence limited to the matched header value; bodies are never echoed.
+references: []
+tier: draft
+keywords: []

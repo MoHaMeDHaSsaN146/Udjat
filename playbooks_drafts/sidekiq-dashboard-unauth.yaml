@@ -1,0 +1,25 @@
+id: sidekiq-dashboard-unauth
+category: AUTHN
+trigger:
+  indicator: https://host/sidekiq/busy
+confidence: low
+auto_try: false
+requires_second_confirmation: true
+source: 'writeup: h1-#1405673'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=hackerone.com/reports/1405673; extraction=offline;
+  extracted_at=2026-10-28T13:51:21+00:00; UNTESTED - methodology only, never auto-run.
+
+  Offline parse: 0 weapon line(s) and 0 code block(s) dropped by the denylist. Unreviewed
+  heuristic — operator must edit before saving. Require authentication and IP-restriction
+  for the Sidekiq web UI.'
+exclude: []
+steps:
+- Send a GET with no payload to `https://<host>/sidekiq/busy`.
+- Confirm only when the body contains `Sidekiq` (case-insensitive).
+- Evidence limited to the matched marker; queues are never dumped.
+references: []
+tier: draft
+keywords: []
+body_formats: []
+body_formats_required: false
+needs_structural_signal: false

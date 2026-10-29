@@ -1,0 +1,26 @@
+id: subdomain-takeover-dangling-dns
+category: INFO
+trigger:
+  indicator: resource not found
+confidence: low
+auto_try: false
+requires_second_confirmation: false
+source: 'writeup: h1-#665398'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=hackerone.com/reports/665398; extraction=offline;
+  extracted_at=2026-10-21T03:38:44+00:00; UNTESTED - methodology only, never auto-run.
+
+  Offline parse: 0 weapon line(s) and 0 code block(s) dropped by the denylist. Unreviewed
+  heuristic — operator must edit before saving. Delete stale DNS records; keep provider-level
+  claim verification for every externally named resource.'
+exclude: []
+steps:
+- Identify a CNAME whose canonical target no longer belongs to the program (proxy
+  asset inventory).
+- Request `https://<dangling-canonical>/` and record the status plus the provider
+  error page signature only (for Azure App Service the body marker is `404 Web Site
+  not found`, for other providers their documented marker is used).
+- Confirm only on status 404 plus the exact provider marker string in the body; the
+  subdomain itself is left untouched.
+references: []
+tier: draft
+keywords: []

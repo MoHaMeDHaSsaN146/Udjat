@@ -1,0 +1,24 @@
+id: bash-history-file-exposure
+category: AUTHN
+trigger:
+  indicator: https://host/.bash_history
+confidence: low
+auto_try: false
+requires_second_confirmation: true
+source: 'writeup: h1-#801437'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=hackerone.com/reports/801437; extraction=offline;
+  extracted_at=2026-10-28T13:51:21+00:00; UNTESTED - methodology only, never auto-run.
+
+  Offline parse: 0 weapon line(s) and 0 code block(s) dropped by the denylist. Unreviewed
+  heuristic — operator must edit before saving. Remove history files from deployments.'
+exclude: []
+steps:
+- Send a GET with no payload to `https://<host>/.bash_history`.
+- Confirm only when a typical shell command prefix appears in the body.
+- Evidence limited to the matched prefix name; command contents are never recorded.
+references: []
+tier: draft
+keywords: []
+body_formats: []
+body_formats_required: false
+needs_structural_signal: false

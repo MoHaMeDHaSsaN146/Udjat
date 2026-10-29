@@ -1,0 +1,46 @@
+id: crlf-response-header-injection
+category: INPVAL
+trigger:
+  indicator: search term reflected into a response header without CRLF sanitization
+  context: a CRLF sequence in the search parameter injects a response header
+technique: 'Detection-only: inject one CRLF sequence plus a unique benign header into
+  a parameter reflected in a response header. Confirmed only when the injected header
+  appears in the response; no cookies are set or used and no body is read.'
+tool_hint: One GET with a percent-encoded CRLF in the search parameter; inspect response
+  headers only.
+confidence: low
+severity: medium
+auto_try: false
+requires_second_confirmation: false
+source: 'writeup: PortSwigger - Lab: CSRF where token is tied to non-session cookie
+  (CRLF header injection primitive)'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=https://portswigger.net/web-security/csrf/bypassing-token-validation/lab-token-tied-to-non-session-cookie;
+  extraction=offline; extracted_at=2026-10-21T03:36:07+00:00; UNTESTED - methodology
+  only, never auto-run.
+
+  Reviewed for the pilot: one benign GET, a custom non-cookie header, response headers
+  only, no body and no state change.'
+exclude: []
+steps:
+- Send a benign search request and confirm the parameter is reflected in a response
+  header or cookie text.
+- Send one request with the parameter value test%0d%0aX-Udjat-Probe:%20<marker>.
+- 'Confirm only when the response contains X-Udjat-Probe: <marker> as a real header.'
+- Do not inject Set-Cookie, do not set a cookie, and do not read the body.
+verification:
+  true_positive: The response contains the injected X-Udjat-Probe header with the
+    unique marker, proving CRLF/header injection.
+  false_positive: The CRLF is encoded/blocked, the marker is reflected only in the
+    body, an existing header has the same name, or a proxy strips the injected header.
+references:
+- https://portswigger.net/web-security/csrf/bypassing-token-validation/lab-token-tied-to-non-session-cookie
+- https://portswigger.net/web-security/csrf/bypassing-token-validation
+tier: draft
+keywords:
+- crlf
+- header
+- injection
+- response
+- splitting
+- set-cookie
+- search

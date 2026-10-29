@@ -1,0 +1,35 @@
+id: opencode4-content-type-confusion
+category: INPVAL
+trigger:
+  indicator: JSON body accepted as text/plain
+  context: POST a JSON body with Content-Type text/plain and check acceptance.
+technique: POST a JSON body with Content-Type text/plain and check acceptance.
+tool_hint: One bounded POST; status and fixed markers only.
+confidence: low
+severity: medium
+auto_try: false
+requires_second_confirmation: false
+source: 'writeup: https://portswigger.net/web-security/api-testing'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=https://portswigger.net/web-security/api-testing;
+  extraction=offline; extracted_at=2026-10-23T16:23:32+00:00; UNTESTED - methodology
+  only, never auto-run.
+
+  Reviewed for the fourth pilot: bounded confirmation-only request(s), fixed markers,
+  and no exploitation or data extraction.'
+exclude: []
+steps:
+- POST /api/user with the fixed body and content type.
+- Confirm only when the server accepts the JSON body under the wrong content type.
+- Stop after the response check; do not exploit or extract data.
+verification:
+  true_positive: the server accepts the JSON body under the wrong content type
+  false_positive: the request is rejected or no JSON response marker is returned
+references:
+- https://portswigger.net/web-security/api-testing
+- https://portswigger.net/web-security/api-testing
+tier: draft
+keywords:
+- api
+- content-type
+- confusion
+needs_structural_signal: false

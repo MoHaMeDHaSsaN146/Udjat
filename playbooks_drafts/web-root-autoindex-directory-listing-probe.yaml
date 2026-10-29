@@ -1,0 +1,35 @@
+id: web-root-autoindex-directory-listing-probe
+category: INFO
+trigger:
+  indicator: http://example.test/assets/
+confidence: low
+auto_try: false
+requires_second_confirmation: false
+source: 'writeup: C:\Users\Mohamed Hassan\AppData\Local\Temp\opencode\writeups_opencode\10_web_root_autoindex_directory_listing_probe.md'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=C:\Users\Mohamed Hassan\AppData\Local\Temp\opencode\writeups_opencode\10_web_root_autoindex_directory_listing_probe.md;
+  extraction=offline; extracted_at=2026-10-22T00:13:34+00:00; UNTESTED - methodology
+  only, never auto-run.
+
+  Offline parse: 0 weapon line(s) and 0 code block(s) dropped by the denylist. Unreviewed
+  heuristic — operator must edit before saving. Directory listings disclose file inventories
+  and sometimes backups or credentials; this check confirms the autoindex page only
+  and downloads nothing from it.
+
+  Related: git-metadata-config-file-anonymous-read-check'
+exclude: []
+steps:
+- Send one HTTP GET to a directory path on the target origin (trailing slash), without
+  following redirects.
+- 'Confirm listing only when the response is HTTP 200 AND the body carries a known
+  autoindex signature: the Apache/nginx title `Index of /`, the nginx-style heading
+  `Directory listing for`, or the IIS combination of `To Parent Directory` WITH at
+  least three anchor links to entries.'
+- A 200 without any signature is a normal page or soft-404 — report not found; do
+  not treat a lone `[To Parent Directory]` string without entry anchors as a listing.
+- HTTP 401/403 is access-controlled (not found); HTTP 404/410 is no such directory
+  (not found); HTTP 429/5xx is inconclusive and rerun.
+- 'Never fetch, download, or index the listed files: the finding is the listing page
+  itself.'
+references: []
+tier: draft
+keywords: []

@@ -1,0 +1,19 @@
+id: mongo-http-interface-exposed
+category: CONFIG
+trigger:
+  indicator: 'http://example.test:28017/ — mongod started with the HTTP interface enabled, answering the native-port refusal page'
+technique: 'A mongod started with `--rest`/`httpinterface` answers plain HTTP on the driver port with its own refusal text. That text is proof the port speaks the daemon''s protocol, not that a reverse proxy is in front of it.'
+severity: high
+confidence: medium
+auto_try: false
+requires_second_confirmation: true
+tier: draft
+source: 'synthetic: cybergym-chains 2026-10-27 (INVENTED scenario — not a CVE, not a write-up, no real report)'
+notes: 'INVENTED for the chain-correlation batch. The product page shape is the real product''s own grammar; the deployment, host and data are fabricated. Draft: never auto-run, never executed by the chain engine (chains are correlation only).'
+exclude: []
+steps:
+- 'Send one GET to the operator-supplied port root, without following redirects.'
+- 'Confirm only when the body is the daemon''s own refusal: it names the native driver port and says the request was HTTP.'
+- 'Report the port and the fact of the answer. Do not send a driver handshake, do not list databases, do not authenticate.'
+- 'HTTP 401/403 means the interface is gated: the gate holds. A generic JSON error or an HTML landing page is not this class.'
+keywords: ['mongodb', 'native', 'driver']

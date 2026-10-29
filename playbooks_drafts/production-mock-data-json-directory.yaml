@@ -1,0 +1,43 @@
+id: production-mock-data-json-directory
+category: CONFIG
+severity: medium
+trigger:
+  indicator: A production host serves a committed mock-data directory (`/dummyData/`) of JSON records.
+  context: The write-up found five `.json` files of real contracted business data left behind as mock fixtures.
+confidence: low
+auto_try: false
+requires_second_confirmation: false
+source: "public write-up: Joseph Thacker & xssdoctor, The Bug Bounty Singularity: Our Hackbot (2026-07-01), https://josephthacker.com/hacking/2026/07/01/we-built-a-hackbot.html"
+notes: >-
+  SILENT BY DESIGN AS WRITTEN (re-reviewed 2026-10-28 on a real HTTP lab, both
+  crawl modes). Measured: 0 suggestions in the anon and in the authenticated
+  pass, with the route present in the finding set (23 findings,
+  /dummyData/orders.json among them).
+
+  The evidence is NOT absent, and an earlier version of this note that said so
+  was wrong. The captured response block for that route promotes five Tier B
+  tokens from its JSON keys - param:orderid, param:advertiser, param:amount,
+  param:flightstart, param:flightend - and param tokens demonstrably admit
+  suggestions elsewhere in the same run (5 of the 17 remaining anon-pass
+  suggestions carry one). A throwaway probe draft whose indicator/context/
+  steps name orderId and advertiser scores 0.7975 on that exact finding, so
+  the tokens are sufficient once a draft asks for them.
+
+  This draft asks for none of them: a generic draft cannot guess a tenant's
+  business field names, and a draft hardcoded to orderId/advertiser would only
+  ever fire on this one write-up's schema. The only schema-independent signal
+  is the path itself (Tier A), and one route word can never pass the tier gate.
+  It stays silent because no schema-independent token exists, not because the
+  capture has no evidence. Do not read this draft's presence in the library as
+  coverage of this class.
+exclude: []
+steps:
+- 'Send one GET per discovered path under the mock directory, without credentials.'
+- 'Confirm only when the response is a JSON record set (arrays of objects with business fields), not the SPA shell.'
+- 'Report record count and field names; quote no record values.'
+references: []
+tier: draft
+keywords:
+- dummydata
+- mock
+- data

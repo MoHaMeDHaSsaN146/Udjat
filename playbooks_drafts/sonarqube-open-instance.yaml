@@ -1,0 +1,25 @@
+id: sonarqube-open-instance
+category: AUTHN
+trigger:
+  indicator: https://host/about
+confidence: low
+auto_try: false
+requires_second_confirmation: true
+source: 'writeup: h1-#947946'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=hackerone.com/reports/947946; extraction=offline;
+  extracted_at=2026-10-28T13:51:20+00:00; UNTESTED - methodology only, never auto-run.
+
+  Offline parse: 0 weapon line(s) and 0 code block(s) dropped by the denylist. Unreviewed
+  heuristic — operator must edit before saving. Put SonarQube behind VPN and require
+  authentication.'
+exclude: []
+steps:
+- Send a GET with no payload to `https://<host>/about`.
+- Confirm only when the response is `200` and the body contains `SonarQube` (case-insensitive).
+- Evidence limited to the matched marker; project browsing is never performed.
+references: []
+tier: draft
+keywords: []
+body_formats: []
+body_formats_required: false
+needs_structural_signal: false

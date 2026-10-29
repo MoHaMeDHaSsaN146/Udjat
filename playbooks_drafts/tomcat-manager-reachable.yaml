@@ -23,3 +23,12 @@ steps:
 references: []
 tier: draft
 keywords: []
+# The draft already named the document it detects in its steps ("the body
+# mentions the manager markers"), but never claimed the format, so the only
+# finding on the matrix class produced ZERO suggestions (measured 2026-10-28:
+# /manager/html, 0/3 routes). Naming it makes the served manager page evidence.
+# Deliberately NOT `body_formats_required`: the same page is written twice
+# (title-only vs title+table) across labs, and an exclusive claim would drop
+# the weaker shape instead of scoring it.
+body_formats:
+- tomcat-manager

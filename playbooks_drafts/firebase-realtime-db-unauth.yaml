@@ -1,0 +1,26 @@
+id: firebase-realtime-db-unauth
+category: INFO
+trigger:
+  indicator: https://db-host/.json
+confidence: low
+auto_try: false
+requires_second_confirmation: false
+source: 'writeup: h1-#736283'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=hackerone.com/reports/736283; extraction=offline;
+  extracted_at=2026-10-28T13:51:20+00:00; UNTESTED - methodology only, never auto-run.
+
+  Offline parse: 0 weapon line(s) and 0 code block(s) dropped by the denylist. Unreviewed
+  heuristic — operator must edit before saving. Lock database rules to authenticated
+  users.'
+exclude: []
+steps:
+- Send a GET with no payload to `https://<db-host>/.json`.
+- Confirm only when the response is `200` with a JSON body (object, array, or the
+  literal `null`).
+- Evidence records the response shape only; database contents are never stored.
+references: []
+tier: draft
+keywords: []
+body_formats: []
+body_formats_required: false
+needs_structural_signal: false

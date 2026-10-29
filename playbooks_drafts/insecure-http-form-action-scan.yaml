@@ -1,0 +1,34 @@
+id: insecure-http-form-action-scan
+category: AUTHN
+trigger:
+  indicator: https://example.test/checkout
+confidence: low
+auto_try: false
+requires_second_confirmation: true
+source: 'writeup: C:\Users\Mohamed Hassan\AppData\Local\Temp\opencode\writeups_opencode_batch3\42_insecure_form_action_scan.md'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=C:\Users\Mohamed Hassan\AppData\Local\Temp\opencode\writeups_opencode_batch3\42_insecure_form_action_scan.md;
+  extraction=offline; extracted_at=2026-10-28T09:42:06+00:00; UNTESTED - methodology
+  only, never auto-run.
+
+  Offline parse: 0 weapon line(s) and 0 code block(s) dropped by the denylist. Unreviewed
+  heuristic — operator must edit before saving. Credentials posted to a plaintext
+  http:// endpoint from an HTTPS page can be intercepted and read by anyone on the
+  network path, defeating the encryption the user believes is in effect.'
+exclude: []
+steps:
+- Request the target with a single fixed request (GET, or the check's one benign POST
+  where noted), without following redirects, then analyze the returned body locally
+  — no exploit payload is sent and no state is touched.
+- Confirm only when the page is served over HTTPS AND the markup contains form tags
+  whose action attribute targets an http:// URL.
+- Too few matches, or a non-HTML body — report not found.
+- HTTP 401/403/404 is not found; HTTP 301/302 is inconclusive — analyze the final
+  page manually; HTTP 429/5xx is inconclusive and rerun.
+- Matched form tags are capped and truncated in evidence — never quote page contents.
+  On non-HTTPS pages the finding is suppressed as expected behavior.
+references: []
+tier: draft
+keywords: []
+body_formats: []
+body_formats_required: false
+needs_structural_signal: false

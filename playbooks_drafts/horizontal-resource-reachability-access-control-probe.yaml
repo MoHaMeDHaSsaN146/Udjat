@@ -1,0 +1,35 @@
+id: horizontal-resource-reachability-access-control-probe
+category: AUTHZ
+trigger:
+  indicator: http://example.test/api/orders/42
+confidence: low
+auto_try: false
+requires_second_confirmation: false
+source: 'writeup: C:\Users\Mohamed Hassan\AppData\Local\Temp\opencode\writeups_opencode\06_horizontal_resource_reachability_access_control_probe.md'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=C:\Users\Mohamed Hassan\AppData\Local\Temp\opencode\writeups_opencode\06_horizontal_resource_reachability_access_control_probe.md;
+  extraction=offline; extracted_at=2026-10-22T00:13:00+00:00; UNTESTED - methodology
+  only, never auto-run.
+
+  Offline parse: 0 weapon line(s) and 0 code block(s) dropped by the denylist. Unreviewed
+  heuristic — operator must edit before saving. A second account''s resource answering
+  2xx under one session is the entry signal for horizontal privilege review; this
+  check stops at status-code reachability and reads no object content.'
+exclude: []
+steps:
+- 'Prepare two resource URLs of the same type: one belonging to the authenticated
+  account (baseline) and one belonging to a different account, differing only in the
+  identifier. Supply the session cookie explicitly.'
+- Send two HTTP GET requests under the same session, without following redirects,
+  and compare STATUS CODES ONLY — response bodies are never inspected, compared, or
+  quoted.
+- Confirm a reachability signal only when the baseline resource answers 2xx (session
+  known-good) AND the second resource also answers 2xx under that session.
+- Treat HTTP 401/403 on the second resource as an access gate that holds (not found);
+  treat 404/410 as identifier not reachable (not found).
+- When the baseline does not answer 2xx, the session may be dead — report inconclusive
+  and refresh credentials. Redirects or 5xx on the second resource are also inconclusive.
+- 'This probe establishes reachability only: object-level authorization depth (content
+  comparison, write verbs, bulk enumeration) is out of scope by design.'
+references: []
+tier: draft
+keywords: []

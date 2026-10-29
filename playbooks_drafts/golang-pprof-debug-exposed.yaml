@@ -1,0 +1,24 @@
+id: golang-pprof-debug-exposed
+category: CONFIG
+trigger:
+  indicator: https://host/debug/pprof/
+confidence: low
+auto_try: false
+requires_second_confirmation: false
+source: 'writeup: h1-#1385906'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=hackerone.com/reports/1385906; extraction=offline;
+  extracted_at=2026-10-22T22:21:05+00:00; UNTESTED - methodology only, never auto-run.
+
+  Offline parse: 0 weapon line(s) and 0 code block(s) dropped by the denylist. Unreviewed
+  heuristic — operator must edit before saving. Never expose `net/http/pprof` on a
+  public handler; bind it to the admin listener behind authentication and firewall
+  internal-only networks.'
+exclude: []
+steps:
+- Send a GET with no payload to `https://<host>/debug/pprof/`.
+- Confirm only when the response is `200` and the body contains the profile index
+  markers (`Types of profiles available:`, `goroutine`, `heap`, `block`).
+- Evidence limited to the matched marker names; profile binaries are never fetched.
+references: []
+tier: draft
+keywords: []

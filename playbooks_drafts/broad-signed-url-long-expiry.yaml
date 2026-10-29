@@ -1,0 +1,18 @@
+id: broad-signed-url-long-expiry
+category: SESS
+trigger:
+  indicator: "http://example.test/files/report.pdf?X-Amz-Signature=... — pre-signed URL valid for a week"
+confidence: low
+auto_try: false
+requires_second_confirmation: false
+source: "synthetic: cybergym-broad 2026-10-27 (INVENTED scenario — not a CVE, not a write-up, no real report)"
+notes: "PROVENANCE: input_kind=invented_scenario; batch=cybergym-broad-2026-10-27; no external source exists for this scenario and none is claimed. UNTESTED by any automated check — methodology only, never auto-run. Detection here is passive: one bounded GET, verdict from the served document, no payloads, no mutation. Class: token in URL. Stack: S3-compatible."
+exclude: []
+steps:
+- "Send one GET to the signed URL the operator holds."
+- "Confirm only when the object is served and the expiry parameter is measured in days."
+- "Report the expiry in days only. Never quote the signature."
+- "An expired signature is not this class."
+references: []
+tier: draft
+keywords: ["signature", "expires"]

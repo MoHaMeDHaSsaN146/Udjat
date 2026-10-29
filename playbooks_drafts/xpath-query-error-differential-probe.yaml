@@ -1,0 +1,36 @@
+id: xpath-query-error-differential-probe
+category: INPVAL
+trigger:
+  indicator: http://example.test/search?q=books
+confidence: low
+auto_try: false
+requires_second_confirmation: false
+source: 'writeup: C:\Users\Mohamed Hassan\AppData\Local\Temp\opencode\writeups_opencode\09_xpath_query_error_differential_probe.md'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=C:\Users\Mohamed Hassan\AppData\Local\Temp\opencode\writeups_opencode\09_xpath_query_error_differential_probe.md;
+  extraction=offline; extracted_at=2026-10-22T00:13:27+00:00; UNTESTED - methodology
+  only, never auto-run.
+
+  Offline parse: 0 weapon line(s) and 0 code block(s) dropped by the denylist. Unreviewed
+  heuristic — operator must edit before saving. Error-based XPath injection can expose
+  directory entries and stored structure; this probe confirms the parser error signal
+  only and extracts no data.'
+exclude: []
+steps:
+- Prepare a request whose parameter feeds a server-side XPath query; the baseline
+  probe value is a short inert alphanumeric canary.
+- Send HTTP GET request one with the inert canary (baseline), then request two with
+  the same canary plus a trailing single quote, without following redirects.
+- 'Scan BOTH response bodies against strong XPath error signatures only: `XPath parse
+  error`, `Invalid xpath`, `XPathException`, `org.xml.sax`, `XPath syntax error`,
+  `error parsing xpath` (case-insensitive).'
+- Confirm error-based injection only when the QUOTED request's body carries a signature
+  that the inert baseline does NOT.
+- When the baseline already carries a signature, the differential cannot attribute
+  it to the quote — report inconclusive. When neither body signs, report not found.
+- A 5xx on the quoted request WITH a signature still confirms (error-based XPath failures
+  commonly surface as 5xx); HTTP 429 on either request is inconclusive.
+- Exactly two requests per run; no boolean or time-based blind techniques, no query
+  rewriting, no data extraction from result sets.
+references: []
+tier: draft
+keywords: []

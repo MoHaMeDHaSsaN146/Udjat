@@ -1,0 +1,40 @@
+id: opencode3-graphql-introspection
+category: INFO
+trigger:
+  indicator: GraphQL endpoint answers an introspection query
+  context: POST /graphql with {__schema{queryType{name}}} returns queryType data — the response JSON key "queryType" (or "__schema") is the structural marker
+technique: 'Detection-only: POST one standard introspection query and check for schema/queryType
+  data without errors. Confirmed on introspection response only; no mutation, no field
+  enumeration, and no user data.'
+tool_hint: One POST with JSON; fixed introspection query only.
+confidence: low
+severity: medium
+auto_try: false
+requires_second_confirmation: false
+source: 'writeup: https://portswigger.net/web-security/graphql'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=https://portswigger.net/web-security/graphql;
+  extraction=offline; extracted_at=2026-10-22T22:18:17+00:00; UNTESTED - methodology
+  only, never auto-run.
+
+  Reviewed for the third pilot: one fixed introspection query, no mutation and no
+  user data.'
+exclude: []
+steps:
+- POST the introspection query {__schema{queryType{name}}} to the GraphQL path.
+- Record status and whether queryType or __schema appears.
+- Confirm when the response contains introspection data and no errors.
+- Do not run mutations, query users, or enumerate fields.
+verification:
+  true_positive: The GraphQL endpoint returns introspection data with queryType, proving
+    schema discovery is enabled.
+  false_positive: The endpoint is absent, returns an error, blocks introspection,
+    or returns only a generic HTML page.
+references:
+- https://portswigger.net/web-security/graphql
+- https://portswigger.net/web-security/graphql
+tier: draft
+keywords:
+- graphql
+- introspection
+- schema
+- api

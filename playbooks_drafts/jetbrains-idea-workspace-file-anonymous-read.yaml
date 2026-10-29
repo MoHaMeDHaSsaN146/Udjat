@@ -1,0 +1,38 @@
+id: jetbrains-idea-workspace-file-anonymous-read
+category: INFO
+trigger:
+  indicator: http://example.test/.idea/workspace.xml
+confidence: low
+auto_try: false
+requires_second_confirmation: false
+source: 'writeup: C:\Users\Mohamed Hassan\AppData\Local\Temp\opencode\writeups_opencode_batch3\05_jetbrains_idea_workspace_file_exposure.md'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=C:\Users\Mohamed Hassan\AppData\Local\Temp\opencode\writeups_opencode_batch3\05_jetbrains_idea_workspace_file_exposure.md;
+  extraction=offline; extracted_at=2026-10-28T09:26:52+00:00; UNTESTED - methodology
+  only, never auto-run.
+
+  Offline parse: 0 weapon line(s) and 0 code block(s) dropped by the denylist. Unreviewed
+  heuristic — operator must edit before saving. The IDE workspace file leaks developer
+  tooling state: run configurations, internal hostnames, and server paths that map
+  the environment behind the site.
+
+  Related: apache-config-info-page-anonymous-access'
+exclude: []
+steps:
+- Request `/.idea/workspace.xml` from the web root with a single HTTP GET, without
+  following redirects.
+- 'Confirm exposure only when the response is HTTP 200 AND at least 2 of the file''s
+  structural markers (for example: <project, <component) are present AND the body
+  is not an HTML fallback page.'
+- An HTTP 200 HTML page, or a body missing the required markers, is a soft-404 — report
+  not found.
+- HTTP 401/403 is access-controlled (not found); HTTP 404/410 is absent (not found);
+  HTTP 301/302 is inconclusive — follow the hop manually; HTTP 429/5xx is inconclusive
+  and rerun.
+- Evidence names matched marker names only — never quote file contents, values, or
+  paths found inside the file.
+references: []
+tier: draft
+keywords: []
+body_formats: []
+body_formats_required: false
+needs_structural_signal: false

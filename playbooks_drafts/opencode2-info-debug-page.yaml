@@ -1,0 +1,43 @@
+id: opencode2-info-debug-page
+category: INFO
+trigger:
+  indicator: HTML comment links to an exposed phpinfo debug page
+  context: home page comment points to /cgi-bin/phpinfo.php, which exposes SECRET_KEY
+technique: 'Detection-only: fetch the home page, extract a debug/phpinfo link from
+  an HTML comment, then fetch that page and check for a SECRET_KEY marker. Confirmed
+  on the marker only; the secret value is never stored.'
+tool_hint: Two GETs; a narrow regex for a phpinfo/debug link and a SECRET_KEY marker.
+  Do not store the value.
+confidence: low
+severity: medium
+auto_try: false
+needs_structural_signal: true
+requires_second_confirmation: false
+source: 'writeup: PortSwigger - Lab: Information disclosure on debug page'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=https://portswigger.net/web-security/information-disclosure/exploiting/lab-infoleak-on-debug-page;
+  extraction=offline; extracted_at=2026-10-22T18:07:08+00:00; UNTESTED - methodology
+  only, never auto-run.
+
+  Reviewed for the second pilot: two GETs, link and marker only, no secret value retained.'
+exclude: []
+steps:
+- GET the home page and search HTML comments for a link containing phpinfo or debug.
+- GET the discovered debug path, defaulting to /cgi-bin/phpinfo.php when no link is
+  found.
+- Check the response for phpinfo/PHP version markers and the SECRET_KEY label.
+- Confirm on the marker only; do not extract, store, or submit the secret value.
+verification:
+  true_positive: The debug page returns 200 with phpinfo/PHP markers and a SECRET_KEY
+    label, proving sensitive debugging data is exposed.
+  false_positive: The link is absent, the debug path is 404, the page is a generic
+    error, or the SECRET_KEY label appears only in unrelated static content.
+references:
+- https://portswigger.net/web-security/information-disclosure/exploiting/lab-infoleak-on-debug-page
+- https://portswigger.net/web-security/information-disclosure/exploiting
+tier: draft
+keywords:
+- information-disclosure
+- debug
+- phpinfo
+- secret-key
+- comment
