@@ -25,6 +25,10 @@ class DomXssDetector(Detector):
             for template in (
                 '<img src=x onerror="window.__UDJAT__.hit(\'dom_xss\',\'{t}\')">',
                 "<svg/onload=window.__UDJAT__.hit('dom_xss','{t}')>",
+                # A sink that writes into an existing <option>/<select> needs a
+                # context break before the handler can run.  Still generic: no
+                # target name, just the tag pair that is being escaped.
+                "</option></select><img src=x onerror=\"window.__UDJAT__.hit('dom_xss','{t}')\">",
             ):
                 token = new_token("xss")
                 payload = template.format(t=token)
