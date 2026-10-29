@@ -195,11 +195,13 @@ read-only، والأداة استُخدمت للـrecon والمقارنة.
 | **G-1** | فحص LFI/traversal بالاسم مش بالدليل | **P0** | baseline + control + marker (`<web-app` / `root:x:0:`) لكل بارامتر، بدون قايمة أسماء |
 | **G-2** | endpoints من inline JS مش مكتشفة | **P0** | استخراج نصي من `<script>` + `fetch`/`XHR`/`action`، فلترة scope، بدون JS engine |
 | **G-3** | Swagger/OpenAPI spec — **اتصلح جزئيًا** | **P1** | الـplaybook `opencode2-api-doc-exposure` موجود واشتغل على الspec بعد ما katana كشفه؛ المتبقي إن الـcrawler المدمج ما بيوصلش للspec |
-| **G-4** | `tech_fingerprint` أعمى للبورت | **P0** | `_probe` يستخدم `project_base_url` بدل `https://host`/`http://host` |
-| **G-5** | `js_analysis` أعمى للبورت + أمر katana | **P0** | `_base_for` من `base_url` + `-proxy`/`-dr`/`-rl` في أمر katana |
-| **G-6** | `httpx` محجوب بالـbudget gate | **P0** | إدخال httpx في `BOUNDED_PROFILES` مع proxy loopback + live acceptance |
+| **G-4** | `tech_fingerprint` أعمى للبورت | ✅ اتصلح | `_probe` بياخد `base_url` أولًا — r3 سجّل `Apache-Coyote/1.1` |
+| **G-5** | `js_analysis` أعمى للبورت + أمر katana | ✅ اتصلح | `_base_for` من `base_url`، gateway + `-proxy`/`-dr`، و`-kf all` — r3: 9 findings · done |
+| **G-6** | `httpx` محجوب بالـbudget gate | 🔁 شق النقل اتصلح | profile bounded بـ`-http-proxy` loopback؛ الـacceptance متشالش (لسه فاضي) |
 | G-7 | `arjun` مش متثبت على Kali | بيئة | تثبيته أو قبول الـminer المدمج |
 | G-8 | URLs مشوهة من JS | **P2** | فلتر شكل/طول المسار قبل التسجيل |
+| G-9 | Banner collision في اقتراحات CVE | **P1** | `Apache-Coyote/1.1` ولّد 4 اقتراحات لمنتجات غلط؛ يحتاج تمايز المنتج/الإصدار |
+| G-10 | تكرار صفوف endpoints | P2 | 193 صف مقابل 190 مسار (js + crawler) |
 
 الثالثة اتأكدت على هدف حي، فهي أعلى من البنود النظرية القديمة (TF-9/10/11
 اتدمجوا فيها). كل حل لازم يعدّي اختبار وحدة على fixture محلي قبل أي قياس حي.
@@ -233,10 +235,15 @@ read-only، والأداة استُخدمت للـrecon والمقارنة.
 `opencode2-api-doc-exposure` اشتغل عليه (اقتراح) — يعني الكاشف موجود، والفجوة
 كانت الاكتشاف. واتأكد **clickjacking** بـPlaywright.
 
-**ليه tech/js فضلوا 0 حتى على Kali:** `httpx` متثبت لكنه محجوب بالـbudget gate
-(exit 126، والتحذير **بدون** "not on PATH")، و`tech_fingerprint`/`js_analysis`
-بيخمّنوا بورت 80/443 وبيتجاهلوا 8080. `arjun` مش متثبت. التفاصيل في
-[KALI-REDO-2026-10-29.md](KALI-REDO-2026-10-29.md).
+**ليه كانوا 0:** `httpx` متثبت لكنه محجوب بالـbudget gate (exit 126، والتحذير
+**بدون** "not on PATH")، و`tech_fingerprint`/`js_analysis` بيخمّنوا بورت 80/443
+وبيتجاهلوا 8080. `arjun` مش متثبت. وفي `js_analysis` كان فيه عيب تالت: `-kf -fx`
+خلّى katana يفسّر `-fx` كقيمة لـ`-kf` ويخرج بـ2.
+
+**بعد الإصلاح (r2/r3):** tech = **`Apache-Coyote/1.1`**، js = **9 findings
+(status=done، بلا تحذير)**، 193 صف/190 مسار مميز، **20 اقتراح** (منهم 4 CVE
+اقتراحات مشكوك فيها بسبب الـbanner — G-9). مفيش finding سيرفر جديد. التفاصيل
+في [KALI-REDO-2026-10-29.md](KALI-REDO-2026-10-29.md).
 
 **الاختبارات:** 2465 اختبار كامل (4 مجموعات) بعد إصلاح المرحلة 2 · 253 اختبار
 على الملفات المتأثرة بعد إصلاح الـqueue · صفر regression.
@@ -254,7 +261,8 @@ read-only، والأداة استُخدمت للـrecon والمقارنة.
 - **مرفوض (7):** fixation · CRLF · open redirect · LFI Privacypolicy · SQLi search ·
   API bypass · admin access.
 - **مفتوح (4):** `sendFeedback` (إذن) · transfer/admin (401+إذن) · قراءة ملفات
-  أعمق · tech/JS fingerprint (عيب أداة G-4/G-5/G-6، مش بيئة).
+  أعمق · `httpx -td` (محتاج live acceptance — G-6). والـtech/JS بقوا شغالين
+  بالفعل عبر الـbanner وPython/katana.
 
 **الجولة مقفولة:** مفيش payload معلّق على path traversal ولا mutation غير منفّذة.
 الخطوة التالية المنطقية هي G-1 ثم G-2 ثم G-3، وبعدها إعادة قياس على Altoro
