@@ -1,0 +1,11 @@
+HTTP/1.1 302 Found
+Date: Wed, 28 Oct 2026 18:15:21 GMT
+Content-Length: 0
+Connection: keep-alive
+Set-Cookie: AWSALB=P5vFLz8Z9pGKfpae6l86UKhc4F2rr0kUvZ0K8YBtwv1hzbyhBDAq8eChvIygdZy9kK1fjvYJGfjnrT9yrSJj/sj1q+LnrjgB9bZHEOxKK97LhAjIWaEr1L3vYXGv; Expires=Wed, 04 Nov 2026 18:15:21 GMT; Path=/
+Set-Cookie: AWSALBCORS=P5vFLz8Z9pGKfpae6l86UKhc4F2rr0kUvZ0K8YBtwv1hzbyhBDAq8eChvIygdZy9kK1fjvYJGfjnrT9yrSJj/sj1q+LnrjgB9bZHEOxKK97LhAjIWaEr1L3vYXGv; Expires=Wed, 04 Nov 2026 18:15:21 GMT; Path=/; SameSite=None; Secure
+Location: /login
+Set-Cookie: session=7xFrHxyYJ9nDognmYVlwrj1y5DF01B0p; Secure; HttpOnly; SameSite=None
+X-Backend: b05c3050-8b47-420d-ada2-83063b9a50a9
+X-Frame-Options: SAMEORIGIN
+

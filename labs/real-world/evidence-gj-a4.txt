@@ -1,0 +1,37 @@
+project gj-r8-a4: 200 findings, 416 playbooks, 6 persisted suggestion(s)
+
+== transport-hygiene-check  ->  ginandjuice.shop [200] Home - Gin &amp; Juice Shop  [suggested]
+   finding kind=live_host value=ginandjuice.shop [200] Home - Gin &amp; Juice Shop
+   matcher score=—  (bridge row: score assigned by the bridge, not reproducible by match_all)
+   playbook structural tokens (3): ['hdr:set-cookie', 'hdr:strict-transport-security', 'status:3xx']
+
+== sqlmap-injection-probe  ->  /blog  [suggested]
+   finding kind=discovered_param value=ginandjuice.shop/blog/ ? search
+   matcher score=—  (bridge row: score assigned by the bridge, not reproducible by match_all)
+   forms on path: ["https://ginandjuice.shop:443/blog/: ['search', 'back']", "https://ginandjuice.shop:443/blog/: ['search', 'back']"]
+   playbook structural tokens (2): ['form-param:submit', 'param:submit']
+
+== sqlmap-injection-probe  ->  /blog/  [suggested]
+   finding kind=discovered_param value=ginandjuice.shop/blog/ ? search
+   matcher score=—  (bridge row: score assigned by the bridge, not reproducible by match_all)
+   forms on path: ["https://ginandjuice.shop/blog/: ['search', 'back']"]
+   playbook structural tokens (2): ['form-param:submit', 'param:submit']
+
+== sqlmap-injection-probe  ->  /blog/post  [suggested]
+   finding kind=discovered_param value=ginandjuice.shop/blog/post ? postId
+   matcher score=—  (bridge row: score assigned by the bridge, not reproducible by match_all)
+   playbook structural tokens (2): ['form-param:submit', 'param:submit']
+
+== dalfox-xss-probe  ->  /catalog  [suggested]
+   finding kind=discovered_param value=ginandjuice.shop/catalog ? searchTerm
+   matcher score=—  (bridge row: score assigned by the bridge, not reproducible by match_all)
+   forms on path: ["https://ginandjuice.shop:443/catalog: ['searchTerm']", "https://ginandjuice.shop:443/catalog: ['searchTerm']", "https://ginandjuice.shop/catalog: ['searchTerm']"]
+   playbook structural tokens (1): ['body:grpc-reflection']
+
+== sqlmap-injection-probe  ->  /catalog/product  [suggested]
+   finding kind=discovered_param value=ginandjuice.shop/catalog/product ? productId
+   matcher score=—  (bridge row: score assigned by the bridge, not reproducible by match_all)
+   forms on path: ["https://ginandjuice.shop:443/catalog/product/stock: ['productId', 'storeId']", "https://ginandjuice.shop:443/catalog/cart: ['productId', 'redir', 'quantity']", "https://ginandjuice.shop:443/catalog/product/stock: ['productId', 'storeId']"]
+   playbook structural tokens (2): ['form-param:submit', 'param:submit']
+
+== pure-matcher top 15 (no bridges) ==

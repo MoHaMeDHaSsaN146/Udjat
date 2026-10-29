@@ -1,0 +1,12 @@
+HTTP/1.1 405 Method Not Allowed
+Date: Wed, 28 Oct 2026 18:15:16 GMT
+Content-Type: application/json; charset=utf-8
+Content-Length: 20
+Connection: keep-alive
+Set-Cookie: AWSALB=4UooZLAG2R2Ar9sTbnbQiDhKsInkj9HTva/rtvYhO3nE9VKpTwkpFsuug5ERLvK3hTHI+t6zEJ4X8FF7S9LxFkxR+lNBfoac7/ELKgFEyTjxf1V1unKK1cRhz0c9; Expires=Wed, 04 Nov 2026 18:15:16 GMT; Path=/
+Set-Cookie: AWSALBCORS=4UooZLAG2R2Ar9sTbnbQiDhKsInkj9HTva/rtvYhO3nE9VKpTwkpFsuug5ERLvK3hTHI+t6zEJ4X8FF7S9LxFkxR+lNBfoac7/ELKgFEyTjxf1V1unKK1cRhz0c9; Expires=Wed, 04 Nov 2026 18:15:16 GMT; Path=/; SameSite=None; Secure
+Allow: POST
+Set-Cookie: session=jhkDdakB0d5ukZQSSLKNegfrpWXOGYRU; Secure; HttpOnly; SameSite=None
+X-Backend: df9c0812-3247-41fa-814a-8fa42874ae69
+X-Frame-Options: SAMEORIGIN
+

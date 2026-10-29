@@ -1,0 +1,41 @@
+{
+  "project": "gj-r8-r4",
+  "target": "ginandjuice.shop",
+  "scan_id": 1,
+  "seconds": 220,
+  "collectors": [
+    "live_hosts",
+    "tech_fingerprint",
+    "crawler",
+    "js_analysis",
+    "crawl_modes",
+    "favicon_cms"
+  ],
+  "workers": 1,
+  "counts": {
+    "findings": 197,
+    "endpoints_total": 168,
+    "captures": 168,
+    "forms": 43,
+    "params": 48,
+    "matches": 5,
+    "scan_status": "partial",
+    "by_kind": {
+      "endpoint": 168,
+      "external_ref": 22,
+      "discovered_param": 2,
+      "tech": 1,
+      "subdomain": 1,
+      "live_host": 1,
+      "favicon_hash": 1,
+      "discovered_cookie": 1
+    },
+    "capture_statuses": {
+      "200": 88,
+      "302": 75,
+      "404": 3,
+      "405": 2
+    }
+  },
+  "suggestions": 5
+}

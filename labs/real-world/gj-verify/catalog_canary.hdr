@@ -1,0 +1,12 @@
+HTTP/1.1 200 OK
+Date: Wed, 28 Oct 2026 18:15:12 GMT
+Content-Type: text/html; charset=utf-8
+Content-Length: 9433
+Connection: keep-alive
+Set-Cookie: AWSALB=shtWiv7sNnUBdmcrv8vz2IDZs9Je6QeEFKkFkdrDzqx490w9cdmngGXjtIHTcoicmrKe5o3muMl72PF+W666Joe0PG139SuwLGjzCFMZnicAoEivzNpLhZY6rf5n; Expires=Wed, 04 Nov 2026 18:15:12 GMT; Path=/
+Set-Cookie: AWSALBCORS=shtWiv7sNnUBdmcrv8vz2IDZs9Je6QeEFKkFkdrDzqx490w9cdmngGXjtIHTcoicmrKe5o3muMl72PF+W666Joe0PG139SuwLGjzCFMZnicAoEivzNpLhZY6rf5n; Expires=Wed, 04 Nov 2026 18:15:12 GMT; Path=/; SameSite=None; Secure
+Set-Cookie: TrackingId=eyJ0eXBlIjoiY2xhc3MiLCJ2YWx1ZSI6IjRpdG1OTFlVbDhDeEtYTUEifQ==; Secure; HttpOnly
+Set-Cookie: session=mMZjbvALwMfHOjI7xxSlp5XwVIngEUky; Secure; HttpOnly; SameSite=None
+X-Backend: 03e393e0-9fca-4a85-88c6-a5e8215e2471
+X-Frame-Options: SAMEORIGIN
+
