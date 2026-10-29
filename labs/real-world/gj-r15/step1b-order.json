@@ -1,0 +1,42 @@
+{
+  "steps": [
+    {
+      "step": "GET /login",
+      "status": 200,
+      "len": 7492,
+      "note": ""
+    },
+    {
+      "step": "POST /login",
+      "status": 200,
+      "len": 7842,
+      "note": "final=https://ginandjuice.shop/login"
+    },
+    {
+      "step": "GET product 1",
+      "status": 200,
+      "len": 11424,
+      "note": ""
+    },
+    {
+      "step": "POST /catalog/cart",
+      "status": 200,
+      "len": 0,
+      "note": "final=https://ginandjuice.shop/catalog/cart"
+    },
+    {
+      "step": "GET /catalog/cart",
+      "status": 200,
+      "len": 9193,
+      "note": ""
+    },
+    {
+      "step": "POST checkout",
+      "status": 200,
+      "len": 1683,
+      "note": "final=https://ginandjuice.shop/login?redirect=cart"
+    }
+  ],
+  "order_ids": [],
+  "final": "https://ginandjuice.shop/login?redirect=cart"
+}

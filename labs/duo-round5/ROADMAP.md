@@ -144,3 +144,11 @@ DVWA الأول. **متحاولش تبدأها** قبل قرار صريح.
 | R13-3 | param-map كقدرة في الأداة | ✅ `app/param_map.py` + 14 اختبار |
 | R12-3 | static JS analysis لربط البارامترات بالـsinks | مفتوح — لسه أقوى مسار لـ#6/#11 |
 | R12-5 | IDOR (إنشاء order + قراءة anonymous) | بانتظار موافقة صريحة |
+
+### تحديث جولة 15
+
+| # | البند | الحالة |
+|---|---|---|
+| R12-5 | IDOR (إنشاء order + قراءة anonymous) | ✅ مؤكد — الطلب عبر `/order/details` بدون جلسة (الحساب التجريبي معلَّم للحذف فمفيش order جديد) |
+| R15-1 | وصل `opencode3-idor-anonymous-read` + `opencode3-xxe-file-read` بـ`CHECK_FUNCS` وتغذية `cookie`/`xml_template` من الـcapture | مفتوح |
+| R15-2 | `projects/.request-budget.sqlite3` تالف → كل طلب بيتبلع قبل الإرسال | مفتوح — يحتاج إصلاح/تدوير تلقائي |

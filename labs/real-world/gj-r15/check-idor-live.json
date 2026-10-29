@@ -1,0 +1,7 @@
+{
+  "verdict": "confirmed",
+  "summary": "the object is served to a request with no session, and the body contains the object's own marker; the authenticated view is byte-identical, so the endpoint ignores the session entirely",
+  "evidence": "anonymous: HTTP [200, 200] len=[2747, 2747] marker=True login_page=False; session: HTTP [200, 200] len=[2747, 2747] same_body=True",
+  "request_line": "GET https://ginandjuice.shop/order/details?orderId=0254809",
+  "response_excerpt": "anonymous HTTP 200 len=2747 marker_present=True"
+}

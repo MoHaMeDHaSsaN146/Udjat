@@ -1,0 +1,18 @@
+{
+  "order_id": "0254809",
+  "anonymous_status": 200,
+  "anonymous_len": 2747,
+  "authenticated_status": 200,
+  "authenticated_len": 2747,
+  "signals": {
+    "order_number_present": true,
+    "contains_product": true,
+    "contains_total": true,
+    "login_form": false,
+    "email_redacted": false,
+    "bodies_identical": true,
+    "similarity": 1.0
+  },
+  "anonymous_fields_seen": "order number, order date, product name, payment method (masked card), total, shipping, billing and shipping address",
+  "anonymous_text_redacted": "Order details - Gin &amp; Juice Shop Order details: Order no: 0254809 Order date: 10/04/2024 Product name: Sloe Gin Timer Kit Payment Method: Debit card **** **** **** [REDACTED] Total: $85.78 Shipping: Free Billing address [REDACTED-NAME] [REDACTED-STREET] [REDACTED] [REDACTED] [REDACTED] Shipping address [REDACTED-NAME] [REDACTED-STREET] [REDACTED] [REDACTED] [REDACTED]"
+}
