@@ -21,7 +21,10 @@ from app.browser.config import (
     load_config,
 )
 from app.browser.detectors.base import Candidate, Detector, Finding, Probe
+from app.browser.detectors.csti import DETECTOR as CSTI
 from app.browser.detectors.js_versions import load_cve_db, matching_cves, source_versions
+from app.browser.detectors.link_manipulation import DETECTOR as LINK_MANIPULATION
+from app.browser.detectors.link_manipulation import points_at_payload
 from app.browser.guard import BlockedRequest, NetworkGuard
 from app.browser.instrumentation import (
     build_init_script,
@@ -207,6 +210,91 @@ class JsVersionTests(unittest.TestCase):
 
     def test_unversioned_script_is_ignored(self):
         self.assertEqual(source_versions(["https://x.test/js/app.js"]), {})
+
+
+class PrecisionTests(unittest.TestCase):
+    """The evidence rules that keep a match from becoming a false positive."""
+
+    def test_canary_inside_a_same_origin_query_is_not_the_destination(self):
+        token = "linkmanabc123"
+        self.assertFalse(points_at_payload(
+            f"/catalog?category=Books&searchTerm=https://{token}.udjat.invalid/link", token))
+        self.assertFalse(points_at_payload(f"https://shop.test/x?u=https://{token}.udjat.invalid/", token))
+        self.assertTrue(points_at_payload(f"https://{token}.udjat.invalid/link", token))
+        self.assertTrue(points_at_payload(f"https://a.{token}.udjat.invalid/link", token))
+
+    def test_link_write_to_a_same_origin_href_is_a_note_not_a_finding(self):
+        token = "linkmanabc123"
+        probe = Probe(detector=LINK_MANIPULATION.name, candidate_url="https://shop.test/catalog",
+                      url="https://shop.test/catalog?q=x", token=token, param="q",
+                      payload=f"https://{token}.udjat.invalid/link")
+        obs = Observation(probe_url=probe.url, ok=True, snapshot={
+            "text": "", "html": "",
+            "events": [{"sink": "setAttribute[href]", "kind": "dom",
+                        "detail": f"/catalog?searchTerm=https://{token}.udjat.invalid/link",
+                        "stack": "at ga"}],
+        })
+        self.assertIsNone(LINK_MANIPULATION.evaluate(probe, obs))
+        self.assertIn("own origin", LINK_MANIPULATION.inconclusive(probe, obs))
+
+    def test_link_write_to_the_canary_host_is_a_finding(self):
+        token = "linkmanabc123"
+        probe = Probe(detector=LINK_MANIPULATION.name, candidate_url="https://shop.test/catalog",
+                      url="https://shop.test/catalog?q=x", token=token, param="q",
+                      payload=f"https://{token}.udjat.invalid/link")
+        obs = Observation(probe_url=probe.url, ok=True, snapshot={
+            "text": "", "html": "",
+            "events": [{"sink": "anchor.href", "kind": "dom",
+                        "detail": f"https://{token}.udjat.invalid/link", "stack": "at x"}],
+        })
+        found = LINK_MANIPULATION.evaluate(probe, obs)
+        self.assertIsNotNone(found)
+        self.assertEqual(found.param, "q")
+
+    def test_payload_keeps_quotes_and_angles_literal(self):
+        candidate = Candidate(url="https://shop.test/blog", params=("q",))
+        url = candidate.with_param("q", "'\"><svg/onload=x>")
+        self.assertIn("q='\"><svg/onload=x>", url)
+        self.assertNotIn("%27", url)
+        structural = candidate.with_param("q", "a&b#c%d+e f")
+        self.assertIn("a%26b%23c%25d%2Be%20f", structural)
+
+    def test_dom_xss_needs_a_page_side_markup_sink(self):
+        """Execution alone is not enough: server-rendered markup that runs is
+        reflected XSS, and calling it DOM XSS would be a misclassification."""
+        from app.browser.detectors.dom_xss import DETECTOR as DOM_XSS
+
+        probe = DOM_XSS.probes(Candidate(url="https://shop.test/blog", params=("q",)))[0]
+        obs = Observation(probe_url=probe.url, ok=True, snapshot={
+            "text": "", "html": "",
+            "hits": [{"kind": "dom_xss", "token": probe.token, "url": probe.url}],
+            "events": [],
+        })
+        self.assertIsNone(DOM_XSS.evaluate(probe, obs))
+        self.assertIn("server-rendered reflection", DOM_XSS.inconclusive(probe, obs))
+
+    def test_csti_accepts_an_interpolated_attribute(self):
+        """The server only sees {{1337*7}}; 9359 can only come from evaluation."""
+        token = "cstiabc123"
+        probe = CSTI.probes(Candidate(url="https://shop.test/catalog", params=("q",)))[0]
+        probe = Probe(detector=probe.detector, candidate_url=probe.candidate_url, url=probe.url,
+                      token=token, param="q", payload=probe.payload)
+        obs = Observation(probe_url=probe.url, ok=True, snapshot={
+            "text": "", "html": f'<input value="9359{token}">',
+            "events": [], "hits": [],
+        })
+        found = CSTI.evaluate(probe, obs)
+        self.assertIsNotNone(found)
+        self.assertIn("live DOM attribute", found.sink)
+
+    def test_csti_rejects_plain_reflection(self):
+        probe = CSTI.probes(Candidate(url="https://shop.test/catalog", params=("q",)))[0]
+        token = "cstiabc123"
+        obs = Observation(probe_url=probe.url, ok=True, snapshot={
+            "text": f"{{{{1337*7}}}}{token}", "html": f"{{{{1337*7}}}}{token}",
+            "events": [], "hits": [],
+        })
+        self.assertIsNone(CSTI.evaluate(probe, obs))
 
 
 class _AlwaysDetector(Detector):

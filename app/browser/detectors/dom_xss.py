@@ -14,6 +14,14 @@ from app.browser.detectors.base import (
 from app.browser.instrumentation import new_token
 from app.browser.manager import Observation
 
+# Sinks that turn a string into markup or code.  A write to ``href`` or
+# ``textContent`` carries the canary without ever making it executable, so it
+# cannot be the reason a DOM XSS finding exists.
+_EXECUTABLE_SINKS = {
+    "innerHTML", "outerHTML", "insertAdjacentHTML", "write", "writeln",
+    "eval", "Function", "setTimeout", "setInterval", "Object.prototype",
+}
+
 
 class DomXssDetector(Detector):
     name = "dom_xss"
@@ -29,6 +37,9 @@ class DomXssDetector(Detector):
                 # context break before the handler can run.  Still generic: no
                 # target name, just the tag pair that is being escaped.
                 "</option></select><img src=x onerror=\"window.__UDJAT__.hit('dom_xss','{t}')\">",
+                # Single-quoted attribute context: close the quote, close the
+                # tag, then use a handler that needs no further quotes.
+                "'><svg/onload=window.__UDJAT__.hit('dom_xss','{t}')>",
             ):
                 token = new_token("xss")
                 payload = template.format(t=token)
@@ -41,12 +52,37 @@ class DomXssDetector(Detector):
                     payload=payload,
                     note="markup injection whose handler calls the page-side canary",
                 ))
+            # A parameter can also be consumed as a URL rather than as markup:
+            # an inline handler that assigns it to location executes a
+            # javascript: URL on click.  Generic sink class, no target name.
+            token = new_token("xssjs")
+            payload = f"javascript:window.__UDJAT__.hit('dom_xss','{token}')"
+            probes.append(Probe(
+                detector=self.name,
+                candidate_url=candidate.url,
+                url=candidate.with_param(param, payload),
+                token=token,
+                param=param,
+                payload=payload,
+                action="click_location_anchor",
+                extra={"vector": "javascript-url"},
+                note="javascript: URL consumed by a location handler, clicked once",
+            ))
         return probes
 
     def evaluate(self, probe: Probe, obs: Observation) -> Finding | None:
         hit = hits_of(obs, "dom_xss", probe.token)
-        if hit:
-            where = hit[0]
+        if not hit:
+            return None
+        where = hit[0]
+        if probe.extra.get("vector") != "javascript-url":
+            # Executing server-rendered markup is reflected XSS, not DOM XSS.
+            # A DOM finding needs the canary to have passed through one of the
+            # page's own markup/code sinks.
+            through = [e for e in sink_events(obs, probe.token)
+                       if str(e.get("sink")) in _EXECUTABLE_SINKS]
+            if not through:
+                return None
             return Finding(
                 detector=self.name,
                 category=self.category,
@@ -55,14 +91,33 @@ class DomXssDetector(Detector):
                 source=f"URL parameter {probe.param!r}",
                 sink="DOM HTML sink followed by script execution",
                 evidence=(
+                    describe_event(through[0]),
                     f"canary {probe.token} executed in the page (hit at {where.get('url')})",
                     f"payload injected through {probe.param!r}: {probe.payload}",
+                ),
+                confidence="high",
+            )
+        if probe.extra.get("vector") == "javascript-url":
+            return Finding(
+                detector=self.name,
+                category=self.category,
+                url=probe.candidate_url,
+                param=probe.param,
+                source=f"URL parameter {probe.param!r} consumed as a URL",
+                sink="javascript: URL executed by a location handler on click",
+                evidence=(
+                    f"canary {probe.token} executed after clicking an inert anchor whose "
+                    f"inline handler assigns {probe.param!r} (hit at {where.get('url')})",
+                    f"payload: {probe.payload}",
                 ),
                 confidence="high",
             )
         return None
 
     def inconclusive(self, probe: Probe, obs: Observation) -> str:
+        if hits_of(obs, "dom_xss", probe.token) and probe.extra.get("vector") != "javascript-url":
+            return (f"canary {probe.token} executed but no page-side markup sink wrote "
+                    "it — server-rendered reflection, not DOM XSS")
         events = sink_events(obs, probe.token)
         if events:
             return (f"canary {probe.token} reached {describe_event(events[0])} "

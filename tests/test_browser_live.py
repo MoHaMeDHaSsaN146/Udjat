@@ -119,6 +119,11 @@ class LiveSinkTests(unittest.TestCase):
         findings, _ = self.run_detector(DOM_XSS, self.candidate("/clean"))
         self.assertEqual(findings, [])
 
+    def test_server_side_reflection_is_not_reported_as_dom_xss(self):
+        findings, notes = self.run_detector(DOM_XSS, self.candidate("/reflected"))
+        self.assertEqual(findings, [])
+        self.assertTrue(any("server-rendered reflection" in n for n in notes), notes)
+
     def test_csti_fixture_evaluates_arithmetic(self):
         findings, _ = self.run_detector(CSTI, self.candidate("/csti"))
         self.assertTrue(findings)
@@ -148,6 +153,33 @@ class LiveSinkTests(unittest.TestCase):
         findings, _ = self.run_detector(LINK_MANIPULATION, self.candidate("/link_manip"))
         self.assertTrue(findings)
         self.assertIn("anchor.href", findings[0].sink)
+
+    def test_same_origin_href_is_not_link_manipulation(self):
+        """A canary that only rides inside this page's own query string is not
+        a link to the attacker; the destination host decides."""
+        findings, notes = self.run_detector(LINK_MANIPULATION,
+                                            self.candidate("/same_origin_href"))
+        self.assertEqual(findings, [])
+        self.assertTrue(any("own origin" in n for n in notes), notes)
+
+    def test_click_only_redirect_is_reached_by_the_click_action(self):
+        findings, _ = self.run_detector(DOM_REDIRECT, self.candidate("/click_redirect", ("back",)))
+        self.assertTrue(findings)
+        self.assertIn("clicking an inert location-handler anchor", " ".join(findings[0].evidence))
+
+    def test_javascript_url_consumed_by_a_location_handler_is_dom_xss(self):
+        findings, _ = self.run_detector(DOM_XSS, self.candidate("/click_redirect", ("back",)))
+        js = [f for f in findings if "javascript: URL" in f.sink]
+        self.assertTrue(js, [f.sink for f in findings])
+        self.assertIn("location handler", js[0].sink)
+
+    def test_click_target_must_carry_the_canary_in_its_attribute(self):
+        """The page's own query string makes every resolved href contain the
+        canary.  A click must not be attributed to an anchor whose href
+        attribute is inert."""
+        findings, _ = self.run_detector(DOM_MANIPULATION,
+                                        self.candidate("/click_redirect", ("back",)))
+        self.assertEqual(findings, [])
 
     def test_csp_blocks_execution_and_no_finding_is_claimed(self):
         findings, notes = self.run_detector(DOM_XSS, self.candidate("/csp"))

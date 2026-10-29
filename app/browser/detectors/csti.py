@@ -43,7 +43,17 @@ class CstiDetector(Detector):
         return probes
 
     def evaluate(self, probe: Probe, obs: Observation) -> Finding | None:
-        if not text_has(obs.text, _MARKER, probe.token, window=40):
+        surface = ""
+        if text_has(obs.text, _MARKER, probe.token, window=40):
+            surface = "rendered text"
+        elif text_has(str(obs.snapshot.get("html") or ""), _MARKER, probe.token,
+                      window=80):
+            # Angular (and every other client-side template engine) also
+            # interpolates attribute values.  A value of ``9359<canary>`` in
+            # the live DOM is evaluation, not reflection - the server only ever
+            # received ``{{1337*7}}<canary>``.
+            surface = "live DOM attribute"
+        if not surface:
             return None
         return Finding(
             detector=self.name,
@@ -51,16 +61,18 @@ class CstiDetector(Detector):
             url=probe.candidate_url,
             param=probe.param,
             source=f"URL parameter {probe.param!r}",
-            sink="client-side template evaluation (rendered text)",
+            sink=f"client-side template evaluation ({surface})",
             evidence=(
-                f"template expression 1337*7 rendered as {_MARKER} next to canary {probe.token}",
+                f"template expression 1337*7 rendered as {_MARKER} next to canary "
+                f"{probe.token} in the {surface}",
                 f"payload injected through {probe.param!r}: {probe.payload}",
             ),
             confidence="high",
         )
 
     def inconclusive(self, probe: Probe, obs: Observation) -> str:
-        if probe.token in obs.text:
+        html = str(obs.snapshot.get("html") or "")
+        if probe.token in obs.text or probe.token in html:
             return (f"canary {probe.token} is reflected but 1337*7 was not evaluated "
                     f"beside it — reflection, not template injection")
         return ""

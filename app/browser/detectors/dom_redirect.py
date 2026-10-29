@@ -36,7 +36,9 @@ class DomRedirectDetector(Detector):
                 token=token,
                 param=param,
                 payload=payload,
-                note="attacker-origin URL that only the guard can stop",
+                action="click_location_anchor",
+                note=("attacker-origin URL, plus one click on an inert anchor whose "
+                      "inline handler uses location"),
             ))
         return probes
 
@@ -53,7 +55,9 @@ class DomRedirectDetector(Detector):
             source=f"URL parameter {probe.param!r}",
             sink="navigation to an attacker-controlled origin",
             evidence=(
-                f"page attempted a {attempts[0].get('resource_type')} navigation to {needle}",
+                f"page attempted a {attempts[0].get('resource_type')} navigation to {needle}"
+                + (" after clicking an inert location-handler anchor"
+                   if probe.action == "click_location_anchor" else ""),
                 f"guard blocked it: {attempts[0].get('reason')}",
                 f"payload: {probe.payload}",
             ),

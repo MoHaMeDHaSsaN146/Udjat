@@ -18,6 +18,7 @@ from typing import Any
 from app.browser.config import Config
 from app.browser.guard import NetworkGuard, install_guard
 from app.browser.instrumentation import (
+    CLICK_LOCATION_ANCHOR_JS,
     CLICK_TOKEN_LINK_JS,
     SNAPSHOT_JS,
     build_init_script,
@@ -140,6 +141,13 @@ class BrowserManager:
                     clicked = page.evaluate(CLICK_TOKEN_LINK_JS, token)
                     if clicked:
                         page.wait_for_timeout(400)
+                except Exception as exc:
+                    result.error = f"click action failed: {exc}"
+            if result.ok and action == "click_location_anchor":
+                try:
+                    clicked = page.evaluate(CLICK_LOCATION_ANCHOR_JS)
+                    if clicked:
+                        page.wait_for_timeout(600)
                 except Exception as exc:
                     result.error = f"click action failed: {exc}"
             try:

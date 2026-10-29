@@ -21,9 +21,21 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 from typing import Any
-from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
+from urllib.parse import parse_qsl, quote, urlsplit, urlunsplit
 
 from app.browser.manager import Observation
+
+# A browser sends the query string it was given.  Encoding every quote and
+# angle bracket makes a payload invisible to any sink that reads the *raw* URL
+# (``location.href.substring(...)`` is a common one) and the page then reflects
+# a harmless ``%27``.  Only the characters that would change the query's own
+# structure are escaped; everything else stays literal, as a human tester would
+# send it.
+_VALUE_SAFE = "!$'()*,/:;<=>?@[]^_`{|}~\""
+
+
+def encode_param(value: str) -> str:
+    return quote(str(value), safe=_VALUE_SAFE)
 
 
 @dataclass(frozen=True)
@@ -45,8 +57,8 @@ class Candidate:
                 out.append((name, old))
         if not found:
             out.append((param, value))
-        return urlunsplit((parts.scheme, parts.netloc, parts.path,
-                           urlencode(out, doseq=True), parts.fragment))
+        query = "&".join(f"{encode_param(name)}={encode_param(val)}" for name, val in out)
+        return urlunsplit((parts.scheme, parts.netloc, parts.path, query, parts.fragment))
 
 
 @dataclass(frozen=True)

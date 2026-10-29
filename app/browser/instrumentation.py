@@ -274,10 +274,30 @@ SNAPSHOT_JS = """() => {
   };
 }"""
 
+# Deliberately matches the *attribute* only.  ``element.href`` resolves against
+# the current URL, so on a page whose own query string carries the canary every
+# relative link would look like a match and the click would be attributed to the
+# wrong element.
 CLICK_TOKEN_LINK_JS = """(token) => {
   const candidates = Array.from(document.querySelectorAll('a[href], area[href]'));
-  const target = candidates.find((el) => (el.getAttribute('href') || '').indexOf(token) !== -1
-                                        || (el.href || '').indexOf(token) !== -1);
+  const target = candidates.find((el) => (el.getAttribute('href') || '').indexOf(token) !== -1);
+  if (!target) return false;
+  try { target.click(); } catch (e) { return false; }
+  return true;
+}"""
+
+# Some DOM redirects only run from an inline handler, not on load.  Clicking
+# *every* link would be noisy and could trigger a state change, so this stays
+# narrow: an inert href ("", "#", javascript:void) whose inline handler
+# mentions a location assignment.  Nothing else is clicked.
+CLICK_LOCATION_ANCHOR_JS = """() => {
+  const anchors = Array.from(document.querySelectorAll('a[href]'));
+  const target = anchors.find((a) => {
+    const href = (a.getAttribute('href') || '').trim().toLowerCase();
+    const inert = href === '' || href === '#' || href.indexOf('javascript:void') === 0;
+    const handler = (a.getAttribute('onclick') || '').toLowerCase();
+    return inert && /location\s*(=|\.|\[)/.test(handler);
+  });
   if (!target) return false;
   try { target.click(); } catch (e) { return false; }
   return true;

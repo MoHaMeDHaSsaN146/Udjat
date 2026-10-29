@@ -96,6 +96,18 @@ if (q) document.getElementById('target').href = q;
 </script>
 </body></html>""")
 
+page("/click_redirect", """<!doctype html><html><body>
+<a id="back" href="#" onclick="event.preventDefault(); location = new URLSearchParams(location.search).get('back') || '/';">Back</a>
+</body></html>""")
+
+page("/same_origin_href", """<!doctype html><html><body>
+<a id="target" href="/safe">open</a>
+<script>
+const q = new URLSearchParams(location.search).get('q') || '';
+if (q) document.getElementById('target').setAttribute('href', '/catalog?q=' + q);
+</script>
+</body></html>""")
+
 page("/clean", """<!doctype html><html><body>
 <div id="out"></div>
 <script>
@@ -129,6 +141,21 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self) -> None:  # noqa: N802 - http.server contract
         path = self.path.split("?", 1)[0]
+        if path == "/reflected":
+            # Server-side reflection: the value is in the response body from the
+            # first byte, with no page script involved.  Executing it is
+            # reflected XSS; a DOM-XSS finding here would be a misclassification.
+            from urllib.parse import parse_qs, urlsplit
+
+            q = (parse_qs(urlsplit(self.path).query).get("q") or [""])[0]
+            body = ("<!doctype html><html><body><div id=\"out\">" + q
+                    + "</div></body></html>").encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", HTML)
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+            return
         entry = PAGES.get(path)
         if entry is None:
             self.send_response(404)
