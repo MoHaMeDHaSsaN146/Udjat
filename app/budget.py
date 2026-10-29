@@ -96,6 +96,7 @@ class Budget:
         # the mode stays default and recovery is explicit instead.
         try:
             self._init_schema()
+            self._assert_healthy()
         except sqlite3.DatabaseError as exc:
             # One shot: quarantine the unusable file (never delete it — the
             # operator may want to inspect it) and start a clean store. Losing
@@ -105,21 +106,7 @@ class Budget:
             stamp = time.strftime("%Y%m%d-%H%M%S")
             freed = self._quarantine(stamp)
             if freed:
-                for suffix in ("-journal", "-wal", "-shm"):
-                    sidecar = Path(str(self.path) + suffix)
-                    try:
-                        if sidecar.exists():
-                            # Renamed, never unlinked: a delete here can be
-                            # refused by the host's delete guard, which then
-                            # leaves the sidecar in place and the store
-                            # unusable again (measured 2026-10-26: the guard
-                            # failed closed and the next two scans crawled
-                            # nothing).
-                            sidecar.rename(sidecar.with_name(
-                                f"{sidecar.name}.orphan-{stamp}"))
-                    except OSError as sidecar_exc:
-                        log.warning("could not move budget sidecar %s aside: %s",
-                                    sidecar, sidecar_exc)
+                self._move_sidecars(stamp)
             else:
                 # The corrupt file could not be moved (another handle is open
                 # on it, or the delete guard refused the rename). Re-opening
@@ -131,12 +118,69 @@ class Budget:
                 log.warning("continuing on a fresh budget store: %s", self.path)
             try:
                 self._init_schema()
+                self._assert_healthy()
             except sqlite3.DatabaseError:
                 # Same exception type as before, so existing callers keep
                 # working; the log is what was missing, not the raise.
                 log.error("budget store still unusable at %s after recovery; "
                           "rate limiting is unavailable for this run", self.path)
                 raise
+
+    def _assert_healthy(self) -> None:
+        """``quick_check`` catches damage that ``CREATE TABLE IF NOT EXISTS`` hides.
+
+        Measured 2026-10-29: a 7-page store answered ``CREATE TABLE`` without
+        complaint while page 5 failed ``btreeInitPage()``. Every later INSERT
+        raised "database disk image is malformed" from the request path, where
+        nothing repaired it, so every request on the machine was refused before
+        it was sent. Checking the b-trees at construction turns that into the
+        recovery path that already existed.
+        """
+        with closing(self.connect()) as con:
+            row = con.execute("PRAGMA quick_check").fetchone()
+        result = (row[0] if row else "") or ""
+        if result.strip().lower() != "ok":
+            raise sqlite3.DatabaseError(f"quick_check: {result[:200]}")
+
+    def _move_sidecars(self, stamp: str) -> None:
+        for suffix in ("-journal", "-wal", "-shm"):
+            sidecar = Path(str(self.path) + suffix)
+            try:
+                if sidecar.exists():
+                    # Renamed, never unlinked: a delete here can be refused by
+                    # the host's delete guard, which then leaves the sidecar in
+                    # place and the store unusable again (measured 2026-10-26).
+                    sidecar.rename(sidecar.with_name(
+                        f"{sidecar.name}.orphan-{stamp}"))
+            except OSError as sidecar_exc:
+                log.warning("could not move budget sidecar %s aside: %s",
+                            sidecar, sidecar_exc)
+
+    def _repair_once(self, exc: Exception) -> bool:
+        """Replace an unusable store from the live path. True when it is usable.
+
+        The constructor already quarantines a store it cannot initialise, but
+        damage discovered mid-scan (a torn page under an INSERT) used to escape
+        as a hard error and block every request for the rest of the machine's
+        life. One attempt only: if the fresh store is also unusable, the caller
+        gets the actionable error instead of a silent loop.
+        """
+        log.warning("budget store unusable during a request (%s); repairing", exc)
+        stamp = time.strftime("%Y%m%d-%H%M%S")
+        freed = self._quarantine(stamp)
+        if freed:
+            self._move_sidecars(stamp)
+        else:
+            self.path = Path(str(self.path) + f".recovered-{stamp}")
+            log.warning("continuing on a fresh budget store: %s", self.path)
+        try:
+            self._init_schema()
+            self._assert_healthy()
+            return True
+        except sqlite3.DatabaseError as again:
+            log.error("budget store still unusable at %s after repair: %s",
+                      self.path, again)
+            return False
 
     def _quarantine(self, stamp: str) -> bool:
         """Move the unusable store aside. True when the path is free again.
@@ -269,6 +313,7 @@ class Budget:
 
     def acquire(self, host, source, context=None, max_wait=125):
         start = self.clock()
+        repaired = False
         while True:
             try:
                 token, wait = self.try_acquire(host, source, context)
@@ -277,6 +322,9 @@ class Budget:
                 # loop and the gateway's backoff already handle it.
                 raise
             except sqlite3.DatabaseError as exc:
+                if not repaired and self._repair_once(exc):
+                    repaired = True
+                    continue
                 # Malformed/not-a-database cannot be retried away, and it used
                 # to escape from budget_http.do_open as a bare sqlite error with
                 # no hint about which file caused it. Measured on
@@ -474,3 +522,58 @@ def detect_signal(status, body=b'', previous_status=None):
     if status == 403 and previous_status == 200:
         return 'transition_200_403'
     return None
+
+
+def main(argv=None) -> int:
+    """Inspect or repair the request-budget store.
+
+    ``--check`` answers one question an operator can act on: is the file that
+    gates every request readable? ``--fix`` does what the error message used to
+    ask a human to do by hand — quarantine the unusable file (never delete it)
+    and create a clean store. Exit codes: 0 healthy or repaired, 2 unusable
+    (check only), 3 repair attempted and the fresh store is still unusable.
+    """
+    import argparse
+    parser = argparse.ArgumentParser(
+        prog="budget", description="inspect or repair the request-budget store")
+    parser.add_argument("--check", action="store_true",
+                        help="run PRAGMA quick_check and report the path")
+    parser.add_argument("--fix", action="store_true",
+                        help="quarantine an unusable store and start a fresh one")
+    parser.add_argument("--path", default="", help="store path (default: resolved)")
+    args = parser.parse_args(argv)
+    path = Path(args.path) if args.path else store_path()
+    print(f"store: {path}")
+    if not path.exists():
+        print("state: missing (created on first request)")
+        if args.fix:
+            Budget(path)
+            print("state: created")
+        return 0
+    result = ""
+    con = sqlite3.connect(path)
+    try:
+        row = con.execute("PRAGMA quick_check").fetchone()
+        result = (row[0] if row else "") or ""
+    except sqlite3.DatabaseError as exc:
+        result = f"unreadable: {exc}"
+    finally:
+        con.close()
+    if result.strip().lower() == "ok":
+        print("state: healthy")
+        return 0
+    print(f"state: unusable ({result[:200] or 'unreadable'})")
+    if not args.fix:
+        print("hint: rerun with --fix to quarantine it and create a clean store")
+        return 2
+    try:
+        budget = Budget(path)
+    except sqlite3.DatabaseError as exc:
+        print(f"repair failed: {exc}")
+        return 3
+    print(f"state: repaired -> {budget.path}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -152,3 +152,10 @@ DVWA الأول. **متحاولش تبدأها** قبل قرار صريح.
 | R12-5 | IDOR (إنشاء order + قراءة anonymous) | ✅ مؤكد — الطلب عبر `/order/details` بدون جلسة (الحساب التجريبي معلَّم للحذف فمفيش order جديد) |
 | R15-1 | وصل `opencode3-idor-anonymous-read` + `opencode3-xxe-file-read` بـ`CHECK_FUNCS` وتغذية `cookie`/`xml_template` من الـcapture | مفتوح |
 | R15-2 | `projects/.request-budget.sqlite3` تالف → كل طلب بيتبلع قبل الإرسال | مفتوح — يحتاج إصلاح/تدوير تلقائي |
+
+### تحديث جولة 16
+
+| # | البند | الحالة |
+|---|---|---|
+| R15-2 | `projects/.request-budget.sqlite3` تالف | ✅ اتصلح + استشفاء ذاتي + `python -m app.budget --check/--fix` |
+| R16-1 | تسجيل أحداث التدوير في تقرير المشروع بدل الـlog فقط | مفتوح |
