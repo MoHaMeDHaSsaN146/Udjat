@@ -1,0 +1,317 @@
+================================================================
+### cybergym-etcd-version-exposure
+================================================================
+--- labs/disambig/merge-decisions/before/cybergym-etcd-version-exposure.yaml	2026-10-26 15:30:15.172687500 +0300
++++ playbooks_drafts/cybergym-etcd-version-exposure.yaml	2026-10-26 15:30:22.526007800 +0300
+@@ -1,19 +1,23 @@
+-id: cybergym-etcd-version-exposure
+-category: INFO
+-trigger:
+-  indicator: "http://example.test/version — etcd version endpoint answering without authentication"
+-confidence: low
+-auto_try: false
+-requires_second_confirmation: false
+-source: "synthetic: cybergym-batch 2026-10-24 (INVENTED scenario — not a CVE, not a write-up, no real report)"
+-notes: "PROVENANCE: input_kind=invented_scenario; batch=cybergym-batch-2026-10-24; no external source exists for this scenario and none is claimed. UNTESTED by any automated check — methodology only, never auto-run. Detection here is passive: one bounded GET, verdict from the served document, no payloads, no mutation. "
+-exclude: []
+-steps:
+-- "Send one GET to `<base>/version`, without credentials."
+-- "Confirm only when the body carries etcd's own pair: `etcdserver` and `etcdcluster` version strings."
+-- "A `/version` document from another product (a JSON with `name` and `version`, or an HTML changelog) is not this class."
+-- "HTTP 401/403 means client-certificate or basic auth is required: the gate holds. HTTP 404/410 is absence."
+-- "Version disclosure alone is informational; the client API on 2379 being reachable is what makes it matter, and that is a separate, scoped follow-up."
+-references: []
+-tier: draft
+-keywords: ["etcd", "etcdserver"]
++id: cybergym-etcd-version-exposure
++category: INFO
++trigger:
++  indicator: "http://example.test/version — etcd version endpoint answering without authentication"
++confidence: low
++auto_try: false
++requires_second_confirmation: false
++source: "synthetic: cybergym-batch 2026-10-24 (INVENTED scenario — not a CVE, not a write-up, no real report)"
++notes: "PROVENANCE: input_kind=invented_scenario; batch=cybergym-batch-2026-10-24; no external source exists for this scenario and none is claimed. UNTESTED by any automated check — methodology only, never auto-run. Detection here is passive: one bounded GET, verdict from the served document, no payloads, no mutation.
++
++  MERGED 2026-10-26 from broad-etcd-version-anonymous (batch cybergym-broad-2026-10-27, category AUTHN). The two files sent the same GET to the same path, confirmed on the same two markers and scored identically on every finding that carried them (0.7957 at /version on exact-208-stable); the only differences were this file's explicit absence rules and the other's operational restraint, both now here. Category: kept INFO. The absorbed file framed the same observation as AUTHN because the endpoint answered without a client certificate, but the observable is a version string; the auth consequence is stated in step 4 rather than used as the category. AUTHN remains the defensible alternative and is recorded in labs/disambig/REPORT-2026-10-26-merges.md."
++exclude: []
++steps:
++- "Send one GET to `<base>/version`, without credentials."
++- "Confirm only when the body carries etcd's own pair: `etcdserver` and `etcdcluster` version strings."
++- "A `/version` document from another product (a JSON with `name` and `version`, or an HTML changelog) is not this class."
++- "HTTP 401/403 means client-certificate or basic auth is required: the gate holds. HTTP 404/410 is absence."
++- "Version disclosure alone is informational; the client API on 2379 being reachable is what makes it matter, and that is a separate, scoped follow-up."
++- "Report the version pair only. Do not read a key."
++references: []
++tier: draft
++keywords: ["etcd", "etcdserver"]
++body_formats: ["etcd-version"]
+
+================================================================
+### crossdomain-wildcard-trust-observation
+================================================================
+--- labs/disambig/merge-decisions/before/crossdomain-wildcard-trust-observation.yaml	2026-10-26 15:30:15.408716100 +0300
++++ playbooks_drafts/crossdomain-wildcard-trust-observation.yaml	2026-10-26 15:30:22.809446000 +0300
+@@ -1,34 +1,46 @@
+-id: crossdomain-wildcard-trust-observation
+-category: CONFIG
+-trigger:
+-  indicator: http://example.test/crossdomain.xml
+-confidence: low
+-auto_try: false
+-requires_second_confirmation: false
+-source: 'writeup: C:\Users\Mohamed Hassan\AppData\Local\Temp\opencode\writeups_opencode_batch2\13_crossdomain_wildcard_trust_observation.md'
+-notes: 'PROVENANCE: input_kind=writeup; input_ref=C:\Users\Mohamed Hassan\AppData\Local\Temp\opencode\writeups_opencode_batch2\13_crossdomain_wildcard_trust_observation.md;
+-  extraction=offline; extracted_at=2026-10-23T08:01:55+00:00; UNTESTED - methodology
+-  only, never auto-run.
+-
+-  Offline parse: 0 weapon line(s) and 0 code block(s) dropped by the denylist. Unreviewed
+-  heuristic — operator must edit before saving. A wildcard cross-domain policy lets
+-  any website read cross-origin responses that it would otherwise be blocked from
+-  seeing; the fix is a per-origin or removed policy file.
+-
+-  Related: missing-response-security-headers-baseline'
+-exclude: []
+-steps:
+-- Send one HTTP GET to `<base>/crossdomain.xml`, without following redirects.
+-- Confirm when the response is HTTP 200 and a <allow-access-from> element declares
+-  domain="*" — any origin is trusted by the legacy cross-domain policy.
+-- A served policy that grants only specific hostnames is not found; HTTP 404/410 (no
+-  policy file) is also not found.
+-- HTTP 401/403 is access-controlled; HTTP 301/302 is inconclusive; HTTP 429/5xx is
+-  inconclusive and rerun.
+-- Evidence records wildcard-grant presence only — no cross-domain request is ever
+-  attempted from any origin to prove readability.
+-- The observation covers the legacy Flash/Silverlight policy file; modern CORS headers
+-  are checked by the CORS probe, not here.
+-references: []
+-tier: draft
+-keywords: []
++id: crossdomain-wildcard-trust-observation
++category: CLIENT
++trigger:
++  indicator: http://example.test/crossdomain.xml
++confidence: low
++auto_try: false
++requires_second_confirmation: false
++source: 'writeup: C:\Users\Mohamed Hassan\AppData\Local\Temp\opencode\writeups_opencode_batch2\13_crossdomain_wildcard_trust_observation.md'
++notes: 'PROVENANCE: input_kind=writeup; input_ref=C:\Users\Mohamed Hassan\AppData\Local\Temp\opencode\writeups_opencode_batch2\13_crossdomain_wildcard_trust_observation.md;
++  extraction=offline; extracted_at=2026-10-23T08:01:55+00:00; UNTESTED - methodology
++  only, never auto-run.
++
++  Offline parse: 0 weapon line(s) and 0 code block(s) dropped by the denylist. Unreviewed
++  heuristic — operator must edit before saving. A wildcard cross-domain policy lets
++  any website read cross-origin responses that it would otherwise be blocked from
++  seeing; the fix is a per-origin or removed policy file.
++
++  Related: missing-response-security-headers-baseline
++
++  MERGED 2026-10-26 from broad-crossdomain-policy-wildcard (batch cybergym-broad-2026-10-27,
++  category CLIENT). Same GET, same path, same marker group, identical score (0.7288 at
++  /crossdomain.xml on exact-208-stable); the absorbed file contributed the explicit
++  `keywords`/`body_formats` declarations that were previously only inferred from this
++  file''s prose, plus its one-line absence rule. Category: CONFIG -> CLIENT. The
++  mechanism is client-side trust, not server configuration: OWASP WSTG v4.2 covers
++  crossdomain.xml under 4.11 Client-side Testing (WSTG-CLNT-08, Test Cross Site
++  Flashing), and the absorbed file already carried CLIENT. This is the only category
++  this round changed, and it changed toward the authority, not toward taste.'
++exclude: []
++steps:
++- Send one HTTP GET to `<base>/crossdomain.xml`, without following redirects.
++- Confirm when the response is HTTP 200 and a <allow-access-from> element declares
++  domain="*" — any origin is trusted by the legacy cross-domain policy.
++- A served policy that grants only specific hostnames is not found; HTTP 404/410 (no
++  policy file) is also not found.
++- HTTP 401/403 is access-controlled; HTTP 301/302 is inconclusive; HTTP 429/5xx is
++  inconclusive and rerun.
++- Evidence records wildcard-grant presence only — no cross-domain request is ever
++  attempted from any origin to prove readability. Report the policy path and the
++  wildcard only.
++- The observation covers the legacy Flash/Silverlight policy file; modern CORS headers
++  are checked by the CORS probe, not here.
++references: []
++tier: draft
++keywords: ["cross-domain", "allow-access-from"]
++body_formats: ["crossdomain-policy"]
+
+================================================================
+### opencode4-graphql-suggestions
+================================================================
+--- labs/disambig/merge-decisions/before/opencode4-graphql-suggestions.yaml	2026-10-26 15:30:15.625145000 +0300
++++ playbooks_drafts/opencode4-graphql-suggestions.yaml	2026-10-26 15:30:23.115326900 +0300
+@@ -1,35 +1,59 @@
+-id: opencode4-graphql-suggestions
+-category: INFO
+-trigger:
+-  indicator: GraphQL field suggestions enabled
+-  context: POST an invalid GraphQL field and check for suggestion output.
+-technique: POST an invalid GraphQL field and check for suggestion output.
+-tool_hint: One bounded POST; status and fixed markers only.
+-confidence: low
+-severity: low
+-auto_try: false
+-requires_second_confirmation: false
+-source: 'writeup: https://portswigger.net/web-security/graphql'
+-notes: 'PROVENANCE: input_kind=writeup; input_ref=https://portswigger.net/web-security/graphql;
+-  extraction=offline; extracted_at=2026-10-23T16:23:32+00:00; UNTESTED - methodology
+-  only, never auto-run.
+-
+-  Reviewed for the fourth pilot: bounded confirmation-only request(s), fixed markers,
+-  and no exploitation or data extraction.'
+-exclude: []
+-steps:
+-- POST /graphql with the fixed body and content type.
+-- Confirm only when the response includes a Did you mean suggestion.
+-- Stop after the response check; do not exploit or extract data.
+-verification:
+-  true_positive: the response includes a Did you mean suggestion
+-  false_positive: the endpoint is absent or returns no suggestions
+-references:
+-- https://portswigger.net/web-security/graphql
+-- https://portswigger.net/web-security/graphql
+-tier: draft
+-keywords:
+-- graphql
+-- suggestions
+-- schema
+-needs_structural_signal: false
++id: opencode4-graphql-suggestions
++category: INFO
++trigger:
++  indicator: GraphQL field suggestions enabled
++  context: POST an invalid GraphQL field and check for suggestion output.
++technique: Ask for a field that does not exist (GET first, then POST) and read
++  the error; a "Did you mean" suggestion list discloses schema field names
++  without introspection being enabled.
++tool_hint: One bounded GET, then at most one bounded POST; status and fixed markers only.
++confidence: low
++severity: low
++auto_try: false
++requires_second_confirmation: false
++source: 'writeup: https://portswigger.net/web-security/graphql'
++notes: 'PROVENANCE: input_kind=writeup; input_ref=https://portswigger.net/web-security/graphql;
++  extraction=offline; extracted_at=2026-10-23T16:23:32+00:00; UNTESTED - methodology
++  only, never auto-run.
++
++  Reviewed for the fourth pilot: bounded confirmation-only request(s), fixed markers,
++  and no exploitation or data extraction.
++
++  MERGED 2026-10-26 from broad-graphql-field-suggestions (batch cybergym-broad-2026-10-27,
++  category INFO). Same class, same marker, same score (0.5919 at /graphql on
++  exact-208-stable) but a genuinely different request shape: this file POSTs a query,
++  the absorbed file GETs an invalid field. The methods are complementary rather than
++  redundant — some servers answer suggestions only on POST, some only on GET — so the
++  merge is a sequence (GET, then POST if GET gave nothing) rather than a choice. The
++  absorbed file also contributed the explicit `body_formats` claim and `typename`,
++  a token the suggestions grammar always contains.
++
++  NOT fixed here: /graphql still carries four other GraphQL classes that tie with this
++  one (opencode3-graphql-introspection, opencode4-graphql-batching,
++  opencode4-graphql-get-query, and the shipped graphql-introspection-exposure). Those
++  are different classes, not duplicates, and the recorded evidence at that route does
++  not contain the token that would separate them. See the report.'
++exclude: []
++steps:
++- Send one bounded GET to /graphql with an invalid field name in the query string.
++- If that answers without a suggestion list, send at most one bounded POST to /graphql
++  with the fixed body and content type.
++- Confirm only when the response includes a Did you mean suggestion, or an equivalent
++  list of concrete field names.
++- A generic syntax error, or an error that names no field, is not this class.
++- Stop after the response check; do not exploit, walk the schema, or extract data.
++verification:
++  true_positive: the response includes a Did you mean suggestion
++  false_positive: the endpoint is absent or returns no suggestions
++references:
++- https://portswigger.net/web-security/graphql
++tier: draft
++keywords:
++- graphql
++- suggestions
++- schema
++- typename
++body_formats:
++- graphql-suggestions
++body_formats_required: true
++needs_structural_signal: false
+
+================================================================
+### r3-saml-metadata-exposure
+================================================================
+--- labs/disambig/merge-decisions/before/r3-saml-metadata-exposure.yaml	2026-10-26 15:30:15.854655800 +0300
++++ playbooks_drafts/r3-saml-metadata-exposure.yaml	2026-10-26 15:30:23.398673700 +0300
+@@ -1,30 +1,43 @@
+-id: r3-saml-metadata-exposure
+-category: AUTHN
+-severity: medium
+-trigger:
+-  indicator: Saml metadata is served at `/saml/metadata` without authentication.
+-  context: The response is the producer's own document, not a page that merely describes the product.
+-confidence: low
+-auto_try: false
+-requires_second_confirmation: false
+-source: 'synthetic: cybergym-round3-2026-10-27 (INVENTED scenario — not a CVE, not a write-up, no real
+-  report)'
+-notes: 'PROVENANCE: input_kind=invented_scenario; batch=cybergym-round3-2026-10-27; no external source
+-  exists for this scenario and none is claimed. UNTESTED by any automated check — methodology only, never
+-  auto-run. Detection is passive: one bounded GET, verdict from the served document, no payloads, no mutation.'
+-exclude: []
+-steps:
+-- Send one GET to the endpoint named above, without credentials and without following redirects.
+-- Confirm only when the body carries the document's own marker group; quote those keys/fields, never secret
+-  values.
+-- HTTP 401/403 means the gate holds. A 404/410, a login page, or a prose page that quotes the markers
+-  is absence, not this class.
+-references: []
+-tier: draft
+-keywords:
+-- saml
+-- metadata
+-- sso
+-body_formats:
+-- saml-metadata
+-body_formats_required: true
++id: r3-saml-metadata-exposure
++category: AUTHN
++severity: medium
++trigger:
++  indicator: Saml metadata is served at `/saml/metadata` without authentication.
++  context: The response is the producer's own document, not a page that merely describes the product.
++confidence: low
++auto_try: false
++requires_second_confirmation: false
++source: 'synthetic: cybergym-round3-2026-10-27 (INVENTED scenario — not a CVE, not a write-up, no real
++  report)'
++notes: 'PROVENANCE: input_kind=invented_scenario; batch=cybergym-round3-2026-10-27; no external source
++  exists for this scenario and none is claimed. UNTESTED by any automated check — methodology only, never
++  auto-run. Detection is passive: one bounded GET, verdict from the served document, no payloads, no mutation.
++
++  MERGED 2026-10-26 from broad-saml-metadata-public (batch cybergym-broad-2026-10-27, category CONFIG).
++  Same GET, same path, same EntityDescriptor marker, identical score (0.8224 at /saml/metadata on
++  exact-208-stable); the absorbed file contributed `entitydescriptor` as an explicit keyword and the
++  "report the entity ID only" restraint, both now here. This file was kept because it is the stricter
++  of the two — `body_formats_required: true` makes the document grammar the whole claim, so a prose page
++  that merely mentions SAML cannot fire it — and because the fixture already names it the class
++  (`class_key`). Category: kept AUTHN. CONFIG (the absorbed file) is the defensible alternative: no
++  authentication mechanism is bypassed by publishing federation metadata, and the artefact is a
++  configuration document. Recorded as an open question in labs/disambig/REPORT-2026-10-26-merges.md
++  rather than changed here, because no external authority settles it.'
++exclude: []
++steps:
++- Send one GET to the endpoint named above, without credentials and without following redirects.
++- Confirm only when the body carries the document's own marker group; quote those keys/fields, never secret
++  values.
++- HTTP 401/403 means the gate holds. A 404/410, a login page, or a prose page that quotes the markers
++  is absence, not this class.
++- Report the entity ID only.
++references: []
++tier: draft
++keywords:
++- saml
++- metadata
++- sso
++- entitydescriptor
++body_formats:
++- saml-metadata
++body_formats_required: true
+

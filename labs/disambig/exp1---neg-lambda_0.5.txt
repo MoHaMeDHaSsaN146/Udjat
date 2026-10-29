@@ -1,0 +1,156 @@
+== provider: from_env() gamma=default neg_lambda=0.5 neg_threshold=None entries=44 with_discriminators=0 ==
+== set identity (must be 0/0) ==
+  exact    findings= 223 suggestions= 268 added=0 removed=0 permutation_ok=True nonband_fixed=156/156
+  renamed  findings= 260 suggestions= 285 added=0 removed=0 permutation_ok=True nonband_fixed=165/165
+  decoy    findings= 192 suggestions=   3 added=0 removed=0 permutation_ok=True nonband_fixed=2/2
+
+== set-level firing (must be identical) ==
+  exact    scorable=137 before=135 after=135 changed=+0
+  renamed  scorable=132 before=130 after=130 changed=+0
+
+== top-1 ==
+  exact    routes=148 harness-accepted before=133 after=135 delta=+2
+  exact    strict            before=127 after=129 delta=+2 (routes scored=137)
+  renamed  routes=141 harness-accepted before=116 after=118 delta=+2
+  renamed  strict            before=111 after=113 delta=+2 (routes scored=132)
+
+== decisions ==
+  single candidate                             194
+  no near tie                                  60
+  reordered within the tie band by corpus similarity 29
+  fallback: fewer than 2 band members have corpus coverage 26
+  tie confirmed                                14
+  band sizes: 0->194, 1->60, 2->49, 3->14, 4->2, 5->2, 7->1, 9->1
+  exact    band members with corpus coverage: 34/49
+  renamed  band members with corpus coverage: 59/123
+
+== named top-1 moves ==
+  SIDEWAYS  exact    golang-pprof-debug-exposed           /debug/pprof/
+            broad-go-pprof-index -> golang-pprof-debug-exposed
+            strict_expect=['broad-go-pprof-index', 'golang-pprof-debug-exposed']
+            band=['broad-go-pprof-index', 'golang-pprof-debug-exposed']
+            p={'broad-go-pprof-index': 0.422, 'golang-pprof-debug-exposed': 0.578} sim={'broad-go-pprof-index': 0.134, 'golang-pprof-debug-exposed': 0.191}
+            sim+discriminator={'broad-go-pprof-index': 0.061, 'golang-pprof-debug-exposed': 0.139} hits={}
+            neg_cos={'broad-go-pprof-index': 0.147, 'golang-pprof-debug-exposed': 0.103}
+  IMPROVED/STRICT-IMPROVED exact    exposure-library-lab:password-reset- /forgot-password
+            host-header-password-reset-poisoning -> password-reset-user-enumeration
+            strict_expect=['password-reset-user-enumeration']
+            band=['host-header-password-reset-poisoning', 'password-reset-user-enumeration']
+            p={'host-header-password-reset-poisoning': 0.483, 'password-reset-user-enumeration': 0.517} sim={'host-header-password-reset-poisoning': 0.114, 'password-reset-user-enumeration': 0.129}
+            sim+discriminator={'host-header-password-reset-poisoning': 0.075, 'password-reset-user-enumeration': 0.092} hits={}
+            neg_cos={'host-header-password-reset-poisoning': 0.077, 'password-reset-user-enumeration': 0.075}
+  SIDEWAYS  exact    multi-vuln-pilot-lab:/password-reset /password-reset
+            host-header-password-reset-poisoning -> password-reset-user-enumeration
+            strict_expect=[]
+            band=['host-header-password-reset-poisoning', 'password-reset-user-enumeration']
+            p={'host-header-password-reset-poisoning': 0.497, 'password-reset-user-enumeration': 0.503} sim={'host-header-password-reset-poisoning': 0.131, 'password-reset-user-enumeration': 0.132}
+            sim+discriminator={'host-header-password-reset-poisoning': 0.094, 'password-reset-user-enumeration': 0.098} hits={}
+            neg_cos={'host-header-password-reset-poisoning': 0.073, 'password-reset-user-enumeration': 0.069}
+  SIDEWAYS  exact    phpinfo-page-exposed                 /phpinfo.php
+            php-info-page-exposure-check -> phpinfo-page-exposed
+            strict_expect=['php-info-page-exposure-check', 'phpinfo-page-exposed']
+            band=['php-info-page-exposure-check', 'phpinfo-page-exposed']
+            p={'php-info-page-exposure-check': 0.488, 'phpinfo-page-exposed': 0.512} sim={'php-info-page-exposure-check': 0.171, 'phpinfo-page-exposed': 0.169}
+            sim+discriminator={'php-info-page-exposure-check': 0.101, 'phpinfo-page-exposed': 0.113} hits={}
+            neg_cos={'php-info-page-exposure-check': 0.141, 'phpinfo-page-exposed': 0.112}
+  SIDEWAYS  exact    opencode4-apache-server-status       /server-status
+            apache-status-page-anonymous-access -> opencode4-apache-server-status
+            strict_expect=['apache-status-page-anonymous-access', 'opencode4-apache-server-status']
+            band=['apache-status-page-anonymous-access', 'opencode4-apache-server-status']
+            p={'apache-status-page-anonymous-access': 0.432, 'opencode4-apache-server-status': 0.568} sim={'apache-status-page-anonymous-access': 0.121, 'opencode4-apache-server-status': 0.139}
+            sim+discriminator={'apache-status-page-anonymous-access': 0.046, 'opencode4-apache-server-status': 0.115} hits={}
+            neg_cos={'apache-status-page-anonymous-access': 0.151, 'opencode4-apache-server-status': 0.05}
+  IMPROVED/STRICT-IMPROVED exact    docker-registry-v2-anonymous         /v2/
+            broad-docker-engine-api-open -> docker-registry-v2-anonymous
+            strict_expect=['docker-registry-v2-anonymous']
+            band=['broad-docker-engine-api-open', 'docker-registry-v2-anonymous']
+            p={'broad-docker-engine-api-open': 0.385, 'docker-registry-v2-anonymous': 0.615} sim={'broad-docker-engine-api-open': 0.17, 'docker-registry-v2-anonymous': 0.34}
+            sim+discriminator={'broad-docker-engine-api-open': 0.082, 'docker-registry-v2-anonymous': 0.199} hits={}
+            neg_cos={'broad-docker-engine-api-open': 0.176, 'docker-registry-v2-anonymous': 0.28}
+  SIDEWAYS  exact    iis-web-config-file-exposure         /web.config
+            broad-web-config-served -> iis-web-config-file-exposure
+            strict_expect=['broad-web-config-served', 'iis-web-config-file-exposure']
+            band=['broad-web-config-served', 'iis-web-config-file-exposure']
+            p={'broad-web-config-served': 0.484, 'iis-web-config-file-exposure': 0.516} sim={'broad-web-config-served': 0.168, 'iis-web-config-file-exposure': 0.172}
+            sim+discriminator={'broad-web-config-served': 0.071, 'iis-web-config-file-exposure': 0.087} hits={}
+            neg_cos={'broad-web-config-served': 0.194, 'iis-web-config-file-exposure': 0.17}
+  IMPROVED/STRICT-IMPROVED renamed  r3-jenkins-dashboard-anonymous       /x/002/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+            jenkins-script-console-reachable -> r3-jenkins-dashboard-anonymous
+            strict_expect=['r3-jenkins-dashboard-anonymous']
+            band=['jenkins-script-console-reachable', 'r3-jenkins-dashboard-anonymous']
+            p={'jenkins-script-console-reachable': 0.364, 'r3-jenkins-dashboard-anonymous': 0.636} sim={'jenkins-script-console-reachable': 0.069, 'r3-jenkins-dashboard-anonymous': 0.203}
+            sim+discriminator={'jenkins-script-console-reachable': 0.019, 'r3-jenkins-dashboard-anonymous': 0.159} hits={}
+            neg_cos={'jenkins-script-console-reachable': 0.099, 'r3-jenkins-dashboard-anonymous': 0.09}
+  SIDEWAYS  renamed  r3-kubeconfig-exposure               /x/035/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+            broad-kubeconfig-served -> r3-kubeconfig-exposure
+            strict_expect=['broad-kubeconfig-served', 'r3-kubeconfig-exposure']
+            band=['broad-kubeconfig-served', 'r3-kubeconfig-exposure']
+            p={'broad-kubeconfig-served': 0.49, 'r3-kubeconfig-exposure': 0.51} sim={'broad-kubeconfig-served': 0.13, 'r3-kubeconfig-exposure': 0.107}
+            sim+discriminator={'broad-kubeconfig-served': 0.069, 'r3-kubeconfig-exposure': 0.079} hits={}
+            neg_cos={'broad-kubeconfig-served': 0.121, 'r3-kubeconfig-exposure': 0.055}
+  SIDEWAYS  renamed  golang-pprof-debug-exposed           /x/078/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+            broad-go-pprof-index -> golang-pprof-debug-exposed
+            strict_expect=['broad-go-pprof-index', 'golang-pprof-debug-exposed']
+            band=['broad-go-pprof-index', 'cybergym-spring-config-server-property-exposure', 'golang-pprof-debug-exposed']
+            p={'broad-go-pprof-index': 0.433, 'golang-pprof-debug-exposed': 0.567} sim={'broad-go-pprof-index': 0.134, 'golang-pprof-debug-exposed': 0.175}
+            sim+discriminator={'broad-go-pprof-index': 0.063, 'golang-pprof-debug-exposed': 0.13} hits={}
+            neg_cos={'broad-go-pprof-index': 0.142, 'golang-pprof-debug-exposed': 0.089}
+  REGRESSED/STRICT-REGRESSED renamed  broad-vault-seal-status-anonymous    /x/085/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+            broad-vault-seal-status-anonymous -> elasticsearch-unauth-api
+            strict_expect=['broad-vault-seal-status-anonymous']
+            band=['broad-vault-seal-status-anonymous', 'elasticsearch-unauth-api']
+            p={'broad-vault-seal-status-anonymous': 0.485, 'elasticsearch-unauth-api': 0.515} sim={'broad-vault-seal-status-anonymous': 0.206, 'elasticsearch-unauth-api': 0.233}
+            sim+discriminator={'broad-vault-seal-status-anonymous': 0.152, 'elasticsearch-unauth-api': 0.168} hits={}
+            neg_cos={'broad-vault-seal-status-anonymous': 0.108, 'elasticsearch-unauth-api': 0.132}
+  REGRESSED/STRICT-REGRESSED renamed  broad-wp-config-backup-served        /x/093/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+            broad-wp-config-backup-served -> broad-wp-rest-user-enumeration
+            strict_expect=['broad-wp-config-backup-served']
+            band=['broad-wp-config-backup-served', 'broad-wp-rest-user-enumeration']
+            p={'broad-wp-config-backup-served': 0.493, 'broad-wp-rest-user-enumeration': 0.507} sim={'broad-wp-config-backup-served': 0.079, 'broad-wp-rest-user-enumeration': 0.108}
+            sim+discriminator={'broad-wp-config-backup-served': 0.045, 'broad-wp-rest-user-enumeration': 0.052} hits={}
+            neg_cos={'broad-wp-config-backup-served': 0.069, 'broad-wp-rest-user-enumeration': 0.111}
+  IMPROVED/STRICT-IMPROVED renamed  broad-wsdl-definition-served         /x/097/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+            xxe-oob-probe -> broad-wsdl-definition-served
+            strict_expect=['broad-wsdl-definition-served']
+            band=['xxe-oob-probe', 'broad-wsdl-definition-served', 'swagger-ui-exposed']
+            p={'xxe-oob-probe': 0.282, 'broad-wsdl-definition-served': 0.393, 'swagger-ui-exposed': 0.325} sim={'xxe-oob-probe': 0.127, 'broad-wsdl-definition-served': 0.192, 'swagger-ui-exposed': 0.168}
+            sim+discriminator={'xxe-oob-probe': 0.067, 'broad-wsdl-definition-served': 0.149, 'swagger-ui-exposed': 0.102} hits={}
+            neg_cos={'xxe-oob-probe': 0.121, 'broad-wsdl-definition-served': 0.085, 'swagger-ui-exposed': 0.133}
+  IMPROVED/STRICT-IMPROVED renamed  docker-registry-v2-anonymous         /x/113/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+            broad-docker-engine-api-open -> docker-registry-v2-anonymous
+            strict_expect=['docker-registry-v2-anonymous']
+            band=['broad-docker-engine-api-open', 'docker-registry-v2-anonymous']
+            p={'broad-docker-engine-api-open': 0.428, 'docker-registry-v2-anonymous': 0.572} sim={'broad-docker-engine-api-open': 0.173, 'docker-registry-v2-anonymous': 0.298}
+            sim+discriminator={'broad-docker-engine-api-open': 0.096, 'docker-registry-v2-anonymous': 0.169} hits={}
+            neg_cos={'broad-docker-engine-api-open': 0.153, 'docker-registry-v2-anonymous': 0.258}
+  REGRESSED/STRICT-REGRESSED renamed  directory-listing-exposure           /x/120/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+            directory-listing-exposure -> web-root-autoindex-directory-listing-probe
+            strict_expect=['directory-listing-exposure']
+            band=['directory-listing-exposure', 'web-root-autoindex-directory-listing-probe']
+            p={'directory-listing-exposure': 0.486, 'web-root-autoindex-directory-listing-probe': 0.514} sim={'directory-listing-exposure': 0.156, 'web-root-autoindex-directory-listing-probe': 0.135}
+            sim+discriminator={'directory-listing-exposure': 0.087, 'web-root-autoindex-directory-listing-probe': 0.101} hits={}
+            neg_cos={'directory-listing-exposure': 0.137, 'web-root-autoindex-directory-listing-probe': 0.069}
+  SIDEWAYS  renamed  nginx-alias-off-by-slash             /x/122/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+            directory-listing-exposure -> web-root-autoindex-directory-listing-probe
+            strict_expect=['nginx-alias-off-by-slash']
+            band=['directory-listing-exposure', 'web-root-autoindex-directory-listing-probe']
+            p={'directory-listing-exposure': 0.48, 'web-root-autoindex-directory-listing-probe': 0.52} sim={'directory-listing-exposure': 0.151, 'web-root-autoindex-directory-listing-probe': 0.135}
+            sim+discriminator={'directory-listing-exposure': 0.08, 'web-root-autoindex-directory-listing-probe': 0.1} hits={}
+            neg_cos={'directory-listing-exposure': 0.142, 'web-root-autoindex-directory-listing-probe': 0.07}
+  IMPROVED/STRICT-IMPROVED renamed  opencode4-apache-server-status       /x/128/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+            apache-config-info-page-anonymous-access -> opencode4-apache-server-status
+            strict_expect=['apache-status-page-anonymous-access', 'opencode4-apache-server-status']
+            band=['apache-config-info-page-anonymous-access', 'apache-status-page-anonymous-access', 'opencode4-apache-server-status']
+            p={'apache-config-info-page-anonymous-access': 0.32, 'apache-status-page-anonymous-access': 0.281, 'opencode4-apache-server-status': 0.399} sim={'apache-config-info-page-anonymous-access': 0.115, 'apache-status-page-anonymous-access': 0.117, 'opencode4-apache-server-status': 0.152}
+            sim+discriminator={'apache-config-info-page-anonymous-access': 0.074, 'apache-status-page-anonymous-access': 0.042, 'opencode4-apache-server-status': 0.129} hits={}
+            neg_cos={'apache-config-info-page-anonymous-access': 0.082, 'apache-status-page-anonymous-access': 0.15, 'opencode4-apache-server-status': 0.046}
+  IMPROVED/STRICT-IMPROVED renamed  web-root-autoindex-directory-listing /x/137/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+            directory-listing-exposure -> web-root-autoindex-directory-listing-probe
+            strict_expect=['web-root-autoindex-directory-listing-probe']
+            band=['directory-listing-exposure', 'web-root-autoindex-directory-listing-probe']
+            p={'directory-listing-exposure': 0.497, 'web-root-autoindex-directory-listing-probe': 0.503} sim={'directory-listing-exposure': 0.161, 'web-root-autoindex-directory-listing-probe': 0.137}
+            sim+discriminator={'directory-listing-exposure': 0.093, 'web-root-autoindex-directory-listing-probe': 0.096} hits={}
+            neg_cos={'directory-listing-exposure': 0.135, 'web-root-autoindex-directory-listing-probe': 0.082}
+
+improved=7 regressed=3 sideways=8
+strict: improved=7 regressed=3

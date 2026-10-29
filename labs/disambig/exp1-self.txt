@@ -1,0 +1,13 @@
+entries: 44
+  negative_control closer to its OWN evidence : 18 (41%)
+  closer to a SIBLING class's evidence        : 26 (59%)
+  mean margin (own - best sibling)            : -0.0152
+  median margin                               : -0.0249
+
+the 6 largest self-margins (the field is plainly about its own artifact):
+  broad-kubeconfig-served                      own=0.361  best sibling=r3-kubeconfig-exposure 0.178
+  xxe-oob-probe                                own=0.348  best sibling=broad-oauth-implicit-token 0.203
+  graphql-introspection-exposure               own=0.242  best sibling=iis-web-config-file-exposure 0.147
+  swagger-ui-exposed                           own=0.269  best sibling=broad-wsdl-definition-served 0.192
+  broad-npm-lock-served                        own=0.300  best sibling=opencode4-composer-json-exposed 0.225
+  docker-registry-v2-anonymous                 own=0.292  best sibling=broad-terraform-state-in-webroot 0.220

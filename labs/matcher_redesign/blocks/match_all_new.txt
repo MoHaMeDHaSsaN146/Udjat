@@ -1,0 +1,19 @@
+    forced = forced or set()
+    boosts = boosts or {}
+    # 2026-10-22: build the corpus model and the scan's finding population
+    # ONCE. Every score below is evidence accumulated against both.
+    model = build_corpus_model(playbooks)
+    model["finding_df"] = _finding_population_df(findings)
+    model["finding_n"] = sum(1 for f in findings
+                             if not _leading_kind(f))
+    scored_all: list[tuple[int, float, Suggestion, Playbook]] = []
+    for f in findings:
+        host = str(f.get("hostname", "")).lower()
+        kind = str(f.get("kind", ""))
+        service_id = f.get("service_id")
+        lookup = f"service:{service_id}" if service_id is not None else host
+        tech = tech_map.get(lookup, []) if tech_map is not None else None
+        main_tokens = _main_tokens(f)
+        json_tokens = set(_TOKEN_RE.findall(str(f.get("raw_json") or "").lower()))
+        evidence = _finding_evidence(f)
+        boost, boost_note = boosts.get(host, (1.0, ""))

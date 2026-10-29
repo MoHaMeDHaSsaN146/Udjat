@@ -1,0 +1,176 @@
+[
+ {
+  "class": "opencode4-graphql-batching",
+  "slug": "owasp-graphql-cheatsheet",
+  "format": "html",
+  "url": "https://cheatsheetseries.owasp.org/cheatsheets/GraphQL_Cheat_Sheet.html",
+  "bytes": 115318,
+  "sha256": "71d0c757769a54da",
+  "origin": "net",
+  "chars": 22873,
+  "evidence": 3,
+  "payload": 4,
+  "other": 260,
+  "sample": [
+   "List allowed characters - don't use a denylist",
+   "The stricter the list of allowed characters the better.",
+   "Furthermore, GraphQL has a built-in feature to return a hint when a field name that the requester provides is similar (but incorrect) to an existing field ( e.g. request has usr and the response will ask Did you mean \"user?\" )."
+  ]
+ },
+ {
+  "class": "broad-wp-rest-user-enumeration",
+  "slug": "wp-rest-users",
+  "format": "html",
+  "url": "https://developer.wordpress.org/rest-api/reference/users/",
+  "bytes": 212700,
+  "sha256": "a33eb0790e51f297",
+  "origin": "cache",
+  "chars": 7088,
+  "evidence": 3,
+  "payload": 13,
+  "other": 117,
+  "sample": [
+   "Accepts csv list or single role.",
+   "Accepts csv list or single capability.",
+   "See list of changes : Users"
+  ]
+ },
+ {
+  "class": "broad-web-config-served",
+  "slug": "aspnet-webconfig",
+  "format": "html",
+  "url": "https://learn.microsoft.com/en-us/aspnet/core/host-and-deploy/iis/web-config",
+  "bytes": 71038,
+  "sha256": "a42801ff1bb186ea",
+  "origin": "cache",
+  "chars": 13700,
+  "evidence": 5,
+  "payload": 0,
+  "other": 155,
+  "sample": [
+   "When the web.config file is present and the site starts normally, IIS doesn't serve these sensitive files if they're requested.",
+   "If true, the 502.5 - Process Failure page is suppressed, and the 502 status code page configured in the web.config takes precedence.",
+   "If true, the token is forwarded to the child process listening on %ASPNETCORE_PORT% as a header 'MS-ASPNETCORE-WINAUTHTOKEN' per request."
+  ]
+ },
+ {
+  "class": "broad-docker-engine-api-open",
+  "slug": "moby-swagger",
+  "format": "yaml",
+  "url": "https://raw.githubusercontent.com/moby/moby/master/api/swagger.yaml",
+  "bytes": 475262,
+  "sha256": "65be7f5d09afed6c",
+  "origin": "net",
+  "chars": 475244,
+  "evidence": 255,
+  "payload": 6,
+  "other": 4585,
+  "sample": [
+   "The body of the response will be JSON in the following",
+   "the URL is not supported by the daemon, a HTTP `400 Bad Request` error message",
+   "request body properties."
+  ]
+ },
+ {
+  "class": "php-info-page-exposure-check",
+  "slug": "wstg-app-platform-config",
+  "format": "markdown",
+  "url": "https://raw.githubusercontent.com/OWASP/wstg/master/document/4-Web_Application_Security_Testing/02-Configuration_and_Deployment_Management/02-Application_Platform_Configuration.md",
+  "bytes": 22671,
+  "sha256": "1cf7205199d42703",
+  "origin": "cache",
+  "chars": 22671,
+  "evidence": 19,
+  "payload": 2,
+  "other": 103,
+  "sample": [
+   "Framework scaffolding left in place: default Django/Rails/Laravel welcome pages, default Spring Boot error/whitelabel pages, create-react-app/Next.js/Vite default landing pages, or an unmodified `index.html` from a starter template - each can leak the exact framework/version in use, and sometimes leftover scaffold routes.",
+   "Auto-generated API documentation/consoles left reachable in production: Swagger UI/OpenAPI (`/swagger-ui`, `/swagger.json`, `/v2/api-docs`), GraphQL Playground/GraphiQL, or gRPC reflection - these often expose the full schema, including undocumented or admin-only operations, and some allow direct request execution (\"try it out\") without additional authorization checks.",
+   "Django: `DEBUG=True` renders full stack traces, local variable values, and the list of installed apps/settings on any unhandled exception."
+  ]
+ },
+ {
+  "class": "broad-composer-lock-served",
+  "slug": "composer-basic-usage",
+  "format": "markdown",
+  "url": "https://raw.githubusercontent.com/composer/composer/main/doc/01-basic-usage.md",
+  "bytes": 12821,
+  "sha256": "e3b8f51323dfa538",
+  "origin": "cache",
+  "chars": 12821,
+  "evidence": 1,
+  "payload": 1,
+  "other": 200,
+  "sample": [
+   "This file describes the dependencies of your project and may contain"
+  ]
+ },
+ {
+  "class": "opencode4-composer-json-exposed",
+  "slug": "composer-schema",
+  "format": "markdown",
+  "url": "https://raw.githubusercontent.com/composer/composer/main/doc/04-schema.md",
+  "bytes": 38268,
+  "sha256": "6633ae57d6aa02e4",
+  "origin": "cache",
+  "chars": 38268,
+  "evidence": 10,
+  "payload": 0,
+  "other": 749,
+  "sample": [
+   "A list of URLs to provide funding to the package authors for maintenance and",
+   "> **Note:** It is important to list PHP extensions your project requires.",
+   "> your project for the list of extensions used."
+  ]
+ },
+ {
+  "class": "elasticsearch-unauth-api",
+  "slug": "elastic-cluster-health",
+  "format": "html",
+  "url": "https://www.elastic.co/guide/en/elasticsearch/reference/current/cluster-health.html",
+  "bytes": 402883,
+  "sha256": "4b9003f502b11933",
+  "origin": "cache",
+  "chars": 10836,
+  "evidence": 3,
+  "payload": 2,
+  "other": 170,
+  "sample": [
+   "The cluster health status is: green, yellow or red.",
+   "A comma-separated list of data streams, indices, and index aliases that limit the request.",
+   "\"status\" : \"yellow\","
+  ]
+ },
+ {
+  "class": "swagger-ui-exposed",
+  "slug": "swagger-ui-docs",
+  "format": "html",
+  "url": "https://swagger.io/docs/open-source-tools/swagger-ui/usage/installation/",
+  "bytes": 163836,
+  "sha256": "a78bd532126870f9",
+  "origin": "cache",
+  "chars": 6865,
+  "evidence": 1,
+  "payload": 0,
+  "other": 99,
+  "sample": [
+   "This will serve Swagger UI at /swagger instead of / ."
+  ]
+ },
+ {
+  "class": "xxe-oob-probe",
+  "slug": "owasp-xxe-cheatsheet",
+  "format": "html",
+  "url": "https://cheatsheetseries.owasp.org/cheatsheets/XML_External_Entity_Prevention_Cheat_Sheet.html",
+  "bytes": 140596,
+  "sha256": "2949d2cf5e9885d5",
+  "origin": "cache",
+  "chars": 26821,
+  "evidence": 1,
+  "payload": 0,
+  "other": 294,
+  "sample": [
+   "Support for external XML entities is disabled by default as of Lucee 5.4.2.10 and Lucee 6.0.0.514."
+  ]
+ }
+]

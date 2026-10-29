@@ -1,0 +1,2112 @@
+[+] project : matrix-all-exact (D:\Udjat\projects\matrix-all-exact)
+[+] target  : 127.0.0.1
+[+] scope   : D:\Udjat\projects\matrix-all-exact\.scope (passive recon — no match needed to run)
+[+] profile : low
+[+] session : anonymous (no cookies)
+INFO app.scan: scan dependencies auto-included: ['subdomain_enum']
+INFO app.adapters: adapter contract: subfinder not installed (fallbacks apply if declared)
+INFO app.adapters: adapter contract: alterx not installed (fallbacks apply if declared)
+INFO app.adapters: adapter contract: gotator not installed (fallbacks apply if declared)
+INFO app.adapters: adapter contract: dnsx not installed (fallbacks apply if declared)
+INFO app.adapters: adapter contract: hakrawler not installed (fallbacks apply if declared)
+INFO app.adapters: adapter contract: katana not installed (fallbacks apply if declared)
+INFO app.adapters: adapter contract: httpx not installed (fallbacks apply if declared)
+INFO app.scan: scan 1 started: project=matrix-all-exact target=127.0.0.1 tiers=[['subdomain_enum'], ['crawler', 'live_hosts', 'tech_fingerprint'], ['crawl_modes']] workers=2
+INFO app.playbook_engine: playbook loader: 313 valid, 5 invalid
+WARNING app.playbook_engine: playbook playbooks_drafts/opencode4-cors-expose-headers-wildcard.yaml skipped: schema failure: ('category',): Value error, bad category 'CORS', must be one of ['INFO', 'CONFIG', 'IDENT', 'AUTHN', 'AUTHZ', 'SESS', 'INPVAL', 'ERR', 'CRYPST', 'BUSLOGIC', 'CLIENT']
+WARNING app.playbook_engine: playbook playbooks_drafts/opencode4-cors-http-origin.yaml skipped: schema failure: ('category',): Value error, bad category 'CORS', must be one of ['INFO', 'CONFIG', 'IDENT', 'AUTHN', 'AUTHZ', 'SESS', 'INPVAL', 'ERR', 'CRYPST', 'BUSLOGIC', 'CLIENT']
+WARNING app.playbook_engine: playbook playbooks_drafts/opencode4-cors-methods-wildcard.yaml skipped: schema failure: ('category',): Value error, bad category 'CORS', must be one of ['INFO', 'CONFIG', 'IDENT', 'AUTHN', 'AUTHZ', 'SESS', 'INPVAL', 'ERR', 'CRYPST', 'BUSLOGIC', 'CLIENT']
+WARNING app.playbook_engine: playbook playbooks_drafts/opencode4-cors-null-origin.yaml skipped: schema failure: ('category',): Value error, bad category 'CORS', must be one of ['INFO', 'CONFIG', 'IDENT', 'AUTHN', 'AUTHZ', 'SESS', 'INPVAL', 'ERR', 'CRYPST', 'BUSLOGIC', 'CLIENT']
+WARNING app.playbook_engine: playbook playbooks_drafts/opencode4-cors-wildcard-credentials.yaml skipped: schema failure: ('category',): Value error, bad category 'CORS', must be one of ['INFO', 'CONFIG', 'IDENT', 'AUTHN', 'AUTHZ', 'SESS', 'INPVAL', 'ERR', 'CRYPST', 'BUSLOGIC', 'CLIENT']
+INFO app.scan: --- collector: subdomain_enum ---
+INFO app.collectors.subdomain_enum: subdomain_enum: 1 hostnames for 127.0.0.1 (wildcard=False deep=False)
+WARNING app.scan: collector subdomain_enum coverage incomplete: [('partial', 'tool exited 126: BUDGET BLOCKED: adapter has no enforceable shared per-request transport; coverage incomplete')]
+INFO app.scan: collector subdomain_enum: 1 findings persisted
+INFO app.scan: --- collector: crawler ---
+INFO app.scan: --- collector: live_hosts ---
+INFO app.scan: --- collector: tech_fingerprint ---
+INFO app.collectors.live_hosts: live_hosts: probing 1 hostnames
+WARNING app.collectors.live_hosts: httpx unusable (exit 126): BUDGET BLOCKED: adapter has no enforceable shared per-request transport; coverage incomplete — Python fallback probe
+INFO app.collectors.live_hosts: httpx missing — Python fallback probe
+INFO app.collectors.live_hosts: live_hosts: 1 alive of 1 probed
+WARNING app.collectors.tech_fingerprint: httpx -td unusable (exit 126): BUDGET BLOCKED: adapter has no enforceable shared per-request transport; coverage incomplete — tier skipped
+WARNING app.scan: collector live_hosts coverage incomplete: [('partial', 'tool exited 126: BUDGET BLOCKED: adapter has no enforceable shared per-request transport; coverage incomplete')]
+INFO app.scan: collector live_hosts: 2 findings persisted
+INFO app.collectors.tech_fingerprint: tech_fingerprint: 2 tech facts on 1 hosts
+WARNING app.scan: collector tech_fingerprint coverage incomplete: [('partial', 'tool exited 126: BUDGET BLOCKED: adapter has no enforceable shared per-request transport; coverage incomplete')]
+INFO app.scan: collector tech_fingerprint: 2 findings persisted
+INFO app.collectors.crawler: crawler: 208 unique endpoints after merging tool results
+WARNING app.scan: collector crawler coverage incomplete: [('partial', 'missing tool: katana; fallback coverage may differ'), ('partial', 'missing tool: hakrawler; fallback coverage may differ')]
+INFO app.scan: collector crawler: 208 findings persisted
+INFO app.scan: --- collector: crawl_modes ---
+INFO app.crawl_modes: crawl-modes: 40 routes observed, auth=False, {'uncompared': 40}
+INFO app.scan: collector crawl_modes: 0 findings persisted
+INFO app.endpoint_capture: capture: 208 captured, 0 skipped/failed, 0 errors
+INFO app.playbook_engine: playbook loader: 313 valid, 5 invalid
+WARNING app.playbook_engine: playbook playbooks_drafts/opencode4-cors-expose-headers-wildcard.yaml skipped: schema failure: ('category',): Value error, bad category 'CORS', must be one of ['INFO', 'CONFIG', 'IDENT', 'AUTHN', 'AUTHZ', 'SESS', 'INPVAL', 'ERR', 'CRYPST', 'BUSLOGIC', 'CLIENT']
+WARNING app.playbook_engine: playbook playbooks_drafts/opencode4-cors-http-origin.yaml skipped: schema failure: ('category',): Value error, bad category 'CORS', must be one of ['INFO', 'CONFIG', 'IDENT', 'AUTHN', 'AUTHZ', 'SESS', 'INPVAL', 'ERR', 'CRYPST', 'BUSLOGIC', 'CLIENT']
+WARNING app.playbook_engine: playbook playbooks_drafts/opencode4-cors-methods-wildcard.yaml skipped: schema failure: ('category',): Value error, bad category 'CORS', must be one of ['INFO', 'CONFIG', 'IDENT', 'AUTHN', 'AUTHZ', 'SESS', 'INPVAL', 'ERR', 'CRYPST', 'BUSLOGIC', 'CLIENT']
+WARNING app.playbook_engine: playbook playbooks_drafts/opencode4-cors-null-origin.yaml skipped: schema failure: ('category',): Value error, bad category 'CORS', must be one of ['INFO', 'CONFIG', 'IDENT', 'AUTHN', 'AUTHZ', 'SESS', 'INPVAL', 'ERR', 'CRYPST', 'BUSLOGIC', 'CLIENT']
+WARNING app.playbook_engine: playbook playbooks_drafts/opencode4-cors-wildcard-credentials.yaml skipped: schema failure: ('category',): Value error, bad category 'CORS', must be one of ['INFO', 'CONFIG', 'IDENT', 'AUTHN', 'AUTHZ', 'SESS', 'INPVAL', 'ERR', 'CRYPST', 'BUSLOGIC', 'CLIENT']
+INFO app.playbook_engine: playbook engine: 264 suggestions recorded for scan 1 (213 findings x 313 playbooks)
+INFO app.scan: form/param bridge: 10 suggestion(s)
+INFO app.scan: playbook engine: 276 suggestions for scan 1
+INFO app.scan: watchlist: 3 tech fingerprints upserted
+INFO app.scan: scan 1 finished. failed/degraded collectors: ['subdomain_enum', 'live_hosts', 'tech_fingerprint', 'crawler']
+[+] scan 1 partial — hosts=1 endpoints=208 tech=3 findings=223
+[+] db: D:\Udjat\projects\matrix-all-exact\project.db
+[*] suggestions: 276 (status=suggested — nothing executed)
+INFO app.playbook_engine: playbook loader: 313 valid, 5 invalid
+WARNING app.playbook_engine: playbook playbooks_drafts/opencode4-cors-expose-headers-wildcard.yaml skipped: schema failure: ('category',): Value error, bad category 'CORS', must be one of ['INFO', 'CONFIG', 'IDENT', 'AUTHN', 'AUTHZ', 'SESS', 'INPVAL', 'ERR', 'CRYPST', 'BUSLOGIC', 'CLIENT']
+WARNING app.playbook_engine: playbook playbooks_drafts/opencode4-cors-http-origin.yaml skipped: schema failure: ('category',): Value error, bad category 'CORS', must be one of ['INFO', 'CONFIG', 'IDENT', 'AUTHN', 'AUTHZ', 'SESS', 'INPVAL', 'ERR', 'CRYPST', 'BUSLOGIC', 'CLIENT']
+WARNING app.playbook_engine: playbook playbooks_drafts/opencode4-cors-methods-wildcard.yaml skipped: schema failure: ('category',): Value error, bad category 'CORS', must be one of ['INFO', 'CONFIG', 'IDENT', 'AUTHN', 'AUTHZ', 'SESS', 'INPVAL', 'ERR', 'CRYPST', 'BUSLOGIC', 'CLIENT']
+WARNING app.playbook_engine: playbook playbooks_drafts/opencode4-cors-null-origin.yaml skipped: schema failure: ('category',): Value error, bad category 'CORS', must be one of ['INFO', 'CONFIG', 'IDENT', 'AUTHN', 'AUTHZ', 'SESS', 'INPVAL', 'ERR', 'CRYPST', 'BUSLOGIC', 'CLIENT']
+WARNING app.playbook_engine: playbook playbooks_drafts/opencode4-cors-wildcard-credentials.yaml skipped: schema failure: ('category',): Value error, bad category 'CORS', must be one of ['INFO', 'CONFIG', 'IDENT', 'AUTHN', 'AUTHZ', 'SESS', 'INPVAL', 'ERR', 'CRYPST', 'BUSLOGIC', 'CLIENT']
+    1. [critical] command-injection-probe
+       finding : 127.0.0.1 :: 127.0.0.1/ping
+       why     : matched 3 keyword(s) [host (form field) [Tier B], ping [Tier A], host (parameter) [Tier B]] (score 0.84 x prior 1.00 = 0.84)
+       try     : manual timing-based probe (e.g. ; sleep 10) in Burp/ZAP, or commix for automated detection
+    2. [medium] cors-live-probe
+       finding : 127.0.0.1 :: 127.0.0.1/api/profile
+       why     : matched 2 keyword(s) [access-control-allow-origin (header) [Tier B], access-control-allow-credentials (header) [Tier B]] (score 0.75 x prior 1.00 = 0.75)
+       try     : built-in cors-live-probe check from the matching report page (url prefilled from the CORS finding)
+    3. [medium] file-upload-probe
+       finding : 127.0.0.1 :: 127.0.0.1/upload
+       why     : matched 2 keyword(s) [upload [Tier A], file (form field) [Tier B]] (score 0.74 x prior 1.00 = 0.74)
+       try     : built-in file-upload-probe check from the matching report page (url prefilled from the endpoint finding)
+    4. [high] jwt-alg-none-bypass
+       finding : 127.0.0.1 :: 127.0.0.1/auth/token
+       why     : matched 3 keyword(s) [jwt-none (body format) [Tier B], token [Tier A], auth [Tier A]] (score 0.59 x prior 1.00 = 0.59)
+       try     : jwt_tool -X a <token>
+    5. [medium] graphql-introspection-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/c2/graphql
+       why     : matched 2 keyword(s) [graphql-introspection (body format) [Tier B], graphql [Tier A]] (score 0.58 x prior 1.00 = 0.58)
+       try     : graphql-cop <url>, or a manual introspection query in a GraphQL client
+    6. [medium] graphql-introspection-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/graphql
+       why     : matched 2 keyword(s) [graphql [Tier A], graphql-suggestions (body format) [Tier B]] (score 0.53 x prior 1.00 = 0.53)
+       try     : graphql-cop <url>, or a manual introspection query in a GraphQL client
+    7. [medium] cache-poisoning-probe
+       finding : 127.0.0.1 :: 127.0.0.1/vuln/cache
+       why     : matched 2 keyword(s) [x-cache (header) [Tier B], cache [Tier A]] (score 0.52 x prior 1.00 = 0.52)
+       try     : built-in cache-poisoning-probe from the matching report page (url prefilled; adds its own udjat_cache_probe query key; requires the in-check confirmation checkb
+    8. [high] xxe-oob-probe
+       finding : 127.0.0.1 :: 127.0.0.1/services/Orders.wsdl
+       why     : matched 1 keyword(s) [wsdl-definition (body format) [Tier B]] (score 0.36 x prior 1.00 = 0.36)
+       try     : built-in xxe-oob-probe check from the matching report page, with an active OAST session
+    9. [medium] price-tamper-reflect
+       finding : 127.0.0.1 :: 127.0.0.1/graphql
+       why     : matched 1 keyword(s) [graphql-suggestions (body format) [Tier B]] (score 0.35 x prior 1.00 = 0.35)
+       try     : built-in price-tamper-reflect check from the matching report page (url/param prefilled)
+    10. [high] authorization-matrix
+       finding : 127.0.0.1 :: 127.0.0.1/static/app.js
+       why     : matched 1 keyword(s) [bearer-token-js (body format) [Tier B]] (score 0.35 x prior 1.00 = 0.35)
+       try     : Use the authorization matrix preview and separate confirmation.
+    11. [high] jwt-alg-none-bypass
+       finding : 127.0.0.1 :: 127.0.0.1/static/app.js
+       why     : matched 1 keyword(s) [bearer-token-js (body format) [Tier B]] (score 0.35 x prior 1.00 = 0.35)
+       try     : jwt_tool -X a <token>
+    12. [high] oauth-redirect-uri-check
+       finding : 127.0.0.1 :: 127.0.0.1/static/app.js
+       why     : matched 1 keyword(s) [bearer-token-js (body format) [Tier B]] (score 0.35 x prior 1.00 = 0.35)
+       try     : manual parameter tampering on the authorize request in Burp/ZAP
+    13. [high] oauth-dynamic-client-registration-open
+       finding : 127.0.0.1 :: 127.0.0.1/.well-known/oauth-authorization-server
+       why     : matched 7 keyword(s) [well-known [Tier B], oauth-authorization-server [Tier A], oauth-as-metadata (body format) [Tier B], registration_endpoint (parameter) [Tier B], authorization_endpoint (parameter) [Tier B], token_endpoint (parameter) [Tier B], authorization (header) [Tier B]] (score 0.98 x prior 1.00 = 0.98)
+    14. [medium] r3-k8s-deployment-list-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/apis/apps/v1/namespaces/prod/deployments
+       why     : matched 6 keyword(s) [apis [Tier A], apps [Tier A], deployments [Tier A], k8s-deployment-list (body format) [Tier B], namespaces [Tier A], prod [Tier A]] (score 0.98 x prior 1.00 = 0.98)
+    15. [?] cybergym-consul-agent-self-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/v1/agent/self
+       why     : matched 7 keyword(s) [agent [Tier A], self [Tier A], consul-agent (body format) [Tier B], member (parameter) [Tier B], debugconfig (parameter) [Tier B], coord (parameter) [Tier B], config (parameter) [Tier B]] (score 0.97 x prior 1.00 = 0.97)
+    16. [?] cybergym-jolokia-agent-version-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/jolokia/version
+       why     : matched 6 keyword(s) [jolokia [Tier A], jolokia-agent (body format) [Tier B], agentid (parameter) [Tier B], agentversion (parameter) [Tier B], secured (parameter) [Tier B], version [Tier A]] (score 0.95 x prior 1.00 = 0.95)
+    17. [medium] r3-github-actions-workflow-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/ci/.github/workflows/deploy.yml
+       why     : matched 4 keyword(s) [github [Tier B], workflows [Tier A], deploy.yml [Tier B], github-actions-workflow (body format) [Tier B]] (score 0.95 x prior 1.00 = 0.95)
+    18. [high] cve-2021-43798-grafana-plugin-path-traversal
+       finding : 127.0.0.1 :: 127.0.0.1/public/plugins/alertlist/plugin.json
+       why     : matched 4 keyword(s) [plugins [Tier A], alertlist [Tier A], plugin.json [Tier B], public [Tier A]] (score 0.95 x prior 1.00 = 0.95)
+    19. [?] cybergym-traefik-dashboard-rawdata-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/api/rawdata
+       why     : matched 6 keyword(s) [rawdata [Tier A], traefik-rawdata (body format) [Tier B], routers (parameter) [Tier B], services (parameter) [Tier B], middlewares (parameter) [Tier B], api [Tier A]] (score 0.95 x prior 1.00 = 0.95)
+    20. [?] broad-teamcity-guest-access
+       finding : 127.0.0.1 :: 127.0.0.1/app/rest/projects
+       why     : matched 4 keyword(s) [projects [Tier A], app [Tier A], teamcity-guest (body format) [Tier B], rest [Tier A]] (score 0.94 x prior 1.00 = 0.94)
+    21. [?] broad-nexus-repository-browse
+       finding : 127.0.0.1 :: 127.0.0.1/service/rest/v1/repositories
+       why     : matched 5 keyword(s) [repositories [Tier A], rest [Tier A], service [Tier A], format (parameter) [Tier B], nexus-repositories (body format) [Tier B]] (score 0.93 x prior 1.00 = 0.93)
+    22. [?] broad-axis2-admin-exposed
+       finding : 127.0.0.1 :: 127.0.0.1/axis2/services/listServices
+       why     : matched 4 keyword(s) [axis2 [Tier A], listservices [Tier A], axis2-admin (body format) [Tier B], services [Tier A]] (score 0.93 x prior 1.00 = 0.93)
+    23. [?] cybergym-docker-engine-api-anonymous
+       finding : 127.0.0.1 :: 127.0.0.1/v1.43/version
+       why     : matched 6 keyword(s) [v1.43 [Tier B], docker-engine-api (body format) [Tier B], version [Tier A], gitcommit (parameter) [Tier B], goversion (parameter) [Tier B], apiversion (parameter) [Tier B]] (score 0.92 x prior 1.00 = 0.92)
+    24. [?] rabbitmq-management-reachable
+       finding : 127.0.0.1 :: 127.0.0.1/api/overview
+       why     : matched 5 keyword(s) [overview [Tier A], rabbitmq-overview (body format) [Tier B], management_version (parameter) [Tier B], rabbitmq_version (parameter) [Tier B], api [Tier A]] (score 0.92 x prior 1.00 = 0.92)
+    25. [?] cybergym-spring-config-server-property-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/application/default
+       why     : matched 5 keyword(s) [spring-config-server (body format) [Tier B], application [Tier A], profiles (parameter) [Tier B], label (parameter) [Tier B], propertysources (parameter) [Tier B]] (score 0.90 x prior 1.00 = 0.90)
+    26. [?] cybergym-couchdb-admin-party-anonymous
+       finding : 127.0.0.1 :: 127.0.0.1/couchdb/
+       why     : matched 4 keyword(s) [couchdb [Tier A], couchdb-welcome (body format) [Tier B], couchdb (parameter) [Tier B], vendor (parameter) [Tier B]] (score 0.90 x prior 1.00 = 0.90)
+    27. [high] r3-docker-config-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/backup/.docker/config.json
+       why     : matched 4 keyword(s) [config.json [Tier B], docker-config (body format) [Tier B], docker [Tier B], backup [Tier A]] (score 0.90 x prior 1.00 = 0.90)
+    28. [medium] r3-k8s-configmap-list-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/api/v1/namespaces/prod/configmaps
+       why     : matched 5 keyword(s) [configmaps [Tier A], k8s-configmap-list (body format) [Tier B], namespaces [Tier A], prod [Tier A], api [Tier A]] (score 0.90 x prior 1.00 = 0.90)
+    29. [medium] r3-k8s-pod-list-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/api/v1/namespaces/prod/pods
+       why     : matched 5 keyword(s) [pods [Tier A], k8s-pod-list (body format) [Tier B], namespaces [Tier A], prod [Tier A], api [Tier A]] (score 0.90 x prior 1.00 = 0.90)
+    30. [high] r3-aspnet-error-page-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/accounts/4
+       why     : matched 3 keyword(s) [accounts [Tier A], accounts/*/# (path shape) [Tier B], aspnet-error (body format) [Tier B]] (score 0.89 x prior 1.00 = 0.89)
+    31. [medium] r3-buildkite-pipeline-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/ci/.buildkite/pipeline.yml
+       why     : matched 3 keyword(s) [buildkite [Tier B], pipeline.yml [Tier B], buildkite-pipeline (body format) [Tier B]] (score 0.89 x prior 1.00 = 0.89)
+    32. [medium] r3-circleci-config-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/ci/.circleci/config.yml
+       why     : matched 3 keyword(s) [circleci [Tier B], config.yml [Tier B], circleci-config (body format) [Tier B]] (score 0.89 x prior 1.00 = 0.89)
+    33. [medium] r3-cloudfront-config-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/cloudfront/distribution.json
+       why     : matched 3 keyword(s) [cloudfront [Tier A], distribution.json [Tier B], cloudfront-config (body format) [Tier B]] (score 0.89 x prior 1.00 = 0.89)
+    34. [high] r3-laravel-ignition-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/invoices/2
+       why     : matched 3 keyword(s) [invoices [Tier A], invoices/*/# (path shape) [Tier B], laravel-ignition (body format) [Tier B]] (score 0.89 x prior 1.00 = 0.89)
+    35. [high] r3-rails-debug-page-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/shipments/3
+       why     : matched 3 keyword(s) [shipments [Tier A], shipments/*/# (path shape) [Tier B], rails-debug (body format) [Tier B]] (score 0.89 x prior 1.00 = 0.89)
+    36. [low] firebase-client-config-disclosure
+       finding : 127.0.0.1 :: 127.0.0.1/assets/firebase-config.json
+       why     : matched 4 keyword(s) [firebase-client-config (body format) [Tier B], apikey (parameter) [Tier B], authdomain (parameter) [Tier B], projectid (parameter) [Tier B]] (score 0.89 x prior 1.00 = 0.89)
+    37. [?] broad-terraform-state-in-webroot
+       finding : 127.0.0.1 :: 127.0.0.1/infra/terraform.tfstate
+       why     : matched 4 keyword(s) [terraform.tfstate [Tier B], terraform-state (body format) [Tier B], serial (parameter) [Tier B], resources (parameter) [Tier B]] (score 0.89 x prior 1.00 = 0.89)
+    38. [?] broad-vault-seal-status-anonymous
+       finding : 127.0.0.1 :: 127.0.0.1/v1/sys/health
+       why     : matched 4 keyword(s) [sys [Tier A], health [Tier A], vault-status (body format) [Tier B], cluster_name (parameter) [Tier B]] (score 0.88 x prior 1.00 = 0.88)
+    39. [?] broad-spring-actuator-loggers
+       finding : 127.0.0.1 :: 127.0.0.1/actuator/loggers
+       why     : matched 4 keyword(s) [loggers [Tier A], actuator [Tier A], levels (parameter) [Tier B], loggers (parameter) [Tier B]] (score 0.88 x prior 1.00 = 0.88)
+    40. [medium] r3-cloudformation-template-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/infra/stack.yaml
+       why     : matched 3 keyword(s) [stack.yaml [Tier B], cloudformation-template (body format) [Tier B], infra [Tier A]] (score 0.87 x prior 1.00 = 0.87)
+    41. [critical] cve-2021-26855-microsoft-exchange-server-ssrf-proxylogon
+       finding : 127.0.0.1 :: 127.0.0.1/owa/auth/x.js
+       why     : matched 3 keyword(s) [owa [Tier A], x.js [Tier B], auth [Tier A]] (score 0.87 x prior 1.00 = 0.87)
+    42. [?] grafana-anon-dashboards
+       finding : 127.0.0.1 :: 127.0.0.1/api/dashboards/home
+       why     : matched 5 keyword(s) [dashboards [Tier A], grafana-dashboard (body format) [Tier B], home [Tier A], dashboard (parameter) [Tier B], api [Tier A]] (score 0.86 x prior 1.00 = 0.86)
+    43. [?] broad-odata-metadata-served
+       finding : 127.0.0.1 :: 127.0.0.1/odata/$metadata
+       why     : matched 4 keyword(s) [odata [Tier A], odata-metadata (body format) [Tier B], metadata [Tier A], $metadata [Tier A]] (score 0.86 x prior 1.00 = 0.86)
+    44. [high] r3-k8s-secret-list-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/api/v1/namespaces/prod/secrets
+       why     : matched 5 keyword(s) [k8s-secret-list (body format) [Tier B], secrets [Tier A], namespaces [Tier A], prod [Tier A], api [Tier A]] (score 0.85 x prior 1.00 = 0.85)
+    45. [?] broad-grpc-reflection-open
+       finding : 127.0.0.1 :: 127.0.0.1/grpc/reflection
+       why     : matched 3 keyword(s) [grpc [Tier A], reflection [Tier A], grpc-reflection (body format) [Tier B]] (score 0.85 x prior 1.00 = 0.85)
+    46. [high] r3-terraform-state-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/infra/terraform.tfstate
+       why     : matched 3 keyword(s) [terraform.tfstate [Tier B], infra [Tier A], terraform-state (body format) [Tier B]] (score 0.85 x prior 1.00 = 0.85)
+    47. [high] r3-azure-publish-settings-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/secrets/publishsettings
+       why     : matched 3 keyword(s) [publishsettings [Tier A], azure-publish-settings (body format) [Tier B], secrets [Tier A]] (score 0.85 x prior 1.00 = 0.85)
+    48. [high] r3-gcp-service-account-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/secrets/service-account.json
+       why     : matched 3 keyword(s) [service-account.json [Tier B], gcp-service-account (body format) [Tier B], secrets [Tier A]] (score 0.85 x prior 1.00 = 0.85)
+    49. [high] r3-symfony-profiler-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/_profiler/latest
+       why     : matched 3 keyword(s) [_profiler [Tier A], symfony-profiler (body format) [Tier B], latest [Tier A]] (score 0.84 x prior 1.00 = 0.84)
+    50. [high] r3-supabase-config-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/assets/config.js
+       why     : matched 3 keyword(s) [config.js [Tier B], supabase-config (body format) [Tier B], assets [Tier A]] (score 0.84 x prior 1.00 = 0.84)
+    51. [high] r3-werkzeug-debugger-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/tickets/5
+       why     : matched 3 keyword(s) [tickets/*/# (path shape) [Tier B], werkzeug-debugger (body format) [Tier B], tickets [Tier A]] (score 0.84 x prior 1.00 = 0.84)
+    52. [?] broad-consul-catalog-anonymous
+       finding : 127.0.0.1 :: 127.0.0.1/v1/catalog/services
+       why     : matched 3 keyword(s) [catalog [Tier A], consul-catalog (body format) [Tier B], services [Tier A]] (score 0.84 x prior 1.00 = 0.84)
+    53. [?] broad-saml-metadata-public
+       finding : 127.0.0.1 :: 127.0.0.1/saml/metadata
+       why     : matched 3 keyword(s) [saml [Tier A], saml-metadata (body format) [Tier B], metadata [Tier A]] (score 0.82 x prior 1.00 = 0.82)
+    54. [medium] r3-saml-metadata-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/saml/metadata
+       why     : matched 3 keyword(s) [saml [Tier A], saml-metadata (body format) [Tier B], metadata [Tier A]] (score 0.82 x prior 1.00 = 0.82)
+    55. [?] broad-docker-engine-api-open
+       finding : 127.0.0.1 :: 127.0.0.1/v1.43/version
+       why     : matched 5 keyword(s) [docker-engine-api (body format) [Tier B], version [Tier A], gitcommit (parameter) [Tier B], goversion (parameter) [Tier B], apiversion (parameter) [Tier B]] (score 0.82 x prior 1.00 = 0.82)
+    56. [?] broad-svn-entries-served
+       finding : 127.0.0.1 :: 127.0.0.1/.svn/entries
+       why     : matched 3 keyword(s) [entries [Tier A], svn [Tier B], svn-entries (body format) [Tier B]] (score 0.82 x prior 1.00 = 0.82)
+    57. [?] broad-git-head-served
+       finding : 127.0.0.1 :: 127.0.0.1/.git/HEAD
+       why     : matched 3 keyword(s) [head [Tier A], git [Tier B], git-head (body format) [Tier B]] (score 0.82 x prior 1.00 = 0.82)
+    58. [?] broad-wp-rest-user-enumeration
+       finding : 127.0.0.1 :: 127.0.0.1/wp-json/wp/v2/users
+       why     : matched 3 keyword(s) [wp-json [Tier A], users [Tier A], wp-rest-users (body format) [Tier B]] (score 0.81 x prior 1.00 = 0.81)
+    59. [?] broad-bash-history-served
+       finding : 127.0.0.1 :: 127.0.0.1/backup/.bash_history
+       why     : matched 3 keyword(s) [bash_history [Tier B], bash-history (body format) [Tier B], backup [Tier A]] (score 0.81 x prior 1.00 = 0.81)
+    60. [high] r3-npmrc-token-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/backup/.npmrc
+       why     : matched 3 keyword(s) [npmrc [Tier B], npmrc (body format) [Tier B], backup [Tier A]] (score 0.81 x prior 1.00 = 0.81)
+    61. [high] r3-pypirc-token-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/backup/.pypirc
+       why     : matched 3 keyword(s) [pypirc [Tier B], pypirc (body format) [Tier B], backup [Tier A]] (score 0.81 x prior 1.00 = 0.81)
+    62. [?] broad-sql-dump-served
+       finding : 127.0.0.1 :: 127.0.0.1/backup/db.sql
+       why     : matched 3 keyword(s) [db.sql [Tier B], sql-dump (body format) [Tier B], backup [Tier A]] (score 0.81 x prior 1.00 = 0.81)
+    63. [high] r3-heroku-env-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/backup/heroku.env
+       why     : matched 3 keyword(s) [heroku.env [Tier B], heroku-env (body format) [Tier B], backup [Tier A]] (score 0.81 x prior 1.00 = 0.81)
+    64. [?] exposed-git-config
+       finding : 127.0.0.1 :: 127.0.0.1/.git/config
+       why     : matched 3 keyword(s) [git-config (body format) [Tier B], git [Tier B], config [Tier A]] (score 0.80 x prior 1.00 = 0.80)
+    65. [?] broad-wsdl-definition-served
+       finding : 127.0.0.1 :: 127.0.0.1/services/Orders.wsdl
+       why     : matched 3 keyword(s) [orders.wsdl [Tier B], wsdl-definition (body format) [Tier B], services [Tier A]] (score 0.80 x prior 1.00 = 0.80)
+    66. [high] r3-grafana-datasource-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/api/datasources
+       why     : matched 3 keyword(s) [datasources [Tier A], grafana-datasource (body format) [Tier B], api [Tier A]] (score 0.80 x prior 1.00 = 0.80)
+    67. [medium] r3-jaeger-trace-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/api/traces
+       why     : matched 3 keyword(s) [traces [Tier A], jaeger-trace (body format) [Tier B], api [Tier A]] (score 0.80 x prior 1.00 = 0.80)
+    68. [medium] r3-k8s-node-list-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/api/v1/nodes
+       why     : matched 3 keyword(s) [nodes [Tier A], k8s-node-list (body format) [Tier B], api [Tier A]] (score 0.80 x prior 1.00 = 0.80)
+    69. [medium] r3-prometheus-targets-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/api/v1/targets
+       why     : matched 3 keyword(s) [targets [Tier A], prometheus-targets (body format) [Tier B], api [Tier A]] (score 0.80 x prior 1.00 = 0.80)
+    70. [medium] r3-zipkin-span-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/api/v2/spans
+       why     : matched 3 keyword(s) [spans [Tier A], zipkin-span (body format) [Tier B], api [Tier A]] (score 0.80 x prior 1.00 = 0.80)
+    71. [?] java-web-inf-descriptor-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/WEB-INF/web.xml
+       why     : matched 2 keyword(s) [web-inf [Tier A], web.xml [Tier B]] (score 0.80 x prior 1.00 = 0.80)
+    72. [?] broad-session-id-in-url
+       finding : 127.0.0.1 :: 127.0.0.1/portal/home;jsessionid=8F2A1C9D4E
+       why     : matched 2 keyword(s) [portal [Tier A], jsessionid [Tier A]] (score 0.80 x prior 1.00 = 0.80)
+    73. [low] opencode4-svn-entries-exposed
+       finding : 127.0.0.1 :: 127.0.0.1/.svn/entries
+       why     : matched 3 keyword(s) [entries [Tier A], svn [Tier B], svn-entries (body format) [Tier B]] (score 0.80 x prior 1.00 = 0.80)
+       try     : One bounded GET; status, headers, and fixed markers only.
+    74. [?] broad-etcd-version-anonymous
+       finding : 127.0.0.1 :: 127.0.0.1/version
+       why     : matched 4 keyword(s) [etcd-version (body format) [Tier B], version [Tier A], etcdserver (parameter) [Tier B], etcdcluster (parameter) [Tier B]] (score 0.80 x prior 1.00 = 0.80)
+    75. [?] cybergym-etcd-version-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/version
+       why     : matched 4 keyword(s) [etcd-version (body format) [Tier B], version [Tier A], etcdserver (parameter) [Tier B], etcdcluster (parameter) [Tier B]] (score 0.80 x prior 1.00 = 0.80)
+    76. [medium] opencode2-info-git-history
+       finding : 127.0.0.1 :: 127.0.0.1/.git/HEAD
+       why     : matched 3 keyword(s) [head [Tier A], git [Tier B], git-head (body format) [Tier B]] (score 0.79 x prior 1.00 = 0.79)
+       try     : Bounded HTTP client; GET /.git/HEAD and /.git/logs/HEAD. Read status and short ref/hash markers only.
+    77. [high] r3-kubeconfig-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/backup/kubeconfig
+       why     : matched 3 keyword(s) [kubeconfig [Tier A], kubeconfig (body format) [Tier B], backup [Tier A]] (score 0.79 x prior 1.00 = 0.79)
+    78. [high] spring-actuator-env-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/actuator/env
+       why     : matched 3 keyword(s) [env [Tier A], spring-actuator-env (body format) [Tier B], actuator [Tier A]] (score 0.78 x prior 1.00 = 0.78)
+    79. [high] kubernetes-service-list-anonymous
+       finding : 127.0.0.1 :: 127.0.0.1/api/v1/namespaces/prod/services
+       why     : matched 4 keyword(s) [k8s-service-list (body format) [Tier B], services [Tier A], namespaces [Tier A], api [Tier A]] (score 0.78 x prior 1.00 = 0.78)
+    80. [?] swagger-ui-exposed
+       finding : 127.0.0.1 :: 127.0.0.1/v3/api-docs
+       why     : matched 3 keyword(s) [api-docs [Tier A], openapi-spec (body format) [Tier B], openapi (parameter) [Tier B]] (score 0.78 x prior 1.00 = 0.78)
+    81. [?] broad-oauth-implicit-token
+       finding : 127.0.0.1 :: 127.0.0.1/oauth/authorize
+       why     : matched 3 keyword(s) [oauth [Tier A], oauth-implicit (body format) [Tier B], authorize [Tier A]] (score 0.77 x prior 1.00 = 0.77)
+    82. [medium] r3-oauth-implicit-flow-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/oauth/authorize
+       why     : matched 3 keyword(s) [oauth [Tier A], oauth-implicit (body format) [Tier B], authorize [Tier A]] (score 0.77 x prior 1.00 = 0.77)
+    83. [?] lab-web-cache-poisoning-with-an-unkeyed-header
+       finding : 127.0.0.1 :: 127.0.0.1/resources/js/tracking.js
+       why     : matched 2 keyword(s) [tracking.js [Tier B], resources [Tier A]] (score 0.77 x prior 1.00 = 0.77)
+       try     : Manual/Burp Repeater or a bounded HTTP client; no automated cache-poisoning runner exists yet. Use a unique cache-buster per probe so you do not overwrite a liv
+    84. [high] r3-aws-credentials-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/backup/credentials
+       why     : matched 3 keyword(s) [aws-credentials (body format) [Tier B], credentials [Tier A], backup [Tier A]] (score 0.77 x prior 1.00 = 0.77)
+    85. [?] broad-go-pprof-index
+       finding : 127.0.0.1 :: 127.0.0.1/debug/pprof/
+       why     : matched 3 keyword(s) [pprof [Tier A], go-pprof (body format) [Tier B], debug [Tier A]] (score 0.77 x prior 1.00 = 0.77)
+    86. [?] golang-pprof-debug-exposed
+       finding : 127.0.0.1 :: 127.0.0.1/debug/pprof/
+       why     : matched 3 keyword(s) [pprof [Tier A], go-pprof (body format) [Tier B], debug [Tier A]] (score 0.77 x prior 1.00 = 0.77)
+    87. [?] javascript-source-map-file-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/app.js.map
+       why     : matched 4 keyword(s) [app.js.map [Tier B], sourcemap-json (body format) [Tier B], mappings (parameter) [Tier B], sources (parameter) [Tier B]] (score 0.77 x prior 1.00 = 0.77)
+    88. [?] grafana-anon-dashboards
+       finding : 127.0.0.1 :: 127.0.0.1/c2/api/dashboards/home
+       why     : matched 4 keyword(s) [dashboards [Tier A], home [Tier A], dashboard (parameter) [Tier B], api [Tier A]] (score 0.77 x prior 1.00 = 0.77)
+    89. [high] r3-vercel-env-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/backup/.env.production
+       why     : matched 3 keyword(s) [vercel-env (body format) [Tier B], env.production [Tier B], backup [Tier A]] (score 0.76 x prior 1.00 = 0.76)
+    90. [?] broad-asyncapi-spec-served
+       finding : 127.0.0.1 :: 127.0.0.1/asyncapi.json
+       why     : matched 2 keyword(s) [asyncapi.json [Tier B], asyncapi-spec (body format) [Tier B]] (score 0.76 x prior 1.00 = 0.76)
+    91. [medium] r3-amplify-config-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/aws-exports.js
+       why     : matched 2 keyword(s) [aws-exports.js [Tier B], amplify-config (body format) [Tier B]] (score 0.76 x prior 1.00 = 0.76)
+    92. [medium] r3-drone-pipeline-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/ci/.drone.yml
+       why     : matched 2 keyword(s) [drone.yml [Tier B], drone-pipeline (body format) [Tier B]] (score 0.76 x prior 1.00 = 0.76)
+    93. [medium] r3-gitlab-ci-config-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/ci/.gitlab-ci.yml
+       why     : matched 2 keyword(s) [gitlab-ci.yml [Tier B], gitlab-ci-config (body format) [Tier B]] (score 0.76 x prior 1.00 = 0.76)
+    94. [medium] r3-jenkinsfile-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/ci/Jenkinsfile
+       why     : matched 2 keyword(s) [jenkinsfile [Tier A], jenkinsfile (body format) [Tier B]] (score 0.76 x prior 1.00 = 0.76)
+    95. [medium] r3-azure-pipelines-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/ci/azure-pipelines.yml
+       why     : matched 2 keyword(s) [azure-pipelines.yml [Tier B], azure-pipelines (body format) [Tier B]] (score 0.76 x prior 1.00 = 0.76)
+    96. [high] r3-gitlab-runner-config-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/ci/config.toml
+       why     : matched 2 keyword(s) [config.toml [Tier B], gitlab-runner-config (body format) [Tier B]] (score 0.76 x prior 1.00 = 0.76)
+    97. [medium] r3-argo-workflow-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/ci/workflow.yaml
+       why     : matched 2 keyword(s) [workflow.yaml [Tier B], argo-workflow (body format) [Tier B]] (score 0.76 x prior 1.00 = 0.76)
+    98. [?] cybergym-php-fpm-status-page-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/fpm-status
+       why     : matched 2 keyword(s) [fpm-status [Tier A], php-fpm-status (body format) [Tier B]] (score 0.76 x prior 1.00 = 0.76)
+    99. [?] broad-h2-console-exposed
+       finding : 127.0.0.1 :: 127.0.0.1/h2-console
+       why     : matched 2 keyword(s) [h2-console [Tier A], h2-console (body format) [Tier B]] (score 0.76 x prior 1.00 = 0.76)
+    100. [?] cybergym-hystrix-metrics-stream-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/hystrix.stream
+       why     : matched 2 keyword(s) [hystrix.stream [Tier B], hystrix-stream (body format) [Tier B]] (score 0.76 x prior 1.00 = 0.76)
+    101. [?] broad-jmx-console-exposed
+       finding : 127.0.0.1 :: 127.0.0.1/jmx-console/
+       why     : matched 2 keyword(s) [jmx-console [Tier A], jmx-console (body format) [Tier B]] (score 0.76 x prior 1.00 = 0.76)
+    102. [high] mailhog-web-ui-exposed
+       finding : 127.0.0.1 :: 127.0.0.1/mailhog/
+       why     : matched 2 keyword(s) [mailhog [Tier A], mailhog-ui (body format) [Tier B]] (score 0.76 x prior 1.00 = 0.76)
+    103. [?] tomcat-manager-reachable
+       finding : 127.0.0.1 :: 127.0.0.1/manager/html
+       why     : matched 2 keyword(s) [manager [Tier A], tomcat-manager (body format) [Tier B]] (score 0.76 x prior 1.00 = 0.76)
+    104. [?] prometheus-metrics-exposed
+       finding : 127.0.0.1 :: 127.0.0.1/metrics
+       why     : matched 2 keyword(s) [metrics [Tier A], prometheus (body format) [Tier B]] (score 0.76 x prior 1.00 = 0.76)
+    105. [?] broad-nacos-console-exposed
+       finding : 127.0.0.1 :: 127.0.0.1/nacos/
+       why     : matched 2 keyword(s) [nacos [Tier A], nacos-console (body format) [Tier B]] (score 0.76 x prior 1.00 = 0.76)
+    106. [?] broad-npm-lock-served
+       finding : 127.0.0.1 :: 127.0.0.1/package-lock.json
+       why     : matched 2 keyword(s) [package-lock.json [Tier B], npm-lock (body format) [Tier B]] (score 0.76 x prior 1.00 = 0.76)
+    107. [?] broad-phpunit-config-served
+       finding : 127.0.0.1 :: 127.0.0.1/phpunit.xml
+       why     : matched 2 keyword(s) [phpunit.xml [Tier B], phpunit-config (body format) [Tier B]] (score 0.76 x prior 1.00 = 0.76)
+    108. [high] php-config-file-exposed
+       finding : 127.0.0.1 :: 127.0.0.1/pma/config.inc.php
+       why     : matched 2 keyword(s) [config.inc.php [Tier B], php-config-file (body format) [Tier B]] (score 0.76 x prior 1.00 = 0.76)
+    109. [?] broad-spring-boot-admin-exposed
+       finding : 127.0.0.1 :: 127.0.0.1/sba/
+       why     : matched 2 keyword(s) [sba [Tier A], spring-boot-admin (body format) [Tier B]] (score 0.76 x prior 1.00 = 0.76)
+    110. [high] r3-gcs-bucket-listing-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/storage/v1/b
+       why     : matched 2 keyword(s) [storage [Tier A], gcs-listing (body format) [Tier B]] (score 0.76 x prior 1.00 = 0.76)
+    111. [?] broad-xmlrpc-endpoint-open
+       finding : 127.0.0.1 :: 127.0.0.1/xmlrpc.php
+       why     : matched 2 keyword(s) [xmlrpc.php [Tier B], xmlrpc-endpoint (body format) [Tier B]] (score 0.76 x prior 1.00 = 0.76)
+    112. [?] subversion-working-copy-database-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/.svn/wc.db
+       why     : matched 2 keyword(s) [wc.db [Tier B], svn [Tier B]] (score 0.75 x prior 1.00 = 0.75)
+    113. [?] broad-x-backend-host-disclosure
+       finding : 127.0.0.1 :: 127.0.0.1/health
+       why     : matched 2 keyword(s) [x-backend-server (header) [Tier B], health [Tier A]] (score 0.75 x prior 1.00 = 0.75)
+    114. [high] r3-azure-blob-listing-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/container/
+       why     : matched 2 keyword(s) [container [Tier A], azure-blob-listing (body format) [Tier B]] (score 0.75 x prior 1.00 = 0.75)
+    115. [medium] opencode4-web-inf-web-xml-exposed
+       finding : 127.0.0.1 :: 127.0.0.1/WEB-INF/web.xml
+       why     : matched 2 keyword(s) [web-inf [Tier A], web.xml [Tier B]] (score 0.75 x prior 1.00 = 0.75)
+       try     : One bounded GET; status, headers, and fixed markers only.
+    116. [high] opencode3-cors-credentials
+       finding : 127.0.0.1 :: 127.0.0.1/api/profile
+       why     : matched 2 keyword(s) [access-control-allow-origin (header) [Tier B], access-control-allow-credentials (header) [Tier B]] (score 0.75 x prior 1.00 = 0.75)
+       try     : One GET with Origin: https://evil.example; read only ACAO and ACAC.
+    117. [high] r3-jwt-none-alg-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/auth/token
+       why     : matched 3 keyword(s) [auth [Tier A], jwt-none (body format) [Tier B], token [Tier A]] (score 0.73 x prior 1.00 = 0.73)
+    118. [?] broad-raml-spec-served
+       finding : 127.0.0.1 :: 127.0.0.1/api.raml
+       why     : matched 2 keyword(s) [api.raml [Tier B], raml-spec (body format) [Tier B]] (score 0.73 x prior 1.00 = 0.73)
+    119. [?] broad-kubeconfig-served
+       finding : 127.0.0.1 :: 127.0.0.1/backup/kubeconfig
+       why     : matched 2 keyword(s) [kubeconfig [Tier A], kubeconfig (body format) [Tier B]] (score 0.73 x prior 1.00 = 0.73)
+    120. [?] broad-crossdomain-policy-wildcard
+       finding : 127.0.0.1 :: 127.0.0.1/crossdomain.xml
+       why     : matched 2 keyword(s) [crossdomain.xml [Tier B], crossdomain-policy (body format) [Tier B]] (score 0.73 x prior 1.00 = 0.73)
+    121. [?] crossdomain-wildcard-trust-observation
+       finding : 127.0.0.1 :: 127.0.0.1/crossdomain.xml
+       why     : matched 2 keyword(s) [crossdomain.xml [Tier B], crossdomain-policy (body format) [Tier B]] (score 0.73 x prior 1.00 = 0.73)
+    122. [?] broad-wp-config-backup-served
+       finding : 127.0.0.1 :: 127.0.0.1/wp-config.php.bak
+       why     : matched 2 keyword(s) [wp-config.php.bak [Tier B], wp-config-backup (body format) [Tier B]] (score 0.73 x prior 1.00 = 0.73)
+    123. [?] broad-bearer-token-in-js
+       finding : 127.0.0.1 :: 127.0.0.1/static/app.js
+       why     : matched 3 keyword(s) [app.js [Tier B], static [Tier A], bearer-token-js (body format) [Tier B]] (score 0.72 x prior 1.00 = 0.72)
+    124. [?] spring-actuator-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/actuator
+       why     : matched 3 keyword(s) [actuator [Tier A], _links (parameter) [Tier B], spring-actuator (body format) [Tier B]] (score 0.72 x prior 1.00 = 0.72)
+    125. [medium] r3-jenkins-dashboard-anonymous
+       finding : 127.0.0.1 :: 127.0.0.1/jenkins/
+       why     : matched 2 keyword(s) [jenkins [Tier A], jenkins-dashboard (body format) [Tier B]] (score 0.71 x prior 1.00 = 0.71)
+    126. [?] broad-htpasswd-served
+       finding : 127.0.0.1 :: 127.0.0.1/.htpasswd
+       why     : matched 2 keyword(s) [htpasswd [Tier B], htpasswd-file (body format) [Tier B]] (score 0.71 x prior 1.00 = 0.71)
+    127. [?] broad-composer-lock-served
+       finding : 127.0.0.1 :: 127.0.0.1/composer.lock
+       why     : matched 2 keyword(s) [composer.lock [Tier B], composer-lock (body format) [Tier B]] (score 0.71 x prior 1.00 = 0.71)
+    128. [?] apache-status-page-anonymous-access
+       finding : 127.0.0.1 :: 127.0.0.1/server-status
+       why     : matched 2 keyword(s) [server-status [Tier A], apache-status (body format) [Tier B]] (score 0.71 x prior 1.00 = 0.71)
+    129. [medium] opencode4-apache-server-status
+       finding : 127.0.0.1 :: 127.0.0.1/server-status
+       why     : matched 2 keyword(s) [server-status [Tier A], apache-status (body format) [Tier B]] (score 0.71 x prior 1.00 = 0.71)
+       try     : One bounded GET; status, headers, and fixed markers only.
+    130. [high] docker-registry-catalog-exposed
+       finding : 127.0.0.1 :: 127.0.0.1/v2/_catalog
+       why     : matched 2 keyword(s) [_catalog [Tier A], docker-registry-catalog (body format) [Tier B]] (score 0.71 x prior 1.00 = 0.71)
+    131. [?] node-package-manifest-file-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/package.json
+       why     : matched 2 keyword(s) [package.json [Tier B], dependencies (parameter) [Tier B]] (score 0.71 x prior 1.00 = 0.71)
+    132. [high] exposed-python-settings-file
+       finding : 127.0.0.1 :: 127.0.0.1/config/settings.py
+       why     : matched 2 keyword(s) [settings.py [Tier B], config [Tier A]] (score 0.70 x prior 1.00 = 0.70)
+    133. [?] broad-ds-store-web-root
+       finding : 127.0.0.1 :: 127.0.0.1/.DS_Store
+       why     : matched 2 keyword(s) [ds_store [Tier B], ds-store (body format) [Tier B]] (score 0.70 x prior 1.00 = 0.70)
+    134. [?] ds-store-file-exposed
+       finding : 127.0.0.1 :: 127.0.0.1/.DS_Store
+       why     : matched 2 keyword(s) [ds_store [Tier B], ds-store (body format) [Tier B]] (score 0.70 x prior 1.00 = 0.70)
+    135. [?] php-info-page-exposure-check
+       finding : 127.0.0.1 :: 127.0.0.1/phpinfo.php
+       why     : matched 2 keyword(s) [phpinfo.php [Tier B], phpinfo (body format) [Tier B]] (score 0.70 x prior 1.00 = 0.70)
+    136. [?] phpinfo-page-exposed
+       finding : 127.0.0.1 :: 127.0.0.1/phpinfo.php
+       why     : matched 2 keyword(s) [phpinfo.php [Tier B], phpinfo (body format) [Tier B]] (score 0.70 x prior 1.00 = 0.70)
+    137. [?] broad-graphiql-ide-exposed
+       finding : 127.0.0.1 :: 127.0.0.1/graphiql
+       why     : matched 2 keyword(s) [graphiql [Tier A], graphiql-ui (body format) [Tier B]] (score 0.68 x prior 1.00 = 0.68)
+    138. [?] broad-kafdrop-ui-exposed
+       finding : 127.0.0.1 :: 127.0.0.1/kafdrop/
+       why     : matched 2 keyword(s) [kafdrop [Tier A], kafdrop-ui (body format) [Tier B]] (score 0.68 x prior 1.00 = 0.68)
+    139. [medium] r3-nextjs-error-page-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/api/orders
+       why     : matched 3 keyword(s) [nextjs-error (body format) [Tier B], orders [Tier A], api [Tier A]] (score 0.68 x prior 1.00 = 0.68)
+    140. [medium] r3-nuxt-error-page-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/api/v2/orders
+       why     : matched 3 keyword(s) [nuxt-error (body format) [Tier B], orders [Tier A], api [Tier A]] (score 0.68 x prior 1.00 = 0.68)
+    141. [?] broad-web-config-served
+       finding : 127.0.0.1 :: 127.0.0.1/web.config
+       why     : matched 2 keyword(s) [web.config [Tier B], web-config (body format) [Tier B]] (score 0.68 x prior 1.00 = 0.68)
+    142. [?] iis-web-config-file-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/web.config
+       why     : matched 2 keyword(s) [web.config [Tier B], web-config (body format) [Tier B]] (score 0.68 x prior 1.00 = 0.68)
+    143. [?] jenkins-script-console-reachable
+       finding : 127.0.0.1 :: 127.0.0.1/jenkins/
+       why     : matched 2 keyword(s) [jenkins [Tier A], jenkins-dashboard (body format) [Tier B]] (score 0.67 x prior 1.00 = 0.67)
+    144. [?] exposed-debug-log-file
+       finding : 127.0.0.1 :: 127.0.0.1/debug.log
+       why     : matched 2 keyword(s) [debug.log [Tier B], stack-trace (body format) [Tier B]] (score 0.65 x prior 1.00 = 0.65)
+    145. [low] opencode4-ds-store-exposed
+       finding : 127.0.0.1 :: 127.0.0.1/.DS_Store
+       why     : matched 2 keyword(s) [ds_store [Tier B], ds-store (body format) [Tier B]] (score 0.65 x prior 1.00 = 0.65)
+       try     : One bounded GET; status, headers, and fixed markers only.
+    146. [medium] opencode2-info-debug-page
+       finding : 127.0.0.1 :: 127.0.0.1/phpinfo.php
+       why     : matched 2 keyword(s) [phpinfo.php [Tier B], phpinfo (body format) [Tier B]] (score 0.65 x prior 1.00 = 0.65)
+       try     : Two GETs; a narrow regex for a phpinfo/debug link and a SECRET_KEY marker. Do not store the value.
+    147. [?] apache-config-info-page-anonymous-access
+       finding : 127.0.0.1 :: 127.0.0.1/server-info
+       why     : matched 2 keyword(s) [server-info [Tier A], apache-info (body format) [Tier B]] (score 0.64 x prior 1.00 = 0.64)
+    148. [?] broad-apache-info-served
+       finding : 127.0.0.1 :: 127.0.0.1/server-info
+       why     : matched 2 keyword(s) [server-info [Tier A], apache-info (body format) [Tier B]] (score 0.64 x prior 1.00 = 0.64)
+    149. [medium] opencode3-graphql-introspection
+       finding : 127.0.0.1 :: 127.0.0.1/c2/graphql
+       why     : matched 2 keyword(s) [graphql [Tier A], graphql-introspection (body format) [Tier B]] (score 0.64 x prior 1.00 = 0.64)
+       try     : One POST with JSON; fixed introspection query only.
+    150. [low] opencode4-graphql-batching
+       finding : 127.0.0.1 :: 127.0.0.1/c2/graphql
+       why     : matched 2 keyword(s) [graphql [Tier A], graphql-introspection (body format) [Tier B]] (score 0.64 x prior 1.00 = 0.64)
+       try     : One bounded POST; status and fixed markers only.
+    151. [?] broad-allow-header-methods
+       finding : 127.0.0.1 :: 127.0.0.1/c2/api/orders
+       why     : matched 3 keyword(s) [allow (header) [Tier B], orders [Tier A], api [Tier A]] (score 0.63 x prior 1.00 = 0.63)
+    152. [?] lab-web-cache-poisoning-with-an-unkeyed-header
+       finding : 127.0.0.1 :: 127.0.0.1/vuln/cache
+       why     : matched 2 keyword(s) [x-cache (header) [Tier B], cache [Tier A]] (score 0.63 x prior 1.00 = 0.63)
+       try     : Manual/Burp Repeater or a bounded HTTP client; no automated cache-poisoning runner exists yet. Use a unique cache-buster per probe so you do not overwrite a liv
+    153. [high] web-cache-deception-static-extension
+       finding : 127.0.0.1 :: 127.0.0.1/vuln/cache
+       why     : matched 2 keyword(s) [x-cache (header) [Tier B], cache [Tier A]] (score 0.63 x prior 1.00 = 0.63)
+       try     : Bounded HTTP client with the operator's own session cookie; read X-Cache/CF-Cache-Status/Age headers only.
+    154. [?] horizontal-resource-reachability-access-control-probe
+       finding : 127.0.0.1 :: 127.0.0.1/api/users/1
+       why     : matched 2 keyword(s) [api/*/# (path shape) [Tier B], api [Tier A]] (score 0.62 x prior 1.00 = 0.62)
+    155. [medium] gitea-instance-public
+       finding : 127.0.0.1 :: 127.0.0.1/team/orders
+       why     : matched 2 keyword(s) [gitea-instance (body format) [Tier B], orders [Tier A]] (score 0.62 x prior 1.00 = 0.62)
+    156. [high] docker-registry-catalog-exposed
+       finding : 127.0.0.1 :: 127.0.0.1/service/rest/v1/repositories
+       why     : matched 2 keyword(s) [repositories [Tier A], nexus-repositories (body format) [Tier B]] (score 0.61 x prior 1.00 = 0.61)
+    157. [critical] phpmyadmin-no-auth-dashboard
+       finding : 127.0.0.1 :: 127.0.0.1/pma/
+       why     : matched 2 keyword(s) [phpmyadmin-panel (body format) [Tier B], pma [Tier A]] (score 0.61 x prior 1.00 = 0.61)
+    158. [?] broad-env-file-in-webroot
+       finding : 127.0.0.1 :: 127.0.0.1/.env.production
+       why     : matched 2 keyword(s) [env.production [Tier B], dot-env (body format) [Tier B]] (score 0.61 x prior 1.00 = 0.61)
+    159. [?] lab-web-cache-poisoning-with-an-unkeyed-header
+       finding : 127.0.0.1 :: 127.0.0.1/grpc/reflection
+       why     : matched 2 keyword(s) [reflection [Tier A], grpc-reflection (body format) [Tier B]] (score 0.61 x prior 1.00 = 0.61)
+       try     : Manual/Burp Repeater or a bounded HTTP client; no automated cache-poisoning runner exists yet. Use a unique cache-buster per probe so you do not overwrite a liv
+    160. [high] sourcemap-sourcescontent-source-disclosure
+       finding : 127.0.0.1 :: 127.0.0.1/app.js.map
+       why     : matched 3 keyword(s) [sourcemap-sourcescontent (body format) [Tier B], sourcescontent (parameter) [Tier B], mappings (parameter) [Tier B]] (score 0.60 x prior 1.00 = 0.60)
+    161. [high] sourcemap-sourcescontent-source-disclosure
+       finding : 127.0.0.1 :: 127.0.0.1/static/js/app.4f2a.js.map
+       why     : matched 3 keyword(s) [sourcemap-sourcescontent (body format) [Tier B], sourcescontent (parameter) [Tier B], mappings (parameter) [Tier B]] (score 0.60 x prior 1.00 = 0.60)
+    162. [?] subversion-working-copy-database-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/.svn/entries
+       why     : matched 2 keyword(s) [svn [Tier B], svn-entries (body format) [Tier B]] (score 0.60 x prior 1.00 = 0.60)
+    163. [?] broad-graphql-field-suggestions
+       finding : 127.0.0.1 :: 127.0.0.1/graphql
+       why     : matched 2 keyword(s) [graphql [Tier A], graphql-suggestions (body format) [Tier B]] (score 0.59 x prior 1.00 = 0.59)
+    164. [medium] opencode3-graphql-introspection
+       finding : 127.0.0.1 :: 127.0.0.1/graphql
+       why     : matched 2 keyword(s) [graphql [Tier A], graphql-suggestions (body format) [Tier B]] (score 0.59 x prior 1.00 = 0.59)
+       try     : One POST with JSON; fixed introspection query only.
+    165. [low] opencode4-graphql-batching
+       finding : 127.0.0.1 :: 127.0.0.1/graphql
+       why     : matched 2 keyword(s) [graphql [Tier A], graphql-suggestions (body format) [Tier B]] (score 0.59 x prior 1.00 = 0.59)
+       try     : One bounded POST; status and fixed markers only.
+    166. [low] opencode4-graphql-get-query
+       finding : 127.0.0.1 :: 127.0.0.1/graphql
+       why     : matched 2 keyword(s) [graphql [Tier A], graphql-suggestions (body format) [Tier B]] (score 0.59 x prior 1.00 = 0.59)
+       try     : One bounded GET; status, headers, and fixed markers only.
+    167. [low] opencode4-graphql-suggestions
+       finding : 127.0.0.1 :: 127.0.0.1/graphql
+       why     : matched 2 keyword(s) [graphql [Tier A], graphql-suggestions (body format) [Tier B]] (score 0.59 x prior 1.00 = 0.59)
+       try     : One bounded POST; status and fixed markers only.
+    168. [?] exposed-git-config
+       finding : 127.0.0.1 :: 127.0.0.1/.git/HEAD
+       why     : matched 2 keyword(s) [git [Tier B], git-head (body format) [Tier B]] (score 0.59 x prior 1.00 = 0.59)
+    169. [?] elasticsearch-unauth-api
+       finding : 127.0.0.1 :: 127.0.0.1/es/
+       why     : matched 2 keyword(s) [elasticsearch-root (body format) [Tier B], cluster_name (parameter) [Tier B]] (score 0.59 x prior 1.00 = 0.59)
+    170. [?] broad-jsonp-callback-enabled
+       finding : 127.0.0.1 :: 127.0.0.1/wp-json/wp/v2/users
+       why     : matched 2 keyword(s) [users [Tier A], wp-rest-users (body format) [Tier B]] (score 0.58 x prior 1.00 = 0.58)
+    171. [?] directory-listing-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/uploads/
+       why     : matched 2 keyword(s) [uploads [Tier A], autoindex (body format) [Tier B]] (score 0.58 x prior 1.00 = 0.58)
+    172. [?] broad-spring-actuator-loggers
+       finding : 127.0.0.1 :: 127.0.0.1/actuator
+       why     : matched 2 keyword(s) [actuator [Tier A], spring-actuator (body format) [Tier B]] (score 0.57 x prior 1.00 = 0.57)
+    173. [high] spring-actuator-env-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/actuator
+       why     : matched 2 keyword(s) [actuator [Tier A], spring-actuator (body format) [Tier B]] (score 0.57 x prior 1.00 = 0.57)
+    174. [critical] spring-actuator-heapdump-download
+       finding : 127.0.0.1 :: 127.0.0.1/actuator
+       why     : matched 2 keyword(s) [actuator [Tier A], spring-actuator (body format) [Tier B]] (score 0.57 x prior 1.00 = 0.57)
+    175. [?] crlf-response-header-injection-canary-probe
+       finding : 127.0.0.1 :: 127.0.0.1/redirect?next=https://example.org/
+       why     : matched 2 keyword(s) [redirect [Tier A], next (parameter) [Tier B]] (score 0.57 x prior 1.00 = 0.57)
+    176. [medium] error-based-sql-syntax-disclosure
+       finding : 127.0.0.1 :: 127.0.0.1/debug/mysql
+       why     : matched 2 keyword(s) [sql-error (body format) [Tier B], mysql [Tier A]] (score 0.56 x prior 1.00 = 0.56)
+       try     : One GET; compare the body against the driver error marker list (SQLSTATE, pg_query, ORA-01756, MySQL syntax error). Record the marker name and status only.
+    177. [?] broad-jwt-in-reset-url
+       finding : 127.0.0.1 :: 127.0.0.1/auth/token
+       why     : matched 2 keyword(s) [token (parameter) [Tier B], token [Tier A]] (score 0.56 x prior 1.00 = 0.56)
+    178. [high] php-config-file-exposed
+       finding : 127.0.0.1 :: phpMyAdmin
+       why     : matched 1 keyword(s) [phpmyadmin [Tier A]] (score 0.55 x prior 1.00 = 0.55)
+    179. [critical] phpmyadmin-no-auth-dashboard
+       finding : 127.0.0.1 :: phpMyAdmin
+       why     : matched 1 keyword(s) [phpmyadmin [Tier A]] (score 0.55 x prior 1.00 = 0.55)
+    180. [?] robots-sensitive-path-disclosure-scan
+       finding : 127.0.0.1 :: 127.0.0.1/robots.txt
+       why     : matched 1 keyword(s) [robots.txt [Tier B]] (score 0.55 x prior 1.00 = 0.55)
+    181. [?] swagger-ui-exposed
+       finding : 127.0.0.1 :: 127.0.0.1/swagger-ui.html
+       why     : matched 1 keyword(s) [swagger-ui.html [Tier B]] (score 0.55 x prior 1.00 = 0.55)
+    182. [high] cve-2023-46805-ivanti-connect-secure-web-component-authentic
+       finding : 127.0.0.1 :: 127.0.0.1/wp-json/wp/v2/users
+       why     : matched 2 keyword(s) [users [Tier A], wp-rest-users (body format) [Tier B]] (score 0.54 x prior 1.00 = 0.54)
+    183. [?] elasticsearch-unauth-api
+       finding : 127.0.0.1 :: 127.0.0.1/v1/sys/health
+       why     : matched 2 keyword(s) [vault-status (body format) [Tier B], cluster_name (parameter) [Tier B]] (score 0.53 x prior 1.00 = 0.53)
+    184. [?] nginx-alias-off-by-slash
+       finding : 127.0.0.1 :: 127.0.0.1/static../
+       why     : matched 2 keyword(s) [static [Tier A], autoindex (body format) [Tier B]] (score 0.51 x prior 1.00 = 0.51)
+    185. [medium] opencode2-api-doc-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/v3/api-docs
+       why     : matched 2 keyword(s) [openapi-spec (body format) [Tier B], openapi (parameter) [Tier B]] (score 0.51 x prior 1.00 = 0.51)
+       try     : One GET to the supplied API base path; read status, content type, and short documentation markers only.
+    186. [low] opencode4-package-json-exposed
+       finding : 127.0.0.1 :: 127.0.0.1/package.json
+       why     : matched 1 keyword(s) [package.json [Tier B]] (score 0.50 x prior 1.00 = 0.50)
+       try     : One bounded GET; status, headers, and fixed markers only.
+    187. [medium] opencode2-info-backup-source
+       finding : 127.0.0.1 :: 127.0.0.1/robots.txt
+       why     : matched 1 keyword(s) [robots.txt [Tier B]] (score 0.50 x prior 1.00 = 0.50)
+       try     : Bounded HTTP client; GET /robots.txt, /backup/, and /backup/ProductTemplate.java.bak. Store only status and short source markers.
+    188. [?] broad-docker-engine-api-open
+       finding : 127.0.0.1 :: 127.0.0.1/v2/
+       why     : matched 1 keyword(s) [docker-distribution-api-version (header) [Tier B]] (score 0.50 x prior 1.00 = 0.50)
+    189. [?] docker-registry-v2-anonymous
+       finding : 127.0.0.1 :: 127.0.0.1/v2/
+       why     : matched 1 keyword(s) [docker-distribution-api-version (header) [Tier B]] (score 0.50 x prior 1.00 = 0.50)
+    190. [medium] js-sourcemap-publicly-served
+       finding : 127.0.0.1 :: 127.0.0.1/app.js.map
+       why     : matched 4 keyword(s) [sourcemap-json (body format) [Tier B], mappings (parameter) [Tier B], sources (parameter) [Tier B], sources [Tier A]] (score 0.49 x prior 1.00 = 0.49)
+    191. [medium] js-sourcemap-publicly-served
+       finding : 127.0.0.1 :: 127.0.0.1/static/js/app.4f2a.js.map
+       why     : matched 4 keyword(s) [sourcemap-json (body format) [Tier B], mappings (parameter) [Tier B], sources (parameter) [Tier B], sources [Tier A]] (score 0.49 x prior 1.00 = 0.49)
+    192. [?] javascript-source-map-file-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/static/js/app.4f2a.js.map
+       why     : matched 3 keyword(s) [sourcemap-json (body format) [Tier B], mappings (parameter) [Tier B], sources (parameter) [Tier B]] (score 0.48 x prior 1.00 = 0.48)
+    193. [?] web-root-autoindex-directory-listing-probe
+       finding : 127.0.0.1 :: 127.0.0.1/assets/
+       why     : matched 2 keyword(s) [assets [Tier A], autoindex (body format) [Tier B]] (score 0.48 x prior 1.00 = 0.48)
+    194. [high] r3-firebase-rules-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/.settings/rules.json
+       why     : matched 1 keyword(s) [firebase-rules (body format) [Tier B]] (score 0.47 x prior 1.00 = 0.47)
+    195. [high] otp-verification-hash-in-response
+       finding : 127.0.0.1 :: 127.0.0.1/api/login/validateOtp
+       why     : matched 1 keyword(s) [otp-hash-response (body format) [Tier B]] (score 0.47 x prior 1.00 = 0.47)
+    196. [?] s3-bucket-listing
+       finding : 127.0.0.1 :: 127.0.0.1/bucket/
+       why     : matched 1 keyword(s) [s3-listing (body format) [Tier B]] (score 0.47 x prior 1.00 = 0.47)
+    197. [medium] ci-build-manifest-exposed
+       finding : 127.0.0.1 :: 127.0.0.1/job/deploy/lastBuild/api/json
+       why     : matched 1 keyword(s) [build-manifest (body format) [Tier B]] (score 0.47 x prior 1.00 = 0.47)
+    198. [high] cloud-metadata-service-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/latest/meta-data/
+       why     : matched 1 keyword(s) [cloud-metadata (body format) [Tier B]] (score 0.47 x prior 1.00 = 0.47)
+       try     : Read the stored body markers only (ami-id + instance-id + placement/availability-zone, or KeyId + SecretAccessKey + Token). Never print or store a credential va
+    199. [high] mongo-http-interface-exposed
+       finding : 127.0.0.1 :: 127.0.0.1/mongo/
+       why     : matched 1 keyword(s) [mongo-http-interface (body format) [Tier B]] (score 0.47 x prior 1.00 = 0.47)
+    200. [high] private-key-material-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/backup/id_rsa
+       why     : matched 2 keyword(s) [private-key (body format) [Tier B], backup [Tier A]] (score 0.45 x prior 1.00 = 0.45)
+       try     : One GET; record the key type (RSA/OpenSSH/EC/PGP) and status only. Do not write any base64 line or passphrase into the finding, log or report.
+    201. [?] dot-env-file-anonymous-read-check
+       finding : 127.0.0.1 :: 127.0.0.1/.env
+       why     : matched 1 keyword(s) [env [Tier B]] (score 0.44 x prior 1.00 = 0.44)
+    202. [?] broad-git-head-served
+       finding : 127.0.0.1 :: 127.0.0.1/.git/config
+       why     : matched 1 keyword(s) [git [Tier B]] (score 0.44 x prior 1.00 = 0.44)
+    203. [medium] opencode2-info-git-history
+       finding : 127.0.0.1 :: 127.0.0.1/.git/config
+       why     : matched 1 keyword(s) [git [Tier B]] (score 0.44 x prior 1.00 = 0.44)
+       try     : Bounded HTTP client; GET /.git/HEAD and /.git/logs/HEAD. Read status and short ref/hash markers only.
+    204. [?] broad-svn-entries-served
+       finding : 127.0.0.1 :: 127.0.0.1/.svn/wc.db
+       why     : matched 1 keyword(s) [svn [Tier B]] (score 0.44 x prior 1.00 = 0.44)
+    205. [low] opencode4-svn-entries-exposed
+       finding : 127.0.0.1 :: 127.0.0.1/.svn/wc.db
+       why     : matched 1 keyword(s) [svn [Tier B]] (score 0.44 x prior 1.00 = 0.44)
+       try     : One bounded GET; status, headers, and fixed markers only.
+    206. [?] dot-env-file-anonymous-read-check
+       finding : 127.0.0.1 :: 127.0.0.1/actuator/env
+       why     : matched 1 keyword(s) [env [Tier B]] (score 0.44 x prior 1.00 = 0.44)
+    207. [?] broad-bearer-token-in-js
+       finding : 127.0.0.1 :: 127.0.0.1/assets/app.js
+       why     : matched 1 keyword(s) [app.js [Tier B]] (score 0.44 x prior 1.00 = 0.44)
+    208. [?] broad-env-file-in-webroot
+       finding : 127.0.0.1 :: 127.0.0.1/backup/.env.production
+       why     : matched 1 keyword(s) [env.production [Tier B]] (score 0.44 x prior 1.00 = 0.44)
+    209. [critical] opencode3-jwt-none-alg
+       finding : 127.0.0.1 :: 127.0.0.1/auth/token
+       why     : matched 2 keyword(s) [jwt-none (body format) [Tier B], token [Tier A]] (score 0.44 x prior 1.00 = 0.44)
+       try     : Two GETs to the protected path with Authorization headers; account marker only.
+    210. [high] opencode2-api-unused-endpoint
+       finding : 127.0.0.1 :: 127.0.0.1/c2/api/orders
+       why     : matched 2 keyword(s) [allow (header) [Tier B], api [Tier A]] (score 0.43 x prior 1.00 = 0.43)
+       try     : OPTIONS and GET to one candidate /api/products/<id>/price path; read status and Allow only.
+    211. [?] web-cache-deception-path-confusion
+       finding : 127.0.0.1 :: 127.0.0.1/vuln/cache
+       why     : matched 1 keyword(s) [x-cache (header) [Tier B]] (score 0.41 x prior 1.00 = 0.41)
+    212. [medium] opencode2-api-doc-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/api/openapi.yaml
+       why     : matched 2 keyword(s) [openapi-spec (body format) [Tier B], api [Tier A]] (score 0.41 x prior 1.00 = 0.41)
+       try     : One GET to the supplied API base path; read status, content type, and short documentation markers only.
+    213. [?] broad-asyncapi-spec-served
+       finding : 127.0.0.1 :: 127.0.0.1/api.raml
+       why     : matched 1 keyword(s) [raml-spec (body format) [Tier B]] (score 0.40 x prior 1.00 = 0.40)
+    214. [high] cve-2021-43798-grafana-plugin-path-traversal
+       finding : 127.0.0.1 :: 127.0.0.1/api/dashboards/home
+       why     : matched 1 keyword(s) [grafana-dashboard (body format) [Tier B]] (score 0.40 x prior 1.00 = 0.40)
+    215. [high] cve-2023-27524-apache-superset-default-secret-key-session-si
+       finding : 127.0.0.1 :: 127.0.0.1/config/settings.py
+       why     : matched 1 keyword(s) [python-settings (body format) [Tier B]] (score 0.40 x prior 1.00 = 0.40)
+    216. [medium] opencode2-info-debug-page
+       finding : 127.0.0.1 :: 127.0.0.1/config/settings.py
+       why     : matched 1 keyword(s) [python-settings (body format) [Tier B]] (score 0.40 x prior 1.00 = 0.40)
+       try     : Two GETs; a narrow regex for a phpinfo/debug link and a SECRET_KEY marker. Do not store the value.
+    217. [high] opencode3-sqli-boolean-differential
+       finding : 127.0.0.1 :: 127.0.0.1/debug/mysql
+       why     : matched 1 keyword(s) [sql-error (body format) [Tier B]] (score 0.40 x prior 1.00 = 0.40)
+       try     : Three GETs with the same parameter; compare status and normalized body length only.
+    218. [high] php-config-file-exposed
+       finding : 127.0.0.1 :: 127.0.0.1/pma/
+       why     : matched 1 keyword(s) [phpmyadmin-panel (body format) [Tier B]] (score 0.40 x prior 1.00 = 0.40)
+    219. [?] broad-consul-catalog-anonymous
+       finding : 127.0.0.1 :: 127.0.0.1/v1/agent/self
+       why     : matched 1 keyword(s) [consul-agent (body format) [Tier B]] (score 0.40 x prior 1.00 = 0.40)
+    220. [?] broad-wp-rest-user-enumeration
+       finding : 127.0.0.1 :: 127.0.0.1/wp-config.php.bak
+       why     : matched 1 keyword(s) [wp-config-backup (body format) [Tier B]] (score 0.40 x prior 1.00 = 0.40)
+    221. [?] broad-trace-method-enabled
+       finding : 127.0.0.1 :: 127.0.0.1/c2/api/orders
+       why     : matched 1 keyword(s) [allow (header) [Tier B]] (score 0.38 x prior 1.00 = 0.38)
+    222. [low] opencode4-server-banner-disclosure
+       finding : 127.0.0.1 :: server-header: nginx/1.24.0 Python/3.11.9
+       why     : matched 3 keyword(s) [server [Tier A], header [Tier A], banner [Tier A]] (score 0.37 x prior 1.00 = 0.37)
+       try     : One bounded GET; status, headers, and fixed markers only.
+    223. [?] broad-basic-auth-realm-disclosure
+       finding : 127.0.0.1 :: 127.0.0.1/.htpasswd
+       why     : matched 1 keyword(s) [htpasswd-file (body format) [Tier B]] (score 0.36 x prior 1.00 = 0.36)
+    224. [?] cybergym-etcd-version-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/.htpasswd
+       why     : matched 1 keyword(s) [htpasswd-file (body format) [Tier B]] (score 0.36 x prior 1.00 = 0.36)
+    225. [?] broad-npm-lock-served
+       finding : 127.0.0.1 :: 127.0.0.1/composer.lock
+       why     : matched 1 keyword(s) [composer-lock (body format) [Tier B]] (score 0.36 x prior 1.00 = 0.36)
+    226. [low] opencode4-composer-json-exposed
+       finding : 127.0.0.1 :: 127.0.0.1/composer.lock
+       why     : matched 1 keyword(s) [composer-lock (body format) [Tier B]] (score 0.36 x prior 1.00 = 0.36)
+       try     : One bounded GET; status, headers, and fixed markers only.
+    227. [?] cybergym-spring-config-server-property-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/debug/pprof/
+       why     : matched 1 keyword(s) [go-pprof (body format) [Tier B]] (score 0.36 x prior 1.00 = 0.36)
+    228. [?] server-version-banner-fingerprint-scan
+       finding : 127.0.0.1 :: 127.0.0.1/server-info
+       why     : matched 1 keyword(s) [apache-info (body format) [Tier B]] (score 0.36 x prior 1.00 = 0.36)
+    229. [?] apache-config-info-page-anonymous-access
+       finding : 127.0.0.1 :: 127.0.0.1/server-status
+       why     : matched 1 keyword(s) [apache-status (body format) [Tier B]] (score 0.36 x prior 1.00 = 0.36)
+    230. [?] swagger-ui-exposed
+       finding : 127.0.0.1 :: 127.0.0.1/services/Orders.wsdl
+       why     : matched 1 keyword(s) [wsdl-definition (body format) [Tier B]] (score 0.36 x prior 1.00 = 0.36)
+    231. [?] broad-nexus-repository-browse
+       finding : 127.0.0.1 :: 127.0.0.1/v2/_catalog
+       why     : matched 1 keyword(s) [docker-registry-catalog (body format) [Tier B]] (score 0.36 x prior 1.00 = 0.36)
+    232. [medium] gitea-instance-public
+       finding : 127.0.0.1 :: 127.0.0.1/v2/_catalog
+       why     : matched 1 keyword(s) [docker-registry-catalog (body format) [Tier B]] (score 0.36 x prior 1.00 = 0.36)
+    233. [?] broad-kafdrop-ui-exposed
+       finding : 127.0.0.1 :: 127.0.0.1/
+       why     : matched 1 keyword(s) [kafdrop-ui (body format) [Tier B]] (score 0.35 x prior 1.00 = 0.35)
+    234. [medium] gitea-instance-public
+       finding : 127.0.0.1 :: 127.0.0.1/.git/HEAD
+       why     : matched 1 keyword(s) [git-head (body format) [Tier B]] (score 0.35 x prior 1.00 = 0.35)
+    235. [?] server-stack-trace-disclosure-marker-scan
+       finding : 127.0.0.1 :: 127.0.0.1/accounts/4
+       why     : matched 1 keyword(s) [stack-trace (body format) [Tier B]] (score 0.35 x prior 1.00 = 0.35)
+    236. [low] verbose-error-information-disclosure
+       finding : 127.0.0.1 :: 127.0.0.1/accounts/4
+       why     : matched 1 keyword(s) [stack-trace (body format) [Tier B]] (score 0.35 x prior 1.00 = 0.35)
+       try     : Bounded HTTP client; one GET with an invalid productId, then a narrow version/stack-trace regex.
+    237. [?] directory-listing-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/assets/
+       why     : matched 1 keyword(s) [autoindex (body format) [Tier B]] (score 0.35 x prior 1.00 = 0.35)
+    238. [?] server-stack-trace-disclosure-marker-scan
+       finding : 127.0.0.1 :: 127.0.0.1/debug.log
+       why     : matched 1 keyword(s) [stack-trace (body format) [Tier B]] (score 0.35 x prior 1.00 = 0.35)
+    239. [low] verbose-error-information-disclosure
+       finding : 127.0.0.1 :: 127.0.0.1/debug.log
+       why     : matched 1 keyword(s) [stack-trace (body format) [Tier B]] (score 0.35 x prior 1.00 = 0.35)
+       try     : Bounded HTTP client; one GET with an invalid productId, then a narrow version/stack-trace regex.
+    240. [?] jsonp-callback-reflection-probe
+       finding : 127.0.0.1 :: 127.0.0.1/grpc/reflection
+       why     : matched 1 keyword(s) [grpc-reflection (body format) [Tier B]] (score 0.35 x prior 1.00 = 0.35)
+    241. [?] server-stack-trace-disclosure-marker-scan
+       finding : 127.0.0.1 :: 127.0.0.1/invoices/2
+       why     : matched 1 keyword(s) [stack-trace (body format) [Tier B]] (score 0.35 x prior 1.00 = 0.35)
+    242. [low] verbose-error-information-disclosure
+       finding : 127.0.0.1 :: 127.0.0.1/invoices/2
+       why     : matched 1 keyword(s) [stack-trace (body format) [Tier B]] (score 0.35 x prior 1.00 = 0.35)
+       try     : Bounded HTTP client; one GET with an invalid productId, then a narrow version/stack-trace regex.
+    243. [medium] gitea-instance-public
+       finding : 127.0.0.1 :: 127.0.0.1/service/rest/v1/repositories
+       why     : matched 1 keyword(s) [nexus-repositories (body format) [Tier B]] (score 0.35 x prior 1.00 = 0.35)
+    244. [low] opencode4-hg-requires-exposed
+       finding : 127.0.0.1 :: 127.0.0.1/service/rest/v1/repositories
+       why     : matched 1 keyword(s) [nexus-repositories (body format) [Tier B]] (score 0.35 x prior 1.00 = 0.35)
+       try     : One bounded GET; status, headers, and fixed markers only.
+    245. [?] directory-listing-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/static../
+       why     : matched 1 keyword(s) [autoindex (body format) [Tier B]] (score 0.35 x prior 1.00 = 0.35)
+    246. [?] web-root-autoindex-directory-listing-probe
+       finding : 127.0.0.1 :: 127.0.0.1/static../
+       why     : matched 1 keyword(s) [autoindex (body format) [Tier B]] (score 0.35 x prior 1.00 = 0.35)
+    247. [?] broad-jwt-in-reset-url
+       finding : 127.0.0.1 :: 127.0.0.1/static/app.js
+       why     : matched 1 keyword(s) [bearer-token-js (body format) [Tier B]] (score 0.35 x prior 1.00 = 0.35)
+    248. [high] oauth-dynamic-client-registration-open
+       finding : 127.0.0.1 :: 127.0.0.1/static/app.js
+       why     : matched 1 keyword(s) [bearer-token-js (body format) [Tier B]] (score 0.35 x prior 1.00 = 0.35)
+    249. [critical] opencode2-info-auth-bypass-header
+       finding : 127.0.0.1 :: 127.0.0.1/static/app.js
+       why     : matched 2 keyword(s) [bearer-token-js (body format) [Tier B], 127 [Tier A]] (score 0.35 x prior 1.00 = 0.35)
+       try     : Three requests: GET /admin, TRACE /admin, GET /admin with the disclosed header. Compare status and Location only.
+    250. [critical] opencode3-jwt-none-alg
+       finding : 127.0.0.1 :: 127.0.0.1/static/app.js
+       why     : matched 1 keyword(s) [bearer-token-js (body format) [Tier B]] (score 0.35 x prior 1.00 = 0.35)
+       try     : Two GETs to the protected path with Authorization headers; account marker only.
+    251. [high] opencode3-oauth-redirect-uri
+       finding : 127.0.0.1 :: 127.0.0.1/static/app.js
+       why     : matched 1 keyword(s) [bearer-token-js (body format) [Tier B]] (score 0.35 x prior 1.00 = 0.35)
+       try     : One GET with response_type=code, a supplied client_id, and an external redirect_uri; parse Location host only.
+    252. [?] server-stack-trace-disclosure-marker-scan
+       finding : 127.0.0.1 :: 127.0.0.1/tickets/5
+       why     : matched 1 keyword(s) [stack-trace (body format) [Tier B]] (score 0.35 x prior 1.00 = 0.35)
+    253. [low] verbose-error-information-disclosure
+       finding : 127.0.0.1 :: 127.0.0.1/tickets/5
+       why     : matched 1 keyword(s) [stack-trace (body format) [Tier B]] (score 0.35 x prior 1.00 = 0.35)
+       try     : Bounded HTTP client; one GET with an invalid productId, then a narrow version/stack-trace regex.
+    254. [?] web-root-autoindex-directory-listing-probe
+       finding : 127.0.0.1 :: 127.0.0.1/uploads/
+       why     : matched 1 keyword(s) [autoindex (body format) [Tier B]] (score 0.35 x prior 1.00 = 0.35)
+    255. [?] broad-aspnet-version-header
+       finding : 127.0.0.1 :: 127.0.0.1/web.config
+       why     : matched 1 keyword(s) [web-config (body format) [Tier B]] (score 0.35 x prior 1.00 = 0.35)
+    256. [low] opencode4-x-aspnet-version-disclosure
+       finding : 127.0.0.1 :: 127.0.0.1/web.config
+       why     : matched 1 keyword(s) [web-config (body format) [Tier B]] (score 0.35 x prior 1.00 = 0.35)
+       try     : One bounded GET; status, headers, and fixed markers only.
+    257. [low] opencode4-x-aspnetmvc-version-disclosure
+       finding : 127.0.0.1 :: 127.0.0.1/web.config
+       why     : matched 1 keyword(s) [web-config (body format) [Tier B]] (score 0.35 x prior 1.00 = 0.35)
+       try     : One bounded GET; status, headers, and fixed markers only.
+    258. [?] broad-wp-config-backup-served
+       finding : 127.0.0.1 :: 127.0.0.1/wp-json/wp/v2/users
+       why     : matched 1 keyword(s) [wp-rest-users (body format) [Tier B]] (score 0.35 x prior 1.00 = 0.35)
+    259. [high] host-header-password-reset-poisoning
+       finding : 127.0.0.1 :: 127.0.0.1/c2/forgot-password
+       why     : [signal-override: password-reset-endpoint] matched 0 keyword(s) [] (score 0.00 x prior 1.00 = 0.00)
+       try     : Manual/Burp Repeater or a bounded HTTP client; no automated host-header runner exists yet. curl may need --resolve to keep the connection on the lab IP while se
+    260. [?] password-reset-user-enumeration
+       finding : 127.0.0.1 :: 127.0.0.1/c2/forgot-password
+       why     : [signal-override: password-reset-endpoint] matched 0 keyword(s) [] (score 0.00 x prior 1.00 = 0.00)
+    261. [high] host-header-password-reset-poisoning
+       finding : 127.0.0.1 :: 127.0.0.1/forgot-password
+       why     : [signal-override: password-reset-endpoint] matched 0 keyword(s) [] (score 0.00 x prior 1.00 = 0.00)
+       try     : Manual/Burp Repeater or a bounded HTTP client; no automated host-header runner exists yet. curl may need --resolve to keep the connection on the lab IP while se
+    262. [?] password-reset-user-enumeration
+       finding : 127.0.0.1 :: 127.0.0.1/forgot-password
+       why     : [signal-override: password-reset-endpoint] matched 0 keyword(s) [] (score 0.00 x prior 1.00 = 0.00)
+    263. [high] host-header-password-reset-poisoning
+       finding : 127.0.0.1 :: 127.0.0.1/password-reset
+       why     : [signal-override: password-reset-endpoint] matched 0 keyword(s) [] (score 0.00 x prior 1.00 = 0.00)
+       try     : Manual/Burp Repeater or a bounded HTTP client; no automated host-header runner exists yet. curl may need --resolve to keep the connection on the lab IP while se
+    264. [?] password-reset-user-enumeration
+       finding : 127.0.0.1 :: 127.0.0.1/password-reset
+       why     : [signal-override: password-reset-endpoint] matched 0 keyword(s) [] (score 0.00 x prior 1.00 = 0.00)
+    265. [low] transport-hygiene-check
+       finding : 127.0.0.1 :: 127.0.0.1 [200] class matrix
+       why     : [scan 1] coverage bridge: live host
+       try     : built-in transport-hygiene-check from the matching report page (url optional — blank probes https://host/)
+    266. [medium] file-upload-probe
+       finding : 127.0.0.1 :: 127.0.0.1/struts/upload.action
+       why     : [scan 1] coverage bridge: upload-shaped endpoint path
+       try     : built-in file-upload-probe check from the matching report page (url prefilled from the endpoint finding)
+    267. [critical] sqlmap-injection-probe
+       finding : 127.0.0.1 :: 127.0.0.1/category ? cat
+       why     : [scan 1] form/param bridge: cat (query, GET) on /category
+       try     : sqlmap -u "<url>" --batch --level=1 --risk=1 --technique=BEU
+    268. [high] dalfox-xss-probe
+       finding : 127.0.0.1 :: 127.0.0.1/comment ? comment
+       why     : [scan 1] form/param bridge: comment (textarea, POST) on /comment
+       try     : dalfox url "<url>"
+    269. [high] lfi-traversal-probe
+       finding : 127.0.0.1 :: 127.0.0.1/download ? file
+       why     : [scan 1] form/param bridge: file (query, GET) on /download
+       try     : built-in lfi-traversal-probe check from the matching report page, or the LFI sweep saved mode
+    270. [medium] open-redirect-probe
+       finding : 127.0.0.1 :: 127.0.0.1/go ? next
+       why     : [scan 1] form/param bridge: next (query, GET) on /go
+       try     : built-in open-redirect-probe check from the matching report page (url + param prefilled)
+    271. [medium] open-redirect-probe
+       finding : 127.0.0.1 :: 127.0.0.1/h2-console ? url
+       why     : [scan 1] form/param bridge: url (text, GET) on /h2-console
+       try     : built-in open-redirect-probe check from the matching report page (url + param prefilled)
+    272. [critical] sqlmap-injection-probe
+       finding : 127.0.0.1 :: 127.0.0.1/items ? cat
+       why     : [scan 1] form/param bridge: cat (query, GET) on /items
+       try     : sqlmap -u "<url>" --batch --level=1 --risk=1 --technique=BEU
+    273. [high] dalfox-xss-probe
+       finding : 127.0.0.1 :: 127.0.0.1/oauth2/authorize ? client_id
+       why     : [scan 1] form/param bridge: client_id (query, GET) on /oauth2/authorize
+       try     : dalfox url "<url>"
+    274. [critical] command-injection-probe
+       finding : 127.0.0.1 :: 127.0.0.1/ping ? host
+       why     : [scan 1] form/param bridge: host (text, POST) on /ping
+       try     : manual timing-based probe (e.g. ; sleep 10) in Burp/ZAP, or commix for automated detection
+    275. [medium] open-redirect-probe
+       finding : 127.0.0.1 :: 127.0.0.1/redirect ? next
+       why     : [scan 1] form/param bridge: next (query, GET) on /redirect
+       try     : built-in open-redirect-probe check from the matching report page (url + param prefilled)
+    276. [critical] sqlmap-injection-probe
+       finding : 127.0.0.1 :: 127.0.0.1/search ? q
+       why     : [scan 1] form/param bridge: q (query, GET) on /search
+       try     : sqlmap -u "<url>" --batch --level=1 --risk=1 --technique=BEU
+    [i] approval/execution flow arrives in Phase 3 (dashboard).
+INFO app.playbook_engine: playbook loader: 313 valid, 5 invalid
+WARNING app.playbook_engine: playbook playbooks_drafts/opencode4-cors-expose-headers-wildcard.yaml skipped: schema failure: ('category',): Value error, bad category 'CORS', must be one of ['INFO', 'CONFIG', 'IDENT', 'AUTHN', 'AUTHZ', 'SESS', 'INPVAL', 'ERR', 'CRYPST', 'BUSLOGIC', 'CLIENT']
+WARNING app.playbook_engine: playbook playbooks_drafts/opencode4-cors-http-origin.yaml skipped: schema failure: ('category',): Value error, bad category 'CORS', must be one of ['INFO', 'CONFIG', 'IDENT', 'AUTHN', 'AUTHZ', 'SESS', 'INPVAL', 'ERR', 'CRYPST', 'BUSLOGIC', 'CLIENT']
+WARNING app.playbook_engine: playbook playbooks_drafts/opencode4-cors-methods-wildcard.yaml skipped: schema failure: ('category',): Value error, bad category 'CORS', must be one of ['INFO', 'CONFIG', 'IDENT', 'AUTHN', 'AUTHZ', 'SESS', 'INPVAL', 'ERR', 'CRYPST', 'BUSLOGIC', 'CLIENT']
+WARNING app.playbook_engine: playbook playbooks_drafts/opencode4-cors-null-origin.yaml skipped: schema failure: ('category',): Value error, bad category 'CORS', must be one of ['INFO', 'CONFIG', 'IDENT', 'AUTHN', 'AUTHZ', 'SESS', 'INPVAL', 'ERR', 'CRYPST', 'BUSLOGIC', 'CLIENT']
+WARNING app.playbook_engine: playbook playbooks_drafts/opencode4-cors-wildcard-credentials.yaml skipped: schema failure: ('category',): Value error, bad category 'CORS', must be one of ['INFO', 'CONFIG', 'IDENT', 'AUTHN', 'AUTHZ', 'SESS', 'INPVAL', 'ERR', 'CRYPST', 'BUSLOGIC', 'CLIENT']
+[disambig-baseline] role=exact    10462s routes=187 findings= 223 with_response=   0 suggestions= 268
+[+] project : matrix-all-renamed (D:\Udjat\projects\matrix-all-renamed)
+[+] target  : 127.0.0.1
+[+] scope   : D:\Udjat\projects\matrix-all-renamed\.scope (passive recon — no match needed to run)
+[+] profile : low
+[+] session : anonymous (no cookies)
+INFO app.scan: scan dependencies auto-included: ['subdomain_enum']
+INFO app.adapters: adapter contract: subfinder not installed (fallbacks apply if declared)
+INFO app.adapters: adapter contract: alterx not installed (fallbacks apply if declared)
+INFO app.adapters: adapter contract: gotator not installed (fallbacks apply if declared)
+INFO app.adapters: adapter contract: dnsx not installed (fallbacks apply if declared)
+INFO app.adapters: adapter contract: hakrawler not installed (fallbacks apply if declared)
+INFO app.adapters: adapter contract: katana not installed (fallbacks apply if declared)
+INFO app.adapters: adapter contract: httpx not installed (fallbacks apply if declared)
+INFO app.scan: scan 1 started: project=matrix-all-renamed target=127.0.0.1 tiers=[['subdomain_enum'], ['crawler', 'live_hosts', 'tech_fingerprint'], ['crawl_modes']] workers=2
+INFO app.playbook_engine: playbook loader: 313 valid, 5 invalid
+WARNING app.playbook_engine: playbook playbooks_drafts/opencode4-cors-expose-headers-wildcard.yaml skipped: schema failure: ('category',): Value error, bad category 'CORS', must be one of ['INFO', 'CONFIG', 'IDENT', 'AUTHN', 'AUTHZ', 'SESS', 'INPVAL', 'ERR', 'CRYPST', 'BUSLOGIC', 'CLIENT']
+WARNING app.playbook_engine: playbook playbooks_drafts/opencode4-cors-http-origin.yaml skipped: schema failure: ('category',): Value error, bad category 'CORS', must be one of ['INFO', 'CONFIG', 'IDENT', 'AUTHN', 'AUTHZ', 'SESS', 'INPVAL', 'ERR', 'CRYPST', 'BUSLOGIC', 'CLIENT']
+WARNING app.playbook_engine: playbook playbooks_drafts/opencode4-cors-methods-wildcard.yaml skipped: schema failure: ('category',): Value error, bad category 'CORS', must be one of ['INFO', 'CONFIG', 'IDENT', 'AUTHN', 'AUTHZ', 'SESS', 'INPVAL', 'ERR', 'CRYPST', 'BUSLOGIC', 'CLIENT']
+WARNING app.playbook_engine: playbook playbooks_drafts/opencode4-cors-null-origin.yaml skipped: schema failure: ('category',): Value error, bad category 'CORS', must be one of ['INFO', 'CONFIG', 'IDENT', 'AUTHN', 'AUTHZ', 'SESS', 'INPVAL', 'ERR', 'CRYPST', 'BUSLOGIC', 'CLIENT']
+WARNING app.playbook_engine: playbook playbooks_drafts/opencode4-cors-wildcard-credentials.yaml skipped: schema failure: ('category',): Value error, bad category 'CORS', must be one of ['INFO', 'CONFIG', 'IDENT', 'AUTHN', 'AUTHZ', 'SESS', 'INPVAL', 'ERR', 'CRYPST', 'BUSLOGIC', 'CLIENT']
+INFO app.scan: --- collector: subdomain_enum ---
+INFO app.collectors.subdomain_enum: subdomain_enum: 1 hostnames for 127.0.0.1 (wildcard=False deep=False)
+WARNING app.scan: collector subdomain_enum coverage incomplete: [('partial', 'tool exited 126: BUDGET BLOCKED: adapter has no enforceable shared per-request transport; coverage incomplete')]
+INFO app.scan: collector subdomain_enum: 1 findings persisted
+INFO app.scan: --- collector: crawler ---
+INFO app.scan: --- collector: live_hosts ---
+INFO app.scan: --- collector: tech_fingerprint ---
+INFO app.collectors.live_hosts: live_hosts: probing 1 hostnames
+WARNING app.collectors.live_hosts: httpx unusable (exit 126): BUDGET BLOCKED: adapter has no enforceable shared per-request transport; coverage incomplete — Python fallback probe
+INFO app.collectors.live_hosts: httpx missing — Python fallback probe
+INFO app.collectors.live_hosts: live_hosts: 1 alive of 1 probed
+WARNING app.collectors.tech_fingerprint: httpx -td unusable (exit 126): BUDGET BLOCKED: adapter has no enforceable shared per-request transport; coverage incomplete — tier skipped
+WARNING app.scan: collector live_hosts coverage incomplete: [('partial', 'tool exited 126: BUDGET BLOCKED: adapter has no enforceable shared per-request transport; coverage incomplete')]
+INFO app.scan: collector live_hosts: 2 findings persisted
+INFO app.collectors.tech_fingerprint: tech_fingerprint: 2 tech facts on 1 hosts
+WARNING app.scan: collector tech_fingerprint coverage incomplete: [('partial', 'tool exited 126: BUDGET BLOCKED: adapter has no enforceable shared per-request transport; coverage incomplete')]
+INFO app.scan: collector tech_fingerprint: 2 findings persisted
+INFO app.collectors.crawler: crawler: 244 unique endpoints after merging tool results
+WARNING app.scan: collector crawler coverage incomplete: [('partial', 'missing tool: hakrawler; fallback coverage may differ'), ('partial', 'missing tool: katana; fallback coverage may differ')]
+INFO app.scan: collector crawler: 244 findings persisted
+INFO app.scan: --- collector: crawl_modes ---
+INFO app.crawl_modes: crawl-modes: following 1 route(s) 127.0.0.1 advertised
+INFO app.crawl_modes: crawl-modes: 41 routes observed, auth=False, {'uncompared': 41}
+INFO app.scan: collector crawl_modes: 0 findings persisted
+INFO app.endpoint_capture: capture: 245 captured, 0 skipped/failed, 0 errors
+INFO app.playbook_engine: playbook loader: 313 valid, 5 invalid
+WARNING app.playbook_engine: playbook playbooks_drafts/opencode4-cors-expose-headers-wildcard.yaml skipped: schema failure: ('category',): Value error, bad category 'CORS', must be one of ['INFO', 'CONFIG', 'IDENT', 'AUTHN', 'AUTHZ', 'SESS', 'INPVAL', 'ERR', 'CRYPST', 'BUSLOGIC', 'CLIENT']
+WARNING app.playbook_engine: playbook playbooks_drafts/opencode4-cors-http-origin.yaml skipped: schema failure: ('category',): Value error, bad category 'CORS', must be one of ['INFO', 'CONFIG', 'IDENT', 'AUTHN', 'AUTHZ', 'SESS', 'INPVAL', 'ERR', 'CRYPST', 'BUSLOGIC', 'CLIENT']
+WARNING app.playbook_engine: playbook playbooks_drafts/opencode4-cors-methods-wildcard.yaml skipped: schema failure: ('category',): Value error, bad category 'CORS', must be one of ['INFO', 'CONFIG', 'IDENT', 'AUTHN', 'AUTHZ', 'SESS', 'INPVAL', 'ERR', 'CRYPST', 'BUSLOGIC', 'CLIENT']
+WARNING app.playbook_engine: playbook playbooks_drafts/opencode4-cors-null-origin.yaml skipped: schema failure: ('category',): Value error, bad category 'CORS', must be one of ['INFO', 'CONFIG', 'IDENT', 'AUTHN', 'AUTHZ', 'SESS', 'INPVAL', 'ERR', 'CRYPST', 'BUSLOGIC', 'CLIENT']
+WARNING app.playbook_engine: playbook playbooks_drafts/opencode4-cors-wildcard-credentials.yaml skipped: schema failure: ('category',): Value error, bad category 'CORS', must be one of ['INFO', 'CONFIG', 'IDENT', 'AUTHN', 'AUTHZ', 'SESS', 'INPVAL', 'ERR', 'CRYPST', 'BUSLOGIC', 'CLIENT']
+INFO app.playbook_engine: playbook engine: 278 suggestions recorded for scan 1 (250 findings x 313 playbooks)
+INFO app.scan: form/param bridge: 10 suggestion(s)
+INFO app.scan: playbook engine: 290 suggestions for scan 1
+INFO app.scan: watchlist: 3 tech fingerprints upserted
+INFO app.scan: scan 1 finished. failed/degraded collectors: ['subdomain_enum', 'live_hosts', 'tech_fingerprint', 'crawler']
+[+] scan 1 partial — hosts=1 endpoints=245 tech=3 findings=260
+[+] db: D:\Udjat\projects\matrix-all-renamed\project.db
+[*] suggestions: 290 (status=suggested — nothing executed)
+INFO app.playbook_engine: playbook loader: 313 valid, 5 invalid
+WARNING app.playbook_engine: playbook playbooks_drafts/opencode4-cors-expose-headers-wildcard.yaml skipped: schema failure: ('category',): Value error, bad category 'CORS', must be one of ['INFO', 'CONFIG', 'IDENT', 'AUTHN', 'AUTHZ', 'SESS', 'INPVAL', 'ERR', 'CRYPST', 'BUSLOGIC', 'CLIENT']
+WARNING app.playbook_engine: playbook playbooks_drafts/opencode4-cors-http-origin.yaml skipped: schema failure: ('category',): Value error, bad category 'CORS', must be one of ['INFO', 'CONFIG', 'IDENT', 'AUTHN', 'AUTHZ', 'SESS', 'INPVAL', 'ERR', 'CRYPST', 'BUSLOGIC', 'CLIENT']
+WARNING app.playbook_engine: playbook playbooks_drafts/opencode4-cors-methods-wildcard.yaml skipped: schema failure: ('category',): Value error, bad category 'CORS', must be one of ['INFO', 'CONFIG', 'IDENT', 'AUTHN', 'AUTHZ', 'SESS', 'INPVAL', 'ERR', 'CRYPST', 'BUSLOGIC', 'CLIENT']
+WARNING app.playbook_engine: playbook playbooks_drafts/opencode4-cors-null-origin.yaml skipped: schema failure: ('category',): Value error, bad category 'CORS', must be one of ['INFO', 'CONFIG', 'IDENT', 'AUTHN', 'AUTHZ', 'SESS', 'INPVAL', 'ERR', 'CRYPST', 'BUSLOGIC', 'CLIENT']
+WARNING app.playbook_engine: playbook playbooks_drafts/opencode4-cors-wildcard-credentials.yaml skipped: schema failure: ('category',): Value error, bad category 'CORS', must be one of ['INFO', 'CONFIG', 'IDENT', 'AUTHN', 'AUTHZ', 'SESS', 'INPVAL', 'ERR', 'CRYPST', 'BUSLOGIC', 'CLIENT']
+    1. [medium] cors-live-probe
+       finding : 127.0.0.1 :: 127.0.0.1/x/125/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 2 keyword(s) [access-control-allow-origin (header) [Tier B], access-control-allow-credentials (header) [Tier B]] (score 0.75 x prior 1.00 = 0.75)
+       try     : built-in cors-live-probe check from the matching report page (url prefilled from the CORS finding)
+    2. [critical] command-injection-probe
+       finding : 127.0.0.1 :: 127.0.0.1/x/160/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 2 keyword(s) [host (form field) [Tier B], host (parameter) [Tier B]] (score 0.70 x prior 1.00 = 0.70)
+       try     : manual timing-based probe (e.g. ; sleep 10) in Burp/ZAP, or commix for automated detection
+    3. [medium] file-upload-probe
+       finding : 127.0.0.1 :: 127.0.0.1/x/162/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [file (form field) [Tier B]] (score 0.42 x prior 1.00 = 0.42)
+       try     : built-in file-upload-probe check from the matching report page (url prefilled from the endpoint finding)
+    4. [medium] cache-poisoning-probe
+       finding : 127.0.0.1 :: 127.0.0.1/x/177/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [x-cache (header) [Tier B]] (score 0.41 x prior 1.00 = 0.41)
+       try     : built-in cache-poisoning-probe from the matching report page (url prefilled; adds its own udjat_cache_probe query key; requires the in-check confirmation checkb
+    5. [high] jwt-alg-none-bypass
+       finding : 127.0.0.1 :: 127.0.0.1/x/008/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [jwt-none (body format) [Tier B]] (score 0.36 x prior 1.00 = 0.36)
+       try     : jwt_tool -X a <token>
+    6. [high] xxe-oob-probe
+       finding : 127.0.0.1 :: 127.0.0.1/x/097/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [wsdl-definition (body format) [Tier B]] (score 0.36 x prior 1.00 = 0.36)
+       try     : built-in xxe-oob-probe check from the matching report page, with an active OAST session
+    7. [medium] graphql-introspection-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/x/103/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [graphql-introspection (body format) [Tier B]] (score 0.36 x prior 1.00 = 0.36)
+       try     : graphql-cop <url>, or a manual introspection query in a GraphQL client
+    8. [high] lfi-traversal-probe
+       finding : 127.0.0.1 :: 127.0.0.1/x/185/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [passwd-file (body format) [Tier B]] (score 0.36 x prior 1.00 = 0.36)
+       try     : built-in lfi-traversal-probe check from the matching report page, or the LFI sweep saved mode
+    9. [medium] graphql-introspection-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/x/063/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [graphql-suggestions (body format) [Tier B]] (score 0.35 x prior 1.00 = 0.35)
+       try     : graphql-cop <url>, or a manual introspection query in a GraphQL client
+    10. [medium] price-tamper-reflect
+       finding : 127.0.0.1 :: 127.0.0.1/x/063/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [graphql-suggestions (body format) [Tier B]] (score 0.35 x prior 1.00 = 0.35)
+       try     : built-in price-tamper-reflect check from the matching report page (url/param prefilled)
+    11. [high] authorization-matrix
+       finding : 127.0.0.1 :: 127.0.0.1/x/083/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [bearer-token-js (body format) [Tier B]] (score 0.35 x prior 1.00 = 0.35)
+       try     : Use the authorization matrix preview and separate confirmation.
+    12. [high] jwt-alg-none-bypass
+       finding : 127.0.0.1 :: 127.0.0.1/x/083/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [bearer-token-js (body format) [Tier B]] (score 0.35 x prior 1.00 = 0.35)
+       try     : jwt_tool -X a <token>
+    13. [high] oauth-redirect-uri-check
+       finding : 127.0.0.1 :: 127.0.0.1/x/083/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [bearer-token-js (body format) [Tier B]] (score 0.35 x prior 1.00 = 0.35)
+       try     : manual parameter tampering on the authorize request in Burp/ZAP
+    14. [low] firebase-client-config-disclosure
+       finding : 127.0.0.1 :: 127.0.0.1/x/157/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 4 keyword(s) [firebase-client-config (body format) [Tier B], apikey (parameter) [Tier B], authdomain (parameter) [Tier B], projectid (parameter) [Tier B]] (score 0.89 x prior 1.00 = 0.89)
+    15. [?] cybergym-consul-agent-self-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/x/108/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 5 keyword(s) [consul-agent (body format) [Tier B], member (parameter) [Tier B], debugconfig (parameter) [Tier B], coord (parameter) [Tier B], config (parameter) [Tier B]] (score 0.87 x prior 1.00 = 0.87)
+    16. [high] oauth-dynamic-client-registration-open
+       finding : 127.0.0.1 :: 127.0.0.1/x/158/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 4 keyword(s) [oauth-as-metadata (body format) [Tier B], registration_endpoint (parameter) [Tier B], authorization_endpoint (parameter) [Tier B], token_endpoint (parameter) [Tier B]] (score 0.87 x prior 1.00 = 0.87)
+    17. [?] cybergym-traefik-dashboard-rawdata-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/x/106/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 4 keyword(s) [traefik-rawdata (body format) [Tier B], routers (parameter) [Tier B], services (parameter) [Tier B], middlewares (parameter) [Tier B]] (score 0.85 x prior 1.00 = 0.85)
+    18. [?] cybergym-jolokia-agent-version-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/x/110/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 4 keyword(s) [jolokia-agent (body format) [Tier B], agentid (parameter) [Tier B], agentversion (parameter) [Tier B], secured (parameter) [Tier B]] (score 0.85 x prior 1.00 = 0.85)
+    19. [?] cybergym-spring-config-server-property-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/x/111/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 4 keyword(s) [spring-config-server (body format) [Tier B], profiles (parameter) [Tier B], label (parameter) [Tier B], propertysources (parameter) [Tier B]] (score 0.83 x prior 1.00 = 0.83)
+    20. [?] cybergym-couchdb-admin-party-anonymous
+       finding : 127.0.0.1 :: 127.0.0.1/x/104/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 3 keyword(s) [couchdb-welcome (body format) [Tier B], couchdb (parameter) [Tier B], vendor (parameter) [Tier B]] (score 0.78 x prior 1.00 = 0.78)
+    21. [?] rabbitmq-management-reachable
+       finding : 127.0.0.1 :: 127.0.0.1/x/147/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 3 keyword(s) [rabbitmq-overview (body format) [Tier B], management_version (parameter) [Tier B], rabbitmq_version (parameter) [Tier B]] (score 0.78 x prior 1.00 = 0.78)
+    22. [?] lab-web-cache-poisoning-with-an-unkeyed-header
+       finding : 127.0.0.1 :: 127.0.0.1/resources/js/tracking.js
+       why     : matched 2 keyword(s) [tracking.js [Tier B], resources [Tier A]] (score 0.77 x prior 1.00 = 0.77)
+       try     : Manual/Burp Repeater or a bounded HTTP client; no automated cache-poisoning runner exists yet. Use a unique cache-buster per probe so you do not overwrite a liv
+    23. [high] opencode3-cors-credentials
+       finding : 127.0.0.1 :: 127.0.0.1/x/125/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 2 keyword(s) [access-control-allow-origin (header) [Tier B], access-control-allow-credentials (header) [Tier B]] (score 0.75 x prior 1.00 = 0.75)
+       try     : One GET with Origin: https://evil.example; read only ACAO and ACAC.
+    24. [?] broad-terraform-state-in-webroot
+       finding : 127.0.0.1 :: 127.0.0.1/x/044/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 3 keyword(s) [terraform-state (body format) [Tier B], serial (parameter) [Tier B], resources (parameter) [Tier B]] (score 0.75 x prior 1.00 = 0.75)
+    25. [?] broad-docker-engine-api-open
+       finding : 127.0.0.1 :: 127.0.0.1/x/084/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 4 keyword(s) [docker-engine-api (body format) [Tier B], gitcommit (parameter) [Tier B], goversion (parameter) [Tier B], apiversion (parameter) [Tier B]] (score 0.74 x prior 1.00 = 0.74)
+    26. [?] cybergym-docker-engine-api-anonymous
+       finding : 127.0.0.1 :: 127.0.0.1/x/084/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 4 keyword(s) [docker-engine-api (body format) [Tier B], gitcommit (parameter) [Tier B], goversion (parameter) [Tier B], apiversion (parameter) [Tier B]] (score 0.74 x prior 1.00 = 0.74)
+    27. [?] broad-session-id-in-url
+       finding : 127.0.0.1 :: 127.0.0.1/portal/home;jsessionid=8F2A1C9D4E
+       why     : matched 2 keyword(s) [portal [Tier A], jsessionid [Tier A]] (score 0.71 x prior 1.00 = 0.71)
+    28. [?] broad-etcd-version-anonymous
+       finding : 127.0.0.1 :: 127.0.0.1/x/064/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 3 keyword(s) [etcd-version (body format) [Tier B], etcdserver (parameter) [Tier B], etcdcluster (parameter) [Tier B]] (score 0.70 x prior 1.00 = 0.70)
+    29. [?] cybergym-etcd-version-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/x/064/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 3 keyword(s) [etcd-version (body format) [Tier B], etcdserver (parameter) [Tier B], etcdcluster (parameter) [Tier B]] (score 0.70 x prior 1.00 = 0.70)
+    30. [?] server-version-banner-fingerprint-scan
+       finding : 127.0.0.1 :: 127.0.0.1/x/057/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 2 keyword(s) [x-powered-by (header) [Tier B], x-generator (header) [Tier B]] (score 0.69 x prior 1.00 = 0.69)
+    31. [?] java-web-inf-descriptor-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/WEB-INF/web.xml
+       why     : matched 2 keyword(s) [web-inf [Tier A], web.xml [Tier B]] (score 0.69 x prior 1.00 = 0.69)
+    32. [?] java-web-inf-descriptor-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/alt/129/WEB-INF/web.xml
+       why     : matched 2 keyword(s) [web-inf [Tier A], web.xml [Tier B]] (score 0.69 x prior 1.00 = 0.69)
+    33. [?] exposed-git-config
+       finding : 127.0.0.1 :: 127.0.0.1/.git/config
+       why     : matched 2 keyword(s) [git [Tier B], config [Tier A]] (score 0.69 x prior 1.00 = 0.69)
+    34. [?] horizontal-resource-reachability-access-control-probe
+       finding : 127.0.0.1 :: 127.0.0.1/api/users/1
+       why     : matched 2 keyword(s) [api/*/# (path shape) [Tier B], api [Tier A]] (score 0.64 x prior 1.00 = 0.64)
+    35. [?] node-package-manifest-file-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/alt/127/package.json
+       why     : matched 2 keyword(s) [package.json [Tier B], dependencies (parameter) [Tier B]] (score 0.64 x prior 1.00 = 0.64)
+    36. [medium] opencode4-web-inf-web-xml-exposed
+       finding : 127.0.0.1 :: 127.0.0.1/WEB-INF/web.xml
+       why     : matched 2 keyword(s) [web-inf [Tier A], web.xml [Tier B]] (score 0.61 x prior 1.00 = 0.61)
+       try     : One bounded GET; status, headers, and fixed markers only.
+    37. [medium] opencode4-web-inf-web-xml-exposed
+       finding : 127.0.0.1 :: 127.0.0.1/alt/129/WEB-INF/web.xml
+       why     : matched 2 keyword(s) [web-inf [Tier A], web.xml [Tier B]] (score 0.61 x prior 1.00 = 0.61)
+       try     : One bounded GET; status, headers, and fixed markers only.
+    38. [high] sourcemap-sourcescontent-source-disclosure
+       finding : 127.0.0.1 :: 127.0.0.1/x/123/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 3 keyword(s) [sourcemap-sourcescontent (body format) [Tier B], sourcescontent (parameter) [Tier B], mappings (parameter) [Tier B]] (score 0.60 x prior 1.00 = 0.60)
+    39. [high] sourcemap-sourcescontent-source-disclosure
+       finding : 127.0.0.1 :: 127.0.0.1/x/156/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 3 keyword(s) [sourcemap-sourcescontent (body format) [Tier B], sourcescontent (parameter) [Tier B], mappings (parameter) [Tier B]] (score 0.60 x prior 1.00 = 0.60)
+    40. [?] elasticsearch-unauth-api
+       finding : 127.0.0.1 :: 127.0.0.1/x/101/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 2 keyword(s) [elasticsearch-root (body format) [Tier B], cluster_name (parameter) [Tier B]] (score 0.59 x prior 1.00 = 0.59)
+    41. [?] broad-spring-actuator-loggers
+       finding : 127.0.0.1 :: 127.0.0.1/x/090/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 2 keyword(s) [levels (parameter) [Tier B], loggers (parameter) [Tier B]] (score 0.58 x prior 1.00 = 0.58)
+    42. [?] crlf-response-header-injection-canary-probe
+       finding : 127.0.0.1 :: 127.0.0.1/redirect?next=https://example.org/
+       why     : matched 2 keyword(s) [redirect [Tier A], next (parameter) [Tier B]] (score 0.57 x prior 1.00 = 0.57)
+    43. [?] spring-actuator-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/x/118/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 2 keyword(s) [_links (parameter) [Tier B], spring-actuator (body format) [Tier B]] (score 0.57 x prior 1.00 = 0.57)
+    44. [?] javascript-source-map-file-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/app.js.map
+       why     : matched 2 keyword(s) [app.js.map [Tier B], sources (parameter) [Tier B]] (score 0.56 x prior 1.00 = 0.56)
+    45. [high] php-config-file-exposed
+       finding : 127.0.0.1 :: phpMyAdmin
+       why     : matched 1 keyword(s) [phpmyadmin [Tier A]] (score 0.55 x prior 1.00 = 0.55)
+    46. [critical] phpmyadmin-no-auth-dashboard
+       finding : 127.0.0.1 :: phpMyAdmin
+       why     : matched 1 keyword(s) [phpmyadmin [Tier A]] (score 0.55 x prior 1.00 = 0.55)
+    47. [high] exposed-python-settings-file
+       finding : 127.0.0.1 :: 127.0.0.1/alt/038/settings.py
+       why     : matched 1 keyword(s) [settings.py [Tier B]] (score 0.55 x prior 1.00 = 0.55)
+    48. [?] subversion-working-copy-database-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/alt/141/wc.db
+       why     : matched 1 keyword(s) [wc.db [Tier B]] (score 0.55 x prior 1.00 = 0.55)
+    49. [?] robots-sensitive-path-disclosure-scan
+       finding : 127.0.0.1 :: 127.0.0.1/alt/143/robots.txt
+       why     : matched 1 keyword(s) [robots.txt [Tier B]] (score 0.55 x prior 1.00 = 0.55)
+    50. [critical] cve-2021-26855-microsoft-exchange-server-ssrf-proxylogon
+       finding : 127.0.0.1 :: 127.0.0.1/alt/178/x.js
+       why     : matched 1 keyword(s) [x.js [Tier B]] (score 0.55 x prior 1.00 = 0.55)
+    51. [high] cve-2021-43798-grafana-plugin-path-traversal
+       finding : 127.0.0.1 :: 127.0.0.1/alt/184/plugin.json
+       why     : matched 1 keyword(s) [plugin.json [Tier B]] (score 0.55 x prior 1.00 = 0.55)
+    52. [?] broad-crossdomain-policy-wildcard
+       finding : 127.0.0.1 :: 127.0.0.1/crossdomain.xml
+       why     : matched 1 keyword(s) [crossdomain.xml [Tier B]] (score 0.55 x prior 1.00 = 0.55)
+    53. [?] crossdomain-wildcard-trust-observation
+       finding : 127.0.0.1 :: 127.0.0.1/crossdomain.xml
+       why     : matched 1 keyword(s) [crossdomain.xml [Tier B]] (score 0.55 x prior 1.00 = 0.55)
+    54. [?] exposed-debug-log-file
+       finding : 127.0.0.1 :: 127.0.0.1/debug.log
+       why     : matched 1 keyword(s) [debug.log [Tier B]] (score 0.55 x prior 1.00 = 0.55)
+    55. [?] swagger-ui-exposed
+       finding : 127.0.0.1 :: 127.0.0.1/swagger-ui.html
+       why     : matched 1 keyword(s) [swagger-ui.html [Tier B]] (score 0.55 x prior 1.00 = 0.55)
+    56. [?] broad-web-config-served
+       finding : 127.0.0.1 :: 127.0.0.1/web.config
+       why     : matched 1 keyword(s) [web.config [Tier B]] (score 0.55 x prior 1.00 = 0.55)
+    57. [?] iis-web-config-file-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/web.config
+       why     : matched 1 keyword(s) [web.config [Tier B]] (score 0.55 x prior 1.00 = 0.55)
+    58. [high] php-config-file-exposed
+       finding : 127.0.0.1 :: 127.0.0.1/x/000/config.inc.php
+       why     : matched 1 keyword(s) [config.inc.php [Tier B]] (score 0.55 x prior 1.00 = 0.55)
+    59. [?] broad-x-varnish-cache-tag
+       finding : 127.0.0.1 :: 127.0.0.1/x/057/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [x-varnish (header) [Tier B]] (score 0.55 x prior 1.00 = 0.55)
+    60. [?] broad-x-backend-host-disclosure
+       finding : 127.0.0.1 :: 127.0.0.1/x/060/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [x-backend-server (header) [Tier B]] (score 0.55 x prior 1.00 = 0.55)
+    61. [?] broad-bearer-token-in-js
+       finding : 127.0.0.1 :: 127.0.0.1/x/137/app.js
+       why     : matched 1 keyword(s) [app.js [Tier B]] (score 0.55 x prior 1.00 = 0.55)
+    62. [?] cybergym-spring-config-server-property-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/x/015/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 2 keyword(s) [spring-actuator-env (body format) [Tier B], propertysources (parameter) [Tier B]] (score 0.53 x prior 1.00 = 0.53)
+    63. [?] broad-vault-seal-status-anonymous
+       finding : 127.0.0.1 :: 127.0.0.1/x/085/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 2 keyword(s) [vault-status (body format) [Tier B], cluster_name (parameter) [Tier B]] (score 0.53 x prior 1.00 = 0.53)
+    64. [?] elasticsearch-unauth-api
+       finding : 127.0.0.1 :: 127.0.0.1/x/085/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 2 keyword(s) [vault-status (body format) [Tier B], cluster_name (parameter) [Tier B]] (score 0.53 x prior 1.00 = 0.53)
+    65. [?] grafana-anon-dashboards
+       finding : 127.0.0.1 :: 127.0.0.1/x/131/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 2 keyword(s) [grafana-dashboard (body format) [Tier B], dashboard (parameter) [Tier B]] (score 0.53 x prior 1.00 = 0.53)
+    66. [?] broad-git-head-served
+       finding : 127.0.0.1 :: 127.0.0.1/.git/config
+       why     : matched 1 keyword(s) [git [Tier B]] (score 0.53 x prior 1.00 = 0.53)
+    67. [medium] opencode2-info-git-history
+       finding : 127.0.0.1 :: 127.0.0.1/.git/config
+       why     : matched 1 keyword(s) [git [Tier B]] (score 0.53 x prior 1.00 = 0.53)
+       try     : Bounded HTTP client; GET /.git/HEAD and /.git/logs/HEAD. Read status and short ref/hash markers only.
+    68. [?] php-info-page-exposure-check
+       finding : 127.0.0.1 :: 127.0.0.1/phpinfo.php
+       why     : matched 1 keyword(s) [phpinfo.php [Tier B]] (score 0.53 x prior 1.00 = 0.53)
+    69. [?] phpinfo-page-exposed
+       finding : 127.0.0.1 :: 127.0.0.1/phpinfo.php
+       why     : matched 1 keyword(s) [phpinfo.php [Tier B]] (score 0.53 x prior 1.00 = 0.53)
+    70. [?] broad-x-generator-cms-version
+       finding : 127.0.0.1 :: 127.0.0.1/x/057/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [x-generator (header) [Tier B]] (score 0.53 x prior 1.00 = 0.53)
+    71. [?] broad-x-powered-by-version
+       finding : 127.0.0.1 :: 127.0.0.1/x/057/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [x-powered-by (header) [Tier B]] (score 0.53 x prior 1.00 = 0.53)
+    72. [low] opencode4-x-generator-disclosure
+       finding : 127.0.0.1 :: 127.0.0.1/x/057/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [x-generator (header) [Tier B]] (score 0.53 x prior 1.00 = 0.53)
+       try     : One bounded GET; status, headers, and fixed markers only.
+    73. [low] opencode4-x-powered-by-disclosure
+       finding : 127.0.0.1 :: 127.0.0.1/x/057/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [x-powered-by (header) [Tier B]] (score 0.53 x prior 1.00 = 0.53)
+       try     : One bounded GET; status, headers, and fixed markers only.
+    74. [?] broad-nexus-repository-browse
+       finding : 127.0.0.1 :: 127.0.0.1/x/099/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 2 keyword(s) [format (parameter) [Tier B], nexus-repositories (body format) [Tier B]] (score 0.53 x prior 1.00 = 0.53)
+    75. [medium] opencode2-api-doc-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/x/107/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 2 keyword(s) [openapi-spec (body format) [Tier B], openapi (parameter) [Tier B]] (score 0.51 x prior 1.00 = 0.51)
+       try     : One GET to the supplied API base path; read status, content type, and short documentation markers only.
+    76. [?] swagger-ui-exposed
+       finding : 127.0.0.1 :: 127.0.0.1/x/107/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 2 keyword(s) [openapi-spec (body format) [Tier B], openapi (parameter) [Tier B]] (score 0.51 x prior 1.00 = 0.51)
+    77. [medium] opencode2-info-backup-source
+       finding : 127.0.0.1 :: 127.0.0.1/alt/143/robots.txt
+       why     : matched 1 keyword(s) [robots.txt [Tier B]] (score 0.50 x prior 1.00 = 0.50)
+       try     : Bounded HTTP client; GET /robots.txt, /backup/, and /backup/ProductTemplate.java.bak. Store only status and short source markers.
+    78. [?] broad-docker-engine-api-open
+       finding : 127.0.0.1 :: 127.0.0.1/x/113/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [docker-distribution-api-version (header) [Tier B]] (score 0.50 x prior 1.00 = 0.50)
+    79. [?] docker-registry-v2-anonymous
+       finding : 127.0.0.1 :: 127.0.0.1/x/113/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [docker-distribution-api-version (header) [Tier B]] (score 0.50 x prior 1.00 = 0.50)
+    80. [medium] js-sourcemap-publicly-served
+       finding : 127.0.0.1 :: 127.0.0.1/x/123/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 4 keyword(s) [sourcemap-json (body format) [Tier B], mappings (parameter) [Tier B], sources (parameter) [Tier B], sources [Tier A]] (score 0.49 x prior 1.00 = 0.49)
+    81. [medium] js-sourcemap-publicly-served
+       finding : 127.0.0.1 :: 127.0.0.1/x/156/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 4 keyword(s) [sourcemap-json (body format) [Tier B], mappings (parameter) [Tier B], sources (parameter) [Tier B], sources [Tier A]] (score 0.49 x prior 1.00 = 0.49)
+    82. [?] javascript-source-map-file-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/x/123/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 3 keyword(s) [sourcemap-json (body format) [Tier B], mappings (parameter) [Tier B], sources (parameter) [Tier B]] (score 0.48 x prior 1.00 = 0.48)
+    83. [?] javascript-source-map-file-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/x/156/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 3 keyword(s) [sourcemap-json (body format) [Tier B], mappings (parameter) [Tier B], sources (parameter) [Tier B]] (score 0.48 x prior 1.00 = 0.48)
+    84. [high] mongo-http-interface-exposed
+       finding : 127.0.0.1 :: 127.0.0.1/x/001/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [mongo-http-interface (body format) [Tier B]] (score 0.47 x prior 1.00 = 0.47)
+    85. [high] mailhog-web-ui-exposed
+       finding : 127.0.0.1 :: 127.0.0.1/x/003/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [mailhog-ui (body format) [Tier B]] (score 0.47 x prior 1.00 = 0.47)
+    86. [high] r3-werkzeug-debugger-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/x/004/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [werkzeug-debugger (body format) [Tier B]] (score 0.47 x prior 1.00 = 0.47)
+    87. [high] r3-aspnet-error-page-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/x/005/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [aspnet-error (body format) [Tier B]] (score 0.47 x prior 1.00 = 0.47)
+    88. [medium] r3-nextjs-error-page-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/x/006/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [nextjs-error (body format) [Tier B]] (score 0.47 x prior 1.00 = 0.47)
+    89. [medium] r3-jaeger-trace-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/x/007/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [jaeger-trace (body format) [Tier B]] (score 0.47 x prior 1.00 = 0.47)
+    90. [high] r3-azure-blob-listing-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/x/010/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [azure-blob-listing (body format) [Tier B]] (score 0.47 x prior 1.00 = 0.47)
+    91. [high] r3-laravel-ignition-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/x/011/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [laravel-ignition (body format) [Tier B]] (score 0.47 x prior 1.00 = 0.47)
+    92. [high] r3-rails-debug-page-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/x/012/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [rails-debug (body format) [Tier B]] (score 0.47 x prior 1.00 = 0.47)
+    93. [medium] gitea-instance-public
+       finding : 127.0.0.1 :: 127.0.0.1/x/013/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [gitea-instance (body format) [Tier B]] (score 0.47 x prior 1.00 = 0.47)
+    94. [medium] r3-k8s-node-list-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/x/016/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [k8s-node-list (body format) [Tier B]] (score 0.47 x prior 1.00 = 0.47)
+    95. [medium] r3-zipkin-span-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/x/017/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [zipkin-span (body format) [Tier B]] (score 0.47 x prior 1.00 = 0.47)
+    96. [high] r3-gcs-bucket-listing-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/x/018/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [gcs-listing (body format) [Tier B]] (score 0.47 x prior 1.00 = 0.47)
+    97. [medium] r3-nuxt-error-page-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/x/019/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [nuxt-error (body format) [Tier B]] (score 0.47 x prior 1.00 = 0.47)
+    98. [high] r3-npmrc-token-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/x/020/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [npmrc (body format) [Tier B]] (score 0.47 x prior 1.00 = 0.47)
+    99. [medium] r3-drone-pipeline-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/x/021/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [drone-pipeline (body format) [Tier B]] (score 0.47 x prior 1.00 = 0.47)
+    100. [medium] r3-prometheus-targets-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/x/023/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [prometheus-targets (body format) [Tier B]] (score 0.47 x prior 1.00 = 0.47)
+    101. [medium] r3-amplify-config-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/x/024/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [amplify-config (body format) [Tier B]] (score 0.47 x prior 1.00 = 0.47)
+    102. [high] r3-pypirc-token-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/x/025/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [pypirc (body format) [Tier B]] (score 0.47 x prior 1.00 = 0.47)
+    103. [medium] r3-jenkinsfile-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/x/026/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [jenkinsfile (body format) [Tier B]] (score 0.47 x prior 1.00 = 0.47)
+    104. [high] r3-gitlab-runner-config-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/x/027/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [gitlab-runner-config (body format) [Tier B]] (score 0.47 x prior 1.00 = 0.47)
+    105. [high] r3-grafana-datasource-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/x/028/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [grafana-datasource (body format) [Tier B]] (score 0.47 x prior 1.00 = 0.47)
+    106. [high] r3-symfony-profiler-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/x/030/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [symfony-profiler (body format) [Tier B]] (score 0.47 x prior 1.00 = 0.47)
+    107. [high] r3-supabase-config-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/x/031/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [supabase-config (body format) [Tier B]] (score 0.47 x prior 1.00 = 0.47)
+    108. [medium] r3-argo-workflow-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/x/032/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [argo-workflow (body format) [Tier B]] (score 0.47 x prior 1.00 = 0.47)
+    109. [medium] r3-cloudformation-template-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/x/033/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [cloudformation-template (body format) [Tier B]] (score 0.47 x prior 1.00 = 0.47)
+    110. [high] r3-heroku-env-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/x/034/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [heroku-env (body format) [Tier B]] (score 0.47 x prior 1.00 = 0.47)
+    111. [medium] r3-gitlab-ci-config-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/x/036/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [gitlab-ci-config (body format) [Tier B]] (score 0.47 x prior 1.00 = 0.47)
+    112. [high] r3-aws-credentials-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/x/037/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [aws-credentials (body format) [Tier B]] (score 0.47 x prior 1.00 = 0.47)
+    113. [high] php-config-file-exposed
+       finding : 127.0.0.1 :: 127.0.0.1/x/039/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [php-config-file (body format) [Tier B]] (score 0.47 x prior 1.00 = 0.47)
+    114. [high] r3-firebase-rules-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/x/040/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [firebase-rules (body format) [Tier B]] (score 0.47 x prior 1.00 = 0.47)
+    115. [high] r3-vercel-env-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/x/041/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [vercel-env (body format) [Tier B]] (score 0.47 x prior 1.00 = 0.47)
+    116. [medium] r3-azure-pipelines-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/x/042/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [azure-pipelines (body format) [Tier B]] (score 0.47 x prior 1.00 = 0.47)
+    117. [medium] r3-circleci-config-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/x/043/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [circleci-config (body format) [Tier B]] (score 0.47 x prior 1.00 = 0.47)
+    118. [high] r3-azure-publish-settings-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/x/045/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [azure-publish-settings (body format) [Tier B]] (score 0.47 x prior 1.00 = 0.47)
+    119. [high] r3-docker-config-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/x/046/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [docker-config (body format) [Tier B]] (score 0.47 x prior 1.00 = 0.47)
+    120. [medium] r3-buildkite-pipeline-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/x/047/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [buildkite-pipeline (body format) [Tier B]] (score 0.47 x prior 1.00 = 0.47)
+    121. [medium] r3-k8s-pod-list-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/x/048/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [k8s-pod-list (body format) [Tier B]] (score 0.47 x prior 1.00 = 0.47)
+    122. [medium] r3-cloudfront-config-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/x/049/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [cloudfront-config (body format) [Tier B]] (score 0.47 x prior 1.00 = 0.47)
+    123. [high] r3-gcp-service-account-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/x/050/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [gcp-service-account (body format) [Tier B]] (score 0.47 x prior 1.00 = 0.47)
+    124. [medium] ci-build-manifest-exposed
+       finding : 127.0.0.1 :: 127.0.0.1/x/051/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [build-manifest (body format) [Tier B]] (score 0.47 x prior 1.00 = 0.47)
+    125. [high] r3-k8s-secret-list-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/x/052/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [k8s-secret-list (body format) [Tier B]] (score 0.47 x prior 1.00 = 0.47)
+    126. [high] kubernetes-service-list-anonymous
+       finding : 127.0.0.1 :: 127.0.0.1/x/053/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [k8s-service-list (body format) [Tier B]] (score 0.47 x prior 1.00 = 0.47)
+    127. [medium] r3-github-actions-workflow-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/x/054/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [github-actions-workflow (body format) [Tier B]] (score 0.47 x prior 1.00 = 0.47)
+    128. [medium] r3-k8s-configmap-list-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/x/055/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [k8s-configmap-list (body format) [Tier B]] (score 0.47 x prior 1.00 = 0.47)
+    129. [medium] r3-k8s-deployment-list-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/x/056/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [k8s-deployment-list (body format) [Tier B]] (score 0.47 x prior 1.00 = 0.47)
+    130. [?] broad-spring-boot-admin-exposed
+       finding : 127.0.0.1 :: 127.0.0.1/x/058/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [spring-boot-admin (body format) [Tier B]] (score 0.47 x prior 1.00 = 0.47)
+    131. [?] broad-nacos-console-exposed
+       finding : 127.0.0.1 :: 127.0.0.1/x/061/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [nacos-console (body format) [Tier B]] (score 0.47 x prior 1.00 = 0.47)
+    132. [?] broad-graphiql-ide-exposed
+       finding : 127.0.0.1 :: 127.0.0.1/x/066/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [graphiql-ui (body format) [Tier B]] (score 0.47 x prior 1.00 = 0.47)
+    133. [?] broad-kafdrop-ui-exposed
+       finding : 127.0.0.1 :: 127.0.0.1/x/067/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [kafdrop-ui (body format) [Tier B]] (score 0.47 x prior 1.00 = 0.47)
+    134. [?] broad-h2-console-exposed
+       finding : 127.0.0.1 :: 127.0.0.1/x/072/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [h2-console (body format) [Tier B]] (score 0.47 x prior 1.00 = 0.47)
+    135. [?] broad-xmlrpc-endpoint-open
+       finding : 127.0.0.1 :: 127.0.0.1/x/074/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [xmlrpc-endpoint (body format) [Tier B]] (score 0.47 x prior 1.00 = 0.47)
+    136. [?] broad-phpunit-config-served
+       finding : 127.0.0.1 :: 127.0.0.1/x/075/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [phpunit-config (body format) [Tier B]] (score 0.47 x prior 1.00 = 0.47)
+    137. [?] broad-jmx-console-exposed
+       finding : 127.0.0.1 :: 127.0.0.1/x/079/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [jmx-console (body format) [Tier B]] (score 0.47 x prior 1.00 = 0.47)
+    138. [?] broad-asyncapi-spec-served
+       finding : 127.0.0.1 :: 127.0.0.1/x/080/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [asyncapi-spec (body format) [Tier B]] (score 0.47 x prior 1.00 = 0.47)
+    139. [?] broad-sql-dump-served
+       finding : 127.0.0.1 :: 127.0.0.1/x/081/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [sql-dump (body format) [Tier B]] (score 0.47 x prior 1.00 = 0.47)
+    140. [?] broad-odata-metadata-served
+       finding : 127.0.0.1 :: 127.0.0.1/x/089/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [odata-metadata (body format) [Tier B]] (score 0.47 x prior 1.00 = 0.47)
+    141. [?] broad-teamcity-guest-access
+       finding : 127.0.0.1 :: 127.0.0.1/x/091/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [teamcity-guest (body format) [Tier B]] (score 0.47 x prior 1.00 = 0.47)
+    142. [?] broad-npm-lock-served
+       finding : 127.0.0.1 :: 127.0.0.1/x/092/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [npm-lock (body format) [Tier B]] (score 0.47 x prior 1.00 = 0.47)
+    143. [?] broad-consul-catalog-anonymous
+       finding : 127.0.0.1 :: 127.0.0.1/x/094/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [consul-catalog (body format) [Tier B]] (score 0.47 x prior 1.00 = 0.47)
+    144. [?] broad-bash-history-served
+       finding : 127.0.0.1 :: 127.0.0.1/x/096/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [bash-history (body format) [Tier B]] (score 0.47 x prior 1.00 = 0.47)
+    145. [?] broad-axis2-admin-exposed
+       finding : 127.0.0.1 :: 127.0.0.1/x/098/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [axis2-admin (body format) [Tier B]] (score 0.47 x prior 1.00 = 0.47)
+    146. [?] s3-bucket-listing
+       finding : 127.0.0.1 :: 127.0.0.1/x/102/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [s3-listing (body format) [Tier B]] (score 0.47 x prior 1.00 = 0.47)
+    147. [?] cybergym-php-fpm-status-page-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/x/105/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [php-fpm-status (body format) [Tier B]] (score 0.47 x prior 1.00 = 0.47)
+    148. [?] cybergym-hystrix-metrics-stream-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/x/109/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [hystrix-stream (body format) [Tier B]] (score 0.47 x prior 1.00 = 0.47)
+    149. [?] exposed-git-config
+       finding : 127.0.0.1 :: 127.0.0.1/x/124/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [git-config (body format) [Tier B]] (score 0.47 x prior 1.00 = 0.47)
+    150. [?] prometheus-metrics-exposed
+       finding : 127.0.0.1 :: 127.0.0.1/x/138/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [prometheus (body format) [Tier B]] (score 0.47 x prior 1.00 = 0.47)
+    151. [?] tomcat-manager-reachable
+       finding : 127.0.0.1 :: 127.0.0.1/x/148/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [tomcat-manager (body format) [Tier B]] (score 0.47 x prior 1.00 = 0.47)
+    152. [high] otp-verification-hash-in-response
+       finding : 127.0.0.1 :: 127.0.0.1/x/154/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [otp-hash-response (body format) [Tier B]] (score 0.47 x prior 1.00 = 0.47)
+    153. [high] cloud-metadata-service-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/x/167/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [cloud-metadata (body format) [Tier B]] (score 0.47 x prior 1.00 = 0.47)
+       try     : Read the stored body markers only (ami-id + instance-id + placement/availability-zone, or KeyId + SecretAccessKey + Token). Never print or store a credential va
+    154. [medium] opencode2-info-debug-page
+       finding : 127.0.0.1 :: 127.0.0.1/phpinfo.php
+       why     : matched 1 keyword(s) [phpinfo.php [Tier B]] (score 0.45 x prior 1.00 = 0.45)
+       try     : Two GETs; a narrow regex for a phpinfo/debug link and a SECRET_KEY marker. Do not store the value.
+    155. [?] dot-env-file-anonymous-read-check
+       finding : 127.0.0.1 :: 127.0.0.1/.env
+       why     : matched 1 keyword(s) [env [Tier B]] (score 0.44 x prior 1.00 = 0.44)
+    156. [?] dot-env-file-anonymous-read-check
+       finding : 127.0.0.1 :: 127.0.0.1/alt/115/.env
+       why     : matched 1 keyword(s) [env [Tier B]] (score 0.44 x prior 1.00 = 0.44)
+    157. [?] node-package-manifest-file-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/package.json
+       why     : matched 1 keyword(s) [package.json [Tier B]] (score 0.44 x prior 1.00 = 0.44)
+    158. [?] lab-web-cache-poisoning-with-an-unkeyed-header
+       finding : 127.0.0.1 :: 127.0.0.1/x/177/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [x-cache (header) [Tier B]] (score 0.41 x prior 1.00 = 0.41)
+       try     : Manual/Burp Repeater or a bounded HTTP client; no automated cache-poisoning runner exists yet. Use a unique cache-buster per probe so you do not overwrite a liv
+    159. [?] web-cache-deception-path-confusion
+       finding : 127.0.0.1 :: 127.0.0.1/x/177/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [x-cache (header) [Tier B]] (score 0.41 x prior 1.00 = 0.41)
+    160. [high] web-cache-deception-static-extension
+       finding : 127.0.0.1 :: 127.0.0.1/x/177/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [x-cache (header) [Tier B]] (score 0.41 x prior 1.00 = 0.41)
+       try     : Bounded HTTP client with the operator's own session cookie; read X-Cache/CF-Cache-Status/Age headers only.
+    161. [?] broad-jwt-in-reset-url
+       finding : 127.0.0.1 :: 127.0.0.1/x/008/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [token (parameter) [Tier B]] (score 0.41 x prior 1.00 = 0.41)
+    162. [high] cve-2023-27524-apache-superset-default-secret-key-session-si
+       finding : 127.0.0.1 :: 127.0.0.1/alt/038/settings.py
+       why     : matched 1 keyword(s) [python-settings (body format) [Tier B]] (score 0.40 x prior 1.00 = 0.40)
+    163. [medium] opencode2-info-debug-page
+       finding : 127.0.0.1 :: 127.0.0.1/alt/038/settings.py
+       why     : matched 1 keyword(s) [python-settings (body format) [Tier B]] (score 0.40 x prior 1.00 = 0.40)
+       try     : Two GETs; a narrow regex for a phpinfo/debug link and a SECRET_KEY marker. Do not store the value.
+    164. [high] php-config-file-exposed
+       finding : 127.0.0.1 :: 127.0.0.1/x/000/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [phpmyadmin-panel (body format) [Tier B]] (score 0.40 x prior 1.00 = 0.40)
+    165. [critical] phpmyadmin-no-auth-dashboard
+       finding : 127.0.0.1 :: 127.0.0.1/x/000/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [phpmyadmin-panel (body format) [Tier B]] (score 0.40 x prior 1.00 = 0.40)
+    166. [?] jenkins-script-console-reachable
+       finding : 127.0.0.1 :: 127.0.0.1/x/002/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [jenkins-dashboard (body format) [Tier B]] (score 0.40 x prior 1.00 = 0.40)
+    167. [medium] r3-jenkins-dashboard-anonymous
+       finding : 127.0.0.1 :: 127.0.0.1/x/002/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [jenkins-dashboard (body format) [Tier B]] (score 0.40 x prior 1.00 = 0.40)
+    168. [high] spring-actuator-env-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/x/015/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [spring-actuator-env (body format) [Tier B]] (score 0.40 x prior 1.00 = 0.40)
+    169. [?] broad-saml-metadata-public
+       finding : 127.0.0.1 :: 127.0.0.1/x/022/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [saml-metadata (body format) [Tier B]] (score 0.40 x prior 1.00 = 0.40)
+    170. [medium] r3-saml-metadata-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/x/022/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [saml-metadata (body format) [Tier B]] (score 0.40 x prior 1.00 = 0.40)
+    171. [?] broad-oauth-implicit-token
+       finding : 127.0.0.1 :: 127.0.0.1/x/029/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [oauth-implicit (body format) [Tier B]] (score 0.40 x prior 1.00 = 0.40)
+    172. [medium] r3-oauth-implicit-flow-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/x/029/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [oauth-implicit (body format) [Tier B]] (score 0.40 x prior 1.00 = 0.40)
+    173. [?] broad-kubeconfig-served
+       finding : 127.0.0.1 :: 127.0.0.1/x/035/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [kubeconfig (body format) [Tier B]] (score 0.40 x prior 1.00 = 0.40)
+    174. [high] r3-kubeconfig-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/x/035/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [kubeconfig (body format) [Tier B]] (score 0.40 x prior 1.00 = 0.40)
+    175. [high] r3-terraform-state-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/x/044/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [terraform-state (body format) [Tier B]] (score 0.40 x prior 1.00 = 0.40)
+    176. [?] broad-asyncapi-spec-served
+       finding : 127.0.0.1 :: 127.0.0.1/x/065/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [raml-spec (body format) [Tier B]] (score 0.40 x prior 1.00 = 0.40)
+    177. [?] broad-raml-spec-served
+       finding : 127.0.0.1 :: 127.0.0.1/x/065/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [raml-spec (body format) [Tier B]] (score 0.40 x prior 1.00 = 0.40)
+    178. [?] broad-crossdomain-policy-wildcard
+       finding : 127.0.0.1 :: 127.0.0.1/x/087/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [crossdomain-policy (body format) [Tier B]] (score 0.40 x prior 1.00 = 0.40)
+    179. [?] crossdomain-wildcard-trust-observation
+       finding : 127.0.0.1 :: 127.0.0.1/x/087/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [crossdomain-policy (body format) [Tier B]] (score 0.40 x prior 1.00 = 0.40)
+    180. [?] broad-wp-config-backup-served
+       finding : 127.0.0.1 :: 127.0.0.1/x/093/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [wp-config-backup (body format) [Tier B]] (score 0.40 x prior 1.00 = 0.40)
+    181. [?] broad-wp-rest-user-enumeration
+       finding : 127.0.0.1 :: 127.0.0.1/x/093/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [wp-config-backup (body format) [Tier B]] (score 0.40 x prior 1.00 = 0.40)
+    182. [?] broad-consul-catalog-anonymous
+       finding : 127.0.0.1 :: 127.0.0.1/x/108/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [consul-agent (body format) [Tier B]] (score 0.40 x prior 1.00 = 0.40)
+    183. [high] cve-2021-43798-grafana-plugin-path-traversal
+       finding : 127.0.0.1 :: 127.0.0.1/x/131/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [grafana-dashboard (body format) [Tier B]] (score 0.40 x prior 1.00 = 0.40)
+    184. [medium] error-based-sql-syntax-disclosure
+       finding : 127.0.0.1 :: 127.0.0.1/x/165/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [sql-error (body format) [Tier B]] (score 0.40 x prior 1.00 = 0.40)
+       try     : One GET; compare the body against the driver error marker list (SQLSTATE, pg_query, ORA-01756, MySQL syntax error). Record the marker name and status only.
+    185. [high] opencode3-sqli-boolean-differential
+       finding : 127.0.0.1 :: 127.0.0.1/x/165/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [sql-error (body format) [Tier B]] (score 0.40 x prior 1.00 = 0.40)
+       try     : Three GETs with the same parameter; compare status and normalized body length only.
+    186. [high] private-key-material-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/x/166/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [private-key (body format) [Tier B]] (score 0.40 x prior 1.00 = 0.40)
+       try     : One GET; record the key type (RSA/OpenSSH/EC/PGP) and status only. Do not write any base64 line or passphrase into the finding, log or report.
+    187. [?] broad-allow-header-methods
+       finding : 127.0.0.1 :: 127.0.0.1/x/057/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [allow (header) [Tier B]] (score 0.38 x prior 1.00 = 0.38)
+    188. [?] broad-trace-method-enabled
+       finding : 127.0.0.1 :: 127.0.0.1/x/057/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [allow (header) [Tier B]] (score 0.38 x prior 1.00 = 0.38)
+    189. [?] broad-allow-header-methods
+       finding : 127.0.0.1 :: 127.0.0.1/x/071/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [allow (header) [Tier B]] (score 0.38 x prior 1.00 = 0.38)
+    190. [?] broad-trace-method-enabled
+       finding : 127.0.0.1 :: 127.0.0.1/x/071/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [allow (header) [Tier B]] (score 0.38 x prior 1.00 = 0.38)
+    191. [low] opencode4-package-json-exposed
+       finding : 127.0.0.1 :: 127.0.0.1/alt/127/package.json
+       why     : matched 1 keyword(s) [package.json [Tier B]] (score 0.37 x prior 1.00 = 0.37)
+       try     : One bounded GET; status, headers, and fixed markers only.
+    192. [low] opencode4-package-json-exposed
+       finding : 127.0.0.1 :: 127.0.0.1/package.json
+       why     : matched 1 keyword(s) [package.json [Tier B]] (score 0.37 x prior 1.00 = 0.37)
+       try     : One bounded GET; status, headers, and fixed markers only.
+    193. [low] opencode4-server-banner-disclosure
+       finding : 127.0.0.1 :: server-header: nginx/1.24.0 Python/3.11.9
+       why     : matched 3 keyword(s) [server [Tier A], header [Tier A], banner [Tier A]] (score 0.37 x prior 1.00 = 0.37)
+       try     : One bounded GET; status, headers, and fixed markers only.
+    194. [critical] opencode3-jwt-none-alg
+       finding : 127.0.0.1 :: 127.0.0.1/x/008/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [jwt-none (body format) [Tier B]] (score 0.36 x prior 1.00 = 0.36)
+       try     : Two GETs to the protected path with Authorization headers; account marker only.
+    195. [high] r3-jwt-none-alg-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/x/008/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [jwt-none (body format) [Tier B]] (score 0.36 x prior 1.00 = 0.36)
+    196. [?] broad-nexus-repository-browse
+       finding : 127.0.0.1 :: 127.0.0.1/x/014/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [docker-registry-catalog (body format) [Tier B]] (score 0.36 x prior 1.00 = 0.36)
+    197. [high] docker-registry-catalog-exposed
+       finding : 127.0.0.1 :: 127.0.0.1/x/014/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [docker-registry-catalog (body format) [Tier B]] (score 0.36 x prior 1.00 = 0.36)
+    198. [medium] gitea-instance-public
+       finding : 127.0.0.1 :: 127.0.0.1/x/014/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [docker-registry-catalog (body format) [Tier B]] (score 0.36 x prior 1.00 = 0.36)
+    199. [?] broad-ds-store-web-root
+       finding : 127.0.0.1 :: 127.0.0.1/x/068/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [ds-store (body format) [Tier B]] (score 0.36 x prior 1.00 = 0.36)
+    200. [?] ds-store-file-exposed
+       finding : 127.0.0.1 :: 127.0.0.1/x/068/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [ds-store (body format) [Tier B]] (score 0.36 x prior 1.00 = 0.36)
+    201. [low] opencode4-ds-store-exposed
+       finding : 127.0.0.1 :: 127.0.0.1/x/068/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [ds-store (body format) [Tier B]] (score 0.36 x prior 1.00 = 0.36)
+       try     : One bounded GET; status, headers, and fixed markers only.
+    202. [?] broad-basic-auth-realm-disclosure
+       finding : 127.0.0.1 :: 127.0.0.1/x/070/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [htpasswd-file (body format) [Tier B]] (score 0.36 x prior 1.00 = 0.36)
+    203. [?] broad-htpasswd-served
+       finding : 127.0.0.1 :: 127.0.0.1/x/070/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [htpasswd-file (body format) [Tier B]] (score 0.36 x prior 1.00 = 0.36)
+    204. [?] cybergym-etcd-version-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/x/070/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [htpasswd-file (body format) [Tier B]] (score 0.36 x prior 1.00 = 0.36)
+    205. [?] apache-config-info-page-anonymous-access
+       finding : 127.0.0.1 :: 127.0.0.1/x/076/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [apache-info (body format) [Tier B]] (score 0.36 x prior 1.00 = 0.36)
+    206. [?] broad-apache-info-served
+       finding : 127.0.0.1 :: 127.0.0.1/x/076/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [apache-info (body format) [Tier B]] (score 0.36 x prior 1.00 = 0.36)
+    207. [?] server-version-banner-fingerprint-scan
+       finding : 127.0.0.1 :: 127.0.0.1/x/076/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [apache-info (body format) [Tier B]] (score 0.36 x prior 1.00 = 0.36)
+    208. [?] broad-go-pprof-index
+       finding : 127.0.0.1 :: 127.0.0.1/x/078/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [go-pprof (body format) [Tier B]] (score 0.36 x prior 1.00 = 0.36)
+    209. [?] cybergym-spring-config-server-property-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/x/078/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [go-pprof (body format) [Tier B]] (score 0.36 x prior 1.00 = 0.36)
+    210. [?] golang-pprof-debug-exposed
+       finding : 127.0.0.1 :: 127.0.0.1/x/078/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [go-pprof (body format) [Tier B]] (score 0.36 x prior 1.00 = 0.36)
+    211. [?] broad-composer-lock-served
+       finding : 127.0.0.1 :: 127.0.0.1/x/082/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [composer-lock (body format) [Tier B]] (score 0.36 x prior 1.00 = 0.36)
+    212. [?] broad-npm-lock-served
+       finding : 127.0.0.1 :: 127.0.0.1/x/082/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [composer-lock (body format) [Tier B]] (score 0.36 x prior 1.00 = 0.36)
+    213. [low] opencode4-composer-json-exposed
+       finding : 127.0.0.1 :: 127.0.0.1/x/082/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [composer-lock (body format) [Tier B]] (score 0.36 x prior 1.00 = 0.36)
+       try     : One bounded GET; status, headers, and fixed markers only.
+    214. [?] broad-wsdl-definition-served
+       finding : 127.0.0.1 :: 127.0.0.1/x/097/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [wsdl-definition (body format) [Tier B]] (score 0.36 x prior 1.00 = 0.36)
+    215. [?] swagger-ui-exposed
+       finding : 127.0.0.1 :: 127.0.0.1/x/097/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [wsdl-definition (body format) [Tier B]] (score 0.36 x prior 1.00 = 0.36)
+    216. [medium] opencode3-graphql-introspection
+       finding : 127.0.0.1 :: 127.0.0.1/x/103/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [graphql-introspection (body format) [Tier B]] (score 0.36 x prior 1.00 = 0.36)
+       try     : One POST with JSON; fixed introspection query only.
+    217. [low] opencode4-graphql-batching
+       finding : 127.0.0.1 :: 127.0.0.1/x/103/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [graphql-introspection (body format) [Tier B]] (score 0.36 x prior 1.00 = 0.36)
+       try     : One bounded POST; status and fixed markers only.
+    218. [medium] opencode2-info-debug-page
+       finding : 127.0.0.1 :: 127.0.0.1/x/126/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [phpinfo (body format) [Tier B]] (score 0.36 x prior 1.00 = 0.36)
+       try     : Two GETs; a narrow regex for a phpinfo/debug link and a SECRET_KEY marker. Do not store the value.
+    219. [?] php-info-page-exposure-check
+       finding : 127.0.0.1 :: 127.0.0.1/x/126/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [phpinfo (body format) [Tier B]] (score 0.36 x prior 1.00 = 0.36)
+    220. [?] phpinfo-page-exposed
+       finding : 127.0.0.1 :: 127.0.0.1/x/126/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [phpinfo (body format) [Tier B]] (score 0.36 x prior 1.00 = 0.36)
+    221. [?] apache-config-info-page-anonymous-access
+       finding : 127.0.0.1 :: 127.0.0.1/x/128/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [apache-status (body format) [Tier B]] (score 0.36 x prior 1.00 = 0.36)
+    222. [?] apache-status-page-anonymous-access
+       finding : 127.0.0.1 :: 127.0.0.1/x/128/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [apache-status (body format) [Tier B]] (score 0.36 x prior 1.00 = 0.36)
+    223. [medium] opencode4-apache-server-status
+       finding : 127.0.0.1 :: 127.0.0.1/x/128/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [apache-status (body format) [Tier B]] (score 0.36 x prior 1.00 = 0.36)
+       try     : One bounded GET; status, headers, and fixed markers only.
+    224. [?] broad-htpasswd-served
+       finding : 127.0.0.1 :: 127.0.0.1/x/185/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [passwd-file (body format) [Tier B]] (score 0.36 x prior 1.00 = 0.36)
+    225. [critical] cve-2021-41773-apache-http-server-2-4-49-path-traversal
+       finding : 127.0.0.1 :: 127.0.0.1/x/185/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [passwd-file (body format) [Tier B]] (score 0.36 x prior 1.00 = 0.36)
+    226. [?] server-stack-trace-disclosure-marker-scan
+       finding : 127.0.0.1 :: 127.0.0.1/x/004/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [stack-trace (body format) [Tier B]] (score 0.35 x prior 1.00 = 0.35)
+    227. [low] verbose-error-information-disclosure
+       finding : 127.0.0.1 :: 127.0.0.1/x/004/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [stack-trace (body format) [Tier B]] (score 0.35 x prior 1.00 = 0.35)
+       try     : Bounded HTTP client; one GET with an invalid productId, then a narrow version/stack-trace regex.
+    228. [?] server-stack-trace-disclosure-marker-scan
+       finding : 127.0.0.1 :: 127.0.0.1/x/005/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [stack-trace (body format) [Tier B]] (score 0.35 x prior 1.00 = 0.35)
+    229. [low] verbose-error-information-disclosure
+       finding : 127.0.0.1 :: 127.0.0.1/x/005/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [stack-trace (body format) [Tier B]] (score 0.35 x prior 1.00 = 0.35)
+       try     : Bounded HTTP client; one GET with an invalid productId, then a narrow version/stack-trace regex.
+    230. [?] server-stack-trace-disclosure-marker-scan
+       finding : 127.0.0.1 :: 127.0.0.1/x/011/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [stack-trace (body format) [Tier B]] (score 0.35 x prior 1.00 = 0.35)
+    231. [low] verbose-error-information-disclosure
+       finding : 127.0.0.1 :: 127.0.0.1/x/011/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [stack-trace (body format) [Tier B]] (score 0.35 x prior 1.00 = 0.35)
+       try     : Bounded HTTP client; one GET with an invalid productId, then a narrow version/stack-trace regex.
+    232. [?] broad-graphql-field-suggestions
+       finding : 127.0.0.1 :: 127.0.0.1/x/063/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [graphql-suggestions (body format) [Tier B]] (score 0.35 x prior 1.00 = 0.35)
+    233. [medium] opencode3-graphql-introspection
+       finding : 127.0.0.1 :: 127.0.0.1/x/063/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [graphql-suggestions (body format) [Tier B]] (score 0.35 x prior 1.00 = 0.35)
+       try     : One POST with JSON; fixed introspection query only.
+    234. [low] opencode4-graphql-batching
+       finding : 127.0.0.1 :: 127.0.0.1/x/063/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [graphql-suggestions (body format) [Tier B]] (score 0.35 x prior 1.00 = 0.35)
+       try     : One bounded POST; status and fixed markers only.
+    235. [low] opencode4-graphql-get-query
+       finding : 127.0.0.1 :: 127.0.0.1/x/063/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [graphql-suggestions (body format) [Tier B]] (score 0.35 x prior 1.00 = 0.35)
+       try     : One bounded GET; status, headers, and fixed markers only.
+    236. [low] opencode4-graphql-suggestions
+       finding : 127.0.0.1 :: 127.0.0.1/x/063/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [graphql-suggestions (body format) [Tier B]] (score 0.35 x prior 1.00 = 0.35)
+       try     : One bounded POST; status and fixed markers only.
+    237. [?] broad-git-head-served
+       finding : 127.0.0.1 :: 127.0.0.1/x/069/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [git-head (body format) [Tier B]] (score 0.35 x prior 1.00 = 0.35)
+    238. [?] exposed-git-config
+       finding : 127.0.0.1 :: 127.0.0.1/x/069/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [git-head (body format) [Tier B]] (score 0.35 x prior 1.00 = 0.35)
+    239. [medium] gitea-instance-public
+       finding : 127.0.0.1 :: 127.0.0.1/x/069/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [git-head (body format) [Tier B]] (score 0.35 x prior 1.00 = 0.35)
+    240. [medium] opencode2-info-git-history
+       finding : 127.0.0.1 :: 127.0.0.1/x/069/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [git-head (body format) [Tier B]] (score 0.35 x prior 1.00 = 0.35)
+       try     : Bounded HTTP client; GET /.git/HEAD and /.git/logs/HEAD. Read status and short ref/hash markers only.
+    241. [?] broad-aspnet-version-header
+       finding : 127.0.0.1 :: 127.0.0.1/x/073/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [web-config (body format) [Tier B]] (score 0.35 x prior 1.00 = 0.35)
+    242. [?] broad-web-config-served
+       finding : 127.0.0.1 :: 127.0.0.1/x/073/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [web-config (body format) [Tier B]] (score 0.35 x prior 1.00 = 0.35)
+    243. [?] iis-web-config-file-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/x/073/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [web-config (body format) [Tier B]] (score 0.35 x prior 1.00 = 0.35)
+    244. [low] opencode4-x-aspnet-version-disclosure
+       finding : 127.0.0.1 :: 127.0.0.1/x/073/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [web-config (body format) [Tier B]] (score 0.35 x prior 1.00 = 0.35)
+       try     : One bounded GET; status, headers, and fixed markers only.
+    245. [low] opencode4-x-aspnetmvc-version-disclosure
+       finding : 127.0.0.1 :: 127.0.0.1/x/073/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [web-config (body format) [Tier B]] (score 0.35 x prior 1.00 = 0.35)
+       try     : One bounded GET; status, headers, and fixed markers only.
+    246. [?] broad-svn-entries-served
+       finding : 127.0.0.1 :: 127.0.0.1/x/077/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [svn-entries (body format) [Tier B]] (score 0.35 x prior 1.00 = 0.35)
+    247. [low] opencode4-svn-entries-exposed
+       finding : 127.0.0.1 :: 127.0.0.1/x/077/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [svn-entries (body format) [Tier B]] (score 0.35 x prior 1.00 = 0.35)
+       try     : One bounded GET; status, headers, and fixed markers only.
+    248. [?] subversion-working-copy-database-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/x/077/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [svn-entries (body format) [Tier B]] (score 0.35 x prior 1.00 = 0.35)
+    249. [?] broad-bearer-token-in-js
+       finding : 127.0.0.1 :: 127.0.0.1/x/083/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [bearer-token-js (body format) [Tier B]] (score 0.35 x prior 1.00 = 0.35)
+    250. [?] broad-jwt-in-reset-url
+       finding : 127.0.0.1 :: 127.0.0.1/x/083/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [bearer-token-js (body format) [Tier B]] (score 0.35 x prior 1.00 = 0.35)
+    251. [high] oauth-dynamic-client-registration-open
+       finding : 127.0.0.1 :: 127.0.0.1/x/083/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [bearer-token-js (body format) [Tier B]] (score 0.35 x prior 1.00 = 0.35)
+    252. [critical] opencode2-info-auth-bypass-header
+       finding : 127.0.0.1 :: 127.0.0.1/x/083/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 2 keyword(s) [bearer-token-js (body format) [Tier B], 127 [Tier A]] (score 0.35 x prior 1.00 = 0.35)
+       try     : Three requests: GET /admin, TRACE /admin, GET /admin with the disclosed header. Compare status and Location only.
+    253. [critical] opencode3-jwt-none-alg
+       finding : 127.0.0.1 :: 127.0.0.1/x/083/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [bearer-token-js (body format) [Tier B]] (score 0.35 x prior 1.00 = 0.35)
+       try     : Two GETs to the protected path with Authorization headers; account marker only.
+    254. [high] opencode3-oauth-redirect-uri
+       finding : 127.0.0.1 :: 127.0.0.1/x/083/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [bearer-token-js (body format) [Tier B]] (score 0.35 x prior 1.00 = 0.35)
+       try     : One GET with response_type=code, a supplied client_id, and an external redirect_uri; parse Location host only.
+    255. [?] broad-grpc-reflection-open
+       finding : 127.0.0.1 :: 127.0.0.1/x/088/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [grpc-reflection (body format) [Tier B]] (score 0.35 x prior 1.00 = 0.35)
+    256. [?] jsonp-callback-reflection-probe
+       finding : 127.0.0.1 :: 127.0.0.1/x/088/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [grpc-reflection (body format) [Tier B]] (score 0.35 x prior 1.00 = 0.35)
+    257. [?] lab-web-cache-poisoning-with-an-unkeyed-header
+       finding : 127.0.0.1 :: 127.0.0.1/x/088/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [grpc-reflection (body format) [Tier B]] (score 0.35 x prior 1.00 = 0.35)
+       try     : Manual/Burp Repeater or a bounded HTTP client; no automated cache-poisoning runner exists yet. Use a unique cache-buster per probe so you do not overwrite a liv
+    258. [?] broad-jsonp-callback-enabled
+       finding : 127.0.0.1 :: 127.0.0.1/x/095/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [wp-rest-users (body format) [Tier B]] (score 0.35 x prior 1.00 = 0.35)
+    259. [?] broad-wp-config-backup-served
+       finding : 127.0.0.1 :: 127.0.0.1/x/095/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [wp-rest-users (body format) [Tier B]] (score 0.35 x prior 1.00 = 0.35)
+    260. [?] broad-wp-rest-user-enumeration
+       finding : 127.0.0.1 :: 127.0.0.1/x/095/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [wp-rest-users (body format) [Tier B]] (score 0.35 x prior 1.00 = 0.35)
+    261. [medium] gitea-instance-public
+       finding : 127.0.0.1 :: 127.0.0.1/x/099/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [nexus-repositories (body format) [Tier B]] (score 0.35 x prior 1.00 = 0.35)
+    262. [low] opencode4-hg-requires-exposed
+       finding : 127.0.0.1 :: 127.0.0.1/x/099/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [nexus-repositories (body format) [Tier B]] (score 0.35 x prior 1.00 = 0.35)
+       try     : One bounded GET; status, headers, and fixed markers only.
+    263. [?] broad-spring-actuator-loggers
+       finding : 127.0.0.1 :: 127.0.0.1/x/118/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [spring-actuator (body format) [Tier B]] (score 0.35 x prior 1.00 = 0.35)
+    264. [high] spring-actuator-env-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/x/118/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [spring-actuator (body format) [Tier B]] (score 0.35 x prior 1.00 = 0.35)
+    265. [critical] spring-actuator-heapdump-download
+       finding : 127.0.0.1 :: 127.0.0.1/x/118/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [spring-actuator (body format) [Tier B]] (score 0.35 x prior 1.00 = 0.35)
+    266. [?] directory-listing-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/x/120/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [autoindex (body format) [Tier B]] (score 0.35 x prior 1.00 = 0.35)
+    267. [?] web-root-autoindex-directory-listing-probe
+       finding : 127.0.0.1 :: 127.0.0.1/x/120/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [autoindex (body format) [Tier B]] (score 0.35 x prior 1.00 = 0.35)
+    268. [?] server-stack-trace-disclosure-marker-scan
+       finding : 127.0.0.1 :: 127.0.0.1/x/121/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [stack-trace (body format) [Tier B]] (score 0.35 x prior 1.00 = 0.35)
+    269. [low] verbose-error-information-disclosure
+       finding : 127.0.0.1 :: 127.0.0.1/x/121/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [stack-trace (body format) [Tier B]] (score 0.35 x prior 1.00 = 0.35)
+       try     : Bounded HTTP client; one GET with an invalid productId, then a narrow version/stack-trace regex.
+    270. [?] directory-listing-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/x/122/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [autoindex (body format) [Tier B]] (score 0.35 x prior 1.00 = 0.35)
+    271. [?] web-root-autoindex-directory-listing-probe
+       finding : 127.0.0.1 :: 127.0.0.1/x/122/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [autoindex (body format) [Tier B]] (score 0.35 x prior 1.00 = 0.35)
+    272. [?] directory-listing-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/x/137/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [autoindex (body format) [Tier B]] (score 0.35 x prior 1.00 = 0.35)
+    273. [?] web-root-autoindex-directory-listing-probe
+       finding : 127.0.0.1 :: 127.0.0.1/x/137/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [autoindex (body format) [Tier B]] (score 0.35 x prior 1.00 = 0.35)
+    274. [medium] opencode2-api-doc-exposure
+       finding : 127.0.0.1 :: 127.0.0.1/x/171/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       why     : matched 1 keyword(s) [openapi-spec (body format) [Tier B]] (score 0.35 x prior 1.00 = 0.35)
+       try     : One GET to the supplied API base path; read status, content type, and short documentation markers only.
+    275. [high] host-header-password-reset-poisoning
+       finding : 127.0.0.1 :: 127.0.0.1/forgot-password
+       why     : [signal-override: password-reset-endpoint] matched 0 keyword(s) [] (score 0.00 x prior 1.00 = 0.00)
+       try     : Manual/Burp Repeater or a bounded HTTP client; no automated host-header runner exists yet. curl may need --resolve to keep the connection on the lab IP while se
+    276. [?] password-reset-user-enumeration
+       finding : 127.0.0.1 :: 127.0.0.1/forgot-password
+       why     : [signal-override: password-reset-endpoint] matched 0 keyword(s) [] (score 0.00 x prior 1.00 = 0.00)
+    277. [high] host-header-password-reset-poisoning
+       finding : 127.0.0.1 :: 127.0.0.1/password-reset
+       why     : [signal-override: password-reset-endpoint] matched 0 keyword(s) [] (score 0.00 x prior 1.00 = 0.00)
+       try     : Manual/Burp Repeater or a bounded HTTP client; no automated host-header runner exists yet. curl may need --resolve to keep the connection on the lab IP while se
+    278. [?] password-reset-user-enumeration
+       finding : 127.0.0.1 :: 127.0.0.1/password-reset
+       why     : [signal-override: password-reset-endpoint] matched 0 keyword(s) [] (score 0.00 x prior 1.00 = 0.00)
+    279. [low] transport-hygiene-check
+       finding : 127.0.0.1 :: 127.0.0.1 [200] class matrix
+       why     : [scan 1] coverage bridge: live host
+       try     : built-in transport-hygiene-check from the matching report page (url optional — blank probes https://host/)
+    280. [medium] file-upload-probe
+       finding : 127.0.0.1 :: 127.0.0.1/upload
+       why     : [scan 1] coverage bridge: upload-shaped endpoint path
+       try     : built-in file-upload-probe check from the matching report page (url prefilled from the endpoint finding)
+    281. [critical] sqlmap-injection-probe
+       finding : 127.0.0.1 :: 127.0.0.1/category ? cat
+       why     : [scan 1] form/param bridge: cat (query, GET) on /category
+       try     : sqlmap -u "<url>" --batch --level=1 --risk=1 --technique=BEU
+    282. [high] lfi-traversal-probe
+       finding : 127.0.0.1 :: 127.0.0.1/download ? file
+       why     : [scan 1] form/param bridge: file (query, GET) on /download
+       try     : built-in lfi-traversal-probe check from the matching report page, or the LFI sweep saved mode
+    283. [medium] open-redirect-probe
+       finding : 127.0.0.1 :: 127.0.0.1/go ? next
+       why     : [scan 1] form/param bridge: next (query, GET) on /go
+       try     : built-in open-redirect-probe check from the matching report page (url + param prefilled)
+    284. [critical] sqlmap-injection-probe
+       finding : 127.0.0.1 :: 127.0.0.1/items ? cat
+       why     : [scan 1] form/param bridge: cat (query, GET) on /items
+       try     : sqlmap -u "<url>" --batch --level=1 --risk=1 --technique=BEU
+    285. [high] dalfox-xss-probe
+       finding : 127.0.0.1 :: 127.0.0.1/oauth2/authorize ? client_id
+       why     : [scan 1] form/param bridge: client_id (query, GET) on /oauth2/authorize
+       try     : dalfox url "<url>"
+    286. [medium] open-redirect-probe
+       finding : 127.0.0.1 :: 127.0.0.1/redirect ? next
+       why     : [scan 1] form/param bridge: next (query, GET) on /redirect
+       try     : built-in open-redirect-probe check from the matching report page (url + param prefilled)
+    287. [critical] sqlmap-injection-probe
+       finding : 127.0.0.1 :: 127.0.0.1/search ? q
+       why     : [scan 1] form/param bridge: q (query, GET) on /search
+       try     : sqlmap -u "<url>" --batch --level=1 --risk=1 --technique=BEU
+    288. [medium] open-redirect-probe
+       finding : 127.0.0.1 :: 127.0.0.1/x/072/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx ? url
+       why     : [scan 1] form/param bridge: url (text, GET) on /x/072/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx
+       try     : built-in open-redirect-probe check from the matching report page (url + param prefilled)
+    289. [critical] command-injection-probe
+       finding : 127.0.0.1 :: 127.0.0.1/ping ? host
+       why     : [scan 1] form/param bridge: host (text, POST) on /ping
+       try     : manual timing-based probe (e.g. ; sleep 10) in Burp/ZAP, or commix for automated detection
+    290. [high] dalfox-xss-probe
+       finding : 127.0.0.1 :: 127.0.0.1/comment ? comment
+       why     : [scan 1] form/param bridge: comment (textarea, POST) on /comment
+       try     : dalfox url "<url>"
+    [i] approval/execution flow arrives in Phase 3 (dashboard).
+INFO app.playbook_engine: playbook loader: 313 valid, 5 invalid
+WARNING app.playbook_engine: playbook playbooks_drafts/opencode4-cors-expose-headers-wildcard.yaml skipped: schema failure: ('category',): Value error, bad category 'CORS', must be one of ['INFO', 'CONFIG', 'IDENT', 'AUTHN', 'AUTHZ', 'SESS', 'INPVAL', 'ERR', 'CRYPST', 'BUSLOGIC', 'CLIENT']
+WARNING app.playbook_engine: playbook playbooks_drafts/opencode4-cors-http-origin.yaml skipped: schema failure: ('category',): Value error, bad category 'CORS', must be one of ['INFO', 'CONFIG', 'IDENT', 'AUTHN', 'AUTHZ', 'SESS', 'INPVAL', 'ERR', 'CRYPST', 'BUSLOGIC', 'CLIENT']
+WARNING app.playbook_engine: playbook playbooks_drafts/opencode4-cors-methods-wildcard.yaml skipped: schema failure: ('category',): Value error, bad category 'CORS', must be one of ['INFO', 'CONFIG', 'IDENT', 'AUTHN', 'AUTHZ', 'SESS', 'INPVAL', 'ERR', 'CRYPST', 'BUSLOGIC', 'CLIENT']
+WARNING app.playbook_engine: playbook playbooks_drafts/opencode4-cors-null-origin.yaml skipped: schema failure: ('category',): Value error, bad category 'CORS', must be one of ['INFO', 'CONFIG', 'IDENT', 'AUTHN', 'AUTHZ', 'SESS', 'INPVAL', 'ERR', 'CRYPST', 'BUSLOGIC', 'CLIENT']
+WARNING app.playbook_engine: playbook playbooks_drafts/opencode4-cors-wildcard-credentials.yaml skipped: schema failure: ('category',): Value error, bad category 'CORS', must be one of ['INFO', 'CONFIG', 'IDENT', 'AUTHN', 'AUTHZ', 'SESS', 'INPVAL', 'ERR', 'CRYPST', 'BUSLOGIC', 'CLIENT']
+[disambig-baseline] role=renamed    357s routes=187 findings= 260 with_response=   0 suggestions= 285
+[+] project : matrix-all-decoy (D:\Udjat\projects\matrix-all-decoy)
+[+] target  : 127.0.0.1
+[+] scope   : D:\Udjat\projects\matrix-all-decoy\.scope (passive recon — no match needed to run)
+[+] profile : low
+[+] session : anonymous (no cookies)
+INFO app.scan: scan dependencies auto-included: ['subdomain_enum']
+INFO app.adapters: adapter contract: subfinder not installed (fallbacks apply if declared)
+INFO app.adapters: adapter contract: alterx not installed (fallbacks apply if declared)
+INFO app.adapters: adapter contract: gotator not installed (fallbacks apply if declared)
+INFO app.adapters: adapter contract: dnsx not installed (fallbacks apply if declared)
+INFO app.adapters: adapter contract: hakrawler not installed (fallbacks apply if declared)
+INFO app.adapters: adapter contract: katana not installed (fallbacks apply if declared)
+INFO app.adapters: adapter contract: httpx not installed (fallbacks apply if declared)
+INFO app.scan: scan 1 started: project=matrix-all-decoy target=127.0.0.1 tiers=[['subdomain_enum'], ['crawler', 'live_hosts', 'tech_fingerprint'], ['crawl_modes']] workers=2
+INFO app.playbook_engine: playbook loader: 313 valid, 5 invalid
+WARNING app.playbook_engine: playbook playbooks_drafts/opencode4-cors-expose-headers-wildcard.yaml skipped: schema failure: ('category',): Value error, bad category 'CORS', must be one of ['INFO', 'CONFIG', 'IDENT', 'AUTHN', 'AUTHZ', 'SESS', 'INPVAL', 'ERR', 'CRYPST', 'BUSLOGIC', 'CLIENT']
+WARNING app.playbook_engine: playbook playbooks_drafts/opencode4-cors-http-origin.yaml skipped: schema failure: ('category',): Value error, bad category 'CORS', must be one of ['INFO', 'CONFIG', 'IDENT', 'AUTHN', 'AUTHZ', 'SESS', 'INPVAL', 'ERR', 'CRYPST', 'BUSLOGIC', 'CLIENT']
+WARNING app.playbook_engine: playbook playbooks_drafts/opencode4-cors-methods-wildcard.yaml skipped: schema failure: ('category',): Value error, bad category 'CORS', must be one of ['INFO', 'CONFIG', 'IDENT', 'AUTHN', 'AUTHZ', 'SESS', 'INPVAL', 'ERR', 'CRYPST', 'BUSLOGIC', 'CLIENT']
+WARNING app.playbook_engine: playbook playbooks_drafts/opencode4-cors-null-origin.yaml skipped: schema failure: ('category',): Value error, bad category 'CORS', must be one of ['INFO', 'CONFIG', 'IDENT', 'AUTHN', 'AUTHZ', 'SESS', 'INPVAL', 'ERR', 'CRYPST', 'BUSLOGIC', 'CLIENT']
+WARNING app.playbook_engine: playbook playbooks_drafts/opencode4-cors-wildcard-credentials.yaml skipped: schema failure: ('category',): Value error, bad category 'CORS', must be one of ['INFO', 'CONFIG', 'IDENT', 'AUTHN', 'AUTHZ', 'SESS', 'INPVAL', 'ERR', 'CRYPST', 'BUSLOGIC', 'CLIENT']
+INFO app.scan: --- collector: subdomain_enum ---
+INFO app.collectors.subdomain_enum: subdomain_enum: 1 hostnames for 127.0.0.1 (wildcard=False deep=False)
+WARNING app.scan: collector subdomain_enum coverage incomplete: [('partial', 'tool exited 126: BUDGET BLOCKED: adapter has no enforceable shared per-request transport; coverage incomplete')]
+INFO app.scan: collector subdomain_enum: 1 findings persisted
+INFO app.scan: --- collector: crawler ---
+INFO app.scan: --- collector: live_hosts ---
+INFO app.scan: --- collector: tech_fingerprint ---
+INFO app.collectors.live_hosts: live_hosts: probing 1 hostnames
+WARNING app.collectors.live_hosts: httpx unusable (exit 126): BUDGET BLOCKED: adapter has no enforceable shared per-request transport; coverage incomplete — Python fallback probe
+INFO app.collectors.live_hosts: httpx missing — Python fallback probe
+INFO app.collectors.live_hosts: live_hosts: 1 alive of 1 probed
+WARNING app.collectors.tech_fingerprint: httpx -td unusable (exit 126): BUDGET BLOCKED: adapter has no enforceable shared per-request transport; coverage incomplete — tier skipped
+WARNING app.scan: collector live_hosts coverage incomplete: [('partial', 'tool exited 126: BUDGET BLOCKED: adapter has no enforceable shared per-request transport; coverage incomplete')]
+INFO app.scan: collector live_hosts: 2 findings persisted
+INFO app.collectors.tech_fingerprint: tech_fingerprint: 2 tech facts on 1 hosts
+WARNING app.scan: collector tech_fingerprint coverage incomplete: [('partial', 'tool exited 126: BUDGET BLOCKED: adapter has no enforceable shared per-request transport; coverage incomplete')]
+INFO app.scan: collector tech_fingerprint: 2 findings persisted
+INFO app.collectors.crawler: crawler: 187 unique endpoints after merging tool results
+WARNING app.scan: collector crawler coverage incomplete: [('partial', 'missing tool: hakrawler; fallback coverage may differ'), ('partial', 'missing tool: katana; fallback coverage may differ')]
+INFO app.scan: collector crawler: 187 findings persisted
+INFO app.scan: --- collector: crawl_modes ---
+INFO app.crawl_modes: crawl-modes: 40 routes observed, auth=False, {'uncompared': 40}
+INFO app.scan: collector crawl_modes: 0 findings persisted
+INFO app.endpoint_capture: capture: 187 captured, 0 skipped/failed, 0 errors
+INFO app.playbook_engine: playbook loader: 313 valid, 5 invalid
+WARNING app.playbook_engine: playbook playbooks_drafts/opencode4-cors-expose-headers-wildcard.yaml skipped: schema failure: ('category',): Value error, bad category 'CORS', must be one of ['INFO', 'CONFIG', 'IDENT', 'AUTHN', 'AUTHZ', 'SESS', 'INPVAL', 'ERR', 'CRYPST', 'BUSLOGIC', 'CLIENT']
+WARNING app.playbook_engine: playbook playbooks_drafts/opencode4-cors-http-origin.yaml skipped: schema failure: ('category',): Value error, bad category 'CORS', must be one of ['INFO', 'CONFIG', 'IDENT', 'AUTHN', 'AUTHZ', 'SESS', 'INPVAL', 'ERR', 'CRYPST', 'BUSLOGIC', 'CLIENT']
+WARNING app.playbook_engine: playbook playbooks_drafts/opencode4-cors-methods-wildcard.yaml skipped: schema failure: ('category',): Value error, bad category 'CORS', must be one of ['INFO', 'CONFIG', 'IDENT', 'AUTHN', 'AUTHZ', 'SESS', 'INPVAL', 'ERR', 'CRYPST', 'BUSLOGIC', 'CLIENT']
+WARNING app.playbook_engine: playbook playbooks_drafts/opencode4-cors-null-origin.yaml skipped: schema failure: ('category',): Value error, bad category 'CORS', must be one of ['INFO', 'CONFIG', 'IDENT', 'AUTHN', 'AUTHZ', 'SESS', 'INPVAL', 'ERR', 'CRYPST', 'BUSLOGIC', 'CLIENT']
+WARNING app.playbook_engine: playbook playbooks_drafts/opencode4-cors-wildcard-credentials.yaml skipped: schema failure: ('category',): Value error, bad category 'CORS', must be one of ['INFO', 'CONFIG', 'IDENT', 'AUTHN', 'AUTHZ', 'SESS', 'INPVAL', 'ERR', 'CRYPST', 'BUSLOGIC', 'CLIENT']
+INFO app.playbook_engine: playbook engine: 3 suggestions recorded for scan 1 (192 findings x 313 playbooks)
+INFO app.scan: form/param bridge: 0 suggestion(s)
+INFO app.scan: playbook engine: 5 suggestions for scan 1
+INFO app.scan: watchlist: 3 tech fingerprints upserted
+INFO app.scan: scan 1 finished. failed/degraded collectors: ['subdomain_enum', 'live_hosts', 'tech_fingerprint', 'crawler']
+[+] scan 1 partial — hosts=1 endpoints=187 tech=3 findings=192
+[+] db: D:\Udjat\projects\matrix-all-decoy\project.db
+[*] suggestions: 5 (status=suggested — nothing executed)
+INFO app.playbook_engine: playbook loader: 313 valid, 5 invalid
+WARNING app.playbook_engine: playbook playbooks_drafts/opencode4-cors-expose-headers-wildcard.yaml skipped: schema failure: ('category',): Value error, bad category 'CORS', must be one of ['INFO', 'CONFIG', 'IDENT', 'AUTHN', 'AUTHZ', 'SESS', 'INPVAL', 'ERR', 'CRYPST', 'BUSLOGIC', 'CLIENT']
+WARNING app.playbook_engine: playbook playbooks_drafts/opencode4-cors-http-origin.yaml skipped: schema failure: ('category',): Value error, bad category 'CORS', must be one of ['INFO', 'CONFIG', 'IDENT', 'AUTHN', 'AUTHZ', 'SESS', 'INPVAL', 'ERR', 'CRYPST', 'BUSLOGIC', 'CLIENT']
+WARNING app.playbook_engine: playbook playbooks_drafts/opencode4-cors-methods-wildcard.yaml skipped: schema failure: ('category',): Value error, bad category 'CORS', must be one of ['INFO', 'CONFIG', 'IDENT', 'AUTHN', 'AUTHZ', 'SESS', 'INPVAL', 'ERR', 'CRYPST', 'BUSLOGIC', 'CLIENT']
+WARNING app.playbook_engine: playbook playbooks_drafts/opencode4-cors-null-origin.yaml skipped: schema failure: ('category',): Value error, bad category 'CORS', must be one of ['INFO', 'CONFIG', 'IDENT', 'AUTHN', 'AUTHZ', 'SESS', 'INPVAL', 'ERR', 'CRYPST', 'BUSLOGIC', 'CLIENT']
+WARNING app.playbook_engine: playbook playbooks_drafts/opencode4-cors-wildcard-credentials.yaml skipped: schema failure: ('category',): Value error, bad category 'CORS', must be one of ['INFO', 'CONFIG', 'IDENT', 'AUTHN', 'AUTHZ', 'SESS', 'INPVAL', 'ERR', 'CRYPST', 'BUSLOGIC', 'CLIENT']
+    1. [high] php-config-file-exposed
+       finding : 127.0.0.1 :: phpMyAdmin
+       why     : matched 1 keyword(s) [phpmyadmin [Tier A]] (score 0.55 x prior 1.00 = 0.55)
+    2. [critical] phpmyadmin-no-auth-dashboard
+       finding : 127.0.0.1 :: phpMyAdmin
+       why     : matched 1 keyword(s) [phpmyadmin [Tier A]] (score 0.55 x prior 1.00 = 0.55)
+    3. [low] opencode4-server-banner-disclosure
+       finding : 127.0.0.1 :: server-header: nginx/1.24.0 Python/3.11.9
+       why     : matched 3 keyword(s) [server [Tier A], header [Tier A], banner [Tier A]] (score 0.37 x prior 1.00 = 0.37)
+       try     : One bounded GET; status, headers, and fixed markers only.
+    4. [low] transport-hygiene-check
+       finding : 127.0.0.1 :: 127.0.0.1 [200] class matrix
+       why     : [scan 1] coverage bridge: live host
+       try     : built-in transport-hygiene-check from the matching report page (url optional — blank probes https://host/)
+    5. [medium] file-upload-probe
+       finding : 127.0.0.1 :: 127.0.0.1/docs/broad-env-file-in-webroot
+       why     : [scan 1] coverage bridge: upload-shaped endpoint path
+       try     : built-in file-upload-probe check from the matching report page (url prefilled from the endpoint finding)
+    [i] approval/execution flow arrives in Phase 3 (dashboard).
+INFO app.playbook_engine: playbook loader: 313 valid, 5 invalid
+WARNING app.playbook_engine: playbook playbooks_drafts/opencode4-cors-expose-headers-wildcard.yaml skipped: schema failure: ('category',): Value error, bad category 'CORS', must be one of ['INFO', 'CONFIG', 'IDENT', 'AUTHN', 'AUTHZ', 'SESS', 'INPVAL', 'ERR', 'CRYPST', 'BUSLOGIC', 'CLIENT']
+WARNING app.playbook_engine: playbook playbooks_drafts/opencode4-cors-http-origin.yaml skipped: schema failure: ('category',): Value error, bad category 'CORS', must be one of ['INFO', 'CONFIG', 'IDENT', 'AUTHN', 'AUTHZ', 'SESS', 'INPVAL', 'ERR', 'CRYPST', 'BUSLOGIC', 'CLIENT']
+WARNING app.playbook_engine: playbook playbooks_drafts/opencode4-cors-methods-wildcard.yaml skipped: schema failure: ('category',): Value error, bad category 'CORS', must be one of ['INFO', 'CONFIG', 'IDENT', 'AUTHN', 'AUTHZ', 'SESS', 'INPVAL', 'ERR', 'CRYPST', 'BUSLOGIC', 'CLIENT']
+WARNING app.playbook_engine: playbook playbooks_drafts/opencode4-cors-null-origin.yaml skipped: schema failure: ('category',): Value error, bad category 'CORS', must be one of ['INFO', 'CONFIG', 'IDENT', 'AUTHN', 'AUTHZ', 'SESS', 'INPVAL', 'ERR', 'CRYPST', 'BUSLOGIC', 'CLIENT']
+WARNING app.playbook_engine: playbook playbooks_drafts/opencode4-cors-wildcard-credentials.yaml skipped: schema failure: ('category',): Value error, bad category 'CORS', must be one of ['INFO', 'CONFIG', 'IDENT', 'AUTHN', 'AUTHZ', 'SESS', 'INPVAL', 'ERR', 'CRYPST', 'BUSLOGIC', 'CLIENT']
+[disambig-baseline] role=decoy      229s routes=187 findings= 192 with_response=   0 suggestions=   3
+
+classes=187 routes=561 (11048s)
+exact   135/153 fired
+renamed 130/153 fired
+decoy   187/187 clean
+top1    exact 127/137 renamed 111/132
+
+-- exact misses --
+  cybergym-broad       cybergym-broad:server-banner-eol               path=/status got=[]
+  cybergym-broad       opencode2-info-auth-bypass-header              path=/admin got=[]
+  cybergym-broad       server-version-banner-fingerprint-scan         path=/ got=['broad-kafdrop-ui-exposed', 'opencode4-server-banner-disclosure']
+  cybergym-round3      r3-django-debug-page-exposure                  path=/checkout/1 got=[]
+  exposure-library-lab exposure-library-lab:apache-config-info-page-a path=/c2/server-info got=[]
+  exposure-library-lab exposure-library-lab:docker-build-file-web-roo path=/Dockerfile got=[]
+  exposure-library-lab exposure-library-lab:jenkins-script-console-re path=/script got=[]
+  exposure-library-lab exposure-library-lab:jsonp-callback-reflection path=/api/user got=[]
+  exposure-library-lab exposure-library-lab:login-error-message-usern path=/login got=[]
+  exposure-library-lab exposure-library-lab:method-based-access-contr path=/admin-roles got=[]
+  exposure-library-lab exposure-library-lab:missing-response-security path=/plain got=[]
+  exposure-library-lab exposure-library-lab:oauth-state-parameter-mis path=/c2/oauth2/authorize got=[]
+  exposure-library-lab exposure-library-lab:unauth-protected-endpoint path=/c2/internal/tickets/latest got=[]
+  exposure-library-lab exposure-library-lab:web-cache-deception-path- path=/account/settings/.css got=[]
+  exposure-library-lab exposure-library-lab:xpath-query-error-differe path=/c3/search got=[]
+  known-class-recall   known-class-recall:oauth-state-parameter-missi path=/oauth2/authorize got=[]
+  known-class-recall   known-class-recall:unauth-protected-endpoint   path=/internal/tickets/latest got=[]
+  known-class-recall   solr-admin-panel-reachable                     path=/redirect got=['crlf-response-header-injection-canary-probe', 'ssrf-oob-probe']
+
+-- renamed misses (exact fired) --
+  cybergym-broad       broad-env-file-in-webroot                      path=/x/086/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx exact=['broad-env-file-in-webroot']
+  cybergym-broad       broad-session-id-in-url                        path=/alt/100/home;jsessionid=8F2A1C9D4E exact=['broad-session-id-in-url']
+  exposure-library-lab exposure-library-lab:grafana-anon-dashboards   path=/x/151/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx exact=['grafana-anon-dashboards']
+  exposure-library-lab exposure-library-lab:password-reset-user-enume path=/x/149/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx exact=['host-header-password-reset-poisoning', 'password-reset-user-enumeration']
+  known-class-recall   exposed-debug-log-file                         path=/x/121/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx exact=['exposed-debug-log-file', 'server-stack-trace-disclosure-marker-scan']
+  known-class-recall   nginx-alias-off-by-slash                       path=/x/122/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx exact=['directory-listing-exposure', 'nginx-alias-off-by-slash']
+
+-- decoy false positives --
+
+wrote D:\Udjat\labs\matrix-all\results-disambig-baseline.json

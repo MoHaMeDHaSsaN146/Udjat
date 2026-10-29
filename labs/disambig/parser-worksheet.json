@@ -1,0 +1,23 @@
+[
+ {
+  "slug": "vault-seal-status",
+  "format": "html",
+  "ok": true,
+  "counts": {
+   "evidence": 1,
+   "steps": 0,
+   "payload": 1,
+   "opinion": 0,
+   "other": 23
+  },
+  "dropped": {},
+  "flags": [],
+  "sample_evidence": [
+   "The /sys/seal-status endpoint is used to check the seal status of a Vault."
+  ],
+  "sample_payload": [
+   "GET /sys/seal-status"
+  ],
+  "sample_opinion": []
+ }
+]
