@@ -826,9 +826,12 @@ def run(project, workdir: Path, on_item=None) -> list:
         session = sessions.get_session(project, session_name)
         session = {**session, "name": session_name}
     lines = ctx.get("scope") or scope.load_scope_lines(project.project_dir)
+    # Discovery filter here; the fetches themselves are authorized per URL
+    # against the full scope rule (which may pin a scheme and a port). Using
+    # is_in_scope on a bare host emptied this list on a :8080 target.
     hosts = [host for host in (db.list_hostnames(project.db_path)
                                or [project.root_target])
-             if scope.is_in_scope(host, lines)][:10]
+             if scope.host_is_candidate(host, lines)][:10]
     all_rows: list[dict] = []
     for host in hosts:
         urls = urls_for_host(project, host)

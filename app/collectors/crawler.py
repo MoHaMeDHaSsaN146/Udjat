@@ -205,8 +205,13 @@ def run(project: Project, workdir: Path, on_item=None) -> list[Finding]:
     ctx = runtime.current.get()
     session = ctx.get('session') if ctx else None
     lines = ctx["scope"] if ctx else scope.load_scope_lines(project.project_dir)
+    # Discovery filter, not authorization: a target that names a port has a
+    # scope rule like `http://host:8080`, which a bare host never matches; the
+    # old check then emptied the host list and the scan reported zero endpoints
+    # as if the site were empty (measured 2026-10-29). Every fetch is still
+    # authorized against its concrete URL by scope.urlopen.
     hosts = [h for h in (db.list_hostnames(project.db_path) or [project.root_target])
-             if scope.is_in_scope(h, lines)][:MAX_HOSTS]
+             if scope.host_is_candidate(h, lines)][:MAX_HOSTS]
     if session:
         log.info("crawler: session %r bound — authenticated Python pass merges "
                  "with the anonymous external engines", session)
@@ -231,7 +236,10 @@ def run(project: Project, workdir: Path, on_item=None) -> list[Finding]:
                         'engines stay blocked and the Python fallback runs', exc)
     try:
         for host in hosts:
-            scope.check_or_raise(host, project.project_dir)
+            if not scope.seed_urls(host, project.project_dir):
+                # No concrete allowed URL for this host: skip it rather than
+                # authorize a bare host and let the fetch guess a port.
+                continue
             # Two engines overlap. Merge only after both finish, so UI sees unique rows.
             with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
                 jobs = {pool.submit(copy_context().run, _external, engine, host, project, workdir, proxy): engine

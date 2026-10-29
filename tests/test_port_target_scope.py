@@ -1,0 +1,149 @@
+"""A target that names a port must crawl that port.
+
+Measured 2026-10-29 on a host that only answers on :8080: the operator's URL
+`http://host:8080/` was reduced to the bare host when the project was created,
+so the scope line said `host`, the crawl seeded `http://host/` (port 80) and
+every request was refused. The run reported `endpoints=0` while looking healthy.
+
+The fix keeps `root_target` bare (host-level comparisons depend on it) and puts
+the concrete scheme/port in the scope line the crawl seeds from. A target
+WITHOUT an explicit port must behave exactly as before — that is the control
+half here.
+"""
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+from app import db, runtime, scan, scope
+from app.collectors import param_discovery
+
+
+class ParseTargetTests(unittest.TestCase):
+    def test_url_with_port_keeps_it_for_the_scope_line(self):
+        parsed = scan.parse_target_input("http://demo.example.test:8080/")
+        self.assertEqual(parsed["host"], "demo.example.test")
+        self.assertEqual(parsed["value"], "demo.example.test")
+        self.assertEqual(parsed["scope_url"], "http://demo.example.test:8080")
+
+    def test_host_port_defaults_to_http(self):
+        parsed = scan.parse_target_input("demo.example.test:8080")
+        self.assertEqual(parsed["host"], "demo.example.test")
+        self.assertEqual(parsed["scope_url"], "http://demo.example.test:8080")
+
+    def test_url_without_port_is_unchanged(self):
+        parsed = scan.parse_target_input("https://demo.example.test/login")
+        self.assertEqual(parsed["host"], "demo.example.test")
+        self.assertEqual(parsed["value"], "demo.example.test")
+        self.assertNotIn("scope_url", parsed)
+
+    def test_bare_domain_is_unchanged(self):
+        parsed = scan.parse_target_input("demo.example.test")
+        self.assertNotIn("scope_url", parsed)
+
+    def test_https_port_keeps_its_scheme(self):
+        parsed = scan.parse_target_input("https://demo.example.test:8443/")
+        self.assertEqual(parsed["scope_url"], "https://demo.example.test:8443")
+
+
+class ProjectScopeTests(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self._tmp.name)
+        self.addCleanup(self._tmp.cleanup)
+        patcher = mock.patch.object(scan, "PROJECTS_DIR", self.root)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def test_port_lands_in_the_scope_file_and_in_the_seeds(self):
+        project = scan.ensure_project("http://demo.example.test:8080/")
+        line = (project.project_dir / ".scope").read_text(encoding="utf-8").strip()
+        self.assertEqual(line, "http://demo.example.test:8080")
+
+        seeds = scope.seed_urls(project.root_target, project.project_dir)
+        self.assertTrue(seeds, "a port scope rule must still produce seeds")
+        self.assertTrue(all(":8080" in url for url in seeds), seeds)
+        self.assertTrue(all(url.startswith("http://") for url in seeds), seeds)
+        self.assertIn("http://demo.example.test:8080/", seeds)
+
+    def test_root_target_stays_a_bare_host(self):
+        project = scan.ensure_project("http://demo.example.test:8080/")
+        self.assertEqual(project.root_target, "demo.example.test")
+
+    def test_a_target_without_a_port_writes_the_bare_host(self):
+        project = scan.ensure_project("example.test")
+        line = (project.project_dir / ".scope").read_text(encoding="utf-8").strip()
+        self.assertEqual(line, "example.test")
+
+    def test_same_project_can_be_reopened_with_the_port_url(self):
+        first = scan.ensure_project("http://demo.example.test:8080/")
+        second = scan.ensure_project("http://demo.example.test:8080/")
+        self.assertEqual(first.project_dir, second.project_dir)
+        self.assertEqual(second.root_target, "demo.example.test")
+
+    def test_the_recorded_origin_is_stored_as_base_url(self):
+        project = scan.ensure_project("http://demo.example.test:8080/")
+        self.assertEqual(scan.project_base_url(project),
+                         "http://demo.example.test:8080")
+
+    def test_a_target_without_a_port_records_no_base_url(self):
+        project = scan.ensure_project("example.test")
+        self.assertEqual(scan.project_base_url(project), "")
+
+
+class DiscoveryVersusAuthorizationTests(unittest.TestCase):
+    """Discovery must see the host; sending must stay pinned to the port."""
+
+    LINES = ["http://demo.example.test:8080"]
+
+    def test_the_bare_host_is_a_discovery_candidate(self):
+        self.assertTrue(scope.host_is_candidate("demo.example.test", self.LINES))
+
+    def test_a_full_url_on_the_port_is_authorized(self):
+        self.assertTrue(scope.is_in_scope(
+            "http://demo.example.test:8080/login.jsp", self.LINES))
+
+    def test_the_default_port_url_is_still_refused(self):
+        # The fix must not widen authorization: only 8080 was named.
+        self.assertFalse(scope.is_in_scope(
+            "http://demo.example.test/login.jsp", self.LINES))
+
+    def test_a_bare_host_is_not_an_authorization(self):
+        self.assertFalse(scope.is_in_scope("demo.example.test", self.LINES))
+
+
+class ParamDiscoveryBaseTests(unittest.TestCase):
+    """The recorded origin replaces the https-then-http:80 guess."""
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self._tmp.name)
+        self.addCleanup(self._tmp.cleanup)
+        patcher = mock.patch.object(scan, "PROJECTS_DIR", self.root)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def test_the_recorded_port_is_used_and_no_scheme_is_guessed(self):
+        project = scan.ensure_project("http://demo.example.test:8080/")
+        sid = db.create_scan(project.db_path)
+        host_id = db.upsert_host(project.db_path, "demo.example.test",
+                                 "demo.example.test", sid)
+        db.add_endpoint(project.db_path, host_id, "/p1", sid, "crawler", "GET")
+        workdir = self.root / "work"
+        workdir.mkdir()
+        with runtime.run_context(project, sid, scope_lines=[
+                "http://demo.example.test:8080"]):
+            with mock.patch.object(param_discovery, "_arjun",
+                                   return_value=[]) as arjun, \
+                 mock.patch.object(param_discovery, "_miner",
+                                   return_value=[]), \
+                 mock.patch.object(param_discovery, "_get") as get, \
+                 mock.patch.object(param_discovery, "SLEEP", 0):
+                param_discovery.run(project, workdir)
+        self.assertEqual(arjun.call_args[0][0],
+                         "http://demo.example.test:8080/p1")
+        get.assert_not_called()
+
+
+if __name__ == "__main__":
+    unittest.main()

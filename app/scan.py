@@ -401,10 +401,14 @@ def parse_target_input(raw: str) -> dict:
         head, _, tail = s.partition("/")
         host = head.split(":")[0].lower()
         _check_domain(host)
-        return {"kind": "url", "host": host,
-                "display": f"{host} (path /{tail})",
-                "detail": f"URL on {host} — path noted, project tracks the host",
-                "likely_subdomain": len(host.split(".")) > 2, "value": host}
+        scope_url = _explicit_port_url(head)
+        result = {"kind": "url", "host": host,
+                  "display": f"{host} (path /{tail})",
+                  "detail": f"URL on {host} — path noted, project tracks the host",
+                  "likely_subdomain": len(host.split(".")) > 2, "value": host}
+        if scope_url:
+            result["scope_url"] = scope_url
+        return result
 
     # Full URL
     if "://" in s:
@@ -418,10 +422,16 @@ def parse_target_input(raw: str) -> dict:
         scope.target_host(s)  # validate scheme, credentials and IPv6
         _check_domain(host)
         path = parts.path if parts.path not in ("", "/") else ""
-        return {"kind": "url", "host": host,
-                "display": f"{host}" + (f" (path {path})" if path else ""),
-                "detail": f"URL on {host} — project tracks the host",
-                "likely_subdomain": len(host.split(".")) > 2, "value": host}
+        result = {"kind": "url", "host": host,
+                  "display": f"{host}" + (f" (path {path})" if path else ""),
+                  "detail": f"URL on {host} — project tracks the host",
+                  "likely_subdomain": len(host.split(".")) > 2, "value": host}
+        # An explicit port is part of the destination, not a display detail:
+        # dropping it makes the scope rule crawl the default port instead
+        # (measured 2026-10-29 on a target that only answers on :8080).
+        if parts.port is not None:
+            result["scope_url"] = f"{parts.scheme}://{parts.netloc}"
+        return result
 
     # host:port
     if s.count(":") == 1 and "[" not in s:
@@ -434,10 +444,14 @@ def parse_target_input(raw: str) -> dict:
         except ValueError:
             pass
         _check_domain(head.lower())
-        return {"kind": "domain", "host": head.lower(), "display": head.lower(),
-                "detail": f"Domain {head.lower()}",
-                "likely_subdomain": len(head.split(".")) > 2,
-                "value": head.lower()}
+        result = {"kind": "domain", "host": head.lower(), "display": head.lower(),
+                  "detail": f"Domain {head.lower()}",
+                  "likely_subdomain": len(head.split(".")) > 2,
+                  "value": head.lower()}
+        scope_url = _explicit_port_url(s)
+        if scope_url:
+            result["scope_url"] = scope_url
+        return result
 
     # bare IP
     try:
@@ -462,6 +476,21 @@ def parse_target_input(raw: str) -> dict:
         detail = f"Single-label host {host} — scanned as-is"
     return {"kind": "domain", "host": host, "display": host, "detail": detail,
             "likely_subdomain": len(labels) > 2, "value": host}
+
+
+def _explicit_port_url(value: str) -> str | None:
+    """The concrete base URL when `value` names a port, else None.
+
+    `host:port` has no scheme; plain HTTP is the honest default there — a port
+    that speaks TLS cannot be guessed from the string, and the scope rule can
+    be edited by the operator when it does.
+    """
+    import urllib.parse
+    parts = urllib.parse.urlsplit(value if "://" in value else "//" + value)
+    if parts.port is None or not parts.hostname:
+        return None
+    scheme = parts.scheme or "http"
+    return f"{scheme}://{parts.netloc}"
 
 
 def _check_domain(host: str) -> None:
@@ -507,6 +536,18 @@ def parent_domain_of(hostname: str, root: str) -> str:
     return ".".join(parts[-2:]) if len(parts) >= 2 else h
 
 
+def project_base_url(project: Project) -> str:
+    """The concrete origin a port-qualified target was created with, or ''.
+
+    Callers fall back to their own scheme probing when this is empty, which is
+    exactly the behaviour every existing project has.
+    """
+    try:
+        return db.get_meta(project.db_path, "base_url") or ""
+    except (OSError, ValueError, sqlite3.Error):
+        return ""
+
+
 def ensure_project(target: str, name: str | None = None) -> Project:
     parsed = parse_target_input(target)
     clean_target = parsed['value']
@@ -531,8 +572,18 @@ def ensure_project(target: str, name: str | None = None) -> Project:
     if not db.get_meta(db_path, "created_at"):
         db.set_meta(db_path, "created_at", datetime.now(timezone.utc).isoformat())
 
+    base_url = parsed.get("scope_url")
+    if base_url:
+        # The concrete origin (scheme + port) is project state: collectors that
+        # build a URL must use it instead of guessing https then http on the
+        # default port. Only set for targets that named a port, so existing
+        # projects keep their exact behaviour.
+        db.set_meta(db_path, "base_url", base_url)
     if not scope_path.exists():
-        scope.write_scope(project_dir, [clean_target])
+        # The scope line carries an explicit scheme/port when the operator gave
+        # one, because that is what the crawl seeds from; root_target stays the
+        # bare host so host-level comparisons are unchanged.
+        scope.write_scope(project_dir, [base_url or clean_target])
 
     return Project(
         name=proj_name, root_target=clean_target,
@@ -775,6 +826,11 @@ _CMD_INPUTS = frozenset({"cmd", "command", "exec", "ping", "host", "ip",
 _ID_SHAPED_RE = re.compile(r"[a-z0-9](?:Id|ID|_id)$")
 _FORM_INPUT_TYPES = frozenset({"text", "search", "textarea", "select",
                                "url", "email", "tel", "number", "query"})
+# Slots whose value is echoed into the page, so an injection-shaped name is also
+# a reflection question. `select` is a fixed list and `textarea` is not a URL
+# parameter, so neither is included here.
+REFLECTIVE_INPUT_TYPES = frozenset({"text", "search", "url", "email", "tel",
+                                    "number", "query"})
 # A route that NAMES a vulnerability class ("/vulnerabilities/xss_r/",
 # "/sqli/", "/brute/", "/fi/"). On such a page an ordinary field name is
 # mechanism evidence rather than a label: the page exists to be that exercise,
@@ -917,6 +973,29 @@ def _input_candidates(row: dict) -> list[dict]:
                 form.get("method") or "get", form.get("action_path") or "/",
                 post_body)
     return out[:_MAX_INPUTS_PER_ENDPOINT]
+
+
+def _input_playbooks(name: str, field_type: str) -> list[str]:
+    """Every probe class this input is evidence for; suggestion only.
+
+    One input can be evidence for two questions. `query` on a search form is a
+    SQL-injection candidate by name and a reflected-input candidate by type,
+    and the single-class mapping silently dropped the second: on AltoroMutual
+    `/search.jsp?query` reflects its value raw (measured 2026-10-29) while the
+    queue carried sqlmap only, so the confirmed XSS was a false negative.
+
+    The addition is deliberately narrow: XSS is added only where the input was
+    already an injection candidate and its type is a reflective slot. Sink
+    classes (file upload, command injection, traversal, redirect) stay alone.
+    """
+    primary = _input_playbook(name, field_type)
+    if primary is None:
+        return []
+    out = [primary]
+    if (primary == "sqlmap-injection-probe"
+            and field_type in REFLECTIVE_INPUT_TYPES):
+        out.append("dalfox-xss-probe")
+    return out
 
 
 def _input_playbook(name: str, field_type: str) -> str | None:
@@ -1220,6 +1299,21 @@ def _quote_label(measure: dict | None, param: str, path: str,
             f"quote probe HTTP {measure['status']}, no SQL error")
 
 
+def _bridge_probe_key(hostname: str, candidate: dict, row: dict,
+                      playbook_id: str) -> tuple:
+    """Identity of the live request a suggestion would send.
+
+    Built from the form's action, method and parameter — never from the page
+    that happened to render the form. Two different pages with the same search
+    form are one probe, and two parameters on one route are two probes.
+    """
+    probe_path = (candidate.get("action_path") or row.get("path")
+                  or "/").rstrip("/") or "/"
+    return (hostname, probe_path,
+            str(candidate.get("method") or "get").lower(),
+            str(candidate.get("name") or "").lower(), playbook_id)
+
+
 def _bridge_form_inputs(project, scan_id: int, playbook_engine) -> int:
     """Queue behavioural probes for observed forms/params (suggestion only).
 
@@ -1246,7 +1340,7 @@ def _bridge_form_inputs(project, scan_id: int, playbook_engine) -> int:
     # One bridge suggestion per host+playbook: the same /instructions.php row
     # exists once per resolved service, and four identical lfi suggestions are
     # noise, not four findings.
-    queued: set[tuple[str, str, str]] = set()
+    queued: set[tuple] = set()
     # Login suggestions are deduped by FORM identity (action + field set), not
     # by route: the same form is served at every route that redirects to it.
     login_queued: set[tuple] = set()
@@ -1261,82 +1355,90 @@ def _bridge_form_inputs(project, scan_id: int, playbook_engine) -> int:
         service_id = row.get("service_id")
         existing = {m.get("playbook_id") for m in row.get("matches") or ()}
         for candidate in _input_candidates(row):
-            playbook_id = _input_playbook(candidate["name"], candidate["type"])
-            if playbook_id is None:
+            playbooks = _input_playbooks(candidate["name"], candidate["type"])
+            if not playbooks:
                 continue
             route = row.get("path") or "/"
-            # `/blog` and `/blog/` are the same endpoint; the crawl discovers
-            # both and discovery can attach the same param to each. Without
-            # folding them the bridge queued the identical sqlmap probe twice
-            # (measured on ginandjuice.shop 2026-10-28: attempt 4 recorded two
-            # rows for /blog?search, findings 195 and 196). Fold the KEY only —
-            # the finding keeps the real path for display.
-            route_key = route.rstrip("/") or "/"
-            if (hostname, route_key, playbook_id) in queued:
-                continue
-            action = candidate["action"] or (row.get("origin", "") +
-                                              (row.get("path") or "/"))
-            # A form action of "#" addresses this page; the fragment is never
-            # sent, and leaving it in makes the queued target look like a URL
-            # with a query after the fragment.
-            action = urllib.parse.urldefrag(action)[0]
-            path = candidate["action_path"] or row.get("path") or "/"
-            param = candidate["name"]
-            # Measure before queueing an injection suggestion: a value the app
-            # already refuses must not become a probe, and a value that breaks
-            # its query must become one *with that measurement attached*. Runs
-            # once per (host, route, playbook) because the queued check above
-            # has already collapsed duplicates.
-            measure = None
-            if playbook_id == "sqlmap-injection-probe":
-                measure = _quote_measure(project, candidate, row, quote_cache)
-                if measure["rejected"]:
-                    # Mark the slot as answered before skipping. The inventory
-                    # carries the same route once per resolved service, so
-                    # without this the gate re-probed /blog/post 12 times and
-                    # /catalog/product 36 times on ginandjuice.shop (measured
-                    # 2026-10-28, 48 requests for two answers).
-                    queued.add((hostname, route_key, playbook_id))
-                    log.info("form/param bridge: %s on %s answers a quote with "
-                             "%d; not queueing an injection probe",
-                             param, route, measure["status"])
+            # The dedupe key describes the PROBE, not the page that held the
+            # form: same action + method + parameter + class is the same live
+            # request, wherever it was discovered. Using the page path and
+            # omitting the parameter queued 13 identical sqlmap probes on
+            # AltoroMutual (13 pages render a search form posting to
+            # /search.jsp?query) while suppressing a second parameter on the
+            # same route (measured 2026-10-29).
+            probe_path = (candidate["action_path"] or row.get("path")
+                          or "/").rstrip("/") or "/"
+            probe_method = str(candidate.get("method") or "get").lower()
+            probe_param = str(candidate["name"]).lower()
+            for playbook_id in playbooks:
+                # `/blog` and `/blog/` are the same endpoint; the crawl
+                # discovers both and discovery can attach the same param to
+                # each. The key above folds them because it is built from the
+                # probe target, not from the page that held the form.
+                key = _bridge_probe_key(hostname, candidate, row, playbook_id)
+                if key in queued:
                     continue
-            if playbook_id == "file-upload-probe" and playbook_id in existing:
-                continue
-            if playbook_engine._deduped(project, hostname, playbook_id,
-                                        service_id):
-                continue
-            queued.add((hostname, route_key, playbook_id))
-            raw = {
-                "host": hostname,
-                "path": path,
-                "param": param,
-                "url": action,
-                "source": "endpoint_inventory",
-                "endpoint_id": endpoint_id,
-                "field_type": candidate["type"],
-                "form_method": candidate["method"],
-            }
-            if candidate.get("post_fields"):
-                raw["post_fields"] = candidate["post_fields"]
-            try:
-                param_finding = db.add_finding(
-                    project.db_path, scan_id, row["host_id"], endpoint_id,
-                    "INFO", "discovered_param",
-                    f"{hostname}{path} ? {param}", json.dumps(raw),
-                    service_id)
-                db.add_match(
-                    project.db_path, param_finding, playbook_id,
-                    status="suggested",
-                    result=_quote_label(measure, param, path,
-                                        candidate["type"], candidate["method"],
-                                        scan_id))
-                n += 1
-            except (OSError, ValueError) as exc:
-                log.error("form/param bridge failed for %s/%s: %s",
-                          endpoint_id, param, exc)
-            if n >= _MAX_INPUT_SUGGESTIONS:
-                break
+                action = candidate["action"] or (row.get("origin", "") +
+                                                  (row.get("path") or "/"))
+                # A form action of "#" addresses this page; the fragment is
+                # never sent, and leaving it in makes the queued target look
+                # like a URL with a query after the fragment.
+                action = urllib.parse.urldefrag(action)[0]
+                path = candidate["action_path"] or row.get("path") or "/"
+                param = candidate["name"]
+                # Measure before queueing an injection suggestion: a value the
+                # app already refuses must not become a probe, and a value that
+                # breaks its query must become one *with that measurement
+                # attached*.
+                measure = None
+                if playbook_id == "sqlmap-injection-probe":
+                    measure = _quote_measure(project, candidate, row,
+                                             quote_cache)
+                    if measure["rejected"]:
+                        # Mark the slot as answered before skipping, or the
+                        # same route reached through another page re-probes it.
+                        queued.add(key)
+                        log.info("form/param bridge: %s on %s answers a quote "
+                                 "with %d; not queueing an injection probe",
+                                 param, route, measure["status"])
+                        continue
+                if (playbook_id == "file-upload-probe"
+                        and playbook_id in existing):
+                    continue
+                if playbook_engine._deduped(project, hostname, playbook_id,
+                                            service_id):
+                    continue
+                queued.add(key)
+                raw = {
+                    "host": hostname,
+                    "path": path,
+                    "param": param,
+                    "url": action,
+                    "source": "endpoint_inventory",
+                    "endpoint_id": endpoint_id,
+                    "field_type": candidate["type"],
+                    "form_method": candidate["method"],
+                }
+                if candidate.get("post_fields"):
+                    raw["post_fields"] = candidate["post_fields"]
+                try:
+                    param_finding = db.add_finding(
+                        project.db_path, scan_id, row["host_id"], endpoint_id,
+                        "INFO", "discovered_param",
+                        f"{hostname}{path} ? {param}", json.dumps(raw),
+                        service_id)
+                    db.add_match(
+                        project.db_path, param_finding, playbook_id,
+                        status="suggested",
+                        result=_quote_label(measure, param, path,
+                                            candidate["type"],
+                                            candidate["method"], scan_id))
+                    n += 1
+                except (OSError, ValueError) as exc:
+                    log.error("form/param bridge failed for %s/%s: %s",
+                              endpoint_id, param, exc)
+                if n >= _MAX_INPUT_SUGGESTIONS:
+                    break
         # Injection evidence the TYPE bridge cannot see: a <select> or a plain
         # query parameter is not mapped to sqlmap, but a quote that errors the
         # query says the value reaches the database in an unsafe way. This is
@@ -1361,7 +1463,8 @@ def _bridge_form_inputs(project, scan_id: int, playbook_engine) -> int:
             if n >= _MAX_INPUT_SUGGESTIONS or quote_probes >= _QUOTE_SIGNAL_CAP:
                 break
             probe_key = probe_path.rstrip("/") or "/"
-            key = (hostname, probe_key, "sqlmap-injection-probe")
+            key = (hostname, probe_key, "get", name.lower(),
+                   "sqlmap-injection-probe")
             if key in queued or "sqlmap-injection-probe" in existing:
                 continue
             if playbook_engine._deduped(project, hostname,

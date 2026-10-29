@@ -193,9 +193,22 @@ def run(project: Project, workdir: Path) -> list[Finding]:
     started = time.monotonic()
     lock = threading.Lock()
 
+    # A target created with an explicit port has a scope rule that a bare host
+    # never matches, and its origin is not the default port. Both are project
+    # state now: use the recorded origin and treat the bare host as a discovery
+    # filter (the request itself is authorized per URL by target_urlopen).
+    from app.runtime import current as _current
+    _ctx = _current.get()
+    lines = (_ctx["scope"] if _ctx else scope.load_scope_lines(project.project_dir))
+    from app.scan import project_base_url
+    recorded = project_base_url(project)
+
     def base_for(host: str) -> str | None:
         if host not in base_cache:
             base_cache[host] = None
+            if recorded and urllib.parse.urlsplit(recorded).hostname == host:
+                base_cache[host] = recorded
+                return base_cache[host]
             for scheme in ("https", "http"):
                 code, _ = _get(f"{scheme}://{host}/")
                 if code != -1:
@@ -204,10 +217,8 @@ def run(project: Project, workdir: Path) -> list[Finding]:
         return base_cache[host]
 
     for host, paths in by_host.items():
-        try:
-            scope.check_or_raise(host, project.project_dir)
-        except PermissionError as exc:
-            log.warning("out-of-scope target skipped: %s", exc)
+        if not scope.host_is_candidate(host, lines):
+            log.warning("out-of-scope target skipped: %s is NOT in scope", host)
             continue
         if time.monotonic() - started > RUN_DEADLINE:
             log.info("param_discovery: run deadline hit")
