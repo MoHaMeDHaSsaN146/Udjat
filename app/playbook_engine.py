@@ -2240,6 +2240,88 @@ def _main_tokens(finding: dict) -> set[str]:
     ).lower()))
 
 
+# G-9 (2026-10-30): a vendor name is not a product identity. A banner
+# `Apache-Coyote/1.1` names Tomcat; it does not name httpd, Struts or Superset,
+# yet every Apache draft used to see the vendor token `apache` as its own
+# product and fired. The maps below turn a banner/identity into the products it
+# actually names, so a product-specific draft can be scoped to its product
+# without guessing one from the vendor word alone. Precision-first: an unknown
+# word after "Apache" is not treated as a product.
+_APACHE_CORE_PRODUCTS = {
+    "coyote": "tomcat",
+    "tomcat": "tomcat",
+    "httpd": "httpd",
+}
+_APACHE_PREFIX_PRODUCTS = frozenset({
+    "activemq", "airflow", "axis", "camel", "cloudstack", "commons", "cxf",
+    "superset", "struts",
+    "druid", "dubbo", "flink", "flume", "guacamole", "hadoop", "hive",
+    "impala", "jmeter", "jspwiki", "kafka", "knox", "kylin", "maven",
+    "myfaces", "nifi", "ofbiz", "openmeetings", "oozie", "phoenix", "pig",
+    "pinot", "qpid", "ranger", "roller", "samza", "sentry", "shiro",
+    "sling", "solr", "spark", "storm", "tapestry", "tez", "thrift",
+    "tika", "tiles", "tinkerpop", "torque", "uima", "velocity", "wicket",
+    "xalan", "xerces", "zookeeper",
+})
+_APACHE_HTTP_RE = re.compile(
+    r"\bapache[\s/_-]+(?:httpd|http)\b|\bapache/\d|\bhttpd\b|"
+    r"\bmod[_-]?(?:status|info)\b|\bserver[_-](?:status|info)\b", re.I)
+_APACHE_PREFIX_RE = re.compile(r"\bapache[\s/_-]+([a-z][a-z0-9_-]*)\b", re.I)
+
+
+def _tech_products(text: str | None) -> set[str]:
+    """Products a banner (or a draft's identity) actually names.
+
+    Only Apache has this measured vendor/product collision; the structure is
+    per-vendor so a second vendor can be added without touching the scoring.
+    ``superset``/``struts`` require the Apache prefix on purpose: they are
+    ordinary English words too, and a prose "a superset of" must not scope a
+    playbook to the Superset product.
+    """
+    low = str(text or "").lower()
+    out: set[str] = set()
+    if _APACHE_HTTP_RE.search(low):
+        out.add("httpd")
+    for name, product in _APACHE_CORE_PRODUCTS.items():
+        if re.search(r"\b" + re.escape(name) + r"\b", low):
+            out.add(product)
+    for match in _APACHE_PREFIX_RE.finditer(low):
+        name = match.group(1)
+        if name in _APACHE_PREFIX_PRODUCTS or name in _APACHE_CORE_PRODUCTS:
+            out.add(_APACHE_CORE_PRODUCTS.get(name, name))
+    return out
+
+
+def _tech_product_conflict(playbook: Playbook, kind: str,
+                           finding: dict) -> bool:
+    """True = this draft names an Apache product the banner does not.
+
+    Only applies to kind=tech. A product-specific draft must see its product
+    in the banner; a banner that names only the vendor (or another product)
+    must not be guessed into a CVE for it. A draft that names no product (the
+    generic banner-verification lead) is deliberately unaffected. CVE ids in
+    an endpoint finding are direct evidence and never pass through here.
+    """
+    if str(kind or "").lower() != "tech":
+        return False
+    value = str(finding.get("value") or "")
+    if _CVE_RE.search(value):
+        # A directly observed CVE id is evidence in its own right; product
+        # scoping is about reading a banner, not about ignoring an identifier.
+        return False
+    claimed = _tech_products(" ".join([
+        str(playbook.id or ""),
+        str(playbook.trigger.indicator or ""),
+        str(playbook.trigger.context or ""),
+    ]))
+    if not claimed:
+        return False
+    observed = _tech_products(value)
+    if not observed:
+        return True
+    return observed.isdisjoint(claimed)
+
+
 def _host_tech_names(tech: list | str | None) -> set[str]:
     """Tokenize host tech_stack software names with the matcher tokenizer."""
     if isinstance(tech, str):
@@ -2249,6 +2331,7 @@ def _host_tech_names(tech: list | str | None) -> set[str]:
         if isinstance(entry, dict):
             entry = str(entry.get("software_name", "") or "")
         out.update(_TOKEN_RE.findall(str(entry or "").lower()))
+        out.update(_tech_products(str(entry or "")))
     return out
 
 
@@ -2474,6 +2557,8 @@ def match_score(playbook: Playbook, finding: dict) -> tuple[float, list[str]]:
     ctx_kws = keywords_of(playbook.trigger.context)
     if not ind_kws and not ctx_kws:
         return 0.0, []
+    if _tech_product_conflict(playbook, str(finding.get("kind", "")), finding):
+        return 0.0, []
     main_tokens = _main_tokens(finding)
     json_tokens = set(_TOKEN_RE.findall(str(finding.get("raw_json") or "").lower()))
     return _score_with(playbook, str(finding.get("kind", "")),
@@ -2494,7 +2579,12 @@ def _tech_identity_tokens(finding: dict) -> set[str]:
     """
     value = str(finding.get("value") or "")
     payload = value.split(":", 1)[1] if ":" in value and "://" not in value else value
-    return set(_TOKEN_RE.findall(payload.lower()))
+    tokens = set(_TOKEN_RE.findall(payload.lower()))
+    # A banner names its product, not just its vendor: `Apache-Coyote/1.1`
+    # also contributes `tomcat`, so a draft scoped to Tomcat can still fire
+    # while an httpd/Struts/Superset draft cannot borrow the vendor word.
+    tokens.update(_tech_products(payload))
+    return tokens
 
 
 def _tier_gate(matched: list[tuple[str, str, set[str]]]) -> bool:
@@ -3351,6 +3441,11 @@ def match_all(
             # Safety suppression (applies_to / exclude) is NEVER bypassed by
             # the force-list — only the keyword threshold and the prior.
             if _suppressed_tok(pb, kind, tech, main_tokens):
+                continue
+            # A tech banner may only feed a draft for the product it names.
+            # This runs before scoring and is not bypassable by a force-list:
+            # `apache` in `Apache-Coyote/1.1` is not evidence for Superset.
+            if _tech_product_conflict(pb, kind, f):
                 continue
             force = (pb.id, kind) in forced
             override = signal_override(pb.id, f)
