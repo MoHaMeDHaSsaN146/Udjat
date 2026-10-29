@@ -539,3 +539,14 @@ playbooks_drafts/opencode4-cors-wildcard-credentials.yaml
 - صفر تغيير على الهدف: الجولة قياس-صفر، والفجوة اللي سدّتها كانت **اكتشاف**
   مش كشف.
 - التفاصيل: `labs/real-world/REPORT-2026-10-29-round14.md`.
+
+## R15 — IDOR: الخطوتان المسموح بيهم (2026-10-29)
+
+- استطلاع read-only: `/catalog/cart/checkout` هو مسار الطلب، والفورم فيه
+  `csrf` بس — **مفيش حقل إيميل**، والطلب بياخد هوية الحساب.
+- `POST /catalog/cart` نجح (صنف واحد في سلة guest)، و`POST /catalog/cart/checkout`
+  اتحوّل لـ`/login?redirect=cart` → **الـguest checkout ممنوع**.
+- يعني (1)+(2) مش كافيين: مفيش order من غير جلسة، ومفيش canary إيميل من غير
+  تسجيل/تعديل حساب — الاتنين خارج الموافقة.
+- محتاج قرار: A) login بحساب الـlab المنشور، B) حساب canary جديد، C) إغلاق
+  الخلية. التفاصيل: `labs/real-world/REPORT-2026-10-29-round15.md`.
