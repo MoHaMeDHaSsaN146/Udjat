@@ -198,13 +198,17 @@ def _via_katana(project: Project, root: str, bases: list[tuple[str, str]],
         return None
     found: list[tuple[str, str]] = []
     for host, base in bases[:KATANA_MAX_HOSTS]:
-        cmd = ["katana", "-u", base + "/", "-jc", "-kf", "-fx", "-dr"]
+        # -kf takes a VALUE (all|robotstxt|sitemapxml). Writing `-kf -fx`
+        # hands katana "-fx" as that value and it exits 2 with an empty
+        # stderr — measured locally against katana 1.8.0.
+        cmd = ["katana", "-u", base + "/", "-jc", "-kf", "all", "-fx", "-dr"]
         if proxy:
             cmd += ["-proxy", proxy]
         if "-silent" in supported:
             cmd.append("-silent")
         if "-d" in supported:
-            cmd += ["-d", "2"]
+            # -kf all needs depth 3 to crawl robots.txt and sitemap.xml.
+            cmd += ["-d", "3"]
         if "-rl" in supported:
             cmd += ["-rl", "5"]
         if "-cs" in supported:

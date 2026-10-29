@@ -141,6 +141,10 @@ class PortAwareJsTest(unittest.TestCase):
         self.assertEqual(crawl_cmd[crawl_cmd.index("-proxy") + 1],
                          "http://127.0.0.1:9000")
         self.assertIn("-dr", crawl_cmd)
+        # -kf takes a value; without it katana reads the next flag as that
+        # value and exits 2 (its stderr is empty, so the warning is opaque).
+        self.assertEqual(crawl_cmd[crawl_cmd.index("-kf") + 1], "all")
+        self.assertIn("-fx", crawl_cmd)
         # The exact command the js tier builds must satisfy the bounded
         # katana profile (the crawler already uses the same shape).
         with patch.object(_shell.adapters, "live_verified", return_value=True):
