@@ -72,14 +72,15 @@ disclosure).
   (`loggedIn=false Please log in first`).
 
 الحكم: كشف خريطة الـAPI (وأسماء عمليات إدارية) بدون مصادقة — **منخفض/متوسط**،
-مش تجاوز مصادقة.
-
-## 4. Clickjacking — **دليل جزئي (headers)، الأثر غير مثبت**
+مش تجاوز مصادقة.## 4. Clickjacking — **مؤكد لاحقًا بـPlaywright**
 
 `GET /login.jsp`: `X-Frame-Options` **غائب**، `Content-Security-Policy`
 **غائب**، `X-Content-Type-Options` **غائب**، `Cache-Control` **غائب**، ومفيش
-frame-buster JS. يعني الصفحة قابلة للتأطير. **مش هسجّلها finding مؤكد** لأن
-إثبات الأثر محتاج متصفح/تفاعل، والبيئة هنا من غير Playwright.
+frame-buster JS.
+
+**تحديث:** الاختبار الفعلي اتعمل بـPlaywright — الصفحة اتحمّلت كاملة جوه iframe
+من أصل مختلف، صفر رفض في الـconsole، والـ`top.location` ما اتغيرش. الدليل في
+`CLICKJACKING-EVIDENCE.md`. الحكم النهائي: **مؤكد (متوسط)**.
 
 ## 5. الجلسات — **مفحوصة ومرفوضة**
 

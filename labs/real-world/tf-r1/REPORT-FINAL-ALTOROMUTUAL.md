@@ -4,8 +4,8 @@
 إلا 3 طلبات POST على `/doLogin` بإذن صريح · **pacing:** 1 طلب/ثانية، `burst=1`،
 `inflight=1` · **صفر 429/403 · صفر OAST.**
 
-**الحكم النهائي: 5 ثغرات مؤكدة بدليل تنفيذ فعلي + HTML injection محدود، 7 بنود
-مفحوصة ومرفوضة، 5 بنود مفتوحة (إذن mutation أو قدرة ناقصة).** كل تأكيد تحت مبني
+**الحكم النهائي: 6 ثغرات مؤكدة بدليل تنفيذ فعلي + HTML injection محدود، بنود
+مفحوصة ومرفوضة، و4 بنود مفتوحة (إذن mutation أو قدرة ناقصة).** كل تأكيد تحت مبني
 على طلب محفوظ ورد محفوظ — مفيش "playbook matched" ولا استنتاج من الاسم.
 
 ---
@@ -19,6 +19,7 @@
 | 3 | **Reflected XSS** | `GET /search.jsp?query=` | **عالية** | `<script>udjat(2)</script>` رجع **خام** جوه `<p>No results…` (وكذلك `<svg onload=…>`) |
 | 4 | **Reflected XSS** | `GET /util/serverStatusCheckService.jsp?HostName=` | **عالية** | `Content-Type: text/html` · الجسم فيه `<script>` و`<svg onload>` **خام** |
 | 5 | **API spec exposure** | `GET /swagger/properties.json` | **منخفضة/متوسطة** | 200 · OpenAPI 2.0 · `basePath: /api` · `/transfer`, `/admin/addUser`, `/admin/changePassword` … |
+| 6 | **Clickjacking (CWE-1021)** | `GET /login.jsp` | **متوسطة** | Playwright: اتحمّل كامل جوه iframe من أصل مختلف · `XFO`/`CSP` غائبين · صفر frame-buster |
 | — | HTML injection محدود (مش XSS) | `GET /index.jsp?content=` | منخفضة | `<b>` خام، لكن `<script>`/`<svg>` **متفلترين** |
 
 **التصحيح المهم:** الادّعاء الأول كان "XSS ×3". الفحص النهائي أثبت إن
@@ -153,7 +154,7 @@ basePath `/api`، وفيه `/account/{accountNo}`, `/account/{accountNo}/transac
 | API auth bypass | `/api/*` → 401 حتى مع `Bearer null` | **مرفوض** |
 | `/admin/` و`/admin/clients.xls` | 302 → `login.jsp` | **محمي** |
 | `/cgi.exe`, `/default.jsp`, `/inside_points_of_interest.htm` | 404 | **غير موجود** |
-| Clickjacking | XFO/CSP/XCTO/HSTS غائبين + مفيش frame-buster | **دليل جزئي — مش finding** (الأثر محتاج متصفح) |
+| Clickjacking | كان دليل headers فقط | **اتأكد لاحقًا بـPlaywright** — انظر §8.5 |
 | Cookie hygiene | `Path=/; HttpOnly` بلا `Secure`/`SameSite` | **ملاحظة** (الموقع HTTP أصلًا) |
 
 ---
@@ -164,7 +165,6 @@ basePath `/api`، وفيه `/account/{accountNo}`, `/account/{accountNo}/transac
 |---|---|---|
 | `POST /sendFeedback` (حقل `cfile` مخفي = `comments.txt`) | **mutation** — كتابة ملف؛ محتاج إذن منفصل | طلب واحد بمسار canary + قراءة الناتج، بإذن صريح |
 | `/transfer`, `/admin/addUser`, `/admin/changePassword` | 401 + **mutation** مالية/إدارية | خارج النطاق بدون حساب مصرّح؛ يتسجّل كسطح هجوم من الـspec |
-| إثبات clickjacking | محتاج متصفح/تفاعل (Playwright) | صفحة محلية بتحمّل `/login.jsp` في iframe + قياس |
 | قراءة ملفات أعمق (`WEB-INF/classes`, `web.xml` كامل) | read-only لكن مش منفّذة | GET واحد لكل مرشح؛ مش محتاج إذن mutation |
 | `tech_fingerprint` / `js_analysis` = 0 | `httpx`/`katana` مش مثبتين على ويندوز | تشغيل على Kali بنفس الأمر |
 
@@ -194,7 +194,12 @@ read-only، والأداة استُخدمت للـrecon والمقارنة.
 |---|---|---|---|
 | **G-1** | فحص LFI/traversal بالاسم مش بالدليل | **P0** | baseline + control + marker (`<web-app` / `root:x:0:`) لكل بارامتر، بدون قايمة أسماء |
 | **G-2** | endpoints من inline JS مش مكتشفة | **P0** | استخراج نصي من `<script>` + `fetch`/`XHR`/`action`، فلترة scope، بدون JS engine |
-| **G-3** | Swagger/OpenAPI spec مش مكشوف | **P1** | فحص مسارات spec الشائعة، تأكيد JSON فيه `paths`، ثم إضافة GET paths للـqueue |
+| **G-3** | Swagger/OpenAPI spec — **اتصلح جزئيًا** | **P1** | الـplaybook `opencode2-api-doc-exposure` موجود واشتغل على الspec بعد ما katana كشفه؛ المتبقي إن الـcrawler المدمج ما بيوصلش للspec |
+| **G-4** | `tech_fingerprint` أعمى للبورت | **P0** | `_probe` يستخدم `project_base_url` بدل `https://host`/`http://host` |
+| **G-5** | `js_analysis` أعمى للبورت + أمر katana | **P0** | `_base_for` من `base_url` + `-proxy`/`-dr`/`-rl` في أمر katana |
+| **G-6** | `httpx` محجوب بالـbudget gate | **P0** | إدخال httpx في `BOUNDED_PROFILES` مع proxy loopback + live acceptance |
+| G-7 | `arjun` مش متثبت على Kali | بيئة | تثبيته أو قبول الـminer المدمج |
+| G-8 | URLs مشوهة من JS | **P2** | فلتر شكل/طول المسار قبل التسجيل |
 
 الثالثة اتأكدت على هدف حي، فهي أعلى من البنود النظرية القديمة (TF-9/10/11
 اتدمجوا فيها). كل حل لازم يعدّي اختبار وحدة على fixture محلي قبل أي قياس حي.
@@ -211,6 +216,28 @@ read-only، والأداة استُخدمت للـrecon والمقارنة.
 | 4 | **87 endpoint · 13 اقتراح** | إصلاح dedupe/الفئات (10/10 + 253 اختبار). POSTان: `' OR '1'='1` = control |
 | 5 | **3 ثغرات جديدة** | traversal، XSS على endpoint مخفي، Swagger؛ POST الثالث = auth bypass |
 
+### 8.5 إعادة التشغيل من الأول على Kali (2026-10-29)
+
+`testfire-kali-r1` / scan 1 · scope `http://demo.testfire.net:8080` · rate=1/s ·
+18 دقيقة · **partial**. نفس الهدف، نفس الكود، بيئة مختلفة:
+
+| المقياس | ويندوز | **Kali** |
+|---|---|---|
+| endpoints | 87 | **190** (188 صالح) |
+| findings | 101 | **203** |
+| suggestions | 13 | **15** |
+| tech / js | 0 / 0 | **0 / 0** |
+| crawl | المدمج | **المدمج + katana** (88 مسار Swagger) |
+
+**الجديد:** `/swagger/properties.json` اتكشف بفضل katana، والـplaybook
+`opencode2-api-doc-exposure` اشتغل عليه (اقتراح) — يعني الكاشف موجود، والفجوة
+كانت الاكتشاف. واتأكد **clickjacking** بـPlaywright.
+
+**ليه tech/js فضلوا 0 حتى على Kali:** `httpx` متثبت لكنه محجوب بالـbudget gate
+(exit 126، والتحذير **بدون** "not on PATH")، و`tech_fingerprint`/`js_analysis`
+بيخمّنوا بورت 80/443 وبيتجاهلوا 8080. `arjun` مش متثبت. التفاصيل في
+[KALI-REDO-2026-10-29.md](KALI-REDO-2026-10-29.md).
+
 **الاختبارات:** 2465 اختبار كامل (4 مجموعات) بعد إصلاح المرحلة 2 · 253 اختبار
 على الملفات المتأثرة بعد إصلاح الـqueue · صفر regression.
 
@@ -221,13 +248,13 @@ read-only، والأداة استُخدمت للـrecon والمقارنة.
 
 ## 9. الحالة النهائية
 
-- **مؤكد (5):** SQLi/auth bypass · path traversal/file read · reflected XSS ×2 ·
-  Swagger spec exposure.
+- **مؤكد (6):** SQLi/auth bypass · path traversal/file read · reflected XSS ×2 ·
+  Swagger spec exposure · clickjacking.
 - **جزئي (1):** HTML injection على `index.jsp?content` (مش XSS).
 - **مرفوض (7):** fixation · CRLF · open redirect · LFI Privacypolicy · SQLi search ·
   API bypass · admin access.
-- **مفتوح (5):** `sendFeedback` (إذن) · transfer/admin (401+إذن) · clickjacking
-  (متصفح) · قراءة ملفات أعمق · tech/JS fingerprint (Kali).
+- **مفتوح (4):** `sendFeedback` (إذن) · transfer/admin (401+إذن) · قراءة ملفات
+  أعمق · tech/JS fingerprint (عيب أداة G-4/G-5/G-6، مش بيئة).
 
 **الجولة مقفولة:** مفيش payload معلّق على path traversal ولا mutation غير منفّذة.
 الخطوة التالية المنطقية هي G-1 ثم G-2 ثم G-3، وبعدها إعادة قياس على Altoro
@@ -239,6 +266,7 @@ read-only، والأداة استُخدمت للـrecon والمقارنة.
 
 `labs/real-world/tf-r1/ATTEMPT-1..5.md` · `attempt*.log` · `mutations.log` ·
 `dologin-sqli*.json` · `swagger-properties.json` · `sweep-pages.json` ·
+`KALI-REDO-2026-10-29.md` · `CLICKJACKING-EVIDENCE.md` · `kali-scan-1.json` ·
 `labs/duo-round5/ROADMAP.md` (G-1..G-3) · `app/scan.py` (scope_url + bridge) ·
 `app/collectors/crawler.py`, `crawl_modes.py`, `param_discovery.py` ·
 `tests/test_port_target_scope.py` · `tests/test_bridge_queue.py`.

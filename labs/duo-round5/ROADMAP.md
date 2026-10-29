@@ -269,3 +269,19 @@ TF-9/10/11 القديمة. كل واحدة فيها: المشكلة، الدلي
 
 **الترتيب:** G-1 ثم G-2 ثم G-3. الثلاثة عامة بالكامل (مفيش أي اسم أو مسار خاص بـtestfire
 أو DVWA أو ginandjuice)، وكل واحدة ليها اختبار وحدة قبل أي قياس حي.
+
+### تحديث 2026-10-29 — إعادة التشغيل على Kali (testfire-kali-r1 / scan 1)
+
+| # | البند | الحالة |
+|---|---|---|
+| TF-12 | **Clickjacking** على `/login.jsp` | ✅ **مؤكد** بـPlaywright: اتحمّل كامل جوه iframe من أصل مختلف، `XFO`/`CSP` غائبين، صفر frame-buster. الدليل: `labs/real-world/tf-r1/CLICKJACKING-EVIDENCE.md` |
+| G-3 | Swagger/API spec | 🔁 **اتصلح جزئيًا:** الـplaybook `opencode2-api-doc-exposure` موجود واشتغل على `/swagger/properties.json` بعد ما katana كشفه. الفجوة بقت في **الاكتشاف** (الـcrawler المدمج ما بيوصلش للspec)، مش في الكشف |
+| G-4 | `tech_fingerprint` أعمى للبورت | 🆕 مفتوح — `_probe` بيبني `https://host`/`http://host` بدون البورت، فبيرجع 0 على أي هدف ببورت (testfire :8080). حتى مع httpx شغال |
+| G-5 | `js_analysis` أعمى للبورت + أمر katana مش متوافق | 🆕 مفتوح — `_base_for` بيخمّن البورت الافتراضي، فمبيوصلش لـ`katana_bases`؛ وأمر `_via_katana` ناقص `-proxy`/`-dr` المطلوبين في الـbounded profile |
+| G-6 | `httpx` محجوب بالـbudget gate | 🆕 مفتوح — `httpx` متثبت على Kali لكن `_shell.budget_blocked` بيرفضه (exit 126) لأنه مش في `BOUNDED_PROFILES`؛ محتاج proxy loopback + live acceptance |
+| G-7 | `arjun` مش متثبت على Kali | بيئة — `param_discovery` بيستخدم الـminer المدمج (12 param). التحذير بيقولها صراحةً |
+| G-8 | URLs مشوهة من JS | 🆕 مفتوح — مسارين طويلين من محتوى JS اتسجلوا endpoints في جولة Kali؛ محتاج فلتر شكل/طول |
+
+**فارق القياس:** ويندوز 87 endpoint / 13 اقتراح → Kali **190 endpoint / 15 اقتراح**
+(88 مسار Swagger، منهم spec واحد). tech/js فضلوا 0 على البيئتين — للأسباب فوق،
+مش لغياب الأدوات.
