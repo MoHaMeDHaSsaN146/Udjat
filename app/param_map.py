@@ -38,6 +38,7 @@ import base64
 import json
 import re
 import sys
+import tempfile
 import time
 import urllib.parse
 from pathlib import Path
@@ -195,7 +196,8 @@ def main(argv=None) -> int:
               f"{args.scope!r}", file=sys.stderr)
         return 2
 
-    from app import checks
+    from app import checks, runtime
+    from app.models import Project
 
     def fetch(url: str) -> tuple[int, str]:
         status, _headers, body = checks._http("GET", url,
@@ -203,8 +205,19 @@ def main(argv=None) -> int:
         return status, body or ""
 
     names = [n.strip() for n in args.names.split(",") if n.strip()] or None
-    result = discover(args.url, fetch, names, base64_pass=args.base64,
-                      pause=args.pause, max_names=args.max_names)
+    # checks._http is budgeted and scope-checked, so it needs the same run
+    # context a scan has. A throwaway project whose .scope is exactly the
+    # declared host keeps the guard in the loop instead of bypassing it.
+    with tempfile.TemporaryDirectory(prefix="udjat-param-map-") as tmp:
+        work = Path(tmp)
+        scope_line = args.scope.strip() + chr(10)
+        (work / ".scope").write_text(scope_line, encoding="utf-8")
+        project = Project(name="param-map", root_target=args.scope.strip(),
+                          project_dir=work, db_path=work / "project.db",
+                          scope_path=work / ".scope")
+        with runtime.run_context(project):
+            result = discover(args.url, fetch, names, base64_pass=args.base64,
+                              pause=args.pause, max_names=args.max_names)
     print(render(result))
     if args.json:
         Path(args.json).write_text(

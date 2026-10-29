@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html>
+<!--LAB_HEAD_START-->
+    <head>
+        <link href=/resources/labheader/css/scanMeHeader.css rel=stylesheet>
+        <link href=/resources/css/labsScanme.css rel=stylesheet>
+        <meta name="viewport" content="width=device-width, user-scalable=no">
+        <script src="/resources/js/react.development.js"></script>
+        <script src="/resources/js/react-dom.development.js"></script>
+        <script type="text/javascript" src="/resources/js/angular_1-7-7.js"></script>
+        <title>Login - Gin &amp; Juice Shop</title>
+    </head>
+<!--LAB_HEAD_END-->
+    <body ng-app>
+        <div theme="login-modal">
+            <section class="maincontainer">
+                <div class="container is-page">
+                    <header class="notification-header">
+                    </header>
+                    <h1>Login</h1>
+                    <section>
+                        <form class=login-form method=POST action="/login">
+                            <input required type="hidden" name="csrf" value="0plTrtwOdngrH6p6g013MWZMBz2j1Hm0">
+                            <input required type=hidden name="redirect" value="https://udjat.invalid/x">
+                            <span><b>Username</b> carlos</span>
+                            <input tabindex=0 placeholder="Username" required type=username name="username" autofocus>
+                            <button class=button type=submit> Log in </button>
+                        </form>
+                    </section>
+                </div>
+            </section>
+            <div class="footer-wrapper">
+            </div>
+        </div>
+        <script src='/resources/footer/js/scanme.js'></script>
+    </body>
+</html>
