@@ -1,0 +1,308 @@
+"""Config, guard, instrumentation and the confirmation rule.
+
+These tests never launch Chromium: they pin the contracts that make the browser
+layer safe and honest, and they must stay fast enough to run on every change.
+The live sink fixtures are covered separately in test_browser_live.py.
+"""
+
+from __future__ import annotations
+
+import tempfile
+import unittest
+from pathlib import Path
+
+import yaml
+
+from app.browser.config import (
+    DEFAULT_DETECTORS,
+    DEFAULT_SINKS,
+    ConfigError,
+    Instrumentation,
+    load_config,
+)
+from app.browser.detectors.base import Candidate, Detector, Finding, Probe
+from app.browser.detectors.js_versions import load_cve_db, matching_cves, source_versions
+from app.browser.guard import BlockedRequest, NetworkGuard
+from app.browser.instrumentation import (
+    build_init_script,
+    new_token,
+    prototype_property,
+)
+from app.browser.manager import Observation
+from app.browser.runner import Runner
+
+BASE_CONFIG = {
+    "version": 1,
+    "allowlist": ["shop.test"],
+    "methods": ["GET", "HEAD"],
+    "pacing": {"delay_ms": 0, "max_rps": 20, "max_pages": 10},
+    "timeouts": {"navigation_ms": 5000, "settle_ms": 0},
+    "runs": {"confirmations": 3, "parallel_pages": 1},
+    "detectors": dict(DEFAULT_DETECTORS),
+    "instrumentation": {"sinks": dict.fromkeys(DEFAULT_SINKS, True)},
+    "browser": {"headless": True, "downloads": False},
+    "logging": {"level": "ERROR", "dir": "data/test-browser"},
+    "report": {"dir": "data/test-browser"},
+    "cve_db": "app/browser/cve-db.yaml",
+}
+
+
+class _ConfigCase(unittest.TestCase):
+    def setUp(self) -> None:
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        self.path = Path(self._tmp.name) / "browser.yaml"
+
+    def write(self, **changes) -> Path:
+        data = {**BASE_CONFIG, **changes}
+        self.path.write_text(yaml.safe_dump(data), encoding="utf-8")
+        return self.path
+
+    def load(self, **changes):
+        return load_config(self.write(**changes))
+
+
+class ConfigTests(_ConfigCase):
+    def test_empty_allowlist_is_a_hard_error(self):
+        with self.assertRaises(ConfigError) as ctx:
+            self.load(allowlist=[])
+        self.assertIn("allowlist is empty", str(ctx.exception))
+
+    def test_allow_host_can_extend_but_not_replace_the_file(self):
+        cfg = load_config(self.write(allowlist=[]), allow_hosts=["127.0.0.1"])
+        self.assertEqual(cfg.allowlist, ("127.0.0.1",))
+
+    def test_non_safe_method_needs_explicit_run_flag(self):
+        with self.assertRaises(ConfigError):
+            self.load(methods=["GET", "POST"])
+        cfg = load_config(self.write(methods=["GET", "POST"]), allow_methods=["POST"])
+        self.assertIn("POST", cfg.methods)
+
+    def test_unknown_key_is_rejected_not_ignored(self):
+        with self.assertRaises(ConfigError):
+            self.load(extra={"silently": "ignored"})
+        with self.assertRaises(ConfigError):
+            self.load(detectors={"dom_xss": True, "typo_detector": True})
+
+    def test_overrides_change_one_value(self):
+        cfg = load_config(self.write(), overrides=["pacing.delay_ms=5", "runs.confirmations=2"])
+        self.assertEqual(cfg.pacing.delay_ms, 5)
+        self.assertEqual(cfg.runs.confirmations, 2)
+
+    def test_missing_config_is_an_error(self):
+        with self.assertRaises(ConfigError):
+            load_config(Path(self._tmp.name) / "absent.yaml")
+
+    def test_downloads_must_stay_disabled(self):
+        with self.assertRaises(ConfigError):
+            self.load(browser={"headless": True, "downloads": True})
+
+
+class GuardTests(_ConfigCase):
+    class _Route:
+        def __init__(self):
+            self.aborted = False
+            self.continued = False
+
+        def abort(self):
+            self.aborted = True
+
+        def continue_(self):
+            self.continued = True
+
+    class _Request:
+        def __init__(self, url, method="GET", resource_type="document"):
+            self.url = url
+            self.method = method
+            self.resource_type = resource_type
+
+    def guard(self, **changes):
+        return NetworkGuard(self.load(**changes))
+
+    def test_exact_host_allowed_and_unknown_blocked(self):
+        g = self.guard()
+        self.assertTrue(g.decide("https://shop.test/catalog", "GET")[0])
+        allowed, reason = g.decide("https://elsewhere.test/", "GET")
+        self.assertFalse(allowed)
+        self.assertIn("allowlist", reason)
+
+    def test_wildcard_matches_apex_and_subdomain(self):
+        g = self.guard(allowlist=["*.example.test"])
+        self.assertTrue(g.decide("https://example.test/", "GET")[0])
+        self.assertTrue(g.decide("https://a.b.example.test/", "GET")[0])
+        self.assertFalse(g.decide("https://notexample.test/", "GET")[0])
+
+    def test_non_http_schemes_are_blocked(self):
+        g = self.guard(allowlist=["shop.test"])
+        self.assertFalse(g.decide("file:///etc/passwd", "GET")[0])
+        self.assertFalse(g.decide("javascript:alert(1)", "GET")[0])
+
+    def test_disallowed_method_blocked_even_on_allowed_host(self):
+        g = self.guard()
+        self.assertFalse(g.decide("https://shop.test/x", "POST")[0])
+
+    def test_route_records_and_aborts(self):
+        g = self.guard()
+        route = self._Route()
+        g.route(route, self._Request("https://evil.test/x", "GET", "image"))
+        self.assertTrue(route.aborted)
+        self.assertEqual(len(g.blocked), 1)
+        self.assertIsInstance(g.blocked[0], BlockedRequest)
+        self.assertEqual(g.blocked[0].resource_type, "image")
+
+    def test_429_sets_stop_reason(self):
+        g = self.guard()
+
+        class _Response:
+            status = 429
+            url = "https://shop.test/catalog"
+
+        g.observe_response(_Response())
+        self.assertIn("429", g.stop_reason)
+
+
+class InstrumentationTests(unittest.TestCase):
+    def test_all_hooks_present_by_default(self):
+        script = build_init_script(Instrumentation(), "tok123")
+        for needle in ("innerHTML", "outerHTML", "insertAdjacentHTML",
+                       "writeln", "eval", "Function", "setTimeout",
+                       "Object.prototype", "Location.prototype",
+                       "setAttribute", "textContent", "input.value", "anchor.href"):
+            self.assertIn(needle, script)
+        self.assertIn("tok123", script)
+        self.assertIn(prototype_property("tok123"), script)
+
+    def test_disabling_a_sink_removes_its_hook(self):
+        sinks = dict.fromkeys(DEFAULT_SINKS, True)
+        sinks["innerHTML"] = False
+        script = build_init_script(Instrumentation(sinks=sinks), "tok")
+        self.assertNotIn("push('innerHTML'", script)
+        self.assertIn("push('outerHTML'", script)
+
+    def test_token_is_unique_per_probe(self):
+        self.assertNotEqual(new_token("x"), new_token("x"))
+
+    def test_prototype_property_is_identifier_safe(self):
+        prop = prototype_property("udjat-abc.123")
+        self.assertTrue(prop.isidentifier())
+
+
+class JsVersionTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        from app.config import ROOT
+
+        cls.db = load_cve_db(ROOT / "app" / "browser" / "cve-db.yaml")
+
+    def test_angular_1_7_7_is_affected_by_cve_2020_7676(self):
+        hits = matching_cves("1.7.7", self.db["angular"])
+        self.assertIn("CVE-2020-7676", [h.cve for h in hits])
+
+    def test_angular_1_8_0_is_not_flagged(self):
+        self.assertEqual(matching_cves("1.8.0", self.db["angular"]), [])
+
+    def test_source_version_is_extracted_from_a_filename(self):
+        found = source_versions(["https://x.test/js/jquery-1.12.4.min.js"])
+        self.assertEqual(found.get("jquery"), "1.12.4")
+
+    def test_unversioned_script_is_ignored(self):
+        self.assertEqual(source_versions(["https://x.test/js/app.js"]), {})
+
+
+class _AlwaysDetector(Detector):
+    name = "always"
+    needs_params = True
+
+    def __init__(self, mode="always"):
+        self.mode = mode
+        self.calls = 0
+
+    def probes(self, candidate: Candidate) -> list[Probe]:
+        return [Probe(detector=self.name, candidate_url=candidate.url,
+                      url=candidate.url + "?q=probe", token="tok", param="q")]
+
+    def evaluate(self, probe: Probe, obs: Observation) -> Finding | None:
+        self.calls += 1
+        if self.mode == "never":
+            return None
+        if self.mode == "once" and self.calls > 1:
+            return None
+        return Finding(
+            detector=self.name, category="CLIENT", url=probe.candidate_url,
+            param=probe.param, source="URL parameter q", sink="test sink",
+            evidence=("canary tok reached test sink",),
+        )
+
+    def inconclusive(self, probe: Probe, obs: Observation) -> str:
+        return "no canary at sink" if self.mode == "never" else ""
+
+
+class _FakeManager:
+    def __init__(self, config, guard, cookies=None):
+        self.guard = guard
+        self.cookies = cookies or []
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+    def observe(self, url, token, action=""):
+        return Observation(probe_url=url, ok=True,
+                           snapshot={"events": [], "hits": [], "text": "",
+                                     "html": "", "token": token})
+
+
+class _StopManager(_FakeManager):
+    def observe(self, url, token, action=""):
+        self.guard.stop_reason = "HTTP 429 at https://shop.test/x"
+        return super().observe(url, token, action)
+
+
+class RunnerTests(_ConfigCase):
+    def runner(self, detector, manager_factory=_FakeManager, **overrides):
+        dotted = [f"{key}={value}" for key, value in overrides.items()]
+        cfg = load_config(self.write(), overrides=dotted)
+        return Runner(config=cfg, guard=NetworkGuard(cfg), detectors=[detector],
+                      manager_factory=manager_factory)
+
+    def candidate(self):
+        return Candidate(url="https://shop.test/catalog", params=("q",), source="test")
+
+    def test_three_of_three_is_a_finding(self):
+        result = self.runner(_AlwaysDetector()).run([self.candidate()])
+        self.assertEqual(result["stats"]["findings"], 1)
+        self.assertEqual(result["findings"][0]["runs_ok"], 3)
+        self.assertEqual(result["findings"][0]["runs_total"], 3)
+
+    def test_one_of_three_is_never_presented_as_a_finding(self):
+        result = self.runner(_AlwaysDetector("once")).run([self.candidate()])
+        self.assertEqual(result["stats"]["findings"], 0)
+        self.assertEqual(result["stats"]["unconfirmed"], 1)
+        self.assertEqual(result["unconfirmed"][0]["runs_ok"], 1)
+        self.assertEqual(result["unconfirmed"][0]["runs_total"], 3)
+
+    def test_silence_produces_a_note_not_a_finding(self):
+        result = self.runner(_AlwaysDetector("never")).run([self.candidate()])
+        self.assertEqual(result["stats"]["findings"], 0)
+        self.assertEqual(result["stats"]["notes"], 1)
+        self.assertIn("no canary", result["notes"][0]["note"])
+
+    def test_429_stops_the_run(self):
+        result = self.runner(_AlwaysDetector(), manager_factory=_StopManager).run(
+            [self.candidate()])
+        self.assertIn("429", result["stopped"])
+        self.assertEqual(result["stats"]["pages"], 1)
+
+    def test_page_budget_stops_before_confirmation(self):
+        cfg = load_config(self.write(pacing={"delay_ms": 0, "max_rps": 20, "max_pages": 1}))
+        runner = Runner(config=cfg, guard=NetworkGuard(cfg),
+                        detectors=[_AlwaysDetector()], manager_factory=_FakeManager)
+        result = runner.run([self.candidate()])
+        self.assertIn("page budget", result["stopped"])
+        self.assertEqual(result["stats"]["pages"], 1)
+
+
+if __name__ == "__main__":
+    unittest.main()
