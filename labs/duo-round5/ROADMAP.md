@@ -187,3 +187,15 @@ DVWA الأول. **متحاولش تبدأها** قبل قرار صريح.
 | TF-2 | اقتراحات الـqueue: dedupe كان بيكرر `search.jsp?query` 13 مرة ويخفي XSS | ✅ اتصلح (مفتاح الـprobe + فئتين لنفس الـparam) |
 | TF-3 | `param_discovery` بيتجاوز `RUN_DEADLINE=300` جوه الـminer → ~10 دقائق عند 1 req/s | مفتوح — مش هنعملها دلوقتي |
 | TF-4 | `live_hosts` لسه بيفلتر `is_in_scope(bare host)` → هتفشل على أي هدف ببورت | مفتوح — مش هنعملها دلوقتي |
+
+### تحديث Altoro — المحاولة 5 (black-box)
+
+| # | البند | الحالة |
+|---|---|---|
+| TF-5 | **Path traversal/file read** `index.jsp?content=../WEB-INF/web.xml` (CWE-22) | ✅ مؤكد بدليل — الأداة **ما لقتهوش** |
+| TF-6 | **Reflected XSS** `util/serverStatusCheckService.jsp?HostName=` (text/html) | ✅ مؤكد — الـendpoint مش في الـcrawl |
+| TF-7 | Reflected XSS `index.jsp?content=` | ✅ مؤكد — الأداة اقترحت dalfox عليه (TP) |
+| TF-8 | Swagger spec مكشوف بدون مصادقة (`/swagger/properties.json`) | ✅ مؤكد — مفيش playbook |
+| TF-9 | `_LFI_INPUTS` مش فيها `content`/`include`/`file` → LFI اسم-فقط | مفتوح — مقترح: توسيع العيلة + فحص traversal بالدليل |
+| TF-10 | كشف endpoint من inline JS (util/…) | مفتوح — js_analysis محتاج katana/تحليل inline |
+| TF-11 | Clickjacking: XFO/CSP/frame-buster غائبين على login | دليل جزئي — محتاج متصفح للأثر |
