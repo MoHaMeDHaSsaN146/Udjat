@@ -1,0 +1,58 @@
+{
+  "source": "projects/testfire-kali-r3",
+  "copy": "projects/testfire-kali-r3-g9",
+  "matcher_rows_removed_before_replay": 6,
+  "before_total": 20,
+  "after_total": 16,
+  "before_playbooks": [
+    "broad-server-banner-eol",
+    "cve-2017-5638-apache-struts-2-content-type-parser-expression",
+    "cve-2021-41773-apache-http-server-2-4-49-path-traversal",
+    "cve-2023-27524-apache-superset-default-secret-key-session-si",
+    "dalfox-xss-probe",
+    "file-upload-probe",
+    "lfi-traversal-probe",
+    "login-throttle-probe",
+    "open-redirect-probe",
+    "opencode2-api-doc-exposure",
+    "opencode4-apache-server-status",
+    "sqlmap-injection-probe"
+  ],
+  "after_playbooks": [
+    "broad-server-banner-eol",
+    "dalfox-xss-probe",
+    "file-upload-probe",
+    "lfi-traversal-probe",
+    "login-throttle-probe",
+    "open-redirect-probe",
+    "opencode2-api-doc-exposure",
+    "sqlmap-injection-probe"
+  ],
+  "removed_playbooks": [
+    "cve-2017-5638-apache-struts-2-content-type-parser-expression",
+    "cve-2021-41773-apache-http-server-2-4-49-path-traversal",
+    "cve-2023-27524-apache-superset-default-secret-key-session-si",
+    "opencode4-apache-server-status"
+  ],
+  "added_playbooks": [],
+  "wrong_product_still_present": [],
+  "tech_finding_suggestions_after": [
+    {
+      "playbook_id": "broad-server-banner-eol",
+      "kind": "tech",
+      "value": "Apache-Coyote/1.1"
+    }
+  ],
+  "suggestions_returned_this_run": [
+    {
+      "playbook_id": "opencode2-api-doc-exposure",
+      "value": "demo.testfire.net/swagger/properties.json",
+      "score": 0.4119
+    },
+    {
+      "playbook_id": "broad-server-banner-eol",
+      "value": "Apache-Coyote/1.1",
+      "score": 0.4085
+    }
+  ]
+}

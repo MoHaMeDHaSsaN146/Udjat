@@ -281,9 +281,11 @@ TF-9/10/11 القديمة. كل واحدة فيها: المشكلة، الدلي
 | G-6 | `httpx` محجوب بالـbudget gate | 🔁 **شق النقل اتصلح** (`2de5a4f`): profile bounded بـ`-http-proxy` loopback + gateway. **الـacceptance متشالش:** `live_verified('httpx')` فاضي، فالـ`-td` tier لسه skipped بالتصميم — والـbanner بيغطي |
 | G-7 | `arjun` مش متثبت على Kali | بيئة — `param_discovery` بيستخدم الـminer المدمج (12 param). التحذير بيقولها صراحةً |
 | G-8 | URLs مشوهة من JS | 🆕 مفتوح — مسارين طويلين من محتوى JS اتسجلوا endpoints في جولة Kali؛ محتاج فلتر شكل/طول |
-| G-9 | **Banner collision في اقتراحات CVE** | 🆕 مفتوح — `Apache-Coyote/1.1` ولّد 5 اقتراحات، منها 4 لمنتجات غلط (Superset، httpd 2.4.49، Struts 2، server-status). suggestions فقط، لكن FP risk حقيقي؛ محتاج تمايز المنتج/الإصدار |
+| G-9 | **Banner collision في اقتراحات CVE** | ✅ **اتصلح** (`_tech_products` + `_tech_product_conflict`) — `Apache-Coyote/1.1` بقى يسمّي Tomcat فقط؛ الـ4 اقتراحات الغلط اختفت، والاقتراح العام `broad-server-banner-eol` فضل كـverification lead. r3: 20 → 16 suggestion، وصفر إضافات. الدليل: `labs/real-world/tf-r1/G9-BANNER-FP-FIX.md` |
+| G-11 | **مطابقة إصدار الـCVE من البانر** | 🆕 مفتوح — بعد G-9 المنتج بقى صح، لكن بانر `Apache/2.4.50` لسه ممكن يطابق CVE الخاص بـ2.4.49. محتاج شرط إصدار صريح في الـdraft أو مقارنة في `_tech_product_conflict` — مش هنعمله في الدورة دي |
 | G-10 | تكرار صفوف endpoints | 🆕 مفتوح — r2/r3: 193 صف مقابل 190 مسار مميز (js + crawler سجّلوا نفس الـURL). dedupe على مستوى (URL، المصدر) أو توحيد المصادر |
 
 **فارق القياس:** ويندوز 87 endpoint / 13 اقتراح → Kali **190 endpoint / 15 اقتراح**
 (88 مسار Swagger، منهم spec واحد). tech/js فضلوا 0 على البيئتين — للأسباب فوق،
-مش لغياب الأدوات.
+مش لغياب الأدوات. بعد إصلاح G-9، قائمة r3 بقت **16 اقتراح** (−4 منتجات غلط،
+صفر إضافات) — راجع `labs/real-world/tf-r1/G9-BANNER-FP-FIX.md`.
