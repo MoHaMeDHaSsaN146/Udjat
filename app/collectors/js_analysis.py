@@ -24,10 +24,11 @@ import urllib.request
 from app.scope import urlopen as target_urlopen, check_or_raise
 from pathlib import Path
 
-from app import db
+from app import adapters, db
 from app.collectors import _jsparse, _shell
 from app.models import Finding, Project
 from app.normalize import endpoint_path as _norm_path
+from app.runtime import current
 
 log = logging.getLogger(__name__)
 
@@ -136,17 +137,28 @@ def _fetch(url: str) -> tuple[str, dict[str, str], str]:
         return final, headers, body
 
 
-def _base_for(host: str, cache: dict[str, str | None]) -> str | None:
+def _base_for(host: str, cache: dict[str, str | None],
+              base_url: str = "") -> str | None:
+    """Concrete origin for this host, or None when nothing answers.
+
+    A port-qualified project passes its recorded origin: probing 80/443 for a
+    target served on :8080 always fails and silently yields zero pages.
+    """
     if host in cache:
         return cache[host]
     base: str | None = None
-    for scheme in ("https", "http"):
-        try:
-            _fetch(f"{scheme}://{host}/")
-            base = f"{scheme}://{host}"
-            break
-        except (OSError, ValueError, TimeoutError):
-            continue
+    if base_url:
+        parts = urllib.parse.urlsplit(base_url)
+        if (parts.hostname or "").lower() == host.lower():
+            base = base_url.rstrip("/")
+    if base is None:
+        for scheme in ("https", "http"):
+            try:
+                _fetch(f"{scheme}://{host}/")
+                base = f"{scheme}://{host}"
+                break
+            except (OSError, ValueError, TimeoutError):
+                continue
     cache[host] = base
     return base
 
@@ -165,12 +177,17 @@ def _katana_supported() -> set[str] | None:
     return {f for f in KATANA_REQUIRED_FLAGS + KATANA_OPTIONAL_FLAGS if f in text}
 
 
-def _via_katana(project: Project, root: str, bases: list[tuple[str, str]]) -> list[tuple[str, str]] | None:
+def _via_katana(project: Project, root: str, bases: list[tuple[str, str]],
+                proxy: str | None = None) -> list[tuple[str, str]] | None:
     """katana -jc -kf -fx discovery per host; None when the tier is unavailable.
 
     Every returned URL is same-root AND scope-checked — katana output is
     untrusted input, not authority. Usage errors (rc/usage text) also yield
     None (tier didn't run) rather than [] (ran clean).
+
+    ``proxy`` is the metered loopback gateway; ``-dr`` and ``-proxy`` are the
+    flags the bounded profile requires, so a command without them is refused
+    by the shell gate before katana starts.
     """
     supported = _katana_supported()
     if supported is None:
@@ -181,7 +198,9 @@ def _via_katana(project: Project, root: str, bases: list[tuple[str, str]]) -> li
         return None
     found: list[tuple[str, str]] = []
     for host, base in bases[:KATANA_MAX_HOSTS]:
-        cmd = ["katana", "-u", base + "/", "-jc", "-kf", "-fx"]
+        cmd = ["katana", "-u", base + "/", "-jc", "-kf", "-fx", "-dr"]
+        if proxy:
+            cmd += ["-proxy", proxy]
         if "-silent" in supported:
             cmd.append("-silent")
         if "-d" in supported:
@@ -500,10 +519,15 @@ def run(project: Project, workdir: Path) -> list[Finding]:
                     raw_json=json.dumps({"url": url[:300], "acao": acao[:50]})))
 
     # ---- seed URLs: homepages + known endpoints (same-root only) ----
+    try:
+        from app.scan import project_base_url
+        base_url = project_base_url(project)
+    except (ImportError, OSError, ValueError):
+        base_url = ""
     seed_urls: list[tuple[str, str]] = []  # (serving_host, url)
     for h in hosts:
         if _same_root(h.lower(), root):
-            base = _base_for(h.lower(), base_cache)
+            base = _base_for(h.lower(), base_cache, base_url)
             if base:
                 seed_urls.append((h.lower(), base + "/"))
     for ep in endpoints:
@@ -512,7 +536,7 @@ def run(project: Project, workdir: Path) -> list[Finding]:
         h = ep["hostname"].lower()
         if not _same_root(h, root):
             continue
-        base = _base_for(h, base_cache)
+        base = _base_for(h, base_cache, base_url)
         if base:
             seed_urls.append((h, base + ep["path"]))
 
@@ -522,11 +546,34 @@ def run(project: Project, workdir: Path) -> list[Finding]:
     katana_bases = [(h.lower(), base_cache[h.lower()]) for h in hosts
                     if base_cache.get(h.lower())]
     seen_seed = {u for _, u in seed_urls}
-    for target_host, kurl in (_via_katana(project, root, katana_bases) or []):
-        if kurl not in seen_seed and len(seed_urls) < MAX_PAGES * 2:
-            seen_seed.add(kurl)
-            katana_count += 1
-            seed_urls.append((target_host, kurl))
+    gateway = None
+    proxy = None
+    if _shell.which("katana") and adapters.live_verified("katana"):
+        try:
+            from app.collectors import gateway as gateway_module
+            ctx = current.get() or {}
+            gateway = gateway_module.start(
+                project.project_dir, workdir,
+                context={"project": project.name, "scan_id": ctx.get("scan_id")})
+            proxy = gateway.proxy_url
+            log.info("js_analysis: metered gateway on %s — katana traffic is "
+                     "scope-checked and budget-claimed per exchange", proxy)
+        except OSError as exc:
+            log.warning("js_analysis: metered gateway unavailable (%s); "
+                        "katana tier stays blocked", exc)
+    try:
+        for target_host, kurl in (_via_katana(project, root, katana_bases, proxy) or []):
+            if kurl not in seen_seed and len(seed_urls) < MAX_PAGES * 2:
+                seen_seed.add(kurl)
+                katana_count += 1
+                seed_urls.append((target_host, kurl))
+    finally:
+        if gateway is not None:
+            try:
+                log.info("js_analysis: gateway stats %s", gateway.stats())
+            except OSError:
+                pass
+            gateway.close()
     if katana_count:
         log.info("js_analysis: katana tier contributed %d urls", katana_count)
 

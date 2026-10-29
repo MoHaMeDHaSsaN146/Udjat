@@ -15,12 +15,14 @@ from __future__ import annotations
 import json
 import logging
 import urllib.request
+from urllib.parse import urlsplit
 from app.scope import urlopen as target_urlopen
 from pathlib import Path
 
-from app import db
+from app import adapters, db
 from app.collectors import _shell
 from app.models import Finding, Project
+from app.runtime import current
 
 log = logging.getLogger(__name__)
 
@@ -44,11 +46,19 @@ BODY_SIGNS = [
 ]
 
 
-def _via_httpx_td(hosts: list[str], workdir: Path) -> dict[str, list[str]] | None:
+def _via_httpx_td(targets: list[str], workdir: Path,
+                  proxy: str | None = None) -> dict[str, list[str]] | None:
     """httpx -td technology detection. None = binary missing (caller keeps
     current behavior). Returns {host: [tech names]} — httpx's own JSON field
-    is "tech" (list of strings); anything else on a line is ignored."""
-    targets = hosts[:MAX_HTTPX_HOSTS]
+    is "tech" (list of strings); anything else on a line is ignored.
+
+    ``targets`` may be bare hosts or full origins. A port-qualified project
+    must pass its origin, otherwise httpx probes 80/443 and reports nothing
+    for a target served on another port (measured on demo.testfire.net:8080).
+    ``proxy`` is the metered loopback gateway; without it the command does not
+    match the bounded profile and the shell gate refuses it (by design).
+    """
+    targets = targets[:MAX_HTTPX_HOSTS]
     if not targets:
         return {}
     infile = workdir / "tech_targets.txt"
@@ -57,8 +67,10 @@ def _via_httpx_td(hosts: list[str], workdir: Path) -> dict[str, list[str]] | Non
     except OSError as exc:
         log.warning("tech httpx tier: cannot stage targets: %s", exc)
         return None
-    res = _shell.run(["httpx", "-l", str(infile), "-silent", "-json", "-td"],
-                     timeout=300)
+    cmd = ["httpx", "-l", str(infile), "-silent", "-json", "-td"]
+    if proxy:
+        cmd += ["-http-proxy", proxy, "-rl", "5"]
+    res = _shell.run(cmd, timeout=300)
     if res.missing_binary:
         log.warning("httpx not on PATH — tech -td tier skipped (current behavior)")
         return None
@@ -82,7 +94,8 @@ def _via_httpx_td(hosts: list[str], workdir: Path) -> dict[str, list[str]] | Non
             continue
         if not isinstance(obj, dict):
             continue
-        host = str(obj.get("host", "") or obj.get("input", "")).lower().rstrip(".")
+        raw = str(obj.get("input") or obj.get("url") or obj.get("host") or "")
+        host = (urlsplit(raw).hostname or raw.split(":")[0]).lower().rstrip(".")
         techs = obj.get("tech", [])
         if not host or not isinstance(techs, list):
             continue
@@ -92,34 +105,81 @@ def _via_httpx_td(hosts: list[str], workdir: Path) -> dict[str, list[str]] | Non
     return found
 
 
-def _probe(host: str) -> tuple[dict[str, str], str]:
-    """Returns (headers dict, body head). Raises OSError/ValueError on fail."""
-    req = urllib.request.Request(
-        f"https://{host}", headers={"User-Agent": "Mozilla/5.0 (Udjat phase1)"}
-    )
-    try:
-        with target_urlopen(req, timeout=12) as resp:
-            headers = {k.lower(): v for k, v in resp.headers.items()}
-            body = resp.read(300_000).decode("utf-8", "replace")
-            return headers, body
-    except (OSError, ValueError, TimeoutError):
+def _probe(host: str, base_url: str = "") -> tuple[dict[str, str], str]:
+    """Returns (headers dict, body head). Raises OSError/ValueError on fail.
+
+    ``base_url`` is the project's concrete origin. When it belongs to this
+    host it is tried first, so a target on :8080 is fingerprinted instead of
+    probing the closed default ports and recording nothing.
+    """
+    candidates: list[str] = []
+    if base_url:
+        parts = urlsplit(base_url)
+        if (parts.hostname or "").lower() == host.lower():
+            candidates.append(base_url.rstrip("/") + "/")
+    candidates += [f"https://{host}", f"http://{host}"]
+    last: Exception | None = None
+    for url in candidates:
         req = urllib.request.Request(
-            f"http://{host}", headers={"User-Agent": "Mozilla/5.0 (Udjat phase1)"}
+            url, headers={"User-Agent": "Mozilla/5.0 (Udjat phase1)"}
         )
-        with target_urlopen(req, timeout=12) as resp:
-            headers = {k.lower(): v for k, v in resp.headers.items()}
-            body = resp.read(300_000).decode("utf-8", "replace")
-            return headers, body
+        try:
+            with target_urlopen(req, timeout=12) as resp:
+                headers = {k.lower(): v for k, v in resp.headers.items()}
+                body = resp.read(300_000).decode("utf-8", "replace")
+                return headers, body
+        except (OSError, ValueError, TimeoutError) as exc:
+            last = exc
+    raise last or OSError(f"no reachable origin for {host}")
 
 
 def run(project: Project, workdir: Path) -> list[Finding]:
     hosts = db.list_hostnames(project.db_path) or [project.root_target]
     findings: list[Finding] = []
+    # The concrete origin (scheme/host/port) the project was created with.
+    # Empty for legacy bare-host projects: the old scheme probing stays.
+    try:
+        from app.scan import project_base_url
+        base_url = project_base_url(project)
+    except (ImportError, OSError, ValueError):
+        base_url = ""
+    targets = []
+    for host in hosts:
+        parts = urlsplit(base_url) if base_url else None
+        if parts and (parts.hostname or "").lower() == host.lower():
+            targets.append(base_url.rstrip("/") + "/")
+        else:
+            targets.append(host)
     # 14.7 merge: httpx -td first (Wappalyzer DB), banner/body after —
     # the per-(host, value) dedupe below unites them; a versioned banner
     # row ("nginx/1.24") and an httpx-td row ("nginx") complement rather
     # than duplicate each other downstream (software_version splits them).
-    td = _via_httpx_td(hosts, workdir) or {}
+    # httpx is only admissible through the same metered loopback gateway the
+    # crawler uses; starting it requires the operator's live acceptance.
+    gateway = None
+    proxy = None
+    try:
+        if _shell.which("httpx") and adapters.live_verified("httpx"):
+            try:
+                from app.collectors import gateway as gateway_module
+                ctx = current.get() or {}
+                gateway = gateway_module.start(
+                    project.project_dir, workdir,
+                    context={"project": project.name, "scan_id": ctx.get("scan_id")})
+                proxy = gateway.proxy_url
+                log.info("tech: metered gateway on %s — httpx traffic is "
+                         "scope-checked and budget-claimed per exchange", proxy)
+            except OSError as exc:
+                log.warning("tech: metered gateway unavailable (%s); "
+                            "httpx -td tier stays blocked", exc)
+        td = _via_httpx_td(targets, workdir, proxy) or {}
+    finally:
+        if gateway is not None:
+            try:
+                log.info("tech: gateway stats %s", gateway.stats())
+            except OSError:
+                pass
+            gateway.close()
     for host in hosts:
         for tech in td.get(host.lower(), []):
             findings.append(
@@ -128,7 +188,7 @@ def run(project: Project, workdir: Path) -> list[Finding]:
                         raw_json=json.dumps({"software": tech, "source": "httpx-td"}))
             )
         try:
-            headers, body = _probe(host)
+            headers, body = _probe(host, base_url)
         except (OSError, ValueError, TimeoutError) as exc:
             log.debug("tech probe failed %s: %s", host, exc)
             continue

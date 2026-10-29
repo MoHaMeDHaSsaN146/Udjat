@@ -57,6 +57,15 @@ BOUNDED_PROFILES: dict[str, dict] = {
     'katana': {'required': ('-u', '-proxy', '-dr', '-cs', '-rl', '-silent'),
                'loopback_flag': '-proxy',
                'forbidden': ('-hl', '-headless')},
+    # httpx was refused for the right reason: no metered transport, so its
+    # requests could bypass the shared budget and scope checks. The profile
+    # below is the transport half only — it requires the loopback gateway
+    # proxy and the bounded tech-detect shape. The live-acceptance half in
+    # budget_blocked is deliberately unchanged: a profile alone still does not
+    # admit the binary.
+    'httpx': {'required': ('-l', '-silent', '-json', '-td', '-http-proxy', '-rl'),
+              'loopback_flag': '-http-proxy',
+              'forbidden': ('-screenshot',)},
 }
 
 _LOOPBACK_PROXY = re.compile(r'^http://(?:127\.0\.0\.1|localhost|\[::1\]):\d{1,5}$')
