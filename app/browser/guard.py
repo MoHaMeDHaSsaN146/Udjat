@@ -1,0 +1,180 @@
+"""Network guard: the only place that decides whether a request may leave.
+
+The guard is deliberately deaf to context.  A host is either inside the
+operator's allowlist or the request is aborted and recorded; a method is either
+listed or aborted.  There is no "same origin so it is probably fine" branch.
+
+Two different limits are applied, because they measure different things:
+
+* ``pacing.delay_ms`` / ``pacing.max_rps`` govern *probe traffic* — document
+  navigations plus XHR/fetch.  Static subresources of an allowed page are not
+  slept on, otherwise a normal page with 30 assets would take minutes.
+* ``allowlist`` and ``methods`` govern *everything*, including subresources.
+
+429/403 responses set :attr:`NetworkGuard.stop_reason`; the runner stops
+instead of retrying, as the operator directive requires.
+"""
+
+from __future__ import annotations
+
+import json
+import threading
+import time
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+from urllib.parse import urlsplit
+
+from app.browser.config import Config
+
+# Requests that are probe traffic rather than the page's own furniture.
+PACED_TYPES = {"document", "xhr", "fetch"}
+
+STOP_STATUSES = {429, 403}
+
+
+@dataclass
+class BlockedRequest:
+    url: str
+    method: str
+    reason: str
+    resource_type: str = ""
+
+    def as_dict(self) -> dict[str, str]:
+        return {
+            "url": self.url,
+            "method": self.method,
+            "reason": self.reason,
+            "resource_type": self.resource_type,
+        }
+
+
+@dataclass
+class NetworkGuard:
+    config: Config
+    blocked: list[BlockedRequest] = field(default_factory=list)
+    allowed_count: int = 0
+    stop_reason: str = ""
+    _next_allowed: float = 0.0
+    _lock: threading.Lock = field(default_factory=threading.Lock, repr=False)
+    _log_path: Path | None = None
+    _log_fh: Any = None
+
+    # -- scope -----------------------------------------------------------
+    def host_allowed(self, host: str) -> bool:
+        host = (host or "").lower().rstrip(".")
+        if not host:
+            return False
+        for entry in self.config.allowlist:
+            entry = entry.lower().rstrip(".")
+            if entry.startswith("*."):
+                base = entry[2:]
+                if host == base or host.endswith("." + base):
+                    return True
+            elif host == entry:
+                return True
+        return False
+
+    def decide(self, url: str, method: str) -> tuple[bool, str]:
+        try:
+            parts = urlsplit(url)
+        except ValueError:
+            return False, "unparseable URL"
+        scheme = (parts.scheme or "").lower()
+        if scheme not in ("http", "https"):
+            return False, f"scheme {scheme or '(none)'} is not http(s)"
+        host = (parts.hostname or "").lower()
+        if not self.host_allowed(host):
+            return False, "host not in allowlist"
+        if method.upper() not in self.config.methods:
+            return False, f"method {method.upper()} not in allowed methods"
+        return True, "allowed"
+
+    # -- pacing ----------------------------------------------------------
+    def wait(self) -> None:
+        """Block until the next probe request is permitted."""
+        delay = self.config.pacing.delay_ms / 1000.0
+        gap = max(delay, 1.0 / self.config.pacing.max_rps)
+        with self._lock:
+            now = time.monotonic()
+            if now < self._next_allowed:
+                time.sleep(self._next_allowed - now)
+                now = time.monotonic()
+            self._next_allowed = now + gap
+
+    def note_allowed(self, resource_type: str) -> None:
+        self.allowed_count += 1
+        if resource_type in PACED_TYPES:
+            self.wait()
+
+    # -- logging ---------------------------------------------------------
+    def attach_log(self, directory: Path, name: str) -> Path:
+        directory.mkdir(parents=True, exist_ok=True)
+        path = directory / name
+        self._log_path = path
+        self._log_fh = path.open("a", encoding="utf-8")
+        return path
+
+    def _log(self, record: dict[str, Any]) -> None:
+        if self._log_fh is None:
+            return
+        self._log_fh.write(json.dumps(record, ensure_ascii=False) + "\n")
+        self._log_fh.flush()
+
+    def close(self) -> None:
+        if self._log_fh is not None:
+            self._log_fh.close()
+            self._log_fh = None
+
+    # -- playwright wiring ----------------------------------------------
+    def route(self, route, request) -> None:  # noqa: ANN001 - playwright types
+        method = request.method.upper()
+        resource_type = getattr(request, "resource_type", "") or ""
+        allowed, reason = self.decide(request.url, method)
+        if not allowed:
+            self.blocked.append(BlockedRequest(request.url, method, reason, resource_type))
+            self._log({"event": "blocked", "url": request.url, "method": method,
+                       "reason": reason, "resource_type": resource_type})
+            try:
+                route.abort()
+            except Exception:  # page may have closed while the route was queued
+                pass
+            return
+        self.note_allowed(resource_type)
+        try:
+            route.continue_()
+        except Exception:
+            pass
+
+    def observe_response(self, response) -> None:  # noqa: ANN001 - playwright types
+        status = int(getattr(response, "status", 0) or 0)
+        if status not in STOP_STATUSES:
+            return
+        url = getattr(response, "url", "")
+        self._log({"event": "stop", "status": status, "url": url})
+        if not self.stop_reason:
+            self.stop_reason = f"HTTP {status} at {url}"
+
+    # -- reporting -------------------------------------------------------
+    def summary(self) -> dict[str, Any]:
+        return {
+            "allowed_requests": self.allowed_count,
+            "blocked_count": len(self.blocked),
+            "blocked": [b.as_dict() for b in self.blocked],
+            "stop_reason": self.stop_reason,
+            "log_path": str(self._log_path) if self._log_path else "",
+        }
+
+
+def install_guard(context, guard: NetworkGuard) -> None:  # noqa: ANN001
+    """Attach the guard to a Playwright context.
+
+    Downloads are refused at the context level; the route handler covers
+    everything that is still a request.
+    """
+    context.route("**/*", guard.route)
+    context.on("response", guard.observe_response)
+    try:
+        context.on("download", lambda download: download.cancel())
+    except Exception:
+        pass
