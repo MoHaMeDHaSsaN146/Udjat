@@ -13,8 +13,16 @@ These pin the 2026-10-27 operator directive:
 """
 
 import json
+import os
 import unittest
 from unittest.mock import patch
+
+# Building the app calls reconcile_interrupted_scans(), which marks ANY scan
+# row still in `running` as failed — including a scan that is genuinely live in
+# ANOTHER process. Two of us share PROJECTS_DIR, so a test run during a scan
+# corrupts that scan's status (happened twice on 2026-10-27). Tests never
+# reconcile; a real dashboard start leaves this unset.
+os.environ.setdefault("UDJAT_DISABLE_RECONCILE", "1")
 
 from fastapi.testclient import TestClient
 
@@ -434,6 +442,341 @@ class LoginBridgeTests(ProjectCase):
         self.assertNotIn("user_token", hits[0][1])
 
 
+class CookieBridgeTests(ProjectCase):
+    """weak_id and CSRF are cookie questions, not form questions.
+
+    `Set-Cookie` is redacted wholesale, so the capture keeps only the cookie
+    NAME and its security attributes. These pin what those facts may and may
+    not produce.
+    """
+
+    def setUp(self):
+        super().setUp()
+        self.scan_id = db.create_scan(self.project.db_path)
+        self.host_id = db.upsert_host(self.project.db_path, "example.test",
+                                      "example.test", self.scan_id,
+                                      is_root=True)
+
+    def add(self, path, page="", cookies=None, post_actions=None):
+        eid = db.add_endpoint(self.project.db_path, self.host_id, path,
+                              self.scan_id, source="crawler",
+                              url=f"http://example.test{path}")
+        db.add_finding(self.project.db_path, self.scan_id, self.host_id, eid,
+                       "INFO", "endpoint", f"example.test{path}", "{}", None)
+        if page:
+            forms = inputs.parse_forms(page.encode(),
+                                       f"http://example.test{path}")
+            db.replace_endpoint_inputs(self.project.db_path, eid,
+                                       {"anon": {"forms": forms}})
+        db.queue_endpoint_capture(self.project.db_path, eid, self.scan_id,
+                                  "example.test", path,
+                                  f"http://example.test{path}")
+        db.finish_endpoint_capture(
+            self.project.db_path, eid, "captured", "same",
+            anon={"status": 200, "cookies": cookies or [],
+                  "post_actions": post_actions or []})
+        return eid
+
+    def csrf_hits(self):
+        return [hit for hit in self.bridge() if hit[1] == scan.CSRF_PLAYBOOK]
+
+    def findings(self):
+        conn = db.get_conn(self.project.db_path)
+        try:
+            return [dict(row) for row in conn.execute(
+                "SELECT kind, value FROM findings WHERE kind='discovered_cookie'")]
+        finally:
+            conn.close()
+
+    def bridge(self):
+        scan._bridge_session_and_csrf(self.project, self.scan_id, pe)
+        out = []
+        for row in db.list_endpoint_inventory(self.project.db_path,
+                                              self.scan_id):
+            for match in row.get("matches") or ():
+                out.append((row.get("path"), match.get("playbook_id")))
+        return out
+
+    SESSION = {"name": "PHPSESSID", "samesite": "", "secure": False,
+               "httponly": False}
+    PROTECTED = {"name": "PHPSESSID", "samesite": "lax", "secure": True,
+                 "httponly": True}
+    CHANGE = ("<form method='post' action='/account/password'>"
+              "<input type='password' name='password_new'>"
+              "<input type='password' name='password_conf'></form>")
+    GENERATOR = [{"action_path": "/vulnerabilities/weak_id/", "method": "post"}]
+
+    def test_a_session_cookie_is_recorded_but_not_claimed(self):
+        # `PHPSESSID` is what a HEALTHY PHP app issues. The old rule turned it
+        # into a weak-session claim, which is a false positive on every PHP
+        # target. The observation is still recorded; the claim is not.
+        self.add("/login.php", cookies=[self.SESSION])
+        self.assertEqual(self.bridge(), [])
+        self.assertEqual(len(self.findings()), 1)
+
+    def test_one_finding_per_cookie_name_not_per_route(self):
+        for path in ("/a", "/b", "/c"):
+            self.add(path, cookies=[self.SESSION])
+        self.bridge()
+        self.assertEqual(len(self.findings()), 1, self.findings())
+
+    def test_a_second_cookie_name_is_a_second_question(self):
+        self.add("/a", cookies=[self.SESSION])
+        self.add("/b", cookies=[{"name": "dvwaSession", "samesite": "",
+                                 "secure": False, "httponly": False}])
+        self.bridge()
+        self.assertEqual(len(self.findings()), 2, self.findings())
+
+    def test_the_probe_never_runs_without_the_flag(self):
+        # Six POSTs is state-changing traffic: it happens only on request.
+        self.add("/weak", cookies=[self.SESSION],
+                 post_actions=self.GENERATOR)
+        with patch.object(scan, "_rotated_cookie_name") as rotated, \
+                patch.object(scan, "_confirm_weak_session") as confirmed:
+            self.assertEqual(self.bridge(), [])
+        rotated.assert_not_called()
+        confirmed.assert_not_called()
+
+    def test_a_confirmed_sequence_is_the_only_thing_that_claims_weakness(self):
+        self.add("/weak", cookies=[self.SESSION],
+                 post_actions=self.GENERATOR)
+        with patch.dict("os.environ", {scan.WEAK_ID_PROBE_ENV: "1"}), \
+                patch.object(scan, "_session_cookie_header",
+                             return_value="PHPSESSID=abc"), \
+                patch.object(scan, "_rotated_cookie_name",
+                             return_value="dvwaSession"), \
+                patch.object(scan, "_confirm_weak_session",
+                             return_value=(True, "arithmetic sequence")):
+            self.assertEqual(self.bridge(),
+                             [("/weak", "weak-session-id-probe")])
+
+    def test_an_inconclusive_probe_claims_nothing(self):
+        # A random identifier, a hash, or an unreachable baseline is NOT a
+        # pass — the target may simply be defended.
+        self.add("/weak", cookies=[self.SESSION],
+                 post_actions=self.GENERATOR)
+        with patch.dict("os.environ", {scan.WEAK_ID_PROBE_ENV: "1"}), \
+                patch.object(scan, "_session_cookie_header",
+                             return_value="PHPSESSID=abc"), \
+                patch.object(scan, "_rotated_cookie_name",
+                             return_value="dvwaSession"), \
+                patch.object(scan, "_confirm_weak_session",
+                             return_value=(False, "no arithmetic sequence")):
+            self.assertEqual(self.bridge(), [])
+
+    def test_a_redacted_cookie_name_never_becomes_a_suggestion(self):
+        # The name is dropped when it looks like a secret; a suggestion must
+        # not be built from the placeholder.
+        self.add("/a", cookies=[{"name": "[redacted]", "samesite": "",
+                                 "secure": False, "httponly": False}])
+        self.assertEqual(self.bridge(), [])
+
+    def test_a_non_session_cookie_is_not_a_weak_id_question(self):
+        self.add("/a", cookies=[{"name": "theme", "samesite": "",
+                                 "secure": False, "httponly": False}])
+        self.assertEqual(self.bridge(), [])
+
+    def test_token_less_password_form_without_samesite_is_a_csrf_candidate(self):
+        self.add("/account/password", self.CHANGE, cookies=[self.SESSION])
+        self.assertEqual(self.csrf_hits(),
+                         [("/account/password", scan.CSRF_PLAYBOOK)])
+
+    def test_samesite_is_the_defence_that_silences_the_rule(self):
+        # The PilotLab case: a token-less reset form whose session cookie is
+        # SameSite=Lax. This is exactly why the round-2 rule was refused.
+        self.add("/account/password", self.CHANGE, cookies=[self.PROTECTED])
+        self.assertEqual(self.csrf_hits(), [])
+
+    def test_a_token_field_silences_the_rule(self):
+        self.add("/account/password",
+                 "<form method='post' action='/account/password'>"
+                 "<input type='password' name='password_new'>"
+                 "<input type='hidden' name='user_token' value='x'></form>",
+                 cookies=[self.SESSION])
+        self.assertEqual(self.csrf_hits(), [])
+
+    def test_a_login_form_is_not_a_csrf_candidate(self):
+        # It creates a session rather than changing state; the throttle bridge
+        # owns that surface.
+        self.add("/login",
+                 "<form method='post' action='/login'>"
+                 "<input name='username'>"
+                 "<input type='password' name='password'></form>",
+                 cookies=[self.SESSION])
+        self.assertEqual(self.csrf_hits(), [])
+
+
+class AuthzBridgeTests(ProjectCase):
+    """Authorization bypass is a two-role question, never a one-session one.
+
+    The finding is not "this endpoint exists" or "this endpoint returns data";
+    it is "a role that should not have this data receives it anyway". Each
+    test pins one of the conditions that keep the rule from firing on a
+    public directory or on a properly defended endpoint.
+    """
+
+    USERS = [{"user_id": str(i), "first_name": f"u{i}", "surname": "x"}
+             for i in range(5)]
+    DENIED = {"result": "fail", "error": "Access denied"}
+
+    def setUp(self):
+        super().setUp()
+        self.scan_id = db.create_scan(self.project.db_path)
+        self.host_id = db.upsert_host(self.project.db_path, "example.test",
+                                      "example.test", self.scan_id,
+                                      is_root=True)
+        self.eid = db.add_endpoint(
+            self.project.db_path, self.host_id,
+            "/vulnerabilities/authbypass/get_user_data.php", self.scan_id,
+            source="crawler",
+            url="http://example.test/vulnerabilities/authbypass/get_user_data.php")
+        db.add_finding(self.project.db_path, self.scan_id, self.host_id,
+                       self.eid, "INFO", "endpoint", "example.test/x", "{}", None)
+        db.queue_endpoint_capture(
+            self.project.db_path, self.eid, self.scan_id, "example.test",
+            "/vulnerabilities/authbypass/get_user_data.php",
+            "http://example.test/vulnerabilities/authbypass/get_user_data.php")
+        db.finish_endpoint_capture(
+            self.project.db_path, self.eid, "captured", "auth-gated",
+            anon={"status": 200, "title": ""},
+            auth={"status": 200, "title": ""})
+
+    def run_bridge(self, anon_payload, priv_payload, ord_payload,
+                   priv_role="admin", ord_role="user"):
+        # Call order inside the bridge: privileged, anonymous, ordinary.
+        replies = [(200, priv_payload), (200, anon_payload), (200, ord_payload)]
+        with patch.object(scan, "_role_sessions",
+                          return_value=({"name": "a", "role": priv_role},
+                                        {"name": "b", "role": ord_role})), \
+                patch.object(scan.sessions, "jar_for",
+                             side_effect=lambda p, n, h: f"{n}=1"), \
+                patch.object(scan, "_fetch_json", side_effect=replies):
+            scan._bridge_authz(self.project, self.scan_id, pe)
+        conn = db.get_conn(self.project.db_path)
+        try:
+            return [dict(r) for r in conn.execute(
+                "SELECT playbook_id FROM playbook_matches")]
+        finally:
+            conn.close()
+
+    def test_a_lower_role_receiving_the_collection_is_a_finding(self):
+        hits = self.run_bridge(self.DENIED, self.USERS, self.USERS)
+        self.assertEqual([h["playbook_id"] for h in hits],
+                         [scan.AUTHZ_PLAYBOOK])
+
+    def test_a_public_collection_is_not_an_authorization_flaw(self):
+        # Anonymous already gets the same records: the data is public, and
+        # calling that an authorization bypass would be a false positive.
+        self.assertEqual(self.run_bridge(self.USERS, self.USERS, self.USERS), [])
+
+    def test_a_denied_lower_role_is_not_a_finding(self):
+        # This is the defended case (DVWA at `high`): the app answers the
+        # lower role with an error envelope and no records.
+        self.assertEqual(self.run_bridge(self.DENIED, self.USERS, self.DENIED), [])
+
+    def test_no_privileged_role_means_no_claim(self):
+        with patch.object(scan, "_role_sessions", return_value=(None, None)):
+            scan._bridge_authz(self.project, self.scan_id, pe)
+        conn = db.get_conn(self.project.db_path)
+        try:
+            self.assertEqual(conn.execute(
+                "SELECT count(*) FROM playbook_matches").fetchone()[0], 0)
+        finally:
+            conn.close()
+
+    def test_an_error_envelope_is_not_a_collection(self):
+        self.assertEqual(scan._identity_records(self.DENIED), 0)
+        self.assertEqual(scan._identity_records([{"a": 1}]), 0)
+        self.assertEqual(scan._identity_records(["a", "b"]), 0)
+        self.assertEqual(scan._identity_records([{"name": "x"}, {"name": "y"}]), 2)
+
+
+class AuthzCandidateTests(ProjectCase):
+    """Which endpoints the authz bridge is willing to probe at all.
+
+    Both bugs this pins were found end-to-end on dvwa14-p6-low, after the
+    fetch conditions were already correct: the bridge produced zero
+    suggestions while the same four checks passed by hand.
+    """
+
+    USERS = [{"user_id": str(i), "first_name": f"u{i}", "surname": "x"}
+             for i in range(5)]
+    DENIED = {"result": "fail", "error": "Access denied"}
+
+    def setUp(self):
+        super().setUp()
+        self.scan_id = db.create_scan(self.project.db_path)
+        self.host_id = db.upsert_host(self.project.db_path, "example.test",
+                                      "example.test", self.scan_id,
+                                      is_root=True)
+
+    def _capture(self, path, auth=None, anon=None):
+        eid = db.add_endpoint(
+            self.project.db_path, self.host_id, path, self.scan_id,
+            source="crawler", url="http://example.test" + path)
+        db.add_finding(self.project.db_path, self.scan_id, self.host_id,
+                       eid, "INFO", "endpoint", "example.test" + path, "{}", None)
+        db.queue_endpoint_capture(self.project.db_path, eid, self.scan_id,
+                                  "example.test", path,
+                                  "http://example.test" + path)
+        db.finish_endpoint_capture(
+            self.project.db_path, eid, "captured", "auth-gated",
+            anon=anon or {"status": 200, "title": ""},
+            auth=auth or {"status": 200, "title": ""})
+        return eid
+
+    def _run(self):
+        calls = []
+
+        def reply(_project, url, cookie):
+            calls.append(url)
+            if cookie.endswith("a=1"):          # privileged session
+                return (200, self.USERS)
+            if not cookie:                      # anonymous
+                return (200, self.DENIED)
+            return (200, self.USERS)            # ordinary session
+
+        with patch.object(scan, "_role_sessions",
+                          return_value=({"name": "a", "role": "admin"},
+                                        {"name": "b", "role": "user"})), \
+                patch.object(scan.sessions, "jar_for",
+                             side_effect=lambda p, n, h: f"{n}=1"), \
+                patch.object(scan, "_fetch_json", side_effect=reply):
+            scan._bridge_authz(self.project, self.scan_id, pe)
+        return calls
+
+    def test_an_endpoint_a_shipped_script_calls_is_a_candidate(self):
+        # `script_refs` is a field of the captured response side, not a column
+        # of endpoint_captures. Reading it off the row yields None and the
+        # loop is a silent no-op — which is exactly what happened.
+        self._capture("/static/app.js",
+                      auth={"status": 200, "title": "",
+                            "script_refs": ["/api/users.php"]})
+        fetched = self._run()
+        self.assertIn("http://example.test/api/users.php", fetched)
+
+    def test_a_static_asset_is_never_a_candidate(self):
+        # A stylesheet or an image cannot be an identity collection. Before
+        # the fix the extension test accepted every suffix, so 24 assets
+        # filled the candidate cap and the real endpoint was never tried.
+        for asset in ("/README.md", "/dvwa/css/main.css", "/dvwa/images/logo.png",
+                      "/compose.yml", "/favicon.ico"):
+            self._capture(asset)
+        self.assertEqual(self._run(), [])
+
+    def test_a_script_endpoint_is_tried_before_a_pile_of_guesses(self):
+        # The cap is a network budget. If guesses are tried first they consume
+        # it, so a script-referenced endpoint must come first regardless of
+        # how many captured routes exist.
+        self._capture("/static/app.js",
+                      auth={"status": 200, "title": "",
+                            "script_refs": ["/api/users.php"]})
+        for i in range(scan.AUTHZ_MAX_CANDIDATES + 4):
+            self._capture(f"/api/guess{i}.php")
+        fetched = self._run()
+        self.assertEqual(fetched[0], "http://example.test/api/users.php")
+
+
 class RequestTestGateTests(ProjectCase):
     def setUp(self):
         super().setUp()
@@ -576,6 +919,179 @@ class ApprovalPrefillTests(unittest.TestCase):
             "host": "example.test", "path": "/ping", "param": "ip",
             "url": "http://example.test/ping?ip=", "form_method": "get"})
         self.assertEqual(values["data"], "")
+
+
+class CspRelaxationTests(unittest.TestCase):
+    """The policy text decides, so the parser is the whole detection.
+
+    Each case is a real header shape: a tight policy must stay silent, and a
+    policy that gives up a restriction must name the restriction it gave up.
+    """
+
+    def test_a_self_only_policy_is_tight(self):
+        self.assertEqual(scan.csp_relaxations("script-src 'self'"), [])
+        self.assertEqual(scan.csp_relaxations("default-src 'self'; script-src 'self'"),
+                         [])
+
+    def test_unsafe_inline_is_named(self):
+        self.assertEqual(scan.csp_relaxations("script-src 'self' 'unsafe-inline'"),
+                         ["'unsafe-inline'"])
+
+    def test_a_nonce_neutralises_unsafe_inline(self):
+        # CSP Level 2: a nonce or hash in script-src makes browsers IGNORE
+        # 'unsafe-inline'. DVWA at `medium` sends exactly this policy and was
+        # being reported as permissive — a false positive measured on the
+        # target, then on the playbook that consumed it.
+        self.assertEqual(scan.csp_relaxations(
+            "script-src 'self' 'unsafe-inline' 'nonce-abc123='"), [])
+        self.assertEqual(scan.csp_relaxations(
+            "script-src 'self' 'unsafe-inline' 'sha256-abc123'"), [])
+
+    def test_unsafe_eval_survives_a_nonce(self):
+        # The negative control for the rule above: 'unsafe-eval' is NOT
+        # neutralised by a nonce, so a policy carrying it is still reported.
+        # google-firing-range sends this exact header.
+        reasons = scan.csp_relaxations(
+            "object-src 'none'; script-src 'strict-dynamic' 'nonce-{random}' "
+            "'unsafe-inline' 'unsafe-eval' https: http:; base-uri 'none'")
+        self.assertEqual(reasons, ["'unsafe-eval'"])
+
+    def test_strict_dynamic_makes_host_sources_moot_only_with_a_nonce(self):
+        # With strict-dynamic AND a nonce/hash, host and scheme sources are
+        # ignored. Without the nonce, strict-dynamic blocks every script
+        # instead, so the scheme source is still what it is.
+        self.assertEqual(scan.csp_relaxations(
+            "script-src 'strict-dynamic' 'nonce-x' https: http:"), [])
+        self.assertEqual(scan.csp_relaxations(
+            "script-src 'strict-dynamic' https:"), ["scheme-only source"])
+        self.assertEqual(scan.csp_relaxations(
+            "script-src 'strict-dynamic' 'nonce-x' *"), [])
+
+    def test_default_src_is_read_only_when_script_src_is_absent(self):
+        self.assertEqual(scan.csp_relaxations("default-src 'self' 'unsafe-eval'"),
+                         ["'unsafe-eval'"])
+        # script-src present and tight wins over a loose default-src.
+        self.assertEqual(
+            scan.csp_relaxations("default-src *; script-src 'self'"), [])
+
+    def test_wildcard_and_scheme_only_sources_are_named(self):
+        self.assertEqual(scan.csp_relaxations("script-src *"), ["wildcard source"])
+        self.assertEqual(scan.csp_relaxations("script-src https:"),
+                         ["scheme-only source"])
+        self.assertEqual(scan.csp_relaxations("script-src 'self' data:"),
+                         ["scheme-only source"])
+
+    def test_a_policy_without_any_script_directive_is_the_strongest_case(self):
+        self.assertEqual(scan.csp_relaxations("img-src 'self'; report-uri /csp"),
+                         ["no script-src or default-src directive"])
+
+    def test_a_specific_host_allowlist_is_not_flagged(self):
+        # Measured on DVWA `low`: the policy names concrete third-party hosts
+        # (pastebin, hastebin, a CDN). Calling every third-party origin a
+        # weakness would flag every site that uses a CDN, so the parser stays
+        # out of that judgement; it is recorded as a known gap instead.
+        self.assertEqual(scan.csp_relaxations(
+            "script-src 'self' https://pastebin.com hastebin.com "
+            "code.jquery.com https://ssl.google-analytics.com"), [])
+
+
+class CspBridgeTests(ProjectCase):
+    """A permissive CSP is a header question, and headers are not findings.
+
+    `_bridge_cors_and_hygiene` reads the single `live_host` row (the crawl
+    root), so a policy that only deeper routes emit was unreachable. These pin
+    what the capture may and may not produce.
+    """
+
+    def setUp(self):
+        super().setUp()
+        self.scan_id = db.create_scan(self.project.db_path)
+        self.host_id = db.upsert_host(self.project.db_path, "example.test",
+                                      "example.test", self.scan_id,
+                                      is_root=True)
+
+    def add(self, path, csp=None, header_name="content-security-policy"):
+        eid = db.add_endpoint(self.project.db_path, self.host_id, path,
+                              self.scan_id, source="crawler",
+                              url=f"http://example.test{path}")
+        db.add_finding(self.project.db_path, self.scan_id, self.host_id, eid,
+                       "INFO", "endpoint", f"example.test{path}", "{}", None)
+        db.queue_endpoint_capture(self.project.db_path, eid, self.scan_id,
+                                  "example.test", path,
+                                  f"http://example.test{path}")
+        headers = {}
+        if csp is not None:
+            headers[header_name] = csp
+        db.finish_endpoint_capture(
+            self.project.db_path, eid, "captured", "same",
+            anon={"status": 200, "headers": headers})
+        return eid
+
+    def bridge(self):
+        scan._bridge_security_headers(self.project, self.scan_id, pe)
+        out = []
+        for row in db.list_endpoint_inventory(self.project.db_path,
+                                              self.scan_id):
+            for match in row.get("matches") or ():
+                out.append((row.get("path"), match.get("playbook_id")))
+        return out
+
+    def test_a_permissive_policy_is_suggested(self):
+        self.add("/app/", "script-src 'self' 'unsafe-inline'")
+        self.assertEqual(self.bridge(),
+                         [("/app/", "csp-permissive-script-policy")])
+
+    def test_a_tight_policy_is_silent(self):
+        self.add("/app/", "script-src 'self'; object-src 'none'")
+        self.assertEqual(self.bridge(), [])
+
+    def test_no_csp_header_is_silent(self):
+        # A missing header is a different finding; this rule must not claim it.
+        self.add("/app/")
+        self.assertEqual(self.bridge(), [])
+
+    def test_report_only_is_not_this_class(self):
+        # Report-Only is a monitoring mode, not an enforcing policy, and it has
+        # its own playbook. Matching the enforcing name only keeps the two
+        # apart instead of double-counting one header as two weaknesses.
+        self.add("/app/", "script-src 'self' 'unsafe-inline'",
+                 header_name="content-security-policy-report-only")
+        self.assertEqual(self.bridge(), [])
+
+    def test_the_header_name_is_matched_case_insensitively(self):
+        self.add("/app/", "script-src 'self' 'unsafe-eval'",
+                 header_name="Content-Security-Policy")
+        self.assertEqual(self.bridge(),
+                         [("/app/", "csp-permissive-script-policy")])
+
+    def test_one_suggestion_per_host_not_per_route(self):
+        for path in ("/a", "/b", "/c"):
+            self.add(path, "script-src 'self' 'unsafe-inline'")
+        self.assertEqual(self.bridge(),
+                         [("/a", "csp-permissive-script-policy")])
+
+    def test_a_tight_route_does_not_shadow_a_permissive_one(self):
+        # Ordering is by path, so a tight `/a` must not stop `/b` being seen.
+        self.add("/a", "script-src 'self'")
+        self.add("/b", "script-src 'self' 'unsafe-inline'")
+        self.assertEqual(self.bridge(),
+                         [("/b", "csp-permissive-script-policy")])
+
+    def test_the_finding_carries_the_policy_text(self):
+        self.add("/app/", "script-src 'self' 'unsafe-inline'")
+        self.bridge()
+        conn = db.get_conn(self.project.db_path)
+        try:
+            raw = conn.execute(
+                "select raw_json from findings where kind='discovered_header'"
+            ).fetchone()[0]
+        finally:
+            conn.close()
+        payload = json.loads(raw)
+        self.assertEqual(payload["csp_policy"],
+                         "script-src 'self' 'unsafe-inline'")
+        self.assertEqual(payload["csp_relaxations"], ["'unsafe-inline'"])
+        self.assertEqual(payload["header"], "content-security-policy")
 
 
 if __name__ == "__main__":

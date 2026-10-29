@@ -1,7 +1,9 @@
 """Regression controls for the live-lab detection gaps; no external network."""
 import base64
+import hashlib
 import json
 import re
+import time
 import urllib.parse
 from unittest.mock import patch
 
@@ -78,6 +80,39 @@ class DetectionProbeTests(ProjectCase):
 
     def test_weak_ids_small_nonconstant_sequence_not_declared_secure(self):
         def http(method,url,kw,index):return (200,{'set-cookie':f'generated={index**2}; Path=/'},'')
+        output,_=self.run_probe(probes.check_weak_session,http,cookie_name='generated')
+        self.assertEqual(output.verdict,'inconclusive')
+
+    def test_weak_ids_server_clock_is_confirmed(self):
+        # DVWA at `medium` sets the identifier to time(): every sample is the
+        # current second, so the series is not a counter but IS derivable.
+        now=int(time.time())
+        def http(method,url,kw,index):
+            return (200,{'set-cookie':f'generated={now+index}; Path=/'},'')
+        with patch.object(probes.time,'time',return_value=now+3):
+            output,calls=self.run_probe(probes.check_weak_session,http,cookie_name='generated')
+        self.assertEqual(output.verdict,'confirmed')
+        self.assertIn('clock',output.summary)
+        self.assertEqual(len(calls),7)
+
+    def test_weak_ids_hash_of_a_counter_is_confirmed(self):
+        # DVWA at `high` sets the identifier to md5(n) for consecutive n.
+        def http(method,url,kw,index):
+            value=hashlib.md5(str(index).encode()).hexdigest()
+            return (200,{'set-cookie':f'generated={value}; Path=/'},'')
+        output,calls=self.run_probe(probes.check_weak_session,http,cookie_name='generated')
+        self.assertEqual(output.verdict,'confirmed')
+        self.assertIn('md5(counter)',output.summary)
+        self.assertEqual(len(calls),7)
+
+    def test_weak_ids_random_hex_is_never_confirmed(self):
+        # MANDATORY acceptance case: DVWA at `impossible` issues a random
+        # 40-hex identifier. A detector that confirms here is worse than no
+        # detector, because it would report a strong target as broken.
+        values=[hashlib.sha1(f'salt-{i}'.encode()).hexdigest() for i in range(1,7)]
+        def http(method,url,kw,index):
+            # index 1 is the baseline GET; the six samples are 2..7.
+            return (200,{'set-cookie':f'generated={values[index-2]}; Path=/'},'')
         output,_=self.run_probe(probes.check_weak_session,http,cookie_name='generated')
         self.assertEqual(output.verdict,'inconclusive')
 

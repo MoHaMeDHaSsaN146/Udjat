@@ -2,12 +2,14 @@
 
 Acceptance under test: when sqlmap/dalfox are missing (or blocked by the
 budget gate), the checks fall back to bounded pure-Python probes — SQLi:
-baseline + quote + boolean pair (<=4 requests, error-signature or
-boolean-differential only); XSS: baseline + 2 inert-markup reflection
+baseline + quote + boolean pair (4 requests when clean, up to 6 with the
+repeat pair; error-signature or boolean-differential only, GET or POST body);
+XSS: baseline + 2 inert-markup reflection
 probes (<=3 requests) that never send script payloads. Both carry the
 session cookie on the wire only, stop at confirmation, and never escalate.
 """
 
+import os
 import types
 import unittest
 import urllib.error
@@ -139,6 +141,109 @@ class SqliInHouseTests(ProjectCase):
                                                    self.project)
         self.assertEqual(result.verdict, "not_found")
         self.assertNotIn("in-house", result.summary)
+
+    def test_rotated_page_values_are_masked_before_comparison(self):
+        state = {"n": 0}
+
+        def fake(method, url, **kwargs):
+            state["n"] += 1
+            n = state["n"]
+            capture = kwargs.get("capture")
+            if capture is not None:
+                capture.append(checks.HTTPExchange(f"{method} {url}", "HTTP 200\n\n"))
+            return _ok("<html><body><p>session 2026-10-26T10:0"
+                       f"{n}:00Z token {n:032x}</p>"
+                       "<p>results 12 of 40</p></body></html>")
+
+        result = self._run(fake)
+        self.assertEqual(result.verdict, "not_found")
+        self.assertIn("masked-values=", result.evidence)
+        self.assertEqual(state["n"], 4)  # no churn re-check needed
+
+    def test_stable_payload_rejection_is_not_found(self):
+        calls = []
+
+        def fake(method, url, **kwargs):
+            value = _value(url)
+            calls.append(value)
+            capture = kwargs.get("capture")
+            if capture is not None:
+                capture.append(checks.HTTPExchange(f"{method} {url}", "HTTP 200\n\n"))
+            if value != "1":
+                return _ok('"Invalid product ID"', 400)
+            return _ok("<html><body><p>Product 1: Pineapple Edition</p></body></html>")
+
+        result = self._run(fake)
+        self.assertEqual(result.verdict, "not_found")
+        self.assertEqual(len(calls), 4)
+        self.assertIn("HTTP 400", result.summary)
+        self.assertIn("not reachable", result.summary)
+
+    def test_churning_baseline_is_inconclusive_with_measured_churn(self):
+        state = {"n": 0}
+
+        def fake(method, url, **kwargs):
+            state["n"] += 1
+            capture = kwargs.get("capture")
+            if capture is not None:
+                capture.append(checks.HTTPExchange(f"{method} {url}", "HTTP 200\n\n"))
+            return _ok(f"<html><body><p>live counter {state['n']} "
+                       f"{state['n']:032x}</p></body></html>")
+
+        result = self._run(fake)
+        self.assertEqual(result.verdict, "inconclusive")
+        self.assertIn("not stable", result.summary)
+        self.assertIn("differing words", result.summary)
+        self.assertEqual(state["n"], 5)  # 4 probes + one stability re-check
+
+    def test_post_body_carries_the_payload(self):
+        seen = []
+
+        def fake(method, url, **kwargs):
+            body = (kwargs.get("body") or b"").decode()
+            seen.append((method, url, body))
+            capture = kwargs.get("capture")
+            if capture is not None:
+                capture.append(checks.HTTPExchange(f"{method} {url}", "HTTP 200\n\n"))
+            if body == "id=1&Submit=Submit":
+                return _ok("<html><body><p>Post 1 body</p></body></html>")
+            return _ok('"Invalid post ID"', 400)
+
+        result = self._run(fake, inputs={"url": "http://example.test/post",
+                                         "param": "id",
+                                         "data": "id=1&Submit=Submit"})
+        self.assertEqual(result.verdict, "not_found")
+        self.assertEqual(len(seen), 4)
+        self.assertTrue(all(m == "POST" and "?" not in u for m, u, _ in seen))
+        self.assertTrue(any("%27" in body for _, _, body in seen))
+        self.assertIn("POST", result.evidence)
+
+
+class SqlmapRequestFileTests(unittest.TestCase):
+    """A-11 request-file carriage, now including a POST body."""
+
+    def test_post_body_rides_the_request_file(self):
+        path = checks._sqlmap_request_file("http://example.test/s?id=1", "sid=1",
+                                           "id=1&Submit=Submit")
+        try:
+            with open(path, encoding="utf-8") as handle:
+                text = handle.read()
+        finally:
+            os.unlink(path)
+        self.assertTrue(text.startswith("POST /s?id=1 HTTP/1.1"))
+        self.assertIn("Content-Type: application/x-www-form-urlencoded", text)
+        self.assertIn("Cookie: sid=1", text)
+        self.assertTrue(text.rstrip().endswith("id=1&Submit=Submit"))
+
+    def test_get_without_body_stays_get(self):
+        path = checks._sqlmap_request_file("http://example.test/s?id=1")
+        try:
+            with open(path, encoding="utf-8") as handle:
+                text = handle.read()
+        finally:
+            os.unlink(path)
+        self.assertTrue(text.startswith("GET /s?id=1 HTTP/1.1"))
+        self.assertNotIn("Content-Type", text)
 
 
 class _XssHTTP:

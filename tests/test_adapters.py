@@ -241,6 +241,34 @@ class AdapterSnapshotTests(ProjectCase):
         self.assertEqual(verdict['verdict'], 'incompatible')
         self.assertIn('httpx', adapters.disabled_names())
 
+    def test_version_probe_overrides_a_decimal_from_help_text(self):
+        # Measured on katana 1.8.0: `-h` carries no banner, so the first
+        # decimal in it is a flag default (0.85) and the snapshot claimed
+        # "0.85". The tool's own -version output names the real one.
+        help_text = ("Katana is a next-generation crawling and spidering framework.\n"
+                     "-u, -proxy -dr -cs -rl\n"
+                     "-pcst, -page-content-similar-threshold string  "
+                     "tfidf/bm25 min score 0-1 (default 0.85)\n"
+                     "\tprojectdiscovery.io\n")
+        with patch.object(_shell, 'which', return_value='/fake/bin/katana'), \
+                patch.object(_shell, 'run', side_effect=[
+                    ShellResult(0, '-u, -proxy -dr -cs -rl\n' + help_text, '', None),
+                    ShellResult(0, '\n[INF] Current version: v1.8.0\n', '', None)]):
+            result = adapters.probe(adapters.CONTRACTS['katana'])
+        self.assertEqual(result['status'], 'ok')
+        self.assertEqual(result['snapshot']['version'], '1.8.0')
+
+    def test_version_probe_failure_keeps_the_help_derived_version(self):
+        help_text = tool_outputs.KATANA_HELP + ('  -pcst string  min score '
+                                                '(default 0.85)\n')
+        with patch.object(_shell, 'which', return_value='/fake/bin/katana'), \
+                patch.object(_shell, 'run', side_effect=[
+                    ShellResult(0, help_text, '', None),
+                    ShellResult(0, '', '', True)]):
+            result = adapters.probe(adapters.CONTRACTS['katana'])
+        self.assertEqual(result['status'], 'ok')
+        self.assertEqual(result['snapshot']['version'], '0.85')
+
     def test_first_probe_with_missing_flag_is_refused(self):
         with patch.object(_shell, 'which', return_value='/fake/bin/sqlmap'), \
                 patch.object(_shell, 'run', return_value=ShellResult(

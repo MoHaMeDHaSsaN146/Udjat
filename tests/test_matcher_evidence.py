@@ -281,5 +281,117 @@ class SemanticsTests(unittest.TestCase):
         self.assertIn("signal-override: password-reset-endpoint", got[0].reason)
 
 
+class ErrorEvidenceFormatTests(unittest.TestCase):
+    """sql-error / stack-trace detectors, including their prose lookalikes."""
+
+    def test_database_error_bodies_are_detected(self):
+        bodies = {
+            "mysql": b"You have an error in your SQL syntax; check the manual "
+                     b"that corresponds to your MySQL server version",
+            "pgsql": b"Warning: pg_query(): Query failed: ERROR: syntax error",
+            "oracle": b"ORA-01756: quoted string not properly terminated",
+            "pdo": b"SQLSTATE[42000]: Syntax error or access violation",
+        }
+        for name, body in bodies.items():
+            self.assertIn("sql-error", pe.detect_body_formats(body), name)
+
+    def test_prose_about_sql_errors_is_not_a_database_error(self):
+        body = (b"<h1>Common SQL errors</h1><p>A syntax error usually means a "
+                b"missing quote. Read the driver's message.</p>")
+        self.assertNotIn("sql-error", pe.detect_body_formats(body))
+        # One half of the MySQL group is not the driver's output.
+        self.assertNotIn("sql-error", pe.detect_body_formats(
+            b"You have an error in your SQL syntax is the first line of the "
+            b"message, according to this tutorial."))
+
+    def test_framework_tracebacks_are_detected(self):
+        bodies = {
+            "python": b"Traceback (most recent call last):\n  File \"/a.py\", "
+                      b"line 3\nTypeError: boom",
+            "java": b"java.lang.NullPointerException\n\tat com.acme.A.b(A.java:7)",
+            "php": b"<b>Fatal error</b>: Uncaught Error: boom in /a.php on line 3",
+            "aspnet": b"Server Error in '/' Application. System.NullReferenceException",
+            "werkzeug": b"<h1>Werkzeug Debugger</h1>",
+            "ignition": b"Whoops! There was an error. Ignition is enabled.",
+        }
+        for name, body in bodies.items():
+            self.assertIn("stack-trace", pe.detect_body_formats(body), name)
+
+    def test_prose_about_stack_traces_is_not_a_traceback(self):
+        self.assertNotIn("stack-trace", pe.detect_body_formats(
+            b"<p>A stack trace lists active frames; production should log it."
+            b"</p>"))
+        self.assertNotIn("stack-trace", pe.detect_body_formats(
+            b"<p>Check the server stack trace field in the docs.</p>"))
+
+    def test_sql_error_draft_floors_on_the_format(self):
+        from app import playbook_engine
+
+        lib = {p.id: p for p in playbook_engine.load_playbooks()}
+        draft = lib["error-based-sql-syntax-disclosure"]
+        self.assertIn("sql-error", playbook_engine._playbook_trigger_formats(draft))
+        finding = _finding("example.test/debug/mysql", path="/debug/mysql",
+                           raw='{"response": {"anon": {"status": 200, '
+                               '"formats": ["sql-error"]}}}')
+        score, matched = playbook_engine.match_score(draft, finding)
+        self.assertGreaterEqual(score, playbook_engine.SUGGEST_THRESHOLD)
+        self.assertIn("sql-error (body format) [Tier B]", matched)
+
+    def test_cloud_metadata_documents_are_detected(self):
+        root = b"ami-id\ninstance-id\ninstance-type\nplacement/availability-zone\n"
+        creds = (b'{"AccessKeyId": "ASIAX", "SecretAccessKey": "s", '
+                 b'"Token": "t"}')
+        for body in (root, creds):
+            self.assertIn("cloud-metadata", pe.detect_body_formats(body))
+        self.assertNotIn("cloud-metadata", pe.detect_body_formats(
+            b"<p>The metadata service exposes ami-id and instance-id; use "
+            b"IMDSv2.</p>"))
+
+    def test_private_key_block_is_detected_only_when_terminated(self):
+        key = (b"-----BEGIN RSA PRIVATE KEY-----\nAAAA\n"
+               b"-----END RSA PRIVATE KEY-----\n")
+        self.assertIn("private-key", pe.detect_body_formats(key))
+        self.assertNotIn("private-key", pe.detect_body_formats(
+            b"<p>A file starts with -----BEGIN RSA PRIVATE KEY-----.</p>"))
+        self.assertNotIn("private-key", pe.detect_body_formats(
+            b"ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQ example@host"))
+
+    def test_credential_drafts_floor_on_their_formats(self):
+        from app import playbook_engine
+
+        lib = {p.id: p for p in playbook_engine.load_playbooks()}
+        meta = lib["cloud-metadata-service-exposure"]
+        self.assertTrue(meta.requires_second_confirmation)
+        meta_finding = _finding(
+            "example.test/latest/meta-data/", path="/latest/meta-data/",
+            raw='{"response": {"anon": {"status": 200, '
+                '"formats": ["cloud-metadata"]}}}')
+        score, matched = playbook_engine.match_score(meta, meta_finding)
+        self.assertGreaterEqual(score, playbook_engine.SUGGEST_THRESHOLD)
+        self.assertIn("cloud-metadata (body format) [Tier B]", matched)
+
+        key = lib["private-key-material-exposure"]
+        key_finding = _finding("example.test/backup/id_rsa",
+                               path="/backup/id_rsa",
+                               raw='{"response": {"anon": {"status": 200, '
+                                   '"formats": ["private-key"]}}}')
+        score, matched = playbook_engine.match_score(key, key_finding)
+        self.assertGreaterEqual(score, playbook_engine.SUGGEST_THRESHOLD)
+        self.assertIn("private-key (body format) [Tier B]", matched)
+
+    def test_stack_trace_draft_floors_on_the_format(self):
+        from app import playbook_engine
+
+        lib = {p.id: p for p in playbook_engine.load_playbooks()}
+        draft = lib["server-stack-trace-disclosure-marker-scan"]
+        self.assertIn("stack-trace", playbook_engine._playbook_trigger_formats(draft))
+        finding = _finding("example.test/report", path="/report",
+                           raw='{"response": {"anon": {"status": 200, '
+                               '"formats": ["stack-trace"]}}}')
+        score, matched = playbook_engine.match_score(draft, finding)
+        self.assertGreaterEqual(score, playbook_engine.SUGGEST_THRESHOLD)
+        self.assertIn("stack-trace (body format) [Tier B]", matched)
+
+
 if __name__ == "__main__":
     unittest.main()

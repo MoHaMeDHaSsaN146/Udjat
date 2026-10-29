@@ -12,6 +12,13 @@ from unittest.mock import patch
 from types import SimpleNamespace
 
 os.environ["UDJAT_DISABLE_SCHEDULER"] = "1"
+# `create_app()` calls `reconcile_interrupted_scans()`, which marks every scan
+# left in `running` as failed across ALL of PROJECTS_DIR — including a scan
+# that is genuinely running in another process. Without this, running the
+# suite while a live scan is in flight corrupts that scan's row. Measured:
+# `tests.test_crawl_modes` at 17:17:40 marked another session's
+# `dvwa14-high#1` failed. REQUEST-001 in labs/duo-round5/STATE.md.
+os.environ.setdefault("UDJAT_DISABLE_RECONCILE", "1")
 
 from app import db, scope, scan, checks, diff, runtime
 from app.models import Finding, Project

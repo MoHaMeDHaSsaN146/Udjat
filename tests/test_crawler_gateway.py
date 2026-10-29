@@ -1,0 +1,238 @@
+"""The metered gateway is the transport half of crawler admission.
+
+These tests pin the properties the budget invariant depends on: an
+out-of-scope host never gets dialled, every plaintext exchange claims exactly
+one shared permit, the caps refuse before sending, and the katana profile only
+admits a command whose proxy is loopback.
+"""
+
+from __future__ import annotations
+
+import http.server
+import json
+import socket
+import sqlite3
+import sys
+import tempfile
+import threading
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from app.collectors import _shell, gateway  # noqa: E402
+from app import adapters  # noqa: E402
+
+
+class FakeBudget:
+    def __init__(self):
+        self.acquired = []
+        self.finished = []
+
+    def acquire(self, host, source, context=None, max_wait=125):
+        self.acquired.append((host, source))
+        return f'token-{len(self.acquired)}'
+
+    def finish(self, token, status=None, headers=None, body=b'', error=False):
+        self.finished.append((token, status, error))
+
+
+class _Upstream(http.server.BaseHTTPRequestHandler):
+    def do_GET(self):  # noqa: N802
+        body = b'hello-from-upstream'
+        self.send_response(200)
+        self.send_header('Content-Type', 'text/plain')
+        self.send_header('Content-Length', str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def log_message(self, *args):
+        return
+
+
+class GatewayTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.workdir = Path(self.tmp.name)
+        self.upstream = http.server.HTTPServer(('127.0.0.1', 0), _Upstream)
+        self.upstream_port = self.upstream.server_address[1]
+        threading.Thread(target=self.upstream.serve_forever, daemon=True).start()
+        self.gateways = []
+
+    def tearDown(self):
+        for gw in self.gateways:
+            gw.close()
+        self.upstream.shutdown()
+        self.upstream.server_close()
+        self.tmp.cleanup()
+
+    def start(self, scope_lines, **kwargs):
+        kwargs.setdefault('budget', FakeBudget())
+        gw = gateway.MeteredGateway(self.workdir, scope_lines, self.workdir,
+                                    **kwargs).start()
+        self.gateways.append(gw)
+        return gw
+
+    @staticmethod
+    def exchange(gw, request: bytes) -> bytes:
+        # Raw socket on purpose: the scope test patches create_connection to
+        # prove the gateway never dials, and that patch must not also swallow
+        # the test's own connection to the gateway.
+        sock = socket.socket()
+        sock.settimeout(10)
+        try:
+            sock.connect(('127.0.0.1', int(gw.proxy_url.rsplit(':', 1)[1])))
+            sock.sendall(request)
+            chunks = []
+            while True:
+                data = sock.recv(65536)
+                if not data:
+                    break
+                chunks.append(data)
+        finally:
+            sock.close()
+        return b''.join(chunks)
+
+    def test_out_of_scope_tunnel_is_refused_before_dial(self):
+        gw = self.start(['example.test'])
+        with patch.object(gateway.socket, 'create_connection',
+                          side_effect=AssertionError('must not dial')):
+            response = self.exchange(
+                gw, b'CONNECT 127.0.0.1:443 HTTP/1.1\r\nHost: 127.0.0.1:443\r\n\r\n')
+        self.assertIn(b'403', response)
+        self.assertEqual(gw.refused_scope, 1)
+        self.assertEqual(gw.budget.acquired, [])
+        audit = (self.workdir / 'crawler-gateway.jsonl').read_text().splitlines()
+        self.assertEqual(json.loads(audit[-1])['outcome'], 'refused-scope')
+
+    def test_plain_exchange_claims_and_finishes_one_permit(self):
+        gw = self.start([f'127.0.0.1:{self.upstream_port}'])
+        response = self.exchange(
+            gw,
+            f'GET http://127.0.0.1:{self.upstream_port}/hello HTTP/1.1\r\n'
+            f'Host: 127.0.0.1:{self.upstream_port}\r\n\r\n'.encode())
+        self.assertIn(b'200', response.split(b'\r\n', 1)[0])
+        self.assertIn(b'hello-from-upstream', response)
+        self.assertEqual(gw.budget.acquired,
+                         [('127.0.0.1', 'crawler-gateway-request')])
+        self.assertEqual(gw.budget.finished, [('token-1', 200, False)])
+
+    def test_exchange_cap_refuses_before_sending(self):
+        gw = self.start([f'127.0.0.1:{self.upstream_port}'], max_exchanges=1)
+        first = self.exchange(
+            gw, f'GET http://127.0.0.1:{self.upstream_port}/a HTTP/1.1\r\n\r\n'.encode())
+        second = self.exchange(
+            gw, f'GET http://127.0.0.1:{self.upstream_port}/b HTTP/1.1\r\n\r\n'.encode())
+        self.assertIn(b'hello-from-upstream', first)
+        self.assertIn(b'429', second.split(b'\r\n', 1)[0])
+        self.assertEqual(len(gw.budget.acquired), 1)
+        self.assertEqual(gw.limited, 1)
+
+    def test_relative_target_is_rejected(self):
+        gw = self.start([f'127.0.0.1:{self.upstream_port}'])
+        response = self.exchange(gw, b'GET /hello HTTP/1.1\r\nHost: x\r\n\r\n')
+        self.assertIn(b'400', response.split(b'\r\n', 1)[0])
+
+
+class FlakyBudget(FakeBudget):
+    def __init__(self, failures=2):
+        super().__init__()
+        self.failures = failures
+
+    def acquire(self, host, source, context=None, max_wait=125):
+        if self.failures:
+            self.failures -= 1
+            raise sqlite3.OperationalError('database is locked')
+        return super().acquire(host, source, context, max_wait)
+
+
+class LockContentionTest(unittest.TestCase):
+    def test_gateway_retries_a_locked_budget_instead_of_dropping_the_tunnel(self):
+        gw = gateway.MeteredGateway(Path('.'), ['example.test'], Path('.tmp-gw'),
+                                    budget=FlakyBudget(2))
+        self.assertIsNotNone(gw.acquire('example.test', 'crawler-gateway-tunnel'))
+
+    def test_handler_answers_429_when_the_budget_stays_locked(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            gw = gateway.MeteredGateway(Path(tmp), ['127.0.0.1:9'], Path(tmp),
+                                        budget=FakeBudget()).start()
+            try:
+                with patch.object(gw, 'acquire',
+                                  side_effect=sqlite3.OperationalError('locked')):
+                    sock = socket.socket()
+                    sock.settimeout(10)
+                    try:
+                        sock.connect(('127.0.0.1',
+                                      int(gw.proxy_url.rsplit(':', 1)[1])))
+                        sock.sendall(b'CONNECT 127.0.0.1:9 HTTP/1.1\r\n\r\n')
+                        data = sock.recv(4096)
+                    finally:
+                        sock.close()
+            finally:
+                gw.close()
+        self.assertIn(b'429', data.split(b'\r\n', 1)[0])
+
+
+class GateDiagnosticTest(unittest.TestCase):
+    def test_missing_binary_is_named_inside_the_gate_message(self):
+        with patch.object(_shell, 'which', return_value=None), \
+                patch.object(_shell.subprocess, 'run') as spawn:
+            result = _shell.run(['katana', '-u', 'https://example.test/'])
+        self.assertEqual(result.returncode, 126)
+        self.assertIn('BUDGET BLOCKED', result.stderr)
+        self.assertIn('not on PATH', result.stderr)
+        spawn.assert_not_called()
+
+    def test_installed_binary_gets_no_missing_note(self):
+        with patch.object(_shell, 'which', return_value='/fake/bin/katana'), \
+                patch.object(_shell.subprocess, 'run') as spawn:
+            result = _shell.run(['katana', '-u', 'https://example.test/'])
+        self.assertEqual(result.returncode, 126)
+        self.assertNotIn('not on PATH', result.stderr)
+        spawn.assert_not_called()
+
+
+class KatanaProfileTest(unittest.TestCase):
+    def profile_cmd(self, proxy='http://127.0.0.1:9000', **overrides):
+        cmd = ['katana', '-u', 'https://example.test/', '-d', '2', '-silent',
+               '-dr', '-cs', r'^https?://example\.test/', '-rl', '5', '-c', '2',
+               '-proxy', proxy]
+        for flag in overrides.get('drop', ()):
+            index = cmd.index(flag)
+            if flag == '-dr':
+                del cmd[index]
+            else:
+                del cmd[index:index + 2]
+        if overrides.get('headless'):
+            cmd.append('-hl')
+        return cmd
+
+    def test_without_live_acceptance_the_binary_is_still_blocked(self):
+        with patch.object(adapters, 'live_verified', return_value=False):
+            self.assertTrue(_shell.budget_blocked(self.profile_cmd()))
+
+    def test_loopback_gateway_with_acceptance_is_admitted(self):
+        with patch.object(adapters, 'live_verified', return_value=True):
+            self.assertFalse(_shell.budget_blocked(self.profile_cmd()))
+
+    def test_non_loopback_proxy_is_never_a_metered_transport(self):
+        with patch.object(adapters, 'live_verified', return_value=True):
+            for proxy in ('http://10.0.0.5:8080', 'http://127.0.0.1',
+                          'socks5://127.0.0.1:9000', 'http://127.0.0.1.evil:80'):
+                self.assertTrue(_shell.budget_blocked(self.profile_cmd(proxy=proxy)), proxy)
+
+    def test_missing_scope_rate_or_redirect_flag_is_blocked(self):
+        with patch.object(adapters, 'live_verified', return_value=True):
+            for flag in ('-rl', '-cs', '-dr', '-proxy'):
+                self.assertTrue(_shell.budget_blocked(self.profile_cmd(drop=(flag,))), flag)
+
+    def test_headless_is_never_admitted(self):
+        with patch.object(adapters, 'live_verified', return_value=True):
+            self.assertTrue(_shell.budget_blocked(self.profile_cmd(headless=True)))
+
+
+if __name__ == '__main__':
+    unittest.main()
