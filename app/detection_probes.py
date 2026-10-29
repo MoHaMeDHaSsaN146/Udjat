@@ -7,6 +7,7 @@ browser XSS execution, cryptanalysis, or an unrestricted authorization matrix.
 from __future__ import annotations
 
 import base64
+import hashlib
 import html
 from html.parser import HTMLParser
 import json
@@ -193,17 +194,79 @@ def check_weak_session(finding, inputs, project):
             if unavailable(code, hdr, body):
                 raise ValueError('session-generation request unavailable')
             value = _c()._parse_cookies(hdr.get('set-cookie', '')).get(name)
-            if value is None or not value.isascii() or not value.isdecimal() or len(value) > 40:
-                raise ValueError('no plain numeric identifier sample; bounded arithmetic detector does not cover this scheme')
-            values.append(int(value))
-        delta = values[1] - values[0]
-        predicted = delta != 0 and all(values[i] - values[i-1] == delta for i in range(2,6))
-        return result(finding, 'confirmed' if predicted else 'inconclusive',
-            'numeric session identifier is predictable: 3 training samples predicted all 3 held-out samples' if predicted else
-            'six samples do not demonstrate an arithmetic sequence; no entropy/security conclusion', exchanges,
-            'sent=7/7; samples=6; held_out=3; raw identifier values not recorded')
+            if value is None or not value.isascii() or len(value) > 128:
+                raise ValueError('no usable identifier sample; the identifier is not plain ASCII or is too long to compare')
+            values.append(value)
+        confirmed, reason, held_out = identifier_verdict(values)
+        return result(finding, 'confirmed' if confirmed else 'inconclusive',
+            reason, exchanges,
+            f'sent=7/7; samples=6; held_out={held_out}; raw identifier values not recorded')
     except (OSError, ValueError, TimeoutError) as exc:
         return result(finding, 'inconclusive', str(exc), exchanges)
+
+
+# A session identifier is predictable when a sample can be DERIVED from its
+# neighbours, not when it merely looks unusual. Three derivation schemes are
+# recognised, each with an exact rule:
+#
+#   counter    v[i] - v[i-1] is the same non-zero delta for all six samples;
+#   clock      every sample is within 15 minutes of the request time and the
+#              series never goes backwards (seconds or milliseconds);
+#   hash       every sample equals hash_fn(n+i) for six consecutive integers,
+#              verified by recomputing the digest, not by pattern-matching.
+#
+# Anything else stays inconclusive. A random 40-hex identifier (DVWA at
+# `impossible`) must never confirm, so `hash` scans for a real preimage and
+# `clock` requires proximity to the actual request time — neither can be
+# satisfied by chance at these lengths.
+_HASH_BY_HEX_LENGTH = {32: 'md5', 40: 'sha1', 64: 'sha256'}
+_CLOCK_TOLERANCE_SECONDS = 900
+_HASH_SCAN_LIMIT = 10_000
+
+
+def identifier_verdict(values, now=None, scan_limit=_HASH_SCAN_LIMIT):
+    """(confirmed, reason, held_out) for six consecutive identifier samples."""
+    if len(values) < 6:
+        return False, 'fewer than six samples; no conclusion', 0
+    if now is None:
+        now = time.time()
+
+    if all(v.isdecimal() for v in values):
+        ints = [int(v) for v in values]
+        # The clock is tested BEFORE the counter on purpose: `time()` sampled
+        # six times in a row is usually a delta-1 counter too, and reporting
+        # it as "a counter" would name the wrong mechanism. Magnitude decides
+        # which reading is the honest one.
+        scale = 1000.0 if all(i > 10 ** 12 for i in ints) else 1.0
+        if (all(abs(i / scale - now) <= _CLOCK_TOLERANCE_SECONDS for i in ints)
+                and all(ints[i] >= ints[i - 1] for i in range(1, 6))):
+            unit = 'milliseconds' if scale == 1000.0 else 'seconds'
+            return (True, 'session identifier is the server clock in '
+                    f'{unit}: all six samples fall within 15 minutes of the '
+                    'request time and never go backwards', 5)
+        delta = ints[1] - ints[0]
+        if delta != 0 and all(ints[i] - ints[i - 1] == delta
+                              for i in range(2, 6)):
+            return (True, 'numeric session identifier is predictable: 3 '
+                    'training samples predicted all 3 held-out samples', 3)
+
+    lowered = [v.lower() for v in values]
+    length = len(lowered[0])
+    algo = _HASH_BY_HEX_LENGTH.get(length)
+    if (algo and all(len(v) == length for v in lowered)
+            and all(all(c in '0123456789abcdef' for c in v) for v in lowered)):
+        first = lowered[0]
+        for start in range(scan_limit):
+            if hashlib.new(algo, str(start).encode()).hexdigest() != first:
+                continue
+            if all(hashlib.new(algo, str(start + i).encode()).hexdigest()
+                   == lowered[i] for i in range(6)):
+                return (True, f'session identifier is {algo}(counter): six '
+                        f'consecutive samples reproduce {algo}(n..n+5) for '
+                        f'n={start}', 5)
+            break
+    return (False, 'six samples do not demonstrate a counter, a clock or a '
+            'hash of a small counter; no entropy/security conclusion', 0)
 
 
 def check_login_throttle(finding, inputs, project):

@@ -16,6 +16,7 @@ Notes:
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
 import os
 import re
@@ -35,7 +36,7 @@ from types import SimpleNamespace
 
 import yaml
 
-from app import checks, db, scope, sessions
+from app import checks, db, inputs, scope, sessions
 from app.config import PROJECTS_DIR, WSTG_CATEGORIES
 from app.models import Project
 from app.scan import COLLECTORS, DEFAULT_ORDER, ensure_project, run_scan
@@ -224,7 +225,12 @@ def project_summaries() -> list[dict]:
                 "last_scan": last["started_at"] if last else None,
                 "last_status": last["status"] if last else None,
             })
-        except (OSError, ValueError) as exc:
+        except (OSError, ValueError, sqlite3.Error) as exc:
+            # A project written by an older schema is unreadable here (e.g. a
+            # pre-`service_id` matches table). One stale directory must not
+            # turn the whole project list into a 500 — measured 2026-10-26 on
+            # the Kali box: /projects returned 500 because `list_matches`
+            # raised "no such column: f.service_id".
             log.warning("skipping unreadable project %s: %s", child.name, exc)
     return out
 
@@ -417,6 +423,85 @@ def _playbook_map() -> dict:
         return {}
 
 
+def _query_param_names(row: dict) -> list[str]:
+    """Param names on the endpoint's own query string, in order."""
+    names: list[str] = []
+    for name, _value in urllib.parse.parse_qsl(str(row.get("query") or ""),
+                                               keep_blank_values=True):
+        if name and name not in names:
+            names.append(name)
+    return names
+
+
+def _without_fragment(url: str) -> str:
+    """A form action of `#` means "this page"; a fragment is never sent."""
+    try:
+        parts = urllib.parse.urlsplit(str(url or ""))
+    except ValueError:
+        return str(url or "")
+    return urllib.parse.urlunsplit(parts._replace(fragment=""))
+
+
+def _endpoint_input(row: dict, param: str) -> dict | None:
+    """Resolve `param` to the exact input an operator asked to test.
+
+    Query parameters are exercised on the endpoint itself; a form field is
+    exercised on its form's action with the form's method. An unknown name is
+    refused rather than guessed, so a queued test always names a real slot.
+    """
+    param = str(param or "").strip()
+    if not param:
+        return None
+    stored = {entry["name"] for entry in row.get("params") or ()}
+    if param in stored or param in _query_param_names(row):
+        return {"name": param, "type": "query", "method": "get",
+                "action": row["origin"] + row["path"],
+                "action_path": row["path"], "form": None,
+                "post_fields": []}
+    for form in row.get("forms") or ():
+        for field in form.get("fields") or ():
+            if field.get("name") == param:
+                return {"name": param, "type": field.get("type") or "text",
+                        "method": form.get("method") or "get",
+                        "action": _without_fragment(
+                            form.get("action")
+                            or (row["origin"] + row["path"])),
+                        "action_path": form.get("action_path") or row["path"],
+                        "form": form,
+                        "post_fields": inputs.post_fields(form)}
+    return None
+
+
+def _endpoint_fuzz_link(name: str, row: dict) -> str:
+    """Prefill link to the existing fuzzer form for the first input found.
+
+    It only prefills; starting a job still goes through the fuzzer's own
+    approval, scope and rate-limit path.
+    """
+    first_query = _query_param_names(row)
+    target = row["origin"] + row["path"]
+    method, data = "GET", ""
+    if first_query:
+        joiner = "&" if "?" in target else "?"
+        target = f"{target}{joiner}{urllib.parse.quote(first_query[0])}=FUZZ"
+    elif row.get("forms"):
+        form = row["forms"][0]
+        fields = form.get("fields") or []
+        if fields:
+            action = _without_fragment(form.get("action") or target)
+            if (form.get("method") or "get").lower() == "post":
+                method = "POST"
+                target = action
+                data = f"{urllib.parse.quote(fields[0]['name'])}=FUZZ"
+            else:
+                joiner = "&" if "?" in action else "?"
+                target = (f"{action}{joiner}"
+                          f"{urllib.parse.quote(fields[0]['name'])}=FUZZ")
+    return (f"/projects/{urllib.parse.quote(name)}/fuzzer"
+            f"?target={urllib.parse.quote(target, safe='')}"
+            f"&method={method}&data={urllib.parse.quote(data, safe='')}")
+
+
 def _redact_render_value(value):
     """A-10: the ONE output boundary — raw URLs stay in the DB as the audit
     surface; every Jinja-rendered string is masked at render time. CSV/JSON
@@ -504,10 +589,48 @@ def _finding_scheme(match) -> str:
     return scheme if scheme in ("http", "https") else "http"
 
 
+def reconcile_interrupted_scans() -> int:
+    """Close scan rows a previous interpreter left `running`.
+
+    The dashboard is a single-process tool, so a `running` row with no live
+    thread can only come from an earlier process that was restarted or died.
+    Left alone it blocks every later restart (`restart.active_jobs` reads the
+    rows, not the threads) — measured 2026-10-26: six stale `drafts-diag*` rows
+    refused the restart that was needed to load new code.
+    """
+    closed = 0
+    if not PROJECTS_DIR.is_dir():
+        return closed
+    for db_path in sorted(PROJECTS_DIR.glob("*/project.db")):
+        try:
+            for scan in db.list_scans(db_path, limit=50):
+                if scan.get("status") == "running":
+                    db.finish_scan(db_path, scan["id"], "failed")
+                    closed += 1
+                    log.warning("scan %s#%s was left running by a previous "
+                                "process — marked failed (interrupted)",
+                                db_path.parent.name, scan["id"])
+        except (OSError, ValueError, sqlite3.Error) as exc:
+            log.warning("could not reconcile %s: %s", db_path.parent.name, exc)
+    return closed
+
+
 def create_app() -> FastAPI:
     from app import scheduler
 
     import os
+    import os
+
+    # Two agents (or any second process) share PROJECTS_DIR, so the
+    # "single-process tool" assumption in reconcile_interrupted_scans() is
+    # false: a scan genuinely live in ANOTHER process looks identical to a dead
+    # row, and reconciling would mark it failed mid-run. Measured 2026-10-27: a
+    # test run that merely built the app marked a concurrent scan failed while
+    # it was still writing findings. The guard lives HERE, at the automatic
+    # call site, not inside the function — an explicit call (the startup test,
+    # an operator command) must keep its documented behaviour.
+    if os.environ.get("UDJAT_DISABLE_RECONCILE") != "1":
+        reconcile_interrupted_scans()
     if os.environ.get("UDJAT_DISABLE_SCHEDULER") != "1":
         scheduler.ensure_started()
     app = FastAPI(title="Udjat")
@@ -1353,6 +1476,138 @@ def create_app() -> FastAPI:
             "caps": {"paths": crawl_modes.MAX_PATHS_PER_HOST},
         }, headers={"Cache-Control": "no-store"})
 
+    @app.get("/projects/{name}/endpoints", response_class=HTMLResponse)
+    def endpoints_page(request: Request, name: str, scan_id: int | None = None,
+                       view: str = "all"):
+        """EVERY discovered endpoint with modes, forms, params and matches."""
+        from app import checks as checks_module
+
+        project = get_project_or_404(name)
+        scans = db.list_scans(project.db_path, 20)
+        chosen = scan_id or (scans[0]["id"] if scans else None)
+        rows = db.list_endpoint_inventory(project.db_path, chosen)
+        counts = {
+            "total": len(rows),
+            "with_forms": sum(1 for row in rows if row["forms"]),
+            "with_params": sum(1 for row in rows if row["params"] or row["query"]),
+            "with_suggestions": sum(1 for row in rows if row["has_suggestion"]),
+            "candidates": sum(1 for row in rows if row["candidate"]),
+        }
+        shown = ([row for row in rows if row["candidate"]]
+                 if view == "candidates" else rows)
+        for row in shown:
+            row["fuzz"] = _endpoint_fuzz_link(name, row)
+        lib = _playbook_map()
+        playbooks = [{"id": pid, "severity": getattr(lib.get(pid), "severity", "")}
+                     for pid in sorted(checks_module.CHECK_FUNCS) if pid in lib]
+        return templates.TemplateResponse(request, "endpoints.html", {
+            "request": request, "project_name": name, "scans": scans,
+            "chosen": chosen, "rows": shown, "counts": counts, "view": view,
+            "playbooks": playbooks,
+        }, headers={"Cache-Control": "no-store"})
+
+    @app.get("/projects/{name}/chains", response_class=HTMLResponse)
+    def chains_page(request: Request, name: str):
+        """Recorded exploit chains for this project.
+
+        Read-only on GET: the page never correlates on its own, because
+        correlation reads every host's newest findings and that is a scan-scale
+        operation. The operator (or the CLI, `--chains`) recomputes; the page
+        shows what was recorded, with the per-step evidence.
+        """
+        from app import chains as chains_module
+
+        project = get_project_or_404(name)
+        return templates.TemplateResponse(request, "chains.html", {
+            "request": request, "project_name": name,
+            "rows": chains_module.list_recorded(project.db_path),
+        }, headers={"Cache-Control": "no-store"})
+
+    @app.post("/projects/{name}/chains/recompute")
+    def chains_recompute(request: Request, name: str):
+        """Refresh the correlation table. POST because it writes."""
+        from app import chains as chains_module
+        from app import playbook_engine as engine
+
+        project = get_project_or_404(name)
+        findings = chains_module.current_findings(project.db_path)
+        scores = {(s.finding_id, s.playbook_id): s.score
+                  for s in engine.match_all(engine.load_playbooks(), findings)}
+        matches = chains_module.match_and_record(
+            project, findings=findings, scores=scores)
+        log.info("chains: recomputed %d match(es) for %s", len(matches), name)
+        return RedirectResponse(f"/projects/{name}/chains", status_code=303)
+
+    @app.post("/projects/{name}/endpoints/{endpoint_id}/request-test")
+    def request_endpoint_test(name: str, endpoint_id: int,
+                              playbook_id: str = Form(...),
+                              param: str = Form("")):
+        """Queue ONE operator-requested test; never execute it here.
+
+        Hard Rules 1-5 stay with the existing approval/run path: this only
+        creates a suggested match and redirects to the normal approve page.
+        Scope, second confirmation, rate limits and audit are unchanged.
+        """
+        from app import checks as checks_module
+
+        project = get_project_or_404(name)
+        if playbook_id not in checks_module.CHECK_FUNCS:
+            raise HTTPException(400, "that playbook has no automated check to run")
+        rows = db.list_endpoint_inventory(project.db_path)
+        row = next((item for item in rows if int(item["id"]) == int(endpoint_id)), None)
+        if row is None:
+            raise HTTPException(404, "unknown endpoint")
+        scan_id = db.current_scan_id(project.db_path)
+        if scan_id is None:
+            raise HTTPException(400, "run a scan before requesting a test")
+        finding_id = row.get("finding_id")
+        if finding_id is None:
+            raw = {"url": row["origin"] + row["full_path"],
+                   "sources": ["endpoint_inventory"]}
+            finding_id = db.add_finding(
+                project.db_path, scan_id, row["host_id"], row["id"], "INFO",
+                "endpoint", f"{row['hostname']}{row['full_path']}",
+                json.dumps(raw), row.get("service_id"))
+        target_finding = int(finding_id)
+        param = str(param or "").strip()
+        # P5: the identity of an operator-requested suggestion is
+        # (endpoint, playbook, parameter), not the fresh finding row. Reuse
+        # what exists so repeated clicks cannot accumulate duplicates.
+        existing = db.match_for_endpoint_input(
+            project.db_path, row["id"], playbook_id, param)
+        if existing is not None:
+            if existing["status"] in ("suggested", "approved"):
+                return RedirectResponse(
+                    f"/projects/{name}/suggestions/{existing['id']}/approve",
+                    status_code=302)
+            raise HTTPException(
+                400, f"a prior {existing['status']} match already exists for "
+                     "this endpoint input; pick another parameter")
+        detail = "endpoint"
+        if param:
+            candidate = _endpoint_input(row, param)
+            if candidate is None:
+                raise HTTPException(400, f"parameter {param!r} is not on this endpoint")
+            action = candidate["action"] or (row["origin"] + row["path"])
+            path = candidate["action_path"] or row["path"]
+            raw = {"host": row["hostname"], "path": path, "param": param,
+                   "url": action, "source": "endpoint_inventory",
+                   "endpoint_id": row["id"],
+                   "field_type": candidate["type"],
+                   "form_method": candidate["method"]}
+            if candidate.get("post_fields"):
+                raw["post_fields"] = candidate["post_fields"]
+            target_finding = db.add_finding(
+                project.db_path, scan_id, row["host_id"], row["id"], "INFO",
+                "discovered_param", f"{row['hostname']}{path} ? {param}",
+                json.dumps(raw), row.get("service_id"))
+            detail = f"{param} ({candidate['type']}, {candidate['method'].upper()})"
+        match_id = db.add_match(
+            project.db_path, target_finding, playbook_id, status="suggested",
+            result=f"[operator-requested] {detail} via endpoint inventory")
+        return RedirectResponse(
+            f"/projects/{name}/suggestions/{match_id}/approve", status_code=302)
+
     @app.post("/projects/{name}/sessions", response_class=HTMLResponse)
     async def sessions_action(request: Request, name: str):
         from app import authcrawl, har_import, role_diff, runtime, sessions
@@ -1675,7 +1930,8 @@ def create_app() -> FastAPI:
     # ---- Fuzzer (Phase 6) ----
 
     @app.get("/projects/{name}/fuzzer", response_class=HTMLResponse)
-    def fuzzer_page(request: Request, name: str):
+    def fuzzer_page(request: Request, name: str, target: str = "",
+                    method: str = "GET", data: str = ""):
         from app.fuzzer import runner, words
 
         project = get_project_or_404(name)
@@ -1686,6 +1942,8 @@ def create_app() -> FastAPI:
             "presets": db.list_presets(project.db_path),
             "ffuf": runner.ffuf_available(),
             "default_rate": runner.DEFAULT_RATE,
+            "prefill_target": target, "prefill_method": method.upper(),
+            "prefill_data": data,
         })
 
     @app.post("/projects/{name}/fuzzer/presets")

@@ -57,6 +57,11 @@ class Contract:
     bins: tuple = ()                # alternate names (which() order)
     budget: str = 'gateway'         # 'gateway' | 'local' (see _shell policy)
     note: str = ''
+    # A version banner the help output does not carry. Measured 2026-10-30:
+    # katana's `-h` has no banner at all, so the first decimal in it was a flag
+    # default (`-pcst … default 0.85`) and the snapshot recorded katana 1.8.0 as
+    # "0.85". Only tools whose version flag was actually observed get this.
+    version_probe: tuple = ()
 
 
 CONTRACTS: dict[str, Contract] = {c.name: c for c in (
@@ -74,7 +79,8 @@ CONTRACTS: dict[str, Contract] = {c.name: c for c in (
     Contract('nmap', ('-h',), r'(?i)\bnmap\b', ('--script',),
              note='--script carries the version/detection evidence; vuln script stays opt-in'),
     Contract('katana', ('-h',), r'(?i)\bkatana\b', ('-dr', '-cs', '-rl'),
-             note='crawler requires disable-redirects, scope regex and rate; missing => python fallback'),
+             note='crawler requires disable-redirects, scope regex and rate; missing => python fallback',
+             version_probe=('-version',)),
     Contract('hakrawler', ('-h',), r'(?i)\bhakrawler\b', ('-dr',),
              note='-dr (disable redirects) is the scope-safety flag for the parallel crawler'),
     Contract('nuclei', ('-h',), r'(?i)\bnuclei\b', ('-rl',),
@@ -242,7 +248,17 @@ def marker_pin_status(name: str) -> str:
     return 'pinned' if recorded == marker_digest(name) else 'markers-changed'
 
 
-def _version(text: str) -> str:
+def _version(text: str, prefer_label: bool = False) -> str:
+    """First version-like token, or the one a version banner names.
+
+    `prefer_label` is for dedicated version output: `Current version: v1.8.0`
+    wins over an incidental decimal elsewhere on the line.
+    """
+    if prefer_label:
+        labelled = re.search(
+            r'(?im)\bversion\b[^0-9v]{0,12}v?(\d+\.\d+(?:\.\d+)?)', text)
+        if labelled:
+            return labelled.group(1)
     match = re.search(r'(?im)\bv?(\d+\.\d+(?:\.\d+)?)\b', text)
     return match.group(1) if match else ''
 
@@ -289,7 +305,20 @@ def probe(contract: Contract, timeout: int = 15) -> dict:
         return {'status': 'incompatible',
                 'detail': f"output does not identify {contract.name!r} — foreign binary on PATH?"}
     missing = [token for token in contract.required if token not in text]
-    snapshot = {'version': _version(text), 'path': str(path), 'platform': _platform(),
+    version = _version(text)
+    if contract.version_probe:
+        # Bounded introspection only: same gate as the help probe, no target
+        # traffic, and a failure leaves the help-derived value untouched.
+        try:
+            vres = _shell.run([path, *contract.version_probe],
+                              timeout=min(timeout, 10))
+        except (OSError, ValueError):
+            vres = None
+        if (vres is not None and not vres.missing_binary and not vres.timed_out
+                and vres.returncode == 0):
+            vtext = (vres.stdout or '') + '\n' + (vres.stderr or '')
+            version = _version(vtext, prefer_label=True) or version
+    snapshot = {'version': version, 'path': str(path), 'platform': _platform(),
                 'digest': _digest(text), 'recorded_at': _now(), 'truncated': truncated,
                 'marker_digest': marker_digest(contract.name)}
     return {'status': 'ok', 'snapshot': snapshot, 'missing': missing, 'output': text}

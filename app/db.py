@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
+import urllib.parse
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -120,6 +121,45 @@ CREATE TABLE IF NOT EXISTS crawl_mode_diffs (
   created_at TEXT NOT NULL,
   UNIQUE(scan_id, host, path)
 );
+
+CREATE TABLE IF NOT EXISTS endpoint_captures (
+  endpoint_id INTEGER PRIMARY KEY REFERENCES endpoints(id),
+  scan_id INTEGER REFERENCES scans(id),
+  host TEXT NOT NULL,
+  path TEXT NOT NULL,
+  url TEXT NOT NULL,
+  status TEXT NOT NULL,            -- pending | captured | skipped | error
+  classification TEXT,             -- same labels as crawl_mode_diffs
+  anon_json TEXT,                  -- redacted observation, never the body
+  auth_json TEXT,
+  error TEXT,
+  captured_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS endpoint_forms (
+  id INTEGER PRIMARY KEY,
+  endpoint_id INTEGER NOT NULL REFERENCES endpoints(id),
+  action TEXT NOT NULL,
+  action_path TEXT NOT NULL,
+  method TEXT NOT NULL,
+  fields_json TEXT NOT NULL,
+  buttons_json TEXT NOT NULL DEFAULT '[]',  -- submit-button NAMES only
+  source_mode TEXT NOT NULL,          -- anon | auth | both
+  seen_at TEXT NOT NULL,
+  UNIQUE(endpoint_id, action, method)
+);
+
+CREATE TABLE IF NOT EXISTS endpoint_params (
+  id INTEGER PRIMARY KEY,
+  endpoint_id INTEGER NOT NULL REFERENCES endpoints(id),
+  name TEXT NOT NULL,
+  source_mode TEXT NOT NULL,          -- anon | auth | both
+  seen_at TEXT NOT NULL,
+  UNIQUE(endpoint_id, name)
+);
+
+CREATE INDEX IF NOT EXISTS endpoint_forms_endpoint ON endpoint_forms(endpoint_id);
+CREATE INDEX IF NOT EXISTS endpoint_params_endpoint ON endpoint_params(endpoint_id);
 
 CREATE TABLE IF NOT EXISTS scan_checkpoints (
   scan_id INTEGER NOT NULL REFERENCES scans(id),
@@ -462,16 +502,38 @@ def get_scan_findings(db_path: Path, scan_id: int) -> list[dict]:
     conn = get_conn(db_path)
     try:
         rows = conn.execute(
-            "SELECT f.id, f.service_id, h.hostname, e.method AS endpoint_method, e.path || CASE WHEN e.query!='' THEN '?'||e.query ELSE '' END AS endpoint_path, f.category, "
+            "SELECT f.id, f.service_id, f.endpoint_id, h.hostname, e.method AS endpoint_method, e.path || CASE WHEN e.query!='' THEN '?'||e.query ELSE '' END AS endpoint_path, f.category, "
             "f.kind, f.value, f.raw_json "
             "FROM findings f JOIN hosts h ON h.id=f.host_id "
             "LEFT JOIN endpoints e ON e.id=f.endpoint_id "
             "WHERE f.scan_id=? ORDER BY f.id",
             (scan_id,),
         ).fetchall()
-        return [dict(r) for r in rows]
+        out = [dict(r) for r in rows]
     finally:
         conn.close()
+    # Registration-layer captures are evidence for EVERY discovery source
+    # (crawler, fuzzer, wayback, JS analysis, HAR import, ...): a finding whose
+    # writer did not attach a response block gets the one stored at endpoint
+    # registration. crawl_modes' own (richer) block always wins.
+    ids = [r["endpoint_id"] for r in out
+           if r.get("endpoint_id") and r.get("kind") == "endpoint"]
+    if ids:
+        from app.endpoint_capture import evidence_map
+        evidence = evidence_map(db_path, ids)
+        for row in out:
+            block = evidence.get(row.get("endpoint_id"))
+            if not block or row.get("kind") != "endpoint":
+                continue
+            try:
+                raw = json.loads(row.get("raw_json") or "{}")
+            except (TypeError, ValueError):
+                raw = {}
+            if not isinstance(raw, dict) or "response" in raw:
+                continue
+            raw["response"] = block
+            row["raw_json"] = json.dumps(raw, sort_keys=True)
+    return out
 
 
 def add_match(
@@ -497,6 +559,38 @@ def add_match(
         return int(cur.lastrowid)
     finally:
         conn.close()
+
+
+def match_for_endpoint_input(db_path: Path, endpoint_id: int,
+                             playbook_id: str, param: str = "") -> dict | None:
+    """The existing match for one (endpoint, playbook, parameter) triple.
+
+    add_match() dedupes per (finding_id, playbook_id); the operator-request
+    path creates a FRESH finding every time, so pressing "Request test" twice
+    used to add a second suggestion for the same slot. The identity of an
+    endpoint-input suggestion is the endpoint + playbook + parameter, which
+    only the finding's raw_json carries (endpoint_id is a column).
+    """
+    conn = get_conn(db_path)
+    try:
+        rows = conn.execute(
+            "SELECT m.id, m.status, f.raw_json FROM playbook_matches m "
+            "JOIN findings f ON f.id=m.finding_id "
+            "WHERE f.endpoint_id=? AND m.playbook_id=? ORDER BY m.id DESC",
+            (endpoint_id, playbook_id)).fetchall()
+    finally:
+        conn.close()
+    wanted = str(param or "").strip()
+    for row in rows:
+        try:
+            raw = json.loads(row["raw_json"] or "{}")
+        except (TypeError, ValueError):
+            continue
+        if not isinstance(raw, dict):
+            continue
+        if str(raw.get("param") or "").strip() == wanted:
+            return {"id": int(row["id"]), "status": str(row["status"])}
+    return None
 
 
 def get_suggestions_for_scan(db_path: Path, scan_id: int) -> list[dict]:
@@ -535,7 +629,7 @@ def endpoint_findings(db_path: Path, scan_id: int) -> list[dict]:
     conn = get_conn(db_path)
     try:
         rows = conn.execute(
-            "SELECT f.id, f.raw_json, h.hostname, "
+            "SELECT f.id, f.endpoint_id, f.raw_json, h.hostname, "
             "e.path || CASE WHEN e.query!='' THEN '?'||e.query ELSE '' END AS path "
             "FROM findings f JOIN hosts h ON h.id=f.host_id "
             "LEFT JOIN endpoints e ON e.id=f.endpoint_id "
@@ -678,6 +772,356 @@ def query_findings(
     conn = get_conn(db_path)
     try:
         return [dict(r) for r in conn.execute(sql, args)]
+    finally:
+        conn.close()
+
+
+def get_endpoint(db_path: Path, endpoint_id: int) -> dict | None:
+    """One endpoint with the host and resolved service origin."""
+    conn = get_conn(db_path)
+    try:
+        row = conn.execute(
+            "SELECT e.id, e.host_id, e.path, e.query, e.method, e.source, "
+            "e.service_id, h.hostname, sv.scheme, sv.port "
+            "FROM endpoints e JOIN hosts h ON h.id=e.host_id "
+            "LEFT JOIN services sv ON sv.id=e.service_id WHERE e.id=?",
+            (endpoint_id,)).fetchone()
+        return dict(row) if row else None
+    finally:
+        conn.close()
+
+
+def queue_endpoint_capture(db_path: Path, endpoint_id: int, scan_id: int | None,
+                           host: str, path: str, url: str) -> bool:
+    """Reserve the ONE capture for this endpoint; False when already reserved.
+
+    The PK on endpoint_id is the exactly-once guarantee: every discovery tool
+    calls this for every endpoint it registers, and only the first insert
+    wins. A rediscovery therefore costs one INSERT OR IGNORE, never a fetch.
+    """
+    conn = get_conn(db_path)
+    try:
+        inserted = conn.execute(
+            "INSERT OR IGNORE INTO endpoint_captures(endpoint_id, scan_id, host, "
+            "path, url, status, captured_at) VALUES(?,?,?,?,?,'pending',?)",
+            (endpoint_id, scan_id, host, path, url,
+             datetime.now(timezone.utc).isoformat())).rowcount
+        conn.commit()
+        return bool(inserted)
+    finally:
+        conn.close()
+
+
+def finish_endpoint_capture(db_path: Path, endpoint_id: int, status: str,
+                            classification: str | None = None,
+                            anon: dict | None = None, auth: dict | None = None,
+                            error: str | None = None) -> None:
+    conn = get_conn(db_path)
+    try:
+        conn.execute(
+            "UPDATE endpoint_captures SET status=?, classification=?, anon_json=?,"
+            " auth_json=?, error=?, captured_at=? WHERE endpoint_id=?",
+            (status, classification,
+             json.dumps(anon) if anon is not None else None,
+             json.dumps(auth) if auth is not None else None,
+             (error or "")[:500], datetime.now(timezone.utc).isoformat(),
+             endpoint_id))
+        conn.commit()
+    finally:
+        conn.close()
+
+
+def endpoint_captures(db_path: Path, endpoint_ids: list[int]) -> dict[int, dict]:
+    """endpoint_id -> stored capture row (JSON columns kept as text)."""
+    ids = sorted({int(i) for i in endpoint_ids if i is not None})
+    if not ids:
+        return {}
+    conn = get_conn(db_path)
+    try:
+        marks = ",".join("?" for _ in ids)
+        try:
+            rows = conn.execute(
+                f"SELECT * FROM endpoint_captures WHERE endpoint_id IN ({marks})",
+                ids).fetchall()
+        except sqlite3.OperationalError:
+            # A project DB that has not been through init_project_db yet.
+            return {}
+        return {int(row["endpoint_id"]): dict(row) for row in rows}
+    finally:
+        conn.close()
+
+
+def _ensure_input_tables(conn) -> None:
+    conn.executescript("""
+    CREATE TABLE IF NOT EXISTS endpoint_forms (
+      id INTEGER PRIMARY KEY,
+      endpoint_id INTEGER NOT NULL REFERENCES endpoints(id),
+      action TEXT NOT NULL, action_path TEXT NOT NULL, method TEXT NOT NULL,
+      fields_json TEXT NOT NULL, buttons_json TEXT NOT NULL DEFAULT '[]',
+      source_mode TEXT NOT NULL, seen_at TEXT NOT NULL,
+      UNIQUE(endpoint_id, action, method));
+    CREATE TABLE IF NOT EXISTS endpoint_params (
+      id INTEGER PRIMARY KEY,
+      endpoint_id INTEGER NOT NULL REFERENCES endpoints(id),
+      name TEXT NOT NULL, source_mode TEXT NOT NULL, seen_at TEXT NOT NULL,
+      UNIQUE(endpoint_id, name));
+    """)
+    # Existing projects predate the POST-body prefill (P4). Adding the column
+    # in place keeps their stored forms usable without a rebuild.
+    columns = {str(r[1]) for r in conn.execute("PRAGMA table_info(endpoint_forms)")}
+    if "buttons_json" not in columns:
+        conn.execute("ALTER TABLE endpoint_forms ADD COLUMN buttons_json "
+                     "TEXT NOT NULL DEFAULT '[]'")
+    conn.commit()
+
+
+def replace_endpoint_inputs(db_path: Path, endpoint_id: int,
+                            observations: dict[str, dict | None]) -> None:
+    """Persist the union of forms/params seen in anon and auth modes.
+
+    `observations` maps "anon"/"auth" to a capture dict carrying `forms` and
+    `params`. Field values are never part of the input; only name/type.
+    """
+    forms: dict[tuple[str, str], dict] = {}
+    params: dict[str, set[str]] = {}
+    for mode in ("anon", "auth"):
+        entry = observations.get(mode)
+        if not isinstance(entry, dict):
+            continue
+        for form in entry.get("forms") or ():
+            action = str(form.get("action") or "")
+            method = str(form.get("method") or "get").lower()
+            if not action:
+                continue
+            key = (action, method)
+            row = forms.setdefault(key, {
+                "action_path": str(form.get("action_path") or "/"),
+                "fields": {}, "buttons": {}, "modes": set()})
+            row["modes"].add(mode)
+            for field in form.get("fields") or ():
+                name = str(field.get("name") or "")
+                if name:
+                    row["fields"][(name, str(field.get("type") or "text"))] = True
+            for name in form.get("buttons") or ():
+                name = str(name or "")
+                if name:
+                    row["buttons"][name] = True
+        for name in entry.get("params") or ():
+            name = str(name or "")
+            if name:
+                params.setdefault(name, set()).add(mode)
+    now = datetime.now(timezone.utc).isoformat()
+    conn = get_conn(db_path)
+    try:
+        _ensure_input_tables(conn)
+        conn.execute("DELETE FROM endpoint_forms WHERE endpoint_id=?", (endpoint_id,))
+        conn.execute("DELETE FROM endpoint_params WHERE endpoint_id=?", (endpoint_id,))
+        conn.executemany(
+            "INSERT INTO endpoint_forms(endpoint_id, action, action_path, method, "
+            "fields_json, buttons_json, source_mode, seen_at) "
+            "VALUES(?,?,?,?,?,?,?,?)",
+            [(endpoint_id, action, row["action_path"], method,
+              json.dumps([{"name": n, "type": t} for n, t in row["fields"]],
+                         sort_keys=True),
+              json.dumps(sorted(row["buttons"]), sort_keys=True),
+              "both" if len(row["modes"]) > 1 else next(iter(row["modes"])), now)
+             for (action, method), row in forms.items()])
+        conn.executemany(
+            "INSERT INTO endpoint_params(endpoint_id, name, source_mode, seen_at) "
+            "VALUES(?,?,?,?)",
+            [(endpoint_id, name,
+              "both" if len(modes) > 1 else next(iter(modes)), now)
+             for name, modes in params.items()])
+        conn.commit()
+    finally:
+        conn.close()
+
+
+def finding_for_endpoint(db_path: Path, endpoint_id: int,
+                         scan_id: int | None = None) -> dict | None:
+    """The endpoint finding of one scan (latest when scan_id is None)."""
+    conn = get_conn(db_path)
+    try:
+        if scan_id is None:
+            row = conn.execute("SELECT MAX(id) AS id FROM scans").fetchone()
+            scan_id = row["id"] if row else None
+        if scan_id is None:
+            return None
+        row = conn.execute(
+            "SELECT * FROM findings WHERE scan_id=? AND endpoint_id=? "
+            "AND kind='endpoint' ORDER BY id LIMIT 1",
+            (scan_id, endpoint_id)).fetchone()
+        return dict(row) if row else None
+    finally:
+        conn.close()
+
+
+def list_endpoint_inventory(db_path: Path, scan_id: int | None = None) -> list[dict]:
+    """EVERY discovered endpoint with modes, forms, params and matches.
+
+    No LIMIT and no filtering by "interesting": the page exists to show the
+    whole discovered surface, suggested or not.
+    """
+    conn = get_conn(db_path)
+    try:
+        if scan_id is None:
+            row = conn.execute("SELECT MAX(id) AS id FROM scans").fetchone()
+            scan_id = row["id"] if row else None
+        endpoints = [dict(r) for r in conn.execute(
+            "SELECT e.id, e.host_id, e.path, e.query, e.method, e.source, "
+            "e.service_id, e.resolution, h.hostname, sv.scheme, sv.port "
+            "FROM endpoints e JOIN hosts h ON h.id=e.host_id "
+            "LEFT JOIN services sv ON sv.id=e.service_id "
+            "WHERE e.resolution NOT IN ('legacy-split','legacy-merged') "
+            "ORDER BY h.hostname, e.path, e.query")]
+        by_id = {int(e["id"]): e for e in endpoints}
+        forms: dict[int, list] = {}
+        try:
+            for row in conn.execute(
+                    "SELECT * FROM endpoint_forms ORDER BY action, method"):
+                if int(row["endpoint_id"]) in by_id:
+                    # `buttons_json` is added by _ensure_input_tables when an
+                    # older project is first written; read it defensively so a
+                    # pre-migration DB never crashes the inventory page.
+                    buttons = (json.loads(row["buttons_json"] or "[]")
+                               if "buttons_json" in row.keys() else [])
+                    forms.setdefault(int(row["endpoint_id"]), []).append({
+                        "action": row["action"],
+                        "action_path": row["action_path"],
+                        "method": row["method"],
+                        "fields": json.loads(row["fields_json"] or "[]"),
+                        "buttons": buttons,
+                        "source_mode": row["source_mode"],
+                    })
+        except sqlite3.OperationalError:
+            pass
+        params: dict[int, list] = {}
+        try:
+            for row in conn.execute(
+                    "SELECT * FROM endpoint_params ORDER BY name"):
+                if int(row["endpoint_id"]) in by_id:
+                    params.setdefault(int(row["endpoint_id"]), []).append({
+                        "name": row["name"],
+                        "source_mode": row["source_mode"],
+                    })
+        except sqlite3.OperationalError:
+            pass
+        matches: dict[int, list] = {}
+        match_sql = (
+            "SELECT m.id AS match_id, m.playbook_id, m.status, m.result, "
+            "m.approved_by, m.approved_at, f.endpoint_id, f.id AS finding_id "
+            "FROM playbook_matches m JOIN findings f ON f.id=m.finding_id "
+            "WHERE f.endpoint_id IS NOT NULL")
+        match_params: list = []
+        if scan_id is not None:
+            # The page is per run: a match from an older run must not hide a
+            # current "inputs, no suggestion" candidate.
+            match_sql += " AND f.scan_id=?"
+            match_params.append(scan_id)
+        for row in conn.execute(match_sql + " ORDER BY m.id", match_params):
+            eid = int(row["endpoint_id"])
+            if eid in by_id:
+                matches.setdefault(eid, []).append(dict(row))
+        modes: dict[tuple[str, str], str] = {}
+        if scan_id is not None:
+            for row in conn.execute(
+                    "SELECT host, path, classification FROM crawl_mode_diffs "
+                    "WHERE scan_id=?", (scan_id,)):
+                modes[(row["host"].lower(), row["path"])] = row["classification"]
+                modes.setdefault((row["host"].lower(), row["path"].split("?")[0]),
+                                 row["classification"])
+        finding_ids: dict[int, int] = {}
+        if scan_id is not None:
+            for row in conn.execute(
+                    "SELECT id, endpoint_id FROM findings WHERE scan_id=? "
+                    "AND kind='endpoint' AND endpoint_id IS NOT NULL", (scan_id,)):
+                finding_ids.setdefault(int(row["endpoint_id"]), int(row["id"]))
+    finally:
+        conn.close()
+
+    out = []
+    for endpoint in endpoints:
+        eid = int(endpoint["id"])
+        host = str(endpoint.get("hostname") or "")
+        port = endpoint.get("port")
+        scheme = endpoint.get("scheme") or "http"
+        authority = f"[{host}]" if ":" in host else host
+        origin = f"{scheme}://{authority}:{port}" if port else f"{scheme}://{authority}"
+        path = endpoint.get("path") or "/"
+        query = endpoint.get("query") or ""
+        full_path = path + (("?" + query) if query else "")
+        host_key = f"{host}:{port}" if port else host
+        classification = (modes.get((host_key.lower(), full_path))
+                          or modes.get((host_key.lower(), path))
+                          or modes.get((host.lower(), full_path))
+                          or modes.get((host.lower(), path)))
+        endpoint_forms = forms.get(eid, [])
+        endpoint_params = params.get(eid, [])
+        # Query-string names are parameters the operator can test even when
+        # no capture stored them (discovery kept the URL, the fetch dropped
+        # the query). Shown in the same list, marked as URL-sourced.
+        known = {p["name"] for p in endpoint_params}
+        for name, _value in urllib.parse.parse_qsl(query, keep_blank_values=True):
+            if name and name not in known:
+                endpoint_params.append({"name": name, "source_mode": "url"})
+                known.add(name)
+        endpoint_matches = matches.get(eid, [])
+        has_inputs = bool(endpoint_forms or endpoint_params or query)
+        has_suggestion = any(m.get("status") in
+                             ("suggested", "approved", "executed", "confirmed")
+                             for m in endpoint_matches)
+        out.append({
+            "id": eid,
+            "host_id": endpoint.get("host_id"),
+            "hostname": host,
+            "service_id": endpoint.get("service_id"),
+            "scheme": scheme,
+            "port": port,
+            "origin": origin,
+            "path": path,
+            "query": query,
+            "full_path": full_path,
+            "method": endpoint.get("method"),
+            "source": endpoint.get("source"),
+            "resolution": endpoint.get("resolution"),
+            "classification": classification,
+            "finding_id": finding_ids.get(eid),
+            "forms": endpoint_forms,
+            "params": endpoint_params,
+            "matches": endpoint_matches,
+            "has_inputs": has_inputs,
+            "has_suggestion": has_suggestion,
+            "candidate": bool(has_inputs and not has_suggestion),
+        })
+    return out
+
+
+def list_endpoint_capture_candidates(db_path: Path, scan_id: int | None = None,
+                                     limit: int | None = None) -> list[dict]:
+    """Endpoints with no capture row yet, oldest first (backfill worklist)."""
+    conn = get_conn(db_path)
+    try:
+        sql = ("SELECT e.id, e.host_id, e.path, e.query, e.method, e.service_id, "
+               "h.hostname, sv.scheme, sv.port "
+               "FROM endpoints e JOIN hosts h ON h.id=e.host_id "
+               "LEFT JOIN services sv ON sv.id=e.service_id "
+               "LEFT JOIN endpoint_captures c ON c.endpoint_id=e.id "
+               "WHERE c.endpoint_id IS NULL "
+               "AND e.resolution NOT IN ('legacy-split','legacy-merged')")
+        params: list = []
+        if scan_id is not None:
+            sql += " AND e.first_seen_scan_id<=?"
+            params.append(scan_id)
+        sql += " ORDER BY e.id"
+        if limit is not None:
+            sql += " LIMIT ?"
+            params.append(int(limit))
+        try:
+            return [dict(row) for row in conn.execute(sql, params)]
+        except sqlite3.OperationalError:
+            # A project DB that predates endpoint capture (or has not been
+            # through init_project_db yet) has no pending worklist.
+            return []
     finally:
         conn.close()
 

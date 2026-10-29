@@ -38,6 +38,35 @@ MAX_MAPS = 5
 REQ_TIMEOUT = 15
 KATANA_TIMEOUT = 300
 KATANA_MAX_HOSTS = 10
+MAX_SINKS_PER_HOST = 200
+
+# Client-side sink vocabulary. A hit is NOT exploitability and is never turned
+# into a suggestion: this inventory answers the question the matcher could not
+# ask at all (the entire library is server-side tokens) — did this page put
+# data into a dangerous DOM/JS sink? Measured on ginandjuice.shop 2026-10-28,
+# where four declared classes live on /blog and the tool saw 15 JS files without
+# ever looking inside them for sinks.
+_SINK_PATTERNS = {
+    "innerhtml": re.compile(r"\.innerHTML\s*\+?=", re.I),
+    "outerhtml": re.compile(r"\.outerHTML\s*\+?=", re.I),
+    "document-write": re.compile(r"document\.write(?:ln)?\s*\(", re.I),
+    "eval": re.compile(r"\beval\s*\("),
+    "function-ctor": re.compile(r"new\s+Function\s*\("),
+    "location-assign": re.compile(
+        r"(?:\blocation\s*=\s*[^=]|\blocation\.(?:href|assign|replace)\s*=\s*[^=])"),
+    "proto-pollution": re.compile(r"__proto__|\[\s*['\"]prototype['\"]\s*\]"),
+    "postmessage-listener": re.compile(
+        r"addEventListener\s*\(\s*['\"]message['\"]", re.I),
+}
+
+
+def sink_hits(body: str) -> dict[str, int]:
+    """sink name -> number of textual hits in one page or script."""
+    if not body:
+        return {}
+    return {name: len(pattern.findall(body))
+            for name, pattern in _SINK_PATTERNS.items()
+            if pattern.search(body)}
 UA = "Mozilla/5.0 (Udjat phase4)"
 
 # katana enhancement tier (Phase 14.1): JS-crawl + known-files +
@@ -501,6 +530,28 @@ def run(project: Project, workdir: Path) -> list[Finding]:
     if katana_count:
         log.info("js_analysis: katana tier contributed %d urls", katana_count)
 
+    seen_sinks: set[tuple[str, str]] = set()
+    sink_count = 0
+
+    def record_sinks(serving_host: str, url: str, body: str,
+                     inline: bool) -> None:
+        """One finding per (url, sink); inventory only, never a suggestion."""
+        nonlocal sink_count
+        for sink, hits in sink_hits(body).items():
+            if sink_count >= MAX_SINKS_PER_HOST:
+                return
+            key = (url, sink)
+            if key in seen_sinks:
+                continue
+            seen_sinks.add(key)
+            sink_count += 1
+            where = "inline script on" if inline else ""
+            findings.append(Finding(
+                hostname=serving_host, category="INFO", kind="js_sink",
+                value=f"{sink} in {where} {url[:140]}".replace("  ", " "),
+                raw_json=json.dumps({"sink": sink, "hits": hits,
+                                     "url": url[:300], "inline": inline})))
+
     js_queue: list[tuple[str, str]] = []
     pages_done = 0
     for serving_host, url in seed_urls[:MAX_PAGES]:
@@ -512,6 +563,7 @@ def run(project: Project, workdir: Path) -> list[Finding]:
         pages_done += 1
         ctype = headers.get("content-type", "")
         handle_response(serving_host, final, headers, body)
+        record_sinks(serving_host, final, body, True)
         if "html" not in ctype and "text" not in ctype and ctype:
             continue
         for ref in _jsparse.extract_refs(body, final, is_js=False):
@@ -551,6 +603,7 @@ def run(project: Project, workdir: Path) -> list[Finding]:
             continue
         js_done += 1
         handle_response(jhost, final, headers, body)
+        record_sinks(jhost, final, body, False)
         for ref in _jsparse.extract_refs(body, final, is_js=True):
             record(jhost, ref)
             rh = _jsparse.host_of(ref.url)
@@ -608,11 +661,12 @@ def run(project: Project, workdir: Path) -> list[Finding]:
         f"pages={pages_done} js_files={js_done} maps={maps_done} "
         f"katana_urls={katana_count} endpoints={ep_count} "
         f"edges={len(seen_edges)} unconfirmed={len(seen_unconfirmed)} "
+        f"sinks={sink_count} "
         f"sourcemap_coverage={json.dumps(map_coverage, sort_keys=True)}\n",
         encoding="utf-8")
     log.info("js_analysis: %d pages, %d js files, %d maps (%d katana urls), "
-             "%d endpoints, %d edges, %d unconfirmed hosts, "
+             "%d endpoints, %d edges, %d unconfirmed hosts, %d sinks, "
              "%d findings", pages_done, js_done, maps_done, katana_count,
              ep_count, len(seen_edges),
-             len(seen_unconfirmed), len(findings))
+             len(seen_unconfirmed), sink_count, len(findings))
     return findings

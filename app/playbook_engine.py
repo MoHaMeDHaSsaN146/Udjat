@@ -38,10 +38,17 @@ Matcher design — 2026-10-22 evidence scoring (replaces count-ratio):
   observed in DIFFERENT finding fields. A lone route word can never be
   suggested, however high its accumulated score — see _tier_gate for the
   enforced rule and _score_with for where it is applied.
+- strong body formats (2026-10-25): a complete document fingerprint
+  (phpinfo table, git-config file, Prometheus exposition, directory listing,
+  /etc/passwd row, ...) is sufficient ALONE and floors the score at
+  SUGGEST_THRESHOLD. Weak formats and every non-body signal keep the normal
+  combination rule. See STRONG_BODY_FORMATS and _score_with.
 """
 
 from __future__ import annotations
 
+import binascii
+import base64
 import json
 import logging
 import math
@@ -58,6 +65,8 @@ from pydantic import BaseModel, ConfigDict, ValidationError, field_validator, mo
 
 from app import db
 from app.config import PLAYBOOKS_DIR, PLAYBOOKS_DRAFTS_DIR, WSTG_CATEGORIES
+from app.inputs import GENERIC_FORM_NAMES as _GENERIC_FORM_NAMES
+from app.inputs import STRONG_FORM_PARAMS
 from app.models import Project
 
 log = logging.getLogger(__name__)
@@ -134,6 +143,8 @@ EVIDENCE_CLASS_MULTIPLIER = {
     "param": 0.75,     # a parameter NAME alone is weak evidence
     "status": 1.25,    # a documented response status ("HTTP 200")
     "tech": 1.25,      # fingerprint token from a tech/version finding
+    "form": 0.90,      # a field inside a <form> (name + input type)
+    "cookie": 1.25,    # cookie attribute flag ("cookie:no-samesite")
 }
 # Evidence tiers (operator directive 2026-10-24, known-class recall bar):
 # a single generic route/path word must NEVER suffice for a suggestion.
@@ -144,8 +155,21 @@ EVIDENCE_CLASS_MULTIPLIER = {
 #   parameter names, and documented filenames. These name the mechanism,
 #   not a word that happens to appear on the route.
 TIER_B_CLASSES = frozenset({"hdr", "cve", "tmpl", "param", "file",
-                              "status", "tech", "body"})
+                              "status", "tech", "body", "form", "cookie"})
 TIER_A_CLASSES = frozenset({"prose", "seg"})
+# Structural tokens that are true of almost every response and therefore can
+# corroborate but never decide a match. `status` was the first (a bare 200 says
+# nothing about a route). `hdr:location` is the second, for the same reason:
+# every session-gated app answers 302 + Location, so "this route redirects" is
+# not evidence that a *feature* (2FA, OAuth, SSO) exists. Measured on
+# ginandjuice.shop 2026-10-28: `/login` + one redirect header admitted
+# opencode2-2fa-simple-bypass at 0.4985 (+0.1485 over threshold) on a shop with
+# no second factor anywhere. `hdr:set-cookie` was already refused at the
+# tokenizer for the same reason.
+# Status tokens are spelled `status:200` / `status:2xx`, so class membership —
+# not this set — is what excludes them (see _tier_gate). The entry "status" is
+# kept because a bare literal can still arrive from a finding value.
+_NON_DECIDING_TOKENS = frozenset({"status", "hdr:location"})
 # Specificity is convex for EVERY class, not just prose: a token claimed by half
 # the library is not half an anchor, it is a generic word. Without this, one
 # ubiquitous route segment ("api", "admin", "login", "search") reaches
@@ -172,6 +196,13 @@ PARAM_ALIAS_WEIGHT = 0.10
 # OSINT pointers are leads, not target assets; matching an endpoint playbook
 # against "https://www.google.com/search?q=..." is a category error.
 _LEAD_KINDS = frozenset({"dork_suggestion", "github_hit"})
+# Inventory findings describe what a page CONTAINS (a DOM sink), not a weakness
+# of the route. They can never match, and they must not enter the corpus
+# population either: a sink name counted as a finding would move the specificity
+# of unrelated tokens and shift suggestions elsewhere by mere presence. Kept
+# separate from _LEAD_KINDS because the reason is different (not an OSINT lead,
+# just not evidence), while the treatment is identical.
+_INVENTORY_KINDS = frozenset({"js_sink"})
 # Only asset-shaped kind names contribute their words as evidence. Taxonomy
 # labels (tech, waf, mail_hygiene, saas_tool) are collector bookkeeping; their
 # words must never satisfy a trigger ("tech" matching "tech_fingerprint").
@@ -211,6 +242,14 @@ _HEADER_RE = re.compile(
     r"|\bhost\s*:(?![\d/])",
     re.I)
 _PARAM_RE = re.compile(r"[?&]([a-z][a-z0-9_]{1,30})=", re.I)
+# Cookie ATTRIBUTE flags, spelled as one token so a draft can name the exact
+# observation it needs. Deliberately not `hdr:set-cookie`: "this response set a
+# cookie" is true of every login page on the internet, so it cannot distinguish
+# anything. Only a specific attribute being ABSENT is evidence, and the closed
+# list keeps prose from inventing new namespace members.
+_COOKIE_TOKEN_RE = re.compile(
+    r"\bcookie:(no-samesite|no-httponly|no-secure|samesite-none-insecure)\b",
+    re.I)
 # Response-status patterns ("HTTP 200", "status 401", "`200`", "(401/403)",
 # "a 3xx"): a documented status the target must return is structural — it
 # names the mechanism's observable, not a route word. Both sides mine the
@@ -300,6 +339,21 @@ class Playbook(BaseModel):
     # 3-char tokenizer floor would drop. Weighted like indicator keywords;
     # the floor stays untouched for free-text trigger writing.
     keywords: list[str] = []
+    # Explicit body-format claim. Declared formats are added to the evidence
+    # inventory; with `body_formats_required` they are the WHOLE claim, so the
+    # matcher must not also infer a neighbouring strong format from a product
+    # word in the same sentence. Without the strict flag, every Kubernetes list
+    # draft claimed `kubernetes-api` (the discovery envelope) and fired on it,
+    # and a GCS listing draft claimed `s3-listing` because it said "bucket
+    # listing". Empty means the legacy inference path.
+    body_formats: list[str] = []
+    # When true, `body_formats` is the WHOLE claim and one of them must be
+    # observed for the draft to fire. When false (the default), the list is
+    # additive: the legacy inference still contributes other formats. The
+    # strict form exists for drafts whose document grammar is the mechanism;
+    # it is opt-in so a concurrently-authored batch that uses the additive
+    # list keeps its measured behaviour.
+    body_formats_required: bool = False
     # Evidence-tier audit flag: True = this draft's trigger carries no Tier B
     # structural signal (header, CVE, param, path shape, distinctive filename)
     # because the source material genuinely has none to draft. Such drafts
@@ -346,6 +400,28 @@ class Playbook(BaseModel):
             if parts.scheme not in ("http", "https") or not parts.hostname:
                 raise ValueError(f"reference must be absolute http(s): {ref!r}")
         return v
+
+    @model_validator(mode="after")
+    def _body_formats_consistency(self) -> "Playbook":
+        if self.body_formats_required and not self.body_formats:
+            raise ValueError("body_formats_required needs at least one body format")
+        return self
+
+    @field_validator("body_formats")
+    @classmethod
+    def _declared_body_formats(cls, v: list[str]) -> list[str]:
+        cleaned: list[str] = []
+        for raw in v or []:
+            name = str(raw or "").strip().lower()
+            if not name:
+                continue
+            if not re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", name):
+                raise ValueError(f"body format must be kebab-case, got {raw!r}")
+            if name not in cleaned:
+                cleaned.append(name)
+        if len(cleaned) > 8:
+            raise ValueError(f"at most 8 body formats, got {len(cleaned)}")
+        return cleaned
 
     @field_validator("keywords")
     @classmethod
@@ -533,6 +609,8 @@ def structural_tokens(text: str | None) -> dict[str, str]:
         # The Host alternative carries its disambiguating colon with it;
         # the namespace holds bare header names only.
         out.setdefault("hdr:" + m.group(0).lower().rstrip(":"), "hdr")
+    for m in _COOKIE_TOKEN_RE.finditer(text):
+        out.setdefault("cookie:" + m.group(1).lower(), "cookie")
     for m in _PARAM_RE.finditer(text):
         name = m.group(1).lower()
         if name not in _WEB_VOCAB:
@@ -570,7 +648,6 @@ def structural_tokens(text: str | None) -> dict[str, str]:
 
 
 # ---- response BODY formats (curated, mechanism-level) -------------------
-#
 # A 200 says a route exists; it says nothing about WHAT the route served.
 # These detectors name a served FORMAT, which is the mechanism a draft talks
 # about ("directory listing", "Prometheus exposition", "git config"). Both
@@ -584,6 +661,53 @@ def structural_tokens(text: str | None) -> dict[str, str]:
 # `markers` are groups; a format is detected when ANY group is fully present
 # in the lowercased body text. They are structural markers of the format, not
 # vulnerability words: none of them can be true of an unrelated HTML page.
+#
+# A format may instead carry a `detector` callable for shapes that cannot be
+# written as fixed phrases (an opaque encoding, for example). A detector is
+# handed the RAW body text, not the lowercased copy, because base64 is
+# case-sensitive: decoding the lowercased text yields different bytes and the
+# printable-text test below would never fire.
+_B64_CANDIDATE_RE = re.compile(r"[A-Za-z0-9+/]{24,}={0,2}")
+_B64_DATA_URI_TAIL_RE = re.compile(r"base64,\s*$", re.I)
+
+
+def _looks_like_encoded_text(body: str) -> bool:
+    """The body carries a base64 blob that stands for TEXT, not for bytes.
+
+    An encoding oracle answers a submitted value with its encoding, so the
+    artifact to look for is a base64 run that decodes to readable text. Two
+    shapes are excluded deliberately, because both are everywhere on ordinary
+    pages and would make this a false-positive machine:
+
+    * inline assets — `data:image/png;base64,...` is base64 that stands for
+      bytes, and a single such URI is tens of kilobytes of it;
+    * blobs that do not decode to mostly printable ASCII — that is what a
+      digest, a signature or a compressed payload looks like.
+
+    What remains is the precondition for `encoding-oracle-probe`, not the
+    oracle itself: the check still has to submit two fresh markers and see
+    their exact encodings come back. This token only decides whether offering
+    that check is reasonable.
+    """
+    for match in _B64_CANDIDATE_RE.finditer(body):
+        head = body[max(0, match.start() - 12):match.start()]
+        if _B64_DATA_URI_TAIL_RE.search(head):
+            continue
+        blob = match.group(0)
+        if len(blob) % 4:
+            blob += "=" * (-len(blob) % 4)
+        try:
+            raw = base64.b64decode(blob, validate=True)
+        except (binascii.Error, ValueError):
+            continue
+        if len(raw) < 8:
+            continue
+        printable = sum(1 for byte in raw if 32 <= byte < 127 or byte in (9, 10, 13))
+        if printable / len(raw) >= 0.9:
+            return True
+    return False
+
+
 BODY_FORMATS: dict[str, dict] = {
     "autoindex": {
         "phrases": ("index of /", "directory listing", "directory index",
@@ -610,9 +734,30 @@ BODY_FORMATS: dict[str, dict] = {
         "phrases": ("passwd", "root:x:0:0", "/etc/passwd"),
         "markers": (("root:x:0:0",),),
     },
+    # Reversible encoding of a message (see `_looks_like_encoded_text`).
+    # `encoding-oracle-probe` described this shape in prose only, so its
+    # evidence inventory held no Tier B token at all and `_tier_gate` could
+    # never pass: the playbook was un-suggestable on every target, which is a
+    # library defect rather than a target property.
+    "encoded-text-blob": {
+        "phrases": ("base64", "reversible encoding", "encoded token",
+                    "encoding oracle", "padding oracle", "ecb boundary",
+                    "encoded output"),
+        "markers": (),
+        "detector": _looks_like_encoded_text,
+    },
     "phpinfo": {
+        # A COMPLETE phpinfo table, not a page that mentions the words: the
+        # real page always prints the PHP version next to the Zend Engine
+        # block (and the credits section). The old `php version` +
+        # `configuration` pair also matched DVWA's instructions.php and
+        # setup.php, which merely discuss PHP configuration — with the
+        # strong-format floor that produced 18 false phpinfo suggestions.
         "phrases": ("phpinfo", "php version", "php information"),
-        "markers": (("php version", "phpinfo"), ("php version", "configuration")),
+        "markers": (("php version", "zend engine"),
+                    ("phpinfo()", "php credits"),
+                    ("php version", "php credits"),
+                    ("zend engine", "php credits")),
     },
     "grafana-dashboard": {
         "phrases": ("grafana", "dashboard json", "anonymous dashboards",
@@ -629,9 +774,16 @@ BODY_FORMATS: dict[str, dict] = {
         "phrases": ("solr admin", "solr"),
         "markers": (("solr admin",), ("solr", "admin")),
     },
+    # A manager page carries the product's own title AND the application list;
+    # a page that merely LINKS "/manager/html" (the known-class recall home
+    # page) has the two words and nothing else. Measured 2026-10-28: with the
+    # loose ("tomcat", "manager") group the draft fired at 0.468 on that home
+    # page and on the docs decoy; with the app list it fires only on the page.
     "tomcat-manager": {
         "phrases": ("tomcat manager", "tomcat web application manager"),
-        "markers": (("tomcat web application manager",), ("tomcat", "manager")),
+        "markers": (("tomcat web application manager",),
+                    ("tomcat manager status", "jvm"),
+                    ("tomcat", "manager", "applications")),
     },
     "jenkins-script": {
         "phrases": ("script console", "jenkins script"),
@@ -641,7 +793,599 @@ BODY_FORMATS: dict[str, dict] = {
         "phrases": ("win.ini", "[extensions]"),
         "markers": (("[extensions]", "[fonts]"),),
     },
+    # --- CyberGym batch (2026-10-24): management/data-service documents -----
+    # Same rule as the block above: a marker group must be the format's own
+    # grammar. Each group below is a set of keys/fields that only that product
+    # emits together, so a prose page that merely names the product cannot
+    # satisfy it (the lab's /docs/kubernetes and /blog/elasticsearch decoys
+    # exist to prove that).
+    "elasticsearch-root": {
+        "phrases": ("elasticsearch", "you know, for search"),
+        "markers": (("\"tagline\"", "\"lucene_version\""),
+                    ("\"cluster_name\"", "\"lucene_version\"")),
+    },
+    "s3-listing": {
+        "phrases": ("s3 bucket", "bucket listing", "listbucketresult"),
+        "markers": (("<listbucketresult",), ("<keycount", "<contents")),
+    },
+    "graphql-introspection": {
+        "phrases": ("graphql introspection", "__schema", "introspection"),
+        "markers": (("\"__schema\"", "\"querytype\""),),
+    },
+    "openapi-spec": {
+        "phrases": ("openapi", "api-docs", "api docs", "swagger json"),
+        # JSON spec (quoted keys) AND the YAML form. Measured on the
+        # lookalike-lab fixture: a real `openapi: 3.0.3` document served as
+        # text/yaml was invisible, because its route token is the dotted
+        # filename `openapi.yaml`, not the word `openapi`, so neither the
+        # format nor any draft that names OpenAPI could see it. A YAML
+        # document that carries both keys at line starts is the same artifact;
+        # the doc-copy guard still suppresses pages that merely quote it.
+        "markers": (("\"openapi\"", "\"paths\""),
+                    ("\"swagger\"", "\"paths\""),
+                    ("openapi:", "paths:"),
+                    ("swagger:", "paths:")),
+    },
+    "kubernetes-api": {
+        "phrases": ("kubernetes", "kube-apiserver", "apiversions"),
+        "markers": (("\"apiversions\"",), ("\"serveraddressbyclientcidrs\"",)),
+    },
+    "consul-agent": {
+        "phrases": ("consul", "agent self", "agent/self"),
+        "markers": (("\"debugconfig\"", "\"coord\"", "\"member\""),),
+    },
+    "etcd-version": {
+        "phrases": ("etcd", "etcdserver"),
+        "markers": (("\"etcdserver\"", "\"etcdcluster\""),),
+    },
+    "docker-engine-api": {
+        "phrases": ("docker engine", "docker api", "docker daemon"),
+        "markers": (("\"apiversion\"", "\"gitcommit\"", "\"goversion\""),),
+    },
+    "php-fpm-status": {
+        "phrases": ("php-fpm", "fpm status", "php fpm", "fpm-status"),
+        "markers": (("pool:", "process manager:"),),
+    },
+    "jolokia-agent": {
+        "phrases": ("jolokia", "agentversion"),
+        "markers": (("\"agentid\"", "\"agentversion\""),),
+    },
+    "spring-config-server": {
+        "phrases": ("spring cloud config", "config server", "property sources"),
+        "markers": (("\"propertysources\"", "\"label\"", "\"profiles\""),),
+    },
+    "couchdb-welcome": {
+        "phrases": ("couchdb",),
+        "markers": (("\"couchdb\"", "\"welcome\""),),
+    },
+    "traefik-rawdata": {
+        "phrases": ("traefik", "rawdata"),
+        "markers": (("\"routers\"", "\"middlewares\"", "\"services\""),),
+    },
+    "hystrix-stream": {
+        "phrases": ("hystrix", "hystrix stream"),
+        "markers": (("data: {\"type\":\"ping\"}",),
+                    ("data: {\"type\": \"ping\"}",)),
+    },
+    # --- error-evidence batch (2026-10-27) --------------------------------
+    # Two response shapes that name a class rather than a product. Both are
+    # AND-groups on purpose: a support article may quote one driver string,
+    # but it does not print the driver's own error line AND its product name.
+    "sql-error": {
+        "phrases": ("sql error", "sql syntax", "sql syntax error",
+                    "database error", "error-based sql"),
+        "markers": (
+            ("you have an error in your sql syntax", "mysql"),
+            ("unclosed quotation mark after the character string",),
+            ("microsoft ole db provider for sql server",),
+            ("pg_query():", "query failed"),
+            ("error: syntax error at or near", "postgresql"),
+            ("ora-00933",), ("ora-01756",),
+            ("sqlstate[", "syntax error"),
+            ("sqlite3::query",),
+        ),
+    },
+    "stack-trace": {
+        "phrases": ("stack trace", "traceback", "framework stack trace",
+                    "debug traceback"),
+        "markers": (
+            ("traceback (most recent call last)",),
+            ("server error in '/' application",),
+            ("uncaught error:", "on line"),
+            ("fatal error", "on line"),
+            ("exception in thread", "\tat "),
+            ("java.lang.nullpointerexception", "\tat "),
+            ("org.springframework", "\tat "),
+            ("system.web.httpunhandledexception",),
+            ("actioncontroller::", "app/controllers"),
+            ("at object.<anonymous>", "node_modules/"),
+            ("you're seeing this error because you have", "debug = true"),
+            ("whoops!", "ignition"),
+            ("werkzeug debugger",),
+        ),
+    },
+    # A metadata-service answer is the instance's own inventory or credentials;
+    # the AWS root listing always prints these three sections together, and the
+    # credential document always carries a key id, a secret and a session token.
+    "cloud-metadata": {
+        "phrases": ("cloud metadata", "instance metadata", "imds",
+                    "security-credentials"),
+        "markers": (
+            ("ami-id", "instance-id", "placement/availability-zone"),
+            ("\"accesskeyid\"", "\"secretaccesskey\"", "\"token\""),
+        ),
+    },
+    # A complete PEM/OpenSSH block, header AND footer. Documentation routinely
+    # quotes a header line; it does not print a terminated key.
+    "private-key": {
+        "phrases": ("private key", "id_rsa", "openssh private key",
+                    "key material"),
+        "markers": (
+            ("-----begin rsa private key-----",
+             "-----end rsa private key-----"),
+            ("-----begin openssh private key-----",
+             "-----end openssh private key-----"),
+            ("-----begin ec private key-----",
+             "-----end ec private key-----"),
+            ("-----begin pgp private key block-----",
+             "-----end pgp private key block-----"),
+        ),
+    },
+    # --- chain-correlation batch (2026-10-27) -----------------------------
+    # Formats whose body names a SERVICE, not just a technology: these are the
+    # second hop of a chain, so the detector must recognise the product's own
+    # page without the route name helping.
+    "mongo-http-interface": {
+        "phrases": ("mongodb over http", "native driver port"),
+        "markers": (("mongodb over http", "native driver port"),),
+    },
+    "mailhog-ui": {
+        "phrases": ("mailhog", "/api/v2/messages"),
+        "markers": (("<title>mailhog</title>", "/api/v2/messages"),),
+    },
+    "gitea-instance": {
+        "phrases": ("gitea", "powered by gitea"),
+        "markers": (("powered by gitea",), ("gitea - git with a cup of tea",)),
+    },
+    "phpmyadmin-panel": {
+        "phrases": ("phpmyadmin", "pma_navigation"),
+        "markers": (("pma_navigation", "phpmyadmin"),),
+    },
+    "kubernetes-dashboard": {
+        "phrases": ("kubernetes dashboard",),
+        "markers": (("<title>kubernetes dashboard</title>",),),
+    },
+    "portainer-console": {
+        "phrases": ("portainer",),
+        "markers": (("<title>portainer</title>",),),
+    },
+    "jenkins-dashboard": {
+        "phrases": ("jenkins", "dashboard [jenkins]"),
+        "markers": (("dashboard [jenkins]",),),
+    },
+    "docker-registry-catalog": {
+        "phrases": ("repositories", "/v2/_catalog"),
+        "markers": (('{"repositories":',),),
+    },
+    "java-heap-dump": {
+        "phrases": ("java profile", "heap dump"),
+        "markers": (("java profile 1.0.2",), ("java profile 1.0.1",)),
+    },
+    "python-settings": {
+        "phrases": ("django settings", "secret_key"),
+        "markers": (("secret_key", "databases"),
+                    ("secret_key", "installed_apps")),
+    },
+    "php-config-file": {
+        "phrases": ("$cfg[", "config.inc.php"),
+        "markers": (("$cfg['servers']", "auth_type"),),
+    },
+    "k8s-service-list": {
+        "phrases": ("servicelist", "clusterip"),
+        "markers": (('"kind":"servicelist"',), ('"kind": "servicelist"',)),
+    },
+    "spring-actuator-env": {
+        "phrases": ("activeprofiles", "propertysources"),
+        "markers": (('"propertysources"', '"activeprofiles"'),),
+    },
+    "build-manifest": {
+        "phrases": ("buildnumber", "artifacts"),
+        "markers": (('"buildnumber"', '"artifacts"'),
+                    ('"build_number"', '"artifacts"')),
+    },
 }
+
+# --- Strong vs weak structural formats (operator directive 2026-10-25) ------
+# A body format is STRONG when its marker set is the complete shape of one
+# document, not a word that can appear on an unrelated page. Only these may
+# stand ALONE as a suggestion (see _score_with): the route name is then
+# decoration, because the response itself names the exposure.
+#
+#   phpinfo            the table's own pair: "php version" AND "zend engine"
+#                      (or php credits) — a page that merely talks about
+#                      phpinfo does not print the engine block.
+#   git-config         "repositoryformatversion" is a git-config key; no other
+#                      document uses it.
+#   prometheus         "# HELP" AND "# TYPE" together are the exposition
+#                      format's own grammar (a metrics tutorial may quote one,
+#                      not both as lines).
+#   autoindex          "Index of /" is the server-generated listing title, not
+#                      page prose; the lab's renamed listing still carries it.
+#   passwd-file        "root:x:0:0" is a specific /etc/passwd row shape.
+#   apache-status      "Apache Server Status" is mod_status's own heading.
+#   spring-actuator    "_links" + heapdump / actuator/env is the actuator
+#                      index shape, not generic HAL JSON.
+#   rabbitmq-overview  management_version + rabbitmq_version are the
+#                      management plugin's own fields.
+#   win-ini            [extensions] + [fonts] is the ini file's section pair.
+#
+# WEAK formats keep the existing rule: they are Tier B tokens and still need
+# the normal score/gate combination, never a floor. They are weak because a
+# single generic word ("solr" + "admin", "grafana" + "panels", "tomcat" +
+# "manager", or "script console" on any CI documentation page) can occur
+# without the product's actual page, so they must be corroborated by another
+# token (or by the draft's own specific evidence) as before.
+STRONG_BODY_FORMATS = frozenset({
+    "phpinfo", "git-config", "prometheus", "autoindex", "passwd-file",
+    "apache-status", "spring-actuator", "rabbitmq-overview", "win-ini",
+    # CyberGym batch (2026-10-24). Each of these is strong for the same
+    # reason as the list above: the marker group is the document's own
+    # grammar, not a word it shares with ordinary pages.
+    #   elasticsearch-root   tagline + lucene_version are two version-block
+    #                        keys of the ES root document.
+    #   s3-listing           <ListBucketResult is the S3 listing root element.
+    #   graphql-introspection "__schema" + "queryType" is an introspection
+    #                        answer, not any JSON with a schema mention.
+    #   openapi-spec         "openapi"/"swagger" + "paths" is the spec's
+    #                        required pair; the UI shell has neither.
+    #   kubernetes-api       "APIVersions" is the discovery envelope's kind.
+    #   consul-agent         DebugConfig + Coord + Member are agent/self's
+    #                        four blocks; no other Consul endpoint emits them.
+    #   etcd-version         etcdserver + etcdcluster are /version's own keys.
+    #   docker-engine-api    ApiVersion + GitCommit + GoVersion is the Engine
+    #                        /version payload (a registry ping is `{}`).
+    #   php-fpm-status       "pool:" + "process manager:" is the FPM status
+    #                        text grammar.
+    #   jolokia-agent        agentId + agentVersion are Jolokia's own fields.
+    #   spring-config-server propertySources + label + profiles is the config
+    #                        server envelope (actuator/env has no label/profiles).
+    #   couchdb-welcome      couchdb:"Welcome" is the CouchDB root greeting.
+    #   traefik-rawdata      routers + middlewares + services is the rawdata
+    #                        document (a generic API has no middlewares map).
+    #   hystrix-stream       the SSE ping frame is the stream's own protocol.
+    "elasticsearch-root", "s3-listing", "graphql-introspection", "openapi-spec",
+    "kubernetes-api", "consul-agent", "etcd-version", "docker-engine-api",
+    "php-fpm-status", "jolokia-agent", "spring-config-server",
+    "couchdb-welcome", "traefik-rawdata", "hystrix-stream",
+    # error-evidence batch (2026-10-27):
+    #   sql-error     "You have an error in your SQL syntax" + the product name,
+    #                 or a driver's own error call (pg_query/ORA/SQLSTATE).
+    #                 A prose page can quote one fragment, not the pair.
+    #   stack-trace   the framework's own traceback header or exception frame
+    #                 (Python traceback, ASP.NET "Server Error in '/'", Java
+    #                 \tat frames, PHP fatal error + line, Ignition, Werkzeug).
+    #                 "Stack trace" as prose never satisfies a group.
+    "sql-error", "stack-trace",
+    #   cloud-metadata  the AWS IMDS root listing (three sections) or the
+    #                   credential document (key id + secret + token), not a
+    #                   docs page that lists metadata paths.
+    #   private-key     a terminated PEM/OpenSSH block; a quoted header alone
+    #                   is documentation, not key material.
+    "cloud-metadata", "private-key",
+    # chain-correlation batch (2026-10-27):
+    #   mongo-http-interface  the daemon's own refusal text ("trying to access
+    #                         MongoDB over HTTP on the native driver port");
+    #                         a docs page quotes it, the daemon prints it.
+    #   mailhog-ui            <title>MailHog</title> + the UI's own message API.
+    #   gitea-instance        "Powered by Gitea" is the footer's own string.
+    #   phpmyadmin-panel      pma_navigation + phpMyAdmin is the panel's DOM id
+    #                         and title together.
+    #   kubernetes-dashboard  the product's exact <title>.
+    #   portainer-console     the product's exact <title>.
+    #   jenkins-dashboard     "Dashboard [Jenkins]" is Jenkins' own <title>.
+    #   docker-registry-catalog  a body whose ROOT is {"repositories": is the
+    #                         catalog answer, not a page about registries.
+    #   java-heap-dump        the JVM heap-dump magic ("JAVA PROFILE 1.0.2").
+    #   k8s-service-list      kind=ServiceList is the API's own envelope.
+    # Weak on purpose: python-settings and php-config-file are ordinary source
+    # files whose markers can appear in a tutorial, so they still need the
+    # normal score/gate combination.
+    "mongo-http-interface", "mailhog-ui", "gitea-instance", "phpmyadmin-panel",
+    "kubernetes-dashboard", "portainer-console", "jenkins-dashboard",
+    "docker-registry-catalog", "java-heap-dump", "k8s-service-list",
+    #   spring-actuator-env  activeProfiles + propertySources is /env's own
+    #                        envelope (the index has neither).
+    #   build-manifest       buildNumber + artifacts is a CI build-info file.
+    "spring-actuator-env", "build-manifest",
+})
+
+# --- Content-type guard for machine-document formats ----------------------
+# A documentation page, a tutorial, or a blog post is served as text/html.
+# When it quotes a sample response, the marker group is satisfied even though
+# the target never served the service's document. The formats below are
+# machine documents in their genuine form (JSON/XML/text/SSE); a text/html
+# response is therefore a copy, not the service answer, and the format must
+# not become Tier B evidence.
+#
+# Deliberately NOT included: phpinfo, autoindex, apache-status (their genuine
+# answer IS an HTML page), and sql-error / stack-trace (a verbose error is
+# routinely rendered inside an HTML error page — the guard would delete true
+# positives).
+NON_HTML_FORMATS = frozenset({
+    # CyberGym batch (2026-10-24)
+    "elasticsearch-root", "s3-listing", "graphql-introspection",
+    "openapi-spec", "kubernetes-api", "consul-agent", "etcd-version",
+    "docker-engine-api", "php-fpm-status", "jolokia-agent",
+    "spring-config-server", "couchdb-welcome", "traefik-rawdata",
+    "hystrix-stream",
+    # Pre-existing strong formats with the same documentation-page exposure.
+    "git-config", "prometheus", "passwd-file", "spring-actuator",
+    "rabbitmq-overview", "win-ini",
+    # chain-correlation batch: machine documents only. The HTML products
+    # (mailhog/gitea/phpmyadmin/dashboards) are deliberately absent — their
+    # genuine answer IS an HTML page.
+    "mongo-http-interface", "docker-registry-catalog", "k8s-service-list",
+    "java-heap-dump", "spring-actuator-env", "build-manifest",
+    # Error-evidence batch, machine-document half only.
+    "cloud-metadata", "private-key",
+})
+
+# Round-3 scenario library (2026-10-27): CI/CD, cloud credential, Kubernetes
+# list, framework debug and observability document grammars. Kept in its own
+# module so the round's additions are auditable as one table; registered here
+# BEFORE _score_with / detect_body_formats read the dicts. Machine documents
+# join the content-type guard; HTML-native debug pages deliberately do not.
+from app.round3_formats import (  # noqa: E402  (table merge, not a cycle)
+    ROUND3_FORMATS, ROUND3_HTML_FORMATS, ROUND3_STRONG,
+)
+
+BODY_FORMATS.update(ROUND3_FORMATS)
+STRONG_BODY_FORMATS = frozenset(set(STRONG_BODY_FORMATS) | set(ROUND3_STRONG))
+NON_HTML_FORMATS = frozenset(
+    set(NON_HTML_FORMATS) | (set(ROUND3_FORMATS) - set(ROUND3_HTML_FORMATS)))
+
+# Broad single-step batch (2026-10-27): build leftovers that ship into the web
+# root, API descriptor documents, and legacy debug/admin consoles. Same merge
+# shape as the round-3 table above, so each batch stays auditable as one file.
+from app.body_formats_broad import (  # noqa: E402  (table merge, not a cycle)
+    EXTRA_FORMATS, EXTRA_NON_HTML, EXTRA_STRONG,
+)
+
+BODY_FORMATS.update(EXTRA_FORMATS)
+STRONG_BODY_FORMATS = frozenset(set(STRONG_BODY_FORMATS) | set(EXTRA_STRONG))
+NON_HTML_FORMATS = frozenset(set(NON_HTML_FORMATS) | set(EXTRA_NON_HTML))
+
+# Hackbot write-up review (2026-10-28): source maps, OAuth AS metadata, client
+# Firebase config and an OTP hash in a response. Same append-only merge shape as
+# the two batches above.
+from app.recon_leak_formats import (  # noqa: E402  (table merge, not a cycle)
+    RECON_FORMATS, RECON_NON_HTML, RECON_STRONG,
+)
+
+BODY_FORMATS.update(RECON_FORMATS)
+STRONG_BODY_FORMATS = frozenset(set(STRONG_BODY_FORMATS) | set(RECON_STRONG))
+NON_HTML_FORMATS = frozenset(set(NON_HTML_FORMATS) | set(RECON_NON_HTML))
+
+# A real bucket listing carries the service's own response headers; a sample
+# file pasted next to an article, or a static XML export, does not. Covers
+# AWS, MinIO and Ceph RGW.
+_S3_LISTING_HEADERS = frozenset({
+    "x-amz-request-id", "x-amz-id-2", "x-amz-bucket-region",
+    "x-minio-deployment-id",
+})
+_GCS_LISTING_HEADERS = frozenset({
+    "x-goog-generation", "x-goog-metageneration", "x-goog-storage-class",
+    "x-goog-hash",
+})
+_AZURE_BLOB_HEADERS = frozenset({"x-ms-request-id", "x-ms-version"})
+
+
+def _s3_listing_response(headers) -> bool:
+    if not isinstance(headers, dict):
+        return False
+    lower = {str(key).strip().lower(): str(value).strip().lower()
+             for key, value in headers.items()}
+    if any(name in lower for name in _S3_LISTING_HEADERS):
+        return True
+    server = lower.get("server", "")
+    return any(marker in server for marker in ("amazons3", "minio", "ceph"))
+
+
+# Documentation-COPY route signals (2026-10-28). The content-type guard above
+# catches a doc page rendered as HTML; it does not catch the same page served as
+# text/plain or application/json, which is how a tutorial quotes a raw response
+# verbatim. Measured on the adversarial decoy sets: /download/prometheus-sample.txt
+# (text/plain) scored prometheus-metrics-exposed at 0.468 and
+# /tutorial/graphql-introspection.json (application/json) scored three GraphQL
+# drafts at 0.358, all above the 0.35 bar, with the strong-format floor doing the
+# admitting. Content-type cannot separate those from the real service, so the
+# route is used: a copy lives on a documentation route or in a file whose name
+# says it is a sample, and a served service document does not.
+#
+# "download" is deliberately NOT a doc segment: the round-3 lab serves its
+# genuine positives from /download/asset-NN.bin, and suppressing that directory
+# cost 12 true positives in one measurement. A sample FILENAME still counts
+# there (/download/tfstate-sample.txt).
+_DOC_ROUTE_SEGMENTS = frozenset({
+    "docs", "doc", "documentation", "blog", "article", "articles",
+    "tutorial", "tutorials", "guide", "guides", "sample", "samples",
+    "example", "examples", "handbook", "manual", "wiki", "learn",
+    "snippet", "snippets", "cookbook", "recipes", "kb",
+})
+_DOC_FILENAME_TOKENS = frozenset({
+    "sample", "samples", "example", "examples", "snippet", "snippets",
+    "tutorial", "demo", "template", "templates", "walkthrough",
+    "cheatsheet", "playground", "dummy",
+})
+
+
+def _doc_copy_route(path) -> bool:
+    """True when the ROUTE itself says "documentation", not "service".
+
+    Only the path is inspected: a query string is the operator's data
+    (`/redirect?next=https://example.org/` is a live open-redirect route, not
+    a doc page), and the guard must never read it as one. The last segment is
+    matched as a doc segment only when it has no file extension, so a real
+    file route (`/v3/api-docs`) is not read as a docs directory.
+    """
+    if not path:
+        return False
+    path = str(path).split("?", 1)[0].split("#", 1)[0].strip().lower()
+    parts = [part for part in path.split("/") if part]
+    if not parts:
+        return False
+    if any(part in _DOC_ROUTE_SEGMENTS for part in parts[:-1]):
+        return True
+    last = parts[-1]
+    if "." not in last and last in _DOC_ROUTE_SEGMENTS:
+        return True
+    return any(token in _DOC_FILENAME_TOKENS
+               for token in last.replace(".", "-").replace("_", "-").split("-"))
+
+
+# --- Grammar completeness for two machine documents (2026-10-28) ---------
+# The content-type and doc-route guards answer "is this page a tutorial?". They
+# cannot answer "is this fragment the document?": a prose paragraph that says
+# "the config begins with a [core] section holding repositoryformatversion = 0"
+# carries the marker pair on a neutral text/plain route, and no route or media
+# type says "copy". The response's own LAYOUT can: an artifact has its tokens
+# laid out as its grammar, prose has them inside sentences. app.crawl_modes
+# captures value-free counts (body_stats) for exactly this.
+#
+# A missing count means "not observed" and keeps the old allow: this guard
+# removes evidence, so it must require a positive observation to do so (the
+# same rule the content-type half states).
+_OPENAPI_ROOT_KEYS = frozenset({
+    "openapi", "swagger", "info", "servers", "paths", "components",
+    "security", "tags", "externaldocs", "webhooks", "jsonschemadialect",
+})
+_OPENAPI_MEDIA = frozenset({
+    "application/json", "text/json", "application/yaml", "text/yaml",
+    "application/x-yaml", "text/x-yaml", "application/vnd.oai.openapi",
+    "application/openapi+json", "application/openapi+yaml",
+})
+_OPENAPI_ARTIFACT_SEGMENTS = frozenset({
+    "api-docs", "openapi", "swagger", "spec", "specs", "api-docs.json",
+})
+_OPENAPI_EXTENSIONS = (".yaml", ".yml", ".json")
+
+# A documentation route that carries the artifact itself is NOT a copy. The
+# real thing has the grammar of the whole document, a quoted sample has the
+# fragment: measured, a real /etc/passwd (seven accounts) on
+# /docs/cve-2021-41773/apache produced ZERO suggestions because the route guard
+# suppressed passwd-file, while a two-line fragment quoted beside a CVE write-up
+# must stay suppressed. A real OpenAPI document lists path entries.
+_DOC_ROUTE_MINIMUMS = {
+    "passwd-file": ("colon_records", 3),
+    "openapi-spec": ("spec_paths", 2),
+}
+
+
+def _body_stat(body_stats, key: str) -> int | None:
+    """One captured count, or None when the capture has no such observation."""
+    if not isinstance(body_stats, dict):
+        return None
+    try:
+        return int(body_stats.get(key))
+    except (TypeError, ValueError):
+        return None
+
+
+def _names_spec_artifact(path) -> bool:
+    """True when the route itself names the document (openapi.yaml, api-docs)."""
+    text = str(path or "").split("?", 1)[0].strip().lower()
+    parts = [part for part in text.split("/") if part]
+    if not parts:
+        return False
+    if parts[-1].endswith(_OPENAPI_EXTENSIONS):
+        return True
+    return any(part in _OPENAPI_ARTIFACT_SEGMENTS for part in parts)
+
+
+def _openapi_document(media: str, path, json_keys) -> bool:
+    """False when the "spec" is a paste, not a document a service serves.
+
+    Two measured false positives (independent review, 2026-10-28):
+      /p/7   a text/plain YAML snippet on a neutral route      -> 0.350
+      /page/17 an application/json "example" whose root carries a non-spec key
+                 ("note")                                     -> 0.447
+    A served spec is a document media type (JSON/YAML) or lives on a route that
+    names the artifact; a conforming JSON root contains only OpenAPI's own
+    fields (vendor extensions may use ``x-``). Anything else is a quotation.
+    """
+    keys = [str(key).strip().lower() for key in (json_keys or []) if str(key).strip()]
+    if keys and any(key not in _OPENAPI_ROOT_KEYS and not key.startswith("x-")
+                    for key in keys):
+        return False
+    if not media or media in _OPENAPI_MEDIA:
+        return True
+    return _names_spec_artifact(path)
+
+
+def _format_evidence_allowed(name: str, content_type, headers,
+                            path=None, body_stats=None, json_keys=None,
+                            allow=(), quoted=()) -> bool:
+    """False when a served format is only a documentation copy.
+
+    Unknown/missing content type keeps the old behaviour (allow): the guard
+    removes evidence, it must require a positive observation to do so. The
+    same rule covers the route: an unknown path cannot suppress a format.
+
+    body_stats/json_keys are the value-free structural facts captured with the
+    response (app.crawl_modes.capture). `allow` carries formats a gray-zone
+    reviewer already cleared (app/llm_verdict); it is empty on the
+    deterministic path, which is every path unless the operator opts in.
+    """
+    if name in quoted:
+        # The markers only occur inside a <pre>/<code> block: a quotation.
+        return False
+    if name not in NON_HTML_FORMATS:
+        return True
+    if name == "s3-listing" and not _s3_listing_response(headers):
+        return False
+    if name == "gcs-listing":
+        lower = {str(key).strip().lower() for key in (headers or {})}
+        if not (lower & _GCS_LISTING_HEADERS):
+            return False
+    if name == "azure-blob-listing":
+        lower = {str(key).strip().lower() for key in (headers or {})}
+        if not (lower & _AZURE_BLOB_HEADERS):
+            return False
+    media = str(content_type or "").split(";")[0].strip().lower()
+    if media in ("text/html", "application/xhtml+xml"):
+        return False
+    if name in allow:
+        return True
+    # Grammar completeness (see the block comment above).
+    if name == "openapi-spec" and not _openapi_document(media, path, json_keys):
+        return False
+    ini_sections = _body_stat(body_stats, "ini_sections")
+    if name == "git-config" and ini_sections is not None and ini_sections < 1:
+        return False
+    if not _doc_copy_route(path):
+        return True
+    minimum = _DOC_ROUTE_MINIMUMS.get(name)
+    if minimum is None:
+        return False
+    field, need = minimum
+    observed = _body_stat(body_stats, field)
+    if observed is None:
+        # No layout observation: keep the pre-existing suppression. This
+        # branch is for stored captures made before body_stats existed.
+        return False
+    return observed >= need
+
+
+# --- Strong vs weak FORM evidence (operator directive 2026-10-26) ----------
+# A form input is strong when its type or name names a sink, not just an
+# ordinary slot: a type=file field IS an upload surface, and names like
+# page/file/url/cmd name the operation the parameter feeds. Those may floor a
+# matching playbook to SUGGEST_THRESHOLD. A generic `id`, `q`, `search` or
+# `name` field stays weak (class param/form, no floor): it is an input, not
+# the mechanism, and still needs the normal score/gate combination.
+STRONG_FORM_TOKENS = frozenset(
+    {"form-type:file"}
+    | {f"form-param:{name}" for name in STRONG_FORM_PARAMS})
 
 
 def detect_body_formats(body: bytes | str, limit: int = 200_000) -> list[str]:
@@ -653,27 +1397,214 @@ def detect_body_formats(body: bytes | str, limit: int = 200_000) -> list[str]:
     if not body:
         return []
     text = body.decode("utf-8", "replace") if isinstance(body, bytes) else str(body)
-    text = text[:limit].lower()
+    raw = text[:limit]
+    text = raw.lower()
     found = []
     for name, spec in BODY_FORMATS.items():
+        detector = spec.get("detector")
+        if detector is not None:
+            # Raw text on purpose: a case-sensitive shape cannot be judged on
+            # the lowercased copy.
+            if detector(raw):
+                found.append(name)
+            continue
         if any(all(marker in text for marker in group)
                for group in spec["markers"]):
             found.append(name)
     return found
 
 
-def _playbook_body_formats(playbook: "Playbook") -> set[str]:
-    """Format ids whose wording this playbook uses, over ALL its text."""
-    text = " ".join(
-        str(part or "") for part in (
-            playbook.trigger.indicator, playbook.trigger.context,
-            playbook.technique, playbook.tool_hint,
-            *(playbook.steps or []))
-    ).lower()
+_QUOTE_BLOCK_RE = re.compile(
+    r"<(pre|code|blockquote|samp|textarea)\b[^>]*>(.*?)</\1\s*>",
+    re.IGNORECASE | re.DOTALL)
+# A paragraph is commentary, not the artifact. Masking <p> blocks is what
+# separates "a reference page listing the field names" from "a listing":
+# a directory listing carries "Index of /" in its <title>/<h1>/<table>, a
+# reference page carries it inside a sentence. <li> is deliberately NOT masked:
+# listing entries and menu items are real structure.
+_PROSE_BLOCK_RE = re.compile(r"<p\b[^>]*>(.*?)</p\s*>", re.IGNORECASE | re.DOTALL)
+# Paragraph masking is applied ONLY to formats whose markers are HTML-native.
+# Measured 2026-10-28 on the 187-class matrix: applying it to every format cost
+# four EXACT and four RENAMED detections (r3-django/r3-rails/r3-werkzeug/
+# r3-aspnet debug pages render the marker inside <p>/<pre>) and closed one decoy
+# class, and it pulled four unrelated suggestions off error-based-sqli and the
+# OAuth pair through population-relative specificity. An HTML-native marker is
+# different: "Index of /" in a sentence is always commentary.
+_PROSE_SENSITIVE_FORMATS = frozenset({"autoindex"})
+# A heading on a documentation-shaped route names the topic; it is not the
+# artifact. The two decoy classes that survived the <pre>/<p> rules
+# (broad-kafdrop-ui-exposed, r3-werkzeug-debugger-exposure) are exactly a
+# heading that spells the product's name. Masked ONLY when the route is
+# documentation-shaped: a real product page may put its own name in its <h1>,
+# and a debug page on /checkout/1 is not a documentation route.
+_HEADING_BLOCK_RE = re.compile(
+    r"<(?:title|h[1-6])\b[^>]*>(.*?)</(?:title|h[1-6])\s*>",
+    re.IGNORECASE | re.DOTALL)
+
+
+def detect_quoted_formats(body: bytes | str, path: str | None = None,
+                         limit: int = 200_000) -> list[str]:
+    """Format ids whose markers occur only in commentary or a quoted wrapper.
+
+    A documentation page quotes a sample inside <pre>/<code> and names the
+    format's fields in a paragraph. The service's own answer never wraps itself
+    in either. Measured 2026-10-28: the matrix decoy for `tomcat-manager` (the
+    exact manager title and table escaped into a <pre>) scored 0.468 once the
+    draft claimed its format, and the autoindex decoys kept firing because the
+    decoy's `<p>Fields to look for: Index of /, Parent Directory</p>` put the
+    markers OUTSIDE the <pre> as well.
+
+    A format with at least one marker group present in structural text
+    (outside <pre>/<code>/<blockquote>/<samp>/<textarea>) is NOT quoted: a real
+    page may carry a sample or mention its own fields. Paragraph text counts as
+    commentary in two cases and nowhere else:
+
+      * the format is HTML-native (`_PROSE_SENSITIVE_FORMATS`), or
+      * the route itself is documentation-shaped (`/docs/…`, `/guide/…`).
+
+    Route-scoped prose masking is the measurement-driven middle: masking <p>
+    for EVERY format on every route closed 17 decoy classes but cost four EXACT
+    and four RENAMED detections (r3-django/r3-rails/r3-werkzeug/r3-aspnet print
+    the marker inside a <p> on their real routes), while masking nowhere
+    re-opened 19 decoy classes. A debug page is not a documentation route.
+
+    Heading masking is further conditioned (2026-10-30): it applies only when
+    the page also reads as prose. A real console under a docs-looking prefix
+    (no <p> at all, plus a form/app root or a real table) keeps its heading,
+    because that heading is the only thing naming the product it serves.
+    """
+    if not body:
+        return []
+    text = body.decode("utf-8", "replace") if isinstance(body, bytes) else str(body)
+    text = text[:limit].lower()
+    quote_spans = [(match.start(2), match.end(2))
+                   for match in _QUOTE_BLOCK_RE.finditer(text)]
+    prose_spans = [(match.start(1), match.end(1))
+                   for match in _PROSE_BLOCK_RE.finditer(text)]
+    heading_spans = [(match.start(1), match.end(1))
+                     for match in _HEADING_BLOCK_RE.finditer(text)]
+    if not quote_spans and not prose_spans and not heading_spans:
+        return []
+
+    def masked(spans) -> str:
+        chars = list(text)
+        for start, end in spans:
+            for index in range(start, end):
+                chars[index] = " "
+        return "".join(chars)
+
+    structural = masked(quote_spans)
+    strict = masked(quote_spans + prose_spans) if prose_spans else structural
+    prose_counts = bool(path) and bool(_doc_copy_route(path))
+    # A console can genuinely live under /docs/ (Kafdrop at /docs/kafdrop,
+    # Werkzeug's debugger mounted below a docs prefix). The path alone is
+    # therefore not enough to decide that a heading is commentary. The extra
+    # condition is structural and comes from the page itself: a real console
+    # carries interactive/listing structure and no explanatory prose, while a
+    # reference page is prose (every matrix decoy is prose plus a quote).
+    live_ui = bool(re.search(r"<form\b|<input\b|id=[\"']app[\"']", structural))
+    live_rows = len(re.findall(r"<tr\b", structural)) >= 3
+    console_like = (not prose_spans) and (live_ui or live_rows)
+    # On a documentation route a heading names the topic. Masking headings is
+    # route-scoped for the same reason paragraphs are: a served product page
+    # keeps its own <title>/<h1>, and that is the only evidence it serves.
+    doc_strict = (masked(quote_spans + prose_spans + heading_spans)
+                  if heading_spans and prose_counts and not console_like
+                  else strict)
+    out: list[str] = []
+    for name, spec in BODY_FORMATS.items():
+        satisfied = [group for group in spec["markers"]
+                     if all(marker in text for marker in group)]
+        if not satisfied:
+            continue
+        basis = (doc_strict if prose_counts
+                 else strict if name in _PROSE_SENSITIVE_FORMATS
+                 else structural)
+        if any(all(marker in basis for marker in group)
+               for group in satisfied):
+            continue
+        out.append(name)
+    return out
+
+
+def _formats_named_in(text: str) -> set[str]:
+    """Format ids whose slug or phrases occur in `text` (ONE matcher)."""
     if not text:
         return set()
-    return {name for name, spec in BODY_FORMATS.items()
-            if any(phrase in text for phrase in spec["phrases"])}
+    text = text.lower()
+    out = set()
+    for name, spec in BODY_FORMATS.items():
+        if name.replace("-", " ") in text:
+            out.add(name)
+        elif any(phrase in text for phrase in spec["phrases"]):
+            out.add(name)
+    return out
+
+
+def _format_identity_text(playbook: "Playbook") -> str:
+    """The draft's identity: id + trigger (indicator/context)."""
+    return " ".join(str(part or "") for part in (
+        playbook.id.replace("-", " "), playbook.id,
+        playbook.trigger.indicator, playbook.trigger.context)).lower()
+
+
+def _playbook_body_formats(playbook: "Playbook") -> set[str]:
+    """Format ids whose wording this playbook uses, over ALL its text.
+
+    The id is part of the text: it is the draft's own one-line statement of
+    the test. Including it is what makes this function a superset of
+    `_playbook_trigger_formats` for the formats that use the strong floor;
+    when the two disagreed, a draft could claim a format in
+    `trigger_formats` while the same format was absent from its evidence
+    inventory, so the floor could never engage. `elasticsearch-unauth-api`
+    was exactly that case: id-only `elasticsearch-root`, no `body:` token.
+
+    Only STRONG formats are granted from the id alone. A weak format's
+    markers are broad by definition (`tomcat` + `manager`, `solr` + `admin`),
+    so an id-only weak claim would turn every page that merely LINKS the
+    product into evidence — measured: `tomcat-manager-reachable` started
+    firing on the recall lab's home page because it links "tomcat manager".
+    Weak formats keep requiring the format to be named in the draft's own
+    text; the strong floor is the only caller that needs identity-only claims.
+    """
+    declared = {name for name in playbook.body_formats
+                if name in BODY_FORMATS}
+    if playbook.body_formats_required:
+        # An exclusive claim is the whole claim. Inference is a fallback for
+        # the drafts that did not opt in, not a second opinion.
+        return declared
+    text = " ".join(
+        [str(playbook.technique or ""), str(playbook.tool_hint or "")]
+        + [str(step) for step in (playbook.steps or [])]
+    )
+    found = _formats_named_in(" ".join([
+        str(playbook.trigger.indicator or ""),
+        str(playbook.trigger.context or ""), text]))
+    found |= (_formats_named_in(_format_identity_text(playbook))
+              & STRONG_BODY_FORMATS)
+    return found | declared
+
+
+def _playbook_trigger_formats(playbook: "Playbook") -> set[str]:
+    """Format ids named by the playbook's IDENTITY, not its steps.
+
+    Identity = id + trigger (indicator/context). Only those may use the
+    strong-format floor: a format mentioned merely in a step ("... then check
+    for autoindex") is context, not the weakness the draft is about. Without
+    this distinction the floor would make every draft that says "autoindex"
+    fire on any directory listing (`nginx-alias-off-by-slash` was exactly
+    that case).
+
+    The id is included because it is the draft's own one-line statement of
+    the test: `prometheus-metrics-exposed` and
+    `web-root-autoindex-directory-listing-probe` name their format there
+    even when the trigger sentence is terse.
+    """
+    declared = {name for name in playbook.body_formats
+                if name in BODY_FORMATS}
+    if playbook.body_formats_required:
+        return declared
+    return _formats_named_in(_format_identity_text(playbook)) | declared
 
 
 def _playbook_evidence(playbook: "Playbook") -> dict[str, tuple[float, str]]:
@@ -701,6 +1632,8 @@ def _playbook_evidence(playbook: "Playbook") -> dict[str, tuple[float, str]]:
         for tok in _prose_tokens(text):
             add(tok, weight, "prose")
         for tok, cls in structural_tokens(text or "").items():
+            if _generic_structural(tok, cls):
+                continue
             # A documented path/header/CVE is exactly as specific in the
             # context sentence as in the indicator; only PROSE is supporting
             # evidence at 0.5. Without this a playbook whose context names the
@@ -713,9 +1646,49 @@ def _playbook_evidence(playbook: "Playbook") -> dict[str, tuple[float, str]]:
         + [str(step) for step in (playbook.steps or [])]
     )
     for tok, cls in structural_tokens(body).items():
+        if _generic_structural(tok, cls):
+            continue
         add(tok, FIELD_BODY_WEIGHT, cls)
+    # A draft can say, in `exclude`, that a lookalike is out of scope. When it
+    # does, it must not also claim that lookalike's body format as its own
+    # evidence: `body` is a Tier B class, so ONE such token passes _tier_gate.
+    # A step that names a strong format as negative guidance ("an /actuator
+    # document is a different class") therefore made the draft suggest itself
+    # on every actuator index it saw — measured at 0.690 in
+    # labs/cybergym-batch/repro_strong_format_prose.py.
+    #
+    # This is deliberately narrower than "strong formats are claimed by
+    # identity only". That wider rule was measured too: it broke
+    # `nginx-alias-off-by-slash`, whose steps (not its identity) name
+    # autoindex and which legitimately detects a directory listing — the
+    # known-class lab went 19 -> 17 Tier B fires with one new tuning FN. Here
+    # a playbook keeps every format it mentions UNLESS it has explicitly
+    # disowned the lookalike, so nothing that works today changes.
+    exclude_text = " ".join(str(e or "") for e in (playbook.exclude or [])).lower()
     for name in _playbook_body_formats(playbook):
+        if exclude_text and any(
+                phrase in exclude_text
+                for phrase in BODY_FORMATS.get(name, {}).get("phrases", ())):
+            continue
         add(f"body:{name}", FIELD_BODY_WEIGHT, "body")
+    # A draft that names a parameter can match the same name when it is
+    # actually inside a form, not just in a query string. Same token, new
+    # namespace, structural class `form`.
+    for token, (weight, _cls) in list(ev.items()):
+        if token.startswith("param:"):
+            ev.setdefault("form-param:" + token[len("param:"):],
+                          (weight, "form"))
+    # Only a draft ABOUT uploading may claim the file-input mechanism. A step
+    # that merely says "upload a shell" (the Struts CVE's exploitation step)
+    # made every observed file input floor that unrelated playbook.
+    identity = " ".join(str(part or "") for part in (
+        playbook.id.replace("-", " "), playbook.id,
+        playbook.trigger.indicator, playbook.trigger.context)).lower()
+    # Word-bounded on purpose: `https://host/uploads/` in a directory-listing
+    # draft is a route, not evidence that the draft is about uploading files.
+    if re.search(r"\b(?:file upload|upload form|file field|"
+                 r"multipart/form-data|upload(?:ed|ing)?)\b", identity):
+        ev.setdefault("form-type:file", (FIELD_BODY_WEIGHT, "form"))
     return ev
 
 
@@ -732,6 +1705,8 @@ def build_corpus_model(playbooks: list["Playbook"]) -> dict:
         for tok in ev:
             df[tok] = df.get(tok, 0) + 1
     return {"df": df, "n": max(1, len(playbooks)), "inventory": inventory,
+            "trigger_formats": {pb.id: _playbook_trigger_formats(pb)
+                                for pb in playbooks},
             "finding_df": {}, "finding_n": 0}
 
 
@@ -743,6 +1718,23 @@ def _specificity(df: dict[str, int], n: int, token: str) -> float:
     if d <= 0:
         return 0.0
     return max(0.15, min(1.0, (1.0 + math.log(n / d)) / (1.0 + math.log(n))))
+
+
+def _population_evidence(findings: list[dict],
+                         evidence_list: list[dict | None]) -> list[dict | None]:
+    """Evidence used for corpus statistics, with LLM-restored formats removed.
+
+    Scoring still sees the full evidence dict; only the df table is rebuilt
+    without the reviewer's allowance, so a restored format can raise its own
+    finding's score and nothing else's.
+    """
+    out: list[dict | None] = []
+    for finding, evidence in zip(findings, evidence_list):
+        if evidence is None or not finding.get('llm_format_allow'):
+            out.append(evidence)
+            continue
+        out.append(_finding_evidence({**finding, 'llm_format_allow': ()}))
+    return out
 
 
 def _population_specificity(df: dict[str, int], n: int, token: str) -> float:
@@ -770,6 +1762,25 @@ def _live_host_value(value: str) -> str:
 # prose; they are observed, but they must not admit a pair on their own. A
 # draft that names one still scores from it (raw weight), it just cannot use
 # it as the Tier B signal the gate requires.
+# Filenames every web app ships. A draft that mentions one in passing (or a
+# target that happens to expose /login.php) must not become a structural
+# partner: the DVWA run matched CVE-2024-0012 (PAN-OS) on /login.php purely
+# because the draft's text says "/php/login.php". These are NOT evidence on
+# either side of the comparison.
+_GENERIC_FILE_TOKENS = frozenset({
+    "login.php", "index.php", "admin.php", "home.php", "logout.php",
+    "default.php", "main.php", "app.php", "config.php", "test.php",
+    "about.php", "contact.php", "search.php", "upload.php", "user.php",
+    "users.php", "profile.php", "settings.php", "register.php", "signup.php",
+    "login", "index", "admin", "logout", "home", "dashboard.php",
+})
+
+
+def _generic_structural(token: str, cls: str) -> bool:
+    """True when a structural token is too common to be a mechanism."""
+    return cls == "file" and token in _GENERIC_FILE_TOKENS
+
+
 _WEAK_RESPONSE_HEADERS = frozenset({
     "content-type", "content-length", "cache-control", "server", "date",
     "last-modified", "etag", "vary", "connection", "transfer-encoding",
@@ -790,7 +1801,61 @@ _GENERIC_JSON_KEYS = frozenset({
     "pages", "next", "prev", "previous", "url", "uri", "path", "host", "email",
     "user", "username", "role", "roles", "created_at", "updated_at", "meta",
     "links", "self", "href", "value", "values", "key", "keys", "enabled",
+    # `info` is a top-level key of every OpenAPI document (info.title/version)
+    # and of most JSON envelopes. Promoted as `param:info` it admitted
+    # cybergym-jolokia-agent-version-exposure at 0.351 on an annotated OpenAPI
+    # example page (independent review, 2026-10-28) — a document's metadata
+    # describing itself, not evidence that a Jolokia agent answered.
+    "info",
 })
+
+# Form/query names too generic to name a mechanism. A login's `username`, a
+# search box's `q`, or a selector's `default` is an ordinary slot: promoting it
+# to `param:`/`form-param:` made unrelated playbooks fire (a `name` field on
+# DVWA's reflected-XSS page matched ssti-probe and a package.json draft). The
+# exception is a sink-shaped name in STRONG_FORM_PARAMS (file, page, url, cmd
+# ...): those stay evidence even when they are also common JSON keys.
+# The set itself lives in app.inputs, next to STRONG_FORM_PARAMS, because the
+# endpoint-inventory bridge (scan._input_candidates) must consult the SAME
+# list — one source of truth, imported once here under the private alias the
+# scoring code below already uses.
+
+
+_COOKIE_ATTR_TOKENS = ("cookie:no-samesite", "cookie:no-httponly",
+                       "cookie:no-secure", "cookie:samesite-none-insecure")
+
+
+def _cookie_attribute_tokens(facts, scheme: str = "") -> set[str]:
+    """Attribute flags from captured cookie facts. Values are never present.
+
+    Mirrors ``app/signals.py:_cookie_flags``, with two deliberate differences:
+
+    * it reads the per-cookie facts list instead of one collapsed ``set-cookie``
+      string, so a second Set-Cookie cannot hide behind the first;
+    * ``cookie:no-secure`` needs an ``https`` response. On a plain-HTTP origin a
+      missing Secure is CORRECT — setting it would make the cookie
+      undeliverable — so flagging it there would be a fabricated signal. The
+      scheme is unknown on some captures, and unknown fails closed.
+
+    ``no-httponly`` and ``no-samesite`` are emitted on both schemes: each names
+    a real defence that is absent regardless of transport.
+    """
+    out: set[str] = set()
+    if not isinstance(facts, (list, tuple)):
+        return out
+    for fact in facts:
+        if not isinstance(fact, dict):
+            continue
+        samesite = str(fact.get("samesite") or "").strip().lower()
+        if not samesite:
+            out.add("cookie:no-samesite")
+        elif samesite == "none" and not fact.get("secure"):
+            out.add("cookie:samesite-none-insecure")
+        if not fact.get("httponly"):
+            out.add("cookie:no-httponly")
+        if not fact.get("secure") and scheme == "https":
+            out.add("cookie:no-secure")
+    return out
 
 
 def _response_tokens(finding: dict) -> dict[str, tuple[float, str]]:
@@ -823,21 +1888,60 @@ def _response_tokens(finding: dict) -> dict[str, tuple[float, str]]:
     block = data.get("response") if isinstance(data, dict) else None
     if not isinstance(block, dict):
         return {}
+    # Formats a gray-zone reviewer already cleared for THIS finding. Empty
+    # unless the operator enabled the Anthropic reviewer; the deterministic
+    # guard decides alone otherwise.
+    llm_allow = frozenset(finding.get("llm_format_allow") or ())
     out: dict[str, tuple[float, str]] = {}
     for side in ("anon", "auth"):
         entry = block.get(side)
         if not isinstance(entry, dict):
             continue
+        # Cookie attributes are first-hand and value-free (cookie_facts never
+        # reads a value). Emitted from the facts list rather than from the
+        # ``set-cookie`` header, which the capture redacts: a draft anchored on
+        # ``hdr:set-cookie`` could never match real data, and the header itself
+        # is true of every login response anyway.
+        scheme = urllib.parse.urlsplit(
+            str(entry.get("final_url") or "")).scheme.lower()
+        for tok in _cookie_attribute_tokens(entry.get("cookies"), scheme):
+            out.setdefault(tok, (1.0, "cookie"))
         status = entry.get("status")
         # 2xx is a tautology here: the row exists because we fetched the route,
         # so "HTTP 200" cannot corroborate anything about its content. When it
         # was promoted, every route word inherited a free structural partner
         # and the known-class recall run produced 64 suggestions instead of 19.
-        # A denial/redirect/server-error IS informative and stays.
-        if isinstance(status, int) and 100 <= status <= 599 and status >= 300:
+        # 3xx is navigation, not content: a login redirect (302 -> login.php)
+        # is proof the page is NOT public, so it must never support an
+        # "exposed" claim. The only promoted 3xx-derived fact is an absolute
+        # off-origin Location header (handled below). 404/410 say the route is
+        # absent — also the opposite of exposure. All of them stay recorded in
+        # the response block for the operator; they simply carry no weight.
+        if isinstance(status, int) and 400 <= status <= 599 \
+                and status not in (404, 410):
             out.setdefault(f"status:{status}", (1.0, "status"))
             out.setdefault(f"status:{str(status)[0]}xx", (1.0, "status"))
+        # A doc/tutorial page quoting a sample is a copy, not the service's
+        # answer: machine-document formats require a non-HTML response, a route
+        # that does not read as documentation, and (for a bucket listing) the
+        # service's own headers. The route comes from the crawl's own
+        # final_url, so a redirect chain is judged by where the body was
+        # actually served.
+        content_type = entry.get("content_type")
+        response_headers = entry.get("headers")
+        route = str(finding.get("endpoint_path")
+                    or finding.get("value") or "")
+        final_url = str(entry.get("final_url") or "")
+        if final_url:
+            route = urllib.parse.urlsplit(final_url).path or route
         for name in entry.get("formats") or ():
+            if not _format_evidence_allowed(
+                    str(name), content_type, response_headers, route,
+                    body_stats=entry.get("body_stats"),
+                    json_keys=entry.get("json_keys"),
+                    allow=llm_allow,
+                    quoted=entry.get("quoted_formats") or ()):
+                continue
             out.setdefault(f"body:{name}", (1.0, "body"))
         # JSON field names are parameter-name evidence (Tier B), same
         # namespace as `?param=` and quoted identifiers, so a draft that
@@ -847,21 +1951,60 @@ def _response_tokens(finding: dict) -> dict[str, tuple[float, str]]:
             if (name and name not in _WEB_VOCAB
                     and name not in _GENERIC_JSON_KEYS):
                 out.setdefault(f"param:{name}", (1.0, "param"))
+        # Forms and query strings are first-hand observations of the target's
+        # inputs. The field VALUE is never stored; only name + type are. The
+        # `param:` namespace deliberately reuses the existing parameter-name
+        # matching, while `form-param:` marks "this name is actually submittable
+        # on this page" (stronger than a prose mention).
+        for form in entry.get("forms") or ():
+            for field in form.get("fields") or ():
+                name = str(field.get("name") or "").strip().lower()
+                if not name:
+                    continue
+                field_type = (str(field.get("type") or "text").strip().lower()
+                              or "text")
+                if (name in _GENERIC_FORM_NAMES
+                        and name not in STRONG_FORM_PARAMS
+                        and field_type != "file"):
+                    continue
+                out.setdefault(f"param:{name}", (1.0, "param"))
+                out.setdefault(f"form-param:{name}", (1.0, "form"))
+                out.setdefault(f"form-param:{name}[{field_type}]", (1.0, "form"))
+                if field_type == "file":
+                    out.setdefault("form-type:file", (1.0, "form"))
+        for name in entry.get("params") or ():
+            name = str(name or "").strip().lower()
+            if (name and (name not in _GENERIC_FORM_NAMES
+                          or name in STRONG_FORM_PARAMS)):
+                out.setdefault(f"param:{name}", (1.0, "param"))
         headers = entry.get("headers")
         if not isinstance(headers, dict):
             continue
         for name, value in headers.items():
             name = str(name).lower()
+            if name == "set-cookie":
+                # The cookie path below owns this: it promotes WHAT the cookie
+                # declares (cookie:no-samesite ...), never the bare fact that
+                # one was set. `hdr:set-cookie` is true of every login response
+                # on the internet, and the capture redacts the header anyway —
+                # so promoting it would be a freebie that real data cannot even
+                # corroborate. Enforced here rather than left to redaction.
+                continue
             if name in _WEAK_RESPONSE_HEADERS:
                 continue
             if name == "location":
-                # A relative Location is navigation inside the app; only an
-                # absolute target proves a redirect OFF this origin, which is
-                # what redirect drafts actually describe. The relative value
-                # is still recorded for the operator, just not promoted.
-                if not str(value or "").lower().startswith(("http://",
-                                                            "https://", "//")):
-                    continue
+                # Emit the header NAME for every redirect, absolute or
+                # relative. The absolute-only rule looked reasonable but made
+                # the SAME route yield different evidence depending on which
+                # redirect hop the capture happened to bind: measured on
+                # ginandjuice.shop 2026-10-28, one run stored
+                # `location: https://host/my-account` and another
+                # `location: /login` for the same /my-account endpoint, and a
+                # suggestion appeared/disappeared with it. The token itself is
+                # no longer an admission signal (see _tier_gate): a 3xx is
+                # true of every session-gated app, exactly like hdr:set-cookie
+                # and a bare 200.
+                pass
             text = f"{name}: {value}" if value not in (None, "") else name
             # Header NAMES only: a quoted realm or parameter inside a header
             # is a value, and promoting it would smuggle a param token out of
@@ -906,11 +2049,32 @@ def _finding_evidence(finding: dict) -> dict[str, float]:
     head, tail = _value_parts(value)
     for tok in _finding_tokens(head):
         out[tok] = 1.0
-    for tok in structural_tokens(tail):
+    for tok, cls in structural_tokens(tail).items():
+        if cls == "hdr":
+            # The value's tail is a route ("host/path"); a segment that spells
+            # a header name there is a word, not a captured header.
+            continue
         out[tok] = 1.0
+    # A documentation route that names a CVE (/guide/cve-2021-41773-…) is a
+    # citation, not an observation of the vulnerability: the page is explaining
+    # the class. Measured on the matrix decoy set: the two CVE drafts fired at
+    # 0.550 from the route alone; dropping the id on doc routes removes exactly
+    # those two pages and nothing else across 47 stored scans.
+    doc_route = _doc_copy_route(path)
     for tok in _finding_tokens(path):
+        if doc_route and tok.startswith("cve:"):
+            continue
         out[tok] = 1.0
-    for tok in structural_tokens(path):
+    for tok, cls in structural_tokens(path).items():
+        if doc_route and tok.startswith("cve:"):
+            continue
+        # A route segment that spells a header name is a word, not a header.
+        # Measured: the decoy route /guide/broad-allow-header-methods scored
+        # hdr:allow as Tier B and fired two method-exposure drafts; no response
+        # header named Allow existed. Real header evidence still arrives from
+        # the captured headers ("allow: GET") and from raw header text.
+        if cls == "hdr":
+            continue
         out[tok] = 1.0
     for tok in _finding_tokens(raw):
         out.setdefault(tok, RAW_JSON_WEIGHT)
@@ -921,14 +2085,18 @@ def _finding_evidence(finding: dict) -> dict[str, float]:
     # host), while a scheme-bearing value has an empty tail but can still carry
     # `?param=` evidence.
     structural: dict[str, str] = {}
-    for text in (tail or value, path):
+    for text, is_route in ((tail or value, bool(tail)), (path, True)):
         for tok, cls in structural_tokens(text).items():
+            if is_route and cls == "hdr":
+                continue
+            if _generic_structural(tok, cls):
+                continue
             structural.setdefault(tok, cls)
     for tok in structural:
         out[tok] = 1.0
     raw_structural: dict[str, str] = {}
     for tok, cls in structural_tokens(raw).items():
-        if tok not in structural:
+        if tok not in structural and not _generic_structural(tok, cls):
             raw_structural.setdefault(tok, cls)
     for tok in raw_structural:
         out.setdefault(tok, RAW_JSON_WEIGHT)
@@ -951,6 +2119,12 @@ def _finding_evidence(finding: dict) -> dict[str, float]:
                 out[part] = 1.0
     for tok, (weight, _cls) in _response_tokens(finding).items():
         out[tok] = max(out.get(tok, 0.0), weight)
+    if doc_route:
+        # Every mining path above can surface the id (value, path, tail, raw).
+        # On a documentation route it is the page's subject, not evidence that
+        # THIS host is vulnerable; the format/body evidence is untouched.
+        for tok in [name for name in out if name.startswith("cve:")]:
+            out.pop(tok, None)
     return out
 
 
@@ -977,18 +2151,22 @@ def _finding_evidence_fields(finding: dict) -> dict[str, set[str]]:
     raw = _raw_for_generic_tokens(finding)
     head, tail = _value_parts(value)
     tag(_finding_tokens(head), "value")
-    tag(structural_tokens(tail).keys(), "value")
+    tag([tok for tok, cls in structural_tokens(tail).items() if cls != "hdr"],
+        "value")
     if not tail:
         # Scheme-bearing value: its structural units live in this field.
         tag([t for t in structural_tokens(value).keys()
              if t not in structural_tokens(tail).keys()], "value")
     tag(_finding_tokens(path), "path")
-    tag(structural_tokens(path).keys(), "path")
+    tag([tok for tok, cls in structural_tokens(path).items() if cls != "hdr"],
+        "path")
     tag(_finding_tokens(raw), "raw")
     tag(structural_tokens(raw).keys(), "raw")
-    for text, group in ((tail or value, "value"), (path, "path"),
-                        (raw, "raw")):
+    for text, group, is_route in ((tail or value, "value", bool(tail)),
+                                  (path, "path", True), (raw, "raw", False)):
         for tok, cls in structural_tokens(text).items():
+            if is_route and cls == "hdr":
+                continue
             if cls == "param":
                 out.setdefault(tok.partition(":")[2], set()).add(group)
     kind = str(finding.get("kind") or "").lower()
@@ -1040,12 +2218,14 @@ def _evidence_label(token: str, cls: str) -> str:
     _, _, bare = token.partition(":")
     suffix = {"hdr": "header", "param": "parameter", "cve": "cve",
               "tmpl": "path shape", "status": "status",
-              "file": "file", "body": "body format"}.get(cls, cls)
+              "file": "file", "body": "body format",
+              "form": "form field"}.get(cls, cls)
     return f"{bare} ({suffix})"
 
 
 def _leading_kind(finding: dict) -> bool:
-    return str(finding.get("kind") or "").lower() in _LEAD_KINDS
+    kind = str(finding.get("kind") or "").lower()
+    return kind in _LEAD_KINDS or kind in _INVENTORY_KINDS
 
 
 def _main_tokens(finding: dict) -> set[str]:
@@ -1301,7 +2481,8 @@ def match_score(playbook: Playbook, finding: dict) -> tuple[float, list[str]]:
                        ind_kws, ctx_kws, main_tokens, json_tokens,
                        model=model, evidence=_finding_evidence(finding),
                        evidence_fields=_finding_evidence_fields(finding),
-                       identity_tokens=_tech_identity_tokens(finding))
+                       identity_tokens=_tech_identity_tokens(finding),
+                       observed=observed_http_facts(finding))
 
 
 def _tech_identity_tokens(finding: dict) -> set[str]:
@@ -1334,8 +2515,13 @@ def _tier_gate(matched: list[tuple[str, str, set[str]]]) -> bool:
     override IS a live Tier B signal; a force-list entry is the operator's
     own decision). Suppression still wins over everything.
     """
+    # `cls != "status"`: a status token is `status:200`/`status:2xx`, never the
+    # literal "status", so membership in _NON_DECIDING_TOKENS alone never
+    # excluded it — the class is the only reliable discriminator. Without this
+    # the documented "a bare 200 never decides" rule was inert.
     strong_b = [(tok, frozenset(fields)) for tok, cls, fields in matched
-                if cls in TIER_B_CLASSES and cls != "status"]
+                if cls in TIER_B_CLASSES and cls != "status"
+                and tok not in _NON_DECIDING_TOKENS]
     if strong_b:
         return True
     # A status code alone is NOT a Tier B admission: "HTTP 200" is true of
@@ -1351,7 +2537,8 @@ def _tier_gate(matched: list[tuple[str, str, set[str]]]) -> bool:
     # (21/100 drafts firing on one word). Status now only ever supports real
     # structural evidence.
     if status_hits and any(cls in TIER_B_CLASSES and cls != "status"
-                           for _, cls, _ in matched):
+                           and tok not in _NON_DECIDING_TOKENS
+                           for tok, cls, _ in matched):
         return True
     tier_a = []
     for tok, cls, fields in matched:
@@ -1374,13 +2561,262 @@ def _tier_gate(matched: list[tuple[str, str, set[str]]]) -> bool:
     return len(fieldsets) >= 2
 
 
+_HTTP_VERBS = ('trace', 'put', 'patch', 'delete', 'options', 'connect')
+_METHOD_TEXT_RE = re.compile(r'\b(?:method|methods|verb|verbs)\b')
+_ABSENCE_RE = re.compile(r'\b(?:absent|missing|not present|without)\b')
+
+
+def observed_http_facts(finding: dict) -> dict:
+    """What the capture actually saw, limited to closed vocabularies.
+
+    Header VALUES are not evidence in this matcher (a realm or a quoted
+    parameter would smuggle prose in), with one measured exception: the
+    ``Allow`` header is itself a closed list of HTTP methods, and the drafts
+    about method exposure make their discriminator the METHOD, not the header
+    name. Without it, ``broad-trace-method-enabled`` fired on ``Allow: POST``
+    with no TRACE anywhere (measured on ginandjuice, 2026-10-30).
+    """
+    value = str(finding.get('value') or '')
+    path = str(finding.get('endpoint_path') or '')
+    if not path:
+        path = value.split('?', 1)[0].split('/', 1)[-1]
+        path = '/' + path if value.count('/') else value
+    out = {'header_names': set(), 'allow_methods': set(), 'has_allow': False,
+           'csp_frame_ancestors': False, 'status': None,
+           'path': path, 'has_query': '?' in value, 'has_param': False}
+    raw = finding.get('raw_json')
+    if not raw:
+        return out
+    try:
+        data = json.loads(raw) if isinstance(raw, str) else raw
+    except (TypeError, ValueError):
+        return out
+    block = data.get('response') if isinstance(data, dict) else None
+    if not isinstance(block, dict):
+        return out
+    for side in ('anon', 'auth'):
+        entry = block.get(side)
+        if not isinstance(entry, dict):
+            continue
+        status = entry.get('status')
+        if out['status'] is None and isinstance(status, int):
+            out['status'] = status
+        if entry.get('params'):
+            out['has_param'] = True
+        final_url = str(entry.get('final_url') or '')
+        if '?' in final_url:
+            out['has_query'] = True
+        headers = entry.get('headers')
+        if not isinstance(headers, dict):
+            continue
+        for name, value in headers.items():
+            name = str(name).lower()
+            out['header_names'].add(name)
+            if name == 'allow':
+                out['has_allow'] = True
+                for word in re.split(r'[,\s]+', str(value or '')):
+                    word = word.lower()
+                    if word in _HTTP_VERBS:
+                        out['allow_methods'].add(word)
+            if name == 'content-security-policy' and 'frame-ancestors' in str(value or '').lower():
+                out['csp_frame_ancestors'] = True
+    return out
+
+
+def _contradicted_by_capture(playbook: Playbook, observed: dict) -> bool:
+    """True when the response contradicts the draft's own confirmation rule.
+
+    Two cases, both taken verbatim from the drafts' own steps:
+    - a method-exposure draft that names a verb ("confirm only when TRACE
+      appears in the advertised method list") must find that verb in Allow;
+      an Allow header advertising only POST is not evidence for it;
+    - a draft that confirms a protection is ABSENT ("X-Frame-Options and CSP
+      frame-ancestors are both absent") must not be confirmed BY that header:
+      presence is the opposite of the claim.
+    """
+    if not observed:
+        return False
+    text = ' '.join([str(playbook.id).replace('-', ' '),
+                     str(playbook.trigger.indicator or ''),
+                     str(playbook.trigger.context or '')]).lower()
+    # Any draft that makes a claim ABOUT the Allow header and names a verb is
+    # held to that claim, whether or not it says the word "method". Measured:
+    # `opencode2-api-unused-endpoint` names PATCH in its steps and fired on
+    # `405 Allow: POST`; the word "method" never appears in its identity.
+    if observed.get('has_allow') and 'allow' in text:
+        claimed = {verb for verb in _HTTP_VERBS
+                   if re.search(rf'\b{verb}\b', text)}
+        if claimed and not (claimed & observed.get('allow_methods', set())):
+            return True
+    if _ABSENCE_RE.search(text):
+        if 'x-frame-options' in text and 'x-frame-options' in observed.get('header_names', set()):
+            return True
+        if (re.search(r'\bcsp\b|content-security-policy', text)
+                and observed.get('csp_frame_ancestors')):
+            return True
+    # A 4xx/5xx answer is not a successful observation for a draft whose own
+    # rule needs a 2xx, or which calls that refusal inconclusive. Measured on
+    # ginandjuice: three drafts fired on the same `405 Allow: POST`, and every
+    # one of them says in its own steps that the 4xx is not_found/inconclusive.
+    status = observed.get('status')
+    if isinstance(status, int) and 400 <= status <= 599:
+        steps = ' '.join(str(step) for step in (getattr(playbook, 'steps', None) or ()))
+        rule = f'{text} {steps}'.lower()
+        needs_success = re.search(
+            r'\b(?:http|status|returns?|response is)\s*200\b', rule) is not None
+        refuses_as_negative = (
+            re.search(r'4xx|5xx|\b[45]\d\d\b', rule) is not None
+            and re.search(r'inconclusive|not_found|not found|never happened|'
+                          r'not this class|is not this class', rule) is not None)
+        if needs_success or refuses_as_negative:
+            return True
+    steps_text = ' '.join(str(step) for step in (getattr(playbook, 'steps', None) or ()))
+    rule_text = f'{text} {steps_text}'.lower()
+    # A confirmation that needs a reflected value cannot be satisfied by a
+    # response that was never asked to reflect anything. Measured on
+    # ginandjuice: `response-file-download-json` fired on `/blog`'s search form
+    # field and its own step says "confirm only when the body reflects the
+    # canary" — there is no query string, so nothing was reflected. The phrase
+    # is deliberately exact: only this draft's confirmation uses it.
+    if 'body reflects the canary' in rule_text:
+        if not observed.get('has_query') and not observed.get('has_param'):
+            return True
+    # A draft that confirms a SERVED backup/source artifact must be looking at
+    # that artifact. `opencode2-info-backup-source` fired on `/robots.txt`
+    # because "robots" is in its identity, while its own confirmation requires
+    # the `.bak` file. Scoped to drafts that claim NO body format: a draft that
+    # names its body format (broad-wp-config-backup-served) is judged on the
+    # document it serves, wherever the path moved to in the RENAMED fixture.
+    if not getattr(playbook, 'body_formats', None):
+        extensions = set(re.findall(r'\.(bak|old|orig|save|swp)\b', rule_text))
+        if extensions and re.search(r'\bserved?\b', rule_text):
+            path = str(observed.get('path') or '').lower()
+            if not any(path.endswith('.' + ext) for ext in extensions):
+                return True
+    return False
+
+
+# ---- "a token is missing" is contradicted by seeing the token --------------
+#
+# Measured 2026-10-28 on DVWA at `high` and `impossible`: the csrf draft fired
+# on a form that carries `<input type="hidden" name="user_token">`. The draft
+# describes an endpoint with NO anti-CSRF token, and the capture showed one —
+# so the suggestion was a false positive at both levels. The draft's own
+# `verification.false_positive` already said so ("or requires a per-session
+# token"); nothing machine-readable enforced it.
+#
+# The rule is deliberately two-sided and narrow:
+#   * it only applies to drafts that are ABOUT csrf AND say the token is
+#     missing/absent, and that do NOT describe an invalid/bypass test — a
+#     draft testing "token not validated" needs the token to be present, so
+#     suppressing it would remove a real class;
+#   * it only fires when a token field is actually visible in the captured
+#     form, by a common name or as a hidden field whose name names a token.
+_CSRF_SUBJECT_RE = re.compile(r"\bcsrf\b|cross[- ]site request", re.I)
+_CSRF_ABSENT_RE = re.compile(r"\b(?:missing|absent|no|without|none)\b", re.I)
+_CSRF_NOT_ABSENT_RE = re.compile(
+    r"\b(?:invalid|unvalidated|not\s+validated|bypass|forged|replayed?|"
+    r"rotation|fixation)\b", re.I)
+# A WebSocket handshake carries no form field, so a token seen in a FORM says
+# nothing about it. `opencode2-websocket-cswsh` says "no CSRF token" in its own
+# trigger and was caught by the first version of this rule — the exclusion is
+# what keeps the rule about forms.
+_CSRF_NOT_FORM_RE = re.compile(r"websocket|web socket|\bupgrade\b|handshake|\b101\b",
+                               re.I)
+# Names that mean "this field is the anti-CSRF token" on their own.
+_CSRF_FIELD_NAMES = frozenset({
+    "csrf_token", "csrftoken", "csrf", "_csrf", "_token", "csrf-token",
+    "authenticity_token", "user_token", "xsrf-token", "xsrf_token",
+    "csrfmiddlewaretoken", "__requestverificationtoken",
+    "requestverificationtoken", "_wpnonce",
+})
+# A HIDDEN field whose name merely mentions a token/nonce is also a token: a
+# visible `token` input is ambiguous, a hidden one is what frameworks emit.
+_CSRF_HIDDEN_NAME_RE = re.compile(r"csrf|xsrf|token|nonce|verif", re.I)
+
+
+def _describes_missing_token(playbook: Playbook) -> bool:
+    """The draft claims a state change commits with NO anti-CSRF token."""
+    text = " ".join([str(playbook.id).replace("-", " "), str(playbook.id),
+                     str(playbook.trigger.indicator or ""),
+                     str(playbook.trigger.context or "")])
+    if not _CSRF_SUBJECT_RE.search(text):
+        return False
+    if _CSRF_NOT_FORM_RE.search(text):
+        return False
+    if _CSRF_NOT_ABSENT_RE.search(text):
+        return False
+    return bool(_CSRF_ABSENT_RE.search(text))
+
+
+def _csrf_token_fields(evidence: dict) -> set[str]:
+    """Names of anti-CSRF token fields visible in the captured form.
+
+    Only NAMES and input types are available: field values are never stored,
+    so "a hidden field with a high-entropy value" cannot be tested here. The
+    hidden-type test is the honest substitute — it is what the evidence
+    actually carries.
+    """
+    found: set[str] = set()
+    for token in evidence or ():
+        if not token.startswith("form-param:"):
+            continue
+        name = token[len("form-param:"):]
+        hidden = name.endswith("[hidden]")
+        base = name.split("[", 1)[0].strip().lower()
+        if not base:
+            continue
+        if base in _CSRF_FIELD_NAMES:
+            found.add(base)
+        elif hidden and _CSRF_HIDDEN_NAME_RE.search(base):
+            found.add(base)
+    return found
+
+
+def _has_input_evidence(evidence: dict) -> bool:
+    """The capture shows the endpoint actually accepts input.
+
+    A draft about a "state-changing endpoint" needs a request that carries
+    something. Measured on DVWA at `impossible`: `/vulnerabilities/csrf/
+    test_credentials.php` was suggested at 0.377 with NO form and NO POST
+    action captured — the only thing carrying it was the word "csrf" in its
+    own path. There is no request to replay, so the draft's premise is
+    unproven, and the suggestion is a false positive regardless of tokens.
+
+    Cost, stated plainly: a CSRF-vulnerable JSON endpoint with no HTML form
+    is suppressed too. That is the price of not firing on route names, and
+    the alternative (firing on the name) is the worse error.
+    """
+    return any(token.startswith("form-param:") for token in (evidence or ()))
+
+
+def _csrf_contradicted(playbook: Playbook, evidence: dict | None) -> bool:
+    """True when the draft says "no token" and the evidence denies it.
+
+    Two ways the premise breaks, both first-hand:
+
+      * the form carries an anti-CSRF token field (the draft says there is
+        none);
+      * the capture carries no form input at all, so "state-changing request
+        with no token" describes something never observed.
+    """
+    if not evidence:
+        return False
+    if not _describes_missing_token(playbook):
+        return False
+    if _csrf_token_fields(evidence):
+        return True
+    return not _has_input_evidence(evidence)
+
+
 def _score_with(playbook: Playbook, kind: str, tech,
                 ind_kws: list[str], ctx_kws: list[str],
                 main_tokens: set[str], json_tokens: set[str],
                 model: dict | None = None,
                 evidence: dict[str, float] | None = None,
                 evidence_fields: dict[str, set[str]] | None = None,
-                identity_tokens: set[str] | None = None
+                identity_tokens: set[str] | None = None,
+                observed: dict | None = None
                 ) -> tuple[float, list[str]]:
     """Evidence score for one playbook x finding pair.
 
@@ -1396,8 +2832,24 @@ def _score_with(playbook: Playbook, kind: str, tech,
     pair must pass _tier_gate — >=1 Tier B hit, or >=2 distinct Tier A
     tokens in differing field sets — or the score is zeroed and nothing is
     suggested. See _tier_gate for the exact rule.
+
+    Strong-format floor (2026-10-25): when the playbook NAMES a format in
+    STRONG_BODY_FORMATS in its identity (id or trigger) and the finding
+    actually carries that `body:<id>` token, the pair's score is raised to
+    SUGGEST_THRESHOLD. A complete, specific document fingerprint is
+    sufficient evidence on its own; the route name is not required. The
+    identity requirement is what keeps a format mentioned only in a step
+    (`nginx-alias-off-by-slash` says "autoindex") from firing on every
+    directory listing. This is deliberately narrow: weak formats
+    (solr-admin, tomcat-manager, grafana-dashboard, jenkins-script) get no
+    floor, and no non-body signal (status-only, one common JSON key, one
+    generic header) is affected — those still need the normal combination.
     """
     if _suppressed_tok(playbook, kind, tech, main_tokens):
+        return 0.0, []
+    if _contradicted_by_capture(playbook, observed or {}):
+        return 0.0, []
+    if _csrf_contradicted(playbook, evidence):
         return 0.0, []
 
     if model is None or evidence is None:
@@ -1462,12 +2914,45 @@ def _score_with(playbook: Playbook, kind: str, tech,
         tier_hits.append((token, cls, evidence_fields.get(token, set())))
     if not _tier_gate(tier_hits):
         return 0.0, []
+
+    # An explicit `body_formats` claim is the mechanism, not decoration. If the
+    # draft names the document it detects, a route word alone must not fire it:
+    # `r3-docker-config-exposure` on /docs/graphics/docker/overview.png and
+    # `r3-k8s-node-list-exposure` on a URL containing "node" measuring 0.44 and
+    # 0.43 are the measured failures. True positives are unaffected because
+    # every one of these drafts carries its format; a capture that could not
+    # read the body is an honest miss, not a guess.
+    if playbook.body_formats_required:
+        declared = set(playbook.body_formats)
+        if not any(cls == "body" and token.partition(":")[2] in declared
+                   for _, token, cls, _ in matched):
+            return 0.0, []
+    claimed = model.get("trigger_formats", {}).get(playbook.id, set())
+    strong_format = any(
+        cls == "body"
+        and token.partition(":")[2] in STRONG_BODY_FORMATS
+        and token.partition(":")[2] in claimed
+        for _, token, cls, _ in matched)
+    strong_form = any(cls == "form" and token in STRONG_FORM_TOKENS
+                      for _, token, cls, _ in matched)
     matched.sort(key=lambda item: -item[0])
     out = []
     for _, token, cls, label in matched:
         tier = "Tier B" if cls in TIER_B_CLASSES else "Tier A"
         out.append(f"{label} [{tier}]")
-    return 1.0 - keep, out
+    score = 1.0 - keep
+    if strong_format:
+        # A complete format fingerprint proves the exposure even when the
+        # route name shares nothing with the write-up (the lookalike lab's
+        # /leak/phpinfo-page.php case: body:phpinfo alone scored 0.20 in the
+        # full library, below the 0.35 admission line, and was silently lost).
+        score = max(score, SUGGEST_THRESHOLD)
+    if strong_form:
+        # A sink-named form field (or a file input) is the mechanism itself;
+        # the route name and a second prose token are not required. Generic
+        # fields (id/q/name) never take this floor.
+        score = max(score, SUGGEST_THRESHOLD)
+    return score, out
 def _load_one(path: Path) -> tuple[Playbook | None, str | None]:
     """Returns (playbook, None) on success or (None, error message)."""
     try:
@@ -1581,6 +3066,32 @@ def _password_reset_path(finding: dict, raw: dict) -> bool:
         words & {"password", "passwd", "forgot", "reset"})
 
 
+# Field names a real reset form submits. A docs page that QUOTES the form
+# (escaped inside a <pre> block) yields no parsed form at all, so this stays
+# False for the copy and True only for the page that serves the form.
+_RESET_FORM_FIELDS = frozenset({
+    "email", "e-mail", "username", "user", "login", "account",
+    "password", "new_password", "new-password", "passwd",
+})
+
+
+def _served_reset_form(finding: dict) -> bool:
+    """True when the captured response IS a reset form, not prose about one."""
+    block = _raw_obj(finding).get("response")
+    if not isinstance(block, dict):
+        return False
+    for side in ("anon", "auth"):
+        entry = block.get(side)
+        if not isinstance(entry, dict):
+            continue
+        for form in entry.get("forms") or ():
+            for field in form.get("fields") or ():
+                name = str(field.get("name") or "").strip().lower()
+                if name in _RESET_FORM_FIELDS:
+                    return True
+    return False
+
+
 def _fuzz_anomaly(raw: dict) -> str | None:
     """One measurable response anomaly, or None. No timing data exists in the
     fuzz pipeline, so this deliberately checks only stored signals."""
@@ -1628,8 +3139,126 @@ def signal_override(playbook_id: str, finding: dict) -> str | None:
         return None
     if (_PASSWORD_RESET_PLAYBOOK_RE.search(playbook_id or "")
             and _password_reset_path(finding, raw)):
-        return "password-reset-endpoint"
+        # A documentation route that merely NAMES the class (/guide/password-
+        # reset-user-enumeration) is not a reset endpoint. The override admits
+        # a suggestion with score 0 on purpose, so it is the one rule that can
+        # suggest from the route alone; the doc-copy guard is the bound that
+        # keeps a reference page out. Measured: 6 suggestions on 3 decoy pages
+        # removed, 0 real detections lost across 47 stored scans.
+        #
+        # The bound used to read the route alone, which lost a REAL reset form
+        # served on /docs/password-reset (measured 2026-10-28: 0 suggestions).
+        # A route that reads as documentation but actually answers with a form
+        # is an endpoint; the observation, not the path word, decides.
+        route = str(finding.get("endpoint_path")
+                    or finding.get("value") or "")
+        if not _doc_copy_route(route) or _served_reset_form(finding):
+            return "password-reset-endpoint"
     return None
+
+
+# --- Optional gray-zone reviewer (2026-10-28) ----------------------------
+# The documentation-copy guard is structural. Two shapes stay ambiguous: the
+# real artifact on a documentation-looking route, and a page that serves a
+# complete sample. When the operator enables the Anthropic reviewer
+# (app/llm_verdict.py), the matcher asks it about THOSE formats only and
+# records the answer beside the tier evidence. The deterministic guard's own
+# decision remains the default: an unreachable API, a malformed answer or a
+# verdict below the confidence floor leaves the format suppressed exactly as
+# before. Calls are capped per scan so one match_all cannot stall a scan.
+LLM_GRAY_ZONE_MIN_CONFIDENCE = 0.7
+LLM_REVIEW_CALL_CAP = 25
+
+
+def _gray_zone_metas(finding: dict) -> list[dict]:
+    """Value-free facts for every format the copy guards refused on this route."""
+    block = _raw_obj(finding).get("response")
+    if not isinstance(block, dict):
+        return []
+    route = str(finding.get("endpoint_path") or finding.get("value") or "")
+    live_form = _served_reset_form(finding)
+    out: list[dict] = []
+    for side in ("anon", "auth"):
+        entry = block.get(side)
+        if not isinstance(entry, dict):
+            continue
+        media = str(entry.get("content_type") or "").split(";")[0].strip().lower()
+        if media in ("text/html", "application/xhtml+xml"):
+            # An HTML page is a copy by definition for these formats; that
+            # half of the guard is not ambiguous, so it is never reviewed.
+            continue
+        final_url = str(entry.get("final_url") or "")
+        path = urllib.parse.urlsplit(final_url).path if final_url else route
+        stats = entry.get("body_stats")
+        quoted = entry.get("quoted_formats") or ()
+        for name in entry.get("formats") or ():
+            name = str(name)
+            if name in quoted:
+                # A marker that only occurs inside a quoted block is a
+                # quotation, not the ambiguous shape: never review it.
+                continue
+            if _format_evidence_allowed(name, media, entry.get("headers"),
+                                        path, body_stats=stats,
+                                        json_keys=entry.get("json_keys"),
+                                        quoted=quoted):
+                continue
+            meta = {
+                "format": name, "media": media, "route": path,
+                "doc_route": _doc_copy_route(path),
+                "length": entry.get("length"),
+                "live_form": live_form,
+            }
+            for key in ("lines", "colon_records", "ini_sections", "spec_paths"):
+                value = _body_stat(stats, key)
+                if value is not None:
+                    meta[key] = value
+            keys = entry.get("json_keys") or []
+            if keys:
+                meta["json_root_keys"] = [str(key) for key in keys][:12]
+            if not any(item["format"] == name for item in out):
+                out.append(meta)
+    return out
+
+
+def _apply_llm_reviews(findings: list[dict], reviewer) -> list[dict]:
+    """Annotate findings with formats the reviewer cleared; never drop evidence.
+
+    The annotation only ever WIDENS the set of formats the copy guard allows,
+    and only for a confident `real_response` verdict. Everything else keeps
+    the deterministic decision, and every call is written to the reviewer's
+    audit log with the effect it had.
+    """
+    reviewed: list[dict] = []
+    calls = 0
+    for finding in findings:
+        metas = _gray_zone_metas(finding)
+        if not metas:
+            reviewed.append(finding)
+            continue
+        allow: set[str] = set()
+        for meta in metas:
+            if calls >= LLM_REVIEW_CALL_CAP:
+                reviewer.log(meta, None, "skipped-call-cap", finding.get("id"))
+                continue
+            verdict = reviewer.review(meta)
+            if verdict is not None and not verdict.cached and not verdict.error:
+                calls += 1
+            cleared = bool(
+                verdict is not None and not verdict.error
+                and verdict.label == "real_response"
+                and verdict.confidence >= LLM_GRAY_ZONE_MIN_CONFIDENCE)
+            if cleared:
+                allow.add(meta["format"])
+            reviewer.log(meta, verdict,
+                         "format-evidence-restored" if cleared
+                         else "kept-suppressed", finding.get("id"))
+        if allow:
+            copy = dict(finding)
+            copy["llm_format_allow"] = sorted(allow)
+            reviewed.append(copy)
+        else:
+            reviewed.append(finding)
+    return reviewed
 
 
 def match_all(
@@ -1638,6 +3267,7 @@ def match_all(
     stats: dict[tuple[str, str], dict] | None = None,
     boosts: dict[str, tuple[float, str]] | None = None,
     forced: set[tuple[str, str]] | None = None,
+    llm_reviewer=None,
 ) -> list[Suggestion]:
     """Match with optional per-host tech (applies_to) and priors (16.2).
 
@@ -1660,6 +3290,13 @@ def match_all(
     tokens); A-31: offline.miners keyword dicts stay OUT of matching by
     design — kind/value/endpoint_path/category (plus raw_json at 0.25).
     """
+    if llm_reviewer is None:
+        # from_env() returns None unless UDJAT_LLM_REVIEW=1 and a key exist, so
+        # the default path stays fully deterministic and offline.
+        from app import llm_verdict
+        llm_reviewer = llm_verdict.from_env()
+    if llm_reviewer is not None and findings:
+        findings = _apply_llm_reviews(list(findings), llm_reviewer)
     pbkws: list[tuple] = []
     for pb in playbooks:
         ind_kws = keywords_of(pb.trigger.indicator)
@@ -1684,12 +3321,18 @@ def match_all(
     fields_list: list[dict[str, set[str]]] = [
         {} if _leading_kind(f) else _finding_evidence_fields(f)
         for f in findings]
+    # Isolation rule (2026-10-30): the population df is built from DETERMINISTIC
+    # evidence only. A format the LLM reviewer restored is evidence for its own
+    # finding, but it must not enter the corpus statistics: measured on the
+    # gray-zone lab, admitting one YAML paste moved an unrelated suggestion
+    # (swagger-ui-exposed 0.3973 -> gone) merely by raising that token's df.
+    population_evidence = _population_evidence(findings, evidence_list)
     fdf: dict[str, int] = {}
-    for ev in evidence_list:
+    for ev in population_evidence:
         for tok in ev or ():
             fdf[tok] = fdf.get(tok, 0) + 1
     model["finding_df"] = fdf
-    model["finding_n"] = sum(1 for ev in evidence_list if ev is not None)
+    model["finding_n"] = sum(1 for ev in population_evidence if ev is not None)
     scored_all: list[tuple[int, float, Suggestion, Playbook]] = []
     for i, f in enumerate(findings):
         host = str(f.get("hostname", "")).lower()
@@ -1715,7 +3358,8 @@ def match_all(
                                          main_tokens, json_tokens,
                                          model=model, evidence=evidence,
                                          evidence_fields=ev_fields,
-                                         identity_tokens=_tech_identity_tokens(f))
+                                         identity_tokens=_tech_identity_tokens(f),
+                                         observed=observed_http_facts(f))
             if score < SUGGEST_THRESHOLD and not force and not override:
                 continue
             prior, prior_note = _prior_for(stats, pb.id, kind, tech, service_id)
@@ -1859,6 +3503,13 @@ def _suggestion_endpoint_key(finding: dict) -> tuple[str, str, str, str]:
     host = str(raw.get("host") or finding.get("hostname") or "").lower()
     path = str(raw.get("path") or finding.get("endpoint_path") or "")
     path = path.split("?", 1)[0].lower()
+    # `/blog` and `/blog/` are one endpoint on every server that redirects
+    # between them, and the crawl discovers both (measured on ginandjuice.shop
+    # 2026-10-28: attempt 4 queued the same sqlmap probe twice, once per
+    # variant). Fold the trailing slash here so the dedup below sees one slot;
+    # the displayed path still comes from the finding itself.
+    if len(path) > 1:
+        path = path.rstrip("/") or "/"
     param = str(raw.get("param") or "").strip().lower()
     scheme = str(raw.get("scheme") or "").lower()
     return (scheme, host, path, param)

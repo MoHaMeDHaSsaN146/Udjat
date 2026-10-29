@@ -38,6 +38,13 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--session", default=None, metavar="NAME",
                    help="saved operator session (Sessions page) for authenticated "
                         "crawl coverage; default: anonymous, same as before")
+    p.add_argument("--backfill-captures", action="store_true",
+                   help="capture existing endpoints that have no response evidence yet "
+                        "(draft-token routes first), then exit; needs --project")
+    p.add_argument("--chains", action="store_true",
+                   help="correlate this project's current findings into exploit "
+                        "chains (read-only: chains never execute anything); "
+                        "needs --project")
     p.add_argument("--dry-run", action="store_true",
                    help="preview scope, tier plan, binaries and ETA — runs nothing, writes nothing")
     p.add_argument("--nuclei-dast", dest="nuclei_dast", action=argparse.BooleanOptionalAction,
@@ -147,6 +154,42 @@ def main(argv: list[str] | None = None) -> int:
         print(f"playbooks: {len(pbs)} valid")
         for pb in pbs:
             print(f"  - {pb.id} [{pb.category}/{pb.severity}] auto_try={pb.auto_try}")
+        return 0
+    if args.chains:
+        if not args.project:
+            print("--chains needs --project", file=sys.stderr)
+            return 2
+        from app import chains as chains_module
+        from app import playbook_engine
+        from app.scheduler import resolve_project
+
+        project = resolve_project(args.project)
+        findings = chains_module.current_findings(project.db_path)
+        scores = {(s.finding_id, s.playbook_id): s.score for s in
+                  playbook_engine.match_all(
+                      playbook_engine.load_playbooks(), findings)}
+        matches = chains_module.match_and_record(
+            project, findings=findings, scores=scores)
+        if not matches:
+            print(f"[i] no chains in {len(findings)} current finding(s); "
+                  "a chain needs a disclosure AND the host it names")
+            return 0
+        print(f"[+] {len(matches)} chain(s) from {len(findings)} current finding(s):")
+        for match in matches:
+            for line in match.render():
+                print(line)
+        print("    [i] correlation only — approve each step in the review queue.")
+        return 0
+    if args.backfill_captures:
+        if not args.project:
+            print("--backfill-captures needs --project", file=sys.stderr)
+            return 2
+        from app import endpoint_capture
+        from app.scheduler import resolve_project
+
+        project = resolve_project(args.project)
+        stats = endpoint_capture.backfill(project, session_name=args.session)
+        print(f"[+] capture backfill: {stats}")
         return 0
     if args.resume is not None:
         if not args.project:

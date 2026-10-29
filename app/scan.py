@@ -20,14 +20,18 @@ import concurrent.futures
 import inspect
 import json
 import logging
+import os
 import re
 import sqlite3
+import urllib.error
 import urllib.parse
+import urllib.request
+from contextlib import nullcontext
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Callable, Optional
 
-from app import crawl_modes, db, inputs, scope
+from app import crawl_modes, db, inputs, scope, sessions
 from app.inputs import GENERIC_FORM_NAMES, STRONG_FORM_PARAMS
 from app.collectors import (
     broken_links_check,
@@ -659,6 +663,49 @@ def _bridge_cors_and_hygiene(project, scan_id: int, playbook_engine) -> int:
     return n
 
 
+def _bridge_header_override(project, scan_id: int, playbook_engine) -> int:
+    """Evidence-gated route-override suggestion (one host, 4 GETs max).
+
+    The class check runs at suggestion time and only a *confirmed* flip
+    becomes a match, so the queue never carries a blind "maybe this proxy
+    trusts X-Original-URL" row. Nothing here names a protected path: the
+    probe only asks whether a path the server hard-404s starts answering
+    2xx when a client-supplied override names /. A soft 404 is skipped.
+    """
+    from app import checks as checks_module
+    try:
+        rows = db.query_findings(project.db_path, kind="live_host",
+                                 scan_id=scan_id, limit=100)
+    except (OSError, ValueError):
+        return 0
+    n = 0
+    for row in rows:
+        hostname = row.get("hostname", "")
+        if not hostname:
+            continue
+        if playbook_engine._deduped(project, hostname,
+                                    "header-route-override",
+                                    row.get("service_id")):
+            continue
+        try:
+            verdict, summary, evidence, _, _ = checks_module.route_override_probe(
+                project, hostname)
+        except (OSError, ValueError, TimeoutError) as exc:
+            log.debug("route-override probe skipped for %s: %s", hostname, exc)
+            continue
+        if verdict != "confirmed":
+            continue
+        try:
+            db.add_match(project.db_path, row["id"], "header-route-override",
+                         status="suggested",
+                         result=f"[scan {scan_id}] route override: {summary} "
+                                f"[{evidence}]")
+            n += 1
+        except (OSError, ValueError) as exc:
+            log.error("route-override bridge failed for %s: %s", hostname, exc)
+    return n
+
+
 def _bridge_upload_paths(project, scan_id: int, playbook_engine) -> int:
     """A-22: endpoint findings whose path looks like an upload surface get
     one file-upload-probe suggestion per host (suggestion-stage only)."""
@@ -944,6 +991,112 @@ def _login_forms(row: dict) -> list[dict]:
     return out
 
 
+# A parameter that answers a quote with a hard 4xx has already told us what it
+# is: the application parsed the value and refused it before it could reach a
+# query. Queueing an injection probe there is a suggestion the tool cannot
+# support — the check would spend its approval on a body it already knows is
+# rejected. Measured on ginandjuice.shop 2026-10-28: `/catalog/product?productId`
+# and `/blog/post?postId` answer `1'` with 400 (a 20-byte "Invalid ... ID"
+# page) and the type-driven bridge queued sqlmap on both anyway; DVWA's `id`
+# answers 200 with a SQL error at every level, so the gate cannot hide a real
+# injection there.
+_QUOTE_REJECT_STATUSES = frozenset({400, 422})
+# A quote that makes the query blow up is the cheapest genuine injection signal
+# a scanner can get without mutating anything. Measured on ginandjuice.shop
+# 2026-10-28: `/catalog?category=Accessories'` answers 500 while the same
+# parameter with a valid category answers 200 — the declared SQL injection on
+# that route, which the type-driven bridge never queued because `category` is a
+# <select>, not a text field.
+_SQL_ERROR_RE = re.compile(
+    r"SQL syntax|mysqli?_|SQLSTATE|ORA-\d{4,}|PostgreSQL.{0,40}ERROR|"
+    r"unclosed quotation|SQL error|sqlite3?\.|syntax error at or near", re.I)
+_QUOTE_SIGNAL_CAP = 24
+# Unquoted baseline bodies, keyed by (origin, route). Only used to veto a
+# text-only quote signal whose marker is already on the clean page.
+_quote_baselines: dict[tuple[str, str], str] = {}
+
+
+def _quote_probe(project, row: dict, param: str,
+                 seed: str = "udjat") -> tuple[int | None, str]:
+    """One read-only GET with a quote appended; returns (status, body)."""
+    action = str(row.get("origin") or "") + str(row.get("path") or "/")
+    parts = urllib.parse.urlsplit(urllib.parse.urldefrag(action)[0])
+    if not parts.scheme or not parts.netloc:
+        return None, ""
+    query = [(k, v) for k, v in urllib.parse.parse_qsl(
+        parts.query, keep_blank_values=True)
+        if k.lower() != param.lower()]
+    query.append((param, seed + "'"))
+    probe = urllib.parse.urlunsplit((
+        parts.scheme, parts.netloc, parts.path,
+        urllib.parse.urlencode(query), ""))
+    from app import checks as checks_module
+    from app import runtime
+    ctx = nullcontext() if runtime.current.get() else runtime.run_context(
+        project)
+    try:
+        with ctx:
+            # checks._http returns the status for error responses too; the old
+            # crawler call returned (None, body) on success, so the ONLY thing
+            # that could ever confirm a quote signal was the body text. On
+            # DVWA that queued sqlmap for `doc` on /instructions.php — a page
+            # that merely talks about SQL — with "HTTP None" as its evidence
+            # (measured 2026-10-29). Status must be real.
+            status, _, body = checks_module._http("GET", probe,
+                                                  follow_redirects=False)
+            return status, body
+    except (OSError, ValueError, TimeoutError):
+        return None, ""
+
+
+def _quote_rejects_param(project, candidate: dict, row: dict) -> int | None:
+    """One read-only GET with a quote appended to this parameter.
+
+    Returns the 4xx status when the application rejected the value outright,
+    else None. Fail-open by design: an unreachable host or a refused request is
+    not negative evidence, so the candidate keeps the behaviour it had before
+    this gate existed. Only GET-shaped candidates are probed — a POST form's
+    body is the check's job behind its own approval, never the bridge's.
+    """
+    if os.environ.get("UDJAT_BRIDGE_QUOTE_PROBE", "1") == "0":
+        return None
+    if str(candidate.get("method") or "get").lower() != "get":
+        return None
+    if candidate.get("post_fields"):
+        return None
+    param = str(candidate.get("name") or "")
+    if not param:
+        return None
+    action = str(candidate.get("action") or "")
+    path = str(candidate.get("action_path") or row.get("path") or "/")
+    if not action:
+        action = str(row.get("origin") or "") + path
+    parts = urllib.parse.urlsplit(urllib.parse.urldefrag(action)[0])
+    if not parts.scheme or not parts.netloc:
+        return None
+    seed = "1" if str(candidate.get("type") or "").lower() in (
+        "query", "number", "integer") else "udjat"
+    query = [(k, v) for k, v in urllib.parse.parse_qsl(
+        parts.query, keep_blank_values=True)
+        if k.lower() != param.lower()]
+    query.append((param, seed + "'"))
+    probe = urllib.parse.urlunsplit((
+        parts.scheme, parts.netloc, parts.path,
+        urllib.parse.urlencode(query), ""))
+    from app import runtime
+    ctx = nullcontext() if runtime.current.get() else runtime.run_context(
+        project)
+    try:
+        with ctx:
+            crawler._fetch_text(probe)
+    except urllib.error.HTTPError as exc:
+        return exc.code if exc.code in _QUOTE_REJECT_STATUSES else None
+    except (OSError, ValueError, TimeoutError):
+        # Scope refusal, transport failure, malformed URL: inconclusive.
+        return None
+    return None
+
+
 def _bridge_form_inputs(project, scan_id: int, playbook_engine) -> int:
     """Queue behavioural probes for observed forms/params (suggestion only).
 
@@ -953,10 +1106,15 @@ def _bridge_form_inputs(project, scan_id: int, playbook_engine) -> int:
     """
     try:
         rows = db.list_endpoint_inventory(project.db_path, scan_id)
-    except (OSError, ValueError) as exc:
+    except (OSError, ValueError, sqlite3.Error) as exc:
+        # sqlite3.Error: a project DB from before the crawl-mode tables existed
+        # raises "no such table: crawl_mode_diffs" here. Suggestion stage is
+        # best-effort, so a degraded DB skips the bridge instead of failing the
+        # scan (measured 2026-10-27 on indep-vulnweb and multi-vuln-pilot).
         log.warning("form/param bridge inventory failed: %s", exc)
         return 0
     n = 0
+    quote_probes = 0
     # One bridge suggestion per host+playbook: the same /instructions.php row
     # exists once per resolved service, and four identical lfi suggestions are
     # noise, not four findings.
@@ -979,14 +1137,38 @@ def _bridge_form_inputs(project, scan_id: int, playbook_engine) -> int:
             if playbook_id is None:
                 continue
             route = row.get("path") or "/"
-            if (hostname, route, playbook_id) in queued:
+            # `/blog` and `/blog/` are the same endpoint; the crawl discovers
+            # both and discovery can attach the same param to each. Without
+            # folding them the bridge queued the identical sqlmap probe twice
+            # (measured on ginandjuice.shop 2026-10-28: attempt 4 recorded two
+            # rows for /blog?search, findings 195 and 196). Fold the KEY only —
+            # the finding keeps the real path for display.
+            route_key = route.rstrip("/") or "/"
+            if (hostname, route_key, playbook_id) in queued:
                 continue
+            # Negative control before an injection suggestion: a value the app
+            # already refuses cannot be the parameter we claimed reaches a
+            # query. Runs once per (host, route, playbook) because the queued
+            # check above has already collapsed duplicates.
+            if playbook_id == "sqlmap-injection-probe":
+                rejected = _quote_rejects_param(project, candidate, row)
+                if rejected:
+                    # Mark the slot as answered before skipping. The inventory
+                    # carries the same route once per resolved service, so
+                    # without this the gate re-probed /blog/post 12 times and
+                    # /catalog/product 36 times on ginandjuice.shop (measured
+                    # 2026-10-28, 48 requests for two answers).
+                    queued.add((hostname, route_key, playbook_id))
+                    log.info("form/param bridge: %s on %s answers a quote with "
+                             "%d; not queueing an injection probe",
+                             candidate["name"], route, rejected)
+                    continue
             if playbook_id == "file-upload-probe" and playbook_id in existing:
                 continue
             if playbook_engine._deduped(project, hostname, playbook_id,
                                         service_id):
                 continue
-            queued.add((hostname, route, playbook_id))
+            queued.add((hostname, route_key, playbook_id))
             action = candidate["action"] or (row.get("origin", "") +
                                               (row.get("path") or "/"))
             # A form action of "#" addresses this page; the fragment is never
@@ -1025,6 +1207,67 @@ def _bridge_form_inputs(project, scan_id: int, playbook_engine) -> int:
                           endpoint_id, param, exc)
             if n >= _MAX_INPUT_SUGGESTIONS:
                 break
+        # Injection evidence the TYPE bridge cannot see: a <select> or a plain
+        # query parameter is not mapped to sqlmap, but a quote that errors the
+        # query says the value reaches the database in an unsafe way. This is
+        # the positive half of the quote gate above: the gate removes a probe
+        # the app disproves (400), this one adds a probe the app confirms
+        # (5xx / SQL error text).
+        route = row.get("path") or "/"
+        route_key = route.rstrip("/") or "/"
+        for param_entry in row.get("params") or ():
+            if n >= _MAX_INPUT_SUGGESTIONS or quote_probes >= _QUOTE_SIGNAL_CAP:
+                break
+            name = str((param_entry or {}).get("name") or "").strip()
+            if not name:
+                continue
+            key = (hostname, route_key, "sqlmap-injection-probe")
+            if key in queued or "sqlmap-injection-probe" in existing:
+                continue
+            if playbook_engine._deduped(project, hostname,
+                                        "sqlmap-injection-probe", service_id):
+                continue
+            quote_probes += 1
+            status, body = _quote_probe(project, row, name)
+            text_hit = bool(_SQL_ERROR_RE.search(body or ""))
+            hard_hit = bool(status and status >= 500)
+            if text_hit and not hard_hit:
+                # Text-only evidence needs a control: a page that already
+                # carries the same marker WITHOUT the quote is describing SQL,
+                # not failing on it. One extra GET, only on a text hit.
+                from app import runtime
+                key = (str(row.get("origin") or ""), str(route))
+                if key not in _quote_baselines:
+                    try:
+                        with (nullcontext() if runtime.current.get()
+                              else runtime.run_context(project)):
+                            _quote_baselines[key] = crawler._fetch_text(
+                                key[0] + route)
+                    except (OSError, ValueError, TimeoutError):
+                        _quote_baselines[key] = ""
+                if _SQL_ERROR_RE.search(_quote_baselines[key]):
+                    text_hit = False
+            if not (hard_hit or text_hit):
+                continue
+            raw = {"host": hostname, "path": route, "param": name,
+                   "url": (row.get("origin") or "") + route,
+                   "source": "quote_signal", "endpoint_id": endpoint_id}
+            try:
+                signal_finding = db.add_finding(
+                    project.db_path, scan_id, row["host_id"], endpoint_id,
+                    "INFO", "discovered_param",
+                    f"{hostname}{route} ? {name}", json.dumps(raw),
+                    service_id)
+                db.add_match(
+                    project.db_path, signal_finding,
+                    "sqlmap-injection-probe", status="suggested",
+                    result=(f"[scan {scan_id}] quote signal: {name} on "
+                            f"{route} -> HTTP {status}"))
+                queued.add(key)
+                n += 1
+            except (OSError, ValueError) as exc:
+                log.error("quote-signal bridge failed for %s/%s: %s",
+                          endpoint_id, name, exc)
         # Login surfaces are a FORM-level question, not a field-level one: the
         # probe fills both credential slots, so it is queued once per form and
         # the parameter it is recorded against is the identity slot.
@@ -1074,6 +1317,806 @@ def _bridge_form_inputs(project, scan_id: int, playbook_engine) -> int:
                 log.error("form/param bridge failed for login form %s: %s",
                           endpoint_id, exc)
     log.info("form/param bridge: %d suggestion(s)", n)
+    return n
+
+
+# A cookie NAME that identifies a session. Broad on purpose: PHPSESSID,
+# JSESSIONID, ASP.NET_SessionId, connect.sid, session, sid.
+SESSION_COOKIE_RE = re.compile(
+    r"sess|^sid$|_sid|sid$|jsession|aspsession|asp\.net", re.I)
+CSRF_PLAYBOOK = "csrf-detection-methodology-state-changing-endpoint-with-no-a"
+WEAK_SESSION_PLAYBOOK = "weak-session-id-probe"
+# Active session-identifier sampling is OPT-IN and off by default. Six POSTs
+# per candidate is state-changing traffic on someone else's server, and the
+# playbook that describes this class already declares
+# `requires_second_confirmation: true`. A scan must never do it silently.
+WEAK_ID_PROBE_ENV = "UDJAT_WEAK_ID_PROBE"
+WEAK_ID_MAX_CANDIDATES = 3
+
+
+def _weak_id_probe_enabled() -> bool:
+    return os.environ.get(WEAK_ID_PROBE_ENV, "").strip().lower() in {
+        "1", "true", "yes", "on"}
+
+
+def _session_cookie_header(project, host: str) -> str:
+    """The saved session's Cookie header for this host, or "".
+
+    Only a session bound to this exact host is used — `jar_for` refuses any
+    other host, so a probe can never borrow another host's credentials.
+    """
+    try:
+        saved = sessions.list_sessions(project)
+    except (OSError, ValueError) as exc:
+        log.warning("weak-id probe: session list failed: %s", exc)
+        return ""
+    for entry in saved:
+        if str(entry.get("host") or "") != host:
+            continue
+        try:
+            return sessions.jar_for(project, entry["name"], host) or ""
+        except (OSError, ValueError, KeyError) as exc:
+            log.warning("weak-id probe: session %s unusable: %s",
+                        entry.get("name"), exc)
+    return ""
+
+
+def _rotated_cookie_name(project, url: str, cookie_header: str) -> str:
+    """Name of the cookie this action reissues, or "".
+
+    The probe cannot assume which cookie rotates: DVWA's generator sets
+    `dvwaSession` while the login page sets `PHPSESSID`, and a fixed guess
+    would sample the wrong identifier and report "inconclusive" for a target
+    that is in fact weak. One POST, compare names sent vs names returned.
+    """
+    from app import runtime
+    from app.checks import _http
+
+    sent = {part.split("=", 1)[0].strip().lower()
+            for part in (cookie_header or "").split(";") if "=" in part}
+
+    def probe():
+        code, headers, _body = _http(
+            "POST", url, headers={"Cookie": cookie_header} if cookie_header else {},
+            body=b"", follow_redirects=False)
+        raw = headers.get("set-cookie") or ""
+        name = str(raw).split(";", 1)[0].split("=", 1)[0].strip()
+        return code, name
+
+    try:
+        # An out-of-scope action is a refusal, not a probe result: the same
+        # guard every other active check runs before its first request.
+        scope.check_or_raise(url, project.project_dir)
+        active = runtime.current.get()
+        if active:
+            code, name = probe()
+        else:
+            with runtime.run_context(project):
+                code, name = probe()
+    except (OSError, ValueError, TimeoutError, PermissionError) as exc:
+        log.info("weak-id probe: discovery POST failed on %s: %s", url, exc)
+        return ""
+    if not 200 <= code < 300 or not name:
+        return ""
+    return name if name.lower() not in sent else ""
+
+
+def _confirm_weak_session(project, url: str, cookie_name: str,
+                          cookie_header: str) -> tuple[bool, str]:
+    """(confirmed, one-line evidence) from the existing bounded probe.
+
+    Delegates to `check_weak_session` so a scan and an operator-triggered run
+    can never disagree about what "predictable" means. The probe recognises
+    three derivable schemes (an arithmetic counter, the server clock, and a
+    hash of a small counter) and returns the one it matched in `summary`; the
+    caller must quote that summary rather than assume which one it was.
+    Anything else — a random identifier, an unavailable baseline — is NOT a
+    pass.
+    """
+    from app import runtime
+    from app.detection_probes import check_weak_session
+
+    finding = {"hostname": urllib.parse.urlsplit(url).hostname or ""}
+    inputs = {"url": url, "cookie_name": cookie_name, "cookie": cookie_header}
+    try:
+        active = runtime.current.get()
+        if active:
+            outcome = check_weak_session(finding, inputs, project)
+        else:
+            with runtime.run_context(project):
+                outcome = check_weak_session(finding, inputs, project)
+    except (OSError, ValueError, TimeoutError, KeyError) as exc:
+        return False, f"probe error: {exc}"
+    return outcome.verdict == "confirmed", outcome.summary
+
+
+# --- authorization: a lower role receiving the privileged data -------------
+AUTHZ_PLAYBOOK = "authorization-matrix"
+AUTHZ_MAX_CANDIDATES = 8
+# A declared role that outranks another one. Only a role the OPERATOR declared
+# is used: the scan never guesses a hierarchy from a username.
+PRIVILEGED_ROLE_RE = re.compile(
+    r"admin|root|superuser|supervisor|owner|manager|operator", re.I)
+# A field name that identifies a person/account rather than describing a
+# product. Deliberately broad on the family, narrow on the shape.
+IDENTITY_KEY_RE = re.compile(
+    r"(?:^|_)(?:id|user|email|name|login|account|member|staff)(?:$|_)|"
+    r"(?:user|account|member|staff)_?id", re.I)
+# A server-side endpoint rather than a page. Pages are excluded because an
+# HTML page is not where a missing authorization check exposes data.
+ENDPOINT_EXT_RE = re.compile(r"\.[a-z0-9]{2,5}$", re.I)
+# A static asset can never be an identity collection. Without this, the
+# candidate list filled up with README.md / *.css / *.png and the cap was spent
+# before any endpoint a script actually calls (measured on dvwa14-p6-low:
+# 24 of 24 candidates were assets, the 2 real ones never got tried).
+STATIC_EXT = frozenset({
+    ".css", ".js", ".mjs", ".map", ".png", ".jpg", ".jpeg", ".gif", ".svg",
+    ".ico", ".webp", ".bmp", ".woff", ".woff2", ".ttf", ".eot", ".otf",
+    ".md", ".txt", ".pdf", ".yml", ".yaml", ".xml", ".csv", ".zip", ".gz",
+    ".tar", ".mp4", ".mp3", ".webm", ".html", ".htm",
+})
+
+
+def _identity_records(payload) -> int:
+    """How many identity-bearing records a JSON collection holds (0 = none).
+
+    "A list of users" means: two or more objects, a shared key set, and at
+    least one identity field in that shared set. A single object, a scalar, a
+    list of strings and an error envelope (`{"result": "fail"}`) all return 0
+    — the last one matters most, because that is exactly how DVWA answers a
+    denied request at `high`.
+    """
+    if not isinstance(payload, list) or len(payload) < 2:
+        return 0
+    records = [item for item in payload if isinstance(item, dict)]
+    if len(records) < 2:
+        return 0
+    shared = set(records[0])
+    for item in records[1:]:
+        shared &= set(item)
+    if not any(IDENTITY_KEY_RE.search(str(key)) for key in shared):
+        return 0
+    return len(records)
+
+
+def _role_sessions(project, host: str) -> tuple[dict, dict] | tuple[None, None]:
+    """(privileged, ordinary) saved sessions on this host, by declared role."""
+    try:
+        saved = sessions.list_sessions(project)
+    except (OSError, ValueError) as exc:
+        log.warning("authz bridge: session list failed: %s", exc)
+        return None, None
+    on_host = [s for s in saved if str(s.get("host") or "") == host]
+    privileged = next((s for s in on_host
+                       if PRIVILEGED_ROLE_RE.search(str(s.get("role") or ""))),
+                      None)
+    ordinary = next((s for s in on_host
+                     if privileged is not None
+                     and str(s.get("role") or "") != str(privileged["role"])),
+                    None)
+    if privileged is None or ordinary is None:
+        return None, None
+    return privileged, ordinary
+
+
+def _fetch_json(project, url: str, cookie: str) -> tuple[int, object]:
+    """(status, parsed JSON or None) for one session. Never raises."""
+    from app import runtime
+    from app.checks import _http
+
+    def call():
+        code, _headers, body = _http(
+            "GET", url, headers={"Cookie": cookie, "Accept": "application/json"}
+            if cookie else {"Accept": "application/json"},
+            follow_redirects=False)
+        try:
+            return code, json.loads(body)
+        except (ValueError, TypeError):
+            return code, None
+
+    try:
+        scope.check_or_raise(url, project.project_dir)
+        if runtime.current.get():
+            return call()
+        with runtime.run_context(project):
+            return call()
+    except (OSError, ValueError, TimeoutError, PermissionError) as exc:
+        log.info("authz bridge: fetch failed on %s: %s", url, exc)
+        return 0, None
+
+
+def _bridge_authz(project, scan_id: int, playbook_engine) -> int:
+    """A lower role receiving the same identity collection as a privileged one.
+
+    Four conditions, every one of them first-hand:
+
+      1. the endpoint is not a page (a document with a `<title>` is);
+      2. anonymous access does NOT yield the collection — so the data is not
+         public, whatever status code the app chooses to answer with (DVWA
+         answers 200 with `{"result":"fail"}`, so status alone proves nothing);
+      3. the privileged session receives >= 2 identity records;
+      4. a session with a different, non-privileged declared role receives the
+         same collection.
+
+    Condition 2 is what keeps a public staff directory from being reported as
+    an authorization flaw, and condition 4 is the only one that can be a
+    finding at all. A role hierarchy is never inferred: both roles come from
+    the operator's own session metadata, and without a privileged role the
+    bridge does nothing.
+    """
+    try:
+        rows = db.list_endpoint_inventory(project.db_path, scan_id)
+    except (OSError, ValueError, sqlite3.Error) as exc:
+        log.warning("authz bridge inventory failed: %s", exc)
+        return 0
+    captures = {}
+    ids = [r.get("id") for r in rows if r.get("id")]
+    if ids:
+        try:
+            captures = db.endpoint_captures(project.db_path, ids)
+        except (OSError, ValueError) as exc:
+            log.warning("authz bridge capture read failed: %s", exc)
+            return 0
+    # Candidates: data endpoints the crawl captured, plus endpoints a script
+    # calls that the crawl never reached. `script_refs` lives on the script's
+    # own capture, so this does not depend on the advertised-route pass having
+    # run after the script was fetched — measured on DVWA, that pass caps at
+    # 40 URLs per host and never saw `authbypass.js`, which is the only place
+    # `get_user_data.php` is named anywhere on the site.
+    by_id = {int(r["id"]): r for r in rows if r.get("id")}
+    # Two independent sources, strongest first. An endpoint a shipped script
+    # calls is first-hand evidence of a data API; a captured route that merely
+    # looks file-shaped is a guess. Ordering matters because the candidate cap
+    # is a network budget: measured on dvwa14-p6-low, the guess pile alone was
+    # 24 deep, so every script-referenced endpoint would have been cut off.
+    script_candidates: list[dict] = []
+    captured_candidates: list[dict] = []
+    seen_urls: set[str] = set()
+    for endpoint_id, capture in captures.items():
+        script_url = str(capture.get("url") or "")
+        row = by_id.get(int(endpoint_id))
+        if not script_url or row is None:
+            continue
+        parts = urllib.parse.urlsplit(script_url)
+        origin = f"{parts.scheme}://{parts.netloc}"
+        # `script_refs` is a field of the captured response side, not a column
+        # of `endpoint_captures` — reading it off the row returns None and the
+        # whole loop silently does nothing (measured on dvwa14-p6-low: the
+        # bridge never fired end-to-end while the live probe did).
+        for path in (_side_field(capture.get("auth_json"), "script_refs") or ()):
+            if not isinstance(path, str) or not path.startswith("/"):
+                continue
+            target = origin + path
+            if target in seen_urls:
+                continue
+            seen_urls.add(target)
+            script_candidates.append({
+                "endpoint_id": int(endpoint_id),
+                "host_id": row.get("host_id"),
+                "host": row.get("hostname") or "", "route": path,
+                "url": target, "service_id": row.get("service_id"),
+                "from_script": script_url})
+    for row in rows:
+        endpoint_id = row.get("id")
+        if not endpoint_id or not row.get("host_id"):
+            continue
+        route = row.get("path") or "/"
+        ext = os.path.splitext(urllib.parse.urlsplit(route).path)[1].lower()
+        if ext in STATIC_EXT:
+            continue
+        capture = captures.get(int(endpoint_id)) or {}
+        if _side_field(capture.get("auth_json"), "status") != 200:
+            continue
+        # A page is a document with a title; a data endpoint is not.
+        if _side_field(capture.get("auth_json"), "title"):
+            continue
+        url = str(capture.get("url") or "")
+        if not url or url in seen_urls:
+            continue
+        seen_urls.add(url)
+        captured_candidates.append({"endpoint_id": int(endpoint_id),
+                                    "host_id": row.get("host_id"),
+                                    "host": row.get("hostname") or "",
+                                    "route": route, "url": url,
+                                    "service_id": row.get("service_id")})
+    candidates = script_candidates + captured_candidates
+
+    n = 0
+    tried = 0
+    roles: dict[str, tuple] = {}
+    for cand in candidates:
+        if tried >= AUTHZ_MAX_CANDIDATES:
+            break
+        endpoint_id = cand["endpoint_id"]
+        host_id = cand["host_id"]
+        host = cand["host"]
+        route = cand["route"]
+        url = cand["url"]
+        if host not in roles:
+            roles[host] = _role_sessions(project, host)
+        privileged, ordinary = roles[host]
+        if privileged is None or ordinary is None:
+            continue
+        tried += 1
+        try:
+            priv_cookie = sessions.jar_for(project, privileged["name"], host) or ""
+            ord_cookie = sessions.jar_for(project, ordinary["name"], host) or ""
+        except (OSError, ValueError, KeyError) as exc:
+            log.warning("authz bridge: session unusable: %s", exc)
+            continue
+        if not priv_cookie or not ord_cookie or priv_cookie == ord_cookie:
+            continue
+        priv_status, priv_payload = _fetch_json(project, url, priv_cookie)
+        if priv_status != 200:
+            continue
+        expected = _identity_records(priv_payload)
+        if expected < 2:
+            continue
+        anon_status, anon_payload = _fetch_json(project, url, "")
+        if _identity_records(anon_payload) >= 2:
+            continue  # public collection: not an authorization question
+        ord_status, ord_payload = _fetch_json(project, url, ord_cookie)
+        received = _identity_records(ord_payload) if ord_status == 200 else 0
+        if received < 2:
+            continue
+        if playbook_engine._deduped(project, host, AUTHZ_PLAYBOOK,
+                                    cand.get("service_id")):
+            continue
+        raw = {
+            "host": host, "path": route, "url": url,
+            "source": "endpoint_inventory", "endpoint_id": endpoint_id,
+            "privileged_role": privileged.get("role"),
+            "ordinary_role": ordinary.get("role"),
+            "records_expected": expected, "records_received": received,
+            "anonymous_status": anon_status,
+            "referenced_from": cand.get("from_script") or "",
+        }
+        try:
+            finding = db.add_finding(
+                project.db_path, scan_id, host_id, endpoint_id, "MEDIUM",
+                "authz_exposure", f"{host}{route} ? {received} records to "
+                f"{ordinary.get('role')}", json.dumps(raw),
+                cand.get("service_id"))
+            db.add_match(
+                project.db_path, finding, AUTHZ_PLAYBOOK, status="suggested",
+                result=(f"[scan {scan_id}] authz bridge: session with role "
+                        f"'{ordinary.get('role')}' received {received} identity "
+                        f"records from {route}, which anonymous access does not "
+                        f"receive; the '{privileged.get('role')}' session "
+                        f"receives {expected}"))
+            n += 1
+        except (OSError, ValueError) as exc:
+            log.error("authz bridge match failed for %s: %s", endpoint_id, exc)
+    log.info("authz bridge: %d suggestion(s) over %d candidate(s)", n, tried)
+    return n
+
+
+def _side_field(blob, field: str):
+    """One field of a stored capture side, or None."""
+    if not blob:
+        return None
+    try:
+        data = json.loads(blob) if isinstance(blob, str) else blob
+    except (TypeError, ValueError):
+        return None
+    return data.get(field) if isinstance(data, dict) else None
+
+
+
+
+def _capture_facts(project, rows: list[dict]) -> dict[int, dict]:
+    """endpoint_id -> {cookies: [facts], post_actions: [...], url: str}.
+
+    The URL comes from the capture row because an inventory row does not carry
+    an origin, and a suggestion whose target is a bare path cannot be approved.
+    """
+    ids = [r.get("id") for r in rows if r.get("id")]
+    if not ids:
+        return {}
+    try:
+        captures = db.endpoint_captures(project.db_path, ids)
+    except (OSError, ValueError) as exc:
+        log.warning("cookie bridge capture read failed: %s", exc)
+        return {}
+    out: dict[int, dict] = {}
+    for endpoint_id, capture in captures.items():
+        facts: list[dict] = []
+        actions: list[dict] = []
+        for side in ("anon_json", "auth_json"):
+            blob = capture.get(side)
+            if not blob:
+                continue
+            try:
+                data = json.loads(blob) if isinstance(blob, str) else blob
+            except (TypeError, ValueError):
+                continue
+            if isinstance(data, dict):
+                facts.extend(f for f in (data.get("cookies") or ())
+                             if isinstance(f, dict))
+                actions.extend(a for a in (data.get("post_actions") or ())
+                               if isinstance(a, dict))
+        if facts or actions:
+            out[int(endpoint_id)] = {"cookies": facts, "post_actions": actions,
+                                     "url": str(capture.get("url") or "")}
+    return out
+
+
+def _bridge_session_and_csrf(project, scan_id: int, playbook_engine) -> int:
+    """Two classes whose evidence lives in the cookie, not in the form.
+
+    `weak-session-id-probe`: a cookie NAME is not evidence of a weak
+    identifier. `PHPSESSID` is what a healthy PHP application issues, so the
+    earlier rule — "a session-shaped cookie exists, therefore the identifier
+    is weak" — fired on every PHP target and could not be wrong in a useful
+    way. It is the worst false positive the pipeline had, and it is removed
+    here. What remains is first-hand and true: the route issues this cookie
+    with these attributes. The CLAIM is written only when the bounded probe
+    demonstrates predictability by one of three exact rules (arithmetic
+    counter, server clock, hash of a small counter), and only when the
+    operator opted in via `UDJAT_WEAK_ID_PROBE`.
+
+    `csrf-...-no-token`: a state-changing form with no anti-CSRF field, on a
+    host whose cookies declare no `SameSite`. `SameSite` is the defence that
+    makes a token-less form safe, so without it the round-2 rule was refused
+    (the PilotLab sets `SameSite=Lax` and the rule fired anyway). A LOGIN form
+    is excluded: it creates a session rather than changing state, and the
+    throttle bridge already owns that surface.
+
+    Both are suggestions only. No cookie value is read, stored or compared.
+    """
+    try:
+        rows = db.list_endpoint_inventory(project.db_path, scan_id)
+    except (OSError, ValueError, sqlite3.Error) as exc:
+        log.warning("cookie bridge inventory failed: %s", exc)
+        return 0
+    facts_by_endpoint = _capture_facts(project, rows)
+    if not facts_by_endpoint:
+        return 0
+    # A host that declares SameSite anywhere is treated as protected: the
+    # attribute is per-cookie, but the browser applies the strictest one to the
+    # request, and a partially-configured host is not evidence of exposure.
+    host_protected: set[str] = set()
+    host_has_cookie: set[str] = set()
+    for row in rows:
+        host = row.get("hostname") or ""
+        for fact in (facts_by_endpoint.get(int(row.get("id") or 0)) or {}).get(
+                "cookies", ()):
+            host_has_cookie.add(host)
+            if fact.get("samesite"):
+                host_protected.add(host)
+
+    n = 0
+    probe_enabled = _weak_id_probe_enabled()
+    probes_done = 0
+    probed_hosts: set[str] = set()
+    queued_session: set[tuple[str, str]] = set()
+    queued_csrf: set[tuple[str, str]] = set()
+    for row in rows:
+        endpoint_id = row.get("id")
+        host_id = row.get("host_id")
+        if not endpoint_id or not host_id:
+            continue
+        host = row.get("hostname") or ""
+        service_id = row.get("service_id")
+        route = row.get("path") or "/"
+        captured = facts_by_endpoint.get(int(endpoint_id)) or {}
+        facts = captured.get("cookies", ())
+        for fact in facts:
+            name = str(fact.get("name") or "")
+            if not name or name == "[redacted]":
+                continue
+            if not SESSION_COOKIE_RE.search(name):
+                continue
+            key = (host, name.lower())
+            if key in queued_session:
+                continue
+            queued_session.add(key)
+            raw = {
+                "host": host, "path": route, "param": name,
+                "url": captured.get("url") or ((row.get("origin") or "") + route),
+                "source": "endpoint_inventory", "endpoint_id": endpoint_id,
+                "cookie_name": name,
+                "cookie_samesite": fact.get("samesite") or "",
+                "cookie_secure": bool(fact.get("secure")),
+                "cookie_httponly": bool(fact.get("httponly")),
+            }
+            # Evidence only: this route issues this cookie, with these
+            # attributes. No claim about the identifier's strength is made
+            # here — see the module docstring for why that changed.
+            try:
+                db.add_finding(
+                    project.db_path, scan_id, host_id, endpoint_id, "INFO",
+                    "discovered_cookie", f"{host}{route} ? cookie {name}",
+                    json.dumps(raw), service_id)
+            except (OSError, ValueError) as exc:
+                log.error("cookie bridge failed for session cookie %s: %s",
+                          endpoint_id, exc)
+
+        # The generator shape: a POST form that submits nothing. The route
+        # performs a server action taking no input, and on DVWA that action
+        # reissues the session identifier. `post_actions` is the only evidence
+        # of it, because `parse_forms` drops fieldless forms. Opt-in, bounded
+        # to one route per host and WEAK_ID_MAX_CANDIDATES overall.
+        if (probe_enabled and probes_done < WEAK_ID_MAX_CANDIDATES
+                and host not in probed_hosts):
+            origin = row.get("origin") or ""
+            for action in captured.get("post_actions") or ():
+                if probes_done >= WEAK_ID_MAX_CANDIDATES or host in probed_hosts:
+                    break
+                action_path = str(action.get("action_path") or route)
+                if not origin:
+                    break
+                target = origin + action_path
+                cookie_header = _session_cookie_header(project, host)
+                if not cookie_header:
+                    break
+                probes_done += 1
+                probed_hosts.add(host)
+                cookie_name = _rotated_cookie_name(project, target, cookie_header)
+                if not cookie_name:
+                    log.info("weak-id probe: %s reissues no new cookie", target)
+                    break
+                confirmed, evidence = _confirm_weak_session(
+                    project, target, cookie_name, cookie_header)
+                log.info("weak-id probe on %s (%s): %s", target, cookie_name,
+                         "confirmed" if confirmed else evidence)
+                if not confirmed:
+                    break
+                if playbook_engine._deduped(project, host, WEAK_SESSION_PLAYBOOK,
+                                            service_id):
+                    break
+                try:
+                    finding = db.add_finding(
+                        project.db_path, scan_id, host_id, endpoint_id, "INFO",
+                        "discovered_cookie",
+                        f"{host}{action_path} ? cookie {cookie_name}",
+                        json.dumps({
+                            "host": host, "path": action_path,
+                            "param": cookie_name, "url": target,
+                            "source": "endpoint_inventory",
+                            "endpoint_id": endpoint_id,
+                            "cookie_name": cookie_name,
+                            "weak_id_confirmed": True,
+                        }), service_id)
+                    db.add_match(
+                        project.db_path, finding, WEAK_SESSION_PLAYBOOK,
+                        status="suggested",
+                        result=(f"[scan {scan_id}] weak-id probe: {cookie_name} "
+                                f"reissued by {action_path} — {evidence}; "
+                                f"identifier values not recorded"))
+                    n += 1
+                except (OSError, ValueError) as exc:
+                    log.error("weak-id probe match failed for %s: %s",
+                              endpoint_id, exc)
+
+        if host in host_protected or host not in host_has_cookie:
+            continue
+        for form in row.get("forms") or ():
+            fields = form.get("fields") or ()
+            names = [str(f.get("name") or "") for f in fields if f.get("name")]
+            if not any(str(f.get("type") or "").lower() == "password"
+                       for f in fields):
+                continue
+            if any(_TOKEN_FIELD_RE.search(name) for name in names):
+                continue
+            if any(_IDENTITY_FIELD_RE.search(name)
+                   and not _TOKEN_FIELD_RE.search(name) for name in names):
+                continue
+            action_path = form.get("action_path") or route
+            key = (host, action_path)
+            if key in queued_csrf:
+                continue
+            if playbook_engine._deduped(project, host, CSRF_PLAYBOOK,
+                                        service_id):
+                continue
+            queued_csrf.add(key)
+            param = next(str(f.get("name")) for f in fields
+                         if str(f.get("type") or "").lower() == "password")
+            action = form.get("action") or ((row.get("origin") or "") + route)
+            raw = {
+                "host": host, "path": action_path, "param": param,
+                "url": urllib.parse.urldefrag(action)[0],
+                "source": "endpoint_inventory", "endpoint_id": endpoint_id,
+                "field_type": "password",
+                "form_method": (form.get("method") or "get").lower(),
+                "csrf_candidate": True,
+                "form_fields": names,
+            }
+            if form.get("buttons"):
+                raw["post_fields"] = names + [str(b) for b in form["buttons"]]
+            try:
+                finding = db.add_finding(
+                    project.db_path, scan_id, host_id, endpoint_id, "INFO",
+                    "discovered_param", f"{host}{action_path} ? {param}",
+                    json.dumps(raw), service_id)
+                db.add_match(
+                    project.db_path, finding, CSRF_PLAYBOOK,
+                    status="suggested",
+                    result=(f"[scan {scan_id}] cookie bridge: state-changing "
+                            f"form ({param}) on {action_path} with no token "
+                            f"field and no SameSite on the host"))
+                n += 1
+            except (OSError, ValueError) as exc:
+                log.error("cookie bridge failed for csrf form %s: %s",
+                          endpoint_id, exc)
+    log.info("cookie bridge: %d suggestion(s)", n)
+    return n
+
+
+# A CSP that permits script the site does not control. Three independent
+# relaxations, because each fails differently and each is a recognised
+# weakness on its own: inline script, eval, and an arbitrary source.
+CSP_PLAYBOOK = "csp-permissive-script-policy"
+CSP_INLINE_RE = re.compile(r"'unsafe-inline'", re.I)
+CSP_EVAL_RE = re.compile(r"'unsafe-eval'", re.I)
+CSP_NONCE_HASH_RE = re.compile(r"'nonce-|'sha(?:256|384|512)-", re.I)
+CSP_STRICT_DYNAMIC_RE = re.compile(r"'strict-dynamic'", re.I)
+CSP_WILDCARD_RE = re.compile(r"(?:^|[\s;])\*(?=[\s;]|$)")
+CSP_SCHEME_ONLY_RE = re.compile(
+    r"(?:^|[\s;])(?:https?|data|blob):(?=[\s;]|$)", re.I)
+
+
+def _csp_directives(policy: str) -> dict[str, list[str]]:
+    """directive name -> source list, lowercased name, original sources."""
+    out: dict[str, list[str]] = {}
+    for part in policy.split(";"):
+        tokens = part.split()
+        if not tokens:
+            continue
+        out.setdefault(tokens[0].lower(), tokens[1:])
+    return out
+
+
+def csp_relaxations(policy: str) -> list[str]:
+    """Which script restrictions this policy gives up. Empty means tight.
+
+    `script-src` governs script; `default-src` only applies when `script-src`
+    is absent. Both absent means the policy does not restrict script at all,
+    which is its own (stronger) relaxation and is reported as such.
+
+    Two CSP rules decide what is NOT a relaxation, and both were measured on a
+    real target before they were encoded here:
+
+    * A nonce or hash in `script-src` makes browsers **ignore**
+      `'unsafe-inline'` (CSP Level 2, backwards compatibility for browsers
+      that predate nonces). `script-src 'self' 'unsafe-inline' 'nonce-X'` is
+      therefore as strict as `script-src 'self' 'nonce-X'`. Counting it was a
+      false positive: DVWA at `medium` sends exactly that policy and was being
+      reported as permissive.
+    * With `'strict-dynamic'` plus a nonce/hash, host-source and scheme-source
+      expressions are ignored too, so `https:`/`http:`/`*` stop granting
+      anything. Without the nonce/hash `'strict-dynamic'` blocks every script
+      instead, so the host sources are not "neutralised" — they are moot.
+
+    `'unsafe-eval'` is never neutralised by either rule: it still permits
+    `eval`, `Function` and string-argument timers, so a policy carrying it is
+    reported even when everything else in it is inert.
+    """
+    directives = _csp_directives(policy)
+    sources = directives.get("script-src")
+    if sources is None:
+        sources = directives.get("default-src")
+    if sources is None:
+        return ["no script-src or default-src directive"]
+    joined = " ".join(sources)
+    nonce_or_hash = bool(CSP_NONCE_HASH_RE.search(joined))
+    strict_dynamic = bool(CSP_STRICT_DYNAMIC_RE.search(joined))
+    reasons: list[str] = []
+    if CSP_INLINE_RE.search(joined) and not nonce_or_hash:
+        reasons.append("'unsafe-inline'")
+    if CSP_EVAL_RE.search(joined):
+        reasons.append("'unsafe-eval'")
+    # Host/scheme sources only stop mattering when strict-dynamic actually
+    # takes over, which requires a nonce or hash to anchor the trust chain.
+    host_sources_moot = strict_dynamic and nonce_or_hash
+    if not host_sources_moot:
+        if CSP_WILDCARD_RE.search(joined):
+            reasons.append("wildcard source")
+        elif CSP_SCHEME_ONLY_RE.search(joined):
+            reasons.append("scheme-only source")
+    return reasons
+
+
+def _bridge_security_headers(project, scan_id: int, playbook_engine) -> int:
+    """A permissive CSP is visible only in a response header.
+
+    No finding carries headers: `_bridge_cors_and_hygiene` reads the single
+    `live_host` row, which is the crawl root, so a policy that only the
+    module routes emit was unreachable. The evidence is the policy text
+    itself, so this queues a review suggestion and sends nothing.
+
+    One suggestion per host: the policy is a host-level decision, and a
+    per-route suggestion for the same header would be noise. The endpoint
+    that showed it first is the one recorded, so the suggestion still has a
+    URL to open.
+    """
+    try:
+        rows = db.list_endpoint_inventory(project.db_path, scan_id)
+    except (OSError, ValueError, sqlite3.Error) as exc:
+        log.warning("header bridge inventory failed: %s", exc)
+        return 0
+    ids = [r.get("id") for r in rows if r.get("id")]
+    if not ids:
+        return 0
+    try:
+        captures = db.endpoint_captures(project.db_path, ids)
+    except (OSError, ValueError) as exc:
+        log.warning("header bridge capture read failed: %s", exc)
+        return 0
+
+    n = 0
+    seen_host: set[str] = set()
+    # Rows are ordered by host then path, so "the first endpoint that showed a
+    # permissive policy" is stable across runs. A dict iteration over the
+    # capture map would not be, and the suggestion would land on a random
+    # route from one scan to the next.
+    for row in rows:
+        endpoint_id = row.get("id")
+        if not endpoint_id:
+            continue
+        capture = captures.get(int(endpoint_id))
+        if not capture:
+            continue
+        host = row.get("hostname") or ""
+        if host in seen_host:
+            continue
+        policy = ""
+        url = str(capture.get("url") or "")
+        for side in ("auth_json", "anon_json"):
+            blob = capture.get(side)
+            if not blob:
+                continue
+            try:
+                data = json.loads(blob) if isinstance(blob, str) else blob
+            except (TypeError, ValueError):
+                continue
+            if not isinstance(data, dict):
+                continue
+            headers = data.get("headers") or {}
+            if not isinstance(headers, dict):
+                continue
+            for name, value in headers.items():
+                if str(name).strip().lower() == "content-security-policy":
+                    policy = str(value or "")
+                    url = url or str(data.get("url") or "")
+                    break
+            if policy:
+                break
+        if not policy:
+            continue
+        reasons = csp_relaxations(policy)
+        if not reasons:
+            continue
+        host_id = row.get("host_id")
+        service_id = row.get("service_id")
+        if not host_id:
+            continue
+        if playbook_engine._deduped(project, host, CSP_PLAYBOOK, service_id):
+            seen_host.add(host)
+            continue
+        seen_host.add(host)
+        route = row.get("path") or "/"
+        raw = {
+            "host": host, "path": route, "param": "Content-Security-Policy",
+            "url": url or ((row.get("origin") or "") + route),
+            "source": "endpoint_inventory", "endpoint_id": endpoint_id,
+            "header": "content-security-policy",
+            "csp_policy": policy[:600],
+            "csp_relaxations": reasons,
+        }
+        try:
+            finding = db.add_finding(
+                project.db_path, scan_id, host_id, endpoint_id, "CONFIG",
+                "discovered_header", f"{host}{route} ? Content-Security-Policy",
+                json.dumps(raw), service_id)
+            db.add_match(
+                project.db_path, finding, CSP_PLAYBOOK, status="suggested",
+                result=(f"[scan {scan_id}] header bridge: permissive CSP on "
+                        f"{route} ({', '.join(reasons)})"))
+            n += 1
+        except (OSError, ValueError) as exc:
+            log.error("header bridge failed for %s: %s", endpoint_id, exc)
+    log.info("header bridge: %d suggestion(s)", n)
     return n
 
 
@@ -1271,8 +2314,12 @@ def _run_scan(
             n_sugg = len(playbook_engine.match_and_record(project, scan_id))
             n_sugg += _bridge_redirect_params(project, scan_id, playbook_engine)
             n_sugg += _bridge_cors_and_hygiene(project, scan_id, playbook_engine)
+            n_sugg += _bridge_header_override(project, scan_id, playbook_engine)
             n_sugg += _bridge_upload_paths(project, scan_id, playbook_engine)
             n_sugg += _bridge_form_inputs(project, scan_id, playbook_engine)
+            n_sugg += _bridge_session_and_csrf(project, scan_id, playbook_engine)
+            n_sugg += _bridge_authz(project, scan_id, playbook_engine)
+            n_sugg += _bridge_security_headers(project, scan_id, playbook_engine)
             log.info("playbook engine: %d suggestions for scan %d", n_sugg, scan_id)
         except (ImportError, OSError, ValueError) as exc:
             log.warning("playbook engine skipped for scan %d: %s", scan_id, exc)

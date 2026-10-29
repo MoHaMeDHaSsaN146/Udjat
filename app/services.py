@@ -3,6 +3,7 @@ from contextlib import closing
 from datetime import datetime, timezone
 import hashlib
 import json
+import logging
 from pathlib import Path
 import sqlite3
 import uuid
@@ -11,6 +12,8 @@ from urllib.parse import urlsplit
 from app.scope import target_host
 
 VERSION = 3
+
+log = logging.getLogger(__name__)
 
 
 def identity(url):
@@ -210,6 +213,7 @@ def add_endpoint(path,host_id,endpoint,scan_id,source=None,method=None,url=None,
             existing=con.execute('''SELECT id,source FROM endpoints WHERE host_id=? AND path=? AND query=?
                 AND service_id IS ? AND method IS ? AND resolution NOT IN ('legacy-split','legacy-merged') ''',
                 (host_id,route,query,service_id,method)).fetchone()
+            created = existing is None
             if existing:
                 sources=sorted((set((existing['source'] or '').split(','))|set((source or '').split(',')))-{''})
                 con.execute('UPDATE endpoints SET source=?,last_seen_scan_id=? WHERE id=?',
@@ -221,10 +225,22 @@ def add_endpoint(path,host_id,endpoint,scan_id,source=None,method=None,url=None,
                     (host_id,route,query,method,source,scan_id,scan_id,service_id,
                      'resolved' if service_id is not None else 'legacy-unresolved')).lastrowid
             con.commit()
-            return eid
         except BaseException:
             con.rollback()
             raise
+    # Registration-layer capture (2026-10-25): EVERY discovery source that
+    # creates an endpoint reaches this one funnel, so the capture hook lives
+    # here rather than in a collector. It reserves the single capture and
+    # enqueues it; the scan's worker performs the dual-mode fetch. A
+    # rediscovery (created=False) never reserves or fetches again. Outside a
+    # scan this is a no-op, and a capture failure must never fail discovery.
+    if created:
+        try:
+            from app import endpoint_capture
+            endpoint_capture.note_registration(path, eid, scan_id)
+        except (ImportError, OSError, ValueError) as exc:
+            log.warning('endpoint capture skipped for %s: %s', eid, exc)
+    return eid
 
 
 def tech_for_service(path,service_id):

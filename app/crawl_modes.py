@@ -54,28 +54,256 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import datetime, timezone
+from html.parser import HTMLParser
 from pathlib import Path
 
-from app import db, scope, sessions
+from app import capture_hints, db, inputs, scope, sessions
 
 log = logging.getLogger(__name__)
+
+# Routes that END the operator's session when fetched. A crawl that follows a
+# logout link destroys the very session it is supposed to observe, and every
+# later page silently becomes the anonymous login screen (this happened on the
+# first DVWA run: /logout.php was discovered, fetched authenticated, and the
+# rest of the crawl lost its session). Such routes are never requested with a
+# session; the anonymous observation is still recorded.
+DESTRUCTIVE_PATH_RE = re.compile(
+    r"(?:^|/)(?:logout|log-out|signout|sign-out|logoff|log-off)"
+    r"(?:\.php)?(?:/|$)|/session/(?:destroy|logout)", re.I)
+
+
+def is_destructive(url: str) -> bool:
+    return bool(DESTRUCTIVE_PATH_RE.search(urllib.parse.urlsplit(url).path or "/"))
+
 
 MAX_PATHS_PER_HOST = 40
 MAX_BODY = 200_000
 TIMEOUT = 10
 USER_AGENT = "Udjat crawl-modes"
+# A login target is usually a SCRIPT, not a clean segment: DVWA redirects to
+# `../../login.php`, and a PHP/ASP/.NET app uses `login.php`, `login.aspx`,
+# `login.do`. Requiring `/` or end-of-path after the word missed every one of
+# those (the DVWA run labelled 20 login-walled routes "auth-diff"). A dot is a
+# delimiter, like a slash; a hyphen is not, so `/login-help` stays unmatched.
 LOGIN_HINT = re.compile(
-    r"/(?:login|signin|sign-in|sign_in|auth|authenticate|session/new|sso)(?:[/?#]|$)",
+    r"(?:^|/)(?:login|signin|sign-in|sign_in|auth|authenticate|session/new|sso)"
+    r"(?:[./?#]|$)",
     re.I)
 SENSITIVE_HEADER = re.compile(
     r"cookie|authorization|token|api[-_]?key|secret|csrf|session|set-cookie", re.I)
 TITLE_RE = re.compile(r"<title[^>]*>(.*?)</title>", re.I | re.S)
+# `content-disposition` is whitelisted on purpose: it names a download
+# ("attachment; filename=users.csv") and carries no credential, while it is the
+# only first-hand evidence that a route serves a FILE rather than a page.
+# SENSITIVE_HEADER still applies first, so a token in the filename is redacted.
 SAFE_HEADERS = re.compile(
-    r"^(?:server|content-type|content-length|location|allow|x-[a-z0-9-]+|"
+    r"^(?:server|content-type|content-length|location|allow|content-disposition|"
+    r"x-[a-z0-9-]+|"
     r"www-authenticate|docker-distribution-api-version|cache-control|"
-    r"strict-transport-security|access-control-allow-(?:origin|credentials|methods)|"
-    r"permissions-policy|referrer-policy|x-frame-options|content-security-policy)$",
+    r"strict-transport-security|"
+    r"access-control-(?:allow-(?:origin|credentials|methods|headers)|expose-headers)|"
+    r"permissions-policy|referrer-policy|x-frame-options|content-security-policy|"
+    r"vary)$",
     re.I)
+# A cookie NAME is not a credential (PHPSESSID, JSESSIONID), but an app may
+# stuff a secret in the name, so anything that looks like one is dropped whole.
+COOKIE_SECRET_NAME = re.compile(r"token|secret|jwt|csrf|key|nonce", re.I)
+COOKIE_NAME_SAFE = re.compile(r"^[A-Za-z0-9_.\-]{1,64}$")
+
+
+def _header_items(headers) -> list[tuple[str, str]]:
+    """Every (name, value) pair INCLUDING repeats, as sent.
+
+    `dict(response.headers.items())` keeps only the last copy of a repeated
+    header, so a response carrying two `Vary` or two `Access-Control-Allow-*`
+    lines loses all but one before the matcher can see them. `HTTPMessage`
+    (urllib) and `httpx.Headers` both yield repeats from `.items()`, so the
+    list is built from that and the collapsed dict is derived from the list
+    afterwards — never the other way round.
+    """
+    items = getattr(headers, "items", None)
+    if not callable(items):
+        return []
+    try:
+        return [(str(k), str(v)) for k, v in items()]
+    except (OSError, ValueError):
+        return []
+
+
+def _set_cookie_values(headers) -> list[str]:
+    """Every Set-Cookie value from a response header object.
+
+    `get_all` is the only way to see repeated headers, but the header object is
+    duck-typed in tests and in some adapters, so a plain `items()` scan is the
+    fallback. A dict keeps only the last duplicate, which is why the fallback
+    is second best and not first.
+    """
+    getter = getattr(headers, "get_all", None)
+    if callable(getter):
+        try:
+            return [str(v) for v in (getter("Set-Cookie") or ())]
+        except (OSError, ValueError):
+            pass
+    return [str(v) for k, v in headers.items()
+            if str(k).lower() == "set-cookie"]
+
+
+def cookie_facts(set_cookie_headers) -> list[dict]:
+    """Name + security attributes of each Set-Cookie. VALUES ARE NEVER READ.
+
+    WHY THIS EXISTS: the session cookie is the only first-hand evidence of two
+    classes the tool could not see at all — a weak session identifier
+    (`weak-session-id-probe`) and CSRF exposure (`SameSite` is the defence that
+    makes a token-less form safe). `SENSITIVE_HEADER` redacts the whole header,
+    so the value never reaches the record; what is kept is the name, whether
+    the cookie is `Secure`/`HttpOnly`, and its `SameSite` policy.
+
+    The name is dropped to `[redacted]` when it looks like a secret, and any
+    name outside a conservative charset is dropped entirely: a cookie whose
+    name cannot be printed safely is not worth the risk of printing it.
+    """
+    out: list[dict] = []
+    for raw in set_cookie_headers or ():
+        parts = [p.strip() for p in str(raw).split(";")]
+        if not parts or "=" not in parts[0]:
+            continue
+        name = parts[0].split("=", 1)[0].strip()
+        if not name or not COOKIE_NAME_SAFE.match(name):
+            continue
+        attrs: dict[str, str] = {}
+        for part in parts[1:]:
+            key, _, value = part.partition("=")
+            attrs[key.strip().lower()] = value.strip()
+        out.append({
+            "name": ("[redacted]" if COOKIE_SECRET_NAME.search(name)
+                     else name),
+            "samesite": (attrs.get("samesite") or "").lower()[:10],
+            "secure": "secure" in attrs,
+            "httponly": "httponly" in attrs,
+        })
+    return out
+
+
+class _FieldlessPostForms(HTMLParser):
+    """POST forms whose only control is a submit button.
+
+    `inputs.parse_forms` keeps a form only when it has at least one NAMED
+    field, because a form with no fields cannot be filled in. That is right
+    for its own purpose, but it makes a whole class of server action
+    invisible: a form that submits *nothing* is a route that performs an
+    action taking no input — "generate", "rotate", "refresh", "revoke",
+    "logout". Those actions are where an identifier gets reissued, which is
+    exactly what a weak-session-id check needs to find.
+
+    Measured 2026-10-27 on DVWA's weak_id module: the page is
+    `<form method="post"><input type="submit" value="Generate" /></form>`,
+    which parsed to ZERO forms, so the generator route looked inert and the
+    only cookie the pipeline ever saw was the ordinary `PHPSESSID` set by the
+    login page — a cookie that says nothing about identifier strength.
+    """
+
+    MAX_FORMS = 10
+
+    def __init__(self, url: str):
+        super().__init__()
+        self.url = url
+        self.forms: list[dict] = []
+        self._current: dict | None = None
+
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        if tag == "form":
+            if self._current is not None:  # unclosed form: keep the outer one
+                self._close()
+            self._current = {
+                "method": (attrs.get("method") or "get").strip().lower(),
+                "action": (attrs.get("action") or "").strip(),
+                "named": 0,
+                "submit": 0,
+            }
+            return
+        if self._current is None:
+            return
+        if tag in ("input", "textarea", "select", "button"):
+            kind = (attrs.get("type")
+                    or ("submit" if tag == "button" else "text")).lower()
+            if attrs.get("name"):
+                self._current["named"] += 1
+            if kind == "submit":
+                self._current["submit"] += 1
+
+    def handle_endtag(self, tag):
+        if tag == "form" and self._current is not None:
+            self._close()
+
+    def _close(self):
+        form, self._current = self._current, None
+        if form is None or len(self.forms) >= self.MAX_FORMS:
+            return
+        # A submit control is required: without one the form cannot be sent by
+        # a user, so it is markup rather than an action.
+        if form["method"] != "post" or form["named"] or not form["submit"]:
+            return
+        target = urllib.parse.urljoin(self.url, form["action"] or self.url)
+        self.forms.append({"action_path": urllib.parse.urlsplit(target).path
+                           or "/", "method": "post"})
+
+
+def post_actions(body: bytes, url: str) -> list[dict]:
+    """POST forms that submit no data — the generate/rotate/revoke shape."""
+    parser = _FieldlessPostForms(url)
+    try:
+        parser.feed((body or b"").decode("utf-8", "replace")[:200_000])
+        parser.close()
+    except (ValueError, AssertionError):  # malformed markup is not an error
+        return []
+    return parser.forms
+
+
+# A same-origin endpoint named at an AJAX call site. Only explicit call
+# sites are read — harvesting every string literal in a bundle produces
+# hundreds of fragments that are not routes.
+_AJAX_REF_RE = re.compile(
+    r"""\.open\(\s*['"][A-Za-z]+['"]\s*,\s*['"]([^'"\s]{1,200})['"]"""
+    r"""|fetch\(\s*['"]([^'"\s]{1,200})['"]"""
+    r"""|url\s*:\s*['"]([^'"\s]{1,200})['"]""", re.I)
+_ENDPOINT_EXT_RE = re.compile(
+    r"\.(?:php\d?|p?html?|aspx?|jspx?|cgi|do|action|json|ashx)$", re.I)
+
+
+def script_refs(body: bytes, url: str, limit: int = 10) -> list[str]:
+    """Absolute same-origin paths a script calls, resolved against its own URL.
+
+    WHY THIS EXISTS: `get_user_data.php` on DVWA's authorisation-bypass module
+    is named only as `xhr.open('GET', 'get_user_data.php')` inside
+    `authbypass.js`. Nothing else on the site links to it, so the crawl never
+    reached it — and that endpoint is the whole finding: it returns every
+    user's record to a non-admin session. A page is not where a missing
+    authorization check shows up; the data endpoint behind it is.
+    """
+    try:
+        text = (body or b"").decode("utf-8", "replace")[:200_000]
+    except (UnicodeError, ValueError):
+        return []
+    parts = urllib.parse.urlsplit(url)
+    origin = f"{parts.scheme}://{parts.netloc}"
+    out: list[str] = []
+    for match in _AJAX_REF_RE.finditer(text):
+        raw = next((g for g in match.groups() if g), "")
+        if not raw or raw.startswith(("data:", "javascript:", "#", "//")):
+            continue
+        if not _ENDPOINT_EXT_RE.search(urllib.parse.urlsplit(raw).path or ""):
+            continue
+        target = urllib.parse.urljoin(url, raw)
+        resolved = urllib.parse.urlsplit(target)
+        if f"{resolved.scheme}://{resolved.netloc}" != origin:
+            continue
+        path = resolved.path or "/"
+        if path not in out:
+            out.append(path)
+        if len(out) >= limit:
+            break
+    return out
 
 
 def _targets(url: str) -> tuple[str, str]:
@@ -100,7 +328,34 @@ def _title(body: bytes) -> str:
     return text[:200]
 
 
-def capture(url: str, *, auth: bool, project, session: dict | None = None) -> dict:
+# Value-free structural COUNTS of a response body (never its content). The
+# matcher's documentation-copy guard needs to tell "the artifact itself" from
+# "a fragment quoted in a paragraph": a real /etc/passwd is several colon
+# records laid out one per line, a real .git/config has section headers at line
+# starts, a real OpenAPI YAML lists path entries. Prose that merely names those
+# tokens has none of that layout.
+_COLON_RECORD_RE = re.compile(
+    r"^[A-Za-z0-9._\-]{1,64}:[^:\s]{0,256}:\d{1,6}:\d{1,6}:[^:]*:")
+_INI_SECTION_RE = re.compile(r"^\s*\[[A-Za-z0-9_. \"\\-]+\]\s*$")
+_SPEC_PATH_RE = re.compile(r"^\s{0,4}/[A-Za-z0-9_{}.\-/]+:\s*$")
+
+
+def body_stats(body: bytes, limit: int = 200_000) -> dict[str, int]:
+    """Counts only: line structure, not text. Safe to store with a capture."""
+    text = (body or b"")[:limit].decode("utf-8", "replace")
+    lines = [line for line in text.splitlines() if line.strip()]
+    return {
+        "lines": len(lines),
+        "colon_records": sum(1 for line in lines
+                             if _COLON_RECORD_RE.match(line)),
+        "ini_sections": sum(1 for line in lines
+                            if _INI_SECTION_RE.match(line)),
+        "spec_paths": sum(1 for line in lines if _SPEC_PATH_RE.match(line)),
+    }
+
+
+def capture(url: str, *, auth: bool, project, session: dict | None = None,
+            max_body: int = MAX_BODY) -> dict:
     """One bounded first-hop GET; returns the observed evidence, never raises
     for ordinary transport/HTTP failures (those become ``error``)."""
     headers = {"User-Agent": USER_AGENT}
@@ -114,36 +369,66 @@ def capture(url: str, *, auth: bool, project, session: dict | None = None) -> di
     request = urllib.request.Request(url, headers=headers)
     status = None
     response_headers = {}
+    header_items: list[tuple[str, str]] = []
+    # A dict() of header items keeps only the LAST duplicate, and a page can
+    # set several cookies at once, so the full list is read before the dict
+    # collapses it. Only names/attributes survive (see cookie_facts).
+    set_cookie_headers: list[str] = []
     body = b""
     try:
         with scope.urlopen(request, timeout=TIMEOUT,
                            follow_redirects=False) as response:
             status = getattr(response, "status", None)
-            response_headers = dict(response.headers.items())
-            body = response.read(MAX_BODY)
+            header_items = _header_items(response.headers)
+            response_headers = dict(header_items)
+            set_cookie_headers = _set_cookie_values(response.headers)
+            body = response.read(max_body)
             final_url = response.geturl()
     except urllib.error.HTTPError as exc:
         status = exc.code
-        response_headers = dict(exc.headers.items()) if exc.headers else {}
+        header_items = (_header_items(exc.headers)
+                        if exc.headers is not None else [])
+        response_headers = dict(header_items)
+        if exc.headers is not None:
+            set_cookie_headers = _set_cookie_values(exc.headers)
         try:
-            body = exc.read(MAX_BODY)
+            body = exc.read(max_body)
         except (OSError, ValueError):
             body = b""
         final_url = exc.geturl() if hasattr(exc, "geturl") else url
         exc.close()
     except (OSError, ValueError, TimeoutError) as exc:
         return {"error": type(exc).__name__, "final_url": url}
-    kept = {}
-    for name, value in response_headers.items():
+    kept: dict[str, str] = {}
+    for name, value in header_items:
         if not SAFE_HEADERS.match(name):
             continue
-        kept[name.lower()] = ("[redacted]" if SENSITIVE_HEADER.search(name)
-                              else str(value)[:300])
+        key = name.lower()
+        text = ("[redacted]" if SENSITIVE_HEADER.search(name)
+                else str(value)[:300])
+        if key not in kept:
+            kept[key] = text
+        elif kept[key] != "[redacted]":
+            # Repeated header: keep EVERY copy instead of the last one.
+            # RFC 7230 3.2.2 lets a recipient join field lines with ", " for
+            # every header except Set-Cookie, which cookie_facts handles
+            # separately from the raw list. Collapsing to one value lost a
+            # second Vary / Access-Control-* line before the matcher saw it.
+            kept[key] = (kept[key] + ", " + text)[:600]
     location = str(response_headers.get("Location")
                    or response_headers.get("location") or "")[:500]
-    from app.playbook_engine import detect_body_formats
+    from app.playbook_engine import detect_body_formats, detect_quoted_formats
     content_type = str(response_headers.get("Content-Type")
                        or response_headers.get("content-type") or "")[:120]
+    # Passive input extraction: forms (absolute action + name/type-only
+    # fields) and the URL's own query parameter names. Values are never
+    # recorded, so a prefilled login or CSRF token cannot leak through this.
+    forms = inputs.parse_forms(body, url)
+    params = inputs.query_params(url)
+    from app.signals import extract_signals
+    signals = extract_signals(
+        body, headers=response_headers, json_keys=_json_keys(body, content_type),
+        params=params, url=url, content_type=content_type)
     return {
         "status": status,
         "final_url": final_url,
@@ -152,13 +437,53 @@ def capture(url: str, *, auth: bool, project, session: dict | None = None) -> di
         # Format ids only — never the body itself. The matcher's
         # `body:<id>` tokens come from here.
         "formats": detect_body_formats(body),
+        # Ids whose markers appear ONLY inside a <pre>/<code> wrapper: a page
+        # quoting a sample, which for an HTML-native format the content-type
+        # guard cannot see (measured on the tomcat-manager decoy, 2026-10-28).
+        # The route decides whether a paragraph is commentary: prose masking
+        # applies on documentation routes and to HTML-native formats only.
+        "quoted_formats": detect_quoted_formats(
+            body, urllib.parse.urlsplit(final_url or url).path),
         # Field NAMES of a JSON response (no values): a documented field like
         # `chosen_discount` is structural evidence, while the ticket text next
         # to it stays out of the record.
         "json_keys": _json_keys(body, content_type),
         "content_type": content_type,
         "length": len(body),
+        "body_stats": body_stats(body),
         "headers": kept,
+        # Cookie NAMES and security attributes only — never a value. This is
+        # the evidence a weak-session-id or CSRF suggestion needs and the
+        # redacted `headers` block cannot carry.
+        "cookies": cookie_facts(set_cookie_headers),
+        "forms": forms,
+        # POST actions that take no input at all (see _FieldlessPostForms).
+        # The only evidence a route "generates" or "rotates" something.
+        "post_actions": post_actions(body, url),
+        # Endpoints this script calls. Only computed for script responses: an
+        # HTML page's AJAX calls are inline-script territory, and reading
+        # call sites out of prose would invent routes.
+        "script_refs": (script_refs(body, final_url or url)
+                        if ("javascript" in content_type.lower()
+                            or (urllib.parse.urlsplit(final_url or url).path
+                                .lower().endswith(".js")))
+                        else []),
+        "params": params,
+        # Link hints — the ONLY values this module records, and only the
+        # kinds app/capture_hints.py defines (internal hosts, route paths,
+        # absolute file paths, credential-shaped KEY NAMES, object keys,
+        # repository names, identifier names, HTML links, routing-rule paths).
+        # A credential value never reaches this dict; see that module's
+        # docstring for the grammar and the caps. Chain correlation
+        # (app/chains.py) is the only consumer: it needs to know that this
+        # page named the next service.
+        "hints": capture_hints.extract(body, content_type, base_url=url),
+        # Value-free correlation handles from app/signals.py: host/path facts,
+        # credential KEY names, SHA-256 prefixes of secret-shaped values,
+        # repository names, cookie flags and protocol facts. A hash is not a
+        # credential; equality of two hashes proves the same secret value was
+        # observed on both sides without either value entering the record.
+        "signals": signals,
     }
 
 
@@ -220,7 +545,8 @@ def classify(anon: dict | None, auth: dict | None) -> str:
 
 
 def compare_urls(project, urls: list[str], *, session: dict | None = None,
-                 cap: int = MAX_PATHS_PER_HOST) -> list[dict]:
+                 cap: int = MAX_PATHS_PER_HOST,
+                 max_body: int = MAX_BODY) -> list[dict]:
     """Observe each URL anonymously and (when a session is bound) authenticated.
 
     Pure ordering, no persistence: the caller decides where the rows go.
@@ -231,11 +557,12 @@ def compare_urls(project, urls: list[str], *, session: dict | None = None,
     for url in urls[:cap]:
         host, path = _targets(url)
         limiter.wait()
-        anon = capture(url, auth=False, project=project)
+        anon = capture(url, auth=False, project=project, max_body=max_body)
         auth = None
-        if session is not None:
+        if session is not None and not is_destructive(url):
             limiter.wait()
-            auth = capture(url, auth=True, project=project, session=session)
+            auth = capture(url, auth=True, project=project, session=session,
+                           max_body=max_body)
         rows.append({
             "host": host,
             "path": path,
@@ -300,7 +627,16 @@ def endpoint_evidence(row: dict) -> dict:
             return None
         return {key: entry.get(key) for key in
                 ("status", "final_url", "location", "title", "content_type",
-                 "length", "headers", "formats", "json_keys", "error")}
+                 "length", "body_stats", "headers", "formats", "json_keys",
+                 "quoted_formats", "forms", "params", "hints", "error",
+                 # `cookies` and `signals` are first-hand evidence the matcher
+                 # could not see at all: the capture computes them, then this
+                 # whitelist dropped them, so a playbook asking for a cookie
+                 # attribute could never match. Both are value-free by
+                 # construction (cookie_facts never reads a value; signals are
+                 # hashes or flag names) and both are bounded (cookie count by
+                 # http.client's 100-header ceiling, signals by MAX_SIGNALS).
+                 "cookies", "signals", "post_actions")}
 
     return {"modes": "anon+auth" if row.get("auth") is not None else "anon",
             "classification": row.get("classification"),
@@ -329,12 +665,36 @@ def _attach(project, scan_id: int, rows: list[dict]) -> int:
         by_key[(bare(row["host"]), row["path"])] = row
         by_key.setdefault((bare(row["host"]), row["path"].split("?")[0]), row)
     attached = 0
+    stored_inputs: set[int] = set()
     for finding in db.endpoint_findings(project.db_path, scan_id):
         host = str(finding.get("hostname") or "").lower()
         path = str(finding.get("path") or "/")
         row = by_key.get((host, path)) or by_key.get((host, path.split("?")[0]))
         if row is None:
             continue
+        # The dual-mode observation is also the structured inventory source:
+        # forms/names are persisted per endpoint here, not only in the finding
+        # blob, so the operator page lists every route the crawler reached.
+        endpoint_id = finding.get("endpoint_id")
+        if endpoint_id is not None and int(endpoint_id) not in stored_inputs:
+            # urls_for_host() observes the route with the query string dropped
+            # ("the mode question is about the route, not one specific
+            # parameter set"), so a row for "/p" cannot speak for the endpoint
+            # "/p?x=1". replace_endpoint_inputs() is delete-then-insert, so
+            # writing that row here DELETED the parameter names the
+            # registration-layer capture stored for the exact URL (measured:
+            # endpoint_params held 0 rows for all 65 endpoints of scan 8 while
+            # endpoint_captures still carried params ["doc"]). Only an
+            # observation of the same URL may replace an endpoint's inputs.
+            if str(row.get("path") or "") == path:
+                stored_inputs.add(int(endpoint_id))
+                try:
+                    db.replace_endpoint_inputs(
+                        project.db_path, int(endpoint_id),
+                        {"anon": row.get("anon"), "auth": row.get("auth")})
+                except (OSError, ValueError) as exc:
+                    log.warning("input store failed for endpoint %s: %s",
+                                endpoint_id, exc)
         try:
             raw = json.loads(finding.get("raw_json") or "{}")
         except (TypeError, ValueError):
@@ -346,6 +706,100 @@ def _attach(project, scan_id: int, rows: list[dict]) -> int:
                            json.dumps(raw, sort_keys=True))
         attached += 1
     return attached
+
+
+def _advertised_urls(project, host: str, rows: list[dict], lines: list[str],
+                     seen_urls: set[str], cap: int = 10) -> list[str]:
+    """Same-origin routes the target itself ADVERTISED in the responses above.
+
+    An actuator index, an OpenAPI document and a router dump all name routes in
+    JSON, where the HTML crawler cannot see them as links. Fetching one is the
+    same action class as following a link the server served: a bare GET, same
+    origin, in scope, no payload. It is what makes the second hop of a chain
+    observable at all — the target publishes `/actuator/heapdump`, so asking
+    for it is not guessing a path, it is reading the target's own index.
+
+    Bounded on purpose: 10 routes per host, page-shaped only, destructive
+    paths refused by the same rule as every other fetch, and each URL fetched
+    at most once per pass.
+    """
+    origin = ""
+    for row in rows:
+        if row.get("url"):
+            parts = urllib.parse.urlsplit(row["url"])
+            origin = f"{parts.scheme}://{parts.netloc}"
+            break
+    if not origin:
+        return []
+    out: list[str] = []
+    for row in rows:
+        for side in ("anon", "auth"):
+            entry = row.get(side) or {}
+            # `hints.paths` are paths the page itself advertises; `script_refs`
+            # are endpoints its scripts call. Both are the target's own index,
+            # so neither is guessing a path.
+            advertised = list((entry.get("hints") or {}).get("paths") or ())
+            advertised += list(entry.get("script_refs") or ())
+            for path in advertised:
+                if not isinstance(path, str) or not path.startswith("/"):
+                    continue
+                if "?" in path or "#" in path or len(path) > 120:
+                    continue
+                if _ASSET_EXT_RE.search(path):
+                    continue
+                url = origin + path
+                if url in seen_urls or is_destructive(url):
+                    continue
+                if not scope.is_in_scope(url, lines):
+                    continue
+                seen_urls.add(url)
+                out.append(url)
+                if len(out) >= cap:
+                    return out
+    return out
+
+
+def _record_advertised(project, scan_id: int | None, rows: list[dict]) -> int:
+    """Make the advertised routes first-class: endpoint row + endpoint finding.
+
+    ``compare_urls`` observes but persists nothing, and the crawler only writes
+    endpoints for links it parsed from HTML. A route the target advertised in
+    JSON therefore needs its own registration or the operator never sees it and
+    the matcher never scores it. The response block is attached to the finding
+    here so the evidence and the route cannot drift apart.
+    """
+    if not scan_id or not rows:
+        return 0
+    conn = db.get_conn(project.db_path)
+    try:
+        hosts = {str(r["hostname"]).lower(): int(r["id"])
+                 for r in conn.execute("SELECT id, hostname FROM hosts")}
+    finally:
+        conn.close()
+    added = 0
+    for row in rows:
+        host = (urllib.parse.urlsplit("//" + str(row.get("host") or "")).hostname
+                or "").lower()
+        host_id = hosts.get(host)
+        url = str(row.get("url") or "")
+        path = urllib.parse.urlsplit(url).path or "/"
+        if host_id is None or not path:
+            continue
+        try:
+            endpoint_id = db.add_endpoint(
+                project.db_path, host_id, path, scan_id,
+                source="advertised", method="GET", url=url)
+            db.add_finding(
+                project.db_path, scan_id, host_id, endpoint_id, "INFO",
+                "endpoint", host + path,
+                json.dumps({"sources": ["advertised"],
+                            "url": url,
+                            "response": endpoint_evidence(row)},
+                           sort_keys=True))
+            added += 1
+        except (OSError, ValueError) as exc:
+            log.warning("advertised route not recorded (%s): %s", path, exc)
+    return added
 
 
 def run(project, workdir: Path, on_item=None) -> list:
@@ -376,6 +830,16 @@ def run(project, workdir: Path, on_item=None) -> list:
         if not urls:
             continue
         rows = compare_urls(project, urls, session=session)
+        # One follow-up hop for routes the target advertised in JSON. Without
+        # it an actuator index or an API document is a dead end: the response
+        # says which routes exist, and nothing ever asks for them.
+        follow = _advertised_urls(project, host, rows, lines, set(urls))
+        if follow:
+            log.info("crawl-modes: following %d route(s) %s advertised",
+                     len(follow), host)
+            followed = compare_urls(project, follow, session=session)
+            _record_advertised(project, ctx.get("scan_id"), followed)
+            rows.extend(followed)
         for row in rows:
             if on_item and row["classification"] in (
                     "auth-gated", "auth-diff", "auth-blocked"):
@@ -390,6 +854,18 @@ def run(project, workdir: Path, on_item=None) -> list:
     return []
 
 
+
+_ASSET_EXT_RE = re.compile(
+    r"\.(?:css|js|mjs|png|jpe?g|gif|svg|ico|webp|woff2?|ttf|eot|pdf|zip|gz|"
+    r"tar|mp4|webm|mp3|map|md|markdown)$", re.I)
+_PAGE_HINT_RE = re.compile(
+    r"(?:/|\.(?:php|asp|aspx|jsp|do|action|cgi|pl|py|json|xml|ya?ml))$", re.I)
+
+
+def _is_page(path: str) -> bool:
+    """True for an application route rather than a downloadable file."""
+    return bool(_PAGE_HINT_RE.search(path)) and not _ASSET_EXT_RE.search(path)
+
 def urls_for_host(project, host: str, extra: list[str] | None = None,
                   cap: int = MAX_PATHS_PER_HOST) -> list[str]:
     """The host's already-persisted endpoints plus this run's discovered ones.
@@ -401,6 +877,9 @@ def urls_for_host(project, host: str, extra: list[str] | None = None,
     """
     seeds = [url for url in scope.seed_urls(host, project.project_dir)
              if urllib.parse.urlsplit(url).path in ("/", "")]
+    # Prefer a seed that names a port: the bare-host rule would otherwise seed
+    # :80/:443 and the probe would report a port nobody is listening on.
+    seeds.sort(key=lambda url: urllib.parse.urlsplit(url).port is None)
     parts = urllib.parse.urlsplit(seeds[0]) if seeds else None
     scheme = parts.scheme if parts else "https"
     # The seed carries the rule's port; a service row carries the port the
@@ -418,6 +897,7 @@ def urls_for_host(project, host: str, extra: list[str] | None = None,
     # includes the other collectors' routes too. Query strings are dropped:
     # the mode question is about the route, not one specific parameter set.
     lines = scope.load_scope_lines(project.project_dir)
+    dynamic: list[str] = []
     try:
         for item in db.list_endpoints_for_host(project.db_path, host):
             path = item.get("path") or "/"
@@ -425,10 +905,16 @@ def urls_for_host(project, host: str, extra: list[str] | None = None,
             if item.get("service_id") is not None:
                 origin = db.service_source(project.db_path,
                                            item["service_id"]) or origin
-            absolute = origin + (path.split("?")[0] or "/")
+            clean = path.split("?")[0] or "/"
+            if _ASSET_EXT_RE.search(clean):
+                continue
+            absolute = origin + clean
             if absolute not in seen and scope.is_in_scope(absolute, lines):
                 seen.add(absolute)
-                urls.append(absolute)
+                dynamic.append(absolute) if _is_page(clean) else urls.append(absolute)
     except (OSError, ValueError) as exc:  # missing endpoint table/older DB
         log.debug("crawl-modes: endpoint lookup skipped: %s", exc)
-    return urls[:cap]
+    # Pages first: a source-tree README storm must never starve the routes the
+    # rule exists for (/vulnerabilities/sqli/ and friends). Assets are skipped
+    # entirely — "same in both modes" for a .css is not information.
+    return (dynamic + urls)[:cap]

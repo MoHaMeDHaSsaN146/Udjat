@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import shutil
 import subprocess
 import threading
@@ -47,7 +48,18 @@ BOUNDED_PROFILES: dict[str, dict] = {
     'commix': {'required': ('--batch', '--level=1', '--technique=rt'),
                'forbidden': ('--os-cmd', '--os-shell', '--upload', '--file-write')},
     'smuggler': {'required': ('-u',), 'forbidden': ()},
+    # Crawlers carry no detection verdict, so A-42's live acceptance would be
+    # the wrong proof. Their admission rests on the transport instead: the
+    # command must route through the loopback metering gateway, which
+    # scope-checks every exchange and claims a shared budget permit before the
+    # first byte leaves. `loopback_flag` is verified below — a proxy anywhere
+    # else is not a metered transport.
+    'katana': {'required': ('-u', '-proxy', '-dr', '-cs', '-rl', '-silent'),
+               'loopback_flag': '-proxy',
+               'forbidden': ('-hl', '-headless')},
 }
+
+_LOOPBACK_PROXY = re.compile(r'^http://(?:127\.0\.0\.1|localhost|\[::1\]):\d{1,5}$')
 
 
 def _bounded_profile(cmd) -> bool:
@@ -60,6 +72,14 @@ def _bounded_profile(cmd) -> bool:
     tokens = set(cmd)
     if not set(profile.get('required', ())) <= tokens:
         return False
+    flag = profile.get('loopback_flag')
+    if flag:
+        try:
+            value = cmd[cmd.index(flag) + 1]
+        except (ValueError, IndexError):
+            return False
+        if _LOOPBACK_PROXY.match(value) is None:
+            return False
     subcommands = profile.get('subcommands')
     if subcommands and not tokens & set(subcommands):
         return False
@@ -76,7 +96,10 @@ def budget_blocked(cmd):
     target-facing adapters fail visibly until gateway integration. A-42 adds
     the composed exemption: a bounded-profile detection command passes ONLY
     with a recorded live acceptance for its tool; either half alone stays
-    blocked.
+    blocked. The crawler profile (katana) is the transport half of the same
+    rule: it is admitted only when every request it makes is forced through
+    the scope-checking, budget-claiming loopback gateway, verified by the
+    profile's loopback flag rather than by a claim in a docstring.
     """
     if not cmd:
         return False
@@ -91,6 +114,21 @@ def budget_blocked(cmd):
 
 def which(tool: str) -> str | None:
     return shutil.which(tool)
+
+
+def _blocked_note(cmd: list[str]) -> str:
+    """Name the missing binary inside a budget refusal.
+
+    Without this, an uninstalled tool and a policy refusal are the same
+    message ("no enforceable shared per-request transport"), which is how a
+    previous round concluded the crawler binaries were installed and merely
+    unrecognised. Measured 2026-10-30: with katana on PATH the gate still
+    refuses, so the two facts must be reported separately.
+    """
+    binary = Path(cmd[0]).stem
+    if which(cmd[0]) is None:
+        return f' (note: {binary} is not on PATH either — install it to change this)'
+    return ''
 
 
 def run(
@@ -111,7 +149,7 @@ def run(
     if disabled:
         return ShellResult(126, '', f'ADAPTER CONTRACT: {disabled} disabled — its help probe failed identity/required-flag checks; coverage degraded')
     if budget_blocked(cmd):
-        return ShellResult(126, '', 'BUDGET BLOCKED: adapter has no enforceable shared per-request transport; coverage incomplete')
+        return ShellResult(126, '', 'BUDGET BLOCKED: adapter has no enforceable shared per-request transport; coverage incomplete' + _blocked_note(cmd))
     if which(cmd[0]) is None:
         return ShellResult(
             returncode=127,
@@ -165,7 +203,7 @@ def run_streaming(
     if disabled:
         return ShellResult(126, '', f'ADAPTER CONTRACT: {disabled} disabled — its help probe failed identity/required-flag checks; coverage degraded')
     if budget_blocked(cmd):
-        return ShellResult(126, '', 'BUDGET BLOCKED: adapter has no enforceable shared per-request transport; coverage incomplete')
+        return ShellResult(126, '', 'BUDGET BLOCKED: adapter has no enforceable shared per-request transport; coverage incomplete' + _blocked_note(cmd))
     if which(cmd[0]) is None:
         return ShellResult(
             returncode=127, stdout="", stderr=f"binary not found: {cmd[0]} — install it, collector will skip",

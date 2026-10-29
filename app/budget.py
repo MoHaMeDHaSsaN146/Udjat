@@ -270,7 +270,25 @@ class Budget:
     def acquire(self, host, source, context=None, max_wait=125):
         start = self.clock()
         while True:
-            token, wait = self.try_acquire(host, source, context)
+            try:
+                token, wait = self.try_acquire(host, source, context)
+            except sqlite3.OperationalError:
+                # locked/busy is contention, not damage; the caller's retry
+                # loop and the gateway's backoff already handle it.
+                raise
+            except sqlite3.DatabaseError as exc:
+                # Malformed/not-a-database cannot be retried away, and it used
+                # to escape from budget_http.do_open as a bare sqlite error with
+                # no hint about which file caused it. Measured on
+                # ginandjuice.shop 2026-10-28: every request died at the permit
+                # INSERT and the crawl reported zero endpoints as though the
+                # site had no links. Name the store and the way out.
+                raise sqlite3.DatabaseError(
+                    f"request budget store {self.path} is unusable ({exc}); "
+                    "every request is blocked before it is sent. Move that "
+                    "file aside, or set UDJAT_BUDGET_DB to a per-run path "
+                    "(labs/dvwa-levels/run_all_levels.sh does this per level)."
+                ) from exc
             if token:
                 return token
             if self.clock() - start + wait > max_wait:

@@ -1375,6 +1375,47 @@ SQLI_ERROR_SIGNATURES = (
     "unclosed quotation mark", "odbc sql", "jdbc", "sqlexception",
     "quoted string not properly terminated", "syntax error at or near",
 )
+SQLI_IN_HOUSE_BUDGET = 6  # baseline, quote, boolean pair, optional repeat pair
+# Values a page rotates on its own. Masked before two bodies are compared, so
+# CSRF/nonce/timestamp churn is never read as a boolean differential. Masking
+# only removes machine-shaped runs; ordinary words and result counts survive.
+SQLI_DYNAMIC_PATTERNS = (
+    (re.compile(r"\b[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-"
+                r"[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\b"), "[uuid]"),
+    (re.compile(r"\b(?:19|20)\d{2}-\d{1,2}-\d{1,2}[T ]\d{1,2}:\d{2}"
+                r"(?::\d{2})?(?:\.\d+)?(?:Z|[+-]\d{2}:?\d{2})?"), "[timestamp]"),
+    (re.compile(r"\b(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)[a-z]*,?\s+\d{1,2}\s+"
+                r"[A-Z][a-z]{2}\s+\d{4}\s+\d{2}:\d{2}:\d{2}"
+                r"(?:\s+[A-Z]{2,4})?"), "[timestamp]"),
+    (re.compile(r"\b1[6-9]\d{8}(?:\d{3})?\b"), "[epoch]"),
+    (re.compile(r"\b(?:csrf|xsrf|nonce|token|authenticity|request[_-]?id|"
+                r"session[_-]?id|sessid)[\w-]*\s*[:=]\s*[\"']?"
+                r"[A-Za-z0-9+/=_-]{6,}[\"']?", re.I), "[token]"),
+    # Only mixed-case, digit-bearing runs become [opaque]: a long run of the
+    # same letter (a padded placeholder) must keep its length, or a real
+    # boolean differential can be masked into equality.
+    (re.compile(r"\b(?=[A-Za-z0-9+/_-]{24,}={0,2}\b)"
+                r"(?=[A-Za-z0-9+/_-]*[A-Z])(?=[A-Za-z0-9+/_-]*\d)"
+                r"[A-Za-z0-9+/_-]{24,}={0,2}\b"), "[opaque]"),
+    (re.compile(r"\b[0-9a-fA-F]{16,}\b"), "[hex]"),
+)
+
+
+def _normalise_dynamic(text: str) -> tuple[str, int]:
+    """Mask page-rotated values; returns (text, number of masks applied)."""
+    hits = 0
+    for pattern, marker in SQLI_DYNAMIC_PATTERNS:
+        text, count = pattern.subn(marker, text)
+        hits += count
+    return text, hits
+
+
+def _word_delta(a: str, b: str) -> int:
+    """Words that changed between two normalised bodies (churn measurement)."""
+    import difflib
+    matcher = difflib.SequenceMatcher(None, a.split(), b.split(), autojunk=False)
+    return sum(max(i2 - i1, j2 - j1) for tag, i1, i2, j1, j2
+               in matcher.get_opcodes() if tag != "equal")
 
 
 def _in_house_cookie_header(inputs: dict, cookie_args: list[str],
@@ -1401,17 +1442,62 @@ def _probe_get(url: str, param: str, payload: str, cookie_header: str,
 
 def _sqli_in_house_probe(finding: dict, project: Project, url: str, param: str,
                          cookie_header: str, cookie_note: str,
-                         reason: str) -> CheckResult:
-    """Bounded SQLi controls: preserve original value, repeat positives (<=6 GETs)."""
+                         reason: str, data: str = "") -> CheckResult:
+    """Bounded SQLi controls: preserve the benign value, repeat positives (<=6).
+
+    Payloads ride the query string, or the operator's POST body when one is
+    supplied (`data`) — a POST-only form never reaches its query through GET.
+    Bodies are flattened to visible text and passed through the dynamic-value
+    masker, so CSRF/nonce/timestamp churn cannot look like a boolean
+    differential. A stable 4xx on both controls is a rejection (the parameter
+    validated the payload away), not a finding.
+    """
     exchanges: list[HTTPExchange] = []
     prefix = f"in-house probe (sqlmap unavailable: {reason})"
-    original = dict(urllib.parse.parse_qsl(urllib.parse.urlsplit(url).query,
-                                          keep_blank_values=True)).get(param, "")
+    method = "POST" if (data or "").strip() else "GET"
+    if method == "POST":
+        pairs = urllib.parse.parse_qsl((data or "").strip(),
+                                       keep_blank_values=True)
+    else:
+        pairs = urllib.parse.parse_qsl(urllib.parse.urlsplit(url).query,
+                                       keep_blank_values=True)
+    original = dict(pairs).get(param, "")
     if not original:
-        return CheckResult("inconclusive", "SQLi fallback needs an existing benign parameter value; no requests sent", "", finding["hostname"], _now())
+        where = "POST body" if method == "POST" else "query string"
+        return CheckResult(
+            "inconclusive",
+            f"SQLi fallback needs an existing benign parameter value in the "
+            f"{where}; no requests sent", "", finding["hostname"], _now())
     from app.detection_probes import unavailable
-    def semantic(body, payload):
-        # Ignore script/hidden-input churn and a query echo, not result rows.
+
+    def send(payload: str) -> tuple[int, str]:
+        headers = {"Cookie": cookie_header} if cookie_header else {}
+        if method == "POST":
+            body_pairs = [(k, payload if k == param else v) for k, v in pairs]
+            if not any(k == param for k, _ in body_pairs):
+                body_pairs.append((param, payload))
+            headers["Content-Type"] = "application/x-www-form-urlencoded"
+            code, _, body = _http(
+                "POST", url, headers=headers,
+                body=urllib.parse.urlencode(body_pairs).encode(),
+                follow_redirects=False, capture=exchanges)
+        else:
+            code, _, body = _http("GET", _with_param(url, param, payload),
+                                  headers=headers or None,
+                                  follow_redirects=False, capture=exchanges)
+        return code, body
+
+    observed: list[str] = []
+    meta = {"masks": 0}
+
+    def probe(label: str, payload: str) -> tuple[int, str]:
+        code, body = send(payload)
+        observed.append(f"{label}={code}/{len(body)}B")
+        return code, body
+
+    def semantic(body: str, payload: str) -> tuple[str, int]:
+        # Ignore script/hidden-input churn, a query echo and rotated values —
+        # not result rows: the point is to compare a page with itself.
         class Text(HTMLParser):
             def __init__(self):
                 super().__init__(); self.parts = []; self.skip = 0
@@ -1428,35 +1514,38 @@ def _sqli_in_house_probe(finding: dict, project: Project, url: str, param: str,
         if len(payload) > 3:
             text = text.replace(payload, "[INPUT]")
         text = re.sub(r"(?im)^\s*(?:id|input|query|search)\s*:.*$", "", text)
-        return " ".join(text.split())
+        flat = " ".join(text.split())
+        return _normalise_dynamic(flat)
+
+    def result(verdict: str, summary: str, sent: int) -> CheckResult:
+        tail = exchanges[-1] if exchanges else None
+        trail = "; ".join(observed) if observed else "no exchange"
+        return replace(CheckResult(
+            verdict, f"{prefix}: {summary}",
+            f"sent={sent}/{SQLI_IN_HOUSE_BUDGET}; {method}; "
+            f"masked-values={meta['masks']}; {trail}; {cookie_note}",
+            finding["hostname"], _now()),
+            request_line=tail.request_line if tail else "",
+            response_excerpt=tail.response_excerpt if tail else "")
     try:
-        base_code, base_body = _probe_get(url, param, original,
-                                          cookie_header, exchanges)
+        base_code, base_body = probe("base", original)
     except (OSError, ValueError, TimeoutError) as exc:
         return CheckResult("inconclusive",
                            f"{prefix}; baseline request failed: {exc} — rerun",
                            "sent=0", finding["hostname"], _now())
     if unavailable(base_code, {}, base_body) or not 200 <= base_code < 300:
-        return CheckResult("inconclusive", "SQLi baseline unavailable; refresh session / inspect access gate", "sent=1/6", finding["hostname"], _now())
+        return result("inconclusive",
+                      "SQLi baseline unavailable; refresh session / inspect "
+                      "access gate", 1)
     base_low = base_body.lower()
     base_sigs = {s for s in SQLI_ERROR_SIGNATURES if s in base_low}
-
-    def result(verdict: str, summary: str, sent: int) -> CheckResult:
-        tail = exchanges[-1] if exchanges else None
-        return replace(CheckResult(
-            verdict, f"{prefix}: {summary}",
-            f"sent={sent}/6; GET only; repeated boolean positive controls; {cookie_note}",
-            finding["hostname"], _now()),
-            request_line=tail.request_line if tail else "",
-            response_excerpt=tail.response_excerpt if tail else "")
+    base_text, base_masks = semantic(base_body, original)
+    meta["masks"] = base_masks
 
     try:
-        _, quoted_body = _probe_get(url, param, original + "'",
-                                    cookie_header, exchanges)
+        _, quoted_body = probe("quote", original + "'")
     except (OSError, ValueError, TimeoutError) as exc:
-        return CheckResult("inconclusive",
-                           f"{prefix}; quote probe failed: {exc} — rerun",
-                           "sent=1", finding["hostname"], _now())
+        return result("inconclusive", f"quote probe failed: {exc} — rerun", 1)
     new_sigs = [s for s in SQLI_ERROR_SIGNATURES
                 if s in quoted_body.lower() and s not in base_sigs]
     if new_sigs:
@@ -1464,29 +1553,73 @@ def _sqli_in_house_probe(finding: dict, project: Project, url: str, param: str,
                       "a single quote triggered a new SQL error signature "
                       f"({new_sigs[0]!r}) — error-based injectable, detection "
                       "only (no data extraction, no escalation)", 2)
-    try:
-        t_code, t_body = _probe_get(url, param,
-                                    original + "' AND '1'='1",
-                                    cookie_header, exchanges)
-        f_code, f_body = _probe_get(url, param,
-                                    original + "' AND '1'='2",
-                                    cookie_header, exchanges)
-    except (OSError, ValueError, TimeoutError) as exc:
-        return CheckResult("inconclusive",
-                           f"{prefix}; boolean pair failed: {exc} — rerun",
-                           "sent=3", finding["hostname"], _now())
     t_payload, f_payload = original + "' AND '1'='1", original + "' AND '1'='2"
-    base_text = semantic(base_body, original)
-    t_text, f_text = semantic(t_body, t_payload), semantic(f_body, f_payload)
-    if t_text == f_text and t_code == f_code == base_code:
-        return result("not_found", "no SQL error signature and no boolean differential across the 4 bounded probes; other SQLi techniques untested", 4)
-    if t_text == base_text and t_text != f_text and t_code == base_code and f_code in (200, 404):
-        t2_code, t2_body = _probe_get(url, param, t_payload, cookie_header, exchanges)
-        f2_code, f2_body = _probe_get(url, param, f_payload, cookie_header, exchanges)
-        if t2_code == t_code and f2_code == f_code and semantic(t2_body,t_payload) == t_text and semantic(f2_body,f_payload) == f_text:
-            return result("confirmed", "repeated boolean-based injectable: original benign baseline and true controls match; two false controls differ after removing input echoes; detection only", 6)
-        return result("inconclusive", "boolean differential was not repeatable; no injection confirmation", 6)
-    return result("inconclusive", "status/body deltas do not match a stable benign baseline; no safety conclusion", 4)
+    try:
+        t_code, t_body = probe("true", t_payload)
+        f_code, f_body = probe("false", f_payload)
+    except (OSError, ValueError, TimeoutError) as exc:
+        return result("inconclusive", f"boolean pair failed: {exc} — rerun", 3)
+    t_text, _ = semantic(t_body, t_payload)
+    f_text, _ = semantic(f_body, f_payload)
+    same_tf = t_text == f_text
+    if same_tf and t_code == f_code == base_code:
+        return result("not_found",
+                      "no SQL error signature and no boolean differential "
+                      "across the 4 bounded probes; other SQLi techniques "
+                      "untested", 4)
+    if (same_tf and t_code == f_code and 400 <= t_code < 500
+            and t_code not in (401, 403, 429) and 200 <= base_code < 300):
+        return result(
+            "not_found",
+            f"the endpoint answers both boolean controls identically with "
+            f"HTTP {t_code} while the benign value returned {base_code}: the "
+            "parameter validates or rejects payload syntax before the query, "
+            "so quote-based injection is not reachable in these 4 requests "
+            "(encoded variants and other techniques untested)", 4)
+    if (not same_tf and t_text == base_text and t_code == base_code
+            and f_code in (200, 404)):
+        t2_code, t2_body = probe("true#2", t_payload)
+        f2_code, f2_body = probe("false#2", f_payload)
+        t2_text, _ = semantic(t2_body, t_payload)
+        f2_text, _ = semantic(f2_body, f_payload)
+        if (t2_code == t_code and f2_code == f_code
+                and t2_text == t_text and f2_text == f_text):
+            return result("confirmed",
+                          "repeated boolean-based injectable: original benign "
+                          "baseline and true controls match; two false controls "
+                          "differ after removing input echoes; detection only", 6)
+        return result("inconclusive",
+                      "boolean differential was not repeatable; no injection "
+                      "confirmation", 6)
+    # Neither a clean negative nor a boolean pair. Before blaming the payload,
+    # measure whether the page moves between two identical benign requests.
+    try:
+        base2_code, base2_body = probe("base#2", original)
+    except (OSError, ValueError, TimeoutError) as exc:
+        return result("inconclusive",
+                      f"controls disagree and the stability re-check failed "
+                      f"({exc}); rerun", 5)
+    base2_text, _ = semantic(base2_body, original)
+    if base2_code != base_code or base2_text != base_text:
+        delta = _word_delta(base_text, base2_text)
+        return result(
+            "inconclusive",
+            f"the benign baseline itself is not stable between two identical "
+            f"{method} requests after dynamic-value masking ({delta} differing "
+            f"words, HTTP {base_code} then {base2_code}); the boolean controls "
+            "cannot be compared — rerun when the page settles", 5)
+    if same_tf:
+        return result(
+            "inconclusive",
+            f"both controls answer alike (HTTP {t_code}) and differ from the "
+            f"stable benign baseline (HTTP {base_code}) without an error "
+            "signature or a boolean pair — payload-specific behaviour, "
+            "manual review", 5)
+    return result(
+        "inconclusive",
+        "true and false controls differ from each other and from a stable "
+        "benign baseline, but not in the boolean-pair shape (the true "
+        "control must match the benign page) — manual review", 5)
 
 
 def _xss_in_house_probe(finding: dict, project: Project, url: str, param: str,
@@ -1554,25 +1687,32 @@ def _external_tool_unavailable(result: CheckResult) -> bool:
             and ("not installed" in summary or "did not run" in summary))
 
 
-def _sqlmap_request_file(url: str, cookie_header: str = "") -> str:
+def _sqlmap_request_file(url: str, cookie_header: str = "",
+                         data: str = "") -> str:
     """A-11: write the raw request to a temp file for `sqlmap -r`.
 
     Cookie values stay off the child-process argv (visible in OS process
     listings); the caller MUST unlink the returned path after the run.
+    A non-empty `data` makes the captured request a POST with that body —
+    a POST-only form never reaches its query through a GET request line.
     """
     import tempfile
 
     parts = urllib.parse.urlsplit(url)
     target = (parts.path or "/") + (f"?{parts.query}" if parts.query else "")
-    lines = [f"GET {target} HTTP/1.1", f"Host: {parts.netloc}",
+    body = (data or "").strip()
+    method = "POST" if body else "GET"
+    lines = [f"{method} {target} HTTP/1.1", f"Host: {parts.netloc}",
              f"User-Agent: {UA}", "Accept: */*", "Connection: close"]
+    if body:
+        lines.append("Content-Type: application/x-www-form-urlencoded")
     if cookie_header:
         lines.append(f"Cookie: {cookie_header}")
     handle = tempfile.NamedTemporaryFile(
         mode="w", encoding="utf-8", newline="\n",
         suffix=".req", prefix="udjat-sqlmap-", delete=False)
     try:
-        handle.write("\n".join(lines) + "\n\n")
+        handle.write("\n".join(lines) + "\n\n" + (body + "\n" if body else ""))
         return handle.name
     finally:
         handle.close()
@@ -1597,6 +1737,10 @@ def check_sqlmap_injection(finding: dict, inputs: dict, project: Project) -> Che
     if not param:
         return CheckResult("error", "the parameter to test is required — the tool "
                            "never picks one by itself", "", finding["hostname"], _now())
+    data = (inputs.get("data") or "").strip()
+    if len(data) > 4000:
+        return CheckResult("error", "POST body is too long (max 4000 characters)",
+                           "", finding["hostname"], _now())
     # Session carriage: an operator-pasted cookie wins (authenticated
     # modules); otherwise reuse the shared cookie jar (same pattern as the
     # OTP/session/spray checks). Cookie names only in evidence, never
@@ -1616,7 +1760,7 @@ def check_sqlmap_injection(finding: dict, inputs: dict, project: Project) -> Che
         if jar:
             cookie_header = "; ".join(f"{k}={v}" for k, v in jar.items())
             cookie_note = "cookies=[%s]" % ",".join(sorted(jar))
-    request_file = _sqlmap_request_file(url, cookie_header)
+    request_file = _sqlmap_request_file(url, cookie_header, data)
     try:
         cmd = ["sqlmap", "-r", request_file, "-p", param, "--batch",
                "--level=1", "--risk=1", "--technique=BEU", "--threads=1"]
@@ -1667,7 +1811,7 @@ def check_sqlmap_injection(finding: dict, inputs: dict, project: Project) -> Che
             return _sqli_in_house_probe(
                 finding, project, url, param,
                 _in_house_cookie_header(inputs, cookie_args, jar),
-                cookie_note or "cookies=none", first.summary)
+                cookie_note or "cookies=none", first.summary, data=data)
         if first.verdict != "not_found":
             return first
         # Retry ladder (14.2, mirrors the ffuf flag-drift ladder): a BEU-only
@@ -2614,6 +2758,85 @@ def _cookie_issue(namelist: list[str], https: bool) -> tuple[list[str], list[str
     return issues, notes
 
 
+# Path-override headers a front-end proxy may trust instead of the request
+# path. Class probe, not a site rule: a path the server says does not exist
+# (hard 404) must keep saying that when a client-supplied override names
+# "/". Any flip is evidence the router honours the header, which is an
+# authorization-boundary bypass, not a content bug.
+_OVERRIDE_HEADERS = ("X-Original-URL", "X-Rewrite-URL", "X-Forwarded-Prefix")
+_SENTINEL_PATH = "/udjat-route-override-sentinel-9f3c1a"
+
+
+def route_override_probe(project: Project, host: str,
+                         url: str = "") -> tuple[Verdict, str, str, str, str]:
+    """Class probe for path-override header trust (4 GETs, read-only).
+
+    Returns (verdict, summary, evidence, request_line, response_excerpt).
+    A soft 404 makes the flip unprovable, so it is reported inconclusive
+    rather than guessed: a site that answers 200 for everything cannot
+    show that a header changed routing.
+    """
+    base = ""
+    if url:
+        try:
+            base = _checked_host(url, project, host)
+        except (PermissionError, ValueError):
+            base = ""
+    parsed = urllib.parse.urlsplit(url or "")
+    if not base or not parsed.scheme:
+        origin = _base_url(host)
+        if not origin:
+            return ("error", f"{host} unreachable over http/https", "", host, "")
+        base, parsed = host, urllib.parse.urlsplit(origin)
+    origin = f"{parsed.scheme}://{parsed.netloc}"
+    probe = origin + _SENTINEL_PATH
+    try:
+        base_code, _, base_body = _http("GET", probe, follow_redirects=False)
+    except (OSError, ValueError, TimeoutError) as exc:
+        return ("inconclusive", f"sentinel request failed: {exc}", "",
+                f"GET {probe}", "")
+    if base_code != 404:
+        return ("inconclusive",
+                f"no hard 404 for a nonexistent path (sentinel -> {base_code}); "
+                "a header flip cannot be told apart from a soft 404",
+                f"GET {probe} -> {base_code}", f"GET {probe}", f"HTTP {base_code}")
+    seen: list[str] = []
+    signal_line = ""
+    signal_excerpt = ""
+    for header in _OVERRIDE_HEADERS:
+        try:
+            code, _, body = _http("GET", probe, headers={header: "/"},
+                                  follow_redirects=False)
+        except (OSError, ValueError, TimeoutError) as exc:
+            seen.append(f"{header} -> transport error ({exc.__class__.__name__})")
+            continue
+        seen.append(f"{header} -> {code}")
+        # 2xx on a path that hard-404s without the header is the signal. A
+        # redirect is not: missing paths routinely redirect to a login wall.
+        if 200 <= code < 300 and not signal_line:
+            signal_line = f"GET {probe} ({header}: /) -> {code}"
+            signal_excerpt = f"HTTP {code} (baseline 404, sentinel path)"
+    evidence = "sentinel 404; " + "; ".join(seen)
+    if signal_line:
+        return ("confirmed",
+                "path-override header trusted: a nonexistent path starts "
+                "serving content when the header names / (authz bypass class)",
+                evidence, signal_line, signal_excerpt)
+    return ("not_found",
+            "no path-override header changed routing for the sentinel path",
+            evidence, f"GET {probe}", f"HTTP {base_code}")
+
+
+def check_header_route_override(finding: dict, inputs: dict,
+                                project: Project) -> CheckResult:
+    """X-Original-URL / X-Rewrite-URL / X-Forwarded-Prefix trust (read-only)."""
+    host = finding["hostname"]
+    verdict, summary, evidence, request_line, excerpt = route_override_probe(
+        project, host, (inputs.get("url") or "").strip())
+    return CheckResult(verdict, summary, evidence, host, _now(),
+                       request_line=request_line, response_excerpt=excerpt)
+
+
 def check_transport_hygiene(finding: dict, inputs: dict,
                             project: Project) -> CheckResult:
     """Cookie attributes + CSP + HSTS on one live URL (<=2 requests).
@@ -2884,6 +3107,58 @@ def check_cache_poisoning_probe(finding: dict, inputs: dict,
 
 UPLOAD_PATH_WORDS = {"upload", "uploads", "attachment", "attachments",
                      "avatar", "file", "files", "photo", "image"}
+# A word in UPLOAD_PATH_WORDS can also name a directory that serves static
+# media: ginandjuice served /image/scanme/blog/posts/1.jpg and the word
+# `image` queued a file-upload probe against a plain JPEG GET (measured
+# 2026-10-26, one of the six real-target suggestions). Structural rule: the
+# probe belongs at the route that IS the upload surface — a segment that
+# spells an upload verb (anywhere: /uploads/1.jpg, /account/avatar/9,
+# /upload.php) or a route whose own last segment names the surface (/image,
+# /files). A file served *under* such a directory is a read surface.
+UPLOAD_VERB_WORDS = {"upload", "uploads", "attachment", "attachments",
+                     "avatar", "avatars"}
+# A final segment with one of these suffixes is a served file, not a route
+# (`/resources/images/avatar.svg` names a picture, not an upload form).
+STATIC_ASSET_SUFFIXES = frozenset({
+    "jpg", "jpeg", "png", "gif", "svg", "webp", "ico", "bmp", "avif",
+    "css", "js", "mjs", "map", "woff", "woff2", "ttf", "eot",
+    "pdf", "zip", "gz", "mp3", "mp4", "webm",
+})
+
+
+def upload_surface_path(path: str) -> bool:
+    """True when the path itself names an upload surface.
+
+    `path` is a URL path (any query is ignored). A served file beneath an
+    upload-shaped directory is not the surface: /image/scanme/posts/1.jpg is a
+    JPEG GET, while /uploads/1.jpg (verb segment), /upload.php and /avatar are
+    surfaces. The scan-time bridge asks this before queueing the probe.
+    """
+    lowered = str(path or "").split("?", 1)[0].lower()
+    segments = [s for s in lowered.split("/") if s]
+    if not segments:
+        return False
+
+    def stem(segment: str) -> str:
+        head, dot, tail = segment.rpartition(".")
+        if dot and tail.isalnum() and len(tail) <= 5:
+            return head
+        return segment
+
+    def suffix(segment: str) -> str:
+        _, dot, tail = segment.rpartition(".")
+        return tail if dot and tail.isalnum() else ""
+
+    stems = [stem(s) for s in segments]
+    # A verb-shaped directory keeps the surface even when its child is a file
+    # (/uploads/1.jpg is what an upload answered with).
+    if any(s in UPLOAD_VERB_WORDS for s in stems[:-1]):
+        return True
+    # Otherwise the last segment decides: a served static file is a read
+    # surface, an extensionless or script-named route is the surface itself.
+    if suffix(segments[-1]) in STATIC_ASSET_SUFFIXES:
+        return False
+    return stems[-1] in UPLOAD_VERB_WORDS or stems[-1] in UPLOAD_PATH_WORDS
 
 
 def check_upload_probe(finding: dict, inputs: dict,
@@ -3294,6 +3569,7 @@ CHECK_FUNCS: dict[str, Callable[[dict, dict, Project], CheckResult]] = {
     "open-redirect-probe": check_open_redirect,
     "cors-live-probe": check_cors_live_probe,
     "transport-hygiene-check": check_transport_hygiene,
+    "header-route-override": check_header_route_override,
     "cache-poisoning-probe": check_cache_poisoning_probe,
     "file-upload-probe": check_upload_probe,
     "price-tamper-reflect": check_price_tamper_reflect,
@@ -3414,6 +3690,14 @@ INPUT_SPECS: dict[str, list[InputField]] = {
                    "presence, enforced CSP and HSTS are reported; cookie "
                    "values are never recorded."),
     ],
+    "header-route-override": [
+        InputField("url", "Any page on the host (blank = https://host/)", "url",
+                   False, "",
+                   "Four read-only GETs: one sentinel 404, then the same "
+                   "path with X-Original-URL, X-Rewrite-URL and "
+                   "X-Forwarded-Prefix set to /. No path is modified and "
+                   "no payload is sent."),
+    ],
     "file-upload-probe": [
         InputField("url", "Upload endpoint URL", "url", True, "",
                    "POST target (multipart). Exactly 2 requests: one "
@@ -3466,6 +3750,10 @@ INPUT_SPECS: dict[str, list[InputField]] = {
                    "Detection-only sqlmap pass (BEU, level 1, risk 1) — one URL only."),
         InputField("param", "Parameter to test", "text", True, "",
                    "The tool never picks a parameter by itself."),
+        InputField("data", "POST body (optional — POST forms only)", "text", False, "",
+                   "e.g. postId=5&Submit=Submit. Leave blank for a GET "
+                   "parameter; a POST body carries the tested value in place "
+                   "instead of appending it to the URL."),
         InputField("cookie", "Session cookie (optional — authenticated targets)",
                    "text", False, "",
                    "e.g. PHPSESSID=...; security=low. Sent to the tool as-is "
@@ -3621,18 +3909,52 @@ def prefill_fields(finding: dict, fields: list[InputField]) -> list[InputField]:
     url = str(raw.get("url") or "").strip()
     if not url:
         url = f"https://{host}{path}"
-        if param:
+    # The bridge stores the form's *action* URL, which carries no query. A
+    # parameterised probe (`sqlmap -p postId`, `dalfox -p postId`) cannot run
+    # against a request line without that parameter — sqlmap answers "no
+    # parameter", dalfox exits on a URL that does not contain it (measured
+    # 2026-10-26 on ginandjuice's bridge suggestions). For a GET observation,
+    # append `param=` when the URL does not already carry it; a POST carries
+    # its parameter in the body built below.
+    if param and str(raw.get("form_method") or "").lower() != "post":
+        query = urllib.parse.parse_qs(urllib.parse.urlsplit(url).query)
+        if param not in query:
             sep = "&" if "?" in url else "?"
             url = f"{url}{sep}{param}="
+    # P4: a POST endpoint needs a BODY, not just a URL. DVWA's exec.php only
+    # runs under `isset($_POST['Submit'])`, so a prefilled GET (or an empty
+    # body) silently reports not_found after approval. The names come from the
+    # captured form (fields + submit buttons); values were never stored, so
+    # each is prefilled as `name=` and stays operator-editable.
+    post = str(raw.get("form_method") or "").lower() == "post"
+    post_body = ""
+    if post:
+        names = [str(n) for n in raw.get("post_fields") or () if str(n).strip()]
+        if param and param not in names:
+            names.insert(0, param)
+        post_body = "&".join(urllib.parse.quote(name, safe="") + "="
+                             for name in names)
     out: list[InputField] = []
     for fld in fields:
-        if fld.default or not isinstance(fld, InputField):
+        if not isinstance(fld, InputField):
+            out.append(fld)
+            continue
+        # A POST observation must override a spec's default method, not be
+        # skipped by the "defaults stay untouched" rule below.
+        if fld.name == "method" and post:
+            out.append(replace(fld, default="POST"))
+            continue
+        if fld.default:
             out.append(fld)
             continue
         if fld.name == "url":
             out.append(replace(fld, default=url))
         elif fld.name == "param" and param:
             out.append(replace(fld, default=param))
+        elif fld.name == "data" and post_body:
+            out.append(replace(fld, default=post_body))
+        elif fld.name == "method" and post:
+            out.append(replace(fld, default="POST"))
         else:
             out.append(fld)
     return out

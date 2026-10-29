@@ -1043,6 +1043,24 @@ def run_job(project, job_id: int, on_event=None):
         owned = not (parent and parent['project'].db_path == project.db_path and parent['scan_id'])
         scan_id = db.create_scan(project.db_path) if owned else parent['scan_id']
         with run_context(project, scan_id, parent['scope'] if not owned else None):
+            # Endpoint registration capture uses the SAME operator credentials
+            # the job itself is using (a Cookie header in the job options, else
+            # a saved session bound to the target host). Without this a fuzzer
+            # endpoint would be observed anonymously only — the session gap
+            # that made every authenticated hit look like a login page.
+            from app import endpoint_capture
+            opts = _job_options(job)
+            cookie = next((str(v) for k, v in opts['headers'].items()
+                           if str(k).lower() == 'cookie'), '')
+            host = urllib.parse.urlsplit(str(job.get('target') or '')).netloc
+            try:
+                capture = endpoint_capture.start(
+                    project, scan_id, None,
+                    session=endpoint_capture.session_for_host(project, host, cookie),
+                    backfill_priority=False)
+            except (OSError, ValueError) as exc:
+                log.warning('registration capture disabled for fuzz job: %s', exc)
+                capture = None
             try:
                 scope.check_or_raise(job['target'], project.project_dir)
                 result = _run_job(project, job_id, on_event)
@@ -1050,6 +1068,9 @@ def run_job(project, job_id: int, on_event=None):
                 db.finish_fuzz_job(project.db_path, job_id, 'failed', 'none', 0, 0)
                 _audit(_job_dir(project, job_id), f'FAILED: {exc}')
                 result = {'job_id':job_id, 'status':'failed', 'hits':0, 'suggestions':0, 'error':str(exc)}
+            finally:
+                if capture is not None:
+                    capture.close()
             if owned:
                 db.finish_scan(project.db_path, scan_id, result['status'])
             return result

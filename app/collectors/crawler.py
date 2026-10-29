@@ -1,4 +1,4 @@
-"""Parallel hakrawler + katana discovery, bounded Python fallback, one merged endpoint stream."""
+"""Parallel hakrawler + katana discovery, bounded Python crawl, one merged endpoint stream."""
 from __future__ import annotations
 import concurrent.futures
 from contextvars import copy_context
@@ -17,6 +17,16 @@ from app.sessions import SessionError
 
 log = logging.getLogger(__name__)
 HREF_RE = re.compile(r'''(?:href|src|action)\s*=\s*["']([^"'#]+)''', re.I)
+# A route named inside a JavaScript handler is still a route. DVWA's
+# high-level SQL Injection renders no <form> and no <input> at all — only
+# `onclick="javascript:popUp('session-input.php')"` — so the injectable
+# parameter lives one hop away, on a page the crawler never opened. Measured
+# 2026-10-27: sqli and sqli_blind were the only two DVWA modules missing at
+# `high`, and this is why. The same shape is ordinary in SPAs
+# (`fetch('/api/x')`, `location.href='/next'`).
+JS_ROUTE_RE = re.compile(
+    r"""(?:popUp|window\.open|location\.(?:href|assign|replace)|fetch|open)"""
+    r"""\s*[=(]\s*['"]([^'"\s>]{1,200})['"]""", re.I)
 MAX_PAGES = 40
 MAX_HOSTS = 30
 _cleartext_warned: set[tuple[str, str]] = set()
@@ -34,13 +44,18 @@ def _pair(url, project):
     except (ValueError, PermissionError):
         return None
 
-def _external(engine, host, project, workdir):
+def _external(engine, host, project, workdir, proxy=None):
     """Require installed-tool scope/redirect flags; never silently use unsafe defaults.
 
     External engines are always anonymous: an operator session's cookies are
     never placed on a tool command line (process arguments are world-readable
     on most systems). When a session is bound, ``run`` additionally performs
     the authenticated Python crawl below, and merges both result sets.
+
+    ``proxy`` is the loopback metering gateway. It is passed as a command-line
+    flag to katana and as proxy environment variables to hakrawler, so every
+    byte either tool sends is scope-checked and budget-claimed before it leaves
+    the machine. Without it the shell gate refuses the command (126).
     """
     help_result = _shell.run([engine, '-h'], timeout=15)
     if help_result.missing_binary:
@@ -49,15 +64,43 @@ def _external(engine, host, project, workdir):
     if '-dr' not in help_text:
         log.warning('%s lacks a verified disable-redirect flag; using bounded fallback', engine)
         return None
-    url = f'https://{host}/'
+    # Seeds come from the scope rules, not from a hardcoded https guess: an
+    # http-only target (every lab in this repo, and plenty of real hosts)
+    # otherwise fails TLS and reports zero endpoints while looking healthy.
+    # robots.txt and sitemap.xml are seeds too, because katana does not fetch
+    # them at depth 2 without -kf, and the paths they advertise (disallowed
+    # admin routes, sitemap pages) are otherwise never discovered. Both
+    # schemes are offered when the rule allows them; katana accepts repeated
+    # -u and hakrawler reads one URL per stdin line.
+    roots: list[str] = []
+    for seed in scope.seed_urls(host, project.project_dir):
+        parts = urllib.parse.urlsplit(seed)
+        if parts.scheme not in ('http', 'https') or not parts.netloc:
+            continue
+        if seed not in roots:
+            roots.append(seed)
+    if not roots:
+        roots = [f'https://{host}/']
+    roots = roots[:6]
     if engine == 'hakrawler':
         cmd = [engine, '-d', '2', '-dr', '-t', '2']
-        result = _shell.run(cmd, timeout=300, input_text=url + '\n')
+        env = ({'HTTP_PROXY': proxy, 'HTTPS_PROXY': proxy,
+                'http_proxy': proxy, 'https_proxy': proxy} if proxy else None)
+        result = _shell.run(cmd, timeout=300,
+                            input_text='\n'.join(roots) + '\n', env=env)
     else:
         if '-cs' not in help_text:
             return None
-        cmd = [engine, '-u', url, '-d', '2', '-silent', '-dr', '-cs',
-               '^https?://' + re.escape(host) + r'(?::\d+)?/', '-rl', '5', '-c', '2']
+        # -ndef drops katana's default extension filter: without it .map,
+        # .lock, .txt and .json URLs are discovered but never reported, which
+        # cost four matrix-all classes (composer.lock, robots.txt and both
+        # sourcemaps) in the first integrated run.
+        cmd = [engine] + [token for root in roots for token in ('-u', root)] + [
+            '-d', '2', '-silent', '-dr', '-ndef', '-cs',
+            '^https?://' + re.escape(host) + r'(?::\d+)?/', '-rl', '5', '-c', '2',
+            '-jc']
+        if proxy:
+            cmd += ['-proxy', proxy]
         result = _shell.run(cmd, timeout=300)
     if result.returncode != 0 or result.timed_out:
         log.warning('%s failed: %s', engine, result.stderr[:200])
@@ -106,17 +149,32 @@ def _python(host, project, auth=True):
             break
         if url in seen or _pair(url, project) is None:
             continue
+        # Never end the operator's session mid-crawl: the authenticated pass
+        # is worthless once /logout.php has been fetched (DVWA regression).
+        from app.crawl_modes import is_destructive
+        if auth and is_destructive(url):
+            continue
         seen.add(url)
         limiter.wait()
         try:
             body = _fetch_text(url, auth=auth)
         except SessionError:
             raise
+        except PermissionError:
+            # A scope/context refusal is NOT a dead link. It subclasses OSError,
+            # so the catch-all below used to swallow it: the crawl then returned
+            # zero endpoints and the scan looked like a healthy host with no
+            # links instead of a broken run (measured 2026-10-28 while the
+            # request-budget store was corrupt and every fetch died at the
+            # permit). Refusals must surface; only transport failures are
+            # per-URL.
+            raise
         except (OSError, ValueError, TimeoutError):
             if url.startswith('https://'):
                 queue.append(('http://' + url[8:], depth))
             continue
         links = [m.group(1) for m in HREF_RE.finditer(body)]
+        links += [m.group(1) for m in JS_ROUTE_RE.finditer(body)]
         if url.endswith('robots.txt'):
             links += [line.split(':',1)[1].strip() for line in body.splitlines() if line.lower().startswith(('allow:', 'disallow:', 'sitemap:'))]
         if '<loc' in body or ':loc' in body:
@@ -153,29 +211,51 @@ def run(project: Project, workdir: Path, on_item=None) -> list[Finding]:
         log.info("crawler: session %r bound — authenticated Python pass merges "
                  "with the anonymous external engines", session)
     results = []
-    for host in hosts:
-        scope.check_or_raise(host, project.project_dir)
-        # Two engines overlap. Merge only after both finish, so UI sees unique rows.
-        with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
-            jobs = {pool.submit(copy_context().run, _external, engine, host, project, workdir): engine
-                    for engine in ('hakrawler', 'katana')}
-            successful = 0
-            for future in concurrent.futures.as_completed(jobs):
-                engine = jobs[future]
-                pairs = future.result()
-                if pairs is not None:
-                    successful += 1
-                    results.append((engine, pairs))
-            # Dual-mode rule: both views are always attempted. External
-            # engines can only ever be anonymous, so when they succeed they
-            # ARE the anonymous half; the Python pass adds the authenticated
-            # half. When they fail, the Python crawler supplies the anonymous
-            # half explicitly (auth=False) and then the authenticated one —
-            # never one instead of the other.
-            if successful == 0:
+    gateway = None
+    proxy = None
+    # Default-deny upstream: the gateway only exists when the shell gate could
+    # actually admit the tool. Starting it for an unaccepted adapter would open
+    # a listener that never carries a request.
+    from app import adapters
+    if _shell.which('katana') and adapters.live_verified('katana'):
+        try:
+            from app.collectors import gateway as gateway_module
+            gateway = gateway_module.start(project.project_dir, workdir,
+                                           context={'project': project.name,
+                                                    'scan_id': (ctx or {}).get('scan_id')})
+            proxy = gateway.proxy_url
+            log.info('crawler: metered gateway on %s — katana traffic is '
+                     'scope-checked and budget-claimed per exchange', proxy)
+        except OSError as exc:
+            log.warning('crawler: metered gateway unavailable (%s); external '
+                        'engines stay blocked and the Python fallback runs', exc)
+    try:
+        for host in hosts:
+            scope.check_or_raise(host, project.project_dir)
+            # Two engines overlap. Merge only after both finish, so UI sees unique rows.
+            with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+                jobs = {pool.submit(copy_context().run, _external, engine, host, project, workdir, proxy): engine
+                        for engine in ('hakrawler', 'katana')}
+                for future in concurrent.futures.as_completed(jobs):
+                    engine = jobs[future]
+                    pairs = future.result()
+                    if pairs is not None:
+                        results.append((engine, pairs))
+                # Dual-mode rule: both views are always attempted, and the two
+                # anonymous views COMPLEMENT each other. Measured 2026-10-30 on
+                # ginandjuice.shop: katana alone returned 89 endpoints while the
+                # bounded Python crawl returned 159, and on the 195-route matrix
+                # katana alone missed six non-HTML assets. Replacing one view
+                # with the other is therefore a coverage regression, not an
+                # upgrade; the engines are merged instead of ranked.
                 results.append(('python-crawler', _python(host, project, auth=False)))
-            if session:
-                results.append(('python-crawler-auth', _python(host, project, auth=True)))
+                if session:
+                    results.append(('python-crawler-auth', _python(host, project, auth=True)))
+    finally:
+        if gateway is not None:
+            stats = gateway.stats()
+            gateway.close()
+            log.info('crawler: gateway stats %s', stats)
     merged = merge_results(results)
     findings = []
     for (host, discovered), sources in sorted(merged.items()):

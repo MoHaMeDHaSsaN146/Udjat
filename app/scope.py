@@ -307,4 +307,14 @@ def urlopen(url, *args, **kwargs):
             raise ValueError("proxy must be http(s)://host:port with no credentials")
         handlers.append(urllib.request.ProxyHandler(
             {"http": proxy, "https": proxy}))
+    else:
+        # An explicit EMPTY ProxyHandler. Without one, build_opener() installs
+        # the default ProxyHandler, which reads HTTP_PROXY/HTTPS_PROXY from the
+        # environment and sends *target* traffic through it. Measured on this
+        # machine (2026-10-26): HTTP_PROXY was set by the IDE, 83 of 208
+        # loopback responses came back 502 from that proxy, and one scan of the
+        # same 187 routes stalled for 10 462 s while an identical re-run took
+        # 477 s. A recon tool must not route engagement traffic through a
+        # developer's proxy unless the caller asked for it (`proxy=` above).
+        handlers.append(urllib.request.ProxyHandler({}))
     return urllib.request.build_opener(*handlers).open(url, *args, **kwargs)
