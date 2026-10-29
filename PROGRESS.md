@@ -1432,6 +1432,1141 @@ Operator bar restated: known-class recall ("if the target really has the instanc
 - **Neutral-target precision check** (`labs/crawl-modes-lab`, real login-gated server, 4 routes): 3 routes correctly `auth-gated`, 4/4 endpoint findings carry response evidence, full-library suggestions **11 -> 0** after the calibration rules.
 - **Known-class recall** (`labs/known-class-recall`, real target, real CLI scan incl. the new stage): 26 drafts with a confirmed real instance; **19 fired with Tier B (was 10), 0 fired Tier A-only, 7 false negatives** — 1 collector gap (behaviour: a protected endpoint that must be judged on its body content), 6 by design (SSTI/XXE/XSS arithmetic, clickjacking, cookie-hygiene and session-entropy classes need their checks to run). Suggestions 19 -> 42 on 40 findings; every one of the 26 cases that fires cites a structural signal. Top remaining gap is body-behaviour checks, then the one body-content FN.
 - Tests: `tests/test_crawl_modes.py` 22 OK; `tests.test_matcher_evidence` 22 OK; `tests.test_phase14` 112 OK; full suite **1353 tests OK (1 skipped)** in 381s. Not pushed; no draft deleted; draft content untouched this round.
+
+## Form/parameter evidence: independent-review fixes (2026-10-27) - author's own numbers, not yet independently reviewed
+
+Review of the 2026-10-27 form/param feature found the trust boundary intact
+(no auto-execution, `auto_try` still always false, scope/second-confirmation/
+rate/audit unchanged) but five concrete defects. All five are fixed; the
+feature's traffic model is also stated correctly now.
+
+- **Not passive traffic.** `crawl_modes.compare_urls` re-fetches every
+  registered endpoint anonymously AND (when a session is bound) with that
+  session, paced at 5 req/s by the fuzzer's `RateLimiter` and scope-checked by
+  `scope.urlopen`. Extraction itself is value-free, but the observation is an
+  active, bounded re-fetch of the target. Earlier text calling this "passive"
+  was wrong and has been corrected here and in the DVWA report.
+- **P1 — one generic-name list.** `GENERIC_FORM_NAMES` now lives in
+  `app/inputs.py` next to `STRONG_FORM_PARAMS`; `playbook_engine` imports it and
+  `scan._input_candidates()` consults it. A generic slot (`name`, `id`,
+  `username`, `default`, ...) can no longer queue a probe while the matcher
+  refuses it as evidence. Sink names (`file`, `page`, `url`, `cmd`, ...) and
+  file inputs stay candidates. DVWA's `?name=` XSS page therefore no longer
+  produces a `dalfox-xss-probe` suggestion on the strength of its field name.
+- **P2 — navigation/absence is not exposure evidence.** `_response_tokens` no
+  longer promotes 3xx at all (a login redirect proves a page is NOT public;
+  the only promoted 3xx-derived fact remains an absolute off-origin
+  `Location` header) and no longer promotes 404/410 (the route is absent).
+  401/403/5xx still corroborate, exactly as before. The raw status stays in the
+  response block for the operator.
+- **P3 — `doc` removed from `_LFI_INPUTS`.** DVWA's `/instructions.php?doc=` is
+  a whitelist array key (`$docs[$_GET['doc']]`, unknown keys fall back to
+  `readme`), so traversal is structurally impossible there. Generic
+  whitelist-key names must not sit in a file-path vocabulary.
+- **P4 — POST body prefilled.** Form parsing now keeps submit-button NAMES
+  (`buttons`), `post_fields` is stored on the finding, and
+  `checks.prefill_fields` fills the `data` field (`ip=&Submit=`) and the
+  `method` field (`POST`) for a POST form. Before this, `command-injection-probe`
+  ran as GET on DVWA's exec module and silently reported `not_found` after
+  approval. Values are still never stored, so the body is `name=` pairs the
+  operator edits.
+- **P5 — request-test dedupe.** `db.match_for_endpoint_input` keys the
+  operator-requested suggestion on `(endpoint_id, playbook_id, param)`; a
+  repeated click redirects to the existing approve page instead of creating a
+  new finding+match. A previously decided (executed/rejected) match is reported
+  as such rather than duplicated.
+
+Known, low-priority, NOT fixed (flagged by the same review):
+
+- **P6** — `endpoint_capture.close()` early-returns when another worker still
+  owns the shared capture worker; the race can leave the last batch's
+  close/flush to that owner. Bounded, no data loss observed, not blocking.
+- **P7** — none of the local web forms carry a CSRF token. Consistent with the
+  rest of the local-only, loopback tool; revisit if this ever leaves loopback.
+
+Validation (this tree): `tests.test_endpoint_inputs` 24 OK;
+`test_crawl_modes + test_endpoint_capture + test_matcher_evidence +
+test_scan_session` 65 OK; full `unittest discover -s tests` **1391 tests OK
+(1 skipped) in 461.8s**. New pins: generic-name candidates, POST body/method
+prefill, repeated-request dedupe, 3xx/404/410 non-promotion, and a login
+redirect that cannot floor an exposure playbook. DVWA was not re-scanned for
+this pass (the lab server was not running); the pre-fix DVWA numbers in
+`labs/dvwa-lab/results-forms-2026-10-27.md` are annotated as superseded.
+
+Hard Rule 8: these fixes change a trust-boundary-adjacent surface (what may
+auto-suggest, and how a queued test is prefilled), so they need independent
+review before being considered closed.
+
+## CyberGym-style efficacy batch: error, credential and form evidence (2026-10-27) - author's own numbers, not independently reviewed
+
+Goal: raise real detection efficacy, not suggestion volume. New self-invented
+lab `labs/error-evidence-lab/` (loopback alias 127.0.0.2:80, synthetic only),
+real CLI scan + real matcher + the scan-time form/param bridge. Full raw table
+and reproduction commands: `labs/error-evidence-lab/results.md`.
+
+- **Before -> after (first 19 cases):** 11/19 -> 19/19 cases fired; body-format
+  detection 0/8 -> 8/8; matcher suggestions 4 -> 18; decoys 0/10 both runs
+  (12/12 after the credential routes were added).
+- **Final batch:** 23/23 cases, 12/12 formats, 0/12 decoy false positives, 33
+  queued suggestions (22 matcher + 11 bridge), 191 playbooks loaded. The 11
+  form/param cases are the end-to-end measurement of the 2026-10-27 bridge:
+  11/11 sink inputs queued the right probe class, 0 generic slots did.
+- **New detectors (append-only in BODY_FORMATS / STRONG_BODY_FORMATS):**
+  `sql-error` (MySQL/PostgreSQL/PDO/Oracle/SQLite driver output),
+  `stack-trace` (Python, Java/Spring, PHP, ASP.NET, Rails, Node, Django debug,
+  Ignition, Werkzeug), `cloud-metadata` (AWS IMDS inventory or the
+  key/secret/token document), `private-key` (terminated PEM/OpenSSH block).
+  Every group is an AND-group: a docs page quoting one fragment does not fire
+  (four prose decoys prove it).
+- **New invented drafts:** `error-based-sql-syntax-disclosure`,
+  `cloud-metadata-service-exposure` (`requires_second_confirmation: true`),
+  `private-key-material-exposure`. All `tier: draft`, `auto_try: false`,
+  synthetic provenance in `source`/`notes`; no real CVE/report is claimed.
+- **Precision fix found by the lab:** `scan._bridge_upload_paths` read the
+  query string, so `/download?file=notes.txt` queued `file-upload-probe`. It
+  now looks at the path only; a new test pins `/download?file=` silent and
+  `/files/report.pdf` still a hit.
+- **Known duplicate, flagged not fixed:** the pre-existing
+  `verbose-error-information-disclosure` also maps to `stack-trace`, so each
+  stack-trace route queues two suggestions (6 x 2). Merging those drafts is a
+  duplicate-policy decision for the operator, not a silent edit here.
+- **Gates:** `tests.test_matcher_evidence` 31 OK; the six named Part-1 suites
+  plus `test_a22_upload` 114 OK; full `unittest discover -s tests` **1404 tests
+  OK (1 skipped) in 415.6s**. No active checks were run; no non-lab target was
+  contacted; `auto_try` untouched.
+- **No regression to the parallel CyberGym batch:** re-running
+  `labs/cybergym-batch/run_batch.py --reuse` still gives 14/14 cases,
+  0/10 decoys, 21 suggestions, 188 playbooks (its 14 formats are intact).
+  Written into `Agent Talk/First T/udjat_forms_params.txt`.
+
+Hard Rule 8: this is a self-directed batch of new detectors/drafts and a
+matcher-adjacent scoring surface, so it needs independent review — especially
+the marker AND-groups (false-positive risk), the cloud-metadata severity
+choice, and the stack-trace duplicate.
+
+## CyberGym precision fix — content-type guard + R2 consistency (2026-10-27)
+
+Applied the reviewer's content-type guard for machine-document body formats,
+plus the S3 service-header signal and the trigger/body format consistency fix.
+No playbook was edited; `auto_try` untouched; nothing pushed.
+
+- **Guard:** `NON_HTML_FORMATS` covers the 14 CyberGym formats, eight
+  pre-existing strong formats with the same doc-copy exposure (git-config,
+  prometheus, passwd-file, spring-actuator, rabbitmq-overview, win-ini) and
+  the machine-document half of the error batch (cloud-metadata, private-key).
+  `_response_tokens` drops those `body:` tokens when the captured content type
+  is text/html. phpinfo/autoindex/apache-status stay unguarded (their real
+  answer is HTML); sql-error/stack-trace too (real errors are often HTML).
+- **S3:** `s3-listing` additionally requires x-amz-request-id / x-amz-id-2 /
+  x-amz-bucket-region / x-minio-deployment-id or Server: AmazonS3/MinIO/Ceph.
+  The `/bucket/` lab fixture now sends real S3 headers.
+- **R2:** `_formats_named_in()` is the one matcher; `_playbook_body_formats()`
+  includes id + trigger + technique + hint + steps, so the strong floor can
+  engage for `elasticsearch-unauth-api` (0.350625 parameter-only -> 0.6542078
+  with `elasticsearch-root` + `cluster_name`). Only STRONG formats are granted
+  from the id alone; the all-format variant made `tomcat-manager-reachable`
+  fire on the recall lab home page at 0.6591 and was rejected.
+- **Reviewer decoys:** 9 pages, 23 FP suggestions / 8 pages with an FP ->
+  0 / 0. Format challenges 14/14 detected, 13 draft fires -> 0.
+- **CyberGym batch:** 14/14 cases, 14/14 formats, 0/10 decoys, 21 suggestions,
+  191 playbooks — unchanged, with elasticsearch now citing the format.
+- **Labs (same recorded findings, old vs new engine):** known-class 49 -> 49
+  suggestions (18 fired_b, 1 fired_a, 7 fn); lookalike 16 -> 16, 0 FP;
+  exposure 38 -> 38 (path recall 22/31, content 1/7, 0 negative FPs); saved
+  DVWA scan 8 4 -> 4. Fresh DVWA run blocked: port 8099 closed,
+  DVWA_SESSION unset.
+- **Tests:** new `test_body_format_guard` 9 OK; focused 109 OK; full discover
+  1413 OK (1 skipped) in 516.259s.
+- **Residual:** a real machine document mis-served as text/html is suppressed;
+  an S3 listing behind a header-stripping proxy loses the body token. The
+  pre-existing lookalike FP `cybergym-docker-engine-api-anonymous` on
+  `/api/openapi.yaml` (api+auth Tier A) is unchanged and not introduced here.
+
+Hard Rule 8: this changes what can become evidence, so it needs independent
+review before being considered closed.
+
+## CyberGym round 3 — exploit chains + 47 invented single-step scenarios (2026-10-27)
+
+Author's own numbers, not independently reviewed. No push; no active checks;
+all targets are local fixtures.
+
+- **Chain mechanism:** `app/chains.py`, read-only. A `ChainSpec` has >=2 steps
+  and >=1 link; a link must verify a value disclosed by an earlier step
+  (host/path/object/repo/file/name/signal) against the later step's finding.
+  Linkless specs and `auto_try: true` are rejected. Steps reference existing
+  `(finding, playbook)` suggestions; the module has no network/executor
+  imports and never creates an approval. 22 specs, 0 load errors; 21 fire on
+  `labs/cybergym-round3/`, 12/12 cases and 0/7 decoys on the parallel
+  module's `labs/cybergym-chains/`.
+- **Single-step library:** 47 new `r3-*` drafts / body formats (CI/CD, cloud
+  credentials, Kubernetes list envelopes, framework debug pages, cloud
+  storage, SaaS config, auth/protocol, observability) + 10 existing
+  chain-companion fixtures. Real scan: **47/47 fired, 0/21 decoys**, 145
+  suggestions, 307 playbooks. Renamed-route probe: **10/10** fired on the
+  same body at `/download/asset-N.bin` with no route word.
+- **Precision fix found in self-review:** product words were cross-claiming
+  neighbouring formats (`/api` discovery fired 5 K8s list drafts; a GCS draft
+  fired on an S3 listing; the Docker config draft fired on a Docker icon).
+  Added `body_formats` + `body_formats_required`; strict only on `r3-*`.
+  Cross-lab: 0 additions / 0 removed on 13 stored projects. The global
+  identity-only alternative was measured and rejected (41 suggestions lost
+  across the labs, 0 gained).
+- **Regression:** known-class 18 Tier-B + 1 Tier-A, 7 FNs (6 by design, 1
+  collector gap); lookalike 4/4 exact, 4/4 renamed, 0 FP, 4 behavioural
+  misses; cybergym-batch 14/14, 0/10 decoys; exposure controlled 55 -> 55
+  with 0 removed. Saved DVWA scans 0 removed; live DVWA rerun blocked
+  (`DVWA_SESSION` unset, port 8099 closed).
+- **Tests:** focused 129 OK; full discover **1456 OK (1 skipped) in 498.3s**.
+  307 valid playbooks / 5 pre-existing invalid CORS drafts (untouched).
+- **Report:** `labs/cybergym-round3/results.md` (generated from
+  `results-final.json`); conflict/coordination notes in `Agent Talk/First T/`.
+
+Hard Rule 8: this is trust-boundary-adjacent (new correlation surface, new
+suggestion triggers, new body-format claim semantics) and needs independent
+review before it is considered closed. Highest-risk checks for the reviewer:
+chain causality on unseen fixtures, the per-draft (not global)
+`body_formats_required` gate, and the self-selected decoy set.
+
+Round-3 addendum (2026-10-27): an adversarial decoy pass written against
+generalisation, not against the author's own drafts. 10 new lookalikes in
+`labs/cybergym-round3/hard_decoys.py` -> 5 false positives, all "documentation
+copy of a machine document served as text/plain or application/json"; 47/47
+scenarios, 10/10 renamed routes and 22/22 chains unchanged. The anchor-to-body-
+start fix was measured and rejected (removes 3 of 5 FPs only at a 19-byte
+margin, leaves 2). `chain-gitconfig-to-gitea-origin`'s step predicate was
+fixture-shaped; corrected to the owner/repo routing shape, chain now fires.
+Residual FPs recorded as a limitation. Author's own numbers, not independently
+reviewed.
+
+## Known limitations (running list)
+
+Documentation only. Entries here are deliberate, reviewed scope decisions —
+not untriaged bugs. Each one records why it was left alone as well as what it is.
+
+### `chain-traceback-to-served-settings` — host-blind `path_suffix` link (2026-10-25)
+
+- The `served` step is reached through a `path_suffix` link
+  (`playbooks_chains/chain-traceback-to-served-settings.yaml`). That op
+  verifies only the path portion of the absolute path the traceback disclosed
+  and **ignores the host**.
+- Consequence: a traceback disclosure on host A can bind to a settings file on
+  host B whenever the two absolute paths happen to coincide. Nothing checks
+  that B is the machine the traceback came from.
+- This is **separate** from the finding-double-use gap in `app/chains.py`
+  `_solve` (one finding filling two steps at once), which was fixed in this
+  round. It was intentionally left out of scope so that the fix under review
+  was not destabilised by a second behaviour change in the same module.
+- Current exposure: latent. All 12 chain matches in the current suite land on
+  their ground-truth bindings and none exercises the host-blind case. The
+  lab's traceback chain legitimately spans two hosts by design, which is why
+  the link is path-only in the first place — so the fix must not simply forbid
+  cross-host binding.
+- Candidate for a future round. Likely fix: add a `host_eq` requirement
+  alongside `path_suffix` for this specific link, or first audit whether any
+  other chain spec has the same host-blind pattern before changing the op's
+  semantics globally.
+
+### RESOLVED — round-3 decoy count discrepancy (2026-10-28)
+
+- The round-3 report's "0 / 21 decoys fired" is a **forbidden-only** count:
+  `run_round3.py` counts a decoy as fired only when the suggestion is one of the
+  drafts that decoy was built against, and `ok = not fired` ignored the `near`
+  field that already held every other suggestion on the same route.
+- Not a regression. `results-hard2.json` (2026-10-24 23:45:53, 18 s before the
+  report was written) records **20 suggestions on 11 of the 31 decoy pages**;
+  the first pass alone was 3 pages / 5 suggestions, not 0. Of those 20, 3 on
+  two pages are chain decoys where a draft suggestion is intended, leaving
+  **17 real false positives on 9 pages**.
+- The identity-only-format change (R2) is **excluded** by measurement: scoring
+  the same stored scan with and without that branch gives 13 documentation-copy
+  suggestions in both (154 vs 160 total suggestions). See
+  `labs/cybergym-review/r2_exclusion_check.py`.
+- The doc-route half of the content-type guard (`app/playbook_engine.py`,
+  `_doc_copy_route`) closes the 7 `text/plain` / `application/json`
+  documentation-copy pages completely: 13 suggestions -> 0, re-measured on a
+  fresh scan (47/47 scenarios, 0 missed, 31 decoys, decoy_fp 0, 10/10 renamed,
+  22/22 chains).
+- Still open: 4 suggestions on the two HTML-native traceback pages
+  (`stack-trace` is not a machine-document format; a blanket doc-route rule
+  would also suppress real findings such as `autoindex` on `/docs/`).
+- Full write-up: `labs/cybergym-round3/results.md`, section "Correction —
+  2026-10-28". `run_round3.py` now also records `ok_near` (row-level, stricter);
+  `decoy_fp` itself is unchanged, so older citations remain valid under their
+  original definition.
+
+## Consolidated class matrix — every class, one lab (2026-10-25) — AUTHOR'S NUMBERS, NOT INDEPENDENTLY REVIEWED
+- New lab `labs/matrix-all/`: 187 deduplicated vulnerability classes harvested
+  from cybergym-batch, cybergym-broad, cybergym-round3 (single-step half),
+  error-evidence-lab, exposure-library-lab, known-class-recall, lookalike-lab,
+  multi-vuln-pilot-lab and hackbot-review. Each class is one EXACT route, one
+  RENAMED route (same bytes, opaque path; path-named classes keep their
+  basename) and one DECOY (an HTML reference page that quotes the sample).
+  561 routes on loopback, three real CLI scans (one role per scan — a single
+  scan truncates endpoint capture at `MAX_CLOSE_WAIT`, 120 s at 5 req/s).
+- Final numbers (results-v7.json, current engine): **EXACT 135/153 (88.2 %),
+  RENAMED 129/153 (84.3 %), DECOY clean 161/187 (86.1 %)**. 34 classes are
+  behavioural/probe classes, excluded from the recall denominator and scored on
+  their decoy only. Per source: cybergym-batch 11/11/11, cybergym-broad
+  41/44/33, cybergym-round3 57/57/49, exposure-library 7/19/20,
+  known-class-recall 14/17/16, hackbot 4/4/5, lookalike 1/1/4,
+  error-evidence and multi-vuln 0/0 (probe classes).
+- Misses: 18 EXACT, 7 RENAMED-only. 1 is a documented header-evidence gap,
+  2 are that gap plus a draft defect, 15 are probe-class taxonomy or
+  zero-keyword drafts. 13 drafts are structurally unmatchable (no keywords and
+  no format claim) — listed in the write-up, not edited (out of scope).
+- Engine changes, each measured by re-scoring the latest scan of 47 projects
+  (1,565 suggestions) before/after: (1) `openapi-spec` now recognises the YAML
+  form (`openapi:`/`swagger:` + `paths:`), which recovers `lookalike-lab:openapi`
+  (0 -> fires, both expected drafts) with 0 suggestions lost; (2) a `cve:` id
+  mined from a documentation route no longer counts as evidence (2 decoy pages,
+  0 real detections lost); (3) the password-reset signal override no longer
+  fires on a documentation route (6 suggestions on 3 decoy pages, 0 real
+  detections lost). Decoy suggestions 63 -> 55; per-project deltas are only on
+  the matrix decoy pages.
+- Full suite after the changes: `python -m unittest discover -s tests -t tests`
+  = **1,465 tests OK (1 skipped) in 554 s**.
+- Open and NOT implemented (reviewer/operator decision): all 52 remaining decoy
+  suggestions are a single weak body-format token at 0.350–0.468 — the
+  HTML-native half of the documentation-copy problem (the machine half is
+  covered by the content-type and doc-route guards). A corroboration-only rule
+  for weak formats in HTML responses would leave the 8 measured single-format
+  true positives (all STRONG formats) intact; not applied because it changes
+  scoring for the whole library. Header VALUES (`Server` version,
+  `X-Backend-Server`, `WWW-Authenticate` realm) are still never tokenized.
+- Not covered: chains (multi-route, out of scope this round), DVWA (live PHP
+  appliance, not harvestable), authenticated mode. `scripts/update_docs.py
+  --check` was already stale before this round and remains stale.
+- Write-up: `labs/matrix-all/results.md` (per-class table, root-cause
+  breakdown, reviewer checklist).
+
+## Documentation-copy guard round 2 — measured fixes (2026-10-28) — AUTHOR'S NUMBERS, NOT YET INDEPENDENTLY REVIEWED
+
+- **Measured, not theorised.** Every change below was measured on a full
+  matrix-all scan; the write-up (`labs/matrix-all/results-guard-fix.md`) records
+  the raw before/after line for each one.
+- **187-class parity run** (561 routes, three fresh scans, `--no-regressions`,
+  because specificity is population-relative — 12 extra routes moved a
+  borderline 0.3581 to 0.3500): EXACT 135/153 -> **136/153**, RENAMED 130/153
+  -> **131/153**, DECOY clean 161/187 -> **184/187**, suggestions on decoy
+  routes 52 -> **6**. Diff over all 187 classes: **46 decoy playbook instances
+  removed, 0 exact/renamed detections lost, 2 gained**.
+- **tomcat-manager-reachable**: the draft now claims `body_formats:
+  [tomcat-manager]`; `/manager/html` goes 0 -> **0.760** (renamed 0.468, decoy
+  0). The one-line change alone created two false positives (0.468 each on the
+  decoy page and on any page that merely links "tomcat manager"), so the format
+  was tightened to the manager page's own grammar (title / status+JVM /
+  title+application list) and `detect_quoted_formats` refuses markers that occur
+  only inside `<pre>/<code>/<blockquote>/<samp>/<textarea>`. A real
+  `/manager/status` page fires at 0.868; a link page fires at 0.
+- **WEB-INF rename fixture** fixed, not the code: `/alt/129/web.xml` (descriptor
+  outside `WEB-INF/`, which is not the same artifact) -> `/alt/{index}/WEB-INF/
+  web.xml`, now 0.686/0.608 with `web-inf [Tier A]`. `build_fixtures.py`
+  carries the same rule.
+- **Doc-route guard narrowed with content, not more path words**: a real
+  `/etc/passwd` on `/docs/cve-2021-41773/apache` goes **0 -> 3 suggestions**
+  (needs ≥3 colon records), a real reset form on `/docs/password-reset` goes
+  **0 -> 2** (needs a parsed form with an identity/password field). The quoted
+  two-line fragment and the escaped sample form stay at 0.
+- **New false positives closed** (independent review, 2026-10-28): OpenAPI YAML
+  on a `text/plain` neutral route (0.397 -> 0), an `application/json` "example"
+  whose root carries a non-spec key (0.397 -> 0), a prose mention of
+  `repositoryformatversion`/`[core]` (0.4675 -> 0), and `param:info` from an
+  OpenAPI `info` object admitting a Jolokia draft (0.351 -> 0).
+  `openapi-spec` must now be a document media type (or a route that names the
+  artifact) with a conforming JSON root; `git-config` needs its sections at line
+  starts.
+- **Four permanent regressions** added to matrix-all (`regressions.py`): real
+  passwd on a CVE-named doc route, real reset form on a doc route, a YAML paste
+  on `/p/N`, an annotated JSON example on `/page/N`. All four EXACT routes fire
+  and all four decoys stay clean (before: 0/0 fired, 2/2 decoy suggestions).
+- **Regression labs, fresh scans**: known-class-recall 49 findings / 64
+  suggestions / 18 Tier-B fires / 7 FN (1 collector, 6 by design) — unchanged;
+  cybergym-batch 14/14 fired, 0 decoy FP — unchanged; lookalike-lab 5 detected,
+  4/4 renamed, 0 FP — byte-identical results.
+- **Anthropic gray-zone reviewer** (`app/llm_verdict.py`, opt-in via
+  `UDJAT_LLM_REVIEW=1` + `ANTHROPIC_API_KEY`): one `claude-sonnet-4-6` call at
+  `temperature: 0`, JSON forced by an assistant prefill, value-free structural
+  input only (body never sent; redacted excerpt is opt-in), cache by signature,
+  one audit JSONL line per decision with the effect, 25-call cap, and a hard
+  fallback to the deterministic guard on every failure. No live API call was
+  possible here (no key on this machine); the network path is covered by an
+  injected transport, not by a real request.
+- **Not applied, deliberately**: the broad weak/strong-format corroboration rule
+  (round-3 Task 7) still costs real detections for an unproven FP gain; no probe
+  class was removed from the recall denominator.
+- **Tests**: `python -m unittest discover -s tests` = **1497 OK (1 skipped)** in
+  489 s; the `test_endpoint_capture` hang did not reproduce. Two new test
+  modules (16 + 16). `scripts/update_docs.py` then `--check` = current.
+- Remaining decoy false positives: 3 classes / 6 suggestions
+  (`broad-allow-header-methods` via an `allow` header, and the autoindex pair on
+  two directory-listing decoys whose prose names the markers outside `<pre>`).
+- Reviewer checklist (ranked by likely error): misfiled-MIME/single-section
+  configs now missed; `<pre>`-rendered real output; the completeness thresholds;
+  the dropped `param:info`; the 25-call cap bias; population sensitivity of any
+  before/after claim.
+
+## Structural position for prose markers (2026-10-28) — AUTHOR'S NUMBERS, NOT YET INDEPENDENTLY REVIEWED
+
+- **The question was position, not presence.** After the quote rule closed 46
+  of 52 decoy false positives, three classes survived because their markers sat
+  in a `<p>` outside the `<pre>`: `broad-allow-header-methods` (the header name
+  came from the ROUTE), `directory-listing-exposure` and
+  `nginx-alias-off-by-slash` (autoindex markers listed in prose).
+- **Measured D vs C** (three fresh scans of 187 classes / 561 routes, same
+  population): D = prose counts as commentary for HTML-native formats AND on
+  documentation-shaped routes (`/docs/…`, `/guide/…`). D keeps **135/153 EXACT
+  and 130/153 RENAMED** (C: 135/130) and closes **17 decoy classes** (19 FP -> 2
+  classes / 6 suggestions). Against B (prose for every format) D keeps 3 more
+  EXACT and 3 more RENAMED at the same decoy count — B masks a paragraph on a
+  real endpoint too.
+- **Header rule**: `structural_tokens()` no longer emits `hdr:` tokens from a
+  route segment or the finding's value tail; captured `Allow` headers and body
+  text still do. Measured cost: 0.
+- **Known cost, measured**: `r3-django-debug-page-exposure` is not detected on
+  its EXACT route because both formats are recorded as quoted (`<pre>`-rendered
+  traceback). Not fixed; the same rule closes ~46 decoy classes.
+- **Still open after D**: `broad-kafdrop-ui-exposed` and
+  `r3-werkzeug-debugger-exposure` — both "the heading names the product".
+- Write-up: `labs/matrix-all/results-structural.md`; tests:
+  `python -m unittest tests.test_doc_copy_guard` = 26 OK.
+
+## Heading rule, live reviewer measurement, and the first third-party target (2026-10-29) — AUTHOR'S NUMBERS, NOT YET INDEPENDENTLY REVIEWED
+
+- **Last two decoy classes closed, measured on a fresh full matrix scan**
+  (187 classes, 561 routes, one scan per role, `--no-regressions`): EXACT
+  **135/153**, RENAMED **130/153**, DECOY clean **187/187**, decoy suggestions
+  **6 -> 0**. `detect_quoted_formats()` now masks `<title>/<h1..h6>` on
+  documentation-shaped routes only (same scoping as paragraphs). Zero
+  detections lost; `broad-kafdrop-ui-exposed` and
+  `r3-werkzeug-debugger-exposure` both keep exact+renamed and lose their decoy.
+  Write-up: `labs/matrix-all/results-heading.md`. `r3-django` remains the known
+  `<pre>`-rendered FN (unchanged).
+- **Thresholds re-tested on differently shaped fixtures** (round-2 Task 2):
+  passwd at exactly 3 records on a doc route, a single-section git config, a
+  reset form inside a table with a different field order, and a spec served as
+  `application/octet-stream` needing its route name. All four hold
+  (`tests/test_doc_copy_guard.py::ThresholdVariants`).
+- **The reviewer's gray zone is empty in the matrix**: 582 stored findings
+  across the three roles contain **0** gray-zone candidates (HTML media is
+  skipped; the one non-HTML doc-route artifact is allowed by its grammar), so
+  the layer costs nothing and does nothing there. A new lab
+  (`labs/llm-grayzone`, 6 routes) produces the two genuinely ambiguous shapes
+  and was predicted 2 / measured **2**.
+- **First real provider calls** (keyless OpenAI-compatible endpoint
+  `text.pollinations.ai`, `openai-fast`; no credential exists on this machine).
+  The live run found a real bug first: `_openai_transport` dropped the system
+  prompt (Anthropic keeps it in a top-level field), so the model answered by
+  writing example documents instead of a verdict — every call fell back
+  correctly, nothing changed. Fixed (system turn prepended) with 2 tests.
+- **After the fix, two live verdicts**: `passwd-file` on
+  `/docs/advisory/passwd-snippet` -> `documentation_copy` 0.95 (kept
+  suppressed); `openapi-spec` on `/p/9` -> `real_response` **0.70** (exactly the
+  floor) -> restored. Measured effect: baseline 7 suggestions, with reviewer 7,
+  but `swagger-ui-exposed` 0.3973 (finding 9) **disappeared** while
+  `opencode2-api-doc-exposure` 0.350 appeared on finding 10 and finding 9's
+  score moved 0.3973 -> 0.350. So the layer (a) re-opened the YAML-paste false
+  positive the deterministic guard had just closed, and (b) is **not additive**:
+  restoring a format token changes the corpus df and re-weights unrelated
+  scores. Both are recorded as open design questions; nothing was tuned on one
+  case.
+- **Cache and fallback verified**: pass 1 = 2 live calls, 1.8 s (provider-side
+  replay); passes 2-3 = 2/2 cached, 0.7 s, identical effects; unreachable
+  provider = suggestions identical to baseline. Audit JSONL carries input,
+  output, cached flag and effect per decision.
+- **First third-party environment run** (`ginandjuice.shop`, PortSwigger's
+  vulnerable shop; Academy lab instances need an authenticated launch):
+  166 findings, 159 endpoints, 85 unique paths, 26 captured routes,
+  **0 formats detected**, **21 suggestions across 8 drafts**, 184 s, rc 0, no
+  exception. All 21 rest on benign observations: `Allow: POST` on two 405s
+  (`/catalog/product/stock`, `/catalog/subscribe`), `x-frame-options`, `4xx`,
+  and a `search` form field. Two measured false positives: `search` box ->
+  `response-file-download-json` (0.463) and `Allow: POST` ->
+  `broad-trace-method-enabled`. **Confirmed findings: 0.**
+  Coverage was `partial`: `httpx`/`hakrawler`/`katana` are absent and the
+  adapter refuses them (exit 126, "BUDGET BLOCKED"), `crawled_urls` reports 0
+  because that path never writes `work/crawled_urls.txt`, and an earlier run
+  recorded `0 alive of 1 probed` for a host that answered 200 — a transient
+  Python-probe failure that would silently look like a clean scan. Write-up:
+  `labs/real-world/RESULTS.md`.
+- **Real crawling tools, actually installed and actually used** (2026-10-30):
+  `which katana hakrawler kr` was empty on this host, and the record's "katana
+  0.85 at /usr/local/bin" belonged to a different machine. Installed katana
+  **1.8.0** (`katana_1.8.0_windows_amd64.zip`) at `tools/bin/katana.exe`;
+  `katana -version` prints `[INF] Current version: v1.8.0`. `hakrawler` ships
+  **source only** (2.1 has no assets) and there is no Go toolchain, so it stays
+  a declared fallback that contributes 0 endpoints here. The install changed
+  nothing on its own: `budget_blocked()` still answered `rc=126 BUDGET BLOCKED:
+  adapter has no enforceable shared per-request transport`, because budget is
+  checked before `which` — a missing binary and an unprofiled tool produced the
+  same error, which is how the earlier round concluded the tools were fine.
+- **The adapter's version parse was wrong, measured and fixed**: katana's `-h`
+  has no banner, so `_version()` grabbed the first decimal in it — the `-pcst`
+  flag default — and the snapshot recorded katana 1.8.0 as **0.85**. Contracts
+  now take an optional `version_probe`; katana declares `('-version',)`, and the
+  probe reports **1.8.0** (same probe, before/after on this host). A failing
+  version probe keeps the help-derived value rather than blanking it. Tests:
+  `tests/test_adapters.py` +2 (override, fallback).
+- **Metered loopback gateway is the transport that admits katana**: every
+  CONNECT/absolute-URI is scope-checked, a shared budget permit is claimed
+  before the first byte, exchanges/bytes/time are capped and each exchange
+  writes a JSONL line. Admission = bounded profile
+  (`-u -proxy -dr -cs -rl -silent`, loopback proxy, no headless) + the A-42
+  live-acceptance record. Gate proven before/after: blocked before acceptance,
+  blocked on a non-loopback proxy, admitted after `record_live_acceptance`;
+  the lab crawl made 243 exchanges with 7 out-of-scope refusals (katana tried
+  `http://burpsuite/`), 0 budget refusals, 0 errors. TLS inside a CONNECT
+  tunnel is accounted per tunnel (bytes, not messages) — the honest reason
+  admission still needs the acceptance record.
+- **katana is a coverage regression alone, so the crawler merges**: on
+  ginandjuice katana alone found 89 endpoints, the bounded Python crawl 159,
+  and the merge **175** (+16 / +86). The crawler now always attempts katana and
+  hakrawler and merges both with the Python view; it never ranks one view above
+  another. On the 195-class matrix (585 routes) the merge cost nothing:
+  **EXACT 143/161, RENAMED 138/161, DECOY clean 195/195** — identical to the
+  pre-merge baseline, zero per-class flips in either recall role and no
+  suggestion on any decoy route.
+- **The 21 false positives, closed by their own steps rather than by weights**:
+  each draft's `steps` say what contradicts it, so the engine reads them — no
+  `TRACE` in `Allow` contradicts `broad-trace-method-enabled`, a present
+  `X-Frame-Options` contradicts `clickjacking-frame-protection-missing`, and a
+  `4xx` where the draft requires 200 (or calls 4xx inconclusive) contradicts the
+  OAuth/XST trio. Measured on **identical input** (label 2 -> label 5, same 166
+  findings): **21 -> 3** suggestions, 18 removed. With the merge (label 6):
+  **4 raw suggestions on 2 distinct routes** (`/blog` search ->
+  `response-file-download-json` 0.463; `robots.txt` ->
+  `opencode2-info-backup-source` 0.374), both draft-level gaps recorded, not
+  tuned away. Tests: `tests/test_capture_contradiction.py`.
+- **Captured routes 26 -> 175 rows / 78 distinct paths**, with **0 discovered
+  paths uncaptured** (1 capture row errored). Row counts mix the http:80 and
+  https:443 services: 175 endpoint rows are 175 distinct (scheme, path) pairs,
+  100 distinct `path?query`, 78 distinct paths; query variants collapse into
+  their path in `endpoint_captures`. Baseline's "85 unique paths" cannot be
+  recomputed because `run_real.py` wipes the project dir per label — recorded as
+  a harness limitation; 159 -> 175 endpoint rows is the only same-definition
+  comparison. Derived metrics: `labs/real-world/results-real-6-distinct.json`.
+- **`crawled_urls` now reports 175 instead of 0**: the crawler writes
+  `runs/<ts>/crawled_urls.txt` while the lab runner read
+  `work/crawled_urls.txt`. Fixed in `labs/real-world/run_real.py` (nothing in
+  `app/` reads that file); `analyse()` on the stored run returns 175 and a
+  non-empty `sample_urls`. This was a counter bug, never a crawl failure.
+- **LLM layer isolated and measured**: the population df is now built from
+  deterministic evidence only (`playbook_engine._population_evidence`), so a
+  reviewer-cleared format stays evidence for its own finding but cannot
+  re-weight unrelated scores. Same 6-route lab, before/after: pre-isolation the
+  reviewer **removed two** suggestions from `/openapi.yaml` and moved one onto
+  an unrelated finding; after isolation nothing is removed and both new
+  suggestions land on the reviewed finding (7 -> 9, `fallback_identical` true
+  in both). Known unchanged effect: the restored format puts the YAML paste at
+  exactly the 0.70 floor — fix (a), raising the floor, still not applied.
+- **Heading scope decided, not just measured**: masking `<title>/<h1..h6>` is
+  route-scoped **and** prose-conditioned — a page with no `<p>` at all plus a
+  form/app root or a real table keeps its heading, so a console mounted under
+  `/docs/…` is still visible, while a reference page with explanatory prose is
+  suppressed. Enforced by `tests/test_heading_scope.py` (5 cases: console under
+  `/docs/`, docs page under `/docs/`, docs page with a search box, console at a
+  normal route, heading-only stub stays conservative).
+- **Full suite green after every change**: `PYTHONPATH=. python -m unittest
+  discover -s tests -t tests` = **1593 tests, OK (skipped=1)** after the last
+  edit (crawler/engine/matcher 02:26 round, adapter version probe + its two
+  tests folded in). Re-run after the 2026-10-26 gates/lock/web-startup edits:
+  **1603 tests, OK (skipped=1)** (887 s, full discovery).
+- **Environment notes**: two captures still failed with `SQLITE_FULL` on a
+  99%-full disk, and label 3/4 hit `database is locked` in the scan DB — host
+  conditions, recorded as such; label 5/6 ran with `TMP`/`TEMP` on the project
+  drive.
+- **Stability is settled, not re-litigated (2026-10-26)**: the existing
+  `results-stab*.json` artifacts were completed by the in-flight runs to **eight
+  consecutive scans** of the same 187 routes (A1-A3 control, B1-B5 drain-wait).
+  Every run: findings **223**, endpoints **208**, captured **208/208**,
+  pending **0**, failed **0**, exact **135/153**, decoy **187/187**. Route by
+  route: **187/187 identical** to stabA1 on all seven comparisons (top-1 and
+  the full ordered suggestion list with scores). The concurrency cause is named
+  in `labs/matrix-all/REPORT-2026-10-26-stability.md` and enforced by
+  `runner_lock`: a second `run_matrix.py` started while a run held the lock was
+  refused in one line. Filled the report's placeholder tables (they were empty
+  despite the prose claim) from the artifacts.
+- **Lock diagnostics fixed**: on Windows the locked byte range also makes a
+  plain read fail, so the refusal printed `(unknown)` for the holder. The holder
+  now writes an unlocked `.runner.holder` sidecar; the refusal reads that first.
+- **hakrawler, second check (fresh shell)**: `which -a`, `where.exe`, a
+  PATH-entry-by-entry scan and `%USERPROFILE%\goin` all find nothing;
+  `go` is absent, and the reported Kali host `192.168.1.12:8000` times out at
+  TCP connect from this machine. It is unavailable **here**, not disproven
+  there; the crawler already attempts it in the engine set, so installing it on
+  PATH needs no code change.
+- **The last two false positives closed (21 -> 0 on ginandjuice)**: two narrow
+  gates read the drafts' own confirmation text — a reflection claim ("body
+  reflects the canary") cannot be satisfied without a query/parameter, and a
+  draft that confirms a SERVED `.bak/.old/...` artifact (and claims no body
+  format) cannot be satisfied by the discovery page. Re-match on the same 182
+  findings: **4 -> 0**. The fresh scan's own queue also drops them: its six
+  remaining suggestions are probe-class checks (sqlmap/dalfox/file-upload/
+  transport-hygiene), and the two closed drafts are absent from both the
+  local and the Kali queue.
+  Matrix exact after the gates: **135/153 unchanged**, one per-route change
+  only (the `opencode2-info-backup-source` FP disappears, its correct class keeps
+  top-1), decoy 187/187. `broad-wp-config-backup-served` is explicitly exempt
+  (it claims `wp-config-backup`, and its RENAMED fixture drops the suffix) —
+  pinned test, because the suffix rule would otherwise fabricate a miss.
+- **katana's "+16 endpoints" is measured, not assumed**: on ginandjuice all 16
+  katana-only rows are static resources — **8 are 404 parser artifacts**
+  (`/resources/js/Node.js`, `ReactElement.js`, `MyComponent`, `g`, `binary/`),
+  5 are 200 CSS/images, 1 robots 302, 1 sitemap 404, 1 capture error. No new
+  page or form, which is why no new suggestion appeared.
+- **Second target (public.firing-range)**: 548 endpoint rows / 297 paths, 673
+  findings, **5 suggestions** (2 clear FPs: homepage cache header -> cache
+  poisoning 0.546; path tokens -> authorization-matrix 0.363), 172 captures
+  errored with an **empty error string** (recorded as a product reporting gap).
+  katana contributed 6 endpoints and overlapped the Python crawl on 0 rows here,
+  versus 16 + 71 overlaps on ginandjuice: the engine's marginal value is
+  target-shaped, the merge stays safe.
+- **katana is pinned in documentation (1.8.0, sha256 recorded in
+  `docs/ADAPTERS.md`) and left as `drift-warn` at runtime** — a hard version
+  gate would reject every OS/arch build of the same release and block upgrades
+  behind a code change; the snapshot + drift-warn already surfaces a changed
+  help contract before a scan.
+- **First real API measurement on Kali (2026-10-26)**: token supplied by the
+  operator in `.kali-token`; `GET /` -> 302 (auth ok), `POST /system/restart`
+  accepted, PID **148404 -> 150719** (10:09 UTC), then a fresh scan through
+  `POST /projects/real-ginandjuice-kali/scan` (`low`, four collectors) ->
+  **182 findings, 176 endpoint rows, 100 distinct `path?query`, 6 suggestions,
+  status partial**. Raw payload: `labs/real-world/results-kali-ginandjuice.json`.
+- **Two product defects found on the box and fixed** (both blocked the round):
+  (a) `GET /projects` returned **500** because one project predates the
+  `service_id` column and `project_summaries` caught only OSError/ValueError —
+  now catches `sqlite3.Error` and skips that project (page 500 -> 200);
+  (b) `POST /system/restart` was refused by **six scans left `running`** by a
+  dead interpreter (`restart.active_jobs` reads rows, not threads) — a startup
+  `reconcile_interrupted_scans()` now marks leftovers `failed`; after the
+  restart `/system` reports "Running right now: none". Tests:
+  `tests/test_web_startup.py` (3).
+- **The "0 suggestions" local number was a harness artifact, corrected**:
+  `run_real.py` reported a bare `pe.match_all(...)` count that cannot see the
+  project tech map / playbook stats / ordering boosts that `match_and_record`
+  uses. The local scan's own queue held the **same 6** rows as Kali. The
+  harness now reads the stored queue and keeps the bare count as
+  `in_memory_suggestions`; `results-real-7b.json` = **6 (in-memory 0)**.
+  Endpoint comparison: 176 vs 175 rows but the **same 100 distinct**
+  endpoints — the extra row is the second scheme for one path.
+- **Architecture corrected (2026-10-26)**: `D:\Udjat` is a **shared folder**
+  with the Kali box, so local edits are the code Kali runs — but a scan must be
+  executed there, through the dashboard HTTP API on `http://192.168.8.49:8000`
+  (Windows direct `app.cli` runs are harness numbers, not the real box).
+  Connection verified: TCP open in 0.01 s, `uvicorn`, `401` with
+  `WWW-Authenticate: Basic realm="Udjat"`; a wrong password is also `401`
+  (`app/security.py` rate-limits repeated failures). The API needs
+  `operator:<UDJAT_ACCESS_TOKEN>`; the token is supplied by the operator in
+  `.kali-token` (git-ignored) and is never printed. Endpoint inventory +
+  sequence: `labs/kali/README.md`; client: `labs/kali/remote_scan.py`
+  (`ping`, `restart`, `scan --wait`, `results`). Restart is required after a
+  local edit because the server holds the old interpreter. Remote scans share
+  the server's budget ledger, unlike `run_real.py` which isolates it.
+- **Open (operator/reviewer)**: the 0.70 confidence floor admits a known FP at
+  exactly the floor; restoring formats perturbs global scoring; a keyless shared
+  endpoint is measurement-only; the `live_hosts` probe failure should surface at
+  WARNING; the weak `Allow`/`search` tokens are the same weak-evidence question
+  as matrix Task 7, now with an external example.
+- **Tests**: `tests.test_doc_copy_guard` + `tests.test_llm_verdict` = 46 OK;
+  full `discover` run recorded in the session report.
+
+## Probabilistic disambiguation layer (2026-10-25) — AUTHOR'S NUMBERS, NOT INDEPENDENTLY REVIEWED
+
+Full report: `labs/disambig/REPORT-2026-10-25.md`. Spec: `docs/CONTRIBUTING-writeups.md`.
+
+- **Prior art settled before code**: Nuclei (severity/classification metadata,
+  boolean matchers, no ranking between matching templates), ReconFTW (recon
+  orchestration), CVE-text→CWE classification and CVE2CAPEC (CVE-centric
+  mapping, not evidence-centric ranking). Nothing matched the spec — reorder
+  only inside a near-tie band, never change the set, deterministic fallback —
+  so the layer was built here and no code was adopted.
+- **Parser, 20 real documents, hand-read**: 1 usable / 10 partial / 9 unusable
+  (`labs/disambig/parser-review.json`). 95% need hand correction: SPA shells,
+  READMEs, conceptual prose with no sentence stating the observable, and
+  165-sentence over-capture on a 380 KB spec. The parser is a review assistant;
+  the corpus is hand-written.
+- **Corpus**: 34 entries / 34 classes / **1 exemplar each**, all
+  `confirmed_by=human`; coverage 34/313 playbooks = 10.9%. Thin by
+  construction, and it is the binding constraint on the measured effect.
+- **Baseline corrected**: the round's brief cites 136/153 exact and 184/187
+  decoy-clean. The tree says **135/153 exact, 130/153 renamed, 187/187 decoy
+  clean** (`results-hdr.json`); the fresh baseline scan reproduces 135/153.
+- **Measured effect (all 561 routes, replay over the baseline scan's own
+  findings, validated twice)**: set 556→556, **0 added / 0 removed**,
+  permutation intact, set-level firing **135/153 and 130/153 unchanged**,
+  nonband_fixed 323/323. Top-1 **+5 harness-accepted (+4 strict)**: exact
+  133/148→135/148, renamed 116/141→119/141. Nine reorders out of 63 near-tie
+  bands: `/forgot-password`, `/oauth/authorize`, `/x/002/…` (p=0.631),
+  `/x/029/…` moved a wrong rank-1 to the right class; `/x/128/…` improved by the
+  harness rule only; `/debug/pprof/` and `/x/078/…` moved broad alias →
+  specific class (neutral); `/server-status` is the one **strict regression**
+  (same broad→specific move, manifest accepts only the broad name);
+  `/password-reset` moved on a 0.002 margin on an unscorable route. Four of the
+  nine are the same two classes on exact + renamed, so it is **7 distinct class
+  decisions, 4 correctness gains**.
+- **Replay validated, not assumed**: recomputed `match_all` ordering equals the
+  baseline scan's recorded ordering on **148/148 exact and 141/141 renamed**
+  routes; a live `--disambiguate` run of `renamed` (6 m 7 s) reordered the same
+  4 findings with the same before/after lists, left `renamed_ok` at 130/153 and
+  moved top-1 111/132→114/132 (+3, matching the replay), with per-route
+  ordering identical on 140/141 (one route merges two findings on one path).
+- **Invariant caught a real bug**: `match_all` ranks by tier + A-29 order key,
+  not by reported score, so the delta band is a filter over an unsorted list.
+  The old rebuild pushed a rank-2 candidate to the tail (1 of 156 decisions).
+  Fixed by permuting band slots in place and taking `top = max(score)`; new test
+  `test_rank_order_outside_the_band_keeps_its_slot`.
+- **Not reached**: live `exact --disambiguate` pass (the baseline `exact` scan
+  stalled at 10 462 s; its numbers come from the validated replay); the API
+  embedder was never exercised live (no key) — every number is `lexical-v2`;
+  no second reviewer.
+
+## Disambiguation round 2 — API comparison blocked, corpus +10, `exact` live (2026-10-26) — AUTHOR'S NUMBERS, NOT INDEPENDENTLY REVIEWED
+
+Full report: `labs/disambig/REPORT-2026-10-26.md`.
+
+- **API embedding comparison: blocked, not skipped.** No credential exists on
+  this machine — `EMBED_API_*`, `ANTHROPIC_API_KEY`/`LLM_API_*`, `.env` files,
+  `torch`/`sentence-transformers`/`fastembed`/`onnxruntime` all absent, Ollama
+  on `127.0.0.1:11434` refuses. What was verified instead
+  (`labs/disambig/api_provider_check.py`): provider name `api:stub-model`, one
+  corpus batch of 44 texts carrying model + `Authorization`, a second
+  `prepare()` = **0 new calls** (disk cache), HTTP 500 → `EmbedError` → layer
+  falls back with order unchanged. Cost model measured: **64 calls / ~4 331
+  tokens / $0.000087** for a full 561-route pass at $0.02 per 1M tokens. The
+  semantic side is one env-var triple away, not a code change.
+- **The 10 462 s stall was environmental, both causes fixed.** Timestamped
+  re-run of the same 187 routes: collectors 17.7 s, crawler 127.1 s,
+  crawl_modes 129.7 s, capture+engine 65.0 s → **305 s**. (a) An orphaned
+  `lab_app.py --roles renamed` (PID 2032) still held port 80 and Windows
+  `SO_REUSEADDR` let a second lab bind the same port, so the two servers
+  answered alternate connections — `labs/matrix-all/lab_app.py` now sets
+  `allow_reuse_address = False` and exits 2 with a message on `OSError`.
+  (b) `HTTP_PROXY` was set by the IDE and `scope.urlopen` called
+  `build_opener(*handlers)` with no `ProxyHandler`, so urllib's default handler
+  routed *target* traffic through it (83 of 208 loopback responses came back
+  502) — `app/scope.py` now appends an explicit empty `ProxyHandler({})`,
+  pinned by `test_environment_proxy_is_not_used_for_target_traffic`
+  (`tests/test_scope_policy.py`, 13 OK).
+- **`exact` live pass completed**: `role=exact 305s routes=187 findings=223
+  suggestions=268`, `exact_ok 135/153`, `exact_top1_ok 130/137`, statuses
+  `{200: 193, 404: 15}`, **0×502**, `providers: ["lexical-v2"]` — reproduces
+  the baseline exactly.
+- **Corpus 34 → 44 entries, 44 classes, still 1 exemplar each**, all
+  `confirmed_by=human`. Ten classes chosen by criterion from
+  `labs/disambig/gap_list.py` (highest tie rate), each with a **second source**
+  distinct from the first exemplar (`labs/disambig/fetch_second.py`,
+  `second-sources.json`). Manual parser review
+  (`parser-review-second.json`): **2 usable / 8 partial / 0 unusable**, with
+  five substituted sources recorded and their measured reasons (Apollo batching
+  404; PortSwigger GraphQL has 0 occurrences of "batch"; `docs.docker.com`
+  renders client-side, 12 410 chars, 0 "ApiVersion" → `moby/moby` swagger.yaml;
+  OWASP JSONP 404 → slot given to `swagger-ui-exposed`).
+- **Measured effect, same baseline and same 561 routes**: 34 entries → 9
+  reorders, 5 improved / 0 regressed / 4 neutral, exact +2, renamed +3,
+  **total +5**; 44 entries → 22 reorders, **8 improved / 2 regressed** / 5
+  neutral, exact +3, renamed +3, **total +6**. Ten hand-reviewed exemplars
+  bought **+1 net**. Precision per reorder **53% (8/15) vs 56% (5/9)** —
+  coverage rose, hit rate did not. The two new wrong reorders are named:
+  `/x/085/…` vault-seal → elasticsearch (both JSON with a `status` field),
+  `/x/093/…` wp-config → wp-rest-user-enumeration (shared WordPress
+  vocabulary).
+- **Verdict, as argument not measurement**: corpus size is **not** the binding
+  constraint at `lexical-v2` quality — the residual errors are vocabulary
+  collisions a semantic model should separate, and precision per reorder did
+  not rise with coverage. The semantic side never ran, so this is reasoning
+  from the two error cases, not a comparison. Next lever is the embedding
+  provider, before another exemplar.
+- **`/server-status` was a manifest defect, not a reranking defect.**
+  `run_matrix.verdict()` silently adds `class` to `expect` while
+  `measure_layer.py`'s strict view read `expect` alone, so one row read two
+  ways. 32/195 fixtures had `class_key` outside `expect`;
+  `labs/matrix-all/fix_fixture_expect.py` fixed **22** of them (10 with empty
+  `expect` deliberately untouched; backup `fixtures-pre-expect-fix.json`).
+  Strict now agrees with the harness: exact 127/137→**130/137** (+3), renamed
+  111/132→**114/132** (+3), strict improved/regressed 8/2 (was 7/3).
+- **Changed this round, needs independent review**: `app/scope.py`,
+  `labs/matrix-all/lab_app.py`, `labs/matrix-all/fixtures.json`,
+  `app/disambiguation/corpus.jsonl` (+10 entries), `tests/test_scope_policy.py`.
+  Nothing pushed; `app/playbook_engine.py` untouched.
+- **Tests**: `tests.test_disambiguation` 16 OK; `tests.test_scope_policy`
+  13 OK.
+- **Not reached**: the lexical-vs-semantic comparison (blocked on credential);
+  a second exemplar for the same class (all 44 classes still have exactly one);
+  no second reviewer.
+
+## Disambiguation round 3 — TF-IDF and discriminators (2026-10-26) — AUTHOR'S NUMBERS, NOT INDEPENDENTLY REVIEWED
+
+Full report: `labs/disambig/REPORT-2026-10-26-v3.md`.
+
+- **The round's hypothesis did not survive.** The brief's rule was: precision
+  above 56% ⇒ the problem was uniform hashing. Precision rose **53% → 62%**, but
+  **TF-IDF alone contributed +0** — the entire gain is the hand-written
+  `discriminators` field. The obstacle was **missing vocabulary in the
+  exemplars**, not the weighting.
+- **Diagnosis first, before any edit** (`labs/disambig/diag_collision.py`,
+  `diag-085.txt`, `diag-093.txt`, `diag-df.txt`). `/x/085/`: `status` enters the
+  Vault vector only because the exemplar spells `seal-status` and the tokenizer
+  splits on `-`; `cluster_name` is genuinely shared (a real Vault document
+  returns it) so it cannot discriminate; and **`vault` has df=0 across all 44
+  entries** — the decisive word is absent from the corpus. `/x/093/`: the
+  observation shares **0 of 144** token features with the correct exemplar;
+  the move was decided by `chr:tion`/`chr:ctio` suffix noise against the REST
+  exemplar's prose. Corpus-wide: `and` df=40/44 (idf 1.09), `the` 39/44,
+  `sealed` 1/44 (idf 4.11) — in `lexical-v2` `the` outweighs `sealed`.
+- **`lexical-v3`** (`app/disambiguation/lexical_v3.py`, new): TF-IDF over the
+  same features, fitted on the corpus only, unfitted ⇒ bit-identical to v2.
+  Opt-in via `UDJAT_LEXICAL_EMBEDDER`; **`lexical-v2` stays the default** because
+  a measured non-improvement does not earn a default change.
+- **Ablation, all 561 routes, same baseline**: v2 γ=0 **+6** (8/2/5); v3 γ=0
+  **+6** (8/2/5); v3-nochar γ=0 **+1** (3/2/7, new regression `/x/082/`
+  composer-lock → npm-lock). **Character 4-grams are load-bearing** — they are
+  the only bridge between write-up prose and a metadata dump, so removing the
+  noisiest feature makes the layer much worse.
+- **Discriminators**: 4 of 44 entries, by name — vault `sealed`,
+  `replication_dr_mode`, `vault`; elasticsearch `cluster_uuid`, `tagline`,
+  `number_of_nodes`; wp-config `wp-config`, `table_prefix`, `db_password`;
+  wp-rest `avatar_urls`, `slug`, `wp/v2/users`. Word-bounded matching (`red`
+  must not fire on `shared`), saturating bonus `gamma*(1-0.5^matched)`,
+  `gamma=0.10`, plateau measured over γ ∈ [0.06, 0.20]. `Decision` now carries
+  `final_similarity` and `discriminator_hits` so a reorder is always
+  attributable to the embedding or to a hand-written term.
+- **Measured effect, shipped configuration (v2 + discriminators)**: exact +3,
+  renamed +5, **+8 total**, improved **8 → 8**, regressed **2 → 0**, 13 moves,
+  precision **62%** (was 53%; corpus 34 was 56%). Both original collisions fixed
+  — as *"no longer moved"*, not *"moved correctly"*: the tier order was already
+  right and the layer stopped overriding it (`reason` becomes "tie confirmed").
+  IDF's per-case effect is mixed (narrowed `/x/093/` 43%, **widened** `/x/085/`
+  68%), which is why the aggregate is +0.
+- **Caveat stated in the report**: the precision rise is entirely from removing
+  2 wrong reorders. The number of *correct* reorders did not change (8 → 8).
+  The layer got better at not being wrong without evidence, not better at
+  finding the right class.
+- **Changed, needs independent review**: `app/disambiguation/lexical_v3.py`
+  (new), `embed.py`, `rerank.py`, `schema.py`, `__init__.py`, `corpus.jsonl`
+  (4 entries; backup `corpus-pre-discriminators.jsonl`),
+  `docs/CONTRIBUTING-writeups.md` (§2a + §5 + §7),
+  `labs/disambig/{measure_layer,diag_collision,add_discriminators}.py`,
+  `tests/test_disambiguation.py` (16 → 32 tests). Nothing pushed;
+  `app/playbook_engine.py` untouched.
+- **Next-round candidates (unmeasured ideas)**: `negative_control` is 44
+  hand-written fields that nothing reads — use it as a penalty; score JSON keys
+  structurally (Jaccard) instead of flattening them into prose; a second
+  exemplar for the 4 discriminator classes + `min_entries=2`; a similarity
+  margin gate (margins currently overlap completely, so measure before adopting).
+- **Not reached**: the semantic comparison (still blocked on a credential);
+  `renamed`/`decoy` live (replay only); no second reviewer.
+
+## The 195-class run: regressions and threshold variants in one population (2026-10-29) — AUTHOR'S NUMBERS, NOT YET INDEPENDENTLY REVIEWED
+
+- The heading run used `--no-regressions` to keep its before/after population
+  identical, so the eight permanent regression classes had only been measured
+  in a one-role exact scan. Three fresh per-role scans now serve all **195
+  classes / 585 routes**: EXACT **143/161**, RENAMED **138/161**, DECOY clean
+  **195/195**; the 187-class subset reproduces **135/153, 130/153, 187/187**
+  inside the larger population, and all **8/8** regressions keep exact+renamed
+  with clean decoys. Write-up: `labs/matrix-all/results-reg195.md`.
+- **The four threshold variants hold through the real pipeline**, not only in
+  unit tests: passwd at exactly 3 colon records (evidence
+  `passwd-file (body format)`), a reset form inside a table, a spec served as
+  `application/octet-stream` behind `.yml`, a one-section git config. The
+  passwd variant's expectation named a non-existent draft
+  (`lfi-traversal-probe`) and scored False while its evidence line already
+  carried the format token; corrected to the corpus's only consumer
+  (`broad-htpasswd-served`, 0.35).
+- **Two more harness defects, measured and fixed**: (1) the readiness check
+  accepted any lab answering `matrix-all` on port 80, so a stale lab made the
+  renamed role scan the previous role's routes — 83 suggestions instead of 295
+  — and the decoy capture then stalled 9 minutes against a dead target;
+  identity now carries roles + route count and the runner checks both plus
+  child liveness; (2) the lab's stderr was discarded, so a lab that dies
+  mid-scan looks like a slow capture; it is now `labs/matrix-all/lab-<role>.log`.
+  `--project-suffix` works around a Windows project dir still locked by a dead
+  run.
+- **Residual, outside the class rows**: the decoy role produced 3 suggestions
+  on host/tech findings, never on a fixture route — `php-config-file-exposed`
+  0.55 and `phpmyadmin-no-auth-dashboard` 0.55 on a `phpmyadmin` tech claim,
+  and `opencode4-server-banner-disclosure` 0.3726 on a banner finding. The lab
+  serves no phpMyAdmin; this is the weak-tech question, not a decoy failure.
+- **Gray-zone population**: 0 candidates across the 187-class roles, **6** in
+  the 195-class decoy role, all decoys. Enabling the reviewer here would spend
+  calls on documents the deterministic guard must suppress.
+- **Tests**: `tests.test_doc_copy_guard` + `tests.test_llm_verdict` = 46 OK;
+  `labs.llm-grayzone.tests_system_prompt` + the two = 48 OK; full `discover`
+  = 1511 OK (skipped=1) after the app edits (labs-only changes since).
+
+## Disambiguation round 4 — three alternatives to hand-written discriminators (2026-10-26) — AUTHOR'S NUMBERS, NOT INDEPENDENTLY REVIEWED
+
+- **Brief**: attack the root cause round 3 diagnosed (missing vocabulary, not
+  weighting) with three isolated experiments, each measured alone before being
+  combined: `negative_control` as a penalty, JSON-key Jaccard, a second exemplar
+  per colliding class. Report: `labs/disambig/REPORT-2026-10-26-v4.md`.
+- **Experiment 1 — `negative_control` as a penalty: negative, and structurally
+  so.** The brief's specific question answered first: elasticsearch's
+  `negative_control` does **not** mention "seal"/"vault" — it describes its own
+  401 (`security_exception`). All 44 entries are written that way: the field is
+  this artifact's failure mode, not the sibling. Objective test: only **18/44
+  (41%)** of controls are closer to their own evidence than to the best sibling
+  (mean margin −0.0152); on 19 routes with a correct and a wrong class in the
+  band the correct one has the higher control **10 vs 9** — a coin flip. λ sweep
+  on the stable `renamed` role: 0 → +3, 0.25 → +2, 0.5/0.75/1.0 → +2, 1.5 → +2
+  (at 1.5 the two original cases *are* fixed, but `/x/082/` and `/x/120/` become
+  regressions and 3 correct moves are lost). Veto at 0.15–0.25 → +2; at 0.30 it
+  never fires. `/x/120/` is the clean illustration: plain cosine already right
+  (0.156 vs 0.135), the correct class's control is the closer text (0.137 vs
+  0.069), penalty flips it to wrong. Shipped **off** (`neg_lambda=0.0`).
+- **Experiment 2 — JSON-key Jaccard: partial positive.** `/x/085/` observation
+  has 10 field names; vault 0.250 vs elasticsearch 0.091 → final 0.281 vs 0.261,
+  i.e. a 0.027 deficit becomes a 0.020 lead with **no hand-written term**.
+  `/x/093/` is `text/plain` with **0** keys → 0.000/0.000, blind at every weight.
+  `key_weight` sweep on `renamed`: 0 → +3, 0.10 → +3, 0.20/0.30/0.50 → **+4**
+  (085 fixed, 093 remains the single regression). Vocabulary is derived from the
+  scan's own findings (140 field names, no labels). Shipped **off**
+  (`key_weight=0.0`) — it adds nothing on top of the exemplars.
+- **Experiment 3 — second exemplars: positive, and it makes the hand-written
+  lists redundant.** 4 sources fetched and parser-reviewed (**2 usable / 1
+  partial / 1 unusable**, 5 rejected with measured reasons) → 3 added, corpus
+  **44 → 47 entries / still 44 classes**. Isolated: `/x/085/` vault **0.206 →
+  0.423** (2.05×), `/x/093/` wp-config **0.079 → 0.133**; renamed +3 → **+5**,
+  regressed **2 → 0**. With the 4 discriminator lists switched back on: identical
+  (+5 / 0), so they are **redundant for those classes**. This is the only change
+  that ships.
+- **Combination table (one population: 561 route evaluations, 187 per role, on
+  the 200-finding exact snapshot)**: shipped
+  (47+disc) **+9 / 0 regressed**; 44+disc +9/0; 44 no-disc +7/2; 47 no-disc
+  **+9/0**; 44 no-disc +kw0.30 +8/1; 47 no-disc +kw0.30 +9/0; 44 no-disc λ0.5
+  +3/3; 47 no-disc λ0.5 +5/1; 47+disc+kw0.30 +9/0. The three mechanisms are
+  **substitutes on the same two cases, not additive**; nothing beat +9 and
+  nothing had fewer than 0 regressions.
+- **Population hazard, recorded**: another session rebuilt
+  `projects/matrix-all-exact` twice mid-round (01:43, 01:52 — PIDs
+  26144/21944/4440). Same 187 routes gave **223 / 200 / 206** findings and
+  **148 / 144 / 146** routes across three scans, so the matrix is **not
+  deterministic** at the finding level. Every row above was measured on the
+  200-finding snapshot inside a 3-minute window (internally consistent, not
+  reproducible afterwards). The exact role was measured again on the 206-finding
+  snapshot: **+4 / 0 regressed in all three configurations**, same direction.
+- **Tests**: `tests/test_disambiguation.py` 32 → **42, all passing**. A real
+  defect was caught this way: `_similarity` gained a `keys` parameter for the
+  JSON-key feature and the v3 discriminator test still called it with three
+  arguments — a green test had silently broken.
+- **Changed, needs independent review**: `app/disambiguation/rerank.py`
+  (`neg_lambda`, `neg_threshold`, `key_weight`, `key_vocab`, `_Score`,
+  `finding_json_keys`), `app/disambiguation/corpus.jsonl` (+3 exemplars; backup
+  `corpus-pre-exemplars.jsonl`), `tests/test_disambiguation.py`,
+  `labs/disambig/{measure_layer,why_flip,fetch_third,add_second_exemplars}.py`,
+  `labs/disambig/parser-review-third.json`. Nothing pushed;
+  `app/playbook_engine.py` untouched.
+- **Not reached**: `decoy` produced no moves in any configuration (3
+  suggestions, 0 reorders), so nothing here speaks to false positives; no second
+  exemplar was tried for a class without a measured collision; a *rewritten*
+  `negative_control` (naming the sibling) was not tried — the exemplar result
+  predicts it lands in the same place with more work; `/x/082/` and `/x/120/`
+  were not diagnosed beyond being the cost of the penalty.
+
+## matrix-all stability — the 223 / 200 / 206 finding spread (2026-10-26) — AUTHOR'S NUMBERS, NOT INDEPENDENTLY REVIEWED
+
+- **Brief**: before any more disambiguation work, decide whether the varying
+  finding count is concurrency or internal non-determinism, name it, fix it or
+  bound it, then run 5 consecutive scans and continue the exemplar path on a
+  frozen snapshot. Report: `labs/matrix-all/REPORT-2026-10-26-stability.md`.
+- **Cause, named: concurrency.** Two processes scanned one project directory
+  (same project name `matrix-all-exact`, port 80, `prepare()` doing
+  `shutil.rmtree` outside any lock, port check taken once at startup). The
+  surviving snapshot proves it: a **service row for `https:443` on a lab that
+  only ever served HTTP on 80**, and **197 endpoints** where a clean run of the
+  same 187 routes has **208**. The 23-finding spread is a population difference,
+  not matcher or crawler noise.
+- **Fix**: `runner_lock()` in `run_matrix.py` — a non-blocking exclusive lock on
+  `labs/matrix-all/.runner.lock` covering lab, project dir, scan, drain and
+  read-back, refusing a second run with a one-line message. Verified by holding
+  the lock in one process and starting the CLI in another. (First draft read the
+  file before locking → `PermissionError` on Windows; replaced with `os.fstat`.)
+- **Second defect, latent: the capture queue is abandoned.** `scan.py:1053`
+  calls `capture.close()` before matching, but `close()`
+  (`endpoint_capture.py:311`) joins with `MAX_CLOSE_WAIT = 120 s` and returns
+  **whether or not the queue is empty**; the daemon thread keeps draining, and
+  the harness killed the lab and exited underneath it. A `pending` row means the
+  finding gets no `response` block (`db.py:515-535`, `evidence_map` skips
+  non-`captured`/`error`), so the suggestion disappears. Proven on a frozen
+  snapshot with no scan: flipping `/composer.lock` to `pending` → 272 → **270**
+  suggestions; `/app.js.map` → **271**. Present in the 01:57 snapshot (2 pending:
+  `/manager/html`, `/metrics`). The harness now waits for `pending == 0` with the
+  lab still up (`--no-drain-wait` restores the old behaviour as the control arm).
+- **Eight consecutive runs, one answer**: 223 findings / 208 endpoints / 208
+  captures / 0 pending / 0 error / 267 suggestions / 135/153 exact — **187/187
+  routes identical**, top-1 *and* every score, in all eight. A1–A3 are the
+  control arm (no drain), B1–B5 the fix. Run time varies 311–341 s; nothing else
+  does. The drain wait was a **no-op** here (`drain_wait=0s` in all eight) — the
+  number was made stable by the lock; the drain closes the failure mode that
+  fires under load.
+- **`match_all` determinism checked**: three separate processes, two calls each,
+  same count (266) and same order every time.
+- **Exemplar path (§4 of the brief), continued on a frozen snapshot**: added
+  `measure_layer.py --db <snapshot>`. Clean snapshot `exact-208-stable.db`:
+  **+3** (133 → 136), 266 suggestions, 9 reorders, 6 "fewer than 2 band members
+  have corpus coverage" fallbacks. `gap_list.py` names **five fully uncovered
+  bands** — and reading them answers the question before any document is fetched:
+  each pair is the **same artifact under two names** (etcd `/version` with
+  `etcdserver`+`etcdcluster`; `crossdomain.xml` with `domain="*"`; SAML
+  `EntityDescriptor`), differing only in `category` and provenance. No exemplar
+  can separate classes whose evidence is the same bytes; the fix is a merge
+  decision in `playbooks_drafts/`, which is another session's file. So the
+  exemplar path stops here for a reason that is itself the finding.
+- **New tools**: `labs/matrix-all/stability.sh`, `compare_stability.py`,
+  `prove_capture_link.py`; `measure_layer.py --db`.
+- **Not reached**: only the `exact` role was run 8×; the drain defect never fired
+  in a clean run (justified by the snapshot arithmetic, not by a delta); the
+  `https:443` row was not traced to its writer; nine `projects/matrix-all-stab*`
+  directories left on disk (bulk delete blocked by the workspace guard).
+  `tests/test_disambiguation.py` 42 OK. Nothing pushed; `app/` untouched.
+
+## Queue audit on the Kali API: 6 probes -> 5, and three old numbers corrected (2026-10-26) — AUTHOR'S NUMBERS, NOT YET INDEPENDENTLY REVIEWED
+
+Drive-through: everything here was measured against the dashboard on Kali
+(`http://192.168.8.49:8000`) after `POST /system/restart`; code edits were made
+in the shared folder only. Full write-up: `labs/real-world/results-kali2-audit.md`.
+
+- **The queue's six rows are probes, not findings.** Two `sqlmap` rows
+  (`productId` on `/catalog/product`, `search` on `/blog/`) carry a structural
+  premise and are worth the approval now; the two `dalfox` rows need reflection
+  evidence that the bridge cannot see, and `postId` is a *misrouted class*
+  (id-shaped query parameter queued as a reflection question because
+  `_input_playbook` routes by name and `postId` is not in `_SQLI_INPUTS`);
+  `transport-hygiene-check` is a coverage nudge; `file-upload-probe` was a
+  false positive.
+- **The upload bridge's first real-target false positive is guarded.**
+  `/image/scanme/blog/posts/1.jpg` was queued because `image` is in
+  `UPLOAD_PATH_WORDS`. `checks.upload_surface_path` now decides structurally
+  (verbs anywhere; otherwise the last segment; a served static file is a read
+  surface). On ginandjuice's 100 endpoint values: old rule 26 candidates, new
+  rule 0. Fresh API scan on the same target: **6 suggestions -> 5**, same 100
+  distinct paths, `file-upload-probe` gone. `tests/test_a22_upload.py` 16 OK;
+  endpoint-capture/inputs suites 60 OK.
+- **Three old numbers do not hold.** `results-real-8.json`'s "5 suggestions" on
+  Firing Range is the bare-`match_all` artifact again (the local project DB
+  stores **125** rows; the 5 are just the matcher rows). The "172 capture
+  errors with an empty error string" are `status='pending'` — `close()` waits
+  `MAX_CLOSE_WAIT = 120 s` and abandons the rest of the queue. And
+  `results-real-1.json`'s 0 suggestions is a dead-target run, not matcher
+  evidence.
+- **Firing Range, measured only through the API** (`real-firingrange-kali`,
+  scan 2, 7m43s, `partial`): 683 findings, 560 endpoint rows / 309 distinct
+  paths, 463 captured + **97 pending**, **125 suggestions** — 120 of them the
+  form/param bridge at its `_MAX_INPUT_SUGGESTIONS = 120` cap (114 sqlmap on
+  `?q=`), plus 5 matcher rows. The cap saturates before anything is ranked:
+  221 parameters inventoried, 120 queued in alphabetical endpoint order. On a
+  four-parameter target this is invisible; on a real application it *is* the
+  queue.
+- **Token: operator decision to keep `1111` for now.** It cannot be rotated
+  over the API anyway (`POST /system/restart` inherits the launcher's
+  environment), and the recorded position is that the fix is a network
+  boundary, not a longer string sent in cleartext on the LAN. The procedure for
+  the day it changes is in the audit file §5 (export where uvicorn starts, then
+  rewrite `.kali-token`; never the file first, or the client locks itself out).
+- **Also noticed, not touched**: the five `playbooks_drafts/opencode4-cors-*.yaml`
+  files fail schema validation (`bad category 'CORS'`) and are skipped on every
+  load — they have never been matchable.
+
+## First four probes against an external target (2026-10-26) — AUTHOR'S NUMBERS, NOT YET INDEPENDENTLY REVIEWED
+
+Target: `ginandjuice.shop` (PortSwigger's practice site — the first target we did
+not build). Project `real-ginandjuice-kali3`. Full record:
+`labs/real-world/results-probes-kali3.md`; raw driver output:
+`labs/real-world/probes-kali3.json`, `labs/real-world/probes-kali3-2.json`.
+
+- **Neither external binary ran.** Both `sqlmap-injection-probe` and
+  `dalfox-xss-probe` returned `BUDGET BLOCKED: adapter has no enforceable shared
+  per-request transport`. The refusal carried no missing-binary note, so the
+  tools are installed on Kali and the budget contract refuses them on policy.
+  Every INPVAL probe in this configuration is therefore the **in-house bounded
+  probe** (≤6 GETs: baseline, `value'`, `' AND '1'='1`, `' AND '1'='2`; XSS: 3
+  GETs with inert `<b>`/bare-tag markup). The queue labels name the question,
+  not the engine.
+- **Verdicts** (each through the approval page with `confirm=on`, 60 s apart):
+  `productId` **inconclusive** (unstable baseline), `search` **not_found**
+  (no error signature, identical boolean controls), `postId` **inconclusive**
+  (same unstable baseline), `searchTerm` **not_found but informative**: the
+  marker *is* reflected and both markup payloads come back HTML-encoded — a
+  real negative at a real reflection point.
+- **Statistic: TP 0, FP 0, inconclusive 2, not_found 2.** Precision is not
+  computable (no positive); false-confirmation rate 0/4; conclusive rate 2/4.
+  "not_found" here means four GETs said nothing — blind/time-based/POST-body
+  injection were never tested, so it is not proof of absence.
+- **16 requests total** to the third party across all attempts, GET only, no
+  dump and no extraction. Two `productId` attempts sent zero traffic: the
+  bridge's stored URL is the form action, so the prefilled URL was
+  `…?productId=` and the probe refused. Fixed in `checks.prefill_fields` (GET
+  observations now append `param=` when absent) with tests in
+  `tests/test_endpoint_inputs.py`.
+- **Routing fix shipped**: `scan._input_playbook` now sends id-shaped query
+  parameters (`postId`, `orderID`, `user_id`, `id`) to sqlmap, while `valid`,
+  `grid`, `VALID` and text fields keep dalfox. This is why `postId` ran as
+  sqlmap in this round (it was the misrouted class from the previous audit).
+- **The real blocker is the in-house SQLi probe's baseline normaliser**, not the
+  target: both id-shaped pages were inconclusive for the same reason (content
+  churn the probe does not strip). A token/nonce-normalised comparison is the
+  next measurable improvement. **Corrected 2026-10-26:** measured churn was zero
+  (identical fetches were byte-identical); both pages were rejecting payload
+  syntax with HTTP 400 and the probe misread that as instability — see
+  `labs/real-world/results-probes-kali4.md`.
+- **Reporting gap recorded, not fixed**: the check page shows the last request
+  line and response excerpt once and persists neither (`execution_events` keeps
+  playbook/service/tech/verdict; `playbook_matches.result` keeps the audit
+  line), so payloads/responses are reproducible from the code path but not
+  quotable from storage.
+- Tests: `test_endpoint_inputs` + `test_a22_upload` 44 OK, `test_regressions`
+  36 OK, `test_phase16` 58 OK. Nothing pushed.
+
+## Baseline stabilisation + the three re-runs (2026-10-26) — AUTHOR'S NUMBERS, NOT YET INDEPENDENTLY REVIEWED
+
+Full record: `labs/real-world/results-probes-kali4.md`; raw driver output:
+`labs/real-world/probes-kali4.json`.
+
+- **The earlier "content churn" explanation was wrong.** Two identical fetches
+  of both pages were byte-identical (11424 B and 12906 B, text ratio 1.0000).
+  Every payload-bearing request (quote, true control, false control, and even
+  the numeric suffix `1 AND 1=1`) came back **HTTP 400 "Invalid product ID" /
+  "Invalid blog post ID"** while the benign value returned 200. The parameter
+  is integer-validated before the query; the probe was misreading a stable
+  rejection as an unstable baseline.
+- **Probe changes (`app/checks.py`, A-19):** dynamic-value masking (UUID,
+  ISO/RFC timestamps, epoch s/ms, csrf/nonce/token assignments, mixed-case
+  digit-bearing opaque runs, long hex); a stable non-gate 4xx on both controls
+  is now `not_found` with the rejection named instead of `inconclusive`; the
+  ambiguous path measures churn with one extra benign fetch and reports the
+  differing-word count; budget unchanged at 6 (clean 4, repeat 6, ambiguous 5).
+  Evidence now persists a status/byte trail (`base=200/11424B; quote=400/20B; …`)
+  plus `masked-values=N`.
+- **POST body support shipped:** a `data` input carries the tested value in a
+  POST body (in-house probe), `_sqlmap_request_file` writes a POST request file
+  for the external path, prefill/spec/playbook updated, `run_probes.py` forwards
+  `data` and can supply a benign value per parameter. Tests cover the body path
+  and the GET regression.
+- **Re-run over the API** (restart → ping 302 auth ok; the three matches reset
+  from `executed` to `suggested` in the project DB, backup
+  `.tmp/project-before-probes4.db`, then approved with `confirm=on`, 60 s
+  apart, benign values `productId=1`, `search=q`, `postId=5`):
+  `productId` **not_found** (400 rejection), `search` **not_found** (controls
+  identical, base 10512 B vs 8712 B), `postId` **not_found** (400 rejection).
+- **Statistic after the fix: TP 0, FP 0, inconclusive 0, not_found 4.**
+  Precision still not computable; false-confirmation 0/4; conclusive 4/4. Two
+  negatives name their mechanism (stable 400 rejection), one is "controls equal
+  to the benign page", one is the encoded-reflection negative. False-negative
+  risk unchanged: quote-based only; blind/time-based/encoded untested.
+- **Decision: keep the in-house probe, do not open sqlmap/dalfox yet.** Every
+  formerly ambiguous case now has a named verdict, and rejection needs no
+  external engine. Opening the gate needs a bounded gateway profile with
+  enforceable per-request scope/rate/budget — a separate task. The trigger to
+  revisit is a "manual review" case (true control does not reproduce the benign
+  page) or a requirement for blind/time-based detection; then a `--technique=B`,
+  level 1, risk 1, single-URL sqlmap profile through the gateway is the first
+  step, not a blanket unblock.
+- **Traffic:** 12 probe GETs this round + 14 benign reproduction GETs, no dump
+  and no extraction.
+- Tests: `test_a19_fallbacks` 16 OK; related suites (`test_endpoint_inputs`,
+  `test_a22_upload`, `test_regressions`, `test_phase16`, `test_detection_probes`,
+  `test_phase14`, `test_a27_prefill`, `test_tech_confidence`) 291 OK. Nothing
+  pushed.
+
 ## Disambiguation: five duplicate bands, four merged, 266 -> 262 (2026-10-26) — AUTHOR'S NUMBERS, NOT YET INDEPENDENTLY REVIEWED
 
 - **Brief**: close the gap the exemplar path hit ("no exemplar can separate
@@ -1522,3 +2657,208 @@ Operator bar restated: known-class recall ("if the target really has the instanc
 - **External review (Hard Rule 8) still open**: the review above is a
   self-review, not an independent one; a reviewer who did not write the round
   is still needed to close the round.
+
+## DVWA four-level assessment — option A + option B, and the captcha benchmark correction (2026-10-27) — AUTHOR'S NUMBERS, NOT YET INDEPENDENTLY REVIEWED
+
+**Commits:** `ee6545b` (option A, route-declared input rule) و`8d819cd`
+(option B + dedupe + تصحيح الـbenchmark). لا push.
+
+### الأرقام النهائية — لازم تتقري بالمقامين مع بعض
+
+| level | dvwa9 | dvwa10 (committed) |
+|---|---|---|
+| low | 9/16 | **10/16** |
+| medium | 9/16 | **10/16** |
+| high | 7/16 | **8/16** |
+| impossible | 9/16 | **10/16** |
+
+- **من 17 module (المقام القديم، captcha محسوب miss):** 10/17, 10/17, 8/17,
+  10/17 → متوسط **56%**.
+- **من 16 scored (بعد تصحيح captcha):** 62%, 62%, 50%, 62% → متوسط **59%**.
+- 4 خلايا اتحسنت، **صفر تراجع**، كلها `brute` عبر `login-throttle-probe`.
+
+⚠️ **الفرق بين 56% و59% هو تصحيح في الـbenchmark، مش تحسين في الأداة.**
+`EXPECT["captcha"]` كان بيقيس الموديول على `otp-rate-limit-check` (playbook
+2FA/OTP) و`login-throttle-probe` (rate limiting)، والمكتبة **مفيهاش** أي
+playbook لـcaptcha (`grep -il captcha playbooks/ playbooks_drafts/` بيرجع
+فاضي). فالموديول بقى `UNSCORED` وبيتطبع `n/a` وبيتستبعد من المقام، و
+`analyze.py` / `compare_levels.py` / `trend.py` بيطبعوا المقامين مع بعض عشان
+التصحيح ميتلخبطش بتحسين. الأعداد الخام (10/10/8/10) ما اتغيرتش خالص.
+
+### اللي اتعمل
+
+- **Option A (`app/scan.py`, `_DECLARED_CLASS_ROUTE_RE`):** الصفحة اللي
+  الـroute بتاعها بيسمّي class (مثل `/vulnerabilities/xss_r/`) بقت المكان
+  الوحيد اللي فيه اسم حقل عادي = دليل ميكانيزم. حسّن 8 خلايا (35% → 50%).
+- **Option B (`app/scan.py`, `_login_forms` + `_bridge_form_inputs`):**
+  فورم اللوجين = identity slot + password slot. تلات حواجز: لازم password
+  field → password field اسمه `new/conf/confirm/repeat/again/reset/retype`
+  معناها credential **change** فيتشمّس → لازم identity field يفضل بعد شيل
+  الـtoken fields (`user_token` بيطابق "user"). الاقتراح بيتسجل على الـidentity
+  slot ومعاه `post_fields` عشان صفحة الموافقة تـprefill الـbody الحقيقي.
+- **Dedupe بـform identity** `(action, field set)` بدل الـroute: نفس الفورم
+  بيتقدّم على كل route بيعمل redirect ليه.
+- **Hard Rule 8 — قيس قبل الـcommit:**
+  - PilotLab (`127.0.0.1:8081`) بالدالة الإنتاجية على HTML حقيقي:
+    `RAW=4 → DEDUPED=1` (الـ4 routes بقت اقتراح واحد).
+  - 42 مشروع غير DVWA: **42 → 38** ضربة. الأربعة اللي اتشالوا فورمات
+    `username + new_password` (account-recovery) —
+    `matrix-all-renamed /alt/191/account-recovery-reset` و
+    `matrix-all195-exact /docs/account/reset` ونسختيهم b. throttle probe على
+    فورم reset = wrong playbook، فاتضاف `_CHANGE_PASSWORD_RE`.
+  - DVWA ما اتأثرش: 2 ضربات لكل level قبل وبعد (فورماته فيها password واحد
+    اسمه `password`).
+- **أدوات القياس (كلها في `labs/dvwa-levels/`):** `measure_login_bridge.py`
+  (الدالة الإنتاجية على target حي)، `measure_login_corpus.py` (كل المشاريع
+  المخزنة)، `analyze.py` + `compare_levels.py` + `trend.py` (بقت تفهم
+  `UNSCORED`)، `TREND-2026-10-27-dvwa9-to-dvwa10.md`،
+  `REPORT-2026-10-27-round3.md`.
+- **الـsuite الكامل:** 1621 اختبار، **fail واحد + skip واحد**. الـskip هو
+  AV quarantine في `test_framework_training` (skipTest برسالة). الـfail
+  موجود من قبل — تفصيله في الـopen items تحت.
+
+### OPEN ITEMS نهائية — ماتبدأش فيهم في الجولة دي
+
+1. **`weak_id` — محتاج derived collector + قرار خصوصية.**
+   الـcapture بيشطب `Set-Cookie` بالتصميم (`app/crawl_modes.py:92`)، والـfinding
+   فيه `cookies? False`، فمفيش أي إشارة لقوة الـsession id. المطلوب: collector
+   بيخزّن **طول** الكوكي + تقدير **entropy/uniqueness** عبر N طلبات، **مش
+   القيمة نفسها**، ويكتب token من class `body`/`status`؛ وبعدها
+   `weak-session-id-probe` يبقى قابل للقياس. القرار المطلوب قبل الكود: إيه
+   الإحصاءات المشتقة المسموح تخزينها.
+2. **`authbypass` + `captcha-bypass` — مشروع واحد مشترك (two-step / multi-role
+   capture capability).** الاتنين مش محتاجين playbook، محتاجين قدرة:
+   - `authbypass`: الـcapture بيقول `anon 302 → login.php` / `auth 200`، يعني
+     access control سليم مش bypass. المطلوب replay لنفس الـroute بدورين
+     ومقارنة (`sessions.py` بيدعم roles، و`authorization-matrix` و
+     `role-page-access-probe` موجودين).
+   - `captcha-bypass`: الـcapture بيشوف `step(hidden), password_new,
+     password_conf` — الفرق الهيكلي الوحيد عن موديول CSRF هو hidden field
+     اسمه `step`، والـcaptcha نفسه في `step=2` اللي مش بيتلقط أصلاً لأنه محتاج
+     POST بيغيّر باسورد. أي indicator على `step` هيضرب على كل wizard form
+     (نفس سبب رفض قاعدة CSRF).
+   - **التقدير الكامل مرجع للجولة اللي تبدأه:**
+     `labs/dvwa-levels/ESTIMATE-2026-10-27-captcha-playbook.md` — playbook
+     على أسماء حقول المزوّدين = **صغير**؛ `captcha-widget` كـBODY_FORMATS
+     token = **صغير–متوسط**؛ check من خطوتين = **كبير**.
+3. **`test_index_is_current` (curriculum) — fail قديم، مش من شغلنا، بيئي.**
+   `scripts/build_curriculum_index.py:163` بيعيد استخدام `"` جوه f-string،
+   والـvenv بتاع المشروع **Python 3.11.9** (مش 3.13) فـPEP 701 مش متاح →
+   `SyntaxError: f-string: unterminated string` وقت الـparse، قبل أي import.
+   الملف غير معدّل و`git blame` بيرجع للسطر لـ`de0200c1` (2026-10-19). الإصلاح
+   سطر واحد (طلع التعبير بره الـf-string) لكنه نظام curriculum مش الشغل ده —
+   **مسجّل، ملمسناهوش.**
+
+---
+
+## جولة 4 (2026-10-27) — دفع النسبة لأقرب ما يمكن من 100%، بمصداقية كاملة
+
+**الرقم النهائي (benchmark مجمّد كما تركه round 3) — tag `dvwa13`:**
+
+| level | قبل (dvwa11) | بعد (dvwa13) |
+|---|---|---|
+| low | 10/16 (62%) | 10/16 (62%) |
+| medium | 10/16 (62%) | 10/16 (62%) |
+| high | 8/16 (50%) | **10/16 (62%)** |
+| impossible | 10/16 (62%) | 10/16 (62%) |
+| **المجمّع** | **38/64 (59.4%)** | **40/64 (62.5%)** |
+
+المقامان معًا زي المتطلب: `10/17` لكل level لو اتحسب موديول `captcha` غير
+المُقيَّم كـmiss — الـanalyzer بيطبع السطرين كل مرة.
+
+**الزيادة +2 خلية، من تغيير واحد، والـmechanism مُثبت بالقياس مش بالاستنتاج:**
+`JS_ROUTE_RE` في `app/collectors/crawler.py` بقى بيلقط route موجود جوه JS
+handler. عند `high` موديول SQLi مش بيرندر `<form>` ولا `<input>` خالص — بس
+`onclick="javascript:popUp('session-input.php')"` — فالـparameter المستهدف على
+بُعد hop واحد. `path_diff.py` بيوري `session-input.php` و`cookie-input.php`
+بيظهروا **عند high فقط**، والموديولين اللي اتحركوا هما بالظبط `sqli` و
+`sqli_blind`. صفر path ضاع في أي level، والنتيجة اتكررت في run تاني (dvwa12
+وdvwa13) — يعني structural مش marginal.
+
+**الفاتورة الحقيقية (dvwa11 → dvwa13):** 75 → 82 suggestion، صفر مفقود.
+3 كشف حقيقي (sqlmap ×2 + CSP) و4 `login-throttle-probe` على
+`csrf/test_credentials.php` (فرضية معقولة، playbook غلط للموديول، بتكلف صفر
+نقطة لأن `--` و`none` الاتنين miss).
+
+**وحاجة لازم تتصلح في التقرير نفسه:** في أول كتابة نسبت 4 false positives
+(`broad-docker-engine-api-open` و`cybergym-docker-engine-api-anonymous` على
+`/docs/graphics/docker/*.png`) للتغيير. **الادعاء ده اترجع.** الـpairs دي ظهرت
+في `dvwa12` واختفت في `dvwa13` بنفس كود الـcrawler على نفس الهدف. الفرق بين
+الرنّين: الـcrawl نفسه (`impossible` طلّع 79 findings مرة و104 مرة) والمكتبة
+(33 → 34 playbook، وده بيغيّر `build_corpus_model`'s `df`/`n` وبالتالي **كل**
+score). ماعرفتش أعزل أنهي فيهم السبب، فمش بدّعي. اللي ثبت: **الأزواج القريبة
+من `SUGGEST_THRESHOLD = 0.35` مش مستقرة بين الرنّات**، فأي delta من run واحد
+مش دليل إلا لو التغيير structural.
+
+**اللي اتبنى واتقاس وطلّع صفر خلايا:**
+- **cookie bridge** (`weak_id` + `csrf`): بيخزّن اسم الكوكي و`SameSite`/`Secure`/
+  `HttpOnly` بس، **مش القيمة**. طلّع `weak-session-id-probe` واحد لكل host
+  (على `PHPSESSID` عند `/`) وصفر CSRF في الأربع levels. `weak_id` فاضل gap
+  حقيقي لأن DVWA بيصدر الكوكي من `/login.php` مش من `/vulnerabilities/weak_id/`.
+- **CSP bridge** (جديد: `playbooks/csp-permissive-script-policy.yaml` +
+  `_bridge_security_headers`): بيفحص `script-src` على `unsafe-inline` /
+  `unsafe-eval` / wildcard أو scheme-only، والـnonce بيسجل معاه caveat،
+  و`Report-Only` مش من نفس الـclass. **اتأكد في الـpipeline الحقيقي**: +1
+  suggestion عند `medium` بس على `/vulnerabilities/csp/`، وصفر عند
+  low/high/impossible. **صفر خلايا** لأن `EXPECT["csp"]` بيسمّي
+  `opencode4-csp-report-only`.
+- **captcha**: الـplaybook بتاع حقول المزوّدين اتبنى واتقاس و**مش شغال** —
+  بيضرب على حقل اسمه `captcha` حرفيًا (0.6238) وعلى الأربع أشكال
+  recaptcha/hcaptcha **صفر**. `g-recaptcha-response` مستحيل يبقى prose token
+  (شرطة + فلتر charset). الفكرة اللي الـESTIMATE وعد بيها **مش صحيحة زي ما
+  اتكتبت**. الموديول فاضل UNSCORED.
+
+**اللي اترفض بالقياس/بالتصميم:**
+- عدم إسقاط الـfield-less forms: هيخلق forms صناعية على كل صفحة، وDVWA `low`
+  بيوري صفر forms على `/fi/` و`/authbypass/` و`/weak_id/` و`/open_redirect/`.
+- route-based exclusion لـ`dalfox`/`lfi`: حكاية خاصة بـDVWA، وبتكسب **صفر**
+  نقطة (`--` و`none` الاتنين miss)، فمش هعملها.
+- قاعدة "CSP allowlist فيه hosts غير موثوقة" (كانت هتلقط `low`): بترفض لأن
+  التفرقة بين user-content host وCDN محتاجة reputation list، ومن غيرها
+  هتضرب على كل موقع بيستخدم CDN.
+- **تصحيح `EXPECT` لـ`csp` و`javascript`**: الدليل موجود — الـplaybook
+  `opencode4-csp-report-only` بيقول بنفسه إن "a normal enforcing CSP" هو
+  false positive، وDVWA بيبعت enforcing CSP في كل level؛ والـ`.map` بيرجع
+  **404** للتلات ملفات. التصحيح هيزوّد خلايا، فـ**مش هعمله في نفس الجولة اللي
+  بيرفع الرقم** — مسجّل للموافقة، والأرقام فوق محسوبة على الجدول المجمّد.
+- `authbypass`: محتاج two-role replay (session تانية + request تانية +
+  مقارنة) — قدرة مش collector، والتقدير الكامل لسه مرجعه
+  `ESTIMATE-2026-10-27-captcha-playbook.md`.
+
+**24 خلية ناقصة، كلها مصنّفة:** 5 **صمت صحيح** (`weak_id`@impossible —
+DVWA بيصدر 32 hex؛ `csp`@high و@impossible — `script-src 'self'`؛
+`javascript`@impossible؛ `cryptography`@impossible) و19 **gap حقيقي أو خطأ
+benchmark**. ملاحظة مهمة: `EXPECT` مش مرتبط بالـlevel، فعند `high`/`impossible`
+الصمت الصح بيتحسب miss — يعني 62.5% **بتقلل** الدقة الحقيقية. ده تغيير
+benchmark، فمتسجّل ومتطبّقش.
+
+**عيب اتصلح بسبب الـcontrol:** الجسور التلاتة كانت بتمسك
+`(OSError, ValueError)` بس، و`list_endpoint_inventory` بيرمي
+`sqlite3.OperationalError` على DB قديم (`no such table: crawl_mode_diffs`) —
+و`OperationalError` مش `OSError`. اتضاف `sqlite3.Error` للتلاتة.
+
+**رنّات فاشلة، متسجّلة عشان محدش يحسبها نتيجة:**
+1. `dvwa13` الأول: `D:` وصل 100% (84 KiB فاضية) → `No space left on device`،
+   و`dvwa13-low` اتساب `running` بـ63 endpoint من غير suggestions → اتشال
+   كـinvalid.
+2. `dvwa13` التاني: DVWA رفض الاتصال في نص الـcrawl (`WinError 10061`) +
+   `database is locked` في الـbudget store، لأن الـtest suite كان شغال معاه →
+   `low` طلّع endpoint واحد و6 findings → اتشال.
+3. `dvwa13` التالت: لوحده، DVWA شغال، 60–63 captures و15–18 forms لكل level —
+   وده اللي التقرير بيستخدمه.
+
+درس عملي: كل scan لازم budget store بتاعه (`UDJAT_BUDGET_DB`)، والـdefault
+المشترك على الجهاز **تالف** (`database disk image is malformed`).
+
+**الـsuite الكامل: 1653 اختبار، fail واحد بس** — وهو `test_index_is_current`
+القديم البيئي (PEP 701 / Python 3.11.9). وفي الطريق الـsuite لقط regression
+منها: الـplaybook بتاع CSP كان مكتوب في `playbooks/` وده كسر
+`test_cards_cover_every_shipped_playbook` (كل shipped playbook لازم يبقى له
+card في `CURRICULUM_INDEX.md` + قسم `INPUT_SPECS`، والـclass ده مراجعة header
+من غير check فمفيش input spec يعلنه). اتنقل لـ`playbooks_drafts/` — والـdrafts
+بتتحمّل في الـproduction برضه (`_playbook_dirs()` بترجع الاتنين) — واتأكدت إن
+الـbridge لسه بيضرب بعد النقل، والاختبار رجع ok.
+
+**التفاصيل الكاملة:** `labs/dvwa-levels/REPORT-2026-10-27-round4.md` +
+`TREND-2026-10-27-dvwa11-to-dvwa12.md` + `matrix.md`. مافيش push، ولسه مافيش
+commit.

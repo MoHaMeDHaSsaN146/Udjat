@@ -413,7 +413,23 @@ auto_try: false               # MUST default to false — see Hard Rules
 requires_second_confirmation: false   # true ONLY for credential-related playbooks (Hard Rule 3) — the Suggestions queue must show a separate, explicit "are you sure" step beyond the normal Approve button when this is true
 source: string                # "writeup: <name/link>" or "manual"
 notes: string                  # caveats, false-positive risk, anything to watch for
+body_formats: [string]        # optional: body-format ids this draft detects (see BODY_FORMATS)
+body_formats_required: false  # true = ONLY body_formats count, and one must be observed
 ```
+
+`body_formats` is additive by default: the declared formats are added to the
+formats inferred from the draft's own wording, so an older draft keeps its
+measured behaviour. `body_formats_required: true` is the opt-in strict form
+for drafts whose document grammar IS the mechanism; it also stops a route word
+alone from firing the draft. It is per-draft on purpose: making identity-only
+format claims global cost 41 suggestions across the regression labs (0 gained)
+when measured on 2026-10-27.
+
+**Exploit chains are separate from playbooks.** `playbooks_chains/*.yaml` is a
+read-only correlation surface (`app/chains.py`): each step must reference a
+finding/playbook suggestion the matcher already produced, each link must verify
+a value disclosed by an earlier step, and there is no execution path. Do not
+hang a chain off a Playbook and do not add an auto-execute path to a chain.
 
 `playbook_engine.py` loads every `*.yaml` under `playbooks/` at the start of each scan (hot-reload), validates with Pydantic, and **skips + logs a warning** for anything that fails validation rather than crashing.
 

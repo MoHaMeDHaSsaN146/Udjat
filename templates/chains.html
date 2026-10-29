@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Exploit chains <span class="muted">— correlation only, nothing here executes</span></h2>
+
+<p class="muted">
+  A chain is only listed when a value one finding <em>disclosed</em> (an internal
+  host, a route path, an absolute file path) is the thing that makes a later
+  finding reachable. Co-occurrence is not a chain and is not shown.
+  Each step is a normal suggestion: approve it in the
+  <a href="/projects/{{ project_name }}/suggestions">review queue</a>, where the
+  usual scope check, input validation, second confirmation and audit apply.
+</p>
+
+<form method="post" action="/projects/{{ project_name }}/chains/recompute">
+  <button type="submit">Recompute chains</button>
+  <span class="muted">{{ rows|length }} recorded</span>
+</form>
+
+{% if not rows %}
+  <p class="muted">No chains recorded yet. Recompute after scanning the hosts a
+  disclosure names — a pivot usually spans more than one scan.</p>
+{% endif %}
+
+{% for row in rows %}
+<section class="card">
+  <h3>{{ row.chain_id }} <span class="muted">{{ row.title }}</span></h3>
+  <p>
+    <strong>score {{ "%.2f"|format(row.score) }}</strong>
+    · {{ row.severity }} · {{ row.category }}
+    · hosts: {{ row.hosts|join(", ") }}
+    · {{ row.status }}
+  </p>
+  <table>
+    <thead><tr><th>step</th><th>observation</th><th>recognised by</th><th>score</th><th>evidence</th></tr></thead>
+    <tbody>
+    {% for step in row.steps %}
+      <tr>
+        <td>{{ step.step_id }}<br><span class="muted">{{ step.label }}</span></td>
+        <td><code>{{ step.hostname }}{{ step.path }}</code><br>
+            <span class="muted">finding #{{ step.finding_id }}</span></td>
+        <td>{{ step.playbook or "structural" }}</td>
+        <td>{{ "%.2f"|format(step.score) }}</td>
+        <td>{{ step.evidence|join("; ") }}
+          {% for name, values in (step.disclosed or {}).items() %}
+            <br><span class="muted">discloses {{ name }} = {{ values|join(", ") }}</span>
+          {% endfor %}
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <ul class="muted">
+  {% for link in row.links %}
+    <li>{{ link.from_step }}.{{ link.from_name }} → {{ link.to_step }}
+        ({{ link.op }}) verified by <code>{{ link.value }}</code>
+        {% if link.note %}— {{ link.note }}{% endif %}</li>
+  {% endfor %}
+  </ul>
+</section>
+{% endfor %}
+{% endblock %}
