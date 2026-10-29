@@ -1,8 +1,8 @@
 {
   "level": "low",
-  "project": "t815-ctl-low4",
+  "project": "t815-r10-low2",
   "scan_id": 1,
-  "seconds": 567,
+  "seconds": 40,
   "collectors": [
     "live_hosts",
     "tech_fingerprint",

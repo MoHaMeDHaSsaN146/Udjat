@@ -1,0 +1,139 @@
+{
+  "generated_at": "2026-10-29T12:30:04+00:00",
+  "stamp": "20261029T123004Z",
+  "dry_run": false,
+  "targets": [
+    "http://127.0.0.1:8081/vulnerabilities/xss_d/?default=English",
+    "http://127.0.0.1:8081/vulnerabilities/xss_r/?name=udjat",
+    "http://127.0.0.1:8081/instructions.php"
+  ],
+  "candidate_sources": [
+    "dvwa:clean",
+    "dvwa:xss_d",
+    "dvwa:xss_r"
+  ],
+  "stopped": "",
+  "stats": {
+    "candidates": 3,
+    "probes_planned": 25,
+    "probes": 25,
+    "pages": 75,
+    "findings": 1,
+    "unconfirmed": 0,
+    "notes": 12
+  },
+  "findings": [
+    {
+      "detector": "dom_xss",
+      "category": "CLIENT",
+      "url": "http://127.0.0.1:8081/vulnerabilities/xss_r/?name=udjat",
+      "param": "name",
+      "source": "URL parameter 'name'",
+      "sink": "DOM HTML sink followed by script execution",
+      "evidence": [
+        "canary xss1faaa52c041e executed in the page (hit at http://127.0.0.1:8081/vulnerabilities/xss_r/?name=%3Cimg+src%3Dx+onerror%3D%22window.__UDJAT__.hit%28%27dom_xss%27%2C%27xss1faaa52c041e%27%29%22%3E)",
+        "payload injected through 'name': <img src=x onerror=\"window.__UDJAT__.hit('dom_xss','xss1faaa52c041e')\">"
+      ],
+      "confidence": "high",
+      "confirmations": 3,
+      "runs_ok": 3,
+      "runs_total": 3
+    }
+  ],
+  "unconfirmed": [],
+  "notes": [
+    {
+      "detector": "csti",
+      "url": "http://127.0.0.1:8081/vulnerabilities/xss_d/?default=English",
+      "param": "default",
+      "note": "canary csti933faabfecd1 is reflected but 1337*7 was not evaluated beside it — reflection, not template injection",
+      "count": 6
+    },
+    {
+      "detector": "csti",
+      "url": "http://127.0.0.1:8081/vulnerabilities/xss_r/?name=udjat",
+      "param": "name",
+      "note": "canary cstic28c72fb6cab is reflected but 1337*7 was not evaluated beside it — reflection, not template injection",
+      "count": 6
+    },
+    {
+      "detector": "dom_data_manipulation",
+      "url": "http://127.0.0.1:8081/vulnerabilities/xss_d/?default=English",
+      "param": "default",
+      "note": "canary domdata092d34593bc1 is present in the response markup but no instrumented DOM write was observed",
+      "count": 3
+    },
+    {
+      "detector": "dom_data_manipulation",
+      "url": "http://127.0.0.1:8081/vulnerabilities/xss_r/?name=udjat",
+      "param": "name",
+      "note": "canary domdataf211598f9459 is present in the response markup but no instrumented DOM write was observed",
+      "count": 3
+    },
+    {
+      "detector": "dom_manipulation",
+      "url": "http://127.0.0.1:8081/vulnerabilities/xss_d/?default=English",
+      "param": "default",
+      "note": "canary dommand5d8943b5682 was written into the DOM but no clickable anchor carried it or the click did not execute",
+      "count": 3
+    },
+    {
+      "detector": "dom_manipulation",
+      "url": "http://127.0.0.1:8081/vulnerabilities/xss_r/?name=udjat",
+      "param": "name",
+      "note": "canary domman2ecd6353956b was written into the DOM but no clickable anchor carried it or the click did not execute",
+      "count": 3
+    },
+    {
+      "detector": "dom_redirect",
+      "url": "http://127.0.0.1:8081/vulnerabilities/xss_d/?default=English",
+      "param": "default",
+      "note": "canary redir7bbe0b113d5a reached a location sink but no navigation request was observed",
+      "count": 3
+    },
+    {
+      "detector": "dom_xss",
+      "url": "http://127.0.0.1:8081/vulnerabilities/xss_d/?default=English",
+      "param": "default",
+      "note": "canary xssdb56cd176645 reached sink write received the canary (caller:  at push (<anonymous>:14:28) | at Document.<computed> [as write] (<anonymous>:51:28) | at http://127.0.0.1:8081/vulnerabilities/xss_d/?default=%3Cimg+src%3Dx+onerror%3D%22window.__) but no script executed (CSP or an inert sink)",
+      "count": 12
+    },
+    {
+      "detector": "js_versions",
+      "url": "http://127.0.0.1:8081/vulnerabilities/xss_d/?default=English",
+      "param": "",
+      "note": "no runtime version object and no versioned script filename matched",
+      "count": 3
+    },
+    {
+      "detector": "link_manipulation",
+      "url": "http://127.0.0.1:8081/vulnerabilities/xss_d/?default=English",
+      "param": "default",
+      "note": "canary linkman91b87c88a466 appears in link markup from the server but no instrumented href write was observed",
+      "count": 3
+    },
+    {
+      "detector": "link_manipulation",
+      "url": "http://127.0.0.1:8081/vulnerabilities/xss_r/?name=udjat",
+      "param": "name",
+      "note": "canary linkmane12d86b93114 appears in link markup from the server but no instrumented href write was observed",
+      "count": 3
+    },
+    {
+      "detector": "prototype_pollution",
+      "url": "http://127.0.0.1:8081/vulnerabilities/xss_d/?default=English",
+      "param": "default",
+      "note": "pollution value udjat_polluted_pp929ba1baad6c is reflected but a fresh object did not inherit it — no prototype write observed",
+      "count": 6
+    }
+  ],
+  "guard": {
+    "allowed_requests": 456,
+    "blocked_count": 0,
+    "blocked": [],
+    "stop_reason": "",
+    "log_path": ""
+  },
+  "dvwa_level": "low",
+  "dvwa_base": "http://127.0.0.1:8081"
+}
