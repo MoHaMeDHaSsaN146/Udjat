@@ -1,0 +1,162 @@
+[
+  {
+    "label": "A guard=old formats=pre-R2",
+    "suggestions": 154,
+    "decoy_suggestions": 13,
+    "decoy_routes": 7,
+    "decoy": [
+      [
+        "broad-kubeconfig-served",
+        "127.0.0.1/download/kubeconfig-sample.txt",
+        0.35
+      ],
+      [
+        "broad-terraform-state-in-webroot",
+        "127.0.0.1/download/tfstate-sample.txt",
+        0.35
+      ],
+      [
+        "exposed-git-config",
+        "127.0.0.1/download/git-config-sample.txt",
+        0.35
+      ],
+      [
+        "kubernetes-service-list-anonymous",
+        "127.0.0.1/tutorial/kubernetes-services.json",
+        0.35
+      ],
+      [
+        "opencode2-api-doc-exposure",
+        "127.0.0.1/docs/openapi-examples.json",
+        0.4564
+      ],
+      [
+        "r3-aws-credentials-exposure",
+        "127.0.0.1/download/aws-credentials-sample.txt",
+        0.35
+      ],
+      [
+        "r3-github-actions-workflow-exposure",
+        "127.0.0.1/download/deploy-templates.txt",
+        0.35
+      ],
+      [
+        "r3-gitlab-ci-config-exposure",
+        "127.0.0.1/download/deploy-templates.txt",
+        0.35
+      ],
+      [
+        "r3-grafana-datasource-exposure",
+        "127.0.0.1/docs/openapi-examples.json",
+        0.35
+      ],
+      [
+        "r3-jenkinsfile-exposure",
+        "127.0.0.1/download/deploy-templates.txt",
+        0.35
+      ],
+      [
+        "r3-kubeconfig-exposure",
+        "127.0.0.1/download/kubeconfig-sample.txt",
+        0.35
+      ],
+      [
+        "r3-terraform-state-exposure",
+        "127.0.0.1/download/tfstate-sample.txt",
+        0.35
+      ],
+      [
+        "swagger-ui-exposed",
+        "127.0.0.1/docs/openapi-examples.json",
+        0.4564
+      ]
+    ]
+  },
+  {
+    "label": "B guard=old formats=R2",
+    "suggestions": 160,
+    "decoy_suggestions": 13,
+    "decoy_routes": 7,
+    "decoy": [
+      [
+        "broad-kubeconfig-served",
+        "127.0.0.1/download/kubeconfig-sample.txt",
+        0.35
+      ],
+      [
+        "broad-terraform-state-in-webroot",
+        "127.0.0.1/download/tfstate-sample.txt",
+        0.35
+      ],
+      [
+        "exposed-git-config",
+        "127.0.0.1/download/git-config-sample.txt",
+        0.35
+      ],
+      [
+        "kubernetes-service-list-anonymous",
+        "127.0.0.1/tutorial/kubernetes-services.json",
+        0.35
+      ],
+      [
+        "opencode2-api-doc-exposure",
+        "127.0.0.1/docs/openapi-examples.json",
+        0.4564
+      ],
+      [
+        "r3-aws-credentials-exposure",
+        "127.0.0.1/download/aws-credentials-sample.txt",
+        0.35
+      ],
+      [
+        "r3-github-actions-workflow-exposure",
+        "127.0.0.1/download/deploy-templates.txt",
+        0.35
+      ],
+      [
+        "r3-gitlab-ci-config-exposure",
+        "127.0.0.1/download/deploy-templates.txt",
+        0.35
+      ],
+      [
+        "r3-grafana-datasource-exposure",
+        "127.0.0.1/docs/openapi-examples.json",
+        0.35
+      ],
+      [
+        "r3-jenkinsfile-exposure",
+        "127.0.0.1/download/deploy-templates.txt",
+        0.35
+      ],
+      [
+        "r3-kubeconfig-exposure",
+        "127.0.0.1/download/kubeconfig-sample.txt",
+        0.35
+      ],
+      [
+        "r3-terraform-state-exposure",
+        "127.0.0.1/download/tfstate-sample.txt",
+        0.35
+      ],
+      [
+        "swagger-ui-exposed",
+        "127.0.0.1/docs/openapi-examples.json",
+        0.4564
+      ]
+    ]
+  },
+  {
+    "label": "C guard=new formats=pre-R2",
+    "suggestions": 141,
+    "decoy_suggestions": 0,
+    "decoy_routes": 0,
+    "decoy": []
+  },
+  {
+    "label": "D guard=new formats=R2",
+    "suggestions": 147,
+    "decoy_suggestions": 0,
+    "decoy_routes": 0,
+    "decoy": []
+  }
+]

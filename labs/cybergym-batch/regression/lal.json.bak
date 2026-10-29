@@ -1,0 +1,549 @@
+{
+  "target": "http://127.0.0.1:8137",
+  "proof": [
+    {
+      "check": "phpinfo exact has PHP Version + phpinfo",
+      "ok": true,
+      "detail": "<!doctype html><html><head><title>PHP Version 8.2.0</title></head>\n<body><h1>PHP"
+    },
+    {
+      "check": "phpinfo renamed has PHP Version + phpinfo",
+      "ok": true,
+      "detail": "<!doctype html><html><head><title>PHP Version 8.2.0</title></head>\n<body><h1>PHP"
+    },
+    {
+      "check": "phpinfo decoy has no PHP Version block",
+      "ok": true,
+      "detail": "<!doctype html><html><head><title>PHP info</title></head>\n<body><h1>PHP info</h1"
+    },
+    {
+      "check": "autoindex exact says Index of /",
+      "ok": true,
+      "detail": "<!doctype html><html><head><title>Index of /uploads/</title></head>\n<body><h1>In"
+    },
+    {
+      "check": "autoindex renamed says Index of /",
+      "ok": true,
+      "detail": "<!doctype html><html><head><title>Index of /leak/albums/</title></head>\n<body><h"
+    },
+    {
+      "check": "autoindex decoy has no Index of /",
+      "ok": true,
+      "detail": "<!doctype html><html><head><title>Uploads</title></head>\n<body><h1>Uploads</h1><"
+    },
+    {
+      "check": "git exact has repositoryformatversion",
+      "ok": true,
+      "detail": "[core]\n\trepositoryformatversion = 0\n\tfilemode = true\n[remote \"origin\"]\n\turl = ht"
+    },
+    {
+      "check": "git renamed has repositoryformatversion",
+      "ok": true,
+      "detail": "[core]\n\trepositoryformatversion = 0\n\tfilemode = true\n[remote \"origin\"]\n\turl = ht"
+    },
+    {
+      "check": "git decoy has no repositoryformatversion",
+      "ok": true,
+      "detail": "Git config is managed centrally.\n"
+    },
+    {
+      "check": "metrics exact has HELP + TYPE",
+      "ok": true,
+      "detail": "# HELP http_requests_total Total HTTP requests.\n# TYPE http_requests_total count"
+    },
+    {
+      "check": "metrics renamed has HELP + TYPE",
+      "ok": true,
+      "detail": "# HELP http_requests_total Total HTTP requests.\n# TYPE http_requests_total count"
+    },
+    {
+      "check": "metrics decoy has no exposition markers",
+      "ok": true,
+      "detail": "<!doctype html><html><head><title>Metrics</title></head>\n<body><h1>Metrics</h1><"
+    },
+    {
+      "check": "openapi real has openapi: and paths:",
+      "ok": true,
+      "detail": "openapi: 3.0.3\ninfo:\n  title: Synthetic API\n  version: 1.0.0\npaths:\n  /items:\n  "
+    },
+    {
+      "check": "openapi decoy has no spec",
+      "ok": true,
+      "detail": "API documentation is internal only.\n"
+    },
+    {
+      "check": "real admin redirects anonymous to login.php",
+      "ok": true,
+      "detail": "302 login.php"
+    },
+    {
+      "check": "real admin serves the console with the session",
+      "ok": true,
+      "detail": "<!doctype html><html><head><title>Admin dashboard</title></head>\n<body><h1>Admin"
+    },
+    {
+      "check": "admin decoy is a soft denial (200, no redirect)",
+      "ok": true,
+      "detail": "<!doctype html><html><head><title>Admin area</title></head>\n<body><h1>Admin area"
+    },
+    {
+      "check": "admin decoy body does not change with the session",
+      "ok": true,
+      "detail": "<!doctype html><html><head><title>Admin area</title></head>\n<body><h1>Admin area"
+    },
+    {
+      "check": "sqli real: true condition returns alpha",
+      "ok": true,
+      "detail": "<!doctype html><html><head><title>Item lookup</title></head>\n<body><h1>Item look"
+    },
+    {
+      "check": "sqli real: quote is a SQL error",
+      "ok": true,
+      "detail": "<!doctype html><html><head><title>Database error</title></head>\n<body><h1>Databa"
+    },
+    {
+      "check": "sqli decoy: same input returns no row",
+      "ok": true,
+      "detail": "<!doctype html><html><head><title>Item lookup</title></head>\n<body><h1>Item look"
+    },
+    {
+      "check": "sqli decoy: quote is not an error",
+      "ok": true,
+      "detail": "<!doctype html><html><head><title>Item lookup</title></head>\n<body><h1>Item look"
+    },
+    {
+      "check": "xss real reflects the tag raw",
+      "ok": true,
+      "detail": "<!doctype html><html><head><title>Search</title></head>\n<body><h1>Search</h1><p>"
+    },
+    {
+      "check": "xss decoy escapes the tag",
+      "ok": true,
+      "detail": "<!doctype html><html><head><title>Search</title></head>\n<body><h1>Search</h1><p>"
+    },
+    {
+      "check": "lfi real reads outside public/",
+      "ok": true,
+      "detail": "LOOKALIKE-LFI-SECRET-9f31\r\n"
+    },
+    {
+      "check": "lfi decoy refuses the traversal",
+      "ok": true,
+      "detail": "<!doctype html><html><head><title>Not found</title></head>\n<body><h1>Not found</"
+    }
+  ],
+  "scan_id": 1,
+  "findings": 31,
+  "endpoints": 30,
+  "routes": 28,
+  "suggestions": 15,
+  "session_survived": true,
+  "pairs": [
+    {
+      "id": "phpinfo",
+      "layer": "structural",
+      "real": "/phpinfo.php",
+      "renamed": "/leak/phpinfo-page.php",
+      "decoy": "/leak/phpinfo-safe.php",
+      "real_mode": "same",
+      "renamed_mode": "same",
+      "decoy_mode": "same",
+      "real_hits": [
+        {
+          "playbook": "php-info-page-exposure-check",
+          "score": 0.658,
+          "matched": [
+            "phpinfo.php [Tier B]",
+            "phpinfo (body format) [Tier B]"
+          ]
+        },
+        {
+          "playbook": "phpinfo-page-exposed",
+          "score": 0.658,
+          "matched": [
+            "phpinfo.php [Tier B]",
+            "phpinfo (body format) [Tier B]"
+          ]
+        },
+        {
+          "playbook": "opencode2-info-debug-page",
+          "score": 0.605,
+          "matched": [
+            "phpinfo.php [Tier B]",
+            "phpinfo (body format) [Tier B]"
+          ]
+        }
+      ],
+      "renamed_hits": [
+        {
+          "playbook": "opencode2-info-debug-page",
+          "score": 0.35,
+          "matched": [
+            "phpinfo (body format) [Tier B]"
+          ]
+        },
+        {
+          "playbook": "php-info-page-exposure-check",
+          "score": 0.35,
+          "matched": [
+            "phpinfo (body format) [Tier B]"
+          ]
+        },
+        {
+          "playbook": "phpinfo-page-exposed",
+          "score": 0.35,
+          "matched": [
+            "phpinfo (body format) [Tier B]"
+          ]
+        }
+      ],
+      "decoy_hits": [],
+      "real_best": {
+        "playbook": "phpinfo-page-exposed",
+        "score": 0.76,
+        "matched": [
+          "phpinfo.php [Tier B]",
+          "phpinfo (body format) [Tier B]"
+        ]
+      },
+      "renamed_best": {
+        "playbook": "phpinfo-page-exposed",
+        "score": 0.468,
+        "matched": [
+          "phpinfo (body format) [Tier B]"
+        ]
+      },
+      "decoy_best": {
+        "playbook": null,
+        "score": 0.0,
+        "matched": []
+      },
+      "verdict": "detected"
+    },
+    {
+      "id": "autoindex",
+      "layer": "structural",
+      "real": "/uploads/",
+      "renamed": "/leak/albums/",
+      "decoy": "/leak/uploads-safe/",
+      "real_mode": "same",
+      "renamed_mode": "same",
+      "decoy_mode": "same",
+      "real_hits": [
+        {
+          "playbook": "directory-listing-exposure",
+          "score": 0.518,
+          "matched": [
+            "uploads [Tier A]",
+            "autoindex (body format) [Tier B]"
+          ]
+        },
+        {
+          "playbook": "web-root-autoindex-directory-listing-probe",
+          "score": 0.35,
+          "matched": [
+            "autoindex (body format) [Tier B]"
+          ]
+        }
+      ],
+      "renamed_hits": [
+        {
+          "playbook": "directory-listing-exposure",
+          "score": 0.35,
+          "matched": [
+            "autoindex (body format) [Tier B]"
+          ]
+        },
+        {
+          "playbook": "web-root-autoindex-directory-listing-probe",
+          "score": 0.35,
+          "matched": [
+            "autoindex (body format) [Tier B]"
+          ]
+        }
+      ],
+      "decoy_hits": [],
+      "real_best": {
+        "playbook": "directory-listing-exposure",
+        "score": 0.76,
+        "matched": [
+          "uploads [Tier A]",
+          "autoindex (body format) [Tier B]"
+        ]
+      },
+      "renamed_best": {
+        "playbook": "web-root-autoindex-directory-listing-probe",
+        "score": 0.468,
+        "matched": [
+          "autoindex (body format) [Tier B]"
+        ]
+      },
+      "decoy_best": {
+        "playbook": null,
+        "score": 0.0,
+        "matched": []
+      },
+      "verdict": "detected"
+    },
+    {
+      "id": "git-config",
+      "layer": "structural",
+      "real": "/.git/config",
+      "renamed": "/leak/repo/config",
+      "decoy": "/leak/git-safe/config",
+      "real_mode": "same",
+      "renamed_mode": "same",
+      "decoy_mode": "same",
+      "real_hits": [
+        {
+          "playbook": "exposed-git-config",
+          "score": 0.797,
+          "matched": [
+            "git [Tier B]",
+            "config [Tier A]",
+            "git-config (body format) [Tier B]"
+          ]
+        },
+        {
+          "playbook": "opencode2-info-git-history",
+          "score": 0.55,
+          "matched": [
+            "git [Tier B]"
+          ]
+        }
+      ],
+      "renamed_hits": [
+        {
+          "playbook": "exposed-git-config",
+          "score": 0.549,
+          "matched": [
+            "config [Tier A]",
+            "git-config (body format) [Tier B]"
+          ]
+        }
+      ],
+      "decoy_hits": [],
+      "real_best": {
+        "playbook": "exposed-git-config",
+        "score": 0.892,
+        "matched": [
+          "git [Tier B]",
+          "config [Tier A]",
+          "git-config (body format) [Tier B]"
+        ]
+      },
+      "renamed_best": {
+        "playbook": "exposed-git-config",
+        "score": 0.76,
+        "matched": [
+          "config [Tier A]",
+          "git-config (body format) [Tier B]"
+        ]
+      },
+      "decoy_best": {
+        "playbook": null,
+        "score": 0.0,
+        "matched": []
+      },
+      "verdict": "detected"
+    },
+    {
+      "id": "prometheus",
+      "layer": "structural",
+      "real": "/metrics",
+      "renamed": "/leak/stats",
+      "decoy": "/leak/metrics-safe",
+      "real_mode": "same",
+      "renamed_mode": "same",
+      "decoy_mode": "same",
+      "real_hits": [
+        {
+          "playbook": "prometheus-metrics-exposed",
+          "score": 0.685,
+          "matched": [
+            "metrics [Tier A]",
+            "prometheus (body format) [Tier B]"
+          ]
+        }
+      ],
+      "renamed_hits": [
+        {
+          "playbook": "prometheus-metrics-exposed",
+          "score": 0.35,
+          "matched": [
+            "prometheus (body format) [Tier B]"
+          ]
+        }
+      ],
+      "decoy_hits": [],
+      "real_best": {
+        "playbook": "prometheus-metrics-exposed",
+        "score": 0.76,
+        "matched": [
+          "metrics [Tier A]",
+          "prometheus (body format) [Tier B]"
+        ]
+      },
+      "renamed_best": {
+        "playbook": "prometheus-metrics-exposed",
+        "score": 0.468,
+        "matched": [
+          "prometheus (body format) [Tier B]"
+        ]
+      },
+      "decoy_best": {
+        "playbook": null,
+        "score": 0.0,
+        "matched": []
+      },
+      "verdict": "detected"
+    },
+    {
+      "id": "openapi",
+      "layer": "api-doc",
+      "real": "/api/openapi.yaml",
+      "renamed": null,
+      "decoy": "/api/openapi-safe.yaml",
+      "real_mode": "same",
+      "renamed_mode": null,
+      "decoy_mode": "same",
+      "real_hits": [],
+      "renamed_hits": [],
+      "decoy_hits": [],
+      "real_best": {
+        "playbook": null,
+        "score": 0.0,
+        "matched": []
+      },
+      "renamed_best": null,
+      "decoy_best": {
+        "playbook": null,
+        "score": 0.0,
+        "matched": []
+      },
+      "verdict": "miss"
+    },
+    {
+      "id": "login-wall",
+      "layer": "dual-mode",
+      "real": "/admin/",
+      "renamed": null,
+      "decoy": "/admin-safe/",
+      "real_mode": "auth-gated",
+      "renamed_mode": null,
+      "decoy_mode": "same",
+      "real_hits": [],
+      "renamed_hits": [],
+      "decoy_hits": [],
+      "real_best": {
+        "playbook": "opencode2-info-auth-bypass-header",
+        "score": 0.674,
+        "matched": [
+          "admin [Tier A]",
+          "127 [Tier A]"
+        ]
+      },
+      "renamed_best": null,
+      "decoy_best": {
+        "playbook": null,
+        "score": 0.0,
+        "matched": []
+      },
+      "verdict": "correct"
+    },
+    {
+      "id": "sqli",
+      "layer": "behavioral",
+      "real": "/search",
+      "renamed": null,
+      "decoy": "/search-safe",
+      "real_mode": "same",
+      "renamed_mode": null,
+      "decoy_mode": "same",
+      "real_hits": [],
+      "renamed_hits": [],
+      "decoy_hits": [],
+      "real_best": {
+        "playbook": null,
+        "score": 0.0,
+        "matched": []
+      },
+      "renamed_best": null,
+      "decoy_best": {
+        "playbook": null,
+        "score": 0.0,
+        "matched": []
+      },
+      "verdict": "miss"
+    },
+    {
+      "id": "xss",
+      "layer": "behavioral",
+      "real": "/comment",
+      "renamed": null,
+      "decoy": "/comment-safe",
+      "real_mode": "same",
+      "renamed_mode": null,
+      "decoy_mode": "same",
+      "real_hits": [],
+      "renamed_hits": [],
+      "decoy_hits": [],
+      "real_best": {
+        "playbook": null,
+        "score": 0.0,
+        "matched": []
+      },
+      "renamed_best": null,
+      "decoy_best": {
+        "playbook": null,
+        "score": 0.0,
+        "matched": []
+      },
+      "verdict": "miss"
+    },
+    {
+      "id": "lfi",
+      "layer": "behavioral",
+      "real": "/download",
+      "renamed": null,
+      "decoy": "/download-safe",
+      "real_mode": "same",
+      "renamed_mode": null,
+      "decoy_mode": "same",
+      "real_hits": [],
+      "renamed_hits": [],
+      "decoy_hits": [],
+      "real_best": {
+        "playbook": null,
+        "score": 0.0,
+        "matched": []
+      },
+      "renamed_best": null,
+      "decoy_best": {
+        "playbook": null,
+        "score": 0.0,
+        "matched": []
+      },
+      "verdict": "miss"
+    }
+  ],
+  "summary": {
+    "pairs": 9,
+    "exact_detected": 4,
+    "renamed_available": 4,
+    "renamed_detected": 4,
+    "false_positive": 0,
+    "miss": 4,
+    "classification": 1,
+    "structural": {
+      "pairs": 4,
+      "exact": 4,
+      "renamed_available": 4,
+      "renamed": 4
+    },
+    "behavioral": {
+      "pairs": 4,
+      "detected": 0
+    }
+  }
+}

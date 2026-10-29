@@ -1,0 +1,2 @@
+To: lab-user
+Reset link: http://127.0.0.1:5399/reset?token=LAB-TOKEN-NOT-A-REAL-CREDENTIAL

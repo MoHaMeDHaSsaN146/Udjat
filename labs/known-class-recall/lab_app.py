@@ -135,6 +135,8 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/phpinfo.php":
             return self._send(200, b"<html><body><h1>PHP Version 7.4.3</h1>"
                                   b"<table><tr><td>System</td><td>Linux lab</td></tr>"
+                                  b"<tr><td>Zend Engine</td><td>v3.4.3</td></tr>"
+                                  b"<tr><td>PHP Credits</td><td>phpinfo()</td></tr>"
                                   b"</table></body></html>")
         if path == "/uploads/":
             return self._send(200, b"<html><head><title>Index of /uploads</title></head>"

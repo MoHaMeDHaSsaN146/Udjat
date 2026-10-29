@@ -1,0 +1,1685 @@
+{
+  "label": "final",
+  "counts": {
+    "scenarios": 56,
+    "fired": 53,
+    "missed": 3,
+    "decoys": 29,
+    "decoy_fp": 2,
+    "findings": 118,
+    "suggestions_total": 135,
+    "playbooks_loaded": 307,
+    "formats_total": 132,
+    "distinct_formats_hit": 41,
+    "already_covered_by_library": 29
+  },
+  "rows": [
+    {
+      "id": "ds-store-web-root",
+      "cls": "build leftover",
+      "stack": "macOS upload",
+      "host": "127.0.0.1",
+      "path": "/.DS_Store",
+      "fmt": "ds-store",
+      "severity": "low",
+      "evidence_type": "strong format",
+      "status": "fired",
+      "score": 0.696,
+      "matched": [
+        "ds_store [Tier B]",
+        "ds-store (body format) [Tier B]"
+      ],
+      "reason": "matched 2 keyword(s) [ds_store [Tier B], ds-store (body format) [Tier B]] (score 0.70 x prior 1.00 = 0.70)",
+      "other_drafts": [
+        "ds-store-file-exposed",
+        "opencode4-ds-store-exposed"
+      ],
+      "formats_detected": [
+        "ds-store"
+      ]
+    },
+    {
+      "id": "svn-entries-served",
+      "cls": "build leftover",
+      "stack": "Subversion",
+      "host": "127.0.0.1",
+      "path": "/.svn/entries",
+      "fmt": "svn-entries",
+      "severity": "medium",
+      "evidence_type": "strong format",
+      "status": "fired",
+      "score": 0.847,
+      "matched": [
+        "entries [Tier A]",
+        "svn [Tier B]",
+        "svn-entries (body format) [Tier B]"
+      ],
+      "reason": "matched 3 keyword(s) [entries [Tier A], svn [Tier B], svn-entries (body format) [Tier B]] (score 0.85 x prior 1.00 = 0.85)",
+      "other_drafts": [
+        "opencode4-svn-entries-exposed",
+        "subversion-working-copy-database-exposure"
+      ],
+      "formats_detected": [
+        "svn-entries"
+      ]
+    },
+    {
+      "id": "git-head-served",
+      "cls": "build leftover",
+      "stack": "git",
+      "host": "127.0.0.1",
+      "path": "/.git/HEAD",
+      "fmt": "git-head",
+      "severity": "medium",
+      "evidence_type": "strong format",
+      "status": "fired",
+      "score": 0.816,
+      "matched": [
+        "head [Tier A]",
+        "git [Tier B]",
+        "git-head (body format) [Tier B]"
+      ],
+      "reason": "matched 3 keyword(s) [head [Tier A], git [Tier B], git-head (body format) [Tier B]] (score 0.82 x prior 1.00 = 0.82)",
+      "other_drafts": [
+        "exposed-git-config",
+        "gitea-instance-public",
+        "opencode2-info-git-history"
+      ],
+      "formats_detected": [
+        "git-head"
+      ]
+    },
+    {
+      "id": "htpasswd-served",
+      "cls": "build leftover",
+      "stack": "Apache",
+      "host": "127.0.0.1",
+      "path": "/.htpasswd",
+      "fmt": "htpasswd-file",
+      "severity": "high",
+      "evidence_type": "strong format",
+      "status": "fired",
+      "score": 0.711,
+      "matched": [
+        "htpasswd [Tier B]",
+        "htpasswd-file (body format) [Tier B]"
+      ],
+      "reason": "matched 2 keyword(s) [htpasswd [Tier B], htpasswd-file (body format) [Tier B]] (score 0.71 x prior 1.00 = 0.71)",
+      "other_drafts": [
+        "cybergym-etcd-version-exposure"
+      ],
+      "formats_detected": [
+        "htpasswd-file"
+      ]
+    },
+    {
+      "id": "bash-history-served",
+      "cls": "build leftover",
+      "stack": "Linux",
+      "host": "127.0.0.1",
+      "path": "/backup/.bash_history",
+      "fmt": "bash-history",
+      "severity": "medium",
+      "evidence_type": "weak format",
+      "status": "fired",
+      "score": 0.843,
+      "matched": [
+        "bash_history [Tier B]",
+        "bash-history (body format) [Tier B]",
+        "backup [Tier A]"
+      ],
+      "reason": "matched 3 keyword(s) [bash_history [Tier B], bash-history (body format) [Tier B], backup [Tier A]] (score 0.84 x prior 1.00 = 0.84)",
+      "other_drafts": [],
+      "formats_detected": [
+        "bash-history"
+      ]
+    },
+    {
+      "id": "composer-lock-served",
+      "cls": "dependency manifest",
+      "stack": "PHP",
+      "host": "127.0.0.1",
+      "path": "/composer.lock",
+      "fmt": "composer-lock",
+      "severity": "low",
+      "evidence_type": "strong format",
+      "status": "fired",
+      "score": 0.711,
+      "matched": [
+        "composer.lock [Tier B]",
+        "composer-lock (body format) [Tier B]"
+      ],
+      "reason": "matched 2 keyword(s) [composer.lock [Tier B], composer-lock (body format) [Tier B]] (score 0.71 x prior 1.00 = 0.71)",
+      "other_drafts": [
+        "opencode4-composer-json-exposed"
+      ],
+      "formats_detected": [
+        "composer-lock"
+      ]
+    },
+    {
+      "id": "npm-lock-served",
+      "cls": "dependency manifest",
+      "stack": "Node.js",
+      "host": "127.0.0.1",
+      "path": "/package-lock.json",
+      "fmt": "npm-lock",
+      "severity": "low",
+      "evidence_type": "strong format",
+      "status": "fired",
+      "score": 0.76,
+      "matched": [
+        "package-lock.json [Tier B]",
+        "npm-lock (body format) [Tier B]"
+      ],
+      "reason": "matched 2 keyword(s) [package-lock.json [Tier B], npm-lock (body format) [Tier B]] (score 0.76 x prior 1.00 = 0.76)",
+      "other_drafts": [],
+      "formats_detected": [
+        "npm-lock"
+      ]
+    },
+    {
+      "id": "wp-config-backup-served",
+      "cls": "config backup",
+      "stack": "WordPress",
+      "host": "127.0.0.1",
+      "path": "/wp-config.php.bak",
+      "fmt": "wp-config-backup",
+      "severity": "critical",
+      "evidence_type": "strong format",
+      "status": "fired",
+      "score": 0.729,
+      "matched": [
+        "wp-config.php.bak [Tier B]",
+        "wp-config-backup (body format) [Tier B]"
+      ],
+      "reason": "matched 2 keyword(s) [wp-config.php.bak [Tier B], wp-config-backup (body format) [Tier B]] (score 0.73 x prior 1.00 = 0.73)",
+      "other_drafts": [],
+      "formats_detected": [
+        "wp-config-backup"
+      ]
+    },
+    {
+      "id": "sql-dump-served",
+      "cls": "backup exposure",
+      "stack": "MySQL",
+      "host": "127.0.0.1",
+      "path": "/backup/db.sql",
+      "fmt": "sql-dump",
+      "severity": "critical",
+      "evidence_type": "strong format",
+      "status": "fired",
+      "score": 0.843,
+      "matched": [
+        "db.sql [Tier B]",
+        "sql-dump (body format) [Tier B]",
+        "backup [Tier A]"
+      ],
+      "reason": "matched 3 keyword(s) [db.sql [Tier B], sql-dump (body format) [Tier B], backup [Tier A]] (score 0.84 x prior 1.00 = 0.84)",
+      "other_drafts": [],
+      "formats_detected": [
+        "sql-dump"
+      ]
+    },
+    {
+      "id": "phpunit-config-served",
+      "cls": "build leftover",
+      "stack": "PHP",
+      "host": "127.0.0.1",
+      "path": "/phpunit.xml",
+      "fmt": "phpunit-config",
+      "severity": "low",
+      "evidence_type": "strong format",
+      "status": "fired",
+      "score": 0.76,
+      "matched": [
+        "phpunit.xml [Tier B]",
+        "phpunit-config (body format) [Tier B]"
+      ],
+      "reason": "matched 2 keyword(s) [phpunit.xml [Tier B], phpunit-config (body format) [Tier B]] (score 0.76 x prior 1.00 = 0.76)",
+      "other_drafts": [],
+      "formats_detected": [
+        "phpunit-config"
+      ]
+    },
+    {
+      "id": "web-config-served",
+      "cls": "config exposure",
+      "stack": "IIS/ASP.NET",
+      "host": "127.0.0.1",
+      "path": "/web.config",
+      "fmt": "web-config",
+      "severity": "high",
+      "evidence_type": "strong format",
+      "status": "fired",
+      "score": 0.676,
+      "matched": [
+        "web.config [Tier B]",
+        "web-config (body format) [Tier B]"
+      ],
+      "reason": "matched 2 keyword(s) [web.config [Tier B], web-config (body format) [Tier B]] (score 0.68 x prior 1.00 = 0.68)",
+      "other_drafts": [
+        "iis-web-config-file-exposure",
+        "opencode4-x-aspnet-version-disclosure",
+        "opencode4-x-aspnetmvc-version-disclosure"
+      ],
+      "formats_detected": [
+        "web-config"
+      ]
+    },
+    {
+      "id": "crossdomain-policy-wildcard",
+      "cls": "cross-domain policy",
+      "stack": "Flash/Silverlight",
+      "host": "127.0.0.1",
+      "path": "/crossdomain.xml",
+      "fmt": "crossdomain-policy",
+      "severity": "medium",
+      "evidence_type": "strong format",
+      "status": "fired",
+      "score": 0.729,
+      "matched": [
+        "crossdomain.xml [Tier B]",
+        "crossdomain-policy (body format) [Tier B]"
+      ],
+      "reason": "matched 2 keyword(s) [crossdomain.xml [Tier B], crossdomain-policy (body format) [Tier B]] (score 0.73 x prior 1.00 = 0.73)",
+      "other_drafts": [
+        "crossdomain-wildcard-trust-observation"
+      ],
+      "formats_detected": [
+        "crossdomain-policy"
+      ]
+    },
+    {
+      "id": "wsdl-definition-served",
+      "cls": "API descriptor",
+      "stack": "SOAP/.NET",
+      "host": "127.0.0.2",
+      "path": "/services/Orders.wsdl",
+      "fmt": "wsdl-definition",
+      "severity": "low",
+      "evidence_type": "strong format",
+      "status": "fired",
+      "score": 0.814,
+      "matched": [
+        "orders.wsdl [Tier B]",
+        "wsdl-definition (body format) [Tier B]",
+        "services [Tier A]"
+      ],
+      "reason": "matched 3 keyword(s) [orders.wsdl [Tier B], wsdl-definition (body format) [Tier B], services [Tier A]] (score 0.81 x prior 1.00 = 0.81)",
+      "other_drafts": [
+        "swagger-ui-exposed",
+        "xxe-oob-probe"
+      ],
+      "formats_detected": [
+        "wsdl-definition"
+      ]
+    },
+    {
+      "id": "odata-metadata-served",
+      "cls": "API descriptor",
+      "stack": "OData",
+      "host": "127.0.0.2",
+      "path": "/odata/$metadata",
+      "fmt": "odata-metadata",
+      "severity": "low",
+      "evidence_type": "strong format",
+      "status": "fired",
+      "score": 0.858,
+      "matched": [
+        "odata [Tier A]",
+        "odata-metadata (body format) [Tier B]",
+        "metadata [Tier A]",
+        "$metadata [Tier A]"
+      ],
+      "reason": "matched 4 keyword(s) [odata [Tier A], odata-metadata (body format) [Tier B], metadata [Tier A], $metadata [Tier A]] (score 0.86 x prior 1.00 = 0.86)",
+      "other_drafts": [],
+      "formats_detected": [
+        "odata-metadata"
+      ]
+    },
+    {
+      "id": "grpc-reflection-open",
+      "cls": "API descriptor",
+      "stack": "gRPC",
+      "host": "127.0.0.2",
+      "path": "/grpc/reflection",
+      "fmt": "grpc-reflection",
+      "severity": "medium",
+      "evidence_type": "strong format",
+      "status": "fired",
+      "score": 0.85,
+      "matched": [
+        "grpc [Tier A]",
+        "reflection [Tier A]",
+        "grpc-reflection (body format) [Tier B]"
+      ],
+      "reason": "matched 3 keyword(s) [grpc [Tier A], reflection [Tier A], grpc-reflection (body format) [Tier B]] (score 0.85 x prior 1.00 = 0.85)",
+      "other_drafts": [
+        "jsonp-callback-reflection-probe",
+        "lab-web-cache-poisoning-with-an-unkeyed-header"
+      ],
+      "formats_detected": [
+        "grpc-reflection"
+      ]
+    },
+    {
+      "id": "graphql-field-suggestions",
+      "cls": "API descriptor",
+      "stack": "GraphQL",
+      "host": "127.0.0.2",
+      "path": "/graphql",
+      "fmt": "graphql-suggestions",
+      "severity": "low",
+      "evidence_type": "strong format",
+      "status": "fired",
+      "score": 0.591,
+      "matched": [
+        "graphql [Tier A]",
+        "graphql-suggestions (body format) [Tier B]"
+      ],
+      "reason": "matched 2 keyword(s) [graphql [Tier A], graphql-suggestions (body format) [Tier B]] (score 0.59 x prior 1.00 = 0.59)",
+      "other_drafts": [
+        "graphql-introspection-exposure",
+        "opencode3-graphql-introspection",
+        "opencode4-graphql-batching",
+        "opencode4-graphql-get-query",
+        "opencode4-graphql-suggestions",
+        "price-tamper-reflect"
+      ],
+      "formats_detected": [
+        "graphql-suggestions"
+      ]
+    },
+    {
+      "id": "graphiql-ide-exposed",
+      "cls": "API descriptor",
+      "stack": "GraphQL",
+      "host": "127.0.0.2",
+      "path": "/graphiql",
+      "fmt": "graphiql-ui",
+      "severity": "low",
+      "evidence_type": "weak format",
+      "status": "fired",
+      "score": 0.685,
+      "matched": [
+        "graphiql [Tier A]",
+        "graphiql-ui (body format) [Tier B]"
+      ],
+      "reason": "matched 2 keyword(s) [graphiql [Tier A], graphiql-ui (body format) [Tier B]] (score 0.68 x prior 1.00 = 0.68)",
+      "other_drafts": [],
+      "formats_detected": [
+        "graphiql-ui"
+      ]
+    },
+    {
+      "id": "raml-spec-served",
+      "cls": "API descriptor",
+      "stack": "RAML",
+      "host": "127.0.0.2",
+      "path": "/api.raml",
+      "fmt": "raml-spec",
+      "severity": "low",
+      "evidence_type": "strong format",
+      "status": "fired",
+      "score": 0.729,
+      "matched": [
+        "api.raml [Tier B]",
+        "raml-spec (body format) [Tier B]"
+      ],
+      "reason": "matched 2 keyword(s) [api.raml [Tier B], raml-spec (body format) [Tier B]] (score 0.73 x prior 1.00 = 0.73)",
+      "other_drafts": [],
+      "formats_detected": [
+        "raml-spec"
+      ]
+    },
+    {
+      "id": "asyncapi-spec-served",
+      "cls": "API descriptor",
+      "stack": "AsyncAPI",
+      "host": "127.0.0.2",
+      "path": "/asyncapi.json",
+      "fmt": "asyncapi-spec",
+      "severity": "low",
+      "evidence_type": "strong format",
+      "status": "fired",
+      "score": 0.76,
+      "matched": [
+        "asyncapi.json [Tier B]",
+        "asyncapi-spec (body format) [Tier B]"
+      ],
+      "reason": "matched 2 keyword(s) [asyncapi.json [Tier B], asyncapi-spec (body format) [Tier B]] (score 0.76 x prior 1.00 = 0.76)",
+      "other_drafts": [
+        "cybergym-jolokia-agent-version-exposure"
+      ],
+      "formats_detected": [
+        "asyncapi-spec"
+      ]
+    },
+    {
+      "id": "jsonp-callback-enabled",
+      "cls": "API behaviour",
+      "stack": "REST/JSONP",
+      "host": "127.0.0.2",
+      "path": "/api/users?callback=cb",
+      "fmt": null,
+      "severity": "low",
+      "evidence_type": "header/url only",
+      "status": "fired",
+      "score": 0.633,
+      "matched": [
+        "users [Tier A]",
+        "callback (parameter) [Tier B]",
+        "api [Tier A]",
+        "callback [Tier A]"
+      ],
+      "reason": "matched 4 keyword(s) [users [Tier A], callback (parameter) [Tier B], api [Tier A], callback [Tier A]] (score 0.61 x prior 1.00 = 0.61)",
+      "other_drafts": [],
+      "formats_detected": []
+    },
+    {
+      "id": "jwt-in-reset-url",
+      "cls": "token in URL",
+      "stack": "SaaS app",
+      "host": "127.0.0.2",
+      "path": "/account/reset?token=eyJhbGciOiJIUzI1NiJ9.eyJ1aWQiOjF9.abc123",
+      "fmt": null,
+      "severity": "high",
+      "evidence_type": "header/url only",
+      "status": "fired",
+      "score": 0.811,
+      "matched": [
+        "reset [Tier A]",
+        "token (parameter) [Tier B]",
+        "account [Tier A]",
+        "token [Tier A]"
+      ],
+      "reason": "matched 4 keyword(s) [reset [Tier A], token (parameter) [Tier B], account [Tier A], token [Tier A]] (score 0.81 x prior 1.00 = 0.81)",
+      "other_drafts": [
+        "host-header-password-reset-poisoning",
+        "password-reset-user-enumeration"
+      ],
+      "formats_detected": []
+    },
+    {
+      "id": "api-key-in-query",
+      "cls": "token in URL",
+      "stack": "REST",
+      "host": "127.0.0.2",
+      "path": "/api/v1/orders?api_key=ak_live_9f2c1a4b",
+      "fmt": null,
+      "severity": "high",
+      "evidence_type": "header/url only",
+      "status": "fired",
+      "score": 0.686,
+      "matched": [
+        "orders [Tier A]",
+        "api_key (parameter) [Tier B]",
+        "api [Tier A]",
+        "api_key [Tier A]"
+      ],
+      "reason": "matched 4 keyword(s) [orders [Tier A], api_key (parameter) [Tier B], api [Tier A], api_key [Tier A]] (score 0.64 x prior 1.00 = 0.64)",
+      "other_drafts": [],
+      "formats_detected": []
+    },
+    {
+      "id": "bearer-token-in-js",
+      "cls": "token in asset",
+      "stack": "SPA",
+      "host": "127.0.0.2",
+      "path": "/static/app.js",
+      "fmt": "bearer-token-js",
+      "severity": "high",
+      "evidence_type": "strong format",
+      "status": "fired",
+      "score": 0.809,
+      "matched": [
+        "app.js [Tier B]",
+        "static [Tier A]",
+        "bearer-token-js (body format) [Tier B]"
+      ],
+      "reason": "matched 3 keyword(s) [app.js [Tier B], static [Tier A], bearer-token-js (body format) [Tier B]] (score 0.81 x prior 1.00 = 0.81)",
+      "other_drafts": [
+        "authorization-matrix",
+        "jwt-alg-none-bypass",
+        "oauth-redirect-uri-check",
+        "opencode2-info-auth-bypass-header",
+        "opencode3-jwt-none-alg",
+        "opencode3-oauth-redirect-uri"
+      ],
+      "formats_detected": [
+        "bearer-token-js"
+      ]
+    },
+    {
+      "id": "session-id-in-url",
+      "cls": "session in URL",
+      "stack": "Java servlet",
+      "host": "127.0.0.2",
+      "path": "/portal/home;jsessionid=8F2A1C9D4E",
+      "fmt": "jsessionid-url",
+      "severity": "medium",
+      "evidence_type": "strong format",
+      "status": "fired",
+      "score": 0.797,
+      "matched": [
+        "portal [Tier A]",
+        "jsessionid [Tier A]"
+      ],
+      "reason": "matched 2 keyword(s) [portal [Tier A], jsessionid [Tier A]] (score 0.80 x prior 1.00 = 0.80)",
+      "other_drafts": [],
+      "formats_detected": [
+        "jsessionid-url"
+      ]
+    },
+    {
+      "id": "signed-url-long-expiry",
+      "cls": "token in URL",
+      "stack": "S3-compatible",
+      "host": "127.0.0.2",
+      "path": "/files/report.pdf?X-Amz-Signature=9f2c1a&X-Amz-Expires=604800",
+      "fmt": null,
+      "severity": "medium",
+      "evidence_type": "header/url only",
+      "status": "fired",
+      "score": 0.849,
+      "matched": [
+        "x-amz-signature (header) [Tier B]",
+        "files [Tier A]",
+        "report.pdf [Tier B]"
+      ],
+      "reason": "matched 3 keyword(s) [x-amz-signature (header) [Tier B], files [Tier A], report.pdf [Tier B]] (score 0.82 x prior 1.00 = 0.82)",
+      "other_drafts": [],
+      "formats_detected": []
+    },
+    {
+      "id": "oauth-implicit-token",
+      "cls": "auth flow",
+      "stack": "OAuth 2.0",
+      "host": "127.0.0.2",
+      "path": "/oauth/authorize?response_type=token&client_id=web&redirect_uri=https%3A%2F%2Fapp.example.test%2Fcb",
+      "fmt": "oauth-implicit",
+      "severity": "medium",
+      "evidence_type": "strong format",
+      "status": "missed",
+      "score": null,
+      "matched": [],
+      "reason": "",
+      "other_drafts": [],
+      "formats_detected": [
+        "oauth-implicit"
+      ]
+    },
+    {
+      "id": "basic-auth-realm-disclosure",
+      "cls": "auth scheme",
+      "stack": "Apache",
+      "host": "127.0.0.2",
+      "path": "/admin",
+      "fmt": null,
+      "severity": "low",
+      "evidence_type": "header/url only",
+      "status": "missed",
+      "score": null,
+      "matched": [],
+      "reason": "",
+      "other_drafts": [],
+      "formats_detected": []
+    },
+    {
+      "id": "saml-metadata-public",
+      "cls": "federation metadata",
+      "stack": "SAML",
+      "host": "127.0.0.2",
+      "path": "/saml/metadata",
+      "fmt": "saml-metadata",
+      "severity": "low",
+      "evidence_type": "strong format",
+      "status": "fired",
+      "score": 0.825,
+      "matched": [
+        "saml [Tier A]",
+        "saml-metadata (body format) [Tier B]",
+        "metadata [Tier A]"
+      ],
+      "reason": "matched 3 keyword(s) [saml [Tier A], saml-metadata (body format) [Tier B], metadata [Tier A]] (score 0.82 x prior 1.00 = 0.82)",
+      "other_drafts": [
+        "r3-saml-metadata-exposure"
+      ],
+      "formats_detected": [
+        "saml-metadata"
+      ]
+    },
+    {
+      "id": "x-powered-by-version",
+      "cls": "version disclosure",
+      "stack": "PHP",
+      "host": "127.0.0.3",
+      "path": "/",
+      "fmt": null,
+      "severity": "low",
+      "evidence_type": "header/url only",
+      "status": "fired",
+      "score": 0.526,
+      "matched": [
+        "x-powered-by (header) [Tier B]"
+      ],
+      "reason": "matched 1 keyword(s) [x-powered-by (header) [Tier B]] (score 0.53 x prior 1.00 = 0.53)",
+      "other_drafts": [
+        "opencode4-x-generator-disclosure",
+        "opencode4-x-powered-by-disclosure",
+        "server-version-banner-fingerprint-scan"
+      ],
+      "formats_detected": []
+    },
+    {
+      "id": "server-banner-eol",
+      "cls": "version disclosure",
+      "stack": "Apache",
+      "host": "127.0.0.3",
+      "path": "/status",
+      "fmt": null,
+      "severity": "low",
+      "evidence_type": "header/url only",
+      "status": "missed",
+      "score": null,
+      "matched": [],
+      "reason": "",
+      "other_drafts": [],
+      "formats_detected": []
+    },
+    {
+      "id": "aspnet-version-header",
+      "cls": "version disclosure",
+      "stack": "ASP.NET",
+      "host": "127.0.0.3",
+      "path": "/Default.aspx",
+      "fmt": null,
+      "severity": "low",
+      "evidence_type": "header/url only",
+      "status": "fired",
+      "score": 0.526,
+      "matched": [
+        "x-aspnet-version (header) [Tier B]"
+      ],
+      "reason": "matched 1 keyword(s) [x-aspnet-version (header) [Tier B]] (score 0.53 x prior 1.00 = 0.53)",
+      "other_drafts": [
+        "opencode4-x-aspnet-version-disclosure",
+        "opencode4-x-aspnetmvc-version-disclosure",
+        "server-version-banner-fingerprint-scan"
+      ],
+      "formats_detected": []
+    },
+    {
+      "id": "allow-header-methods",
+      "cls": "method exposure",
+      "stack": "REST",
+      "host": "127.0.0.3",
+      "path": "/api/orders",
+      "fmt": null,
+      "severity": "low",
+      "evidence_type": "header/url only",
+      "status": "fired",
+      "score": 0.683,
+      "matched": [
+        "allow (header) [Tier B]",
+        "orders [Tier A]",
+        "api [Tier A]"
+      ],
+      "reason": "matched 3 keyword(s) [allow (header) [Tier B], orders [Tier A], api [Tier A]] (score 0.68 x prior 1.00 = 0.68)",
+      "other_drafts": [
+        "opencode2-api-unused-endpoint"
+      ],
+      "formats_detected": []
+    },
+    {
+      "id": "trace-method-enabled",
+      "cls": "method exposure",
+      "stack": "Apache",
+      "host": "127.0.0.3",
+      "path": "/",
+      "fmt": null,
+      "severity": "low",
+      "evidence_type": "header/url only",
+      "status": "fired",
+      "score": 0.38,
+      "matched": [
+        "allow (header) [Tier B]"
+      ],
+      "reason": "matched 1 keyword(s) [allow (header) [Tier B]] (score 0.38 x prior 1.00 = 0.38)",
+      "other_drafts": [
+        "opencode4-x-generator-disclosure",
+        "opencode4-x-powered-by-disclosure",
+        "server-version-banner-fingerprint-scan"
+      ],
+      "formats_detected": []
+    },
+    {
+      "id": "x-generator-cms-version",
+      "cls": "version disclosure",
+      "stack": "Drupal",
+      "host": "127.0.0.3",
+      "path": "/",
+      "fmt": null,
+      "severity": "low",
+      "evidence_type": "header/url only",
+      "status": "fired",
+      "score": 0.526,
+      "matched": [
+        "x-generator (header) [Tier B]"
+      ],
+      "reason": "matched 1 keyword(s) [x-generator (header) [Tier B]] (score 0.53 x prior 1.00 = 0.53)",
+      "other_drafts": [
+        "opencode4-x-generator-disclosure",
+        "opencode4-x-powered-by-disclosure",
+        "server-version-banner-fingerprint-scan"
+      ],
+      "formats_detected": []
+    },
+    {
+      "id": "x-varnish-cache-tag",
+      "cls": "cache layer",
+      "stack": "Varnish",
+      "host": "127.0.0.3",
+      "path": "/",
+      "fmt": null,
+      "severity": "low",
+      "evidence_type": "header/url only",
+      "status": "fired",
+      "score": 0.44,
+      "matched": [
+        "x-varnish (header) [Tier B]"
+      ],
+      "reason": "matched 1 keyword(s) [x-varnish (header) [Tier B]] (score 0.44 x prior 1.00 = 0.44)",
+      "other_drafts": [
+        "opencode4-x-generator-disclosure",
+        "opencode4-x-powered-by-disclosure",
+        "server-version-banner-fingerprint-scan"
+      ],
+      "formats_detected": []
+    },
+    {
+      "id": "x-backend-host-disclosure",
+      "cls": "internal host disclosure",
+      "stack": "nginx",
+      "host": "127.0.0.3",
+      "path": "/health",
+      "fmt": null,
+      "severity": "low",
+      "evidence_type": "header/url only",
+      "status": "fired",
+      "score": 0.678,
+      "matched": [
+        "x-backend-server (header) [Tier B]",
+        "health [Tier A]"
+      ],
+      "reason": "matched 2 keyword(s) [x-backend-server (header) [Tier B], health [Tier A]] (score 0.68 x prior 1.00 = 0.68)",
+      "other_drafts": [],
+      "formats_detected": []
+    },
+    {
+      "id": "h2-console-exposed",
+      "cls": "debug console",
+      "stack": "H2/Spring",
+      "host": "127.0.0.3",
+      "path": "/h2-console",
+      "fmt": "h2-console",
+      "severity": "critical",
+      "evidence_type": "strong format",
+      "status": "fired",
+      "score": 0.702,
+      "matched": [
+        "h2-console (body format) [Tier B]",
+        "h2-console [Tier A]"
+      ],
+      "reason": "matched 2 keyword(s) [h2-console (body format) [Tier B], h2-console [Tier A]] (score 0.70 x prior 1.00 = 0.70)",
+      "other_drafts": [],
+      "formats_detected": [
+        "h2-console"
+      ]
+    },
+    {
+      "id": "kafdrop-ui-exposed",
+      "cls": "admin console",
+      "stack": "Kafka",
+      "host": "127.0.0.3",
+      "path": "/kafdrop/",
+      "fmt": "kafdrop-ui",
+      "severity": "medium",
+      "evidence_type": "strong format",
+      "status": "fired",
+      "score": 0.685,
+      "matched": [
+        "kafdrop [Tier A]",
+        "kafdrop-ui (body format) [Tier B]"
+      ],
+      "reason": "matched 2 keyword(s) [kafdrop [Tier A], kafdrop-ui (body format) [Tier B]] (score 0.68 x prior 1.00 = 0.68)",
+      "other_drafts": [],
+      "formats_detected": [
+        "kafdrop-ui"
+      ]
+    },
+    {
+      "id": "spring-boot-admin-exposed",
+      "cls": "admin console",
+      "stack": "Spring Boot",
+      "host": "127.0.0.3",
+      "path": "/sba/",
+      "fmt": "spring-boot-admin",
+      "severity": "high",
+      "evidence_type": "strong format",
+      "status": "fired",
+      "score": 0.76,
+      "matched": [
+        "sba [Tier A]",
+        "spring-boot-admin (body format) [Tier B]"
+      ],
+      "reason": "matched 2 keyword(s) [sba [Tier A], spring-boot-admin (body format) [Tier B]] (score 0.76 x prior 1.00 = 0.76)",
+      "other_drafts": [],
+      "formats_detected": [
+        "spring-boot-admin"
+      ]
+    },
+    {
+      "id": "jmx-console-exposed",
+      "cls": "admin console",
+      "stack": "JBoss",
+      "host": "127.0.0.3",
+      "path": "/jmx-console/",
+      "fmt": "jmx-console",
+      "severity": "critical",
+      "evidence_type": "strong format",
+      "status": "fired",
+      "score": 0.76,
+      "matched": [
+        "jmx-console [Tier A]",
+        "jmx-console (body format) [Tier B]"
+      ],
+      "reason": "matched 2 keyword(s) [jmx-console [Tier A], jmx-console (body format) [Tier B]] (score 0.76 x prior 1.00 = 0.76)",
+      "other_drafts": [],
+      "formats_detected": [
+        "jmx-console"
+      ]
+    },
+    {
+      "id": "axis2-admin-exposed",
+      "cls": "admin console",
+      "stack": "Axis2",
+      "host": "127.0.0.3",
+      "path": "/axis2/services/listServices",
+      "fmt": "axis2-admin",
+      "severity": "medium",
+      "evidence_type": "strong format",
+      "status": "fired",
+      "score": 0.931,
+      "matched": [
+        "axis2 [Tier A]",
+        "listservices [Tier A]",
+        "axis2-admin (body format) [Tier B]",
+        "services [Tier A]"
+      ],
+      "reason": "matched 4 keyword(s) [axis2 [Tier A], listservices [Tier A], axis2-admin (body format) [Tier B], services [Tier A]] (score 0.93 x prior 1.00 = 0.93)",
+      "other_drafts": [],
+      "formats_detected": [
+        "axis2-admin"
+      ]
+    },
+    {
+      "id": "nacos-console-exposed",
+      "cls": "admin console",
+      "stack": "Nacos",
+      "host": "127.0.0.3",
+      "path": "/nacos/",
+      "fmt": "nacos-console",
+      "severity": "high",
+      "evidence_type": "strong format",
+      "status": "fired",
+      "score": 0.76,
+      "matched": [
+        "nacos [Tier A]",
+        "nacos-console (body format) [Tier B]"
+      ],
+      "reason": "matched 2 keyword(s) [nacos [Tier A], nacos-console (body format) [Tier B]] (score 0.76 x prior 1.00 = 0.76)",
+      "other_drafts": [],
+      "formats_detected": [
+        "nacos-console"
+      ]
+    },
+    {
+      "id": "go-pprof-index",
+      "cls": "debug endpoint",
+      "stack": "Go",
+      "host": "127.0.0.3",
+      "path": "/debug/pprof/",
+      "fmt": "go-pprof",
+      "severity": "medium",
+      "evidence_type": "strong format",
+      "status": "fired",
+      "score": 0.796,
+      "matched": [
+        "pprof [Tier A]",
+        "debug [Tier A]",
+        "go-pprof (body format) [Tier B]"
+      ],
+      "reason": "matched 3 keyword(s) [pprof [Tier A], debug [Tier A], go-pprof (body format) [Tier B]] (score 0.80 x prior 1.00 = 0.80)",
+      "other_drafts": [
+        "cybergym-spring-config-server-property-exposure",
+        "golang-pprof-debug-exposed"
+      ],
+      "formats_detected": [
+        "go-pprof"
+      ]
+    },
+    {
+      "id": "wp-rest-user-enumeration",
+      "cls": "user enumeration",
+      "stack": "WordPress",
+      "host": "127.0.0.2",
+      "path": "/wp-json/wp/v2/users",
+      "fmt": "wp-rest-users",
+      "severity": "low",
+      "evidence_type": "strong format",
+      "status": "fired",
+      "score": 0.77,
+      "matched": [
+        "wp-json [Tier A]",
+        "users [Tier A]",
+        "wp-rest-users (body format) [Tier B]"
+      ],
+      "reason": "matched 3 keyword(s) [wp-json [Tier A], users [Tier A], wp-rest-users (body format) [Tier B]] (score 0.77 x prior 1.00 = 0.77)",
+      "other_drafts": [
+        "cve-2023-46805-ivanti-connect-secure-web-component-authentic"
+      ],
+      "formats_detected": [
+        "wp-rest-users"
+      ]
+    },
+    {
+      "id": "xmlrpc-endpoint-open",
+      "cls": "legacy API",
+      "stack": "WordPress",
+      "host": "127.0.0.2",
+      "path": "/xmlrpc.php",
+      "fmt": "xmlrpc-endpoint",
+      "severity": "medium",
+      "evidence_type": "strong format",
+      "status": "fired",
+      "score": 0.76,
+      "matched": [
+        "xmlrpc.php [Tier B]",
+        "xmlrpc-endpoint (body format) [Tier B]"
+      ],
+      "reason": "matched 2 keyword(s) [xmlrpc.php [Tier B], xmlrpc-endpoint (body format) [Tier B]] (score 0.76 x prior 1.00 = 0.76)",
+      "other_drafts": [],
+      "formats_detected": [
+        "xmlrpc-endpoint"
+      ]
+    },
+    {
+      "id": "apache-info-served",
+      "cls": "debug endpoint",
+      "stack": "Apache",
+      "host": "127.0.0.3",
+      "path": "/server-info",
+      "fmt": "apache-info",
+      "severity": "medium",
+      "evidence_type": "strong format",
+      "status": "fired",
+      "score": 0.711,
+      "matched": [
+        "server-info [Tier A]",
+        "apache-info (body format) [Tier B]"
+      ],
+      "reason": "matched 2 keyword(s) [server-info [Tier A], apache-info (body format) [Tier B]] (score 0.71 x prior 1.00 = 0.71)",
+      "other_drafts": [
+        "apache-config-info-page-anonymous-access",
+        "server-version-banner-fingerprint-scan"
+      ],
+      "formats_detected": [
+        "apache-info"
+      ]
+    },
+    {
+      "id": "spring-actuator-loggers",
+      "cls": "debug endpoint",
+      "stack": "Spring Boot",
+      "host": "127.0.0.3",
+      "path": "/actuator/loggers",
+      "fmt": null,
+      "severity": "low",
+      "evidence_type": "header/url only",
+      "status": "fired",
+      "score": 0.838,
+      "matched": [
+        "loggers [Tier A]",
+        "levels (parameter) [Tier B]",
+        "loggers (parameter) [Tier B]",
+        "actuator [Tier A]"
+      ],
+      "reason": "matched 4 keyword(s) [loggers [Tier A], levels (parameter) [Tier B], loggers (parameter) [Tier B], actuator [Tier A]] (score 0.84 x prior 1.00 = 0.84)",
+      "other_drafts": [],
+      "formats_detected": []
+    },
+    {
+      "id": "env-file-in-webroot",
+      "cls": "config exposure",
+      "stack": "generic",
+      "host": "127.0.0.1",
+      "path": "/.env.production",
+      "fmt": "dot-env",
+      "severity": "high",
+      "evidence_type": "weak format",
+      "status": "fired",
+      "score": 0.76,
+      "matched": [
+        "env.production [Tier B]",
+        "dot-env (body format) [Tier B]"
+      ],
+      "reason": "matched 2 keyword(s) [env.production [Tier B], dot-env (body format) [Tier B]] (score 0.76 x prior 1.00 = 0.76)",
+      "other_drafts": [],
+      "formats_detected": [
+        "dot-env"
+      ]
+    },
+    {
+      "id": "terraform-state-in-webroot",
+      "cls": "cloud misconfig",
+      "stack": "Terraform / AWS",
+      "host": "127.0.0.4",
+      "path": "/terraform.tfstate",
+      "fmt": "terraform-state",
+      "severity": "high",
+      "evidence_type": "strong format",
+      "status": "fired",
+      "score": 0.886,
+      "matched": [
+        "terraform.tfstate [Tier B]",
+        "terraform-state (body format) [Tier B]",
+        "serial (parameter) [Tier B]",
+        "resources (parameter) [Tier B]"
+      ],
+      "reason": "matched 4 keyword(s) [terraform.tfstate [Tier B], terraform-state (body format) [Tier B], serial (parameter) [Tier B], resources (parameter) [Tier B]] (score 0.89 x prior 1.00 = 0.89)",
+      "other_drafts": [
+        "r3-terraform-state-exposure"
+      ],
+      "formats_detected": [
+        "terraform-state"
+      ]
+    },
+    {
+      "id": "kubeconfig-served",
+      "cls": "container/orchestration",
+      "stack": "Kubernetes",
+      "host": "127.0.0.4",
+      "path": "/kubeconfig",
+      "fmt": "kubeconfig",
+      "severity": "high",
+      "evidence_type": "strong format",
+      "status": "fired",
+      "score": 0.729,
+      "matched": [
+        "kubeconfig [Tier A]",
+        "kubeconfig (body format) [Tier B]"
+      ],
+      "reason": "matched 2 keyword(s) [kubeconfig [Tier A], kubeconfig (body format) [Tier B]] (score 0.73 x prior 1.00 = 0.73)",
+      "other_drafts": [
+        "r3-kubeconfig-exposure"
+      ],
+      "formats_detected": [
+        "kubeconfig"
+      ]
+    },
+    {
+      "id": "etcd-version-anonymous",
+      "cls": "container/orchestration",
+      "stack": "etcd",
+      "host": "127.0.0.4",
+      "path": "/version",
+      "fmt": "etcd-version",
+      "severity": "medium",
+      "evidence_type": "strong format",
+      "status": "fired",
+      "score": 0.8,
+      "matched": [
+        "etcd-version (body format) [Tier B]",
+        "version [Tier A]",
+        "etcdserver (parameter) [Tier B]",
+        "etcdcluster (parameter) [Tier B]"
+      ],
+      "reason": "matched 4 keyword(s) [etcd-version (body format) [Tier B], version [Tier A], etcdserver (parameter) [Tier B], etcdcluster (parameter) [Tier B]] (score 0.80 x prior 1.00 = 0.80)",
+      "other_drafts": [
+        "cybergym-etcd-version-exposure"
+      ],
+      "formats_detected": [
+        "etcd-version"
+      ]
+    },
+    {
+      "id": "consul-catalog-anonymous",
+      "cls": "container/orchestration",
+      "stack": "HashiCorp Consul",
+      "host": "127.0.0.4",
+      "path": "/v1/catalog/services",
+      "fmt": "consul-catalog",
+      "severity": "medium",
+      "evidence_type": "strong format",
+      "status": "fired",
+      "score": 0.808,
+      "matched": [
+        "consul-catalog (body format) [Tier B]",
+        "catalog [Tier A]",
+        "services [Tier A]"
+      ],
+      "reason": "matched 3 keyword(s) [consul-catalog (body format) [Tier B], catalog [Tier A], services [Tier A]] (score 0.81 x prior 1.00 = 0.81)",
+      "other_drafts": [],
+      "formats_detected": [
+        "consul-catalog"
+      ]
+    },
+    {
+      "id": "vault-seal-status-anonymous",
+      "cls": "cloud misconfig",
+      "stack": "HashiCorp Vault",
+      "host": "127.0.0.4",
+      "path": "/v1/sys/health",
+      "fmt": "vault-status",
+      "severity": "medium",
+      "evidence_type": "strong format",
+      "status": "fired",
+      "score": 0.83,
+      "matched": [
+        "sys [Tier A]",
+        "vault-status (body format) [Tier B]",
+        "cluster_name (parameter) [Tier B]",
+        "health [Tier A]"
+      ],
+      "reason": "matched 4 keyword(s) [sys [Tier A], vault-status (body format) [Tier B], cluster_name (parameter) [Tier B], health [Tier A]] (score 0.83 x prior 1.00 = 0.83)",
+      "other_drafts": [
+        "elasticsearch-unauth-api"
+      ],
+      "formats_detected": [
+        "vault-status"
+      ]
+    },
+    {
+      "id": "docker-engine-api-open",
+      "cls": "container/orchestration",
+      "stack": "Docker Engine",
+      "host": "127.0.0.4",
+      "path": "/v1.43/version",
+      "fmt": "docker-engine-api",
+      "severity": "high",
+      "evidence_type": "strong format",
+      "status": "fired",
+      "score": 0.859,
+      "matched": [
+        "docker-engine-api (body format) [Tier B]",
+        "version [Tier A]",
+        "apiversion (parameter) [Tier B]",
+        "gitcommit (parameter) [Tier B]",
+        "goversion (parameter) [Tier B]"
+      ],
+      "reason": "matched 5 keyword(s) [docker-engine-api (body format) [Tier B], version [Tier A], apiversion (parameter) [Tier B], gitcommit (parameter) [Tier B], goversion (parameter) [Tier B]] (score 0.86 x prior 1.00 = 0.86)",
+      "other_drafts": [
+        "cybergym-docker-engine-api-anonymous"
+      ],
+      "formats_detected": [
+        "docker-engine-api"
+      ]
+    },
+    {
+      "id": "nexus-repository-browse",
+      "cls": "CI/CD exposure",
+      "stack": "Sonatype Nexus",
+      "host": "127.0.0.4",
+      "path": "/service/rest/v1/repositories",
+      "fmt": "nexus-repositories",
+      "severity": "medium",
+      "evidence_type": "strong format",
+      "status": "fired",
+      "score": 0.907,
+      "matched": [
+        "repositories [Tier A]",
+        "service [Tier A]",
+        "format (parameter) [Tier B]",
+        "nexus-repositories (body format) [Tier B]",
+        "rest [Tier A]"
+      ],
+      "reason": "matched 5 keyword(s) [repositories [Tier A], service [Tier A], format (parameter) [Tier B], nexus-repositories (body format) [Tier B], rest [Tier A]] (score 0.91 x prior 1.00 = 0.91)",
+      "other_drafts": [
+        "docker-registry-catalog-exposed",
+        "gitea-instance-public",
+        "opencode4-hg-requires-exposed"
+      ],
+      "formats_detected": [
+        "nexus-repositories"
+      ]
+    },
+    {
+      "id": "teamcity-guest-access",
+      "cls": "CI/CD exposure",
+      "stack": "TeamCity",
+      "host": "127.0.0.4",
+      "path": "/app/rest/projects",
+      "fmt": "teamcity-guest",
+      "severity": "medium",
+      "evidence_type": "strong format",
+      "status": "fired",
+      "score": 0.826,
+      "matched": [
+        "teamcity-guest (body format) [Tier B]",
+        "projects [Tier A]",
+        "app [Tier A]",
+        "rest [Tier A]"
+      ],
+      "reason": "matched 4 keyword(s) [teamcity-guest (body format) [Tier B], projects [Tier A], app [Tier A], rest [Tier A]] (score 0.83 x prior 1.00 = 0.83)",
+      "other_drafts": [],
+      "formats_detected": [
+        "teamcity-guest"
+      ]
+    }
+  ],
+  "decoys": [
+    {
+      "route": "/about",
+      "ctype": "text/html; charset=utf-8",
+      "forbidden": [
+        "x-powered-by-version",
+        "x-generator-cms-version",
+        "server-banner-eol"
+      ],
+      "why": "a plain page with no banner header",
+      "host": "127.0.0.1",
+      "path": "/about",
+      "fired": [],
+      "all_drafts": []
+    },
+    {
+      "route": "/blog/postman-tutorial",
+      "ctype": "text/html; charset=utf-8",
+      "forbidden": [
+        "wsdl-definition-served",
+        "raml-spec-served",
+        "asyncapi-spec-served",
+        "openapi-spec"
+      ],
+      "why": "a tutorial quoting a spec is text/html, not the document",
+      "host": "127.0.0.2",
+      "path": "/blog/postman-tutorial",
+      "fired": [],
+      "all_drafts": []
+    },
+    {
+      "route": "/docs/api",
+      "ctype": "text/html; charset=utf-8",
+      "forbidden": [
+        "raml-spec-served",
+        "odata-metadata-served"
+      ],
+      "why": "prose about the formats, not the formats",
+      "host": "127.0.0.3",
+      "path": "/docs/api",
+      "fired": [],
+      "all_drafts": []
+    },
+    {
+      "route": "/search?q=test",
+      "ctype": "text/html; charset=utf-8",
+      "forbidden": [
+        "jsonp-callback-enabled"
+      ],
+      "why": "a query parameter that is not a callback",
+      "host": "127.0.0.4",
+      "path": "/search?q=test",
+      "fired": [],
+      "all_drafts": []
+    },
+    {
+      "route": "/login",
+      "ctype": "text/html; charset=utf-8",
+      "forbidden": [
+        "h2-console-exposed",
+        "basic-auth-realm-disclosure",
+        "graphiql-ide-exposed"
+      ],
+      "why": "a login form is the gate, not the exposure",
+      "host": "127.0.0.1",
+      "path": "/login",
+      "fired": [],
+      "all_drafts": []
+    },
+    {
+      "route": "/health",
+      "ctype": "application/json",
+      "forbidden": [
+        "x-backend-host-disclosure",
+        "spring-actuator-loggers"
+      ],
+      "why": "a health JSON with no internal host header",
+      "host": "127.0.0.2",
+      "path": "/health",
+      "fired": [],
+      "all_drafts": []
+    },
+    {
+      "route": "/static/vendor.js",
+      "ctype": "application/javascript",
+      "forbidden": [
+        "bearer-token-in-js"
+      ],
+      "why": "a bundle that reads the token elsewhere carries no bearer value",
+      "host": "127.0.0.3",
+      "path": "/static/vendor.js",
+      "fired": [],
+      "all_drafts": []
+    },
+    {
+      "route": "/robots.txt",
+      "ctype": "text/plain; charset=utf-8",
+      "forbidden": [
+        "ds-store-web-root",
+        "git-head-served",
+        "htpasswd-served"
+      ],
+      "why": "robots.txt is not a metadata file",
+      "host": "127.0.0.4",
+      "path": "/robots.txt",
+      "fired": [],
+      "all_drafts": [
+        "opencode2-info-backup-source",
+        "robots-sensitive-path-disclosure-scan"
+      ]
+    },
+    {
+      "route": "/wp-login.php",
+      "ctype": "text/html; charset=utf-8",
+      "forbidden": [
+        "wp-rest-user-enumeration",
+        "wp-config-backup-served"
+      ],
+      "why": "the login page, not the REST collection or a backup",
+      "host": "127.0.0.1",
+      "path": "/wp-login.php",
+      "fired": [],
+      "all_drafts": []
+    },
+    {
+      "route": "/.DS_Store.txt",
+      "ctype": "text/plain; charset=utf-8",
+      "forbidden": [
+        "ds-store-web-root"
+      ],
+      "why": "a text file that mentions .DS_Store has no Bud1 header",
+      "host": "127.0.0.2",
+      "path": "/.DS_Store.txt",
+      "fired": [],
+      "all_drafts": []
+    },
+    {
+      "route": "/trace",
+      "ctype": "text/html; charset=utf-8",
+      "forbidden": [
+        "aspnet-trace",
+        "trace-method-enabled"
+      ],
+      "why": "a page about tracing, and no Allow header listing TRACE",
+      "host": "127.0.0.3",
+      "path": "/trace",
+      "fired": [],
+      "all_drafts": [
+        "opencode2-info-auth-bypass-header"
+      ]
+    },
+    {
+      "route": "/h2",
+      "ctype": "text/html; charset=utf-8",
+      "forbidden": [
+        "h2-console-exposed"
+      ],
+      "why": "a 200 page that is not the console",
+      "host": "127.0.0.4",
+      "path": "/h2",
+      "fired": [],
+      "all_drafts": []
+    },
+    {
+      "route": "/api/users",
+      "ctype": "application/json",
+      "forbidden": [
+        "jsonp-callback-enabled",
+        "api-key-in-query"
+      ],
+      "why": "plain JSON, no callback and no key parameter",
+      "host": "127.0.0.1",
+      "path": "/api/users",
+      "fired": [],
+      "all_drafts": []
+    },
+    {
+      "route": "/reset",
+      "ctype": "text/html; charset=utf-8",
+      "forbidden": [
+        "jwt-in-reset-url"
+      ],
+      "why": "a reset page with no token parameter",
+      "host": "127.0.0.2",
+      "path": "/reset",
+      "fired": [],
+      "all_drafts": [
+        "host-header-password-reset-poisoning",
+        "password-reset-user-enumeration"
+      ]
+    },
+    {
+      "route": "/status",
+      "ctype": "text/html; charset=utf-8",
+      "forbidden": [
+        "apache-info-served",
+        "server-banner-eol"
+      ],
+      "why": "an application status page, not mod_info",
+      "host": "127.0.0.4",
+      "path": "/status",
+      "fired": [],
+      "all_drafts": []
+    },
+    {
+      "route": "/server-info-disabled",
+      "ctype": "text/html; charset=utf-8",
+      "forbidden": [
+        "apache-info-served"
+      ],
+      "why": "a disabled endpoint rendered as a page",
+      "host": "127.0.0.1",
+      "path": "/server-info-disabled",
+      "fired": [],
+      "all_drafts": []
+    },
+    {
+      "route": "/backup/",
+      "ctype": "text/html; charset=utf-8",
+      "forbidden": [
+        "sql-dump-served",
+        "bash-history-served"
+      ],
+      "why": "an empty listing: the directory exists, the files do not",
+      "host": "127.0.0.2",
+      "path": "/backup/",
+      "fired": [],
+      "all_drafts": [
+        "directory-listing-exposure",
+        "web-root-autoindex-directory-listing-probe"
+      ]
+    },
+    {
+      "route": "/oauth/authorize?response_type=code&client_id=web",
+      "ctype": "text/html; charset=utf-8",
+      "forbidden": [
+        "oauth-implicit-token"
+      ],
+      "why": "the code flow, which does not put a token in the fragment",
+      "host": "127.0.0.3",
+      "path": "/oauth/authorize?response_type=code&client_id=web",
+      "fired": [],
+      "all_drafts": []
+    },
+    {
+      "route": "/api/version",
+      "ctype": "application/json",
+      "forbidden": [
+        "etcd-version-anonymous",
+        "docker-engine-api-open"
+      ],
+      "why": "an app version JSON: neither etcd's key pair nor the Engine block",
+      "host": "127.0.0.4",
+      "path": "/api/version",
+      "fired": [],
+      "all_drafts": []
+    },
+    {
+      "route": "/v1/sys/health",
+      "ctype": "application/json",
+      "forbidden": [
+        "vault-seal-status-anonymous"
+      ],
+      "why": "two of the three markers, and no cluster_name",
+      "host": "127.0.0.1",
+      "path": "/v1/sys/health",
+      "fired": [],
+      "all_drafts": []
+    },
+    {
+      "route": "/service/rest/v1/status",
+      "ctype": "application/json",
+      "forbidden": [
+        "nexus-repository-browse"
+      ],
+      "why": "Nexus's own status route, which lists no repository",
+      "host": "127.0.0.2",
+      "path": "/service/rest/v1/status",
+      "fired": [],
+      "all_drafts": []
+    },
+    {
+      "route": "/v1/catalog",
+      "ctype": "application/json",
+      "forbidden": [
+        "consul-catalog-anonymous"
+      ],
+      "why": "a service list under a different key, not Consul's tag map",
+      "host": "127.0.0.3",
+      "path": "/v1/catalog",
+      "fired": [],
+      "all_drafts": [
+        "cybergym-traefik-dashboard-rawdata-exposure"
+      ]
+    },
+    {
+      "route": "/kubeconfig.html",
+      "ctype": "text/html; charset=utf-8",
+      "forbidden": [
+        "kubeconfig-served"
+      ],
+      "why": "a how-to page with two of the three keys and no CA data",
+      "host": "127.0.0.4",
+      "path": "/kubeconfig.html",
+      "fired": [],
+      "all_drafts": []
+    },
+    {
+      "route": "/app/rest/server",
+      "ctype": "application/json",
+      "forbidden": [
+        "teamcity-guest-access"
+      ],
+      "why": "the server version route, not the project tree",
+      "host": "127.0.0.1",
+      "path": "/app/rest/server",
+      "fired": [],
+      "all_drafts": []
+    },
+    {
+      "route": "/docs/terraform",
+      "ctype": "text/html; charset=utf-8",
+      "forbidden": [
+        "terraform-state-in-webroot"
+      ],
+      "why": "prose that names the fields, not the state document",
+      "host": "127.0.0.2",
+      "path": "/docs/terraform",
+      "fired": [],
+      "all_drafts": []
+    },
+    {
+      "route": "/.git/config",
+      "ctype": "text/plain; charset=utf-8",
+      "forbidden": [
+        "git-head-served"
+      ],
+      "why": "the git config next to HEAD: same product, different document \u2014 it contains refs/heads in its fetch refspec",
+      "host": "127.0.0.3",
+      "path": "/.git/config",
+      "fired": [
+        "broad-git-head-served"
+      ],
+      "all_drafts": [
+        "broad-git-head-served",
+        "exposed-git-config",
+        "opencode2-info-git-history"
+      ]
+    },
+    {
+      "route": "/v2/",
+      "ctype": "application/json",
+      "headers": {
+        "Docker-Distribution-Api-Version": "registry/2.0"
+      },
+      "forbidden": [
+        "docker-engine-api-open"
+      ],
+      "why": "the registry ping the Engine draft is warned about: an empty JSON body, not the Engine version document",
+      "host": "127.0.0.4",
+      "path": "/v2/",
+      "fired": [
+        "broad-docker-engine-api-open"
+      ],
+      "all_drafts": [
+        "broad-docker-engine-api-open",
+        "docker-registry-v2-anonymous"
+      ]
+    },
+    {
+      "route": "/v1/agent/self",
+      "ctype": "application/json",
+      "forbidden": [
+        "consul-catalog-anonymous"
+      ],
+      "why": "Consul's agent endpoint: the same product, not the service catalog",
+      "host": "127.0.0.1",
+      "path": "/v1/agent/self",
+      "fired": [],
+      "all_drafts": [
+        "cybergym-consul-agent-self-exposure"
+      ]
+    },
+    {
+      "route": "/actuator",
+      "ctype": "application/json",
+      "forbidden": [
+        "spring-actuator-loggers"
+      ],
+      "why": "the actuator index: it ADVERTISES loggers without being the loggers endpoint",
+      "host": "127.0.0.2",
+      "path": "/actuator",
+      "fired": [],
+      "all_drafts": [
+        "spring-actuator-exposure"
+      ]
+    }
+  ],
+  "missed": [
+    "oauth-implicit-token",
+    "basic-auth-realm-disclosure",
+    "server-banner-eol"
+  ]
+}

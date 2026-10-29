@@ -1,0 +1,89 @@
+{
+  "level": "medium",
+  "declared_maps": [],
+  "maps_served": [],
+  "rows": [
+    {
+      "path": "/vulnerabilities/javascript/source/medium.js",
+      "status": 200,
+      "ctype": "application/javascript",
+      "bytes": 258,
+      "sourceMappingURL": null,
+      "starts_JSON": false,
+      "head": "function do_something(e){for(var t=\"\",n=e.length-1;n>=0;n--)t+=e[n];return t}setTimeout(function(){do_elsesomething(\"XX\")},300);function do_elsesomething(e){doc"
+    },
+    {
+      "path": "/vulnerabilities/javascript/source/medium.js.map",
+      "status": 404,
+      "ctype": "text/html; charset=UTF-8",
+      "bytes": 580,
+      "sourceMappingURL": null,
+      "starts_JSON": false,
+      "head": ""
+    },
+    {
+      "path": "/vulnerabilities/javascript/source/high.js",
+      "status": 200,
+      "ctype": "application/javascript",
+      "bytes": 10418,
+      "sourceMappingURL": null,
+      "starts_JSON": false,
+      "head": "var a=['fromCharCode','toString','replace','BeJ','\\x5cw+','Lyg','SuR','(w(){\\x273M\\x203L\\x27;q\\x201l=\\x273K\\x203I\\x203J\\x20T\\x27;q\\x201R=1c\\x202I===\\x271n\\x27;q"
+    },
+    {
+      "path": "/vulnerabilities/javascript/source/high.js.map",
+      "status": 404,
+      "ctype": "text/html; charset=UTF-8",
+      "bytes": 578,
+      "sourceMappingURL": null,
+      "starts_JSON": false,
+      "head": ""
+    },
+    {
+      "path": "/vulnerabilities/javascript/source/low.js",
+      "status": 404,
+      "ctype": "text/html; charset=UTF-8",
+      "bytes": 573,
+      "sourceMappingURL": null,
+      "starts_JSON": false,
+      "head": ""
+    },
+    {
+      "path": "/vulnerabilities/javascript/source/low.js.map",
+      "status": 404,
+      "ctype": "text/html; charset=UTF-8",
+      "bytes": 577,
+      "sourceMappingURL": null,
+      "starts_JSON": false,
+      "head": ""
+    },
+    {
+      "path": "/vulnerabilities/javascript/sourcemaps/medium.js.map",
+      "status": 200,
+      "ctype": "text/html;charset=utf-8",
+      "bytes": 4396,
+      "sourceMappingURL": null,
+      "starts_JSON": false,
+      "head": "<!DOCTYPE html>  <html lang=\"en-GB\">  \t<head> \t\t<meta http-equiv=\"Content-Type\" content=\"text/html; charset=UTF-8\" />  \t\t<title>Vulnerability: JavaScript Attack"
+    },
+    {
+      "path": "/vulnerabilities/javascript/sourcemaps/",
+      "status": 200,
+      "ctype": "text/html;charset=utf-8",
+      "bytes": 4396,
+      "sourceMappingURL": null,
+      "starts_JSON": false,
+      "head": "<!DOCTYPE html>  <html lang=\"en-GB\">  \t<head> \t\t<meta http-equiv=\"Content-Type\" content=\"text/html; charset=UTF-8\" />  \t\t<title>Vulnerability: JavaScript Attack"
+    },
+    {
+      "path": "/vulnerabilities/javascript/",
+      "status": 200,
+      "ctype": "text/html;charset=utf-8",
+      "bytes": 4396,
+      "sourceMappingURL": null,
+      "starts_JSON": false,
+      "head": "<!DOCTYPE html>  <html lang=\"en-GB\">  \t<head> \t\t<meta http-equiv=\"Content-Type\" content=\"text/html; charset=UTF-8\" />  \t\t<title>Vulnerability: JavaScript Attack"
+    }
+  ],
+  "conclusion": "no map declared and none served \u2014 the exposure cannot be produced by this target"
+}

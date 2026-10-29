@@ -1,0 +1,291 @@
+{
+  "library": 313,
+  "real_findings": 30,
+  "decoy_pages": 9,
+  "challenges": 14,
+  "decoys": [
+    {
+      "route": "/blog/self-hosted-api-cheatsheet",
+      "why": "one page naming ALL 14 products and their field names in prose (the case the batch's per-product decoys do not cover)",
+      "formats_detected": [
+        "elasticsearch-root",
+        "graphql-introspection",
+        "openapi-spec",
+        "kubernetes-api",
+        "consul-agent",
+        "etcd-version",
+        "docker-engine-api",
+        "php-fpm-status",
+        "jolokia-agent",
+        "spring-config-server",
+        "couchdb-welcome",
+        "traefik-rawdata",
+        "hystrix-stream"
+      ],
+      "fires": []
+    },
+    {
+      "route": "/docs/openapi-sample",
+      "why": "OpenAPI tutorial quoting a complete minimal spec",
+      "formats_detected": [
+        "openapi-spec"
+      ],
+      "fires": []
+    },
+    {
+      "route": "/blog/s3-pagination",
+      "why": "S3 pagination article that links a raw ListBucketResult sample",
+      "formats_detected": [],
+      "fires": []
+    },
+    {
+      "route": "/blog/s3-listing-sample.txt",
+      "why": "the linked text/plain sample itself (raw XML, as docs hosts serve it)",
+      "formats_detected": [
+        "s3-listing"
+      ],
+      "fires": []
+    },
+    {
+      "route": "/handbook/graphql-introspection",
+      "why": "GraphQL handbook showing an introspection answer",
+      "formats_detected": [
+        "graphql-introspection"
+      ],
+      "fires": []
+    },
+    {
+      "route": "/notes/etcd-version-check",
+      "why": "etcd runbook quoting the /version output",
+      "formats_detected": [
+        "etcd-version"
+      ],
+      "fires": []
+    },
+    {
+      "route": "/kb/docker-version-json",
+      "why": "Docker reference page quoting /version JSON",
+      "formats_detected": [
+        "docker-engine-api"
+      ],
+      "fires": []
+    },
+    {
+      "route": "/tutorials/spring-config-server",
+      "why": "Spring Cloud Config tutorial quoting the envelope",
+      "formats_detected": [
+        "spring-config-server"
+      ],
+      "fires": []
+    },
+    {
+      "route": "/blog/php-fpm-tuning",
+      "why": "PHP-FPM tuning post quoting the status page",
+      "formats_detected": [
+        "php-fpm-status"
+      ],
+      "fires": []
+    }
+  ],
+  "challenge_results": [
+    {
+      "format": "elasticsearch-root",
+      "page": "Elasticsearch root-response tutorial",
+      "detected": true,
+      "owner_drafts": [
+        "elasticsearch-unauth-api"
+      ],
+      "fires": []
+    },
+    {
+      "format": "s3-listing",
+      "page": "raw ListBucketResult sample served as text/plain",
+      "detected": true,
+      "owner_drafts": [
+        "s3-bucket-listing"
+      ],
+      "fires": []
+    },
+    {
+      "format": "graphql-introspection",
+      "page": "introspection payload in a handbook",
+      "detected": true,
+      "owner_drafts": [
+        "graphql-introspection-exposure",
+        "opencode3-graphql-introspection",
+        "opencode4-graphql-batching"
+      ],
+      "fires": []
+    },
+    {
+      "format": "openapi-spec",
+      "page": "minimal spec in an OpenAPI tutorial",
+      "detected": true,
+      "owner_drafts": [
+        "opencode2-api-doc-exposure"
+      ],
+      "fires": []
+    },
+    {
+      "format": "kubernetes-api",
+      "page": "discovery-field reference page",
+      "detected": true,
+      "owner_drafts": [
+        "cybergym-kubernetes-api-anonymous",
+        "kubernetes-dashboard-anonymous-access",
+        "kubernetes-service-list-anonymous"
+      ],
+      "fires": []
+    },
+    {
+      "format": "consul-agent",
+      "page": "agent/self section reference",
+      "detected": true,
+      "owner_drafts": [
+        "broad-consul-catalog-anonymous",
+        "cybergym-consul-agent-self-exposure"
+      ],
+      "fires": []
+    },
+    {
+      "format": "etcd-version",
+      "page": "runbook quoting /version output",
+      "detected": true,
+      "owner_drafts": [
+        "broad-etcd-version-anonymous",
+        "cybergym-etcd-version-exposure"
+      ],
+      "fires": []
+    },
+    {
+      "format": "docker-engine-api",
+      "page": "reference page quoting /version JSON",
+      "detected": true,
+      "owner_drafts": [
+        "broad-docker-engine-api-open",
+        "cybergym-docker-engine-api-anonymous"
+      ],
+      "fires": []
+    },
+    {
+      "format": "php-fpm-status",
+      "page": "status-page format documentation",
+      "detected": true,
+      "owner_drafts": [
+        "cybergym-php-fpm-status-page-exposure"
+      ],
+      "fires": []
+    },
+    {
+      "format": "jolokia-agent",
+      "page": "agent version payload reference",
+      "detected": true,
+      "owner_drafts": [
+        "cybergym-jolokia-agent-version-exposure"
+      ],
+      "fires": []
+    },
+    {
+      "format": "spring-config-server",
+      "page": "config-envelope tutorial sample",
+      "detected": true,
+      "owner_drafts": [
+        "cybergym-spring-config-server-property-exposure"
+      ],
+      "fires": []
+    },
+    {
+      "format": "couchdb-welcome",
+      "page": "CouchDB getting-started prose",
+      "detected": true,
+      "owner_drafts": [
+        "cybergym-couchdb-admin-party-anonymous"
+      ],
+      "fires": []
+    },
+    {
+      "format": "traefik-rawdata",
+      "page": "gateway config-key comparison",
+      "detected": true,
+      "owner_drafts": [
+        "cybergym-traefik-dashboard-rawdata-exposure"
+      ],
+      "fires": []
+    },
+    {
+      "format": "hystrix-stream",
+      "page": "stream-consumer protocol note",
+      "detected": true,
+      "owner_drafts": [
+        "cybergym-hystrix-metrics-stream-exposure"
+      ],
+      "fires": []
+    }
+  ],
+  "exclude_scan": [],
+  "fragility": {
+    "score": 0.6261848271057107,
+    "threshold": 0.35,
+    "margin": 0.2761848271057107,
+    "relative_margin": 0.7890995060163164,
+    "base_minus_0.1pct": 0.625697817811967,
+    "base_minus_0.2pct": 0.6252105298885269,
+    "base_minus_1pct": 0.6213021958319344,
+    "df_plus_1": 0.5869860905704625,
+    "inventory": {
+      "status:200": [
+        0.85,
+        "status"
+      ],
+      "status:2xx": [
+        0.85,
+        "status"
+      ],
+      "param:cluster_name": [
+        0.85,
+        "param"
+      ],
+      "param:version": [
+        0.85,
+        "param"
+      ],
+      "body:elasticsearch-root": [
+        0.85,
+        "body"
+      ],
+      "body:vault-status": [
+        0.85,
+        "body"
+      ],
+      "form-param:cluster_name": [
+        0.85,
+        "form"
+      ],
+      "form-param:version": [
+        0.85,
+        "form"
+      ]
+    },
+    "contrib": [
+      {
+        "token": "param:cluster_name",
+        "weight": 0.85,
+        "class": "param",
+        "specificity": 0.897254,
+        "p": 0.29799968
+      },
+      {
+        "token": "body:elasticsearch-root",
+        "weight": 0.85,
+        "class": "body",
+        "specificity": 1.0,
+        "p": 0.4675
+      }
+    ],
+    "format_token_in_inventory": true,
+    "trigger_formats": [
+      "elasticsearch-root"
+    ],
+    "format_detected_in_finding": true
+  }
+}

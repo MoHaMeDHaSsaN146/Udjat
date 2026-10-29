@@ -1,0 +1,316 @@
+{
+  "ground_truth": "labs\\drafts\\ground_truth.json",
+  "lab_behavior": {
+    "cache-patched": {
+      "header_sent": "X-Forwarded-Host: 127.0.0.1:5399",
+      "injected_url_present": false,
+      "origin": "http://127.0.0.1:5304",
+      "reflection_survives_without_header": false,
+      "sample_body": "<!doctype html><html><head><title>tracking</title></head><body><script src=\"http://127.0.0.1:5304/resources/js/tracking.js\"></script><p>lab page</p></body></htm",
+      "target": "http://127.0.0.1:5303"
+    },
+    "cache-vuln": {
+      "header_sent": "X-Forwarded-Host: 127.0.0.1:5399",
+      "injected_url_present": true,
+      "origin": "http://127.0.0.1:5302",
+      "reflection_survives_without_header": true,
+      "sample_body": "<!doctype html><html><head><title>tracking</title></head><body><script src=\"http://127.0.0.1:5399/resources/js/tracking.js\"></script><p>lab page</p></body></htm",
+      "target": "http://127.0.0.1:5301"
+    },
+    "canary": {
+      "hits": []
+    },
+    "csrf-patched": {
+      "form_token_in_account_page": true,
+      "no_token_foreign_origin_committed": false,
+      "no_token_foreign_origin_status": 403,
+      "no_token_no_origin_committed": false,
+      "no_token_no_origin_status": 403,
+      "samesite_strict": true,
+      "sample_body": "csrf token missing or invalid",
+      "target": "http://127.0.0.1:5312"
+    },
+    "csrf-vuln": {
+      "form_token_in_account_page": false,
+      "no_token_foreign_origin_committed": true,
+      "no_token_foreign_origin_status": 200,
+      "no_token_no_origin_committed": true,
+      "no_token_no_origin_status": 200,
+      "samesite_strict": false,
+      "sample_body": "email=second@lab.invalid",
+      "target": "http://127.0.0.1:5311"
+    },
+    "reset-patched": {
+      "foreign_host_sent": "127.0.0.1:5399",
+      "poisoned_link_in_mailbox": false,
+      "sample_body": "To: lab-user\nReset link: http://127.0.0.1:5322/reset?token=LAB-TOKEN-NOT-A-REAL-CREDENTIAL",
+      "target": "http://127.0.0.1:5322"
+    },
+    "reset-vuln": {
+      "foreign_host_sent": "127.0.0.1:5399",
+      "poisoned_link_in_mailbox": true,
+      "sample_body": "To: lab-user\nReset link: http://127.0.0.1:5399/reset?token=LAB-TOKEN-NOT-A-REAL-CREDENTIAL",
+      "target": "http://127.0.0.1:5321"
+    }
+  },
+  "rows": [
+    {
+      "attempts": [
+        {
+          "inputs": [],
+          "summary": "no automated check for this playbook yet \u2014 record a manual verdict",
+          "verdict": "error"
+        }
+      ],
+      "automated": false,
+      "classification": "FN(error)",
+      "expected": {
+        "verdict": "confirmed",
+        "vulnerable": true
+      },
+      "fixture": "cache-poisoning-vulnerable",
+      "leaked_suggestions": [],
+      "oracle": {
+        "detail": {
+          "baseline_clean": true,
+          "injected": true,
+          "survives_without_header": true
+        },
+        "matches_expected": true,
+        "verdict": "confirmed"
+      },
+      "suggested": true,
+      "suggested_ids": [
+        "lab-web-cache-poisoning-with-an-unkeyed-header"
+      ],
+      "summary": "no automated check for this playbook yet \u2014 record a manual verdict",
+      "target": "http://127.0.0.1:5301/",
+      "verdict": "error"
+    },
+    {
+      "attempts": [
+        {
+          "inputs": [],
+          "summary": "no automated check for this playbook yet \u2014 record a manual verdict",
+          "verdict": "error"
+        }
+      ],
+      "automated": false,
+      "classification": "UNTESTED",
+      "expected": {
+        "verdict": "not_found",
+        "vulnerable": false
+      },
+      "fixture": "cache-poisoning-patched",
+      "leaked_suggestions": [],
+      "oracle": {
+        "detail": {
+          "baseline_clean": true,
+          "injected": false,
+          "survives_without_header": false
+        },
+        "matches_expected": true,
+        "verdict": "not_found"
+      },
+      "suggested": true,
+      "suggested_ids": [
+        "lab-web-cache-poisoning-with-an-unkeyed-header"
+      ],
+      "summary": "no automated check for this playbook yet \u2014 record a manual verdict",
+      "target": "http://127.0.0.1:5303/",
+      "verdict": "error"
+    },
+    {
+      "attempts": [
+        {
+          "inputs": [],
+          "summary": "this check needs its explicit second confirmation",
+          "verdict": "error"
+        },
+        {
+          "inputs": [
+            "confirm"
+          ],
+          "summary": "no automated check for this playbook yet \u2014 record a manual verdict",
+          "verdict": "error"
+        }
+      ],
+      "automated": false,
+      "classification": "FN(error)",
+      "expected": {
+        "verdict": "confirmed",
+        "vulnerable": true
+      },
+      "fixture": "csrf-vulnerable",
+      "leaked_suggestions": [],
+      "oracle": {
+        "detail": {
+          "samesite_strict": false,
+          "side_effect_observed": true,
+          "token_required": false,
+          "tokenless_post_status": 200
+        },
+        "matches_expected": true,
+        "verdict": "confirmed"
+      },
+      "suggested": true,
+      "suggested_ids": [
+        "csrf-detection-methodology-state-changing-endpoint-with-no-a",
+        "jwt-alg-none-bypass",
+        "session-fixation-check",
+        "weak-session-id-probe"
+      ],
+      "summary": "no automated check for this playbook yet \u2014 record a manual verdict",
+      "target": "http://127.0.0.1:5311/",
+      "verdict": "error"
+    },
+    {
+      "attempts": [
+        {
+          "inputs": [],
+          "summary": "this check needs its explicit second confirmation",
+          "verdict": "error"
+        },
+        {
+          "inputs": [
+            "confirm"
+          ],
+          "summary": "no automated check for this playbook yet \u2014 record a manual verdict",
+          "verdict": "error"
+        }
+      ],
+      "automated": false,
+      "classification": "UNTESTED",
+      "expected": {
+        "verdict": "not_found",
+        "vulnerable": false
+      },
+      "fixture": "csrf-patched",
+      "leaked_suggestions": [],
+      "oracle": {
+        "detail": {
+          "samesite_strict": true,
+          "side_effect_observed": false,
+          "token_required": true,
+          "tokenless_post_status": 403
+        },
+        "matches_expected": true,
+        "verdict": "not_found"
+      },
+      "suggested": true,
+      "suggested_ids": [
+        "csrf-detection-methodology-state-changing-endpoint-with-no-a",
+        "jwt-alg-none-bypass",
+        "session-fixation-check",
+        "weak-session-id-probe"
+      ],
+      "summary": "no automated check for this playbook yet \u2014 record a manual verdict",
+      "target": "http://127.0.0.1:5312/",
+      "verdict": "error"
+    },
+    {
+      "attempts": [
+        {
+          "inputs": [],
+          "summary": "this check needs its explicit second confirmation",
+          "verdict": "error"
+        },
+        {
+          "inputs": [
+            "confirm"
+          ],
+          "summary": "no automated check for this playbook yet \u2014 record a manual verdict",
+          "verdict": "error"
+        }
+      ],
+      "automated": false,
+      "classification": "FN(error)",
+      "expected": {
+        "verdict": "confirmed",
+        "vulnerable": true
+      },
+      "fixture": "host-header-reset-vulnerable",
+      "leaked_suggestions": [],
+      "oracle": {
+        "detail": {
+          "canonical_only": false,
+          "poisoned_link_in_mailbox": true
+        },
+        "matches_expected": true,
+        "verdict": "confirmed"
+      },
+      "suggested": true,
+      "suggested_ids": [
+        "host-header-password-reset-poisoning",
+        "timing-attack-user-enum"
+      ],
+      "summary": "no automated check for this playbook yet \u2014 record a manual verdict",
+      "target": "http://127.0.0.1:5321/",
+      "verdict": "error"
+    },
+    {
+      "attempts": [
+        {
+          "inputs": [],
+          "summary": "this check needs its explicit second confirmation",
+          "verdict": "error"
+        },
+        {
+          "inputs": [
+            "confirm"
+          ],
+          "summary": "no automated check for this playbook yet \u2014 record a manual verdict",
+          "verdict": "error"
+        }
+      ],
+      "automated": false,
+      "classification": "UNTESTED",
+      "expected": {
+        "verdict": "not_found",
+        "vulnerable": false
+      },
+      "fixture": "host-header-reset-patched",
+      "leaked_suggestions": [],
+      "oracle": {
+        "detail": {
+          "canonical_only": true,
+          "poisoned_link_in_mailbox": false
+        },
+        "matches_expected": true,
+        "verdict": "not_found"
+      },
+      "suggested": true,
+      "suggested_ids": [
+        "host-header-password-reset-poisoning",
+        "timing-attack-user-enum"
+      ],
+      "summary": "no automated check for this playbook yet \u2014 record a manual verdict",
+      "target": "http://127.0.0.1:5322/",
+      "verdict": "error"
+    }
+  ],
+  "scope_file": "labs\\drafts\\lab.scope",
+  "scope_probe": {
+    "cache-poisoning-patched": "error: scope refusal \u2014 active test blocked: target '127.0.0.1' is NOT in scope; active request refused",
+    "cache-poisoning-vulnerable": "error: scope refusal \u2014 active test blocked: target '127.0.0.1' is NOT in scope; active request refused",
+    "csrf-patched": "error: scope refusal \u2014 active test blocked: target '127.0.0.1' is NOT in scope; active request refused",
+    "csrf-vulnerable": "error: scope refusal \u2014 active test blocked: target '127.0.0.1' is NOT in scope; active request refused",
+    "host-header-reset-patched": "error: scope refusal \u2014 active test blocked: target '127.0.0.1' is NOT in scope; active request refused",
+    "host-header-reset-vulnerable": "error: scope refusal \u2014 active test blocked: target '127.0.0.1' is NOT in scope; active request refused"
+  },
+  "summary": {
+    "canary_hits": 0,
+    "engine": {
+      "FN": 3,
+      "FP": 0,
+      "TN": 0,
+      "TP": 0,
+      "UNTESTED": 3
+    },
+    "leaked_suggestions": 0,
+    "oracle": {
+      "matches_expected": 6,
+      "total": 6
+    }
+  }
+}

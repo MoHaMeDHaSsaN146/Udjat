@@ -1,11 +1,11 @@
 {
   "scan_id": 1,
-  "findings": 40,
-  "suggestions": 42,
+  "findings": 49,
+  "suggestions": 64,
   "counts": {
     "tested": 26,
-    "fired_b": 19,
-    "fired_a": 0,
+    "fired_b": 18,
+    "fired_a": 1,
     "fn": 7,
     "reached": 26,
     "cf_fires": 1,
@@ -21,9 +21,10 @@
       "status": "fired-tier-b",
       "route": "/debug.log",
       "reached": true,
-      "score": 0.55,
+      "score": 0.699,
       "matched": [
-        "debug.log [Tier B]"
+        "debug.log [Tier B]",
+        "stack-trace (body format) [Tier B]"
       ],
       "note": "debug.log [Tier B]",
       "counterfactual": null,
@@ -49,9 +50,10 @@
       "status": "fired-tier-b",
       "route": "/app.js.map",
       "reached": true,
-      "score": 0.7297,
+      "score": 0.8041,
       "matched": [
         "app.js.map [Tier B]",
+        "sourcemap-json (body format) [Tier B]",
         "mappings (parameter) [Tier B]",
         "sources (parameter) [Tier B]"
       ],
@@ -80,9 +82,10 @@
       "status": "fired-tier-b",
       "route": "/phpinfo.php",
       "reached": true,
-      "score": 0.5126,
+      "score": 0.6961,
       "matched": [
-        "phpinfo.php [Tier B]"
+        "phpinfo.php [Tier B]",
+        "phpinfo (body format) [Tier B]"
       ],
       "note": "phpinfo.php [Tier B]",
       "counterfactual": null,
@@ -109,9 +112,10 @@
       "status": "fired-tier-b",
       "route": "/swagger-ui.html",
       "reached": true,
-      "score": 0.682,
+      "score": 0.8096,
       "matched": [
         "api-docs [Tier A]",
+        "openapi-spec (body format) [Tier B]",
         "openapi (parameter) [Tier B]"
       ],
       "note": "api-docs [Tier A]",
@@ -124,9 +128,10 @@
       "status": "fired-tier-b",
       "route": "/crossdomain.xml",
       "reached": true,
-      "score": 0.55,
+      "score": 0.7288,
       "matched": [
-        "crossdomain.xml [Tier B]"
+        "crossdomain.xml [Tier B]",
+        "crossdomain-policy (body format) [Tier B]"
       ],
       "note": "crossdomain.xml [Tier B]",
       "counterfactual": null,
@@ -153,7 +158,7 @@
       "status": "fired-tier-b",
       "route": "/server-status",
       "reached": true,
-      "score": 0.7069,
+      "score": 0.7111,
       "matched": [
         "server-status [Tier A]",
         "apache-status (body format) [Tier B]"
@@ -168,11 +173,11 @@
       "status": "fired-tier-b",
       "route": "/actuator",
       "reached": true,
-      "score": 0.8444,
+      "score": 0.7205,
       "matched": [
         "actuator [Tier A]",
-        "spring-actuator (body format) [Tier B]",
-        "_links (parameter) [Tier B]"
+        "_links (parameter) [Tier B]",
+        "spring-actuator (body format) [Tier B]"
       ],
       "note": "actuator [Tier A]",
       "counterfactual": null,
@@ -184,7 +189,7 @@
       "status": "fired-tier-b",
       "route": "/.env",
       "reached": true,
-      "score": 0.55,
+      "score": 0.44,
       "matched": [
         "env [Tier B]"
       ],
@@ -198,11 +203,11 @@
       "status": "fired-tier-b",
       "route": "/.git/config",
       "reached": true,
-      "score": 0.8922,
+      "score": 0.8325,
       "matched": [
         "git [Tier B]",
-        "config [Tier A]",
-        "git-config (body format) [Tier B]"
+        "git-config (body format) [Tier B]",
+        "config [Tier A]"
       ],
       "note": "git [Tier B]",
       "counterfactual": null,
@@ -214,7 +219,7 @@
       "status": "fired-tier-b",
       "route": "/static../",
       "reached": true,
-      "score": 0.6584,
+      "score": 0.6193,
       "matched": [
         "static [Tier A]",
         "autoindex (body format) [Tier B]"
@@ -229,7 +234,7 @@
       "status": "fired-tier-b",
       "route": "/v2/",
       "reached": true,
-      "score": 0.55,
+      "score": 0.4967,
       "matched": [
         "docker-distribution-api-version (header) [Tier B]"
       ],
@@ -243,7 +248,7 @@
       "status": "fired-tier-b",
       "route": "/api/dashboards/home",
       "reached": true,
-      "score": 0.9257,
+      "score": 0.9218,
       "matched": [
         "dashboards [Tier A]",
         "home [Tier A]",
@@ -261,7 +266,7 @@
       "status": "fired-tier-b",
       "route": "/oauth2/authorize",
       "reached": true,
-      "score": 0.8473,
+      "score": 0.7692,
       "matched": [
         "oauth2 [Tier A]",
         "authorize [Tier A]",
@@ -282,7 +287,7 @@
       "note": "collector gap: captured path only (no body); counterfactual with the real response FIRES",
       "counterfactual": {
         "fires": true,
-        "score": 0.9013,
+        "score": 0.8961,
         "matched": [
           "tickets [Tier A]",
           "latest [Tier A]",
@@ -294,15 +299,16 @@
     {
       "id": "opencode3-open-redirect",
       "category": "INPVAL",
-      "status": "fired-tier-b",
+      "status": "fired-tier-a-only",
       "route": "/redirect?next=",
       "reached": true,
-      "score": 0.422,
+      "score": 0.3959,
       "matched": [
-        "location (header) [Tier B]",
-        "3xx (status) [Tier B]"
+        "redirect [Tier A]",
+        "host [Tier A]",
+        "next [Tier A]"
       ],
-      "note": "location (header) [Tier B]",
+      "note": "redirect [Tier A]",
       "counterfactual": null,
       "instance": "Location header honours an external next value"
     },
@@ -376,7 +382,7 @@
       "status": "fired-tier-b",
       "route": "/api/profile",
       "reached": true,
-      "score": 0.7388,
+      "score": 0.7467,
       "matched": [
         "access-control-allow-origin (header) [Tier B]",
         "access-control-allow-credentials (header) [Tier B]"

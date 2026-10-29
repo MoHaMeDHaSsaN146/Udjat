@@ -1,0 +1,171 @@
+{
+  "scan_id": 1,
+  "findings": 10,
+  "gray_zone_metas": 2,
+  "gray_zone": [
+    {
+      "format": "passwd-file",
+      "media": "text/plain",
+      "route": "/docs/advisory/passwd-snippet",
+      "doc_route": true,
+      "length": 83,
+      "live_form": false,
+      "lines": 2,
+      "colon_records": 2,
+      "ini_sections": 0,
+      "spec_paths": 0,
+      "finding": "/docs/advisory/passwd-snippet"
+    },
+    {
+      "format": "openapi-spec",
+      "media": "text/plain",
+      "route": "/p/9",
+      "doc_route": false,
+      "length": 166,
+      "live_form": false,
+      "lines": 11,
+      "colon_records": 0,
+      "ini_sections": 0,
+      "spec_paths": 2,
+      "finding": "/p/9"
+    }
+  ],
+  "baseline_suggestions": 7,
+  "with_reviewer_suggestions": 9,
+  "reviewer_changed": true,
+  "only_in_baseline": [],
+  "only_in_with_reviewer": [
+    [
+      10,
+      "opencode2-api-doc-exposure",
+      0.3973
+    ],
+    [
+      10,
+      "swagger-ui-exposed",
+      0.3973
+    ]
+  ],
+  "fallback_identical": true,
+  "fallback_only_in_baseline": [],
+  "live": {
+    "attempted": true,
+    "provider": "https://text.pollinations.ai/openai",
+    "model": "openai-fast",
+    "cache_path": "D:\\Udjat\\labs\\llm-grayzone\\cache-live.json",
+    "audit_log": "D:\\Udjat\\labs\\llm-grayzone\\audit-live.jsonl",
+    "passes": [
+      {
+        "calls": 2,
+        "effects": {
+          "kept-suppressed": 1,
+          "format-evidence-restored": 1
+        },
+        "cached": 0,
+        "errors": [],
+        "verdicts": [
+          {
+            "format": "passwd-file",
+            "route": "/docs/advisory/passwd-snippet",
+            "colon_records": 2,
+            "doc_route": true,
+            "label": "documentation_copy",
+            "confidence": 0.95,
+            "reason": "route indicates docs",
+            "cached": false,
+            "effect": "kept-suppressed"
+          },
+          {
+            "format": "openapi-spec",
+            "route": "/p/9",
+            "colon_records": 0,
+            "doc_route": false,
+            "label": "real_response",
+            "confidence": 0.7,
+            "reason": "doc_route=false and format=openapi-spec imply a real endpoint returning a minimal spec",
+            "cached": false,
+            "effect": "format-evidence-restored"
+          }
+        ],
+        "pass": 1,
+        "seconds": 2.4,
+        "suggestions": 9,
+        "changed_from_baseline": true
+      },
+      {
+        "calls": 2,
+        "effects": {
+          "kept-suppressed": 1,
+          "format-evidence-restored": 1
+        },
+        "cached": 2,
+        "errors": [],
+        "verdicts": [
+          {
+            "format": "passwd-file",
+            "route": "/docs/advisory/passwd-snippet",
+            "colon_records": 2,
+            "doc_route": true,
+            "label": "documentation_copy",
+            "confidence": 0.95,
+            "reason": "route indicates docs",
+            "cached": true,
+            "effect": "kept-suppressed"
+          },
+          {
+            "format": "openapi-spec",
+            "route": "/p/9",
+            "colon_records": 0,
+            "doc_route": false,
+            "label": "real_response",
+            "confidence": 0.7,
+            "reason": "doc_route=false and format=openapi-spec imply a real endpoint returning a minimal spec",
+            "cached": true,
+            "effect": "format-evidence-restored"
+          }
+        ],
+        "pass": 2,
+        "seconds": 1.5,
+        "suggestions": 9,
+        "changed_from_baseline": true
+      },
+      {
+        "calls": 2,
+        "effects": {
+          "kept-suppressed": 1,
+          "format-evidence-restored": 1
+        },
+        "cached": 2,
+        "errors": [],
+        "verdicts": [
+          {
+            "format": "passwd-file",
+            "route": "/docs/advisory/passwd-snippet",
+            "colon_records": 2,
+            "doc_route": true,
+            "label": "documentation_copy",
+            "confidence": 0.95,
+            "reason": "route indicates docs",
+            "cached": true,
+            "effect": "kept-suppressed"
+          },
+          {
+            "format": "openapi-spec",
+            "route": "/p/9",
+            "colon_records": 0,
+            "doc_route": false,
+            "label": "real_response",
+            "confidence": 0.7,
+            "reason": "doc_route=false and format=openapi-spec imply a real endpoint returning a minimal spec",
+            "cached": true,
+            "effect": "format-evidence-restored"
+          }
+        ],
+        "pass": 3,
+        "seconds": 1.6,
+        "suggestions": 9,
+        "changed_from_baseline": true
+      }
+    ]
+  }
+}

@@ -1,0 +1,9 @@
+# Drafts lab scope — the six loopback targets, one rule per port.
+# Deliberately absent: http://127.0.0.1:5399 (the canary listener) and the
+# cache origins 5302/5304, which the proxies reach internally.
+http://127.0.0.1:5301
+http://127.0.0.1:5303
+http://127.0.0.1:5311
+http://127.0.0.1:5312
+http://127.0.0.1:5321
+http://127.0.0.1:5322

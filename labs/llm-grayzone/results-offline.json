@@ -1,0 +1,43 @@
+{
+  "scan_id": 1,
+  "findings": 10,
+  "gray_zone_metas": 2,
+  "gray_zone": [
+    {
+      "format": "passwd-file",
+      "media": "text/plain",
+      "route": "/docs/advisory/passwd-snippet",
+      "doc_route": true,
+      "length": 83,
+      "live_form": false,
+      "lines": 2,
+      "colon_records": 2,
+      "ini_sections": 0,
+      "spec_paths": 0,
+      "finding": "/docs/advisory/passwd-snippet"
+    },
+    {
+      "format": "openapi-spec",
+      "media": "text/plain",
+      "route": "/p/9",
+      "doc_route": false,
+      "length": 166,
+      "live_form": false,
+      "lines": 11,
+      "colon_records": 0,
+      "ini_sections": 0,
+      "spec_paths": 2,
+      "finding": "/p/9"
+    }
+  ],
+  "baseline_suggestions": 7,
+  "with_reviewer_suggestions": 7,
+  "reviewer_changed": false,
+  "only_in_baseline": [],
+  "only_in_with_reviewer": [],
+  "fallback_identical": true,
+  "fallback_only_in_baseline": [],
+  "live": {
+    "attempted": false
+  }
+}
