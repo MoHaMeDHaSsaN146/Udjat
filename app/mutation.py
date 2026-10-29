@@ -8,7 +8,8 @@ door for this run *and* named the host it applies to.
 Opening the door
 ----------------
 ``UDJAT_MUTATION_POLICY``
-    ``deny`` (default) — refuse every non-safe method.
+    ``deny`` (default) — refuse every non-safe method.  If the variable is set
+               explicitly, deny wins even over the loopback exemption below.
     ``ask``  — print the exact request and wait for ``yes`` on a terminal.
                Without a TTY this behaves like ``deny``: an unattended scan can
                never approve its own mutation.
@@ -21,6 +22,13 @@ Every decision — allowed, refused or unanswered — is appended to
 URL, the reason the caller gave and a body length/hash.  The body itself is
 never written: a subscription test carries an address and a login test carries
 a password.
+
+One exemption, and only one: a **loopback** host (``127.0.0.1``, ``::1``,
+``localhost``).  A fixture or a DVWA container on this machine is not a live
+target, and refusing it would break the tool's own verified checks and its
+integration tests — a network ban that wide is not a safety feature, it is an
+outage.  Every live target still needs an explicit policy, and an explicit
+``deny`` overrides the exemption.
 
 This module deliberately does no network I/O and imports nothing from the scan
 engine, so ``checks`` can depend on it without a cycle.
@@ -40,6 +48,7 @@ from pathlib import Path
 log = logging.getLogger(__name__)
 
 SAFE_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
+LOOPBACK_HOSTS = frozenset({"127.0.0.1", "::1", "localhost"})
 POLICY_ENV = "UDJAT_MUTATION_POLICY"
 SCOPE_ENV = "UDJAT_MUTATION_SCOPE"
 AUDIT_ENV = "UDJAT_MUTATION_LOG"
@@ -121,7 +130,12 @@ def confirm(method: str, url: str, body: bytes | None = None,
     choice = policy()
     approved = False
     why = ""
-    if choice == "allow":
+    if (choice == "deny" and POLICY_ENV not in os.environ
+            and _host_of(url) in LOOPBACK_HOSTS):
+        approved = True
+        why = ("loopback lab target: not a live target (an explicit "
+               f"{POLICY_ENV}=deny refuses it too)")
+    elif choice == "allow":
         if not scope():
             why = f"{SCOPE_ENV} is empty: allow policy without a scope is refused"
         elif host != scope() and not host.endswith("." + scope()):

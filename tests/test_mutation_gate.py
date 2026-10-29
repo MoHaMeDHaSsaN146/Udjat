@@ -78,6 +78,20 @@ class MutationGateTests(unittest.TestCase):
                 checks._http("POST", "https://shop.test/a", body=b"x=1")
             opener.assert_not_called()
 
+    def test_a_loopback_lab_target_is_allowed_and_audited(self):
+        # A DVWA container or a fixture server on this machine is not a live
+        # target; refusing it broke the tool's own verified checks (measured
+        # 2026-10-29: 45 suite failures, all loopback POSTs).
+        self.assertTrue(mutation.permit("POST", "http://127.0.0.1:8081/login.php",
+                                        b"x=1", reason="lab login"))
+        record = self.records()[-1]
+        self.assertEqual(record["decision"], "allowed")
+        self.assertIn("loopback", record["why"])
+
+    def test_an_explicit_deny_refuses_loopback_too(self):
+        os.environ[mutation.POLICY_ENV] = "deny"
+        self.assertFalse(mutation.permit("POST", "http://localhost/a"))
+
     def test_checks_http_get_still_reaches_the_transport(self):
         # The gate must not sit in front of ordinary read-only checks.
         self.assertTrue(mutation.permit("GET", "https://shop.test/a"))
