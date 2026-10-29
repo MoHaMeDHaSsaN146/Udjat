@@ -149,6 +149,54 @@ def parse_forms(body: bytes | str, base_url: str) -> list[dict]:
     return parser.forms
 
 
+def inline_query_params(body: bytes | str) -> list[str]:
+    """Parameter names from URL literals inside inline <script> blocks.
+
+    A client-rendered page can build its navigation entirely in JavaScript:
+    ginandjuice.shop's /catalog renders its category links from a literal map
+    (``"/catalog?category=Accessories&searchTerm=..."``), so the parameter that
+    is the declared SQL sink never appears in an <a href>, a form, or the
+    requested URL.  Reading *names* out of those literals is value-free and
+    costs no request; the quote probe decides later whether a name is real.
+    """
+    if not body:
+        return []
+    text = body.decode("utf-8", "replace") if isinstance(body, bytes) else str(body)
+    blocks = re.findall(r"<script[^>]*>(.*?)</script>", text, re.S | re.I)
+    if not blocks:
+        return []
+    names: list[str] = []
+    seen: set[str] = set()
+    for block in blocks:
+        for match in _INLINE_URL_RE.finditer(block):
+            literal = match.group(1)
+            if not literal.startswith(("/", "?", "http://", "https://")):
+                continue
+            if "?" not in literal:
+                continue
+            query = literal.split("?", 1)[1]
+            if "&" not in query and "=" not in query:
+                continue
+            for name, _value in urllib.parse.parse_qsl(query, keep_blank_values=True):
+                name = str(name).strip()
+                if not name or name.lower() in seen:
+                    continue
+                if _INLINE_PARAM_RE.search(name):
+                    continue
+                seen.add(name.lower())
+                names.append(name[:80])
+                if len(names) >= MAX_INLINE_PARAMS:
+                    return names
+    return names
+
+
+# A URL literal inside JS: quoted, at most one line, and it must contain a ?.
+_INLINE_URL_RE = re.compile(r"['\"]([^'\"\s]{0,300}\?[^'\"\s]{0,300})['\"]")
+# Never harvest obvious templating/anti-CSRF slots from a client-side literal.
+_INLINE_PARAM_RE = re.compile(r"csrf|token|nonce|captcha|{{|}}|<|>", re.I)
+MAX_INLINE_PARAMS = 12
+
+
 def query_params(url: str) -> list[str]:
     """Unique query parameter names in `url` (order preserved, values dropped)."""
     try:

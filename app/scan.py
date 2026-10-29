@@ -1016,10 +1016,53 @@ _QUOTE_SIGNAL_CAP = 24
 _quote_baselines: dict[tuple[str, str], str] = {}
 
 
+# Fields a quote probe should not spend a request on: they are credentials or
+# anti-CSRF material, and a quote in them can never reach a query the page
+# executes.
+_QUOTE_FIELD_SKIP_RE = re.compile(
+    r"csrf|token|nonce|authenticity|captcha|password|passwd|secret", re.I)
+
+
+def _quote_field_candidates(row: dict) -> list[tuple[str, str, str]]:
+    """(name, action_url, action_path) for every GET form field worth a quote.
+
+    ``_input_candidates`` deliberately treats hidden and select fields as weak
+    *suggestion* evidence, because a hidden field is usually a token.  A quote
+    probe is a different question: it asks only whether the value reaches the
+    database unsafely, and it is read-only.  ginandjuice.shop's declared SQL
+    injection sits in ``<input type=hidden name=category>``, so restricting the
+    probe to text fields made the injection invisible at every level.
+    """
+    out: list[tuple[str, str, str]] = []
+    seen: set[str] = set()
+    origin = str(row.get("origin") or "")
+    default_path = str(row.get("path") or "/")
+    for form in row.get("forms") or ():
+        method = str(form.get("method") or "get").lower()
+        if method != "get":
+            continue
+        action = str(form.get("action") or "") or (origin + default_path)
+        parts = urllib.parse.urlsplit(action)
+        action_path = parts.path or default_path
+        for field in form.get("fields") or ():
+            name = str(field.get("name") or "").strip()
+            if not name or _QUOTE_FIELD_SKIP_RE.search(name):
+                continue
+            if str(field.get("type") or "").lower() in ("submit", "button",
+                                                         "reset", "image"):
+                continue
+            if name.lower() in seen:
+                continue
+            seen.add(name.lower())
+            out.append((name, action, action_path))
+    return out
+
+
 def _quote_probe(project, row: dict, param: str,
-                 seed: str = "udjat") -> tuple[int | None, str]:
+                 seed: str = "udjat", action: str | None = None) -> tuple[int | None, str]:
     """One read-only GET with a quote appended; returns (status, body)."""
-    action = str(row.get("origin") or "") + str(row.get("path") or "/")
+    action = str(action or (str(row.get("origin") or "")
+                            + str(row.get("path") or "/")))
     parts = urllib.parse.urlsplit(urllib.parse.urldefrag(action)[0])
     if not parts.scheme or not parts.netloc:
         return None, ""
@@ -1042,59 +1085,139 @@ def _quote_probe(project, row: dict, param: str,
             # DVWA that queued sqlmap for `doc` on /instructions.php — a page
             # that merely talks about SQL — with "HTTP None" as its evidence
             # (measured 2026-10-29). Status must be real.
-            status, _, body = checks_module._http("GET", probe,
-                                                  follow_redirects=False)
+            status, headers, body = checks_module._http(
+                "GET", probe, follow_redirects=False)
+            # A redirect to another host is the host's answer; a redirect to
+            # THIS host is transport. The endpoint inventory records /catalog
+            # under `http://ginandjuice.shop:80` while the page lives on https,
+            # so the first measurement of `category=1'` was "HTTP 302, no SQL
+            # error" — a transport hop read as a clean answer, which suppressed
+            # the very injection the parameter has (measured 2026-10-29). Follow
+            # same-host redirects only, bounded, keeping the final status.
+            hops = 0
+            seen = {probe}
+            while (status in (301, 302, 303, 307, 308) and hops < 3
+                   and headers.get("location")):
+                nxt = urllib.parse.urljoin(probe, headers["location"])
+                target = urllib.parse.urlsplit(nxt)
+                # Compare HOSTNAMES, not netlocs: the inventory records
+                # `ginandjuice.shop:80` and the canonical site answers on
+                # `ginandjuice.shop` (implicit 443). Same host, different port,
+                # is the exact hop this loop exists for; a different hostname
+                # still stops it.
+                if (target.hostname != parts.hostname
+                        or target.scheme not in ("http", "https")
+                        or nxt in seen):
+                    break
+                seen.add(nxt)
+                hops += 1
+                probe = nxt
+                status, headers, body = checks_module._http(
+                    "GET", probe, follow_redirects=False)
             return status, body
     except (OSError, ValueError, TimeoutError):
         return None, ""
 
 
-def _quote_rejects_param(project, candidate: dict, row: dict) -> int | None:
-    """One read-only GET with a quote appended to this parameter.
+def _quote_measure(project, candidate: dict, row: dict,
+                   cache: dict | None = None) -> dict:
+    """One read-only GET with a quote appended; returns what the app did.
 
-    Returns the 4xx status when the application rejected the value outright,
-    else None. Fail-open by design: an unreachable host or a refused request is
-    not negative evidence, so the candidate keeps the behaviour it had before
-    this gate existed. Only GET-shaped candidates are probed — a POST form's
+    The same observation answers two questions with opposite signs:
+    a 4xx says the value was parsed and refused before it could reach a query
+    (never queue an injection probe there), while a 5xx or a SQL error string
+    says it did reach one (that IS the evidence the suggestion has to carry).
+    Measuring it twice was the round-10 bug: the type bridge claimed
+    `/catalog?category` first, so the probe that proves the injection never ran
+    and the suggestion shipped with `form/param bridge` as its whole evidence.
+
+    Fail-open by design: an unreachable host or a refused request is not
+    negative evidence. Only GET-shaped candidates are probed — a POST form's
     body is the check's job behind its own approval, never the bridge's.
+    ``cache`` is per bridge run, so two bridges looking at the same parameter
+    spend one request instead of two.
     """
+    empty = {"status": None, "rejected": False, "hard": False,
+             "text": False, "probed": False}
     if os.environ.get("UDJAT_BRIDGE_QUOTE_PROBE", "1") == "0":
-        return None
+        return empty
     if str(candidate.get("method") or "get").lower() != "get":
-        return None
+        return empty
     if candidate.get("post_fields"):
-        return None
+        return empty
     param = str(candidate.get("name") or "")
     if not param:
-        return None
+        return empty
     action = str(candidate.get("action") or "")
     path = str(candidate.get("action_path") or row.get("path") or "/")
     if not action:
         action = str(row.get("origin") or "") + path
     parts = urllib.parse.urlsplit(urllib.parse.urldefrag(action)[0])
     if not parts.scheme or not parts.netloc:
-        return None
+        return empty
+    path = parts.path or path
+    key = (parts.scheme + "://" + parts.netloc, path, param.lower())
+    if cache is not None and key in cache:
+        return cache[key]
     seed = "1" if str(candidate.get("type") or "").lower() in (
         "query", "number", "integer") else "udjat"
-    query = [(k, v) for k, v in urllib.parse.parse_qsl(
-        parts.query, keep_blank_values=True)
-        if k.lower() != param.lower()]
-    query.append((param, seed + "'"))
-    probe = urllib.parse.urlunsplit((
-        parts.scheme, parts.netloc, parts.path,
-        urllib.parse.urlencode(query), ""))
-    from app import runtime
-    ctx = nullcontext() if runtime.current.get() else runtime.run_context(
-        project)
     try:
-        with ctx:
-            crawler._fetch_text(probe)
-    except urllib.error.HTTPError as exc:
-        return exc.code if exc.code in _QUOTE_REJECT_STATUSES else None
+        status, body = _quote_probe(project, row, param, seed=seed,
+                                    action=action)
     except (OSError, ValueError, TimeoutError):
-        # Scope refusal, transport failure, malformed URL: inconclusive.
-        return None
-    return None
+        # _quote_probe already swallows transport errors; a future probe that
+        # raises must still not turn a failed measurement into a signal.
+        status, body = None, ""
+    hard = bool(status and status >= 500)
+    text = bool(_SQL_ERROR_RE.search(body or ""))
+    if text and not hard:
+        # Text-only evidence needs a control: a page that already carries the
+        # same marker WITHOUT the quote is describing SQL, not failing on it.
+        from app import runtime
+        baseline_key = (str(row.get("origin") or ""), path)
+        if baseline_key not in _quote_baselines:
+            try:
+                with (nullcontext() if runtime.current.get()
+                      else runtime.run_context(project)):
+                    _quote_baselines[baseline_key] = crawler._fetch_text(
+                        baseline_key[0] + path)
+            except (OSError, ValueError, TimeoutError):
+                _quote_baselines[baseline_key] = ""
+        if _SQL_ERROR_RE.search(_quote_baselines[baseline_key]):
+            text = False
+    measure = {"status": status,
+               "rejected": bool(status in _QUOTE_REJECT_STATUSES),
+               "hard": hard, "text": text, "probed": True}
+    if cache is not None:
+        cache[key] = measure
+    return measure
+
+
+def _quote_rejects_param(project, candidate: dict, row: dict) -> int | None:
+    """The 4xx status when the application rejected the value outright."""
+    measure = _quote_measure(project, candidate, row)
+    return int(measure["status"]) if measure["rejected"] else None
+
+
+def _quote_label(measure: dict | None, param: str, path: str,
+                 field_type: str, method: str, scan_id: int) -> str:
+    """Suggestion text that names what was measured, not just what was assumed."""
+    prefix = f"[scan {scan_id}] "
+    if not measure or not measure.get("probed"):
+        return (prefix + f"form/param bridge: {param} ({field_type}, "
+                f"{method.upper()}) on {path}")
+    if measure["hard"] or measure["text"]:
+        detail = (f"HTTP {measure['status']}" if measure["status"]
+                  else "transport error")
+        if measure["text"]:
+            detail += ", SQL error text"
+        return (prefix + f"quote signal: {param} on {path} -> {detail} "
+                f"(payload {param}=...')")
+    if measure["status"] is None:
+        return (prefix + f"type-based: {param} ({field_type}) on {path}; "
+                "quote probe unreachable")
+    return (prefix + f"type-based: {param} ({field_type}) on {path}; "
+            f"quote probe HTTP {measure['status']}, no SQL error")
 
 
 def _bridge_form_inputs(project, scan_id: int, playbook_engine) -> int:
@@ -1115,6 +1238,11 @@ def _bridge_form_inputs(project, scan_id: int, playbook_engine) -> int:
         return 0
     n = 0
     quote_probes = 0
+    # One measurement per (origin, path, parameter) for the whole bridge run:
+    # the type bridge and the quote-signal bridge ask the same question about
+    # the same input, and asking the live target twice is how a suggestion ends
+    # up with no evidence while the probe that proves it is spent elsewhere.
+    quote_cache: dict[tuple[str, str, str], dict] = {}
     # One bridge suggestion per host+playbook: the same /instructions.php row
     # exists once per resolved service, and four identical lfi suggestions are
     # noise, not four findings.
@@ -1146,29 +1274,6 @@ def _bridge_form_inputs(project, scan_id: int, playbook_engine) -> int:
             route_key = route.rstrip("/") or "/"
             if (hostname, route_key, playbook_id) in queued:
                 continue
-            # Negative control before an injection suggestion: a value the app
-            # already refuses cannot be the parameter we claimed reaches a
-            # query. Runs once per (host, route, playbook) because the queued
-            # check above has already collapsed duplicates.
-            if playbook_id == "sqlmap-injection-probe":
-                rejected = _quote_rejects_param(project, candidate, row)
-                if rejected:
-                    # Mark the slot as answered before skipping. The inventory
-                    # carries the same route once per resolved service, so
-                    # without this the gate re-probed /blog/post 12 times and
-                    # /catalog/product 36 times on ginandjuice.shop (measured
-                    # 2026-10-28, 48 requests for two answers).
-                    queued.add((hostname, route_key, playbook_id))
-                    log.info("form/param bridge: %s on %s answers a quote with "
-                             "%d; not queueing an injection probe",
-                             candidate["name"], route, rejected)
-                    continue
-            if playbook_id == "file-upload-probe" and playbook_id in existing:
-                continue
-            if playbook_engine._deduped(project, hostname, playbook_id,
-                                        service_id):
-                continue
-            queued.add((hostname, route_key, playbook_id))
             action = candidate["action"] or (row.get("origin", "") +
                                               (row.get("path") or "/"))
             # A form action of "#" addresses this page; the fragment is never
@@ -1177,6 +1282,31 @@ def _bridge_form_inputs(project, scan_id: int, playbook_engine) -> int:
             action = urllib.parse.urldefrag(action)[0]
             path = candidate["action_path"] or row.get("path") or "/"
             param = candidate["name"]
+            # Measure before queueing an injection suggestion: a value the app
+            # already refuses must not become a probe, and a value that breaks
+            # its query must become one *with that measurement attached*. Runs
+            # once per (host, route, playbook) because the queued check above
+            # has already collapsed duplicates.
+            measure = None
+            if playbook_id == "sqlmap-injection-probe":
+                measure = _quote_measure(project, candidate, row, quote_cache)
+                if measure["rejected"]:
+                    # Mark the slot as answered before skipping. The inventory
+                    # carries the same route once per resolved service, so
+                    # without this the gate re-probed /blog/post 12 times and
+                    # /catalog/product 36 times on ginandjuice.shop (measured
+                    # 2026-10-28, 48 requests for two answers).
+                    queued.add((hostname, route_key, playbook_id))
+                    log.info("form/param bridge: %s on %s answers a quote with "
+                             "%d; not queueing an injection probe",
+                             param, route, measure["status"])
+                    continue
+            if playbook_id == "file-upload-probe" and playbook_id in existing:
+                continue
+            if playbook_engine._deduped(project, hostname, playbook_id,
+                                        service_id):
+                continue
+            queued.add((hostname, route_key, playbook_id))
             raw = {
                 "host": hostname,
                 "path": path,
@@ -1198,9 +1328,9 @@ def _bridge_form_inputs(project, scan_id: int, playbook_engine) -> int:
                 db.add_match(
                     project.db_path, param_finding, playbook_id,
                     status="suggested",
-                    result=(f"[scan {scan_id}] form/param bridge: "
-                            f"{param} ({candidate['type']}, "
-                            f"{candidate['method'].upper()}) on {path}"))
+                    result=_quote_label(measure, param, path,
+                                        candidate["type"], candidate["method"],
+                                        scan_id))
                 n += 1
             except (OSError, ValueError) as exc:
                 log.error("form/param bridge failed for %s/%s: %s",
@@ -1215,42 +1345,39 @@ def _bridge_form_inputs(project, scan_id: int, playbook_engine) -> int:
         # (5xx / SQL error text).
         route = row.get("path") or "/"
         route_key = route.rstrip("/") or "/"
+        quote_targets: list[tuple[str, str, str]] = []
+        seen_names: set[str] = set()
         for param_entry in row.get("params") or ():
+            name = str((param_entry or {}).get("name") or "").strip()
+            if name and name.lower() not in seen_names:
+                seen_names.add(name.lower())
+                quote_targets.append((name, "", route))
+        for name, action, action_path in _quote_field_candidates(row):
+            if name.lower() in seen_names:
+                continue
+            seen_names.add(name.lower())
+            quote_targets.append((name, action, action_path))
+        for name, action, probe_path in quote_targets:
             if n >= _MAX_INPUT_SUGGESTIONS or quote_probes >= _QUOTE_SIGNAL_CAP:
                 break
-            name = str((param_entry or {}).get("name") or "").strip()
-            if not name:
-                continue
-            key = (hostname, route_key, "sqlmap-injection-probe")
+            probe_key = probe_path.rstrip("/") or "/"
+            key = (hostname, probe_key, "sqlmap-injection-probe")
             if key in queued or "sqlmap-injection-probe" in existing:
                 continue
             if playbook_engine._deduped(project, hostname,
                                         "sqlmap-injection-probe", service_id):
                 continue
-            quote_probes += 1
-            status, body = _quote_probe(project, row, name)
-            text_hit = bool(_SQL_ERROR_RE.search(body or ""))
-            hard_hit = bool(status and status >= 500)
-            if text_hit and not hard_hit:
-                # Text-only evidence needs a control: a page that already
-                # carries the same marker WITHOUT the quote is describing SQL,
-                # not failing on it. One extra GET, only on a text hit.
-                from app import runtime
-                key = (str(row.get("origin") or ""), str(route))
-                if key not in _quote_baselines:
-                    try:
-                        with (nullcontext() if runtime.current.get()
-                              else runtime.run_context(project)):
-                            _quote_baselines[key] = crawler._fetch_text(
-                                key[0] + route)
-                    except (OSError, ValueError, TimeoutError):
-                        _quote_baselines[key] = ""
-                if _SQL_ERROR_RE.search(_quote_baselines[key]):
-                    text_hit = False
-            if not (hard_hit or text_hit):
+            target = {"name": name, "type": "query", "action": action,
+                      "method": "get", "action_path": probe_path,
+                      "post_fields": []}
+            before = len(quote_cache)
+            measure = _quote_measure(project, target, row, quote_cache)
+            if len(quote_cache) > before:
+                quote_probes += 1
+            if not (measure["hard"] or measure["text"]):
                 continue
-            raw = {"host": hostname, "path": route, "param": name,
-                   "url": (row.get("origin") or "") + route,
+            raw = {"host": hostname, "path": probe_path, "param": name,
+                   "url": (action or ((row.get("origin") or "") + route)),
                    "source": "quote_signal", "endpoint_id": endpoint_id}
             try:
                 signal_finding = db.add_finding(
@@ -1261,8 +1388,8 @@ def _bridge_form_inputs(project, scan_id: int, playbook_engine) -> int:
                 db.add_match(
                     project.db_path, signal_finding,
                     "sqlmap-injection-probe", status="suggested",
-                    result=(f"[scan {scan_id}] quote signal: {name} on "
-                            f"{route} -> HTTP {status}"))
+                    result=_quote_label(measure, name, probe_path, "query",
+                                        "get", scan_id))
                 queued.add(key)
                 n += 1
             except (OSError, ValueError) as exc:

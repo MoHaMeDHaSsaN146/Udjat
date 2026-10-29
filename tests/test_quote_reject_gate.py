@@ -21,8 +21,9 @@ from app import scan
 
 
 def _http_error(code):
-    return urllib.error.HTTPError("https://shop.test/x", code, "err", None,
-                                  io.BytesIO(b""))
+    # The gate now reads the (status, body) measurement directly; the HTTPError
+    # path still exists in _quote_probe, which has its own tests.
+    return (code, "")
 
 
 class QuoteGateTests(unittest.TestCase):
@@ -41,9 +42,12 @@ class QuoteGateTests(unittest.TestCase):
     def tearDown(self):
         self._tmp.cleanup()
 
-    def _probe(self, side_effect):
-        with mock.patch.object(scan.crawler, "_fetch_text",
-                               side_effect=side_effect) as fetch:
+    def _probe(self, result):
+        if isinstance(result, Exception):
+            patch = mock.patch.object(scan, "_quote_probe", side_effect=result)
+        else:
+            patch = mock.patch.object(scan, "_quote_probe", return_value=result)
+        with patch as fetch:
             status = scan._quote_rejects_param(self.project, self.candidate,
                                                self.row)
         return status, fetch
@@ -66,7 +70,7 @@ class QuoteGateTests(unittest.TestCase):
         self.assertIsNone(status)
 
     def test_a_normal_answer_is_not_a_rejection(self):
-        status, _ = self._probe("<!doctype html>ok")
+        status, _ = self._probe((200, "<!doctype html>ok"))
         self.assertIsNone(status)
 
     def test_transport_failure_is_inconclusive(self):
@@ -85,14 +89,18 @@ class QuoteGateTests(unittest.TestCase):
         self.assertIsNone(status)
         fetch.assert_not_called()
 
-    def test_the_probe_carries_the_quote_and_keeps_existing_query(self):
+    def test_the_measurement_keeps_the_existing_query(self):
+        # _quote_probe is responsible for the URL; it must be handed the form
+        # action (with storeId) rather than the bare route, or the probe tests
+        # a different page than the one the parameter lives on.
         self.candidate["action"] = "https://shop.test/catalog/product?storeId=3"
-        with mock.patch.object(scan.crawler, "_fetch_text") as fetch:
+        with mock.patch.object(scan, "_quote_probe",
+                               return_value=(200, "")) as fetch:
             scan._quote_rejects_param(self.project, self.candidate, self.row)
-        sent = fetch.call_args[0][0]
-        self.assertIn("storeId=3", sent)
-        self.assertIn("productId=1%27", sent)
-        self.assertNotIn("productId=1'", sent)
+        kwargs = fetch.call_args
+        self.assertEqual(kwargs[0][2], "productId")
+        self.assertIn("storeId=3", kwargs[1]["action"])
+        self.assertEqual(kwargs[1]["seed"], "1")
 
     def test_kill_switch_stops_the_request(self):
         with mock.patch.dict(os.environ, {"UDJAT_BRIDGE_QUOTE_PROBE": "0"}):

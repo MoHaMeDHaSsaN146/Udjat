@@ -425,6 +425,11 @@ def capture(url: str, *, auth: bool, project, session: dict | None = None,
     # recorded, so a prefilled login or CSRF token cannot leak through this.
     forms = inputs.parse_forms(body, url)
     params = inputs.query_params(url)
+    # Client-side routes: a URL literal inside an inline script names a
+    # parameter too. Union, order preserved, unknown names appended.
+    for _name in inputs.inline_query_params(body):
+        if _name.lower() not in {p.lower() for p in params}:
+            params.append(_name)
     from app.signals import extract_signals
     signals = extract_signals(
         body, headers=response_headers, json_keys=_json_keys(body, content_type),

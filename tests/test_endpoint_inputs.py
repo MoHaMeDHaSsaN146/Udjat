@@ -1094,5 +1094,28 @@ class CspBridgeTests(ProjectCase):
         self.assertEqual(payload["header"], "content-security-policy")
 
 
+class InlineScriptParamTests(unittest.TestCase):
+    """A client-rendered link names a parameter no form or href exposes."""
+
+    def test_category_from_a_client_side_link_map(self):
+        body = '''<html><body><form action="/catalog"><input name="searchTerm"></form>
+<script>
+const categories = {"All":"/catalog","Books":"/catalog?category=Books&searchTerm=test"};
+</script></body></html>'''
+        names = inputs.inline_query_params(body)
+        self.assertIn("category", names)
+        self.assertIn("searchTerm", names)
+
+    def test_tokens_and_templates_are_not_harvested(self):
+        body = ('<html><script>var a="?csrf=1"; var b="/x?{{id}}=2"; '
+                'var c="/ok?page=3";</script></html>')
+        names = inputs.inline_query_params(body)
+        self.assertIn("page", names)
+        self.assertNotIn("csrf", names)
+
+    def test_no_script_block_means_no_names(self):
+        self.assertEqual(inputs.inline_query_params("<html><body>x</body></html>"), [])
+
+
 if __name__ == "__main__":
     unittest.main()
