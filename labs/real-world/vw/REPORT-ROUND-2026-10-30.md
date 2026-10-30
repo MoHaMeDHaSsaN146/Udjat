@@ -138,7 +138,7 @@ identity/required-flag checks; coverage degraded
 
 | الموقع | محاولات | ملاحظة |
 |---|---|---|
-| `testaspnet` | **7** (5 سابقة + 2 في الجولة دي: `vw-aspnet-g17`, `vw-aspnet-g12`) | من أصل 10 مسموحة |
+| `testaspnet` | **8** (5 سابقة + 3: `vw-aspnet-g17`, `vw-aspnet-g12`, `vw-aspnet-g23`) | من أصل 10 مسموحة |
 | `testphp` | **0 scan** (6 فحوصات اتصال) | مش بيرد |
 | `testhtml5` | **0 scan** (6 فحوصات اتصال) | مش بيرد |
 
@@ -362,3 +362,21 @@ suggestion only — run sqlmap manually and confirm`.
   محتاج **استئذان فوري**، بـcanary فريد يتسجل في التقرير عشان ينضّف.
 - **نموذج الموافقات:** الـlogin POST مسموح مسبقًا (البيانات من المشغّل)؛
   أي POST بعده → استئذان فوري.
+
+## التحقق النهائي لـG-23 (محاولة 8، `vw-aspnet-g23`)
+
+السكان الحقيقي أنتج على `/login.aspx ? tbUsername` **الاتنين**:
+
+```
+login-throttle-probe   | form/param bridge: login form (tbUsername+password, POST) on /login.aspx
+sqlmap-injection-probe | form/param bridge: login credential field (tbUsername) reaches a query ...
+```
+
+**20 match** إجمالًا. يعني الاقتراح الجديد بيظهر في الـpipeline الحقيقي،
+مش في الـreplay بس.
+
+**المحاولات: 8/10.** وقفت هنا لأن مفيش فرضية جديدة متبقية: كل الثغرات
+القابلة للتأكيد بأدوات متاحة اتأكدت (6)، والفجوات المتبقية إما محتاجة
+قرار (G-12 الجزئي، G-16، G-21) أو بيئة (G-22: arjun)، أو feature جديد
+(A1، بانتظار موافقة). أي mutation إضافية هتكون استكشاف عشوائي بدون سبب
+واضح — والـlead طلب عكس ده.
