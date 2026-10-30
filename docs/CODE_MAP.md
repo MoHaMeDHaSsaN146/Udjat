@@ -462,6 +462,7 @@
 - `tests/test_chains.py` — Unit tests for app/chains.py — the dependency contract, not the YAML.
 - `tests/test_chains_no_double_use.py` — D-C: one finding must not satisfy two steps of the same chain.
 - `tests/test_checks_evidence.py` — A-7/A-8 honest-evidence tests: full tool-log artifacts + structured fields.
+- `tests/test_collector_preflight.py` — Collector preflight: the tool's own help flag, and what a probe failure means.
 - `tests/test_cookie_evidence.py` — Phase 2 / REQUEST-002: cookie attribute evidence, and its measured FP class.
 - `tests/test_crawl_modes.py` — Dual-mode observation (operator rule 2026-10-24): anon + session, both.
 - `tests/test_crawler_gateway.py` — The metered gateway is the transport half of crawler admission.

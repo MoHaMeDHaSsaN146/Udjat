@@ -278,6 +278,27 @@ def is_introspection(cmd) -> bool:
     return len(cmd) == 2 and cmd[1] in INTROSPECTION_TOKENS
 
 
+PROBE_TAIL_CHARS = 240
+
+
+def _failure_tail(stderr: str) -> str:
+    """Last meaningful line of a failed probe's stderr, for its disable reason.
+
+    Measured 2026-10-30 (G-25): arjun's probe exited 1 and the operator-facing
+    reason was "help output is not trustworthy", while the stderr said
+    ``SyntaxError: invalid syntax`` from a python2 shebang. Diagnosing that
+    needed a shell on the box; one bounded line would have said it outright.
+
+    Bounded on purpose: a disable reason is displayed and stored, so it stays a
+    single line of at most PROBE_TAIL_CHARS. It is the tool's own help-time
+    stderr — local introspection, never target traffic.
+    """
+    lines = [line.strip() for line in (stderr or '').splitlines() if line.strip()]
+    if not lines:
+        return ''
+    return f': {lines[-1][:PROBE_TAIL_CHARS]}'
+
+
 def blocked_by_contract(cmd) -> str | None:
     """Return the disabled adapter stem if cmd must not spawn, else None."""
     if not cmd:
@@ -306,7 +327,8 @@ def probe(contract: Contract, timeout: int = 15) -> dict:
         return {'status': 'timeout', 'detail': f'probe exceeded {timeout}s'}
     if res.returncode != 0 and not contract.help_exit_ok:
         return {'status': 'probe-failed', 'returncode': res.returncode,
-                'detail': f'probe exited {res.returncode}; help output is not trustworthy'}
+                'detail': f'probe exited {res.returncode}; help output is not trustworthy'
+                          + _failure_tail(res.stderr)}
     text = (res.stdout or '') + '\n' + (res.stderr or '')
     if not text.strip():
         return {'status': 'probe-failed', 'detail': 'probe returned no output'}

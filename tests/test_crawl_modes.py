@@ -304,6 +304,59 @@ class CaptureTests(ProjectCase):
         self.assertNotIn("set-cookie", row["headers"])
         self.assertEqual(row["location"], "/login")
 
+    # --- https transport failure retries the http twin ---------------------
+    # Measured 2026-10-30: testaspnet.vulnweb.com answered on :80 and timed out
+    # on :443, so 26 of 34 captures came back "URLError" and every header-based
+    # check lost its evidence while the routes were fine.
+
+    def test_https_transport_failure_retries_the_http_twin(self):
+        import urllib.error
+        seen = []
+
+        def fake(url, *args, **kwargs):
+            seen.append(url if isinstance(url, str) else url.full_url)
+            if seen[-1].startswith("https://"):
+                raise urllib.error.URLError("timed out")
+            return _Response(url="http://app.example.test/private")
+
+        with runtime.run_context(self.project),                 patch.object(crawl_modes.scope, "urlopen", fake):
+            row = crawl_modes.capture("https://app.example.test/private",
+                                      auth=False, project=self.project)
+        self.assertNotIn("error", row)
+        self.assertEqual(seen, ["https://app.example.test/private",
+                                "http://app.example.test/private"])
+        self.assertEqual(row["final_url"], "http://app.example.test/private")
+
+    def test_http_twin_is_refused_when_scope_forbids_it(self):
+        import urllib.error
+
+        def fake(*args, **kwargs):
+            raise urllib.error.URLError("timed out")
+
+        seen = []
+
+        def deny(target, project_dir):
+            seen.append(target)
+            raise PermissionError("https only")
+
+        with runtime.run_context(self.project),                 patch.object(crawl_modes.scope, "urlopen", fake),                 patch.object(crawl_modes.scope, "check_or_raise", deny):
+            row = crawl_modes.capture("https://app.example.test/private",
+                                      auth=False, project=self.project)
+        self.assertEqual(row["error"], "URLError")
+        self.assertEqual(row["final_url"], "https://app.example.test/private")
+        self.assertEqual(seen, ["http://app.example.test/private"])
+
+    def test_an_http_url_has_no_twin(self):
+        import urllib.error
+
+        def fake(*args, **kwargs):
+            raise urllib.error.URLError("timed out")
+
+        with runtime.run_context(self.project),                 patch.object(crawl_modes.scope, "urlopen", fake):
+            row = crawl_modes.capture("http://app.example.test/private",
+                                      auth=False, project=self.project)
+        self.assertEqual(row["error"], "URLError")
+
     def test_302_is_observed_instead_of_followed(self):
         import urllib.error
         error = urllib.error.HTTPError(

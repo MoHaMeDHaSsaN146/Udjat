@@ -10,7 +10,7 @@ import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
 from pathlib import Path
-from app import db, scope, runtime, sessions
+from app import adapters, db, scope, runtime, sessions
 from app.collectors import _shell
 from app.models import Finding, Project
 from app.normalize import endpoint_path
@@ -58,7 +58,14 @@ def _external(engine, host, project, workdir, proxy=None):
     byte either tool sends is scope-checked and budget-claimed before it leaves
     the machine. Without it the shell gate refuses the command (126).
     """
-    help_result = _shell.run([engine, '-h'], timeout=15)
+    # The help flag is the tool's own, taken from its adapter contract, never
+    # guessed here: hakrawler defines -h as "custom headers" and answers -help
+    # instead, so a hardcoded -h made every scan look degraded (G-24). One
+    # source of truth means the next tool with the same quirk is covered by
+    # adding a contract, not by hunting for call sites.
+    contract = adapters.CONTRACTS.get(engine)
+    help_argv = list(contract.probe) if contract else ['-h']
+    help_result = _shell.run([engine, *help_argv], timeout=15)
     if help_result.missing_binary:
         return None
     help_text = help_result.stdout + help_result.stderr

@@ -223,6 +223,37 @@ class AdapterSnapshotTests(ProjectCase):
         self.assertEqual(verdict['verdict'], 'probe-failed')
         self.assertIn('ffuf', adapters.disabled_names())
 
+    # --- G-25: a failed probe keeps the tool's own error -------------------
+    # Measured 2026-10-30: arjun probed as "probe exited 1; help output is not
+    # trustworthy" while its stderr held a python2 SyntaxError. The reason is
+    # what an operator reads and what the disable row stores, so it must name
+    # the cause instead of sending someone to a shell to find it.
+
+    def test_probe_failure_reason_keeps_the_tool_error(self):
+        stderr = ('Traceback (most recent call last):\n'
+                  '  File "/home/kali/.local/lib/python2.7/site-packages/arjun/__main__.py"\n'
+                  '    print = nullify\n'
+                  'SyntaxError: invalid syntax\n')
+        with patch.object(_shell, 'which', return_value='/fake/bin/arjun'), \
+                patch.object(_shell, 'run', return_value=ShellResult(1, '', stderr, None)):
+            verdict = adapters.ensure(['arjun'], force=True)['arjun']
+        self.assertEqual(verdict['verdict'], 'probe-failed')
+        self.assertIn('probe exited 1', verdict['detail'])
+        self.assertIn('SyntaxError: invalid syntax', verdict['detail'])
+        # The reason is displayed and stored: one bounded line, no traceback.
+        self.assertNotIn('\n', verdict['detail'])
+        self.assertLess(len(verdict['detail']), 400)
+
+    def test_probe_failure_without_stderr_keeps_the_plain_reason(self):
+        with patch.object(_shell, 'which', return_value='/fake/bin/ffuf'), \
+                patch.object(_shell, 'run', return_value=ShellResult(3, '', '   ', None)):
+            verdict = adapters.ensure(['ffuf'], force=True)['ffuf']
+        self.assertTrue(verdict['detail'].endswith('help output is not trustworthy'))
+
+    def test_probe_failure_tail_is_bounded(self):
+        tail = adapters._failure_tail('x' * 5000)
+        self.assertLessEqual(len(tail), adapters.PROBE_TAIL_CHARS + 2)
+
     def test_probe_timeout_disables(self):
         with patch.object(_shell, 'which', return_value='/fake/bin/ffuf'), \
                 patch.object(_shell, 'run',

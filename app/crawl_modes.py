@@ -383,6 +383,28 @@ def body_stats(body: bytes, limit: int = 200_000) -> dict[str, int]:
     }
 
 
+def _https_fallback(url: str, project) -> str | None:
+    """The http twin of an https URL, only when the scope allows that twin.
+
+    Measured 2026-10-30: testaspnet.vulnweb.com answered on :80 and timed out
+    on :443 for a whole scan, so 26 of 34 captures failed with URLError and
+    every header-derived check (clickjacking, X-AspNet-Version, the login form)
+    lost its evidence — which reads exactly like a code regression. A transport
+    failure on https is not evidence that the route is down when the same route
+    answers on http.
+    """
+    parts = urllib.parse.urlsplit(url)
+    if parts.scheme != 'https':
+        return None
+    candidate = urllib.parse.urlunsplit(
+        ('http', parts.netloc, parts.path, parts.query, parts.fragment))
+    try:
+        scope.check_or_raise(candidate, project.project_dir)
+    except (PermissionError, ValueError, UnicodeError):
+        return None
+    return candidate
+
+
 def capture(url: str, *, auth: bool, project, session: dict | None = None,
             max_body: int = MAX_BODY) -> dict:
     """One bounded first-hop GET; returns the observed evidence, never raises
@@ -427,6 +449,14 @@ def capture(url: str, *, auth: bool, project, session: dict | None = None,
         final_url = exc.geturl() if hasattr(exc, "geturl") else url
         exc.close()
     except (OSError, ValueError, TimeoutError) as exc:
+        # Bounded to one hop, same path, scope-checked twin: http has no twin,
+        # so this cannot loop. An authenticated capture keeps its session
+        # rules, and jar_for still refuses an http downgrade for an https_only
+        # session (the returned error says so) rather than following it.
+        fallback = _https_fallback(url, project)
+        if fallback is not None:
+            return capture(fallback, auth=auth, project=project, session=session,
+                           max_body=max_body)
         return {"error": type(exc).__name__, "final_url": url}
     kept: dict[str, str] = {}
     for name, value in header_items:

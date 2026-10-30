@@ -2972,3 +2972,52 @@ G-23 (الأداة بتشوف login كسطح throttle مش injection — محت�
 
 **Commits:** f4ca3ef (adapters) · 39739b1 (required_headers) · 3267113
 (registration) · 89b585a · d2b7d97 (docs). بدون push.
+
+## 2026-10-30 (د) — G-24/G-25/G-26: الـprobe، والـstderr، والـhttps الميّت
+
+**البداية كانت تشخيصًا، مش إصلاحًا.** arjun على Kali كان `#!/usr/bin/python2`
+وكود 2.2.7 مكتوب Python 3 → `SyntaxError` → `-h` بيخرج 1 → العقد بيعطّله. الـgrep
+على الـshell بتاع المشغّل حسم السبب في سطر واحد. بعد `python -m pip install arjun`
+جوّه الـvenv: `#!/home/kali/udjat-venv/bin/python`، `--stable` في الـhelp، `rc=0`.
+
+**G-24 — كانت طبقتين مش واحدة.** `crawler.py` كان بيبعت `-h` ثابت لكل محرّك،
+**و**`ShellResult.__post_init__` في `_shell` كان بيعدّ أي خروج > 1 "تغطية ناقصة".
+فلو صلّحنا الـflag بس، hakrawler كان هيرجع 2 (Go flag package) والسكان يفضل يقول
+`tool exited 2`. الإصلاح: الـflag من `adapters.CONTRACTS[engine].probe`، وحقل
+`introspection` في `ShellResult` بيمنع عدّ خروج probe كفقدان تغطية (الـtimeout
+لسه بيتحسب). القياس (م9 → م4): رسالة `flag needs an argument: -h` اختفت من
+الـrun.log، وفضلت بس `BUDGET BLOCKED` الحقيقية لـhakrawler.
+
+**G-25 — سبب التعطيل بقى يقول السبب.** `probe()` بيضيف آخر سطر من الـstderr
+(محدود 240 حرف). لو كان موجود من الأول، رسالة arjun كانت قالت
+`probe exited 1: SyntaxError: invalid syntax` بدل "help output is not trustworthy".
+
+**G-26 — https ميّت مالوش توأم.** القياس على `testaspnet`: :80 بيرد 200 و:443
+timeout. سكان 2: 26 من 34 التقاطات `URLError`، endpoint بهيدرز **2** فقط،
+فـclickjacking (اتنين) وlogin-form اختفوا — وكان شكله انحدار كود. الإصلاح:
+`crawl_modes.capture` يعيد المحاولة مرة واحدة على التوأم `http` **بعد فحص النطاق**،
+و`jar_for` لسه بيرفض تنزيل جلسة https_only. القياس (سكان 4): 24 endpoint بهيدرز،
+URLError 4، والسادسة المؤكدة رجعت **6/6**.
+
+**قرار معماري على arjun (G-22):** مالوش flag بروكسي أصلًا (الـhelp:
+`-u -o -oT -oB -d -t -w -m -i -T -c -q --rate-limit --headers --passive --stable
+--include --disable-redirects --casing`)، فمستحيل يمشي عبر بوابة الميزانية.
+البوابة بترفضه بحق → `param_discovery` بقى يسأل البوابة **مرة واحدة** ويسجّل
+تحذير واحد ويستخدم الـminer (المسار المعلَن كـfallback)، بدل 5 علامات
+"coverage incomplete" كاذبة كل سكان. discovered_param في سكان 4 = 80 (المرجع 82).
+
+**سباق تشغيلي (مش كود):** سكان 3 اتوسم `failed` بعد 10 ثواني من بدايته لأن
+`reconcile_interrupted_scans()` في العملية الجديدة بيعدّ أي صف `running` من
+"عملية سابقة". الـrestart + السكان بعد 8 ثواني = السكان بيبدأ على العملية اللي
+هتتقتل. القاعدة: بعد الـrestart استنّى تغيّر الـPID وتأكده، ومتعملش restart في
+نص سكان. متعمّدش تغيير الـreconcile: الأثر الأمني (صفوف phantom تمنع الـrestart)
+أسوأ من السباق.
+
+**اللي لسه مفتوح:** `cache-poisoning-probe` لسه بيطلع من الـbridge
+(`has_cache_signal` بيقبل `Cache-Control: private`)، و`amp;NewsAd` مش ظهر في
+سكان 4 لكن **مش إثبات**: الـendpoint اللي فيه `&amp;` مادخلش الـpipeline أصلًا
+دي المرة (js_analysis رجع queries نضيفة)، فالمسار في `scan.py` لسه كما هو.
+وpartial الحالي كله من أدوات محجوبة بالسياسة: httpx (محتاج live acceptance)
+وhakrawler (مالوش بروفايل).
+
+**Commits:** قادم في نفس الجولة. بدون push.

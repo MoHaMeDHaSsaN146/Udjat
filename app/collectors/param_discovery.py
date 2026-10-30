@@ -100,12 +100,32 @@ def _get(url: str) -> tuple[int, str]:
         return -1, ""
 
 
+_arjun_unmetered_logged = False
+
+
 def _arjun(url: str, workdir: Path, tag: str,
            timeout: float = 600) -> list[str] | None:
     """Returns confirmed param names, None if arjun unusable here."""
+    global _arjun_unmetered_logged
     out = workdir / f"arjun-{tag}.json"
-    res = _shell.run(["arjun", "-u", url, "-m", "GET", "--stable",
-                      "-oJ", str(out)], timeout=timeout)
+    argv = ["arjun", "-u", url, "-m", "GET", "--stable", "-oJ", str(out)]
+    # arjun exposes no proxy flag (help checked 2026-10-30: -u -o -oT -oB -d -t
+    # -w -m -i -T -c -q --rate-limit --headers --passive --stable --include
+    # --disable-redirects --casing), so its requests cannot be forced through
+    # the scope-checking loopback gateway. The budget gate is right to refuse
+    # it, and it is refused for the same reason whatever its install looks
+    # like. Ask once, in the gate's own terms, instead of firing a doomed
+    # request per endpoint and recording each refusal as lost coverage — the
+    # built-in miner below is this collector's declared fallback, so nothing
+    # is actually missing when arjun cannot be metered.
+    if _shell.budget_blocked(argv):
+        if not _arjun_unmetered_logged:
+            _arjun_unmetered_logged = True
+            log.warning("param_discovery: arjun has no proxy flag, so its traffic "
+                        "cannot be metered by the scope-checking budget gateway; "
+                        "using the built-in miner for every endpoint")
+        return None
+    res = _shell.run(argv, timeout=timeout)
     if res.missing_binary:
         return None
     if res.returncode != 0 or not out.exists():

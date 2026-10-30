@@ -21,12 +21,21 @@ class ShellResult:
     stderr: str
     timed_out: bool = False
     missing_binary: str | None = None
+    # True when argv is a local help/version probe (adapters.is_introspection).
+    # Such a command says nothing about target coverage, so its exit code must
+    # not be reported as lost coverage. Measured 2026-10-30 (G-24): hakrawler
+    # defines -h as "custom headers", so the crawler's preflight asked for the
+    # wrong flag, Go's flag package exited 2, and every scan logged
+    # "crawler partial: tool exited 2: Usage of hakrawler" while the crawler
+    # itself was working fine. The adapter contract already judges these probes
+    # by identity and required flags, which is the real property.
+    introspection: bool = False
 
     def __post_init__(self):
         from app.runtime import mark_outcome
         if self.missing_binary:
             mark_outcome("partial", f"missing tool: {self.missing_binary}; fallback coverage may differ")
-        elif self.timed_out or self.returncode > 1:
+        elif self.timed_out or (self.returncode > 1 and not self.introspection):
             mark_outcome("partial", f"tool exited {self.returncode}: {self.stderr[:200]}")
 
 
@@ -186,6 +195,7 @@ def run(
             returncode=proc.returncode,
             stdout=proc.stdout or "",
             stderr=proc.stderr or "",
+            introspection=adapters.is_introspection(cmd),
         )
     except subprocess.TimeoutExpired as exc:
         out = exc.stdout.decode() if isinstance(exc.stdout, bytes) else (exc.stdout or "")
@@ -267,4 +277,5 @@ def run_streaming(
     return ShellResult(
         returncode=proc.returncode if proc.returncode is not None else -1,
         stdout="".join(out_lines), stderr="".join(err_lines), timed_out=timed_out,
+        introspection=adapters.is_introspection(cmd),
     )

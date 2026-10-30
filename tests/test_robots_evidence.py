@@ -235,7 +235,9 @@ class ParamDiscoveryDeadlineTests(ProjectCase):
             return type("R", (), {"missing_binary": True, "returncode": 1,
                                   "timed_out": False})()
 
-        with patch.object(pd._shell, "run", side_effect=fake_run):
+        # The admission gate is a separate property (test_collector_preflight):
+        # this test is only about the timeout handed to a call that does run.
+        with patch.object(pd._shell, "budget_blocked", return_value=False),                 patch.object(pd._shell, "run", side_effect=fake_run):
             pd._arjun("http://t/x", self.root, "0", timeout=42.0)
         self.assertEqual(seen["timeout"], 42.0)
 
