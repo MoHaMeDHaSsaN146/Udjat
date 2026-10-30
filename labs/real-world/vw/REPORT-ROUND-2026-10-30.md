@@ -302,3 +302,63 @@ is not on PATH either)`. يعني `param_discovery` بيشتغل بالـminer �
 يقترح sqlmap على حقل الاعتماد، والمشغّل يوافق. التكلفة: **كل فورم login
 في أي هدف هياخد اقتراح sqlmap** — ضوضاء محتملة على كل هدف. عشان كده
 مسجّلة كقرار مش كإصلاح.
+
+---
+
+# الجزء الخامس — G-23 (بموافقة الـlead) + A1
+
+## G-23 — اقتراح injection على حقل اعتماد (مش "confirmed")
+
+**القرار المطبَّق:** الاقتراح بيستخدم `sqlmap-injection-probe` نفسه، وهو
+أصلاً `auto_try: false` + `requires_second_confirmation: true` — يعني
+**نفس مستوى الثقة** اللي باقي الـplaybooks بتشتغل بيه: الأداة تقترح،
+والمشغّل يأكد. مفيش "confirmed" مباشر.
+
+**التنفيذ:** الـlogin bridge بقى بيضيف match تاني على **نفس الـfinding**
+(حقل الاعتماد)، بنص صريح:
+`login credential field (tbUsername) reaches a query on /login.aspx;
+suggestion only — run sqlmap manually and confirm`.
+
+**الـdedupe:** بمعرّف الفورم مش بالهوست — عشان لو sqlmap اتأكد على param
+تاني على نفس الهوست، ما يخفيش اقتراح الـlogin.
+
+**قياس الضوضاء على الهدف المرجعي (شرط الـlead):**
+
+| المشروع | login-throttle | sqlmap (كلهم) | sqlmap من الـlogin bridge |
+|---|---|---|---|
+| `real-ginandjuice-kali` | 0 | 3 | **0** |
+| `real-ginandjuice-kali2` | 0 | 3 | **0** |
+| `real-ginandjuice-kali3` | 0 | 6 | **0** |
+| `vw-aspnet-g12` | 1 | 3 | **1** |
+
+**صفر ضوضاء على الهدف المرجعي** — لأن login بتاع ginandjuice API (Angular)
+مش فورم HTML، فالـbridge مش بيلاقي حاجة. وواحد بالظبط على testaspnet، على
+الفورم اللي هو ثغرة مؤكدة.
+
+**الاختبارات (4 جديدة، 84 في الموديول):**
+- إيجابي: login form → **اقتراح واحد** sqlmap، والنص فيه "suggestion only".
+- سلبي: registration form → **صفر**.
+- سلبي: search form عادي → **صفر من الـlogin bridge**.
+  > **اكتشاف أثناء الاختبار:** فورم بحث عادي (`q`) بياخد اقتراح sqlmap
+  > أصلاً من مسار `type-based` قديم (`quote probe unreachable`) — مش من
+  > تعديلي. الاختبار اتظبط يتحقق من **غياب علامة الـlogin bridge** بدل
+  > غياب الاقتراح كله، وده اللي بيفصل السببين.
+- تكرار: تلات مسارات بنفس الفورم → **اقتراح واحد**.
+
+## A1 — Authenticated testing: تصميم جاهز، **مش منفّذ**
+
+سجّلته بند منفصل في `ROADMAP.md` (مش جزء من G-23) مع تصميم كامل في
+`DESIGN-authenticated-testing.md`. ملخص:
+
+- **مدخلات المشغّل فقط:** `username`/`password` من ملف أو env —
+  **مش argv** (بيظهر في `ps` وhistory)، ومش في الـDB ولا اللوج ولا التقرير.
+- **POST واحد** على login endpoint، بيستخرج hidden fields (زي
+  `__VIEWSTATE` اللي testaspnet محتاجه)، وبيصنّف النتيجة
+  (نجاح/فشل/غامض — والغامض بيتوقف مش بيخمّن).
+- **الجلسة** بتتحفظ بـ`sessions.save_session` الموجود، فباقي الـpipeline
+  بيشتغل زي ما هو.
+- **second-order injection** كـ**اقتراح** (`second-order-injection-candidate`):
+  بيتطلق لما يتشاف login form + مكان تخزين + مكان عرض. الحقن نفسه POST
+  محتاج **استئذان فوري**، بـcanary فريد يتسجل في التقرير عشان ينضّف.
+- **نموذج الموافقات:** الـlogin POST مسموح مسبقًا (البيانات من المشغّل)؛
+  أي POST بعده → استئذان فوري.
