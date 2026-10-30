@@ -1,7 +1,7 @@
 # ROADMAP — العمل على أهداف vulnweb الحقيقية
 
-**آخر تحديث:** 2026-10-30 (د) · المرجع: `testaspnet.vulnweb.com` (الوحيد اللي بيرد)
-**آخر قياس حقيقي:** سكان 4 · `vw-aspnet-g14g18` · 18 اقتراح · `partial` (`REPORT-ROUND-2026-10-30D.md`)
+**آخر تحديث:** 2026-10-30 (هـ) · المرجع: `testaspnet.vulnweb.com` (الوحيد اللي بيرد)
+**آخر قياس حقيقي:** سكان 5 · `vw-aspnet-g14g18` · 17 اقتراح · `partial` (`REPORT-ROUND-2026-10-30D.md`)
 
 > الغرض: مكان واحد لحالة كل فجوة اتكشفت على أهداف حقيقية. قبل كده كانت  
 > متبعترة بين `REPORT-FINAL-ASPNET.md §7` وتقارير الجولات.
@@ -23,7 +23,7 @@
 | G-18 | `tech_fingerprint` مش بيسجّل `X-AspNet-Version` | evidence gap | ✅ مغلق (`4cbf1a9`) |
 | G-19 | `Signup.aspx` اتصنّف login form | FP | ✅ مغلق (`3267113`) |
 | G-20 | `hakrawler` بيتعطّل (`-h` = custom headers) → سكان `partial` | تغطية | ✅ مغلق (`f4ca3ef`) |
-| G-21 | `cache-poisoning-probe` بيطابق على "الموقع حي" | FP | **جزئي — مفتوح في الـpipeline** (`3c05e35` شال مسار الـkeywords). الـcoverage bridge لسه بيضيفه: `scan.py::_bridge_cors_and_hygiene` → `live_hosts.has_cache_signal` → `cache-control` من `CACHE_SIGNAL_HEADERS`، والهدف بيرجّع `Cache-Control: private`. القياس (م9): **1 → 1** مش 1 → 0 |
+| G-21 | `cache-poisoning-probe` بيطابق على "الموقع حي" | FP | ✅ **مغلق** (`44f0a18`) — البوابة بقت تطلب دليل كاش **مشترك**؛ `Cache-Control: private` بقى لا يعدّ دليل. القياس (م4 → م5): **1 → 0**، ومفيش أي اقتراح تاني ضاع (18 → 17) |
 | G-22 | `arjun` مش متثبّت على Kali → `partial` | بيئة | ✅ **مغلق** (`5d7c44e`) — السبب الحقيقي: `#!/usr/bin/python2` (pip بتاع py2). بعد `python -m pip install --upgrade arjun` جوّه الـvenv: `rc=0`، `--stable` ظاهر، وصف التعطيل اتمسح لوحده. **قرار:** arjun مالهوش proxy flag → `param_discovery` بيسأل البوابة مرة واحدة ويتخطاه للـminer برسالة واحدة (كانت 5 علامات كاذبة) |
 | G-23 | الأداة بتشوف login كسطح throttle مش injection | FN | ✅ مغلق (`add6831`) |
 | G-24 | `hakrawler` بيتفحص بـ`-h` في الـcollector (مش في الـadapter) | تغطية | ✅ مغلق (`5d7c44e`) — الـflag من `CONTRACTS[engine].probe`، و`ShellResult.introspection` بيمنع عدّ خروج probe كفقدان تغطية (الـtimeout لسه بيتحسب). القياس م9 → م4: رسالة `flag needs an argument: -h` اختفت |

@@ -3021,3 +3021,27 @@ URLError 4، والسادسة المؤكدة رجعت **6/6**.
 وhakrawler (مالوش بروفايل).
 
 **Commits:** قادم في نفس الجولة. بدون push.
+
+## 2026-10-30 (هـ) — G-21: `private` مش دليل كاش
+
+الـbridge كان بيسأل `has_cache_signal` عن أي هيدر في `CACHE_SIGNAL_HEADERS`،
+فـ`Cache-Control: private` كان بيمرّر الاقتراح. `private` معناه إن **مفيش**
+كاش مشترك بيخزّن الرد، فهو دليل عكسي. البوابة بقت تطلب: هيدر CDN (`age`,
+`x-cache`, `cf-cache-status` …) أو `public`/`s-maxage`/`max-age`؛ والـ
+`private`/`no-store`/`no-cache` بتحسم ضد إلا لو مصحوبة بدليل مشترك صريح.
+
+**القياس الحقيقي (سكان 5، نفس الهدف ونفس الـcollectors):** 18 → 17 اقتراح،
+الفرق الوحيد هو `cache-poisoning-probe`. مفيش اقتراح جديد ومفيش اقتراح تاني
+ضاع، والسادسة المؤكدة لسه 5/5 + 3/3 disclosures.
+
+**G-27 اتصلح كمان:** `capture` بقى يرجّع `error_detail` من `URLError.reason`.
+A/B على 8 endpoints: بدون التوأم 0/8 (`URLError: timed out` ×8)، بالتوأم 8/8
+بهيدرز — والسبب بقى مكتوب في الرسالة نفسها بدل نوع الاستثناء بس.
+
+**G-29 (جديد):** `endpoint_captures` بيتحفظ مرة واحدة لكل endpoint
+(`UNIQUE(endpoint_id)` + `INSERT OR IGNORE`)، يعني صحة الـcapture بعد السكان
+الأول مش قابلة للتدقيق من الـDB. الدليل فوق جاي من A/B مباشر، مش من الجدول.
+
+**حالة الأهداف التانية:** `testphp.vulnweb.com` و`testhtml5.vulnweb.com`
+**ميّتين** (`000` على http وhttps) — مفيش فحص دوري ممكن. `ginandjuice.shop`
+شغّال (https 200).
