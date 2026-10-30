@@ -160,7 +160,15 @@ def card(pb, packs: list[dict], fixtures: list[dict]) -> list[str]:
     lines.append(f"| Authored tier floor | `{pb.tier}` (YAML; never `effective_tier`) |")
     lines.append(f"| `auto_try` | `{str(pb.auto_try).lower()}` |")
     lines.append(f"| Check symbol | {check_symbol(pb.id)} |")
-    lines.append(f"| Pack | {f'[`{pack.get("id", pack["_dir"])}`](../{pack["_dir"]}/SKILL.md)' if pack else '—'} |")
+    # Nested same-type quotes inside an f-string are a Python 3.12 (PEP 701)
+    # feature; this repo runs on 3.11, where the line raised SyntaxError and
+    # took `test_index_is_current` down with it. Build the cell first.
+    if pack:
+        pack_cell = (f"[`{pack.get('id', pack['_dir'])}`]"
+                     f"(../{pack['_dir']}/SKILL.md)")
+    else:
+        pack_cell = '—'
+    lines.append(f"| Pack | {pack_cell} |")
     lines.append(f"| Exam lane | {exam_lane(pb.id, fixtures)} |")
     lines.append("")
     lines.append(f"**Trigger:** {pb.trigger.indicator}")
