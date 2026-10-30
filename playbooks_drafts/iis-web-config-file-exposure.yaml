@@ -33,3 +33,10 @@ steps:
 references: []
 tier: draft
 keywords: []
+# G-12 (testaspnet.vulnweb.com 2026-10-30): this draft fired on a 404 for
+# /web.config, because its only structural token was the path segment. A file
+# that is not served is not an exposure. The claim needs the SERVED CONTENT to
+# be a web.config, which is exactly what `broad-web-config-served` already
+# declares — same evidence rule, applied here.
+body_formats: ["web-config"]
+body_formats_required: true

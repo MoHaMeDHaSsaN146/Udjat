@@ -238,3 +238,44 @@ class ParamDiscoveryDeadlineTests(ProjectCase):
         with patch.object(pd._shell, "run", side_effect=fake_run):
             pd._arjun("http://t/x", self.root, "0", timeout=42.0)
         self.assertEqual(seen["timeout"], 42.0)
+
+
+class WebConfigEvidenceTests(unittest.TestCase):
+    """G-12 remainder: a 404 for /web.config is not an exposure."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.pbs = {pb.id: pb for pb in pe.load_playbooks()}
+
+    def finding(self, fid, status, formats=(), path="/web.config"):
+        return {
+            "id": fid, "hostname": "t.test", "kind": "endpoint",
+            "value": "t.test" + path, "endpoint_path": path,
+            "raw_json": json.dumps({"response": {"anon": {
+                "status": status, "content_type": "text/html",
+                "final_url": "http://t.test" + path,
+                "headers": {}, "cookies": [], "forms": [],
+                "formats": list(formats),
+            }}}),
+        }
+
+    def suggested(self, status, formats=()):
+        return {s.playbook_id for s in
+                pe.match_all(list(self.pbs.values()),
+                             [self.finding(1, status, formats)])}
+
+    def test_a_404_is_not_an_exposure(self):
+        self.assertNotIn("iis-web-config-file-exposure", self.suggested(404))
+
+    def test_a_200_without_the_web_config_grammar_is_not_an_exposure(self):
+        self.assertNotIn("iis-web-config-file-exposure",
+                         self.suggested(200, ["html-page"]))
+
+    def test_a_served_web_config_is_an_exposure(self):
+        # The iis draft and broad-web-config-served claim the same thing; with
+        # the format required, the broader draft is the one that fires on a
+        # real exposure. Asserting the capability, not the id, is what matters
+        # here: the operator still gets a web.config suggestion.
+        fired = self.suggested(200, ["web-config"])
+        self.assertTrue(fired & {"iis-web-config-file-exposure",
+                                 "broad-web-config-served"}, fired)

@@ -9551,6 +9551,12 @@
 | `ParamDiscoveryDeadlineTests.test_the_same_scenario_probes_when_the_deadline_allows_it.fake_arjun(url, workdir, tag, timeout=600)` | 219 | راجع التنفيذ والـcallers في الملف. |
 | `ParamDiscoveryDeadlineTests.test_the_arjun_timeout_is_bounded_by_what_is_left(self)` | 229 | راجع التنفيذ والـcallers في الملف. |
 | `ParamDiscoveryDeadlineTests.test_the_arjun_timeout_is_bounded_by_what_is_left.fake_run(cmd, timeout=None)` | 233 | راجع التنفيذ والـcallers في الملف. |
+| `WebConfigEvidenceTests.setUpClass(cls)` | 247 | راجع التنفيذ والـcallers في الملف. |
+| `WebConfigEvidenceTests.finding(self, fid, status, formats=(), path='/web.config')` | 250 | راجع التنفيذ والـcallers في الملف. |
+| `WebConfigEvidenceTests.suggested(self, status, formats=())` | 262 | راجع التنفيذ والـcallers في الملف. |
+| `WebConfigEvidenceTests.test_a_404_is_not_an_exposure(self)` | 267 | راجع التنفيذ والـcallers في الملف. |
+| `WebConfigEvidenceTests.test_a_200_without_the_web_config_grammar_is_not_an_exposure(self)` | 270 | راجع التنفيذ والـcallers في الملف. |
+| `WebConfigEvidenceTests.test_a_served_web_config_is_an_exposure(self)` | 274 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_round3_batch.py
 
