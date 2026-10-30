@@ -1,0 +1,147 @@
+# جولة 2026-10-30 — تقرير شامل (الثلاثة مواقع)
+
+**الإيجنت:** R8 · **الهدف المرجعي للأداة:** Kali `192.168.1.15:8000` (`operator:1111`)
+**Repo:** `D:\Udjat` (مشترك مع Kali على `/mnt/hgfs/Udjat`)
+**Commits:** `cdb0f70` · `c020a75` · `afd2068` — بدون push
+
+---
+
+## 0. حالة المواقع الثلاثة (التحقق أولًا)
+
+| الموقع | DNS | TCP:80 | TCP:443 | الحالة |
+|---|---|---|---|---|
+| `testaspnet.vulnweb.com` | ✅ | **OPEN 0.23s** | — | شغال |
+| `testphp.vulnweb.com` | ✅ `44.228.249.3` | **timeout** (3 محاولات × 12s + 8s + 6s) | **timeout** | **مش بيرد** |
+| `testhtml5.vulnweb.com` | ✅ `44.228.249.3` | **timeout** (نفس العدد) | **timeout** | **مش بيرد** |
+
+الموقعين على نفس الـIP (`44.228.249.3`) وDNS بيرجع صح، فالمشكلة مش resolution.
+كل المحاولات من جهازي (Windows). الجولة السابقة سجّلت نفس النتيجة من
+Windows **و** Kali. **صفر scan اتعمل عليهم** — مفيش بيانات مستخرجة منهم.
+
+---
+
+## 1. testaspnet.vulnweb.com — 5 ثغرات مؤكدة، والأداة بقت بتشاور عليهم كلهم
+
+### 1.1 اللي كان قبل الجولة
+الأداة أنتجت **صفر finding أمني مؤكد** على الهدف ده. الخمس ثغرات اتأكدت
+بقياس يدوي read-only في الجولة السابقة (SQLi ×2، reflected XSS، stored XSS
+sink، clickjacking).
+
+### 1.2 اللي اتعمل في الجولة دي — G-17
+
+**التشخيص:** `clickjacking-frame-protection-missing` بيدّعي إن XFO وCSP
+**غايبين**، بس كل توكناته البنيوية كانت توكنات **وجود**. `_tier_gate` كان
+بيتشبع بالهيدر اللي بيكذّب الادعاء، و`_contradicted_by_capture` بعدها بيقمع
+الحالة دي. **مستحيل الإشباع في الاتجاهين** — عيب بنيوي، مش miss عادي.
+
+**الحل (عام، مش خاص بالهدف):**
+- `Playbook.absent_headers` — حقل تصريحي جديد: الـdraft بيعلن أنهي هيدرز
+  بيدّعي غيابها (بدل استنتاج من نص حر).
+- `hdr-absent:<name>` كـTier-B class جديد، بيتطلّع من قاموس الهيدرز اللي
+  السيرفر بعته فعلًا.
+- ثلاث شروط، كل واحدة اتقاست ضد FP: **2xx** + **text/html** + **فيه
+  action للمستخدم** (مش فورم hidden-only).
+
+### 1.3 الأخطاء اللي وقعت فيها واتصلحت بالقياس
+النسخة الأولى طلّعت التوكن على أي 2xx HTML → **4 failures** في الـsuite:
+صفحة دليل، صفحة guide، landing page بتـlink، وفورم ASP.NET postback
+(`__VIEWSTATE` وبس). الدرس: **الـFP كان أعلى score من الكشف الحقيقي**
+(0.80 مقابل 0.58) لأن الصفحة المصطنعة بتشيل توكنات منافسة أقل.
+
+### 1.4 القياس — سكان حقيقي على Kali
+`vw-aspnet-g17` · scan 1 · `perf_profile=low` · 9 collectors · **partial**
+(السبب في §3) · 33 capture · 34 endpoint · **20 match**.
+
+| # | الثغرة المؤكدة (يدوي) | الاقتراح اللي الأداة أنتجته | الحالة |
+|---|---|---|---|
+| 1 | SQLi `/Comments.aspx?id` | `sqlmap-injection-probe` | ✅ |
+| 2 | SQLi `/ReadNews.aspx?id` | `sqlmap-injection-probe` | ✅ |
+| 3 | Reflected XSS `ReadNews.aspx?NewsAd` | `dalfox-xss-probe` | ✅ |
+| 4 | Stored XSS sink `Comments.aspx` (`tbComment`) | `dalfox-xss-probe` | ✅ |
+| 5 | Clickjacking `login.aspx` | `clickjacking-frame-protection-missing` **0.580** | ✅ |
+
+**5 من 5.** التوصيف الأمين: الأداة بقت **بتشاور على كل ثغرة مؤكدة**
+باقتراح، مش إنها "أكّدت" الخمسة. الثغرات نفسها مؤكدة بالدليل اليدوي
+(boolean differential 3/3، تنفيذ payload في متصفح، إطار cross-origin).
+
+`Signup.aspx` اتكشف كمان (نفس البنية: `tbUsername`+`tbPassword`) — سطح
+اعتماد حقيقي، فالادعاء صح.
+
+**الهدف المرجعي مكسبش ضوضاء:** `real-ginandjuice-kali` و`-kali2` →
+**صفر** اقتراحات clickjacking قبل وبعد.
+
+### 1.5 الضوضاء الباقية على الهدف (موثّقة، مش مصلّحة)
+| # | الملاحظة | الحالة |
+|---|---|---|
+| `opencode4-x-aspnetmvc-version-disclosure` | header مش موجود → FP | **G-12** (قرار lead معلّق) |
+| `iis-shortname-enum` ×2 | 8 مسارات 404 → FP | **G-12** |
+| `robots-sensitive-path-disclosure-scan` | `/robots.txt` فيه `User-agent: *` بس | **G-16** |
+| `dalfox` على `amp;NewsAd` | HTML entity double-decode → اقتراح مكرر | **G-14** |
+| `login-throttle-probe` على `Signup.aspx` | registration مش login | **G-19** (محتاج قرار) |
+| `cache-poisoning-probe` على `[200] acublog news` | مش واضح | **جديد — محتاج فحص** |
+
+---
+
+## 2. الإصلاحات — وليه عامة
+
+| الإصلاح | الملف | ليه عام |
+|---|---|---|
+| **G-17**: ادعاء الغياب | `app/playbook_engine.py` + playbook | أي draft بيعلن `absent_headers` بيستفيد — HSTS، nosniff، referrer-policy… مش clickjacking بس |
+| **G-13** (سابق): `id` على multi-input | `app/scan.py` | `id`/`*Id`/`*_id` record selectors في أي تطبيق |
+| **سكربت الـdocs** | `scripts/build_curriculum_index.py` | f-string بـPEP 701 كان بيمنع السكربت من الشغل على 3.11 → `test_index_is_current` فاشل من جولات |
+
+**الـsuite:** 2512 اختبار — **صفر failures** (كان فشل واحد مزمن)، 17 skip.
+
+---
+
+## 3. فجوة جديدة اتكشفت — G-20 (تعطيل `hakrawler`)
+
+السكان خلص **`partial`** مش `done`. السبب من الـevents:
+
+```
+tool exited 126: ADAPTER CONTRACT: hakrawler disabled — its help probe failed
+identity/required-flag checks; coverage degraded
+```
+
+`hakrawler` عنده `-h` معناها **custom headers** (محتاجة قيمة)، مش help.
+فحص الـadapter بيرسل `-h` ويتوقع banner → فشل → الأداة اتعطّلت، و
+`crawl_modes` اشتغل ناقص.
+
+**الأثر:** كل سكان على الجهاز ده بيفقد وضع crawl واحد. **مش** أثّر على
+الكشف هنا (الخمسة اتكشفوا)، بس ده نقص تغطية دائم ومتكرر على أي هدف.
+**مش مصلّح** — تعديل عقد الـadapter محتاج قرار (تغيير flags المطلوبة ممكن
+يعطّل أدوات تانية).
+
+---
+
+## 4. القرارات المعلّقة (مجمّعة — محتاجة ردك)
+
+| # | القرار | السياق |
+|---|---|---|
+| **D1** | **G-12** (Microsoft banner collision) نكمّل فيه ولا لأ؟ | FP واحد متكرر (MVC version + webroot + shortname) على أي هدف IIS. ~P1 |
+| **D2** | **G-19** (`Signup.aspx` كـlogin form) | `Signup.aspx` و`login.aspx` **متطابقين بنيويًا** — الحل الوحيد إشارة اسم (register/signup). قرار: نقبلها قاعدة عامة؟ |
+| **D3** | **G-20** (`hakrawler` disabled) | نصلّح عقد الـadapter (يخاطر بتعطيل أدوات) ولا نسيبه موثّق؟ |
+| **D4** | **`cache-poisoning-probe`** على `[200] acublog news` (0.613) | مش متأكد إنه FP — محتاج فحص قبل أي إصلاح |
+| **D5** | **mutations** لسه بدون إذن | login/Signup SQLi + stored-XSS canary. لو عايزها: استئذان فوري مطلوب |
+| **D6** | **testphp / testhtml5** | مش بيردّوا. نستبعدهم من الجولة نهائي ولا نعيد المحاولة لاحقًا؟ |
+
+---
+
+## 5. عدد المحاولات
+
+| الموقع | محاولات | ملاحظة |
+|---|---|---|
+| `testaspnet` | **6** (5 سابقة + 1 في الجولة دي) | من أصل 10 مسموحة |
+| `testphp` | **0 scan** (6 فحوصات اتصال) | مش بيرد |
+| `testhtml5` | **0 scan** (6 فحوصات اتصال) | مش بيرد |
+
+---
+
+## 6. اللي مش متأكد منه
+
+1. **`cache-poisoning-probe`**: 0.613 على صفحة blog. مش فحصتها — مش هصنّفها
+   FP ولا TP من غير دليل.
+2. **الأداة "بتشاور" مش "بتأكد"**: الاقتراحات الخمسة بتوجّه لتشغيل أداة
+   (sqlmap/dalfox). التأكيد الفعلي لسه من القياس اليدوي.
+3. **`partial` مش `done`**: نتيجة الجولة دي اتجمعت بتغطية crawl ناقصة
+   (hakrawler معطّل). الأرقام صحيحة، بس التغطية أقل من الممكن.
