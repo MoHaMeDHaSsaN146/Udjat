@@ -294,7 +294,7 @@ Headers: `X-Frame-Options` **غائب** · `Content-Security-Policy` **غائب*
 | 2 | **SQLi** `Comments.aspx?id` | boolean differential 3/3 | ❌ **false negative** (G-13) |
 | 3 | **Reflected XSS** `ReadNews.aspx?NewsAd=` | `javascript:` → alert + DOM mutation | ✅ dalfox suggestion (not executed) |
 | 4 | **Stored XSS sink** `Comments.aspx` (`tbComment`) | pre-existing payload executed in browser | ✅ dalfox suggestion (not executed) |
-| 5 | **Clickjacking** `login.aspx` | cross-origin iframe loaded, XFO/CSP absent | ❌ **missed** (G-17) |
+| 5 | **Clickjacking** `login.aspx` | cross-origin iframe loaded, XFO/CSP absent | ✅ **اتكشفت بعد G-17** (`c020a75`) — `login.aspx` و`Signup.aspx` عند 0.580 |
 | 6 | IIS version disclosure | `Server: Microsoft-IIS/8.5` | ✅ suggestion (true) |
 | 7 | ASP.NET version disclosure | `X-AspNet-Version: 2.0.50727` | ✅ suggestion (true, but matched on `ASP.NET`, not the header) |
 | 8 | ASP.NET MVC version disclosure | header absent | ❌ **FP** (G-12) |
@@ -324,7 +324,7 @@ reflected XSS، stored XSS sink، clickjacking) + **3 disclosures مؤكدة**
 | **G-14** | HTML entity double-decode (`&amp;`) → endpoints/اقتراحات مكررة | noise/FP | P1 |
 | **G-15** | `param_discovery` dictionary noise + deadline مش متطبق | noise/بطء | P1 |
 | **G-16** | `robots` playbook بيتطابق بمجرد وجود الملف، مش بمحتواه | FP | P1 |
-| **G-17** | غياب XFO/CSP مش متسجل كfinding → clickjacking playbook ما بيشتغلش | false negative | P1 |
+| **G-17** | غياب XFO/CSP مش متسجل كfinding → clickjacking playbook ما بيشتغلش | false negative | ✅ **مغلق** (`c020a75`) — `absent_headers` + `hdr-absent:` |
 | **G-18** | `tech_fingerprint` بيسجّل `Server`/`X-Powered-By` بس، مش `X-AspNet-Version` | evidence gap | P2 |
 | **G-19** | `Signup.aspx` (registration) اتصنّف كـlogin form | FP | P1 |
 

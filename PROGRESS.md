@@ -2901,3 +2901,41 @@ mutation. الدليل: `labs/real-world/vw/g13-replay-result.json` + سكربت
 **الحالة:** G-13 مغلق. G-12 وG-14…G-19 اتسجلوا في قائمة الانتظار، ومحدش
 اتعمل في الجولة دي. الـmutations المعلّقة (login/Signup/Comments canary)
 لسه معلّقة وبدون إذن.
+
+## 2026-10-30 — G-17: ادعاء الغياب بقى له توكن، وسكربت الـdocs رجع يشتغل
+
+**المشكلة:** `clickjacking-frame-protection-missing` بيدّعي إن XFO وCSP
+**غايبين**، بس كل توكناته البنيوية كانت توكنات **وجود** (`hdr:x-frame-options`
+من ذكر الاسم في النص). الـtier gate كان بيتشبع بالهيدر اللي بيكذّب الادعاء،
+و`_contradicted_by_capture` بعدها بيقمع الحالة دي بالظبط. الزوج مستحيل
+الإشباع في الاتجاهين — صفر كشف على `login.aspx` اللي كان clickjacking
+مؤكد بدليل متصفح.
+
+**التغيير:** `Playbook.absent_headers` (حقل تصريحي جديد) → `hdr-absent:<name>`
+كـTier-B class → `_response_tokens` بتطلّعه من قاموس الهيدرز الفعلي. ثلاث
+شروط: 2xx، text/html، وفيه action للمستخدم (`_has_user_action`).
+
+**النسخة الأولى كانت غلط واتصلحت بالقياس:** طلّعت التوكن على أي 2xx HTML →
+**4 failures** في الـsuite، كلها FPs حقيقية (صفحة دليل، صفحة guide، landing
+page بتـlink، وفورم ASP.NET postback فيه `__VIEWSTATE` وبس). الدرس: الـFP
+كان **أعلى score من الكشف الحقيقي** (0.80 مقابل 0.58) لأن الصفحة المصطنعة
+بتشيل توكنات منافسة أقل — فأي توسيع للـevidence لازم يتقاس على صفحات
+التوثيق والـlanding، مش على الهدف بس.
+
+**القياس (replay):** `vw-aspnet-kali-r1` → **2 اقتراحات** (`login.aspx`،
+`Signup.aspx` عند 0.580). `real-ginandjuice-kali` و`-kali2` → **صفر** قبل
+وبعد (الهدف المرجعي مكسبش ضوضاء).
+
+**إصلاح جانبي:** `scripts/build_curriculum_index.py:163` كان بيستخدم f-string
+بـquotes متداخلة (PEP 701، Python 3.12) → `SyntaxError` على 3.11، فالسكربت
+مكانش بيشتغل و`test_index_is_current` فاشل من جولات. اتصلح (`cdb0f70`)،
+والـindex اتولّد تاني → `test_index_is_current` **بقى ناجح**.
+
+**الـsuite:** 2512 اختبار — **صفر failures** بعد إصلاح الـindex، 17 skip.
+
+**Commits:** `c020a75` (engine+playbook+tests+docs) · `cdb0f70` (docs script).
+بدون push.
+
+**الحالة:** G-17 مغلق. G-19 (`Signup.aspx` كـlogin form) لسه مفتوح —
+`Signup.aspx` و`login.aspx` **متطابقين بنيويًا** (نفس الحقول)، فالحل محتاج
+إشارة اسم (register/signup) وقرار lead.
