@@ -32,6 +32,16 @@ verification:
     CSP frame-ancestors restriction, so a cross-origin iframe can render it.
   false_positive: A proxy strips headers from the probe, the page is a login/redirect
     stub, or one of X-Frame-Options / frame-ancestors is present and effective.
+# G-17 (measured on testaspnet.vulnweb.com 2026-10-30): the claim is ABSENCE, so
+# the matcher must be able to observe absence. Without this the draft's only
+# structural tokens were the PRESENCE ones (`hdr:x-frame-options`), which the
+# tier gate could satisfy only with the header that falsifies the claim.
+# Both names must be missing: no XFO *and* no CSP at all. A page that sends CSP
+# without frame-ancestors is still frameable but is NOT claimed here — that
+# needs a directive-level token, and a conservative miss beats a guess.
+absent_headers:
+- x-frame-options
+- content-security-policy
 references:
 - https://portswigger.net/web-security/clickjacking/lab-basic-csrf-protected
 - https://portswigger.net/web-security/clickjacking

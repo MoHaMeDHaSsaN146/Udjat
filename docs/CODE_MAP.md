@@ -443,6 +443,7 @@
 - `tests/test_a41_persistence.py` — A-41: actual cross-process persistence, corruption and recovery admission.
 - `tests/test_a6_jwt_controls.py` — A-6 negative twins for generic Bearer middleware and baseline failures.
 - `tests/test_a9_a10_a14.py` — A-9 (reproduction draft), A-10 (render/export redaction boundary),
+- `tests/test_absence_evidence.py` — G-17: a draft whose claim is ABSENCE must be able to observe absence.
 - `tests/test_adapters.py` — Phase 17 decision 6 — adapter contracts: bounded local probes, pinned
 - `tests/test_api_specs.py` — Phase 17 decision 9 — API schema import (OpenAPI / GraphQL / .well-known)
 - `tests/test_auth_crawl_har.py` — Phase 17 decision 8 — authenticated crawling + role-diff + passive HAR import.

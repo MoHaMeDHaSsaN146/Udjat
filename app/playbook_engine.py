@@ -155,7 +155,8 @@ EVIDENCE_CLASS_MULTIPLIER = {
 #   parameter names, and documented filenames. These name the mechanism,
 #   not a word that happens to appear on the route.
 TIER_B_CLASSES = frozenset({"hdr", "cve", "tmpl", "param", "file",
-                              "status", "tech", "body", "form", "cookie"})
+                              "status", "tech", "body", "form", "cookie",
+                              "hdr-absent"})
 TIER_A_CLASSES = frozenset({"prose", "seg"})
 # Structural tokens that are true of almost every response and therefore can
 # corroborate but never decide a match. `status` was the first (a bare 200 says
@@ -354,6 +355,16 @@ class Playbook(BaseModel):
     # it is opt-in so a concurrently-authored batch that uses the additive
     # list keeps its measured behaviour.
     body_formats_required: bool = False
+    # Explicit ABSENCE claim: security headers this draft says are MISSING.
+    # A draft whose whole claim is "this protection is absent" had no token
+    # that could ever represent that: its only structural tokens were the
+    # PRESENCE ones (`hdr:x-frame-options`), so the tier gate could be
+    # satisfied only by the header that falsifies the claim, and
+    # `_contradicted_by_capture` then suppressed it. Measured on
+    # testaspnet.vulnweb.com 2026-10-30: `clickjacking-frame-protection-missing`
+    # could not fire on a page that was genuinely frameable (G-17).
+    # Declared here rather than inferred from prose so the claim is explicit.
+    absent_headers: list[str] = []
     # Evidence-tier audit flag: True = this draft's trigger carries no Tier B
     # structural signal (header, CVE, param, path shape, distinctive filename)
     # because the source material genuinely has none to draft. Such drafts
@@ -421,6 +432,24 @@ class Playbook(BaseModel):
                 cleaned.append(name)
         if len(cleaned) > 8:
             raise ValueError(f"at most 8 body formats, got {len(cleaned)}")
+        return cleaned
+
+    @field_validator("absent_headers")
+    @classmethod
+    def _declared_absent_headers(cls, v: list[str]) -> list[str]:
+        """Header names this draft claims are MISSING. Lowercase, no values."""
+        cleaned: list[str] = []
+        for raw in v or []:
+            name = str(raw or "").strip().lower().rstrip(":")
+            if not name:
+                continue
+            if not re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", name):
+                raise ValueError(
+                    f"absent header must be a bare header name, got {raw!r}")
+            if name not in cleaned:
+                cleaned.append(name)
+        if len(cleaned) > 8:
+            raise ValueError(f"at most 8 absent headers, got {len(cleaned)}")
         return cleaned
 
     @field_validator("keywords")
@@ -1689,6 +1718,11 @@ def _playbook_evidence(playbook: "Playbook") -> dict[str, tuple[float, str]]:
     if re.search(r"\b(?:file upload|upload form|file field|"
                  r"multipart/form-data|upload(?:ed|ing)?)\b", identity):
         ev.setdefault("form-type:file", (FIELD_BODY_WEIGHT, "form"))
+    # Declared ABSENCE claim: the draft says these headers are missing, so its
+    # inventory must contain a token that means "missing" — not the presence
+    # token the prose about the same header produces.
+    for name in playbook.absent_headers:
+        add(f"hdr-absent:{name}", 1.0, "hdr-absent")
     return ev
 
 
@@ -1781,6 +1815,18 @@ def _generic_structural(token: str, cls: str) -> bool:
     return cls == "file" and token in _GENERIC_FILE_TOKENS
 
 
+# Headers whose ABSENCE is itself the finding. Tracked only on a 2xx HTML
+# response: "no HSTS" is meaningless for a JSON body or an image, so emitting
+# the token there would let an unrelated route corroborate a transport claim.
+# Kept short on purpose — every name here becomes a Tier-B token that any
+# draft declaring `absent_headers` can match.
+_ABSENCE_TRACKED_HEADERS = frozenset({
+    "x-frame-options",
+    "content-security-policy",
+    "x-content-type-options",
+    "referrer-policy",
+})
+
 _WEAK_RESPONSE_HEADERS = frozenset({
     "content-type", "content-length", "cache-control", "server", "date",
     "last-modified", "etag", "vary", "connection", "transfer-encoding",
@@ -1856,6 +1902,23 @@ def _cookie_attribute_tokens(facts, scheme: str = "") -> set[str]:
         if not fact.get("secure") and scheme == "https":
             out.add("cookie:no-secure")
     return out
+
+
+def _has_user_action(forms) -> bool:
+    """True when a captured page offers an input a victim could be tricked into.
+
+    A form whose fields are ALL `type=hidden` is framework scaffolding, not an
+    action: measured on testaspnet.vulnweb.com 2026-10-30, `/about.aspx` and
+    `/default.aspx` carry only ASP.NET postback state (`__VIEWSTATE`,
+    `__VIEWSTATEGENERATOR`, `__EVENTVALIDATION`) and no user-facing field.
+    Treating those as an action surface claimed four clickjacking targets
+    where one was real.
+    """
+    for form in forms or ():
+        for field in form.get("fields") or ():
+            if str(field.get("type") or "text").lower() != "hidden":
+                return True
+    return False
 
 
 def _response_tokens(finding: dict) -> dict[str, tuple[float, str]]:
@@ -2012,6 +2075,30 @@ def _response_tokens(finding: dict) -> dict[str, tuple[float, str]]:
             for tok, cls in structural_tokens(text).items():
                 if cls == "hdr":
                     out.setdefault(tok, (1.0, cls))
+        # Absence is an observation, not an inference: we hold the header dict
+        # the server actually sent, so "x-frame-options is not in it" is
+        # first-hand. Three conditions, each measured:
+        #
+        #   2xx        — a protection that does not apply to an error page is
+        #                not "missing" from it;
+        #   text/html  — same reason for a JSON body or an image;
+        #   has a form — clickjacking hijacks an ACTION. A page with nothing to
+        #                submit is frameable but has no victim action, and
+        #                emitting there produced measured false positives on a
+        #                docs page, a guide page and a landing page that only
+        #                links a service (all at 0.80, higher than the real
+        #                detection because they carry fewer competing tokens).
+        #
+        # Cost, stated plainly: a frameable page whose only action is a link or
+        # a button with no form is not claimed. A conservative miss beats three
+        # false positives.
+        if (isinstance(status, int) and 200 <= status < 300
+                and "html" in str(content_type or "").lower()
+                and _has_user_action(entry.get("forms"))):
+            present = {str(name).lower() for name in headers}
+            for absent in _ABSENCE_TRACKED_HEADERS:
+                if absent not in present:
+                    out.setdefault(f"hdr-absent:{absent}", (1.0, "hdr-absent"))
     return out
 
 
