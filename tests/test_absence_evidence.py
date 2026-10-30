@@ -128,3 +128,50 @@ class ClickjackingReachabilityTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class RequiredHeaderTests(unittest.TestCase):
+    """G-12: a claim about a SPECIFIC header must not be admitted by the
+    product word. Measured on testaspnet.vulnweb.com 2026-10-30:
+    `opencode4-x-aspnetmvc-version-disclosure` fired on a tech row while
+    X-AspNetMvc-Version was absent from every response."""
+
+    def _draft(self, **kw):
+        return pe.Playbook(id="t", category="CONFIG", technique="x",
+                           trigger=pe.Trigger(indicator="x", context="y"), **kw)
+
+    def test_the_header_is_a_hard_gate(self):
+        pb = self._draft(required_headers=["x-aspnetmvc-version"])
+        score, _ = pe._score_with(pb, "tech", "", [], [], set(), set(),
+                                  evidence={"tech:asp.net": 1.0})
+        self.assertEqual(score, 0.0)
+
+    def test_the_gate_is_the_only_difference(self):
+        # Same evidence, same inventory, one draft declares the requirement and
+        # one does not: the difference must be the gate, not the scoring.
+        ev = {"tech:asp.net": 1.0, "hdr:content-type": 1.0}
+        gated = self._draft(required_headers=["x-aspnetmvc-version"])
+        control = self._draft()
+        gated_score, _ = pe._score_with(gated, "tech", "", [], [], set(), set(),
+                                        evidence=ev)
+        control_score, _ = pe._score_with(control, "tech", "", [], [], set(),
+                                          set(), evidence=ev)
+        self.assertEqual(gated_score, 0.0)
+        self.assertGreaterEqual(control_score, 0.0)
+        # and with the header present the gate no longer blocks anything
+        ev2 = dict(ev, **{"hdr:x-aspnetmvc-version": 1.0})
+        gated_score2, _ = pe._score_with(gated, "tech", "", [], [], set(), set(),
+                                         evidence=ev2)
+        self.assertEqual(gated_score2, control_score)
+
+    def test_the_mvc_draft_stays_quiet_on_a_banner_only_finding(self):
+        pbs = {pb.id: pb for pb in pe.load_playbooks()}
+        mvc = pbs["opencode4-x-aspnetmvc-version-disclosure"]
+        self.assertEqual(mvc.required_headers, ["x-aspnetmvc-version"])
+        banner = {
+            "id": 1, "kind": "tech", "value": "ASP.NET",
+            "hostname": "target.test", "tech": ["ASP.NET"],
+            "raw_json": json.dumps({"tech": ["ASP.NET"]}),
+        }
+        self.assertNotIn(mvc.id, {s.playbook_id for s in
+                                  pe.match_all(list(pbs.values()), [banner])})

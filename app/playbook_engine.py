@@ -365,6 +365,13 @@ class Playbook(BaseModel):
     # could not fire on a page that was genuinely frameable (G-17).
     # Declared here rather than inferred from prose so the claim is explicit.
     absent_headers: list[str] = []
+    # Explicit PRESENCE requirement: headers this draft says are served. A
+    # disclosure draft that names a specific header must not be admitted by the
+    # product word it belongs to — measured on testaspnet.vulnweb.com
+    # 2026-10-30, `opencode4-x-aspnetmvc-version-disclosure` fired on a finding
+    # whose only evidence was `tech:asp.net`, while `X-AspNetMvc-Version` was
+    # absent from every response (G-12). Every listed header must be observed.
+    required_headers: list[str] = []
     # Evidence-tier audit flag: True = this draft's trigger carries no Tier B
     # structural signal (header, CVE, param, path shape, distinctive filename)
     # because the source material genuinely has none to draft. Such drafts
@@ -434,10 +441,10 @@ class Playbook(BaseModel):
             raise ValueError(f"at most 8 body formats, got {len(cleaned)}")
         return cleaned
 
-    @field_validator("absent_headers")
+    @field_validator("absent_headers", "required_headers")
     @classmethod
     def _declared_absent_headers(cls, v: list[str]) -> list[str]:
-        """Header names this draft claims are MISSING. Lowercase, no values."""
+        """Header names a draft claims are MISSING, or says are SERVED."""
         cleaned: list[str] = []
         for raw in v or []:
             name = str(raw or "").strip().lower().rstrip(":")
@@ -3022,6 +3029,15 @@ def _score_with(playbook: Playbook, kind: str, tech,
     floor, and no non-body signal (status-only, one common JSON key, one
     generic header) is affected — those still need the normal combination.
     """
+    # A draft that declares `required_headers` is a hard gate, not a weight: the
+    # header it names must actually be in the captured response. Without this a
+    # product word alone admits a disclosure claim about a header that was
+    # never served (G-12).
+    if playbook.required_headers:
+        present = set((evidence or {}).keys())
+        if any(f"hdr:{name}" not in present
+               for name in playbook.required_headers):
+            return 0.0, []
     if _suppressed_tok(playbook, kind, tech, main_tokens):
         return 0.0, []
     if _contradicted_by_capture(playbook, observed or {}):

@@ -33,3 +33,9 @@ keywords:
 - version
 - banner
 needs_structural_signal: false
+# G-12 (testaspnet.vulnweb.com 2026-10-30): the claim is about a SPECIFIC
+# header, so the product word must not admit it. The finding that fired was a
+# tech row (`tech:asp.net`) while X-AspNetMvc-Version was absent from every
+# response — a Microsoft banner collision, not a disclosure.
+required_headers:
+- x-aspnetmvc-version

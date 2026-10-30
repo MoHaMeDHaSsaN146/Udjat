@@ -33,3 +33,10 @@ keywords:
 - version
 - banner
 needs_structural_signal: false
+# G-12: deliberately NOT gated. Measured on testaspnet 2026-10-30: the
+# header is served on 17 endpoints, but the product word (`tech:asp.net`)
+# lives on the tech finding, not on those endpoints. A hard
+# required_headers gate therefore killed this TRUE positive while the
+# MVC draft (a false positive) needed exactly that gate. Evidence is
+# per-finding, so a claim spanning two findings cannot be gated on one.
+# Left ungated on purpose; see G-21 in the round report.
