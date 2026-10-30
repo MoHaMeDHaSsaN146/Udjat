@@ -1207,3 +1207,167 @@ const categories = {"All":"/catalog","Books":"/catalog?category=Books&searchTerm
 if __name__ == "__main__":
     unittest.main()
 
+
+
+class SecondOrderBridgeTests(ProjectCase):
+    """A1 stage 4: a storage field is a SUGGESTION, and only with a session."""
+
+    def setUp(self):
+        super().setUp()
+        self.scan_id = db.create_scan(self.project.db_path)
+        self.host_id = db.upsert_host(self.project.db_path, "example.test",
+                                      "example.test", self.scan_id,
+                                      is_root=True)
+
+    def add(self, path, page):
+        eid = db.add_endpoint(self.project.db_path, self.host_id, path,
+                              self.scan_id, source="crawler",
+                              url=f"http://example.test{path}")
+        db.add_finding(self.project.db_path, self.scan_id, self.host_id, eid,
+                       "INFO", "endpoint", f"example.test{path}", "{}", None)
+        forms = inputs.parse_forms(page.encode(), f"http://example.test{path}")
+        db.replace_endpoint_inputs(self.project.db_path, eid,
+                                   {"anon": {"forms": forms}})
+        return eid
+
+    def login(self):
+        from app import sessions
+        sessions.save_session(self.project, "login", "authenticated",
+                              "example.test", "sid=abc")
+
+    def bridge(self):
+        return scan._second_order_suggestions(
+            self.project,
+            db.list_endpoint_inventory(self.project.db_path, self.scan_id),
+            self.scan_id, pe)
+
+    def rows(self):
+        out = []
+        for row in db.list_endpoint_inventory(self.project.db_path,
+                                              self.scan_id):
+            for match in row.get("matches") or ():
+                if match.get("playbook_id") == "second-order-injection-candidate":
+                    out.append(match.get("result") or "")
+        return out
+
+    PROFILE = ("<form method='post' action='/profile'>"
+               "<input name='bio'><input type='submit'></form>")
+
+    def test_without_a_session_there_is_no_candidate(self):
+        self.add("/profile", self.PROFILE)
+        self.assertEqual(self.bridge(), 0)
+        self.assertEqual(self.rows(), [])
+
+    def test_a_storage_field_with_a_session_is_a_suggestion(self):
+        self.login()
+        self.add("/profile", self.PROFILE)
+        self.assertEqual(self.bridge(), 1)
+        text = self.rows()[0].lower()
+        self.assertIn("storage field", text)
+        self.assertIn("explicit approval", text)
+
+    def test_a_search_field_is_not_storage(self):
+        self.login()
+        self.add("/search", "<form method='post' action='/search'>"
+                            "<input name='q'></form>")
+        self.assertEqual(self.bridge(), 0)
+
+    def test_a_get_form_is_not_storage(self):
+        self.login()
+        self.add("/profile", "<form method='get' action='/profile'>"
+                             "<input name='bio'></form>")
+        self.assertEqual(self.bridge(), 0)
+
+    def test_the_suggestion_is_never_a_claim(self):
+        # Suggestion-only by construction: the draft has no Tier-B evidence, so
+        # the matcher can never produce it on its own, and it cannot be
+        # auto-run.
+        pbs = {pb.id: pb for pb in pe.load_playbooks()}
+        draft = pbs["second-order-injection-candidate"]
+        self.assertFalse(draft.auto_try)
+        self.assertTrue(draft.requires_second_confirmation)
+        ev = pe._playbook_evidence(draft)
+        self.assertEqual([t for t, (_w, c) in ev.items()
+                          if c in pe.TIER_B_CLASSES], [])
+
+
+class SecondOrderBridgeTests(ProjectCase):
+    """A1 stage 4: a storage field is a SUGGESTION, and only with a session."""
+
+    def setUp(self):
+        super().setUp()
+        self.scan_id = db.create_scan(self.project.db_path)
+        self.host_id = db.upsert_host(self.project.db_path, "example.test",
+                                      "example.test", self.scan_id,
+                                      is_root=True)
+
+    def add(self, path, page):
+        eid = db.add_endpoint(self.project.db_path, self.host_id, path,
+                              self.scan_id, source="crawler",
+                              url=f"http://example.test{path}")
+        db.add_finding(self.project.db_path, self.scan_id, self.host_id, eid,
+                       "INFO", "endpoint", f"example.test{path}", "{}", None)
+        forms = inputs.parse_forms(page.encode(), f"http://example.test{path}")
+        db.replace_endpoint_inputs(self.project.db_path, eid,
+                                   {"anon": {"forms": forms}})
+        return eid
+
+    def login(self):
+        from app import sessions
+        sessions.save_session(self.project, "login", "authenticated",
+                              "example.test", "sid=abc")
+
+    def bridge(self):
+        return scan._second_order_suggestions(
+            self.project,
+            db.list_endpoint_inventory(self.project.db_path, self.scan_id),
+            self.scan_id, pe)
+
+    def rows(self):
+        out = []
+        for row in db.list_endpoint_inventory(self.project.db_path,
+                                              self.scan_id):
+            for match in row.get("matches") or ():
+                if match.get("playbook_id") == "second-order-injection-candidate":
+                    out.append(match.get("result") or "")
+        return out
+
+    PROFILE = ("<form method='post' action='/profile'>"
+               "<input name='bio'><input type='submit'></form>")
+
+    def test_without_a_session_there_is_no_candidate(self):
+        self.add("/profile", self.PROFILE)
+        self.assertEqual(self.bridge(), 0)
+        self.assertEqual(self.rows(), [])
+
+    def test_a_storage_field_with_a_session_is_a_suggestion(self):
+        self.login()
+        self.add("/profile", self.PROFILE)
+        self.assertEqual(self.bridge(), 1)
+        text = self.rows()[0].lower()
+        self.assertIn("storage field", text)
+        self.assertIn("explicit approval", text)
+
+    def test_a_search_field_is_not_storage(self):
+        self.login()
+        self.add("/search", "<form method='post' action='/search'>"
+                            "<input name='q'></form>")
+        self.assertEqual(self.bridge(), 0)
+
+    def test_a_get_form_is_not_storage(self):
+        self.login()
+        self.add("/profile", "<form method='get' action='/profile'>"
+                             "<input name='bio'></form>")
+        self.assertEqual(self.bridge(), 0)
+
+    def test_the_suggestion_is_never_a_claim(self):
+        # Suggestion-only by construction: the draft has no Tier-B evidence, so
+        # the matcher can never produce it on its own, and it cannot be
+        # auto-run.
+        pbs = {pb.id: pb for pb in pe.load_playbooks()}
+        draft = pbs["second-order-injection-candidate"]
+        self.assertFalse(draft.auto_try)
+        self.assertTrue(draft.requires_second_confirmation)
+        ev = pe._playbook_evidence(draft)
+        self.assertEqual([t for t, (_w, c) in ev.items()
+                          if c in pe.TIER_B_CLASSES], [])

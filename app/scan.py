@@ -860,6 +860,11 @@ _TOKEN_FIELD_RE = re.compile(
 # (`username`, `user`, `email`, `login`, `uname`).
 _IDENTITY_FIELD_RE = re.compile(
     r"user|login|email|account|uname|uid|mail|name", re.I)
+# Framework state and anti-CSRF scaffolding. A second-order candidate must be a
+# field the USER types, not a hidden token the page carries.
+_STATE_NAME_RE = re.compile(
+    r"(?i)^(?:__|_)?(?:viewstate|eventvalidation|viewstategenerator|"
+    r"csrf|xsrf|token|authenticity|nonce)")
 # A password field whose NAME says new/confirm/reset belongs to a credential
 # CHANGE, not a login: `username` + `new_password` is an account-recovery
 # form, and a throttle probe there answers no question. Measured on the stored
@@ -1591,6 +1596,80 @@ def _bridge_form_inputs(project, scan_id: int, playbook_engine) -> int:
                 log.error("form/param bridge failed for login form %s: %s",
                           endpoint_id, exc)
     log.info("form/param bridge: %d suggestion(s)", n)
+    return n
+
+
+# --- A1: second-order injection candidates -------------------------------
+# A second-order injection needs two things the crawl can see and one it
+# cannot: a value that is STORED through the account, and a page that renders
+# it back. The crawl sees the first; only a human read confirms the second. So
+# this emits a SUGGESTION that names the storage field, and never writes
+# anything: storing a canary is a state-changing POST and needs immediate
+# approval, exactly like every other mutation.
+_SECOND_ORDER_TYPES = frozenset({"text", "textarea", "email", "url", "tel"})
+# Search-shaped names are not storage: they are echoed, not persisted.
+_SEARCH_NAME_RE = re.compile(r"(?i)^(?:q|s|search|query|keyword|keywords|term|find)$")
+_SECOND_ORDER_CAP = 10
+
+
+def _second_order_suggestions(project, rows, scan_id: int, engine) -> int:
+    """Queue second-order candidates for a project that has a session."""
+    try:
+        from app import sessions as _sessions
+        if not _sessions.list_sessions(project):
+            # No session means no authenticated surface: a stored value that
+            # nobody can write is not a candidate.
+            return 0
+    except (OSError, ValueError):
+        return 0
+    queued: set[tuple] = set()
+    n = 0
+    for row in rows:
+        if n >= _SECOND_ORDER_CAP:
+            break
+        hostname = row.get("hostname") or ""
+        path = row.get("path") or "/"
+        service_id = row.get("service_id")
+        endpoint_id = row.get("id")
+        if not endpoint_id or not hostname:
+            continue
+        for form in row.get("forms") or ():
+            if str(form.get("method") or "get").lower() != "post":
+                continue
+            for field in form.get("fields") or ():
+                name = str(field.get("name") or "")
+                kind = str(field.get("type") or "text").lower()
+                if not name or kind not in _SECOND_ORDER_TYPES:
+                    continue
+                if _SEARCH_NAME_RE.match(name) or _STATE_NAME_RE.match(name):
+                    continue
+                if _IDENTITY_FIELD_RE.search(name) or _TOKEN_FIELD_RE.search(name):
+                    continue
+                key = (hostname, path, name.lower())
+                if key in queued:
+                    continue
+                queued.add(key)
+                raw = {"host": hostname, "path": path, "param": name,
+                       "source": "second_order", "endpoint_id": endpoint_id,
+                       "form_method": "post", "storage_candidate": True}
+                try:
+                    finding = db.add_finding(
+                        project.db_path, scan_id, row["host_id"], endpoint_id,
+                        "INFO", "discovered_param",
+                        f"{hostname}{path} ? {name}", json.dumps(raw), service_id)
+                    db.add_match(
+                        project.db_path, finding,
+                        "second-order-injection-candidate", status="suggested",
+                        result=(f"[scan {scan_id}] authenticated storage field: "
+                                f"{name} (POST) on {path} — find the page that "
+                                f"renders it, then store a canary only with "
+                                f"explicit approval"))
+                    n += 1
+                except (OSError, ValueError) as exc:
+                    log.error("second-order bridge failed for %s/%s: %s",
+                              endpoint_id, name, exc)
+    if n:
+        log.info("second-order bridge: %d candidate(s)", n)
     return n
 
 
@@ -2591,6 +2670,9 @@ def _run_scan(
             n_sugg += _bridge_header_override(project, scan_id, playbook_engine)
             n_sugg += _bridge_upload_paths(project, scan_id, playbook_engine)
             n_sugg += _bridge_form_inputs(project, scan_id, playbook_engine)
+            n_sugg += _second_order_suggestions(
+                project, db.list_endpoint_inventory(project.db_path, scan_id),
+                scan_id, playbook_engine)
             n_sugg += _bridge_session_and_csrf(project, scan_id, playbook_engine)
             n_sugg += _bridge_authz(project, scan_id, playbook_engine)
             n_sugg += _bridge_security_headers(project, scan_id, playbook_engine)

@@ -13,6 +13,42 @@
   binding; other in-scope hosts (e.g. an API on `api.example.test`) are crawled
   anonymously — no jar mixing, no cross-host forwarding.
 
+## Login with operator-supplied credentials (`app/authlogin.py`)
+
+A1. The operator registers a test account themselves and hands over the
+username and password; the tool sends exactly ONE POST to the login endpoint and
+stores the resulting cookies as a normal session, so everything below works
+unchanged.
+
+- **Credentials come from the operator only.** No generation, no signup, no
+  guessing, no brute force: `login()` has no other source for them.
+- **The password never lands anywhere durable.** `--login-pass-file` or
+  `--login-pass-env` (or `UDJAT_LOGIN_PASS`); there is no `--login-pass` flag,
+  and argparse refuses the prefix as ambiguous. The result dict, the session
+  store, the log and the dashboard response all exclude it.
+- **Verdicts are success / rejected / ambiguous.** An unclear response stays
+  ambiguous; it is never upgraded to success.
+- **Hidden state is echoed.** ASP.NET rejects a post without `__VIEWSTATE` and
+  `__EVENTVALIDATION`, so the module carries a form parser that keeps values
+  (`inputs.parse_forms` deliberately drops them).
+- **One change-shaped password field disqualifies the form.** `password_new` +
+  `password_conf` is a credential change, not a login.
+- **A failed login never stops a scan.** The CLI prints one line and the scan
+  runs anonymously.
+
+CLI: `--login-url`, `--login-user`, `--login-pass-file`/`--login-pass-env`,
+`--login-session`. Dashboard: the Sessions page, `action=login`.
+
+### Second-order injection (`second-order-injection-candidate`)
+
+With a session in the project, the form bridge names each POST field that can
+store a value the account owns (text/textarea/email/url/tel, excluding search
+and framework state) as a **suggestion**. It writes nothing.
+
+Storing a canary is a state-changing POST and needs immediate approval — the
+same rule as every other mutation. The login POST is the only write the tool
+performs on its own, because its inputs are the operator's own.
+
 ## Authenticated crawl (`app/authcrawl.py`)
 
 - Caps: `MAX_AUTH_PAGES = 100` and `MAX_AUTH_DEPTH = 3` per session per run

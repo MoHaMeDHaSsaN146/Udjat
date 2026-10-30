@@ -3690,38 +3690,39 @@
 | `_bridge_cors_and_hygiene(project, scan_id: int, playbook_engine)` | 671 | A-21: CORS findings reach cors-live-probe; every live_host gets one |
 | `_bridge_header_override(project, scan_id: int, playbook_engine)` | 717 | Evidence-gated route-override suggestion (one host, 4 GETs max). |
 | `_bridge_upload_paths(project, scan_id: int, playbook_engine)` | 760 | A-22: endpoint findings whose path looks like an upload surface get |
-| `_record_selector_name(name: str)` | 876 | True when the name itself identifies a record selector. |
-| `_input_candidates(row: dict)` | 890 | Value-free inputs of one endpoint: query names + non-token form fields. |
-| `_input_candidates.add(name: str, field_type: str, action: str, method: str, action_path: str, post_body: tuple[str, ...]=())` | 899 | راجع التنفيذ والـcallers في الملف. |
-| `_input_playbooks(name: str, field_type: str)` | 979 | Every probe class this input is evidence for; suggestion only. |
-| `_input_playbook(name: str, field_type: str)` | 1002 | One probe class for one input; no execution, suggestion only. |
-| `_login_forms(row: dict)` | 1033 | Forms that are LOGIN surfaces: an identity field plus a password field. |
-| `_quote_field_candidates(row: dict)` | 1125 | (name, action_url, action_path) for every GET form field worth a quote. |
-| `_quote_probe(project, row: dict, param: str, seed: str='udjat', action: str | None=None)` | 1160 | One read-only GET with a quote appended; returns (status, body). |
-| `_quote_measure(project, candidate: dict, row: dict, cache: dict | None=None)` | 1221 | One read-only GET with a quote appended; returns what the app did. |
-| `_quote_rejects_param(project, candidate: dict, row: dict)` | 1295 | The 4xx status when the application rejected the value outright. |
-| `_quote_label(measure: dict | None, param: str, path: str, field_type: str, method: str, scan_id: int)` | 1301 | Suggestion text that names what was measured, not just what was assumed. |
-| `_bridge_probe_key(hostname: str, candidate: dict, row: dict, playbook_id: str)` | 1322 | Identity of the live request a suggestion would send. |
-| `_bridge_form_inputs(project, scan_id: int, playbook_engine)` | 1337 | Queue behavioural probes for observed forms/params (suggestion only). |
-| `_weak_id_probe_enabled()` | 1611 | راجع التنفيذ والـcallers في الملف. |
-| `_session_cookie_header(project, host: str)` | 1616 | The saved session's Cookie header for this host, or "". |
-| `_rotated_cookie_name(project, url: str, cookie_header: str)` | 1638 | Name of the cookie this action reissues, or "". |
-| `_rotated_cookie_name.probe()` | 1652 | راجع التنفيذ والـcallers في الملف. |
-| `_confirm_weak_session(project, url: str, cookie_name: str, cookie_header: str)` | 1678 | (confirmed, one-line evidence) from the existing bounded probe. |
-| `_identity_records(payload)` | 1734 | How many identity-bearing records a JSON collection holds (0 = none). |
-| `_role_sessions(project, host: str)` | 1756 | (privileged, ordinary) saved sessions on this host, by declared role. |
-| `_fetch_json(project, url: str, cookie: str)` | 1776 | (status, parsed JSON or None) for one session. Never raises. |
-| `_fetch_json.call()` | 1781 | راجع التنفيذ والـcallers في الملف. |
-| `_bridge_authz(project, scan_id: int, playbook_engine)` | 1802 | A lower role receiving the same identity collection as a privileged one. |
-| `_side_field(blob, field: str)` | 1968 | One field of a stored capture side, or None. |
-| `_capture_facts(project, rows: list[dict])` | 1981 | endpoint_id -> {cookies: [facts], post_actions: [...], url: str}. |
-| `_bridge_session_and_csrf(project, scan_id: int, playbook_engine)` | 2018 | Two classes whose evidence lives in the cookie, not in the form. |
-| `_csp_directives(policy: str)` | 2233 | directive name -> source list, lowercased name, original sources. |
-| `csp_relaxations(policy: str)` | 2244 | Which script restrictions this policy gives up. Empty means tight. |
-| `_bridge_security_headers(project, scan_id: int, playbook_engine)` | 2294 | A permissive CSP is visible only in a response header. |
-| `_run_scan(project: Project, collector_names: list[str] | None=None, workdir: Path | None=None, on_progress: ProgressFn | None=None, scan_id: int | None=None, max_workers: int=4, include_subdomains: bool=True)` | 2397 | راجع التنفيذ والـcallers في الملف. |
-| `_run_scan._one(cname: str)` | 2498 | راجع التنفيذ والـcallers في الملف. |
-| `run_scan(project, collector_names=None, workdir=None, on_progress=None, scan_id=None, max_workers=4, include_subdomains=True, scope_lines=None, session=None)` | 2633 | Serialize each project across callers; independent collectors run concurrently. |
+| `_record_selector_name(name: str)` | 881 | True when the name itself identifies a record selector. |
+| `_input_candidates(row: dict)` | 895 | Value-free inputs of one endpoint: query names + non-token form fields. |
+| `_input_candidates.add(name: str, field_type: str, action: str, method: str, action_path: str, post_body: tuple[str, ...]=())` | 904 | راجع التنفيذ والـcallers في الملف. |
+| `_input_playbooks(name: str, field_type: str)` | 984 | Every probe class this input is evidence for; suggestion only. |
+| `_input_playbook(name: str, field_type: str)` | 1007 | One probe class for one input; no execution, suggestion only. |
+| `_login_forms(row: dict)` | 1038 | Forms that are LOGIN surfaces: an identity field plus a password field. |
+| `_quote_field_candidates(row: dict)` | 1130 | (name, action_url, action_path) for every GET form field worth a quote. |
+| `_quote_probe(project, row: dict, param: str, seed: str='udjat', action: str | None=None)` | 1165 | One read-only GET with a quote appended; returns (status, body). |
+| `_quote_measure(project, candidate: dict, row: dict, cache: dict | None=None)` | 1226 | One read-only GET with a quote appended; returns what the app did. |
+| `_quote_rejects_param(project, candidate: dict, row: dict)` | 1300 | The 4xx status when the application rejected the value outright. |
+| `_quote_label(measure: dict | None, param: str, path: str, field_type: str, method: str, scan_id: int)` | 1306 | Suggestion text that names what was measured, not just what was assumed. |
+| `_bridge_probe_key(hostname: str, candidate: dict, row: dict, playbook_id: str)` | 1327 | Identity of the live request a suggestion would send. |
+| `_bridge_form_inputs(project, scan_id: int, playbook_engine)` | 1342 | Queue behavioural probes for observed forms/params (suggestion only). |
+| `_second_order_suggestions(project, rows, scan_id: int, engine)` | 1615 | Queue second-order candidates for a project that has a session. |
+| `_weak_id_probe_enabled()` | 1690 | راجع التنفيذ والـcallers في الملف. |
+| `_session_cookie_header(project, host: str)` | 1695 | The saved session's Cookie header for this host, or "". |
+| `_rotated_cookie_name(project, url: str, cookie_header: str)` | 1717 | Name of the cookie this action reissues, or "". |
+| `_rotated_cookie_name.probe()` | 1731 | راجع التنفيذ والـcallers في الملف. |
+| `_confirm_weak_session(project, url: str, cookie_name: str, cookie_header: str)` | 1757 | (confirmed, one-line evidence) from the existing bounded probe. |
+| `_identity_records(payload)` | 1813 | How many identity-bearing records a JSON collection holds (0 = none). |
+| `_role_sessions(project, host: str)` | 1835 | (privileged, ordinary) saved sessions on this host, by declared role. |
+| `_fetch_json(project, url: str, cookie: str)` | 1855 | (status, parsed JSON or None) for one session. Never raises. |
+| `_fetch_json.call()` | 1860 | راجع التنفيذ والـcallers في الملف. |
+| `_bridge_authz(project, scan_id: int, playbook_engine)` | 1881 | A lower role receiving the same identity collection as a privileged one. |
+| `_side_field(blob, field: str)` | 2047 | One field of a stored capture side, or None. |
+| `_capture_facts(project, rows: list[dict])` | 2060 | endpoint_id -> {cookies: [facts], post_actions: [...], url: str}. |
+| `_bridge_session_and_csrf(project, scan_id: int, playbook_engine)` | 2097 | Two classes whose evidence lives in the cookie, not in the form. |
+| `_csp_directives(policy: str)` | 2312 | directive name -> source list, lowercased name, original sources. |
+| `csp_relaxations(policy: str)` | 2323 | Which script restrictions this policy gives up. Empty means tight. |
+| `_bridge_security_headers(project, scan_id: int, playbook_engine)` | 2373 | A permissive CSP is visible only in a response header. |
+| `_run_scan(project: Project, collector_names: list[str] | None=None, workdir: Path | None=None, on_progress: ProgressFn | None=None, scan_id: int | None=None, max_workers: int=4, include_subdomains: bool=True)` | 2476 | راجع التنفيذ والـcallers في الملف. |
+| `_run_scan._one(cname: str)` | 2577 | راجع التنفيذ والـcallers في الملف. |
+| `run_scan(project, collector_names=None, workdir=None, on_progress=None, scan_id=None, max_workers=4, include_subdomains=True, scope_lines=None, session=None)` | 2715 | Serialize each project across callers; independent collectors run concurrently. |
 
 ## app/scheduler.py
 
@@ -4613,6 +4614,7 @@
 | `CliLoginTests.test_no_password_source_is_an_error(self)` | 202 | راجع التنفيذ والـcallers في الملف. |
 | `CliLoginTests.test_no_login_url_means_no_change(self)` | 207 | راجع التنفيذ والـcallers في الملف. |
 | `CliLoginTests.test_a_failed_login_leaves_the_scan_anonymous(self)` | 211 | راجع التنفيذ والـcallers في الملف. |
+| `CliLoginTests.test_a_successful_login_hands_the_scan_a_session_name(self)` | 230 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_authz.py
 
@@ -5433,6 +5435,26 @@
 | `InlineScriptParamTests.test_category_from_a_client_side_link_map(self)` | 1187 | راجع التنفيذ والـcallers في الملف. |
 | `InlineScriptParamTests.test_tokens_and_templates_are_not_harvested(self)` | 1196 | راجع التنفيذ والـcallers في الملف. |
 | `InlineScriptParamTests.test_no_script_block_means_no_names(self)` | 1203 | راجع التنفيذ والـcallers في الملف. |
+| `SecondOrderBridgeTests.setUp(self)` | 1215 | راجع التنفيذ والـcallers في الملف. |
+| `SecondOrderBridgeTests.add(self, path, page)` | 1222 | راجع التنفيذ والـcallers في الملف. |
+| `SecondOrderBridgeTests.login(self)` | 1233 | راجع التنفيذ والـcallers في الملف. |
+| `SecondOrderBridgeTests.bridge(self)` | 1238 | راجع التنفيذ والـcallers في الملف. |
+| `SecondOrderBridgeTests.rows(self)` | 1244 | راجع التنفيذ والـcallers في الملف. |
+| `SecondOrderBridgeTests.test_without_a_session_there_is_no_candidate(self)` | 1256 | راجع التنفيذ والـcallers في الملف. |
+| `SecondOrderBridgeTests.test_a_storage_field_with_a_session_is_a_suggestion(self)` | 1261 | راجع التنفيذ والـcallers في الملف. |
+| `SecondOrderBridgeTests.test_a_search_field_is_not_storage(self)` | 1269 | راجع التنفيذ والـcallers في الملف. |
+| `SecondOrderBridgeTests.test_a_get_form_is_not_storage(self)` | 1275 | راجع التنفيذ والـcallers في الملف. |
+| `SecondOrderBridgeTests.test_the_suggestion_is_never_a_claim(self)` | 1281 | راجع التنفيذ والـcallers في الملف. |
+| `SecondOrderBridgeTests.setUp(self)` | 1297 | راجع التنفيذ والـcallers في الملف. |
+| `SecondOrderBridgeTests.add(self, path, page)` | 1304 | راجع التنفيذ والـcallers في الملف. |
+| `SecondOrderBridgeTests.login(self)` | 1315 | راجع التنفيذ والـcallers في الملف. |
+| `SecondOrderBridgeTests.bridge(self)` | 1320 | راجع التنفيذ والـcallers في الملف. |
+| `SecondOrderBridgeTests.rows(self)` | 1326 | راجع التنفيذ والـcallers في الملف. |
+| `SecondOrderBridgeTests.test_without_a_session_there_is_no_candidate(self)` | 1338 | راجع التنفيذ والـcallers في الملف. |
+| `SecondOrderBridgeTests.test_a_storage_field_with_a_session_is_a_suggestion(self)` | 1343 | راجع التنفيذ والـcallers في الملف. |
+| `SecondOrderBridgeTests.test_a_search_field_is_not_storage(self)` | 1351 | راجع التنفيذ والـcallers في الملف. |
+| `SecondOrderBridgeTests.test_a_get_form_is_not_storage(self)` | 1357 | راجع التنفيذ والـcallers في الملف. |
+| `SecondOrderBridgeTests.test_the_suggestion_is_never_a_claim(self)` | 1363 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_evidence.py
 
