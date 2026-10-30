@@ -3045,3 +3045,14 @@ A/B على 8 endpoints: بدون التوأم 0/8 (`URLError: timed out` ×8)، 
 **حالة الأهداف التانية:** `testphp.vulnweb.com` و`testhtml5.vulnweb.com`
 **ميّتين** (`000` على http وhttps) — مفيش فحص دوري ممكن. `ginandjuice.shop`
 شغّال (https 200).
+
+## 2026-10-30 (و) — ginandjuice.shop: السكان 2 والمقارنة
+
+نفس الـcollectors على هدف تاني. **9 اقتراحات** (سكان 1 = 8)، مفيش اقتراح ضاع،
+والإضافة الوحيدة `header-route-override`. الهدف مابيرجّعش هيدر كاش، فغياب
+`cache-poisoning-probe` هنا صح (مش زي testaspnet قبل الإصلاح).
+
+**التحقق:** `GET /udjat-sentinel-9f2a` → 404، ونفس المسار + `X-Original-URL: /`
+→ **200** بجسم الصفحة الرئيسية؛ `X-Rewrite-URL` لسه 404، والمسار الميّت لسه 404.
+يعني الـorigin بيحترم `X-Original-URL` فعلًا. ده finding حقيقي بدليل تنفيذ؛
+تصنيفه النهائي (authz bypass) محتاج مسار محمي + جلسة، وده محتاج إذن.

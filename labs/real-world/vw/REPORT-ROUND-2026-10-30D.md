@@ -115,3 +115,38 @@
 
 `results-kali-aspnet-roundD-scan4.json` · `results-kali-aspnet-roundE-scan5.json` ·
 `capture-ab-2026-10-30.json` · `ROADMAP.md`
+
+---
+
+## 6. هدف المقارنة: `ginandjuice.shop` (سكان 2، 2026-10-30)
+
+نفس الـ9 collectors، `perf_profile=low`، `fuzz_mode=off`. النتيجة: **partial · 9 اقتراحات**
+(سكان 1 في 2026-10-26 كان 8). الـendpoints 176 → 185.
+
+| | سكان 1 (2026-10-26) | سكان 2 (اليوم) |
+|---|---|---|
+| اقتراحات | 8 | 9 |
+| `header-route-override` | — | **جديد** |
+| `cache-poisoning-probe` | — | — (صح: الهدف مابيرجّعش أي هيدر كاش) |
+| `dalfox` / `sqlmap` | 6 | 6 |
+| `transport-hygiene-check` | 1 | 1 |
+
+**مفيش اقتراح ضاع** بين السكانين؛ الإضافة الوحيدة هي `header-route-override`.
+
+**التحقق اليدوي (read-only GET، من غير أي mutation):**
+
+```
+GET /udjat-sentinel-9f2a                      → 404  (7350 bytes)
+GET /udjat-sentinel-9f2a  X-Original-URL: /   → 200  (10487 bytes)  ← صفحة الرئيسية
+GET /udjat-sentinel-9f2a  X-Rewrite-URL:  /   → 404  (7350 bytes)
+GET /this-path-does-not-exist-9f2a            → 404  (7350 bytes)
+```
+
+يعني الـorigin **بيحترم `X-Original-URL`** ويخدم مسار مختلف عن اللي اتطلب: مسار
+مش موجود بيبقى 200 بمحتوى الصفحة الرئيسية. ده سلوك حقيقي متكرر (مش عشوائي)،
+والـsentinel + الحالتين الضابطين بيثبتوا إنه related بالهيدر مش catch-all للـSPA.
+**تصنيف مقترح:** authorization/routing bypass class — لازم تأكيد إضافي على مسار
+محمي (مش الرئيسية) قبل أي تصنيف نهائي، وده محتاج جلسة/إذن.
+
+**الفرق عن testaspnet:** هناك الاقتراح كان FP (الكاش) وهنا اكتشاف حقيقي — نفس
+الكود، وده اللي بيوضح إن البوابة بقت تفرّق.
