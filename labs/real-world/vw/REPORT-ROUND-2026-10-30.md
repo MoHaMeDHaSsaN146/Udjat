@@ -90,7 +90,9 @@ sink، clickjacking).
 | **G-13** (سابق): `id` على multi-input | `app/scan.py` | `id`/`*Id`/`*_id` record selectors في أي تطبيق |
 | **سكربت الـdocs** | `scripts/build_curriculum_index.py` | f-string بـPEP 701 كان بيمنع السكربت من الشغل على 3.11 → `test_index_is_current` فاشل من جولات |
 
-**الـsuite:** 2512 اختبار — **صفر failures** (كان فشل واحد مزمن)، 17 skip.
+**الـsuite:** 2512 اختبار — **OK (skipped=17)، صفر failures** (كان فشل واحد
+مزمن في `test_index_is_current`)، exit code 0. متأكد بتشغيل كامل بعد كل
+التعديلات، مش استنتاج.
 
 ---
 
