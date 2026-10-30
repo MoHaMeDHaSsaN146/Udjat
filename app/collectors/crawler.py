@@ -2,6 +2,7 @@
 from __future__ import annotations
 import concurrent.futures
 from contextvars import copy_context
+import html
 import json
 import logging
 import re
@@ -173,8 +174,12 @@ def _python(host, project, auth=True):
             if url.startswith('https://'):
                 queue.append(('http://' + url[8:], depth))
             continue
-        links = [m.group(1) for m in HREF_RE.finditer(body)]
-        links += [m.group(1) for m in JS_ROUTE_RE.finditer(body)]
+        # An href is HTML-escaped: `?id=0&amp;NewsAd=x`. Without one decode the
+        # query parser sees a parameter named `amp;NewsAd` next to the real
+        # `NewsAd`, and the bridge queues a second, duplicate suggestion for it
+        # (measured on testaspnet.vulnweb.com 2026-10-30, G-14).
+        links = [html.unescape(m.group(1)) for m in HREF_RE.finditer(body)]
+        links += [html.unescape(m.group(1)) for m in JS_ROUTE_RE.finditer(body)]
         if url.endswith('robots.txt'):
             links += [line.split(':',1)[1].strip() for line in body.splitlines() if line.lower().startswith(('allow:', 'disallow:', 'sitemap:'))]
         if '<loc' in body or ':loc' in body:

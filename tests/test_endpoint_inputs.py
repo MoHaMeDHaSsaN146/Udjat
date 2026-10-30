@@ -1371,3 +1371,24 @@ class SecondOrderBridgeTests(ProjectCase):
         ev = pe._playbook_evidence(draft)
         self.assertEqual([t for t, (_w, c) in ev.items()
                           if c in pe.TIER_B_CLASSES], [])
+
+
+class EntityDecodeTests(ProjectCase):
+    """G-14: an href's `&amp;` must not become part of a parameter name."""
+
+    def test_a_single_escaped_ampersand_is_one_decode(self):
+        self.assertEqual(inputs.query_params(
+            "http://t/ReadNews.aspx?id=0&amp;NewsAd=javascript:alert(1)"),
+            ["id", "NewsAd"])
+
+    def test_a_double_escaped_ampersand_leaves_no_remnant(self):
+        # `&amp;amp;` survives one html.unescape as `&amp;`, and the leftover
+        # prefix is what used to produce the duplicate suggestion.
+        self.assertEqual(inputs.query_params(
+            "http://t/x?id=0&amp;amp;NewsAd=y"), ["id", "NewsAd"])
+
+    def test_the_numeric_form_is_handled_too(self):
+        self.assertEqual(inputs.query_params("http://t/x?id=0&#38;n=y"), ["id", "n"])
+
+    def test_a_normal_query_is_untouched(self):
+        self.assertEqual(inputs.query_params("http://t/x?a=1&b=2"), ["a", "b"])

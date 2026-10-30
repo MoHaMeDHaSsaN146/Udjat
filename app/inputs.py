@@ -198,14 +198,31 @@ MAX_INLINE_PARAMS = 12
 
 
 def query_params(url: str) -> list[str]:
-    """Unique query parameter names in `url` (order preserved, values dropped)."""
+    """Unique query parameter names in `url` (order preserved, values dropped).
+
+    A URL copied out of an href arrives HTML-escaped: `?id=0&amp;NewsAd=x`.
+    Splitting that on `&` yields a parameter literally named `amp;NewsAd`, and
+    the bridge then queued a dalfox suggestion for it alongside the real
+    `NewsAd` (measured on testaspnet.vulnweb.com 2026-10-30, G-14). The escape
+    is removed here as well as at link extraction, because this function is
+    called on URLs from several sources and must not depend on which one.
+    """
     try:
-        parts = urllib.parse.urlsplit(url or "")
+        # Normalise the ampersand escapes BEFORE splitting: `&#38;` contains a
+        # `#`, and urlsplit would treat everything after it as a fragment, so
+        # the parameter would silently disappear rather than merely be
+        # misnamed. Only the three ampersand spellings are touched — a blanket
+        # html.unescape would rewrite query VALUES (`&copy;` → ©) that this
+        # function has no business changing.
+        cleaned = re.sub(r"&(?:amp|#38|#x26);", "&", url or "", flags=re.I)
+        parts = urllib.parse.urlsplit(cleaned)
     except ValueError:
         return []
     names: list[str] = []
     for name, _value in urllib.parse.parse_qsl(parts.query, keep_blank_values=True):
         name = str(name).strip()
+        # `amp;` is what remains when the escape was already half-consumed.
+        name = re.sub(r"^(?:amp|#38|#x26);", "", name, flags=re.I)
         if name and name not in names:
             names.append(name[:80])
         if len(names) >= MAX_PARAMS:

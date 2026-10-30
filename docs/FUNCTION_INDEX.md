@@ -2509,12 +2509,12 @@
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `_pair(url, project)` | 34 | راجع التنفيذ والـcallers في الملف. |
-| `_external(engine, host, project, workdir, proxy=None)` | 47 | Require installed-tool scope/redirect flags; never silently use unsafe defaults. |
-| `_fetch_text(url, auth=True)` | 110 | Fetch one page. ``auth=False`` NEVER attaches cookies, even when the |
-| `_python(host, project, auth=True)` | 138 | Breadth-first crawl including sitemap locs; depth 2, pages 40, 5 req/s. |
-| `merge_results(results)` | 195 | Map (host,URL) to all discovery sources; retain legacy path-only input, before persistence or UI events. |
-| `run(project: Project, workdir: Path, on_item=None)` | 204 | راجع التنفيذ والـcallers في الملف. |
+| `_pair(url, project)` | 35 | راجع التنفيذ والـcallers في الملف. |
+| `_external(engine, host, project, workdir, proxy=None)` | 48 | Require installed-tool scope/redirect flags; never silently use unsafe defaults. |
+| `_fetch_text(url, auth=True)` | 111 | Fetch one page. ``auth=False`` NEVER attaches cookies, even when the |
+| `_python(host, project, auth=True)` | 139 | Breadth-first crawl including sitemap locs; depth 2, pages 40, 5 req/s. |
+| `merge_results(results)` | 200 | Map (host,URL) to all discovery sources; retain legacy path-only input, before persistence or UI events. |
+| `run(project: Project, workdir: Path, on_item=None)` | 209 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/collectors/dns_enum.py
 
@@ -3324,9 +3324,9 @@
 | `parse_forms(body: bytes | str, base_url: str)` | 136 | Every <form> in `body`, with absolute action and name/type-only fields. |
 | `inline_query_params(body: bytes | str)` | 152 | Parameter names from URL literals inside inline <script> blocks. |
 | `query_params(url: str)` | 200 | Unique query parameter names in `url` (order preserved, values dropped). |
-| `post_fields(form: dict)` | 216 | Names a POST body must carry for this form: fields then buttons. |
-| `form_evidence(forms: list[dict], params: list[str])` | 234 | token -> structural class for one observation (used by the matcher). |
-| `_clean(value)` | 262 | راجع التنفيذ والـcallers في الملف. |
+| `post_fields(form: dict)` | 233 | Names a POST body must carry for this form: fields then buttons. |
+| `form_evidence(forms: list[dict], params: list[str])` | 251 | token -> structural class for one observation (used by the matcher). |
+| `_clean(value)` | 279 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/llm.py
 
@@ -5456,6 +5456,10 @@
 | `SecondOrderBridgeTests.test_a_search_field_is_not_storage(self)` | 1351 | راجع التنفيذ والـcallers في الملف. |
 | `SecondOrderBridgeTests.test_a_get_form_is_not_storage(self)` | 1357 | راجع التنفيذ والـcallers في الملف. |
 | `SecondOrderBridgeTests.test_the_suggestion_is_never_a_claim(self)` | 1363 | راجع التنفيذ والـcallers في الملف. |
+| `EntityDecodeTests.test_a_single_escaped_ampersand_is_one_decode(self)` | 1379 | راجع التنفيذ والـcallers في الملف. |
+| `EntityDecodeTests.test_a_double_escaped_ampersand_leaves_no_remnant(self)` | 1384 | راجع التنفيذ والـcallers في الملف. |
+| `EntityDecodeTests.test_the_numeric_form_is_handled_too(self)` | 1390 | راجع التنفيذ والـcallers في الملف. |
+| `EntityDecodeTests.test_a_normal_query_is_untouched(self)` | 1393 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_evidence.py
 
