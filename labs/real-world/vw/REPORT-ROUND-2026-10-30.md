@@ -147,3 +147,86 @@ identity/required-flag checks; coverage degraded
    (sqlmap/dalfox). التأكيد الفعلي لسه من القياس اليدوي.
 3. **`partial` مش `done`**: نتيجة الجولة دي اتجمعت بتغطية crawl ناقصة
    (hakrawler معطّل). الأرقام صحيحة، بس التغطية أقل من الممكن.
+
+---
+
+# الجزء الثاني — قرارات الـlead (D1…D6) والتنفيذ
+
+## D4 — `cache-poisoning-probe`: **FP مؤكد بدليل** (G-21)
+
+الاقتراح كان على `[200] acublog news` (0.613). المطابقة كانت:
+`live [Tier A]`, `host [Tier A]`, `cache-control (header) [Tier B]`,
+`cache [Tier A]`, `headers [Tier A]`, `2xx (status) [Tier B]` — يعني
+"الموقع حي، بيرجّع 200، وباعث Cache-Control". ده مش دليل cache poisoning.
+
+**الاختبار الفعلي (read-only، بـcache-buster فريد عشان مغيّرش أي cache مشترك):**
+
+| الاختبار | النتيجة |
+|---|---|
+| canary في الـquery بس | ✅ بينعكس (طبيعي — الصفحة بتطبع الـURL) |
+| canary في `X-Forwarded-Host` بس | ❌ **مش بينعكس** |
+| canary في `X-Forwarded-Scheme` + `X-Original-URL` | ❌ مش بينعكس |
+| هيدرز الـcache | `Cache-Control: private` |
+| علامات CDN (`Age`/`X-Cache`/`Via`/`CF-Cache-Status`) | **مفيش** |
+
+**الحكم:** مفيش unkeyed header reflection، ومفيش shared cache أصلاً
+(`private`)، فالثغرة **مش موجودة**. الاقتراح **FP** → مسجّل **G-21**،
+ومش TP سادسة.
+
+## D3 / G-20 — `hakrawler` اتحلّ ✅
+
+السبب: `-h` في hakrawler معناها "custom headers" (محتاجة قيمة) → الـprobe
+خارج بكود 2 → `probe-failed` → الأداة اتعطّلت. التعطيل كان **محفوظ في
+`data/adapter_disabled.sqlite3`** فمكانش بيترفع بالـrestart.
+
+**الإصلاح (عام):** `Contract.help_exit_ok` — اختياري لكل عقد. كود الخروج
+مش هو الخاصية الأمنية؛ الـidentity regex وفحص الـflags المطلوبة هما،
+والاتنين لسه بيشتغلوا. hakrawler بقى بيتفحص بـ`-help`.
+
+**التحقق على الجهاز الحقيقي:** بعد الـrestart وتشغيل سكان،
+`data/adapter_disabled.sqlite3` = **فاضي**. يعني hakrawler رجع،
+و**مفيش أي أداة تانية اتأثرت** (شرط الـlead).
+
+**اختبارات:** 4 حالات جديدة — يقبل usage بعد خروج ≠ 0، ولسه بيشترط
+الـidentity، ولسه بيشترط كل flag، و`ffuf`/`katana` لسه بيرفضوا الخروج ≠ 0.
+
+## D1 / G-12 — ادعاء هيدر معيّن محتاج الهيدر نفسه
+
+`opencode4-x-aspnetmvc-version-disclosure` ضرب على finding نوعها `tech`
+والدليل الوحيد `tech:asp.net`، بينما `X-AspNetMvc-Version` **غايب من كل
+الردود**.
+
+**الإصلاح:** `Playbook.required_headers` — بوابة صلبة: كل هيدر معلن لازم
+يكون موجود في الـevidence، وإلا الـscore صفر.
+
+**الاكتشاف المهم:** تطبيق البوابة على الـdraft التاني
+(`x-aspnet-version`، وهو **TP حقيقي**) **شال الـTP كمان**. السبب:
+الهيدر موجود على **17 endpoint**، وكلمة المنتج (`tech:asp.net`) موجودة على
+**finding تانية**. الـevidence لكل finding لوحدها، فالادعاء اللي بيحتاج
+إشارتين من findings مختلفة **مش قابل للبوابة على واحدة**.
+
+**القرار:** البوابة على الـdraft الكاذب بس، والتاني مسيَّب بدون بوابة
+(موثّق في الـYAML). القياس: **9 → 8 اقتراحات**، الـFP راح والـTP فضل.
+
+## D2 / G-19 — صفحة تسجيل مش صفحة دخول
+
+`Signup.aspx` و`login.aspx` **متطابقين بنيويًا**: `tbUsername` +
+`tbPassword` (الـlogin بس بيزيد `cbPersistCookie`). أي قاعدة على شكل
+الحقول هتحتفظ بالاتنين أو ترفض الاتنين.
+
+**الإصلاح:** إشارة المسار/الـaction (`signup|register|registration|
+create-account`) — قاعدة عامة، مطبقة على الـaction وعلى مسار الصفحة،
+وفورم login على نفس الهوست لسه بيتحسب.
+
+**القياس:** `_login_forms('/Signup.aspx')` = **0** (كان 1)،
+`'/login.aspx'` = **1**.
+
+## D5 — mutations: مسموح بها الآن (لم تُستخدم بعد)
+
+الـlead وافق. لسه ما استخدمتهاش — هتتنفّذ بعد تثبيت نتيجة السكان الحالي
+عشان ما يحصلش تداخل في الـpacing على نفس الهدف.
+
+## D6 — testphp / testhtml5
+
+مستبعدين من السكان، والفحص الدوري مستمر (DNS + TCP 80/443 + محاولات
+متكررة). آخر فحص في الجولة دي: **الموقعين مش بيردّوا**.
