@@ -160,3 +160,69 @@ class LoginTests(ProjectCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class CliLoginTests(ProjectCase):
+    """The CLI entry point: file/env only, and a failed login never stops a scan."""
+
+    def setUp(self):
+        super().setUp()
+        scope.write_scope(self.root, ["127.0.0.1"])
+
+    def _args(self, **kw):
+        import argparse
+        base = dict(login_url=None, login_user=None, login_pass_file=None,
+                    login_pass_env=None, login_session=None)
+        base.update(kw)
+        return argparse.Namespace(**base)
+
+    def test_a_password_on_the_command_line_is_not_a_supported_input(self):
+        # There is no --login-pass flag at all: the parser simply has no
+        # attribute for it, so this asserts the shape of the interface.
+        from app.cli import build_parser
+        parser = build_parser()
+        with self.assertRaises(SystemExit):
+            parser.parse_args(["--target", "x", "--login-pass", "secret"])
+
+    def test_the_password_comes_from_a_file(self):
+        from app.cli import _login_password
+        path = Path(self.root) / "pw.txt"
+        path.write_text(PASSWORD + "\n", encoding="utf-8")
+        self.assertEqual(
+            _login_password(self._args(login_pass_file=str(path))), PASSWORD)
+
+    def test_the_password_comes_from_the_environment(self):
+        import os
+        from app.cli import _login_password
+        os.environ["UDJAT_TEST_PW"] = PASSWORD
+        self.addCleanup(os.environ.pop, "UDJAT_TEST_PW", None)
+        self.assertEqual(
+            _login_password(self._args(login_pass_env="UDJAT_TEST_PW")), PASSWORD)
+
+    def test_no_password_source_is_an_error(self):
+        from app.cli import _login_password
+        with self.assertRaises(ValueError):
+            _login_password(self._args())
+
+    def test_no_login_url_means_no_change(self):
+        from app.cli import _authenticate
+        self.assertIsNone(_authenticate(self.project, self._args()))
+
+    def test_a_failed_login_leaves_the_scan_anonymous(self):
+        from app.cli import _authenticate
+        server, base, _ = _server(accept=False)
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        import io as _io
+        import os
+        from contextlib import redirect_stderr
+        os.environ["UDJAT_TEST_PW"] = PASSWORD
+        self.addCleanup(os.environ.pop, "UDJAT_TEST_PW", None)
+        err = _io.StringIO()
+        with redirect_stderr(err):
+            name = _authenticate(self.project, self._args(
+                login_url=base + "/login", login_user=USER,
+                login_pass_env="UDJAT_TEST_PW"))
+        self.assertIsNone(name)
+        self.assertIn("anonymous", err.getvalue())
+        self.assertNotIn(PASSWORD, err.getvalue())

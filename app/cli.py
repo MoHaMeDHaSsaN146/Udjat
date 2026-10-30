@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import argparse
 import logging
+import os
 import sys
+from pathlib import Path
 
 from app import db
 from app.scan import COLLECTORS, DEFAULT_ORDER, ensure_project, run_scan
@@ -38,6 +40,23 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--session", default=None, metavar="NAME",
                    help="saved operator session (Sessions page) for authenticated "
                         "crawl coverage; default: anonymous, same as before")
+    # A1 — operator-supplied authenticated testing. The password comes from a
+    # FILE or an ENV VAR, never from argv: argv is visible in `ps` and lands in
+    # shell history. One POST is sent with these credentials; every later POST
+    # still needs explicit approval.
+    p.add_argument("--login-url", default=None, metavar="URL",
+                   help="login endpoint; sends ONE POST with the credentials "
+                        "below, then scans with the resulting session")
+    p.add_argument("--login-user", default=None, metavar="USER",
+                   help="username of the test account YOU registered")
+    p.add_argument("--login-pass-file", default=None, metavar="PATH",
+                   help="file holding the password (first line). Never pass a "
+                        "password on the command line")
+    p.add_argument("--login-pass-env", default=None, metavar="VAR",
+                   help="environment variable holding the password")
+    p.add_argument("--login-session", default=None, metavar="NAME",
+                   help="name to store the login session under "
+                        "(default: login)")
     p.add_argument("--backfill-captures", action="store_true",
                    help="capture existing endpoints that have no response evidence yet "
                         "(draft-token routes first), then exit; needs --project")
@@ -75,6 +94,77 @@ def _print_dry_run(preview: dict) -> None:
     else:
         print("[*] all collector binaries present")
     print("[*] starts nothing, writes nothing")
+
+
+def _login_password(args) -> str:
+    """The password, from a file or an env var — never from argv."""
+    if args.login_pass_env:
+        value = os.environ.get(args.login_pass_env)
+        if not value:
+            raise ValueError(f"environment variable {args.login_pass_env} is empty")
+        return value
+    if args.login_pass_file:
+        try:
+            text = Path(args.login_pass_file).read_text(encoding="utf-8")
+        except OSError as exc:
+            raise ValueError(f"cannot read the password file: {exc.strerror}") from None
+        value = text.splitlines()[0].strip() if text.strip() else ""
+        if not value:
+            raise ValueError("the password file is empty")
+        return value
+    # Env fallback: the automation path, and the only one that works without a
+    # file on disk. Still not argv.
+    value = os.environ.get("UDJAT_LOGIN_PASS")
+    if value:
+        return value
+    raise ValueError("pass --login-pass-file or --login-pass-env "
+                     "(a password on the command line is refused)")
+
+
+def _authenticate(project, args) -> str | None:
+    """One operator-authorized login POST; returns the session name to use.
+
+    A failed or unclear login prints a line and returns None: the scan then
+    runs anonymously, exactly as it would have without the flag. A login
+    problem must never stop a scan that was going to work anyway.
+    """
+    login_url = args.login_url or os.environ.get("UDJAT_LOGIN_URL")
+    if not login_url:
+        return None
+    from app import authlogin
+    login_user = args.login_user or os.environ.get("UDJAT_LOGIN_USER")
+    if not login_user:
+        print("error: --login-url needs --login-user (or UDJAT_LOGIN_USER)",
+              file=sys.stderr)
+        return None
+    try:
+        password = _login_password(args)
+    except ValueError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return None
+    try:
+        result = authlogin.login(project, login_url, login_user, password)
+    except authlogin.LoginError as exc:
+        print(f"[!] login  : not attempted — {exc}", file=sys.stderr)
+        return None
+    if result["verdict"] != "success":
+        # Deliberately vague: the reason never quotes the password, and the
+        # operator only needs to know that the scan is anonymous.
+        print(f"[!] login  : {result['verdict']} — scanning anonymously "
+              f"({result['reason']})", file=sys.stderr)
+        return None
+    name = args.login_session or "login"
+    try:
+        authlogin.save(project, name, "authenticated", project.root_target,
+                       result, https_only=login_url.startswith("https://"))
+    except (authlogin.LoginError, ValueError) as exc:
+        print(f"[!] login  : succeeded but the session was not saved — {exc}",
+              file=sys.stderr)
+        return None
+    print(f"[+] login  : ok as {login_user} "
+          f"(fields {result['username_field']}/{result['password_field']}, "
+          f"cookies {', '.join(result['new_cookies']) or 'none new'})")
+    return name
 
 
 def _apply_nuclei_opts(project, args) -> None:
@@ -267,13 +357,16 @@ def main(argv: list[str] | None = None) -> int:
     print(f"[+] target  : {project.root_target}")
     print(f"[+] scope   : {project.scope_path} (passive recon — no match needed to run)")
     print(f"[+] profile : {args.perf_profile}")
-    print(f"[+] session : {args.session or 'anonymous (no cookies)'}")
     from app.runtime import project_lock
     with project_lock(project.project_dir):
+        # Inside the lock: the login writes the session store, which is project
+        # state, and the scan that consumes it must not start before it lands.
+        login_session = _authenticate(project, args)
+        print(f"[+] session : {args.session or login_session or 'anonymous (no cookies)'}")
         _apply_nuclei_opts(project, args)
         try:
             scan_id = run_scan(project, collectors, max_workers=workers,
-                               session=args.session)
+                               session=args.session or login_session)
         except ValueError as exc:
             print(f"error: {exc}", file=sys.stderr)
             return 2

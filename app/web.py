@@ -1627,6 +1627,34 @@ def create_app() -> FastAPI:
             elif action == "delete":
                 removed = sessions.delete_session(project, str(form.get("session_name", "")))
                 result = {"status": "deleted" if removed else "missing"}
+            elif action == "login":
+                # A1: one POST with credentials the operator registered
+                # themselves. The password is used here and nowhere else — it is
+                # never written to the project DB, the log, or the response.
+                from app import authlogin
+                login_url = str(form.get("login_url", "")).strip()
+                login_user = str(form.get("login_user", "")).strip()
+                login_pass = str(form.get("login_pass", ""))
+                session_name = str(form.get("session_name", "")).strip() or "login"
+                if not (login_url and login_user and login_pass):
+                    raise ValueError("login needs a URL, a username and a password")
+                result = await asyncio.to_thread(
+                    authlogin.login, project, login_url, login_user, login_pass,
+                    form.get("user_field") or None, form.get("pass_field") or None)
+                if result["verdict"] == "success":
+                    authlogin.save(project, session_name, "authenticated",
+                                   str(form.get("host", "")).strip()
+                                   or project.root_target, result,
+                                   https_only=login_url.startswith("https://"))
+                    result["message"] = (
+                        f"logged in as {login_user}; session {session_name} stored "
+                        f"(cookies only — the password was not saved)")
+                else:
+                    result["message"] = (
+                        f"login {result['verdict']}: {result['reason']} — "
+                        "nothing was stored")
+                # The password must not survive in the rendered result.
+                result.pop("cookies", None)
             elif action == "crawl":
                 session_a = str(form.get("session_a", ""))
                 session_b = str(form.get("session_b", "")).strip()

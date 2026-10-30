@@ -812,52 +812,52 @@
 - `POST /projects/{name}/chains/recompute` → `app/web.py:1527` / `create_app.chains_recompute`
 - `POST /projects/{name}/endpoints/{endpoint_id}/request-test` → `app/web.py:1542` / `create_app.request_endpoint_test`
 - `POST /projects/{name}/sessions` → `app/web.py:1612` / `create_app.sessions_action`
-- `GET /projects/{name}/api-specs` → `app/web.py:1691` / `create_app.api_specs_page`
-- `POST /projects/{name}/api-specs` → `app/web.py:1700` / `create_app.api_specs_action`
-- `GET /projects/{name}/advanced` → `app/web.py:1752` / `create_app.advanced_page`
-- `POST /projects/{name}/advanced` → `app/web.py:1760` / `create_app.advanced_action`
-- `GET /projects/{name}/evidence` → `app/web.py:1787` / `create_app.evidence_page`
-- `GET /projects/{name}/evidence/{identifier}` → `app/web.py:1801` / `create_app.evidence_detail`
-- `POST /projects/{name}/evidence` → `app/web.py:1813` / `create_app.evidence_action`
-- `GET /projects/{name}/priorities` → `app/web.py:1834` / `create_app.priorities_page`
-- `POST /projects/{name}/priorities` → `app/web.py:1842` / `create_app.priorities_action`
-- `GET /watchlist` → `app/web.py:1859` / `create_app.watchlist_page`
-- `POST /watchlist/sync` → `app/web.py:1878` / `create_app.watchlist_sync`
-- `GET /api/watchlist/status` → `app/web.py:1918` / `create_app.watchlist_status`
-- `POST /watchlist/alerts/{alert_id}/ack` → `app/web.py:1923` / `create_app.watchlist_ack`
-- `GET /projects/{name}/fuzzer` → `app/web.py:1933` / `create_app.fuzzer_page`
-- `POST /projects/{name}/fuzzer/presets` → `app/web.py:1950` / `create_app.preset_create`
-- `POST /projects/{name}/fuzzer/presets/{preset_id}/delete` → `app/web.py:2005` / `create_app.preset_delete`
-- `POST /projects/{name}/fuzzer` → `app/web.py:2012` / `create_app.fuzzer_start`
-- `POST /projects/{name}/fuzzer/lfi-sweep` → `app/web.py:2096` / `create_app.fuzzer_lfi_sweep`
-- `GET /projects/{name}/fuzzer/jobs/{job_id}` → `app/web.py:2119` / `create_app.fuzz_job_page`
-- `GET /api/projects/{name}/fuzzer/jobs/{job_id}/status` → `app/web.py:2130` / `create_app.fuzz_job_status`
-- `WEBSOCKET /ws/projects/{name}/fuzzer/jobs/{job_id}` → `app/web.py:2144` / `create_app.fuzz_job_ws`
-- `GET /playbooks` → `app/web.py:2174` / `create_app.playbook_library`
-- `GET /playbooks/import` → `app/web.py:2207` / `create_app.import_form`
-- `POST /playbooks/import` → `app/web.py:2216` / `create_app.import_run`
-- `POST /playbooks/import-offline` → `app/web.py:2282` / `create_app.import_offline_run`
-- `POST /playbooks/save-raw` → `app/web.py:2337` / `create_app.save_raw`
-- `POST /playbooks/save-form` → `app/web.py:2366` / `create_app.playbook_draft_save`
-- `GET /playbooks/{playbook_id}` → `app/web.py:2395` / `create_app.playbook_view`
-- `POST /playbooks/{playbook_id}/reject` → `app/web.py:2413` / `create_app.playbook_reject`
-- `GET /playbooks/{playbook_id}/edit` → `app/web.py:2443` / `create_app.playbook_edit_form`
-- `POST /playbooks/{playbook_id}/edit` → `app/web.py:2457` / `create_app.playbook_edit_save`
-- `GET /projects/{name}/diff` → `app/web.py:2490` / `create_app.diff_view`
-- `GET /projects/{name}/report` → `app/web.py:2513` / `create_app.report_view`
-- `GET /projects/{name}/report.md` → `app/web.py:2523` / `create_app.report_markdown`
-- `GET /projects/{name}/report.csv` → `app/web.py:2533` / `create_app.report_csv`
-- `GET /projects/{name}/report-jira.csv` → `app/web.py:2545` / `create_app.report_jira_csv`
-- `GET /chat` → `app/web.py:2561` / `create_app.chat_form`
-- `GET /api/projects/{name}/ai/actions` → `app/web.py:2578` / `create_app.ai_actions`
-- `POST /chat` → `app/web.py:2583` / `create_app.chat_run`
-- `GET /tools/encoder` → `app/web.py:2640` / `create_app.encoder_form`
-- `POST /tools/encoder` → `app/web.py:2648` / `create_app.encoder_run`
-- `POST /api/encode` → `app/web.py:2666` / `create_app.encode_api`
-- `GET /system/budgets` → `app/web.py:2689` / `create_app.system_budgets`
-- `POST /system/budgets` → `app/web.py:2694` / `create_app.configure_budget`
-- `GET /system` → `app/web.py:2705` / `create_app.system_page`
-- `POST /system/restart` → `app/web.py:2714` / `create_app.system_restart`
+- `GET /projects/{name}/api-specs` → `app/web.py:1719` / `create_app.api_specs_page`
+- `POST /projects/{name}/api-specs` → `app/web.py:1728` / `create_app.api_specs_action`
+- `GET /projects/{name}/advanced` → `app/web.py:1780` / `create_app.advanced_page`
+- `POST /projects/{name}/advanced` → `app/web.py:1788` / `create_app.advanced_action`
+- `GET /projects/{name}/evidence` → `app/web.py:1815` / `create_app.evidence_page`
+- `GET /projects/{name}/evidence/{identifier}` → `app/web.py:1829` / `create_app.evidence_detail`
+- `POST /projects/{name}/evidence` → `app/web.py:1841` / `create_app.evidence_action`
+- `GET /projects/{name}/priorities` → `app/web.py:1862` / `create_app.priorities_page`
+- `POST /projects/{name}/priorities` → `app/web.py:1870` / `create_app.priorities_action`
+- `GET /watchlist` → `app/web.py:1887` / `create_app.watchlist_page`
+- `POST /watchlist/sync` → `app/web.py:1906` / `create_app.watchlist_sync`
+- `GET /api/watchlist/status` → `app/web.py:1946` / `create_app.watchlist_status`
+- `POST /watchlist/alerts/{alert_id}/ack` → `app/web.py:1951` / `create_app.watchlist_ack`
+- `GET /projects/{name}/fuzzer` → `app/web.py:1961` / `create_app.fuzzer_page`
+- `POST /projects/{name}/fuzzer/presets` → `app/web.py:1978` / `create_app.preset_create`
+- `POST /projects/{name}/fuzzer/presets/{preset_id}/delete` → `app/web.py:2033` / `create_app.preset_delete`
+- `POST /projects/{name}/fuzzer` → `app/web.py:2040` / `create_app.fuzzer_start`
+- `POST /projects/{name}/fuzzer/lfi-sweep` → `app/web.py:2124` / `create_app.fuzzer_lfi_sweep`
+- `GET /projects/{name}/fuzzer/jobs/{job_id}` → `app/web.py:2147` / `create_app.fuzz_job_page`
+- `GET /api/projects/{name}/fuzzer/jobs/{job_id}/status` → `app/web.py:2158` / `create_app.fuzz_job_status`
+- `WEBSOCKET /ws/projects/{name}/fuzzer/jobs/{job_id}` → `app/web.py:2172` / `create_app.fuzz_job_ws`
+- `GET /playbooks` → `app/web.py:2202` / `create_app.playbook_library`
+- `GET /playbooks/import` → `app/web.py:2235` / `create_app.import_form`
+- `POST /playbooks/import` → `app/web.py:2244` / `create_app.import_run`
+- `POST /playbooks/import-offline` → `app/web.py:2310` / `create_app.import_offline_run`
+- `POST /playbooks/save-raw` → `app/web.py:2365` / `create_app.save_raw`
+- `POST /playbooks/save-form` → `app/web.py:2394` / `create_app.playbook_draft_save`
+- `GET /playbooks/{playbook_id}` → `app/web.py:2423` / `create_app.playbook_view`
+- `POST /playbooks/{playbook_id}/reject` → `app/web.py:2441` / `create_app.playbook_reject`
+- `GET /playbooks/{playbook_id}/edit` → `app/web.py:2471` / `create_app.playbook_edit_form`
+- `POST /playbooks/{playbook_id}/edit` → `app/web.py:2485` / `create_app.playbook_edit_save`
+- `GET /projects/{name}/diff` → `app/web.py:2518` / `create_app.diff_view`
+- `GET /projects/{name}/report` → `app/web.py:2541` / `create_app.report_view`
+- `GET /projects/{name}/report.md` → `app/web.py:2551` / `create_app.report_markdown`
+- `GET /projects/{name}/report.csv` → `app/web.py:2561` / `create_app.report_csv`
+- `GET /projects/{name}/report-jira.csv` → `app/web.py:2573` / `create_app.report_jira_csv`
+- `GET /chat` → `app/web.py:2589` / `create_app.chat_form`
+- `GET /api/projects/{name}/ai/actions` → `app/web.py:2606` / `create_app.ai_actions`
+- `POST /chat` → `app/web.py:2611` / `create_app.chat_run`
+- `GET /tools/encoder` → `app/web.py:2668` / `create_app.encoder_form`
+- `POST /tools/encoder` → `app/web.py:2676` / `create_app.encoder_run`
+- `POST /api/encode` → `app/web.py:2694` / `create_app.encode_api`
+- `GET /system/budgets` → `app/web.py:2717` / `create_app.system_budgets`
+- `POST /system/budgets` → `app/web.py:2722` / `create_app.configure_budget`
+- `GET /system` → `app/web.py:2733` / `create_app.system_page`
+- `POST /system/restart` → `app/web.py:2742` / `create_app.system_restart`
 
 ## Collectors: dependencies and binaries
 
@@ -918,6 +918,9 @@
 - `UDJAT_LLM_REVIEW_MODEL` → `app/llm_verdict.py`
 - `UDJAT_LLM_REVIEW_PROVIDER` → `app/llm_verdict.py`
 - `UDJAT_LLM_REVIEW_URL` → `app/llm_verdict.py`
+- `UDJAT_LOGIN_PASS` → `app/cli.py`
+- `UDJAT_LOGIN_URL` → `app/cli.py`
+- `UDJAT_LOGIN_USER` → `app/cli.py`
 - `UDJAT_NO_BROWSER` → `tests/test_browser_live.py`
 - `UDJAT_REQUIRE_ORIGIN` → `app/security.py`
 - `UDJAT_TOOLS_ROOT` → `app/config.py`

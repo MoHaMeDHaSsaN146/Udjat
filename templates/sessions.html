@@ -17,6 +17,20 @@
 <label><input type="checkbox" name="https_only"> HTTPS only — never send these cookies over cleartext http</label>
 <label>Notes <input name="notes" maxlength="500"></label>
 <button>Save session</button></form>
+<h2>Log in with a test account you registered</h2>
+<p class="muted">One POST to the login endpoint with these credentials, then the
+cookies are stored as a session. The password is used once and is never written
+to the project database, the log, or this page. The tool does not create
+accounts, guess passwords, or send any other POST — anything after the login
+needs explicit approval.</p>
+<form method="post"><input type="hidden" name="action" value="login">
+<label>Login URL <input name="login_url" required placeholder="https://app.example.test/login"></label>
+<label>Username <input name="login_user" required autocomplete="off"></label>
+<label>Password <input name="login_pass" type="password" required autocomplete="off"></label>
+<label>Session name <input name="session_name" placeholder="login" pattern="[A-Za-z0-9._-]{1,40}"></label>
+<label>Username field <input name="user_field" placeholder="auto-detected"></label>
+<label>Password field <input name="pass_field" placeholder="auto-detected"></label>
+<button>Log in and store the session</button></form>
 <h2>Authenticated crawl &amp; role-diff</h2>
 <p>Caps: {{ default_limits.pages }} pages and depth {{ default_limits.depth }} per session, every request under scope + budget. With two sessions on the same host the crawl produces role-diff candidates for the authorization matrix — a difference alone is never an authorization verdict. Session expiry aborts the crawl; refresh the session here instead of guessing logins.</p>
 <form method="post"><input type="hidden" name="action" value="crawl">
