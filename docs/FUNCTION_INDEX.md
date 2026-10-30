@@ -2706,12 +2706,12 @@
 | `_probe_priority(path: str)` | 64 | Lower sorts first. Dynamic, parameter-bearing routes outrank assets. |
 | `_param_names()` | 79 | راجع التنفيذ والـcallers في الملف. |
 | `_get(url: str)` | 89 | راجع التنفيذ والـcallers في الملف. |
-| `_arjun(url: str, workdir: Path, tag: str)` | 103 | Returns confirmed param names, None if arjun unusable here. |
-| `_arjun.walk(node)` | 120 | راجع التنفيذ والـcallers في الملف. |
-| `_miner(base: str, path: str, names: list[str], budget: list[int], lock: threading.Lock)` | 135 | Reflection miner, 16-way parallel. budget[0] caps probes for THIS host. |
-| `_miner.one(name: str)` | 142 | راجع التنفيذ والـcallers في الملف. |
-| `run(project: Project, workdir: Path)` | 169 | راجع التنفيذ والـcallers في الملف. |
-| `run.base_for(host: str)` | 206 | راجع التنفيذ والـcallers في الملف. |
+| `_arjun(url: str, workdir: Path, tag: str, timeout: float=600)` | 103 | Returns confirmed param names, None if arjun unusable here. |
+| `_arjun.walk(node)` | 121 | راجع التنفيذ والـcallers في الملف. |
+| `_miner(base: str, path: str, names: list[str], budget: list[int], lock: threading.Lock)` | 136 | Reflection miner, 16-way parallel. budget[0] caps probes for THIS host. |
+| `_miner.one(name: str)` | 143 | راجع التنفيذ والـcallers في الملف. |
+| `run(project: Project, workdir: Path)` | 170 | راجع التنفيذ والـcallers في الملف. |
+| `run.base_for(host: str)` | 207 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/collectors/port_scan.py
 
@@ -9519,32 +9519,38 @@
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `finding(fid: int, directives, path='/robots.txt')` | 26 | راجع التنفيذ والـcallers في الملف. |
-| `DirectiveParsingTests.test_disallow_and_allow_are_collected(self)` | 40 | راجع التنفيذ والـcallers في الملف. |
-| `DirectiveParsingTests.test_a_file_with_no_directives_yields_nothing(self)` | 45 | راجع التنفيذ والـcallers في الملف. |
-| `DirectiveParsingTests.test_comments_and_blank_lines_are_ignored(self)` | 49 | راجع التنفيذ والـcallers في الملف. |
-| `DirectiveParsingTests.test_a_non_robots_url_yields_nothing(self)` | 53 | راجع التنفيذ والـcallers في الملف. |
-| `DirectiveParsingTests.test_the_list_is_capped(self)` | 56 | راجع التنفيذ والـcallers في الملف. |
-| `RobotsEvidenceTests.setUpClass(cls)` | 63 | راجع التنفيذ والـcallers في الملف. |
-| `RobotsEvidenceTests.tokens(self, directives)` | 66 | راجع التنفيذ والـcallers في الملف. |
-| `RobotsEvidenceTests.test_a_sensitive_path_emits_a_token(self)` | 69 | راجع التنفيذ والـcallers في الملف. |
-| `RobotsEvidenceTests.test_an_ordinary_path_emits_nothing(self)` | 74 | راجع التنفيذ والـcallers في الملف. |
-| `RobotsEvidenceTests.test_no_directives_emit_nothing(self)` | 78 | راجع التنفيذ والـcallers في الملف. |
-| `RobotsEvidenceTests.suggested(self, directives)` | 82 | راجع التنفيذ والـcallers في الملف. |
-| `RobotsEvidenceTests.test_the_draft_fires_on_a_sensitive_disallow(self)` | 86 | راجع التنفيذ والـcallers في الملف. |
-| `RobotsEvidenceTests.test_the_draft_stays_quiet_on_an_empty_robots(self)` | 89 | راجع التنفيذ والـcallers في الملف. |
-| `RobotsEvidenceTests.test_the_draft_stays_quiet_on_ordinary_paths(self)` | 92 | راجع التنفيذ والـcallers في الملف. |
-| `CacheEvidenceTests.setUpClass(cls)` | 104 | راجع التنفيذ والـcallers في الملف. |
-| `CacheEvidenceTests.finding(self, fid, headers)` | 107 | راجع التنفيذ والـcallers في الملف. |
-| `CacheEvidenceTests.test_a_cache_hit_is_evidence(self)` | 114 | راجع التنفيذ والـcallers في الملف. |
-| `CacheEvidenceTests.test_a_private_response_without_a_cache_is_not(self)` | 119 | راجع التنفيذ والـcallers في الملف. |
-| `CacheEvidenceTests.test_a_public_policy_alone_is_not_enough(self)` | 124 | راجع التنفيذ والـcallers في الملف. |
-| `CacheEvidenceTests.suggested(self, headers)` | 131 | راجع التنفيذ والـcallers في الملف. |
-| `CacheEvidenceTests.test_the_draft_does_not_fire_without_a_hit(self)` | 135 | راجع التنفيذ والـcallers في الملف. |
-| `CacheEvidenceTests.test_the_draft_fires_when_a_cache_served_the_page(self)` | 139 | راجع التنفيذ والـcallers في الملف. |
-| `AspNetVersionEvidenceTests.test_the_header_is_recorded_with_its_source(self)` | 150 | راجع التنفيذ والـcallers في الملف. |
-| `AspNetVersionEvidenceTests.test_the_mvc_header_is_recorded_separately(self)` | 159 | راجع التنفيذ والـcallers في الملف. |
-| `AspNetVersionEvidenceTests.test_no_header_produces_no_finding(self)` | 165 | راجع التنفيذ والـcallers في الملف. |
+| `finding(fid: int, directives, path='/robots.txt')` | 28 | راجع التنفيذ والـcallers في الملف. |
+| `DirectiveParsingTests.test_disallow_and_allow_are_collected(self)` | 42 | راجع التنفيذ والـcallers في الملف. |
+| `DirectiveParsingTests.test_a_file_with_no_directives_yields_nothing(self)` | 47 | راجع التنفيذ والـcallers في الملف. |
+| `DirectiveParsingTests.test_comments_and_blank_lines_are_ignored(self)` | 51 | راجع التنفيذ والـcallers في الملف. |
+| `DirectiveParsingTests.test_a_non_robots_url_yields_nothing(self)` | 55 | راجع التنفيذ والـcallers في الملف. |
+| `DirectiveParsingTests.test_the_list_is_capped(self)` | 58 | راجع التنفيذ والـcallers في الملف. |
+| `RobotsEvidenceTests.setUpClass(cls)` | 65 | راجع التنفيذ والـcallers في الملف. |
+| `RobotsEvidenceTests.tokens(self, directives)` | 68 | راجع التنفيذ والـcallers في الملف. |
+| `RobotsEvidenceTests.test_a_sensitive_path_emits_a_token(self)` | 71 | راجع التنفيذ والـcallers في الملف. |
+| `RobotsEvidenceTests.test_an_ordinary_path_emits_nothing(self)` | 76 | راجع التنفيذ والـcallers في الملف. |
+| `RobotsEvidenceTests.test_no_directives_emit_nothing(self)` | 80 | راجع التنفيذ والـcallers في الملف. |
+| `RobotsEvidenceTests.suggested(self, directives)` | 84 | راجع التنفيذ والـcallers في الملف. |
+| `RobotsEvidenceTests.test_the_draft_fires_on_a_sensitive_disallow(self)` | 88 | راجع التنفيذ والـcallers في الملف. |
+| `RobotsEvidenceTests.test_the_draft_stays_quiet_on_an_empty_robots(self)` | 91 | راجع التنفيذ والـcallers في الملف. |
+| `RobotsEvidenceTests.test_the_draft_stays_quiet_on_ordinary_paths(self)` | 94 | راجع التنفيذ والـcallers في الملف. |
+| `CacheEvidenceTests.setUpClass(cls)` | 106 | راجع التنفيذ والـcallers في الملف. |
+| `CacheEvidenceTests.finding(self, fid, headers)` | 109 | راجع التنفيذ والـcallers في الملف. |
+| `CacheEvidenceTests.test_a_cache_hit_is_evidence(self)` | 116 | راجع التنفيذ والـcallers في الملف. |
+| `CacheEvidenceTests.test_a_private_response_without_a_cache_is_not(self)` | 121 | راجع التنفيذ والـcallers في الملف. |
+| `CacheEvidenceTests.test_a_public_policy_alone_is_not_enough(self)` | 126 | راجع التنفيذ والـcallers في الملف. |
+| `CacheEvidenceTests.suggested(self, headers)` | 133 | راجع التنفيذ والـcallers في الملف. |
+| `CacheEvidenceTests.test_the_draft_does_not_fire_without_a_hit(self)` | 137 | راجع التنفيذ والـcallers في الملف. |
+| `CacheEvidenceTests.test_the_draft_fires_when_a_cache_served_the_page(self)` | 141 | راجع التنفيذ والـcallers في الملف. |
+| `AspNetVersionEvidenceTests.test_the_header_is_recorded_with_its_source(self)` | 152 | راجع التنفيذ والـcallers في الملف. |
+| `AspNetVersionEvidenceTests.test_the_mvc_header_is_recorded_separately(self)` | 161 | راجع التنفيذ والـcallers في الملف. |
+| `AspNetVersionEvidenceTests.test_no_header_produces_no_finding(self)` | 167 | راجع التنفيذ والـcallers في الملف. |
+| `ParamDiscoveryDeadlineTests.test_the_deadline_is_checked_inside_the_path_loop(self)` | 178 | راجع التنفيذ والـcallers في الملف. |
+| `ParamDiscoveryDeadlineTests.test_the_deadline_is_checked_inside_the_path_loop.fake_arjun(url, workdir, tag, timeout=600)` | 190 | راجع التنفيذ والـcallers في الملف. |
+| `ParamDiscoveryDeadlineTests.test_the_same_scenario_probes_when_the_deadline_allows_it(self)` | 206 | راجع التنفيذ والـcallers في الملف. |
+| `ParamDiscoveryDeadlineTests.test_the_same_scenario_probes_when_the_deadline_allows_it.fake_arjun(url, workdir, tag, timeout=600)` | 219 | راجع التنفيذ والـcallers في الملف. |
+| `ParamDiscoveryDeadlineTests.test_the_arjun_timeout_is_bounded_by_what_is_left(self)` | 229 | راجع التنفيذ والـcallers في الملف. |
+| `ParamDiscoveryDeadlineTests.test_the_arjun_timeout_is_bounded_by_what_is_left.fake_run(cmd, timeout=None)` | 233 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_round3_batch.py
 

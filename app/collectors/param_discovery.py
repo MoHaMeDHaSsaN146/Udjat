@@ -100,11 +100,12 @@ def _get(url: str) -> tuple[int, str]:
         return -1, ""
 
 
-def _arjun(url: str, workdir: Path, tag: str) -> list[str] | None:
+def _arjun(url: str, workdir: Path, tag: str,
+           timeout: float = 600) -> list[str] | None:
     """Returns confirmed param names, None if arjun unusable here."""
     out = workdir / f"arjun-{tag}.json"
     res = _shell.run(["arjun", "-u", url, "-m", "GET", "--stable",
-                      "-oJ", str(out)], timeout=600)
+                      "-oJ", str(out)], timeout=timeout)
     if res.missing_binary:
         return None
     if res.returncode != 0 or not out.exists():
@@ -232,8 +233,20 @@ def run(project: Project, workdir: Path) -> list[Finding]:
                 log.info("param_discovery: per-host probe budget exhausted for %s",
                          host)
                 break
+            # G-15: the deadline used to be checked ONCE PER HOST, and a scan
+            # normally has one host — so it never fired and the collector ran
+            # 14 minutes on testaspnet.vulnweb.com (2026-10-30) while the
+            # constant said 300s. Checked per path now, and arjun's own
+            # timeout is bounded by what is left, so one slow call cannot
+            # overrun it either.
+            remaining = RUN_DEADLINE - (time.monotonic() - started)
+            if remaining <= 0:
+                log.info("param_discovery: run deadline hit at %s (%.0fs)",
+                         path, time.monotonic() - started)
+                break
             url = base + path
-            params = _arjun(url, workdir, f"{len(findings)}-{i}")
+            params = _arjun(url, workdir, f"{len(findings)}-{i}",
+                            timeout=max(10.0, min(600.0, remaining)))
             if params is None:
                 params = _miner(base, path, names, budget, lock)
             for param in params[:25]:

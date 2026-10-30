@@ -14,11 +14,13 @@ import json
 import sys
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from app import playbook_engine as pe  # noqa: E402
 from app.crawl_modes import robots_directives  # noqa: E402
+from test_regressions import ProjectCase  # noqa: E402
 
 ROBOTS = "robots-sensitive-path-disclosure-scan"
 
@@ -168,3 +170,71 @@ class AspNetVersionEvidenceTests(unittest.TestCase):
         from app.collectors import tech_fingerprint
         self.assertEqual(
             tech_fingerprint._version_header_findings("t.test", {"server": "IIS"}), [])
+
+
+class ParamDiscoveryDeadlineTests(ProjectCase):
+    """G-15: the run deadline must fire on ONE host with many paths."""
+
+    def test_the_deadline_is_checked_inside_the_path_loop(self):
+        from app import db
+        from app.collectors import param_discovery as pd
+        scan_id = db.create_scan(self.project.db_path)
+        host_id = db.upsert_host(self.project.db_path, "example.test",
+                                 "example.test", scan_id, is_root=True)
+        for path in ("/a", "/b", "/c"):
+            db.add_endpoint(self.project.db_path, host_id, path, scan_id,
+                            source="crawler",
+                            url=f"http://example.test{path}")
+        calls = []
+
+        def fake_arjun(url, workdir, tag, timeout=600):
+            calls.append(url)
+            return ["q"]
+
+        # monotonic: 0 at start, then far past the deadline on the first path.
+        ticks = iter([0.0, 0.0, 5.0, 5.0, 5.0, 5.0, 5.0, 5.0])
+
+        with patch.object(pd, "_arjun", side_effect=fake_arjun), \
+                patch.object(pd, "_get", return_value=(200, "")), \
+                patch.object(pd, "RUN_DEADLINE", 1.0), \
+                patch.object(pd.time, "monotonic", side_effect=lambda: next(ticks, 5.0)):
+            findings = pd.run(self.project, self.root)
+        self.assertEqual(calls, [], "the deadline must stop before probing a path")
+        self.assertEqual(findings, [])
+
+
+    def test_the_same_scenario_probes_when_the_deadline_allows_it(self):
+        # Control for the test above: with a generous deadline the loop does
+        # reach _arjun, so the assertion there is about the deadline and not
+        # about a harness that never runs.
+        from app import db
+        from app.collectors import param_discovery as pd
+        scan_id = db.create_scan(self.project.db_path)
+        host_id = db.upsert_host(self.project.db_path, "example.test",
+                                 "example.test", scan_id, is_root=True)
+        db.add_endpoint(self.project.db_path, host_id, "/a", scan_id,
+                        source="crawler", url="http://example.test/a")
+        calls = []
+
+        def fake_arjun(url, workdir, tag, timeout=600):
+            calls.append(url)
+            return ["q"]
+
+        with patch.object(pd, "_arjun", side_effect=fake_arjun), \
+                patch.object(pd, "_get", return_value=(200, "")), \
+                patch.object(pd, "RUN_DEADLINE", 10_000.0):
+            pd.run(self.project, self.root)
+        self.assertTrue(calls)
+
+    def test_the_arjun_timeout_is_bounded_by_what_is_left(self):
+        from app.collectors import param_discovery as pd
+        seen = {}
+
+        def fake_run(cmd, timeout=None):
+            seen["timeout"] = timeout
+            return type("R", (), {"missing_binary": True, "returncode": 1,
+                                  "timed_out": False})()
+
+        with patch.object(pd._shell, "run", side_effect=fake_run):
+            pd._arjun("http://t/x", self.root, "0", timeout=42.0)
+        self.assertEqual(seen["timeout"], 42.0)
