@@ -344,8 +344,17 @@ TF-9/10/11 القديمة. كل واحدة فيها: المشكلة، الدلي
   تانية (record selector)، مع استثناء واضح للأسماء generic التانية
   (`name`, `message` …). اختبار: page فيها `id`+`NewsAd` → sqlmap واحد؛
   page فيها `name`+`message` → صفر.
-- **القرار:** **مفتوح** — يحتاج موافقة قبل تعديل `app/scan.py` لأنه بيغيّر
-  سلوك كل targets.
+- **الحل المنفذ (2026-10-30):** اتشال شرط `lone_lookup` من `_input_candidates`،
+  واتضاف `_record_selector_name()`: `id`/`ids` و`*Id`/`*ID`/`*_id` بقوا
+  candidates على أي endpoint، وكل input بيتقيّم لوحده. الأسماء generic التانية
+  (`name`، `message`، `title` …) لسه مقفولة. الاختبارات: `id` لوحده،
+  `id`+`q` على form، `id`+`NewsAd` على query، و3 أسماء generic عشوائية → صفر.
+  **القياس (replay على نسخة من مشروع Kali r1، نفس 1 req/s):** 10 suggestions،
+  منهم **2 sqlmap على `id`** — `/Comments.aspx ? id` و`/ReadNews.aspx ? id`،
+  والـquote probe رجع HTTP 200 في الاتنين. الدليل:
+  `labs/real-world/vw/g13-replay-result.json`. **صفر mutation، صفر 429/403.**
+- **القرار:** ✅ **مغلق** — commit `a6dde04` (الكود والاختبارات) + `67e1582`
+  (الـdocs المولّدة) في جولة 2026-10-30.
 
 #### G-14 — HTML entity double-decode في الـcrawl (P1)
 
@@ -395,5 +404,7 @@ TF-9/10/11 القديمة. كل واحدة فيها: المشكلة، الدلي
 - **الإصلاح:** استثناء أسماء/buttons (`signup`, `register`, `create`) من
   `_login_forms`، أو شرط وجود `login` في الـaction/button.
 
-**ترتيب الأولويات:** G-13 (SQLi false negative) → G-12 (Microsoft FPs) →
-G-17 (clickjacking miss) → G-14/G-16 (noise/FPs) → G-15/G-18/G-19.
+**ترتيب الأولويات بعد G-13:** G-12 (Microsoft FPs) → G-17 (clickjacking miss)
+→ G-14/G-16 (noise/FPs) → G-15/G-18/G-19. **كل دول في قائمة الانتظار،
+مش هيتعملوا في جولة G-13** — القرار: جولة منفصلة لكل بند أو مجموعة مترابطة،
+مع اختبار قبل أي قياس حي.

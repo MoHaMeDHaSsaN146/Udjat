@@ -1448,9 +1448,10 @@ feature's traffic model is also stated correctly now.
   was wrong and has been corrected here and in the DVWA report.
 - **P1 — one generic-name list.** `GENERIC_FORM_NAMES` now lives in
   `app/inputs.py` next to `STRONG_FORM_PARAMS`; `playbook_engine` imports it and
-  `scan._input_candidates()` consults it. A generic slot (`name`, `id`,
+  `scan._input_candidates()` consults it. A generic label (`name`,
   `username`, `default`, ...) can no longer queue a probe while the matcher
-  refuses it as evidence. Sink names (`file`, `page`, `url`, `cmd`, ...) and
+  refuses it as evidence. (G-13, 2026-10-30, later exempted the record
+  selector `id`/`*Id`; see the entry at the end of this file.) Sink names (`file`, `page`, `url`, `cmd`, ...) and
   file inputs stay candidates. DVWA's `?name=` XSS page therefore no longer
   produces a `dalfox-xss-probe` suggestion on the strength of its field name.
 - **P2 — navigation/absence is not exposure evidence.** `_response_tokens` no
@@ -2862,3 +2863,41 @@ card في `CURRICULUM_INDEX.md` + قسم `INPUT_SPECS`، والـclass ده مر
 **التفاصيل الكاملة:** `labs/dvwa-levels/REPORT-2026-10-27-round4.md` +
 `TREND-2026-10-27-dvwa11-to-dvwa12.md` + `matrix.md`. مافيش push، ولسه مافيش
 commit.
+
+## 2026-10-30 — G-13: record selector survives a second input
+
+**المشكلة:** `scan._input_candidates.add()` كان بيحسب عدد الـinputs على مستوى
+الـendpoint كله، و`lone_lookup` كان شرطًا لازمًا لقبول `id`. أي form تانية على
+نفس الصفحة (حتى لو سؤال مختلف) كانت بتلغي الـselector. النتيجة: `id` على
+`/ReadNews.aspx?id=...&NewsAd=...` و`/Comments.aspx?id=...` (اللي عندها POST
+form لـ`tbComment`) ما وصلش لـ`_input_playbook`، فصفر sqlmap رغم SQLi مؤكد
+بالـvariance.
+
+**التغيير:** اتشال حساب `n_inputs`/`lone_lookup` من `app/scan.py`، واتضاف
+`_record_selector_name()`: `id`/`ids` و`*Id`/`*ID`/`*_id` بقوا candidates على
+أي endpoint. كل input بيتقيّم لوحده. الأسماء generic التانية (`name`,
+`message`, `title` …) لسه مقفولة؛ ومسار الـquote-signal المستقل (استجابة
+مختلفة/5xx/SQL error) لسه بيضيف sqlmap لأي param حتى لو اسمه generic.
+
+**الاختبارات:** `tests/test_endpoint_inputs.py` 78/78 OK — `id` لوحده،
+`id`+`q` على form، `id`+`NewsAd` على query، و3 أسماء generic عشوائية → صفر.
+`tests/test_bridge_queue.py` 10/10 OK. الاختبار القديم
+`test_id_on_a_multi_input_form_stays_a_label` كان بيثبّت السلوك القديم،
+فاتعدّل بقصد لـ`test_id_on_a_multi_input_form_is_still_a_record_selector`.
+
+**القياس (replay):** على نسخة من `projects/vw-aspnet-kali-r1`، نفس pacing
+1 req/s / burst=1 / inflight=1، `_bridge_form_inputs()` أضاف 10 suggestions،
+منهم **2 sqlmap على `id`**: `/Comments.aspx ? id` و`/ReadNews.aspx ? id`،
+والـquote probe رجع HTTP 200 في الاتنين (type-based، مفيش SQL error في
+الـprobe ده؛ الـSQLi مؤكد من قياس الـvariance اليدوي). صفر 429/403، وصفر
+mutation. الدليل: `labs/real-world/vw/g13-replay-result.json` + سكربت
+`labs/real-world/vw/replay_g13.py`.
+
+**الـsuite الكامل:** 2501 اختبار في 784.7s — **OK (skipped=1)**، صفر failures،
+و`python scripts/update_docs.py --check` = Documentation is current.
+**Commit:** `a6dde04` (code+tests) + `67e1582` (docs) + evidence commit في نفس
+الجولة؛ بدون push.
+
+**الحالة:** G-13 مغلق. G-12 وG-14…G-19 اتسجلوا في قائمة الانتظار، ومحدش
+اتعمل في الجولة دي. الـmutations المعلّقة (login/Signup/Comments canary)
+لسه معلّقة وبدون إذن.
