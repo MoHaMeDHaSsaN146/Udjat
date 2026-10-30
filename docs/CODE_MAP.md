@@ -29,6 +29,25 @@
 - `app/authcrawl.py` — Authenticated crawling and role-diff (decision 17.8).
 - `app/authz.py` — Bounded, operator-described authorization matrix with canary evidence.
 - `app/body_formats_broad.py` — Body formats for the broad single-step batch (2026-10-27).
+- `app/browser/__init__.py` — Headless-browser verification layer (Playwright).
+- `app/browser/__main__.py` — بدون وصف على مستوى الملف
+- `app/browser/cli.py` — Command line entry point for the headless-browser verifier.
+- `app/browser/config.py` — One file of behaviour for the headless-browser verifier.
+- `app/browser/detectors/__init__.py` — Detector registry.  Adding a detector means adding one module and one entry.
+- `app/browser/detectors/base.py` — Detector contract: sources, sinks, probe, verify.
+- `app/browser/detectors/csti.py` — Client-side template injection.
+- `app/browser/detectors/dom_data_manipulation.py` — DOM data manipulation: a URL value written into the DOM by page script.
+- `app/browser/detectors/dom_manipulation.py` — DOM link/data manipulation.
+- `app/browser/detectors/dom_redirect.py` — DOM/open redirect.
+- `app/browser/detectors/dom_xss.py` — DOM XSS: the canary must *execute*, not merely appear in the markup.
+- `app/browser/detectors/js_versions.py` — FX3 — JavaScript library inventory + local CVE range check.
+- `app/browser/detectors/link_manipulation.py` — Link manipulation: page script builds a link from attacker-controlled data.
+- `app/browser/detectors/prototype_pollution.py` — Client-side prototype pollution.
+- `app/browser/guard.py` — Network guard: the only place that decides whether a request may leave.
+- `app/browser/instrumentation.py` — Instrumentation: hooks that turn a browser side effect into evidence.
+- `app/browser/manager.py` — Browser lifecycle + one isolated observation.
+- `app/browser/report.py` — Serialise one verification run: JSON for machines, Markdown for review.
+- `app/browser/runner.py` — Run detectors over candidates and enforce the confirmation rule.
 - `app/budget.py` — Cross-process host token buckets and auditable adaptive cooldowns.
 - `app/budget_http.py` — Enforce the shared budget on every urllib HTTP exchange including redirects.
 - `app/budget_io.py` — Conservative raw transport boundary until per-message adapters exist.
@@ -48,54 +67,145 @@
 - `app/checks_pilot/Buffy_spring4shell.py` — CVE-2022-22965 Spring4Shell data-binding — confirmation only.
 - `app/checks_pilot/Buffy_struts_s2045.py` — CVE-2017-5638 Apache Struts 2 (S2-045) Content-Type OGNL — confirmation only.
 - `app/checks_pilot/Buffy_superset_default_key.py` — CVE-2023-27524 Superset default SECRET_KEY — confirmation only.
+- `app/checks_pilot/opencode3_adminer_panel.py` — Pilot confirmation-only check: Adminer panel reachable (rogue-MySQL framing) (H1 #156511).
+- `app/checks_pilot/opencode3_aem_crxde.py` — Pilot confirmation-only check: AEM CRXDE Lite exposed (H1 #1095830).
+- `app/checks_pilot/opencode3_bash_history_file.py` — Pilot confirmation-only check: .bash_history file exposure (H1 #801437).
+- `app/checks_pilot/opencode3_celery_flower.py` — Pilot confirmation-only check: Unrestricted access to Celery Flower instance (H1 #2264960).
+- `app/checks_pilot/opencode3_coldfusion_admin.py` — Pilot confirmation-only check: ColdFusion administrative interface exposed (H1 #223948).
+- `app/checks_pilot/opencode3_composer_lock.py` — Pilot confirmation-only check: composer.lock file exposure (H1 #294568).
+- `app/checks_pilot/opencode3_cortex_api.py` — Pilot confirmation-only check: Exposed Cortex API (H1 #1258871).
+- `app/checks_pilot/opencode3_couchdb_unauth.py` — Pilot confirmation-only check: CouchDB unauthenticated API (disc 2016-09-01) (H1 #159536).
+- `app/checks_pilot/opencode3_debug_credentials.py` — Pilot confirmation-only check: debug.txt credentials file exposed (H1 #3019290).
+- `app/checks_pilot/opencode3_django_debug.py` — Pilot confirmation-only check: Django DEBUG page exposed (H1 #2965143).
+- `app/checks_pilot/opencode3_dockerignore.py` — Pilot confirmation-only check: .dockerignore file publicly accessible (informative) (H1 #2888001).
+- `app/checks_pilot/opencode3_dropwizard_admin.py` — Pilot confirmation-only check: Dropwizard admin panel unauthenticated (H1 #651355).
+- `app/checks_pilot/opencode3_elmah_axd.py` — Pilot confirmation-only check: Elmah.axd publicly accessible (H1 #1139340).
+- `app/checks_pilot/opencode3_f5_bigip_cookie.py` — Pilot confirmation-only check: F5 BIG-IP cookie disclosure (H1 #330716).
+- `app/checks_pilot/opencode3_firebase_rt_db.py` — Pilot confirmation-only check: Firebase Realtime Database unauth REST read (H1 #736283).
+- `app/checks_pilot/opencode3_flink_dashboard.py` — Pilot confirmation-only check: Apache Flink dashboard exposure (H1 #1262907).
+- `app/checks_pilot/opencode3_frontpage_vti.py` — Pilot confirmation-only check: Microsoft FrontPage _vti_inf.html disclosure (H1 #761617).
+- `app/checks_pilot/opencode3_golang_expvar.py` — Pilot confirmation-only check: Golang expvar endpoint exposed (H1 #1650035).
+- `app/checks_pilot/opencode3_groovy_console.py` — Pilot confirmation-only check: Groovy console exposed (RCE framing) (H1 #672243).
+- `app/checks_pilot/opencode3_haproxy_stats.py` — Pilot confirmation-only check: HAProxy stats panel exposed externally (H1 #1884372).
+- `app/checks_pilot/opencode3_htaccess.py` — Pilot confirmation-only check: .htaccess file exposure (H1 #1241849).
+- `app/checks_pilot/opencode3_iis_service_cnf.py` — Pilot confirmation-only check: Microsoft IIS service.cnf disclosure (H1 #767066).
+- `app/checks_pilot/opencode3_influxdb_debug.py` — Pilot confirmation-only check: InfluxDB debug stats.json exposed (disc 2022-11-04) (H1 #1643962).
+- `app/checks_pilot/opencode3_keybase_txt.py` — Pilot confirmation-only check: keybase.txt configuration disclosure (H1 #1027949).
+- `app/checks_pilot/opencode3_kiwi_tcms.py` — Pilot confirmation-only check: Kiwi TCMS open instance (H1 #968402).
+- `app/checks_pilot/opencode3_kubernetes_api.py` — Pilot confirmation-only check: Exposed Kubernetes API (H1 #455645).
+- `app/checks_pilot/opencode3_laravel_ignition.py` — Pilot confirmation-only check: Laravel debug/Ignition surface exposed (H1 #2765259).
+- `app/checks_pilot/opencode3_maildev_webui.py` — Pilot confirmation-only check: MailDev webmail UI exposed unauth (RCE framing) (H1 #1067547).
+- `app/checks_pilot/opencode3_mailmap_file.py` — Pilot confirmation-only check: .mailmap file exposure (H1 #2853023).
+- `app/checks_pilot/opencode3_phppgadmin_panel.py` — Pilot confirmation-only check: phpPgAdmin panel exposed (H1 #463177).
+- `app/checks_pilot/opencode3_phpunit_config.py` — Pilot confirmation-only check: phpunit.xml configuration exposed (H1 #543775).
+- `app/checks_pilot/opencode3_presto_coordinator.py` — Pilot confirmation-only check: Open Presto coordinator (H1 #266766).
+- `app/checks_pilot/opencode3_s3cmd_attrs.py` — Pilot confirmation-only check: s3cmd x-amz-meta attribute header disclosure (H1 #262649).
+- `app/checks_pilot/opencode3_sentry_instance.py` — Pilot confirmation-only check: Sentry instance exposed without authentication (H1 #697512).
+- `app/checks_pilot/opencode3_sharepoint_web_services.py` — Pilot confirmation-only check: SharePoint web services anonymous access (H1 #300539).
+- `app/checks_pilot/opencode3_sidekiq_dashboard.py` — Pilot confirmation-only check: Sidekiq dashboard exposed (H1 #1405673).
+- `app/checks_pilot/opencode3_slinky_admin_panel.py` — Pilot confirmation-only check: Exposed Slinky instance admin panel (H1 #808762).
+- `app/checks_pilot/opencode3_sonarqube_open.py` — Pilot confirmation-only check: SonarQube open instance (disc 2020-09-03) (H1 #947946).
+- `app/checks_pilot/opencode3_splunk_open.py` — Pilot confirmation-only check: Splunk open instance (H1 #1860905).
+- `app/checks_pilot/opencode3_spring_actuator.py` — Pilot confirmation-only check: Spring Boot actuator endpoints unauthenticated (H1 #1019367).
+- `app/checks_pilot/opencode3_spring_boot_admin.py` — Pilot confirmation-only check: Spring Boot Admin dashboard (default-creds framing) (H1 #1417635).
+- `app/checks_pilot/opencode3_tinypilot_kvm.py` — Pilot confirmation-only check: TinyPilot KVM exposed unauthenticated (H1 #2633988).
+- `app/checks_pilot/opencode3_tomcat_examples.py` — Pilot confirmation-only check: Tomcat default examples reachable (H1 #1560149).
+- `app/checks_pilot/opencode3_trace_axd.py` — Pilot confirmation-only check: ASP.NET trace.axd requests detection (H1 #519418).
+- `app/checks_pilot/opencode3_unauth_health.py` — Pilot confirmation-only check: Unauthenticated health endpoint disclosure (H1 #3249406).
+- `app/checks_pilot/opencode3_vault_unauth.py` — Pilot confirmation-only check: Publicly exposed HashiCorp Vault (H1 #519044).
+- `app/checks_pilot/opencode3_vscode_launch.py` — Pilot confirmation-only check: VSCode launch.json exposed (H1 #2997774).
+- `app/checks_pilot/opencode3_webcenter_tools.py` — Pilot confirmation-only check: Oracle WebCenter support tools exposed (H1 #164581).
+- `app/checks_pilot/opencode3_wp_rest_users.py` — Pilot confirmation-only check: WordPress REST users disclosure (H1 #1735586).
+- `app/checks_pilot/opencode3_xmlrpc_methods.py` — Pilot confirmation-only check: WordPress xmlrpc endpoint served (method-listing framing) (H1 #773888).
 - `app/checks_pilot/opencode_actuator.py` — Pilot confirmation-only check: Spring Boot Actuator exposure (H1 #1662474).
+- `app/checks_pilot/opencode_adminer_login_page_reachable.py` — Pilot: Adminer Login Page Reachable.
+- `app/checks_pilot/opencode_alertmanager_api_endpoint_exposure.py` — Pilot: Alertmanager API Endpoint Exposure.
 - `app/checks_pilot/opencode_apache_server_info_exposure.py` — Pilot: Apache mod_info server-info page exposure.
+- `app/checks_pilot/opencode_appsettings_json_file_exposure.py` — Pilot: ASP.NET Appsettings JSON Anonymous Read.
 - `app/checks_pilot/opencode_auth_response_cacheable.py` — Pilot: authenticated response without anti-caching headers.
+- `app/checks_pilot/opencode_aws_access_key_pattern_scan.py` — Pilot: AWS Access Key Pattern Scan.
+- `app/checks_pilot/opencode_aws_credentials_file_exposure.py` — Pilot: AWS Shared Credentials File Anonymous Read.
 - `app/checks_pilot/opencode_cache_deception.py` — Pilot confirmation-only check: web cache deception via path confusion (H1 #1271944).
 - `app/checks_pilot/Opencode_clickjacking.py` — Pilot confirmation-only check: clickjacking frame protection.
+- `app/checks_pilot/opencode_clientaccesspolicy_file_exposure.py` — Pilot: Silverlight clientaccesspolicy File Exposure.
+- `app/checks_pilot/opencode_coldfusion_administrator_reachable.py` — Pilot: ColdFusion Administrator Reachable.
+- `app/checks_pilot/opencode_composer_manifest_exposure.py` — Pilot: PHP Composer Manifest Anonymous Read.
+- `app/checks_pilot/opencode_consul_web_ui_reachable.py` — Pilot: Consul Web UI Reachable.
 - `app/checks_pilot/opencode_cookie_flags_missing.py` — Pilot: session cookie attribute hygiene (confirmation-only).
+- `app/checks_pilot/opencode_couchdb_all_dbs_exposure.py` — Pilot: CouchDB _all_dbs anonymous database-name listing.
 - `app/checks_pilot/opencode_crlf.py` — Pilot confirmation-only check: CRLF response splitting (HackerOne #2147132).
 - `app/checks_pilot/opencode_crlf_canary_probe.py` — Pilot: CRLF / response-header injection canary probe.
 - `app/checks_pilot/Opencode_crlf_header_injection.py` — Pilot confirmation-only check: CRLF response-header injection.
 - `app/checks_pilot/opencode_crossdomain_wildcard.py` — Pilot: Flash crossdomain.xml wildcard trust.
+- `app/checks_pilot/opencode_cvs_root_file_exposure.py` — Pilot: CVS Root File Anonymous Read.
 - `app/checks_pilot/opencode_debug_log.py` — Pilot confirmation-only check: exposed debug.log file (H1 #775504).
 - `app/checks_pilot/opencode_dir_listing.py` — Pilot confirmation-only check: directory listing exposure (H1 #1948562).
 - `app/checks_pilot/opencode_directory_listing.py` — Pilot: web-root autoindex / directory-listing exposure.
+- `app/checks_pilot/opencode_docker_compose_file_exposure.py` — Pilot: Docker Compose File Anonymous Read.
+- `app/checks_pilot/opencode_docker_config_auth_file_exposure.py` — Pilot: Docker Config Auth File Anonymous Read.
 - `app/checks_pilot/opencode_docker_registry.py` — Pilot confirmation-only check: Docker registry v2 anonymous (H1 #179103).
 - `app/checks_pilot/opencode_dockerfile_exposure.py` — Pilot: Dockerfile served from the web root.
 - `app/checks_pilot/opencode_ds_store.py` — Pilot confirmation-only check: .DS_Store file exposure (H1 #142549).
 - `app/checks_pilot/opencode_ds_store_exposure.py` — Pilot: macOS Finder metadata file exposure (.DS_Store).
 - `app/checks_pilot/opencode_elasticsearch.py` — Pilot confirmation-only check: unauthenticated Elasticsearch API (H1 #2231261).
+- `app/checks_pilot/opencode_email_address_disclosure_scan.py` — Pilot: Email Address Disclosure Scan.
 - `app/checks_pilot/opencode_env_file_exposed.py` — Pilot: exposed .env file anonymous read (confirmation-only).
 - `app/checks_pilot/Opencode_error_disclosure.py` — Pilot confirmation-only check: verbose error information disclosure.
+- `app/checks_pilot/opencode_etcd_v2_keyspace_anonymous_read.py` — Pilot: etcd v2 Keyspace Anonymous Read.
+- `app/checks_pilot/opencode_gemfile_lock_exposure.py` — Pilot: Ruby Gemfile Lock Anonymous Read.
 - `app/checks_pilot/opencode_git_config_exposed.py` — Pilot: exposed .git/config anonymous read (confirmation-only).
 - `app/checks_pilot/opencode_git_exposure.py` — Pilot confirmation-only check: exposed .git configuration (H1 #248693).
+- `app/checks_pilot/opencode_gitea_home_page_reachable.py` — Pilot: Gitea Home Page Reachable.
+- `app/checks_pilot/opencode_google_api_key_pattern_scan.py` — Pilot: Google API Key Pattern Scan.
 - `app/checks_pilot/opencode_grafana.py` — Pilot confirmation-only check: anonymous Grafana dashboards (H1 #764731).
+- `app/checks_pilot/opencode_haproxy_stats_page_anonymous_access.py` — Pilot: HAProxy Stats Page Anonymous Access.
+- `app/checks_pilot/opencode_harbor_registry_api_anonymous.py` — Pilot: Harbor Registry API Anonymous.
 - `app/checks_pilot/Opencode_host_header_auth_bypass.py` — Pilot confirmation-only check: Host-header authentication bypass.
 - `app/checks_pilot/Opencode_host_routing_ssrf.py` — Pilot confirmation-only check: routing-based SSRF via Host header.
 - `app/checks_pilot/opencode_hpp.py` — Pilot confirmation-only check: HTTP parameter pollution (H1 #298265).
 - `app/checks_pilot/opencode_hsts_weak_policy.py` — Pilot: weak HSTS policy (short max-age).
+- `app/checks_pilot/opencode_htaccess_file_exposure.py` — Pilot: Apache .htaccess File Anonymous Read.
+- `app/checks_pilot/opencode_html_comment_sensitive_marker_scan.py` — Pilot: HTML Comment Sensitive Marker Scan.
+- `app/checks_pilot/opencode_htpasswd_file_exposure.py` — Pilot: Apache .htpasswd Hash File Anonymous Read.
 - `app/checks_pilot/opencode_https_redirect_missing.py` — Pilot: HTTP-to-HTTPS redirect missing (forced-https baseline).
+- `app/checks_pilot/opencode_idea_workspace_file_exposure.py` — Pilot: JetBrains IDEA Workspace File Anonymous Read.
 - `app/checks_pilot/opencode_idor_reachability.py` — Pilot: horizontal resource reachability (IDOR access-control probe).
 - `app/checks_pilot/opencode_iis_web_config_exposure.py` — Pilot: IIS web.config file exposure.
+- `app/checks_pilot/opencode_insecure_form_action_scan.py` — Pilot: Insecure HTTP Form Action Scan.
 - `app/checks_pilot/opencode_java_web_inf_exposure.py` — Pilot: Java WEB-INF descriptor exposure (web.xml).
 - `app/checks_pilot/opencode_jenkins_script.py` — Pilot confirmation-only check: Jenkins script console exposure (H1 #1492447).
+- `app/checks_pilot/opencode_jolokia_jmx_http_endpoint_exposure.py` — Pilot: Jolokia JMX HTTP Endpoint Exposure.
 - `app/checks_pilot/opencode_jsonp_endpoint.py` — Pilot: JSONP callback endpoint reflection.
+- `app/checks_pilot/opencode_kibana_app_endpoint_reachable.py` — Pilot: Kibana App Endpoint Reachable.
+- `app/checks_pilot/opencode_kubeconfig_file_exposure.py` — Pilot: Kubernetes Kubeconfig File Anonymous Read.
+- `app/checks_pilot/opencode_mercurial_hgrc_file_exposure.py` — Pilot: Mercurial hgrc File Anonymous Read.
 - `app/checks_pilot/Opencode_method_access_control.py` — Pilot confirmation-only check: method-based access control bypass.
 - `app/checks_pilot/opencode_methods_allow.py` — Pilot confirmation-only check: HTTP methods allow disclosure (H1 #8242).
 - `app/checks_pilot/opencode_mixed_content_inclusion.py` — Pilot: active mixed content on an HTTPS page.
+- `app/checks_pilot/opencode_mongo_express_ui_reachable.py` — Pilot: Mongo Express UI Reachable.
+- `app/checks_pilot/opencode_mysql_mycnf_file_exposure.py` — Pilot: MySQL Client Config File Anonymous Read.
+- `app/checks_pilot/opencode_netrc_file_exposure.py` — Pilot: netrc Credentials File Anonymous Read.
 - `app/checks_pilot/opencode_nginx_alias.py` — Pilot confirmation-only check: nginx alias off-by-slash (H1 #317201).
+- `app/checks_pilot/opencode_nginx_stub_status_anonymous_access.py` — Pilot: nginx stub_status Anonymous Access.
 - `app/checks_pilot/Opencode_nosql.py` — Pilot confirmation-only check: NoSQL injection in a category filter.
+- `app/checks_pilot/opencode_npmrc_file_exposure.py` — Pilot: npm Auth Configuration File Anonymous Read.
 - `app/checks_pilot/opencode_oauth_state.py` — Pilot confirmation-only check: OAuth authorization missing state (H1 #2688).
 - `app/checks_pilot/opencode_original_url_bypass.py` — Pilot confirmation-only check: X-Original-Url / X-Rewrite-Url ACL bypass (H1 #737323).
 - `app/checks_pilot/opencode_package_manifest_exposure.py` — Pilot: Node package manifest exposure (package.json).
+- `app/checks_pilot/opencode_password_autocomplete_attribute_scan.py` — Pilot: Password Field Autocomplete Attribute Scan.
+- `app/checks_pilot/opencode_php_fpm_status_page_anonymous_access.py` — Pilot: PHP-FPM Status Page Anonymous Access.
 - `app/checks_pilot/opencode_phpinfo.py` — Pilot confirmation-only check: phpinfo page exposure (H1 #907701).
 - `app/checks_pilot/opencode_phpinfo_exposure.py` — Pilot: phpinfo() page exposure.
+- `app/checks_pilot/opencode_phpmyadmin_login_reachable.py` — Pilot: phpMyAdmin Login Page Reachable.
+- `app/checks_pilot/opencode_plesk_login_reachable.py` — Pilot: Plesk Login Page Reachable.
+- `app/checks_pilot/opencode_pma_config_file_exposure.py` — Pilot: phpMyAdmin Config File Anonymous Read.
 - `app/checks_pilot/opencode_pprof.py` — Pilot confirmation-only check: Golang pprof debug endpoint (H1 #1385906).
+- `app/checks_pilot/opencode_private_ip_disclosure_scan.py` — Pilot: Private IP Address Disclosure Scan.
 - `app/checks_pilot/opencode_prometheus.py` — Pilot confirmation-only check: Prometheus metrics exposure (H1 #1200583).
 - `app/checks_pilot/opencode_prometheus_metrics_exposure.py` — Pilot: Prometheus metrics endpoint exposure.
 - `app/checks_pilot/opencode_rabbitmq.py` — Pilot confirmation-only check: RabbitMQ management API (H1 #753602).
-- `app/checks_pilot/opencode_registry.py` — Opencode pilot registry: 30 confirmation-only checks (not CHECK_FUNCS).
+- `app/checks_pilot/opencode_registry.py` — Opencode pilot registry: 80 confirmation-only checks (not CHECK_FUNCS).
+- `app/checks_pilot/opencode_reverse_tabnabbing_link_scan.py` — Pilot: Reverse Tabnabbing Link Analysis.
 - `app/checks_pilot/opencode_rfd.py` — Pilot confirmation-only check: reflected file download readiness (H1 #158505).
 - `app/checks_pilot/opencode_robots_txt_disallow.py` — Pilot: robots.txt sensitive Disallow entry disclosure.
 - `app/checks_pilot/opencode_s3_listing.py` — Pilot confirmation-only check: S3 bucket public listing (H1 #778931).
@@ -104,11 +214,14 @@
 - `app/checks_pilot/opencode_server_banner_disclosure.py` — Pilot: server version banner disclosure.
 - `app/checks_pilot/opencode_server_status_exposure.py` — Pilot: Apache mod_status server-status page exposure.
 - `app/checks_pilot/opencode_solr_admin.py` — Pilot confirmation-only check: Apache Solr admin panel (H1 #822002).
+- `app/checks_pilot/opencode_sonarqube_login_page_reachable.py` — Pilot: SonarQube Login Page Reachable.
 - `app/checks_pilot/opencode_source_map_exposure.py` — Pilot: JavaScript source-map file exposure.
 - `app/checks_pilot/opencode_sri_missing.py` — Pilot: Subresource Integrity (SRI) missing on external assets.
+- `app/checks_pilot/opencode_svn_entries_file_exposure.py` — Pilot: Subversion Entries File Anonymous Read.
 - `app/checks_pilot/opencode_svn_wc_db_exposure.py` — Pilot: Subversion working-copy database exposure (.svn/wc.db).
 - `app/checks_pilot/opencode_swagger.py` — Pilot confirmation-only check: Swagger UI exposure (H1 #1736466).
 - `app/checks_pilot/opencode_takeover.py` — Pilot confirmation-only check: subdomain takeover via dangling DNS (H1 #665398).
+- `app/checks_pilot/opencode_terraform_state_file_exposure.py` — Pilot: Terraform State File Anonymous Read.
 - `app/checks_pilot/opencode_tomcat_manager.py` — Pilot confirmation-only check: Tomcat Manager exposure (H1 #1364022).
 - `app/checks_pilot/opencode_unauth_protected.py` — Pilot confirmation-only check: unauthenticated protected endpoint reachability (H1 #992618).
 - `app/checks_pilot/Opencode_url_access_control.py` — Pilot confirmation-only check: URL-based access control bypass.
@@ -116,8 +229,14 @@
 - `app/checks_pilot/Opencode_username_enum.py` — Pilot confirmation-only check: username enumeration via different responses.
 - `app/checks_pilot/opencode_username_enumeration.py` — Pilot: login username enumeration via error-message differential.
 - `app/checks_pilot/opencode_verbose_error_disclosure.py` — Pilot: verbose error / stack-trace disclosure marker scan.
+- `app/checks_pilot/opencode_vscode_sftp_file_exposure.py` — Pilot: VS Code SFTP Config File Anonymous Read.
 - `app/checks_pilot/Opencode_web_cache_deception.py` — Pilot confirmation-only check: web cache deception via static extension.
+- `app/checks_pilot/opencode_weblogic_admin_console_reachable.py` — Pilot: WebLogic Admin Console Reachable.
+- `app/checks_pilot/opencode_wordpress_readme_version_disclosure.py` — Pilot: WordPress Readme Version Disclosure.
+- `app/checks_pilot/opencode_wordpress_rest_users_exposure.py` — Pilot: WordPress REST API users endpoint anonymous listing.
+- `app/checks_pilot/opencode_wp_config_source_served_check.py` — Pilot: WordPress wp-config Source Served Check.
 - `app/checks_pilot/opencode_xff_bypass.py` — Pilot confirmation-only check: X-Forwarded-For internal access bypass (H1 #1011767).
+- `app/checks_pilot/opencode_xmlrpc_endpoint_enabled.py` — Pilot: WordPress XML-RPC endpoint enabled (system.listMethods probe).
 - `app/checks_pilot/opencode_xpath_injection.py` — Pilot: XPath injection error-based differential probe.
 - `app/checks_pilot_batch2/__init__.py` — Pilot batch 2 checks (isolated from app.checks_pilot).
 - `app/checks_pilot_batch2/Opencode2_2fa_simple_bypass.py` — Pilot confirmation-only check: first-factor session reaches account page.
@@ -134,6 +253,7 @@
 - `app/checks_pilot_batch3/__init__.py` — Pilot batch 3 checks (isolated from earlier batches).
 - `app/checks_pilot_batch3/Opencode3_cors_credentials.py` — Pilot confirmation-only check: CORS origin reflection with credentials.
 - `app/checks_pilot_batch3/Opencode3_graphql_introspection.py` — Pilot confirmation-only check: GraphQL introspection enabled.
+- `app/checks_pilot_batch3/Opencode3_idor_anonymous_read.py` — Pilot check: an object that answers without any session at all.
 - `app/checks_pilot_batch3/Opencode3_jwt_none_alg.py` — Pilot confirmation-only check: unsigned JWT acceptance.
 - `app/checks_pilot_batch3/Opencode3_ldap_error_differential.py` — Pilot confirmation-only check: LDAP filter error differential.
 - `app/checks_pilot_batch3/Opencode3_oauth_redirect_uri.py` — Pilot confirmation-only check: weak OAuth redirect_uri validation.
@@ -142,6 +262,7 @@
 - `app/checks_pilot_batch3/opencode3_registry.py` — Pilot batch 3 check registry (not wired into app.checks.CHECK_FUNCS).
 - `app/checks_pilot_batch3/Opencode3_sqli_boolean_differential.py` — Pilot confirmation-only check: boolean SQL-injection differential.
 - `app/checks_pilot_batch3/Opencode3_ssti_arithmetic.py` — Pilot confirmation-only check: server-side template arithmetic.
+- `app/checks_pilot_batch3/Opencode3_xxe_file_read.py` — Pilot check: XML external entity file read, proved by differential.
 - `app/checks_pilot_batch3/Opencode3_xxe_internal_entity.py` — Pilot confirmation-only check: internal XML entity expansion.
 - `app/checks_pilot_batch4/__init__.py` — Pilot batch 4 checks (isolated add-only batch).
 - `app/checks_pilot_batch4/_engine.py` — Shared confirmation-only engine for pilot batch 4 specs.
@@ -212,10 +333,11 @@
 - `app/collectors/cdn_bypass.py` — cdn_bypass: guess the real origin IP behind a CDN-fronted host.
 - `app/collectors/cdn_detect.py` — cdn_detect: identify CDN-fronting from headers + rDNS + public IP lists.
 - `app/collectors/cloud_storage_recon.py` — cloud_storage_recon: probe predictable bucket URLs for target-derived names.
-- `app/collectors/crawler.py` — Parallel hakrawler + katana discovery, bounded Python fallback, one merged endpoint stream.
+- `app/collectors/crawler.py` — Parallel hakrawler + katana discovery, bounded Python crawl, one merged endpoint stream.
 - `app/collectors/dns_enum.py` — dns_enum: dnsx first, stdlib socket fallback. Passive — no scope check needed.
 - `app/collectors/dns_recon.py` — dns_recon: DNS depth beyond A records (separate file from dns_enum ON PURPOSE).
 - `app/collectors/favicon_cms.py` — favicon_cms: favicon hashing + CMS signatures (active -> scope-checked).
+- `app/collectors/gateway.py` — Metered loopback gateway: the only transport an external crawler may use.
 - `app/collectors/github_actions_audit.py` — github_actions_audit: GitHub Actions attack-surface audit (gato-equivalent).
 - `app/collectors/github_recon.py` — github_recon: GitHub-surface recon for the target (API search + gitleaks).
 - `app/collectors/graphql_detect.py` — graphql_detect: probe common paths, confirm via introspection query.
@@ -241,6 +363,12 @@
 - `app/desync.py` — Isolated framing-differential detection; timing alone never confirms.
 - `app/detection_probes.py` — Bounded, authenticated web probes; no browser execution or exploit chains.
 - `app/diff.py` — Scan diffing (Phase 9): NEW / CHANGED / GONE between two scans.
+- `app/disambiguation/__init__.py` — Probabilistic disambiguation layer (corpus-driven tie-breaking).
+- `app/disambiguation/embed.py` — Embedding providers for the disambiguation layer.
+- `app/disambiguation/lexical_v3.py` — lexical-v3: the same deterministic fallback, with TF-IDF instead of flat tf.
+- `app/disambiguation/parse.py` — Write-up parsing: raw document in, separated sections out.
+- `app/disambiguation/rerank.py` — Probabilistic disambiguation between near-tied playbook candidates.
+- `app/disambiguation/schema.py` — Corpus schema for the probabilistic disambiguation layer.
 - `app/encoder.py` — Encoder/decoder toolbox: manual payload work plus decode layers reused by scans.
 - `app/endpoint_capture.py` — Registration-layer response capture: one dual-mode observation per endpoint.
 - `app/evidence.py` — Offline per-scan evidence bundles with coverage, provenance and integrity verification.
@@ -264,9 +392,11 @@
 - `app/llm_verdict.py` — Optional Anthropic second opinion for the matcher's documentation gray zone.
 - `app/mcp_server.py` — MCP server (Phase 8): exposes every tools.py function as an MCP tool.
 - `app/models.py` — Pydantic schemas + the Project handle. Every schema goes through Pydantic.
+- `app/mutation.py` — The one gate every state-changing request has to pass.
 - `app/normalize.py` — Conservative endpoint identities; preserve path case, query and trailing slash.
 - `app/notify.py` — Notifications webhook (Phase 9): optional POST on key events, never blocking.
 - `app/oast.py` — Opt-in interactsh control client and project-local, redacted correlation.
+- `app/param_map.py` — Which query parameters does an endpoint actually read? (GET only)
 - `app/playbook_engine.py` — Playbook engine (Phase 2): fixed-schema YAML, hot-reload loader, keyword matcher.
 - `app/policy_suite.py` — Independent policy checks on operator-owned disposable canary fixtures.
 - `app/prioritization.py` — Explainable local SSVC decisions and bounded graph hypotheses; never executes.
@@ -318,29 +448,48 @@
 - `tests/test_auth_crawl_har.py` — Phase 17 decision 8 — authenticated crawling + role-diff + passive HAR import.
 - `tests/test_authz.py` — Real loopback authorization matrix, denial controls and pre-send refusals.
 - `tests/test_body_format_guard.py` — Response content-type / header guards for body-format evidence (2026-10-27).
+- `tests/test_bridge_queue.py` — The suggestion queue must describe probes, not pages.
+- `tests/test_browser_layer.py` — Config, guard, instrumentation and the confirmation rule.
+- `tests/test_browser_live.py` — Live instrumented observations against the local sink fixtures.
 - `tests/test_budget.py` — Real cross-process admission and deterministic cooldown state-machine tests.
+- `tests/test_budget_recovery.py` — A damaged request-budget store must not block every request forever.
 - `tests/test_cache_poisoning_probe.py` — cache-poisoning-probe: critical live cache-key probe (operator directive 2026-10-20).
+- `tests/test_capture_contradiction.py` — The capture may contradict a draft's own confirmation rule.
 - `tests/test_capture_hints.py` — Unit tests for app/capture_hints.py.
 - `tests/test_chains.py` — Unit tests for app/chains.py — the dependency contract, not the YAML.
 - `tests/test_chains_no_double_use.py` — D-C: one finding must not satisfy two steps of the same chain.
 - `tests/test_checks_evidence.py` — A-7/A-8 honest-evidence tests: full tool-log artifacts + structured fields.
+- `tests/test_cookie_evidence.py` — Phase 2 / REQUEST-002: cookie attribute evidence, and its measured FP class.
 - `tests/test_crawl_modes.py` — Dual-mode observation (operator rule 2026-10-24): anon + session, both.
+- `tests/test_crawler_gateway.py` — The metered gateway is the transport half of crawler admission.
+- `tests/test_csrf_token_suppression.py` — A draft that says "no anti-CSRF token" must not fire when one is visible.
 - `tests/test_curriculum_index.py` — Curriculum census/card regression tests (A1).
 - `tests/test_desync.py` — Bounded framing checks: inert controls, admission, isolation and honest coverage.
 - `tests/test_detection_probes.py` — Regression controls for the live-lab detection gaps; no external network.
+- `tests/test_disambiguation.py` — Tests for the probabilistic disambiguation layer.
 - `tests/test_doc_copy_guard.py` — Documentation-copy guard: the artifact vs a quotation of it (2026-10-28).
 - `tests/test_encoder.py` — Encoder toolbox tests: codec round-trips, scan reuse, web UI and CLI.
+- `tests/test_encoding_oracle.py` — `encoding-oracle-probe` could not be suggested on ANY target.
 - `tests/test_endpoint_capture.py` — Registration-layer capture: once per endpoint, dual mode, priority backfill.
 - `tests/test_endpoint_inputs.py` — Passive form/parameter extraction, inventory, matcher evidence, gated test.
 - `tests/test_evidence.py` — Evidence acceptance: secrets before disk, immutable hashes, retention and failure modes.
 - `tests/test_framework_training.py` — Framework-training ingestion rollout.
+- `tests/test_header_route_override.py` — header-route-override: class probe for X-Original-URL-style trust.
+- `tests/test_heading_scope.py` — Heading masking under /docs/ must not swallow a real console.
+- `tests/test_host_title_gate.py` — “Live host” + HTTP 200 is not a vulnerability signal.
+- `tests/test_idor_anonymous_read.py` — An object served with no session is a finding; a login page is not.
 - `tests/test_ingestion_batch_second_confirm.py` — Batch lane consent rule: AUTHN/SESS drafts must demand a second confirmation.
 - `tests/test_integration.py` — Local HTTP, persistence, evidence and lifecycle regression tests; no remote traffic.
+- `tests/test_js_sink_inventory.py` — Client-side sinks are inventory, not match evidence.
 - `tests/test_lab_training_ground_truth.py` — Decision 17.11 acceptance tests: the training-lab ground-truth stage.
 - `tests/test_lfi_probe.py` — A-18: fuzz-hit class bridge + bounded lfi/path-traversal reflect probe.
+- `tests/test_llm_isolation.py` — A reviewer-restored format is evidence for its finding, not for the corpus.
 - `tests/test_llm_verdict.py` — The optional Anthropic gray-zone reviewer (app/llm_verdict.py).
+- `tests/test_location_evidence.py` — `hdr:location` is stable evidence, not an admission signal (2026-10-28).
 - `tests/test_matcher_evidence.py` — Evidence-scoring matcher tests (2026-10-22 redesign).
+- `tests/test_mutation_gate.py` — The mutation gate: deny by default, never approve itself, always audit.
 - `tests/test_oast.py` — OAST protocol interoperability fixture, consent, privacy and correlation.
+- `tests/test_param_map.py` — The parameter map must separate "not read" from "read but silent".
 - `tests/test_phase14.py` — Phase 14 detection-depth tests: one class per sub-section, offline fixtures only.
 - `tests/test_phase16.py` — Phase 16 skill-system tests (16.1: schema v2 + filters + dual-dir loader).
 - `tests/test_phase17.py` — Phase 17 regressions: real loopback evidence plus explicit negative controls.
@@ -364,15 +513,65 @@
 - `tests/test_pilot_Opencode2_info_debug_page.py` — Pilot batch 2 unit tests: debug page disclosure (mocked HTTP only).
 - `tests/test_pilot_Opencode2_info_git_history.py` — Pilot batch 2 unit tests: Git history disclosure (mocked HTTP only).
 - `tests/test_pilot_Opencode2_websocket_cswsh.py` — Pilot batch 2 unit tests: CSWSH handshake (mocked HTTP only).
+- `tests/test_pilot_opencode3_adminer_panel.py` — Mocked tests for the opencode3 adminer_panel pilot (H1 #156511).
+- `tests/test_pilot_opencode3_aem_crxde.py` — Mocked tests for the opencode3 aem_crxde pilot (H1 #1095830).
+- `tests/test_pilot_opencode3_bash_history_file.py` — Mocked tests for the opencode3 bash_history_file pilot (H1 #801437).
+- `tests/test_pilot_opencode3_celery_flower.py` — Mocked tests for the opencode3 celery_flower pilot (H1 #2264960).
+- `tests/test_pilot_opencode3_coldfusion_admin.py` — Mocked tests for the opencode3 coldfusion_admin pilot (H1 #223948).
+- `tests/test_pilot_opencode3_composer_lock.py` — Mocked tests for the opencode3 composer_lock pilot (H1 #294568).
 - `tests/test_pilot_Opencode3_cors_credentials.py` — Pilot batch 3 unit tests: CORS credentials (mocked HTTP only).
+- `tests/test_pilot_opencode3_cortex_api.py` — Mocked tests for the opencode3 cortex_api pilot (H1 #1258871).
+- `tests/test_pilot_opencode3_couchdb_unauth.py` — Mocked tests for the opencode3 couchdb_unauth pilot (H1 #159536).
+- `tests/test_pilot_opencode3_debug_credentials.py` — Mocked tests for the opencode3 debug_credentials pilot (H1 #3019290).
+- `tests/test_pilot_opencode3_django_debug.py` — Mocked tests for the opencode3 django_debug pilot (H1 #2965143).
+- `tests/test_pilot_opencode3_dockerignore.py` — Mocked tests for the opencode3 dockerignore pilot (H1 #2888001).
+- `tests/test_pilot_opencode3_dropwizard_admin.py` — Mocked tests for the opencode3 dropwizard_admin pilot (H1 #651355).
+- `tests/test_pilot_opencode3_elmah_axd.py` — Mocked tests for the opencode3 elmah_axd pilot (H1 #1139340).
+- `tests/test_pilot_opencode3_f5_bigip_cookie.py` — Mocked tests for the opencode3 f5_bigip_cookie pilot (H1 #330716).
+- `tests/test_pilot_opencode3_firebase_rt_db.py` — Mocked tests for the opencode3 firebase_rt_db pilot (H1 #736283).
+- `tests/test_pilot_opencode3_flink_dashboard.py` — Mocked tests for the opencode3 flink_dashboard pilot (H1 #1262907).
+- `tests/test_pilot_opencode3_frontpage_vti.py` — Mocked tests for the opencode3 frontpage_vti pilot (H1 #761617).
+- `tests/test_pilot_opencode3_golang_expvar.py` — Mocked tests for the opencode3 golang_expvar pilot (H1 #1650035).
 - `tests/test_pilot_Opencode3_graphql_introspection.py` — Pilot batch 3 unit tests: GraphQL introspection (mocked HTTP only).
+- `tests/test_pilot_opencode3_groovy_console.py` — Mocked tests for the opencode3 groovy_console pilot (H1 #672243).
+- `tests/test_pilot_opencode3_haproxy_stats.py` — Mocked tests for the opencode3 haproxy_stats pilot (H1 #1884372).
+- `tests/test_pilot_opencode3_htaccess.py` — Mocked tests for the opencode3 htaccess pilot (H1 #1241849).
+- `tests/test_pilot_opencode3_iis_service_cnf.py` — Mocked tests for the opencode3 iis_service_cnf pilot (H1 #767066).
+- `tests/test_pilot_opencode3_influxdb_debug.py` — Mocked tests for the opencode3 influxdb_debug pilot (H1 #1643962).
 - `tests/test_pilot_Opencode3_jwt_none_alg.py` — Pilot batch 3 unit tests: JWT alg none (mocked HTTP only).
+- `tests/test_pilot_opencode3_keybase_txt.py` — Mocked tests for the opencode3 keybase_txt pilot (H1 #1027949).
+- `tests/test_pilot_opencode3_kiwi_tcms.py` — Mocked tests for the opencode3 kiwi_tcms pilot (H1 #968402).
+- `tests/test_pilot_opencode3_kubernetes_api.py` — Mocked tests for the opencode3 kubernetes_api pilot (H1 #455645).
+- `tests/test_pilot_opencode3_laravel_ignition.py` — Mocked tests for the opencode3 laravel_ignition pilot (H1 #2765259).
 - `tests/test_pilot_Opencode3_ldap_error_differential.py` — Pilot batch 3 unit tests: LDAP error differential (mocked HTTP only).
+- `tests/test_pilot_opencode3_maildev_webui.py` — Mocked tests for the opencode3 maildev_webui pilot (H1 #1067547).
+- `tests/test_pilot_opencode3_mailmap_file.py` — Mocked tests for the opencode3 mailmap_file pilot (H1 #2853023).
 - `tests/test_pilot_Opencode3_oauth_redirect_uri.py` — Pilot batch 3 unit tests: OAuth redirect_uri (mocked HTTP only).
 - `tests/test_pilot_Opencode3_open_redirect.py` — Pilot batch 3 unit tests: open redirect (mocked HTTP only).
+- `tests/test_pilot_opencode3_phppgadmin_panel.py` — Mocked tests for the opencode3 phppgadmin_panel pilot (H1 #463177).
+- `tests/test_pilot_opencode3_phpunit_config.py` — Mocked tests for the opencode3 phpunit_config pilot (H1 #543775).
+- `tests/test_pilot_opencode3_presto_coordinator.py` — Mocked tests for the opencode3 presto_coordinator pilot (H1 #266766).
 - `tests/test_pilot_Opencode3_reflected_xss_marker.py` — Pilot batch 3 unit tests: reflected HTML marker (mocked HTTP only).
+- `tests/test_pilot_opencode3_s3cmd_attrs.py` — Mocked tests for the opencode3 s3cmd_attrs pilot (H1 #262649).
+- `tests/test_pilot_opencode3_sentry_instance.py` — Mocked tests for the opencode3 sentry_instance pilot (H1 #697512).
+- `tests/test_pilot_opencode3_sharepoint_web_services.py` — Mocked tests for the opencode3 sharepoint_web_services pilot (H1 #300539).
+- `tests/test_pilot_opencode3_sidekiq_dashboard.py` — Mocked tests for the opencode3 sidekiq_dashboard pilot (H1 #1405673).
+- `tests/test_pilot_opencode3_slinky_admin_panel.py` — Mocked tests for the opencode3 slinky_admin_panel pilot (H1 #808762).
+- `tests/test_pilot_opencode3_sonarqube_open.py` — Mocked tests for the opencode3 sonarqube_open pilot (H1 #947946).
+- `tests/test_pilot_opencode3_splunk_open.py` — Mocked tests for the opencode3 splunk_open pilot (H1 #1860905).
+- `tests/test_pilot_opencode3_spring_actuator.py` — Mocked tests for the opencode3 spring_actuator pilot (H1 #1019367).
+- `tests/test_pilot_opencode3_spring_boot_admin.py` — Mocked tests for the opencode3 spring_boot_admin pilot (H1 #1417635).
 - `tests/test_pilot_Opencode3_sqli_boolean_differential.py` — Pilot batch 3 unit tests: boolean SQLi differential (mocked HTTP only).
 - `tests/test_pilot_Opencode3_ssti_arithmetic.py` — Pilot batch 3 unit tests: SSTI arithmetic (mocked HTTP only).
+- `tests/test_pilot_opencode3_tinypilot_kvm.py` — Mocked tests for the opencode3 tinypilot_kvm pilot (H1 #2633988).
+- `tests/test_pilot_opencode3_tomcat_examples.py` — Mocked tests for the opencode3 tomcat_examples pilot (H1 #1560149).
+- `tests/test_pilot_opencode3_trace_axd.py` — Mocked tests for the opencode3 trace_axd pilot (H1 #519418).
+- `tests/test_pilot_opencode3_unauth_health.py` — Mocked tests for the opencode3 unauth_health pilot (H1 #3249406).
+- `tests/test_pilot_opencode3_vault_unauth.py` — Mocked tests for the opencode3 vault_unauth pilot (H1 #519044).
+- `tests/test_pilot_opencode3_vscode_launch.py` — Mocked tests for the opencode3 vscode_launch pilot (H1 #2997774).
+- `tests/test_pilot_opencode3_webcenter_tools.py` — Mocked tests for the opencode3 webcenter_tools pilot (H1 #164581).
+- `tests/test_pilot_opencode3_wp_rest_users.py` — Mocked tests for the opencode3 wp_rest_users pilot (H1 #1735586).
+- `tests/test_pilot_opencode3_xmlrpc_methods.py` — Mocked tests for the opencode3 xmlrpc_methods pilot (H1 #773888).
 - `tests/test_pilot_Opencode3_xxe_internal_entity.py` — Pilot batch 3 unit tests: internal XXE entity (mocked HTTP only).
 - `tests/test_pilot_Opencode4_admin_case_bypass.py` — Pilot batch 4 unit tests: Admin case-variation bypass (mocked HTTP only).
 - `tests/test_pilot_Opencode4_admin_dot_segment_bypass.py` — Pilot batch 4 unit tests: Admin dot-segment bypass (mocked HTTP only).
@@ -425,52 +624,93 @@
 - `tests/test_pilot_Opencode4_x_powered_by_disclosure.py` — Pilot batch 4 unit tests: X-Powered-By disclosure (mocked HTTP only).
 - `tests/test_pilot_Opencode4_x_rewrite_url_bypass.py` — Pilot batch 4 unit tests: Admin X-Rewrite-URL bypass (mocked HTTP only).
 - `tests/test_pilot_opencode_actuator.py` — Mocked tests for the opencode Spring-actuator pilot (H1 #1662474).
+- `tests/test_pilot_opencode_adminer_login_page_reachable.py` — Pilot acceptance: Adminer Login Page Reachable.
+- `tests/test_pilot_opencode_alertmanager_api_endpoint_exposure.py` — Pilot acceptance: Alertmanager API Endpoint Exposure.
 - `tests/test_pilot_opencode_apache_server_info_exposure.py` — Pilot acceptance: Apache mod_info page exposure.
+- `tests/test_pilot_opencode_appsettings_json_file_exposure.py` — Pilot acceptance: ASP.NET Appsettings JSON Anonymous Read.
 - `tests/test_pilot_opencode_auth_response_cacheable.py` — Pilot acceptance: authenticated response without anti-caching headers.
+- `tests/test_pilot_opencode_aws_access_key_pattern_scan.py` — Pilot acceptance: AWS Access Key Pattern Scan.
+- `tests/test_pilot_opencode_aws_credentials_file_exposure.py` — Pilot acceptance: AWS Shared Credentials File Anonymous Read.
 - `tests/test_pilot_opencode_cache_deception.py` — Mocked tests for the opencode web-cache-deception pilot (H1 #1271944).
 - `tests/test_pilot_Opencode_clickjacking.py` — Pilot unit tests: clickjacking frame protection (mocked HTTP only).
+- `tests/test_pilot_opencode_clientaccesspolicy_file_exposure.py` — Pilot acceptance: Silverlight clientaccesspolicy File Exposure.
+- `tests/test_pilot_opencode_coldfusion_administrator_reachable.py` — Pilot acceptance: ColdFusion Administrator Reachable.
+- `tests/test_pilot_opencode_composer_manifest_exposure.py` — Pilot acceptance: PHP Composer Manifest Anonymous Read.
+- `tests/test_pilot_opencode_consul_web_ui_reachable.py` — Pilot acceptance: Consul Web UI Reachable.
 - `tests/test_pilot_opencode_cookie_flags_missing.py` — Pilot acceptance: session cookie attribute hygiene.
+- `tests/test_pilot_opencode_couchdb_all_dbs_exposure.py` — Pilot acceptance: CouchDB _all_dbs anonymous database-name listing.
 - `tests/test_pilot_opencode_crlf.py` — Mocked tests for the opencode CRLF pilot check (H1 #2147132).
 - `tests/test_pilot_opencode_crlf_canary_probe.py` — Pilot acceptance: CRLF response-header injection canary probe.
 - `tests/test_pilot_Opencode_crlf_header_injection.py` — Pilot unit tests: CRLF response-header injection (mocked HTTP only).
 - `tests/test_pilot_opencode_crossdomain_wildcard.py` — Pilot acceptance: crossdomain.xml wildcard trust.
+- `tests/test_pilot_opencode_cvs_root_file_exposure.py` — Pilot acceptance: CVS Root File Anonymous Read.
 - `tests/test_pilot_opencode_debug_log.py` — Mocked tests for the opencode debug.log pilot (H1 #775504).
 - `tests/test_pilot_opencode_dir_listing.py` — Mocked tests for the opencode directory-listing pilot (H1 #1948562).
 - `tests/test_pilot_opencode_directory_listing.py` — Pilot acceptance: web-root autoindex / directory-listing exposure.
+- `tests/test_pilot_opencode_docker_compose_file_exposure.py` — Pilot acceptance: Docker Compose File Anonymous Read.
+- `tests/test_pilot_opencode_docker_config_auth_file_exposure.py` — Pilot acceptance: Docker Config Auth File Anonymous Read.
 - `tests/test_pilot_opencode_docker_registry.py` — Mocked tests for the opencode Docker-registry pilot (H1 #179103).
 - `tests/test_pilot_opencode_dockerfile_exposure.py` — Pilot acceptance: Dockerfile served from the web root.
 - `tests/test_pilot_opencode_ds_store.py` — Mocked tests for the opencode .DS_Store pilot (H1 #142549).
 - `tests/test_pilot_opencode_ds_store_exposure.py` — Pilot acceptance: .DS_Store exposure.
 - `tests/test_pilot_opencode_elasticsearch.py` — Mocked tests for the opencode Elasticsearch pilot (H1 #2231261).
+- `tests/test_pilot_opencode_email_address_disclosure_scan.py` — Pilot acceptance: Email Address Disclosure Scan.
 - `tests/test_pilot_opencode_env_file_exposed.py` — Pilot acceptance: exposed .env file anonymous read.
 - `tests/test_pilot_Opencode_error_disclosure.py` — Pilot unit tests: verbose error disclosure (mocked HTTP only).
+- `tests/test_pilot_opencode_etcd_v2_keyspace_anonymous_read.py` — Pilot acceptance: etcd v2 Keyspace Anonymous Read.
+- `tests/test_pilot_opencode_gemfile_lock_exposure.py` — Pilot acceptance: Ruby Gemfile Lock Anonymous Read.
 - `tests/test_pilot_opencode_git_config_exposed.py` — Pilot acceptance: exposed .git/config anonymous read.
 - `tests/test_pilot_opencode_git_exposure.py` — Mocked tests for the opencode git-config pilot (H1 #248693).
+- `tests/test_pilot_opencode_gitea_home_page_reachable.py` — Pilot acceptance: Gitea Home Page Reachable.
+- `tests/test_pilot_opencode_google_api_key_pattern_scan.py` — Pilot acceptance: Google API Key Pattern Scan.
 - `tests/test_pilot_opencode_grafana.py` — Mocked tests for the opencode Grafana pilot (H1 #764731).
+- `tests/test_pilot_opencode_haproxy_stats_page_anonymous_access.py` — Pilot acceptance: HAProxy Stats Page Anonymous Access.
+- `tests/test_pilot_opencode_harbor_registry_api_anonymous.py` — Pilot acceptance: Harbor Registry API Anonymous.
 - `tests/test_pilot_Opencode_host_header_auth_bypass.py` — Pilot unit tests: Host-header auth bypass (mocked HTTP only).
 - `tests/test_pilot_Opencode_host_routing_ssrf.py` — Pilot unit tests: Host-header routing SSRF (mocked HTTP only).
 - `tests/test_pilot_opencode_hpp.py` — Mocked tests for the opencode parameter-pollution pilot (H1 #298265).
 - `tests/test_pilot_opencode_hsts_weak_policy.py` — Pilot acceptance: weak HSTS policy (short max-age).
+- `tests/test_pilot_opencode_htaccess_file_exposure.py` — Pilot acceptance: Apache .htaccess File Anonymous Read.
+- `tests/test_pilot_opencode_html_comment_sensitive_marker_scan.py` — Pilot acceptance: HTML Comment Sensitive Marker Scan.
+- `tests/test_pilot_opencode_htpasswd_file_exposure.py` — Pilot acceptance: Apache .htpasswd Hash File Anonymous Read.
 - `tests/test_pilot_opencode_https_redirect_missing.py` — Pilot acceptance: HTTP-to-HTTPS redirect missing.
+- `tests/test_pilot_opencode_idea_workspace_file_exposure.py` — Pilot acceptance: JetBrains IDEA Workspace File Anonymous Read.
 - `tests/test_pilot_opencode_idor_reachability.py` — Pilot acceptance: horizontal resource reachability (IDOR probe).
 - `tests/test_pilot_opencode_iis_web_config_exposure.py` — Pilot acceptance: IIS web.config exposure.
+- `tests/test_pilot_opencode_insecure_form_action_scan.py` — Pilot acceptance: Insecure HTTP Form Action Scan.
 - `tests/test_pilot_opencode_java_web_inf_exposure.py` — Pilot acceptance: WEB-INF/web.xml exposure.
 - `tests/test_pilot_opencode_jenkins_script.py` — Mocked tests for the opencode Jenkins-script pilot (H1 #1492447).
+- `tests/test_pilot_opencode_jolokia_jmx_http_endpoint_exposure.py` — Pilot acceptance: Jolokia JMX HTTP Endpoint Exposure.
 - `tests/test_pilot_opencode_jsonp_endpoint.py` — Pilot acceptance: JSONP callback endpoint reflection.
+- `tests/test_pilot_opencode_kibana_app_endpoint_reachable.py` — Pilot acceptance: Kibana App Endpoint Reachable.
+- `tests/test_pilot_opencode_kubeconfig_file_exposure.py` — Pilot acceptance: Kubernetes Kubeconfig File Anonymous Read.
+- `tests/test_pilot_opencode_mercurial_hgrc_file_exposure.py` — Pilot acceptance: Mercurial hgrc File Anonymous Read.
 - `tests/test_pilot_Opencode_method_access_control.py` — Pilot unit tests: method-based access control bypass (mocked HTTP only).
 - `tests/test_pilot_opencode_methods_allow.py` — Mocked tests for the opencode methods-allow pilot (H1 #8242).
 - `tests/test_pilot_opencode_mixed_content_inclusion.py` — Pilot acceptance: active mixed content on an HTTPS page.
+- `tests/test_pilot_opencode_mongo_express_ui_reachable.py` — Pilot acceptance: Mongo Express UI Reachable.
+- `tests/test_pilot_opencode_mysql_mycnf_file_exposure.py` — Pilot acceptance: MySQL Client Config File Anonymous Read.
+- `tests/test_pilot_opencode_netrc_file_exposure.py` — Pilot acceptance: netrc Credentials File Anonymous Read.
 - `tests/test_pilot_opencode_nginx_alias.py` — Mocked tests for the opencode nginx-alias pilot (H1 #317201).
+- `tests/test_pilot_opencode_nginx_stub_status_anonymous_access.py` — Pilot acceptance: nginx stub_status Anonymous Access.
 - `tests/test_pilot_Opencode_nosql.py` — Pilot unit tests: NoSQL injection detection (mocked HTTP only).
+- `tests/test_pilot_opencode_npmrc_file_exposure.py` — Pilot acceptance: npm Auth Configuration File Anonymous Read.
 - `tests/test_pilot_opencode_oauth_state.py` — Mocked tests for the opencode oauth-state pilot (H1 #2688).
 - `tests/test_pilot_opencode_original_url_bypass.py` — Mocked tests for the opencode original-url ACL bypass pilot (H1 #737323).
 - `tests/test_pilot_opencode_package_manifest_exposure.py` — Pilot acceptance: package.json manifest exposure.
+- `tests/test_pilot_opencode_password_autocomplete_attribute_scan.py` — Pilot acceptance: Password Field Autocomplete Attribute Scan.
+- `tests/test_pilot_opencode_php_fpm_status_page_anonymous_access.py` — Pilot acceptance: PHP-FPM Status Page Anonymous Access.
 - `tests/test_pilot_opencode_phpinfo.py` — Mocked tests for the opencode phpinfo pilot (H1 #907701).
 - `tests/test_pilot_opencode_phpinfo_exposure.py` — Pilot acceptance: phpinfo() page exposure.
+- `tests/test_pilot_opencode_phpmyadmin_login_reachable.py` — Pilot acceptance: phpMyAdmin Login Page Reachable.
+- `tests/test_pilot_opencode_plesk_login_reachable.py` — Pilot acceptance: Plesk Login Page Reachable.
+- `tests/test_pilot_opencode_pma_config_file_exposure.py` — Pilot acceptance: phpMyAdmin Config File Anonymous Read.
 - `tests/test_pilot_opencode_pprof.py` — Mocked tests for the opencode pprof pilot (H1 #1385906).
+- `tests/test_pilot_opencode_private_ip_disclosure_scan.py` — Pilot acceptance: Private IP Address Disclosure Scan.
 - `tests/test_pilot_opencode_prometheus.py` — Mocked tests for the opencode Prometheus pilot (H1 #1200583).
 - `tests/test_pilot_opencode_prometheus_metrics_exposure.py` — Pilot acceptance: Prometheus metrics endpoint exposure.
 - `tests/test_pilot_opencode_rabbitmq.py` — Mocked tests for the opencode RabbitMQ pilot (H1 #753602).
+- `tests/test_pilot_opencode_reverse_tabnabbing_link_scan.py` — Pilot acceptance: Reverse Tabnabbing Link Analysis.
 - `tests/test_pilot_opencode_rfd.py` — Mocked tests for the opencode reflected-file-download pilot (H1 #158505).
 - `tests/test_pilot_opencode_robots_txt_disallow.py` — Pilot acceptance: robots.txt sensitive Disallow disclosure.
 - `tests/test_pilot_opencode_s3_listing.py` — Mocked tests for the opencode S3-listing pilot (H1 #778931).
@@ -479,11 +719,14 @@
 - `tests/test_pilot_opencode_server_banner_disclosure.py` — Pilot acceptance: server version banner disclosure.
 - `tests/test_pilot_opencode_server_status_exposure.py` — Pilot acceptance: Apache mod_status page exposure.
 - `tests/test_pilot_opencode_solr_admin.py` — Mocked tests for the opencode Solr-admin pilot (H1 #822002).
+- `tests/test_pilot_opencode_sonarqube_login_page_reachable.py` — Pilot acceptance: SonarQube Login Page Reachable.
 - `tests/test_pilot_opencode_source_map_exposure.py` — Pilot acceptance: source-map file exposure.
 - `tests/test_pilot_opencode_sri_missing.py` — Pilot acceptance: Subresource Integrity missing on external assets.
+- `tests/test_pilot_opencode_svn_entries_file_exposure.py` — Pilot acceptance: Subversion Entries File Anonymous Read.
 - `tests/test_pilot_opencode_svn_wc_db_exposure.py` — Pilot acceptance: .svn/wc.db exposure.
 - `tests/test_pilot_opencode_swagger.py` — Mocked tests for the opencode Swagger-UI pilot (H1 #1736466).
 - `tests/test_pilot_opencode_takeover.py` — Mocked tests for the opencode subdomain-takeover pilot (H1 #665398).
+- `tests/test_pilot_opencode_terraform_state_file_exposure.py` — Pilot acceptance: Terraform State File Anonymous Read.
 - `tests/test_pilot_opencode_tomcat_manager.py` — Mocked tests for the opencode Tomcat-manager pilot (H1 #1364022).
 - `tests/test_pilot_opencode_unauth_protected.py` — Mocked tests for the opencode unauth-protected-reachability pilot (H1 #992618).
 - `tests/test_pilot_Opencode_url_access_control.py` — Pilot unit tests: URL-based access control bypass (mocked HTTP only).
@@ -491,11 +734,22 @@
 - `tests/test_pilot_Opencode_username_enum.py` — Pilot unit tests: username enumeration (mocked HTTP only).
 - `tests/test_pilot_opencode_username_enumeration.py` — Pilot acceptance: login username enumeration differential.
 - `tests/test_pilot_opencode_verbose_error_disclosure.py` — Pilot acceptance: verbose error / stack-trace disclosure scan.
+- `tests/test_pilot_opencode_vscode_sftp_file_exposure.py` — Pilot acceptance: VS Code SFTP Config File Anonymous Read.
 - `tests/test_pilot_Opencode_web_cache_deception.py` — Pilot unit tests: web cache deception (mocked cache headers only).
+- `tests/test_pilot_opencode_weblogic_admin_console_reachable.py` — Pilot acceptance: WebLogic Admin Console Reachable.
+- `tests/test_pilot_opencode_wordpress_readme_version_disclosure.py` — Pilot acceptance: WordPress Readme Version Disclosure.
+- `tests/test_pilot_opencode_wordpress_rest_users_exposure.py` — Pilot acceptance: WordPress REST API users endpoint anonymous listing.
+- `tests/test_pilot_opencode_wp_config_source_served_check.py` — Pilot acceptance: WordPress wp-config Source Served Check.
 - `tests/test_pilot_opencode_xff_bypass.py` — Mocked tests for the opencode XFF-bypass pilot (H1 #1011767).
+- `tests/test_pilot_opencode_xmlrpc_endpoint_enabled.py` — Pilot acceptance: WordPress XML-RPC endpoint enabled.
 - `tests/test_pilot_opencode_xpath_injection.py` — Pilot acceptance: XPath injection error-based differential probe.
+- `tests/test_playbook_category_enum.py` — Guard: no shipped playbook may be silently dead on the category enum.
 - `tests/test_policy_suite.py` — Policy suite branch controls, cleanup, redaction and bounded execution.
+- `tests/test_port_aware_collectors.py` — Port-qualified projects must not be probed on the default ports.
+- `tests/test_port_target_scope.py` — A target that names a port must crawl that port.
 - `tests/test_prioritization.py` — Pinned SSVC, feed freshness and graph hypotheses never imply execution.
+- `tests/test_quote_error_signal.py` — A quote that breaks the query IS injection evidence.
+- `tests/test_quote_reject_gate.py` — A value the application refuses is not an injection candidate.
 - `tests/test_race.py` — Race detection acceptance, real parallel sends and atomic budget admission.
 - `tests/test_regressions.py` — Offline regressions. No remote target traffic and no writes to engagement databases.
 - `tests/test_restart.py` — Self-restart (app/restart.py + app/_restart_worker.py): command
@@ -505,97 +759,102 @@
 - `tests/test_scope_policy.py` — Deny-first URL/path policy and offline import acceptance.
 - `tests/test_services.py` — Schema-v3 migration, rollback, service isolation and event accounting.
 - `tests/test_signal_overrides.py` — Deterministic signal overrides (operator directive, 2026-10-21).
+- `tests/test_silent_failures.py` — Infrastructure failures must be loud, not an empty result (2026-10-28).
 - `tests/test_ssrf_xxe.py` — A-17: SSRF/XXE OAST-assisted probes.
 - `tests/test_step8_completion.py` — STEP8 negative controls: policy claims, authenticated replay and remote-mode edges.
 - `tests/test_step8_operations.py` — Local diagnostics and operator tool-layout regression tests.
+- `tests/test_suggestion_canonical.py` — One endpoint is one suggestion slot, whatever the crawl called it.
 - `tests/test_tech_confidence.py` — Phase 17 decision 7 — confidence-scored tech observations and probe-family
+- `tests/test_tech_product_scope.py` — G-9: a vendor banner names a product, not every product that vendor ships.
+- `tests/test_web_startup.py` — Startup housekeeping the Kali box needed on 2026-10-26.
+- `tests/test_xxe_file_read.py` — The file-read XXE check must prove a difference, not assert one.
 
 ## Routes
 
-- `GET /` → `app/web.py:603` / `create_app.index`
-- `GET /projects` → `app/web.py:609` / `create_app.projects`
-- `POST /projects` → `app/web.py:614` / `create_app.create_project`
-- `GET /projects/{name}` → `app/web.py:625` / `create_app.project_detail`
-- `GET /projects/{name}/scope/import` → `app/web.py:643` / `create_app.scope_import_form`
-- `POST /projects/{name}/scope/import` → `app/web.py:650` / `create_app.scope_import_submit`
-- `POST /projects/{name}/schedule` → `app/web.py:681` / `create_app.set_project_schedule`
-- `GET /start` → `app/web.py:694` / `create_app.start_form`
-- `POST /start` → `app/web.py:701` / `create_app.start_parse`
-- `GET /projects/{name}/scan` → `app/web.py:724` / `create_app.new_scan_form`
-- `POST /projects/{name}/scan` → `app/web.py:771` / `create_app.start_scan_with_fuzz`
-- `POST /projects/{name}/preview` → `app/web.py:848` / `create_app.scan_preview`
-- `GET /projects/{name}/scans/{scan_id}/live` → `app/web.py:892` / `create_app.live_view`
-- `GET /api/projects/{name}/scans/{scan_id}/status` → `app/web.py:903` / `create_app.scan_status`
-- `GET /api/projects/{name}/scans/{scan_id}/findings` → `app/web.py:911` / `create_app.scan_findings`
-- `WEBSOCKET /ws/projects/{name}/scans/{scan_id}` → `app/web.py:923` / `create_app.scan_ws`
-- `GET /projects/{name}/screenshots` → `app/web.py:946` / `create_app.screenshots_page`
-- `GET /projects/{name}/screenshots/{fname}` → `app/web.py:957` / `create_app.screenshot_file`
-- `GET /projects/{name}/graph` → `app/web.py:977` / `create_app.graph_view`
-- `GET /api/projects/{name}/graph` → `app/web.py:985` / `create_app.graph_data`
-- `GET /projects/{name}/findings` → `app/web.py:1002` / `create_app.findings`
-- `GET /projects/{name}/findings/{finding_id}` → `app/web.py:1065` / `create_app.finding_detail`
-- `POST /projects/{name}/findings/{finding_id}/lifecycle` → `app/web.py:1075` / `create_app.finding_lifecycle`
-- `GET /projects/{name}/suggestions` → `app/web.py:1151` / `create_app.suggestions`
-- `POST /projects/{name}/suggestions/{match_id}/exclude` → `app/web.py:1175` / `create_app.exclude_save`
-- `POST /projects/{name}/suggestions/{match_id}/reject` → `app/web.py:1200` / `create_app.reject_match`
-- `GET /projects/{name}/suggestions/{match_id}/approve` → `app/web.py:1221` / `create_app.approve_form`
-- `POST /projects/{name}/suggestions/{match_id}/approve` → `app/web.py:1246` / `create_app.approve_run`
-- `POST /projects/{name}/suggestions/{match_id}/manual` → `app/web.py:1333` / `create_app.manual_verdict`
-- `GET /projects/{name}/oast` → `app/web.py:1360` / `create_app.oast_page`
-- `POST /projects/{name}/oast` → `app/web.py:1375` / `create_app.oast_action`
-- `GET /projects/{name}/sessions` → `app/web.py:1409` / `create_app.sessions_page`
-- `GET /projects/{name}/crawl-modes` → `app/web.py:1421` / `create_app.crawl_modes_page`
-- `GET /projects/{name}/endpoints` → `app/web.py:1437` / `create_app.endpoints_page`
-- `GET /projects/{name}/chains` → `app/web.py:1467` / `create_app.chains_page`
-- `POST /projects/{name}/chains/recompute` → `app/web.py:1484` / `create_app.chains_recompute`
-- `POST /projects/{name}/endpoints/{endpoint_id}/request-test` → `app/web.py:1499` / `create_app.request_endpoint_test`
-- `POST /projects/{name}/sessions` → `app/web.py:1569` / `create_app.sessions_action`
-- `GET /projects/{name}/api-specs` → `app/web.py:1648` / `create_app.api_specs_page`
-- `POST /projects/{name}/api-specs` → `app/web.py:1657` / `create_app.api_specs_action`
-- `GET /projects/{name}/advanced` → `app/web.py:1709` / `create_app.advanced_page`
-- `POST /projects/{name}/advanced` → `app/web.py:1717` / `create_app.advanced_action`
-- `GET /projects/{name}/evidence` → `app/web.py:1744` / `create_app.evidence_page`
-- `GET /projects/{name}/evidence/{identifier}` → `app/web.py:1758` / `create_app.evidence_detail`
-- `POST /projects/{name}/evidence` → `app/web.py:1770` / `create_app.evidence_action`
-- `GET /projects/{name}/priorities` → `app/web.py:1791` / `create_app.priorities_page`
-- `POST /projects/{name}/priorities` → `app/web.py:1799` / `create_app.priorities_action`
-- `GET /watchlist` → `app/web.py:1816` / `create_app.watchlist_page`
-- `POST /watchlist/sync` → `app/web.py:1835` / `create_app.watchlist_sync`
-- `GET /api/watchlist/status` → `app/web.py:1875` / `create_app.watchlist_status`
-- `POST /watchlist/alerts/{alert_id}/ack` → `app/web.py:1880` / `create_app.watchlist_ack`
-- `GET /projects/{name}/fuzzer` → `app/web.py:1890` / `create_app.fuzzer_page`
-- `POST /projects/{name}/fuzzer/presets` → `app/web.py:1907` / `create_app.preset_create`
-- `POST /projects/{name}/fuzzer/presets/{preset_id}/delete` → `app/web.py:1962` / `create_app.preset_delete`
-- `POST /projects/{name}/fuzzer` → `app/web.py:1969` / `create_app.fuzzer_start`
-- `POST /projects/{name}/fuzzer/lfi-sweep` → `app/web.py:2053` / `create_app.fuzzer_lfi_sweep`
-- `GET /projects/{name}/fuzzer/jobs/{job_id}` → `app/web.py:2076` / `create_app.fuzz_job_page`
-- `GET /api/projects/{name}/fuzzer/jobs/{job_id}/status` → `app/web.py:2087` / `create_app.fuzz_job_status`
-- `WEBSOCKET /ws/projects/{name}/fuzzer/jobs/{job_id}` → `app/web.py:2101` / `create_app.fuzz_job_ws`
-- `GET /playbooks` → `app/web.py:2131` / `create_app.playbook_library`
-- `GET /playbooks/import` → `app/web.py:2164` / `create_app.import_form`
-- `POST /playbooks/import` → `app/web.py:2173` / `create_app.import_run`
-- `POST /playbooks/import-offline` → `app/web.py:2239` / `create_app.import_offline_run`
-- `POST /playbooks/save-raw` → `app/web.py:2294` / `create_app.save_raw`
-- `POST /playbooks/save-form` → `app/web.py:2323` / `create_app.playbook_draft_save`
-- `GET /playbooks/{playbook_id}` → `app/web.py:2352` / `create_app.playbook_view`
-- `POST /playbooks/{playbook_id}/reject` → `app/web.py:2370` / `create_app.playbook_reject`
-- `GET /playbooks/{playbook_id}/edit` → `app/web.py:2400` / `create_app.playbook_edit_form`
-- `POST /playbooks/{playbook_id}/edit` → `app/web.py:2414` / `create_app.playbook_edit_save`
-- `GET /projects/{name}/diff` → `app/web.py:2447` / `create_app.diff_view`
-- `GET /projects/{name}/report` → `app/web.py:2470` / `create_app.report_view`
-- `GET /projects/{name}/report.md` → `app/web.py:2480` / `create_app.report_markdown`
-- `GET /projects/{name}/report.csv` → `app/web.py:2490` / `create_app.report_csv`
-- `GET /projects/{name}/report-jira.csv` → `app/web.py:2502` / `create_app.report_jira_csv`
-- `GET /chat` → `app/web.py:2518` / `create_app.chat_form`
-- `GET /api/projects/{name}/ai/actions` → `app/web.py:2535` / `create_app.ai_actions`
-- `POST /chat` → `app/web.py:2540` / `create_app.chat_run`
-- `GET /tools/encoder` → `app/web.py:2597` / `create_app.encoder_form`
-- `POST /tools/encoder` → `app/web.py:2605` / `create_app.encoder_run`
-- `POST /api/encode` → `app/web.py:2623` / `create_app.encode_api`
-- `GET /system/budgets` → `app/web.py:2646` / `create_app.system_budgets`
-- `POST /system/budgets` → `app/web.py:2651` / `create_app.configure_budget`
-- `GET /system` → `app/web.py:2662` / `create_app.system_page`
-- `POST /system/restart` → `app/web.py:2671` / `create_app.system_restart`
+- `GET /` → `app/web.py:646` / `create_app.index`
+- `GET /projects` → `app/web.py:652` / `create_app.projects`
+- `POST /projects` → `app/web.py:657` / `create_app.create_project`
+- `GET /projects/{name}` → `app/web.py:668` / `create_app.project_detail`
+- `GET /projects/{name}/scope/import` → `app/web.py:686` / `create_app.scope_import_form`
+- `POST /projects/{name}/scope/import` → `app/web.py:693` / `create_app.scope_import_submit`
+- `POST /projects/{name}/schedule` → `app/web.py:724` / `create_app.set_project_schedule`
+- `GET /start` → `app/web.py:737` / `create_app.start_form`
+- `POST /start` → `app/web.py:744` / `create_app.start_parse`
+- `GET /projects/{name}/scan` → `app/web.py:767` / `create_app.new_scan_form`
+- `POST /projects/{name}/scan` → `app/web.py:814` / `create_app.start_scan_with_fuzz`
+- `POST /projects/{name}/preview` → `app/web.py:891` / `create_app.scan_preview`
+- `GET /projects/{name}/scans/{scan_id}/live` → `app/web.py:935` / `create_app.live_view`
+- `GET /api/projects/{name}/scans/{scan_id}/status` → `app/web.py:946` / `create_app.scan_status`
+- `GET /api/projects/{name}/scans/{scan_id}/findings` → `app/web.py:954` / `create_app.scan_findings`
+- `WEBSOCKET /ws/projects/{name}/scans/{scan_id}` → `app/web.py:966` / `create_app.scan_ws`
+- `GET /projects/{name}/screenshots` → `app/web.py:989` / `create_app.screenshots_page`
+- `GET /projects/{name}/screenshots/{fname}` → `app/web.py:1000` / `create_app.screenshot_file`
+- `GET /projects/{name}/graph` → `app/web.py:1020` / `create_app.graph_view`
+- `GET /api/projects/{name}/graph` → `app/web.py:1028` / `create_app.graph_data`
+- `GET /projects/{name}/findings` → `app/web.py:1045` / `create_app.findings`
+- `GET /projects/{name}/findings/{finding_id}` → `app/web.py:1108` / `create_app.finding_detail`
+- `POST /projects/{name}/findings/{finding_id}/lifecycle` → `app/web.py:1118` / `create_app.finding_lifecycle`
+- `GET /projects/{name}/suggestions` → `app/web.py:1194` / `create_app.suggestions`
+- `POST /projects/{name}/suggestions/{match_id}/exclude` → `app/web.py:1218` / `create_app.exclude_save`
+- `POST /projects/{name}/suggestions/{match_id}/reject` → `app/web.py:1243` / `create_app.reject_match`
+- `GET /projects/{name}/suggestions/{match_id}/approve` → `app/web.py:1264` / `create_app.approve_form`
+- `POST /projects/{name}/suggestions/{match_id}/approve` → `app/web.py:1289` / `create_app.approve_run`
+- `POST /projects/{name}/suggestions/{match_id}/manual` → `app/web.py:1376` / `create_app.manual_verdict`
+- `GET /projects/{name}/oast` → `app/web.py:1403` / `create_app.oast_page`
+- `POST /projects/{name}/oast` → `app/web.py:1418` / `create_app.oast_action`
+- `GET /projects/{name}/sessions` → `app/web.py:1452` / `create_app.sessions_page`
+- `GET /projects/{name}/crawl-modes` → `app/web.py:1464` / `create_app.crawl_modes_page`
+- `GET /projects/{name}/endpoints` → `app/web.py:1480` / `create_app.endpoints_page`
+- `GET /projects/{name}/chains` → `app/web.py:1510` / `create_app.chains_page`
+- `POST /projects/{name}/chains/recompute` → `app/web.py:1527` / `create_app.chains_recompute`
+- `POST /projects/{name}/endpoints/{endpoint_id}/request-test` → `app/web.py:1542` / `create_app.request_endpoint_test`
+- `POST /projects/{name}/sessions` → `app/web.py:1612` / `create_app.sessions_action`
+- `GET /projects/{name}/api-specs` → `app/web.py:1691` / `create_app.api_specs_page`
+- `POST /projects/{name}/api-specs` → `app/web.py:1700` / `create_app.api_specs_action`
+- `GET /projects/{name}/advanced` → `app/web.py:1752` / `create_app.advanced_page`
+- `POST /projects/{name}/advanced` → `app/web.py:1760` / `create_app.advanced_action`
+- `GET /projects/{name}/evidence` → `app/web.py:1787` / `create_app.evidence_page`
+- `GET /projects/{name}/evidence/{identifier}` → `app/web.py:1801` / `create_app.evidence_detail`
+- `POST /projects/{name}/evidence` → `app/web.py:1813` / `create_app.evidence_action`
+- `GET /projects/{name}/priorities` → `app/web.py:1834` / `create_app.priorities_page`
+- `POST /projects/{name}/priorities` → `app/web.py:1842` / `create_app.priorities_action`
+- `GET /watchlist` → `app/web.py:1859` / `create_app.watchlist_page`
+- `POST /watchlist/sync` → `app/web.py:1878` / `create_app.watchlist_sync`
+- `GET /api/watchlist/status` → `app/web.py:1918` / `create_app.watchlist_status`
+- `POST /watchlist/alerts/{alert_id}/ack` → `app/web.py:1923` / `create_app.watchlist_ack`
+- `GET /projects/{name}/fuzzer` → `app/web.py:1933` / `create_app.fuzzer_page`
+- `POST /projects/{name}/fuzzer/presets` → `app/web.py:1950` / `create_app.preset_create`
+- `POST /projects/{name}/fuzzer/presets/{preset_id}/delete` → `app/web.py:2005` / `create_app.preset_delete`
+- `POST /projects/{name}/fuzzer` → `app/web.py:2012` / `create_app.fuzzer_start`
+- `POST /projects/{name}/fuzzer/lfi-sweep` → `app/web.py:2096` / `create_app.fuzzer_lfi_sweep`
+- `GET /projects/{name}/fuzzer/jobs/{job_id}` → `app/web.py:2119` / `create_app.fuzz_job_page`
+- `GET /api/projects/{name}/fuzzer/jobs/{job_id}/status` → `app/web.py:2130` / `create_app.fuzz_job_status`
+- `WEBSOCKET /ws/projects/{name}/fuzzer/jobs/{job_id}` → `app/web.py:2144` / `create_app.fuzz_job_ws`
+- `GET /playbooks` → `app/web.py:2174` / `create_app.playbook_library`
+- `GET /playbooks/import` → `app/web.py:2207` / `create_app.import_form`
+- `POST /playbooks/import` → `app/web.py:2216` / `create_app.import_run`
+- `POST /playbooks/import-offline` → `app/web.py:2282` / `create_app.import_offline_run`
+- `POST /playbooks/save-raw` → `app/web.py:2337` / `create_app.save_raw`
+- `POST /playbooks/save-form` → `app/web.py:2366` / `create_app.playbook_draft_save`
+- `GET /playbooks/{playbook_id}` → `app/web.py:2395` / `create_app.playbook_view`
+- `POST /playbooks/{playbook_id}/reject` → `app/web.py:2413` / `create_app.playbook_reject`
+- `GET /playbooks/{playbook_id}/edit` → `app/web.py:2443` / `create_app.playbook_edit_form`
+- `POST /playbooks/{playbook_id}/edit` → `app/web.py:2457` / `create_app.playbook_edit_save`
+- `GET /projects/{name}/diff` → `app/web.py:2490` / `create_app.diff_view`
+- `GET /projects/{name}/report` → `app/web.py:2513` / `create_app.report_view`
+- `GET /projects/{name}/report.md` → `app/web.py:2523` / `create_app.report_markdown`
+- `GET /projects/{name}/report.csv` → `app/web.py:2533` / `create_app.report_csv`
+- `GET /projects/{name}/report-jira.csv` → `app/web.py:2545` / `create_app.report_jira_csv`
+- `GET /chat` → `app/web.py:2561` / `create_app.chat_form`
+- `GET /api/projects/{name}/ai/actions` → `app/web.py:2578` / `create_app.ai_actions`
+- `POST /chat` → `app/web.py:2583` / `create_app.chat_run`
+- `GET /tools/encoder` → `app/web.py:2640` / `create_app.encoder_form`
+- `POST /tools/encoder` → `app/web.py:2648` / `create_app.encoder_run`
+- `POST /api/encode` → `app/web.py:2666` / `create_app.encode_api`
+- `GET /system/budgets` → `app/web.py:2689` / `create_app.system_budgets`
+- `POST /system/budgets` → `app/web.py:2694` / `create_app.configure_budget`
+- `GET /system` → `app/web.py:2705` / `create_app.system_page`
+- `POST /system/restart` → `app/web.py:2714` / `create_app.system_restart`
 
 ## Collectors: dependencies and binaries
 
@@ -622,25 +881,41 @@
 - `ANTHROPIC_API_KEY` → `app/llm_verdict.py`
 - `ANTHROPIC_BASE_URL` → `app/llm_verdict.py`
 - `ANTHROPIC_MODEL` → `app/llm_verdict.py`
+- `EMBED_API_BASE` → `app/disambiguation/embed.py`
+- `EMBED_API_KEY` → `app/disambiguation/embed.py`
+- `EMBED_MODEL` → `app/disambiguation/embed.py`
 - `GITHUB_TOKEN` → `app/collectors/github_actions_audit.py`
 - `GITHUB_TOKEN` → `app/collectors/github_recon.py`
 - `GITHUB_TOKEN` → `app/collectors/osint_dorks.py`
 - `LLM_API_BASE` → `app/config.py`
+- `LLM_API_BASE` → `app/llm_verdict.py`
 - `LLM_API_KEY` → `app/config.py`
+- `LLM_API_KEY` → `app/llm_verdict.py`
 - `LLM_MODEL` → `app/config.py`
+- `LLM_MODEL` → `app/llm_verdict.py`
 - `LOCALAPPDATA` → `app/collectors/nuclei_scan.py`
 - `NOTIFY_ON` → `app/notify.py`
 - `NOTIFY_WEBHOOK_URL` → `app/notify.py`
 - `NVD_API_KEY` → `app/watchlist/sync.py`
 - `PROGRAMFILES` → `app/collectors/nuclei_scan.py`
 - `UDJAT_ACCESS_TOKEN` → `app/security.py`
+- `UDJAT_BRIDGE_QUOTE_PROBE` → `app/scan.py`
+- `UDJAT_BUDGET_DB` → `app/budget.py`
+- `UDJAT_CAPTURE_DRAIN_WAIT` → `app/endpoint_capture.py`
 - `UDJAT_DEEP_ENUM` → `app/collectors/subdomain_enum.py`
+- `UDJAT_DISABLE_RECONCILE` → `app/web.py`
 - `UDJAT_DISABLE_SCHEDULER` → `app/web.py`
 - `UDJAT_HOST` → `app/web.py`
+- `UDJAT_LEXICAL_EMBEDDER` → `app/disambiguation/embed.py`
 - `UDJAT_LLM_EXCERPT` → `app/llm_verdict.py`
 - `UDJAT_LLM_REVIEW` → `app/llm_verdict.py`
 - `UDJAT_LLM_REVIEW_CACHE` → `app/llm_verdict.py`
+- `UDJAT_LLM_REVIEW_KEY` → `app/llm_verdict.py`
 - `UDJAT_LLM_REVIEW_LOG` → `app/llm_verdict.py`
+- `UDJAT_LLM_REVIEW_MODEL` → `app/llm_verdict.py`
+- `UDJAT_LLM_REVIEW_PROVIDER` → `app/llm_verdict.py`
+- `UDJAT_LLM_REVIEW_URL` → `app/llm_verdict.py`
+- `UDJAT_NO_BROWSER` → `tests/test_browser_live.py`
 - `UDJAT_REQUIRE_ORIGIN` → `app/security.py`
 - `UDJAT_TOOLS_ROOT` → `app/config.py`
 - `UDYAT_CAPTURE_HINTS` → `app/capture_hints.py`
@@ -884,6 +1159,7 @@ CREATE TABLE IF NOT EXISTS playbook_experience (
 - `playbooks/encoding-oracle-probe.yaml`
 - `playbooks/file-upload-probe.yaml`
 - `playbooks/graphql-introspection-exposure.yaml`
+- `playbooks/header-route-override.yaml`
 - `playbooks/heartbleed-weak-ssl.yaml`
 - `playbooks/http-methods-xst.yaml`
 - `playbooks/http-smuggling-probe.yaml`
