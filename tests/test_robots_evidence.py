@@ -95,3 +95,50 @@ class RobotsEvidenceTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class CacheEvidenceTests(unittest.TestCase):
+    """G-21: cache poisoning needs a shared cache, not a reachable page."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.pbs = {pb.id: pb for pb in pe.load_playbooks()}
+
+    def finding(self, fid, headers):
+        f = finding(fid, [], path="/")
+        data = json.loads(f["raw_json"])
+        data["response"]["anon"]["headers"] = headers
+        f["raw_json"] = json.dumps(data)
+        return f
+
+    def test_a_cache_hit_is_evidence(self):
+        toks = pe._response_tokens(self.finding(1, {"x-cache": "HIT"}))
+        self.assertIn("cache:hit", toks)
+        self.assertEqual(toks["cache:hit"][1], "cache")
+
+    def test_a_private_response_without_a_cache_is_not(self):
+        # The exact testaspnet shape: Cache-Control: private, no CDN header.
+        toks = pe._response_tokens(self.finding(2, {"cache-control": "private"}))
+        self.assertNotIn("cache:hit", toks)
+
+    def test_a_public_policy_alone_is_not_enough(self):
+        # The draft says so explicitly: "Age or a public/s-maxage policy alone
+        # is not sufficient".
+        toks = pe._response_tokens(self.finding(
+            3, {"cache-control": "public, max-age=60"}))
+        self.assertNotIn("cache:hit", toks)
+
+    def suggested(self, headers):
+        return {s.playbook_id for s in
+                pe.match_all(list(self.pbs.values()), [self.finding(4, headers)])}
+
+    def test_the_draft_does_not_fire_without_a_hit(self):
+        self.assertNotIn("cache-poisoning-probe",
+                         self.suggested({"cache-control": "private"}))
+
+    def test_the_draft_fires_when_a_cache_served_the_page(self):
+        self.assertIn("cache-poisoning-probe", self.suggested({"x-cache": "HIT"}))
+
+
+if __name__ == "__main__":
+    unittest.main()

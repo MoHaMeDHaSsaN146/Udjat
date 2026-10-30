@@ -27,3 +27,9 @@ references:
   - "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/02-Configuration_and_Deployment_Management_Testing/"
   - "https://cwe.mitre.org/data/definitions/349.html"
   - "https://cheatsheetseries.owasp.org/cheatsheets/Web_Cache_Poisoning_Prevention_Cheat_Sheet.html"
+# G-21 (testaspnet.vulnweb.com 2026-10-30): the trigger prose is "live host",
+# so the matcher fired on any reachable page. The technique above already says
+# what the claim needs — a cache-status HIT — and the matcher could not express
+# it. It can now: `cache:hit` is emitted only when a cache-status header (or a
+# Varnish/CDN identifier) says a shared cache served the response.
+required_token_prefix: "cache:hit"

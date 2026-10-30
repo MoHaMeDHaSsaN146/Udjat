@@ -156,7 +156,7 @@ EVIDENCE_CLASS_MULTIPLIER = {
 #   not a word that happens to appear on the route.
 TIER_B_CLASSES = frozenset({"hdr", "cve", "tmpl", "param", "file",
                               "status", "tech", "body", "form", "cookie",
-                              "hdr-absent", "robots"})
+                              "hdr-absent", "robots", "cache"})
 TIER_A_CLASSES = frozenset({"prose", "seg"})
 # Structural tokens that are true of almost every response and therefore can
 # corroborate but never decide a match. `status` was the first (a bare 200 says
@@ -2131,6 +2131,27 @@ def _response_tokens(finding: dict) -> dict[str, tuple[float, str]]:
         # G-16: a robots.txt that DISALLOWS a sensitive path. Emitted from the
         # directives the capture recorded, so the token can never appear for a
         # file that merely exists.
+        # G-21: a shared cache in front of the page. The draft's own technique
+        # says a cache-status HIT is required and "Age or a public/s-maxage
+        # policy alone is not sufficient", so the token follows the draft
+        # rather than the reverse. Measured on testaspnet.vulnweb.com
+        # 2026-10-30: the suggestion fired on "live host + 200 + Cache-Control"
+        # against a response that was `Cache-Control: private` with no CDN
+        # header at all, and a real probe showed the canary is never reflected
+        # from a forwarding header — a false positive with no cache to poison.
+        for header, value in headers.items():
+            name = str(header).lower()
+            text = str(value or "").strip().lower()
+            if name in ("x-cache", "cf-cache-status", "x-proxy-cache",
+                        "cdn-cache-status", "akamai-cache-status"):
+                if text.startswith("hit") or " hit" in text:
+                    out.setdefault("cache:hit", (1.0, "cache"))
+                elif text:
+                    out.setdefault("cache:miss", (1.0, "cache"))
+            elif name in ("x-varnish", "x-served-by", "x-cache-hits"):
+                # A cache served this response; Varnish/CDN identifiers are
+                # only present when one is in the path.
+                out.setdefault("cache:hit", (1.0, "cache"))
         for declared in entry.get("robots") or ():
             declared = str(declared or "").strip()
             if declared and _ROBOTS_SENSITIVE_RE.search(declared):
