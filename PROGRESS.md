@@ -2939,3 +2939,36 @@ page بتـlink، وفورم ASP.NET postback فيه `__VIEWSTATE` وبس). ال
 **الحالة:** G-17 مغلق. G-19 (`Signup.aspx` كـlogin form) لسه مفتوح —
 `Signup.aspx` و`login.aspx` **متطابقين بنيويًا** (نفس الحقول)، فالحل محتاج
 إشارة اسم (register/signup) وقرار lead.
+
+## 2026-10-30 (تكملة) — D1/D2/D3/D4/D5/D6
+
+**D4 → FP مؤكد (G-21):** `cache-poisoning-probe` طابق على "الموقع حي وباعث
+Cache-Control". الاختبار: canary في الـquery بينعكس، لكن في `X-Forwarded-Host`
+و`X-Forwarded-Scheme` و`X-Original-URL` **مش بينعكس**؛ و`Cache-Control: private`
++ صفر هيدرز CDN → مفيش unkeyed reflection ومفيش shared cache. **مش TP سادسة.**
+
+**D3 → G-20 اتحلّ:** `hakrawler` كان بيتعطّل لأن `-h` عنده "custom headers".
+`Contract.help_exit_ok` (اختياري لكل عقد) بيقبل usage بعد خروج ≠ 0، والـidentity
+regex + فحص الـflags لسه شغالين. التعطيل كان محفوظ في
+`data/adapter_disabled.sqlite3` فمكانش بيترفع بالـrestart. التحقق: بعد الـrestart
+وتشغيل سكان، الجدول **فاضي** = مفيش أداة متعطّلة.
+
+**D1 → G-12:** `Playbook.required_headers` بوابة صلبة. اتطبقت على
+`opencode4-x-aspnetmvc-version-disclosure` (FP) **بس**. تطبيقها على
+`x-aspnet-version` (TP) شال الـTP كمان: الهيدر على 17 endpoint، وكلمة المنتج
+على tech finding تانية → **الـevidence لكل finding لوحدها**. القياس 9→8.
+
+**D2 → G-19:** استبعاد مسارات التسجيل (`signup|register|create-account`) من
+`_login_forms`. `Signup.aspx` بقى 0، `login.aspx` لسه 1.
+
+**D5 → ثغرة سادسة مؤكدة:** SQL injection في `/login.aspx`. ضابطين (200 بدون
+Location) مقابل payloadين (`admin'-- -` و`admin' OR '1'='1'-- -`) الاتنين
+**302 → /Default.aspx مع كوكي `frmLogin`**. Signup مش مؤكد (مفيش فرق).
+Stored-XSS canary ماتعملش عن قصد (الـsink مؤكد أصلاً).
+
+**فجوات جديدة:** G-22 (`arjun` مش متثبّت على Kali → `partial`)،
+G-23 (الأداة بتشوف login كسطح throttle مش injection — محتاجة قرار لأن
+الإصلاح بيضيف ضوضاء على كل هدف).
+
+**Commits:** f4ca3ef (adapters) · 39739b1 (required_headers) · 3267113
+(registration) · 89b585a · d2b7d97 (docs). بدون push.

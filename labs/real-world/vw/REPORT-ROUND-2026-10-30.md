@@ -59,6 +59,11 @@ sink، clickjacking).
 | 3 | Reflected XSS `ReadNews.aspx?NewsAd` | `dalfox-xss-probe` | ✅ |
 | 4 | Stored XSS sink `Comments.aspx` (`tbComment`) | `dalfox-xss-probe` | ✅ |
 | 5 | Clickjacking `login.aspx` | `clickjacking-frame-protection-missing` **0.580** | ✅ |
+| **6** | **SQL injection `/login.aspx` (تجاوز مصادقة)** | `login-throttle-probe` (سطح صحيح) — **مفيش اقتراح injection** (G-23) | ⚠️ **مؤكدة يدويًا، الأداة مش بتقترحها** |
+
+**6 ثغرات مؤكدة** (كانت 5). الأداة بتشاور على **5 من 6**؛ السادسة (login SQLi)
+مؤكدة بيديوم (302 + `frmLogin` مقابل ضابطين 200) لكن الأداة مش بتقترح
+injection على حقل اعتماد — مسجّلة **G-23**.
 
 **5 من 5.** التوصيف الأمين: الأداة بقت **بتشاور على كل ثغرة مؤكدة**
 باقتراح، مش إنها "أكّدت" الخمسة. الثغرات نفسها مؤكدة بالدليل اليدوي
@@ -133,7 +138,7 @@ identity/required-flag checks; coverage degraded
 
 | الموقع | محاولات | ملاحظة |
 |---|---|---|
-| `testaspnet` | **6** (5 سابقة + 1 في الجولة دي) | من أصل 10 مسموحة |
+| `testaspnet` | **7** (5 سابقة + 2 في الجولة دي: `vw-aspnet-g17`, `vw-aspnet-g12`) | من أصل 10 مسموحة |
 | `testphp` | **0 scan** (6 فحوصات اتصال) | مش بيرد |
 | `testhtml5` | **0 scan** (6 فحوصات اتصال) | مش بيرد |
 
