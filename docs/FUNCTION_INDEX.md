@@ -2814,22 +2814,23 @@
 | `_targets(url: str)` | 309 | (host, path) for one absolute URL, never including the query string. |
 | `_login_like(url: str)` | 319 | راجع التنفيذ والـcallers في الملف. |
 | `_title(body: bytes)` | 323 | راجع التنفيذ والـcallers في الملف. |
-| `body_stats(body: bytes, limit: int=200000)` | 343 | Counts only: line structure, not text. Safe to store with a capture. |
-| `capture(url: str, *, auth: bool, project, session: dict | None=None, max_body: int=MAX_BODY)` | 357 | One bounded first-hop GET; returns the observed evidence, never raises |
-| `_json_keys(body: bytes, content_type: str, limit: int=20)` | 495 | Top-level field names of a small JSON response; values are never read. |
-| `classify(anon: dict | None, auth: dict | None)` | 516 | Deterministic label for one route's two observations. |
-| `compare_urls(project, urls: list[str], *, session: dict | None=None, cap: int=MAX_PATHS_PER_HOST, max_body: int=MAX_BODY)` | 552 | Observe each URL anonymously and (when a session is bound) authenticated. |
-| `summary(rows: list[dict])` | 584 | Counts by classification — the numbers the operator reads first. |
-| `record(project, scan_id: int | None, rows: list[dict], workdir: Path | None=None)` | 594 | Persist the comparison rows, and mirror them into the run directory. |
-| `endpoint_evidence(row: dict)` | 624 | The block attached to an endpoint finding's raw_json. |
-| `endpoint_evidence.side(entry)` | 630 | راجع التنفيذ والـcallers في الملف. |
-| `_attach(project, scan_id: int, rows: list[dict])` | 652 | Merge the observation into each route's endpoint finding. |
-| `_attach.bare(host: str)` | 662 | راجع التنفيذ والـcallers في الملف. |
-| `_advertised_urls(project, host: str, rows: list[dict], lines: list[str], seen_urls: set[str], cap: int=10)` | 716 | Same-origin routes the target itself ADVERTISED in the responses above. |
-| `_record_advertised(project, scan_id: int | None, rows: list[dict])` | 767 | Make the advertised routes first-class: endpoint row + endpoint finding. |
-| `run(project, workdir: Path, on_item=None)` | 810 | Collector entry point: observe every known route in both modes. |
-| `_is_page(path: str)` | 873 | True for an application route rather than a downloadable file. |
-| `urls_for_host(project, host: str, extra: list[str] | None=None, cap: int=MAX_PATHS_PER_HOST)` | 877 | The host's already-persisted endpoints plus this run's discovered ones. |
+| `robots_directives(body: bytes, url: str, limit: int=20)` | 343 | Disallow/Allow paths declared by a robots.txt, capped. |
+| `body_stats(body: bytes, limit: int=200000)` | 372 | Counts only: line structure, not text. Safe to store with a capture. |
+| `capture(url: str, *, auth: bool, project, session: dict | None=None, max_body: int=MAX_BODY)` | 386 | One bounded first-hop GET; returns the observed evidence, never raises |
+| `_json_keys(body: bytes, content_type: str, limit: int=20)` | 528 | Top-level field names of a small JSON response; values are never read. |
+| `classify(anon: dict | None, auth: dict | None)` | 549 | Deterministic label for one route's two observations. |
+| `compare_urls(project, urls: list[str], *, session: dict | None=None, cap: int=MAX_PATHS_PER_HOST, max_body: int=MAX_BODY)` | 585 | Observe each URL anonymously and (when a session is bound) authenticated. |
+| `summary(rows: list[dict])` | 617 | Counts by classification — the numbers the operator reads first. |
+| `record(project, scan_id: int | None, rows: list[dict], workdir: Path | None=None)` | 627 | Persist the comparison rows, and mirror them into the run directory. |
+| `endpoint_evidence(row: dict)` | 657 | The block attached to an endpoint finding's raw_json. |
+| `endpoint_evidence.side(entry)` | 663 | راجع التنفيذ والـcallers في الملف. |
+| `_attach(project, scan_id: int, rows: list[dict])` | 685 | Merge the observation into each route's endpoint finding. |
+| `_attach.bare(host: str)` | 695 | راجع التنفيذ والـcallers في الملف. |
+| `_advertised_urls(project, host: str, rows: list[dict], lines: list[str], seen_urls: set[str], cap: int=10)` | 749 | Same-origin routes the target itself ADVERTISED in the responses above. |
+| `_record_advertised(project, scan_id: int | None, rows: list[dict])` | 800 | Make the advertised routes first-class: endpoint row + endpoint finding. |
+| `run(project, workdir: Path, on_item=None)` | 843 | Collector entry point: observe every known route in both modes. |
+| `_is_page(path: str)` | 906 | True for an application route rather than a downloadable file. |
+| `urls_for_host(project, host: str, extra: list[str] | None=None, cap: int=MAX_PATHS_PER_HOST)` | 910 | The host's already-persisted endpoints plus this run's discovered ones. |
 
 ## app/db.py
 
@@ -3451,107 +3452,107 @@
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `Playbook._kebab(cls, v: str)` | 383 | راجع التنفيذ والـcallers في الملف. |
-| `Playbook._wstg(cls, v: str)` | 390 | راجع التنفيذ والـcallers في الملف. |
-| `Playbook._steps_capped(cls, v: Optional[list[str]])` | 397 | راجع التنفيذ والـcallers في الملف. |
-| `Playbook._refs_http(cls, v: list[str])` | 410 | راجع التنفيذ والـcallers في الملف. |
-| `Playbook._body_formats_consistency(self)` | 423 | راجع التنفيذ والـcallers في الملف. |
-| `Playbook._declared_body_formats(cls, v: list[str])` | 430 | راجع التنفيذ والـcallers في الملف. |
-| `Playbook._declared_absent_headers(cls, v: list[str])` | 446 | Header names a draft claims are MISSING, or says are SERVED. |
-| `Playbook._declared_keywords(cls, v: list[str])` | 464 | Operator-declared tokens: lowercase, 1-40 chars, token charset. |
-| `Playbook._exclude_capped(cls, v: list[str])` | 485 | راجع التنفيذ والـcallers في الملف. |
-| `Playbook._body_present(self)` | 492 | راجع التنفيذ والـcallers في الملف. |
-| `keywords_of(text: str | None)` | 511 | راجع التنفيذ والـcallers في الملف. |
-| `_prose_tokens(text: str | None)` | 525 | Prose tokens only — URLs, paths and query strings are structural. |
-| `_finding_tokens(text: str | None)` | 541 | Finding-side prose tokens with NO 3-char floor. |
-| `_path_segments(span: str)` | 565 | راجع التنفيذ والـcallers في الملف. |
-| `_add_path_evidence(out: dict[str, str], span: str)` | 576 | راجع التنفيذ والـcallers في الملف. |
-| `structural_tokens(text: str | None)` | 630 | token -> class for each structured unit in `text`. |
-| `_looks_like_encoded_text(body: str)` | 710 | The body carries a base64 blob that stands for TEXT, not for bytes. |
-| `_s3_listing_response(headers)` | 1219 | راجع التنفيذ والـcallers في الملف. |
-| `_doc_copy_route(path)` | 1258 | True when the ROUTE itself says "documentation", not "service". |
-| `_body_stat(body_stats, key: str)` | 1320 | One captured count, or None when the capture has no such observation. |
-| `_names_spec_artifact(path)` | 1330 | True when the route itself names the document (openapi.yaml, api-docs). |
-| `_openapi_document(media: str, path, json_keys)` | 1341 | False when the "spec" is a paste, not a document a service serves. |
-| `_format_evidence_allowed(name: str, content_type, headers, path=None, body_stats=None, json_keys=None, allow=(), quoted=())` | 1361 | False when a served format is only a documentation copy. |
-| `detect_body_formats(body: bytes | str, limit: int=200000)` | 1427 | Ids of the served FORMATS present in `body` (see BODY_FORMATS). |
-| `detect_quoted_formats(body: bytes | str, path: str | None=None, limit: int=200000)` | 1481 | Format ids whose markers occur only in commentary or a quoted wrapper. |
-| `detect_quoted_formats.masked(spans)` | 1525 | راجع التنفيذ والـcallers في الملف. |
-| `_formats_named_in(text: str)` | 1566 | Format ids whose slug or phrases occur in `text` (ONE matcher). |
-| `_format_identity_text(playbook: 'Playbook')` | 1580 | The draft's identity: id + trigger (indicator/context). |
-| `_playbook_body_formats(playbook: 'Playbook')` | 1587 | Format ids whose wording this playbook uses, over ALL its text. |
-| `_playbook_trigger_formats(playbook: 'Playbook')` | 1624 | Format ids named by the playbook's IDENTITY, not its steps. |
-| `_playbook_evidence(playbook: 'Playbook')` | 1646 | token -> (field_weight, class) for one playbook, built ONCE per load. |
-| `_playbook_evidence.add(tok: str, weight: float, cls: str)` | 1650 | راجع التنفيذ والـcallers في الملف. |
-| `build_corpus_model(playbooks: list['Playbook'])` | 1736 | Corpus model: per-playbook evidence + document frequency of each token. |
-| `_specificity(df: dict[str, int], n: int, token: str)` | 1754 | Bounded (1+ln(N/df))/(1+ln N): rare-in-library tokens approach 1. |
-| `_population_evidence(findings: list[dict], evidence_list: list[dict | None])` | 1764 | Evidence used for corpus statistics, with LLM-restored formats removed. |
-| `_population_specificity(df: dict[str, int], n: int, token: str)` | 1781 | 1/(1+0.5*ln df) over THIS scan: common in findings = not evidence. |
-| `_live_host_value(value: str)` | 1791 | Drop a live_host page title; keep the host and the bracketed status. |
-| `_generic_structural(token: str, cls: str)` | 1820 | True when a structural token is too common to be a mechanism. |
-| `_cookie_attribute_tokens(facts, scheme: str='')` | 1881 | Attribute flags from captured cookie facts. Values are never present. |
-| `_has_user_action(forms)` | 1914 | True when a captured page offers an input a victim could be tricked into. |
-| `_response_tokens(finding: dict)` | 1931 | token -> (weight, class) from a captured anon/auth response block. |
-| `_raw_for_generic_tokens(finding: dict)` | 2112 | raw_json text WITHOUT the captured response block. |
-| `_finding_evidence(finding: dict)` | 2134 | token -> finding-side multiplier (1.0 direct, 0.25 raw_json). |
-| `_finding_evidence_fields(finding: dict)` | 2225 | token -> finding-field groups where it appeared. |
-| `_finding_evidence_fields.tag(tokens, group: str)` | 2237 | راجع التنفيذ والـcallers في الملف. |
-| `_value_parts(value: str)` | 2276 | Split the "host/path" value convention into (prose head, path tail). |
-| `_finding_population_df(findings: list[dict])` | 2291 | Document frequency of each evidence token across one scan's findings. |
-| `_evidence_label(token: str, cls: str)` | 2309 | راجع التنفيذ والـcallers في الملف. |
-| `_leading_kind(finding: dict)` | 2320 | راجع التنفيذ والـcallers في الملف. |
-| `_main_tokens(finding: dict)` | 2325 | Token set of the finding's MAIN fields (never raw_json). |
-| `_tech_products(text: str | None)` | 2366 | Products a banner (or a draft's identity) actually names. |
-| `_tech_product_conflict(playbook: Playbook, kind: str, finding: dict)` | 2389 | True = this draft names an Apache product the banner does not. |
-| `_host_tech_names(tech: list | str | None)` | 2419 | Tokenize host tech_stack software names with the matcher tokenizer. |
-| `_applies(playbook: Playbook, kind: str, tech)` | 2432 | 16.1 hard filter. True = may fire; False = score 0, no suggestion. |
-| `_excluded(playbook: Playbook, main_tokens: set[str])` | 2459 | 16.1 negative triggers. Returns the killing entry or None. |
-| `_suppressed(playbook: Playbook, finding: dict)` | 2473 | راجع التنفيذ والـcallers في الملف. |
-| `_suppressed_tok(playbook: Playbook, kind: str, tech, main_tokens: set[str])` | 2479 | Suppression with precomputed tokens (16.4 token cache path). |
-| `tech_key(kind: str, tech_names)` | 2492 | Stats bucket for one finding: <kind>::<first-software-or-unknown>. |
-| `tech_signature(tech_names)` | 2506 | Lowercase sorted 'name version' tokens for dedup snapshots (≤500). |
-| `host_tech_names(db_path: Path, hostname: str)` | 2521 | Software names for one host (for stats keys + snapshots). |
-| `tech_snapshot_for(db_path: Path, hostname: str)` | 2531 | Dedup snapshot: full name+version rows (never names-only — the |
-| `success_prior(confirmed: int, executed: int)` | 2541 | Beta-mean prior. Small-sample sensitivity is EXPECTED (documented in |
-| `effective_tier(yaml_tier: str, overall: dict | None)` | 2547 | max(YAML floor, stats-derived tier) — pure computation, zero writes. |
-| `record_suggested(db_path: Path, playbook_id: str, kind: str, tech_names)` | 2560 | suggested++ on overall + tech-specific rows (called per suggestion). |
-| `record_executed(db_path: Path, playbook_id: str, kind: str, tech_names, verdict: str, redacted_evidence: str, service_id=None, event_id=None)` | 2571 | A unique event changes overall exactly once; service stats are a dimension. |
-| `record_rejected(db_path: Path, playbook_id: str, kind: str, tech_names)` | 2584 | rejected++ on overall + tech-specific rows (called per rejection). |
-| `_deduped(project: Project, hostname: str, playbook_id: str, service_id=None)` | 2595 | True when a prior CONFIRMED/NOT_FOUND execution covers current tech. |
-| `exclude_prompt_for(project: Project, match: dict)` | 2620 | Pattern proposal when (playbook × tech/kind) was rejected 3x, else None. |
-| `match_score(playbook: Playbook, finding: dict)` | 2638 | One pair, scored with a one-playbook corpus (no scan population). |
-| `_tech_identity_tokens(finding: dict)` | 2667 | Tokens of the SOFTWARE half of a tech finding's value. |
-| `_tier_gate(matched: list[tuple[str, str, set[str]]])` | 2684 | True = this pair may be suggested. THE threshold (2026-10-24): |
-| `observed_http_facts(finding: dict)` | 2753 | What the capture actually saw, limited to closed vocabularies. |
-| `_contradicted_by_capture(playbook: Playbook, observed: dict)` | 2810 | True when the response contradicts the draft's own confirmation rule. |
-| `_describes_missing_token(playbook: Playbook)` | 2922 | The draft claims a state change commits with NO anti-CSRF token. |
-| `_csrf_token_fields(evidence: dict)` | 2936 | Names of anti-CSRF token fields visible in the captured form. |
-| `_has_input_evidence(evidence: dict)` | 2960 | The capture shows the endpoint actually accepts input. |
-| `_csrf_contradicted(playbook: Playbook, evidence: dict | None)` | 2977 | True when the draft says "no token" and the evidence denies it. |
-| `_score_with(playbook: Playbook, kind: str, tech, ind_kws: list[str], ctx_kws: list[str], main_tokens: set[str], json_tokens: set[str], model: dict | None=None, evidence: dict[str, float] | None=None, evidence_fields: dict[str, set[str]] | None=None, identity_tokens: set[str] | None=None, observed: dict | None=None)` | 2996 | Evidence score for one playbook x finding pair. |
-| `_score_with.weight(kws, field_weight)` | 3049 | راجع التنفيذ والـcallers في الملف. |
-| `_load_one(path: Path)` | 3149 | Returns (playbook, None) on success or (None, error message). |
-| `load_playbooks(playbooks_dir: Path | None=None)` | 3174 | Hot-reload: read every *.yaml fresh. Invalid files are skipped + warned. |
-| `_library_dirs(base: Path | None=None)` | 3182 | Library dirs in load order. Explicit base = that dir only (tests); |
-| `load_playbooks_with_errors(playbooks_dir: Path | None=None)` | 3190 | Like load_playbooks, but also returns [(filename, error)] for bad files |
-| `host_tech_map(db_path: Path, hostnames)` | 3218 | hostname(lower) -> [software names] for applies_to filtering. |
-| `service_tech_map(db_path, findings)` | 3237 | راجع التنفيذ والـcallers في الملف. |
-| `_raw_obj(finding: dict)` | 3245 | راجع التنفيذ والـcallers في الملف. |
-| `_password_reset_path(finding: dict, raw: dict)` | 3253 | Structural password-reset endpoint shape (forgot/reset + password). |
-| `_served_reset_form(finding: dict)` | 3271 | True when the captured response IS a reset form, not prose about one. |
-| `_fuzz_anomaly(raw: dict)` | 3288 | One measurable response anomaly, or None. No timing data exists in the |
-| `signal_override(playbook_id: str, finding: dict)` | 3311 | Return the matching override-rule name, or None. |
-| `_gray_zone_metas(finding: dict)` | 3366 | Value-free facts for every format the copy guards refused on this route. |
-| `_apply_llm_reviews(findings: list[dict], reviewer)` | 3416 | Annotate findings with formats the reviewer cleared; never drop evidence. |
-| `match_all(playbooks: list[Playbook], findings: list[dict], tech_map: dict[str, list[str]] | None=None, stats: dict[tuple[str, str], dict] | None=None, boosts: dict[str, tuple[float, str]] | None=None, forced: set[tuple[str, str]] | None=None, llm_reviewer=None)` | 3457 | Match with optional per-host tech (applies_to) and priors (16.2). |
-| `_stat_row(stats: dict[tuple[str, str], dict] | None, playbook_id: str, kind: str, tech: list[str] | None, service_id=None)` | 3598 | Most specific stat row with any signal (executions or dismissals). |
-| `_prior_for(stats: dict[tuple[str, str], dict] | None, playbook_id: str, kind: str, tech: list[str] | None, service_id=None)` | 3618 | (prior, note). Tech-specific row wins, else overall, else neutral. |
-| `_dismiss_factor(stats: dict[tuple[str, str], dict] | None, playbook_id: str, kind: str, tech: list[str] | None, service_id=None)` | 3637 | A-29: operator dismissals downweight ORDERING only (never the score, |
-| `exploit_ordering_boost(project_name: str, software_names, watchlist_path: Path | None=None)` | 3654 | A-28: KEV / EPSS ordering-only boost, bounded by EXPLOIT_BOOST_MAX. |
-| `_suggestion_endpoint_key(finding: dict)` | 3686 | GLM 5.4 canonical key: (scheme, host, lower(path-without-query), param). |
-| `match_and_record(project: Project, scan_id: int, playbooks_dir: Path | None=None)` | 3716 | Load (hot), match this scan's findings, record status='suggested' rows. |
-| `find_playbook_file(playbook_id: str)` | 3796 | Locate the YAML file behind an id across both library dirs. |
-| `append_exclude_pattern(playbook_id: str, pattern: str)` | 3814 | 16.2 negative memory: THE ONLY runtime YAML-write path in Udjat. |
+| `Playbook._kebab(cls, v: str)` | 397 | راجع التنفيذ والـcallers في الملف. |
+| `Playbook._wstg(cls, v: str)` | 404 | راجع التنفيذ والـcallers في الملف. |
+| `Playbook._steps_capped(cls, v: Optional[list[str]])` | 411 | راجع التنفيذ والـcallers في الملف. |
+| `Playbook._refs_http(cls, v: list[str])` | 424 | راجع التنفيذ والـcallers في الملف. |
+| `Playbook._body_formats_consistency(self)` | 437 | راجع التنفيذ والـcallers في الملف. |
+| `Playbook._declared_body_formats(cls, v: list[str])` | 444 | راجع التنفيذ والـcallers في الملف. |
+| `Playbook._declared_absent_headers(cls, v: list[str])` | 460 | Header names a draft claims are MISSING, or says are SERVED. |
+| `Playbook._declared_keywords(cls, v: list[str])` | 478 | Operator-declared tokens: lowercase, 1-40 chars, token charset. |
+| `Playbook._exclude_capped(cls, v: list[str])` | 499 | راجع التنفيذ والـcallers في الملف. |
+| `Playbook._body_present(self)` | 506 | راجع التنفيذ والـcallers في الملف. |
+| `keywords_of(text: str | None)` | 525 | راجع التنفيذ والـcallers في الملف. |
+| `_prose_tokens(text: str | None)` | 539 | Prose tokens only — URLs, paths and query strings are structural. |
+| `_finding_tokens(text: str | None)` | 555 | Finding-side prose tokens with NO 3-char floor. |
+| `_path_segments(span: str)` | 579 | راجع التنفيذ والـcallers في الملف. |
+| `_add_path_evidence(out: dict[str, str], span: str)` | 590 | راجع التنفيذ والـcallers في الملف. |
+| `structural_tokens(text: str | None)` | 644 | token -> class for each structured unit in `text`. |
+| `_looks_like_encoded_text(body: str)` | 724 | The body carries a base64 blob that stands for TEXT, not for bytes. |
+| `_s3_listing_response(headers)` | 1233 | راجع التنفيذ والـcallers في الملف. |
+| `_doc_copy_route(path)` | 1272 | True when the ROUTE itself says "documentation", not "service". |
+| `_body_stat(body_stats, key: str)` | 1334 | One captured count, or None when the capture has no such observation. |
+| `_names_spec_artifact(path)` | 1344 | True when the route itself names the document (openapi.yaml, api-docs). |
+| `_openapi_document(media: str, path, json_keys)` | 1355 | False when the "spec" is a paste, not a document a service serves. |
+| `_format_evidence_allowed(name: str, content_type, headers, path=None, body_stats=None, json_keys=None, allow=(), quoted=())` | 1375 | False when a served format is only a documentation copy. |
+| `detect_body_formats(body: bytes | str, limit: int=200000)` | 1441 | Ids of the served FORMATS present in `body` (see BODY_FORMATS). |
+| `detect_quoted_formats(body: bytes | str, path: str | None=None, limit: int=200000)` | 1495 | Format ids whose markers occur only in commentary or a quoted wrapper. |
+| `detect_quoted_formats.masked(spans)` | 1539 | راجع التنفيذ والـcallers في الملف. |
+| `_formats_named_in(text: str)` | 1580 | Format ids whose slug or phrases occur in `text` (ONE matcher). |
+| `_format_identity_text(playbook: 'Playbook')` | 1594 | The draft's identity: id + trigger (indicator/context). |
+| `_playbook_body_formats(playbook: 'Playbook')` | 1601 | Format ids whose wording this playbook uses, over ALL its text. |
+| `_playbook_trigger_formats(playbook: 'Playbook')` | 1638 | Format ids named by the playbook's IDENTITY, not its steps. |
+| `_playbook_evidence(playbook: 'Playbook')` | 1660 | token -> (field_weight, class) for one playbook, built ONCE per load. |
+| `_playbook_evidence.add(tok: str, weight: float, cls: str)` | 1664 | راجع التنفيذ والـcallers في الملف. |
+| `build_corpus_model(playbooks: list['Playbook'])` | 1750 | Corpus model: per-playbook evidence + document frequency of each token. |
+| `_specificity(df: dict[str, int], n: int, token: str)` | 1768 | Bounded (1+ln(N/df))/(1+ln N): rare-in-library tokens approach 1. |
+| `_population_evidence(findings: list[dict], evidence_list: list[dict | None])` | 1778 | Evidence used for corpus statistics, with LLM-restored formats removed. |
+| `_population_specificity(df: dict[str, int], n: int, token: str)` | 1795 | 1/(1+0.5*ln df) over THIS scan: common in findings = not evidence. |
+| `_live_host_value(value: str)` | 1805 | Drop a live_host page title; keep the host and the bracketed status. |
+| `_generic_structural(token: str, cls: str)` | 1834 | True when a structural token is too common to be a mechanism. |
+| `_cookie_attribute_tokens(facts, scheme: str='')` | 1903 | Attribute flags from captured cookie facts. Values are never present. |
+| `_has_user_action(forms)` | 1936 | True when a captured page offers an input a victim could be tricked into. |
+| `_response_tokens(finding: dict)` | 1953 | token -> (weight, class) from a captured anon/auth response block. |
+| `_raw_for_generic_tokens(finding: dict)` | 2143 | raw_json text WITHOUT the captured response block. |
+| `_finding_evidence(finding: dict)` | 2165 | token -> finding-side multiplier (1.0 direct, 0.25 raw_json). |
+| `_finding_evidence_fields(finding: dict)` | 2256 | token -> finding-field groups where it appeared. |
+| `_finding_evidence_fields.tag(tokens, group: str)` | 2268 | راجع التنفيذ والـcallers في الملف. |
+| `_value_parts(value: str)` | 2307 | Split the "host/path" value convention into (prose head, path tail). |
+| `_finding_population_df(findings: list[dict])` | 2322 | Document frequency of each evidence token across one scan's findings. |
+| `_evidence_label(token: str, cls: str)` | 2340 | راجع التنفيذ والـcallers في الملف. |
+| `_leading_kind(finding: dict)` | 2351 | راجع التنفيذ والـcallers في الملف. |
+| `_main_tokens(finding: dict)` | 2356 | Token set of the finding's MAIN fields (never raw_json). |
+| `_tech_products(text: str | None)` | 2397 | Products a banner (or a draft's identity) actually names. |
+| `_tech_product_conflict(playbook: Playbook, kind: str, finding: dict)` | 2420 | True = this draft names an Apache product the banner does not. |
+| `_host_tech_names(tech: list | str | None)` | 2450 | Tokenize host tech_stack software names with the matcher tokenizer. |
+| `_applies(playbook: Playbook, kind: str, tech)` | 2463 | 16.1 hard filter. True = may fire; False = score 0, no suggestion. |
+| `_excluded(playbook: Playbook, main_tokens: set[str])` | 2490 | 16.1 negative triggers. Returns the killing entry or None. |
+| `_suppressed(playbook: Playbook, finding: dict)` | 2504 | راجع التنفيذ والـcallers في الملف. |
+| `_suppressed_tok(playbook: Playbook, kind: str, tech, main_tokens: set[str])` | 2510 | Suppression with precomputed tokens (16.4 token cache path). |
+| `tech_key(kind: str, tech_names)` | 2523 | Stats bucket for one finding: <kind>::<first-software-or-unknown>. |
+| `tech_signature(tech_names)` | 2537 | Lowercase sorted 'name version' tokens for dedup snapshots (≤500). |
+| `host_tech_names(db_path: Path, hostname: str)` | 2552 | Software names for one host (for stats keys + snapshots). |
+| `tech_snapshot_for(db_path: Path, hostname: str)` | 2562 | Dedup snapshot: full name+version rows (never names-only — the |
+| `success_prior(confirmed: int, executed: int)` | 2572 | Beta-mean prior. Small-sample sensitivity is EXPECTED (documented in |
+| `effective_tier(yaml_tier: str, overall: dict | None)` | 2578 | max(YAML floor, stats-derived tier) — pure computation, zero writes. |
+| `record_suggested(db_path: Path, playbook_id: str, kind: str, tech_names)` | 2591 | suggested++ on overall + tech-specific rows (called per suggestion). |
+| `record_executed(db_path: Path, playbook_id: str, kind: str, tech_names, verdict: str, redacted_evidence: str, service_id=None, event_id=None)` | 2602 | A unique event changes overall exactly once; service stats are a dimension. |
+| `record_rejected(db_path: Path, playbook_id: str, kind: str, tech_names)` | 2615 | rejected++ on overall + tech-specific rows (called per rejection). |
+| `_deduped(project: Project, hostname: str, playbook_id: str, service_id=None)` | 2626 | True when a prior CONFIRMED/NOT_FOUND execution covers current tech. |
+| `exclude_prompt_for(project: Project, match: dict)` | 2651 | Pattern proposal when (playbook × tech/kind) was rejected 3x, else None. |
+| `match_score(playbook: Playbook, finding: dict)` | 2669 | One pair, scored with a one-playbook corpus (no scan population). |
+| `_tech_identity_tokens(finding: dict)` | 2698 | Tokens of the SOFTWARE half of a tech finding's value. |
+| `_tier_gate(matched: list[tuple[str, str, set[str]]])` | 2715 | True = this pair may be suggested. THE threshold (2026-10-24): |
+| `observed_http_facts(finding: dict)` | 2784 | What the capture actually saw, limited to closed vocabularies. |
+| `_contradicted_by_capture(playbook: Playbook, observed: dict)` | 2841 | True when the response contradicts the draft's own confirmation rule. |
+| `_describes_missing_token(playbook: Playbook)` | 2953 | The draft claims a state change commits with NO anti-CSRF token. |
+| `_csrf_token_fields(evidence: dict)` | 2967 | Names of anti-CSRF token fields visible in the captured form. |
+| `_has_input_evidence(evidence: dict)` | 2991 | The capture shows the endpoint actually accepts input. |
+| `_csrf_contradicted(playbook: Playbook, evidence: dict | None)` | 3008 | True when the draft says "no token" and the evidence denies it. |
+| `_score_with(playbook: Playbook, kind: str, tech, ind_kws: list[str], ctx_kws: list[str], main_tokens: set[str], json_tokens: set[str], model: dict | None=None, evidence: dict[str, float] | None=None, evidence_fields: dict[str, set[str]] | None=None, identity_tokens: set[str] | None=None, observed: dict | None=None)` | 3027 | Evidence score for one playbook x finding pair. |
+| `_score_with.weight(kws, field_weight)` | 3084 | راجع التنفيذ والـcallers في الملف. |
+| `_load_one(path: Path)` | 3184 | Returns (playbook, None) on success or (None, error message). |
+| `load_playbooks(playbooks_dir: Path | None=None)` | 3209 | Hot-reload: read every *.yaml fresh. Invalid files are skipped + warned. |
+| `_library_dirs(base: Path | None=None)` | 3217 | Library dirs in load order. Explicit base = that dir only (tests); |
+| `load_playbooks_with_errors(playbooks_dir: Path | None=None)` | 3225 | Like load_playbooks, but also returns [(filename, error)] for bad files |
+| `host_tech_map(db_path: Path, hostnames)` | 3253 | hostname(lower) -> [software names] for applies_to filtering. |
+| `service_tech_map(db_path, findings)` | 3272 | راجع التنفيذ والـcallers في الملف. |
+| `_raw_obj(finding: dict)` | 3280 | راجع التنفيذ والـcallers في الملف. |
+| `_password_reset_path(finding: dict, raw: dict)` | 3288 | Structural password-reset endpoint shape (forgot/reset + password). |
+| `_served_reset_form(finding: dict)` | 3306 | True when the captured response IS a reset form, not prose about one. |
+| `_fuzz_anomaly(raw: dict)` | 3323 | One measurable response anomaly, or None. No timing data exists in the |
+| `signal_override(playbook_id: str, finding: dict)` | 3346 | Return the matching override-rule name, or None. |
+| `_gray_zone_metas(finding: dict)` | 3401 | Value-free facts for every format the copy guards refused on this route. |
+| `_apply_llm_reviews(findings: list[dict], reviewer)` | 3451 | Annotate findings with formats the reviewer cleared; never drop evidence. |
+| `match_all(playbooks: list[Playbook], findings: list[dict], tech_map: dict[str, list[str]] | None=None, stats: dict[tuple[str, str], dict] | None=None, boosts: dict[str, tuple[float, str]] | None=None, forced: set[tuple[str, str]] | None=None, llm_reviewer=None)` | 3492 | Match with optional per-host tech (applies_to) and priors (16.2). |
+| `_stat_row(stats: dict[tuple[str, str], dict] | None, playbook_id: str, kind: str, tech: list[str] | None, service_id=None)` | 3636 | Most specific stat row with any signal (executions or dismissals). |
+| `_prior_for(stats: dict[tuple[str, str], dict] | None, playbook_id: str, kind: str, tech: list[str] | None, service_id=None)` | 3656 | (prior, note). Tech-specific row wins, else overall, else neutral. |
+| `_dismiss_factor(stats: dict[tuple[str, str], dict] | None, playbook_id: str, kind: str, tech: list[str] | None, service_id=None)` | 3675 | A-29: operator dismissals downweight ORDERING only (never the score, |
+| `exploit_ordering_boost(project_name: str, software_names, watchlist_path: Path | None=None)` | 3692 | A-28: KEV / EPSS ordering-only boost, bounded by EXPLOIT_BOOST_MAX. |
+| `_suggestion_endpoint_key(finding: dict)` | 3724 | GLM 5.4 canonical key: (scheme, host, lower(path-without-query), param). |
+| `match_and_record(project: Project, scan_id: int, playbooks_dir: Path | None=None)` | 3754 | Load (hot), match this scan's findings, record status='suggested' rows. |
+| `find_playbook_file(playbook_id: str)` | 3834 | Locate the YAML file behind an id across both library dirs. |
+| `append_exclude_pattern(playbook_id: str, pattern: str)` | 3852 | 16.2 negative memory: THE ONLY runtime YAML-write path in Udjat. |
 
 ## app/policy_suite.py
 
@@ -9508,6 +9509,26 @@
 | `RetestWebTests.test_web_close_refuses_without_control(self)` | 352 | راجع التنفيذ والـcallers في الملف. |
 | `RetestWebTests.test_web_assessment_saves_and_page_shows_it(self)` | 363 | راجع التنفيذ والـcallers في الملف. |
 | `RetestWebTests.test_web_assessment_rejects_fake_score(self)` | 378 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_robots_evidence.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `finding(fid: int, directives, path='/robots.txt')` | 26 | راجع التنفيذ والـcallers في الملف. |
+| `DirectiveParsingTests.test_disallow_and_allow_are_collected(self)` | 40 | راجع التنفيذ والـcallers في الملف. |
+| `DirectiveParsingTests.test_a_file_with_no_directives_yields_nothing(self)` | 45 | راجع التنفيذ والـcallers في الملف. |
+| `DirectiveParsingTests.test_comments_and_blank_lines_are_ignored(self)` | 49 | راجع التنفيذ والـcallers في الملف. |
+| `DirectiveParsingTests.test_a_non_robots_url_yields_nothing(self)` | 53 | راجع التنفيذ والـcallers في الملف. |
+| `DirectiveParsingTests.test_the_list_is_capped(self)` | 56 | راجع التنفيذ والـcallers في الملف. |
+| `RobotsEvidenceTests.setUpClass(cls)` | 63 | راجع التنفيذ والـcallers في الملف. |
+| `RobotsEvidenceTests.tokens(self, directives)` | 66 | راجع التنفيذ والـcallers في الملف. |
+| `RobotsEvidenceTests.test_a_sensitive_path_emits_a_token(self)` | 69 | راجع التنفيذ والـcallers في الملف. |
+| `RobotsEvidenceTests.test_an_ordinary_path_emits_nothing(self)` | 74 | راجع التنفيذ والـcallers في الملف. |
+| `RobotsEvidenceTests.test_no_directives_emit_nothing(self)` | 78 | راجع التنفيذ والـcallers في الملف. |
+| `RobotsEvidenceTests.suggested(self, directives)` | 82 | راجع التنفيذ والـcallers في الملف. |
+| `RobotsEvidenceTests.test_the_draft_fires_on_a_sensitive_disallow(self)` | 86 | راجع التنفيذ والـcallers في الملف. |
+| `RobotsEvidenceTests.test_the_draft_stays_quiet_on_an_empty_robots(self)` | 89 | راجع التنفيذ والـcallers في الملف. |
+| `RobotsEvidenceTests.test_the_draft_stays_quiet_on_ordinary_paths(self)` | 92 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_round3_batch.py
 

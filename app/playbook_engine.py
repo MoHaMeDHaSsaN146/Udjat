@@ -156,7 +156,7 @@ EVIDENCE_CLASS_MULTIPLIER = {
 #   not a word that happens to appear on the route.
 TIER_B_CLASSES = frozenset({"hdr", "cve", "tmpl", "param", "file",
                               "status", "tech", "body", "form", "cookie",
-                              "hdr-absent"})
+                              "hdr-absent", "robots"})
 TIER_A_CLASSES = frozenset({"prose", "seg"})
 # Structural tokens that are true of almost every response and therefore can
 # corroborate but never decide a match. `status` was the first (a bare 200 says
@@ -372,6 +372,20 @@ class Playbook(BaseModel):
     # whose only evidence was `tech:asp.net`, while `X-AspNetMvc-Version` was
     # absent from every response (G-12). Every listed header must be observed.
     required_headers: list[str] = []
+    # The claim needs a PARSER, not a token match: only a bridge may produce
+    # this playbook's suggestions. Measured on testaspnet.vulnweb.com
+    # 2026-10-30 — `robots-sensitive-path-disclosure-scan` fired on the mere
+    # existence of /robots.txt, because the only token it could offer was the
+    # filename, while its own steps say the confirmation is a SENSITIVE path
+    # inside the file (G-16). A token cannot express "the content says /admin";
+    # a bridge can. Excluded from match_all entirely so it can never fire on
+    # existence again.
+    bridge_only: bool = False
+    # The claim needs one observed token from a family the prose cannot name:
+    # `robots-sensitive:` is emitted from the directives a capture recorded, so
+    # a robots.txt that merely exists carries no such token (G-16). A prefix
+    # rather than a list because the token is per-path.
+    required_token_prefix: str | None = None
     # Evidence-tier audit flag: True = this draft's trigger carries no Tier B
     # structural signal (header, CVE, param, path shape, distinctive filename)
     # because the source material genuinely has none to draft. Such drafts
@@ -1834,6 +1848,14 @@ _ABSENCE_TRACKED_HEADERS = frozenset({
     "referrer-policy",
 })
 
+# G-16: a robots.txt Disallow line is only a finding when the path it names is
+# something the operator should not be able to read. The vocabulary is closed
+# on purpose: "the file lists a path" is true of every robots.txt.
+_ROBOTS_SENSITIVE_RE = re.compile(
+    r"(?i)(?:^|/)(?:admin|administrator|backup|backups|config|private|staging"
+    r"|debug|internal|dump|upload|uploads|db|sql|secret|\.git|\.env|\.svn"
+    r"|\.aws|\.ssh|phpmyadmin)(?:$|[/.])")
+
 _WEAK_RESPONSE_HEADERS = frozenset({
     "content-type", "content-length", "cache-control", "server", "date",
     "last-modified", "etag", "vary", "connection", "transfer-encoding",
@@ -2106,6 +2128,15 @@ def _response_tokens(finding: dict) -> dict[str, tuple[float, str]]:
             for absent in _ABSENCE_TRACKED_HEADERS:
                 if absent not in present:
                     out.setdefault(f"hdr-absent:{absent}", (1.0, "hdr-absent"))
+        # G-16: a robots.txt that DISALLOWS a sensitive path. Emitted from the
+        # directives the capture recorded, so the token can never appear for a
+        # file that merely exists.
+        for declared in entry.get("robots") or ():
+            declared = str(declared or "").strip()
+            if declared and _ROBOTS_SENSITIVE_RE.search(declared):
+                out.setdefault(
+                    f"robots-sensitive:{declared.strip('/').lower()[:80]}",
+                    (1.0, "robots"))
     return out
 
 
@@ -3038,6 +3069,10 @@ def _score_with(playbook: Playbook, kind: str, tech,
         if any(f"hdr:{name}" not in present
                for name in playbook.required_headers):
             return 0.0, []
+    if playbook.required_token_prefix:
+        prefix = playbook.required_token_prefix
+        if not any(tok.startswith(prefix) for tok in (evidence or {})):
+            return 0.0, []
     if _suppressed_tok(playbook, kind, tech, main_tokens):
         return 0.0, []
     if _contradicted_by_capture(playbook, observed or {}):
@@ -3492,6 +3527,9 @@ def match_all(
         findings = _apply_llm_reviews(list(findings), llm_reviewer)
     pbkws: list[tuple] = []
     for pb in playbooks:
+        if pb.bridge_only:
+            # Only a bridge can decide this claim; see Playbook.bridge_only.
+            continue
         ind_kws = keywords_of(pb.trigger.indicator)
         for tok in pb.keywords:
             if tok not in ind_kws:

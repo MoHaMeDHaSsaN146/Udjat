@@ -340,6 +340,35 @@ _INI_SECTION_RE = re.compile(r"^\s*\[[A-Za-z0-9_. \"\\-]+\]\s*$")
 _SPEC_PATH_RE = re.compile(r"^\s{0,4}/[A-Za-z0-9_{}.\-/]+:\s*$")
 
 
+def robots_directives(body: bytes, url: str, limit: int = 20) -> list[str]:
+    """Disallow/Allow paths declared by a robots.txt, capped.
+
+    G-16: the matcher could only see that /robots.txt EXISTS, so
+    `robots-sensitive-path-disclosure-scan` fired on a 13-byte
+    "User-agent: *" file. The claim is about a SENSITIVE path inside the file,
+    and that content has to be recorded at capture time because the engine
+    phase is offline by design. Paths are the document's own public content —
+    nothing is fetched from them here.
+    """
+    if not str(url or "").lower().rstrip("/").endswith("robots.txt"):
+        return []
+    text = (body or b"")[:100_000].decode("utf-8", "replace")
+    out: list[str] = []
+    for line in text.splitlines():
+        line = line.strip()
+        if not line or line.startswith("#"):
+            continue
+        key, sep, value = line.partition(":")
+        if not sep or key.strip().lower() not in ("disallow", "allow"):
+            continue
+        path = value.strip()
+        if path and path not in out:
+            out.append(path[:200])
+        if len(out) >= limit:
+            break
+    return out
+
+
 def body_stats(body: bytes, limit: int = 200_000) -> dict[str, int]:
     """Counts only: line structure, not text. Safe to store with a capture."""
     text = (body or b"")[:limit].decode("utf-8", "replace")
@@ -456,6 +485,10 @@ def capture(url: str, *, auth: bool, project, session: dict | None = None,
         "content_type": content_type,
         "length": len(body),
         "body_stats": body_stats(body),
+        # G-16: robots.txt DISALLOW/ALLOW paths, capped. The matcher cannot
+        # read a body, and "the file exists" is not the claim — a sensitive
+        # path inside it is.
+        "robots": robots_directives(body, final_url or url),
         "headers": kept,
         # Cookie NAMES and security attributes only — never a value. This is
         # the evidence a weak-session-id or CSRF suggestion needs and the

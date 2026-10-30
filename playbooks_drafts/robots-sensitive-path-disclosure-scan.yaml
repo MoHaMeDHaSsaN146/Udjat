@@ -33,3 +33,10 @@ steps:
 references: []
 tier: draft
 keywords: []
+# G-16 (testaspnet.vulnweb.com 2026-10-30): this draft fired on the mere
+# existence of /robots.txt, because its only structural token was the filename.
+# Its own steps say the confirmation is a SENSITIVE path inside the file.
+# The capture now records the Disallow/Allow paths, and the matcher emits
+# `robots-sensitive:<path>` only for a closed vocabulary of sensitive ones, so
+# the claim needs one of those tokens — a 13-byte "User-agent: *" has none.
+required_token_prefix: "robots-sensitive:"
