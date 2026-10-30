@@ -425,6 +425,26 @@ class LoginBridgeTests(ProjectCase):
                  "<input type='submit' name='Change'></form>")
         self.assertEqual(self.bridge(), [])
 
+    def test_a_registration_form_is_not_a_login_surface(self):
+        # G-19, measured on testaspnet.vulnweb.com 2026-10-30: /Signup.aspx and
+        # /login.aspx serve the SAME credential fields (tbUsername +
+        # tbPassword), so no field-shape rule separates them — only the route
+        # word does. A registration page is not a login to throttle.
+        self.add("/Signup.aspx",
+                 "<form method='post' action='/Signup.aspx'>"
+                 "<input name='tbUsername'><input type='password' name='tbPassword'>"
+                 "<input type='submit' name='btnSignup'></form>")
+        self.assertEqual(self.bridge(), [])
+
+    def test_the_login_form_next_to_it_still_counts(self):
+        # The exclusion must not swallow the real login page on the same host.
+        self.add("/Signup.aspx",
+                 "<form method='post' action='/Signup.aspx'>"
+                 "<input name='tbUsername'><input type='password' name='tbPassword'>"
+                 "<input type='submit' name='btnSignup'></form>")
+        self.add("/login.aspx", self.LOGIN.replace("/login", "/login.aspx"))
+        self.assertEqual(len(self.bridge()), 1, self.suggestions())
+
     def test_a_token_only_password_form_is_not_a_login(self):
         # `user_token` matches the identity pattern but is an anti-CSRF field;
         # the token filter has to run first or every protected form reads as a

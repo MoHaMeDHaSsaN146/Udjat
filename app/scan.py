@@ -1021,6 +1021,15 @@ def _input_playbook(name: str, field_type: str) -> str | None:
     return None
 
 
+# A page that CREATES accounts is not a login surface. Needed because the two
+# forms can be byte-identical: measured on testaspnet.vulnweb.com 2026-10-30,
+# `/Signup.aspx` and `/login.aspx` both serve `tbUsername` + `tbPassword`, so no
+# field-shape rule separates them (G-19).
+_REGISTRATION_ROUTE_RE = re.compile(
+    r"(?i)(?:^|[/_.-])(?:sign[-_]?up|register|registration|create[-_]?account)"
+    r"(?:$|[/_.-])")
+
+
 def _login_forms(row: dict) -> list[dict]:
     """Forms that are LOGIN surfaces: an identity field plus a password field.
 
@@ -1059,6 +1068,16 @@ def _login_forms(row: dict) -> list[dict]:
             continue
         action = (form.get("action") or form.get("action_path")
                   or row.get("path") or "/")
+        # A registration surface is not a login surface. This cannot be decided
+        # structurally: measured on testaspnet.vulnweb.com 2026-10-30,
+        # `/Signup.aspx` and `/login.aspx` serve the SAME credential form
+        # (`tbUsername` + `tbPassword`; login only adds `cbPersistCookie`), so
+        # every field-shape rule keeps both or drops both. The route/action
+        # word is the only signal that separates them, and it is a universal
+        # one — a page that creates accounts says so (G-19).
+        if _REGISTRATION_ROUTE_RE.search(str(action)) or \
+                _REGISTRATION_ROUTE_RE.search(str(row.get("path") or "")):
+            continue
         out.append({
             "identity": (action, frozenset(n.lower() for n in names)),
             "action": action,
