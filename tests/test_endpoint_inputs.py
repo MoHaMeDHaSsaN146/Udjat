@@ -254,22 +254,23 @@ class InputCandidateTests(unittest.TestCase):
                         {"name": "default", "type": "select"}]}
         self.assertEqual(scan._input_candidates(self._row([login, selector])), [])
 
-    def test_generic_names_never_queue_a_probe(self):
+    def test_generic_names_stay_closed_while_the_record_selector_survives(self):
         # The matcher's set (app.inputs.GENERIC_FORM_NAMES) is the one source
-        # of truth: DVWA's /vulnerabilities/xss_r/ field is literally `name`,
-        # and `id` is the same ordinary slot for a query string.
+        # of truth for ordinary labels: DVWA's /vulnerabilities/xss_r/ field is
+        # literally `name` and must stay closed. `id` is a record selector, so
+        # it is the one generic-looking name that still queues a probe.
         row = self._row(
             forms=[{"action": "http://h/xss_r/", "action_path": "/xss_r/",
                     "method": "get", "buttons": [],
                     "fields": [{"name": "name", "type": "text"}]}],
             query="id=1&name=x")
-        self.assertEqual(scan._input_candidates(row), [])
+        self.assertEqual([c["name"] for c in scan._input_candidates(row)],
+                         ["id"])
 
     def test_lone_id_field_is_a_record_selector(self):
         # DVWA /vulnerabilities/sqli/ is a GET form whose only field is `id`.
         # A one-input route is a lookup: the field name is the record selector,
         # so `id` here is mechanism evidence and maps to the sqlmap question.
-        # (Two or more inputs stay "ordinary slots" — see the test above.)
         form = {"action": "http://h/sqli/", "action_path": "/sqli/",
                 "method": "get", "buttons": [],
                 "fields": [{"name": "id", "type": "text"},
@@ -279,16 +280,34 @@ class InputCandidateTests(unittest.TestCase):
         self.assertEqual(scan._input_playbook("id", candidates[0]["type"]),
                          "sqlmap-injection-probe")
 
-    def test_id_on_a_multi_input_form_stays_a_label(self):
-        # Same field name, but the route has other inputs, so the name no
-        # longer identifies the mechanism.
+    def test_id_on_a_multi_input_form_is_still_a_record_selector(self):
+        # Each input is its own question. `id` names the row and `q` names the
+        # search text; the presence of `q` must not erase the selector.
         form = {"action": "http://h/order/", "action_path": "/order/",
                 "method": "get", "buttons": [],
                 "fields": [{"name": "id", "type": "text"},
                            {"name": "q", "type": "text"}]}
-        names = [c["name"] for c in scan._input_candidates(self._row([form]))]
-        self.assertNotIn("id", names)
+        candidates = scan._input_candidates(self._row([form]))
+        names = [c["name"] for c in candidates]
+        self.assertIn("id", names)
         self.assertIn("q", names)
+        selector = next(c for c in candidates if c["name"] == "id")
+        self.assertIn("sqlmap-injection-probe",
+                      scan._input_playbooks("id", selector["type"]))
+
+    def test_query_id_survives_a_second_query_parameter(self):
+        # testaspnet 2026-10-30: ReadNews.aspx carries `id` and `NewsAd`; the
+        # two-input endpoint used to hide the confirmed SQLi parameter.
+        row = self._row(query="id=1&NewsAd=ads/def.html")
+        names = [c["name"] for c in scan._input_candidates(row)]
+        self.assertIn("id", names)
+        self.assertIn("NewsAd", names)
+
+    def test_three_random_generic_inputs_stay_closed(self):
+        # The selector exception must not become "any generic name on a page
+        # with several inputs".
+        row = self._row(query="name=x&message=y&title=z")
+        self.assertEqual(scan._input_candidates(row), [])
 
     def test_post_candidate_carries_its_body_names(self):
         form = {"action": "http://h/exec/", "action_path": "/exec/",

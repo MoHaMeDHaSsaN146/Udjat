@@ -873,24 +873,25 @@ _CHANGE_PASSWORD_RE = re.compile(
     r"new|conf|confirm|repeat|again|reset|retype", re.I)
 
 
+def _record_selector_name(name: str) -> bool:
+    """True when the name itself identifies a record selector.
+
+    `id`/`ids` and `<stem>Id`/`<stem>ID`/`<stem>_id` name the row a route
+    reads. That meaning does not depend on how many other inputs share the
+    page: `?id=1&NewsAd=...` asks two separate questions, and suppressing
+    `id` because `NewsAd` exists hides the selector (measured on testaspnet
+    2026-10-30). The suffix must follow a lowercase stem, so `valid`/`grid`
+    are not selectors.
+    """
+    low = name.lower()
+    return low in ("id", "ids") or bool(_ID_SHAPED_RE.search(name))
+
+
 def _input_candidates(row: dict) -> list[dict]:
     """Value-free inputs of one endpoint: query names + non-token form fields."""
     out: list[dict] = []
     seen: set[tuple] = set()
 
-    # How many text-shaped inputs does this endpoint expose in total? A route
-    # with exactly one is a lookup: the field names the record, so its NAME is
-    # the only thing that can be evidence. That is the one case where a
-    # "generic" name still identifies a mechanism (see add()).
-    _skipped_types = ("hidden", "submit", "button", "reset", "image",
-                      "password", "select")
-    n_inputs = len(row.get("params") or ())
-    n_inputs += len(urllib.parse.parse_qsl(row.get("query") or ""))
-    for _form in row.get("forms") or ():
-        for _field in _form.get("fields") or ():
-            if str(_field.get("type") or "text").lower() not in _skipped_types:
-                n_inputs += 1
-    lone_lookup = n_inputs == 1
     # The page declares its class in the route: generic field names are then
     # mechanism evidence, because the exercise can only act on its input.
     declared = bool(_DECLARED_CLASS_ROUTE_RE.search(row.get("path") or ""))
@@ -906,18 +907,18 @@ def _input_candidates(row: dict) -> list[dict]:
         # must not queue a probe either. A sink-shaped name or a file input
         # stays a candidate.
         #
-        # The record selector is the exception, and only on a lone-input route.
-        # `_input_playbook` already routes `id`/`*Id` to sqlmap, but this gate
-        # ran first and dropped the name, so that branch was unreachable from
-        # the bridge — measured on DVWA 2026-10-26, /vulnerabilities/sqli/ is a
-        # GET form whose only field is `id`, and it produced no suggestion at
-        # any security level. On a multi-input form the name really is just a
-        # label, so the generic rule keeps applying there.
+        # The record selector is the exception. `_input_playbook` routes
+        # `id`/`*Id` to sqlmap, but this gate used to run first and drop the
+        # name whenever the page had a second input. That made the sqlmap
+        # branch unreachable on DVWA's `/vulnerabilities/sqli/` form (only
+        # field `id`) and again on testaspnet's `?id=...&NewsAd=...` pages
+        # (2026-10-30). A selector does not become a label because a second
+        # field exists: each input answers its own question, and the ordinary
+        # generic names still stay closed below.
         if (low in GENERIC_FORM_NAMES and low not in STRONG_FORM_PARAMS
                 and field_type != "file"
                 and not declared
-                and not (lone_lookup and (low in ("id", "ids")
-                                          or _ID_SHAPED_RE.search(name)))):
+                and not _record_selector_name(name)):
             return
         key = (name.lower(), field_type, action, method)
         if key in seen:
