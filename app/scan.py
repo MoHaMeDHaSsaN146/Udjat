@@ -1364,6 +1364,9 @@ def _bridge_form_inputs(project, scan_id: int, playbook_engine) -> int:
     # Login suggestions are deduped by FORM identity (action + field set), not
     # by route: the same form is served at every route that redirects to it.
     login_queued: set[tuple] = set()
+    # G-23: separate set so the injection suggestion is deduped by form, not
+    # suppressed by a confirmed sqlmap on a different parameter of the host.
+    login_sqlmap_queued: set[tuple] = set()
     for row in rows:
         if n >= _MAX_INPUT_SUGGESTIONS:
             break
@@ -1563,6 +1566,27 @@ def _bridge_form_inputs(project, scan_id: int, playbook_engine) -> int:
                             f"({param}+password, {login['method'].upper()}) "
                             f"on {path}"))
                 n += 1
+                # G-23: the identity slot of a login form is an injection
+                # candidate — it reaches a query in every legacy app, and on
+                # testaspnet.vulnweb.com it is a confirmed auth bypass
+                # (302 + frmLogin against two 200 controls, 2026-10-30).
+                # Queued as a SUGGESTION at the playbook's own confidence:
+                # sqlmap-injection-probe is auto_try=false and
+                # requires_second_confirmation=true, so nothing runs until the
+                # operator approves it. The tool never POSTs a payload here on
+                # its own; it only says where to look.
+                # Deduped by FORM identity, not by host: a confirmed sqlmap on
+                # another parameter of the same host must not hide this one.
+                if (hostname,) + login["identity"] not in login_sqlmap_queued:
+                    login_sqlmap_queued.add((hostname,) + login["identity"])
+                    db.add_match(
+                        project.db_path, login_finding,
+                        "sqlmap-injection-probe", status="suggested",
+                        result=(f"[scan {scan_id}] form/param bridge: login "
+                                f"credential field ({param}) reaches a query on "
+                                f"{path}; suggestion only — run sqlmap manually "
+                                f"and confirm"))
+                    n += 1
             except (OSError, ValueError) as exc:
                 log.error("form/param bridge failed for login form %s: %s",
                           endpoint_id, exc)

@@ -396,6 +396,16 @@ class LoginBridgeTests(ProjectCase):
         scan._bridge_form_inputs(self.project, self.scan_id, pe)
         return self.suggestions()
 
+    def injection_suggestions(self):
+        """G-23: sqlmap suggestions queued by the login-form bridge."""
+        out = []
+        for row in db.list_endpoint_inventory(self.project.db_path,
+                                              self.scan_id):
+            for match in row.get("matches") or ():
+                if match.get("playbook_id") == "sqlmap-injection-probe":
+                    out.append((row.get("path"), match.get("result")))
+        return out
+
     LOGIN = ("<form method='post' action='/login'>"
              "<input name='username'><input type='password' name='password'>"
              "<input type='submit' name='Login'></form>")
@@ -454,6 +464,44 @@ class LoginBridgeTests(ProjectCase):
                  "<input type='password' name='password'>"
                  "<input type='hidden' name='user_token' value='x'></form>")
         self.assertEqual(self.bridge(), [])
+
+    # --- G-23: a login credential field is also an injection candidate -----
+
+    def test_a_login_form_also_queues_an_injection_suggestion(self):
+        # testaspnet.vulnweb.com 2026-10-30: /login.aspx is a confirmed auth
+        # bypass (302 + frmLogin against two 200 controls). The tool has to say
+        # where to look — as a suggestion, never as a confirmed finding.
+        self.add("/login", self.LOGIN)
+        self.bridge()
+        rows = self.injection_suggestions()
+        self.assertEqual(len(rows), 1, rows)
+        self.assertIn("suggestion only", rows[0][1].lower())
+
+    def test_a_registration_form_queues_no_injection_suggestion(self):
+        self.add("/Signup.aspx",
+                 "<form method='post' action='/Signup.aspx'>"
+                 "<input name='tbUsername'><input type='password' name='tbPassword'>"
+                 "<input type='submit' name='btnSignup'></form>")
+        self.bridge()
+        self.assertEqual(self.injection_suggestions(), [])
+
+    def test_a_plain_search_form_gets_no_LOGIN_bridge_suggestion(self):
+        # A search param already gets a type-based injection suggestion from
+        # the pre-existing path (measured: `q` on /search is queued by
+        # "type-based: q (query) ... quote probe unreachable"). What must not
+        # happen is the LOGIN bridge claiming it.
+        self.add("/search",
+                 "<form method='get' action='/search'>"
+                 "<input name='q'><input type='submit' value='Go'></form>")
+        self.bridge()
+        for _path, result in self.injection_suggestions():
+            self.assertNotIn("login credential field", result.lower())
+
+    def test_one_injection_suggestion_per_form_however_many_routes(self):
+        for path in ("/login", "/login/", "/profile"):
+            self.add(path, self.LOGIN)
+        self.bridge()
+        self.assertEqual(len(self.injection_suggestions()), 1)
 
     def test_account_recovery_form_is_not_a_login_surface(self):
         # `username` + `new_password` is a credential CHANGE with an identity
@@ -1158,3 +1206,4 @@ const categories = {"All":"/catalog","Books":"/catalog?category=Books&searchTerm
 
 if __name__ == "__main__":
     unittest.main()
+
