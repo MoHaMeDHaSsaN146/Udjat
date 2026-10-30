@@ -42,8 +42,38 @@ def _cache_headers(headers) -> dict[str, str]:
     return found
 
 
+# A shared cache (CDN / reverse proxy) is what a cache-poisoning probe attacks.
+# Measured 2026-10-30: testaspnet answers `Cache-Control: private`, and the
+# bridge still queued cache-poisoning-probe on it — the "real cache signal"
+# gate was passing on a header that proves the opposite.
+_SHARED_DIRECTIVES = frozenset({"public", "s-maxage"})
+_NON_SHARED_DIRECTIVES = frozenset({"private", "no-store", "no-cache"})
+
+
+def _shared_cache_evidence(found: dict[str, str]) -> bool:
+    """True only for evidence a SHARED cache could store this response.
+
+    Any header other than Cache-Control (Age, X-Cache, CF-Cache-Status, ...)
+    is already a statement by a cache. For Cache-Control the directives decide:
+    `public`/`s-maxage` mean shared; `private`/`no-store` mean never shared
+    (and win over `public` when both appear, because the stricter rule is the
+    one caches implement); `max-age` alone is held to be shared.
+    """
+    for name in found:
+        if name != "cache-control":
+            return True
+    text = found.get("cache-control", "").lower()
+    if not text:
+        return False
+    names = {part.split("=", 1)[0].strip()
+             for part in text.split(",") if part.strip()}
+    if names & _NON_SHARED_DIRECTIVES:
+        return bool(names & _SHARED_DIRECTIVES)
+    return bool(names & _SHARED_DIRECTIVES) or "max-age" in names
+
+
 def has_cache_signal(raw_json) -> bool:
-    """True when this live_host row recorded a cache-related response header."""
+    """True when this live_host row recorded evidence of a shared cache."""
     try:
         raw = json.loads(raw_json or "{}")
     except (TypeError, ValueError):
@@ -52,7 +82,8 @@ def has_cache_signal(raw_json) -> bool:
         return False
     for name in ("cache_headers", "header", "headers"):
         body = raw.get(name)
-        if isinstance(body, dict) and _cache_headers(body):
+        found = _cache_headers(body) if isinstance(body, dict) else {}
+        if found and _shared_cache_evidence(found):
             return True
     return False
 

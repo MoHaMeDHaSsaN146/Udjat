@@ -1,7 +1,7 @@
 # ROADMAP — العمل على أهداف vulnweb الحقيقية
 
-**آخر تحديث:** 2026-10-30 (ج) · المرجع: `testaspnet.vulnweb.com` (الوحيد اللي بيرد)
-**آخر قياس حقيقي:** محاولة 9 · `vw-aspnet-g14g18` · 19 اقتراح · `partial` (`REPORT-ROUND-2026-10-30C.md`)
+**آخر تحديث:** 2026-10-30 (د) · المرجع: `testaspnet.vulnweb.com` (الوحيد اللي بيرد)
+**آخر قياس حقيقي:** سكان 4 · `vw-aspnet-g14g18` · 18 اقتراح · `partial` (`REPORT-ROUND-2026-10-30D.md`)
 
 > الغرض: مكان واحد لحالة كل فجوة اتكشفت على أهداف حقيقية. قبل كده كانت  
 > متبعترة بين `REPORT-FINAL-ASPNET.md §7` وتقارير الجولات.
@@ -16,7 +16,7 @@
 |---|---|---|---|
 | G-12 | Microsoft banner collision (IIS → MVC/web.config/shortname) | FP | **جزئي** — MVC (`39739b1`) وweb.config (`0de985e`) مغلقين. `iis-shortname-enum` **مش فجوة دليل**: شرط `applies_to.tech=[iis]` متحقق، والتكرار فيه per-host |
 | G-13 | `id` على endpoint فيه أكتر من input بيتم رميه | FN | ✅ مغلق (`a6dde04`) |
-| G-14 | HTML entity double-decode (`&amp;`) → اقتراحات مكررة | noise | **جزئي — مفتوح** (`52773c4` غطّى `crawler.py` و`inputs.query_params`). مسار `js_analysis` لسه بيعدّي `&amp;` خام: `scan.py::_input_candidates` سطر 940 بيستخدم `parse_qsl` على `row["query"]` مباشرة. القياس (م9): `amp;NewsAd` لسه بياخد dalfox، `amp;amp;NewsAd` اختفى |
+| G-14 | HTML entity double-decode (`&amp;`) → اقتراحات مكررة | noise | **جزئي — مفتوح** (`52773c4` غطّى `crawler.py` و`inputs.query_params`). مسار `js_analysis` لسه بيعدّي `&amp;` خام: `scan.py::_input_candidates` سطر 940 بيستخدم `parse_qsl` على `row["query"]` مباشرة. القياس (م9): `amp;NewsAd` لسه بياخد dalfox، `amp;amp;NewsAd` اختفى. **م4: `amp;NewsAd` مش ظاهر — لكن مش إثبات**، الـendpoint اللي فيه `&amp;` مادخلش الـpipeline في السكان ده (js_analysis رجع queries نضيفة) |
 | G-15 | `param_discovery` deadline مش متطبق | بطء | ✅ مغلق (`f4699b4`) — القياس (م9): الـdeadline بقى بيضرب فعلًا (367s مقابل سقف 300)، والثمن `/about.aspx` ما اتمّش تعدينه: 25 بارامتر في المرجع → 0 |
 | G-16 | `robots` playbook بيتطابق بوجود الملف مش بمحتواه | FP | ✅ مغلق (`9633ea6`) |
 | G-17 | غياب XFO/CSP مش متسجل → clickjacking ما بيضربش | FN | ✅ مغلق (`c020a75`) |
@@ -24,11 +24,14 @@
 | G-19 | `Signup.aspx` اتصنّف login form | FP | ✅ مغلق (`3267113`) |
 | G-20 | `hakrawler` بيتعطّل (`-h` = custom headers) → سكان `partial` | تغطية | ✅ مغلق (`f4ca3ef`) |
 | G-21 | `cache-poisoning-probe` بيطابق على "الموقع حي" | FP | **جزئي — مفتوح في الـpipeline** (`3c05e35` شال مسار الـkeywords). الـcoverage bridge لسه بيضيفه: `scan.py::_bridge_cors_and_hygiene` → `live_hosts.has_cache_signal` → `cache-control` من `CACHE_SIGNAL_HEADERS`، والهدف بيرجّع `Cache-Control: private`. القياس (م9): **1 → 1** مش 1 → 0 |
-| G-22 | `arjun` مش متثبّت على Kali → `partial` | بيئة | **مفتوح (تشخيص أدق)** — `pip install arjun` وصل (arjun على الـPATH) لكن `arjun -h` بيخرج **1**، فالـcontract عطّله: `probe exited 1; help output is not trustworthy` (م9) |
+| G-22 | `arjun` مش متثبّت على Kali → `partial` | بيئة | ✅ **مغلق** (`5d7c44e`) — السبب الحقيقي: `#!/usr/bin/python2` (pip بتاع py2). بعد `python -m pip install --upgrade arjun` جوّه الـvenv: `rc=0`، `--stable` ظاهر، وصف التعطيل اتمسح لوحده. **قرار:** arjun مالهوش proxy flag → `param_discovery` بيسأل البوابة مرة واحدة ويتخطاه للـminer برسالة واحدة (كانت 5 علامات كاذبة) |
 | G-23 | الأداة بتشوف login كسطح throttle مش injection | FN | ✅ مغلق (`add6831`) |
-| G-24 | `hakrawler` بيتفحص بـ`-h` في الـcollector (مش في الـadapter) | تغطية | **جديد (م9)** — `app/collectors/crawler.py:61` بينادي `[engine, '-h']` قبل التشغيل. في hakrawler `-h` = custom headers → خروج 2 → تحذير `coverage incomplete` على كل سكان. الـcontract اتصلّح في G-20، المسار ده لأ |
-| G-25 | الـadapter probe بيرمي الـstderr، فالسبب مش actionable | تشخيص | **جديد (م9)** — `adapters.probe()` بيرجّع `probe-failed` بكود الخروج بس؛ traceback الاستيراد (اللي كان هيشرح G-22 في ثانية) بيترمى |
-
+| G-24 | `hakrawler` بيتفحص بـ`-h` في الـcollector (مش في الـadapter) | تغطية | ✅ مغلق (`5d7c44e`) — الـflag من `CONTRACTS[engine].probe`، و`ShellResult.introspection` بيمنع عدّ خروج probe كفقدان تغطية (الـtimeout لسه بيتحسب). القياس م9 → م4: رسالة `flag needs an argument: -h` اختفت |
+| G-25 | الـadapter probe بيرمي الـstderr، فالسبب مش actionable | تشخيص | ✅ مغلق (`5d7c44e`) — `probe()` بيحفظ آخر سطر non-empty من الـstderr (سقف 240) |
+| G-26 | https ميّت على الهدف مالوش توأم http → كل الـcaptures `URLError` | تغطية/تشخيص كاذب | ✅ مغلق (`5d7c44e`) — `crawl_modes._https_fallback` بيعيد المحاولة **مرة واحدة** على `http` بعد فحص النطاق؛ الـhttps_only sessions لسه ممنوعة تتدرّج |
+| G-27 | رسالة فشل الـcapture بتسجّل اسم الاستثناء بس (`URLError`) | تشخيص | **مفتوح** — `crawl_modes.capture` بيرجّع `type(exc).__name__`؛ سبب الـ`URLError.reason` (timeout / refused / dns) مش مسجّل، فالتشخيص بيحتاج تحقق يدوي |
+| G-28 | `reconcile_interrupted_scans()` بيوسم سكان **حيّ** `failed` بعد restart | تشغيلي | **مفتوح — متعمّد عدم إصلاحه دلوقتي** — أي صف `running` اتكتب من "عملية سابقة". الأثر: سكان يبدأ خلال ثواني من الـrestart بيتوسم failed. القاعدة المؤقتة: استنّى تغيّر الـPID، ومتعملش restart في نص سكان. الإصلاح الصح (heartbeat/owner pid) أكبر من الجولة وأثره الأمني عكسي |
+| G-29 | `endpoint_captures` بيتحفظ **مرة واحدة** لكل endpoint (`INSERT OR IGNORE` + UNIQUE(endpoint_id)) | تدقيق | **مفتوح** — صفوف السكان 1 هي الوحيدة الموجودة، فصحة الـcapture في أي سكان تالي مش قابلة للتدقيق بعد كده (الدليل الحالي جاي من A/B مباشر). الإصلاح محتاج تغيير مفتاح الجدول لـ(endpoint_id, scan_id) |
 **ملاحظة على G-12:** تطبيق `required_headers` على الـdraft التاني  
 (`x-aspnet-version`، وهو TP) **شال الـTP**: الهيدر على 17 endpoint وكلمة  
 المنتج على tech finding تانية، فالـevidence لكل finding لوحدها. مسيَّب  
@@ -70,7 +73,7 @@
 
 ---
 
-## G-22 — `arjun` مش متثبّت على Kali (محتاج خطوة يدوية منك)
+## G-22 — `arjun` (✅ مغلق: interpreter غلط، ثم قرار تخطٍّ صريح)
 
 **مش قادر أنفّذها:** عندي HTTP API للأداة بس، مفيش shell على Kali. مفيش
 endpoint بيشغّل أوامر (وده صح أمنيًا).
@@ -117,6 +120,21 @@ python -m app.adapters          # أو: من صفحة /system — لازم يب�
 
 **تحقق بعد التثبيت:** السكان الجاي لازم ما يعرضش `arjun is not on PATH`،
 و`data/adapter_disabled.sqlite3` يفضل فاضي.
+
+**إغلاق (م4، 2026-10-30):** الـ`arjun` اللي كان على الـPATH كان
+`#!/usr/bin/python2` — نسخة 2.2.7 مكتوبة Python 3، فـ`-h` بيرمي `SyntaxError`
+ويخرج 1. الفحص اللي كان ناقص هو `head -1 "$(which arjun)"` (G-25 بقى بيحفظ آخر
+سطر stderr، فالمرة الجاية الرسالة نفسها هتقول السبب). بعد
+`python -m pip install --upgrade arjun` جوّه `~/udjat-venv`: خرج 0، `--stable`
+موجود، وصف التعطيل اتمسح من `data/adapter_disabled.sqlite3` **لوحده** (اتأكد:
+`rows: []`).
+
+**قرار بعد الإصلاح (مهم):** arjun مالهوش `--proxy` أصلًا، فمستحيل يمشي عبر
+بوابة الميزانية الموحّدة. `param_discovery` بقى يسأل البوابة **مرة واحدة**،
+يسجّل تحذير واحد، ويكمّل بالـminer المدمج (المسار المعلَن أصلًا كـfallback).
+قبل كده كان بيسجّل 5 × `coverage incomplete` كل سكان على أداة مش قابلة
+للقياس — ضوضاء بتخفي الـpartial الحقيقي (httpx/hakrawler). **بدون كسر السياسة:**
+الأداة مش بتشتغل من غير بوابة، هي بس بتتخطى بصراحة.
 
 ---
 

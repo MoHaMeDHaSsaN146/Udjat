@@ -2639,11 +2639,12 @@
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
 | `_cache_headers(headers)` | 31 | Case-insensitive subset of CACHE_SIGNAL_HEADERS with non-empty values. |
-| `has_cache_signal(raw_json)` | 45 | True when this live_host row recorded a cache-related response header. |
-| `_via_httpx(hosts: list[str], workdir: Path)` | 60 | راجع التنفيذ والـcallers في الملف. |
-| `_fetch(url: str)` | 119 | Returns (status, server_header, title, cache_headers). |
-| `_via_python(hosts: list[str])` | 136 | راجع التنفيذ والـcallers في الملف. |
-| `run(project: Project, workdir: Path)` | 173 | راجع التنفيذ والـcallers في الملف. |
+| `_shared_cache_evidence(found: dict[str, str])` | 53 | True only for evidence a SHARED cache could store this response. |
+| `has_cache_signal(raw_json)` | 75 | True when this live_host row recorded evidence of a shared cache. |
+| `_via_httpx(hosts: list[str], workdir: Path)` | 91 | راجع التنفيذ والـcallers في الملف. |
+| `_fetch(url: str)` | 150 | Returns (status, server_header, title, cache_headers). |
+| `_via_python(hosts: list[str])` | 167 | راجع التنفيذ والـcallers في الملف. |
+| `run(project: Project, workdir: Path)` | 204 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/collectors/mail_hygiene.py
 
@@ -2820,20 +2821,20 @@
 | `body_stats(body: bytes, limit: int=200000)` | 372 | Counts only: line structure, not text. Safe to store with a capture. |
 | `_https_fallback(url: str, project)` | 386 | The http twin of an https URL, only when the scope allows that twin. |
 | `capture(url: str, *, auth: bool, project, session: dict | None=None, max_body: int=MAX_BODY)` | 408 | One bounded first-hop GET; returns the observed evidence, never raises |
-| `_json_keys(body: bytes, content_type: str, limit: int=20)` | 558 | Top-level field names of a small JSON response; values are never read. |
-| `classify(anon: dict | None, auth: dict | None)` | 579 | Deterministic label for one route's two observations. |
-| `compare_urls(project, urls: list[str], *, session: dict | None=None, cap: int=MAX_PATHS_PER_HOST, max_body: int=MAX_BODY)` | 615 | Observe each URL anonymously and (when a session is bound) authenticated. |
-| `summary(rows: list[dict])` | 647 | Counts by classification — the numbers the operator reads first. |
-| `record(project, scan_id: int | None, rows: list[dict], workdir: Path | None=None)` | 657 | Persist the comparison rows, and mirror them into the run directory. |
-| `endpoint_evidence(row: dict)` | 687 | The block attached to an endpoint finding's raw_json. |
-| `endpoint_evidence.side(entry)` | 693 | راجع التنفيذ والـcallers في الملف. |
-| `_attach(project, scan_id: int, rows: list[dict])` | 715 | Merge the observation into each route's endpoint finding. |
-| `_attach.bare(host: str)` | 725 | راجع التنفيذ والـcallers في الملف. |
-| `_advertised_urls(project, host: str, rows: list[dict], lines: list[str], seen_urls: set[str], cap: int=10)` | 779 | Same-origin routes the target itself ADVERTISED in the responses above. |
-| `_record_advertised(project, scan_id: int | None, rows: list[dict])` | 830 | Make the advertised routes first-class: endpoint row + endpoint finding. |
-| `run(project, workdir: Path, on_item=None)` | 873 | Collector entry point: observe every known route in both modes. |
-| `_is_page(path: str)` | 936 | True for an application route rather than a downloadable file. |
-| `urls_for_host(project, host: str, extra: list[str] | None=None, cap: int=MAX_PATHS_PER_HOST)` | 940 | The host's already-persisted endpoints plus this run's discovered ones. |
+| `_json_keys(body: bytes, content_type: str, limit: int=20)` | 567 | Top-level field names of a small JSON response; values are never read. |
+| `classify(anon: dict | None, auth: dict | None)` | 588 | Deterministic label for one route's two observations. |
+| `compare_urls(project, urls: list[str], *, session: dict | None=None, cap: int=MAX_PATHS_PER_HOST, max_body: int=MAX_BODY)` | 624 | Observe each URL anonymously and (when a session is bound) authenticated. |
+| `summary(rows: list[dict])` | 656 | Counts by classification — the numbers the operator reads first. |
+| `record(project, scan_id: int | None, rows: list[dict], workdir: Path | None=None)` | 666 | Persist the comparison rows, and mirror them into the run directory. |
+| `endpoint_evidence(row: dict)` | 696 | The block attached to an endpoint finding's raw_json. |
+| `endpoint_evidence.side(entry)` | 702 | راجع التنفيذ والـcallers في الملف. |
+| `_attach(project, scan_id: int, rows: list[dict])` | 725 | Merge the observation into each route's endpoint finding. |
+| `_attach.bare(host: str)` | 735 | راجع التنفيذ والـcallers في الملف. |
+| `_advertised_urls(project, host: str, rows: list[dict], lines: list[str], seen_urls: set[str], cap: int=10)` | 789 | Same-origin routes the target itself ADVERTISED in the responses above. |
+| `_record_advertised(project, scan_id: int | None, rows: list[dict])` | 840 | Make the advertised routes first-class: endpoint row + endpoint finding. |
+| `run(project, workdir: Path, on_item=None)` | 883 | Collector entry point: observe every known route in both modes. |
+| `_is_page(path: str)` | 946 | True for an application route rather than a downloadable file. |
+| `urls_for_host(project, host: str, extra: list[str] | None=None, cap: int=MAX_PATHS_PER_HOST)` | 950 | The host's already-persisted endpoints plus this run's discovered ones. |
 
 ## app/db.py
 
@@ -4205,10 +4206,11 @@
 | `CorsHygieneBridgeTests.test_no_cache_header_skips_the_cache_suggestion_only(self)` | 280 | راجع التنفيذ والـcallers في الملف. |
 | `CorsHygieneBridgeTests.test_cache_header_in_httpx_header_map_also_counts(self)` | 286 | راجع التنفيذ والـcallers في الملف. |
 | `CorsHygieneBridgeTests.test_has_cache_signal_rejects_missing_or_odd_shapes(self)` | 297 | راجع التنفيذ والـcallers في الملف. |
-| `LiveHostCacheHeaderTests.test_python_probe_captures_only_cache_relevant_headers(self)` | 309 | راجع التنفيذ والـcallers في الملف. |
-| `LiveHostCacheHeaderTests.test_python_probe_captures_only_cache_relevant_headers.Response.__enter__(self)` | 317 | راجع التنفيذ والـcallers في الملف. |
-| `LiveHostCacheHeaderTests.test_python_probe_captures_only_cache_relevant_headers.Response.__exit__(self, *exc)` | 320 | راجع التنفيذ والـcallers في الملف. |
-| `LiveHostCacheHeaderTests.test_python_probe_captures_only_cache_relevant_headers.Response.read(self, amount=-1)` | 323 | راجع التنفيذ والـcallers في الملف. |
+| `CorsHygieneBridgeTests.test_private_cache_control_is_not_a_shared_cache_signal(self)` | 307 | راجع التنفيذ والـcallers في الملف. |
+| `LiveHostCacheHeaderTests.test_python_probe_captures_only_cache_relevant_headers(self)` | 326 | راجع التنفيذ والـcallers في الملف. |
+| `LiveHostCacheHeaderTests.test_python_probe_captures_only_cache_relevant_headers.Response.__enter__(self)` | 334 | راجع التنفيذ والـcallers في الملف. |
+| `LiveHostCacheHeaderTests.test_python_probe_captures_only_cache_relevant_headers.Response.__exit__(self, *exc)` | 337 | راجع التنفيذ والـcallers في الملف. |
+| `LiveHostCacheHeaderTests.test_python_probe_captures_only_cache_relevant_headers.Response.read(self, amount=-1)` | 340 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_a22_upload.py
 
@@ -5040,38 +5042,40 @@
 | `CaptureTests.test_http_twin_is_refused_when_scope_forbids_it.deny(target, project_dir)` | 338 | راجع التنفيذ والـcallers في الملف. |
 | `CaptureTests.test_an_http_url_has_no_twin(self)` | 349 | راجع التنفيذ والـcallers في الملف. |
 | `CaptureTests.test_an_http_url_has_no_twin.fake(*args, **kwargs)` | 352 | راجع التنفيذ والـcallers في الملف. |
-| `CaptureTests.test_302_is_observed_instead_of_followed(self)` | 360 | راجع التنفيذ والـcallers في الملف. |
-| `CaptureTests.test_302_is_observed_instead_of_followed.fake(*args, **kwargs)` | 366 | راجع التنفيذ والـcallers في الملف. |
-| `HeaderCaptureTests._capture(self, pairs)` | 386 | راجع التنفيذ والـcallers في الملف. |
-| `HeaderCaptureTests._capture.fake(*args, **kwargs)` | 387 | راجع التنفيذ والـcallers في الملف. |
-| `HeaderCaptureTests.test_repeated_header_keeps_every_copy(self)` | 395 | راجع التنفيذ والـcallers في الملف. |
-| `HeaderCaptureTests.test_cors_headers_are_captured(self)` | 399 | راجع التنفيذ والـcallers في الملف. |
-| `HeaderCaptureTests.test_repeated_redacted_header_never_leaks(self)` | 411 | راجع التنفيذ والـcallers في الملف. |
-| `HeaderCaptureTests.test_repeated_set_cookie_keeps_both_facts(self)` | 415 | راجع التنفيذ والـcallers في الملف. |
-| `HeaderCaptureTests.test_repeated_header_stays_bounded(self)` | 423 | راجع التنفيذ والـcallers في الملف. |
-| `RecordTests.test_rows_persist_and_mirror_into_the_run_directory(self)` | 429 | راجع التنفيذ والـcallers في الملف. |
-| `RecordTests.test_enrichment_attaches_the_response_to_the_endpoint_finding(self)` | 453 | راجع التنفيذ والـcallers في الملف. |
-| `ProjectionTests._row(self, **extra)` | 491 | راجع التنفيذ والـcallers في الملف. |
-| `ProjectionTests.test_cookie_facts_survive_the_projection(self)` | 499 | راجع التنفيذ والـcallers في الملف. |
-| `ProjectionTests.test_signals_survive_the_projection(self)` | 505 | راجع التنفيذ والـcallers في الملف. |
-| `ProjectionTests.test_absent_fields_project_as_none_not_missing(self)` | 510 | راجع التنفيذ والـcallers في الملف. |
-| `ProjectionTests.test_whitelist_stays_closed(self)` | 517 | راجع التنفيذ والـcallers في الملف. |
-| `CrawlModesPageTests.test_page_shows_the_comparison_and_the_missing_auth_mode(self)` | 533 | راجع التنفيذ والـcallers في الملف. |
-| `MatcherGateTests._finding(self, raw)` | 554 | راجع التنفيذ والـcallers في الملف. |
-| `MatcherGateTests.test_response_tokens_promote_structural_evidence_only(self)` | 559 | راجع التنفيذ والـcallers في الملف. |
-| `MatcherGateTests.test_navigation_and_absence_statuses_are_not_positive_evidence(self)` | 572 | راجع التنفيذ والـcallers في الملف. |
-| `MatcherGateTests.test_login_redirect_cannot_floor_an_exposure_playbook(self)` | 587 | راجع التنفيذ والـcallers في الملف. |
-| `MatcherGateTests.test_captured_header_reaches_the_tier_b_gate(self)` | 601 | راجع التنفيذ والـcallers في الملف. |
-| `BodyFormatTests.test_real_formats_are_detected_and_unrelated_pages_are_not(self)` | 617 | راجع التنفيذ والـcallers في الملف. |
-| `BodyFormatTests.test_json_field_names_are_evidence_but_values_are_not(self)` | 627 | راجع التنفيذ والـcallers في الملف. |
-| `BodyFormatTests.test_captured_json_key_satisfies_the_gate_for_a_named_field(self)` | 637 | راجع التنفيذ والـcallers في الملف. |
-| `BodyFormatTests.test_body_format_is_tier_b_when_the_draft_names_it(self)` | 653 | راجع التنفيذ والـcallers في الملف. |
-| `BodyFormatTests.test_a_plain_200_still_cannot_carry_a_route_word(self)` | 669 | راجع التنفيذ والـcallers في الملف. |
-| `CrawlerDualModeTests.test_both_modes_run_when_engines_fail(self)` | 683 | راجع التنفيذ والـcallers في الملف. |
-| `CrawlerDualModeTests.test_both_modes_run_when_engines_fail.fake_python(host, project, auth=True)` | 686 | راجع التنفيذ والـcallers في الملف. |
-| `CrawlerDualModeTests.test_both_modes_run_when_engines_fail.no_external(*args, **kwargs)` | 690 | راجع التنفيذ والـcallers في الملف. |
-| `CrawlerDualModeTests.test_anonymous_scan_does_not_invent_an_authenticated_pass(self)` | 703 | راجع التنفيذ والـcallers في الملف. |
-| `CrawlerDualModeTests.test_anonymous_scan_does_not_invent_an_authenticated_pass.fake_python(host, project, auth=True)` | 706 | راجع التنفيذ والـcallers في الملف. |
+| `CaptureTests.test_transport_failure_records_why_it_failed(self)` | 360 | راجع التنفيذ والـcallers في الملف. |
+| `CaptureTests.test_transport_failure_records_why_it_failed.fake(*args, **kwargs)` | 365 | راجع التنفيذ والـcallers في الملف. |
+| `CaptureTests.test_302_is_observed_instead_of_followed(self)` | 374 | راجع التنفيذ والـcallers في الملف. |
+| `CaptureTests.test_302_is_observed_instead_of_followed.fake(*args, **kwargs)` | 380 | راجع التنفيذ والـcallers في الملف. |
+| `HeaderCaptureTests._capture(self, pairs)` | 400 | راجع التنفيذ والـcallers في الملف. |
+| `HeaderCaptureTests._capture.fake(*args, **kwargs)` | 401 | راجع التنفيذ والـcallers في الملف. |
+| `HeaderCaptureTests.test_repeated_header_keeps_every_copy(self)` | 409 | راجع التنفيذ والـcallers في الملف. |
+| `HeaderCaptureTests.test_cors_headers_are_captured(self)` | 413 | راجع التنفيذ والـcallers في الملف. |
+| `HeaderCaptureTests.test_repeated_redacted_header_never_leaks(self)` | 425 | راجع التنفيذ والـcallers في الملف. |
+| `HeaderCaptureTests.test_repeated_set_cookie_keeps_both_facts(self)` | 429 | راجع التنفيذ والـcallers في الملف. |
+| `HeaderCaptureTests.test_repeated_header_stays_bounded(self)` | 437 | راجع التنفيذ والـcallers في الملف. |
+| `RecordTests.test_rows_persist_and_mirror_into_the_run_directory(self)` | 443 | راجع التنفيذ والـcallers في الملف. |
+| `RecordTests.test_enrichment_attaches_the_response_to_the_endpoint_finding(self)` | 467 | راجع التنفيذ والـcallers في الملف. |
+| `ProjectionTests._row(self, **extra)` | 505 | راجع التنفيذ والـcallers في الملف. |
+| `ProjectionTests.test_cookie_facts_survive_the_projection(self)` | 513 | راجع التنفيذ والـcallers في الملف. |
+| `ProjectionTests.test_signals_survive_the_projection(self)` | 519 | راجع التنفيذ والـcallers في الملف. |
+| `ProjectionTests.test_absent_fields_project_as_none_not_missing(self)` | 524 | راجع التنفيذ والـcallers في الملف. |
+| `ProjectionTests.test_whitelist_stays_closed(self)` | 531 | راجع التنفيذ والـcallers في الملف. |
+| `CrawlModesPageTests.test_page_shows_the_comparison_and_the_missing_auth_mode(self)` | 547 | راجع التنفيذ والـcallers في الملف. |
+| `MatcherGateTests._finding(self, raw)` | 568 | راجع التنفيذ والـcallers في الملف. |
+| `MatcherGateTests.test_response_tokens_promote_structural_evidence_only(self)` | 573 | راجع التنفيذ والـcallers في الملف. |
+| `MatcherGateTests.test_navigation_and_absence_statuses_are_not_positive_evidence(self)` | 586 | راجع التنفيذ والـcallers في الملف. |
+| `MatcherGateTests.test_login_redirect_cannot_floor_an_exposure_playbook(self)` | 601 | راجع التنفيذ والـcallers في الملف. |
+| `MatcherGateTests.test_captured_header_reaches_the_tier_b_gate(self)` | 615 | راجع التنفيذ والـcallers في الملف. |
+| `BodyFormatTests.test_real_formats_are_detected_and_unrelated_pages_are_not(self)` | 631 | راجع التنفيذ والـcallers في الملف. |
+| `BodyFormatTests.test_json_field_names_are_evidence_but_values_are_not(self)` | 641 | راجع التنفيذ والـcallers في الملف. |
+| `BodyFormatTests.test_captured_json_key_satisfies_the_gate_for_a_named_field(self)` | 651 | راجع التنفيذ والـcallers في الملف. |
+| `BodyFormatTests.test_body_format_is_tier_b_when_the_draft_names_it(self)` | 667 | راجع التنفيذ والـcallers في الملف. |
+| `BodyFormatTests.test_a_plain_200_still_cannot_carry_a_route_word(self)` | 683 | راجع التنفيذ والـcallers في الملف. |
+| `CrawlerDualModeTests.test_both_modes_run_when_engines_fail(self)` | 697 | راجع التنفيذ والـcallers في الملف. |
+| `CrawlerDualModeTests.test_both_modes_run_when_engines_fail.fake_python(host, project, auth=True)` | 700 | راجع التنفيذ والـcallers في الملف. |
+| `CrawlerDualModeTests.test_both_modes_run_when_engines_fail.no_external(*args, **kwargs)` | 704 | راجع التنفيذ والـcallers في الملف. |
+| `CrawlerDualModeTests.test_anonymous_scan_does_not_invent_an_authenticated_pass(self)` | 717 | راجع التنفيذ والـcallers في الملف. |
+| `CrawlerDualModeTests.test_anonymous_scan_does_not_invent_an_authenticated_pass.fake_python(host, project, auth=True)` | 720 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_crawler_gateway.py
 

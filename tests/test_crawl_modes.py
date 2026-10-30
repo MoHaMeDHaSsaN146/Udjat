@@ -357,6 +357,20 @@ class CaptureTests(ProjectCase):
                                       auth=False, project=self.project)
         self.assertEqual(row["error"], "URLError")
 
+    def test_transport_failure_records_why_it_failed(self):
+        # "URLError" on its own sent the operator back to curl to learn whether
+        # it was a timeout, a refusal or DNS (G-27).
+        import urllib.error
+
+        def fake(*args, **kwargs):
+            raise urllib.error.URLError(TimeoutError("timed out"))
+
+        with runtime.run_context(self.project),                 patch.object(crawl_modes.scope, "urlopen", fake):
+            row = crawl_modes.capture("http://app.example.test/down",
+                                      auth=False, project=self.project)
+        self.assertEqual(row["error"], "URLError")
+        self.assertIn("timed out", row["error_detail"])
+
     def test_302_is_observed_instead_of_followed(self):
         import urllib.error
         error = urllib.error.HTTPError(
@@ -525,8 +539,8 @@ class ProjectionTests(unittest.TestCase):
                          {"status", "final_url", "location", "title",
                           "content_type", "length", "body_stats", "headers",
                           "formats", "json_keys", "quoted_formats", "forms",
-                          "params", "hints", "error", "cookies", "signals",
-                          "post_actions"})
+                          "params", "hints", "error", "error_detail", "cookies",
+                          "signals", "post_actions"})
 
 
 class CrawlModesPageTests(ProjectCase):

@@ -457,7 +457,16 @@ def capture(url: str, *, auth: bool, project, session: dict | None = None,
         if fallback is not None:
             return capture(fallback, auth=auth, project=project, session=session,
                            max_body=max_body)
-        return {"error": type(exc).__name__, "final_url": url}
+        # G-27: the class name alone ("URLError") does not say whether it was
+        # a timeout, a refused connection or a DNS failure, so diagnosing a
+        # coverage loss from the log meant re-running curl by hand.
+        if isinstance(exc, urllib.error.URLError) and exc.reason is not None:
+            detail = str(exc.reason)
+        else:
+            detail = str(exc)
+        return {"error": type(exc).__name__,
+                "error_detail": (detail or type(exc).__name__).strip()[:200],
+                "final_url": url}
     kept: dict[str, str] = {}
     for name, value in header_items:
         if not SAFE_HEADERS.match(name):
@@ -697,6 +706,7 @@ def endpoint_evidence(row: dict) -> dict:
                 ("status", "final_url", "location", "title", "content_type",
                  "length", "body_stats", "headers", "formats", "json_keys",
                  "quoted_formats", "forms", "params", "hints", "error",
+                 "error_detail",
                  # `cookies` and `signals` are first-hand evidence the matcher
                  # could not see at all: the capture computes them, then this
                  # whitelist dropped them, so a playbook asking for a cookie
