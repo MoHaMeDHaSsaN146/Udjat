@@ -142,3 +142,29 @@ class CacheEvidenceTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class AspNetVersionEvidenceTests(unittest.TestCase):
+    """G-18: the version a header states is evidence; a neighbour is not."""
+
+    def test_the_header_is_recorded_with_its_source(self):
+        from app.collectors import tech_fingerprint
+        out = tech_fingerprint._version_header_findings(
+            "t.test", {"x-aspnet-version": "2.0.50727"})
+        self.assertEqual(len(out), 1)
+        self.assertIn("2.0.50727", out[0].value)
+        payload = json.loads(out[0].raw_json)
+        self.assertEqual(payload["source"], "x-aspnet-version")
+
+    def test_the_mvc_header_is_recorded_separately(self):
+        from app.collectors import tech_fingerprint
+        out = tech_fingerprint._version_header_findings(
+            "t.test", {"x-aspnetmvc-version": "5.2"})
+        self.assertEqual(json.loads(out[0].raw_json)["source"], "x-aspnetmvc-version")
+
+    def test_no_header_produces_no_finding(self):
+        # The MVC draft must stay quiet when the header is absent, which is the
+        # whole point of recording the header rather than the product word.
+        from app.collectors import tech_fingerprint
+        self.assertEqual(
+            tech_fingerprint._version_header_findings("t.test", {"server": "IIS"}), [])

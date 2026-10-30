@@ -2771,7 +2771,8 @@
 |---|---:|---|
 | `_via_httpx_td(targets: list[str], workdir: Path, proxy: str | None=None)` | 49 | httpx -td technology detection. None = binary missing (caller keeps |
 | `_probe(host: str, base_url: str='')` | 108 | Returns (headers dict, body head). Raises OSError/ValueError on fail. |
-| `run(project: Project, workdir: Path)` | 136 | راجع التنفيذ والـcallers في الملف. |
+| `_version_header_findings(host: str, headers: dict[str, str])` | 136 | G-18: ASP.NET states its version in its OWN headers. |
+| `run(project: Project, workdir: Path)` | 160 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/collectors/waf_detect.py
 
@@ -9541,6 +9542,9 @@
 | `CacheEvidenceTests.suggested(self, headers)` | 131 | راجع التنفيذ والـcallers في الملف. |
 | `CacheEvidenceTests.test_the_draft_does_not_fire_without_a_hit(self)` | 135 | راجع التنفيذ والـcallers في الملف. |
 | `CacheEvidenceTests.test_the_draft_fires_when_a_cache_served_the_page(self)` | 139 | راجع التنفيذ والـcallers في الملف. |
+| `AspNetVersionEvidenceTests.test_the_header_is_recorded_with_its_source(self)` | 150 | راجع التنفيذ والـcallers في الملف. |
+| `AspNetVersionEvidenceTests.test_the_mvc_header_is_recorded_separately(self)` | 159 | راجع التنفيذ والـcallers في الملف. |
+| `AspNetVersionEvidenceTests.test_no_header_produces_no_finding(self)` | 165 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_round3_batch.py
 

@@ -133,6 +133,30 @@ def _probe(host: str, base_url: str = "") -> tuple[dict[str, str], str]:
     raise last or OSError(f"no reachable origin for {host}")
 
 
+def _version_header_findings(host: str, headers: dict[str, str]) -> list[Finding]:
+    """G-18: ASP.NET states its version in its OWN headers.
+
+    The banner grab read Server and X-Powered-By only. Measured on
+    testaspnet.vulnweb.com 2026-10-30: `X-AspNet-Version: 2.0.50727` was served
+    on every response, yet the tech row carried just the IIS banner, so the
+    version-disclosure suggestion was admitted by the product word instead of
+    by the header that proves it. Recorded here so the claim has first-hand
+    evidence rather than a neighbour.
+    """
+    out: list[Finding] = []
+    for header_name, label in (("x-aspnet-version", "ASP.NET"),
+                               ("x-aspnetmvc-version", "ASP.NET MVC")):
+        declared = str(headers.get(header_name, "") or "").strip()
+        if not declared:
+            continue
+        value = f"{label} {declared}"[:200]
+        out.append(Finding(hostname=host, category="INFO", kind="tech",
+                           value=value,
+                           raw_json=json.dumps({"software": value,
+                                                "source": header_name})))
+    return out
+
+
 def run(project: Project, workdir: Path) -> list[Finding]:
     hosts = db.list_hostnames(project.db_path) or [project.root_target]
     findings: list[Finding] = []
@@ -206,6 +230,7 @@ def run(project: Project, workdir: Path) -> list[Finding]:
                         value=f"{powered}"[:200],
                         raw_json=json.dumps({"software": powered, "source": "banner-grab"}))
             )
+        findings.extend(_version_header_findings(host, headers))
         low = body.lower()
         for software, marker in BODY_SIGNS:
             if marker in low:
