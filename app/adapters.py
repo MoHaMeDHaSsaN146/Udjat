@@ -62,6 +62,14 @@ class Contract:
     # default (`-pcst … default 0.85`) and the snapshot recorded katana 1.8.0 as
     # "0.85". Only tools whose version flag was actually observed get this.
     version_probe: tuple = ()
+    # Some tools print their usage and then exit non-zero (Go's flag package
+    # exits 2 for an undefined help flag). The exit code is NOT the security
+    # property here — the identity regex and the required-flag check are, and
+    # both still run. Opt-in per contract so no other tool's verdict moves.
+    # Measured 2026-10-30: hakrawler defines `-h` as "custom headers", so the
+    # probe exited 2 with "flag needs an argument: -h" and the contract
+    # disabled the binary on every scan of the box (G-20).
+    help_exit_ok: bool = False
 
 
 CONTRACTS: dict[str, Contract] = {c.name: c for c in (
@@ -81,8 +89,11 @@ CONTRACTS: dict[str, Contract] = {c.name: c for c in (
     Contract('katana', ('-h',), r'(?i)\bkatana\b', ('-dr', '-cs', '-rl'),
              note='crawler requires disable-redirects, scope regex and rate; missing => python fallback',
              version_probe=('-version',)),
-    Contract('hakrawler', ('-h',), r'(?i)\bhakrawler\b', ('-dr',),
-             note='-dr (disable redirects) is the scope-safety flag for the parallel crawler'),
+    Contract('hakrawler', ('-help',), r'(?i)\bhakrawler\b', ('-dr',),
+             note='-dr (disable redirects) is the scope-safety flag for the '
+                  'parallel crawler; -h is a HEADER value here, so the probe '
+                  'must be -help, and Go prints usage then exits 2',
+             help_exit_ok=True),
     Contract('nuclei', ('-h',), r'(?i)\bnuclei\b', ('-rl',),
              note='-jsonl already has a documented -json fallback: only the rate flag is required'),
     Contract('arjun', ('-h',), r'(?i)\barjun\b', ('--stable',),
@@ -293,7 +304,7 @@ def probe(contract: Contract, timeout: int = 15) -> dict:
         return {'status': 'missing', 'detail': f'{contract.bins[0]} not on PATH'}
     if res.timed_out:
         return {'status': 'timeout', 'detail': f'probe exceeded {timeout}s'}
-    if res.returncode != 0:
+    if res.returncode != 0 and not contract.help_exit_ok:
         return {'status': 'probe-failed', 'returncode': res.returncode,
                 'detail': f'probe exited {res.returncode}; help output is not trustworthy'}
     text = (res.stdout or '') + '\n' + (res.stderr or '')

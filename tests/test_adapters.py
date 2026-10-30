@@ -231,6 +231,48 @@ class AdapterSnapshotTests(ProjectCase):
         self.assertEqual(verdict['verdict'], 'timeout')
         self.assertIn('ffuf', adapters.disabled_names())
 
+    # --- G-20: tools that print usage and then exit non-zero ---------------
+    # Go's flag package exits 2 for an undefined help flag. hakrawler also
+    # defines -h as "custom headers", so probing it with -h reported
+    # "flag needs an argument: -h" and disabled the binary on every scan.
+
+    HAKRAWLER_USAGE = ('flag provided but not defined: -help\n'
+                       'Usage of hakrawler:\n'
+                       '  -d int\n\tDepth to crawl. (default 2)\n'
+                       '  -dr\n\tDisable following HTTP redirects.\n')
+
+    def test_help_exit_ok_accepts_usage_after_a_nonzero_exit(self):
+        with patch.object(_shell, 'which', return_value='/fake/bin/hakrawler'), \
+                patch.object(_shell, 'run',
+                             return_value=ShellResult(2, '', self.HAKRAWLER_USAGE, None)):
+            result = adapters.probe(adapters.CONTRACTS['hakrawler'])
+            adapters.ensure(['hakrawler'], force=True)
+        self.assertEqual(result['status'], 'ok')
+        self.assertEqual(result['missing'], [])
+        self.assertNotIn('hakrawler', adapters.disabled_names())
+
+    def test_help_exit_ok_still_requires_identity(self):
+        # The exit code is not the security property; the identity regex is.
+        with patch.object(_shell, 'which', return_value='/fake/bin/hakrawler'), \
+                patch.object(_shell, 'run', return_value=ShellResult(
+                    2, '', 'Usage of something-else:\n  -dr\n', None)):
+            result = adapters.probe(adapters.CONTRACTS['hakrawler'])
+        self.assertEqual(result['status'], 'incompatible')
+
+    def test_help_exit_ok_still_requires_every_required_flag(self):
+        usage = 'Usage of hakrawler:\n  -d int\n\tDepth to crawl.\n'
+        with patch.object(_shell, 'which', return_value='/fake/bin/hakrawler'), \
+                patch.object(_shell, 'run', return_value=ShellResult(2, '', usage, None)):
+            result = adapters.probe(adapters.CONTRACTS['hakrawler'])
+        self.assertEqual(result['status'], 'ok')
+        self.assertEqual(result['missing'], ['-dr'])
+
+    def test_other_contracts_still_reject_a_nonzero_exit(self):
+        # The opt-in is per contract: no other tool's verdict may move.
+        self.assertFalse(adapters.CONTRACTS['ffuf'].help_exit_ok)
+        self.assertFalse(adapters.CONTRACTS['katana'].help_exit_ok)
+
+
     def test_foreign_httpx_cli_is_explicit_failure(self):
         with patch.object(_shell, 'which', return_value='/usr/bin/httpx'), \
                 patch.object(_shell, 'run', return_value=ShellResult(
