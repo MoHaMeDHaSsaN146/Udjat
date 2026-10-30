@@ -110,6 +110,24 @@
 | `run_pair(project, name_a: str, name_b: str, *, max_pages: int=MAX_AUTH_PAGES, max_depth: int=MAX_AUTH_DEPTH, on_item=None)` | 154 | Crawl the same host as two sessions; the diff becomes matrix candidates. |
 | `record_run(project, run: dict, scan_id: int | None=None, finish: bool=True)` | 179 | Persist crawled endpoints and diff candidates under one scan row. |
 
+## app/authlogin.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_FormParser.__init__(self, base_url: str)` | 72 | راجع التنفيذ والـcallers في الملف. |
+| `_FormParser.handle_starttag(self, tag, attrs)` | 78 | راجع التنفيذ والـcallers في الملف. |
+| `_FormParser.handle_endtag(self, tag)` | 106 | راجع التنفيذ والـcallers في الملف. |
+| `_FormParser.close(self)` | 111 | راجع التنفيذ والـcallers في الملف. |
+| `_NoRedirect.redirect_request(self, *args, **kwargs)` | 119 | راجع التنفيذ والـcallers في الملف. |
+| `parse_forms(body: bytes | str, base_url: str)` | 123 | راجع التنفيذ والـcallers في الملف. |
+| `_opener(jar: http.cookiejar.CookieJar, follow: bool)` | 138 | Budget-aware when a run context exists, plain otherwise. |
+| `_read(response)` | 157 | راجع التنفيذ والـcallers في الملف. |
+| `_credential_form(forms, username_field, password_field)` | 164 | The form that can carry a credential pair, plus its two slots. |
+| `_cookie_header(jar: http.cookiejar.CookieJar)` | 194 | راجع التنفيذ والـcallers في الملف. |
+| `_scrub(text: str, *secrets: str)` | 201 | راجع التنفيذ والـcallers في الملف. |
+| `login(project, login_url: str, username: str, password: str, *, username_field: str | None=None, password_field: str | None=None, timeout: int=DEFAULT_TIMEOUT)` | 208 | Perform the single operator-authorized login POST. |
+| `save(project, name: str, role: str, host: str, result: dict, https_only: bool=False)` | 308 | Persist a successful login as a normal session (cookies only). |
+
 ## app/authz.py
 
 | الدالة / method | السطر | الوصف |
@@ -3683,25 +3701,25 @@
 | `_quote_label(measure: dict | None, param: str, path: str, field_type: str, method: str, scan_id: int)` | 1301 | Suggestion text that names what was measured, not just what was assumed. |
 | `_bridge_probe_key(hostname: str, candidate: dict, row: dict, playbook_id: str)` | 1322 | Identity of the live request a suggestion would send. |
 | `_bridge_form_inputs(project, scan_id: int, playbook_engine)` | 1337 | Queue behavioural probes for observed forms/params (suggestion only). |
-| `_weak_id_probe_enabled()` | 1587 | راجع التنفيذ والـcallers في الملف. |
-| `_session_cookie_header(project, host: str)` | 1592 | The saved session's Cookie header for this host, or "". |
-| `_rotated_cookie_name(project, url: str, cookie_header: str)` | 1614 | Name of the cookie this action reissues, or "". |
-| `_rotated_cookie_name.probe()` | 1628 | راجع التنفيذ والـcallers في الملف. |
-| `_confirm_weak_session(project, url: str, cookie_name: str, cookie_header: str)` | 1654 | (confirmed, one-line evidence) from the existing bounded probe. |
-| `_identity_records(payload)` | 1710 | How many identity-bearing records a JSON collection holds (0 = none). |
-| `_role_sessions(project, host: str)` | 1732 | (privileged, ordinary) saved sessions on this host, by declared role. |
-| `_fetch_json(project, url: str, cookie: str)` | 1752 | (status, parsed JSON or None) for one session. Never raises. |
-| `_fetch_json.call()` | 1757 | راجع التنفيذ والـcallers في الملف. |
-| `_bridge_authz(project, scan_id: int, playbook_engine)` | 1778 | A lower role receiving the same identity collection as a privileged one. |
-| `_side_field(blob, field: str)` | 1944 | One field of a stored capture side, or None. |
-| `_capture_facts(project, rows: list[dict])` | 1957 | endpoint_id -> {cookies: [facts], post_actions: [...], url: str}. |
-| `_bridge_session_and_csrf(project, scan_id: int, playbook_engine)` | 1994 | Two classes whose evidence lives in the cookie, not in the form. |
-| `_csp_directives(policy: str)` | 2209 | directive name -> source list, lowercased name, original sources. |
-| `csp_relaxations(policy: str)` | 2220 | Which script restrictions this policy gives up. Empty means tight. |
-| `_bridge_security_headers(project, scan_id: int, playbook_engine)` | 2270 | A permissive CSP is visible only in a response header. |
-| `_run_scan(project: Project, collector_names: list[str] | None=None, workdir: Path | None=None, on_progress: ProgressFn | None=None, scan_id: int | None=None, max_workers: int=4, include_subdomains: bool=True)` | 2373 | راجع التنفيذ والـcallers في الملف. |
-| `_run_scan._one(cname: str)` | 2474 | راجع التنفيذ والـcallers في الملف. |
-| `run_scan(project, collector_names=None, workdir=None, on_progress=None, scan_id=None, max_workers=4, include_subdomains=True, scope_lines=None, session=None)` | 2609 | Serialize each project across callers; independent collectors run concurrently. |
+| `_weak_id_probe_enabled()` | 1611 | راجع التنفيذ والـcallers في الملف. |
+| `_session_cookie_header(project, host: str)` | 1616 | The saved session's Cookie header for this host, or "". |
+| `_rotated_cookie_name(project, url: str, cookie_header: str)` | 1638 | Name of the cookie this action reissues, or "". |
+| `_rotated_cookie_name.probe()` | 1652 | راجع التنفيذ والـcallers في الملف. |
+| `_confirm_weak_session(project, url: str, cookie_name: str, cookie_header: str)` | 1678 | (confirmed, one-line evidence) from the existing bounded probe. |
+| `_identity_records(payload)` | 1734 | How many identity-bearing records a JSON collection holds (0 = none). |
+| `_role_sessions(project, host: str)` | 1756 | (privileged, ordinary) saved sessions on this host, by declared role. |
+| `_fetch_json(project, url: str, cookie: str)` | 1776 | (status, parsed JSON or None) for one session. Never raises. |
+| `_fetch_json.call()` | 1781 | راجع التنفيذ والـcallers في الملف. |
+| `_bridge_authz(project, scan_id: int, playbook_engine)` | 1802 | A lower role receiving the same identity collection as a privileged one. |
+| `_side_field(blob, field: str)` | 1968 | One field of a stored capture side, or None. |
+| `_capture_facts(project, rows: list[dict])` | 1981 | endpoint_id -> {cookies: [facts], post_actions: [...], url: str}. |
+| `_bridge_session_and_csrf(project, scan_id: int, playbook_engine)` | 2018 | Two classes whose evidence lives in the cookie, not in the form. |
+| `_csp_directives(policy: str)` | 2233 | directive name -> source list, lowercased name, original sources. |
+| `csp_relaxations(policy: str)` | 2244 | Which script restrictions this policy gives up. Empty means tight. |
+| `_bridge_security_headers(project, scan_id: int, playbook_engine)` | 2294 | A permissive CSP is visible only in a response header. |
+| `_run_scan(project: Project, collector_names: list[str] | None=None, workdir: Path | None=None, on_progress: ProgressFn | None=None, scan_id: int | None=None, max_workers: int=4, include_subdomains: bool=True)` | 2397 | راجع التنفيذ والـcallers في الملف. |
+| `_run_scan._one(cname: str)` | 2498 | راجع التنفيذ والـcallers في الملف. |
+| `run_scan(project, collector_names=None, workdir=None, on_progress=None, scan_id=None, max_workers=4, include_subdomains=True, scope_lines=None, session=None)` | 2633 | Serialize each project across callers; independent collectors run concurrently. |
 
 ## app/scheduler.py
 
@@ -4563,6 +4581,29 @@
 | `SessionsWebTests.test_har_upload_ragged_entries_survive_and_bad_label_gets_400(self)` | 563 | راجع التنفيذ والـcallers في الملف. |
 | `SessionsWebTests.test_har_upload_via_web_is_passive_and_never_creates_sessions(self)` | 582 | راجع التنفيذ والـcallers في الملف. |
 
+## tests/test_authlogin.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_server(*, accept=True, verdict='normal')` | 36 | راجع التنفيذ والـcallers في الملف. |
+| `_server.Handler._send(self, code, body='', headers=())` | 40 | راجع التنفيذ والـcallers في الملف. |
+| `_server.Handler.do_GET(self)` | 50 | راجع التنفيذ والـcallers في الملف. |
+| `_server.Handler.do_POST(self)` | 53 | راجع التنفيذ والـcallers في الملف. |
+| `_server.Handler.log_message(self, *args)` | 65 | راجع التنفيذ والـcallers في الملف. |
+| `LoginTests.setUp(self)` | 75 | راجع التنفيذ والـcallers في الملف. |
+| `LoginTests._login(self, **kw)` | 79 | راجع التنفيذ والـcallers في الملف. |
+| `LoginTests.test_a_successful_login_returns_a_session(self)` | 85 | راجع التنفيذ والـcallers في الملف. |
+| `LoginTests.test_hidden_state_is_echoed_back(self)` | 92 | راجع التنفيذ والـcallers في الملف. |
+| `LoginTests.test_a_rejected_login_is_reported_as_rejected(self)` | 99 | راجع التنفيذ والـcallers في الملف. |
+| `LoginTests.test_an_unclear_response_is_ambiguous_not_a_guess(self)` | 103 | راجع التنفيذ والـcallers في الملف. |
+| `LoginTests.test_the_password_never_appears_in_the_result(self)` | 108 | راجع التنفيذ والـcallers في الملف. |
+| `LoginTests.test_the_password_never_reaches_the_session_store(self)` | 112 | راجع التنفيذ والـcallers في الملف. |
+| `LoginTests.test_saving_a_rejected_login_is_refused(self)` | 121 | راجع التنفيذ والـcallers في الملف. |
+| `LoginTests.test_a_page_without_a_credential_form_is_an_error(self)` | 126 | راجع التنفيذ والـcallers في الملف. |
+| `LoginTests.test_a_page_without_a_credential_form_is_an_error.Handler.do_GET(self)` | 128 | راجع التنفيذ والـcallers في الملف. |
+| `LoginTests.test_a_page_without_a_credential_form_is_an_error.Handler.log_message(self, *args)` | 135 | راجع التنفيذ والـcallers في الملف. |
+| `LoginTests.test_a_credential_change_form_is_not_a_login_form(self)` | 146 | راجع التنفيذ والـcallers في الملف. |
+
 ## tests/test_authz.py
 
 | الدالة / method | السطر | الوصف |
@@ -5301,82 +5342,87 @@
 | `LoginBridgeTests.add(self, path, page)` | 375 | راجع التنفيذ والـcallers في الملف. |
 | `LoginBridgeTests.suggestions(self)` | 386 | راجع التنفيذ والـcallers في الملف. |
 | `LoginBridgeTests.bridge(self)` | 395 | راجع التنفيذ والـcallers في الملف. |
-| `LoginBridgeTests.test_one_suggestion_per_form_however_many_routes_serve_it(self)` | 403 | راجع التنفيذ والـcallers في الملف. |
-| `LoginBridgeTests.test_two_different_login_forms_stay_two(self)` | 411 | راجع التنفيذ والـcallers في الملف. |
-| `LoginBridgeTests.test_password_change_form_is_not_a_login_surface(self)` | 418 | راجع التنفيذ والـcallers في الملف. |
-| `LoginBridgeTests.test_a_registration_form_is_not_a_login_surface(self)` | 428 | راجع التنفيذ والـcallers في الملف. |
-| `LoginBridgeTests.test_the_login_form_next_to_it_still_counts(self)` | 439 | راجع التنفيذ والـcallers في الملف. |
-| `LoginBridgeTests.test_a_token_only_password_form_is_not_a_login(self)` | 448 | راجع التنفيذ والـcallers في الملف. |
-| `LoginBridgeTests.test_account_recovery_form_is_not_a_login_surface(self)` | 458 | راجع التنفيذ والـcallers في الملف. |
-| `LoginBridgeTests.test_the_suggestion_names_the_identity_slot(self)` | 471 | راجع التنفيذ والـcallers في الملف. |
-| `CookieBridgeTests.setUp(self)` | 492 | راجع التنفيذ والـcallers في الملف. |
-| `CookieBridgeTests.add(self, path, page='', cookies=None, post_actions=None)` | 499 | راجع التنفيذ والـcallers في الملف. |
-| `CookieBridgeTests.csrf_hits(self)` | 519 | راجع التنفيذ والـcallers في الملف. |
-| `CookieBridgeTests.findings(self)` | 522 | راجع التنفيذ والـcallers في الملف. |
-| `CookieBridgeTests.bridge(self)` | 530 | راجع التنفيذ والـcallers في الملف. |
-| `CookieBridgeTests.test_a_session_cookie_is_recorded_but_not_claimed(self)` | 548 | راجع التنفيذ والـcallers في الملف. |
-| `CookieBridgeTests.test_one_finding_per_cookie_name_not_per_route(self)` | 556 | راجع التنفيذ والـcallers في الملف. |
-| `CookieBridgeTests.test_a_second_cookie_name_is_a_second_question(self)` | 562 | راجع التنفيذ والـcallers في الملف. |
-| `CookieBridgeTests.test_the_probe_never_runs_without_the_flag(self)` | 569 | راجع التنفيذ والـcallers في الملف. |
-| `CookieBridgeTests.test_a_confirmed_sequence_is_the_only_thing_that_claims_weakness(self)` | 579 | راجع التنفيذ والـcallers في الملف. |
-| `CookieBridgeTests.test_an_inconclusive_probe_claims_nothing(self)` | 592 | راجع التنفيذ والـcallers في الملف. |
-| `CookieBridgeTests.test_a_redacted_cookie_name_never_becomes_a_suggestion(self)` | 606 | راجع التنفيذ والـcallers في الملف. |
-| `CookieBridgeTests.test_a_non_session_cookie_is_not_a_weak_id_question(self)` | 613 | راجع التنفيذ والـcallers في الملف. |
-| `CookieBridgeTests.test_token_less_password_form_without_samesite_is_a_csrf_candidate(self)` | 618 | راجع التنفيذ والـcallers في الملف. |
-| `CookieBridgeTests.test_samesite_is_the_defence_that_silences_the_rule(self)` | 623 | راجع التنفيذ والـcallers في الملف. |
-| `CookieBridgeTests.test_a_token_field_silences_the_rule(self)` | 629 | راجع التنفيذ والـcallers في الملف. |
-| `CookieBridgeTests.test_a_login_form_is_not_a_csrf_candidate(self)` | 637 | راجع التنفيذ والـcallers في الملف. |
-| `AuthzBridgeTests.setUp(self)` | 661 | راجع التنفيذ والـcallers في الملف. |
-| `AuthzBridgeTests.run_bridge(self, anon_payload, priv_payload, ord_payload, priv_role='admin', ord_role='user')` | 683 | راجع التنفيذ والـcallers في الملف. |
-| `AuthzBridgeTests.test_a_lower_role_receiving_the_collection_is_a_finding(self)` | 701 | راجع التنفيذ والـcallers في الملف. |
-| `AuthzBridgeTests.test_a_public_collection_is_not_an_authorization_flaw(self)` | 706 | راجع التنفيذ والـcallers في الملف. |
-| `AuthzBridgeTests.test_a_denied_lower_role_is_not_a_finding(self)` | 711 | راجع التنفيذ والـcallers في الملف. |
-| `AuthzBridgeTests.test_no_privileged_role_means_no_claim(self)` | 716 | راجع التنفيذ والـcallers في الملف. |
-| `AuthzBridgeTests.test_an_error_envelope_is_not_a_collection(self)` | 726 | راجع التنفيذ والـcallers في الملف. |
-| `AuthzCandidateTests.setUp(self)` | 745 | راجع التنفيذ والـcallers في الملف. |
-| `AuthzCandidateTests._capture(self, path, auth=None, anon=None)` | 752 | راجع التنفيذ والـcallers في الملف. |
-| `AuthzCandidateTests._run(self)` | 767 | راجع التنفيذ والـcallers في الملف. |
-| `AuthzCandidateTests._run.reply(_project, url, cookie)` | 770 | راجع التنفيذ والـcallers في الملف. |
-| `AuthzCandidateTests.test_an_endpoint_a_shipped_script_calls_is_a_candidate(self)` | 787 | راجع التنفيذ والـcallers في الملف. |
-| `AuthzCandidateTests.test_a_static_asset_is_never_a_candidate(self)` | 797 | راجع التنفيذ والـcallers في الملف. |
-| `AuthzCandidateTests.test_a_script_endpoint_is_tried_before_a_pile_of_guesses(self)` | 806 | راجع التنفيذ والـcallers في الملف. |
-| `RequestTestGateTests.setUp(self)` | 820 | راجع التنفيذ والـcallers في الملف. |
-| `RequestTestGateTests._post(self, playbook='file-upload-probe', param='uploaded')` | 836 | راجع التنفيذ والـcallers في الملف. |
-| `RequestTestGateTests.test_request_queues_a_suggestion_and_never_executes(self)` | 843 | راجع التنفيذ والـcallers في الملف. |
-| `RequestTestGateTests.test_unknown_parameter_is_refused(self)` | 855 | راجع التنفيذ والـcallers في الملف. |
-| `RequestTestGateTests.test_playbook_without_a_check_is_refused(self)` | 862 | راجع التنفيذ والـcallers في الملف. |
-| `RequestTestGateTests.test_repeated_request_reuses_the_existing_suggestion(self)` | 866 | راجع التنفيذ والـcallers في الملف. |
-| `PostApprovalPageTests.setUp(self)` | 877 | راجع التنفيذ والـcallers في الملف. |
-| `PostApprovalPageTests.test_approve_page_carries_the_post_body_and_method(self)` | 896 | راجع التنفيذ والـcallers في الملف. |
-| `PostApprovalPageTests.test_ssti_method_field_is_prefilled_post(self)` | 908 | راجع التنفيذ والـcallers في الملف. |
-| `ApprovalPrefillTests._prefilled(self, playbook_id, raw)` | 920 | راجع التنفيذ والـcallers في الملف. |
-| `ApprovalPrefillTests.test_post_body_is_prefilled_from_the_captured_form(self)` | 925 | راجع التنفيذ والـcallers في الملف. |
-| `ApprovalPrefillTests.test_post_method_is_prefilled_for_a_method_field(self)` | 933 | راجع التنفيذ والـcallers في الملف. |
-| `ApprovalPrefillTests.test_get_url_carries_the_parameter_it_will_be_tested_on(self)` | 940 | راجع التنفيذ والـcallers في الملف. |
-| `ApprovalPrefillTests.test_get_finding_keeps_an_empty_body(self)` | 956 | راجع التنفيذ والـcallers في الملف. |
-| `CspRelaxationTests.test_a_self_only_policy_is_tight(self)` | 970 | راجع التنفيذ والـcallers في الملف. |
-| `CspRelaxationTests.test_unsafe_inline_is_named(self)` | 975 | راجع التنفيذ والـcallers في الملف. |
-| `CspRelaxationTests.test_a_nonce_neutralises_unsafe_inline(self)` | 979 | راجع التنفيذ والـcallers في الملف. |
-| `CspRelaxationTests.test_unsafe_eval_survives_a_nonce(self)` | 989 | راجع التنفيذ والـcallers في الملف. |
-| `CspRelaxationTests.test_strict_dynamic_makes_host_sources_moot_only_with_a_nonce(self)` | 998 | راجع التنفيذ والـcallers في الملف. |
-| `CspRelaxationTests.test_default_src_is_read_only_when_script_src_is_absent(self)` | 1009 | راجع التنفيذ والـcallers في الملف. |
-| `CspRelaxationTests.test_wildcard_and_scheme_only_sources_are_named(self)` | 1016 | راجع التنفيذ والـcallers في الملف. |
-| `CspRelaxationTests.test_a_policy_without_any_script_directive_is_the_strongest_case(self)` | 1023 | راجع التنفيذ والـcallers في الملف. |
-| `CspRelaxationTests.test_a_specific_host_allowlist_is_not_flagged(self)` | 1027 | راجع التنفيذ والـcallers في الملف. |
-| `CspBridgeTests.setUp(self)` | 1045 | راجع التنفيذ والـcallers في الملف. |
-| `CspBridgeTests.add(self, path, csp=None, header_name='content-security-policy')` | 1052 | راجع التنفيذ والـcallers في الملف. |
-| `CspBridgeTests.bridge(self)` | 1069 | راجع التنفيذ والـcallers في الملف. |
-| `CspBridgeTests.test_a_permissive_policy_is_suggested(self)` | 1078 | راجع التنفيذ والـcallers في الملف. |
-| `CspBridgeTests.test_a_tight_policy_is_silent(self)` | 1083 | راجع التنفيذ والـcallers في الملف. |
-| `CspBridgeTests.test_no_csp_header_is_silent(self)` | 1087 | راجع التنفيذ والـcallers في الملف. |
-| `CspBridgeTests.test_report_only_is_not_this_class(self)` | 1092 | راجع التنفيذ والـcallers في الملف. |
-| `CspBridgeTests.test_the_header_name_is_matched_case_insensitively(self)` | 1100 | راجع التنفيذ والـcallers في الملف. |
-| `CspBridgeTests.test_one_suggestion_per_host_not_per_route(self)` | 1106 | راجع التنفيذ والـcallers في الملف. |
-| `CspBridgeTests.test_a_tight_route_does_not_shadow_a_permissive_one(self)` | 1112 | راجع التنفيذ والـcallers في الملف. |
-| `CspBridgeTests.test_the_finding_carries_the_policy_text(self)` | 1119 | راجع التنفيذ والـcallers في الملف. |
-| `InlineScriptParamTests.test_category_from_a_client_side_link_map(self)` | 1139 | راجع التنفيذ والـcallers في الملف. |
-| `InlineScriptParamTests.test_tokens_and_templates_are_not_harvested(self)` | 1148 | راجع التنفيذ والـcallers في الملف. |
-| `InlineScriptParamTests.test_no_script_block_means_no_names(self)` | 1155 | راجع التنفيذ والـcallers في الملف. |
+| `LoginBridgeTests.injection_suggestions(self)` | 399 | G-23: sqlmap suggestions queued by the login-form bridge. |
+| `LoginBridgeTests.test_one_suggestion_per_form_however_many_routes_serve_it(self)` | 413 | راجع التنفيذ والـcallers في الملف. |
+| `LoginBridgeTests.test_two_different_login_forms_stay_two(self)` | 421 | راجع التنفيذ والـcallers في الملف. |
+| `LoginBridgeTests.test_password_change_form_is_not_a_login_surface(self)` | 428 | راجع التنفيذ والـcallers في الملف. |
+| `LoginBridgeTests.test_a_registration_form_is_not_a_login_surface(self)` | 438 | راجع التنفيذ والـcallers في الملف. |
+| `LoginBridgeTests.test_the_login_form_next_to_it_still_counts(self)` | 449 | راجع التنفيذ والـcallers في الملف. |
+| `LoginBridgeTests.test_a_token_only_password_form_is_not_a_login(self)` | 458 | راجع التنفيذ والـcallers في الملف. |
+| `LoginBridgeTests.test_a_login_form_also_queues_an_injection_suggestion(self)` | 470 | راجع التنفيذ والـcallers في الملف. |
+| `LoginBridgeTests.test_a_registration_form_queues_no_injection_suggestion(self)` | 480 | راجع التنفيذ والـcallers في الملف. |
+| `LoginBridgeTests.test_a_plain_search_form_gets_no_LOGIN_bridge_suggestion(self)` | 488 | راجع التنفيذ والـcallers في الملف. |
+| `LoginBridgeTests.test_one_injection_suggestion_per_form_however_many_routes(self)` | 500 | راجع التنفيذ والـcallers في الملف. |
+| `LoginBridgeTests.test_account_recovery_form_is_not_a_login_surface(self)` | 506 | راجع التنفيذ والـcallers في الملف. |
+| `LoginBridgeTests.test_the_suggestion_names_the_identity_slot(self)` | 519 | راجع التنفيذ والـcallers في الملف. |
+| `CookieBridgeTests.setUp(self)` | 540 | راجع التنفيذ والـcallers في الملف. |
+| `CookieBridgeTests.add(self, path, page='', cookies=None, post_actions=None)` | 547 | راجع التنفيذ والـcallers في الملف. |
+| `CookieBridgeTests.csrf_hits(self)` | 567 | راجع التنفيذ والـcallers في الملف. |
+| `CookieBridgeTests.findings(self)` | 570 | راجع التنفيذ والـcallers في الملف. |
+| `CookieBridgeTests.bridge(self)` | 578 | راجع التنفيذ والـcallers في الملف. |
+| `CookieBridgeTests.test_a_session_cookie_is_recorded_but_not_claimed(self)` | 596 | راجع التنفيذ والـcallers في الملف. |
+| `CookieBridgeTests.test_one_finding_per_cookie_name_not_per_route(self)` | 604 | راجع التنفيذ والـcallers في الملف. |
+| `CookieBridgeTests.test_a_second_cookie_name_is_a_second_question(self)` | 610 | راجع التنفيذ والـcallers في الملف. |
+| `CookieBridgeTests.test_the_probe_never_runs_without_the_flag(self)` | 617 | راجع التنفيذ والـcallers في الملف. |
+| `CookieBridgeTests.test_a_confirmed_sequence_is_the_only_thing_that_claims_weakness(self)` | 627 | راجع التنفيذ والـcallers في الملف. |
+| `CookieBridgeTests.test_an_inconclusive_probe_claims_nothing(self)` | 640 | راجع التنفيذ والـcallers في الملف. |
+| `CookieBridgeTests.test_a_redacted_cookie_name_never_becomes_a_suggestion(self)` | 654 | راجع التنفيذ والـcallers في الملف. |
+| `CookieBridgeTests.test_a_non_session_cookie_is_not_a_weak_id_question(self)` | 661 | راجع التنفيذ والـcallers في الملف. |
+| `CookieBridgeTests.test_token_less_password_form_without_samesite_is_a_csrf_candidate(self)` | 666 | راجع التنفيذ والـcallers في الملف. |
+| `CookieBridgeTests.test_samesite_is_the_defence_that_silences_the_rule(self)` | 671 | راجع التنفيذ والـcallers في الملف. |
+| `CookieBridgeTests.test_a_token_field_silences_the_rule(self)` | 677 | راجع التنفيذ والـcallers في الملف. |
+| `CookieBridgeTests.test_a_login_form_is_not_a_csrf_candidate(self)` | 685 | راجع التنفيذ والـcallers في الملف. |
+| `AuthzBridgeTests.setUp(self)` | 709 | راجع التنفيذ والـcallers في الملف. |
+| `AuthzBridgeTests.run_bridge(self, anon_payload, priv_payload, ord_payload, priv_role='admin', ord_role='user')` | 731 | راجع التنفيذ والـcallers في الملف. |
+| `AuthzBridgeTests.test_a_lower_role_receiving_the_collection_is_a_finding(self)` | 749 | راجع التنفيذ والـcallers في الملف. |
+| `AuthzBridgeTests.test_a_public_collection_is_not_an_authorization_flaw(self)` | 754 | راجع التنفيذ والـcallers في الملف. |
+| `AuthzBridgeTests.test_a_denied_lower_role_is_not_a_finding(self)` | 759 | راجع التنفيذ والـcallers في الملف. |
+| `AuthzBridgeTests.test_no_privileged_role_means_no_claim(self)` | 764 | راجع التنفيذ والـcallers في الملف. |
+| `AuthzBridgeTests.test_an_error_envelope_is_not_a_collection(self)` | 774 | راجع التنفيذ والـcallers في الملف. |
+| `AuthzCandidateTests.setUp(self)` | 793 | راجع التنفيذ والـcallers في الملف. |
+| `AuthzCandidateTests._capture(self, path, auth=None, anon=None)` | 800 | راجع التنفيذ والـcallers في الملف. |
+| `AuthzCandidateTests._run(self)` | 815 | راجع التنفيذ والـcallers في الملف. |
+| `AuthzCandidateTests._run.reply(_project, url, cookie)` | 818 | راجع التنفيذ والـcallers في الملف. |
+| `AuthzCandidateTests.test_an_endpoint_a_shipped_script_calls_is_a_candidate(self)` | 835 | راجع التنفيذ والـcallers في الملف. |
+| `AuthzCandidateTests.test_a_static_asset_is_never_a_candidate(self)` | 845 | راجع التنفيذ والـcallers في الملف. |
+| `AuthzCandidateTests.test_a_script_endpoint_is_tried_before_a_pile_of_guesses(self)` | 854 | راجع التنفيذ والـcallers في الملف. |
+| `RequestTestGateTests.setUp(self)` | 868 | راجع التنفيذ والـcallers في الملف. |
+| `RequestTestGateTests._post(self, playbook='file-upload-probe', param='uploaded')` | 884 | راجع التنفيذ والـcallers في الملف. |
+| `RequestTestGateTests.test_request_queues_a_suggestion_and_never_executes(self)` | 891 | راجع التنفيذ والـcallers في الملف. |
+| `RequestTestGateTests.test_unknown_parameter_is_refused(self)` | 903 | راجع التنفيذ والـcallers في الملف. |
+| `RequestTestGateTests.test_playbook_without_a_check_is_refused(self)` | 910 | راجع التنفيذ والـcallers في الملف. |
+| `RequestTestGateTests.test_repeated_request_reuses_the_existing_suggestion(self)` | 914 | راجع التنفيذ والـcallers في الملف. |
+| `PostApprovalPageTests.setUp(self)` | 925 | راجع التنفيذ والـcallers في الملف. |
+| `PostApprovalPageTests.test_approve_page_carries_the_post_body_and_method(self)` | 944 | راجع التنفيذ والـcallers في الملف. |
+| `PostApprovalPageTests.test_ssti_method_field_is_prefilled_post(self)` | 956 | راجع التنفيذ والـcallers في الملف. |
+| `ApprovalPrefillTests._prefilled(self, playbook_id, raw)` | 968 | راجع التنفيذ والـcallers في الملف. |
+| `ApprovalPrefillTests.test_post_body_is_prefilled_from_the_captured_form(self)` | 973 | راجع التنفيذ والـcallers في الملف. |
+| `ApprovalPrefillTests.test_post_method_is_prefilled_for_a_method_field(self)` | 981 | راجع التنفيذ والـcallers في الملف. |
+| `ApprovalPrefillTests.test_get_url_carries_the_parameter_it_will_be_tested_on(self)` | 988 | راجع التنفيذ والـcallers في الملف. |
+| `ApprovalPrefillTests.test_get_finding_keeps_an_empty_body(self)` | 1004 | راجع التنفيذ والـcallers في الملف. |
+| `CspRelaxationTests.test_a_self_only_policy_is_tight(self)` | 1018 | راجع التنفيذ والـcallers في الملف. |
+| `CspRelaxationTests.test_unsafe_inline_is_named(self)` | 1023 | راجع التنفيذ والـcallers في الملف. |
+| `CspRelaxationTests.test_a_nonce_neutralises_unsafe_inline(self)` | 1027 | راجع التنفيذ والـcallers في الملف. |
+| `CspRelaxationTests.test_unsafe_eval_survives_a_nonce(self)` | 1037 | راجع التنفيذ والـcallers في الملف. |
+| `CspRelaxationTests.test_strict_dynamic_makes_host_sources_moot_only_with_a_nonce(self)` | 1046 | راجع التنفيذ والـcallers في الملف. |
+| `CspRelaxationTests.test_default_src_is_read_only_when_script_src_is_absent(self)` | 1057 | راجع التنفيذ والـcallers في الملف. |
+| `CspRelaxationTests.test_wildcard_and_scheme_only_sources_are_named(self)` | 1064 | راجع التنفيذ والـcallers في الملف. |
+| `CspRelaxationTests.test_a_policy_without_any_script_directive_is_the_strongest_case(self)` | 1071 | راجع التنفيذ والـcallers في الملف. |
+| `CspRelaxationTests.test_a_specific_host_allowlist_is_not_flagged(self)` | 1075 | راجع التنفيذ والـcallers في الملف. |
+| `CspBridgeTests.setUp(self)` | 1093 | راجع التنفيذ والـcallers في الملف. |
+| `CspBridgeTests.add(self, path, csp=None, header_name='content-security-policy')` | 1100 | راجع التنفيذ والـcallers في الملف. |
+| `CspBridgeTests.bridge(self)` | 1117 | راجع التنفيذ والـcallers في الملف. |
+| `CspBridgeTests.test_a_permissive_policy_is_suggested(self)` | 1126 | راجع التنفيذ والـcallers في الملف. |
+| `CspBridgeTests.test_a_tight_policy_is_silent(self)` | 1131 | راجع التنفيذ والـcallers في الملف. |
+| `CspBridgeTests.test_no_csp_header_is_silent(self)` | 1135 | راجع التنفيذ والـcallers في الملف. |
+| `CspBridgeTests.test_report_only_is_not_this_class(self)` | 1140 | راجع التنفيذ والـcallers في الملف. |
+| `CspBridgeTests.test_the_header_name_is_matched_case_insensitively(self)` | 1148 | راجع التنفيذ والـcallers في الملف. |
+| `CspBridgeTests.test_one_suggestion_per_host_not_per_route(self)` | 1154 | راجع التنفيذ والـcallers في الملف. |
+| `CspBridgeTests.test_a_tight_route_does_not_shadow_a_permissive_one(self)` | 1160 | راجع التنفيذ والـcallers في الملف. |
+| `CspBridgeTests.test_the_finding_carries_the_policy_text(self)` | 1167 | راجع التنفيذ والـcallers في الملف. |
+| `InlineScriptParamTests.test_category_from_a_client_side_link_map(self)` | 1187 | راجع التنفيذ والـcallers في الملف. |
+| `InlineScriptParamTests.test_tokens_and_templates_are_not_harvested(self)` | 1196 | راجع التنفيذ والـcallers في الملف. |
+| `InlineScriptParamTests.test_no_script_block_means_no_names(self)` | 1203 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_evidence.py
 

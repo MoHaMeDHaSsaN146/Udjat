@@ -27,6 +27,7 @@
 - `app/ai_control.py` — Project-bound AI actions: validated tools, durable audit, asynchronous existing runners.
 - `app/api_specs.py` — API schema import (decision 17.9): OpenAPI, GraphQL introspection, .well-known.
 - `app/authcrawl.py` — Authenticated crawling and role-diff (decision 17.8).
+- `app/authlogin.py` — Operator-supplied authenticated testing: one login POST, then a session.
 - `app/authz.py` — Bounded, operator-described authorization matrix with canary evidence.
 - `app/body_formats_broad.py` — Body formats for the broad single-step batch (2026-10-27).
 - `app/browser/__init__.py` — Headless-browser verification layer (Playwright).
@@ -447,6 +448,7 @@
 - `tests/test_adapters.py` — Phase 17 decision 6 — adapter contracts: bounded local probes, pinned
 - `tests/test_api_specs.py` — Phase 17 decision 9 — API schema import (OpenAPI / GraphQL / .well-known)
 - `tests/test_auth_crawl_har.py` — Phase 17 decision 8 — authenticated crawling + role-diff + passive HAR import.
+- `tests/test_authlogin.py` — A1: operator-supplied authenticated testing.
 - `tests/test_authz.py` — Real loopback authorization matrix, denial controls and pre-send refusals.
 - `tests/test_body_format_guard.py` — Response content-type / header guards for body-format evidence (2026-10-27).
 - `tests/test_bridge_queue.py` — The suggestion queue must describe probes, not pages.

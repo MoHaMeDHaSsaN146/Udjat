@@ -1,0 +1,320 @@
+"""Operator-supplied authenticated testing: one login POST, then a session.
+
+WHY THIS EXISTS
+---------------
+A real bug-bounty target is mostly behind a login. The tool could already use a
+session the operator captured by hand (paste cookies, or import a HAR), but
+that breaks every few hours when the session expires, and it cannot support
+second-order injection at all — that needs a live session plus a sequence
+(inject -> stored -> consumed elsewhere).
+
+So the operator supplies a username and a password for a test account THEY
+registered. The tool performs exactly ONE POST to the login endpoint with those
+credentials, keeps the resulting session, and the rest of the pipeline uses it
+unchanged.
+
+WHAT THIS MODULE WILL NEVER DO
+------------------------------
+- generate a username or password
+- register an account (no signup)
+- guess, spray or brute-force credentials
+- store the password in the project DB, a log line, or a report
+- POST anything else: every later POST needs immediate operator approval
+
+The single login POST needs no per-run approval because its inputs are the
+operator's own, given explicitly. That is the whole distinction: the tool is
+not choosing what to send, it is replaying a decision the operator already made.
+"""
+
+from __future__ import annotations
+
+import html
+import html.parser
+import http.cookiejar
+import re
+import urllib.parse
+import urllib.request
+
+MAX_BODY = 512 * 1024
+DEFAULT_TIMEOUT = 20
+
+# Same shape as scan._IDENTITY_FIELD_RE: the field a login form asks for besides
+# the password. Kept local on purpose — scan imports this module, so importing
+# scan back would be a cycle.
+_IDENTITY_RE = re.compile(
+    r"(?i)^(?:user(?:name)?|login|email|e-mail|account|uid|user_id|uname|"
+    r"tbusername|useremail|loginfmt)$")
+# A "new"/"confirm"/"reset" password field means a credential CHANGE form, not
+# a login. Same pattern scan._CHANGE_PASSWORD_RE uses, and the same rule: ONE
+# such field disqualifies the whole form. Matching only the chosen slot let
+# `password_new` + `password_conf` through on the confirm field, because "conf"
+# is not "confirm" — the form then looked like a login.
+_CHANGE_PW_RE = re.compile(r"new|conf|confirm|repeat|again|reset|retype", re.I)
+# Anti-CSRF and framework state: these are carried, never chosen as the slot.
+_STATE_NAME_RE = re.compile(r"(?i)^(?:_|__|csrf|xsrf|token|authenticity|"
+                            r"viewstate|eventvalidation|viewstategenerator)")
+_SUBMIT_TYPES = frozenset({"submit", "button", "image"})
+
+
+class LoginError(ValueError):
+    """A login could not be attempted at all (bad URL, no form, no fields)."""
+
+
+class _FormParser(html.parser.HTMLParser):
+    """Forms with field names, types AND values.
+
+    ``inputs.parse_forms`` deliberately drops values (it answers "which fields
+    exist"). A login POST needs the opposite: ASP.NET's ``__VIEWSTATE`` and
+    ``__EVENTVALIDATION`` must be echoed back byte-for-byte or the server
+    rejects the post, so this parser keeps them.
+    """
+
+    def __init__(self, base_url: str) -> None:
+        super().__init__(convert_charrefs=True)
+        self.base_url = base_url
+        self.forms: list[dict] = []
+        self._current: dict | None = None
+
+    def handle_starttag(self, tag, attrs):
+        attrs = {k.lower(): (v or "") for k, v in attrs}
+        if tag == "form":
+            action = urllib.parse.urljoin(self.base_url, attrs.get("action") or "")
+            self._current = {
+                "action": action or self.base_url,
+                "method": (attrs.get("method") or "get").lower(),
+                "fields": [],
+            }
+            return
+        if tag == "input" and self._current is not None:
+            name = attrs.get("name")
+            if not name:
+                return
+            self._current["fields"].append({
+                "name": name,
+                "type": (attrs.get("type") or "text").lower(),
+                "value": attrs.get("value") or "",
+            })
+        elif tag in ("textarea", "select") and self._current is not None:
+            name = attrs.get("name")
+            if name:
+                self._current["fields"].append({
+                    "name": name,
+                    "type": "textarea" if tag == "textarea" else "select",
+                    "value": "",
+                })
+
+    def handle_endtag(self, tag):
+        if tag == "form" and self._current is not None:
+            self.forms.append(self._current)
+            self._current = None
+
+    def close(self):
+        super().close()
+        if self._current is not None:
+            self.forms.append(self._current)
+            self._current = None
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args, **kwargs):
+        return None
+
+
+def parse_forms(body: bytes | str, base_url: str) -> list[dict]:
+    if not body:
+        return []
+    text = body.decode("utf-8", "replace") if isinstance(body, bytes) else str(body)
+    if "<form" not in text.lower():
+        return []
+    parser = _FormParser(base_url)
+    try:
+        parser.feed(text[:200_000])
+        parser.close()
+    except (ValueError, AssertionError):
+        parser.close()
+    return parser.forms
+
+
+def _opener(jar: http.cookiejar.CookieJar, follow: bool):
+    """Budget-aware when a run context exists, plain otherwise.
+
+    The scan path always has a context, so target traffic there is paced and
+    budgeted like every other request. A standalone `test login` from the CLI
+    has none; refusing to run at all would make the feature unusable, and
+    falling back silently would hide the difference — so the fallback is
+    explicit here and the caller reports which mode it used.
+    """
+    from app.runtime import current
+    handlers = [urllib.request.HTTPCookieProcessor(jar)]
+    if current.get() is not None:
+        from app.budget_http import handlers as budget_handlers
+        handlers.extend(budget_handlers())
+    if not follow:
+        handlers.append(_NoRedirect())
+    return urllib.request.build_opener(*handlers)
+
+
+def _read(response) -> str:
+    try:
+        return response.read(MAX_BODY).decode("utf-8", "replace")
+    except (OSError, ValueError):
+        return ""
+
+
+def _credential_form(forms, username_field, password_field):
+    """The form that can carry a credential pair, plus its two slots."""
+    for form in forms:
+        fields = form.get("fields") or []
+        passwords = [f for f in fields if f["type"] == "password"]
+        if not passwords:
+            continue
+        # One change-shaped password field disqualifies the WHOLE form.
+        if any(_CHANGE_PW_RE.search(f["name"]) for f in passwords):
+            continue
+        if password_field:
+            chosen = next((f for f in passwords if f["name"] == password_field), None)
+        else:
+            chosen = passwords[0]
+        if chosen is None:
+            continue
+        if username_field:
+            user = next((f for f in fields if f["name"] == username_field), None)
+        else:
+            user = next((f for f in fields
+                         if f["type"] not in ("password", "hidden", "submit")
+                         and not _STATE_NAME_RE.search(f["name"])), None)
+            if user is None:
+                user = next((f for f in fields if _IDENTITY_RE.match(f["name"])), None)
+        if user is None:
+            continue
+        return form, user, chosen
+    return None, None, None
+
+
+def _cookie_header(jar: http.cookiejar.CookieJar) -> str:
+    pairs = []
+    for cookie in jar:
+        pairs.append(f"{cookie.name}={cookie.value}")
+    return "; ".join(pairs)
+
+
+def _scrub(text: str, *secrets: str) -> str:
+    for secret in secrets:
+        if secret:
+            text = text.replace(secret, "***")
+    return text
+
+
+def login(project, login_url: str, username: str, password: str, *,
+          username_field: str | None = None, password_field: str | None = None,
+          timeout: int = DEFAULT_TIMEOUT) -> dict:
+    """Perform the single operator-authorized login POST.
+
+    Returns a verdict dict. The password is NEVER part of the result, and every
+    message is scrubbed before it is returned, so a caller cannot leak it into
+    a report by accident.
+    """
+    if not username or not password:
+        raise LoginError("username and password are both required")
+    if not login_url.startswith(("http://", "https://")):
+        raise LoginError("login URL must be http(s)")
+
+    jar = http.cookiejar.CookieJar()
+    getter = _opener(jar, follow=True)
+    try:
+        page = getter.open(urllib.request.Request(login_url), timeout=timeout)
+        body = _read(page)
+        status = getattr(page, "status", None) or page.getcode()
+    except (OSError, ValueError) as exc:
+        raise LoginError(_scrub(f"login page unreachable: {type(exc).__name__}",
+                                password)) from None
+
+    form, user_slot, pass_slot = _credential_form(
+        parse_forms(body, login_url), username_field, password_field)
+    if form is None:
+        raise LoginError("no credential form on the login page "
+                         "(is this an API/SPA login? pass the field names)")
+
+    data: list[tuple[str, str]] = []
+    for field in form.get("fields") or ():
+        name = field["name"]
+        if name in (user_slot["name"], pass_slot["name"]):
+            continue
+        # Hidden state is echoed; a submit button is not pressed by name here,
+        # because pressing one is a UI decision and the endpoint does not need it.
+        if field["type"] in _SUBMIT_TYPES:
+            continue
+        data.append((name, field["value"]))
+    data.append((user_slot["name"], username))
+    data.append((pass_slot["name"], password))
+
+    action = form.get("action") or login_url
+    method = form.get("method") or "post"
+    payload = urllib.parse.urlencode(data).encode()
+    request = urllib.request.Request(
+        action if method == "post" else
+        action + ("&" if "?" in action else "?") + payload.decode(),
+        data=payload if method == "post" else None,
+        headers={"Content-Type": "application/x-www-form-urlencoded"},
+        method="POST" if method == "post" else "GET")
+
+    before = {(c.name, c.value) for c in jar}
+    poster = _opener(jar, follow=False)
+    try:
+        response = poster.open(request, timeout=timeout)
+        post_status = getattr(response, "status", None) or response.getcode()
+        post_body = _read(response)
+        location = response.headers.get("Location")
+    except urllib.error.HTTPError as exc:
+        post_status, post_body = exc.code, _read(exc)
+        location = exc.headers.get("Location") if exc.headers else None
+    except (OSError, ValueError) as exc:
+        return {"verdict": "ambiguous", "reason": _scrub(
+            f"POST failed: {type(exc).__name__}", password),
+            "cookies": "", "status": None, "location": None,
+            "username_field": user_slot["name"],
+            "password_field": pass_slot["name"], "action": action}
+
+    after = {(c.name, c.value) for c in jar}
+    new_cookies = after - before
+    still_has_password = any(
+        f["type"] == "password"
+        for f in (parse_forms(post_body, action) or [{}])[0].get("fields", [])
+    ) if post_body else False
+
+    if post_status in (301, 302, 303, 307, 308) and location:
+        verdict, reason = "success", "redirected after the credential POST"
+    elif new_cookies and not still_has_password:
+        verdict, reason = "success", "new cookie issued and the form is gone"
+    elif post_status == 200 and still_has_password:
+        verdict, reason = "rejected", "the credential form came back unchanged"
+    else:
+        verdict, reason = "ambiguous", (
+            f"status {post_status}, no redirect, no new cookie, no form")
+
+    return {
+        "verdict": verdict,
+        "reason": _scrub(reason, password),
+        "cookies": _cookie_header(jar),
+        "status": post_status,
+        "location": location,
+        "username_field": user_slot["name"],
+        "password_field": pass_slot["name"],
+        "action": action,
+        "new_cookies": sorted(name for name, _ in new_cookies),
+    }
+
+
+def save(project, name: str, role: str, host: str, result: dict,
+         https_only: bool = False) -> dict:
+    """Persist a successful login as a normal session (cookies only)."""
+    from app import sessions
+    if result.get("verdict") != "success":
+        raise LoginError("only a successful login can be saved")
+    if not result.get("cookies"):
+        raise LoginError("the login produced no cookies to save")
+    return sessions.save_session(
+        project, name, role or "authenticated", host, result["cookies"],
+        notes="operator-supplied credentials; one POST at "
+              f"{result.get('action', '')}",
+        https_only=https_only)
