@@ -589,27 +589,99 @@ def _finding_scheme(match) -> str:
     return scheme if scheme in ("http", "https") else "http"
 
 
-def reconcile_interrupted_scans() -> int:
-    """Close scan rows a previous interpreter left `running`.
+RECONCILE_STALE_SECONDS = 120.0   # >= 6 missed heartbeats (scan.HEARTBEAT_INTERVAL)
 
-    The dashboard is a single-process tool, so a `running` row with no live
-    thread can only come from an earlier process that was restarted or died.
-    Left alone it blocks every later restart (`restart.active_jobs` reads the
-    rows, not the threads) — measured 2026-10-26: six stale `drafts-diag*` rows
-    refused the restart that was needed to load new code.
+
+def _pid_alive(pid) -> bool:
+    """Is `pid` a live process on THIS machine right now?
+
+    Windows has no signal 0 (os.kill(pid, 0) would terminate the process), so
+    the query goes through OpenProcess; POSIX uses the standard probe, where
+    EPERM means "alive under another user".
+    """
+    try:
+        pid = int(pid)
+    except (TypeError, ValueError):
+        return False
+    if pid <= 0:
+        return False
+    if os.name == "nt":
+        import ctypes
+
+        PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
+        STILL_ACTIVE = 259
+        kernel32 = ctypes.windll.kernel32
+        handle = kernel32.OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, False, pid)
+        if not handle:
+            return False
+        try:
+            code = ctypes.c_ulong()
+            if not kernel32.GetExitCodeProcess(handle, ctypes.byref(code)):
+                return False
+            return code.value == STILL_ACTIVE
+        finally:
+            kernel32.CloseHandle(handle)
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    except OSError:
+        return False
+    return True
+
+
+def _seconds_since(stamp) -> float | None:
+    """Age of an ISO timestamp; None when it is missing or unparseable."""
+    if not stamp:
+        return None
+    from datetime import datetime, timezone
+
+    try:
+        then = datetime.fromisoformat(str(stamp))
+    except ValueError:
+        return None
+    if then.tzinfo is None:
+        then = then.replace(tzinfo=timezone.utc)
+    return (datetime.now(timezone.utc) - then).total_seconds()
+
+
+def reconcile_interrupted_scans(stale_after: float = RECONCILE_STALE_SECONDS) -> int:
+    """Close scan rows whose owning process can no longer be running.
+
+    Two processes share PROJECTS_DIR, so "a `running` row" alone proves
+    nothing — a scan live in another process looks identical to a dead one.
+    A row is closed only when BOTH hold: its owner pid is gone (or unknown, as
+    in pre-ownership rows) AND its heartbeat is older than `stale_after`. A
+    live owner is never touched, and a dead owner that ticked a second ago is
+    left for the next pass.
+
+    Rows left `running` still block restarts (`restart.active_jobs` reads rows,
+    not threads) — measured 2026-10-26: six stale `drafts-diag*` rows refused
+    the restart needed to load new code.
     """
     closed = 0
     if not PROJECTS_DIR.is_dir():
         return closed
     for db_path in sorted(PROJECTS_DIR.glob("*/project.db")):
         try:
-            for scan in db.list_scans(db_path, limit=50):
-                if scan.get("status") == "running":
-                    db.finish_scan(db_path, scan["id"], "failed")
-                    closed += 1
-                    log.warning("scan %s#%s was left running by a previous "
-                                "process — marked failed (interrupted)",
-                                db_path.parent.name, scan["id"])
+            for row in db.list_scans(db_path, limit=50):
+                if row.get("status") != "running":
+                    continue
+                live = db.scan_liveness(db_path, row["id"]) or {}
+                owner = live.get("owner_pid")
+                if owner is not None and _pid_alive(owner):
+                    continue                      # still working somewhere
+                age = _seconds_since(live.get("heartbeat_at") or live.get("started_at"))
+                if age is not None and age < stale_after:
+                    continue                      # too soon to declare it dead
+                db.finish_scan(db_path, row["id"], "failed")
+                closed += 1
+                log.warning("scan %s#%s: owner pid %s is gone and the last "
+                            "heartbeat is %s old — marked failed (interrupted)",
+                            db_path.parent.name, row["id"], owner,
+                            "unknown" if age is None else f"{int(age)}s")
         except (OSError, ValueError, sqlite3.Error) as exc:
             log.warning("could not reconcile %s: %s", db_path.parent.name, exc)
     return closed

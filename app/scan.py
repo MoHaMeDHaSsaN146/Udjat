@@ -23,6 +23,7 @@ import logging
 import os
 import re
 import sqlite3
+import threading
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -2473,6 +2474,30 @@ def _bridge_security_headers(project, scan_id: int, playbook_engine) -> int:
     return n
 
 
+HEARTBEAT_INTERVAL = 20.0   # seconds; an older beat is treated as stale
+
+
+def _start_heartbeat(db_path: Path, scan_id: int) -> threading.Event:
+    """Daemon beat proving this process is still working on `scan_id`.
+
+    A reconcile pass in another process cannot ask "is that thread alive?" —
+    only "is that pid alive and still ticking?". Without the beat, a scan
+    genuinely running elsewhere is indistinguishable from a dead row.
+    """
+    stop = threading.Event()
+
+    def beat() -> None:
+        while not stop.wait(HEARTBEAT_INTERVAL):
+            try:
+                db.touch_scan_heartbeat(db_path, scan_id)
+            except (OSError, ValueError, sqlite3.Error) as exc:
+                log.debug("scan %s heartbeat failed: %s", scan_id, exc)
+
+    threading.Thread(target=beat, name=f"scan-heartbeat-{scan_id}",
+                     daemon=True).start()
+    return stop
+
+
 def _run_scan(
     project: Project,
     collector_names: list[str] | None = None,
@@ -2513,9 +2538,15 @@ def _run_scan(
     root_logger = logging.getLogger()
     root_logger.addHandler(file_handler)
     capture = None
+    heartbeat = None
     try:
         if scan_id is None:
             scan_id = db.create_scan(project.db_path)
+        # Ownership: the row names this process and keeps a heartbeat, so a
+        # reconcile pass can tell "died mid-run" from "still working here" or
+        # "still working in another process" instead of guessing.
+        db.set_scan_owner(project.db_path, scan_id, os.getpid())
+        heartbeat = _start_heartbeat(project.db_path, scan_id)
         from app.runtime import current
         ctx = current.get()
         if ctx is not None:
@@ -2706,6 +2737,8 @@ def _run_scan(
             log.error("could not mark scan failed: %s", e2)
         raise
     finally:
+        if heartbeat is not None:
+            heartbeat.set()
         if capture is not None:
             capture.close()
         root_logger.removeHandler(file_handler)

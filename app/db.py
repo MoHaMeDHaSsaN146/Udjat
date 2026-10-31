@@ -15,7 +15,9 @@ CREATE TABLE IF NOT EXISTS scans (
   id INTEGER PRIMARY KEY,
   started_at TEXT NOT NULL,
   finished_at TEXT,
-  status TEXT NOT NULL
+  status TEXT NOT NULL,
+  owner_pid INTEGER,             -- process that owns this run (liveness)
+  heartbeat_at TEXT              -- last proof that owner is still alive
 );
 
 CREATE TABLE IF NOT EXISTS hosts (
@@ -291,14 +293,77 @@ def set_meta(db_path: Path, key: str, value: str) -> None:
         conn.close()
 
 
+def ensure_scan_owner_columns(db_path: Path) -> None:
+    """Guarded ALTER for project DBs created before scan ownership existed.
+
+    Same one-shot pattern as `ensure_scan_checkpoints_started`: an old row has
+    no owner, which the reconcile path treats as "unknown", never as alive.
+    """
+    key = str(db_path)
+    if key in _ALTERED:
+        return
+    conn = get_conn(db_path)
+    try:
+        for column, ddl in (("owner_pid", "ALTER TABLE scans ADD COLUMN owner_pid INTEGER"),
+                            ("heartbeat_at", "ALTER TABLE scans ADD COLUMN heartbeat_at TEXT")):
+            try:
+                conn.execute(ddl)
+                conn.commit()
+            except sqlite3.OperationalError as exc:
+                if "duplicate column" not in str(exc).lower():
+                    raise
+        _ALTERED.add(key)
+    finally:
+        conn.close()
+
+
 def create_scan(db_path: Path) -> int:
+    ensure_scan_owner_columns(db_path)
+    import os
     conn = get_conn(db_path)
     try:
         cur = conn.execute(
-            "INSERT INTO scans(started_at, status) VALUES(?, 'running')", (now_iso(),)
+            "INSERT INTO scans(started_at, status, owner_pid, heartbeat_at) "
+            "VALUES(?, 'running', ?, ?)", (now_iso(), os.getpid(), now_iso())
         )
         conn.commit()
         return int(cur.lastrowid)
+    finally:
+        conn.close()
+
+
+def set_scan_owner(db_path: Path, scan_id: int, pid: int) -> None:
+    """Claim a scan row for this process (also used when resuming one)."""
+    ensure_scan_owner_columns(db_path)
+    conn = get_conn(db_path)
+    try:
+        conn.execute("UPDATE scans SET owner_pid=?, heartbeat_at=? WHERE id=?",
+                     (int(pid), now_iso(), scan_id))
+        conn.commit()
+    finally:
+        conn.close()
+
+
+def touch_scan_heartbeat(db_path: Path, scan_id: int) -> None:
+    """Prove the owning process is still working on this scan."""
+    ensure_scan_owner_columns(db_path)
+    conn = get_conn(db_path)
+    try:
+        conn.execute("UPDATE scans SET heartbeat_at=? WHERE id=?", (now_iso(), scan_id))
+        conn.commit()
+    finally:
+        conn.close()
+
+
+def scan_liveness(db_path: Path, scan_id: int) -> dict | None:
+    """(status, owner_pid, heartbeat_at, started_at) for the reconcile check."""
+    ensure_scan_owner_columns(db_path)
+    conn = get_conn(db_path)
+    try:
+        row = conn.execute(
+            "SELECT status, owner_pid, heartbeat_at, started_at FROM scans WHERE id=?",
+            (scan_id,)).fetchone()
+        return dict(row) if row else None
     finally:
         conn.close()
 
