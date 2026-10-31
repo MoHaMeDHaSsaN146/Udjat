@@ -39,27 +39,29 @@
 
 ---
 
-## 3. فجوات testaspnet (G-12 … G-39) — **22 مغلق · 1 جزئي · 5 مفتوح**
+## 3. فجوات testaspnet (G-12 … G-39) — **23 مغلق · 1 جزئي · 4 مفتوح**
 
 ### مغلقة (22)
 `G-13` `G-14` `G-15` `G-16` `G-17` `G-18` `G-19` `G-20` `G-21` `G-22`
 `G-23` `G-24` `G-25` `G-26` `G-28` `G-30` `G-33` `G-34` `G-35` `G-36`
-`G-37` `G-38`
+`G-37` `G-38` `G-27`
 
 أمثلة على اللي اتحل في الجولات الأخيرة:
 - **G-14** (تكرار `&amp;`): `_input_candidates` بيعدّي على decode واحد.
 - **G-21** (cache poisoning): البوابة بقت تطلب دليل كاش مشترك.
 - **G-22** (arjun): السبب الحقيقي `#!/usr/bin/python2`.
 - **G-28** (سكان حيّ بيوسم `failed` بعد restart): `owner_pid` + heartbeat.
+- **G-27** (سبب فشل الـcapture): `error_detail` كان **بيتحسب وبيترمى** — مفيش
+  حد بيقرأه. دلوقتي `summary()` بيجمّعه في `by_error`، و`crawl-modes.json`
+  بيحمله.
 
 ### جزئية (1)
 - **G-12**: MVC + web.config اتقفلوا. `iis-shortname-enum` **مش فجوة دليل**
   (شرط `applies_to.tech=[iis]` متحقق) — التكرار فيه per-host، بند منفصل.
 
-### مفتوحة (5)
+### مفتوحة (4)
 | # | السبب |
 |---|---|
-| **G-27** | رسالة فشل الـcapture بتسجّل اسم الاستثناء بس (`URLError`) — مش actionable |
 | **G-29** | `endpoint_captures` بيتحفظ مرة واحدة لكل endpoint (`INSERT OR IGNORE`) |
 | **G-31** | ✅ **مغلق للـcrawlers** — httpx لسه محتاج ملاحظة (→ G-39) |
 | **G-32** | الأدوات مش موجودة على جهاز Windows اللي بيشغّل الـdashboard |
@@ -146,3 +148,33 @@
 
 **2662 اختبار · 17 skip · فشل واحد** (`test_web_startup`) — **مثبت إنه
 قائم** بتشغيله مع `runtime.py` من قبل إصلاحي.
+
+
+---
+
+## 8. تصحيح: `mark_outcome` سليمة
+
+نشرت في المحادثة إن قناة `mark_outcome` **عطلانة بالكامل**. **ده غلط.**
+
+السبب: بحثت عن `outcome.set` حرفيًا، و`scan.py` بيستوردها باسم مستعار
+(`collector_state`). الـsink متوصل فعلًا:
+```python
+messages = []
+collector_outcomes[cname] = messages
+token = collector_state.set(messages)
+```
+
+**الدليل الحي:** رسائل `tool exited 126: BUDGET BLOCKED` اللي شفتها في
+سكانات النهاردة **خرجت من `mark_outcome` نفسها** (`ShellResult.__post_init__`).
+
+**ليه تشخيص hakrawler ما ظهرش؟** مش عيب قناة: `_external` رجّع **95 زوج**
+(hakrawler) و**6** (katana) — يعني `if not pairs` ما اتنفّذش أصلًا، فمكانش
+فيه سبب يتبلّغ. الرسالة كانت صح، والشرط هو اللي ما اتحققش.
+
+**أثر على تشخيصات سابقة:** صفر. كل الاستنتاجات اللي بنيت على warnings
+(G-39، الحجب، الأدوات الناقصة) كانت من القناة دي وهي شغالة.
+
+**اللي كان مكسور فعلًا** (وحاجة تانية خالص): `tech_fingerprint` كان
+**بيبلع** `PermissionError` في `except` واسع — مش `mark_outcome`.
+
+**مثبّت باختبارين** (`OutcomeChannelTests`) عشان الادعاء ما يتكررش.
