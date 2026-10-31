@@ -51,6 +51,7 @@ from typing import Callable, Literal, Optional
 
 from app import db, scope, sessions
 from app.http_signals import otp_throttle_signal
+from app.config import WSTG_CATEGORIES
 from app.models import Project
 
 log = logging.getLogger(__name__)
@@ -4004,6 +4005,77 @@ def _validate_inputs(playbook_id: str, inputs: dict) -> str | None:
 
 # ---------------------------------------------------------------- runner
 
+# --- confirmed-result promotion -------------------------------------------
+# `confirmed` is the only moment the tool learns that a vulnerability is real.
+# Until now that fact lived only in the match's audit line and in the learning
+# stats, so every `findings` row stayed informational evidence and a confirmed
+# SQLi/XSS could never surface as a security finding. Promotion writes ONE
+# finding per (scan, host, endpoint, value): the playbook's WSTG category in
+# `category`, its severity in raw_json, and the redacted evidence verbatim.
+# It runs only for `confirmed` — not_found/inconclusive/error never promote.
+PROMOTED_KIND = "confirmed_vuln"
+
+
+def _playbook_labels(playbook_id: str) -> tuple[str, Optional[str]]:
+    """(WSTG category, severity) for a playbook id; ("INFO", None) if unknown."""
+    try:
+        from app import playbook_engine
+
+        for pb in playbook_engine.load_playbooks():
+            if pb.id == playbook_id:
+                category = pb.category if pb.category in WSTG_CATEGORIES else "INFO"
+                return category, pb.severity
+    except (ImportError, OSError, ValueError) as exc:
+        log.debug("playbook label lookup failed for %s: %s", playbook_id, exc)
+    return "INFO", None
+
+
+def promote_confirmed(project: Project, match_id: int, playbook_id: str,
+                      finding_id, result: CheckResult, approved_by: str,
+                      secrets: Optional[list[str]] = None) -> Optional[int]:
+    """Record a `confirmed` check result as a finding (never raises upward).
+
+    The row is keyed by the source finding's subject, so re-running the same
+    check on the same scan dedupes onto the same row instead of stacking.
+    """
+    if result.verdict != "confirmed":
+        return None
+    try:
+        subject = db.finding_subject(project.db_path, int(finding_id))
+    except (TypeError, ValueError, OSError) as exc:
+        log.warning("promotion skipped: bad source finding %r (%s)", finding_id, exc)
+        return None
+    if not subject:
+        log.warning("promotion skipped: source finding %s is gone (%s)",
+                    finding_id, playbook_id)
+        return None
+    secrets = secrets or []
+    category, severity = _playbook_labels(playbook_id)
+    payload = {
+        "playbook_id": playbook_id,
+        "severity": severity,
+        "match_id": match_id,
+        "source_finding_id": int(finding_id),
+        "verdict": result.verdict,
+        "target": result.target,
+        "checked_at": result.checked_at,
+        "approved_by": approved_by,
+        "summary": _redact(result.summary, secrets)[:500],
+        "evidence": _redact(result.evidence, secrets)[:EVIDENCE_CAP],
+        "request_line": _redact(result.request_line, secrets)[:500],
+        "response_excerpt": _redact(result.response_excerpt, secrets)[:1000],
+        "sources": ["playbook-execution"],
+    }
+    try:
+        return db.add_finding(
+            project.db_path, int(subject["scan_id"]), int(subject["host_id"]),
+            subject["endpoint_id"], category, PROMOTED_KIND,
+            str(subject["value"]), json.dumps(payload), subject["service_id"])
+    except (OSError, ValueError) as exc:
+        log.error("promotion failed for match %s (%s): %s", match_id, playbook_id, exc)
+        return None
+
+
 def run_check(
     project: Project,
     match_id: int,
@@ -4107,6 +4179,8 @@ def run_check(
     _pe.record_executed(project.db_path,playbook_id,str(finding.get("kind","")),_tech,
                         result.verdict,_redact(result.evidence,secrets),service_id=service_id)
     _audit(project, match_id, playbook_id, approved_by, result, secrets)
+    promote_confirmed(project, match_id, playbook_id, finding.get("id"),
+                      result, approved_by, secrets)
     return result
 
 
@@ -4161,3 +4235,5 @@ def record_manual_verdict(
     _pe.record_executed(project.db_path, playbook_id,
                         str((match or {}).get("kind", "")), _tech, verdict, "")
     _audit(project, match_id, playbook_id, approved_by, result, [])
+    promote_confirmed(project, match_id, playbook_id,
+                      (match or {}).get("finding_id"), result, approved_by, [])

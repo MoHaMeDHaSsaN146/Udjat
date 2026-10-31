@@ -740,6 +740,23 @@ def get_finding(db_path: Path, finding_id: int) -> dict | None:
         conn.close()
 
 
+def finding_subject(db_path: Path, finding_id: int) -> dict | None:
+    """Scope ids for a finding: where a confirmed result must be recorded.
+
+    A promoted finding has to sit at the SAME place as the evidence that
+    earned it (same scan/host/endpoint/service), otherwise the confirmed row
+    and its evidence would describe two different subjects.
+    """
+    conn = get_conn(db_path)
+    try:
+        row = conn.execute(
+            "SELECT scan_id, host_id, endpoint_id, service_id, category, kind, value "
+            "FROM findings WHERE id=?", (finding_id,)).fetchone()
+        return dict(row) if row else None
+    finally:
+        conn.close()
+
+
 def query_findings(
     db_path: Path,
     category: str | None = None,
