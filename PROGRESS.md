@@ -3056,3 +3056,28 @@ A/B على 8 endpoints: بدون التوأم 0/8 (`URLError: timed out` ×8)، 
 → **200** بجسم الصفحة الرئيسية؛ `X-Rewrite-URL` لسه 404، والمسار الميّت لسه 404.
 يعني الـorigin بيحترم `X-Original-URL` فعلًا. ده finding حقيقي بدليل تنفيذ؛
 تصنيفه النهائي (authz bypass) محتاج مسار محمي + جلسة، وده محتاج إذن.
+
+## 2026-10-31 (و) — دورة الأدلة: من verdict مؤكد إلى finding، وبقايا الـgate
+
+**بند 5 (INFO):** السبب الجذري إن أي check بيرجع `confirmed` كان بيتسجل في
+`playbook_matches.result` وإحصاءات التعلّم بس — مفيش finding بيتولد من النتيجة.
+`checks.promote_confirmed` بقى بيكتب `confirmed_vuln` بـcategory/severity من
+الـplaybook. **القياس على testaspnet:** `confirmed_vuln` من **0 → 1** بـ
+`transport-hygiene-check` (GET فقط)، `CONFIG/low` مع سطر الدليل.
+
+**G-28:** owner_pid + heartbeat 20s + نافذة 120s. سكان شغّال → reconcile أغلق
+**0** والصف `running`؛ مالك ميّت → أغلق **1** → `failed`.
+
+**G-31 (النقل):** httpx بقى بيبعت `-http-proxy` + `-rl`، وhakrawler ليه بروفايل
+بيقرأ `HTTP(S)_PROXY`؛ الـgate بقى يفرّق بين binary ناقص ورفض سياسة.
+
+**G-30 (اللي الدورة كشفته):** إضافة G-28 كسرت أي POST سكان على مشروع قديم
+(500) لأن كل الـmigrations كانت بتشترك في cache واحد بمفتاح مسار الـDB. اتصلح
+واختبار بيثبت الحالة.
+
+**G-14:** مسار السكان بقى بيفك الـentity قبل `parse_qsl`؛ إعادة تشغيل الصف
+المتخزن: `amp;NewsAd` → `NewsAd`.
+
+**سكان 7:** 8 اقتراحات، صفر `amp`، لكن التغطية انهارت (4 endpoints) لأن
+`go/httpx/katana/hakrawler/wafw00f` مش موجودين على جهاز Windows ده — مشكلة
+بيئة (G-32) وليست بوابة.

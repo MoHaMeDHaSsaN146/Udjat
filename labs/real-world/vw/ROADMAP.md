@@ -1,7 +1,7 @@
 # ROADMAP — العمل على أهداف vulnweb الحقيقية
 
-**آخر تحديث:** 2026-10-30 (هـ) · المرجع: `testaspnet.vulnweb.com` (الوحيد اللي بيرد)
-**آخر قياس حقيقي:** سكان 5 · `vw-aspnet-g14g18` · 17 اقتراح · `partial` (`REPORT-ROUND-2026-10-30D.md`)
+**آخر تحديث:** 2026-10-31 (و) · المرجع: `testaspnet.vulnweb.com` (الوحيد اللي بيرد)
+**آخر قياس حقيقي:** سكان 7 · `vw-aspnet-g14g18` · 8 اقتراحات · `partial` **بسبب غياب البايناريات على الجهاز** (`REPORT-ROUND-2026-10-31E.md`)
 
 > الغرض: مكان واحد لحالة كل فجوة اتكشفت على أهداف حقيقية. قبل كده كانت  
 > متبعترة بين `REPORT-FINAL-ASPNET.md §7` وتقارير الجولات.
@@ -16,7 +16,7 @@
 |---|---|---|---|
 | G-12 | Microsoft banner collision (IIS → MVC/web.config/shortname) | FP | **جزئي** — MVC (`39739b1`) وweb.config (`0de985e`) مغلقين. `iis-shortname-enum` **مش فجوة دليل**: شرط `applies_to.tech=[iis]` متحقق، والتكرار فيه per-host |
 | G-13 | `id` على endpoint فيه أكتر من input بيتم رميه | FN | ✅ مغلق (`a6dde04`) |
-| G-14 | HTML entity double-decode (`&amp;`) → اقتراحات مكررة | noise | **جزئي — مفتوح** (`52773c4` غطّى `crawler.py` و`inputs.query_params`). مسار `js_analysis` لسه بيعدّي `&amp;` خام: `scan.py::_input_candidates` سطر 940 بيستخدم `parse_qsl` على `row["query"]` مباشرة. القياس (م9): `amp;NewsAd` لسه بياخد dalfox، `amp;amp;NewsAd` اختفى. **م4: `amp;NewsAd` مش ظاهر — لكن مش إثبات**، الـendpoint اللي فيه `&amp;` مادخلش الـpipeline في السكان ده (js_analysis رجع queries نضيفة) |
+| G-14 | HTML entity double-decode (`&amp;`) → اقتراحات مكررة | noise | ✅ **مغلق** (`a088cfe`) — `scan.py::_input_candidates` بقى بيعدّي على `inputs.query_params` (مالك فك الـampersand) بدل `parse_qsl` خام. **الدليل الحقيقي:** 3 صفوف `endpoints` متخزنة بـ`?id=3&amp;NewsAd=…`؛ إعادة تشغيل الصف نفسه بالكود القديم بتطلع `['id', 'amp;NewsAd']`، وبالكود الجديد `['id', 'NewsAd']`. سكان 7: **صفر** صف فيه `amp`. 5 اختبارات في `tests/test_param_entity_decode.py` |
 | G-15 | `param_discovery` deadline مش متطبق | بطء | ✅ مغلق (`f4699b4`) — القياس (م9): الـdeadline بقى بيضرب فعلًا (367s مقابل سقف 300)، والثمن `/about.aspx` ما اتمّش تعدينه: 25 بارامتر في المرجع → 0 |
 | G-16 | `robots` playbook بيتطابق بوجود الملف مش بمحتواه | FP | ✅ مغلق (`9633ea6`) |
 | G-17 | غياب XFO/CSP مش متسجل → clickjacking ما بيضربش | FN | ✅ مغلق (`c020a75`) |
@@ -30,8 +30,11 @@
 | G-25 | الـadapter probe بيرمي الـstderr، فالسبب مش actionable | تشخيص | ✅ مغلق (`5d7c44e`) — `probe()` بيحفظ آخر سطر non-empty من الـstderr (سقف 240) |
 | G-26 | https ميّت على الهدف مالوش توأم http → كل الـcaptures `URLError` | تغطية/تشخيص كاذب | ✅ مغلق (`5d7c44e`) — `crawl_modes._https_fallback` بيعيد المحاولة **مرة واحدة** على `http` بعد فحص النطاق؛ الـhttps_only sessions لسه ممنوعة تتدرّج |
 | G-27 | رسالة فشل الـcapture بتسجّل اسم الاستثناء بس (`URLError`) | تشخيص | **مفتوح** — `crawl_modes.capture` بيرجّع `type(exc).__name__`؛ سبب الـ`URLError.reason` (timeout / refused / dns) مش مسجّل، فالتشخيص بيحتاج تحقق يدوي |
-| G-28 | `reconcile_interrupted_scans()` بيوسم سكان **حيّ** `failed` بعد restart | تشغيلي | **مفتوح — متعمّد عدم إصلاحه دلوقتي** — أي صف `running` اتكتب من "عملية سابقة". الأثر: سكان يبدأ خلال ثواني من الـrestart بيتوسم failed. القاعدة المؤقتة: استنّى تغيّر الـPID، ومتعملش restart في نص سكان. الإصلاح الصح (heartbeat/owner pid) أكبر من الجولة وأثره الأمني عكسي |
+| G-28 | `reconcile_interrupted_scans()` بيوسم سكان **حيّ** `failed` بعد restart | تشغيلي | ✅ **مغلق** (`0866e44`) — `scans.owner_pid` + heartbeat كل 20s + `RECONCILE_STALE_SECONDS=120`؛ الصف بيتقفل بس لو المالك ميّت/مجهول **و**آخر نبضة قديمة. **القياس:** reconcile أثناء سكان شغّال أغلق **0** والصف فضل `running`؛ صف بمالك ميّت أغلق **1** → `failed`. 10 اختبارات |
 | G-29 | `endpoint_captures` بيتحفظ **مرة واحدة** لكل endpoint (`INSERT OR IGNORE` + UNIQUE(endpoint_id)) | تدقيق | **مفتوح** — صفوف السكان 1 هي الوحيدة الموجودة، فصحة الـcapture في أي سكان تالي مش قابلة للتدقيق بعد كده (الدليل الحالي جاي من A/B مباشر). الإصلاح محتاج تغيير مفتاح الجدول لـ(endpoint_id, scan_id) |
+| G-30 | الـmigrations المتدرّجة بتشترك في cache واحد بمفتاح = مسار الـDB، فأول واحدة بتشغّل التانية بتقفلها | تشغيلي/bloker | ✅ **مغلق** (`9bd7fa2`) — كل migration بقى ليه tag (`checkpoints:`/`scanowner:`). **الأثر المقيس:** أي POST سكان على مشروع قديم كان بيرجع **500** (`table scans has no column named owner_pid`) بعد إضافة G-28؛ بقى **302** والسكان 7 اشتغل. اختبار بيبني DB قديم ويشغّل `init_project_db` ثم `create_scan` |
+| G-31 | httpx/hakrawler كانوا مستحيل يعدّوا البوابة (argv ناقص `-http-proxy`/`-rl`، وhakrawler مالوش بروفايل) | تغطية | **نصف مقفول** (`d66edf5`) — البروفايلات + قراءة الـenv + `--accept-live`. متبقي: `record_live_acceptance` لازم يتسجل من تشغيل حقيقي على جهاز فيه الأدوات (مفيش تزوير evidence) |
+| G-32 | الأدوات مش موجودة على جهاز Windows اللي بيشغّل الـdashboard (`go/httpx/hakrawler/katana/wafw00f` كلهم `MISSING`) | بيئة | **مفتوح** — `--doctor` بيقولها صريحة (`missing — not on PATH`)، والـ`partial` في سكان 7 سببه ده مش البوابة. التحقق الحقيقي لازم يتم على Kali |
 **ملاحظة على G-12:** تطبيق `required_headers` على الـdraft التاني  
 (`x-aspnet-version`، وهو TP) **شال الـTP**: الهيدر على 17 endpoint وكلمة  
 المنتج على tech finding تانية، فالـevidence لكل finding لوحدها. مسيَّب  
