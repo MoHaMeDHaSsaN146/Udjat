@@ -39,6 +39,9 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--revoke-live", default=None, metavar="TOOL[,TOOL]",
                    help="withdraw recorded live acceptance for these tools; the "
                         "gateway closes again immediately")
+    p.add_argument("--approve-drift", default=None, metavar="TOOL[,TOOL]",
+                   help="promote the observed snapshot of these tools to approved "
+                        "(the explicit review step after drift-warn)")
     p.add_argument("--resume", type=int, default=None, metavar="SCAN_ID",
                    help="resume an interrupted scan: skip collectors already "
                         "marked done for SCAN_ID (needs --project). Re-runs the "
@@ -232,6 +235,23 @@ def main(argv: list[str] | None = None) -> int:
     from app.scan import PERF_PROFILES
 
     workers = PERF_PROFILES[args.perf_profile]
+    if args.approve_drift:
+        from app import adapters
+        names = [n.strip() for n in args.approve_drift.split(",") if n.strip()]
+        if not names:
+            print("--approve-drift needs at least one tool name", file=sys.stderr)
+            return 2
+        failed = 0
+        for name in names:
+            try:
+                snap = adapters.approve(name)
+            except ValueError as exc:
+                print(f"error: {name}: {exc}", file=sys.stderr)
+                failed += 1
+                continue
+            print(f"[+] approved {name} {snap.get('version') or '?'} at {snap.get('path')}")
+        print(adapters.live_claim())
+        return 2 if failed else 0
     if args.revoke_live:
         from app import adapters
         if args.accept_live:

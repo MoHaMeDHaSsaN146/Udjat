@@ -712,3 +712,21 @@ class VersionParsingTests(unittest.TestCase):
     def test_httpx_asks_for_its_version_banner(self):
         self.assertEqual(adapters.CONTRACTS['httpx'].version_probe, ('-version',))
 
+
+
+class ApproveDriftCliTests(ProjectCase):
+    def setUp(self):
+        super().setUp()
+        snap = patch.object(adapters, 'snapshot_path',
+                            return_value=self.root / 'adapter_snapshots.json')
+        snap.start()
+        self.addCleanup(snap.stop)
+
+    def test_the_review_flag_is_parsed(self):
+        from app import cli
+        args = cli.build_parser().parse_args(['--approve-drift', 'httpx,wafw00f'])
+        self.assertEqual(args.approve_drift, 'httpx,wafw00f')
+
+    def test_approving_without_an_observed_snapshot_is_an_error(self):
+        with self.assertRaises(ValueError):
+            adapters.approve('httpx')
