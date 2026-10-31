@@ -654,6 +654,26 @@ def revoke_live_acceptance(names) -> list[str]:
     return revoked
 
 
+# Tools that actually touch a target. When none of them is installed, the honest
+# message is "this host does not scan", not seven separate "missing" lines that
+# read like seven fixable breakages (measured 2026-10-31: the Windows editing
+# host had none of them and every scan reported `partial` without saying why).
+SCAN_TOOLCHAIN = ('httpx', 'katana', 'hakrawler', 'wafw00f', 'arjun',
+                  'sqlmap', 'dalfox', 'nuclei', 'naabu', 'subfinder')
+
+
+def scan_host_note(verdicts: dict) -> str:
+    """One line when this box has no scanning toolchain at all, else ''."""
+    verdicts = verdicts or {}
+    missing = [name for name in SCAN_TOOLCHAIN
+               if (verdicts.get(name) or {}).get('verdict') == 'missing']
+    if len(missing) < len(SCAN_TOOLCHAIN):
+        return ''
+    return ('no scanning toolchain on this host — every scan started here reports '
+            'partial; run the scan on the Kali host that has it (this host is for '
+            'editing only)')
+
+
 def report() -> list[dict]:
     with _LOCK:
         data = _load()

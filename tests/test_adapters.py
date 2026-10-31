@@ -730,3 +730,23 @@ class ApproveDriftCliTests(ProjectCase):
     def test_approving_without_an_observed_snapshot_is_an_error(self):
         with self.assertRaises(ValueError):
             adapters.approve('httpx')
+
+
+
+class ScanHostNoteTests(unittest.TestCase):
+    """Seven missing binaries are one fact: this host does not scan."""
+
+    def test_all_missing_is_reported_as_one_line(self):
+        verdicts = {name: {'verdict': 'missing'} for name in adapters.SCAN_TOOLCHAIN}
+        self.assertIn('no scanning toolchain', adapters.scan_host_note(verdicts))
+
+    def test_one_installed_scanner_suppresses_the_note(self):
+        verdicts = {name: {'verdict': 'missing'} for name in adapters.SCAN_TOOLCHAIN}
+        verdicts['httpx'] = {'verdict': 'ok'}
+        self.assertEqual(adapters.scan_host_note(verdicts), '')
+
+    def test_the_budget_refusal_names_the_missing_toolchain(self):
+        with patch.object(_shell, 'which', return_value=None):
+            note = _shell._blocked_note(['katana', '-u', 'http://example.test/'])
+        self.assertIn('scanning toolchain', note)
+

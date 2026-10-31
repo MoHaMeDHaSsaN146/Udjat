@@ -293,6 +293,9 @@ def main(argv: list[str] | None = None) -> int:
         for name, row in verdicts.items():
             print(f"{name}: {row['verdict']} — {row.get('detail', '')}")
         print(adapters.live_claim())
+        host_note = adapters.scan_host_note(verdicts)
+        if host_note:
+            print(host_note)
         return int(any(row['verdict'] not in ('ok', 'first-seen', 'drift-warn') for row in verdicts.values()))
     if args.list_collectors:
         print("collectors: " + ", ".join(sorted(COLLECTORS)))

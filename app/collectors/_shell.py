@@ -165,7 +165,8 @@ def _blocked_note(cmd: list[str]) -> str:
     """
     binary = Path(cmd[0]).stem
     if which(cmd[0]) is None:
-        return f' (note: {binary} is not on PATH either — install it to change this)'
+        return (f' (note: {binary} is not on PATH either — this host has no '
+                f'scanning toolchain; run the scan where it is installed)')
     return ''
 
 
