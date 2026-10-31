@@ -125,3 +125,23 @@ Wait for it to finish or stop it — this run did not start.
 
 **Commits:** `1cb110b` · `fa99f04` · `9280744` · `2d0260b` · `410e63a` ·
 `a5f6037` · `8c9acf7`
+
+---
+
+## 8. الـsuite النهائي
+
+**2662 اختبار · 17 skip · فشل واحد**:
+`test_web_startup.test_running_rows_are_closed_at_startup`
+
+**مش من تعديلي**: شغّلته بـ`runtime.py` من قبل إصلاح الـlock
+(`git checkout 410e63a -- app/runtime.py`) وبرضه فشل. عيب قائم.
+
+**إخفاقات اتصلحت أثناء الجولة (6):** كانت بتختبر القاعدة القديمة
+(profile + live_verified). التصويب النهائي:
+- `transport_only` علم صريح على **katana وhakrawler فقط** — مش أي أداة
+  عندها loopback flag. httpx لسه محتاج ملاحظة، زي ما تعليقه بيقول.
+- الإعلان عن الـgateway مطلوب **جوه سكان** بس (حيث فيه budget يتحمي)؛
+  بره سكان البروفايل هو الدليل.
+
+**ملاحظة:** زمن الـsuite 39 دقيقة مقابل 25 في التشغيل اللي قبله. مش مقيس
+السبب؛ مسجّل كملاحظة مش كاستنتاج.
