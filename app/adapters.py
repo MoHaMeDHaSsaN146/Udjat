@@ -125,7 +125,9 @@ CONTRACTS: dict[str, Contract] = {c.name: c for c in (
     Contract('ffuf', ('-h',), r'(?i)\bffuf\b', ('-rate', '-of'),
              note='-of json is the parser contract, -rate the pacing contract'),
     Contract('searchsploit', ('-h',), r'(?i)searchsploit', ('-j',),
-             note='local exploit-db query; -j JSON is the parser contract'),
+             note='local exploit-db query; -j JSON is the parser contract; its '
+                  'usage exits 2, so the exit code is not the verdict (G-20 rule)',
+             help_exit_ok=True),
     # --- local / passive (budget-allowlisted) -----------------------------
     Contract('gitleaks', ('version',), r'(?i)gitleaks', budget='local',
              note='local repo scan'),

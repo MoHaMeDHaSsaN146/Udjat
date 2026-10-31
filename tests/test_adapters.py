@@ -750,3 +750,12 @@ class ScanHostNoteTests(unittest.TestCase):
             note = _shell._blocked_note(['katana', '-u', 'http://example.test/'])
         self.assertIn('scanning toolchain', note)
 
+
+class SearchsploitUsageExitTests(unittest.TestCase):
+    def test_usage_after_exit_two_is_accepted(self):
+        self.assertTrue(adapters.CONTRACTS['searchsploit'].help_exit_ok)
+
+    def test_every_other_tool_still_requires_a_zero_exit(self):
+        without = [n for n, c in adapters.CONTRACTS.items()
+                   if c.help_exit_ok and n not in ('hakrawler', 'searchsploit')]
+        self.assertEqual(without, [])
