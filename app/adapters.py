@@ -79,7 +79,8 @@ CONTRACTS: dict[str, Contract] = {c.name: c for c in (
     Contract('httpx', ('-h',),
              r'(?i)(projectdiscovery|multi-purpose http toolkit|tech-detect)',
              ('-silent', '-json', '-td'),
-             note='ProjectDiscovery httpx only; the Python httpx CLI is an explicit impostor'),
+             note='ProjectDiscovery httpx only; the Python httpx CLI is an explicit impostor',
+             version_probe=('-version',)),
     Contract('dnsx', ('-h',), r'(?i)\bdnsx\b', ('-silent',),
              note='resolver output is line-parsed; -silent removes banners'),
     Contract('naabu', ('-h',), r'(?i)\bnaabu\b', ('-silent', '-json', '-top-ports'),
@@ -326,20 +327,37 @@ def marker_pin_status(name: str) -> str:
     return 'pinned' if recorded == marker_digest(name) else 'markers-changed'
 
 
+_IP_ADDRESS = re.compile(r'(?<![\d.])(?:\d{1,3}\.){3}\d{1,3}(?![\d.])')
+
+
+def _inside_ip(text: str, start: int, end: int) -> bool:
+    """True when this span is one octet-run of an address, not a version.
+
+    Measured 2026-10-31: httpx and hakrawler were snapshotted with version
+    "127.0.0" because the first decimals in their help text were an example
+    proxy address, so the store claimed a release that does not exist.
+    """
+
+    return any(m.start() <= start and end <= m.end()
+               for m in _IP_ADDRESS.finditer(text))
+
+
 def _version(text: str, prefer_label: bool = False) -> str:
-    """First version-like token, or the one a version banner names.
+    """First real version token, or the one a version banner names.
 
     `prefer_label` is for dedicated version output: `Current version: v1.8.0`
-    wins over an incidental decimal elsewhere on the line.
+    wins over an incidental decimal elsewhere on the line. IP octets are never
+    versions (see `_inside_ip`).
     """
     if prefer_label:
         labelled = re.search(
             r'(?im)\bversion\b[^0-9v]{0,12}v?(\d+\.\d+(?:\.\d+)?)', text)
-        if labelled:
+        if labelled and not _inside_ip(text, labelled.start(1), labelled.end(1)):
             return labelled.group(1)
-    match = re.search(r'(?im)\bv?(\d+\.\d+(?:\.\d+)?)\b', text)
-    return match.group(1) if match else ''
-
+    for match in re.finditer(r'(?im)\bv?(\d+\.\d+(?:\.\d+)?)\b', text):
+        if not _inside_ip(text, match.start(1), match.end(1)):
+            return match.group(1)
+    return ''
 
 def is_introspection(cmd) -> bool:
     return len(cmd) == 2 and cmd[1] in INTROSPECTION_TOKENS

@@ -697,3 +697,18 @@ class SnapshotPathTests(unittest.TestCase):
         self.assertTrue(path.name.startswith('adapter_snapshots.'))
         self.assertIn(adapters._platform(), path.name)
         self.assertNotEqual(path.name, 'adapter_snapshots.json')
+
+
+
+class VersionParsingTests(unittest.TestCase):
+    """A help-text example address must never become a version number."""
+
+    def test_ip_octets_are_not_versions(self):
+        self.assertEqual(adapters._version('example: -proxy http://127.0.0.1:8080'), '')
+
+    def test_a_real_version_after_an_ip_is_found(self):
+        self.assertEqual(adapters._version('proxy 127.0.0.1:8080 then v1.8.0'), '1.8.0')
+
+    def test_httpx_asks_for_its_version_banner(self):
+        self.assertEqual(adapters.CONTRACTS['httpx'].version_probe, ('-version',))
+
