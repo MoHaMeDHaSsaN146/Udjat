@@ -938,7 +938,12 @@ def _input_candidates(row: dict) -> list[dict]:
         add(param.get("name"), "query", "", "get", row.get("path") or "/")
     # The endpoint's own query string is input evidence too. Discovery kept
     # `?page=file1.php` links that no <form> mentions.
-    for name, _value in urllib.parse.parse_qsl(row.get("query") or ""):
+    # The stored query can still be HTML-escaped (`?id=3&amp;NewsAd=...`,
+    # G-14). Splitting it raw yields a parameter literally named
+    # `amp;NewsAd`, which queued its own dalfox suggestion next to the real
+    # one for months. inputs.query_params owns that decoding for every
+    # source, so this path must go through it rather than parse raw.
+    for name in inputs.query_params("?" + (row.get("query") or "")):
         add(name, "query", "", "get", row.get("path") or "/")
     for form in row.get("forms") or ():
         fields = form.get("fields") or ()
