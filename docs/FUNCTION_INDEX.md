@@ -9971,9 +9971,12 @@
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `ProjectSummaryRobustnessTest.test_one_unreadable_project_does_not_500_the_list(self)` | 33 | راجع التنفيذ والـcallers في الملف. |
-| `InterruptedScanReconcileTest.test_running_rows_are_closed_at_startup(self)` | 49 | راجع التنفيذ والـcallers في الملف. |
-| `InterruptedScanReconcileTest.test_finished_scans_are_left_alone(self)` | 64 | راجع التنفيذ والـcallers في الملف. |
+| `ProjectSummaryRobustnessTest.test_one_unreadable_project_does_not_500_the_list(self)` | 34 | راجع التنفيذ والـcallers في الملف. |
+| `InterruptedScanReconcileTest._age(self, db_path: Path, scan_id: int, *, pid: int, seconds_ago: float)` | 60 | راجع التنفيذ والـcallers في الملف. |
+| `InterruptedScanReconcileTest.test_a_dead_owner_with_an_old_heartbeat_is_closed(self)` | 77 | راجع التنفيذ والـcallers في الملف. |
+| `InterruptedScanReconcileTest.test_a_live_owner_is_never_closed(self)` | 95 | راجع التنفيذ والـcallers في الملف. |
+| `InterruptedScanReconcileTest.test_a_dead_owner_that_ticked_just_now_is_left_alone(self)` | 111 | راجع التنفيذ والـcallers في الملف. |
+| `InterruptedScanReconcileTest.test_finished_scans_are_left_alone(self)` | 126 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_xxe_file_read.py
 

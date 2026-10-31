@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import sqlite3
 import sys
+import time
 import tempfile
 import unittest
 from pathlib import Path
@@ -46,7 +47,34 @@ class ProjectSummaryRobustnessTest(unittest.TestCase):
 
 
 class InterruptedScanReconcileTest(unittest.TestCase):
-    def test_running_rows_are_closed_at_startup(self):
+    """The reconcile rule since G-28: a `running` row is closed only when its
+    owner pid is gone AND its heartbeat is older than the stale window.
+
+    The first version of this test asserted that every `running` row is a
+    leftover, which was true before G-28 and is exactly the behaviour that
+    marked a LIVE scan `failed` after a restart. The rows below are aged and
+    orphaned explicitly, so the test states the rule instead of a timing
+    accident.
+    """
+
+    def _age(self, db_path: Path, scan_id: int, *, pid: int,
+             seconds_ago: float) -> None:
+        # heartbeat_at is an ISO string (db.now_iso), not an epoch number:
+        # writing a float makes it unparseable, and _seconds_since then reports
+        # "unknown age", which the rule treats as stale.
+        from datetime import datetime, timedelta, timezone
+        stamp = (datetime.now(timezone.utc)
+                 - timedelta(seconds=seconds_ago)).isoformat()
+        conn = sqlite3.connect(db_path)
+        try:
+            conn.execute(
+                "UPDATE scans SET owner_pid=?, heartbeat_at=? WHERE id=?",
+                (pid, stamp, scan_id))
+            conn.commit()
+        finally:
+            conn.close()
+
+    def test_a_dead_owner_with_an_old_heartbeat_is_closed(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             project = root / "real-target"
@@ -55,11 +83,45 @@ class InterruptedScanReconcileTest(unittest.TestCase):
             db.init_project_db(db_path)
             first = db.create_scan(db_path)
             second = db.create_scan(db_path)
+            # A pid that cannot be running: max_pid + 1 is never live.
+            for scan_id in (first, second):
+                self._age(db_path, scan_id, pid=2 ** 31 - 1, seconds_ago=600)
             with patch.object(web, "PROJECTS_DIR", root):
                 closed = web.reconcile_interrupted_scans()
             statuses = {row["id"]: row["status"] for row in db.list_scans(db_path)}
         self.assertEqual(closed, 2)
         self.assertEqual(statuses, {first: "failed", second: "failed"})
+
+    def test_a_live_owner_is_never_closed(self):
+        # G-28: a scan running in another process looks identical to a dead
+        # one from the database alone. Its pid is the proof.
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            project = root / "live-target"
+            project.mkdir()
+            db_path = project / "project.db"
+            db.init_project_db(db_path)
+            scan_id = db.create_scan(db_path)          # owner_pid = this process
+            with patch.object(web, "PROJECTS_DIR", root):
+                closed = web.reconcile_interrupted_scans(stale_after=0)
+            status = db.list_scans(db_path)[0]["status"]
+        self.assertEqual(closed, 0)
+        self.assertEqual(status, "running")
+
+    def test_a_dead_owner_that_ticked_just_now_is_left_alone(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            project = root / "fresh-target"
+            project.mkdir()
+            db_path = project / "project.db"
+            db.init_project_db(db_path)
+            scan_id = db.create_scan(db_path)
+            self._age(db_path, scan_id, pid=2 ** 31 - 1, seconds_ago=1)
+            with patch.object(web, "PROJECTS_DIR", root):
+                closed = web.reconcile_interrupted_scans()
+            status = db.list_scans(db_path)[0]["status"]
+        self.assertEqual(closed, 0)
+        self.assertEqual(status, "running")
 
     def test_finished_scans_are_left_alone(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -70,6 +132,7 @@ class InterruptedScanReconcileTest(unittest.TestCase):
             db.init_project_db(db_path)
             scan_id = db.create_scan(db_path)
             db.finish_scan(db_path, scan_id, "partial")
+            self._age(db_path, scan_id, pid=2 ** 31 - 1, seconds_ago=600)
             with patch.object(web, "PROJECTS_DIR", root):
                 closed = web.reconcile_interrupted_scans()
             status = db.list_scans(db_path)[0]["status"]
