@@ -654,13 +654,32 @@ def compare_urls(project, urls: list[str], *, session: dict | None = None,
 
 
 def summary(rows: list[dict]) -> dict:
-    """Counts by classification — the numbers the operator reads first."""
+    """Counts by classification, plus WHY the failed rows failed.
+
+    G-27's second half: ``capture`` has computed ``error_detail`` (the URLError
+    reason rather than just the class name) since it was fixed, but nothing
+    ever read it — the field was written and thrown away, so "unreachable" rows
+    still arrived at the operator with no reason. The counts alone cannot tell
+    a timeout from a refused connection, and that difference is the whole
+    diagnosis.
+    """
     counts: dict[str, int] = {}
+    errors: dict[str, int] = {}
     for row in rows:
         label = row.get("classification", "uncompared")
         counts[label] = counts.get(label, 0) + 1
-    return {"observed": len(rows), "auth_available": any(
+        for side in ("anon", "auth"):
+            entry = row.get(side) or {}
+            reason = entry.get("error_detail") or entry.get("error")
+            if reason:
+                key = str(reason).strip()[:120]
+                errors[key] = errors.get(key, 0) + 1
+    result = {"observed": len(rows), "auth_available": any(
         row.get("auth") is not None for row in rows), "by_class": counts}
+    if errors:
+        result["by_error"] = dict(sorted(errors.items(),
+                                         key=lambda kv: -kv[1]))
+    return result
 
 
 def record(project, scan_id: int | None, rows: list[dict],
@@ -684,6 +703,9 @@ def record(project, scan_id: int | None, rows: list[dict],
             "scan_id": scan_id,
             "auth_available": result["auth_available"],
             "summary": result["by_class"],
+            # G-27: the run directory is what gets handed to someone else; a
+            # row that says "unreachable" without saying why is not a record.
+            "errors": result.get("by_error", {}),
             "rows": rows,
         }
         (workdir / "crawl-modes.json").write_text(

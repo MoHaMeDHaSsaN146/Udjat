@@ -472,3 +472,36 @@ class ProjectLockWaitTests(ProjectCase):
         with lock:
             with lock:
                 pass
+
+
+class OutcomeChannelTests(ProjectCase):
+    """mark_outcome reaches the scan's warning list — pin it.
+
+    A published diagnosis claimed this channel was dead because nothing calls
+    outcome.set() by that name; scan.py aliases it as collector_state. The
+    warnings the scan already shows ('tool exited 126: BUDGET BLOCKED') are
+    produced here, so the channel demonstrably works and must stay wired.
+    """
+
+    def test_a_missing_binary_lands_in_the_outcome_list(self):
+        from app import runtime
+        token = runtime.outcome.set([])
+        try:
+            result = _shell.run(['definitely-not-a-binary-udjat'], timeout=5)
+            messages = list(runtime.outcome.get())
+        finally:
+            runtime.outcome.reset(token)
+        # Either 127 (not installed) or 126 (the gate refuses an unknown
+        # binary first); both paths call mark_outcome, which is the point.
+        self.assertIn(result.returncode, (126, 127))
+        self.assertTrue(messages, 'mark_outcome must reach the scan list')
+        self.assertTrue(any(m[0] == 'partial' for m in messages), messages)
+
+    def test_the_scan_wrapper_sets_the_sink_before_running_a_collector(self):
+        # The wiring itself, not a mock of it: scan._one sets the ContextVar to
+        # the list it later reports as `warnings`.
+        import inspect
+        from app import scan
+        source = inspect.getsource(scan)
+        self.assertIn('collector_state.set(messages)', source)
+        self.assertIn('collector_outcomes[cname] = messages', source)

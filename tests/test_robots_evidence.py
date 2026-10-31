@@ -297,3 +297,31 @@ class TechRefusalTests(ProjectCase):
                              side_effect=PermissionError("per-job request cap")):
             with self.assertRaises(PermissionError):
                 tech_fingerprint.run(self.project, self.root)
+
+
+class CaptureErrorSummaryTests(unittest.TestCase):
+    """G-27: the reason a capture failed must reach the summary."""
+
+    def test_the_reason_is_aggregated_not_discarded(self):
+        from app import crawl_modes
+        rows = [
+            {"host": "h", "path": "/a", "classification": "unreachable",
+             "anon": {"error": "URLError",
+                      "error_detail": "[Errno 111] Connection refused"}},
+            {"host": "h", "path": "/b", "classification": "unreachable",
+             "anon": {"error": "URLError",
+                      "error_detail": "[Errno 111] Connection refused"}},
+            {"host": "h", "path": "/c", "classification": "unreachable",
+             "anon": {"error": "URLError",
+                      "error_detail": "timed out"}},
+        ]
+        out = crawl_modes.summary(rows)
+        self.assertEqual(out["by_error"],
+                         {"[Errno 111] Connection refused": 2, "timed out": 1})
+
+    def test_a_clean_run_has_no_error_section(self):
+        from app import crawl_modes
+        out = crawl_modes.summary([
+            {"host": "h", "path": "/a", "classification": "same",
+             "anon": {"status": 200}, "auth": {"status": 200}}])
+        self.assertNotIn("by_error", out)

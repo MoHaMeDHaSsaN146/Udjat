@@ -2837,17 +2837,17 @@
 | `_json_keys(body: bytes, content_type: str, limit: int=20)` | 567 | Top-level field names of a small JSON response; values are never read. |
 | `classify(anon: dict | None, auth: dict | None)` | 588 | Deterministic label for one route's two observations. |
 | `compare_urls(project, urls: list[str], *, session: dict | None=None, cap: int=MAX_PATHS_PER_HOST, max_body: int=MAX_BODY)` | 624 | Observe each URL anonymously and (when a session is bound) authenticated. |
-| `summary(rows: list[dict])` | 656 | Counts by classification — the numbers the operator reads first. |
-| `record(project, scan_id: int | None, rows: list[dict], workdir: Path | None=None)` | 666 | Persist the comparison rows, and mirror them into the run directory. |
-| `endpoint_evidence(row: dict)` | 696 | The block attached to an endpoint finding's raw_json. |
-| `endpoint_evidence.side(entry)` | 702 | راجع التنفيذ والـcallers في الملف. |
-| `_attach(project, scan_id: int, rows: list[dict])` | 725 | Merge the observation into each route's endpoint finding. |
-| `_attach.bare(host: str)` | 735 | راجع التنفيذ والـcallers في الملف. |
-| `_advertised_urls(project, host: str, rows: list[dict], lines: list[str], seen_urls: set[str], cap: int=10)` | 789 | Same-origin routes the target itself ADVERTISED in the responses above. |
-| `_record_advertised(project, scan_id: int | None, rows: list[dict])` | 840 | Make the advertised routes first-class: endpoint row + endpoint finding. |
-| `run(project, workdir: Path, on_item=None)` | 883 | Collector entry point: observe every known route in both modes. |
-| `_is_page(path: str)` | 946 | True for an application route rather than a downloadable file. |
-| `urls_for_host(project, host: str, extra: list[str] | None=None, cap: int=MAX_PATHS_PER_HOST)` | 950 | The host's already-persisted endpoints plus this run's discovered ones. |
+| `summary(rows: list[dict])` | 656 | Counts by classification, plus WHY the failed rows failed. |
+| `record(project, scan_id: int | None, rows: list[dict], workdir: Path | None=None)` | 685 | Persist the comparison rows, and mirror them into the run directory. |
+| `endpoint_evidence(row: dict)` | 718 | The block attached to an endpoint finding's raw_json. |
+| `endpoint_evidence.side(entry)` | 724 | راجع التنفيذ والـcallers في الملف. |
+| `_attach(project, scan_id: int, rows: list[dict])` | 747 | Merge the observation into each route's endpoint finding. |
+| `_attach.bare(host: str)` | 757 | راجع التنفيذ والـcallers في الملف. |
+| `_advertised_urls(project, host: str, rows: list[dict], lines: list[str], seen_urls: set[str], cap: int=10)` | 811 | Same-origin routes the target itself ADVERTISED in the responses above. |
+| `_record_advertised(project, scan_id: int | None, rows: list[dict])` | 862 | Make the advertised routes first-class: endpoint row + endpoint finding. |
+| `run(project, workdir: Path, on_item=None)` | 905 | Collector entry point: observe every known route in both modes. |
+| `_is_page(path: str)` | 968 | True for an application route rather than a downloadable file. |
+| `urls_for_host(project, host: str, extra: list[str] | None=None, cap: int=MAX_PATHS_PER_HOST)` | 972 | The host's already-persisted endpoints plus this run's discovered ones. |
 
 ## app/db.py
 
@@ -5190,6 +5190,8 @@
 | `EngineSilenceTests.test_a_help_page_without_the_redirect_flag_says_so(self)` | 445 | راجع التنفيذ والـcallers في الملف. |
 | `ProjectLockWaitTests.test_the_wait_is_bounded_and_explained(self)` | 455 | راجع التنفيذ والـcallers في الملف. |
 | `ProjectLockWaitTests.test_the_same_lock_stays_reentrant(self)` | 469 | راجع التنفيذ والـcallers في الملف. |
+| `OutcomeChannelTests.test_a_missing_binary_lands_in_the_outcome_list(self)` | 486 | راجع التنفيذ والـcallers في الملف. |
+| `OutcomeChannelTests.test_the_scan_wrapper_sets_the_sink_before_running_a_collector(self)` | 500 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_csrf_token_suppression.py
 
@@ -9688,6 +9690,8 @@
 | `WebConfigEvidenceTests.test_a_200_without_the_web_config_grammar_is_not_an_exposure(self)` | 272 | راجع التنفيذ والـcallers في الملف. |
 | `WebConfigEvidenceTests.test_a_served_web_config_is_an_exposure(self)` | 276 | راجع التنفيذ والـcallers في الملف. |
 | `TechRefusalTests.test_a_refusal_surfaces_instead_of_a_silent_zero(self)` | 289 | راجع التنفيذ والـcallers في الملف. |
+| `CaptureErrorSummaryTests.test_the_reason_is_aggregated_not_discarded(self)` | 305 | راجع التنفيذ والـcallers في الملف. |
+| `CaptureErrorSummaryTests.test_a_clean_run_has_no_error_section(self)` | 322 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_round3_batch.py
 
