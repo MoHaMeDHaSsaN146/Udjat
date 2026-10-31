@@ -33,7 +33,7 @@
 | G-28 | `reconcile_interrupted_scans()` بيوسم سكان **حيّ** `failed` بعد restart | تشغيلي | ✅ **مغلق** (`0866e44`) — `scans.owner_pid` + heartbeat كل 20s + `RECONCILE_STALE_SECONDS=120`؛ الصف بيتقفل بس لو المالك ميّت/مجهول **و**آخر نبضة قديمة. **القياس:** reconcile أثناء سكان شغّال أغلق **0** والصف فضل `running`؛ صف بمالك ميّت أغلق **1** → `failed`. 10 اختبارات |
 | G-29 | `endpoint_captures` بيتحفظ **مرة واحدة** لكل endpoint (`INSERT OR IGNORE` + UNIQUE(endpoint_id)) | تدقيق | **مفتوح** — صفوف السكان 1 هي الوحيدة الموجودة، فصحة الـcapture في أي سكان تالي مش قابلة للتدقيق بعد كده (الدليل الحالي جاي من A/B مباشر). الإصلاح محتاج تغيير مفتاح الجدول لـ(endpoint_id, scan_id) |
 | G-30 | الـmigrations المتدرّجة بتشترك في cache واحد بمفتاح = مسار الـDB، فأول واحدة بتشغّل التانية بتقفلها | تشغيلي/bloker | ✅ **مغلق** (`9bd7fa2`) — كل migration بقى ليه tag (`checkpoints:`/`scanowner:`). **الأثر المقيس:** أي POST سكان على مشروع قديم كان بيرجع **500** (`table scans has no column named owner_pid`) بعد إضافة G-28؛ بقى **302** والسكان 7 اشتغل. اختبار بيبني DB قديم ويشغّل `init_project_db` ثم `create_scan` |
-| G-31 | httpx/hakrawler كانوا مستحيل يعدّوا البوابة (argv ناقص `-http-proxy`/`-rl`، وhakrawler مالوش بروفايل) | تغطية | **نصف مقفول** (`d66edf5`) — البروفايلات + قراءة الـenv + `--accept-live`. متبقي: `record_live_acceptance` لازم يتسجل من تشغيل حقيقي على جهاز فيه الأدوات (مفيش تزوير evidence) |
+| G-31 | httpx/hakrawler كانوا مستحيل يعدّوا البوابة (argv ناقص `-http-proxy`/`-rl`، وhakrawler env) | تغطية | ✅ **مغلق للـcrawlers** (`d66edf5` + `1cb110b` + `23b9818`) — البروفايلات + قراءة الـenv من `d66edf5`؛ والقبول بالـtransport للـcrawlers بس (`transport_only`) من `1cb110b`/`23b9818`، بعد ما اتقاس إن الـدائرة كانت مغلقة: البوابة ما بتبدأش غير بملاحظة، والملاحظة مش بتتكسب غير بالبوابة. **httpx لسه محتاج ملاحظة** — بند G-39 |
 | G-33 | مخزن الـsnapshot داخل الريبو ومشترك بين Kali والويندوز | سلامة أدلة | ✅ **مغلق** (`f9227e6`) — ملف لكل منصة `data/adapter_snapshots.<platform>.json`، والترحيل بينقل snapshots المنصة نفسها فقط وبيسيب الملف المشترك زي ما هو. أثره: `pending_review` الدايم على katana (`approved` لينكس + `observed` ويندوز) انتهى |
 | G-34 | نسخة الأداة مقروءة من مثال بروكسي/قيمة flag في نص الـhelp (`127.0.0`, `0.85`) | تشخيص | ✅ **مغلق** (`014e275`) — `_version` بيتخطى أي رقم جوه IPv4، وhttpx بقى عنده `version_probe=('-version',)` |
 | G-35 | مفيش طريق اعتماد بعد `drift-warn` غير تعديل JSON بإيد | تشغيلي | ✅ **مغلق** (`a419ff7`) — `--approve-drift TOOL[,TOOL]` بيرقّي الـobserved لـapproved، وأداة بدون observed بتتقال كخطأ مش بتتخمن |
@@ -41,6 +41,8 @@
 | G-37 | `searchsploit` usage بيخرج بـ2 → الأدوات بتتعطل وهي شغالة | تغطية | ✅ **مغلق** (`883c29e`) — `help_exit_ok=True`، والـidentity + `-j` لسه هما الحكم (نفس قاعدة G-20) |
 | G-38 | ملاحظة دليل قالبية (`<host> <date>: N exchanges`) اتسجلت كأنها تشغيل حقيقي | سلامة أدلة | ✅ **مغلق** (`c85d3af`) — `record_live_acceptance` بيرفض القوالب، و`--revoke-live` بيسحب أي ملاحظة. الملاحظات الثلاثة المزوّفة اتشالت، واتأكدنا: `httpx=False`, `hakrawler=False`, `katana=True` |
 | G-32 | الأدوات مش موجودة على جهاز Windows اللي بيشغّل الـdashboard (`go/httpx/hakrawler/katana/wafw00f` كلهم `MISSING`) | بيئة | **مفتوح** — `--doctor` بيقولها صريحة (`missing — not on PATH`)، والـ`partial` في سكان 7 سببه ده مش البوابة. التحقق الحقيقي لازم يتم على Kali |
+| G-39 | httpx/nuclei مالهمش gateway في الـcollectors بتاعتهم (`live_hosts`/`tech_fingerprint`/`waf_detect`/`js_analysis`) |
+| بيئة/تغطية | **مفتوح — مش أولوية** (§التقييم تحت) |
 **ملاحظة على G-12:** تطبيق `required_headers` على الـdraft التاني  
 (`x-aspnet-version`، وهو TP) **شال الـTP**: الهيدر على 17 endpoint وكلمة  
 المنتج على tech finding تانية، فالـevidence لكل finding لوحدها. مسيَّب  
@@ -160,3 +162,25 @@ finding بدل مرة لكل host.
 **الإصلاح المقترح:** dedupe على مستوى (playbook, host) للـplaybooks اللي
 `applies_to.tech` معرّف عليها ومفيش ليها شرط مسار. **مش منفّذ** — بيغيّر
 سلوك كل الـplaybooks اللي من النوع ده، ومحتاج قياس على الكوربس كله.
+
+---
+
+## G-39 — httpx/nuclei بدون gateway: التقييم
+
+**الواقع المقاس (2026-10-31):** أربعة collectors بيطلعوا
+`BUDGET BLOCKED` — `live_hosts`, `tech_fingerprint`, `waf_detect`,
+`js_analysis` — لأنهم بيستخدموا httpx/nuclei، والـgateway بيتعمل في
+الـcrawler بس.
+
+**هل ده نقص تغطية حقيقي؟** لأ، لكل واحد منهم **بديل بايثون شغال**:
+- `tech_fingerprint`: 3 findings بالـprobe البديل (مطابق للكونترول).
+- `live_hosts`: 2 · `waf_detect`: 1 · `js_analysis`: 5.
+
+**التوصية: جولة منفصلة، أولوية منخفضة.** السبب مش الكسل:
+1. مفيش تغطية ضايعة — البديل بيغطي.
+2. كل collector محتاج **دورة حياة gateway** خاصة (بدء/إغلاق/حدود)، وده
+   بيوسّع سطح الـtransport في أربع أماكن بدل واحد.
+3. المكسب سرعة + دقة بصمة، مش اكتشاف جديد.
+
+**لو اتعمل:** يبدأ بـ`tech_fingerprint` (أعلى قيمة، أقل مخاطرة)، ويقيس
+الأثر على عدد الـtech findings قبل/بعد، وبعدها `live_hosts`.
