@@ -213,6 +213,15 @@ def run(project: Project, workdir: Path) -> list[Finding]:
             )
         try:
             headers, body = _probe(host, base_url)
+        except PermissionError:
+            # A budget/scope refusal is NOT a dead host. PermissionError is an
+            # OSError subclass, so the catch-all below swallowed it and the
+            # collector reported "0 tech, partial" with no reason at all —
+            # measured 2026-10-31: with the crawler running, tech_fingerprint
+            # dropped from 3 findings to 0 while the control scan without the
+            # crawler still found 3. A refusal must surface, exactly as the
+            # crawler's own Python pass already insists.
+            raise
         except (OSError, ValueError, TimeoutError) as exc:
             log.debug("tech probe failed %s: %s", host, exc)
             continue

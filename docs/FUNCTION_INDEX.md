@@ -9678,6 +9678,7 @@
 | `WebConfigEvidenceTests.test_a_404_is_not_an_exposure(self)` | 269 | راجع التنفيذ والـcallers في الملف. |
 | `WebConfigEvidenceTests.test_a_200_without_the_web_config_grammar_is_not_an_exposure(self)` | 272 | راجع التنفيذ والـcallers في الملف. |
 | `WebConfigEvidenceTests.test_a_served_web_config_is_an_exposure(self)` | 276 | راجع التنفيذ والـcallers في الملف. |
+| `TechRefusalTests.test_a_refusal_surfaces_instead_of_a_silent_zero(self)` | 289 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_round3_batch.py
 

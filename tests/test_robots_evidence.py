@@ -281,3 +281,19 @@ class WebConfigEvidenceTests(unittest.TestCase):
         fired = self.suggested(200, ["web-config"])
         self.assertTrue(fired & {"iis-web-config-file-exposure",
                                  "broad-web-config-served"}, fired)
+
+
+class TechRefusalTests(ProjectCase):
+    """A budget refusal must not look like "this host has no tech"."""
+
+    def test_a_refusal_surfaces_instead_of_a_silent_zero(self):
+        from app import db
+        from app.collectors import tech_fingerprint
+        scan_id = db.create_scan(self.project.db_path)
+        db.upsert_host(self.project.db_path, "example.test", "example.test",
+                       scan_id, is_root=True)
+        with patch.object(tech_fingerprint, "_via_httpx_td", return_value=None), \
+                patch.object(tech_fingerprint, "_probe",
+                             side_effect=PermissionError("per-job request cap")):
+            with self.assertRaises(PermissionError):
+                tech_fingerprint.run(self.project, self.root)
