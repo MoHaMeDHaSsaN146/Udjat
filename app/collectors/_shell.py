@@ -218,10 +218,17 @@ def budget_blocked(cmd, env=None):
         # blocked — the same refusal as before, for a reason that is now true.
         if not _bounded_profile(cmd, env):
             return True
+        # The run must also SAY which gateway it started. A loopback proxy is
+        # not necessarily ours, and admitting "some listener on this machine"
+        # would be a new hole: measured 2026-10-31, a command aimed at
+        # http://127.0.0.1:1 passed the profile when nothing declared a gateway.
+        # Requiring the declaration keeps the invariant exact — admitted means
+        # tied to a gateway this run started — and costs nothing, because the
+        # crawler is only ever run inside a scan context.
         expected = _declared_gateway()
-        if expected and not _points_at_gateway(cmd, env, profile, expected):
+        if not expected:
             return True
-        return False
+        return not _points_at_gateway(cmd, env, profile, expected)
     return not (_bounded_profile(cmd, env) and adapters.live_verified(name))
 
 

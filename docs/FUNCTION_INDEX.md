@@ -2459,12 +2459,12 @@
 | `_declared_gateway()` | 129 | The gateway this run actually started, if the caller declared one. |
 | `_points_at_gateway(cmd, env, profile, expected: str)` | 157 | Does this command's transport target the gateway the run declared? |
 | `budget_blocked(cmd, env=None)` | 172 | No installed binary is evidence that its requests share our bucket. |
-| `which(tool: str)` | 228 | راجع التنفيذ والـcallers في الملف. |
-| `_blocked_note(cmd: list[str])` | 232 | Name the missing binary inside a budget refusal. |
-| `run(cmd: list[str], timeout: int=180, cwd: Path | None=None, env: dict[str, str] | None=None, input_text: str | None=None)` | 248 | Run cmd, capturing output. Missing binary -> structured result, no raise. |
-| `run_streaming(cmd: list[str], on_line: Callable[[str], None] | None=None, timeout: int=180, cwd: Path | None=None)` | 302 | Same contract as run(), but calls on_line(line) as each stdout line |
-| `run_streaming._pump_stdout()` | 339 | راجع التنفيذ والـcallers في الملف. |
-| `run_streaming._pump_stderr()` | 351 | راجع التنفيذ والـcallers في الملف. |
+| `which(tool: str)` | 235 | راجع التنفيذ والـcallers في الملف. |
+| `_blocked_note(cmd: list[str])` | 239 | Name the missing binary inside a budget refusal. |
+| `run(cmd: list[str], timeout: int=180, cwd: Path | None=None, env: dict[str, str] | None=None, input_text: str | None=None)` | 255 | Run cmd, capturing output. Missing binary -> structured result, no raise. |
+| `run_streaming(cmd: list[str], on_line: Callable[[str], None] | None=None, timeout: int=180, cwd: Path | None=None)` | 309 | Same contract as run(), but calls on_line(line) as each stdout line |
+| `run_streaming._pump_stdout()` | 346 | راجع التنفيذ والـcallers في الملف. |
+| `run_streaming._pump_stderr()` | 358 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/collectors/broken_links_check.py
 
@@ -5154,28 +5154,33 @@
 | `GatewayTest.test_out_of_scope_tunnel_is_refused_before_dial(self)` | 99 | راجع التنفيذ والـcallers في الملف. |
 | `GatewayTest.test_plain_exchange_claims_and_finishes_one_permit(self)` | 111 | راجع التنفيذ والـcallers في الملف. |
 | `GatewayTest.test_exchange_cap_refuses_before_sending(self)` | 123 | راجع التنفيذ والـcallers في الملف. |
-| `GatewayTest.test_relative_target_is_rejected(self)` | 134 | راجع التنفيذ والـcallers في الملف. |
-| `FlakyBudget.__init__(self, failures=2)` | 141 | راجع التنفيذ والـcallers في الملف. |
-| `FlakyBudget.acquire(self, host, source, context=None, max_wait=125)` | 145 | راجع التنفيذ والـcallers في الملف. |
-| `LockContentionTest.test_gateway_retries_a_locked_budget_instead_of_dropping_the_tunnel(self)` | 153 | راجع التنفيذ والـcallers في الملف. |
-| `LockContentionTest.test_handler_answers_429_when_the_budget_stays_locked(self)` | 158 | راجع التنفيذ والـcallers في الملف. |
-| `GateDiagnosticTest.test_missing_binary_is_named_inside_the_gate_message(self)` | 180 | راجع التنفيذ والـcallers في الملف. |
-| `GateDiagnosticTest.test_installed_binary_gets_no_missing_note(self)` | 189 | راجع التنفيذ والـcallers في الملف. |
-| `KatanaProfileTest.profile_cmd(self, proxy='http://127.0.0.1:9000', **overrides)` | 199 | راجع التنفيذ والـcallers في الملف. |
-| `KatanaProfileTest.test_a_crawler_is_admitted_by_its_transport_not_by_a_note(self)` | 213 | راجع التنفيذ والـcallers في الملف. |
-| `KatanaProfileTest.test_without_the_gateway_there_is_no_proxy_flag_and_no_admission(self)` | 221 | راجع التنفيذ والـcallers في الملف. |
-| `KatanaProfileTest.test_a_declared_gateway_must_be_the_one_the_command_uses(self)` | 229 | راجع التنفيذ والـcallers في الملف. |
-| `KatanaProfileTest.test_loopback_gateway_with_acceptance_is_admitted(self)` | 241 | راجع التنفيذ والـcallers في الملف. |
-| `KatanaProfileTest.test_non_loopback_proxy_is_never_a_metered_transport(self)` | 245 | راجع التنفيذ والـcallers في الملف. |
-| `KatanaProfileTest.test_missing_scope_rate_or_redirect_flag_is_blocked(self)` | 251 | راجع التنفيذ والـcallers في الملف. |
-| `KatanaProfileTest.test_headless_is_never_admitted(self)` | 256 | راجع التنفيذ والـcallers في الملف. |
-| `HakrawlerProfileTest.env(self, proxy='http://127.0.0.1:9000')` | 264 | راجع التنفيذ والـcallers في الملف. |
-| `HakrawlerProfileTest.test_environment_proxy_to_the_gateway_is_admitted(self)` | 270 | راجع التنفيذ والـcallers في الملف. |
-| `HakrawlerProfileTest.test_without_the_environment_proxy_it_stays_blocked(self)` | 274 | راجع التنفيذ والـcallers في الملف. |
-| `HakrawlerProfileTest.test_one_non_loopback_variable_is_enough_to_block(self)` | 278 | راجع التنفيذ والـcallers في الملف. |
-| `DetectionToolAdmissionTest.test_a_bounded_detection_command_without_a_note_stays_blocked(self)` | 291 | راجع التنفيذ والـcallers في الملف. |
-| `DetectionToolAdmissionTest.test_a_bounded_detection_command_with_a_note_is_admitted(self)` | 295 | راجع التنفيذ والـcallers في الملف. |
-| `DetectionToolAdmissionTest.test_an_unbounded_detection_command_is_blocked_even_with_a_note(self)` | 299 | راجع التنفيذ والـcallers في الملف. |
+| `GatewayTest.test_a_gateway_that_carried_traffic_admits_the_crawler(self)` | 134 | The circle, closed end to end with real traffic. |
+| `GatewayTest.test_relative_target_is_rejected(self)` | 175 | راجع التنفيذ والـcallers في الملف. |
+| `FlakyBudget.__init__(self, failures=2)` | 182 | راجع التنفيذ والـcallers في الملف. |
+| `FlakyBudget.acquire(self, host, source, context=None, max_wait=125)` | 186 | راجع التنفيذ والـcallers في الملف. |
+| `LockContentionTest.test_gateway_retries_a_locked_budget_instead_of_dropping_the_tunnel(self)` | 194 | راجع التنفيذ والـcallers في الملف. |
+| `LockContentionTest.test_handler_answers_429_when_the_budget_stays_locked(self)` | 199 | راجع التنفيذ والـcallers في الملف. |
+| `GateDiagnosticTest.test_missing_binary_is_named_inside_the_gate_message(self)` | 221 | راجع التنفيذ والـcallers في الملف. |
+| `GateDiagnosticTest.test_installed_binary_gets_no_missing_note(self)` | 230 | راجع التنفيذ والـcallers في الملف. |
+| `_Declared.__init__(self, url: str)` | 247 | راجع التنفيذ والـcallers في الملف. |
+| `_Declared.__enter__(self)` | 251 | راجع التنفيذ والـcallers في الملف. |
+| `_Declared.__exit__(self, *exc)` | 256 | راجع التنفيذ والـcallers في الملف. |
+| `KatanaProfileTest.profile_cmd(self, proxy='http://127.0.0.1:9000', **overrides)` | 263 | راجع التنفيذ والـcallers في الملف. |
+| `KatanaProfileTest.test_a_crawler_is_admitted_by_its_transport_not_by_a_note(self)` | 277 | راجع التنفيذ والـcallers في الملف. |
+| `KatanaProfileTest.test_an_undeclared_gateway_admits_nothing(self)` | 286 | راجع التنفيذ والـcallers في الملف. |
+| `KatanaProfileTest.test_without_the_gateway_there_is_no_proxy_flag_and_no_admission(self)` | 292 | راجع التنفيذ والـcallers في الملف. |
+| `KatanaProfileTest.test_a_declared_gateway_must_be_the_one_the_command_uses(self)` | 300 | راجع التنفيذ والـcallers في الملف. |
+| `KatanaProfileTest.test_loopback_gateway_with_acceptance_is_admitted(self)` | 308 | راجع التنفيذ والـcallers في الملف. |
+| `KatanaProfileTest.test_non_loopback_proxy_is_never_a_metered_transport(self)` | 313 | راجع التنفيذ والـcallers في الملف. |
+| `KatanaProfileTest.test_missing_scope_rate_or_redirect_flag_is_blocked(self)` | 319 | راجع التنفيذ والـcallers في الملف. |
+| `KatanaProfileTest.test_headless_is_never_admitted(self)` | 324 | راجع التنفيذ والـcallers في الملف. |
+| `HakrawlerProfileTest.env(self, proxy='http://127.0.0.1:9000')` | 332 | راجع التنفيذ والـcallers في الملف. |
+| `HakrawlerProfileTest.test_environment_proxy_to_the_gateway_is_admitted(self)` | 338 | راجع التنفيذ والـcallers في الملف. |
+| `HakrawlerProfileTest.test_without_the_environment_proxy_it_stays_blocked(self)` | 343 | راجع التنفيذ والـcallers في الملف. |
+| `HakrawlerProfileTest.test_one_non_loopback_variable_is_enough_to_block(self)` | 347 | راجع التنفيذ والـcallers في الملف. |
+| `DetectionToolAdmissionTest.test_a_bounded_detection_command_without_a_note_stays_blocked(self)` | 360 | راجع التنفيذ والـcallers في الملف. |
+| `DetectionToolAdmissionTest.test_a_bounded_detection_command_with_a_note_is_admitted(self)` | 364 | راجع التنفيذ والـcallers في الملف. |
+| `DetectionToolAdmissionTest.test_an_unbounded_detection_command_is_blocked_even_with_a_note(self)` | 368 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_csrf_token_suppression.py
 

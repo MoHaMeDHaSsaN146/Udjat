@@ -131,6 +131,47 @@ class GatewayTest(unittest.TestCase):
         self.assertEqual(len(gw.budget.acquired), 1)
         self.assertEqual(gw.limited, 1)
 
+    def test_a_gateway_that_carried_traffic_admits_the_crawler(self):
+        """The circle, closed end to end with real traffic.
+
+        This is the check the bug would have failed: the gateway starts, a real
+        request is relayed and metered, the audit line is written, and the
+        crawler command pointing at THIS gateway is admitted with no
+        live-acceptance note at all.
+        """
+        from app import runtime
+        gw = self.start([f'127.0.0.1:{self.upstream_port}'])
+        response = self.exchange(
+            gw,
+            f'GET http://127.0.0.1:{self.upstream_port}/hello HTTP/1.1\r\n'
+            f'Host: 127.0.0.1:{self.upstream_port}\r\n\r\n'.encode())
+        self.assertIn(b'hello-from-upstream', response)
+
+        cmd = ['katana', '-u', f'http://127.0.0.1:{self.upstream_port}/',
+               '-d', '2', '-silent', '-dr', '-cs', '-rl', '5', '-c', '2',
+               '-proxy', gw.proxy_url]
+
+        # 1. the transport carried and metered the exchange
+        self.assertEqual(gw.stats()['exchanges'], 1)
+        # 2. the audit trail names it
+        audit = (self.workdir / 'crawler-gateway.jsonl').read_text().splitlines()
+        self.assertEqual(len(audit), 1)
+        self.assertEqual(json.loads(audit[0])['outcome'], 'ok')
+        # 3. the permit was claimed and finished
+        self.assertEqual(gw.budget.finished, [('token-1', 200, False)])
+        # 4. and, with that gateway declared, the crawler is admissible with no
+        #    live-acceptance note at all — while a different loopback listener
+        #    is still refused.
+        with patch.object(adapters, 'live_verified', return_value=False):
+            token = runtime.current.set({'gateway_proxy': gw.proxy_url})
+            try:
+                self.assertFalse(_shell.budget_blocked(cmd))
+                other = [t if t != gw.proxy_url else 'http://127.0.0.1:1'
+                         for t in cmd]
+                self.assertTrue(_shell.budget_blocked(other))
+            finally:
+                runtime.current.reset(token)
+
     def test_relative_target_is_rejected(self):
         gw = self.start([f'127.0.0.1:{self.upstream_port}'])
         response = self.exchange(gw, b'GET /hello HTTP/1.1\r\nHost: x\r\n\r\n')
@@ -195,6 +236,29 @@ class GateDiagnosticTest(unittest.TestCase):
         spawn.assert_not_called()
 
 
+class _Declared:
+    """Declare the gateway a run started, the way crawler.run does.
+
+    The gate requires this for a crawler: admitting "some loopback listener"
+    would be a hole, so a transport-proof command is only accepted when the run
+    names the gateway it actually started.
+    """
+
+    def __init__(self, url: str):
+        self.url = url
+        self.token = None
+
+    def __enter__(self):
+        from app import runtime
+        self.token = runtime.current.set({'gateway_proxy': self.url})
+        return self
+
+    def __exit__(self, *exc):
+        from app import runtime
+        runtime.current.reset(self.token)
+        return False
+
+
 class KatanaProfileTest(unittest.TestCase):
     def profile_cmd(self, proxy='http://127.0.0.1:9000', **overrides):
         cmd = ['katana', '-u', 'https://example.test/', '-d', '2', '-silent',
@@ -215,8 +279,15 @@ class KatanaProfileTest(unittest.TestCase):
         # earned by a run whose traffic had already gone through this gateway —
         # a closed circle that blocked every crawler (measured 2026-10-31). A
         # crawler claims no verdict, so the transport is the proof.
-        with patch.object(adapters, 'live_verified', return_value=False):
+        with patch.object(adapters, 'live_verified', return_value=False), \
+                _Declared('http://127.0.0.1:9000'):
             self.assertFalse(_shell.budget_blocked(self.profile_cmd()))
+
+    def test_an_undeclared_gateway_admits_nothing(self):
+        # A loopback proxy is not necessarily ours. Without the run naming the
+        # gateway it started, the transport proof cannot be tied to anything.
+        with patch.object(adapters, 'live_verified', return_value=False):
+            self.assertTrue(_shell.budget_blocked(self.profile_cmd()))
 
     def test_without_the_gateway_there_is_no_proxy_flag_and_no_admission(self):
         # Fail-closed: the crawler builds -proxy only from a running gateway, so
@@ -229,17 +300,14 @@ class KatanaProfileTest(unittest.TestCase):
     def test_a_declared_gateway_must_be_the_one_the_command_uses(self):
         # A loopback proxy is not necessarily OUR gateway: another local
         # listener would satisfy the regex while bypassing scope and budget.
-        from app import runtime
-        token = runtime.current.set({'gateway_proxy': 'http://127.0.0.1:9000'})
-        try:
+        with _Declared('http://127.0.0.1:9000'):
             self.assertFalse(_shell.budget_blocked(self.profile_cmd()))
             self.assertTrue(_shell.budget_blocked(
                 self.profile_cmd(proxy='http://127.0.0.1:9001')))
-        finally:
-            runtime.current.reset(token)
 
     def test_loopback_gateway_with_acceptance_is_admitted(self):
-        with patch.object(adapters, 'live_verified', return_value=True):
+        with patch.object(adapters, 'live_verified', return_value=True), \
+                _Declared('http://127.0.0.1:9000'):
             self.assertFalse(_shell.budget_blocked(self.profile_cmd()))
 
     def test_non_loopback_proxy_is_never_a_metered_transport(self):
@@ -268,7 +336,8 @@ class HakrawlerProfileTest(unittest.TestCase):
     CMD = ['hakrawler', '-d', '2', '-dr', '-t', '2']
 
     def test_environment_proxy_to_the_gateway_is_admitted(self):
-        with patch.object(adapters, 'live_verified', return_value=False):
+        with patch.object(adapters, 'live_verified', return_value=False), \
+                _Declared('http://127.0.0.1:9000'):
             self.assertFalse(_shell.budget_blocked(self.CMD, self.env()))
 
     def test_without_the_environment_proxy_it_stays_blocked(self):

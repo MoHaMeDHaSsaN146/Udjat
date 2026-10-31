@@ -238,7 +238,7 @@ def run(project: Project, workdir: Path, on_item=None) -> list[Finding]:
     # shell gate actually verifies is that the command is forced through a
     # loopback metering proxy, so starting it whenever a crawler is installed is
     # the honest order.
-    if _shell.which('katana') or _shell.which('hakrawler'):
+    if ctx is not None and (_shell.which('katana') or _shell.which('hakrawler')):
         try:
             from app.collectors import gateway as gateway_module
             gateway = gateway_module.start(project.project_dir, workdir,
@@ -246,11 +246,10 @@ def run(project: Project, workdir: Path, on_item=None) -> list[Finding]:
                                                     'scan_id': (ctx or {}).get('scan_id')})
             proxy = gateway.proxy_url
             # Declare it to the shell gate so it compares against THIS gateway
-            # rather than accepting any loopback listener (a proxy somewhere
-            # else would satisfy a bare loopback regex while bypassing the
-            # scope check and the shared budget).
-            if ctx is not None:
-                ctx['gateway_proxy'] = proxy
+            # rather than accepting any loopback listener. The gate now REQUIRES
+            # this declaration for a crawler, so the two must stay together:
+            # a gateway that is started but not declared admits nothing.
+            ctx['gateway_proxy'] = proxy
             log.info('crawler: metered gateway on %s — crawler traffic is '
                      'scope-checked and budget-claimed per exchange', proxy)
         except OSError as exc:
