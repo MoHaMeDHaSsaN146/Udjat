@@ -230,18 +230,28 @@ def run(project: Project, workdir: Path, on_item=None) -> list[Finding]:
     results = []
     gateway = None
     proxy = None
-    # Default-deny upstream: the gateway only exists when the shell gate could
-    # actually admit the tool. Starting it for an unaccepted adapter would open
-    # a listener that never carries a request.
-    from app import adapters
-    if _shell.which('katana') and adapters.live_verified('katana'):
+    # The gateway IS the admission proof for a crawler, so it must exist before
+    # the tool is judged, not after. The old condition asked for
+    # adapters.live_verified('katana') here, which could only be earned by a run
+    # whose traffic had already gone through this very gateway — a closed circle
+    # that blocked both crawlers on every scan (measured 2026-10-31). What the
+    # shell gate actually verifies is that the command is forced through a
+    # loopback metering proxy, so starting it whenever a crawler is installed is
+    # the honest order.
+    if _shell.which('katana') or _shell.which('hakrawler'):
         try:
             from app.collectors import gateway as gateway_module
             gateway = gateway_module.start(project.project_dir, workdir,
                                            context={'project': project.name,
                                                     'scan_id': (ctx or {}).get('scan_id')})
             proxy = gateway.proxy_url
-            log.info('crawler: metered gateway on %s — katana traffic is '
+            # Declare it to the shell gate so it compares against THIS gateway
+            # rather than accepting any loopback listener (a proxy somewhere
+            # else would satisfy a bare loopback regex while bypassing the
+            # scope check and the shared budget).
+            if ctx is not None:
+                ctx['gateway_proxy'] = proxy
+            log.info('crawler: metered gateway on %s — crawler traffic is '
                      'scope-checked and budget-claimed per exchange', proxy)
         except OSError as exc:
             log.warning('crawler: metered gateway unavailable (%s); external '

@@ -126,6 +126,49 @@ def _bounded_profile(cmd, env=None) -> bool:
     return True
 
 
+def _declared_gateway() -> str:
+    """The gateway this run actually started, if the caller declared one.
+
+    The loopback regex proves "a proxy on this machine", not "OUR gateway": a
+    command pointed at some other loopback listener would satisfy the profile
+    while bypassing the scope check and the shared budget. When the crawl knows
+    the URL it started, the gate compares against it exactly. Outside a run
+    there is nothing to compare against, and the profile check is the whole
+    proof — which is why the caller that starts the gateway is also the one
+    that declares it.
+    """
+    try:
+        import sys
+        # Deliberately does NOT import app.runtime on demand: this gate is
+        # called from tests that patch the subprocess module, and importing
+        # runtime there runs platform.win32_ver() against the mock and raises.
+        # In a real scan runtime is always already loaded, because the scan is
+        # what establishes the context; when it is not, there is no declared
+        # gateway to compare against and the profile check is the whole proof.
+        runtime = sys.modules.get('app.runtime')
+        if runtime is None:
+            return ''
+        ctx = runtime.current.get() or {}
+        return str(ctx.get('gateway_proxy') or '').strip()
+    except (AttributeError, ValueError):
+        return ''
+
+
+def _points_at_gateway(cmd, env, profile, expected: str) -> bool:
+    """Does this command's transport target the gateway the run declared?"""
+    flag = profile.get('loopback_flag')
+    if flag:
+        try:
+            value = cmd[cmd.index(flag) + 1]
+        except (ValueError, IndexError):
+            return False
+        return value == expected
+    env_keys = profile.get('proxy_env') or ()
+    values = {str((env or {}).get(k) or '').strip() for k in env_keys}
+    values.discard('')
+    return bool(values) and all(value == expected for value in values)
+
+
 def budget_blocked(cmd, env=None):
     """No installed binary is evidence that its requests share our bucket.
 
@@ -138,6 +181,11 @@ def budget_blocked(cmd, env=None):
     rule: it is admitted only when every request it makes is forced through
     the scope-checking, budget-claiming loopback gateway, verified by the
     profile's loopback flag rather than by a claim in a docstring.
+
+    A crawler therefore needs the transport proof and NOT a live-acceptance
+    note: the note is the proof for a tool that reports a verdict, and a
+    crawler reports none. Requiring both made admission circular — the note
+    needed a run through the gateway, and the gateway needed the note.
     """
     if not cmd:
         return False
@@ -146,6 +194,33 @@ def budget_blocked(cmd, env=None):
         return False
     local_or_passive = {'gitleaks', 'noseyparker', 'exiftool', 'alterx', 'gotator'}
     if name in local_or_passive:
+        return False
+    profile = BOUNDED_PROFILES.get(name) or {}
+    # Admission proof is per CLASS, because the two classes claim different
+    # things. A detection tool claims a VERDICT, and a verdict is only
+    # trustworthy after someone watched it run — so it needs the operator's
+    # live-acceptance note. A crawler claims no verdict at all: what must hold
+    # is that its traffic is scope-checked and budget-claimed, and the
+    # transport is the proof.
+    #
+    # Asking a crawler for a live-acceptance note as well was a bug, not a
+    # policy: the note can only be earned by a run whose traffic already went
+    # through the gateway, and the gateway only started for a tool that already
+    # had the note. That circle blocked every crawler forever, while the
+    # comment above BOUNDED_PROFILES described the intended rule. Measured
+    # 2026-10-31: katana and hakrawler installed, contracts approved, and every
+    # scan still reported "BUDGET BLOCKED: adapter has no enforceable shared
+    # per-request transport".
+    transport_proof = bool(profile.get('loopback_flag') or profile.get('proxy_env'))
+    if transport_proof:
+        # Fail-closed: without a running gateway the crawler command carries no
+        # proxy flag at all, so this profile does not match and it stays
+        # blocked — the same refusal as before, for a reason that is now true.
+        if not _bounded_profile(cmd, env):
+            return True
+        expected = _declared_gateway()
+        if expected and not _points_at_gateway(cmd, env, profile, expected):
+            return True
         return False
     return not (_bounded_profile(cmd, env) and adapters.live_verified(name))
 

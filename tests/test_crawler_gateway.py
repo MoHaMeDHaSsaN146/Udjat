@@ -210,9 +210,33 @@ class KatanaProfileTest(unittest.TestCase):
             cmd.append('-hl')
         return cmd
 
-    def test_without_live_acceptance_the_binary_is_still_blocked(self):
+    def test_a_crawler_is_admitted_by_its_transport_not_by_a_note(self):
+        # The old rule demanded a live-acceptance note here, which could only be
+        # earned by a run whose traffic had already gone through this gateway —
+        # a closed circle that blocked every crawler (measured 2026-10-31). A
+        # crawler claims no verdict, so the transport is the proof.
         with patch.object(adapters, 'live_verified', return_value=False):
-            self.assertTrue(_shell.budget_blocked(self.profile_cmd()))
+            self.assertFalse(_shell.budget_blocked(self.profile_cmd()))
+
+    def test_without_the_gateway_there_is_no_proxy_flag_and_no_admission(self):
+        # Fail-closed: the crawler builds -proxy only from a running gateway, so
+        # its absence removes the flag and the profile stops matching.
+        with patch.object(adapters, 'live_verified', return_value=False):
+            cmd = [t for t in self.profile_cmd() if t != '-proxy']
+            cmd.remove('http://127.0.0.1:9000')
+            self.assertTrue(_shell.budget_blocked(cmd))
+
+    def test_a_declared_gateway_must_be_the_one_the_command_uses(self):
+        # A loopback proxy is not necessarily OUR gateway: another local
+        # listener would satisfy the regex while bypassing scope and budget.
+        from app import runtime
+        token = runtime.current.set({'gateway_proxy': 'http://127.0.0.1:9000'})
+        try:
+            self.assertFalse(_shell.budget_blocked(self.profile_cmd()))
+            self.assertTrue(_shell.budget_blocked(
+                self.profile_cmd(proxy='http://127.0.0.1:9001')))
+        finally:
+            runtime.current.reset(token)
 
     def test_loopback_gateway_with_acceptance_is_admitted(self):
         with patch.object(adapters, 'live_verified', return_value=True):
@@ -232,6 +256,50 @@ class KatanaProfileTest(unittest.TestCase):
     def test_headless_is_never_admitted(self):
         with patch.object(adapters, 'live_verified', return_value=True):
             self.assertTrue(_shell.budget_blocked(self.profile_cmd(headless=True)))
+
+
+class HakrawlerProfileTest(unittest.TestCase):
+    """The same rule for the crawler whose transport is the environment."""
+
+    def env(self, proxy='http://127.0.0.1:9000'):
+        return {k: proxy for k in ('HTTP_PROXY', 'HTTPS_PROXY',
+                                   'http_proxy', 'https_proxy')}
+
+    CMD = ['hakrawler', '-d', '2', '-dr', '-t', '2']
+
+    def test_environment_proxy_to_the_gateway_is_admitted(self):
+        with patch.object(adapters, 'live_verified', return_value=False):
+            self.assertFalse(_shell.budget_blocked(self.CMD, self.env()))
+
+    def test_without_the_environment_proxy_it_stays_blocked(self):
+        with patch.object(adapters, 'live_verified', return_value=False):
+            self.assertTrue(_shell.budget_blocked(self.CMD, None))
+
+    def test_one_non_loopback_variable_is_enough_to_block(self):
+        env = self.env()
+        env['http_proxy'] = 'http://10.0.0.5:8080'
+        with patch.object(adapters, 'live_verified', return_value=False):
+            self.assertTrue(_shell.budget_blocked(self.CMD, env))
+
+
+class DetectionToolAdmissionTest(unittest.TestCase):
+    """A tool that reports a VERDICT still needs the operator's note."""
+
+    SQLMAP = ['sqlmap', '-u', 'https://example.test/?id=1', '--batch',
+              '--level=1', '--risk=1', '--threads=1']
+
+    def test_a_bounded_detection_command_without_a_note_stays_blocked(self):
+        with patch.object(adapters, 'live_verified', return_value=False):
+            self.assertTrue(_shell.budget_blocked(self.SQLMAP))
+
+    def test_a_bounded_detection_command_with_a_note_is_admitted(self):
+        with patch.object(adapters, 'live_verified', return_value=True):
+            self.assertFalse(_shell.budget_blocked(self.SQLMAP))
+
+    def test_an_unbounded_detection_command_is_blocked_even_with_a_note(self):
+        with patch.object(adapters, 'live_verified', return_value=True):
+            self.assertTrue(_shell.budget_blocked(
+                self.SQLMAP + ['--dump-all']))
 
 
 if __name__ == '__main__':
