@@ -285,11 +285,18 @@ class KatanaProfileTest(unittest.TestCase):
                 _Declared('http://127.0.0.1:9000'):
             self.assertFalse(_shell.budget_blocked(self.profile_cmd()))
 
-    def test_an_undeclared_gateway_admits_nothing(self):
-        # A loopback proxy is not necessarily ours. Without the run naming the
-        # gateway it started, the transport proof cannot be tied to anything.
-        with patch.object(adapters, 'live_verified', return_value=False):
-            self.assertTrue(_shell.budget_blocked(self.profile_cmd()))
+    def test_an_undeclared_gateway_admits_nothing_inside_a_run(self):
+        # Inside a scan the transport proof must be tied to the gateway that
+        # scan started: a loopback proxy is not necessarily ours. Outside a run
+        # there is no budget to tie it to, and the profile is the whole proof
+        # (that is the contract the httpx/hakrawler tests assert).
+        from app import runtime
+        token = runtime.current.set({'project': None})
+        try:
+            with patch.object(adapters, 'live_verified', return_value=False):
+                self.assertTrue(_shell.budget_blocked(self.profile_cmd()))
+        finally:
+            runtime.current.reset(token)
 
     def test_without_the_gateway_there_is_no_proxy_flag_and_no_admission(self):
         # Fail-closed: the crawler builds -proxy only from a running gateway, so

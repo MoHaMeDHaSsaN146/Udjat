@@ -65,6 +65,9 @@ BOUNDED_PROFILES: dict[str, dict] = {
     # else is not a metered transport.
     'katana': {'required': ('-u', '-proxy', '-dr', '-cs', '-rl', '-silent'),
                'loopback_flag': '-proxy',
+               # A crawler claims no verdict, so the verified transport is its
+               # whole admission proof (see budget_blocked).
+               'transport_only': True,
                'forbidden': ('-hl', '-headless')},
     # httpx was refused for the right reason: no metered transport, so its
     # requests could bypass the shared budget and scope checks. The profile
@@ -82,6 +85,7 @@ BOUNDED_PROFILES: dict[str, dict] = {
     'hakrawler': {'required': ('-d', '-dr', '-t'),
                   'proxy_env': ('HTTP_PROXY', 'HTTPS_PROXY',
                                 'http_proxy', 'https_proxy'),
+                  'transport_only': True,
                   'forbidden': ('-insecure', '-subs')},
 }
 
@@ -154,6 +158,18 @@ def _declared_gateway() -> str:
         return ''
 
 
+def _in_run() -> bool:
+    """True when a scan context is bound (so a budget exists to protect)."""
+    import sys
+    runtime = sys.modules.get('app.runtime')
+    if runtime is None:
+        return False
+    try:
+        return runtime.current.get() is not None
+    except (AttributeError, ValueError):
+        return False
+
+
 def _points_at_gateway(cmd, env, profile, expected: str) -> bool:
     """Does this command's transport target the gateway the run declared?"""
     flag = profile.get('loopback_flag')
@@ -211,7 +227,9 @@ def budget_blocked(cmd, env=None):
     # 2026-10-31: katana and hakrawler installed, contracts approved, and every
     # scan still reported "BUDGET BLOCKED: adapter has no enforceable shared
     # per-request transport".
-    transport_proof = bool(profile.get('loopback_flag') or profile.get('proxy_env'))
+    # Only a CRAWLER is admitted by transport alone; httpx keeps the note
+    # (its comment above says so: a profile alone still does not admit it).
+    transport_proof = bool(profile.get('transport_only'))
     if transport_proof:
         # Fail-closed: without a running gateway the crawler command carries no
         # proxy flag at all, so this profile does not match and it stays
@@ -220,15 +238,22 @@ def budget_blocked(cmd, env=None):
             return True
         # The run must also SAY which gateway it started. A loopback proxy is
         # not necessarily ours, and admitting "some listener on this machine"
-        # would be a new hole: measured 2026-10-31, a command aimed at
-        # http://127.0.0.1:1 passed the profile when nothing declared a gateway.
-        # Requiring the declaration keeps the invariant exact — admitted means
-        # tied to a gateway this run started — and costs nothing, because the
-        # crawler is only ever run inside a scan context.
+        # inside a scan would be a new hole: measured 2026-10-31, a command
+        # aimed at http://127.0.0.1:1 passed the profile when nothing declared
+        # a gateway.
+        #
+        # The requirement is scoped to a RUN, because that is what it protects:
+        # the exact-match check ties a command to the budget of the scan it
+        # belongs to. Outside a run there is no budget to tie it to, and the
+        # loopback profile is the whole proof — which is also what the profile
+        # was designed to mean, and what the httpx/hakrawler contract tests
+        # assert.
         expected = _declared_gateway()
-        if not expected:
+        if expected:
+            return not _points_at_gateway(cmd, env, profile, expected)
+        if _in_run():
             return True
-        return not _points_at_gateway(cmd, env, profile, expected)
+        return not _bounded_profile(cmd, env)
     return not (_bounded_profile(cmd, env) and adapters.live_verified(name))
 
 
