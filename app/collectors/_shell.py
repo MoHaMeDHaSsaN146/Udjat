@@ -75,13 +75,27 @@ BOUNDED_PROFILES: dict[str, dict] = {
     'httpx': {'required': ('-l', '-silent', '-json', '-td', '-http-proxy', '-rl'),
               'loopback_flag': '-http-proxy',
               'forbidden': ('-screenshot',)},
+    # hakrawler has no proxy flag at all: its transport is the environment
+    # (HTTP(S)_PROXY). The profile therefore pins the bounded crawl shape and
+    # requires the proxy variables to be the same loopback gateway katana gets
+    # as `-proxy` — a proxy anywhere else is not a metered transport.
+    'hakrawler': {'required': ('-d', '-dr', '-t'),
+                  'proxy_env': ('HTTP_PROXY', 'HTTPS_PROXY',
+                                'http_proxy', 'https_proxy'),
+                  'forbidden': ('-insecure', '-subs')},
 }
 
 _LOOPBACK_PROXY = re.compile(r'^http://(?:127\.0\.0\.1|localhost|\[::1\]):\d{1,5}$')
 
 
-def _bounded_profile(cmd) -> bool:
-    """True when cmd is the pinned bounded detection shape for its binary."""
+def _bounded_profile(cmd, env=None) -> bool:
+    """True when cmd is the pinned bounded detection shape for its binary.
+
+    ``env`` carries the transport for tools that have no proxy flag: an
+    environment proxy is only a metered transport when it points at the same
+    loopback gateway, which is why the check is made here and not trusted from
+    the caller.
+    """
     if not cmd:
         return False
     profile = BOUNDED_PROFILES.get(Path(cmd[0]).stem.lower())
@@ -98,6 +112,12 @@ def _bounded_profile(cmd) -> bool:
             return False
         if _LOOPBACK_PROXY.match(value) is None:
             return False
+    env_keys = profile.get('proxy_env')
+    if env_keys:
+        values = {str((env or {}).get(k) or '').strip() for k in env_keys}
+        values.discard('')
+        if not values or any(_LOOPBACK_PROXY.match(v) is None for v in values):
+            return False
     subcommands = profile.get('subcommands')
     if subcommands and not tokens & set(subcommands):
         return False
@@ -106,7 +126,7 @@ def _bounded_profile(cmd) -> bool:
     return True
 
 
-def budget_blocked(cmd):
+def budget_blocked(cmd, env=None):
     """No installed binary is evidence that its requests share our bucket.
 
     Introspection is local (help/version tokens, shared vocabulary in
@@ -127,7 +147,7 @@ def budget_blocked(cmd):
     local_or_passive = {'gitleaks', 'noseyparker', 'exiftool', 'alterx', 'gotator'}
     if name in local_or_passive:
         return False
-    return not (_bounded_profile(cmd) and adapters.live_verified(name))
+    return not (_bounded_profile(cmd, env) and adapters.live_verified(name))
 
 
 def which(tool: str) -> str | None:
@@ -166,7 +186,7 @@ def run(
     disabled = adapters.blocked_by_contract(cmd)
     if disabled:
         return ShellResult(126, '', f'ADAPTER CONTRACT: {disabled} disabled — its help probe failed identity/required-flag checks; coverage degraded')
-    if budget_blocked(cmd):
+    if budget_blocked(cmd, env):
         return ShellResult(126, '', 'BUDGET BLOCKED: adapter has no enforceable shared per-request transport; coverage incomplete' + _blocked_note(cmd))
     if which(cmd[0]) is None:
         return ShellResult(

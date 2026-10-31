@@ -30,6 +30,12 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--list-collectors", action="store_true")
     p.add_argument("--list-playbooks", action="store_true",
                    help="validate + list playbooks/*.yaml without scanning")
+    p.add_argument("--accept-live", default=None, metavar="TOOL[,TOOL]",
+                   help="record an operator live acceptance for target-facing "
+                        "tools (requires --accept-live-note describing the real "
+                        "run: where, when, what was verified)")
+    p.add_argument("--accept-live-note", default=None, metavar="EVIDENCE",
+                   help="evidence note for --accept-live; mandatory")
     p.add_argument("--resume", type=int, default=None, metavar="SCAN_ID",
                    help="resume an interrupted scan: skip collectors already "
                         "marked done for SCAN_ID (needs --project). Re-runs the "
@@ -223,6 +229,22 @@ def main(argv: list[str] | None = None) -> int:
     from app.scan import PERF_PROFILES
 
     workers = PERF_PROFILES[args.perf_profile]
+    if args.accept_live:
+        from app import adapters
+        note = (args.accept_live_note or "").strip()
+        if not note:
+            print("--accept-live needs --accept-live-note: name where, when and "
+                  "what was really run", file=sys.stderr)
+            return 2
+        names = [n.strip() for n in args.accept_live.split(",") if n.strip()]
+        try:
+            adapters.record_live_acceptance(names, note)
+        except ValueError as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 2
+        print(f"[+] live acceptance recorded for {', '.join(names)}")
+        print(adapters.live_claim())
+        return 0
     if args.doctor:
         from app import adapters
         verdicts = adapters.verify(adapters.CONTRACTS, force=True)

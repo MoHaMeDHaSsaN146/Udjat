@@ -88,14 +88,22 @@ def has_cache_signal(raw_json) -> bool:
     return False
 
 
-def _via_httpx(hosts: list[str], workdir: Path) -> list[Finding] | None:
+def _via_httpx(hosts: list[str], workdir: Path,
+               proxy: str | None = None) -> list[Finding] | None:
+    """Live-host probe through the metered gateway.
+
+    The argv is the shape the shell gate admits: `-http-proxy` at the
+    loopback gateway plus a request rate. Any other shape is refused by
+    construction (126 "no enforceable shared per-request transport") —
+    that refusal was correct, the command was not.
+    """
     infile = workdir / "live_hosts_input.txt"
     infile.write_text("\n".join(hosts) + "\n", encoding="utf-8")
-    res = _shell.run(
-        ["httpx", "-l", str(infile), "-silent", "-json",
-         "-status-code", "-title", "-tech-detect"],
-        timeout=600,
-    )
+    cmd = ["httpx", "-l", str(infile), "-silent", "-json",
+           "-status-code", "-title", "-td"]
+    if proxy:
+        cmd += ["-http-proxy", proxy, "-rl", "5"]
+    res = _shell.run(cmd, timeout=600)
     if res.missing_binary:
         log.warning("httpx not on PATH — %s", res.stderr)
         return None
@@ -207,7 +215,7 @@ def run(project: Project, workdir: Path) -> list[Finding]:
         hosts = [project.root_target]
     log.info("live_hosts: probing %d hostnames", len(hosts))
 
-    from app import scope
+    from app import adapters, scope
     from app.runtime import current
     ctx = current.get()
     lines = ctx["scope"] if ctx else scope.load_scope_lines(project.project_dir)
@@ -216,7 +224,28 @@ def run(project: Project, workdir: Path) -> list[Finding]:
     if sid is not None:
         for host in hosts:
             db.set_host_status(project.db_path, host, "unknown", sid)
-    findings = _via_httpx(hosts, workdir)
+    gateway = None
+    proxy = None
+    try:
+        if _shell.which("httpx") and adapters.live_verified("httpx"):
+            try:
+                from app.collectors import gateway as gateway_module
+                gateway = gateway_module.start(
+                    project.project_dir, workdir,
+                    context={"project": project.name,
+                             "scan_id": (ctx or {}).get("scan_id")})
+                proxy = gateway.proxy_url
+                log.info("live_hosts: metered gateway on %s", proxy)
+            except OSError as exc:
+                log.warning("live_hosts: metered gateway unavailable "
+                            "(%s); httpx stays blocked", exc)
+        findings = _via_httpx(hosts, workdir, proxy)
+    finally:
+        if gateway is not None:
+            try:
+                log.info("live_hosts: gateway stats %s", gateway.stats())
+            except OSError:
+                pass
     if findings is None:
         log.info("httpx missing — Python fallback probe")
         findings = _via_python(hosts)
