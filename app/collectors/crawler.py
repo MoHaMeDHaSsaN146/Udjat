@@ -71,6 +71,13 @@ def _external(engine, host, project, workdir, proxy=None):
     help_text = help_result.stdout + help_result.stderr
     if '-dr' not in help_text:
         log.warning('%s lacks a verified disable-redirect flag; using bounded fallback', engine)
+        # Say it where the operator can see it. Measured 2026-10-31: hakrawler
+        # contributed zero endpoints in two consecutive scans and the scan
+        # reported nothing at all — the reason was a log line on a host the
+        # operator was not reading. A tool that silently contributes nothing is
+        # indistinguishable from a tool that found nothing.
+        from app.runtime import mark_outcome
+        mark_outcome('partial', f'{engine}: help lacks -dr, engine skipped')
         return None
     # Seeds come from the scope rules, not from a hardcoded https guess: an
     # http-only target (every lab in this repo, and plenty of real hosts)
@@ -98,6 +105,8 @@ def _external(engine, host, project, workdir, proxy=None):
                             input_text='\n'.join(roots) + '\n', env=env)
     else:
         if '-cs' not in help_text:
+            from app.runtime import mark_outcome
+            mark_outcome('partial', f'{engine}: help lacks -cs, engine skipped')
             return None
         # -ndef drops katana's default extension filter: without it .map,
         # .lock, .txt and .json URLs are discovered but never reported, which
@@ -112,6 +121,10 @@ def _external(engine, host, project, workdir, proxy=None):
         result = _shell.run(cmd, timeout=300)
     if result.returncode != 0 or result.timed_out:
         log.warning('%s failed: %s', engine, result.stderr[:200])
+        from app.runtime import mark_outcome
+        reason = 'timed out' if result.timed_out else f'exited {result.returncode}'
+        mark_outcome('partial', f'{engine}: {reason} — '
+                                f'{(result.stderr or "").strip()[:120]}')
         return None
     return [pair for line in result.stdout.splitlines() if (pair := _pair(line.strip(), project))]
 

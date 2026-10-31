@@ -19,6 +19,8 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+from test_regressions import ProjectCase
+
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
@@ -373,3 +375,64 @@ class DetectionToolAdmissionTest(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class EngineSilenceTests(unittest.TestCase):
+    """An engine that contributes nothing must say why."""
+
+    def _run(self, results):
+        from app import runtime
+        from app.collectors import crawler
+        from app.collectors._shell import ShellResult
+        from pathlib import Path
+        token = runtime.outcome.set([])
+        try:
+            with patch.object(_shell, 'run', side_effect=results):
+                out = crawler._external('hakrawler', 'example.test',
+                                        type('P', (), {'project_dir': Path('.'),
+                                                       'name': 'x'})(),
+                                        Path('.'), proxy='http://127.0.0.1:9000')
+            return out, list(runtime.outcome.get())
+        finally:
+            runtime.outcome.reset(token)
+
+    def test_a_failed_engine_reports_its_exit_code(self):
+        from app.collectors._shell import ShellResult
+        out, reasons = self._run([
+            ShellResult(0, 'Usage: hakrawler -d -dr -t', ''),   # help probe
+            ShellResult(1, '', 'flag provided but not defined'),  # the crawl
+        ])
+        self.assertIsNone(out)
+        self.assertTrue(any('hakrawler' in r[1] and 'exited 1' in r[1]
+                            for r in reasons), reasons)
+
+    def test_a_help_page_without_the_redirect_flag_says_so(self):
+        from app.collectors._shell import ShellResult
+        out, reasons = self._run([ShellResult(0, 'Usage: hakrawler -d -t', '')])
+        self.assertIsNone(out)
+        self.assertTrue(any('lacks -dr' in r[1] for r in reasons), reasons)
+
+
+class ProjectLockWaitTests(ProjectCase):
+    """A scan that cannot get the lock must say so, not sit at 'starting'."""
+
+    def test_the_wait_is_bounded_and_explained(self):
+        import time
+        from app.runtime import ProjectLock
+        first = ProjectLock(self.root)
+        second = ProjectLock(self.root, wait_seconds=0.3)
+        with first:
+            started = time.monotonic()
+            with self.assertRaises(RuntimeError) as ctx:
+                with second:
+                    pass
+            elapsed = time.monotonic() - started
+        self.assertLess(elapsed, 5.0, 'the wait must be bounded')
+        self.assertIn('project is busy', str(ctx.exception))
+
+    def test_the_same_lock_stays_reentrant(self):
+        from app.runtime import ProjectLock
+        lock = ProjectLock(self.root, wait_seconds=0.3)
+        with lock:
+            with lock:
+                pass

@@ -924,6 +924,7 @@
 - `UDJAT_LLM_REVIEW_MODEL` → `app/llm_verdict.py`
 - `UDJAT_LLM_REVIEW_PROVIDER` → `app/llm_verdict.py`
 - `UDJAT_LLM_REVIEW_URL` → `app/llm_verdict.py`
+- `UDJAT_LOCK_WAIT` → `app/runtime.py`
 - `UDJAT_LOGIN_PASS` → `app/cli.py`
 - `UDJAT_LOGIN_URL` → `app/cli.py`
 - `UDJAT_LOGIN_USER` → `app/cli.py`
