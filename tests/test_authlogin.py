@@ -226,3 +226,22 @@ class CliLoginTests(ProjectCase):
         self.assertIsNone(name)
         self.assertIn("anonymous", err.getvalue())
         self.assertNotIn(PASSWORD, err.getvalue())
+
+    def test_a_successful_login_hands_the_scan_a_session_name(self):
+        # Stage 3 contract: the value _authenticate returns is exactly what the
+        # scan receives as `session=`, and by then the session must already be
+        # readable from the store.
+        from app.cli import _authenticate
+        import os
+        server, base, _ = _server(accept=True)
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        os.environ["UDJAT_TEST_PW"] = PASSWORD
+        self.addCleanup(os.environ.pop, "UDJAT_TEST_PW", None)
+        name = _authenticate(self.project, self._args(
+            login_url=base + "/login", login_user=USER,
+            login_pass_env="UDJAT_TEST_PW", login_session="authed"))
+        self.assertEqual(name, "authed")
+        stored = sessions.get_session(self.project, "authed")
+        self.assertEqual(stored.get("role"), "authenticated")
+        self.assertNotIn(PASSWORD, json.dumps(stored))
