@@ -406,6 +406,16 @@ class EngineSilenceTests(unittest.TestCase):
         self.assertTrue(any('hakrawler' in r[1] and 'exited 1' in r[1]
                             for r in reasons), reasons)
 
+    def test_output_we_cannot_use_is_reported_as_such(self):
+        # Not "returned nothing" — it printed lines and every one was rejected.
+        from app.collectors._shell import ShellResult
+        out, reasons = self._run([
+            ShellResult(0, 'Usage: hakrawler -d -dr -t', ''),
+            ShellResult(0, 'not-a-url\nrelative/path\n', ''),
+        ])
+        self.assertEqual(out, [])
+        self.assertTrue(any('none usable' in r[1] for r in reasons), reasons)
+
     def test_a_help_page_without_the_redirect_flag_says_so(self):
         from app.collectors._shell import ShellResult
         out, reasons = self._run([ShellResult(0, 'Usage: hakrawler -d -t', '')])

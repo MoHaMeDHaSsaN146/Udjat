@@ -126,7 +126,18 @@ def _external(engine, host, project, workdir, proxy=None):
         mark_outcome('partial', f'{engine}: {reason} — '
                                 f'{(result.stderr or "").strip()[:120]}')
         return None
-    return [pair for line in result.stdout.splitlines() if (pair := _pair(line.strip(), project))]
+    lines = [line.strip() for line in result.stdout.splitlines() if line.strip()]
+    pairs = [pair for line in lines if (pair := _pair(line, project))]
+    if lines and not pairs:
+        # The engine SUCCEEDED and printed something we could not use. Measured
+        # 2026-10-31: hakrawler exited 0 with no warning and contributed zero
+        # endpoints on two scans; "returned nothing" and "returned URLs we
+        # rejected" are different bugs and the scan must say which.
+        from app.runtime import mark_outcome
+        mark_outcome('partial',
+                     f'{engine}: {len(lines)} line(s) returned, none usable '
+                     f'(relative or out-of-scope) — first: {lines[0][:60]}')
+    return pairs
 
 def _fetch_text(url, auth=True):
     """Fetch one page. ``auth=False`` NEVER attaches cookies, even when the
