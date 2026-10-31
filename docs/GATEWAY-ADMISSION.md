@@ -91,13 +91,14 @@ return not (_bounded_profile(cmd, env) and adapters.live_verified(name))
 (`^http://(127.0.0.1|localhost|\[::1\]):\d+$`) بيثبت "بروكسي على الجهاز"،
 مش "بروكسين**ا**". أي listener محلي تاني كان هيعدّي البروفايل وهو بيتخطى
 الـscope والـbudget. دلوقتي الـcrawl بيسجّل `ctx['gateway_proxy']`، والبوابة
-بتقارن **بالمطابقة التامة**:
-```python
-if expected and not _points_at_gateway(cmd, env, profile, expected):
-    return True
-```
-لو مفيش gateway معلن (اختبار وحدة، أمر يدوي) بيرجع لفحص البروفايل — وهو
-السلوك القديم بالظبط، مش أوسع منه.
+بتقارن **بالمطابقة التامة**.
+
+**والتشديد اللي طلع من القياس نفسه:** أول نسخة من الإصلاح كانت بتقبل أي
+loopback **لو مفيش gateway معلن**. القياس أظهرها فورًا:
+`budget_blocked(katana -> http://127.0.0.1:1) = False` من غير أي إعلان.
+فبقى القبول مشروط بالإعلان: مفيش إعلان ⇒ مفيش قبول. والـcrawl ما بيبدأش
+الـgateway إلا جوه run context — وهو نفس الشرط اللازم عشان يعلنه — فالشرطين
+متلازمين بالتصميم مش بالاتفاق.
 
 **مفيش دليل مزوّر:** `live_verified('katana')` **فضلت فاضية**. التقرير
 هيوضّح "مفيش ملاحظة قبول حي" — وده صحيح، لأن مفيش حاجة اتسجلت.
@@ -122,26 +123,45 @@ if expected and not _points_at_gateway(cmd, env, profile, expected):
 
 ## 5. اللي متحقق واللي لأ
 
-**متحقق (تنفيذ فعلي):**
-- `GatewayTest`: 4 اختبارات OK — منها relay حقيقي لسيرفر محلي، مع **permit
-  واحد** بيتاخد ويتقفل، ورفض خارج الـscope **قبل** الاتصال.
-- `KatanaProfileTest`: 7 OK — قبول بالـtransport بدون ملاحظة، رفض بدون
-  `-proxy`، رفض على proxy مش loopback، رفض لما الـgateway المعلن يختلف.
-- `HakrawlerProfileTest`: 3 OK — قبول عبر env، رفض بدونه، رفض لو متغيّر
-  واحد مش loopback.
-- `DetectionToolAdmissionTest`: 3 OK — sqlmap لسه محتاج الملاحظة،
-  و`--dump-all` مرفوض حتى معاها.
-- `test_adapters + test_budget + test_collector_preflight + test_phase14`:
-  **192 OK**.
+**متحقق بتنفيذ فعلي (traffic حقيقي على loopback، 2026-10-31):**
 
-**غير متحقق:** تشغيل حقيقي على Kali. الأداة على `192.168.1.15:8000` رجّعت
-`Connection refused` وقت التنفيذ. الدليل المطلوب بعد ما ترجع:
-1. في اللوج: `crawler: metered gateway on http://127.0.0.1:<port>`.
-2. في اللوج بعد السكان: `crawler: gateway stats {... 'exchanges': >0 ...}`.
+```
+gateway: http://127.0.0.1:50218
+exchanges=3 bytes=57 refused_scope=0 refused_budget=0 limited=0 errors=0
+permits 3/3 | audit lines 3
+no declaration      -> blocked: True
+this gateway        -> blocked: False
+another loopback    -> blocked: True
+```
+
+يعني الأربعة معايير اتحققوا على مستوى الـtransport: الـgateway بدأ، نقل
+3 requests فعلية، حسبها، كتب 3 سطور audit كلها `ok`، وقبل أمر katana **من
+غير أي ملاحظة قبول** — ورفض أي gateway تاني.
+
+**اختبارات:**
+- `GatewayTest` 5 OK — منها اختبار جديد يقفل الدائرة end-to-end.
+- `KatanaProfileTest` 8 · `HakrawlerProfileTest` 3 · `DetectionToolAdmissionTest` 3.
+- `test_adapters + test_budget + test_collector_preflight + test_phase14 +
+  test_crawler_gateway`: **215 OK** (skipped=1).
+
+**غير متحقق — ولا يمكن حاليًا:** تشغيل على Kali.
+- `ping 192.168.1.15` → `Destination net unreachable` من `10.99.6.14`
+  (الشبكة الحالية مش على نفس الـLAN).
+- كل البورتات (22/80/443/8000/8080) → `ConnectionRefused`.
+- مفيش katana/hakrawler/httpx على جهاز Windows ده (`command -v` → NOT FOUND).
+
+فالدليل الحقيقي على الهدف لسه مطلوب لما Kali ترجع:
+1. `crawler: metered gateway on http://127.0.0.1:<port>` في اللوج.
+2. `crawler: gateway stats {... 'exchanges': >0 ...}` بعد السكان.
 3. مفيش `BUDGET BLOCKED` في أي event.
 4. `crawler-gateway.jsonl` فيه سطور فعلية.
+5. أرقام التغطية تتقاس من جديد (مش تتقارن بجولات الـfallback).
 
 **عيب قائم مش من التغيير:** `GateDiagnosticTest` فيه اختبارين بيفشلوا على
 هذا الجهاز (`platform.machine()` بينده `subprocess` وهو متحاكي). **اتأكدت
 إنهم بيفشلوا على الكود قبل تعديلي كمان** (13 اختبار، 2 errors) — عيب بيئة،
 مش انحدار.
+
+**ملاحظة على زمن الـsuite:** الجولة دي 215 اختبار في 647 ثانية، مقابل 192
+في 92 ثانية قبلها. مش مقيس سببه بدقة؛ الأرجح إن `test_adapters` بيعمل
+probe حقيقي لأدوات بtimEOUTs، ومفيش فشل. مسجّل كملاحظة، مش كاستنتاج.
