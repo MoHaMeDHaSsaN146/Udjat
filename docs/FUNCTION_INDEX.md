@@ -9692,6 +9692,8 @@
 | `TechRefusalTests.test_a_refusal_surfaces_instead_of_a_silent_zero(self)` | 289 | راجع التنفيذ والـcallers في الملف. |
 | `CaptureErrorSummaryTests.test_the_reason_is_aggregated_not_discarded(self)` | 305 | راجع التنفيذ والـcallers في الملف. |
 | `CaptureErrorSummaryTests.test_a_clean_run_has_no_error_section(self)` | 322 | راجع التنفيذ والـcallers في الملف. |
+| `CaptureExactlyOnceTests._endpoint(self)` | 339 | راجع التنفيذ والـcallers في الملف. |
+| `CaptureExactlyOnceTests.test_a_second_scan_does_not_re_reserve_it(self)` | 355 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_round3_batch.py
 

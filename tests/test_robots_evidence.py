@@ -325,3 +325,47 @@ class CaptureErrorSummaryTests(unittest.TestCase):
             {"host": "h", "path": "/a", "classification": "same",
              "anon": {"status": 200}, "auth": {"status": 200}}])
         self.assertNotIn("by_error", out)
+
+
+class CaptureExactlyOnceTests(ProjectCase):
+    """G-29: the capture is reserved once per ENDPOINT, not once per scan.
+
+    That is deliberate (one fetch, not one per rediscovery), and it has a cost
+    this test makes explicit: a later scan reuses the first scan's evidence and
+    the row keeps its original scan_id. Changing it is a schema decision, so
+    the behaviour is pinned here rather than changed quietly.
+    """
+
+    def _endpoint(self):
+        from app import db
+        scan_id = db.create_scan(self.project.db_path)
+        host_id = db.upsert_host(self.project.db_path, "example.test",
+                                 "example.test", scan_id, is_root=True)
+        db.add_endpoint(self.project.db_path, host_id, "/a", scan_id,
+                        source="crawler", url="http://example.test/a")
+        import sqlite3
+        conn = sqlite3.connect(self.project.db_path)
+        try:
+            endpoint_id = conn.execute(
+                "SELECT id FROM endpoints WHERE path='/a'").fetchone()[0]
+        finally:
+            conn.close()
+        return scan_id, endpoint_id
+
+    def test_a_second_scan_does_not_re_reserve_it(self):
+        from app import db
+        first_scan, endpoint_id = self._endpoint()
+        self.assertTrue(db.queue_endpoint_capture(
+            self.project.db_path, endpoint_id, first_scan,
+            "example.test", "/a", "http://example.test/a"))
+        db.finish_endpoint_capture(self.project.db_path, endpoint_id,
+                                   "captured", anon={"status": 200})
+        second_scan = db.create_scan(self.project.db_path)
+        self.assertFalse(db.queue_endpoint_capture(
+            self.project.db_path, endpoint_id, second_scan,
+            "example.test", "/a", "http://example.test/a"),
+            "a rediscovery must not cost a second fetch")
+        row = db.endpoint_captures(self.project.db_path, [endpoint_id])[endpoint_id]
+        self.assertEqual(row["status"], "captured")
+        self.assertEqual(row["scan_id"], first_scan,
+                         "the row still points at the scan that captured it")
