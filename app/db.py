@@ -3,10 +3,18 @@
 from __future__ import annotations
 
 import json
+import os
 import sqlite3
 import urllib.parse
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
+
+#: How long a stored endpoint capture stays authoritative (G-29). A capture
+#: older than this is re-taken on the next scan, so evidence does not outlive
+#: the page it describes. Override with UDJAT_CAPTURE_TTL_SECONDS
+#: (0 = always re-capture, which is the refresh-every-scan behaviour).
+CAPTURE_TTL_SECONDS = float(os.environ.get('UDJAT_CAPTURE_TTL_SECONDS',
+                                           7 * 24 * 3600))
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS project_meta (key TEXT PRIMARY KEY, value TEXT);
@@ -879,22 +887,53 @@ def get_endpoint(db_path: Path, endpoint_id: int) -> dict | None:
 
 
 def queue_endpoint_capture(db_path: Path, endpoint_id: int, scan_id: int | None,
-                           host: str, path: str, url: str) -> bool:
-    """Reserve the ONE capture for this endpoint; False when already reserved.
+                           host: str, path: str, url: str,
+                           ttl_seconds: float | None = None) -> bool:
+    """Reserve a capture for this endpoint; False when one is already current.
 
-    The PK on endpoint_id is the exactly-once guarantee: every discovery tool
-    calls this for every endpoint it registers, and only the first insert
-    wins. A rediscovery therefore costs one INSERT OR IGNORE, never a fetch.
+    The PK on endpoint_id keeps ONE row per endpoint, so a rediscovery never
+    costs a second fetch — but a row that never expires means a later scan
+    scores against the first scan's evidence, even after the site changed
+    (G-29). A capture older than the TTL is therefore re-reserved: status goes
+    back to 'pending', the row moves to the current scan, and the previous
+    observation is cleared, because a fresh status next to a stale observation
+    is worse than no observation.
+
+    A row already 'pending' is never re-reserved — it is in flight, and two
+    workers fetching the same endpoint is the one thing this table prevents.
     """
+    ttl = CAPTURE_TTL_SECONDS if ttl_seconds is None else float(ttl_seconds)
+    now = datetime.now(timezone.utc)
     conn = get_conn(db_path)
     try:
-        inserted = conn.execute(
-            "INSERT OR IGNORE INTO endpoint_captures(endpoint_id, scan_id, host, "
-            "path, url, status, captured_at) VALUES(?,?,?,?,?,'pending',?)",
-            (endpoint_id, scan_id, host, path, url,
-             datetime.now(timezone.utc).isoformat())).rowcount
+        row = conn.execute(
+            "SELECT status, captured_at FROM endpoint_captures WHERE endpoint_id=?",
+            (endpoint_id,)).fetchone()
+        if row is None:
+            conn.execute(
+                "INSERT INTO endpoint_captures(endpoint_id, scan_id, host, path, "
+                "url, status, captured_at) VALUES(?,?,?,?,?,'pending',?)",
+                (endpoint_id, scan_id, host, path, url, now.isoformat()))
+            conn.commit()
+            return True
+        if row["status"] == "pending":
+            return False
+        captured = str(row["captured_at"] or "")
+        cutoff = (now - timedelta(seconds=ttl)).isoformat()
+        # ISO-8601 UTC strings in one format compare lexicographically; an
+        # unparseable/empty stamp is treated as expired, which re-captures
+        # rather than trusting a value nobody can date.
+        if captured and captured > cutoff:
+            return False
+        updated = conn.execute(
+            "UPDATE endpoint_captures SET scan_id=?, host=?, path=?, url=?, "
+            "status='pending', classification=NULL, anon_json=NULL, "
+            "auth_json=NULL, error=NULL, captured_at=? "
+            "WHERE endpoint_id=? AND captured_at=?",
+            (scan_id, host, path, url, now.isoformat(),
+             endpoint_id, row["captured_at"])).rowcount
         conn.commit()
-        return bool(inserted)
+        return bool(updated)
     finally:
         conn.close()
 

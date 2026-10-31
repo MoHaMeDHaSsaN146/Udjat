@@ -911,6 +911,7 @@
 - `UDJAT_BRIDGE_QUOTE_PROBE` → `app/scan.py`
 - `UDJAT_BUDGET_DB` → `app/budget.py`
 - `UDJAT_CAPTURE_DRAIN_WAIT` → `app/endpoint_capture.py`
+- `UDJAT_CAPTURE_TTL_SECONDS` → `app/db.py`
 - `UDJAT_DEEP_ENUM` → `app/collectors/subdomain_enum.py`
 - `UDJAT_DISABLE_RECONCILE` → `app/web.py`
 - `UDJAT_DISABLE_SCHEDULER` → `app/web.py`

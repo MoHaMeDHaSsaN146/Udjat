@@ -31,7 +31,7 @@
 | G-26 | https ميّت على الهدف مالوش توأم http → كل الـcaptures `URLError` | تغطية/تشخيص كاذب | ✅ مغلق (`5d7c44e`) — `crawl_modes._https_fallback` بيعيد المحاولة **مرة واحدة** على `http` بعد فحص النطاق؛ الـhttps_only sessions لسه ممنوعة تتدرّج |
 | G-27 | رسالة فشل الـcapture بتسجّل اسم الاستثناء بس (`URLError`) | تشخيص | ✅ **مغلق** (`G-27`) — السبب بقى في `error_detail`، **وكان بيترمى**: مفيش حد بيقرأه. دلوقتي `summary()` بيجمّعه في `by_error` (مجمَّع بالسبب، مرتّب بالعدد) و`crawl-modes.json` بيحمل `errors` |
 | G-28 | `reconcile_interrupted_scans()` بيوسم سكان **حيّ** `failed` بعد restart | تشغيلي | ✅ **مغلق** (`0866e44`) — `scans.owner_pid` + heartbeat كل 20s + `RECONCILE_STALE_SECONDS=120`؛ الصف بيتقفل بس لو المالك ميّت/مجهول **و**آخر نبضة قديمة. **القياس:** reconcile أثناء سكان شغّال أغلق **0** والصف فضل `running`؛ صف بمالك ميّت أغلق **1** → `failed`. 10 اختبارات |
-| G-29 | `endpoint_captures` بيتحفظ **مرة واحدة** لكل endpoint (`INSERT OR IGNORE` + PK على endpoint_id) | سلامة دليل | **موثَّق — محتاج قرارك** (§G-29 تحت): السلوك مقصود، لكن نتيجته إن دليل السكان التاني هو دليل الأول |
+| G-29 | `endpoint_captures` بيتحفظ **مرة واحدة** لكل endpoint (`INSERT OR IGNORE` + PK على endpoint_id) | سلامة دليل | ✅ **مغلق — TTL** (قرار المشغّل): صف أقدم من `CAPTURE_TTL_SECONDS` (7 أيام، `UDJAT_CAPTURE_TTL_SECONDS`) بيتاخد تاني — `status='pending'`، والصف بينتقل للسكان الحالي، والـobservation القديم بيتشال. صف `pending` ما بيتبعتش لعامل تاني أبدًا |
 | G-30 | الـmigrations المتدرّجة بتشترك في cache واحد بمفتاح = مسار الـDB، فأول واحدة بتشغّل التانية بتقفلها | تشغيلي/bloker | ✅ **مغلق** (`9bd7fa2`) — كل migration بقى ليه tag (`checkpoints:`/`scanowner:`). **الأثر المقيس:** أي POST سكان على مشروع قديم كان بيرجع **500** (`table scans has no column named owner_pid`) بعد إضافة G-28؛ بقى **302** والسكان 7 اشتغل. اختبار بيبني DB قديم ويشغّل `init_project_db` ثم `create_scan` |
 | G-31 | httpx/hakrawler كانوا مستحيل يعدّوا البوابة (argv ناقص `-http-proxy`/`-rl`، وhakrawler env) | تغطية | ✅ **مغلق للـcrawlers** (`d66edf5` + `1cb110b` + `23b9818`) — البروفايلات + قراءة الـenv من `d66edf5`؛ والقبول بالـtransport للـcrawlers بس (`transport_only`) من `1cb110b`/`23b9818`، بعد ما اتقاس إن الـدائرة كانت مغلقة: البوابة ما بتبدأش غير بملاحظة، والملاحظة مش بتتكسب غير بالبوابة. **httpx لسه محتاج ملاحظة** — بند G-39 |
 | G-33 | مخزن الـsnapshot داخل الريبو ومشترك بين Kali والويندوز | سلامة أدلة | ✅ **مغلق** (`f9227e6`) — ملف لكل منصة `data/adapter_snapshots.<platform>.json`، والترحيل بينقل snapshots المنصة نفسها فقط وبيسيب الملف المشترك زي ما هو. أثره: `pending_review` الدايم على katana (`approved` لينكس + `observed` ويندوز) انتهى |
@@ -206,8 +206,11 @@ finding بدل مرة لكل host.
 | **ب** | PK = (endpoint_id, scan_id) — صف لكل سكان | migration + تحديث كل القارئين + نمو تخزين | تاريخ كامل للدليل |
 | **ج** | TTL (مثلاً 7 أيام) — إعادة fetch لو الصف أقدم | طلب لكل endpoint كل أسبوع | طازجية معقولة بتكلفة محدودة |
 
-**توصيتي: (ج).** أقل تكلفة بتشيل التقادم، وبتفضل تحفظ الخاصية الأصلية
-(مش بنضرب الهدف كل سكان). **(ب) هو الموديل الصح** لو الدليل التاريخي مهم
-للـaudit — بس ده migration بيلمس كل القارئين.
+**القرار: (ج) — منفّذ.** `CAPTURE_TTL_SECONDS` (افتراضي 7 أيام،
+`UDJAT_CAPTURE_TTL_SECONDS` للتحكم). الصف بيحتفظ بهويته (PK على
+`endpoint_id`) لكن بيتاخد تاني لما يعدّي الـTTL: `status='pending'`،
+`scan_id` بيتحدّث، والـobservation القديم (`anon_json`/`auth_json`/
+`classification`) بيتشال — لأن حالة جديدة جنب دليل قديم أسوأ من مفيش دليل.
+صف `pending` **ما بيتبعتش لعامل تاني** أبدًا (اختبار).
 
-**مش منفّذ:** قرار سكيما. محتاج موافقتك قبل التنفيذ.
+`ttl_seconds=0` بيعيد السلوك القديم (تحديث كل سكان) لو احتجناه.

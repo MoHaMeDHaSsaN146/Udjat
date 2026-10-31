@@ -369,3 +369,82 @@ class CaptureExactlyOnceTests(ProjectCase):
         self.assertEqual(row["status"], "captured")
         self.assertEqual(row["scan_id"], first_scan,
                          "the row still points at the scan that captured it")
+
+
+class CaptureTtlTests(ProjectCase):
+    """G-29, decided: a capture older than the TTL is taken again.
+
+    The row keeps its identity (PK on endpoint_id) but moves to the current
+    scan with status pending and the previous observation cleared — a fresh
+    status next to a stale observation is worse than no observation.
+    """
+
+    def _age_capture(self, endpoint_id: int, seconds_ago: float) -> None:
+        from datetime import datetime, timedelta, timezone
+        import sqlite3
+        stamp = (datetime.now(timezone.utc)
+                 - timedelta(seconds=seconds_ago)).isoformat()
+        conn = sqlite3.connect(self.project.db_path)
+        try:
+            conn.execute("UPDATE endpoint_captures SET captured_at=? "
+                         "WHERE endpoint_id=?", (stamp, endpoint_id))
+            conn.commit()
+        finally:
+            conn.close()
+
+    def _capture(self, scan_id):
+        from app import db
+        host_id = db.upsert_host(self.project.db_path, "example.test",
+                                 "example.test", scan_id, is_root=True)
+        db.add_endpoint(self.project.db_path, host_id, "/a", scan_id,
+                        source="crawler", url="http://example.test/a")
+        import sqlite3
+        conn = sqlite3.connect(self.project.db_path)
+        try:
+            return conn.execute("SELECT id FROM endpoints WHERE path='/a'").fetchone()[0]
+        finally:
+            conn.close()
+
+    def test_an_expired_capture_is_taken_again(self):
+        from app import db
+        first = db.create_scan(self.project.db_path)
+        endpoint_id = self._capture(first)
+        db.queue_endpoint_capture(self.project.db_path, endpoint_id, first,
+                                  "example.test", "/a", "http://example.test/a")
+        db.finish_endpoint_capture(self.project.db_path, endpoint_id,
+                                   "captured", classification="same",
+                                   anon={"status": 200}, auth={"status": 200})
+        self._age_capture(endpoint_id, 8 * 24 * 3600)      # past the 7-day TTL
+        second = db.create_scan(self.project.db_path)
+        self.assertTrue(db.queue_endpoint_capture(
+            self.project.db_path, endpoint_id, second,
+            "example.test", "/a", "http://example.test/a"))
+        row = db.endpoint_captures(self.project.db_path, [endpoint_id])[endpoint_id]
+        self.assertEqual(row["status"], "pending")
+        self.assertEqual(row["scan_id"], second)
+        self.assertIsNone(row["anon_json"], "a stale observation must not survive")
+        self.assertIsNone(row["classification"])
+
+    def test_a_pending_capture_is_never_re_reserved(self):
+        from app import db
+        first = db.create_scan(self.project.db_path)
+        endpoint_id = self._capture(first)
+        self.assertTrue(db.queue_endpoint_capture(
+            self.project.db_path, endpoint_id, first,
+            "example.test", "/a", "http://example.test/a"))
+        self._age_capture(endpoint_id, 30 * 24 * 3600)
+        self.assertFalse(db.queue_endpoint_capture(
+            self.project.db_path, endpoint_id, first,
+            "example.test", "/a", "http://example.test/a", ttl_seconds=0),
+            "an in-flight capture must not be handed to a second worker")
+
+    def test_a_zero_ttl_refreshes_a_finished_capture(self):
+        from app import db
+        first = db.create_scan(self.project.db_path)
+        endpoint_id = self._capture(first)
+        db.queue_endpoint_capture(self.project.db_path, endpoint_id, first,
+                                  "example.test", "/a", "http://example.test/a")
+        db.finish_endpoint_capture(self.project.db_path, endpoint_id, "captured")
+        self.assertTrue(db.queue_endpoint_capture(
+            self.project.db_path, endpoint_id, first,
+            "example.test", "/a", "http://example.test/a", ttl_seconds=0))
