@@ -2525,10 +2525,10 @@
 |---|---:|---|
 | `_pair(url, project)` | 35 | راجع التنفيذ والـcallers في الملف. |
 | `_external(engine, host, project, workdir, proxy=None)` | 48 | Require installed-tool scope/redirect flags; never silently use unsafe defaults. |
-| `_fetch_text(url, auth=True)` | 142 | Fetch one page. ``auth=False`` NEVER attaches cookies, even when the |
-| `_python(host, project, auth=True)` | 170 | Breadth-first crawl including sitemap locs; depth 2, pages 40, 5 req/s. |
-| `merge_results(results)` | 231 | Map (host,URL) to all discovery sources; retain legacy path-only input, before persistence or UI events. |
-| `run(project: Project, workdir: Path, on_item=None)` | 240 | راجع التنفيذ والـcallers في الملف. |
+| `_fetch_text(url, auth=True)` | 154 | Fetch one page. ``auth=False`` NEVER attaches cookies, even when the |
+| `_python(host, project, auth=True)` | 182 | Breadth-first crawl including sitemap locs; depth 2, pages 40, 5 req/s. |
+| `merge_results(results)` | 243 | Map (host,URL) to all discovery sources; retain legacy path-only input, before persistence or UI events. |
+| `run(project: Project, workdir: Path, on_item=None)` | 252 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/collectors/dns_enum.py
 
@@ -5185,9 +5185,11 @@
 | `EngineSilenceTests._run(self, results)` | 390 | راجع التنفيذ والـcallers في الملف. |
 | `EngineSilenceTests.test_a_failed_engine_reports_its_exit_code(self)` | 406 | راجع التنفيذ والـcallers في الملف. |
 | `EngineSilenceTests.test_output_we_cannot_use_is_reported_as_such(self)` | 416 | راجع التنفيذ والـcallers في الملف. |
-| `EngineSilenceTests.test_a_help_page_without_the_redirect_flag_says_so(self)` | 426 | راجع التنفيذ والـcallers في الملف. |
-| `ProjectLockWaitTests.test_the_wait_is_bounded_and_explained(self)` | 436 | راجع التنفيذ والـcallers في الملف. |
-| `ProjectLockWaitTests.test_the_same_lock_stays_reentrant(self)` | 450 | راجع التنفيذ والـcallers في الملف. |
+| `EngineSilenceTests.test_empty_stdout_with_stderr_names_the_message(self)` | 426 | راجع التنفيذ والـcallers في الملف. |
+| `EngineSilenceTests.test_total_silence_is_reported_as_such(self)` | 435 | راجع التنفيذ والـcallers في الملف. |
+| `EngineSilenceTests.test_a_help_page_without_the_redirect_flag_says_so(self)` | 445 | راجع التنفيذ والـcallers في الملف. |
+| `ProjectLockWaitTests.test_the_wait_is_bounded_and_explained(self)` | 455 | راجع التنفيذ والـcallers في الملف. |
+| `ProjectLockWaitTests.test_the_same_lock_stays_reentrant(self)` | 469 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_csrf_token_suppression.py
 

@@ -128,15 +128,27 @@ def _external(engine, host, project, workdir, proxy=None):
         return None
     lines = [line.strip() for line in result.stdout.splitlines() if line.strip()]
     pairs = [pair for line in lines if (pair := _pair(line, project))]
-    if lines and not pairs:
-        # The engine SUCCEEDED and printed something we could not use. Measured
-        # 2026-10-31: hakrawler exited 0 with no warning and contributed zero
-        # endpoints on two scans; "returned nothing" and "returned URLs we
-        # rejected" are different bugs and the scan must say which.
+    if not pairs:
         from app.runtime import mark_outcome
-        mark_outcome('partial',
-                     f'{engine}: {len(lines)} line(s) returned, none usable '
-                     f'(relative or out-of-scope) — first: {lines[0][:60]}')
+        if lines:
+            # The engine SUCCEEDED and printed something we could not use.
+            # Measured 2026-10-31: hakrawler exited 0 with no warning and
+            # contributed zero endpoints on two scans; "returned nothing" and
+            # "returned URLs we rejected" are different bugs and the scan must
+            # say which.
+            mark_outcome('partial',
+                         f'{engine}: {len(lines)} line(s) returned, none usable '
+                         f'(relative or out-of-scope) — first: {lines[0][:60]}')
+        elif (result.stderr or '').strip():
+            # Empty stdout WITH a message: the engine tried and failed quietly.
+            mark_outcome('partial', f'{engine}: no output — '
+                                    f'{(result.stderr or "").strip()[:150]}')
+        else:
+            # Exit 0, nothing on either stream. Either it never ran the crawl
+            # or it considered there was nothing to report; both look identical
+            # from here, and silence is not an answer.
+            mark_outcome('partial', f'{engine}: exit 0 with empty stdout and '
+                                    f'stderr — it produced nothing at all')
     return pairs
 
 def _fetch_text(url, auth=True):

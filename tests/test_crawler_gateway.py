@@ -423,6 +423,25 @@ class EngineSilenceTests(unittest.TestCase):
         self.assertEqual(out, [])
         self.assertTrue(any('none usable' in r[1] for r in reasons), reasons)
 
+    def test_empty_stdout_with_stderr_names_the_message(self):
+        from app.collectors._shell import ShellResult
+        out, reasons = self._run([
+            ShellResult(0, 'Usage: hakrawler -d -dr -t', ''),
+            ShellResult(0, '', 'proxyconnect tcp: dial tcp 127.0.0.1:9: refused'),
+        ])
+        self.assertEqual(out, [])
+        self.assertTrue(any('proxyconnect' in r[1] for r in reasons), reasons)
+
+    def test_total_silence_is_reported_as_such(self):
+        from app.collectors._shell import ShellResult
+        out, reasons = self._run([
+            ShellResult(0, 'Usage: hakrawler -d -dr -t', ''),
+            ShellResult(0, '', ''),
+        ])
+        self.assertEqual(out, [])
+        self.assertTrue(any('produced nothing at all' in r[1] for r in reasons),
+                        reasons)
+
     def test_a_help_page_without_the_redirect_flag_says_so(self):
         from app.collectors._shell import ShellResult
         out, reasons = self._run([ShellResult(0, 'Usage: hakrawler -d -t', '')])
