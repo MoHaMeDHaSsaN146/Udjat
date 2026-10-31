@@ -13,12 +13,27 @@ _locks = {}
 _guard = threading.Lock()
 
 class ProjectLock:
-    """Reentrant thread + OS file lock, shared by web, scheduler and CLI processes."""
-    def __init__(self, directory):
+    """Reentrant thread + OS file lock, shared by web, scheduler and CLI processes.
+
+    The wait is BOUNDED. It used to loop forever with no message, so a scan
+    whose predecessor never released the lock sat at "0% complete · starting"
+    for 81 minutes with nothing in the UI to explain it (measured 2026-10-31 on
+    vw-aspnet-g14g18 scan 8). A caller that cannot get the lock now learns why
+    instead of looking like a hung scan.
+    """
+
+    #: How long a caller waits for another run of the same project. A scan that
+    #: legitimately runs long still holds the lock; the next one gives up after
+    #: this and says so.
+    WAIT_SECONDS = float(os.environ.get('UDJAT_LOCK_WAIT', '1800'))
+
+    def __init__(self, directory, wait_seconds=None):
         self.directory = directory
         self.thread = threading.RLock()
         self.depth = 0
         self.file = None
+        self.wait_seconds = (self.WAIT_SECONDS if wait_seconds is None
+                             else float(wait_seconds))
 
     def __enter__(self):
         self.thread.acquire()
@@ -29,6 +44,7 @@ class ProjectLock:
                 if self.file.tell() == 0:
                     self.file.write(b'0')
                     self.file.flush()
+                deadline = time.monotonic() + self.wait_seconds
                 while True:
                     self.file.seek(0)
                     try:
@@ -42,6 +58,12 @@ class ProjectLock:
                     except OSError as exc:
                         if exc.errno not in (errno.EACCES, errno.EAGAIN, errno.EDEADLK):
                             raise
+                        if time.monotonic() >= deadline:
+                            raise RuntimeError(
+                                f'project is busy: another run still holds '
+                                f'{self.directory / ".run.lock"} after '
+                                f'{self.wait_seconds:.0f}s. Wait for it to finish '
+                                f'or stop it — this run did not start.') from exc
                         time.sleep(.1)
             self.depth += 1
             return self
