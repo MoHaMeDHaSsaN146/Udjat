@@ -140,3 +140,39 @@ class OwnershipRecordTests(ProjectCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class LegacySchemaMigrationTests(ProjectCase):
+    def test_owner_columns_survive_the_shared_once_per_process_cache(self):
+        """A pre-ownership DB must still be migrated after init_project_db.
+
+        Measured 2026-10-31: `ensure_scan_checkpoints_started` ran first during
+        project init and wrote the bare database path into the shared
+        one-shot cache, so `ensure_scan_owner_columns` returned early forever
+        and every scan POST on such a project answered 500.
+        """
+        path = self.root / 'projects' / 'legacy' / 'project.db'
+        path.parent.mkdir(parents=True)
+        conn = db.get_conn(path)
+        try:
+            conn.executescript(
+                'CREATE TABLE scans (id INTEGER PRIMARY KEY, started_at TEXT NOT NULL,'
+                ' finished_at TEXT, status TEXT NOT NULL);'
+                'CREATE TABLE scan_checkpoints (scan_id INTEGER NOT NULL,'
+                ' collector_name TEXT NOT NULL);')
+            conn.commit()
+        finally:
+            conn.close()
+
+        db.init_project_db(path)          # marks the path in the shared cache
+        scan_id = db.create_scan(path)    # must still find room for ownership
+
+        conn = db.get_conn(path)
+        try:
+            columns = {row[1] for row in conn.execute('PRAGMA table_info(scans)')}
+        finally:
+            conn.close()
+        self.assertIn('owner_pid', columns)
+        self.assertIn('heartbeat_at', columns)
+        db.set_scan_owner(path, scan_id, os.getpid())
+        self.assertEqual(db.scan_liveness(path, scan_id)['owner_pid'], os.getpid())

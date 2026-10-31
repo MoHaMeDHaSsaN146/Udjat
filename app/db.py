@@ -240,7 +240,12 @@ _ENSURED: set[str] = set()
 def ensure_scan_checkpoints_started(db_path: Path) -> None:
     """Guarded ALTER for pre-Phase-10 project DBs (same pattern as the
     schema-ensure in get_project_or_404). Once per process per path."""
-    key = str(db_path)
+    # Tagged key: this cache is shared with the other guarded ALTERs, and a
+    # bare path made the first of them mark the database as "already
+    # altered" for all the rest (measured 2026-10-31: every scan POST on a
+    # pre-ownership project DB returned 500 because this function ran
+    # first and the scan-owner ALTER was skipped).
+    key = "checkpoints:" + str(db_path)
     if key in _ALTERED:
         return
     conn = get_conn(db_path)
@@ -299,7 +304,7 @@ def ensure_scan_owner_columns(db_path: Path) -> None:
     Same one-shot pattern as `ensure_scan_checkpoints_started`: an old row has
     no owner, which the reconcile path treats as "unknown", never as alive.
     """
-    key = str(db_path)
+    key = "scanowner:" + str(db_path)
     if key in _ALTERED:
         return
     conn = get_conn(db_path)
