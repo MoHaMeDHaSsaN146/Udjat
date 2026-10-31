@@ -304,6 +304,17 @@ def run(project: Project, workdir: Path, on_item=None) -> list[Finding]:
                 for future in concurrent.futures.as_completed(jobs):
                     engine = jobs[future]
                     pairs = future.result()
+                    if on_item is not None:
+                        # Per-engine outcome on the live stream. The outcome
+                        # channel (mark_outcome) is the normal path, but a
+                        # crawler that returns nothing has to be visible on the
+                        # scan itself: measured 2026-10-31, hakrawler reported
+                        # zero endpoints in three scans and the operator had no
+                        # way to tell "did not run" from "found nothing".
+                        on_item({'type': 'engine', 'engine': engine,
+                                 'endpoints': len(pairs) if pairs else 0,
+                                 'outcome': ('skipped' if pairs is None else
+                                             'empty' if not pairs else 'ok')})
                     if pairs is not None:
                         results.append((engine, pairs))
                 # Dual-mode rule: both views are always attempted, and the two
