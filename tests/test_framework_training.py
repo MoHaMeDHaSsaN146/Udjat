@@ -517,7 +517,19 @@ class TestStep6Batch(ProjectCase):
                          ["alpha-widget.yaml"])
         manifest = self._manifest()
         self.assertEqual(manifest["written"], ["alpha-widget"])
-        if not bad.exists() and not manifest["refused_items"]:
+        def _fixture_intact(path):
+            # The AV may strip the payload without deleting the file: it then
+            # still exists, reads as something harmless, and the batch has
+            # nothing to refuse. Measured 2026-11-01 — the old check only
+            # looked at existence, so this exact case failed the suite instead
+            # of skipping it.
+            try:
+                return 'bash -i' in path.read_text(encoding='utf-8',
+                                                   errors='replace')
+            except OSError:
+                return False
+
+        if not _fixture_intact(bad) and not manifest["refused_items"]:
             # The fixture is a real reverse-shell string, so an on-access
             # antivirus scan quarantines it the moment batch.main opens it:
             # the batch then sees one file instead of two and has nothing to
