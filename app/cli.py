@@ -36,6 +36,9 @@ def build_parser() -> argparse.ArgumentParser:
                         "run: where, when, what was verified)")
     p.add_argument("--accept-live-note", default=None, metavar="EVIDENCE",
                    help="evidence note for --accept-live; mandatory")
+    p.add_argument("--revoke-live", default=None, metavar="TOOL[,TOOL]",
+                   help="withdraw recorded live acceptance for these tools; the "
+                        "gateway closes again immediately")
     p.add_argument("--resume", type=int, default=None, metavar="SCAN_ID",
                    help="resume an interrupted scan: skip collectors already "
                         "marked done for SCAN_ID (needs --project). Re-runs the "
@@ -229,6 +232,25 @@ def main(argv: list[str] | None = None) -> int:
     from app.scan import PERF_PROFILES
 
     workers = PERF_PROFILES[args.perf_profile]
+    if args.revoke_live:
+        from app import adapters
+        if args.accept_live:
+            print("--revoke-live and --accept-live are opposites; pass one of them",
+                  file=sys.stderr)
+            return 2
+        names = [n.strip() for n in args.revoke_live.split(",") if n.strip()]
+        if not names:
+            print("--revoke-live needs at least one tool name", file=sys.stderr)
+            return 2
+        try:
+            revoked = adapters.revoke_live_acceptance(names)
+        except ValueError as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 2
+        print(f"[+] live acceptance revoked for {', '.join(names)}")
+        print(f"    cleared in the snapshot: {', '.join(revoked) or '(none)'}")
+        print(adapters.live_claim())
+        return 0
     if args.accept_live:
         from app import adapters
         note = (args.accept_live_note or "").strip()

@@ -573,3 +573,52 @@ class LiveExternalProbeTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+
+class LiveAcceptanceGuardTests(ProjectCase):
+    """A note is the only thing that admits a tool, so it must be evidence."""
+
+    def setUp(self):
+        super().setUp()
+        snap = patch.object(adapters, 'snapshot_path',
+                            return_value=self.root / 'adapter_snapshots.json')
+        snap.start()
+        self.addCleanup(snap.stop)
+
+    def test_usage_template_is_refused(self):
+        with self.assertRaises(ValueError) as ctx:
+            adapters.record_live_acceptance(
+                ['httpx', 'hakrawler', 'katana'],
+                'ran on <host> <date>: N exchanges metered, M endpoints')
+        self.assertIn('template', str(ctx.exception))
+
+    def test_placeholder_counter_is_refused(self):
+        with self.assertRaises(ValueError):
+            adapters.record_live_acceptance(
+                ['katana'], 'kali 2026-11-01: N exchanges metered, 12 endpoints')
+
+    def test_todo_marker_is_refused(self):
+        with self.assertRaises(ValueError):
+            adapters.record_live_acceptance(['katana'], 'TODO: fill in the numbers')
+
+    def test_real_note_is_recorded_and_admits_the_tool(self):
+        adapters.record_live_acceptance(
+            ['katana'],
+            'kali 2026-11-01: 42 exchanges metered through the gateway, 9 endpoints crawled')
+        self.assertTrue(adapters.live_verified('katana'))
+
+    def test_revoke_closes_the_gate_again(self):
+        adapters.record_live_acceptance(
+            ['katana'], 'kali 2026-11-01: 42 exchanges metered, 9 endpoints crawled')
+        self.assertEqual(adapters.revoke_live_acceptance(['katana']), ['katana'])
+        self.assertFalse(adapters.live_verified('katana'))
+
+    def test_revoke_unknown_tool_is_an_error(self):
+        with self.assertRaises(ValueError):
+            adapters.revoke_live_acceptance(['not-a-tool'])
+
+    def test_revoke_resolves_a_binary_stem(self):
+        adapters.record_live_acceptance(['smuggler.py'], 'kali 2026-11-01: 4 exchanges metered')
+        self.assertEqual(adapters.revoke_live_acceptance(['smuggler']), ['smuggler.py'])
+        self.assertFalse(adapters.live_verified('smuggler.py'))

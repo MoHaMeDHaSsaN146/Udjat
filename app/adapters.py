@@ -474,12 +474,51 @@ def approve(name: str) -> dict:
     return observed
 
 
+_TEMPLATE_MARKERS = re.compile(r'<[^<>\n]{1,40}>')
+_TEMPLATE_COUNTS = re.compile(r'(?i)\b[NM]\s+(exchanges|endpoints|requests|hosts)\b')
+
+
+def _template_reason(evidence: str) -> str:
+    """Why this note is a fill-in template rather than evidence, else ''.
+
+    Measured 2026-10-31: ``--accept-live`` was handed the usage text itself —
+    ``ran on <host> <date>: N exchanges metered, M endpoints`` — and recorded it
+    verbatim, which would have admitted three adapters to the metered gateway
+    on a claim no run ever produced. The note is the only thing that admits a
+    tool, so a template has to be refused rather than stored.
+    """
+    if _TEMPLATE_MARKERS.search(evidence):
+        return 'it still contains an angle-bracket placeholder'
+    if _TEMPLATE_COUNTS.search(evidence):
+        return 'it uses an N/M counter instead of measured numbers'
+    if re.search(r'(?i)\b(TBD|TODO|FIXME)\b', evidence):
+        return 'it still contains a TBD/TODO marker'
+    return ''
+
+
+def _contract_name(name: str) -> str | None:
+    """Resolve a contract name or any registered binary stem to its contract."""
+    stem = Path(name).stem.lower()
+    for cname, contract in CONTRACTS.items():
+        if stem == cname.lower():
+            return cname
+        if stem in {Path(b).stem.lower() for b in (contract.name, *contract.bins)}:
+            return cname
+    return None
+
+
 def record_live_acceptance(names, evidence: str) -> None:
     """Record REAL live verification. Deliberately explicit: nothing sets this
     automatically, so no report can claim live coverage without evidence."""
     evidence = (evidence or '').strip()
     if not evidence:
         raise ValueError('live acceptance needs an evidence note (where/when/what was run)')
+    reason = _template_reason(evidence)
+    if reason:
+        raise ValueError(
+            'live acceptance note is a template, not evidence: ' + reason +
+            '. Write where it ran, on which host, how many exchanges were metered '
+            'and how many endpoints came back — real values only.')
     with _LOCK:
         data = _load()
         for name in names:
@@ -497,14 +536,37 @@ def live_verified(name: str) -> bool:
     'smuggler' binary maps to the 'smuggler.py' contract), so the _shell
     budget gate can ask with the plain executable stem.
     """
-    stem = Path(name).stem.lower()
+    cname = _contract_name(name)
+    if cname is None:
+        return False
     with _LOCK:
         data = _load()
-    for cname, contract in CONTRACTS.items():
-        names = {Path(b).stem.lower() for b in (contract.name, *contract.bins)}
-        if stem in names:
-            return bool((data['tools'].get(cname) or {}).get('live_verified'))
-    return False
+    return bool((data['tools'].get(cname) or {}).get('live_verified'))
+
+
+def revoke_live_acceptance(names) -> list[str]:
+    """Withdraw recorded live acceptance; the gateway closes again at once.
+
+    Needed because one wrong note admits a tool on every later run, and
+    withdrawing it must not mean hand-editing the snapshot file (measured
+    2026-10-31: a usage template was recorded for three tools and had to be
+    removed by hand).
+    """
+    revoked: list[str] = []
+    with _LOCK:
+        data = _load()
+        for name in names:
+            cname = _contract_name(name)
+            if cname is None:
+                raise ValueError(f'no adapter contract registered for {name!r}')
+            entry = data['tools'].get(cname)
+            if entry is None:
+                continue
+            entry['live_verified'] = ''
+            revoked.append(cname)
+        _save(data)
+    log.info('adapter live acceptance revoked for %s', ', '.join(revoked) or '(none)')
+    return revoked
 
 
 def report() -> list[dict]:
