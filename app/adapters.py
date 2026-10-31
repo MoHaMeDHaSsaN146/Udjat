@@ -190,9 +190,69 @@ _cache: dict[str, dict] = {}
 _disabled: set[str] = set()
 
 
-def snapshot_path() -> Path:
+def _legacy_snapshot_path() -> Path:
+    """The pre-2026-11 shared store (kept read-only as the migration source)."""
     from app.config import DATA_DIR
     return DATA_DIR / 'adapter_snapshots.json'
+
+
+def snapshot_path() -> Path:
+    """Per-host snapshot file.
+
+    Measured 2026-10-31: the store lived inside the repo, which the Kali box
+    mounts over the VM, so each host overwrote the other's approved snapshot.
+    Katana's approved entry was the linux binary while ``observed`` was the
+    win32 one, ``pending_review`` never cleared, and every run reported drift
+    it could not fix. One file per platform ends that: neither host can now
+    claim, or erase, the other's verified toolchain.
+    """
+    from app.config import DATA_DIR
+    return DATA_DIR / f'adapter_snapshots.{_platform()}.json'
+
+
+def _note_matches_this_host(note: str) -> bool:
+    """False when the note names another platform in its own text."""
+    low = (note or '').lower()
+    if _platform().lower().startswith('win'):
+        return not any(token in low for token in ('linux', 'darwin'))
+    return not any(token in low for token in ('win32', 'windows'))
+
+
+def _migrate_legacy_snapshot(path: Path) -> dict | None:
+    """Carry this host's own entries out of the shared file, once.
+
+    Only same-platform snapshots move: an entry approved for another host is
+    what caused the endless drift, and its binary is not necessarily here.
+    The legacy file is never modified, so nothing is lost.
+    """
+    legacy = _legacy_snapshot_path()
+    if path == legacy or path.exists() or not legacy.exists():
+        return None
+    if legacy.parent != path.parent:
+        return None          # alternate/test stores never read the real one
+    try:
+        data = json.loads(legacy.read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        return None
+    if not isinstance(data, dict) or not isinstance(data.get('tools'), dict):
+        return None
+    here = _platform()
+    tools: dict[str, dict] = {}
+    for name, entry in data['tools'].items():
+        if not isinstance(entry, dict):
+            continue
+        approved = entry.get('approved') if isinstance(entry.get('approved'), dict) else None
+        observed = entry.get('observed') if isinstance(entry.get('observed'), dict) else None
+        approved = approved if (approved or {}).get('platform') == here else None
+        observed = observed if (observed or {}).get('platform') == here else None
+        note = entry.get('live_verified') or ''
+        keep_note = bool(note) and _note_matches_this_host(note)
+        if not (approved or observed or keep_note):
+            continue
+        tools[name] = {'approved': approved, 'observed': observed,
+                       'pending_review': bool(entry.get('pending_review')) and bool(observed),
+                       'live_verified': note if keep_note else ''}
+    return {'version': 1, 'platform': here, 'migrated_from': legacy.name, 'tools': tools}
 
 
 def _empty_entry() -> dict:
@@ -202,6 +262,13 @@ def _empty_entry() -> dict:
 
 def _load() -> dict:
     path = snapshot_path()
+    migrated = _migrate_legacy_snapshot(path)
+    if migrated is not None:
+        try:
+            _save(migrated)
+        except OSError as exc:
+            log.error('could not write the per-host adapter snapshot (%s)', exc)
+        return migrated
     try:
         data = json.loads(path.read_text(encoding='utf-8'))
         if not isinstance(data, dict) or not isinstance(data.get('tools'), dict):

@@ -622,3 +622,78 @@ class LiveAcceptanceGuardTests(ProjectCase):
         adapters.record_live_acceptance(['smuggler.py'], 'kali 2026-11-01: 4 exchanges metered')
         self.assertEqual(adapters.revoke_live_acceptance(['smuggler']), ['smuggler.py'])
         self.assertFalse(adapters.live_verified('smuggler.py'))
+
+
+
+class PerHostSnapshotTests(ProjectCase):
+    """One snapshot file per platform: neither host can claim the other's tools."""
+
+    def setUp(self):
+        super().setUp()
+        store = self.root / 'data'
+        store.mkdir(parents=True, exist_ok=True)
+        self.path = store / 'adapter_snapshots.linux-x86_64.json'
+        self.legacy = store / 'adapter_snapshots.json'
+        for patcher in (patch.object(adapters, 'snapshot_path', return_value=self.path),
+                        patch.object(adapters, '_legacy_snapshot_path', return_value=self.legacy),
+                        patch.object(adapters, '_platform', return_value='linux-x86_64')):
+            patcher.start()
+            self.addCleanup(patcher.stop)
+
+    def _write_legacy(self, tools):
+        self.legacy.write_text(json.dumps({'version': 1, 'tools': tools}), encoding='utf-8')
+
+    def test_migration_carries_only_this_hosts_entries(self):
+        self._write_legacy({
+            'katana': {'approved': {'platform': 'linux-x86_64', 'digest': 'a', 'version': '1.8.0'},
+                       'observed': {'platform': 'win32-AMD64', 'digest': 'b', 'version': '1.8.0'},
+                       'pending_review': True, 'live_verified': ''},
+            'httpx': {'approved': {'platform': 'win32-AMD64', 'digest': 'c'},
+                      'observed': None, 'pending_review': False, 'live_verified': ''}})
+        data = adapters._load()
+        self.assertIn('katana', data['tools'])
+        self.assertNotIn('httpx', data['tools'])
+        self.assertEqual(data['tools']['katana']['approved']['platform'], 'linux-x86_64')
+        self.assertIsNone(data['tools']['katana']['observed'])
+        self.assertFalse(data['tools']['katana']['pending_review'])
+
+    def test_migration_drops_a_note_recorded_on_another_host(self):
+        self._write_legacy({'katana': {'approved': None, 'observed': None,
+                                       'pending_review': False,
+                                       'live_verified': 'katana 1.8.0 win32: 120/120 exchanges'}})
+        data = adapters._load()
+        self.assertNotIn('katana', data['tools'])
+
+    def test_migration_keeps_a_note_that_names_this_host(self):
+        self._write_legacy({'katana': {'approved': None,
+                                       'observed': {'platform': 'linux-x86_64'},
+                                       'pending_review': False,
+                                       'live_verified': 'kali linux 2026-11-01: 91 exchanges metered'}})
+        data = adapters._load()
+        self.assertEqual(data['tools']['katana']['live_verified'],
+                         'kali linux 2026-11-01: 91 exchanges metered')
+
+    def test_migration_writes_the_host_file_and_leaves_the_shared_one(self):
+        self._write_legacy({'katana': {'approved': {'platform': 'linux-x86_64'},
+                                       'observed': None, 'pending_review': False,
+                                       'live_verified': ''}})
+        adapters._load()
+        self.assertTrue(self.path.exists())
+        self.assertTrue(self.legacy.exists())
+
+    def test_a_legacy_file_from_another_directory_is_ignored(self):
+        other = self.root / 'other' / 'adapter_snapshots.json'
+        other.parent.mkdir(parents=True)
+        other.write_text(json.dumps({'version': 1, 'tools': {
+            'katana': {'approved': {'platform': 'linux-x86_64'}}}}), encoding='utf-8')
+        with patch.object(adapters, '_legacy_snapshot_path', return_value=other):
+            data = adapters._load()
+        self.assertEqual(data['tools'], {})
+
+
+class SnapshotPathTests(unittest.TestCase):
+    def test_default_snapshot_is_per_platform(self):
+        path = adapters.snapshot_path()
+        self.assertTrue(path.name.startswith('adapter_snapshots.'))
+        self.assertIn(adapters._platform(), path.name)
+        self.assertNotEqual(path.name, 'adapter_snapshots.json')
