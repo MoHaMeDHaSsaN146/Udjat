@@ -167,7 +167,12 @@ class ConcurrencyTests(ProjectCase):
             events=[]
             findings=crawler.run(self.project,self.root,on_item=events.append)
         self.assertEqual(len(findings),1)
-        self.assertEqual(len(events),1)
+        # on_item carries two kinds of record now: one per discovered path, and
+        # one per engine (what it contributed). Counting every event would
+        # conflate them.
+        self.assertEqual(len([e for e in events if e.get('type')=='path']),1)
+        self.assertEqual({e['engine'] for e in events if e.get('type')=='engine'},
+                         {'hakrawler','katana'})
         self.assertEqual(json.loads(findings[0].raw_json)['sources'],['hakrawler','katana'])
     def test_failed_collector_is_partial(self):
         def fail(*args): raise ValueError('fixture failure')

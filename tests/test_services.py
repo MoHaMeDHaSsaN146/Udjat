@@ -53,7 +53,8 @@ class ServiceIdentityTests(ProjectCase):
         rows=db.list_endpoints(self.project.db_path)
         self.assertEqual(len(rows),2)
         self.assertEqual(len({r['service_id'] for r in rows}),2)
-        self.assertEqual(len(events),2)
+        # Path events only: engine summaries ride the same channel.
+        self.assertEqual(len([e for e in events if e.get('type')=='path']),2)
 
     def test_relationship_attribution_and_diff_service_isolation(self):
         from app.diff import diff_findings
