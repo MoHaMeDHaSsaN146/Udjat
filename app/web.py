@@ -191,7 +191,7 @@ def get_project_or_404(name: str) -> Project:
     project_dir = (PROJECTS_DIR / name).resolve()
     if project_dir.parent != PROJECTS_DIR.resolve():
         raise HTTPException(404, f"unknown project {name!r}")
-    db_path = project_dir / "project.db"
+    db_path = db.db_path_for(project_dir, name)
     if not db_path.exists():
         raise HTTPException(404, f"unknown project {name!r}")
     # New tables arrive with new phases (fuzz_jobs, scan_checkpoints, ...);
@@ -212,7 +212,7 @@ def _project_dirs() -> list[Path]:
     if not PROJECTS_DIR.exists():
         return []
     return [child for child in sorted(PROJECTS_DIR.iterdir())
-            if child.is_dir() and (child / "project.db").exists()]
+            if child.is_dir() and db.project_db_exists(child)]
 
 
 def project_page_count(per_page: int = PROJECTS_PER_PAGE) -> int:
@@ -234,7 +234,7 @@ def project_summaries(page: int | None = None,
         start = (max(1, page) - 1) * per_page
         dirs = dirs[start:start + per_page]
     for child in dirs:
-        db_path = child / "project.db"
+        db_path = db.db_path_for(child)
         try:
             row = db.project_index_row(db_path)
             out.append({

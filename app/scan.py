@@ -568,7 +568,7 @@ def ensure_project(target: str, name: str | None = None) -> Project:
         raise ValueError('project directory escapes projects root')
     project_dir.mkdir(parents=True, exist_ok=True)
     (project_dir / "runs").mkdir(exist_ok=True)
-    db_path = project_dir / "project.db"
+    db_path = db.db_path_for(project_dir, proj_name)
     scope_path = project_dir / ".scope"
 
     db.init_project_db(db_path)

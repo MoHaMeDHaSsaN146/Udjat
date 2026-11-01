@@ -16,6 +16,75 @@ from pathlib import Path
 CAPTURE_TTL_SECONDS = float(os.environ.get('UDJAT_CAPTURE_TTL_SECONDS',
                                            7 * 24 * 3600))
 
+#: Filesystems whose locking cannot be trusted for a live SQLite file. The
+#: Kali checkout is a VMware shared folder: measured 2026-11-01, a scan died
+#: at ~90s with ``sqlite3.OperationalError: disk I/O error`` inside
+#: ``BEGIN IMMEDIATE`` while every read still worked.
+SHARED_FSTYPES = {"vmhgfs", "fuse.vmhgfs-fuse", "vboxsf", "9p", "cifs",
+                  "smbfs", "nfs", "nfs4"}
+
+
+def on_shared_mount(path) -> bool:
+    """True when ``path`` lives on a network/VM share (SQLite read-only)."""
+    target = str(Path(path).resolve())
+    try:
+        mounts = Path("/proc/mounts").read_text(encoding="utf-8",
+                                                errors="replace").splitlines()
+    except OSError:
+        return False
+    best, fstype = "", ""
+    for line in mounts:
+        parts = line.split()
+        if len(parts) < 3:
+            continue
+        point = parts[1].replace("\040", " ")
+        if target == point or target.startswith(point.rstrip("/") + "/"):
+            if len(point) >= len(best):
+                best, fstype = point, parts[2]
+    return fstype in SHARED_FSTYPES
+
+
+def _local_root() -> Path:
+    override = os.environ.get("UDJAT_DB_DIR")
+    if override:
+        return Path(override)
+    return Path.home() / ".local" / "share" / "udjat" / "projects"
+
+
+def db_path_for(project_dir, name: str | None = None) -> Path:
+    """The DB a project should actually write to.
+
+    Shared folders keep the project files (settings, scope, reports) but the
+    live SQLite database moves to local disk, because a single failed lock
+    there aborts the whole scan. Set ``UDJAT_DB_DIR`` to choose another root.
+    """
+    project_dir = Path(project_dir)
+    legacy = project_dir / "project.db"
+    root = _local_root()
+    if os.environ.get("UDJAT_DB_DIR") is None and not on_shared_mount(project_dir):
+        return legacy
+    local = root / (name or project_dir.name) / "project.db"
+    if not local.exists() and legacy.is_file():
+        try:
+            local.parent.mkdir(parents=True, exist_ok=True)
+            src = sqlite3.connect(f"file:{legacy}?mode=ro", uri=True, timeout=30)
+            try:
+                dst = sqlite3.connect(str(local), timeout=30)
+                try:
+                    src.backup(dst)
+                finally:
+                    dst.close()
+            finally:
+                src.close()
+        except sqlite3.Error:
+            local.unlink(missing_ok=True)
+    return local
+
+
+def project_db_exists(project_dir) -> bool:
+    return db_path_for(project_dir).exists()
+
+
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS project_meta (key TEXT PRIMARY KEY, value TEXT);
 
