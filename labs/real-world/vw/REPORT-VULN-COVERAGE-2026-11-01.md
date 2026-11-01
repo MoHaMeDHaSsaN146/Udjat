@@ -70,3 +70,18 @@ GET https://demo.testfire.net/search.jsp?query=<script>alert(1)</script>
 اتجاوز على مستوى الاستجابة. الحقن في `uid` لوحده مابيكفيش (الشرط بيقارن الباسورد كمان)،
 ومفيش رسائل خطأ SQL ظاهرة. **لم نتبع الـ302 ولم نتحقق إن الجلسة بتفتح بيانات حساب فعلًا** —
 الخطوة دي محتاجة إذن منفصل.
+
+## فحوص GET إضافية (2026-11-01، بدون أي mutation)
+
+| المسار | النتيجة | الحكم |
+|---|---|---|
+| `/swagger/properties.json` | 200، 9,448 بايت، spec كامل لمسارات `/api` | **تسريب معلومات مؤكد** |
+| `/search.jsp?query=udjat_marker_9137` | 200، الماركر منعكس | انعكاس مؤكد (و`<script>` بينعكس زي ما اتقاس قبلها) |
+| `/index.jsp?content=udjat_marker_7788` | 200، الماركر منعكس | انعكاس نصي فقط |
+| `/index.jsp?content=<script>alert(1)</script>` | 200، الوسم مش موجود خام ولا مُرمّز | **مش XSS** — يبدو إن طبقة تحقّق شالته |
+| `/api/login` بدون جلسة | 401 `loggedIn=false / Please log in first` | سليم |
+| `/bank/customize.jsp?content=https://example.com` | 302 → `/login.jsp` | محتاج جلسة؛ **غير محسوم** |
+
+**الكوكي اللي رجع من محاولة الحقن:** `AltoroAccounts` = base64 لبيانات حسابات
+(أرقام وأنواع وأرصدة تجريبية) — **مش جلسة**. `GET /bank/main.jsp` بيها رجّع
+`302 → /login.jsp`، يعني الجلسة مش authenticated والحقن غيّر رد تسجيل الدخول بس.

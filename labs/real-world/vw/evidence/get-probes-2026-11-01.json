@@ -1,0 +1,9 @@
+{
+  "index_marker_reflected": true,
+  "index_raw_script": false,
+  "api_login": {
+    "status": 401,
+    "body": "loggedIn=false\r\nPlease log in first"
+  },
+  "injection_cookie_decoded": "800002~Savings~-9.000007257570306E26|800003~Checking~9.00002756798424E26|4539082039396288~Credit Card~-1.1844674407677108E20|800011~Checking~-416.0|800013~Checking~500.0|800014~Savings~-5000.0|800015~IRA~1.23457289E9|800016~Savings~0.0|800017~Savings~0.0|800018~Savings~0.0|800019~Savings~0.0|800020~"
+}
