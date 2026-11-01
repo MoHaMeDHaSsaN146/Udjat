@@ -27,3 +27,22 @@
 - تغطية `/bank` لسه صفر في اللقطة الحالية؛ السكان كان لسه شغال وقت أخذ القياس.
 - `sendFeedback` (302 → index.jsp) غير متحقق من إنشاء سجل.
 - لا SSH على الكالي؛ أي traceback مستقبلي لازم يظهر في سجل السيرفر المشترك.
+
+## الجولة 4 — السبب الجذري الحقيقي (سجل uvicorn من الكالي)
+
+`sqlite3.OperationalError: disk I/O error` جوّه `BEGIN IMMEDIATE` أثناء `_persist`:
+`project.db` كان على `/mnt/hgfs`، وSQLite على مجلد VMware المشترك بيفشل في القفل بينما القراءة شغالة —
+عشان كده السكان كان بيموت عند ~90 ثانية بالظبط (لحظة أول كتابة findings).
+
+الإصلاح (commit e00c13a): `db.db_path_for()` بيرجّع مسار محلي لأي مشروع على mount مشترك
+(افتراضيًا `~/.local/share/udjat/projects/<name>/project.db`، ويتظبط بـ`UDJAT_DB_DIR`)،
+مع نسخ أولي من الملف القديم عبر SQLite backup. الإعدادات و`.scope` والتقارير تفضل في المجلد المشترك.
+اتربط في `web._project`, `web.project_summaries`, `web._project_dirs`, `scheduler`, `tools`, `scan.ensure_project`.
+
+### قياس بعد الإصلاح (scan 4)
+- قبل: فشل عند ~90 ثانية، 97 endpoint / 131 finding، صفر `/bank`.
+- بعد: السكان عدّى 90 ثانية واستمر > 5 دقائق بدون `disk I/O error`.
+- الحالة النهائية وقت القياس: running — counts {"hosts": 1, "endpoints": 97, "tech_stack": 2, "findings": 131}.
+- ملاحظة: `_persist` بيكتب مرة واحدة في آخر السكان، فالعدّادات ثابتة طول التشغيل؛ ثباتها مش دليل تعليق.
+- `session_name=operator` اترفض لمشروع جديد (`unknown session`)، واتقبل على `testfire-auth6`.
+- `/bank` لسه مش ظاهر في صفحة النتائج — التغطية **غير مُثبتة**.
