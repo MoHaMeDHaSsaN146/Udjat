@@ -704,10 +704,20 @@ def reconcile_interrupted_scans(stale_after: float = RECONCILE_STALE_SECONDS) ->
                     continue                      # cannot tell: no heartbeat to read
                 db.finish_scan(db_path, row["id"], "failed")
                 closed += 1
-                log.warning("scan %s#%s: owner pid %s is gone and the last "
-                            "heartbeat is %s old — marked failed (interrupted)",
-                            db_path.parent.name, row["id"], owner,
-                            "unknown" if age is None else f"{int(age)}s")
+                # The old wording said "owner pid is gone" even when the pid
+                # was alive and only the thread had died, which sent whoever
+                # read the log looking for a dead process that was still
+                # serving requests (measured 2026-11-01).
+                age_text = "unknown" if age is None else f"{int(age)}s"
+                if heartbeat is not None and owner is not None and _pid_alive(owner):
+                    why = (f"owner pid {owner} is alive but the scan thread "
+                           f"stopped heartbeating {age_text} ago")
+                elif heartbeat is not None:
+                    why = f"owner pid {owner} is gone; last heartbeat {age_text} old"
+                else:
+                    why = f"no heartbeat was ever recorded (owner pid {owner})"
+                log.warning("scan %s#%s: %s — marked failed (interrupted)",
+                            db_path.parent.name, row["id"], why)
         except (OSError, ValueError, sqlite3.Error) as exc:
             log.warning("could not reconcile %s: %s", db_path.parent.name, exc)
     return closed

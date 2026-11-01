@@ -1,0 +1,55 @@
+# تقرير: ليه الأداة مش بتلاقي الثغرات؟ (demo.testfire.net / AltoroJ)
+
+## المنهج
+- قائمة الثغرات من مصادر موثّقة: صفحة OWASP ZAP لـ[AltoroJ](https://www.zaproxy.org/docs/testapps/altoroj/)
+  (اللي بتحيل لتقرير HCL `Sample_DAST_Report.pdf` كـ"قائمة نهائية")، وrepo
+  [dkeeno/web-app-pentest-altoromutual](https://github.com/dkeeno/web-app-pentest-altoromutual)
+  للـpayloads، و[HCL-TECH-SOFTWARE/AltoroJ](https://github.com/HCL-TECH-SOFTWARE/AltoroJ).
+- التحقق الحيّ: GET فقط (بدون أي mutation)، من نفس الجهاز اللي شغّلت عليه السكان.
+- بيانات الأداة: `projects/tf-r6/project.db` (آخر سكان كامل، 48 endpoint).
+
+## هل الموقع لسه فيه الثغرات؟
+إيه، **مش متصلّح**. دليل حيّ (2026-11-01):
+```
+GET https://demo.testfire.net/search.jsp?query=<script>alert(1)</script>
+-> 200, 6887 bytes, payload منعكس حرفيًا (reflected=True)
+```
+وهيدرز الموقع: `content-security-policy: MISSING`, `x-frame-options: MISSING`,
+`strict-transport-security: MISSING`, `x-content-type-options: MISSING`,
+`referrer-policy: MISSING` (server: Apache-Coyote/1.1).
+
+## الجدول
+| الثغرة المعروفة | موجودة فعلًا؟ | الأداة لقتها؟ | السبب بالضبط |
+|---|---|---|---|
+| Reflected XSS `/search.jsp?query=` | **نعم — أثبتها بطلب GET** | لا | المسار **مش موجود خالص** في جدول `endpoints` (48 صف: `/index.jsp?content=…`, `/doLogin`, `/feedback.jsp`…) — الـcrawler مش بيدخل action الـform، والبحث form GET على كل صفحة |
+| Reflected XSS `/bank/customize.jsp` | غير محسوم (302 بدون session) | لا | مش متزور؛ مسار جوه `/bank` محمي، والأداة مخزّنة `endpoint_forms` = 2 بس |
+| Reflected XSS `/bank/queryxpath.jsp` | غير محسوم (302) | لا | مش متزور — نفس السبب |
+| Reflected XSS `/sendFeedback` | غير محسوم | لا | مش متزور (الأداة شافت `/feedback.jsp` مش `/sendFeedback`) |
+| SQLi `/doLogin` | غير محسوم — محتاج POST (مش مصرّح بيه) | لا | المسار **متزور** (`endpoint 7`) بس `execution_events=0` و`playbook_matches=0`: **ولا فحص واحد اتشغّل** |
+| SQLi `/bank/ccApply` | غير محسوم | لا | مش متزور |
+| SQLi `/bank/showTransactions` (ZAP بيسجلها False Negative) | غير محسوم (auth) | لا | مش متزور |
+| CSP / X-Frame-Options / HSTS غايبة | **نعم — مؤكد حيّ** | لا | `transport-hygiene-check` عمره ما اشتغل: findings كلها `INFO` (endpoint/github_hit/dork/tech) + `CONFIG/waf` واحد |
+
+## التشخيص: سببين، مش واحد
+**1) تغطية (crawler).** الـ48 endpoint كلها من روابط `<a href>`؛ مفيش أي GET form action
+اتضاف كمسار. `/search.jsp` — أسهل ثغرة في الموقع وأشهرها — غير موجودة في الفهرس أصلًا،
+فمستحيل أي matcher يلاقيها.
+
+**2) تنفيذ (checks).** حتى المسارات المتزورة (`/doLogin`) مفيش عليها أي فحص:
+`execution_events = 0`، `playbook_matches = 0`، وكل الـ81 finding من نوع معلومة
+(47 endpoint + 20 github_hit + 10 dork + 2 tech + live_host) مش نتيجة فحص.
+يعني المشكلة مش "matcher threshold" — مفيش أي طلب حقن اتبعت من الأساس.
+
+## إصلاح مقترح (لكل فجوة)
+1. **Form-derived endpoints:** أي `<form method="get">` يتضاف كمسار بمعاملاته
+   (`search.jsp?query=`) — إصلاح عام، مش خاص بالهدف.
+2. **تشغيل الفحوص اللي مش محتاجة تدخل مشغّل** تلقائيًا على `live_host`
+   و`endpoint_params` (يبدأ بـ`transport-hygiene-check` لأنه قراءة هيدرز بحتة).
+3. **probe الـXSS آمن بدون mutation:** GET بماركر باين + إعادة قراءة الرد
+   (اللي عملته يدويًا هنا) — ده كافي لكشف `/search.jsp`.
+4. **تغطية المسارات المحمية:** تسجيل دخول بـ`jsmith/demo1234` (موثّق في HCL/ZAP)
+   يفتح `/bank/*.jsp` اللي فيها 3 من الثغرات.
+
+## مفتوح
+- `/bank/*` محتاج session؛ القياس الحي عليها لسه غير محسوم (الـ302 مش دليل نفي).
+- `/doLogin` SQLi: تأكيدها محتاج POST — **محتاج إذن صريح** قبل أي محاولة.
