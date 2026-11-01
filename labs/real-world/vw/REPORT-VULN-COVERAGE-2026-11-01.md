@@ -25,7 +25,7 @@ GET https://demo.testfire.net/search.jsp?query=<script>alert(1)</script>
 | Reflected XSS `/bank/customize.jsp` | غير محسوم (302 بدون session) | لا | مش متزور؛ مسار جوه `/bank` محمي، والأداة مخزّنة `endpoint_forms` = 2 بس |
 | Reflected XSS `/bank/queryxpath.jsp` | غير محسوم (302) | لا | مش متزور — نفس السبب |
 | Reflected XSS `/sendFeedback` | غير محسوم | لا | مش متزور (الأداة شافت `/feedback.jsp` مش `/sendFeedback`) |
-| SQLi `/doLogin` | غير محسوم — محتاج POST (مش مصرّح بيه) | لا | المسار **متزور** (`endpoint 7`) بس `execution_events=0` و`playbook_matches=0`: **ولا فحص واحد اتشغّل** |
+| SQLi `/doLogin` | **نعم — 302 إلى `/bank/main.jsp`** (الـredirect ماتبعش) | لا | المسار **متزور** (`endpoint 7`) بس `execution_events=0` و`playbook_matches=0`: **ولا فحص واحد اتشغّل** |
 | SQLi `/bank/ccApply` | غير محسوم | لا | مش متزور |
 | SQLi `/bank/showTransactions` (ZAP بيسجلها False Negative) | غير محسوم (auth) | لا | مش متزور |
 | CSP / X-Frame-Options / HSTS غايبة | **نعم — مؤكد حيّ** | لا | `transport-hygiene-check` عمره ما اشتغل: findings كلها `INFO` (endpoint/github_hit/dork/tech) + `CONFIG/waf` واحد |
@@ -52,4 +52,21 @@ GET https://demo.testfire.net/search.jsp?query=<script>alert(1)</script>
 
 ## مفتوح
 - `/bank/*` محتاج session؛ القياس الحي عليها لسه غير محسوم (الـ302 مش دليل نفي).
-- `/doLogin` SQLi: تأكيدها محتاج POST — **محتاج إذن صريح** قبل أي محاولة.
+- `/doLogin` SQLi: اتأكدت على مستوى الاستجابة (تحت) — **الجلسة نفسها لم تُختبر** لأننا وقفنا عند الـredirect.
+
+## إضافة 2026-11-01: اختبار `/doLogin` المصرّح (POST، كشف فقط)
+
+إذن المستخدم: POST على `/doLogin` وحده، payload كشف، بدون متابعة أي redirect.
+الأدلة الخام: `labs/real-world/vw/evidence/dologin-2026-11-01.json` + الردود `.html`.
+
+| المحاولة | uid | passw | الاستجابة |
+|---|---|---|---|
+| خط أساس فاشل | `nosuchuser_udjat` | `badpass_udjat` | 302 → `login.jsp` |
+| حقن في المستخدم | `' OR '1'='1` | `badpass_udjat` | 302 → `login.jsp` |
+| **حقن في الباسورد** | `jsmith` | `' OR '1'='1` | **302 → `/bank/main.jsp`** |
+| ماركر خطأ | `udjat'probe` | `udjat'probe` | 302 → `login.jsp` (مفيش 500/no leakage) |
+
+**النتيجة:** استجابة تسجيل الدخول اتغيّرت من فشل إلى نجاح بحقن في `passw`، يعني التحقق
+اتجاوز على مستوى الاستجابة. الحقن في `uid` لوحده مابيكفيش (الشرط بيقارن الباسورد كمان)،
+ومفيش رسائل خطأ SQL ظاهرة. **لم نتبع الـ302 ولم نتحقق إن الجلسة بتفتح بيانات حساب فعلًا** —
+الخطوة دي محتاجة إذن منفصل.
