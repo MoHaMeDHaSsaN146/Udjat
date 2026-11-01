@@ -300,9 +300,12 @@ def run(project: Project, workdir: Path) -> list[Finding]:
     # three scans and the scan said nothing about why).
     if probes_failed:
         from app.runtime import mark_outcome
+        attempted = sum(probes_attempted)
         first = probes_failed[0][:120]
+        # The RATIO is the verdict: 22 of 600 means the site echoes nothing,
+        # 22 of 22 means the zero says nothing at all.
         mark_outcome('partial',
-                     f'param_discovery: {len(probes_failed)} probe(s) got no '
-                     f'response — {first}')
+                     f'param_discovery: {len(probes_failed)} of {attempted} '
+                     f'probe(s) got no response — {first}')
     log.info("param_discovery: %d confirmed params", len(findings))
     return findings
