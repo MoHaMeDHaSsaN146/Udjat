@@ -690,11 +690,18 @@ def reconcile_interrupted_scans(stale_after: float = RECONCILE_STALE_SECONDS) ->
                     continue
                 live = db.scan_liveness(db_path, row["id"]) or {}
                 owner = live.get("owner_pid")
-                if owner is not None and _pid_alive(owner):
-                    continue                      # still working somewhere
-                age = _seconds_since(live.get("heartbeat_at") or live.get("started_at"))
+                heartbeat = live.get("heartbeat_at")
+                age = _seconds_since(heartbeat or live.get("started_at"))
                 if age is not None and age < stale_after:
                     continue                      # too soon to declare it dead
+                # A live pid is NOT proof the scan is alive: measured 2026-11-01,
+                # a scan thread died inside a running server and the row stayed
+                # `running` for 80s+ while that pid answered every request. The
+                # heartbeat is ticked by the scan thread itself, so a stale one
+                # means the thread is gone even when the process is not. Only a
+                # row with no heartbeat at all (pre-ownership) still trusts the pid.
+                if heartbeat is None and owner is not None and _pid_alive(owner):
+                    continue                      # cannot tell: no heartbeat to read
                 db.finish_scan(db_path, row["id"], "failed")
                 closed += 1
                 log.warning("scan %s#%s: owner pid %s is gone and the last "

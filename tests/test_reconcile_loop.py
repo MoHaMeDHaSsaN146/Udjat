@@ -87,6 +87,60 @@ class ReconcileLoopTests(unittest.TestCase):
         self.assertTrue(web.ensure_reconcile_loop(0.05))
         self.assertFalse(web.ensure_reconcile_loop(0.05))
 
+    def _dead_row(self, tmp, owner_pid, heartbeat):
+        from app import db as appdb
+        proj = tmp / f"proj{owner_pid}{abs(hash(heartbeat)) % 1000}"
+        proj.mkdir()
+        db_path = proj / "project.db"
+        appdb.init_project_db(db_path)
+        with appdb.get_conn(db_path) as conn:
+            cur = conn.execute(
+                "INSERT INTO scans(started_at, status, owner_pid, heartbeat_at) "
+                "VALUES(?, 'running', ?, ?)",
+                ("2020-01-01T00:00:00+00:00", owner_pid, heartbeat))
+            return db_path, int(cur.lastrowid)
+
+    def _wait_status(self, db_path, scan_id, want, seconds=3.0):
+        from app import db as appdb
+        stop = threading.Event()
+        t = threading.Thread(target=web._reconcile_loop, args=(stop, 0.05), daemon=True)
+        t.start()
+        deadline = time.time() + seconds
+        status = "running"
+        try:
+            while time.time() < deadline:
+                status = appdb.list_scans(db_path, limit=5)[0]["status"]
+                if status != "running":
+                    break
+                time.sleep(0.05)
+        finally:
+            stop.set()
+            t.join(2)
+        return status
+
+    def test_closes_a_scan_whose_thread_died_inside_a_live_process(self):
+        import os
+        tmp = Path(self._mkdtemp())
+        db_path, _ = self._dead_row(tmp, os.getpid(), "2020-01-01T00:00:00+00:00")
+        old_dir = web.PROJECTS_DIR
+        web.PROJECTS_DIR = tmp
+        try:
+            self.assertNotEqual(self._wait_status(db_path, 1, "failed"), "running")
+        finally:
+            web.PROJECTS_DIR = old_dir
+
+    def test_leaves_a_fresh_scan_in_a_live_process_alone(self):
+        import os
+        from app.db import now_iso
+        tmp = Path(self._mkdtemp())
+        db_path, _ = self._dead_row(tmp, os.getpid(), now_iso())
+        old_dir = web.PROJECTS_DIR
+        web.PROJECTS_DIR = tmp
+        try:
+            self.assertEqual(self._wait_status(db_path, 1, "failed"), "running")
+        finally:
+            web.PROJECTS_DIR = old_dir
+
     @staticmethod
     def _mkdtemp():
         import tempfile
