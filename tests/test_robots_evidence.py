@@ -470,3 +470,42 @@ class CaptureProtocolErrorTests(ProjectCase):
         self.assertIn('error', row)
         self.assertEqual(row['error'], 'BadStatusLine')
         self.assertTrue(row.get('error_detail'), row)
+
+
+class ParamMinerFailureTests(ProjectCase):
+    """A probe that got no response is not evidence that a param is absent.
+
+    Measured 2026-11-01: demo.testfire.net returned 0 discovered params on
+    three scans and the scan said nothing about why. PermissionError (a budget
+    refusal) is an OSError, so it looked exactly like a dead connection, and
+    both looked exactly like "not reflected".
+    """
+
+    def test_a_refused_probe_is_reported_not_counted_as_absence(self):
+        import threading
+        from unittest.mock import patch
+        from app.collectors import param_discovery as pd
+        with patch.object(pd, '_get',
+                          return_value=(-1, '', 'refused: per-job request cap')):
+            confirmed, failures = pd._miner('http://example.test', '/a',
+                                            ['q', 'id'], [10], threading.Lock())
+        self.assertEqual(confirmed, [])
+        self.assertEqual(len(failures), 2)
+        self.assertIn('refused', failures[0])
+
+    def test_a_reflected_marker_is_still_confirmed(self):
+        import threading
+        from unittest.mock import patch
+        from app.collectors import param_discovery as pd
+        seen = {}
+
+        def fake_get(url):
+            seen['url'] = url
+            name = url.rsplit('=', 1)[-1].replace(pd.CANARY + '-', '')
+            return 200, f'<p>{pd.CANARY}-{name}</p>', ''
+
+        with patch.object(pd, '_get', side_effect=fake_get):
+            confirmed, failures = pd._miner('http://example.test', '/a',
+                                            ['q'], [10], threading.Lock())
+        self.assertEqual(confirmed, ['q'])
+        self.assertEqual(failures, [])

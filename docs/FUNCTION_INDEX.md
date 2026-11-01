@@ -2720,13 +2720,13 @@
 |---|---:|---|
 | `_probe_priority(path: str)` | 64 | Lower sorts first. Dynamic, parameter-bearing routes outrank assets. |
 | `_param_names()` | 79 | راجع التنفيذ والـcallers في الملف. |
-| `_get(url: str)` | 89 | راجع التنفيذ والـcallers في الملف. |
-| `_arjun(url: str, workdir: Path, tag: str, timeout: float=600)` | 106 | Returns confirmed param names, None if arjun unusable here. |
-| `_arjun.walk(node)` | 141 | راجع التنفيذ والـcallers في الملف. |
-| `_miner(base: str, path: str, names: list[str], budget: list[int], lock: threading.Lock)` | 156 | Reflection miner, 16-way parallel. budget[0] caps probes for THIS host. |
-| `_miner.one(name: str)` | 163 | راجع التنفيذ والـcallers في الملف. |
-| `run(project: Project, workdir: Path)` | 190 | راجع التنفيذ والـcallers في الملف. |
-| `run.base_for(host: str)` | 227 | راجع التنفيذ والـcallers في الملف. |
+| `_get(url: str)` | 89 | (status, body, failure) — the third element is why there was no body. |
+| `_arjun(url: str, workdir: Path, tag: str, timeout: float=600)` | 115 | Returns confirmed param names, None if arjun unusable here. |
+| `_arjun.walk(node)` | 150 | راجع التنفيذ والـcallers في الملف. |
+| `_miner(base: str, path: str, names: list[str], budget: list[int], lock: threading.Lock)` | 165 | Reflection miner, 16-way parallel. budget[0] caps probes for THIS host. |
+| `_miner.one(name: str)` | 173 | راجع التنفيذ والـcallers في الملف. |
+| `run(project: Project, workdir: Path)` | 203 | راجع التنفيذ والـcallers في الملف. |
+| `run.base_for(host: str)` | 242 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/collectors/port_scan.py
 
@@ -9711,6 +9711,9 @@
 | `CaptureTtlTests.test_a_pending_capture_is_never_re_reserved(self)` | 428 | راجع التنفيذ والـcallers في الملف. |
 | `CaptureTtlTests.test_a_zero_ttl_refreshes_a_finished_capture(self)` | 441 | راجع التنفيذ والـcallers في الملف. |
 | `CaptureProtocolErrorTests.test_a_bad_status_line_becomes_an_error_row(self)` | 462 | راجع التنفيذ والـcallers في الملف. |
+| `ParamMinerFailureTests.test_a_refused_probe_is_reported_not_counted_as_absence(self)` | 484 | راجع التنفيذ والـcallers في الملف. |
+| `ParamMinerFailureTests.test_a_reflected_marker_is_still_confirmed(self)` | 496 | راجع التنفيذ والـcallers في الملف. |
+| `ParamMinerFailureTests.test_a_reflected_marker_is_still_confirmed.fake_get(url)` | 502 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_round3_batch.py
 

@@ -86,18 +86,27 @@ def _param_names() -> list[str]:
     return names[:MAX_PARAMS]
 
 
-def _get(url: str) -> tuple[int, str]:
+def _get(url: str) -> tuple[int, str, str]:
+    """(status, body, failure) — the third element is why there was no body.
+
+    PermissionError is an OSError, so a budget refusal used to look exactly
+    like a dead connection, and both looked exactly like "the parameter is not
+    reflected". Measured 2026-11-01 on demo.testfire.net: 0 findings from 600
+    probes and no way to tell which of the three it was.
+    """
     req = urllib.request.Request(url, headers={"User-Agent": UA})
     try:
         with target_urlopen(req, timeout=TIMEOUT) as resp:
             ctype = resp.headers.get("Content-Type", "")
             if "html" not in ctype and "text" not in ctype and "json" not in ctype and ctype:
-                return resp.status, ""
-            return resp.status, resp.read(300_000).decode("utf-8", "replace")
+                return resp.status, "", ""
+            return resp.status, resp.read(300_000).decode("utf-8", "replace"), ""
     except urllib.error.HTTPError as exc:
-        return exc.code, ""
-    except (OSError, ValueError, TimeoutError):
-        return -1, ""
+        return exc.code, "", ""
+    except PermissionError as exc:
+        return -1, "", f"refused: {exc}"
+    except (OSError, ValueError, TimeoutError) as exc:
+        return -1, "", f"{type(exc).__name__}: {exc}"
 
 
 _arjun_unmetered_logged = False
@@ -159,6 +168,7 @@ def _miner(base: str, path: str, names: list[str], budget: list[int],
     import concurrent.futures
 
     confirmed: list[str] = []
+    failures: list[str] = []
 
     def one(name: str) -> str | None:
         with lock:
@@ -170,8 +180,11 @@ def _miner(base: str, path: str, names: list[str], budget: list[int],
         marker = f"{CANARY}-{name}"
         url = base + path + ("&" if "?" in path else "?") + \
             f"{urllib.parse.quote(name, safe='')}={urllib.parse.quote(marker, safe='')}"
-        code, body = _get(url)
+        code, body, failure = _get(url)
         time.sleep(SLEEP)
+        if failure:
+            with lock:
+                failures.append(failure)
         if code in (200, 301, 302) and marker in body:
             return name
         return None
@@ -184,7 +197,7 @@ def _miner(base: str, path: str, names: list[str], budget: list[int],
             if hit is not None:
                 with lock:
                     confirmed.append(hit)
-    return sorted(set(confirmed))
+    return sorted(set(confirmed)), failures
 
 
 def run(project: Project, workdir: Path) -> list[Finding]:
@@ -200,6 +213,8 @@ def run(project: Project, workdir: Path) -> list[Finding]:
     by_host: dict[str, list[str]] = {}
     for ep in endpoints:
         by_host.setdefault(ep["hostname"], []).append(ep["path"])
+    probes_failed: list[str] = []
+    probes_attempted: list[int] = []
     for h in hosts:
         by_host.setdefault(h, []).append("/")
     # MAX_ENDPOINTS is a hard cut, so ORDER IS THE BUDGET. Sorting by probe
@@ -231,7 +246,7 @@ def run(project: Project, workdir: Path) -> list[Finding]:
                 base_cache[host] = recorded
                 return base_cache[host]
             for scheme in ("https", "http"):
-                code, _ = _get(f"{scheme}://{host}/")
+                code, _, _ = _get(f"{scheme}://{host}/")
                 if code != -1:
                     base_cache[host] = f"{scheme}://{host}"
                     break
@@ -268,7 +283,9 @@ def run(project: Project, workdir: Path) -> list[Finding]:
             params = _arjun(url, workdir, f"{len(findings)}-{i}",
                             timeout=max(10.0, min(600.0, remaining)))
             if params is None:
-                params = _miner(base, path, names, budget, lock)
+                params, failures = _miner(base, path, names, budget, lock)
+                probes_failed.extend(failures)
+                probes_attempted.append(len(names))
             for param in params[:25]:
                 findings.append(Finding(
                     hostname=host, category="INFO", kind="discovered_param",
@@ -277,5 +294,15 @@ def run(project: Project, workdir: Path) -> list[Finding]:
                     raw_json=json.dumps({"host": host, "path": path,
                                          "param": param,
                                          "source": "param_discovery"})))
+    # A probe that never reached the target is not evidence that the parameter
+    # is absent. Report it, so "0 confirmed" can never again mean "0 responses"
+    # without saying so (measured 2026-11-01: demo.testfire.net returned 0 on
+    # three scans and the scan said nothing about why).
+    if probes_failed:
+        from app.runtime import mark_outcome
+        first = probes_failed[0][:120]
+        mark_outcome('partial',
+                     f'param_discovery: {len(probes_failed)} probe(s) got no '
+                     f'response — {first}')
     log.info("param_discovery: %d confirmed params", len(findings))
     return findings
