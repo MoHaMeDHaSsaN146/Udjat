@@ -59,3 +59,46 @@
 - "موجودة فعلًا" لا تعني "قابلة للاستغلال": الحقن في `/doLogin` يغيّر الرد لكن لا يمنح جلسة.
 - كل مسار تحت `/bank` رجّع 302 → `login.jsp`؛ ده **جدار مصادقة**، مش دليل نفي للثغرة.
 - `lsattr`/FUSE وموضوع WAL مش جزء من التقرير ده (تقرير منفصل).
+
+## تحديث 2026-11-01 (بعد موافقة المستخدم): تنفيذ الأولوية 1 + فتح الجلسة
+
+### 1) `passive_http_checks` — فحص تلقائي بلا auth وبلا mutation
+`app/collectors/passive_http_checks.py`، مسجّل في `COLLECTORS`/`COLLECTOR_DEPS`، اختباران
+في `tests/test_passive_http_checks.py`. القياس الحقيقي: **5 findings في 2.5 ثانية**.
+
+| kind | القيمة المرصودة |
+|---|---|
+| `tls_certificate_invalid` | `CERTIFICATE_VERIFY_FAILED: certificate has expired` |
+| `cleartext_http` | الخدمة اتقدمت على `http` بعد فشل https |
+| `security_headers` | الخمس هيدرز غايبين |
+| `server_banner` | `Apache-Coyote/1.1` |
+| `api_spec_exposed` | 9,448 بايت على `/swagger/properties.json` |
+
+> **تصحيح مهم:** الفحوص اليدوية السابقة كانت بتستخدم SSL غير مُتحقَّق، فخبّت عني
+> إن **شهادة الموقع منتهية**. الكوليكتور الجديد بيفحص الشهادة فعليًا وسجّلها.
+> `cookie_flags` مطلعش نتيجة على الصفحات المجهولة لأن `JSESSIONID` سليم
+> (`Secure; HttpOnly`) — كوكي `AltoroAccounts` بيظهر بعد الدخول فقط.
+
+### 2) جلسة `jsmith/demo1234` (حساب موثّق رسميًا)
+`POST /doLogin` → `302 /bank/main.jsp`، ثم `GET /bank/main.jsp` → **200 و6489 بايت**
+وفيها `Hello` و`Sign Off` → **جلسة مصادَقة حقيقية** (مش زي محاولة الحقن).
+
+| المسار (GET فقط) | النتيجة |
+|---|---|
+| `/bank/customize.jsp?content=https://example.com` | **302 → `https://example.com`** = Open Redirect مؤكد |
+| `/bank/queryxpath.jsp?query=<script>alert(1)</script>` | 200، `<script>` خام جوه `value="..."` = **XSS مؤكد** |
+| `/bank/customize.jsp?content=customize.jsp&lang=<script>alert(1)</script>` | 200، `<script>` خام في `Current Language:` = **XSS مؤكد** |
+| `/bank/showTransactions?startDate=<marker>` | **500** + `SQLException` + `stack trace` في الرد = **تسريب أخطاء مؤكد**؛ الاستغلال غير محسوم |
+| `/bank/ccApply` | 405 على GET (POST فقط) |
+| `/bank/main.jsp` | 200 + بيانات حسابات (PII) وكوكي `AltoroAccounts` بدون flags |
+
+### 3) تحديث حالة صفوف الجدول
+- #1 `search.jsp`: كما هو (مؤكد، الأداة ما فحصتش).
+- #2 `customize.jsp` XSS: **مؤكد الآن** (كان غير محسوم) عبر `lang`.
+- #3 `queryxpath.jsp`: **مؤكد الآن**.
+- #8 Open redirect: **مؤكد الآن**.
+- #9 PII: **مؤكد الآن** (200 بعد الدخول).
+- #10–13, #17, #18: اتغطّوا تلقائيًا بالكوليكتور الجديد.
+- #5 `/doLogin`: كما هو — تغيّر رد بدون جلسة.
+- #6 `ccApply`: لسه غير محسوم (POST).
+- #14–16: لسه غير محسومة (تحتاج متصفح/جلسة أعمق).
