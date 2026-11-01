@@ -65,7 +65,9 @@ BACKFILL_PRIORITY_CAP = 200
 # nothing on a small inventory and only bites when a large one is genuinely
 # still being fetched. 120 s was measured too short: 59 endpoints at ~1.4 s each
 # already exceeds it once the worker shares the HTTP budget with a collector.
-MAX_CLOSE_WAIT = float(os.environ.get("UDJAT_CAPTURE_DRAIN_WAIT", "600"))
+from app.config import CLOSE_WAIT_SECONDS  # noqa: E402
+
+MAX_CLOSE_WAIT = float(os.environ.get("UDJAT_CAPTURE_DRAIN_WAIT", str(CLOSE_WAIT_SECONDS)))
 
 # Tokens that make an existing endpoint high-value enough to capture first.
 # They are derived from the registered drafts (their structural tokens +

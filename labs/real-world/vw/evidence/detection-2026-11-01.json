@@ -1,0 +1,46 @@
+{
+  "doLogin_single_quote": {
+    "status": 302,
+    "location": "login.jsp",
+    "bytes": 0,
+    "sql_error": false
+  },
+  "doLogin_double_quote": {
+    "status": 302,
+    "location": "login.jsp",
+    "bytes": 0,
+    "sql_error": false
+  },
+  "showTx_valid": {
+    "status": 500,
+    "bytes": 13477,
+    "sql_error": true,
+    "rows": 0
+  },
+  "showTx_quote": {
+    "status": 500,
+    "bytes": 11682,
+    "sql_error": true,
+    "rows": 0
+  },
+  "showTx_and_true": {
+    "status": 500,
+    "bytes": 12561,
+    "sql_error": true,
+    "rows": 0
+  },
+  "showTx_and_false": {
+    "status": 500,
+    "bytes": 12561,
+    "sql_error": true,
+    "rows": 0
+  },
+  "post_bank_ccApply": {
+    "get_status": 405,
+    "post": null
+  },
+  "post_sendFeedback": {
+    "get_status": 405,
+    "post": null
+  }
+}

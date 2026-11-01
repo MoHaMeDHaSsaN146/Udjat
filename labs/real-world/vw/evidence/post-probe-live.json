@@ -1,0 +1,33 @@
+{
+  "/bank/apply.jsp": {
+    "page": "/bank/apply.jsp",
+    "action": "https://demo.testfire.net/bank/ccApply",
+    "fields": [
+      "passwd"
+    ],
+    "status": 200,
+    "location": null,
+    "bytes": 5726,
+    "sql_error": false,
+    "marker_seen": false,
+    "title": "Altoro Mutual"
+  },
+  "/feedback.jsp": {
+    "page": "/feedback.jsp",
+    "action": "https://demo.testfire.net/sendFeedback",
+    "fields": [
+      "cfile",
+      "name",
+      "email_addr",
+      "subject",
+      "submit",
+      "reset"
+    ],
+    "status": 302,
+    "location": "index.jsp",
+    "bytes": 0,
+    "sql_error": false,
+    "marker_seen": false,
+    "title": null
+  }
+}

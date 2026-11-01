@@ -71,7 +71,7 @@ log = logging.getLogger(__name__)
 CollectorFn = Callable[[Project, Path], list[Finding]]
 ProgressFn = Callable[[str, str, Optional[dict]], None]  # (name, started|finished, info)
 
-from app.collectors import form_probe, passive_http_checks  # noqa: E402
+from app.collectors import form_probe, passive_http_checks, post_probe  # noqa: E402
 
 COLLECTORS: dict[str, CollectorFn] = {
     "subdomain_enum": subdomain_enum.run,
@@ -90,6 +90,7 @@ COLLECTORS: dict[str, CollectorFn] = {
     "waf_detect": waf_detect.run,
     "passive_http_checks": passive_http_checks.run,
     "form_probe": form_probe.run,
+    "post_probe": post_probe.run,
     "github_recon": github_recon.run,
     "cloud_storage_recon": cloud_storage_recon.run,
     "takeover_check": takeover_check.run,
@@ -124,6 +125,7 @@ COLLECTOR_DEPS: dict[str, set[str]] = {
     "waf_detect": {"subdomain_enum"},
     "passive_http_checks": {"subdomain_enum"},
     "form_probe": {"crawler"},
+    "post_probe": {"crawler"},
     "cloud_storage_recon": {"subdomain_enum"},
     "takeover_check": {"subdomain_enum"},
     "graphql_detect": {"subdomain_enum"},
@@ -176,7 +178,7 @@ SEED_ESTIMATES: dict[str, float] = {
     "subdomain_enum": 20, "live_hosts": 15, "dns_enum": 10, "crawler": 60,
     "crawl_modes": 45,
     "js_analysis": 30, "cdn_detect": 10, "port_scan": 90, "graphql_detect": 15,
-    "param_discovery": 45, "tech_fingerprint": 20, "waf_detect": 15, "passive_http_checks": 15, "form_probe": 45,
+    "param_discovery": 45, "tech_fingerprint": 20, "waf_detect": 15, "passive_http_checks": 15, "form_probe": 45, "post_probe": 40,
     "github_recon": 10, "cloud_storage_recon": 20, "takeover_check": 15,
     "nuclei_scan": 300,
     "github_actions_audit": 60,

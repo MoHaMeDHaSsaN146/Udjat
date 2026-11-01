@@ -1,9 +1,8 @@
-"""form_probe: GET forms become endpoints, and each parameter is probed safely.
+"""form_probe: GET forms become endpoints and each parameter is probed safely.
 
-Measured 2026-11-01: the crawler records `action="/search.jsp"` but drops the
-input names, so nothing can ever probe `?query=`. On demo.testfire.net the
-search form sits on every page and reflects its parameter verbatim — a whole
-reflected XSS that no scan reported because no probe ran.
+The crawler kept action="/search.jsp" but dropped the input names, so nothing
+could ever probe ?query=. A bound operator session is used when present, and
+every response is checked for an error signature.
 """
 
 from __future__ import annotations
@@ -16,7 +15,7 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-from app import db
+from app import db, sessions
 from app.models import WSTG_CATEGORIES, Finding, Project
 
 log = logging.getLogger(__name__)
@@ -25,40 +24,51 @@ FORM_OPEN = re.compile(r"<form\b([^>]*)>", re.I)
 INPUT = re.compile(r"<input\b([^>]*)>", re.I)
 ATTR = re.compile(r'([\w:-]+)\s*=\s*"([^"]*)"')
 ANCHOR = re.compile(r'href\s*=\s*"([^"#]+)"', re.I)
+ERROR_SIG = re.compile(
+    r"(SQLException|ORA-\d{4,}|PSQLException|SQLSTATE|Microsoft OLE DB|"
+    r"ODBC Driver|Stack trace|at [\w.$]+\([^)]*\.java:\d+\))", re.I)
 
-MAX_PAGES = 6
-MAX_FORMS = 12
-MAX_PARAMS = 4
-TIMEOUT = 15
+MAX_PAGES, MAX_FORMS, MAX_PARAMS, TIMEOUT = 6, 12, 4, 20
 MARKER = "udjat7391"
 CAT = "INPVAL" if "INPVAL" in WSTG_CATEGORIES else "CONFIG"
 
 
-def _get(url: str):
-    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (Udjat form_probe)"})
-    return urllib.request.urlopen(req, timeout=TIMEOUT)
+def _get(url, cookie=None):
+    headers = {"User-Agent": "Mozilla/5.0 (Udjat form_probe)"}
+    if cookie:
+        headers["Cookie"] = cookie
+    return urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=TIMEOUT)
 
 
-def _get_any(url: str) -> str | None:
-    """Fetch with https then http; returns text, never raises."""
+def _cookie_for(project, host):
+    try:
+        for meta in sessions.list_sessions(project):
+            jar = sessions.jar_for(project, meta["name"], host, "https")
+            if jar:
+                return jar
+    except Exception:
+        return None
+    return None
+
+
+def _get_any(url, cookie=None):
     parts = urllib.parse.urlsplit(url)
     for scheme in (parts.scheme, "https" if parts.scheme == "http" else "http"):
         candidate = urllib.parse.urlunsplit((scheme, parts.netloc, parts.path or "/",
                                              parts.query, ""))
         try:
-            with _get(candidate) as resp:
+            with _get(candidate, cookie) as resp:
                 return resp.read(300_000).decode("utf-8", "replace")
         except (OSError, ValueError, urllib.error.URLError):
             continue
     return None
 
 
-def _attrs(text: str) -> dict[str, str]:
+def _attrs(text):
     return {k.lower(): v for k, v in ATTR.findall(text)}
 
 
-def _forms(html: str, base: str) -> list[dict]:
-    """GET forms (method default is GET per the HTML spec)."""
+def _forms(html, base):
     out = []
     for match in FORM_OPEN.finditer(html):
         attrs = _attrs(match.group(1))
@@ -80,26 +90,24 @@ def _forms(html: str, base: str) -> list[dict]:
     return out
 
 
-def _probe(url: str, param: str) -> tuple[bool, bool]:
-    """(raw marker, raw tag) for one parameter injected over GET."""
+def _probe(url, param, cookie):
     parts = urllib.parse.urlsplit(url)
     query = urllib.parse.parse_qsl(parts.query, keep_blank_values=True)
     payload = f"<b>{MARKER}</b>"
     query = [(k, payload if k == param else v) for k, v in query] or [(param, payload)]
     target = urllib.parse.urlunsplit((parts.scheme, parts.netloc, parts.path,
                                       urllib.parse.urlencode(query), ""))
-    text = _get_any(target)
-    if text is None:
-        return False, False
-    return MARKER in text, payload in text
+    text = _get_any(target, cookie) or ""
+    return MARKER in text, payload in text, text
 
 
 def run(project: Project, workdir: Path) -> list[Finding]:
     hosts = (db.list_hostnames(project.db_path) or [project.root_target])[:2]
-    findings: list[Finding] = []
+    findings = []
     for host in hosts:
+        cookie = _cookie_for(project, host)
         root = f"https://{host}/"
-        html = _get_any(root)
+        html = _get_any(root, cookie)
         if html is None:
             continue
         pages = [root]
@@ -107,9 +115,9 @@ def run(project: Project, workdir: Path) -> list[Finding]:
             absolute = urllib.parse.urljoin(root, link)
             if urllib.parse.urlsplit(absolute).netloc == host and absolute not in pages:
                 pages.append(absolute)
-        seen: set[str] = set()
+        seen = set()
         for page in pages[:MAX_PAGES]:
-            page_html = html if page == root else _get_any(page)
+            page_html = html if page == root else _get_any(page, cookie)
             if not page_html:
                 continue
             for form in _forms(page_html, page)[:MAX_FORMS]:
@@ -119,19 +127,24 @@ def run(project: Project, workdir: Path) -> list[Finding]:
                     continue
                 seen.add(key)
                 findings.append(Finding(
-                    hostname=host, category="INFO", kind="form_endpoint",
-                    value=key, endpoint_path=path,
-                    endpoint_method="GET",
+                    hostname=host, category="INFO", kind="form_endpoint", value=key,
+                    endpoint_path=path, endpoint_method="GET",
                     raw_json=json.dumps({"page": page, "params": [p["name"] for p in form["params"]]})))
                 for param in form["params"]:
-                    reflected, tag = _probe(form["action"], param["name"])
+                    reflected, tag, body = _probe(form["action"], param["name"], cookie)
+                    sig = ERROR_SIG.search(body)
+                    if sig:
+                        findings.append(Finding(
+                            hostname=host, category="ERR", kind="error_signature_get",
+                            value=f"{param['name']} @ {path}: {sig.group(1)}",
+                            endpoint_path=path, endpoint_method="GET",
+                            raw_json=json.dumps({"page": page, "param": param["name"]})))
                     if not reflected:
                         continue
                     findings.append(Finding(
                         hostname=host, category=CAT,
                         kind="reflected_input_raw" if tag else "reflected_input_escaped",
-                        value=f"{param['name']} @ {path}",
-                        endpoint_path=path,
+                        value=f"{param['name']} @ {path}", endpoint_path=path,
                         endpoint_method="GET",
                         raw_json=json.dumps({"page": page, "param": param["name"],
                                              "marker": MARKER, "tag_survived": tag})))

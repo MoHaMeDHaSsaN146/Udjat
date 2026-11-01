@@ -226,8 +226,9 @@ def login(project, login_url: str, username: str, password: str, *,
         body = _read(page)
         status = getattr(page, "status", None) or page.getcode()
     except (OSError, ValueError) as exc:
-        raise LoginError(_scrub(f"login page unreachable: {type(exc).__name__}",
-                                password)) from None
+        reason = getattr(exc, "reason", exc)
+        raise LoginError(_scrub(
+            f"login page unreachable: {type(exc).__name__}: {reason}", password)) from None
 
     form, user_slot, pass_slot = _credential_form(
         parse_forms(body, login_url), username_field, password_field)

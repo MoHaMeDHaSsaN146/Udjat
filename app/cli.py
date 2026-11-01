@@ -66,6 +66,10 @@ def build_parser() -> argparse.ArgumentParser:
                         "password on the command line")
     p.add_argument("--login-pass-env", default=None, metavar="VAR",
                    help="environment variable holding the password")
+    p.add_argument("--login-save", action="store_true",
+                   help="store the supplied credentials in the project (0600) for later scans")
+    p.add_argument("--login-from-store", action="store_true",
+                   help="reuse the credentials stored in this project's credentials.json")
     p.add_argument("--login-session", default=None, metavar="NAME",
                    help="name to store the login session under "
                         "(default: login)")
@@ -140,17 +144,20 @@ def _authenticate(project, args) -> str | None:
     runs anonymously, exactly as it would have without the flag. A login
     problem must never stop a scan that was going to work anyway.
     """
-    login_url = args.login_url or os.environ.get("UDJAT_LOGIN_URL")
+    from app import authlogin, credentials
+    stored = credentials.load(project) if getattr(args, "login_from_store", False) else None
+    login_url = (args.login_url or os.environ.get("UDJAT_LOGIN_URL")
+                 or (stored or {}).get("login_url"))
     if not login_url:
         return None
-    from app import authlogin
-    login_user = args.login_user or os.environ.get("UDJAT_LOGIN_USER")
+    login_user = (args.login_user or os.environ.get("UDJAT_LOGIN_USER")
+                  or (stored or {}).get("username"))
     if not login_user:
         print("error: --login-url needs --login-user (or UDJAT_LOGIN_USER)",
               file=sys.stderr)
         return None
     try:
-        password = _login_password(args)
+        password = (stored or {}).get("password") or _login_password(args)
     except ValueError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return None
@@ -176,6 +183,13 @@ def _authenticate(project, args) -> str | None:
     print(f"[+] login  : ok as {login_user} "
           f"(fields {result['username_field']}/{result['password_field']}, "
           f"cookies {', '.join(result['new_cookies']) or 'none new'})")
+    if getattr(args, "login_save", False):
+        try:
+            credentials.save(project, login_user, password, login_url)
+            print(f"[+] login  : credentials stored in "
+                  f"{credentials.path(project).relative_to(project.project_dir.parent.parent)}")
+        except (OSError, ValueError) as exc:
+            print(f"[!] login  : credentials not stored — {exc}", file=sys.stderr)
     return name
 
 

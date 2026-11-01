@@ -1,0 +1,144 @@
+"""post_probe: POST forms, but only where the operator listed the path.
+
+Every other collector stays read-only. A POST can create a record or change
+state, so it is never automatic: the allowlist (``UDJAT_POST_ALLOW`` or the
+project meta key ``post_allow``) names the exact paths the operator authorized.
+The probe sends ONE request per form with a benign marker in the text fields,
+and only looks at what came back: reflection, error signatures, status.
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+import os
+import re
+import urllib.error
+import urllib.parse
+import urllib.request
+from pathlib import Path
+
+from app import db, sessions
+from app.models import Finding, Project
+
+log = logging.getLogger(__name__)
+
+FORM = re.compile(r"<form\b([^>]*)>(.*?)(?:</form>|$)", re.I | re.S)
+INPUT = re.compile(r"<input\b([^>]*)>", re.I)
+ATTR = re.compile(r'([\w:-]+)\s*=\s*"([^"]*)"')
+MARKER = "udjat7391"
+MAX_FORMS = 4
+TIMEOUT = 20
+ERROR_SIG = re.compile(
+    r"(SQLException|ORA-\d{4,}|PSQLException|SQLSTATE|Microsoft OLE DB|"
+    r"ODBC Driver|Stack trace|at [\w.$]+\([^)]*\.java:\d+\))", re.I)
+
+
+def allowlist(project) -> list[str]:
+    raw = os.environ.get("UDJAT_POST_ALLOW") or db.get_meta(project.db_path, "post_allow") or ""
+    return [item.strip() for item in raw.split(",") if item.strip()]
+
+
+def _attrs(text: str) -> dict[str, str]:
+    return {k.lower(): v for k, v in ATTR.findall(text)}
+
+
+def _cookie(project, host: str) -> str | None:
+    try:
+        for meta in sessions.list_sessions(project):
+            jar = sessions.jar_for(project, meta["name"], host, "https")
+            if jar:
+                return jar
+    except Exception:  # a broken session must not stop the scan
+        return None
+    return None
+
+
+def _open(url: str, data: bytes | None, cookie: str | None):
+    """Try the URL's scheme, then the other one: an expired certificate must
+    not make an allowlisted POST silently disappear."""
+    parts = urllib.parse.urlsplit(url)
+    for scheme in (parts.scheme, "https" if parts.scheme == "http" else "http"):
+        candidate = urllib.parse.urlunsplit((scheme, parts.netloc, parts.path,
+                                             parts.query, ""))
+        status, body = _open_once(candidate, data, cookie)
+        if status is not None:
+            return status, body
+    return None, ""
+
+
+def _open_once(url: str, data: bytes | None, cookie: str | None):
+    headers = {"User-Agent": "Mozilla/5.0 (Udjat post_probe)"}
+    if cookie:
+        headers["Cookie"] = cookie
+    if data is not None:
+        headers["Content-Type"] = "application/x-www-form-urlencoded"
+    request = urllib.request.Request(url, data=data, headers=headers,
+                                     method="POST" if data is not None else "GET")
+    try:
+        with urllib.request.urlopen(request, timeout=TIMEOUT) as response:
+            return response.status, response.read(300_000).decode("utf-8", "replace")
+    except urllib.error.HTTPError as exc:
+        return exc.code, exc.read(300_000).decode("utf-8", "replace")
+    except (OSError, ValueError, urllib.error.URLError):
+        return None, ""
+
+
+def run(project: Project, workdir: Path) -> list[Finding]:
+    allowed = allowlist(project)
+    if not allowed:
+        log.info("post_probe: no allowlist, nothing to do")
+        return []
+    hosts = (db.list_hostnames(project.db_path) or [project.root_target])[:2]
+    findings: list[Finding] = []
+    for host in hosts:
+        cookie = _cookie(project, host)
+        for entry in allowed:
+            # "page=>action" names both the page that carries the form and the
+            # POST target the operator authorized; a bare entry does both.
+            page_part, _, action_part = entry.partition("=>")
+            page_url = page_part if page_part.startswith("http") else f"https://{host}{page_part}"
+            status, page = _open(page_url, None, cookie)
+            if not page:
+                continue
+            for match in list(FORM.finditer(page))[:MAX_FORMS]:
+                attrs = _attrs(match.group(1))
+                if (attrs.get("method") or "get").lower() != "post":
+                    continue
+                action = urllib.parse.urljoin(page_url, action_part or attrs.get("action") or page_url)
+                action_path = urllib.parse.urlsplit(action).path
+                if action_part:
+                    pass  # the operator named this exact target
+                elif not any(action_path.endswith(a) or a.endswith(action_path) for a in allowed):
+                    continue
+                fields = []
+                for raw in INPUT.finditer(match.group(2)):
+                    meta = _attrs(raw.group(1))
+                    if not meta.get("name") or meta.get("type", "text").lower() in (
+                            "submit", "button", "image", "reset", "file"):
+                        continue
+                    fields.append(meta)
+                if not fields:
+                    continue
+                data = [(f["name"], f.get("value", "") if f.get("type", "text").lower() == "hidden"
+                         else MARKER) for f in fields]
+                post_status, body = _open(action, urllib.parse.urlencode(data).encode(), cookie)
+                if post_status is None:
+                    continue
+                finding = None
+                if ERROR_SIG.search(body):
+                    finding = Finding(hostname=host, category="ERR", kind="error_signature_post",
+                                      value=f"{action_path}: {ERROR_SIG.search(body).group(1)}",
+                                      endpoint_path=action_path, endpoint_method="POST",
+                                      raw_json=json.dumps({"status": post_status,
+                                                           "fields": [f["name"] for f in fields]}))
+                elif MARKER in body:
+                    finding = Finding(hostname=host, category="INPVAL", kind="reflected_input_post",
+                                      value=f"{action_path} reflects {MARKER}",
+                                      endpoint_path=action_path, endpoint_method="POST",
+                                      raw_json=json.dumps({"status": post_status,
+                                                           "fields": [f["name"] for f in fields]}))
+                if finding:
+                    findings.append(finding)
+    log.info("post_probe: %d allowed paths, %d findings", len(allowed), len(findings))
+    return findings
