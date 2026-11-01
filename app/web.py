@@ -214,16 +214,15 @@ def project_summaries() -> list[dict]:
             continue
         db_path = child / "project.db"
         try:
-            scans = db.list_scans(db_path, 1)
-            last = scans[0] if scans else None
+            row = db.project_index_row(db_path)
             out.append({
                 "name": child.name,
-                "target": db.get_meta(db_path, "root_target") or "?",
-                "scans": len(db.list_scans(db_path, 100000)),
-                "findings": db.count_table(db_path, "findings"),
-                "suggested": len(db.list_matches(db_path, "suggested")),
-                "last_scan": last["started_at"] if last else None,
-                "last_status": last["status"] if last else None,
+                "target": row["target"] or "?",
+                "scans": row["scans"],
+                "findings": row["findings"],
+                "suggested": row["suggested"],
+                "last_scan": row["last_scan"],
+                "last_status": row["last_status"],
             })
         except (OSError, ValueError, sqlite3.Error) as exc:
             # A project written by an older schema is unreadable here (e.g. a

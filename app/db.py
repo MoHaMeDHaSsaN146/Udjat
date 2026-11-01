@@ -273,7 +273,14 @@ def now_iso() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
-def _enable_wal(conn: sqlite3.Connection) -> None:
+# A database file keeps its journal mode, so one successful pragma per file per
+# process is enough. Re-asserting it on every connection is a write while an
+# index page holds hundreds of connections: /projects took 27.6s for 237
+# projects over the Kali box's VMware share, one connection at a time.
+_WAL_ENSURED: set[str] = set()
+
+
+def _enable_wal(conn: sqlite3.Connection) -> bool:
     """Readers must not block writers (G-40).
 
     In the default rollback journal a writer waits for every reader and a
@@ -290,14 +297,17 @@ def _enable_wal(conn: sqlite3.Connection) -> None:
     """
     try:
         conn.execute('PRAGMA journal_mode=WAL')
+        return True
     except sqlite3.Error:
-        pass
+        return False
 
 
 def get_conn(db_path: Path) -> sqlite3.Connection:
     conn = sqlite3.connect(str(db_path), timeout=30)
     conn.row_factory = sqlite3.Row
-    _enable_wal(conn)
+    key = str(db_path)
+    if key not in _WAL_ENSURED and _enable_wal(conn):
+        _WAL_ENSURED.add(key)
     return conn
 
 
@@ -566,6 +576,43 @@ def add_finding(
         )
         conn.commit()
         return int(cur.lastrowid)
+    finally:
+        conn.close()
+
+
+def project_index_row(db_path: Path) -> dict:
+    """Everything the projects index shows, from one connection.
+
+    The index is the first page an operator sees, and on a mature install it
+    walks every project directory. Asking the per-table helpers cost five
+    connections per project; over the Kali box's share that was 27.6s for 237
+    projects (measured 2026-11-01, control: a single-project API call 1.19s).
+    The counts are capped at 500 like `list_matches` so the number on screen
+    keeps meaning what it meant before.
+    """
+    conn = get_conn(db_path)
+    try:
+        last = conn.execute(
+            "SELECT id, started_at, finished_at, status FROM scans "
+            "ORDER BY id DESC LIMIT 1").fetchone()
+        meta = conn.execute(
+            "SELECT value FROM project_meta WHERE key='root_target'").fetchone()
+        scans = conn.execute("SELECT COUNT(*) AS n FROM scans").fetchone()["n"]
+        findings = conn.execute("SELECT COUNT(*) AS n FROM findings").fetchone()["n"]
+        suggested = conn.execute(
+            "SELECT COUNT(*) AS n FROM ("
+            "  SELECT m.id FROM playbook_matches m"
+            "  JOIN findings f ON f.id=m.finding_id"
+            "  JOIN hosts h ON h.id=f.host_id"
+            "  WHERE m.status='suggested' ORDER BY m.id DESC LIMIT 500)").fetchone()["n"]
+        return {
+            "target": str(meta["value"]) if meta else None,
+            "scans": int(scans),
+            "findings": int(findings),
+            "suggested": int(suggested),
+            "last_scan": last["started_at"] if last else None,
+            "last_status": last["status"] if last else None,
+        }
     finally:
         conn.close()
 
