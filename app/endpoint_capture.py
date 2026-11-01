@@ -313,6 +313,23 @@ class CaptureRun:
                         self.skipped += 1
                 except Exception as exc:  # one bad endpoint must not kill the run
                     self.failed += 1
+                    text = str(exc).lower()
+                    blocked = ("readonly" in text or "read only" in text
+                               or "locked" in text)
+                    self.write_failures = (getattr(self, "write_failures", 0) + 1
+                                           if blocked else 0)
+                    if blocked and self.write_failures == 3:
+                        # A read-only or locked project file turns every
+                        # remaining capture into silence. One scan on
+                        # demo.testfire.net (2026-11-01) logged 248 of these
+                        # and still reported itself as a normal run.
+                        self.write_blocked = f"{type(exc).__name__}: {exc}"
+                        log.error("capture worker stopped: project DB writes "
+                                  "are failing (%s); %d queued endpoint(s) have "
+                                  "no evidence", exc, len(self._queue))
+                        with self._lock:
+                            self._queue.clear()
+                        continue
                     log.warning("capture failed for endpoint %s: %s", item, exc)
 
     def close(self, timeout: float = MAX_CLOSE_WAIT) -> None:

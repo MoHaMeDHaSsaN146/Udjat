@@ -302,6 +302,61 @@ def _enable_wal(conn: sqlite3.Connection) -> bool:
         return False
 
 
+class WriteBlocked(RuntimeError):
+    """The project database rejects writes, so a scan must not pretend to run."""
+
+
+def _repair_permissions(db_path: Path) -> bool:
+    """Give the SQLite files owner-write once. True when something changed."""
+    changed = False
+    for suffix in ("", "-wal", "-shm"):
+        path = Path(str(db_path) + suffix)
+        try:
+            if path.exists() and not path.stat().st_mode & 0o200:
+                path.chmod(0o644)
+                changed = True
+        except OSError:
+            return changed
+    return changed
+
+
+def probe_write(db_path: Path) -> None:
+    """Fail early when the project DB cannot be written.
+
+    A read-only `-wal` (or a database a share maps read-only) does not stop a
+    scan: every write fails, each capture is logged as one warning, and the run
+    still ends as though it had done the work. Measured 2026-11-01 on
+    demo.testfire.net: 248 capture writes failed with "attempt to write a
+    readonly database" in a single scan, all of them while it reported
+    `running`.
+    """
+    blocked = ""
+    for attempt in (0, 1):
+        conn = get_conn(db_path)
+        try:
+            conn.execute("BEGIN IMMEDIATE")
+            conn.execute("INSERT OR REPLACE INTO project_meta(key, value) "
+                         "VALUES('__write_probe__', 'x')")
+            conn.execute("DELETE FROM project_meta WHERE key='__write_probe__'")
+            conn.commit()
+            return
+        except sqlite3.OperationalError as exc:
+            blocked = str(exc)
+            try:
+                conn.rollback()
+            except sqlite3.Error:
+                pass
+        finally:
+            conn.close()
+        if attempt or not _repair_permissions(db_path):
+            break
+    raise WriteBlocked(
+        f"project database {db_path} rejects writes ({blocked}); a read-only "
+        "-wal or a read-only mount makes every finding and capture fail. Fix "
+        "the permissions of the db, -wal and -shm files or move the project off "
+        "the read-only share, then start the scan again.")
+
+
 def get_conn(db_path: Path) -> sqlite3.Connection:
     conn = sqlite3.connect(str(db_path), timeout=30)
     conn.row_factory = sqlite3.Row

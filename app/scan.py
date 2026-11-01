@@ -2714,7 +2714,12 @@ def _run_scan(
         # sees the evidence of every endpoint this scan registered.
         if capture is not None:
             capture.close()
+            blocked = getattr(capture, "write_blocked", None)
             capture = None
+            if blocked:
+                raise RuntimeError(
+                    "endpoint capture could not store any evidence "
+                    f"({blocked}); the scan is failed rather than scored blind")
         # Playbook engine (hot-reload + suggest-only). Its failure must never
         # fail the scan — suggestions are advisory, recon data is the asset.
         _emit(on_progress, "playbook_engine", "started")
@@ -2802,6 +2807,7 @@ def run_scan(project, collector_names=None, workdir=None, on_progress=None,
     """
     from app.runtime import project_lock, run_context
     with project_lock(project.project_dir):
+        db.probe_write(project.db_path)
         if "/" in project.root_target:
             raise ValueError("CIDR is supported in .scope, but scan targets must be individual hosts; subnet enumeration is not implemented")
         if scan_id is not None:
