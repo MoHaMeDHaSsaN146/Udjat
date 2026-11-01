@@ -2,12 +2,12 @@
 
 The checkout is a **shared folder**: code edited on Windows is the code Kali
 runs. What must happen *on Kali* is the scan itself, and the only interface is
-the dashboard's HTTP API on `http://192.168.8.49:8000`.
+the dashboard's HTTP API on `http://192.168.1.6:8000`.
 
 Measured 2026-10-26 from this Windows host:
 
 ```
-tcp connect   192.168.8.49:8000  OPEN (0.01 s)
+tcp connect   192.168.1.6:8000  OPEN (0.01 s)
 GET /         401  server: uvicorn  www-authenticate: Basic realm="Udjat"
 GET /         401 with a wrong Basic password (no bypass; do not brute-force —
               app/security.py rate-limits repeated failures per peer)

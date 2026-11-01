@@ -34,7 +34,7 @@ import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_BASE = os.environ.get("UDJAT_REMOTE", "http://192.168.8.49:8000")
+DEFAULT_BASE = os.environ.get("UDJAT_REMOTE", "http://192.168.1.6:8000")
 TOKEN_FILE = ROOT / ".kali-token"
 
 DEFAULT_COLLECTORS = ("crawler", "crawl_modes", "live_hosts", "tech_fingerprint")

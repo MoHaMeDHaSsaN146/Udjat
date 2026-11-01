@@ -27,7 +27,7 @@ import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_BASE = "http://192.168.8.49:8000"
+DEFAULT_BASE = "http://192.168.1.6:8000"
 
 
 def token() -> str:

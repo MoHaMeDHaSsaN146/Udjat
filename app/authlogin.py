@@ -30,6 +30,7 @@ from __future__ import annotations
 
 import html
 import html.parser
+import ssl
 import http.cookiejar
 import re
 import urllib.parse
@@ -135,7 +136,7 @@ def parse_forms(body: bytes | str, base_url: str) -> list[dict]:
     return parser.forms
 
 
-def _opener(jar: http.cookiejar.CookieJar, follow: bool):
+def _opener(jar: http.cookiejar.CookieJar, follow: bool, ssl_context=None):
     """Budget-aware when a run context exists, plain otherwise.
 
     The scan path always has a context, so target traffic there is paced and
@@ -146,6 +147,10 @@ def _opener(jar: http.cookiejar.CookieJar, follow: bool):
     """
     from app.runtime import current
     handlers = [urllib.request.HTTPCookieProcessor(jar)]
+    if ssl_context is not None:
+        # Explicit opt-in only: the operator accepted an invalid certificate
+        # for THIS login, and the CLI prints the flag so it is never silent.
+        handlers.append(urllib.request.HTTPSHandler(context=ssl_context))
     if current.get() is not None:
         from app.budget_http import handlers as budget_handlers
         handlers.extend(budget_handlers())
@@ -207,7 +212,7 @@ def _scrub(text: str, *secrets: str) -> str:
 
 def login(project, login_url: str, username: str, password: str, *,
           username_field: str | None = None, password_field: str | None = None,
-          timeout: int = DEFAULT_TIMEOUT) -> dict:
+          timeout: int = DEFAULT_TIMEOUT, insecure: bool = False) -> dict:
     """Perform the single operator-authorized login POST.
 
     Returns a verdict dict. The password is NEVER part of the result, and every
@@ -219,8 +224,9 @@ def login(project, login_url: str, username: str, password: str, *,
     if not login_url.startswith(("http://", "https://")):
         raise LoginError("login URL must be http(s)")
 
+    context = ssl._create_unverified_context() if insecure else None
     jar = http.cookiejar.CookieJar()
-    getter = _opener(jar, follow=True)
+    getter = _opener(jar, follow=True, ssl_context=context)
     try:
         page = getter.open(urllib.request.Request(login_url), timeout=timeout)
         body = _read(page)
@@ -260,7 +266,7 @@ def login(project, login_url: str, username: str, password: str, *,
         method="POST" if method == "post" else "GET")
 
     before = {(c.name, c.value) for c in jar}
-    poster = _opener(jar, follow=False)
+    poster = _opener(jar, follow=False, ssl_context=context)
     try:
         response = poster.open(request, timeout=timeout)
         post_status = getattr(response, "status", None) or response.getcode()

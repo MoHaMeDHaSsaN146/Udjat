@@ -35,8 +35,18 @@ ERROR_SIG = re.compile(
 
 
 def allowlist(project) -> list[str]:
-    raw = os.environ.get("UDJAT_POST_ALLOW") or db.get_meta(project.db_path, "post_allow") or ""
-    return [item.strip() for item in raw.split(",") if item.strip()]
+    """settings.json is canonical; env stays a one-off override."""
+    from app import project_settings
+    env = os.environ.get("UDJAT_POST_ALLOW")
+    if env:
+        return [item.strip() for item in env.split(",") if item.strip()]
+    stored = project_settings.get(project, "post_allow")
+    items = stored if isinstance(stored, list) else str(stored or "").split(",")
+    items = [str(item).strip() for item in items if str(item).strip()]
+    if items:
+        return items
+    raw = db.get_meta(project.db_path, "post_allow") or ""
+    return [item.strip() for item in str(raw).split(",") if item.strip()]
 
 
 def _attrs(text: str) -> dict[str, str]:

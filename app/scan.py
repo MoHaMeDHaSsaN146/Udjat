@@ -2808,7 +2808,21 @@ def _readable_error(exc: BaseException) -> str:
     return text or type(exc).__name__
 
 
-def run_scan(project, collector_names=None, workdir=None, on_progress=None,
+def run_scan(project, *args, **kwargs):
+    """Scan a local DB mirror and export atomically.
+
+    The Kali checkout is a shared folder: hgfs refuses writes when a stale
+    ``-wal`` belongs to a dead process, which surfaced as HTTP 500 on the next
+    scan. A project can opt out with settings.json {"local_db": false}.
+    """
+    from app import localdb, project_settings
+    if not project_settings.get(project, "local_db", True):
+        return _run_scan(project, *args, **kwargs)
+    with localdb.local_scan(project, enabled=True):
+        return _run_scan(project, *args, **kwargs)
+
+
+def _run_scan(project, collector_names=None, workdir=None, on_progress=None,
              scan_id=None, max_workers=4, include_subdomains=True, scope_lines=None,
              session=None):
     """Serialize each project across callers; independent collectors run concurrently.
@@ -2819,6 +2833,16 @@ def run_scan(project, collector_names=None, workdir=None, on_progress=None,
     no session the run is byte-for-byte the old anonymous behavior.
     """
     from app.runtime import project_lock, run_context
+    from os import environ
+    from app import project_settings
+    # Explicit, per-project opt-in: some lab targets ship an expired
+    # certificate, and refusing it silently would turn every collector into
+    # "http_unreachable". Off unless the project says so (or the operator
+    # exports UDJAT_TLS_INSECURE=1 for a one-off run).
+    if (bool(project_settings.get(project, "insecure_tls"))
+            or environ.get("UDJAT_TLS_INSECURE") == "1"):
+        import ssl
+        ssl._create_default_https_context = ssl._create_unverified_context
     with project_lock(project.project_dir):
         db.probe_write(project.db_path)
         if "/" in project.root_target:

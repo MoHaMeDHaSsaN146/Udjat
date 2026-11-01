@@ -66,6 +66,14 @@ def build_parser() -> argparse.ArgumentParser:
                         "password on the command line")
     p.add_argument("--login-pass-env", default=None, metavar="VAR",
                    help="environment variable holding the password")
+    p.add_argument("--insecure-tls", action="store_true",
+                   help="accept an invalid certificate for the login POST only "
+                        "(explicit; every other request keeps verifying)")
+    p.add_argument("--post-allow", default=None, metavar="PAGE=>ACTION",
+                   help="comma-separated POST targets authorized for post_probe, "
+                        "saved in the project settings")
+    p.add_argument("--local-db", action="store_true",
+                   help="scan a local mirror of the project DB and export it atomically")
     p.add_argument("--login-save", action="store_true",
                    help="store the supplied credentials in the project (0600) for later scans")
     p.add_argument("--login-from-store", action="store_true",
@@ -162,7 +170,8 @@ def _authenticate(project, args) -> str | None:
         print(f"error: {exc}", file=sys.stderr)
         return None
     try:
-        result = authlogin.login(project, login_url, login_user, password)
+        result = authlogin.login(project, login_url, login_user, password,
+                                 insecure=getattr(args, "insecure_tls", False))
     except authlogin.LoginError as exc:
         print(f"[!] login  : not attempted — {exc}", file=sys.stderr)
         return None
@@ -445,9 +454,15 @@ def main(argv: list[str] | None = None) -> int:
         login_session = _authenticate(project, args)
         print(f"[+] session : {args.session or login_session or 'anonymous (no cookies)'}")
         _apply_nuclei_opts(project, args)
+        from app import localdb, project_settings
+        if getattr(args, "post_allow", None):
+            targets = [t.strip() for t in args.post_allow.split(",") if t.strip()]
+            project_settings.set(project, "post_allow", targets)
+            print(f"[+] post   : {', '.join(targets)} (saved in settings.json)")
         try:
-            scan_id = run_scan(project, collectors, max_workers=workers,
-                               session=args.session or login_session)
+            with localdb.local_scan(project, enabled=getattr(args, "local_db", False)):
+                scan_id = run_scan(project, collectors, max_workers=workers,
+                                   session=args.session or login_session)
         except ValueError as exc:
             print(f"error: {exc}", file=sys.stderr)
             return 2
