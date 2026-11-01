@@ -273,9 +273,31 @@ def now_iso() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
+def _enable_wal(conn: sqlite3.Connection) -> None:
+    """Readers must not block writers (G-40).
+
+    In the default rollback journal a writer waits for every reader and a
+    reader waits for the writer, so collectors running side by side on one
+    project DB produced 'database is locked' even with a 30s busy timeout
+    (measured 2026-11-01 on demo.testfire.net: tech_fingerprint died at 89s
+    while crawl_modes was persisting 286 rows). WAL lets readers proceed
+    during a write, which is exactly the shape of this workload.
+
+    Applied per connection because the setting is per database file and older
+    project files were created before it. A file that cannot take the pragma
+    (read-only, corrupt) keeps its old behaviour and reports the real error on
+    the operation the caller actually wanted.
+    """
+    try:
+        conn.execute('PRAGMA journal_mode=WAL')
+    except sqlite3.Error:
+        pass
+
+
 def get_conn(db_path: Path) -> sqlite3.Connection:
     conn = sqlite3.connect(str(db_path), timeout=30)
     conn.row_factory = sqlite3.Row
+    _enable_wal(conn)
     return conn
 
 

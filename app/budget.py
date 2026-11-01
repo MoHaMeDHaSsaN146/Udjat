@@ -243,7 +243,15 @@ class Budget:
                     leftover.chmod(0o644)
             except OSError:
                 pass
-        return sqlite3.connect(self.path, timeout=10)
+        con = sqlite3.connect(self.path, timeout=10)
+        # WAL: several collectors, the gateway and the capture worker all claim
+        # permits here, and in rollback mode each write waited for every
+        # reader (G-40). The setting is per file and persists once applied.
+        try:
+            con.execute('PRAGMA journal_mode=WAL')
+        except sqlite3.Error:
+            pass
+        return con
 
     @contextmanager
     def transaction(self):

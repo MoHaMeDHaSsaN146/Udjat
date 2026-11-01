@@ -290,3 +290,33 @@ class ReadableErrorTests(unittest.TestCase):
         from app.scan import _readable_error
         self.assertEqual(_readable_error(OSError('read\tfailed on host')),
                          'read failed on host')
+
+
+class WalConcurrencyTests(ProjectCase):
+    """G-40: a reader must not wait for a writer on the project database."""
+
+    def test_the_project_database_is_in_wal_mode(self):
+        from app import db
+        conn = db.get_conn(self.project.db_path)
+        try:
+            mode = conn.execute('PRAGMA journal_mode').fetchone()[0]
+        finally:
+            conn.close()
+        self.assertEqual(mode.lower(), 'wal')
+
+    def test_a_reader_succeeds_while_a_writer_holds_the_database(self):
+        # BEGIN EXCLUSIVE blocks readers outright in the rollback journal —
+        # that is the shape of the failure measured on demo.testfire.net.
+        from app import db
+        writer = db.get_conn(self.project.db_path)
+        writer.execute('BEGIN EXCLUSIVE')
+        try:
+            reader = db.get_conn(self.project.db_path)
+            try:
+                count = reader.execute('SELECT COUNT(*) FROM scans').fetchone()[0]
+            finally:
+                reader.close()
+        finally:
+            writer.rollback()
+            writer.close()
+        self.assertEqual(count, 0)
