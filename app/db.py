@@ -635,6 +635,36 @@ def add_finding(
         conn.close()
 
 
+def failure_marker_path(db_path: Path, scan_id: int) -> Path:
+    """Sidecar next to the DB: `<project>/scan-<id>.failed.json`."""
+    return Path(db_path).parent / f"scan-{scan_id}.failed.json"
+
+
+def write_failure_marker(db_path: Path, scan_id: int, reason: str) -> Path:
+    """Record a failure outside SQLite, so a locked/read-only DB still shows it."""
+    import json as _json
+    from datetime import datetime, timezone
+
+    path = failure_marker_path(db_path, scan_id)
+    payload = {"scan_id": scan_id, "status": "failed",
+               "reason": str(reason)[:500],
+               "closed_at": datetime.now(timezone.utc).isoformat(timespec="seconds")}
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_text(_json.dumps(payload), encoding="utf-8")
+    os.replace(tmp, path)
+    return path
+
+
+def read_failure_marker(db_path: Path, scan_id: int) -> dict | None:
+    import json as _json
+
+    try:
+        data = _json.loads(failure_marker_path(db_path, scan_id).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    return data if isinstance(data, dict) and data.get("status") == "failed" else None
+
+
 def project_index_row(db_path: Path) -> dict:
     """Everything the projects index shows, from one connection.
 

@@ -2763,6 +2763,11 @@ def _run_scan(
         log.exception("scan crashed: %s", exc)
         try:
             db.finish_scan(project.db_path, scan_id, "failed") if scan_id is not None else None
+            if scan_id is not None:
+                try:
+                    db.write_failure_marker(project.db_path, scan_id, f"{type(exc).__name__}: {exc}")
+                except OSError as e3:
+                    log.error("could not write failure marker: %s", e3)
         except (OSError, ValueError, sqlite3.Error) as e2:
             log.error("could not mark scan failed: %s", e2)
         raise

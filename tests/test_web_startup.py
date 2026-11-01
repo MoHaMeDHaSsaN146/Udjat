@@ -92,9 +92,13 @@ class InterruptedScanReconcileTest(unittest.TestCase):
         self.assertEqual(closed, 2)
         self.assertEqual(statuses, {first: "failed", second: "failed"})
 
-    def test_a_live_owner_is_never_closed(self):
-        # G-28: a scan running in another process looks identical to a dead
-        # one from the database alone. Its pid is the proof.
+    def test_a_live_owner_with_a_fresh_heartbeat_is_never_closed(self):
+        # G-28, revised 2026-11-01: a scan running in another process looks
+        # identical to a dead one from the database alone. Its pid alone is NOT
+        # proof — a live pid whose scan thread died kept a row `running` for
+        # 80s+ (see tests/test_reconcile_loop.py). Live pid + fresh heartbeat
+        # is the pair that proves life; the old `stale_after=0` variant closed
+        # a perfectly healthy scan on the first pass.
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             project = root / "live-target"
@@ -103,7 +107,7 @@ class InterruptedScanReconcileTest(unittest.TestCase):
             db.init_project_db(db_path)
             scan_id = db.create_scan(db_path)          # owner_pid = this process
             with patch.object(web, "PROJECTS_DIR", root):
-                closed = web.reconcile_interrupted_scans(stale_after=0)
+                closed = web.reconcile_interrupted_scans(stale_after=60)
             status = db.list_scans(db_path)[0]["status"]
         self.assertEqual(closed, 0)
         self.assertEqual(status, "running")

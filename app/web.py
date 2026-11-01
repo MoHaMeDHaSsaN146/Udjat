@@ -205,13 +205,35 @@ def get_project_or_404(name: str) -> Project:
     )
 
 
-def project_summaries() -> list[dict]:
-    out: list[dict] = []
+PROJECTS_PER_PAGE = 50
+
+
+def _project_dirs() -> list[Path]:
     if not PROJECTS_DIR.exists():
-        return out
-    for child in sorted(PROJECTS_DIR.iterdir()):
-        if not child.is_dir() or not (child / "project.db").exists():
-            continue
+        return []
+    return [child for child in sorted(PROJECTS_DIR.iterdir())
+            if child.is_dir() and (child / "project.db").exists()]
+
+
+def project_page_count(per_page: int = PROJECTS_PER_PAGE) -> int:
+    total = len(_project_dirs())
+    return max(1, (total + per_page - 1) // per_page)
+
+
+def project_summaries(page: int | None = None,
+                      per_page: int = PROJECTS_PER_PAGE) -> list[dict]:
+    """Every project when `page` is None (callers/tests), else just that page.
+
+    Measured 2026-11-01 on 242 local projects: the whole list took 1.64s cold
+    because every project DB is opened to build its row. Paging bounds how
+    many DBs a single request touches.
+    """
+    out: list[dict] = []
+    dirs = _project_dirs()
+    if page is not None:
+        start = (max(1, page) - 1) * per_page
+        dirs = dirs[start:start + per_page]
+    for child in dirs:
         db_path = child / "project.db"
         try:
             row = db.project_index_row(db_path)
@@ -384,6 +406,15 @@ def _scan_snapshot(project: Project, scan_id: int) -> dict:
                                    "total": 0, "fuzz": {}}))
     st.setdefault("total", 0)
     scan = db.get_scan(project.db_path, scan_id)
+    # The DB is the source of truth except when it cannot be written: a
+    # write-blocked/locked DB leaves the row `running` forever. The marker
+    # lives next to it, outside the database, so status still says failed.
+    if scan and scan["status"] == "running":
+        marker = db.read_failure_marker(project.db_path, scan_id)
+        if marker:
+            scan = dict(scan)
+            scan["status"] = "failed"
+            scan["interrupted"] = marker.get("reason")
     if scan and scan["status"] in ("done", "partial", "failed") and (project.name, scan_id) not in _SCAN_STATE:
         st["done"] = True
     counts = {t: db.count_table(project.db_path, t)
@@ -718,6 +749,11 @@ def reconcile_interrupted_scans(stale_after: float = RECONCILE_STALE_SECONDS) ->
                     why = f"no heartbeat was ever recorded (owner pid {owner})"
                 log.warning("scan %s#%s: %s — marked failed (interrupted)",
                             db_path.parent.name, row["id"], why)
+                try:
+                    db.write_failure_marker(db_path, row["id"], why)
+                except OSError as exc:
+                    log.error("could not write failure marker for %s#%s: %s",
+                              db_path.parent.name, row["id"], exc)
         except (OSError, ValueError, sqlite3.Error) as exc:
             log.warning("could not reconcile %s: %s", db_path.parent.name, exc)
     return closed
@@ -797,9 +833,13 @@ def create_app() -> FastAPI:
     # ---- Projects ----
 
     @app.get("/projects", response_class=HTMLResponse)
-    def projects(request: Request):
+    def projects(request: Request, page: int = 1):
+        pages = project_page_count()
+        page = max(1, min(page, pages))
         return templates.TemplateResponse(
-            request, "projects.html", {"request": request, "projects": project_summaries()})
+            request, "projects.html",
+            {"request": request, "projects": project_summaries(page),
+             "page": page, "pages": pages})
 
     @app.post("/projects")
     def create_project(name: str = Form(""), target: str = Form("")):
