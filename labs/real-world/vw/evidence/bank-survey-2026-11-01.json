@@ -1,0 +1,126 @@
+{
+  "/bank/apply.jsp": {
+    "status": 200,
+    "bytes": 5623,
+    "forms": [
+      "<form id=\"frmSearch\" method=\"get\" action=\"/search.jsp\">",
+      "<form method=\"post\" name=\"Credit\" action=\"ccApply\">"
+    ],
+    "inputs": [
+      "query",
+      "passwd",
+      "Submit"
+    ]
+  },
+  "/bank/account": {
+    "status": 404,
+    "bytes": 6817,
+    "forms": [
+      "<form id=\"frmSearch\" method=\"get\" action=\"/search.jsp\">"
+    ],
+    "inputs": [
+      "query"
+    ]
+  },
+  "/bank/transfer.jsp": {
+    "status": 200,
+    "bytes": 8148,
+    "forms": [
+      "<form id=\"frmSearch\" method=\"get\" action=\"/search.jsp\">",
+      "<form id=\"tForm\" name=\"tForm\" method=\"post\" action=\"doTransfer\" onsubmit=\"return (confirminput(tForm));\">"
+    ],
+    "inputs": [
+      "query",
+      "transferAmount",
+      "transfer"
+    ]
+  },
+  "/bank/statement.jsp": {
+    "status": 404,
+    "bytes": 6817,
+    "forms": [
+      "<form id=\"frmSearch\" method=\"get\" action=\"/search.jsp\">"
+    ],
+    "inputs": [
+      "query"
+    ]
+  },
+  "/bank/customize.jsp": {
+    "status": 200,
+    "bytes": 5453,
+    "forms": [
+      "<form id=\"frmSearch\" method=\"get\" action=\"/search.jsp\">",
+      "<form method=\"post\">"
+    ],
+    "inputs": [
+      "query"
+    ]
+  },
+  "/bank/queryxpath.jsp": {
+    "status": 200,
+    "bytes": 5505,
+    "forms": [
+      "<form id=\"frmSearch\" method=\"get\" action=\"/search.jsp\">",
+      "<form id=\"QueryXpath\" method=\"get\" action=\"https://demo.testfire.net/bank/queryxpath.jsp\">"
+    ],
+    "inputs": [
+      "query",
+      "content",
+      "query"
+    ]
+  },
+  "/bank/showTransactions": {
+    "status": 200,
+    "bytes": 21269,
+    "forms": [
+      "<form id=\"frmSearch\" method=\"get\" action=\"/search.jsp\">",
+      "<form id=\"Form1\" name=\"Form1\" method=\"post\" action=\"showTransactions\" onsubmit=\"return (confirminput(Form1));\">"
+    ],
+    "inputs": [
+      "query",
+      "startDate",
+      "endDate"
+    ]
+  },
+  "/bank/main.jsp": {
+    "status": 200,
+    "bytes": 6539,
+    "forms": [
+      "<form id=\"frmSearch\" method=\"get\" action=\"/search.jsp\">",
+      "<form name=\"details\" method=\"get\" action=\"showAccount\">"
+    ],
+    "inputs": [
+      "query"
+    ]
+  },
+  "/bank/feedback.jsp": {
+    "status": 404,
+    "bytes": 6817,
+    "forms": [
+      "<form id=\"frmSearch\" method=\"get\" action=\"/search.jsp\">"
+    ],
+    "inputs": [
+      "query"
+    ]
+  },
+  "/bank/contact.jsp": {
+    "status": 404,
+    "bytes": 6817,
+    "forms": [
+      "<form id=\"frmSearch\" method=\"get\" action=\"/search.jsp\">"
+    ],
+    "inputs": [
+      "query"
+    ]
+  },
+  "/bank/logout.jsp": {
+    "status": 404,
+    "bytes": 6817,
+    "forms": [
+      "<form id=\"frmSearch\" method=\"get\" action=\"/search.jsp\">"
+    ],
+    "inputs": [
+      "query"
+    ]
+  }
+}
