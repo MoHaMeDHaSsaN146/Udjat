@@ -448,3 +448,25 @@ class CaptureTtlTests(ProjectCase):
         self.assertTrue(db.queue_endpoint_capture(
             self.project.db_path, endpoint_id, first,
             "example.test", "/a", "http://example.test/a", ttl_seconds=0))
+
+
+class CaptureProtocolErrorTests(ProjectCase):
+    """A malformed HTTP response is a capture failure, not a collector crash.
+
+    Measured 2026-11-01 on demo.testfire.net: crawl_modes died with
+    BadStatusLine and took the whole collector with it, because
+    http.client.HTTPException is not an OSError and slipped past capture()'s
+    except clause.
+    """
+
+    def test_a_bad_status_line_becomes_an_error_row(self):
+        import http.client
+        from unittest.mock import patch
+        from app import crawl_modes, scope
+        with patch.object(scope, 'urlopen',
+                          side_effect=http.client.BadStatusLine('garbage')):
+            row = crawl_modes.capture('http://example.test/a', auth=False,
+                                      project=self.project)
+        self.assertIn('error', row)
+        self.assertEqual(row['error'], 'BadStatusLine')
+        self.assertTrue(row.get('error_detail'), row)

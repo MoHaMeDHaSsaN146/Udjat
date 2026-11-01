@@ -47,6 +47,7 @@ reachability*, not proof of an authorization flaw.
 from __future__ import annotations
 
 import html
+import http.client
 import json
 import logging
 import re
@@ -448,7 +449,7 @@ def capture(url: str, *, auth: bool, project, session: dict | None = None,
             body = b""
         final_url = exc.geturl() if hasattr(exc, "geturl") else url
         exc.close()
-    except (OSError, ValueError, TimeoutError) as exc:
+    except (OSError, ValueError, TimeoutError, http.client.HTTPException) as exc:
         # Bounded to one hop, same path, scope-checked twin: http has no twin,
         # so this cannot loop. An authenticated capture keeps its session
         # rules, and jar_for still refuses an http downgrade for an https_only

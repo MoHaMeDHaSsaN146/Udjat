@@ -2817,37 +2817,37 @@
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `is_destructive(url: str)` | 75 | راجع التنفيذ والـcallers في الملف. |
-| `_header_items(headers)` | 114 | Every (name, value) pair INCLUDING repeats, as sent. |
-| `_set_cookie_values(headers)` | 133 | Every Set-Cookie value from a response header object. |
-| `cookie_facts(set_cookie_headers)` | 151 | Name + security attributes of each Set-Cookie. VALUES ARE NEVER READ. |
-| `_FieldlessPostForms.__init__(self, url: str)` | 207 | راجع التنفيذ والـcallers في الملف. |
-| `_FieldlessPostForms.handle_starttag(self, tag, attrs)` | 213 | راجع التنفيذ والـcallers في الملف. |
-| `_FieldlessPostForms.handle_endtag(self, tag)` | 235 | راجع التنفيذ والـcallers في الملف. |
-| `_FieldlessPostForms._close(self)` | 239 | راجع التنفيذ والـcallers في الملف. |
-| `post_actions(body: bytes, url: str)` | 252 | POST forms that submit no data — the generate/rotate/revoke shape. |
-| `script_refs(body: bytes, url: str, limit: int=10)` | 274 | Absolute same-origin paths a script calls, resolved against its own URL. |
-| `_targets(url: str)` | 309 | (host, path) for one absolute URL, never including the query string. |
-| `_login_like(url: str)` | 319 | راجع التنفيذ والـcallers في الملف. |
-| `_title(body: bytes)` | 323 | راجع التنفيذ والـcallers في الملف. |
-| `robots_directives(body: bytes, url: str, limit: int=20)` | 343 | Disallow/Allow paths declared by a robots.txt, capped. |
-| `body_stats(body: bytes, limit: int=200000)` | 372 | Counts only: line structure, not text. Safe to store with a capture. |
-| `_https_fallback(url: str, project)` | 386 | The http twin of an https URL, only when the scope allows that twin. |
-| `capture(url: str, *, auth: bool, project, session: dict | None=None, max_body: int=MAX_BODY)` | 408 | One bounded first-hop GET; returns the observed evidence, never raises |
-| `_json_keys(body: bytes, content_type: str, limit: int=20)` | 567 | Top-level field names of a small JSON response; values are never read. |
-| `classify(anon: dict | None, auth: dict | None)` | 588 | Deterministic label for one route's two observations. |
-| `compare_urls(project, urls: list[str], *, session: dict | None=None, cap: int=MAX_PATHS_PER_HOST, max_body: int=MAX_BODY)` | 624 | Observe each URL anonymously and (when a session is bound) authenticated. |
-| `summary(rows: list[dict])` | 656 | Counts by classification, plus WHY the failed rows failed. |
-| `record(project, scan_id: int | None, rows: list[dict], workdir: Path | None=None)` | 685 | Persist the comparison rows, and mirror them into the run directory. |
-| `endpoint_evidence(row: dict)` | 718 | The block attached to an endpoint finding's raw_json. |
-| `endpoint_evidence.side(entry)` | 724 | راجع التنفيذ والـcallers في الملف. |
-| `_attach(project, scan_id: int, rows: list[dict])` | 747 | Merge the observation into each route's endpoint finding. |
-| `_attach.bare(host: str)` | 757 | راجع التنفيذ والـcallers في الملف. |
-| `_advertised_urls(project, host: str, rows: list[dict], lines: list[str], seen_urls: set[str], cap: int=10)` | 811 | Same-origin routes the target itself ADVERTISED in the responses above. |
-| `_record_advertised(project, scan_id: int | None, rows: list[dict])` | 862 | Make the advertised routes first-class: endpoint row + endpoint finding. |
-| `run(project, workdir: Path, on_item=None)` | 905 | Collector entry point: observe every known route in both modes. |
-| `_is_page(path: str)` | 968 | True for an application route rather than a downloadable file. |
-| `urls_for_host(project, host: str, extra: list[str] | None=None, cap: int=MAX_PATHS_PER_HOST)` | 972 | The host's already-persisted endpoints plus this run's discovered ones. |
+| `is_destructive(url: str)` | 76 | راجع التنفيذ والـcallers في الملف. |
+| `_header_items(headers)` | 115 | Every (name, value) pair INCLUDING repeats, as sent. |
+| `_set_cookie_values(headers)` | 134 | Every Set-Cookie value from a response header object. |
+| `cookie_facts(set_cookie_headers)` | 152 | Name + security attributes of each Set-Cookie. VALUES ARE NEVER READ. |
+| `_FieldlessPostForms.__init__(self, url: str)` | 208 | راجع التنفيذ والـcallers في الملف. |
+| `_FieldlessPostForms.handle_starttag(self, tag, attrs)` | 214 | راجع التنفيذ والـcallers في الملف. |
+| `_FieldlessPostForms.handle_endtag(self, tag)` | 236 | راجع التنفيذ والـcallers في الملف. |
+| `_FieldlessPostForms._close(self)` | 240 | راجع التنفيذ والـcallers في الملف. |
+| `post_actions(body: bytes, url: str)` | 253 | POST forms that submit no data — the generate/rotate/revoke shape. |
+| `script_refs(body: bytes, url: str, limit: int=10)` | 275 | Absolute same-origin paths a script calls, resolved against its own URL. |
+| `_targets(url: str)` | 310 | (host, path) for one absolute URL, never including the query string. |
+| `_login_like(url: str)` | 320 | راجع التنفيذ والـcallers في الملف. |
+| `_title(body: bytes)` | 324 | راجع التنفيذ والـcallers في الملف. |
+| `robots_directives(body: bytes, url: str, limit: int=20)` | 344 | Disallow/Allow paths declared by a robots.txt, capped. |
+| `body_stats(body: bytes, limit: int=200000)` | 373 | Counts only: line structure, not text. Safe to store with a capture. |
+| `_https_fallback(url: str, project)` | 387 | The http twin of an https URL, only when the scope allows that twin. |
+| `capture(url: str, *, auth: bool, project, session: dict | None=None, max_body: int=MAX_BODY)` | 409 | One bounded first-hop GET; returns the observed evidence, never raises |
+| `_json_keys(body: bytes, content_type: str, limit: int=20)` | 568 | Top-level field names of a small JSON response; values are never read. |
+| `classify(anon: dict | None, auth: dict | None)` | 589 | Deterministic label for one route's two observations. |
+| `compare_urls(project, urls: list[str], *, session: dict | None=None, cap: int=MAX_PATHS_PER_HOST, max_body: int=MAX_BODY)` | 625 | Observe each URL anonymously and (when a session is bound) authenticated. |
+| `summary(rows: list[dict])` | 657 | Counts by classification, plus WHY the failed rows failed. |
+| `record(project, scan_id: int | None, rows: list[dict], workdir: Path | None=None)` | 686 | Persist the comparison rows, and mirror them into the run directory. |
+| `endpoint_evidence(row: dict)` | 719 | The block attached to an endpoint finding's raw_json. |
+| `endpoint_evidence.side(entry)` | 725 | راجع التنفيذ والـcallers في الملف. |
+| `_attach(project, scan_id: int, rows: list[dict])` | 748 | Merge the observation into each route's endpoint finding. |
+| `_attach.bare(host: str)` | 758 | راجع التنفيذ والـcallers في الملف. |
+| `_advertised_urls(project, host: str, rows: list[dict], lines: list[str], seen_urls: set[str], cap: int=10)` | 812 | Same-origin routes the target itself ADVERTISED in the responses above. |
+| `_record_advertised(project, scan_id: int | None, rows: list[dict])` | 863 | Make the advertised routes first-class: endpoint row + endpoint finding. |
+| `run(project, workdir: Path, on_item=None)` | 906 | Collector entry point: observe every known route in both modes. |
+| `_is_page(path: str)` | 969 | True for an application route rather than a downloadable file. |
+| `urls_for_host(project, host: str, extra: list[str] | None=None, cap: int=MAX_PATHS_PER_HOST)` | 973 | The host's already-persisted endpoints plus this run's discovered ones. |
 
 ## app/db.py
 
@@ -9707,6 +9707,7 @@
 | `CaptureTtlTests.test_an_expired_capture_is_taken_again(self)` | 408 | راجع التنفيذ والـcallers في الملف. |
 | `CaptureTtlTests.test_a_pending_capture_is_never_re_reserved(self)` | 428 | راجع التنفيذ والـcallers في الملف. |
 | `CaptureTtlTests.test_a_zero_ttl_refreshes_a_finished_capture(self)` | 441 | راجع التنفيذ والـcallers في الملف. |
+| `CaptureProtocolErrorTests.test_a_bad_status_line_becomes_an_error_row(self)` | 462 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_round3_batch.py
 
