@@ -2869,5 +2869,5 @@ def _run_scan_impl(project, collector_names=None, workdir=None, on_progress=None
             except sessions.SessionError as exc:
                 raise ValueError(f"session {session!r} is unavailable: {exc}") from exc
         with run_context(project, scan_id, scope_lines, session=session):
-            return _run_scan_impl(project, collector_names, workdir, on_progress,
+            return _run_scan(project, collector_names, workdir, on_progress,
                              scan_id, max_workers, include_subdomains)
