@@ -2492,11 +2492,31 @@ def _start_heartbeat(db_path: Path, scan_id: int) -> threading.Event:
     stop = threading.Event()
 
     def beat() -> None:
+        missing = 0
         while not stop.wait(HEARTBEAT_INTERVAL):
             try:
                 db.touch_scan_heartbeat(db_path, scan_id)
             except (OSError, ValueError, sqlite3.Error) as exc:
-                log.debug("scan %s heartbeat failed: %s", scan_id, exc)
+                # A missed beat is the only sign that this process stopped
+                # writing the row the reconcile pass reads. Logged at debug it
+                # vanished: on demo.testfire.net (2026-11-01) a scan ran with a
+                # dead beat and run.log said nothing about it.
+                missing += 1
+                if missing == 1:
+                    log.warning("scan %s heartbeat failed: %s (retrying every %ss)",
+                                scan_id, exc, int(HEARTBEAT_INTERVAL))
+                elif missing == 3:
+                    log.error("scan %s: %d consecutive heartbeats missed; the "
+                              "liveness row is stale, treat this scan as suspect",
+                              scan_id, missing)
+                else:
+                    log.debug("scan %s heartbeat still failing (%d): %s",
+                              scan_id, missing, exc)
+                continue
+            if missing:
+                log.info("scan %s heartbeat recovered after %d missed beat(s)",
+                         scan_id, missing)
+                missing = 0
 
     threading.Thread(target=beat, name=f"scan-heartbeat-{scan_id}",
                      daemon=True).start()

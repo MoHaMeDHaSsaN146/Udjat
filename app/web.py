@@ -358,6 +358,25 @@ def _run_scan_fuzz(name: str, scan_id: int, project: Project, fuzz: dict) -> Non
         _record_event(name, scan_id, "fuzz-phase", "finished", {"error": str(exc)[:200]})
 
 
+def _scan_liveness(db_path: Path, scan_id: int, scan: dict | None) -> dict:
+    """Is the owning process still ticking? The status API used to say nothing.
+
+    `running` described both a working scan and one whose beat died minutes
+    ago; the heartbeat's only consumer was the reconcile pass and a failed beat
+    was logged at debug. Measured 2026-11-01 on demo.testfire.net: scan 1 was
+    reported `running` while its last beat was already minutes old.
+    """
+    live = db.scan_liveness(db_path, scan_id) or {}
+    age = _seconds_since(live.get("heartbeat_at") or live.get("started_at"))
+    running = bool(scan and scan.get("status") == "running")
+    return {
+        "owner_pid": live.get("owner_pid"),
+        "heartbeat_at": live.get("heartbeat_at"),
+        "heartbeat_age_s": None if age is None else round(age, 1),
+        "stalled": bool(running and (age is None or age >= RECONCILE_STALE_SECONDS)),
+    }
+
+
 def _scan_snapshot(project: Project, scan_id: int) -> dict:
     with _SCAN_LOCK:
         st = dict(_SCAN_STATE.get((project.name, scan_id),
@@ -374,7 +393,8 @@ def _scan_snapshot(project: Project, scan_id: int) -> dict:
     eta = _scan_eta(project, scan_id, st)
     return {"scan": scan, "events": st["events"], "done": st["done"],
             "error": st["error"], "counts": counts,
-            "suggestions": len(sugg), "total": st["total"], "eta": eta}
+            "suggestions": len(sugg), "total": st["total"], "eta": eta,
+            "liveness": _scan_liveness(project.db_path, scan_id, scan)}
 
 
 def _scan_eta(project: Project, scan_id: int, st: dict) -> dict:
