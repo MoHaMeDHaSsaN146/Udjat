@@ -318,9 +318,18 @@ class Budget:
             try:
                 token, wait = self.try_acquire(host, source, context)
             except sqlite3.OperationalError:
-                # locked/busy is contention, not damage; the caller's retry
-                # loop and the gateway's backoff already handle it.
-                raise
+                # locked/busy is contention, not damage: every collector, the
+                # gateway and the capture worker write this one store. The
+                # gateway retries; the plain HTTP path used to raise straight
+                # through, so a collector died with 'database is locked' and
+                # the scan reported it as a collector error (measured
+                # 2026-11-01 on demo.testfire.net: tech_fingerprint failed
+                # after 89s). Retry here so every caller behaves the same, and
+                # keep the bound inside the caller's own wait budget.
+                if self.clock() - start >= min(max_wait, 20):
+                    raise
+                self.sleep(0.25)
+                continue
             except sqlite3.DatabaseError as exc:
                 if not repaired and self._repair_once(exc):
                     repaired = True

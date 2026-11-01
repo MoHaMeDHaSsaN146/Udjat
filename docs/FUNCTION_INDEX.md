@@ -366,15 +366,15 @@
 | `Budget.event(self, con, host, kind, details)` | 272 | راجع التنفيذ والـcallers في الملف. |
 | `Budget.try_acquire(self, host, source, context=None)` | 276 | راجع التنفيذ والـcallers في الملف. |
 | `Budget.acquire(self, host, source, context=None, max_wait=125)` | 314 | راجع التنفيذ والـcallers في الملف. |
-| `Budget.group_capacity(self, host, count)` | 346 | Read configured group limits; preview never changes a host budget. |
-| `Budget.reserve_group(self, host, sources, context=None, max_wait=10)` | 354 | Atomically charge and reserve ALL permits, never a partial group. |
-| `Budget.claim_reserved(self, token, host, source)` | 387 | One-use transport claim, bound to owner, host and request profile. |
-| `Budget.cancel_reservations(self, tokens)` | 404 | Release unsent slots, without refunding tokens or inventing responses. |
-| `Budget.finish(self, token, status=None, headers=None, body=b'', error=False)` | 414 | راجع التنفيذ والـcallers في الملف. |
-| `Budget.configure(self, host, rate=2, burst=2, inflight=2)` | 475 | راجع التنفيذ والـcallers في الملف. |
-| `Budget.snapshot(self)` | 497 | راجع التنفيذ والـcallers في الملف. |
-| `detect_signal(status, body=b'', previous_status=None)` | 512 | راجع التنفيذ والـcallers في الملف. |
-| `main(argv=None)` | 527 | Inspect or repair the request-budget store. |
+| `Budget.group_capacity(self, host, count)` | 355 | Read configured group limits; preview never changes a host budget. |
+| `Budget.reserve_group(self, host, sources, context=None, max_wait=10)` | 363 | Atomically charge and reserve ALL permits, never a partial group. |
+| `Budget.claim_reserved(self, token, host, source)` | 396 | One-use transport claim, bound to owner, host and request profile. |
+| `Budget.cancel_reservations(self, tokens)` | 413 | Release unsent slots, without refunding tokens or inventing responses. |
+| `Budget.finish(self, token, status=None, headers=None, body=b'', error=False)` | 423 | راجع التنفيذ والـcallers في الملف. |
+| `Budget.configure(self, host, rate=2, burst=2, inflight=2)` | 484 | راجع التنفيذ والـcallers في الملف. |
+| `Budget.snapshot(self)` | 506 | راجع التنفيذ والـcallers في الملف. |
+| `detect_signal(status, body=b'', previous_status=None)` | 521 | راجع التنفيذ والـcallers في الملف. |
+| `main(argv=None)` | 536 | Inspect or repair the request-budget store. |
 
 ## app/budget_http.py
 
@@ -3747,7 +3747,8 @@
 | `_start_heartbeat.beat()` | 2494 | راجع التنفيذ والـcallers في الملف. |
 | `_run_scan(project: Project, collector_names: list[str] | None=None, workdir: Path | None=None, on_progress: ProgressFn | None=None, scan_id: int | None=None, max_workers: int=4, include_subdomains: bool=True)` | 2506 | راجع التنفيذ والـcallers في الملف. |
 | `_run_scan._one(cname: str)` | 2613 | راجع التنفيذ والـcallers في الملف. |
-| `run_scan(project, collector_names=None, workdir=None, on_progress=None, scan_id=None, max_workers=4, include_subdomains=True, scope_lines=None, session=None)` | 2753 | Serialize each project across callers; independent collectors run concurrently. |
+| `_readable_error(exc: BaseException)` | 2753 | An exception message an operator can read. |
+| `run_scan(project, collector_names=None, workdir=None, on_progress=None, scan_id=None, max_workers=4, include_subdomains=True, scope_lines=None, session=None)` | 2773 | Serialize each project across callers; independent collectors run concurrently. |
 
 ## app/scheduler.py
 
@@ -4842,6 +4843,9 @@
 | `BudgetTests.test_dns_queries_and_tcp_retry_are_separately_charged.fake_resolve(instance, *args, **kwargs)` | 164 | راجع التنفيذ والـcallers في الملف. |
 | `BudgetTests.test_real_parallel_http_shares_bucket_and_releases(self)` | 175 | راجع التنفيذ والـcallers في الملف. |
 | `BudgetTests.test_real_parallel_http_shares_bucket_and_releases.get()` | 184 | راجع التنفيذ والـcallers في الملف. |
+| `LockContentionRetryTest.test_a_transient_lock_is_retried_not_raised(self)` | 210 | راجع التنفيذ والـcallers في الملف. |
+| `LockContentionRetryTest.test_a_transient_lock_is_retried_not_raised.flaky(host, source, context=None)` | 217 | راجع التنفيذ والـcallers في الملف. |
+| `LockContentionRetryTest.test_the_retry_gives_up_within_the_wait_budget(self)` | 229 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_budget_recovery.py
 
@@ -5650,27 +5654,28 @@
 | `TestStep6Batch.test_offline_batch_writes_drafts_and_manifest(self)` | 468 | راجع التنفيذ والـcallers في الملف. |
 | `TestStep6Batch.test_second_run_is_skipped_identical(self)` | 496 | راجع التنفيذ والـcallers في الملف. |
 | `TestStep6Batch.test_weapon_document_is_refused_and_batch_continues(self)` | 507 | راجع التنفيذ والـcallers في الملف. |
-| `TestStep6Batch.test_llm_lane_cap_and_override(self)` | 545 | راجع التنفيذ والـcallers في الملف. |
-| `TestStep6Batch.test_llm_lane_writes_after_screening(self)` | 554 | راجع التنفيذ والـcallers في الملف. |
-| `TestStep6Batch.test_never_overwrites_an_operator_draft(self)` | 564 | راجع التنفيذ والـcallers في الملف. |
-| `_propose_args(pid='agent-widget', **over)` | 579 | راجع التنفيذ والـcallers في الملف. |
-| `TestStep7Propose.setUp(self)` | 590 | راجع التنفيذ والـcallers في الملف. |
-| `TestStep7Propose._context(self, allow=True)` | 602 | راجع التنفيذ والـcallers في الملف. |
-| `TestStep7Propose._client(self)` | 608 | راجع التنفيذ والـcallers في الملف. |
-| `TestStep7Propose.test_disabled_toggle_refuses_and_writes_no_action(self)` | 615 | راجع التنفيذ والـcallers في الملف. |
-| `TestStep7Propose.test_writes_stamped_draft_only(self)` | 623 | راجع التنفيذ والـcallers في الملف. |
-| `TestStep7Propose.test_authn_and_sess_force_second_confirmation(self)` | 645 | راجع التنفيذ والـcallers في الملف. |
-| `TestStep7Propose.test_weapon_steps_fail_the_action_without_a_file(self)` | 656 | راجع التنفيذ والـcallers في الملف. |
-| `TestStep7Propose.test_existing_id_is_skipped(self)` | 663 | راجع التنفيذ والـcallers في الملف. |
-| `TestStep7Propose.test_equivalent_technique_is_skipped(self)` | 671 | راجع التنفيذ والـcallers في الملف. |
-| `TestStep7Propose.test_propose_counts_toward_the_turn_limit(self)` | 684 | راجع التنفيذ والـcallers في الملف. |
-| `TestStep7Propose.test_schema_is_strict_and_has_no_privileged_fields(self)` | 692 | راجع التنفيذ والـcallers في الملف. |
-| `TestStep7Propose.test_chat_form_shows_a_visible_toggle(self)` | 704 | راجع التنفيذ والـcallers في الملف. |
-| `TestStep8PromptSplit.test_extract_raw_sends_rules_then_untrusted_attachment(self)` | 714 | راجع التنفيذ والـcallers في الملف. |
-| `TestStep8PromptSplit.test_extract_raw_sends_rules_then_untrusted_attachment.fake_chat(messages, **kwargs)` | 719 | راجع التنفيذ والـcallers في الملف. |
-| `TestStep9Boundaries._client(self)` | 736 | راجع التنفيذ والـcallers في الملف. |
-| `TestStep9Boundaries.test_web_import_stays_one_draft_and_never_shadow_extracts(self)` | 743 | راجع التنفيذ والـcallers في الملف. |
-| `TestStep9Boundaries.test_authoring_docs_note_g12_and_the_fences(self)` | 756 | راجع التنفيذ والـcallers في الملف. |
+| `TestStep6Batch.test_weapon_document_is_refused_and_batch_continues._fixture_intact(path)` | 520 | راجع التنفيذ والـcallers في الملف. |
+| `TestStep6Batch.test_llm_lane_cap_and_override(self)` | 557 | راجع التنفيذ والـcallers في الملف. |
+| `TestStep6Batch.test_llm_lane_writes_after_screening(self)` | 566 | راجع التنفيذ والـcallers في الملف. |
+| `TestStep6Batch.test_never_overwrites_an_operator_draft(self)` | 576 | راجع التنفيذ والـcallers في الملف. |
+| `_propose_args(pid='agent-widget', **over)` | 591 | راجع التنفيذ والـcallers في الملف. |
+| `TestStep7Propose.setUp(self)` | 602 | راجع التنفيذ والـcallers في الملف. |
+| `TestStep7Propose._context(self, allow=True)` | 614 | راجع التنفيذ والـcallers في الملف. |
+| `TestStep7Propose._client(self)` | 620 | راجع التنفيذ والـcallers في الملف. |
+| `TestStep7Propose.test_disabled_toggle_refuses_and_writes_no_action(self)` | 627 | راجع التنفيذ والـcallers في الملف. |
+| `TestStep7Propose.test_writes_stamped_draft_only(self)` | 635 | راجع التنفيذ والـcallers في الملف. |
+| `TestStep7Propose.test_authn_and_sess_force_second_confirmation(self)` | 657 | راجع التنفيذ والـcallers في الملف. |
+| `TestStep7Propose.test_weapon_steps_fail_the_action_without_a_file(self)` | 668 | راجع التنفيذ والـcallers في الملف. |
+| `TestStep7Propose.test_existing_id_is_skipped(self)` | 675 | راجع التنفيذ والـcallers في الملف. |
+| `TestStep7Propose.test_equivalent_technique_is_skipped(self)` | 683 | راجع التنفيذ والـcallers في الملف. |
+| `TestStep7Propose.test_propose_counts_toward_the_turn_limit(self)` | 696 | راجع التنفيذ والـcallers في الملف. |
+| `TestStep7Propose.test_schema_is_strict_and_has_no_privileged_fields(self)` | 704 | راجع التنفيذ والـcallers في الملف. |
+| `TestStep7Propose.test_chat_form_shows_a_visible_toggle(self)` | 716 | راجع التنفيذ والـcallers في الملف. |
+| `TestStep8PromptSplit.test_extract_raw_sends_rules_then_untrusted_attachment(self)` | 726 | راجع التنفيذ والـcallers في الملف. |
+| `TestStep8PromptSplit.test_extract_raw_sends_rules_then_untrusted_attachment.fake_chat(messages, **kwargs)` | 731 | راجع التنفيذ والـcallers في الملف. |
+| `TestStep9Boundaries._client(self)` | 748 | راجع التنفيذ والـcallers في الملف. |
+| `TestStep9Boundaries.test_web_import_stays_one_draft_and_never_shadow_extracts(self)` | 755 | راجع التنفيذ والـcallers في الملف. |
+| `TestStep9Boundaries.test_authoring_docs_note_g12_and_the_fences(self)` | 768 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_header_route_override.py
 
@@ -9578,6 +9583,9 @@
 | `LiveTemplateTests._source(self)` | 251 | راجع التنفيذ والـcallers في الملف. |
 | `LiveTemplateTests.test_raw_text_helper_stays_deleted(self)` | 255 | راجع التنفيذ والـcallers في الملف. |
 | `LiveTemplateTests.test_tab_cells_escape_every_value(self)` | 260 | راجع التنفيذ والـcallers في الملف. |
+| `ReadableErrorTests.test_a_raw_tls_alert_falls_back_to_the_exception_name(self)` | 279 | راجع التنفيذ والـcallers في الملف. |
+| `ReadableErrorTests.test_an_ordinary_message_is_kept(self)` | 284 | راجع التنفيذ والـcallers في الملف. |
+| `ReadableErrorTests.test_control_characters_become_spaces(self)` | 289 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_restart.py
 

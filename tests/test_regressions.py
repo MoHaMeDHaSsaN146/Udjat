@@ -267,3 +267,26 @@ class LiveTemplateTests(unittest.TestCase):
         self.assertIn("t.innerHTML = html;", text)
 
 if __name__=='__main__': unittest.main()
+
+
+class ReadableErrorTests(unittest.TestCase):
+    """A collector's failure message must be text a person can act on.
+
+    Measured 2026-11-01 on demo.testfire.net: crawl_modes reported
+    "\x15\x03\x03\x00\x02\x02P" — a raw TLS alert — as its error.
+    """
+
+    def test_a_raw_tls_alert_falls_back_to_the_exception_name(self):
+        from app.scan import _readable_error
+        raw = bytes([0x15, 0x03, 0x03, 0x00, 0x02, 0x02, 0x50]).decode('latin-1')
+        self.assertEqual(_readable_error(OSError(raw)), 'OSError')
+
+    def test_an_ordinary_message_is_kept(self):
+        from app.scan import _readable_error
+        self.assertEqual(_readable_error(ValueError('plain message')),
+                         'plain message')
+
+    def test_control_characters_become_spaces(self):
+        from app.scan import _readable_error
+        self.assertEqual(_readable_error(OSError('read\tfailed on host')),
+                         'read failed on host')

@@ -2666,7 +2666,7 @@ def _run_scan(
                         db.mark_checkpoint_result(project.db_path, scan_id, cname, "failed")
                         failed.append(cname)
                         _emit(on_progress, cname, "finished",
-                              {"error": str(outcome)[:200]})
+                              {"error": _readable_error(outcome)[:200]})
                         continue
                     findings = outcome
                     try:
@@ -2748,6 +2748,26 @@ def _run_scan(
             capture.close()
         root_logger.removeHandler(file_handler)
         file_handler.close()
+
+
+def _readable_error(exc: BaseException) -> str:
+    """An exception message an operator can read.
+
+    A raw TLS alert lands in ``str(exc)`` as control bytes — measured
+    2026-11-01 on demo.testfire.net: crawl_modes reported
+    "\x15\x03\x03\x00\x02\x02P" as its failure, which says nothing and
+    corrupts any log that carries it. Non-printable characters become spaces,
+    and an empty result falls back to the exception's own name.
+    """
+    raw = str(exc)
+    had_binary = any(not (ch.isprintable() or ch == ' ') for ch in raw)
+    text = ' '.join(''.join(ch if (ch.isprintable() or ch == ' ') else ' '
+                            for ch in raw).split())
+    if had_binary and len(text) < 8:
+        # A raw TLS alert survives sanitising as one stray letter ("P"); the
+        # exception name is more useful than that letter.
+        return type(exc).__name__
+    return text or type(exc).__name__
 
 
 def run_scan(project, collector_names=None, workdir=None, on_progress=None,
