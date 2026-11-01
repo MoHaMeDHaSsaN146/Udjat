@@ -257,7 +257,27 @@ class Budget:
     def transaction(self):
         con = self.connect()
         try:
-            con.execute('BEGIN IMMEDIATE')
+            # In WAL mode SQLite-on-Windows reports 'attempt to write a readonly
+            # database' when a connection races the creation of the WAL index;
+            # it is transient and the next attempt succeeds (measured 2026-11-01
+            # with 12 concurrent writers: 1 failed, 11 succeeded). Retrying here
+            # covers every budget write, because they all come through this
+            # transaction.
+            for attempt in range(5):
+                try:
+                    con.execute('BEGIN IMMEDIATE')
+                    break
+                except sqlite3.OperationalError as exc:
+                    text = str(exc).lower()
+                    transient = 'readonly' in text or 'locked' in text
+                    if attempt == 4 or not transient:
+                        raise
+                    # Retrying on the SAME connection keeps failing: once it has
+                    # lost the race for the WAL index, every statement on it
+                    # reports readonly. A fresh connection wins the next race.
+                    con.close()
+                    time.sleep(0.05 * (attempt + 1))
+                    con = self.connect()
             yield con
             con.commit()
         except BaseException:

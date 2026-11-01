@@ -195,7 +195,7 @@ class ParamDiscoveryDeadlineTests(ProjectCase):
         ticks = iter([0.0, 0.0, 5.0, 5.0, 5.0, 5.0, 5.0, 5.0])
 
         with patch.object(pd, "_arjun", side_effect=fake_arjun), \
-                patch.object(pd, "_get", return_value=(200, "")), \
+                patch.object(pd, "_get", return_value=(200, "", "")), \
                 patch.object(pd, "RUN_DEADLINE", 1.0), \
                 patch.object(pd.time, "monotonic", side_effect=lambda: next(ticks, 5.0)):
             findings = pd.run(self.project, self.root)
@@ -221,7 +221,7 @@ class ParamDiscoveryDeadlineTests(ProjectCase):
             return ["q"]
 
         with patch.object(pd, "_arjun", side_effect=fake_arjun), \
-                patch.object(pd, "_get", return_value=(200, "")), \
+                patch.object(pd, "_get", return_value=(200, "", "")), \
                 patch.object(pd, "RUN_DEADLINE", 10_000.0):
             pd.run(self.project, self.root)
         self.assertTrue(calls)

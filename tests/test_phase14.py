@@ -1829,8 +1829,8 @@ class Test1410MatcherLfiBudget(ProjectCase):
             if "?" in url:
                 host = urllib.parse.urlsplit(url).hostname or ""
                 calls[host] = calls.get(host, 0) + 1
-                return 200, url  # URL carries the canary marker -> reflected
-            return 200, "base ok"
+                return 200, url, ""  # URL carries the canary marker -> reflected
+            return 200, "base ok", ""
 
         with runtime.run_context(self.project), \
              patch.object(param_discovery, "_get", side_effect=fake_get), \

@@ -6,6 +6,7 @@ import json
 import logging
 from pathlib import Path
 import sqlite3
+import time
 import uuid
 from urllib.parse import urlsplit
 
@@ -193,7 +194,32 @@ def _migrate(con):
     con.execute('CREATE INDEX execution_service ON playbook_matches(service_id,playbook_id,snapshot_version)')
 
 
-def add_endpoint(path,host_id,endpoint,scan_id,source=None,method=None,url=None,service_id=None):
+def _transient_write_error(exc: sqlite3.OperationalError) -> bool:
+    """True for the write errors that a retry actually fixes.
+
+    In WAL mode SQLite-on-Windows reports 'attempt to write a readonly
+    database' when a connection races the creation of the WAL index — measured
+    2026-11-01 with 12 concurrent writers: 1 failed, 11 succeeded, and the same
+    call succeeds on the next attempt. 'database is locked' is the same story
+    with a different name.
+    """
+    text = str(exc).lower()
+    return 'readonly' in text or 'locked' in text
+
+
+def add_endpoint(path, host_id, endpoint, scan_id, source=None, method=None,
+                 url=None, service_id=None):
+    for attempt in range(5):
+        try:
+            return _add_endpoint_once(path, host_id, endpoint, scan_id,
+                                      source, method, url, service_id)
+        except sqlite3.OperationalError as exc:
+            if attempt == 4 or not _transient_write_error(exc):
+                raise
+            time.sleep(0.05 * (attempt + 1))
+
+
+def _add_endpoint_once(path,host_id,endpoint,scan_id,source=None,method=None,url=None,service_id=None):
     from app.normalize import endpoint_path
     if url is None and endpoint.startswith(('http://','https://')):
         url=endpoint

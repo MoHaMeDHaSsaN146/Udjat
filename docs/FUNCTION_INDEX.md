@@ -361,20 +361,20 @@
 | `Budget._init_schema(self)` | 218 | راجع التنفيذ والـcallers في الملف. |
 | `Budget.connect(self)` | 229 | راجع التنفيذ والـcallers في الملف. |
 | `Budget.transaction(self)` | 257 | راجع التنفيذ والـcallers في الملف. |
-| `Budget.state(self, con, host, now)` | 269 | راجع التنفيذ والـcallers في الملف. |
-| `Budget.save(self, con, host, state)` | 277 | راجع التنفيذ والـcallers في الملف. |
-| `Budget.event(self, con, host, kind, details)` | 280 | راجع التنفيذ والـcallers في الملف. |
-| `Budget.try_acquire(self, host, source, context=None)` | 284 | راجع التنفيذ والـcallers في الملف. |
-| `Budget.acquire(self, host, source, context=None, max_wait=125)` | 322 | راجع التنفيذ والـcallers في الملف. |
-| `Budget.group_capacity(self, host, count)` | 363 | Read configured group limits; preview never changes a host budget. |
-| `Budget.reserve_group(self, host, sources, context=None, max_wait=10)` | 371 | Atomically charge and reserve ALL permits, never a partial group. |
-| `Budget.claim_reserved(self, token, host, source)` | 404 | One-use transport claim, bound to owner, host and request profile. |
-| `Budget.cancel_reservations(self, tokens)` | 421 | Release unsent slots, without refunding tokens or inventing responses. |
-| `Budget.finish(self, token, status=None, headers=None, body=b'', error=False)` | 431 | راجع التنفيذ والـcallers في الملف. |
-| `Budget.configure(self, host, rate=2, burst=2, inflight=2)` | 492 | راجع التنفيذ والـcallers في الملف. |
-| `Budget.snapshot(self)` | 514 | راجع التنفيذ والـcallers في الملف. |
-| `detect_signal(status, body=b'', previous_status=None)` | 529 | راجع التنفيذ والـcallers في الملف. |
-| `main(argv=None)` | 544 | Inspect or repair the request-budget store. |
+| `Budget.state(self, con, host, now)` | 289 | راجع التنفيذ والـcallers في الملف. |
+| `Budget.save(self, con, host, state)` | 297 | راجع التنفيذ والـcallers في الملف. |
+| `Budget.event(self, con, host, kind, details)` | 300 | راجع التنفيذ والـcallers في الملف. |
+| `Budget.try_acquire(self, host, source, context=None)` | 304 | راجع التنفيذ والـcallers في الملف. |
+| `Budget.acquire(self, host, source, context=None, max_wait=125)` | 342 | راجع التنفيذ والـcallers في الملف. |
+| `Budget.group_capacity(self, host, count)` | 383 | Read configured group limits; preview never changes a host budget. |
+| `Budget.reserve_group(self, host, sources, context=None, max_wait=10)` | 391 | Atomically charge and reserve ALL permits, never a partial group. |
+| `Budget.claim_reserved(self, token, host, source)` | 424 | One-use transport claim, bound to owner, host and request profile. |
+| `Budget.cancel_reservations(self, tokens)` | 441 | Release unsent slots, without refunding tokens or inventing responses. |
+| `Budget.finish(self, token, status=None, headers=None, body=b'', error=False)` | 451 | راجع التنفيذ والـcallers في الملف. |
+| `Budget.configure(self, host, rate=2, burst=2, inflight=2)` | 512 | راجع التنفيذ والـcallers في الملف. |
+| `Budget.snapshot(self)` | 534 | راجع التنفيذ والـcallers في الملف. |
+| `detect_signal(status, body=b'', previous_status=None)` | 549 | راجع التنفيذ والـcallers في الملف. |
+| `main(argv=None)` | 564 | Inspect or repair the request-budget store. |
 
 ## app/budget_http.py
 
@@ -3810,18 +3810,20 @@
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `identity(url)` | 19 | راجع التنفيذ والـcallers في الملف. |
-| `connect(path)` | 28 | راجع التنفيذ والـcallers في الملف. |
-| `_service(con, host_id, url)` | 35 | راجع التنفيذ والـcallers في الملف. |
-| `ensure_service(path, host_id, url)` | 46 | راجع التنفيذ والـcallers في الملف. |
-| `_urls(value, raw)` | 51 | راجع التنفيذ والـcallers في الملف. |
-| `migrate(path)` | 68 | Backup before mutation; schema/data changes roll back together on failure. |
-| `_migrate(con)` | 97 | راجع التنفيذ والـcallers في الملف. |
-| `add_endpoint(path, host_id, endpoint, scan_id, source=None, method=None, url=None, service_id=None)` | 196 | راجع التنفيذ والـcallers في الملف. |
-| `tech_for_service(path, service_id)` | 246 | راجع التنفيذ والـcallers في الملف. |
-| `snapshot(path, service_id)` | 251 | راجع التنفيذ والـcallers في الملف. |
-| `record_execution(path, event_id, playbook_id, service_id, tech_key, verdict)` | 257 | One unique event updates overall once, never by summing dimension rows. |
-| `provenance_url(value, raw, hostname)` | 281 | راجع التنفيذ والـcallers في الملف. |
+| `identity(url)` | 20 | راجع التنفيذ والـcallers في الملف. |
+| `connect(path)` | 29 | راجع التنفيذ والـcallers في الملف. |
+| `_service(con, host_id, url)` | 36 | راجع التنفيذ والـcallers في الملف. |
+| `ensure_service(path, host_id, url)` | 47 | راجع التنفيذ والـcallers في الملف. |
+| `_urls(value, raw)` | 52 | راجع التنفيذ والـcallers في الملف. |
+| `migrate(path)` | 69 | Backup before mutation; schema/data changes roll back together on failure. |
+| `_migrate(con)` | 98 | راجع التنفيذ والـcallers في الملف. |
+| `_transient_write_error(exc: sqlite3.OperationalError)` | 197 | True for the write errors that a retry actually fixes. |
+| `add_endpoint(path, host_id, endpoint, scan_id, source=None, method=None, url=None, service_id=None)` | 210 | راجع التنفيذ والـcallers في الملف. |
+| `_add_endpoint_once(path, host_id, endpoint, scan_id, source=None, method=None, url=None, service_id=None)` | 222 | راجع التنفيذ والـcallers في الملف. |
+| `tech_for_service(path, service_id)` | 272 | راجع التنفيذ والـcallers في الملف. |
+| `snapshot(path, service_id)` | 277 | راجع التنفيذ والـcallers في الملف. |
+| `record_execution(path, event_id, playbook_id, service_id, tech_key, verdict)` | 283 | One unique event updates overall once, never by summing dimension rows. |
+| `provenance_url(value, raw, hostname)` | 307 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/sessions.py
 
