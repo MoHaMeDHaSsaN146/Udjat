@@ -2817,12 +2817,12 @@ def run_scan(project, *args, **kwargs):
     """
     from app import localdb, project_settings
     if not project_settings.get(project, "local_db", True):
-        return _run_scan(project, *args, **kwargs)
+        return _run_scan_impl(project, *args, **kwargs)
     with localdb.local_scan(project, enabled=True):
-        return _run_scan(project, *args, **kwargs)
+        return _run_scan_impl(project, *args, **kwargs)
 
 
-def _run_scan(project, collector_names=None, workdir=None, on_progress=None,
+def _run_scan_impl(project, collector_names=None, workdir=None, on_progress=None,
              scan_id=None, max_workers=4, include_subdomains=True, scope_lines=None,
              session=None):
     """Serialize each project across callers; independent collectors run concurrently.
@@ -2869,5 +2869,5 @@ def _run_scan(project, collector_names=None, workdir=None, on_progress=None,
             except sessions.SessionError as exc:
                 raise ValueError(f"session {session!r} is unavailable: {exc}") from exc
         with run_context(project, scan_id, scope_lines, session=session):
-            return _run_scan(project, collector_names, workdir, on_progress,
+            return _run_scan_impl(project, collector_names, workdir, on_progress,
                              scan_id, max_workers, include_subdomains)
