@@ -706,6 +706,45 @@ def reconcile_interrupted_scans(stale_after: float = RECONCILE_STALE_SECONDS) ->
     return closed
 
 
+RECONCILE_INTERVAL = 60.0    # how often a running server closes interrupted scans
+
+
+def _reconcile_loop(stop: threading.Event, interval: float = RECONCILE_INTERVAL) -> None:
+    """Close interrupted scans repeatedly while the server keeps running.
+
+    Startup reconciliation alone was not enough: measured 2026-11-01, a scan
+    whose owner process died stayed `running` for 2218s and kept blocking
+    restarts (`restart.active_jobs` reads rows) until the server itself was
+    restarted — the one thing an operator cannot do when a stuck scan is the
+    reason they want a restart.
+    """
+    while not stop.wait(interval):
+        try:
+            closed = reconcile_interrupted_scans()
+            if closed:
+                log.warning("reconcile: closed %d interrupted scan(s)", closed)
+        except (OSError, ValueError, RuntimeError, sqlite3.Error) as exc:
+            log.warning("reconcile pass failed: %s", exc)
+
+
+_RECONCILE_STARTED = False
+_RECONCILE_LOCK = threading.Lock()
+
+
+def ensure_reconcile_loop(interval: float = RECONCILE_INTERVAL) -> bool:
+    """Start the reconcile daemon once per process. True when started."""
+    global _RECONCILE_STARTED
+    with _RECONCILE_LOCK:
+        if _RECONCILE_STARTED:
+            return False
+        stop = threading.Event()
+        threading.Thread(target=_reconcile_loop, args=(stop, interval),
+                         name="udjat-reconcile", daemon=True).start()
+        _RECONCILE_STARTED = True
+        log.info("reconcile loop started (interval %ss)", interval)
+        return True
+
+
 def create_app() -> FastAPI:
     from app import scheduler
 
@@ -722,6 +761,7 @@ def create_app() -> FastAPI:
     # an operator command) must keep its documented behaviour.
     if os.environ.get("UDJAT_DISABLE_RECONCILE") != "1":
         reconcile_interrupted_scans()
+        ensure_reconcile_loop()
     if os.environ.get("UDJAT_DISABLE_SCHEDULER") != "1":
         scheduler.ensure_started()
     app = FastAPI(title="Udjat")
