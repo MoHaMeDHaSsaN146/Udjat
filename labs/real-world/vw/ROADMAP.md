@@ -42,7 +42,7 @@
 | G-38 | ملاحظة دليل قالبية (`<host> <date>: N exchanges`) اتسجلت كأنها تشغيل حقيقي | سلامة أدلة | ✅ **مغلق** (`c85d3af`) — `record_live_acceptance` بيرفض القوالب، و`--revoke-live` بيسحب أي ملاحظة. الملاحظات الثلاثة المزوّفة اتشالت، واتأكدنا: `httpx=False`, `hakrawler=False`, `katana=True` |
 | G-32 | الأدوات مش موجودة على جهاز Windows اللي بيشغّل الـdashboard (`go/httpx/hakrawler/katana/wafw00f` كلهم `MISSING`) | بيئة | **مفتوح** — `--doctor` بيقولها صريحة (`missing — not on PATH`)، والـ`partial` في سكان 7 سببه ده مش البوابة. التحقق الحقيقي لازم يتم على Kali |
 | G-39 | httpx/nuclei مالهمش gateway في الـcollectors بتاعتهم (`live_hosts`/`tech_fingerprint`/`waf_detect`/`js_analysis`) |
-| G-40 | تنازع كتابة على قاعدة المشروع: collector بيفشل بـ`database is locked` رغم `timeout=30` |
+| G-40 | تنازع كتابة على قاعدة المشروع: collector بيفشل بـ`database is locked` رغم `timeout=30` | تشغيلي | ✅ **مغلق — WAL** (قرار المشغّل): `journal_mode=WAL` على قاعدة المشروع ومخزن الـbudget. القياس على نفس السيناريو: `tech_fingerprint` كان بيفشل → بقى findings=1. وWAL كشف سباقًا عابرًا (`readonly`) اتعالج بـretry مع إعادة اتصال في `services.add_endpoint` و`Budget.transaction` |
 | تشغيلي | **مفتوح — محتاج قرارك** (§G-40 تحت) |
 | بيئة/تغطية | **مفتوح — مش أولوية** (§التقييم تحت) |
 **ملاحظة على G-12:** تطبيق `required_headers` على الـdraft التاني  
@@ -243,7 +243,14 @@ journal). في الوضع ده القارئ بيحجب الكاتب والعكس
 | **ب** | `_persist` يكتب على دفعات | متوسط | معاملة أقصر، لكن ممكن تسيب كتابة جزئية لو فشل |
 | **ج** | قبول الفشل | صفر | collector بيسقط أحيانًا على الأهداف الكبيرة |
 
-**توصيتي: (أ).** هو الحل المعروف للحالة دي، والتكلفة الوحيدة ملفات إضافية
-جنب قاعدة المشروع.
+**القرار: (أ) — منفّذ.** `PRAGMA journal_mode=WAL` على `db.get_conn` وعلى
+اتصال مخزن الـbudget.
 
-**مش منفّذ:** بيغيّر سلوك التخزين لكل المشاريع — قرارك.
+**القياس على نفس السيناريو (demo.testfire.net، نفس الـ9 collectors):**
+- قبل: `tech_fingerprint` فشل بـ`database is locked` بعد 89 ثانية.
+- بعد: `tech_fingerprint` findings=1، مفيش فشل.
+
+**اللي WAL كشفه:** سباق عابر على إنشاء فهرس الـWAL بيرفع
+`attempt to write a readonly database`. مقاس معزولًا: **1 من 12** كاتب
+متزامن بيفشل، و11 بينجحوا. اتعالج بـretry **مع إعادة اتصال** (نفس الاتصال
+بيفضل فاشل) في مكانين: `services.add_endpoint` و`Budget.transaction`.
