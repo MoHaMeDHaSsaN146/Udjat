@@ -155,8 +155,95 @@ def url_for(project, row: dict) -> str | None:
     return origin.rstrip("/") + path + (("?" + query) if query else "")
 
 
+def _record_pii(project, scan_id, endpoint_id: int, row: dict,
+                anon: dict, auth: dict | None) -> None:
+    """Store one finding when a captured body carried labeled PII.
+
+    The exposure is first-hand (this session received the data), so it is a
+    finding, not a suggestion. Values never leave ``crawl_modes.detect_pii``:
+    what is recorded is the kind, the label that justified it and a masked
+    tail. A storage failure must never abort a capture.
+    """
+    if not scan_id:
+        return
+    hits = []
+    for mode, observed in (("anonymous", anon), ("authenticated", auth or {})):
+        for item in (observed.get("pii") or [])[:5]:
+            hits.append({"mode": mode, **item})
+    if not hits:
+        return
+    hostname = str(row.get("hostname") or project.root_target or "").lower()
+    if not hostname:
+        return
+    try:
+        host_id = db.upsert_host(
+            project.db_path, hostname, project.root_target.lower(), scan_id,
+            is_root=(hostname == project.root_target.lower()))
+        kinds = ", ".join(sorted({str(hit.get("kind")) for hit in hits}))
+        modes = ", ".join(sorted({str(hit.get("mode")) for hit in hits}))
+        db.add_finding(
+            project.db_path, scan_id, host_id, endpoint_id, "INFO", "pii_exposure",
+            f"labeled PII ({kinds}) on {row.get('path') or '/'} [{modes}]",
+            json.dumps({"endpoint": row.get("path") or "/", "items": hits},
+                       sort_keys=True))
+    except Exception as exc:  # never let evidence storage kill a capture
+        log.warning("PII finding not stored for endpoint %s: %s", endpoint_id, exc)
+
+
+def _register_form_actions(project, scan_id, row: dict,
+                           anon: dict, auth: dict | None) -> None:
+    """Put POST form actions in the inventory under their own method.
+
+    The crawler only requests GETs, so a form that posts to its own route
+    existed solely as a field on the page that renders it: /bank/main.jsp
+    declares action=/bank/showTransactions and the endpoint table never had
+    that route (measured 2026-11-02). Registering it is inventory only —
+    nothing is submitted; execution still requires the operator's post_allow
+    entry and the normal approval gate.
+    """
+    if not scan_id:
+        return
+    hostname = str(row.get("hostname") or project.root_target or "").lower()
+    if not hostname:
+        return
+    actions: dict[str, str] = {}
+    for observed in (anon, auth or {}):
+        for form in (observed.get("forms") or []):
+            if not isinstance(form, dict):
+                continue
+            method = str(form.get("method") or "get").lower()
+            if method == "get":
+                continue
+            action = str(form.get("action") or form.get("action_path") or "")
+            if not action:
+                continue
+            parts = urllib.parse.urlsplit(action)
+            netloc = (parts.hostname or "").lower()
+            if parts.scheme not in ("http", "https") or netloc != hostname:
+                continue
+            actions.setdefault(parts.path or "/", action)
+    if not actions:
+        return
+    try:
+        host_id = db.upsert_host(
+            project.db_path, hostname, project.root_target.lower(), scan_id,
+            is_root=(hostname == project.root_target.lower()))
+        for path, action in list(actions.items())[:10]:
+            endpoint_id = db.add_endpoint(
+                project.db_path, host_id, path, scan_id, source="form_action",
+                method="POST", url=action)
+            db.add_finding(
+                project.db_path, scan_id, host_id, endpoint_id, "INFO",
+                "form_endpoint", f"POST {path}",
+                json.dumps({"action": action, "method": "post",
+                            "page": row.get("path") or "/"}, sort_keys=True))
+    except Exception as exc:  # inventory only: never fail a capture for it
+        log.warning("POST form action not registered for %s: %s",
+                    row.get("path") or "/", exc)
+
+
 def _capture_row(project, session: dict | None, lines: list[str],
-                 row: dict) -> dict:
+                 row: dict, scan_id: int | None = None) -> dict:
     """Observe one endpoint in both modes and persist the redacted result."""
     endpoint_id = int(row["id"])
     url = url_for(project, row)
@@ -203,6 +290,8 @@ def _capture_row(project, session: dict | None, lines: list[str],
                                    {"anon": anon, "auth": auth or None})
     except (OSError, ValueError) as exc:
         log.warning("input extraction store failed for %s: %s", endpoint_id, exc)
+    _record_pii(project, scan_id, endpoint_id, row, anon, auth)
+    _register_form_actions(project, scan_id, row, anon, auth)
     return {"status": "captured", "url": url,
             "classification": observed.get("classification"),
             "anon_status": anon.get("status"),
@@ -308,7 +397,8 @@ class CaptureRun:
                     if not row:
                         self.skipped += 1
                         continue
-                    result = _capture_row(self.project, self.session, self.lines, row)
+                    result = _capture_row(self.project, self.session, self.lines,
+                                          row, self.scan_id)
                     if result["status"] == "captured":
                         self.captured += 1
                     else:
@@ -513,7 +603,7 @@ def backfill(project, scan_id: int | None = None,
                                          row.get("path") or "/", url):
             stats["skipped"] += 1
             continue
-        result = _capture_row(project, session, lines, row)
+        result = _capture_row(project, session, lines, row, scan_id)
         stats["captured" if result["status"] == "captured" else "skipped"] += 1
     log.info("capture backfill: %s", stats)
     return stats

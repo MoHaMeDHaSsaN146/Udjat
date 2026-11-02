@@ -640,6 +640,12 @@ def _persist(project: Project, scan_id: int, findings: list[Finding]) -> None:
         )
 
 
+def _url_shaped(value: str) -> bool:
+    """True when a parameter's own value is a full URL (not a bare path)."""
+    value = (value or "").strip().lower()
+    return value.startswith(("http://", "https://", "//")) and len(value) > 3
+
+
 def _bridge_redirect_params(project, scan_id: int, playbook_engine) -> int:
     """A-20: discovered redirect-shaped parameters reach open-redirect-probe.
 
@@ -675,6 +681,35 @@ def _bridge_redirect_params(project, scan_id: int, playbook_engine) -> int:
             n += 1
         except (OSError, ValueError) as exc:
             log.error("redirect param bridge match failed: %s", exc)
+    # Value-shape half: a parameter that already carries a full URL is a
+    # redirect candidate whatever its name is. The name list above only ever
+    # found `/disclaimer.htm?url=`, so a `?dest=https://...` was invisible.
+    try:
+        inventory = db.list_endpoint_inventory(project.db_path, scan_id)
+    except (OSError, ValueError, sqlite3.Error):
+        inventory = []
+    for row in inventory:
+        query = str(row.get("query") or "")
+        if not query:
+            continue
+        hostname = row.get("hostname") or ""
+        for name, value in urllib.parse.parse_qsl(query, keep_blank_values=True):
+            if not _url_shaped(value):
+                continue
+            if playbook_engine._deduped(project, hostname, "open-redirect-probe",
+                                        row.get("service_id")):
+                continue
+            finding_id = row.get("finding_id")
+            if finding_id is None:
+                continue
+            try:
+                db.add_match(project.db_path, finding_id, "open-redirect-probe",
+                             status="suggested",
+                             result=f"[scan {scan_id}] value bridge: parameter "
+                                    f"'{name}' already carries a URL-shaped value")
+                n += 1
+            except (OSError, ValueError) as exc:
+                log.error("redirect value bridge match failed: %s", exc)
     return n
 
 

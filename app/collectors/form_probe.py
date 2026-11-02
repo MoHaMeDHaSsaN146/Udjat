@@ -72,7 +72,13 @@ def _forms(html, base):
     out = []
     for match in FORM_OPEN.finditer(html):
         attrs = _attrs(match.group(1))
-        if attrs.get("method", "get").strip().lower() != "get":
+        # POST forms belong in the inventory too. Keeping GET only hid every
+        # POST action from the endpoint table — measured 2026-11-02:
+        # /bank/showTransactions never appeared for demo.testfire.net although
+        # /bank/main.jsp declares it. Only GET forms are probed for reflection
+        # below; a POST action is recorded, never submitted from here.
+        method = (attrs.get("method") or "get").strip().lower()
+        if method not in ("get", "post"):
             continue
         action = urllib.parse.urljoin(base, attrs.get("action") or base)
         tail = html[match.end():]
@@ -86,7 +92,8 @@ def _forms(html, base):
                 continue
             params.append({"name": name, "value": fields.get("value", "1")})
         if params:
-            out.append({"action": action, "params": params[:MAX_PARAMS]})
+            out.append({"action": action, "method": method,
+                        "params": params[:MAX_PARAMS]})
     return out
 
 
@@ -122,14 +129,23 @@ def run(project: Project, workdir: Path) -> list[Finding]:
                 continue
             for form in _forms(page_html, page)[:MAX_FORMS]:
                 path = urllib.parse.urlsplit(form["action"]).path or "/"
-                key = path + "?" + ",".join(p["name"] for p in form["params"])
+                method = str(form.get("method") or "get").lower()
+                key = (method + " " + path + "?"
+                       + ",".join(p["name"] for p in form["params"]))
                 if key in seen:
                     continue
                 seen.add(key)
                 findings.append(Finding(
                     hostname=host, category="INFO", kind="form_endpoint", value=key,
-                    endpoint_path=path, endpoint_method="GET",
-                    raw_json=json.dumps({"page": page, "params": [p["name"] for p in form["params"]]})))
+                    endpoint_path=path, endpoint_method=method.upper(),
+                    raw_json=json.dumps({"page": page, "method": method,
+                                         "params": [p["name"] for p in form["params"]]})))
+                if method != "get":
+                    # A POST action is inventory, not a GET probe target: a
+                    # marker in its query string tests a request the form never
+                    # makes. Submitting it stays behind the approval gate in
+                    # settings.json (post_allow).
+                    continue
                 for param in form["params"]:
                     reflected, tag, body = _probe(form["action"], param["name"], cookie)
                     sig = ERROR_SIG.search(body)

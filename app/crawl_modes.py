@@ -406,6 +406,70 @@ def _https_fallback(url: str, project) -> str | None:
     return candidate
 
 
+PII_LABEL = re.compile(
+    r"(?i)\b(account(?:\s*(?:number|no\.?|#))?|acct\.?|ssn|"
+    r"social\s+security(?:\s+number)?|credit\s+card|card\s+number|"
+    r"card|pan|routing(?:\s+number)?|iban)\b")
+PII_SSN = re.compile(r"\b\d{3}-\d{2}-\d{4}\b")
+PII_CARD = re.compile(r"\b(?:\d[ -]?){13,19}\b")
+PII_ACCOUNT = re.compile(r"\b\d{6,17}\b")
+
+
+def _luhn(value: str) -> bool:
+    digits = [int(ch) for ch in value if ch.isdigit()]
+    if not 13 <= len(digits) <= 19:
+        return False
+    total = 0
+    for index, digit in enumerate(reversed(digits)):
+        if index % 2:
+            digit *= 2
+            if digit > 9:
+                digit -= 9
+        total += digit
+    return total % 10 == 0
+
+
+def detect_pii(body, limit: int = 5) -> list[dict]:
+    """Labeled PII in a response body, masked — never a bare digit run.
+
+    A label word must sit next to the value, cards must pass Luhn and SSNs must
+    be dash-separated, so an order id or a timestamp cannot become a finding.
+    The stored value keeps only the last four digits.
+    """
+    if not body:
+        return []
+    text = (body.decode("utf-8", "replace") if isinstance(body, (bytes, bytearray))
+            else str(body))[:400_000]
+    out: list[dict] = []
+    seen: set[tuple[str, str]] = set()
+    for match in PII_LABEL.finditer(text):
+        label = " ".join(match.group(1).split()).lower()
+        window = text[match.end():match.end() + 80]
+        card = PII_CARD.search(window)
+        ssn = PII_SSN.search(window)
+        kind = value = ""
+        if card and _luhn(card.group(0)):
+            kind, value = "card", card.group(0)
+        elif ssn:
+            kind, value = "ssn", ssn.group(0)
+        else:
+            account = PII_ACCOUNT.search(window)
+            if account and any(word in label for word in
+                               ("account", "acct", "routing", "iban")):
+                kind, value = "account", account.group(0)
+        if not kind:
+            continue
+        digits = re.sub(r"\D", "", value)
+        if not digits or (kind, digits) in seen:
+            continue
+        seen.add((kind, digits))
+        out.append({"kind": kind, "label": label,
+                    "masked": "*" * max(0, len(digits) - 4) + digits[-4:]})
+        if len(out) >= limit:
+            break
+    return out
+
+
 def capture(url: str, *, auth: bool, project, session: dict | None = None,
             max_body: int = MAX_BODY) -> dict:
     """One bounded first-hop GET; returns the observed evidence, never raises
@@ -505,6 +569,10 @@ def capture(url: str, *, auth: bool, project, session: dict | None = None,
         params=params, url=url, content_type=content_type)
     return {
         "status": status,
+        # Masked, labeled PII only (see detect_pii): the matcher and the
+        # operator see that the page returned an account/SSN/card, never the
+        # value itself.
+        "pii": detect_pii(body),
         "final_url": final_url,
         "location": location,
         "title": _title(body),
@@ -737,7 +805,7 @@ def endpoint_evidence(row: dict) -> dict:
                  # construction (cookie_facts never reads a value; signals are
                  # hashes or flag names) and both are bounded (cookie count by
                  # http.client's 100-header ceiling, signals by MAX_SIGNALS).
-                 "cookies", "signals", "post_actions")}
+                 "cookies", "signals", "post_actions", "pii")}
 
     return {"modes": "anon+auth" if row.get("auth") is not None else "anon",
             "classification": row.get("classification"),
