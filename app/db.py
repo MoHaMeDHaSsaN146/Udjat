@@ -51,6 +51,18 @@ def _local_root() -> Path:
     return Path.home() / ".local" / "share" / "udjat" / "projects"
 
 
+def local_state_root() -> Path:
+    """Local directory for runtime state that must not live on a share.
+
+    SQLite on hgfs/vboxsf/cifs corrupts under concurrent writes and a single
+    failed lock aborts the whole scan, so anything written per request belongs
+    on local disk even when the sources are on a shared folder.
+    """
+    root = _local_root().parent
+    root.mkdir(parents=True, exist_ok=True)
+    return root
+
+
 def db_path_for(project_dir, name: str | None = None) -> Path:
     """The DB a project should actually write to.
 
@@ -511,6 +523,12 @@ def set_scan_owner(db_path: Path, scan_id: int, pid: int) -> None:
         conn.commit()
     finally:
         conn.close()
+    # A claim starts a new run of this id; any marker left by the previous one
+    # describes a run that is over. Scan ids are reused (INTEGER PRIMARY KEY
+    # without AUTOINCREMENT), so without this the old marker fails the fresh
+    # run from second zero — measured 2026-11-02 on demo.testfire.net, scan 11
+    # was reported failed while its thread was still crawling.
+    clear_failure_marker(db_path, scan_id)
 
 
 def touch_scan_heartbeat(db_path: Path, scan_id: int) -> None:
@@ -732,6 +750,22 @@ def read_failure_marker(db_path: Path, scan_id: int) -> dict | None:
     except (OSError, ValueError):
         return None
     return data if isinstance(data, dict) and data.get("status") == "failed" else None
+
+
+def clear_failure_marker(db_path: Path, scan_id: int) -> bool:
+    """Drop the marker for `scan_id`; True when one was removed.
+
+    Best effort by design: callers already compare the marker's close time
+    against the run's start, so a marker that cannot be deleted is ignored
+    rather than trusted.
+    """
+    try:
+        failure_marker_path(db_path, scan_id).unlink()
+        return True
+    except FileNotFoundError:
+        return False
+    except OSError:
+        return False
 
 
 def project_index_row(db_path: Path) -> dict:

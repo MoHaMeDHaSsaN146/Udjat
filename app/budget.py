@@ -39,7 +39,17 @@ def store_path():
     override = os.environ.get('UDJAT_BUDGET_DB')
     if override:
         return Path(override)
-    return PROJECTS_DIR / '.request-budget.sqlite3'
+    default = PROJECTS_DIR / '.request-budget.sqlite3'
+    # Runtime state on a shared folder is not safe for SQLite: measured
+    # 2026-11-02 on demo.testfire.net, the store on /mnt/hgfs/Udjat reported
+    # `database disk image is malformed` / `file is not a database` and every
+    # request was refused before it was sent, so a full scan finished with no
+    # new data. Same rule the project DB already follows (db.db_path_for):
+    # keep the file on local disk when the sources live on a share.
+    from app import db as _db
+    if not _db.on_shared_mount(default.parent):
+        return default
+    return _db.local_state_root() / '.request-budget.sqlite3'
 
 
 def identity(url, headers=None):

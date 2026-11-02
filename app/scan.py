@@ -24,6 +24,7 @@ import os
 import re
 import sqlite3
 import threading
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -2489,6 +2490,15 @@ def _bridge_security_headers(project, scan_id: int, playbook_engine) -> int:
 
 HEARTBEAT_INTERVAL = 20.0   # seconds; an older beat is treated as stale
 
+#: Last heartbeat write failure per scan. The beat used to fail silently (the
+#: daemon logged it to a run.log nobody could read), so a live scan was killed
+#: by reconcile with no visible reason. The status API now reads this.
+HEARTBEAT_ERRORS: dict[int, str] = {}
+
+
+def heartbeat_error(scan_id: int) -> str | None:
+    return HEARTBEAT_ERRORS.get(scan_id)
+
 
 def _start_heartbeat(db_path: Path, scan_id: int) -> threading.Event:
     """Daemon beat proving this process is still working on `scan_id`.
@@ -2509,6 +2519,7 @@ def _start_heartbeat(db_path: Path, scan_id: int) -> threading.Event:
                 # writing the row the reconcile pass reads. Logged at debug it
                 # vanished: on demo.testfire.net (2026-11-01) a scan ran with a
                 # dead beat and run.log said nothing about it.
+                HEARTBEAT_ERRORS[scan_id] = f"{type(exc).__name__}: {exc}"
                 missing += 1
                 if missing == 1:
                     log.warning("scan %s heartbeat failed: %s (retrying every %ss)",
@@ -2525,6 +2536,7 @@ def _start_heartbeat(db_path: Path, scan_id: int) -> threading.Event:
                 log.info("scan %s heartbeat recovered after %d missed beat(s)",
                          scan_id, missing)
                 missing = 0
+            HEARTBEAT_ERRORS.pop(scan_id, None)
 
     threading.Thread(target=beat, name=f"scan-heartbeat-{scan_id}",
                      daemon=True).start()
@@ -2580,6 +2592,34 @@ def _run_scan(
         # "still working in another process" instead of guessing.
         db.set_scan_owner(project.db_path, scan_id, os.getpid())
         heartbeat = _start_heartbeat(project.db_path, scan_id)
+
+        # The daemon thread above is the only writer of the beat, so one
+        # silently failing write path there makes a healthy scan look dead:
+        # measured 2026-11-02 on demo.testfire.net, scan 11 crawled for 300s
+        # while heartbeat_at stayed at its creation value, reconcile closed the
+        # row mid-run and every status read reported `failed`. The scan thread
+        # now also beats whenever it reports progress, throttled so a chatty
+        # crawler cannot turn this into a write per item.
+        _last_beat = [0.0]
+
+        def _beat() -> None:
+            now = time.monotonic()
+            if now - _last_beat[0] < HEARTBEAT_INTERVAL / 4:
+                return
+            _last_beat[0] = now
+            try:
+                db.touch_scan_heartbeat(project.db_path, scan_id)
+            except (OSError, ValueError, sqlite3.Error) as exc:
+                HEARTBEAT_ERRORS[scan_id] = f"{type(exc).__name__}: {exc}"
+            else:
+                HEARTBEAT_ERRORS.pop(scan_id, None)
+
+        if on_progress is not None:
+            _progress = on_progress
+
+            def on_progress(name, state, info=None):
+                _beat()
+                _progress(name, state, info)
         from app.runtime import current
         ctx = current.get()
         if ctx is not None:
@@ -2815,8 +2855,19 @@ def run_scan(project, *args, **kwargs):
     ``-wal`` belongs to a dead process, which surfaced as HTTP 500 on the next
     scan. A project can opt out with settings.json {"local_db": false}.
     """
-    from app import localdb, project_settings
+    from app import db, localdb, project_settings
     if not project_settings.get(project, "local_db", True):
+        return _run_scan_impl(project, *args, **kwargs)
+    if not db.on_shared_mount(project.db_path):
+        # The mirror exists for one reason: hgfs/vboxsf refuse writes while a
+        # stale -wal sits next to a DB another process owned. When the DB is
+        # already on local disk (db.db_path_for moves it off a shared mount)
+        # the mirror only costs correctness: the scan snapshots the DB, and
+        # the export at the end replaces it wholesale — every row another
+        # request wrote during the run is erased. Measured 2026-11-02 on
+        # demo.testfire.net: a scan row created after a long scan started was
+        # 404 on its own status URL, and heartbeats written into the mirror
+        # made a live scan look dead to the reconcile pass.
         return _run_scan_impl(project, *args, **kwargs)
     with localdb.local_scan(project, enabled=True):
         return _run_scan_impl(project, *args, **kwargs)

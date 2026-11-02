@@ -113,8 +113,22 @@ def _perform_restart(grace: float, delay: float, marker: str,
         if grace > 0:
             time.sleep(grace)
         relaunch = relaunch_command(argv)
+        # A shared-folder cwd puts hgfs/FUSE in the execution path, where a
+        # host re-sync raises SIGBUS mid-read (see app/localrun.py). Sync to
+        # local disk first and respawn there; a failed sync keeps the current
+        # cwd so a restart never depends on the copy succeeding.
+        cwd = os.getcwd()
+        try:
+            from app import localrun
+            # No argument: the process may already run from the local copy,
+            # and passing that cwd made the sync a no-op (see localrun).
+            local = localrun.ensure_local_copy()
+            if local is not None:
+                cwd = str(local)
+        except Exception as exc:  # never let the copy break the restart
+            log.warning("restart: local run copy unavailable (%s) — staying on %s", exc, cwd)
         cfg_path.write_text(json.dumps({
-            "delay": delay, "cmd": relaunch, "cwd": os.getcwd(),
+            "delay": delay, "cmd": relaunch, "cwd": cwd,
             "marker": marker}), encoding="utf-8")
         cmd = build_respawn_cmd(cfg_path)
     except Exception as exc:  # staging must never take the service down

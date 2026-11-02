@@ -19,8 +19,12 @@
   <td>{{ b.rate }}</td><td>{{ b.active }}/{{ b.inflight }}</td><td>{{ b.retry_at }}</td></tr>
   {% else %}<tr><td colspan="5">No target requests recorded yet.</td></tr>{% endfor %}</tbody></table>
 </div>
-<p class="muted">Server process {{ pid or "unknown" }} Â· started {{ started or "unknown" }}
-â€” reload this page after a restart (the PID must change) to confirm the fresh process.</p>
+<p class="muted">Server process {{ pid or "unknown" }} · started {{ started or "unknown" }}
+— reload this page after a restart (the PID must change) to confirm the fresh process.<br>
+Running from <code>{{ cwd or "unknown" }}</code>{% if run_dir %} (UDJAT_RUN_DIR={{ run_dir }}){% endif %}
+— a shared-folder path here means the process still executes from the mount.<br>
+Projects dir <code>{{ projects_dir or "unknown" }}</code>{% if db_dir %} (UDJAT_DB_DIR={{ db_dir }}){% endif %}
+— the resolved <code>project.db</code> path decides whether SQLite writes land on local disk.</p>
 {% if restarting %}
 <div class="card">
   <h3>Restart in progressâ€¦</h3>

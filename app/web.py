@@ -391,12 +391,57 @@ def _scan_liveness(db_path: Path, scan_id: int, scan: dict | None) -> dict:
     live = db.scan_liveness(db_path, scan_id) or {}
     age = _seconds_since(live.get("heartbeat_at") or live.get("started_at"))
     running = bool(scan and scan.get("status") == "running")
+    try:
+        from app import scan as _scan_mod
+        beat_error = _scan_mod.heartbeat_error(scan_id)
+    except ImportError:
+        beat_error = None
     return {
         "owner_pid": live.get("owner_pid"),
         "heartbeat_at": live.get("heartbeat_at"),
         "heartbeat_age_s": None if age is None else round(age, 1),
+        "beat_error": beat_error,
         "stalled": bool(running and (age is None or age >= RECONCILE_STALE_SECONDS)),
     }
+
+
+def _marker_applies(marker: dict, scan: dict) -> bool:
+    """True when the failure marker describes THIS run of `scan_id`.
+
+    The marker is a sidecar file, not a row, so it outlives the scan it
+    describes — and ids are reused once the highest row is gone. Measured
+    2026-11-02 on demo.testfire.net: a fresh scan 11 was reported failed from
+    its first second by the marker its predecessor left behind.
+    """
+    try:
+        closed = datetime.fromisoformat(str(marker.get("closed_at")))
+    except ValueError:
+        return True                      # unreadable marker: keep old behaviour
+    if closed.tzinfo is None:
+        closed = closed.replace(tzinfo=timezone.utc)
+    try:
+        started = datetime.fromisoformat(str(scan.get("started_at")))
+    except ValueError:
+        return True
+    if started.tzinfo is None:
+        started = started.replace(tzinfo=timezone.utc)
+    return closed >= started
+
+
+def _unknown_scan_detail(project: Project, scan_id: int) -> str:
+    """A 404 that says WHICH database answered and what it does contain.
+
+    "unknown scan" was indistinguishable from a split-brain where the create
+    and the read land on different files (measured 2026-11-02: a scan whose
+    redirect was /scans/14/live reported unknown scan while the project page
+    listed 12 and 13).
+    """
+    try:
+        known = [row["id"] for row in db.list_scans(project.db_path, 5)]
+    except (OSError, ValueError):
+        known = []
+    return (f"unknown scan {scan_id} in {project.db_path} "
+            f"(known ids: {known})")
 
 
 def _scan_snapshot(project: Project, scan_id: int) -> dict:
@@ -411,7 +456,7 @@ def _scan_snapshot(project: Project, scan_id: int) -> dict:
     # lives next to it, outside the database, so status still says failed.
     if scan and scan["status"] == "running":
         marker = db.read_failure_marker(project.db_path, scan_id)
-        if marker:
+        if marker and _marker_applies(marker, scan):
             scan = dict(scan)
             scan["status"] = "failed"
             scan["interrupted"] = marker.get("reason")
@@ -1124,7 +1169,7 @@ def create_app() -> FastAPI:
         project = get_project_or_404(name)
         snap = _scan_snapshot(project, scan_id)
         if snap["scan"] is None:
-            raise HTTPException(404, "unknown scan")
+            raise HTTPException(404, _unknown_scan_detail(project, scan_id))
         return templates.TemplateResponse(request, "live.html", {
             "request": request, "project_name": name, "scan_id": scan_id,
             "snap": snap, "ws_url": f"/ws/projects/{name}/scans/{scan_id}",
@@ -1135,7 +1180,7 @@ def create_app() -> FastAPI:
         project = get_project_or_404(name)
         snap = _scan_snapshot(project, scan_id)
         if snap["scan"] is None:
-            raise HTTPException(404, "unknown scan")
+            raise HTTPException(404, _unknown_scan_detail(project, scan_id))
         return snap
 
     @app.get("/api/projects/{name}/scans/{scan_id}/findings")
@@ -1143,7 +1188,7 @@ def create_app() -> FastAPI:
         """This scan's findings + endpoints, for the live-view tabs below."""
         project = get_project_or_404(name)
         if db.get_scan(project.db_path, scan_id) is None:
-            raise HTTPException(404, "unknown scan")
+            raise HTTPException(404, _unknown_scan_detail(project, scan_id))
         return {"findings": _redacted_rows(
                     db.get_scan_findings(project.db_path, scan_id)[:2000]),
                 "endpoints": _redacted_rows(
@@ -2924,7 +2969,10 @@ def create_app() -> FastAPI:
         return templates.TemplateResponse(request, "system.html", {
             "request": request, "project_name": "", "active": restart.active_jobs(),
             "restarting": False, "error": "", "budgets": Budget().snapshot(),
-            "pid": os.getpid(), "started": process_started})
+            "pid": os.getpid(), "started": process_started,
+            "cwd": os.getcwd(), "run_dir": os.environ.get("UDJAT_RUN_DIR", ""),
+            "projects_dir": str(PROJECTS_DIR),
+            "db_dir": os.environ.get("UDJAT_DB_DIR", "")})
 
     @app.post("/system/restart", response_class=HTMLResponse)
     async def system_restart(request: Request):
