@@ -1184,6 +1184,60 @@ def create_app() -> FastAPI:
             raise HTTPException(404, _unknown_scan_detail(project, scan_id))
         return snap
 
+    @app.post("/api/projects/{name}/captures/refresh")
+    async def captures_refresh(request: Request, name: str):
+        """Observe matching endpoints now (anon + bound session). GET only."""
+        from app import endpoint_capture
+        project = get_project_or_404(name)
+        form = await request.form()
+        match = str(form.get("match", "") or "").strip()
+        if not match:
+            raise HTTPException(400, "match is required (a path substring)")
+        session_name = str(form.get("session_name", "") or "").strip()
+        if session_name:
+            try:
+                sessions.get_session(project, session_name)
+            except sessions.SessionError as exc:
+                raise HTTPException(400, str(exc))
+        try:
+            limit = max(1, min(50, int(str(form.get("limit", "25")))))
+        except ValueError:
+            limit = 25
+        scans = db.list_scans(project.db_path, 1)
+        scan_id = scans[0]["id"] if scans else None
+        try:
+            stats = await asyncio.to_thread(
+                endpoint_capture.refresh, project, session_name, match,
+                limit, scan_id)
+        except Exception as exc:  # surface the cause, never a bare 500
+            raise HTTPException(
+                500, f"refresh failed: {type(exc).__name__}: {exc}") from exc
+        return {"scan_id": scan_id, **stats}
+
+    @app.get("/api/projects/{name}/captures")
+    def captures_api(name: str, path: str = "", limit: int = 50):
+        """Capture status per endpoint: did the session reach this route?"""
+        project = get_project_or_404(name)
+        return {"rows": db.capture_rows(project.db_path, path, limit)}
+
+    @app.get("/api/projects/{name}/scans/{scan_id}/config")
+    def scan_config_api(name: str, scan_id: int):
+        """The options a scan actually ran with, and its capture binding.
+
+        Read-only. The operator needs to see WHICH session a scan used and
+        whether the capture worker loaded it; a scan that silently lost its
+        session otherwise looks identical to an anonymous one.
+        """
+        project = get_project_or_404(name)
+        raw = db.get_meta(project.db_path, f"scan_config:{scan_id}")
+        capture = db.get_meta(project.db_path, f"capture_session:{scan_id}")
+        try:
+            payload = json.loads(raw) if raw else {}
+        except ValueError:
+            payload = {"error": "stored scan config is not JSON"}
+        return {"scan_id": scan_id, "config": payload,
+                "capture_session": capture}
+
     @app.get("/api/projects/{name}/scans/{scan_id}/findings")
     def scan_findings(name: str, scan_id: int):
         """This scan's findings + endpoints, for the live-view tabs below."""
@@ -1844,7 +1898,7 @@ def create_app() -> FastAPI:
 
     @app.post("/projects/{name}/sessions", response_class=HTMLResponse)
     async def sessions_action(request: Request, name: str):
-        from app import authcrawl, har_import, role_diff, runtime, sessions
+        from app import authcrawl, har_import, project_settings, role_diff, runtime, sessions
         from app.runtime import project_lock
         project = get_project_or_404(name)
         form = await request.form()
@@ -1874,7 +1928,8 @@ def create_app() -> FastAPI:
                     raise ValueError("login needs a URL, a username and a password")
                 result = await asyncio.to_thread(
                     authlogin.login, project, login_url, login_user, login_pass,
-                    form.get("user_field") or None, form.get("pass_field") or None)
+                    form.get("user_field") or None, form.get("pass_field") or None,
+                    insecure=bool(project_settings.get(project, "insecure_tls")))
                 if result["verdict"] == "success":
                     authlogin.save(project, session_name, "authenticated",
                                    str(form.get("host", "")).strip()

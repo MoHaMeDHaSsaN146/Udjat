@@ -384,6 +384,33 @@ def body_stats(body: bytes, limit: int = 200_000) -> dict[str, int]:
     }
 
 
+def _https_twin(url: str, project) -> str | None:
+    """The https twin of an http URL, only when the scope allows the twin.
+
+    A session declared https_only can never be sent over cleartext, so an
+    endpoint recorded with the plain-http origin would keep answering
+    "session-not-bound-to-host" even though the host serves the same page on
+    TLS. This is the mirror of ``_https_fallback``, bounded to one hop.
+    """
+    parts = urllib.parse.urlsplit(url)
+    if parts.scheme != "http":
+        return None
+    host = parts.hostname or ""
+    if not host:
+        return None
+    port = parts.port
+    authority = f"[{host}]" if ":" in host else host
+    if port and port not in (80, 443):
+        authority = f"{authority}:{port}"
+    candidate = urllib.parse.urlunsplit(
+        ("https", authority, parts.path, parts.query, parts.fragment))
+    try:
+        scope.check_or_raise(candidate, project.project_dir)
+    except (PermissionError, ValueError, UnicodeError):
+        return None
+    return candidate
+
+
 def _https_fallback(url: str, project) -> str | None:
     """The http twin of an https URL, only when the scope allows that twin.
 
@@ -479,6 +506,11 @@ def capture(url: str, *, auth: bool, project, session: dict | None = None,
     if auth:
         cookie = sessions.jar_for(project, session["name"], parts.netloc,
                                   scheme=parts.scheme)
+        if not cookie and parts.scheme == "http":
+            twin = _https_twin(url, project)
+            if twin is not None:
+                return capture(twin, auth=auth, project=project,
+                               session=session, max_body=max_body)
         if not cookie:
             return {"error": "session-not-bound-to-host", "final_url": url}
         headers["Cookie"] = cookie

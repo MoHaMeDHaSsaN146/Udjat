@@ -167,6 +167,17 @@ def _fetch_text(url, auth=True):
         # deliberately not swallowed — an anonymous downgrade would be silent.
         cookie = sessions.jar_for(project, session_name, parts.netloc,
                                   scheme=parts.scheme)
+        if not cookie and parts.scheme == 'http':
+            # https_only session + an http-recorded seed: the same host
+            # serves the page on TLS. Without this the authenticated pass
+            # was a second anonymous crawl (measured 2026-11-02: no bank
+            # route discovered by any session-bound scan).
+            try:
+                https_url = urllib.parse.urlunsplit(
+                    ('https', parts.netloc, parts.path, parts.query, ''))
+                return _fetch_text(https_url, auth=auth)
+            except (OSError, ValueError):
+                pass
         if cookie:
             headers['Cookie'] = cookie
             if parts.scheme == 'http' and (session_name, parts.netloc.lower()) not in _cleartext_warned:

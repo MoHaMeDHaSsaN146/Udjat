@@ -330,6 +330,28 @@ class CaptureRun:
         self.failed = 0
         self.owners = 1  # scan + a fuzzer job can share one worker
 
+    def attach_session(self, session: dict | None, name: str | None) -> bool:
+        """Bind a session to a worker that was started anonymously.
+
+        ``start`` reuses the active worker across scans; without this, a
+        scan launched with credentials inherits the anonymous worker's
+        evidence and every route it captures stays ``uncompared``.
+        """
+        if session is not None:
+            self.session = session
+            self.session_name = str(session.get("name") or "adhoc-capture")
+            return True
+        if not name:
+            return False
+        try:
+            found = sessions.get_session(self.project, name)
+        except sessions.SessionError as exc:
+            log.warning("capture: session %s unavailable: %s", name, exc)
+            return False
+        self.session = {**found, "name": name}
+        self.session_name = name
+        return True
+
     def start(self) -> "CaptureRun":
         self._thread.start()
         return self
@@ -352,13 +374,16 @@ class CaptureRun:
             return False
         if not db.queue_endpoint_capture(
                 self.project.db_path, endpoint_id, self.scan_id,
-                row.get("hostname") or "", row.get("path") or "/", url):
+                row.get("hostname") or "", row.get("path") or "/", url,
+                force_unauth=bool(self.session)):
             return False
         return self.schedule(endpoint_id)
 
     def schedule_backfill(self, priority_only: bool = False,
-                          cap: int | None = None) -> int:
-        candidates = db.list_endpoint_capture_candidates(self.project.db_path)
+                          cap: int | None = None,
+                          unauth_only: bool = False) -> int:
+        candidates = db.list_endpoint_capture_candidates(
+            self.project.db_path, unauth_only=unauth_only)
         if priority_only:
             paths = [row.get("path") or "/" for row in candidates]
             keep = priority_paths(paths)
@@ -372,7 +397,8 @@ class CaptureRun:
                 continue
             if db.queue_endpoint_capture(
                     self.project.db_path, int(row["id"]), self.scan_id,
-                    row.get("hostname") or "", row.get("path") or "/", url):
+                    row.get("hostname") or "", row.get("path") or "/", url,
+                    force_unauth=bool(self.session)):
                 if self.schedule(int(row["id"])):
                     count += 1
         return count
@@ -476,6 +502,45 @@ class CaptureRun:
                  self.captured, self.skipped, self.failed)
 
 
+def refresh(project, session_name: str, match: str = "", limit: int = 25,
+            scan_id: int | None = None) -> dict:
+    """Re-observe matching endpoints now, in both modes, with this session.
+
+    The scan-time worker is rate-limited and shared with every collector, so a
+    session-bound scan can close with the routes that matter still 'pending'
+    (measured 2026-11-02 on /bank/main.jsp). This is the operator's explicit,
+    bounded refresh: N matching routes, anon + auth, written to the same
+    capture table the matcher and the form registry read. GET only.
+    """
+    session = None
+    if session_name:
+        found = sessions.get_session(project, session_name)
+        session = {**found, "name": session_name}
+    lines = scope.load_scope_lines(project.project_dir)
+    seen = [int(r["endpoint_id"]) for r in
+            db.capture_rows(project.db_path, match, limit)]
+    rows = [dict(row) for row in (db.get_endpoint(project.db_path, i)
+                            for i in seen) if row]
+    stats = {"matched": len(rows), "captured": 0, "skipped": 0,
+             "classifications": {}}
+    for row in rows:
+        url = url_for(project, row)
+        if not url:
+            stats["skipped"] += 1
+            continue
+        db.queue_endpoint_capture(project.db_path, int(row["id"]), scan_id,
+                                  row.get("hostname") or "",
+                                  row.get("path") or "/", url,
+                                  force_unauth=bool(session))
+        result = _capture_row(project, session, lines, row, scan_id)
+        stats["captured" if result["status"] == "captured" else "skipped"] += 1
+        label = result.get("classification") or result.get("error") or "?"
+        stats["classifications"][label] = (
+            stats["classifications"].get(label, 0) + 1)
+    log.info("capture refresh: %s", stats)
+    return stats
+
+
 def session_for_host(project, host: str, cookie_header: str = ""):
     """An ad-hoc capture session: job cookie first, saved session second.
 
@@ -511,21 +576,40 @@ def start(project, scan_id: int | None, session_name: str | None = None,
     key = _key(project.db_path)
     with _active_lock:
         run = _active.get(key)
-        if run is not None:
+        reused = run is not None
+        if reused:
             run.owners += 1
-            return run
-        run = CaptureRun(project, scan_id, session_name,
-                         lines if lines is not None
-                         else scope.load_scope_lines(project.project_dir),
-                         session=session)
-        _active[key] = run
-    run.start()
+        else:
+            run = CaptureRun(project, scan_id, session_name,
+                             lines if lines is not None
+                             else scope.load_scope_lines(project.project_dir),
+                             session=session)
+            _active[key] = run
+    if reused:
+        if run.session is None and (session is not None or session_name):
+            run.attach_session(session, session_name)
+    else:
+        run.start()
     if backfill_priority:
         # Highest-value existing gaps close first; everything else waits for
         # the explicit full backfill.
         n = run.schedule_backfill(priority_only=True, cap=BACKFILL_PRIORITY_CAP)
         if n:
             log.info("capture: %d priority endpoint(s) queued for backfill", n)
+    if run.session:
+        # A stored capture with no authenticated observation can only be
+        # classified ``uncompared``, and the TTL would keep serving it for
+        # a week. Re-observe those routes now that credentials exist.
+        n = run.schedule_backfill(cap=400, unauth_only=True)
+        if n:
+            log.info("capture: %d endpoint(s) re-queued for an "
+                     "authenticated observation (session %s)",
+                     n, run.session_name)
+    try:
+        db.set_meta(project.db_path, f"capture_session:{scan_id}",
+                    f"{run.session_name or '-'}|{1 if run.session else 0}")
+    except Exception:  # a diagnostic write must never break capture
+        log.warning("capture: could not record the session binding")
     return run
 
 

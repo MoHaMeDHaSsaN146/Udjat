@@ -1155,7 +1155,8 @@ def get_endpoint(db_path: Path, endpoint_id: int) -> dict | None:
 
 def queue_endpoint_capture(db_path: Path, endpoint_id: int, scan_id: int | None,
                            host: str, path: str, url: str,
-                           ttl_seconds: float | None = None) -> bool:
+                           ttl_seconds: float | None = None,
+                           force_unauth: bool = False) -> bool:
     """Reserve a capture for this endpoint; False when one is already current.
 
     The PK on endpoint_id keeps ONE row per endpoint, so a rediscovery never
@@ -1168,13 +1169,24 @@ def queue_endpoint_capture(db_path: Path, endpoint_id: int, scan_id: int | None,
 
     A row already 'pending' is never re-reserved — it is in flight, and two
     workers fetching the same endpoint is the one thing this table prevents.
+
+    ``force_unauth`` closes the one gap TTL cannot: a capture taken by an
+    anonymous scan has an empty ``auth_json``, or an auth side that only
+    stored an error, so its classification can only be ``uncompared`` or
+    a misleading ``auth-blocked``. A fresh TTL then makes the tool *reuse*
+    that anonymous observation on every later session-bound scan, and no
+    amount of operator-supplied credentials produces a single compared
+    row. With the flag set (the caller has a session), a stored row
+    without an authenticated observation is re-reserved immediately,
+    whatever its age.
     """
     ttl = CAPTURE_TTL_SECONDS if ttl_seconds is None else float(ttl_seconds)
     now = datetime.now(timezone.utc)
     conn = get_conn(db_path)
     try:
         row = conn.execute(
-            "SELECT status, captured_at FROM endpoint_captures WHERE endpoint_id=?",
+            "SELECT status, captured_at, anon_json, auth_json "
+            "FROM endpoint_captures WHERE endpoint_id=?",
             (endpoint_id,)).fetchone()
         if row is None:
             conn.execute(
@@ -1190,8 +1202,18 @@ def queue_endpoint_capture(db_path: Path, endpoint_id: int, scan_id: int | None,
         # ISO-8601 UTC strings in one format compare lexicographically; an
         # unparseable/empty stamp is treated as expired, which re-captures
         # rather than trusting a value nobody can date.
+        anon_stored = str(row["anon_json"] or "")
+        auth_stored = str(row["auth_json"] or "")
+        # An error object is not an observation: that side failed (expired
+        # session, host binding, transport) and reusing it would pin the
+        # endpoint to a meaningless label for the whole TTL. A failed anon
+        # side is just as incomplete — without its body no form is ever
+        # registered, so the route cannot be matched.
+        incomplete = ((not auth_stored) or ('"error"' in auth_stored)
+                      or ('"error"' in anon_stored))
         if captured and captured > cutoff:
-            return False
+            if not (force_unauth and incomplete):
+                return False
         updated = conn.execute(
             "UPDATE endpoint_captures SET scan_id=?, host=?, path=?, url=?, "
             "status='pending', classification=NULL, anon_json=NULL, "
@@ -1240,6 +1262,54 @@ def endpoint_captures(db_path: Path, endpoint_ids: list[int]) -> dict[int, dict]
             # A project DB that has not been through init_project_db yet.
             return {}
         return {int(row["endpoint_id"]): dict(row) for row in rows}
+    finally:
+        conn.close()
+
+
+def list_endpoints_by_path(db_path: Path, match: str = "",
+                           limit: int = 25) -> list[dict]:
+    """Endpoints whose path contains ``match``, oldest ids first."""
+    conn = get_conn(db_path)
+    try:
+        sql = ("SELECT e.*, h.hostname, sv.scheme, sv.port "
+               "FROM endpoints e JOIN hosts h ON h.id=e.host_id "
+               "LEFT JOIN services sv ON sv.id=e.service_id")
+        params: list = []
+        if match:
+            sql += " WHERE e.path LIKE ?"
+            params.append(f"%{match}%")
+        sql += " ORDER BY e.id LIMIT ?"
+        params.append(int(limit))
+        return [dict(row) for row in conn.execute(sql, params)]
+    finally:
+        conn.close()
+
+
+def capture_rows(db_path: Path, path_like: str = "",
+                 limit: int = 50) -> list[dict]:
+    """Read-only view of endpoint captures, newest ids first.
+
+    Status and the anonymous/authenticated presence are all the operator needs
+    to answer "did the session actually reach this route", which the run log
+    (on the server) was previously the only place to see.
+    """
+    conn = get_conn(db_path)
+    try:
+        sql = ("SELECT c.endpoint_id, e.path, e.method, c.status, "
+               "c.classification, c.captured_at, c.error, "
+               "c.anon_json IS NOT NULL AS has_anon, "
+               "c.auth_json IS NOT NULL AS has_auth "
+               "FROM endpoint_captures c JOIN endpoints e ON e.id=c.endpoint_id")
+        params: list = []
+        if path_like:
+            sql += " WHERE e.path LIKE ?"
+            params.append(f"%{path_like}%")
+        sql += " ORDER BY c.endpoint_id ASC LIMIT ?"
+        params.append(int(limit))
+        try:
+            return [dict(row) for row in conn.execute(sql, params)]
+        except sqlite3.OperationalError:
+            return []
     finally:
         conn.close()
 
@@ -1432,6 +1502,17 @@ def list_endpoint_inventory(db_path: Path, scan_id: int | None = None) -> list[d
     finally:
         conn.close()
 
+    # The capture table observed every registered endpoint in both modes;
+    # crawl_mode_diffs only covers the routes that collector selected. A
+    # stored capture classification is therefore the better answer, and
+    # the dual-mode label remains the fallback for un-captured rows.
+    captures: dict[int, dict] = {}
+    try:
+        captures = endpoint_captures(
+            db_path, [int(e["id"]) for e in endpoints])
+    except (sqlite3.Error, ValueError):
+        captures = {}
+
     out = []
     for endpoint in endpoints:
         eid = int(endpoint["id"])
@@ -1444,7 +1525,9 @@ def list_endpoint_inventory(db_path: Path, scan_id: int | None = None) -> list[d
         query = endpoint.get("query") or ""
         full_path = path + (("?" + query) if query else "")
         host_key = f"{host}:{port}" if port else host
-        classification = (modes.get((host_key.lower(), full_path))
+        stored = captures.get(eid) or {}
+        classification = (stored.get("classification")
+                          or modes.get((host_key.lower(), full_path))
                           or modes.get((host_key.lower(), path))
                           or modes.get((host.lower(), full_path))
                           or modes.get((host.lower(), path)))
@@ -1490,16 +1573,25 @@ def list_endpoint_inventory(db_path: Path, scan_id: int | None = None) -> list[d
 
 
 def list_endpoint_capture_candidates(db_path: Path, scan_id: int | None = None,
-                                     limit: int | None = None) -> list[dict]:
-    """Endpoints with no capture row yet, oldest first (backfill worklist)."""
+                                     limit: int | None = None,
+                                     unauth_only: bool = False) -> list[dict]:
+    """Backfill worklist, oldest first.
+
+    Default: endpoints with no capture row yet. ``unauth_only``: endpoints
+    whose only observation is anonymous (``auth_json`` empty), which is the
+    worklist a session-bound scan must refresh before its matcher runs.
+    """
     conn = get_conn(db_path)
     try:
+        where = ("c.endpoint_id IS NOT NULL AND (c.auth_json IS NULL "
+                 "OR c.auth_json='' OR c.auth_json LIKE '%\"error\"%')"
+                 if unauth_only else "c.endpoint_id IS NULL")
         sql = ("SELECT e.id, e.host_id, e.path, e.query, e.method, e.service_id, "
                "h.hostname, sv.scheme, sv.port "
                "FROM endpoints e JOIN hosts h ON h.id=e.host_id "
                "LEFT JOIN services sv ON sv.id=e.service_id "
                "LEFT JOIN endpoint_captures c ON c.endpoint_id=e.id "
-               "WHERE c.endpoint_id IS NULL "
+               f"WHERE {where} "
                "AND e.resolution NOT IN ('legacy-split','legacy-merged')")
         params: list = []
         if scan_id is not None:
