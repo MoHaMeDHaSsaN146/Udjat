@@ -508,7 +508,17 @@ def create_scan(db_path: Path) -> int:
             "VALUES(?, 'running', ?, ?)", (now_iso(), os.getpid(), now_iso())
         )
         conn.commit()
-        return int(cur.lastrowid)
+        scan_id = int(cur.lastrowid)
+        # ids are reused (INTEGER PRIMARY KEY without AUTOINCREMENT), but both
+        # scan_config:<id> and scan_checkpoints are keyed by that id. Without
+        # this cleanup a brand-new scan inherited the previous run's saved
+        # collectors and was rejected as a "resume with different collectors"
+        # (measured 2026-11-02: three failures in one session), and inherited
+        # checkpoint rows would silently skip collectors altogether.
+        conn.execute("DELETE FROM project_meta WHERE key=?", (f"scan_config:{scan_id}",))
+        conn.execute("DELETE FROM scan_checkpoints WHERE scan_id=?", (scan_id,))
+        conn.commit()
+        return scan_id
     finally:
         conn.close()
 

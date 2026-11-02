@@ -236,6 +236,13 @@ def _add_endpoint_once(path,host_id,endpoint,scan_id,source=None,method=None,url
                 row=con.execute('SELECT host_id FROM services WHERE id=?',(service_id,)).fetchone()
                 if not row or row[0]!=host_id:
                     raise ValueError('endpoint service does not belong to its host')
+            # endpoints.first_seen_scan_id / last_seen_scan_id carry a FOREIGN
+            # KEY to scans(id). A scan row can be gone while its persistence
+            # still runs (a killed or reconciled scan, or a DB swap), and the
+            # UPDATE then raised "FOREIGN KEY constraint failed" mid-scan.
+            # Losing the link is honest; aborting discovery is not.
+            link_scan_id = scan_id if con.execute(
+                'SELECT 1 FROM scans WHERE id=?',(scan_id,)).fetchone() else None
             existing=con.execute('''SELECT id,source FROM endpoints WHERE host_id=? AND path=? AND query=?
                 AND service_id IS ? AND method IS ? AND resolution NOT IN ('legacy-split','legacy-merged') ''',
                 (host_id,route,query,service_id,method)).fetchone()
@@ -243,12 +250,12 @@ def _add_endpoint_once(path,host_id,endpoint,scan_id,source=None,method=None,url
             if existing:
                 sources=sorted((set((existing['source'] or '').split(','))|set((source or '').split(',')))-{''})
                 con.execute('UPDATE endpoints SET source=?,last_seen_scan_id=? WHERE id=?',
-                            (','.join(sources),scan_id,existing['id']))
+                            (','.join(sources),link_scan_id,existing['id']))
                 eid=existing['id']
             else:
                 eid=con.execute('''INSERT INTO endpoints(host_id,path,query,method,source,first_seen_scan_id,
                     last_seen_scan_id,service_id,resolution) VALUES(?,?,?,?,?,?,?,?,?)''',
-                    (host_id,route,query,method,source,scan_id,scan_id,service_id,
+                    (host_id,route,query,method,source,link_scan_id,link_scan_id,service_id,
                      'resolved' if service_id is not None else 'legacy-unresolved')).lastrowid
             con.commit()
         except BaseException:
