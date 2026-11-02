@@ -49,3 +49,12 @@
 - `/bank/showTransactions` لا يُكتشف: `main.jsp` المصادَق لا يُسجّل form،
   والزاحف لا يصل للرابط. يمنع الصف 7.
 - كاشف PII أنتج صفر findings حتى مع body مصادَق.
+
+## Measured with fresh cookies (2026-11-02, after scan 25)
+
+- /bank/main.jsp -> 200, forms: /search.jsp (GET), showAccount (GET). No transactions form.
+- /bank/ccApply -> 405 on GET: the route is POST-only, so a GET-only capture can never enumerate it. Testing it needs an authorized POST (not granted).
+- /bank/queryxpath.jsp?query=test -> 200 with a form posting to itself and a 'query' field: capturing the query variant registers the parameter.
+- /bank/showTransactions?accountId=800000 -> 200 with a POST form (startDate/endDate). Nothing links to it, so discovery never seeds the route.
+- /bank/customize.jsp?content=... -> 200 with a POST form; content/lang are the known parameters.
+- main.jsp carries balances and links, not card-number-shaped PII: zero PII findings may be correct rather than a detector miss.
