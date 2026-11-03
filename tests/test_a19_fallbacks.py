@@ -80,7 +80,7 @@ class SqliInHouseTests(ProjectCase):
         self.assertIn("in-house probe", result.summary)
         self.assertIn("sqlmap unavailable", result.summary)
         self.assertIn("error-based injectable", result.summary)
-        self.assertIn("sent=2/6", result.evidence)
+        self.assertIn("sent=2/10", result.evidence)
 
     def test_boolean_pair_confirms(self):
         fake = _SqliHTTP()
@@ -97,7 +97,7 @@ class SqliInHouseTests(ProjectCase):
 
         result = self._run(fake_call)
         self.assertEqual(result.verdict, "confirmed")
-        self.assertEqual(len(fake.calls), 6)  # repeated positive controls
+        self.assertEqual(len(fake.calls), 9)  # 3 extra context shapes + repeated controls
         self.assertIn("boolean-based injectable", result.summary)
 
     def test_clean_target_is_not_found(self):
@@ -158,7 +158,7 @@ class SqliInHouseTests(ProjectCase):
         result = self._run(fake)
         self.assertEqual(result.verdict, "not_found")
         self.assertIn("masked-values=", result.evidence)
-        self.assertEqual(state["n"], 4)  # no churn re-check needed
+        self.assertEqual(state["n"], 7)  # 3 context shapes + the original 4
 
     def test_stable_payload_rejection_is_not_found(self):
         calls = []
@@ -175,7 +175,7 @@ class SqliInHouseTests(ProjectCase):
 
         result = self._run(fake)
         self.assertEqual(result.verdict, "not_found")
-        self.assertEqual(len(calls), 4)
+        self.assertEqual(len(calls), 7)  # +3 context shapes
         self.assertIn("HTTP 400", result.summary)
         self.assertIn("not reachable", result.summary)
 
@@ -194,7 +194,7 @@ class SqliInHouseTests(ProjectCase):
         self.assertEqual(result.verdict, "inconclusive")
         self.assertIn("not stable", result.summary)
         self.assertIn("differing words", result.summary)
-        self.assertEqual(state["n"], 5)  # 4 probes + one stability re-check
+        self.assertEqual(state["n"], 8)  # +3 context shapes, 4 probes + one re-check
 
     def test_post_body_carries_the_payload(self):
         seen = []
@@ -213,7 +213,7 @@ class SqliInHouseTests(ProjectCase):
                                          "param": "id",
                                          "data": "id=1&Submit=Submit"})
         self.assertEqual(result.verdict, "not_found")
-        self.assertEqual(len(seen), 4)
+        self.assertEqual(len(seen), 7)  # +3 context shapes
         self.assertTrue(all(m == "POST" and "?" not in u for m, u, _ in seen))
         self.assertTrue(any("%27" in body for _, _, body in seen))
         self.assertIn("POST", result.evidence)
