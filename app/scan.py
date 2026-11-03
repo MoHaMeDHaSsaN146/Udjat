@@ -1435,7 +1435,13 @@ def _bridge_form_inputs(project, scan_id: int, playbook_engine) -> int:
             break
         endpoint_id = row.get("id")
         finding_id = row.get("finding_id")
-        if finding_id is None or not endpoint_id:
+        # An endpoint that discovery recorded but no finding points at (a
+        # seeded ?q= route, for example) is still input evidence: the bridge
+        # creates its own discovered_param finding when it queues the probe.
+        # Requiring an existing finding here silently dropped the seeded
+        # parameter that was already confirmed injectable (measured 2026-11-03:
+        # /rest/products/search?q produced no sqlmap match in a fresh project).
+        if not endpoint_id:
             continue
         hostname = row.get("hostname") or ""
         service_id = row.get("service_id")
