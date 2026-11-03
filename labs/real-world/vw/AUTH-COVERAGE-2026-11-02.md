@@ -58,3 +58,46 @@
 - /bank/showTransactions?accountId=800000 -> 200 with a POST form (startDate/endDate). Nothing links to it, so discovery never seeds the route.
 - /bank/customize.jsp?content=... -> 200 with a POST form; content/lang are the known parameters.
 - main.jsp carries balances and links, not card-number-shaped PII: zero PII findings may be correct rather than a detector miss.
+
+## 2026-11-03 — operator seeds reach the engines; retest of the reported list
+
+Two general defects kept `/bank/showTransactions` and `/bank/queryxpath.jsp`
+out of every scan, not the target:
+
+1. The settings API call from Git Bash lost its leading slash: MSYS rewrote
+   `/bank/showTransactions` into a Windows path before the request left the
+   host, so `post_allow` stored a path that could never match. Requests now run
+   with `MSYS_NO_PATHCONV=1`, and the API echoes the stored lists back.
+2. `scope.seed_urls` appended operator seeds *after* the default roots
+   (`/`, `/robots.txt`, `/sitemap.xml` for each allowed scheme). The external
+   engines accept only six roots, so on any target publishing robots.txt the
+   operator seed was silently truncated. Commit `d51f341` returns operator
+   seeds first.
+
+Measured on scan 28 (session `jsmith`, crawler + form_probe + post_probe +
+crawl_modes):
+
+- endpoint 913 `/bank/showTransactions` — captured, `auth-gated`, anon+auth.
+- suggestion 891 `sqlmap-injection-probe` critical, parameter `accountId`.
+- suggestion 892 `dalfox-xss-probe` high, parameter `accountId`.
+- endpoint 497 `/bank/queryxpath.jsp` — suggestions 889 (sqlmap) and 890
+  (dalfox) on parameter `query`.
+
+### Status of the ten items in the operator's list
+
+| # | Item | Evidence | Status |
+|---|------|----------|--------|
+| 1 | SQL injection, login | 901/903 sqlmap on `/doLogin?uid` | covered |
+| 2 | SQL injection, search | 884 sqlmap on `/search.jsp?query` | covered |
+| 3 | Reflected XSS, search | 885 dalfox on `/search.jsp?query` | covered |
+| 4 | Stored XSS, feedback | 896/897 dalfox on `/sendFeedback`; 907/908 second-order on `/feedback.jsp` | covered (suggestion) |
+| 5 | IDOR | no detector; needs two accounts and an object-id comparison | not covered |
+| 6 | CSRF | `opencode4-csrf-token-missing` exists but is `mode=post` with `requires_second_confirmation` and a hardcoded pilot path | not emitted by design |
+| 7 | Information disclosure | 614 `opencode4-server-banner-disclosure` (Apache-Coyote/1.1) | covered |
+| 8 | Weak password hashing | not observable over HTTP; no check in the catalog | not covered |
+| 9 | Directory traversal | 887 `lfi-traversal-probe` on `/Privacypolicy.jsp?template` | covered (suggestion) |
+| 10 | Insecure transport | 622 `transport-hygiene-check`; 609 HSTS check | covered |
+
+Still open from the ZAP list: `/bank/ccApply` returns 405 to every GET, so the
+form is invisible to a GET-only crawler and `post_probe` has no field names;
+`/bank/main.jsp` returned zero PII findings with the authenticated session.
