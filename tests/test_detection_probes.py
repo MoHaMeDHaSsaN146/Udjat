@@ -187,7 +187,30 @@ class DetectionProbeTests(ProjectCase):
             return 200,{},pre+'<pre>ID: '+v+'<br>First name: Alice<br>Surname: Test</pre>'
         with patch.object(checks,'_http',side_effect=http):
             output=checks._sqli_in_house_probe(self.finding,self.project,'http://example.test/s?id=1','id','sid=private','cookies=[sid]','blocked')
-        self.assertEqual(output.verdict,'confirmed');self.assertEqual(seen[0],'1');self.assertEqual(len(seen),6)
+        self.assertEqual(output.verdict,'confirmed');self.assertEqual(seen[0],'1')
+        # The context sweep adds one probe per quoting shape before the
+        # boolean pair, so the count is no longer 6; what must hold is the
+        # benign value going first and the whole probe staying inside budget.
+        self.assertLessEqual(len(seen),checks.SQLI_IN_HOUSE_BUDGET)
+
+    def test_sqli_context_sweep_finds_a_parenthesised_close(self):
+        # Juice Shop closes as `'))`: a bare `'` probe returns a page with no
+        # SQL error, so the old single-shape probe reported "not injectable"
+        # on a value a hand test proved injectable.
+        sent=[]
+        def http(method,url,**kw):
+            v=urllib.parse.parse_qs(urllib.parse.urlsplit(url).query)['q'][0]
+            sent.append(v)
+            if v.endswith("'))"):
+                return 500,{},'SQLITE_ERROR: unrecognized token near the query'
+            return 200,{},'<pre>'+v+'</pre>'
+        with patch.object(checks,'_http',side_effect=http):
+            output=checks._sqli_in_house_probe(self.finding,self.project,
+                'http://example.test/rest/products/search?q=apple','q','','','blocked')
+        self.assertEqual(output.verdict,'confirmed')
+        self.assertIn("quote then two parens", output.summary)
+        self.assertIn("prefix=", output.summary)
+        self.assertIn("-- -", output.summary)
 
     def test_sqli_input_echo_only_cannot_confirm(self):
         def http(method,url,**kw):

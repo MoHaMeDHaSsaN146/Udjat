@@ -1408,7 +1408,18 @@ SQLI_ERROR_SIGNATURES = (
     "unclosed quotation mark", "odbc sql", "jdbc", "sqlexception",
     "quoted string not properly terminated", "syntax error at or near",
 )
-SQLI_IN_HOUSE_BUDGET = 6  # baseline, quote, boolean pair, optional repeat pair
+# How a value can be quoted into the query. One probe per shape, and the
+# shape that fires names the context sqlmap needs: `--prefix`/`--suffix`.
+# A single `'` probe only ever finds the simplest context, so an endpoint like
+# Juice Shop's `/rest/products/search?q` — which closes as `'))` — looked
+# uninjectable while a hand test proved otherwise (measured 2026-11-03).
+SQLI_CONTEXT_PATTERNS = (
+    ("'", "'", "-- -", "single quote"),
+    ("')", "')", "-- -", "quote then paren"),
+    ("'))", "'))", "-- -", "quote then two parens"),
+    ('"', '"', "-- -", "double quote"),
+)
+SQLI_IN_HOUSE_BUDGET = 10  # baseline, up to 4 context probes, boolean pair
 # Values a page rotates on its own. Masked before two bodies are compared, so
 # CSRF/nonce/timestamp churn is never read as a boolean differential. Masking
 # only removes machine-shaped runs; ordinary words and result counts survive.
@@ -1575,17 +1586,26 @@ def _sqli_in_house_probe(finding: dict, project: Project, url: str, param: str,
     base_text, base_masks = semantic(base_body, original)
     meta["masks"] = base_masks
 
-    try:
-        _, quoted_body = probe("quote", original + "'")
-    except (OSError, ValueError, TimeoutError) as exc:
-        return result("inconclusive", f"quote probe failed: {exc} — rerun", 1)
-    new_sigs = [s for s in SQLI_ERROR_SIGNATURES
-                if s in quoted_body.lower() and s not in base_sigs]
-    if new_sigs:
-        return result("confirmed",
-                      "a single quote triggered a new SQL error signature "
-                      f"({new_sigs[0]!r}) — error-based injectable, detection "
-                      "only (no data extraction, no escalation)", 2)
+    # Try every quoting shape before concluding. The one that fires is the
+    # context the injection sits in, and it is exactly what sqlmap needs as
+    # --prefix/--suffix; probing only `'` reported "not injectable" on a
+    # target whose value closes as `'))`.
+    sent = 1
+    for suffix, sq_prefix, sq_suffix, label in SQLI_CONTEXT_PATTERNS:
+        try:
+            _, quoted_body = probe(f"ctx{label}", original + suffix)
+        except (OSError, ValueError, TimeoutError):
+            continue          # one shape failing must not end the sweep
+        sent += 1
+        new_sigs = [s for s in SQLI_ERROR_SIGNATURES
+                    if s in quoted_body.lower() and s not in base_sigs]
+        if new_sigs:
+            return result("confirmed",
+                          f"a {label} closed the string and produced a new SQL "
+                          f"error signature ({new_sigs[0]!r}) — context "
+                          f"prefix={sq_prefix!r} suffix={sq_suffix!r}; "
+                          "error-based injectable, detection only (no data "
+                          "extraction, no escalation)", sent)
     t_payload, f_payload = original + "' AND '1'='1", original + "' AND '1'='2"
     try:
         t_code, t_body = probe("true", t_payload)
@@ -1799,6 +1819,14 @@ def check_sqlmap_injection(finding: dict, inputs: dict, project: Project) -> Che
                "--level=1", "--risk=1", "--technique=BEU", "--threads=1"]
         if url.lower().startswith("https://"):
             cmd.append("--force-ssl")
+        # The quoting context, when the operator (or the in-house probe) knows
+        # it: `'))` closes a value that a bare `'` never reaches. Only the
+        # prefix/suffix pair changes — level and risk stay at 1, because a
+        # higher risk can write to the target.
+        sq_prefix = str(inputs.get("prefix") or "").strip()[:60]
+        sq_suffix = str(inputs.get("suffix") or "").strip()[:60]
+        if sq_prefix or sq_suffix:
+            cmd += ["--prefix", sq_prefix, "--suffix", sq_suffix]
         # 17.7 probe-family restriction: a pinned rdbms family narrows
         # sqlmap's technique set to the observed engine (less noise);
         # unknown/weak/conflict profiles keep the bounded generic probes.
