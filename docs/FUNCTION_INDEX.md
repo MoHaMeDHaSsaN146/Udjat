@@ -3866,9 +3866,10 @@
 | `_run_scan._beat()` | 2654 | راجع التنفيذ والـcallers في الملف. |
 | `_run_scan.on_progress(name, state, info=None)` | 2669 | راجع التنفيذ والـcallers في الملف. |
 | `_run_scan._one(cname: str)` | 2730 | راجع التنفيذ والـcallers في الملف. |
-| `_readable_error(exc: BaseException)` | 2880 | An exception message an operator can read. |
-| `run_scan(project, *args, **kwargs)` | 2900 | Scan a local DB mirror and export atomically. |
-| `_run_scan_impl(project, collector_names=None, workdir=None, on_progress=None, scan_id=None, max_workers=4, include_subdomains=True, scope_lines=None, session=None)` | 2925 | Serialize each project across callers; independent collectors run concurrently. |
+| `_error_site(exc: BaseException)` | 2880 | file:line of the innermost frame, for a one-line error report. |
+| `_readable_error(exc: BaseException)` | 2898 | An exception message an operator can read. |
+| `run_scan(project, *args, **kwargs)` | 2918 | Scan a local DB mirror and export atomically. |
+| `_run_scan_impl(project, collector_names=None, workdir=None, on_progress=None, scan_id=None, max_workers=4, include_subdomains=True, scope_lines=None, session=None)` | 2943 | Serialize each project across callers; independent collectors run concurrently. |
 
 ## app/scheduler.py
 
@@ -3939,11 +3940,11 @@
 | `_transient_write_error(exc: sqlite3.OperationalError)` | 197 | True for the write errors that a retry actually fixes. |
 | `add_endpoint(path, host_id, endpoint, scan_id, source=None, method=None, url=None, service_id=None)` | 210 | راجع التنفيذ والـcallers في الملف. |
 | `_declared_url(path, url)` | 222 | Rewrite a root-host URL to the origin the project declared. |
-| `_add_endpoint_once(path, host_id, endpoint, scan_id, source=None, method=None, url=None, service_id=None)` | 255 | راجع التنفيذ والـcallers في الملف. |
-| `tech_for_service(path, service_id)` | 313 | راجع التنفيذ والـcallers في الملف. |
-| `snapshot(path, service_id)` | 318 | راجع التنفيذ والـcallers في الملف. |
-| `record_execution(path, event_id, playbook_id, service_id, tech_key, verdict)` | 324 | One unique event updates overall once, never by summing dimension rows. |
-| `provenance_url(value, raw, hostname)` | 348 | راجع التنفيذ والـcallers في الملف. |
+| `_add_endpoint_once(path, host_id, endpoint, scan_id, source=None, method=None, url=None, service_id=None)` | 263 | راجع التنفيذ والـcallers في الملف. |
+| `tech_for_service(path, service_id)` | 321 | راجع التنفيذ والـcallers في الملف. |
+| `snapshot(path, service_id)` | 326 | راجع التنفيذ والـcallers في الملف. |
+| `record_execution(path, event_id, playbook_id, service_id, tech_key, verdict)` | 332 | One unique event updates overall once, never by summing dimension rows. |
+| `provenance_url(value, raw, hostname)` | 356 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/sessions.py
 
@@ -5576,18 +5577,18 @@
 | `CaptureCase.add(self, path, source='crawler')` | 52 | راجع التنفيذ والـcallers في الملف. |
 | `CaptureCase._wait(predicate, timeout=5.0)` | 58 | راجع التنفيذ والـcallers في الملف. |
 | `ExactlyOnceTests.test_new_endpoint_is_enqueued_and_rediscovery_is_not(self)` | 68 | راجع التنفيذ والـcallers في الملف. |
-| `ExactlyOnceTests.test_new_endpoint_is_enqueued_and_rediscovery_is_not.fake_capture(project, session, lines, row)` | 71 | راجع التنفيذ والـcallers في الملف. |
-| `ExactlyOnceTests.test_reservation_is_the_exactly_once_guard(self)` | 90 | راجع التنفيذ والـcallers في الملف. |
-| `ExactlyOnceTests.test_without_an_active_scan_nothing_is_reserved(self)` | 99 | راجع التنفيذ والـcallers في الملف. |
-| `DualModeCaptureTests.test_capture_uses_the_operator_session_and_stores_both_modes(self)` | 105 | راجع التنفيذ والـcallers في الملف. |
-| `DualModeCaptureTests.test_capture_is_refused_outside_scope(self)` | 125 | راجع التنفيذ والـcallers في الملف. |
-| `DualModeCaptureTests.test_finding_gets_the_stored_capture_even_when_its_writer_did_not(self)` | 134 | راجع التنفيذ والـcallers في الملف. |
-| `DualModeCaptureTests.test_existing_crawl_modes_evidence_is_never_overwritten(self)` | 151 | راجع التنفيذ والـcallers في الملف. |
-| `PriorityBackfillTests.test_draft_tokens_come_before_the_tail(self)` | 170 | راجع التنفيذ والـcallers في الملف. |
-| `PriorityBackfillTests.test_draft_tokens_come_before_the_tail.fake_capture(project, session, lines, row)` | 174 | راجع التنفيذ والـcallers في الملف. |
-| `PriorityBackfillTests.test_priority_only_leaves_the_tail_pending(self)` | 185 | راجع التنفيذ والـcallers في الملف. |
-| `PriorityBackfillTests.test_second_backfill_does_not_fetch_again(self)` | 194 | راجع التنفيذ والـcallers في الملف. |
-| `PriorityBackfillTests.test_second_backfill_does_not_fetch_again.fake_capture(project, session, lines, row)` | 198 | راجع التنفيذ والـcallers في الملف. |
+| `ExactlyOnceTests.test_new_endpoint_is_enqueued_and_rediscovery_is_not.fake_capture(project, session, lines, row, scan_id=None)` | 74 | راجع التنفيذ والـcallers في الملف. |
+| `ExactlyOnceTests.test_reservation_is_the_exactly_once_guard(self)` | 93 | راجع التنفيذ والـcallers في الملف. |
+| `ExactlyOnceTests.test_without_an_active_scan_nothing_is_reserved(self)` | 102 | راجع التنفيذ والـcallers في الملف. |
+| `DualModeCaptureTests.test_capture_uses_the_operator_session_and_stores_both_modes(self)` | 108 | راجع التنفيذ والـcallers في الملف. |
+| `DualModeCaptureTests.test_capture_is_refused_outside_scope(self)` | 128 | راجع التنفيذ والـcallers في الملف. |
+| `DualModeCaptureTests.test_finding_gets_the_stored_capture_even_when_its_writer_did_not(self)` | 137 | راجع التنفيذ والـcallers في الملف. |
+| `DualModeCaptureTests.test_existing_crawl_modes_evidence_is_never_overwritten(self)` | 154 | راجع التنفيذ والـcallers في الملف. |
+| `PriorityBackfillTests.test_draft_tokens_come_before_the_tail(self)` | 173 | راجع التنفيذ والـcallers في الملف. |
+| `PriorityBackfillTests.test_draft_tokens_come_before_the_tail.fake_capture(project, session, lines, row, scan_id=None)` | 177 | راجع التنفيذ والـcallers في الملف. |
+| `PriorityBackfillTests.test_priority_only_leaves_the_tail_pending(self)` | 188 | راجع التنفيذ والـcallers في الملف. |
+| `PriorityBackfillTests.test_second_backfill_does_not_fetch_again(self)` | 197 | راجع التنفيذ والـcallers في الملف. |
+| `PriorityBackfillTests.test_second_backfill_does_not_fetch_again.fake_capture(project, session, lines, row, scan_id=None)` | 201 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_endpoint_inputs.py
 
@@ -10092,6 +10093,9 @@
 | `LegacyMigrationTests.test_conflicting_services_split_without_duplicating_stats(self)` | 148 | راجع التنفيذ والـcallers في الملف. |
 | `LegacyMigrationTests.test_migration_failure_rolls_back_schema_and_data(self)` | 159 | راجع التنفيذ والـcallers في الملف. |
 | `LegacyMigrationTests.test_migration_failure_rolls_back_schema_and_data.fail(con)` | 161 | راجع التنفيذ والـcallers في الملف. |
+| `DeclaredUrlTests._project_with_base(self, base, root)` | 184 | راجع التنفيذ والـcallers في الملف. |
+| `DeclaredUrlTests.test_a_port_survives_the_rewrite(self)` | 194 | راجع التنفيذ والـcallers في الملف. |
+| `DeclaredUrlTests.test_a_url_for_another_host_is_left_alone(self)` | 201 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_signal_overrides.py
 

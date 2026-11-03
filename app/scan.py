@@ -2783,7 +2783,7 @@ def _run_scan(
                         db.mark_checkpoint_result(project.db_path, scan_id, cname, "failed")
                         failed.append(cname)
                         _emit(on_progress, cname, "finished",
-                              {"error": _readable_error(outcome)[:200]})
+                              {"error": (_readable_error(outcome) + (f" (at {_error_site(outcome)})" if _error_site(outcome) else ""))[:200]})
                         continue
                     findings = outcome
                     try:
@@ -2875,6 +2875,24 @@ def _run_scan(
             capture.close()
         root_logger.removeHandler(file_handler)
         file_handler.close()
+
+
+def _error_site(exc: BaseException) -> str:
+    """file:line of the innermost frame, for a one-line error report.
+
+    A collector error that says only "_SplitResultBase.__new__() missing 4
+    required positional arguments" costs a whole diagnosis cycle: the message
+    is true and useless. The run log has the traceback, but the scan event —
+    the thing the operator actually reads — did not. Measured 2026-11-03 on
+    Juice Shop: crawl_modes failed every scan and the location was invisible.
+    """
+    tb = exc.__traceback__
+    site = ""
+    while tb is not None:
+        frame = tb.tb_frame
+        site = f"{frame.f_code.co_filename.rsplit(chr(92), 1)[-1].rsplit('/', 1)[-1]}:{tb.tb_lineno}"
+        tb = tb.tb_next
+    return site
 
 
 def _readable_error(exc: BaseException) -> str:

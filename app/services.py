@@ -245,9 +245,17 @@ def _declared_url(path, url):
             authority = f'[{authority}]'
         if base_parts.port is not None:
             authority = f'{authority}:{base_parts.port}'
+        # SplitResult takes FIVE positional fields; passing the 5-tuple as one
+        # argument raised "_SplitResultBase.__new__() missing 4 required
+        # positional arguments" and killed crawl_modes on every scan of a
+        # non-default-port target (measured 2026-11-03 on Juice Shop :3000).
+        # SplitResult takes FIVE positional fields; passing the 5-tuple as one
+        # argument raised "_SplitResultBase.__new__() missing 4 required
+        # positional arguments" and killed crawl_modes on every scan of a
+        # non-default-port target (measured 2026-11-03 on Juice Shop :3000).
         return urlsplit(url).__class__(
-            (base_parts.scheme, authority, parts.path, parts.query,
-             parts.fragment)).geturl()
+            base_parts.scheme, authority, parts.path, parts.query,
+            parts.fragment).geturl()
     except (sqlite3.Error, ValueError):
         return url
 

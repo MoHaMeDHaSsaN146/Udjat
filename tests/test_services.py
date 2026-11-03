@@ -170,3 +170,37 @@ class LegacyMigrationTests(unittest.TestCase):
             self.assertIsNone(con.execute("SELECT name FROM sqlite_master WHERE name='services'").fetchone())
         self.assertTrue(list(Path(self.temp.name).glob('*.bak')))
 
+
+
+class DeclaredUrlTests(ProjectCase):
+    """A non-default port must survive the rewrite to the declared origin.
+
+    Measured 2026-11-03 on Juice Shop (:3000): _declared_url built a
+    SplitResult with one argument instead of five and raised
+    "_SplitResultBase.__new__() missing 4 required positional arguments", which
+    killed crawl_modes on every scan of that target.
+    """
+
+    def _project_with_base(self, base, root):
+        import sqlite3
+        conn = sqlite3.connect(self.project.db_path)
+        try:
+            conn.execute("INSERT OR REPLACE INTO project_meta(key,value) VALUES('base_url',?)", (base,))
+            conn.execute("INSERT OR REPLACE INTO project_meta(key,value) VALUES('root_target',?)", (root,))
+            conn.commit()
+        finally:
+            conn.close()
+
+    def test_a_port_survives_the_rewrite(self):
+        from app import services
+        self._project_with_base('http://example.test:3000/', 'example.test')
+        out = services._declared_url(self.project.db_path,
+                                     'http://example.test/a?b=1')
+        self.assertEqual(out, 'http://example.test:3000/a?b=1')
+
+    def test_a_url_for_another_host_is_left_alone(self):
+        from app import services
+        self._project_with_base('http://example.test:3000/', 'example.test')
+        out = services._declared_url(self.project.db_path,
+                                     'http://other.test/a')
+        self.assertEqual(out, 'http://other.test/a')
