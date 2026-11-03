@@ -170,5 +170,54 @@ class RedirectParamBridgeTests(ProjectCase):
         self.assertEqual(self._matches(), [])
 
 
+class InjectionParamBridgeTests(ProjectCase):
+    """A discovered value-shaped parameter must reach the SQLi playbook.
+
+    Measured 2026-11-03 on Juice Shop: `q` on /rest/products/search was a
+    discovered parameter and was injectable, but no sqlmap suggestion was ever
+    created — the playbook was only reachable through a fuzzer hit.
+    """
+
+    def _persist_param(self, scan_id, host_id, host, path, param):
+        return db.add_finding(
+            self.project.db_path, scan_id, host_id, None, "INFO",
+            "discovered_param", f"{host}{path} ? {param}",
+            json.dumps({"host": host, "path": path, "param": param,
+                        "source": "param_discovery"}))
+
+    def _seed(self, param):
+        scan_id = db.create_scan(self.project.db_path)
+        host_id = db.upsert_host(self.project.db_path, "example.test",
+                                 "example.test", scan_id)
+        fid = self._persist_param(scan_id, host_id, "example.test",
+                                  "/rest/products/search", param)
+        return scan_id, fid
+
+    def _matches(self):
+        return [m for m in db.list_matches(self.project.db_path)
+                if m["playbook_id"] == "sqlmap-injection-probe"]
+
+    def test_a_value_shaped_param_gets_a_suggestion(self):
+        scan_id, fid = self._seed("q")
+        n = scan._bridge_injection_params(self.project, scan_id, playbook_engine)
+        self.assertEqual(n, 1)
+        rows = self._matches()
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["finding_id"], fid)
+        self.assertIn("param bridge", rows[0]["result"])
+
+    def test_a_synthetic_param_does_not(self):
+        scan_id, _ = self._seed("v")
+        n = scan._bridge_injection_params(self.project, scan_id, playbook_engine)
+        self.assertEqual(n, 0)
+        self.assertEqual(self._matches(), [])
+
+    def test_rerun_does_not_duplicate(self):
+        scan_id, _ = self._seed("id")
+        scan._bridge_injection_params(self.project, scan_id, playbook_engine)
+        scan._bridge_injection_params(self.project, scan_id, playbook_engine)
+        self.assertEqual(len(self._matches()), 1)
+
+
 if __name__ == "__main__":
     unittest.main()

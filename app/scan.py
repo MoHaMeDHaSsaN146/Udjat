@@ -654,6 +654,55 @@ def _url_shaped(value: str) -> bool:
     return value.startswith(("http://", "https://", "//")) and len(value) > 3
 
 
+#: Parameters whose VALUE is what a query is built from. A redirect parameter
+#: is a path; these are the ones an injection actually rides. Kept short on
+#: purpose: the bridge exists to stop a real, already-discovered parameter from
+#: being invisible to the injection playbooks, not to suggest SQLi on every
+#: parameter the miner happens to name.
+INJECTION_PARAM_FAMILIES = frozenset({
+    "id", "q", "query", "search", "s", "sort", "order", "filter",
+    "cat", "category", "product", "item", "page", "offset", "limit"})
+
+
+def _bridge_injection_params(project, scan_id: int, playbook_engine) -> int:
+    """A-24: a discovered value-shaped parameter reaches sqlmap-injection-probe.
+
+    Measured 2026-11-03 on Juice Shop: `/rest/products/search?q` was
+    registered as a discovered parameter and was injectable, but no suggestion
+    was ever created — the SQLi playbook was only reachable through a fuzzer
+    hit, and the fuzzer never probes a seeded parameter. The bridge closes that
+    gap for the parameter names a query is actually built from; the evidence
+    gate stays where it was (the check itself decides confirmed/not_found).
+    """
+    try:
+        rows = db.query_findings(project.db_path, kind="discovered_param",
+                                 scan_id=scan_id, limit=500)
+    except (OSError, ValueError):
+        return 0
+    n = 0
+    for row in rows:
+        try:
+            raw = json.loads(row.get("raw_json") or "{}")
+        except (ValueError, TypeError):
+            continue
+        param = str(raw.get("param", "")).strip().lower() if isinstance(raw, dict) else ""
+        if param not in INJECTION_PARAM_FAMILIES:
+            continue
+        hostname = row.get("hostname", "")
+        if playbook_engine._deduped(project, hostname, "sqlmap-injection-probe",
+                                    row.get("service_id")):
+            continue
+        try:
+            db.add_match(project.db_path, row["id"], "sqlmap-injection-probe",
+                         status="suggested",
+                         result=f"[scan {scan_id}] param bridge: "
+                                f"value-shaped parameter '{param}'")
+            n += 1
+        except (OSError, ValueError) as exc:
+            log.debug("injection bridge skipped for %s: %s", param, exc)
+    return n
+
+
 def _bridge_redirect_params(project, scan_id: int, playbook_engine) -> int:
     """A-20: discovered redirect-shaped parameters reach open-redirect-probe.
 
@@ -2824,6 +2873,7 @@ def _run_scan(
             from app import playbook_engine
             n_sugg = len(playbook_engine.match_and_record(project, scan_id))
             n_sugg += _bridge_redirect_params(project, scan_id, playbook_engine)
+            n_sugg += _bridge_injection_params(project, scan_id, playbook_engine)
             n_sugg += _bridge_cors_and_hygiene(project, scan_id, playbook_engine)
             n_sugg += _bridge_header_override(project, scan_id, playbook_engine)
             n_sugg += _bridge_upload_paths(project, scan_id, playbook_engine)
