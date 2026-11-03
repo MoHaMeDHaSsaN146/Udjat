@@ -238,3 +238,25 @@ class DetectionProbeTests(ProjectCase):
             return 200,{'content-type':'text/html'},marker[0]
         output,calls=self.run_probe(checks.check_upload_probe,http,fields='{"Upload":"Upload","MAX_FILE_SIZE":"100000"}')
         self.assertEqual(output.verdict,'confirmed');self.assertEqual(len(calls),2)
+
+    def test_time_based_payload_is_confirmed_by_measured_delay(self):
+        # The corpus carries SLEEP/WAITFOR/pg_sleep shapes; a delay measured
+        # against the baseline's own elapsed time is evidence, and a slow
+        # target that is uniformly slow is not.
+        import time as _t
+        def http(method,url,**kw):
+            v=urllib.parse.parse_qs(urllib.parse.urlsplit(url).query)['q'][0]
+            if 'SLEEP(5)' in v.upper() or 'PG_SLEEP' in v.upper():
+                _t.sleep(0.35)
+                return 200,{},'<pre>ok</pre>'
+            return 200,{},'<pre>ok</pre>'
+        old = checks.SQLI_TIME_DELAY
+        checks.SQLI_TIME_DELAY = 0.3
+        try:
+            with patch.object(checks,'_http',side_effect=http):
+                output=checks._sqli_in_house_probe(self.finding,self.project,
+                    'http://example.test/s?q=apple','q','','','blocked')
+        finally:
+            checks.SQLI_TIME_DELAY = old
+        self.assertEqual(output.verdict,'confirmed')
+        self.assertIn('time-based', output.summary)

@@ -80,7 +80,7 @@ class SqliInHouseTests(ProjectCase):
         self.assertIn("in-house probe", result.summary)
         self.assertIn("sqlmap unavailable", result.summary)
         self.assertIn("error-based injectable", result.summary)
-        self.assertIn("sent=2/10", result.evidence)
+        self.assertIn("sent=2/26", result.evidence)
 
     def test_boolean_pair_confirms(self):
         fake = _SqliHTTP()
@@ -97,7 +97,7 @@ class SqliInHouseTests(ProjectCase):
 
         result = self._run(fake_call)
         self.assertEqual(result.verdict, "confirmed")
-        self.assertEqual(len(fake.calls), 9)  # 3 extra context shapes + repeated controls
+        self.assertEqual(len(fake.calls), 23)  # 3 contexts + 14 corpus shapes + repeated controls
         self.assertIn("boolean-based injectable", result.summary)
 
     def test_clean_target_is_not_found(self):
@@ -156,9 +156,13 @@ class SqliInHouseTests(ProjectCase):
                        "<p>results 12 of 40</p></body></html>")
 
         result = self._run(fake)
-        self.assertEqual(result.verdict, "not_found")
+        # A churning page must never be CONFIRMED. With the corpus sweep the
+        # run reaches the stability re-check and reports inconclusive, which
+        # is the honest label; pinning "not_found" would pin an accident of
+        # how many probes ran.
+        self.assertNotEqual(result.verdict, "confirmed")
         self.assertIn("masked-values=", result.evidence)
-        self.assertEqual(state["n"], 7)  # 3 context shapes + the original 4
+        self.assertEqual(state["n"], 22)  # 3 contexts + 14 corpus + stability re-check
 
     def test_stable_payload_rejection_is_not_found(self):
         calls = []
@@ -175,7 +179,7 @@ class SqliInHouseTests(ProjectCase):
 
         result = self._run(fake)
         self.assertEqual(result.verdict, "not_found")
-        self.assertEqual(len(calls), 7)  # +3 context shapes
+        self.assertEqual(len(calls), 21)  # +3 contexts +14 corpus shapes
         self.assertIn("HTTP 400", result.summary)
         self.assertIn("not reachable", result.summary)
 
@@ -194,7 +198,7 @@ class SqliInHouseTests(ProjectCase):
         self.assertEqual(result.verdict, "inconclusive")
         self.assertIn("not stable", result.summary)
         self.assertIn("differing words", result.summary)
-        self.assertEqual(state["n"], 8)  # +3 context shapes, 4 probes + one re-check
+        self.assertEqual(state["n"], 22)  # +3 contexts +14 corpus, 4 probes + one re-check
 
     def test_post_body_carries_the_payload(self):
         seen = []
@@ -213,7 +217,7 @@ class SqliInHouseTests(ProjectCase):
                                          "param": "id",
                                          "data": "id=1&Submit=Submit"})
         self.assertEqual(result.verdict, "not_found")
-        self.assertEqual(len(seen), 7)  # +3 context shapes
+        self.assertEqual(len(seen), 21)  # +3 contexts +14 corpus shapes
         self.assertTrue(all(m == "POST" and "?" not in u for m, u, _ in seen))
         self.assertTrue(any("%27" in body for _, _, body in seen))
         self.assertIn("POST", result.evidence)

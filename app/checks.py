@@ -1419,7 +1419,50 @@ SQLI_CONTEXT_PATTERNS = (
     ("'))", "'))", "-- -", "quote then two parens"),
     ('"', '"', "-- -", "double quote"),
 )
-SQLI_IN_HOUSE_BUDGET = 10  # baseline, up to 4 context probes, boolean pair
+SQLI_IN_HOUSE_BUDGET = 26  # baseline + 4 contexts + corpus + controls
+# The corpus lives in wordlists/sqli/sqli.txt so an operator can drop SecLists
+# in its place without touching code. The probe used to hardcode a single quote
+# and ignore the file entirely: 28 curated shapes (error, union, time-based,
+# auth-bypass) sat unused while the tool declared "not injectable".
+SQLI_WORDLIST_LIMIT = 14
+SQLI_TIME_DELAY = 3.5      # seconds a SLEEP-shaped payload must add
+
+
+def _sqli_payloads(limit: int = SQLI_WORDLIST_LIMIT) -> list[str]:
+    """A balanced sample of the curated corpus, one per technique class.
+
+    Taking the file top-to-bottom spends the whole budget on the error/union
+    head and never reaches the time-based shapes at the bottom — measured: the
+    first 14 lines contained zero SLEEP payloads. Every class present in the
+    file gets a share, so "we tried the corpus" means every technique, not the
+    first page of it.
+    """
+    from app.config import WORDLISTS_DIR
+    path = WORDLISTS_DIR / "sqli" / "sqli.txt"
+    try:
+        lines = path.read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return []
+    seen: list[str] = []
+    for line in lines:
+        line = line.strip()
+        if line and not line.startswith("#") and line not in seen:
+            seen.append(line)
+    if len(seen) <= limit:
+        return seen
+    time_shaped = [p for p in seen if _is_time_shaped(p)]
+    union = [p for p in seen if "union" in p.lower() and p not in time_shaped]
+    rest = [p for p in seen if p not in time_shaped and p not in union]
+    share = max(1, limit // 3)
+    picked = rest[:limit - 2 * share] + union[:share] + time_shaped[:share]
+    # Preserve the file's own order so a run is reproducible.
+    return [p for p in seen if p in picked][:limit]
+
+
+def _is_time_shaped(payload: str) -> bool:
+    low = payload.lower()
+    return any(token in low for token in
+               ("sleep(", "waitfor delay", "pg_sleep(", "benchmark("))
 # Values a page rotates on its own. Masked before two bodies are compared, so
 # CSRF/nonce/timestamp churn is never read as a boolean differential. Masking
 # only removes machine-shaped runs; ordinary words and result counts survive.
@@ -1572,7 +1615,9 @@ def _sqli_in_house_probe(finding: dict, project: Project, url: str, param: str,
             request_line=tail.request_line if tail else "",
             response_excerpt=tail.response_excerpt if tail else "")
     try:
+        _t0 = time.monotonic()
         base_code, base_body = probe("base", original)
+        elapsed_base = time.monotonic() - _t0
     except (OSError, ValueError, TimeoutError) as exc:
         return CheckResult("inconclusive",
                            f"{prefix}; baseline request failed: {exc} — rerun",
@@ -1606,6 +1651,35 @@ def _sqli_in_house_probe(finding: dict, project: Project, url: str, param: str,
                           f"prefix={sq_prefix!r} suffix={sq_suffix!r}; "
                           "error-based injectable, detection only (no data "
                           "extraction, no escalation)", sent)
+    # Phase 2 — the curated corpus. Each shape is sent against the benign
+    # value; a NEW error signature or an added delay is first-hand evidence.
+    # Time-based shapes are measured against the baseline's own elapsed time,
+    # so a slow target cannot look injectable by being slow.
+    base_elapsed = max(0.0, elapsed_base)
+    for payload in _sqli_payloads():
+        try:
+            started = time.monotonic()
+            code, body = probe(f"wl{sent}", original + payload)
+            took = time.monotonic() - started
+        except (OSError, ValueError, TimeoutError):
+            continue
+        sent += 1
+        new_sigs = [s for s in SQLI_ERROR_SIGNATURES
+                    if s in body.lower() and s not in base_sigs]
+        if new_sigs:
+            return result("confirmed",
+                          f"payload {payload!r} produced a new SQL error "
+                          f"signature ({new_sigs[0]!r}) — error-based "
+                          "injectable, detection only (no data extraction)",
+                          sent)
+        if (_is_time_shaped(payload) and code == base_code
+                and took - base_elapsed >= SQLI_TIME_DELAY):
+            return result("confirmed",
+                          f"payload {payload!r} added {took - base_elapsed:.1f}s "
+                          f"over the {base_elapsed:.1f}s baseline — time-based "
+                          "injectable, detection only (no data extraction)",
+                          sent)
+
     t_payload, f_payload = original + "' AND '1'='1", original + "' AND '1'='2"
     try:
         t_code, t_body = probe("true", t_payload)
