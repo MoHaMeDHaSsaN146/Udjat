@@ -68,7 +68,10 @@ class ExactlyOnceTests(CaptureCase):
     def test_new_endpoint_is_enqueued_and_rediscovery_is_not(self):
         seen = []
 
-        def fake_capture(project, session, lines, row):
+        # The real helper also takes scan_id (the capture writes its findings
+        # against it); a 4-arg fake made every enqueue die with TypeError and
+        # the test could never see the queue.
+        def fake_capture(project, session, lines, row, scan_id=None):
             seen.append(row["id"])
             return {"status": "captured", "url": ""}
 
@@ -171,7 +174,7 @@ class PriorityBackfillTests(CaptureCase):
         for path in ("/z", "/plain", "/.git/config", "/metrics"):
             self.add(path)
 
-        def fake_capture(project, session, lines, row):
+        def fake_capture(project, session, lines, row, scan_id=None):
             self.order.append(row["path"])
             return {"status": "captured", "url": ""}
 
@@ -195,7 +198,7 @@ class PriorityBackfillTests(CaptureCase):
         self.add("/.git/config")
         calls = []
 
-        def fake_capture(project, session, lines, row):
+        def fake_capture(project, session, lines, row, scan_id=None):
             calls.append(row["id"])
             return {"status": "captured", "url": ""}
 
