@@ -49,7 +49,13 @@ class ShellResult:
 # (SQLMAP_TIMEOUT / DALFOX_TIMEOUT / COMMIX_TIMEOUT / SMUGGLER_TIMEOUT in
 # app.checks — those live in code, not in argv). Anything else stays blocked.
 BOUNDED_PROFILES: dict[str, dict] = {
-    'sqlmap': {'required': ('-u', '--batch', '--level=1', '--risk=1', '--threads=1'),
+    # A-11 carries the request (and the operator cookie) in a file via `-r`,
+    # so a bounded sqlmap command legitimately has no `-u`. Requiring `-u`
+    # rejected the exact shape the check builds: every run answered BUDGET
+    # BLOCKED and silently fell back to the in-house probe (measured
+    # 2026-11-03). The two forms are alternatives, not both required.
+    'sqlmap': {'required': ('--batch', '--level=1', '--risk=1', '--threads=1'),
+               'required_any': (('-u', '-r'),),
                'forbidden': ('--dump', '--dump-all', '--file-read', '--file-write',
                              '--os-shell', '--os-pwn', '--os-cmd', '--sql-shell')},
     'dalfox': {'required': ('-p',), 'subcommands': ('scan', 'url'),
@@ -108,6 +114,11 @@ def _bounded_profile(cmd, env=None) -> bool:
     tokens = set(cmd)
     if not set(profile.get('required', ())) <= tokens:
         return False
+    # Some tools have equivalent bounded shapes (sqlmap -u URL vs -r FILE);
+    # a group passes when at least one of its flags is present.
+    for group in profile.get('required_any', ()):
+        if not tokens & set(group):
+            return False
     flag = profile.get('loopback_flag')
     if flag:
         try:

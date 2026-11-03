@@ -96,7 +96,12 @@ def _external(engine, host, project, workdir, proxy=None):
             roots.append(seed)
     if not roots:
         roots = [f'https://{host}/']
-    roots = roots[:6]
+    # Operator seeds are first (scope.seed_urls). A 6-root cap silently
+    # dropped the 7th+ operator route -- /redirect?to= and /rest/user/whoami
+    # never reached an engine (measured 2026-11-03), so the seed list could
+    # not cover the surface the operator explicitly named. 12 still bounds a
+    # runaway scope file.
+    roots = roots[:12]
     if engine == 'hakrawler':
         cmd = [engine, '-d', '2', '-dr', '-t', '2']
         env = ({'HTTP_PROXY': proxy, 'HTTPS_PROXY': proxy,
@@ -151,7 +156,7 @@ def _external(engine, host, project, workdir, proxy=None):
                                     f'stderr — it produced nothing at all')
     return pairs
 
-def _fetch_text(url, auth=True):
+def _fetch_text(url, auth=True, _hop: int = 0):
     """Fetch one page. ``auth=False`` NEVER attaches cookies, even when the
     run context names a session: the dual-mode rule needs an anonymous view of
     the same route as evidence, not a second authenticated one."""
@@ -187,8 +192,32 @@ def _fetch_text(url, auth=True):
                     'cookie — declare the session https_only to forbid this',
                     session_name, parts.netloc)
     req = urllib.request.Request(url, headers=headers)
-    with scope.urlopen(req, timeout=12) as response:
-        return response.read(500_000).decode('utf-8','replace')
+    # Observe the first hop, then follow only a SAME-SCOPE Location. Following
+    # blind meant an off-scope redirect target (Juice Shop /redirect?to=...)
+    # raised PermissionError, the crawl re-raised it, and every pair the
+    # Python pass had collected for that host was lost — including the seed
+    # that produced the redirect (measured 2026-11-03: 9 seeds, /redirect
+    # missing, scan partial). The route's own 3xx is evidence, not a detour.
+    try:
+        with scope.urlopen(req, timeout=12, follow_redirects=False) as response:
+            return response.read(500_000).decode('utf-8','replace')
+    except urllib.error.HTTPError as exc:
+        if not 300 <= exc.code < 400:
+            raise
+        location = ((exc.headers.get('Location') if exc.headers else '') or '').strip()
+        try:
+            exc.read(1024)
+        finally:
+            exc.close()
+        target = urllib.parse.urljoin(url, location)
+        if _hop < 2 and location and target != url:
+            try:
+                return _fetch_text(target, auth=auth, _hop=_hop + 1)
+            except PermissionError:
+                # The redirect leaves scope: the 3xx IS the answer. Do not
+                # abort the crawl over a route whose whole point is its target.
+                return ''
+        return ''
 
 def _python(host, project, auth=True):
     """Breadth-first crawl including sitemap locs; depth 2, pages 40, 5 req/s.
@@ -210,6 +239,14 @@ def _python(host, project, auth=True):
         if auth and is_destructive(url):
             continue
         seen.add(url)
+        # An operator seed is a route the engagement explicitly names. Record
+        # it before the fetch: a 3xx route (Juice Shop /redirect?to=) answers
+        # its own redirect and was never registered unless a link happened to
+        # point at it, so the open-redirect surface stayed invisible
+        # (measured 2026-11-03: 9 seeds, /redirect absent from the inventory).
+        seed_pair = _pair(url, project)
+        if seed_pair is not None:
+            found.add(seed_pair)
         limiter.wait()
         try:
             body = _fetch_text(url, auth=auth)

@@ -497,6 +497,26 @@ def detect_pii(body, limit: int = 5) -> list[dict]:
     return out
 
 
+def _directory_listing(body: bytes, content_type: str = "") -> bool:
+    """True when the response is a served HTML index, not a page about one.
+
+    The title alone is weak evidence: documentation can quote a listing. The
+    page must also link at least two entries. Content-type is required so a
+    JSON body that happens to contain the words is never promoted.
+    """
+    if not body or "html" not in (content_type or "").lower():
+        return False
+    head = body[:20000].lower()
+    # Three real index generators, measured: Apache/nginx send
+    # "Index of /...", Twisted sends "Directory listing for ..." and
+    # serve-index (Juice Shop /ftp/) sends "listing directory /ftp/".
+    if (b"<title>index of " not in head
+            and b"<title>directory listing for " not in head
+            and b"<title>listing directory " not in head):
+        return False
+    return head.count(b"<a href=") >= 2
+
+
 def capture(url: str, *, auth: bool, project, session: dict | None = None,
             max_body: int = MAX_BODY) -> dict:
     """One bounded first-hop GET; returns the observed evidence, never raises
@@ -623,6 +643,9 @@ def capture(url: str, *, auth: bool, project, session: dict | None = None,
         # to it stays out of the record.
         "json_keys": _json_keys(body, content_type),
         "content_type": content_type,
+        # A served index page is first-hand exposure evidence; the caller
+        # turns it into a finding (Juice Shop /ftp/ lists quarantine/).
+        "directory_listing": _directory_listing(body, content_type),
         "length": len(body),
         "body_stats": body_stats(body),
         # G-16: robots.txt DISALLOW/ALLOW paths, capped. The matcher cannot

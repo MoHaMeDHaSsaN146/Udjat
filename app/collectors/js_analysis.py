@@ -552,14 +552,22 @@ def run(project: Project, workdir: Path) -> list[Finding]:
     seen_seed = {u for _, u in seed_urls}
     gateway = None
     proxy = None
-    if _shell.which("katana") and adapters.live_verified("katana"):
+    ctx = current.get() or {}
+    # The gateway is the admission proof, so it must be started whenever the
+    # binary exists — not only after a live-verified run that the gateway
+    # itself had to admit first (the same closed circle crawler.py fixed on
+    # 2026-10-31). Measured 2026-11-03: katana was installed, the gateway
+    # started, but the declaration below was missing, so the shell gate saw no
+    # declared gateway inside a run and refused every js_analysis crawl with
+    # BUDGET BLOCKED.
+    if _shell.which("katana"):
         try:
             from app.collectors import gateway as gateway_module
-            ctx = current.get() or {}
             gateway = gateway_module.start(
                 project.project_dir, workdir,
                 context={"project": project.name, "scan_id": ctx.get("scan_id")})
             proxy = gateway.proxy_url
+            ctx['gateway_proxy'] = proxy
             log.info("js_analysis: metered gateway on %s — katana traffic is "
                      "scope-checked and budget-claimed per exchange", proxy)
         except OSError as exc:
@@ -577,6 +585,7 @@ def run(project: Project, workdir: Path) -> list[Finding]:
                 log.info("js_analysis: gateway stats %s", gateway.stats())
             except OSError:
                 pass
+            ctx.pop('gateway_proxy', None)
             gateway.close()
     if katana_count:
         log.info("js_analysis: katana tier contributed %d urls", katana_count)

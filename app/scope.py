@@ -262,13 +262,46 @@ def seed_urls(host, project_dir):
                 encoding='utf-8')).get('seed_paths') or []
     except (OSError, ValueError):
         configured = []
+    # A bare seed inherits the scheme and port the project declared. Building
+    # `https://host` unconditionally made every operator seed unreachable on an
+    # http-only target (measured 2026-11-03: scope http://192.168.8.51:3000,
+    # /rest/products/search?q=apple was dropped by is_in_scope before any
+    # engine saw it, so the confirmed injectable route never entered the run).
+    from app.origins import base_url as _declared_origin
+    project = (ctx['project'] if ctx and ctx['project'].project_dir == project_dir
+               else None)
+    declared = _declared_origin(project) if project is not None else None
     extra = []
     for entry in configured:
         if not isinstance(entry, str) or not entry.strip():
             continue
         entry = entry.strip()
-        url = (entry if '://' in entry else
-               f"https://{host}{entry if entry.startswith('/') else '/' + entry}")
+        # Only a PREFIX makes the entry absolute. A bare path whose query
+        # embeds a URL (`/redirect?to=https://owasp.org`) contains '://' but is
+        # still a path on this host; treating it as absolute left hostname None,
+        # the seed was silently dropped, and the open-redirect route never
+        # entered the inventory (measured 2026-11-03).
+        if entry.lower().startswith(('http://', 'https://')):
+            url = entry
+        else:
+            path = entry if entry.startswith('/') else '/' + entry
+            candidates = []
+            if declared:
+                parts = _urlsplit(declared)
+                if parts.hostname == host:
+                    candidates.append(f'{parts.scheme}://{parts.netloc}{path}')
+            for line in validate_lines(list(lines)):
+                rule = parse_rule(line)
+                if rule.deny or not host_is_candidate(host, [line]):
+                    continue
+                authority = '[' + host + ']' if ':' in host else host
+                if rule.port is not None:
+                    authority += ':' + str(rule.port)
+                for scheme in ([rule.scheme] if rule.scheme else ['http', 'https']):
+                    candidates.append(f'{scheme}://{authority}{path}')
+            url = next((c for c in candidates if is_in_scope(c, lines)), None)
+            if url is None:
+                continue
         try:
             same_host = _urlsplit(url).hostname == host
         except ValueError:

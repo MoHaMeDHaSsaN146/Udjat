@@ -194,6 +194,47 @@ def _record_pii(project, scan_id, endpoint_id: int, row: dict,
         log.warning("PII finding not stored for endpoint %s: %s", endpoint_id, exc)
 
 
+def _record_directory_listing(project, scan_id, endpoint_id: int, row: dict,
+                              anon: dict, auth: dict | None) -> None:
+    """Store a finding when the captured body is a served directory index.
+
+    The endpoint row alone only says the route exists; the exposure is that
+    the server enumerates its contents to an unauthenticated client. One
+    finding per (scan, endpoint) so a capture refresh cannot multiply it.
+    """
+    if not scan_id:
+        return
+    mode = ""
+    for label, observed in (("anonymous", anon), ("authenticated", auth or {})):
+        if (observed or {}).get("directory_listing"):
+            mode = label
+            break
+    if not mode:
+        return
+    hostname = str(row.get("hostname") or project.root_target or "").lower()
+    if not hostname:
+        return
+    try:
+        for existing in db.get_scan_findings(project.db_path, scan_id):
+            if (existing.get("endpoint_id") == endpoint_id
+                    and existing.get("kind") == "directory_listing"):
+                return
+        host_id = db.upsert_host(
+            project.db_path, hostname, project.root_target.lower(), scan_id,
+            is_root=(hostname == project.root_target.lower()))
+        path = row.get("path") or "/"
+        db.add_finding(
+            project.db_path, scan_id, host_id, endpoint_id, "INFO",
+            "directory_listing", f"directory listing on {path} [{mode}]",
+            json.dumps({"endpoint": path, "mode": mode,
+                        "status": (anon if mode == "anonymous" else auth or {}).get("status"),
+                        "title": str(anon.get("title") or "")[:120],
+                        "length": anon.get("length")}, sort_keys=True))
+    except Exception as exc:  # never let evidence storage kill a capture
+        log.warning("directory-listing finding not stored for endpoint %s: %s",
+                    endpoint_id, exc)
+
+
 def _register_form_actions(project, scan_id, row: dict,
                            anon: dict, auth: dict | None) -> None:
     """Put POST form actions in the inventory under their own method.
@@ -295,6 +336,7 @@ def _capture_row(project, session: dict | None, lines: list[str],
     except (OSError, ValueError) as exc:
         log.warning("input extraction store failed for %s: %s", endpoint_id, exc)
     _record_pii(project, scan_id, endpoint_id, row, anon, auth)
+    _record_directory_listing(project, scan_id, endpoint_id, row, anon, auth)
     _register_form_actions(project, scan_id, row, anon, auth)
     return {"status": "captured", "url": url,
             "classification": observed.get("classification"),
