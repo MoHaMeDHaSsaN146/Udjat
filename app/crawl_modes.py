@@ -1106,7 +1106,11 @@ def urls_for_host(project, host: str, extra: list[str] | None = None,
         for item in db.list_endpoints_for_host(project.db_path, host):
             path = item.get("path") or "/"
             origin = default_origin
-            if item.get("service_id") is not None:
+            from app import origins
+            preferred = origins.origin_for(project, host)
+            if preferred:
+                origin = preferred
+            elif item.get("service_id") is not None:
                 origin = db.service_source(project.db_path,
                                            item["service_id"]) or origin
             clean = path.split("?")[0] or "/"

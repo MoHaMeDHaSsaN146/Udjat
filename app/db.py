@@ -1298,7 +1298,7 @@ def capture_rows(db_path: Path, path_like: str = "",
         sql = ("SELECT c.endpoint_id, e.path, e.method, c.status, "
                "c.classification, c.captured_at, c.error, "
                "c.anon_json IS NOT NULL AS has_anon, "
-               "c.auth_json IS NOT NULL AS has_auth "
+               "c.auth_json IS NOT NULL AS has_auth, c.url "
                "FROM endpoint_captures c JOIN endpoints e ON e.id=c.endpoint_id")
         params: list = []
         if path_like:

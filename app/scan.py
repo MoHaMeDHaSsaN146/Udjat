@@ -443,11 +443,19 @@ def parse_target_input(raw: str) -> dict:
             result["scope_url"] = f"{parts.scheme}://{parts.netloc}"
         return result
 
-    # host:port
+    # host:port (including an IP, which used to return before the port was
+    # read: a target on http://10.0.0.5:8080 silently became 10.0.0.5:80)
     if s.count(":") == 1 and "[" not in s:
-        head = s.split(":")[0]
+        head, _, port_text = s.partition(":")
         try:
             ipaddress.ip_address(head)
+            port = int(port_text) if port_text.isdigit() else 0
+            if 0 < port < 65536:
+                return {"kind": "ip", "host": head,
+                        "display": f"{head}:{port}",
+                        "detail": f"IP address {head} on port {port}",
+                        "likely_subdomain": False, "value": head,
+                        "scope_url": f"http://{head}:{port}"}
             return {"kind": "ip", "host": head,
                     "display": head, "detail": f"IP address {head}",
                     "likely_subdomain": False, "value": head}

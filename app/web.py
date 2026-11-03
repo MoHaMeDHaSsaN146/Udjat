@@ -1082,7 +1082,16 @@ def create_app() -> FastAPI:
             except sessions.SessionError as exc:
                 raise HTTPException(400, str(exc))
         if scope_mode == "auto":
-            lines = [project.root_target] if subdomains_on else ["=" + project.root_target]
+            # The declared origin (scheme + explicit port) is project state.
+            # Rebuilding the rule from the bare host dropped :3000, so every
+            # capture and header check fell back to 443 (measured 2026-11-03).
+            from app.scan import project_base_url
+            base = project_base_url(project)
+            if base:
+                lines = [base]
+            else:
+                lines = ([project.root_target] if subdomains_on
+                         else ["=" + project.root_target])
         else:
             lines = [l.strip() for l in scope_text.splitlines()
                      if l.strip() and not l.strip().startswith("#")]
@@ -1228,6 +1237,20 @@ def create_app() -> FastAPI:
                          if item.strip()]
                 project_settings.set(project, key, items)
                 updated[key] = items
+        if "base_url" in form:
+            # The operator may declare the origin for a project created
+            # before the port was kept, or when discovery found the wrong one.
+            from urllib.parse import urlsplit
+            raw = str(form.get("base_url", "") or "").strip()
+            parts = urlsplit(raw)
+            if (not raw or parts.scheme not in ("http", "https")
+                    or not parts.hostname or parts.username is not None):
+                raise HTTPException(
+                    400, "base_url must be a concrete http(s)://host[:port]")
+            origin = (f"{parts.scheme}://{parts.hostname}"
+                      + (f":{parts.port}" if parts.port else ""))
+            db.set_meta(project.db_path, "base_url", origin)
+            updated["base_url"] = origin
         return {"updated": updated, "settings": project_settings.load(project)}
 
     @app.get("/api/projects/{name}/captures")
@@ -1252,7 +1275,8 @@ def create_app() -> FastAPI:
         except ValueError:
             payload = {"error": "stored scan config is not JSON"}
         return {"scan_id": scan_id, "config": payload,
-                "capture_session": capture}
+                "capture_session": capture,
+                "base_url": db.get_meta(project.db_path, "base_url")}
 
     @app.get("/api/projects/{name}/scans/{scan_id}/findings")
     def scan_findings(name: str, scan_id: int):

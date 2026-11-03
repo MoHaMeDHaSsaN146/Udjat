@@ -317,12 +317,33 @@ def _http(
 
 
 def _base_url(host: str) -> str | None:
-    """Prefer https, fall back to http. None if host is unreachable."""
+    """Prefer the project's declared origin, then https, then http.
+
+    A target on a non-default port must not be probed on 443 first: the
+    declared origin is project state and wins over the scheme guess
+    (measured 2026-11-03: every Juice Shop check reached :443 while the app
+    listened on :3000).
+    """
+    candidates: list[str] = []
+    try:
+        from app.runtime import current
+        from app import origins
+        ctx = current.get()
+        if ctx:
+            preferred = origins.origin_for(ctx["project"], host)
+            if preferred:
+                candidates.append(preferred)
+    except (KeyError, ValueError):
+        pass
     for scheme in ("https", "http"):
+        candidate = f"{scheme}://{host}"
+        if candidate not in candidates:
+            candidates.append(candidate)
+    for base in candidates:
         try:
-            code, _, _ = _http("GET", f"{scheme}://{host}/")
+            code, _, _ = _http("GET", base + "/")
             if code < 500:
-                return f"{scheme}://{host}"
+                return base
         except (OSError, ValueError, TimeoutError):
             continue
     return None

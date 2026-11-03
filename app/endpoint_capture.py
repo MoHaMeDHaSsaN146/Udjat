@@ -132,6 +132,10 @@ def _origin(project, row: dict) -> str | None:
     host = row.get("hostname") or ""
     if not host:
         return None
+    from app import origins
+    preferred = origins.origin_for(project, host)
+    if preferred:
+        return preferred
     try:
         seeds = [url for url in scope.seed_urls(host, project.project_dir)
                  if urllib.parse.urlsplit(url).path in ("/", "")]

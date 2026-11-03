@@ -219,10 +219,44 @@ def add_endpoint(path, host_id, endpoint, scan_id, source=None, method=None,
             time.sleep(0.05 * (attempt + 1))
 
 
+def _declared_url(path, url):
+    """Rewrite a root-host URL to the origin the project declared.
+
+    Discovery sources disagree about scheme and port: a URL reconstructed
+    from a bare hostname says https:443 for an app on http:3000, and the
+    service row created from it then poisons every later URL build. The
+    declared origin is project state, so it wins for the root host.
+    """
+    if not url:
+        return url
+    try:
+        with closing(connect(path)) as con:
+            meta = dict(con.execute('SELECT key,value FROM project_meta'))
+        base = meta.get('base_url')
+        root = (meta.get('root_target') or '').strip().lower()
+        parts = urlsplit(url)
+        if not base or not root or (parts.hostname or '').lower() != root:
+            return url
+        base_parts = urlsplit(base)
+        if base_parts.scheme not in ('http','https') or not base_parts.hostname:
+            return url
+        authority = base_parts.hostname
+        if ':' in authority:
+            authority = f'[{authority}]'
+        if base_parts.port is not None:
+            authority = f'{authority}:{base_parts.port}'
+        return urlsplit(url).__class__(
+            (base_parts.scheme, authority, parts.path, parts.query,
+             parts.fragment)).geturl()
+    except (sqlite3.Error, ValueError):
+        return url
+
+
 def _add_endpoint_once(path,host_id,endpoint,scan_id,source=None,method=None,url=None,service_id=None):
     from app.normalize import endpoint_path
     if url is None and endpoint.startswith(('http://','https://')):
         url=endpoint
+    url=_declared_url(path,url)
     normalized=endpoint_path(endpoint)
     parts=urlsplit(normalized)
     route,query=parts.path or '/',parts.query
