@@ -540,7 +540,10 @@ class ProjectionTests(unittest.TestCase):
                           "content_type", "length", "body_stats", "headers",
                           "formats", "json_keys", "quoted_formats", "forms",
                           "params", "hints", "error", "error_detail", "cookies",
-                          "signals", "post_actions"})
+                          # `pii` is the LABEL list from detect_pii (account /
+                          # ssn / card shapes), never a value — the production
+                          # whitelist already admits it.
+                          "signals", "post_actions", "pii"})
 
 
 class CrawlModesPageTests(ProjectCase):
