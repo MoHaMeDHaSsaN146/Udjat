@@ -1214,6 +1214,22 @@ def create_app() -> FastAPI:
                 500, f"refresh failed: {type(exc).__name__}: {exc}") from exc
         return {"scan_id": scan_id, **stats}
 
+    @app.post("/api/projects/{name}/settings")
+    async def project_settings_api(request: Request, name: str):
+        """Set the operator-owned lists: POST allow-list and extra seeds."""
+        from app import project_settings
+        project = get_project_or_404(name)
+        form = await request.form()
+        updated = {}
+        for key in ("post_allow", "seed_paths"):
+            if key in form:
+                raw = str(form.get(key, "") or "")
+                items = [item.strip() for item in re.split(r"[,\n]", raw)
+                         if item.strip()]
+                project_settings.set(project, key, items)
+                updated[key] = items
+        return {"updated": updated, "settings": project_settings.load(project)}
+
     @app.get("/api/projects/{name}/captures")
     def captures_api(name: str, path: str = "", limit: int = 50):
         """Capture status per endpoint: did the session reach this route?"""

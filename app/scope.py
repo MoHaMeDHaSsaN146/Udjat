@@ -250,7 +250,36 @@ def seed_urls(host, project_dir):
                 url=f'{scheme}://{authority}{path}'
                 if is_in_scope(url,lines) and url not in urls:
                     urls.append(url)
-    return urls
+    # Operator-supplied seeds: a route that nothing links to (an account
+    # screen behind a redirect, a POST-only form page) is unreachable by
+    # link-following alone. settings.json seed_paths names those routes.
+    import json
+    from pathlib import Path as _Path
+    from urllib.parse import urlsplit as _urlsplit
+    try:
+        configured = json.loads(
+            (_Path(project_dir) / 'settings.json').read_text(
+                encoding='utf-8')).get('seed_paths') or []
+    except (OSError, ValueError):
+        configured = []
+    extra = []
+    for entry in configured:
+        if not isinstance(entry, str) or not entry.strip():
+            continue
+        entry = entry.strip()
+        url = (entry if '://' in entry else
+               f"https://{host}{entry if entry.startswith('/') else '/' + entry}")
+        try:
+            same_host = _urlsplit(url).hostname == host
+        except ValueError:
+            same_host = False
+        if same_host and is_in_scope(url, lines) and url not in extra:
+            extra.append(url)
+    # Operator seeds come first: the external engines accept only a handful
+    # of roots, and a target that publishes robots.txt/sitemap.xml otherwise
+    # fills every slot with defaults and silently drops the route the operator
+    # needed (measured 2026-11-02: showTransactions never fetched).
+    return extra + [url for url in urls if url not in extra]
 
 
 def urlopen(url, *args, **kwargs):
