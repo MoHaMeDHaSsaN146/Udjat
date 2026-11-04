@@ -1346,7 +1346,8 @@ Implemented original-value/repeated-positive SQLi controls; explicit authenticat
 - Full scripts/check.py: 695 tests OK in 334.867s (1 explicit Linux skip), 34 templates compiled. Live DVWA MEDIUM application results remain intentionally deferred and are NOT claimed here.
 
 ## Framework training ingestion rollout - Step 0 (2026-10-19)
-- Live bug fixed: chat import_writeup wrote draft-tier playbooks into playbooks/; it now writes ONLY into playbooks_drafts/ via new miners.write_draft_new() (create-exclusive, never replaces an operator-edited file). Duplicate checks now run against the merged library (load_playbooks() = shipped + drafts); skip reasons are per id (existing id, equivalent technique already present, ile already exists; kept original). Stale "always inside playbooks/" docstring/comment corrected.
+- Live bug fixed: chat import_writeup wrote draft-tier playbooks into playbooks/; it now writes ONLY into playbooks_drafts/ via new miners.write_draft_new() (create-exclusive, never replaces an operator-edited file). Duplicate checks now run against the merged library (load_playbooks() = shipped + drafts); skip reasons are per id (existing id, equivalent technique already present,
+ile already exists; kept original). Stale "always inside playbooks/" docstring/comment corrected.
 - Real before/after invocation (stubbed LLM extract, actual import path): BEFORE playbooks/=True, drafts/=False; AFTER playbooks/=False, drafts/=True. Probe files removed after each run.
 - New tests/test_framework_training.py (5 tests) + updated test_phase16 draft-stamp test. Focused 58 + 5 OK. Full suite 705 tests OK (1 skipped) in 299.1s; baseline was 696 OK (1 skipped). Tracked in PROGRESS_framework_training.md.
 

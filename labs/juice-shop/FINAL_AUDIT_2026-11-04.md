@@ -1,8 +1,8 @@
 # Udjat × OWASP Juice Shop — تدقيق نهائي ومصفوفة تغطية
 
-**التاريخ:** 2026-11-04  
-**الهدف:** `http://192.168.8.51:3000` (Juice Shop محلي)  
-**المصدر الرسمي:** [`data/static/challenges.yml`](https://github.com/juice-shop/juice-shop/blob/master/data/static/challenges.yml) — 116 تحديًا، 16 تصنيفًا.  
+**التاريخ:** 2026-11-04
+**الهدف:** `http://192.168.8.51:3000` (Juice Shop محلي)
+**المصدر الرسمي:** [`data/static/challenges.yml`](https://github.com/juice-shop/juice-shop/blob/master/data/static/challenges.yml) — 116 تحديًا، 16 تصنيفًا.
 **الدليل الرسمي:** [Pwning OWASP Juice Shop](https://pwning.owasp-juice.shop/companion-guide/latest/part1/categories.html) (ترتيب التصنيفات ومappings OWASP/CWE/WASC).
 
 ## 1. نتيجة التدقيق المختصرة
