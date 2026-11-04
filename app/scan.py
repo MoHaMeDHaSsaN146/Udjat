@@ -1902,7 +1902,10 @@ AUTHZ_MAX_CANDIDATES = 8
 # A declared role that outranks another one. Only a role the OPERATOR declared
 # is used: the scan never guesses a hierarchy from a username.
 PRIVILEGED_ROLE_RE = re.compile(
-    r"admin|root|superuser|supervisor|owner|manager|operator", re.I)
+    # `privileged` is the role the session UI itself writes for an admin
+    # login. Leaving it out made every real privileged session invisible to
+    # the authz bridge (measured on Juice Shop: admin/adminlogin/jim).
+    r"admin|root|superuser|supervisor|owner|manager|operator|privileged", re.I)
 # A field name that identifies a person/account rather than describing a
 # product. Deliberately broad on the family, narrow on the shape.
 IDENTITY_KEY_RE = re.compile(
@@ -1932,6 +1935,16 @@ def _identity_records(payload) -> int:
     — the last one matters most, because that is exactly how DVWA answers a
     denied request at `high`.
     """
+    # Most JSON APIs wrap the collection (`{"status":"success","data":[...]}`,
+    # `{"items":[...]}`, `{"users":[...]}`). Requiring a top-level list made
+    # Juice Shop's /api/Users invisible to the authz bridge even when the
+    # privileged session received the full user table.
+    if isinstance(payload, dict):
+        for key in ("data", "items", "results", "users", "records", "rows", "value"):
+            inner = payload.get(key)
+            if isinstance(inner, (list, dict)):
+                return _identity_records(inner)
+        return 0
     if not isinstance(payload, list) or len(payload) < 2:
         return 0
     records = [item for item in payload if isinstance(item, dict)]
@@ -1956,10 +1969,21 @@ def _role_sessions(project, host: str) -> tuple[dict, dict] | tuple[None, None]:
     privileged = next((s for s in on_host
                        if PRIVILEGED_ROLE_RE.search(str(s.get("role") or ""))),
                       None)
-    ordinary = next((s for s in on_host
-                     if privileged is not None
-                     and str(s.get("role") or "") != str(privileged["role"])),
-                    None)
+
+    def _is_lower_role(session) -> bool:
+        # "authenticated" means the session exists, not that it is less
+        # privileged. Treating it as the ordinary role made the bridge send
+        # the admin login in place of a real low-privilege session and then
+        # silently skip when that session could not read the collection
+        # (measured on Juice Shop: admin/adminlogin/jim -> adminlogin chosen).
+        role = str(session.get("role") or "").strip()
+        if not role or role.lower() in ("authenticated", "session"):
+            return False
+        if privileged is not None and role == str(privileged["role"]):
+            return False
+        return not PRIVILEGED_ROLE_RE.search(role)
+
+    ordinary = next((s for s in on_host if _is_lower_role(s)), None)
     if privileged is None or ordinary is None:
         return None, None
     return privileged, ordinary
@@ -2024,6 +2048,42 @@ def _bridge_authz(project, scan_id: int, playbook_engine) -> int:
         except (OSError, ValueError) as exc:
             log.warning("authz bridge capture read failed: %s", exc)
             return 0
+    # A seed route observed by crawl_modes has its anon/auth response block in
+    # the endpoint finding, but not necessarily in endpoint_captures (the
+    # registration worker queues crawler-discovered rows, not every operator
+    # seed). That made /api/Users invisible to the bridge on Juice Shop even
+    # though the finding itself proved anon=401 / privileged=200. Read the
+    # same response block as a fallback; stored captures still win.
+    try:
+        for finding_row in db.get_scan_findings(project.db_path, scan_id):
+            endpoint_id = finding_row.get("endpoint_id")
+            if not endpoint_id or finding_row.get("kind") != "endpoint":
+                continue
+            try:
+                raw = json.loads(finding_row.get("raw_json") or "{}")
+            except (TypeError, ValueError):
+                continue
+            resp = raw.get("response") if isinstance(raw, dict) else None
+            if not isinstance(resp, dict):
+                continue
+            anon = resp.get("anon") if isinstance(resp.get("anon"), dict) else {}
+            auth = resp.get("auth") if isinstance(resp.get("auth"), dict) else {}
+            if not anon and not auth:
+                continue
+            existing = captures.get(int(endpoint_id)) or {}
+            # Current crawl_modes evidence wins over a stale registration row
+            # that captured the same route anonymously (auth=401). A valid
+            # authenticated observation is the only thing this bridge can use.
+            existing_auth = _side_field(existing.get("auth_json"), "status")
+            fresh_auth = _side_field(auth, "status") if auth else None
+            if existing and not (fresh_auth == 200 and existing_auth != 200):
+                continue
+            captures[int(endpoint_id)] = {
+                "url": str(auth.get("final_url") or anon.get("final_url") or ""),
+                "auth_json": resp.get("auth"), "anon_json": resp.get("anon"),
+            }
+    except (OSError, ValueError) as exc:
+        log.warning("authz bridge finding fallback failed: %s", exc)
     # Candidates: data endpoints the crawl captured, plus endpoints a script
     # calls that the crawl never reached. `script_refs` lives on the script's
     # own capture, so this does not depend on the advertised-route pass having

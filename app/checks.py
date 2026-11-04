@@ -1887,10 +1887,29 @@ def check_sqlmap_injection(finding: dict, inputs: dict, project: Project) -> Che
         if jar:
             cookie_header = "; ".join(f"{k}={v}" for k, v in jar.items())
             cookie_note = "cookies=[%s]" % ",".join(sorted(jar))
+    # Depth is an explicit operator choice, not a permanently weak default.
+    # Level 1/risk 1 is the quiet first pass; an approved detection run on a
+    # lab target gets level 3/risk 2 so boolean/time payload families and
+    # header/cookie permutations are actually exercised. Risk 3 is refused
+    # because it can include write-shaped tests (OR/UPDATE), which violates
+    # the detection-only rule.
+    try:
+        level = int(str(inputs.get("level") or "3"))
+        risk = int(str(inputs.get("risk") or "2"))
+    except (TypeError, ValueError):
+        return CheckResult("error", "sqlmap level/risk must be integers", "",
+                           finding["hostname"], _now())
+    if not 1 <= level <= 5:
+        return CheckResult("error", "sqlmap level must be 1-5", "",
+                           finding["hostname"], _now())
+    if not 1 <= risk <= 2:
+        return CheckResult("error", "sqlmap risk must be 1-2 (risk 3 can write)", "",
+                           finding["hostname"], _now())
     request_file = _sqlmap_request_file(url, cookie_header, data)
     try:
         cmd = ["sqlmap", "-r", request_file, "-p", param, "--batch",
-               "--level=1", "--risk=1", "--technique=BEU", "--threads=1"]
+               f"--level={level}", f"--risk={risk}", "--technique=BEU",
+               "--threads=1", "--flush-session"]
         if url.lower().startswith("https://"):
             cmd.append("--force-ssl")
         # The quoting context, when the operator (or the in-house probe) knows
@@ -1917,7 +1936,7 @@ def check_sqlmap_injection(finding: dict, inputs: dict, project: Project) -> Che
                 # contain the word "injectable"), then require
                 # parameter/payload context for positive.
                 low = out.lower()
-                evidence = (f"sqlmap {technique_note} L1/R1 on {param} "
+                evidence = (f"sqlmap {technique_note} L{level}/R{risk} on {param} "
                             f"({timeout}s cap); {cookie_note}; {family['note']}")
                 if ("do not appear to be injectable" in low or "not injectable" in low
                         or "no parameter" in low and "injectable" in low):
@@ -1936,7 +1955,8 @@ def check_sqlmap_injection(finding: dict, inputs: dict, project: Project) -> Che
                                    (evidence + " :: " + out[-800:]), host, _now())
             return decide
 
-        hint = "apt install sqlmap (detection flags: --batch --level=1 --risk=1 --technique=BEU)"
+        hint = (f"apt install sqlmap (detection flags: --batch --level={level} "
+                f"--risk={risk} --technique=BEU)")
         secrets = _input_secrets(inputs)
         first = _run_detection_tool(finding, project, url, cmd, SQLMAP_TIMEOUT,
                                     "sqlmap", hint, _decide("BEU"), secrets=secrets)
@@ -2007,14 +2027,29 @@ def check_dalfox_xss(finding: dict, inputs: dict, project: Project) -> CheckResu
             cookie_note = "cookies=[%s]" % ",".join(sorted(jar))
     else:
         alt_cookie_args = ["--cookie", *cookie_args[1:]]
-    cmd = ["dalfox", "scan", url, "-p", param, *cookie_args]
+    # The curated payload list was previously dead weight: dalfox ran with its
+    # built-ins only, and wordlists/xss/xss.txt was never passed to any check.
+    # Dalfox's custom-payload file is additive to its context-aware engine;
+    # --deep-scan lifts the per-parameter payload cap. The v2 fallback command
+    # deliberately omits both (older builds lack them) so a CLI-drift retry
+    # still runs instead of failing on an unknown flag.
+    from app.config import WORDLISTS_DIR
+    xss_list = WORDLISTS_DIR / "xss" / "xss.txt"
+    custom_args: list[str] = []
+    if xss_list.is_file() and xss_list.stat().st_size:
+        custom_args = ["--custom-payload", str(xss_list)]
+    cmd = ["dalfox", "scan", url, "-p", param, *cookie_args,
+           *custom_args, "--deep-scan"]
     cmd_alt = ["dalfox", "url", url, "-p", param, *alt_cookie_args]
 
     def decide(out: str, host: str, timeout: int) -> CheckResult:
         # dalfox marks verified findings with [V]; [G]/[P] are weaker
         # signals. v3 (live 3.2.2, 2026-10-16) ends clean negatives with
         # "XSS found 0 XSS" (v2 said "not vulnerable" / "no XSS").
-        evidence = f"dalfox on {param} ({timeout}s cap); {cookie_note}"
+        payload_note = ("custom=wordlists/xss/xss.txt; deep-scan"
+                        if custom_args else "built-in payloads only")
+        evidence = (f"dalfox on {param} ({timeout}s cap); {payload_note}; "
+                    f"{cookie_note}")
         if "[V]" in out:
             return CheckResult("confirmed",
                                f"dalfox verified reflection/execution via '{param}' "
@@ -3889,6 +3924,20 @@ INPUT_SPECS: dict[str, list[InputField]] = {
                    "e.g. postId=5&Submit=Submit. Leave blank for a GET "
                    "parameter; a POST body carries the tested value in place "
                    "instead of appending it to the URL."),
+        InputField("level", "sqlmap level (1-5; default 3)", "text", False, "3",
+                   "Higher levels exercise more payload/header permutations. "
+                   "3 is the approved-lab default; 1 is the quiet baseline."),
+        InputField("risk", "sqlmap risk (1-2 only; default 2)", "text", False, "2",
+                   "Risk 2 adds time-based tests. Risk 3 is refused in code: it "
+                   "can include write-shaped OR/UPDATE tests."),
+        InputField("prefix", "Quoting prefix (optional — from the context sweep)",
+                   "text", False, "",
+                   "e.g. ')) closes a value that a bare ' never reaches. Passed "
+                   "to sqlmap as --prefix; level/risk stay at 1."),
+        InputField("suffix", "Comment suffix (optional — from the context sweep)",
+                   "text", False, "",
+                   "e.g. -- - completes the injected expression. Passed to sqlmap "
+                   "as --suffix; only the quoting context changes."),
         InputField("cookie", "Session cookie (optional — authenticated targets)",
                    "text", False, "",
                    "e.g. PHPSESSID=...; security=low. Sent to the tool as-is "

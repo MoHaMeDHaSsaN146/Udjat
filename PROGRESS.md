@@ -3102,3 +3102,11 @@ A/B على 8 endpoints: بدون التوأم 0/8 (`URLError: timed out` ×8)، 
 «الليلة دي مش scan host» بدل سبع أعطال، وsearchsploit بقى مقبول وهو شغال
 (usage بيخرج 2). قرار متعمد: `tools/bin` مش مصدر بحث — إحنا عايزين سكان من
 Kali بس، وأي toolchain تاني بلا تدقيق.
+## 2026-11-04 — Juice Shop official-source audit (partial, honest limits)
+
+- المصدر الرسمي: `challenges.yml` (116 تحديًا/16 تصنيفًا) + دليل Pwning OWASP Juice Shop.
+- المصفوفة الكاملة: `labs/juice-shop/FINAL_AUDIT_2026-11-04.md` — 2 Evidence، 6 Partial، 108 No بدليل خاص.
+- تم رفع sqlmap إلى L3/R2 مع level/risk/prefix/suffix/flush، وربط `wordlists/xss/xss.txt` بـdalfox مع `--deep-scan`، وإصلاح اختيار الدور الأدنى/fallback في authz bridge.
+- التحقق: 208 اختبارًا ناجحًا في `test_phase14` + `test_endpoint_inputs`، وتوليد الوثائق والعمل `--check` ناجح.
+- القيود: scan 18 غير مؤكد لأن API على `192.168.8.57:8000` لم يستجب؛ sqlmap/dalfox/ffuf/nuclei لم تُشغّل خارجيًا بعد الإصلاح، ومصفوفة التحديات لا تدّعي حلها.
+

@@ -735,8 +735,8 @@ class AuthzBridgeTests(ProjectCase):
         with patch.object(scan, "_role_sessions",
                           return_value=({"name": "a", "role": priv_role},
                                         {"name": "b", "role": ord_role})), \
-                patch.object(scan.sessions, "jar_for",
-                             side_effect=lambda p, n, h: f"{n}=1"), \
+                patch.object(scan.sessions, "headers_for",
+                             side_effect=lambda p, n, h, scheme="": {"Cookie": f"{n}=1"}), \
                 patch.object(scan, "_fetch_json", side_effect=replies):
             scan._bridge_authz(self.project, self.scan_id, pe)
         conn = db.get_conn(self.project.db_path)
@@ -745,6 +745,21 @@ class AuthzBridgeTests(ProjectCase):
                 "SELECT playbook_id FROM playbook_matches")]
         finally:
             conn.close()
+
+    def test_authenticated_is_not_treated_as_a_lower_role(self):
+        # A login named "authenticated" carries no role hierarchy. Picking it
+        # as the ordinary side makes the bridge compare admin with another
+        # admin-capable session — or with a dead cookie — and skip the real
+        # low-privilege user that comes later in the list.
+        saved = [
+            {"name": "admin", "role": "privileged", "host": "h:3000"},
+            {"name": "login", "role": "authenticated", "host": "h:3000"},
+            {"name": "jim", "role": "user", "host": "h:3000"},
+        ]
+        with patch.object(scan.sessions, "list_sessions", return_value=saved):
+            privileged, ordinary = scan._role_sessions(self.project, "h:3000")
+        self.assertEqual(privileged["name"], "admin")
+        self.assertEqual(ordinary["name"], "jim")
 
     def test_a_lower_role_receiving_the_collection_is_a_finding(self):
         hits = self.run_bridge(self.DENIED, self.USERS, self.USERS)
@@ -776,6 +791,14 @@ class AuthzBridgeTests(ProjectCase):
         self.assertEqual(scan._identity_records([{"a": 1}]), 0)
         self.assertEqual(scan._identity_records(["a", "b"]), 0)
         self.assertEqual(scan._identity_records([{"name": "x"}, {"name": "y"}]), 2)
+        # API envelopes are the common shape (Juice Shop answers
+        # {"status":"success","data":[...]}), not a bare top-level list.
+        self.assertEqual(scan._identity_records(
+            {"status": "success", "data": [{"id": 1}, {"id": 2}]}), 2)
+        self.assertEqual(scan._identity_records(
+            {"data": {"users": [{"email": "a@x"}, {"email": "b@x"}]}}), 2)
+        self.assertEqual(scan._identity_records({"status": "success", "data": []}), 0)
+        self.assertEqual(scan._identity_records({"result": "fail"}), 0)
 
 
 class AuthzCandidateTests(ProjectCase):
@@ -815,19 +838,20 @@ class AuthzCandidateTests(ProjectCase):
     def _run(self):
         calls = []
 
-        def reply(_project, url, cookie):
+        def reply(_project, url, auth):
             calls.append(url)
+            cookie = (auth or {}).get("Cookie", "")
             if cookie.endswith("a=1"):          # privileged session
                 return (200, self.USERS)
-            if not cookie:                      # anonymous
+            if not auth:                        # anonymous
                 return (200, self.DENIED)
             return (200, self.USERS)            # ordinary session
 
         with patch.object(scan, "_role_sessions",
                           return_value=({"name": "a", "role": "admin"},
                                         {"name": "b", "role": "user"})), \
-                patch.object(scan.sessions, "jar_for",
-                             side_effect=lambda p, n, h: f"{n}=1"), \
+                patch.object(scan.sessions, "headers_for",
+                             side_effect=lambda p, n, h, scheme="": {"Cookie": f"{n}=1"}), \
                 patch.object(scan, "_fetch_json", side_effect=reply):
             scan._bridge_authz(self.project, self.scan_id, pe)
         return calls

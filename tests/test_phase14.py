@@ -251,10 +251,26 @@ class Test142InpvalChecks(ProjectCase):
                 {"url": "http://example.test/s?id=1", "param": "id", "confirm": "on"},
                 "tester")
         self.assertEqual(result.verdict, "confirmed")
-        for flag in ("--batch", "--level=1", "--risk=1", "--technique=BEU"):
+        for flag in ("--batch", "--level=3", "--risk=2", "--technique=BEU",
+                     "--flush-session"):
             self.assertIn(flag, seen["cmd"])
         self.assertEqual(seen["timeout"], checks.SQLMAP_TIMEOUT)
         self.assertNotIn("--dump", " ".join(seen["cmd"]))
+        self.assertNotIn("--risk=3", " ".join(seen["cmd"]))
+
+    def test_sqlmap_refuses_risk_3_before_running_the_binary(self):
+        from app import checks
+        from app.collectors import _shell
+        with runtime.run_context(self.project):
+            with patch.object(_shell, "run") as run:
+                result = checks.check_sqlmap_injection(
+                    self._finding(),
+                    {"url": "http://example.test/s?id=1", "param": "id",
+                     "confirm": "on", "risk": "3"},
+                    self.project)
+        self.assertEqual(result.verdict, "error")
+        self.assertIn("risk 3", result.summary)
+        run.assert_not_called()
 
     def test_sqlmap_negative_and_missing_and_timeout(self):
         from app import checks
@@ -308,7 +324,7 @@ class Test142InpvalChecks(ProjectCase):
         self.assertIn("--technique=BEU", cmds[0])
         self.assertNotIn("--technique=BEU", cmds[1])
         self.assertEqual([c for c in cmds[1] if c.startswith("--level")
-                          or c.startswith("--risk")], ["--level=1", "--risk=1"])
+                          or c.startswith("--risk")], ["--level=3", "--risk=2"])
         self.assertIn("BEU-only pass missed", result.summary)
 
     def test_sqlmap_both_passes_negative_stays_not_found(self):
@@ -367,6 +383,25 @@ class Test142InpvalChecks(ProjectCase):
                               return_value=ShellResult(0, "XSS found 0 XSS", "", None)):
                 self.assertEqual(checks.check_dalfox_xss(
                     self._finding(), base, self.project).verdict, "not_found")
+
+    def test_dalfox_uses_xss_wordlist_and_deep_scan(self):
+        from app import checks
+        from app.collectors import _shell
+        seen = []
+
+        def fake_run(cmd, timeout=None):
+            seen.append(list(cmd))
+            return ShellResult(0, "XSS found 0 XSS", "", None)
+
+        base = {"url": "http://example.test/s?q=1", "param": "q", "confirm": "on"}
+        with runtime.run_context(self.project):
+            with patch.object(checks, "fetch_form_state", return_value=({}, {})):
+                with patch.object(_shell, "run", side_effect=fake_run):
+                    result = checks.check_dalfox_xss(self._finding(), base, self.project)
+        self.assertEqual(result.verdict, "not_found")
+        self.assertTrue(seen, "dalfox was not invoked")
+        self.assertTrue(any("--deep-scan" in cmd for cmd in seen))
+        self.assertTrue(any("--custom-payload" in cmd for cmd in seen))
 
     def test_ssti_confirmed_with_request_cap(self):
         from urllib.parse import unquote
