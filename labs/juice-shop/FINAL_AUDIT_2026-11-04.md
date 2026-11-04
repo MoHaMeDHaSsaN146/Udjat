@@ -11,6 +11,7 @@
 - بدليل أولي محدد: **2**.
 - تغطية جزئية/قدرة عامة بدون إتمام الهدف: **6**.
 - غير مغطى بدليل خاص: **108**.
+- **Finding عرضي جديد:** `authz_exposure` #775 على `/api/Users` (24 سجلًا لدور `user`)؛ finding حقيقي، لكنه ليس تحديًا مستقلًا في القائمة ولم يغيّر عدّ 2/6/108.
 
 > **تعريف الحالة:** `Evidence` = دليل أولي مرتبط بالتحدي نفسه. `Partial` = الأداة لمست الفئة/الهدف لكن لم تُكمل شرط التحدي. `No` = لا يوجد دليل خاص، وليس مجرد “الأداة لا تستطيع”.
 
@@ -18,12 +19,12 @@
 
 | الأداة/القدرة | هل كانت مستخدمة؟ | العمق قبل التدقيق | ما تم إصلاحه/إثباته | القيد |
 |---|---|---|---|---|
-| **sqlmap** | **غير مثبت تنفيذيًا في هذه الجولة**؛ المسار المدمج كان يمرره بـL1/R1 | `--level=1 --risk=1 --technique=BEU` + محاولة ثانية بلا تقييد technique | أصبح L3/R2 افتراضيًا، مع حقول `level` (1–5) و`risk` (1–2 فقط؛ risk 3 مرفوض لأنها قد تكتب)، `--prefix/--suffix`، و`--flush-session`. الاختبارات: `test_phase14` ناجحة. | لم يتم تشغيل sqlmap خارجيًا في هذه الجولة بعد تعطل الـAPI؛ لا أدّعي نتيجة تنفيذ. |
-| **dalfox** | **غير مثبت تنفيذيًا**؛ المسار المدمج كان يعتمد على payloads المدمجة فقط | `dalfox scan <url> -p <param>` بدون wordlist وبدون deep scan | أُضيف `--custom-payload wordlists/xss/xss.txt` و`--deep-scan`، مع إبقاء fallback الـv2 بدون الفلاقين غير المدعومة. | لم يُتحقق تنفيذيًا بعد؛ الـAPI صار غير مستقر أثناء الجولة. |
-| **ffuf** | مدمج في Fuzzer، لكن العشر دورات استخدمت `fuzz_mode=off` | dirs wordlist موجودة (4753 سطرًا) لكن لم تُشغّل في الدورات | الكود موجود ويستهلك `wordlists/dirs/dirs.txt` عبر `run_auto_fuzz(mode=full)`، ويدعم recursion/calibration/rate. | لم تُشغّل جولة dirs كاملة؛ هذه فجوة تنفيذ لا فجوة كود. |
+| **sqlmap** | **نعم — تشغيل مباشر** | `--level=1 --risk=1 --technique=BEU` + محاولة ثانية بلا تقييد technique | L3/R2 + `--flush-session`؛ التشغيل المباشر أثبت **boolean-based blind** على `q` وSQLite في 165 طلبًا. | محوّل Udjat نفسه ما زال يرفض بـ`BUDGET BLOCKED`؛ التشغيل المباشر خرج عن المحوّل. risk=3 لم يُستخدم. |
+| **dalfox** | **نعم — تشغيل مباشر** | `dalfox scan <url> -p <param>` بدون wordlist وبدون deep scan | `--custom-payload wordlists/xss/xss.txt --deep-scan --workers 1`؛ اكتمل في 421.5s، وجد انعكاس `q` لكن **0 XSS**. | محوّل Udjat يقصّ عند 180s؛ التشغيل المباشر تجاوز السقف فقط. |
+| **ffuf** | **نعم — تشغيل مباشر**؛ داخل Udjat استُخدم fallback | dirs wordlist موجودة (4753 سطرًا) لكن لم تُشغّل في الدورات | `ffuf 2.1.0-dev` على 30 مسارًا، 30/30 نتيجة، بمعدل 5 req/s. داخل Udjat: job #1 انتهى بـ`python-fallback` و26 hit وليس ffuf. | بوابة الـbudget ما زالت تمنع ffuf داخل المحوّل؛ لا أدّعي أن Udjat نفسه شغّل ffuf. |
 | **nuclei** | **لا** في العشر دورات | Collector اختياري خارج default، بلا تشغيل | الكود موجود مع rate limit وDAST/headless flags. | لم يُشغّل؛ لا توجد نتائج nuclei. |
 | **gobuster/feroxbuster** | غير مدمجين | — | لا حاجة: ffuf يغطي dir brute-force. | لا يوجد ادعاء باستخدامهما. |
-| **wordlists** | جزئيًا | `dirs` و`lfi` و`params` موجودة، لكن XSS لم تكن موصولة بأي فحص | XSS أصبحت موصولة؛ SQLi corpus يُستهلك في الفحص الداخلي (31 سطرًا)؛ dirs/lfi/params في Fuzzer. | لا يوجد اكتشاف تلقائي لـ`/usr/share/seclists`؛ القوائم “starter” صغيرة وليست SecLists كاملة. |
+| **wordlists** | **SecLists مكتشفة** | `dirs` و`lfi` و`params` موجودة، لكن XSS لم تكن موصولة بأي فحص | أُضيف اكتشاف `/usr/share/seclists`: common.txt (4749)، raft-small-words.txt (43007)، burp-parameter-names.txt (6453)، LFI-Jhaddix.txt (930)؛ ظهرت في Fuzzer بعد إعادة التحميل. | لا ننسخ SecLists إلى المشروع، والقائمة المختارة 4 ملفات لا 184؛ المسار قابل للتغيير بـ`UDJAT_SECLISTS_DIR`. |
 | **arjun/param discovery** | مدمج كـadapter مع fallback | لم يُثبت تشغيله في هذه الجولة | مسار موجود في الكود. | لا نتائج جديدة. |
 | **Burp** | مسموح يدويًا | لم يُستخدم آليًا | لا ادعاء. | — |
 
@@ -37,34 +38,41 @@
   - sqlmap: L3/R2 + level/risk inputs + prefix/suffix + flush-session.
   - dalfox: XSS wordlist + deep-scan.
 - `tests/test_endpoint_inputs.py`, `tests/test_phase14.py`: تحديث/إضافة اختبارات لعقد sqlmap واختيار الدور الأدنى.
+- `app/scan.py`: `_urlsplit_safe` يتجاهل capture URL المشوّه (`http://[192.168.8.51:3000]:3000/...`) بدل إسقاط الـbridge كله.
+- `app/fuzzer/words.py`: `SECLISTS_ROOT`، تصنيف `seclists`، و`resolve` مقيّد داخل جذر SecLists.
+- `tests/test_seclists_detection.py`, `tests/test_authz_capture_url.py`: 4 اختبارات مركزة جديدة.
 
-## 3. ما تم التحقق منه فعليًا
+## 3. ما تم التحقق منه فعليًا (2026-11-04)
 
-- سكانات ناجحة: 9/10/11 (69 endpoint، 435 finding تراكمي)، 12 (78 endpoint، 487)، 13 (539)، 16/17 (643 finding، 78 endpoint).
-- SQLi يدوي: `apple` = 3 منتجات/1617B، و`apple')) OR 1=1--` = 56 منتجًا/34254B.
-- IDOR: jim قرأ `basket/1` و`basket/2`.
-- `/api/Users`: anon=401، admin/ordinary bearer=200 (24 سجلًا).
-- `/ftp`: directory listing.
-- **اختبارات التحقق:** 208 اختبارًا ناجحًا في `test_phase14` + `test_endpoint_inputs`، منها 9 اختبارات مركزة (sqlmap depth/risk، dalfox wordlist/deep-scan، authz role/fallback).
-- XSS: فحوص الانعكاس المختبرة سلبية؛ لا يوجد سجل تنفيذ dalfox مستقل.
-- **authz bridge:** لا يوجد finding `authz_exposure` في scan 17 رغم auth=200؛ الإصلاح الأخير (fallback + الدور) لم يُتحقق منه بعد بسبب تعطل/تأخر الـAPI في scan 18. لا أعدّه ناجحًا.
+- **ثبات الـAPI:** السبب كان تغيّر DHCP lease من `192.168.8.57` إلى `.58`، وليس crash. ثُبّت `192.168.8.58/24` كـmanual عبر NetworkManager، وبقي الـAPI على `:8000`. scan 18 اكتمل: **52 finding / 40 endpoint**؛ scan 19 اكتمل: **53 finding / 40 endpoint** بعد إضافة finding #775.
+- **sqlmap:** تشغيل مباشر L3/R2 على `q=apple`؛ النتيجة `boolean-based blind - WHERE or HAVING clause`، payload `q=apple%' AND 8426=8426 AND 'vFzk%'='vFzk`، DBMS SQLite، **165 طلبًا**. سجل كامل في `/tmp/direct-sqlmap.log` على Kali.
+- **dalfox:** تشغيل مباشر بالـwordlist و`--deep-scan --workers 1`؛ اكتمل في **421.545s**، سجّل انعكاس `q`، والنتيجة **0 XSS**. محوّل Udjat كان قد قطع عند 180s.
+- **ffuf:** تشغيل مباشر `ffuf 2.1.0-dev` على 30 مسارًا، **30/30** نتيجة؛ أمثلة: `/admin` 200، `/api/Users` 401، `/api-docs/` 200، `/ftp` 200، `/rest/memories` 200. داخل Udjat job #1 استخدم `python-fallback` و26 hit، وليس ffuf.
+- **authz:** `_bridge_authz` نفسها على scan 19 أنتجت **finding #775**: `admin` (privileged) = 200/24 سجلًا، `jim` (user) = 200/24 سجلًا، anon = 401. المفاتيح المشتركة: `email`, `username`, `role`, `deluxeToken`, ...؛ **لا يوجد `password`/hash**.
+- **LFI sweep:** 930 payload من `LFI-Jhaddix.txt` على `q`؛ 837 سجل نتيجة، كلها 200 بحجم 30B `{"status":"success","data":[]}`. فحوص يدوية لثلاثة payloads (بما فيها `../../../../etc/passwd`) أعادت `NO_SIGNATURE`. واجهة LFI sweep لم تُنشئ jobs في هذه الجولة.
+- **SecLists:** اكتُشفت 4 قوائم في `/usr/share/seclists`، وظهرت تحت `seclists/...` في Fuzzer بعد إعادة التحميل.
+- **الاختبارات:** 4 اختبارات جديدة ناجحة (`test_seclists_detection.py` و`test_authz_capture_url.py`)، و**114/114** في `test_phase14.py`؛ `compileall` و`update_docs.py --check` ناجحان. لم أُعد تشغيل الـfull suite كاملًا في هذه الجولة.
+- **حدود المصفوفة:** لم أرفع أي صف إلى Evidence بدون شرط التحدي؛ `/api/Users` لا يحتوي password/hash، وSQLi لم يُستخدم لعمل dump.
 
 ## 4. أسباب الفشل/القيود
 
-- scan 14/15: أُعيد تشغيل السيرفر أثناء بدء السكان، فتوقف heartbeat وأُغلق السكان كـfailed. ليست نتيجة أمنية.
-- scan 18: انتهت مهلة الـAPI أثناء المتابعة؛ الحالة غير مؤكدة. لا أدّعي نجاحها.
-- nuclei/ffuf/dalfox: الكود موجود، لكن لم تُنفّذ جولة كاملة بعد الإصلاحات.
-- القوائم ليست SecLists؛ لا يوجد تكامل تلقائي معها.
+- **API:** الانقطاع كان DHCP lease وليس crash؛ تم تثبيت `.58/24`. لا توجد حاجة لإعادة تشغيل عشوائية.
+- **sqlmap/ffuf داخل Udjat:** `BUDGET BLOCKED: adapter has no enforceable shared per-request transport` ما زال يمنع المحوّل. التشغيل المباشر يثبت الأداة لكنه لا يثبت تكامل Udjat.
+- **dalfox داخل Udjat:** سقف 180s يقطع deep scan؛ التشغيل المباشر احتاج 421.5s.
+- **LFI sweep:** الواجهة أنشأت 0 jobs؛ التنفيذ المباشر على `q` هو الدليل المتاح، ولم يثبت LFI.
+- **SecLists:** الاكتشاف محلي ومقصود (4 ملفات)؛ لا توجد نسخة داخل المشروع ولا فهرسة كاملة لكل 184 ملفًا.
+- **nuclei:** لم يُشغّل في هذه الجولة؛ لا نتائج.
+- **scan 19:** أُضيف finding #775 يدويًا عبر استدعاء الـbridge على نفس scan، وليس عبر scan جديد كامل؛ لذلك لا أدّعي end-to-end scan جديد.
 
 ## 5. مصفوفة التغطية الكاملة (116)
 
 | # | التحدي الرسمي | التصنيف | الصعوبة | الحالة | السبب/الدليل |
 |---:|---|---|---:|---|---|
-| 1 | Password Hash Leak | Sensitive Data Exposure | 2 | **Partial** | `/api/Users` returned 24 user records to an ordinary bearer session; the password/hash field was not extracted or verified. |
-| 2 | API-only XSS | XSS | 3 | **No** | No confirmed XSS; tested reflection probes were negative, and no independent dalfox execution evidence exists. |
+| 1 | Password Hash Leak | Sensitive Data Exposure | 2 | **Partial** | Finding #775: role `user` read 24 records from `/api/Users` (email, username, deluxeToken; **no password/hash field**), so the challenge condition is not met. |
+| 2 | API-only XSS | XSS | 3 | **No** | No confirmed XSS; direct dalfox (wordlist + deep scan, 421.5s) found 0 XSS after `q` reflected. |
 | 3 | Access Log | Observability Failures | 4 | **No** | No log/metrics/signature-file disclosure was confirmed. |
 | 4 | Admin Registration | Improper Input Validation | 3 | **No** | No challenge-specific validation bypass was attempted. |
-| 5 | Admin Section | Broken Access Control | 2 | **Partial** | `/api/Users` was reachable by an ordinary user; the admin UI/section itself was not exercised. |
+| 5 | Admin Section | Broken Access Control | 2 | **Partial** | Finding #775 proves ordinary-user access to `/api/Users`; the admin UI/section itself was not exercised. |
 | 6 | Arbitrary File Write | Vulnerable Components | 6 | **No** | No version-to-CVE exploitation; the nuclei collector was not run in the ten rounds. |
 | 7 | Bjoern's Favorite Pet | Broken Authentication | 3 | **No** | No auth-bypass/reset/2FA/weak-password test with challenge-specific evidence. |
 | 8 | Blockchain Hype | Security through Obscurity | 5 | **No** | No steganography/obscurity objective was attempted. |
@@ -76,11 +84,11 @@
 | 14 | CAPTCHA Bypass | Broken Anti Automation | 3 | **No** | No CAPTCHA/rate/timing brute-force test was completed. |
 | 15 | Change Bender's Password | Broken Authentication | 5 | **No** | No auth-bypass/reset/2FA/weak-password test with challenge-specific evidence. |
 | 16 | Christmas Special | Injection | 4 | **No** | No challenge-specific payload/evidence; SQLi evidence exists only on `q`, with no NoSQL/SSTI/XXE/LLM exploitation. |
-| 17 | CSP Bypass | XSS | 4 | **No** | No confirmed XSS; tested reflection probes were negative, and no independent dalfox execution evidence exists. |
-| 18 | Client-side XSS Protection | XSS | 3 | **No** | No confirmed XSS; tested reflection probes were negative, and no independent dalfox execution evidence exists. |
+| 17 | CSP Bypass | XSS | 4 | **No** | No confirmed XSS; direct dalfox (wordlist + deep scan, 421.5s) found 0 XSS after `q` reflected. |
+| 18 | Client-side XSS Protection | XSS | 3 | **No** | No confirmed XSS; direct dalfox (wordlist + deep scan, 421.5s) found 0 XSS after `q` reflected. |
 | 19 | Confidential Document | Sensitive Data Exposure | 1 | **Evidence** | `/ftp/` returned an autoindex listing; files were enumerated (scan 12/16). |
-| 20 | DOM XSS | XSS | 1 | **No** | No confirmed XSS; tested reflection probes were negative, and no independent dalfox execution evidence exists. |
-| 21 | Database Schema | Injection | 3 | **Partial** | Same confirmed SQLi context; schema extraction was not attempted. |
+| 20 | DOM XSS | XSS | 1 | **No** | No confirmed XSS; direct dalfox (wordlist + deep scan, 421.5s) found 0 XSS after `q` reflected. |
+| 21 | Database Schema | Injection | 3 | **Partial** | sqlmap direct confirmed boolean-blind SQLi on `q` and SQLite (165 requests); schema extraction was not performed. |
 | 22 | Deprecated Interface | Security Misconfiguration | 2 | **No** | No route-specific misconfiguration probe was completed for this objective. |
 | 23 | Easter Egg | Broken Access Control | 4 | **No** | No challenge-specific request; IDOR evidence is limited to baskets and `/api/Users`. |
 | 24 | Email Leak | Sensitive Data Exposure | 5 | **No** | No challenge-specific artifact beyond the `/ftp` listing and `/api/Users` response. |
@@ -99,7 +107,7 @@
 | 37 | Frontend Typosquatting | Vulnerable Components | 5 | **No** | No version-to-CVE exploitation; the nuclei collector was not run in the ten rounds. |
 | 38 | GDPR Data Erasure | Broken Authentication | 3 | **No** | No auth-bypass/reset/2FA/weak-password test with challenge-specific evidence. |
 | 39 | GDPR Data Theft | Sensitive Data Exposure | 4 | **No** | No challenge-specific artifact beyond the `/ftp` listing and `/api/Users` response. |
-| 40 | HTTP-Header XSS | XSS | 4 | **No** | No confirmed XSS; tested reflection probes were negative, and no independent dalfox execution evidence exists. |
+| 40 | HTTP-Header XSS | XSS | 4 | **No** | No confirmed XSS; direct dalfox (wordlist + deep scan, 421.5s) found 0 XSS after `q` reflected. |
 | 41 | Imaginary Challenge | Cryptographic Issues | 6 | **No** | No cryptographic/JWT/coupon forgery test was completed. |
 | 42 | Leaked Access Logs | Observability Failures | 5 | **No** | No log/metrics/signature-file disclosure was confirmed. |
 | 43 | Leaked Unsafe Product | Sensitive Data Exposure | 4 | **No** | No challenge-specific artifact beyond the `/ftp` listing and `/api/Users` response. |
@@ -125,7 +133,7 @@
 | 63 | Privacy Policy | Miscellaneous | 1 | **No** | No challenge-specific evidence for this miscellaneous objective. |
 | 64 | Privacy Policy Inspection | Security through Obscurity | 3 | **No** | No steganography/obscurity objective was attempted. |
 | 65 | Product Tampering | Broken Access Control | 3 | **No** | No challenge-specific request; IDOR evidence is limited to baskets and `/api/Users`. |
-| 66 | Reflected XSS | XSS | 2 | **No** | The tested reflection probes were negative; no confirmed XSS. |
+| 66 | Reflected XSS | XSS | 2 | **No** | Direct dalfox (wordlist + deep scan, 421.5s) found 0 XSS; reflection on `q` was not exploitable. |
 | 67 | Repetitive Registration | Improper Input Validation | 1 | **No** | No challenge-specific validation bypass was attempted. |
 | 68 | Reset Bender's Password | Broken Authentication | 4 | **No** | No auth-bypass/reset/2FA/weak-password test with challenge-specific evidence. |
 | 69 | Reset Bjoern's Password | Broken Authentication | 5 | **No** | No auth-bypass/reset/2FA/weak-password test with challenge-specific evidence. |
@@ -136,7 +144,7 @@
 | 74 | SSTi | Injection | 6 | **No** | No challenge-specific payload/evidence; SQLi evidence exists only on `q`, with no NoSQL/SSTI/XXE/LLM exploitation. |
 | 75 | Score Board | Miscellaneous | 1 | **No** | No challenge-specific evidence for this miscellaneous objective. |
 | 76 | Security Policy | Miscellaneous | 2 | **No** | No challenge-specific evidence for this miscellaneous objective. |
-| 77 | Server-side XSS Protection | XSS | 4 | **No** | No confirmed XSS; tested reflection probes were negative, and no independent dalfox execution evidence exists. |
+| 77 | Server-side XSS Protection | XSS | 4 | **No** | No confirmed XSS; direct dalfox (wordlist + deep scan, 421.5s) found 0 XSS after `q` reflected. |
 | 78 | Steganography | Security through Obscurity | 4 | **No** | No steganography/obscurity objective was attempted. |
 | 79 | Successful RCE DoS | Insecure Deserialization | 6 | **No** | No deserialization/YAML/RCE objective was attempted. |
 | 80 | Supply Chain Attack | Vulnerable Components | 5 | **No** | No version-to-CVE exploitation; the nuclei collector was not run in the ten rounds. |
@@ -144,8 +152,8 @@
 | 82 | Unsigned JWT | Vulnerable Components | 5 | **No** | No version-to-CVE exploitation; the nuclei collector was not run in the ten rounds. |
 | 83 | Upload Size | Improper Input Validation | 3 | **No** | No challenge-specific validation bypass was attempted. |
 | 84 | Upload Type | Improper Input Validation | 3 | **No** | No challenge-specific validation bypass was attempted. |
-| 85 | User Credentials | Injection | 4 | **Partial** | SQLi on `/rest/products/search?q` was confirmed manually (56 products/34254B vs 3/1617B); no UNION dump was performed. |
-| 86 | Video XSS | XSS | 6 | **No** | No confirmed XSS; tested reflection probes were negative, and no independent dalfox execution evidence exists. |
+| 85 | User Credentials | Injection | 4 | **Partial** | sqlmap direct: boolean-blind on `q`, payload `apple%' AND 8426=8426 AND 'vFzk%'='vFzk`, 165 requests, SQLite; no UNION/credential dump. |
+| 86 | Video XSS | XSS | 6 | **No** | No confirmed XSS; direct dalfox (wordlist + deep scan, 421.5s) found 0 XSS after `q` reflected. |
 | 87 | View Basket | Broken Access Control | 2 | **Evidence** | Manual IDOR: jim read `/rest/basket/1` and `/rest/basket/2`; admin also read them. |
 | 88 | Vulnerable Library | Vulnerable Components | 4 | **No** | No version-to-CVE exploitation; the nuclei collector was not run in the ten rounds. |
 | 89 | Weird Crypto | Cryptographic Issues | 2 | **No** | No cryptographic/JWT/coupon forgery test was completed. |
@@ -160,12 +168,12 @@
 | 98 | Misplaced IaC Files | Security Misconfiguration | 2 | **No** | No route-specific misconfiguration probe was completed for this objective. |
 | 99 | Deluxe Fraud | Improper Input Validation | 3 | **No** | No challenge-specific validation bypass was attempted. |
 | 100 | CSRF | Broken Access Control | 3 | **No** | No challenge-specific request; IDOR evidence is limited to baskets and `/api/Users`. |
-| 101 | Bonus Payload | XSS | 1 | **No** | No confirmed XSS; tested reflection probes were negative, and no independent dalfox execution evidence exists. |
+| 101 | Bonus Payload | XSS | 1 | **No** | No confirmed XSS; direct dalfox (wordlist + deep scan, 421.5s) found 0 XSS after `q` reflected. |
 | 102 | Reset Uvogin's Password | Sensitive Data Exposure | 4 | **No** | No challenge-specific artifact beyond the `/ftp` listing and `/api/Users` response. |
 | 103 | Meta Geo Stalking | Sensitive Data Exposure | 2 | **No** | No challenge-specific artifact beyond the `/ftp` listing and `/api/Users` response. |
 | 104 | Visual Geo Stalking | Sensitive Data Exposure | 2 | **No** | No challenge-specific artifact beyond the `/ftp` listing and `/api/Users` response. |
 | 105 | Poison Null Byte | Improper Input Validation | 4 | **No** | No challenge-specific validation bypass was attempted. |
-| 106 | Local File Read | Vulnerable Components | 5 | **No** | No version-to-CVE exploitation; the nuclei collector was not run in the ten rounds. |
+| 106 | Local File Read | Vulnerable Components | 5 | **No** | 930 SecLists LFI payloads on `q`: 837 results, all 200/30B empty JSON; three manual traversal payloads returned `NO_SIGNATURE`. |
 | 107 | Mass Dispel | Miscellaneous | 1 | **No** | No challenge-specific evidence for this miscellaneous objective. |
 | 108 | Security Advisory | Miscellaneous | 3 | **No** | No challenge-specific evidence for this miscellaneous objective. |
 | 109 | Exposed Credentials | Sensitive Data Exposure | 2 | **No** | No challenge-specific artifact beyond the `/ftp` listing and `/api/Users` response. |
@@ -179,11 +187,11 @@
 
 ## 6. الخطوات التالية (مرتبة)
 
-1. تشغيل scan 18/19 بعد استقرار الـAPI والتحقق من `authz_exposure` فعليًا.
-2. تشغيل `fuzz_mode=full` على dirs ثم LFI sweep وdalfox على `q` وتسجيل النتائج.
-3. تشغيل nuclei (اختياري) على local target؛ إن لم يوجد template pack فهذه نتيجة صريحة.
-4. إضافة اكتشاف SecLists أو مسار `UDJAT_WORDLISTS_DIR` بدل الاعتماد على starter lists.
-5. تشغيل full suite + `scripts/update_docs.py --check` قبل أي commit نهائي.
+1. إصلاح بوابة الـbudget أو إضافة وضع direct صريح حتى يستخدم Udjat sqlmap/ffuf فعليًا بدل fallback.
+2. تشخيص لماذا لم تُنشئ واجهة LFI sweep أي jobs، ثم إعادة تشغيلها عبر الواجهة.
+3. إعادة scan كامل بعد إصلاح `_urlsplit_safe` للتأكد أن finding #775 يظهر تلقائيًا في scan جديد، لا باستدعاء يدوي فقط.
+4. توسيع فهرس SecLists أو إتاحة اختيار ملفات إضافية تحت `seclists/` مع اختبارات المسارات.
+5. تشغيل full suite + `scripts/update_docs.py --check` قبل commit نهائي.
 
 ---
 **ملاحظة صدق:** هذه المصفوفة لا تدّعي أن 116 تحديًا “اتحلّوا”. الأدوات تفحص فئات، لكن معظم تحديات Juice Shop متعددة الخطوات وتحتاج دليلًا خاصًا لكل تحدي.

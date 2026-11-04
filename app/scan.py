@@ -2104,7 +2104,10 @@ def _bridge_authz(project, scan_id: int, playbook_engine) -> int:
         row = by_id.get(int(endpoint_id))
         if not script_url or row is None:
             continue
-        parts = urllib.parse.urlsplit(script_url)
+        parts = _urlsplit_safe(script_url)
+        if parts is None or not parts.scheme or not parts.netloc:
+            log.warning("authz bridge: invalid capture URL %r", script_url)
+            continue
         origin = f"{parts.scheme}://{parts.netloc}"
         # `script_refs` is a field of the captured response side, not a column
         # of `endpoint_captures` — reading it off the row returns None and the
@@ -2161,7 +2164,11 @@ def _bridge_authz(project, scan_id: int, playbook_engine) -> int:
         url = cand["url"]
         # Session binding is by transport authority (host:port). Comparing the
         # bare hostname silently skipped every session on a non-default port.
-        session_host = urllib.parse.urlsplit(url).netloc or host
+        try:
+            session_host = urllib.parse.urlsplit(url).netloc or host
+        except ValueError as exc:
+            log.warning("authz bridge: invalid candidate URL %r: %s", url, exc)
+            continue
         if session_host not in roles:
             roles[session_host] = _role_sessions(project, session_host)
         privileged, ordinary = roles[session_host]
@@ -2219,6 +2226,14 @@ def _bridge_authz(project, scan_id: int, playbook_engine) -> int:
             log.error("authz bridge match failed for %s: %s", endpoint_id, exc)
     log.info("authz bridge: %d suggestion(s) over %d candidate(s)", n, tried)
     return n
+
+
+def _urlsplit_safe(url: str):
+    """urlsplit for untrusted capture rows; malformed URLs are not fatal."""
+    try:
+        return urllib.parse.urlsplit(url)
+    except ValueError:
+        return None
 
 
 def _side_field(blob, field: str):

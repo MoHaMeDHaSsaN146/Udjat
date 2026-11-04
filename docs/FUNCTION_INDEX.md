@@ -3282,9 +3282,9 @@
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `list_wordlists()` | 23 | {class: [{name, path, lines}]} — unreadable files are skipped, not fatal. |
-| `resolve(names: list[str])` | 44 | Validate operator-chosen names (must stay inside wordlists/). |
-| `merge(paths: list[Path], dest: Path, cap: int=200000)` | 60 | Merge + dedupe (sort -u equivalent) into dest. Returns word count. |
+| `list_wordlists()` | 34 | {class: [{name, path, lines}]} — unreadable files are skipped, not fatal. |
+| `resolve(names: list[str])` | 70 | Validate operator-chosen names (local library or installed SecLists). |
+| `merge(paths: list[Path], dest: Path, cap: int=200000)` | 93 | Merge + dedupe (sort -u equivalent) into dest. Returns word count. |
 
 ## app/har_import.py
 
@@ -3859,23 +3859,24 @@
 | `_fetch_json(project, url: str, auth: dict[str, str] | None)` | 1992 | (status, parsed JSON or None) for one session. Never raises. |
 | `_fetch_json.call()` | 1998 | راجع التنفيذ والـcallers في الملف. |
 | `_bridge_authz(project, scan_id: int, playbook_engine)` | 2019 | A lower role receiving the same identity collection as a privileged one. |
-| `_side_field(blob, field: str)` | 2224 | One field of a stored capture side, or None. |
-| `_capture_facts(project, rows: list[dict])` | 2237 | endpoint_id -> {cookies: [facts], post_actions: [...], url: str}. |
-| `_bridge_session_and_csrf(project, scan_id: int, playbook_engine)` | 2274 | Two classes whose evidence lives in the cookie, not in the form. |
-| `_csp_directives(policy: str)` | 2489 | directive name -> source list, lowercased name, original sources. |
-| `csp_relaxations(policy: str)` | 2500 | Which script restrictions this policy gives up. Empty means tight. |
-| `_bridge_security_headers(project, scan_id: int, playbook_engine)` | 2550 | A permissive CSP is visible only in a response header. |
-| `heartbeat_error(scan_id: int)` | 2661 | راجع التنفيذ والـcallers في الملف. |
-| `_start_heartbeat(db_path: Path, scan_id: int)` | 2665 | Daemon beat proving this process is still working on `scan_id`. |
-| `_start_heartbeat.beat()` | 2674 | راجع التنفيذ والـcallers في الملف. |
-| `_run_scan(project: Project, collector_names: list[str] | None=None, workdir: Path | None=None, on_progress: ProgressFn | None=None, scan_id: int | None=None, max_workers: int=4, include_subdomains: bool=True)` | 2708 | راجع التنفيذ والـcallers في الملف. |
-| `_run_scan._beat()` | 2767 | راجع التنفيذ والـcallers في الملف. |
-| `_run_scan.on_progress(name, state, info=None)` | 2782 | راجع التنفيذ والـcallers في الملف. |
-| `_run_scan._one(cname: str)` | 2843 | راجع التنفيذ والـcallers في الملف. |
-| `_error_site(exc: BaseException)` | 2994 | file:line of the innermost frame, for a one-line error report. |
-| `_readable_error(exc: BaseException)` | 3012 | An exception message an operator can read. |
-| `run_scan(project, *args, **kwargs)` | 3032 | Scan a local DB mirror and export atomically. |
-| `_run_scan_impl(project, collector_names=None, workdir=None, on_progress=None, scan_id=None, max_workers=4, include_subdomains=True, scope_lines=None, session=None)` | 3057 | Serialize each project across callers; independent collectors run concurrently. |
+| `_urlsplit_safe(url: str)` | 2231 | urlsplit for untrusted capture rows; malformed URLs are not fatal. |
+| `_side_field(blob, field: str)` | 2239 | One field of a stored capture side, or None. |
+| `_capture_facts(project, rows: list[dict])` | 2252 | endpoint_id -> {cookies: [facts], post_actions: [...], url: str}. |
+| `_bridge_session_and_csrf(project, scan_id: int, playbook_engine)` | 2289 | Two classes whose evidence lives in the cookie, not in the form. |
+| `_csp_directives(policy: str)` | 2504 | directive name -> source list, lowercased name, original sources. |
+| `csp_relaxations(policy: str)` | 2515 | Which script restrictions this policy gives up. Empty means tight. |
+| `_bridge_security_headers(project, scan_id: int, playbook_engine)` | 2565 | A permissive CSP is visible only in a response header. |
+| `heartbeat_error(scan_id: int)` | 2676 | راجع التنفيذ والـcallers في الملف. |
+| `_start_heartbeat(db_path: Path, scan_id: int)` | 2680 | Daemon beat proving this process is still working on `scan_id`. |
+| `_start_heartbeat.beat()` | 2689 | راجع التنفيذ والـcallers في الملف. |
+| `_run_scan(project: Project, collector_names: list[str] | None=None, workdir: Path | None=None, on_progress: ProgressFn | None=None, scan_id: int | None=None, max_workers: int=4, include_subdomains: bool=True)` | 2723 | راجع التنفيذ والـcallers في الملف. |
+| `_run_scan._beat()` | 2782 | راجع التنفيذ والـcallers في الملف. |
+| `_run_scan.on_progress(name, state, info=None)` | 2797 | راجع التنفيذ والـcallers في الملف. |
+| `_run_scan._one(cname: str)` | 2858 | راجع التنفيذ والـcallers في الملف. |
+| `_error_site(exc: BaseException)` | 3009 | file:line of the innermost frame, for a one-line error report. |
+| `_readable_error(exc: BaseException)` | 3027 | An exception message an operator can read. |
+| `run_scan(project, *args, **kwargs)` | 3047 | Scan a local DB mirror and export atomically. |
+| `_run_scan_impl(project, collector_names=None, workdir=None, on_progress=None, scan_id=None, max_workers=4, include_subdomains=True, scope_lines=None, session=None)` | 3072 | Serialize each project across callers; independent collectors run concurrently. |
 
 ## app/scheduler.py
 
@@ -4838,6 +4839,13 @@
 | `AuthorizationTests.test_evidence_carries_the_observed_row_matrix(self)` | 126 | راجع التنفيذ والـcallers في الملف. |
 | `AuthorizationTests.test_dead_cookie_is_named_in_the_inconclusive_summary(self)` | 140 | راجع التنفيذ والـcallers في الملف. |
 | `AuthorizationTests.test_web_preview_is_separate_and_execution_is_audited(self)` | 155 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_authz_capture_url.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `TestAuthzCaptureUrl.test_valid_url(self)` | 9 | راجع التنفيذ والـcallers في الملف. |
+| `TestAuthzCaptureUrl.test_malformed_url_is_none(self)` | 15 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_body_format_guard.py
 
@@ -10096,6 +10104,13 @@
 | `ScopeImportTests.test_csv_explicit_mapping_and_malformed_rows(self)` | 166 | راجع التنفيذ والـcallers في الملف. |
 | `ScopeImportTests.test_confirmation_and_stale_preview_refused(self)` | 177 | راجع التنفيذ والـcallers في الملف. |
 | `ScopeUITests.test_preview_then_confirmation_and_stale_digest(self)` | 188 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_seclists_detection.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `TestSecListsDetection.test_inventory_and_resolve(self)` | 12 | راجع التنفيذ والـcallers في الملف. |
+| `TestSecListsDetection.test_missing_root_is_empty(self)` | 31 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_services.py
 

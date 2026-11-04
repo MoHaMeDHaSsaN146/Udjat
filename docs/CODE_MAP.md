@@ -458,6 +458,7 @@
 - `tests/test_auth_crawl_har.py` — Phase 17 decision 8 — authenticated crawling + role-diff + passive HAR import.
 - `tests/test_authlogin.py` — A1: operator-supplied authenticated testing.
 - `tests/test_authz.py` — Real loopback authorization matrix, denial controls and pre-send refusals.
+- `tests/test_authz_capture_url.py` — The authz bridge must skip malformed capture URLs, not crash the scan.
 - `tests/test_body_format_guard.py` — Response content-type / header guards for body-format evidence (2026-10-27).
 - `tests/test_bridge_queue.py` — The suggestion queue must describe probes, not pages.
 - `tests/test_browser_layer.py` — Config, guard, instrumentation and the confirmation rule.
@@ -784,6 +785,7 @@
 - `tests/test_scan_owner_reconcile.py` — G-28: reconcile closes only scans whose owner is really gone.
 - `tests/test_scan_session.py` — Session-bound scan pipeline (operator directive: wire sessions into scans).
 - `tests/test_scope_policy.py` — Deny-first URL/path policy and offline import acceptance.
+- `tests/test_seclists_detection.py` — SecLists is optional; when present it must appear in the inventory.
 - `tests/test_services.py` — Schema-v3 migration, rollback, service isolation and event accounting.
 - `tests/test_signal_overrides.py` — Deterministic signal overrides (operator directive, 2026-10-21).
 - `tests/test_silent_failures.py` — Infrastructure failures must be loud, not an empty result (2026-10-28).
@@ -963,6 +965,7 @@
 - `UDJAT_POST_ALLOW` → `app/collectors/post_probe.py`
 - `UDJAT_REQUIRE_ORIGIN` → `app/security.py`
 - `UDJAT_RUN_DIR` → `app/web.py`
+- `UDJAT_SECLISTS_DIR` → `app/fuzzer/words.py`
 - `UDJAT_TOOLS_ROOT` → `app/config.py`
 - `UDYAT_CAPTURE_HINTS` → `app/capture_hints.py`
 - `UDYAT_FULL_PORTS` → `app/collectors/port_scan.py`
