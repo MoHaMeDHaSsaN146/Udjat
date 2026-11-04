@@ -524,16 +524,16 @@ def capture(url: str, *, auth: bool, project, session: dict | None = None,
     headers = {"User-Agent": USER_AGENT}
     parts = urllib.parse.urlsplit(url)
     if auth:
-        cookie = sessions.jar_for(project, session["name"], parts.netloc,
-                                  scheme=parts.scheme)
-        if not cookie and parts.scheme == "http":
+        auth_headers = sessions.headers_for(project, session["name"],
+                                            parts.netloc, scheme=parts.scheme)
+        if not auth_headers and parts.scheme == "http":
             twin = _https_twin(url, project)
             if twin is not None:
                 return capture(twin, auth=auth, project=project,
                                session=session, max_body=max_body)
-        if not cookie:
+        if not auth_headers:
             return {"error": "session-not-bound-to-host", "final_url": url}
-        headers["Cookie"] = cookie
+        headers.update(auth_headers)
     request = urllib.request.Request(url, headers=headers)
     status = None
     response_headers = {}

@@ -53,34 +53,35 @@ def _attrs(text: str) -> dict[str, str]:
     return {k.lower(): v for k, v in ATTR.findall(text)}
 
 
-def _cookie(project, host: str) -> str | None:
+def _auth(project, host: str, scheme: str) -> dict[str, str] | None:
+    """Session headers for this candidate scheme (never a fixed https)."""
     try:
         for meta in sessions.list_sessions(project):
-            jar = sessions.jar_for(project, meta["name"], host, "https")
-            if jar:
-                return jar
+            headers = sessions.headers_for(project, meta["name"], host, scheme)
+            if headers:
+                return headers
     except Exception:  # a broken session must not stop the scan
         return None
     return None
 
 
-def _open(url: str, data: bytes | None, cookie: str | None):
+def _open(url: str, data: bytes | None, project):
     """Try the URL's scheme, then the other one: an expired certificate must
     not make an allowlisted POST silently disappear."""
     parts = urllib.parse.urlsplit(url)
     for scheme in (parts.scheme, "https" if parts.scheme == "http" else "http"):
         candidate = urllib.parse.urlunsplit((scheme, parts.netloc, parts.path,
                                              parts.query, ""))
-        status, body = _open_once(candidate, data, cookie)
+        auth = _auth(project, parts.netloc, scheme)
+        status, body = _open_once(candidate, data, auth)
         if status is not None:
             return status, body
     return None, ""
 
 
-def _open_once(url: str, data: bytes | None, cookie: str | None):
+def _open_once(url: str, data: bytes | None, auth: dict[str, str] | None):
     headers = {"User-Agent": "Mozilla/5.0 (Udjat post_probe)"}
-    if cookie:
-        headers["Cookie"] = cookie
+    headers.update(auth or {})
     if data is not None:
         headers["Content-Type"] = "application/x-www-form-urlencoded"
     request = urllib.request.Request(url, data=data, headers=headers,
@@ -102,13 +103,12 @@ def run(project: Project, workdir: Path) -> list[Finding]:
     hosts = (db.list_hostnames(project.db_path) or [project.root_target])[:2]
     findings: list[Finding] = []
     for host in hosts:
-        cookie = _cookie(project, host)
         for entry in allowed:
             # "page=>action" names both the page that carries the form and the
             # POST target the operator authorized; a bare entry does both.
             page_part, _, action_part = entry.partition("=>")
             page_url = page_part if page_part.startswith("http") else f"https://{host}{page_part}"
-            status, page = _open(page_url, None, cookie)
+            status, page = _open(page_url, None, project)
             if not page:
                 continue
             for match in list(FORM.finditer(page))[:MAX_FORMS]:
@@ -132,7 +132,7 @@ def run(project: Project, workdir: Path) -> list[Finding]:
                     continue
                 data = [(f["name"], f.get("value", "") if f.get("type", "text").lower() == "hidden"
                          else MARKER) for f in fields]
-                post_status, body = _open(action, urllib.parse.urlencode(data).encode(), cookie)
+                post_status, body = _open(action, urllib.parse.urlencode(data).encode(), project)
                 if post_status is None:
                     continue
                 finding = None

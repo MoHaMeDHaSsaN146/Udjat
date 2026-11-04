@@ -33,31 +33,38 @@ MARKER = "udjat7391"
 CAT = "INPVAL" if "INPVAL" in WSTG_CATEGORIES else "CONFIG"
 
 
-def _get(url, cookie=None):
+def _get(url, auth=None):
     headers = {"User-Agent": "Mozilla/5.0 (Udjat form_probe)"}
-    if cookie:
-        headers["Cookie"] = cookie
+    headers.update(auth or {})
     return urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=TIMEOUT)
 
 
-def _cookie_for(project, host):
+def _auth_for(project, host, scheme):
+    """Session headers for THIS scheme — never a fixed "https" guess.
+
+    A https_only session must be refused on the cleartext candidate, so the
+    lookup has to happen per scheme; passing "https" for an http fallback sent
+    the cookie over cleartext.
+    """
     try:
         for meta in sessions.list_sessions(project):
-            jar = sessions.jar_for(project, meta["name"], host, "https")
-            if jar:
-                return jar
+            headers = sessions.headers_for(project, meta["name"], host, scheme)
+            if headers:
+                return headers
     except Exception:
         return None
     return None
 
 
-def _get_any(url, cookie=None):
+def _get_any(url, project=None, auth=None):
     parts = urllib.parse.urlsplit(url)
     for scheme in (parts.scheme, "https" if parts.scheme == "http" else "http"):
         candidate = urllib.parse.urlunsplit((scheme, parts.netloc, parts.path or "/",
                                              parts.query, ""))
+        candidate_auth = auth if auth is not None else (
+            _auth_for(project, parts.netloc, scheme) if project is not None else None)
         try:
-            with _get(candidate, cookie) as resp:
+            with _get(candidate, candidate_auth) as resp:
                 return resp.read(300_000).decode("utf-8", "replace")
         except (OSError, ValueError, urllib.error.URLError):
             continue
@@ -97,14 +104,14 @@ def _forms(html, base):
     return out
 
 
-def _probe(url, param, cookie):
+def _probe(url, param, project):
     parts = urllib.parse.urlsplit(url)
     query = urllib.parse.parse_qsl(parts.query, keep_blank_values=True)
     payload = f"<b>{MARKER}</b>"
     query = [(k, payload if k == param else v) for k, v in query] or [(param, payload)]
     target = urllib.parse.urlunsplit((parts.scheme, parts.netloc, parts.path,
                                       urllib.parse.urlencode(query), ""))
-    text = _get_any(target, cookie) or ""
+    text = _get_any(target, project) or ""
     return MARKER in text, payload in text, text
 
 
@@ -112,9 +119,8 @@ def run(project: Project, workdir: Path) -> list[Finding]:
     hosts = (db.list_hostnames(project.db_path) or [project.root_target])[:2]
     findings = []
     for host in hosts:
-        cookie = _cookie_for(project, host)
         root = f"https://{host}/"
-        html = _get_any(root, cookie)
+        html = _get_any(root, project)
         if html is None:
             continue
         pages = [root]
@@ -124,7 +130,7 @@ def run(project: Project, workdir: Path) -> list[Finding]:
                 pages.append(absolute)
         seen = set()
         for page in pages[:MAX_PAGES]:
-            page_html = html if page == root else _get_any(page, cookie)
+            page_html = html if page == root else _get_any(page, project)
             if not page_html:
                 continue
             for form in _forms(page_html, page)[:MAX_FORMS]:
@@ -147,7 +153,7 @@ def run(project: Project, workdir: Path) -> list[Finding]:
                     # settings.json (post_allow).
                     continue
                 for param in form["params"]:
-                    reflected, tag, body = _probe(form["action"], param["name"], cookie)
+                    reflected, tag, body = _probe(form["action"], param["name"], project)
                     sig = ERROR_SIG.search(body)
                     if sig:
                         findings.append(Finding(

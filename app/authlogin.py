@@ -30,6 +30,7 @@ from __future__ import annotations
 
 import html
 import html.parser
+import json
 import ssl
 import http.cookiejar
 import re
@@ -210,9 +211,95 @@ def _scrub(text: str, *secrets: str) -> str:
     return text
 
 
+def _find_token(payload) -> str:
+    """The first bearer-shaped token in a JSON login response.
+
+    Covers the shapes seen in the wild (access_token, authentication.token,
+    nested data/result envelopes) without trusting one vendor's field name.
+    A value shorter than 16 chars is not a credential and is never returned.
+    """
+    if isinstance(payload, dict):
+        for key in ("token", "access_token", "accessToken", "jwt", "id_token"):
+            value = payload.get(key)
+            if (isinstance(value, str) and len(value) >= 16
+                    and not any(c.isspace() for c in value)):
+                return value
+        for key in ("authentication", "data", "result", "user"):
+            found = _find_token(payload.get(key))
+            if found:
+                return found
+    elif isinstance(payload, list):
+        for item in payload:
+            found = _find_token(item)
+            if found:
+                return found
+    return ""
+
+
+def _json_login(login_url: str, username: str, password: str, *,
+                username_field: str | None, password_field: str | None,
+                timeout: int, context) -> dict:
+    """One JSON credential POST for API/SPA logins that have no HTML form.
+
+    This is a *login*, not a probe: the endpoint comes from the operator, the
+    credentials are the operator's registered account, and exactly one POST is
+    made. A bearer token is returned to the caller, never logged.
+    """
+    field_user = username_field or "email"
+    field_pass = password_field or "password"
+    payload = json.dumps({field_user: username, field_pass: password}).encode()
+    request = urllib.request.Request(
+        login_url, data=payload, method="POST",
+        headers={"Content-Type": "application/json", "Accept": "application/json"})
+    jar = http.cookiejar.CookieJar()
+    poster = _opener(jar, follow=False, ssl_context=context)
+    post_status = None
+    body = ""
+    location = None
+    try:
+        response = poster.open(request, timeout=timeout)
+        post_status = getattr(response, "status", None) or response.getcode()
+        body = _read(response)
+        location = response.headers.get("Location")
+    except urllib.error.HTTPError as exc:
+        post_status, body = exc.code, _read(exc)
+        location = exc.headers.get("Location") if exc.headers else None
+    except (OSError, ValueError) as exc:
+        return {"verdict": "ambiguous", "reason": _scrub(
+            f"JSON login POST failed: {type(exc).__name__}", password),
+            "cookies": "", "bearer": "", "status": None, "location": None,
+            "username_field": field_user, "password_field": field_pass,
+            "action": login_url, "mode": "json", "new_cookies": []}
+
+    parsed = None
+    try:
+        parsed = json.loads(body) if body else None
+    except (ValueError, TypeError):
+        parsed = None
+    token = _find_token(parsed) if parsed is not None else ""
+    new_cookies = {c.name for c in jar}
+    if post_status in (401, 403):
+        verdict, reason = "rejected", f"JSON login answered {post_status}"
+    elif token:
+        verdict, reason = "success", f"JSON login issued a bearer token (status {post_status})"
+    elif post_status and 200 <= post_status < 300 and new_cookies:
+        verdict, reason = "success", "JSON login issued cookies"
+    elif post_status and 200 <= post_status < 300:
+        verdict, reason = "ambiguous", "status 200 but no token and no cookies in the response"
+    else:
+        verdict, reason = "ambiguous", f"status {post_status}, no token in the response"
+    return {"verdict": verdict, "reason": _scrub(reason, password, token),
+            "cookies": _cookie_header(jar), "bearer": token,
+            "status": post_status, "location": location,
+            "username_field": field_user, "password_field": field_pass,
+            "action": login_url, "mode": "json",
+            "new_cookies": sorted(new_cookies)}
+
+
 def login(project, login_url: str, username: str, password: str, *,
           username_field: str | None = None, password_field: str | None = None,
-          timeout: int = DEFAULT_TIMEOUT, insecure: bool = False) -> dict:
+          timeout: int = DEFAULT_TIMEOUT, insecure: bool = False,
+          mode: str = "auto") -> dict:
     """Perform the single operator-authorized login POST.
 
     Returns a verdict dict. The password is NEVER part of the result, and every
@@ -224,23 +311,38 @@ def login(project, login_url: str, username: str, password: str, *,
     if not login_url.startswith(("http://", "https://")):
         raise LoginError("login URL must be http(s)")
 
+    if mode not in ("auto", "form", "json"):
+        raise LoginError("login mode must be auto, form or json")
     context = ssl._create_unverified_context() if insecure else None
     jar = http.cookiejar.CookieJar()
     getter = _opener(jar, follow=True, ssl_context=context)
+    page_error = ""
+    body = ""
+    status = None
     try:
         page = getter.open(urllib.request.Request(login_url), timeout=timeout)
         body = _read(page)
         status = getattr(page, "status", None) or page.getcode()
     except (OSError, ValueError) as exc:
         reason = getattr(exc, "reason", exc)
-        raise LoginError(_scrub(
-            f"login page unreachable: {type(exc).__name__}: {reason}", password)) from None
+        page_error = f"login page unreachable: {type(exc).__name__}: {reason}"
 
-    form, user_slot, pass_slot = _credential_form(
-        parse_forms(body, login_url), username_field, password_field)
+    form = user_slot = pass_slot = None
+    if body:
+        form, user_slot, pass_slot = _credential_form(
+            parse_forms(body, login_url), username_field, password_field)
     if form is None:
-        raise LoginError("no credential form on the login page "
-                         "(is this an API/SPA login? pass the field names)")
+        if mode in ("auto", "json"):
+            # An API login answers 500/404 to GET and has no form; the operator
+            # explicitly supplied a login URL and credentials, so the one POST
+            # below is the same authorized login, not a probe.
+            return _json_login(
+                login_url, username, password,
+                username_field=username_field, password_field=password_field,
+                timeout=timeout, context=context)
+        raise LoginError(_scrub(
+            page_error or "no credential form on the login page "
+            "(is this an API/SPA login? pass the field names)", password))
 
     data: list[tuple[str, str]] = []
     for field in form.get("fields") or ():
@@ -308,6 +410,7 @@ def login(project, login_url: str, username: str, password: str, *,
         "username_field": user_slot["name"],
         "password_field": pass_slot["name"],
         "action": action,
+        "mode": "form", "bearer": "",
         "new_cookies": sorted(name for name, _ in new_cookies),
     }
 
@@ -318,10 +421,11 @@ def save(project, name: str, role: str, host: str, result: dict,
     from app import sessions
     if result.get("verdict") != "success":
         raise LoginError("only a successful login can be saved")
-    if not result.get("cookies"):
-        raise LoginError("the login produced no cookies to save")
+    if not result.get("cookies") and not result.get("bearer"):
+        raise LoginError("the login produced no session material to save")
     return sessions.save_session(
-        project, name, role or "authenticated", host, result["cookies"],
+        project, name, role or "authenticated", host,
+        result.get("cookies", ""),
         notes="operator-supplied credentials; one POST at "
               f"{result.get('action', '')}",
-        https_only=https_only)
+        https_only=https_only, bearer=result.get("bearer", ""))

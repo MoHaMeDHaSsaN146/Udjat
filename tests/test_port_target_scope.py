@@ -66,6 +66,18 @@ class ProjectScopeTests(unittest.TestCase):
         self.assertTrue(all(url.startswith("http://") for url in seeds), seeds)
         self.assertIn("http://demo.example.test:8080/", seeds)
 
+    def test_session_host_with_port_is_an_authority_not_ipv6(self):
+        """A session is bound to host:port; seed_urls must not bracket it.
+
+        Regression: `seed_urls("demo.example.test:8080", ...)` produced
+        `http://[demo.example.test:8080]/`, no rule matched, and every
+        authenticated crawl answered "no in-scope crawl start".
+        """
+        project = scan.ensure_project("http://demo.example.test:8080/")
+        seeds = scope.seed_urls("demo.example.test:8080", project.project_dir)
+        self.assertIn("http://demo.example.test:8080/", seeds)
+        self.assertFalse(any("[" in url for url in seeds), seeds)
+
     def test_root_target_stays_a_bare_host(self):
         project = scan.ensure_project("http://demo.example.test:8080/")
         self.assertEqual(project.root_target, "demo.example.test")

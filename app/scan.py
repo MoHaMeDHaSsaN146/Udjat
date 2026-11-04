@@ -1965,16 +1965,17 @@ def _role_sessions(project, host: str) -> tuple[dict, dict] | tuple[None, None]:
     return privileged, ordinary
 
 
-def _fetch_json(project, url: str, cookie: str) -> tuple[int, object]:
+def _fetch_json(project, url: str,
+                auth: dict[str, str] | None) -> tuple[int, object]:
     """(status, parsed JSON or None) for one session. Never raises."""
     from app import runtime
     from app.checks import _http
 
     def call():
+        headers = {"Accept": "application/json"}
+        headers.update(auth or {})
         code, _headers, body = _http(
-            "GET", url, headers={"Cookie": cookie, "Accept": "application/json"}
-            if cookie else {"Accept": "application/json"},
-            follow_redirects=False)
+            "GET", url, headers=headers, follow_redirects=False)
         try:
             return code, json.loads(body)
         except (ValueError, TypeError):
@@ -2098,30 +2099,33 @@ def _bridge_authz(project, scan_id: int, playbook_engine) -> int:
         host = cand["host"]
         route = cand["route"]
         url = cand["url"]
-        if host not in roles:
-            roles[host] = _role_sessions(project, host)
-        privileged, ordinary = roles[host]
+        # Session binding is by transport authority (host:port). Comparing the
+        # bare hostname silently skipped every session on a non-default port.
+        session_host = urllib.parse.urlsplit(url).netloc or host
+        if session_host not in roles:
+            roles[session_host] = _role_sessions(project, session_host)
+        privileged, ordinary = roles[session_host]
         if privileged is None or ordinary is None:
             continue
         tried += 1
         try:
-            priv_cookie = sessions.jar_for(project, privileged["name"], host) or ""
-            ord_cookie = sessions.jar_for(project, ordinary["name"], host) or ""
+            priv_auth = sessions.headers_for(project, privileged["name"], session_host)
+            ord_auth = sessions.headers_for(project, ordinary["name"], session_host)
         except (OSError, ValueError, KeyError) as exc:
             log.warning("authz bridge: session unusable: %s", exc)
             continue
-        if not priv_cookie or not ord_cookie or priv_cookie == ord_cookie:
+        if not priv_auth or not ord_auth or priv_auth == ord_auth:
             continue
-        priv_status, priv_payload = _fetch_json(project, url, priv_cookie)
+        priv_status, priv_payload = _fetch_json(project, url, priv_auth)
         if priv_status != 200:
             continue
         expected = _identity_records(priv_payload)
         if expected < 2:
             continue
-        anon_status, anon_payload = _fetch_json(project, url, "")
+        anon_status, anon_payload = _fetch_json(project, url, None)
         if _identity_records(anon_payload) >= 2:
             continue  # public collection: not an authorization question
-        ord_status, ord_payload = _fetch_json(project, url, ord_cookie)
+        ord_status, ord_payload = _fetch_json(project, url, ord_auth)
         received = _identity_records(ord_payload) if ord_status == 200 else 0
         if received < 2:
             continue

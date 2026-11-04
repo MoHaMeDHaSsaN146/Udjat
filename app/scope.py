@@ -239,12 +239,22 @@ def seed_urls(host, project_dir):
     urls=[]
     for line in validate_lines(list(lines)):
         rule=parse_rule(line)
-        if rule.deny or not host_is_candidate(host,[line]):
+        # host_is_candidate compares hostnames; passing "host:port" here made
+        # every session-bound seed disappear even after the authority fix.
+        candidate_host = host
+        if host.count(":") == 1 and host.rsplit(":", 1)[1].isdigit():
+            candidate_host = host.rsplit(":", 1)[0]
+        if rule.deny or not host_is_candidate(candidate_host,[line]):
             continue
         for scheme in ([rule.scheme] if rule.scheme else ['https','http']):
-            authority='['+host+']' if ':' in host else host
-            if rule.port is not None:
-                authority += ':'+str(rule.port)
+            # "host:port" is an authority, not an IPv6 literal. Wrapping it in
+            # brackets made every session-bound seed invalid: the role-diff
+            # crawl on 192.168.8.51:3000 answered "no in-scope crawl start"
+            # although the scope rule named that exact origin.
+            has_port = host.count(":") == 1 and host.rsplit(":", 1)[1].isdigit()
+            authority = f"[{host}]" if host.count(":") > 1 else host
+            if rule.port is not None and not has_port:
+                authority += ":" + str(rule.port)
             paths=[rule.path] if rule.path is not None else ['/','/robots.txt','/sitemap.xml']
             for path in paths:
                 url=f'{scheme}://{authority}{path}'

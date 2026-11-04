@@ -166,13 +166,15 @@ def _fetch_text(url, auth=True, _hop: int = 0):
     project = ctx.get('project') if ctx else None
     if session_name and project is not None:
         parts = urllib.parse.urlsplit(url)
-        # Same host-binding / https_only rules as authcrawl: jar_for returns
-        # None for any host the session is not bound to, so a session for A
-        # can never leak into a crawl of B. SessionError (deleted session) is
-        # deliberately not swallowed — an anonymous downgrade would be silent.
-        cookie = sessions.jar_for(project, session_name, parts.netloc,
-                                  scheme=parts.scheme)
-        if not cookie and parts.scheme == 'http':
+        # Same host-binding / https_only rules as authcrawl: headers_for
+        # returns {} for any host the session is not bound to, so a session
+        # for A can never leak into a crawl of B. SessionError (deleted
+        # session) is deliberately not swallowed — an anonymous downgrade
+        # would be silent. Bearer sessions travel as Authorization here, not
+        # only as Cookie.
+        auth_headers = sessions.headers_for(project, session_name, parts.netloc,
+                                           scheme=parts.scheme)
+        if not auth_headers and parts.scheme == 'http':
             # https_only session + an http-recorded seed: the same host
             # serves the page on TLS. Without this the authenticated pass
             # was a second anonymous crawl (measured 2026-11-02: no bank
@@ -183,13 +185,13 @@ def _fetch_text(url, auth=True, _hop: int = 0):
                 return _fetch_text(https_url, auth=auth)
             except (OSError, ValueError):
                 pass
-        if cookie:
-            headers['Cookie'] = cookie
+        if auth_headers:
+            headers.update(auth_headers)
             if parts.scheme == 'http' and (session_name, parts.netloc.lower()) not in _cleartext_warned:
                 _cleartext_warned.add((session_name, parts.netloc.lower()))
                 log.warning(
                     'crawler[%s]: CLEARTEXT http request to %s carries the session '
-                    'cookie — declare the session https_only to forbid this',
+                    'material — declare the session https_only to forbid this',
                     session_name, parts.netloc)
     req = urllib.request.Request(url, headers=headers)
     # Observe the first hop, then follow only a SAME-SCOPE Location. Following

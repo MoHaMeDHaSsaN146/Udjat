@@ -1950,7 +1950,8 @@ def create_app() -> FastAPI:
                                       str(form.get("host", "")).strip(),
                                       str(form.get("cookies", "")),
                                       str(form.get("notes", "")).strip(),
-                                      https_only=form.get("https_only") == "on")
+                                      https_only=form.get("https_only") == "on",
+                                      bearer=str(form.get("bearer", "")).strip())
                 result = {"status": "saved", "message": "Session stored (values are never shown again)"}
             elif action == "delete":
                 removed = sessions.delete_session(project, str(form.get("session_name", "")))
@@ -1966,10 +1967,15 @@ def create_app() -> FastAPI:
                 session_name = str(form.get("session_name", "")).strip() or "login"
                 if not (login_url and login_user and login_pass):
                     raise ValueError("login needs a URL, a username and a password")
+                # These two slots are keyword-only: passing them positionally
+                # raised TypeError before the login request was ever sent, and
+                # the route answered 500 — the "API/SPA login" blocker.
                 result = await asyncio.to_thread(
                     authlogin.login, project, login_url, login_user, login_pass,
-                    form.get("user_field") or None, form.get("pass_field") or None,
-                    insecure=bool(project_settings.get(project, "insecure_tls")))
+                    username_field=form.get("user_field") or None,
+                    password_field=form.get("pass_field") or None,
+                    insecure=bool(project_settings.get(project, "insecure_tls")),
+                    mode=str(form.get("login_mode") or "auto"))
                 if result["verdict"] == "success":
                     authlogin.save(project, session_name, "authenticated",
                                    str(form.get("host", "")).strip()
@@ -1977,7 +1983,7 @@ def create_app() -> FastAPI:
                                    https_only=login_url.startswith("https://"))
                     result["message"] = (
                         f"logged in as {login_user}; session {session_name} stored "
-                        f"(cookies only — the password was not saved)")
+                        f"({result.get('mode', 'form')} login — the password was not saved)")
                 else:
                     result["message"] = (
                         f"login {result['verdict']}: {result['reason']} — "
