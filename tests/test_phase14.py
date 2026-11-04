@@ -638,19 +638,12 @@ class Test142BudgetGateSurfacing(ProjectCase):
         self.assertIn("ADAPTER CONTRACT", result.summary)
 
     def test_gate_composition_end_to_end(self):
-        from app import adapters
         from app.collectors import _shell
-        snap = patch.object(adapters, "snapshot_path",
-                            return_value=self.root / "adapter_snapshots.json")
-        snap.start()
-        self.addCleanup(snap.stop)
-        cmd = ["sqlmap", "-u", "http://example.test/s?id=1", "-p", "id",
-               "--batch", "--level=1", "--risk=1", "--threads=1"]
+        base = ["sqlmap", "-u", "http://example.test/s?id=1", "-p", "id",
+                "--batch", "--level=3", "--risk=2", "--threads=1"]
         with patch.object(_shell, "which", return_value=None):
-            blocked = _shell.run(cmd)
-            adapters.record_live_acceptance(["sqlmap"],
-                                            "DVWA low local 2026-10-17 bounded pass")
-            admitted = _shell.run(cmd)
+            blocked = _shell.run(base)
+            admitted = _shell.run(base + ["--proxy", "http://127.0.0.1:9000"])
         self.assertEqual(blocked.returncode, 126)
         self.assertTrue(blocked.stderr.startswith("BUDGET BLOCKED:"))
         self.assertTrue(admitted.missing_binary)

@@ -163,8 +163,15 @@ def _job_options(job: dict) -> dict:
 
 
 def ffuf_available() -> bool:
-    from app.collectors._shell import budget_blocked
-    return shutil.which("ffuf") is not None and not budget_blocked(['ffuf', '-u', 'target'])
+    """True when the binary exists; admission is judged per command.
+
+    The old check asked `budget_blocked(['ffuf','-u','target'])`, an argv
+    that can never match the bounded profile (no -w/-rate/-mc/-o/-x), so
+    it returned False on every host and every job silently used the
+    Python fallback (measured 2026-11-04). Availability is a host fact;
+    the shell spine attaches the gateway when the command actually runs.
+    """
+    return shutil.which("ffuf") is not None
 
 
 def _now() -> str:
@@ -626,7 +633,7 @@ def _run_job(project, job_id: int, on_event: ProgressFn | None = None) -> dict:
             raise ValueError(f"job {job_id} is {job['status']}, not running")
         job_dir = _job_dir(project, job_id)
         if summary["engine"] == "python-fallback":
-            summary["coverage"] = "ffuf has no enforceable shared transport; using bounded Python fallback"
+            summary["coverage"] = "ffuf is not installed; using the bounded Python fallback"
             _audit(job_dir, summary["coverage"])
         lists_1 = json.loads(job["lists1"])
         words_1 = (job_dir / "merged_1.txt").read_text(encoding="utf-8").splitlines()

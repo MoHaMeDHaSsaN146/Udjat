@@ -39,6 +39,7 @@ import socketserver
 import sqlite3
 import threading
 import time
+from contextlib import contextmanager
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -193,7 +194,13 @@ class _ProxyServer(socketserver.ThreadingTCPServer):
     gateway: MeteredGateway
 
 
-def _read_head(sock: socket.socket) -> tuple[str, list[tuple[str, str]]] | None:
+def _read_head(sock: socket.socket) -> tuple[str, list[tuple[str, str]], bytes] | None:
+    """Request head plus whatever body bytes arrived in the same recv.
+
+    Dropping that tail cannot forward a POST: measured 2026-11-04,
+    sqlmap's `-r` request file put its body on the socket and the
+    gateway relayed the head only, so the target saw an empty request.
+    """
     data = b''
     while b'\r\n\r\n' not in data:
         chunk = sock.recv(CHUNK)
@@ -202,14 +209,14 @@ def _read_head(sock: socket.socket) -> tuple[str, list[tuple[str, str]]] | None:
         data += chunk
         if len(data) > MAX_HEAD:
             raise ValueError('request head too large')
-    head = data.split(b'\r\n\r\n', 1)[0].decode('latin-1')
-    lines = head.split('\r\n')
+    head, extra = data.split(b'\r\n\r\n', 1)
+    lines = head.decode('latin-1').split('\r\n')
     headers = []
     for line in lines[1:]:
         if ':' in line:
             key, value = line.split(':', 1)
             headers.append((key.strip(), value.strip()))
-    return lines[0], headers
+    return lines[0], headers, extra
 
 
 def _authority(target: str) -> tuple[str, int, str] | None:
@@ -244,7 +251,7 @@ class _Handler(socketserver.BaseRequestHandler):
             head = _read_head(self.request)
             if head is None:
                 return
-            request_line, headers = head
+            request_line, headers, extra = head
             parts = request_line.split()
             if len(parts) != 3:
                 return self._deny(400, 'malformed request line')
@@ -252,7 +259,7 @@ class _Handler(socketserver.BaseRequestHandler):
             if method.upper() == 'CONNECT':
                 self._tunnel(target)
             else:
-                self._forward(method, target, version, headers)
+                self._forward(method, target, version, headers, extra)
         except (OSError, ValueError):
             self.gw.errors += 1
             return
@@ -305,7 +312,7 @@ class _Handler(socketserver.BaseRequestHandler):
 
     # -- one plaintext request, accounted once -----------------------------
     def _forward(self, method: str, target: str, version: str,
-                 headers: list[tuple[str, str]]) -> None:
+                 headers: list[tuple[str, str]], initial: bytes = b'') -> None:
         if not target.lower().startswith(('http://', 'https://')):
             return self._deny(400, 'proxy requires an absolute-form URL')
         resolved = _authority(target)
@@ -331,14 +338,21 @@ class _Handler(socketserver.BaseRequestHandler):
                           path=parts.path, outcome='refused-budget')
             return self._deny(429, 'shared request budget unavailable')
         path = (parts.path or '/') + (f'?{parts.query}' if parts.query else '')
+        try:
+            request_body = _request_body(self.request, headers, initial)
+        except (OSError, ValueError):
+            return self._deny(400, 'bad request body')
         skip = {'proxy-connection', 'connection', 'keep-alive', 'te',
-                'transfer-encoding', 'upgrade'}
+                'transfer-encoding', 'upgrade', 'content-length'}
         lines = [f'{method} {path} {version}']
         for key, value in headers:
             if key.lower() not in skip:
                 lines.append(f'{key}: {value}')
         lines.append('Connection: close')
-        payload = ('\r\n'.join(lines) + '\r\n\r\n').encode('latin-1')
+        if request_body:
+            lines.append(f'Content-Length: {len(request_body)}')
+        payload = (('\r\n'.join(lines) + '\r\n\r\n').encode('latin-1')
+                   + request_body)
         status = 0
         response_headers: dict[str, str] = {}
         body = b''
@@ -367,7 +381,7 @@ class _Handler(socketserver.BaseRequestHandler):
             except OSError:
                 pass
         finally:
-            self.gw.charge(len(body))
+            self.gw.charge(len(request_body) + len(body))
             self.gw.release(token, status=status or None,
                             headers=response_headers, body=body,
                             error=outcome != 'ok')
@@ -415,6 +429,26 @@ class _Handler(socketserver.BaseRequestHandler):
                 .encode('latin-1') + body)
         except OSError:
             pass
+
+
+def _request_body(sock: socket.socket, headers: list[tuple[str, str]],
+                  initial: bytes = b'') -> bytes:
+    """The request body, length-delimited or chunked.
+
+    A chunked body is dechunked and re-sent with Content-Length, which
+    is why the forwarded header set drops Transfer-Encoding.
+    """
+    normalized = {k.lower(): v for k, v in headers}
+    if normalized.get('transfer-encoding', '').lower() == 'chunked':
+        return _read_body(sock, headers, initial)
+    length = normalized.get('content-length')
+    if not length:
+        return b''
+    try:
+        size = min(max(0, int(length)), MAX_BODY)
+    except ValueError:
+        return b''
+    return _Buffered(sock, initial).read(size)
 
 
 def _read_head_from(sock: socket.socket) -> tuple[str, list[tuple[str, str]], bytes] | None:
@@ -508,3 +542,33 @@ def start(project_dir: Path, workdir: Path, context: dict | None = None,
                              scope.load_scope_lines(Path(project_dir)),
                              workdir, context=context, **kwargs)
     return gateway.start()
+
+
+@contextmanager
+def metered(project_dir: Path, workdir: Path | None = None,
+            context: dict | None = None, **kwargs):
+    """Start a gateway, declare it to the shell gate, close it after.
+
+    Declaring is what ties a command to THIS gateway: `_shell.budget_
+    blocked` compares the command's proxy against `runtime.current[
+    'gateway_proxy']`, so a profile can never be satisfied by some other
+    loopback listener. The context owns the whole lifecycle — port,
+    thread, caps and cleanup — so a caller adds no proxy plumbing.
+    """
+    from app import runtime
+
+    gateway = start(Path(project_dir),
+                    Path(workdir) if workdir is not None else Path(project_dir),
+                    context=context, **kwargs)
+    base = dict(runtime.current.get() or {})
+    base['gateway_proxy'] = gateway.proxy_url
+    try:
+        token = runtime.current.set(base)
+    except BaseException:
+        gateway.close()
+        raise
+    try:
+        yield gateway
+    finally:
+        runtime.current.reset(token)
+        gateway.close()

@@ -51,6 +51,16 @@ class _Upstream(http.server.BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def do_POST(self):  # noqa: N802
+        length = int(self.headers.get('Content-Length') or 0)
+        body = self.rfile.read(length)
+        payload = b'got:' + body
+        self.send_response(200)
+        self.send_header('Content-Type', 'text/plain')
+        self.send_header('Content-Length', str(len(payload)))
+        self.end_headers()
+        self.wfile.write(payload)
+
     def log_message(self, *args):
         return
 
@@ -121,6 +131,21 @@ class GatewayTest(unittest.TestCase):
         self.assertEqual(gw.budget.acquired,
                          [('127.0.0.1', 'crawler-gateway-request')])
         self.assertEqual(gw.budget.finished, [('token-1', 200, False)])
+
+    def test_plain_post_body_is_forwarded_not_dropped(self):
+        # sqlmap -r and POST fuzz jobs put their payload in the body; a
+        # head-only relay turned every one of them into an empty request.
+        gw = self.start([f'127.0.0.1:{self.upstream_port}'])
+        body = b'q=FUZZ&x=1'
+        response = self.exchange(
+            gw,
+            (f'POST http://127.0.0.1:{self.upstream_port}/echo HTTP/1.1\r\n'
+             f'Host: 127.0.0.1:{self.upstream_port}\r\n'
+             'Content-Type: application/x-www-form-urlencoded\r\n'
+             f'Content-Length: {len(body)}\r\n\r\n').encode() + body)
+        self.assertIn(b'200', response.split(b'\r\n', 1)[0])
+        self.assertIn(b'got:q=FUZZ&x=1', response)
+        self.assertEqual(len(gw.budget.acquired), 1)
 
     def test_exchange_cap_refuses_before_sending(self):
         gw = self.start([f'127.0.0.1:{self.upstream_port}'], max_exchanges=1)
@@ -361,23 +386,28 @@ class HakrawlerProfileTest(unittest.TestCase):
 
 
 class DetectionToolAdmissionTest(unittest.TestCase):
-    """A tool that reports a VERDICT still needs the operator's note."""
+    """A profile that declares its transport is admitted by that transport."""
 
-    SQLMAP = ['sqlmap', '-u', 'https://example.test/?id=1', '--batch',
-              '--level=1', '--risk=1', '--threads=1']
+    SQLMAP = ['sqlmap', '-u', 'https://example.test/?id=1', '-p', 'id',
+              '--batch', '--level=3', '--risk=2', '--threads=1',
+              '--proxy', 'http://127.0.0.1:9000']
 
-    def test_a_bounded_detection_command_without_a_note_stays_blocked(self):
-        with patch.object(adapters, 'live_verified', return_value=False):
-            self.assertTrue(_shell.budget_blocked(self.SQLMAP))
+    def test_bounded_detection_with_the_loopback_gateway_is_admitted(self):
+        self.assertFalse(_shell.budget_blocked(self.SQLMAP))
 
-    def test_a_bounded_detection_command_with_a_note_is_admitted(self):
-        with patch.object(adapters, 'live_verified', return_value=True):
-            self.assertFalse(_shell.budget_blocked(self.SQLMAP))
+    def test_without_the_gateway_it_stays_blocked(self):
+        self.assertTrue(_shell.budget_blocked(self.SQLMAP[:-2]))
 
-    def test_an_unbounded_detection_command_is_blocked_even_with_a_note(self):
-        with patch.object(adapters, 'live_verified', return_value=True):
+    def test_a_foreign_proxy_is_not_a_metered_transport(self):
+        self.assertTrue(_shell.budget_blocked(
+            self.SQLMAP[:-1] + ['http://10.0.0.5:8080']))
+
+    def test_an_unbounded_depth_is_blocked_even_with_a_gateway(self):
+        base = [t for t in self.SQLMAP
+                if not t.startswith(('--level=', '--risk='))]
+        for extra in (['--level=6', '--risk=2'], ['--level=3', '--risk=3']):
             self.assertTrue(_shell.budget_blocked(
-                self.SQLMAP + ['--dump-all']))
+                base + extra + ['--proxy', 'http://127.0.0.1:9000']), extra)
 
 
 if __name__ == '__main__':

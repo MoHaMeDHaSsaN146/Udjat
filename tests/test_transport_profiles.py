@@ -93,5 +93,60 @@ class TransportProfileTests(ProjectCase):
         self.assertNotIn("-http-proxy", seen["cmd"])
 
 
+class MeteredDetectionTransportTests(ProjectCase):
+    """A verdict tool with a proxy transport owes traffic, not a note."""
+
+    SQLMAP = ["sqlmap", "-u", "http://example.test/s?id=1", "-p", "id",
+              "--batch", "--level=3", "--risk=2", "--threads=1"]
+
+    def test_sqlmap_is_admitted_by_its_loopback_gateway(self):
+        self.assertTrue(_shell.budget_blocked(self.SQLMAP))
+        self.assertFalse(_shell.budget_blocked(self.SQLMAP + ["--proxy", GW]))
+        self.assertTrue(_shell.budget_blocked(
+            self.SQLMAP + ["--proxy", "http://10.1.2.3:8080"]))
+
+    def test_sqlmap_depth_is_a_range_not_one_hardcoded_shape(self):
+        base = [t for t in self.SQLMAP
+                if not t.startswith(("--level=", "--risk="))]
+        for level, risk, admitted in ((1, 1, True), (5, 2, True),
+                                      (6, 2, False), (3, 3, False)):
+            cmd = base + [f"--level={level}", f"--risk={risk}", "--proxy", GW]
+            self.assertEqual(not _shell.budget_blocked(cmd), admitted,
+                             (level, risk))
+
+    def test_ffuf_is_admitted_by_its_loopback_gateway(self):
+        cmd = ["ffuf", "-u", "http://example.test/FUZZ", "-w", "w.txt:FUZZ",
+               "-rate", "20", "-mc", "200", "-o", "out.json"]
+        self.assertTrue(_shell.budget_blocked(cmd))
+        self.assertFalse(_shell.budget_blocked(cmd + ["-x", GW]))
+        self.assertTrue(_shell.budget_blocked(
+            cmd + ["-x", "http://10.1.2.3:8080"]))
+        self.assertTrue(_shell.budget_blocked(
+            cmd + ["-x", GW, "-replay-proxy", GW]))
+
+    def test_the_shell_injects_the_declared_gateway_without_a_tool_branch(self):
+        from types import SimpleNamespace
+        from app import runtime
+
+        cmd = list(self.SQLMAP)
+        seen = {}
+
+        def fake_run(argv, **kwargs):
+            seen["argv"] = list(argv)
+            return SimpleNamespace(returncode=0, stdout="", stderr="")
+
+        token = runtime.current.set({"gateway_proxy": GW})
+        try:
+            with patch.object(_shell, "which", return_value="/usr/bin/sqlmap"), \
+                    patch.object(_shell.subprocess, "run", side_effect=fake_run):
+                result = _shell.run(cmd)
+        finally:
+            runtime.current.reset(token)
+        self.assertIsNone(result.missing_binary)
+        argv = seen["argv"]
+        self.assertIn("--proxy", argv)
+        self.assertEqual(argv[argv.index("--proxy") + 1], GW)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -19,14 +19,26 @@
 
 | الأداة/القدرة | هل كانت مستخدمة؟ | العمق قبل التدقيق | ما تم إصلاحه/إثباته | القيد |
 |---|---|---|---|---|
-| **sqlmap** | **نعم — تشغيل مباشر** | `--level=1 --risk=1 --technique=BEU` + محاولة ثانية بلا تقييد technique | L3/R2 + `--flush-session`؛ التشغيل المباشر أثبت **boolean-based blind** على `q` وSQLite في 165 طلبًا. | محوّل Udjat نفسه ما زال يرفض بـ`BUDGET BLOCKED`؛ التشغيل المباشر خرج عن المحوّل. risk=3 لم يُستخدم. |
+| **sqlmap** | **نعم — داخل Udjat** | `--level=1 --risk=1 --technique=BEU` + محاولة ثانية بلا تقييد technique | L3/R2 + `--flush-session`؛ match #155 داخل Udjat: **confirmed** boolean-based blind على `q` وSQLite، 165 طلبًا، 93s، 173 سطرًا في gateway audit، بلا `BUDGET BLOCKED`. | risk=3 لم يُستخدم؛ التحقق على match قديم (finding #745) وليس scan جديدًا كاملًا. |
 | **dalfox** | **نعم — تشغيل مباشر** | `dalfox scan <url> -p <param>` بدون wordlist وبدون deep scan | `--custom-payload wordlists/xss/xss.txt --deep-scan --workers 1`؛ اكتمل في 421.5s، وجد انعكاس `q` لكن **0 XSS**. | محوّل Udjat يقصّ عند 180s؛ التشغيل المباشر تجاوز السقف فقط. |
-| **ffuf** | **نعم — تشغيل مباشر**؛ داخل Udjat استُخدم fallback | dirs wordlist موجودة (4753 سطرًا) لكن لم تُشغّل في الدورات | `ffuf 2.1.0-dev` على 30 مسارًا، 30/30 نتيجة، بمعدل 5 req/s. داخل Udjat: job #1 انتهى بـ`python-fallback` و26 hit وليس ffuf. | بوابة الـbudget ما زالت تمنع ffuf داخل المحوّل؛ لا أدّعي أن Udjat نفسه شغّل ffuf. |
+| **ffuf** | **نعم — داخل Udjat** | dirs wordlist موجودة (4753 سطرًا) لكن لم تُشغّل في الدورات | job #3 `engine=ffuf` مع `-x` و6 hits (بـ`-ac`)؛ job #4 `engine=ffuf` بلا `-ac` و18 hit، منها `/api/Users/1` 401 و`/rest/memories` 200 و`/ftp` 200. | 4753 كلمة @20/s لا تكتمل تحت budget 2/s (683 refused)؛ 30/30 اليدوي احتسب SPA fallback وكان bypass. |
 | **nuclei** | **لا** في العشر دورات | Collector اختياري خارج default، بلا تشغيل | الكود موجود مع rate limit وDAST/headless flags. | لم يُشغّل؛ لا توجد نتائج nuclei. |
 | **gobuster/feroxbuster** | غير مدمجين | — | لا حاجة: ffuf يغطي dir brute-force. | لا يوجد ادعاء باستخدامهما. |
 | **wordlists** | **SecLists مكتشفة** | `dirs` و`lfi` و`params` موجودة، لكن XSS لم تكن موصولة بأي فحص | أُضيف اكتشاف `/usr/share/seclists`: common.txt (4749)، raft-small-words.txt (43007)، burp-parameter-names.txt (6453)، LFI-Jhaddix.txt (930)؛ ظهرت في Fuzzer بعد إعادة التحميل. | لا ننسخ SecLists إلى المشروع، والقائمة المختارة 4 ملفات لا 184؛ المسار قابل للتغيير بـ`UDJAT_SECLISTS_DIR`. |
 | **arjun/param discovery** | مدمج كـadapter مع fallback | لم يُثبت تشغيله في هذه الجولة | مسار موجود في الكود. | لا نتائج جديدة. |
 | **Burp** | مسموح يدويًا | لم يُستخدم آليًا | لا ادعاء. | — |
+
+### التحقق بعد إصلاح البوابة (2026-11-04)
+
+| القياس | قبل | بعد |
+|---|---|---|
+| sqlmap داخل Udjat | in-house probe فقط، ثم `BUDGET BLOCKED` | match #155: **confirmed** boolean-based blind على `q`، 165 طلبًا، 93s، 173 سطرًا في `projects/c1/gateway/crawler-gateway.jsonl`، بلا `BUDGET BLOCKED` |
+| ffuf داخل Udjat | job #1: `python-fallback`، 26 hit | job #3: `engine=ffuf` مع `-x http://127.0.0.1:59357`، 6 hits بعد `-ac`؛ job #4: `engine=ffuf` بلا `-ac`، 18 hit، 97s، لا fallback |
+| ffuf كامل 4753 كلمة @20/s | لم يُشغّل | job #2: `engine=ffuf`، لكن 683 `refused-budget` و2 hits؛ السقف 2/s |
+
+**الآلية المركزية:** `_shell.run` و`run_streaming` يبدآن بوابة `gateway.metered` تلقائيًا ويحقنان `loopback_flag` المعلن في بروفايل الأداة (`--proxy` لـsqlmap، `-x` لـffuf، `--proxy` لـdalfox). البروفايل يعلن `transport_only=True`، والقبول مبني على transport موثّق + بوابة مسجلة، لا على استثناء لكل أداة. البوابة تقرأ الجسم (Content-Length/chunked) وتحتسب كل طلب في الـbudget. الفرق عن dalfox: dalfox كان يمر عبر profile + live acceptance؛ sqlmap/ffuf الآن يمران عبر profile + gateway audit فقط، بلا حاجة إلى live acceptance.
+
+**قيد القياس:** التشغيل اليدوي السابق لـffuf (30/30 @5/s) كان خارج البوابة. داخل Udjat، `-ac` يفلتر صفحات SPA المتطابقة (3250B) فبقي 6 نتائج مميزة؛ وبلا `-ac` عاد 18/30 لأن الـbudget يبطئ عند 403 على ملفات `.bak` (transition 200→403) وبعض الطلبات تنتهي بمهلة ffuf (10s). هذه حدود معدل/سياسة budget، وليست رفض transport.
 
 ### إصلاحات الكود في هذه الجولة
 
@@ -45,9 +57,9 @@
 ## 3. ما تم التحقق منه فعليًا (2026-11-04)
 
 - **ثبات الـAPI:** السبب كان تغيّر DHCP lease من `192.168.8.57` إلى `.58`، وليس crash. ثُبّت `192.168.8.58/24` كـmanual عبر NetworkManager، وبقي الـAPI على `:8000`. scan 18 اكتمل: **52 finding / 40 endpoint**؛ scan 19 اكتمل: **53 finding / 40 endpoint** بعد إضافة finding #775.
-- **sqlmap:** تشغيل مباشر L3/R2 على `q=apple`؛ النتيجة `boolean-based blind - WHERE or HAVING clause`، payload `q=apple%' AND 8426=8426 AND 'vFzk%'='vFzk`، DBMS SQLite، **165 طلبًا**. سجل كامل في `/tmp/direct-sqlmap.log` على Kali.
+- **sqlmap (داخل Udjat):** match #155، L3/R2 على `q=apple`؛ **confirmed** `boolean-based blind - WHERE or HAVING clause`، 165 طلبًا، 93s؛ 173 سطرًا في `projects/c1/gateway/crawler-gateway.jsonl`؛ لا `BUDGET BLOCKED`. التشغيل المباشر السابق (`/tmp/direct-sqlmap.log`) بقي مرجعًا للمقارنة.
 - **dalfox:** تشغيل مباشر بالـwordlist و`--deep-scan --workers 1`؛ اكتمل في **421.545s**، سجّل انعكاس `q`، والنتيجة **0 XSS**. محوّل Udjat كان قد قطع عند 180s.
-- **ffuf:** تشغيل مباشر `ffuf 2.1.0-dev` على 30 مسارًا، **30/30** نتيجة؛ أمثلة: `/admin` 200، `/api/Users` 401، `/api-docs/` 200، `/ftp` 200، `/rest/memories` 200. داخل Udjat job #1 استخدم `python-fallback` و26 hit، وليس ffuf.
+- **ffuf (داخل Udjat):** job #3 `engine=ffuf` مع `-x http://127.0.0.1:59357`، 6 hits بعد `-ac` (صفوف SPA المكررة 3250B استُبعدت)؛ job #4 `engine=ffuf` بلا `-ac`، 18 hit، 97s، منها `/api/Users/1` 401 و`/rest/memories` 200 و`/ftp` 200. التشغيل اليدوي 30/30 كان bypass وخارج البوابة.
 - **authz:** `_bridge_authz` نفسها على scan 19 أنتجت **finding #775**: `admin` (privileged) = 200/24 سجلًا، `jim` (user) = 200/24 سجلًا، anon = 401. المفاتيح المشتركة: `email`, `username`, `role`, `deluxeToken`, ...؛ **لا يوجد `password`/hash**.
 - **LFI sweep:** 930 payload من `LFI-Jhaddix.txt` على `q`؛ 837 سجل نتيجة، كلها 200 بحجم 30B `{"status":"success","data":[]}`. فحوص يدوية لثلاثة payloads (بما فيها `../../../../etc/passwd`) أعادت `NO_SIGNATURE`. واجهة LFI sweep لم تُنشئ jobs في هذه الجولة.
 - **SecLists:** اكتُشفت 4 قوائم في `/usr/share/seclists`، وظهرت تحت `seclists/...` في Fuzzer بعد إعادة التحميل.
@@ -57,7 +69,7 @@
 ## 4. أسباب الفشل/القيود
 
 - **API:** الانقطاع كان DHCP lease وليس crash؛ تم تثبيت `.58/24`. لا توجد حاجة لإعادة تشغيل عشوائية.
-- **sqlmap/ffuf داخل Udjat:** `BUDGET BLOCKED: adapter has no enforceable shared per-request transport` ما زال يمنع المحوّل. التشغيل المباشر يثبت الأداة لكنه لا يثبت تكامل Udjat.
+- **معدل ffuf مقابل الـbudget:** البوابة تمرر sqlmap/ffuf فعليًا، لكن ffuf @20/s على 4753 كلمة يتجاوز budget 2/s؛ job #2 أنهى 2 hits مع 683 `refused-budget`. التشغيل @1–5/s على 30 مسارًا يعمل. كما أن 403 على ملفات `.bak` بعد 200 يفعّل backoff (`transition_200_403`)، وهو سلوك budget لا رفض transport.
 - **dalfox داخل Udjat:** سقف 180s يقطع deep scan؛ التشغيل المباشر احتاج 421.5s.
 - **LFI sweep:** الواجهة أنشأت 0 jobs؛ التنفيذ المباشر على `q` هو الدليل المتاح، ولم يثبت LFI.
 - **SecLists:** الاكتشاف محلي ومقصود (4 ملفات)؛ لا توجد نسخة داخل المشروع ولا فهرسة كاملة لكل 184 ملفًا.
@@ -187,7 +199,7 @@
 
 ## 6. الخطوات التالية (مرتبة)
 
-1. إصلاح بوابة الـbudget أو إضافة وضع direct صريح حتى يستخدم Udjat sqlmap/ffuf فعليًا بدل fallback.
+1. ضبط معدل ffuf (أو سقفه في الواجهة) بما لا يتجاوز budget المضيف؛ 4753 كلمة @20/s لا تكتمل تحت 2/s.
 2. تشخيص لماذا لم تُنشئ واجهة LFI sweep أي jobs، ثم إعادة تشغيلها عبر الواجهة.
 3. إعادة scan كامل بعد إصلاح `_urlsplit_safe` للتأكد أن finding #775 يظهر تلقائيًا في scan جديد، لا باستدعاء يدوي فقط.
 4. توسيع فهرس SecLists أو إتاحة اختيار ملفات إضافية تحت `seclists/` مع اختبارات المسارات.

@@ -139,7 +139,8 @@ class BudgetAdmissionTests(ProjectCase):
     """A-42: bounded profile AND recorded live acceptance -> pass; else blocked."""
 
     BOUNDED_SQLMAP = ['sqlmap', '-u', 'http://example.test/s?id=1', '-p', 'id',
-                      '--batch', '--level=1', '--risk=1', '--threads=1']
+                      '--batch', '--level=1', '--risk=1', '--threads=1',
+                      '--proxy', 'http://127.0.0.1:9000']
 
     def setUp(self):
         super().setUp()
@@ -148,22 +149,23 @@ class BudgetAdmissionTests(ProjectCase):
         self.snap.start()
         self.addCleanup(self.snap.stop)
 
-    def test_bounded_command_stays_blocked_without_acceptance(self):
-        self.assertTrue(_shell.budget_blocked(self.BOUNDED_SQLMAP))
-
-    def test_bounded_command_passes_after_recorded_acceptance(self):
-        adapters.record_live_acceptance(
-            ['sqlmap'], 'DVWA low (local) 2026-10-17: bounded BEU pass verified')
-        self.assertTrue(adapters.live_verified('sqlmap'))
+    def test_bounded_sqlmap_is_admitted_by_its_metered_transport(self):
+        # sqlmap carries the transport in a flag, so the gateway is the
+        # proof: no live-acceptance note is involved in this shape.
         self.assertFalse(_shell.budget_blocked(self.BOUNDED_SQLMAP))
+
+    def test_without_the_gateway_the_bounded_shape_stays_blocked(self):
+        self.assertTrue(_shell.budget_blocked(self.BOUNDED_SQLMAP[:-2]))
 
     def test_acceptance_alone_never_admits_unbounded_commands(self):
         adapters.record_live_acceptance(['sqlmap'], 'DVWA low (local) 2026-10-17')
+        base = list(self.BOUNDED_SQLMAP)
         for cmd in (['sqlmap', '-u', 'http://example.test/', '--dump'],
                     ['sqlmap', '-u', 'http://example.test/', '--batch',
                      '--level=1', '--risk=1'],  # no --threads=1
-                    ['sqlmap', '-u', 'http://example.test/', '--batch',
-                     '--level=5', '--risk=3', '--threads=10']):
+                    base + ['--level=6'],
+                    base + ['--risk=3'],
+                    base + ['--dump-all']):
             self.assertTrue(_shell.budget_blocked(cmd), cmd)
 
     def test_other_bounded_profiles(self):

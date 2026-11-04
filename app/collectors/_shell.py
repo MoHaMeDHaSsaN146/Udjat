@@ -39,13 +39,17 @@ class ShellResult:
             mark_outcome("partial", f"tool exited {self.returncode}: {self.stderr[:200]}")
 
 
-# A-42 (operator-approved). Admission test for the composed budget-gate
-# exemption: a target-facing detection command passes ONLY when BOTH hold —
-#   1. it matches its tool's bounded profile (below), and
-#   2. the operator recorded a live acceptance for that tool
-#      (adapters.record_live_acceptance — evidence note required).
+# A-42 (operator-approved). Admission is stated per CLASS because a command
+# can prove two different things:
+#   1. a VERDICT tool matches its bounded profile AND carries the operator's
+#      live acceptance (adapters.record_live_acceptance — evidence note
+#      required), or
+#   2. a tool whose profile declares `transport_only` matches that profile
+#      and its transport points at the gateway THIS run started. No note is
+#      involved: the transport is the proof, and without a live gateway the
+#      profile does not match at all (fail-closed).
 # The profiles pin the code-enforced bounded shape of the INPVAL checks:
-# one URL, level/risk 1, single thread, plus the callers' hard timeouts
+# one URL, bounded level/risk, single thread, plus the callers' hard timeouts
 # (SQLMAP_TIMEOUT / DALFOX_TIMEOUT / COMMIX_TIMEOUT / SMUGGLER_TIMEOUT in
 # app.checks — those live in code, not in argv). Anything else stays blocked.
 BOUNDED_PROFILES: dict[str, dict] = {
@@ -54,12 +58,36 @@ BOUNDED_PROFILES: dict[str, dict] = {
     # rejected the exact shape the check builds: every run answered BUDGET
     # BLOCKED and silently fell back to the in-house probe (measured
     # 2026-11-03). The two forms are alternatives, not both required.
-    'sqlmap': {'required': ('--batch', '--level=1', '--risk=1', '--threads=1'),
+    # The old profile pinned --level=1/--risk=1 while the check itself builds
+    # level 3/risk 2 (an explicit operator choice), so every real command
+    # failed its own profile and answered BUDGET BLOCKED (measured
+    # 2026-11-04). Depth is a RANGE now: 1-5/1-2 are exactly the values the
+    # check accepts, and risk 3 (write-shaped tests) stays impossible.
+    #
+    # sqlmap has no proxy env convention, only `--proxy`, so the profile
+    # declares the flag and the shell spine attaches this run's gateway. A
+    # future proxy-flag tool needs the same declaration and no branch.
+    'sqlmap': {'required': ('-p', '--batch', '--threads=1'),
                'required_any': (('-u', '-r'),),
+               'range_flags': {'--level': (1, 5), '--risk': (1, 2)},
+               'loopback_flag': '--proxy',
+               'transport_only': True,
+               'gateway_max_exchanges': 1500,
                'forbidden': ('--dump', '--dump-all', '--file-read', '--file-write',
-                             '--os-shell', '--os-pwn', '--os-cmd', '--sql-shell')},
+                             '--file-dest', '--os-shell', '--os-pwn', '--os-cmd',
+                             '--sql-shell', '--sql-query', '--sql-file', '--eval')},
     'dalfox': {'required': ('-p',), 'subcommands': ('scan', 'url'),
                'forbidden': ()},
+    # ffuf is a fuzzer engine, not a verdict: every request it makes must
+    # ride the metered gateway (`-x`). `-request` could smuggle a second raw
+    # target and `-replay-proxy` would send matches to a host the scope
+    # check never saw, so both stay forbidden.
+    'ffuf': {'required': ('-u', '-w', '-rate', '-mc', '-o'),
+             'loopback_flag': '-x',
+             'transport_only': True,
+             'gateway_max_exchanges': 20000,
+             'gateway_max_seconds': 3700,
+             'forbidden': ('-request', '-replay-proxy')},
     'commix': {'required': ('--batch', '--level=1', '--technique=rt'),
                'forbidden': ('--os-cmd', '--os-shell', '--upload', '--file-write')},
     'smuggler': {'required': ('-u',), 'forbidden': ()},
@@ -98,6 +126,22 @@ BOUNDED_PROFILES: dict[str, dict] = {
 _LOOPBACK_PROXY = re.compile(r'^http://(?:127\.0\.0\.1|localhost|\[::1\]):\d{1,5}$')
 
 
+def _flag_values(cmd, flag: str) -> list[str]:
+    """Every value of `flag`, for both `--flag=value` and `--flag value`.
+
+    Duplicates are returned, never collapsed: two different `--level` values
+    are ambiguous, and reading only the first let `--level=1 ... --level=6`
+    pass a range that the command obviously exceeds.
+    """
+    values: list[str] = []
+    for index, token in enumerate(cmd):
+        if token == flag and index + 1 < len(cmd):
+            values.append(cmd[index + 1])
+        elif token.startswith(flag + '='):
+            values.append(token.split('=', 1)[1])
+    return values
+
+
 def _bounded_profile(cmd, env=None) -> bool:
     """True when cmd is the pinned bounded detection shape for its binary.
 
@@ -118,6 +162,19 @@ def _bounded_profile(cmd, env=None) -> bool:
     # a group passes when at least one of its flags is present.
     for group in profile.get('required_any', ()):
         if not tokens & set(group):
+            return False
+    # Depth is bounded by a RANGE, not one hardcoded value: sqlmap's check
+    # legitimately asks for level 3/risk 2, and a profile that only accepts
+    # level 1/risk 1 blocks the command it was written for.
+    for flag, bounds in (profile.get('range_flags') or {}).items():
+        values = _flag_values(cmd, flag)
+        if len(values) != 1:
+            return False
+        try:
+            value = int(values[0])
+        except (TypeError, ValueError):
+            return False
+        if not int(bounds[0]) <= value <= int(bounds[1]):
             return False
     flag = profile.get('loopback_flag')
     if flag:
@@ -141,44 +198,38 @@ def _bounded_profile(cmd, env=None) -> bool:
     return True
 
 
-def _declared_gateway() -> str:
-    """The gateway this run actually started, if the caller declared one.
+def _run_ctx():
+    """The bound run context, or None, without importing app.runtime.
 
-    The loopback regex proves "a proxy on this machine", not "OUR gateway": a
-    command pointed at some other loopback listener would satisfy the profile
-    while bypassing the scope check and the shared budget. When the crawl knows
-    the URL it started, the gate compares against it exactly. Outside a run
-    there is nothing to compare against, and the profile check is the whole
-    proof — which is why the caller that starts the gateway is also the one
-    that declares it.
+    Deliberately a module lookup: this gate is called from tests that patch
+    the subprocess module, and importing runtime there runs
+    platform.win32_ver() against the mock and raises. In a real scan runtime
+    is already loaded, because the scan is what established the context.
     """
+    import sys
+    runtime = sys.modules.get('app.runtime')
+    if runtime is None:
+        return None
     try:
-        import sys
-        # Deliberately does NOT import app.runtime on demand: this gate is
-        # called from tests that patch the subprocess module, and importing
-        # runtime there runs platform.win32_ver() against the mock and raises.
-        # In a real scan runtime is always already loaded, because the scan is
-        # what establishes the context; when it is not, there is no declared
-        # gateway to compare against and the profile check is the whole proof.
-        runtime = sys.modules.get('app.runtime')
-        if runtime is None:
-            return ''
-        ctx = runtime.current.get() or {}
-        return str(ctx.get('gateway_proxy') or '').strip()
+        return runtime.current.get()
     except (AttributeError, ValueError):
-        return ''
+        return None
+
+
+def _declared_gateway() -> str:
+    """The gateway this run actually started, if it declared one.
+
+    A loopback regex proves "a proxy on this machine", not "OUR gateway":
+    a command aimed at another local listener would satisfy the profile
+    while bypassing the scope check and shared budget. The exact match ties
+    the command to the budget of the run it belongs to.
+    """
+    return str((_run_ctx() or {}).get('gateway_proxy') or '').strip()
 
 
 def _in_run() -> bool:
     """True when a scan context is bound (so a budget exists to protect)."""
-    import sys
-    runtime = sys.modules.get('app.runtime')
-    if runtime is None:
-        return False
-    try:
-        return runtime.current.get() is not None
-    except (AttributeError, ValueError):
-        return False
+    return _run_ctx() is not None
 
 
 def _points_at_gateway(cmd, env, profile, expected: str) -> bool:
@@ -194,6 +245,58 @@ def _points_at_gateway(cmd, env, profile, expected: str) -> bool:
     values = {str((env or {}).get(k) or '').strip() for k in env_keys}
     values.discard('')
     return bool(values) and all(value == expected for value in values)
+
+
+class TransportUnavailable(RuntimeError):
+    """A profile needs the metered gateway and this run cannot provide one."""
+
+
+def _start_metering(cmd, env):
+    """Attach the run's metered gateway to a transport-profile command.
+
+    This is the ONLY place a transport is attached. A tool joins by
+    declaring `loopback_flag` or `proxy_env` in BOUNDED_PROFILES; the spine
+    then starts the run's gateway (or reuses the one already declared) and
+    injects its URL. There is no per-tool branch, so a future adapter with
+    the same transport needs no change here.
+
+    Outside a run nothing is injected: the profile then fails closed, which
+    is the honest answer because there is no project scope to meter.
+    """
+    if not cmd or adapters.is_introspection(cmd):
+        return list(cmd), env, None
+    profile = BOUNDED_PROFILES.get(Path(cmd[0]).stem.lower()) or {}
+    flag = profile.get('loopback_flag')
+    env_keys = profile.get('proxy_env')
+    if not flag and not env_keys:
+        return list(cmd), env, None
+    expected = _declared_gateway()
+    meter = None
+    if not expected:
+        ctx = _run_ctx() or {}
+        project_dir = getattr(ctx.get('project'), 'project_dir', None)
+        if project_dir is None:
+            return list(cmd), env, None
+        from app.collectors import gateway as gateway_module
+        try:
+            meter = gateway_module.metered(
+                project_dir, Path(project_dir) / 'gateway',
+                context={'tool': Path(cmd[0]).stem.lower(),
+                         'scan_id': ctx.get('scan_id')},
+                max_exchanges=int(profile.get('gateway_max_exchanges', 400)),
+                max_seconds=float(profile.get('gateway_max_seconds', 900)))
+            expected = meter.__enter__().proxy_url
+        except OSError as exc:
+            raise TransportUnavailable(
+                f'metered gateway unavailable for {Path(cmd[0]).stem}: {exc}') from exc
+    cmd = list(cmd)
+    if flag and flag not in cmd:
+        cmd += [flag, expected]
+    if env_keys:
+        env = dict(env or {})
+        for key in env_keys:
+            env[key] = expected
+    return cmd, env, meter
 
 
 def budget_blocked(cmd, env=None):
@@ -305,41 +408,50 @@ def run(
     disabled = adapters.blocked_by_contract(cmd)
     if disabled:
         return ShellResult(126, '', f'ADAPTER CONTRACT: {disabled} disabled — its help probe failed identity/required-flag checks; coverage degraded')
-    if budget_blocked(cmd, env):
-        return ShellResult(126, '', 'BUDGET BLOCKED: adapter has no enforceable shared per-request transport; coverage incomplete' + _blocked_note(cmd))
-    if which(cmd[0]) is None:
-        return ShellResult(
-            returncode=127,
-            stdout="",
-            stderr=f"binary not found: {cmd[0]} — install it, collector will skip",
-            missing_binary=cmd[0],
-        )
     try:
-        import os as _os
+        cmd, env, meter = _start_metering(cmd, env)
+    except TransportUnavailable as exc:
+        return ShellResult(126, '', f'BUDGET BLOCKED: {exc}; coverage incomplete'
+                           + _blocked_note(cmd))
+    try:
+        if budget_blocked(cmd, env):
+            return ShellResult(126, '', 'BUDGET BLOCKED: adapter has no enforceable shared per-request transport; coverage incomplete' + _blocked_note(cmd))
+        if which(cmd[0]) is None:
+            return ShellResult(
+                returncode=127,
+                stdout="",
+                stderr=f"binary not found: {cmd[0]} — install it, collector will skip",
+                missing_binary=cmd[0],
+            )
+        try:
+            import os as _os
 
-        child_env = dict(_os.environ)
-        if env:
-            child_env.update(env)
-        proc = subprocess.run(
-            cmd,
-            capture_output=True,
-            text=True,
-            timeout=timeout,
-            cwd=str(cwd) if cwd else None,
-            env=child_env,
-            input=input_text,
-            encoding="utf-8", errors="replace",
-        )
-        return ShellResult(
-            returncode=proc.returncode,
-            stdout=proc.stdout or "",
-            stderr=proc.stderr or "",
-            introspection=adapters.is_introspection(cmd),
-        )
-    except subprocess.TimeoutExpired as exc:
-        out = exc.stdout.decode() if isinstance(exc.stdout, bytes) else (exc.stdout or "")
-        err = exc.stderr.decode() if isinstance(exc.stderr, bytes) else (exc.stderr or "")
-        return ShellResult(returncode=124, stdout=out, stderr=err, timed_out=True)
+            child_env = dict(_os.environ)
+            if env:
+                child_env.update(env)
+            proc = subprocess.run(
+                cmd,
+                capture_output=True,
+                text=True,
+                timeout=timeout,
+                cwd=str(cwd) if cwd else None,
+                env=child_env,
+                input=input_text,
+                encoding="utf-8", errors="replace",
+            )
+            return ShellResult(
+                returncode=proc.returncode,
+                stdout=proc.stdout or "",
+                stderr=proc.stderr or "",
+                introspection=adapters.is_introspection(cmd),
+            )
+        except subprocess.TimeoutExpired as exc:
+            out = exc.stdout.decode() if isinstance(exc.stdout, bytes) else (exc.stdout or "")
+            err = exc.stderr.decode() if isinstance(exc.stderr, bytes) else (exc.stderr or "")
+            return ShellResult(returncode=124, stdout=out, stderr=err, timed_out=True)
+    finally:
+        if meter is not None:
+            meter.__exit__(None, None, None)
 
 
 def run_streaming(
@@ -347,6 +459,7 @@ def run_streaming(
     on_line: Callable[[str], None] | None = None,
     timeout: int = 180,
     cwd: Path | None = None,
+    env: dict[str, str] | None = None,
 ) -> ShellResult:
     """Same contract as run(), but calls on_line(line) as each stdout line
     arrives — lets live collectors (subfinder, hakrawler, ffuf -v, ...) push
@@ -360,61 +473,75 @@ def run_streaming(
     disabled = adapters.blocked_by_contract(cmd)
     if disabled:
         return ShellResult(126, '', f'ADAPTER CONTRACT: {disabled} disabled — its help probe failed identity/required-flag checks; coverage degraded')
-    if budget_blocked(cmd):
-        return ShellResult(126, '', 'BUDGET BLOCKED: adapter has no enforceable shared per-request transport; coverage incomplete' + _blocked_note(cmd))
-    if which(cmd[0]) is None:
-        return ShellResult(
-            returncode=127, stdout="", stderr=f"binary not found: {cmd[0]} — install it, collector will skip",
-            missing_binary=cmd[0],
-        )
     try:
-        proc = subprocess.Popen(
-            cmd, cwd=str(cwd) if cwd else None,
-            stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-            text=True, bufsize=1, encoding="utf-8", errors="replace",
-        )
-    except OSError as exc:
-        return ShellResult(returncode=127, stdout="", stderr=str(exc), missing_binary=cmd[0])
-
-    out_lines: list[str] = []
-    err_lines: list[str] = []
-
-    def _pump_stdout() -> None:
-        assert proc.stdout is not None
-        for line in proc.stdout:
-            out_lines.append(line)
-            if on_line is not None:
-                stripped = line.rstrip("\n")
-                if stripped:
-                    try:
-                        on_line(stripped)
-                    except (OSError, ValueError, RuntimeError):
-                        pass
-
-    def _pump_stderr() -> None:
-        assert proc.stderr is not None
-        for line in proc.stderr:
-            err_lines.append(line)
-
-    t_out = threading.Thread(target=_pump_stdout, daemon=True)
-    t_err = threading.Thread(target=_pump_stderr, daemon=True)
-    t_out.start()
-    t_err.start()
-    start = time.monotonic()
-    timed_out = False
+        cmd, env, meter = _start_metering(cmd, env)
+    except TransportUnavailable as exc:
+        return ShellResult(126, '', f'BUDGET BLOCKED: {exc}; coverage incomplete'
+                           + _blocked_note(cmd))
     try:
-        proc.wait(timeout=timeout)
-    except subprocess.TimeoutExpired:
-        timed_out = True
-        proc.kill()
+        if budget_blocked(cmd, env):
+            return ShellResult(126, '', 'BUDGET BLOCKED: adapter has no enforceable shared per-request transport; coverage incomplete' + _blocked_note(cmd))
+        if which(cmd[0]) is None:
+            return ShellResult(
+                returncode=127, stdout="", stderr=f"binary not found: {cmd[0]} — install it, collector will skip",
+                missing_binary=cmd[0],
+            )
         try:
-            proc.wait(timeout=5)
+            import os as _os
+
+            child_env = dict(_os.environ)
+            if env:
+                child_env.update(env)
+            proc = subprocess.Popen(
+                cmd, cwd=str(cwd) if cwd else None, env=child_env,
+                stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                text=True, bufsize=1, encoding="utf-8", errors="replace",
+            )
+        except OSError as exc:
+            return ShellResult(returncode=127, stdout="", stderr=str(exc), missing_binary=cmd[0])
+
+        out_lines: list[str] = []
+        err_lines: list[str] = []
+
+        def _pump_stdout() -> None:
+            assert proc.stdout is not None
+            for line in proc.stdout:
+                out_lines.append(line)
+                if on_line is not None:
+                    stripped = line.rstrip("\n")
+                    if stripped:
+                        try:
+                            on_line(stripped)
+                        except (OSError, ValueError, RuntimeError):
+                            pass
+
+        def _pump_stderr() -> None:
+            assert proc.stderr is not None
+            for line in proc.stderr:
+                err_lines.append(line)
+
+        t_out = threading.Thread(target=_pump_stdout, daemon=True)
+        t_err = threading.Thread(target=_pump_stderr, daemon=True)
+        t_out.start()
+        t_err.start()
+        start = time.monotonic()
+        timed_out = False
+        try:
+            proc.wait(timeout=timeout)
         except subprocess.TimeoutExpired:
-            pass  # already killed; returncode stays None -> reported as -1
-    t_out.join(timeout=max(0, timeout - (time.monotonic() - start)) + 2)
-    t_err.join(timeout=2)
-    return ShellResult(
-        returncode=proc.returncode if proc.returncode is not None else -1,
-        stdout="".join(out_lines), stderr="".join(err_lines), timed_out=timed_out,
-        introspection=adapters.is_introspection(cmd),
-    )
+            timed_out = True
+            proc.kill()
+            try:
+                proc.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                pass  # already killed; returncode stays None -> reported as -1
+        t_out.join(timeout=max(0, timeout - (time.monotonic() - start)) + 2)
+        t_err.join(timeout=2)
+        return ShellResult(
+            returncode=proc.returncode if proc.returncode is not None else -1,
+            stdout="".join(out_lines), stderr="".join(err_lines), timed_out=timed_out,
+            introspection=adapters.is_introspection(cmd),
+        )
+    finally:
+        if meter is not None:
+            meter.__exit__(None, None, None)
