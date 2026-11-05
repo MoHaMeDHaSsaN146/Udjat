@@ -23,6 +23,7 @@ import concurrent.futures
 import json
 import logging
 import shutil
+import sqlite3
 import threading
 import time
 import urllib.error
@@ -577,6 +578,12 @@ def start_job(project, target_url: str, mode: str,
     if mode == "cluster" and not ffuf_available():
         raise ValueError("cluster-bomb mode needs ffuf (not on PATH); "
                          "use single-position or install ffuf")
+    from app import target_budget
+    try:
+        target_budget.apply(project)
+    except (OSError, ValueError, sqlite3.Error) as exc:
+        log.warning("target budget apply skipped for fuzz job: %s", exc)
+    rate = target_budget.cap_rate(project, rate)
     rate = max(MIN_RATE, int(rate or DEFAULT_RATE))
     if rate > 200:
         log.info("fuzz rate %d/s is aggressive — operator's choice", rate)
@@ -848,8 +855,40 @@ AUTO_MAX_HOSTS = 10
 FULL_PRESET_LISTS = ["dirs/dirs.txt"]
 
 
+def _candidate_origins(project, host: str) -> list[str]:
+    """Concrete origins for one host, preserving an explicit port.
+
+    A bare ``http://host`` probe silently misses every service that is not on
+    :80/:443. The project's declared origin and its scope lines already carry
+    the real port, so use them first and fall back to the old scheme guess only
+    when the project has no concrete origin for this host.
+    """
+    from app import origins, scope
+
+    candidates: list[str] = []
+
+    def add(value: str) -> None:
+        value = (value or "").rstrip("/")
+        if value and value not in candidates:
+            candidates.append(value)
+
+    add(origins.origin_for(project, host) or "")
+    try:
+        for line in scope.load_scope_lines(project.project_dir):
+            if not line.lower().startswith(("http://", "https://")):
+                continue
+            parts = urllib.parse.urlsplit(line)
+            if (parts.hostname or "").lower() == host.lower():
+                add(f"{parts.scheme}://{parts.netloc}")
+    except (OSError, ValueError):
+        pass
+    if not candidates:
+        candidates = [f"https://{host}", f"http://{host}"]
+    return candidates
+
+
 def _auto_bases(project) -> list[str]:
-    """Reachable base URLs for AUTO jobs: alive hosts first, https preferred."""
+    """Reachable base URLs for AUTO jobs: alive hosts first, real ports kept."""
     from app import db
 
     try:
@@ -864,13 +903,14 @@ def _auto_bases(project) -> list[str]:
             hosts = []
     bases: list[str] = []
     for host in hosts[:AUTO_MAX_HOSTS]:
-        for scheme in ("https", "http"):
+        for base in _candidate_origins(project, host):
             try:
                 req = urllib.request.Request(
-                    f"{scheme}://{host}/",
+                    base + "/",
                     headers={"User-Agent": "Mozilla/5.0 (Udjat fuzzer)"})
                 with target_urlopen(req, timeout=10):
-                    bases.append(f"{scheme}://{host}")
+                    if base not in bases:
+                        bases.append(base)
                     break
             except (OSError, ValueError, TimeoutError):
                 continue

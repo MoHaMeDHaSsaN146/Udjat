@@ -2807,8 +2807,8 @@ def _run_scan(
                     "scope_lines": list(ctx["scope"] if ctx else scope.load_scope_lines(project.project_dir)),
                     "nuclei_dast": db.get_meta(project.db_path, "nuclei_dast") or "0",
                     "nuclei_headless": db.get_meta(project.db_path, "nuclei_headless") or "0"}
-        from app.budget import DEFAULTS
-        settings["request_budget"] = dict(DEFAULTS)
+        from app import target_budget
+        settings["request_budget"] = target_budget.get(project)
         db.set_meta(project.db_path, f"scan_config:{scan_id}", json.dumps(settings))
         from app.evidence import capture_environment
         capture_environment(rundir, settings)
@@ -2967,6 +2967,19 @@ def _run_scan(
         except (ImportError, OSError, ValueError) as exc:
             log.warning("playbook engine skipped for scan %d: %s", scan_id, exc)
         _emit(on_progress, "playbook_engine", "finished")
+        # Opt-in automatic checks: only playbooks the project allowlists run
+        # here, through the same scope/budget/audit runner as Approve. This is
+        # after suggestions so it sees every match, and before finish_scan so
+        # a confirmed result belongs to this scan.
+        _emit(on_progress, "auto_checks", "started")
+        auto_results: list[dict] = []
+        try:
+            from app import auto_checks
+            auto_results = auto_checks.run(project, scan_id)
+            log.info("auto checks: %d execution(s) for scan %d", len(auto_results), scan_id)
+        except (ImportError, OSError, ValueError, sqlite3.Error) as exc:
+            log.warning("auto checks skipped for scan %d: %s", scan_id, exc)
+        _emit(on_progress, "auto_checks", "finished", {"executed": len(auto_results)})
         # Cross-project watchlist: copy this scan's tech fingerprints into the
         # global index. Best-effort — its failure never fails the scan.
         _emit(on_progress, "watchlist", "started")
@@ -3115,6 +3128,11 @@ def _run_scan_impl(project, collector_names=None, workdir=None, on_progress=None
                 sessions.get_session(project, session)
             except sessions.SessionError as exc:
                 raise ValueError(f"session {session!r} is unavailable: {exc}") from exc
+        try:
+            from app import target_budget
+            target_budget.apply(project)
+        except (OSError, ValueError, sqlite3.Error) as exc:
+            log.warning("target budget apply skipped for %s: %s", project.name, exc)
         with run_context(project, scan_id, scope_lines, session=session):
             return _run_scan(project, collector_names, workdir, on_progress,
                              scan_id, max_workers, include_subdomains)

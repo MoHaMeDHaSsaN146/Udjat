@@ -11,8 +11,9 @@
     <label>Requests/s <input name="rate" type="number" min="0.1" max="1000" step="0.1" value="2" required></label>
     <label>Burst <input name="burst" type="number" min="1" max="1000" value="2" required></label>
     <label>In flight <input name="inflight" type="number" min="1" max="50" value="2" required></label>
+    <p><label><input type="checkbox" name="reset"> Reset adaptive cooldown now <span class="muted">(refused while requests are in flight)</span></label></p>
     <button type="submit">Save host limits</button>
-    <p class="muted">Limits apply globally to this host; changing them preserves any server cooldown.</p>
+    <p class="muted">Limits apply globally to this host; changing them preserves any server cooldown unless you explicitly reset it. Per-project limits live on the New scan form.</p>
   </form>
   <table><thead><tr><th>Host</th><th>State</th><th>Requests/s</th><th>In flight</th><th>Retry at (Unix UTC)</th></tr></thead>
   <tbody>{% for b in budgets|default([]) %}<tr><td>{{ b.host }}</td><td>{{ b.status }}</td>

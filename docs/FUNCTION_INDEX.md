@@ -147,6 +147,15 @@
 | `plan(project, inputs)` | 65 | Validate the complete matrix before any network activity. |
 | `execute(finding, inputs, project)` | 163 | راجع التنفيذ والـcallers في الملف. |
 
+## app/auto_checks.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `configured(project)` | 30 | The project's allowlisted playbook IDs, in stable order. |
+| `save(project, value)` | 53 | Validate against the loaded library and persist the allowlist. |
+| `inputs_for(playbook_id: str, match: dict)` | 76 | Build check inputs from a match, or return (None, why-not). |
+| `run(project, scan_id: int, approved_by: str=DEFAULT_APPROVER)` | 108 | Execute allowlisted suggested matches for one scan; never raises. |
+
 ## app/body_formats_broad.py
 
 | الدالة / method | السطر | الوصف |
@@ -374,9 +383,10 @@
 | `Budget.cancel_reservations(self, tokens)` | 451 | Release unsent slots, without refunding tokens or inventing responses. |
 | `Budget.finish(self, token, status=None, headers=None, body=b'', error=False)` | 461 | راجع التنفيذ والـcallers في الملف. |
 | `Budget.configure(self, host, rate=2, burst=2, inflight=2)` | 522 | راجع التنفيذ والـcallers في الملف. |
-| `Budget.snapshot(self)` | 544 | راجع التنفيذ والـcallers في الملف. |
-| `detect_signal(status, body=b'', previous_status=None)` | 559 | راجع التنفيذ والـcallers في الملف. |
-| `main(argv=None)` | 574 | Inspect or repair the request-budget store. |
+| `Budget.reset_adaptive(self, host, rate=2, burst=2, inflight=2)` | 544 | Explicitly clear a stale adaptive cooldown for one target. |
+| `Budget.snapshot(self)` | 578 | راجع التنفيذ والـcallers في الملف. |
+| `detect_signal(status, body=b'', previous_status=None)` | 593 | راجع التنفيذ والـcallers في الملف. |
+| `main(argv=None)` | 608 | Inspect or repair the request-budget store. |
 
 ## app/budget_http.py
 
@@ -3252,36 +3262,38 @@
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `_valid_proxy(proxy: str)` | 76 | راجع التنفيذ والـcallers في الملف. |
-| `parse_headers(text: str)` | 85 | Parse "Name: value" lines. Raises ValueError on malformed lines. |
-| `_filter_ints(text: str)` | 105 | راجع التنفيذ والـcallers في الملف. |
-| `_form_options(method: str, post_data: str, headers_text: str, proxy: str, filter_sizes: str, filter_words: str, calibrate_flag)` | 117 | Validate dashboard form fields into start_job()/preset options. |
-| `_job_options(job: dict)` | 138 | Validated options for one job row; legacy rows get defaults. |
-| `ffuf_available()` | 165 | True when the binary exists; admission is judged per command. |
-| `_now()` | 177 | راجع التنفيذ والـcallers في الملف. |
-| `target_host(target_url: str)` | 181 | راجع التنفيذ والـcallers في الملف. |
-| `RateLimiter.__init__(self, rate: float)` | 194 | راجع التنفيذ والـcallers في الملف. |
-| `RateLimiter.wait(self)` | 199 | راجع التنفيذ والـcallers في الملف. |
-| `_probe_one(url: str, timeout: int=15, method: str='GET', data: bytes | None=None, headers: dict | None=None, proxy: str='')` | 208 | One request. Returns (status, body_len, word_count); (-1, 0, 0) on failure. |
-| `_python_fuzz(target: str, keyword: str, words: list[str], rate: float, job_dir: Path, on_event: ProgressFn | None, options: dict | None=None)` | 229 | Single-position fallback prober (ffuf missing). Returns hit dicts. |
-| `_python_fuzz.probe(word: str)` | 249 | راجع التنفيذ والـcallers في الملف. |
-| `_python_fuzz.one(word: str)` | 269 | راجع التنفيذ والـcallers في الملف. |
-| `_audit_cmd(job_dir: Path, cmd: list[str])` | 300 | Audit the ffuf command with secret-bearing values masked. |
-| `_flag_rejected(text: str)` | 331 | True when a tool rejected an unknown flag — Go binaries say either |
-| `_ffuf_cmd(target: str, pairs: list[tuple[Path, str]], rate: float, job_dir: Path, recursion_depth: int, options: dict, full: bool=True, legacy: bool=False)` | 339 | Build the ffuf command. full=False drops the version-sensitive |
-| `_ffuf_fuzz(target: str, pairs: list[tuple[Path, str]], rate: float, job_dir: Path, on_event: ProgressFn | None, recursion_depth: int=DEFAULT_RECURSION_DEPTH, options: dict | None=None)` | 373 | ffuf run. pairs = [(merged_wordlist, KEYWORD)]. Returns hit dicts. |
-| `_lfi_filter(hits: list[dict], job_dir: Path, rate: int=DEFAULT_RATE, headers: dict | None=None)` | 458 | Keep only hits whose response body carries a traversal signature. |
-| `_job_dir(project, job_id: int)` | 510 | راجع التنفيذ والـcallers في الملف. |
-| `_audit(job_dir: Path, line: str)` | 516 | راجع التنفيذ والـcallers في الملف. |
-| `start_job(project, target_url: str, mode: str, lists_1: list[str], lists_2: list[str] | None, rate: int, approved_by: str, recursion_depth: int=DEFAULT_RECURSION_DEPTH, content_check: str | None=None, method: str='GET', post_data: str='', headers: dict | None=None, proxy: str='', calibrate: bool=True, filter_sizes: list[int] | None=None, filter_words: list[int] | None=None)` | 521 | Reserve + prepare a job (fast). Raises on scope refusal / bad input. |
-| `_run_job(project, job_id: int, on_event: ProgressFn | None=None)` | 621 | Execute a prepared job to completion. Never raises (records failed). |
-| `_hit_payload_class(payload: str, classes: set[str])` | 721 | A-18: which vuln class a fuzz payload belongs to (bounded shapes; |
-| `_record_hits(project, job: dict, hits: list[dict], engine: str)` | 740 | Persist hits as findings + run the playbook engine over them. |
-| `_auto_bases(project)` | 851 | Reachable base URLs for AUTO jobs: alive hosts first, https preferred. |
-| `run_auto_fuzz(project, approved_by: str, mode: str='full', preset_ids: list[int] | None=None, rate: int=DEFAULT_RATE, on_event: ProgressFn | None=None)` | 880 | Fuzz phase that runs itself after recon. Never raises. |
-| `run_lfi_sweep(project, approved_by: str, rate: int=DEFAULT_RATE, on_event: ProgressFn | None=None)` | 970 | Built-in "LFI sweep" Saved Mode: one single-position job per |
-| `run_lfi_sweep.base_for(host: str)` | 992 | راجع التنفيذ والـcallers في الملف. |
-| `run_job(project, job_id: int, on_event=None)` | 1041 | Use parent scan identity or a dedicated scan for standalone fuzzing. |
+| `_valid_proxy(proxy: str)` | 77 | راجع التنفيذ والـcallers في الملف. |
+| `parse_headers(text: str)` | 86 | Parse "Name: value" lines. Raises ValueError on malformed lines. |
+| `_filter_ints(text: str)` | 106 | راجع التنفيذ والـcallers في الملف. |
+| `_form_options(method: str, post_data: str, headers_text: str, proxy: str, filter_sizes: str, filter_words: str, calibrate_flag)` | 118 | Validate dashboard form fields into start_job()/preset options. |
+| `_job_options(job: dict)` | 139 | Validated options for one job row; legacy rows get defaults. |
+| `ffuf_available()` | 166 | True when the binary exists; admission is judged per command. |
+| `_now()` | 178 | راجع التنفيذ والـcallers في الملف. |
+| `target_host(target_url: str)` | 182 | راجع التنفيذ والـcallers في الملف. |
+| `RateLimiter.__init__(self, rate: float)` | 195 | راجع التنفيذ والـcallers في الملف. |
+| `RateLimiter.wait(self)` | 200 | راجع التنفيذ والـcallers في الملف. |
+| `_probe_one(url: str, timeout: int=15, method: str='GET', data: bytes | None=None, headers: dict | None=None, proxy: str='')` | 209 | One request. Returns (status, body_len, word_count); (-1, 0, 0) on failure. |
+| `_python_fuzz(target: str, keyword: str, words: list[str], rate: float, job_dir: Path, on_event: ProgressFn | None, options: dict | None=None)` | 230 | Single-position fallback prober (ffuf missing). Returns hit dicts. |
+| `_python_fuzz.probe(word: str)` | 250 | راجع التنفيذ والـcallers في الملف. |
+| `_python_fuzz.one(word: str)` | 270 | راجع التنفيذ والـcallers في الملف. |
+| `_audit_cmd(job_dir: Path, cmd: list[str])` | 301 | Audit the ffuf command with secret-bearing values masked. |
+| `_flag_rejected(text: str)` | 332 | True when a tool rejected an unknown flag — Go binaries say either |
+| `_ffuf_cmd(target: str, pairs: list[tuple[Path, str]], rate: float, job_dir: Path, recursion_depth: int, options: dict, full: bool=True, legacy: bool=False)` | 340 | Build the ffuf command. full=False drops the version-sensitive |
+| `_ffuf_fuzz(target: str, pairs: list[tuple[Path, str]], rate: float, job_dir: Path, on_event: ProgressFn | None, recursion_depth: int=DEFAULT_RECURSION_DEPTH, options: dict | None=None)` | 374 | ffuf run. pairs = [(merged_wordlist, KEYWORD)]. Returns hit dicts. |
+| `_lfi_filter(hits: list[dict], job_dir: Path, rate: int=DEFAULT_RATE, headers: dict | None=None)` | 459 | Keep only hits whose response body carries a traversal signature. |
+| `_job_dir(project, job_id: int)` | 511 | راجع التنفيذ والـcallers في الملف. |
+| `_audit(job_dir: Path, line: str)` | 517 | راجع التنفيذ والـcallers في الملف. |
+| `start_job(project, target_url: str, mode: str, lists_1: list[str], lists_2: list[str] | None, rate: int, approved_by: str, recursion_depth: int=DEFAULT_RECURSION_DEPTH, content_check: str | None=None, method: str='GET', post_data: str='', headers: dict | None=None, proxy: str='', calibrate: bool=True, filter_sizes: list[int] | None=None, filter_words: list[int] | None=None)` | 522 | Reserve + prepare a job (fast). Raises on scope refusal / bad input. |
+| `_run_job(project, job_id: int, on_event: ProgressFn | None=None)` | 628 | Execute a prepared job to completion. Never raises (records failed). |
+| `_hit_payload_class(payload: str, classes: set[str])` | 728 | A-18: which vuln class a fuzz payload belongs to (bounded shapes; |
+| `_record_hits(project, job: dict, hits: list[dict], engine: str)` | 747 | Persist hits as findings + run the playbook engine over them. |
+| `_candidate_origins(project, host: str)` | 858 | Concrete origins for one host, preserving an explicit port. |
+| `_candidate_origins.add(value: str)` | 870 | راجع التنفيذ والـcallers في الملف. |
+| `_auto_bases(project)` | 890 | Reachable base URLs for AUTO jobs: alive hosts first, real ports kept. |
+| `run_auto_fuzz(project, approved_by: str, mode: str='full', preset_ids: list[int] | None=None, rate: int=DEFAULT_RATE, on_event: ProgressFn | None=None)` | 920 | Fuzz phase that runs itself after recon. Never raises. |
+| `run_lfi_sweep(project, approved_by: str, rate: int=DEFAULT_RATE, on_event: ProgressFn | None=None)` | 1010 | Built-in "LFI sweep" Saved Mode: one single-position job per |
+| `run_lfi_sweep.base_for(host: str)` | 1032 | راجع التنفيذ والـcallers في الملف. |
+| `run_job(project, job_id: int, on_event=None)` | 1081 | Use parent scan identity or a dedicated scan for standalone fuzzing. |
 
 ## app/fuzzer/words.py
 
@@ -3878,10 +3890,10 @@
 | `_run_scan._beat()` | 2782 | راجع التنفيذ والـcallers في الملف. |
 | `_run_scan.on_progress(name, state, info=None)` | 2797 | راجع التنفيذ والـcallers في الملف. |
 | `_run_scan._one(cname: str)` | 2858 | راجع التنفيذ والـcallers في الملف. |
-| `_error_site(exc: BaseException)` | 3009 | file:line of the innermost frame, for a one-line error report. |
-| `_readable_error(exc: BaseException)` | 3027 | An exception message an operator can read. |
-| `run_scan(project, *args, **kwargs)` | 3047 | Scan a local DB mirror and export atomically. |
-| `_run_scan_impl(project, collector_names=None, workdir=None, on_progress=None, scan_id=None, max_workers=4, include_subdomains=True, scope_lines=None, session=None)` | 3072 | Serialize each project across callers; independent collectors run concurrently. |
+| `_error_site(exc: BaseException)` | 3022 | file:line of the innermost frame, for a one-line error report. |
+| `_readable_error(exc: BaseException)` | 3040 | An exception message an operator can read. |
+| `run_scan(project, *args, **kwargs)` | 3060 | Scan a local DB mirror and export atomically. |
+| `_run_scan_impl(project, collector_names=None, workdir=None, on_progress=None, scan_id=None, max_workers=4, include_subdomains=True, scope_lines=None, session=None)` | 3085 | Serialize each project across callers; independent collectors run concurrently. |
 
 ## app/scheduler.py
 
@@ -3989,6 +4001,17 @@
 | `_cookie_flags(headers: dict)` | 127 | راجع التنفيذ والـcallers في الملف. |
 | `extract_signals(body: bytes, *, headers: dict | None=None, json_keys: list[str] | None=None, params: list[str] | None=None, url: str | None=None, content_type: str='')` | 144 | Return bounded, value-free signals for one response. |
 
+## app/target_budget.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_coerce(rate, burst, inflight)` | 30 | راجع التنفيذ والـcallers في الملف. |
+| `get(project)` | 41 | The project's saved limits, or the safe defaults when unset/invalid. |
+| `save(project, rate, burst, inflight)` | 57 | Validate and persist this project's target limits. |
+| `hosts(project)` | 64 | Every host this project may request: root target, scope, known hosts. |
+| `apply(project, reset: bool=False)` | 103 | Apply the project's limits to each in-scope host. |
+| `cap_rate(project, requested)` | 131 | Clamp a tool's requested rate to this target's configured ceiling. |
+
 ## app/tech_confidence.py
 
 | الدالة / method | السطر | الوصف |
@@ -4088,129 +4111,129 @@
 | `_prune_live_states(states: dict)` | 266 | Retain at most 100 completed jobs; never evict running jobs. Caller holds lock. |
 | `_record_event(name: str, scan_id: int, collector: str, state: str, info: dict | None=None)` | 273 | راجع التنفيذ والـcallers في الملف. |
 | `_run_scan_bg(name: str, scan_id: int, collectors: list[str], fuzz: dict | None=None, workers: int=4, options: dict | None=None)` | 298 | Thread body: serialize per project, run, mark state. Never raises out. |
-| `_run_scan_fuzz(name: str, scan_id: int, project: Project, fuzz: dict)` | 353 | Automatic fuzz phase after recon (operator chose it on the scan form). |
-| `_run_scan_fuzz._on_event(ev: dict)` | 357 | راجع التنفيذ والـcallers في الملف. |
-| `_scan_liveness(db_path: Path, scan_id: int, scan: dict | None)` | 384 | Is the owning process still ticking? The status API used to say nothing. |
-| `_marker_applies(marker: dict, scan: dict)` | 409 | True when the failure marker describes THIS run of `scan_id`. |
-| `_unknown_scan_detail(project: Project, scan_id: int)` | 432 | A 404 that says WHICH database answered and what it does contain. |
-| `_scan_snapshot(project: Project, scan_id: int)` | 448 | راجع التنفيذ والـcallers في الملف. |
-| `_scan_eta(project: Project, scan_id: int, st: dict)` | 477 | Recomputed every tick: total + remaining from checkpoints + history. |
-| `_playbook_map()` | 513 | راجع التنفيذ والـcallers في الملف. |
-| `_query_param_names(row: dict)` | 522 | Param names on the endpoint's own query string, in order. |
-| `_without_fragment(url: str)` | 532 | A form action of `#` means "this page"; a fragment is never sent. |
-| `_endpoint_input(row: dict, param: str)` | 541 | Resolve `param` to the exact input an operator asked to test. |
-| `_endpoint_fuzz_link(name: str, row: dict)` | 571 | Prefill link to the existing fuzzer form for the first input found. |
-| `_redact_render_value(value)` | 601 | A-10: the ONE output boundary — raw URLs stay in the DB as the audit |
-| `_redacted_rows(rows, fields=('value', 'raw_json', 'url'))` | 609 | Redact listed string columns of dict rows for JSON output surfaces. |
-| `_stash_matrix_cookies(project_name: str, match_id: int, inputs: dict)` | 630 | راجع التنفيذ والـcallers في الملف. |
-| `_restore_matrix_cookies(project_name: str, match_id: int, inputs: dict)` | 643 | راجع التنفيذ والـcallers في الملف. |
-| `_session_cookie_options(project, host: str)` | 654 | A-27: sessions whose host binding matches, redacted (no cookie values). |
-| `_finding_scheme(match)` | 675 | راجع التنفيذ والـcallers في الملف. |
-| `_pid_alive(pid)` | 691 | Is `pid` a live process on THIS machine right now? |
-| `_seconds_since(stamp)` | 731 | Age of an ISO timestamp; None when it is missing or unparseable. |
-| `reconcile_interrupted_scans(stale_after: float=RECONCILE_STALE_SECONDS)` | 746 | Close scan rows whose owning process can no longer be running. |
-| `_reconcile_loop(stop: threading.Event, interval: float=RECONCILE_INTERVAL)` | 811 | Close interrupted scans repeatedly while the server keeps running. |
-| `ensure_reconcile_loop(interval: float=RECONCILE_INTERVAL)` | 833 | Start the reconcile daemon once per process. True when started. |
-| `create_app()` | 847 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.index()` | 876 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.projects(request: Request, page: int=1)` | 882 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.create_project(name: str=Form(''), target: str=Form(''))` | 891 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.project_detail(request: Request, name: str)` | 902 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.scope_import_form(request: Request, name: str)` | 920 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.scope_import_submit(request: Request, name: str)` | 927 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.set_project_schedule(name: str, schedule: str=Form(''))` | 958 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.start_form(request: Request)` | 971 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.start_parse(request: Request, target: str=Form(''), name: str=Form(''))` | 978 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.new_scan_form(request: Request, name: str, target: str='', input: str='')` | 1001 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.start_scan_with_fuzz(request: Request, name: str)` | 1048 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.scan_preview(request: Request, name: str)` | 1134 | Dry-run panel: scope, tier plan, binaries, ETA. Writes nothing. |
-| `create_app.live_view(request: Request, name: str, scan_id: int)` | 1178 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.scan_status(name: str, scan_id: int)` | 1189 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.captures_refresh(request: Request, name: str)` | 1197 | Observe matching endpoints now (anon + bound session). GET only. |
-| `create_app.project_settings_api(request: Request, name: str)` | 1227 | Set the operator-owned lists: POST allow-list and extra seeds. |
-| `create_app.captures_api(name: str, path: str='', limit: int=50)` | 1257 | Capture status per endpoint: did the session reach this route? |
-| `create_app.scan_config_api(name: str, scan_id: int)` | 1263 | The options a scan actually ran with, and its capture binding. |
-| `create_app.scan_findings(name: str, scan_id: int)` | 1282 | This scan's findings + endpoints, for the live-view tabs below. |
-| `create_app.scan_ws(websocket: WebSocket, name: str, scan_id: int)` | 1294 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.screenshots_page(request: Request, name: str)` | 1317 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.screenshot_file(name: str, fname: str)` | 1328 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.graph_view(request: Request, name: str)` | 1348 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.graph_data(name: str)` | 1356 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.findings(request: Request, name: str, category: str='', kind: str='', scan_id: str='', q: str='')` | 1373 | راجع التنفيذ والـcallers في الملف. |
-| `create_app._finding_page_context(project, finding: dict, message: str='')` | 1399 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.finding_detail(request: Request, name: str, finding_id: int)` | 1436 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.finding_lifecycle(request: Request, name: str, finding_id: int)` | 1446 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.suggestions(request: Request, name: str, show: str='suggested')` | 1522 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.exclude_save(name: str, match_id: int, pattern: str=Form(''))` | 1546 | 16.2 negative memory: operator-approved exclude pattern → YAML. |
-| `create_app.reject_match(name: str, match_id: int, approved_by: str=Form('operator'))` | 1571 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.approve_form(request: Request, name: str, match_id: int)` | 1592 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.approve_run(request: Request, name: str, match_id: int)` | 1617 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.manual_verdict(request: Request, name: str, match_id: int)` | 1704 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.oast_page(request: Request, name: str)` | 1731 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.oast_action(request: Request, name: str)` | 1746 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.sessions_page(request: Request, name: str)` | 1780 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.crawl_modes_page(request: Request, name: str, scan_id: int | None=None)` | 1792 | Anon-vs-session comparison: the data behind the dual-mode rule. |
-| `create_app.endpoints_page(request: Request, name: str, scan_id: int | None=None, view: str='all')` | 1808 | EVERY discovered endpoint with modes, forms, params and matches. |
-| `create_app.chains_page(request: Request, name: str)` | 1838 | Recorded exploit chains for this project. |
-| `create_app.chains_recompute(request: Request, name: str)` | 1855 | Refresh the correlation table. POST because it writes. |
-| `create_app.request_endpoint_test(name: str, endpoint_id: int, playbook_id: str=Form(...), param: str=Form(''))` | 1870 | Queue ONE operator-requested test; never execute it here. |
-| `create_app.sessions_action(request: Request, name: str)` | 1940 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.sessions_action._crawl()` | 1996 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.api_specs_page(request: Request, name: str)` | 2054 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.api_specs_action(request: Request, name: str)` | 2063 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.api_specs_action._run(fn)` | 2069 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.advanced_page(request: Request, name: str)` | 2115 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.advanced_action(request: Request, name: str)` | 2123 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.evidence_page(request: Request, name: str, q: str='')` | 2150 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.evidence_detail(request: Request, name: str, identifier: int)` | 2164 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.evidence_action(request: Request, name: str)` | 2176 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.priorities_page(request: Request, name: str)` | 2197 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.priorities_action(request: Request, name: str)` | 2205 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.watchlist_page(request: Request, show: str='unack')` | 2222 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.watchlist_sync()` | 2241 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.watchlist_sync._bg()` | 2249 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.watchlist_sync._bg._progress(cur: int, total: int, label: str)` | 2252 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.watchlist_status()` | 2281 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.watchlist_ack(alert_id: int)` | 2286 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.fuzzer_page(request: Request, name: str, target: str='', method: str='GET', data: str='')` | 2296 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.preset_create(request: Request, name: str)` | 2313 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.preset_delete(name: str, preset_id: int)` | 2368 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.fuzzer_start(request: Request, name: str)` | 2375 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.fuzzer_start._bg()` | 2425 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.fuzzer_start._bg._on_event(ev: dict)` | 2432 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.fuzzer_lfi_sweep(request: Request, name: str)` | 2459 | Built-in "LFI sweep" Saved Mode: one job per parameterized endpoint |
-| `create_app.fuzzer_lfi_sweep._bg()` | 2472 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.fuzz_job_page(request: Request, name: str, job_id: int)` | 2482 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.fuzz_job_status(name: str, job_id: int)` | 2493 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.fuzz_job_ws(websocket: WebSocket, name: str, job_id: int)` | 2507 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.playbook_library(request: Request, q: str='', category: str='', tier: str='')` | 2537 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.import_form(request: Request)` | 2570 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.import_run(request: Request)` | 2579 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.import_offline_run(request: Request)` | 2645 | 16.3 offline parse: same three inputs, zero model calls. |
-| `create_app.save_raw(request: Request)` | 2700 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.playbook_draft_save(request: Request)` | 2729 | Save a reviewed draft as a NEW playbook file. |
-| `create_app.playbook_draft_save._form_error(message: str)` | 2739 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.playbook_view(request: Request, playbook_id: str, notice: str='')` | 2758 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.playbook_reject(request: Request, playbook_id: str)` | 2776 | The ONE confirmed reject control (A7 + M-3): drafts dir only. |
-| `create_app.playbook_edit_form(request: Request, playbook_id: str)` | 2806 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.playbook_edit_save(request: Request, playbook_id: str)` | 2820 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.playbook_edit_save._form_error(message: str)` | 2833 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.diff_view(request: Request, name: str, a: str='', b: str='')` | 2853 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.report_view(request: Request, name: str)` | 2876 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.report_markdown(name: str)` | 2886 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.report_csv(name: str)` | 2896 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.report_jira_csv(name: str)` | 2908 | Jira-compatible import file, generated locally — no Jira API call. |
-| `create_app.chat_form(request: Request, project: str='', session_id: str='')` | 2924 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.ai_actions(name: str)` | 2941 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.chat_run(request: Request)` | 2946 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.chat_run.render(answer='', trace=None, error='', standby='')` | 2959 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.encoder_form(request: Request)` | 3003 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.encoder_run(request: Request)` | 3011 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.encode_api(request: Request)` | 3029 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.system_budgets()` | 3052 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.configure_budget(request: Request)` | 3057 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.system_page(request: Request)` | 3068 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.system_restart(request: Request)` | 3080 | راجع التنفيذ والـcallers في الملف. |
+| `_run_scan_fuzz(name: str, scan_id: int, project: Project, fuzz: dict)` | 368 | Automatic fuzz phase after recon (operator chose it on the scan form). |
+| `_run_scan_fuzz._on_event(ev: dict)` | 372 | راجع التنفيذ والـcallers في الملف. |
+| `_scan_liveness(db_path: Path, scan_id: int, scan: dict | None)` | 399 | Is the owning process still ticking? The status API used to say nothing. |
+| `_marker_applies(marker: dict, scan: dict)` | 424 | True when the failure marker describes THIS run of `scan_id`. |
+| `_unknown_scan_detail(project: Project, scan_id: int)` | 447 | A 404 that says WHICH database answered and what it does contain. |
+| `_scan_snapshot(project: Project, scan_id: int)` | 463 | راجع التنفيذ والـcallers في الملف. |
+| `_scan_eta(project: Project, scan_id: int, st: dict)` | 492 | Recomputed every tick: total + remaining from checkpoints + history. |
+| `_playbook_map()` | 528 | راجع التنفيذ والـcallers في الملف. |
+| `_query_param_names(row: dict)` | 537 | Param names on the endpoint's own query string, in order. |
+| `_without_fragment(url: str)` | 547 | A form action of `#` means "this page"; a fragment is never sent. |
+| `_endpoint_input(row: dict, param: str)` | 556 | Resolve `param` to the exact input an operator asked to test. |
+| `_endpoint_fuzz_link(name: str, row: dict)` | 586 | Prefill link to the existing fuzzer form for the first input found. |
+| `_redact_render_value(value)` | 616 | A-10: the ONE output boundary — raw URLs stay in the DB as the audit |
+| `_redacted_rows(rows, fields=('value', 'raw_json', 'url'))` | 624 | Redact listed string columns of dict rows for JSON output surfaces. |
+| `_stash_matrix_cookies(project_name: str, match_id: int, inputs: dict)` | 645 | راجع التنفيذ والـcallers في الملف. |
+| `_restore_matrix_cookies(project_name: str, match_id: int, inputs: dict)` | 658 | راجع التنفيذ والـcallers في الملف. |
+| `_session_cookie_options(project, host: str)` | 669 | A-27: sessions whose host binding matches, redacted (no cookie values). |
+| `_finding_scheme(match)` | 690 | راجع التنفيذ والـcallers في الملف. |
+| `_pid_alive(pid)` | 706 | Is `pid` a live process on THIS machine right now? |
+| `_seconds_since(stamp)` | 746 | Age of an ISO timestamp; None when it is missing or unparseable. |
+| `reconcile_interrupted_scans(stale_after: float=RECONCILE_STALE_SECONDS)` | 761 | Close scan rows whose owning process can no longer be running. |
+| `_reconcile_loop(stop: threading.Event, interval: float=RECONCILE_INTERVAL)` | 826 | Close interrupted scans repeatedly while the server keeps running. |
+| `ensure_reconcile_loop(interval: float=RECONCILE_INTERVAL)` | 848 | Start the reconcile daemon once per process. True when started. |
+| `create_app()` | 862 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.index()` | 891 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.projects(request: Request, page: int=1)` | 897 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.create_project(name: str=Form(''), target: str=Form(''))` | 906 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.project_detail(request: Request, name: str)` | 917 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.scope_import_form(request: Request, name: str)` | 935 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.scope_import_submit(request: Request, name: str)` | 942 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.set_project_schedule(name: str, schedule: str=Form(''))` | 973 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.start_form(request: Request)` | 986 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.start_parse(request: Request, target: str=Form(''), name: str=Form(''))` | 993 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.new_scan_form(request: Request, name: str, target: str='', input: str='')` | 1016 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.start_scan_with_fuzz(request: Request, name: str)` | 1069 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.scan_preview(request: Request, name: str)` | 1174 | Dry-run panel: scope, tier plan, binaries, ETA. Writes nothing. |
+| `create_app.live_view(request: Request, name: str, scan_id: int)` | 1218 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.scan_status(name: str, scan_id: int)` | 1229 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.captures_refresh(request: Request, name: str)` | 1237 | Observe matching endpoints now (anon + bound session). GET only. |
+| `create_app.project_settings_api(request: Request, name: str)` | 1267 | Set the operator-owned lists: POST allow-list and extra seeds. |
+| `create_app.captures_api(name: str, path: str='', limit: int=50)` | 1297 | Capture status per endpoint: did the session reach this route? |
+| `create_app.scan_config_api(name: str, scan_id: int)` | 1303 | The options a scan actually ran with, and its capture binding. |
+| `create_app.scan_findings(name: str, scan_id: int)` | 1322 | This scan's findings + endpoints, for the live-view tabs below. |
+| `create_app.scan_ws(websocket: WebSocket, name: str, scan_id: int)` | 1334 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.screenshots_page(request: Request, name: str)` | 1357 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.screenshot_file(name: str, fname: str)` | 1368 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.graph_view(request: Request, name: str)` | 1388 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.graph_data(name: str)` | 1396 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.findings(request: Request, name: str, category: str='', kind: str='', scan_id: str='', q: str='')` | 1413 | راجع التنفيذ والـcallers في الملف. |
+| `create_app._finding_page_context(project, finding: dict, message: str='')` | 1439 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.finding_detail(request: Request, name: str, finding_id: int)` | 1476 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.finding_lifecycle(request: Request, name: str, finding_id: int)` | 1486 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.suggestions(request: Request, name: str, show: str='suggested')` | 1562 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.exclude_save(name: str, match_id: int, pattern: str=Form(''))` | 1586 | 16.2 negative memory: operator-approved exclude pattern → YAML. |
+| `create_app.reject_match(name: str, match_id: int, approved_by: str=Form('operator'))` | 1611 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.approve_form(request: Request, name: str, match_id: int)` | 1632 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.approve_run(request: Request, name: str, match_id: int)` | 1657 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.manual_verdict(request: Request, name: str, match_id: int)` | 1744 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.oast_page(request: Request, name: str)` | 1771 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.oast_action(request: Request, name: str)` | 1786 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.sessions_page(request: Request, name: str)` | 1820 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.crawl_modes_page(request: Request, name: str, scan_id: int | None=None)` | 1832 | Anon-vs-session comparison: the data behind the dual-mode rule. |
+| `create_app.endpoints_page(request: Request, name: str, scan_id: int | None=None, view: str='all')` | 1848 | EVERY discovered endpoint with modes, forms, params and matches. |
+| `create_app.chains_page(request: Request, name: str)` | 1878 | Recorded exploit chains for this project. |
+| `create_app.chains_recompute(request: Request, name: str)` | 1895 | Refresh the correlation table. POST because it writes. |
+| `create_app.request_endpoint_test(name: str, endpoint_id: int, playbook_id: str=Form(...), param: str=Form(''))` | 1910 | Queue ONE operator-requested test; never execute it here. |
+| `create_app.sessions_action(request: Request, name: str)` | 1980 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.sessions_action._crawl()` | 2036 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.api_specs_page(request: Request, name: str)` | 2094 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.api_specs_action(request: Request, name: str)` | 2103 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.api_specs_action._run(fn)` | 2109 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.advanced_page(request: Request, name: str)` | 2155 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.advanced_action(request: Request, name: str)` | 2163 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.evidence_page(request: Request, name: str, q: str='')` | 2190 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.evidence_detail(request: Request, name: str, identifier: int)` | 2204 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.evidence_action(request: Request, name: str)` | 2216 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.priorities_page(request: Request, name: str)` | 2237 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.priorities_action(request: Request, name: str)` | 2245 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.watchlist_page(request: Request, show: str='unack')` | 2262 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.watchlist_sync()` | 2281 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.watchlist_sync._bg()` | 2289 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.watchlist_sync._bg._progress(cur: int, total: int, label: str)` | 2292 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.watchlist_status()` | 2321 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.watchlist_ack(alert_id: int)` | 2326 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.fuzzer_page(request: Request, name: str, target: str='', method: str='GET', data: str='')` | 2336 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.preset_create(request: Request, name: str)` | 2353 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.preset_delete(name: str, preset_id: int)` | 2408 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.fuzzer_start(request: Request, name: str)` | 2415 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.fuzzer_start._bg()` | 2467 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.fuzzer_start._bg._on_event(ev: dict)` | 2474 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.fuzzer_lfi_sweep(request: Request, name: str)` | 2501 | Built-in "LFI sweep" Saved Mode: one job per parameterized endpoint |
+| `create_app.fuzzer_lfi_sweep._bg()` | 2514 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.fuzz_job_page(request: Request, name: str, job_id: int)` | 2524 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.fuzz_job_status(name: str, job_id: int)` | 2535 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.fuzz_job_ws(websocket: WebSocket, name: str, job_id: int)` | 2549 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.playbook_library(request: Request, q: str='', category: str='', tier: str='')` | 2579 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.import_form(request: Request)` | 2612 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.import_run(request: Request)` | 2621 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.import_offline_run(request: Request)` | 2687 | 16.3 offline parse: same three inputs, zero model calls. |
+| `create_app.save_raw(request: Request)` | 2742 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.playbook_draft_save(request: Request)` | 2771 | Save a reviewed draft as a NEW playbook file. |
+| `create_app.playbook_draft_save._form_error(message: str)` | 2781 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.playbook_view(request: Request, playbook_id: str, notice: str='')` | 2800 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.playbook_reject(request: Request, playbook_id: str)` | 2818 | The ONE confirmed reject control (A7 + M-3): drafts dir only. |
+| `create_app.playbook_edit_form(request: Request, playbook_id: str)` | 2848 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.playbook_edit_save(request: Request, playbook_id: str)` | 2862 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.playbook_edit_save._form_error(message: str)` | 2875 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.diff_view(request: Request, name: str, a: str='', b: str='')` | 2895 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.report_view(request: Request, name: str)` | 2918 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.report_markdown(name: str)` | 2928 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.report_csv(name: str)` | 2938 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.report_jira_csv(name: str)` | 2950 | Jira-compatible import file, generated locally — no Jira API call. |
+| `create_app.chat_form(request: Request, project: str='', session_id: str='')` | 2966 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.ai_actions(name: str)` | 2983 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.chat_run(request: Request)` | 2988 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.chat_run.render(answer='', trace=None, error='', standby='')` | 3001 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.encoder_form(request: Request)` | 3045 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.encoder_run(request: Request)` | 3053 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.encode_api(request: Request)` | 3071 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.system_budgets()` | 3094 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.configure_budget(request: Request)` | 3099 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.system_page(request: Request)` | 3117 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.system_restart(request: Request)` | 3129 | راجع التنفيذ والـcallers في الملف. |
 
 ## scripts/build_curriculum_index.py
 
@@ -10247,6 +10270,18 @@
 | `CanonicalEndpointKeyTests.test_different_params_are_different_slots(self)` | 46 | راجع التنفيذ والـcallers في الملف. |
 | `CanonicalEndpointKeyTests.test_root_path_is_not_emptied(self)` | 51 | راجع التنفيذ والـcallers في الملف. |
 | `CanonicalEndpointKeyTests.test_missing_raw_json_does_not_raise(self)` | 55 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_target_budget.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_project(tmp: Path)` | 14 | راجع التنفيذ والـcallers في الملف. |
+| `TargetBudgetTests.test_save_get_and_cap(self)` | 28 | راجع التنفيذ والـcallers في الملف. |
+| `TargetBudgetTests.test_hosts_include_root_and_drop_cidr(self)` | 38 | راجع التنفيذ والـcallers في الملف. |
+| `TargetBudgetTests.test_auto_fuzz_keeps_explicit_port(self)` | 49 | راجع التنفيذ والـcallers في الملف. |
+| `TargetBudgetTests.test_reset_adaptive_clears_cooldown(self)` | 56 | راجع التنفيذ والـcallers في الملف. |
+| `AutoCheckInputTests.test_sqlmap_inputs_come_from_raw_json(self)` | 69 | راجع التنفيذ والـcallers في الملف. |
+| `AutoCheckInputTests.test_unknown_allowlist_id_is_dropped(self)` | 81 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_tech_confidence.py
 

@@ -541,6 +541,40 @@ class Budget:
             self.event(con, host, 'configured', {'old':old,'rate':rate,'burst':burst,
                                                 'inflight':inflight,'retry_at':state['retry_at']})
 
+    def reset_adaptive(self, host, rate=2, burst=2, inflight=2):
+        """Explicitly clear a stale adaptive cooldown for one target.
+
+        This is an operator action, not a silent part of ``configure``: a
+        project may deliberately choose a new limit after a false WAF signal,
+        but it must not clear a cooldown while requests are in flight. The
+        persistent permit table is left untouched; only the adaptive state is
+        reset, so an abandoned permit still fails closed.
+        """
+        from app.scope import target_host
+        host = target_host(host)
+        rate = float(rate)
+        if not math.isfinite(rate) or not .1 <= rate <= 1000:
+            raise ValueError('rate must be finite and between 0.1 and 1000')
+        if isinstance(burst, bool) or int(burst) != burst or not 1 <= burst <= 1000:
+            raise ValueError('burst must be an integer from 1 to 1000')
+        if isinstance(inflight, bool) or int(inflight) != inflight or not 1 <= inflight <= 50:
+            raise ValueError('inflight must be an integer from 1 to 50')
+        now = self.clock()
+        with self.transaction() as con:
+            active = con.execute('SELECT COUNT(*) FROM permits WHERE host=?', (host,)).fetchone()[0]
+            if active:
+                raise ValueError('cannot reset a target budget while requests are in flight')
+            state = self.state(con, host, now)
+            old = {key: state[key] for key in ('rate', 'base_rate', 'level', 'retry_at')}
+            state.update(rate=rate, base_rate=rate, burst=int(burst),
+                         inflight=int(inflight), tokens=int(burst), retry_at=0,
+                         circuit_until=0, half_open=False, level=0, backoffs=[],
+                         baseline=None, transport=[], sources={},
+                         last_signal=now, ramp_at=now)
+            self.save(con, host, state)
+            self.event(con, host, 'adaptive_reset', {'old': old, 'rate': rate,
+                                                     'burst': burst, 'inflight': inflight})
+
     def snapshot(self):
         with closing(self.connect()) as con:
             rows = con.execute('SELECT host,state FROM budgets ORDER BY host').fetchall()

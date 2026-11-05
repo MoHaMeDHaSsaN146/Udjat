@@ -52,10 +52,18 @@ onchange="document.getElementById('subnote').style.display=this.checked?'':'none
 <option value="balanced" selected>balanced — 4 at once</option>
 <option value="max">max — 8 at once (your own box)</option>
 </select></label></p>
+<h3>Step 4 · Target request budget</h3>
+<div class="card">
+<label>Requests/s <input name="budget_rate" type="number" min="0.1" max="1000" step="0.1" value="{{ budget.rate }}" size="5"></label>
+<label>Burst <input name="budget_burst" type="number" min="1" max="1000" value="{{ budget.burst }}" size="5"></label>
+<label>In flight <input name="budget_inflight" type="number" min="1" max="50" value="{{ budget.inflight }}" size="5"></label>
+<p><label><input type="checkbox" name="budget_reset" value="on"> Reset this target's adaptive cooldown now <span class="muted">(explicit; refused while requests are in flight)</span></label></p>
+<p class="muted">Saved on this project and applied to every host in its scope at each scan. ffuf jobs are capped to this rate; the shared budget still adapts down on target signals.</p>
+</div>
 <h4>Nuclei options (only used when nuclei_scan is ticked above)</h4>
 <p><label><input type="checkbox" name="nuclei_dast" {% if nuclei_dast %}checked{% endif %}> DAST template category <span class="muted">(dynamic/fuzzing templates alongside static signatures; skipped with a log line if this nuclei build lacks the flag)</span></label><br>
 <label><input type="checkbox" name="nuclei_headless" {% if nuclei_headless %}checked{% endif %}> Headless JS-rendering mode <span class="muted">(needs Chromium/Chrome installed; skipped with a log line if absent)</span></label></p>
-<h3>Step 4 · Directory fuzzing (runs itself after recon)</h3>
+<h3>Step 5 · Directory fuzzing (runs itself after recon)</h3>
 <div class="card">
 <label class="radio-card"><input type="radio" name="fuzz_mode" value="off" checked> <b>Off</b> <span class="muted">— recon only</span></label>
 <label class="radio-card"><input type="radio" name="fuzz_mode" value="full"> <b>Full</b> <span class="muted">— fuzz directories on every in-scope host found (after you pick scope above)</span></label>
@@ -73,6 +81,11 @@ onchange="document.getElementById('subnote').style.display=this.checked?'':'none
 {% else %}
 <p class="muted">No saved modes yet — <a href="/projects/{{ project_name }}/fuzzer">create one on the Fuzzer page</a> (name it anything, make as many as you like).</p>
 {% endif %}
+</div>
+<h3>Step 6 · Automatic checks</h3>
+<div class="card">
+<label>Playbook IDs to run without Approve: <input name="auto_checks" value="{{ auto_checks }}" size="60" placeholder="sqlmap-injection-probe"></label>
+<p class="muted">Comma-separated. Only these playbooks run after suggestions, through the same scope/budget/audit engine as Approve. Leave empty for suggest-only. Inputs come from the finding's own raw_json; a missing required value skips the check instead of guessing.</p>
 </div>
 <p><button type="submit" class="primary">Start scan</button>
 <button type="submit" formaction="/projects/{{ project_name }}/preview">Preview</button></p>

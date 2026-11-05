@@ -317,6 +317,11 @@ def _run_scan_bg(name: str, scan_id: int, collectors: list[str],
     with lock:
         try:
             options = options or {}
+            try:
+                from app import target_budget
+                target_budget.apply(project, reset=bool(options.get("budget_reset")))
+            except (OSError, ValueError, sqlite3.Error) as exc:
+                log.warning("target budget apply skipped for %s: %s", project.name, exc)
             if options.get("scope_lines") is not None:
                 scope.write_scope(project.project_dir, options["scope_lines"])
             for key in ("nuclei_dast", "nuclei_headless"):
@@ -329,6 +334,7 @@ def _run_scan_bg(name: str, scan_id: int, collectors: list[str],
                      on_progress=lambda c, s, i=None: _record_event(name, scan_id, c, s, i))
             if fuzz:
                 from app.runtime import run_context
+                from app.scan import _start_heartbeat
                 recon_status = db.get_scan(project.db_path, scan_id)["status"]
                 conn = db.get_conn(project.db_path)
                 try:
@@ -336,9 +342,18 @@ def _run_scan_bg(name: str, scan_id: int, collectors: list[str],
                     conn.commit()
                 finally:
                     conn.close()
-                with run_context(project, scan_id, options.get("scope_lines"),
-                                 session=options.get("session")):
-                    _run_scan_fuzz(name, scan_id, project, fuzz)
+                # The recon heartbeat stops when run_scan returns. Without a
+                # beat during the (potentially minutes-long) fuzz phase, the
+                # reconcile pass marks a healthy scan failed while ffuf is
+                # still producing hits. Keep the ownership row alive for the
+                # whole phase, then stop the beat before restoring the status.
+                fuzz_heartbeat = _start_heartbeat(project.db_path, scan_id)
+                try:
+                    with run_context(project, scan_id, options.get("scope_lines"),
+                                     session=options.get("session")):
+                        _run_scan_fuzz(name, scan_id, project, fuzz)
+                finally:
+                    fuzz_heartbeat.set()
                 if db.get_scan(project.db_path, scan_id)["status"] == "running":
                     db.finish_scan(project.db_path, scan_id, recon_status)
             with _SCAN_LOCK:
@@ -1034,6 +1049,10 @@ def create_app() -> FastAPI:
                 }
             except (OSError, ValueError):
                 pass
+        from app import auto_checks as _auto_checks_mod
+        from app import target_budget
+        budget_cfg = target_budget.get(project) if known else dict(target_budget.DEFAULTS)
+        auto_ids = _auto_checks_mod.configured(project) if known else []
         return templates.TemplateResponse(request, "new_scan.html", {
             "request": request, "project_name": name, "known": bool(known),
             "pre_target": pre_target, "scope_lines": scope_lines,
@@ -1042,6 +1061,8 @@ def create_app() -> FastAPI:
             "presets": presets, "sessions": saved_sessions,
             "nuclei_dast": nuclei_flags["nuclei_dast"],
             "nuclei_headless": nuclei_flags["nuclei_headless"],
+            "budget": budget_cfg,
+            "auto_checks": ", ".join(auto_ids),
         })
 
     @app.post("/projects/{name}/scan")
@@ -1060,6 +1081,11 @@ def create_app() -> FastAPI:
         fuzz_presets = [str(v) for v in form.getlist("fuzz_presets")]
         perf_profile = str(form.get("perf_profile", "balanced") or "balanced").strip()
         session_name = str(form.get("session_name", "") or "").strip()
+        budget_rate_raw = str(form.get("budget_rate", "") or "").strip()
+        budget_burst_raw = str(form.get("budget_burst", "") or "").strip()
+        budget_inflight_raw = str(form.get("budget_inflight", "") or "").strip()
+        budget_reset = str(form.get("budget_reset", "") or "").lower() == "on"
+        auto_checks_raw = str(form.get("auto_checks", "") or "")
         from app.scan import PERF_PROFILES as _PROFILES
 
         if perf_profile not in _PROFILES:
@@ -1073,6 +1099,18 @@ def create_app() -> FastAPI:
                 project = ensure_project(target, name)
             except ValueError as exc:
                 raise HTTPException(400, str(exc))
+        from app import auto_checks as _auto_checks
+        from app import target_budget
+        try:
+            current_budget = target_budget.get(project)
+            target_budget.save(
+                project,
+                float(budget_rate_raw or current_budget["rate"]),
+                int(budget_burst_raw or current_budget["burst"]),
+                int(budget_inflight_raw or current_budget["inflight"]))
+            _auto_checks.save(project, auto_checks_raw)
+        except (TypeError, ValueError) as exc:
+            raise HTTPException(400, str(exc))
         subdomains_on = include_subdomains.strip().lower() == "on"
         if session_name:
             # Existence is checked here; host-binding is enforced per request
@@ -1117,10 +1155,12 @@ def create_app() -> FastAPI:
                 raise HTTPException(400, "custom fuzz needs at least one saved mode")
             fuzz = {"mode": fuzz_mode, "presets": fuzz_presets,
                     "rate": fuzz_rate, "approved_by": approved_by}
+            fuzz["rate"] = target_budget.cap_rate(project, fuzz["rate"])
         options = {"scope_lines": lines, "include_subdomains": subdomains_on,
                    "session": session_name or None,
                    "nuclei_dast": "1" if "nuclei_dast" in form else "0",
-                   "nuclei_headless": "1" if "nuclei_headless" in form else "0"}
+                   "nuclei_headless": "1" if "nuclei_headless" in form else "0",
+                   "budget_reset": budget_reset}
         scan_id = db.create_scan(project.db_path)
         thread = threading.Thread(
             target=_run_scan_bg,
@@ -2383,6 +2423,8 @@ def create_app() -> FastAPI:
             rate = int(str(form.get("rate", runner.DEFAULT_RATE) or runner.DEFAULT_RATE))
         except ValueError:
             raise HTTPException(400, "rate must be a number")
+        from app import target_budget
+        rate = target_budget.cap_rate(project, rate)
         approved_by = str(form.get("approved_by", "")).strip() or "operator"
         lists_1 = [str(v) for v in form.getlist("w1")]
         lists_2 = [str(v) for v in form.getlist("w2")]
@@ -3058,8 +3100,15 @@ def create_app() -> FastAPI:
         from app.budget import Budget
         form = await request.form()
         try:
-            Budget().configure(str(form.get("host", "")), float(form.get("rate", 2)),
-                               int(form.get("burst", 2)), int(form.get("inflight", 2)))
+            budget = Budget()
+            host = str(form.get("host", ""))
+            rate, burst, inflight = (float(form.get("rate", 2)),
+                                     int(form.get("burst", 2)),
+                                     int(form.get("inflight", 2)))
+            if str(form.get("reset", "")) == "on":
+                budget.reset_adaptive(host, rate, burst, inflight)
+            else:
+                budget.configure(host, rate, burst, inflight)
         except (ValueError, TypeError) as exc:
             raise HTTPException(400, str(exc))
         return RedirectResponse("/system", status_code=303)

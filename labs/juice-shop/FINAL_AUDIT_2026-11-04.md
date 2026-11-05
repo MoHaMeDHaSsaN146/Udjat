@@ -1,7 +1,8 @@
 # Udjat × OWASP Juice Shop — تدقيق نهائي ومصفوفة تغطية
 
-**التاريخ:** 2026-11-04
-**الهدف:** `http://192.168.8.51:3000` (Juice Shop محلي)
+**التاريخ:** 2026-11-04 (التدقيق الأصلي) — 2026-11-05 (تشغيل آلي جديد)
+**الهدف الأصلي:** `http://192.168.8.51:3000` (Juice Shop محلي)
+**هدف التشغيل الجديد:** `http://192.168.1.2:3000` (Juice Shop محلي؛ كالي `192.168.1.4/24`)
 **المصدر الرسمي:** [`data/static/challenges.yml`](https://github.com/juice-shop/juice-shop/blob/master/data/static/challenges.yml) — 116 تحديًا، 16 تصنيفًا.
 **الدليل الرسمي:** [Pwning OWASP Juice Shop](https://pwning.owasp-juice.shop/companion-guide/latest/part1/categories.html) (ترتيب التصنيفات ومappings OWASP/CWE/WASC).
 
@@ -14,6 +15,15 @@
 - **Finding عرضي جديد:** `authz_exposure` #775 على `/api/Users` (24 سجلًا لدور `user`)؛ finding حقيقي، لكنه ليس تحديًا مستقلًا في القائمة ولم يغيّر عدّ 2/6/108.
 
 > **تعريف الحالة:** `Evidence` = دليل أولي مرتبط بالتحدي نفسه. `Partial` = الأداة لمست الفئة/الهدف لكن لم تُكمل شرط التحدي. `No` = لا يوجد دليل خاص، وليس مجرد “الأداة لا تستطيع”.
+
+### 1.1 تحديث 2026-11-05 — تشغيل آلي جديد من السكان العادي
+
+- **المشروع:** `juice-local-20261105-1`، scan 1، على `http://192.168.1.2:3000` بعد انتقال كالي إلى `192.168.1.4/24`.
+- **الإعداد المحفوظ على المشروع:** `target_budget = {rate: 20.0, burst: 20, inflight: 20}` و`auto_checks = ["sqlmap-injection-probe"]`، مع `fuzz_mode=full` و`fuzz_rate=20`.
+- **الحصيلة النهائية:** scan 1 انتهى **partial** في 19:14 UTC (لا crash): **103 finding، 59 endpoint، 7 hosts، 16 match**، و**9 ffuf hits**. الـpartial سببه تحذيرات collectors خارجية (`live_hosts`/`tech_fingerprint`/`waf_detect`/`wayback` بلا transport adapter، وDNS timeout)؛ لم يفشل sqlmap أو ffuf. لم يغيّر أي finding جديد عدّ المصفوفة (2 Evidence / 6 Partial / 108 No).
+- **sqlmap آلي:** `auto_checks` نفّذ فحصًا واحدًا (`executed=1`)، match **#11** على finding **#91** (`/rest/products/search?q=apple`)، verdict **confirmed**، `approved_by=auto-scan`. التأكيد: boolean-based blind على `q`، SQLite، **171 طلبًا**، ضمن سقف 300s. هذا دليل end-to-end من داخل scan عادي، وليس استدعاءً يدويًا لاحقًا.
+- **ffuf آلي:** job **#1** أُنشئ تلقائيًا (`approved_by=operator (auto)`) على `http://192.168.1.2:3000/FUZZ`، `engine=ffuf`، **done**، **9 hits** و**2 suggestions**، بسرعة 20، ومدة ~24 دقيقة. الـhits: `/.well-known/security.txt` (200)، `/security.txt` (200)، `/robots.txt` (200)، `/Video` (200)، `/Media` و`/media` و`/assets` (301)، و`/assets/private` و`/assets/public` (301). الاقتراحان الناتجان: `keybase-txt-config-disclosure` و`oauth-dynamic-client-registration-open` على `/.well-known/security.txt`.
+- **الفرق الصريح عن التشغيل اليدوي السابق:** الهدف والـsubnet تغيّرا (`192.168.8.51` → `192.168.1.2`)، والعدّ 103/59 يختلف عن 52/53/40 في الدورات القديمة؛ لذلك ليست النتائج متطابقة حرفيًا. الفرق الجوهري هو أن sqlmap أنتج `confirmed` داخل السكان الآلي نفسه، بينما match #155 السابق أُنشئ بعد السكان عبر مشروع `c1`؛ وffuf أنتج 9 hits آليًا مقابل 6/18 في التشغيل اليدوي السابق. لم يُكمل أي تحدي جديد، وما زال SQLi دليلًا على قابلية الحقن لا على استخراج البيانات.
 
 ## 2. تدقيق الأدوات الفعلي
 
@@ -74,6 +84,7 @@
 - **LFI sweep:** الواجهة أنشأت 0 jobs؛ التنفيذ المباشر على `q` هو الدليل المتاح، ولم يثبت LFI.
 - **SecLists:** الاكتشاف محلي ومقصود (4 ملفات)؛ لا توجد نسخة داخل المشروع ولا فهرسة كاملة لكل 184 ملفًا.
 - **nuclei:** لم يُشغّل في هذه الجولة؛ لا نتائج.
+- **scan 2026-11-05 partial:** `live_hosts` و`tech_fingerprint` و`waf_detect` و`wayback_urls` ما زالت ترفضها البوابة بـ`BUDGET BLOCKED: adapter has no enforceable shared per-request transport`، و`mail_hygiene` انتهت DNS lookup بمهلة. هذا نقص تغطية صريح، وليس فشل sqlmap/ffuf؛ لهذا الـscan `partial` وليس `done`.
 - **scan 19:** أُضيف finding #775 يدويًا عبر استدعاء الـbridge على نفس scan، وليس عبر scan جديد كامل؛ لذلك لا أدّعي end-to-end scan جديد.
 
 ## 5. مصفوفة التغطية الكاملة (116)
@@ -98,9 +109,9 @@
 | 16 | Christmas Special | Injection | 4 | **No** | No challenge-specific payload/evidence; SQLi evidence exists only on `q`, with no NoSQL/SSTI/XXE/LLM exploitation. |
 | 17 | CSP Bypass | XSS | 4 | **No** | No confirmed XSS; direct dalfox (wordlist + deep scan, 421.5s) found 0 XSS after `q` reflected. |
 | 18 | Client-side XSS Protection | XSS | 3 | **No** | No confirmed XSS; direct dalfox (wordlist + deep scan, 421.5s) found 0 XSS after `q` reflected. |
-| 19 | Confidential Document | Sensitive Data Exposure | 1 | **Evidence** | `/ftp/` returned an autoindex listing; files were enumerated (scan 12/16). |
+| 19 | Confidential Document | Sensitive Data Exposure | 1 | **Evidence** | `/ftp/` returned an autoindex listing; files were enumerated (scan 12/16). The 2026-11-05 scan independently listed `/ftp`, `/ftp/`, and `/ftp/quarantine`. |
 | 20 | DOM XSS | XSS | 1 | **No** | No confirmed XSS; direct dalfox (wordlist + deep scan, 421.5s) found 0 XSS after `q` reflected. |
-| 21 | Database Schema | Injection | 3 | **Partial** | sqlmap direct confirmed boolean-blind SQLi on `q` and SQLite (165 requests); schema extraction was not performed. |
+| 21 | Database Schema | Injection | 3 | **Partial** | sqlmap direct confirmed boolean-blind SQLi on `q` and SQLite (165 requests); the 2026-11-05 scan auto-confirmed the same class on `q` (171 requests, SQLite, match #11). Schema extraction was not performed. |
 | 22 | Deprecated Interface | Security Misconfiguration | 2 | **No** | No route-specific misconfiguration probe was completed for this objective. |
 | 23 | Easter Egg | Broken Access Control | 4 | **No** | No challenge-specific request; IDOR evidence is limited to baskets and `/api/Users`. |
 | 24 | Email Leak | Sensitive Data Exposure | 5 | **No** | No challenge-specific artifact beyond the `/ftp` listing and `/api/Users` response. |
@@ -155,7 +166,7 @@
 | 73 | SSRF | Broken Access Control | 6 | **No** | No challenge-specific request; IDOR evidence is limited to baskets and `/api/Users`. |
 | 74 | SSTi | Injection | 6 | **No** | No challenge-specific payload/evidence; SQLi evidence exists only on `q`, with no NoSQL/SSTI/XXE/LLM exploitation. |
 | 75 | Score Board | Miscellaneous | 1 | **No** | No challenge-specific evidence for this miscellaneous objective. |
-| 76 | Security Policy | Miscellaneous | 2 | **No** | No challenge-specific evidence for this miscellaneous objective. |
+| 76 | Security Policy | Miscellaneous | 2 | **No** | ffuf found `/security.txt` and `/.well-known/security.txt` (200, 483B), but the challenge condition was not independently verified; not promoted to Evidence. |
 | 77 | Server-side XSS Protection | XSS | 4 | **No** | No confirmed XSS; direct dalfox (wordlist + deep scan, 421.5s) found 0 XSS after `q` reflected. |
 | 78 | Steganography | Security through Obscurity | 4 | **No** | No steganography/obscurity objective was attempted. |
 | 79 | Successful RCE DoS | Insecure Deserialization | 6 | **No** | No deserialization/YAML/RCE objective was attempted. |
@@ -164,7 +175,7 @@
 | 82 | Unsigned JWT | Vulnerable Components | 5 | **No** | No version-to-CVE exploitation; the nuclei collector was not run in the ten rounds. |
 | 83 | Upload Size | Improper Input Validation | 3 | **No** | No challenge-specific validation bypass was attempted. |
 | 84 | Upload Type | Improper Input Validation | 3 | **No** | No challenge-specific validation bypass was attempted. |
-| 85 | User Credentials | Injection | 4 | **Partial** | sqlmap direct: boolean-blind on `q`, payload `apple%' AND 8426=8426 AND 'vFzk%'='vFzk`, 165 requests, SQLite; no UNION/credential dump. |
+| 85 | User Credentials | Injection | 4 | **Partial** | sqlmap direct: boolean-blind on `q`, payload `apple%' AND 8426=8426 AND 'vFzk%'='vFzk`, 165 requests, SQLite; the 2026-11-05 auto-check confirmed `q` with `') AND 9698=9698 AND ('vGWx' LIKE 'vGWx`, 171 requests. No UNION/credential dump. |
 | 86 | Video XSS | XSS | 6 | **No** | No confirmed XSS; direct dalfox (wordlist + deep scan, 421.5s) found 0 XSS after `q` reflected. |
 | 87 | View Basket | Broken Access Control | 2 | **Evidence** | Manual IDOR: jim read `/rest/basket/1` and `/rest/basket/2`; admin also read them. |
 | 88 | Vulnerable Library | Vulnerable Components | 4 | **No** | No version-to-CVE exploitation; the nuclei collector was not run in the ten rounds. |
@@ -199,7 +210,7 @@
 
 ## 6. الخطوات التالية (مرتبة)
 
-1. ضبط معدل ffuf (أو سقفه في الواجهة) بما لا يتجاوز budget المضيف؛ 4753 كلمة @20/s لا تكتمل تحت 2/s.
+1. ضبط معدل ffuf (أو سقفه في الواجهة) بما لا يتجاوز budget المضيف؛ 4753 كلمة @20/s لا تكتمل تحت 2/s. **تحديث 2026-11-05:** أصبح السقف لكل مشروع — 20/20/20 هنا — وأكمل ffuf 9 hits في ~24 دقيقة.
 2. تشخيص لماذا لم تُنشئ واجهة LFI sweep أي jobs، ثم إعادة تشغيلها عبر الواجهة.
 3. إعادة scan كامل بعد إصلاح `_urlsplit_safe` للتأكد أن finding #775 يظهر تلقائيًا في scan جديد، لا باستدعاء يدوي فقط.
 4. توسيع فهرس SecLists أو إتاحة اختيار ملفات إضافية تحت `seclists/` مع اختبارات المسارات.
