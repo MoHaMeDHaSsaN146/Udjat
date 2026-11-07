@@ -11,6 +11,7 @@ import json
 import logging
 import re
 import urllib.request
+from urllib.parse import urlsplit
 from app.scope import urlopen as target_urlopen
 from pathlib import Path
 
@@ -89,7 +90,8 @@ def has_cache_signal(raw_json) -> bool:
 
 
 def _via_httpx(hosts: list[str], workdir: Path,
-               proxy: str | None = None) -> list[Finding] | None:
+               proxy: str | None = None,
+               base_url: str = "") -> list[Finding] | None:
     """Live-host probe through the metered gateway.
 
     The argv is the shape the shell gate admits: `-http-proxy` at the
@@ -97,12 +99,25 @@ def _via_httpx(hosts: list[str], workdir: Path,
     construction (126 "no enforceable shared per-request transport") —
     that refusal was correct, the command was not.
     """
+    # httpx treats a bare hostname as ports 80/443. A project served on a
+    # non-default port must send the recorded origin; otherwise the host the
+    # crawler reaches on :3000 is reported dead here.
+    targets: list[str] = []
+    try:
+        base_host = (urlsplit(base_url).hostname or "").lower() if base_url else ""
+    except ValueError:
+        base_host = ""
+    for host in hosts:
+        if base_url and base_host == host.lower():
+            targets.append(base_url.rstrip("/") + "/")
+        else:
+            targets.append(host)
     infile = workdir / "live_hosts_input.txt"
-    infile.write_text("\n".join(hosts) + "\n", encoding="utf-8")
+    infile.write_text("\n".join(targets) + "\n", encoding="utf-8")
     cmd = ["httpx", "-l", str(infile), "-silent", "-json",
-           "-status-code", "-title", "-td"]
+           "-status-code", "-title", "-td", "-rl", "5"]
     if proxy:
-        cmd += ["-http-proxy", proxy, "-rl", "5"]
+        cmd += ["-http-proxy", proxy]
     res = _shell.run(cmd, timeout=600)
     if res.missing_binary:
         log.warning("httpx not on PATH — %s", res.stderr)
@@ -152,6 +167,13 @@ def _via_httpx(hosts: list[str], workdir: Path,
                         value=str(t)[:200],
                         raw_json=json.dumps({"software": str(t), "source": "httpx"}))
             )
+    if not any(f.kind == "live_host" for f in findings):
+        # Empty httpx output is not proof the target is down: a blocked or
+        # unusable transport produces the same empty stream. Let the Python
+        # prober confirm the origin / record the real reachability error.
+        log.warning("httpx returned no live hosts (exit %d): %s",
+                    res.returncode, res.stderr.strip()[:200])
+        return None
     return findings
 
 
@@ -172,12 +194,32 @@ def _fetch(url: str) -> tuple[int, str, str, dict[str, str]]:
         return resp.status, server, " ".join(title.split()), cache
 
 
-def _via_python(hosts: list[str]) -> list[Finding]:
+def _via_python(hosts: list[str], base_url: str = "") -> list[Finding]:
+    """Fallback probe that honours a non-default project port.
+
+    ``hosts`` comes from project.db and is normally a bare hostname, so
+    ``https://host``/``http://host`` silently probes ports 443/80. That made a
+    served project on :3000 look dead while the crawler was already fetching
+    the same origin through ``base_url``. Prefer the recorded origin when it
+    belongs to this host; keep the old scheme probing for legacy projects with
+    no base URL.
+    """
+    try:
+        base_host = (urlsplit(base_url).hostname or "").lower() if base_url else ""
+    except ValueError:
+        base_host = ""
     findings: list[Finding] = []
     for host in hosts:
         probed = False
-        for scheme in ("https", "http"):
-            url = f"{scheme}://{host}"
+        if base_url and base_host == host.lower():
+            # A concrete project origin is authoritative. Falling back to
+            # ports 80/443 both misses the real service and is refused by a
+            # port-qualified scope; the old catch-all swallowed that refusal
+            # and reported a live target as dead.
+            candidates = [base_url.rstrip("/")]
+        else:
+            candidates = [f"https://{host}", f"http://{host}"]
+        for url in dict.fromkeys(candidates):
             try:
                 code, server, title, cache = _fetch(url)
             except (OSError, ValueError, TimeoutError) as exc:
@@ -205,6 +247,13 @@ def _via_python(hosts: list[str]) -> list[Finding]:
                 )
             break  # https worked — no need to try http
         if not probed:
+            if base_url and base_host == host.lower():
+                from app.runtime import mark_outcome
+                mark_outcome(
+                    "partial",
+                    f"project origin {base_url} was unreachable; "
+                    "default ports were not probed",
+                )
             log.debug("host looks dead: %s", host)
     return findings
 
@@ -219,36 +268,55 @@ def run(project: Project, workdir: Path) -> list[Finding]:
     from app.runtime import current
     ctx = current.get()
     lines = ctx["scope"] if ctx else scope.load_scope_lines(project.project_dir)
-    hosts = [h for h in hosts if scope.is_in_scope(h, lines)]
+    try:
+        from app.scan import project_base_url
+        base_url = project_base_url(project)
+    except (ImportError, OSError, ValueError):
+        base_url = ""
+
+    def _scoped_target(host: str) -> str:
+        """Use the concrete origin when this host is the project's origin.
+
+        A URL scope rule (http://host:3000) does not match a bare hostname,
+        so filtering the DB hostname directly discarded the only live host
+        before it was ever probed.
+        """
+        if base_url:
+            try:
+                base_host = (urlsplit(base_url).hostname or "").lower()
+            except ValueError:
+                base_host = ""
+            if base_host == host.lower():
+                return base_url
+        return host
+
+    def _in_scope(host: str) -> bool:
+        target = _scoped_target(host)
+        if scope.is_in_scope(target, lines):
+            return True
+        # Legacy host-only scopes (=host) do not match a URL; keep them
+        # working when the concrete origin is not the rule that was stored.
+        return target != host and scope.is_in_scope(host, lines)
+
+    hosts = [h for h in hosts if _in_scope(h)]
+    if not hosts:
+        from app.runtime import mark_outcome
+        mark_outcome("partial", "no hostname survived the URL scope check")
+        log.warning("live_hosts: no hostname survived the URL scope check")
+        return []
     sid = db.current_scan_id(project.db_path)
     if sid is not None:
         for host in hosts:
             db.set_host_status(project.db_path, host, "unknown", sid)
-    gateway = None
-    proxy = None
-    try:
-        if _shell.which("httpx") and adapters.live_verified("httpx"):
-            try:
-                from app.collectors import gateway as gateway_module
-                gateway = gateway_module.start(
-                    project.project_dir, workdir,
-                    context={"project": project.name,
-                             "scan_id": (ctx or {}).get("scan_id")})
-                proxy = gateway.proxy_url
-                log.info("live_hosts: metered gateway on %s", proxy)
-            except OSError as exc:
-                log.warning("live_hosts: metered gateway unavailable "
-                            "(%s); httpx stays blocked", exc)
-        findings = _via_httpx(hosts, workdir, proxy)
-    finally:
-        if gateway is not None:
-            try:
-                log.info("live_hosts: gateway stats %s", gateway.stats())
-            except OSError:
-                pass
+    # The shell attaches this run's metered gateway to the bounded httpx
+    # profile. Do not start a second gateway here: it would not be declared
+    # in runtime and the gate would correctly reject the command as pointing
+    # at an unknown listener. With no gateway, the shell falls back through
+    # the same profile or this collector falls back to the Python prober.
+    findings = _via_httpx(hosts, workdir, base_url=base_url)
     if findings is None:
         log.info("httpx missing — Python fallback probe")
-        findings = _via_python(hosts)
+        findings = _via_python(hosts, base_url)
 
     alive = {f.hostname for f in findings if f.kind == "live_host"}
     log.info("live_hosts: %d alive of %d probed", len(alive), len(hosts))

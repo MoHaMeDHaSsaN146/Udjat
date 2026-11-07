@@ -20,6 +20,14 @@
 </div>
 <div class="card">
 Status: <b id="status">{{ snap.scan.status if snap.scan else "?" }}</b>
+{% if not snap.done %}
+<form method="post" action="/projects/{{ project_name }}/scans/{{ scan_id }}/stop"
+      style="display:inline;margin-left:12px"
+      onsubmit="return confirm('Stop this scan after the collectors already running finish their current step?');">
+  <button type="submit" style="background:#da3633;border-color:#da3633">Stop scan</button>
+</form>
+<span class="muted" id="stopping-note">{% if snap.stopping %}stop requested — finishing current collector…{% endif %}</span>
+{% endif %}
 <span id="done-links" {% if not snap.done %}style="display:none"{% endif %}>
 · <a href="/projects/{{ project_name }}/findings?scan_id={{ scan_id }}">findings</a>
 · <a href="/projects/{{ project_name }}/suggestions">suggestions (<span id="sugg">{{ snap.suggestions }}</span>)</a>
@@ -229,6 +237,8 @@ Status: <b id="status">{{ snap.scan.status if snap.scan else "?" }}</b>
   ws.onmessage = function(ev){
     var s = JSON.parse(ev.data);
     document.getElementById("status").textContent = s.scan ? s.scan.status : "?";
+    var stopNote = document.getElementById("stopping-note");
+    if (stopNote && s.stopping) stopNote.textContent = "stop requested — finishing current collector…";
     document.getElementById("c-hosts").textContent = s.counts.hosts;
     document.getElementById("c-eps").textContent = s.counts.endpoints;
     document.getElementById("c-tech").textContent = s.counts.tech_stack;
@@ -243,6 +253,9 @@ Status: <b id="status">{{ snap.scan.status if snap.scan else "?" }}</b>
     }
     if (s.done){
       tabData = null; // scan finished — next tab click re-fetches final data
+      var stopForm = document.querySelector('form[action$="/stop"]');
+      if (stopForm) stopForm.style.display = "none";
+      if (stopNote) stopNote.textContent = "";
       document.getElementById("done-links").style.display = "";
       document.getElementById("phaseline").textContent = "finished";
       var radar = document.getElementById("radar");

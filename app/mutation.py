@@ -17,6 +17,13 @@ Opening the door
                request's host.  A policy without a scope is a configuration
                error, not an open door.
 
+``UDJAT_MUTATION_CONFIG`` may point at a JSON file carrying the same two
+values (``{"policy": "allow", "scope": "192.0.2.10"}``).  Without it, a run
+started from a shared source (``UDJAT_SRC``) reads
+``<source>/data/mutation-policy.json``.  The environment always wins.  The
+file lets the operator open and close the door without restarting the server;
+a missing or malformed file is simply no configuration, i.e. deny.
+
 Every decision — allowed, refused or unanswered — is appended to
 ``UDJAT_MUTATION_LOG`` (default ``data/mutations.jsonl``) with the method, the
 URL, the reason the caller gave and a body length/hash.  The body itself is
@@ -52,22 +59,89 @@ LOOPBACK_HOSTS = frozenset({"127.0.0.1", "::1", "localhost"})
 POLICY_ENV = "UDJAT_MUTATION_POLICY"
 SCOPE_ENV = "UDJAT_MUTATION_SCOPE"
 AUDIT_ENV = "UDJAT_MUTATION_LOG"
+CONFIG_ENV = "UDJAT_MUTATION_CONFIG"
 DEFAULT_AUDIT = Path("data") / "mutations.jsonl"
 POLICIES = ("deny", "ask", "allow")
 
 _lock = threading.Lock()
 
 
+def _managed_path() -> Path:
+    from app.config import DATA_DIR
+
+    return DATA_DIR / "mutation-policy.json"
+
+
+def _config_path() -> Path:
+    raw = os.environ.get(CONFIG_ENV, "").strip()
+    if raw:
+        return Path(raw).expanduser()
+    managed = _managed_path()
+    if managed.exists():
+        return managed
+    source = os.environ.get("UDJAT_SRC", "").strip()
+    if source:
+        shared = Path(source).expanduser() / "data" / "mutation-policy.json"
+        if shared.exists():
+            return shared
+    return managed
+
+
+def _file_settings() -> dict:
+    path = _config_path()
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def set_policy(policy_value: str, scope_value: str) -> dict:
+    """Persist an operator decision; the next request reads it immediately."""
+    chosen = str(policy_value or "").strip().lower()
+    if chosen not in POLICIES:
+        raise ValueError(f"policy must be one of: {', '.join(POLICIES)}")
+    host = str(scope_value or "").strip().lower()
+    if chosen == "allow" and not host:
+        raise ValueError("allow needs a host scope")
+    path = _config_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    payload = {"policy": chosen, "scope": host,
+               "updated_at": datetime.now(timezone.utc).isoformat(timespec="seconds")}
+    temporary = path.with_name(path.name + ".tmp")
+    temporary.write_text(json.dumps(payload, ensure_ascii=False) + "\n",
+                         encoding="utf-8")
+    os.replace(temporary, path)
+    _audit({"at": payload["updated_at"], "method": "CONFIG", "url": str(path),
+            "host": host, "reason": "operator changed the mutation policy",
+            "body_len": 0, "body_sha256": "", "policy": chosen,
+            "scope": host, "decision": "policy-set", "why": "via dashboard"})
+    log.warning("mutation policy set to %r for %r", chosen, host)
+    return payload
+
+
+def _configured_policy() -> str | None:
+    """The explicit policy, environment first, or None when unconfigured."""
+    raw = os.environ.get(POLICY_ENV)
+    if raw is not None and raw.strip():
+        return raw.strip().lower()
+    value = str(_file_settings().get("policy") or "").strip().lower()
+    return value or None
+
+
 def policy() -> str:
-    value = os.environ.get(POLICY_ENV, "deny").strip().lower() or "deny"
+    value = _configured_policy() or "deny"
     if value not in POLICIES:
-        log.warning("unknown %s=%r; treating as deny", POLICY_ENV, value)
+        log.warning("unknown mutation policy %r; treating as deny", value)
         return "deny"
     return value
 
 
 def scope() -> str:
-    return os.environ.get(SCOPE_ENV, "").strip().lower()
+    raw = os.environ.get(SCOPE_ENV)
+    if raw is not None and raw.strip():
+        return raw.strip().lower()
+    return str(_file_settings().get("scope") or "").strip().lower()
 
 
 def audit_path() -> Path:
@@ -130,7 +204,7 @@ def confirm(method: str, url: str, body: bytes | None = None,
     choice = policy()
     approved = False
     why = ""
-    if (choice == "deny" and POLICY_ENV not in os.environ
+    if (choice == "deny" and _configured_policy() is None
             and _host_of(url) in LOOPBACK_HOSTS):
         approved = True
         why = ("loopback lab target: not a live target (an explicit "

@@ -311,7 +311,7 @@ def _run_scan_bg(name: str, scan_id: int, collectors: list[str],
                                         "total": len(collectors),
                                         "collectors": list(collectors),
                                         "fuzz": dict(fuzz or {}),
-                                        "workers": workers}
+                                        "workers": workers, "stopping": False}
     from app.runtime import project_lock
     lock = project_lock(project.project_dir)
     with lock:
@@ -464,7 +464,7 @@ def _scan_snapshot(project: Project, scan_id: int) -> dict:
     with _SCAN_LOCK:
         st = dict(_SCAN_STATE.get((project.name, scan_id),
                                   {"events": [], "done": False, "error": None,
-                                   "total": 0, "fuzz": {}}))
+                                   "total": 0, "fuzz": {}, "stopping": False}))
     st.setdefault("total", 0)
     scan = db.get_scan(project.db_path, scan_id)
     # The DB is the source of truth except when it cannot be written: a
@@ -476,7 +476,7 @@ def _scan_snapshot(project: Project, scan_id: int) -> dict:
             scan = dict(scan)
             scan["status"] = "failed"
             scan["interrupted"] = marker.get("reason")
-    if scan and scan["status"] in ("done", "partial", "failed") and (project.name, scan_id) not in _SCAN_STATE:
+    if scan and scan["status"] in ("done", "partial", "failed", "cancelled") and (project.name, scan_id) not in _SCAN_STATE:
         st["done"] = True
     counts = {t: db.count_table(project.db_path, t)
               for t in ("hosts", "endpoints", "tech_stack", "findings")}
@@ -486,6 +486,7 @@ def _scan_snapshot(project: Project, scan_id: int) -> dict:
     return {"scan": scan, "events": st["events"], "done": st["done"],
             "error": st["error"], "counts": counts,
             "suggestions": len(sugg), "total": st["total"], "eta": eta,
+            "stopping": bool(st.get("stopping")),
             "liveness": _scan_liveness(project.db_path, scan_id, scan)}
 
 
@@ -860,7 +861,13 @@ def ensure_reconcile_loop(interval: float = RECONCILE_INTERVAL) -> bool:
 
 
 def create_app() -> FastAPI:
+    from app import logs as log_capture
     from app import scheduler
+
+    # Capture application/terminal diagnostics before the rest of the app is
+    # built. The dashboard log page is the only consumer; normal terminal
+    # output is unchanged.
+    log_capture.install()
 
     import os
     import os
@@ -1195,7 +1202,16 @@ def create_app() -> FastAPI:
             subdomains_on = form.get("include_subdomains") == "on"
             preview = _dry_run(target, project, wanted, profile=perf_profile)
             root = project.root_target if project else parse_target_input(target)["value"]
-            lines = ([root] if subdomains_on else ["=" + root]) if scope_mode == "auto" else [v.strip() for v in scope_text.splitlines() if v.strip() and not v.lstrip().startswith("#")]
+            if scope_mode == "auto":
+                base = ""
+                if project is not None:
+                    from app.scan import project_base_url
+                    base = project_base_url(project)
+                lines = [base] if base else (
+                    [root] if subdomains_on else ["=" + root])
+            else:
+                lines = [v.strip() for v in scope_text.splitlines()
+                         if v.strip() and not v.lstrip().startswith("#")]
             if not lines:
                 raise ValueError("scope is empty")
             preview["scope_preview"] = scope.validate_lines(lines)
@@ -1224,6 +1240,36 @@ def create_app() -> FastAPI:
             "request": request, "project_name": name, "scan_id": scan_id,
             "snap": snap, "ws_url": f"/ws/projects/{name}/scans/{scan_id}",
         })
+
+    @app.post("/projects/{name}/scans/{scan_id}/stop")
+    def stop_scan(name: str, scan_id: int):
+        """Stop a live scan owned by this server, without killing a thread.
+
+        A collector already in flight is allowed to finish its current HTTP
+        request; the scan loop then skips every remaining collector and marks
+        the scan `cancelled`. That is deliberate: killing a worker mid-write
+        can leave a half-persisted finding or a poisoned budget store.
+        """
+        project = get_project_or_404(name)
+        scan = db.get_scan(project.db_path, scan_id)
+        if scan is None:
+            raise HTTPException(404, _unknown_scan_detail(project, scan_id))
+        if scan["status"] != "running":
+            return RedirectResponse(
+                f"/projects/{name}/scans/{scan_id}/live", status_code=302)
+        from app import scan as scan_module
+        if not scan_module.request_scan_stop(scan_id):
+            raise HTTPException(409, (
+                "this scan is not owned by this server process; restart the "
+                "server or resume the scan before trying to stop it"))
+        with _SCAN_LOCK:
+            st = _SCAN_STATE.get((name, scan_id))
+            if st is not None:
+                st["stopping"] = True
+                st["events"].append({"collector": "operator", "state": "stopping",
+                                     "at": time.time()})
+        return RedirectResponse(
+            f"/projects/{name}/scans/{scan_id}/live", status_code=302)
 
     @app.get("/api/projects/{name}/scans/{scan_id}/status")
     def scan_status(name: str, scan_id: int):
@@ -1392,6 +1438,21 @@ def create_app() -> FastAPI:
             "api_url": f"/api/projects/{name}/graph",
         })
 
+    @app.get("/projects/{name}/target-map", response_class=HTMLResponse)
+    def target_map_view(request: Request, name: str):
+        project = get_project_or_404(name)
+        return templates.TemplateResponse(request, "target_map.html", {
+            "request": request, "project_name": name,
+            "api_url": f"/api/projects/{name}/target-map",
+        })
+
+    @app.get("/api/projects/{name}/target-map")
+    def target_map_data(name: str, scan_id: int | None = None):
+        from app import target_map
+
+        project = get_project_or_404(name)
+        return target_map.build(project, scan_id)
+
     @app.get("/api/projects/{name}/graph")
     def graph_data(name: str):
         from app import tools as _tools
@@ -1406,6 +1467,119 @@ def create_app() -> FastAPI:
             edges = [{**e, "to": "ext:any" if e["to"] is None else e["to"]}
                      for e in edges]
         return {"nodes": nodes, "edges": edges}
+
+    # ---- Active web per-check controls ----
+
+    @app.get("/projects/{name}/active-web", response_class=HTMLResponse)
+    def active_web_page(request: Request, name: str, notice: str = ""):
+        from app import active_web_config
+
+        project = get_project_or_404(name)
+        checks = active_web_config.overview(project)
+        runs = db.list_active_web_runs(project.db_path, limit=100)
+        return templates.TemplateResponse(request, "active_web.html", {
+            "request": request, "project_name": name, "checks": checks,
+            "runs": runs, "notice": notice,
+            "safe_count": sum(1 for c in checks if c["safe_default"]),
+            "gated_count": sum(1 for c in checks if c["gated"]),
+            "enabled_count": sum(1 for c in checks if c["enabled"]),
+        })
+
+    @app.post("/projects/{name}/active-web/checks/{check_id}")
+    async def toggle_active_web_check(request: Request, name: str, check_id: str):
+        from app import active_web_config
+
+        project = get_project_or_404(name)
+        form = await request.form()
+        enabled = str(form.get("enabled", "")).lower() in ("1", "true", "on", "yes")
+        try:
+            active_web_config.set_enabled(project, check_id, enabled)
+        except ValueError as exc:
+            raise HTTPException(404, str(exc)) from exc
+        return RedirectResponse(
+            f"/projects/{name}/active-web?notice={check_id}%3A"
+            f"{'enabled' if enabled else 'disabled'}", status_code=303)
+
+    @app.post("/projects/{name}/active-web/checks/{check_id}/run")
+    async def run_active_web_check(name: str, check_id: str):
+        from app import active_web_config
+        from app.collectors import active_web as active_web_collector
+        from app.runtime import run_context
+
+        project = get_project_or_404(name)
+        try:
+            if check_id not in active_web_config.active_web.CHECK_BY_ID:
+                raise ValueError(f"unknown active_web check {check_id!r}")
+            with run_context(project,
+                             scope_lines=scope.load_scope_lines(project.project_dir)):
+                result = await asyncio.to_thread(
+                    active_web_collector.run_one, project, check_id)
+        except ValueError as exc:
+            raise HTTPException(404, str(exc)) from exc
+        summary = (result.get("runs") or [{}])[0]
+        status = str(summary.get("status") or "error")
+        return RedirectResponse(
+            f"/projects/{name}/active-web?notice={check_id}%3A{status}"
+            f"%3A{int(summary.get('findings') or 0)}", status_code=303)
+
+    @app.get("/api/projects/{name}/active-web/checks")
+    def active_web_checks_api(name: str):
+        from app import active_web_config
+
+        project = get_project_or_404(name)
+        return {"checks": active_web_config.overview(project),
+                "safe_count": len(active_web_config.active_web.SAFE_CHECK_IDS),
+                "gated_count": len(active_web_config.active_web.GATED_CHECK_IDS)}
+
+    @app.post("/api/projects/{name}/active-web/checks/{check_id}")
+    async def active_web_toggle_api(request: Request, name: str, check_id: str):
+        from app import active_web_config
+
+        project = get_project_or_404(name)
+        enabled = None
+        if "application/json" in request.headers.get("content-type", ""):
+            try:
+                body = await request.json()
+            except ValueError as exc:
+                raise HTTPException(400, "invalid JSON body") from exc
+            if isinstance(body, dict):
+                enabled = body.get("enabled")
+        if enabled is None:
+            form = await request.form()
+            enabled = form.get("enabled")
+        if isinstance(enabled, str):
+            enabled = enabled.lower() in ("1", "true", "on", "yes")
+        if not isinstance(enabled, bool):
+            raise HTTPException(400, "enabled must be a boolean")
+        try:
+            active_web_config.set_enabled(project, check_id, enabled)
+        except ValueError as exc:
+            raise HTTPException(404, str(exc)) from exc
+        return {"check_id": check_id, "enabled": enabled,
+                "disabled": active_web_config.disabled(project)}
+
+    @app.post("/api/projects/{name}/active-web/checks/{check_id}/run")
+    async def active_web_run_api(name: str, check_id: str):
+        from app import active_web_config
+        from app.collectors import active_web as active_web_collector
+        from app.runtime import run_context
+
+        project = get_project_or_404(name)
+        if check_id not in active_web_config.active_web.CHECK_BY_ID:
+            raise HTTPException(404, f"unknown active_web check {check_id!r}")
+        with run_context(project,
+                         scope_lines=scope.load_scope_lines(project.project_dir)):
+            result = await asyncio.to_thread(
+                active_web_collector.run_one, project, check_id)
+        return {"check_id": check_id, **result}
+
+    @app.get("/api/projects/{name}/active-web/runs")
+    def active_web_runs_api(name: str, limit: int = 100, check_id: str = "",
+                            scan_id: int | None = None):
+        project = get_project_or_404(name)
+        return {"runs": db.list_active_web_runs(
+            project.db_path, limit=limit, check_id=check_id or None,
+            scan_id=scan_id)}
 
     # ---- Findings browser ----
 
@@ -1581,6 +1755,19 @@ def create_app() -> FastAPI:
             "request": request, "project_name": name, "rows": rows,
             "lib": lib, "show": show, "exclude_prompts": prompts,
         })
+
+    @app.post("/api/projects/{name}/suggestions/purge")
+    def purge_suggestions(name: str, playbooks: str = Form("")):
+        """Clear stale pending suggestions for named playbooks (history kept)."""
+        project = get_project_or_404(name)
+        ids = [p.strip() for p in str(playbooks or "").split(",") if p.strip()]
+        if not ids:
+            raise HTTPException(400, "playbooks is required")
+        try:
+            purged = db.purge_suggested_matches(project.db_path, ids)
+        except (OSError, ValueError) as exc:
+            raise HTTPException(400, str(exc))
+        return {"purged": purged, "playbooks": ids}
 
     @app.post("/projects/{name}/suggestions/{match_id}/exclude")
     def exclude_save(name: str, match_id: int, pattern: str = Form("")):
@@ -3090,6 +3277,23 @@ def create_app() -> FastAPI:
 
     process_started = time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime())
 
+    @app.get("/api/system/mutation")
+    def system_mutation():
+        from app import mutation
+        return {"policy": mutation.policy(), "scope": mutation.scope(),
+                "config": str(mutation._config_path())}
+
+    @app.post("/system/mutation")
+    async def configure_mutation(request: Request):
+        from app import mutation
+        form = await request.form()
+        try:
+            mutation.set_policy(str(form.get("policy", "")),
+                                str(form.get("scope", "")))
+        except (OSError, ValueError) as exc:
+            raise HTTPException(400, str(exc))
+        return RedirectResponse("/system", status_code=303)
+
     @app.get("/system/budgets")
     def system_budgets():
         from app.budget import Budget
@@ -3113,6 +3317,252 @@ def create_app() -> FastAPI:
             raise HTTPException(400, str(exc))
         return RedirectResponse("/system", status_code=303)
 
+    @app.get("/projects/{name}/browser", response_class=HTMLResponse)
+    def browser_page(request: Request, name: str):
+        from app.browser.detectors import DETECTOR_NAMES
+        from app.scan import project_base_url
+        project = get_project_or_404(name)
+        origin = project_base_url(project) or project.root_target or ""
+        default_url = origin.rstrip("/") + "/rest/products/search?q="
+        return templates.TemplateResponse(request, "browser.html", {
+            "request": request, "project_name": project.name,
+            "sessions": sessions.list_sessions(project),
+            "detector_names": DETECTOR_NAMES, "selected_detector": "",
+            "confirmations": 3,
+            "url": default_url, "param": "q", "selected_session": "",
+            "result": None, "error": "",
+        })
+
+    @app.post("/projects/{name}/browser", response_class=HTMLResponse)
+    async def browser_run(request: Request, name: str):
+        from app.browser.config import ConfigError, load_config
+        from app.browser.detectors import (
+            DETECTOR_NAMES, Candidate, build_detectors,
+        )
+        from app.browser.guard import NetworkGuard
+        from app.browser.runner import Runner
+        from app.browser.session import headers_for_url
+        from app.scan import project_base_url
+
+        project = get_project_or_404(name)
+        form = await request.form()
+        url = str(form.get("url", "") or "").strip()
+        param = str(form.get("param", "q") or "q").strip()
+        session_name = str(form.get("session", "") or "").strip()
+        detector = str(form.get("detector", "") or "").strip()
+        try:
+            confirmations = int(str(form.get("confirmations", "3") or "3"))
+        except ValueError:
+            confirmations = 0
+        target = urllib.parse.urlsplit(project_base_url(project) or project.root_target)
+        parsed = urllib.parse.urlsplit(url)
+        error = ""
+        result = None
+        if (parsed.scheme not in ("http", "https") or not parsed.hostname
+                or parsed.netloc != target.netloc or parsed.scheme != target.scheme):
+            error = "URL must stay on this project's exact origin (scheme + host + port)."
+        elif not re.fullmatch(r"[A-Za-z0-9._-]{1,40}", param):
+            error = "Parameter must be 1-40 letters, digits, dot, underscore or dash."
+        elif detector and detector not in DETECTOR_NAMES:
+            error = "Unknown detector."
+        elif confirmations not in (1, 2, 3):
+            error = "Confirmations must be 1, 2 or 3."
+        else:
+            try:
+                headers = (headers_for_url(project, session_name, url)
+                           if session_name else {})
+                config = load_config(
+                    allow_hosts=[parsed.hostname],
+                    overrides=[f"runs.confirmations={confirmations}",
+                               "pacing.delay_ms=0", "pacing.max_pages=60",
+                               "timeouts.navigation_ms=8000",
+                               "timeouts.settle_ms=2500"],
+                )
+                detectors = build_detectors(config)
+                if detector:
+                    detectors = [d for d in detectors if d.name == detector]
+                    if not detectors:
+                        raise ConfigError(f"detector {detector!r} is disabled")
+
+                def _run():
+                    guard = NetworkGuard(config)
+                    try:
+                        return Runner(config=config, guard=guard, headers=headers,
+                                      detectors=detectors).run(
+                            [Candidate(url=url, params=(param,), source="browser-ui")]
+                        )
+                    finally:
+                        guard.close()
+
+                result = await asyncio.to_thread(_run)
+            except (ConfigError, ValueError) as exc:
+                error = str(exc)
+            except Exception as exc:  # Chromium missing/crashed is a UI error, not a finding
+                error = f"browser run failed: {type(exc).__name__}: {exc}"
+        return templates.TemplateResponse(request, "browser.html", {
+            "request": request, "project_name": project.name,
+            "sessions": sessions.list_sessions(project),
+            "detector_names": DETECTOR_NAMES, "selected_detector": detector,
+            "confirmations": confirmations,
+            "url": url, "param": param, "selected_session": session_name,
+            "result": result, "error": error,
+        })
+
+    @app.get("/projects/{name}/http-probe", response_class=HTMLResponse)
+    def http_probe_page(request: Request, name: str):
+        from app.scan import project_base_url
+        project = get_project_or_404(name)
+        return templates.TemplateResponse(request, "http_probe.html", {
+            "request": request, "project_name": project.name,
+            "sessions": sessions.list_sessions(project),
+            "method": "GET", "url": project_base_url(project) or project.root_target or "",
+            "selected_session": "", "body": "", "content_type": "application/json",
+            "reason": "manual probe", "result": None, "error": "",
+        })
+
+    @app.post("/projects/{name}/http-probe", response_class=HTMLResponse)
+    async def http_probe_run(request: Request, name: str):
+        from app import mutation, probe_http
+        from app.browser.session import headers_for_url
+        from app.scan import project_base_url
+
+        project = get_project_or_404(name)
+        form = await request.form()
+        method = str(form.get("method", "GET") or "GET").upper()
+        url = str(form.get("url", "") or "").strip()
+        session_name = str(form.get("session", "") or "").strip()
+        body = str(form.get("body", "") or "")
+        body_base64 = str(form.get("body_base64", "") or "")
+        content_type = str(form.get("content_type", "") or "").strip()
+        reason = str(form.get("reason", "") or "manual probe").strip()
+        headers_raw = str(form.get("headers", "") or "")
+        concurrency = probe_http.normalise_count(form.get("concurrency"))
+        timeout = probe_http.normalise_timeout(form.get("timeout"))
+        target = project_base_url(project) or project.root_target
+        error = ""
+        result = None
+
+        try:
+            if method not in probe_http.METHODS:
+                raise probe_http.ProbeInputError(
+                    "Method must be one of " + ", ".join(probe_http.METHODS) + ".")
+            if len(url) > probe_http.MAX_URL:
+                raise probe_http.ProbeInputError(
+                    f"URL is too long (max {probe_http.MAX_URL}).")
+            if not probe_http.same_origin(url, target):
+                raise probe_http.ProbeInputError(
+                    "URL must stay on this project's exact origin (scheme + host + port).")
+            if any(c in content_type for c in "\r\n"):
+                raise probe_http.ProbeInputError("Content-Type contains a newline.")
+
+            custom_headers = probe_http.parse_headers(headers_raw)
+            body_bytes = probe_http.decode_body(body, body_base64)
+            headers = (headers_for_url(project, session_name, url)
+                       if session_name else {})
+            headers.update(custom_headers)
+            if content_type:
+                headers["Content-Type"] = content_type
+
+            scope.check_or_raise(url, project.project_dir)
+
+            def permit() -> None:
+                if not mutation.permit(method, url, body_bytes, reason):
+                    raise PermissionError(
+                        "mutation gate refused this request; set a scoped allow "
+                        "policy first (System page)")
+
+            burst = probe_http.request_burst(
+                url, method, body_bytes, headers, timeout, concurrency,
+                permit=permit)
+            for item in burst["results"]:
+                item["headers"] = {
+                    k: sessions.redact_text(str(v))
+                    for k, v in item["headers"].items()}
+                item["body"] = sessions.redact_text(item["body"][:120000])
+
+            if concurrency == 1:
+                result = burst["results"][0]
+            else:
+                result = {
+                    "method": method, "url": url, "status": "-",
+                    "body_len": sum(item["body_len"]
+                                    for item in burst["results"]),
+                    "headers": {}, "body": "",
+                    "burst": burst["results"], "burst_ms": burst["elapsed_ms"],
+                    "count": burst["count"],
+                }
+        except (PermissionError, ValueError, OSError) as exc:
+            error = str(exc)
+
+        return templates.TemplateResponse(request, "http_probe.html", {
+            "request": request, "project_name": project.name,
+            "sessions": sessions.list_sessions(project),
+            "method": method, "url": url, "selected_session": session_name,
+            "body": body if not body_base64 else "",
+            "body_base64": "", "headers": headers_raw,
+            "content_type": content_type, "reason": reason,
+            "concurrency": concurrency, "timeout": timeout,
+            "body_limit": probe_http.MAX_BODY,
+            "result": result, "error": error,
+        })
+
+    @app.post("/projects/{name}/ws-probe")
+    async def ws_probe_run(request: Request, name: str):
+        import asyncio
+        import urllib.parse
+
+        from fastapi.responses import JSONResponse
+
+        from app import mutation, probe_http, ws_probe
+        from app.browser.session import headers_for_url
+        from app.scan import project_base_url
+
+        def fail(message: str, status: int = 400):
+            return JSONResponse({"ok": False, "error": message},
+                                status_code=status)
+
+        project = get_project_or_404(name)
+        form = await request.form()
+        url = str(form.get("url", "") or "").strip()
+        session_name = str(form.get("session", "") or "").strip()
+        mode = str(form.get("mode", "raw") or "raw").strip().lower()
+        headers_raw = str(form.get("headers", "") or "")
+        messages = str(form.get("messages", "") or "[]")
+        reason = str(form.get("reason", "") or "ws probe").strip()
+        timeout = probe_http.normalise_timeout(form.get("timeout"))
+        try:
+            wait = min(10.0, max(0.0, float(form.get("wait") or 1.5)))
+        except (TypeError, ValueError):
+            return fail("wait must be a number of seconds")
+
+        if len(url) > probe_http.MAX_URL:
+            return fail("URL is too long")
+        parsed = urllib.parse.urlsplit(url)
+        if parsed.scheme not in ("ws", "wss") or not parsed.hostname:
+            return fail("URL must be an absolute ws:// or wss:// URL")
+        http_url = urllib.parse.urlunsplit((
+            "https" if parsed.scheme == "wss" else "http",
+            parsed.netloc, parsed.path, parsed.query, ""))
+        target = project_base_url(project) or project.root_target
+        if not probe_http.same_origin(http_url, target):
+            return fail("URL must stay on this project's exact origin "
+                        "(scheme + host + port)")
+        try:
+            scope.check_or_raise(http_url, project.project_dir)
+            headers = (headers_for_url(project, session_name, http_url)
+                       if session_name else {})
+            headers.update(probe_http.parse_headers(headers_raw))
+            frames = ws_probe.parse_messages(messages)
+        except (ValueError, OSError) as exc:
+            return fail(str(exc))
+        if not mutation.permit("POST", http_url, messages.encode("utf-8"),
+                               reason):
+            return fail("mutation gate refused this WebSocket session; "
+                        "set a scoped allow policy first", 403)
+        result = await asyncio.to_thread(
+            ws_probe.run, url, frames, mode, headers, wait, timeout)
+        return JSONResponse(result)
+
     @app.get("/system", response_class=HTMLResponse)
     def system_page(request: Request):
         from app import restart
@@ -3125,11 +3575,38 @@ def create_app() -> FastAPI:
             "projects_dir": str(PROJECTS_DIR),
             "db_dir": os.environ.get("UDJAT_DB_DIR", "")})
 
+    @app.get("/system/logs", response_class=HTMLResponse)
+    def system_logs(request: Request, level: str = "", q: str = "", limit: int = 200,
+                    source: str = "app"):
+        """Read-only view of the captured app log or the raw terminal tail."""
+        from app import logs as log_capture
+        data = log_capture.recent(limit=limit, level=level, query=q, source=source)
+        return templates.TemplateResponse(request, "logs.html", {
+            "request": request, "project_name": "",
+            "logs": data["lines"], "log_file": data["log_file"],
+            "generated_at": data["generated_at"], "pid": data["pid"],
+            "level": data["level"], "query": data["query"],
+            "limit": data["limit"], "source": data["source"],
+            "available": data["available"], "file_bytes": data["file_bytes"],
+            "truncated": data["truncated"],
+        })
+
+    @app.get("/api/system/logs")
+    def system_logs_api(level: str = "", q: str = "", limit: int = 200,
+                        source: str = "app"):
+        """Authenticated JSON feed for the captured app log or raw terminal tail."""
+        from app import logs as log_capture
+        return log_capture.recent(limit=limit, level=level, query=q, source=source)
+
     @app.post("/system/restart", response_class=HTMLResponse)
     async def system_restart(request: Request):
         from app import restart
         form = await request.form()
-        active = restart.active_jobs()
+        # active_jobs() opens every project DB. Running it on the event loop
+        # froze the dashboard (and this very request) for the duration; the
+        # restart then never received a response and the old process stayed.
+        import asyncio
+        active = await asyncio.to_thread(restart.active_jobs)
         force = str(form.get("force", "")) == "on"
         error, status = "", 200
         if str(form.get("confirm", "")) != "on":

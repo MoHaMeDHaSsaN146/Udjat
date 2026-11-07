@@ -17,6 +17,7 @@ import urllib.request
 from pathlib import Path
 
 from app import db
+from app.scope import urlopen as target_urlopen
 from app.models import Finding, Project
 
 log = logging.getLogger(__name__)
@@ -38,7 +39,9 @@ TIMEOUT = 15
 
 def _fetch(url: str):
     req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (Udjat passive)"})
-    return urllib.request.urlopen(req, timeout=TIMEOUT)
+    # Scope-aware and origin-aware: a project on :3000 must not be probed on
+    # the default 80/443 (that produced a false http_unreachable finding).
+    return target_urlopen(req, timeout=TIMEOUT)
 
 
 def _first_ok(host: str):

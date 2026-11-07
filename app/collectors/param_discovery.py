@@ -56,7 +56,8 @@ _STATIC_SUFFIXES = (
     ".png", ".jpg", ".jpeg", ".gif", ".svg", ".webp", ".ico", ".bmp",
     ".css", ".js", ".map", ".woff", ".woff2", ".ttf", ".eot", ".otf",
     ".pdf", ".zip", ".gz", ".tar", ".rar", ".7z", ".md", ".txt", ".yml",
-    ".yaml", ".toml", ".ini", ".conf", ".log", ".csv", ".xls", ".xlsx",
+    ".yaml", ".xml", ".rss", ".atom", ".toml", ".ini", ".conf", ".log",
+    ".csv", ".xls", ".xlsx",
     ".doc", ".docx", ".ppt", ".pptx", ".mp4", ".mp3", ".webm",
 )
 
@@ -212,6 +213,12 @@ def run(project: Project, workdir: Path) -> list[Finding]:
     endpoints = db.list_endpoints(project.db_path, limit=MAX_ENDPOINTS * 4)
     by_host: dict[str, list[str]] = {}
     for ep in endpoints:
+        # `advertised` links (for example an external download advertised in
+        # an FTP listing) and `legacy-unresolved` template paths are inventory
+        # notes, not live routes. Probing them against a SPA's catch-all yields
+        # a 200 and a fake `v` parameter, never coverage.
+        if str(ep.get("resolution") or "resolved") != "resolved":
+            continue
         by_host.setdefault(ep["hostname"], []).append(ep["path"])
     probes_failed: list[str] = []
     probes_attempted: list[int] = []
@@ -279,6 +286,11 @@ def run(project: Project, workdir: Path) -> list[Finding]:
                 log.info("param_discovery: run deadline hit at %s (%.0fs)",
                          path, time.monotonic() - started)
                 break
+            # A static asset cannot carry a server-side parameter, and the SPA
+            # fallback answers 200 for every historical path, so probing those
+            # rows manufactures reflection evidence instead of finding it.
+            if _probe_priority(path) >= 3:
+                continue
             url = base + path
             params = _arjun(url, workdir, f"{len(findings)}-{i}",
                             timeout=max(10.0, min(600.0, remaining)))

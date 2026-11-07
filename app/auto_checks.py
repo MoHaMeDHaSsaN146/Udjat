@@ -17,7 +17,9 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 import sqlite3
+from urllib.parse import urlsplit, urlunsplit
 
 from app import checks, db
 
@@ -25,6 +27,15 @@ log = logging.getLogger(__name__)
 
 META_KEY = "auto_checks"
 DEFAULT_APPROVER = "auto-scan"
+#: One automatic run per playbook per scan. A single broad rule can match
+#: hundreds of static assets; posting an upload probe to every ``main.js`` is
+#: noise, not coverage. The operator can still approve the rest by hand.
+MAX_RUNS_PER_PLAYBOOK = 1
+_STATIC_ASSET_RE = re.compile(
+    r"\.(?:js|mjs|css|png|jpe?g|gif|svg|ico|woff2?|ttf|otf|map)(?:$|\?)",
+    re.IGNORECASE)
+_ASSET_SENSITIVE = frozenset({"file-upload-probe", "dalfox-xss-probe"})
+_UPLOAD_HINTS = ("upload", "attach", "avatar", "image", "file", "product")
 
 
 def configured(project) -> list[str]:
@@ -73,7 +84,59 @@ def save(project, value) -> list[str]:
     return out
 
 
-def inputs_for(playbook_id: str, match: dict):
+def _project_origin(url: str, project) -> str:
+    """Use the project's declared origin when a stored URL is on another port.
+
+    Findings are sometimes recorded on the default :80 origin even though the
+    project was created with an explicit port.  Only same-host URLs are
+    rewritten; a genuinely foreign host is left for the scope gate to refuse.
+    """
+    try:
+        from app import scope
+        from app.scan import project_base_url
+
+        base = project_base_url(project)
+        if not base:
+            return url
+        base_parts = urlsplit(base)
+        parts = urlsplit(url)
+        if (not base_parts.hostname or not parts.hostname
+                or base_parts.hostname.lower() != parts.hostname.lower()
+                or parts.username is not None or parts.password is not None):
+            return url
+        if scope.is_in_scope(url, scope.load_scope_lines(project.project_dir)):
+            return url
+        return urlunsplit((base_parts.scheme, base_parts.netloc,
+                           parts.path or "/", parts.query, parts.fragment))
+    except (ImportError, OSError, ValueError, TypeError):
+        return url
+
+
+def _static_asset(url: str) -> bool:
+    path = str(url or "").split("?", 1)[0]
+    return bool(_STATIC_ASSET_RE.search(path))
+
+
+def _priority(playbook_id: str, row: dict) -> int:
+    """Rank candidate matches so the single automatic run is the useful one."""
+    url = str(row.get("finding_value") or "")
+    lower = url.lower()
+    score = 0
+    if _static_asset(url):
+        score -= 4
+    if "?" in url:
+        score += 3
+    if playbook_id in _ASSET_SENSITIVE and _static_asset(url):
+        score -= 6
+    if (playbook_id == "file-upload-probe"
+            and any(hint in lower for hint in _UPLOAD_HINTS)):
+        score += 5
+    if playbook_id == "dalfox-xss-probe" and "?" in url:
+        score += 4
+    return score
+
+
+def inputs_for(playbook_id: str, match: dict, project=None):
     """Build check inputs from a match, or return (None, why-not).
 
     Only empty defaults are filled by ``prefill_fields``; required checkbox
@@ -100,6 +163,12 @@ def inputs_for(playbook_id: str, match: dict):
             missing.append(str(getattr(field, "label", "") or name))
     if missing:
         return None, "missing required input(s): " + ", ".join(missing)
+    if project is not None and str(inputs.get("url") or "").strip():
+        original = inputs["url"]
+        inputs["url"] = _project_origin(original, project)
+        if inputs["url"] != original:
+            log.info("auto_checks: rewrote stale URL %s -> %s",
+                     original, inputs["url"])
     if not str(inputs.get("url") or "").strip():
         return None, "finding has no prefilled URL"
     return inputs, ""
@@ -116,22 +185,35 @@ def run(project, scan_id: int, approved_by: str = DEFAULT_APPROVER) -> list[dict
     except (OSError, ValueError, sqlite3.Error) as exc:
         log.warning("auto_checks: match read failed for scan %s: %s", scan_id, exc)
         return []
+    candidates: dict[str, tuple[int, dict]] = {}
     for row in rows:
         playbook_id = str(row.get("playbook_id") or "")
         if playbook_id not in ids or int(row.get("scan_id") or -1) != int(scan_id):
             continue
+        score = _priority(playbook_id, row)
+        if playbook_id not in candidates or score > candidates[playbook_id][0]:
+            candidates[playbook_id] = (score, row)
+    for playbook_id, (_score, row) in candidates.items():
         if not checks.is_automated(playbook_id):
             log.info("auto_checks: %s has no automated check; skipped", playbook_id)
             continue
         match = db.get_match(project.db_path, int(row["match_id"]))
         if match is None:
             continue
-        inputs, why = inputs_for(playbook_id, match)
+        inputs, why = inputs_for(playbook_id, match, project)
         if inputs is None:
             log.warning("auto_checks: %s match %s skipped: %s",
                         playbook_id, row["match_id"], why)
             results.append({"match_id": row["match_id"], "playbook_id": playbook_id,
                             "verdict": "skipped", "summary": why})
+            continue
+        check_url = str(inputs.get("url") or "")
+        if playbook_id in _ASSET_SENSITIVE and _static_asset(check_url):
+            log.info("auto_checks: %s match %s is a static asset (%s); skipped",
+                     playbook_id, row["match_id"], check_url)
+            results.append({"match_id": row["match_id"], "playbook_id": playbook_id,
+                            "verdict": "skipped",
+                            "summary": f"static asset is not a meaningful target: {check_url}"})
             continue
         finding = {
             "id": match["finding_id"],

@@ -10,7 +10,7 @@ import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
 from pathlib import Path
-from app import adapters, db, scope, runtime, sessions
+from app import adapters, db, origins, scope, runtime, sessions
 from app.collectors import _shell
 from app.models import Finding, Project
 from app.normalize import endpoint_path
@@ -95,7 +95,7 @@ def _external(engine, host, project, workdir, proxy=None):
         if seed not in roots:
             roots.append(seed)
     if not roots:
-        roots = [f'https://{host}/']
+        roots = origins.seed_urls(project, host)
     # Operator seeds are first (scope.seed_urls). A 6-root cap silently
     # dropped the 7th+ operator route -- /redirect?to= and /rest/user/whoami
     # never reached an engine (measured 2026-11-03), so the seed list could

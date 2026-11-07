@@ -12,6 +12,7 @@
 app/
   cli.py, __main__.py    دخول سطر الأوامر
   web.py                Dashboard، REST وWebSockets
+  logs.py               سجل تشغيل محدود ومنقّح داخل الداشبورد
   scan.py               خطة dependencies، التنفيذ المتوازي وحفظ النتائج
   models.py, config.py  نماذج البيانات والإعدادات
   db.py                 schema وترقيات SQLite واستعلامات المشروع
@@ -100,6 +101,10 @@ CIDR مدعوم في قواعد scope، لكن هدف scan يجب أن يكون 
 
 لا تُعلن اكتمال تغيير إذا فشل فحص freshness. لا تعتبر نتائج mocks إثباتًا لتوافق نسخة أداة خارجية؛ تحقق من نسخة الأداة على بيئة التشغيل المقصودة ووثق ما لم يُختبر.
 
+### سجل التشغيل (Terminal logs)
+
+`app/logs.py` يجمع أسطر logging في ring buffer محدود (2000) ويكتب نسخة rotating إلى `logs/udjat.log` بعد تنقيح القيم الحساسة. handler واحد على root وآخر على loggers الخاصة بـuvicorn، والتوقيت UTC. `GET /system/logs` صفحة للقراءة فقط و`GET /api/system/logs` JSON، وكلاهما خلف AccessGuard؛ الفلاتر level/q والسقف 2000. يدعم المصدران `source=app` (ring buffer) و`source=terminal` (آخر 2MiB من `logs/terminal.log` بعد إزالة ANSI والتنقيح)؛ المصدر الخام يعلن unavailable إذا لم يوجد الملف. `scripts/kali/run.sh` ينسخ stdout/stderr الخام إلى `logs/terminal.log` عند التشغيل الخارجي. لا يوجد تنفيذ أوامر من هذه الصفحة.
+
 ## مختبر Phase 17 المحلي
 
 `tests/lab_app/` يوفر HTTP loopback مع cookie وCSRF وground_truth.json. `tests/test_phase17.py` يتحقق من تمييز رفض 403 عن throttling ومن توقف المحاولات ومنع الطلب خارج النطاق. هذه نواة قبول القرار 0 فقط؛ باقي مختبر المرحلة وخطة 1–16 غير منفذين.
@@ -159,6 +164,41 @@ A39/A40 operator-required closure: AccessGuard now always refuses a missing/empt
 
 
 ## Authenticated detection companions (DVWA Low follow-up)
+
+`app/active_web.py` is a bounded (180-request) active-detection layer independent
+of playbook approval. GET checks are side-effect free; POST checks (default
+credentials, login SQLi, registration mass assignment, and one throwaway account
+for the read-only authz check) go through the shared mutation gate. It reports
+public feedback identifiers/secrets, stored active markup, non-admin user
+collection and password-hash reads, cross-user basket reads, access-log and
+admin-config exposure, CSAF/JWT public metadata, scoreboard exposure, SQL error
+disclosure, and encoded-NUL backup access. Tokens/passwords stay in memory and are
+never written to findings. The encoded-NUL family is verified by the dedicated
+direct probe but is refused by `scope.normalized_path` during a normal scan;
+that limitation is intentional, not a silent miss. Results are stored by the
+opt-in `app/collectors/active_web.py` collector (`OPT_IN_DEPS`, not in
+`DEFAULT_ORDER`). `scope.urlopen` preserves `Request` objects
+(method/body/headers) when the URL is already in scope. Live scan 3 produced 19
+active findings, 62 suggestions and moved the lab target from 98/116 to 102/116
+solved challenges; the four new solves are recorded in the lab pack. T1–T4 benchmark-specific coverage belongs in
+`labs/juice-shop/`, not in the scanner core; T4 is manual/oracle only.
+
+Default-scan split (2026-11-07): `app/active_web.py` has an explicit 11-check
+safe GET/read-only profile and a 3-check gated profile (`login`, `registration`,
+`authz`). `active_web_safe` is the default collector (`DEFAULT_ORDER`, 31
+collectors) and never receives a gated ID; the full `active_web` collector stays
+in `OPT_IN_DEPS`. Per-project disabled IDs live in project meta
+(`app/active_web_config.py`), while every execution writes an `active_web_runs`
+audit row. `/projects/{name}/active-web` exposes the catalog, toggles, manual
+single-check runs and history. The shared mutation gate and scope normalization
+remain the enforcement point; no POST check was moved into the safe profile.
+
+`app/target_map.py` is a read-only projection over the existing endpoint
+inventory, endpoint forms, findings and relationships. It builds an origin →
+path hierarchy and returns typed nodes/edges plus a sidebar payload. The page
+reuses the already-present vis-network CDN asset; there is no new graph engine,
+no target request, and no inferred WebSocket event name. `/projects/{name}/target-map`
+and `/api/projects/{name}/target-map` are the read paths.
 
 `app/detection_probes.py` extends the normal `checks.run_check` / approval / lifecycle flow. It parses forms without running scripts, carries explicit own-test session cookies, refuses login/access gates, and uses the existing per-request scope/shared-budget transport. Six companion playbooks cover harmless local-file canaries, persisted inert markup, held-out arithmetic ID prediction, a three-attempt login-throttle observation, declared-role page access, and a two-plaintext Base64 oracle. These are assisted checks, not an automatic DVWA completion button.
 

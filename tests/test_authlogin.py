@@ -143,6 +143,45 @@ class LoginTests(ProjectCase):
             authlogin.login(self.project, f"http://127.0.0.1:{server.server_port}/login",
                             USER, PASSWORD)
 
+    def test_auto_uses_json_for_a_non_html_login_endpoint(self):
+        token = "tok_" + "x" * 20
+        seen = {}
+
+        class Handler(BaseHTTPRequestHandler):
+            def _send(self, code, body, content_type):
+                raw = body.encode()
+                self.send_response(code)
+                self.send_header("Content-Type", content_type)
+                self.send_header("Content-Length", str(len(raw)))
+                self.end_headers()
+                self.wfile.write(raw)
+
+            def do_GET(self):
+                self._send(200, '{"login": "formless"}', "application/json")
+
+            def do_POST(self):
+                length = int(self.headers.get("Content-Length", "0"))
+                seen["body"] = json.loads(self.rfile.read(length))
+                seen["content_type"] = self.headers.get("Content-Type")
+                self._send(200, json.dumps({"access_token": token}),
+                           "application/json")
+
+            def log_message(self, *args):
+                pass
+
+        server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        result = authlogin.login(
+            self.project, f"http://127.0.0.1:{server.server_port}/api/login",
+            USER, PASSWORD)
+        self.assertEqual(result["verdict"], "success")
+        self.assertEqual(result["mode"], "json")
+        self.assertEqual(seen["content_type"], "application/json")
+        self.assertEqual(seen["body"]["email"], USER)
+        self.assertNotIn(PASSWORD, json.dumps(result))
+
     def test_a_credential_change_form_is_not_a_login_form(self):
         # `password_new` + `password_conf` is a change form: posting the
         # operator's password there would be wrong even though a password

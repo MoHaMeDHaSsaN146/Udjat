@@ -11,6 +11,7 @@ browser object; they see an :class:`Observation`.
 
 from __future__ import annotations
 
+import json
 import logging
 from dataclasses import dataclass, field
 from typing import Any
@@ -59,15 +60,19 @@ class Observation:
 
 class BrowserManager:
     def __init__(self, config: Config, guard: NetworkGuard,
-                 cookies: list[dict[str, str]] | None = None):
+                 cookies: list[dict[str, str]] | None = None,
+                 headers: dict[str, str] | None = None):
         self.config = config
         self.guard = guard
         self._pw = None
         self._browser = None
         self.pages_opened = 0
-        # Cookies come from the operator's existing, host-locked session store.
-        # They are never logged and never serialised into a report.
+        # Session material comes from the operator's host-locked store.  Keep
+        # cookies and headers separate so cookie-only callers keep working,
+        # while bearer/custom headers are sent as request headers.  Values are
+        # never logged and never serialised into a report.
         self.cookies = cookies or []
+        self.headers = dict(headers or {})
 
     # -- lifecycle -------------------------------------------------------
     def __enter__(self) -> "BrowserManager":
@@ -107,10 +112,12 @@ class BrowserManager:
         page = None
         result = Observation(probe_url=url, ok=False)
         try:
+            extra_headers = dict(self.config.browser.headers)
+            extra_headers.update(self.headers)
             context = self._browser.new_context(
                 accept_downloads=False,
                 user_agent=self.config.browser.user_agent,
-                extra_http_headers=dict(self.config.browser.headers) or None,
+                extra_http_headers=extra_headers or None,
                 java_script_enabled=True,
                 service_workers="block",
             )
@@ -120,13 +127,29 @@ class BrowserManager:
                     context.add_cookies(self.cookies)
                 except Exception as exc:
                     log.warning("could not install session cookies: %s", exc)
+            # Juice Shop and similar Angular apps authenticate their SPA from
+            # localStorage, not only from the request header.  A bearer session
+            # is therefore made visible to the page as the conventional
+            # ``token`` key; it remains inside this fresh, allowlisted context
+            # and is never logged or reported.
+            authorization = self.headers.get("Authorization", "")
+            if authorization.lower().startswith("bearer "):
+                bearer = authorization.split(" ", 1)[1]
+                context.add_init_script(
+                    script=("try { localStorage.setItem('token', "
+                            f"{json.dumps(bearer)}); }} catch (e) {{}}")
+                )
             page = context.new_page()
             page.set_default_timeout(self.config.timeouts.navigation_ms)
             page.add_init_script(
                 script=build_init_script(self.config.instrumentation, token)
             )
             try:
-                page.goto(url, wait_until="load",
+                # Wait for DOMContentLoaded, not the (sometimes permanently
+                # pending) load event.  The settle window then gives Angular
+                # time to render and execute the injected handler.  The caller
+                # can shorten navigation_ms for SPA-heavy UI runs.
+                page.goto(url, wait_until="domcontentloaded",
                           timeout=self.config.timeouts.navigation_ms)
                 result.ok = True
             except PlaywrightTimeout as exc:

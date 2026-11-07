@@ -1,8 +1,35 @@
 # AGENTS.md
 
+## Execution host — absolute rule for every agent (operator directive 2026-11-07)
+
+**Windows must never be used to execute Udjat, in any form, under any circumstance.**
+This includes the application/server, CLI, scans, collectors, the test suite or any
+individual test, Python/Node commands, dev previews, local proxies, restarts, and
+screenshots of a locally rendered copy. Windows is allowed only for editing,
+reading, searching, and reviewing files.
+
+All execution, verification, restarts, live scans, and screenshots must run on
+**Kali** (the authorized execution host). If Kali is unavailable, stop and report
+the blocker. Never fall back to Windows, and never substitute a Windows preview
+or proxy for the Kali instance.
+
 ## Maintenance documentation (required after every code change)
 
-Read `docs/PROGRAM_MAP.md`, `docs/CODE_MAP.md` and `docs/FUNCTION_INDEX.md` before editing. After each completed change, update PROGRAM_MAP if architecture changed, update PROGRESS, run `python scripts/update_docs.py`, then `python scripts/update_docs.py --check` and `python -m unittest discover -s tests -v`. Never claim completion with stale generated documentation.
+Read `docs/PROGRAM_MAP.md`, `docs/CODE_MAP.md` and `docs/FUNCTION_INDEX.md` before editing. After each completed change, update PROGRAM_MAP if architecture changed, update PROGRESS, then **on Kali** run `python scripts/update_docs.py`, `python scripts/update_docs.py --check` and `python -m unittest discover -s tests -v`. Never run those commands on Windows and never claim completion with stale generated documentation.
+
+## Living coverage memory — mandatory for every agent (operator directive 2026-11-07)
+
+Prior findings and suggestions are detection knowledge, not one-off results. Every agent must keep the automation coverage current so the next agent can expand it without rediscovering context:
+
+1. **Before working**, read `PROGRESS.md`, `labs/juice-shop/coverage.json`, the latest scan evidence, and the owning agent log in `agent work/`. Check whether the target already has a finding, a bounded probe, or only a suggestion.
+2. **When you confirm a vulnerability or add a useful suggestion**, do one of these before calling the work complete:
+   - add/update a generic playbook under `playbooks/` (with `auto_try: false`), and/or
+   - add a bounded T2 probe under `app/detection_probes.py`, `app/active_web.py`, or the matching collector, with a regression test.
+   Do not hardcode a benchmark target, credentials, or a destructive chain into the core scanner. Lab-specific recipes belong under `labs/`.
+3. **Update the coverage matrix** in `labs/juice-shop/coverage.json` (or the current lab pack) using explicit statuses: `automated_finding`, `bounded_probe`, `session_assisted`, `suggestion_only`, `manual`, `blocked`. A suggestion alone is never `automated_finding`.
+4. **Record what changed** in `PROGRESS.md`, the generated docs, and your own `agent work/<agent>/work-log.txt`: files, tests run, live evidence, limitations, and the next expansion. Never rewrite another agent's log.
+5. **“Expand coverage” means moving items to a stronger status**, not adding another duplicate suggestion. Prefer generic primitives (safe GET probes, bounded mutation through the gate, session-assisted read-only checks) over benchmark-specific answers.
+6. Safety still wins: scope and mutation gates, no `auto_try`, no destructive/DoS/RCE execution, and critical checks remain evidence/dossier-only. `labs/` may describe the oracle; it must not bypass those rules.
 
 ## Current planning state — 2026-10-16
 

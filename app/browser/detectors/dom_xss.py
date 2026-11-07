@@ -23,12 +23,19 @@ _EXECUTABLE_SINKS = {
 }
 
 
+def _injects_in_fragment(candidate: Candidate) -> bool:
+    """True when ``with_param`` writes into a client-only hash route."""
+    fragment = candidate.url.partition("#")[2]
+    return bool(fragment and (fragment.startswith("/") or "?" in fragment))
+
+
 class DomXssDetector(Detector):
     name = "dom_xss"
     category = "CLIENT"
 
     def probes(self, candidate: Candidate) -> list[Probe]:
         probes: list[Probe] = []
+        client_fragment = _injects_in_fragment(candidate)
         for param in candidate.params:
             for template in (
                 '<img src=x onerror="window.__UDJAT__.hit(\'dom_xss\',\'{t}\')">',
@@ -50,6 +57,7 @@ class DomXssDetector(Detector):
                     token=token,
                     param=param,
                     payload=payload,
+                    extra={"vector": "markup", "client_fragment": client_fragment},
                     note="markup injection whose handler calls the page-side canary",
                 ))
             # A parameter can also be consumed as a URL rather than as markup:
@@ -65,7 +73,7 @@ class DomXssDetector(Detector):
                 param=param,
                 payload=payload,
                 action="click_location_anchor",
-                extra={"vector": "javascript-url"},
+                extra={"vector": "javascript-url", "client_fragment": client_fragment},
                 note="javascript: URL consumed by a location handler, clicked once",
             ))
         return probes
@@ -82,7 +90,30 @@ class DomXssDetector(Detector):
             through = [e for e in sink_events(obs, probe.token)
                        if str(e.get("sink")) in _EXECUTABLE_SINKS]
             if not through:
-                return None
+                # A fragment route is never sent to the server: execution of a
+                # payload injected there is client-side by construction.  The
+                # exact sink may be hidden behind a framework binding we do not
+                # instrument, so this is explicitly medium confidence, not a
+                # claim about a named sink.  A normal query keeps the stricter
+                # rule: execution alone could be server-rendered reflection.
+                if not probe.extra.get("client_fragment"):
+                    return None
+                return Finding(
+                    detector=self.name,
+                    category=self.category,
+                    url=probe.candidate_url,
+                    param=probe.param,
+                    source=f"URL fragment parameter {probe.param!r}",
+                    sink="client-only URL fragment → script execution (sink not instrumented)",
+                    evidence=(
+                        f"canary {probe.token} executed from the client-only fragment "
+                        f"(hit at {where.get('url')})",
+                        "the fragment is never sent in the HTTP request; execution is "
+                        "therefore DOM-side, though the exact sink was not observed",
+                        f"payload injected through {probe.param!r}: {probe.payload}",
+                    ),
+                    confidence="medium",
+                )
             return Finding(
                 detector=self.name,
                 category=self.category,

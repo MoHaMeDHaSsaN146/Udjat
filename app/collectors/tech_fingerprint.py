@@ -19,10 +19,9 @@ from urllib.parse import urlsplit
 from app.scope import urlopen as target_urlopen
 from pathlib import Path
 
-from app import adapters, db
+from app import db
 from app.collectors import _shell
 from app.models import Finding, Project
-from app.runtime import current
 
 log = logging.getLogger(__name__)
 
@@ -67,9 +66,9 @@ def _via_httpx_td(targets: list[str], workdir: Path,
     except OSError as exc:
         log.warning("tech httpx tier: cannot stage targets: %s", exc)
         return None
-    cmd = ["httpx", "-l", str(infile), "-silent", "-json", "-td"]
+    cmd = ["httpx", "-l", str(infile), "-silent", "-json", "-td", "-rl", "5"]
     if proxy:
-        cmd += ["-http-proxy", proxy, "-rl", "5"]
+        cmd += ["-http-proxy", proxy]
     res = _shell.run(cmd, timeout=300)
     if res.missing_binary:
         log.warning("httpx not on PATH — tech -td tier skipped (current behavior)")
@@ -117,7 +116,12 @@ def _probe(host: str, base_url: str = "") -> tuple[dict[str, str], str]:
         parts = urlsplit(base_url)
         if (parts.hostname or "").lower() == host.lower():
             candidates.append(base_url.rstrip("/") + "/")
-    candidates += [f"https://{host}", f"http://{host}"]
+    # A concrete origin is authoritative. If it fails, do not fall back to
+    # ports 80/443: a port-qualified scope refuses those and that refusal
+    # hides the real reachability error (measured on the :3000 Juice Shop
+    # target, where the base origin itself was fine).
+    if not candidates:
+        candidates += [f"https://{host}", f"http://{host}"]
     last: Exception | None = None
     for url in candidates:
         req = urllib.request.Request(
@@ -178,32 +182,10 @@ def run(project: Project, workdir: Path) -> list[Finding]:
     # the per-(host, value) dedupe below unites them; a versioned banner
     # row ("nginx/1.24") and an httpx-td row ("nginx") complement rather
     # than duplicate each other downstream (software_version splits them).
-    # httpx is only admissible through the same metered loopback gateway the
-    # crawler uses; starting it requires the operator's live acceptance.
-    gateway = None
-    proxy = None
-    try:
-        if _shell.which("httpx") and adapters.live_verified("httpx"):
-            try:
-                from app.collectors import gateway as gateway_module
-                ctx = current.get() or {}
-                gateway = gateway_module.start(
-                    project.project_dir, workdir,
-                    context={"project": project.name, "scan_id": ctx.get("scan_id")})
-                proxy = gateway.proxy_url
-                log.info("tech: metered gateway on %s — httpx traffic is "
-                         "scope-checked and budget-claimed per exchange", proxy)
-            except OSError as exc:
-                log.warning("tech: metered gateway unavailable (%s); "
-                            "httpx -td tier stays blocked", exc)
-        td = _via_httpx_td(targets, workdir, proxy) or {}
-    finally:
-        if gateway is not None:
-            try:
-                log.info("tech: gateway stats %s", gateway.stats())
-            except OSError:
-                pass
-            gateway.close()
+    # The shell owns the metered gateway for the bounded httpx profile. A
+    # second gateway started here would be undeclared and rejected; let the
+    # shell inject the proxy, or fall through to the banner/body probe.
+    td = _via_httpx_td(targets, workdir) or {}
     for host in hosts:
         for tech in td.get(host.lower(), []):
             findings.append(

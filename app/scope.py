@@ -200,6 +200,55 @@ def write_scope(project_dir: Path, lines: list[str], metadata=None) -> None:
             os.unlink(name)
 
 
+def _declared_origin(project, host: str) -> str | None:
+    """The project's concrete origin when it belongs to this host."""
+    if project is None:
+        return None
+    try:
+        from app.origins import origin_for
+        return origin_for(project, host)
+    except (ImportError, OSError, ValueError):
+        return None
+
+
+def normalize_target(target: str, project, scope_lines: list[str]) -> str:
+    """Rewrite a default-port target to the project's declared origin.
+
+    A project declared as http://host:3000 is still probed by collectors that
+    build http://host/ (implicit 80/443). That request is outside the exact
+    URL rule, so it used to fail scope before the collector could see the
+    real service. Resolve only the default-port case; an explicitly different
+    port must stay untouched and be refused by scope.
+    """
+    try:
+        parts = urllib.parse.urlsplit(target)
+    except ValueError:
+        return target
+    if parts.scheme not in ('http', 'https') or not parts.hostname:
+        return target
+    try:
+        port = parts.port
+    except ValueError:
+        return target
+    if port not in (None, 80, 443):
+        return target
+    origin = _declared_origin(project, parts.hostname)
+    if not origin:
+        return target
+    try:
+        origin_parts = urllib.parse.urlsplit(origin)
+    except ValueError:
+        return target
+    if (origin_parts.scheme not in ('http', 'https') or not origin_parts.hostname
+            or not is_in_scope(origin, scope_lines)):
+        return target
+    if is_in_scope(target, scope_lines):
+        return target
+    return urllib.parse.urlunsplit((origin_parts.scheme, origin_parts.netloc,
+                                   parts.path or '/', parts.query,
+                                   parts.fragment))
+
+
 def is_in_scope(target: str, scope_lines: list[str]) -> bool:
     try:
         rules = [parse_rule(line) for line in validate_lines(list(scope_lines))]
@@ -212,8 +261,18 @@ def is_in_scope(target: str, scope_lines: list[str]) -> bool:
 def check_or_raise(target: str, project_dir: Path) -> None:
     from app.runtime import current
     ctx = current.get()
-    lines = ctx['scope'] if ctx and ctx['project'].project_dir == project_dir else load_scope_lines(project_dir)
-    if not is_in_scope(target, lines):
+    project = (ctx['project'] if ctx and ctx['project'].project_dir == project_dir
+               else None)
+    lines = ctx['scope'] if project is not None else load_scope_lines(project_dir)
+    candidate = target
+    if project is not None and '://' not in target:
+        try:
+            origin = _declared_origin(project, target_host(target))
+        except (ValueError, UnicodeError):
+            origin = None
+        if origin:
+            candidate = origin
+    if not is_in_scope(candidate, lines):
         raise PermissionError(f'target {target!r} is NOT in scope; active request refused')
 
 
@@ -342,10 +401,25 @@ def urlopen(url, *args, **kwargs):
     if ctx is None:
         raise PermissionError('target HTTP requires an explicit run context')
     address = url.full_url if isinstance(url, urllib.request.Request) else url
-    check_or_raise(address, ctx['project'].project_dir)
+    target = normalize_target(address, ctx['project'], ctx['scope'])
+    if isinstance(url, urllib.request.Request):
+        if target != address:
+            headers = {k: v for k, v in url.headers.items()
+                       if k.lower() != 'host'}
+            url = urllib.request.Request(
+                target, data=url.data, headers=headers,
+                method=url.get_method())
+        # Otherwise keep the Request intact.  Replacing it with the URL string
+        # silently downgraded POST to GET and dropped body/headers (measured
+        # 2026-11-07: every active_web login reached Juice Shop as GET and
+        # returned 500, while a direct POST returned 200).
+    else:
+        url = target
+    check_or_raise(target, ctx['project'].project_dir)
     class ScopedRedirect(urllib.request.HTTPRedirectHandler):
         def redirect_request(self, req, fp, code, msg, headers, newurl):
             try:
+                newurl = normalize_target(newurl, ctx['project'], ctx['scope'])
                 check_or_raise(newurl, ctx['project'].project_dir)
             except (PermissionError, ValueError):
                 fp.close()

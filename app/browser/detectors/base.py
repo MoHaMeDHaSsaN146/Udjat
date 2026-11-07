@@ -46,9 +46,33 @@ class Candidate:
 
     def with_param(self, param: str, value: str) -> str:
         parts = urlsplit(self.url)
+        # SPA routes keep their query in the fragment (Juice Shop's
+        # ``/#/search?q=`` is the canonical example).  Injecting into the
+        # server query there tests a JSON/API endpoint, not the DOM page the
+        # browser actually renders.  Prefer the fragment when it is a route or
+        # already carries the parameter; otherwise keep the normal URL query.
+        if "?" in parts.fragment or parts.fragment.startswith("/"):
+            route, _, fragment_query = parts.fragment.partition("?")
+            pairs = parse_qsl(fragment_query, keep_blank_values=True)
+            found = False
+            out: list[tuple[str, str]] = []
+            for name, old in pairs:
+                if name == param:
+                    out.append((name, value))
+                    found = True
+                else:
+                    out.append((name, old))
+            if not found:
+                out.append((param, value))
+            fragment_query = "&".join(
+                f"{encode_param(name)}={encode_param(val)}" for name, val in out
+            )
+            return urlunsplit((parts.scheme, parts.netloc, parts.path,
+                               parts.query, route + "?" + fragment_query))
+
         pairs = parse_qsl(parts.query, keep_blank_values=True)
         found = False
-        out: list[tuple[str, str]] = []
+        out = []
         for name, old in pairs:
             if name == param:
                 out.append((name, value))

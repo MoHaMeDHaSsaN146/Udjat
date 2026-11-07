@@ -167,6 +167,25 @@ def _read(response) -> str:
         return ""
 
 
+def _looks_like_html_page(body: str, content_type: str) -> bool:
+    """Whether the GET answer is an HTML page, even when no form was found.
+
+    The auto mode must not turn an ordinary HTML page with no credential form
+    into a JSON API login. A missing or misleading Content-Type is common on
+    small login pages, so the body is checked as a second signal. JSON and
+    plain-text answers remain eligible for the explicit API/SPA fallback.
+    """
+    stripped = (body or "").lstrip()
+    if stripped.startswith(("{", "[")):
+        return False
+    media_type = (content_type or "").split(";", 1)[0].strip().lower()
+    if media_type in ("text/html", "application/xhtml+xml"):
+        return True
+    head = stripped[:4096].lower()
+    return ("<html" in head or "<body" in head or "<form" in head
+            or "<!doctype html" in head)
+
+
 def _credential_form(forms, username_field, password_field):
     """The form that can carry a credential pair, plus its two slots."""
     for form in forms:
@@ -317,10 +336,13 @@ def login(project, login_url: str, username: str, password: str, *,
     jar = http.cookiejar.CookieJar()
     getter = _opener(jar, follow=True, ssl_context=context)
     page_error = ""
+    page_content_type = ""
     body = ""
     status = None
     try:
         page = getter.open(urllib.request.Request(login_url), timeout=timeout)
+        page_content_type = (getattr(page, "headers", {}) or {}).get(
+            "Content-Type", "") or ""
         body = _read(page)
         status = getattr(page, "status", None) or page.getcode()
     except (OSError, ValueError) as exc:
@@ -332,10 +354,14 @@ def login(project, login_url: str, username: str, password: str, *,
         form, user_slot, pass_slot = _credential_form(
             parse_forms(body, login_url), username_field, password_field)
     if form is None:
-        if mode in ("auto", "json"):
-            # An API login answers 500/404 to GET and has no form; the operator
-            # explicitly supplied a login URL and credentials, so the one POST
-            # below is the same authorized login, not a probe.
+        # `json` is explicit. `auto` falls back only when the GET answer is not
+        # an HTML page: an HTML login page with no credential form is broken or
+        # misconfigured, and POSTing JSON there would be a guess. An API/SPA
+        # endpoint, an empty answer or an unreachable GET can still use the
+        # operator-authorized JSON login below.
+        if mode == "json" or (
+                mode == "auto" and
+                not _looks_like_html_page(body, page_content_type)):
             return _json_login(
                 login_url, username, password,
                 username_field=username_field, password_field=password_field,

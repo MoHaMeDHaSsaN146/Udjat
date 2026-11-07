@@ -15,7 +15,7 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-from app import db, sessions
+from app import db, origins, sessions
 from app.models import WSTG_CATEGORIES, Finding, Project
 
 log = logging.getLogger(__name__)
@@ -119,14 +119,16 @@ def run(project: Project, workdir: Path) -> list[Finding]:
     hosts = (db.list_hostnames(project.db_path) or [project.root_target])[:2]
     findings = []
     for host in hosts:
-        root = f"https://{host}/"
+        root = origins.target_url(project, host) or f"https://{host}/"
+        if not root.endswith("/"):
+            root += "/"
         html = _get_any(root, project)
         if html is None:
             continue
         pages = [root]
         for link in ANCHOR.findall(html)[:MAX_PAGES]:
             absolute = urllib.parse.urljoin(root, link)
-            if urllib.parse.urlsplit(absolute).netloc == host and absolute not in pages:
+            if urllib.parse.urlsplit(absolute).hostname == host and absolute not in pages:
                 pages.append(absolute)
         seen = set()
         for page in pages[:MAX_PAGES]:

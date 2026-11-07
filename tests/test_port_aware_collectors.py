@@ -24,7 +24,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from app import db, runtime, scope  # noqa: E402
-from app.collectors import _shell, js_analysis, tech_fingerprint  # noqa: E402
+from app.collectors import _shell, js_analysis, live_hosts, tech_fingerprint  # noqa: E402
 from app.collectors._shell import ShellResult  # noqa: E402
 from app.models import Project  # noqa: E402
 
@@ -106,6 +106,19 @@ class PortAwareTechTest(unittest.TestCase):
         with patch.object(tech_fingerprint, "target_urlopen", side_effect=fake_open):
             tech_fingerprint._probe("example.test", "")
         self.assertEqual(calls, ["https://example.test"])
+
+    def test_probe_does_not_fall_back_to_ports_80_or_443(self):
+        calls = []
+
+        def fake_open(request, timeout=0):
+            calls.append(request.full_url)
+            raise OSError("origin down")
+
+        with patch.object(tech_fingerprint, "target_urlopen", side_effect=fake_open):
+            with self.assertRaises(OSError):
+                tech_fingerprint._probe(
+                    "example.test", "http://example.test:3000")
+        self.assertEqual(calls, ["http://example.test:3000/"])
 
 
 class PortAwareJsTest(unittest.TestCase):
@@ -202,6 +215,57 @@ class RunUsesProjectOriginTest(unittest.TestCase):
         db.upsert_host(project.db_path, '127.0.0.1', '127.0.0.1', sid)
         return project
 
+    def test_httpx_targets_keep_the_project_port(self):
+        captured = {}
+
+        def fake_run(cmd, timeout=0):
+            captured["file"] = Path(cmd[cmd.index("-l") + 1]).read_text(
+                encoding="utf-8")
+            return ShellResult(
+                0,
+                '{"input": "http://demo.testfire.net:8080/", '
+                '"host": "demo.testfire.net", "status_code": 200, '
+                '"title": "ok"}',
+                "", False)
+
+        with patch.object(live_hosts._shell, "run", side_effect=fake_run):
+            findings = live_hosts._via_httpx(
+                ["demo.testfire.net"], self.root,
+                base_url="http://demo.testfire.net:8080")
+        self.assertIn("http://demo.testfire.net:8080/", captured["file"])
+        self.assertTrue(any(f.kind == "live_host" for f in findings))
+
+    def test_scope_accepts_bare_host_for_declared_origin(self):
+        project = self._project(3000)
+        with runtime.run_context(
+                project, scope_lines=["http://127.0.0.1:3000"]):
+            scope.check_or_raise("127.0.0.1", self.root)
+
+    def test_urlopen_uses_declared_origin_for_default_port(self):
+        origin = _FixtureServer('<html>ok</html>')
+        self.addCleanup(origin.close)
+        project = self._project(origin.port)
+        with runtime.run_context(
+                project, scope_lines=[f"http://127.0.0.1:{origin.port}"]):
+            with scope.urlopen("http://127.0.0.1/", timeout=5) as resp:
+                self.assertEqual(resp.status, 200)
+
+    def test_live_hosts_keeps_root_host_under_url_scope(self):
+        project = self._project(3000)
+        captured = {}
+
+        def fake_via(hosts, workdir, proxy=None, base_url=""):
+            captured["hosts"] = hosts
+            captured["base_url"] = base_url
+            return []
+
+        with patch.object(live_hosts, "_via_httpx", side_effect=fake_via), \
+                runtime.run_context(
+                    project, scope_lines=["http://127.0.0.1:3000"]):
+            live_hosts.run(project, self.root)
+        self.assertEqual(captured["hosts"], ["127.0.0.1"])
+        self.assertEqual(captured["base_url"], "http://127.0.0.1:3000")
+
     def test_tech_probes_the_project_port(self):
         origin = _FixtureServer('<html>ok</html>')
         self.addCleanup(origin.close)
@@ -210,6 +274,40 @@ class RunUsesProjectOriginTest(unittest.TestCase):
                 runtime.run_context(project, scope_lines=['=127.0.0.1']):
             findings = tech_fingerprint.run(project, self.root)
         self.assertIn('udjat-fixture/1.0', {f.value for f in findings})
+
+    def test_httpx_empty_output_is_not_a_done_scan(self):
+        with patch.object(live_hosts._shell, "run",
+                          return_value=ShellResult(0, "", "", False)):
+            out = live_hosts._via_httpx(
+                ["demo.testfire.net"], self.root,
+                base_url="http://demo.testfire.net:8080")
+        self.assertIsNone(out)
+
+    def test_python_fallback_uses_the_project_port(self):
+        calls = []
+
+        def fake_fetch(url):
+            calls.append(url)
+            return 200, "udjat-fixture/1.0", "ok", {}
+
+        with patch.object(live_hosts, "_fetch", side_effect=fake_fetch):
+            findings = live_hosts._via_python(
+                ["127.0.0.1"], "http://127.0.0.1:3000")
+        self.assertEqual(calls, ["http://127.0.0.1:3000"])
+        self.assertTrue(any(f.kind == "live_host" for f in findings))
+
+    def test_python_fallback_does_not_probe_default_ports(self):
+        calls = []
+
+        def fake_fetch(url):
+            calls.append(url)
+            raise OSError("origin down")
+
+        with patch.object(live_hosts, "_fetch", side_effect=fake_fetch):
+            findings = live_hosts._via_python(
+                ["127.0.0.1"], "http://127.0.0.1:3000")
+        self.assertEqual(calls, ["http://127.0.0.1:3000"])
+        self.assertEqual(findings, [])
 
     def test_js_analysis_seeds_the_project_port(self):
         origin = _FixtureServer('<script>fetch("/api/v1/users")</script>')
@@ -235,9 +333,10 @@ class HttpxProfileTest(unittest.TestCase):
         with patch.object(_shell.adapters, "live_verified", return_value=True):
             self.assertFalse(_shell.budget_blocked(self.profile_cmd()))
 
-    def test_without_acceptance_the_binary_stays_blocked(self):
+    def test_without_acceptance_the_transport_still_admits(self):
+        # httpx has no verdict to accept; only the metered transport is required.
         with patch.object(_shell.adapters, "live_verified", return_value=False):
-            self.assertTrue(_shell.budget_blocked(self.profile_cmd()))
+            self.assertFalse(_shell.budget_blocked(self.profile_cmd()))
 
     def test_non_loopback_proxy_is_not_a_metered_transport(self):
         with patch.object(_shell.adapters, "live_verified", return_value=True):

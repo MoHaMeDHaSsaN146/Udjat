@@ -259,6 +259,33 @@ class PrecisionTests(unittest.TestCase):
         structural = candidate.with_param("q", "a&b#c%d+e f")
         self.assertIn("a%26b%23c%25d%2Be%20f", structural)
 
+    def test_fragment_route_injects_inside_hash(self):
+        """Juice Shop's DOM page is ``/#/search?q=``, not the JSON API."""
+        candidate = Candidate(url="https://shop.test/#/search?q=", params=("q",))
+        self.assertEqual(candidate.with_param("q", "abc"),
+                         "https://shop.test/#/search?q=abc")
+        candidate = Candidate(url="https://shop.test/#/search", params=("q",))
+        self.assertEqual(candidate.with_param("q", "abc"),
+                         "https://shop.test/#/search?q=abc")
+
+    def test_fragment_execution_is_a_medium_dom_finding(self):
+        """The fragment never reaches the server, so execution is DOM-side even
+        when a framework binding hides the exact sink from instrumentation."""
+        from app.browser.detectors.dom_xss import DETECTOR as DOM_XSS
+
+        probe = DOM_XSS.probes(
+            Candidate(url="https://shop.test/#/search?q=", params=("q",))
+        )[0]
+        obs = Observation(probe_url=probe.url, ok=True, snapshot={
+            "text": "", "html": "",
+            "hits": [{"kind": "dom_xss", "token": probe.token, "url": probe.url}],
+            "events": [],
+        })
+        found = DOM_XSS.evaluate(probe, obs)
+        self.assertIsNotNone(found)
+        self.assertEqual(found.confidence, "medium")
+        self.assertIn("fragment", found.sink)
+
     def test_dom_xss_needs_a_page_side_markup_sink(self):
         """Execution alone is not enough: server-rendered markup that runs is
         reflected XSS, and calling it DOM XSS would be a misclassification."""

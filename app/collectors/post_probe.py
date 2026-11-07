@@ -18,7 +18,7 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-from app import db, sessions
+from app import db, origins, sessions
 from app.models import Finding, Project
 
 log = logging.getLogger(__name__)
@@ -107,7 +107,9 @@ def run(project: Project, workdir: Path) -> list[Finding]:
             # "page=>action" names both the page that carries the form and the
             # POST target the operator authorized; a bare entry does both.
             page_part, _, action_part = entry.partition("=>")
-            page_url = page_part if page_part.startswith("http") else f"https://{host}{page_part}"
+            page_url = (page_part if page_part.startswith("http")
+                        else origins.target_url(project, host, page_part or "/")
+                        or f"https://{host}{page_part}")
             status, page = _open(page_url, None, project)
             if not page:
                 continue

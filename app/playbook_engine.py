@@ -2536,6 +2536,35 @@ def _suppressed_tok(playbook: Playbook, kind: str, tech,
     return _excluded(playbook, main_tokens) is not None
 
 
+def _force_allowed(playbook: Playbook, finding: dict) -> bool:
+    """Whether the A-23 force-list may bypass evidence for this finding.
+
+    A force-list is operator intent, not evidence. Drafts are untested and
+    must still match their own trigger. Upload probes must name an upload
+    surface; otherwise one approved upload playbook is force-listed onto every
+    static asset and every API route (the 161-item Juice Shop noise).
+    """
+    if playbook.tier == "draft":
+        return False
+    if playbook.id == "file-upload-probe":
+        from urllib.parse import urlsplit
+        from app.checks import STATIC_ASSET_SUFFIXES, upload_surface_path
+        path = str(finding.get("endpoint_path") or "").strip()
+        if not path:
+            value = str(finding.get("value") or "").strip()
+            if value.startswith(("http://", "https://")):
+                path = urlsplit(value).path
+            else:
+                path = value.split("?", 1)[0]
+        if upload_surface_path(path):
+            return True
+        leaf = path.rstrip("/").rsplit("/", 1)[-1].lower()
+        return ("upload" in leaf
+                and not any(leaf.endswith("." + suffix)
+                            for suffix in STATIC_ASSET_SUFFIXES))
+    return True
+
+
 # ---------------------------------------------------------------- 16.2 skill feedback
 # "The model doesn't get trained — the repo does": counters, experience
 # fingerprints, tiers and priors below are computed from data this project
@@ -3609,7 +3638,7 @@ def match_all(
             # `apache` in `Apache-Coyote/1.1` is not evidence for Superset.
             if _tech_product_conflict(pb, kind, f):
                 continue
-            force = (pb.id, kind) in forced
+            force = (pb.id, kind) in forced and _force_allowed(pb, f)
             override = signal_override(pb.id, f)
             score, matched = _score_with(pb, kind, tech, ind_kws, ctx_kws,
                                          main_tokens, json_tokens,

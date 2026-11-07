@@ -212,6 +212,27 @@ class DetectionProbeTests(ProjectCase):
         self.assertIn("prefix=", output.summary)
         self.assertIn("-- -", output.summary)
 
+    def test_sqli_json_body_and_auth_headers_are_sent(self):
+        calls=[]
+        def http(method,url,**kw):
+            calls.append((method,url,kw))
+            data=json.loads(kw['body'].decode())
+            if "'" in data['email']:
+                return 500,{},'SQLITE_ERROR: unrecognized token near the query'
+            return 200,{},'<pre>ok</pre>'
+        with patch.object(checks,'_http',side_effect=http):
+            output=checks._sqli_in_house_probe(
+                self.finding,self.project,'http://example.test/rest/user/login',
+                'email','','','blocked',data='{"email":"alice@example.test"}',
+                content_type='application/json',
+                headers='{"Authorization":"Bearer test","Cookie":"sid=private"}')
+        self.assertEqual(output.verdict,'confirmed')
+        method,_,kw=calls[0]
+        self.assertEqual(method,'POST')
+        self.assertEqual(kw['headers']['Authorization'],'Bearer test')
+        self.assertEqual(kw['headers']['Cookie'],'sid=private')
+        self.assertEqual(json.loads(kw['body'].decode())['email'],'alice@example.test')
+
     def test_sqli_input_echo_only_cannot_confirm(self):
         def http(method,url,**kw):
             v=urllib.parse.parse_qs(urllib.parse.urlsplit(url).query)['id'][0]

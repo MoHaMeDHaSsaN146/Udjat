@@ -161,6 +161,34 @@ engagement data, so pointing Chat outward stays your explicit decision.
 Chat also needs a function-calling-capable model; plain ingestion works
 on any chat model.
 
+## Target Map and safe active checks
+
+Open a project and choose **Target Map** (`/projects/<name>/target-map`). The
+page reads only what collectors already stored in that project's database; it
+sends no target requests and does not guess endpoints or WebSocket events. The
+root is the origin, child nodes are the discovered path hierarchy, and the
+colored/marked nodes distinguish pages, APIs, GraphQL, WebSockets, static or
+exposed files, findings, and authenticated-only observations.
+
+Click a node for the side panel with its methods, findings/suggestions, forms,
+parameters and stored evidence. Use the type checkboxes, **findings only**, and
+search box to filter; **Fit** restores the view. A WebSocket node is shown only
+when an endpoint was discovered, and event names appear only when evidence
+stored them. The map can therefore legitimately show zero WebSocket nodes on a
+target where no channel was captured.
+
+**Active checks** (`/projects/<name>/active-web`) currently separates 12 safe
+GET/read-only checks from 3 gated POST/session checks. The new safe check is a
+GET-only GraphQL introspection probe; it records a type count and short preview,
+never the schema body. The safe set runs in every default scan; the gated set
+still requires mutation policy `allow` plus explicit scope. The page/API let you
+enable or disable individual checks, run one manually, and read the per-scan
+history. `active_web` as a whole remains opt-in for the complete capability set.
+In the recorded Juice Shop scan 4, the then-current 11-check safe set produced
+**14 findings** without selecting any collector; that historical evidence is not
+rewritten by the new check. See `PROGRESS.md` and
+`labs/juice-shop/coverage-status.json` for the exact breakdown and limitations.
+
 ## Maintain and verify
 
 ```text

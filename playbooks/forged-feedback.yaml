@@ -1,0 +1,26 @@
+id: forged-feedback
+category: AUTHZ
+trigger:
+  indicator: "feedback POST body containing a UserId field"
+  context: "operator-approved Juice Shop authorization lane; authenticated session and a unique cleanup comment"
+keywords: ["feedback", "UserId", "comment", "rating"]
+technique: "Submit one uniquely tagged feedback while authenticated as a low-privilege user, but set UserId to a different known user. Then read it back as an administrator, confirm the stored owner, and delete the test row."
+tool_hint: "authenticated manual/API check with an operator-owned session and cleanup"
+confidence: medium
+severity: high
+auto_try: false
+requires_second_confirmation: true
+source: manual
+notes: "One POST, one read, one cleanup DELETE. Juice Shop 20.3.0 may require a CAPTCHA; a 500/400 CAPTCHA response is inconclusive, not proof of forgery. Never use a real user's identity outside the lab."
+steps:
+  - "Use a low-privilege operator session and a second known user id; record only the id and role, never tokens."
+  - "Read the current feedback list and choose a unique comment marker."
+  - "POST one feedback with the marker and the other user's UserId; a CAPTCHA or validation failure is inconclusive."
+  - "Re-read the list as an administrator; confirmed only if the stored row has the marker and the other user's id."
+  - "Delete the test row; if deletion is unavailable, report the residual lab data explicitly."
+verification:
+  true_positive: "The server stores the unique feedback under the supplied other-user UserId while the request was made as a different authenticated user."
+  false_positive: "The server overwrites UserId with the session owner, rejects the request, returns a CAPTCHA/500 page, or the row is only reflected in the POST response and never stored."
+references:
+  - "https://pwning.owasp-juice.shop/companion-guide/latest/part2/broken-access-control.html#_post_some_feedback_in_another_users_name"
+  - "https://cwe.mitre.org/data/definitions/639.html"

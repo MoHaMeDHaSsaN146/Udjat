@@ -72,37 +72,28 @@ def _project_candidates(project: str, limit: int, extra_params: list[str]) -> li
     return candidates
 
 
-def _session_cookies(project_name: str, session_name: str, url: str) -> list[dict[str, str]]:
-    """Reuse a saved, host-locked Udjat session without ever printing it."""
+def _session_headers(project_name: str, session_name: str, url: str) -> dict[str, str]:
+    """Reuse a saved, host-locked Udjat session without ever printing it.
+
+    The session store is the policy point: it may return Cookie, Authorization
+    or both.  This is intentionally not cookie-specific, so a future auth
+    scheme can be added once in app/sessions.py and the browser inherits it.
+    """
     from types import SimpleNamespace
 
     from app import sessions
+    from app.browser.session import headers_for_url
     from app.config import PROJECTS_DIR
 
     project_dir = PROJECTS_DIR / project_name
     if not (project_dir / sessions.STORE_NAME).exists():
         raise ConfigError(f"no session store in project {project_name!r}")
-    parts = urlsplit(url)
-    host = parts.hostname or ""
     project = SimpleNamespace(project_dir=project_dir, name=project_name)
-    jar = sessions.jar_for(project, session_name, host, parts.scheme)
-    if not jar:
-        raise ConfigError(
-            f"session {session_name!r} is not available for {host!r} "
-            "(host-locked, or https_only)"
-        )
-    cookies: list[dict[str, str]] = []
-    for chunk in jar.split(";"):
-        if "=" not in chunk:
-            continue
-        name, value = chunk.split("=", 1)
-        name, value = name.strip(), value.strip()
-        if not name:
-            continue
-        cookies.append({"name": name, "value": value, "url": url})
-    if not cookies:
-        raise ConfigError(f"session {session_name!r} yielded no cookies")
-    return cookies
+    try:
+        headers = headers_for_url(project, session_name, url)
+    except sessions.SessionError as exc:
+        raise ConfigError(str(exc)) from None
+    return headers
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -121,7 +112,7 @@ def build_parser() -> argparse.ArgumentParser:
                    help="read GET/HEAD endpoints from this Udjat project database")
     p.add_argument("--candidate-limit", type=int, default=50)
     p.add_argument("--session", default="", metavar="NAME",
-                   help="reuse a saved Udjat session (host-locked; cookies never printed)")
+                   help="reuse a saved Udjat session (host-locked; Cookie/Bearer headers never printed)")
     p.add_argument("--session-project", default="", metavar="PROJECT",
                    help="project whose session store holds --session (default: --project)")
     p.add_argument("--dry-run", action="store_true", help="plan probes; launch nothing")
@@ -195,20 +186,20 @@ def main(argv: list[str] | None = None) -> int:
         log_path = guard.attach_log(config.log_dir(), f"guard-{stamp()}.jsonl")
         logging.getLogger("udjat.browser").info("guard log: %s", log_path)
 
-    cookies: list[dict[str, str]] = []
+    auth_headers: dict[str, str] = {}
     if args.session:
         session_project = args.session_project or args.project or ""
         if not session_project:
             print("--session needs --session-project (or --project)", file=sys.stderr)
             return 2
         try:
-            cookies = _session_cookies(session_project, args.session, candidates[0].url)
+            auth_headers = _session_headers(session_project, args.session, candidates[0].url)
         except ConfigError as exc:
             print(f"session error: {exc}", file=sys.stderr)
             return 2
-        print(f"session: {args.session!r} loaded ({len(cookies)} cookies, host-locked)")
+        print(f"session: {args.session!r} loaded ({len(auth_headers)} header(s), host-locked)")
 
-    runner = Runner(config=config, guard=guard, cookies=cookies)
+    runner = Runner(config=config, guard=guard, headers=auth_headers)
     try:
         result = runner.run(candidates, dry_run=args.dry_run)
     finally:

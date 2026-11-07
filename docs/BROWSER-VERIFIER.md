@@ -22,6 +22,8 @@ No target, hostname or detector default is hard-coded.
 | `app/browser/runner.py` | probe planning, N-run confirmation, page budget, stop conditions |
 | `app/browser/report.py` | JSON + Markdown evidence report |
 | `app/browser/cli.py` | `python -m app.browser` |
+| `app/browser/session.py` | host+port binding of saved Cookie/Bearer/custom auth headers |
+| `app/web.py` → `/projects/<name>/browser` | operator UI; runs Chromium on the Kali host (no SSH needed) |
 | `labs/browser-lab/server.py` | local sink fixtures used by the tests and by the gate commands |
 
 ## The two proof rules
@@ -119,18 +121,49 @@ config-controllable like every other one.
 ## Session reuse (optional)
 
 The browser can reuse an existing, host-locked Udjat session without printing
-or storing cookies itself:
+or storing credentials itself. The session store decides whether the material
+is a cookie, `Authorization: Bearer`, or both:
 
 ```bash
-python -m app.browser --url http://dvwa.local/vulnerabilities/xss_d/ \
-  --param default --allow-host dvwa.local \
-  --session dvwa --session-project <project>
+python -m app.browser --url http://juice.local/#/search?q= \
+  --param q --allow-host juice.local \
+  --session admin --session-project juice
 ```
 
-Cookies are read from the project's `sessions.json`, installed into the fresh
-context, and never appear in logs or reports. If the session is stale the
-browser ends on `login.php`; the report will show zero findings, and the session
-must be refreshed outside the browser layer.
+`Cookie` and/or `Authorization` are read from the project's `sessions.json`,
+bound to the exact host **and port**, and installed as request headers in every
+fresh browser context. They never appear in logs or reports. The session store
+is the single policy point: adding a future header-based auth scheme there is
+automatically inherited by the browser. A stale or `https_only` mismatch is a
+hard error, not a silent anonymous run.
+
+The dashboard exposes the same capability at
+`/projects/<name>/browser`: choose the URL, parameter and session, then run it
+from the Kali host. It is restricted to the project's exact scheme/host/port and
+GET/HEAD, so it cannot become a general-purpose requester. The response shows
+findings, unconfirmed results, notes, pages and probes; `Stopped: page budget`
+means the run was incomplete, not clean.
+
+## SPA routes
+
+SPAs often keep the vulnerable parameter in the fragment
+(`https://shop/#/search?q=`). The verifier injects into the fragment query when
+the fragment is a route, instead of accidentally testing the server/API path.
+Use the SPA URL, not its JSON endpoint, when the challenge is client-side.
+
+## Live acceptance (2026-11-06)
+
+- The dashboard route `/projects/<name>/browser` launched Chromium on the Kali
+  host without SSH/VNC.
+- `/#/search?q=` with `dom_xss` and 3 confirmations produced a **medium** finding
+  in 3/3 runs (15 pages, 5 probes). The canary executed from the client-only
+  fragment; the exact framework sink was not instrumented, so the finding says
+  so instead of claiming a named sink.
+- The saved `admin` Bearer session was accepted by the same route on
+  `/rest/user/whoami` (5 pages, 0 errors). Header values never appeared in the
+  page or report.
+- The earlier `/rest/products/search?q=` run was a JSON endpoint, not the SPA;
+  SPA candidates now get their parameter injected inside the fragment query.
 
 ## Limitations (deliberate)
 

@@ -46,9 +46,11 @@ class TransportProfileTests(ProjectCase):
         with patch.object(_shell.adapters, "live_verified", return_value=True):
             self.assertFalse(_shell.budget_blocked(TCMD))
 
-    def test_httpx_profile_shape_still_needs_live_acceptance(self):
+    def test_httpx_profile_shape_is_transport_admitted(self):
+        # httpx observes read-only facts; the loopback gateway is its whole
+        # admission proof, matching the crawler class.
         with patch.object(_shell.adapters, "live_verified", return_value=False):
-            self.assertTrue(_shell.budget_blocked(TCMD))
+            self.assertFalse(_shell.budget_blocked(TCMD))
 
     def test_httpx_without_gateway_is_blocked(self):
         cmd = ["httpx", "-l", "in.txt", "-silent", "-json", "-td"]

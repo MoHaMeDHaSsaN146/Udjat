@@ -53,6 +53,7 @@ from app import db, scope, sessions
 from app.http_signals import otp_throttle_signal
 from app.config import WSTG_CATEGORIES
 from app.models import Project
+from app.request_model import RequestModelError, RequestSpec
 
 log = logging.getLogger(__name__)
 
@@ -188,6 +189,15 @@ def _input_secrets(inputs: dict) -> list[str]:
                 value = component.partition('=')[2].strip()
                 if value:
                     values.append(value)
+    raw_headers = inputs.get('headers')
+    if raw_headers:
+        values.append(str(raw_headers))
+        try:
+            parsed = json.loads(raw_headers) if isinstance(raw_headers, str) else raw_headers
+        except (TypeError, ValueError):
+            parsed = None
+        if isinstance(parsed, dict):
+            values.extend(str(value) for value in parsed.values())
     return list(dict.fromkeys(values))
 
 
@@ -1529,11 +1539,14 @@ def _probe_get(url: str, param: str, payload: str, cookie_header: str,
 
 def _sqli_in_house_probe(finding: dict, project: Project, url: str, param: str,
                          cookie_header: str, cookie_note: str,
-                         reason: str, data: str = "") -> CheckResult:
+                         reason: str, data: str = "",
+                         content_type: str = "",
+                         headers: str = "") -> CheckResult:
     """Bounded SQLi controls: preserve the benign value, repeat positives (<=6).
 
-    Payloads ride the query string, or the operator's POST body when one is
-    supplied (`data`) — a POST-only form never reaches its query through GET.
+    Payloads ride the query string, an urlencoded body, or a JSON body when
+    one is supplied.  The shared RequestSpec keeps the carrier and headers
+    intact, so a JSON login endpoint is not silently tested as a GET.
     Bodies are flattened to visible text and passed through the dynamic-value
     masker, so CSRF/nonce/timestamp churn cannot look like a boolean
     differential. A stable 4xx on both controls is a rejection (the parameter
@@ -1541,16 +1554,19 @@ def _sqli_in_house_probe(finding: dict, project: Project, url: str, param: str,
     """
     exchanges: list[HTTPExchange] = []
     prefix = f"in-house probe (sqlmap unavailable: {reason})"
-    method = "POST" if (data or "").strip() else "GET"
-    if method == "POST":
-        pairs = urllib.parse.parse_qsl((data or "").strip(),
-                                       keep_blank_values=True)
-    else:
-        pairs = urllib.parse.parse_qsl(urllib.parse.urlsplit(url).query,
-                                       keep_blank_values=True)
-    original = dict(pairs).get(param, "")
+    try:
+        spec = RequestSpec.from_inputs({
+            "url": url, "param": param, "data": data,
+            "method": "POST" if (data or "").strip() else "GET",
+            "content_type": content_type, "headers": headers,
+        })
+    except RequestModelError as exc:
+        return CheckResult("inconclusive", f"{prefix}: {exc}; no requests sent",
+                           "", finding["hostname"], _now())
+    method = spec.method
+    original = spec.value
     if not original:
-        where = "POST body" if method == "POST" else "query string"
+        where = "request body" if spec.param_in == "body" else "query string"
         return CheckResult(
             "inconclusive",
             f"SQLi fallback needs an existing benign parameter value in the "
@@ -1558,21 +1574,18 @@ def _sqli_in_house_probe(finding: dict, project: Project, url: str, param: str,
     from app.detection_probes import unavailable
 
     def send(payload: str) -> tuple[int, str]:
-        headers = {"Cookie": cookie_header} if cookie_header else {}
-        if method == "POST":
-            body_pairs = [(k, payload if k == param else v) for k, v in pairs]
-            if not any(k == param for k, _ in body_pairs):
-                body_pairs.append((param, payload))
-            headers["Content-Type"] = "application/x-www-form-urlencoded"
-            code, _, body = _http(
-                "POST", url, headers=headers,
-                body=urllib.parse.urlencode(body_pairs).encode(),
-                follow_redirects=False, capture=exchanges)
-        else:
-            code, _, body = _http("GET", _with_param(url, param, payload),
-                                  headers=headers or None,
-                                  follow_redirects=False, capture=exchanges)
-        return code, body
+        target, body, extra_headers = spec.with_value(payload)
+        cookie_values = [v for k, v in extra_headers if k.lower() == "cookie"]
+        request_headers = {k: v for k, v in extra_headers
+                           if k.lower() != "cookie"}
+        if cookie_header:
+            request_headers["Cookie"] = cookie_header
+        elif cookie_values:
+            request_headers["Cookie"] = "; ".join(cookie_values)
+        code, _, response_body = _http(
+            method, target, headers=request_headers or None, body=body,
+            follow_redirects=False, capture=exchanges)
+        return code, response_body
 
     observed: list[str] = []
     meta = {"masks": 0}
@@ -1815,31 +1828,30 @@ def _external_tool_unavailable(result: CheckResult) -> bool:
 
 
 def _sqlmap_request_file(url: str, cookie_header: str = "",
-                         data: str = "") -> str:
+                         data: str = "", method: str = "",
+                         content_type: str = "", headers: str = "") -> str:
     """A-11: write the raw request to a temp file for `sqlmap -r`.
 
     Cookie values stay off the child-process argv (visible in OS process
     listings); the caller MUST unlink the returned path after the run.
-    A non-empty `data` makes the captured request a POST with that body —
-    a POST-only form never reaches its query through a GET request line.
+    The request model preserves the operator's method, body and content type,
+    including JSON bodies used by API/login endpoints.
     """
     import tempfile
 
-    parts = urllib.parse.urlsplit(url)
-    target = (parts.path or "/") + (f"?{parts.query}" if parts.query else "")
-    body = (data or "").strip()
-    method = "POST" if body else "GET"
-    lines = [f"{method} {target} HTTP/1.1", f"Host: {parts.netloc}",
-             f"User-Agent: {UA}", "Accept: */*", "Connection: close"]
-    if body:
-        lines.append("Content-Type: application/x-www-form-urlencoded")
-    if cookie_header:
-        lines.append(f"Cookie: {cookie_header}")
+    spec = RequestSpec.from_inputs({
+        "url": url, "param": "_udjat_value", "data": data,
+        "method": method or ("POST" if (data or "").strip() else "GET"),
+        "content_type": content_type, "headers": headers,
+    })
+    request = spec.raw_request(cookie_header, user_agent=UA)
     handle = tempfile.NamedTemporaryFile(
-        mode="w", encoding="utf-8", newline="\n",
-        suffix=".req", prefix="udjat-sqlmap-", delete=False)
+        mode="wb", suffix=".req", prefix="udjat-sqlmap-", delete=False)
     try:
-        handle.write("\n".join(lines) + "\n\n" + (body + "\n" if body else ""))
+        data = request.encode("utf-8")
+        if not data.endswith(b"\n"):
+            data += b"\r\n"
+        handle.write(data)
         return handle.name
     finally:
         handle.close()
@@ -1866,8 +1878,21 @@ def check_sqlmap_injection(finding: dict, inputs: dict, project: Project) -> Che
                            "never picks one by itself", "", finding["hostname"], _now())
     data = (inputs.get("data") or "").strip()
     if len(data) > 4000:
-        return CheckResult("error", "POST body is too long (max 4000 characters)",
+        return CheckResult("error", "request body is too long (max 4000 characters)",
                            "", finding["hostname"], _now())
+    method = (inputs.get("method") or "").strip().upper()
+    content_type = (inputs.get("content_type") or "").strip()
+    headers = inputs.get("headers") or ""
+    try:
+        spec = RequestSpec.from_inputs({
+            "url": url, "param": param, "data": data,
+            "method": method, "content_type": content_type,
+            "headers": headers,
+        })
+    except RequestModelError as exc:
+        return CheckResult("error", str(exc), "", finding["hostname"], _now())
+    method = spec.method
+    content_type = spec.content_type
     # Session carriage: an operator-pasted cookie wins (authenticated
     # modules); otherwise reuse the shared cookie jar (same pattern as the
     # OTP/session/spray checks). Cookie names only in evidence, never
@@ -1905,7 +1930,9 @@ def check_sqlmap_injection(finding: dict, inputs: dict, project: Project) -> Che
     if not 1 <= risk <= 2:
         return CheckResult("error", "sqlmap risk must be 1-2 (risk 3 can write)", "",
                            finding["hostname"], _now())
-    request_file = _sqlmap_request_file(url, cookie_header, data)
+    request_file = _sqlmap_request_file(url, cookie_header, data,
+                                         method=method, content_type=content_type,
+                                         headers=headers)
     try:
         cmd = ["sqlmap", "-r", request_file, "-p", param, "--batch",
                f"--level={level}", f"--risk={risk}", "--technique=BEU",
@@ -1966,7 +1993,8 @@ def check_sqlmap_injection(finding: dict, inputs: dict, project: Project) -> Che
             return _sqli_in_house_probe(
                 finding, project, url, param,
                 _in_house_cookie_header(inputs, cookie_args, jar),
-                cookie_note or "cookies=none", first.summary, data=data)
+                cookie_note or "cookies=none", first.summary, data=data,
+                content_type=content_type, headers=headers)
         if first.verdict != "not_found":
             return first
         # Retry ladder (14.2, mirrors the ffuf flag-drift ladder): a BEU-only
@@ -3920,10 +3948,23 @@ INPUT_SPECS: dict[str, list[InputField]] = {
                    "Detection-only sqlmap pass (BEU, level 1, risk 1) — one URL only."),
         InputField("param", "Parameter to test", "text", True, "",
                    "The tool never picks a parameter by itself."),
-        InputField("data", "POST body (optional — POST forms only)", "text", False, "",
-                   "e.g. postId=5&Submit=Submit. Leave blank for a GET "
-                   "parameter; a POST body carries the tested value in place "
-                   "instead of appending it to the URL."),
+        InputField("data", "Request body (optional — form or JSON)", "text", False, "",
+                   "e.g. postId=5&Submit=Submit or {\"email\":\"you@example.test\"}. "
+                   "The carrier is detected from the body/content type; leave "
+                   "blank for a query-string parameter."),
+        InputField("method", "HTTP method (default: GET, or POST with a body)",
+                   "text", False, "",
+                   "GET/POST/PUT/PATCH/DELETE. The same method is used for the "
+                   "sqlmap request file and the in-house fallback."),
+        InputField("content_type", "Body content type (default: auto-detect)",
+                   "text", False, "",
+                   "application/json for API/login bodies, or "
+                   "application/x-www-form-urlencoded for forms."),
+        InputField("headers", "Extra request headers (JSON object, optional)",
+                   "textarea", False, "",
+                   "e.g. {\"Authorization\":\"Bearer ...\"} or {\"X-API-Key\":\"...\"}. "
+                   "Host, Content-Length and transfer headers are ignored; values "
+                   "are redacted from stored logs."),
         InputField("level", "sqlmap level (1-5; default 3)", "text", False, "3",
                    "Higher levels exercise more payload/header permutations. "
                    "3 is the approved-lab default; 1 is the quiet baseline."),
@@ -4100,33 +4141,51 @@ def prefill_fields(finding: dict, fields: list[InputField]) -> list[InputField]:
     # 2026-10-26 on ginandjuice's bridge suggestions). For a GET observation,
     # append `param=` when the URL does not already carry it; a POST carries
     # its parameter in the body built below.
-    if param and str(raw.get("form_method") or "").lower() != "post":
+    raw_method = str(raw.get("method") or raw.get("form_method") or "").strip().upper()
+    body = str(raw.get("request_body") or raw.get("body") or "").strip()
+    if not body and isinstance(raw.get("body_json"), dict):
+        body = json.dumps(raw["body_json"], separators=(",", ":"))
+    content_type = str(raw.get("content_type") or "").strip()
+    if body and not content_type:
+        content_type = ("application/json" if body.lstrip().startswith(("{", "["))
+                        else "application/x-www-form-urlencoded")
+    post = raw_method in {"POST", "PUT", "PATCH"} or bool(body)
+    request_method = raw_method or ("POST" if post else "GET")
+    if body and request_method == "GET":
+        request_method = "POST"
+    if param and not post:
         query = urllib.parse.parse_qs(urllib.parse.urlsplit(url).query)
         if param not in query:
             sep = "&" if "?" in url else "?"
             url = f"{url}{sep}{param}="
-    # P4: a POST endpoint needs a BODY, not just a URL. DVWA's exec.php only
-    # runs under `isset($_POST['Submit'])`, so a prefilled GET (or an empty
-    # body) silently reports not_found after approval. The names come from the
-    # captured form (fields + submit buttons); values were never stored, so
-    # each is prefilled as `name=` and stays operator-editable.
-    post = str(raw.get("form_method") or "").lower() == "post"
-    post_body = ""
-    if post:
+    # A body observation needs the captured carrier, not just a URL. Names
+    # come from the captured form when no raw body was stored; JSON bodies
+    # keep their field map so values and nested shapes survive prefill.
+    post_body = body
+    if post and not post_body:
         names = [str(n) for n in raw.get("post_fields") or () if str(n).strip()]
         if param and param not in names:
             names.insert(0, param)
-        post_body = "&".join(urllib.parse.quote(name, safe="") + "="
-                             for name in names)
+        if (str(raw.get("body_format") or "").lower() == "json"
+                or "json" in content_type.lower()):
+            post_body = json.dumps({name: "" for name in names},
+                                   separators=(",", ":"))
+            content_type = content_type or "application/json"
+        else:
+            post_body = "&".join(urllib.parse.quote(name, safe="") + "="
+                                 for name in names)
     out: list[InputField] = []
     for fld in fields:
         if not isinstance(fld, InputField):
             out.append(fld)
             continue
-        # A POST observation must override a spec's default method, not be
+        # A captured method/content type must override a field default, not be
         # skipped by the "defaults stay untouched" rule below.
-        if fld.name == "method" and post:
-            out.append(replace(fld, default="POST"))
+        if fld.name == "method" and request_method:
+            out.append(replace(fld, default=request_method))
+            continue
+        if fld.name == "content_type" and content_type:
+            out.append(replace(fld, default=content_type))
             continue
         if fld.default:
             out.append(fld)
@@ -4137,8 +4196,6 @@ def prefill_fields(finding: dict, fields: list[InputField]) -> list[InputField]:
             out.append(replace(fld, default=param))
         elif fld.name == "data" and post_body:
             out.append(replace(fld, default=post_body))
-        elif fld.name == "method" and post:
-            out.append(replace(fld, default="POST"))
         else:
             out.append(fld)
     return out
@@ -4386,8 +4443,19 @@ def record_manual_verdict(
     hand): still scope-checked, still audited, still attributed."""
     match = db.get_match(project.db_path, match_id)
     target = str(match["hostname"]) if match else ""
+    # A finding commonly stores only the hostname.  With a port-qualified
+    # project (http://host:3000), checking the bare host is not enough and
+    # made every manual verdict on such a project silently disappear.  Use
+    # the declared project origin for the scope gate; the audit still names
+    # the original host.
+    scope_target = target
     try:
-        scope.check_or_raise(target, project.project_dir)
+        from app.scan import project_base_url
+        scope_target = project_base_url(project) or target
+    except (ImportError, OSError, ValueError, sqlite3.Error):
+        scope_target = target
+    try:
+        scope.check_or_raise(scope_target, project.project_dir)
     except PermissionError as exc:
         log.warning("manual verdict refused (out of scope): %s", exc)
         return

@@ -19,7 +19,7 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-from app import db
+from app import db, origins
 from app.collectors import _shell
 from app.models import Finding, Project
 
@@ -32,6 +32,31 @@ CDX_TIMEOUT = 60
 def _same_root(host: str, root: str) -> bool:
     h = host.lower()
     return h == root or h.endswith("." + root)
+
+
+def _same_origin(url: str, project: Project) -> bool:
+    """True when an archived URL belongs to the project's declared origin.
+
+    Wayback indexes a host, not a service. On 2026-11-06 it returned the old
+    IIS history for 192.168.1.4:80 while the project was Juice Shop on :3000;
+    those paths were then probed against the SPA, which answers 200 for every
+    unknown route. Port 80 history is not evidence about the :3000 origin.
+    """
+    declared = origins.base_url(project)
+    if not declared:
+        return True
+    try:
+        found = urllib.parse.urlsplit(url)
+        base = urllib.parse.urlsplit(declared)
+    except ValueError:
+        return False
+    if (found.hostname or "").lower() != (base.hostname or "").lower():
+        return False
+
+    def port(parts) -> int:
+        return parts.port or (443 if parts.scheme == "https" else 80)
+
+    return found.scheme == base.scheme and port(found) == port(base)
 
 
 def split_url(url: str) -> tuple[str, str] | None:
@@ -115,8 +140,12 @@ def run(project: Project, workdir: Path) -> list[Finding]:
             source = "cdx-api"
         kept = 0
         skipped_foreign = 0
+        skipped_origin = 0
         in_scope_total = 0
         for url in urls:
+            if not _same_origin(url, project):
+                skipped_origin += 1
+                continue
             split = split_url(url)
             if split is None:
                 continue
@@ -143,5 +172,8 @@ def run(project: Project, workdir: Path) -> list[Finding]:
         if skipped_foreign:
             log.debug("wayback_urls: %s skipped %d foreign-domain URLs",
                       host, skipped_foreign)
+        if skipped_origin:
+            log.info("wayback_urls: %s skipped %d URLs outside declared origin",
+                     host, skipped_origin)
     log.info("wayback_urls: %d archived endpoints", len(findings))
     return findings

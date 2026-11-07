@@ -105,12 +105,15 @@ BOUNDED_PROFILES: dict[str, dict] = {
                'forbidden': ('-hl', '-headless')},
     # httpx was refused for the right reason: no metered transport, so its
     # requests could bypass the shared budget and scope checks. The profile
-    # below is the transport half only — it requires the loopback gateway
-    # proxy and the bounded tech-detect shape. The live-acceptance half in
-    # budget_blocked is deliberately unchanged: a profile alone still does not
-    # admit the binary.
+    # below is the transport proof — the loopback gateway proxy is mandatory
+    # and every request is read-only. httpx reports observations, not an
+    # exploit verdict, so it belongs with the crawler class: transport-only
+    # admission, no live-acceptance note. Requiring a note here made a
+    # missing gateway look like a broken binary and left live_hosts and
+    # tech_fingerprint permanently partial on an otherwise served project.
     'httpx': {'required': ('-l', '-silent', '-json', '-td', '-http-proxy', '-rl'),
               'loopback_flag': '-http-proxy',
+              'transport_only': True,
               'forbidden': ('-screenshot',)},
     # hakrawler has no proxy flag at all: its transport is the environment
     # (HTTP(S)_PROXY). The profile therefore pins the bounded crawl shape and

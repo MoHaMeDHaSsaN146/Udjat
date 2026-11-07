@@ -18,6 +18,7 @@ class MutationGateTests(unittest.TestCase):
         self.audit = Path(self._tmp.name) / "mutations.jsonl"
         self._env = mock.patch.dict(os.environ, {
             mutation.AUDIT_ENV: str(self.audit),
+            mutation.CONFIG_ENV: str(Path(self._tmp.name) / "mutation-policy.json"),
         }, clear=False)
         self._env.start()
         for key in (mutation.POLICY_ENV, mutation.SCOPE_ENV):

@@ -21,6 +21,9 @@ class Ref:
     kind: str  # LINK or API
     url: str   # absolute http(s) URL as written/resolved
     evidence: str  # short snippet showing where it was seen
+    method: str = ""  # observed HTTP method; empty means unknown
+    body_fields: tuple[str, ...] = ()  # JSON keys only; values are never stored
+    body_format: str = ""  # "json" when the call carried an object literal
 
 
 def _attr_re(tag: str, attr: str) -> "re.Pattern":
@@ -40,19 +43,30 @@ _ATTR_RE = {
 def _attr_val(m: "re.Match") -> str:
     return next(g for g in m.groups() if g is not None)
 
-# JS call patterns whose first string argument is a URL.
+# JS call patterns whose first string argument is a URL but whose method is
+# not encoded in the call name. Method-bearing calls are handled separately.
 _JS_CALL_RES = [
-    re.compile(r"\bfetch\s*\(\s*[\"'`]([^\"'`]+)", re.IGNORECASE),
-    re.compile(r"\baxios\s*\.\s*(?:get|post|put|delete|patch|head|request)\s*\(\s*[\"'`]([^\"'`]+)", re.IGNORECASE),
     re.compile(r"\bnew\s+WebSocket\s*\(\s*[\"'`]([^\"'`]+)", re.IGNORECASE),
     re.compile(r"\bnew\s+EventSource\s*\(\s*[\"'`]([^\"'`]+)", re.IGNORECASE),
     re.compile(r"\bsendBeacon\s*\(\s*[\"'`]([^\"'`]+)", re.IGNORECASE),
-    re.compile(r"\$\s*\.\s*(?:get|post|ajax)\s*\(\s*[\"'`]([^\"'`]+)", re.IGNORECASE),
-    re.compile(r"\bXMLHttpRequest\b.{0,200}?\bopen\s*\(\s*[\"'][A-Z]+[\"']\s*,\s*[\"'`]([^\"'`]+)", re.IGNORECASE | re.DOTALL),
+    re.compile(r"\$\s*\.\s*(?:get|ajax)\s*\(\s*[\"'`]([^\"'`]+)", re.IGNORECASE),
 ]
+
+# Method-bearing client calls: (pattern, method group, URL group).
+_METHOD_CALL_RES = [
+    (re.compile(r"\baxios\s*\.\s*(get|post|put|patch|delete)\s*\(\s*[\"'`]([^\"'`]+)", re.IGNORECASE), 1, 2),
+    (re.compile(r"\b(?:this\s*\.\s*)?(?:http|httpClient)\s*\.\s*(get|post|put|patch|delete)\s*\(\s*[\"'`]([^\"'`]+)", re.IGNORECASE), 1, 2),
+    (re.compile(r"\$\s*\.\s*(get|post)\s*\(\s*[\"'`]([^\"'`]+)", re.IGNORECASE), 1, 2),
+    (re.compile(r"\$http\s*\.\s*(get|post|put|patch|delete)\s*\(\s*[\"'`]([^\"'`]+)", re.IGNORECASE), 1, 2),
+]
+_FETCH_RE = re.compile(r"\bfetch\s*\(\s*[\"'`]([^\"'`]+)", re.IGNORECASE)
+_XHR_RE = re.compile(
+    r"\bXMLHttpRequest\b.{0,200}?\bopen\s*\(\s*[\"']([A-Z]+)[\"']\s*,\s*[\"'`]([^\"'`]+)",
+    re.IGNORECASE | re.DOTALL)
 
 # Any absolute http(s) URL literal (catches hardcoded base URLs / API roots).
 _ABS_URL_RE = re.compile(r"https?://[^\s\"'`<>\\]+", re.IGNORECASE)
+_METHOD_RE = re.compile(r"\bmethod\s*:\s*[\"'](GET|POST|PUT|PATCH|DELETE)[\"']", re.IGNORECASE)
 
 _SKIP_SCHEMES = ("javascript:", "mailto:", "tel:", "data:", "blob:", "about:")
 
@@ -61,15 +75,88 @@ def _clean(raw: str) -> str | None:
     u = raw.strip().strip("\"'").rstrip(".,;)")
     if not u or u.startswith(_SKIP_SCHEMES) or u.startswith("#"):
         return None
+    # Angular/JS template literals hide the origin behind a runtime expression:
+    # `this.http.get(`${this.hostServer}/rest/products/search?q=${t}`)`. Without
+    # removing the host expression the parser stores a literal
+    # `/${this.hostServer}/rest/...` path, so the real search route never enters
+    # the inventory. The remaining template values are query placeholders, not
+    # route segments; strip them too.
+    u = re.sub(r"^https?://\$\{[^}]+\}", "", u)
+    u = re.sub(r"^\$\{[^}]+\}", "", u)
+    u = re.sub(r"\$\{[^}]+\}", "", u)
+    if not u:
+        return None
     return u
+
+
+def _balanced_object(text: str, start: int = 0) -> str:
+    """Return the first balanced `{...}` literal at/after start, or ""."""
+    start = text.find("{", max(0, start))
+    if start < 0:
+        return ""
+    depth = 0
+    quote = ""
+    escaped = False
+    for index in range(start, min(len(text), start + 2000)):
+        char = text[index]
+        if quote:
+            if escaped:
+                escaped = False
+            elif char == "\\":
+                escaped = True
+            elif char == quote:
+                quote = ""
+            continue
+        if char in "\"'`":
+            quote = char
+        elif char == "{":
+            depth += 1
+        elif char == "}":
+            depth -= 1
+            if depth == 0:
+                return text[start:index + 1]
+    return ""
+
+
+def _json_keys(fragment: str) -> tuple[str, ...]:
+    """Top-level JSON/object keys only; no values leave this parser."""
+    if not fragment.startswith("{") or not fragment.endswith("}"):
+        return ()
+    body = fragment[1:-1]
+    keys: list[str] = []
+    skip = {"headers", "method", "body", "mode", "credentials", "signal",
+            "cache", "keepalive", "redirect", "referrer", "integrity"}
+    for match in re.finditer(
+            r"(?:^|,)\s*(?:[\"']([^\"']+)[\"']|([A-Za-z_$][\w$.-]*))\s*(?=:)",
+            body):
+        key = match.group(1) or match.group(2) or ""
+        if key and key not in skip and key not in keys:
+            keys.append(key)
+    for match in re.finditer(r"(?:^|,)\s*([A-Za-z_$][\w$]*)\s*(?=,|$)", body):
+        key = match.group(1)
+        if key not in skip and key not in keys:
+            keys.append(key)
+    return tuple(keys[:20])
+
+
+def _method_in_window(window: str) -> str:
+    match = _METHOD_RE.search(window)
+    return match.group(1).upper() if match else ""
+
+
+def _fetch_body(window: str) -> str:
+    match = re.search(r"\bbody\s*:\s*(?:JSON\.stringify\s*\(\s*)?", window,
+                      re.IGNORECASE)
+    return _balanced_object(window, match.end()) if match else ""
 
 
 def extract_refs(text: str, page_url: str, is_js: bool) -> list[Ref]:
     """All outbound http(s) references in an HTML page or a JS file."""
     refs: list[Ref] = []
-    seen: set[tuple[str, str]] = set()
+    seen: set[tuple[str, str, str]] = set()
 
-    def add(kind: str, raw: str) -> None:
+    def add(kind: str, raw: str, method: str = "",
+            body_fields: tuple[str, ...] = (), body_format: str = "") -> None:
         cleaned = _clean(raw)
         if not cleaned:
             return
@@ -80,19 +167,49 @@ def extract_refs(text: str, page_url: str, is_js: bool) -> list[Ref]:
             return
         if parts.scheme not in ("http", "https") or not parts.hostname:
             return
-        # normalize: drop fragment, keep path+query (query kept — API calls differ by it)
         norm = urllib.parse.urlunsplit(
             (parts.scheme, parts.netloc.lower(), parts.path or "", parts.query, ""))
-        key = (kind, norm)
+        method = method.upper()
+        key = (kind, norm, method)
         if key in seen:
             return
+        if not method:
+            # A concrete method is stronger than an unknown hardcoded URL.
+            if any(r.kind == kind and r.url == norm for r in refs):
+                return
+        else:
+            refs[:] = [r for r in refs
+                       if not (r.kind == kind and r.url == norm and not r.method)]
         seen.add(key)
-        refs.append(Ref(kind, norm, f"{kind} {norm[:120]} seen in {page_url[:120]}"))
+        detail = f"{kind} {norm[:120]} seen in {page_url[:120]}"
+        if method:
+            detail += f" [{method}]"
+        if body_fields:
+            detail += f" fields={','.join(body_fields)}"
+        refs.append(Ref(kind, norm, detail, method, tuple(body_fields), body_format))
 
     if is_js:
         for rx in _JS_CALL_RES:
             for m in rx.finditer(text):
                 add(API, m.group(1))
+        for m in _FETCH_RE.finditer(text):
+            window = text[m.end():m.end() + 1500]
+            method = _method_in_window(window) or "GET"
+            body = _fetch_body(window)
+            fields = _json_keys(body) if method in {"POST", "PUT", "PATCH"} else ()
+            add(API, m.group(1), method, fields,
+                "json" if fields else "")
+        for rx, method_group, url_group in _METHOD_CALL_RES:
+            for m in rx.finditer(text):
+                method = m.group(method_group).upper()
+                window = text[m.end():m.end() + 1200]
+                fields = ()
+                if method in {"POST", "PUT", "PATCH"}:
+                    fields = _json_keys(_balanced_object(window))
+                add(API, m.group(url_group), method, fields,
+                    "json" if fields else "")
+        for m in _XHR_RE.finditer(text):
+            add(API, m.group(2), m.group(1).upper())
         for m in _ABS_URL_RE.finditer(text):
             add(API, m.group(0))
     else:
@@ -108,7 +225,7 @@ def extract_refs(text: str, page_url: str, is_js: bool) -> list[Ref]:
             body = m.group(1)
             if body.strip():
                 for r in extract_refs(body, page_url, is_js=True):
-                    key = (r.kind, r.url)
+                    key = (r.kind, r.url, r.method)
                     if key not in seen:
                         seen.add(key)
                         refs.append(r)

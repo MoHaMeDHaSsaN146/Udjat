@@ -51,3 +51,26 @@ def origin_for(project, host: str) -> str | None:
     if not base:
         return None
     return base if host_of(base) == (host or "").lower() else None
+
+
+def target_url(project, host: str, path: str = "/") -> str | None:
+    """A URL on the project's declared origin for ``host``, or None.
+
+    This is the single builder collectors should use for the project's root
+    host. It reads ``base_url`` on every call, so changing the project's IP or
+    port takes effect without a restart or a collector-specific patch.
+    """
+    base = origin_for(project, host)
+    if not base:
+        return None
+    suffix = "/" + str(path or "/").lstrip("/")
+    return base.rstrip("/") + suffix
+
+
+def seed_urls(project, host: str, path: str = "/") -> list[str]:
+    """Crawl seeds for ``host``: declared origin first, else scheme probing."""
+    target = target_url(project, host, path)
+    if target:
+        return [target]
+    suffix = "/" + str(path or "/").lstrip("/")
+    return [f"https://{host}{suffix}", f"http://{host}{suffix}"]

@@ -528,6 +528,34 @@ class LoginBridgeTests(ProjectCase):
         self.assertIn("username+password", hits[0][1])
         self.assertNotIn("user_token", hits[0][1])
 
+    def test_js_json_login_gets_a_json_sqlmap_suggestion(self):
+        path = "/rest/user/login"
+        eid = db.add_endpoint(
+            self.project.db_path, self.host_id, path, self.scan_id,
+            source="js_analysis", method="POST",
+            url=f"http://example.test{path}")
+        db.add_finding(
+            self.project.db_path, self.scan_id, self.host_id, eid, "INFO",
+            "endpoint", f"example.test{path}", json.dumps({
+                "via": "js_ref", "method": "POST",
+                "body_fields": ["email", "password"],
+                "body_format": "json",
+            }), None)
+        scan._bridge_form_inputs(self.project, self.scan_id, pe)
+        hits = [row for row in self.injection_suggestions()
+                if row[0] == path]
+        self.assertEqual(len(hits), 1, hits)
+        self.assertIn("js api bridge", hits[0][1].lower())
+        findings = db.get_scan_findings(self.project.db_path, self.scan_id)
+        detail = next(f for f in findings
+                      if f.get("kind") == "discovered_param"
+                      and path in (f.get("value") or ""))
+        raw = json.loads(detail["raw_json"])
+        self.assertEqual(raw["method"], "POST")
+        self.assertEqual(raw["content_type"], "application/json")
+        self.assertEqual(json.loads(raw["body"]),
+                         {"email": "udjat", "password": "udjat"})
+
 
 class CookieBridgeTests(ProjectCase):
     """weak_id and CSRF are cookie questions, not form questions.

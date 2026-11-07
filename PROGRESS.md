@@ -2,6 +2,254 @@
 
 > اقرأ `AGENTS.md` أولًا (الخطة الثابتة)، ثم هذا الملف (الحالة الحالية)، قبل أي شغل في أي session.
 
+## Execution host — absolute rule (2026-11-07)
+
+Windows is **never** an execution host for Udjat. No application run, CLI, scan,
+collector, test, dev preview, local proxy, restart, or screenshot may run there.
+Windows is for file editing/review only. Every check and live run must execute on
+Kali; if Kali is unavailable, stop and report the blocker rather than falling
+back to Windows. This rule is duplicated at the top of `AGENTS.md` for every agent.
+
+## Safe-default active checks + Target Map — implementation done; Kali verification pending after follow-up fixes (2026-11-07)
+
+**Task 1 — safe default, gated mutations**
+- `app/active_web.py` now declares 15 checks explicitly: 12 **safe-default**
+  GET/read-only families and 3 **gated** families (`login`, `registration`,
+  `authz`). The twelfth safe check is the follow-up GraphQL introspection probe;
+  the live 14/11 evidence below was taken before that check was added.
+  `SAFE_CHECK_IDS`, `GATED_CHECK_IDS`, `catalog()` and
+  `run(..., checks=...)` make the split enforceable, not descriptive.
+- `app/active_web_config.py` stores per-project disabled IDs in project meta.
+  A disabled safe ID is skipped; a gated ID cannot enter the default selection
+  even if enabled. `active_web_safe` is in `DEFAULT_ORDER` (31 collectors) and
+  has no `OPT_IN_DEPS`; full `active_web` remains opt-in. The mutation gate and
+  frozen scope remain unchanged, including the encoded-NUL rejection.
+- `app/collectors/active_web.py` exposes `run_safe`, `run_one` and writes one
+  `active_web_runs` row per check. `app/db.py` owns that audit table.
+  `/projects/{name}/active-web` and its API expose the catalog, per-check
+  toggles, a single-check manual run, and finding/clean/blocked/skipped history.
+- `tests/test_active_web.py`, `tests/test_active_web_controls.py`: 13 tests
+  cover safe/gated selection, gate refusal, per-check disable, history, the
+  catalog API/page, and the default-vs-opt-in plan.
+
+**Live default scan (Juice Shop, no collector flag)**
+- Project `juice-coverage-20261107`, scan **4**, started `12:27:59Z`, no
+  `collectors` field; `active_web_safe` was in the 29-collector default plan and
+  `active_web` was absent. The safe collector finished `done`, 42 requests,
+  **11 checks → 14 findings**, no warnings.
+- Breakdown: exposed=6, public_feedback=2, error=1, sql_error=1, scoreboard=1,
+  admin_config=1, access_logs=1, stored_markup=1; clean=redirect, cors;
+  blocked=backup_bypass (3 requests, encoded-NUL refused by scope). Gated
+  `login`, `registration`, `authz` were **not run**.
+- The scan wrote **102 findings** (14 active + 88 other); project cumulative
+  count is **155** after the prior 53, with **48 suggestions** and **0 auto
+  checks**. Target remained **102/116** solved. This is the honest comparison
+  to the previous default count of **0** active findings: **14 now appear with
+  no explicit collector selection**. The old 19 remains the capability result
+  from explicit `active_web` scan 3 and is not the default number.
+- Scan status is `partial` (not a silent success): six external collectors
+  were budget/tool constrained (`cloud_storage_recon`, `dns_recon`,
+  `waf_detect`, `wayback_urls`, `osint_emails`, `screenshot`). This does not
+  affect the completed safe active checks, but it is recorded rather than
+  hidden in the total.
+- Limit: the literal "default credentials" test is a POST/login family, so it
+  stays gated. No GET-only proxy was invented and called credential validation;
+  the safe set reports credential-surface evidence without submitting a login.
+
+**Task 2 — Target Map**
+- `app/target_map.py` builds a read-only graph from stored endpoint inventory,
+  forms, findings and relationships. It sends no requests and invents no paths
+  or events. `vis-network`, already used by the existing Graph page, is reused;
+  no graph build toolchain or new dependency was added.
+- `templates/target_map.html` plus `/projects/{name}/target-map` and
+  `/api/projects/{name}/target-map` provide a hierarchical origin → path →
+  endpoint map, type shapes/colors, finding borders, form/`calls_api`/`host`
+  edges, URL/WebSocket/GraphQL/static-file classification, click-through
+  sidebar, search, type filters and "findings only".
+- Actual scan 4 API result: **67 nodes, 66 edges, 102 attached findings**, origin
+  `http://192.168.8.58:3000`; 15 API nodes, 31 files, 10 path groups, 8 pages,
+  1 host, 1 external. No WebSocket endpoint was present in the stored scan, so
+  the map honestly shows **0 WebSocket nodes** and no fabricated event names.
+  No form-submit edge was present in this dataset; the renderer supports it.
+- `tests/test_target_map.py`: 2 tests for path hierarchy/form edge/finding
+  attachment and for path-derived WebSocket labeling without fake events.
+
+**Verification (Kali live; Windows execution prohibited)**
+- Live restart on Kali: `/system/restart` 200; Target Map API and page both 200
+  after the restart. The page now contains the post-layout `network.fit` call
+  (previous restart still served the pre-fit template).
+- Live Target Map payload: `counts={nodes:67, edges:66, findings:102,
+  truncated:false}`, origin `http://192.168.8.58:3000`; the API exposes 15
+  API nodes, 31 file nodes, 10 path groups, 8 pages, 1 host and 1 external.
+- Live active-check catalog on Kali at that time: 14 checks, **11 safe + 3
+  gated**, all enabled by default. After the GraphQL follow-up above, current
+  source is **15 checks / 12 safe**; that live catalog was not re-run, so this
+  remains historical evidence. Disabled `cors`, observed `"enabled":false` with
+  `disabled:["cors"]`, re-enabled it (`disabled:[]`); both toggles returned 200.
+- Live manual `redirect` run returned 200 / `clean` / 16 requests, and the
+  `active_web_runs` history now has a `source=manual` row. No finding was
+  written by the manual run, as designed.
+- Target Map page/API evidence is live Kali evidence, not a Windows preview.
+  No screenshot was captured: this execution channel has no Kali browser, and
+  a Windows-rendered screenshot is now explicitly prohibited. The graph
+  description and live counts above are the delivery instead.
+- **Kali focused acceptance (2026-11-07, before the follow-up fixes below):**
+  `python scripts/update_docs.py` reported `Documentation updated`; the
+  follow-up `--check` reported `Documentation is current`. On the same host,
+  `test_active_web`, `test_active_web_controls` and `test_target_map` ran
+  **15/15 OK**. This remains historical evidence, not a pass for the latest
+  auth/template edits.
+- **Follow-up auth fix:** `login(mode="auto")` now falls back to JSON only when
+  the GET answer is not an HTML page. A formless HTML login page raises
+  `LoginError`; a JSON/API response still uses the authorized JSON login. A
+  regression test covers the positive JSON path, and the existing formless
+  HTML test covers the refusal. This is general behavior, not a test-only
+  special case.
+- **Follow-up Target Map fix:** the browser wrapper now preserves the full API
+  node payload (`finding_count`, `type`, `path`, `hostname`, `kind`) instead of
+  rebuilding a partial object. Live Chromium check against Kali: **67/67
+  nodes** normally, **45/67** with `findings only`, **36/67** with `files`
+  unchecked, then restored to **67/67**. The old wrapper made findings-only
+  show **0/67** and disabled type filters; that is fixed.
+- **Pending verification after these edits:** rerun
+  `python scripts/update_docs.py` (auth line numbers changed), regenerate
+  `curriculum/CURRICULUM_INDEX.md` with
+  `python scripts/build_curriculum_index.py`, then run the focused tests and the
+  full suite on Kali. The curriculum index is missing cards for
+  `basket-negative-quantity`, `forged-feedback` and `product-tampering`; this is
+  a generated-index drift, not a reason to weaken the test.
+- `git diff --check` passes. No Windows execution was used for the Kali
+  verification; Chromium on Windows was used only as an authorized viewer of
+  the live Kali-rendered page.
+
+## Playbook + T2 enrichment — code done; Kali gate pending (2026-11-07)
+
+**What changed**
+- `app/active_web.py`: added a **safe, GET-only** T2 family for unauthenticated
+  GraphQL introspection. It sends one fixed query to `/graphql`,
+  `/api/graphql`, then `/v1/graphql`; confirmation requires
+  `data.__schema.types` to be a non-empty list. Only the type count and a short
+  name preview are stored; the schema body is never retained. The full POST
+  check remains the existing approval-gated `graphql-introspection-exposure`
+  path, not a new automatic action.
+- `app/collectors/active_web.py`: maps `graphql_introspection` to
+  `graphql-introspection-exposure`.
+- `tests/test_active_web.py`: local fixture returns a bounded introspection
+  shape and the expected-kind set now covers `graphql_introspection`.
+- Playbooks updated with current guidance and explicit boundaries:
+  `graphql-introspection-exposure` (schema disclosure is not authz; body
+  storage ban; current OWASP/API references), `oauth-redirect-uri-check`
+  (RFC 9700 exact-match rule; PKCE/state/nonce are separate),
+  `cache-poisoning-probe` (RFC 9111; cache deception is a different class),
+  and `authorization-matrix` (BOLA/BFLA/mass-assignment distinction).
+- Current source therefore has **15 checks: 12 safe + 3 gated**. The recorded
+  scan 4 remains historical evidence for **11 safe checks → 14 findings**; it
+  is not relabeled as a 12-check run.
+
+**Verification / stopping point**
+- `git diff --check` passes.
+- No Python, app, scan, test, restart or browser execution was performed on
+  Windows. The fixture regression and generated docs/index have **not** been
+  run yet; the playbook edits also make `CURRICULUM_INDEX.md` stale until the
+  Kali generator runs.
+- Next Kali commands:
+  `python scripts/build_curriculum_index.py`, then
+  `python scripts/update_docs.py`, then `--check`, then
+  `python -m unittest tests.test_active_web tests.test_active_web_controls -v`;
+  regenerate the index if the playbook cards changed and run the full suite.
+
+## Coverage expansion: T1/T2 GET families + four lab challenges — DONE (2026-11-07)
+
+**What changed**
+- `app/active_web.py`: added safe, read-only coverage probes for CSAF metadata,
+  JWT public-key material, rotated access logs, public admin configuration,
+  scoreboard metadata, SQL error/schema disclosure, password-hash projection,
+  public secret material, and encoded-NUL backup access. Budget is now 180
+  requests; the cheap read-only probes run before the throwaway-account authz
+  check so a tight budget cannot silently drop them.
+- `app/scan.py`: active_web seed estimate follows the 180-request budget.
+- `tests/test_active_web.py`: fixture coverage for all new families, including
+  clean-target negatives.
+- `labs/juice-shop/coverage.json` + `coverage-status.json`: explicit coverage
+  snapshot, not a findings+suggestions arithmetic claim.
+
+**Live retest (Kali Udjat → 192.168.8.58:3000)**
+- `juice-coverage-20261107`, scan 3: **19 active_web findings, 53 project
+  findings, 62 suggestions**, 0 auto_checks. New evidence includes access log,
+  admin config, scoreboard, SQL error, password hashes and public secret.
+- **Default-scan caveat:** scan 3 selected `active_web` explicitly. It is in
+  `OPT_IN_DEPS` and deliberately absent from `DEFAULT_ORDER` (30 collectors),
+  so a default scan without `--collectors active_web` produces **0 of the 19**.
+  This is a capability gain, not a default-automation gain. `auto_checks` is a
+  separate per-project allowlist and executed zero; the normal scan is
+  suggest-only. The 102/116 target state is not attributable to a default scan.
+- The encoded-NUL probe independently solved four challenges: Forgotten Sales
+  Backup, Forgotten Developer Backup, Misplaced Signature File and Poison Null
+  Byte. Target state moved **98/116 → 102/116**.
+- Limit: `scope.normalized_path` intentionally rejects encoded control/separator
+  bytes, so those four URLs can be verified by the dedicated direct probe but
+  are not persisted by the normal scan. Do not weaken that scope rule just to
+  raise a count.
+- Remaining 14 are classified manual/unsafe in `coverage-status.json`: four
+  Web3 wallet/NFT operations, Easter Egg route discovery, RSA JWT forgery,
+  NoSQL/XXE/RCE DoS, CAPTCHA-gated persisted XSS, and four chatbot/LLM tasks.
+
+## Active web detection + shared Request transport fix — DONE (2026-11-07)
+
+**What changed**
+- `app/active_web.py`: bounded (120-request) active detection with evidence on
+  every finding: default credentials, login SQLi, registration mass assignment,
+  public feedback with user identifiers, stored active markup, read-only
+  authz collection/IDOR checks, exposed paths/metrics/directory listing/
+  security.txt, CORS reflection, error disclosure, and open redirect. GET checks
+  are side-effect free; POST checks call the shared mutation gate and never store
+  tokens/passwords. The authz path creates one throwaway customer account through
+  that gate and keeps its token only in memory.
+- `app/collectors/active_web.py`: opt-in scan collector (`OPT_IN_DEPS`, not in
+  `DEFAULT_ORDER`) that persists each result as a finding and records a suggested
+  playbook where one exists. `app/scan.py` registers it.
+- `app/scope.py`: fixed a transport bug where an in-scope `urllib.request.Request`
+  was replaced by its URL string, silently downgrading POST to GET and dropping
+  body/headers. This affected every Request-based caller, not only the new layer.
+- `tests/test_active_web.py`: 5 tests, including a scope-transport regression that
+  proves POST body and Origin survive `scope.urlopen`.
+
+**Live retest (Kali Udjat → 192.168.8.58:3000)**
+- New project `juice-auto-20261107`, scan 1, collector `active_web` only:
+  **11 `active_web_*` findings, 13 findings total, 42 suggestions**, 0 collector
+  warnings, 0 mutation skips, 43 requests. The 11 are: default credentials
+  (`admin@juice-sh.op`), login SQLi bypass, Prometheus metrics, `/ftp/` directory
+  listing, downloadable `/ftp/acquisitions.md`, `/.well-known/security.txt`,
+  public feedback identifiers, stored markup in the product API, a non-admin
+  user-collection read, a cross-user basket read, and a 500 error disclosure on
+  `/rest/products/1'`.
+- The previous scan 4 on `juice-active-web-20261107` had 7 `active_web` findings;
+  the expanded layer adds public PII, stored markup, authz collection and IDOR
+  basket. The scan also generated a `directory_listing` finding and a discovered
+  `q` parameter from the existing bridges.
+- Challenge state stayed 98/116: these probes independently rediscovered behavior
+  whose challenges were already solved; no target reset was performed.
+- Mutation policy was `allow` with scope `192.168.8.58` during the run; every POST
+  was audit-logged. No new credentials/tokens were stored.
+- `labs/juice-shop/` now holds a separate T1–T4 coverage pack (12/24/31/31
+  challenges). T4 stays manual/dossier/oracle work and is never auto-executed.
+
+**Limits**
+- `active_web` remains opt-in by design. Login/registration probes require the
+  scoped allow policy; otherwise they are reported as skipped, not as negative.
+- Empty registration is rejected with 400 on this Juice Shop build, so it is not a
+  finding; the role mass-assignment path is detected separately.
+
+**Checks actually run**
+- `python -m unittest tests.test_active_web -v`: 5/5 OK, including the scope
+  transport regression (POST body + Origin preserved), public-feedback, stored
+  markup and read-only authz fixtures.
+- Full suite after the coverage expansion: 2816 tests in 818.7s — 10 failures,
+  2 errors, 2 skipped. All names are in the prior known set; the extra error is
+  the known Windows temp-file/ownership flake (`test_legacy_row_without_owner...`),
+  not a new active-web regression. `test_active_web` passed inside the full run.
+- `python scripts/update_docs.py --check`, `git diff --check`: OK.
+
 ## Phase 10 — Speed & parallel orchestration — DONE (2026-10-15)
 
 **اتعمل (بالترتيب المطلوب):**
@@ -3111,3 +3359,46 @@ Kali بس، وأي toolchain تاني بلا تدقيق.
 - التحقق: 208 اختبارًا ناجحًا في `test_phase14` + `test_endpoint_inputs`، وتوليد الوثائق والعمل `--check` ناجح.
 - القيود: scan 18 غير مؤكد لأن API على `192.168.8.57:8000` لم يستجب؛ sqlmap/dalfox/ffuf/nuclei لم تُشغّل خارجيًا بعد الإصلاح، ومصفوفة التحديات لا تدّعي حلها.
 
+## 2026-11-05 — عارض لوجز الترمينال داخل الداشبورد
+
+- `app/logs.py`: ring buffer بسعة 2000 سطر + `logs/udjat.log` rotating (2MiB×3)، تنقيح قبل الذاكرة والملف، handlers على root وuvicorn، وتوقيت UTC.
+- `GET /system/logs` صفحة قراءة فقط، `GET /api/system/logs` JSON، فلترة `level`/`q` وسقف 2000، وكلاهما خلف AccessGuard. أضيف رابط `Logs` في الواجهة.
+- `scripts/kali/run.sh`: tee إلى `logs/terminal.log` لالتقاط stdout/stderr الخام في التشغيل الخارجي القادم.
+- إصلاح formatter: كان يعرض توقيت Kali المحلي بجانب لاحقة `Z` (01:10Z بدل 23:10Z)؛ الآن `time.gmtime`.
+
+**التحقق على Kali بعد restart:** PID 456857 → 457384، و`POST /system/restart` أرجع 200. `/api/system/logs?limit=10` أرجع 200 وأربعة أسطر startup، و`/system/logs` أرجع 200. بدون مصادقة: 401. `limit=abc`: 422. فلترة ERROR: 0 أسطر. `q=log`: سطر واحد. السطر الفعلي: `2026-11-05T23:12:39Z INFO app.logs: log capture installed: logs/udjat.log (file=logs/udjat.log)`. ملفات `logs/*.log` متجاهلة في Git.
+
+**القيود (في تلك الجولة):** العارض كان يقرأ سجل التطبيق/uvicorn الملتقط فقط؛ أضيف مصدر `terminal.log` الخام في التكملة أدناه. `vmrun runScriptInGuest` و`runProgramInGuest` يفشلان بـ`A file was not found`، وSSH إلى Kali مغلق؛ لذلك `tests/test_logs.py` (4 حالات) لم يُشغّل داخل Kali. لم يُستأنف أي scan ولم تُنفذ فحوص حرجة.
+
+## 2026-11-05 (تكملة) — قراءة terminal.log الخام من العارض
+
+- أضيف `source=app|terminal` إلى `/system/logs` و`/api/system/logs`، مع select للتبديل في الصفحة.
+- المصدر `terminal` يقرأ آخر 2MiB فقط من `logs/terminal.log`، يزيل ANSI، يطبق نفس التنقيح والفلاتر، ويحدد `available` و`file_bytes` و`truncated`.
+- `scripts/kali/run.sh` يصدّر `UDJAT_TERMINAL_LOG` إلى التطبيق كي يقرأ نفس الملف الذي يكتبه tee.
+- اختبارات `tests/test_logs.py` زادت من 4 إلى 6 حالات (tail/redaction/filter ومفقود).
+
+**التحقق على Kali:** PID 457384 → 457515. `source=app`: 200 وأربعة أسطر startup. `source=terminal`: 200، `available=false`، `count=0` لأن ملف `terminal.log` غير موجود في هذه العملية. صفحة `?source=terminal`: 200 وتظهر `Raw terminal.log` و`not available yet`. بدون مصادقة: 401. `limit=abc`: 422.
+
+**القيود:** لم يتوفر ملف `terminal.log` حاليًا لأن العملية الحالية لم تبدأ عبر `run.sh` بعد إضافة tee. `vmrun` فشل في `runScriptInGuest` و`CopyFileFromHostToGuest`، لذلك لم نختبر قراءة ملف خام حقيقي داخل Kali. اختبارات الوحدة الستة لم تُشغّل على Kali. لم يُستأنف أي scan ولم تُنفذ فحوص حرجة.
+
+
+## 2026-11-06 — تحقق حي من مصدر terminal.log الخام
+
+- Udjat يعمل الآن على `http://192.168.1.5:8000` مع Basic auth. `192.168.1.4` هو عنوان ويندوز وليس Kali؛ لذلك محاولة `.4:8000` رجعت connection refused.
+- `GET /api/system/logs?source=app&limit=12` → 200، 4 أسطر startup، PID 458518.
+- `GET /api/system/logs?source=terminal&limit=40` → 200، `available=true`، `count=16`، `file_bytes=965` وقت الفحص، `pid=458518`، والملف `/home/kali/udjat-run/logs/terminal.log`. الملف كبر مع الطلبات اللاحقة (1808 بايت) و`truncated=false`.
+- الصفحة `?source=terminal` → 200، والـtoggle محدد على `Raw terminal.log`، ولا يظهر `not available yet`؛ صفحة `source=app` → 200 والمحدد `Application log`. الـfetch يستخدم نفس `source`.
+- `level=ERROR` → سطر bind واحد؛ `q=Started` → سطران. لا ANSI في الصفحة. بدون مصادقة: 401؛ `limit=abc`: 422.
+- `terminal.log` يبيّن محاولة سابقة PID 458482 فشلت بـ`[Errno 98] address already in use`، ثم العملية الحالية 458518 نجحت. العملية النشطة واحدة الآن.
+- لم تتغير ملفات كود التطبيق في هذه الجولة. اختبارات الوحدة الستة لم تُشغّل على Kali (لا SSH/guest runner)، ولم يُشغّل أي scan أو فحص حرج، ولا commit.
+
+## 2026-11-07 — قدرات probe عامة وWebSocket/ZIP + 98/116 على Juice Shop
+
+- أضيف `app/probe_http.py` (كل الطرق بما فيها DELETE/HEAD/OPTIONS، ترويسات JSON مع رفض CRLF وترويسات النقل، جسم base64 ثنائي حتى 512KB عبر `UDJAT_PROBE_MAX_BODY`، مهلة 1-60s، وburst متزامن 1-20 يعيد كل نتيجة منفصلة).
+- أضيف `app/ws_probe.py` (WebSocket خام + socket.io handshake/40/42) و`app/zip_builder.py` (ZIP stored صحيح مع CLI)، وربطا في `app/web.py` عبر `/http-probe` المحدّث و`/projects/{name}/ws-probe` الجديد (JSON).
+- حدّث `templates/http_probe.html` بحقول الترويسات/body base64/التزامن/المهلة وعرض نتائج الـburst.
+- أضيف `tests/test_probe_capabilities.py` (8 حالات: ترويسات، DELETE، جسم 120KB/base64، burst 5، رفض permit، إطارات socket.io، ZIP traversal). 8/8 OK، وقالب Jinja يُحلَّل.
+- على الهدف الحي: 98/116 مؤكدة من `/api/Challenges` بعد حل ghostLogin و2FA وhttpHeaderXss وephemeralAccountant وfeedback (حذف مزدوج) وtimingAttack وuploadSize وvideoXss وCSRF وlocalXss/xssBonus/closeNotifications/svgInjection عبر Socket.IO.
+- ملاحظات: web3 مستبعدة بقرار المشغّل؛ WebSocket self-report بنفس حدث الواجهة وليس XSS في متصفح ضحية؛ ephemeral أعاد 500 بعد التسجيل بسبب FK على سلة id=999؛ noSql CPU loop وmXSS لم ينجحا.
+- لم يُعمل commit/push. الفحص الكامل `python -m unittest discover -s tests` يُسجَّل في نهاية الجولة.
+- الفحص الكامل: `python -m unittest discover -s tests` → 2811 اختبارًا، 11 فشلًا و3 أخطاء و2 متجاوز. لا شيء منها في `test_probe_capabilities` أو في probe/ws/zip؛ كلها في curriculum/lab-training/authlogin/port-scope/project-settings/crawler/concurrency وتطابق أعطالًا سابقة/بيئية (Windows tempfile، DNS/example.test، GraphQL fixture، CURRICULUM_INDEX قديم). اختبارات القدرات الجديدة 8/8 OK.

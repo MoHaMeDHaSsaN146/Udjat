@@ -38,6 +38,7 @@ class Runner:
     detectors: list[Detector] = field(default_factory=list)
     manager_factory: Callable[..., Any] | None = None
     cookies: list[dict[str, str]] = field(default_factory=list)
+    headers: dict[str, str] = field(default_factory=dict)
     notes: dict[tuple[str, str, str], _Note] = field(default_factory=dict)
     pages: int = 0
     probes_started: int = 0
@@ -112,7 +113,10 @@ class Runner:
         findings: list[Finding] = []
 
         factory = self.manager_factory or BrowserManager
-        with factory(self.config, self.guard, cookies=self.cookies) as manager:
+        factory_kwargs: dict[str, Any] = {"cookies": self.cookies}
+        if self.headers:
+            factory_kwargs["headers"] = self.headers
+        with factory(self.config, self.guard, **factory_kwargs) as manager:
             for detector, probe in planned:
                 stop = self._should_stop()
                 if stop:

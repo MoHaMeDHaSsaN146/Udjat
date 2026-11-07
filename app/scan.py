@@ -72,7 +72,7 @@ log = logging.getLogger(__name__)
 CollectorFn = Callable[[Project, Path], list[Finding]]
 ProgressFn = Callable[[str, str, Optional[dict]], None]  # (name, started|finished, info)
 
-from app.collectors import form_probe, passive_http_checks, post_probe  # noqa: E402
+from app.collectors import active_web, form_probe, passive_http_checks, post_probe  # noqa: E402
 
 COLLECTORS: dict[str, CollectorFn] = {
     "subdomain_enum": subdomain_enum.run,
@@ -107,8 +107,11 @@ COLLECTORS: dict[str, CollectorFn] = {
     "github_actions_audit": github_actions_audit.run,
     "saas_tool_detect": saas_tool_detect.run,
     "mail_hygiene": mail_hygiene.run,
-    # Active (sends probes) — opt-in via --collectors, never a default.
+    # Active GET-only probes — safe-default, part of every normal scan.
+    "active_web_safe": active_web.run_safe,
+    # Active probes that may POST/create a session — explicit opt-in only.
     "nuclei_scan": nuclei_scan.run,
+    "active_web": active_web.run,
 }
 
 # app/scan.py — replaces DEFAULT_ORDER as the source of truth
@@ -130,6 +133,10 @@ COLLECTOR_DEPS: dict[str, set[str]] = {
     "cloud_storage_recon": {"subdomain_enum"},
     "takeover_check": {"subdomain_enum"},
     "graphql_detect": {"subdomain_enum"},
+    # Safe active GET probes need only the project base URL and scope; no
+    # dependency on the crawl, so a normal scan gets them without selecting
+    # active_web by name. Gated families live in OPT_IN_DEPS instead.
+    "active_web_safe": set(),
 
     # Tier 2 — need live_hosts' alive/dead status (db.host_finding_summary)
     # or crawler's endpoints (db.list_endpoints)
@@ -169,6 +176,9 @@ COLLECTOR_DEPS.update({
 # it as depending on {"live_hosts"} — same tier as cdn_detect.
 OPT_IN_DEPS: dict[str, set[str]] = {
     "nuclei_scan": {"live_hosts"},
+    # Sends its own bounded detection probes; selected explicitly, never in
+    # DEFAULT_ORDER.  No host dependency: it targets the project base URL.
+    "active_web": set(),
 }
 
 PERF_PROFILES = {"low": 2, "balanced": 4, "max": 8}  # max_workers for ThreadPoolExecutor
@@ -182,6 +192,7 @@ SEED_ESTIMATES: dict[str, float] = {
     "param_discovery": 45, "tech_fingerprint": 20, "waf_detect": 15, "passive_http_checks": 15, "form_probe": 45, "post_probe": 40,
     "github_recon": 10, "cloud_storage_recon": 20, "takeover_check": 15,
     "nuclei_scan": 300,
+    "active_web": 180, "active_web_safe": 120,
     "github_actions_audit": 60,
     "saas_tool_detect": 30,
     "mail_hygiene": 10,
@@ -907,6 +918,13 @@ _SQLI_INPUTS = frozenset({
     "id", "ids", "item", "itemid", "product", "productid", "cat", "category",
     "order", "sort", "filter", "q", "query", "search", "s",
 })
+# SPA search routes often expose their query only in JavaScript. Seed the
+# conventional `q` slot so a dynamic dalfox/sqlmap candidate exists instead of
+# silently skipping the route because no server-rendered form named it.
+_SEARCH_ROUTE_RE = re.compile(r"(?i)(?:^|/)(?:search|find|query)(?:$|[/_.-])")
+_INPUT_STATIC_RE = re.compile(
+    r"\.(?:avif|atom|bmp|css|eot|gif|gz|ico|jpeg|jpg|js|map|mjs|mp3|mp4|pdf|"
+    r"png|rss|svg|ttf|webm|webp|woff2?|xml)(?:$|\?)", re.I)
 # `doc` was removed deliberately (2026-10-27 review): DVWA's
 # /instructions.php?doc= is a whitelist ARRAY KEY (`$docs[$_GET['doc']]`, with
 # unknown keys falling back to 'readme'), not a filesystem path, so traversal
@@ -996,6 +1014,12 @@ def _record_selector_name(name: str) -> bool:
 
 def _input_candidates(row: dict) -> list[dict]:
     """Value-free inputs of one endpoint: query names + non-token form fields."""
+    path = str(row.get("path") or "")
+    # A static asset is not an injection surface. Before this gate, the SPA's
+    # /screenshot.jpg kept getting a `v` candidate and dalfox suggestions even
+    # though the user explicitly asked for dynamic search routes instead.
+    if _INPUT_STATIC_RE.search(path):
+        return []
     out: list[dict] = []
     seen: set[tuple] = set()
 
@@ -1085,6 +1109,9 @@ def _input_candidates(row: dict) -> list[dict]:
             add(field.get("name"), carried, form.get("action") or "",
                 form.get("method") or "get", form.get("action_path") or "/",
                 post_body)
+    if (_SEARCH_ROUTE_RE.search(path)
+            and not any(str(c.get("name") or "").lower() == "q" for c in out)):
+        add("q", "query", "", "get", path or "/")
     return out[:_MAX_INPUTS_PER_ENDPOINT]
 
 
@@ -1139,6 +1166,12 @@ def _input_playbook(name: str, field_type: str) -> str | None:
 # field-shape rule separates them (G-19).
 _REGISTRATION_ROUTE_RE = re.compile(
     r"(?i)(?:^|[/_.-])(?:sign[-_]?up|register|registration|create[-_]?account)"
+    r"(?:$|[/_.-])")
+# A JS/API call whose route names authentication. JSON body fields on these
+# routes are credential slots: the login injection class lives here even when
+# the page has no HTML <form> for the crawler to see.
+_JSON_AUTH_ROUTE_RE = re.compile(
+    r"(?i)(?:^|/)(?:login|sign[-_]?in|auth|authenticate|session|token|oauth)"
     r"(?:$|[/_.-])")
 
 
@@ -1200,6 +1233,31 @@ def _login_forms(row: dict) -> list[dict]:
             "post_fields": tuple(inputs.post_fields(form)),
         })
     return out
+
+
+def _json_api_param(path: str, fields: list[str]) -> str:
+    """Pick the JSON body field a SQLi suggestion should target.
+
+    Auth routes expose a credential slot even when the field name (`email`,
+    `user`) is not SQL-shaped. Other JSON routes must earn a suggestion from
+    the same names the form bridge already uses for SQLi (`q`, `id`, ...).
+    """
+    clean: list[str] = []
+    for raw in fields:
+        name = str(raw or "").strip()
+        if name and not _INPUT_SKIP_RE.search(name) and name not in clean:
+            clean.append(name)
+    if not clean:
+        return ""
+    if _JSON_AUTH_ROUTE_RE.search(path):
+        for name in clean:
+            if _IDENTITY_FIELD_RE.search(name):
+                return name
+        return clean[0]
+    for name in clean:
+        if name.lower() in _SQLI_INPUTS or _ID_SHAPED_RE.search(name):
+            return name
+    return ""
 
 
 # A parameter that answers a quote with a hard 4xx has already told us what it
@@ -1462,6 +1520,23 @@ def _bridge_form_inputs(project, scan_id: int, playbook_engine) -> int:
         # scan (measured 2026-10-27 on indep-vulnweb and multi-vuln-pilot).
         log.warning("form/param bridge inventory failed: %s", exc)
         return 0
+    # JS API calls have no HTML form, so their body schema lives on the
+    # endpoint finding written by js_analysis. Keep it separate from
+    # endpoint_forms: the request is JSON, not an urlencoded form.
+    try:
+        scan_findings = db.get_scan_findings(project.db_path, scan_id)
+    except (OSError, ValueError, sqlite3.Error):
+        scan_findings = []
+    api_endpoints: dict[int, list[dict]] = {}
+    for finding in scan_findings:
+        if finding.get("kind") != "endpoint" or not finding.get("endpoint_id"):
+            continue
+        try:
+            raw = json.loads(finding.get("raw_json") or "{}")
+        except (TypeError, ValueError):
+            continue
+        if isinstance(raw, dict) and raw.get("body_fields"):
+            api_endpoints.setdefault(int(finding["endpoint_id"]), []).append(raw)
     n = 0
     quote_probes = 0
     # One measurement per (origin, path, parameter) for the whole bridge run:
@@ -1708,6 +1783,70 @@ def _bridge_form_inputs(project, scan_id: int, playbook_engine) -> int:
             except (OSError, ValueError) as exc:
                 log.error("form/param bridge failed for login form %s: %s",
                           endpoint_id, exc)
+
+    # JSON/API bridge: a JS-discovered endpoint can carry a body schema but no
+    # HTML form. On an auth route the identity field is the login injection
+    # slot; other JSON routes must carry a SQL-shaped field name. Suggestion
+    # only — the approval page still owns the confirmation and execution.
+    for row in rows:
+        if n >= _MAX_INPUT_SUGGESTIONS:
+            break
+        endpoint_id = row.get("id")
+        if not endpoint_id:
+            continue
+        # Advertised/legacy-unresolved rows are inventory notes, not live
+        # routes. Re-queuing their old discovered params against the SPA
+        # fallback is how the fake `v` suggestions survived the collector fix.
+        if str(row.get("resolution") or "resolved") != "resolved":
+            continue
+        hostname = row.get("hostname") or ""
+        service_id = row.get("service_id")
+        existing = {m.get("playbook_id") for m in row.get("matches") or ()}
+        for api in api_endpoints.get(int(endpoint_id), ()):
+            path = str(api.get("path") or row.get("path") or "/")
+            method = str(api.get("method") or "").upper()
+            if method not in {"POST", "PUT", "PATCH"}:
+                continue
+            fields = [str(value).strip()
+                      for value in api.get("body_fields") or ()
+                      if str(value).strip()]
+            param = _json_api_param(path, fields)
+            if not param:
+                continue
+            key = (hostname, path.rstrip("/") or "/", method.lower(),
+                   param.lower(), "sqlmap-injection-probe")
+            if key in queued or "sqlmap-injection-probe" in existing:
+                continue
+            if playbook_engine._deduped(project, hostname,
+                                        "sqlmap-injection-probe", service_id):
+                continue
+            body = json.dumps({name: "udjat" for name in fields},
+                              separators=(",", ":"))
+            action = (str(api.get("url") or "").strip()
+                      or (str(row.get("origin") or "") + path))
+            raw = {
+                "host": hostname, "path": path, "param": param,
+                "url": action, "source": "js_api", "endpoint_id": endpoint_id,
+                "method": method, "form_method": method.lower(),
+                "content_type": "application/json", "body": body,
+                "body_fields": fields, "body_format": "json",
+            }
+            queued.add(key)
+            try:
+                param_finding = db.add_finding(
+                    project.db_path, scan_id, row["host_id"], endpoint_id,
+                    "INFO", "discovered_param",
+                    f"{hostname}{path} ? {param}", json.dumps(raw), service_id)
+                db.add_match(
+                    project.db_path, param_finding, "sqlmap-injection-probe",
+                    status="suggested",
+                    result=(f"[scan {scan_id}] js api bridge: JSON field "
+                            f"{param} ({method}) on {path}; suggestion only — "
+                            f"run sqlmap and confirm"))
+                n += 1
+            except (OSError, ValueError) as exc:
+                log.error("js api bridge failed for %s/%s: %s",
+                          endpoint_id, param, exc)
     log.info("form/param bridge: %d suggestion(s)", n)
     return n
 
@@ -2677,6 +2816,35 @@ def heartbeat_error(scan_id: int) -> str | None:
     return HEARTBEAT_ERRORS.get(scan_id)
 
 
+#: Operator stop requests. The scan thread owns the only copy of its event;
+#: the dashboard can only set it, never tear down a collector mid-request.
+_STOP_LOCK = threading.Lock()
+_STOP_EVENTS: dict[int, threading.Event] = {}
+
+
+def register_scan_stop(scan_id: int) -> threading.Event:
+    """Create the stop event for a scan owned by this process."""
+    event = threading.Event()
+    with _STOP_LOCK:
+        _STOP_EVENTS[scan_id] = event
+    return event
+
+
+def request_scan_stop(scan_id: int) -> bool:
+    """Ask a running scan to stop; False when this process does not own it."""
+    with _STOP_LOCK:
+        event = _STOP_EVENTS.get(scan_id)
+    if event is None:
+        return False
+    event.set()
+    return True
+
+
+def clear_scan_stop(scan_id: int) -> None:
+    with _STOP_LOCK:
+        _STOP_EVENTS.pop(scan_id, None)
+
+
 def _start_heartbeat(db_path: Path, scan_id: int) -> threading.Event:
     """Daemon beat proving this process is still working on `scan_id`.
 
@@ -2761,9 +2929,11 @@ def _run_scan(
     root_logger.addHandler(file_handler)
     capture = None
     heartbeat = None
+    stop_event = None
     try:
         if scan_id is None:
             scan_id = db.create_scan(project.db_path)
+        stop_event = register_scan_stop(scan_id)
         # Ownership: the row names this process and keeps a heartbeat, so a
         # reconcile pass can tell "died mid-run" from "still working here" or
         # "still working in another process" instead of guessing.
@@ -2838,6 +3008,9 @@ def _run_scan(
             log.info("scan %d resuming — skipping already-done collectors: %s",
                      scan_id, sorted(done_before))
         for tier in tiers:
+            if stop_event.is_set():
+                log.info("scan %d stop requested; not starting tier %s", scan_id, tier)
+                break
             todo = [c for c in tier if c not in done_before]
             for cname in [c for c in tier if c in done_before]:
                 log.info("--- collector: %s (skipped, checkpoint done) ---", cname)
@@ -2845,6 +3018,9 @@ def _run_scan(
             if not todo:
                 continue
             for cname in todo:
+                if stop_event.is_set():
+                    log.info("scan %d stop requested; not starting %s", scan_id, cname)
+                    break
                 try:
                     db.mark_checkpoint_started(project.db_path, scan_id, cname)
                 except (OSError, ValueError) as exc:
@@ -2935,6 +3111,11 @@ def _run_scan(
                     log.info("collector %s: %d findings persisted",
                              cname, len(findings))
                     _emit(on_progress, cname, "finished", {"findings": len(findings), "status": status, "warnings": messages})
+        if stop_event.is_set():
+            log.info("scan %d cancelled by operator; stopping after in-flight collectors",
+                     scan_id)
+            db.finish_scan(project.db_path, scan_id, "cancelled")
+            return scan_id
         # Drain registration captures BEFORE matching, so every suggestion
         # sees the evidence of every endpoint this scan registered.
         if capture is not None:
@@ -3015,6 +3196,8 @@ def _run_scan(
             heartbeat.set()
         if capture is not None:
             capture.close()
+        if stop_event is not None and scan_id is not None:
+            clear_scan_stop(scan_id)
         root_logger.removeHandler(file_handler)
         file_handler.close()
 

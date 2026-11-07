@@ -34,7 +34,11 @@ log = logging.getLogger(__name__)
 
 MAX_PAGES = 40
 MAX_JS = 15
-MAX_BYTES = 300_000
+# Bundled SPA entrypoints routinely exceed 300KB (Juice Shop's main.js is
+# 1.2MB), and a cap that cuts before the API table hides real routes such as
+# /rest/products/search. Keep the read bounded, but large enough for the
+# application's own bundle; JS bodies are never executed.
+MAX_BYTES = 2_000_000
 MAX_MAPS = 5
 REQ_TIMEOUT = 15
 KATANA_TIMEOUT = 300
@@ -410,7 +414,8 @@ def run(project: Project, workdir: Path) -> list[Finding]:
                 sid, is_root=(hostname == root))
         return host_id_cache[hostname]
 
-    def emit_endpoint(target_host: str, url: str, via: str) -> None:
+    def emit_endpoint(target_host: str, url: str, via: str,
+                      ref: _jsparse.Ref | None = None) -> None:
         """Phase 14.1: same-root JS references are ALSO endpoint discovery.
 
         The graph deliberately drops self-edges (noise for the graph), but
@@ -429,16 +434,25 @@ def run(project: Project, workdir: Path) -> list[Finding]:
         path = _norm_path(url)
         if len(path) > 500:
             return
-        key = (host, path)
+        method = (ref.method if ref else "") or ""
+        body_fields = tuple(ref.body_fields) if ref else ()
+        body_format = (ref.body_format if ref else "") or ""
+        key = (host, path, method)
         if key in seen_ep:
             return
         seen_ep.add(key)
         ep_count += 1
+        raw = {"via": via}
+        if method:
+            raw["method"] = method
+        if body_fields:
+            raw["body_fields"] = list(body_fields)
+            raw["body_format"] = body_format or "json"
         findings.append(Finding(
             hostname=host, category="INFO", kind="endpoint",
             value=f"{host}{path}", endpoint_path=path,
-            endpoint_source="js_analysis",
-            raw_json=json.dumps({"via": via})))
+            endpoint_method=method or None, endpoint_source="js_analysis",
+            raw_json=json.dumps(raw)))
 
     def record(source_host: str, ref: _jsparse.Ref) -> None:
         target = _jsparse.host_of(ref.url)
@@ -626,13 +640,15 @@ def run(project: Project, workdir: Path) -> list[Finding]:
         record_sinks(serving_host, final, body, True)
         if "html" not in ctype and "text" not in ctype and ctype:
             continue
-        for ref in _jsparse.extract_refs(body, final, is_js=False):
+        is_js_body = ("javascript" in ctype
+                      or urllib.parse.urlsplit(final).path.lower().endswith(".js"))
+        for ref in _jsparse.extract_refs(body, final, is_js=is_js_body):
             record(serving_host, ref)
             rh = _jsparse.host_of(ref.url)
             # Only API-style refs (script/form/fetch/inline-JS) become
             # endpoints — plain navigation links stay the crawler's job.
             if ref.kind != _jsparse.LINK and rh and _same_root(rh, root):
-                emit_endpoint(rh, ref.url, "js_ref")
+                emit_endpoint(rh, ref.url, "js_ref", ref)
             rh = _jsparse.host_of(ref.url)
             if (ref.url.lower().endswith(".js") and rh and _same_root(rh, root)
                     and len(js_queue) < MAX_JS * 3):
@@ -668,7 +684,7 @@ def run(project: Project, workdir: Path) -> list[Finding]:
             record(jhost, ref)
             rh = _jsparse.host_of(ref.url)
             if rh and _same_root(rh, root):
-                emit_endpoint(rh, ref.url, "js_ref")
+                emit_endpoint(rh, ref.url, "js_ref", ref)
         # Phase 14.1: source maps expose original (unminified) paths.
         if maps_done < MAX_MAPS:
             map_url = _sourcemap_url(body, final)

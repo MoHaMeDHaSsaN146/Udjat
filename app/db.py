@@ -252,6 +252,23 @@ CREATE TABLE IF NOT EXISTS endpoint_params (
 CREATE INDEX IF NOT EXISTS endpoint_forms_endpoint ON endpoint_forms(endpoint_id);
 CREATE INDEX IF NOT EXISTS endpoint_params_endpoint ON endpoint_params(endpoint_id);
 
+-- Per-check execution history for the bounded active_web collector.  One row
+-- per selected family per scan/manual run; no request bodies or tokens.
+CREATE TABLE IF NOT EXISTS active_web_runs (
+  id INTEGER PRIMARY KEY,
+  scan_id INTEGER REFERENCES scans(id),
+  check_id TEXT NOT NULL,
+  source TEXT NOT NULL DEFAULT 'scan',     -- scan | manual
+  status TEXT NOT NULL,                    -- finding|clean|blocked|error
+  safe_default BOOLEAN NOT NULL DEFAULT 0,
+  findings INTEGER NOT NULL DEFAULT 0,
+  requests INTEGER NOT NULL DEFAULT 0,
+  detail TEXT,
+  checked_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS active_web_runs_check
+  ON active_web_runs(check_id, checked_at);
+
 CREATE TABLE IF NOT EXISTS scan_checkpoints (
   scan_id INTEGER NOT NULL REFERENCES scans(id),
   collector_name TEXT NOT NULL,
@@ -459,6 +476,86 @@ def init_project_db(db_path: Path) -> None:
     ensure_scan_checkpoints_started(db_path)
     from app.services import migrate
     migrate(db_path)
+
+
+_ACTIVE_WEB_READY: set[str] = set()
+
+
+def ensure_active_web_schema(db_path: Path) -> None:
+    """Create the per-check history table in project DBs made before it."""
+    key = str(db_path)
+    if key in _ACTIVE_WEB_READY:
+        return
+    conn = get_conn(db_path)
+    try:
+        conn.executescript("""
+        CREATE TABLE IF NOT EXISTS active_web_runs (
+          id INTEGER PRIMARY KEY,
+          scan_id INTEGER REFERENCES scans(id),
+          check_id TEXT NOT NULL,
+          source TEXT NOT NULL DEFAULT 'scan',
+          status TEXT NOT NULL,
+          safe_default BOOLEAN NOT NULL DEFAULT 0,
+          findings INTEGER NOT NULL DEFAULT 0,
+          requests INTEGER NOT NULL DEFAULT 0,
+          detail TEXT,
+          checked_at TEXT NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS active_web_runs_check
+          ON active_web_runs(check_id, checked_at);
+        """)
+        conn.commit()
+        _ACTIVE_WEB_READY.add(key)
+    finally:
+        conn.close()
+
+
+def add_active_web_run(db_path: Path, *, check_id: str, status: str,
+                       safe_default: bool = False, findings: int = 0,
+                       requests: int = 0, detail: str = "",
+                       scan_id: int | None = None, source: str = "scan",
+                       checked_at: str | None = None) -> int:
+    """Append one check outcome.  Never stores a body, token or credential."""
+    ensure_active_web_schema(db_path)
+    conn = get_conn(db_path)
+    try:
+        cur = conn.execute(
+            "INSERT INTO active_web_runs(scan_id, check_id, source, status, "
+            "safe_default, findings, requests, detail, checked_at) "
+            "VALUES(?,?,?,?,?,?,?,?,?)",
+            (scan_id, str(check_id), str(source), str(status),
+             1 if safe_default else 0, int(findings), int(requests),
+             str(detail or "")[:500], checked_at or now_iso()))
+        conn.commit()
+        return int(cur.lastrowid)
+    finally:
+        conn.close()
+
+
+def list_active_web_runs(db_path: Path, limit: int = 100,
+                         check_id: str | None = None,
+                         scan_id: int | None = None) -> list[dict]:
+    """Newest per-check history, bounded and read-only."""
+    ensure_active_web_schema(db_path)
+    sql = ("SELECT id, scan_id, check_id, source, status, safe_default, "
+           "findings, requests, detail, checked_at FROM active_web_runs")
+    where: list[str] = []
+    params: list = []
+    if check_id:
+        where.append("check_id=?")
+        params.append(str(check_id))
+    if scan_id is not None:
+        where.append("scan_id=?")
+        params.append(int(scan_id))
+    if where:
+        sql += " WHERE " + " AND ".join(where)
+    sql += " ORDER BY id DESC LIMIT ?"
+    params.append(max(1, min(int(limit), 1000)))
+    conn = get_conn(db_path)
+    try:
+        return [dict(row) for row in conn.execute(sql, params)]
+    finally:
+        conn.close()
 
 
 def set_meta(db_path: Path, key: str, value: str) -> None:
@@ -1703,6 +1800,32 @@ def set_match_rejected(db_path: Path, match_id: int, approved_by: str) -> None:
             (approved_by, now_iso(), match_id),
         )
         conn.commit()
+    finally:
+        conn.close()
+
+
+def purge_suggested_matches(db_path: Path, playbook_ids,
+                            note: str = "stale force-list noise") -> int:
+    """Reject pending suggestions for the named playbooks, preserving history.
+
+    Used to clear old force-listed drafts/static-asset upload matches after the
+    generator is fixed. Only status='suggested' rows are touched; confirmed,
+    executed and already-rejected matches are never rewritten.
+    """
+    ids = [str(pid).strip() for pid in playbook_ids if str(pid).strip()]
+    if not ids:
+        return 0
+    marks = ",".join("?" for _ in ids)
+    conn = get_conn(db_path)
+    try:
+        cur = conn.execute(
+            "UPDATE playbook_matches SET status='rejected', approved_by='cleanup', "
+            "approved_at=?, result=COALESCE(result,'') || ? "
+            f"WHERE status='suggested' AND playbook_id IN ({marks})",
+            [now_iso(), f" [{note}]", *ids],
+        )
+        conn.commit()
+        return int(cur.rowcount or 0)
     finally:
         conn.close()
 

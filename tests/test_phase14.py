@@ -80,6 +80,18 @@ class Test141JSEndpoints(ProjectCase):
         self.assertTrue(any(f.endpoint_path == "/api/v1/users"
                             and f.endpoint_source == "js_analysis" for f in eps))
 
+    def test_angular_json_login_endpoint_keeps_method_and_fields(self):
+        routes = {"/": ('<script>this.http.post("/rest/user/login", '
+                        '{email: user, password: pass});</script>',
+                        "text/html", {})}
+        findings = self._run_js(routes)
+        login = next(f for f in findings if f.kind == "endpoint"
+                     and f.endpoint_path == "/rest/user/login")
+        self.assertEqual(login.endpoint_method, "POST")
+        raw = json.loads(login.raw_json)
+        self.assertEqual(raw["body_fields"], ["email", "password"])
+        self.assertEqual(raw["body_format"], "json")
+
     def test_navigation_link_is_not_an_endpoint(self):
         routes = {"/": ('<a href="/about">about</a>', "text/html", {})}
         findings = self._run_js(routes)
