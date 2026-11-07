@@ -1,0 +1,162 @@
+{
+  "target": "Juice Shop 116-challenge lab",
+  "solved_before": 98,
+  "solved_after": 102,
+  "total": 116,
+  "newly_solved_by_probes": [
+    "forgottenBackupChallenge",
+    "forgottenDevBackupChallenge",
+    "misplacedSignatureFileChallenge",
+    "nullByteChallenge"
+  ],
+  "scan": {
+    "project": "juice-coverage-20261107",
+    "id": 3,
+    "collector": "active_web",
+    "active_web_findings": 19,
+    "project_findings": 53,
+    "suggestions": 62,
+    "active_web_opt_in": true,
+    "default_scan_includes_active_web": false,
+    "default_scan_findings_from_active_web": 0,
+    "auto_checks_executed": 0,
+    "label": "scan 3 explicit active_web capability"
+  },
+  "note": "Default automation is measured by scan 4, not scan 3. Scan 4 used active_web_safe from DEFAULT_ORDER and produced 14 active findings with no collector selection; active_web was absent. Scan 3's 19 active findings required explicit selection and remain capability, not default coverage. Findings/suggestions are still not a unique challenge count.",
+  "remaining_unsolved": [
+    "nftUnlockChallenge",
+    "nftMintChallenge",
+    "web3WalletChallenge",
+    "web3SandboxChallenge",
+    "easterEggLevelOneChallenge",
+    "jwtForgedChallenge",
+    "noSqlCommandChallenge",
+    "persistedXssFeedbackChallenge",
+    "rceOccupyChallenge",
+    "xxeDosChallenge",
+    "chatbotPromptInjectionChallenge",
+    "chatbotGreedyInjectionChallenge",
+    "aiDebuggingChallenge",
+    "systemPromptExtractionChallenge"
+  ],
+  "remaining_policy": "manual/unsafe: Web3 wallet operations, JWT signature forgery, DoS/RCE, CAPTCHA-gated persisted XSS, and LLM/chatbot state.",
+  "post_scan_4_source_change": {
+    "safe_checks": 12,
+    "new_check": "graphql (GET-only introspection)",
+    "verification": "fixture test added; live Kali run pending",
+    "scan_4_evidence_remains": "11 safe checks, 14 findings; historical only"
+  },
+  "default_scan": {
+    "project": "juice-coverage-20261107",
+    "id": 4,
+    "started_at": "2026-11-07T12:27:59.896203+00:00",
+    "finished_at": "2026-11-07T12:35:28.409899+00:00",
+    "status": "partial",
+    "collectors": 29,
+    "active_web_safe_in_default_order": true,
+    "active_web_full_selected": false,
+    "active_web_safe_checks": 11,
+    "active_web_safe_findings": 14,
+    "active_web_safe_requests": 42,
+    "active_web_safe_status": "done",
+    "scan_findings": 102,
+    "project_findings_cumulative": 155,
+    "suggestions": 48,
+    "auto_checks_executed": 0,
+    "gated_checks_not_run": [
+      "login",
+      "registration",
+      "authz"
+    ],
+    "safe_check_breakdown": {
+      "exposed": {
+        "status": "finding",
+        "findings": 6,
+        "requests": 12
+      },
+      "public_feedback": {
+        "status": "finding",
+        "findings": 2,
+        "requests": 1
+      },
+      "stored_markup": {
+        "status": "finding",
+        "findings": 1,
+        "requests": 1
+      },
+      "access_logs": {
+        "status": "finding",
+        "findings": 1,
+        "requests": 2
+      },
+      "admin_config": {
+        "status": "finding",
+        "findings": 1,
+        "requests": 1
+      },
+      "scoreboard": {
+        "status": "finding",
+        "findings": 1,
+        "requests": 1
+      },
+      "sql_error": {
+        "status": "finding",
+        "findings": 1,
+        "requests": 1
+      },
+      "error": {
+        "status": "finding",
+        "findings": 1,
+        "requests": 1
+      },
+      "redirect": {
+        "status": "clean",
+        "findings": 0,
+        "requests": 16
+      },
+      "cors": {
+        "status": "clean",
+        "findings": 0,
+        "requests": 3
+      },
+      "backup_bypass": {
+        "status": "blocked",
+        "findings": 0,
+        "requests": 3
+      }
+    },
+    "partial_collectors": [
+      "cloud_storage_recon",
+      "dns_recon",
+      "waf_detect",
+      "wayback_urls",
+      "osint_emails",
+      "screenshot"
+    ],
+    "note": "Default plan contained active_web_safe and omitted active_web. The safe collector completed; scan-level partial status comes from external tool/budget constraints, not from the active checks. The 102 scan findings are 14 safe active findings plus 88 other findings. The 19 active findings from explicit scan 3 remain the capability number, not the default number."
+  },
+  "target_map": {
+    "scan_id": 4,
+    "origin": "http://192.168.8.58:3000",
+    "nodes": 67,
+    "edges": 66,
+    "attached_findings": 102,
+    "node_types": {
+      "api": 15,
+      "file": 31,
+      "path": 10,
+      "page": 8,
+      "origin": 1,
+      "host": 1,
+      "external": 1
+    },
+    "edge_kinds": {
+      "contains": 64,
+      "host": 1,
+      "cors_allows": 1
+    },
+    "websocket_nodes": 0,
+    "form_submit_edges": 0,
+    "note": "Stored scan 4 only. No WebSocket endpoint or form-submit edge was captured; the map does not invent either."
+  }
+}
