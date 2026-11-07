@@ -38,7 +38,20 @@ BODY_SIGNS = [
     ("Next.js", "_next/static"),
     ("Nuxt", "_nuxt/"),
     ("Angular", "ng-version"),
+    # Angular CLI always emits these two bundle names, and a hardened server
+    # that strips Server/X-Powered-By and serves a minimal shell leaves nothing
+    # else to read. Measured 2026-11-07: Juice Shop answered every request with
+    # no Server and no X-Powered-By, the HTML was a 238-byte shell, and the
+    # collector reported "0 tech" on a stack it could have named from the
+    # artifact names it had already crawled.
+    ("Angular", "polyfills.js"),
+    ("Angular", "app-root"),
+    ("Angular", "main-es2015"),
     ("React", "react-dom"),
+    ("Vue.js", "vue.min.js"),
+    ("Svelte", "svelte-"),
+    ("Spring Boot", "whitelabel error page"),
+    ("ASP.NET", "__viewstate"),
     ("jQuery", "jquery.min.js"),
     ("Bootstrap", "bootstrap.min.css"),
     ("phpMyAdmin", "phpmyadmin"),

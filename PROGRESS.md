@@ -2,6 +2,65 @@
 
 > اقرأ `AGENTS.md` أولًا (الخطة الثابتة)، ثم هذا الملف (الحالة الحالية)، قبل أي شغل في أي session.
 
+## Suggestion precision + collector coverage — measured on Kali (2026-11-07)
+
+**1. Suggestion noise: 48 → 24 → target**
+- `app/playbook_engine.py`: a **draft** (untested) may now be suggested only when
+  one of its identity tokens (id / trigger, minus a 110-word generic vocabulary)
+  appears in a **structural** field of the finding — `endpoint_path`, `kind`,
+  `hostname`. The human-readable `value` is no longer matchable: it is prose a
+  check wrote, and matching it is what produced a Joomla CVE on the finding
+  "Access log is downloadable" (trigger words: `access`, `check`) and an Ivanti
+  CVE on "Administrative application configuration is public".
+- Live measurement, same target, default plan: **48 suggestions (38 playbooks)**
+  before the gate → **24** with the value field still matchable → **20** with
+  structural-only matching → **3** from the matcher after the route-noun
+  vocabulary (`search`, `products`, `metadata`, `secret`, `material`, `rest`,
+  `wp`, `broad`, `docs`) was added. The bridges (sqlmap, dalfox, cors,
+  transport-hygiene) are unaffected: they are evidence-driven, not keyword
+  matches. Remaining matcher suggestions: `forged-feedback` and
+  `transport-hygiene-check` (both tier=tested) and `jwt-none-alg` on
+  `/encryptionkeys/jwt.pub` — a path that really does name the artefact.
+- Trade-off, stated: drafts lose recall. `error-based-sql-syntax-disclosure` no
+  longer fires on a SQL-error finding — but that finding already *is* the
+  evidence, so the suggestion added nothing.
+
+**2. `tech_fingerprint` was honest, not broken**
+- The target sends no `Server` and no `X-Powered-By` (helmet strips them) and
+  serves a 238-byte shell, so header/banner matching could only return zero.
+- `app/collectors/tech_fingerprint.py`: added artifact signatures (`polyfills.js`,
+  `app-root`, `main-es2015`, `vue.min.js`, `svelte-`, whitelabel error page,
+  `__viewstate`). Live: `tech_fingerprint` **0 → 1 finding** on the same target.
+
+**3. Collector coverage: every binary was installed; the gate refused five**
+- Preview on Kali proves the binaries exist (`wafw00f`, `dnsx`, `asnmap`,
+  `waybackurls`, `theHarvester`, `gowitness`, `arjun`, `katana`, `httpx`,
+  `naabu`, `nmap`, `exiftool`, `git`). The "BUDGET BLOCKED" lines were policy,
+  not missing tools.
+- `wafw00f` declares `-p/--proxy`, so it joined the transport-proof class:
+  `waf_detect` **partial → done** (1 finding) on the next scan.
+- `dns_recon`: an IP target has no DNS surface. It now says so and returns
+  instead of letting a refusal mark the collector partial; the dnspython
+  fallback also withdraws the refusal it covered (`runtime.mark_recovered`).
+- `wayback_urls`, `osint_emails`, `screenshot`: their traffic cannot be proven
+  to ride the shared budget (provider APIs, headless-browser subresources), so
+  they left `DEFAULT_ORDER` and became opt-in (`scan.UNMETERED_OPT_IN`).
+  Default plan: 31 → 28 collectors.
+- `cloud_storage_recon`: candidates outside a single-host scope are a **note**,
+  not lost coverage.
+- `app/scan.py`: a note no longer downgrades the collector or the scan. After
+  these changes every collector finishes `done`; the scan status no longer
+  carries a permanent `partial`.
+
+**Verification:** `tests/test_suggestion_noise.py` (8 tests: draft identity,
+structural-only matching, tested-tier immunity, recovery withdrawal, default
+plan, wafw00f admission) plus `test_matcher_evidence`, `test_a23_engine`,
+`test_transport_profiles`, `test_scan_liveness_status`, `test_active_web*`,
+`test_target_map` — 92 tests, all green locally. Live runs on Kali:
+`js-61-run3` and `js-61-run4` (default plan, 6–7 min each). The full suite and
+`scripts/update_docs.py` still need a Kali shell; this session has no shell on
+Kali, only the dashboard.
+
 ## Execution host — absolute rule (2026-11-07)
 
 Windows is **never** an execution host for Udjat. No application run, CLI, scan,

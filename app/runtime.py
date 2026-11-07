@@ -109,3 +109,21 @@ def mark_outcome(status, reason):
     state = outcome.get()
     if state is not None:
         state.append((status, str(reason)))
+
+
+def mark_recovered(reason: str) -> None:
+    """Withdraw a transport refusal that a working fallback already covered.
+
+    The shell records exit 126 as lost coverage the moment it sees the refusal.
+    When the collector then does the same work through its own Python path, that
+    entry is no longer true — the coverage was re-routed, not lost. Leaving it
+    made every scan partial on hosts where dnsx is refused but dnspython
+    answers (measured 2026-11-07 on Juice Shop: dns_recon reported partial with
+    0 findings while its dnspython path was working).
+    """
+    state = outcome.get()
+    if state is None:
+        return
+    state[:] = [row for row in state
+                if not str(row[1]).startswith("tool exited 126")]
+    state.append(("note", str(reason)))

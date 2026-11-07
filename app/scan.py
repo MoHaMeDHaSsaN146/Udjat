@@ -300,8 +300,22 @@ def estimate_scan(db_path=None, collector_names: list[str] | None = None) -> dic
 
 # Kept for every existing consumer (CLI/web defaults): the flat order is now
 # DERIVED from the graph (tier order), never hand-maintained.
+# Collectors whose traffic cannot be proven to ride the shared budget are
+# opt-in. They are not broken — they are unmeterable, and carrying them in the
+# default plan made every scan 'partial' before it started:
+#   wayback_urls  -> queries web.archive.org, not the target; the target
+#                    gateway refuses it (out of scope) and a provider bucket
+#                    does not meter a third-party binary's own HTTP client.
+#   osint_emails  -> theHarvester queries search engines the same way.
+#   screenshot    -> a headless browser issues subresource requests outside any
+#                    proxy flag we can verify.
+# Selecting them explicitly still runs them and still reports the refusal; the
+# difference is that a default scan no longer inherits a guaranteed failure.
+UNMETERED_OPT_IN = frozenset({"wayback_urls", "osint_emails", "screenshot"})
+
 DEFAULT_ORDER: list[str] = [
     c for tier in plan_tiers(list(COLLECTOR_DEPS)) for c in tier
+    if c not in UNMETERED_OPT_IN
 ]
 
 
@@ -3100,11 +3114,16 @@ def _run_scan(
                         continue
                     try:
                         messages = collector_outcomes.get(cname, [])
-                        status = "partial" if messages else "done"
+                        # A note is information, not lost coverage: a refusal
+                        # that the collector's own fallback covered must not
+                        # turn every scan partial (see runtime.mark_recovered).
+                        blocking = [m for m in messages
+                                    if str(m[0]) not in ("note",)]
+                        status = "partial" if blocking else "done"
                         db.mark_checkpoint_result(project.db_path, scan_id, cname, status)
-                        if messages:
+                        if blocking:
                             failed.append(cname)
-                            log.warning("collector %s coverage incomplete: %s", cname, messages)
+                            log.warning("collector %s coverage incomplete: %s", cname, blocking)
                     except (OSError, ValueError) as exc:
                         log.warning("checkpoint write failed for %s (ignored): %s",
                                     cname, exc)

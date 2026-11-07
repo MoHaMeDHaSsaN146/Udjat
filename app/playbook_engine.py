@@ -209,6 +209,39 @@ _INVENTORY_KINDS = frozenset({"js_sink"})
 # words must never satisfy a trigger ("tech" matching "tech_fingerprint").
 _KIND_WORDS = frozenset({"live_host", "fuzz_hit", "endpoint"})
 # Protocol/markup vocabulary: describes HTTP itself, never a weakness.
+# --- draft identity gate (2026-11-07) ---------------------------------------
+# A draft is untested, so its trigger must name something the finding actually
+# shows. These words appear in the prose of almost every finding and therefore
+# cannot identify a product or a technique. Measured on Juice Shop: 40 of 48
+# suggestions came from drafts matching words like "access", "check" and "api"
+# inside the human-readable value — a Joomla CVE was suggested on the finding
+# "Access log is downloadable" because its trigger contained "access" and
+# "check", and an Ivanti CVE on "Administrative application configuration is
+# public" because of "configuration"/"authentication".
+_DRAFT_GENERIC = frozenset({
+    "api", "get", "post", "put", "delete", "head", "options", "http", "https",
+    "user", "users", "access", "check", "checks", "key", "keys", "policy",
+    "config", "configuration", "server", "public", "private", "error",
+    "errors", "exposed", "exposure", "enabled", "disabled", "missing",
+    "present", "found", "value", "values", "data", "path", "paths", "host",
+    "hosts", "service", "services", "endpoint", "endpoints", "request",
+    "response", "test", "tests", "probe", "scan", "detect", "detection",
+    "vulnerability", "vulnerable", "security", "application", "web", "site",
+    "admin", "login", "session", "token", "content", "page", "form", "file",
+    "files", "information", "disclosure", "list", "listing", "directory",
+    "source", "code", "string", "input", "output", "name", "names", "id",
+    "ids", "number", "type", "types", "status", "header", "headers",
+    "cookie", "cookies", "method", "methods", "version", "default", "custom",
+    "based", "using", "allow", "allowed", "reports", "report", "leak",
+    "rest", "broad", "wp", "docs", "doc",
+    # Route nouns: they name a common path segment, not a product or a
+    # technique. "search" appears in /rest/products/search for every query
+    # endpoint; it cannot select an LDAP draft.
+    "search", "products", "product", "metadata", "secret", "material",
+    "leaks", "leaked", "internal", "malformed", "verbose", "stack",
+    "log", "logs", "trace", "dump",
+})
+
 _WEB_VOCAB = frozenset({
     "http", "https", "www", "html", "url", "uri", "endpoint", "request",
     "response", "parameter", "params", "field", "form", "page", "body",
@@ -2415,6 +2448,44 @@ _APACHE_HTTP_RE = re.compile(
 _APACHE_PREFIX_RE = re.compile(r"\bapache[\s/_-]+([a-z][a-z0-9_-]*)\b", re.I)
 
 
+def _draft_identity(pb: "Playbook") -> set[str]:
+    """Tokens that can identify what an untested draft is about.
+
+    Product names, CVE ids and technique words survive; the generic vocabulary
+    above is removed, because it matches every finding and therefore selects
+    nothing.
+    """
+    text = " ".join([str(getattr(pb, "id", "") or ""),
+                     str(getattr(pb.trigger, "indicator", "") or ""),
+                     str(getattr(pb.trigger, "context", "") or "")])
+    return {tok for tok in keywords_of(text) if tok not in _DRAFT_GENERIC}
+
+
+def _draft_without_identity(pb: "Playbook", finding: dict) -> bool:
+    """True = this draft matched on words that say nothing about the finding.
+
+    Only drafts are affected: a tested/trusted playbook keeps its established
+    behaviour. The check runs before scoring and is not bypassable by the
+    force-list, for the same reason ``_force_allowed`` refuses drafts — operator
+    intent is not evidence.
+    """
+    if str(getattr(pb, "tier", "")) != "draft":
+        return False
+    identity = _draft_identity(pb)
+    if not identity:
+        return True
+    # Structural fields only. The finding's human-readable value is prose
+    # written by a check ("Access log is downloadable"); matching a draft's
+    # trigger against it is what produced a Joomla CVE on an access-log row.
+    # Where the evidence sits — path, kind, host — is what a draft may claim.
+    hay = " ".join([
+        str(finding.get("endpoint_path") or ""),
+        str(finding.get("kind") or ""),
+        str(finding.get("hostname") or ""),
+    ]).lower()
+    return not any(tok in hay for tok in identity)
+
+
 def _tech_products(text: str | None) -> set[str]:
     """Products a banner (or a draft's identity) actually names.
 
@@ -3637,6 +3708,11 @@ def match_all(
             # This runs before scoring and is not bypassable by a force-list:
             # `apache` in `Apache-Coyote/1.1` is not evidence for Superset.
             if _tech_product_conflict(pb, kind, f):
+                continue
+            # An untested draft may not be suggested on generic prose. This is
+            # the noise gate measured on Juice Shop: without it, 40 of 48
+            # suggestions were product CVEs matched on words like "access".
+            if _draft_without_identity(pb, f):
                 continue
             force = (pb.id, kind) in forced and _force_allowed(pb, f)
             override = signal_override(pb.id, f)

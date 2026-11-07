@@ -88,6 +88,16 @@ BOUNDED_PROFILES: dict[str, dict] = {
              'gateway_max_exchanges': 20000,
              'gateway_max_seconds': 3700,
              'forbidden': ('-request', '-replay-proxy')},
+    # wafw00f is target-facing HTTP with a documented proxy flag (-p/--proxy),
+    # so it belongs to the transport-proof class instead of being refused. It
+    # reports observations (which WAF answered), not an exploit verdict.
+    # Measured 2026-11-07: wafw00f was installed on the host and every scan
+    # still reported 'BUDGET BLOCKED' because no profile declared its flag.
+    'wafw00f': {'required': ('-p',),
+                'loopback_flag': '-p',
+                'transport_only': True,
+                'gateway_max_exchanges': 80,
+                'forbidden': ()},
     'commix': {'required': ('--batch', '--level=1', '--technique=rt'),
                'forbidden': ('--os-cmd', '--os-shell', '--upload', '--file-write')},
     'smuggler': {'required': ('-u',), 'forbidden': ()},

@@ -12,6 +12,7 @@ from __future__ import annotations
 from app.budget_http import provider_urlopen
 from app.budget_io import dns_call as budget_dns_call
 
+import ipaddress
 import json
 import logging
 import socket
@@ -55,6 +56,15 @@ def _prior_a_records(db_path: Path) -> dict[str, list[str]]:
     return out
 
 
+def _is_ip(value: str) -> bool:
+    """True for a bare IPv4/IPv6 literal (no DNS name to resolve)."""
+    try:
+        ipaddress.ip_address(value.strip("[]"))
+        return True
+    except ValueError:
+        return False
+
+
 def _nameservers(root: str) -> list[str]:
     """NS hostnames for root: dnsx -ns first, dnspython fallback."""
     res = _shell.run(["dnsx", "-ns", "-silent", "-resp-only", root], timeout=120)
@@ -68,8 +78,15 @@ def _nameservers(root: str) -> list[str]:
         log.warning("dns_recon: no dnsx and no dnspython — NS discovery skipped")
         return []
     try:
-        return sorted({str(r.target).rstrip(".")
-                       for r in budget_dns_call(dns.resolver.resolve, root, "NS", lifetime=10)})
+        answered = sorted({str(r.target).rstrip(".")
+                           for r in budget_dns_call(dns.resolver.resolve, root, "NS", lifetime=10)})
+        if answered and getattr(res, "returncode", 0) == 126:
+            # The shell already booked that refusal as lost coverage; the work
+            # was actually done here, so withdraw it and leave a note instead.
+            from app.runtime import mark_recovered
+            mark_recovered("dnsx refused by the transport policy; DNS answered "
+                           "through dnspython (same queries, shared budget)")
+        return answered
     except Exception as exc:  # noqa: BLE001 - any DNS failure = skip
         log.debug("dns_recon: NS lookup failed for %s: %s", root, exc)
         return []
@@ -204,6 +221,16 @@ def run(project: Project, workdir: Path) -> list[Finding]:
         log.warning("dns_recon refusing out-of-scope root: %s", exc)
         return []
     findings: list[Finding] = []
+    # An IP target has no DNS surface: no NS record to ask for, no zone to
+    # transfer. Running dnsx against it was refused by the transport gate and
+    # the refusal alone marked the collector partial on every scan of a
+    # direct-IP lab (measured 2026-11-07: 192.168.8.58, 0 findings, partial).
+    # Say why instead of pretending the coverage was lost.
+    if _is_ip(root):
+        from app.runtime import mark_outcome
+        mark_outcome("note", f"dns_recon: {root} is an IP address, not a "
+                             "domain — no DNS surface to enumerate")
+        return []
     try:
         findings.extend(check_axfr(project, root))
     except (OSError, ValueError) as exc:
