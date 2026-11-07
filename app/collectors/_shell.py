@@ -404,6 +404,26 @@ def _blocked_note(cmd: list[str]) -> str:
     return ''
 
 
+#: No shell-out may run forever. A binary that blocks on a dead target used to
+#: block the caller for as long as its own retry logic allowed — ffuf against an
+#: unresolvable host was given timeout=3600 and a test inherited that hour
+#: (measured 2026-11-07). The clamp makes "no timeout" a bug that fails fast
+#: instead of a hang, and keeps every legitimate long run (ffuf's 3600) intact.
+MAX_SHELL_TIMEOUT = 3600.0
+DEFAULT_SHELL_TIMEOUT = 180.0
+
+
+def _clamp_timeout(value) -> float:
+    """A positive, bounded timeout for subprocess.run — never None, never 0."""
+    try:
+        seconds = float(value)
+    except (TypeError, ValueError):
+        return DEFAULT_SHELL_TIMEOUT
+    if seconds <= 0:
+        return DEFAULT_SHELL_TIMEOUT
+    return min(seconds, MAX_SHELL_TIMEOUT)
+
+
 def run(
     cmd: list[str],
     timeout: int = 180,
@@ -418,6 +438,7 @@ def run(
     """
     if not cmd:
         raise ValueError("empty command")
+    timeout = _clamp_timeout(timeout)
     disabled = adapters.blocked_by_contract(cmd)
     if disabled:
         return ShellResult(126, '', f'ADAPTER CONTRACT: {disabled} disabled — its help probe failed identity/required-flag checks; coverage degraded')

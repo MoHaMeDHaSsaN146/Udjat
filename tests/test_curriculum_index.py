@@ -18,7 +18,7 @@ class TestCurriculumIndex(unittest.TestCase):
     def test_index_is_current(self):
         result = subprocess.run(
             [sys.executable, str(SCRIPT), "--check"],
-            cwd=ROOT, capture_output=True, text=True)
+            cwd=ROOT, capture_output=True, text=True, timeout=120)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
     def test_cards_cover_every_shipped_playbook(self):

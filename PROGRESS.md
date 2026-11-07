@@ -61,6 +61,41 @@ plan, wafw00f admission) plus `test_matcher_evidence`, `test_a23_engine`,
 `scripts/update_docs.py` still need a Kali shell; this session has no shell on
 Kali, only the dashboard.
 
+## Hanging test + subprocess hygiene rule (2026-11-07)
+
+**Symptom:** the full suite never finished on Kali. One test blocked it:
+`tests/test_phase14.py::Test144FuzzerDepth::test_post_dedup_keeps_variants_get_merges`.
+It passed on a host without ffuf and hung on a host with it — the worst kind of
+test, green until it is not.
+
+**Root cause:** `runner._run_job` chooses its engine with
+`ffuf_available()` (a HOST fact). The test mocked `_python_fuzz`, i.e. only the
+fallback branch. On Kali ffuf is installed, so the job took the ffuf branch and
+called `_shell.run(cmd, timeout=3600)` against `http://example.test`, which never
+resolves — a real `subprocess.run` waiting on `communicate` for up to an hour.
+The test was never about the engine; it is about dedup semantics.
+
+**Fixes**
+- `tests/test_phase14.py`: the test pins `ffuf_available=False`, so it always
+  exercises the branch it mocks. Runs in 0.6s.
+- `tests/test_curriculum_index.py`: `subprocess.run` had **no timeout at all**;
+  now `timeout=120`.
+- `app/collectors/_shell.py`: `run()` clamps every timeout through
+  `_clamp_timeout` — `None`/`0`/junk become 180s, the ceiling is 3600s. No
+  shell-out can run unbounded, and a legitimate long ffuf run keeps its value.
+- `tests/test_subprocess_hygiene.py` (new, 5 tests): AST rules over `tests/*.py`
+  — (1) every `subprocess.*` call carries `timeout=`, (2) a test calling
+  `run_job()` must pin the engine in the same function (`ffuf_available`,
+  `_ffuf_fuzz` or `_run_job`), (3) `timeout=None` is refused, (4) the shell
+  clamp behaves. The rule is proved against the pre-fix file: it flags
+  `test_phase14.py:1160` at HEAD and reports zero for the current suite.
+
+**Verification status:** static only in this session. The host rule says every
+run happens on Kali and this session has no shell there, so the full suite was
+NOT run here. Syntax checked with `py_compile`; the AST rule was executed (pure
+stdlib, no app import) and flags the old file / passes the new one. The Kali
+command block is in the handover.
+
 ## Execution host — absolute rule (2026-11-07)
 
 Windows is **never** an execution host for Udjat. No application run, CLI, scan,

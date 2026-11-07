@@ -1164,7 +1164,13 @@ class Test144FuzzerDepth(ProjectCase):
                    "payload": "a"},
                   {"url": "http://example.test/s", "status": 200, "length": 5,
                    "payload": "b"}]
+        # The engine is a HOST fact (ffuf installed or not), and this test is
+        # about dedup semantics, not about which engine ran. Without pinning it,
+        # the test passed on a host without ffuf and hung for an hour on a host
+        # with it: _ffuf_fuzz shells out with timeout=3600 against
+        # http://example.test, which never resolves. Measured 2026-11-07.
         with runtime.run_context(self.project), \
+                patch.object(runner, "ffuf_available", return_value=False), \
                 patch.object(runner, "_python_fuzz", return_value=list(canned)), \
                 patch.object(runner, "_record_hits", return_value=0):
             get_id = runner.start_job(self.project, "http://example.test/FUZZ",
