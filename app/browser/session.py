@@ -29,6 +29,10 @@ def headers_for_url(project, session_name: str, url: str) -> dict[str, str]:
         port = parts.port
     except ValueError:
         raise sessions.SessionError("browser URL has an invalid port") from None
+    # An IPv6 literal must be bracketed to carry a port: [::1]:8080, not
+    # ::1:8080 (which is a valid address on its own).
+    if ":" in host:
+        host = f"[{host}]"
     if port:
         host = f"{host}:{port}"
     headers = sessions.headers_for(project, session_name, host, parts.scheme)

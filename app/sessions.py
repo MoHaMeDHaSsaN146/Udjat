@@ -58,19 +58,54 @@ def _save(project, data: dict) -> None:
 
 
 def normalize_host(host: str) -> str:
-    """Accept a bare host or host:port; reject schemes, paths and spaces."""
+    """Accept a bare host, host:port, or an IPv6 literal; reject anything else.
+
+    An IPv6 target used to be refused outright ("host must be host:port, not an
+    IPv6 literal"), which made a whole class of targets impossible to test with
+    a session: no login, no authenticated crawl, no authz matrix. The literal is
+    normalised to the bracketed form so one target has one identity:
+    ``::1``, ``[::1]`` and ``[0:0:0:0:0:0:0:1]`` all become ``[::1]``.
+
+    A bare IPv6 with a port is ambiguous (``::1:8080`` is a valid address), so
+    the port requires brackets — the same rule as a URL authority.
+    """
     host = (host or "").strip().lower()
     if not host or any(c.isspace() for c in host) or "/" in host or "@" in host:
         raise SessionError("host must be a bare hostname or host:port")
     if "://" in host:
         raise SessionError("host must not include a scheme")
+    if host.startswith("["):
+        end = host.find("]")
+        if end < 0:
+            raise SessionError("unterminated IPv6 literal")
+        address, rest = host[1:end], host[end + 1:]
+        if rest and not rest.startswith(":"):
+            raise SessionError("unexpected text after the IPv6 literal")
+        return _ipv6_host(address, rest[1:] if rest else "")
     if host.count(":") > 1:
-        raise SessionError("host must be host:port, not an IPv6 literal")
+        # Bare IPv6, no port: nothing to disambiguate.
+        return _ipv6_host(host, "")
     if ":" in host:
         name, _, port = host.partition(":")
         if not name or not port.isdigit() or not 0 < int(port) <= 65535:
             raise SessionError("host port must be 1-65535")
     return host
+
+
+def _ipv6_host(address: str, port: str) -> str:
+    """Bracketed, compressed IPv6 identity, with the port when one was given."""
+    import ipaddress
+    try:
+        parsed = ipaddress.ip_address(address)
+    except ValueError:
+        raise SessionError("invalid IPv6 literal") from None
+    if parsed.version != 6:
+        raise SessionError("brackets are only valid around an IPv6 literal")
+    if not port:
+        return f"[{parsed.compressed}]"
+    if not port.isdigit() or not 0 < int(port) <= 65535:
+        raise SessionError("host port must be 1-65535")
+    return f"[{parsed.compressed}]:{int(port)}"
 
 
 def canonical_host(host: str) -> str:
