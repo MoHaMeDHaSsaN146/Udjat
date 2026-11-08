@@ -605,6 +605,52 @@ def detect_signal(status, body=b'', previous_status=None):
     return None
 
 
+#: A store that gates every request must never gate the tool that repairs it.
+#: The doctor used a bare ``sqlite3.connect(path)`` with no timeout and no bound
+#: on ``PRAGMA quick_check``: on a locked or half-copied store it blocked
+#: forever — the one tool an operator reaches for *because* the store is stuck
+#: (bWAPP left exactly that store behind). Two bounds, because they fail
+#: differently: the lock wait is SQLite's busy timeout, and the check itself is
+#: a progress handler that aborts a pathological scan.
+STORE_CHECK_TIMEOUT = 10.0
+STORE_CHECK_DEADLINE = 30.0
+
+
+def check_store(path, *, timeout: float = STORE_CHECK_TIMEOUT,
+                deadline: float = STORE_CHECK_DEADLINE) -> tuple[str, str]:
+    """('healthy'|'unusable', detail) for one store file, bounded in time.
+
+    ``timeout`` bounds waiting for a lock; ``deadline`` bounds the check itself.
+    Both are parameters so a test can prove the bound without waiting 40s.
+    """
+    started = time.monotonic()
+    try:
+        con = sqlite3.connect(str(path), timeout=timeout)
+    except sqlite3.Error as exc:
+        return "unusable", f"cannot open: {exc}"
+    try:
+        con.execute(f"PRAGMA busy_timeout={int(timeout * 1000)}")
+
+        def _expired() -> int:
+            return 1 if time.monotonic() - started > deadline else 0
+
+        # 10k VM steps between calls: cheap, and precise enough for a 30s bound.
+        con.set_progress_handler(_expired, 10_000)
+        row = con.execute("PRAGMA quick_check").fetchone()
+        result = (row[0] if row else "") or ""
+    except sqlite3.DatabaseError as exc:
+        return "unusable", f"unreadable: {exc}"
+    finally:
+        try:
+            con.set_progress_handler(None, 0)
+        except sqlite3.Error:
+            pass
+        con.close()
+    if result.strip().lower() == "ok":
+        return "healthy", ""
+    return "unusable", (result[:200] or "unreadable")
+
+
 def main(argv=None) -> int:
     """Inspect or repair the request-budget store.
 
@@ -631,16 +677,9 @@ def main(argv=None) -> int:
             Budget(path)
             print("state: created")
         return 0
-    result = ""
-    con = sqlite3.connect(path)
-    try:
-        row = con.execute("PRAGMA quick_check").fetchone()
-        result = (row[0] if row else "") or ""
-    except sqlite3.DatabaseError as exc:
-        result = f"unreadable: {exc}"
-    finally:
-        con.close()
-    if result.strip().lower() == "ok":
+    state, detail = check_store(path)
+    result = "" if state == "healthy" else detail
+    if state == "healthy":
         print("state: healthy")
         return 0
     print(f"state: unusable ({result[:200] or 'unreadable'})")
