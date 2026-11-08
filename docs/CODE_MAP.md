@@ -804,7 +804,7 @@
 - `tests/test_robots_evidence.py` — G-16: a robots.txt is a finding for what it DISALLOWS, not for existing.
 - `tests/test_round3_batch.py` — Round-3 batch contract tests: explicit format claims and chain corpus shape.
 - `tests/test_scan_liveness_status.py` — The status API must distinguish a working scan from a dead-beat one.
-- `tests/test_scan_owner_reconcile.py` — G-28: reconcile closes only scans whose owner is really gone.
+- `tests/test_scan_owner_reconcile.py` — G-28: reconcile closes only scans whose scan thread is really gone.
 - `tests/test_scan_session.py` — Session-bound scan pipeline (operator directive: wire sessions into scans).
 - `tests/test_scope_policy.py` — Deny-first URL/path policy and offline import acceptance.
 - `tests/test_seclists_detection.py` — SecLists is optional; when present it must appear in the inventory.
@@ -814,7 +814,9 @@
 - `tests/test_ssrf_xxe.py` — A-17: SSRF/XXE OAST-assisted probes.
 - `tests/test_step8_completion.py` — STEP8 negative controls: policy claims, authenticated replay and remote-mode edges.
 - `tests/test_step8_operations.py` — Local diagnostics and operator tool-layout regression tests.
+- `tests/test_subprocess_hygiene.py` — Static hygiene rules for the test suite (2026-11-07).
 - `tests/test_suggestion_canonical.py` — One endpoint is one suggestion slot, whatever the crawl called it.
+- `tests/test_suggestion_noise.py` — Suggestion-noise gate and collector-coverage regressions (2026-11-07).
 - `tests/test_target_budget.py` — Per-project target budget and automatic-check input tests.
 - `tests/test_target_map.py` — Target Map derives nodes/edges from stored rows; it never invents events.
 - `tests/test_tech_confidence.py` — Phase 17 decision 7 — confidence-scored tech observations and probe-family
@@ -827,114 +829,114 @@
 
 ## Routes
 
-- `GET /` → `app/web.py:898` / `create_app.index`
-- `GET /projects` → `app/web.py:904` / `create_app.projects`
-- `POST /projects` → `app/web.py:913` / `create_app.create_project`
-- `GET /projects/{name}` → `app/web.py:924` / `create_app.project_detail`
-- `GET /projects/{name}/scope/import` → `app/web.py:942` / `create_app.scope_import_form`
-- `POST /projects/{name}/scope/import` → `app/web.py:949` / `create_app.scope_import_submit`
-- `POST /projects/{name}/schedule` → `app/web.py:980` / `create_app.set_project_schedule`
-- `GET /start` → `app/web.py:993` / `create_app.start_form`
-- `POST /start` → `app/web.py:1000` / `create_app.start_parse`
-- `GET /projects/{name}/scan` → `app/web.py:1023` / `create_app.new_scan_form`
-- `POST /projects/{name}/scan` → `app/web.py:1076` / `create_app.start_scan_with_fuzz`
-- `POST /projects/{name}/preview` → `app/web.py:1181` / `create_app.scan_preview`
-- `GET /projects/{name}/scans/{scan_id}/live` → `app/web.py:1234` / `create_app.live_view`
-- `POST /projects/{name}/scans/{scan_id}/stop` → `app/web.py:1245` / `create_app.stop_scan`
-- `GET /api/projects/{name}/scans/{scan_id}/status` → `app/web.py:1275` / `create_app.scan_status`
-- `POST /api/projects/{name}/captures/refresh` → `app/web.py:1283` / `create_app.captures_refresh`
-- `POST /api/projects/{name}/settings` → `app/web.py:1313` / `create_app.project_settings_api`
-- `GET /api/projects/{name}/captures` → `app/web.py:1343` / `create_app.captures_api`
-- `GET /api/projects/{name}/scans/{scan_id}/config` → `app/web.py:1349` / `create_app.scan_config_api`
-- `GET /api/projects/{name}/scans/{scan_id}/findings` → `app/web.py:1368` / `create_app.scan_findings`
-- `WEBSOCKET /ws/projects/{name}/scans/{scan_id}` → `app/web.py:1380` / `create_app.scan_ws`
-- `GET /projects/{name}/screenshots` → `app/web.py:1403` / `create_app.screenshots_page`
-- `GET /projects/{name}/screenshots/{fname}` → `app/web.py:1414` / `create_app.screenshot_file`
-- `GET /projects/{name}/graph` → `app/web.py:1434` / `create_app.graph_view`
-- `GET /projects/{name}/target-map` → `app/web.py:1442` / `create_app.target_map_view`
-- `GET /api/projects/{name}/target-map` → `app/web.py:1450` / `create_app.target_map_data`
-- `GET /api/projects/{name}/graph` → `app/web.py:1457` / `create_app.graph_data`
-- `GET /projects/{name}/active-web` → `app/web.py:1474` / `create_app.active_web_page`
-- `POST /projects/{name}/active-web/checks/{check_id}` → `app/web.py:1489` / `create_app.toggle_active_web_check`
-- `POST /projects/{name}/active-web/checks/{check_id}/run` → `app/web.py:1504` / `create_app.run_active_web_check`
-- `GET /api/projects/{name}/active-web/checks` → `app/web.py:1526` / `create_app.active_web_checks_api`
-- `POST /api/projects/{name}/active-web/checks/{check_id}` → `app/web.py:1535` / `create_app.active_web_toggle_api`
-- `POST /api/projects/{name}/active-web/checks/{check_id}/run` → `app/web.py:1562` / `create_app.active_web_run_api`
-- `GET /api/projects/{name}/active-web/runs` → `app/web.py:1577` / `create_app.active_web_runs_api`
-- `GET /projects/{name}/findings` → `app/web.py:1587` / `create_app.findings`
-- `GET /projects/{name}/findings/{finding_id}` → `app/web.py:1650` / `create_app.finding_detail`
-- `POST /projects/{name}/findings/{finding_id}/lifecycle` → `app/web.py:1660` / `create_app.finding_lifecycle`
-- `GET /projects/{name}/suggestions` → `app/web.py:1736` / `create_app.suggestions`
-- `POST /api/projects/{name}/suggestions/purge` → `app/web.py:1760` / `create_app.purge_suggestions`
-- `POST /projects/{name}/suggestions/{match_id}/exclude` → `app/web.py:1773` / `create_app.exclude_save`
-- `POST /projects/{name}/suggestions/{match_id}/reject` → `app/web.py:1798` / `create_app.reject_match`
-- `GET /projects/{name}/suggestions/{match_id}/approve` → `app/web.py:1819` / `create_app.approve_form`
-- `POST /projects/{name}/suggestions/{match_id}/approve` → `app/web.py:1844` / `create_app.approve_run`
-- `POST /projects/{name}/suggestions/{match_id}/manual` → `app/web.py:1931` / `create_app.manual_verdict`
-- `GET /projects/{name}/oast` → `app/web.py:1958` / `create_app.oast_page`
-- `POST /projects/{name}/oast` → `app/web.py:1973` / `create_app.oast_action`
-- `GET /projects/{name}/sessions` → `app/web.py:2007` / `create_app.sessions_page`
-- `GET /projects/{name}/crawl-modes` → `app/web.py:2019` / `create_app.crawl_modes_page`
-- `GET /projects/{name}/endpoints` → `app/web.py:2035` / `create_app.endpoints_page`
-- `GET /projects/{name}/chains` → `app/web.py:2065` / `create_app.chains_page`
-- `POST /projects/{name}/chains/recompute` → `app/web.py:2082` / `create_app.chains_recompute`
-- `POST /projects/{name}/endpoints/{endpoint_id}/request-test` → `app/web.py:2097` / `create_app.request_endpoint_test`
-- `POST /projects/{name}/sessions` → `app/web.py:2167` / `create_app.sessions_action`
-- `GET /projects/{name}/api-specs` → `app/web.py:2281` / `create_app.api_specs_page`
-- `POST /projects/{name}/api-specs` → `app/web.py:2290` / `create_app.api_specs_action`
-- `GET /projects/{name}/advanced` → `app/web.py:2342` / `create_app.advanced_page`
-- `POST /projects/{name}/advanced` → `app/web.py:2350` / `create_app.advanced_action`
-- `GET /projects/{name}/evidence` → `app/web.py:2377` / `create_app.evidence_page`
-- `GET /projects/{name}/evidence/{identifier}` → `app/web.py:2391` / `create_app.evidence_detail`
-- `POST /projects/{name}/evidence` → `app/web.py:2403` / `create_app.evidence_action`
-- `GET /projects/{name}/priorities` → `app/web.py:2424` / `create_app.priorities_page`
-- `POST /projects/{name}/priorities` → `app/web.py:2432` / `create_app.priorities_action`
-- `GET /watchlist` → `app/web.py:2449` / `create_app.watchlist_page`
-- `POST /watchlist/sync` → `app/web.py:2468` / `create_app.watchlist_sync`
-- `GET /api/watchlist/status` → `app/web.py:2508` / `create_app.watchlist_status`
-- `POST /watchlist/alerts/{alert_id}/ack` → `app/web.py:2513` / `create_app.watchlist_ack`
-- `GET /projects/{name}/fuzzer` → `app/web.py:2523` / `create_app.fuzzer_page`
-- `POST /projects/{name}/fuzzer/presets` → `app/web.py:2540` / `create_app.preset_create`
-- `POST /projects/{name}/fuzzer/presets/{preset_id}/delete` → `app/web.py:2595` / `create_app.preset_delete`
-- `POST /projects/{name}/fuzzer` → `app/web.py:2602` / `create_app.fuzzer_start`
-- `POST /projects/{name}/fuzzer/lfi-sweep` → `app/web.py:2688` / `create_app.fuzzer_lfi_sweep`
-- `GET /projects/{name}/fuzzer/jobs/{job_id}` → `app/web.py:2711` / `create_app.fuzz_job_page`
-- `GET /api/projects/{name}/fuzzer/jobs/{job_id}/status` → `app/web.py:2722` / `create_app.fuzz_job_status`
-- `WEBSOCKET /ws/projects/{name}/fuzzer/jobs/{job_id}` → `app/web.py:2736` / `create_app.fuzz_job_ws`
-- `GET /playbooks` → `app/web.py:2766` / `create_app.playbook_library`
-- `GET /playbooks/import` → `app/web.py:2799` / `create_app.import_form`
-- `POST /playbooks/import` → `app/web.py:2808` / `create_app.import_run`
-- `POST /playbooks/import-offline` → `app/web.py:2874` / `create_app.import_offline_run`
-- `POST /playbooks/save-raw` → `app/web.py:2929` / `create_app.save_raw`
-- `POST /playbooks/save-form` → `app/web.py:2958` / `create_app.playbook_draft_save`
-- `GET /playbooks/{playbook_id}` → `app/web.py:2987` / `create_app.playbook_view`
-- `POST /playbooks/{playbook_id}/reject` → `app/web.py:3005` / `create_app.playbook_reject`
-- `GET /playbooks/{playbook_id}/edit` → `app/web.py:3035` / `create_app.playbook_edit_form`
-- `POST /playbooks/{playbook_id}/edit` → `app/web.py:3049` / `create_app.playbook_edit_save`
-- `GET /projects/{name}/diff` → `app/web.py:3082` / `create_app.diff_view`
-- `GET /projects/{name}/report` → `app/web.py:3105` / `create_app.report_view`
-- `GET /projects/{name}/report.md` → `app/web.py:3115` / `create_app.report_markdown`
-- `GET /projects/{name}/report.csv` → `app/web.py:3125` / `create_app.report_csv`
-- `GET /projects/{name}/report-jira.csv` → `app/web.py:3137` / `create_app.report_jira_csv`
-- `GET /chat` → `app/web.py:3153` / `create_app.chat_form`
-- `GET /api/projects/{name}/ai/actions` → `app/web.py:3170` / `create_app.ai_actions`
-- `POST /chat` → `app/web.py:3175` / `create_app.chat_run`
-- `GET /tools/encoder` → `app/web.py:3232` / `create_app.encoder_form`
-- `POST /tools/encoder` → `app/web.py:3240` / `create_app.encoder_run`
-- `POST /api/encode` → `app/web.py:3258` / `create_app.encode_api`
-- `GET /api/system/mutation` → `app/web.py:3281` / `create_app.system_mutation`
-- `POST /system/mutation` → `app/web.py:3287` / `create_app.configure_mutation`
-- `GET /system/budgets` → `app/web.py:3298` / `create_app.system_budgets`
-- `POST /system/budgets` → `app/web.py:3303` / `create_app.configure_budget`
-- `GET /projects/{name}/browser` → `app/web.py:3321` / `create_app.browser_page`
-- `POST /projects/{name}/browser` → `app/web.py:3337` / `create_app.browser_run`
-- `GET /projects/{name}/http-probe` → `app/web.py:3412` / `create_app.http_probe_page`
-- `POST /projects/{name}/http-probe` → `app/web.py:3424` / `create_app.http_probe_run`
-- `POST /projects/{name}/ws-probe` → `app/web.py:3510` / `create_app.ws_probe_run`
-- `GET /system` → `app/web.py:3567` / `create_app.system_page`
-- `GET /system/logs` → `app/web.py:3579` / `create_app.system_logs`
-- `GET /api/system/logs` → `app/web.py:3595` / `create_app.system_logs_api`
-- `POST /system/restart` → `app/web.py:3602` / `create_app.system_restart`
+- `GET /` → `app/web.py:899` / `create_app.index`
+- `GET /projects` → `app/web.py:905` / `create_app.projects`
+- `POST /projects` → `app/web.py:914` / `create_app.create_project`
+- `GET /projects/{name}` → `app/web.py:925` / `create_app.project_detail`
+- `GET /projects/{name}/scope/import` → `app/web.py:943` / `create_app.scope_import_form`
+- `POST /projects/{name}/scope/import` → `app/web.py:950` / `create_app.scope_import_submit`
+- `POST /projects/{name}/schedule` → `app/web.py:981` / `create_app.set_project_schedule`
+- `GET /start` → `app/web.py:994` / `create_app.start_form`
+- `POST /start` → `app/web.py:1001` / `create_app.start_parse`
+- `GET /projects/{name}/scan` → `app/web.py:1024` / `create_app.new_scan_form`
+- `POST /projects/{name}/scan` → `app/web.py:1077` / `create_app.start_scan_with_fuzz`
+- `POST /projects/{name}/preview` → `app/web.py:1182` / `create_app.scan_preview`
+- `GET /projects/{name}/scans/{scan_id}/live` → `app/web.py:1235` / `create_app.live_view`
+- `POST /projects/{name}/scans/{scan_id}/stop` → `app/web.py:1246` / `create_app.stop_scan`
+- `GET /api/projects/{name}/scans/{scan_id}/status` → `app/web.py:1276` / `create_app.scan_status`
+- `POST /api/projects/{name}/captures/refresh` → `app/web.py:1284` / `create_app.captures_refresh`
+- `POST /api/projects/{name}/settings` → `app/web.py:1314` / `create_app.project_settings_api`
+- `GET /api/projects/{name}/captures` → `app/web.py:1344` / `create_app.captures_api`
+- `GET /api/projects/{name}/scans/{scan_id}/config` → `app/web.py:1350` / `create_app.scan_config_api`
+- `GET /api/projects/{name}/scans/{scan_id}/findings` → `app/web.py:1369` / `create_app.scan_findings`
+- `WEBSOCKET /ws/projects/{name}/scans/{scan_id}` → `app/web.py:1381` / `create_app.scan_ws`
+- `GET /projects/{name}/screenshots` → `app/web.py:1404` / `create_app.screenshots_page`
+- `GET /projects/{name}/screenshots/{fname}` → `app/web.py:1415` / `create_app.screenshot_file`
+- `GET /projects/{name}/graph` → `app/web.py:1435` / `create_app.graph_view`
+- `GET /projects/{name}/target-map` → `app/web.py:1443` / `create_app.target_map_view`
+- `GET /api/projects/{name}/target-map` → `app/web.py:1451` / `create_app.target_map_data`
+- `GET /api/projects/{name}/graph` → `app/web.py:1458` / `create_app.graph_data`
+- `GET /projects/{name}/active-web` → `app/web.py:1475` / `create_app.active_web_page`
+- `POST /projects/{name}/active-web/checks/{check_id}` → `app/web.py:1490` / `create_app.toggle_active_web_check`
+- `POST /projects/{name}/active-web/checks/{check_id}/run` → `app/web.py:1505` / `create_app.run_active_web_check`
+- `GET /api/projects/{name}/active-web/checks` → `app/web.py:1527` / `create_app.active_web_checks_api`
+- `POST /api/projects/{name}/active-web/checks/{check_id}` → `app/web.py:1536` / `create_app.active_web_toggle_api`
+- `POST /api/projects/{name}/active-web/checks/{check_id}/run` → `app/web.py:1563` / `create_app.active_web_run_api`
+- `GET /api/projects/{name}/active-web/runs` → `app/web.py:1578` / `create_app.active_web_runs_api`
+- `GET /projects/{name}/findings` → `app/web.py:1588` / `create_app.findings`
+- `GET /projects/{name}/findings/{finding_id}` → `app/web.py:1651` / `create_app.finding_detail`
+- `POST /projects/{name}/findings/{finding_id}/lifecycle` → `app/web.py:1661` / `create_app.finding_lifecycle`
+- `GET /projects/{name}/suggestions` → `app/web.py:1737` / `create_app.suggestions`
+- `POST /api/projects/{name}/suggestions/purge` → `app/web.py:1761` / `create_app.purge_suggestions`
+- `POST /projects/{name}/suggestions/{match_id}/exclude` → `app/web.py:1774` / `create_app.exclude_save`
+- `POST /projects/{name}/suggestions/{match_id}/reject` → `app/web.py:1799` / `create_app.reject_match`
+- `GET /projects/{name}/suggestions/{match_id}/approve` → `app/web.py:1820` / `create_app.approve_form`
+- `POST /projects/{name}/suggestions/{match_id}/approve` → `app/web.py:1845` / `create_app.approve_run`
+- `POST /projects/{name}/suggestions/{match_id}/manual` → `app/web.py:1932` / `create_app.manual_verdict`
+- `GET /projects/{name}/oast` → `app/web.py:1959` / `create_app.oast_page`
+- `POST /projects/{name}/oast` → `app/web.py:1974` / `create_app.oast_action`
+- `GET /projects/{name}/sessions` → `app/web.py:2008` / `create_app.sessions_page`
+- `GET /projects/{name}/crawl-modes` → `app/web.py:2020` / `create_app.crawl_modes_page`
+- `GET /projects/{name}/endpoints` → `app/web.py:2036` / `create_app.endpoints_page`
+- `GET /projects/{name}/chains` → `app/web.py:2066` / `create_app.chains_page`
+- `POST /projects/{name}/chains/recompute` → `app/web.py:2083` / `create_app.chains_recompute`
+- `POST /projects/{name}/endpoints/{endpoint_id}/request-test` → `app/web.py:2098` / `create_app.request_endpoint_test`
+- `POST /projects/{name}/sessions` → `app/web.py:2168` / `create_app.sessions_action`
+- `GET /projects/{name}/api-specs` → `app/web.py:2282` / `create_app.api_specs_page`
+- `POST /projects/{name}/api-specs` → `app/web.py:2291` / `create_app.api_specs_action`
+- `GET /projects/{name}/advanced` → `app/web.py:2343` / `create_app.advanced_page`
+- `POST /projects/{name}/advanced` → `app/web.py:2351` / `create_app.advanced_action`
+- `GET /projects/{name}/evidence` → `app/web.py:2378` / `create_app.evidence_page`
+- `GET /projects/{name}/evidence/{identifier}` → `app/web.py:2392` / `create_app.evidence_detail`
+- `POST /projects/{name}/evidence` → `app/web.py:2404` / `create_app.evidence_action`
+- `GET /projects/{name}/priorities` → `app/web.py:2425` / `create_app.priorities_page`
+- `POST /projects/{name}/priorities` → `app/web.py:2433` / `create_app.priorities_action`
+- `GET /watchlist` → `app/web.py:2450` / `create_app.watchlist_page`
+- `POST /watchlist/sync` → `app/web.py:2469` / `create_app.watchlist_sync`
+- `GET /api/watchlist/status` → `app/web.py:2509` / `create_app.watchlist_status`
+- `POST /watchlist/alerts/{alert_id}/ack` → `app/web.py:2514` / `create_app.watchlist_ack`
+- `GET /projects/{name}/fuzzer` → `app/web.py:2524` / `create_app.fuzzer_page`
+- `POST /projects/{name}/fuzzer/presets` → `app/web.py:2541` / `create_app.preset_create`
+- `POST /projects/{name}/fuzzer/presets/{preset_id}/delete` → `app/web.py:2596` / `create_app.preset_delete`
+- `POST /projects/{name}/fuzzer` → `app/web.py:2603` / `create_app.fuzzer_start`
+- `POST /projects/{name}/fuzzer/lfi-sweep` → `app/web.py:2689` / `create_app.fuzzer_lfi_sweep`
+- `GET /projects/{name}/fuzzer/jobs/{job_id}` → `app/web.py:2712` / `create_app.fuzz_job_page`
+- `GET /api/projects/{name}/fuzzer/jobs/{job_id}/status` → `app/web.py:2723` / `create_app.fuzz_job_status`
+- `WEBSOCKET /ws/projects/{name}/fuzzer/jobs/{job_id}` → `app/web.py:2737` / `create_app.fuzz_job_ws`
+- `GET /playbooks` → `app/web.py:2767` / `create_app.playbook_library`
+- `GET /playbooks/import` → `app/web.py:2800` / `create_app.import_form`
+- `POST /playbooks/import` → `app/web.py:2809` / `create_app.import_run`
+- `POST /playbooks/import-offline` → `app/web.py:2875` / `create_app.import_offline_run`
+- `POST /playbooks/save-raw` → `app/web.py:2930` / `create_app.save_raw`
+- `POST /playbooks/save-form` → `app/web.py:2959` / `create_app.playbook_draft_save`
+- `GET /playbooks/{playbook_id}` → `app/web.py:2988` / `create_app.playbook_view`
+- `POST /playbooks/{playbook_id}/reject` → `app/web.py:3006` / `create_app.playbook_reject`
+- `GET /playbooks/{playbook_id}/edit` → `app/web.py:3036` / `create_app.playbook_edit_form`
+- `POST /playbooks/{playbook_id}/edit` → `app/web.py:3050` / `create_app.playbook_edit_save`
+- `GET /projects/{name}/diff` → `app/web.py:3083` / `create_app.diff_view`
+- `GET /projects/{name}/report` → `app/web.py:3106` / `create_app.report_view`
+- `GET /projects/{name}/report.md` → `app/web.py:3116` / `create_app.report_markdown`
+- `GET /projects/{name}/report.csv` → `app/web.py:3126` / `create_app.report_csv`
+- `GET /projects/{name}/report-jira.csv` → `app/web.py:3138` / `create_app.report_jira_csv`
+- `GET /chat` → `app/web.py:3154` / `create_app.chat_form`
+- `GET /api/projects/{name}/ai/actions` → `app/web.py:3171` / `create_app.ai_actions`
+- `POST /chat` → `app/web.py:3176` / `create_app.chat_run`
+- `GET /tools/encoder` → `app/web.py:3233` / `create_app.encoder_form`
+- `POST /tools/encoder` → `app/web.py:3241` / `create_app.encoder_run`
+- `POST /api/encode` → `app/web.py:3259` / `create_app.encode_api`
+- `GET /api/system/mutation` → `app/web.py:3282` / `create_app.system_mutation`
+- `POST /system/mutation` → `app/web.py:3288` / `create_app.configure_mutation`
+- `GET /system/budgets` → `app/web.py:3299` / `create_app.system_budgets`
+- `POST /system/budgets` → `app/web.py:3304` / `create_app.configure_budget`
+- `GET /projects/{name}/browser` → `app/web.py:3322` / `create_app.browser_page`
+- `POST /projects/{name}/browser` → `app/web.py:3338` / `create_app.browser_run`
+- `GET /projects/{name}/http-probe` → `app/web.py:3413` / `create_app.http_probe_page`
+- `POST /projects/{name}/http-probe` → `app/web.py:3425` / `create_app.http_probe_run`
+- `POST /projects/{name}/ws-probe` → `app/web.py:3511` / `create_app.ws_probe_run`
+- `GET /system` → `app/web.py:3568` / `create_app.system_page`
+- `GET /system/logs` → `app/web.py:3580` / `create_app.system_logs`
+- `GET /api/system/logs` → `app/web.py:3596` / `create_app.system_logs_api`
+- `POST /system/restart` → `app/web.py:3603` / `create_app.system_restart`
 
 ## Collectors: dependencies and binaries
 

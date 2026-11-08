@@ -126,6 +126,20 @@ class SqliInHouseTests(ProjectCase):
         self.assertNotIn("SECRETVALUE", result.evidence)
         self.assertNotIn("SECRETVALUE", result.summary)
 
+    def test_sqlmap_request_file_uses_tty(self):
+        """sqlmap 1.10 treats a pipe as targets and drops -r; the check must
+        give it a TTY so the request file (and its cookie) is tested."""
+        from app.collectors import _shell
+        result = types.SimpleNamespace(
+            missing_binary=None, stdout="Parameter 'id' is 'AND boolean-based "
+            "blind' injectable", stderr="", returncode=0, timed_out=False)
+        with patch.object(checks, "fetch_form_state", return_value=({}, {})), \
+                patch.object(_shell, "run", return_value=result) as run:
+            out = checks.check_sqlmap_injection(self._finding(),
+                                                dict(BASE_INPUTS), self.project)
+        self.assertEqual(out.verdict, "confirmed")
+        self.assertTrue(run.call_args.kwargs.get("tty"))
+
     def test_tool_negative_path_untouched(self):
         from app.collectors import _shell
         with patch.object(checks, "fetch_form_state", return_value=({}, {})), \

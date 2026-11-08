@@ -20,6 +20,13 @@ PASSWD_FRAGMENT = (
     "root:x:0:0:root:/root:/bin/bash\n"
     "www-data:x:33:33:www-data:/var/www:/usr/sbin/nologin\n"
 )
+# The restore case needs a format a SHIPPED draft actually claims. `passwd-file`
+# is detected and scored, but no playbook declares it; the old fixture passed
+# only because the htpasswd drafts matched its prose before the identity gate.
+HTPASSWD_FRAGMENT = (
+    "admin:$apr1$abcdefgh$0123456789abcdefghijklmnop\n"
+    "deploy:$2y$10$abcdefghijklmnopqrstuv\n"
+)
 
 
 def _finding(path="/docs/passwd-reference", body=PASSWD_FRAGMENT):
@@ -164,7 +171,9 @@ class Fallback(ReviewerSetup):
 class RestoresOnlyInTheGrayZone(ReviewerSetup):
     def test_confident_real_response_restores_the_format(self):
         reviewer = self.reviewer(FakeTransport())
-        suggestions = pe.match_all(list(pe.load_playbooks()), [_finding()],
+        finding = _finding(path="/docs/htpasswd-sample",
+                           body=HTPASSWD_FRAGMENT)
+        suggestions = pe.match_all(list(pe.load_playbooks()), [finding],
                                    llm_reviewer=reviewer)
         ids = {s.playbook_id for s in suggestions}
         self.assertTrue(ids, "reviewer-cleared format produced no suggestion")

@@ -2461,28 +2461,72 @@ def _draft_identity(pb: "Playbook") -> set[str]:
     return {tok for tok in keywords_of(text) if tok not in _DRAFT_GENERIC}
 
 
-def _draft_without_identity(pb: "Playbook", finding: dict) -> bool:
+def _draft_identity_hay(finding: dict, evidence=None) -> str:
+    """Structural text a draft's identity may legitimately match.
+
+    The finding's prose value is deliberately excluded (matching a draft's
+    trigger against check prose produced a Joomla CVE on an access-log row).
+    Two structural exceptions are first-hand observations, not prose:
+      * captured body formats (``body:firebase-rules``) — otherwise every r3
+        draft lost its own format because the gate only read path/kind/host;
+      * a tech finding's banner value — otherwise the one safe generic banner
+        lead was unreachable on every tech finding (measured 2026-11-08).
+    ``evidence`` lets match_all reuse the per-finding inventory it already
+    built instead of re-parsing raw_json once per draft.
+    """
+    parts = [
+        str(finding.get("endpoint_path") or ""),
+        str(finding.get("kind") or ""),
+        str(finding.get("hostname") or ""),
+    ]
+    if evidence is None:
+        evidence = _finding_evidence(finding)
+    for token in evidence:
+        if token.startswith("body:"):
+            parts.append(token[len("body:"):].replace(":", " "))
+        elif token.startswith("hdr:") or token.startswith("hdr-absent:"):
+            # A header NAME is a structural observation from the captured
+            # response, whether it was served or declared missing. Without
+            # this the clickjacking draft could never see its own absence
+            # claim (measured 2026-11-08: both reachability tests returned an
+            # empty suggestion set).
+            parts.append(token.partition(":")[2])
+    if str(finding.get("kind") or "").lower() == "tech":
+        parts.append(str(finding.get("value") or ""))
+        parts.extend(_tech_identity_tokens(finding))
+    return " ".join(parts).lower()
+
+
+def _draft_without_identity(pb: "Playbook", finding: dict,
+                            hay: str | None = None,
+                            formats: set[str] | None = None) -> bool:
     """True = this draft matched on words that say nothing about the finding.
 
     Only drafts are affected: a tested/trusted playbook keeps its established
     behaviour. The check runs before scoring and is not bypassable by the
     force-list, for the same reason ``_force_allowed`` refuses drafts — operator
     intent is not evidence.
+
+    An explicit ``body_formats`` declaration matching an observed body format
+    is structural identity, even when every word of the draft's id/trigger is
+    generic (``web``/``config``/``file``). Without this exception the two
+    web.config drafts could never see a served web.config: their only tokens
+    after the generic filter were ``iis``/``served``, which the body token does
+    not contain (measured 2026-11-08: the served-config test returned set()).
     """
     if str(getattr(pb, "tier", "")) != "draft":
+        return False
+    if formats is None:
+        evidence = _finding_evidence(finding)
+        formats = {tok[len("body:"):] for tok in evidence
+                   if tok.startswith("body:")}
+    declared = {str(name) for name in (getattr(pb, "body_formats", None) or ())}
+    if declared & set(formats):
         return False
     identity = _draft_identity(pb)
     if not identity:
         return True
-    # Structural fields only. The finding's human-readable value is prose
-    # written by a check ("Access log is downloadable"); matching a draft's
-    # trigger against it is what produced a Joomla CVE on an access-log row.
-    # Where the evidence sits — path, kind, host — is what a draft may claim.
-    hay = " ".join([
-        str(finding.get("endpoint_path") or ""),
-        str(finding.get("kind") or ""),
-        str(finding.get("hostname") or ""),
-    ]).lower()
+    hay = _draft_identity_hay(finding) if hay is None else hay
     return not any(tok in hay for tok in identity)
 
 
@@ -3698,6 +3742,11 @@ def match_all(
         evidence_list[i] = None
         ev_fields = fields_list[i]
         fields_list[i] = {}
+        # Computed once per finding, not once per draft: the identity gate is
+        # called for every draft and must not re-parse raw_json each time.
+        draft_hay = _draft_identity_hay(f, evidence)
+        draft_formats = {tok[len("body:"):] for tok in evidence
+                         if tok.startswith("body:")}
         boost, boost_note = boosts.get(host, (1.0, ""))
         for pb, ind_kws, ctx_kws in pbkws:
             # Safety suppression (applies_to / exclude) is NEVER bypassed by
@@ -3712,7 +3761,7 @@ def match_all(
             # An untested draft may not be suggested on generic prose. This is
             # the noise gate measured on Juice Shop: without it, 40 of 48
             # suggestions were product CVEs matched on words like "access".
-            if _draft_without_identity(pb, f):
+            if _draft_without_identity(pb, f, draft_hay, draft_formats):
                 continue
             force = (pb.id, kind) in forced and _force_allowed(pb, f)
             override = signal_override(pb.id, f)

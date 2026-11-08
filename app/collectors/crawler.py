@@ -29,7 +29,19 @@ JS_ROUTE_RE = re.compile(
     r"""(?:popUp|window\.open|location\.(?:href|assign|replace)|fetch|open)"""
     r"""\s*[=(]\s*['"]([^'"\s>]{1,200})['"]""", re.I)
 MAX_PAGES = 40
+MAX_OPERATOR_SEEDS = 200
 MAX_HOSTS = 30
+
+
+def _page_budget(seed_count: int) -> int:
+    """Page cap that never silently drops explicitly named operator seeds.
+
+    The old fixed 40-page cap truncated a 59-seed project before the Python
+    pass reached its last seeds (measured on bWAPP: 19 routes missing). The
+    budget keeps the bounded link-following behaviour, but grows with the
+    operator's seed list and has its own hard ceiling.
+    """
+    return min(MAX_PAGES + max(0, int(seed_count)), MAX_OPERATOR_SEEDS)
 _cleartext_warned: set[tuple[str, str]] = set()
 
 def _pair(url, project):
@@ -228,11 +240,14 @@ def _python(host, project, auth=True):
     """
     from app.fuzzer.runner import RateLimiter
     limiter = RateLimiter(5)
-    queue = [(url, 0) for url in scope.seed_urls(host, project.project_dir)]
+    seeds = scope.seed_urls(host, project.project_dir)
+    seed_set = set(seeds)
+    page_budget = _page_budget(len(seeds))
+    queue = [(url, 0) for url in seeds]
     seen, found = set(), set()
     for url, depth in queue:
-        if len(seen) >= MAX_PAGES:
-            break
+        if len(seen) >= page_budget and url not in seed_set:
+            continue
         if url in seen or _pair(url, project) is None:
             continue
         # Never end the operator's session mid-crawl: the authenticated pass
@@ -242,13 +257,15 @@ def _python(host, project, auth=True):
             continue
         seen.add(url)
         # An operator seed is a route the engagement explicitly names. Record
-        # it before the fetch: a 3xx route (Juice Shop /redirect?to=) answers
-        # its own redirect and was never registered unless a link happened to
-        # point at it, so the open-redirect surface stayed invisible
-        # (measured 2026-11-03: 9 seeds, /redirect absent from the inventory).
+        # it once the fetch SUCCEEDS: a 3xx route (Juice Shop /redirect?to=)
+        # answers its own redirect and was never registered unless a link
+        # happened to point at it, so the open-redirect surface stayed
+        # invisible (measured 2026-11-03: 9 seeds, /redirect absent from the
+        # inventory). Recording before the fetch was wrong in the other
+        # direction: a dead host then produced six "discovered" roots and the
+        # crawl looked healthy when every request had failed (measured
+        # 2026-11-08: transport-failure test returned six seeds, not []).
         seed_pair = _pair(url, project)
-        if seed_pair is not None:
-            found.add(seed_pair)
         limiter.wait()
         try:
             body = _fetch_text(url, auth=auth)
@@ -267,6 +284,8 @@ def _python(host, project, auth=True):
             if url.startswith('https://'):
                 queue.append(('http://' + url[8:], depth))
             continue
+        if seed_pair is not None:
+            found.add(seed_pair)
         # An href is HTML-escaped: `?id=0&amp;NewsAd=x`. Without one decode the
         # query parser sees a parameter named `amp;NewsAd` next to the real
         # `NewsAd`, and the bridge queues a second, duplicate suggestion for it
@@ -286,7 +305,7 @@ def _python(host, project, auth=True):
             if pair is None:
                 continue
             found.add(pair)
-            if depth < 2 and len(queue) < MAX_PAGES * 4:
+            if depth < 2 and len(queue) < page_budget * 4:
                 queue.append((urllib.parse.urldefrag(absolute)[0], depth + 1))
     return sorted(found)
 

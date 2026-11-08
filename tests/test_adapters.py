@@ -168,20 +168,42 @@ class BudgetAdmissionTests(ProjectCase):
                     base + ['--dump-all']):
             self.assertTrue(_shell.budget_blocked(cmd), cmd)
 
+    def test_dalfox_needs_both_gateway_and_acceptance(self):
+        adapters.reset()
+        self.addCleanup(adapters.reset)
+        gateway = ['--proxy', 'http://127.0.0.1:9000']
+        cmd = ['dalfox', 'scan', 'http://example.test/', '-p', 'q']
+        self.assertTrue(_shell.budget_blocked(cmd))
+        self.assertTrue(_shell.budget_blocked(cmd + gateway))
+        adapters.record_live_acceptance(
+            ['dalfox'], 'kali 2026-11-08: bounded dalfox test through the gateway')
+        self.assertFalse(_shell.budget_blocked(cmd + gateway))
+        self.assertTrue(_shell.budget_blocked(cmd))
+        with patch.object(_shell, '_run_ctx',
+                          return_value={'gateway_proxy': 'http://127.0.0.1:9000'}):
+            self.assertFalse(_shell.budget_blocked(cmd + gateway))
+            self.assertTrue(_shell.budget_blocked(
+                ['dalfox', 'scan', 'http://example.test/', '-p', 'q',
+                 '--proxy', 'http://127.0.0.1:9001']))
+        with patch.object(_shell, '_run_ctx', return_value={}):
+            self.assertTrue(_shell.budget_blocked(cmd + gateway))
+
     def test_other_bounded_profiles(self):
         adapters.record_live_acceptance(
             ['dalfox', 'commix', 'smuggler.py'], 'all three live-verified 2026-10-17')
+        gateway = ['--proxy', 'http://127.0.0.1:9000']
         self.assertFalse(_shell.budget_blocked(['dalfox', 'scan', 'http://example.test/',
-                                                '-p', 'q']))
+                                                '-p', 'q', *gateway]))
         self.assertFalse(_shell.budget_blocked(['dalfox', 'url', 'http://example.test/',
-                                                '-p', 'q']))
+                                                '-p', 'q', *gateway]))
         self.assertFalse(_shell.budget_blocked(
             ['commix', '--url=http://example.test/', '-p', 'ip', '--batch',
              '--level=1', '--technique=rt']))
         self.assertFalse(_shell.budget_blocked(
             ['/opt/tools/smuggler/smuggler.py', '-u', 'http://example.test/']))
         # subcommand missing / dangerous flags keep them blocked even accepted
-        self.assertTrue(_shell.budget_blocked(['dalfox', 'http://example.test/', '-p', 'q']))
+        self.assertTrue(_shell.budget_blocked(
+            ['dalfox', 'http://example.test/', '-p', 'q', *gateway]))
         self.assertTrue(_shell.budget_blocked(
             ['commix', '--url=http://example.test/', '-p', 'ip', '--batch',
              '--level=1', '--technique=rt', '--os-shell']))

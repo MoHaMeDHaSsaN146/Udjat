@@ -34,9 +34,10 @@ def _pb(**over):
     return Playbook.model_validate(base)
 
 
-def _finding(value="widget panel on host", kind="endpoint", raw="{}"):
+def _finding(value="widget panel on host", kind="endpoint", raw="{}",
+             path=None):
     return {"id": 1, "hostname": "example.test", "kind": kind,
-            "value": value + " x-widget-header: on", "endpoint_path": None,
+            "value": value + " x-widget-header: on", "endpoint_path": path,
             "category": "INFO", "raw_json": raw}
 
 
@@ -439,7 +440,11 @@ class Test162FeedbackLoop(ProjectCase):
                    trigger={"indicator": "widget panel sprocket",
                             "context": "x-widget-header present"},
                    tier="draft")
-        findings = [dict(_finding("widget panel sprocket here"), id=1)]
+        # The draft identity gate reads structural evidence, not prose: the
+        # route is what makes the draft's widget/sprocket identity observable.
+        # The value alone is check prose and was correctly excluded.
+        findings = [dict(_finding("widget panel sprocket here",
+                                  path="/widget-panel-sprocket"), id=1)]
         stats = {("rank-a", "overall"): {"suggested": 0, "executed": 2,
                                          "confirmed": 2, "rejected": 0}}
         got = pe.match_all([pb_a, pb_b], findings, {"example.test": []}, stats)

@@ -1238,6 +1238,13 @@ def _looks_authenticated(code: int, headers: dict, body: str) -> bool:
 
 SQLMAP_TIMEOUT = 300
 DALFOX_TIMEOUT = 180
+# Per-parameter payload cap for dalfox. `--deep-scan` tests every payload even
+# after a finding, and the built-in default cap is 3000 per set — measured
+# 2026-11-08 in live acceptance: a reflecting loopback fixture consumed the
+# gateway's 400 exchanges and hit the 180s cap before any verdict was emitted.
+# An explicit cap keeps the command bounded by the shared budget while still
+# covering the 36 custom payloads plus the context-aware base set.
+DALFOX_MAX_PAYLOADS = 80
 COMMIX_TIMEOUT = 300
 SMUGGLER_TIMEOUT = 180
 SSTI_PROBES = ["{{7*7}}", "${7*7}", "#{7*7}", "*{7*7}"]
@@ -1258,7 +1265,8 @@ def _run_detection_tool(finding: dict, project: Project, url: str, cmd: list[str
                         timeout: int, tool_name: str, install_hint: str,
                         decide, cmd_alt: list[str] | None = None,
                         alt_note: str = "",
-                        secrets: list[str] | None = None) -> CheckResult:
+                        secrets: list[str] | None = None,
+                        tty: bool = False) -> CheckResult:
     """Shared shell-out spine for the loud INPVAL checks.
 
     A-7: every run's FULL stdout+stderr is persisted (redacted before the
@@ -1288,7 +1296,10 @@ def _run_detection_tool(finding: dict, project: Project, url: str, cmd: list[str
         return replace(result, artifact_path=artifact,
                        evidence=_cap_with_note(result.evidence, note))
 
-    res = _shell.run(cmd, timeout=timeout)
+    run_kwargs = {"timeout": timeout}
+    if tty:
+        run_kwargs["tty"] = True
+    res = _shell.run(cmd, **run_kwargs)
     if res.missing_binary:
         return CheckResult("error", f"{tool_name} not installed: {install_hint}",
                            "", target_host, _now())
@@ -1306,7 +1317,7 @@ def _run_detection_tool(finding: dict, project: Project, url: str, cmd: list[str
                                  target_host, _now()), artifact)
     if _tool_flag_drift(res.returncode, out):
         if cmd_alt is not None:
-            res2 = _shell.run(cmd_alt, timeout=timeout)
+            res2 = _shell.run(cmd_alt, **run_kwargs)
             if res2.missing_binary:
                 return CheckResult("error", f"{tool_name} not installed: {install_hint}",
                                    "", target_host, _now())
@@ -1986,7 +1997,8 @@ def check_sqlmap_injection(finding: dict, inputs: dict, project: Project) -> Che
                 f"--risk={risk} --technique=BEU)")
         secrets = _input_secrets(inputs)
         first = _run_detection_tool(finding, project, url, cmd, SQLMAP_TIMEOUT,
-                                    "sqlmap", hint, _decide("BEU"), secrets=secrets)
+                                    "sqlmap", hint, _decide("BEU"),
+                                    secrets=secrets, tty=True)
         if _external_tool_unavailable(first):
             # A-19: sqlmap missing/budget-blocked — the bounded in-house probe
             # (4 requests, boolean/error only) is the working detection path.
@@ -2003,7 +2015,7 @@ def check_sqlmap_injection(finding: dict, inputs: dict, project: Project) -> Che
         cmd_full = [c for c in cmd if c != "--technique=BEU"]
         second = _run_detection_tool(finding, project, url, cmd_full, SQLMAP_TIMEOUT,
                                      "sqlmap", hint, _decide("full default suite"),
-                                     secrets=secrets)
+                                     secrets=secrets, tty=True)
         if second.verdict == "confirmed":
             first_pass = f"first pass: {first.summary}"
             if first.artifact_path:
@@ -2014,6 +2026,18 @@ def check_sqlmap_injection(finding: dict, inputs: dict, project: Project) -> Che
         if second.verdict == "not_found":
             return replace(second, evidence=(
                 (second.evidence or "") + " [both passes negative: BEU, then full default suite]"))
+        if second.verdict == "inconclusive":
+            # A tool that starts and exits without a verdict is not evidence.
+            # The bounded in-house probe is the same fallback used when sqlmap
+            # is unavailable; it keeps the automatic path from parking a real
+            # suggestion as inconclusive forever.
+            fallback = _sqli_in_house_probe(
+                finding, project, url, param,
+                _in_house_cookie_header(inputs, cookie_args, jar),
+                cookie_note or "cookies=none", second.summary, data=data,
+                content_type=content_type, headers=headers)
+            if fallback.verdict != "inconclusive":
+                return fallback
         return second
     finally:
         Path(request_file).unlink(missing_ok=True)
@@ -2057,25 +2081,29 @@ def check_dalfox_xss(finding: dict, inputs: dict, project: Project) -> CheckResu
         alt_cookie_args = ["--cookie", *cookie_args[1:]]
     # The curated payload list was previously dead weight: dalfox ran with its
     # built-ins only, and wordlists/xss/xss.txt was never passed to any check.
-    # Dalfox's custom-payload file is additive to its context-aware engine;
-    # --deep-scan lifts the per-parameter payload cap. The v2 fallback command
-    # deliberately omits both (older builds lack them) so a CLI-drift retry
-    # still runs instead of failing on an unknown flag.
+    # Dalfox's custom-payload file is additive to its context-aware engine.
+    # The per-parameter cap replaces `--deep-scan`: deep mode tests every
+    # payload even AFTER a finding, which defeats the gateway's exchange cap
+    # and made live acceptance time out (measured 2026-11-08). The v2 fallback
+    # command deliberately omits both (older builds lack them) so a CLI-drift
+    # retry still runs instead of failing on an unknown flag.
     from app.config import WORDLISTS_DIR
     xss_list = WORDLISTS_DIR / "xss" / "xss.txt"
     custom_args: list[str] = []
     if xss_list.is_file() and xss_list.stat().st_size:
         custom_args = ["--custom-payload", str(xss_list)]
-    cmd = ["dalfox", "scan", url, "-p", param, *cookie_args,
-           *custom_args, "--deep-scan"]
+    bounded_args = [*custom_args, "--max-payloads-per-param",
+                    str(DALFOX_MAX_PAYLOADS)]
+    cmd = ["dalfox", "scan", url, "-p", param, *cookie_args, *bounded_args]
     cmd_alt = ["dalfox", "url", url, "-p", param, *alt_cookie_args]
 
     def decide(out: str, host: str, timeout: int) -> CheckResult:
         # dalfox marks verified findings with [V]; [G]/[P] are weaker
         # signals. v3 (live 3.2.2, 2026-10-16) ends clean negatives with
         # "XSS found 0 XSS" (v2 said "not vulnerable" / "no XSS").
-        payload_note = ("custom=wordlists/xss/xss.txt; deep-scan"
-                        if custom_args else "built-in payloads only")
+        payload_note = (f"custom=wordlists/xss/xss.txt; max-payloads={DALFOX_MAX_PAYLOADS}"
+                        if custom_args else
+                        f"built-in payloads only; max-payloads={DALFOX_MAX_PAYLOADS}")
         evidence = (f"dalfox on {param} ({timeout}s cap); {payload_note}; "
                     f"{cookie_note}")
         if "[V]" in out:
@@ -2805,6 +2833,8 @@ def check_open_redirect(finding: dict, inputs: dict,
         return CheckResult("error",
                            "the endpoint URL and the redirect-shaped parameter "
                            "are required", "", finding["hostname"], _now())
+    cookie = str(inputs.get("cookie") or "").strip()
+    headers = {"Cookie": cookie} if cookie else None
     try:
         host = _checked_host(url, project, finding["hostname"])
     except PermissionError as exc:
@@ -2835,7 +2865,7 @@ def check_open_redirect(finding: dict, inputs: dict,
         target = _with_param(url, param, value)
         try:
             code, hdrs, _ = _http("GET", target, follow_redirects=False,
-                                  capture=exchanges)
+                                  headers=headers, capture=exchanges)
         except (OSError, ValueError, TimeoutError) as exc:
             failed += 1
             outcomes.append(f"{label}: request failed ({exc})")
@@ -3874,6 +3904,10 @@ INPUT_SPECS: dict[str, list[InputField]] = {
                    "e.g. next, url, return, continue, redirect. Only this "
                    "parameter is swapped for reserved example.org canary "
                    "spellings (<=3 requests); redirects are never followed."),
+        InputField("cookie", "Session cookie (optional — authenticated targets)",
+                   "text", False, "",
+                   "Sent only to this exact target; auto_checks fills it from the "
+                   "host-bound stored session. Values are never logged."),
     ],
     "cors-live-probe": [
         InputField("url", "URL to probe (an endpoint that answered with "

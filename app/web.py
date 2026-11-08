@@ -764,10 +764,11 @@ def reconcile_interrupted_scans(stale_after: float = RECONCILE_STALE_SECONDS) ->
 
     Two processes share PROJECTS_DIR, so "a `running` row" alone proves
     nothing — a scan live in another process looks identical to a dead one.
-    A row is closed only when BOTH hold: its owner pid is gone (or unknown, as
-    in pre-ownership rows) AND its heartbeat is older than `stale_after`. A
-    live owner is never touched, and a dead owner that ticked a second ago is
-    left for the next pass.
+    A fresh heartbeat is never touched, and a row that ticked a second ago is
+    left for the next pass. A stale heartbeat is closed even when the owner
+    pid is alive: the scan thread ticks its own heartbeat, so a live process
+    with a dead thread is not a live scan (measured 2026-11-01). Only a
+    pre-ownership row with no heartbeat at all still trusts the pid.
 
     Rows left `running` still block restarts (`restart.active_jobs` reads rows,
     not threads) — measured 2026-10-26: six stale `drafts-diag*` rows refused

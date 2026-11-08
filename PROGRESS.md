@@ -2,6 +2,79 @@
 
 > اقرأ `AGENTS.md` أولًا (الخطة الثابتة)، ثم هذا الملف (الحالة الحالية)، قبل أي شغل في أي session.
 
+## Dalfox metered transport + live acceptance; all failures fixed — full suite green (2026-11-08)
+
+**Problem:** `BOUNDED_PROFILES['dalfox']` had no `loopback_flag`, so
+`_start_metering` never attached `--proxy`; with a live-acceptance note dalfox
+was admitted outside the shared gateway. `docs/REQUEST_BUDGET.md` already
+claimed dalfox `--proxy` support, so the code was the wrong side. The installed
+build is **dalfox 3.2.2**; its top-level help does not list subcommand flags,
+but `dalfox scan --help` lists `--proxy <PROXY>` (lines 225–226).
+
+**Fix:**
+- `app/collectors/_shell.py`: dalfox now declares `loopback_flag='--proxy'` and
+  bounded gateway limits (400 exchanges / 240s). It deliberately keeps
+  `transport_only` absent: the live-acceptance note is still required for this
+  verdict tool. For verdict tools that declare a transport, an in-run command
+  must also point at the exact gateway the run declared; another loopback
+  listener is refused. commix/smuggler have no transport and are unaffected.
+- `tests/test_adapters.py`: `test_dalfox_needs_both_gateway_and_acceptance`
+  proves no-proxy and note-only are blocked, exact proxy + note is admitted,
+  and inside a run the exact gateway is required. `test_other_bounded_profiles`
+  now builds the admitted dalfox shapes with `--proxy`.
+- `docs/REQUEST_BUDGET.md` and `docs/GATEWAY-ADMISSION.md` updated to match.
+
+**Kali checks actually run:**
+- Focused: `Ran 16 tests in 3.057s — OK`, `focus_exit=0` (Adapter budget tests,
+  dalfox check/cookie/flag-drift, subprocess hygiene).
+- `dalfox --version` → 3.2.2; `dalfox scan --help` contains
+  `--proxy <PROXY>`. No target was contacted for this compatibility check.
+- Intermediate full suite (before the matcher/collector fixes): `Ran 2841 tests
+  in 1107.793s`, `FAILED (failures=69, skipped=1)`. The clusters were 47
+  `test_round3_batch.ExplicitBodyFormats`, 5
+  `test_tech_product_scope.TechProductScope`, and smaller playbook/absence/
+  document groups. The common cause was the draft identity gate introduced by
+  `7b00a50`, which could not see body formats, captured headers, or absence
+  tokens.
+- Live acceptance, fixture (`tool_logs/dalfox-20261108T093424-9ad89ddc.log`):
+  dalfox 3.2.2 through `MeteredGateway`, confirmed `[V]`, **167 exchanges**
+  (166 × HTTP 200), **33.207s**.
+- Live acceptance, real target (`tool_logs/dalfox-20261108T093555-d63db7ec.log`):
+  Juice Shop `http://192.168.8.58:3000`, **not_found**, **179 exchanges**
+  (176 × 200, 3 × 500), **37.193s**. The acceptance note records both runs, so
+  the target result is no longer a fixture-only claim.
+- Final full suite: `Ran 2842 tests in 649.475s`, **OK (skipped=1)**. The one
+  skip is a declared external tool, not a silent pass.
+- `python scripts/update_docs.py --check`: **Documentation is current**.
+  `git diff --check`: clean.
+
+**Final-round fixes:**
+- `app/collectors/crawler.py`: an operator seed is recorded only after its
+  fetch succeeds. Recording before the fetch made a dead host look like six
+  discovered roots and broke the shared external-engine fixtures.
+- `app/playbook_engine.py`: the draft identity gate now sees captured body
+  formats and response headers; a declared `body_formats` matching an observed
+  format is structural identity even when the draft's words are generic.
+- `app/web.py`: reconcile comments now match the measured contract — a live pid
+  with a stale heartbeat is a dead scan thread and is closed; a fresh heartbeat
+  is never touched.
+- `tests/lab_app/training_measure.py` and `tests/test_port_target_scope.py`:
+  register endpoints with their URL so they are `resolved`; a path-only row is
+  `legacy-unresolved` and the collector deliberately skips it.
+- `tests/test_llm_verdict.py`: the restore case now uses an htpasswd sample a
+  shipped draft actually claims, instead of `/etc/passwd` (no playbook declares
+  `passwd-file`). `tests/test_robots_evidence.py`: a served web.config is
+  `text/plain`, the real IIS shape; HTML is the copy guard's rejection.
+- `tests/test_post_probe.py`: snapshot/restore the environment in `setUp` so
+  `UDJAT_POST_ALLOW` cannot leak into the next module. `tests/test_phase16.py`:
+  the ranking draft finding carries its route evidence. `tests/test_restart.py`:
+  pin the no-local-copy path explicitly.
+- `app/checks.py`: dalfox uses a bounded `--max-payloads-per-param 80` instead
+  of `--deep-scan`; `tests/test_phase14.py` pins the cap and the absence of
+  deep-scan.
+
+No commit, no push.
+
 ## Suggestion precision + collector coverage — measured on Kali (2026-11-07)
 
 **1. Suggestion noise: 48 → 24 → target**

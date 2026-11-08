@@ -56,6 +56,8 @@ _CHANGE_PW_RE = re.compile(r"new|conf|confirm|repeat|again|reset|retype", re.I)
 _STATE_NAME_RE = re.compile(r"(?i)^(?:_|__|csrf|xsrf|token|authenticity|"
                             r"viewstate|eventvalidation|viewstategenerator)")
 _SUBMIT_TYPES = frozenset({"submit", "button", "image"})
+_SUBMIT_HINT_RE = re.compile(
+    r"(?i)(?:login|log-in|signin|sign-in|submit|continue|next)")
 
 
 class LoginError(ValueError):
@@ -96,6 +98,16 @@ class _FormParser(html.parser.HTMLParser):
                 "type": (attrs.get("type") or "text").lower(),
                 "value": attrs.get("value") or "",
             })
+        elif tag == "button" and self._current is not None:
+            name = attrs.get("name")
+            if name:
+                # A button without an explicit type is a submit control in
+                # HTML. Legacy PHP/ASP login handlers often gate on its name.
+                self._current["fields"].append({
+                    "name": name,
+                    "type": (attrs.get("type") or "submit").lower(),
+                    "value": attrs.get("value") or "",
+                })
         elif tag in ("textarea", "select") and self._current is not None:
             name = attrs.get("name")
             if name:
@@ -214,6 +226,24 @@ def _credential_form(forms, username_field, password_field):
             continue
         return form, user, chosen
     return None, None, None
+
+
+def _primary_submit(fields):
+    """The submit control a legacy login handler expects to be pressed.
+
+    PHP and ASP forms commonly gate their POST handler on the submit button's
+    name (bWAPP 2.2 requires ``form=submit``). Hidden state alone is not
+    enough, so choose one real submit control, preferring a login-shaped one.
+    Image and generic button controls are not pressed: they can carry UI-only
+    or coordinate semantics.
+    """
+    candidates = [f for f in fields
+                  if f.get("type") == "submit" and f.get("name")]
+    if not candidates:
+        return None
+    return next((f for f in candidates
+                 if _SUBMIT_HINT_RE.search(f["name"] + " " + f.get("value", ""))),
+                candidates[0])
 
 
 def _cookie_header(jar: http.cookiejar.CookieJar) -> str:
@@ -382,6 +412,9 @@ def login(project, login_url: str, username: str, password: str, *,
         data.append((name, field["value"]))
     data.append((user_slot["name"], username))
     data.append((pass_slot["name"], password))
+    submit = _primary_submit(form.get("fields") or ())
+    if submit is not None:
+        data.append((submit["name"], submit["value"]))
 
     action = form.get("action") or login_url
     method = form.get("method") or "post"

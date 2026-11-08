@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 from types import SimpleNamespace
 
-from app import auto_checks, budget, db, target_budget
+from app import auto_checks, budget, db, sessions, target_budget
 from app.fuzzer import runner as fuzz_runner
 
 
@@ -77,6 +77,17 @@ class AutoCheckInputTests(unittest.TestCase):
         self.assertEqual(inputs["param"], "q")
         self.assertIn("q=", inputs["url"])
         self.assertEqual(inputs["confirm"], "on")
+
+    def test_stored_session_cookie_is_host_port_bound(self):
+        with tempfile.TemporaryDirectory() as td:
+            project = _project(Path(td))
+            sessions.save_session(project, "operator", "authenticated",
+                                  "example.test:8443", "sid=test-value")
+            cookie = auto_checks._stored_cookie_for(
+                project, "https://example.test:8443/search?q=1")
+            self.assertEqual(cookie, "sid=test-value")
+            self.assertEqual(auto_checks._stored_cookie_for(
+                project, "https://other.test:8443/search?q=1"), "")
 
     def test_unknown_allowlist_id_is_dropped(self):
         with tempfile.TemporaryDirectory() as td:

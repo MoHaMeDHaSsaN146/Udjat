@@ -143,7 +143,12 @@ def _r_param_discovery_miner(ctx) -> dict:
     project, scan_id, handle = ctx["project"], ctx["scan_id"], ctx["handle"]
     fixture = ctx["fixture"]
     hid = db.upsert_host(project.db_path, handle.host, "127.0.0.1", scan_id)
-    db.add_endpoint(project.db_path, hid, fixture["input"]["endpoint"], scan_id)
+    # The endpoint must carry its URL: a path-only row is stored as
+    # `legacy-unresolved` and the collector deliberately skips those as
+    # inventory notes, so the miner never saw /reflect (measured 2026-11-08:
+    # params=[] with five probes against the host root).
+    db.add_endpoint(project.db_path, hid, fixture["input"]["endpoint"], scan_id,
+                    url=f"http://{handle.host}{fixture['input']['endpoint']}")
     with patch.object(param_discovery, "_arjun", return_value=None), \
             patch.object(param_discovery, "_param_names",
                          return_value=list(fixture["input"]["param_names"])):

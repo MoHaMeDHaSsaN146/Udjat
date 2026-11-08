@@ -184,6 +184,18 @@ class Probe:
                         "body": body, "url": url}
             finally:
                 exc.close()
+        except PermissionError as exc:
+            # scope.urlopen() uses PermissionError for an authorization
+            # refusal. That is a policy block, not a transport failure; treat
+            # it like the mutation gate so a safe scan reports blocked checks
+            # instead of a scary error count (seen on bWAPP backup paths).
+            if "scope" in str(exc).lower():
+                self.skipped.append({"method": method, "url": url,
+                                     "why": f"scope refused: {exc}"[:300]})
+            else:
+                self.errors.append(
+                    f"{method} {url}: {type(exc).__name__}: {exc}"[:300])
+            return None
         except (urllib.error.URLError, OSError, ValueError) as exc:
             self.errors.append(
                 f"{method} {url}: {type(exc).__name__}: {exc}"[:300])

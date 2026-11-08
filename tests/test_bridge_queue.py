@@ -44,6 +44,30 @@ class MultiClassTests(unittest.TestCase):
     def test_a_hidden_or_unknown_slot_is_not_queued(self):
         self.assertEqual(scan._input_playbooks("csrf", "hidden"), [])
 
+    def test_a_declared_sqli_route_promotes_an_unlisted_parameter(self):
+        # title is not in the SQLi name allowlist, but /sqli_1.php declares its
+        # class.  The normal evidence check still decides whether it is real.
+        self.assertEqual(
+            scan._input_playbooks("title", "query", "/sqli_1.php"),
+            ["sqlmap-injection-probe", "dalfox-xss-probe"])
+
+    def test_redirect_names_are_matched_by_shape_not_only_exact_name(self):
+        self.assertIn("open-redirect-probe",
+                      scan._input_playbooks("ReturnUrl", "query"))
+        self.assertIn("open-redirect-probe",
+                      scan._input_playbooks("redirectTo", "text"))
+        self.assertIn("open-redirect-probe",
+                      scan._input_playbooks("url", "select"))
+
+    def test_a_redirect_named_select_is_a_candidate(self):
+        row = {"path": "/unvalidated_redir_fwd_1.php", "params": [],
+               "forms": [{"action": "/unvalidated_redir_fwd_1.php",
+                          "action_path": "/unvalidated_redir_fwd_1.php",
+                          "method": "get",
+                          "fields": [{"name": "url", "type": "select"}]}]}
+        names = [c["name"] for c in scan._input_candidates(row)]
+        self.assertIn("url", names)
+
 
 class ProbeKeyTests(unittest.TestCase):
     SEARCH_FORM = {"name": "query", "type": "query", "action": "",

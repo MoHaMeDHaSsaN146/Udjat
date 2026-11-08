@@ -55,6 +55,18 @@ class ActiveWebControlTests(unittest.TestCase):
             active_web_config.set_enabled(self.project, "not-a-check", True)
         self.assertEqual(active_web_config.disabled(self.project), ["exposed", "login"])
 
+    def test_scope_refusal_is_a_block_not_an_error(self):
+        def opener(req, timeout=0):
+            raise PermissionError(
+                f"target {req.full_url!r} is NOT in scope; active request refused")
+
+        probe = active_web.Probe(opener=opener)
+        self.assertIsNone(probe.request(
+            "GET", "http://127.0.0.1:3000/ftp/package.json.bak%2500.md"))
+        self.assertEqual(probe.errors, [])
+        self.assertEqual(len(probe.skipped), 1)
+        self.assertIn("scope", probe.skipped[0]["why"])
+
     def test_history_round_trip(self):
         db.add_active_web_run(self.db_path, check_id="cors", status="clean",
                               safe_default=True, requests=3,

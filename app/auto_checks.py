@@ -31,6 +31,10 @@ DEFAULT_APPROVER = "auto-scan"
 #: hundreds of static assets; posting an upload probe to every ``main.js`` is
 #: noise, not coverage. The operator can still approve the rest by hand.
 MAX_RUNS_PER_PLAYBOOK = 1
+#: Lab mode is explicit (project meta auto_checks_all=1) and bounded.  It is
+#: deliberately opt-in: a normal project must not spend a tool run on every
+#: suggestion, while a lab operator can ask for full suggestion verification.
+MAX_AUTO_RUNS = 200
 _STATIC_ASSET_RE = re.compile(
     r"\.(?:js|mjs|css|png|jpe?g|gif|svg|ico|woff2?|ttf|otf|map)(?:$|\?)",
     re.IGNORECASE)
@@ -117,6 +121,36 @@ def _static_asset(url: str) -> bool:
     return bool(_STATIC_ASSET_RE.search(path))
 
 
+def _all_mode(project) -> bool:
+    """True only when the project explicitly opts into full lab execution."""
+    try:
+        return str(db.get_meta(project.db_path, "auto_checks_all") or "").strip().lower() in {
+            "1", "true", "yes", "all"}
+    except (OSError, ValueError, sqlite3.Error):
+        return False
+
+
+def _stored_cookie_for(project, url: str) -> str:
+    """The first stored session cookie valid for this exact URL host:port."""
+    from app import sessions
+    try:
+        parts = urlsplit(str(url or ""))
+        host = parts.netloc or parts.hostname or ""
+        if not host:
+            return ""
+        for meta in sessions.list_sessions(project):
+            name = str(meta.get("name") or "")
+            if not name:
+                continue
+            cookie = sessions.jar_for(project, name, host, parts.scheme)
+            if cookie:
+                log.info("auto_checks: using stored session %r for %s", name, host)
+                return cookie
+    except (OSError, ValueError, sessions.SessionError):
+        return ""
+    return ""
+
+
 def _priority(playbook_id: str, row: dict) -> int:
     """Rank candidate matches so the single automatic run is the useful one."""
     url = str(row.get("finding_value") or "")
@@ -171,11 +205,27 @@ def inputs_for(playbook_id: str, match: dict, project=None):
                      original, inputs["url"])
     if not str(inputs.get("url") or "").strip():
         return None, "finding has no prefilled URL"
+    # Authenticated suggestions need the same session the crawl used.  Only
+    # checks that declare a cookie field receive it, and only for a session
+    # bound to this URL's exact host:port (never a cross-host jar).
+    if project is not None and not str(inputs.get("cookie") or "").strip():
+        if any(getattr(f, "name", "") == "cookie"
+               for f in checks.needs_input(playbook_id)):
+            cookie = _stored_cookie_for(project, inputs["url"])
+            if cookie:
+                inputs["cookie"] = cookie
     return inputs, ""
 
 
-def run(project, scan_id: int, approved_by: str = DEFAULT_APPROVER) -> list[dict]:
-    """Execute allowlisted suggested matches for one scan; never raises."""
+def run(project, scan_id: int, approved_by: str = DEFAULT_APPROVER,
+        all_matches: bool = False, max_runs: int = MAX_AUTO_RUNS) -> list[dict]:
+    """Execute allowlisted suggested matches for one scan; never raises.
+
+    Default behaviour remains one best match per playbook.  Passing
+    ``all_matches=True`` (or setting project meta ``auto_checks_all=1``)
+    runs every matching suggestion, ranked and bounded by ``max_runs``;
+    this is the explicit lab mode requested for bWAPP.
+    """
     ids = configured(project)
     if not ids:
         return []
@@ -185,15 +235,25 @@ def run(project, scan_id: int, approved_by: str = DEFAULT_APPROVER) -> list[dict
     except (OSError, ValueError, sqlite3.Error) as exc:
         log.warning("auto_checks: match read failed for scan %s: %s", scan_id, exc)
         return []
-    candidates: dict[str, tuple[int, dict]] = {}
-    for row in rows:
+    eligible = [row for row in rows
+                if str(row.get("playbook_id") or "") in ids
+                and int(row.get("scan_id") or -1) == int(scan_id)]
+    if all_matches or _all_mode(project):
+        selected = sorted(
+            ((_priority(str(row.get("playbook_id") or ""), row), row)
+             for row in eligible),
+            key=lambda item: (-item[0], int(item[1].get("match_id") or 0)))
+        selected = selected[:max(1, int(max_runs))]
+    else:
+        candidates: dict[str, tuple[int, dict]] = {}
+        for row in eligible:
+            playbook_id = str(row.get("playbook_id") or "")
+            score = _priority(playbook_id, row)
+            if playbook_id not in candidates or score > candidates[playbook_id][0]:
+                candidates[playbook_id] = (score, row)
+        selected = list(candidates.values())
+    for _score, row in selected:
         playbook_id = str(row.get("playbook_id") or "")
-        if playbook_id not in ids or int(row.get("scan_id") or -1) != int(scan_id):
-            continue
-        score = _priority(playbook_id, row)
-        if playbook_id not in candidates or score > candidates[playbook_id][0]:
-            candidates[playbook_id] = (score, row)
-    for playbook_id, (_score, row) in candidates.items():
         if not checks.is_automated(playbook_id):
             log.info("auto_checks: %s has no automated check; skipped", playbook_id)
             continue

@@ -7,6 +7,7 @@ import logging
 import os
 import sys
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from app import db
 from app.scan import COLLECTORS, DEFAULT_ORDER, ensure_project, run_scan
@@ -183,7 +184,12 @@ def _authenticate(project, args) -> str | None:
         return None
     name = args.login_session or "login"
     try:
-        authlogin.save(project, name, "authenticated", project.root_target,
+        # The login may be on a non-default port. Bind the session to the
+        # concrete origin authority, not the bare root_target: crawl_modes
+        # compares netloc (including the port) and otherwise reports every
+        # authenticated route as "session-not-bound-to-host".
+        session_host = urlsplit(login_url).netloc or project.root_target
+        authlogin.save(project, name, "authenticated", session_host,
                        result, https_only=login_url.startswith("https://"))
     except (authlogin.LoginError, ValueError) as exc:
         print(f"[!] login  : succeeded but the session was not saved — {exc}",

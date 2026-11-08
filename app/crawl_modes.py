@@ -77,7 +77,10 @@ def is_destructive(url: str) -> bool:
     return bool(DESTRUCTIVE_PATH_RE.search(urllib.parse.urlsplit(url).path or "/"))
 
 
-MAX_PATHS_PER_HOST = 40
+MAX_PATHS_PER_HOST = 120
+# 40 silently compared only the first 40 discovered routes; bWAPP's crawl
+# produced 63. Keep a bound, but align it with the crawler's seed budget so a
+# route discovered by the crawler is not invisible to the auth-vs-anon view.
 MAX_BODY = 200_000
 TIMEOUT = 10
 USER_AGENT = "Udjat crawl-modes"
@@ -726,6 +729,14 @@ def classify(anon: dict | None, auth: dict | None) -> str:
     if auth.get("error"):
         return "auth-blocked"
     auth_status = auth.get("status")
+    # Two modes returning the exact same response are the same observation,
+    # even when that response is a 404. The old fallthrough called a 404/404
+    # pair "anon-only" even though the anonymous mode did NOT see the page;
+    # measured on bWAPP's /js/GET (both 404, same title and final URL).
+    if (anon_status == auth_status
+            and anon.get("final_url") == auth.get("final_url")
+            and (anon.get("title") or "") == (auth.get("title") or "")):
+        return "same"
     denied = anon_status in (401, 403)
     bounced = (isinstance(anon_status, int) and 300 <= anon_status < 400
                and _login_like(anon.get("location") or ""))

@@ -249,22 +249,24 @@ class WebConfigEvidenceTests(unittest.TestCase):
     def setUpClass(cls):
         cls.pbs = {pb.id: pb for pb in pe.load_playbooks()}
 
-    def finding(self, fid, status, formats=(), path="/web.config"):
+    def finding(self, fid, status, formats=(), path="/web.config",
+                content_type="text/html"):
         return {
             "id": fid, "hostname": "t.test", "kind": "endpoint",
             "value": "t.test" + path, "endpoint_path": path,
             "raw_json": json.dumps({"response": {"anon": {
-                "status": status, "content_type": "text/html",
+                "status": status, "content_type": content_type,
                 "final_url": "http://t.test" + path,
                 "headers": {}, "cookies": [], "forms": [],
                 "formats": list(formats),
             }}}),
         }
 
-    def suggested(self, status, formats=()):
+    def suggested(self, status, formats=(), content_type="text/html"):
         return {s.playbook_id for s in
                 pe.match_all(list(self.pbs.values()),
-                             [self.finding(1, status, formats)])}
+                             [self.finding(1, status, formats,
+                                           content_type=content_type)])}
 
     def test_a_404_is_not_an_exposure(self):
         self.assertNotIn("iis-web-config-file-exposure", self.suggested(404))
@@ -278,7 +280,10 @@ class WebConfigEvidenceTests(unittest.TestCase):
         # the format required, the broader draft is the one that fires on a
         # real exposure. Asserting the capability, not the id, is what matters
         # here: the operator still gets a web.config suggestion.
-        fired = self.suggested(200, ["web-config"])
+        # A served .config is a machine document: IIS sends it as text/plain
+        # (or XML), never as an HTML page. The non-HTML guard rejects the
+        # format on text/html because that is the signature of a copied sample.
+        fired = self.suggested(200, ["web-config"], content_type="text/plain")
         self.assertTrue(fired & {"iis-web-config-file-exposure",
                                  "broad-web-config-served"}, fired)
 

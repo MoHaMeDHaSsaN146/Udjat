@@ -249,7 +249,7 @@ class Test142InpvalChecks(ProjectCase):
         from app.collectors import _shell
         seen = {}
 
-        def fake_run(cmd, timeout=None):
+        def fake_run(cmd, timeout=None, **kwargs):
             seen["cmd"] = cmd
             seen["timeout"] = timeout
             return ShellResult(0, "Parameter 'id' is 'Generic UNION' injectable", "", None)
@@ -315,7 +315,7 @@ class Test142InpvalChecks(ProjectCase):
         from app.collectors import _shell
         cmds = []
 
-        def fake_run(cmd, timeout=None):
+        def fake_run(cmd, timeout=None, **kwargs):
             cmds.append(list(cmd))
             if "--technique=BEU" in cmd:
                 return ShellResult(0, "all tested parameters do not appear to "
@@ -396,12 +396,12 @@ class Test142InpvalChecks(ProjectCase):
                 self.assertEqual(checks.check_dalfox_xss(
                     self._finding(), base, self.project).verdict, "not_found")
 
-    def test_dalfox_uses_xss_wordlist_and_deep_scan(self):
+    def test_dalfox_uses_xss_wordlist_with_a_payload_cap(self):
         from app import checks
         from app.collectors import _shell
         seen = []
 
-        def fake_run(cmd, timeout=None):
+        def fake_run(cmd, timeout=None, **kwargs):
             seen.append(list(cmd))
             return ShellResult(0, "XSS found 0 XSS", "", None)
 
@@ -412,8 +412,14 @@ class Test142InpvalChecks(ProjectCase):
                     result = checks.check_dalfox_xss(self._finding(), base, self.project)
         self.assertEqual(result.verdict, "not_found")
         self.assertTrue(seen, "dalfox was not invoked")
-        self.assertTrue(any("--deep-scan" in cmd for cmd in seen))
         self.assertTrue(any("--custom-payload" in cmd for cmd in seen))
+        # `--deep-scan` tests every payload even after a finding and made the
+        # live run consume the gateway cap without a verdict. The explicit
+        # per-parameter cap is the bounded replacement.
+        self.assertFalse(any("--deep-scan" in cmd for cmd in seen))
+        self.assertTrue(any(
+            cmd[i:i + 2] == ["--max-payloads-per-param", "80"]
+            for cmd in seen for i in range(len(cmd) - 1)))
 
     def test_ssti_confirmed_with_request_cap(self):
         from urllib.parse import unquote
@@ -477,7 +483,7 @@ class Test142InpvalChecks(ProjectCase):
         from app.collectors import _shell
         seen = {}
 
-        def fake(cmd, timeout=None):
+        def fake(cmd, timeout=None, **kwargs):
             seen["cmd"] = list(cmd)
             return ShellResult(0, "The (POST) parameter 'ip' is vulnerable to "
                                    "Results-based Command Injection.", "", None)
@@ -945,7 +951,7 @@ class Test144FuzzerDepth(ProjectCase):
     def _ffuf_ok(self, job_dir, results):
         from app.collectors._shell import ShellResult
 
-        def fake(cmd, timeout=None):
+        def fake(cmd, timeout=None, **kwargs):
             (job_dir / "ffuf_out.json").write_text(
                 __import__("json").dumps({"results": results}), encoding="utf-8")
             return ShellResult(0, "", "", False)
@@ -966,7 +972,7 @@ class Test144FuzzerDepth(ProjectCase):
                    "headers": {"Cookie": "s=1"}, "proxy": "http://127.0.0.1:8080",
                    "calibrate": True, "filter_sizes": [123], "filter_words": [7]}
 
-        def fake(cmd, timeout=None):
+        def fake(cmd, timeout=None, **kwargs):
             seen["cmd"] = list(cmd)
             return self._ffuf_ok(job_dir, results)(cmd, timeout)
 
@@ -997,7 +1003,7 @@ class Test144FuzzerDepth(ProjectCase):
         import json as _json
         calls = []
 
-        def fake(cmd, timeout=None):
+        def fake(cmd, timeout=None, **kwargs):
             calls.append(list(cmd))
             if "-u" not in cmd:
                 return ShellResult(0, "ffuf v9.9", "", False)
@@ -1034,7 +1040,7 @@ class Test144FuzzerDepth(ProjectCase):
         import json as _json
         calls = []
 
-        def fake(cmd, timeout=None):
+        def fake(cmd, timeout=None, **kwargs):
             calls.append(list(cmd))
             if "-u" not in cmd:
                 return ShellResult(0, "ffuf v2.1.0-dev", "", False)
@@ -1380,7 +1386,7 @@ class Test146NucleiPorts(ProjectCase):
         out.write_text("", encoding="utf-8")
         calls = []
 
-        def fake(cmd, timeout=None):
+        def fake(cmd, timeout=None, **kwargs):
             calls.append(list(cmd))
             if len(calls) == 1:
                 return ShellResult(1, "", "unknown flag: -jsonl", False)
@@ -1411,7 +1417,7 @@ class Test146NucleiPorts(ProjectCase):
         import os as _os
         seen = []
 
-        def fake(cmd, timeout=None):
+        def fake(cmd, timeout=None, **kwargs):
             seen.append(list(cmd))
             return ShellResult(0, "", "", False)
 
@@ -1963,7 +1969,7 @@ class TestToolCookieCarriage(ProjectCase):
         from app.collectors._shell import ShellResult
         seen = {}
 
-        def fake(cmd, timeout=None):
+        def fake(cmd, timeout=None, **kwargs):
             seen["cmd"] = list(cmd)
             if "-r" in cmd:
                 path = cmd[cmd.index("-r") + 1]
@@ -2011,7 +2017,7 @@ class TestToolCookieCarriage(ProjectCase):
         from app.collectors._shell import ShellResult
         seen = []
 
-        def fake(cmd, timeout=None):
+        def fake(cmd, timeout=None, **kwargs):
             seen.append(list(cmd))
             if len(seen) == 1:
                 return ShellResult(1, "", "Error: unknown flag: --cookies", None)
@@ -2039,7 +2045,7 @@ class TestToolCookieCarriage(ProjectCase):
         from app.collectors import _shell
         from app.collectors._shell import ShellResult
 
-        def fake(cmd, timeout=None):
+        def fake(cmd, timeout=None, **kwargs):
             return ShellResult(2, "", "error: unexpected argument '--cookie' found",
                                None)
 
@@ -2073,7 +2079,7 @@ class TestToolCookieCarriage(ProjectCase):
         from app.collectors._shell import ShellResult
         seen = {}
 
-        def fake(cmd, timeout=None):
+        def fake(cmd, timeout=None, **kwargs):
             seen["cmd"] = list(cmd)
             return ShellResult(0, "not vulnerable", "", None)
 
@@ -2121,7 +2127,7 @@ class TestOperatorCookieInputs(ProjectCase):
         from app.collectors._shell import ShellResult
         seen = {}
 
-        def fake(cmd, timeout=None):
+        def fake(cmd, timeout=None, **kwargs):
             seen["cmd"] = list(cmd)
             if "-r" in cmd:
                 seen["request"] = Path(

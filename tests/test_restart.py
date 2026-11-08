@@ -75,6 +75,7 @@ class PerformRestartTests(unittest.TestCase):
     def test_stages_config_spawns_worker_then_hard_exits(self):
         with tempfile.TemporaryDirectory() as tmp:
             with patch("app.restart.tempfile.gettempdir", return_value=tmp), \
+                 patch("app.localrun.ensure_local_copy", return_value=None), \
                  patch("app.restart.subprocess.Popen") as spawn, \
                  patch("app.restart.os._exit") as die, \
                  patch("app.restart.time.sleep") as nap:

@@ -140,7 +140,11 @@ class ParamDiscoveryBaseTests(unittest.TestCase):
         sid = db.create_scan(project.db_path)
         host_id = db.upsert_host(project.db_path, "demo.example.test",
                                  "demo.example.test", sid)
-        db.add_endpoint(project.db_path, host_id, "/p1", sid, "crawler", "GET")
+        # A URL creates the service row, which is what marks the endpoint
+        # resolved; a path-only legacy row is deliberately skipped by the
+        # collector as an inventory note, not a live route.
+        db.add_endpoint(project.db_path, host_id, "/p1", sid, "crawler", "GET",
+                        url="http://demo.example.test:8080/p1")
         workdir = self.root / "work"
         workdir.mkdir()
         with runtime.run_context(project, sid, scope_lines=[

@@ -1,9 +1,11 @@
-"""G-28: reconcile closes only scans whose owner is really gone.
+"""G-28: reconcile closes only scans whose scan thread is really gone.
 
 Measured 2026-10-30: bringing the dashboard up while a scan ran in another
 process marked the live row `failed` ten seconds in, because any `running` row
-was assumed dead. Liveness is now explicit — owner pid plus a heartbeat — and a
-row is closed only when both say the owner is gone.
+was assumed dead. Liveness is now explicit — owner pid plus a heartbeat. A
+fresh heartbeat is never touched; a stale heartbeat means the scan THREAD is
+gone even when its process still answers requests (measured 2026-11-01), so
+that row is closed.
 """
 
 import os
@@ -57,10 +59,17 @@ class ReconcileOwnershipTests(ProjectCase):
             return web.reconcile_interrupted_scans(**kw)
 
     # -- the regression itself -------------------------------------------
-    def test_live_owner_is_never_reconciled(self):
-        scan_id = self._running(owner=os.getpid(), heartbeat_age=900)
+    def test_live_owner_with_a_fresh_heartbeat_is_left(self):
+        scan_id = self._running(owner=os.getpid(), heartbeat_age=5)
         self.assertEqual(self._reconcile(), 0)
         self.assertEqual(self._status(scan_id), 'running')
+
+    def test_live_owner_with_a_stale_heartbeat_is_closed(self):
+        # The pid answers requests, but the scan thread stopped ticking: the
+        # row is the dead thread, not the live server (measured 2026-11-01).
+        scan_id = self._running(owner=os.getpid(), heartbeat_age=900)
+        self.assertEqual(self._reconcile(), 1)
+        self.assertEqual(self._status(scan_id), 'failed')
 
     def test_dead_owner_with_stale_heartbeat_is_closed(self):
         scan_id = self._running(owner=DEAD_PID, heartbeat_age=900)

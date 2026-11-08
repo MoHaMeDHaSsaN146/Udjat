@@ -76,7 +76,15 @@ BOUNDED_PROFILES: dict[str, dict] = {
                'forbidden': ('--dump', '--dump-all', '--file-read', '--file-write',
                              '--file-dest', '--os-shell', '--os-pwn', '--os-cmd',
                              '--sql-shell', '--sql-query', '--sql-file', '--eval')},
+    # Dalfox is a verdict tool: it needs BOTH the operator's live-acceptance
+    # note (the verdict half) and the loopback metered gateway (the transport
+    # half). `transport_only` is deliberately absent: that branch would drop
+    # the acceptance requirement and let dalfox send its payloads outside the
+    # shared budget. Measured 2026-11-08: the old profile had no proxy flag.
     'dalfox': {'required': ('-p',), 'subcommands': ('scan', 'url'),
+               'loopback_flag': '--proxy',
+               'gateway_max_exchanges': 400,
+               'gateway_max_seconds': 240,
                'forbidden': ()},
     # ffuf is a fuzzer engine, not a verdict: every request it makes must
     # ride the metered gateway (`-x`). `-request` could smuggle a second raw
@@ -381,7 +389,19 @@ def budget_blocked(cmd, env=None):
         if _in_run():
             return True
         return not _bounded_profile(cmd, env)
-    return not (_bounded_profile(cmd, env) and adapters.live_verified(name))
+    if not (_bounded_profile(cmd, env) and adapters.live_verified(name)):
+        return True
+    # A verdict tool may ALSO carry a metered transport (dalfox). In a run,
+    # a caller-supplied loopback proxy must still be the gateway this run
+    # declared: the loopback regex alone could point at another local listener
+    # and bypass the scope check and shared budget. Outside a run there is no
+    # declared gateway to match, so the bounded profile remains the proof.
+    if profile.get('loopback_flag') or profile.get('proxy_env'):
+        if _in_run():
+            expected = _declared_gateway()
+            if not expected or not _points_at_gateway(cmd, env, profile, expected):
+                return True
+    return False
 
 
 def which(tool: str) -> str | None:
@@ -430,11 +450,15 @@ def run(
     cwd: Path | None = None,
     env: dict[str, str] | None = None,
     input_text: str | None = None,
+    tty: bool = False,
 ) -> ShellResult:
     """Run cmd, capturing output. Missing binary -> structured result, no raise.
 
     env: extra/override variables merged over os.environ for the child only
     (never mutates the parent process env — collectors run in threads).
+    tty: give the child a POSIX pseudo-terminal on stdin. sqlmap treats a
+    pipe as a targets stream and silently replaces `-r` targets with STDIN
+    (measured 2026-11-08); a TTY keeps the request-file target and cookies.
     """
     if not cmd:
         raise ValueError("empty command")
@@ -457,12 +481,20 @@ def run(
                 stderr=f"binary not found: {cmd[0]} — install it, collector will skip",
                 missing_binary=cmd[0],
             )
+        tty_fds: tuple[int, int] | None = None
         try:
             import os as _os
 
             child_env = dict(_os.environ)
             if env:
                 child_env.update(env)
+            run_kwargs = {}
+            if tty:
+                if input_text is not None:
+                    raise ValueError("tty=True cannot be combined with input_text")
+                master_fd, slave_fd = _os.openpty()
+                tty_fds = (master_fd, slave_fd)
+                run_kwargs["stdin"] = slave_fd
             proc = subprocess.run(
                 cmd,
                 capture_output=True,
@@ -472,6 +504,7 @@ def run(
                 env=child_env,
                 input=input_text,
                 encoding="utf-8", errors="replace",
+                **run_kwargs,
             )
             return ShellResult(
                 returncode=proc.returncode,
@@ -483,6 +516,13 @@ def run(
             out = exc.stdout.decode() if isinstance(exc.stdout, bytes) else (exc.stdout or "")
             err = exc.stderr.decode() if isinstance(exc.stderr, bytes) else (exc.stderr or "")
             return ShellResult(returncode=124, stdout=out, stderr=err, timed_out=True)
+        finally:
+            if tty_fds is not None:
+                for fd in tty_fds:
+                    try:
+                        _os.close(fd)
+                    except OSError:
+                        pass
     finally:
         if meter is not None:
             meter.__exit__(None, None, None)

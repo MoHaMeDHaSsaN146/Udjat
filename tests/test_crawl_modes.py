@@ -71,6 +71,12 @@ class ClassifyTests(unittest.TestCase):
     def test_same_page_in_both_modes(self):
         self.assertEqual(crawl_modes.classify(_obs(200), _obs(200)), "same")
 
+    def test_identical_404_is_same_not_anon_only(self):
+        # bWAPP /js/GET: both modes receive the same 404 page. The old
+        # fallthrough called that anon-only even though anonymous did not see
+        # the route either; the label must describe the observation.
+        self.assertEqual(crawl_modes.classify(_obs(404), _obs(404)), "same")
+
     def test_401_then_200_is_a_login_wall(self):
         self.assertEqual(crawl_modes.classify(_obs(401), _obs(200)), "auth-gated")
 

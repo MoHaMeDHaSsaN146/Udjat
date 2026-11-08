@@ -164,14 +164,22 @@ def _arjun(url: str, workdir: Path, tag: str,
 
 
 def _miner(base: str, path: str, names: list[str], budget: list[int],
-           lock: threading.Lock) -> list[str]:
-    """Reflection miner, 16-way parallel. budget[0] caps probes for THIS host."""
+           lock: threading.Lock,
+           stop_at: float | None = None) -> tuple[list[str], list[str]]:
+    """Bounded parallel reflection miner. budget[0] caps probes for THIS host.
+
+    ``stop_at`` is an absolute monotonic deadline shared with the caller. It is
+    checked before every probe, including queued futures, so the run-level
+    RUN_DEADLINE cannot be overrun by one endpoint that fans out many probes.
+    """
     import concurrent.futures
 
     confirmed: list[str] = []
     failures: list[str] = []
 
     def one(name: str) -> str | None:
+        if stop_at is not None and time.monotonic() >= stop_at:
+            return None
         with lock:
             if budget[0] <= 0:
                 return None
@@ -234,6 +242,7 @@ def run(project: Project, workdir: Path) -> list[Finding]:
     findings: list[Finding] = []
     base_cache: dict[str, str | None] = {}
     started = time.monotonic()
+    deadline = started + RUN_DEADLINE
     lock = threading.Lock()
 
     # A target created with an explicit port has a scope rule that a bare host
@@ -295,7 +304,8 @@ def run(project: Project, workdir: Path) -> list[Finding]:
             params = _arjun(url, workdir, f"{len(findings)}-{i}",
                             timeout=max(10.0, min(600.0, remaining)))
             if params is None:
-                params, failures = _miner(base, path, names, budget, lock)
+                params, failures = _miner(base, path, names, budget, lock,
+                                         stop_at=deadline)
                 probes_failed.extend(failures)
                 probes_attempted.append(len(names))
             for param in params[:25]:

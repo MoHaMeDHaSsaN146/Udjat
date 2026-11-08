@@ -21,6 +21,14 @@ class PostProbeTest(unittest.TestCase):
         appdb.init_project_db(db_path)
         self.project = Project(name="p", root_target="t.test", project_dir=db_path.parent,
                                db_path=db_path, scope_path=db_path.parent / ".scope")
+        # This class sets the env override in several tests. Snapshot and
+        # restore the whole environment so a leftover /somewhere/else cannot
+        # make the NEXT module's corrupt-settings test read an allowlist
+        # (measured 2026-11-08: test_corrupt_file_reads_as_empty failed only
+        # when run after this module).
+        self._env = mock.patch.dict(os.environ, {}, clear=False)
+        self._env.start()
+        self.addCleanup(self._env.stop)
         os.environ.pop("UDJAT_POST_ALLOW", None)
 
     def test_no_allowlist_means_no_request(self):

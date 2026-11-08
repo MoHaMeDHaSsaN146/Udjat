@@ -736,7 +736,6 @@ def _bridge_redirect_params(project, scan_id: int, playbook_engine) -> int:
     fuzz class bridge: suggestion-stage only, deduped per host+service, and
     execution stays behind the normal approval gate.
     """
-    from app import checks as checks_module
     try:
         rows = db.query_findings(project.db_path, kind="discovered_param",
                                  scan_id=scan_id, limit=500)
@@ -749,7 +748,7 @@ def _bridge_redirect_params(project, scan_id: int, playbook_engine) -> int:
         except (ValueError, TypeError):
             continue
         param = str(raw.get("param", "")).strip().lower() if isinstance(raw, dict) else ""
-        if param not in checks_module.REDIRECT_PARAM_FAMILIES:
+        if not _redirect_param_name(param):
             continue
         hostname = row.get("hostname", "")
         if playbook_engine._deduped(project, hostname, "open-redirect-probe",
@@ -976,9 +975,25 @@ REFLECTIVE_INPUT_TYPES = frozenset({"text", "search", "url", "email", "tel",
 # `/post/42/comment`, `/api/v1/users`, `/newsletter`, `/index.php`, `/about`,
 # `/assets/app.js`.
 _DECLARED_CLASS_ROUTE_RE = re.compile(
-    r"(?:^|/)(?:xss|sqli|blind|brute|fi|lfi|rfi|upload|csrf|redirect|exec|"
+    r"(?:^|/)(?:xss|sqli|sql|blind|brute|fi|lfi|rfi|upload|csrf|redirect|redir|exec|"
     r"cmd|inject|injection|traversal|ssrf|xxe|deserial|include|authbypass|"
     r"weak_id)(?:[_\-.]|/|$)", re.I)
+_SQLI_CLASS_ROUTE_RE = re.compile(
+    r"(?:^|/)(?:sqli|sql|inject|injection|blind)(?:[_\-.]|/|$)", re.I)
+_XSS_CLASS_ROUTE_RE = re.compile(r"(?:^|/)xss(?:[_\-.]|/|$)", re.I)
+
+def _redirect_param_name(name: str) -> bool:
+    """True for a redirect-shaped name in any common spelling.
+
+    Exact family membership missed `ReturnUrl` and `redirectTo`; those are
+    the same mechanism as `return`/`redirect`, just camel-cased or suffixed.
+    This is deliberately name-shape only: execution still belongs to the
+    playbook's evidence check.
+    """
+    low = re.sub(r"[^a-z0-9]+", "", str(name or "").lower())
+    return bool(re.search(
+        r"redirect|returnurl|nexturl|continueurl|(?:^|)(?:url|uri|next|return|continue)$",
+        low))
 _MAX_INPUTS_PER_ENDPOINT = 6
 _MAX_INPUT_SUGGESTIONS = 120
 # A form field carrying an anti-CSRF secret. Its presence means the form
@@ -1103,7 +1118,8 @@ def _input_candidates(row: dict) -> list[dict]:
             # XSS exposes exactly one `<select name="default">` and nothing
             # else, so the blanket skip made that module invisible at every
             # security level (measured 2026-10-27).
-            if field_type == "select" and not declared:
+            if (field_type == "select" and not declared
+                    and not _redirect_param_name(field.get("name"))):
                 continue
             if auth_form and field_type in ("text", "email", "tel"):
                 continue
@@ -1129,7 +1145,8 @@ def _input_candidates(row: dict) -> list[dict]:
     return out[:_MAX_INPUTS_PER_ENDPOINT]
 
 
-def _input_playbooks(name: str, field_type: str) -> list[str]:
+def _input_playbooks(name: str, field_type: str,
+                     path: str = "") -> list[str]:
     """Every probe class this input is evidence for; suggestion only.
 
     One input can be evidence for two questions. `query` on a search form is a
@@ -1149,6 +1166,23 @@ def _input_playbooks(name: str, field_type: str) -> list[str]:
     if (primary == "sqlmap-injection-probe"
             and field_type in REFLECTIVE_INPUT_TYPES):
         out.append("dalfox-xss-probe")
+    # Route-declared evidence is the general fallback for a route whose own
+    # name says it is that exercise class.  It is not a bWAPP name list: the
+    # rule applies to any `/sqli_*`, `/injection/*`, `/xss_*`, `/redir_*`
+    # route and still requires the normal scope/evidence check at execution.
+    if path:
+        if (_SQLI_CLASS_ROUTE_RE.search(path)
+                and "sqlmap-injection-probe" not in out
+                and (field_type in REFLECTIVE_INPUT_TYPES
+                     or field_type == "query")):
+            out.insert(0, "sqlmap-injection-probe")
+        if (_XSS_CLASS_ROUTE_RE.search(path)
+                and "dalfox-xss-probe" not in out
+                and field_type in REFLECTIVE_INPUT_TYPES):
+            out.append("dalfox-xss-probe")
+    if (_redirect_param_name(name)
+            and "open-redirect-probe" not in out):
+        out.append("open-redirect-probe")
     return out
 
 
@@ -1584,11 +1618,11 @@ def _bridge_form_inputs(project, scan_id: int, playbook_engine) -> int:
         hostname = row.get("hostname") or ""
         service_id = row.get("service_id")
         existing = {m.get("playbook_id") for m in row.get("matches") or ()}
+        route = row.get("path") or "/"
         for candidate in _input_candidates(row):
-            playbooks = _input_playbooks(candidate["name"], candidate["type"])
+            playbooks = _input_playbooks(candidate["name"], candidate["type"], route)
             if not playbooks:
                 continue
-            route = row.get("path") or "/"
             # The dedupe key describes the PROBE, not the page that held the
             # form: same action + method + parameter + class is the same live
             # request, wherever it was discovered. Using the page path and

@@ -33,7 +33,7 @@ LOGIN_PAGE = """<html><body>
 </form></body></html>"""
 
 
-def _server(*, accept=True, verdict="normal"):
+def _server(*, accept=True, verdict="normal", require_submit=False):
     seen = {}
 
     class Handler(BaseHTTPRequestHandler):
@@ -53,6 +53,9 @@ def _server(*, accept=True, verdict="normal"):
         def do_POST(self):
             length = int(self.headers.get("Content-Length", "0"))
             seen["body"] = self.rfile.read(length).decode()
+            if require_submit and "btnLogin=Login" not in seen["body"]:
+                self._send(200, LOGIN_PAGE)
+                return
             if verdict == "ambiguous":
                 self._send(200, "<html>nothing useful</html>")
                 return
@@ -88,6 +91,29 @@ class LoginTests(ProjectCase):
         self.assertIn("frmLogin", result["cookies"])
         self.assertEqual(result["username_field"], "tbUsername")
         self.assertEqual(result["password_field"], "tbPassword")
+
+    def test_a_submit_gated_login_is_accepted(self):
+        # bWAPP 2.2 only runs its login handler when form=submit is present;
+        # the same pattern appears in many legacy PHP/ASP forms.
+        result, seen = self._login(require_submit=True)
+        self.assertEqual(result["verdict"], "success")
+        self.assertIn("btnLogin=Login", seen["body"])
+
+    def test_a_button_submit_control_is_parsed(self):
+        # bWAPP 2.2 uses <button type="submit" name="form" value="submit">.
+        # The parser used to ignore buttons entirely, so the login POST never
+        # carried the field the server required.
+        forms = authlogin.parse_forms(
+            "<form method='post' action='/login'>"
+            "<input name='login'><input type='password' name='password'>"
+            "<button type='submit' name='form' value='submit'>Login</button>"
+            "</form>", "http://t/login")
+        form, user, slot = authlogin._credential_form(forms, None, None)
+        self.assertEqual(user["name"], "login")
+        self.assertEqual(slot["name"], "password")
+        primary = authlogin._primary_submit(form["fields"])
+        self.assertEqual(primary["name"], "form")
+        self.assertEqual(primary["value"], "submit")
 
     def test_hidden_state_is_echoed_back(self):
         # Without __VIEWSTATE the ASP.NET post is rejected, so this is the
@@ -283,4 +309,7 @@ class CliLoginTests(ProjectCase):
         self.assertEqual(name, "authed")
         stored = sessions.get_session(self.project, "authed")
         self.assertEqual(stored.get("role"), "authenticated")
+        # A login on :PORT must bind to that authority; binding only the bare
+        # host made crawl_modes reject the session as not-bound-to-host.
+        self.assertEqual(stored.get("host"), f"127.0.0.1:{server.server_port}")
         self.assertNotIn(PASSWORD, json.dumps(stored))

@@ -8,7 +8,7 @@ Default: 2 requests/second, burst 2, 2 in flight per target host across scans/pr
 - Passive-provider HTTP: separate provider:host buckets. Cross-host redirects refused.
 - Explicit DNS enumeration: dns:resolver-IP charges each dnspython UDP/TCP query, including retries. Ordinary system DNS inside TCP/HTTP remains part of the connection, not a separately measured DNS packet stream.
 - Raw TCP/TLS probes: scope checked, permit held for connection lifetime; port-scan threads inherit context.
-- External network binaries without a declared loopback transport profile (httpx, nuclei, screenshots, subfinder etc.) are BLOCKED. A tool with a verified profile and gateway audit (sqlmap `--proxy`, ffuf `-x`, dalfox `--proxy`) is admitted per command; the gateway still charges every request to this shared budget. Help/version/local parsers remain usable. Python fallbacks provide explicitly reduced coverage. Fuzz audit records this.
+- External network binaries without a declared loopback transport profile (httpx, nuclei, screenshots, subfinder etc.) are BLOCKED. A tool with a verified profile and gateway audit (sqlmap `--proxy`, ffuf `-x`, dalfox `--proxy` plus its live-acceptance note) is admitted per command; the gateway still charges every request to this shared budget. Help/version/local parsers remain usable. Python fallbacks provide explicitly reduced coverage. Fuzz audit records this.
 - AXFR streaming blocked with partial outcome.
 - Watchlist enrichment and operator LLM/notification services are outside recon transport coverage.
 
