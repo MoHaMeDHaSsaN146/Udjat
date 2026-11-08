@@ -44,8 +44,26 @@ DEFAULT_TIMEOUT = 20
 # the password. Kept local on purpose — scan imports this module, so importing
 # scan back would be a cycle.
 _IDENTITY_RE = re.compile(
-    r"(?i)^(?:user(?:name)?|login|email|e-mail|account|uid|user_id|uname|"
-    r"tbusername|useremail|loginfmt)$")
+    r"(?i)^(?:user(?:name)?|user_?name|user_?id|userid|login(?:_?name)?|"
+    r"j_username|email(?:address)?|e-?mail(?:_?address)?|account|uid|uname|"
+    r"tbusername|useremail|loginfmt|signin|identifier|username_?or_?email)$")
+
+
+def _identity_key(name: str) -> str:
+    """The bare field name behind framework wrappers: ``user[login]`` -> ``login``.
+
+    Tomcat/Spring post ``j_username``, WordPress ``user_login``, and several
+    frameworks wrap the field in the model name (``user[login]``,
+    ``session[username_or_email]``). Matching the raw name missed all of them,
+    which is how a login form ends up reported as "no credential form".
+    """
+    value = (name or "").strip().lower()
+    wrapped = re.fullmatch(r"[a-z0-9_.\-]*\[([^\]]{1,60})\]", value)
+    if wrapped:
+        value = wrapped.group(1).strip()
+    elif "." in value:
+        value = value.rsplit(".", 1)[-1].strip()
+    return value
 # A "new"/"confirm"/"reset" password field means a credential CHANGE form, not
 # a login. Same pattern scan._CHANGE_PASSWORD_RE uses, and the same rule: ONE
 # such field disqualifies the whole form. Matching only the chosen slot let
@@ -217,11 +235,20 @@ def _credential_form(forms, username_field, password_field):
         if username_field:
             user = next((f for f in fields if f["name"] == username_field), None)
         else:
-            user = next((f for f in fields
-                         if f["type"] not in ("password", "hidden", "submit")
-                         and not _STATE_NAME_RE.search(f["name"])), None)
+            # A KNOWN identity name wins over "the first text input". The old
+            # order was the reverse, so a login form with a search box (or any
+            # text field) above the username sent the search term as the
+            # username — the form then looked rejected, not misread.
+            candidates = [f for f in fields
+                          if f["type"] not in ("password", "hidden", "submit")
+                          and not _STATE_NAME_RE.search(f["name"])]
+            user = next((f for f in candidates
+                         if _IDENTITY_RE.match(_identity_key(f["name"]))), None)
+            if user is None and candidates:
+                user = candidates[0]
             if user is None:
-                user = next((f for f in fields if _IDENTITY_RE.match(f["name"])), None)
+                user = next((f for f in fields
+                             if _IDENTITY_RE.match(_identity_key(f["name"]))), None)
         if user is None:
             continue
         return form, user, chosen
