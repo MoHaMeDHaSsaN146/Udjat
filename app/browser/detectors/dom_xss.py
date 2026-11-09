@@ -29,6 +29,43 @@ def _injects_in_fragment(candidate: Candidate) -> bool:
     return bool(fragment and (fragment.startswith("/") or "?" in fragment))
 
 
+#: Directives that can stop a script, an inline handler or a javascript: URL.
+_SCRIPT_DIRECTIVES = ("script-src", "default-src")
+
+
+def _page_text(obs: Observation) -> str:
+    return f"{obs.snapshot.get('text') or ''}\n{obs.snapshot.get('html') or ''}"
+
+
+def csp_blocked(obs: Observation, token: str) -> dict | None:
+    """The recorded CSP violation that explains why ``token`` never ran.
+
+    This is evidence about behaviour, not about text: the browser fires
+    ``securitypolicyviolation`` only when it actually refused to execute
+    something. Reading the policy string would say what the page *intends*;
+    the event says what happened.
+
+    Returns ``None`` when no script directive fired for this token, so a
+    detector can keep saying "inert sink" without guessing.
+    """
+    for item in (obs.snapshot.get("csp") or []):
+        if not isinstance(item, dict):
+            continue
+        directive = str(item.get("directive") or "")
+        if not directive.startswith(_SCRIPT_DIRECTIVES):
+            continue
+        sample = str(item.get("sample") or "")
+        blocked = str(item.get("blocked") or "")
+        if token in sample or token in blocked:
+            return item
+        # An inline handler is refused with blockedURI 'inline' and an empty
+        # sample, so the token is only in the DOM. The violation still proves
+        # the browser refused to execute it.
+        if blocked.lower() in ("", "inline", "eval") and token in _page_text(obs):
+            return item
+    return None
+
+
 class DomXssDetector(Detector):
     name = "dom_xss"
     category = "CLIENT"
@@ -149,10 +186,22 @@ class DomXssDetector(Detector):
         if hits_of(obs, "dom_xss", probe.token) and probe.extra.get("vector") != "javascript-url":
             return (f"canary {probe.token} executed but no page-side markup sink wrote "
                     "it — server-rendered reflection, not DOM XSS")
+        blocked = csp_blocked(obs, probe.token)
+        if blocked:
+            # The old message offered "CSP or an inert sink" as a guess. The
+            # violation event names which one, and it means the probe cannot
+            # tell a safe page from a vulnerable one behind this policy — a
+            # clean result here would be false.
+            return (f"canary {probe.token} was injected but Content-Security-Policy "
+                    f"directive {blocked.get('directive') or '(unnamed)'} blocked its "
+                    "execution — CSP is why nothing ran, not an inert sink; this "
+                    "probe cannot distinguish a safe page from a vulnerable one "
+                    "behind this policy")
         events = sink_events(obs, probe.token)
         if events:
             return (f"canary {probe.token} reached {describe_event(events[0])} "
-                    "but no script executed (CSP or an inert sink)")
+                    "but no script executed (no CSP violation was recorded — the "
+                    "sink is inert or the handler was stripped)")
         return ""
 
 

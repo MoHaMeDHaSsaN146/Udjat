@@ -77,7 +77,25 @@ def build_init_script(instrumentation: Instrumentation, token: str) -> str:
         "      return false;",
         "    } catch (e) { return false; }",
         "  };",
-        "  const U = {token: TOKEN, events: events, hits: hits,",
+        # CSP is recorded as a *behavioural* fact, not by reading the policy
+        # text: the browser fires securitypolicyviolation when it refuses to
+        # run something. A detector can then say "CSP blocked this" instead of
+        # guessing between an inert sink and a policy, which is the difference
+        # between a note an operator can act on and a note they cannot.
+        "  const csp = [];",
+        "  try {",
+        "    document.addEventListener('securitypolicyviolation', (e) => {",
+        "      try {",
+        "        if (csp.length >= 20) return;",
+        "        csp.push({",
+        "          directive: String(e.effectiveDirective || e.violatedDirective || ''),",
+        "          blocked: String(e.blockedURI || ''),",
+        "          sample: String(e.sample || '').slice(0, 300)",
+        "        });",
+        "      } catch (err) {}",
+        "    }, true);",
+        "  } catch (e) {}",
+        "  const U = {token: TOKEN, events: events, hits: hits, csp: csp,",
         "    hit: (kind, tok) => { try { hits.push({kind: String(kind), token: String(tok || ''), url: location.href, at: Date.now()}); } catch (e) {} },",
         "    pp: () => state.pp };",
         "  window.__UDJAT__ = U;",
@@ -288,6 +306,7 @@ SNAPSHOT_JS = """() => {
     events: U.events || [],
     hits: U.hits || [],
     pp: U.pp ? U.pp() : undefined,
+    csp: U.csp || [],
     location: location.href,
     text: String(text).slice(0, 20000),
     html: String(html).slice(0, 60000),
