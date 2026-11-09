@@ -122,8 +122,15 @@ Queued in the approved fix classes (identity / encoding-language / fail-silent):
 `manager.py:135` `localStorage['token']`, `manager.py:125` silent anonymous run,
 `instrumentation.py:57` raw-text canary, `checks.py:2109` English verdict markers.
 
-**Kali was unreachable on 2026-11-09** (SSH timeouts, three attempts). No code was
-changed in that round — a fix without a host run is not a fix here.
+**Kali was unreachable for part of 2026-11-09** (SSH timeouts); it returned at
+`192.168.8.72` and the round completed there. Six fixes landed, one commit each,
+every regression test executed against the old code first: SSTI's ambient `49`,
+SSRF's transport-failure sentence, the silent anonymous browser run, the single
+`localStorage['token']` key, the raw-text canary match, and dalfox's English
+verdict phrases. Full suite: **2892 tests, 802.8s, OK (skipped=1)**.
+
+Still unread: `dom_redirect.py`, `dom_manipulation.py`,
+`dom_data_manipulation.py`, `detectors/__init__.py`, `checks.py:2971-3336`.
 
 ## Current planning state — 2026-10-16
 

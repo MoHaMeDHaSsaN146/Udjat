@@ -194,6 +194,32 @@ verdict from English markers).
 three times. No code was changed: every fix above needs the host for its
 regression test, and Windows is not an execution host. Nothing was pushed.
 
+## Verdict-correctness round — six fixes, suite green (2026-11-09)
+
+Kali came back at `192.168.8.72` (disk `/` 91%, unchanged). Six defects fixed,
+one commit each, every regression test run against the old code first.
+
+| Commit | Defect | Evidence on Kali |
+|---|---|---|
+| `4f68633` | SSTI confirmed when `49` appeared anywhere in the body | `test_ssti_verdict` 5/5; 2 fail on old code |
+| `f867d22` | a transport failure explained as "the target appears to consume the parameter" | `test_ssrf_xxe` 19/19; new case fails on old code |
+| `24b0a59` | a rejected cookie jar left the run anonymous but reported as authenticated | `test_browser_session_install` 2/2 |
+| `5dc5c10` | bearer token written to `localStorage['token']` only | `test_browser_token_keys` 2/2 |
+| `d3e2063` | canary matched raw text only, so an escaped payload never matched | `test_instrumentation_canary` 3/3 incl. `node --check` |
+| `f950262` | dalfox verdict read from English phrases | `test_dalfox_verdict` 4/4 |
+
+**Correction recorded:** SS-2 was written up as "a network error becomes an SSRF
+finding". That was wrong — the verdict was already `inconclusive`; the defect
+was the sentence attached to it. The audit and the commit both say so.
+
+**Full suite (Kali, from the share):** `Ran 2892 tests in 802.849s`, **OK
+(skipped=1)** — 18 new tests over the previous 2874.
+
+**Audit:** ملحق 3 added — `js_versions` (npm paths and PEP 440 both fail
+silently), `dom_xss` (CSP without unsafe-inline makes every payload inert), and
+a comparison showing `link_manipulation` checks destination while the old SSTI
+check only checked presence.
+
 ## Execution host — absolute rule (2026-11-07)
 
 Windows is **never** an execution host for Udjat. No application run, CLI, scan,
