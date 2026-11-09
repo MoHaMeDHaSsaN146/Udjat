@@ -2116,6 +2116,15 @@ def check_dalfox_xss(finding: dict, inputs: dict, project: Project) -> CheckResu
                                "(proof of reflection only — no exploit chain)",
                                evidence, host, _now())
         low = out.lower()
+        # Read the count before reading the sentence. 'XSS found 0 XSS' (v3),
+        # '0 PoC' (v2) and any future wording that still prints the number all
+        # mean the same thing; a localised or reworded build would otherwise
+        # fall through to 'inconclusive' while the answer was right there.
+        count = re.search(r"(\d+)\s*(?:xss|poc)", low)
+        if count and count.group(1) == "0":
+            return CheckResult("not_found",
+                               f"dalfox reported 0 findings via '{param}'",
+                               evidence, host, _now())
         if ("not vulnerable" in low or "no xss" in low or "0 poc" in low
                 or "found 0 xss" in low):
             return CheckResult("not_found",
