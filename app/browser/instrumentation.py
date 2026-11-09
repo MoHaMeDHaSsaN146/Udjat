@@ -331,7 +331,10 @@ CLICK_TOKEN_LINK_JS = """(token) => {
 # *every* link would be noisy and could trigger a state change, so this stays
 # narrow: an inert href ("", "#", javascript:void) whose inline handler
 # mentions a location assignment.  Nothing else is clicked.
-CLICK_LOCATION_ANCHOR_JS = """() => {
+# Raw string: the JS regex below carries \s. In a normal string Python keeps the
+# backslash but emits a SyntaxWarning on every compile, and a future version
+# turns that into an error — a module-level constant that breaks the import.
+CLICK_LOCATION_ANCHOR_JS = r"""() => {
   const anchors = Array.from(document.querySelectorAll('a[href]'));
   const target = anchors.find((a) => {
     const href = (a.getAttribute('href') || '').trim().toLowerCase();
