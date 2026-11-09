@@ -31,6 +31,81 @@ Prior findings and suggestions are detection knowledge, not one-off results. Eve
 5. **“Expand coverage” means moving items to a stronger status**, not adding another duplicate suggestion. Prefer generic primitives (safe GET probes, bounded mutation through the gate, session-assisted read-only checks) over benchmark-specific answers.
 6. Safety still wins: scope and mutation gates, no `auto_try`, no destructive/DoS/RCE execution, and critical checks remain evidence/dossier-only. `labs/` may describe the oracle; it must not bypass those rules.
 
+## Session log — 2026-11-07 → 2026-11-09 (audit + precision round)
+
+Written for the next agent: what was done, how it was verified, and what is still open.
+The long-form evidence is in `PROGRESS.md` and `docs/ASSUMPTION_AUDIT_2026-11-08.md`.
+
+### How execution actually works on this box (verified, not assumed)
+
+- Kali is `192.168.1.8`, reachable over SSH as `kali`/`kali`; the dashboard listens on
+  `:8000`; the Juice Shop target was `192.168.1.4:3000`. Windows only edits.
+- The server does **not** run from the share: `python3 -m app.localrun --print /mnt/hgfs/Udjat`
+  syncs `RUNTIME_DIRS` into `/home/kali/udjat-run` and the process runs there. `tests/`,
+  `labs/`, `docs/`, `curriculum/` are deliberately not copied.
+- Tests therefore run **from the share** (they are not in the copy):
+  `cd /mnt/hgfs/Udjat && PYTHONPATH=/mnt/hgfs/Udjat:/mnt/hgfs/Udjat/tests \
+   python -m unittest discover -s tests -p "test_*.py"`
+  The share is ~2× slower than local disk (871s vs 649s for the same suite).
+
+### Commits landed in this session
+
+| Commit | What it does |
+|---|---|
+| `17b0815` | `active_web` (15 checks, 12 safe + 3 gated), `target_map`, terminal logs page, per-project request budget; fixes `scope.urlopen` downgrading POST to GET |
+| `5bfbdf1` | Juice Shop coverage pack + round 11/12 reports |
+| `7b00a50` | Draft identity gate (suggestions 48 → 7), tech artifact signatures (0 → 1), refusals no longer fake lost coverage |
+| `bbf35c4` | Round report for the above |
+| `36a0dfd` | Hanging-test fix + `_shell` timeout clamp + `tests/test_subprocess_hygiene.py` |
+| `314f206` | Architectural assumption audit (first pass + grep results) |
+| `de07aee` | dalfox through the metered gateway, draft gate learns body formats, crawler seed recording, test fixes |
+| `ef3d8b4` | `check_store()` bounds the budget store doctor |
+| `ca229e9` | Login identity slot chosen by name; `j_username`/`user_login`/wrapped names recognised |
+| `051d856` | IPv6 targets can hold a session (`normalize_host` + browser bracketing) |
+| `e1387cb` | Audit second round: `checks.py` and `browser/` decision points |
+
+### Measured results (same target, default plan)
+
+| Metric | Before | After |
+|---|---|---|
+| Suggestions | 48 (38 playbooks) | **7** |
+| `tech` findings | 0 | **1** (Angular, body-sign) |
+| Collectors ending `partial` | 6 | **0** |
+| Scan status | always `partial` | **`done`** |
+| Default plan | 31 collectors | 28 (`UNMETERED_OPT_IN`) |
+| Full suite | — | **2874 tests, 871s, OK (skipped=1)** |
+
+### Traps this session hit — do not repeat them
+
+1. **A test must not let the host decide its engine.** `test_post_dedup_keeps_variants_get_merges`
+   mocked `_python_fuzz` while `_run_job` chose `ffuf_available()`: green on a box without
+   ffuf, hung ~1h on Kali (`_shell.run(cmd, timeout=3600)` against `example.test`).
+   `tests/test_subprocess_hygiene.py` now fails any test that calls `run_job()` without
+   pinning the engine in the same function.
+2. **`sqlite3.connect` has an implicit 5s timeout.** Do not call a connect "unbounded"
+   without checking; the unbounded part in `budget.py` was `PRAGMA quick_check`, and that
+   is what `check_store(deadline=…)` bounds.
+3. **Identity is defined twice.** Sessions key on `host:port` (`sessions.normalize_host`);
+   the browser guard keys on hostname only (`browser/guard.py:64`). Assume nothing.
+4. **`jar_for` is cookies only.** `sessions.headers_for` is the only path that emits
+   `Authorization: Bearer`; `crawl_modes` uses `jar_for`, so a bearer-only target is
+   `uncompared` even with a valid token.
+5. **Two normalisation rules bite deliberately**: `scope.normalized_path` refuses encoded
+   `%00`/`%2f` (four Juice Shop backups stay unrecorded by design), and `_clamp_timeout`
+   caps any shell-out at 3600s.
+
+### Open items handed over
+
+- **`checks.py:1216` `_looks_authenticated`** decides "login worked" from English words
+  (`dashboard`, `welcome`, `logout`, `sign in`) plus `Set-Cookie`. A non-English app or a
+  JSON API reads as a rejected login — same class as the identity slot fixed in `ca229e9`.
+- **`browser/guard.py:33,149`** treats a `403`/`429` on *any* response as a stop signal,
+  including a blocked image or font: one forbidden asset aborts the whole verification.
+- **Not read yet:** `browser/runner.py`, `manager.py`, `instrumentation.py`,
+  `detectors/*`, the bodies of `checks.py:2046-3336`, and `db.py`.
+- `logs/` appears untracked after a local run; it holds terminal output and should be
+  git-ignored before anyone commits by accident.
+
 ## Current planning state — 2026-10-16
 
 The newest plan is **Phase 17**, decisions 0–16. The operator explicitly authorized all remaining implementation without intermediate check-ins and a restart ONLY after the entire implementation is complete and verified. Decision 0 is committed (5245cdb); decisions 1–4 are committed and regression-verified (976cce1, 14ec44d, 6c2c116, 28eb525; coverage limitations in PROGRESS; decision 4 covers the read-only matrix with state-changing/compound modes documented as disabled); decisions 5–11 are implemented, gate-verified and committed with this update; decisions 12–16 are implemented and gate-verified (decisions 13–15: instrumented/disposable fixtures and local opt-in evidence store, production compatibility unverified; decision 16: pinned local SSVC table, feed provenance with failure visibility and hypothesis-only graph, no automatic execution). Earlier documentation-only language is historical. Phase 16 deferred full-library lab acceptance remains open; Phase 15 remains backlog. Read PROGRESS for actual evidence.
