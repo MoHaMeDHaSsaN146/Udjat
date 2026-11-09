@@ -36,9 +36,33 @@ RUNTIME_LABELS = {
     "ember": "Ember.js",
 }
 
-# /path/jquery-1.12.4.min.js, /vendor/lodash.4.17.15.js, ...
-_SOURCE_RE = re.compile(
-    r"/([A-Za-z][A-Za-z0-9_.-]{1,30}?)[.-](\d+\.\d+(?:\.\d+)?)(?:\.min)?\.js(?:\?|$)",
+_VERSION = r"\d+\.\d+(?:\.\d+)?"
+#: A build flavour between the version and the extension: .min, .slim.min, ...
+_FLAVOUR = (r"(?:[.-](?:min|slim|packed|prod|production|esm|umd|cjs|es5|es6"
+            r"|bundle|full))*")
+
+#: Where a version can live in a script URL, most specific first. Measured on
+#: the shapes that actually ship: the flat filename was the only one recognised,
+#: so an npm path (jquery@3.6.0/dist/jquery.min.js), a version directory
+#: (vue/2.6.14/vue.min.js) or a cache-busting query (jquery.min.js?ver=3.6.0)
+#: all produced "no version" — and therefore no CVE check at all.
+_SOURCE_PATTERNS = (
+    # /js/jquery-1.12.4.min.js, /vendor/lodash.4.17.15.js, jquery-3.6.0.slim.min.js
+    re.compile(rf"/([A-Za-z][\w.-]{{1,30}}?)[.-]({_VERSION}){_FLAVOUR}\.js(?:\?|$)",
+               re.IGNORECASE),
+    # npm/CDN: /jquery@3.6.0/dist/jquery.min.js, /@scope/pkg@1.2.3/index.js
+    re.compile(rf"/@?([A-Za-z][\w.-]{{1,30}}?)@({_VERSION})(?:/|\?|$)", re.IGNORECASE),
+    # version as a path segment: /vue/2.6.14/vue.min.js
+    re.compile(rf"/([A-Za-z][\w.-]{{1,30}})/({_VERSION})/(?=[^/]*\.js(?:\?|$))",
+               re.IGNORECASE),
+)
+
+#: ?v=1.2.3 next to an otherwise unversioned script name (WordPress does this).
+_QUERY_VERSION = re.compile(r"[?&](?:v|ver|version)=(\d+\.\d+(?:\.\d+)?)",
+                            re.IGNORECASE)
+_SCRIPT_NAME = re.compile(
+    rf"/([A-Za-z][\w.-]{{1,30}}?)"
+    r"(?:[.-](?:min|slim|packed|bundle|prod|production|esm|umd|cjs))*\.js(?:\?|$)",
     re.IGNORECASE,
 )
 
@@ -138,14 +162,29 @@ def matching_cves(version: str, entries: list[CveEntry]) -> list[CveEntry]:
     return hits
 
 
+def _read_url(url: str) -> tuple[str, str] | None:
+    """The (name, version) a single script URL declares, if any."""
+    for pattern in _SOURCE_PATTERNS:
+        match = pattern.search(url)
+        if match:
+            return match.group(1), match.group(2)
+    query = _QUERY_VERSION.search(url)
+    if query:
+        name = _SCRIPT_NAME.search(url)
+        if name:
+            return name.group(1), query.group(1)
+    return None
+
+
 def source_versions(scripts: list[str]) -> dict[str, str]:
     found: dict[str, str] = {}
     for url in scripts:
-        match = _SOURCE_RE.search(url)
-        if not match:
+        reading = _read_url(str(url))
+        if not reading:
             continue
-        name = _normalise(match.group(1))
-        found.setdefault(name, match.group(2))
+        name = _normalise(reading[0])
+        if name:
+            found.setdefault(name, reading[1])
     return found
 
 
