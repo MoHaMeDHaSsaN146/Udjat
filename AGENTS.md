@@ -107,6 +107,24 @@ The long-form evidence is in `PROGRESS.md` and `docs/ASSUMPTION_AUDIT_2026-11-08
 - `logs/` appears untracked after a local run; it holds terminal output and should be
   git-ignored before anyone commits by accident.
 
+### Third round (2026-11-09) — browser bodies and check bodies
+
+22 more entries in the audit (ملحق 2). The three that decide a verdict wrongly:
+
+- `checks.py:2206` — SSTI is confirmed when the string `49` appears anywhere in
+  the body; the baseline never proves 49 was absent. A price or an id confirms it.
+- `checks.py:2474` — a probe request that fails at transport level is treated as
+  an SSRF signal when the baseline succeeded. Network flake becomes a finding.
+- `browser/manager.py:125` — a failed `add_cookies` logs a warning and the run
+  continues anonymous; the report then looks authenticated.
+
+Queued in the approved fix classes (identity / encoding-language / fail-silent):
+`manager.py:135` `localStorage['token']`, `manager.py:125` silent anonymous run,
+`instrumentation.py:57` raw-text canary, `checks.py:2109` English verdict markers.
+
+**Kali was unreachable on 2026-11-09** (SSH timeouts, three attempts). No code was
+changed in that round — a fix without a host run is not a fix here.
+
 ## Current planning state — 2026-10-16
 
 The newest plan is **Phase 17**, decisions 0–16. The operator explicitly authorized all remaining implementation without intermediate check-ins and a restart ONLY after the entire implementation is complete and verified. Decision 0 is committed (5245cdb); decisions 1–4 are committed and regression-verified (976cce1, 14ec44d, 6c2c116, 28eb525; coverage limitations in PROGRESS; decision 4 covers the read-only matrix with state-changing/compound modes documented as disabled); decisions 5–11 are implemented, gate-verified and committed with this update; decisions 12–16 are implemented and gate-verified (decisions 13–15: instrumented/disposable fixtures and local opt-in evidence store, production compatibility unverified; decision 16: pinned local SSVC table, feed provenance with failure visibility and hypothesis-only graph, no automatic execution). Earlier documentation-only language is historical. Phase 16 deferred full-library lab acceptance remains open; Phase 15 remains backlog. Read PROGRESS for actual evidence.

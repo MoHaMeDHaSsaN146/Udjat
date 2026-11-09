@@ -169,6 +169,31 @@ NOT run here. Syntax checked with `py_compile`; the AST rule was executed (pure
 stdlib, no app import) and flags the old file / passes the new one. The Kali
 command block is in the handover.
 
+## Third audit round — browser/ and check bodies (2026-11-09)
+
+**Read (full bodies):** `browser/runner.py`, `browser/manager.py`,
+`browser/instrumentation.py`, `browser/detectors/base.py`, and the bodies of
+`check_dalfox_xss`, `check_ssti_probe`, `check_ssrf_probe`.
+22 new entries appended to `docs/ASSUMPTION_AUDIT_2026-11-08.md` (ملحق 2).
+
+**Highest severity — all three produce a wrong verdict silently:**
+- `checks.py:2206` (S-1): SSTI is `confirmed` when the number 49 appears
+  *anywhere* in the response body. The baseline proves the marker is reflected
+  but never that 49 was absent, so a price, an id or a date confirms it.
+- `checks.py:2474-2477` (SS-2): a probe request that fails at transport level,
+  while the baseline succeeded, is counted as an SSRF signal.
+- `browser/manager.py:125-129` (M-6): `add_cookies` failure logs a warning and
+  the run continues anonymous; its results then read as authenticated.
+
+**In the approved fix classes (identified, NOT applied):** M-1
+(`localStorage['token']` hardcoded), M-6 (silent anonymous run), I-1 (canary
+matched on raw text, so an HTML-escaped payload never matches), D-1 (dalfox
+verdict from English markers).
+
+**Blocker:** Kali was unreachable this round — SSH to `192.168.1.8` timed out
+three times. No code was changed: every fix above needs the host for its
+regression test, and Windows is not an execution host. Nothing was pushed.
+
 ## Execution host — absolute rule (2026-11-07)
 
 Windows is **never** an execution host for Udjat. No application run, CLI, scan,
