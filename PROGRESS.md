@@ -251,6 +251,37 @@ a behaviour-vs-text scorecard. Two findings worth a decision:
 **Full suite (Kali, from the share):** `Ran 2921 tests in 1394.641s`,
 **OK (skipped=1)** — 8 new tests over the previous 2913.
 
+## Final reading round — checks.py complete, and a latent import error (2026-11-09)
+
+**Fix:** `2edb740` — `CLICK_LOCATION_ANCHOR_JS` held a JS regex with `\s` in a
+normal string, so Python emitted `SyntaxWarning: invalid escape sequence` on
+every compile (visible in every test run) and will raise on a future version.
+The constant is a raw string now; a subprocess test imports the module with
+`-W error::SyntaxWarning` and bytecode writing off, and fails against the old
+string with exactly that warning.
+
+**Read:** the last block of `checks.py` (3592-4568) — IIS shortname, price
+tamper, session invalidation, input schema, `run_check`, `promote_confirmed`,
+`_audit`, `record_manual_verdict`. `checks.py` is now read end to end (4568
+lines). ملحق 5 records seven entries:
+
+- **IIS-1** `check_iis_shortname` compares bodies as well as status codes, so a
+  custom 404 page that echoes the requested path differs on every probe: the
+  check can never return `not_found` there, only a permanent `inconclusive`.
+- **RC-1** `run_check`'s docstring says "Never raises", but the explicit except
+  tuple omits `sqlite3.Error` and `RuntimeError`, which can escape to the web
+  layer.
+- **RC-2** `promote_confirmed` says "never raises upward"; `db.add_finding` can
+  raise `sqlite3.Error`, which is not an `OSError`.
+- PT-2 nested JSON totals are not found (top-level only), RC-3 reloads the
+  playbook library on every promotion.
+- Two positives: `check_session_invalidation` is the best proof design in the
+  file (anonymous control + post-change control + marker), and price tampering
+  never confirms — reflection alone is `inconclusive`.
+
+**Full suite (Kali, from the share):** `Ran 2923 tests in 1198.798s`,
+**OK (skipped=2)**.
+
 ## Execution host — absolute rule (2026-11-07)
 
 Windows is **never** an execution host for Udjat. No application run, CLI, scan,

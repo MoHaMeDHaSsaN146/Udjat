@@ -141,14 +141,19 @@ Two items need a decision, not a patch:
 - `check_transport_hygiene` returns `inconclusive` for missing HSTS while its
   summary calls it a note-level finding; the verdict should carry the note.
 
-Still unread: `checks.py:3592-4568` — `check_iis_shortname`,
-`check_price_tamper_reflect`, `check_session_invalidation`, the input schema and
-`run_check`/`promote_confirmed`.
+**Sixth round (2026-11-09):** `checks.py` is now read end to end (4568 lines).
+The last block produced IIS-1 (a body comparison that makes IIS shortname
+detection permanently `inconclusive` on 404 pages that echo the path), RC-1/RC-2
+(two docstrings promising "never raises" while `sqlite3.Error` is outside the
+caught tuple), and two positives — `check_session_invalidation` (anonymous and
+post-change controls before the old-session claim) and `check_price_tamper_reflect`
+(never confirms on reflection alone).
 
-One latent defect seen in every run: `app/browser/instrumentation.py:340` has a
-non-raw string containing `\s`, so Python emits a SyntaxWarning today and will
-raise on a future version. The JS regex still works; the string needs an `r`
-prefix.
+The `\s` SyntaxWarning is fixed in `2edb740` with a subprocess regression test.
+Full suite: **2923 tests, 1198.8s, OK (skipped=2)**.
+
+Still unread across the repo: `app/db.py` (full), `app/scan.py` and `app/web.py`
+(orchestration, read in parts), `app/services.py`, `app/normalize.py` (partly).
 
 ## Current planning state — 2026-10-16
 
