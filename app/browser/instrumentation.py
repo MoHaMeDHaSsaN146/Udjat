@@ -54,7 +54,29 @@ def build_init_script(instrumentation: Instrumentation, token: str) -> str:
         "      events.push({sink: sink, kind: kind, detail: String(detail).slice(0, 600), stack: stack});",
         "    } catch (e) {}",
         "  };",
-        "  const has = (v) => { try { return typeof v === 'string' && v.indexOf(TOKEN) !== -1; } catch (e) { return false; } };",
+        # The decoder is a detached textarea: it parses entities without
+        # executing anything and without touching the live document.
+        "  const decode = (s) => {",
+        "    try {",
+        "      const t = document.createElement('textarea');",
+        "      t.innerHTML = s;",
+        "      return t.value;",
+        "    } catch (e) { return s; }",
+        "  };",
+        "  const has = (v) => {",
+        "    try {",
+        "      if (typeof v !== 'string') return false;",
+        "      if (v.indexOf(TOKEN) !== -1) return true;",
+        # A sink is often fed markup, not plain text: an app (or a template
+        # engine) that escapes the payload hands innerHTML '&#117;djat…'. The
+        # browser decodes it and the payload runs, while a raw indexOf sees
+        # nothing — a silent false negative in the one place the canary exists.
+        "      try { if (decode(v).indexOf(TOKEN) !== -1) return true; } catch (e) {}",
+        # URL contexts (location, anchor.href) carry %75-encoded values.
+        "      try { if (decodeURIComponent(v).indexOf(TOKEN) !== -1) return true; } catch (e) {}",
+        "      return false;",
+        "    } catch (e) { return false; }",
+        "  };",
         "  const U = {token: TOKEN, events: events, hits: hits,",
         "    hit: (kind, tok) => { try { hits.push({kind: String(kind), token: String(tok || ''), url: location.href, at: Date.now()}); } catch (e) {} },",
         "    pp: () => state.pp };",
