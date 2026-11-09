@@ -87,13 +87,45 @@ def load_cve_db(path: Path) -> dict[str, list[CveEntry]]:
     return out
 
 
-def matching_cves(version: str, entries: list[CveEntry]) -> list[CveEntry]:
-    from packaging.specifiers import InvalidSpecifier, SpecifierSet
+#: A flavour that belongs to a filename, not to a version: a bundled build can
+#: report ``3.6.0.min`` or ``1.12.4-slim`` as its own version string.
+_FLAVOUR_SUFFIX = re.compile(r"[-_.](?:min|slim|packed|prod|production|esm|umd)$",
+                             re.IGNORECASE)
+
+
+def parse_version(raw: str):
+    """The comparable form of a version string, or ``None``.
+
+    Measured against ``packaging`` before writing this: ``3.6.0.1``,
+    ``1.2.3+build`` and ``2.0.0-rc.1`` are all **valid** PEP 440 — the audit
+    that called them invalid was wrong. What ``Version()`` really refuses is a
+    vendor suffix (``3.6.0-custom``, ``1.12.4-patched``) or a filename flavour
+    that leaked into the string (``3.6.0.min``).
+
+    The defect being fixed is not the parse, it is the silence: ``matching_cves``
+    returned ``[]`` for an unparsable version, so a library carrying a known CVE
+    was reported as clean. The flavour suffix is now stripped (it says nothing
+    about ordering); anything still unparsable is reported by the detector
+    instead of vanishing.
+    """
     from packaging.version import InvalidVersion, Version
 
-    try:
-        parsed = Version(version)
-    except InvalidVersion:
+    text = str(raw or "").strip().lstrip("vV")
+    if not text:
+        return None
+    for candidate in (text, _FLAVOUR_SUFFIX.sub("", text)):
+        try:
+            return Version(candidate)
+        except InvalidVersion:
+            continue
+    return None
+
+
+def matching_cves(version: str, entries: list[CveEntry]) -> list[CveEntry]:
+    from packaging.specifiers import InvalidSpecifier, SpecifierSet
+
+    parsed = parse_version(version)
+    if parsed is None:
         return []
     hits: list[CveEntry] = []
     for entry in entries:
@@ -146,10 +178,34 @@ class JsVersionsDetector(Detector):
                 grade = "source"
             if not version:
                 continue
+            label = RUNTIME_LABELS.get(lib, lib)
+            if parse_version(version) is None:
+                # Silence here reads as "no known CVE". The library was
+                # detected; what failed is our ability to order its version
+                # against the ranges, and the report has to say which.
+                findings.append(Finding(
+                    detector=self.name,
+                    category=self.category,
+                    url=probe.candidate_url,
+                    param=lib,
+                    source=("window runtime version" if grade == "runtime"
+                            else "script src filename"),
+                    sink=f"{label} {version} (version not comparable)",
+                    evidence=(
+                        f"{label} {version} detected from {grade}, but the version "
+                        "string cannot be ordered against the local CVE ranges "
+                        "(PEP 440)",
+                        "this is not a clean result: no CVE verdict was produced "
+                        "for this library",
+                        "the raw version is reported so the range check can be "
+                        "done by hand",
+                    ),
+                    confidence="low",
+                ))
+                continue
             hits = matching_cves(version, entries)
             if not hits:
                 continue
-            label = RUNTIME_LABELS.get(lib, lib)
             evidence = [
                 f"{label} {version} detected from {grade} "
                 + ("(version object exposed on window)" if grade == "runtime"
@@ -177,7 +233,8 @@ class JsVersionsDetector(Detector):
             return "runtime versions seen: " + ", ".join(
                 f"{k}={v}" for k, v in sorted(runtime.items()) if k in self.cve_db
             ) + " (no CVE range matched)"
-        return "no runtime version object and no versioned script filename matched"
+        return ("no runtime version object and no versioned script filename "
+                "matched (nothing to compare against the CVE ranges)")
 
 
 def build_detector(cve_db_path: Path) -> JsVersionsDetector:
