@@ -220,6 +220,37 @@ silently), `dom_xss` (CSP without unsafe-inline makes every payload inert), and
 a comparison showing `link_manipulation` checks destination while the old SSTI
 check only checked presence.
 
+## Detector precision round — four fixes, suite green (2026-11-09)
+
+Kali at `192.168.8.72`; `/` stayed at 91% throughout (checked before, during and
+after each run). Four defects fixed, one commit each, every regression test run
+against the old code first.
+
+| Commit | Defect | Evidence on Kali |
+|---|---|---|
+| `e8be60b` | an unorderable JS version produced no finding at all | `test_js_version_parse` 6/6; file cannot import on old code |
+| `7f42e5c` | CSP-blocked probe explained as "CSP or an inert sink" | `test_dom_xss_csp` 6/6 incl. `node --check` |
+| `3861b72` | only `/jquery-1.12.4.min.js` was recognised as a versioned URL | `test_js_source_versions` 9/9; 5 of 9 fail on old code |
+| `15c119e` | `x-cache: WHITELIST` read as a HIT — the last gate of cache poisoning | `test_cache_signal` 8/8; the WHITELIST case fails on old code |
+
+**Correction recorded (J-2):** the audit claimed `3.6.0.1`, `1.2.3+build` and
+`2.0.0-rc.1` were invalid PEP 440. Measured against `packaging`: all three are
+valid. What is refused is a vendor suffix (`3.6.0-custom`) or a filename flavour
+inside the version (`3.6.0.min`). The first is now reported, the second is
+normalised. The commit message says so.
+
+**Audit (ملحق 4):** the remaining detectors and `checks.py:2971-3560` read, with
+a behaviour-vs-text scorecard. Two findings worth a decision:
+- **DD-1** `dom_data_manipulation` reports an instrumented `textContent` write as
+  a high-confidence finding. The evidence is real; the claim is not — a text
+  write is not a vulnerability. Inverse of S-1: right proof, wrong conclusion.
+- **TH-1** `check_transport_hygiene` returns `inconclusive` for a missing HSTS
+  header with the summary "note-level finding". The observation is decided; the
+  verdict says undecided, so it disappears from the report.
+
+**Full suite (Kali, from the share):** `Ran 2921 tests in 1394.641s`,
+**OK (skipped=1)** — 8 new tests over the previous 2913.
+
 ## Execution host — absolute rule (2026-11-07)
 
 Windows is **never** an execution host for Udjat. No application run, CLI, scan,

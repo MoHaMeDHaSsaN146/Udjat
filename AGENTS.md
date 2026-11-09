@@ -129,8 +129,26 @@ SSRF's transport-failure sentence, the silent anonymous browser run, the single
 `localStorage['token']` key, the raw-text canary match, and dalfox's English
 verdict phrases. Full suite: **2892 tests, 802.8s, OK (skipped=1)**.
 
-Still unread: `dom_redirect.py`, `dom_manipulation.py`,
-`dom_data_manipulation.py`, `detectors/__init__.py`, `checks.py:2971-3336`.
+**Fifth round (2026-11-09):** the remaining detectors and
+`checks.py:2971-3560` are now read (ملحق 4 in the audit). Four fixes landed —
+unorderable JS versions, CSP-blocked DOM XSS notes, four URL shapes for version
+extraction, and `WHITELIST` read as a cache HIT — full suite **2921 tests,
+1394.6s, OK (skipped=1)**.
+
+Two items need a decision, not a patch:
+- `dom_data_manipulation` reports an instrumented `textContent` write as a
+  high-confidence finding. Correct evidence, wrong claim.
+- `check_transport_hygiene` returns `inconclusive` for missing HSTS while its
+  summary calls it a note-level finding; the verdict should carry the note.
+
+Still unread: `checks.py:3592-4568` — `check_iis_shortname`,
+`check_price_tamper_reflect`, `check_session_invalidation`, the input schema and
+`run_check`/`promote_confirmed`.
+
+One latent defect seen in every run: `app/browser/instrumentation.py:340` has a
+non-raw string containing `\s`, so Python emits a SyntaxWarning today and will
+raise on a future version. The JS regex still works; the string needs an `r`
+prefix.
 
 ## Current planning state — 2026-10-16
 
