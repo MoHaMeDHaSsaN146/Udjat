@@ -126,7 +126,16 @@ class BrowserManager:
                 try:
                     context.add_cookies(self.cookies)
                 except Exception as exc:
-                    log.warning("could not install session cookies: %s", exc)
+                    # A rejected cookie jar means this observation would run
+                    # ANONYMOUS. Continuing with a warning produced reports that
+                    # read as authenticated while every request was anonymous —
+                    # a silent downgrade of exactly the thing the session was
+                    # supplied for. Refuse the observation instead; the caller
+                    # sees ok=False with a reason it can act on.
+                    result.error = (f"session cookies rejected by the browser: "
+                                    f"{exc} — refusing to observe anonymously")
+                    log.warning("observation refused for %s: %s", url, result.error)
+                    return result
             # Juice Shop and similar Angular apps authenticate their SPA from
             # localStorage, not only from the request header.  A bearer session
             # is therefore made visible to the page as the conventional
