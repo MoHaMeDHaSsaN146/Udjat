@@ -46,7 +46,8 @@ The long-form evidence is in `PROGRESS.md` and `docs/ASSUMPTION_AUDIT_2026-11-08
 - Tests therefore run **from the share** (they are not in the copy):
   `cd /mnt/hgfs/Udjat && PYTHONPATH=/mnt/hgfs/Udjat:/mnt/hgfs/Udjat/tests \
    python -m unittest discover -s tests -p "test_*.py"`
-  The share is ~2× slower than local disk (871s vs 649s for the same suite).
+  The share is ~2× slower than local disk: 871s for 2874 tests here, 649s for
+  2842 tests from a local copy.
 
 ### Commits landed in this session
 
