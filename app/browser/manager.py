@@ -27,6 +27,12 @@ from app.browser.instrumentation import (
 
 log = logging.getLogger("udjat.browser")
 
+#: Where a SPA is likely to keep its bearer token. Setting a key a page never
+#: reads is harmless; missing the one it does read silently downgrades the whole
+#: run to anonymous. Kept as a list (not a guess at one name) for the same
+#: reason the login identity slot accepts more than one field name.
+TOKEN_STORAGE_KEYS = ("token", "access_token", "jwt", "auth_token", "id_token")
+
 
 @dataclass
 class Observation:
@@ -137,17 +143,22 @@ class BrowserManager:
                     log.warning("observation refused for %s: %s", url, result.error)
                     return result
             # Juice Shop and similar Angular apps authenticate their SPA from
-            # localStorage, not only from the request header.  A bearer session
-            # is therefore made visible to the page as the conventional
-            # ``token`` key; it remains inside this fresh, allowlisted context
-            # and is never logged or reported.
+            # localStorage, not only from the request header. One hardcoded key
+            # ('token') worked for Juice Shop and for nothing else: an app that
+            # stores access_token/jwt/auth_token stayed logged out inside the
+            # browser while the Authorization header was correct, and every
+            # authenticated probe silently measured the anonymous page. The
+            # conventional keys are all set; a page ignores the ones it does not
+            # read, and they stay inside this fresh, allowlisted context.
             authorization = self.headers.get("Authorization", "")
             if authorization.lower().startswith("bearer "):
                 bearer = authorization.split(" ", 1)[1]
-                context.add_init_script(
-                    script=("try { localStorage.setItem('token', "
-                            f"{json.dumps(bearer)}); }} catch (e) {{}}")
-                )
+                script = "try {"
+                for key in TOKEN_STORAGE_KEYS:
+                    script += (f" localStorage.setItem({json.dumps(key)}, "
+                               f"{json.dumps(bearer)});")
+                script += " } catch (e) {}"
+                context.add_init_script(script=script)
             page = context.new_page()
             page.set_default_timeout(self.config.timeouts.navigation_ms)
             page.add_init_script(
