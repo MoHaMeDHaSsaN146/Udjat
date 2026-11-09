@@ -2487,9 +2487,19 @@ def check_ssrf_probe(finding: dict, inputs: dict, project: Project) -> CheckResu
             probe_note = (f"probe flipped the response to {probe_code} "
                           f"(baseline {base_code})")
     except (OSError, ValueError, TimeoutError) as exc:
-        signal = True
-        probe_code = 0
-        probe_note = f"the probe request failed ({exc}) while the baseline succeeded"
+        # A request that failed on OUR side says nothing about the target. The
+        # old path set the reflection flag, so the verdict explained itself as
+        # "the target appears to consume the parameter as a URL" — a claim about
+        # the target drawn from a transport failure on this side. The verdict
+        # was already inconclusive; the sentence was the defect.
+        return tie(CheckResult(
+            "inconclusive",
+            f"the probe request failed at transport level ({exc}) while the "
+            "baseline succeeded — no conclusion about URL consumption; rerun "
+            "before recording anything",
+            f"baseline={base_code} probe=transport-failure canary={canary} "
+            f"param={param}; the probe request failed: {exc}",
+            finding["hostname"], _now()))
     evidence = (f"baseline={base_code} probe={probe_code} canary={canary} "
                 f"param={param}")
     if probe_note:
