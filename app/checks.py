@@ -3212,6 +3212,27 @@ def _has_token(body: str, headers: dict[str, str], token: str) -> bool:
     return token in (body or "") or any(token in str(v) for v in headers.values())
 
 
+def _cache_status_hit(value: str) -> bool:
+    """True when a cache-status header *states* a hit.
+
+    ``"hit" in value.lower()`` read ``x-cache: WHITELIST`` as a shared-cache
+    hit — the substring sits inside "whitelist" — and a HIT is the last gate
+    before a cache-poisoning finding is confirmed. A false HIT there turns a
+    reflected header into "confirmed cache poisoning".
+
+    Values are tokenised on the separators the real caches use: ``HIT``,
+    ``TCP_HIT``, ``HIT from cloudfront``, ``HIT, HIT``. A word that merely
+    contains the letters is not a hit.
+    """
+    for token in re.split(r"[,;]\s*|\s+", (value or "").strip().lower()):
+        token = token.strip("\"'()")
+        if token in ("hit", "tcp_hit", "tcp-hit"):
+            return True
+        if token.startswith(("hit-", "hit_")):
+            return True
+    return False
+
+
 def _cache_signal(headers: dict[str, str]) -> tuple[bool, str]:
     """(observed shared-cache HIT, human-readable evidence).
 
@@ -3232,7 +3253,7 @@ def _cache_signal(headers: dict[str, str]) -> tuple[bool, str]:
         parts.append(f"age={age[:20]}")
     if "public" in cc.lower() or "s-maxage" in cc.lower():
         parts.append(f"cache-control={cc[:60]}")
-    hit = "hit" in f"{xcache} {cf}".lower()
+    hit = _cache_status_hit(xcache) or _cache_status_hit(cf)
     return hit, ", ".join(parts) or "none"
 
 
