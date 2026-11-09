@@ -1250,6 +1250,10 @@ SMUGGLER_TIMEOUT = 180
 SSTI_PROBES = ["{{7*7}}", "${7*7}", "#{7*7}", "*{7*7}"]
 SSTI_TIMEOUT = 15
 SSTI_MAX_REQUESTS = 1 + 4  # one benign baseline + the fixed probe set
+#: The arithmetic result a successful probe produces. It is also an ordinary
+#: number, so it is only ever compared against the baseline's count — never
+#: tested for presence on its own.
+SSTI_EVAL_MARKER = "49"
 
 
 def _checked_host(url: str, project: Project, finding_host: str) -> str:
@@ -2195,6 +2199,13 @@ def check_ssti_probe(finding: dict, inputs: dict, project: Project) -> CheckResu
                            "baseline marker not reflected — this input is not "
                            "rendered into the response at all",
                            "sent=1", host, _now())
+    # The evaluation result is the number 49, and 49 is an ordinary value: a
+    # price, an id, a date, a count. Confirming on "49 in body" alone reported
+    # SSTI on any page that happened to contain it (measured 2026-11-09 while
+    # reading this check). The baseline already exists — use it as the control:
+    # a probe confirms only when it produced MORE occurrences of the marker than
+    # the untouched response did.
+    baseline_hits = baseline.count(SSTI_EVAL_MARKER)
     for i, probe in enumerate(SSTI_PROBES):
         try:
             _, body = send(probe)
@@ -2203,15 +2214,19 @@ def check_ssti_probe(finding: dict, inputs: dict, project: Project) -> CheckResu
             return CheckResult("inconclusive",
                                f"probe {i + 1} failed: {exc} — rerun",
                                f"sent={sent}", host, _now())
-        if "49" in body and probe not in body:
+        hits = body.count(SSTI_EVAL_MARKER)
+        if hits > baseline_hits and probe not in body:
             return CheckResult("confirmed",
                                f"probe {i + 1} evaluated arithmetic (49) instead of "
                                "echoing literally — template evaluation confirmed, "
                                "stopping here (no RCE escalation)",
-                               f"sent={sent}/{SSTI_MAX_REQUESTS}", host, _now())
+                               f"sent={sent}/{SSTI_MAX_REQUESTS}; "
+                               f"marker 49: baseline={baseline_hits} "
+                               f"probe={hits}", host, _now())
     return CheckResult("not_found",
                        "all 4 polyglot probes echoed literally — no evaluation observed",
-                       f"sent={sent}/{SSTI_MAX_REQUESTS}", host, _now())
+                       f"sent={sent}/{SSTI_MAX_REQUESTS}; "
+                       f"marker 49: baseline={baseline_hits}", host, _now())
 
 
 def check_commix_injection(finding: dict, inputs: dict, project: Project) -> CheckResult:
