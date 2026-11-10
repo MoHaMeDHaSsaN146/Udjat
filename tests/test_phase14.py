@@ -310,6 +310,72 @@ class Test142InpvalChecks(ProjectCase):
                 self.assertEqual(checks.check_sqlmap_injection(
                     self._finding(), base, self.project).verdict, "inconclusive")
 
+    def test_timed_out_run_keeps_a_verdict_it_already_printed(self):
+        """The 300s cap is not a verdict: a proven finding survives the cap."""
+        from app import checks
+        from app.collectors import _shell
+        base = {"url": "http://example.test/s?id=1", "param": "id",
+                "confirm": "on"}
+        with runtime.run_context(self.project), \
+                patch.object(checks, "fetch_form_state", return_value=({}, {})):
+            with patch.object(_shell, "run", return_value=ShellResult(
+                    124,
+                    "Parameter 'id' is 'AND boolean-based blind' injectable\n",
+                    "", True)):
+                confirmed = checks.check_sqlmap_injection(
+                    self._finding(), base, self.project)
+            self.assertEqual(confirmed.verdict, "confirmed")
+            self.assertIn("cap", confirmed.evidence)
+            # Absence can never be proven by an interrupted run.
+            with patch.object(_shell, "run", return_value=ShellResult(
+                    124, "all tested parameters do not appear to be "
+                         "injectable\n", "", True)):
+                self.assertEqual(checks.check_sqlmap_injection(
+                    self._finding(), base, self.project).verdict, "inconclusive")
+
+    def test_sqlmap_heuristic_warning_is_not_a_finding(self):
+        """Measured 2026-11-10 on bWAPP: sqlmap's own progress line —
+        "heuristic (basic) test shows that POST parameter 'login' might not be
+        injectable" — contains both "parameter" and "injectable", and the
+        300s cap stopped the run right there. Reading it as a positive
+        confirmed a login form sqlmap never proved."""
+        from app import checks
+        from app.collectors import _shell
+        base = {"url": "http://example.test/login.php", "param": "login",
+                "confirm": "on"}
+        out = ("[23:07:59] [WARNING] heuristic (basic) test shows that POST "
+               "parameter 'login' might not be injectable\n")
+        with runtime.run_context(self.project), \
+                patch.object(checks, "fetch_form_state", return_value=({}, {})), \
+                patch.object(_shell, "run",
+                             return_value=ShellResult(0, out, "", None)):
+            result = checks.check_sqlmap_injection(
+                self._finding(), base, self.project)
+        self.assertEqual(result.verdict, "inconclusive")
+        self.assertNotIn("injectable (detection", result.summary)
+
+    def test_sqlmap_heuristic_warning_with_testing_lines_is_inconclusive(self):
+        """Measured 2026-11-10 on /ba_captcha_bypass.php: the log held the
+        heuristic warning AND the payload-family "testing '…'" lines, and the
+        300s cap cut the run before any injection point. The stored row still
+        said verdict=confirmed — the words around it must not decide."""
+        from app import checks
+        from app.collectors import _shell
+        base = {"url": "http://example.test/ba_captcha_bypass.php",
+                "param": "login", "confirm": "on"}
+        out = ("[13:30:31] [WARNING] heuristic (basic) test shows that POST "
+               "parameter 'login' might not be injectable\n"
+               "[13:35:44] [INFO] testing 'MySQL >= 5.1 error-based - "
+               "Parameter replace (EXTRACTVALUE)'\n"
+               "[13:35:46] [INFO] testing 'Oracle error-based - Parameter replace'\n")
+        with runtime.run_context(self.project), \
+                patch.object(checks, "fetch_form_state", return_value=({}, {})), \
+                patch.object(_shell, "run",
+                             return_value=ShellResult(0, out, "", None)):
+            result = checks.check_sqlmap_injection(
+                self._finding(), base, self.project)
+        self.assertEqual(result.verdict, "inconclusive")
+
     def test_sqlmap_beu_miss_retries_full_default_suite(self):
         from app import checks
         from app.collectors import _shell

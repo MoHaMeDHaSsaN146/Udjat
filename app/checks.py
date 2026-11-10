@@ -1972,24 +1972,49 @@ def check_sqlmap_injection(finding: dict, inputs: dict, project: Project) -> Che
 
         def _decide(technique_note: str):
             def decide(out: str, host: str, timeout: int) -> CheckResult:
-                # Real sqlmap text names the parameter and the technique
-                # inline ("Parameter 'id' is 'Generic UNION query ...'
-                # injectable"), so match negative verdicts FIRST (they also
-                # contain the word "injectable"), then require
-                # parameter/payload context for positive.
+                # A positive needs sqlmap's INJECTION POINT block, not the mere
+                # words "parameter" and "injectable". Its own progress warning
+                # ("heuristic (basic) test shows that POST parameter 'login'
+                # might not be injectable") contains both, and the 300s cap stops
+                # the run right after it — reading that as a finding confirmed a
+                # login form that sqlmap never proved (measured 2026-11-10).
                 low = out.lower()
                 evidence = (f"sqlmap {technique_note} L{level}/R{risk} on {param} "
                             f"({timeout}s cap); {cookie_note}; {family['note']}")
-                if ("do not appear to be injectable" in low or "not injectable" in low
-                        or "no parameter" in low and "injectable" in low):
-                    return CheckResult("not_found",
-                                       f"sqlmap detection pass found '{param}' not injectable",
-                                       evidence, host, _now())
-                if "injectable" in low and ("parameter" in low or "payload" in low
-                                            or "vector" in low):
+                # Positive wording in the wild:
+                #   Parameter 'id' is 'Generic UNION query' injectable
+                #   GET parameter 'id' appears to be 'MySQL ...' injectable
+                #   sqlmap identified the following injection point(s)
+                #   Parameter: id (GET) / Type: ... / Payload: ...
+                # The heuristic warning has neither "appears to be" nor " is '".
+                positive = ("identified the following injection point" in low
+                            or ("injectable" in low
+                                and ("appears to be" in low or " is '" in low))
+                            or ("parameter:" in low and "type:" in low
+                                and "payload:" in low))
+                negative = ("do not appear to be injectable" in low
+                            or "does not seem to be injectable" in low
+                            or "not injectable" in low
+                            or ("no parameter" in low and "injectable" in low))
+                # sqlmap's own heuristic progress warning
+                # ("might not be injectable") is not a verdict in either
+                # direction: a run cut at the cap right after it proved
+                # nothing. Measured 2026-11-10 on /ba_captcha_bypass.php,
+                # where this sentence alone produced a `confirmed` row.
+                if "might not be injectable" in low:
+                    return CheckResult(
+                        "inconclusive",
+                        f"sqlmap stopped before proving '{param}' injectable "
+                        "(heuristic warning only; no injection point)",
+                        evidence, host, _now())
+                if positive:
                     return CheckResult("confirmed",
                                        f"sqlmap reports parameter '{param}' injectable "
                                        "(detection only — no data extracted)",
+                                       evidence, host, _now())
+                if negative:
+                    return CheckResult("not_found",
+                                       f"sqlmap detection pass found '{param}' not injectable",
                                        evidence, host, _now())
                 return CheckResult("inconclusive",
                                    "sqlmap output matched neither verdict marker — "
