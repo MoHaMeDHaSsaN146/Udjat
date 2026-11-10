@@ -34,11 +34,17 @@ _CONFIRMED = {"confirmed", "vulnerable", "true_positive"}
 
 LABEL = {
     "finding": "فايند مؤكّد",
-    "probe_only": "فحص اتنفّذ وما أثبتش",
+    "probe_negative": "فحص نفي نظيف (not_found)",
+    "probe_inconclusive": "فحص مالوش حكم (سقف/غير حاسم)",
     "suggestion": "اقتراح (مش اتنفّذ)",
     "route_only": "المسار اتكشف بس مفيش اقتراح",
     "not_reached": "أصلًا مجاش",
 }
+
+#: A probe that ran counts as a negative only when the tool said no. Every
+#: other non-confirmed verdict (a cap, a heuristic-only pass, an error) is
+#: inconclusive and must never be read as "tested and clean".
+_NEGATIVE = {"not_found"}
 
 
 def _route(path: str, raw_json: str) -> str:
@@ -125,6 +131,14 @@ def _fold_newest(rows, project_dir=None) -> list[dict]:
                 kept_entry = newest
         kept.append(kept_entry)
     return kept
+
+
+def _probe_status(executed: list[dict]) -> str:
+    """`probe_negative` only for a clean not_found; a cap is inconclusive."""
+    verdicts = {str(item.get("verdict") or "") for item in executed}
+    if verdicts and verdicts <= _NEGATIVE:
+        return "probe_negative"
+    return "probe_inconclusive"
 
 
 def parse_bugs(text: str) -> list[tuple[str, str, str]]:
@@ -215,7 +229,7 @@ def main() -> int:
             status = "finding"
             evidence = ", ".join(f"{m['playbook']}={m['verdict']}" for m in confirmed)
         elif executed:
-            status = "probe_only"
+            status = _probe_status(executed)
             counts = Counter(m["verdict"] or "no_verdict" for m in executed)
             evidence = ", ".join(f"{k}×{v}" for k, v in counts.most_common())
         elif suggested:
@@ -249,7 +263,8 @@ def main() -> int:
         "## الإجمالي",
         "",
         f"- **فايند مؤكّد: {counts['finding']}**",
-        f"- فحص اتنفّذ وما أثبتش: {counts['probe_only']}",
+        f"- فحص نفي نظيف (`not_found`): {counts['probe_negative']}",
+        f"- فحص مالوش حكم (سقف/غير حاسم): {counts['probe_inconclusive']}",
         f"- اقتراح موجود ومش منفَّذ: {counts['suggestion']}",
         f"- المسار اتكشف بس مفيش اقتراح: {counts['route_only']}",
         f"- أصلًا مجاش: {counts['not_reached']}",
@@ -258,14 +273,15 @@ def main() -> int:
         "",
         "## لكل قسم",
         "",
-        "| القسم | ثغرات | فايند | فحص بلا تأكيد | اقتراح | مسار فقط | مجاش |",
-        "|---|---|---|---|---|---|---|",
+        "| القسم | ثغرات | فايند | نفي نظيف | غير حاسم | اقتراح | مسار فقط | مجاش |",
+        "|---|---|---|---|---|---|---|---|",
     ]
     for category, counter in by_category.items():
         lines.append(
             f"| {category or '—'} | {sum(counter.values())} | {counter['finding']} | "
-            f"{counter['probe_only']} | {counter['suggestion']} | "
-            f"{counter['route_only']} | {counter['not_reached']} |")
+            f"{counter['probe_negative']} | {counter['probe_inconclusive']} | "
+            f"{counter['suggestion']} | {counter['route_only']} | "
+            f"{counter['not_reached']} |")
 
     known_routes = {row["route"] for row in rows}
     outside = sorted({(path, playbook, verdict) for path, playbook, verdict
@@ -292,8 +308,9 @@ def main() -> int:
             f"| {index} | {row['label']} | `{row['script']}` | "
             f"{LABEL[row['status']]} | {row['evidence']} |")
     lines += ["", "## ملاحظات صادقة", "",
-              "- `فحص اتنفّذ وما أثبتش` ليس فشلًا للثغرة: معناه أن الفحص الذي نعرفه على هذا",
-              "  المسار (dalfox غالبًا) رجع سلبيًا، والمسار قد يحمل إدخالًا لا يعكسه الرد.",
+              "- `فحص نفي نظيف` معناه أن الأداة قالت لا صراحة (`not_found`). أما",
+              "  `فحص مالوش حكم` فهو سقف وقت أو تحذير heuristic أو خطأ — مش دليل على غياب",
+              "  الثغرة، ومش بيتعدّ ضمن \"اتنفّذ وما أثبتش\".",
               "- `اقتراح` يعني أن المطابق رشّح الفحص ولم يُعتمد تنفيذه بعد.",
               "- بعض الثغرات تشترك في نفس السكربت، فالحالة مشتركة بينها بالسجل الحالي",
               "  وليست حكمًا مستقلًا لكل واحدة.",

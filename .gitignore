@@ -52,3 +52,7 @@ Agent Talk/
 Lab Prep Talk/
 Play Book Talk/
 framework training talk/
+
+.bench/bwapp/
+.bench/bwapp.zip
+.bench/pending_run.jsonl

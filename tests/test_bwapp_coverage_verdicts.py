@@ -145,6 +145,29 @@ class BugStatusVerdictKeyTest(unittest.TestCase):
         self.assertEqual([item["verdict"] for item in title], ["not_found"])
 
 
+class ProbeStatusTest(unittest.TestCase):
+    """A cap is not a clean negative: only `not_found` proves absence."""
+
+    def setUp(self):
+        self.module = _load("bwapp_bug_status_probe", ".bench/gen_bwapp_bug_status.py")
+
+    def test_clean_not_found_is_the_only_negative(self):
+        self.assertEqual(
+            self.module._probe_status([{"verdict": "not_found"}]),
+            "probe_negative")
+
+    def test_a_cap_or_heuristic_pass_is_inconclusive(self):
+        self.assertEqual(
+            self.module._probe_status([{"verdict": "inconclusive"}]),
+            "probe_inconclusive")
+
+    def test_a_mixed_route_is_not_reported_as_clean(self):
+        self.assertEqual(
+            self.module._probe_status([{"verdict": "not_found"},
+                                       {"verdict": "inconclusive"}]),
+            "probe_inconclusive")
+
+
 class BugStatusRouteTest(unittest.TestCase):
     def setUp(self):
         self.module = _load("bwapp_bug_status_route", ".bench/gen_bwapp_bug_status.py")
