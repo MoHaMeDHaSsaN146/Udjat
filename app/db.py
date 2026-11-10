@@ -1737,7 +1737,8 @@ def list_endpoints_for_scan(db_path: Path, scan_id: int) -> list[dict]:
         conn.close()
 
 
-def list_matches(db_path: Path, status: str | None = None) -> list[dict]:
+def list_matches(db_path: Path, status: str | None = None,
+                 limit: int | None = 500) -> list[dict]:
     sql = (
         "SELECT m.id AS match_id, m.playbook_id, m.status, m.result, "
         "m.approved_by, m.approved_at, f.id AS finding_id, f.service_id, f.scan_id, "
@@ -1752,7 +1753,9 @@ def list_matches(db_path: Path, status: str | None = None) -> list[dict]:
     if status:
         sql += " WHERE m.status=?"
         args.append(status)
-    sql += " ORDER BY m.id DESC LIMIT 500"
+    sql += " ORDER BY m.id DESC"
+    if limit:
+        sql += f" LIMIT {int(limit)}"
     conn = get_conn(db_path)
     try:
         return [dict(r) for r in conn.execute(sql, args)]

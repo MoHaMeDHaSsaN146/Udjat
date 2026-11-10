@@ -3943,28 +3943,49 @@ def suggestion_slot(match: dict) -> tuple[str, str, str, str]:
     return (host or scheme, path, param, str(match.get("playbook_id") or ""))
 
 
-def fold_suggestions(rows) -> tuple[dict, dict[int, int]]:
-    """Group pending suggestions by slot; older members map to the kept id.
+#: A decided row is an anchor: its slot was already tested, so older pending
+#: rows for the same key are duplicates of a decision, not new work. `rejected`
+#: is deliberately absent — that is what the collapse action writes, and
+#: anchoring on it would hide every later suggestion for the same slot.
+_DECIDED_STATUSES = ("executed", "approved")
 
-    The newest match per slot is the one the operator sees and acts on; the
-    rest are returned as `{duplicate_id: kept_id}` so the page can say so and
-    the collapse action can reject them without touching decided rows.
+
+def fold_suggestions(rows) -> tuple[dict, dict[int, int]]:
+    """Group pending suggestions by slot, anchored on any decided row.
+
+    The newest pending match per slot is the one the operator acts on; the
+    rest are returned as `{duplicate_id: kept_id}`. A slot that already has an
+    executed/approved row is not a pending slot at all, even when older
+    `suggested` rows still carry its key — measured on bwapp-r4 2026-11-10:
+    folding only pending rows reported 140 live slots when most of them had
+    already been decided by the deduped batch.
     """
-    groups: dict[tuple, list[dict]] = {}
+    grouped: dict[tuple, list[dict]] = {}
     for row in rows:
-        if str(row.get("status") or "") != "suggested":
-            continue
         try:
             key = suggestion_slot(row)
         except (TypeError, ValueError) as exc:
             log.warning("suggestion slot failed for match %s: %s",
                         row.get("match_id"), exc)
             key = ("", "", "", str(row.get("playbook_id") or ""))
-        groups.setdefault(key, []).append(row)
+        grouped.setdefault(key, []).append(row)
+    groups: dict[tuple, list[dict]] = {}
     duplicate_of: dict[int, int] = {}
-    for members in groups.values():
-        keep = max(int(m["match_id"]) for m in members)
-        for member in members:
+    for key, members in grouped.items():
+        pending = [m for m in members
+                   if str(m.get("status") or "") == "suggested"]
+        if not pending:
+            continue
+        anchors = [m for m in members
+                   if str(m.get("status") or "") in _DECIDED_STATUSES]
+        if anchors:
+            keep = max(int(m["match_id"]) for m in anchors)
+            for member in pending:
+                duplicate_of[int(member["match_id"])] = keep
+            continue
+        keep = max(int(m["match_id"]) for m in pending)
+        groups[key] = pending
+        for member in pending:
             match_id = int(member["match_id"])
             if match_id != keep:
                 duplicate_of[match_id] = keep

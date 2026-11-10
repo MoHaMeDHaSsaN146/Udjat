@@ -4094,6 +4094,36 @@ bWAPP لا يتحرك بـ`bug=N` بل بـ`form=submit`؛ ولا ينفّذ ا�
 - **Deduped batch (181)** started through `auto_checks.run`; still running when this entry was
   written — the per-run distribution is in `.bench/unique_run.jsonl` and `/tmp/batch2.log`.
 
+## Ground-truth counting and the suggestion anchor (2026-11-10)
+
+The 127-versus-130 gap had two separate causes, and neither number was the menu size:
+
+1. **`parse_bugs` dropped three rows.** It tested `script.endswith(".php")` on a field that
+   carries an inline default in three entries — `xss_eval.php?date=Date()`,
+   `directory_traversal_1.php?page=message.txt`, `directory_traversal_2.php?directory=documents`
+   — so the table showed 130 of the menu's **133** rows. The parser now splits the query off
+   the script before the suffix test (`script.split("?", 1)[0]`); the defaults are the
+   playbook's declared params, not part of the route.
+2. **`coverage.json`'s 127 was a literal.** Nothing computed it; it happens to equal the
+   number of **distinct pages** (133 rows, six scripts listed twice: `sqli_drupal.php`,
+   `xss_phpmyadmin.php`, `xss_sqlitemanager.php`, `heartbleed.php`, `hostheader_2.php`,
+   `lfi_sqlitemanager.php`). Both numbers are real, so `gen_bwapp_coverage.py` now publishes
+   `ground_truth_total` = rows from `parse_bugs(bugs.txt)` and `ground_truth_routes` = distinct
+   scripts from the same parse, with `ground_truth_source` naming the file. No constant is
+   typed by hand, and `tests/test_bwapp_coverage_verdicts.GroundTruthSourceTest` fails if the
+   two drift apart.
+
+Regenerated `bug-status.md`: 133 rows — finding 6, suggestion 9, probe_negative 29,
+probe_inconclusive 25, route_only 63, not_reached 1 (the three recovered rows are the three
+above; `xss_eval.php` arrives already confirmed).
+
+**Suggestion anchor.** The fold treated every row of a slot equally, so a slot already decided
+(`executed`/`approved`) could be re-offered by a newer duplicate. `_DECIDED_STATUSES` is now the
+anchor: a decided row owns its slot and the newer pending duplicates are reported as
+`duplicate of #N`. `rejected` is deliberately not an anchor — the fold itself writes it, so
+anchoring on it would hide every future suggestion for that slot. On the bWAPP project
+(bwapp-r4) the pending queue went **140 rows → 70 unique slots** (70 duplicates).
+
 ## Suggestions queue dedupe (2026-11-10)
 
 The bWAPP lab queued 484 pending suggestions for 181 real
@@ -4118,5 +4148,6 @@ skipped 14, error 2**. Confirmed routes, from their own records:
 probe_inconclusive 24, route_only 63, not_reached 1, plus 3 confirmed routes outside
 `bugs.txt` (`/hpp-2.php`, `/xss_eval.php`, `/xss_href-2.php`).
 `labs/bwapp/coverage.json` → automated_finding 8, bounded_probe 63, suggestion_only 13.
-Open: `coverage.json.ground_truth_total` is 127 while `bugs.txt` parses to 130 rows —
-the two counters must be reconciled in the generator, not by hand.
+Closed (2026-11-10, see "Ground-truth counting" below): `coverage.json` now derives
+`ground_truth_total` (133 rows) and `ground_truth_routes` (127 distinct pages) from
+`bugs.txt`; the hand-typed 127 is gone.

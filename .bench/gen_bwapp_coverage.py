@@ -21,8 +21,24 @@ sys.path.insert(0, "/mnt/hgfs/Udjat")
 from app.scheduler import resolve_project  # noqa: E402
 
 PROJECT = "bwapp-r4"
-GROUND_TRUTH_TOTAL = 127  # bWAPP 2.2 vulnerabilities.txt / bugs.txt menu
+BUGS = Path("/mnt/hgfs/Udjat/labs/bwapp/bugs.txt")
 OUT = Path("/mnt/hgfs/Udjat/labs/bwapp/coverage.json")
+
+# The target's own menu file is the only source of ground truth. It used to be
+# a hand-typed `GROUND_TRUTH_TOTAL = 127` while bugs.txt parses to 130 rows: the
+# parser dropped the three scripts that carry an inline default
+# (`xss_eval.php?date=Date()`, `directory_traversal_1.php?page=message.txt`,
+# `directory_traversal_2.php?directory=documents`), so the two numbers drifted.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from gen_bwapp_bug_status import parse_bugs  # noqa: E402
+
+_BUGS = parse_bugs(BUGS.read_text(encoding="utf-8"))
+#: Menu rows: one per bug entry. A script listed under two categories (Drupal
+#: SQLi under A1 and A9, Heartbleed under A6 and A9, ...) is two rows.
+GROUND_TRUTH_TOTAL = len(_BUGS)
+#: Distinct pages those rows point at (127: six scripts appear twice). Kept
+#: beside the row count so nobody re-derives either number by hand.
+GROUND_TRUTH_ROUTES = len({row[2] for row in _BUGS})
 _VERDICT_RE = re.compile(r"verdict=([A-Za-z_]+)")
 _CONFIRMED = {"confirmed", "vulnerable", "true_positive"}
 
@@ -220,8 +236,10 @@ def main() -> int:
         "not_verified": sum(1 for r in rows if r["status"] == "not_verified"),
     }
     payload = {
-        "target": "bWAPP 2.2 (127 entries in vulnerabilities.txt / bugs.txt menu)",
+        "target": "bWAPP 2.2 (bugs.txt menu, the target's own list)",
         "ground_truth_total": GROUND_TRUTH_TOTAL,
+        "ground_truth_routes": GROUND_TRUTH_ROUTES,
+        "ground_truth_source": str(BUGS.relative_to("/mnt/hgfs/Udjat")),
         "measured_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "method": ("menus enumerated through the app's own POST form; parameters "
                    "confirmed by reflection or read from the page's declared "

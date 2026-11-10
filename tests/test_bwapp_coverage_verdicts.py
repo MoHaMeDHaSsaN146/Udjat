@@ -224,5 +224,42 @@ class DalfoxPocRouteTest(unittest.TestCase):
             "/hpp-2.php")
 
 
+class GroundTruthSourceTest(unittest.TestCase):
+    """One source of truth: the menu file, parsed once, counted the same way.
+
+    `coverage.json` carried a hand-typed 127 while the table showed 130 of the
+    133 rows: `parse_bugs` tested `.endswith('.php')` on a field that can carry
+    an inline default (`xss_eval.php?date=Date()`), dropping three rows. The
+    totals are now derived from the same parse, and the distinct-page count is
+    reported beside the row count instead of being guessed.
+    """
+
+    def setUp(self):
+        self.bugs = _load("bwapp_gt_bugs", ".bench/gen_bwapp_bug_status.py")
+        self.coverage = _load("bwapp_gt_coverage", ".bench/gen_bwapp_coverage.py")
+
+    def test_inline_default_keeps_the_row_and_names_the_route(self):
+        text = (
+            "/A1 - Injection/\n"
+            "XSS - Reflected (Eval), xss_eval.php?date=Date()\n"
+            "Directory Traversal - Files, directory_traversal_1.php?page=message.txt\n"
+            "Portal, portal.php\n"
+        )
+        rows = self.bugs.parse_bugs(text)
+        self.assertEqual([row[2] for row in rows],
+                         ["xss_eval.php", "directory_traversal_1.php"])
+
+    def test_totals_are_derived_from_the_menu_file(self):
+        rows = self.bugs.parse_bugs(
+            (ROOT / "labs" / "bwapp" / "bugs.txt").read_text(encoding="utf-8"))
+        self.assertEqual(self.coverage.GROUND_TRUTH_TOTAL, len(rows))
+        self.assertEqual(self.coverage.GROUND_TRUTH_ROUTES,
+                         len({row[2] for row in rows}))
+
+    def test_the_two_counters_are_different_numbers_on_purpose(self):
+        self.assertGreater(self.coverage.GROUND_TRUTH_TOTAL,
+                           self.coverage.GROUND_TRUTH_ROUTES)
+
+
 if __name__ == "__main__":
     unittest.main()

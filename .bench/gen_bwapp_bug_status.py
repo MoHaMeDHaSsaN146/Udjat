@@ -156,6 +156,14 @@ def parse_bugs(text: str) -> list[tuple[str, str, str]]:
         if label.startswith("/") and label.endswith("/"):
             category = label.strip("/ ").strip()
             continue
+        # Three rows carry an inline default inside the script field
+        # (`xss_eval.php?date=Date()`, `directory_traversal_1.php?page=message.txt`,
+        # `directory_traversal_2.php?directory=documents`). Testing
+        # `endswith('.php')` on the whole field rejected exactly those three, so
+        # the table showed 130 of the menu's 133 rows. 127 is neither number: it
+        # is the count of distinct pages (133 rows, six scripts listed twice),
+        # and it used to be typed by hand into coverage.json.
+        script = script.split("?", 1)[0].strip()
         if not script.endswith(".php") or script == "portal.php":
             continue
         bugs.append((category, label, script))

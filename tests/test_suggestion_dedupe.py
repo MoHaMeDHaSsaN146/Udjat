@@ -43,8 +43,19 @@ class SuggestionSlotTests(unittest.TestCase):
         self.assertEqual(len(groups), 2)
         self.assertEqual(duplicate_of, {10: 12})
 
-    def test_decided_rows_are_not_folded(self):
+    def test_decided_row_anchors_its_slot(self):
         rows = [_match(10), _match(12, status="executed")]
+        groups, duplicate_of = pe.fold_suggestions(rows)
+        self.assertEqual(len(groups), 0)
+        self.assertEqual(duplicate_of, {10: 12})
+
+    def test_approved_and_executed_both_anchor(self):
+        rows = [_match(5), _match(7, status="approved")]
+        _groups, duplicate_of = pe.fold_suggestions(rows)
+        self.assertEqual(duplicate_of, {5: 7})
+
+    def test_rejected_row_does_not_anchor(self):
+        rows = [_match(10), _match(12, status="rejected")]
         groups, duplicate_of = pe.fold_suggestions(rows)
         self.assertEqual(len(groups), 1)
         self.assertEqual(duplicate_of, {})
@@ -91,6 +102,21 @@ class CollapseTests(unittest.TestCase):
         self.assertEqual(states[older], "rejected")
         self.assertEqual(states[newer], "suggested")
         self.assertEqual(states[other], "suggested")
+
+    def test_collapse_maps_stale_rows_onto_an_executed_slot(self):
+        executed = self._match_id(param="date")
+        db.set_match_executed(self.db_path, executed, "verdict=not_found")
+        stale = self._match_id(param="date")
+        groups, duplicate_of = pe.fold_suggestions(
+            db.list_matches(self.db_path, None, limit=None))
+        self.assertEqual(len(groups), 0)
+        self.assertEqual(duplicate_of, {stale: executed})
+        self.assertEqual(db.reject_suggested_matches(
+            self.db_path, {stale: f"duplicate of #{executed}"}), 1)
+        states = {row["match_id"]: row["status"]
+                  for row in db.list_matches(self.db_path)}
+        self.assertEqual(states[executed], "executed")
+        self.assertEqual(states[stale], "rejected")
 
     def test_decided_match_is_never_rewritten(self):
         done = self._match_id()

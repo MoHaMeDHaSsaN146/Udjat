@@ -1738,9 +1738,12 @@ def create_app() -> FastAPI:
         from app import playbook_engine as _pe
 
         project = get_project_or_404(name)
-        rows = db.list_matches(project.db_path,
-                               status=None if show == "all" else "suggested")
-        groups, duplicate_of = _pe.fold_suggestions(rows)
+        # Load every match, not only the pending ones: a decided row is the
+        # anchor that proves its slot is not new work (see fold_suggestions).
+        everything = db.list_matches(project.db_path, None, limit=None)
+        rows = [r for r in everything
+                if show == "all" or r.get("status") == "suggested"]
+        groups, duplicate_of = _pe.fold_suggestions(everything)
         lib = _playbook_map()
         prompts = {}
         if show != "all":
@@ -1778,7 +1781,7 @@ def create_app() -> FastAPI:
         from app import playbook_engine as _pe
 
         project = get_project_or_404(name)
-        rows = db.list_matches(project.db_path, "suggested")
+        rows = db.list_matches(project.db_path, None, limit=None)
         groups, duplicate_of = _pe.fold_suggestions(rows)
         reasons = {
             match_id: (f"duplicate of #{keep} (same host, route, "
