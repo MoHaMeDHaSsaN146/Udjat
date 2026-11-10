@@ -3922,6 +3922,23 @@ finding / probe_only / suggestion / route_only / not_reached، ويكتب
 على `/login.php`، وهو ليس من صفحات `bugs.txt`، فيظهران في قسم منفصل في الملف
 بدل أن يُحسبا لثغرة لا تخصهما.
 
+**قياس سقف sqlmap وسجلات الأدوات (2026-11-10):**
+- `sqlmap` على `sqli_1.php?title=test` (L3/R2/BEU، جلسة bee) أعلن في **ثانيتين**:
+  `appears to be 'AND boolean-based blind …' injectable`، ثم `is 'MySQL >= 5.1
+  error-based …' injectable`، ثم `is 'Generic UNION query (NULL) …'
+  injectable`. ⇒ سقف 300s **لا** يمنع التأكيد الحقيقي؛ بطء المدير هو أن كل
+  فحص **غير** قابل للحقن يستهلك السقف كاملًا (138 × 300s).
+- سجلات الأدوات: 43 `.log` + 133 `.gz` = 240KB، معدل النمو **0.015 MB/ساعة** —
+  ليست سبب امتلاء القرص. الدوران: `archive/` يحتفظ بالنسخ المضغوطة،
+  والملفات الأربعة خلف الأحكام المؤكدة تبقى غير مضغوطة (تحقق: `OK` لكل الأربعة).
+  ملاحظة: `gzip` **بإعادة التسمية** يفشل على مشاركة VMware
+  (`Value too large for defined data type`)، والبديل العامل هو
+  `gzip -c > archive/x.gz && rm`.
+- خط وقف: أىقف السكان لو المتاح على `/` نزل تحت **3.5G**، ووقف تام تحت **3G**.
+- Juice Shop / ginandjuice: **غير متاح** (`127.0.0.1:3000`, `3001`,
+  `192.168.8.1:3000` كلها `000`) ⇒ القياس المزدوج لحارس sqlmap مؤجل، والبديل
+  المتاح هو دليل bWAPP أعلاه (تأكيد حقيقي ما زال يظهر بعد الحارس).
+
 **دورة A5/A9 (2026-11-10):** مُجمّع جديد `app/collectors/config_surface.py`
 (OPTIONS + GET bounded: 40 مسارًا، 160 طلبًا/مضيف، سقف 180s، عبر
 `scope.urlopen`) يسجّل: `http_allow_methods`, `trace_enabled`,
@@ -4011,3 +4028,24 @@ bWAPP لا يتحرك بـ`bug=N` بل بـ`form=submit`؛ ولا ينفّذ ا�
 **التوثيق:** `docs/ASSUMPTION_AUDIT_2026-11-08.md` يبقى السجل التاريخي؛ الحالة
 الحقيقية للبنود المعلَّقة تُقرأ من هنا ومن PROGRAM_MAP.
 - الفحص الكامل: `python -m unittest discover -s tests` → 2811 اختبارًا، 11 فشلًا و3 أخطاء و2 متجاوز. لا شيء منها في `test_probe_capabilities` أو في probe/ws/zip؛ كلها في curriculum/lab-training/authlogin/port-scope/project-settings/crawler/concurrency وتطابق أعطالًا سابقة/بيئية (Windows tempfile، DNS/example.test، GraphQL fixture، CURRICULUM_INDEX قديم). اختبارات القدرات الجديدة 8/8 OK.
+
+## bWAPP ground-truth round — 2026-11-10 (two-stage sqlmap + verdict accounting)
+
+- **sqlmap runs two stages now.** Stage 1 is a 75s `--smart --level=1 --risk=1` pass; only a
+  `might be injectable` heuristic (or a stage-1 cap) escalates to the deep L3/R2/BEU pass under the
+  existing 300s cap. A quiet pass decides the check: `inconclusive` for a heuristic-only warning,
+  `not_found` for a clean negative. Measured: `/login.php?login` went from 300s+ to **11s**;
+  `/sqli_1.php?title` came back `confirmed` with 47 requests and four techniques in one deep pass.
+- **`auto_checks.run(..., only_match_id=...)`** runs a single suggestion through the product path,
+  so a suggestion can be proved end to end without a lab-only script.
+- **Lab counting fixes (`.bench/gen_bwapp_*.py`, not scanner code).** A verdict belongs to
+  `(route, param, playbook)`; a re-match suggestion never displaces an executed verdict; and a
+  heuristic-only `confirmed` cannot outlive a cap, while a log-backed `confirmed` cannot be erased
+  by a cap either. 12 regression tests in `tests/test_bwapp_coverage_verdicts.py`.
+- **Honest result on the 130-row bWAPP ground truth: 2 confirmed** — #12 `sqli_1.php` (sqlmap,
+  `title`) and #117 `http_response_splitting.php` (open redirect, `url`, `302 loc=https://example.org/`).
+  The remaining rows are 46 executed-without-confirmation, 15 suggestions, 66 route-only, 1 never
+  reached. One confirmed route is outside the list: `/xss_href-2.php` (dalfox DOM XSS).
+- **Juice Shop double measurement: not measured.** No `sqlmap-*.log` exists for any juice project and
+  no juice project exists under `projects/`, so the offline double-run has no data to compare — it is
+  reported as "not measured", not as unchanged.

@@ -1,0 +1,164 @@
+"""A verdict belongs to the input it ran against, not just to the route.
+
+Regression for the 2026-11-10 measurement: sqlmap confirmed `title` on
+/sqli_1.php (match 373) and a later run on the empty `login` field of the same
+page capped out at 300s (match 543). Keying the standing verdict on
+(route, playbook) let the capped run erase the confirmation, so the route lost
+its only automated finding. The same refutation must still win when it is the
+*newest run of that same input*.
+"""
+from __future__ import annotations
+
+import importlib.util
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def _load(module_name: str, relative: str):
+    spec = importlib.util.spec_from_file_location(module_name, ROOT / relative)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def _row(match_id, playbook, param, verdict, path="/sqli_1.php"):
+    return {
+        "match_id": match_id,
+        "playbook_id": playbook,
+        "status": "executed",
+        "result": f"[2026-11-10] verdict={verdict} :: evidence",
+        "path": path,
+        "raw_json": '{"path": "%s", "param": "%s"}' % (path, param),
+        "value": f"127.0.0.1{path} ? {param}",
+    }
+
+
+class CoverageVerdictKeyTest(unittest.TestCase):
+    def setUp(self):
+        self.module = _load("bwapp_cov_regression", ".bench/gen_bwapp_coverage.py")
+
+    def test_another_input_cannot_erase_a_confirmed_verdict(self):
+        latest = self.module._fold_latest([
+            _row(373, "sqlmap-injection-probe", "title", "confirmed"),
+            _row(543, "sqlmap-injection-probe", "login", "inconclusive"),
+        ])
+        verdicts = {entry["param"]: entry["verdict"] for entry in latest.values()}
+        self.assertEqual(verdicts, {"title": "confirmed", "login": "inconclusive"})
+
+    def test_a_capped_rerun_cannot_erase_a_log_backed_confirmation(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            logs = Path(tmp) / "tool_logs"
+            logs.mkdir()
+            (logs / "sqlmap-good.log").write_text(
+                "[INFO] GET parameter 'title' is 'MySQL >= 5.1 AND error-based' injectable"
+                "\nsqlmap identified the following injection point(s)\n", encoding="utf-8")
+            good = _row(373, "sqlmap-injection-probe", "title", "confirmed")
+            good["result"] += " tool_logs/sqlmap-good.log"
+            latest = self.module._fold_latest([
+                good, _row(600, "sqlmap-injection-probe", "title", "inconclusive")], tmp)
+        self.assertEqual([entry["verdict"] for entry in latest.values()], ["confirmed"])
+
+    def test_a_heuristic_only_confirmation_does_not_survive_the_cap(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            logs = Path(tmp) / "tool_logs"
+            logs.mkdir()
+            (logs / "sqlmap-bad.log").write_text(
+                "[WARNING] heuristic (basic) test shows that POST parameter 'login' "
+                "might not be injectable\n", encoding="utf-8")
+            bogus = _row(15, "sqlmap-injection-probe", "login", "confirmed")
+            bogus["result"] += " tool_logs/sqlmap-bad.log"
+            latest = self.module._fold_latest([
+                bogus, _row(600, "sqlmap-injection-probe", "login", "inconclusive")], tmp)
+        self.assertEqual([entry["verdict"] for entry in latest.values()], ["inconclusive"])
+
+    def test_an_in_house_confirmation_needs_no_tool_log(self):
+        latest = self.module._fold_latest([
+            _row(525, "open-redirect-probe", "url", "confirmed"),
+            _row(600, "open-redirect-probe", "url", "inconclusive"),
+        ])
+        self.assertEqual([entry["verdict"] for entry in latest.values()], ["confirmed"])
+
+    def test_a_clean_negative_rerun_does_erase_it(self):
+        latest = self.module._fold_latest([
+            _row(373, "sqlmap-injection-probe", "title", "confirmed"),
+            _row(600, "sqlmap-injection-probe", "title", "not_found"),
+        ])
+        self.assertEqual([entry["verdict"] for entry in latest.values()], ["not_found"])
+
+    def test_a_newer_confirmation_wins_over_the_older_one(self):
+        latest = self.module._fold_latest([
+            _row(373, "sqlmap-injection-probe", "title", "confirmed"),
+            _row(600, "sqlmap-injection-probe", "title", "confirmed"),
+        ])
+        self.assertEqual([entry["match_id"] for entry in latest.values()], [600])
+
+    def test_param_falls_back_to_the_finding_value(self):
+        row = _row(7, "dalfox-xss-probe", "name", "confirmed")
+        row["raw_json"] = '{"path": "/xss.php"}'
+        latest = self.module._fold_latest([row])
+        self.assertEqual([entry["param"] for entry in latest.values()], ["name"])
+
+
+class BugStatusVerdictKeyTest(unittest.TestCase):
+    def setUp(self):
+        self.module = _load("bwapp_bug_status_regression", ".bench/gen_bwapp_bug_status.py")
+
+    def _rows(self):
+        source = {
+            373: ("title", "confirmed"),
+            543: ("login", "inconclusive"),
+        }
+        rows = []
+        for match_id, (param, verdict) in source.items():
+            rows.append({
+                "path": "/sqli_1.php", "id": match_id, "status": "executed",
+                "playbook": "sqlmap-injection-probe", "param": param,
+                "verdict": verdict,
+            })
+        return rows
+
+    def test_other_input_keeps_the_confirmed_row(self):
+        kept = self.module._fold_newest(self._rows())
+        verdicts = {item["param"]: item["verdict"] for item in kept}
+        self.assertEqual(verdicts, {"title": "confirmed", "login": "inconclusive"})
+
+    def test_capped_rerun_keeps_the_confirmation(self):
+        rows = self._rows() + [{
+            "path": "/sqli_1.php", "id": 700, "status": "executed",
+            "playbook": "sqlmap-injection-probe", "param": "title",
+            "verdict": "inconclusive"}]
+        kept = self.module._fold_newest(rows)
+        title = [item for item in kept if item["param"] == "title"]
+        self.assertEqual(len(title), 1)
+        self.assertEqual(title[0]["verdict"], "confirmed")
+
+    def test_clean_negative_rerun_replaces_it(self):
+        rows = self._rows() + [{
+            "path": "/sqli_1.php", "id": 700, "status": "executed",
+            "playbook": "sqlmap-injection-probe", "param": "title",
+            "verdict": "not_found"}]
+        kept = self.module._fold_newest(rows)
+        title = [item for item in kept if item["param"] == "title"]
+        self.assertEqual([item["verdict"] for item in title], ["not_found"])
+
+
+class BugStatusRouteTest(unittest.TestCase):
+    def setUp(self):
+        self.module = _load("bwapp_bug_status_route", ".bench/gen_bwapp_bug_status.py")
+
+    def test_payload_path_wins_over_the_endpoint_join(self):
+        self.assertEqual(
+            self.module._route("/xss_href-1.php", '{"path": "/xss_href-2.php"}'),
+            "/xss_href-2.php")
+
+    def test_join_is_only_the_fallback(self):
+        self.assertEqual(
+            self.module._route("/xss_href-1.php", '{"param": "name"}'),
+            "/xss_href-1.php")
+
+
+if __name__ == "__main__":
+    unittest.main()

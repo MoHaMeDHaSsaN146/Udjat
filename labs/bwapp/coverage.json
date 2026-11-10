@@ -1,18 +1,18 @@
 {
  "target": "bWAPP 2.2 (127 entries in vulnerabilities.txt / bugs.txt menu)",
  "ground_truth_total": 127,
- "measured_at": "2026-11-10T12:01:58+00:00",
+ "measured_at": "2026-11-10T13:21:27+00:00",
  "method": "menus enumerated through the app's own POST form; parameters confirmed by reflection or read from the page's declared fields; a route is never marked covered without a check",
  "summary": {
-  "scan_id": 8,
+  "scan_id": 9,
   "endpoints_recorded": 204,
   "menu_declared_routes": 176,
   "routes_with_parameters": 82,
   "parameters_recorded": 211,
-  "routes_with_executed_check": 48,
-  "automated_finding": 1,
-  "bounded_probe": 64,
-  "suggestion_only": 17,
+  "routes_with_executed_check": 55,
+  "automated_finding": 3,
+  "bounded_probe": 63,
+  "suggestion_only": 16,
   "not_verified": 122
  },
  "routes": [
@@ -25,7 +25,9 @@
    "checks": [
     {
      "playbook": "transport-hygiene-check",
+     "param": "",
      "status": "executed",
+     "result": "[2026-11-09T21:12:59.361383+00:00] target=127.0.0.1 playbook=transport-hygiene-check verdict=inconclusive approved_by=auto-verify :: requested hygiene page unavailable (login/redirect/access gate); no CSP verdict for this endpoint || ",
      "verdict": "inconclusive"
     }
    ],
@@ -117,7 +119,9 @@
    "checks": [
     {
      "playbook": "sqlmap-injection-probe",
+     "param": "login",
      "status": "executed",
+     "result": "[2026-11-10T11:55:26.793373+00:00] target=127.0.0.1 playbook=sqlmap-injection-probe verdict=inconclusive approved_by=auto-scan :: sqlmap hit the 300s cap \u2014 rerun on Kali against this same URL || capped at 300s || full tool log: tool_logs/sqlmap-20261110T115526-4e38b7d4.log",
      "verdict": "inconclusive"
     }
    ],
@@ -156,7 +160,9 @@
    "checks": [
     {
      "playbook": "sqlmap-injection-probe",
+     "param": "login",
      "status": "executed",
+     "result": "[2026-11-10T12:00:41.181781+00:00] target=127.0.0.1 playbook=sqlmap-injection-probe verdict=inconclusive approved_by=auto-scan :: sqlmap hit the 300s cap \u2014 rerun on Kali against this same URL || capped at 300s || full tool log: tool_logs/sqlmap-20261110T120041-275e4b5f.log",
      "verdict": "inconclusive"
     }
    ],
@@ -215,8 +221,10 @@
    "checks": [
     {
      "playbook": "sqlmap-injection-probe",
-     "status": "approved",
-     "verdict": ""
+     "param": "login",
+     "status": "executed",
+     "result": "[2026-11-10T12:05:50.088881+00:00] target=127.0.0.1 playbook=sqlmap-injection-probe verdict=inconclusive approved_by=auto-scan :: sqlmap hit the 300s cap \u2014 rerun on Kali against this same URL || capped at 300s || full tool log: tool_logs/sqlmap-20261110T120550-3528cd26.log",
+     "verdict": "inconclusive"
     }
    ],
    "status": "bounded_probe",
@@ -272,7 +280,9 @@
    "checks": [
     {
      "playbook": "dalfox-xss-probe",
+     "param": "ticket_quantity",
      "status": "executed",
+     "result": "[2026-11-10T12:07:18.170039+00:00] target=127.0.0.1 playbook=dalfox-xss-probe verdict=not_found approved_by=operator-2026-11-10 :: dalfox reported 0 findings via 'ticket_quantity' || dalfox on ticket_quantity (180s cap); custom=wordlists/xss/xss.txt; max-payloads=80; cookies=[operator:PHPSESSID,security_level] || full tool log: tool_logs/dalfox-20261110T120718-6f91cdeb.log",
      "verdict": "not_found"
     }
    ],
@@ -287,9 +297,17 @@
     "security_level",
     "target"
    ],
-   "checks": [],
+   "checks": [
+    {
+     "playbook": "command-injection-probe",
+     "param": "target",
+     "status": "executed",
+     "result": "[2026-11-10T12:05:53.333717+00:00] target=127.0.0.1 playbook=command-injection-probe verdict=error approved_by=auto-scan :: commix did not run \u2014 BUDGET BLOCKED: adapter has no enforceable shared per-request transport; coverage incomplete || ",
+     "verdict": "error"
+    }
+   ],
    "status": "bounded_probe",
-   "reason": "parameter confirmed by reflection; no check executed yet",
+   "reason": "a check ran and did not confirm",
    "menu_declared": true
   },
   {
@@ -299,9 +317,17 @@
     "security_level",
     "target"
    ],
-   "checks": [],
+   "checks": [
+    {
+     "playbook": "command-injection-probe",
+     "param": "target",
+     "status": "executed",
+     "result": "[2026-11-10T12:05:56.511625+00:00] target=127.0.0.1 playbook=command-injection-probe verdict=error approved_by=auto-scan :: commix did not run \u2014 BUDGET BLOCKED: adapter has no enforceable shared per-request transport; coverage incomplete || ",
+     "verdict": "error"
+    }
+   ],
    "status": "bounded_probe",
-   "reason": "parameter confirmed by reflection; no check executed yet",
+   "reason": "a check ran and did not confirm",
    "menu_declared": true
   },
   {
@@ -348,7 +374,16 @@
    "checks": [
     {
      "playbook": "dalfox-xss-probe",
+     "param": "security_level",
      "status": "executed",
+     "result": "[2026-11-10T12:08:14.832601+00:00] target=127.0.0.1 playbook=dalfox-xss-probe verdict=not_found approved_by=operator-2026-11-10 :: dalfox reported 0 findings via 'security_level' || dalfox on security_level (180s cap); custom=wordlists/xss/xss.txt; max-payloads=80; cookies=[operator:PHPSESSID,security_level] || full tool log: tool_logs/dalfox-20261110T120814-58e4c941.log",
+     "verdict": "not_found"
+    },
+    {
+     "playbook": "dalfox-xss-probe",
+     "param": "bug",
+     "status": "executed",
+     "result": "[2026-11-10T12:09:38.731230+00:00] target=127.0.0.1 playbook=dalfox-xss-probe verdict=not_found approved_by=operator-2026-11-10 :: dalfox reported 0 findings via 'bug' || dalfox on bug (180s cap); custom=wordlists/xss/xss.txt; max-payloads=80; cookies=[operator:PHPSESSID,security_level] || full tool log: tool_logs/dalfox-20261110T120938-7aae21fa.log",
      "verdict": "not_found"
     }
    ],
@@ -367,7 +402,30 @@
    "checks": [
     {
      "playbook": "dalfox-xss-probe",
+     "param": "account",
      "status": "executed",
+     "result": "[2026-11-10T12:11:33.623614+00:00] target=127.0.0.1 playbook=dalfox-xss-probe verdict=not_found approved_by=operator-2026-11-10 :: dalfox reported 0 findings via 'account' || dalfox on account (180s cap); custom=wordlists/xss/xss.txt; max-payloads=80; cookies=[operator:PHPSESSID,security_level] || full tool log: tool_logs/dalfox-20261110T121132-d71f3bcb.log",
+     "verdict": "not_found"
+    },
+    {
+     "playbook": "dalfox-xss-probe",
+     "param": "amount",
+     "status": "executed",
+     "result": "[2026-11-10T12:12:34.078574+00:00] target=127.0.0.1 playbook=dalfox-xss-probe verdict=not_found approved_by=operator-2026-11-10 :: dalfox reported 0 findings via 'amount' || dalfox on amount (180s cap); custom=wordlists/xss/xss.txt; max-payloads=80; cookies=[operator:PHPSESSID,security_level] || full tool log: tool_logs/dalfox-20261110T121234-3200699d.log",
+     "verdict": "not_found"
+    },
+    {
+     "playbook": "dalfox-xss-probe",
+     "param": "security_level",
+     "status": "executed",
+     "result": "[2026-11-10T12:13:46.907606+00:00] target=127.0.0.1 playbook=dalfox-xss-probe verdict=not_found approved_by=operator-2026-11-10 :: dalfox reported 0 findings via 'security_level' || dalfox on security_level (180s cap); custom=wordlists/xss/xss.txt; max-payloads=80; cookies=[operator:PHPSESSID,security_level] || full tool log: tool_logs/dalfox-20261110T121346-f518e5d6.log",
+     "verdict": "not_found"
+    },
+    {
+     "playbook": "dalfox-xss-probe",
+     "param": "bug",
+     "status": "executed",
+     "result": "[2026-11-10T12:14:58.439908+00:00] target=127.0.0.1 playbook=dalfox-xss-probe verdict=not_found approved_by=operator-2026-11-10 :: dalfox reported 0 findings via 'bug' || dalfox on bug (180s cap); custom=wordlists/xss/xss.txt; max-payloads=80; cookies=[operator:PHPSESSID,security_level] || full tool log: tool_logs/dalfox-20261110T121458-1b516435.log",
      "verdict": "not_found"
     }
    ],
@@ -385,7 +443,23 @@
    "checks": [
     {
      "playbook": "dalfox-xss-probe",
+     "param": "secret",
      "status": "executed",
+     "result": "[2026-11-10T12:16:02.838076+00:00] target=127.0.0.1 playbook=dalfox-xss-probe verdict=not_found approved_by=operator-2026-11-10 :: dalfox reported 0 findings via 'secret' || dalfox on secret (180s cap); custom=wordlists/xss/xss.txt; max-payloads=80; cookies=[operator:PHPSESSID,security_level] || full tool log: tool_logs/dalfox-20261110T121602-ea81e7b6.log",
+     "verdict": "not_found"
+    },
+    {
+     "playbook": "dalfox-xss-probe",
+     "param": "security_level",
+     "status": "executed",
+     "result": "[2026-11-10T12:17:53.405437+00:00] target=127.0.0.1 playbook=dalfox-xss-probe verdict=not_found approved_by=operator-2026-11-10 :: dalfox reported 0 findings via 'security_level' || dalfox on security_level (180s cap); custom=wordlists/xss/xss.txt; max-payloads=80; cookies=[operator:PHPSESSID,security_level] || full tool log: tool_logs/dalfox-20261110T121753-7f088719.log",
+     "verdict": "not_found"
+    },
+    {
+     "playbook": "dalfox-xss-probe",
+     "param": "bug",
+     "status": "executed",
+     "result": "[2026-11-10T12:19:03.881460+00:00] target=127.0.0.1 playbook=dalfox-xss-probe verdict=not_found approved_by=operator-2026-11-10 :: dalfox reported 0 findings via 'bug' || dalfox on bug (180s cap); custom=wordlists/xss/xss.txt; max-payloads=80; cookies=[operator:PHPSESSID,security_level] || full tool log: tool_logs/dalfox-20261110T121903-9e25e64d.log",
      "verdict": "not_found"
     }
    ],
@@ -400,9 +474,17 @@
     "page",
     "security_level"
    ],
-   "checks": [],
+   "checks": [
+    {
+     "playbook": "lfi-traversal-probe",
+     "param": "page",
+     "status": "executed",
+     "result": "[2026-11-10T12:06:01.544172+00:00] target=127.0.0.1 playbook=lfi-traversal-probe verdict=not_found approved_by=auto-scan :: all dotdot spellings handled identically to a plain marker across 4 bounded requests \u2014 no traversal reflect signal || bounded dotdot reflect probe (4 requests); marker=udjat-lfi-cb358ebd.marker; plain=200, dotdot=200, dotdot-encoded=200, dotdot-dotencoded=200",
+     "verdict": "not_found"
+    }
+   ],
    "status": "bounded_probe",
-   "reason": "parameter confirmed by reflection; no check executed yet",
+   "reason": "a check ran and did not confirm",
    "menu_declared": false
   },
   {
@@ -415,7 +497,9 @@
    "checks": [
     {
      "playbook": "dalfox-xss-probe",
+     "param": "directory",
      "status": "executed",
+     "result": "[2026-11-09T22:07:24.742053+00:00] target=127.0.0.1 playbook=dalfox-xss-probe verdict=not_found approved_by=auto-scan :: dalfox reported 0 findings via 'directory' || dalfox on directory (180s cap); custom=wordlists/xss/xss.txt; max-payloads=80; cookies=[operator:PHPSESSID,security_level] || full tool log: tool_logs/dalfox-20261109T220724-3b3b3441.log",
      "verdict": "not_found"
     }
    ],
@@ -675,7 +759,16 @@
    "checks": [
     {
      "playbook": "dalfox-xss-probe",
+     "param": "firstname",
      "status": "executed",
+     "result": "[2026-11-10T12:20:19.663611+00:00] target=127.0.0.1 playbook=dalfox-xss-probe verdict=not_found approved_by=operator-2026-11-10 :: dalfox reported 0 findings via 'firstname' || dalfox on firstname (180s cap); custom=wordlists/xss/xss.txt; max-payloads=80; cookies=[operator:PHPSESSID,security_level] || full tool log: tool_logs/dalfox-20261110T122019-cde7714a.log",
+     "verdict": "not_found"
+    },
+    {
+     "playbook": "dalfox-xss-probe",
+     "param": "lastname",
+     "status": "executed",
+     "result": "[2026-11-10T12:21:37.561666+00:00] target=127.0.0.1 playbook=dalfox-xss-probe verdict=not_found approved_by=operator-2026-11-10 :: dalfox reported 0 findings via 'lastname' || dalfox on lastname (180s cap); custom=wordlists/xss/xss.txt; max-payloads=80; cookies=[operator:PHPSESSID,security_level] || full tool log: tool_logs/dalfox-20261110T122137-c7313a69.log",
      "verdict": "not_found"
     }
    ],
@@ -694,7 +787,16 @@
    "checks": [
     {
      "playbook": "dalfox-xss-probe",
+     "param": "firstname",
      "status": "executed",
+     "result": "[2026-11-10T12:22:52.278927+00:00] target=127.0.0.1 playbook=dalfox-xss-probe verdict=not_found approved_by=operator-2026-11-10 :: dalfox reported 0 findings via 'firstname' || dalfox on firstname (180s cap); custom=wordlists/xss/xss.txt; max-payloads=80; cookies=[operator:PHPSESSID,security_level] || full tool log: tool_logs/dalfox-20261110T122252-1014c176.log",
+     "verdict": "not_found"
+    },
+    {
+     "playbook": "dalfox-xss-probe",
+     "param": "lastname",
+     "status": "executed",
+     "result": "[2026-11-10T12:23:57.719011+00:00] target=127.0.0.1 playbook=dalfox-xss-probe verdict=not_found approved_by=operator-2026-11-10 :: dalfox reported 0 findings via 'lastname' || dalfox on lastname (180s cap); custom=wordlists/xss/xss.txt; max-payloads=80; cookies=[operator:PHPSESSID,security_level] || full tool log: tool_logs/dalfox-20261110T122357-7b252bdd.log",
      "verdict": "not_found"
     }
    ],
@@ -712,8 +814,10 @@
    "checks": [
     {
      "playbook": "dalfox-xss-probe",
+     "param": "entry",
      "status": "executed",
-     "verdict": "not_found"
+     "result": "[2026-11-10T12:27:08.971748+00:00] target=127.0.0.1 playbook=dalfox-xss-probe verdict=inconclusive approved_by=operator-2026-11-10 :: dalfox hit the 180s cap \u2014 rerun on Kali against this same URL || capped at 180s || full tool log: tool_logs/dalfox-20261110T122708-7197ac10.log",
+     "verdict": "inconclusive"
     }
    ],
    "status": "bounded_probe",
@@ -727,9 +831,17 @@
     "security_level",
     "url"
    ],
-   "checks": [],
-   "status": "suggestion_only",
-   "reason": "parameter declared by the page; not reflected, no check",
+   "checks": [
+    {
+     "playbook": "open-redirect-probe",
+     "param": "url",
+     "status": "executed",
+     "result": "[2026-11-10T12:06:07.546598+00:00] target=127.0.0.1 playbook=open-redirect-probe verdict=confirmed approved_by=auto-scan :: open redirect: the server redirected to the reserved example.org canary via 'url' (absolute); the redirect was not followed and the canary was never contacted || absolute: ACCEPTED (302; loc=https://example.org/)",
+     "verdict": "confirmed"
+    }
+   ],
+   "status": "automated_finding",
+   "reason": "a check returned a confirmed verdict",
    "menu_declared": true
   },
   {
@@ -757,7 +869,30 @@
    "checks": [
     {
      "playbook": "dalfox-xss-probe",
+     "param": "ParamHeight",
      "status": "executed",
+     "result": "[2026-11-09T22:12:33.358364+00:00] target=127.0.0.1 playbook=dalfox-xss-probe verdict=not_found approved_by=auto-scan :: dalfox reported 0 findings via 'ParamHeight' || dalfox on ParamHeight (180s cap); custom=wordlists/xss/xss.txt; max-payloads=80; cookies=[operator:PHPSESSID,security_level] || full tool log: tool_logs/dalfox-20261109T221233-cf37a079.log",
+     "verdict": "not_found"
+    },
+    {
+     "playbook": "dalfox-xss-probe",
+     "param": "ParamUrl",
+     "status": "executed",
+     "result": "[2026-11-09T22:13:13.171133+00:00] target=127.0.0.1 playbook=dalfox-xss-probe verdict=not_found approved_by=auto-scan :: dalfox reported 0 findings via 'ParamUrl' || dalfox on ParamUrl (180s cap); custom=wordlists/xss/xss.txt; max-payloads=80; cookies=[operator:PHPSESSID,security_level] || full tool log: tool_logs/dalfox-20261109T221313-fd638fca.log",
+     "verdict": "not_found"
+    },
+    {
+     "playbook": "dalfox-xss-probe",
+     "param": "ParamWidth",
+     "status": "executed",
+     "result": "[2026-11-09T22:13:52.184113+00:00] target=127.0.0.1 playbook=dalfox-xss-probe verdict=not_found approved_by=auto-scan :: dalfox reported 0 findings via 'ParamWidth' || dalfox on ParamWidth (180s cap); custom=wordlists/xss/xss.txt; max-payloads=80; cookies=[operator:PHPSESSID,security_level] || full tool log: tool_logs/dalfox-20261109T221352-540291f7.log",
+     "verdict": "not_found"
+    },
+    {
+     "playbook": "open-redirect-probe",
+     "param": "ParamUrl",
+     "status": "executed",
+     "result": "[2026-11-10T12:06:21.002527+00:00] target=127.0.0.1 playbook=open-redirect-probe verdict=not_found approved_by=auto-scan :: none of the 3 bounded variants redirected 'ParamUrl' to the reserved canary \u2014 no open redirect indicated || absolute: 302, no canary redirect; protocol-relative: 302, no canary redirect; backslash: 302, no canary redirect",
      "verdict": "not_found"
     }
    ],
@@ -961,9 +1096,17 @@
     "security_level",
     "username"
    ],
-   "checks": [],
+   "checks": [
+    {
+     "playbook": "sqlmap-injection-probe",
+     "param": "username",
+     "status": "executed",
+     "result": "[2026-11-10T12:11:33.631277+00:00] target=127.0.0.1 playbook=sqlmap-injection-probe verdict=inconclusive approved_by=auto-scan :: sqlmap hit the 300s cap \u2014 rerun on Kali against this same URL || capped at 300s || full tool log: tool_logs/sqlmap-20261110T121132-f444d724.log",
+     "verdict": "inconclusive"
+    }
+   ],
    "status": "bounded_probe",
-   "reason": "parameter confirmed by reflection; no check executed yet",
+   "reason": "a check ran and did not confirm",
    "menu_declared": true
   },
   {
@@ -987,7 +1130,9 @@
    "checks": [
     {
      "playbook": "dalfox-xss-probe",
+     "param": "secret",
      "status": "executed",
+     "result": "[2026-11-10T12:28:13.682644+00:00] target=127.0.0.1 playbook=dalfox-xss-probe verdict=not_found approved_by=operator-2026-11-10 :: dalfox reported 0 findings via 'secret' || dalfox on secret (180s cap); custom=wordlists/xss/xss.txt; max-payloads=80; cookies=[operator:PHPSESSID,security_level] || full tool log: tool_logs/dalfox-20261110T122813-31e368f2.log",
      "verdict": "not_found"
     }
    ],
@@ -1005,7 +1150,9 @@
    "checks": [
     {
      "playbook": "dalfox-xss-probe",
+     "param": "ticket_quantity",
      "status": "executed",
+     "result": "[2026-11-10T12:30:22.215097+00:00] target=127.0.0.1 playbook=dalfox-xss-probe verdict=not_found approved_by=operator-2026-11-10 :: dalfox reported 0 findings via 'ticket_quantity' || dalfox on ticket_quantity (180s cap); custom=wordlists/xss/xss.txt; max-payloads=80; cookies=[operator:PHPSESSID,security_level] || full tool log: tool_logs/dalfox-20261110T123022-f68e1cf3.log",
      "verdict": "not_found"
     }
    ],
@@ -1043,9 +1190,17 @@
     "password",
     "security_level"
    ],
-   "checks": [],
+   "checks": [
+    {
+     "playbook": "sqlmap-injection-probe",
+     "param": "login",
+     "status": "executed",
+     "result": "[2026-11-10T12:16:52.053889+00:00] target=127.0.0.1 playbook=sqlmap-injection-probe verdict=inconclusive approved_by=auto-scan :: sqlmap hit the 300s cap \u2014 rerun on Kali against this same URL || capped at 300s || full tool log: tool_logs/sqlmap-20261110T121652-f56a8b95.log",
+     "verdict": "inconclusive"
+    }
+   ],
    "status": "bounded_probe",
-   "reason": "parameter confirmed by reflection; no check executed yet",
+   "reason": "a check ran and did not confirm",
    "menu_declared": true
   },
   {
@@ -1118,8 +1273,17 @@
    "checks": [
     {
      "playbook": "dalfox-xss-probe",
+     "param": "clear",
+     "status": "approved",
+     "result": "[scan 8] form/param bridge: clear (query, GET) on /ldap_connect.php",
+     "verdict": ""
+    },
+    {
+     "playbook": "sqlmap-injection-probe",
+     "param": "login",
      "status": "executed",
-     "verdict": "not_found"
+     "result": "[2026-11-10T12:22:10.115785+00:00] target=127.0.0.1 playbook=sqlmap-injection-probe verdict=inconclusive approved_by=auto-scan :: sqlmap hit the 300s cap \u2014 rerun on Kali against this same URL || capped at 300s || full tool log: tool_logs/sqlmap-20261110T122210-85f8aa67.log",
+     "verdict": "inconclusive"
     }
    ],
    "status": "bounded_probe",
@@ -1135,7 +1299,16 @@
    "checks": [
     {
      "playbook": "dalfox-xss-probe",
+     "param": "security_level",
      "status": "executed",
+     "result": "[2026-11-10T12:34:14.952904+00:00] target=127.0.0.1 playbook=dalfox-xss-probe verdict=not_found approved_by=operator-2026-11-10 :: dalfox reported 0 findings via 'security_level' || dalfox on security_level (180s cap); custom=wordlists/xss/xss.txt; max-payloads=80; cookies=[operator:PHPSESSID,security_level] || full tool log: tool_logs/dalfox-20261110T123414-e58c76da.log",
+     "verdict": "not_found"
+    },
+    {
+     "playbook": "dalfox-xss-probe",
+     "param": "bug",
+     "status": "executed",
+     "result": "[2026-11-10T12:34:55.103188+00:00] target=127.0.0.1 playbook=dalfox-xss-probe verdict=not_found approved_by=operator-2026-11-10 :: dalfox reported 0 findings via 'bug' || dalfox on bug (180s cap); custom=wordlists/xss/xss.txt; max-payloads=80; cookies=[operator:PHPSESSID,security_level] || full tool log: tool_logs/dalfox-20261110T123455-475896a4.log",
      "verdict": "not_found"
     }
    ],
@@ -1151,8 +1324,10 @@
    "checks": [
     {
      "playbook": "sqlmap-injection-probe",
-     "status": "approved",
-     "verdict": ""
+     "param": "login",
+     "status": "executed",
+     "result": "[2026-11-10T12:27:27.803798+00:00] target=127.0.0.1 playbook=sqlmap-injection-probe verdict=inconclusive approved_by=auto-scan :: sqlmap hit the 300s cap \u2014 rerun on Kali against this same URL || capped at 300s || full tool log: tool_logs/sqlmap-20261110T122727-50804b48.log",
+     "verdict": "inconclusive"
     }
    ],
    "status": "bounded_probe",
@@ -1175,7 +1350,9 @@
    "checks": [
     {
      "playbook": "dalfox-xss-probe",
+     "param": "remarks",
      "status": "executed",
+     "result": "[2026-11-10T12:35:35.600380+00:00] target=127.0.0.1 playbook=dalfox-xss-probe verdict=not_found approved_by=operator-2026-11-10 :: dalfox reported 0 findings via 'remarks' || dalfox on remarks (180s cap); custom=wordlists/xss/xss.txt; max-payloads=80; cookies=[operator:PHPSESSID,security_level] || full tool log: tool_logs/dalfox-20261110T123535-9713bab6.log",
      "verdict": "not_found"
     }
    ],
@@ -1414,9 +1591,17 @@
    "params": [
     "login"
    ],
-   "checks": [],
+   "checks": [
+    {
+     "playbook": "sqlmap-injection-probe",
+     "param": "login",
+     "status": "approved",
+     "result": "[scan 8] form/param bridge: login credential field (login) reaches a query on /sm_mitm_1.php; suggestion only \u2014 run sqlmap manually and confirm",
+     "verdict": ""
+    }
+   ],
    "status": "bounded_probe",
-   "reason": "parameter confirmed by reflection; no check executed yet",
+   "reason": "a check ran and did not confirm",
    "menu_declared": true
   },
   {
@@ -1483,7 +1668,9 @@
    "checks": [
     {
      "playbook": "dalfox-xss-probe",
+     "param": "admin",
      "status": "executed",
+     "result": "[2026-11-09T22:20:00.485113+00:00] target=127.0.0.1 playbook=dalfox-xss-probe verdict=not_found approved_by=auto-scan :: dalfox reported 0 findings via 'admin' || dalfox on admin (180s cap); custom=wordlists/xss/xss.txt; max-payloads=80; cookies=[operator:PHPSESSID,security_level] || full tool log: tool_logs/dalfox-20261109T222000-a3dbd0b9.log",
      "verdict": "not_found"
     }
    ],
@@ -1515,7 +1702,9 @@
    "checks": [
     {
      "playbook": "dalfox-xss-probe",
+     "param": "PHPSESSID",
      "status": "executed",
+     "result": "[2026-11-09T22:20:46.455866+00:00] target=127.0.0.1 playbook=dalfox-xss-probe verdict=not_found approved_by=auto-scan :: dalfox reported 0 findings via 'PHPSESSID' || dalfox on PHPSESSID (180s cap); custom=wordlists/xss/xss.txt; max-payloads=80; cookies=[operator:PHPSESSID,security_level] || full tool log: tool_logs/dalfox-20261109T222046-276428a9.log",
      "verdict": "not_found"
     }
    ],
@@ -1541,12 +1730,35 @@
    "checks": [
     {
      "playbook": "dalfox-xss-probe",
+     "param": "title",
      "status": "executed",
+     "result": "[2026-11-10T12:36:21.022557+00:00] target=127.0.0.1 playbook=dalfox-xss-probe verdict=not_found approved_by=operator-2026-11-10 :: dalfox reported 0 findings via 'title' || dalfox on title (180s cap); custom=wordlists/xss/xss.txt; max-payloads=80; cookies=[operator:PHPSESSID,security_level] || full tool log: tool_logs/dalfox-20261110T123621-15b1d1e1.log",
      "verdict": "not_found"
+    },
+    {
+     "playbook": "dalfox-xss-probe",
+     "param": "security_level",
+     "status": "executed",
+     "result": "[2026-11-10T12:36:58.505630+00:00] target=127.0.0.1 playbook=dalfox-xss-probe verdict=not_found approved_by=operator-2026-11-10 :: dalfox reported 0 findings via 'security_level' || dalfox on security_level (180s cap); custom=wordlists/xss/xss.txt; max-payloads=80; cookies=[operator:PHPSESSID,security_level] || full tool log: tool_logs/dalfox-20261110T123658-162fcda0.log",
+     "verdict": "not_found"
+    },
+    {
+     "playbook": "dalfox-xss-probe",
+     "param": "bug",
+     "status": "executed",
+     "result": "[2026-11-10T12:37:37.680918+00:00] target=127.0.0.1 playbook=dalfox-xss-probe verdict=not_found approved_by=operator-2026-11-10 :: dalfox reported 0 findings via 'bug' || dalfox on bug (180s cap); custom=wordlists/xss/xss.txt; max-payloads=80; cookies=[operator:PHPSESSID,security_level] || full tool log: tool_logs/dalfox-20261110T123737-16e6c530.log",
+     "verdict": "not_found"
+    },
+    {
+     "playbook": "sqlmap-injection-probe",
+     "param": "title",
+     "status": "executed",
+     "result": "[2026-11-10T12:55:33.213819+00:00] target=127.0.0.1 playbook=sqlmap-injection-probe verdict=confirmed approved_by=operator-2026-11-10 :: sqlmap reports parameter 'title' injectable (detection only \u2014 no data extracted) || sqlmap smart quiet pass L1/R1 on title (75s cap); cookies=[operator:PHPSESSID,security_level]; probe family: generic (rdbms unknown) || full tool log: tool_logs/sqlmap-20261110T125533-93c79552.log",
+     "verdict": "confirmed"
     }
    ],
-   "status": "bounded_probe",
-   "reason": "a check ran and did not confirm",
+   "status": "automated_finding",
+   "reason": "a check returned a confirmed verdict",
    "menu_declared": true
   },
   {
@@ -1559,7 +1771,23 @@
    "checks": [
     {
      "playbook": "dalfox-xss-probe",
+     "param": "title",
      "status": "executed",
+     "result": "[2026-11-10T12:38:19.215257+00:00] target=127.0.0.1 playbook=dalfox-xss-probe verdict=not_found approved_by=operator-2026-11-10 :: dalfox reported 0 findings via 'title' || dalfox on title (180s cap); custom=wordlists/xss/xss.txt; max-payloads=80; cookies=[operator:PHPSESSID,security_level] || full tool log: tool_logs/dalfox-20261110T123819-6fb5a8bd.log",
+     "verdict": "not_found"
+    },
+    {
+     "playbook": "dalfox-xss-probe",
+     "param": "security_level",
+     "status": "executed",
+     "result": "[2026-11-10T12:38:53.988662+00:00] target=127.0.0.1 playbook=dalfox-xss-probe verdict=not_found approved_by=operator-2026-11-10 :: dalfox reported 0 findings via 'security_level' || dalfox on security_level (180s cap); custom=wordlists/xss/xss.txt; max-payloads=80; cookies=[operator:PHPSESSID,security_level] || full tool log: tool_logs/dalfox-20261110T123853-dd60d329.log",
+     "verdict": "not_found"
+    },
+    {
+     "playbook": "dalfox-xss-probe",
+     "param": "bug",
+     "status": "executed",
+     "result": "[2026-11-10T12:39:31.534059+00:00] target=127.0.0.1 playbook=dalfox-xss-probe verdict=not_found approved_by=operator-2026-11-10 :: dalfox reported 0 findings via 'bug' || dalfox on bug (180s cap); custom=wordlists/xss/xss.txt; max-payloads=80; cookies=[operator:PHPSESSID,security_level] || full tool log: tool_logs/dalfox-20261110T123931-4f9ed745.log",
      "verdict": "not_found"
     }
    ],
@@ -1577,7 +1805,23 @@
    "checks": [
     {
      "playbook": "dalfox-xss-probe",
+     "param": "title",
      "status": "executed",
+     "result": "[2026-11-10T12:40:12.641616+00:00] target=127.0.0.1 playbook=dalfox-xss-probe verdict=not_found approved_by=operator-2026-11-10 :: dalfox reported 0 findings via 'title' || dalfox on title (180s cap); custom=wordlists/xss/xss.txt; max-payloads=80; cookies=[operator:PHPSESSID,security_level] || full tool log: tool_logs/dalfox-20261110T124012-bbec4bde.log",
+     "verdict": "not_found"
+    },
+    {
+     "playbook": "dalfox-xss-probe",
+     "param": "security_level",
+     "status": "executed",
+     "result": "[2026-11-10T12:40:52.227170+00:00] target=127.0.0.1 playbook=dalfox-xss-probe verdict=not_found approved_by=operator-2026-11-10 :: dalfox reported 0 findings via 'security_level' || dalfox on security_level (180s cap); custom=wordlists/xss/xss.txt; max-payloads=80; cookies=[operator:PHPSESSID,security_level] || full tool log: tool_logs/dalfox-20261110T124052-c954868f.log",
+     "verdict": "not_found"
+    },
+    {
+     "playbook": "dalfox-xss-probe",
+     "param": "bug",
+     "status": "executed",
+     "result": "[2026-11-10T12:41:31.925507+00:00] target=127.0.0.1 playbook=dalfox-xss-probe verdict=not_found approved_by=operator-2026-11-10 :: dalfox reported 0 findings via 'bug' || dalfox on bug (180s cap); custom=wordlists/xss/xss.txt; max-payloads=80; cookies=[operator:PHPSESSID,security_level] || full tool log: tool_logs/dalfox-20261110T124131-54db9e70.log",
      "verdict": "not_found"
     }
    ],
@@ -1593,7 +1837,9 @@
    "checks": [
     {
      "playbook": "dalfox-xss-probe",
+     "param": "entry",
      "status": "executed",
+     "result": "[2026-11-10T12:42:11.404861+00:00] target=127.0.0.1 playbook=dalfox-xss-probe verdict=not_found approved_by=operator-2026-11-10 :: dalfox reported 0 findings via 'entry' || dalfox on entry (180s cap); custom=wordlists/xss/xss.txt; max-payloads=80; cookies=[operator:PHPSESSID,security_level] || full tool log: tool_logs/dalfox-20261110T124211-688113c9.log",
      "verdict": "not_found"
     }
    ],
@@ -1611,7 +1857,23 @@
    "checks": [
     {
      "playbook": "dalfox-xss-probe",
+     "param": "movie",
      "status": "executed",
+     "result": "[2026-11-10T12:43:52.236030+00:00] target=127.0.0.1 playbook=dalfox-xss-probe verdict=not_found approved_by=operator-2026-11-10 :: dalfox reported 0 findings via 'movie' || dalfox on movie (180s cap); custom=wordlists/xss/xss.txt; max-payloads=80; cookies=[operator:PHPSESSID,security_level] || full tool log: tool_logs/dalfox-20261110T124351-2129da26.log",
+     "verdict": "not_found"
+    },
+    {
+     "playbook": "dalfox-xss-probe",
+     "param": "security_level",
+     "status": "executed",
+     "result": "[2026-11-10T12:44:32.758023+00:00] target=127.0.0.1 playbook=dalfox-xss-probe verdict=not_found approved_by=operator-2026-11-10 :: dalfox reported 0 findings via 'security_level' || dalfox on security_level (180s cap); custom=wordlists/xss/xss.txt; max-payloads=80; cookies=[operator:PHPSESSID,security_level] || full tool log: tool_logs/dalfox-20261110T124432-cfd213e8.log",
+     "verdict": "not_found"
+    },
+    {
+     "playbook": "dalfox-xss-probe",
+     "param": "bug",
+     "status": "executed",
+     "result": "[2026-11-10T12:45:09.447138+00:00] target=127.0.0.1 playbook=dalfox-xss-probe verdict=not_found approved_by=operator-2026-11-10 :: dalfox reported 0 findings via 'bug' || dalfox on bug (180s cap); custom=wordlists/xss/xss.txt; max-payloads=80; cookies=[operator:PHPSESSID,security_level] || full tool log: tool_logs/dalfox-20261110T124509-c64af292.log",
      "verdict": "not_found"
     }
    ],
@@ -1629,7 +1891,23 @@
    "checks": [
     {
      "playbook": "dalfox-xss-probe",
+     "param": "title",
      "status": "executed",
+     "result": "[2026-11-10T12:45:44.259992+00:00] target=127.0.0.1 playbook=dalfox-xss-probe verdict=not_found approved_by=operator-2026-11-10 :: dalfox reported 0 findings via 'title' || dalfox on title (180s cap); custom=wordlists/xss/xss.txt; max-payloads=80; cookies=[operator:PHPSESSID,security_level] || full tool log: tool_logs/dalfox-20261110T124544-2776b3a2.log",
+     "verdict": "not_found"
+    },
+    {
+     "playbook": "dalfox-xss-probe",
+     "param": "security_level",
+     "status": "executed",
+     "result": "[2026-11-10T12:46:35.841629+00:00] target=127.0.0.1 playbook=dalfox-xss-probe verdict=not_found approved_by=operator-2026-11-10 :: dalfox reported 0 findings via 'security_level' || dalfox on security_level (180s cap); custom=wordlists/xss/xss.txt; max-payloads=80; cookies=[operator:PHPSESSID,security_level] || full tool log: tool_logs/dalfox-20261110T124635-c782f591.log",
+     "verdict": "not_found"
+    },
+    {
+     "playbook": "dalfox-xss-probe",
+     "param": "bug",
+     "status": "executed",
+     "result": "[2026-11-10T12:47:23.706903+00:00] target=127.0.0.1 playbook=dalfox-xss-probe verdict=not_found approved_by=operator-2026-11-10 :: dalfox reported 0 findings via 'bug' || dalfox on bug (180s cap); custom=wordlists/xss/xss.txt; max-payloads=80; cookies=[operator:PHPSESSID,security_level] || full tool log: tool_logs/dalfox-20261110T124723-39f8bf2c.log",
      "verdict": "not_found"
     }
    ],
@@ -1647,8 +1925,24 @@
    "checks": [
     {
      "playbook": "dalfox-xss-probe",
+     "param": "title",
      "status": "executed",
+     "result": "[2026-11-10T12:48:05.905118+00:00] target=127.0.0.1 playbook=dalfox-xss-probe verdict=not_found approved_by=operator-2026-11-10 :: dalfox reported 0 findings via 'title' || dalfox on title (180s cap); custom=wordlists/xss/xss.txt; max-payloads=80; cookies=[operator:PHPSESSID,security_level] || full tool log: tool_logs/dalfox-20261110T124805-bc578989.log",
      "verdict": "not_found"
+    },
+    {
+     "playbook": "dalfox-xss-probe",
+     "param": "security_level",
+     "status": "executed",
+     "result": "[2026-11-10T12:48:44.188954+00:00] target=127.0.0.1 playbook=dalfox-xss-probe verdict=not_found approved_by=operator-2026-11-10 :: dalfox reported 0 findings via 'security_level' || dalfox on security_level (180s cap); custom=wordlists/xss/xss.txt; max-payloads=80; cookies=[operator:PHPSESSID,security_level] || full tool log: tool_logs/dalfox-20261110T124844-5cd6d652.log",
+     "verdict": "not_found"
+    },
+    {
+     "playbook": "dalfox-xss-probe",
+     "param": "bug",
+     "status": "approved",
+     "result": "[scan 8] form/param bridge: bug (select, POST) on /sqli_15.php",
+     "verdict": ""
     }
    ],
    "status": "bounded_probe",
@@ -1665,7 +1959,16 @@
    "checks": [
     {
      "playbook": "dalfox-xss-probe",
+     "param": "security_level",
      "status": "executed",
+     "result": "[2026-11-10T10:55:55.002611+00:00] target=127.0.0.1 playbook=dalfox-xss-probe verdict=not_found approved_by=auto-scan :: dalfox reported 0 findings via 'security_level' || dalfox on security_level (180s cap); custom=wordlists/xss/xss.txt; max-payloads=80; cookies=[operator:PHPSESSID,security_level] || full tool log: tool_logs/dalfox-20261110T105554-4cab80d4.log",
+     "verdict": "not_found"
+    },
+    {
+     "playbook": "dalfox-xss-probe",
+     "param": "bug",
+     "status": "executed",
+     "result": "[2026-11-10T10:56:37.801468+00:00] target=127.0.0.1 playbook=dalfox-xss-probe verdict=not_found approved_by=auto-scan :: dalfox reported 0 findings via 'bug' || dalfox on bug (180s cap); custom=wordlists/xss/xss.txt; max-payloads=80; cookies=[operator:PHPSESSID,security_level] || full tool log: tool_logs/dalfox-20261110T105637-6bfcb81e.log",
      "verdict": "not_found"
     }
    ],
@@ -1691,7 +1994,23 @@
    "checks": [
     {
      "playbook": "dalfox-xss-probe",
+     "param": "movie",
      "status": "executed",
+     "result": "[2026-11-10T10:58:09.419434+00:00] target=127.0.0.1 playbook=dalfox-xss-probe verdict=not_found approved_by=auto-scan :: dalfox reported 0 findings via 'movie' || dalfox on movie (180s cap); custom=wordlists/xss/xss.txt; max-payloads=80; cookies=[operator:PHPSESSID,security_level] || full tool log: tool_logs/dalfox-20261110T105809-e5cff0c1.log",
+     "verdict": "not_found"
+    },
+    {
+     "playbook": "dalfox-xss-probe",
+     "param": "security_level",
+     "status": "executed",
+     "result": "[2026-11-10T10:58:49.074059+00:00] target=127.0.0.1 playbook=dalfox-xss-probe verdict=not_found approved_by=auto-scan :: dalfox reported 0 findings via 'security_level' || dalfox on security_level (180s cap); custom=wordlists/xss/xss.txt; max-payloads=80; cookies=[operator:PHPSESSID,security_level] || full tool log: tool_logs/dalfox-20261110T105849-ece40e39.log",
+     "verdict": "not_found"
+    },
+    {
+     "playbook": "dalfox-xss-probe",
+     "param": "bug",
+     "status": "executed",
+     "result": "[2026-11-10T10:59:31.368669+00:00] target=127.0.0.1 playbook=dalfox-xss-probe verdict=not_found approved_by=auto-scan :: dalfox reported 0 findings via 'bug' || dalfox on bug (180s cap); custom=wordlists/xss/xss.txt; max-payloads=80; cookies=[operator:PHPSESSID,security_level] || full tool log: tool_logs/dalfox-20261110T105931-27d69006.log",
      "verdict": "not_found"
     }
    ],
@@ -1709,7 +2028,16 @@
    "checks": [
     {
      "playbook": "dalfox-xss-probe",
+     "param": "security_level",
      "status": "executed",
+     "result": "[2026-11-10T11:00:10.157893+00:00] target=127.0.0.1 playbook=dalfox-xss-probe verdict=not_found approved_by=auto-scan :: dalfox reported 0 findings via 'security_level' || dalfox on security_level (180s cap); custom=wordlists/xss/xss.txt; max-payloads=80; cookies=[operator:PHPSESSID,security_level] || full tool log: tool_logs/dalfox-20261110T110010-6153e962.log",
+     "verdict": "not_found"
+    },
+    {
+     "playbook": "dalfox-xss-probe",
+     "param": "bug",
+     "status": "executed",
+     "result": "[2026-11-10T11:00:52.198727+00:00] target=127.0.0.1 playbook=dalfox-xss-probe verdict=not_found approved_by=auto-scan :: dalfox reported 0 findings via 'bug' || dalfox on bug (180s cap); custom=wordlists/xss/xss.txt; max-payloads=80; cookies=[operator:PHPSESSID,security_level] || full tool log: tool_logs/dalfox-20261110T110052-cee1c1f8.log",
      "verdict": "not_found"
     }
    ],
@@ -1727,7 +2055,23 @@
    "checks": [
     {
      "playbook": "dalfox-xss-probe",
+     "param": "title",
      "status": "executed",
+     "result": "[2026-11-10T11:01:35.276425+00:00] target=127.0.0.1 playbook=dalfox-xss-probe verdict=not_found approved_by=auto-scan :: dalfox reported 0 findings via 'title' || dalfox on title (180s cap); custom=wordlists/xss/xss.txt; max-payloads=80; cookies=[operator:PHPSESSID,security_level] || full tool log: tool_logs/dalfox-20261110T110135-eaa19b96.log",
+     "verdict": "not_found"
+    },
+    {
+     "playbook": "dalfox-xss-probe",
+     "param": "security_level",
+     "status": "executed",
+     "result": "[2026-11-10T11:02:12.333259+00:00] target=127.0.0.1 playbook=dalfox-xss-probe verdict=not_found approved_by=auto-scan :: dalfox reported 0 findings via 'security_level' || dalfox on security_level (180s cap); custom=wordlists/xss/xss.txt; max-payloads=80; cookies=[operator:PHPSESSID,security_level] || full tool log: tool_logs/dalfox-20261110T110212-d3c35db8.log",
+     "verdict": "not_found"
+    },
+    {
+     "playbook": "dalfox-xss-probe",
+     "param": "bug",
+     "status": "executed",
+     "result": "[2026-11-10T11:02:51.009960+00:00] target=127.0.0.1 playbook=dalfox-xss-probe verdict=not_found approved_by=auto-scan :: dalfox reported 0 findings via 'bug' || dalfox on bug (180s cap); custom=wordlists/xss/xss.txt; max-payloads=80; cookies=[operator:PHPSESSID,security_level] || full tool log: tool_logs/dalfox-20261110T110250-c201a8e6.log",
      "verdict": "not_found"
     }
    ],
@@ -1745,7 +2089,23 @@
    "checks": [
     {
      "playbook": "dalfox-xss-probe",
+     "param": "title",
      "status": "executed",
+     "result": "[2026-11-10T11:03:44.675966+00:00] target=127.0.0.1 playbook=dalfox-xss-probe verdict=not_found approved_by=auto-scan :: dalfox reported 0 findings via 'title' || dalfox on title (180s cap); custom=wordlists/xss/xss.txt; max-payloads=80; cookies=[operator:PHPSESSID,security_level] || full tool log: tool_logs/dalfox-20261110T110344-0eab4f23.log",
+     "verdict": "not_found"
+    },
+    {
+     "playbook": "dalfox-xss-probe",
+     "param": "security_level",
+     "status": "executed",
+     "result": "[2026-11-10T11:04:19.146783+00:00] target=127.0.0.1 playbook=dalfox-xss-probe verdict=not_found approved_by=auto-scan :: dalfox reported 0 findings via 'security_level' || dalfox on security_level (180s cap); custom=wordlists/xss/xss.txt; max-payloads=80; cookies=[operator:PHPSESSID,security_level] || full tool log: tool_logs/dalfox-20261110T110419-4aad1795.log",
+     "verdict": "not_found"
+    },
+    {
+     "playbook": "dalfox-xss-probe",
+     "param": "bug",
+     "status": "executed",
+     "result": "[2026-11-10T11:05:01.470496+00:00] target=127.0.0.1 playbook=dalfox-xss-probe verdict=not_found approved_by=auto-scan :: dalfox reported 0 findings via 'bug' || dalfox on bug (180s cap); custom=wordlists/xss/xss.txt; max-payloads=80; cookies=[operator:PHPSESSID,security_level] || full tool log: tool_logs/dalfox-20261110T110501-8a8d7407.log",
      "verdict": "not_found"
     }
    ],
@@ -1763,7 +2123,23 @@
    "checks": [
     {
      "playbook": "dalfox-xss-probe",
+     "param": "title",
      "status": "executed",
+     "result": "[2026-11-10T11:05:43.212190+00:00] target=127.0.0.1 playbook=dalfox-xss-probe verdict=not_found approved_by=auto-scan :: dalfox reported 0 findings via 'title' || dalfox on title (180s cap); custom=wordlists/xss/xss.txt; max-payloads=80; cookies=[operator:PHPSESSID,security_level] || full tool log: tool_logs/dalfox-20261110T110543-8a94cd79.log",
+     "verdict": "not_found"
+    },
+    {
+     "playbook": "dalfox-xss-probe",
+     "param": "security_level",
+     "status": "executed",
+     "result": "[2026-11-10T11:06:23.714803+00:00] target=127.0.0.1 playbook=dalfox-xss-probe verdict=not_found approved_by=auto-scan :: dalfox reported 0 findings via 'security_level' || dalfox on security_level (180s cap); custom=wordlists/xss/xss.txt; max-payloads=80; cookies=[operator:PHPSESSID,security_level] || full tool log: tool_logs/dalfox-20261110T110623-a95e2ef7.log",
+     "verdict": "not_found"
+    },
+    {
+     "playbook": "dalfox-xss-probe",
+     "param": "bug",
+     "status": "executed",
+     "result": "[2026-11-10T11:07:05.720657+00:00] target=127.0.0.1 playbook=dalfox-xss-probe verdict=not_found approved_by=auto-scan :: dalfox reported 0 findings via 'bug' || dalfox on bug (180s cap); custom=wordlists/xss/xss.txt; max-payloads=80; cookies=[operator:PHPSESSID,security_level] || full tool log: tool_logs/dalfox-20261110T110705-8eee6e2f.log",
      "verdict": "not_found"
     }
    ],
@@ -1781,7 +2157,23 @@
    "checks": [
     {
      "playbook": "dalfox-xss-probe",
+     "param": "entry",
      "status": "executed",
+     "result": "[2026-11-10T11:10:06.388090+00:00] target=127.0.0.1 playbook=dalfox-xss-probe verdict=not_found approved_by=auto-scan :: dalfox reported 0 findings via 'entry' || dalfox on entry (180s cap); custom=wordlists/xss/xss.txt; max-payloads=80; cookies=[operator:PHPSESSID,security_level] || full tool log: tool_logs/dalfox-20261110T111006-91e7d0ab.log",
+     "verdict": "not_found"
+    },
+    {
+     "playbook": "dalfox-xss-probe",
+     "param": "security_level",
+     "status": "executed",
+     "result": "[2026-11-10T11:11:50.934247+00:00] target=127.0.0.1 playbook=dalfox-xss-probe verdict=not_found approved_by=auto-scan :: dalfox reported 0 findings via 'security_level' || dalfox on security_level (180s cap); custom=wordlists/xss/xss.txt; max-payloads=80; cookies=[operator:PHPSESSID,security_level] || full tool log: tool_logs/dalfox-20261110T111150-272020a1.log",
+     "verdict": "not_found"
+    },
+    {
+     "playbook": "dalfox-xss-probe",
+     "param": "bug",
+     "status": "executed",
+     "result": "[2026-11-10T11:13:31.057802+00:00] target=127.0.0.1 playbook=dalfox-xss-probe verdict=not_found approved_by=auto-scan :: dalfox reported 0 findings via 'bug' || dalfox on bug (180s cap); custom=wordlists/xss/xss.txt; max-payloads=80; cookies=[operator:PHPSESSID,security_level] || full tool log: tool_logs/dalfox-20261110T111331-c748a8fc.log",
      "verdict": "not_found"
     }
    ],
@@ -1798,7 +2190,16 @@
    "checks": [
     {
      "playbook": "dalfox-xss-probe",
+     "param": "security_level",
      "status": "executed",
+     "result": "[2026-11-10T11:14:10.418668+00:00] target=127.0.0.1 playbook=dalfox-xss-probe verdict=not_found approved_by=auto-scan :: dalfox reported 0 findings via 'security_level' || dalfox on security_level (180s cap); custom=wordlists/xss/xss.txt; max-payloads=80; cookies=[operator:PHPSESSID,security_level] || full tool log: tool_logs/dalfox-20261110T111410-a1c36dfa.log",
+     "verdict": "not_found"
+    },
+    {
+     "playbook": "dalfox-xss-probe",
+     "param": "bug",
+     "status": "executed",
+     "result": "[2026-11-10T11:14:52.785571+00:00] target=127.0.0.1 playbook=dalfox-xss-probe verdict=not_found approved_by=auto-scan :: dalfox reported 0 findings via 'bug' || dalfox on bug (180s cap); custom=wordlists/xss/xss.txt; max-payloads=80; cookies=[operator:PHPSESSID,security_level] || full tool log: tool_logs/dalfox-20261110T111452-38a64eb1.log",
      "verdict": "not_found"
     }
    ],
@@ -1823,7 +2224,16 @@
    "checks": [
     {
      "playbook": "dalfox-xss-probe",
+     "param": "security_level",
      "status": "executed",
+     "result": "[2026-11-10T11:15:31.169172+00:00] target=127.0.0.1 playbook=dalfox-xss-probe verdict=not_found approved_by=auto-scan :: dalfox reported 0 findings via 'security_level' || dalfox on security_level (180s cap); custom=wordlists/xss/xss.txt; max-payloads=80; cookies=[operator:PHPSESSID,security_level] || full tool log: tool_logs/dalfox-20261110T111531-bca5df70.log",
+     "verdict": "not_found"
+    },
+    {
+     "playbook": "dalfox-xss-probe",
+     "param": "bug",
+     "status": "executed",
+     "result": "[2026-11-10T11:16:12.481316+00:00] target=127.0.0.1 playbook=dalfox-xss-probe verdict=not_found approved_by=auto-scan :: dalfox reported 0 findings via 'bug' || dalfox on bug (180s cap); custom=wordlists/xss/xss.txt; max-payloads=80; cookies=[operator:PHPSESSID,security_level] || full tool log: tool_logs/dalfox-20261110T111612-35a88348.log",
      "verdict": "not_found"
     }
    ],
@@ -1848,7 +2258,16 @@
    "checks": [
     {
      "playbook": "dalfox-xss-probe",
+     "param": "firstname",
      "status": "executed",
+     "result": "[2026-11-10T11:16:59.980533+00:00] target=127.0.0.1 playbook=dalfox-xss-probe verdict=not_found approved_by=auto-scan :: dalfox reported 0 findings via 'firstname' || dalfox on firstname (180s cap); custom=wordlists/xss/xss.txt; max-payloads=80; cookies=[operator:PHPSESSID,security_level] || full tool log: tool_logs/dalfox-20261110T111659-735cc874.log",
+     "verdict": "not_found"
+    },
+    {
+     "playbook": "dalfox-xss-probe",
+     "param": "lastname",
+     "status": "executed",
+     "result": "[2026-11-10T11:17:39.802280+00:00] target=127.0.0.1 playbook=dalfox-xss-probe verdict=not_found approved_by=auto-scan :: dalfox reported 0 findings via 'lastname' || dalfox on lastname (180s cap); custom=wordlists/xss/xss.txt; max-payloads=80; cookies=[operator:PHPSESSID,security_level] || full tool log: tool_logs/dalfox-20261110T111739-d3d6583e.log",
      "verdict": "not_found"
     }
    ],
@@ -1865,7 +2284,16 @@
    "checks": [
     {
      "playbook": "dalfox-xss-probe",
+     "param": "security_level",
      "status": "executed",
+     "result": "[2026-11-10T11:18:16.261311+00:00] target=127.0.0.1 playbook=dalfox-xss-probe verdict=not_found approved_by=auto-scan :: dalfox reported 0 findings via 'security_level' || dalfox on security_level (180s cap); custom=wordlists/xss/xss.txt; max-payloads=80; cookies=[operator:PHPSESSID,security_level] || full tool log: tool_logs/dalfox-20261110T111816-48afc2be.log",
+     "verdict": "not_found"
+    },
+    {
+     "playbook": "dalfox-xss-probe",
+     "param": "bug",
+     "status": "executed",
+     "result": "[2026-11-10T11:18:55.990167+00:00] target=127.0.0.1 playbook=dalfox-xss-probe verdict=not_found approved_by=auto-scan :: dalfox reported 0 findings via 'bug' || dalfox on bug (180s cap); custom=wordlists/xss/xss.txt; max-payloads=80; cookies=[operator:PHPSESSID,security_level] || full tool log: tool_logs/dalfox-20261110T111855-42a0f9f9.log",
      "verdict": "not_found"
     }
    ],
@@ -1905,7 +2333,9 @@
    "checks": [
     {
      "playbook": "file-upload-probe",
+     "param": "file",
      "status": "executed",
+     "result": "[2026-11-10T11:50:09.342937+00:00] target=127.0.0.1 playbook=file-upload-probe verdict=inconclusive approved_by=auto-scan :: upload accepted (200) but no fetch-back URL was derivable \u2014 paste it in the fetch_url field to complete the check || POST 200; filename=udjat-14c06999.html",
      "verdict": "inconclusive"
     }
    ],
@@ -1996,7 +2426,16 @@
    "checks": [
     {
      "playbook": "dalfox-xss-probe",
+     "param": "security_level",
      "status": "executed",
+     "result": "[2026-11-10T11:19:44.571704+00:00] target=127.0.0.1 playbook=dalfox-xss-probe verdict=not_found approved_by=auto-scan :: dalfox reported 0 findings via 'security_level' || dalfox on security_level (180s cap); custom=wordlists/xss/xss.txt; max-payloads=80; cookies=[operator:PHPSESSID,security_level] || full tool log: tool_logs/dalfox-20261110T111944-4af9fed5.log",
+     "verdict": "not_found"
+    },
+    {
+     "playbook": "dalfox-xss-probe",
+     "param": "bug",
+     "status": "executed",
+     "result": "[2026-11-10T11:20:24.132705+00:00] target=127.0.0.1 playbook=dalfox-xss-probe verdict=not_found approved_by=auto-scan :: dalfox reported 0 findings via 'bug' || dalfox on bug (180s cap); custom=wordlists/xss/xss.txt; max-payloads=80; cookies=[operator:PHPSESSID,security_level] || full tool log: tool_logs/dalfox-20261110T112024-a4892ddf.log",
      "verdict": "not_found"
     }
    ],
@@ -2013,7 +2452,16 @@
    "checks": [
     {
      "playbook": "dalfox-xss-probe",
+     "param": "security_level",
      "status": "executed",
+     "result": "[2026-11-10T11:21:04.571187+00:00] target=127.0.0.1 playbook=dalfox-xss-probe verdict=not_found approved_by=auto-scan :: dalfox reported 0 findings via 'security_level' || dalfox on security_level (180s cap); custom=wordlists/xss/xss.txt; max-payloads=80; cookies=[operator:PHPSESSID,security_level] || full tool log: tool_logs/dalfox-20261110T112104-134c38ad.log",
+     "verdict": "not_found"
+    },
+    {
+     "playbook": "dalfox-xss-probe",
+     "param": "bug",
+     "status": "executed",
+     "result": "[2026-11-10T11:21:47.678101+00:00] target=127.0.0.1 playbook=dalfox-xss-probe verdict=not_found approved_by=auto-scan :: dalfox reported 0 findings via 'bug' || dalfox on bug (180s cap); custom=wordlists/xss/xss.txt; max-payloads=80; cookies=[operator:PHPSESSID,security_level] || full tool log: tool_logs/dalfox-20261110T112147-1accf242.log",
      "verdict": "not_found"
     }
    ],
@@ -2030,7 +2478,16 @@
    "checks": [
     {
      "playbook": "dalfox-xss-probe",
+     "param": "security_level",
      "status": "executed",
+     "result": "[2026-11-10T11:22:28.499805+00:00] target=127.0.0.1 playbook=dalfox-xss-probe verdict=not_found approved_by=auto-scan :: dalfox reported 0 findings via 'security_level' || dalfox on security_level (180s cap); custom=wordlists/xss/xss.txt; max-payloads=80; cookies=[operator:PHPSESSID,security_level] || full tool log: tool_logs/dalfox-20261110T112228-5479c964.log",
+     "verdict": "not_found"
+    },
+    {
+     "playbook": "dalfox-xss-probe",
+     "param": "bug",
+     "status": "executed",
+     "result": "[2026-11-10T11:23:06.355238+00:00] target=127.0.0.1 playbook=dalfox-xss-probe verdict=not_found approved_by=auto-scan :: dalfox reported 0 findings via 'bug' || dalfox on bug (180s cap); custom=wordlists/xss/xss.txt; max-payloads=80; cookies=[operator:PHPSESSID,security_level] || full tool log: tool_logs/dalfox-20261110T112306-a69b01ec.log",
      "verdict": "not_found"
     }
    ],
@@ -2047,7 +2504,16 @@
    "checks": [
     {
      "playbook": "dalfox-xss-probe",
+     "param": "security_level",
      "status": "executed",
+     "result": "[2026-11-10T11:23:42.978432+00:00] target=127.0.0.1 playbook=dalfox-xss-probe verdict=not_found approved_by=auto-scan :: dalfox reported 0 findings via 'security_level' || dalfox on security_level (180s cap); custom=wordlists/xss/xss.txt; max-payloads=80; cookies=[operator:PHPSESSID,security_level] || full tool log: tool_logs/dalfox-20261110T112342-4ec57f11.log",
+     "verdict": "not_found"
+    },
+    {
+     "playbook": "dalfox-xss-probe",
+     "param": "bug",
+     "status": "executed",
+     "result": "[2026-11-10T11:24:18.062299+00:00] target=127.0.0.1 playbook=dalfox-xss-probe verdict=not_found approved_by=auto-scan :: dalfox reported 0 findings via 'bug' || dalfox on bug (180s cap); custom=wordlists/xss/xss.txt; max-payloads=80; cookies=[operator:PHPSESSID,security_level] || full tool log: tool_logs/dalfox-20261110T112418-023cbecc.log",
      "verdict": "not_found"
     }
    ],
@@ -2065,7 +2531,16 @@
    "checks": [
     {
      "playbook": "dalfox-xss-probe",
+     "param": "security_level",
      "status": "executed",
+     "result": "[2026-11-10T11:24:55.707734+00:00] target=127.0.0.1 playbook=dalfox-xss-probe verdict=not_found approved_by=auto-scan :: dalfox reported 0 findings via 'security_level' || dalfox on security_level (180s cap); custom=wordlists/xss/xss.txt; max-payloads=80; cookies=[operator:PHPSESSID,security_level] || full tool log: tool_logs/dalfox-20261110T112455-b26dbe71.log",
+     "verdict": "not_found"
+    },
+    {
+     "playbook": "dalfox-xss-probe",
+     "param": "bug",
+     "status": "executed",
+     "result": "[2026-11-10T11:25:36.592407+00:00] target=127.0.0.1 playbook=dalfox-xss-probe verdict=not_found approved_by=auto-scan :: dalfox reported 0 findings via 'bug' || dalfox on bug (180s cap); custom=wordlists/xss/xss.txt; max-payloads=80; cookies=[operator:PHPSESSID,security_level] || full tool log: tool_logs/dalfox-20261110T112536-18d99da1.log",
      "verdict": "not_found"
     }
    ],
@@ -2084,7 +2559,30 @@
    "checks": [
     {
      "playbook": "dalfox-xss-probe",
+     "param": "firstname",
      "status": "executed",
+     "result": "[2026-11-10T11:26:21.378452+00:00] target=127.0.0.1 playbook=dalfox-xss-probe verdict=not_found approved_by=auto-scan :: dalfox reported 0 findings via 'firstname' || dalfox on firstname (180s cap); custom=wordlists/xss/xss.txt; max-payloads=80; cookies=[operator:PHPSESSID,security_level] || full tool log: tool_logs/dalfox-20261110T112621-427b5b55.log",
+     "verdict": "not_found"
+    },
+    {
+     "playbook": "dalfox-xss-probe",
+     "param": "lastname",
+     "status": "executed",
+     "result": "[2026-11-10T11:27:05.941947+00:00] target=127.0.0.1 playbook=dalfox-xss-probe verdict=not_found approved_by=auto-scan :: dalfox reported 0 findings via 'lastname' || dalfox on lastname (180s cap); custom=wordlists/xss/xss.txt; max-payloads=80; cookies=[operator:PHPSESSID,security_level] || full tool log: tool_logs/dalfox-20261110T112705-2c2a9cab.log",
+     "verdict": "not_found"
+    },
+    {
+     "playbook": "dalfox-xss-probe",
+     "param": "security_level",
+     "status": "executed",
+     "result": "[2026-11-10T11:27:44.307634+00:00] target=127.0.0.1 playbook=dalfox-xss-probe verdict=not_found approved_by=auto-scan :: dalfox reported 0 findings via 'security_level' || dalfox on security_level (180s cap); custom=wordlists/xss/xss.txt; max-payloads=80; cookies=[operator:PHPSESSID,security_level] || full tool log: tool_logs/dalfox-20261110T112744-14557738.log",
+     "verdict": "not_found"
+    },
+    {
+     "playbook": "dalfox-xss-probe",
+     "param": "bug",
+     "status": "executed",
+     "result": "[2026-11-10T11:28:28.815926+00:00] target=127.0.0.1 playbook=dalfox-xss-probe verdict=not_found approved_by=auto-scan :: dalfox reported 0 findings via 'bug' || dalfox on bug (180s cap); custom=wordlists/xss/xss.txt; max-payloads=80; cookies=[operator:PHPSESSID,security_level] || full tool log: tool_logs/dalfox-20261110T112828-0a56fd3d.log",
      "verdict": "not_found"
     }
    ],
@@ -2101,7 +2599,16 @@
    "checks": [
     {
      "playbook": "dalfox-xss-probe",
+     "param": "security_level",
      "status": "executed",
+     "result": "[2026-11-10T11:29:07.049068+00:00] target=127.0.0.1 playbook=dalfox-xss-probe verdict=not_found approved_by=auto-scan :: dalfox reported 0 findings via 'security_level' || dalfox on security_level (180s cap); custom=wordlists/xss/xss.txt; max-payloads=80; cookies=[operator:PHPSESSID,security_level] || full tool log: tool_logs/dalfox-20261110T112907-41fc6752.log",
+     "verdict": "not_found"
+    },
+    {
+     "playbook": "dalfox-xss-probe",
+     "param": "bug",
+     "status": "executed",
+     "result": "[2026-11-10T11:29:51.036571+00:00] target=127.0.0.1 playbook=dalfox-xss-probe verdict=not_found approved_by=auto-scan :: dalfox reported 0 findings via 'bug' || dalfox on bug (180s cap); custom=wordlists/xss/xss.txt; max-payloads=80; cookies=[operator:PHPSESSID,security_level] || full tool log: tool_logs/dalfox-20261110T112951-ff554be0.log",
      "verdict": "not_found"
     }
    ],
@@ -2117,7 +2624,9 @@
    "checks": [
     {
      "playbook": "dalfox-xss-probe",
+     "param": "name",
      "status": "executed",
+     "result": "[2026-11-10T11:30:26.559130+00:00] target=127.0.0.1 playbook=dalfox-xss-probe verdict=confirmed approved_by=auto-scan :: dalfox verified reflection/execution via 'name' (proof of reflection only \u2014 no exploit chain) || dalfox on name (180s cap); custom=wordlists/xss/xss.txt; max-payloads=80; cookies=[operator:PHPSESSID,security_level] || full tool log: tool_logs/dalfox-20261110T113026-939779f5.log",
      "verdict": "confirmed"
     }
    ],
