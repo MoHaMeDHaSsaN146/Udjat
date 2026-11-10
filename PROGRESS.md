@@ -4105,3 +4105,18 @@ is the key, `fold_suggestions` keeps the newest row per slot and reports the res
 rows (`db.reject_suggested_matches`, note on each, decided rows never rewritten).
 `db.list_matches` now also returns `raw_json` and `endpoint_path` so the key can be
 built from the queue query itself. `tests/test_suggestion_dedupe.py`: 6 tests OK.
+
+## bWAPP deduped batch — final (2026-11-10)
+
+The 181 unique pending slots were run through `auto_checks.run` (one process,
+66.7 min): **confirmed 6, not_found 80, inconclusive 23, no_automated_check 56,
+skipped 14, error 2**. Confirmed routes, from their own records:
+`/xss_eval.php` and `/xss_href-1.php` (dalfox), `/sqli_1.php` (sqlmap),
+`/http_response_splitting.php`, `/unvalidated_redir_fwd_1.php`,
+`/unvalidated_redir_fwd_2.php` (open-redirect). Regenerated tables:
+`labs/bwapp/bug-status.md` → 130 rows, finding 5, suggestion 9, probe_negative 28,
+probe_inconclusive 24, route_only 63, not_reached 1, plus 3 confirmed routes outside
+`bugs.txt` (`/hpp-2.php`, `/xss_eval.php`, `/xss_href-2.php`).
+`labs/bwapp/coverage.json` → automated_finding 8, bounded_probe 63, suggestion_only 13.
+Open: `coverage.json.ground_truth_total` is 127 while `bugs.txt` parses to 130 rows —
+the two counters must be reconciled in the generator, not by hand.

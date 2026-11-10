@@ -1,7 +1,7 @@
 {
  "target": "bWAPP 2.2 (127 entries in vulnerabilities.txt / bugs.txt menu)",
  "ground_truth_total": 127,
- "measured_at": "2026-11-10T15:51:25+00:00",
+ "measured_at": "2026-11-10T16:07:24+00:00",
  "method": "menus enumerated through the app's own POST form; parameters confirmed by reflection or read from the page's declared fields; a route is never marked covered without a check",
  "summary": {
   "scan_id": 9,
