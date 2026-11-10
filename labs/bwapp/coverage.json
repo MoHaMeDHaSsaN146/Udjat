@@ -3,7 +3,7 @@
  "ground_truth_total": 133,
  "ground_truth_routes": 127,
  "ground_truth_source": "labs/bwapp/bugs.txt",
- "measured_at": "2026-11-10T16:23:36+00:00",
+ "measured_at": "2026-11-10T21:17:40+00:00",
  "method": "menus enumerated through the app's own POST form; parameters confirmed by reflection or read from the page's declared fields; a route is never marked covered without a check",
  "summary": {
   "scan_id": 9,
@@ -11,11 +11,11 @@
   "menu_declared_routes": 176,
   "routes_with_parameters": 82,
   "parameters_recorded": 211,
-  "routes_with_executed_check": 66,
-  "automated_finding": 8,
-  "bounded_probe": 63,
-  "suggestion_only": 13,
-  "not_verified": 120
+  "routes_with_executed_check": 82,
+  "automated_finding": 25,
+  "bounded_probe": 62,
+  "suggestion_only": 10,
+  "not_verified": 107
  },
  "routes": [
   {
@@ -31,6 +31,13 @@
      "status": "executed",
      "result": "[2026-11-09T21:12:59.361383+00:00] target=127.0.0.1 playbook=transport-hygiene-check verdict=inconclusive approved_by=auto-verify :: requested hygiene page unavailable (login/redirect/access gate); no CSP verdict for this endpoint || ",
      "verdict": "inconclusive"
+    },
+    {
+     "playbook": "clickjacking-frame-protection-missing",
+     "param": "",
+     "status": "executed",
+     "result": "[2026-11-10T21:14:15.865947+00:00] target=127.0.0.1 playbook=clickjacking-frame-protection-missing verdict=inconclusive approved_by=operator-clickjacking-2026-11-10 :: the page answered with a login/redirect/access gate; framing cannot be judged from it || ",
+     "verdict": "inconclusive"
     }
    ],
    "status": "bounded_probe",
@@ -40,49 +47,97 @@
   {
    "route": "/666",
    "params": [],
-   "checks": [],
-   "status": "not_verified",
-   "reason": "route discovered, no input and no check",
+   "checks": [
+    {
+     "playbook": "clickjacking-frame-protection-missing",
+     "param": "",
+     "status": "executed",
+     "result": "[2026-11-10T21:14:20.417876+00:00] target=127.0.0.1 playbook=clickjacking-frame-protection-missing verdict=inconclusive approved_by=operator-clickjacking-2026-11-10 :: content-type '' is not an HTML document || status=200; content-type=''; x-frame-options=''; frame-ancestors=''",
+     "verdict": "inconclusive"
+    }
+   ],
+   "status": "bounded_probe",
+   "reason": "a check ran and did not confirm",
    "menu_declared": true
   },
   {
    "route": "/ClientAccessPolicy.xml",
    "params": [],
-   "checks": [],
-   "status": "not_verified",
-   "reason": "route discovered, no input and no check",
+   "checks": [
+    {
+     "playbook": "clickjacking-frame-protection-missing",
+     "param": "",
+     "status": "executed",
+     "result": "[2026-11-10T21:14:26.397619+00:00] target=127.0.0.1 playbook=clickjacking-frame-protection-missing verdict=inconclusive approved_by=operator-clickjacking-2026-11-10 :: the page answered with a login/redirect/access gate; framing cannot be judged from it || ",
+     "verdict": "inconclusive"
+    }
+   ],
+   "status": "bounded_probe",
+   "reason": "a check ran and did not confirm",
    "menu_declared": true
   },
   {
    "route": "/admin/",
    "params": [],
-   "checks": [],
-   "status": "not_verified",
-   "reason": "route discovered, no input and no check",
+   "checks": [
+    {
+     "playbook": "clickjacking-frame-protection-missing",
+     "param": "",
+     "status": "executed",
+     "result": "[2026-11-10T21:14:30.818777+00:00] target=127.0.0.1 playbook=clickjacking-frame-protection-missing verdict=confirmed approved_by=operator-clickjacking-2026-11-10 :: clickjacking exposure: no X-Frame-Options and no CSP frame-ancestors, so a cross-origin iframe can render this page (headers only; the page was never framed or clicked) || status=200; content-type='text/html; charset=utf-8'; x-frame-options=''; frame-ancestors=''",
+     "verdict": "confirmed"
+    }
+   ],
+   "status": "automated_finding",
+   "reason": "a check returned a confirmed verdict",
    "menu_declared": false
   },
   {
    "route": "/admin/index.php",
    "params": [],
-   "checks": [],
-   "status": "not_verified",
-   "reason": "route discovered, no input and no check",
+   "checks": [
+    {
+     "playbook": "clickjacking-frame-protection-missing",
+     "param": "",
+     "status": "executed",
+     "result": "[2026-11-10T21:14:37.218309+00:00] target=127.0.0.1 playbook=clickjacking-frame-protection-missing verdict=confirmed approved_by=operator-clickjacking-2026-11-10 :: clickjacking exposure: no X-Frame-Options and no CSP frame-ancestors, so a cross-origin iframe can render this page (headers only; the page was never framed or clicked) || status=200; content-type='text/html; charset=utf-8'; x-frame-options=''; frame-ancestors=''",
+     "verdict": "confirmed"
+    }
+   ],
+   "status": "automated_finding",
+   "reason": "a check returned a confirmed verdict",
    "menu_declared": true
   },
   {
    "route": "/admin/phpinfo.php",
    "params": [],
-   "checks": [],
-   "status": "not_verified",
-   "reason": "route discovered, no input and no check",
+   "checks": [
+    {
+     "playbook": "clickjacking-frame-protection-missing",
+     "param": "",
+     "status": "executed",
+     "result": "[2026-11-10T21:14:42.786484+00:00] target=127.0.0.1 playbook=clickjacking-frame-protection-missing verdict=confirmed approved_by=operator-clickjacking-2026-11-10 :: clickjacking exposure: no X-Frame-Options and no CSP frame-ancestors, so a cross-origin iframe can render this page (headers only; the page was never framed or clicked) || status=200; content-type='text/html; charset=utf-8'; x-frame-options=''; frame-ancestors=''",
+     "verdict": "confirmed"
+    }
+   ],
+   "status": "automated_finding",
+   "reason": "a check returned a confirmed verdict",
    "menu_declared": true
   },
   {
    "route": "/aim.php",
    "params": [],
-   "checks": [],
-   "status": "not_verified",
-   "reason": "route discovered, no input and no check",
+   "checks": [
+    {
+     "playbook": "clickjacking-frame-protection-missing",
+     "param": "",
+     "status": "executed",
+     "result": "[2026-11-10T21:14:47.792518+00:00] target=127.0.0.1 playbook=clickjacking-frame-protection-missing verdict=confirmed approved_by=operator-clickjacking-2026-11-10 :: clickjacking exposure: no X-Frame-Options and no CSP frame-ancestors, so a cross-origin iframe can render this page (headers only; the page was never framed or clicked) || status=200; content-type='text/html; charset=utf-8'; x-frame-options=''; frame-ancestors=''",
+     "verdict": "confirmed"
+    }
+   ],
+   "status": "automated_finding",
+   "reason": "a check returned a confirmed verdict",
    "menu_declared": true
   },
   {
@@ -96,9 +151,17 @@
   {
    "route": "/bWAPP/portal.php",
    "params": [],
-   "checks": [],
-   "status": "not_verified",
-   "reason": "route discovered, no input and no check",
+   "checks": [
+    {
+     "playbook": "clickjacking-frame-protection-missing",
+     "param": "",
+     "status": "executed",
+     "result": "[2026-11-10T21:14:57.345187+00:00] target=127.0.0.1 playbook=clickjacking-frame-protection-missing verdict=inconclusive approved_by=operator-clickjacking-2026-11-10 :: the page answered with a login/redirect/access gate; framing cannot be judged from it || ",
+     "verdict": "inconclusive"
+    }
+   ],
+   "status": "bounded_probe",
+   "reason": "a check ran and did not confirm",
    "menu_declared": true
   },
   {
@@ -125,10 +188,17 @@
      "status": "executed",
      "result": "[2026-11-10T14:38:38.937840+00:00] target=127.0.0.1 playbook=sqlmap-injection-probe verdict=inconclusive approved_by=operator-2026-11-10 :: sqlmap stopped before proving 'login' injectable (heuristic warning only; no injection point) || sqlmap smart quiet pass L1/R1 on login (75s cap); cookies=[operator:PHPSESSID,security_level]; probe family: generic (rdbms unknown) || full tool log: tool_logs/sqlmap-20261110T143838-2f0df0bf.log",
      "verdict": "inconclusive"
+    },
+    {
+     "playbook": "clickjacking-frame-protection-missing",
+     "param": "",
+     "status": "executed",
+     "result": "[2026-11-10T21:15:00.110539+00:00] target=127.0.0.1 playbook=clickjacking-frame-protection-missing verdict=confirmed approved_by=operator-clickjacking-2026-11-10 :: clickjacking exposure: no X-Frame-Options and no CSP frame-ancestors, so a cross-origin iframe can render this page (headers only; the page was never framed or clicked) || status=200; content-type='text/html; charset=utf-8'; x-frame-options=''; frame-ancestors=''",
+     "verdict": "confirmed"
     }
    ],
-   "status": "bounded_probe",
-   "reason": "a check ran and did not confirm",
+   "status": "automated_finding",
+   "reason": "a check returned a confirmed verdict",
    "menu_declared": true
   },
   {
@@ -139,6 +209,13 @@
     "security_level"
    ],
    "checks": [
+    {
+     "playbook": "clickjacking-frame-protection-missing",
+     "param": "",
+     "status": "executed",
+     "result": "[2026-11-10T21:15:05.657694+00:00] target=127.0.0.1 playbook=clickjacking-frame-protection-missing verdict=confirmed approved_by=operator-clickjacking-2026-11-10 :: clickjacking exposure: no X-Frame-Options and no CSP frame-ancestors, so a cross-origin iframe can render this page (headers only; the page was never framed or clicked) || status=200; content-type='text/html; charset=utf-8'; x-frame-options=''; frame-ancestors=''",
+     "verdict": "confirmed"
+    },
     {
      "playbook": "dalfox-xss-probe",
      "param": "email",
@@ -154,16 +231,24 @@
      "verdict": "inconclusive"
     }
    ],
-   "status": "bounded_probe",
-   "reason": "a check ran and did not confirm",
+   "status": "automated_finding",
+   "reason": "a check returned a confirmed verdict",
    "menu_declared": true
   },
   {
    "route": "/ba_insecure_login.php",
    "params": [],
-   "checks": [],
-   "status": "not_verified",
-   "reason": "route discovered, no input and no check",
+   "checks": [
+    {
+     "playbook": "clickjacking-frame-protection-missing",
+     "param": "",
+     "status": "executed",
+     "result": "[2026-11-10T21:15:10.925127+00:00] target=127.0.0.1 playbook=clickjacking-frame-protection-missing verdict=inconclusive approved_by=operator-clickjacking-2026-11-10 :: the page answered with a login/redirect/access gate; framing cannot be judged from it || ",
+     "verdict": "inconclusive"
+    }
+   ],
+   "status": "bounded_probe",
+   "reason": "a check ran and did not confirm",
    "menu_declared": true
   },
   {
@@ -181,10 +266,17 @@
      "status": "executed",
      "result": "[2026-11-10T14:38:35.554613+00:00] target=127.0.0.1 playbook=sqlmap-injection-probe verdict=inconclusive approved_by=operator-2026-11-10 :: sqlmap stopped before proving 'login' injectable (heuristic warning only; no injection point) || sqlmap smart quiet pass L1/R1 on login (75s cap); cookies=[operator:PHPSESSID,security_level]; probe family: generic (rdbms unknown) || full tool log: tool_logs/sqlmap-20261110T143835-b0d01775.log",
      "verdict": "inconclusive"
+    },
+    {
+     "playbook": "clickjacking-frame-protection-missing",
+     "param": "",
+     "status": "executed",
+     "result": "[2026-11-10T21:15:14.515432+00:00] target=127.0.0.1 playbook=clickjacking-frame-protection-missing verdict=confirmed approved_by=operator-clickjacking-2026-11-10 :: clickjacking exposure: no X-Frame-Options and no CSP frame-ancestors, so a cross-origin iframe can render this page (headers only; the page was never framed or clicked) || status=200; content-type='text/html; charset=utf-8'; x-frame-options=''; frame-ancestors=''",
+     "verdict": "confirmed"
     }
    ],
-   "status": "bounded_probe",
-   "reason": "a check ran and did not confirm",
+   "status": "automated_finding",
+   "reason": "a check returned a confirmed verdict",
    "menu_declared": true
   },
   {
@@ -193,25 +285,49 @@
     "bug",
     "security_level"
    ],
-   "checks": [],
-   "status": "suggestion_only",
-   "reason": "parameter declared by the page; not reflected, no check",
+   "checks": [
+    {
+     "playbook": "clickjacking-frame-protection-missing",
+     "param": "",
+     "status": "executed",
+     "result": "[2026-11-10T21:15:19.921832+00:00] target=127.0.0.1 playbook=clickjacking-frame-protection-missing verdict=confirmed approved_by=operator-clickjacking-2026-11-10 :: clickjacking exposure: no X-Frame-Options and no CSP frame-ancestors, so a cross-origin iframe can render this page (headers only; the page was never framed or clicked) || status=200; content-type='text/html; charset=utf-8'; x-frame-options=''; frame-ancestors=''",
+     "verdict": "confirmed"
+    }
+   ],
+   "status": "automated_finding",
+   "reason": "a check returned a confirmed verdict",
    "menu_declared": true
   },
   {
    "route": "/ba_logout_1.php",
    "params": [],
-   "checks": [],
-   "status": "not_verified",
-   "reason": "route discovered, no input and no check",
+   "checks": [
+    {
+     "playbook": "clickjacking-frame-protection-missing",
+     "param": "",
+     "status": "executed",
+     "result": "[2026-11-10T21:15:26.305965+00:00] target=127.0.0.1 playbook=clickjacking-frame-protection-missing verdict=inconclusive approved_by=operator-clickjacking-2026-11-10 :: the page answered with a login/redirect/access gate; framing cannot be judged from it || ",
+     "verdict": "inconclusive"
+    }
+   ],
+   "status": "bounded_probe",
+   "reason": "a check ran and did not confirm",
    "menu_declared": true
   },
   {
    "route": "/ba_pwd_attacks.php",
    "params": [],
-   "checks": [],
-   "status": "not_verified",
-   "reason": "route discovered, no input and no check",
+   "checks": [
+    {
+     "playbook": "clickjacking-frame-protection-missing",
+     "param": "",
+     "status": "executed",
+     "result": "[2026-11-10T21:15:30.162803+00:00] target=127.0.0.1 playbook=clickjacking-frame-protection-missing verdict=inconclusive approved_by=operator-clickjacking-2026-11-10 :: the page answered with a login/redirect/access gate; framing cannot be judged from it || ",
+     "verdict": "inconclusive"
+    }
+   ],
+   "status": "bounded_probe",
+   "reason": "a check ran and did not confirm",
    "menu_declared": true
   },
   {
@@ -224,6 +340,13 @@
    ],
    "checks": [
     {
+     "playbook": "clickjacking-frame-protection-missing",
+     "param": "",
+     "status": "executed",
+     "result": "[2026-11-10T21:15:33.311934+00:00] target=127.0.0.1 playbook=clickjacking-frame-protection-missing verdict=confirmed approved_by=operator-clickjacking-2026-11-10 :: clickjacking exposure: no X-Frame-Options and no CSP frame-ancestors, so a cross-origin iframe can render this page (headers only; the page was never framed or clicked) || status=200; content-type='text/html; charset=utf-8'; x-frame-options=''; frame-ancestors=''",
+     "verdict": "confirmed"
+    },
+    {
      "playbook": "sqlmap-injection-probe",
      "param": "login",
      "status": "executed",
@@ -231,8 +354,8 @@
      "verdict": "inconclusive"
     }
    ],
-   "status": "bounded_probe",
-   "reason": "a check ran and did not confirm",
+   "status": "automated_finding",
+   "reason": "a check returned a confirmed verdict",
    "menu_declared": true
   },
   {
@@ -250,10 +373,17 @@
      "status": "executed",
      "result": "[2026-11-10T14:38:32.112900+00:00] target=127.0.0.1 playbook=sqlmap-injection-probe verdict=inconclusive approved_by=operator-2026-11-10 :: sqlmap stopped before proving 'login' injectable (heuristic warning only; no injection point) || sqlmap smart quiet pass L1/R1 on login (75s cap); cookies=[operator:PHPSESSID,security_level]; probe family: generic (rdbms unknown) || full tool log: tool_logs/sqlmap-20261110T143832-223611ce.log",
      "verdict": "inconclusive"
+    },
+    {
+     "playbook": "clickjacking-frame-protection-missing",
+     "param": "",
+     "status": "executed",
+     "result": "[2026-11-10T21:15:39.888236+00:00] target=127.0.0.1 playbook=clickjacking-frame-protection-missing verdict=confirmed approved_by=operator-clickjacking-2026-11-10 :: clickjacking exposure: no X-Frame-Options and no CSP frame-ancestors, so a cross-origin iframe can render this page (headers only; the page was never framed or clicked) || status=200; content-type='text/html; charset=utf-8'; x-frame-options=''; frame-ancestors=''",
+     "verdict": "confirmed"
     }
    ],
-   "status": "bounded_probe",
-   "reason": "a check ran and did not confirm",
+   "status": "automated_finding",
+   "reason": "a check returned a confirmed verdict",
    "menu_declared": true
   },
   {
@@ -264,6 +394,13 @@
     "title"
    ],
    "checks": [
+    {
+     "playbook": "clickjacking-frame-protection-missing",
+     "param": "",
+     "status": "executed",
+     "result": "[2026-11-10T21:15:48.407471+00:00] target=127.0.0.1 playbook=clickjacking-frame-protection-missing verdict=confirmed approved_by=operator-clickjacking-2026-11-10 :: clickjacking exposure: no X-Frame-Options and no CSP frame-ancestors, so a cross-origin iframe can render this page (headers only; the page was never framed or clicked) || status=200; content-type='text/html; charset=utf-8'; x-frame-options=''; frame-ancestors=''",
+     "verdict": "confirmed"
+    },
     {
      "playbook": "dalfox-xss-probe",
      "param": "title",
@@ -279,8 +416,8 @@
      "verdict": "inconclusive"
     }
    ],
-   "status": "bounded_probe",
-   "reason": "a check ran and did not confirm",
+   "status": "automated_finding",
+   "reason": "a check returned a confirmed verdict",
    "menu_declared": true
   },
   {
@@ -289,25 +426,49 @@
     "bug",
     "security_level"
    ],
-   "checks": [],
-   "status": "suggestion_only",
-   "reason": "parameter declared by the page; not reflected, no check",
+   "checks": [
+    {
+     "playbook": "clickjacking-frame-protection-missing",
+     "param": "",
+     "status": "executed",
+     "result": "[2026-11-10T21:16:06.858777+00:00] target=127.0.0.1 playbook=clickjacking-frame-protection-missing verdict=confirmed approved_by=operator-clickjacking-2026-11-10 :: clickjacking exposure: no X-Frame-Options and no CSP frame-ancestors, so a cross-origin iframe can render this page (headers only; the page was never framed or clicked) || status=200; content-type='text/html; charset=utf-8'; x-frame-options=''; frame-ancestors=''",
+     "verdict": "confirmed"
+    }
+   ],
+   "status": "automated_finding",
+   "reason": "a check returned a confirmed verdict",
    "menu_declared": true
   },
   {
    "route": "/captcha_box.php",
    "params": [],
-   "checks": [],
-   "status": "not_verified",
-   "reason": "route discovered, no input and no check",
+   "checks": [
+    {
+     "playbook": "clickjacking-frame-protection-missing",
+     "param": "",
+     "status": "executed",
+     "result": "[2026-11-10T21:16:16.325026+00:00] target=127.0.0.1 playbook=clickjacking-frame-protection-missing verdict=confirmed approved_by=operator-clickjacking-2026-11-10 :: clickjacking exposure: no X-Frame-Options and no CSP frame-ancestors, so a cross-origin iframe can render this page (headers only; the page was never framed or clicked) || status=200; content-type='text/html; charset=utf-8'; x-frame-options=''; frame-ancestors=''",
+     "verdict": "confirmed"
+    }
+   ],
+   "status": "automated_finding",
+   "reason": "a check returned a confirmed verdict",
    "menu_declared": true
   },
   {
    "route": "/cgi-bin/shellshock.sh",
    "params": [],
-   "checks": [],
-   "status": "not_verified",
-   "reason": "route discovered, no input and no check",
+   "checks": [
+    {
+     "playbook": "clickjacking-frame-protection-missing",
+     "param": "",
+     "status": "executed",
+     "result": "[2026-11-10T21:16:23.067343+00:00] target=127.0.0.1 playbook=clickjacking-frame-protection-missing verdict=inconclusive approved_by=operator-clickjacking-2026-11-10 :: the page answered with a login/redirect/access gate; framing cannot be judged from it || ",
+     "verdict": "inconclusive"
+    }
+   ],
+   "status": "bounded_probe",
+   "reason": "a check ran and did not confirm",
    "menu_declared": true
   },
   {
@@ -324,10 +485,17 @@
      "status": "executed",
      "result": "[2026-11-10T14:38:26.573075+00:00] target=127.0.0.1 playbook=dalfox-xss-probe verdict=not_found approved_by=operator-2026-11-10 :: dalfox reported 0 findings via 'ticket_quantity' || dalfox on ticket_quantity (180s cap); custom=wordlists/xss/xss.txt; max-payloads=80; cookies=[operator:PHPSESSID,security_level] || full tool log: tool_logs/dalfox-20261110T143826-2f1576c7.log",
      "verdict": "not_found"
+    },
+    {
+     "playbook": "clickjacking-frame-protection-missing",
+     "param": "",
+     "status": "executed",
+     "result": "[2026-11-10T21:16:26.715514+00:00] target=127.0.0.1 playbook=clickjacking-frame-protection-missing verdict=confirmed approved_by=operator-clickjacking-2026-11-10 :: clickjacking exposure: no X-Frame-Options and no CSP frame-ancestors, so a cross-origin iframe can render this page (headers only; the page was never framed or clicked) || status=200; content-type='text/html; charset=utf-8'; x-frame-options=''; frame-ancestors=''",
+     "verdict": "confirmed"
     }
    ],
-   "status": "bounded_probe",
-   "reason": "a check ran and did not confirm",
+   "status": "automated_finding",
+   "reason": "a check returned a confirmed verdict",
    "menu_declared": true
   },
   {
@@ -344,10 +512,17 @@
      "status": "executed",
      "result": "[2026-11-10T14:36:37.853261+00:00] target=127.0.0.1 playbook=command-injection-probe verdict=error approved_by=operator-2026-11-10 :: commix did not run \u2014 BUDGET BLOCKED: adapter has no enforceable shared per-request transport; coverage incomplete || ",
      "verdict": "error"
+    },
+    {
+     "playbook": "clickjacking-frame-protection-missing",
+     "param": "",
+     "status": "executed",
+     "result": "[2026-11-10T21:16:35.904181+00:00] target=127.0.0.1 playbook=clickjacking-frame-protection-missing verdict=confirmed approved_by=operator-clickjacking-2026-11-10 :: clickjacking exposure: no X-Frame-Options and no CSP frame-ancestors, so a cross-origin iframe can render this page (headers only; the page was never framed or clicked) || status=200; content-type='text/html; charset=utf-8'; x-frame-options=''; frame-ancestors=''",
+     "verdict": "confirmed"
     }
    ],
-   "status": "bounded_probe",
-   "reason": "a check ran and did not confirm",
+   "status": "automated_finding",
+   "reason": "a check returned a confirmed verdict",
    "menu_declared": true
   },
   {
@@ -364,10 +539,17 @@
      "status": "executed",
      "result": "[2026-11-10T14:36:35.723895+00:00] target=127.0.0.1 playbook=command-injection-probe verdict=error approved_by=operator-2026-11-10 :: commix did not run \u2014 BUDGET BLOCKED: adapter has no enforceable shared per-request transport; coverage incomplete || ",
      "verdict": "error"
+    },
+    {
+     "playbook": "clickjacking-frame-protection-missing",
+     "param": "",
+     "status": "executed",
+     "result": "[2026-11-10T21:16:42.835767+00:00] target=127.0.0.1 playbook=clickjacking-frame-protection-missing verdict=confirmed approved_by=operator-clickjacking-2026-11-10 :: clickjacking exposure: no X-Frame-Options and no CSP frame-ancestors, so a cross-origin iframe can render this page (headers only; the page was never framed or clicked) || status=200; content-type='text/html; charset=utf-8'; x-frame-options=''; frame-ancestors=''",
+     "verdict": "confirmed"
     }
    ],
-   "status": "bounded_probe",
-   "reason": "a check ran and did not confirm",
+   "status": "automated_finding",
+   "reason": "a check returned a confirmed verdict",
    "menu_declared": true
   },
   {
@@ -376,17 +558,33 @@
     "bug",
     "security_level"
    ],
-   "checks": [],
-   "status": "suggestion_only",
-   "reason": "parameter declared by the page; not reflected, no check",
+   "checks": [
+    {
+     "playbook": "clickjacking-frame-protection-missing",
+     "param": "",
+     "status": "executed",
+     "result": "[2026-11-10T21:16:52.601661+00:00] target=127.0.0.1 playbook=clickjacking-frame-protection-missing verdict=confirmed approved_by=operator-clickjacking-2026-11-10 :: clickjacking exposure: no X-Frame-Options and no CSP frame-ancestors, so a cross-origin iframe can render this page (headers only; the page was never framed or clicked) || status=200; content-type='text/html; charset=utf-8'; x-frame-options=''; frame-ancestors=''",
+     "verdict": "confirmed"
+    }
+   ],
+   "status": "automated_finding",
+   "reason": "a check returned a confirmed verdict",
    "menu_declared": false
   },
   {
    "route": "/crossdomain.xml",
    "params": [],
-   "checks": [],
-   "status": "not_verified",
-   "reason": "route discovered, no input and no check",
+   "checks": [
+    {
+     "playbook": "clickjacking-frame-protection-missing",
+     "param": "",
+     "status": "executed",
+     "result": "[2026-11-10T21:14:12.208650+00:00] target=127.0.0.1 playbook=clickjacking-frame-protection-missing verdict=inconclusive approved_by=operator-clickjacking-2026-11-10 :: the page answered with a login/redirect/access gate; framing cannot be judged from it || ",
+     "verdict": "inconclusive"
+    }
+   ],
+   "status": "bounded_probe",
+   "reason": "a check ran and did not confirm",
    "menu_declared": true
   },
   {

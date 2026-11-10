@@ -517,6 +517,7 @@
 - `tests/test_failure_marker_paging.py` — Failure marker outside the DB + paged project list.
 - `tests/test_force_gate.py` — بدون وصف على مستوى الملف
 - `tests/test_form_probe.py` — form_probe: only GET forms, only real parameters, and a marker that must survive raw.
+- `tests/test_frame_protection_check.py` — Clickjacking is judged from headers, and only from a response that can carry them.
 - `tests/test_framework_training.py` — Framework-training ingestion rollout.
 - `tests/test_header_route_override.py` — header-route-override: class probe for X-Original-URL-style trust.
 - `tests/test_heading_scope.py` — Heading masking under /docs/ must not swallow a real console.

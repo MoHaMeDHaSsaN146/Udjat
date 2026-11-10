@@ -640,15 +640,18 @@
 | `_validated_cookie_header(raw: str)` | 3959 | راجع التنفيذ والـcallers في الملف. |
 | `check_session_invalidation(finding: dict, inputs: dict, project: Project)` | 3966 | Replay an old own-account session against a private canary and controls. |
 | `check_session_invalidation.result(verdict, summary)` | 3989 | راجع التنفيذ والـcallers في الملف. |
-| `needs_input(playbook_id: str)` | 4386 | راجع التنفيذ والـcallers في الملف. |
-| `is_automated(playbook_id: str)` | 4390 | راجع التنفيذ والـcallers في الملف. |
-| `prefill_fields(finding: dict, fields: list[InputField])` | 4394 | A-26: derive approve-form defaults from the finding's own raw_json. |
-| `_validate_inputs(playbook_id: str, inputs: dict)` | 4492 | Returns an error string, or None when inputs are acceptable. |
-| `_playbook_labels(playbook_id: str)` | 4536 | (WSTG category, severity) for a playbook id; ("INFO", None) if unknown. |
-| `promote_confirmed(project: Project, match_id: int, playbook_id: str, finding_id, result: CheckResult, approved_by: str, secrets: Optional[list[str]]=None)` | 4550 | Record a `confirmed` check result as a finding (never raises upward). |
-| `run_check(project: Project, match_id: int, playbook_id: str, finding: dict, inputs: dict, approved_by: str)` | 4596 | Central runner: scope first, approve, execute, audit. Never raises. |
-| `_audit(project: Project, match_id: int, playbook_id: str, approved_by: str, result: CheckResult, secrets: list[str], executed: bool=True)` | 4704 | Write the audit trail. executed=False = blocked BEFORE anything ran |
-| `record_manual_verdict(project: Project, match_id: int, playbook_id: str, verdict: Verdict, note: str, approved_by: str)` | 4726 | For checks with no automation (or assisted ones the operator ran by |
+| `_frame_ancestors(csp: str)` | 4025 | The frame-ancestors directive value, or '' when the policy has none. |
+| `check_frame_protection(finding: dict, inputs: dict, project: Project)` | 4031 | Is this HTML page framable from a cross-origin page? One header-only GET. |
+| `check_frame_protection._answer(verdict: str, summary: str)` | 4080 | راجع التنفيذ والـcallers في الملف. |
+| `needs_input(playbook_id: str)` | 4491 | راجع التنفيذ والـcallers في الملف. |
+| `is_automated(playbook_id: str)` | 4495 | راجع التنفيذ والـcallers في الملف. |
+| `prefill_fields(finding: dict, fields: list[InputField])` | 4499 | A-26: derive approve-form defaults from the finding's own raw_json. |
+| `_validate_inputs(playbook_id: str, inputs: dict)` | 4597 | Returns an error string, or None when inputs are acceptable. |
+| `_playbook_labels(playbook_id: str)` | 4641 | (WSTG category, severity) for a playbook id; ("INFO", None) if unknown. |
+| `promote_confirmed(project: Project, match_id: int, playbook_id: str, finding_id, result: CheckResult, approved_by: str, secrets: Optional[list[str]]=None)` | 4655 | Record a `confirmed` check result as a finding (never raises upward). |
+| `run_check(project: Project, match_id: int, playbook_id: str, finding: dict, inputs: dict, approved_by: str)` | 4701 | Central runner: scope first, approve, execute, audit. Never raises. |
+| `_audit(project: Project, match_id: int, playbook_id: str, approved_by: str, result: CheckResult, secrets: list[str], executed: bool=True)` | 4809 | Write the audit trail. executed=False = blocked BEFORE anything ran |
+| `record_manual_verdict(project: Project, match_id: int, playbook_id: str, verdict: Verdict, note: str, approved_by: str)` | 4831 | For checks with no automation (or assisted ones the operator ran by |
 
 ## app/checks_pilot/Buffy_apache_traversal.py
 
@@ -6331,6 +6334,32 @@
 | `FormProbeTest.test_raw_reflection_is_reported_and_post_form_ignored.fake(url, *a, **k)` | 43 | راجع التنفيذ والـcallers في الملف. |
 | `FormProbeTest.test_escaped_reflection_is_not_called_raw(self)` | 63 | راجع التنفيذ والـcallers في الملف. |
 | `FormProbeTest.test_escaped_reflection_is_not_called_raw.fake(url, *a, **k)` | 64 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_frame_protection_check.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `FrameProtectionCheckTest._run(self, headers=None, code=200, body=BODY, inputs=None)` | 19 | راجع التنفيذ والـcallers في الملف. |
+| `FrameProtectionCheckTest._run.fake_http(method, url, **kw)` | 20 | راجع التنفيذ والـcallers في الملف. |
+| `FrameProtectionCheckTest.test_a_bare_html_page_is_confirmed(self)` | 33 | راجع التنفيذ والـcallers في الملف. |
+| `FrameProtectionCheckTest.test_the_confirmation_states_it_was_not_rendered(self)` | 38 | راجع التنفيذ والـcallers في الملف. |
+| `FrameProtectionCheckTest.test_x_frame_options_deny_is_not_found(self)` | 41 | راجع التنفيذ والـcallers في الملف. |
+| `FrameProtectionCheckTest.test_x_frame_options_sameorigin_is_not_found(self)` | 46 | راجع التنفيذ والـcallers في الملف. |
+| `FrameProtectionCheckTest.test_csp_frame_ancestors_none_is_not_found(self)` | 51 | راجع التنفيذ والـcallers في الملف. |
+| `FrameProtectionCheckTest.test_a_named_ancestor_still_refuses_an_arbitrary_origin(self)` | 57 | راجع التنفيذ والـcallers في الملف. |
+| `FrameProtectionCheckTest.test_csp_without_frame_ancestors_is_still_frameable(self)` | 62 | راجع التنفيذ والـcallers في الملف. |
+| `FrameProtectionCheckTest.test_a_wildcard_ancestor_is_frameable(self)` | 67 | راجع التنفيذ والـcallers في الملف. |
+| `FrameProtectionCheckTest.test_an_unjudgeable_x_frame_options_value_is_inconclusive(self)` | 73 | راجع التنفيذ والـcallers في الملف. |
+| `FrameProtectionCheckTest.test_a_redirect_is_not_a_verdict(self)` | 79 | راجع التنفيذ والـcallers في الملف. |
+| `FrameProtectionCheckTest.test_a_non_html_document_is_not_a_verdict(self)` | 84 | راجع التنفيذ والـcallers في الملف. |
+| `FrameProtectionCheckTest.test_an_empty_html_body_is_not_a_verdict(self)` | 89 | راجع التنفيذ والـcallers في الملف. |
+| `FrameProtectionCheckTest.test_a_transport_failure_is_inconclusive_and_says_so(self)` | 94 | راجع التنفيذ والـcallers في الملف. |
+| `FrameProtectionCheckTest.test_a_transport_failure_is_inconclusive_and_says_so.boom(method, url, **kw)` | 95 | راجع التنفيذ والـcallers في الملف. |
+| `FrameProtectionCheckTest.test_a_missing_url_is_an_error(self)` | 106 | راجع التنفيذ والـcallers في الملف. |
+| `FrameProtectionCheckTest.test_the_evidence_keeps_the_headers_it_judged(self)` | 111 | راجع التنفيذ والـcallers في الملف. |
+| `FrameProtectionRegistrationTest.test_the_draft_playbook_now_has_an_automated_check(self)` | 118 | راجع التنفيذ والـcallers في الملف. |
+| `FrameProtectionRegistrationTest.test_it_asks_for_the_page_and_nothing_that_writes(self)` | 122 | راجع التنفيذ والـcallers في الملف. |
+| `FrameProtectionRegistrationTest.test_no_second_confirmation_is_required_for_a_header_read(self)` | 127 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_framework_training.py
 

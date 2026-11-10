@@ -4117,6 +4117,27 @@ Regenerated `bug-status.md`: 133 rows — finding 6, suggestion 9, probe_negativ
 probe_inconclusive 25, route_only 63, not_reached 1 (the three recovered rows are the three
 above; `xss_eval.php` arrives already confirmed).
 
+**Clickjacking gets a real verdict (2026-11-10).** The 26 pending
+`clickjacking-frame-protection-missing` suggestions were the largest
+`no_automated_check` block: `config_surface` records the evidence
+(`frame_protection_missing`: no XFO, no `frame-ancestors`) but no check consumed
+it. `app/checks.check_frame_protection` now reads the two headers on one GET and
+is registered in `CHECK_FUNCS`; the audited `auto_checks.run` path produced
+**17 confirmed / 9 inconclusive / 0 not_found** in 2.9 min. The verdict is
+fail-closed on purpose: a redirect, a 401/403/429/5xx, an empty body, a non-HTML
+`content-type`, or an unrecognised `X-Frame-Options` value is `inconclusive` —
+never "frameable". `frame-ancestors *` confirms; a named ancestor, `'none'`,
+`'self'`, `DENY`, `SAMEORIGIN` or `ALLOW-FROM` is `not_found`; CSP without
+`frame-ancestors` confirms (directive-level, better than the draft's conservative
+miss). `tests/test_frame_protection_check.py`: 18 tests, no network. The 9
+inconclusive are honest, not silent: `/crossdomain.xml`, `/ClientAccessPolicy.xml`
+and `/666` are not HTML pages, and six pages answered as a login/redirect gate
+(`/`, `/bWAPP/portal.php`, `/ba_insecure_login.php`, `/ba_logout_1.php`,
+`/ba_pwd_attacks.php`, `/cgi-bin/shellshock.sh`) — whether the stored session was
+rejected or the page merely says "login" is unproven and recorded as such.
+Regenerated table: **finding 17**, probe_negative 28, probe_inconclusive 21,
+suggestion 3, route_only 63, not_reached 1 (133 rows).
+
 **Suggestion anchor.** The fold treated every row of a slot equally, so a slot already decided
 (`executed`/`approved`) could be re-offered by a newer duplicate. `_DECIDED_STATUSES` is now the
 anchor: a decided row owns its slot and the newer pending duplicates are reported as

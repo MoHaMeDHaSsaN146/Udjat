@@ -6,10 +6,10 @@
 
 ## الإجمالي
 
-- **فايند مؤكّد: 6**
-- فحص نفي نظيف (`not_found`): 29
-- فحص مالوش حكم (سقف/غير حاسم): 25
-- اقتراح موجود ومش منفَّذ: 9
+- **فايند مؤكّد: 17**
+- فحص نفي نظيف (`not_found`): 28
+- فحص مالوش حكم (سقف/غير حاسم): 21
+- اقتراح موجود ومش منفَّذ: 3
 - المسار اتكشف بس مفيش اقتراح: 63
 - أصلًا مجاش: 1
 - **الإجمالي: 133** — فاضل بلا أي دليل: 64
@@ -18,22 +18,28 @@
 
 | القسم | ثغرات | فايند | نفي نظيف | غير حاسم | اقتراح | مسار فقط | مجاش |
 |---|---|---|---|---|---|---|---|
-| A1 - Injection | 31 | 2 | 10 | 13 | 0 | 5 | 1 |
-| A2 - Broken Auth. & Session Mgmt. | 11 | 0 | 2 | 3 | 3 | 3 | 0 |
+| A1 - Injection | 31 | 4 | 10 | 11 | 0 | 5 | 1 |
+| A2 - Broken Auth. & Session Mgmt. | 11 | 4 | 2 | 2 | 0 | 3 | 0 |
 | A3 - Cross-Site Scripting (XSS) | 19 | 1 | 6 | 0 | 0 | 12 | 0 |
 | A4 - Insecure Direct Object References | 3 | 0 | 2 | 0 | 0 | 1 | 0 |
 | A5 - Security Misconfiguration | 17 | 0 | 0 | 1 | 0 | 16 | 0 |
 | A6 - Sensitive Data Exposure | 9 | 0 | 0 | 3 | 0 | 6 | 0 |
 | A7 - Missing Functional Level Access Control | 10 | 0 | 3 | 2 | 0 | 5 | 0 |
 | A8 - Cross-Site Request Forgery (CSRF) | 3 | 0 | 3 | 0 | 0 | 0 | 0 |
-| A9 - Using Known Vulnerable Components | 11 | 0 | 2 | 1 | 1 | 7 | 0 |
+| A9 - Using Known Vulnerable Components | 11 | 2 | 2 | 0 | 0 | 7 | 0 |
 | A10 - Unvalidated Redirects & Forwards | 2 | 2 | 0 | 0 | 0 | 0 | 0 |
-| Other bugs... | 17 | 1 | 1 | 2 | 5 | 8 | 0 |
+| Other bugs... | 17 | 4 | 0 | 2 | 3 | 8 | 0 |
 
 ## أحكام مؤكّدة خارج قائمة الثغرات
 
 هذه ليست من صفحات `bugs.txt`، لذلك لا تظهر في الجدول أدناه — لكنها أحكام مؤكّدة فعلًا:
 
+- `/admin/` — clickjacking-frame-protection-missing → **confirmed**
+- `/admin/phpinfo.php` — clickjacking-frame-protection-missing → **confirmed**
+- `/ba_insecure_login_1.php` — clickjacking-frame-protection-missing → **confirmed**
+- `/ba_pwd_attacks_1.php` — clickjacking-frame-protection-missing → **confirmed**
+- `/captcha_box.php` — clickjacking-frame-protection-missing → **confirmed**
+- `/credits.php` — clickjacking-frame-protection-missing → **confirmed**
 - `/hpp-2.php` — dalfox-xss-probe → **confirmed**
 - `/xss_href-2.php` — dalfox-xss-probe → **confirmed**
 
@@ -49,8 +55,8 @@
 | 5 | iFrame Injection | `iframei.php` | فحص نفي نظيف (not_found) | not_found×4 |
 | 6 | LDAP Injection (Search) | `ldapi.php` | أصلًا مجاش | - |
 | 7 | Mail Header Injection (SMTP) | `maili.php` | فحص نفي نظيف (not_found) | not_found×1 |
-| 8 | OS Command Injection | `commandi.php` | فحص مالوش حكم (سقف/غير حاسم) | error×1 |
-| 9 | OS Command Injection - Blind | `commandi_blind.php` | فحص مالوش حكم (سقف/غير حاسم) | error×1 |
+| 8 | OS Command Injection | `commandi.php` | فايند مؤكّد | clickjacking-frame-protection-missing=confirmed |
+| 9 | OS Command Injection - Blind | `commandi_blind.php` | فايند مؤكّد | clickjacking-frame-protection-missing=confirmed |
 | 10 | PHP Code Injection | `phpi.php` | المسار اتكشف بس مفيش اقتراح | no input |
 | 11 | Server-Side Includes (SSI) Injection | `ssii.php` | فحص نفي نظيف (not_found) | not_found×2 |
 | 12 | SQL Injection (GET/Search) | `sqli_1.php` | فايند مؤكّد | sqlmap-injection-probe=confirmed |
@@ -74,12 +80,12 @@
 | 30 | XML/XPath Injection (Login Form) | `xmli_1.php` | فحص مالوش حكم (سقف/غير حاسم) | inconclusive×1 |
 | 31 | XML/XPath Injection (Search) | `xmli_2.php` | المسار اتكشف بس مفيش اقتراح | no input |
 | | **A2 - Broken Auth. & Session Mgmt.** | | | |
-| 32 | Broken Authentication - CAPTCHA Bypassing | `ba_captcha_bypass.php` | فحص مالوش حكم (سقف/غير حاسم) | inconclusive×1 |
-| 33 | Broken Authentication - Forgotten Function | `ba_forgotten.php` | فحص مالوش حكم (سقف/غير حاسم) | not_found×1, inconclusive×1 |
-| 34 | Broken Authentication - Insecure Login Forms | `ba_insecure_login.php` | اقتراح (مش اتنفّذ) | clickjacking-frame-protection-missing |
-| 35 | Broken Authentication - Logout Management | `ba_logout.php` | اقتراح (مش اتنفّذ) | clickjacking-frame-protection-missing |
-| 36 | Broken Authentication - Password Attacks | `ba_pwd_attacks.php` | اقتراح (مش اتنفّذ) | clickjacking-frame-protection-missing |
-| 37 | Broken Authentication - Weak Passwords | `ba_weak_pwd.php` | فحص مالوش حكم (سقف/غير حاسم) | inconclusive×1 |
+| 32 | Broken Authentication - CAPTCHA Bypassing | `ba_captcha_bypass.php` | فايند مؤكّد | clickjacking-frame-protection-missing=confirmed |
+| 33 | Broken Authentication - Forgotten Function | `ba_forgotten.php` | فايند مؤكّد | clickjacking-frame-protection-missing=confirmed |
+| 34 | Broken Authentication - Insecure Login Forms | `ba_insecure_login.php` | فحص مالوش حكم (سقف/غير حاسم) | inconclusive×1 |
+| 35 | Broken Authentication - Logout Management | `ba_logout.php` | فايند مؤكّد | clickjacking-frame-protection-missing=confirmed |
+| 36 | Broken Authentication - Password Attacks | `ba_pwd_attacks.php` | فحص مالوش حكم (سقف/غير حاسم) | inconclusive×1 |
+| 37 | Broken Authentication - Weak Passwords | `ba_weak_pwd.php` | فايند مؤكّد | clickjacking-frame-protection-missing=confirmed |
 | 38 | Session Management - Administrative Portals | `smgmt_admin_portal.php` | فحص نفي نظيف (not_found) | not_found×1 |
 | 39 | Session Management - Cookies (HTTPOnly) | `smgmt_cookies_httponly.php` | المسار اتكشف بس مفيش اقتراح | no input |
 | 40 | Session Management - Cookies (Secure) | `smgmt_cookies_secure.php` | المسار اتكشف بس مفيش اقتراح | no input |
@@ -153,8 +159,8 @@
 | 102 | Cross-Site Request Forgery (Change Secret) | `csrf_3.php` | فحص نفي نظيف (not_found) | not_found×3 |
 | 103 | Cross-Site Request Forgery (Transfer Amount) | `csrf_2.php` | فحص نفي نظيف (not_found) | not_found×4 |
 | | **A9 - Using Known Vulnerable Components** | | | |
-| 104 | Buffer Overflow (Local) | `bof_1.php` | فحص مالوش حكم (سقف/غير حاسم) | not_found×1, inconclusive×1 |
-| 105 | Buffer Overflow (Remote) | `bof_2.php` | اقتراح (مش اتنفّذ) | clickjacking-frame-protection-missing |
+| 104 | Buffer Overflow (Local) | `bof_1.php` | فايند مؤكّد | clickjacking-frame-protection-missing=confirmed |
+| 105 | Buffer Overflow (Remote) | `bof_2.php` | فايند مؤكّد | clickjacking-frame-protection-missing=confirmed |
 | 106 | Drupal SQL Injection (Drupageddon) | `sqli_drupal.php` | فحص نفي نظيف (not_found) | not_found×2 |
 | 107 | Heartbleed Vulnerability | `heartbleed.php` | المسار اتكشف بس مفيش اقتراح | params: bug, security_level |
 | 108 | PHP CGI Remote Code Execution | `php_cgi.php` | المسار اتكشف بس مفيش اقتراح | no input |
@@ -168,7 +174,7 @@
 | 115 | Unvalidated Redirects & Forwards (1) | `unvalidated_redir_fwd_1.php` | فايند مؤكّد | open-redirect-probe=confirmed |
 | 116 | Unvalidated Redirects & Forwards (2) | `unvalidated_redir_fwd_2.php` | فايند مؤكّد | open-redirect-probe=confirmed |
 | | **Other bugs...** | | | |
-| 117 | ClickJacking (Movie Tickets) | `clickjacking.php` | فحص نفي نظيف (not_found) | not_found×1 |
+| 117 | ClickJacking (Movie Tickets) | `clickjacking.php` | فايند مؤكّد | clickjacking-frame-protection-missing=confirmed |
 | 118 | Client-Side Validation (Password) | `cs_validation.php` | اقتراح (مش اتنفّذ) | csrf-detection-methodology-state-changing-endpoint-with-no-a |
 | 119 | HTTP Parameter Pollution | `hpp-1.php` | فحص مالوش حكم (سقف/غير حاسم) | inconclusive×1 |
 | 120 | HTTP Response Splitting | `http_response_splitting.php` | فايند مؤكّد | open-redirect-probe=confirmed |
@@ -179,9 +185,9 @@
 | 125 | Information Disclosure - Robots File | `information_disclosure_3.php` | المسار اتكشف بس مفيش اقتراح | params: bug, security_level |
 | 126 | Insecure iFrame (Login Form) | `insecure_iframe.php` | المسار اتكشف بس مفيش اقتراح | params: bug, security_level |
 | 127 | Unrestricted File Upload | `unrestricted_file_upload.php` | فحص مالوش حكم (سقف/غير حاسم) | inconclusive×3, not_found×1 |
-| 128 | A.I.M. - No-authentication Mode | `aim.php` | اقتراح (مش اتنفّذ) | clickjacking-frame-protection-missing |
+| 128 | A.I.M. - No-authentication Mode | `aim.php` | فايند مؤكّد | clickjacking-frame-protection-missing=confirmed |
 | 129 | Manual Intervention Required! | `manual_interv.php` | المسار اتكشف بس مفيش اقتراح | no input |
-| 130 | Unprotected Admin Portal | `admin/index.php` | اقتراح (مش اتنفّذ) | clickjacking-frame-protection-missing |
+| 130 | Unprotected Admin Portal | `admin/index.php` | فايند مؤكّد | clickjacking-frame-protection-missing=confirmed |
 | 131 | We Steal Secrets... (html) | `secret_html.php` | المسار اتكشف بس مفيش اقتراح | no input |
 | 132 | We Steal Secrets... (plain) | `secret.php` | المسار اتكشف بس مفيش اقتراح | no input |
 | 133 | WSDL File (Web Services/SOAP) | `ws_soap.php` | المسار اتكشف بس مفيش اقتراح | no input |

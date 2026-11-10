@@ -4018,6 +4018,101 @@ def check_session_invalidation(finding: dict, inputs: dict, project: Project) ->
     return result('inconclusive','old-session response lacked the canary without a clear denial; HTTP 200 alone is not authentication proof')
 
 
+_XFO_DENY_RE = re.compile(r"(?i)\b(?:deny|sameorigin|allow-from)\b")
+_FRAME_ANCESTORS_RE = re.compile(r"(?i)(?:^|;)\s*frame-ancestors\s+([^;]+)")
+
+
+def _frame_ancestors(csp: str) -> str:
+    """The frame-ancestors directive value, or '' when the policy has none."""
+    match = _FRAME_ANCESTORS_RE.search(csp or "")
+    return match.group(1).strip() if match else ""
+
+
+def check_frame_protection(finding: dict, inputs: dict,
+                           project: Project) -> CheckResult:
+    """Is this HTML page framable from a cross-origin page? One header-only GET.
+
+    The claim under test is an ABSENCE (no X-Frame-Options, no CSP
+    frame-ancestors), so the verdict needs a response that can carry headers at
+    all: a redirect, a login/error gate, an empty body or a non-HTML document is
+    `inconclusive`, never "frameable". The page is not framed, rendered or
+    clicked, and no browser is started.
+
+    An unrecognised X-Frame-Options value is also `inconclusive`: browsers differ
+    on how they treat it, so "the header is there but useless" is not provable
+    from headers alone.
+    """
+    url = (inputs.get("url") or "").strip()
+    if not url:
+        return CheckResult("error", "the HTML page URL is required", "",
+                           finding["hostname"], _now())
+    try:
+        host = _checked_host(url, project, finding["hostname"])
+    except PermissionError as exc:
+        return CheckResult("error", f"scope refusal: {exc}", "",
+                           finding["hostname"], _now())
+    except ValueError as exc:
+        return CheckResult("error", f"bad URL: {exc}", "",
+                           finding["hostname"], _now())
+    from app.detection_probes import cookie_headers, unavailable
+    request_headers = cookie_headers(inputs)
+    try:
+        code, hdrs, body = _http("GET", url, headers=request_headers,
+                                 follow_redirects=False)
+    except (OSError, ValueError, TimeoutError) as exc:
+        return CheckResult("inconclusive", f"request failed: {exc} — rerun", "",
+                           host, _now())
+    if unavailable(code, hdrs, body):
+        return CheckResult(
+            "inconclusive",
+            "the page answered with a login/redirect/access gate; framing cannot "
+            "be judged from it", "", host, _now())
+    xfo = (hdrs.get("x-frame-options") or "").strip()
+    csp = hdrs.get("content-security-policy") or ""
+    ancestors = _frame_ancestors(csp)
+    ctype = (hdrs.get("content-type") or "").lower()
+    evidence = (f"status={code}; content-type={ctype[:60]!r}; "
+                f"x-frame-options={xfo[:80]!r}; frame-ancestors={ancestors[:80]!r}")
+    excerpt = (f"HTTP {code}\ncontent-type: {ctype[:80]}\n"
+               f"x-frame-options: {xfo[:80]}\n"
+               f"content-security-policy: {csp[:200]}")
+
+    def _answer(verdict: str, summary: str) -> CheckResult:
+        return CheckResult(verdict, summary, evidence[:EVIDENCE_CAP], host,
+                           _now(), request_line=f"GET {url}",
+                           response_excerpt=excerpt[:EXCERPT_CAP])
+
+    if not 200 <= code < 300:
+        return _answer("inconclusive",
+                       f"HTTP {code} is not a page that can be judged for framing")
+    if "html" not in ctype:
+        return _answer("inconclusive",
+                       f"content-type {ctype!r} is not an HTML document")
+    if not body.strip():
+        return _answer("inconclusive", "the HTML response was empty")
+    if xfo and not _XFO_DENY_RE.search(xfo):
+        return _answer(
+            "inconclusive",
+            f"x-frame-options {xfo[:40]!r} is not a value this check can judge")
+    if xfo:
+        return _answer("not_found",
+                       f"the page declares {xfo[:40]!r}, so a cross-origin iframe "
+                       "is refused")
+    if ancestors and "*" not in ancestors:
+        return _answer("not_found",
+                       f"CSP frame-ancestors {ancestors[:40]!r} refuses an "
+                       "arbitrary cross-origin frame")
+    if ancestors:
+        return _answer("confirmed",
+                       "clickjacking exposure: frame-ancestors allows any origin "
+                       "and no X-Frame-Options is set")
+    return _answer(
+        "confirmed",
+        "clickjacking exposure: no X-Frame-Options and no CSP frame-ancestors, so "
+        "a cross-origin iframe can render this page (headers only; the page was "
+        "never framed or clicked)")
+
+
 from app.detection_probes import (check_lfi_canary, check_stored_markup,
     check_weak_session, check_login_throttle, check_role_page, check_encoding_oracle)
 
@@ -4056,6 +4151,7 @@ CHECK_FUNCS: dict[str, Callable[[dict, dict, Project], CheckResult]] = {
     "file-upload-probe": check_upload_probe,
     "price-tamper-reflect": check_price_tamper_reflect,
     "session-invalidation-replay": check_session_invalidation,
+    "clickjacking-frame-protection-missing": check_frame_protection,
 }
 
 INPUT_SPECS: dict[str, list[InputField]] = {
@@ -4175,6 +4271,15 @@ INPUT_SPECS: dict[str, list[InputField]] = {
                    "One GET (+ at most one redirect hop): cookie attribute "
                    "presence, enforced CSP and HSTS are reported; cookie "
                    "values are never recorded."),
+    ],
+    "clickjacking-frame-protection-missing": [
+        InputField("url", "HTML page URL", "url", True, "",
+                   "One header-only GET. X-Frame-Options and the CSP "
+                   "frame-ancestors directive are read from the response; the "
+                   "page is never framed, rendered or clicked."),
+        InputField("cookie", "Optional session cookie", "password", False, "",
+                   "Only needed when the page requires a login this project "
+                   "already holds."),
     ],
     "header-route-override": [
         InputField("url", "Any page on the host (blank = https://host/)", "url",
