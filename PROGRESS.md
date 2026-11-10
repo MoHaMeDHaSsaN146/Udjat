@@ -4049,3 +4049,24 @@ bWAPP لا يتحرك بـ`bug=N` بل بـ`form=submit`؛ ولا ينفّذ ا�
 - **Juice Shop double measurement: not measured.** No `sqlmap-*.log` exists for any juice project and
   no juice project exists under `projects/`, so the offline double-run has no data to compare — it is
   reported as "not measured", not as unchanged.
+## bWAPP suggestion run — 2026-11-10 (169 pending, through the product path)
+
+- Ran every pending suggestion of scan 9 (**169**, not 138 — the re-match grew the set) through
+  `auto_checks.run(only_match_id=...)`: **70.3 min, 25.0 s/item**, and the batch line at 169/169
+  reads `confirmed=5, not_found=85, inconclusive=18, no_result=48, skipped=11, error=2`.
+- Every confirmed was checked against its own raw log **before** being counted: sqlmap 712 on
+  `/sqli_1.php?title` (`identified the following injection point(s) with a total of 49 HTTP(s)
+  requests`, time-based + UNION 7 columns), open redirects 694/770/771 (`302; loc=https://example.org/`),
+  dalfox 790 (`[POC][V][GET][inHTML]`).
+- New ground-truth findings: **#112 `/unvalidated_redir_fwd_1.php?url`** and
+  **#113 `/unvalidated_redir_fwd_2.php?ReturnUrl`**. The 130-row table is now **4 confirmed**
+  (also #12 `sqli_1.php`, #117 `http_response_splitting.php`), 31 clean negatives (`not_found`),
+  17 inconclusive (cap or heuristic), 11 suggestions, 66 route-only, 1 never reached.
+- `no_result` is not a clean result: those 48 playbooks have no automated check, so nothing reached
+  the target. `run_pending.py` now labels that class `no_automated_check`; `skipped` (11) is a check
+  that needs operator-only inputs, and the 2 `error` rows are tool failures, also not negatives.
+- Rule diff with the run's own rows excluded (`audit_verdict_rules.py --before-run`): only
+  `/sqli_1.php` changes value — `['inconclusive','not_found'] → ['confirmed','not_found']`, because a
+  later 300s cap is not a refutation — plus `/sqli_15.php` gaining its `not_found` where a
+  verdict-less row used to hide it.
+- Disk: Kali `/` **6.8G free / 91% used**, unchanged at every one of the eight batch checkpoints.

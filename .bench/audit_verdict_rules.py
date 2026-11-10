@@ -63,17 +63,40 @@ def _log_line(result: str, project_dir) -> str:
     return (lines[-1].strip()[:120] if lines else "(empty log)")
 
 
+def _run_match_ids() -> set[int]:
+    """Matches produced by the pending run, so the rule diff stays about rules.
+
+    Once the run has written its own verdicts, both accountings agree on those
+    rows (the new row is the newest under either key), which hides the change
+    the rules were made for. Excluding them shows the state at the moment the
+    rules changed; the run's own findings are reported separately.
+    """
+    path = ROOT / ".bench/pending_run.jsonl"
+    if not path.exists():
+        return set()
+    ids = set()
+    for line in path.read_text(encoding="utf-8").splitlines():
+        try:
+            ids.add(int(json.loads(line)["match_id"]))
+        except (TypeError, ValueError, KeyError):
+            continue
+    return ids
+
+
 def main() -> int:
     module = _load_generator()
     project = resolve_project(PROJECT)
     conn = sqlite3.connect(f"file:{project.db_path}?mode=ro", uri=True)
     conn.row_factory = sqlite3.Row
+    run_ids = _run_match_ids() if "--before-run" in sys.argv else set()
+    print(f"excluded_run_rows={len(run_ids)}")
     rows = conn.execute(
         "SELECT pm.id AS match_id, pm.playbook_id AS playbook_id, pm.status AS status, "
         "pm.result AS result, e.path AS path, f.raw_json AS raw_json, f.value AS value "
         "FROM playbook_matches pm JOIN findings f ON f.id = pm.finding_id "
         "LEFT JOIN endpoints e ON e.id = f.endpoint_id "
         "WHERE pm.status IN ('executed','approved') ORDER BY pm.id").fetchall()
+    rows = [row for row in rows if row["match_id"] not in run_ids]
 
     # OLD accounting, reproduced exactly.
     old: dict[tuple[str, str], tuple[int, str]] = {}
