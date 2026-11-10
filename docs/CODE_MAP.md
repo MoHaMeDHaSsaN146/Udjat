@@ -485,6 +485,7 @@
 - `tests/test_budget.py` — Real cross-process admission and deterministic cooldown state-machine tests.
 - `tests/test_budget_recovery.py` — A damaged request-budget store must not block every request forever.
 - `tests/test_budget_store_doctor.py` — The store doctor must not inherit the failure it exists to repair.
+- `tests/test_bwapp_coverage_verdicts.py` — A verdict belongs to the input it ran against, not just to the route.
 - `tests/test_cache_poisoning_probe.py` — cache-poisoning-probe: critical live cache-key probe (operator directive 2026-10-20).
 - `tests/test_cache_signal.py` — A cache-status HIT is the last gate before "confirmed cache poisoning".
 - `tests/test_capture_contradiction.py` — The capture may contradict a draft's own confirmation rule.
@@ -1323,6 +1324,7 @@ CREATE TABLE IF NOT EXISTS playbook_experience (
 - `playbooks/password-spray-check.yaml`
 - `playbooks/price-tamper-reflect.yaml`
 - `playbooks/product-tampering.yaml`
+- `playbooks/robots-txt-disclosure.yaml`
 - `playbooks/role-page-access-probe.yaml`
 - `playbooks/session-fixation-check.yaml`
 - `playbooks/session-invalidation-replay.yaml`

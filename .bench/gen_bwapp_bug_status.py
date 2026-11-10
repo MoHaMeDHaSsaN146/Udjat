@@ -47,7 +47,7 @@ LABEL = {
 _NEGATIVE = {"not_found"}
 
 
-def _route(path: str, raw_json: str) -> str:
+def _route(path: str, raw_json: str, result: str = "") -> str:
     """The route a finding belongs to; the payload path wins over the join.
 
     `endpoint_inventory` can point two routes at one endpoint row (measured
@@ -59,7 +59,9 @@ def _route(path: str, raw_json: str) -> str:
         payload = json.loads(raw_json or "{}")
     except (TypeError, ValueError):
         payload = {}
-    return str(payload.get("path") or path or "").split("?")[0]
+    route = str(payload.get("path") or path or "").split("?")[0]
+    owner = re.search(r"the verdict belongs to (\S+)", result or "")
+    return owner.group(1) if owner else route
 
 
 def _param(raw_json: str, value: str) -> str:
@@ -185,7 +187,7 @@ def main() -> int:
             "JOIN findings f ON f.id = pm.finding_id "
             "LEFT JOIN endpoints e ON e.id = f.endpoint_id"):
         match = _VERDICT_RE.search(row["result"] or "")
-        path = _route(row["path"], row["raw_json"])
+        path = _route(row["path"], row["raw_json"], row["result"])
         item = {
             "path": path, "id": row["match_id"], "status": row["status"],
             "playbook": row["playbook"],

@@ -4070,3 +4070,26 @@ bWAPP لا يتحرك بـ`bug=N` بل بـ`form=submit`؛ ولا ينفّذ ا�
   later 300s cap is not a refutation — plus `/sqli_15.php` gaining its `not_found` where a
   verdict-less row used to hide it.
 - Disk: Kali `/` **6.8G free / 91% used**, unchanged at every one of the eight batch checkpoints.
+## bWAPP round 3 — 2026-11-10 (dedupe, playbook expansion, POC attribution)
+
+- **Dedupe:** the 484 pending suggestions collapse to **181 unique** `(path, param, playbook)`
+  keys (dalfox 79, clickjacking 26, sqlmap 22, second-order 13, login-throttle 11, redirect 5,
+  CSRF 4, and singletons). The newest match per key is the one kept.
+- **`no_automated_check` (48) by the target's own bug category:** 24 not in `bugs.txt`,
+  6 Other, 6 A2 Broken Auth/Session, 5 A1 Injection, 3 A9 Known Vulnerable, 2 A8 CSRF,
+  2 A4 IDOR. By playbook: clickjacking 25, second-order injection 11, CSRF 4,
+  phpinfo 3, password-reset/host-header 2, robots/silverlight/opencode-debug 3.
+  Priority: the 25 clickjacking rows already have the evidence (`config_surface` writes
+  `frame_protection_missing`), so wiring one automated verdict there is the cheapest coverage win,
+  then second-order injection (11) and CSRF (6).
+- **Expansion of the three proving playbooks** (parameter families from the confirmed verdicts,
+  full-name match only): 14 runs. **2 confirmed** — `/sqli_2.php?movie` (raw:
+  `GET parameter 'movie' is 'MySQL OR error-based - WHERE or HAVING clause (FLOOR)' injectable`)
+  and a dalfox POC whose reflected route is **`/hpp-2.php?name=`**, not the requested
+  `/hpp-1.php?name=`. 10 sqlmap runs ended inconclusive on the heuristic warning, 3 dalfox clean.
+- **Attribution fix (`app/checks.py`)**: a dalfox `confirmed` whose `[POC]` line names another
+  path now says so in the result (`the verdict belongs to /hpp-2.php`), and both lab generators
+  follow that token instead of crediting the requested route. `tests/test_bwapp_coverage_verdicts.py`
+  covers it (21 tests OK).
+- **Deduped batch (181)** started through `auto_checks.run`; still running when this entry was
+  written — the per-run distribution is in `.bench/unique_run.jsonl` and `/tmp/batch2.log`.

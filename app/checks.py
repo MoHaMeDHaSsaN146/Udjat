@@ -2212,6 +2212,37 @@ def check_sqlmap_injection(finding: dict, inputs: dict, project: Project) -> Che
         Path(request_file).unlink(missing_ok=True)
 
 
+_POC_URL_RE = re.compile(r"\[POC\][^\n]*?(https?://\S+)", re.IGNORECASE)
+_POC_OWNER_RE = re.compile(r"the verdict belongs to (\S+)")
+
+
+def _dalfox_poc_route(out: str) -> str:
+    """The path dalfox's own POC request hit, or "" when it printed none.
+
+    A suggestion on `/hpp-1.php?name=` was credited `confirmed` while dalfox's
+    POC had fired on `/hpp-2.php?name=` (measured 2026-11-10): the tool followed
+    the form/redirect, so the reflection belongs to the route the POC URL names,
+    not to the one that was asked for.
+    """
+    match = _POC_URL_RE.search(out or "")
+    if not match:
+        return ""
+    try:
+        return urllib.parse.urlsplit(match.group(1)).path or ""
+    except ValueError:
+        return ""
+
+
+def _poc_route_note(requested: str, poc_route: str) -> str:
+    """Say which route the verdict really belongs to, in the result itself."""
+    if not poc_route:
+        return ""
+    if poc_route == requested:
+        return f" on {poc_route}"
+    return (f" — the POC fired on {poc_route}, not on the requested {requested}; "
+            f"the verdict belongs to {poc_route}")
+
+
 def check_dalfox_xss(finding: dict, inputs: dict, project: Project) -> CheckResult:
     """dalfox reflected/DOM XSS detection against one operator URL+param."""
     url = (inputs.get("url") or "").strip()
@@ -2276,9 +2307,12 @@ def check_dalfox_xss(finding: dict, inputs: dict, project: Project) -> CheckResu
         evidence = (f"dalfox on {param} ({timeout}s cap); {payload_note}; "
                     f"{cookie_note}")
         if "[V]" in out:
+            poc_route = _dalfox_poc_route(out)
+            requested = urllib.parse.urlsplit(url).path or "/"
             return CheckResult("confirmed",
                                f"dalfox verified reflection/execution via '{param}' "
-                               "(proof of reflection only — no exploit chain)",
+                               "(proof of reflection only — no exploit chain)"
+                               + _poc_route_note(requested, poc_route),
                                evidence, host, _now())
         low = out.lower()
         # Read the count before reading the sentence. 'XSS found 0 XSS' (v3),

@@ -58,6 +58,7 @@ def _param(payload: dict, value: str = "") -> str:
 
 
 _POSITIVE = ("is injectable", "appears to be an injectable", "injection point", "[poc][v]")
+_POC_OWNER_RE = re.compile(r"the verdict belongs to (\S+)")
 
 
 def _confirmed_stands(entry: dict, project_dir) -> bool:
@@ -102,6 +103,18 @@ def _standing(entries: list[dict], project_dir=None) -> dict:
     return newest
 
 
+def _route_from_result(result: str, default: str) -> str:
+    """The route a check's own result says the verdict belongs to.
+
+    dalfox can follow a form/redirect and fire its POC on another page; the
+    result then ends with `the verdict belongs to /hpp-2.php` and crediting the
+    requested route would hand bug #47 the evidence of bug #48 (measured
+    2026-11-10). No such token means the requested route stays the answer.
+    """
+    match = _POC_OWNER_RE.search(result or "")
+    return match.group(1) if match else default
+
+
 def _fold_latest(rows, project_dir=None) -> dict[tuple[str, str, str], dict]:
     """Standing executed/approved verdict per (path, param, playbook)."""
     grouped: dict[tuple[str, str, str], list[dict]] = {}
@@ -110,6 +123,7 @@ def _fold_latest(rows, project_dir=None) -> dict[tuple[str, str, str], dict]:
         path = str(payload.get("path") or row["path"] or "")
         if not path:
             continue
+        path = _route_from_result(row["result"], path)
         param = _param(payload, row["value"])
         grouped.setdefault((path, param, row["playbook_id"]), []).append({
             "match_id": row["match_id"], "playbook": row["playbook_id"],

@@ -6,34 +6,36 @@
 
 ## الإجمالي
 
-- **فايند مؤكّد: 4**
-- فحص نفي نظيف (`not_found`): 31
-- فحص مالوش حكم (سقف/غير حاسم): 17
-- اقتراح موجود ومش منفَّذ: 11
-- المسار اتكشف بس مفيش اقتراح: 66
+- **فايند مؤكّد: 5**
+- فحص نفي نظيف (`not_found`): 28
+- فحص مالوش حكم (سقف/غير حاسم): 24
+- اقتراح موجود ومش منفَّذ: 9
+- المسار اتكشف بس مفيش اقتراح: 63
 - أصلًا مجاش: 1
-- **الإجمالي: 130** — فاضل بلا أي دليل: 67
+- **الإجمالي: 130** — فاضل بلا أي دليل: 64
 
 ## لكل قسم
 
 | القسم | ثغرات | فايند | نفي نظيف | غير حاسم | اقتراح | مسار فقط | مجاش |
 |---|---|---|---|---|---|---|---|
-| A1 - Injection | 31 | 1 | 13 | 11 | 0 | 5 | 1 |
-| A2 - Broken Auth. & Session Mgmt. | 11 | 0 | 2 | 2 | 4 | 3 | 0 |
+| A1 - Injection | 31 | 2 | 10 | 13 | 0 | 5 | 1 |
+| A2 - Broken Auth. & Session Mgmt. | 11 | 0 | 2 | 3 | 3 | 3 | 0 |
 | A3 - Cross-Site Scripting (XSS) | 18 | 0 | 6 | 0 | 0 | 12 | 0 |
 | A4 - Insecure Direct Object References | 3 | 0 | 2 | 0 | 0 | 1 | 0 |
 | A5 - Security Misconfiguration | 17 | 0 | 0 | 1 | 0 | 16 | 0 |
-| A6 - Sensitive Data Exposure | 9 | 0 | 0 | 2 | 0 | 7 | 0 |
-| A7 - Missing Functional Level Access Control | 8 | 0 | 2 | 0 | 0 | 6 | 0 |
+| A6 - Sensitive Data Exposure | 9 | 0 | 0 | 3 | 0 | 6 | 0 |
+| A7 - Missing Functional Level Access Control | 8 | 0 | 2 | 1 | 0 | 5 | 0 |
 | A8 - Cross-Site Request Forgery (CSRF) | 3 | 0 | 3 | 0 | 0 | 0 | 0 |
-| A9 - Using Known Vulnerable Components | 11 | 0 | 2 | 0 | 2 | 7 | 0 |
+| A9 - Using Known Vulnerable Components | 11 | 0 | 2 | 1 | 1 | 7 | 0 |
 | A10 - Unvalidated Redirects & Forwards | 2 | 2 | 0 | 0 | 0 | 0 | 0 |
-| Other bugs... | 17 | 1 | 1 | 1 | 5 | 9 | 0 |
+| Other bugs... | 17 | 1 | 1 | 2 | 5 | 8 | 0 |
 
 ## أحكام مؤكّدة خارج قائمة الثغرات
 
 هذه ليست من صفحات `bugs.txt`، لذلك لا تظهر في الجدول أدناه — لكنها أحكام مؤكّدة فعلًا:
 
+- `/hpp-2.php` — dalfox-xss-probe → **confirmed**
+- `/xss_eval.php` — dalfox-xss-probe → **confirmed**
 - `/xss_href-2.php` — dalfox-xss-probe → **confirmed**
 
 ## الجدول الكامل
@@ -53,9 +55,9 @@
 | 10 | PHP Code Injection | `phpi.php` | المسار اتكشف بس مفيش اقتراح | no input |
 | 11 | Server-Side Includes (SSI) Injection | `ssii.php` | فحص نفي نظيف (not_found) | not_found×2 |
 | 12 | SQL Injection (GET/Search) | `sqli_1.php` | فايند مؤكّد | sqlmap-injection-probe=confirmed |
-| 13 | SQL Injection (GET/Select) | `sqli_2.php` | فحص نفي نظيف (not_found) | not_found×3 |
+| 13 | SQL Injection (GET/Select) | `sqli_2.php` | فايند مؤكّد | sqlmap-injection-probe=confirmed |
 | 14 | SQL Injection (POST/Search) | `sqli_6.php` | فحص مالوش حكم (سقف/غير حاسم) | not_found×3, inconclusive×1 |
-| 15 | SQL Injection (POST/Select) | `sqli_13.php` | فحص نفي نظيف (not_found) | not_found×3 |
+| 15 | SQL Injection (POST/Select) | `sqli_13.php` | فحص مالوش حكم (سقف/غير حاسم) | not_found×3, inconclusive×1 |
 | 16 | SQL Injection (AJAX/JSON/jQuery) | `sqli_10-1.php` | فحص مالوش حكم (سقف/غير حاسم) | not_found×3, inconclusive×1 |
 | 17 | SQL Injection (CAPTCHA) | `sqli_9.php` | المسار اتكشف بس مفيش اقتراح | no input |
 | 18 | SQL Injection (Login Form/Hero) | `sqli_3.php` | فحص مالوش حكم (سقف/غير حاسم) | not_found×2, inconclusive×1 |
@@ -69,12 +71,12 @@
 | 26 | SQL Injection - Blind - Boolean-Based | `sqli_4.php` | فحص مالوش حكم (سقف/غير حاسم) | not_found×3, inconclusive×1 |
 | 27 | SQL Injection - Blind - Time-Based | `sqli_15.php` | فحص مالوش حكم (سقف/غير حاسم) | not_found×3, inconclusive×1 |
 | 28 | SQL Injection - Blind (SQLite) | `sqli_14.php` | فحص مالوش حكم (سقف/غير حاسم) | not_found×3, inconclusive×1 |
-| 29 | SQL Injection - Blind (Web Services/SOAP) | `sqli_5.php` | فحص نفي نظيف (not_found) | not_found×3 |
+| 29 | SQL Injection - Blind (Web Services/SOAP) | `sqli_5.php` | فحص مالوش حكم (سقف/غير حاسم) | not_found×3, inconclusive×1 |
 | 30 | XML/XPath Injection (Login Form) | `xmli_1.php` | فحص مالوش حكم (سقف/غير حاسم) | inconclusive×1 |
 | 31 | XML/XPath Injection (Search) | `xmli_2.php` | المسار اتكشف بس مفيش اقتراح | no input |
 | | **A2 - Broken Auth. & Session Mgmt.** | | | |
 | 32 | Broken Authentication - CAPTCHA Bypassing | `ba_captcha_bypass.php` | فحص مالوش حكم (سقف/غير حاسم) | inconclusive×1 |
-| 33 | Broken Authentication - Forgotten Function | `ba_forgotten.php` | اقتراح (مش اتنفّذ) | clickjacking-frame-protection-missing |
+| 33 | Broken Authentication - Forgotten Function | `ba_forgotten.php` | فحص مالوش حكم (سقف/غير حاسم) | not_found×1, inconclusive×1 |
 | 34 | Broken Authentication - Insecure Login Forms | `ba_insecure_login.php` | اقتراح (مش اتنفّذ) | clickjacking-frame-protection-missing |
 | 35 | Broken Authentication - Logout Management | `ba_logout.php` | اقتراح (مش اتنفّذ) | clickjacking-frame-protection-missing |
 | 36 | Broken Authentication - Password Attacks | `ba_pwd_attacks.php` | اقتراح (مش اتنفّذ) | clickjacking-frame-protection-missing |
@@ -130,14 +132,14 @@
 | 82 | BEAST/CRIME/BREACH Attacks | `insuff_transp_layer_protect_3.php` | المسار اتكشف بس مفيش اقتراح | no input |
 | 83 | Clear Text HTTP (Credentials) | `insuff_transp_layer_protect_1.php` | فحص مالوش حكم (سقف/غير حاسم) | inconclusive×1 |
 | 84 | Heartbleed Vulnerability | `heartbleed.php` | المسار اتكشف بس مفيش اقتراح | params: bug, security_level |
-| 85 | Host Header Attack (Reset Poisoning) | `hostheader_2.php` | المسار اتكشف بس مفيش اقتراح | params: bug, email, security_level |
+| 85 | Host Header Attack (Reset Poisoning) | `hostheader_2.php` | فحص مالوش حكم (سقف/غير حاسم) | not_found×1, inconclusive×1 |
 | 86 | HTML5 Web Storage (Secret) | `insecure_crypt_storage_1.php` | المسار اتكشف بس مفيش اقتراح | params: bug, security_level |
 | 87 | POODLE Vulnerability | `insuff_transp_layer_protect_4.php` | المسار اتكشف بس مفيش اقتراح | no input |
 | 88 | SSL 2.0 Deprecated Protocol | `insuff_transp_layer_protect_2.php` | المسار اتكشف بس مفيش اقتراح | params: bug, security_level |
 | 89 | Text Files (Accounts) | `insecure_crypt_storage_2.php` | فحص مالوش حكم (سقف/غير حاسم) | inconclusive×1 |
 | | **A7 - Missing Functional Level Access Control** | | | |
 | 90 | Host Header Attack (Cache Poisoning) | `hostheader_1.php` | المسار اتكشف بس مفيش اقتراح | params: bug, security_level |
-| 91 | Host Header Attack (Reset Poisoning) | `hostheader_2.php` | المسار اتكشف بس مفيش اقتراح | params: bug, email, security_level |
+| 91 | Host Header Attack (Reset Poisoning) | `hostheader_2.php` | فحص مالوش حكم (سقف/غير حاسم) | not_found×1, inconclusive×1 |
 | 92 | Local File Inclusion (SQLiteManager) | `lfi_sqlitemanager.php` | فحص نفي نظيف (not_found) | not_found×2 |
 | 93 | Remote & Local File Inclusion (RFI/LFI) | `rlfi.php` | المسار اتكشف بس مفيش اقتراح | no input |
 | 94 | Restrict Device Access | `restrict_device_access.php` | المسار اتكشف بس مفيش اقتراح | no input |
@@ -149,7 +151,7 @@
 | 99 | Cross-Site Request Forgery (Change Secret) | `csrf_3.php` | فحص نفي نظيف (not_found) | not_found×3 |
 | 100 | Cross-Site Request Forgery (Transfer Amount) | `csrf_2.php` | فحص نفي نظيف (not_found) | not_found×4 |
 | | **A9 - Using Known Vulnerable Components** | | | |
-| 101 | Buffer Overflow (Local) | `bof_1.php` | اقتراح (مش اتنفّذ) | clickjacking-frame-protection-missing, second-order-injection-candidate |
+| 101 | Buffer Overflow (Local) | `bof_1.php` | فحص مالوش حكم (سقف/غير حاسم) | not_found×1, inconclusive×1 |
 | 102 | Buffer Overflow (Remote) | `bof_2.php` | اقتراح (مش اتنفّذ) | clickjacking-frame-protection-missing |
 | 103 | Drupal SQL Injection (Drupageddon) | `sqli_drupal.php` | فحص نفي نظيف (not_found) | not_found×2 |
 | 104 | Heartbleed Vulnerability | `heartbleed.php` | المسار اتكشف بس مفيش اقتراح | params: bug, security_level |
@@ -166,7 +168,7 @@
 | | **Other bugs...** | | | |
 | 114 | ClickJacking (Movie Tickets) | `clickjacking.php` | فحص نفي نظيف (not_found) | not_found×1 |
 | 115 | Client-Side Validation (Password) | `cs_validation.php` | اقتراح (مش اتنفّذ) | csrf-detection-methodology-state-changing-endpoint-with-no-a |
-| 116 | HTTP Parameter Pollution | `hpp-1.php` | المسار اتكشف بس مفيش اقتراح | params: bug, name, security_level |
+| 116 | HTTP Parameter Pollution | `hpp-1.php` | فحص مالوش حكم (سقف/غير حاسم) | inconclusive×1 |
 | 117 | HTTP Response Splitting | `http_response_splitting.php` | فايند مؤكّد | open-redirect-probe=confirmed |
 | 118 | HTTP Verb Tampering | `http_verb_tampering.php` | اقتراح (مش اتنفّذ) | csrf-detection-methodology-state-changing-endpoint-with-no-a |
 | 119 | Information Disclosure - Favicon | `information_disclosure_4.php` | المسار اتكشف بس مفيش اقتراح | params: bug, security_level |
@@ -174,7 +176,7 @@
 | 121 | Information Disclosure - PHP version | `information_disclosure_1.php` | اقتراح (مش اتنفّذ) | opencode2-info-debug-page, php-info-page-exposure-check, phpinfo-page-exposed |
 | 122 | Information Disclosure - Robots File | `information_disclosure_3.php` | المسار اتكشف بس مفيش اقتراح | params: bug, security_level |
 | 123 | Insecure iFrame (Login Form) | `insecure_iframe.php` | المسار اتكشف بس مفيش اقتراح | params: bug, security_level |
-| 124 | Unrestricted File Upload | `unrestricted_file_upload.php` | فحص مالوش حكم (سقف/غير حاسم) | inconclusive×1 |
+| 124 | Unrestricted File Upload | `unrestricted_file_upload.php` | فحص مالوش حكم (سقف/غير حاسم) | inconclusive×3, not_found×1 |
 | 125 | A.I.M. - No-authentication Mode | `aim.php` | اقتراح (مش اتنفّذ) | clickjacking-frame-protection-missing |
 | 126 | Manual Intervention Required! | `manual_interv.php` | المسار اتكشف بس مفيش اقتراح | no input |
 | 127 | Unprotected Admin Portal | `admin/index.php` | اقتراح (مش اتنفّذ) | clickjacking-frame-protection-missing |

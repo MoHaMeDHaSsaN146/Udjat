@@ -183,5 +183,46 @@ class BugStatusRouteTest(unittest.TestCase):
             "/xss_href-1.php")
 
 
+class DalfoxPocRouteTest(unittest.TestCase):
+    """The verdict belongs to the route the POC request actually hit."""
+
+    def test_poc_path_is_read_from_the_poc_line(self):
+        from app import checks
+
+        out = ('[POC][V][GET][inHTML] http://127.0.0.1:8081/hpp-2.php?name=%22%20x%3D%22')
+        self.assertEqual(checks._dalfox_poc_route(out), "/hpp-2.php")
+
+    def test_no_poc_line_means_no_claim(self):
+        from app import checks
+
+        self.assertEqual(checks._dalfox_poc_route("XSS found 0 XSS"), "")
+
+    def test_a_different_route_is_named_in_the_result(self):
+        from app import checks
+
+        note = checks._poc_route_note("/hpp-1.php", "/hpp-2.php")
+        self.assertIn("belongs to /hpp-2.php", note)
+        self.assertIn("not on the requested /hpp-1.php", note)
+
+    def test_same_route_keeps_a_plain_note(self):
+        from app import checks
+
+        self.assertEqual(checks._poc_route_note("/x.php", "/x.php"), " on /x.php")
+
+    def test_generator_follows_the_owner_token(self):
+        module = _load("bwapp_cov_poc", ".bench/gen_bwapp_coverage.py")
+        result = "verdict=confirmed ... the verdict belongs to /hpp-2.php"
+        self.assertEqual(module._route_from_result(result, "/hpp-1.php"), "/hpp-2.php")
+        self.assertEqual(module._route_from_result("verdict=confirmed", "/hpp-1.php"),
+                         "/hpp-1.php")
+
+    def test_bug_status_follows_the_owner_token(self):
+        module = _load("bwapp_bug_poc", ".bench/gen_bwapp_bug_status.py")
+        result = "verdict=confirmed ... the verdict belongs to /hpp-2.php"
+        self.assertEqual(
+            module._route("/hpp-1.php", '{"path": "/hpp-1.php"}', result),
+            "/hpp-2.php")
+
+
 if __name__ == "__main__":
     unittest.main()

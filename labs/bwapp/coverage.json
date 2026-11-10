@@ -1,7 +1,7 @@
 {
  "target": "bWAPP 2.2 (127 entries in vulnerabilities.txt / bugs.txt menu)",
  "ground_truth_total": 127,
- "measured_at": "2026-11-10T14:38:51+00:00",
+ "measured_at": "2026-11-10T15:51:25+00:00",
  "method": "menus enumerated through the app's own POST form; parameters confirmed by reflection or read from the page's declared fields; a route is never marked covered without a check",
  "summary": {
   "scan_id": 9,
@@ -9,11 +9,11 @@
   "menu_declared_routes": 176,
   "routes_with_parameters": 82,
   "parameters_recorded": 211,
-  "routes_with_executed_check": 58,
-  "automated_finding": 5,
-  "bounded_probe": 61,
-  "suggestion_only": 16,
-  "not_verified": 122
+  "routes_with_executed_check": 66,
+  "automated_finding": 8,
+  "bounded_probe": 63,
+  "suggestion_only": 13,
+  "not_verified": 120
  },
  "routes": [
   {
@@ -136,9 +136,24 @@
     "email",
     "security_level"
    ],
-   "checks": [],
-   "status": "suggestion_only",
-   "reason": "parameter declared by the page; not reflected, no check",
+   "checks": [
+    {
+     "playbook": "dalfox-xss-probe",
+     "param": "email",
+     "status": "executed",
+     "result": "[2026-11-10T14:58:39.933094+00:00] target=127.0.0.1 playbook=dalfox-xss-probe verdict=not_found approved_by=operator-expansion-2026-11-10 :: dalfox reported 0 findings via 'email' || dalfox on email (180s cap); custom=wordlists/xss/xss.txt; max-payloads=80; cookies=[operator:PHPSESSID,security_level] || full tool log: tool_logs/dalfox-20261110T145839-5c72f674.log",
+     "verdict": "not_found"
+    },
+    {
+     "playbook": "sqlmap-injection-probe",
+     "param": "email",
+     "status": "executed",
+     "result": "[2026-11-10T15:02:00.816857+00:00] target=127.0.0.1 playbook=sqlmap-injection-probe verdict=inconclusive approved_by=operator-expansion-2026-11-10 :: sqlmap stopped before proving 'email' injectable (heuristic warning only; no injection point) || sqlmap smart quiet pass L1/R1 on email (75s cap); cookies=[operator:PHPSESSID,security_level]; probe family: generic (rdbms unknown) || full tool log: tool_logs/sqlmap-20261110T150200-b8d8f932.log",
+     "verdict": "inconclusive"
+    }
+   ],
+   "status": "bounded_probe",
+   "reason": "a check ran and did not confirm",
    "menu_declared": true
   },
   {
@@ -205,9 +220,17 @@
     "password",
     "security_level"
    ],
-   "checks": [],
+   "checks": [
+    {
+     "playbook": "sqlmap-injection-probe",
+     "param": "login",
+     "status": "executed",
+     "result": "[2026-11-10T15:01:52.913909+00:00] target=127.0.0.1 playbook=sqlmap-injection-probe verdict=inconclusive approved_by=operator-expansion-2026-11-10 :: sqlmap stopped before proving 'login' injectable (heuristic warning only; no injection point) || sqlmap smart quiet pass L1/R1 on login (75s cap); cookies=[operator:PHPSESSID,security_level]; probe family: generic (rdbms unknown) || full tool log: tool_logs/sqlmap-20261110T150152-4599f634.log",
+     "verdict": "inconclusive"
+    }
+   ],
    "status": "bounded_probe",
-   "reason": "parameter confirmed by reflection; no check executed yet",
+   "reason": "a check ran and did not confirm",
    "menu_declared": true
   },
   {
@@ -238,9 +261,24 @@
     "security_level",
     "title"
    ],
-   "checks": [],
+   "checks": [
+    {
+     "playbook": "dalfox-xss-probe",
+     "param": "title",
+     "status": "executed",
+     "result": "[2026-11-10T14:57:51.794586+00:00] target=127.0.0.1 playbook=dalfox-xss-probe verdict=not_found approved_by=operator-expansion-2026-11-10 :: dalfox reported 0 findings via 'title' || dalfox on title (180s cap); custom=wordlists/xss/xss.txt; max-payloads=80; cookies=[operator:PHPSESSID,security_level] || full tool log: tool_logs/dalfox-20261110T145751-a0d8960c.log",
+     "verdict": "not_found"
+    },
+    {
+     "playbook": "sqlmap-injection-probe",
+     "param": "title",
+     "status": "executed",
+     "result": "[2026-11-10T15:01:56.785801+00:00] target=127.0.0.1 playbook=sqlmap-injection-probe verdict=inconclusive approved_by=operator-expansion-2026-11-10 :: sqlmap stopped before proving 'title' injectable (heuristic warning only; no injection point) || sqlmap smart quiet pass L1/R1 on title (75s cap); cookies=[operator:PHPSESSID,security_level]; probe family: generic (rdbms unknown) || full tool log: tool_logs/sqlmap-20261110T150156-8083e297.log",
+     "verdict": "inconclusive"
+    }
+   ],
    "status": "bounded_probe",
-   "reason": "parameter confirmed by reflection; no check executed yet",
+   "reason": "a check ran and did not confirm",
    "menu_declared": true
   },
   {
@@ -481,6 +519,13 @@
      "status": "executed",
      "result": "[2026-11-10T14:30:18.468032+00:00] target=127.0.0.1 playbook=lfi-traversal-probe verdict=not_found approved_by=operator-2026-11-10 :: all dotdot spellings handled identically to a plain marker across 4 bounded requests \u2014 no traversal reflect signal || bounded dotdot reflect probe (4 requests); marker=udjat-lfi-cfcc462c.marker; plain=200, dotdot=200, dotdot-encoded=200, dotdot-dotencoded=200",
      "verdict": "not_found"
+    },
+    {
+     "playbook": "sqlmap-injection-probe",
+     "param": "page",
+     "status": "executed",
+     "result": "[2026-11-10T15:00:09.321909+00:00] target=127.0.0.1 playbook=sqlmap-injection-probe verdict=inconclusive approved_by=operator-expansion-2026-11-10 :: sqlmap stopped before proving 'page' injectable (heuristic warning only; no injection point) || sqlmap smart quiet pass L1/R1 on page (75s cap); cookies=[operator:PHPSESSID,security_level]; probe family: generic (rdbms unknown) || full tool log: tool_logs/sqlmap-20261110T150009-cf3fb768.log",
+     "verdict": "inconclusive"
     }
    ],
    "status": "bounded_probe",
@@ -712,9 +757,24 @@
     "email",
     "security_level"
    ],
-   "checks": [],
-   "status": "suggestion_only",
-   "reason": "parameter declared by the page; not reflected, no check",
+   "checks": [
+    {
+     "playbook": "dalfox-xss-probe",
+     "param": "email",
+     "status": "executed",
+     "result": "[2026-11-10T14:59:21.339216+00:00] target=127.0.0.1 playbook=dalfox-xss-probe verdict=not_found approved_by=operator-expansion-2026-11-10 :: dalfox reported 0 findings via 'email' || dalfox on email (180s cap); custom=wordlists/xss/xss.txt; max-payloads=80; cookies=[operator:PHPSESSID,security_level] || full tool log: tool_logs/dalfox-20261110T145921-64f55081.log",
+     "verdict": "not_found"
+    },
+    {
+     "playbook": "sqlmap-injection-probe",
+     "param": "email",
+     "status": "executed",
+     "result": "[2026-11-10T15:02:05.191827+00:00] target=127.0.0.1 playbook=sqlmap-injection-probe verdict=inconclusive approved_by=operator-expansion-2026-11-10 :: sqlmap stopped before proving 'email' injectable (heuristic warning only; no injection point) || sqlmap smart quiet pass L1/R1 on email (75s cap); cookies=[operator:PHPSESSID,security_level]; probe family: generic (rdbms unknown) || full tool log: tool_logs/sqlmap-20261110T150205-23e559fb.log",
+     "verdict": "inconclusive"
+    }
+   ],
+   "status": "bounded_probe",
+   "reason": "a check ran and did not confirm",
    "menu_declared": true
   },
   {
@@ -724,17 +784,33 @@
     "name",
     "security_level"
    ],
-   "checks": [],
-   "status": "suggestion_only",
-   "reason": "parameter declared by the page; not reflected, no check",
+   "checks": [
+    {
+     "playbook": "sqlmap-injection-probe",
+     "param": "name",
+     "status": "executed",
+     "result": "[2026-11-10T15:02:09.092435+00:00] target=127.0.0.1 playbook=sqlmap-injection-probe verdict=inconclusive approved_by=operator-expansion-2026-11-10 :: sqlmap stopped before proving 'name' injectable (heuristic warning only; no injection point) || sqlmap smart quiet pass L1/R1 on name (75s cap); cookies=[operator:PHPSESSID,security_level]; probe family: generic (rdbms unknown) || full tool log: tool_logs/sqlmap-20261110T150209-94b20170.log",
+     "verdict": "inconclusive"
+    }
+   ],
+   "status": "bounded_probe",
+   "reason": "a check ran and did not confirm",
    "menu_declared": true
   },
   {
    "route": "/hpp-2.php",
    "params": [],
-   "checks": [],
-   "status": "not_verified",
-   "reason": "route discovered, no input and no check",
+   "checks": [
+    {
+     "playbook": "dalfox-xss-probe",
+     "param": "name",
+     "status": "executed",
+     "result": "[2026-11-10T15:51:23.033595+00:00] target=127.0.0.1 playbook=dalfox-xss-probe verdict=confirmed approved_by=operator-attribution-fix-2026-11-10 :: dalfox verified reflection/execution via 'name' (proof of reflection only \u2014 no exploit chain) \u2014 the POC fired on /hpp-2.php, not on the requested /hpp-1.php; the verdict belongs to /hpp-2.php || dalfox on name (180s cap); custom=wordlists/xss/xss.txt; max-payloads=80; cookies=[operator:PHPSESSID,security_level] || full tool log: tool_logs/dalfox-20261110T155123-aa67a8f1.log",
+     "verdict": "confirmed"
+    }
+   ],
+   "status": "automated_finding",
+   "reason": "a check returned a confirmed verdict",
    "menu_declared": true
   },
   {
@@ -1328,6 +1404,13 @@
      "status": "executed",
      "result": "[2026-11-10T14:20:47.925822+00:00] target=127.0.0.1 playbook=sqlmap-injection-probe verdict=inconclusive approved_by=operator-2026-11-10 :: sqlmap stopped before proving 'login' injectable (heuristic warning only; no injection point) || sqlmap smart quiet pass L1/R1 on login (75s cap); cookies=[operator:PHPSESSID,security_level]; probe family: generic (rdbms unknown) || full tool log: tool_logs/sqlmap-20261110T142047-a1a05583.log",
      "verdict": "inconclusive"
+    },
+    {
+     "playbook": "dalfox-xss-probe",
+     "param": "login",
+     "status": "executed",
+     "result": "[2026-11-10T15:03:31.100102+00:00] target=127.0.0.1 playbook=dalfox-xss-probe verdict=not_found approved_by=operator-unique-2026-11-10 :: dalfox reported 0 findings via 'login' || dalfox on login (180s cap); custom=wordlists/xss/xss.txt; max-payloads=80; cookies=[operator:PHPSESSID,security_level] || full tool log: tool_logs/dalfox-20261110T150331-b2e6e86e.log",
+     "verdict": "not_found"
     }
    ],
    "status": "bounded_probe",
@@ -1373,9 +1456,24 @@
    "params": [
     "password_curr"
    ],
-   "checks": [],
+   "checks": [
+    {
+     "playbook": "dalfox-xss-probe",
+     "param": "password_curr",
+     "status": "executed",
+     "result": "[2026-11-10T15:05:06.374688+00:00] target=127.0.0.1 playbook=dalfox-xss-probe verdict=not_found approved_by=operator-unique-2026-11-10 :: dalfox reported 0 findings via 'password_curr' || dalfox on password_curr (180s cap); custom=wordlists/xss/xss.txt; max-payloads=80; cookies=[operator:PHPSESSID,security_level] || full tool log: tool_logs/dalfox-20261110T150506-d9a72a78.log",
+     "verdict": "not_found"
+    },
+    {
+     "playbook": "sqlmap-injection-probe",
+     "param": "password_curr",
+     "status": "executed",
+     "result": "[2026-11-10T15:05:09.618371+00:00] target=127.0.0.1 playbook=sqlmap-injection-probe verdict=inconclusive approved_by=operator-unique-2026-11-10 :: sqlmap stopped before proving 'password_curr' injectable (heuristic warning only; no injection point) || sqlmap smart quiet pass L1/R1 on password_curr (75s cap); cookies=[operator:PHPSESSID,security_level]; probe family: generic (rdbms unknown) || full tool log: tool_logs/sqlmap-20261110T150509-9c06912a.log",
+     "verdict": "inconclusive"
+    }
+   ],
    "status": "bounded_probe",
-   "reason": "parameter confirmed by reflection; no check executed yet",
+   "reason": "a check ran and did not confirm",
    "menu_declared": false
   },
   {
@@ -1469,9 +1567,17 @@
   {
    "route": "/secret-cors-1.php",
    "params": [],
-   "checks": [],
-   "status": "not_verified",
-   "reason": "route discovered, no input and no check",
+   "checks": [
+    {
+     "playbook": "cors-live-probe",
+     "param": "",
+     "status": "executed",
+     "result": "[2026-11-10T15:05:12.086504+00:00] target=127.0.0.1 playbook=cors-live-probe verdict=not_found approved_by=operator-unique-2026-11-10 :: no successful credentialed canary/null-origin response in this bounded probe set || baseline=200; canary-origin GET=200 ACAO='*' ACAC=False; preflight=200 ACAO='*' ACAC=False; null-origin GET=200 ACAO='*' ACAC=False",
+     "verdict": "not_found"
+    }
+   ],
+   "status": "bounded_probe",
+   "reason": "a check ran and did not confirm",
    "menu_declared": true
   },
   {
@@ -1889,6 +1995,13 @@
      "status": "executed",
      "result": "[2026-11-10T14:09:33.605128+00:00] target=127.0.0.1 playbook=dalfox-xss-probe verdict=not_found approved_by=operator-2026-11-10 :: dalfox reported 0 findings via 'bug' || dalfox on bug (180s cap); custom=wordlists/xss/xss.txt; max-payloads=80; cookies=[operator:PHPSESSID,security_level] || full tool log: tool_logs/dalfox-20261110T140933-55985195.log",
      "verdict": "not_found"
+    },
+    {
+     "playbook": "sqlmap-injection-probe",
+     "param": "movie",
+     "status": "executed",
+     "result": "[2026-11-10T15:00:12.942277+00:00] target=127.0.0.1 playbook=sqlmap-injection-probe verdict=inconclusive approved_by=operator-expansion-2026-11-10 :: sqlmap stopped before proving 'movie' injectable (heuristic warning only; no injection point) || sqlmap smart quiet pass L1/R1 on movie (75s cap); cookies=[operator:PHPSESSID,security_level]; probe family: generic (rdbms unknown) || full tool log: tool_logs/sqlmap-20261110T150012-09d08869.log",
+     "verdict": "inconclusive"
     }
    ],
    "status": "bounded_probe",
@@ -2047,10 +2160,17 @@
      "status": "executed",
      "result": "[2026-11-10T14:00:22.807716+00:00] target=127.0.0.1 playbook=dalfox-xss-probe verdict=not_found approved_by=operator-2026-11-10 :: dalfox reported 0 findings via 'bug' || dalfox on bug (180s cap); custom=wordlists/xss/xss.txt; max-payloads=80; cookies=[operator:PHPSESSID,security_level] || full tool log: tool_logs/dalfox-20261110T140022-75e33b22.log",
      "verdict": "not_found"
+    },
+    {
+     "playbook": "sqlmap-injection-probe",
+     "param": "movie",
+     "status": "executed",
+     "result": "[2026-11-10T15:01:33.958708+00:00] target=127.0.0.1 playbook=sqlmap-injection-probe verdict=confirmed approved_by=operator-expansion-2026-11-10 :: sqlmap reports parameter 'movie' injectable (detection only \u2014 no data extracted) || sqlmap smart quiet pass L1/R1 on movie (75s cap); cookies=[operator:PHPSESSID,security_level]; probe family: generic (rdbms unknown) [verdict printed before the 75s cap; the run was stopped, nothing further was sent] || full tool log: tool_logs/sqlmap-20261110T150133-be15b0ee.log",
+     "verdict": "confirmed"
     }
    ],
-   "status": "bounded_probe",
-   "reason": "a check ran and did not confirm",
+   "status": "automated_finding",
+   "reason": "a check returned a confirmed verdict",
    "menu_declared": true
   },
   {
@@ -2156,6 +2276,13 @@
      "status": "executed",
      "result": "[2026-11-10T13:54:44.176549+00:00] target=127.0.0.1 playbook=dalfox-xss-probe verdict=not_found approved_by=operator-2026-11-10 :: dalfox reported 0 findings via 'bug' || dalfox on bug (180s cap); custom=wordlists/xss/xss.txt; max-payloads=80; cookies=[operator:PHPSESSID,security_level] || full tool log: tool_logs/dalfox-20261110T135444-63a2e351.log",
      "verdict": "not_found"
+    },
+    {
+     "playbook": "sqlmap-injection-probe",
+     "param": "title",
+     "status": "executed",
+     "result": "[2026-11-10T15:01:48.397128+00:00] target=127.0.0.1 playbook=sqlmap-injection-probe verdict=inconclusive approved_by=operator-expansion-2026-11-10 :: sqlmap stopped before proving 'title' injectable (heuristic warning only; no injection point) || sqlmap smart quiet pass L1/R1 on title (75s cap); cookies=[operator:PHPSESSID,security_level]; probe family: generic (rdbms unknown) || full tool log: tool_logs/sqlmap-20261110T150148-0c61cf1c.log",
+     "verdict": "inconclusive"
     }
    ],
    "status": "bounded_probe",
@@ -2389,6 +2516,27 @@
    "checks": [
     {
      "playbook": "file-upload-probe",
+     "param": "",
+     "status": "executed",
+     "result": "[2026-11-10T15:02:16.977688+00:00] target=127.0.0.1 playbook=file-upload-probe verdict=inconclusive approved_by=operator-unique-2026-11-10 :: upload accepted (200) but no fetch-back URL was derivable \u2014 paste it in the fetch_url field to complete the check || POST 200; filename=udjat-f8b1d4d7.html",
+     "verdict": "inconclusive"
+    },
+    {
+     "playbook": "dalfox-xss-probe",
+     "param": "file",
+     "status": "executed",
+     "result": "[2026-11-10T15:04:12.794026+00:00] target=127.0.0.1 playbook=dalfox-xss-probe verdict=not_found approved_by=operator-unique-2026-11-10 :: dalfox reported 0 findings via 'file' || dalfox on file (180s cap); custom=wordlists/xss/xss.txt; max-payloads=80; cookies=[operator:PHPSESSID,security_level] || full tool log: tool_logs/dalfox-20261110T150412-34a3d40b.log",
+     "verdict": "not_found"
+    },
+    {
+     "playbook": "sqlmap-injection-probe",
+     "param": "file",
+     "status": "executed",
+     "result": "[2026-11-10T15:04:16.436527+00:00] target=127.0.0.1 playbook=sqlmap-injection-probe verdict=inconclusive approved_by=operator-unique-2026-11-10 :: sqlmap stopped before proving 'file' injectable (heuristic warning only; no injection point) || sqlmap smart quiet pass L1/R1 on file (75s cap); cookies=[operator:PHPSESSID,security_level]; probe family: generic (rdbms unknown) || full tool log: tool_logs/sqlmap-20261110T150416-2c473ff8.log",
+     "verdict": "inconclusive"
+    },
+    {
+     "playbook": "file-upload-probe",
      "param": "file",
      "status": "executed",
      "result": "[2026-11-10T13:40:00.396581+00:00] target=127.0.0.1 playbook=file-upload-probe verdict=inconclusive approved_by=operator-2026-11-10 :: upload accepted (200) but no fetch-back URL was derivable \u2014 paste it in the fetch_url field to complete the check || POST 200; filename=udjat-8c7afcdb.html",
@@ -2611,6 +2759,27 @@
    "checks": [
     {
      "playbook": "dalfox-xss-probe",
+     "param": "date",
+     "status": "executed",
+     "result": "[2026-11-10T15:02:53.733483+00:00] target=127.0.0.1 playbook=dalfox-xss-probe verdict=confirmed approved_by=operator-unique-2026-11-10 :: dalfox verified reflection/execution via 'date' (proof of reflection only \u2014 no exploit chain) || dalfox on date (180s cap); custom=wordlists/xss/xss.txt; max-payloads=80; cookies=[operator:PHPSESSID,security_level] || full tool log: tool_logs/dalfox-20261110T150253-60f71f25.log",
+     "verdict": "confirmed"
+    },
+    {
+     "playbook": "sqlmap-injection-probe",
+     "param": "security_level",
+     "status": "executed",
+     "result": "[2026-11-10T15:04:20.258344+00:00] target=127.0.0.1 playbook=sqlmap-injection-probe verdict=inconclusive approved_by=operator-unique-2026-11-10 :: sqlmap stopped before proving 'security_level' injectable (heuristic warning only; no injection point) || sqlmap smart quiet pass L1/R1 on security_level (75s cap); cookies=[operator:PHPSESSID,security_level]; probe family: generic (rdbms unknown) || full tool log: tool_logs/sqlmap-20261110T150420-299858b7.log",
+     "verdict": "inconclusive"
+    },
+    {
+     "playbook": "sqlmap-injection-probe",
+     "param": "bug",
+     "status": "executed",
+     "result": "[2026-11-10T15:04:24.262978+00:00] target=127.0.0.1 playbook=sqlmap-injection-probe verdict=inconclusive approved_by=operator-unique-2026-11-10 :: sqlmap stopped before proving 'bug' injectable (heuristic warning only; no injection point) || sqlmap smart quiet pass L1/R1 on bug (75s cap); cookies=[operator:PHPSESSID,security_level]; probe family: generic (rdbms unknown) || full tool log: tool_logs/sqlmap-20261110T150424-44826331.log",
+     "verdict": "inconclusive"
+    },
+    {
+     "playbook": "dalfox-xss-probe",
      "param": "security_level",
      "status": "executed",
      "result": "[2026-11-10T13:34:29.715873+00:00] target=127.0.0.1 playbook=dalfox-xss-probe verdict=not_found approved_by=operator-2026-11-10 :: dalfox reported 0 findings via 'security_level' || dalfox on security_level (180s cap); custom=wordlists/xss/xss.txt; max-payloads=80; cookies=[operator:PHPSESSID,security_level] || full tool log: tool_logs/dalfox-20261110T133429-de500edb.log",
@@ -2624,8 +2793,8 @@
      "verdict": "not_found"
     }
    ],
-   "status": "bounded_probe",
-   "reason": "a check ran and did not confirm",
+   "status": "automated_finding",
+   "reason": "a check returned a confirmed verdict",
    "menu_declared": false
   },
   {
@@ -2708,6 +2877,13 @@
      "status": "executed",
      "result": "[2026-11-10T13:28:57.749973+00:00] target=127.0.0.1 playbook=dalfox-xss-probe verdict=confirmed approved_by=operator-2026-11-10 :: dalfox verified reflection/execution via 'name' (proof of reflection only \u2014 no exploit chain) || dalfox on name (180s cap); custom=wordlists/xss/xss.txt; max-payloads=80; cookies=[operator:PHPSESSID,security_level] || full tool log: tool_logs/dalfox-20261110T132857-5086c0b1.log",
      "verdict": "confirmed"
+    },
+    {
+     "playbook": "sqlmap-injection-probe",
+     "param": "name",
+     "status": "executed",
+     "result": "[2026-11-10T15:02:14.868475+00:00] target=127.0.0.1 playbook=sqlmap-injection-probe verdict=inconclusive approved_by=operator-expansion-2026-11-10 :: sqlmap stopped before proving 'name' injectable (heuristic warning only; no injection point) || sqlmap smart quiet pass L1/R1 on name (75s cap); cookies=[operator:PHPSESSID,security_level]; probe family: generic (rdbms unknown) || full tool log: tool_logs/sqlmap-20261110T150214-8b347278.log",
+     "verdict": "inconclusive"
     }
    ],
    "status": "automated_finding",
