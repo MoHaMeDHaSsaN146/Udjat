@@ -3926,6 +3926,51 @@ def _suggestion_endpoint_key(finding: dict) -> tuple[str, str, str, str]:
     return (scheme, host, path, param)
 
 
+def suggestion_slot(match: dict) -> tuple[str, str, str, str]:
+    """The queue's dedupe slot: (host, path, param, playbook).
+
+    One finding row carries the route/param; the same probe on the same slot
+    reaches the queue again when a collector records the endpoint a second
+    time under another finding. The queue should show the slot, not that
+    bookkeeping, so both the page and the collapse action key on this.
+    """
+    finding = {
+        "raw_json": match.get("raw_json") or "",
+        "hostname": match.get("hostname") or "",
+        "endpoint_path": match.get("endpoint_path") or "",
+    }
+    scheme, host, path, param = _suggestion_endpoint_key(finding)
+    return (host or scheme, path, param, str(match.get("playbook_id") or ""))
+
+
+def fold_suggestions(rows) -> tuple[dict, dict[int, int]]:
+    """Group pending suggestions by slot; older members map to the kept id.
+
+    The newest match per slot is the one the operator sees and acts on; the
+    rest are returned as `{duplicate_id: kept_id}` so the page can say so and
+    the collapse action can reject them without touching decided rows.
+    """
+    groups: dict[tuple, list[dict]] = {}
+    for row in rows:
+        if str(row.get("status") or "") != "suggested":
+            continue
+        try:
+            key = suggestion_slot(row)
+        except (TypeError, ValueError) as exc:
+            log.warning("suggestion slot failed for match %s: %s",
+                        row.get("match_id"), exc)
+            key = ("", "", "", str(row.get("playbook_id") or ""))
+        groups.setdefault(key, []).append(row)
+    duplicate_of: dict[int, int] = {}
+    for members in groups.values():
+        keep = max(int(m["match_id"]) for m in members)
+        for member in members:
+            match_id = int(member["match_id"])
+            if match_id != keep:
+                duplicate_of[match_id] = keep
+    return groups, duplicate_of
+
+
 def match_and_record(
     project: Project, scan_id: int, playbooks_dir: Path | None = None
 ) -> list[Suggestion]:

@@ -4093,3 +4093,15 @@ bWAPP لا يتحرك بـ`bug=N` بل بـ`form=submit`؛ ولا ينفّذ ا�
   covers it (21 tests OK).
 - **Deduped batch (181)** started through `auto_checks.run`; still running when this entry was
   written — the per-run distribution is in `.bench/unique_run.jsonl` and `/tmp/batch2.log`.
+
+## Suggestions queue dedupe (2026-11-10)
+
+The bWAPP lab queued 484 pending suggestions for 181 real
+`(host, route, parameter, playbook)` slots, so the operator was asked to decide
+the same probe four times. The queue now folds them: `playbook_engine.suggestion_slot`
+is the key, `fold_suggestions` keeps the newest row per slot and reports the rest as
+`duplicate of #N`, the page prints the unique count, and
+`POST /api/projects/<name>/suggestions/collapse` rejects only the redundant pending
+rows (`db.reject_suggested_matches`, note on each, decided rows never rewritten).
+`db.list_matches` now also returns `raw_json` and `endpoint_path` so the key can be
+built from the queue query itself. `tests/test_suggestion_dedupe.py`: 6 tests OK.

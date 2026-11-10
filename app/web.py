@@ -1740,6 +1740,7 @@ def create_app() -> FastAPI:
         project = get_project_or_404(name)
         rows = db.list_matches(project.db_path,
                                status=None if show == "all" else "suggested")
+        groups, duplicate_of = _pe.fold_suggestions(rows)
         lib = _playbook_map()
         prompts = {}
         if show != "all":
@@ -1755,6 +1756,7 @@ def create_app() -> FastAPI:
         return templates.TemplateResponse(request, "suggestions.html", {
             "request": request, "project_name": name, "rows": rows,
             "lib": lib, "show": show, "exclude_prompts": prompts,
+            "unique_count": len(groups), "duplicate_of": duplicate_of,
         })
 
     @app.post("/api/projects/{name}/suggestions/purge")
@@ -1769,6 +1771,22 @@ def create_app() -> FastAPI:
         except (OSError, ValueError) as exc:
             raise HTTPException(400, str(exc))
         return {"purged": purged, "playbooks": ids}
+
+    @app.post("/api/projects/{name}/suggestions/collapse")
+    def collapse_suggestions(name: str):
+        """Reject the redundant pending rows, keeping the newest per slot."""
+        from app import playbook_engine as _pe
+
+        project = get_project_or_404(name)
+        rows = db.list_matches(project.db_path, "suggested")
+        groups, duplicate_of = _pe.fold_suggestions(rows)
+        reasons = {
+            match_id: (f"duplicate of #{keep} (same host, route, "
+                       "parameter and playbook)")
+            for match_id, keep in duplicate_of.items()
+        }
+        rejected = db.reject_suggested_matches(project.db_path, reasons)
+        return {"unique": len(groups), "rejected": rejected}
 
     @app.post("/projects/{name}/suggestions/{match_id}/exclude")
     def exclude_save(name: str, match_id: int, pattern: str = Form("")):

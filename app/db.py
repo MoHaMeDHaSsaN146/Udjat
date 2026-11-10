@@ -1741,10 +1741,12 @@ def list_matches(db_path: Path, status: str | None = None) -> list[dict]:
     sql = (
         "SELECT m.id AS match_id, m.playbook_id, m.status, m.result, "
         "m.approved_by, m.approved_at, f.id AS finding_id, f.service_id, f.scan_id, "
-        "h.hostname, f.kind, f.value AS finding_value "
+        "f.raw_json, h.hostname, f.kind, f.value AS finding_value, "
+        "e.path AS endpoint_path "
         "FROM playbook_matches m "
         "JOIN findings f ON f.id=m.finding_id "
-        "JOIN hosts h ON h.id=f.host_id"
+        "JOIN hosts h ON h.id=f.host_id "
+        "LEFT JOIN endpoints e ON e.id=f.endpoint_id"
     )
     args: list = []
     if status:
@@ -1826,6 +1828,31 @@ def purge_suggested_matches(db_path: Path, playbook_ids,
         )
         conn.commit()
         return int(cur.rowcount or 0)
+    finally:
+        conn.close()
+
+
+def reject_suggested_matches(db_path: Path, reasons: dict, approved_by: str = "dedupe") -> int:
+    """Reject named pending suggestions, one note each (history kept).
+
+    Only status='suggested' rows move; a decided match is never rewritten.
+    """
+    pairs = [(int(mid), str(note or "")) for mid, note in (reasons or {}).items()]
+    if not pairs:
+        return 0
+    conn = get_conn(db_path)
+    try:
+        n = 0
+        for match_id, note in pairs:
+            cur = conn.execute(
+                "UPDATE playbook_matches SET status='rejected', approved_by=?, "
+                "approved_at=?, result=COALESCE(result,'') || ? "
+                "WHERE id=? AND status='suggested'",
+                (approved_by, now_iso(), f" [{note}]", match_id),
+            )
+            n += int(cur.rowcount or 0)
+        conn.commit()
+        return n
     finally:
         conn.close()
 
