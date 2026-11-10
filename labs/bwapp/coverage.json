@@ -1,0 +1,2238 @@
+{
+ "target": "bWAPP 2.2 (127 entries in vulnerabilities.txt / bugs.txt menu)",
+ "ground_truth_total": 127,
+ "measured_at": "2026-11-10T12:01:58+00:00",
+ "method": "menus enumerated through the app's own POST form; parameters confirmed by reflection or read from the page's declared fields; a route is never marked covered without a check",
+ "summary": {
+  "scan_id": 8,
+  "endpoints_recorded": 204,
+  "menu_declared_routes": 176,
+  "routes_with_parameters": 82,
+  "parameters_recorded": 211,
+  "routes_with_executed_check": 48,
+  "automated_finding": 1,
+  "bounded_probe": 64,
+  "suggestion_only": 17,
+  "not_verified": 122
+ },
+ "routes": [
+  {
+   "route": "/",
+   "params": [
+    "bug",
+    "security_level"
+   ],
+   "checks": [
+    {
+     "playbook": "transport-hygiene-check",
+     "status": "executed",
+     "verdict": "inconclusive"
+    }
+   ],
+   "status": "bounded_probe",
+   "reason": "a check ran and did not confirm",
+   "menu_declared": false
+  },
+  {
+   "route": "/666",
+   "params": [],
+   "checks": [],
+   "status": "not_verified",
+   "reason": "route discovered, no input and no check",
+   "menu_declared": true
+  },
+  {
+   "route": "/ClientAccessPolicy.xml",
+   "params": [],
+   "checks": [],
+   "status": "not_verified",
+   "reason": "route discovered, no input and no check",
+   "menu_declared": true
+  },
+  {
+   "route": "/admin/",
+   "params": [],
+   "checks": [],
+   "status": "not_verified",
+   "reason": "route discovered, no input and no check",
+   "menu_declared": false
+  },
+  {
+   "route": "/admin/index.php",
+   "params": [],
+   "checks": [],
+   "status": "not_verified",
+   "reason": "route discovered, no input and no check",
+   "menu_declared": true
+  },
+  {
+   "route": "/admin/phpinfo.php",
+   "params": [],
+   "checks": [],
+   "status": "not_verified",
+   "reason": "route discovered, no input and no check",
+   "menu_declared": true
+  },
+  {
+   "route": "/aim.php",
+   "params": [],
+   "checks": [],
+   "status": "not_verified",
+   "reason": "route discovered, no input and no check",
+   "menu_declared": true
+  },
+  {
+   "route": "/bWAPP/js/html5.js",
+   "params": [],
+   "checks": [],
+   "status": "not_verified",
+   "reason": "route discovered, no input and no check",
+   "menu_declared": true
+  },
+  {
+   "route": "/bWAPP/portal.php",
+   "params": [],
+   "checks": [],
+   "status": "not_verified",
+   "reason": "route discovered, no input and no check",
+   "menu_declared": true
+  },
+  {
+   "route": "/bWAPP/stylesheets/stylesheet.css",
+   "params": [],
+   "checks": [],
+   "status": "not_verified",
+   "reason": "route discovered, no input and no check",
+   "menu_declared": true
+  },
+  {
+   "route": "/ba_captcha_bypass.php",
+   "params": [
+    "bug",
+    "captcha_user",
+    "login",
+    "password",
+    "security_level"
+   ],
+   "checks": [
+    {
+     "playbook": "sqlmap-injection-probe",
+     "status": "executed",
+     "verdict": "inconclusive"
+    }
+   ],
+   "status": "bounded_probe",
+   "reason": "a check ran and did not confirm",
+   "menu_declared": true
+  },
+  {
+   "route": "/ba_forgotten.php",
+   "params": [
+    "bug",
+    "email",
+    "security_level"
+   ],
+   "checks": [],
+   "status": "suggestion_only",
+   "reason": "parameter declared by the page; not reflected, no check",
+   "menu_declared": true
+  },
+  {
+   "route": "/ba_insecure_login.php",
+   "params": [],
+   "checks": [],
+   "status": "not_verified",
+   "reason": "route discovered, no input and no check",
+   "menu_declared": true
+  },
+  {
+   "route": "/ba_insecure_login_1.php",
+   "params": [
+    "bug",
+    "login",
+    "password",
+    "security_level"
+   ],
+   "checks": [
+    {
+     "playbook": "sqlmap-injection-probe",
+     "status": "executed",
+     "verdict": "inconclusive"
+    }
+   ],
+   "status": "bounded_probe",
+   "reason": "a check ran and did not confirm",
+   "menu_declared": true
+  },
+  {
+   "route": "/ba_logout.php",
+   "params": [
+    "bug",
+    "security_level"
+   ],
+   "checks": [],
+   "status": "suggestion_only",
+   "reason": "parameter declared by the page; not reflected, no check",
+   "menu_declared": true
+  },
+  {
+   "route": "/ba_logout_1.php",
+   "params": [],
+   "checks": [],
+   "status": "not_verified",
+   "reason": "route discovered, no input and no check",
+   "menu_declared": true
+  },
+  {
+   "route": "/ba_pwd_attacks.php",
+   "params": [],
+   "checks": [],
+   "status": "not_verified",
+   "reason": "route discovered, no input and no check",
+   "menu_declared": true
+  },
+  {
+   "route": "/ba_pwd_attacks_1.php",
+   "params": [
+    "bug",
+    "login",
+    "password",
+    "security_level"
+   ],
+   "checks": [],
+   "status": "bounded_probe",
+   "reason": "parameter confirmed by reflection; no check executed yet",
+   "menu_declared": true
+  },
+  {
+   "route": "/ba_weak_pwd.php",
+   "params": [
+    "bug",
+    "login",
+    "password",
+    "security_level"
+   ],
+   "checks": [
+    {
+     "playbook": "sqlmap-injection-probe",
+     "status": "approved",
+     "verdict": ""
+    }
+   ],
+   "status": "bounded_probe",
+   "reason": "a check ran and did not confirm",
+   "menu_declared": true
+  },
+  {
+   "route": "/bof_1.php",
+   "params": [
+    "bug",
+    "security_level",
+    "title"
+   ],
+   "checks": [],
+   "status": "bounded_probe",
+   "reason": "parameter confirmed by reflection; no check executed yet",
+   "menu_declared": true
+  },
+  {
+   "route": "/bof_2.php",
+   "params": [
+    "bug",
+    "security_level"
+   ],
+   "checks": [],
+   "status": "suggestion_only",
+   "reason": "parameter declared by the page; not reflected, no check",
+   "menu_declared": true
+  },
+  {
+   "route": "/captcha_box.php",
+   "params": [],
+   "checks": [],
+   "status": "not_verified",
+   "reason": "route discovered, no input and no check",
+   "menu_declared": true
+  },
+  {
+   "route": "/cgi-bin/shellshock.sh",
+   "params": [],
+   "checks": [],
+   "status": "not_verified",
+   "reason": "route discovered, no input and no check",
+   "menu_declared": true
+  },
+  {
+   "route": "/clickjacking.php",
+   "params": [
+    "bug",
+    "security_level",
+    "ticket_quantity"
+   ],
+   "checks": [
+    {
+     "playbook": "dalfox-xss-probe",
+     "status": "executed",
+     "verdict": "not_found"
+    }
+   ],
+   "status": "bounded_probe",
+   "reason": "a check ran and did not confirm",
+   "menu_declared": true
+  },
+  {
+   "route": "/commandi.php",
+   "params": [
+    "bug",
+    "security_level",
+    "target"
+   ],
+   "checks": [],
+   "status": "bounded_probe",
+   "reason": "parameter confirmed by reflection; no check executed yet",
+   "menu_declared": true
+  },
+  {
+   "route": "/commandi_blind.php",
+   "params": [
+    "bug",
+    "security_level",
+    "target"
+   ],
+   "checks": [],
+   "status": "bounded_probe",
+   "reason": "parameter confirmed by reflection; no check executed yet",
+   "menu_declared": true
+  },
+  {
+   "route": "/credits.php",
+   "params": [
+    "bug",
+    "security_level"
+   ],
+   "checks": [],
+   "status": "suggestion_only",
+   "reason": "parameter declared by the page; not reflected, no check",
+   "menu_declared": false
+  },
+  {
+   "route": "/crossdomain.xml",
+   "params": [],
+   "checks": [],
+   "status": "not_verified",
+   "reason": "route discovered, no input and no check",
+   "menu_declared": true
+  },
+  {
+   "route": "/cs_validation.php",
+   "params": [
+    "bug",
+    "password_conf",
+    "password_curr",
+    "password_new",
+    "security_level"
+   ],
+   "checks": [],
+   "status": "bounded_probe",
+   "reason": "parameter confirmed by reflection; no check executed yet",
+   "menu_declared": true
+  },
+  {
+   "route": "/csrf_1.php",
+   "params": [
+    "bug",
+    "password_conf",
+    "password_new",
+    "security_level"
+   ],
+   "checks": [
+    {
+     "playbook": "dalfox-xss-probe",
+     "status": "executed",
+     "verdict": "not_found"
+    }
+   ],
+   "status": "bounded_probe",
+   "reason": "a check ran and did not confirm",
+   "menu_declared": true
+  },
+  {
+   "route": "/csrf_2.php",
+   "params": [
+    "account",
+    "amount",
+    "bug",
+    "security_level"
+   ],
+   "checks": [
+    {
+     "playbook": "dalfox-xss-probe",
+     "status": "executed",
+     "verdict": "not_found"
+    }
+   ],
+   "status": "bounded_probe",
+   "reason": "a check ran and did not confirm",
+   "menu_declared": true
+  },
+  {
+   "route": "/csrf_3.php",
+   "params": [
+    "bug",
+    "secret",
+    "security_level"
+   ],
+   "checks": [
+    {
+     "playbook": "dalfox-xss-probe",
+     "status": "executed",
+     "verdict": "not_found"
+    }
+   ],
+   "status": "bounded_probe",
+   "reason": "a check ran and did not confirm",
+   "menu_declared": true
+  },
+  {
+   "route": "/directory_traversal_1.php",
+   "params": [
+    "bug",
+    "page",
+    "security_level"
+   ],
+   "checks": [],
+   "status": "bounded_probe",
+   "reason": "parameter confirmed by reflection; no check executed yet",
+   "menu_declared": false
+  },
+  {
+   "route": "/directory_traversal_2.php",
+   "params": [
+    "bug",
+    "directory",
+    "security_level"
+   ],
+   "checks": [
+    {
+     "playbook": "dalfox-xss-probe",
+     "status": "executed",
+     "verdict": "not_found"
+    }
+   ],
+   "status": "bounded_probe",
+   "reason": "a check ran and did not confirm",
+   "menu_declared": false
+  },
+  {
+   "route": "/documents/",
+   "params": [],
+   "checks": [],
+   "status": "not_verified",
+   "reason": "route discovered, no input and no check",
+   "menu_declared": false
+  },
+  {
+   "route": "/documents/Iron_Man.pdf",
+   "params": [],
+   "checks": [],
+   "status": "not_verified",
+   "reason": "route discovered, no input and no check",
+   "menu_declared": true
+  },
+  {
+   "route": "/documents/Terminator_Salvation.pdf",
+   "params": [],
+   "checks": [],
+   "status": "not_verified",
+   "reason": "route discovered, no input and no check",
+   "menu_declared": true
+  },
+  {
+   "route": "/documents/The_Amazing_Spider-Man.pdf",
+   "params": [],
+   "checks": [],
+   "status": "not_verified",
+   "reason": "route discovered, no input and no check",
+   "menu_declared": true
+  },
+  {
+   "route": "/documents/The_Cabin_in_the_Woods.pdf",
+   "params": [],
+   "checks": [],
+   "status": "not_verified",
+   "reason": "route discovered, no input and no check",
+   "menu_declared": true
+  },
+  {
+   "route": "/documents/The_Dark_Knight_Rises.pdf",
+   "params": [],
+   "checks": [],
+   "status": "not_verified",
+   "reason": "route discovered, no input and no check",
+   "menu_declared": true
+  },
+  {
+   "route": "/documents/The_Incredible_Hulk.pdf",
+   "params": [],
+   "checks": [],
+   "status": "not_verified",
+   "reason": "route discovered, no input and no check",
+   "menu_declared": true
+  },
+  {
+   "route": "/documents/bWAPP_intro.pdf",
+   "params": [],
+   "checks": [],
+   "status": "not_verified",
+   "reason": "route discovered, no input and no check",
+   "menu_declared": true
+  },
+  {
+   "route": "/drupal/",
+   "params": [],
+   "checks": [],
+   "status": "not_verified",
+   "reason": "route discovered, no input and no check",
+   "menu_declared": true
+  },
+  {
+   "route": "/evil/clickjacking.htm",
+   "params": [],
+   "checks": [],
+   "status": "not_verified",
+   "reason": "route discovered, no input and no check",
+   "menu_declared": true
+  },
+  {
+   "route": "/evil/cve-2009-1185.c",
+   "params": [],
+   "checks": [],
+   "status": "not_verified",
+   "reason": "route discovered, no input and no check",
+   "menu_declared": true
+  },
+  {
+   "route": "/evil/cve-2009-2692.tar",
+   "params": [],
+   "checks": [],
+   "status": "not_verified",
+   "reason": "route discovered, no input and no check",
+   "menu_declared": true
+  },
+  {
+   "route": "/evil/heartbleed.py",
+   "params": [],
+   "checks": [],
+   "status": "not_verified",
+   "reason": "route discovered, no input and no check",
+   "menu_declared": true
+  },
+  {
+   "route": "/evil/nginx_dos.py",
+   "params": [],
+   "checks": [],
+   "status": "not_verified",
+   "reason": "route discovered, no input and no check",
+   "menu_declared": true
+  },
+  {
+   "route": "/evil/o-saft.gz",
+   "params": [],
+   "checks": [],
+   "status": "not_verified",
+   "reason": "route discovered, no input and no check",
+   "menu_declared": true
+  },
+  {
+   "route": "/evil/sandbox.htm",
+   "params": [],
+   "checks": [],
+   "status": "not_verified",
+   "reason": "route discovered, no input and no check",
+   "menu_declared": true
+  },
+  {
+   "route": "/evil/sqlite.py",
+   "params": [],
+   "checks": [],
+   "status": "not_verified",
+   "reason": "route discovered, no input and no check",
+   "menu_declared": true
+  },
+  {
+   "route": "/evil/ssrf-1.txt",
+   "params": [],
+   "checks": [],
+   "status": "not_verified",
+   "reason": "route discovered, no input and no check",
+   "menu_declared": true
+  },
+  {
+   "route": "/evil/ssrf-2.txt",
+   "params": [],
+   "checks": [],
+   "status": "not_verified",
+   "reason": "route discovered, no input and no check",
+   "menu_declared": true
+  },
+  {
+   "route": "/evil/ssrf-3.txt",
+   "params": [],
+   "checks": [],
+   "status": "not_verified",
+   "reason": "route discovered, no input and no check",
+   "menu_declared": true
+  },
+  {
+   "route": "/evil/xdx.php",
+   "params": [],
+   "checks": [],
+   "status": "not_verified",
+   "reason": "route discovered, no input and no check",
+   "menu_declared": true
+  },
+  {
+   "route": "/evil/xst.js",
+   "params": [],
+   "checks": [],
+   "status": "not_verified",
+   "reason": "route discovered, no input and no check",
+   "menu_declared": true
+  },
+  {
+   "route": "/heartbleed.php",
+   "params": [
+    "bug",
+    "security_level"
+   ],
+   "checks": [],
+   "status": "suggestion_only",
+   "reason": "parameter declared by the page; not reflected, no check",
+   "menu_declared": true
+  },
+  {
+   "route": "/hostheader_1.php",
+   "params": [
+    "bug",
+    "security_level"
+   ],
+   "checks": [],
+   "status": "suggestion_only",
+   "reason": "parameter declared by the page; not reflected, no check",
+   "menu_declared": true
+  },
+  {
+   "route": "/hostheader_2.php",
+   "params": [
+    "bug",
+    "email",
+    "security_level"
+   ],
+   "checks": [],
+   "status": "suggestion_only",
+   "reason": "parameter declared by the page; not reflected, no check",
+   "menu_declared": true
+  },
+  {
+   "route": "/hpp-1.php",
+   "params": [
+    "bug",
+    "name",
+    "security_level"
+   ],
+   "checks": [],
+   "status": "suggestion_only",
+   "reason": "parameter declared by the page; not reflected, no check",
+   "menu_declared": true
+  },
+  {
+   "route": "/hpp-2.php",
+   "params": [],
+   "checks": [],
+   "status": "not_verified",
+   "reason": "route discovered, no input and no check",
+   "menu_declared": true
+  },
+  {
+   "route": "/htmli_current_url.php",
+   "params": [
+    "bug",
+    "security_level"
+   ],
+   "checks": [],
+   "status": "bounded_probe",
+   "reason": "parameter confirmed by reflection; no check executed yet",
+   "menu_declared": true
+  },
+  {
+   "route": "/htmli_get.php",
+   "params": [
+    "bug",
+    "firstname",
+    "lastname",
+    "security_level"
+   ],
+   "checks": [
+    {
+     "playbook": "dalfox-xss-probe",
+     "status": "executed",
+     "verdict": "not_found"
+    }
+   ],
+   "status": "bounded_probe",
+   "reason": "a check ran and did not confirm",
+   "menu_declared": true
+  },
+  {
+   "route": "/htmli_post.php",
+   "params": [
+    "bug",
+    "firstname",
+    "lastname",
+    "security_level"
+   ],
+   "checks": [
+    {
+     "playbook": "dalfox-xss-probe",
+     "status": "executed",
+     "verdict": "not_found"
+    }
+   ],
+   "status": "bounded_probe",
+   "reason": "a check ran and did not confirm",
+   "menu_declared": true
+  },
+  {
+   "route": "/htmli_stored.php",
+   "params": [
+    "bug",
+    "entry",
+    "security_level"
+   ],
+   "checks": [
+    {
+     "playbook": "dalfox-xss-probe",
+     "status": "executed",
+     "verdict": "not_found"
+    }
+   ],
+   "status": "bounded_probe",
+   "reason": "a check ran and did not confirm",
+   "menu_declared": true
+  },
+  {
+   "route": "/http_response_splitting.php",
+   "params": [
+    "bug",
+    "security_level",
+    "url"
+   ],
+   "checks": [],
+   "status": "suggestion_only",
+   "reason": "parameter declared by the page; not reflected, no check",
+   "menu_declared": true
+  },
+  {
+   "route": "/http_verb_tampering.php",
+   "params": [
+    "bug",
+    "password_conf",
+    "password_new",
+    "security_level"
+   ],
+   "checks": [],
+   "status": "bounded_probe",
+   "reason": "parameter confirmed by reflection; no check executed yet",
+   "menu_declared": true
+  },
+  {
+   "route": "/iframei.php",
+   "params": [
+    "ParamHeight",
+    "ParamUrl",
+    "ParamWidth",
+    "bug",
+    "security_level"
+   ],
+   "checks": [
+    {
+     "playbook": "dalfox-xss-probe",
+     "status": "executed",
+     "verdict": "not_found"
+    }
+   ],
+   "status": "bounded_probe",
+   "reason": "a check ran and did not confirm",
+   "menu_declared": false
+  },
+  {
+   "route": "/images/",
+   "params": [],
+   "checks": [],
+   "status": "not_verified",
+   "reason": "route discovered, no input and no check",
+   "menu_declared": false
+  },
+  {
+   "route": "/images/bee_1.png",
+   "params": [],
+   "checks": [],
+   "status": "not_verified",
+   "reason": "route discovered, no input and no check",
+   "menu_declared": false
+  },
+  {
+   "route": "/images/blogger.png",
+   "params": [],
+   "checks": [],
+   "status": "not_verified",
+   "reason": "route discovered, no input and no check",
+   "menu_declared": false
+  },
+  {
+   "route": "/images/cc.png",
+   "params": [],
+   "checks": [],
+   "status": "not_verified",
+   "reason": "route discovered, no input and no check",
+   "menu_declared": false
+  },
+  {
+   "route": "/images/evil_bee.png",
+   "params": [],
+   "checks": [],
+   "status": "not_verified",
+   "reason": "route discovered, no input and no check",
+   "menu_declared": true
+  },
+  {
+   "route": "/images/facebook.png",
+   "params": [],
+   "checks": [],
+   "status": "not_verified",
+   "reason": "route discovered, no input and no check",
+   "menu_declared": false
+  },
+  {
+   "route": "/images/favicon.ico",
+   "params": [],
+   "checks": [],
+   "status": "not_verified",
+   "reason": "route discovered, no input and no check",
+   "menu_declared": false
+  },
+  {
+   "route": "/images/favicon_drupal.ico",
+   "params": [],
+   "checks": [],
+   "status": "not_verified",
+   "reason": "route discovered, no input and no check",
+   "menu_declared": true
+  },
+  {
+   "route": "/images/linkedin.png",
+   "params": [],
+   "checks": [],
+   "status": "not_verified",
+   "reason": "route discovered, no input and no check",
+   "menu_declared": false
+  },
+  {
+   "route": "/images/mk.png",
+   "params": [],
+   "checks": [],
+   "status": "not_verified",
+   "reason": "route discovered, no input and no check",
+   "menu_declared": false
+  },
+  {
+   "route": "/images/mme.png",
+   "params": [],
+   "checks": [],
+   "status": "not_verified",
+   "reason": "route discovered, no input and no check",
+   "menu_declared": false
+  },
+  {
+   "route": "/images/netsparker.gif",
+   "params": [],
+   "checks": [],
+   "status": "not_verified",
+   "reason": "route discovered, no input and no check",
+   "menu_declared": false
+  },
+  {
+   "route": "/images/netsparker.png",
+   "params": [],
+   "checks": [],
+   "status": "not_verified",
+   "reason": "route discovered, no input and no check",
+   "menu_declared": false
+  },
+  {
+   "route": "/images/owasp.png",
+   "params": [],
+   "checks": [],
+   "status": "not_verified",
+   "reason": "route discovered, no input and no check",
+   "menu_declared": false
+  },
+  {
+   "route": "/images/twitter.png",
+   "params": [],
+   "checks": [],
+   "status": "not_verified",
+   "reason": "route discovered, no input and no check",
+   "menu_declared": false
+  },
+  {
+   "route": "/images/zap.png",
+   "params": [],
+   "checks": [],
+   "status": "not_verified",
+   "reason": "route discovered, no input and no check",
+   "menu_declared": false
+  },
+  {
+   "route": "/info.php",
+   "params": [],
+   "checks": [],
+   "status": "not_verified",
+   "reason": "route discovered, no input and no check",
+   "menu_declared": false
+  },
+  {
+   "route": "/information_disclosure_1.php",
+   "params": [],
+   "checks": [],
+   "status": "not_verified",
+   "reason": "route discovered, no input and no check",
+   "menu_declared": true
+  },
+  {
+   "route": "/information_disclosure_2.php",
+   "params": [
+    "bug",
+    "security_level"
+   ],
+   "checks": [],
+   "status": "suggestion_only",
+   "reason": "parameter declared by the page; not reflected, no check",
+   "menu_declared": true
+  },
+  {
+   "route": "/information_disclosure_3.php",
+   "params": [
+    "bug",
+    "security_level"
+   ],
+   "checks": [],
+   "status": "suggestion_only",
+   "reason": "parameter declared by the page; not reflected, no check",
+   "menu_declared": true
+  },
+  {
+   "route": "/information_disclosure_4.php",
+   "params": [
+    "bug",
+    "security_level"
+   ],
+   "checks": [],
+   "status": "suggestion_only",
+   "reason": "parameter declared by the page; not reflected, no check",
+   "menu_declared": true
+  },
+  {
+   "route": "/insecure_crypt_storage_1.php",
+   "params": [
+    "bug",
+    "security_level"
+   ],
+   "checks": [],
+   "status": "suggestion_only",
+   "reason": "parameter declared by the page; not reflected, no check",
+   "menu_declared": true
+  },
+  {
+   "route": "/insecure_crypt_storage_2.php",
+   "params": [
+    "bug",
+    "password",
+    "security_level",
+    "username"
+   ],
+   "checks": [],
+   "status": "bounded_probe",
+   "reason": "parameter confirmed by reflection; no check executed yet",
+   "menu_declared": true
+  },
+  {
+   "route": "/insecure_crypt_storage_3.php",
+   "params": [
+    "bug",
+    "security_level"
+   ],
+   "checks": [],
+   "status": "suggestion_only",
+   "reason": "parameter declared by the page; not reflected, no check",
+   "menu_declared": true
+  },
+  {
+   "route": "/insecure_direct_object_ref_1.php",
+   "params": [
+    "bug",
+    "secret",
+    "security_level"
+   ],
+   "checks": [
+    {
+     "playbook": "dalfox-xss-probe",
+     "status": "executed",
+     "verdict": "not_found"
+    }
+   ],
+   "status": "bounded_probe",
+   "reason": "a check ran and did not confirm",
+   "menu_declared": true
+  },
+  {
+   "route": "/insecure_direct_object_ref_2.php",
+   "params": [
+    "bug",
+    "security_level",
+    "ticket_quantity"
+   ],
+   "checks": [
+    {
+     "playbook": "dalfox-xss-probe",
+     "status": "executed",
+     "verdict": "not_found"
+    }
+   ],
+   "status": "bounded_probe",
+   "reason": "a check ran and did not confirm",
+   "menu_declared": true
+  },
+  {
+   "route": "/insecure_direct_object_ref_3.php",
+   "params": [
+    "bug",
+    "security_level"
+   ],
+   "checks": [],
+   "status": "suggestion_only",
+   "reason": "parameter declared by the page; not reflected, no check",
+   "menu_declared": true
+  },
+  {
+   "route": "/insecure_iframe.php",
+   "params": [
+    "bug",
+    "security_level"
+   ],
+   "checks": [],
+   "status": "suggestion_only",
+   "reason": "parameter declared by the page; not reflected, no check",
+   "menu_declared": true
+  },
+  {
+   "route": "/insuff_transp_layer_protect_1.php",
+   "params": [
+    "bug",
+    "login",
+    "password",
+    "security_level"
+   ],
+   "checks": [],
+   "status": "bounded_probe",
+   "reason": "parameter confirmed by reflection; no check executed yet",
+   "menu_declared": true
+  },
+  {
+   "route": "/insuff_transp_layer_protect_2.php",
+   "params": [
+    "bug",
+    "security_level"
+   ],
+   "checks": [],
+   "status": "suggestion_only",
+   "reason": "parameter declared by the page; not reflected, no check",
+   "menu_declared": true
+  },
+  {
+   "route": "/insuff_transp_layer_protect_3.php",
+   "params": [],
+   "checks": [],
+   "status": "not_verified",
+   "reason": "route discovered, no input and no check",
+   "menu_declared": true
+  },
+  {
+   "route": "/insuff_transp_layer_protect_4.php",
+   "params": [],
+   "checks": [],
+   "status": "not_verified",
+   "reason": "route discovered, no input and no check",
+   "menu_declared": true
+  },
+  {
+   "route": "/js/html5.js",
+   "params": [],
+   "checks": [],
+   "status": "not_verified",
+   "reason": "route discovered, no input and no check",
+   "menu_declared": false
+  },
+  {
+   "route": "/js/jquery-1.4.4.min.js",
+   "params": [],
+   "checks": [],
+   "status": "not_verified",
+   "reason": "route discovered, no input and no check",
+   "menu_declared": true
+  },
+  {
+   "route": "/js/json2.js",
+   "params": [],
+   "checks": [],
+   "status": "not_verified",
+   "reason": "route discovered, no input and no check",
+   "menu_declared": true
+  },
+  {
+   "route": "/js/xss_ajax_1.js",
+   "params": [],
+   "checks": [],
+   "status": "not_verified",
+   "reason": "route discovered, no input and no check",
+   "menu_declared": true
+  },
+  {
+   "route": "/ldap_connect.php",
+   "params": [
+    "clear",
+    "dn",
+    "login",
+    "server"
+   ],
+   "checks": [
+    {
+     "playbook": "dalfox-xss-probe",
+     "status": "executed",
+     "verdict": "not_found"
+    }
+   ],
+   "status": "bounded_probe",
+   "reason": "a check ran and did not confirm",
+   "menu_declared": true
+  },
+  {
+   "route": "/lfi_sqlitemanager.php",
+   "params": [
+    "bug",
+    "security_level"
+   ],
+   "checks": [
+    {
+     "playbook": "dalfox-xss-probe",
+     "status": "executed",
+     "verdict": "not_found"
+    }
+   ],
+   "status": "bounded_probe",
+   "reason": "a check ran and did not confirm",
+   "menu_declared": true
+  },
+  {
+   "route": "/login.php",
+   "params": [
+    "login"
+   ],
+   "checks": [
+    {
+     "playbook": "sqlmap-injection-probe",
+     "status": "approved",
+     "verdict": ""
+    }
+   ],
+   "status": "bounded_probe",
+   "reason": "a check ran and did not confirm",
+   "menu_declared": false
+  },
+  {
+   "route": "/logout.php",
+   "params": [],
+   "checks": [],
+   "status": "not_verified",
+   "reason": "route discovered, no input and no check",
+   "menu_declared": false
+  },
+  {
+   "route": "/maili.php",
+   "params": [
+    "remarks"
+   ],
+   "checks": [
+    {
+     "playbook": "dalfox-xss-probe",
+     "status": "executed",
+     "verdict": "not_found"
+    }
+   ],
+   "status": "bounded_probe",
+   "reason": "a check ran and did not confirm",
+   "menu_declared": true
+  },
+  {
+   "route": "/manual_interv.php",
+   "params": [],
+   "checks": [],
+   "status": "not_verified",
+   "reason": "route discovered, no input and no check",
+   "menu_declared": true
+  },
+  {
+   "route": "/password_change.php",
+   "params": [
+    "password_curr"
+   ],
+   "checks": [],
+   "status": "bounded_probe",
+   "reason": "parameter confirmed by reflection; no check executed yet",
+   "menu_declared": false
+  },
+  {
+   "route": "/passwords/",
+   "params": [],
+   "checks": [],
+   "status": "not_verified",
+   "reason": "route discovered, no input and no check",
+   "menu_declared": false
+  },
+  {
+   "route": "/php_cgi.php",
+   "params": [],
+   "checks": [],
+   "status": "not_verified",
+   "reason": "route discovered, no input and no check",
+   "menu_declared": true
+  },
+  {
+   "route": "/php_eval.php",
+   "params": [],
+   "checks": [],
+   "status": "not_verified",
+   "reason": "route discovered, no input and no check",
+   "menu_declared": true
+  },
+  {
+   "route": "/phpi.php",
+   "params": [],
+   "checks": [],
+   "status": "not_verified",
+   "reason": "route discovered, no input and no check",
+   "menu_declared": true
+  },
+  {
+   "route": "/phpi_sqlitemanager.php",
+   "params": [],
+   "checks": [],
+   "status": "not_verified",
+   "reason": "route discovered, no input and no check",
+   "menu_declared": true
+  },
+  {
+   "route": "/portal.php",
+   "params": [],
+   "checks": [],
+   "status": "not_verified",
+   "reason": "route discovered, no input and no check",
+   "menu_declared": false
+  },
+  {
+   "route": "/reset.php",
+   "params": [],
+   "checks": [],
+   "status": "not_verified",
+   "reason": "route discovered, no input and no check",
+   "menu_declared": false
+  },
+  {
+   "route": "/restrict_device_access.php",
+   "params": [],
+   "checks": [],
+   "status": "not_verified",
+   "reason": "route discovered, no input and no check",
+   "menu_declared": true
+  },
+  {
+   "route": "/restrict_folder_access.php",
+   "params": [],
+   "checks": [],
+   "status": "not_verified",
+   "reason": "route discovered, no input and no check",
+   "menu_declared": true
+  },
+  {
+   "route": "/rlfi.php",
+   "params": [],
+   "checks": [],
+   "status": "not_verified",
+   "reason": "route discovered, no input and no check",
+   "menu_declared": true
+  },
+  {
+   "route": "/robots.txt",
+   "params": [],
+   "checks": [],
+   "status": "not_verified",
+   "reason": "route discovered, no input and no check",
+   "menu_declared": false
+  },
+  {
+   "route": "/secret-cors-1.php",
+   "params": [],
+   "checks": [],
+   "status": "not_verified",
+   "reason": "route discovered, no input and no check",
+   "menu_declared": true
+  },
+  {
+   "route": "/secret.php",
+   "params": [],
+   "checks": [],
+   "status": "not_verified",
+   "reason": "route discovered, no input and no check",
+   "menu_declared": true
+  },
+  {
+   "route": "/secret_html.php",
+   "params": [],
+   "checks": [],
+   "status": "not_verified",
+   "reason": "route discovered, no input and no check",
+   "menu_declared": true
+  },
+  {
+   "route": "/security_level_set.php",
+   "params": [],
+   "checks": [],
+   "status": "not_verified",
+   "reason": "route discovered, no input and no check",
+   "menu_declared": false
+  },
+  {
+   "route": "/shellshock.php",
+   "params": [],
+   "checks": [],
+   "status": "not_verified",
+   "reason": "route discovered, no input and no check",
+   "menu_declared": true
+  },
+  {
+   "route": "/sitemap.xml",
+   "params": [],
+   "checks": [],
+   "status": "not_verified",
+   "reason": "route discovered, no input and no check",
+   "menu_declared": false
+  },
+  {
+   "route": "/sm_cors.php",
+   "params": [],
+   "checks": [],
+   "status": "not_verified",
+   "reason": "route discovered, no input and no check",
+   "menu_declared": true
+  },
+  {
+   "route": "/sm_cross_domain_policy.php",
+   "params": [],
+   "checks": [],
+   "status": "not_verified",
+   "reason": "route discovered, no input and no check",
+   "menu_declared": true
+  },
+  {
+   "route": "/sm_dos_1.php",
+   "params": [],
+   "checks": [],
+   "status": "not_verified",
+   "reason": "route discovered, no input and no check",
+   "menu_declared": true
+  },
+  {
+   "route": "/sm_dos_2.php",
+   "params": [],
+   "checks": [],
+   "status": "not_verified",
+   "reason": "route discovered, no input and no check",
+   "menu_declared": true
+  },
+  {
+   "route": "/sm_dos_3.php",
+   "params": [],
+   "checks": [],
+   "status": "not_verified",
+   "reason": "route discovered, no input and no check",
+   "menu_declared": true
+  },
+  {
+   "route": "/sm_dos_4.php",
+   "params": [],
+   "checks": [],
+   "status": "not_verified",
+   "reason": "route discovered, no input and no check",
+   "menu_declared": true
+  },
+  {
+   "route": "/sm_ftp.php",
+   "params": [],
+   "checks": [],
+   "status": "not_verified",
+   "reason": "route discovered, no input and no check",
+   "menu_declared": true
+  },
+  {
+   "route": "/sm_local_priv_esc_1.php",
+   "params": [],
+   "checks": [],
+   "status": "not_verified",
+   "reason": "route discovered, no input and no check",
+   "menu_declared": true
+  },
+  {
+   "route": "/sm_local_priv_esc_2.php",
+   "params": [],
+   "checks": [],
+   "status": "not_verified",
+   "reason": "route discovered, no input and no check",
+   "menu_declared": true
+  },
+  {
+   "route": "/sm_mitm_1.php",
+   "params": [
+    "login"
+   ],
+   "checks": [],
+   "status": "bounded_probe",
+   "reason": "parameter confirmed by reflection; no check executed yet",
+   "menu_declared": true
+  },
+  {
+   "route": "/sm_mitm_2.php",
+   "params": [],
+   "checks": [],
+   "status": "not_verified",
+   "reason": "route discovered, no input and no check",
+   "menu_declared": true
+  },
+  {
+   "route": "/sm_obu_files.php",
+   "params": [],
+   "checks": [],
+   "status": "not_verified",
+   "reason": "route discovered, no input and no check",
+   "menu_declared": true
+  },
+  {
+   "route": "/sm_robots.php",
+   "params": [],
+   "checks": [],
+   "status": "not_verified",
+   "reason": "route discovered, no input and no check",
+   "menu_declared": true
+  },
+  {
+   "route": "/sm_samba.php",
+   "params": [],
+   "checks": [],
+   "status": "not_verified",
+   "reason": "route discovered, no input and no check",
+   "menu_declared": true
+  },
+  {
+   "route": "/sm_snmp.php",
+   "params": [],
+   "checks": [],
+   "status": "not_verified",
+   "reason": "route discovered, no input and no check",
+   "menu_declared": true
+  },
+  {
+   "route": "/sm_webdav.php",
+   "params": [],
+   "checks": [],
+   "status": "not_verified",
+   "reason": "route discovered, no input and no check",
+   "menu_declared": true
+  },
+  {
+   "route": "/sm_xst.php",
+   "params": [],
+   "checks": [],
+   "status": "not_verified",
+   "reason": "route discovered, no input and no check",
+   "menu_declared": true
+  },
+  {
+   "route": "/smgmt_admin_portal.php",
+   "params": [
+    "admin"
+   ],
+   "checks": [
+    {
+     "playbook": "dalfox-xss-probe",
+     "status": "executed",
+     "verdict": "not_found"
+    }
+   ],
+   "status": "bounded_probe",
+   "reason": "a check ran and did not confirm",
+   "menu_declared": false
+  },
+  {
+   "route": "/smgmt_cookies_httponly.php",
+   "params": [],
+   "checks": [],
+   "status": "not_verified",
+   "reason": "route discovered, no input and no check",
+   "menu_declared": true
+  },
+  {
+   "route": "/smgmt_cookies_secure.php",
+   "params": [],
+   "checks": [],
+   "status": "not_verified",
+   "reason": "route discovered, no input and no check",
+   "menu_declared": true
+  },
+  {
+   "route": "/smgmt_sessionid_url.php",
+   "params": [
+    "PHPSESSID"
+   ],
+   "checks": [
+    {
+     "playbook": "dalfox-xss-probe",
+     "status": "executed",
+     "verdict": "not_found"
+    }
+   ],
+   "status": "bounded_probe",
+   "reason": "a check ran and did not confirm",
+   "menu_declared": false
+  },
+  {
+   "route": "/smgmt_strong_sessions.php",
+   "params": [],
+   "checks": [],
+   "status": "not_verified",
+   "reason": "route discovered, no input and no check",
+   "menu_declared": true
+  },
+  {
+   "route": "/sqli_1.php",
+   "params": [
+    "bug",
+    "security_level",
+    "title"
+   ],
+   "checks": [
+    {
+     "playbook": "dalfox-xss-probe",
+     "status": "executed",
+     "verdict": "not_found"
+    }
+   ],
+   "status": "bounded_probe",
+   "reason": "a check ran and did not confirm",
+   "menu_declared": true
+  },
+  {
+   "route": "/sqli_10-1.php",
+   "params": [
+    "bug",
+    "security_level",
+    "title"
+   ],
+   "checks": [
+    {
+     "playbook": "dalfox-xss-probe",
+     "status": "executed",
+     "verdict": "not_found"
+    }
+   ],
+   "status": "bounded_probe",
+   "reason": "a check ran and did not confirm",
+   "menu_declared": true
+  },
+  {
+   "route": "/sqli_11.php",
+   "params": [
+    "bug",
+    "security_level",
+    "title"
+   ],
+   "checks": [
+    {
+     "playbook": "dalfox-xss-probe",
+     "status": "executed",
+     "verdict": "not_found"
+    }
+   ],
+   "status": "bounded_probe",
+   "reason": "a check ran and did not confirm",
+   "menu_declared": true
+  },
+  {
+   "route": "/sqli_12.php",
+   "params": [
+    "entry"
+   ],
+   "checks": [
+    {
+     "playbook": "dalfox-xss-probe",
+     "status": "executed",
+     "verdict": "not_found"
+    }
+   ],
+   "status": "bounded_probe",
+   "reason": "a check ran and did not confirm",
+   "menu_declared": true
+  },
+  {
+   "route": "/sqli_13.php",
+   "params": [
+    "bug",
+    "movie",
+    "security_level"
+   ],
+   "checks": [
+    {
+     "playbook": "dalfox-xss-probe",
+     "status": "executed",
+     "verdict": "not_found"
+    }
+   ],
+   "status": "bounded_probe",
+   "reason": "a check ran and did not confirm",
+   "menu_declared": true
+  },
+  {
+   "route": "/sqli_14.php",
+   "params": [
+    "bug",
+    "security_level",
+    "title"
+   ],
+   "checks": [
+    {
+     "playbook": "dalfox-xss-probe",
+     "status": "executed",
+     "verdict": "not_found"
+    }
+   ],
+   "status": "bounded_probe",
+   "reason": "a check ran and did not confirm",
+   "menu_declared": true
+  },
+  {
+   "route": "/sqli_15.php",
+   "params": [
+    "bug",
+    "security_level",
+    "title"
+   ],
+   "checks": [
+    {
+     "playbook": "dalfox-xss-probe",
+     "status": "executed",
+     "verdict": "not_found"
+    }
+   ],
+   "status": "bounded_probe",
+   "reason": "a check ran and did not confirm",
+   "menu_declared": true
+  },
+  {
+   "route": "/sqli_16.php",
+   "params": [
+    "bug",
+    "login",
+    "security_level"
+   ],
+   "checks": [
+    {
+     "playbook": "dalfox-xss-probe",
+     "status": "executed",
+     "verdict": "not_found"
+    }
+   ],
+   "status": "bounded_probe",
+   "reason": "a check ran and did not confirm",
+   "menu_declared": true
+  },
+  {
+   "route": "/sqli_17.php",
+   "params": [],
+   "checks": [],
+   "status": "not_verified",
+   "reason": "route discovered, no input and no check",
+   "menu_declared": true
+  },
+  {
+   "route": "/sqli_2.php",
+   "params": [
+    "bug",
+    "movie",
+    "security_level"
+   ],
+   "checks": [
+    {
+     "playbook": "dalfox-xss-probe",
+     "status": "executed",
+     "verdict": "not_found"
+    }
+   ],
+   "status": "bounded_probe",
+   "reason": "a check ran and did not confirm",
+   "menu_declared": true
+  },
+  {
+   "route": "/sqli_3.php",
+   "params": [
+    "bug",
+    "login",
+    "security_level"
+   ],
+   "checks": [
+    {
+     "playbook": "dalfox-xss-probe",
+     "status": "executed",
+     "verdict": "not_found"
+    }
+   ],
+   "status": "bounded_probe",
+   "reason": "a check ran and did not confirm",
+   "menu_declared": true
+  },
+  {
+   "route": "/sqli_4.php",
+   "params": [
+    "bug",
+    "security_level",
+    "title"
+   ],
+   "checks": [
+    {
+     "playbook": "dalfox-xss-probe",
+     "status": "executed",
+     "verdict": "not_found"
+    }
+   ],
+   "status": "bounded_probe",
+   "reason": "a check ran and did not confirm",
+   "menu_declared": true
+  },
+  {
+   "route": "/sqli_5.php",
+   "params": [
+    "bug",
+    "security_level",
+    "title"
+   ],
+   "checks": [
+    {
+     "playbook": "dalfox-xss-probe",
+     "status": "executed",
+     "verdict": "not_found"
+    }
+   ],
+   "status": "bounded_probe",
+   "reason": "a check ran and did not confirm",
+   "menu_declared": true
+  },
+  {
+   "route": "/sqli_6.php",
+   "params": [
+    "bug",
+    "security_level",
+    "title"
+   ],
+   "checks": [
+    {
+     "playbook": "dalfox-xss-probe",
+     "status": "executed",
+     "verdict": "not_found"
+    }
+   ],
+   "status": "bounded_probe",
+   "reason": "a check ran and did not confirm",
+   "menu_declared": true
+  },
+  {
+   "route": "/sqli_7.php",
+   "params": [
+    "bug",
+    "entry",
+    "security_level"
+   ],
+   "checks": [
+    {
+     "playbook": "dalfox-xss-probe",
+     "status": "executed",
+     "verdict": "not_found"
+    }
+   ],
+   "status": "bounded_probe",
+   "reason": "a check ran and did not confirm",
+   "menu_declared": true
+  },
+  {
+   "route": "/sqli_8-1.php",
+   "params": [
+    "bug",
+    "security_level"
+   ],
+   "checks": [
+    {
+     "playbook": "dalfox-xss-probe",
+     "status": "executed",
+     "verdict": "not_found"
+    }
+   ],
+   "status": "bounded_probe",
+   "reason": "a check ran and did not confirm",
+   "menu_declared": true
+  },
+  {
+   "route": "/sqli_9.php",
+   "params": [],
+   "checks": [],
+   "status": "not_verified",
+   "reason": "route discovered, no input and no check",
+   "menu_declared": true
+  },
+  {
+   "route": "/sqli_drupal.php",
+   "params": [
+    "bug",
+    "security_level"
+   ],
+   "checks": [
+    {
+     "playbook": "dalfox-xss-probe",
+     "status": "executed",
+     "verdict": "not_found"
+    }
+   ],
+   "status": "bounded_probe",
+   "reason": "a check ran and did not confirm",
+   "menu_declared": true
+  },
+  {
+   "route": "/sqlite/",
+   "params": [],
+   "checks": [],
+   "status": "not_verified",
+   "reason": "route discovered, no input and no check",
+   "menu_declared": true
+  },
+  {
+   "route": "/ssii.php",
+   "params": [
+    "firstname",
+    "lastname"
+   ],
+   "checks": [
+    {
+     "playbook": "dalfox-xss-probe",
+     "status": "executed",
+     "verdict": "not_found"
+    }
+   ],
+   "status": "bounded_probe",
+   "reason": "a check ran and did not confirm",
+   "menu_declared": true
+  },
+  {
+   "route": "/ssrf.php",
+   "params": [
+    "bug",
+    "security_level"
+   ],
+   "checks": [
+    {
+     "playbook": "dalfox-xss-probe",
+     "status": "executed",
+     "verdict": "not_found"
+    }
+   ],
+   "status": "bounded_probe",
+   "reason": "a check ran and did not confirm",
+   "menu_declared": true
+  },
+  {
+   "route": "/stylesheets/stylesheet.css",
+   "params": [],
+   "checks": [],
+   "status": "not_verified",
+   "reason": "route discovered, no input and no check",
+   "menu_declared": false
+  },
+  {
+   "route": "/top_security.php",
+   "params": [],
+   "checks": [],
+   "status": "not_verified",
+   "reason": "route discovered, no input and no check",
+   "menu_declared": true
+  },
+  {
+   "route": "/training.php",
+   "params": [],
+   "checks": [],
+   "status": "not_verified",
+   "reason": "route discovered, no input and no check",
+   "menu_declared": false
+  },
+  {
+   "route": "/unrestricted_file_upload.php",
+   "params": [
+    "file"
+   ],
+   "checks": [
+    {
+     "playbook": "file-upload-probe",
+     "status": "executed",
+     "verdict": "inconclusive"
+    }
+   ],
+   "status": "bounded_probe",
+   "reason": "a check ran and did not confirm",
+   "menu_declared": true
+  },
+  {
+   "route": "/unvalidated_redir_fwd_1.php",
+   "params": [
+    "url"
+   ],
+   "checks": [],
+   "status": "bounded_probe",
+   "reason": "parameter confirmed by reflection; no check executed yet",
+   "menu_declared": true
+  },
+  {
+   "route": "/unvalidated_redir_fwd_2.php",
+   "params": [
+    "ReturnUrl"
+   ],
+   "checks": [],
+   "status": "bounded_probe",
+   "reason": "parameter confirmed by reflection; no check executed yet",
+   "menu_declared": true
+  },
+  {
+   "route": "/user_extra.php",
+   "params": [
+    "secret"
+   ],
+   "checks": [],
+   "status": "bounded_probe",
+   "reason": "parameter confirmed by reflection; no check executed yet",
+   "menu_declared": false
+  },
+  {
+   "route": "/user_new.php",
+   "params": [
+    "secret"
+   ],
+   "checks": [],
+   "status": "bounded_probe",
+   "reason": "parameter confirmed by reflection; no check executed yet",
+   "menu_declared": false
+  },
+  {
+   "route": "/webdav",
+   "params": [],
+   "checks": [],
+   "status": "not_verified",
+   "reason": "route discovered, no input and no check",
+   "menu_declared": true
+  },
+  {
+   "route": "/ws_soap.php",
+   "params": [],
+   "checks": [],
+   "status": "not_verified",
+   "reason": "route discovered, no input and no check",
+   "menu_declared": true
+  },
+  {
+   "route": "/xmli_1.php",
+   "params": [
+    "login"
+   ],
+   "checks": [],
+   "status": "bounded_probe",
+   "reason": "parameter confirmed by reflection; no check executed yet",
+   "menu_declared": true
+  },
+  {
+   "route": "/xmli_2.php",
+   "params": [],
+   "checks": [],
+   "status": "not_verified",
+   "reason": "route discovered, no input and no check",
+   "menu_declared": true
+  },
+  {
+   "route": "/xss_ajax_1-1.php",
+   "params": [
+    "bug",
+    "security_level"
+   ],
+   "checks": [
+    {
+     "playbook": "dalfox-xss-probe",
+     "status": "executed",
+     "verdict": "not_found"
+    }
+   ],
+   "status": "bounded_probe",
+   "reason": "a check ran and did not confirm",
+   "menu_declared": true
+  },
+  {
+   "route": "/xss_ajax_2-1.php",
+   "params": [
+    "bug",
+    "security_level"
+   ],
+   "checks": [
+    {
+     "playbook": "dalfox-xss-probe",
+     "status": "executed",
+     "verdict": "not_found"
+    }
+   ],
+   "status": "bounded_probe",
+   "reason": "a check ran and did not confirm",
+   "menu_declared": true
+  },
+  {
+   "route": "/xss_back_button.php",
+   "params": [
+    "bug",
+    "security_level"
+   ],
+   "checks": [
+    {
+     "playbook": "dalfox-xss-probe",
+     "status": "executed",
+     "verdict": "not_found"
+    }
+   ],
+   "status": "bounded_probe",
+   "reason": "a check ran and did not confirm",
+   "menu_declared": true
+  },
+  {
+   "route": "/xss_custom_header.php",
+   "params": [
+    "bug",
+    "security_level"
+   ],
+   "checks": [
+    {
+     "playbook": "dalfox-xss-probe",
+     "status": "executed",
+     "verdict": "not_found"
+    }
+   ],
+   "status": "bounded_probe",
+   "reason": "a check ran and did not confirm",
+   "menu_declared": true
+  },
+  {
+   "route": "/xss_eval.php",
+   "params": [
+    "bug",
+    "date",
+    "security_level"
+   ],
+   "checks": [
+    {
+     "playbook": "dalfox-xss-probe",
+     "status": "executed",
+     "verdict": "not_found"
+    }
+   ],
+   "status": "bounded_probe",
+   "reason": "a check ran and did not confirm",
+   "menu_declared": false
+  },
+  {
+   "route": "/xss_get.php",
+   "params": [
+    "bug",
+    "firstname",
+    "lastname",
+    "security_level"
+   ],
+   "checks": [
+    {
+     "playbook": "dalfox-xss-probe",
+     "status": "executed",
+     "verdict": "not_found"
+    }
+   ],
+   "status": "bounded_probe",
+   "reason": "a check ran and did not confirm",
+   "menu_declared": true
+  },
+  {
+   "route": "/xss_href-1.php",
+   "params": [
+    "bug",
+    "security_level"
+   ],
+   "checks": [
+    {
+     "playbook": "dalfox-xss-probe",
+     "status": "executed",
+     "verdict": "not_found"
+    }
+   ],
+   "status": "bounded_probe",
+   "reason": "a check ran and did not confirm",
+   "menu_declared": true
+  },
+  {
+   "route": "/xss_href-2.php",
+   "params": [
+    "name"
+   ],
+   "checks": [
+    {
+     "playbook": "dalfox-xss-probe",
+     "status": "executed",
+     "verdict": "confirmed"
+    }
+   ],
+   "status": "automated_finding",
+   "reason": "a check returned a confirmed verdict",
+   "menu_declared": true
+  },
+  {
+   "route": "/xss_json.php",
+   "params": [],
+   "checks": [],
+   "status": "not_verified",
+   "reason": "route discovered, no input and no check",
+   "menu_declared": true
+  },
+  {
+   "route": "/xss_login.php",
+   "params": [],
+   "checks": [],
+   "status": "not_verified",
+   "reason": "route discovered, no input and no check",
+   "menu_declared": true
+  },
+  {
+   "route": "/xss_php_self.php",
+   "params": [],
+   "checks": [],
+   "status": "not_verified",
+   "reason": "route discovered, no input and no check",
+   "menu_declared": true
+  },
+  {
+   "route": "/xss_phpmyadmin.php",
+   "params": [],
+   "checks": [],
+   "status": "not_verified",
+   "reason": "route discovered, no input and no check",
+   "menu_declared": true
+  },
+  {
+   "route": "/xss_post.php",
+   "params": [],
+   "checks": [],
+   "status": "not_verified",
+   "reason": "route discovered, no input and no check",
+   "menu_declared": true
+  },
+  {
+   "route": "/xss_referer.php",
+   "params": [],
+   "checks": [],
+   "status": "not_verified",
+   "reason": "route discovered, no input and no check",
+   "menu_declared": true
+  },
+  {
+   "route": "/xss_sqlitemanager.php",
+   "params": [],
+   "checks": [],
+   "status": "not_verified",
+   "reason": "route discovered, no input and no check",
+   "menu_declared": true
+  },
+  {
+   "route": "/xss_stored_1.php",
+   "params": [],
+   "checks": [],
+   "status": "not_verified",
+   "reason": "route discovered, no input and no check",
+   "menu_declared": true
+  },
+  {
+   "route": "/xss_stored_2.php",
+   "params": [],
+   "checks": [],
+   "status": "not_verified",
+   "reason": "route discovered, no input and no check",
+   "menu_declared": true
+  },
+  {
+   "route": "/xss_stored_3.php",
+   "params": [],
+   "checks": [],
+   "status": "not_verified",
+   "reason": "route discovered, no input and no check",
+   "menu_declared": true
+  },
+  {
+   "route": "/xss_stored_4.php",
+   "params": [],
+   "checks": [],
+   "status": "not_verified",
+   "reason": "route discovered, no input and no check",
+   "menu_declared": true
+  },
+  {
+   "route": "/xss_user_agent.php",
+   "params": [],
+   "checks": [],
+   "status": "not_verified",
+   "reason": "route discovered, no input and no check",
+   "menu_declared": true
+  },
+  {
+   "route": "/xxe-1.php",
+   "params": [],
+   "checks": [],
+   "status": "not_verified",
+   "reason": "route discovered, no input and no check",
+   "menu_declared": true
+  }
+ ],
+ "honest_notes": [
+  "not_verified is not a failure of the tool: it means no evidence was collected for that route yet",
+  "declared_param rows are server-declared inputs, not reflection-confirmed ones",
+  "the check counts are per finding, so one route can hold many runs"
+ ]
+}

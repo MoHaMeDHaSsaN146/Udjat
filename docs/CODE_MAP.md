@@ -339,6 +339,7 @@
 - `app/collectors/cdn_bypass.py` — cdn_bypass: guess the real origin IP behind a CDN-fronted host.
 - `app/collectors/cdn_detect.py` — cdn_detect: identify CDN-fronting from headers + rDNS + public IP lists.
 - `app/collectors/cloud_storage_recon.py` — cloud_storage_recon: probe predictable bucket URLs for target-derived names.
+- `app/collectors/config_surface.py` — config_surface: per-route configuration evidence (the A5/A9 surface).
 - `app/collectors/crawler.py` — Parallel hakrawler + katana discovery, bounded Python crawl, one merged endpoint stream.
 - `app/collectors/dns_enum.py` — dns_enum: dnsx first, stdlib socket fallback. Passive — no scope check needed.
 - `app/collectors/dns_recon.py` — dns_recon: DNS depth beyond A records (separate file from dns_enum ON PURPOSE).
@@ -351,6 +352,7 @@
 - `app/collectors/js_analysis.py` — js_analysis: fetch pages + same-domain JS, extract the attack-surface graph.
 - `app/collectors/live_hosts.py` — live_hosts: httpx first, pure-Python HTTP fallback.
 - `app/collectors/mail_hygiene.py` — mail_hygiene: SPF/DMARC/DKIM posture via pure DNS TXT on the root domain.
+- `app/collectors/menu_routes.py` — menu_routes: server-declared routes behind a POST <select> menu.
 - `app/collectors/nuclei_scan.py` — nuclei_scan: nuclei + nuclei-templates as-is (separate collector, opt-in).
 - `app/collectors/osint_dorks.py` — osint_dorks: operator-openable dork suggestions + GitHub filename dorks.
 - `app/collectors/osint_emails.py` — osint_emails: registrant + homepage emails (free core) + theHarvester.
@@ -478,26 +480,34 @@
 - `tests/test_browser_auth.py` — Auth-header plumbing for the browser verifier.
 - `tests/test_browser_layer.py` — Config, guard, instrumentation and the confirmation rule.
 - `tests/test_browser_live.py` — Live instrumented observations against the local sink fixtures.
+- `tests/test_browser_session_install.py` — A rejected cookie jar must stop the observation, not silently anonymise it.
+- `tests/test_browser_token_keys.py` — The browser must not assume one localStorage key for the bearer token.
 - `tests/test_budget.py` — Real cross-process admission and deterministic cooldown state-machine tests.
 - `tests/test_budget_recovery.py` — A damaged request-budget store must not block every request forever.
+- `tests/test_budget_store_doctor.py` — The store doctor must not inherit the failure it exists to repair.
 - `tests/test_cache_poisoning_probe.py` — cache-poisoning-probe: critical live cache-key probe (operator directive 2026-10-20).
+- `tests/test_cache_signal.py` — A cache-status HIT is the last gate before "confirmed cache poisoning".
 - `tests/test_capture_contradiction.py` — The capture may contradict a draft's own confirmation rule.
 - `tests/test_capture_hints.py` — Unit tests for app/capture_hints.py.
 - `tests/test_chains.py` — Unit tests for app/chains.py — the dependency contract, not the YAML.
 - `tests/test_chains_no_double_use.py` — D-C: one finding must not satisfy two steps of the same chain.
 - `tests/test_checks_evidence.py` — A-7/A-8 honest-evidence tests: full tool-log artifacts + structured fields.
 - `tests/test_collector_preflight.py` — Collector preflight: the tool's own help flag, and what a probe failure means.
+- `tests/test_config_surface.py` — config_surface: method/WebDAV/framing/policy evidence per route.
 - `tests/test_confirmed_promotion.py` — A confirmed check must survive as a security finding, not just a log line.
 - `tests/test_cookie_evidence.py` — Phase 2 / REQUEST-002: cookie attribute evidence, and its measured FP class.
 - `tests/test_crawl_modes.py` — Dual-mode observation (operator rule 2026-10-24): anon + session, both.
 - `tests/test_crawler_gateway.py` — The metered gateway is the transport half of crawler admission.
+- `tests/test_crawler_seed_budget.py` — بدون وصف على مستوى الملف
 - `tests/test_credentials.py` — One credential store for every project, never in the DB or a report.
 - `tests/test_csrf_token_suppression.py` — A draft that says "no anti-CSRF token" must not fire when one is visible.
 - `tests/test_curriculum_index.py` — Curriculum census/card regression tests (A1).
+- `tests/test_dalfox_verdict.py` — A tool verdict is a count, not an English sentence.
 - `tests/test_desync.py` — Bounded framing checks: inert controls, admission, isolation and honest coverage.
 - `tests/test_detection_probes.py` — Regression controls for the live-lab detection gaps; no external network.
 - `tests/test_disambiguation.py` — Tests for the probabilistic disambiguation layer.
 - `tests/test_doc_copy_guard.py` — Documentation-copy guard: the artifact vs a quotation of it (2026-10-28).
+- `tests/test_dom_xss_csp.py` — A CSP refusal is evidence; a guess between "CSP or inert sink" is not.
 - `tests/test_encoder.py` — Encoder toolbox tests: codec round-trips, scan reuse, web UI and CLI.
 - `tests/test_encoding_oracle.py` — `encoding-oracle-probe` could not be suggested on ANY target.
 - `tests/test_endpoint_capture.py` — Registration-layer capture: once per endpoint, dual mode, priority backfill.
@@ -512,9 +522,13 @@
 - `tests/test_host_title_gate.py` — “Live host” + HTTP 200 is not a vulnerability signal.
 - `tests/test_idor_anonymous_read.py` — An object served with no session is a finding; a login page is not.
 - `tests/test_ingestion_batch_second_confirm.py` — Batch lane consent rule: AUTHN/SESS drafts must demand a second confirmation.
+- `tests/test_instrumentation_canary.py` — The canary must be recognised after the page escapes it.
+- `tests/test_instrumentation_syntax.py` — The instrumentation module must import without a SyntaxWarning.
 - `tests/test_integration.py` — Local HTTP, persistence, evidence and lifecycle regression tests; no remote traffic.
 - `tests/test_js_api_extraction.py` — Static JS API extraction: method + body field names, never values.
 - `tests/test_js_sink_inventory.py` — Client-side sinks are inventory, not match evidence.
+- `tests/test_js_source_versions.py` — A version is only useful if the URL shape that carries it is recognised.
+- `tests/test_js_version_parse.py` — A version we cannot order must not look like a library with no CVEs.
 - `tests/test_jsparse_templates.py` — بدون وصف على مستوى الملف
 - `tests/test_lab_training_ground_truth.py` — Decision 17.11 acceptance tests: the training-lab ground-truth stage.
 - `tests/test_lfi_probe.py` — A-18: fuzz-hit class bridge + bounded lfi/path-traversal reflect probe.
@@ -522,11 +536,14 @@
 - `tests/test_llm_verdict.py` — The optional Anthropic gray-zone reviewer (app/llm_verdict.py).
 - `tests/test_localdb.py` — بدون وصف على مستوى الملف
 - `tests/test_location_evidence.py` — `hdr:location` is stable evidence, not an admission signal (2026-10-28).
+- `tests/test_login_identity_slot.py` — Which field a login form uses as the identity slot.
 - `tests/test_logs.py` — Focused checks for the dashboard's redacted terminal log surface.
 - `tests/test_matcher_evidence.py` — Evidence-scoring matcher tests (2026-10-22 redesign).
+- `tests/test_menu_routes.py` — menu_routes: a POST <select> menu declares routes the crawler cannot see.
 - `tests/test_mutation_gate.py` — The mutation gate: deny by default, never approve itself, always audit.
 - `tests/test_oast.py` — OAST protocol interoperability fixture, consent, privacy and correlation.
 - `tests/test_origins.py` — بدون وصف على مستوى الملف
+- `tests/test_param_discovery_deadline.py` — بدون وصف على مستوى الملف
 - `tests/test_param_entity_decode.py` — G-14: an escaped ampersand must not invent a parameter.
 - `tests/test_param_map.py` — The parameter map must separate "not read" from "read but silent".
 - `tests/test_passive_http_checks.py` — passive_http_checks must report what it measured, and only what it measured.
@@ -809,9 +826,11 @@
 - `tests/test_scope_policy.py` — Deny-first URL/path policy and offline import acceptance.
 - `tests/test_seclists_detection.py` — SecLists is optional; when present it must appear in the inventory.
 - `tests/test_services.py` — Schema-v3 migration, rollback, service isolation and event accounting.
+- `tests/test_session_ipv6.py` — IPv6 targets must be able to hold a session.
 - `tests/test_signal_overrides.py` — Deterministic signal overrides (operator directive, 2026-10-21).
 - `tests/test_silent_failures.py` — Infrastructure failures must be loud, not an empty result (2026-10-28).
 - `tests/test_ssrf_xxe.py` — A-17: SSRF/XXE OAST-assisted probes.
+- `tests/test_ssti_verdict.py` — SSTI must not be confirmed by a number that was already on the page.
 - `tests/test_step8_completion.py` — STEP8 negative controls: policy claims, authenticated replay and remote-mode edges.
 - `tests/test_step8_operations.py` — Local diagnostics and operator tool-layout regression tests.
 - `tests/test_subprocess_hygiene.py` — Static hygiene rules for the test suite (2026-11-07).
@@ -953,13 +972,15 @@
 | `passive_http_checks` | subdomain_enum | Python / API |
 | `form_probe` | crawler | Python / API |
 | `post_probe` | crawler | Python / API |
+| `menu_routes` | form_probe | Python / API |
+| `config_surface` | crawler, menu_routes | Python / API |
 | `cloud_storage_recon` | subdomain_enum | Python / API |
 | `takeover_check` | subdomain_enum | py:dnspython (python package) |
 | `graphql_detect` | subdomain_enum | Python / API |
 | `active_web_safe` | — | Python / API |
 | `cdn_detect` | live_hosts | Python / API |
 | `js_analysis` | crawler | katana (JS-endpoint tier) |
-| `param_discovery` | crawler | arjun (fallback: built-in miner) |
+| `param_discovery` | crawler, menu_routes | arjun (fallback: built-in miner) |
 | `port_scan` | cdn_detect | naabu, nmap (fallback: stdlib connect scan) |
 
 ## Environment variables
@@ -1010,6 +1031,7 @@
 - `UDJAT_LOGIN_URL` → `app/cli.py`
 - `UDJAT_LOGIN_USER` → `app/cli.py`
 - `UDJAT_LOG_FILE` → `app/logs.py`
+- `UDJAT_MENU_OPTIONS` → `app/collectors/menu_routes.py`
 - `UDJAT_NO_BROWSER` → `tests/test_browser_live.py`
 - `UDJAT_POST_ALLOW` → `app/collectors/post_probe.py`
 - `UDJAT_PROBE_MAX_BODY` → `app/probe_http.py`

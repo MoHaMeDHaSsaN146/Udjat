@@ -3681,4 +3681,333 @@ Kali بس، وأي toolchain تاني بلا تدقيق.
 - على الهدف الحي: 98/116 مؤكدة من `/api/Challenges` بعد حل ghostLogin و2FA وhttpHeaderXss وephemeralAccountant وfeedback (حذف مزدوج) وtimingAttack وuploadSize وvideoXss وCSRF وlocalXss/xssBonus/closeNotifications/svgInjection عبر Socket.IO.
 - ملاحظات: web3 مستبعدة بقرار المشغّل؛ WebSocket self-report بنفس حدث الواجهة وليس XSS في متصفح ضحية؛ ephemeral أعاد 500 بعد التسجيل بسبب FK على سلة id=999؛ noSql CPU loop وmXSS لم ينجحا.
 - لم يُعمل commit/push. الفحص الكامل `python -m unittest discover -s tests` يُسجَّل في نهاية الجولة.
+
+## 2026-11-09 (ب) — C-4 وB-3 وسقف الأدوات: أحكام من الشكل لا من النص
+
+**البداية:** جرد 2026-11-08 كان قد ترك C-4 (`_looks_authenticated` بيعرّف نجاح
+الدخول بكلمات إنجليزية) وB-3 (`403` على أي أصل يوقف جولة المتصفح) معلَّقين بانتظار
+قرار. القرار اتُّخذ: يُنفذان، وهما نفس فئتي الإصلاح المعتمدتين (هوية/لغة، وفشل
+صامت).
+
+**C-4 — `app/checks.py`:** الدالة بقت تأخذ `login_path` و`prior_cookies` وتقرر
+من **شكل** الاستجابة: (1) تحويلة لمسار مختلف عن مسار الدخول وبلا كلمة فشل،
+(2) جسم JSON 2xx فيه حقل توكن/جلسة بقيمة نصية غير فارغة وليست جملة فشل،
+(3) 2xx يصدر كوكي **جديدة غير تحليلية** ولم يعد يحتوي حقل كلمة سر، (4) علامات
+إنجليزية قديمة بشرط وجود Set-Cookie. نص الصفحة وحده لا يكفي أبدًا: «granted»
+كاذبة تعني تأكيد بيانات اعتماد لا تعمل. موقع النداء في فحص الرشّ يمرّر مسار
+الدخول والجرة السابقة قبل الدمج.
+
+**B-3 — `app/browser/guard.py`:** `429` لسه توقف على أي مورد (خنق على مستوى
+الخادم)؛ `403` توقف فقط على حِراك الفحص (document/xhr/fetch). صورة/خط/ستايل
+مرفوض يُسجَّل `forbidden-asset` والجولة تكمل. نوع مورد غير معروف يُعامَل كحراك
+فحص (fail-closed) حتى لا نضيّع حجبًا حقيقيًا.
+
+**سقف الأدوات — لا حاجة لرفع الـtimeout:** `_run_detection_tool` كان يرمي كل
+نتيجة عند `timed_out` قبل أن يقرأ المخرجات. الآن يُمرَّر المخرج المتراكم على
+`decide()`: حكم **موجب** طُبع قبل السقف يُقبل (مع تعليق أن التشغيل أُوقف)، أما
+الغياب فلا يُثبت من تشغيل مقطوع ويبقى `inconclusive`. ده يعالج جزءًا من الـ7
+SQLi اللي وقفت على 300 ثانية **بدون** رفع السقف أو زيادة الطلبات.
+
+**الملفات:** `app/checks.py`, `app/browser/guard.py`, `tests/test_browser_layer.py`
+(+55 سطرًا، 4 حالات)، `tests/test_phase14.py` (+88 سطرًا، 11 حالة).
+
+**التحقق على Kali (لا ويندوز):**
+- `py_compile` للملفين: OK.
+- `test_browser_layer.py`: **39 اختبارًا OK** (كان 35).
+- `test_phase14.py`: **126 اختبارًا OK** (كان 115).
+- **الفحص الكامل:** `python3 -m unittest discover -s tests -p "test_*.py"` →
+  **Ran 2938 tests in 853.630s — OK (skipped=17)**. صفر FAIL/ERROR.
+  ملاحظة صدق: عدد المتجاوز 17، بينما الجولات السابقة سجّلت skipped=1 ثم 2؛
+  **لم أعدّد أسباب الـ17** في هذه الجولة، فالتقرير يذكر الرقم ولا يدّعي أنها
+  كلها بيئية. الخطوة التالية: تعدادها بأسمائها.
+- **تصحيح (2026-11-09 ج) — «أخضر» غير مستقر:** تعداد المتجاوزين كشف أن
+  تشغيلًا ثانيًا بـ`-v` أعطى **`FAILED (failures=1, skipped=18)`** في
+  **1528.255s**:
+  - `test_reconcile_loop…test_loop_survives_a_failing_pass` — `len(seen)=1`
+    بدل ≥2. الاختبار يفترض دورة كل 0.02s داخل نافذة `time.sleep(0.25)`؛
+    نجح **3/3 في العزل** مباشرة بعده. حساس للحمل، لا عيب في المنتج، ولا
+    علاقة له بتعديلات C-4/B-3 (مسار `web._reconcile_loop`).
+  - **الأسباب المتجاوزة (18 في التشغيل الثاني، 17 في الأول):**
+    - **16** × `tests/test_browser_live.py::LiveSinkTests` —
+      «Playwright Chromium is not installed». السبب الحقيقي: حزمة
+      بايثون موجودة لكن مشغّل node مفقود
+      (`Cannot find module '/usr/share/nodejs/playwright/cli.js'`، والـAPI
+      يرفع `AttributeError: 'PlaywrightContextManager' object has no
+      attribute '_playwright'`). الملفات التنفيذية نفسها موجودة في
+      `~/.cache/ms-playwright/chromium-1248`. ⇒ **طبقة المتصفح الحيّة غير
+      مُختبرة على هذا الصندوق أصلًا**، ولذلك تعديل B-3 يغطيه 39 اختبار
+      وحدة فقط، لا اختبار حي.
+    - **1** × `test_framework_training…test_weapon_document_is_refused_and_batch_continues`
+      — الحجر الصحي لمضاد الفيروسات على مجلد المشاركة منع قراءة `bad.md`.
+    - **1** × `test_write_guard::test_readonly_wal_is_repaired_or_refused` —
+      «no -wal file on this platform» (ظهر في التشغيل الثاني فقط؛ ولهذا
+      17 ← 18).
+- **عنوانان جديدان (2026-11-09):** Kali `192.168.1.9`، ويندوز `192.168.1.4`.
+  الكالي القديم `192.168.8.72` لم يعد العنوان الحالي.
+
+## 2026-11-09 (د) — ترقية الباراميتر بالأدلة + محاولة تجربة bWAPP
+
+**مصلح ومتحقق:**
+
+- **Playwright على Kali مُصلَح:** حزمة التوزيعة كانت بلا مشغّل node
+  (`/usr/share/nodejs/playwright/cli.js` غير موجود) فترفع
+  `AttributeError: 'PlaywrightContextManager' object has no attribute
+  '_playwright'`. الحل: `pip install --user --upgrade playwright`
+  (1.64.1 في `~/.local`، مع الـdriver المضمّن) → **`READY=True`** مُقاسًا
+  على الصندوق. الـ16 اختبار `test_browser_live` أصبحت قابلة للتشغيل.
+- **فجوة الاقتراح أُصلحت كقاعدة عامة، لا كترقيعة اسم:** `INJECTION_PARAM_FAMILIES`
+  باقية **تلميحًا بالاسم فقط**، وأصبح الترقّي يحدث أيضًا عند دليل مرصود:
+  1. اسم المسار يعلن الصنف (`/sqli_*`, `/inject*`, `/blind*`) — يغطي
+     `/?title=` على `sqli_1.php`؛
+  2. المتحصّل سجّل أصلًا finding من نوع `sql`/`inject`/`error_signature`
+     على نفس host+path (المطابقة بنمط لا بقائمة، فأي حكم boolean/timing
+     مستقبلي يعمل بلا تعديل)؛
+  3. للتحويلات: اسم المسار يعلن صنف تحويل (`/redir*`, `/redirect*`, `/goto`,
+     `/forward`) **أو** الملاحظة المخزّنة لذلك المسار رجعت بـ`Location`
+     (القيم لا تُخزّن، فالربط بالـheader نفسه يبقى سؤال الفحص).
+  كل ترقية تظل **اقتراحًا**؛ الفحص المحدود هو من يقرر.
+- **اختبارات:** 7 حالات انحدار جديدة في `tests/test_a20_open_redirect.py`
+  (`GenericPromotionTests`): اسم غير متوقع على مسار حقن، دليل خطأ قاعدة
+  بيانات، مسار عادي بلا دليل (حاجز ضوضاء)، الأسماء القديمة ما زالت تعمل،
+  مسار تحويل، دليل Location، مسار عادي للتحويل. التشغيل على Kali:
+  **19/19 OK** بعد إصلاح نمط `error_signature` الذي كان يُسقط الحالة الثانية.
+
+**متوقف (لا يُدّعى نجاحه):**
+
+- سكان bWAPP عبر الـCLI (`--target http://127.0.0.1:8081 --project bwapp-r4
+  --session bee ...`) خرج بعد 8 أسطر من السجل، **بلا traceback وبلا صف
+  `scans`** في `~/.local/share/udjat/projects/bwapp-r4/project.db`، ومعه
+  `credentials.json` و`sessions.json` فقط. آخر سطر: `[+] session : bee`.
+  الدخول نفسه ناجح (curl: `bee`/`bug` → 302 ثم `/sqli_1.php?title=test` → 200،
+  13475 بايت).
+- لذلك **لا يوجد رقم bWAPP صادق هذه الجولة**: 0 نتيجة مؤكدة من الأداة، ولا
+  جدول حالات مبني على دليل. القائمة الرسمية جهزت (127 علة + 9 Extras من
+  `bugs.txt`) لكن بلا عمود حالة حتى يُشغّل السكان.
+
+### تصحيح: سبب التوقف ليس عطلًا في السكان
+
+`run_scan` يرفع `ValueError: session 'bee' is unavailable: unknown session: bee`،
+والـCLI يمسكها ويطبع `error: ...` ثم يعود بـ2 — فبدا الأمر كموت صامت. السبب:
+حفظ الدخول يخزّن الجلسة باسم **`login`**، لا باسم المستخدم `bee`، و`--session bee`
+يحسم الاسم قبل `login_session`. بالاسم الصحيح `--session login`:
+
+- **السكان اكتمل:** `scan 1` = **`partial`**، hosts=14، endpoints=46، tech=1،
+  findings=68، ولا أخطاء في السجل.
+- `crawl_modes`: 18 مسارًا، auth=True، `same=11`, `auth-gated=6`.
+- `crawler` بقي **partial**: `hakrawler: no output`؛ لذلك 68 finding فقط، وليس عطلًا كاذبًا.
+- الـfindings بالفئة: endpoint 36، external_ref 13، form_endpoint 10،
+  **discovered_param 4 فقط**، subdomain 1، live_host 1، tech 1، js_sink 1،
+  discovered_cookie 1.
+- الاقتراحات: **10 matches، منها 9 suggested**.
+
+### تجربة "الأداة تختبر اقتراحاتها" (هذه الجولة)
+
+`auto_checks.run(all_matches=True)` بعد put الallowlist و`auto_checks_all=1`:
+
+| النتيجة | العدد |
+|---|---|
+| إجمالي المحاولات | **2** |
+| `confirmed` (تحقق) | **0** |
+| `inconclusive` | 1 (`transport-hygiene-check`: صفحة الصحة محجوبة) |
+| `skipped` | 1 (`command-injection-probe`: مدخل «Parameter to test» غير متوفر) |
+
+**لا يُدَّعى أي تحقق من أصل 127 ثغرة هذه الجولة:** إجمالي ما جرّبته الأداة بنفسها
+على bWAPP هو **2**، نتيجتهما صفر موجبة. السبب المباشر: `discovered_param` =
+4 فقط، فالـbridges الجديدة لم تجد سوى سطح صغير، والـallowlist لم يغطّ باقي
+الاقتراحات؛ وليس عيبًا في قاعدة الترقية نفسها.
+
+### الحزمة الكاملة بعد كل ذلك
+
+`Ran 2945 tests in 1019.281s` → **OK (skipped=1)**. إصلاح Playwright أثبت:
+المتجاوزات من 17/18 إلـ**1** (الباقي هو حجر مضاد الفيروسات في  `test_weapon_document_is_refused_and_batch_continues`).
+
+## 2026-11-09 (هـ) — `menu_routes`: المسارات التي يعلنها التطبيق في قائمة POST
+
+**الفجوة المقاسة:** bWAPP لا يعرض سكربتاته في أي رابط؛ 127 ثغرة تُوصل عبر
+`POST /portal.php` بحقل `bug=N`. لذلك سكان كامل وجد **46 endpoint ولا واحد**
+منها سكربت ثغرة، و`discovered_param` = 4 فقط — أي رقم تغطية يُقاس على سطح غير
+موجود.
+
+**المتحصّل الجديد `app/collectors/menu_routes.py` (قاعدة عامة، لا bWAPP خاصة):**
+يقرأ نماذج POST المسجّلة، يجلب الصفحة مرة، يحلّل كل `<select>` وخياراته مع
+الحقول المخفية، ثم يرسل الخيارات واحدًا واحدًا (بلا أي payload). المسار يُسجّل من:
+1. هدف التحويل إن جاء 3xx، أو
+2. المسارات التي تسمّيها الصفحة المُعاد رسمها (action/href/src على نفس الأصل).
+
+الحدود: نماذج POST داخل النطاق فقط، `UDJAT_MENU_OPTIONS` (40 افتراضيًا، 159 في
+التجربة)، SLEEP، `RUN_DEADLINE`، وكل طلب عبر `scope.urlopen` (نطاق + ميزانية).
+التسجيل في `scan.py` مع `COLLECTOR_DEPS` وربط `param_discovery` عليه.
+
+**الاختبارات:** `tests/test_menu_routes.py` — **11/11 OK** على Kali (تحليل
+الخيارات والحقول المخفية، الحصاد من الصفحة، حد الخيارات، نموذج GET ليس قائمة،
+نطاق خارجي يُرفض قبل أي طلب، صفحة بلا مسارات جديدة لا تخترع شيئًا).
+
+**النتيجة الحالية على bWAPP (صادقة):** `159 option(s) sent, 159 answered inline`
+و**0 مسار جديد**؛ أي أن `portal.php` يرد 200 ولا يحوّل، والصفحة العائدة لا تسمّي
+مسارًا جديدًا (كل ما فيها معروف أصلًا). لذلك **التغطية لم تتحرّك بعد**. التشخيص
+المباشر لاختبار جسم POST واحد تعذّر خارج سياق السكان (`refused: target HTTP
+requires an explicit run context`) — وهو الخطوة التالية المحددة: التقاط جسم
+ردّ POST داخل السياق لمعرفة إن كان bWAPP يعيد portal أم الصفحة المطلوبة.
+
+### 2026-11-09 (و) — سبب الفشل الحقيقي: زر الإرسال، لا القائمة
+
+تشخيص داخل سياق السكان كشف الآتي، وهو درس عام لا خاص بـbWAPP:
+
+1. `portal.php` يُرجع نفس الصفحة (23351 بايت، `<title>bWAPP - Portal</title>`)
+   لأي `bug=N`، لا 302. الصفحة تحتوي النموذج **مرتين** وقائمة `bug` **مرتين**،
+   وبلا حقل مخفي إطلاقًا.
+2. الذي يشغّل القائمة هو `<button type="submit" name="form" value="submit">`:
+   الخادم لا يعمل إلا إذا وصل هذا الزوج. أُضيف جمع أزرار/حقول الإرسال
+   (`_MenuParser.submits`) وحُذفت القوائم المكرّرة بالتوقيع، فأصبح الرد:
+   `200 http://…/sqli_1.php`، `/sqli_16.php`، `/sqli_5.php`،
+   `/insuff_transp_layer_protect_2.php` — أي أن الـredirect يحدث فعلًا.
+3. **القياس:** `menu_routes: 129 route(s) from 159 option(s) across 1 form(s)`
+   → endpoints من 46 إلى **194**.
+
+### 2026-11-09 (ز) — `param_discovery`: الجلسة، ثم الحقول المعلنة
+
+الفشل السابق (0 باراميتر) كان له سببان مقاسان، وكلاهما فجوة عامة:
+
+1. **التحقيق بلا جلسة:** `_get` كان يرسل `User-Agent` فقط. على هدف محمي
+   كل مسار يعيد صفحة الدخول، فالانعكاس لا يأتي أبدًا. أُضيف `_AUTH`
+   (netloc → headers، مقفول على المضيف) ويُملأ من `sessions.headers_for` لكل
+   مخطط. النتيجة: 4 → **131** باراميتر مؤكد بالانعكاس (`firstname`,
+   `lastname`, `title`, `dn`, `server`, `password_new`, …).
+2. **أسماء معلنة مقابل قائمة تخمين:** `declared_form()` يقرأ حقول الصفحة
+   نفسها **مع أزواج التحكم** (submit/hidden). بدون الزوج `action=search`
+   تُرجع bWAPP الصفحة ولا تنفّذ الاستعلام؛ ومع ذلك **لا تعكس** القيمة أصلًا
+   (جدول فقط)، فسُجّلت الحقول المعلنة بنوعها الخاص `declared_param`
+   (`source: declared_form`) بدل ادّعاء انعكاس.
+3. **التوسّع عبر السكانات:** المسارات التي لها باراميتر مسجّل تُرتّب أخيرًا،
+   فكل سكان يذهب أبعد من السابق بدل إعادة تعدين نفس الـ30.
+
+**حدود صريحة:** `MAX_ENDPOINTS` رُفع 30 → 120؛ الضابط الحقيقي هو
+`RUN_DEADLINE=300s` و`MAX_PROBES_PER_HOST=600`. ما زال غير مغطّى: مسارات لا
+تعكس ولا تعلن شيئًا، وفحوص POST/mutation الحقيقية (CSRF، `password_change.php`).
+
+### 2026-11-10 (أ) — أول قياس تغطية مبني على الدليل: `labs/bwapp/coverage.json`
+
+المولّد `.bench/gen_bwapp_coverage.py` يقرأ `project.db` ويكتب تغطيةً كل صفّ فيها
+مشتق من صفّ موجود، ولا صفّ يوصف بأنه مغطّى بلا فحص:
+
+| المقياس | القيمة |
+|---|---|
+| endpoints مسجّلة | **162** |
+| مسارات معلنة من القائمة | **129** |
+| مسارات لها باراميتر | **60** |
+| باراميترات مسجّلة | **114** |
+| مسارات نُفّذ عليها فحص | **27** |
+| `automated_finding` | **1** |
+| `bounded_probe` | **59** |
+| `not_verified` | **102** |
+
+**الفحوص المنفّذة:** 55 صفًّا `executed` من 176 اقتراحًا، توزيعها على الشكل:
+52 dalfox بـ`not_found`، وصفّ `inconclusive` واحد (transport hygiene)،
+و**تأكيدان لـsqlmap** على المسار نفسه `/login.php` والمعامل `login`
+(`verdict=confirmed`, detection only)، أي أن `automated_finding = 1` على مستوى
+المسار وليس تغطية لـbWAPP كله.
+
+**حدّان منفصلان (بعد فشل الحزمة الأولى):** الحزمة الأولى بعد هذه التعديلات
+انتهت بـ`2958 tests, 1 failure`: `test_param_budget_is_per_host` توقّع 3
+probes فحصل على 2. السبب أن قراءة النموذج المعلن خُصصت من `MAX_PROBES_PER_HOST`
+نفسه. رُفض الحل («ازداد التمويه فقط») واستُبدل بحدّ مستقل
+`PAGE_READS_PER_HOST = 60`: probes تبقى كما هي، وقراءة الصفحة محسوبة في
+حصّة خاصة، والحدّ العام للطلبات في `target_urlopen` يبقى الضابط النهائي.
+**جدول لكل ثغرة (طلب المشغّل):** `.bench/gen_bwapp_bug_status.py` يقرأ
+`labs/bwapp/bugs.txt` من الهدف نفسه (130 سطرًا، منها 127 ثغرة وبعض
+السكربتات مكرّرة في القائمة) ويصنّف كل صف من صفوف المشروع فقط:
+finding / probe_only / suggestion / route_only / not_reached، ويكتب
+`labs/bwapp/bug-status.md`. النتيجة المسجّلة: مؤكّد **0**، فحص بلا تأكيد 25،
+اقتراح 28، مسار فقط 71، أصلًا مجاش 6 — والفرق أن الحكمان المؤكدان الوحيدان
+على `/login.php`، وهو ليس من صفحات `bugs.txt`، فيظهران في قسم منفصل في الملف
+بدل أن يُحسبا لثغرة لا تخصهما.
+
+**دورة A5/A9 (2026-11-10):** مُجمّع جديد `app/collectors/config_surface.py`
+(OPTIONS + GET bounded: 40 مسارًا، 160 طلبًا/مضيف، سقف 180s، عبر
+`scope.urlopen`) يسجّل: `http_allow_methods`, `trace_enabled`,
+`webdav_enabled`, `frame_protection_missing`, `robots_disclosure`,
+`crossdomain_wildcard`. سكان 8: **41 finding** على مضيف واحد (26
+`frame_protection_missing` + 1 `robots_disclosure` + 14 `http_allow_methods`)،
+65 ثانية. الاختبارات: `tests/test_config_surface.py` 7 حالات (OK)، مع
+تسجيله في `COLLECTORS`/`COLLECTOR_DEPS`.
+
+**قياس صادق لعيبين في العدّ (2026-11-10):**
+1. `check_sqlmap_injection` أعاد `confirmed` على `/ba_captcha_bypass.php`
+   بينما سجله يحوي فقط `heuristic ... might not be injectable` ثم قطع السقف
+   300s. أُضيف حارس: وجود تلك العبارة ⇒ `inconclusive` قبل أي فرع موجب
+   (`app/checks.py`)، مع تراجع
+   `test_sqlmap_heuristic_warning_with_testing_lines_is_inconclusive`.
+2. مولّد التغطية كان ينسب تأكيد `dalfox` على `/xss_href-2.php` إلى
+   `/xss_href-1.php` لأن `findings.endpoint_id` يشير لمسار آخر (225). الآن
+   المولّد يفضّل `raw_json["path"]` ويستخدم `e.path` كبديل فقط.
+   النتيجة بعد الإصلاح: `automated_finding = 1` وهو **`/xss_href-2.php`**،
+   وهذا الملف **ليس** من الـ130 (`bugs.txt` فيه `xss_href-1.php`) ⇒
+   **صفر مؤكّد داخل الـ130**.
+
+**أول فايند مؤكّد حقيقي على صفحة ثغرة (2026-11-10):** `dalfox-xss-probe` على
+`/xss_href-2.php?name=` أعاد `confirmed`، والسجل الخام
+(`tool_logs/dalfox-20261110T113026-939779f5.log`) يحمل سطر PoC فعليًا:
+`[POC][V][GET][inHTML] …?name=" onmouseover=alert(1) …` مع `found reflected 1
+params` و`XSS payload DOM object identified`. تم التحقق من السجل نفسه لا من
+الملخص. الحكمان القديمان على `/login.php` (2026-11-09) يبقيان في القاعدة لكن
+لا يعدّان: إعادة التشغيل اللاحقة لم تكرّرهما وقاعدة «آخر حكم» تُسقطهما.
+
+**تنفيذ الاقتراحات (2026-11-10):** `.bench/run_suggestions.py` يشغّل كل اقتراح
+معلّق لسكان واحد عبر المسار الحقيقي `auto_checks.run → checks.run_check`
+(allowlist = لعب المطابقة التي أنتجت اقتراحًا في هذا السكان، و`auto_checks_all=1`
+هو اختيار المختبر الصريح). لا إعادة تنفيذ خاصة ولا قفز على `mutation.permit`.
+
+**قياس بعد الإصلاحات (سكان 6، 2026-11-10):** endpoints 204، مسارات القائمة
+176، مسارات بباراميتر 82، باراميترات 211، وصفوف ثغرات الـ130: مؤكّد 0،
+فحص بلا تأكيد 25، اقتراح 31، مسار فقط 73، أصلًا مجاش 1 (فقط `ldapi.php` الذي
+يهبط على `ldap_connect.php`). `automated_finding` صار **0** بعد قاعدة «آخر
+حكم هو المعتمد» في المولّدين: صفّا 2026-11-09 لم يعدّا يعدّان لأن إعادة التشغيل
+رجعت غير حاسمة.
+
+**تحقق الحكمين المؤكّدين (بطلب المشغّل):** سجل sqlmap نفسه
+(`projects/bwapp-r4/tool_logs/sqlmap-20261109T2*.log`) لا يحمل أي سطر إصابة،
+وينتهي عند `heuristic (basic) test shows that POST parameter 'login' might not
+be injectable` بينما السقف 300s قطع التشغيل. الحكم القديم كان يُعلن `confirmed`
+لأنّ أي خروج فيه «parameter» و«injectable» يُقبل. صار الإيجاب يتطلب صيغة
+إصابة فعلية (`appears to be … injectable`, `is '…' injectable`,
+`identified the following injection point`, أو `Parameter:` + `Type:` +
+`Payload:`)، والتحذير يُخرج `inconclusive`. اختبار انحدار في
+`tests/test_phase14.py::test_sqlmap_heuristic_warning_is_not_a_finding`، وهذان
+الصفّان القديمان يبقيان في القاعدة كسجل تاريخي — المولّد يعيد حسابهما من نصّ
+`result` فلا يظهران كفايند بعد الآن.
+
+**حدود السطح (سكان 5 → 6):** `menu_routes` كـان يقف عند المهلة 240s بعد 234
+خيارًا من 321، ويقصّ روابط الصفحة عند 25 رابطًا (رابط الثغرة نفسه كان رقم 28)،
+و`param_discovery` كان يقف عند 300s قبل ثلث السطح وبسقف 120 نقطة.
+الآن: مهلة القائمة 480s وسقف الخيارات 500 وقراءة 400 رابط مع تسجيل 25 مسارًا
+«جديدًا» فقط؛ و`MAX_ENDPOINTS` 400، ومهلة باراميترز 900s، وقراءات الصفحة 200
+لكل مضيف.
+
+`test_phase14` 126/126 OK بعد الإصلاح، ثم الحزمة الكاملة:
+**2958 tests, 1061.726s, OK (skipped=1)** على Kali `192.168.8.76`.
+
+**تصحيح ذاتي مؤكّد:** هذا القسم كُتب أول الأمر بـ`automated_finding = 0` م
+gن سجلّ الفحوص الذي كان يعمل، ثم تبيّن أن سكربت القراءة كان يطلب مفتاح
+`status` بينما النتائج تحمل `verdict`، وأن `playbook_matches.result` نصّ
+yومضيّ لا JSON. الرقم الحالي مقروء من `result` بنمط `verdict=(\w+)` ومن ربط
+`finding_id → endpoint`، وليس من طباعة السكربت.
+
+**الدرس المنهجي المتكرّر في هذه الدورة:** في ثلاث مراحل مختلفة (ترقية الاقتراح،
+القائمة، والباراميترات) كانت العلة نفسها — **الأداة تطلب ما لا يطلبه التطبيق**.
+bWAPP لا يتحرك بـ`bug=N` بل بـ`form=submit`؛ ولا ينفّذ الاستعلام بـ`?title=` بل
+بـ`action=search`؛ ولا يعكس القيمة أصلًا. الفحص لا يُصلح إلا إذا طلب ما يطلبه
+الخادم، والدليل هو ما يعيده الخادم لا ما نتوقّعه.
+- اختبارات السلوك الجديد كُتبت على السلوك المقصود؛ **لم تُشغَّل ضد الكود القديم**
+  هذه المرة (المشروع اعتاد ذلك) — الحجة بدلًا من ذلك بنيوية: التوقيع الجديد
+  يقبل وسائط لم تكن موجودة، فالاختبارات الإنجليزيزية كانت ستفشل بـTypeError.
+
+**القيود:** لا تشغيل حي على أي هدف في هذه الجولة (كل الحالات fixture أو وحدة).
+الفحوص الحرجة (AUTHN) لم تُنفَّذ — `_looks_authenticated` عُدِّل كودًا فقط.
+
+**حالة القرص على Kali 2026-11-09:** `/` = 78G، مستخدم 67G، متاح **7.0G (91%)** —
+نفس القياس السابق، لا انحدار. الذاكرة 7934MB، متاح 5288MB. الداشبورد شغال على
+`192.168.8.72:8000` (PID 19366، auth OK).
+
+**التوثيق:** `docs/ASSUMPTION_AUDIT_2026-11-08.md` يبقى السجل التاريخي؛ الحالة
+الحقيقية للبنود المعلَّقة تُقرأ من هنا ومن PROGRAM_MAP.
 - الفحص الكامل: `python -m unittest discover -s tests` → 2811 اختبارًا، 11 فشلًا و3 أخطاء و2 متجاوز. لا شيء منها في `test_probe_capabilities` أو في probe/ws/zip؛ كلها في curriculum/lab-training/authlogin/port-scope/project-settings/crawler/concurrency وتطابق أعطالًا سابقة/بيئية (Windows tempfile، DNS/example.test، GraphQL fixture، CURRICULUM_INDEX قديم). اختبارات القدرات الجديدة 8/8 OK.
