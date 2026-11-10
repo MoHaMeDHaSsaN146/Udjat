@@ -74,6 +74,8 @@ ProgressFn = Callable[[str, str, Optional[dict]], None]  # (name, started|finish
 
 from app.collectors import active_web, form_probe, passive_http_checks, post_probe  # noqa: E402
 
+from app.collectors import config_surface, menu_routes
+
 COLLECTORS: dict[str, CollectorFn] = {
     "subdomain_enum": subdomain_enum.run,
     "live_hosts": live_hosts.run,
@@ -91,6 +93,10 @@ COLLECTORS: dict[str, CollectorFn] = {
     "waf_detect": waf_detect.run,
     "passive_http_checks": passive_http_checks.run,
     "form_probe": form_probe.run,
+    # A POST <select> menu declares routes no crawler can reach;
+    # the collector records them before parameters are mined.
+    "menu_routes": menu_routes.run,
+    "config_surface": config_surface.run,
     "post_probe": post_probe.run,
     "github_recon": github_recon.run,
     "cloud_storage_recon": cloud_storage_recon.run,
@@ -130,6 +136,8 @@ COLLECTOR_DEPS: dict[str, set[str]] = {
     "passive_http_checks": {"subdomain_enum"},
     "form_probe": {"crawler"},
     "post_probe": {"crawler"},
+    "menu_routes": {"form_probe"},
+    "config_surface": {"crawler", "menu_routes"},
     "cloud_storage_recon": {"subdomain_enum"},
     "takeover_check": {"subdomain_enum"},
     "graphql_detect": {"subdomain_enum"},
@@ -142,7 +150,7 @@ COLLECTOR_DEPS: dict[str, set[str]] = {
     # or crawler's endpoints (db.list_endpoints)
     "cdn_detect": {"live_hosts"},
     "js_analysis": {"crawler"},
-    "param_discovery": {"crawler"},
+    "param_discovery": {"crawler", "menu_routes"},
 
     # Tier 3 — port_scan reads cdn_detect's tech_stack rows to label the
     # scanned IP as CDN-edge vs origin (see port_scan.py's own docstring:
@@ -705,23 +713,31 @@ def _bridge_injection_params(project, scan_id: int, playbook_engine) -> int:
     except (OSError, ValueError):
         return 0
     n = 0
+    error_routes = _evidence_routes(project, scan_id, _SQL_EVIDENCE_KIND_RE)
     for row in rows:
         try:
             raw = json.loads(row.get("raw_json") or "{}")
         except (ValueError, TypeError):
             continue
-        param = str(raw.get("param", "")).strip().lower() if isinstance(raw, dict) else ""
-        if param not in INJECTION_PARAM_FAMILIES:
+        if not isinstance(raw, dict):
+            raw = {}
+        param = str(raw.get("param", "")).strip().lower()
+        if not param:
             continue
         hostname = row.get("hostname", "")
+        route = str(raw.get("path") or row.get("endpoint_path") or "/")
+        route = route.split("?", 1)[0] or "/"
+        reason = _injection_param_reason(param, route, str(hostname).lower(),
+                                         raw, error_routes)
+        if not reason:
+            continue
         if playbook_engine._deduped(project, hostname, "sqlmap-injection-probe",
                                     row.get("service_id")):
             continue
         try:
             db.add_match(project.db_path, row["id"], "sqlmap-injection-probe",
                          status="suggested",
-                         result=f"[scan {scan_id}] param bridge: "
-                                f"value-shaped parameter '{param}'")
+                         result=f"[scan {scan_id}] param bridge: {reason}")
             n += 1
         except (OSError, ValueError) as exc:
             log.debug("injection bridge skipped for %s: %s", param, exc)
@@ -742,23 +758,30 @@ def _bridge_redirect_params(project, scan_id: int, playbook_engine) -> int:
     except (OSError, ValueError):
         return 0
     n = 0
+    location_routes = _location_routes(project, scan_id)
     for row in rows:
         try:
             raw = json.loads(row.get("raw_json") or "{}")
         except (ValueError, TypeError):
             continue
         param = str(raw.get("param", "")).strip().lower() if isinstance(raw, dict) else ""
-        if not _redirect_param_name(param):
+        if not param:
             continue
         hostname = row.get("hostname", "")
+        route = str((raw.get("path") if isinstance(raw, dict) else None)
+                    or row.get("endpoint_path") or "/")
+        route = route.split("?", 1)[0] or "/"
+        reason = _redirect_param_reason(param, route, str(hostname).lower(),
+                                        location_routes)
+        if not reason:
+            continue
         if playbook_engine._deduped(project, hostname, "open-redirect-probe",
                                     row.get("service_id")):
             continue
         try:
             db.add_match(project.db_path, row["id"], "open-redirect-probe",
                          status="suggested",
-                         result=f"[scan {scan_id}] param bridge: "
-                                f"redirect-shaped parameter '{param}'")
+                         result=f"[scan {scan_id}] param bridge: {reason}")
             n += 1
         except (OSError, ValueError) as exc:
             log.error("redirect param bridge match failed: %s", exc)
@@ -994,6 +1017,140 @@ def _redirect_param_name(name: str) -> bool:
     return bool(re.search(
         r"redirect|returnurl|nexturl|continueurl|(?:^|)(?:url|uri|next|return|continue)$",
         low))
+# --- Evidence-driven promotion of discovered parameters ---------------------
+# The name lists (INJECTION_PARAM_FAMILIES, _redirect_param_name) are hints, not
+# a definition: an allowlist can only name the spellings someone already thought
+# of. bWAPP's `/sqli_1.php?title=` is a real SQL injection whose parameter is
+# called `title`, and no word list would have contained it. These helpers promote
+# a parameter from OBSERVED evidence instead:
+#   * the route's own name declares the exercise class (`/sqli_*`, `/redir*`),
+#   * a collector already recorded a database-error/injection finding on that
+#     exact host+path (kind matched by regex, so a future boolean/timing verdict
+#     counts without editing this file),
+#   * the route's stored observation came back with a Location header.
+# A promotion is still only a SUGGESTION; the bounded check decides truth.
+# error_signature_* is what a quote/error probe writes when the app
+# leaked its own exception text; sql/inject covers the verdict kinds
+# (sql_error_disclosure, any future sqli-* boolean/timing verdict), so
+# a new evidence kind needs no edit here.
+_SQL_EVIDENCE_KIND_RE = re.compile(r"sql|inject|error_signature", re.I)
+_REDIRECT_ROUTE_CLASS_RE = re.compile(
+    r"(?:^|/)(?:redir(?:ect)?s?|redirector|goto|forward)(?:[_\-.]|/|$)", re.I)
+_EVIDENCE_SCAN_LIMIT = 2000
+
+
+def _route_pair(hostname, endpoint_path) -> tuple[str, str]:
+    """(host, path) key; the query string is not part of a route identity."""
+    host = str(hostname or "").strip().lower()
+    path = str(endpoint_path or "").split("?", 1)[0] or "/"
+    return host, path
+
+
+def _row_route(row: dict) -> tuple[str, str]:
+    """The route a finding belongs to, preferring the raw_json's own path.
+
+    Findings written without an endpoint_id (a param_discovery hit, an
+    observation attached after the fact) carry the path in raw_json only.
+    """
+    path = ""
+    raw_text = str(row.get("raw_json") or "")
+    if raw_text:
+        try:
+            raw = json.loads(raw_text)
+        except (ValueError, TypeError):
+            raw = None
+        if isinstance(raw, dict):
+            path = str(raw.get("path") or "")
+    if not path:
+        path = str(row.get("endpoint_path") or "/")
+    return _route_pair(row.get("hostname"), path)
+
+
+def _evidence_routes(project, scan_id: int, kind_re) -> set[tuple[str, str]]:
+    """Host+path pairs where a finding's KIND already proves the class."""
+    routes: set[tuple[str, str]] = set()
+    try:
+        rows = db.query_findings(project.db_path, scan_id=scan_id,
+                                 limit=_EVIDENCE_SCAN_LIMIT)
+    except (OSError, ValueError, sqlite3.Error):
+        return routes
+    for row in rows:
+        if not kind_re.search(str(row.get("kind") or "")):
+            continue
+        key = _row_route(row)
+        if key[0]:
+            routes.add(key)
+    return routes
+
+
+def _location_routes(project, scan_id: int) -> set[tuple[str, str]]:
+    """Host+path pairs whose stored observation answered with a Location.
+
+    Query values are never recorded, so "this parameter controls Location"
+    cannot be read from storage; a route that already redirects is the
+    observable half. Whether THIS parameter controls the header stays the
+    probe's question.
+    """
+    routes: set[tuple[str, str]] = set()
+    try:
+        rows = db.query_findings(project.db_path, scan_id=scan_id,
+                                 limit=_EVIDENCE_SCAN_LIMIT)
+    except (OSError, ValueError, sqlite3.Error):
+        return routes
+    for row in rows:
+        raw_text = str(row.get("raw_json") or "")
+        if "location" not in raw_text.lower():
+            continue
+        try:
+            raw = json.loads(raw_text or "{}")
+        except (ValueError, TypeError):
+            continue
+        if not isinstance(raw, dict):
+            continue
+        location = ""
+        response = raw.get("response")
+        if isinstance(response, dict):
+            location = str(response.get("location") or "")
+        if not location:
+            location = str(raw.get("location") or "")
+        if not location:
+            continue
+        key = _row_route(row)
+        if key[0]:
+            routes.add(key)
+    return routes
+
+
+def _injection_param_reason(param: str, path: str, host: str, raw: dict,
+                            error_routes: set[tuple[str, str]]) -> str:
+    """Why this parameter is a SQL-injection candidate, or '' when it is not."""
+    if param in INJECTION_PARAM_FAMILIES:
+        return f"value-shaped parameter '{param}'"
+    if path and _SQLI_CLASS_ROUTE_RE.search(path):
+        return (f"parameter '{param}' on a route whose name declares an "
+                f"injection class ({path})")
+    if (host, path) in error_routes:
+        return (f"parameter '{param}' on a route that already produced a "
+                f"database-error/injection finding")
+    for key in ("sql_error", "error_signature", "sqli_evidence"):
+        if isinstance(raw, dict) and raw.get(key):
+            return f"parameter '{param}' carries recorded injection evidence"
+    return ""
+
+
+def _redirect_param_reason(param: str, path: str, host: str,
+                           location_routes: set[tuple[str, str]]) -> str:
+    """Why this parameter is a redirect candidate, or '' when it is not."""
+    if _redirect_param_name(param):
+        return f"redirect-shaped parameter '{param}'"
+    if path and _REDIRECT_ROUTE_CLASS_RE.search(path):
+        return (f"parameter '{param}' on a route whose name declares a "
+                f"redirect class ({path})")
+    if (host, path) in location_routes:
+        return (f"parameter '{param}' on a route that already answered with "
+                f"a Location header")
+    return ""
+
 _MAX_INPUTS_PER_ENDPOINT = 6
 _MAX_INPUT_SUGGESTIONS = 120
 # A form field carrying an anti-CSRF secret. Its presence means the form
