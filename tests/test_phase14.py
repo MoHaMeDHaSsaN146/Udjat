@@ -247,11 +247,13 @@ class Test142InpvalChecks(ProjectCase):
     def test_sqlmap_detection_only_flags_and_caps(self):
         from app import checks
         from app.collectors import _shell
-        seen = {}
+        cmds = []
 
         def fake_run(cmd, timeout=None, **kwargs):
-            seen["cmd"] = cmd
-            seen["timeout"] = timeout
+            cmds.append((list(cmd), timeout))
+            if "--smart" in cmd:
+                return ShellResult(0, "[INFO] heuristic (basic) test shows that "
+                                      "GET parameter 'id' might be injectable", "", None)
             return ShellResult(0, "Parameter 'id' is 'Generic UNION' injectable", "", None)
 
         mid = self._match("sqlmap-injection-probe")
@@ -263,12 +265,16 @@ class Test142InpvalChecks(ProjectCase):
                 {"url": "http://example.test/s?id=1", "param": "id", "confirm": "on"},
                 "tester")
         self.assertEqual(result.verdict, "confirmed")
+        smart_cmd, smart_cap = cmds[0]
+        deep_cmd, deep_cap = cmds[1]
+        self.assertIn("--smart", smart_cmd)
+        self.assertEqual(smart_cap, checks.SQLMAP_SMART_TIMEOUT)
         for flag in ("--batch", "--level=3", "--risk=2", "--technique=BEU",
                      "--flush-session"):
-            self.assertIn(flag, seen["cmd"])
-        self.assertEqual(seen["timeout"], checks.SQLMAP_TIMEOUT)
-        self.assertNotIn("--dump", " ".join(seen["cmd"]))
-        self.assertNotIn("--risk=3", " ".join(seen["cmd"]))
+            self.assertIn(flag, deep_cmd)
+        self.assertEqual(deep_cap, checks.SQLMAP_TIMEOUT)
+        self.assertNotIn("--dump", " ".join(deep_cmd))
+        self.assertNotIn("--risk=3", " ".join(deep_cmd))
 
     def test_sqlmap_refuses_risk_3_before_running_the_binary(self):
         from app import checks
@@ -376,13 +382,102 @@ class Test142InpvalChecks(ProjectCase):
                 self._finding(), base, self.project)
         self.assertEqual(result.verdict, "inconclusive")
 
+    def test_sqlmap_escalates_only_on_a_possible_injection_signal(self):
+        """Two-phase cost control (measured 2026-11-10): every suggested
+        parameter used to pay the full deep cap even when it was plainly not
+        injectable — 138 x 300s. The quiet `--smart` pass now runs first, and
+        the deep flags are paid for only when sqlmap itself says the parameter
+        "might be injectable" or the quiet pass was capped."""
+        from app import checks
+        from app.collectors import _shell
+        base = {"url": "http://example.test/sqli_1.php", "param": "title",
+                "confirm": "on"}
+        quiet = ("[14:26:09] [INFO] heuristic (basic) test shows that GET "
+                 "parameter 'title' might be injectable (possible DBMS: 'MySQL')\n")
+        deep = ("[14:26:11] [INFO] GET parameter 'title' is 'MySQL >= 5.1 AND "
+                "error-based' injectable\n")
+        calls = []
+
+        def fake(cmd, **kwargs):
+            calls.append(cmd)
+            return ShellResult(0, quiet if len(calls) == 1 else deep, "", None)
+
+        with runtime.run_context(self.project), \
+                patch.object(checks, "fetch_form_state", return_value=({}, {})), \
+                patch.object(_shell, "run", side_effect=fake):
+            result = checks.check_sqlmap_injection(
+                self._finding(), base, self.project)
+        self.assertEqual(result.verdict, "confirmed")
+        self.assertEqual(len(calls), 2)
+        self.assertIn("--smart", calls[0])
+        self.assertIn("--level=3", calls[1])
+        self.assertNotIn("--smart", calls[1])
+
+    def test_sqlmap_quiet_pass_is_admitted_by_the_gateway_profile(self):
+        """The quiet argv must satisfy the metered-gateway profile, or the run
+        is refused before sqlmap starts and silently degrades to the weaker
+        in-house probe (measured 2026-11-10: the title suggestion returned
+        inconclusive while the parameter was injectable). The profile pins
+        depth as a range with exactly one value, so a quiet command without
+        `--level`/`--risk` is not an admitted command."""
+        from app import checks
+        from app.collectors import _shell
+        seen = []
+
+        def fake(cmd, **kwargs):
+            seen.append(list(cmd))
+            return ShellResult(
+                0, "[INFO] GET parameter 'title' does not seem to be injectable\n",
+                "", None)
+
+        with runtime.run_context(self.project), \
+                patch.object(checks, "fetch_form_state", return_value=({}, {})), \
+                patch.object(_shell, "run", side_effect=fake):
+            checks.check_sqlmap_injection(
+                self._finding(),
+                {"url": "http://example.test/sqli_1.php", "param": "title",
+                 "confirm": "on"}, self.project)
+        quiet = seen[0]
+        self.assertIn("--smart", quiet)
+        self.assertEqual([q for q in quiet if q.startswith("--level")], ["--level=1"])
+        self.assertEqual([q for q in quiet if q.startswith("--risk")], ["--risk=1"])
+        admitted = quiet + ["--proxy", "http://127.0.0.1:4444"]
+        self.assertTrue(_shell._bounded_profile(admitted, {}),
+                        "quiet argv is not an admitted metered command")
+
+    def test_sqlmap_quiet_negative_does_not_pay_for_the_deep_pass(self):
+        from app import checks
+        from app.collectors import _shell
+        base = {"url": "http://example.test/sqli_1.php", "param": "title",
+                "confirm": "on"}
+        calls = []
+
+        def fake(cmd, **kwargs):
+            calls.append(cmd)
+            return ShellResult(
+                0, "[INFO] GET parameter 'title' does not seem to be injectable\n",
+                "", None)
+
+        with runtime.run_context(self.project), \
+                patch.object(checks, "fetch_form_state", return_value=({}, {})), \
+                patch.object(_shell, "run", side_effect=fake):
+            result = checks.check_sqlmap_injection(
+                self._finding(), base, self.project)
+        self.assertEqual(result.verdict, "not_found")
+        self.assertEqual(len(calls), 1)
+
     def test_sqlmap_beu_miss_retries_full_default_suite(self):
+        """Escalation keeps the old ladder: the deep BEU pass misses, the full
+        default suite confirms. The quiet `--smart` pass is call 0 now."""
         from app import checks
         from app.collectors import _shell
         cmds = []
 
         def fake_run(cmd, timeout=None, **kwargs):
             cmds.append(list(cmd))
+            if "--smart" in cmd:
+                return ShellResult(0, "[INFO] heuristic (basic) test shows that "
+                                      "GET parameter 'id' might be injectable", "", None)
             if "--technique=BEU" in cmd:
                 return ShellResult(0, "all tested parameters do not appear to "
                                       "be injectable", "", None)
@@ -398,20 +493,29 @@ class Test142InpvalChecks(ProjectCase):
                 {"url": "http://example.test/s?id=1", "param": "id", "confirm": "on"},
                 "tester")
         self.assertEqual(result.verdict, "confirmed")
-        self.assertEqual(len(cmds), 2)
-        self.assertIn("--technique=BEU", cmds[0])
-        self.assertNotIn("--technique=BEU", cmds[1])
-        self.assertEqual([c for c in cmds[1] if c.startswith("--level")
+        self.assertEqual(len(cmds), 3)
+        self.assertIn("--smart", cmds[0])
+        self.assertIn("--technique=BEU", cmds[1])
+        self.assertNotIn("--technique=BEU", cmds[2])
+        self.assertEqual([c for c in cmds[2] if c.startswith("--level")
                           or c.startswith("--risk")], ["--level=3", "--risk=2"])
         self.assertIn("BEU-only pass missed", result.summary)
 
     def test_sqlmap_both_passes_negative_stays_not_found(self):
+        """Escalated, then both deep passes are negative — that is a real
+        not_found, not an interrupted run."""
         from app import checks
         from app.collectors import _shell
+
+        def fake(cmd, **kwargs):
+            if "--smart" in cmd:
+                return ShellResult(0, "[INFO] heuristic (basic) test shows that "
+                                      "GET parameter 'id' might be injectable", "", None)
+            return ShellResult(0, "all tested parameters do not appear to be "
+                                  "injectable", "", None)
+
         with runtime.run_context(self.project), \
-                patch.object(_shell, "run",
-                             return_value=ShellResult(0, "all tested parameters do not "
-                                                          "appear to be injectable", "", None)), \
+                patch.object(_shell, "run", side_effect=fake), \
                 patch.object(checks, "fetch_form_state", return_value=({}, {})):
             result = checks.check_sqlmap_injection(
                 self._finding(),
@@ -1743,6 +1847,71 @@ class Test148CsrfJar(ProjectCase):
         self.assertIn("victim", result.summary)
         self.assertNotIn("Password123", result.evidence)
         self.assertNotIn(self.TOKEN, result.evidence)
+
+
+class TestLookAuthenticated(unittest.TestCase):
+    """C-4: login success is decided structurally, not by English words."""
+
+    def test_redirect_away_from_the_login_path_is_granted(self):
+        from app import checks
+        self.assertTrue(checks._looks_authenticated(
+            302, {"location": "/workspace"}, "", login_path="/login"))
+
+    def test_redirect_back_to_the_login_path_is_denied(self):
+        from app import checks
+        self.assertFalse(checks._looks_authenticated(
+            302, {"location": "/login?error=1"}, "", login_path="/login"))
+
+    def test_redirect_to_a_failure_path_is_denied(self):
+        from app import checks
+        self.assertFalse(checks._looks_authenticated(
+            302, {"location": "/failed"}, "", login_path="/anmelden"))
+
+    def test_non_english_page_with_a_new_session_cookie_is_granted(self):
+        from app import checks
+        body = "<html><body>\u0645\u0631\u062d\u0628\u0627 \u0645\u062d\u0645\u062f</body></html>"
+        self.assertTrue(checks._looks_authenticated(
+            200, {"set-cookie": "sid=abc; Path=/"}, body,
+            login_path="/login", prior_cookies={"csrf": "t"}))
+
+    def test_analytics_cookie_alone_is_not_session_evidence(self):
+        from app import checks
+        body = "<html><body>please try again</body></html>"
+        self.assertFalse(checks._looks_authenticated(
+            200, {"set-cookie": "_ga=GA1.2.3; Path=/"}, body,
+            login_path="/login"))
+
+    def test_json_api_token_is_granted(self):
+        from app import checks
+        self.assertTrue(checks._looks_authenticated(
+            200, {}, '{"access_token": "eyJhbGciOiJIUzI1NiJ9.abc"}',
+            login_path="/api/login"))
+
+    def test_json_error_bodies_are_denied(self):
+        from app import checks
+        for body in ('{"error": "invalid"}',
+                     '{"authenticated": false}',
+                     '{"token": ""}',
+                     '{"auth": "invalid credentials"}'):
+            self.assertFalse(checks._looks_authenticated(
+                200, {}, body, login_path="/api/login"), body)
+
+    def test_login_form_still_present_is_denied(self):
+        from app import checks
+        body = ('<form><input type="text" name="u">'
+                '<input type="password" name="p"></form>')
+        self.assertFalse(checks._looks_authenticated(
+            200, {"set-cookie": "sid=abc"}, body, login_path="/login"))
+
+    def test_legacy_english_marker_with_cookie_still_works(self):
+        from app import checks
+        self.assertTrue(checks._looks_authenticated(
+            200, {"set-cookie": "sid=abc"}, "<h1>Welcome back</h1>"))
+
+    def test_plain_body_text_alone_is_never_granted(self):
+        from app import checks
+        self.assertFalse(checks._looks_authenticated(
+            200, {}, "<h1>Welcome to your dashboard</h1>"))
 
 
 class Test149TlsContext(ProjectCase):

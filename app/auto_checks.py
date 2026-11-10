@@ -218,13 +218,16 @@ def inputs_for(playbook_id: str, match: dict, project=None):
 
 
 def run(project, scan_id: int, approved_by: str = DEFAULT_APPROVER,
-        all_matches: bool = False, max_runs: int = MAX_AUTO_RUNS) -> list[dict]:
+        all_matches: bool = False, max_runs: int = MAX_AUTO_RUNS,
+        only_match_id: int | None = None) -> list[dict]:
     """Execute allowlisted suggested matches for one scan; never raises.
 
     Default behaviour remains one best match per playbook.  Passing
     ``all_matches=True`` (or setting project meta ``auto_checks_all=1``)
     runs every matching suggestion, ranked and bounded by ``max_runs``;
-    this is the explicit lab mode requested for bWAPP.
+    this is the explicit lab mode requested for bWAPP. ``only_match_id``
+    narrows the same path to one suggestion (used to verify a single
+    route end to end without spending the whole lab budget).
     """
     ids = configured(project)
     if not ids:
@@ -238,7 +241,15 @@ def run(project, scan_id: int, approved_by: str = DEFAULT_APPROVER,
     eligible = [row for row in rows
                 if str(row.get("playbook_id") or "") in ids
                 and int(row.get("scan_id") or -1) == int(scan_id)]
-    if all_matches or _all_mode(project):
+    if only_match_id is not None:
+        selected = [(_priority(str(row.get("playbook_id") or ""), row), row)
+                    for row in eligible
+                    if int(row.get("match_id") or -1) == int(only_match_id)]
+        if not selected:
+            log.warning("auto_checks: match %s is not a pending suggestion",
+                        only_match_id)
+            return []
+    elif all_matches or _all_mode(project):
         selected = sorted(
             ((_priority(str(row.get("playbook_id") or ""), row), row)
              for row in eligible),

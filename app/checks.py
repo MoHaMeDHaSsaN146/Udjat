@@ -1182,12 +1182,14 @@ def check_password_spray(finding: dict, inputs: dict, project: Project) -> Check
                 return CheckResult("inconclusive",
                                    f"request failed mid-spray: {exc} — rerun",
                                    f"attempts so far={attempts} {csrf_note}", host, _now())
+            prior = dict(jar)
             jar = _merge_set_cookie(jar, hdrs)
             attempts += 1
             if code == 429:
                 lockouts += 1
-            marker = (code, "granted" if _looks_authenticated(code, hdrs, body)
-                      else "denied")
+            marker = (code, "granted" if _looks_authenticated(
+                code, hdrs, body, login_path=parts.path, prior_cookies=prior)
+                else "denied")
             if baseline is None:
                 baseline = marker
             elif marker[1] == "granted" and baseline[1] == "denied":
@@ -1213,17 +1215,92 @@ def check_password_spray(finding: dict, inputs: dict, project: Project) -> Check
                        evidence, host, _now())
 
 
-def _looks_authenticated(code: int, headers: dict, body: str) -> bool:
-    """Heuristic, documented as such: granted looks different from denied."""
-    if code == 302 and "location" in headers:
-        loc = headers["location"].lower()
-        if any(w in loc for w in ("dashboard", "home", "welcome", "app", "account")):
+#: Path/query tokens that mark a redirect as a FAILED login. This is an
+#: exclusion list, so a miss only costs a detection; treating a failure page as
+#: "granted" would confirm a credential that does not work.
+AUTH_FAILURE_TOKENS = ("error", "fail", "denied", "invalid", "incorrect",
+                       "lock", "retry", "banned", "blocked", "expired",
+                       "logout", "signin", "sign-in", "login")
+#: JSON keys whose presence (with a non-empty string value) means a session
+#: token was issued. Protocol vocabulary, not prose — see AUTH_FAILURE_TOKENS.
+AUTH_TOKEN_KEYS = ("token", "session", "jwt", "auth")
+#: Cookies that are never session evidence: frameworks and analytics set these
+#: on any page, including a rejected login.
+AUTH_NON_SESSION_COOKIES = ("csrf", "xsrf", "_ga", "_gid", "_gcl",
+                            "consent", "locale", "lang", "theme")
+
+
+def _has_password_input(body: str) -> bool:
+    """True when the page still serves a password field (login form present)."""
+    for tag in _INPUT_TAG_RE.findall(body or ""):
+        if _tag_attrs(tag).get("type", "").lower() == "password":
             return True
-    if code == 200:
-        low = body[:4000].lower()
-        if "set-cookie" in headers and any(
-                w in low for w in ("welcome", "dashboard", "logout", "sign out")):
+    return False
+
+
+def _looks_authenticated(code: int, headers: dict, body: str, *,
+                         login_path: str = "",
+                         prior_cookies: dict | None = None) -> bool:
+    """Structural, language-neutral: "granted" = a session was established.
+
+    C-4: the previous version required English prose (`dashboard`, `welcome`,
+    `logout`, `sign in`), so a non-English application or a JSON API was read
+    as a rejected login whatever it actually returned — the same class of
+    defect as the login-identity field. Each signal below is a shape, not a
+    word:
+
+    1. a redirect whose target is a different path from the login endpoint and
+       carries no failure token (login and error pages are excluded);
+    2. a 2xx JSON body carrying a non-empty token/session field whose value is
+       not itself a failure sentence;
+    3. a 2xx that issues a NEW session cookie and no longer serves a password
+       field — the form is gone and something was issued;
+    4. the legacy English markers, but only alongside a Set-Cookie.
+
+    No signal is accepted from body text alone: a false "granted" would confirm
+    a credential that does not work, so every rule needs a structural fact.
+    """
+    location = headers.get("location", "") or ""
+    prior = prior_cookies or {}
+    set_cookie = _parse_cookies(headers.get("set-cookie", ""))
+    new_cookies = {name for name in set_cookie
+                   if name not in prior
+                   and not any(tok in name.lower()
+                               for tok in AUTH_NON_SESSION_COOKIES)}
+    login = (login_path or "").rstrip("/")
+    loc_low = location.lower()
+    loc_path = urllib.parse.urlsplit(location).path.rstrip("/") if location else ""
+
+    if 300 <= code < 400 and location:
+        target = loc_path or "/"
+        # With no known login path a redirect alone proves nothing: require a
+        # new session cookie as well.
+        away = (target != login) if login else bool(new_cookies)
+        if away and not any(tok in loc_low for tok in AUTH_FAILURE_TOKENS):
             return True
+
+    if 200 <= code < 300 and body:
+        try:
+            doc = json.loads(body[:20000])
+        except ValueError:
+            doc = None
+        if isinstance(doc, dict):
+            for key, value in doc.items():
+                if not isinstance(value, str) or not value.strip():
+                    continue
+                key_low = str(key).lower()
+                if (any(tok in key_low for tok in AUTH_TOKEN_KEYS)
+                        and not any(tok in value.lower()
+                                    for tok in AUTH_FAILURE_TOKENS)):
+                    return True
+
+    if 200 <= code < 300 and new_cookies and not _has_password_input(body):
+        return True
+
+    low = (body or "")[:4000].lower()
+    if 200 <= code < 300 and set_cookie and any(
+            w in low for w in ("welcome", "dashboard", "logout", "sign out")):
+        return True
     return False
 
 
@@ -1237,6 +1314,13 @@ def _looks_authenticated(code: int, headers: dict, body: str) -> bool:
 # an install/verify hint — never a crash, never a silent downgrade.
 
 SQLMAP_TIMEOUT = 300
+#: Two-phase sqlmap: a quiet `--smart` pass at the default level/risk is the
+#: first thing every suggested parameter sees. Without it, each parameter that
+#: is simply not injectable burned the full deep cap (measured 2026-11-10: 138
+#: pending suggestions x 300s = ~11.5h of nothing). The deep flags are paid for
+#: only when the quiet pass says the parameter `might be injectable` (sqlmap's
+#: own early signal) or hit its cap, where absence was never proven.
+SQLMAP_SMART_TIMEOUT = 75
 DALFOX_TIMEOUT = 180
 # Per-parameter payload cap for dalfox. `--deep-scan` tests every payload even
 # after a finding, and the built-in default cap is 3000 per set — measured
@@ -1315,6 +1399,15 @@ def _run_detection_tool(finding: dict, project: Project, url: str, cmd: list[str
     out = (res.stdout or "") + (res.stderr or "")
     artifact = _persist_tool_artifact(project, tool_name, out, secrets)
     if res.timed_out:
+        # A cap is not a verdict — but a verdict the tool already printed is
+        # evidence, and the loud tools keep working after they have proven one.
+        # Only a POSITIVE verdict is accepted from a truncated run: an
+        # interrupted run can never prove absence, so that stays inconclusive.
+        capped = decide(out, target_host, timeout)
+        if capped.verdict == "confirmed":
+            return stamp(replace(capped, evidence=(
+                f"{capped.evidence} [verdict printed before the {timeout}s cap; "
+                "the run was stopped, nothing further was sent]")), artifact)
         return stamp(CheckResult("inconclusive",
                                  f"{tool_name} hit the {timeout}s cap — rerun on Kali "
                                  "against this same URL", f"capped at {timeout}s",
@@ -1333,6 +1426,11 @@ def _run_detection_tool(finding: dict, project: Project, url: str, cmd: list[str
             out2 = (res2.stdout or "") + (res2.stderr or "")
             artifact2 = _persist_tool_artifact(project, tool_name, out2, secrets)
             if res2.timed_out:
+                capped2 = decide(out2, target_host, timeout)
+                if capped2.verdict == "confirmed":
+                    return stamp(replace(capped2, evidence=(
+                        f"{capped2.evidence} [verdict printed before the {timeout}s "
+                        "cap; the run was stopped, nothing further was sent]")), artifact2)
                 return stamp(CheckResult("inconclusive",
                                          f"{tool_name} hit the {timeout}s cap — rerun on Kali "
                                          "against this same URL", f"capped at {timeout}s",
@@ -1582,9 +1680,13 @@ def _sqli_in_house_probe(finding: dict, project: Project, url: str, param: str,
     original = spec.value
     if not original:
         where = "request body" if spec.param_in == "body" else "query string"
+        # The tool's own refusal stays in the sentence: dropping it made a
+        # gateway block look like "the suggestion had no benign value", and the
+        # operator had no way to tell a transport problem from an input one
+        # (measured 2026-11-10 on the sqli_1.php?title= suggestion).
         return CheckResult(
             "inconclusive",
-            f"SQLi fallback needs an existing benign parameter value in the "
+            f"{prefix}: needs an existing benign parameter value in the "
             f"{where}; no requests sent", "", finding["hostname"], _now())
     from app.detection_probes import unavailable
 
@@ -1970,8 +2072,14 @@ def check_sqlmap_injection(finding: dict, inputs: dict, project: Project) -> Che
                                               project.db_path, finding, url)
         cmd += family["args"]
 
-        def _decide(technique_note: str):
+        seen: dict = {}
+
+        def _decide(technique_note: str, lvl: int, risk_: int):
             def decide(out: str, host: str, timeout: int) -> CheckResult:
+                # The quiet pass and the deep pass must not borrow each other's
+                # level/risk in the evidence line: a "L3/R2" claim next to a
+                # `--smart` run would misreport what was actually sent.
+                seen["out"] = out
                 # A positive needs sqlmap's INJECTION POINT block, not the mere
                 # words "parameter" and "injectable". Its own progress warning
                 # ("heuristic (basic) test shows that POST parameter 'login'
@@ -1979,7 +2087,7 @@ def check_sqlmap_injection(finding: dict, inputs: dict, project: Project) -> Che
                 # the run right after it — reading that as a finding confirmed a
                 # login form that sqlmap never proved (measured 2026-11-10).
                 low = out.lower()
-                evidence = (f"sqlmap {technique_note} L{level}/R{risk} on {param} "
+                evidence = (f"sqlmap {technique_note} L{lvl}/R{risk_} on {param} "
                             f"({timeout}s cap); {cookie_note}; {family['note']}")
                 # Positive wording in the wild:
                 #   Parameter 'id' is 'Generic UNION query' injectable
@@ -2025,17 +2133,49 @@ def check_sqlmap_injection(finding: dict, inputs: dict, project: Project) -> Che
         hint = (f"apt install sqlmap (detection flags: --batch --level={level} "
                 f"--risk={risk} --technique=BEU)")
         secrets = _input_secrets(inputs)
-        first = _run_detection_tool(finding, project, url, cmd, SQLMAP_TIMEOUT,
-                                    "sqlmap", hint, _decide("BEU"),
+        # Phase 1 — quiet: default level/risk, `--smart`, short cap. This is
+        # what every suggested parameter pays for.
+        # The metered-gateway profile pins depth as a RANGE and requires
+        # exactly one --level/--risk value; a quiet pass without them is not
+        # admitted at all (`BUDGET BLOCKED: adapter has no enforceable shared
+        # per-request transport`) and silently degraded to the in-house probe
+        # — measured 2026-11-10 on the sqli_1.php?title= suggestion. Level 1 /
+        # risk 1 IS the default depth this phase is meant to use.
+        cmd_smart = ["sqlmap", "-r", request_file, "-p", param, "--batch",
+                     "--level=1", "--risk=1", "--smart", "--threads=1",
+                     "--flush-session"]
+        if url.lower().startswith("https://"):
+            cmd_smart.append("--force-ssl")
+        if sq_prefix or sq_suffix:
+            cmd_smart += ["--prefix", sq_prefix, "--suffix", sq_suffix]
+        cmd_smart += family["args"]
+        quiet = _run_detection_tool(finding, project, url, cmd_smart,
+                                    SQLMAP_SMART_TIMEOUT, "sqlmap", hint,
+                                    _decide("smart quiet pass", 1, 1),
                                     secrets=secrets, tty=True)
-        if _external_tool_unavailable(first):
+        if _external_tool_unavailable(quiet):
             # A-19: sqlmap missing/budget-blocked — the bounded in-house probe
             # (4 requests, boolean/error only) is the working detection path.
             return _sqli_in_house_probe(
                 finding, project, url, param,
                 _in_house_cookie_header(inputs, cookie_args, jar),
-                cookie_note or "cookies=none", first.summary, data=data,
+                cookie_note or "cookies=none", quiet.summary, data=data,
                 content_type=content_type, headers=headers)
+        if quiet.verdict == "confirmed":
+            return quiet
+        quiet_low = str(seen.get("out", "")).lower()
+        # Escalate only on sqlmap's own positive early signal, or when the cap
+        # stopped the quiet pass (a cap never proves absence). A clean negative
+        # and the "might NOT be injectable" warning both end here.
+        escalate = ("might be injectable" in quiet_low
+                    or "cap" in (quiet.summary or "").lower())
+        if not escalate:
+            return quiet
+        # Phase 2 — deep: the operator's approved level/risk and BEU only, with
+        # the full cap.
+        first = _run_detection_tool(finding, project, url, cmd, SQLMAP_TIMEOUT,
+                                    "sqlmap", hint, _decide("BEU deep pass", level, risk),
+                                    secrets=secrets, tty=True)
         if first.verdict != "not_found":
             return first
         # Retry ladder (14.2, mirrors the ffuf flag-drift ladder): a BEU-only
@@ -2043,7 +2183,7 @@ def check_sqlmap_injection(finding: dict, inputs: dict, project: Project) -> Che
         # changes — caps and cookie carriage stay identical.
         cmd_full = [c for c in cmd if c != "--technique=BEU"]
         second = _run_detection_tool(finding, project, url, cmd_full, SQLMAP_TIMEOUT,
-                                     "sqlmap", hint, _decide("full default suite"),
+                                     "sqlmap", hint, _decide("full default suite", level, risk),
                                      secrets=secrets, tty=True)
         if second.verdict == "confirmed":
             first_pass = f"first pass: {first.summary}"
