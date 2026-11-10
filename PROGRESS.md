@@ -4130,11 +4130,15 @@ never "frameable". `frame-ancestors *` confirms; a named ancestor, `'none'`,
 `'self'`, `DENY`, `SAMEORIGIN` or `ALLOW-FROM` is `not_found`; CSP without
 `frame-ancestors` confirms (directive-level, better than the draft's conservative
 miss). `tests/test_frame_protection_check.py`: 18 tests, no network. The 9
-inconclusive are honest, not silent: `/crossdomain.xml`, `/ClientAccessPolicy.xml`
-and `/666` are not HTML pages, and six pages answered as a login/redirect gate
-(`/`, `/bWAPP/portal.php`, `/ba_insecure_login.php`, `/ba_logout_1.php`,
-`/ba_pwd_attacks.php`, `/cgi-bin/shellshock.sh`) — whether the stored session was
-rejected or the page merely says "login" is unproven and recorded as such.
+inconclusive are honest, not silent, and the reason was measured rather than
+assumed: the stored session IS attached (`/ba_pwd_attacks.php` answers 302 to
+`/ba_pwd_attacks_1.php` with the cookie and 302 to `/login.php` without it), and
+the six route-shaped negatives are 302 stubs — `/` and `/bWAPP/portal.php` to
+`portal.php`, `/ba_insecure_login.php`, `/ba_logout_1.php`, `/ba_pwd_attacks.php`
+and `/cgi-bin/shellshock.sh` to their own `_1` twin, which the same run judged
+`confirmed`. A stub carries no page headers, so `inconclusive` is the only honest
+verdict at the *requested* path; the `_1` twins are where the verdict belongs.
+`/crossdomain.xml`, `/ClientAccessPolicy.xml` and `/666` are not HTML pages at all.
 Regenerated table: **finding 17**, probe_negative 28, probe_inconclusive 21,
 suggestion 3, route_only 63, not_reached 1 (133 rows).
 
