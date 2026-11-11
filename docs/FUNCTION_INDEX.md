@@ -651,15 +651,20 @@
 | `_bound_session_cookie(project: Project, url: str)` | 4293 | The bound session's Cookie header for this URL's host, or "". |
 | `check_second_order_sink(finding: dict, inputs: dict, project: Project)` | 4320 | Did an ALREADY-STORED value reappear unescaped in a different sink? |
 | `check_second_order_sink._answer(verdict: str, summary: str)` | 4387 | راجع التنفيذ والـcallers في الملف. |
-| `needs_input(playbook_id: str)` | 4814 | راجع التنفيذ والـcallers في الملف. |
-| `is_automated(playbook_id: str)` | 4818 | راجع التنفيذ والـcallers في الملف. |
-| `prefill_fields(finding: dict, fields: list[InputField])` | 4822 | A-26: derive approve-form defaults from the finding's own raw_json. |
-| `_validate_inputs(playbook_id: str, inputs: dict)` | 4920 | Returns an error string, or None when inputs are acceptable. |
-| `_playbook_labels(playbook_id: str)` | 4964 | (WSTG category, severity) for a playbook id; ("INFO", None) if unknown. |
-| `promote_confirmed(project: Project, match_id: int, playbook_id: str, finding_id, result: CheckResult, approved_by: str, secrets: Optional[list[str]]=None)` | 4978 | Record a `confirmed` check result as a finding (never raises upward). |
-| `run_check(project: Project, match_id: int, playbook_id: str, finding: dict, inputs: dict, approved_by: str)` | 5024 | Central runner: scope first, approve, execute, audit. Never raises. |
-| `_audit(project: Project, match_id: int, playbook_id: str, approved_by: str, result: CheckResult, secrets: list[str], executed: bool=True)` | 5132 | Write the audit trail. executed=False = blocked BEFORE anything ran |
-| `record_manual_verdict(project: Project, match_id: int, playbook_id: str, verdict: Verdict, note: str, approved_by: str)` | 5154 | For checks with no automation (or assisted ones the operator ran by |
+| `check_host_header_injection(finding: dict, inputs: dict, project: Project)` | 4430 | Does the app build absolute URLs from the client's Host header? |
+| `check_host_header_injection._answer(verdict: str, summary: str, evidence: str)` | 4455 | راجع التنفيذ والـcallers في الملف. |
+| `check_traversal_file_read(finding: dict, inputs: dict, project: Project)` | 4512 | Proof-by-read for directory traversal / LFI. |
+| `check_traversal_file_read._with(value: str)` | 4536 | راجع التنفيذ والـcallers في الملف. |
+| `check_disclosure_endpoint(finding: dict, inputs: dict, project: Project)` | 4600 | Read-only disclosure probe: robots.txt, crossdomain.xml, or version headers. |
+| `needs_input(playbook_id: str)` | 5081 | راجع التنفيذ والـcallers في الملف. |
+| `is_automated(playbook_id: str)` | 5085 | راجع التنفيذ والـcallers في الملف. |
+| `prefill_fields(finding: dict, fields: list[InputField])` | 5089 | A-26: derive approve-form defaults from the finding's own raw_json. |
+| `_validate_inputs(playbook_id: str, inputs: dict)` | 5187 | Returns an error string, or None when inputs are acceptable. |
+| `_playbook_labels(playbook_id: str)` | 5231 | (WSTG category, severity) for a playbook id; ("INFO", None) if unknown. |
+| `promote_confirmed(project: Project, match_id: int, playbook_id: str, finding_id, result: CheckResult, approved_by: str, secrets: Optional[list[str]]=None)` | 5245 | Record a `confirmed` check result as a finding (never raises upward). |
+| `run_check(project: Project, match_id: int, playbook_id: str, finding: dict, inputs: dict, approved_by: str)` | 5291 | Central runner: scope first, approve, execute, audit. Never raises. |
+| `_audit(project: Project, match_id: int, playbook_id: str, approved_by: str, result: CheckResult, secrets: list[str], executed: bool=True)` | 5399 | Write the audit trail. executed=False = blocked BEFORE anything ran |
+| `record_manual_verdict(project: Project, match_id: int, playbook_id: str, verdict: Verdict, note: str, approved_by: str)` | 5421 | For checks with no automation (or assisted ones the operator ran by |
 
 ## app/checks_pilot/Buffy_apache_traversal.py
 
@@ -5638,6 +5643,38 @@
 | `StructuredCheckWiringTests.test_shellshock_carries_the_probe_exchange(self)` | 185 | راجع التنفيذ والـcallers في الملف. |
 | `StructuredCheckWiringTests.test_shellshock_carries_the_probe_exchange.fake_http(method, url, **kwargs)` | 186 | راجع التنفيذ والـcallers في الملف. |
 
+## tests/test_class_detectors_2026_11_11.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_Stub.__init__(self, responder, host='example.test')` | 21 | راجع التنفيذ والـcallers في الملف. |
+| `_Stub.__enter__(self)` | 26 | راجع التنفيذ والـcallers في الملف. |
+| `_Stub.__enter__.fake_http(method, url, **kw)` | 27 | راجع التنفيذ والـcallers في الملف. |
+| `_Stub.__exit__(self, *exc)` | 41 | راجع التنفيذ والـcallers في الملف. |
+| `HostHeaderInjectionTest._run(self, responder)` | 50 | راجع التنفيذ والـcallers في الملف. |
+| `HostHeaderInjectionTest.test_host_in_a_reset_link_confirms(self)` | 55 | راجع التنفيذ والـcallers في الملف. |
+| `HostHeaderInjectionTest.test_host_in_a_reset_link_confirms.responder(method, url, kw)` | 56 | راجع التنفيذ والـcallers في الملف. |
+| `HostHeaderInjectionTest.test_a_refused_host_is_not_a_finding(self)` | 67 | راجع التنفيذ والـcallers في الملف. |
+| `HostHeaderInjectionTest.test_prose_reflection_is_inconclusive(self)` | 72 | راجع التنفيذ والـcallers في الملف. |
+| `HostHeaderInjectionTest.test_prose_reflection_is_inconclusive.responder(method, url, kw)` | 73 | راجع التنفيذ والـcallers في الملف. |
+| `HostHeaderInjectionTest.test_transport_failure_never_confirms(self)` | 81 | راجع التنفيذ والـcallers في الملف. |
+| `TraversalFileReadTest._run(self, responder)` | 91 | راجع التنفيذ والـcallers في الملف. |
+| `TraversalFileReadTest.test_a_real_read_confirms_and_the_control_stays_clean(self)` | 97 | راجع التنفيذ والـcallers في الملف. |
+| `TraversalFileReadTest.test_a_real_read_confirms_and_the_control_stays_clean.responder(method, url, kw)` | 98 | راجع التنفيذ والـcallers في الملف. |
+| `TraversalFileReadTest.test_a_dirty_control_invalidates_the_run(self)` | 108 | راجع التنفيذ والـcallers في الملف. |
+| `TraversalFileReadTest.test_no_marker_is_not_found(self)` | 113 | راجع التنفيذ والـcallers في الملف. |
+| `TraversalFileReadTest.test_a_login_gate_is_inconclusive(self)` | 117 | راجع التنفيذ والـcallers في الملف. |
+| `TraversalFileReadTest.test_a_login_gate_is_inconclusive.responder(method, url, kw)` | 118 | راجع التنفيذ والـcallers في الملف. |
+| `TraversalFileReadTest.test_missing_inputs_are_an_error(self)` | 125 | راجع التنفيذ والـcallers في الملف. |
+| `DisclosureEndpointTest._run(self, kind, responder)` | 134 | راجع التنفيذ والـcallers في الملف. |
+| `DisclosureEndpointTest.test_robots_with_rules_confirms(self)` | 139 | راجع التنفيذ والـcallers في الملف. |
+| `DisclosureEndpointTest.test_robots_empty_is_not_found(self)` | 145 | راجع التنفيذ والـcallers في الملف. |
+| `DisclosureEndpointTest.test_crossdomain_wildcard_confirms(self)` | 149 | راجع التنفيذ والـcallers في الملف. |
+| `DisclosureEndpointTest.test_version_header_needs_a_number(self)` | 154 | راجع التنفيذ والـcallers في الملف. |
+| `DisclosureEndpointTest.test_version_header_with_a_number_confirms(self)` | 159 | راجع التنفيذ والـcallers في الملف. |
+| `DisclosureEndpointTest.test_unknown_kind_is_an_error(self)` | 165 | راجع التنفيذ والـcallers في الملف. |
+| `RegistrationTest.test_the_three_detectors_are_registered(self)` | 171 | راجع التنفيذ والـcallers في الملف. |
+
 ## tests/test_collector_preflight.py
 
 | الدالة / method | السطر | الوصف |
@@ -10395,15 +10432,15 @@
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `_csrf_finding()` | 86 | A state-changing page with a session cookie that has no SameSite. |
-| `_phpinfo_finding()` | 107 | A route that served the saved phpinfo sample, as the capture stores it. |
-| `_fixtures()` | 132 | راجع التنفيذ والـcallers في الملف. |
-| `_playbooks()` | 136 | راجع التنفيذ والـcallers في الملف. |
-| `PromotionFixtureGuardTest.test_promoted_csrf_playbook_scores_on_its_finding(self)` | 141 | The exact regression: 0.7975 in the draft, 0.0 after promotion. |
-| `PromotionFixtureGuardTest.test_promoted_phpinfo_playbook_scores_on_the_saved_sample(self)` | 150 | The phpinfo verdict is body-shaped; the saved sample must carry it. |
-| `PromotionFixtureGuardTest.test_new_automated_check_declares_a_fixture(self)` | 160 | راجع التنفيذ والـcallers في الملف. |
-| `PromotionFixtureGuardTest.test_exemptions_carry_a_real_reason(self)` | 167 | راجع التنفيذ والـcallers في الملف. |
-| `PromotionFixtureGuardTest.test_suggesting_promoted_checks_keep_a_tier_b_token(self)` | 172 | `notes` is not matcher input; the Tier B observation must stay in the file. |
+| `_csrf_finding()` | 98 | A state-changing page with a session cookie that has no SameSite. |
+| `_phpinfo_finding()` | 119 | A route that served the saved phpinfo sample, as the capture stores it. |
+| `_fixtures()` | 144 | راجع التنفيذ والـcallers في الملف. |
+| `_playbooks()` | 148 | راجع التنفيذ والـcallers في الملف. |
+| `PromotionFixtureGuardTest.test_promoted_csrf_playbook_scores_on_its_finding(self)` | 153 | The exact regression: 0.7975 in the draft, 0.0 after promotion. |
+| `PromotionFixtureGuardTest.test_promoted_phpinfo_playbook_scores_on_the_saved_sample(self)` | 162 | The phpinfo verdict is body-shaped; the saved sample must carry it. |
+| `PromotionFixtureGuardTest.test_new_automated_check_declares_a_fixture(self)` | 172 | راجع التنفيذ والـcallers في الملف. |
+| `PromotionFixtureGuardTest.test_exemptions_carry_a_real_reason(self)` | 179 | راجع التنفيذ والـcallers في الملف. |
+| `PromotionFixtureGuardTest.test_suggesting_promoted_checks_keep_a_tier_b_token(self)` | 184 | `notes` is not matcher input; the Tier B observation must stay in the file. |
 
 ## tests/test_policy_suite.py
 

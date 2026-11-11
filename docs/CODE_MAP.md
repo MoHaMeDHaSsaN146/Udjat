@@ -493,6 +493,7 @@
 - `tests/test_chains.py` — Unit tests for app/chains.py — the dependency contract, not the YAML.
 - `tests/test_chains_no_double_use.py` — D-C: one finding must not satisfy two steps of the same chain.
 - `tests/test_checks_evidence.py` — A-7/A-8 honest-evidence tests: full tool-log artifacts + structured fields.
+- `tests/test_class_detectors_2026_11_11.py` — Fixtures for the three class detectors added on 2026-11-11.
 - `tests/test_collector_preflight.py` — Collector preflight: the tool's own help flag, and what a probe failure means.
 - `tests/test_config_surface.py` — config_surface: method/WebDAV/framing/policy evidence per route.
 - `tests/test_confirmed_promotion.py` — A confirmed check must survive as a security finding, not just a log line.
@@ -1311,12 +1312,14 @@ CREATE TABLE IF NOT EXISTS playbook_experience (
 - `playbooks/cors-live-probe.yaml`
 - `playbooks/csrf-detection-methodology-state-changing-endpoint-with-no-a.yaml`
 - `playbooks/dalfox-xss-probe.yaml`
+- `playbooks/disclosure-endpoint.yaml`
 - `playbooks/encoding-oracle-probe.yaml`
 - `playbooks/file-upload-probe.yaml`
 - `playbooks/forged-feedback.yaml`
 - `playbooks/graphql-introspection-exposure.yaml`
 - `playbooks/header-route-override.yaml`
 - `playbooks/heartbleed-weak-ssl.yaml`
+- `playbooks/host-header-injection.yaml`
 - `playbooks/http-methods-xst.yaml`
 - `playbooks/http-smuggling-probe.yaml`
 - `playbooks/iis-shortname-enum.yaml`
@@ -1343,6 +1346,7 @@ CREATE TABLE IF NOT EXISTS playbook_experience (
 - `playbooks/stored-markup-probe.yaml`
 - `playbooks/timing-attack-user-enum.yaml`
 - `playbooks/transport-hygiene-check.yaml`
+- `playbooks/traversal-file-read.yaml`
 - `playbooks/weak-session-id-probe.yaml`
 - `playbooks/xxe-oob-probe.yaml`
 
