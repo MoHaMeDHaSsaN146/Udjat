@@ -19,6 +19,7 @@ These tests make that shape impossible to repeat without a red run:
 
 import json
 import unittest
+from pathlib import Path
 
 from app import playbook_engine as pe
 from app.checks import CHECK_FUNCS
@@ -68,15 +69,14 @@ LEGACY = frozenset({
 })
 
 # Playbooks whose matcher fixture is a real finding shape (see `_fixtures`).
-FIXTURES = (CSRF,)
+FIXTURES = (CSRF, PHPINFO)
+
+FIXTURES_DIR = Path(__file__).resolve().parents[1] / "labs" / "bwapp" / "fixtures"
 
 # Playbooks that cannot have a deterministic fixture, each with the reason. The reason
 # is asserted to be a sentence, not a placeholder: an exemption is a decision, and the
 # next author has to read it before adding another one.
 EXEMPT = {
-    PHPINFO: ("its observation is the served phpinfo body, so a fixture needs a "
-              "captured body sample; the live confirmation is match 640 in "
-              "labs/bwapp/LIVE_CHECKS_2026-11-11.md"),
     SECOND_ORDER: ("semi-manual by design: it needs an operator write before a sink "
                    "can be judged, and auto_checks.inputs_for refuses it, so it is "
                    "never suggested from a finding alone"),
@@ -104,8 +104,33 @@ def _csrf_finding() -> dict:
     }
 
 
+def _phpinfo_finding() -> dict:
+    """A route that served the saved phpinfo sample, as the capture stores it.
+
+    The sample is a synthetic, value-free body (labs/bwapp/fixtures/); the test
+    runs the real `detect_body_formats` over it so the fixture cannot drift from
+    the detector it is supposed to feed.
+    """
+    sample = (FIXTURES_DIR / "phpinfo_body.html").read_text(encoding="utf-8")
+    entry = {
+        "status": 200,
+        "final_url": "https://target.test/admin/phpinfo.php",
+        "headers": {"content-type": "text/html"},
+        "cookies": [],
+        "forms": [],
+        "formats": pe.detect_body_formats(sample),
+    }
+    return {
+        "id": 2,
+        "kind": "endpoint",
+        "value": "target.test/admin/phpinfo.php",
+        "endpoint_path": "/admin/phpinfo.php",
+        "raw_json": json.dumps({"response": {"anon": entry}}),
+    }
+
+
 def _fixtures() -> dict:
-    return {CSRF: _csrf_finding}
+    return {CSRF: _csrf_finding, PHPINFO: _phpinfo_finding}
 
 
 def _playbooks() -> dict:
@@ -121,6 +146,16 @@ class PromotionFixtureGuardTest(unittest.TestCase):
                                 f"score={score} matched={matched}")
         self.assertTrue(any("[Tier B]" in m for m in matched),
                         f"no Tier B hit, the suggestion gate would zero it: {matched}")
+
+    def test_promoted_phpinfo_playbook_scores_on_the_saved_sample(self):
+        """The phpinfo verdict is body-shaped; the saved sample must carry it."""
+        sample = (FIXTURES_DIR / "phpinfo_body.html").read_text(encoding="utf-8")
+        self.assertIn("phpinfo", pe.detect_body_formats(sample),
+                      "the fixture no longer matches BODY_FORMATS['phpinfo']")
+        pb = _playbooks()[PHPINFO]
+        score, matched = pe.match_score(pb, _phpinfo_finding())
+        self.assertGreaterEqual(score, pe.SUGGEST_THRESHOLD,
+                                f"score={score} matched={matched}")
 
     def test_new_automated_check_declares_a_fixture(self):
         known = LEGACY | set(FIXTURES) | set(EXEMPT)

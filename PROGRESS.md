@@ -4205,6 +4205,23 @@ Closed (2026-11-10, see "Ground-truth counting" below): `coverage.json` now deri
   `false` on the two read-only checks.
 
 ### bWAPP numbers, named (2026-11-11, second pass)
+- Official ratio, for any final report: **21 unique pages of 133** carry a confirmed verdict
+  (15.8%) — this is the number to quote; **20 of 133** are confirmed *as their own bugs.txt
+  row* (15.0%), and 22 inside + 10 outside = **32 verdict pairs** that are neither rows nor
+  pages. `labs/bwapp/bug-status.md` states all three so no report has to guess.
+- phpinfo now has a deterministic fixture instead of an exemption:
+  `labs/bwapp/fixtures/phpinfo_body.html` is a synthetic, value-free body (every value is a
+  placeholder) and the guard runs the real `detect_body_formats` over it. Measured score
+  `0.760375` with `phpinfo.php [Tier B]` + `phpinfo (body format) [Tier B]`; PHPINFO moved out
+  of EXEMPT, so only second order remains exempt (and for a stated reason).
+- Second order is blocked, not unfinished: matches 791-801 (scan 9) are 11 `suggested`
+  storage fields — `ba_pwd_attacks_1.php ?password`, `bof_1.php ?title`,
+  `clickjacking.php ?ticket_quantity`, `commandi.php ?target`, `commandi_blind.php ?target`,
+  `csrf_3.php ?secret`, `htmli_stored.php ?entry`, `insecure_direct_object_ref_1.php ?secret`,
+  `insecure_direct_object_ref_2.php ?ticket_quantity`, `ldap_connect.php ?server`,
+  `ldap_connect.php ?dn`. No read-only check can confirm any of them: the canary has to be
+  written by the operator first, which is the documented semi-manual step.
+
 - Full suite after the guard landed: `Ran 3067 tests in 1524.155s` — **OK (skipped=1)**.
 
 
