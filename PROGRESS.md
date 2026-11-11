@@ -4190,3 +4190,16 @@ probe_inconclusive 24, route_only 63, not_reached 1, plus 3 confirmed routes out
 Closed (2026-11-10, see "Ground-truth counting" below): `coverage.json` now derives
 `ground_truth_total` (133 rows) and `ground_truth_routes` (127 distinct pages) from
 `bugs.txt`; the hand-typed 127 is gone.
+
+## Verification — 2026-11-11 (bWAPP promotion)
+
+- Full suite on Kali (`python3 -m unittest discover -s . -p 'test_*.py'` from `tests/`):
+  `Ran 3063 tests in 1057.698s` — **OK (skipped=1)**.
+- `scripts/build_curriculum_index.py`, `scripts/update_docs.py`,
+  `scripts/update_docs.py --check` → `Documentation is current.`
+- The two playbooks promoted this round were re-scored before the suite: CSRF `0.7975`
+  (`csrf [Tier A]`, `no-samesite (cookie) [Tier B]`), second order carries no Tier B token of
+  its own. The CSRF score was `0.0` until its `steps`/`verification` block was restored —
+  `notes` is not matcher input; the rule is written into `docs/PLAYBOOK_AUTHORING.md`.
+- `requires_second_confirmation` stays `true` on second order (the write is the operator's),
+  `false` on the two read-only checks.
