@@ -55,6 +55,32 @@ lab's MySQL, which is outside this project's data, so nothing was deleted.
 that the page never prints back. There is no baseline to restore, so overwriting them
 is not reversible: they were skipped **before** any request, not after a failed attempt.
 
+## Recheck after the cookie fix (same day, later)
+
+`check_second_order_sink` used to send no `Cookie` header unless the `cookie` input was
+filled, so a page the bound session could read answered as a login gate and the verdict
+was a false `inconclusive`. The check now falls back to the bound run session
+(`sessions.jar_for`, host-and-port keyed); a pasted cookie still wins, and with neither
+the summary says "bind a session for this host or supply the cookie field".
+
+Every field was re-run with **no `cookie` input** and `session="login"` bound, using the
+markers already in this file. No new request wrote anything:
+
+| Route | Field | Before the fix | After the fix |
+|---|---|---|---|
+| `/htmli_stored.php` | `entry` | confirmed (cookie pasted) | **confirmed**, `cookie=session` |
+| `/bof_1.php` | `title` | inconclusive — login gate | inconclusive — **marker absent** |
+| `/clickjacking.php` | `ticket_quantity` | inconclusive — login gate | inconclusive — marker absent |
+| `/commandi.php` | `target` | inconclusive — login gate | inconclusive — marker absent |
+| `/commandi_blind.php` | `target` | inconclusive — login gate | inconclusive — marker absent |
+| `/insecure_direct_object_ref_2.php` | `ticket_quantity` | inconclusive — login gate | inconclusive — marker absent |
+| `/ldap_connect.php` | `server` | inconclusive — login gate | inconclusive — marker absent |
+| `/ldap_connect.php` | `dn` | inconclusive — login gate | inconclusive — marker absent |
+
+The fix removed the false *reason*: the page is now read, and the verdict still says
+`inconclusive` because the value genuinely is not served back. None of the seven was
+blocked by the cookie alone, so the earlier "gate" wording was hiding the real answer.
+
 ## Honest limits
 
 - One route confirmed, not eleven: eight of the eleven write a value the page never

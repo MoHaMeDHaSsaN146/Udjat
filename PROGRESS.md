@@ -4262,3 +4262,47 @@ Closed (2026-11-10, see "Ground-truth counting" below): `coverage.json` now deri
   playbook without a fixture or a written exemption fails the ratchet.
 
 - Correction (2026-11-11): the bWAPP pack listed 29 automated findings; the live DB carries 30 `verdict=confirmed` pairs on 30 distinct routes, because `/hpp-1.php` has a confirmed dalfox XSS that the pack omitted (the HPP row itself stays inconclusive). `coverage.json` now says `automated_finding: 30`, `bounded_probe: 58`.
+
+## bWAPP round: cookie inference, honest recheck, final numbers (2026-11-11, seventh pass)
+
+- **Second-order cookie fix** (`4988b9a`). `check_second_order_sink` sent no `Cookie`
+  header unless `cookie` was in the inputs, so a page the bound session could read
+  answered as a login gate and the verdict was a false `inconclusive`. It now falls
+  back to the bound run session (`runtime.current()["session"]` then
+  `sessions.jar_for(project, name, netloc)`); a pasted cookie still wins, `project is
+  None` or no session stays anonymous, and the gate summary now names the fix
+  ("bind a session for this host or supply the cookie field"). Evidence carries
+  `cookie=input|session|none`. Four regression tests in
+  `tests/test_csrf_phpinfo_second_order.py` (`SecondOrderSessionCookieTest`).
+- **Recheck of the seven gateway-inconclusive fields** (no `cookie` input,
+  `session="login"`): none became confirmed. `/htmli_stored.php ?entry` stays
+  **confirmed** with `cookie=session`; the other seven now answer "the marker is
+  absent from this page" instead of "login/access gate". They were never
+  cookie-blocked — the old message was hiding the real answer. Table in
+  `labs/bwapp/SECOND_ORDER_2026-11-11.md`.
+- **The three secret fields** (`ba_pwd_attacks_1.php ?password`, `csrf_3.php ?secret`,
+  `insecure_direct_object_ref_1.php ?secret`) remain `skipped_not_reversible`; no
+  request was sent to them in this round either.
+- **Accepted permanent side effect (operator decision).** The bWAPP blog is
+  append-only, so the three blog rows — the stored HTML-injection canary, the plain
+  text canary and the empty entry the restore POST added — stay in the lab's own
+  database. Nothing was deleted on purpose; this is documented, not a leftover.
+- **Full suite on Kali**: `Ran 3072 tests in 1227.212s` — **OK (skipped=1)**
+  (`/tmp/suite11.log`, `FULLSUITE_EXIT=0`).
+- **Final scan**: `run_scan(project, collector_names=["config_surface"],
+  session="login")`, scan 13, exit 0, 74 min, status `partial` (the plan is long; two
+  earlier attempts were interrupted — one waited on the interactive mutation prompt,
+  one was killed by a 240 s guard). Unattended runs need
+  `UDJAT_MUTATION_POLICY=allow` + `UDJAT_MUTATION_SCOPE=127.0.0.1`, because `ask`
+  overrides the loopback exemption and a refused POST leaves the scan waiting.
+- **Final official numbers** (scan 13, second-order evidence included): **33 verdict
+  pairs on 31 distinct routes** — **21 of 133 rows (15.8%)**, **22 of 133 pages
+  (16.5%)**, 23 inside + 10 outside = 33 pairs. `labs/bwapp/coverage.json`:
+  `automated_finding 31`, `bounded_probe 57`.
+  `labs/bwapp/tools/refresh_pack_numbers.py` recomputes the pair/route counts from the
+  live DB so the next agent does not have to trust a prose number.
+
+### Commits (no push)
+`4988b9a` second-order cookie inference + regression tests · `9b97cf0` lab tool reads
+the live DB and keeps a bare host target · this commit: pack numbers, PROGRESS and
+the recheck table.

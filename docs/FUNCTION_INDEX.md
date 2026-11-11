@@ -648,17 +648,18 @@
 | `check_csrf_surface._answer(verdict: str, summary: str)` | 4188 | راجع التنفيذ والـcallers في الملف. |
 | `check_phpinfo_page(finding: dict, inputs: dict, project: Project)` | 4220 | Is this route a rendered phpinfo() report? One GET, structure only. |
 | `check_phpinfo_page._answer(verdict: str, summary: str)` | 4262 | راجع التنفيذ والـcallers في الملف. |
-| `check_second_order_sink(finding: dict, inputs: dict, project: Project)` | 4293 | Did an ALREADY-STORED value reappear unescaped in a different sink? |
-| `check_second_order_sink._answer(verdict: str, summary: str)` | 4353 | راجع التنفيذ والـcallers في الملف. |
-| `needs_input(playbook_id: str)` | 4780 | راجع التنفيذ والـcallers في الملف. |
-| `is_automated(playbook_id: str)` | 4784 | راجع التنفيذ والـcallers في الملف. |
-| `prefill_fields(finding: dict, fields: list[InputField])` | 4788 | A-26: derive approve-form defaults from the finding's own raw_json. |
-| `_validate_inputs(playbook_id: str, inputs: dict)` | 4886 | Returns an error string, or None when inputs are acceptable. |
-| `_playbook_labels(playbook_id: str)` | 4930 | (WSTG category, severity) for a playbook id; ("INFO", None) if unknown. |
-| `promote_confirmed(project: Project, match_id: int, playbook_id: str, finding_id, result: CheckResult, approved_by: str, secrets: Optional[list[str]]=None)` | 4944 | Record a `confirmed` check result as a finding (never raises upward). |
-| `run_check(project: Project, match_id: int, playbook_id: str, finding: dict, inputs: dict, approved_by: str)` | 4990 | Central runner: scope first, approve, execute, audit. Never raises. |
-| `_audit(project: Project, match_id: int, playbook_id: str, approved_by: str, result: CheckResult, secrets: list[str], executed: bool=True)` | 5098 | Write the audit trail. executed=False = blocked BEFORE anything ran |
-| `record_manual_verdict(project: Project, match_id: int, playbook_id: str, verdict: Verdict, note: str, approved_by: str)` | 5120 | For checks with no automation (or assisted ones the operator ran by |
+| `_bound_session_cookie(project: Project, url: str)` | 4293 | The bound session's Cookie header for this URL's host, or "". |
+| `check_second_order_sink(finding: dict, inputs: dict, project: Project)` | 4320 | Did an ALREADY-STORED value reappear unescaped in a different sink? |
+| `check_second_order_sink._answer(verdict: str, summary: str)` | 4387 | راجع التنفيذ والـcallers في الملف. |
+| `needs_input(playbook_id: str)` | 4814 | راجع التنفيذ والـcallers في الملف. |
+| `is_automated(playbook_id: str)` | 4818 | راجع التنفيذ والـcallers في الملف. |
+| `prefill_fields(finding: dict, fields: list[InputField])` | 4822 | A-26: derive approve-form defaults from the finding's own raw_json. |
+| `_validate_inputs(playbook_id: str, inputs: dict)` | 4920 | Returns an error string, or None when inputs are acceptable. |
+| `_playbook_labels(playbook_id: str)` | 4964 | (WSTG category, severity) for a playbook id; ("INFO", None) if unknown. |
+| `promote_confirmed(project: Project, match_id: int, playbook_id: str, finding_id, result: CheckResult, approved_by: str, secrets: Optional[list[str]]=None)` | 4978 | Record a `confirmed` check result as a finding (never raises upward). |
+| `run_check(project: Project, match_id: int, playbook_id: str, finding: dict, inputs: dict, approved_by: str)` | 5024 | Central runner: scope first, approve, execute, audit. Never raises. |
+| `_audit(project: Project, match_id: int, playbook_id: str, approved_by: str, result: CheckResult, secrets: list[str], executed: bool=True)` | 5132 | Write the audit trail. executed=False = blocked BEFORE anything ran |
+| `record_manual_verdict(project: Project, match_id: int, playbook_id: str, verdict: Verdict, note: str, approved_by: str)` | 5154 | For checks with no automation (or assisted ones the operator ran by |
 
 ## app/checks_pilot/Buffy_apache_traversal.py
 
@@ -5918,11 +5919,16 @@
 | `SecondOrderSinkTest.test_a_short_marker_is_refused(self)` | 262 | راجع التنفيذ والـcallers في الملف. |
 | `SecondOrderSinkTest.test_a_login_gate_is_inconclusive(self)` | 269 | راجع التنفيذ والـcallers في الملف. |
 | `SecondOrderSinkTest.test_the_evidence_never_quotes_the_marker(self)` | 274 | راجع التنفيذ والـcallers في الملف. |
-| `RegistrationTest.test_all_three_are_automated(self)` | 283 | راجع التنفيذ والـcallers في الملف. |
-| `RegistrationTest.test_each_asks_for_a_page_and_no_write(self)` | 288 | راجع التنفيذ والـcallers في الملف. |
-| `RegistrationTest.test_the_checks_themselves_ask_for_no_confirmation_checkbox(self)` | 298 | راجع التنفيذ والـcallers في الملف. |
-| `AutoRunGuardTest.test_second_order_is_skipped_without_an_operator_marker(self)` | 314 | راجع التنفيذ والـcallers في الملف. |
-| `AutoRunGuardTest.test_the_two_page_checks_can_be_prefilled_from_a_finding(self)` | 321 | راجع التنفيذ والـcallers في الملف. |
+| `SecondOrderSessionCookieTest._run(self, body='', code=200, headers=None, resolved='PHPSESSID=lab')` | 290 | راجع التنفيذ والـcallers في الملف. |
+| `SecondOrderSessionCookieTest.test_the_bound_session_cookie_is_sent_and_confirms(self)` | 298 | راجع التنفيذ والـcallers في الملف. |
+| `SecondOrderSessionCookieTest.test_a_pasted_cookie_still_wins(self)` | 305 | راجع التنفيذ والـcallers في الملف. |
+| `SecondOrderSessionCookieTest.test_without_a_session_or_a_cookie_the_answer_names_the_fix(self)` | 317 | راجع التنفيذ والـcallers في الملف. |
+| `SecondOrderSessionCookieTest.test_a_session_bound_to_another_host_changes_nothing(self)` | 325 | راجع التنفيذ والـcallers في الملف. |
+| `RegistrationTest.test_all_three_are_automated(self)` | 340 | راجع التنفيذ والـcallers في الملف. |
+| `RegistrationTest.test_each_asks_for_a_page_and_no_write(self)` | 345 | راجع التنفيذ والـcallers في الملف. |
+| `RegistrationTest.test_the_checks_themselves_ask_for_no_confirmation_checkbox(self)` | 355 | راجع التنفيذ والـcallers في الملف. |
+| `AutoRunGuardTest.test_second_order_is_skipped_without_an_operator_marker(self)` | 371 | راجع التنفيذ والـcallers في الملف. |
+| `AutoRunGuardTest.test_the_two_page_checks_can_be_prefilled_from_a_finding(self)` | 378 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_csrf_token_suppression.py
 

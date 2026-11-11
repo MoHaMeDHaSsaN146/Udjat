@@ -155,6 +155,20 @@ Full suite: **2923 tests, 1198.8s, OK (skipped=2)**.
 Still unread across the repo: `app/db.py` (full), `app/scan.py` and `app/web.py`
 (orchestration, read in parts), `app/services.py`, `app/normalize.py` (partly).
 
+**Seventh round (2026-11-11, bWAPP):** `check_second_order_sink` now infers its
+cookie from the bound run session (`sessions.jar_for`), because demanding a pasted
+cookie made a readable page answer as a login gate and produced a false
+`inconclusive` — four regression tests in `tests/test_csrf_phpinfo_second_order.py`.
+Re-running the seven gateway-inconclusive fields with no cookie input changed none
+of them to confirmed: the page is now read and the marker really is absent, so the
+old message was hiding the answer, not blocking it. Two operational traps: a scan
+started without a TTY stalls at the mutation gate when the policy is `ask` (set
+`UDJAT_MUTATION_POLICY=allow` + `UDJAT_MUTATION_SCOPE=127.0.0.1` for an isolated
+lab), and `labs/bwapp/tools/second_order_write.py` must build its Project from the
+re-homed database with a bare-host `root_target`. Full suite: **3072 tests,
+1227.2s, OK (skipped=1)**. Official ratio unchanged: 21 rows / 22 pages of 133,
+33 pairs on 31 routes.
+
 ## Current planning state — 2026-10-16
 
 The newest plan is **Phase 17**, decisions 0–16. The operator explicitly authorized all remaining implementation without intermediate check-ins and a restart ONLY after the entire implementation is complete and verified. Decision 0 is committed (5245cdb); decisions 1–4 are committed and regression-verified (976cce1, 14ec44d, 6c2c116, 28eb525; coverage limitations in PROGRESS; decision 4 covers the read-only matrix with state-changing/compound modes documented as disabled); decisions 5–11 are implemented, gate-verified and committed with this update; decisions 12–16 are implemented and gate-verified (decisions 13–15: instrumented/disposable fixtures and local opt-in evidence store, production compatibility unverified; decision 16: pinned local SSVC table, feed provenance with failure visibility and hypothesis-only graph, no automatic execution). Earlier documentation-only language is historical. Phase 16 deferred full-library lab acceptance remains open; Phase 15 remains backlog. Read PROGRESS for actual evidence.
