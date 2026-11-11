@@ -88,6 +88,12 @@ EXEMPT = {
                            "a 2xx response; body formats do not describe it, and a "
                            "dirty control invalidates the run by design (fixture in "
                            "tests/test_class_detectors_2026_11_11.py)"),
+    "ldap-injection": ("differential search check (control vs `*` wildcard); "
+                       "its signal is a page-size delta, not a body format "
+                       "(fixture in tests/test_ldap_idor_detectors.py)"),
+    "idor-swap": ("assisted authorization check: the operator supplies the "
+                  "other object's marker, so no body-format fixture can stand "
+                  "in for it (fixture in tests/test_ldap_idor_detectors.py)"),
     "reflected-marker": ("reflection check whose signal is the exact marker "
                          "markup in the body; body formats do not describe a "
                          "reflection (fixture in "

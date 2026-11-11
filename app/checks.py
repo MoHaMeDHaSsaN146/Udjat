@@ -4827,6 +4827,133 @@ def check_xxe_file_read(finding: dict, inputs: dict,
                        evidence, host, _now())
 
 
+
+def check_ldap_injection(finding: dict, inputs: dict,
+                         project: Project) -> CheckResult:
+    """Does a wildcard in a directory field widen the search?
+
+    Two POSTs: a control value that cannot match, then a `*` wildcard. The
+    verdict needs a differential (control finds nothing, the wildcard returns a
+    row) and an authenticated page; a gate, a refused mutation, a 5xx or two
+    identical outcomes are `inconclusive`/`not_found`, never confirmed on an
+    error string alone.
+    """
+    url = (inputs.get("url") or "").strip()
+    field = (inputs.get("field") or "login").strip()
+    if not url:
+        return CheckResult("error", "the directory endpoint URL is required",
+                           "", finding.get("hostname") or "", _now())
+    try:
+        host = _checked_host(url, project, finding.get("hostname") or "")
+    except (PermissionError, ValueError) as exc:
+        return CheckResult("error", f"scope refusal or bad URL: {exc}", "",
+                           finding.get("hostname") or "", _now())
+    from app.detection_probes import unavailable
+    bound = _bound_session_cookie(project, url)
+    headers = {"Content-Type": "application/x-www-form-urlencoded"}
+    if bound:
+        headers["Cookie"] = bound
+    control = f"udjat-none-{uuid.uuid4().hex[:8]}"
+
+    def _post(value: str) -> tuple[int, dict, str]:
+        body = urllib.parse.urlencode({field: value, "password": "x"}).encode()
+        return _http("POST", url, headers=headers, body=body,
+                     follow_redirects=False, reason="ldap injection probe")
+
+    try:
+        ccode, chdrs, cbody = _post(control)
+        pcode, _ph, pbody = _post("*")
+    except PermissionError as exc:
+        return CheckResult("inconclusive",
+                           f"the mutation gate refused the POST: {exc}", "",
+                           host, _now())
+    except (OSError, ValueError, TimeoutError) as exc:
+        return CheckResult("inconclusive", f"request failed: {exc} — rerun", "",
+                           host, _now())
+    ctext, ptext = cbody or "", pbody or ""
+    evidence = (f"control={ccode}/{len(ctext)}b; wildcard={pcode}/{len(ptext)}b; "
+                f"cookie={'session' if bound else 'none'}")
+    if unavailable(pcode, _ph, ptext):
+        return CheckResult("inconclusive",
+                           "the wildcard request answered with a login/redirect "
+                           "gate", evidence, host, _now())
+    if pcode >= 500 or ccode >= 500:
+        return CheckResult("inconclusive",
+                           f"server error (control {ccode}, wildcard {pcode})",
+                           evidence, host, _now())
+    # A wildcard widens the result set only if the control found nothing and the
+    # wildcard page is materially larger and carries no error line.
+    error_words = ("error", "exception", "warning", "invalid")
+    if (200 <= pcode < 300 and len(ptext) > len(ctext) + 40
+            and not any(w in ptext.lower()[:2000] for w in error_words)):
+        return CheckResult(
+            "confirmed",
+            "a `*` wildcard returned a larger result set than a value that "
+            "cannot match; the directory filter is not escaped",
+            evidence, host, _now())
+    return CheckResult("not_found",
+                       "the wildcard produced no differential against the "
+                       "non-matching control", evidence, host, _now())
+
+
+def check_idor_swap(finding: dict, inputs: dict,
+                    project: Project) -> CheckResult:
+    """Read another object through a tampered identifier (assisted).
+
+    The operator supplies a marker that belongs to the OTHER object. Two GETs
+    with the bound session: the tampered URL must return that marker, and the
+    control URL (the operator's own object) must not. Without the marker the
+    check refuses to guess — `inconclusive`.
+    """
+    url = (inputs.get("url") or "").strip()
+    control_url = (inputs.get("control_url") or "").strip()
+    peer_marker = (inputs.get("peer_marker") or "").strip()
+    if not url or not peer_marker:
+        return CheckResult("inconclusive",
+                           "an object URL and the other object's marker are "
+                           "required; without them IDOR cannot be judged", "",
+                           finding.get("hostname") or "", _now())
+    try:
+        host = _checked_host(url, project, finding.get("hostname") or "")
+    except (PermissionError, ValueError) as exc:
+        return CheckResult("error", f"scope refusal or bad URL: {exc}", "",
+                           finding.get("hostname") or "", _now())
+    from app.detection_probes import unavailable
+    bound = _bound_session_cookie(project, url)
+    headers = {"Cookie": bound} if bound else None
+    try:
+        code, hdrs, body = _http("GET", url, headers=headers,
+                                 follow_redirects=False)
+        ccode, chdrs, cbody = ((0, {}, "") if not control_url else
+                               _http("GET", control_url, headers=headers,
+                                     follow_redirects=False))
+    except (OSError, ValueError, TimeoutError) as exc:
+        return CheckResult("inconclusive", f"request failed: {exc} — rerun", "",
+                           host, _now())
+    text = body or ""
+    leaked = peer_marker in text
+    control_leaked = peer_marker in (cbody or "")
+    evidence = (f"tampered={code}/marker={leaked}; control={ccode}/"
+                f"marker={control_leaked}; cookie={'session' if bound else 'none'}")
+    if unavailable(code, hdrs, text):
+        return CheckResult("inconclusive",
+                           "the tampered request answered with a login/access gate",
+                           evidence, host, _now())
+    if leaked and not control_leaked:
+        return CheckResult(
+            "confirmed",
+            "the bound session read the other object's marker through a "
+            "tampered identifier; the control did not contain it",
+            evidence, host, _now())
+    if control_leaked:
+        return CheckResult("inconclusive",
+                           "the control page already contains the marker; the run "
+                           "cannot attribute it to the swap", evidence, host, _now())
+    return CheckResult("not_found",
+                       "the other object's marker never appeared", evidence,
+                       host, _now())
+
+
 CHECK_FUNCS: dict[str, Callable[[dict, dict, Project], CheckResult]] = {
     "lfi-canary-probe": check_lfi_canary,
     "stored-markup-probe": check_stored_markup,
@@ -4871,6 +4998,8 @@ CHECK_FUNCS: dict[str, Callable[[dict, dict, Project], CheckResult]] = {
     "disclosure-endpoint": check_disclosure_endpoint,
     "reflected-marker": check_reflected_marker,
     "xxe-file-read": check_xxe_file_read,
+    "ldap-injection": check_ldap_injection,
+    "idor-swap": check_idor_swap,
 }
 
 INPUT_SPECS: dict[str, list[InputField]] = {
@@ -5220,6 +5349,15 @@ INPUT_SPECS["reflected-marker"] = [
 ]
 INPUT_SPECS["xxe-file-read"] = [
     InputField("url", "XML endpoint URL", "url", True),
+]
+INPUT_SPECS["ldap-injection"] = [
+    InputField("url", "Directory search endpoint URL", "url", True),
+    InputField("field", "Directory filter field", default="login"),
+]
+INPUT_SPECS["idor-swap"] = [
+    InputField("url", "URL with the OTHER object's identifier", "url", True),
+    InputField("peer_marker", "Text that only the other object contains", required=True),
+    InputField("control_url", "URL of your own object (optional)", "url", False, ""),
 ]
 INPUT_SPECS["disclosure-endpoint"] = [
     InputField("kind", "robots | crossdomain | version-headers", required=True,
