@@ -1,8 +1,8 @@
 id: csrf-detection-methodology-state-changing-endpoint-with-no-a
 category: AUTHZ
 trigger:
-  indicator: state-changing form with no anti-CSRF field
-  context: a page carrying a POST form whose response sets a session cookie without SameSite
+  indicator: csrf token missing state change
+  context: cross-site request commits
 technique: 'Read-only surface test: fetch the page once, parse its forms, and report the
   ABSENCE of both defences. Confirmed when at least one POST form declares no anti-CSRF
   field (csrf/xsrf/authenticity/_token/nonce/__RequestVerificationToken) and the response
@@ -14,6 +14,15 @@ confidence: medium
 severity: medium
 auto_try: false
 requires_second_confirmation: false
+steps:
+- 'Fetch the page once; parse its forms and the Set-Cookie attributes.'
+- 'Note whether any POST form declares an anti-CSRF field (csrf/xsrf/authenticity/_token/nonce/__RequestVerificationToken).'
+- 'Note the session cookie SameSite attribute. The matcher token the capture emits for a
+  cookie set without the attribute is cookie:no-samesite; Strict or Lax refutes it.'
+- 'Submit nothing: the finding is the missing control, not a replayed request.'
+verification:
+  true_positive: 'A POST form carries no anti-CSRF field and the session cookie has no SameSite attribute (or None), on a page that is not a login form.'
+  false_positive: 'Any anti-CSRF field is present, the session cookie is SameSite=Strict or Lax, the page has no POST form, or the response is a login/access gate.'
 source: 'writeup: csrf-state-change-no-token.md (read-only rewrite 2026-11-11)'
 notes: |
   PROMOTED 2026-11-11 from playbooks_drafts/. The draft described replaying a real

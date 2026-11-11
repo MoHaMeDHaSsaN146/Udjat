@@ -56,6 +56,14 @@ class Test161Schema(ProjectCase):
     A25_APPLIES = {"shellshock-cgi-probe", "heartbleed-weak-ssl",
                    "iis-shortname-enum"}
 
+    #: Shipped playbooks allowed to exclude paths, with the reason they do.
+    #: `/login` creates a session; a CSRF surface needs an existing one, so the
+    #: page can never be the target this playbook describes (matcher note kept
+    #: from the draft).
+    EXCLUDE_ALLOWED = {
+        "csrf-detection-methodology-state-changing-endpoint-with-no-a": ["/login"],
+    }
+
     def test_corpus_keeps_behavior_fields(self):
         # Scope: the SHIPPED corpus. The merged library also carries
         # machine-owned drafts (16.1), which are deliberately tier=draft and
@@ -71,7 +79,11 @@ class Test161Schema(ProjectCase):
                 self.assertIsNotNone(pb.applies_to, pb.id)
             else:
                 self.assertIsNone(pb.applies_to, pb.id)
-            self.assertEqual(pb.exclude, [])
+            # A shipped playbook may carry an exclusion ONLY when it is listed
+            # here with its reason. The list exists so a real, deliberate
+            # guard (a login page creates a session, it cannot borrow one) is
+            # not confused with a leftover demo filter.
+            self.assertEqual(pb.exclude, self.EXCLUDE_ALLOWED.get(pb.id, []), pb.id)
             self.assertTrue((pb.technique or "").strip())
 
     def test_optional_skill_fields_default_off(self):

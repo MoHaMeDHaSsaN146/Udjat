@@ -7197,73 +7197,73 @@
 | `_pb(**over)` | 19 | راجع التنفيذ والـcallers في الملف. |
 | `_finding(value='widget panel on host', kind='endpoint', raw='{}', path=None)` | 37 | راجع التنفيذ والـcallers في الملف. |
 | `Test161Schema.test_new_fields_validate(self)` | 45 | راجع التنفيذ والـcallers في الملف. |
-| `Test161Schema.test_corpus_keeps_behavior_fields(self)` | 59 | راجع التنفيذ والـcallers في الملف. |
-| `Test161Schema.test_optional_skill_fields_default_off(self)` | 77 | راجع التنفيذ والـcallers في الملف. |
-| `Test161Schema.test_no_draft_ships_in_playbooks(self)` | 83 | راجع التنفيذ والـcallers في الملف. |
-| `Test161Schema.test_body_required(self)` | 90 | راجع التنفيذ والـcallers في الملف. |
-| `Test161Schema.test_bad_values_rejected(self)` | 102 | راجع التنفيذ والـcallers في الملف. |
-| `Test161Filters.test_applies_to_tech_token(self)` | 118 | راجع التنفيذ والـcallers في الملف. |
-| `Test161Filters.test_applies_to_unknown_tech_fails_closed(self)` | 128 | راجع التنفيذ والـcallers في الملف. |
-| `Test161Filters._finding_no_tech(self)` | 136 | راجع التنفيذ والـcallers في الملف. |
-| `Test161Filters.test_applies_to_kind(self)` | 139 | راجع التنفيذ والـcallers في الملف. |
-| `Test161Filters.test_no_applies_to_unaffected(self)` | 145 | راجع التنفيذ والـcallers في الملف. |
-| `Test161Filters.test_exclude_main_tokens_only(self)` | 149 | راجع التنفيذ والـcallers في الملف. |
-| `Test161Filters.test_exclude_and_semantics(self)` | 158 | راجع التنفيذ والـcallers في الملف. |
-| `Test161Loader.test_dual_dir_and_dedupe(self)` | 168 | راجع التنفيذ والـcallers في الملف. |
-| `Test161Loader.test_missing_drafts_dir_is_fine(self)` | 191 | راجع التنفيذ والـcallers في الملف. |
-| `Test161Loader.test_match_all_tech_map_plumbing(self)` | 198 | راجع التنفيذ والـcallers في الملف. |
-| `Test161Loader.test_match_and_record_enriches_tech(self)` | 208 | راجع التنفيذ والـcallers في الملف. |
-| `Test162CanonicalSuggestionDedup._libdir(self)` | 237 | راجع التنفيذ والـcallers في الملف. |
-| `Test162CanonicalSuggestionDedup._seed(self, *path_params)` | 248 | راجع التنفيذ والـcallers في الملف. |
-| `Test162CanonicalSuggestionDedup._matches(self)` | 259 | راجع التنفيذ والـcallers في الملف. |
-| `Test162CanonicalSuggestionDedup.test_case_and_param_variants_collapse_to_one_suggestion(self)` | 263 | راجع التنفيذ والـcallers في الملف. |
-| `Test162CanonicalSuggestionDedup.test_different_params_keep_separate_suggestions(self)` | 271 | راجع التنفيذ والـcallers في الملف. |
-| `Test162CanonicalSuggestionDedup.test_pathless_findings_never_collide(self)` | 279 | راجع التنفيذ والـcallers في الملف. |
-| `Test161ImportUi.test_import_stamps_draft(self)` | 294 | راجع التنفيذ والـcallers في الملف. |
-| `Test161ImportUi.test_prompt_accepts_new_fields(self)` | 314 | راجع التنفيذ والـcallers في الملف. |
-| `Test161ImportUi.test_form_roundtrip_keeps_v2(self)` | 330 | راجع التنفيذ والـcallers في الملف. |
-| `Test161ImportUi.test_ui_renders_steps_and_verification(self)` | 360 | راجع التنفيذ والـcallers في الملف. |
-| `Test162FeedbackLoop.test_stat_counters(self)` | 388 | راجع التنفيذ والـcallers في الملف. |
-| `Test162FeedbackLoop.test_prior_math_and_fallback(self)` | 402 | راجع التنفيذ والـcallers في الملف. |
-| `Test162FeedbackLoop.test_effective_tier(self)` | 422 | راجع التنفيذ والـcallers في الملف. |
-| `Test162FeedbackLoop.test_ranking_tier_then_effective(self)` | 430 | راجع التنفيذ والـcallers في الملف. |
-| `Test162FeedbackLoop.test_threshold_on_effective(self)` | 455 | راجع التنفيذ والـcallers في الملف. |
-| `Test162FeedbackLoop.test_one_execution_cannot_filter_the_prior(self)` | 463 | راجع التنفيذ والـcallers في الملف. |
-| `Test162FeedbackLoop.test_two_executions_may_filter_the_prior(self)` | 476 | راجع التنفيذ والـcallers في الملف. |
-| `Test162FeedbackLoop._seed_match(self, playbook_id='skill-x', status='suggested', result='', tech_snapshot=None)` | 484 | راجع التنفيذ والـcallers في الملف. |
-| `Test162FeedbackLoop._lib(self, playbooks)` | 495 | راجع التنفيذ والـcallers في الملف. |
-| `Test162FeedbackLoop.test_dedup_skips_and_reopens_on_tech_change(self)` | 504 | راجع التنفيذ والـcallers في الملف. |
-| `Test162FeedbackLoop.test_inconclusive_never_dedups(self)` | 521 | راجع التنفيذ والـcallers في الملف. |
-| `Test162FeedbackLoop.test_executed_counters_and_redacted_experience(self)` | 532 | راجع التنفيذ والـcallers في الملف. |
-| `Test162FeedbackLoop.test_executed_counters_and_redacted_experience.echo(finding, inputs, project)` | 538 | راجع التنفيذ والـcallers في الملف. |
-| `Test162FeedbackLoop.test_rejected_and_exclude_prompt_threshold(self)` | 567 | راجع التنفيذ والـcallers في الملف. |
-| `Test162FeedbackLoop.test_append_exclude_safe(self)` | 578 | راجع التنفيذ والـcallers في الملف. |
-| `Test162FeedbackLoop.test_reject_route_records(self)` | 603 | راجع التنفيذ والـcallers في الملف. |
-| `Test162FeedbackLoop.test_exclude_route_end_to_end(self)` | 618 | راجع التنفيذ والـcallers في الملف. |
-| `Test163OfflineExtractor.test_steps_and_weapon_count(self)` | 664 | راجع التنفيذ والـcallers في الملف. |
-| `Test163OfflineExtractor.test_denylist_families_strip(self)` | 673 | راجع التنفيذ والـcallers في الملف. |
-| `Test163OfflineExtractor.test_hint_first_clean_block(self)` | 698 | راجع التنفيذ والـcallers في الملف. |
-| `Test163OfflineExtractor.test_category_mapping(self)` | 708 | راجع التنفيذ والـcallers في الملف. |
-| `Test163OfflineExtractor.test_indicator_and_slug(self)` | 716 | راجع التنفيذ والـcallers في الملف. |
-| `Test163OfflineExtractor.test_indicator_skips_weapon_lines(self)` | 725 | راجع التنفيذ والـcallers في الملف. |
-| `Test163OfflineExtractor.test_deterministic(self)` | 731 | راجع التنفيذ والـcallers في الملف. |
-| `Test163OfflineExtractor.test_caps(self)` | 737 | راجع التنفيذ والـcallers في الملف. |
-| `Test163OfflineExtractor.test_route_needs_no_llm(self)` | 742 | راجع التنفيذ والـcallers في الملف. |
-| `Test163OfflineExtractor.test_llm_draft_displays_draft_tier(self)` | 755 | راجع التنفيذ والـcallers في الملف. |
-| `Test164Miners.test_nuclei_miner_sanitizes(self)` | 801 | راجع التنفيذ والـcallers في الملف. |
-| `Test164Miners.test_nuclei_miner_skips_bad_files(self)` | 818 | راجع التنفيذ والـcallers في الملف. |
-| `Test164Miners.test_wstg_miner(self)` | 827 | راجع التنفيذ والـcallers في الملف. |
-| `Test164Miners.test_markdown_miner_and_missing_dir(self)` | 841 | راجع التنفيذ والـcallers في الملف. |
-| `Test164Miners.test_assert_clean_fires(self)` | 852 | راجع التنفيذ والـcallers في الملف. |
-| `Test164Miners.test_write_drafts_idempotent(self)` | 858 | راجع التنفيذ والـcallers في الملف. |
-| `Test164Miners.test_cli_nuclei_with_limit(self)` | 874 | راجع التنفيذ والـcallers في الملف. |
-| `Test164Miners.test_token_cache_counts(self)` | 888 | راجع التنفيذ والـcallers في الملف. |
-| `Test164Miners.test_token_cache_counts.count_pb(playbook)` | 893 | راجع التنفيذ والـcallers في الملف. |
-| `Test164Miners.test_token_cache_counts.count_finding(finding)` | 897 | راجع التنفيذ والـcallers في الملف. |
-| `Test164Miners.test_throughput_ceiling_at_10k(self)` | 911 | راجع التنفيذ والـcallers في الملف. |
-| `Test165FreeTierDocs.test_ingestion_sends_only_writeup(self)` | 938 | راجع التنفيذ والـcallers في الملف. |
-| `Test165FreeTierDocs.test_ingestion_sends_only_writeup.fake_chat(messages, temperature=0.1, max_tokens=1500)` | 944 | راجع التنفيذ والـcallers في الملف. |
-| `Test165FreeTierDocs.test_docs_cover_free_tiers(self)` | 955 | راجع التنفيذ والـcallers في الملف. |
+| `Test161Schema.test_corpus_keeps_behavior_fields(self)` | 67 | راجع التنفيذ والـcallers في الملف. |
+| `Test161Schema.test_optional_skill_fields_default_off(self)` | 89 | راجع التنفيذ والـcallers في الملف. |
+| `Test161Schema.test_no_draft_ships_in_playbooks(self)` | 95 | راجع التنفيذ والـcallers في الملف. |
+| `Test161Schema.test_body_required(self)` | 102 | راجع التنفيذ والـcallers في الملف. |
+| `Test161Schema.test_bad_values_rejected(self)` | 114 | راجع التنفيذ والـcallers في الملف. |
+| `Test161Filters.test_applies_to_tech_token(self)` | 130 | راجع التنفيذ والـcallers في الملف. |
+| `Test161Filters.test_applies_to_unknown_tech_fails_closed(self)` | 140 | راجع التنفيذ والـcallers في الملف. |
+| `Test161Filters._finding_no_tech(self)` | 148 | راجع التنفيذ والـcallers في الملف. |
+| `Test161Filters.test_applies_to_kind(self)` | 151 | راجع التنفيذ والـcallers في الملف. |
+| `Test161Filters.test_no_applies_to_unaffected(self)` | 157 | راجع التنفيذ والـcallers في الملف. |
+| `Test161Filters.test_exclude_main_tokens_only(self)` | 161 | راجع التنفيذ والـcallers في الملف. |
+| `Test161Filters.test_exclude_and_semantics(self)` | 170 | راجع التنفيذ والـcallers في الملف. |
+| `Test161Loader.test_dual_dir_and_dedupe(self)` | 180 | راجع التنفيذ والـcallers في الملف. |
+| `Test161Loader.test_missing_drafts_dir_is_fine(self)` | 203 | راجع التنفيذ والـcallers في الملف. |
+| `Test161Loader.test_match_all_tech_map_plumbing(self)` | 210 | راجع التنفيذ والـcallers في الملف. |
+| `Test161Loader.test_match_and_record_enriches_tech(self)` | 220 | راجع التنفيذ والـcallers في الملف. |
+| `Test162CanonicalSuggestionDedup._libdir(self)` | 249 | راجع التنفيذ والـcallers في الملف. |
+| `Test162CanonicalSuggestionDedup._seed(self, *path_params)` | 260 | راجع التنفيذ والـcallers في الملف. |
+| `Test162CanonicalSuggestionDedup._matches(self)` | 271 | راجع التنفيذ والـcallers في الملف. |
+| `Test162CanonicalSuggestionDedup.test_case_and_param_variants_collapse_to_one_suggestion(self)` | 275 | راجع التنفيذ والـcallers في الملف. |
+| `Test162CanonicalSuggestionDedup.test_different_params_keep_separate_suggestions(self)` | 283 | راجع التنفيذ والـcallers في الملف. |
+| `Test162CanonicalSuggestionDedup.test_pathless_findings_never_collide(self)` | 291 | راجع التنفيذ والـcallers في الملف. |
+| `Test161ImportUi.test_import_stamps_draft(self)` | 306 | راجع التنفيذ والـcallers في الملف. |
+| `Test161ImportUi.test_prompt_accepts_new_fields(self)` | 326 | راجع التنفيذ والـcallers في الملف. |
+| `Test161ImportUi.test_form_roundtrip_keeps_v2(self)` | 342 | راجع التنفيذ والـcallers في الملف. |
+| `Test161ImportUi.test_ui_renders_steps_and_verification(self)` | 372 | راجع التنفيذ والـcallers في الملف. |
+| `Test162FeedbackLoop.test_stat_counters(self)` | 400 | راجع التنفيذ والـcallers في الملف. |
+| `Test162FeedbackLoop.test_prior_math_and_fallback(self)` | 414 | راجع التنفيذ والـcallers في الملف. |
+| `Test162FeedbackLoop.test_effective_tier(self)` | 434 | راجع التنفيذ والـcallers في الملف. |
+| `Test162FeedbackLoop.test_ranking_tier_then_effective(self)` | 442 | راجع التنفيذ والـcallers في الملف. |
+| `Test162FeedbackLoop.test_threshold_on_effective(self)` | 467 | راجع التنفيذ والـcallers في الملف. |
+| `Test162FeedbackLoop.test_one_execution_cannot_filter_the_prior(self)` | 475 | راجع التنفيذ والـcallers في الملف. |
+| `Test162FeedbackLoop.test_two_executions_may_filter_the_prior(self)` | 488 | راجع التنفيذ والـcallers في الملف. |
+| `Test162FeedbackLoop._seed_match(self, playbook_id='skill-x', status='suggested', result='', tech_snapshot=None)` | 496 | راجع التنفيذ والـcallers في الملف. |
+| `Test162FeedbackLoop._lib(self, playbooks)` | 507 | راجع التنفيذ والـcallers في الملف. |
+| `Test162FeedbackLoop.test_dedup_skips_and_reopens_on_tech_change(self)` | 516 | راجع التنفيذ والـcallers في الملف. |
+| `Test162FeedbackLoop.test_inconclusive_never_dedups(self)` | 533 | راجع التنفيذ والـcallers في الملف. |
+| `Test162FeedbackLoop.test_executed_counters_and_redacted_experience(self)` | 544 | راجع التنفيذ والـcallers في الملف. |
+| `Test162FeedbackLoop.test_executed_counters_and_redacted_experience.echo(finding, inputs, project)` | 550 | راجع التنفيذ والـcallers في الملف. |
+| `Test162FeedbackLoop.test_rejected_and_exclude_prompt_threshold(self)` | 579 | راجع التنفيذ والـcallers في الملف. |
+| `Test162FeedbackLoop.test_append_exclude_safe(self)` | 590 | راجع التنفيذ والـcallers في الملف. |
+| `Test162FeedbackLoop.test_reject_route_records(self)` | 615 | راجع التنفيذ والـcallers في الملف. |
+| `Test162FeedbackLoop.test_exclude_route_end_to_end(self)` | 630 | راجع التنفيذ والـcallers في الملف. |
+| `Test163OfflineExtractor.test_steps_and_weapon_count(self)` | 676 | راجع التنفيذ والـcallers في الملف. |
+| `Test163OfflineExtractor.test_denylist_families_strip(self)` | 685 | راجع التنفيذ والـcallers في الملف. |
+| `Test163OfflineExtractor.test_hint_first_clean_block(self)` | 710 | راجع التنفيذ والـcallers في الملف. |
+| `Test163OfflineExtractor.test_category_mapping(self)` | 720 | راجع التنفيذ والـcallers في الملف. |
+| `Test163OfflineExtractor.test_indicator_and_slug(self)` | 728 | راجع التنفيذ والـcallers في الملف. |
+| `Test163OfflineExtractor.test_indicator_skips_weapon_lines(self)` | 737 | راجع التنفيذ والـcallers في الملف. |
+| `Test163OfflineExtractor.test_deterministic(self)` | 743 | راجع التنفيذ والـcallers في الملف. |
+| `Test163OfflineExtractor.test_caps(self)` | 749 | راجع التنفيذ والـcallers في الملف. |
+| `Test163OfflineExtractor.test_route_needs_no_llm(self)` | 754 | راجع التنفيذ والـcallers في الملف. |
+| `Test163OfflineExtractor.test_llm_draft_displays_draft_tier(self)` | 767 | راجع التنفيذ والـcallers في الملف. |
+| `Test164Miners.test_nuclei_miner_sanitizes(self)` | 813 | راجع التنفيذ والـcallers في الملف. |
+| `Test164Miners.test_nuclei_miner_skips_bad_files(self)` | 830 | راجع التنفيذ والـcallers في الملف. |
+| `Test164Miners.test_wstg_miner(self)` | 839 | راجع التنفيذ والـcallers في الملف. |
+| `Test164Miners.test_markdown_miner_and_missing_dir(self)` | 853 | راجع التنفيذ والـcallers في الملف. |
+| `Test164Miners.test_assert_clean_fires(self)` | 864 | راجع التنفيذ والـcallers في الملف. |
+| `Test164Miners.test_write_drafts_idempotent(self)` | 870 | راجع التنفيذ والـcallers في الملف. |
+| `Test164Miners.test_cli_nuclei_with_limit(self)` | 886 | راجع التنفيذ والـcallers في الملف. |
+| `Test164Miners.test_token_cache_counts(self)` | 900 | راجع التنفيذ والـcallers في الملف. |
+| `Test164Miners.test_token_cache_counts.count_pb(playbook)` | 905 | راجع التنفيذ والـcallers في الملف. |
+| `Test164Miners.test_token_cache_counts.count_finding(finding)` | 909 | راجع التنفيذ والـcallers في الملف. |
+| `Test164Miners.test_throughput_ceiling_at_10k(self)` | 923 | راجع التنفيذ والـcallers في الملف. |
+| `Test165FreeTierDocs.test_ingestion_sends_only_writeup(self)` | 950 | راجع التنفيذ والـcallers في الملف. |
+| `Test165FreeTierDocs.test_ingestion_sends_only_writeup.fake_chat(messages, temperature=0.1, max_tokens=1500)` | 956 | راجع التنفيذ والـcallers في الملف. |
+| `Test165FreeTierDocs.test_docs_cover_free_tiers(self)` | 967 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_phase17.py
 
