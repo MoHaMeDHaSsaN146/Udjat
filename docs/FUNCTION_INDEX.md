@@ -10385,6 +10385,18 @@
 | `LibraryLoadsTest.test_unknown_category_still_rejected(self)` | 64 | راجع التنفيذ والـcallers في الملف. |
 | `CategoryIsALabelTest.test_category_does_not_change_playbook_evidence(self)` | 72 | راجع التنفيذ والـcallers في الملف. |
 
+## tests/test_playbook_promotion_guard.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_csrf_finding()` | 86 | A state-changing page with a session cookie that has no SameSite. |
+| `_fixtures()` | 107 | راجع التنفيذ والـcallers في الملف. |
+| `_playbooks()` | 111 | راجع التنفيذ والـcallers في الملف. |
+| `PromotionFixtureGuardTest.test_promoted_csrf_playbook_scores_on_its_finding(self)` | 116 | The exact regression: 0.7975 in the draft, 0.0 after promotion. |
+| `PromotionFixtureGuardTest.test_new_automated_check_declares_a_fixture(self)` | 125 | راجع التنفيذ والـcallers في الملف. |
+| `PromotionFixtureGuardTest.test_exemptions_carry_a_real_reason(self)` | 132 | راجع التنفيذ والـcallers في الملف. |
+| `PromotionFixtureGuardTest.test_suggesting_promoted_checks_keep_a_tier_b_token(self)` | 137 | `notes` is not matcher input; the Tier B observation must stay in the file. |
+
 ## tests/test_policy_suite.py
 
 | الدالة / method | السطر | الوصف |

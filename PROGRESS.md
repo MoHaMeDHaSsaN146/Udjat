@@ -4203,3 +4203,24 @@ Closed (2026-11-10, see "Ground-truth counting" below): `coverage.json` now deri
   `notes` is not matcher input; the rule is written into `docs/PLAYBOOK_AUTHORING.md`.
 - `requires_second_confirmation` stays `true` on second order (the write is the operator's),
   `false` on the two read-only checks.
+
+### bWAPP numbers, named (2026-11-11, second pass)
+
+- Confirmed `bugs.txt` rows stay **20** = 11 clickjacking + 6 older (2 sqlmap,
+  1 dalfox, 3 open-redirect) + 3 CSRF. The **17** clickjacking confirmations are
+  **11 in the list + 6 outside it** — a breakdown of one class, not a second total.
+  The run executed the clickjacking check on 26 routes; 17 confirmed, 9 executed
+  without a verdict (`/`, `/666`, `/ClientAccessPolicy.xml`, `/bWAPP/portal.php`,
+  `/ba_insecure_login.php`, `/ba_logout_1.php`, `/ba_pwd_attacks.php`,
+  `/cgi-bin/shellshock.sh`, `/crossdomain.xml`).
+- Confirmed (playbook x finding) pairs: **32** (17 clickjacking + 4 sqlmap + 3 dalfox
+  + 3 open-redirect + 3 CSRF + 1 phpinfo + the dalfox hit on `hpp-1.php`) across
+  **29 distinct routes** = 20 in the 133 table + 9 outside.
+- phpinfo was not dropped: match 640 is confirmed but it is attached to the
+  clickjacking finding on `/admin/phpinfo.php`, so the verdict is right and the
+  finding link is wrong. A phpinfo verdict should hang off a phpinfo-shaped finding.
+- `hpp-1.php` keeps its HPP row `inconclusive`: the dalfox confirmation there is XSS
+  on `?name`, a different class, so the row is not promoted.
+- Guard landed as `tests/test_playbook_promotion_guard.py`: a promoted playbook with
+  a fixture must clear `SUGGEST_THRESHOLD` with a Tier B hit, and any newly automated
+  playbook without a fixture or a written exemption fails the ratchet.

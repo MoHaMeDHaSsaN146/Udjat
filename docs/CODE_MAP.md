@@ -804,6 +804,7 @@
 - `tests/test_pilot_opencode_xmlrpc_endpoint_enabled.py` — Pilot acceptance: WordPress XML-RPC endpoint enabled.
 - `tests/test_pilot_opencode_xpath_injection.py` — Pilot acceptance: XPath injection error-based differential probe.
 - `tests/test_playbook_category_enum.py` — Guard: no shipped playbook may be silently dead on the category enum.
+- `tests/test_playbook_promotion_guard.py` — Promotion guard: a playbook that ships a check must stay matchable.
 - `tests/test_policy_suite.py` — Policy suite branch controls, cleanup, redaction and bounded execution.
 - `tests/test_port_aware_collectors.py` — Port-qualified projects must not be probed on the default ports.
 - `tests/test_port_target_scope.py` — A target that names a port must crawl that port.

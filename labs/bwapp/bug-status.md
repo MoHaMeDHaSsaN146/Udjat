@@ -13,6 +13,9 @@
 - المسار اتكشف بس مفيش اقتراح: 63
 - أصلًا مجاش: 1
 - **الإجمالي: 133** — فاضل بلا أي دليل: 64
+- التأكيد بالاسم: **20 صفًا** في الجدول أدناه، و**29 مسارًا** مختلفًا عليها حكم مؤكّد
+  (20 داخل القائمة + 9 خارجها)، و**32 حكمًا** مؤكّدًا بزوج (playbook × finding)
+  قبل إزالة التكرار. التفصيل الكامل في «جدول الـ29» أدناه.
 
 ## لكل قسم
 
@@ -30,20 +33,84 @@
 | A10 - Unvalidated Redirects & Forwards | 2 | 2 | 0 | 0 | 0 | 0 | 0 |
 | Other bugs... | 17 | 6 | 0 | 2 | 1 | 8 | 0 |
 
-## أحكام مؤكّدة خارج قائمة الثغرات
+## من أين جاء الرقم 20، والرقم 17
 
-هذه ليست من صفحات `bugs.txt`، لذلك لا تظهر في الجدول أدناه — لكنها أحكام مؤكّدة فعلًا:
+- صفوف `bugs.txt` المؤكّدة: **20** = **11 clickjacking** + **6 قديم** (2 sqlmap،
+  1 dalfox، 3 open-redirect) + **3 CSRF**.
+- **17** مسارًا مؤكّدًا كـclickjacking = **11 داخل القائمة** + **6 خارجها**. الرقم 17
+  ليس بديلًا عن الـ20 ولا يُجمع معه: هو تفكيك فئة واحدة فقط داخل الـ20.
+- الرن نفسه نفّذ فحص clickjacking على **26** مسارًا؛ 17 منها انتهت `confirmed`،
+  و9 نُفِّذت بلا تأكيد: `/`، `/666`، `/ClientAccessPolicy.xml`، `/bWAPP/portal.php`،
+  `/ba_insecure_login.php`، `/ba_logout_1.php`، `/ba_pwd_attacks.php`،
+  `/cgi-bin/shellshock.sh`، `/crossdomain.xml` — هؤلاء لا يدخلون أي عدّ تأكيد.
+- المجموع المؤكّد بزوج (playbook × finding) = 32: 17 clickjacking + 4 sqlmap +
+  3 dalfox + 3 open-redirect + 3 CSRF + 1 phpinfo + 1 dalfox على `hpp-1.php` (جزء من
+  الـ3) — أي 22 داخل القائمة و10 خارجها، على 29 مسارًا مختلفًا.
 
-- `/admin/` — clickjacking-frame-protection-missing → **confirmed**
-- `/admin/phpinfo.php` — clickjacking-frame-protection-missing → **confirmed**
-- `/admin/phpinfo.php` — phpinfo-page-exposed → **confirmed**
-- `/ba_insecure_login_1.php` — clickjacking-frame-protection-missing → **confirmed**
-- `/ba_pwd_attacks_1.php` — clickjacking-frame-protection-missing → **confirmed**
-- `/captcha_box.php` — clickjacking-frame-protection-missing → **confirmed**
-- `/credits.php` — clickjacking-frame-protection-missing → **confirmed**
-- `/hpp-2.php` — dalfox-xss-probe → **confirmed**
-- `/password_change.php` — csrf-detection-methodology-state-changing-endpoint-with-no-a → **confirmed**
-- `/xss_href-2.php` — dalfox-xss-probe → **confirmed**
+## جدول الـ29 — كل مسار مؤكّد بالاسم
+
+**داخل قائمة `bugs.txt` (20 مسارًا، 22 حكمًا)**
+
+| # | المسار | الثغرة (صف bugs.txt) | الـplaybook الذي أكّد |
+|---|---|---|---|
+| 1 | `commandi.php` | OS Command Injection | clickjacking-frame-protection-missing |
+| 2 | `commandi_blind.php` | OS Command Injection - Blind | clickjacking-frame-protection-missing |
+| 3 | `ba_captcha_bypass.php` | Broken Authentication - CAPTCHA Bypassing | clickjacking-frame-protection-missing + sqlmap-injection-probe |
+| 4 | `ba_forgotten.php` | Broken Authentication - Forgotten Function | clickjacking-frame-protection-missing |
+| 5 | `ba_logout.php` | Broken Authentication - Logout Management | clickjacking-frame-protection-missing |
+| 6 | `ba_weak_pwd.php` | Broken Authentication - Weak Passwords | clickjacking-frame-protection-missing |
+| 7 | `bof_1.php` | Buffer Overflow (Local) | clickjacking-frame-protection-missing |
+| 8 | `bof_2.php` | Buffer Overflow (Remote) | clickjacking-frame-protection-missing |
+| 9 | `clickjacking.php` | ClickJacking (Movie Tickets) | clickjacking-frame-protection-missing |
+| 10 | `aim.php` | A.I.M. - No-authentication Mode | clickjacking-frame-protection-missing |
+| 11 | `admin/index.php` | Unprotected Admin Portal | clickjacking-frame-protection-missing |
+| 12 | `sqli_1.php` | SQL Injection (GET/Search) | sqlmap-injection-probe |
+| 13 | `sqli_2.php` | SQL Injection (GET/Select) | sqlmap-injection-probe |
+| 14 | `xss_eval.php` | Cross-Site Scripting - Reflected (Eval) | dalfox-xss-probe |
+| 15 | `hpp-1.php` | HTTP Parameter Pollution | dalfox-xss-probe — **XSS على `?name` فقط، مش HPP** |
+| 16 | `csrf_1.php` | Cross-Site Request Forgery (Change Password) | csrf-detection-methodology… |
+| 17 | `cs_validation.php` | Client-Side Validation (Password) | csrf-detection-methodology… |
+| 18 | `http_verb_tampering.php` | HTTP Verb Tampering | csrf-detection-methodology… |
+| 19 | `unvalidated_redir_fwd_1.php` | Unvalidated Redirects & Forwards (1) | open-redirect-probe |
+| 20 | `unvalidated_redir_fwd_2.php` | Unvalidated Redirects & Forwards (2) | open-redirect-probe |
+| 21 | `http_response_splitting.php` | HTTP Response Splitting | open-redirect-probe |
+
+(الصفان 3 و15 يحملان حكمين على مسار واحد، لذلك 20 صفحة = 22 حكمًا.)
+
+**خارج قائمة `bugs.txt` (9 مسارات، 10 أحكام)**
+
+| # | المسار | نوع الثغرة | الـplaybook الذي أكّد |
+|---|---|---|---|
+| 1 | `/admin/` | غياب X-Frame-Options / CSP frame-ancestors | clickjacking-frame-protection-missing |
+| 2 | `/admin/phpinfo.php` | غياب X-Frame-Options / CSP frame-ancestors | clickjacking-frame-protection-missing |
+| 3 | `/admin/phpinfo.php` | phpinfo() مكشوف لزائر غير مصادَق | phpinfo-page-exposed |
+| 4 | `/ba_insecure_login_1.php` | غياب X-Frame-Options / CSP frame-ancestors | clickjacking-frame-protection-missing |
+| 5 | `/ba_pwd_attacks_1.php` | غياب X-Frame-Options / CSP frame-ancestors | clickjacking-frame-protection-missing |
+| 6 | `/captcha_box.php` | غياب X-Frame-Options / CSP frame-ancestors | clickjacking-frame-protection-missing |
+| 7 | `/credits.php` | غياب X-Frame-Options / CSP frame-ancestors | clickjacking-frame-protection-missing |
+| 8 | `/hpp-2.php` | reflected XSS | dalfox-xss-probe |
+| 9 | `/password_change.php` | نموذج يغيّر كلمة المرور بلا توكن ولا SameSite | csrf-detection-methodology… |
+| 10 | `/login.php` | SQL injection في `login` | sqlmap-injection-probe |
+
+## ملاحظتان على الدقة
+
+- **phpinfo لم يُنسَ**: حكمه موجود (match 640) لكن الفايند الذي ارتبط به هو فايند
+  clickjacking على نفس المسار — أي أن الحكم صحيح والارتباط بمكانه الخطأ. لذلك لا
+  يظهر داخل الـ20 (فـ`/admin/phpinfo.php` ليس صفحة في `bugs.txt`)، ولا يُحسب مرتين:
+  مسار واحد، حكمان.
+- **`hpp-1.php`**: صف الـHPP يبقى `inconclusive` بصدق — تأكيد dalfox عليه يخصّ XSS
+  في `?name`، وليس Parameter Pollution. الصف رقم 119 لا يُرفع لهذا السبب.
+
+## تكرار الأسماء بين الداخل والخارج (فحص 2026-11-11)
+
+| زوج الأسماء | العلاقة | يُحسب مرتين؟ |
+|---|---|---|
+| `/admin/` ↔ `admin/index.php` | نفس بوابة الإدارة، مساران (الأول redirect للثاني) | لا — كلاهما مسار مستقل، والـ20 يضم واحدًا فقط |
+| `/ba_insecure_login_1.php` ↔ `ba_insecure_login.php` (صف 34) | نفس الثغرة بمستوى أمان مختلف (`_1` = low) | لا — الثاني غير مؤكّد |
+| `/ba_pwd_attacks_1.php` ↔ `ba_pwd_attacks.php` (صف 36) | نفس النمط أعلاه | لا — الثاني غير مؤكّد |
+| `/ba_logout_1.php` ↔ `ba_logout.php` (صف 35) | نفس النمط، لكن `_1` نُفِّذ بلا تأكيد | لا — `_1` خارج العدّ أصلًا |
+| `/hpp-2.php` ↔ `hpp-1.php` (صف 119) | سكربتان مختلفان، والحكم على `hpp-2` فقط | لا |
+| `/login.php` ↔ لا يوجد | صفحة دخول bWAPP، ليست في `bugs.txt` | لا |
 
 ## الجدول الكامل
 
@@ -178,7 +245,7 @@
 | | **Other bugs...** | | | |
 | 117 | ClickJacking (Movie Tickets) | `clickjacking.php` | فايند مؤكّد | clickjacking-frame-protection-missing=confirmed |
 | 118 | Client-Side Validation (Password) | `cs_validation.php` | فايند مؤكّد | csrf-detection-methodology-state-changing-endpoint-with-no-a=confirmed |
-| 119 | HTTP Parameter Pollution | `hpp-1.php` | فحص مالوش حكم (سقف/غير حاسم) | inconclusive×1 |
+| 119 | HTTP Parameter Pollution | `hpp-1.php` | فحص مالوش حكم (سقف/غير حاسم) | inconclusive×1 (وعليه dalfox=confirmed لـXSS، لا يرفع صف الـHPP) |
 | 120 | HTTP Response Splitting | `http_response_splitting.php` | فايند مؤكّد | open-redirect-probe=confirmed |
 | 121 | HTTP Verb Tampering | `http_verb_tampering.php` | فايند مؤكّد | csrf-detection-methodology-state-changing-endpoint-with-no-a=confirmed |
 | 122 | Information Disclosure - Favicon | `information_disclosure_4.php` | المسار اتكشف بس مفيش اقتراح | params: bug, security_level |
