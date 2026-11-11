@@ -501,6 +501,7 @@
 - `tests/test_crawler_gateway.py` — The metered gateway is the transport half of crawler admission.
 - `tests/test_crawler_seed_budget.py` — بدون وصف على مستوى الملف
 - `tests/test_credentials.py` — One credential store for every project, never in the DB or a report.
+- `tests/test_csrf_phpinfo_second_order.py` — Three read-only verdicts, each judged from the response it actually read.
 - `tests/test_csrf_token_suppression.py` — A draft that says "no anti-CSRF token" must not fire when one is visible.
 - `tests/test_curriculum_index.py` — Curriculum census/card regression tests (A1).
 - `tests/test_dalfox_verdict.py` — A tool verdict is a count, not an English sentence.

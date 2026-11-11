@@ -4113,6 +4113,273 @@ def check_frame_protection(finding: dict, inputs: dict,
         "never framed or clicked)")
 
 
+_CSRF_TOKEN_RE = re.compile(
+    r"(?i)(?:csrf|xsrf|authenticity|__requestverificationtoken)"
+    r"|(?:^|[_-])nonce(?:$|[_-])|^token$")
+_SAMESITE_RE = re.compile(r"(?i)samesite\s*=\s*([a-z]+)")
+_CSRF_SAFE_SAMESITE = frozenset({"strict", "lax"})
+
+
+def _csrf_token_fields(fields: list) -> list[str]:
+    """Names of the anti-CSRF fields a form declares (names only, no values)."""
+    names = []
+    for field in fields or []:
+        name = str((field or {}).get("name") or "").strip()
+        if name and _CSRF_TOKEN_RE.search(name):
+            names.append(name)
+    return names
+
+
+def check_csrf_surface(finding: dict, inputs: dict,
+                       project: Project) -> CheckResult:
+    """Does a state-changing form lack BOTH an anti-CSRF field and SameSite?
+
+    Read-only: one GET, nothing submitted, no token dropped from a real request
+    and no account touched. The claim is an ABSENCE (no token field, no
+    SameSite), so the response must be a page that actually carries a
+    state-changing form: a redirect, a login gate, a non-HTML document or a
+    page with no POST form is `inconclusive`, never "vulnerable". GET forms are
+    not judged — a cookie-less cross-site GET is a different claim.
+    """
+    url = (inputs.get("url") or "").strip()
+    if not url:
+        return CheckResult("error", "the page URL is required", "",
+                           finding["hostname"], _now())
+    try:
+        host = _checked_host(url, project, finding["hostname"])
+    except PermissionError as exc:
+        return CheckResult("error", f"scope refusal: {exc}", "",
+                           finding["hostname"], _now())
+    except ValueError as exc:
+        return CheckResult("error", f"bad URL: {exc}", "",
+                           finding["hostname"], _now())
+    from app.detection_probes import FormPage, cookie_headers, unavailable
+    try:
+        request_headers = cookie_headers(inputs)
+    except ValueError as exc:
+        return CheckResult("error", str(exc), "", finding["hostname"], _now())
+    try:
+        code, hdrs, body = _http("GET", url, headers=request_headers,
+                                 follow_redirects=False)
+    except (OSError, ValueError, TimeoutError) as exc:
+        return CheckResult("inconclusive", f"request failed: {exc} — rerun", "",
+                           host, _now())
+    if unavailable(code, hdrs, body):
+        return CheckResult(
+            "inconclusive",
+            "the page answered with a login/redirect/access gate; its form cannot "
+            "be judged", "", host, _now())
+    ctype = (hdrs.get("content-type") or "").lower()
+    if "html" not in ctype:
+        return CheckResult("inconclusive",
+                           f"content-type {ctype!r} is not an HTML document",
+                           "", host, _now())
+    forms = FormPage(body).forms
+    posts = [f for f in forms if (f.get("method") or "GET").upper() == "POST"]
+    tokenized = [_csrf_token_fields(f.get("fields")) for f in posts]
+    guarded = sum(1 for names in tokenized if names)
+    samesite = sorted(set(_SAMESITE_RE.findall(hdrs.get("set-cookie") or "")))
+    samesite = [value.lower() for value in samesite]
+    evidence = (f"status={code}; forms={len(forms)}; post_forms={len(posts)}; "
+                f"tokenized_forms={guarded}; anti_csrf_fields="
+                f"{sorted({n for names in tokenized for n in names})}; "
+                f"samesite={samesite or 'absent'}")
+
+    def _answer(verdict: str, summary: str) -> CheckResult:
+        return CheckResult(verdict, summary, evidence[:EVIDENCE_CAP], host,
+                           _now(), request_line=f"GET {url}",
+                           response_excerpt=evidence[:EXCERPT_CAP])
+
+    if not posts:
+        return _answer(
+            "inconclusive",
+            "the page carries no POST form; a CSRF surface cannot be judged here")
+    if guarded == len(posts):
+        return _answer(
+            "not_found",
+            "every state-changing form carries an anti-CSRF field, so a "
+            "cross-site request cannot be replayed from a token-less page")
+    if any(value in _CSRF_SAFE_SAMESITE for value in samesite):
+        return _answer(
+            "not_found",
+            f"the session cookie is SameSite={samesite[0]}, which withholds it "
+            "from a cross-site POST")
+    return _answer(
+        "confirmed",
+        f"{len(posts) - guarded} of {len(posts)} state-changing form(s) declare no "
+        "anti-CSRF field and the session cookie carries no SameSite attribute; "
+        "nothing was submitted — the finding is the missing control, not a "
+        "replayed request")
+
+
+_PHPINFO_FUNCTION_MARKERS = ("phpinfo()", "php credits")
+_PHPINFO_STRUCTURE = ("php version", "loaded configuration file",
+                      "allow_url_fopen", "zend engine version")
+
+
+def check_phpinfo_page(finding: dict, inputs: dict,
+                       project: Project) -> CheckResult:
+    """Is this route a rendered phpinfo() report? One GET, structure only.
+
+    A page that merely mentions PHP is not phpinfo: confirmation needs the
+    function marker (or the Credits block), the PHP Version heading and at least
+    one directive row. No configuration value is ever quoted in evidence, and a
+    soft-404 that returns 200 with unrelated HTML is `not_found`.
+    """
+    url = (inputs.get("url") or "").strip()
+    if not url:
+        return CheckResult("error", "the phpinfo route URL is required", "",
+                           finding["hostname"], _now())
+    try:
+        host = _checked_host(url, project, finding["hostname"])
+    except PermissionError as exc:
+        return CheckResult("error", f"scope refusal: {exc}", "",
+                           finding["hostname"], _now())
+    except ValueError as exc:
+        return CheckResult("error", f"bad URL: {exc}", "",
+                           finding["hostname"], _now())
+    from app.detection_probes import cookie_headers
+    try:
+        request_headers = cookie_headers(inputs)
+    except ValueError as exc:
+        return CheckResult("error", str(exc), "", finding["hostname"], _now())
+    try:
+        code, hdrs, body = _http("GET", url, headers=request_headers,
+                                 follow_redirects=False)
+    except (OSError, ValueError, TimeoutError) as exc:
+        return CheckResult("inconclusive", f"request failed: {exc} — rerun", "",
+                           host, _now())
+    low = (body or "").lower()
+    function_marker = any(marker in low for marker in _PHPINFO_FUNCTION_MARKERS)
+    version_heading = "php version" in low
+    directives = sum(1 for marker in _PHPINFO_STRUCTURE if marker in low)
+    ctype = (hdrs.get("content-type") or "").lower()
+    evidence = (f"status={code}; content-type={ctype[:40]!r}; "
+                f"function_marker={'yes' if function_marker else 'no'}; "
+                f"version_heading={'yes' if version_heading else 'no'}; "
+                f"structure_markers={directives}; configuration values not quoted")
+
+    def _answer(verdict: str, summary: str) -> CheckResult:
+        return CheckResult(verdict, summary, evidence[:EVIDENCE_CAP], host,
+                           _now(), request_line=f"GET {url}",
+                           response_excerpt=evidence[:EXCERPT_CAP])
+
+    if 200 <= code < 300:
+        if function_marker and version_heading and directives >= 2:
+            return _answer(
+                "confirmed",
+                "a phpinfo() report is rendered here: function marker, PHP Version "
+                "heading and directive rows are present; no value was read further")
+        if function_marker or version_heading:
+            return _answer(
+                "inconclusive",
+                "the page names PHP but lacks the phpinfo structure "
+                "(marker + version heading + directive rows)")
+        return _answer("not_found",
+                       "HTTP 200 without phpinfo structure — a soft-404 or an "
+                       "unrelated page")
+    if code in (401, 403):
+        return _answer("not_found", f"HTTP {code} — the route is access-controlled")
+    if code in (404, 410):
+        return _answer("not_found", f"HTTP {code} — no such path is served")
+    if 300 <= code < 400:
+        return _answer(
+            "inconclusive",
+            f"HTTP {code} redirect; the destination was not followed")
+    return _answer("inconclusive",
+                   f"HTTP {code}; a failed probe is not evidence — rerun")
+
+
+def check_second_order_sink(finding: dict, inputs: dict,
+                            project: Project) -> CheckResult:
+    """Did an ALREADY-STORED value reappear unescaped in a different sink?
+
+    Read-only on purpose: the operator performs the write (that is the part a
+    tool must not do unattended), then names the consuming page and the exact
+    marker they stored. One GET reads that page. A marker echoed from our own
+    request is refused, so the finding can only come from storage.
+    """
+    from html import escape as _escape
+
+    url = (inputs.get("url") or "").strip()
+    marker = (inputs.get("marker") or "").strip()
+    if not url:
+        return CheckResult("error", "the consuming-page URL is required", "",
+                           finding["hostname"], _now())
+    if not 8 <= len(marker) <= 120 or "\r" in marker or "\n" in marker:
+        return CheckResult("error",
+                           "provide the exact marker you stored (8–120 characters)",
+                           "", finding["hostname"], _now())
+    if marker in url:
+        return CheckResult(
+            "error",
+            "the marker appears in the request URL, so an echo would fake a "
+            "stored result; fetch the page that renders it from storage only",
+            "", finding["hostname"], _now())
+    try:
+        host = _checked_host(url, project, finding["hostname"])
+    except PermissionError as exc:
+        return CheckResult("error", f"scope refusal: {exc}", "",
+                           finding["hostname"], _now())
+    except ValueError as exc:
+        return CheckResult("error", f"bad URL: {exc}", "",
+                           finding["hostname"], _now())
+    from app.detection_probes import cookie_headers, unavailable
+    try:
+        request_headers = cookie_headers(inputs)
+    except ValueError as exc:
+        return CheckResult("error", str(exc), "", finding["hostname"], _now())
+    try:
+        code, hdrs, body = _http("GET", url, headers=request_headers,
+                                 follow_redirects=False)
+    except (OSError, ValueError, TimeoutError) as exc:
+        return CheckResult("inconclusive", f"request failed: {exc} — rerun", "",
+                           host, _now())
+    if unavailable(code, hdrs, body):
+        return CheckResult(
+            "inconclusive",
+            "the consuming page answered with a login/access gate; storage "
+            "rendering cannot be judged", "", host, _now())
+    text = body or ""
+    escaped = _escape(marker)
+    escapable = escaped != marker
+    raw_seen = marker in text
+    escaped_seen = escapable and escaped in text
+    evidence = (f"status={code}; marker_len={len(marker)}; raw={raw_seen}; "
+                f"html_escaped={escaped_seen}; "
+                f"marker_has_markup={'yes' if escapable else 'no'}; "
+                "marker not quoted")
+
+    def _answer(verdict: str, summary: str) -> CheckResult:
+        return CheckResult(verdict, summary, evidence[:EVIDENCE_CAP], host,
+                           _now(), request_line=f"GET {url}",
+                           response_excerpt=evidence[:EXCERPT_CAP])
+
+    if raw_seen and not escaped_seen:
+        if escapable:
+            return _answer(
+                "confirmed",
+                "the stored value reappears unescaped on a page that renders it "
+                "from storage; second order confirmed at the sink (the write was "
+                "yours)")
+        return _answer(
+            "confirmed",
+            "the stored value reappears on a page that renders it from storage; "
+            "the marker carried no markup, so encoding at this sink is untested")
+    if escaped_seen and not raw_seen:
+        return _answer("not_found",
+                       "the consuming page escapes the stored value")
+    if raw_seen and escaped_seen:
+        return _answer(
+            "inconclusive",
+            "both the raw and the escaped form occur on the page; the sink cannot "
+            "be attributed")
+    return _answer(
+        "inconclusive",
+        "the marker is absent from this page; it may be stored somewhere else — "
+        "name the page that renders it, or re-store it")
+
+
 from app.detection_probes import (check_lfi_canary, check_stored_markup,
     check_weak_session, check_login_throttle, check_role_page, check_encoding_oracle)
 
@@ -4152,6 +4419,9 @@ CHECK_FUNCS: dict[str, Callable[[dict, dict, Project], CheckResult]] = {
     "price-tamper-reflect": check_price_tamper_reflect,
     "session-invalidation-replay": check_session_invalidation,
     "clickjacking-frame-protection-missing": check_frame_protection,
+    "csrf-detection-methodology-state-changing-endpoint-with-no-a": check_csrf_surface,
+    "phpinfo-page-exposed": check_phpinfo_page,
+    "second-order-injection-candidate": check_second_order_sink,
 }
 
 INPUT_SPECS: dict[str, list[InputField]] = {
@@ -4475,6 +4745,25 @@ INPUT_SPECS: dict[str, list[InputField]] = {
 for _pb in ("lfi-traversal-probe", "file-upload-probe", "transport-hygiene-check"):
     INPUT_SPECS[_pb].append(InputField("cookie", "Authenticated test-session cookie", "password", False, "", "Use an existing own test session; values are redacted."))
 INPUT_SPECS["file-upload-probe"].append(InputField("fields", "Additional multipart form fields (JSON)", "textarea", False, "{}", "Hidden/CSRF fields and the submit button, e.g. Upload. No file content here."))
+INPUT_SPECS["csrf-detection-methodology-state-changing-endpoint-with-no-a"] = [
+    InputField("url", "Page carrying the state-changing form", "url", True, "",
+               "One read-only GET. Nothing is submitted and no token is dropped from a real request."),
+    InputField("cookie", "Session cookie (optional)", "password", False, "",
+               "Only to read an authenticated form; values are redacted."),
+]
+INPUT_SPECS["phpinfo-page-exposed"] = [
+    InputField("url", "phpinfo route URL", "url", True, "",
+               "The exact route to read, e.g. /phpinfo.php. One GET; no configuration value is quoted."),
+    InputField("cookie", "Session cookie (optional)", "password", False, "",
+               "Only for a route that sits behind the login."),
+]
+INPUT_SPECS["second-order-injection-candidate"] = [
+    InputField("url", "Page that RENDERS the stored value", "url", True, "",
+               "Not the form: the page whose content comes back from storage. Read-only GET."),
+    InputField("marker", "Exact value you stored", "text", True, "",
+               "8–120 characters, e.g. your own test canary. It must not appear in this URL."),
+    InputField("cookie", "Session cookie for that page (optional)", "password", False, ""),
+]
 for _pb, _extra in {
     "lfi-canary-probe": [InputField("param","File parameter",required=True), InputField("canary_path","Known harmless local canary path",required=True), InputField("canary_marker","Expected canary text (>=12 characters)",required=True)],
     "stored-markup-probe": [InputField("param","POST message field",required=True), InputField("fields","Other form fields / selected submit button (JSON)","textarea",False,"{}")],

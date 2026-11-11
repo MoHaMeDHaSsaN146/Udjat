@@ -643,15 +643,22 @@
 | `_frame_ancestors(csp: str)` | 4025 | The frame-ancestors directive value, or '' when the policy has none. |
 | `check_frame_protection(finding: dict, inputs: dict, project: Project)` | 4031 | Is this HTML page framable from a cross-origin page? One header-only GET. |
 | `check_frame_protection._answer(verdict: str, summary: str)` | 4080 | راجع التنفيذ والـcallers في الملف. |
-| `needs_input(playbook_id: str)` | 4491 | راجع التنفيذ والـcallers في الملف. |
-| `is_automated(playbook_id: str)` | 4495 | راجع التنفيذ والـcallers في الملف. |
-| `prefill_fields(finding: dict, fields: list[InputField])` | 4499 | A-26: derive approve-form defaults from the finding's own raw_json. |
-| `_validate_inputs(playbook_id: str, inputs: dict)` | 4597 | Returns an error string, or None when inputs are acceptable. |
-| `_playbook_labels(playbook_id: str)` | 4641 | (WSTG category, severity) for a playbook id; ("INFO", None) if unknown. |
-| `promote_confirmed(project: Project, match_id: int, playbook_id: str, finding_id, result: CheckResult, approved_by: str, secrets: Optional[list[str]]=None)` | 4655 | Record a `confirmed` check result as a finding (never raises upward). |
-| `run_check(project: Project, match_id: int, playbook_id: str, finding: dict, inputs: dict, approved_by: str)` | 4701 | Central runner: scope first, approve, execute, audit. Never raises. |
-| `_audit(project: Project, match_id: int, playbook_id: str, approved_by: str, result: CheckResult, secrets: list[str], executed: bool=True)` | 4809 | Write the audit trail. executed=False = blocked BEFORE anything ran |
-| `record_manual_verdict(project: Project, match_id: int, playbook_id: str, verdict: Verdict, note: str, approved_by: str)` | 4831 | For checks with no automation (or assisted ones the operator ran by |
+| `_csrf_token_fields(fields: list)` | 4123 | Names of the anti-CSRF fields a form declares (names only, no values). |
+| `check_csrf_surface(finding: dict, inputs: dict, project: Project)` | 4133 | Does a state-changing form lack BOTH an anti-CSRF field and SameSite? |
+| `check_csrf_surface._answer(verdict: str, summary: str)` | 4188 | راجع التنفيذ والـcallers في الملف. |
+| `check_phpinfo_page(finding: dict, inputs: dict, project: Project)` | 4220 | Is this route a rendered phpinfo() report? One GET, structure only. |
+| `check_phpinfo_page._answer(verdict: str, summary: str)` | 4262 | راجع التنفيذ والـcallers في الملف. |
+| `check_second_order_sink(finding: dict, inputs: dict, project: Project)` | 4293 | Did an ALREADY-STORED value reappear unescaped in a different sink? |
+| `check_second_order_sink._answer(verdict: str, summary: str)` | 4353 | راجع التنفيذ والـcallers في الملف. |
+| `needs_input(playbook_id: str)` | 4780 | راجع التنفيذ والـcallers في الملف. |
+| `is_automated(playbook_id: str)` | 4784 | راجع التنفيذ والـcallers في الملف. |
+| `prefill_fields(finding: dict, fields: list[InputField])` | 4788 | A-26: derive approve-form defaults from the finding's own raw_json. |
+| `_validate_inputs(playbook_id: str, inputs: dict)` | 4886 | Returns an error string, or None when inputs are acceptable. |
+| `_playbook_labels(playbook_id: str)` | 4930 | (WSTG category, severity) for a playbook id; ("INFO", None) if unknown. |
+| `promote_confirmed(project: Project, match_id: int, playbook_id: str, finding_id, result: CheckResult, approved_by: str, secrets: Optional[list[str]]=None)` | 4944 | Record a `confirmed` check result as a finding (never raises upward). |
+| `run_check(project: Project, match_id: int, playbook_id: str, finding: dict, inputs: dict, approved_by: str)` | 4990 | Central runner: scope first, approve, execute, audit. Never raises. |
+| `_audit(project: Project, match_id: int, playbook_id: str, approved_by: str, result: CheckResult, secrets: list[str], executed: bool=True)` | 5098 | Write the audit trail. executed=False = blocked BEFORE anything ran |
+| `record_manual_verdict(project: Project, match_id: int, playbook_id: str, verdict: Verdict, note: str, approved_by: str)` | 5120 | For checks with no automation (or assisted ones the operator ran by |
 
 ## app/checks_pilot/Buffy_apache_traversal.py
 
@@ -5862,6 +5869,58 @@
 | `CredentialsTest.test_roundtrip_and_location(self)` | 18 | راجع التنفيذ والـcallers في الملف. |
 | `CredentialsTest.test_delete_and_missing(self)` | 24 | راجع التنفيذ والـcallers في الملف. |
 | `CredentialsTest.test_redact(self)` | 30 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_csrf_phpinfo_second_order.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_post_form(action='/save', fields='<input name="email"><input type="submit">')` | 22 | راجع التنفيذ والـcallers في الملف. |
+| `_Patched.__init__(self, code=200, headers=None, body='', scheme='https', host='example.test')` | 29 | راجع التنفيذ والـcallers في الملف. |
+| `_Patched.__enter__(self)` | 38 | راجع التنفيذ والـcallers في الملف. |
+| `_Patched.__enter__.fake_http(method, url, **kw)` | 39 | راجع التنفيذ والـcallers في الملف. |
+| `_Patched.__exit__(self, *exc)` | 51 | راجع التنفيذ والـcallers في الملف. |
+| `CsrfSurfaceTest._run(self, **kw)` | 58 | راجع التنفيذ والـcallers في الملف. |
+| `CsrfSurfaceTest.test_a_token_less_post_form_on_a_cookie_without_samesite_confirms(self)` | 65 | راجع التنفيذ والـcallers في الملف. |
+| `CsrfSurfaceTest.test_the_summary_says_nothing_was_submitted(self)` | 70 | راجع التنفيذ والـcallers في الملف. |
+| `CsrfSurfaceTest.test_an_anti_csrf_field_is_not_found(self)` | 73 | راجع التنفيذ والـcallers في الملف. |
+| `CsrfSurfaceTest.test_the_django_field_name_is_recognised(self)` | 79 | راجع التنفيذ والـcallers في الملف. |
+| `CsrfSurfaceTest.test_a_request_verification_token_is_recognised(self)` | 84 | راجع التنفيذ والـcallers في الملف. |
+| `CsrfSurfaceTest.test_one_tokenized_form_does_not_excuse_a_second_bare_form(self)` | 89 | راجع التنفيذ والـcallers في الملف. |
+| `CsrfSurfaceTest.test_samesite_lax_is_a_defence_against_a_cross_site_post(self)` | 96 | راجع التنفيذ والـcallers في الملف. |
+| `CsrfSurfaceTest.test_samesite_strict_is_a_defence(self)` | 102 | راجع التنفيذ والـcallers في الملف. |
+| `CsrfSurfaceTest.test_a_get_only_page_cannot_be_judged(self)` | 107 | راجع التنفيذ والـcallers في الملف. |
+| `CsrfSurfaceTest.test_a_page_without_forms_cannot_be_judged(self)` | 113 | راجع التنفيذ والـcallers في الملف. |
+| `CsrfSurfaceTest.test_a_redirect_is_not_a_verdict(self)` | 117 | راجع التنفيذ والـcallers في الملف. |
+| `CsrfSurfaceTest.test_a_json_body_is_not_a_verdict(self)` | 122 | راجع التنفيذ والـcallers في الملف. |
+| `CsrfSurfaceTest.test_a_transport_failure_says_rerun(self)` | 127 | راجع التنفيذ والـcallers في الملف. |
+| `CsrfSurfaceTest.test_a_missing_url_is_an_error(self)` | 132 | راجع التنفيذ والـcallers في الملف. |
+| `CsrfSurfaceTest.test_the_evidence_names_the_fields_but_never_their_values(self)` | 137 | راجع التنفيذ والـcallers في الملف. |
+| `CsrfSurfaceTest.test_it_does_not_follow_redirects(self)` | 143 | راجع التنفيذ والـcallers في الملف. |
+| `PhpinfoPageTest._run(self, **kw)` | 156 | راجع التنفيذ والـcallers في الملف. |
+| `PhpinfoPageTest.test_a_real_phpinfo_report_confirms(self)` | 163 | راجع التنفيذ والـcallers في الملف. |
+| `PhpinfoPageTest.test_the_evidence_quotes_no_configuration_value(self)` | 168 | راجع التنفيذ والـcallers في الملف. |
+| `PhpinfoPageTest.test_the_function_marker_alone_is_not_enough(self)` | 173 | راجع التنفيذ والـcallers في الملف. |
+| `PhpinfoPageTest.test_a_page_that_mentions_php_only_is_not_found(self)` | 178 | راجع التنفيذ والـcallers في الملف. |
+| `PhpinfoPageTest.test_a_soft_404_is_not_found(self)` | 182 | راجع التنفيذ والـcallers في الملف. |
+| `PhpinfoPageTest.test_403_is_access_controlled_not_a_finding(self)` | 187 | راجع التنفيذ والـcallers في الملف. |
+| `PhpinfoPageTest.test_404_is_absent(self)` | 192 | راجع التنفيذ والـcallers في الملف. |
+| `PhpinfoPageTest.test_500_is_inconclusive(self)` | 196 | راجع التنفيذ والـcallers في الملف. |
+| `PhpinfoPageTest.test_a_transport_failure_is_inconclusive(self)` | 200 | راجع التنفيذ والـcallers في الملف. |
+| `SecondOrderSinkTest._run(self, **kw)` | 209 | راجع التنفيذ والـcallers في الملف. |
+| `SecondOrderSinkTest._run_markup(self, body)` | 216 | راجع التنفيذ والـcallers في الملف. |
+| `SecondOrderSinkTest.test_an_unescaped_stored_value_confirms(self)` | 222 | راجع التنفيذ والـcallers في الملف. |
+| `SecondOrderSinkTest.test_a_plain_marker_says_encoding_was_not_tested(self)` | 227 | راجع التنفيذ والـcallers في الملف. |
+| `SecondOrderSinkTest.test_an_escaped_stored_value_is_not_found(self)` | 231 | راجع التنفيذ والـcallers في الملف. |
+| `SecondOrderSinkTest.test_a_raw_markup_marker_confirms_unescaped_storage(self)` | 236 | راجع التنفيذ والـcallers في الملف. |
+| `SecondOrderSinkTest.test_an_absent_marker_is_inconclusive(self)` | 241 | راجع التنفيذ والـcallers في الملف. |
+| `SecondOrderSinkTest.test_both_forms_on_one_page_cannot_be_attributed(self)` | 246 | راجع التنفيذ والـcallers في الملف. |
+| `SecondOrderSinkTest.test_a_marker_in_the_request_url_is_refused(self)` | 253 | راجع التنفيذ والـcallers في الملف. |
+| `SecondOrderSinkTest.test_a_short_marker_is_refused(self)` | 262 | راجع التنفيذ والـcallers في الملف. |
+| `SecondOrderSinkTest.test_a_login_gate_is_inconclusive(self)` | 269 | راجع التنفيذ والـcallers في الملف. |
+| `SecondOrderSinkTest.test_the_evidence_never_quotes_the_marker(self)` | 274 | راجع التنفيذ والـcallers في الملف. |
+| `RegistrationTest.test_all_three_are_automated(self)` | 283 | راجع التنفيذ والـcallers في الملف. |
+| `RegistrationTest.test_each_asks_for_a_page_and_no_write(self)` | 288 | راجع التنفيذ والـcallers في الملف. |
+| `RegistrationTest.test_the_checks_themselves_ask_for_no_confirmation_checkbox(self)` | 298 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_csrf_token_suppression.py
 
