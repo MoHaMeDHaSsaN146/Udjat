@@ -284,3 +284,16 @@
 - بعض الثغرات تشترك في نفس السكربت، فالحالة مشتركة بينها بالسجل الحالي
   وليست حكمًا مستقلًا لكل واحدة.
 
+
+## قرارات السلامة — 2026-11-11 (مرجع للمراجعين)
+
+الفئات دي **مش هتتنفذ آليًا** بقرار من المشغّل، ومسجّلة هنا صراحةً بدل ما تفضل
+فراغًا في الجدول:
+
+| الفئة | الحالة | السبب |
+|---|---|---|
+| RCE-capable (`commandi.php`, `commandi_blind.php`, `php_cgi.php`, `phpi.php`, `shellshock.php`, `ssii.php`, `phpi_sqlitemanager.php`, backup files) | `no_automated_check` | محتاجة **تنفيذ كود فعلي**؛ مستبعدة بقرار سلامة. ممنوع أي بديل (توقيت/marker) — rce-capable not attempted |
+| Business Logic (`transfer_amount.php`, `price_tamper`, `ticket_quantity`, `aim.php` mutations, restrict device/folder) | `deferred` | تغيير حالة دائم؛ يُشتَرط أولًا نسخة احتياطية كاملة قابلة للاسترجاع من قاعدة اللاب، ثم موافقة منفصلة |
+| AUTHN — password attacks / CAPTCHA brute | `no_automated_check` | password-spray ومحاولات الدخول المتكررة ممنوعة نهائيًا ومستقبلًا (قرار مشغّل) |
+| AUTHN — cookie attributes / logout invalidation / CAPTCHA reuse (مرة واحدة) | `bounded_probe` | `logout-invalidation` (يفحص survival الجلسة ويعيد تسجيل الدخول) — منخفض الخطر |
+| Unrestricted File Upload (127) | `bounded_probe` | `upload-canary`: ملف نصي ثابت الاسم بعلامة فقط؛ أي امتداد قابل للتنفيذ ممنوع بنيويًا |

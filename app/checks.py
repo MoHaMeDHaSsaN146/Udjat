@@ -4954,6 +4954,183 @@ def check_idor_swap(finding: dict, inputs: dict,
                        host, _now())
 
 
+
+def check_upload_canary(finding: dict, inputs: dict,
+                       project: Project) -> CheckResult:
+    """Upload a harmless text canary and read it back.
+
+    Only a `.txt` body with a marker is sent — an executable extension is
+    impossible here by construction, and the filename is fixed. Confirmation
+    needs the marker at the read URL (or in the upload response when it links
+    the file); a delete URL, when supplied, is used afterwards and reported.
+    """
+    url = (inputs.get("url") or "").strip()
+    read_url = (inputs.get("read_url") or "").strip()
+    field = (inputs.get("field") or "file").strip()
+    if not url:
+        return CheckResult("error", "the upload endpoint URL is required", "",
+                           finding.get("hostname") or "", _now())
+    try:
+        host = _checked_host(url, project, finding.get("hostname") or "")
+    except (PermissionError, ValueError) as exc:
+        return CheckResult("error", f"scope refusal or bad URL: {exc}", "",
+                           finding.get("hostname") or "", _now())
+    marker = f"UDJAT-UPLOAD-{uuid.uuid4().hex[:10]}"
+    boundary = "----udjat" + uuid.uuid4().hex[:12]
+    filename = "udjat-canary.txt"
+    payload = (f"--{boundary}\r\n"
+               f'Content-Disposition: form-data; name="{field}"; '
+               f'filename="{filename}"\r\n'
+               "Content-Type: text/plain\r\n\r\n"
+               f"{marker}\r\n"
+               f"--{boundary}--\r\n").encode()
+    bound = _bound_session_cookie(project, url)
+    headers = {"Content-Type": f"multipart/form-data; boundary={boundary}"}
+    if bound:
+        headers["Cookie"] = bound
+    try:
+        code, _hdrs, body = _http("POST", url, headers=headers, body=payload,
+                                  follow_redirects=False, reason="upload canary")
+    except PermissionError as exc:
+        return CheckResult("inconclusive",
+                           f"the mutation gate refused the upload: {exc}", "",
+                           host, _now())
+    except (OSError, ValueError, TimeoutError) as exc:
+        return CheckResult("inconclusive", f"upload failed: {exc} — rerun", "",
+                           host, _now())
+    outcomes = [f"upload={code}"]
+    seen = marker in (body or "")
+    rcode = 0
+    if read_url:
+        try:
+            rcode, _rh, rbody = _http("GET", read_url, follow_redirects=False)
+        except (OSError, ValueError, TimeoutError) as exc:
+            outcomes.append(f"read=failed({type(exc).__name__})")
+            return CheckResult("inconclusive",
+                               "the canary was uploaded but the read-back failed; "
+                               "rerun the read URL", ";".join(outcomes), host, _now())
+        seen = marker in (rbody or "")
+        outcomes.append(f"read={rcode}/marker={seen}")
+    delete_note = ""
+    delete_url = (inputs.get("delete_url") or "").strip()
+    if delete_url and seen:
+        try:
+            dcode, _dh, _db = _http("GET", delete_url, follow_redirects=False,
+                                    reason="delete upload canary")
+            delete_note = f"; delete={dcode}"
+        except (OSError, ValueError, TimeoutError, PermissionError) as exc:
+            delete_note = f"; delete=refused({type(exc).__name__})"
+    evidence = "; ".join(outcomes) + delete_note
+    if seen and 200 <= (rcode or code) < 300:
+        return CheckResult(
+            "confirmed",
+            "a plain-text file was accepted and served back with its marker" +
+            (" (delete requested)" if delete_note else ""),
+            evidence, host, _now())
+    return CheckResult("not_found",
+                       "the canary was not retrievable from the upload response "
+                       "or the read URL", evidence, host, _now())
+
+
+def check_logout_invalidation(finding: dict, inputs: dict,
+                              project: Project) -> CheckResult:
+    """Does the old session cookie still read a protected page after logout?
+
+    Baseline with the bound session, one logout request, then a replay of the
+    SAME cookie. Confirmation needs the protected marker to survive the logout.
+    When login fields are supplied the check signs back in and saves the fresh
+    cookie, so the operator's session is not lost; a failed re-login is
+    reported explicitly.
+    """
+    logout_url = (inputs.get("logout_url") or "").strip()
+    protected_url = (inputs.get("protected_url") or "").strip()
+    marker = (inputs.get("marker") or "").strip()
+    if not logout_url or not protected_url or not marker:
+        return CheckResult("error",
+                           "logout URL, protected URL and a marker are required",
+                           "", finding.get("hostname") or "", _now())
+    try:
+        host = _checked_host(protected_url, project, finding.get("hostname") or "")
+    except (PermissionError, ValueError) as exc:
+        return CheckResult("error", f"scope refusal or bad URL: {exc}", "",
+                           finding.get("hostname") or "", _now())
+    from app.detection_probes import unavailable
+    cookie = _bound_session_cookie(project, protected_url)
+    if not cookie:
+        return CheckResult("inconclusive",
+                           "no bound session cookie for this host; bind a session "
+                           "before judging logout invalidation", "", host, _now())
+    headers = {"Cookie": cookie}
+    try:
+        bcode, _bh, bbody = _http("GET", protected_url, headers=headers,
+                                  follow_redirects=False)
+    except (OSError, ValueError, TimeoutError) as exc:
+        return CheckResult("inconclusive", f"baseline failed: {exc} — rerun", "",
+                           host, _now())
+    if marker not in (bbody or ""):
+        return CheckResult("inconclusive",
+                           "the protected page does not contain the marker with "
+                           "the bound session; the test is invalid", "", host, _now())
+    try:
+        lcode, _lh, _lb = _http("GET", logout_url, headers=headers,
+                                follow_redirects=False)
+        rcode, rhdrs, rbody = _http("GET", protected_url, headers=headers,
+                                    follow_redirects=False)
+    except (OSError, ValueError, TimeoutError) as exc:
+        return CheckResult("inconclusive", f"logout/replay failed: {exc} — rerun",
+                           "", host, _now())
+    survived = marker in (rbody or "")
+    evidence = (f"baseline={bcode}; logout={lcode}; replay={rcode}; "
+                f"marker_after_logout={survived}")
+    relogin_note = ""
+    login_url = (inputs.get("login_url") or "").strip()
+    username = inputs.get("username") or ""
+    password = inputs.get("password") or ""
+    if login_url and username and password:
+        user_field = (inputs.get("user_field") or "login").strip()
+        pass_field = (inputs.get("pass_field") or "password").strip()
+        body = urllib.parse.urlencode({user_field: username, pass_field: password}).encode()
+        try:
+            gcode, gh, _gb = _http("POST", login_url, body=body,
+                                    follow_redirects=False, reason="session relogin")
+            fresh = gh.get("set-cookie") or ""
+            if fresh:
+                from app.runtime import current
+                try:
+                    ctx = current.get() or {}
+                except LookupError:
+                    ctx = {}
+                name = str(ctx.get("session") or "").strip()
+                if name:
+                    sessions.save_session(project, name, "authenticated",
+                                         urllib.parse.urlsplit(login_url).netloc,
+                                         fresh.split(",")[0].split(";")[0])
+                relogin_note = f"; relogin={gcode}/saved"
+            else:
+                relogin_note = f"; relogin={gcode}/no-cookie"
+        except Exception as exc:                      # noqa: BLE001
+            relogin_note = f"; relogin=failed({type(exc).__name__})"
+    evidence += relogin_note
+    if survived and 200 <= rcode < 300:
+        return CheckResult(
+            "confirmed",
+            "the pre-logout cookie still reads the protected page; the session "
+            "survived logout" + (" and was re-established" if relogin_note else ""),
+            evidence, host, _now())
+    location = (rhdrs.get("location") or "").lower()
+    gated = unavailable(rcode, rhdrs, rbody) or (
+        300 <= rcode < 400 and any(word in location for word in
+                                   ("login", "signin", "sign-in", "auth")))
+    if gated:
+        return CheckResult("not_found",
+                           "the replay was sent to a login/access gate, so the "
+                           "session is invalidated" + relogin_note.replace(";", ","),
+                           evidence, host, _now())
+    return CheckResult("inconclusive",
+                       f"the replay answered HTTP {rcode} without the marker" +
+                       relogin_note, evidence, host, _now())
+
+
 CHECK_FUNCS: dict[str, Callable[[dict, dict, Project], CheckResult]] = {
     "lfi-canary-probe": check_lfi_canary,
     "stored-markup-probe": check_stored_markup,
@@ -5000,6 +5177,8 @@ CHECK_FUNCS: dict[str, Callable[[dict, dict, Project], CheckResult]] = {
     "xxe-file-read": check_xxe_file_read,
     "ldap-injection": check_ldap_injection,
     "idor-swap": check_idor_swap,
+    "upload-canary": check_upload_canary,
+    "logout-invalidation": check_logout_invalidation,
 }
 
 INPUT_SPECS: dict[str, list[InputField]] = {
@@ -5353,6 +5532,22 @@ INPUT_SPECS["xxe-file-read"] = [
 INPUT_SPECS["ldap-injection"] = [
     InputField("url", "Directory search endpoint URL", "url", True),
     InputField("field", "Directory filter field", default="login"),
+]
+INPUT_SPECS["upload-canary"] = [
+    InputField("url", "Upload endpoint URL", "url", True),
+    InputField("field", "File field name", default="file"),
+    InputField("read_url", "URL where the uploaded file is served", "url", False, ""),
+    InputField("delete_url", "Delete URL for the canary (optional)", "url", False, ""),
+]
+INPUT_SPECS["logout-invalidation"] = [
+    InputField("logout_url", "Logout URL", "url", True),
+    InputField("protected_url", "Authenticated page URL", "url", True),
+    InputField("marker", "Text only the protected page shows", required=True),
+    InputField("login_url", "Login URL for the automatic re-login", "url", False, ""),
+    InputField("username", "Your own test username", required=False),
+    InputField("password", "Your own test password", "password", False),
+    InputField("user_field", "Username field", default="login"),
+    InputField("pass_field", "Password field", default="password"),
 ]
 INPUT_SPECS["idor-swap"] = [
     InputField("url", "URL with the OTHER object's identifier", "url", True),

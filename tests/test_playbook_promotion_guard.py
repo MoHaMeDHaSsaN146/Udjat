@@ -91,6 +91,14 @@ EXEMPT = {
     "ldap-injection": ("differential search check (control vs `*` wildcard); "
                        "its signal is a page-size delta, not a body format "
                        "(fixture in tests/test_ldap_idor_detectors.py)"),
+    "upload-canary": ("upload check whose signal is a fixed plain-text canary "
+                      "served back at a read URL; no body-format fixture can stand "
+                      "in for the marker (fixture in "
+                      "tests/test_upload_logout_detectors.py)"),
+    "logout-invalidation": ("session check whose signal is a protected marker "
+                            "surviving a logout; the body format of the page is "
+                            "irrelevant (fixture in "
+                            "tests/test_upload_logout_detectors.py)"),
     "idor-swap": ("assisted authorization check: the operator supplies the "
                   "other object's marker, so no body-format fixture can stand "
                   "in for it (fixture in tests/test_ldap_idor_detectors.py)"),
