@@ -4205,6 +4205,8 @@ Closed (2026-11-10, see "Ground-truth counting" below): `coverage.json` now deri
   `false` on the two read-only checks.
 
 ### bWAPP numbers, named (2026-11-11, second pass)
+- Full suite after the guard landed: `Ran 3067 tests in 1524.155s` — **OK (skipped=1)**.
+
 
 - Confirmed `bugs.txt` rows stay **20** = 11 clickjacking + 6 older (2 sqlmap,
   1 dalfox, 3 open-redirect) + 3 CSRF. The **17** clickjacking confirmations are
