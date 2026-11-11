@@ -6,10 +6,10 @@
 
 ## الإجمالي
 
-- **فايند مؤكّد: 17**
-- فحص نفي نظيف (`not_found`): 28
+- **فايند مؤكّد: 20**
+- فحص نفي نظيف (`not_found`): 27
 - فحص مالوش حكم (سقف/غير حاسم): 21
-- اقتراح موجود ومش منفَّذ: 3
+- اقتراح موجود ومش منفَّذ: 1
 - المسار اتكشف بس مفيش اقتراح: 63
 - أصلًا مجاش: 1
 - **الإجمالي: 133** — فاضل بلا أي دليل: 64
@@ -25,10 +25,10 @@
 | A5 - Security Misconfiguration | 17 | 0 | 0 | 1 | 0 | 16 | 0 |
 | A6 - Sensitive Data Exposure | 9 | 0 | 0 | 3 | 0 | 6 | 0 |
 | A7 - Missing Functional Level Access Control | 10 | 0 | 3 | 2 | 0 | 5 | 0 |
-| A8 - Cross-Site Request Forgery (CSRF) | 3 | 0 | 3 | 0 | 0 | 0 | 0 |
+| A8 - Cross-Site Request Forgery (CSRF) | 3 | 1 | 2 | 0 | 0 | 0 | 0 |
 | A9 - Using Known Vulnerable Components | 11 | 2 | 2 | 0 | 0 | 7 | 0 |
 | A10 - Unvalidated Redirects & Forwards | 2 | 2 | 0 | 0 | 0 | 0 | 0 |
-| Other bugs... | 17 | 4 | 0 | 2 | 3 | 8 | 0 |
+| Other bugs... | 17 | 6 | 0 | 2 | 1 | 8 | 0 |
 
 ## أحكام مؤكّدة خارج قائمة الثغرات
 
@@ -36,11 +36,13 @@
 
 - `/admin/` — clickjacking-frame-protection-missing → **confirmed**
 - `/admin/phpinfo.php` — clickjacking-frame-protection-missing → **confirmed**
+- `/admin/phpinfo.php` — phpinfo-page-exposed → **confirmed**
 - `/ba_insecure_login_1.php` — clickjacking-frame-protection-missing → **confirmed**
 - `/ba_pwd_attacks_1.php` — clickjacking-frame-protection-missing → **confirmed**
 - `/captcha_box.php` — clickjacking-frame-protection-missing → **confirmed**
 - `/credits.php` — clickjacking-frame-protection-missing → **confirmed**
 - `/hpp-2.php` — dalfox-xss-probe → **confirmed**
+- `/password_change.php` — csrf-detection-methodology-state-changing-endpoint-with-no-a → **confirmed**
 - `/xss_href-2.php` — dalfox-xss-probe → **confirmed**
 
 ## الجدول الكامل
@@ -155,7 +157,7 @@
 | 99 | Server Side Request Forgery (SSRF) | `ssrf.php` | فحص نفي نظيف (not_found) | not_found×2 |
 | 100 | XML External Entity Attacks (XXE) | `xxe-1.php` | المسار اتكشف بس مفيش اقتراح | no input |
 | | **A8 - Cross-Site Request Forgery (CSRF)** | | | |
-| 101 | Cross-Site Request Forgery (Change Password) | `csrf_1.php` | فحص نفي نظيف (not_found) | not_found×2 |
+| 101 | Cross-Site Request Forgery (Change Password) | `csrf_1.php` | فايند مؤكّد | csrf-detection-methodology-state-changing-endpoint-with-no-a=confirmed |
 | 102 | Cross-Site Request Forgery (Change Secret) | `csrf_3.php` | فحص نفي نظيف (not_found) | not_found×3 |
 | 103 | Cross-Site Request Forgery (Transfer Amount) | `csrf_2.php` | فحص نفي نظيف (not_found) | not_found×4 |
 | | **A9 - Using Known Vulnerable Components** | | | |
@@ -175,10 +177,10 @@
 | 116 | Unvalidated Redirects & Forwards (2) | `unvalidated_redir_fwd_2.php` | فايند مؤكّد | open-redirect-probe=confirmed |
 | | **Other bugs...** | | | |
 | 117 | ClickJacking (Movie Tickets) | `clickjacking.php` | فايند مؤكّد | clickjacking-frame-protection-missing=confirmed |
-| 118 | Client-Side Validation (Password) | `cs_validation.php` | اقتراح (مش اتنفّذ) | csrf-detection-methodology-state-changing-endpoint-with-no-a |
+| 118 | Client-Side Validation (Password) | `cs_validation.php` | فايند مؤكّد | csrf-detection-methodology-state-changing-endpoint-with-no-a=confirmed |
 | 119 | HTTP Parameter Pollution | `hpp-1.php` | فحص مالوش حكم (سقف/غير حاسم) | inconclusive×1 |
 | 120 | HTTP Response Splitting | `http_response_splitting.php` | فايند مؤكّد | open-redirect-probe=confirmed |
-| 121 | HTTP Verb Tampering | `http_verb_tampering.php` | اقتراح (مش اتنفّذ) | csrf-detection-methodology-state-changing-endpoint-with-no-a |
+| 121 | HTTP Verb Tampering | `http_verb_tampering.php` | فايند مؤكّد | csrf-detection-methodology-state-changing-endpoint-with-no-a=confirmed |
 | 122 | Information Disclosure - Favicon | `information_disclosure_4.php` | المسار اتكشف بس مفيش اقتراح | params: bug, security_level |
 | 123 | Information Disclosure - Headers | `information_disclosure_2.php` | المسار اتكشف بس مفيش اقتراح | params: bug, security_level |
 | 124 | Information Disclosure - PHP version | `information_disclosure_1.php` | اقتراح (مش اتنفّذ) | opencode2-info-debug-page, php-info-page-exposure-check, phpinfo-page-exposed |

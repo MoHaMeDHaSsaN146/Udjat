@@ -2385,3 +2385,25 @@ If anything above isn't on the `PATH` when a collector tries to shell out to it,
 - Log everything to `projects/<name>/runs/<timestamp>/run.log`, not just stdout.
 - No bare `except:` — catch specific exceptions, log them, let the scan continue. One collector (or one missing binary) failing must never kill the whole scan.
 - Favor explicit, boring code over clever abstractions — a single operator needs to be able to read and modify this at 2am during an engagement.
+
+## Second order is semi-manual by design — operator directive 2026-11-11
+
+`second-order-injection-candidate` is promoted in `playbooks/` but it is **never** a
+fully automatic write path, and no agent may make it one:
+
+1. **The write is the operator's action.** Storing a value changes account state and
+   outlives the request, so the tool never performs it. `check_second_order_sink` reads
+   the consuming page only (one GET).
+2. **Every new scan must include the "write a canary" step** before the check can mean
+   anything: store a unique marker through the account, then approve the suggestion with
+   the rendering page URL and that exact marker.
+3. **Without the marker the verdict is `inconclusive`** ("the marker is absent"), never a
+   silent pass and never a finding. `auto_checks.inputs_for` refuses the match with
+   "missing required input(s)" because `marker` has no default — a regression test
+   (`tests/test_csrf_phpinfo_second_order.py::AutoRunGuardTest`) pins that refusal so a
+   future change cannot turn this into an unattended write.
+4. **A marker present in the request URL is refused** (`error`): an echo of our own
+   request must never be reported as storage.
+
+Do not describe this check as automatic in reports, and do not add a default marker,
+a generated canary, or an auto-approval path for it.

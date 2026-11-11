@@ -48,3 +48,24 @@ operator's action), after which the same one-GET check confirms or refutes it.
 - No CSRF request was replayed, no token was dropped and no account state changed.
 - No phpinfo configuration value was read into evidence.
 - Nothing was written to the bWAPP database by any of these checks.
+
+## auto_checks proof (same day, second pass)
+
+The three playbooks were promoted to `playbooks/` and the checks were then executed **by
+`auto_checks.run`**, not by hand: with only
+`csrf-detection-methodology-state-changing-endpoint-with-no-a` and
+`phpinfo-page-exposed` allowlisted, the pipeline resolved inputs from the findings,
+attached the stored session and wrote the verdicts itself.
+
+| Match | Playbook | Verdict |
+|---|---|---|
+| 802 | csrf (change-password page) | confirmed — `3 of 3` forms without an anti-CSRF field |
+| 803 | csrf | confirmed — `2 of 2` |
+| 804 | csrf | confirmed — `3 of 3` |
+| 805 | csrf | confirmed — `3 of 3` |
+| 640 | phpinfo-page-exposed | confirmed — function marker + version heading + directives |
+| 641 | phpinfo-page-exposed | not_found — HTTP 200 without phpinfo structure (soft-404) |
+
+The allowlist was restored to its previous value after the run. `second-order-injection-candidate`
+was deliberately **not** allowlisted: it requires the operator's marker and
+`auto_checks.inputs_for` refuses it with "missing required input(s)".

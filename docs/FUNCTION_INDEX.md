@@ -5921,6 +5921,8 @@
 | `RegistrationTest.test_all_three_are_automated(self)` | 283 | راجع التنفيذ والـcallers في الملف. |
 | `RegistrationTest.test_each_asks_for_a_page_and_no_write(self)` | 288 | راجع التنفيذ والـcallers في الملف. |
 | `RegistrationTest.test_the_checks_themselves_ask_for_no_confirmation_checkbox(self)` | 298 | راجع التنفيذ والـcallers في الملف. |
+| `AutoRunGuardTest.test_second_order_is_skipped_without_an_operator_marker(self)` | 314 | راجع التنفيذ والـcallers في الملف. |
+| `AutoRunGuardTest.test_the_two_page_checks_can_be_prefilled_from_a_finding(self)` | 321 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_csrf_token_suppression.py
 

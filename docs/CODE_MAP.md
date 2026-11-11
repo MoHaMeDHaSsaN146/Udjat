@@ -1308,6 +1308,7 @@ CREATE TABLE IF NOT EXISTS playbook_experience (
 - `playbooks/cache-poisoning-probe.yaml`
 - `playbooks/command-injection-probe.yaml`
 - `playbooks/cors-live-probe.yaml`
+- `playbooks/csrf-detection-methodology-state-changing-endpoint-with-no-a.yaml`
 - `playbooks/dalfox-xss-probe.yaml`
 - `playbooks/encoding-oracle-probe.yaml`
 - `playbooks/file-upload-probe.yaml`
@@ -1326,10 +1327,12 @@ CREATE TABLE IF NOT EXISTS playbook_experience (
 - `playbooks/open-redirect-probe.yaml`
 - `playbooks/otp-rate-limit-check.yaml`
 - `playbooks/password-spray-check.yaml`
+- `playbooks/phpinfo-page-exposed.yaml`
 - `playbooks/price-tamper-reflect.yaml`
 - `playbooks/product-tampering.yaml`
 - `playbooks/robots-txt-disclosure.yaml`
 - `playbooks/role-page-access-probe.yaml`
+- `playbooks/second-order-injection-candidate.yaml`
 - `playbooks/session-fixation-check.yaml`
 - `playbooks/session-invalidation-replay.yaml`
 - `playbooks/shellshock-cgi-probe.yaml`

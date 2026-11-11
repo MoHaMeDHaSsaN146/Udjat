@@ -1,0 +1,34 @@
+id: second-order-injection-candidate
+category: INPVAL
+trigger:
+  indicator: authenticated storage field whose value is rendered somewhere else
+  context: a writable field that persists plus a page that renders it back
+technique: 'Read-only at the sink: the operator stores a canary through the account, then
+  names the page that renders it and the exact marker. One GET reads that page. Confirmed
+  when the marker reappears there; with a markup marker, unescaped is required and the
+  escaped form alone is `not_found`. A marker present in the request URL is refused, so a
+  reflected echo can never be reported as storage.'
+tool_hint: 'Two operator steps: (1) store the canary yourself, (2) approve the match with the
+  consuming page URL and the marker. The tool never performs the write.'
+confidence: medium
+severity: high
+auto_try: false
+requires_second_confirmation: false
+source: 'design:labs/real-world/vw/DESIGN-authenticated-testing.md (A1, read-only sink 2026-11-11)'
+notes: |
+  PROMOTED 2026-11-11 from playbooks_drafts/ — and deliberately SEMI-MANUAL by design.
+  The write is the operator's action, never the tool's: a stored value outlives the request,
+  so the agent must not perform it. The check therefore requires TWO inputs that cannot be
+  prefilled from a finding: the consuming-page URL and the exact marker. Because `marker` is
+  required and nothing invents a default, `auto_checks.inputs_for` refuses the match with
+  "missing required input(s)" instead of running it — that refusal is covered by a regression
+  test, so a new scan can never turn this into a fully automatic write.
+  Workflow for every new scan: (1) store a unique canary in the storage field, (2) approve
+  this suggestion with the rendering page and the marker, (3) read the verdict. Without step
+  1 the check answers `inconclusive` ("the marker is absent"), which is the honest result.
+  Measured on bWAPP 2026-11-11: /htmli_stored.php and /xss_stored_1.php inconclusive because
+  no marker was stored. Evidence: labs/bwapp/LIVE_CHECKS_2026-11-11.md.
+exclude: []
+keywords:
+- second
+- order

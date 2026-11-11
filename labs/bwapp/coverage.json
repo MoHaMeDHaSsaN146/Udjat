@@ -3,7 +3,7 @@
  "ground_truth_total": 133,
  "ground_truth_routes": 127,
  "ground_truth_source": "labs/bwapp/bugs.txt",
- "measured_at": "2026-11-10T21:17:40+00:00",
+ "measured_at": "2026-11-11T09:19:03+00:00",
  "method": "menus enumerated through the app's own POST form; parameters confirmed by reflection or read from the page's declared fields; a route is never marked covered without a check",
  "summary": {
   "scan_id": 9,
@@ -11,11 +11,11 @@
   "menu_declared_routes": 176,
   "routes_with_parameters": 82,
   "parameters_recorded": 211,
-  "routes_with_executed_check": 82,
-  "automated_finding": 25,
-  "bounded_probe": 62,
+  "routes_with_executed_check": 85,
+  "automated_finding": 29,
+  "bounded_probe": 59,
   "suggestion_only": 10,
-  "not_verified": 107
+  "not_verified": 106
  },
  "routes": [
   {
@@ -112,6 +112,13 @@
    "route": "/admin/phpinfo.php",
    "params": [],
    "checks": [
+    {
+     "playbook": "phpinfo-page-exposed",
+     "param": "",
+     "status": "executed",
+     "result": "[2026-11-11T09:18:49.596763+00:00] target=127.0.0.1 playbook=phpinfo-page-exposed verdict=confirmed approved_by=auto-scan :: a phpinfo() report is rendered here: function marker, PHP Version heading and directive rows are present; no value was read further || status=200; content-type='text/html; charset=utf-8'; function_marker=yes; version_heading=yes; structure_markers=3; configuration values not quoted",
+     "verdict": "confirmed"
+    },
     {
      "playbook": "clickjacking-frame-protection-missing",
      "param": "",
@@ -596,9 +603,17 @@
     "password_new",
     "security_level"
    ],
-   "checks": [],
-   "status": "bounded_probe",
-   "reason": "parameter confirmed by reflection; no check executed yet",
+   "checks": [
+    {
+     "playbook": "csrf-detection-methodology-state-changing-endpoint-with-no-a",
+     "param": "password_curr",
+     "status": "executed",
+     "result": "[2026-11-11T09:18:18.142795+00:00] target=127.0.0.1 playbook=csrf-detection-methodology-state-changing-endpoint-with-no-a verdict=confirmed approved_by=auto-scan :: 3 of 3 state-changing form(s) declare no anti-CSRF field and the session cookie carries no SameSite attribute; nothing was submitted \u2014 the finding is the missing control, not a replayed request || status=200; forms=3; post_forms=3; tokenized_forms=0; anti_csrf_fields=[]; samesite=absent",
+     "verdict": "confirmed"
+    }
+   ],
+   "status": "automated_finding",
+   "reason": "a check returned a confirmed verdict",
    "menu_declared": true
   },
   {
@@ -623,10 +638,17 @@
      "status": "executed",
      "result": "[2026-11-10T14:35:55.586635+00:00] target=127.0.0.1 playbook=dalfox-xss-probe verdict=not_found approved_by=operator-2026-11-10 :: dalfox reported 0 findings via 'bug' || dalfox on bug (180s cap); custom=wordlists/xss/xss.txt; max-payloads=80; cookies=[operator:PHPSESSID,security_level] || full tool log: tool_logs/dalfox-20261110T143555-957803f8.log",
      "verdict": "not_found"
+    },
+    {
+     "playbook": "csrf-detection-methodology-state-changing-endpoint-with-no-a",
+     "param": "password_new",
+     "status": "executed",
+     "result": "[2026-11-11T09:18:27.075019+00:00] target=127.0.0.1 playbook=csrf-detection-methodology-state-changing-endpoint-with-no-a verdict=confirmed approved_by=auto-scan :: 2 of 2 state-changing form(s) declare no anti-CSRF field and the session cookie carries no SameSite attribute; nothing was submitted \u2014 the finding is the missing control, not a replayed request || status=200; forms=3; post_forms=2; tokenized_forms=0; anti_csrf_fields=[]; samesite=absent",
+     "verdict": "confirmed"
     }
    ],
-   "status": "bounded_probe",
-   "reason": "a check ran and did not confirm",
+   "status": "automated_finding",
+   "reason": "a check returned a confirmed verdict",
    "menu_declared": true
   },
   {
@@ -1128,9 +1150,17 @@
     "password_new",
     "security_level"
    ],
-   "checks": [],
-   "status": "bounded_probe",
-   "reason": "parameter confirmed by reflection; no check executed yet",
+   "checks": [
+    {
+     "playbook": "csrf-detection-methodology-state-changing-endpoint-with-no-a",
+     "param": "password_new",
+     "status": "executed",
+     "result": "[2026-11-11T09:18:33.397461+00:00] target=127.0.0.1 playbook=csrf-detection-methodology-state-changing-endpoint-with-no-a verdict=confirmed approved_by=auto-scan :: 3 of 3 state-changing form(s) declare no anti-CSRF field and the session cookie carries no SameSite attribute; nothing was submitted \u2014 the finding is the missing control, not a replayed request || status=200; forms=3; post_forms=3; tokenized_forms=0; anti_csrf_fields=[]; samesite=absent",
+     "verdict": "confirmed"
+    }
+   ],
+   "status": "automated_finding",
+   "reason": "a check returned a confirmed verdict",
    "menu_declared": true
   },
   {
@@ -1307,9 +1337,17 @@
   {
    "route": "/info.php",
    "params": [],
-   "checks": [],
-   "status": "not_verified",
-   "reason": "route discovered, no input and no check",
+   "checks": [
+    {
+     "playbook": "phpinfo-page-exposed",
+     "param": "",
+     "status": "executed",
+     "result": "[2026-11-11T09:18:58.888971+00:00] target=127.0.0.1 playbook=phpinfo-page-exposed verdict=not_found approved_by=auto-scan :: HTTP 200 without phpinfo structure \u2014 a soft-404 or an unrelated page || status=200; content-type='text/html; charset=utf-8'; function_marker=no; version_heading=no; structure_markers=0; configuration values not quoted",
+     "verdict": "not_found"
+    }
+   ],
+   "status": "bounded_probe",
+   "reason": "a check ran and did not confirm",
    "menu_declared": false
   },
   {
@@ -1670,10 +1708,17 @@
      "status": "executed",
      "result": "[2026-11-10T15:05:09.618371+00:00] target=127.0.0.1 playbook=sqlmap-injection-probe verdict=inconclusive approved_by=operator-unique-2026-11-10 :: sqlmap stopped before proving 'password_curr' injectable (heuristic warning only; no injection point) || sqlmap smart quiet pass L1/R1 on password_curr (75s cap); cookies=[operator:PHPSESSID,security_level]; probe family: generic (rdbms unknown) || full tool log: tool_logs/sqlmap-20261110T150509-9c06912a.log",
      "verdict": "inconclusive"
+    },
+    {
+     "playbook": "csrf-detection-methodology-state-changing-endpoint-with-no-a",
+     "param": "password_curr",
+     "status": "executed",
+     "result": "[2026-11-11T09:18:40.046792+00:00] target=127.0.0.1 playbook=csrf-detection-methodology-state-changing-endpoint-with-no-a verdict=confirmed approved_by=auto-scan :: 3 of 3 state-changing form(s) declare no anti-CSRF field and the session cookie carries no SameSite attribute; nothing was submitted \u2014 the finding is the missing control, not a replayed request || status=200; forms=3; post_forms=3; tokenized_forms=0; anti_csrf_fields=[]; samesite=absent",
+     "verdict": "confirmed"
     }
    ],
-   "status": "bounded_probe",
-   "reason": "a check ran and did not confirm",
+   "status": "automated_finding",
+   "reason": "a check returned a confirmed verdict",
    "menu_declared": false
   },
   {
