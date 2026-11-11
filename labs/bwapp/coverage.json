@@ -12,8 +12,8 @@
     "routes_with_parameters": 82,
     "parameters_recorded": 211,
     "routes_with_executed_check": 85,
-    "automated_finding": 30,
-    "bounded_probe": 58,
+    "automated_finding": 31,
+    "bounded_probe": 57,
     "suggestion_only": 10,
     "not_verified": 106
   },
@@ -1122,10 +1122,16 @@
           "status": "executed",
           "result": "[2026-11-10T14:27:20.900520+00:00] target=127.0.0.1 playbook=dalfox-xss-probe verdict=not_found approved_by=operator-2026-11-10 :: dalfox reported 0 findings via 'entry' || dalfox on entry (180s cap); custom=wordlists/xss/xss.txt; max-payloads=80; cookies=[operator:PHPSESSID,security_level] || full tool log: tool_logs/dalfox-20261110T142720-efe63604.log",
           "verdict": "not_found"
+        },
+        {
+          "playbook": "second-order-injection-candidate",
+          "param": "entry",
+          "status": "executed",
+          "result": "[2026-11-11T14:40:00+00:00] target=127.0.0.1 playbook=second-order-injection-candidate verdict=confirmed approved_by=operator-mutation-authorization-2026-11-11 :: status=200; marker_len=21; raw=True; html_escaped=False; marker_has_markup=no; marker not quoted — the stored value reappears on the blog page from storage (write performed by labs/bwapp/tools/second_order_write.py; a separate markup canary rendered as raw HTML in the same table cell)"
         }
       ],
-      "status": "bounded_probe",
-      "reason": "a check ran and did not confirm",
+      "status": "automated_finding",
+      "reason": "second-order storage confirmed: the canary written in the blog reappears in a fresh GET, and a markup canary was rendered unescaped in the same cell",
       "menu_declared": true
     },
     {
@@ -3250,6 +3256,7 @@
     "not_verified is not a failure of the tool: it means no evidence was collected for that route yet",
     "declared_param rows are server-declared inputs, not reflection-confirmed ones",
     "the check counts are per finding, so one route can hold many runs",
-    "2026-11-11 correction: /hpp-1.php carried a confirmed dalfox XSS verdict that the pack omitted, so automated_finding is 30, not 29; the bugs.txt HPP row stays inconclusive."
+    "2026-11-11 correction: /hpp-1.php carried a confirmed dalfox XSS verdict that the pack omitted, so automated_finding is 30, not 29; the bugs.txt HPP row stays inconclusive.",
+    "2026-11-11 second-order write: /htmli_stored.php confirmed (storage + raw markup); the three password/secret fields were never touched because their baseline cannot be read back; the appended canary rows remain in bWAPP's own database."
   ]
 }

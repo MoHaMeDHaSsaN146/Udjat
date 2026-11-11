@@ -4205,10 +4205,27 @@ Closed (2026-11-10, see "Ground-truth counting" below): `coverage.json` now deri
   `false` on the two read-only checks.
 
 ### bWAPP numbers, named (2026-11-11, second pass)
-- Official ratio, for any final report: **21 unique pages of 133** carry a confirmed verdict
-  (15.8%) — this is the number to quote; **20 of 133** are confirmed *as their own bugs.txt
-  row* (15.0%), and 22 inside + 10 outside = **32 verdict pairs** that are neither rows nor
-  pages. `labs/bwapp/bug-status.md` states all three so no report has to guess.
+- Full suite after the phpinfo fixture and the guard: `Ran 3068 tests in 1151.863s` — **OK (skipped=1)**.
+
+- **Second order, executed with the operator's mutation authorization (2026-11-11).**
+  `labs/bwapp/tools/second_order_write.py` wrote a canary on each of the eleven suggested
+  storage fields, read a FRESH page afterwards (never the POST echo) and restored what was
+  retractable. Result: **one confirmed** — `/htmli_stored.php ?entry` re-renders raw markup in a
+  fresh GET (`<td><b id="udjat2o-…">UDJAT2O-MARKUP-…</b></td>`, not escaped), i.e. a real
+  second-order stored HTML injection; the plain-text run on the same field had already shown the
+  value persisting. Eight fields were inconclusive (value never stored/served, or the POST was
+  rejected 500 by numeric validation) and their baselines were restored and verified
+  (`restored_equal` / `restored_empty`). Three were **skipped before any request** because a
+  password or a secret answer has no readable baseline: `ba_pwd_attacks_1.php ?password`,
+  `csrf_3.php ?secret`, `insecure_direct_object_ref_1.php ?secret`. The blog is append-only, so
+  the canary entries stay in bWAPP's own database (`restore: not_restored`) — deleting them means
+  touching the lab's MySQL, outside this project. Evidence: `labs/bwapp/SECOND_ORDER_2026-11-11.md`
+  + `labs/bwapp/second-order-writes.json`.
+
+- Official ratio, for any final report (after the second-order confirmation): **22 unique pages
+  of 133** carry a confirmed verdict (16.5%) — this is the number to quote; **21 of 133** are
+  confirmed *as their own bugs.txt row* (15.8%), and 23 inside + 10 outside = **33 verdict
+  pairs** that are neither rows nor pages. `labs/bwapp/bug-status.md` states all three so no report has to guess.
 - phpinfo now has a deterministic fixture instead of an exemption:
   `labs/bwapp/fixtures/phpinfo_body.html` is a synthetic, value-free body (every value is a
   placeholder) and the guard runs the real `detect_body_formats` over it. Measured score

@@ -2407,3 +2407,10 @@ fully automatic write path, and no agent may make it one:
 
 Do not describe this check as automatic in reports, and do not add a default marker,
 a generated canary, or an auto-approval path for it.
+
+**Live result (2026-11-11, authorized mutation on the lab).** Eleven storage fields were
+written and re-read: `/htmli_stored.php ?entry` returned the markup unescaped in a fresh
+GET (confirmed second-order stored HTML injection), eight stayed inconclusive with their
+baselines restored, and three credential/secret fields were skipped before any request
+because their original value cannot be read back. The blog is append-only, so those
+canary entries remain in bWAPP's database; see `labs/bwapp/SECOND_ORDER_2026-11-11.md`.

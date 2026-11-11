@@ -6,18 +6,18 @@
 
 ## النسبة الرسمية (تُكتب في أي تقرير نهائي)
 
-- **21 صفحة فريدة من 133** عليها حكم مؤكّد واحد على الأقل = **15.8%**.
+- **22 صفحة فريدة من 133** عليها حكم مؤكّد واحد على الأقل = **16.5%**.
   هذا هو الرقم الرسمي، وهو الأوسع: يضم `hpp-1.php` (حكم XSS مؤكّد) رغم أن صف الـHPP
   نفسه غير مؤكّد.
-- **20 صفًا من 133** مؤكّدة بمعيار «صف `bugs.txt` نفسه» = **15.0%**. يُستخدم عندما
+- **21 صفًا من 133** مؤكّدة بمعيار «صف `bugs.txt` نفسه» = **15.8%**. يُستخدم عندما
   يكون السؤال «كم ثغرة من القائمة أكّدناها؟» لا «كم صفحة عليها حكم؟».
-- **22 حكمًا** داخل القائمة و**10** خارجها = **32 حكمًا** بزوج (playbook × finding)؛
+- **23 حكمًا** داخل القائمة و**10** خارجها = **33 حكمًا** بزوج (playbook × finding)؛
   الأزواج ليست صفوفًا ولا تُجمع مع الـ21.
 
 ## الإجمالي
 
-- **فايند مؤكّد: 20**
-- فحص نفي نظيف (`not_found`): 27
+- **فايند مؤكّد: 21**
+- فحص نفي نظيف (`not_found`): 26
 - فحص مالوش حكم (سقف/غير حاسم): 21
 - اقتراح موجود ومش منفَّذ: 1
 - المسار اتكشف بس مفيش اقتراح: 63
@@ -31,7 +31,7 @@
 
 | القسم | ثغرات | فايند | نفي نظيف | غير حاسم | اقتراح | مسار فقط | مجاش |
 |---|---|---|---|---|---|---|---|
-| A1 - Injection | 31 | 4 | 10 | 11 | 0 | 5 | 1 |
+| A1 - Injection | 31 | 5 | 9 | 11 | 0 | 5 | 1 |
 | A2 - Broken Auth. & Session Mgmt. | 11 | 4 | 2 | 2 | 0 | 3 | 0 |
 | A3 - Cross-Site Scripting (XSS) | 19 | 1 | 6 | 0 | 0 | 12 | 0 |
 | A4 - Insecure Direct Object References | 3 | 0 | 2 | 0 | 0 | 1 | 0 |
@@ -134,7 +134,7 @@
 | 1 | HTML Injection - Reflected (GET) | `htmli_get.php` | فحص نفي نظيف (not_found) | not_found×2 |
 | 2 | HTML Injection - Reflected (POST) | `htmli_post.php` | فحص نفي نظيف (not_found) | not_found×2 |
 | 3 | HTML Injection - Reflected (Current URL) | `htmli_current_url.php` | المسار اتكشف بس مفيش اقتراح | params: bug, security_level |
-| 4 | HTML Injection - Stored (Blog) | `htmli_stored.php` | فحص نفي نظيف (not_found) | not_found×1 |
+| 4 | HTML Injection - Stored (Blog) | `htmli_stored.php` | فايند مؤكّد | second-order-injection-candidate=confirmed (canary reappears from storage؛ وmarkup رجع raw في نفس الخلية) |
 | 5 | iFrame Injection | `iframei.php` | فحص نفي نظيف (not_found) | not_found×4 |
 | 6 | LDAP Injection (Search) | `ldapi.php` | أصلًا مجاش | - |
 | 7 | Mail Header Injection (SMTP) | `maili.php` | فحص نفي نظيف (not_found) | not_found×1 |
