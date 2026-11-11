@@ -4999,6 +4999,11 @@ def check_upload_canary(finding: dict, inputs: dict,
         return CheckResult("inconclusive", f"upload failed: {exc} — rerun", "",
                            host, _now())
     outcomes = [f"upload={code}"]
+    if 300 <= code < 400:
+        return CheckResult("inconclusive",
+                           "the upload answered a redirect (likely a login gate); "
+                           "bind a session and rerun", ";".join(outcomes), host,
+                           _now())
     seen = marker in (body or "")
     rcode = 0
     if read_url:

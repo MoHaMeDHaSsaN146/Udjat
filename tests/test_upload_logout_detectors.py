@@ -60,6 +60,11 @@ class UploadCanaryTest(unittest.TestCase):
         self.assertEqual(result.verdict, "confirmed")
         self.assertIn("marker=True", result.evidence)
 
+    def test_redirect_is_inconclusive_not_a_verdict(self):
+        result = self._run(lambda m, u, k: (302, {"location": "/login.php"}, ""))
+        self.assertEqual(result.verdict, "inconclusive")
+        self.assertIn("login gate", result.summary)
+
     def test_marker_absent_is_not_found(self):
         result = self._run(lambda m, u, k: (200, HTML, "uploaded"),
                            read_url="https://example.test/files/canary.txt")
