@@ -4398,3 +4398,39 @@ no other heavy job. This is the gate that covers all seven new checks
 (`host-header-injection`, `traversal-file-read`, `disclosure-endpoint`,
 `reflected-marker`, `xxe-file-read`, `ldap-injection`, `idor-swap`) plus their
 playbooks, fixtures and the regenerated index.
+
+## Round summary — 2026-11-11 (reference for any reviewer)
+
+**What moved.** The bWAPP pack now stands at **24 confirmed rows of 133 (18.0%)**,
+**25 confirmed pages of 133 (18.8%)**, and **38 verdict pairs on 36 routes**
+(26 inside the list + 12 outside). Seven new read-only checks were added, each
+with a playbook, a synthetic fixture and a fail-closed verdict:
+`host-header-injection`, `traversal-file-read`, `disclosure-endpoint`,
+`reflected-marker`, `xxe-file-read`, `ldap-injection`, `idor-swap`.
+
+**New confirmations with raw evidence.**
+- `/hostheader_1.php` (Host Header, row 93): `baseline=200; probe=200;
+  sinks=['HTML attribute']; cookie=session` — a client Host reached an HTML URL sink.
+- `/xss_referer.php` (row 55) and `/xss_user_agent.php` (row 56):
+  `raw_markup=True; token_seen=True; escaped_only=False` — a benign marker
+  reflected verbatim.
+- `/robots.txt` (`status=200; bytes=167`, rules) and a dotted version header
+  (`x-powered-by: PHP/8.4.21`) — both outside `bugs.txt`, counted as pairs only.
+
+**Honest negatives.** Traversal on four routes: `not_found` with a clean control.
+`/xxe-1.php`: `not_found` (control 200, probe 200, no marker). `/ldapi.php`:
+`inconclusive` (302 on both requests). IDOR without the operator's peer marker:
+`inconclusive` by design.
+
+**Why the full suite looked like it vanished (and the fix).** The process was never
+killed: no OOM in `dmesg`/`journalctl`, no signal, and a healthy run sits in state
+`D` (uninterruptible SMB I/O) for 30+ minutes. Two suites plus the 85-minute scan on
+the same share starve each other; the timing-sensitive
+`test_budget...shares_bucket` fails under that load while passing 3/3 alone. The
+fix is operational, not code: run one heavy job at a time, detach it with
+`setsid nohup`, record its PID and poll `ps -p`, never two suites plus a scan.
+With that, the final gate is `Ran 3108 tests in 1324.849s — OK (skipped=1)`.
+
+**Left for an explicit operator decision (not touched).** AUTHN flows, file upload,
+business logic, and RCE-capable probes (command injection, PHP code injection,
+Shellshock, CGI RCE, backup-file retrieval), plus DoS probes (excluded by safety).
