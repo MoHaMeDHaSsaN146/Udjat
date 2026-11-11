@@ -56,3 +56,7 @@ framework training talk/
 .bench/bwapp/
 .bench/bwapp.zip
 .bench/pending_run.jsonl
+
+# Runtime/test artifacts (2026-11-11)
+logs/
+tests/logs/
