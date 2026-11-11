@@ -38,7 +38,8 @@ The long-form evidence is in `PROGRESS.md` and `docs/ASSUMPTION_AUDIT_2026-11-08
 
 ### How execution actually works on this box (verified, not assumed)
 
-- Kali is `192.168.1.8`, reachable over SSH as `kali`/`kali`; the dashboard listens on
+- Kali is `192.168.1.13` (moved 2026-11-11; was `192.168.8.81`), reachable over SSH as
+  `kali`/`kali`; the Windows edit host is `192.168.1.4`; the dashboard listens on
   `:8000`; the Juice Shop target was `192.168.1.4:3000`. Windows only edits.
 - The server does **not** run from the share: `python3 -m app.localrun --print /mnt/hgfs/Udjat`
   syncs `RUNTIME_DIRS` into `/home/kali/udjat-run` and the process runs there. `tests/`,
