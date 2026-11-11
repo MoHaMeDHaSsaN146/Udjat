@@ -4417,6 +4417,258 @@ def check_second_order_sink(finding: dict, inputs: dict,
 from app.detection_probes import (check_lfi_canary, check_stored_markup,
     check_weak_session, check_login_throttle, check_role_page, check_encoding_oracle)
 
+
+# ---------------------------------------------------- class detectors (2026-11-11)
+# Three read-only detectors for rows the matcher never proposed a check for.
+# Each one observes a real response and refuses to confirm on a guess:
+# a reflection that is only prose, a page that is a gate, or a control that
+# already carries the marker all end `inconclusive`.
+
+_HOST_CANARY_TAG = "udjat-hh"
+
+
+def check_host_header_injection(finding: dict, inputs: dict,
+                                project: Project) -> CheckResult:
+    """Does the app build absolute URLs from the client's Host header?
+
+    Two GETs: a baseline, then the same request with a reserved `.invalid`
+    Host. Confirmation needs the canary in a URL-shaped sink (Location,
+    Set-Cookie domain, href/action/src) that the baseline does not carry;
+    a canary that only appears as prose is `inconclusive`, because echoing a
+    header is not the same as trusting it for password-reset links.
+    """
+    host = finding.get("hostname") or ""
+    url = (inputs.get("url") or finding.get("service_url") or "").strip()
+    if not url:
+        url = f"http://{host}/"
+    try:
+        host = _checked_host(url, project, host)
+    except PermissionError as exc:
+        return CheckResult("error", f"scope refusal: {exc}", "", host, _now())
+    except ValueError as exc:
+        return CheckResult("error", f"bad URL: {exc}", "", host, _now())
+    canary = f"{_HOST_CANARY_TAG}-{uuid.uuid4().hex[:10]}.invalid"
+    bound = _bound_session_cookie(project, url)
+    base_headers = {"Cookie": bound} if bound else None
+    exchanges: list[HTTPExchange] = []
+
+    def _answer(verdict: str, summary: str, evidence: str) -> CheckResult:
+        sample = exchanges[-1] if exchanges else None
+        return CheckResult(
+            verdict, summary, evidence[:EVIDENCE_CAP], host, _now(),
+            request_line=sample.request_line if sample else "",
+            response_excerpt=(sample.response_excerpt[:EXCERPT_CAP]
+                              if sample else ""))
+
+    try:
+        code0, hdrs0, body0 = _http("GET", url, headers=base_headers,
+                                    follow_redirects=False, capture=exchanges)
+        probe_headers = {"Host": canary, **(base_headers or {})}
+        code1, hdrs1, body1 = _http("GET", url, headers=probe_headers,
+                                    follow_redirects=False, capture=exchanges)
+    except (OSError, ValueError, TimeoutError) as exc:
+        return _answer("inconclusive", f"request failed: {exc} — rerun", "")
+    location = (hdrs1.get("location") or "")
+    cookie = hdrs1.get("set-cookie") or ""
+    sinks = []
+    if canary in location:
+        sinks.append("Location")
+    if canary in cookie:
+        sinks.append("Set-Cookie")
+    for value in re.findall(r'(?:href|action|src)="([^"]{1,300})"', body1 or ""):
+        if canary in value:
+            sinks.append("HTML attribute")
+            break
+    evidence = (f"baseline={code0}; probe={code1}; canary={canary}; "
+                f"cookie={'session' if bound else 'none'}; "
+                f"sinks={sinks or 'none'}; "
+                f"baseline_has_canary={canary in (body0 or '') or canary in (hdrs0.get('location') or '')}")
+    if code1 in (400, 403, 421):
+        return _answer("not_found",
+                       f"the server refused a foreign Host with HTTP {code1}; "
+                       "the header is not trusted here", evidence)
+    if sinks and canary not in (body0 or ""):
+        return _answer(
+            "confirmed",
+            "client-supplied Host reached " + ", ".join(sorted(set(sinks))) +
+            f" (HTTP {code1}); absolute URLs are built from an unvalidated header",
+            evidence)
+    if canary in (body1 or ""):
+        return _answer("inconclusive",
+                       "the canary appears in the body, but no URL-shaped sink "
+                       "consumes it; reflection alone is not header trust",
+                       evidence)
+    return _answer("not_found",
+                   "the canary reached no response sink in this bounded probe",
+                   evidence)
+
+
+_TRAVERSAL_PAYLOADS = ("../../../../etc/passwd",
+                       "..%2f..%2f..%2f..%2fetc%2fpasswd",
+                       "....//....//....//....//etc/passwd")
+_PASSWD_MARKER = "root:x:0:0"
+
+
+def check_traversal_file_read(finding: dict, inputs: dict,
+                              project: Project) -> CheckResult:
+    """Proof-by-read for directory traversal / LFI.
+
+    One control (a filename that does not exist) then three traversal
+    spellings for `/etc/passwd`. Confirmation needs the file's own first line
+    in a 2xx response **and** the control clean; a gate, a failed control or a
+    transport error is `inconclusive`, never a negative. Only a read happens:
+    nothing is written, uploaded or executed.
+    """
+    url = (inputs.get("url") or "").strip()
+    param = (inputs.get("param") or "").strip()
+    if not url or not param:
+        return CheckResult("error", "the URL and the file/path parameter are "
+                           "required", "", finding.get("hostname") or "", _now())
+    try:
+        host = _checked_host(url, project, finding.get("hostname") or "")
+    except (PermissionError, ValueError) as exc:
+        return CheckResult("error", f"scope refusal or bad URL: {exc}", "",
+                           finding.get("hostname") or "", _now())
+    from app.detection_probes import unavailable
+    bound = _bound_session_cookie(project, url)
+    request_headers = {"Cookie": bound} if bound else None
+
+    def _with(value: str) -> str:
+        parts = urllib.parse.urlsplit(url)
+        query = [(k, v) for k, v in urllib.parse.parse_qsl(parts.query,
+                                                           keep_blank_values=True)
+                 if k != param]
+        query.append((param, value))
+        return urllib.parse.urlunsplit((parts.scheme, parts.netloc, parts.path,
+                                        urllib.parse.urlencode(query), ""))
+
+    control = f"udjat-control-{uuid.uuid4().hex[:10]}.txt"
+    outcomes = []
+    try:
+        ccode, chdrs, cbody = _http("GET", _with(control),
+                                    headers=request_headers,
+                                    follow_redirects=False)
+    except (OSError, ValueError, TimeoutError) as exc:
+        return CheckResult("inconclusive", f"control request failed: {exc} — rerun",
+                           "", host, _now())
+    outcomes.append(f"control={ccode}")
+    if _PASSWD_MARKER in (cbody or ""):
+        return CheckResult(
+            "inconclusive",
+            "the control page already contains the marker; this response cannot "
+            "prove a file read", ";".join(outcomes), host, _now())
+    if unavailable(ccode, chdrs, cbody):
+        return CheckResult(
+            "inconclusive",
+            "the control answered with a login/redirect/access gate; traversal "
+            "cannot be judged from it", ";".join(outcomes), host, _now())
+    hits = []
+    for payload in _TRAVERSAL_PAYLOADS:
+        try:
+            code, _hdrs, body = _http("GET", _with(payload),
+                                      headers=request_headers,
+                                      follow_redirects=False)
+        except (OSError, ValueError, TimeoutError):
+            outcomes.append(f"{payload}=transport-error")
+            continue
+        found = _PASSWD_MARKER in (body or "")
+        outcomes.append(f"{payload}={code}/marker={found}")
+        if 200 <= code < 300 and found:
+            hits.append(payload)
+    evidence = "; ".join(outcomes)
+    if hits:
+        return CheckResult(
+            "confirmed",
+            f"the file parameter returned /etc/passwd content through "
+            f"{len(hits)} traversal spelling(s); the control stayed clean",
+            evidence, host, _now())
+    if all("transport-error" in o for o in outcomes[1:]):
+        return CheckResult("inconclusive",
+                           "every traversal request failed at transport level; "
+                           "no verdict", evidence, host, _now())
+    return CheckResult("not_found",
+                       "no traversal spelling returned file content while the "
+                       "control stayed clean", evidence, host, _now())
+
+
+_DISCLOSURE_PATHS = {
+    "robots": "/robots.txt",
+    "crossdomain": "/crossdomain.xml",
+}
+
+
+def check_disclosure_endpoint(finding: dict, inputs: dict,
+                              project: Project) -> CheckResult:
+    """Read-only disclosure probe: robots.txt, crossdomain.xml, or version headers.
+
+    Confirmation is content-shaped, not status-shaped: a 200 empty page is
+    `not_found`, a gate is `inconclusive`, and for version headers the check
+    needs an actual version number, not merely the header's presence.
+    """
+    kind = (inputs.get("kind") or "").strip().lower()
+    base = (inputs.get("url") or finding.get("service_url") or "").strip()
+    if not base:
+        base = f"http://{finding.get('hostname') or ''}"
+    try:
+        host = _checked_host(base, project, finding.get("hostname") or "")
+    except (PermissionError, ValueError) as exc:
+        return CheckResult("error", f"scope refusal or bad URL: {exc}", "",
+                           finding.get("hostname") or "", _now())
+    parts = urllib.parse.urlsplit(base)
+    origin = f"{parts.scheme}://{parts.netloc}"
+    from app.detection_probes import unavailable
+    if kind in _DISCLOSURE_PATHS:
+        url = origin + _DISCLOSURE_PATHS[kind]
+    elif kind == "version-headers":
+        url = origin + "/"
+    else:
+        return CheckResult("error", "kind must be robots, crossdomain or "
+                           "version-headers", "", host, _now())
+    try:
+        code, hdrs, body = _http("GET", url, follow_redirects=False)
+    except (OSError, ValueError, TimeoutError) as exc:
+        return CheckResult("inconclusive", f"request failed: {exc} — rerun", "",
+                           host, _now())
+    text = body or ""
+    evidence = f"kind={kind}; url={url}; status={code}; bytes={len(text)}"
+    if kind == "version-headers":
+        powered = (hdrs.get("x-powered-by") or "").strip()
+        server = (hdrs.get("server") or "").strip()
+        version = bool(re.search(r"\d+\.\d+", powered + " " + server))
+        evidence += f"; x-powered-by={powered[:60]!r}; server={server[:60]!r}"
+        if code >= 400:
+            return CheckResult("inconclusive", f"HTTP {code} on the root page",
+                               evidence, host, _now())
+        if version:
+            return CheckResult("confirmed",
+                               "the response advertises a software version in a "
+                               "header", evidence, host, _now())
+        return CheckResult("not_found", "no version number in Server/X-Powered-By",
+                           evidence, host, _now())
+    if unavailable(code, hdrs, text):
+        return CheckResult("inconclusive",
+                           "the disclosure path answered with a login/redirect "
+                           "gate", evidence, host, _now())
+    if not 200 <= code < 300:
+        return CheckResult("not_found", f"HTTP {code} for {_DISCLOSURE_PATHS[kind]}",
+                           evidence, host, _now())
+    if kind == "robots":
+        if re.search(r"(?im)^\s*user-agent\s*:", text) and re.search(
+                r"(?im)^\s*disallow\s*:", text):
+            return CheckResult("confirmed",
+                               "robots.txt is served with User-agent and Disallow "
+                               "rules that name real paths", evidence, host, _now())
+        return CheckResult("not_found", "the file is served but carries no rules",
+                           evidence, host, _now())
+    if "<cross-domain-policy" in text.lower() and "domain=\"*\"" in text.lower():
+        return CheckResult("confirmed",
+                           "crossdomain.xml grants a wildcard domain", evidence,
+                           host, _now())
+    return CheckResult("not_found",
+                       "the policy file exists but does not grant a wildcard",
+                       evidence, host, _now())
+
+
 CHECK_FUNCS: dict[str, Callable[[dict, dict, Project], CheckResult]] = {
     "lfi-canary-probe": check_lfi_canary,
     "stored-markup-probe": check_stored_markup,
@@ -4456,6 +4708,9 @@ CHECK_FUNCS: dict[str, Callable[[dict, dict, Project], CheckResult]] = {
     "csrf-detection-methodology-state-changing-endpoint-with-no-a": check_csrf_surface,
     "phpinfo-page-exposed": check_phpinfo_page,
     "second-order-injection-candidate": check_second_order_sink,
+    "host-header-injection": check_host_header_injection,
+    "traversal-file-read": check_traversal_file_read,
+    "disclosure-endpoint": check_disclosure_endpoint,
 }
 
 INPUT_SPECS: dict[str, list[InputField]] = {
@@ -4790,6 +5045,18 @@ INPUT_SPECS["phpinfo-page-exposed"] = [
                "The exact route to read, e.g. /phpinfo.php. One GET; no configuration value is quoted."),
     InputField("cookie", "Session cookie (optional)", "password", False, "",
                "Only for a route that sits behind the login."),
+]
+INPUT_SPECS["host-header-injection"] = [
+    InputField("url", "Page URL (blank = host root)", "url", False, ""),
+]
+INPUT_SPECS["traversal-file-read"] = [
+    InputField("url", "Endpoint URL that takes the file/path parameter", "url", True),
+    InputField("param", "File/path parameter name", required=True),
+]
+INPUT_SPECS["disclosure-endpoint"] = [
+    InputField("kind", "robots | crossdomain | version-headers", required=True,
+               default="robots"),
+    InputField("url", "Base URL (blank = finding host)", "url", False, ""),
 ]
 INPUT_SPECS["second-order-injection-candidate"] = [
     InputField("url", "Page that RENDERS the stored value", "url", True, "",

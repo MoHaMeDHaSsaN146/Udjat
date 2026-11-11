@@ -80,6 +80,18 @@ EXEMPT = {
     SECOND_ORDER: ("semi-manual by design: it needs an operator write before a sink "
                    "can be judged, and auto_checks.inputs_for refuses it, so it is "
                    "never suggested from a finding alone"),
+    "host-header-injection": ("class probe keyed on the request's Host handling; it "
+                             "needs no body-format token, and its verdict is decided "
+                             "by a URL sink in the response (fixture tests in "
+                             "tests/test_class_detectors_2026_11_11.py)"),
+    "traversal-file-read": ("class probe whose signal is a file's own first line in "
+                           "a 2xx response; body formats do not describe it, and a "
+                           "dirty control invalidates the run by design (fixture in "
+                           "tests/test_class_detectors_2026_11_11.py)"),
+    "disclosure-endpoint": ("content-shaped disclosure check (robots rules, "
+                           "crossdomain wildcard, version-bearing header); its "
+                           "signal is not a body format (fixture in "
+                           "tests/test_class_detectors_2026_11_11.py)"),
 }
 
 
