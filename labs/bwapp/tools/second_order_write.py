@@ -154,12 +154,22 @@ def project_for(base: str) -> Project:
     database may sit under ``~/.local/share`` after a re-home, so both places are
     searched instead of assuming one of them.
     """
+    # `root_target` must be a bare host (a "/" means a CIDR to run_scan, which
+    # refuses subnet enumeration), while the scope line keeps scheme + port.
+    netloc = urllib.parse.urlsplit(base).netloc or "127.0.0.1:8081"
     candidates = [ROOT / "projects" / "bwapp-r4",
                   Path.home() / ".local" / "share" / "udjat" / "projects" / "bwapp-r4"]
     for directory in candidates:
         if (directory / "sessions.json").exists():
-            return Project("bwapp-r4", base, directory,
-                           directory / "project.db", directory / ".scope")
+            # The sessions live beside the share checkout, but the live match
+            # database sits under ~/.local/share after a re-home; the share copy
+            # is a 4096-byte placeholder, and a scan cannot write into it
+            # (app.db.WriteBlocked: no such table: project_meta, 2026-11-11).
+            local_db = (Path.home() / ".local" / "share" / "udjat" / "projects"
+                        / "bwapp-r4" / "project.db")
+            db_path = local_db if local_db.exists() else directory / "project.db"
+            return Project("bwapp-r4", netloc, directory, db_path,
+                           directory / ".scope")
     raise SystemExit("no sessions.json for bwapp-r4 — store the lab login first")
 
 
