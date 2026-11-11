@@ -4317,3 +4317,30 @@ Closed (2026-11-10, see "Ground-truth counting" below): `coverage.json` now deri
 the live DB and keeps a bare host target · `1a2a67c` pack numbers, PROGRESS and the
 recheck table · `6c87c78` host note · this commit: the historical-confirmation note and
 the empty-lab warning.
+
+## bWAPP round: three class detectors, suite diagnosis, final numbers (2026-11-11, eighth pass)
+
+- **Three read-only class detectors** (`a1a4e0b`): `host-header-injection`,
+  `traversal-file-read`, `disclosure-endpoint`, each with a playbook, a synthetic
+  fixture and a fail-closed verdict. All three send the bound session cookie.
+- **Live evidence (Kali 192.168.1.13, session `login`):** `/hostheader_1.php` is
+  **confirmed** — `baseline=200; probe=200; sinks=['HTML attribute']; cookie=session`;
+  `/robots.txt` confirmed (`status=200; bytes=167`, User-agent + Disallow);
+  a dotted version header confirmed (`x-powered-by='PHP/8.4.21'`). Traversal on four
+  bWAPP routes is `not_found` with a clean control; crossdomain.xml is `inconclusive`
+  (302 gate).
+- **Why the suite "disappeared" (diagnosed, not re-run blindly).** The process is not
+  killed: no OOM in dmesg/journal, no signal; a healthy run sits in `D` (share I/O)
+  for 30+ minutes. Two full suites plus a 74-minute scan on the same SMB share starve
+  each other, and the timing-sensitive `test_budget...shares_bucket` fails under that
+  load while passing 3/3 alone. Fix: one heavy job at a time; run the suite detached
+  with `setsid nohup` and track its PID.
+- **Scan 14** (config_surface, `session="login"`) finished with exit 0 in 85 min,
+  status `partial`, 32 confirmed pairs / 30 routes in the DB — unchanged by this scan.
+- **Official numbers after the new confirmations:** **22 of 133 rows (16.5%)**,
+  **23 of 133 pages (17.3%)**, **24 inside + 12 outside = 36 pairs on 34 routes**.
+  The two disclosure confirmations (`/robots.txt`, version header) are outside
+  `bugs.txt` and are counted only as pairs, never as rows.
+- **Still to build:** XXE, LDAP, IDOR, the remaining XSS variants, and DoS probes.
+  Classes that need state change or code execution (upload, business logic, RCE-
+  capable checks) stay untouched without explicit operator approval.

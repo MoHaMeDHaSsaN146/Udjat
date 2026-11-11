@@ -6,13 +6,13 @@
 
 ## النسبة الرسمية (تُكتب في أي تقرير نهائي)
 
-- **22 صفحة فريدة من 133** عليها حكم مؤكّد واحد على الأقل = **16.5%**.
+- **23 صفحة فريدة من 133** عليها حكم مؤكّد واحد على الأقل = **17.3%**.
   هذا هو الرقم الرسمي، وهو الأوسع: يضم `hpp-1.php` (حكم XSS مؤكّد) رغم أن صف الـHPP
-  نفسه غير مؤكّد.
-- **21 صفًا من 133** مؤكّدة بمعيار «صف `bugs.txt` نفسه» = **15.8%**. يُستخدم عندما
+  نفسه غير مؤكّد، ويضم `/hostheader_1.php` بعد تأكيد Host Header.
+- **22 صفًا من 133** مؤكّدة بمعيار «صف `bugs.txt` نفسه» = **16.5%**. يُستخدم عندما
   يكون السؤال «كم ثغرة من القائمة أكّدناها؟» لا «كم صفحة عليها حكم؟».
-- **23 حكمًا** داخل القائمة و**10** خارجها = **33 حكمًا** بزوج (playbook × finding)؛
-  الأزواج ليست صفوفًا ولا تُجمع مع الـ21.
+- **24 حكمًا** داخل القائمة و**12** خارجها = **36 حكمًا** بزوج (playbook × finding)
+  على **34 مسارًا**؛ الأزواج ليست صفوفًا ولا تُجمع مع الـ22.
 
 ## الإجمالي
 
@@ -23,8 +23,8 @@
 - المسار اتكشف بس مفيش اقتراح: 63
 - أصلًا مجاش: 1
 - **الإجمالي: 133** — فاضل بلا أي دليل: 64
-- التأكيد بالاسم: **21 صفًا** في الجدول أدناه، و**31 مسارًا** مختلفًا عليها حكم مؤكّد
-  (**22 داخل القائمة + 9 خارجها**)، و**33 حكمًا** مؤكّدًا بزوج (playbook × finding).
+- التأكيد بالاسم: **22 صفًا** في الجدول أدناه، و**34 مسارًا** مختلفًا عليها حكم مؤكّد
+  (**23 داخل القائمة + 11 خارجها**)، و**36 حكمًا** مؤكّدًا بزوج (playbook × finding).
   التفصيل الكامل في الجدول أدناه بعد قسم «لكل قسم».
 
 ## لكل قسم
@@ -229,7 +229,7 @@
 | | **A7 - Missing Functional Level Access Control** | | | |
 | 91 | Directory Traversal - Directories | `directory_traversal_2.php` | فحص نفي نظيف (not_found) | not_found×1 |
 | 92 | Directory Traversal - Files | `directory_traversal_1.php` | فحص مالوش حكم (سقف/غير حاسم) | not_found×1, inconclusive×1 |
-| 93 | Host Header Attack (Cache Poisoning) | `hostheader_1.php` | المسار اتكشف بس مفيش اقتراح | params: bug, security_level |
+| 93 | Host Header Attack (Cache Poisoning) | `hostheader_1.php` | فايند مؤكّد | host-header-injection=confirmed (الـHost المزوَّر وصل `href/action/src` في 200؛ `cookie=session`) |
 | 94 | Host Header Attack (Reset Poisoning) | `hostheader_2.php` | فحص مالوش حكم (سقف/غير حاسم) | not_found×1, inconclusive×1 |
 | 95 | Local File Inclusion (SQLiteManager) | `lfi_sqlitemanager.php` | فحص نفي نظيف (not_found) | not_found×2 |
 | 96 | Remote & Local File Inclusion (RFI/LFI) | `rlfi.php` | المسار اتكشف بس مفيش اقتراح | no input |
