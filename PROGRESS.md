@@ -4139,6 +4139,8 @@ and `/cgi-bin/shellshock.sh` to their own `_1` twin, which the same run judged
 `confirmed`. A stub carries no page headers, so `inconclusive` is the only honest
 verdict at the *requested* path; the `_1` twins are where the verdict belongs.
 `/crossdomain.xml`, `/ClientAccessPolicy.xml` and `/666` are not HTML pages at all.
+
+**Verification (Kali, 2026-11-11).** Full suite `Ran 3005 tests in 2179.7s` -> `OK (skipped=2)`; then a 493-test pass over every test file that touches `CHECK_FUNCS`/`is_automated`/`needs_input` (`Ran 493 tests in 1406.1s` -> `OK`), because that suite run had started before `tests/test_frame_protection_check.py` was written, so the registry change needed its own measured pass.
 Regenerated table: **finding 17**, probe_negative 28, probe_inconclusive 21,
 suggestion 3, route_only 63, not_reached 1 (133 rows).
 
