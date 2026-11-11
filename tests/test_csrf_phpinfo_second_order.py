@@ -304,5 +304,28 @@ class RegistrationTest(unittest.TestCase):
             self.assertNotIn("confirm", names, playbook_id)
 
 
+class AutoRunGuardTest(unittest.TestCase):
+    """The automatic path must not invent the marker second order depends on."""
+
+    MATCH = {"finding_value": "https://example.test/blog",
+             "hostname": "example.test", "endpoint_path": "/blog",
+             "raw_json": '{"host": "example.test", "path": "/blog"}'}
+
+    def test_second_order_is_skipped_without_an_operator_marker(self):
+        from app import auto_checks
+        inputs, why = auto_checks.inputs_for(
+            "second-order-injection-candidate", self.MATCH, None)
+        self.assertIsNone(inputs)
+        self.assertIn("missing required input", why)
+
+    def test_the_two_page_checks_can_be_prefilled_from_a_finding(self):
+        from app import auto_checks
+        for playbook_id in ("csrf-detection-methodology-state-changing-endpoint-with-no-a",
+                            "phpinfo-page-exposed"):
+            inputs, why = auto_checks.inputs_for(playbook_id, self.MATCH, None)
+            self.assertEqual(why, "", playbook_id)
+            self.assertTrue(inputs["url"].startswith("http"), playbook_id)
+
+
 if __name__ == "__main__":
     unittest.main()
