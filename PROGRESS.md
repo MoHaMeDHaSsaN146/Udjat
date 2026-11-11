@@ -4226,3 +4226,5 @@ Closed (2026-11-10, see "Ground-truth counting" below): `coverage.json` now deri
 - Guard landed as `tests/test_playbook_promotion_guard.py`: a promoted playbook with
   a fixture must clear `SUGGEST_THRESHOLD` with a Tier B hit, and any newly automated
   playbook without a fixture or a written exemption fails the ratchet.
+
+- Correction (2026-11-11): the bWAPP pack listed 29 automated findings; the live DB carries 30 `verdict=confirmed` pairs on 30 distinct routes, because `/hpp-1.php` has a confirmed dalfox XSS that the pack omitted (the HPP row itself stays inconclusive). `coverage.json` now says `automated_finding: 30`, `bounded_probe: 58`.
