@@ -4391,3 +4391,10 @@ evidence is in this file and `labs/bwapp/SECOND_ORDER_2026-11-11.md`.
 - `idor-swap`: assisted by design — the operator supplies a marker that only the
   other object contains. Live run without that marker is **inconclusive** by rule.
 - Focused tests: 41 OK across the four new detector modules and the promotion guard.
+
+### Final gate (2026-11-11, after LDAP+IDOR)
+`Ran 3108 tests in 1324.849s` — **OK (skipped=1)**, `/tmp/suite16.log`, detached run,
+no other heavy job. This is the gate that covers all seven new checks
+(`host-header-injection`, `traversal-file-read`, `disclosure-endpoint`,
+`reflected-marker`, `xxe-file-read`, `ldap-injection`, `idor-swap`) plus their
+playbooks, fixtures and the regenerated index.
