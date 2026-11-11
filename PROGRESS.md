@@ -4302,7 +4302,18 @@ Closed (2026-11-10, see "Ground-truth counting" below): `coverage.json` now deri
   `labs/bwapp/tools/refresh_pack_numbers.py` recomputes the pair/route counts from the
   live DB so the next agent does not have to trust a prose number.
 
+- **Host moved (2026-11-11, after the scan).** The execution host is now
+  `192.168.1.13` (Windows edit host `192.168.1.4`); `192.168.8.81` is gone. The project
+  database travelled with the share and is intact (`scans=13`, last scan 13), but the lab
+  did not: bWAPP on the new host is a fresh instance, so `/htmli_stored.php` answers 200
+  with **zero** `UDJAT2O` rows. Any later scan therefore starts with **no stored canary**
+  for the stored-injection cases; the confirmed verdict on that route is historical (see
+  the note in `labs/bwapp/bug-status.md`) and re-proving it needs a new authorized write,
+  not a re-check. `update_docs.py --check` on the new host says "Documentation is current."
+  and the focused pair of test modules is green there (49 tests).
+
 ### Commits (no push)
 `4988b9a` second-order cookie inference + regression tests · `9b97cf0` lab tool reads
-the live DB and keeps a bare host target · this commit: pack numbers, PROGRESS and
-the recheck table.
+the live DB and keeps a bare host target · `1a2a67c` pack numbers, PROGRESS and the
+recheck table · `6c87c78` host note · this commit: the historical-confirmation note and
+the empty-lab warning.

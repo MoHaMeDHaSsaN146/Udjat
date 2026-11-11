@@ -23,9 +23,9 @@
 - المسار اتكشف بس مفيش اقتراح: 63
 - أصلًا مجاش: 1
 - **الإجمالي: 133** — فاضل بلا أي دليل: 64
-- التأكيد بالاسم: **20 صفًا** في الجدول أدناه، و**30 مسارًا** مختلفًا عليها حكم مؤكّد
-  (**21 داخل القائمة + 9 خارجها**)، و**32 حكمًا** مؤكّدًا بزوج (playbook × finding).
-  التفصيل الكامل في «جدول الـ30» أدناه.
+- التأكيد بالاسم: **21 صفًا** في الجدول أدناه، و**31 مسارًا** مختلفًا عليها حكم مؤكّد
+  (**22 داخل القائمة + 9 خارجها**)، و**33 حكمًا** مؤكّدًا بزوج (playbook × finding).
+  التفصيل الكامل في الجدول أدناه بعد قسم «لكل قسم».
 
 ## لكل قسم
 
@@ -134,7 +134,7 @@
 | 1 | HTML Injection - Reflected (GET) | `htmli_get.php` | فحص نفي نظيف (not_found) | not_found×2 |
 | 2 | HTML Injection - Reflected (POST) | `htmli_post.php` | فحص نفي نظيف (not_found) | not_found×2 |
 | 3 | HTML Injection - Reflected (Current URL) | `htmli_current_url.php` | المسار اتكشف بس مفيش اقتراح | params: bug, security_level |
-| 4 | HTML Injection - Stored (Blog) | `htmli_stored.php` | فايند مؤكّد | second-order-injection-candidate=confirmed (canary reappears from storage؛ وmarkup رجع raw في نفس الخلية) |
+| 4 | HTML Injection - Stored (Blog) | `htmli_stored.php` | فايند مؤكّد | second-order-injection-candidate=confirmed (canary reappears from storage؛ وmarkup رجع raw في نفس الخلية) — **مؤكّد تاريخيًا على نسخة لاب سابقة (قبل إعادة الـhost)، الدليل الخام محفوظ في `SECOND_ORDER_2026-11-11.md`، وغير قابل لإعادة الإنتاج على الـinstance الحالية لأن المدونة اتصفرت** |
 | 5 | iFrame Injection | `iframei.php` | فحص نفي نظيف (not_found) | not_found×4 |
 | 6 | LDAP Injection (Search) | `ldapi.php` | أصلًا مجاش | - |
 | 7 | Mail Header Injection (SMTP) | `maili.php` | فحص نفي نظيف (not_found) | not_found×1 |
