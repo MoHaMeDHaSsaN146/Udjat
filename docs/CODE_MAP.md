@@ -535,6 +535,7 @@
 - `tests/test_js_version_parse.py` — A version we cannot order must not look like a library with no CVEs.
 - `tests/test_jsparse_templates.py` — بدون وصف على مستوى الملف
 - `tests/test_lab_training_ground_truth.py` — Decision 17.11 acceptance tests: the training-lab ground-truth stage.
+- `tests/test_ldap_idor_detectors.py` — Fixtures for the LDAP-injection and IDOR detectors (2026-11-11).
 - `tests/test_lfi_probe.py` — A-18: fuzz-hit class bridge + bounded lfi/path-traversal reflect probe.
 - `tests/test_llm_isolation.py` — A reviewer-restored format is evidence for its finding, not for the corpus.
 - `tests/test_llm_verdict.py` — The optional Anthropic gray-zone reviewer (app/llm_verdict.py).
@@ -1323,8 +1324,10 @@ CREATE TABLE IF NOT EXISTS playbook_experience (
 - `playbooks/host-header-injection.yaml`
 - `playbooks/http-methods-xst.yaml`
 - `playbooks/http-smuggling-probe.yaml`
+- `playbooks/idor-swap.yaml`
 - `playbooks/iis-shortname-enum.yaml`
 - `playbooks/jwt-alg-none-bypass.yaml`
+- `playbooks/ldap-injection.yaml`
 - `playbooks/lfi-canary-probe.yaml`
 - `playbooks/lfi-traversal-probe.yaml`
 - `playbooks/login-throttle-probe.yaml`

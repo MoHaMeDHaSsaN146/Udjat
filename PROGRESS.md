@@ -4383,3 +4383,11 @@ Final official numbers: **24 of 133 rows (18.0%)**, **25 of 133 pages (18.8%)**,
 session `login`) finished exit 0 in 85 min, status `partial`, DB 32 pairs/30
 routes; the five detector confirmations come from direct bounded runs whose raw
 evidence is in this file and `labs/bwapp/SECOND_ORDER_2026-11-11.md`.
+
+### LDAP and IDOR detectors (same day, tenth pass)
+- `ldap-injection`: a non-matching control against a `*` wildcard; confirmed only on
+  a materially larger wildcard page with no error words. Live `/ldapi.php` answered
+  `302` on both requests → **inconclusive** (the form needs its own login flow).
+- `idor-swap`: assisted by design — the operator supplies a marker that only the
+  other object contains. Live run without that marker is **inconclusive** by rule.
+- Focused tests: 41 OK across the four new detector modules and the promotion guard.

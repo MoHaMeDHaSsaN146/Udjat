@@ -658,15 +658,18 @@
 | `check_disclosure_endpoint(finding: dict, inputs: dict, project: Project)` | 4600 | Read-only disclosure probe: robots.txt, crossdomain.xml, or version headers. |
 | `check_reflected_marker(finding: dict, inputs: dict, project: Project)` | 4676 | Is a marker reflected unescaped into an HTML context? |
 | `check_xxe_file_read(finding: dict, inputs: dict, project: Project)` | 4760 | Does an XML endpoint resolve an external entity to a local file? |
-| `needs_input(playbook_id: str)` | 5249 | راجع التنفيذ والـcallers في الملف. |
-| `is_automated(playbook_id: str)` | 5253 | راجع التنفيذ والـcallers في الملف. |
-| `prefill_fields(finding: dict, fields: list[InputField])` | 5257 | A-26: derive approve-form defaults from the finding's own raw_json. |
-| `_validate_inputs(playbook_id: str, inputs: dict)` | 5355 | Returns an error string, or None when inputs are acceptable. |
-| `_playbook_labels(playbook_id: str)` | 5399 | (WSTG category, severity) for a playbook id; ("INFO", None) if unknown. |
-| `promote_confirmed(project: Project, match_id: int, playbook_id: str, finding_id, result: CheckResult, approved_by: str, secrets: Optional[list[str]]=None)` | 5413 | Record a `confirmed` check result as a finding (never raises upward). |
-| `run_check(project: Project, match_id: int, playbook_id: str, finding: dict, inputs: dict, approved_by: str)` | 5459 | Central runner: scope first, approve, execute, audit. Never raises. |
-| `_audit(project: Project, match_id: int, playbook_id: str, approved_by: str, result: CheckResult, secrets: list[str], executed: bool=True)` | 5567 | Write the audit trail. executed=False = blocked BEFORE anything ran |
-| `record_manual_verdict(project: Project, match_id: int, playbook_id: str, verdict: Verdict, note: str, approved_by: str)` | 5589 | For checks with no automation (or assisted ones the operator ran by |
+| `check_ldap_injection(finding: dict, inputs: dict, project: Project)` | 4831 | Does a wildcard in a directory field widen the search? |
+| `check_ldap_injection._post(value: str)` | 4858 | راجع التنفيذ والـcallers في الملف. |
+| `check_idor_swap(finding: dict, inputs: dict, project: Project)` | 4899 | Read another object through a tampered identifier (assisted). |
+| `needs_input(playbook_id: str)` | 5387 | راجع التنفيذ والـcallers في الملف. |
+| `is_automated(playbook_id: str)` | 5391 | راجع التنفيذ والـcallers في الملف. |
+| `prefill_fields(finding: dict, fields: list[InputField])` | 5395 | A-26: derive approve-form defaults from the finding's own raw_json. |
+| `_validate_inputs(playbook_id: str, inputs: dict)` | 5493 | Returns an error string, or None when inputs are acceptable. |
+| `_playbook_labels(playbook_id: str)` | 5537 | (WSTG category, severity) for a playbook id; ("INFO", None) if unknown. |
+| `promote_confirmed(project: Project, match_id: int, playbook_id: str, finding_id, result: CheckResult, approved_by: str, secrets: Optional[list[str]]=None)` | 5551 | Record a `confirmed` check result as a finding (never raises upward). |
+| `run_check(project: Project, match_id: int, playbook_id: str, finding: dict, inputs: dict, approved_by: str)` | 5597 | Central runner: scope first, approve, execute, audit. Never raises. |
+| `_audit(project: Project, match_id: int, playbook_id: str, approved_by: str, result: CheckResult, secrets: list[str], executed: bool=True)` | 5705 | Write the audit trail. executed=False = blocked BEFORE anything ran |
+| `record_manual_verdict(project: Project, match_id: int, playbook_id: str, verdict: Verdict, note: str, approved_by: str)` | 5727 | For checks with no automation (or assisted ones the operator ran by |
 
 ## app/checks_pilot/Buffy_apache_traversal.py
 
@@ -6749,6 +6752,28 @@
 | `TrainingGroundTruthTests.test_baseline_frozen_and_digest_sensitive(self)` | 245 | راجع التنفيذ والـcallers في الملف. |
 | `TrainingGroundTruthTests.test_tier_stats_from_real_events(self)` | 262 | راجع التنفيذ والـcallers في الملف. |
 
+## tests/test_ldap_idor_detectors.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_Stub.__init__(self, responder, host='example.test')` | 15 | راجع التنفيذ والـcallers في الملف. |
+| `_Stub.__enter__(self)` | 20 | راجع التنفيذ والـcallers في الملف. |
+| `_Stub.__enter__.fake_http(method, url, **kw)` | 21 | راجع التنفيذ والـcallers في الملف. |
+| `_Stub.__exit__(self, *exc)` | 34 | راجع التنفيذ والـcallers في الملف. |
+| `LdapInjectionTest._run(self, responder)` | 43 | راجع التنفيذ والـcallers في الملف. |
+| `LdapInjectionTest.test_wildcard_widening_confirms(self)` | 49 | راجع التنفيذ والـcallers في الملف. |
+| `LdapInjectionTest.test_wildcard_widening_confirms.responder(method, url, kw)` | 50 | راجع التنفيذ والـcallers في الملف. |
+| `LdapInjectionTest.test_identical_pages_are_not_found(self)` | 60 | راجع التنفيذ والـcallers في الملف. |
+| `LdapInjectionTest.test_server_error_is_inconclusive(self)` | 64 | راجع التنفيذ والـcallers في الملف. |
+| `LdapInjectionTest.test_refused_mutation_is_inconclusive(self)` | 68 | راجع التنفيذ والـcallers في الملف. |
+| `IdorSwapTest._run(self, responder, **inputs)` | 77 | راجع التنفيذ والـcallers في الملف. |
+| `IdorSwapTest.test_other_objects_marker_confirms(self)` | 83 | راجع التنفيذ والـcallers في الملف. |
+| `IdorSwapTest.test_other_objects_marker_confirms.responder(method, url, kw)` | 84 | راجع التنفيذ والـcallers في الملف. |
+| `IdorSwapTest.test_dirty_control_is_inconclusive(self)` | 93 | راجع التنفيذ والـcallers في الملف. |
+| `IdorSwapTest.test_gate_is_inconclusive(self)` | 98 | راجع التنفيذ والـcallers في الملف. |
+| `IdorSwapTest.test_without_a_marker_it_refuses_to_judge(self)` | 102 | راجع التنفيذ والـcallers في الملف. |
+| `RegistrationTest.test_registered(self)` | 111 | راجع التنفيذ والـcallers في الملف. |
+
 ## tests/test_lfi_probe.py
 
 | الدالة / method | السطر | الوصف |
@@ -10434,15 +10459,15 @@
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `_csrf_finding()` | 105 | A state-changing page with a session cookie that has no SameSite. |
-| `_phpinfo_finding()` | 126 | A route that served the saved phpinfo sample, as the capture stores it. |
-| `_fixtures()` | 151 | راجع التنفيذ والـcallers في الملف. |
-| `_playbooks()` | 155 | راجع التنفيذ والـcallers في الملف. |
-| `PromotionFixtureGuardTest.test_promoted_csrf_playbook_scores_on_its_finding(self)` | 160 | The exact regression: 0.7975 in the draft, 0.0 after promotion. |
-| `PromotionFixtureGuardTest.test_promoted_phpinfo_playbook_scores_on_the_saved_sample(self)` | 169 | The phpinfo verdict is body-shaped; the saved sample must carry it. |
-| `PromotionFixtureGuardTest.test_new_automated_check_declares_a_fixture(self)` | 179 | راجع التنفيذ والـcallers في الملف. |
-| `PromotionFixtureGuardTest.test_exemptions_carry_a_real_reason(self)` | 186 | راجع التنفيذ والـcallers في الملف. |
-| `PromotionFixtureGuardTest.test_suggesting_promoted_checks_keep_a_tier_b_token(self)` | 191 | `notes` is not matcher input; the Tier B observation must stay in the file. |
+| `_csrf_finding()` | 111 | A state-changing page with a session cookie that has no SameSite. |
+| `_phpinfo_finding()` | 132 | A route that served the saved phpinfo sample, as the capture stores it. |
+| `_fixtures()` | 157 | راجع التنفيذ والـcallers في الملف. |
+| `_playbooks()` | 161 | راجع التنفيذ والـcallers في الملف. |
+| `PromotionFixtureGuardTest.test_promoted_csrf_playbook_scores_on_its_finding(self)` | 166 | The exact regression: 0.7975 in the draft, 0.0 after promotion. |
+| `PromotionFixtureGuardTest.test_promoted_phpinfo_playbook_scores_on_the_saved_sample(self)` | 175 | The phpinfo verdict is body-shaped; the saved sample must carry it. |
+| `PromotionFixtureGuardTest.test_new_automated_check_declares_a_fixture(self)` | 185 | راجع التنفيذ والـcallers في الملف. |
+| `PromotionFixtureGuardTest.test_exemptions_carry_a_real_reason(self)` | 192 | راجع التنفيذ والـcallers في الملف. |
+| `PromotionFixtureGuardTest.test_suggesting_promoted_checks_keep_a_tier_b_token(self)` | 197 | `notes` is not matcher input; the Tier B observation must stay in the file. |
 
 ## tests/test_policy_suite.py
 
