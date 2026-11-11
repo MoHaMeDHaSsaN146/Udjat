@@ -88,6 +88,13 @@ EXEMPT = {
                            "a 2xx response; body formats do not describe it, and a "
                            "dirty control invalidates the run by design (fixture in "
                            "tests/test_class_detectors_2026_11_11.py)"),
+    "reflected-marker": ("reflection check whose signal is the exact marker "
+                         "markup in the body; body formats do not describe a "
+                         "reflection (fixture in "
+                         "tests/test_reflection_xxe_detectors.py)"),
+    "xxe-file-read": ("read-back check: a file's own first line in the response, "
+                      "with a clean control; no body-format token can express it "
+                      "(fixture in tests/test_reflection_xxe_detectors.py)"),
     "disclosure-endpoint": ("content-shaped disclosure check (robots rules, "
                            "crossdomain wildcard, version-bearing header); its "
                            "signal is not a body format (fixture in "

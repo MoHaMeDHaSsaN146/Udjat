@@ -4344,3 +4344,18 @@ the empty-lab warning.
 - **Still to build:** XXE, LDAP, IDOR, the remaining XSS variants, and DoS probes.
   Classes that need state change or code execution (upload, business logic, RCE-
   capable checks) stay untouched without explicit operator approval.
+
+### Reflection and XXE detectors (same day, ninth pass)
+- `reflected-marker` sends a benign `<b id=rb-…>` through a query parameter or a
+  request header; confirmation needs the exact markup in a 2xx body, an encoded copy
+  is `not_found`, a gate is `inconclusive`.
+- `xxe-file-read` posts a control document, then the same document with
+  `<!ENTITY xxe SYSTEM "file:///etc/passwd">`; confirmed needs the file's first line
+  plus a clean control. The POST passes through the mutation gate (a refusal is
+  `inconclusive`).
+- Live on bWAPP: `/xss_referer.php` and `/xss_user_agent.php` are **confirmed**
+  (`raw_markup=True; token_seen=True; cookie=session`), while `/xss_get.php` and
+  `/xss_php_self.php` are `not_found` (the marker never reaches the response) and
+  `/xxe-1.php` is `not_found` (control 200, probe 200, no marker).
+- Numbers move to **24 rows / 25 pages of 133 (18.0% / 18.8%)** and **38 pairs on
+  36 routes** (26 inside + 12 outside).

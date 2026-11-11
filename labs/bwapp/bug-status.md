@@ -6,13 +6,13 @@
 
 ## النسبة الرسمية (تُكتب في أي تقرير نهائي)
 
-- **23 صفحة فريدة من 133** عليها حكم مؤكّد واحد على الأقل = **17.3%**.
+- **25 صفحة فريدة من 133** عليها حكم مؤكّد واحد على الأقل = **18.8%**.
   هذا هو الرقم الرسمي، وهو الأوسع: يضم `hpp-1.php` (حكم XSS مؤكّد) رغم أن صف الـHPP
   نفسه غير مؤكّد، ويضم `/hostheader_1.php` بعد تأكيد Host Header.
-- **22 صفًا من 133** مؤكّدة بمعيار «صف `bugs.txt` نفسه» = **16.5%**. يُستخدم عندما
+- **24 صفًا من 133** مؤكّدة بمعيار «صف `bugs.txt` نفسه» = **18.0%**. يُستخدم عندما
   يكون السؤال «كم ثغرة من القائمة أكّدناها؟» لا «كم صفحة عليها حكم؟».
-- **24 حكمًا** داخل القائمة و**12** خارجها = **36 حكمًا** بزوج (playbook × finding)
-  على **34 مسارًا**؛ الأزواج ليست صفوفًا ولا تُجمع مع الـ22.
+- **26 حكمًا** داخل القائمة و**12** خارجها = **38 حكمًا** بزوج (playbook × finding)
+  على **36 مسارًا**؛ الأزواج ليست صفوفًا ولا تُجمع مع الـ24.
 
 ## الإجمالي
 
@@ -23,8 +23,8 @@
 - المسار اتكشف بس مفيش اقتراح: 63
 - أصلًا مجاش: 1
 - **الإجمالي: 133** — فاضل بلا أي دليل: 64
-- التأكيد بالاسم: **22 صفًا** في الجدول أدناه، و**34 مسارًا** مختلفًا عليها حكم مؤكّد
-  (**23 داخل القائمة + 11 خارجها**)، و**36 حكمًا** مؤكّدًا بزوج (playbook × finding).
+- التأكيد بالاسم: **24 صفًا** في الجدول أدناه، و**36 مسارًا** مختلفًا عليها حكم مؤكّد
+  (**25 داخل القائمة + 11 خارجها**)، و**38 حكمًا** مؤكّدًا بزوج (playbook × finding).
   التفصيل الكامل في الجدول أدناه بعد قسم «لكل قسم».
 
 ## لكل قسم
@@ -187,8 +187,8 @@
 | 52 | Cross-Site Scripting - Reflected (Login Form) | `xss_login.php` | المسار اتكشف بس مفيش اقتراح | no input |
 | 53 | Cross-Site Scripting - Reflected (phpMyAdmin) | `xss_phpmyadmin.php` | المسار اتكشف بس مفيش اقتراح | no input |
 | 54 | Cross-Site Scripting - Reflected (PHP_SELF) | `xss_php_self.php` | المسار اتكشف بس مفيش اقتراح | no input |
-| 55 | Cross-Site Scripting - Reflected (Referer) | `xss_referer.php` | المسار اتكشف بس مفيش اقتراح | no input |
-| 56 | Cross-Site Scripting - Reflected (User-Agent) | `xss_user_agent.php` | المسار اتكشف بس مفيش اقتراح | no input |
+| 55 | Cross-Site Scripting - Reflected (Referer) | `xss_referer.php` | فايند مؤكّد | reflected-marker=confirmed (هيدر Referer رجع `<b id=...>` حرفيًا في 200; `cookie=session`) |
+| 56 | Cross-Site Scripting - Reflected (User-Agent) | `xss_user_agent.php` | فايند مؤكّد | reflected-marker=confirmed (هيدر User-Agent رجع `<b id=...>` حرفيًا في 200; `cookie=session`) |
 | 57 | Cross-Site Scripting - Stored (Blog) | `xss_stored_1.php` | المسار اتكشف بس مفيش اقتراح | no input |
 | 58 | Cross-Site Scripting - Stored (Change Secret) | `xss_stored_3.php` | المسار اتكشف بس مفيش اقتراح | no input |
 | 59 | Cross-Site Scripting - Stored (Cookies) | `xss_stored_2.php` | المسار اتكشف بس مفيش اقتراح | no input |

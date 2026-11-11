@@ -656,15 +656,17 @@
 | `check_traversal_file_read(finding: dict, inputs: dict, project: Project)` | 4512 | Proof-by-read for directory traversal / LFI. |
 | `check_traversal_file_read._with(value: str)` | 4536 | راجع التنفيذ والـcallers في الملف. |
 | `check_disclosure_endpoint(finding: dict, inputs: dict, project: Project)` | 4600 | Read-only disclosure probe: robots.txt, crossdomain.xml, or version headers. |
-| `needs_input(playbook_id: str)` | 5081 | راجع التنفيذ والـcallers في الملف. |
-| `is_automated(playbook_id: str)` | 5085 | راجع التنفيذ والـcallers في الملف. |
-| `prefill_fields(finding: dict, fields: list[InputField])` | 5089 | A-26: derive approve-form defaults from the finding's own raw_json. |
-| `_validate_inputs(playbook_id: str, inputs: dict)` | 5187 | Returns an error string, or None when inputs are acceptable. |
-| `_playbook_labels(playbook_id: str)` | 5231 | (WSTG category, severity) for a playbook id; ("INFO", None) if unknown. |
-| `promote_confirmed(project: Project, match_id: int, playbook_id: str, finding_id, result: CheckResult, approved_by: str, secrets: Optional[list[str]]=None)` | 5245 | Record a `confirmed` check result as a finding (never raises upward). |
-| `run_check(project: Project, match_id: int, playbook_id: str, finding: dict, inputs: dict, approved_by: str)` | 5291 | Central runner: scope first, approve, execute, audit. Never raises. |
-| `_audit(project: Project, match_id: int, playbook_id: str, approved_by: str, result: CheckResult, secrets: list[str], executed: bool=True)` | 5399 | Write the audit trail. executed=False = blocked BEFORE anything ran |
-| `record_manual_verdict(project: Project, match_id: int, playbook_id: str, verdict: Verdict, note: str, approved_by: str)` | 5421 | For checks with no automation (or assisted ones the operator ran by |
+| `check_reflected_marker(finding: dict, inputs: dict, project: Project)` | 4676 | Is a marker reflected unescaped into an HTML context? |
+| `check_xxe_file_read(finding: dict, inputs: dict, project: Project)` | 4760 | Does an XML endpoint resolve an external entity to a local file? |
+| `needs_input(playbook_id: str)` | 5249 | راجع التنفيذ والـcallers في الملف. |
+| `is_automated(playbook_id: str)` | 5253 | راجع التنفيذ والـcallers في الملف. |
+| `prefill_fields(finding: dict, fields: list[InputField])` | 5257 | A-26: derive approve-form defaults from the finding's own raw_json. |
+| `_validate_inputs(playbook_id: str, inputs: dict)` | 5355 | Returns an error string, or None when inputs are acceptable. |
+| `_playbook_labels(playbook_id: str)` | 5399 | (WSTG category, severity) for a playbook id; ("INFO", None) if unknown. |
+| `promote_confirmed(project: Project, match_id: int, playbook_id: str, finding_id, result: CheckResult, approved_by: str, secrets: Optional[list[str]]=None)` | 5413 | Record a `confirmed` check result as a finding (never raises upward). |
+| `run_check(project: Project, match_id: int, playbook_id: str, finding: dict, inputs: dict, approved_by: str)` | 5459 | Central runner: scope first, approve, execute, audit. Never raises. |
+| `_audit(project: Project, match_id: int, playbook_id: str, approved_by: str, result: CheckResult, secrets: list[str], executed: bool=True)` | 5567 | Write the audit trail. executed=False = blocked BEFORE anything ran |
+| `record_manual_verdict(project: Project, match_id: int, playbook_id: str, verdict: Verdict, note: str, approved_by: str)` | 5589 | For checks with no automation (or assisted ones the operator ran by |
 
 ## app/checks_pilot/Buffy_apache_traversal.py
 
@@ -10432,15 +10434,15 @@
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `_csrf_finding()` | 98 | A state-changing page with a session cookie that has no SameSite. |
-| `_phpinfo_finding()` | 119 | A route that served the saved phpinfo sample, as the capture stores it. |
-| `_fixtures()` | 144 | راجع التنفيذ والـcallers في الملف. |
-| `_playbooks()` | 148 | راجع التنفيذ والـcallers في الملف. |
-| `PromotionFixtureGuardTest.test_promoted_csrf_playbook_scores_on_its_finding(self)` | 153 | The exact regression: 0.7975 in the draft, 0.0 after promotion. |
-| `PromotionFixtureGuardTest.test_promoted_phpinfo_playbook_scores_on_the_saved_sample(self)` | 162 | The phpinfo verdict is body-shaped; the saved sample must carry it. |
-| `PromotionFixtureGuardTest.test_new_automated_check_declares_a_fixture(self)` | 172 | راجع التنفيذ والـcallers في الملف. |
-| `PromotionFixtureGuardTest.test_exemptions_carry_a_real_reason(self)` | 179 | راجع التنفيذ والـcallers في الملف. |
-| `PromotionFixtureGuardTest.test_suggesting_promoted_checks_keep_a_tier_b_token(self)` | 184 | `notes` is not matcher input; the Tier B observation must stay in the file. |
+| `_csrf_finding()` | 105 | A state-changing page with a session cookie that has no SameSite. |
+| `_phpinfo_finding()` | 126 | A route that served the saved phpinfo sample, as the capture stores it. |
+| `_fixtures()` | 151 | راجع التنفيذ والـcallers في الملف. |
+| `_playbooks()` | 155 | راجع التنفيذ والـcallers في الملف. |
+| `PromotionFixtureGuardTest.test_promoted_csrf_playbook_scores_on_its_finding(self)` | 160 | The exact regression: 0.7975 in the draft, 0.0 after promotion. |
+| `PromotionFixtureGuardTest.test_promoted_phpinfo_playbook_scores_on_the_saved_sample(self)` | 169 | The phpinfo verdict is body-shaped; the saved sample must carry it. |
+| `PromotionFixtureGuardTest.test_new_automated_check_declares_a_fixture(self)` | 179 | راجع التنفيذ والـcallers في الملف. |
+| `PromotionFixtureGuardTest.test_exemptions_carry_a_real_reason(self)` | 186 | راجع التنفيذ والـcallers في الملف. |
+| `PromotionFixtureGuardTest.test_suggesting_promoted_checks_keep_a_tier_b_token(self)` | 191 | `notes` is not matcher input; the Tier B observation must stay in the file. |
 
 ## tests/test_policy_suite.py
 
@@ -10686,6 +10688,32 @@
 | `ReconcileLoopTests.test_closes_a_scan_whose_thread_died_inside_a_live_process(self)` | 121 | راجع التنفيذ والـcallers في الملف. |
 | `ReconcileLoopTests.test_leaves_a_fresh_scan_in_a_live_process_alone(self)` | 132 | راجع التنفيذ والـcallers في الملف. |
 | `ReconcileLoopTests._mkdtemp()` | 145 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_reflection_xxe_detectors.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_Stub.__init__(self, responder, host='example.test')` | 18 | راجع التنفيذ والـcallers في الملف. |
+| `_Stub.__enter__(self)` | 23 | راجع التنفيذ والـcallers في الملف. |
+| `_Stub.__enter__.fake_http(method, url, **kw)` | 24 | راجع التنفيذ والـcallers في الملف. |
+| `_Stub.__exit__(self, *exc)` | 38 | راجع التنفيذ والـcallers في الملف. |
+| `ReflectedMarkerTest._run(self, responder, **inputs)` | 47 | راجع التنفيذ والـcallers في الملف. |
+| `ReflectedMarkerTest.test_raw_marker_confirms(self)` | 53 | راجع التنفيذ والـcallers في الملف. |
+| `ReflectedMarkerTest.test_raw_marker_confirms.responder(method, url, kw)` | 54 | راجع التنفيذ والـcallers في الملف. |
+| `ReflectedMarkerTest.test_encoded_marker_is_not_found(self)` | 65 | راجع التنفيذ والـcallers في الملف. |
+| `ReflectedMarkerTest.test_encoded_marker_is_not_found.responder(method, url, kw)` | 66 | راجع التنفيذ والـcallers في الملف. |
+| `ReflectedMarkerTest.test_absent_marker_is_not_found(self)` | 77 | راجع التنفيذ والـcallers في الملف. |
+| `ReflectedMarkerTest.test_gate_is_inconclusive(self)` | 81 | راجع التنفيذ والـcallers في الملف. |
+| `ReflectedMarkerTest.test_header_source_confirms(self)` | 85 | راجع التنفيذ والـcallers في الملف. |
+| `ReflectedMarkerTest.test_header_source_confirms.responder(method, url, kw)` | 86 | راجع التنفيذ والـcallers في الملف. |
+| `XxeFileReadTest._run(self, responder)` | 101 | راجع التنفيذ والـcallers في الملف. |
+| `XxeFileReadTest.test_entity_resolving_to_the_file_confirms(self)` | 106 | راجع التنفيذ والـcallers في الملف. |
+| `XxeFileReadTest.test_entity_resolving_to_the_file_confirms.responder(method, url, kw)` | 107 | راجع التنفيذ والـcallers في الملف. |
+| `XxeFileReadTest.test_dirty_control_invalidates(self)` | 117 | راجع التنفيذ والـcallers في الملف. |
+| `XxeFileReadTest.test_no_resolution_is_not_found(self)` | 122 | راجع التنفيذ والـcallers في الملف. |
+| `XxeFileReadTest.test_parser_error_is_inconclusive(self)` | 126 | راجع التنفيذ والـcallers في الملف. |
+| `XxeFileReadTest.test_gate_refusal_is_inconclusive(self)` | 130 | راجع التنفيذ والـcallers في الملف. |
+| `RegistrationTest.test_registered(self)` | 137 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_regressions.py
 

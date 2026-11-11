@@ -819,6 +819,7 @@
 - `tests/test_race.py` — Race detection acceptance, real parallel sends and atomic budget admission.
 - `tests/test_reconcile_log_message.py` — The interrupted-scan log line must say which kind of death it saw.
 - `tests/test_reconcile_loop.py` — Round 4: interrupted scans must be closed while the server keeps running.
+- `tests/test_reflection_xxe_detectors.py` — Fixtures for the reflection and XXE detectors (2026-11-11).
 - `tests/test_regressions.py` — Offline regressions. No remote target traffic and no writes to engagement databases.
 - `tests/test_request_model.py` — Request model coverage for query, form and JSON carriers.
 - `tests/test_restart.py` — Self-restart (app/restart.py + app/_restart_worker.py): command
@@ -1334,6 +1335,7 @@ CREATE TABLE IF NOT EXISTS playbook_experience (
 - `playbooks/phpinfo-page-exposed.yaml`
 - `playbooks/price-tamper-reflect.yaml`
 - `playbooks/product-tampering.yaml`
+- `playbooks/reflected-marker.yaml`
 - `playbooks/robots-txt-disclosure.yaml`
 - `playbooks/role-page-access-probe.yaml`
 - `playbooks/second-order-injection-candidate.yaml`
@@ -1348,6 +1350,7 @@ CREATE TABLE IF NOT EXISTS playbook_experience (
 - `playbooks/transport-hygiene-check.yaml`
 - `playbooks/traversal-file-read.yaml`
 - `playbooks/weak-session-id-probe.yaml`
+- `playbooks/xxe-file-read.yaml`
 - `playbooks/xxe-oob-probe.yaml`
 
 ## wordlists
