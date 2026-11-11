@@ -4359,3 +4359,27 @@ the empty-lab warning.
   `/xxe-1.php` is `not_found` (control 200, probe 200, no marker).
 - Numbers move to **24 rows / 25 pages of 133 (18.0% / 18.8%)** and **38 pairs on
   36 routes** (26 inside + 12 outside).
+
+### Full suite after all five detectors (2026-11-11, final)
+`Ran 3099 tests in 1261.537s` — **OK (skipped=1)**, run detached with
+`setsid nohup` and tracked by PID (no tmux, no concurrent scan). The earlier
+"disappearing" runs were share-I/O starvation while a second suite and the
+74-minute scan ran together: no OOM, no signal, a healthy run sits in `D`.
+One heavy job at a time is the rule that makes the gate reproducible.
+
+### Class ledger for the 63 "no automated check" rows
+| Class | Rows | Detector | Live result on bWAPP |
+|---|---|---|---|
+| Host Header | 86, 93, 94 | `host-header-injection` | **confirmed** on `/hostheader_1.php` (HTML attribute sink) |
+| Traversal / LFI | 91, 92, 95, 96, 112 | `traversal-file-read` | not_found (clean control) |
+| Disclosure | 66, 81, 123, 125 | `disclosure-endpoint` | robots + version header **confirmed**; crossdomain inconclusive (302) |
+| Reflected XSS (headers/self) | 44, 45, 52-56, 58-60 | `reflected-marker` | **confirmed** on `/xss_referer.php`, `/xss_user_agent.php` |
+| XXE | 100 | `xxe-file-read` | not_found (control 200, probe 200) |
+| XST | 68 | existing `http-methods-xst` | not run this round |
+| AUTHN / upload / business logic / RCE-capable (commandi, php_cgi, shellshock, phpi, backup files, DoS) | rest | none | **needs operator decision** — state-changing or code-execution capable |
+
+Final official numbers: **24 of 133 rows (18.0%)**, **25 of 133 pages (18.8%)**,
+**38 pairs on 36 routes** (26 inside + 12 outside). Scan 14 (config_surface,
+session `login`) finished exit 0 in 85 min, status `partial`, DB 32 pairs/30
+routes; the five detector confirmations come from direct bounded runs whose raw
+evidence is in this file and `labs/bwapp/SECOND_ORDER_2026-11-11.md`.
