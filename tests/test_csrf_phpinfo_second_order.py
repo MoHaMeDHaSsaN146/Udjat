@@ -276,6 +276,63 @@ class SecondOrderSinkTest(unittest.TestCase):
         self.assertNotIn("udjat-canary-1234", result.evidence)
 
 
+class SecondOrderSessionCookieTest(unittest.TestCase):
+    """A bound session must be carried without pasting the cookie again.
+
+    Measured regression (2026-11-11): the check sent no cookie unless the
+    `cookie` input was filled, so a page the bound session could read fine came
+    back as a login gate and the verdict was a false `inconclusive`.
+    """
+
+    MARKER = "udjat-canary-1234"
+    URL = "https://example.test/blog"
+
+    def _run(self, body="", code=200, headers=None, resolved="PHPSESSID=lab"):
+        with patch.object(checks, "_bound_session_cookie", return_value=resolved):
+            with _Patched(body=body, code=code, headers=headers) as patched:
+                result = checks.check_second_order_sink(
+                    {"hostname": "example.test"},
+                    {"url": self.URL, "marker": self.MARKER}, None)
+        return result, patched
+
+    def test_the_bound_session_cookie_is_sent_and_confirms(self):
+        result, patched = self._run(body=f"<p>{self.MARKER}</p>")
+        self.assertEqual(result.verdict, "confirmed")
+        sent = [kw.get("headers", {}).get("Cookie") for _m, _u, kw in patched.calls]
+        self.assertIn("PHPSESSID=lab", sent)
+        self.assertIn("cookie=session", result.evidence)
+
+    def test_a_pasted_cookie_still_wins(self):
+        with patch.object(checks, "_bound_session_cookie", return_value="BOUND=1"):
+            with _Patched(body=f"<p>{self.MARKER}</p>") as patched:
+                result = checks.check_second_order_sink(
+                    {"hostname": "example.test"},
+                    {"url": self.URL, "marker": self.MARKER,
+                     "cookie": "PASTED=2"}, None)
+        self.assertEqual(result.verdict, "confirmed")
+        sent = [kw.get("headers", {}).get("Cookie") for _m, _u, kw in patched.calls]
+        self.assertIn("PASTED=2", sent)
+        self.assertNotIn("BOUND=1", sent)
+
+    def test_without_a_session_or_a_cookie_the_answer_names_the_fix(self):
+        result, _ = self._run(code=302, headers={"content-type": "text/html",
+                                                 "location": "/login"},
+                              resolved="")
+        self.assertEqual(result.verdict, "inconclusive")
+        self.assertIn("bind a session", result.summary)
+        self.assertIn("cookie", result.summary)
+
+    def test_a_session_bound_to_another_host_changes_nothing(self):
+        # jar_for refuses a foreign host, so the helper returns "": the run is
+        # anonymous again and the gate stays inconclusive rather than guessing.
+        result, patched = self._run(code=302, resolved="",
+                                    headers={"content-type": "text/html",
+                                             "location": "/login"})
+        self.assertEqual(result.verdict, "inconclusive")
+        sent = [kw.get("headers") for _m, _u, kw in patched.calls]
+        self.assertFalse(any(sent))
+
+
 class RegistrationTest(unittest.TestCase):
     IDS = ("csrf-detection-methodology-state-changing-endpoint-with-no-a",
            "phpinfo-page-exposed", "second-order-injection-candidate")

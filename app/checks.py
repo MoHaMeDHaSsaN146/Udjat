@@ -4290,6 +4290,33 @@ def check_phpinfo_page(finding: dict, inputs: dict,
                    f"HTTP {code}; a failed probe is not evidence — rerun")
 
 
+def _bound_session_cookie(project: Project, url: str) -> str:
+    """The bound session's Cookie header for this URL's host, or "".
+
+    A second-order sink usually sits behind the same login the crawl used, and
+    demanding the operator paste the cookie again turned a working session into
+    a false `inconclusive` ("login/access gate") — measured 2026-11-11 on bWAPP's
+    `/htmli_stored.php`, which that same bound session read without trouble.
+    Pasted material still wins; this is only the fallback when none is given.
+    """
+    from app.runtime import current
+
+    if project is None:
+        return ""
+    try:
+        ctx = current.get() or {}
+    except LookupError:                      # no bound run at all
+        return ""
+    name = str(ctx.get("session") or "").strip()
+    if not name:
+        return ""
+    try:
+        return sessions.jar_for(project, name,
+                                urllib.parse.urlsplit(url).netloc) or ""
+    except Exception:                        # unknown session or unbound host
+        return ""
+
+
 def check_second_order_sink(finding: dict, inputs: dict,
                             project: Project) -> CheckResult:
     """Did an ALREADY-STORED value reappear unescaped in a different sink?
@@ -4329,6 +4356,12 @@ def check_second_order_sink(finding: dict, inputs: dict,
         request_headers = cookie_headers(inputs)
     except ValueError as exc:
         return CheckResult("error", str(exc), "", finding["hostname"], _now())
+    cookie_source = "input" if request_headers else "none"
+    if not request_headers:
+        bound = _bound_session_cookie(project, url)
+        if bound:
+            request_headers = {"Cookie": bound}
+            cookie_source = "session"
     try:
         code, hdrs, body = _http("GET", url, headers=request_headers,
                                  follow_redirects=False)
@@ -4339,7 +4372,8 @@ def check_second_order_sink(finding: dict, inputs: dict,
         return CheckResult(
             "inconclusive",
             "the consuming page answered with a login/access gate; storage "
-            "rendering cannot be judged", "", host, _now())
+            "rendering cannot be judged — bind a session for this host or "
+            "supply the cookie field", "", host, _now())
     text = body or ""
     escaped = _escape(marker)
     escapable = escaped != marker
@@ -4348,7 +4382,7 @@ def check_second_order_sink(finding: dict, inputs: dict,
     evidence = (f"status={code}; marker_len={len(marker)}; raw={raw_seen}; "
                 f"html_escaped={escaped_seen}; "
                 f"marker_has_markup={'yes' if escapable else 'no'}; "
-                "marker not quoted")
+                f"cookie={cookie_source}; marker not quoted")
 
     def _answer(verdict: str, summary: str) -> CheckResult:
         return CheckResult(verdict, summary, evidence[:EVIDENCE_CAP], host,
