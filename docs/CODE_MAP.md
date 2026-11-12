@@ -488,6 +488,7 @@
 - `tests/test_bwapp_coverage_verdicts.py` — A verdict belongs to the input it ran against, not just to the route.
 - `tests/test_cache_poisoning_probe.py` — cache-poisoning-probe: critical live cache-key probe (operator directive 2026-10-20).
 - `tests/test_cache_signal.py` — A cache-status HIT is the last gate before "confirmed cache poisoning".
+- `tests/test_captcha_reuse.py` — Fixtures for the captcha-reuse check (2026-11-12).
 - `tests/test_capture_contradiction.py` — The capture may contradict a draft's own confirmation rule.
 - `tests/test_capture_hints.py` — Unit tests for app/capture_hints.py.
 - `tests/test_chains.py` — Unit tests for app/chains.py — the dependency contract, not the YAML.
@@ -849,6 +850,7 @@
 - `tests/test_tech_confidence.py` — Phase 17 decision 7 — confidence-scored tech observations and probe-family
 - `tests/test_tech_product_scope.py` — G-9: a vendor banner names a product, not every product that vendor ships.
 - `tests/test_transport_profiles.py` — httpx/hakrawler transport profiles: the gate must be passable, not padded.
+- `tests/test_upload_logout_detectors.py` — Fixtures for the upload-canary and logout-invalidation detectors (2026-11-11).
 - `tests/test_wayback_origin.py` — بدون وصف على مستوى الملف
 - `tests/test_web_startup.py` — Startup housekeeping the Kali box needed on 2026-10-26.
 - `tests/test_write_guard.py` — A project DB that cannot be written must stop a scan, not silence it.
@@ -1310,6 +1312,7 @@ CREATE TABLE IF NOT EXISTS playbook_experience (
 - `playbooks/authorization-matrix.yaml`
 - `playbooks/basket-negative-quantity.yaml`
 - `playbooks/cache-poisoning-probe.yaml`
+- `playbooks/captcha-reuse.yaml`
 - `playbooks/command-injection-probe.yaml`
 - `playbooks/cors-live-probe.yaml`
 - `playbooks/csrf-detection-methodology-state-changing-endpoint-with-no-a.yaml`
@@ -1331,6 +1334,7 @@ CREATE TABLE IF NOT EXISTS playbook_experience (
 - `playbooks/lfi-canary-probe.yaml`
 - `playbooks/lfi-traversal-probe.yaml`
 - `playbooks/login-throttle-probe.yaml`
+- `playbooks/logout-invalidation.yaml`
 - `playbooks/oauth-redirect-uri-check.yaml`
 - `playbooks/open-redirect-probe.yaml`
 - `playbooks/otp-rate-limit-check.yaml`
@@ -1352,6 +1356,7 @@ CREATE TABLE IF NOT EXISTS playbook_experience (
 - `playbooks/timing-attack-user-enum.yaml`
 - `playbooks/transport-hygiene-check.yaml`
 - `playbooks/traversal-file-read.yaml`
+- `playbooks/upload-canary.yaml`
 - `playbooks/weak-session-id-probe.yaml`
 - `playbooks/xxe-file-read.yaml`
 - `playbooks/xxe-oob-probe.yaml`

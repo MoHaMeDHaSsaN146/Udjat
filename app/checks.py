@@ -5098,8 +5098,9 @@ def check_logout_invalidation(finding: dict, inputs: dict,
         try:
             gcode, gh, _gb = _http("POST", login_url, body=body,
                                     follow_redirects=False, reason="session relogin")
-            fresh = gh.get("set-cookie") or ""
-            if fresh:
+            raw = gh.get("set-cookie") or ""
+            pairs = _cookie_pairs(raw)
+            if pairs:
                 from app.runtime import current
                 try:
                     ctx = current.get() or {}
@@ -5109,8 +5110,8 @@ def check_logout_invalidation(finding: dict, inputs: dict,
                 if name:
                     sessions.save_session(project, name, "authenticated",
                                          urllib.parse.urlsplit(login_url).netloc,
-                                         fresh.split(",")[0].split(";")[0])
-                relogin_note = f"; relogin={gcode}/saved"
+                                         "; ".join(f"{k}={v}" for k, v in pairs))
+                relogin_note = f"; relogin={gcode}/saved({len(pairs)})"
             else:
                 relogin_note = f"; relogin={gcode}/no-cookie"
         except Exception as exc:                      # noqa: BLE001
@@ -5134,6 +5135,98 @@ def check_logout_invalidation(finding: dict, inputs: dict,
     return CheckResult("inconclusive",
                        f"the replay answered HTTP {rcode} without the marker" +
                        relogin_note, evidence, host, _now())
+
+
+
+_COOKIE_ATTRS = {"expires", "path", "domain", "samesite", "max-age",
+                 "httponly", "secure", "version", "comment"}
+
+
+def _cookie_pairs(raw: str) -> list[tuple[str, str]]:
+    """Every cookie pair from a combined Set-Cookie header, attributes dropped.
+
+    urllib joins multiple Set-Cookie headers with ", ", so keeping only the
+    first pair silently lost PHPSESSID whenever the app also set a preference
+    cookie — the session then read as anonymous.
+    """
+    pairs: list[tuple[str, str]] = []
+    for name, value in re.findall(r"([A-Za-z0-9_.\-]+)=([^;,\s]+)", raw or ""):
+        if name.lower() in _COOKIE_ATTRS:
+            continue
+        pairs.append((name, value))
+    return pairs
+
+
+def check_captcha_reuse(finding: dict, inputs: dict,
+                        project: Project) -> CheckResult:
+    """Is one valid CAPTCHA value accepted twice?
+
+    One value, exactly two submissions — never a guess, never a loop. If the
+    first submission is rejected the run stops as `inconclusive`: a value the
+    server did not accept proves nothing about reuse. Confirmation needs the
+    same body accepted on both attempts.
+    """
+    url = (inputs.get("url") or "").strip()
+    field = (inputs.get("captcha_field") or "captcha").strip()
+    value = (inputs.get("captcha_value") or "").strip()
+    marker = (inputs.get("success_marker") or "").strip()
+    if not url or not value or not marker:
+        return CheckResult("error",
+                           "the form URL, one valid captcha value and the success "
+                           "marker are required", "",
+                           finding.get("hostname") or "", _now())
+    try:
+        host = _checked_host(url, project, finding.get("hostname") or "")
+    except (PermissionError, ValueError) as exc:
+        return CheckResult("error", f"scope refusal or bad URL: {exc}", "",
+                           finding.get("hostname") or "", _now())
+    fields = {field: value}
+    for pair in (inputs.get("extra_fields") or "").split("&"):
+        if "=" in pair:
+            key, val = pair.split("=", 1)
+            if key.strip():
+                fields[key.strip()] = urllib.parse.unquote(val)
+    body = urllib.parse.urlencode(fields).encode()
+    bound = _bound_session_cookie(project, url)
+    headers = {"Content-Type": "application/x-www-form-urlencoded"}
+    if bound:
+        headers["Cookie"] = bound
+
+    def submit() -> tuple[int, str]:
+        return _http("POST", url, headers=headers, body=body,
+                     follow_redirects=False, reason="captcha reuse")
+
+    try:
+        first_code, _fh, first_body = submit()
+    except PermissionError as exc:
+        return CheckResult("inconclusive",
+                           f"the mutation gate refused the submission: {exc}", "",
+                           host, _now())
+    except (OSError, ValueError, TimeoutError) as exc:
+        return CheckResult("inconclusive", f"the first submission failed: {exc}",
+                           "", host, _now())
+    first_ok = marker in (first_body or "") and 200 <= first_code < 300
+    evidence = f"first={first_code}/marker={marker in (first_body or '')}"
+    if not first_ok:
+        return CheckResult("inconclusive",
+                           "the supplied value was not accepted once, so reuse "
+                           "cannot be judged; supply a fresh valid value",
+                           evidence, host, _now())
+    try:
+        second_code, _sh, second_body = submit()
+    except Exception as exc:                          # noqa: BLE001
+        return CheckResult("inconclusive",
+                           f"the second submission failed: {type(exc).__name__}; "
+                           "reuse is unknown", evidence, host, _now())
+    second_ok = marker in (second_body or "") and 200 <= second_code < 300
+    evidence += f"; second={second_code}/marker={second_ok}"
+    if second_ok:
+        return CheckResult("confirmed",
+                           "the same CAPTCHA value was accepted twice; the control "
+                           "is not single-use", evidence, host, _now())
+    return CheckResult("not_found",
+                       "the second submission with the same value was refused; "
+                       "the control is single-use", evidence, host, _now())
 
 
 CHECK_FUNCS: dict[str, Callable[[dict, dict, Project], CheckResult]] = {
@@ -5184,6 +5277,7 @@ CHECK_FUNCS: dict[str, Callable[[dict, dict, Project], CheckResult]] = {
     "idor-swap": check_idor_swap,
     "upload-canary": check_upload_canary,
     "logout-invalidation": check_logout_invalidation,
+    "captcha-reuse": check_captcha_reuse,
 }
 
 INPUT_SPECS: dict[str, list[InputField]] = {
@@ -5553,6 +5647,13 @@ INPUT_SPECS["logout-invalidation"] = [
     InputField("password", "Your own test password", "password", False),
     InputField("user_field", "Username field", default="login"),
     InputField("pass_field", "Password field", default="password"),
+]
+INPUT_SPECS["captcha-reuse"] = [
+    InputField("url", "Form POST URL", "url", True),
+    InputField("captcha_field", "CAPTCHA field name", default="captcha"),
+    InputField("captcha_value", "One valid CAPTCHA value", required=True),
+    InputField("success_marker", "Text shown only on success", required=True),
+    InputField("extra_fields", "Other form fields as a=b&c=d", default=""),
 ]
 INPUT_SPECS["idor-swap"] = [
     InputField("url", "URL with the OTHER object's identifier", "url", True),

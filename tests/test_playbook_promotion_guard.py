@@ -91,6 +91,9 @@ EXEMPT = {
     "ldap-injection": ("differential search check (control vs `*` wildcard); "
                        "its signal is a page-size delta, not a body format "
                        "(fixture in tests/test_ldap_idor_detectors.py)"),
+    "captcha-reuse": ("two-submission check whose signal is the success marker "
+                      "on the second POST; no body-format token describes it "
+                      "(fixture in tests/test_captcha_reuse.py)"),
     "upload-canary": ("upload check whose signal is a fixed plain-text canary "
                       "served back at a read URL; no body-format fixture can stand "
                       "in for the marker (fixture in "

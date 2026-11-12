@@ -661,15 +661,20 @@
 | `check_ldap_injection(finding: dict, inputs: dict, project: Project)` | 4831 | Does a wildcard in a directory field widen the search? |
 | `check_ldap_injection._post(value: str)` | 4858 | راجع التنفيذ والـcallers في الملف. |
 | `check_idor_swap(finding: dict, inputs: dict, project: Project)` | 4899 | Read another object through a tampered identifier (assisted). |
-| `needs_input(playbook_id: str)` | 5387 | راجع التنفيذ والـcallers في الملف. |
-| `is_automated(playbook_id: str)` | 5391 | راجع التنفيذ والـcallers في الملف. |
-| `prefill_fields(finding: dict, fields: list[InputField])` | 5395 | A-26: derive approve-form defaults from the finding's own raw_json. |
-| `_validate_inputs(playbook_id: str, inputs: dict)` | 5493 | Returns an error string, or None when inputs are acceptable. |
-| `_playbook_labels(playbook_id: str)` | 5537 | (WSTG category, severity) for a playbook id; ("INFO", None) if unknown. |
-| `promote_confirmed(project: Project, match_id: int, playbook_id: str, finding_id, result: CheckResult, approved_by: str, secrets: Optional[list[str]]=None)` | 5551 | Record a `confirmed` check result as a finding (never raises upward). |
-| `run_check(project: Project, match_id: int, playbook_id: str, finding: dict, inputs: dict, approved_by: str)` | 5597 | Central runner: scope first, approve, execute, audit. Never raises. |
-| `_audit(project: Project, match_id: int, playbook_id: str, approved_by: str, result: CheckResult, secrets: list[str], executed: bool=True)` | 5705 | Write the audit trail. executed=False = blocked BEFORE anything ran |
-| `record_manual_verdict(project: Project, match_id: int, playbook_id: str, verdict: Verdict, note: str, approved_by: str)` | 5727 | For checks with no automation (or assisted ones the operator ran by |
+| `check_upload_canary(finding: dict, inputs: dict, project: Project)` | 4958 | Upload a harmless text canary and read it back. |
+| `check_logout_invalidation(finding: dict, inputs: dict, project: Project)` | 5040 | Does the old session cookie still read a protected page after logout? |
+| `_cookie_pairs(raw: str)` | 5145 | Every cookie pair from a combined Set-Cookie header, attributes dropped. |
+| `check_captcha_reuse(finding: dict, inputs: dict, project: Project)` | 5160 | Is one valid CAPTCHA value accepted twice? |
+| `check_captcha_reuse.submit()` | 5195 | راجع التنفيذ والـcallers في الملف. |
+| `needs_input(playbook_id: str)` | 5688 | راجع التنفيذ والـcallers في الملف. |
+| `is_automated(playbook_id: str)` | 5692 | راجع التنفيذ والـcallers في الملف. |
+| `prefill_fields(finding: dict, fields: list[InputField])` | 5696 | A-26: derive approve-form defaults from the finding's own raw_json. |
+| `_validate_inputs(playbook_id: str, inputs: dict)` | 5794 | Returns an error string, or None when inputs are acceptable. |
+| `_playbook_labels(playbook_id: str)` | 5838 | (WSTG category, severity) for a playbook id; ("INFO", None) if unknown. |
+| `promote_confirmed(project: Project, match_id: int, playbook_id: str, finding_id, result: CheckResult, approved_by: str, secrets: Optional[list[str]]=None)` | 5852 | Record a `confirmed` check result as a finding (never raises upward). |
+| `run_check(project: Project, match_id: int, playbook_id: str, finding: dict, inputs: dict, approved_by: str)` | 5898 | Central runner: scope first, approve, execute, audit. Never raises. |
+| `_audit(project: Project, match_id: int, playbook_id: str, approved_by: str, result: CheckResult, secrets: list[str], executed: bool=True)` | 6006 | Write the audit trail. executed=False = blocked BEFORE anything ran |
+| `record_manual_verdict(project: Project, match_id: int, playbook_id: str, verdict: Verdict, note: str, approved_by: str)` | 6028 | For checks with no automation (or assisted ones the operator ran by |
 
 ## app/checks_pilot/Buffy_apache_traversal.py
 
@@ -5532,6 +5537,26 @@
 | `CacheStatusHitTests.test_a_miss_is_not_a_hit(self)` | 40 | راجع التنفيذ والـcallers في الملف. |
 | `CacheStatusHitTests.test_age_and_public_policy_are_not_a_hit(self)` | 44 | راجع التنفيذ والـcallers في الملف. |
 | `CacheStatusHitTests.test_cloudflare_hit_is_read(self)` | 49 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_captcha_reuse.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_Stub.__init__(self, responder, host='example.test')` | 16 | راجع التنفيذ والـcallers في الملف. |
+| `_Stub.__enter__(self)` | 21 | راجع التنفيذ والـcallers في الملف. |
+| `_Stub.__enter__.fake_http(method, url, **kw)` | 22 | راجع التنفيذ والـcallers في الملف. |
+| `_Stub.__exit__(self, *exc)` | 34 | راجع التنفيذ والـcallers في الملف. |
+| `CaptchaReuseTest._run(self, responder, **inputs)` | 43 | راجع التنفيذ والـcallers في الملف. |
+| `CaptchaReuseTest.test_two_acceptances_confirm_reuse(self)` | 50 | راجع التنفيذ والـcallers في الملف. |
+| `CaptchaReuseTest.test_second_refusal_is_not_found(self)` | 56 | راجع التنفيذ والـcallers في الملف. |
+| `CaptchaReuseTest.test_second_refusal_is_not_found.responder(method, url, kw)` | 59 | راجع التنفيذ والـcallers في الملف. |
+| `CaptchaReuseTest.test_rejected_first_value_stops_as_inconclusive(self)` | 67 | راجع التنفيذ والـcallers في الملف. |
+| `CaptchaReuseTest.test_rejected_first_value_stops_as_inconclusive.responder(method, url, kw)` | 70 | راجع التنفيذ والـcallers في الملف. |
+| `CaptchaReuseTest.test_exactly_two_posts_at_most(self)` | 78 | راجع التنفيذ والـcallers في الملف. |
+| `CaptchaReuseTest.test_exactly_two_posts_at_most.responder(method, url, kw)` | 81 | راجع التنفيذ والـcallers في الملف. |
+| `CaptchaReuseTest.test_gate_refusal_is_inconclusive(self)` | 87 | راجع التنفيذ والـcallers في الملف. |
+| `CaptchaReuseTest.test_gate_refusal_is_inconclusive.responder(method, url, kw)` | 88 | راجع التنفيذ والـcallers في الملف. |
+| `CaptchaReuseTest.test_missing_value_is_error(self)` | 93 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_capture_contradiction.py
 
@@ -10459,15 +10484,15 @@
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `_csrf_finding()` | 111 | A state-changing page with a session cookie that has no SameSite. |
-| `_phpinfo_finding()` | 132 | A route that served the saved phpinfo sample, as the capture stores it. |
-| `_fixtures()` | 157 | راجع التنفيذ والـcallers في الملف. |
-| `_playbooks()` | 161 | راجع التنفيذ والـcallers في الملف. |
-| `PromotionFixtureGuardTest.test_promoted_csrf_playbook_scores_on_its_finding(self)` | 166 | The exact regression: 0.7975 in the draft, 0.0 after promotion. |
-| `PromotionFixtureGuardTest.test_promoted_phpinfo_playbook_scores_on_the_saved_sample(self)` | 175 | The phpinfo verdict is body-shaped; the saved sample must carry it. |
-| `PromotionFixtureGuardTest.test_new_automated_check_declares_a_fixture(self)` | 185 | راجع التنفيذ والـcallers في الملف. |
-| `PromotionFixtureGuardTest.test_exemptions_carry_a_real_reason(self)` | 192 | راجع التنفيذ والـcallers في الملف. |
-| `PromotionFixtureGuardTest.test_suggesting_promoted_checks_keep_a_tier_b_token(self)` | 197 | `notes` is not matcher input; the Tier B observation must stay in the file. |
+| `_csrf_finding()` | 122 | A state-changing page with a session cookie that has no SameSite. |
+| `_phpinfo_finding()` | 143 | A route that served the saved phpinfo sample, as the capture stores it. |
+| `_fixtures()` | 168 | راجع التنفيذ والـcallers في الملف. |
+| `_playbooks()` | 172 | راجع التنفيذ والـcallers في الملف. |
+| `PromotionFixtureGuardTest.test_promoted_csrf_playbook_scores_on_its_finding(self)` | 177 | The exact regression: 0.7975 in the draft, 0.0 after promotion. |
+| `PromotionFixtureGuardTest.test_promoted_phpinfo_playbook_scores_on_the_saved_sample(self)` | 186 | The phpinfo verdict is body-shaped; the saved sample must carry it. |
+| `PromotionFixtureGuardTest.test_new_automated_check_declares_a_fixture(self)` | 196 | راجع التنفيذ والـcallers في الملف. |
+| `PromotionFixtureGuardTest.test_exemptions_carry_a_real_reason(self)` | 203 | راجع التنفيذ والـcallers في الملف. |
+| `PromotionFixtureGuardTest.test_suggesting_promoted_checks_keep_a_tier_b_token(self)` | 208 | `notes` is not matcher input; the Tier B observation must stay in the file. |
 
 ## tests/test_policy_suite.py
 
@@ -11339,6 +11364,36 @@
 | `MeteredDetectionTransportTests.test_ffuf_is_admitted_by_its_loopback_gateway(self)` | 119 | راجع التنفيذ والـcallers في الملف. |
 | `MeteredDetectionTransportTests.test_the_shell_injects_the_declared_gateway_without_a_tool_branch(self)` | 129 | راجع التنفيذ والـcallers في الملف. |
 | `MeteredDetectionTransportTests.test_the_shell_injects_the_declared_gateway_without_a_tool_branch.fake_run(argv, **kwargs)` | 136 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_upload_logout_detectors.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_Stub.__init__(self, responder, host='example.test')` | 15 | راجع التنفيذ والـcallers في الملف. |
+| `_Stub.__enter__(self)` | 20 | راجع التنفيذ والـcallers في الملف. |
+| `_Stub.__enter__.fake_http(method, url, **kw)` | 21 | راجع التنفيذ والـcallers في الملف. |
+| `_Stub.__exit__(self, *exc)` | 33 | راجع التنفيذ والـcallers في الملف. |
+| `UploadCanaryTest._run(self, responder, **inputs)` | 42 | راجع التنفيذ والـcallers في الملف. |
+| `UploadCanaryTest.test_confirmed_only_when_the_marker_is_served_back(self)` | 48 | راجع التنفيذ والـcallers في الملف. |
+| `UploadCanaryTest.test_confirmed_only_when_the_marker_is_served_back.responder2(method, url, kw)` | 51 | راجع التنفيذ والـcallers في الملف. |
+| `UploadCanaryTest.test_redirect_is_inconclusive_not_a_verdict(self)` | 63 | راجع التنفيذ والـcallers في الملف. |
+| `UploadCanaryTest.test_marker_absent_is_not_found(self)` | 68 | راجع التنفيذ والـcallers في الملف. |
+| `UploadCanaryTest.test_refused_gate_is_inconclusive(self)` | 73 | راجع التنفيذ والـcallers في الملف. |
+| `UploadCanaryTest.test_refused_gate_is_inconclusive.responder(method, url, kw)` | 74 | راجع التنفيذ والـcallers في الملف. |
+| `UploadCanaryTest.test_upload_only_sends_a_text_canary(self)` | 79 | راجع التنفيذ والـcallers في الملف. |
+| `UploadCanaryTest.test_upload_only_sends_a_text_canary.responder(method, url, kw)` | 82 | راجع التنفيذ والـcallers في الملف. |
+| `UploadCanaryTest.test_missing_url_is_error(self)` | 91 | راجع التنفيذ والـcallers في الملف. |
+| `LogoutInvalidationTest._run(self, responder, **inputs)` | 99 | راجع التنفيذ والـcallers في الملف. |
+| `LogoutInvalidationTest.test_confirmed_when_old_cookie_survives_logout(self)` | 110 | راجع التنفيذ والـcallers في الملف. |
+| `LogoutInvalidationTest.test_confirmed_when_old_cookie_survives_logout.responder(method, url, kw)` | 111 | راجع التنفيذ والـcallers في الملف. |
+| `LogoutInvalidationTest.test_gated_replay_is_not_found(self)` | 119 | راجع التنفيذ والـcallers في الملف. |
+| `LogoutInvalidationTest.test_gated_replay_is_not_found.responder(method, url, kw)` | 122 | راجع التنفيذ والـcallers في الملف. |
+| `LogoutInvalidationTest.test_empty_baseline_is_inconclusive(self)` | 132 | راجع التنفيذ والـcallers في الملف. |
+| `LogoutInvalidationTest.test_empty_baseline_is_inconclusive.responder(method, url, kw)` | 133 | راجع التنفيذ والـcallers في الملف. |
+| `LogoutInvalidationTest.test_missing_cookie_is_inconclusive(self)` | 138 | راجع التنفيذ والـcallers في الملف. |
+| `LogoutInvalidationTest.test_missing_cookie_is_inconclusive.responder(method, url, kw)` | 139 | راجع التنفيذ والـcallers في الملف. |
+| `LogoutInvalidationTest.test_relogin_restores_the_session_after_logout(self)` | 151 | راجع التنفيذ والـcallers في الملف. |
+| `LogoutInvalidationTest.test_relogin_restores_the_session_after_logout.responder(method, url, kw)` | 154 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_wayback_origin.py
 

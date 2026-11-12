@@ -1,0 +1,22 @@
+id: captcha-reuse
+category: AUTHN
+trigger:
+  indicator: "a form protected by an image/text CAPTCHA"
+  context: "login, registration or feedback forms with a CAPTCHA control"
+technique: "Submit one VALID CAPTCHA value exactly twice with the same body. If the first submission is refused, stop — a rejected value proves nothing. Confirmation needs the second submission accepted with the same value, which means the control is not single-use."
+tool_hint: "built-in captcha-reuse check from the matching report page"
+confidence: high
+severity: medium
+auto_try: false
+requires_second_confirmation: false
+source: "manual"
+notes: "No guessing, no OCR, no loop: exactly two POSTs with a value the operator obtained legitimately. A CAPTCHA the operator cannot read is a human step, not a bypass."
+steps:
+  - "Give the form's POST URL, the CAPTCHA field name, one valid value and a marker shown only on success."
+  - "Add any other required fields as a=b&c=d so the form is otherwise complete."
+  - "First POST must succeed (2xx + marker); otherwise the run is inconclusive."
+  - "Second POST sends the identical body."
+  - "Confirmed only when the second POST is also accepted; a refusal is not_found."
+verification:
+  true_positive: "Two identical submissions both return the success marker, so the same solution was accepted twice."
+  false_positive: "The marker sits in the form page itself, or the server accepted because the CAPTCHA was disabled rather than reused."
