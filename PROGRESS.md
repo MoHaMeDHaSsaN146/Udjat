@@ -4530,3 +4530,15 @@ superseded, not deleted (the history keeps both).
 `refresh_pack_numbers.py` completed; the official table is unchanged:
 **24 rows / 133**, **25 pages**, **38 pairs on 36 routes**. No new confirmation —
 the run re-exercised what was already recorded rather than adding a row.
+
+## New cycle — disclosure checks (2026-11-12)
+Two safe, read-only detectors were added for rows that had no automated path:
+- **`backup-file-probe`** (row 80): ten bounded variants of one page, each compared
+  with the page itself, confirmation needs source/archive markers — a soft-404 that
+  equals the page can never confirm. Live on `/login.php`: `control=200; tried=10;
+  hits=0` → `not_found` (honest negative on this deployment).
+- **`wsdl-endpoint`** (row 133): one `?wsdl` document, no method invoked. Live on
+  `/ws_soap.php`: `status=500; bytes=0` → `not_found` (the service does not publish
+  a definitions document here).
+Fixtures: 17 tests (both checks + promotion guard + curriculum index) — OK on Kali.
+Full suite after the additions: **`Ran 3134 tests in 1167.956s — OK (skipped=1)`**.
