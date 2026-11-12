@@ -5242,6 +5242,105 @@ def check_captcha_reuse(finding: dict, inputs: dict,
                        "the control is single-use", evidence, host, _now())
 
 
+_BACKUP_SUFFIXES = (".bak", ".old", "~", ".swp", ".zip", ".tar.gz", ".sql")
+_BACKUP_MARKERS = ("<?php", "[core]", "ref:", "INSERT INTO", "CREATE TABLE",
+                   "PK\x03\x04", "\x1f\x8b")
+
+
+def check_backup_file(finding: dict, inputs: dict,
+                      project: Project) -> CheckResult:
+    """Is a backup/editor copy of this page served as source?
+
+    Reads only. The page itself is the control; a candidate counts only when it
+    answers 2xx, differs from the control body and carries source/archive
+    markers. A candidate identical to the page (a soft-404) never confirms.
+    """
+    url = (inputs.get("url") or "").strip()
+    if not url:
+        return CheckResult("error", "the page URL is required", "",
+                           finding.get("hostname") or "", _now())
+    try:
+        host = _checked_host(url, project, finding.get("hostname") or "")
+    except (PermissionError, ValueError) as exc:
+        return CheckResult("error", f"scope refusal or bad URL: {exc}", "",
+                           finding.get("hostname") or "", _now())
+    try:
+        ccode, _ch, cbody = _http("GET", url, follow_redirects=False)
+    except (OSError, ValueError, TimeoutError) as exc:
+        return CheckResult("inconclusive", f"the control request failed: {exc}",
+                           "", host, _now())
+    base = url.rstrip("/")
+    candidates = [base + suffix for suffix in _BACKUP_SUFFIXES]
+    root = urllib.parse.urlsplit(url)
+    for name in ("backup.zip", "db.sql", ".git/HEAD"):
+        candidates.append(f"{root.scheme}://{root.netloc}/{name}")
+    hits: list[str] = []
+    tried = 0
+    for candidate in candidates:
+        if candidate == url:
+            continue
+        tried += 1
+        try:
+            code, hdrs, body = _http("GET", candidate, follow_redirects=False)
+        except (OSError, ValueError, TimeoutError, PermissionError):
+            continue
+        if not 200 <= code < 300:
+            continue
+        text = body or ""
+        if text == (cbody or ""):
+            continue
+        marker = next((m for m in _BACKUP_MARKERS if m in text), "")
+        ctype = (hdrs.get("content-type") or "").split(";")[0]
+        archive = ctype in ("application/zip", "application/gzip",
+                            "application/x-gzip", "application/octet-stream")
+        if marker or (archive and len(text) > 200):
+            hits.append(f"{urllib.parse.urlsplit(candidate).path}:{code}"
+                        f":{ctype or '-'}:{len(text)}b:marker={marker or 'archive'}")
+    evidence = f"control={ccode}; tried={tried}; hits={len(hits)}"
+    if hits:
+        evidence += "; " + "; ".join(hits[:4])
+        return CheckResult("confirmed",
+                           "a backup or VCS copy of the page is served with "
+                           "source/archive content", evidence, host, _now())
+    return CheckResult("not_found",
+                       "no backup variant returned source content; a soft-404 "
+                       "identical to the page is ignored", evidence, host, _now())
+
+
+def check_wsdl_endpoint(finding: dict, inputs: dict,
+                        project: Project) -> CheckResult:
+    """Does the SOAP endpoint publish its WSDL without authentication?"""
+    url = (inputs.get("url") or "").strip()
+    if not url:
+        return CheckResult("error", "the SOAP endpoint URL is required", "",
+                           finding.get("hostname") or "", _now())
+    if "wsdl" not in url.lower():
+        url = url + ("&" if "?" in url else "?") + "wsdl"
+    try:
+        host = _checked_host(url, project, finding.get("hostname") or "")
+    except (PermissionError, ValueError) as exc:
+        return CheckResult("error", f"scope refusal or bad URL: {exc}", "",
+                           finding.get("hostname") or "", _now())
+    try:
+        code, hdrs, body = _http("GET", url, follow_redirects=False)
+    except (OSError, ValueError, TimeoutError) as exc:
+        return CheckResult("inconclusive", f"the WSDL request failed: {exc}",
+                           "", host, _now())
+    text = body or ""
+    ctype = (hdrs.get("content-type") or "").split(";")[0].lower()
+    wsdl = ("<definitions" in text or "wsdl:definitions" in text or
+            ("<wsdl" in text and "targetNamespace" in text))
+    evidence = (f"status={code}; content-type={ctype or '-'}; "
+                f"bytes={len(text)}; wsdl={wsdl}")
+    if wsdl and 200 <= code < 300:
+        return CheckResult("confirmed",
+                           "the SOAP service publishes a WSDL document "
+                           "anonymously", evidence, host, _now())
+    return CheckResult("not_found",
+                       "the WSDL request did not return a definitions document",
+                       evidence, host, _now())
+
+
 CHECK_FUNCS: dict[str, Callable[[dict, dict, Project], CheckResult]] = {
     "lfi-canary-probe": check_lfi_canary,
     "stored-markup-probe": check_stored_markup,
@@ -5291,6 +5390,8 @@ CHECK_FUNCS: dict[str, Callable[[dict, dict, Project], CheckResult]] = {
     "upload-canary": check_upload_canary,
     "logout-invalidation": check_logout_invalidation,
     "captcha-reuse": check_captcha_reuse,
+    "backup-file-probe": check_backup_file,
+    "wsdl-endpoint": check_wsdl_endpoint,
 }
 
 INPUT_SPECS: dict[str, list[InputField]] = {
@@ -5667,6 +5768,12 @@ INPUT_SPECS["captcha-reuse"] = [
     InputField("captcha_value", "One valid CAPTCHA value", required=True),
     InputField("success_marker", "Text shown only on success", required=True),
     InputField("extra_fields", "Other form fields as a=b&c=d", default=""),
+]
+INPUT_SPECS["backup-file-probe"] = [
+    InputField("url", "Page URL to look for backups of", "url", True),
+]
+INPUT_SPECS["wsdl-endpoint"] = [
+    InputField("url", "SOAP endpoint URL", "url", True),
 ]
 INPUT_SPECS["idor-swap"] = [
     InputField("url", "URL with the OTHER object's identifier", "url", True),

@@ -663,18 +663,20 @@
 | `check_idor_swap(finding: dict, inputs: dict, project: Project)` | 4899 | Read another object through a tampered identifier (assisted). |
 | `check_upload_canary(finding: dict, inputs: dict, project: Project)` | 4958 | Upload a harmless text canary and read it back. |
 | `check_logout_invalidation(finding: dict, inputs: dict, project: Project)` | 5040 | Does the old session cookie still read a protected page after logout? |
-| `_cookie_pairs(raw: str)` | 5145 | Every cookie pair from a combined Set-Cookie header, attributes dropped. |
-| `check_captcha_reuse(finding: dict, inputs: dict, project: Project)` | 5160 | Is one valid CAPTCHA value accepted twice? |
-| `check_captcha_reuse.submit()` | 5195 | راجع التنفيذ والـcallers في الملف. |
-| `needs_input(playbook_id: str)` | 5688 | راجع التنفيذ والـcallers في الملف. |
-| `is_automated(playbook_id: str)` | 5692 | راجع التنفيذ والـcallers في الملف. |
-| `prefill_fields(finding: dict, fields: list[InputField])` | 5696 | A-26: derive approve-form defaults from the finding's own raw_json. |
-| `_validate_inputs(playbook_id: str, inputs: dict)` | 5794 | Returns an error string, or None when inputs are acceptable. |
-| `_playbook_labels(playbook_id: str)` | 5838 | (WSTG category, severity) for a playbook id; ("INFO", None) if unknown. |
-| `promote_confirmed(project: Project, match_id: int, playbook_id: str, finding_id, result: CheckResult, approved_by: str, secrets: Optional[list[str]]=None)` | 5852 | Record a `confirmed` check result as a finding (never raises upward). |
-| `run_check(project: Project, match_id: int, playbook_id: str, finding: dict, inputs: dict, approved_by: str)` | 5898 | Central runner: scope first, approve, execute, audit. Never raises. |
-| `_audit(project: Project, match_id: int, playbook_id: str, approved_by: str, result: CheckResult, secrets: list[str], executed: bool=True)` | 6006 | Write the audit trail. executed=False = blocked BEFORE anything ran |
-| `record_manual_verdict(project: Project, match_id: int, playbook_id: str, verdict: Verdict, note: str, approved_by: str)` | 6028 | For checks with no automation (or assisted ones the operator ran by |
+| `_cookie_pairs(raw: str)` | 5158 | Every cookie pair from a combined Set-Cookie header, attributes dropped. |
+| `check_captcha_reuse(finding: dict, inputs: dict, project: Project)` | 5173 | Is one valid CAPTCHA value accepted twice? |
+| `check_captcha_reuse.submit()` | 5208 | راجع التنفيذ والـcallers في الملف. |
+| `check_backup_file(finding: dict, inputs: dict, project: Project)` | 5250 | Is a backup/editor copy of this page served as source? |
+| `check_wsdl_endpoint(finding: dict, inputs: dict, project: Project)` | 5310 | Does the SOAP endpoint publish its WSDL without authentication? |
+| `needs_input(playbook_id: str)` | 5808 | راجع التنفيذ والـcallers في الملف. |
+| `is_automated(playbook_id: str)` | 5812 | راجع التنفيذ والـcallers في الملف. |
+| `prefill_fields(finding: dict, fields: list[InputField])` | 5816 | A-26: derive approve-form defaults from the finding's own raw_json. |
+| `_validate_inputs(playbook_id: str, inputs: dict)` | 5914 | Returns an error string, or None when inputs are acceptable. |
+| `_playbook_labels(playbook_id: str)` | 5958 | (WSTG category, severity) for a playbook id; ("INFO", None) if unknown. |
+| `promote_confirmed(project: Project, match_id: int, playbook_id: str, finding_id, result: CheckResult, approved_by: str, secrets: Optional[list[str]]=None)` | 5972 | Record a `confirmed` check result as a finding (never raises upward). |
+| `run_check(project: Project, match_id: int, playbook_id: str, finding: dict, inputs: dict, approved_by: str)` | 6018 | Central runner: scope first, approve, execute, audit. Never raises. |
+| `_audit(project: Project, match_id: int, playbook_id: str, approved_by: str, result: CheckResult, secrets: list[str], executed: bool=True)` | 6126 | Write the audit trail. executed=False = blocked BEFORE anything ran |
+| `record_manual_verdict(project: Project, match_id: int, playbook_id: str, verdict: Verdict, note: str, approved_by: str)` | 6148 | For checks with no automation (or assisted ones the operator ran by |
 
 ## app/checks_pilot/Buffy_apache_traversal.py
 
@@ -5229,6 +5231,31 @@
 |---|---:|---|
 | `TestAuthzCaptureUrl.test_valid_url(self)` | 9 | راجع التنفيذ والـcallers في الملف. |
 | `TestAuthzCaptureUrl.test_malformed_url_is_none(self)` | 15 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_backup_wsdl_checks.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_Stub.__init__(self, responder, host='example.test')` | 11 | راجع التنفيذ والـcallers في الملف. |
+| `_Stub.__enter__(self)` | 16 | راجع التنفيذ والـcallers في الملف. |
+| `_Stub.__enter__.fake_http(method, url, **kw)` | 17 | راجع التنفيذ والـcallers في الملف. |
+| `_Stub.__exit__(self, *exc)` | 29 | راجع التنفيذ والـcallers في الملف. |
+| `BackupFileTest._run(self, responder)` | 38 | راجع التنفيذ والـcallers في الملف. |
+| `BackupFileTest.test_source_backup_confirms(self)` | 42 | راجع التنفيذ والـcallers في الملف. |
+| `BackupFileTest.test_source_backup_confirms.responder(method, url, kw)` | 43 | راجع التنفيذ والـcallers في الملف. |
+| `BackupFileTest.test_soft_404_equal_body_is_ignored(self)` | 53 | راجع التنفيذ والـcallers في الملف. |
+| `BackupFileTest.test_soft_404_equal_body_is_ignored.responder(method, url, kw)` | 54 | راجع التنفيذ والـcallers في الملف. |
+| `BackupFileTest.test_all_missing_is_not_found(self)` | 60 | راجع التنفيذ والـcallers في الملف. |
+| `BackupFileTest.test_all_missing_is_not_found.responder(method, url, kw)` | 61 | راجع التنفيذ والـcallers في الملف. |
+| `BackupFileTest.test_control_failure_is_inconclusive(self)` | 67 | راجع التنفيذ والـcallers في الملف. |
+| `BackupFileTest.test_control_failure_is_inconclusive.responder(method, url, kw)` | 68 | راجع التنفيذ والـcallers في الملف. |
+| `BackupFileTest.test_never_more_than_ten_candidates(self)` | 72 | راجع التنفيذ والـcallers في الملف. |
+| `BackupFileTest.test_never_more_than_ten_candidates.responder(method, url, kw)` | 75 | راجع التنفيذ والـcallers في الملف. |
+| `WsdlTest._run(self, responder, url='https://example.test/ws_soap.php')` | 84 | راجع التنفيذ والـcallers في الملف. |
+| `WsdlTest.test_definitions_document_confirms(self)` | 88 | راجع التنفيذ والـcallers في الملف. |
+| `WsdlTest.test_html_answer_is_not_found(self)` | 95 | راجع التنفيذ والـcallers في الملف. |
+| `WsdlTest.test_wsdl_suffix_added_once(self)` | 99 | راجع التنفيذ والـcallers في الملف. |
+| `WsdlTest.test_wsdl_suffix_added_once.responder(method, url, kw)` | 101 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_body_format_guard.py
 
@@ -10484,15 +10511,15 @@
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `_csrf_finding()` | 122 | A state-changing page with a session cookie that has no SameSite. |
-| `_phpinfo_finding()` | 143 | A route that served the saved phpinfo sample, as the capture stores it. |
-| `_fixtures()` | 168 | راجع التنفيذ والـcallers في الملف. |
-| `_playbooks()` | 172 | راجع التنفيذ والـcallers في الملف. |
-| `PromotionFixtureGuardTest.test_promoted_csrf_playbook_scores_on_its_finding(self)` | 177 | The exact regression: 0.7975 in the draft, 0.0 after promotion. |
-| `PromotionFixtureGuardTest.test_promoted_phpinfo_playbook_scores_on_the_saved_sample(self)` | 186 | The phpinfo verdict is body-shaped; the saved sample must carry it. |
-| `PromotionFixtureGuardTest.test_new_automated_check_declares_a_fixture(self)` | 196 | راجع التنفيذ والـcallers في الملف. |
-| `PromotionFixtureGuardTest.test_exemptions_carry_a_real_reason(self)` | 203 | راجع التنفيذ والـcallers في الملف. |
-| `PromotionFixtureGuardTest.test_suggesting_promoted_checks_keep_a_tier_b_token(self)` | 208 | `notes` is not matcher input; the Tier B observation must stay in the file. |
+| `_csrf_finding()` | 127 | A state-changing page with a session cookie that has no SameSite. |
+| `_phpinfo_finding()` | 148 | A route that served the saved phpinfo sample, as the capture stores it. |
+| `_fixtures()` | 173 | راجع التنفيذ والـcallers في الملف. |
+| `_playbooks()` | 177 | راجع التنفيذ والـcallers في الملف. |
+| `PromotionFixtureGuardTest.test_promoted_csrf_playbook_scores_on_its_finding(self)` | 182 | The exact regression: 0.7975 in the draft, 0.0 after promotion. |
+| `PromotionFixtureGuardTest.test_promoted_phpinfo_playbook_scores_on_the_saved_sample(self)` | 191 | The phpinfo verdict is body-shaped; the saved sample must carry it. |
+| `PromotionFixtureGuardTest.test_new_automated_check_declares_a_fixture(self)` | 201 | راجع التنفيذ والـcallers في الملف. |
+| `PromotionFixtureGuardTest.test_exemptions_carry_a_real_reason(self)` | 208 | راجع التنفيذ والـcallers في الملف. |
+| `PromotionFixtureGuardTest.test_suggesting_promoted_checks_keep_a_tier_b_token(self)` | 213 | `notes` is not matcher input; the Tier B observation must stay in the file. |
 
 ## tests/test_policy_suite.py
 
@@ -11392,8 +11419,10 @@
 | `LogoutInvalidationTest.test_empty_baseline_is_inconclusive.responder(method, url, kw)` | 133 | راجع التنفيذ والـcallers في الملف. |
 | `LogoutInvalidationTest.test_missing_cookie_is_inconclusive(self)` | 138 | راجع التنفيذ والـcallers في الملف. |
 | `LogoutInvalidationTest.test_missing_cookie_is_inconclusive.responder(method, url, kw)` | 139 | راجع التنفيذ والـcallers في الملف. |
-| `LogoutInvalidationTest.test_relogin_restores_the_session_after_logout(self)` | 151 | راجع التنفيذ والـcallers في الملف. |
-| `LogoutInvalidationTest.test_relogin_restores_the_session_after_logout.responder(method, url, kw)` | 154 | راجع التنفيذ والـcallers في الملف. |
+| `LogoutInvalidationTest.test_unverified_relogin_never_overwrites_the_session(self)` | 151 | راجع التنفيذ والـcallers في الملف. |
+| `LogoutInvalidationTest.test_unverified_relogin_never_overwrites_the_session.responder(method, url, kw)` | 155 | راجع التنفيذ والـcallers في الملف. |
+| `LogoutInvalidationTest.test_relogin_restores_the_session_after_logout(self)` | 183 | راجع التنفيذ والـcallers في الملف. |
+| `LogoutInvalidationTest.test_relogin_restores_the_session_after_logout.responder(method, url, kw)` | 186 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_wayback_origin.py
 

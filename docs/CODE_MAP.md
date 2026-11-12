@@ -475,6 +475,7 @@
 - `tests/test_authlogin.py` — A1: operator-supplied authenticated testing.
 - `tests/test_authz.py` — Real loopback authorization matrix, denial controls and pre-send refusals.
 - `tests/test_authz_capture_url.py` — The authz bridge must skip malformed capture URLs, not crash the scan.
+- `tests/test_backup_wsdl_checks.py` — Fixtures for the backup-file and WSDL checks (2026-11-12).
 - `tests/test_body_format_guard.py` — Response content-type / header guards for body-format evidence (2026-10-27).
 - `tests/test_bridge_queue.py` — The suggestion queue must describe probes, not pages.
 - `tests/test_browser_auth.py` — Auth-header plumbing for the browser verifier.
@@ -1310,6 +1311,7 @@ CREATE TABLE IF NOT EXISTS playbook_experience (
 ## playbooks
 
 - `playbooks/authorization-matrix.yaml`
+- `playbooks/backup-file-probe.yaml`
 - `playbooks/basket-negative-quantity.yaml`
 - `playbooks/cache-poisoning-probe.yaml`
 - `playbooks/captcha-reuse.yaml`
@@ -1358,6 +1360,7 @@ CREATE TABLE IF NOT EXISTS playbook_experience (
 - `playbooks/traversal-file-read.yaml`
 - `playbooks/upload-canary.yaml`
 - `playbooks/weak-session-id-probe.yaml`
+- `playbooks/wsdl-endpoint.yaml`
 - `playbooks/xxe-file-read.yaml`
 - `playbooks/xxe-oob-probe.yaml`
 

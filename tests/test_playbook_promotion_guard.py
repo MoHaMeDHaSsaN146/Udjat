@@ -91,6 +91,11 @@ EXEMPT = {
     "ldap-injection": ("differential search check (control vs `*` wildcard); "
                        "its signal is a page-size delta, not a body format "
                        "(fixture in tests/test_ldap_idor_detectors.py)"),
+    "backup-file-probe": ("path-variant check whose signal is a backup body "
+                         "that differs from the page; no body-format token names "
+                         "it (fixture in tests/test_backup_wsdl_checks.py)"),
+    "wsdl-endpoint": ("single-document check whose signal is a WSDL definitions "
+                      "root (fixture in tests/test_backup_wsdl_checks.py)"),
     "captcha-reuse": ("two-submission check whose signal is the success marker "
                       "on the second POST; no body-format token describes it "
                       "(fixture in tests/test_captcha_reuse.py)"),
