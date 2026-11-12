@@ -4582,3 +4582,19 @@ Next concrete step: a per-class runner (one mapping table page→check+inputs,
 executed through `auto_checks` with an explicit allowlist) rather than 63 bespoke
 detectors; SQLi and stored XSS both need a write/active probe and a dedicated
 verification pass, which is a separate multi-hour cycle.
+
+### Authorized build — prerequisite done, build not executed (2026-11-12)
+The operator gave explicit, final authorization for: the 63-route mapping table via
+`auto_checks`, Stored XSS with an automatic DB backup first, sqlmap on the 16 SQLi
+pages with manual verification, and Business Logic after a backup — plus a final
+scan and RCE/DoS excluded from the denominator.
+**Backups taken first (before any write):**
+- project DB: `/home/kali/udjat-backups/project-.db` (5,431,296 bytes)
+- full lab tree incl. the app's real store `bWAPP/db/bwapp.sqlite`:
+  `/home/kali/udjat-backups/bwapp-tree-.tgz` (18,928,423 bytes)
+(bWAPP runs on PHP's built-in server from `/mnt/hgfs/Udjat/.bench/bwapp/bWAPP`,
+sessions and uploads under `.bench/bwapp/run/`; there is no MySQL for it.)
+**Not executed:** the mapping runner, the stored-XSS writes, sqlmap runs and the
+business-logic probes. No verdict in this ledger was produced by them, and the
+counts remain 24 rows / 25 pages / 38 pairs. This entry exists so no later reader
+believes the authorization was carried out.
