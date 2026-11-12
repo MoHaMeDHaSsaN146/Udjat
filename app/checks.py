@@ -5101,17 +5101,30 @@ def check_logout_invalidation(finding: dict, inputs: dict,
             raw = gh.get("set-cookie") or ""
             pairs = _cookie_pairs(raw)
             if pairs:
+                candidate = "; ".join(f"{k}={v}" for k, v in pairs)
+                # Never overwrite a working session with an unverified cookie:
+                # a login page that answers 302 without a real session used to
+                # replace PHPSESSID with `security_level` alone, and every later
+                # probe then read as anonymous.
+                try:
+                    vcode, _vh, vbody = _http("GET", protected_url,
+                                              headers={"Cookie": candidate},
+                                              follow_redirects=True)
+                    verified = 200 <= vcode < 300 and marker in (vbody or "")
+                except Exception:                     # noqa: BLE001
+                    verified = False
                 from app.runtime import current
                 try:
                     ctx = current.get() or {}
                 except LookupError:
                     ctx = {}
                 name = str(ctx.get("session") or "").strip()
-                if name:
+                if verified and name:
                     sessions.save_session(project, name, "authenticated",
                                          urllib.parse.urlsplit(login_url).netloc,
-                                         "; ".join(f"{k}={v}" for k, v in pairs))
-                relogin_note = f"; relogin={gcode}/saved({len(pairs)})"
+                                         candidate)
+                relogin_note = (f"; relogin={gcode}/saved({len(pairs)})" if verified
+                                else f"; relogin={gcode}/unverified")
             else:
                 relogin_note = f"; relogin={gcode}/no-cookie"
         except Exception as exc:                      # noqa: BLE001

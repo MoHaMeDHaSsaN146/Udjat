@@ -148,6 +148,38 @@ class LogoutInvalidationTest(unittest.TestCase):
         self.assertEqual(result.verdict, "inconclusive")
         self.assertIn("bind a session", result.summary)
 
+    def test_unverified_relogin_never_overwrites_the_session(self):
+        saved = []
+        seen = {"get": 0}
+
+        def responder(method, url, kw):
+            if "logout" in url:
+                return 302, {"location": "/login.php"}, ""
+            if method == "POST":
+                return 302, {"set-cookie": "security_level=0; path=/"}, ""
+            seen["get"] += 1
+            if seen["get"] == 1:            # baseline
+                return 200, HTML, "SECRET-PORTAL"
+            if seen["get"] == 2:            # replay after logout is gated
+                return 302, {"location": "/login.php"}, ""
+            return 200, HTML, "Wrong password"   # candidate cookie rejected
+
+        with _Stub(responder), \
+             patch.object(checks, "_bound_session_cookie", return_value="PHPSESSID=old"), \
+             patch.object(checks.sessions, "save_session",
+                          side_effect=lambda *a, **k: saved.append(a)), \
+             patch("app.runtime.current", return_value={"session": "login"}):
+            result = checks.check_logout_invalidation({}, {
+                "logout_url": "https://example.test/logout.php",
+                "protected_url": self.PROTECTED,
+                "marker": "SECRET-PORTAL",
+                "login_url": "https://example.test/login.php",
+                "username": "u", "password": "p",
+            }, None)
+        self.assertEqual(result.verdict, "not_found")
+        self.assertIn("unverified", result.evidence)
+        self.assertEqual([], saved, "an unverified relogin must not replace the session")
+
     def test_relogin_restores_the_session_after_logout(self):
         cookies = []
 
