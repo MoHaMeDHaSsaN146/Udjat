@@ -281,10 +281,14 @@ def _http(
         raise PermissionError(
             f"mutation refused by the gate: {method.upper()} {url} "
             f"(policy {mutation.policy()!r})")
-    req = urllib.request.Request(
-        url, data=body, method=method.upper(),
-        headers={"User-Agent": UA, **(headers or {})},
-    )
+    # Keep the caller's header-name spelling. Request(headers=...) goes through
+    # add_header(), which capitalises the first letter; legacy apps sometimes
+    # compare a custom header name case-sensitively (bWAPP checks `bWAPP`).
+    request_headers = {str(k): str(v) for k, v in (headers or {}).items()}
+    if not any(k.lower() == "user-agent" for k in request_headers):
+        request_headers["User-Agent"] = UA
+    req = urllib.request.Request(url, data=body, method=method.upper())
+    req.headers = request_headers
     from app.budget_http import handlers as budget_handlers
     if follow_redirects:
         class ScopedRedirect(urllib.request.HTTPRedirectHandler):
@@ -1984,6 +1988,60 @@ def _sqlmap_request_file(url: str, cookie_header: str = "",
         handle.close()
 
 
+def _complete_submit_field(url: str, project: Project, data: str,
+                           cookie_header: str) -> str:
+    """Add the form's submit button to a POST body when it is missing.
+
+    Legacy PHP handlers gate on ``isset($_POST["form"])``.  The old form
+    inventory kept inputs but dropped ``<button>``, so sqlmap tested a body the
+    vulnerable branch never processed.  One GET, only when the caller already
+    supplied a body; a form is used only when every supplied field belongs to
+    it.  Any network/parse failure leaves the body untouched.
+    """
+    if not data:
+        return data
+    # A JSON/XML body is not a form; parse_qsl would return no names and the
+    # first POST form on the page would then be appended to valid JSON.  Leave
+    # structured bodies untouched.
+    if data.lstrip().startswith(("{", "[", "<")):
+        return data
+    pairs = urllib.parse.parse_qsl(data, keep_blank_values=True)
+    names = {k for k, _ in pairs}
+    # A caller that already supplied a submit field does not need a second
+    # form-discovery GET; `Submit`/`form` are the two conventional names.
+    if any(name.lower() in {"form", "submit"} for name in names):
+        return data
+    try:
+        headers = {"Cookie": cookie_header} if cookie_header else None
+        code, _hdrs, body = _http("GET", url, headers=headers,
+                                  follow_redirects=False)
+    except (OSError, ValueError, TimeoutError):
+        return data
+    if not 200 <= code < 300:
+        return data
+    from app.detection_probes import FormPage
+    try:
+        forms = FormPage(body).forms
+    except Exception:  # noqa: BLE001 - a parser failure is not a verdict
+        return data
+    for form in forms:
+        if str(form.get("method") or "").upper() != "POST":
+            continue
+        fields = form.get("fields") or []
+        fnames = {str(f.get("name") or "") for f in fields}
+        if not names.issubset(fnames):
+            continue
+        for field in fields:
+            if (str(field.get("tag") or "") == "button"
+                    or str(field.get("type") or "").lower()
+                    in ("submit", "button", "image")):
+                name = str(field.get("name") or "")
+                if name and name not in names:
+                    pairs.append((name, str(field.get("value") or "submit")))
+                    return urllib.parse.urlencode(pairs)
+    return data
+
+
 def check_sqlmap_injection(finding: dict, inputs: dict, project: Project) -> CheckResult:
     """sqlmap detection-only (level 1, risk 1) against one operator URL+param.
 
@@ -2057,6 +2115,10 @@ def check_sqlmap_injection(finding: dict, inputs: dict, project: Project) -> Che
     if not 1 <= risk <= 2:
         return CheckResult("error", "sqlmap risk must be 1-2 (risk 3 can write)", "",
                            finding["hostname"], _now())
+    data = _complete_submit_field(url, project, data, cookie_header)
+    if len(data) > 4000:
+        return CheckResult("error", "request body is too long (max 4000 characters)",
+                           "", finding["hostname"], _now())
     request_file = _sqlmap_request_file(url, cookie_header, data,
                                          method=method, content_type=content_type,
                                          headers=headers)
@@ -4933,6 +4995,345 @@ _XXE_CONTROL = ('<?xml version="1.0"?><stockCheck><productId>1</productId>'
                 '<storeId>1</storeId></stockCheck>')
 
 
+def check_reflected_script_xss(finding: dict, inputs: dict,
+                               project: Project) -> CheckResult:
+    """Is a raw script payload reflected into an HTML response?
+
+    Unlike ``reflected-marker`` (which deliberately proves encoding only), this
+    check sends an inert ``<script id=...>`` or an attribute-breakout/IMG
+    variant.  Confirmation requires the exact payload in a 2xx **HTML** body;
+    raw markup in JSON/XML is reported inconclusive because execution depends
+    on a client sink that this check has not observed.  It supports query
+    parameters, form fields, request headers (header-name case preserved) and
+    path segments (``source="path"``, no parameter required).
+    No state is written; a POST is a single failed form submission at most.
+    """
+    url = (inputs.get("url") or "").strip()
+    param = (inputs.get("param") or "").strip()
+    source = (inputs.get("source") or "query").strip().lower()
+    if not url or (not param and source != "path"):
+        return CheckResult("error", "the endpoint URL and parameter are required",
+                           "", finding.get("hostname") or "", _now())
+    try:
+        host = _checked_host(url, project, finding.get("hostname") or "")
+    except (PermissionError, ValueError) as exc:
+        return CheckResult("error", f"scope refusal or bad URL: {exc}", "",
+                           finding.get("hostname") or "", _now())
+    field = (inputs.get("field") or param or "path").strip()
+    method = (inputs.get("method") or ("POST" if source == "form" else "GET")).upper()
+    mode = (inputs.get("payload") or "script").strip().lower()
+    if source not in ("query", "form", "header", "path"):
+        return CheckResult("error", "source must be query, form, header or path", "", host, _now())
+    if method not in ("GET", "POST"):
+        return CheckResult("error", "method must be GET or POST", "", host, _now())
+    if source == "form" and method != "POST":
+        return CheckResult("error", "a form source needs method=POST", "", host, _now())
+    if source in ("query", "header", "path") and method != "GET":
+        return CheckResult("error", "query/header/path sources are GET-only", "", host, _now())
+    if source == "header" and field.lower() in ("cookie", "authorization"):
+        return CheckResult("error", "credential headers are refused", "", host, _now())
+    try:
+        extra = json.loads(inputs.get("extra") or "{}")
+    except (TypeError, ValueError):
+        return CheckResult("error", "extra must be a JSON object", "", host, _now())
+    if not isinstance(extra, dict) or len(extra) > 20:
+        return CheckResult("error", "extra must be a small JSON object", "", host, _now())
+    extra = {str(k): str(v) for k, v in extra.items()}
+    token = f"{_REFLECT_TAG}-{uuid.uuid4().hex[:10]}"
+    if mode == "script":
+        payload = f'<script id="{token}">{token}</script>'
+        kind = "a raw <script> tag"
+    elif mode == "breakout":
+        payload = f'"><script id="{token}">{token}</script>'
+        kind = "an attribute-breakout <script> tag"
+    elif mode == "img":
+        payload = f'<img src=x onerror="{token}">'
+        kind = "a raw <img onerror> payload"
+    else:
+        return CheckResult("error", "payload must be script, breakout or img",
+                           "", host, _now())
+    bound = _bound_session_cookie(project, url)
+    base_headers = {"Cookie": bound} if bound else {}
+    baseline = "udjat-baseline-" + uuid.uuid4().hex[:10]
+
+    def send(value: str) -> tuple[int, dict, str]:
+        if source == "query":
+            return _http("GET", _with_param(url, param, value),
+                         headers=base_headers or None, follow_redirects=False)
+        if source == "header":
+            return _http("GET", url, headers={**base_headers, field: value},
+                         follow_redirects=False)
+        if source == "path":
+            suffix = urllib.parse.quote(value, safe="/")
+            return _http("GET", url.rstrip("/") + "/" + suffix,
+                         headers=base_headers or None, follow_redirects=False)
+        body = urllib.parse.urlencode({**extra, field: value}).encode()
+        return _http("POST", url,
+                     headers={**base_headers,
+                              "Content-Type": "application/x-www-form-urlencoded"},
+                     body=body, follow_redirects=False,
+                     reason="reflected script probe")
+
+    try:
+        bcode, bhdrs, bbody = send(baseline)
+        code, hdrs, body = send(payload)
+    except PermissionError as exc:
+        return CheckResult("inconclusive",
+                           f"the mutation gate refused the POST: {exc}", "", host, _now())
+    except (OSError, ValueError, TimeoutError) as exc:
+        return CheckResult("inconclusive", f"request failed: {exc} — rerun", "",
+                           host, _now())
+    from app.detection_probes import unavailable
+    if unavailable(bcode, bhdrs, bbody):
+        return CheckResult("inconclusive",
+                           "the baseline answered with a login/redirect/access gate",
+                           f"baseline={bcode}", host, _now())
+    text = body or ""
+    raw = payload in text
+    encoded = (not raw) and token in text
+    ctype = (hdrs.get("content-type") or "").lower()
+    html = "text/html" in ctype or "<html" in text[:1200].lower()
+    evidence = (f"source={source}; field={field}; method={method}; payload={mode}; "
+                f"baseline={bcode}; probe={code}; bytes={len(text)}; "
+                f"content-type={ctype or '-'}; raw={raw}; encoded={encoded}; "
+                f"cookie={'session' if bound else 'none'}")
+    if not 200 <= code < 300:
+        return CheckResult("inconclusive",
+                           f"the probe answered HTTP {code}; no reflection verdict",
+                           evidence, host, _now())
+    if raw and html:
+        return CheckResult(
+            "confirmed",
+            f"the endpoint reflected {kind} verbatim in an HTML response; "
+            "the browser parses it as executable markup (reflected XSS)",
+            evidence, host, _now())
+    if raw and not html:
+        return CheckResult(
+            "inconclusive",
+            f"raw markup reached a {ctype or 'non-HTML'} response; execution "
+            "depends on a client-side sink this check did not observe",
+            evidence, host, _now())
+    if encoded:
+        return CheckResult("not_found",
+                           "the payload reached the page but was encoded, so it "
+                           "cannot execute", evidence, host, _now())
+    return CheckResult("not_found",
+                       "the payload never reached the response in this probe",
+                       evidence, host, _now())
+
+
+def check_boolean_param_access(finding: dict, inputs: dict,
+                               project: Project) -> CheckResult:
+    """Does a boolean URL parameter unlock a page that was denied?
+
+    One baseline with value_a and one probe with value_b, both GETs. The
+    baseline must show a denial marker; confirmation needs the probe to lose
+    that marker and show a success marker (or flip 401/403 to 2xx). Read-only:
+    no cookie is changed and no account action is taken.
+    """
+    url = (inputs.get("url") or "").strip()
+    param = (inputs.get("param") or "").strip()
+    if not url or not param:
+        return CheckResult("error", "the page URL and boolean parameter are required",
+                           "", finding.get("hostname") or "", _now())
+    try:
+        host = _checked_host(url, project, finding.get("hostname") or "")
+    except (PermissionError, ValueError) as exc:
+        return CheckResult("error", f"scope refusal or bad URL: {exc}", "",
+                           finding.get("hostname") or "", _now())
+    denied = (inputs.get("denied_marker") or "locked").strip().lower()
+    success = (inputs.get("success_marker") or "unlocked").strip().lower()
+    value_a = (inputs.get("value_a") or "0").strip()
+    value_b = (inputs.get("value_b") or "1").strip()
+    bound = _bound_session_cookie(project, url)
+    headers = {"Cookie": bound} if bound else None
+
+    def get(value: str) -> tuple[int, dict, str]:
+        return _http("GET", _with_param(url, param, value), headers=headers,
+                     follow_redirects=False)
+
+    try:
+        acode, _ah, abody = get(value_a)
+        bcode, _bh, bbody = get(value_b)
+    except (OSError, ValueError, TimeoutError) as exc:
+        return CheckResult("inconclusive", f"request failed: {exc} — rerun", "",
+                           host, _now())
+    alow, blow = (abody or "").lower(), (bbody or "").lower()
+
+    def has_marker(text: str, marker: str) -> bool:
+        # Word boundaries: "unlocked" must not satisfy a "locked" denial.
+        return bool(re.search(r"\b" + re.escape(marker) + r"\b", text, re.I))
+
+    base_denied = has_marker(alow, denied)
+    probe_denied = has_marker(blow, denied)
+    probe_success = has_marker(blow, success)
+    evidence = (f"baseline={acode}/{len(abody or '')}b denied={base_denied}; "
+                f"probe={bcode}/{len(bbody or '')}b denied={probe_denied} "
+                f"success={probe_success}")
+    if not 200 <= acode < 300:
+        return CheckResult("inconclusive",
+                           f"the baseline answered HTTP {acode}; no denial page "
+                           "to compare", evidence, host, _now())
+    if not base_denied:
+        return CheckResult("inconclusive",
+                           f"the baseline does not show the denial marker "
+                           f"{denied!r}; the change cannot be attributed to "
+                           "the parameter", evidence, host, _now())
+    if probe_success and not probe_denied:
+        return CheckResult(
+            "confirmed",
+            f"changing {param!r} from {value_a!r} to {value_b!r} removed the "
+            "denial marker and exposed the success page; the boolean URL "
+            "parameter is the only authorization decision (read-only)",
+            evidence, host, _now())
+    if probe_denied:
+        return CheckResult("not_found",
+                           "the probe page still shows the denial marker",
+                           evidence, host, _now())
+    return CheckResult("inconclusive",
+                       "the denial marker disappeared but the success marker "
+                       "did not appear; no authorization verdict",
+                       evidence, host, _now())
+
+
+def check_session_id_in_url(finding: dict, inputs: dict,
+                            project: Project) -> CheckResult:
+    """Is a live session identifier placed in a redirect URL?
+
+    One no-follow GET with the bound session. A session-like query parameter
+    in Location confirms only when its value equals a cookie value this
+    request carries (or a Set-Cookie value it just issued); a parameter that
+    merely looks like a session id is inconclusive. Values are masked in the
+    evidence.
+    """
+    url = (inputs.get("url") or "").strip()
+    if not url:
+        return CheckResult("error", "the endpoint URL is required", "",
+                           finding.get("hostname") or "", _now())
+    try:
+        host = _checked_host(url, project, finding.get("hostname") or "")
+    except (PermissionError, ValueError) as exc:
+        return CheckResult("error", f"scope refusal or bad URL: {exc}", "",
+                           finding.get("hostname") or "", _now())
+    bound = _bound_session_cookie(project, url)
+    if not bound:
+        return CheckResult("inconclusive",
+                           "a bound operator session is required to tie the URL "
+                           "value to a real session", "", host, _now())
+    try:
+        code, hdrs, _body = _http("GET", url, headers={"Cookie": bound},
+                                  follow_redirects=False)
+    except (OSError, ValueError, TimeoutError) as exc:
+        return CheckResult("inconclusive", f"request failed: {exc} — rerun", "",
+                           host, _now())
+    location = hdrs.get("location") or ""
+    if not 300 <= code < 400 or not location:
+        return CheckResult("not_found",
+                           "the endpoint did not redirect to a URL",
+                           f"status={code}", host, _now())
+    parsed = urllib.parse.urlsplit(urllib.parse.urljoin(url, location))
+    keys = re.compile(r"(?i)^(phpsessid|jsessionid|sessionid|session_id|sid|"
+                      r"asp\.net_sessionid)$|sess")
+    candidates = [(k, v) for k, v in
+                  urllib.parse.parse_qsl(parsed.query, keep_blank_values=True)
+                  if keys.search(k)]
+    if not candidates:
+        return CheckResult("not_found",
+                           "the redirect carries no session-like query parameter",
+                           f"status={code}; location_keys=none", host, _now())
+    known = {}
+    for part in bound.split(";"):
+        if "=" in part:
+            name, value = part.strip().split("=", 1)
+            known[name] = value
+    known.update(_parse_cookies(hdrs.get("set-cookie", "")))
+    for key, value in candidates:
+        if value and value in known.values():
+            masked = (value[:4] + "…" + value[-2:]) if len(value) > 8 else "…"
+            return CheckResult(
+                "confirmed",
+                f"the redirect puts the live session identifier in query "
+                f"parameter {key!r} (value {masked}); it equals a cookie this "
+                "request carries or was just issued — session IDs belong in "
+                "headers, not URLs",
+                f"status={code}; location_param={key}; masked={masked}; "
+                "cookie_match=yes", host, _now())
+    names = ", ".join(k for k, _ in candidates)
+    return CheckResult("inconclusive",
+                       f"the redirect carries session-like parameter(s) "
+                       f"{names} but no value matches this session's cookies",
+                       f"status={code}; location_param={names}; "
+                       "cookie_match=no", host, _now())
+
+
+def check_directory_listing_traversal(finding: dict, inputs: dict,
+                                      project: Project) -> CheckResult:
+    """Does a directory parameter list a directory above the web root?
+
+    One clean control, then five depths for the target directory. Confirmed
+    needs a 2xx response listing at least two well-known entries (passwd,
+    shadow, group, hostname, hosts) while the control lists none. Read-only.
+    """
+    url = (inputs.get("url") or "").strip()
+    param = (inputs.get("param") or "").strip()
+    if not url or not param:
+        return CheckResult("error", "the endpoint URL and directory parameter "
+                           "are required", "", finding.get("hostname") or "", _now())
+    try:
+        host = _checked_host(url, project, finding.get("hostname") or "")
+    except (PermissionError, ValueError) as exc:
+        return CheckResult("error", f"scope refusal or bad URL: {exc}", "",
+                           finding.get("hostname") or "", _now())
+    from app.detection_probes import unavailable
+    target = (inputs.get("target") or "etc").strip().strip("/") or "etc"
+    bound = _bound_session_cookie(project, url)
+    headers = {"Cookie": bound} if bound else None
+
+    def get(value: str) -> tuple[int, dict, str]:
+        return _http("GET", _with_param(url, param, value), headers=headers,
+                     follow_redirects=False)
+
+    def entries(text: str) -> list[str]:
+        low = text or ""
+        return [name for name in ("passwd", "shadow", "group", "hostname", "hosts")
+                if re.search(rf">\s*{name}\s*<|/{name}\b", low, re.I)]
+
+    control = "udjat-nope-" + uuid.uuid4().hex[:8]
+    try:
+        ccode, chdrs, cbody = get(control)
+    except (OSError, ValueError, TimeoutError) as exc:
+        return CheckResult("inconclusive", f"control request failed: {exc} — rerun",
+                           "", host, _now())
+    if unavailable(ccode, chdrs, cbody):
+        return CheckResult("inconclusive",
+                           "the control answered with a login/redirect/access gate",
+                           f"control={ccode}", host, _now())
+    if entries(cbody):
+        return CheckResult("inconclusive",
+                           "the control already lists directory entries; this "
+                           "response cannot prove traversal",
+                           f"control={ccode}", host, _now())
+    outcomes = [f"control={ccode}"]
+    for depth in range(4, 9):
+        value = "../" * depth + target
+        try:
+            code, hdrs, body = get(value)
+        except (OSError, ValueError, TimeoutError):
+            outcomes.append(f"d{depth}=failed")
+            continue
+        found = entries(body)
+        outcomes.append(f"d{depth}={code}/{','.join(found) or '0'}")
+        if 200 <= code < 300 and len(found) >= 2:
+            return CheckResult(
+                "confirmed",
+                f"the directory parameter walked {depth} levels up and listed "
+                f"{target!r} ({', '.join(found)}); the control listed nothing",
+                "; ".join(outcomes), host, _now())
+    return CheckResult("not_found",
+                       "no tested depth listed the target directory",
+                       "; ".join(outcomes), host, _now())
+
+
 def check_xxe_file_read(finding: dict, inputs: dict,
                         project: Project) -> CheckResult:
     """Does an XML endpoint resolve an external entity to a local file?
@@ -5640,6 +6041,10 @@ CHECK_FUNCS: dict[str, Callable[[dict, dict, Project], CheckResult]] = {
     "traversal-file-read": check_traversal_file_read,
     "disclosure-endpoint": check_disclosure_endpoint,
     "reflected-marker": check_reflected_marker,
+    "reflected-script-xss": check_reflected_script_xss,
+    "boolean-param-access": check_boolean_param_access,
+    "session-id-in-url": check_session_id_in_url,
+    "traversal-directory-list": check_directory_listing_traversal,
     "xxe-file-read": check_xxe_file_read,
     "ldap-injection": check_ldap_injection,
     "idor-swap": check_idor_swap,
@@ -6042,6 +6447,40 @@ INPUT_SPECS["reflected-marker"] = [
     InputField("url", "Endpoint URL", "url", True),
     InputField("source", "query | header", default="query"),
     InputField("name", "Parameter or header name", default="q"),
+]
+INPUT_SPECS["reflected-script-xss"] = [
+    InputField("url", "Endpoint URL", "url", True),
+    InputField("param", "Parameter/field name (blank for path)", required=False, default=""),
+    InputField("source", "query | form | header | path", default="query"),
+    InputField("field", "Form field or header name (blank = param)", default=""),
+    InputField("method", "GET | POST (form defaults to POST)", default=""),
+    InputField("payload", "script | breakout | img", default="script"),
+    InputField("extra", "Other form fields (JSON)", "textarea", False, "{}",
+               "Include the submit button, e.g. {\"form\": \"submit\"}."),
+    InputField("cookie", "Authenticated test-session cookie", "password", False, "",
+               "Values are redacted."),
+]
+INPUT_SPECS["boolean-param-access"] = [
+    InputField("url", "Page URL", "url", True),
+    InputField("param", "Boolean parameter name", required=True),
+    InputField("denied_marker", "Denial text in the baseline", default="locked"),
+    InputField("success_marker", "Success text in the probe", default="unlocked"),
+    InputField("value_a", "Baseline value", default="0"),
+    InputField("value_b", "Probe value", default="1"),
+    InputField("cookie", "Authenticated test-session cookie", "password", False, "",
+               "Values are redacted."),
+]
+INPUT_SPECS["session-id-in-url"] = [
+    InputField("url", "Endpoint URL", "url", True),
+    InputField("cookie", "Bound session cookie", "password", True, "",
+               "The live session whose identifier must not appear in a URL."),
+]
+INPUT_SPECS["traversal-directory-list"] = [
+    InputField("url", "Endpoint URL that takes the directory parameter", "url", True),
+    InputField("param", "Directory parameter name", required=True),
+    InputField("target", "Directory to list (relative to the web root)", default="etc"),
+    InputField("cookie", "Authenticated test-session cookie", "password", False, "",
+               "Values are redacted."),
 ]
 INPUT_SPECS["xxe-file-read"] = [
     InputField("url", "XML endpoint URL", "url", True),

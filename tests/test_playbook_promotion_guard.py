@@ -128,6 +128,21 @@ EXEMPT = {
                            "crossdomain wildcard, version-bearing header); its "
                            "signal is not a body format (fixture in "
                            "tests/test_class_detectors_2026_11_11.py)"),
+    "reflected-script-xss": ("reflection check whose signal is the exact inert "
+                             "script payload in an HTML body; body formats do not "
+                             "describe a reflection (fixture in "
+                             "tests/test_pending_2026_11_12.py)"),
+    "boolean-param-access": ("two-value access check whose signal is a denial "
+                             "marker disappearing and a success marker appearing; "
+                             "no body format names that transition (fixture in "
+                             "tests/test_pending_2026_11_12.py)"),
+    "session-id-in-url": ("redirect check whose signal is the live PHPSESSID in "
+                           "a Location query; it is not a body format (fixture in "
+                           "tests/test_pending_2026_11_12.py)"),
+    "traversal-directory-list": ("directory traversal check whose signal is a "
+                                 "known set of entries in a listed directory; no "
+                                 "body format describes the listing (fixture in "
+                                 "tests/test_pending_2026_11_12.py)"),
 }
 
 

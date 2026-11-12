@@ -12,11 +12,20 @@ import json
 import sys
 from collections import Counter
 from pathlib import Path
+from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT))
 
 from app import db  # noqa: E402
+
+PENDING_PLAYBOOK = {
+    "check_reflected_script_xss": "reflected-script-xss",
+    "check_boolean_param_access": "boolean-param-access",
+    "check_session_id_in_url": "session-id-in-url",
+    "check_directory_listing_traversal": "traversal-directory-list",
+    "check_traversal_file_read": "traversal-file-read",
+}
 
 PACK = ROOT / "labs" / "bwapp" / "coverage.json"
 RESULTS = ROOT / "labs" / "bwapp"
@@ -41,6 +50,17 @@ FORCE = {
         "cors-live-probe", "", "bounded_probe",
         "ACAO '*' is served without credentials; the check deliberately does not "
         "equate a public wildcard with privileged cross-origin read"),
+    "/insecure_crypt_storage_1.php": (
+        "manual-read-only-localstorage", "", "manual",
+        "read-only live evidence: localStorage.secret is a non-hashed secret; "
+        "the value is not stored in the pack"),
+    "/insecure_crypt_storage_3.php": (
+        "manual-read-only-encoded-cookie", "", "manual",
+        "read-only live evidence: the secret cookie is valid base64 after URL-decode; "
+        "encoding is reversible, not encryption"),
+    "/information_disclosure_4.php": (
+        "manual-read-only-default-favicon", "", "manual",
+        "read-only live evidence: the page links the served default Drupal favicon"),
 }
 
 
@@ -92,6 +112,32 @@ def load_rows() -> dict[str, list[dict]]:
         result = data.get("result", {})
         add(entry.get("route", ""), entry.get("playbook", ""), "",
             result.get("verdict", ""), result.get("summary", ""))
+
+    manual_secrets = RESULTS / "manual-client-secrets-2026-11-12.json"
+    if manual_secrets.exists():
+        data = json.loads(manual_secrets.read_text(encoding="utf-8"))
+        for row in data.get("rows", []):
+            playbook = ("phpinfo-page-exposed" if row.get("bug_id") == 124
+                        else row.get("check", "manual-read-only"))
+            add(row.get("route", ""), playbook, "",
+                row.get("verdict", ""), row.get("summary", ""))
+
+    pending = RESULTS / "pending-check-results-2026-11-12.json"
+    if pending.exists():
+        data = json.loads(pending.read_text(encoding="utf-8"))
+        for row in data.get("rows", []):
+            inputs = row.get("inputs") or {}
+            url = str(inputs.get("url") or "")
+            if not url:
+                continue
+            playbook = PENDING_PLAYBOOK.get(row.get("check", ""),
+                                             row.get("check", ""))
+            summary = row.get("summary", "")
+            evidence = row.get("evidence", "")
+            add(urlsplit(url).path or "/", playbook,
+                inputs.get("param") or inputs.get("field") or "",
+                row.get("verdict", ""),
+                f"{summary} || {evidence}")
 
     manual = RESULTS / "manual-sqli-2026-11-12.json"
     if manual.exists():

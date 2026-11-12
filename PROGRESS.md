@@ -4643,3 +4643,52 @@ All five authorized steps ran on Kali; Windows stayed edit/read-only. Evidence:
   pages; CORS at level 1/2; `xss_stored_2` has no consumer; SQLiteManager and
   `pdo_sqlite` are absent; the final scan may report `partial` for missing
   adapters/budget without changing the verdicts.
+
+## bWAPP closure round — 2026-11-12 (after the committed build)
+
+The committed build ended at 39 rows / 40 pages / 49 pairs. This round adds
+15 directly evidenced rows and fixes the two blockers that were hiding them:
+
+- **PHP built-in server crash:** `php -S` died with a `general protection fault`
+  in libc on repeated requests, turning valid checks into `Connection refused`.
+  The lab now runs Apache 2.4 + mod_php 8.4 on `127.0.0.1:8081` from a temporary
+  config outside the repo; the session was re-bound after the restart.
+- **Header-name case:** `urllib.request.HTTPHandler.do_open` title-cases every
+  header, so `bWAPP` reached PHP as `Bwapp`. `app/budget_http.py` now has
+  `_open_preserving_case`, a copy of `do_open` without `.title()`; a unit test
+  pins the mapping handed to `http.client`, and the live custom-header probe
+  confirmed raw `<script>` reflection.
+- **New generic path source:** `check_reflected_script_xss` supports
+  `source="path"`; it confirmed `xss_php_self.php` and returned an honest
+  `not_found` for the HTML-encoded `htmli_current_url.php`.
+- **Submit-button completion:** `_complete_submit_field` now has live coverage
+  on `sqli_3.php`; sqlmap still returned `not_found` after the correct
+  `form=submit` body, so the old inconclusive is replaced by a negative, not a
+  finding.
+
+Confirmed this round: rows **1, 2, 5, 38, 41, 43, 44, 49, 54, 82, 87, 91, 92,
+122, 124** (15). Evidence: `labs/bwapp/pending-check-results-2026-11-12.json`
+and `labs/bwapp/manual-client-secrets-2026-11-12.json`. Row 51 (`xss_href-1`)
+and row 3 (`htmli_current_url`) are clean negatives; row 52 (`xss_login`) needs
+a critical SQLi UNION and was not executed.
+
+**Official numbers:** **54 rows / 133 (40.6%)**, **56 pages / 133 (42.1%)**;
+effective denominator 119: **50/119 (42.0%)** and **56/119 (47.1%)**. The
+49 confirmed playbook×finding pairs on 47 routes from the committed build are
+unchanged; the 15 new verdicts are direct checks, not new pairs. Coverage pack:
+`automated_finding 54`, `manual 3`, `bounded_probe 56`, `not_verified 88`,
+`suggestion_only 4` (205 routes).
+
+**Remaining 69:** 16 inconclusive/at-cap (5 SQLi, XSS/CORS/upload/host-header
+variants), 32 route-only, 18 explicit negatives, 2 executed-unconfirmed, and
+1 never reached (LDAP, no server). Blocked without a decision: SQLite/
+SQLiteManager/phpMyAdmin/SOAP/XML components absent; CAPTCHA and manual-
+intervention need a human; DOR/CSRF/upload/host-header reset are state-changing
+(critical dossier only); RCE/DoS are outside the denominator by the existing
+safety decision. The full list is in `labs/bwapp/triage-2026-11-12.json`.
+
+**Checks run:** `tests.test_pending_2026_11_12` (19 tests, OK after adding the
+wire-header, path-source and JSON-body regressions); the focused live checks
+above on Kali. Final full suite: `Ran 3178 tests in 909.975s — OK (skipped=1)`;
+`update_docs.py` and `update_docs.py --check` both exited 0. These results are
+also recorded in the commit message.

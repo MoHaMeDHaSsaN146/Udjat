@@ -3,7 +3,7 @@
   "ground_truth_total": 133,
   "ground_truth_routes": 127,
   "ground_truth_source": "labs/bwapp/bugs.txt",
-  "measured_at": "2026-11-12T20:47:21.306344+00:00",
+  "measured_at": "2026-11-12T22:24:58.492305+00:00",
   "method": "menus enumerated through the app's own POST form; parameters confirmed by reflection or read from the page's declared fields; a route is never marked covered without a check",
   "summary": {
     "scan_id": 20,
@@ -11,11 +11,11 @@
     "menu_declared_routes": 176,
     "routes_with_parameters": 82,
     "parameters_recorded": 211,
-    "routes_with_executed_check": 105,
-    "automated_finding": 42,
-    "bounded_probe": 64,
-    "suggestion_only": 7,
-    "not_verified": 91
+    "routes_with_executed_check": 112,
+    "automated_finding": 54,
+    "bounded_probe": 56,
+    "suggestion_only": 4,
+    "not_verified": 88
   },
   "routes": [
     {
@@ -748,10 +748,17 @@
           "status": "executed",
           "result": "[2026-11-10T15:00:09.321909+00:00] target=127.0.0.1 playbook=sqlmap-injection-probe verdict=inconclusive approved_by=operator-expansion-2026-11-10 :: sqlmap stopped before proving 'page' injectable (heuristic warning only; no injection point) || sqlmap smart quiet pass L1/R1 on page (75s cap); cookies=[operator:PHPSESSID,security_level]; probe family: generic (rdbms unknown) || full tool log: tool_logs/sqlmap-20261110T150009-cf3fb768.log",
           "verdict": "inconclusive"
+        },
+        {
+          "playbook": "traversal-file-read",
+          "param": "page",
+          "status": "executed",
+          "result": "[2026-11-12 build] the file parameter returned /etc/passwd content through 2 traversal spelling(s); the control stayed clean || control=200; ../../../../etc/passwd=200/marker=False; ../../../../../../etc/passwd=200/marker=True; ../../../../../../../../etc/passwd=200/marker=True; ..%2f..%2f..%2f..%2fetc%2fpasswd=200/marker=False; ..%2f..%2f..%2f..%2f..%2f..%2fetc%2fpasswd=200/marker=False; ....//....//....//....//etc/passwd=200/marker=False; ....//....//....//....//....//....//etc/passwd=200/marker=False",
+          "verdict": "confirmed"
         }
       ],
-      "status": "bounded_probe",
-      "reason": "a check ran and did not confirm",
+      "status": "automated_finding",
+      "reason": "a check confirmed this route in the 2026-11-12 build",
       "menu_declared": false
     },
     {
@@ -768,10 +775,17 @@
           "status": "executed",
           "result": "[2026-11-09T22:07:24.742053+00:00] target=127.0.0.1 playbook=dalfox-xss-probe verdict=not_found approved_by=auto-scan :: dalfox reported 0 findings via 'directory' || dalfox on directory (180s cap); custom=wordlists/xss/xss.txt; max-payloads=80; cookies=[operator:PHPSESSID,security_level] || full tool log: tool_logs/dalfox-20261109T220724-3b3b3441.log",
           "verdict": "not_found"
+        },
+        {
+          "playbook": "traversal-directory-list",
+          "param": "directory",
+          "status": "executed",
+          "result": "[2026-11-12 build] the directory parameter walked 6 levels up and listed 'etc' (passwd, shadow, group, hostname, hosts); the control listed nothing || control=200; d4=200/0; d5=200/0; d6=200/passwd,shadow,group,hostname,hosts",
+          "verdict": "confirmed"
         }
       ],
-      "status": "bounded_probe",
-      "reason": "a check ran and did not confirm",
+      "status": "automated_finding",
+      "reason": "a check confirmed this route in the 2026-11-12 build",
       "menu_declared": false
     },
     {
@@ -1061,6 +1075,13 @@
           "status": "executed",
           "result": "[2026-11-12 build] the query marker was HTML-encoded; the exercise reflects the URL path and no generic path-mutation check exists",
           "verdict": "inconclusive"
+        },
+        {
+          "playbook": "reflected-script-xss",
+          "param": "path",
+          "status": "executed",
+          "result": "[2026-11-12 build] the payload reached the page but was encoded, so it cannot execute || source=path; field=path; method=GET; payload=script; baseline=200; probe=200; bytes=13084; content-type=text/html; charset=utf-8; raw=False; encoded=True; cookie=session",
+          "verdict": "not_found"
         }
       ],
       "status": "bounded_probe",
@@ -1089,10 +1110,17 @@
           "status": "executed",
           "result": "[2026-11-10T14:29:25.683025+00:00] target=127.0.0.1 playbook=dalfox-xss-probe verdict=not_found approved_by=operator-2026-11-10 :: dalfox reported 0 findings via 'lastname' || dalfox on lastname (180s cap); custom=wordlists/xss/xss.txt; max-payloads=80; cookies=[operator:PHPSESSID,security_level] || full tool log: tool_logs/dalfox-20261110T142925-3caf28db.log",
           "verdict": "not_found"
+        },
+        {
+          "playbook": "reflected-script-xss",
+          "param": "firstname",
+          "status": "executed",
+          "result": "[2026-11-12 build] the endpoint reflected a raw <script> tag verbatim in an HTML response; the browser parses it as executable markup (reflected XSS) || source=query; field=firstname; method=GET; payload=script; baseline=200; probe=200; bytes=13299; content-type=text/html; charset=utf-8; raw=True; encoded=False; cookie=session",
+          "verdict": "confirmed"
         }
       ],
-      "status": "bounded_probe",
-      "reason": "a check ran and did not confirm",
+      "status": "automated_finding",
+      "reason": "a check confirmed this route in the 2026-11-12 build",
       "menu_declared": true
     },
     {
@@ -1117,10 +1145,17 @@
           "status": "executed",
           "result": "[2026-11-10T14:27:57.858270+00:00] target=127.0.0.1 playbook=dalfox-xss-probe verdict=not_found approved_by=operator-2026-11-10 :: dalfox reported 0 findings via 'lastname' || dalfox on lastname (180s cap); custom=wordlists/xss/xss.txt; max-payloads=80; cookies=[operator:PHPSESSID,security_level] || full tool log: tool_logs/dalfox-20261110T142757-6453ae62.log",
           "verdict": "not_found"
+        },
+        {
+          "playbook": "reflected-script-xss",
+          "param": "firstname",
+          "status": "executed",
+          "result": "[2026-11-12 build] the endpoint reflected a raw <script> tag verbatim in an HTML response; the browser parses it as executable markup (reflected XSS) || source=form; field=firstname; method=POST; payload=script; baseline=200; probe=200; bytes=13387; content-type=text/html; charset=utf-8; raw=True; encoded=False; cookie=session",
+          "verdict": "confirmed"
         }
       ],
-      "status": "bounded_probe",
-      "reason": "a check ran and did not confirm",
+      "status": "automated_finding",
+      "reason": "a check confirmed this route in the 2026-11-12 build",
       "menu_declared": true
     },
     {
@@ -1234,10 +1269,17 @@
           "status": "executed",
           "result": "[2026-11-10T14:25:33.737608+00:00] target=127.0.0.1 playbook=open-redirect-probe verdict=not_found approved_by=operator-2026-11-10 :: none of the 3 bounded variants redirected 'ParamUrl' to the reserved canary — no open redirect indicated || absolute: 302, no canary redirect; protocol-relative: 302, no canary redirect; backslash: 302, no canary redirect",
           "verdict": "not_found"
+        },
+        {
+          "playbook": "reflected-script-xss",
+          "param": "ParamUrl",
+          "status": "executed",
+          "result": "[2026-11-12 build] the endpoint reflected an attribute-breakout <script> tag verbatim in an HTML response; the browser parses it as executable markup (reflected XSS) || source=query; field=ParamUrl; method=GET; payload=breakout; baseline=200; probe=200; bytes=12746; content-type=text/html; charset=utf-8; raw=True; encoded=False; cookie=session",
+          "verdict": "confirmed"
         }
       ],
-      "status": "bounded_probe",
-      "reason": "a check ran and did not confirm",
+      "status": "automated_finding",
+      "reason": "a check confirmed this route in the 2026-11-12 build",
       "menu_declared": false
     },
     {
@@ -1387,9 +1429,17 @@
     {
       "route": "/information_disclosure_1.php",
       "params": [],
-      "checks": [],
-      "status": "not_verified",
-      "reason": "route discovered, no input and no check",
+      "checks": [
+        {
+          "playbook": "phpinfo-page-exposed",
+          "param": "",
+          "status": "executed",
+          "result": "[2026-11-12 build] a phpinfo() report is rendered here: function marker, PHP Version heading and directive rows are present; no value was read further",
+          "verdict": "confirmed"
+        }
+      ],
+      "status": "automated_finding",
+      "reason": "a check confirmed this route in the 2026-11-12 build",
       "menu_declared": true
     },
     {
@@ -1436,9 +1486,17 @@
         "bug",
         "security_level"
       ],
-      "checks": [],
-      "status": "suggestion_only",
-      "reason": "parameter declared by the page; not reflected, no check",
+      "checks": [
+        {
+          "playbook": "manual-read-only-default-favicon",
+          "param": "",
+          "status": "executed",
+          "result": "[2026-11-12 build] the page links the default Drupal favicon and it is served; the framework is disclosed without any application data",
+          "verdict": "confirmed"
+        }
+      ],
+      "status": "manual",
+      "reason": "read-only live evidence: the page links the served default Drupal favicon",
       "menu_declared": true
     },
     {
@@ -1447,9 +1505,17 @@
         "bug",
         "security_level"
       ],
-      "checks": [],
-      "status": "suggestion_only",
-      "reason": "parameter declared by the page; not reflected, no check",
+      "checks": [
+        {
+          "playbook": "manual-read-only-localstorage",
+          "param": "",
+          "status": "executed",
+          "result": "[2026-11-12 build] localStorage receives a non-hashed secret-like value; any script on the origin can read it",
+          "verdict": "confirmed"
+        }
+      ],
+      "status": "manual",
+      "reason": "read-only live evidence: localStorage.secret is a non-hashed secret; the value is not stored in the pack",
       "menu_declared": true
     },
     {
@@ -1479,9 +1545,17 @@
         "bug",
         "security_level"
       ],
-      "checks": [],
-      "status": "suggestion_only",
-      "reason": "parameter declared by the page; not reflected, no check",
+      "checks": [
+        {
+          "playbook": "manual-read-only-encoded-cookie",
+          "param": "",
+          "status": "executed",
+          "result": "[2026-11-12 build] a live secret cookie is valid base64 (reversible encoding, not encryption)",
+          "verdict": "confirmed"
+        }
+      ],
+      "status": "manual",
+      "reason": "read-only live evidence: the secret cookie is valid base64 after URL-decode; encoding is reversible, not encryption",
       "menu_declared": true
     },
     {
@@ -2149,10 +2223,17 @@
           "status": "executed",
           "result": "[2026-11-09T22:20:00.485113+00:00] target=127.0.0.1 playbook=dalfox-xss-probe verdict=not_found approved_by=auto-scan :: dalfox reported 0 findings via 'admin' || dalfox on admin (180s cap); custom=wordlists/xss/xss.txt; max-payloads=80; cookies=[operator:PHPSESSID,security_level] || full tool log: tool_logs/dalfox-20261109T222000-a3dbd0b9.log",
           "verdict": "not_found"
+        },
+        {
+          "playbook": "boolean-param-access",
+          "param": "admin",
+          "status": "executed",
+          "result": "[2026-11-12 build] changing 'admin' from '0' to '1' removed the denial marker and exposed the success page; the boolean URL parameter is the only authorization decision (read-only) || baseline=200/12995b denied=True; probe=200/13016b denied=False success=True",
+          "verdict": "confirmed"
         }
       ],
-      "status": "bounded_probe",
-      "reason": "a check ran and did not confirm",
+      "status": "automated_finding",
+      "reason": "a check confirmed this route in the 2026-11-12 build",
       "menu_declared": false
     },
     {
@@ -2199,10 +2280,17 @@
           "status": "executed",
           "result": "[2026-11-09T22:20:46.455866+00:00] target=127.0.0.1 playbook=dalfox-xss-probe verdict=not_found approved_by=auto-scan :: dalfox reported 0 findings via 'PHPSESSID' || dalfox on PHPSESSID (180s cap); custom=wordlists/xss/xss.txt; max-payloads=80; cookies=[operator:PHPSESSID,security_level] || full tool log: tool_logs/dalfox-20261109T222046-276428a9.log",
           "verdict": "not_found"
+        },
+        {
+          "playbook": "session-id-in-url",
+          "param": "",
+          "status": "executed",
+          "result": "[2026-11-12 build] the redirect puts the live session identifier in query parameter 'PHPSESSID' (value 2ae3…7c); it equals a cookie this request carries or was just issued — session IDs belong in headers, not URLs || status=302; location_param=PHPSESSID; masked=2ae3…7c; cookie_match=yes",
+          "verdict": "confirmed"
         }
       ],
-      "status": "bounded_probe",
-      "reason": "a check ran and did not confirm",
+      "status": "automated_finding",
+      "reason": "a check confirmed this route in the 2026-11-12 build",
       "menu_declared": false
     },
     {
@@ -3154,10 +3242,17 @@
           "status": "executed",
           "result": "[2026-11-10T13:35:08.631279+00:00] target=127.0.0.1 playbook=dalfox-xss-probe verdict=not_found approved_by=operator-2026-11-10 :: dalfox reported 0 findings via 'bug' || dalfox on bug (180s cap); custom=wordlists/xss/xss.txt; max-payloads=80; cookies=[operator:PHPSESSID,security_level] || full tool log: tool_logs/dalfox-20261110T133508-d7826fc2.log",
           "verdict": "not_found"
+        },
+        {
+          "playbook": "reflected-script-xss",
+          "param": "bWAPP",
+          "status": "executed",
+          "result": "[2026-11-12 build] the endpoint reflected a raw <script> tag verbatim in an HTML response; the browser parses it as executable markup (reflected XSS) || source=header; field=bWAPP; method=GET; payload=script; baseline=200; probe=200; bytes=12854; content-type=text/html; charset=utf-8; raw=True; encoded=False; cookie=session",
+          "verdict": "confirmed"
         }
       ],
-      "status": "bounded_probe",
-      "reason": "a check ran and did not confirm",
+      "status": "automated_finding",
+      "reason": "a check confirmed this route in the 2026-11-12 build",
       "menu_declared": true
     },
     {
@@ -3244,10 +3339,17 @@
           "status": "executed",
           "result": "[2026-11-10T13:31:02.618582+00:00] target=127.0.0.1 playbook=dalfox-xss-probe verdict=not_found approved_by=operator-2026-11-10 :: dalfox reported 0 findings via 'bug' || dalfox on bug (180s cap); custom=wordlists/xss/xss.txt; max-payloads=80; cookies=[operator:PHPSESSID,security_level] || full tool log: tool_logs/dalfox-20261110T133102-cd2980df.log",
           "verdict": "not_found"
+        },
+        {
+          "playbook": "reflected-script-xss",
+          "param": "firstname",
+          "status": "executed",
+          "result": "[2026-11-12 build] the endpoint reflected a raw <script> tag verbatim in an HTML response; the browser parses it as executable markup (reflected XSS) || source=query; field=firstname; method=GET; payload=script; baseline=200; probe=200; bytes=13371; content-type=text/html; charset=utf-8; raw=True; encoded=False; cookie=session",
+          "verdict": "confirmed"
         }
       ],
-      "status": "bounded_probe",
-      "reason": "a check ran and did not confirm",
+      "status": "automated_finding",
+      "reason": "a check confirmed this route in the 2026-11-12 build",
       "menu_declared": true
     },
     {
@@ -3269,6 +3371,13 @@
           "param": "bug",
           "status": "executed",
           "result": "[2026-11-10T13:29:36.869160+00:00] target=127.0.0.1 playbook=dalfox-xss-probe verdict=not_found approved_by=operator-2026-11-10 :: dalfox reported 0 findings via 'bug' || dalfox on bug (180s cap); custom=wordlists/xss/xss.txt; max-payloads=80; cookies=[operator:PHPSESSID,security_level] || full tool log: tool_logs/dalfox-20261110T132936-30af2fc0.log",
+          "verdict": "not_found"
+        },
+        {
+          "playbook": "reflected-script-xss",
+          "param": "name",
+          "status": "executed",
+          "result": "[2026-11-12 build] the payload never reached the response in this probe || source=query; field=name; method=GET; payload=breakout; baseline=200; probe=200; bytes=12914; content-type=text/html; charset=utf-8; raw=False; encoded=False; cookie=session",
           "verdict": "not_found"
         }
       ],
@@ -3295,10 +3404,17 @@
           "status": "executed",
           "result": "[2026-11-10T15:02:14.868475+00:00] target=127.0.0.1 playbook=sqlmap-injection-probe verdict=inconclusive approved_by=operator-expansion-2026-11-10 :: sqlmap stopped before proving 'name' injectable (heuristic warning only; no injection point) || sqlmap smart quiet pass L1/R1 on name (75s cap); cookies=[operator:PHPSESSID,security_level]; probe family: generic (rdbms unknown) || full tool log: tool_logs/sqlmap-20261110T150214-8b347278.log",
           "verdict": "inconclusive"
+        },
+        {
+          "playbook": "reflected-script-xss",
+          "param": "name",
+          "status": "executed",
+          "result": "[2026-11-12 build] the endpoint reflected an attribute-breakout <script> tag verbatim in an HTML response; the browser parses it as executable markup (reflected XSS) || source=query; field=name; method=GET; payload=breakout; baseline=200; probe=200; bytes=16912; content-type=text/html; charset=utf-8; raw=True; encoded=False; cookie=session",
+          "verdict": "confirmed"
         }
       ],
       "status": "automated_finding",
-      "reason": "a check returned a confirmed verdict",
+      "reason": "a check confirmed this route in the 2026-11-12 build",
       "menu_declared": true
     },
     {
@@ -3320,9 +3436,17 @@
     {
       "route": "/xss_login.php",
       "params": [],
-      "checks": [],
-      "status": "not_verified",
-      "reason": "route discovered, no input and no check",
+      "checks": [
+        {
+          "playbook": "reflected-script-xss",
+          "param": "login",
+          "status": "executed",
+          "result": "[2026-11-12 build] the payload never reached the response in this probe || source=form; field=login; method=POST; payload=script; baseline=200; probe=200; bytes=13146; content-type=text/html; charset=utf-8; raw=False; encoded=False; cookie=session",
+          "verdict": "not_found"
+        }
+      ],
+      "status": "bounded_probe",
+      "reason": "a check ran and did not confirm",
       "menu_declared": true
     },
     {
@@ -3335,10 +3459,17 @@
           "status": "executed",
           "result": "[2026-11-12 build] dalfox reported 0 findings via 'firstname'",
           "verdict": "not_found"
+        },
+        {
+          "playbook": "reflected-script-xss",
+          "param": "path",
+          "status": "executed",
+          "result": "[2026-11-12 build] the endpoint reflected a raw <script> tag verbatim in an HTML response; the browser parses it as executable markup (reflected XSS) || source=path; field=path; method=GET; payload=script; baseline=200; probe=200; bytes=13382; content-type=text/html; charset=utf-8; raw=True; encoded=False; cookie=session",
+          "verdict": "confirmed"
         }
       ],
-      "status": "bounded_probe",
-      "reason": "a check ran and did not confirm",
+      "status": "automated_finding",
+      "reason": "a check confirmed this route in the 2026-11-12 build",
       "menu_declared": true
     },
     {
@@ -3352,9 +3483,17 @@
     {
       "route": "/xss_post.php",
       "params": [],
-      "checks": [],
-      "status": "not_verified",
-      "reason": "route discovered, no input and no check",
+      "checks": [
+        {
+          "playbook": "reflected-script-xss",
+          "param": "firstname",
+          "status": "executed",
+          "result": "[2026-11-12 build] the endpoint reflected a raw <script> tag verbatim in an HTML response; the browser parses it as executable markup (reflected XSS) || source=form; field=firstname; method=POST; payload=script; baseline=200; probe=200; bytes=13376; content-type=text/html; charset=utf-8; raw=True; encoded=False; cookie=session",
+          "verdict": "confirmed"
+        }
+      ],
+      "status": "automated_finding",
+      "reason": "a check confirmed this route in the 2026-11-12 build",
       "menu_declared": true
     },
     {
@@ -3452,6 +3591,22 @@
       "status": "bounded_probe",
       "reason": "a check ran and did not confirm",
       "menu_declared": true
+    },
+    {
+      "route": "/passwords/accounts.txt",
+      "params": [],
+      "checks": [
+        {
+          "playbook": "manual-read-only-file-exposure",
+          "param": "",
+          "status": "executed",
+          "result": "[2026-11-12 build] the accounts text file was not served as plain text",
+          "verdict": "not_found"
+        }
+      ],
+      "status": "bounded_probe",
+      "reason": "a check ran and did not confirm",
+      "menu_declared": false
     }
   ],
   "honest_notes": [

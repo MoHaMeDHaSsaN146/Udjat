@@ -37,7 +37,14 @@ class FormPage(HTMLParser):
             self.current = {'action': attrs.get('action', ''),
                             'method': attrs.get('method', 'get').upper(), 'fields': []}
             self.forms.append(self.current)
-        if tag in ('input', 'textarea', 'select') and self.current is not None:
+        if tag in ('input', 'textarea', 'select', 'button') and self.current is not None:
+            if tag == 'button':
+                # A button without an explicit type is a submit control in
+                # HTML. Legacy PHP handlers gate on its name (bWAPP uses
+                # `name="form" value="submit"`); dropping it meant the POST
+                # body never reached the vulnerable branch.
+                attrs.setdefault('type', 'submit')
+                attrs.setdefault('value', '')
             self.current['fields'].append(attrs | {'tag': tag})
 
     def handle_endtag(self, tag):
@@ -55,7 +62,14 @@ def cookie_headers(inputs):
 def unavailable(code, headers, body):
     """A login/error/redirect response cannot prove a protected module negative."""
     login = bool(re.search(r'<title>\s*(?:login|sign[ -]?in)\b', body, re.I))
-    return code in (401, 403, 429) or code >= 500 or 300 <= code < 400 or login
+    # A fatal "undefined function" page (for example a PHP build without
+    # simplexml) is a broken component, not evidence that the vulnerability is
+    # absent. Treat it as unavailable so callers return inconclusive.
+    fatal = bool(re.search(
+        r"fatal error.{0,300}(?:undefined function|call to undefined method)",
+        body or "", re.I | re.S))
+    return (code in (401, 403, 429) or code >= 500
+            or 300 <= code < 400 or login or fatal)
 
 
 def result(finding, verdict, summary, exchanges, evidence=''):

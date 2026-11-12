@@ -6,27 +6,30 @@
 
 ## النسبة الرسمية (تُكتب في أي تقرير نهائي)
 
-- **40 صفحة فريدة من 133** عليها حكم مؤكّد واحد على الأقل = **30.1%**.
+- **56 صفحة فريدة من 133** عليها حكم مؤكّد واحد على الأقل = **42.1%**.
   هذا هو الرقم الرسمي، وهو الأوسع: يضم `hpp-1.php` (حكم XSS مؤكّد) رغم أن صف الـHPP
-  نفسه غير مؤكّد، ويضم `/hostheader_1.php` بعد تأكيد Host Header.
-- **39 صفًا من 133** مؤكّدة بمعيار «صف `bugs.txt` نفسه» = **29.3%**. يُستخدم عندما
+  نفسه غير مؤكّد، ويضم `/hostheader_1.php` و`xss_href-2.php` (خارج القائمة) بعد تأكيدهما.
+- **54 صفًا من 133** مؤكّدة بمعيار «صف `bugs.txt` نفسه» = **40.6%**. يُستخدم عندما
   يكون السؤال «كم ثغرة من القائمة أكّدناها؟» لا «كم صفحة عليها حكم؟».
 - **49 حكمًا** بزوج (playbook × finding) على **47 مسارًا** حسب `refresh_pack_numbers.py`؛
-  الأزواج ليست صفوفًا ولا تُجمع مع الـ39.
-- المقام الفعّال بعد استبعاد **14** صفًا من فئة RCE/DoS = **119**: 39/119 = **32.8%**
-  و40/119 = **33.6%**. التفصيل في `labs/bwapp/BUILD_2026-11-12.md`.
+  الأزواج ليست صفوفًا ولا تُجمع مع الـ54. الـ15 حكمًا المباشر الجديد (11 عبر
+  `run_pending_checks` + 4 أدلة read-only) مُسجَّلة في ملفَّي الحُجج ولم تُكتب
+  كـfinding في قاعدة المشروع.
+- المقام الفعّال بعد استبعاد **14** صفًا من فئة RCE/DoS = **119**: 50/119 = **42.0%**
+  و56/119 = **47.1%**. التفصيل في `labs/bwapp/BUILD_2026-11-12.md`.
 
 ## الإجمالي
 
-- **فايند مؤكّد: 39**
-- فحص نفي نظيف (`not_found`): 24
-- فحص منفّذ بلا تأكيد/سقف/غير حاسم: 20 (18 قديم + الصفان 40 و42)
-- اقتراح موجود ومش منفَّذ: 1
-- المسار اتكشف بس مفيش اقتراح: 48
+- **فايند مؤكّد: 54**
+- فحص نفي نظيف (`not_found`): 19
+- فحص منفّذ بلا تأكيد/سقف/غير حاسم: 18 (16 غير حاسم + الصفان 40 و42)
+- اقتراح موجود ومش منفَّذ: 0
+- المسار اتكشف بس مفيش اقتراح: 41
 - أصلًا مجاش: 1
-- **الإجمالي: 133** — فاضل بلا أي دليل (مسار فقط + لم يجئ): 49
-- التأكيد بالاسم: **39 صفًا** في الجدول أدناه، و**40 صفحة** عليها حكم مؤكّد،
-  و**49 حكمًا** مؤكّدًا بزوج (playbook × finding) على **47 مسارًا**.
+- **الإجمالي: 133** — فاضل بلا أي دليل (مسار فقط + لم يجئ): 42
+- التأكيد بالاسم: **54 صفًا** في الجدول أدناه، و**56 صفحة** عليها حكم مؤكّد،
+  و**49 حكمًا** مؤكّدًا بزوج (playbook × finding) على **47 مسارًا**؛ الـ15 حكمًا
+  الجديدة ليست أزواج playbook×finding ولا تُضاف إلى الـ49.
   التفصيل الكامل في الجدول أدناه بعد قسم «لكل قسم»، وسجل الجولة في
   `labs/bwapp/BUILD_2026-11-12.md`.
 
@@ -97,7 +100,7 @@
 صفحة عليها حكم XSS مؤكّد، لكن صف الـHPP نفسه يبقى `inconclusive` — ولهذا الـ21 لا
 تُقرأ كـ21 صفًا مؤكّدًا في الجدول الكامل.)
 
-**خارج قائمة `bugs.txt` (9 مسارات، 10 أحكام)**
+**خارج قائمة `bugs.txt` (10 مسارات، 11 حكمًا)**
 
 | # | المسار | نوع الثغرة | الـplaybook الذي أكّد |
 |---|---|---|---|
@@ -111,6 +114,7 @@
 | 8 | `/hpp-2.php` | reflected XSS | dalfox-xss-probe |
 | 9 | `/password_change.php` | نموذج يغيّر كلمة المرور بلا توكن ولا SameSite | csrf-detection-methodology… |
 | 10 | `/login.php` | SQL injection في `login` | sqlmap-injection-probe |
+| 11 | `/xss_href-2.php` | reflected XSS (attribute breakout) | reflected-script-xss |
 
 ## ملاحظتان على الدقة
 
@@ -137,11 +141,11 @@
 | # | الثغرة | المسار | الحالة | الدليل |
 |---|---|---|---|---|
 | | **A1 - Injection** | | | |
-| 1 | HTML Injection - Reflected (GET) | `htmli_get.php` | فحص نفي نظيف (not_found) | not_found×2 |
-| 2 | HTML Injection - Reflected (POST) | `htmli_post.php` | فحص نفي نظيف (not_found) | not_found×2 |
-| 3 | HTML Injection - Reflected (Current URL) | `htmli_current_url.php` | المسار اتكشف بس مفيش اقتراح | params: bug, security_level |
+| 1 | HTML Injection - Reflected (GET) | `htmli_get.php` | فايند مؤكّد | reflected-script-xss=confirmed: `<script>` خام في 200، baseline نظيف، `cookie=session` (`pending-check-results-2026-11-12.json`) |
+| 2 | HTML Injection - Reflected (POST) | `htmli_post.php` | فايند مؤكّد | reflected-script-xss=confirmed: `<script>` خام في 200، baseline نظيف، `cookie=session` |
+| 3 | HTML Injection - Reflected (Current URL) | `htmli_current_url.php` | فحص نفي نظيف (not_found) | reflected-script-xss (path)=not_found: المسار وصل لكنه HTML-encoded (`encoded=True`، `raw=False`)، فلا ينفّذ |
 | 4 | HTML Injection - Stored (Blog) | `htmli_stored.php` | فايند مؤكّد | second-order-injection-candidate=confirmed (canary reappears from storage؛ وmarkup رجع raw في نفس الخلية) — **مؤكّد تاريخيًا على نسخة لاب سابقة (قبل إعادة الـhost)، الدليل الخام محفوظ في `SECOND_ORDER_2026-11-11.md`، وغير قابل لإعادة الإنتاج على الـinstance الحالية لأن المدونة اتصفرت** |
-| 5 | iFrame Injection | `iframei.php` | فحص نفي نظيف (not_found) | not_found×4 |
+| 5 | iFrame Injection | `iframei.php` | فايند مؤكّد | reflected-script-xss=confirmed: attribute-breakout `<script>` خام في `src`، baseline نظيف |
 | 6 | LDAP Injection (Search) | `ldapi.php` | أصلًا مجاش | - |
 | 7 | Mail Header Injection (SMTP) | `maili.php` | فحص نفي نظيف (not_found) | not_found×1 |
 | 8 | OS Command Injection | `commandi.php` | فايند مؤكّد | clickjacking-frame-protection-missing=confirmed |
@@ -175,24 +179,24 @@
 | 35 | Broken Authentication - Logout Management | `ba_logout.php` | فايند مؤكّد | clickjacking-frame-protection-missing=confirmed |
 | 36 | Broken Authentication - Password Attacks | `ba_pwd_attacks.php` | فحص مالوش حكم (سقف/غير حاسم) | inconclusive×1 |
 | 37 | Broken Authentication - Weak Passwords | `ba_weak_pwd.php` | فايند مؤكّد | clickjacking-frame-protection-missing=confirmed |
-| 38 | Session Management - Administrative Portals | `smgmt_admin_portal.php` | فحص نفي نظيف (not_found) | not_found×1 |
+| 38 | Session Management - Administrative Portals | `smgmt_admin_portal.php` | فايند مؤكّد | boolean-param-access=confirmed: `?admin=0` denial، `?admin=1` success؛ المعامل وحده يقرر الوصول (read-only) |
 | 39 | Session Management - Cookies (HTTPOnly) | `smgmt_cookies_httponly.php` | فايند مؤكّد | transport-hygiene-check=confirmed: الكوكي `top_security` بلا HttpOnly |
 | 40 | Session Management - Cookies (Secure) | `smgmt_cookies_secure.php` | فحص منفّذ بلا تأكيد | transport-hygiene-check=inconclusive: الهدف HTTP، والملاحظة الوحيدة كانت غياب CSP — لا تثبت غياب Secure |
-| 41 | Session Management - Session ID in URL | `smgmt_sessionid_url.php` | فحص نفي نظيف (not_found) | not_found×1 |
+| 41 | Session Management - Session ID in URL | `smgmt_sessionid_url.php` | فايند مؤكّد | session-id-in-url=confirmed: 302، `Location` يحمل `PHPSESSID` الحالي (مقنّع) |
 | 42 | Session Management - Strong Sessions | `smgmt_strong_sessions.php` | فحص منفّذ بلا تأكيد | transport-hygiene-check=inconclusive: غياب HttpOnly على `top_security_ssl` لا يثبت ضعف قوة الجلسة |
 | | **A3 - Cross-Site Scripting (XSS)** | | | |
-| 43 | Cross-Site Scripting - Reflected (GET) | `xss_get.php` | فحص نفي نظيف (not_found) | not_found×4 |
-| 44 | Cross-Site Scripting - Reflected (POST) | `xss_post.php` | المسار اتكشف بس مفيش اقتراح | no input |
+| 43 | Cross-Site Scripting - Reflected (GET) | `xss_get.php` | فايند مؤكّد | reflected-script-xss=confirmed: `<script>` خام في `firstname`، baseline نظيف |
+| 44 | Cross-Site Scripting - Reflected (POST) | `xss_post.php` | فايند مؤكّد | reflected-script-xss=confirmed: `<script>` خام في `firstname` عبر POST، مع `form=submit` |
 | 45 | Cross-Site Scripting - Reflected (JSON) | `xss_json.php` | المسار اتكشف بس مفيش اقتراح | no input |
 | 46 | Cross-Site Scripting - Reflected (AJAX/JSON) | `xss_ajax_2-1.php` | فحص نفي نظيف (not_found) | not_found×2 |
 | 47 | Cross-Site Scripting - Reflected (AJAX/XML) | `xss_ajax_1-1.php` | فحص نفي نظيف (not_found) | not_found×2 |
 | 48 | Cross-Site Scripting - Reflected (Back Button) | `xss_back_button.php` | فحص نفي نظيف (not_found) | not_found×2 |
-| 49 | Cross-Site Scripting - Reflected (Custom Header) | `xss_custom_header.php` | فحص نفي نظيف (not_found) | not_found×2 |
+| 49 | Cross-Site Scripting - Reflected (Custom Header) | `xss_custom_header.php` | فايند مؤكّد | reflected-script-xss=confirmed: الهيدر `bWAPP` وصل بحالته الصحيحة؛ `<script>` خام في 200 |
 | 50 | Cross-Site Scripting - Reflected (Eval) | `xss_eval.php` | فايند مؤكّد | dalfox-xss-probe=confirmed |
-| 51 | Cross-Site Scripting - Reflected (HREF) | `xss_href-1.php` | فحص نفي نظيف (not_found) | not_found×2 |
-| 52 | Cross-Site Scripting - Reflected (Login Form) | `xss_login.php` | المسار اتكشف بس مفيش اقتراح | no input |
+| 51 | Cross-Site Scripting - Reflected (HREF) | `xss_href-1.php` | فحص نفي نظيف (not_found) | `-1` الحقيقي لا يعكس (raw=False)؛ `xss_href-2.php` صفحة أخرى مؤكّدة خارج القائمة، ولا تُنسب لهذا الصف |
+| 52 | Cross-Site Scripting - Reflected (Login Form) | `xss_login.php` | فحص نفي نظيف (not_found) | reflected-script-xss=not_found: حقل `login` لا يُعكس؛ الصفحة تطبع `row[login]` بعد استعلام heroes فقط. إثبات XSS هنا يحتاج SQLi UNION (critical) → dossier يدوي، لا تنفيذ |
 | 53 | Cross-Site Scripting - Reflected (phpMyAdmin) | `xss_phpmyadmin.php` | المسار اتكشف بس مفيش اقتراح | no input |
-| 54 | Cross-Site Scripting - Reflected (PHP_SELF) | `xss_php_self.php` | المسار اتكشف بس مفيش اقتراح | no input |
+| 54 | Cross-Site Scripting - Reflected (PHP_SELF) | `xss_php_self.php` | فايند مؤكّد | reflected-script-xss (path)=confirmed: `<script>` خام في 200 عبر `PHP_SELF`، baseline نظيف، `cookie=session` |
 | 55 | Cross-Site Scripting - Reflected (Referer) | `xss_referer.php` | فايند مؤكّد | reflected-marker=confirmed (هيدر Referer رجع `<b id=...>` حرفيًا في 200; `cookie=session`) |
 | 56 | Cross-Site Scripting - Reflected (User-Agent) | `xss_user_agent.php` | فايند مؤكّد | reflected-marker=confirmed (هيدر User-Agent رجع `<b id=...>` حرفيًا في 200; `cookie=session`) |
 | 57 | Cross-Site Scripting - Stored (Blog) | `xss_stored_1.php` | فايند مؤكّد | stored-markup-probe=confirmed: وسم `<b>` خامل ظهر خامًا بعد GET منفصل (تنفيذ المتصفح غير مختبر) |
@@ -223,18 +227,18 @@
 | 80 | Old/Backup & Unreferenced Files | `sm_obu_files.php` | المسار اتكشف بس مفيش اقتراح | no input |
 | 81 | Robots File | `sm_robots.php` | فايند مؤكّد | disclosure-endpoint(robots)=confirmed: `robots.txt` يخدم قواعد User-agent/Disallow حقيقية |
 | | **A6 - Sensitive Data Exposure** | | | |
-| 82 | Base64 Encoding (Secret) | `insecure_crypt_storage_3.php` | المسار اتكشف بس مفيش اقتراح | params: bug, security_level |
+| 82 | Base64 Encoding (Secret) | `insecure_crypt_storage_3.php` | فايند مؤكّد | manual-read-only-encoded-cookie=confirmed: كوكي `secret` حيّ، base64 صالح بعد URL-decode؛ ترميز قابل للعكس لا تشفير (`manual-client-secrets-2026-11-12.json`) |
 | 83 | BEAST/CRIME/BREACH Attacks | `insuff_transp_layer_protect_3.php` | المسار اتكشف بس مفيش اقتراح | no input |
 | 84 | Clear Text HTTP (Credentials) | `insuff_transp_layer_protect_1.php` | فحص مالوش حكم (سقف/غير حاسم) | inconclusive×1 |
 | 85 | Heartbleed Vulnerability | `heartbleed.php` | المسار اتكشف بس مفيش اقتراح | params: bug, security_level |
 | 86 | Host Header Attack (Reset Poisoning) | `hostheader_2.php` | فحص مالوش حكم (سقف/غير حاسم) | not_found×1, inconclusive×1 |
-| 87 | HTML5 Web Storage (Secret) | `insecure_crypt_storage_1.php` | المسار اتكشف بس مفيش اقتراح | params: bug, security_level |
+| 87 | HTML5 Web Storage (Secret) | `insecure_crypt_storage_1.php` | فايند مؤكّد | manual-read-only-localstorage=confirmed: `localStorage.secret` قيمة سرية غير مُهشَّرة (طول 9)؛ أي سكربت على الأصل يقرأها |
 | 88 | POODLE Vulnerability | `insuff_transp_layer_protect_4.php` | المسار اتكشف بس مفيش اقتراح | no input |
 | 89 | SSL 2.0 Deprecated Protocol | `insuff_transp_layer_protect_2.php` | المسار اتكشف بس مفيش اقتراح | params: bug, security_level |
-| 90 | Text Files (Accounts) | `insecure_crypt_storage_2.php` | فحص مالوش حكم (سقف/غير حاسم) | inconclusive×1 |
+| 90 | Text Files (Accounts) | `insecure_crypt_storage_2.php` | فحص نفي نظيف (not_found) | manual-read-only-file-exposure=not_found: `/passwords/accounts.txt` أعاد 404 في هذه النسخة؛ لا دليل على تسريب الملف |
 | | **A7 - Missing Functional Level Access Control** | | | |
-| 91 | Directory Traversal - Directories | `directory_traversal_2.php` | فحص نفي نظيف (not_found) | not_found×1 |
-| 92 | Directory Traversal - Files | `directory_traversal_1.php` | فحص مالوش حكم (سقف/غير حاسم) | not_found×1, inconclusive×1 |
+| 91 | Directory Traversal - Directories | `directory_traversal_2.php` | فايند مؤكّد | traversal-directory-list=confirmed: 6 مستويات وصلت `etc` (passwd, shadow, group, hosts)؛ control نظيف |
+| 92 | Directory Traversal - Files | `directory_traversal_1.php` | فايند مؤكّد | traversal-file-read=confirmed: 2 صيغ قرأت `/etc/passwd`؛ control نظيف |
 | 93 | Host Header Attack (Cache Poisoning) | `hostheader_1.php` | فايند مؤكّد | host-header-injection=confirmed (الـHost المزوَّر وصل `href/action/src` في 200؛ `cookie=session`) |
 | 94 | Host Header Attack (Reset Poisoning) | `hostheader_2.php` | فحص مالوش حكم (سقف/غير حاسم) | not_found×1, inconclusive×1 |
 | 95 | Local File Inclusion (SQLiteManager) | `lfi_sqlitemanager.php` | فحص نفي نظيف (not_found) | not_found×2 |
@@ -268,9 +272,9 @@
 | 119 | HTTP Parameter Pollution | `hpp-1.php` | فحص مالوش حكم (سقف/غير حاسم) | inconclusive×1 (وعليه dalfox=confirmed لـXSS، لا يرفع صف الـHPP) |
 | 120 | HTTP Response Splitting | `http_response_splitting.php` | فايند مؤكّد | open-redirect-probe=confirmed |
 | 121 | HTTP Verb Tampering | `http_verb_tampering.php` | فايند مؤكّد | csrf-detection-methodology-state-changing-endpoint-with-no-a=confirmed |
-| 122 | Information Disclosure - Favicon | `information_disclosure_4.php` | المسار اتكشف بس مفيش اقتراح | params: bug, security_level |
+| 122 | Information Disclosure - Favicon | `information_disclosure_4.php` | فايند مؤكّد | manual-read-only-default-favicon=confirmed: الصفحة تربط `favicon_drupal.ico` والملف يُخدم 200 (`image/vnd.microsoft.icon`)؛ كشف الإطار بلا بيانات تطبيق |
 | 123 | Information Disclosure - Headers | `information_disclosure_2.php` | فايند مؤكّد | disclosure-endpoint(version-headers)=confirmed: ترويسة الاستجابة تعلن إصدارًا رقميًا |
-| 124 | Information Disclosure - PHP version | `information_disclosure_1.php` | اقتراح (مش اتنفّذ) | opencode2-info-debug-page, php-info-page-exposure-check, phpinfo-page-exposed |
+| 124 | Information Disclosure - PHP version | `information_disclosure_1.php` | فايند مؤكّد | phpinfo-page-exposed=confirmed: PHP 8.4.21، function marker + PHP Version + 3 structure markers؛ لم تُقتبس أي قيمة إعداد |
 | 125 | Information Disclosure - Robots File | `information_disclosure_3.php` | فايند مؤكّد | disclosure-endpoint(robots)=confirmed: `robots.txt` يخدم قواعد حقيقية |
 | 126 | Insecure iFrame (Login Form) | `insecure_iframe.php` | فايند مؤكّد | clickjacking-frame-protection-missing=confirmed: لا X-Frame-Options ولا CSP frame-ancestors (ترويسات فقط) |
 | 127 | Unrestricted File Upload | `unrestricted_file_upload.php` | فحص مالوش حكم (سقف/غير حاسم) | inconclusive×3, not_found×1 |
@@ -303,3 +307,26 @@
 | AUTHN — password attacks / CAPTCHA brute | `no_automated_check` | password-spray ومحاولات الدخول المتكررة ممنوعة نهائيًا ومستقبلًا (قرار مشغّل) |
 | AUTHN — cookie attributes / logout invalidation / CAPTCHA reuse (مرة واحدة) | `bounded_probe` | `logout-invalidation` (يفحص survival الجلسة ويعيد تسجيل الدخول) — منخفض الخطر |
 | Unrestricted File Upload (127) | `bounded_probe` | `upload-canary`: ملف نصي ثابت الاسم بعلامة فقط؛ أي امتداد قابل للتنفيذ ممنوع بنيويًا |
+
+## المتبقي بعد جولة 2026-11-12 — 69 صفًا من المقام 119
+
+هذه ليست قائمة «لم يُحاول»؛ كل صف له سبب مسجّل في
+`triage-2026-11-12.json`:
+
+- **18 نفيًا صريحًا (`not_found`)**: الفحص نُفّذ ولم يجد الأثر المسمّى
+  (مثل `xss_href-1.php`، `ba_crypto` السلبي، ومنافذ لا تخدم الملف).
+  النفي ليس تأكيدًا، لذلك لا يدخل عدّ الـ54.
+- **16 غير حاسم/عند السقف**: خمسة SQLi (بعد سقف sqlmap أو تعذر SOAP)،
+  CORS بلا credentials، رفع ملف، Host Header reset، HPP، وكوكيز
+  الجلسة. لا يُرفع أي منها بلا دليل إضافي.
+- **32 مسارًا فقط**: صفحات شرح بلا مدخل (Samba/FTP/SNMP/WebDAV/Heartbleed/
+  POODLE/BEAST/SSL2)، أو مكوّن غائب (SQLite/SQLiteManager/phpMyAdmin/LDAP/
+  SOAP/XML)، أو تغيير حالة (DOR/CSRF/الحذف/الرفع) لا يُنفّذ آليًا.
+- **2 منفّذان بلا تأكيد** (40، 42): الفحص أثبت غياب ترويسة/CSP لا العيب
+  المسمّى؛ لا يُحسبان.
+- **1 لم يصل أصلًا**: LDAP بلا خادم.
+
+الصف 52 (`xss_login`) له dossier يدوي في
+`labs/bwapp/dossier-xss-login.md` لأن إثباته يحتاج SQLi UNION (critical)،
+ولم يُنفّذ. الصف 127 (رفع ملف) والصفان 62/63 (DOR) و102/103 (CSRF) و94
+(Host Header reset) كلها state-changing وتحتاج قرارًا منفصلًا قبل أي تنفيذ.

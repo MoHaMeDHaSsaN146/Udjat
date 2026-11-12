@@ -1,0 +1,20 @@
+id: boolean-param-access
+category: AUTHZ
+trigger:
+  indicator: "a page is gated by a URL parameter such as admin=0/1, debug=0/1 or preview=0/1"
+  context: "administrative portals and feature gates that make the client choose a boolean"
+technique: "Read the gated page with the denial value, then with the other boolean value. Confirmation requires the denial marker to be present in the baseline, absent in the probe, and a success marker (or a 401/403 to 2xx flip) in the probe."
+tool_hint: "built-in boolean-param-access check from the matching report page"
+confidence: high
+severity: high
+auto_try: false
+requires_second_confirmation: false
+source: "manual"
+notes: "Read-only: two GETs, no cookie or account change. The baseline must visibly deny access; a page without a denial marker is inconclusive, never vulnerable. This proves the parameter is the authorization decision, not that every protected action is exposed."
+steps:
+  - "Provide the page URL and the boolean parameter name, plus the denial and success markers."
+  - "The check requests the baseline value (default 0) and the probe value (default 1)."
+  - "Confirmed needs denied present in the baseline, absent in the probe, and success present in the probe (or a 401/403 to 2xx flip)."
+verification:
+  true_positive: "The baseline page says locked/denied and the probe page says unlocked/admin with the only change being the parameter value. Evidence records both statuses and marker flags."
+  false_positive: "The marker is generic text unrelated to access control, the page always shows both strings, or a cache serves a different user's response."

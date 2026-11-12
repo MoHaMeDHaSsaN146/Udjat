@@ -555,6 +555,7 @@
 - `tests/test_param_entity_decode.py` — G-14: an escaped ampersand must not invent a parameter.
 - `tests/test_param_map.py` — The parameter map must separate "not read" from "read but silent".
 - `tests/test_passive_http_checks.py` — passive_http_checks must report what it measured, and only what it measured.
+- `tests/test_pending_2026_11_12.py` — Unit regressions for the 2026-11-12 pending-row primitives.
 - `tests/test_phase14.py` — Phase 14 detection-depth tests: one class per sub-section, offline fixtures only.
 - `tests/test_phase16.py` — Phase 16 skill-system tests (16.1: schema v2 + filters + dual-dir loader).
 - `tests/test_phase17.py` — Phase 17 regressions: real loopback evidence plus explicit negative controls.
@@ -1316,6 +1317,7 @@ CREATE TABLE IF NOT EXISTS playbook_experience (
 - `playbooks/authorization-matrix.yaml`
 - `playbooks/backup-file-probe.yaml`
 - `playbooks/basket-negative-quantity.yaml`
+- `playbooks/boolean-param-access.yaml`
 - `playbooks/cache-poisoning-probe.yaml`
 - `playbooks/captcha-reuse.yaml`
 - `playbooks/command-injection-probe.yaml`
@@ -1349,10 +1351,12 @@ CREATE TABLE IF NOT EXISTS playbook_experience (
 - `playbooks/price-tamper-reflect.yaml`
 - `playbooks/product-tampering.yaml`
 - `playbooks/reflected-marker.yaml`
+- `playbooks/reflected-script-xss.yaml`
 - `playbooks/robots-txt-disclosure.yaml`
 - `playbooks/role-page-access-probe.yaml`
 - `playbooks/second-order-injection-candidate.yaml`
 - `playbooks/session-fixation-check.yaml`
+- `playbooks/session-id-in-url.yaml`
 - `playbooks/session-invalidation-replay.yaml`
 - `playbooks/shellshock-cgi-probe.yaml`
 - `playbooks/sqlmap-injection-probe.yaml`
@@ -1362,6 +1366,7 @@ CREATE TABLE IF NOT EXISTS playbook_experience (
 - `playbooks/stored-markup-probe.yaml`
 - `playbooks/timing-attack-user-enum.yaml`
 - `playbooks/transport-hygiene-check.yaml`
+- `playbooks/traversal-directory-list.yaml`
 - `playbooks/traversal-file-read.yaml`
 - `playbooks/upload-canary.yaml`
 - `playbooks/weak-session-id-probe.yaml`
