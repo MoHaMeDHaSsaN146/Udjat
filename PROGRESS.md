@@ -4567,3 +4567,18 @@ empty body), which is recorded as an honest negative, not a pass.
 - Still out of reach without a decision: stored XSS and the SQLi/blind family
   (need writes/active probing), RCE-capable and DoS (excluded by safety),
   business logic (deferred), CAPTCHA (human-readable value).
+
+### Open build request (2026-11-12, not completed)
+The operator asked to close the 63 route-only rows and to implement Stored XSS,
+SQLi and Business Logic fully, then remove the rest from the total. **This build
+was not completed in this session** and no completion is claimed:
+- Nothing was written for Stored XSS/SQLi/Business Logic in this request; the
+  existing checks (`stored-markup-probe`, `sqlmap-injection-probe`, CSRF/price
+  tamper) were not re-wired to those pages.
+- The 63 route-only rows still have no detector.
+- Discovery is complete (124/124 unique pages, 351 endpoints), confirmed stays
+  **24 rows / 25 pages / 38 pairs**.
+Next concrete step: a per-class runner (one mapping table page→check+inputs,
+executed through `auto_checks` with an explicit allowlist) rather than 63 bespoke
+detectors; SQLi and stored XSS both need a write/active probe and a dedicated
+verification pass, which is a separate multi-hour cycle.
