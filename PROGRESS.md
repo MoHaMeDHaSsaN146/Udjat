@@ -4542,3 +4542,11 @@ Two safe, read-only detectors were added for rows that had no automated path:
   a definitions document here).
 Fixtures: 17 tests (both checks + promotion guard + curriculum index) — OK on Kali.
 Full suite after the additions: **`Ran 3134 tests in 1167.956s — OK (skipped=1)`**.
+
+### Scan #18 (new cycle)
+`2026-11-12T17:58:57Z → 18:59:03Z` (60.1 min), status `partial`, result id 18,
+`config_surface` with the verified session; `refresh_pack_numbers.py` completed.
+Official table unchanged: **24 rows / 133 (18.0%)**, **25 pages (18.8%)**,
+**38 pairs on 36 routes** — the two new disclosure checks produced no confirmation
+on this deployment (`backup`: control 200, 10 variants, 0 hits; `wsdl`: HTTP 500,
+empty body), which is recorded as an honest negative, not a pass.
