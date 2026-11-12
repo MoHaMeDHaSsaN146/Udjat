@@ -4477,3 +4477,26 @@ logout-invalidation, promotion guard, curriculum index) were re-run **on Kali**:
 26 tests, OK — replacing the earlier Windows-only run.
 The earlier chain was confirmed to have died by failing the suite gate, not by
 the host: `CHAIN_DONE` was present and `/tmp/scan15.log` was never created.
+
+### Final scan and table (2026-11-12)
+Scan **#15** (`config_surface`, session `login`): finished `2026-11-12T15:07:40Z`,
+status `partial`, 53.7 minutes, result id 15 — run alone, no suite alongside it.
+`refresh_pack_numbers.py` completed; the official table did not move:
+**24 rows / 133 (18.0%)**, **25 pages / 133 (18.8%)**, **38 pairs on 36 routes**
+(26 inside + 12 outside).
+
+Two operational facts from this run:
+- The earlier "missing" chain was a **stale curriculum index**: the suite failed
+  the index gate, so the chained scan never started (`CHAIN_DONE` was written,
+  `/tmp/scan15.log` was never created). Not a host failure.
+- `_cookie_pairs` now keeps every `Set-Cookie` pair on re-login: keeping only the
+  first pair lost `PHPSESSID` whenever the app also set `security_level`, which
+  made every later probe read as anonymous.
+
+**CAPTCHA reuse — blocked for a human step, not for a code reason.** The check
+(`captcha-reuse`: one value, exactly two POSTs, stop on first rejection) is built,
+has 6 fixtures and is indexed. The live attempt could not run: after the restart
+`login.php` answers `302 → portal.php` yet `portal.php` still renders the login
+form with the captured `PHPSESSID`, so the authenticated session does not persist;
+and `/captcha.php` answers `302` with no code in the HTML — the only CAPTCHA value
+is a rendered image. Reading it is a human step, so no attempt was made.
