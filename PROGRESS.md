@@ -4550,3 +4550,20 @@ Official table unchanged: **24 rows / 133 (18.0%)**, **25 pages (18.8%)**,
 **38 pairs on 36 routes** — the two new disclosure checks produced no confirmation
 on this deployment (`backup`: control 200, 10 variants, 0 hits; `wsdl`: HTTP 500,
 empty body), which is recorded as an honest negative, not a pass.
+
+### Discovery completeness + scan #19 (2026-11-12)
+- **Pages: 124/124 unique pages from `bugs.txt` are now known** (133 rows collapse
+  into 124 unique pages). The last gap, `/ldapi.php`, was seeded as an endpoint
+  (`source=lab-seed`, id 351) after the crawler and `menu_routes` missed it.
+- Endpoints 351, hosts 15. Scan **#19** (`crawler`, `menu_routes`, `crawl_modes`,
+  `config_surface`): `21:06 → 21:11` (4.6 min), `partial`, result 19.
+- Confirmed unchanged: **24 rows / 133 (18.0%)**, **25 pages (18.8%)**,
+  **38 pairs on 36 routes**.
+- Corpus: 3572 findings (INFO 3204, CONFIG 301, INPVAL 38, CLIENT 17, AUTHZ 12);
+  matches: 1328 executed, 790 suggested, 233 rejected, 11 approved.
+- Safe suggestion replay (allowlist of 25 read-only playbooks) ran through
+  `auto_checks`: only `cors-live-probe` was suggested for scan 18 and it returned
+  `inconclusive` (baseline 302), so no new row was confirmed.
+- Still out of reach without a decision: stored XSS and the SQLi/blind family
+  (need writes/active probing), RCE-capable and DoS (excluded by safety),
+  business logic (deferred), CAPTCHA (human-readable value).
