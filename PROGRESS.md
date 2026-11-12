@@ -4434,3 +4434,35 @@ With that, the final gate is `Ran 3108 tests in 1324.849s — OK (skipped=1)`.
 **Left for an explicit operator decision (not touched).** AUTHN flows, file upload,
 business logic, and RCE-capable probes (command injection, PHP code injection,
 Shellshock, CGI RCE, backup-file retrieval), plus DoS probes (excluded by safety).
+
+## Bounded AUTHN / upload round — 2026-11-11 (operator-approved subset)
+
+The operator approved only the low-risk parts of the four classes:
+
+- **AUTHN (bounded)**: `logout-invalidation` — baseline on a protected page with the
+  bound cookie, one logout, replay of the SAME cookie, then an automatic re-login
+  that saves the fresh cookie. Confirmation needs the marker to survive logout.
+  Cookie attributes are read as context; password spraying and repeated login
+  attempts remain forbidden, permanently.
+- **File upload (bounded)**: `upload-canary` — a fixed-name `.txt` body with a marker.
+  Executable extensions are impossible by construction (no filename input), the
+  POST goes through the mutation gate, and a delete URL is used when supplied.
+  A redirect answer is `inconclusive` (login gate), never "not accepted".
+- **Business logic**: deferred — requires a verified full lab-DB backup first.
+- **RCE-capable**: refused; recorded in `labs/bwapp/bug-status.md` as
+  `no_automated_check` ("needs actual code execution, excluded by safety decision"),
+  with no timing/marker substitute.
+
+Commits: `9744145` (ignore `logs/`), `073a980` (both checks + playbooks + fixtures +
+safety table), `d8d02a6` (upload redirect → inconclusive). Focused tests: 11 for the
+upload check, 15 with the promotion guard — all OK.
+
+Live on bWAPP (before the host became unreachable): the logout replay answered
+`baseline=200; logout=302; replay=302` → **not_found** (the session was invalidated);
+the upload POST reached the handler but the canary was not served at `/images/` →
+**not_found** with `upload=200; read=404/marker=False`. Neither is a confirmation.
+
+**Gate pending**: the full suite and the final scan were chained on Kali
+(`/tmp/suite17.log`, `/tmp/scan15.log`) but Kali stopped answering on TCP 22/8000
+while the chain ran (host still pings). Results are unknown until it returns;
+nothing is claimed for those two runs.
