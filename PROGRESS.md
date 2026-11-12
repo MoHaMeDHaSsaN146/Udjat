@@ -4523,3 +4523,10 @@ Scan **#16** (`config_surface`, verified `login` session): `2026-11-12T15:22:52Z
 completed. Official table unchanged: **24 rows / 133 (18.0%)**, **25 pages
 (18.8%)**, **38 pairs on 36 routes**. Scan #15 was the anonymous one and is
 superseded, not deleted (the history keeps both).
+
+### Scan #17 (2026-11-12, requested re-run)
+`2026-11-12T16:30:07Z → 17:29:16Z` (59.2 min), status `partial`, result id 17,
+`config_surface`, session verified before start (`portal.php` 200, no login form).
+`refresh_pack_numbers.py` completed; the official table is unchanged:
+**24 rows / 133**, **25 pages**, **38 pairs on 36 routes**. No new confirmation —
+the run re-exercised what was already recorded rather than adding a row.
