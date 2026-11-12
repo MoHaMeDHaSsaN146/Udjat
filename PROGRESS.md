@@ -4500,3 +4500,19 @@ has 6 fixtures and is indexed. The live attempt could not run: after the restart
 form with the captured `PHPSESSID`, so the authenticated session does not persist;
 and `/captcha.php` answers `302` with no code in the HTML — the only CAPTCHA value
 is a rendered image. Reading it is a human step, so no attempt was made.
+
+### Cookie/session impact review (2026-11-12, before scan #16)
+- **Scope of the defect.** Only code that *wrote* a session from a login response was
+  affected: `check_logout_invalidation`'s re-login saved the first `Set-Cookie` pair
+  only, and the ad-hoc live probes of 2026-11-12 did the same. Operator-bound sessions
+  (the UI login flow uses a real cookie jar) were never written that way.
+- **Which verdicts can be wrong.** Those produced after that bad write, i.e. today's
+  upload/logout/captcha probes and **scan #15** (16:13→17:07), which therefore ran with
+  `security_level` alone — anonymous. Everything up to and including scan #14 predates
+  the write and is unaffected.
+- **bWAPP vs code.** bWAPP is fine: `curl` logs in and `portal.php` answers 200 with the
+  jar; the same jar passed to `_http` also authenticates. The failure was the stored
+  cookie content plus a re-login that saved without verifying. Fixed in `88b21a2`:
+  the candidate cookie must reach the protected marker before it replaces the session.
+- **Re-run.** Scan #16 was started with a curl-bound, verified session
+  (`portal.php` 200, no login form) — its result replaces #15.
