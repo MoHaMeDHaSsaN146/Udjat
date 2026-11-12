@@ -11,8 +11,11 @@ Two different limits are applied, because they measure different things:
   slept on, otherwise a normal page with 30 assets would take minutes.
 * ``allowlist`` and ``methods`` govern *everything*, including subresources.
 
-429/403 responses set :attr:`NetworkGuard.stop_reason`; the runner stops
-instead of retrying, as the operator directive requires.
+429 responses set :attr:`NetworkGuard.stop_reason`; the runner stops instead of
+retrying, as the operator directive requires.  A 403 does too, but only when the
+forbidden request was probe traffic (document/xhr/fetch): a blocked image, font
+or stylesheet is recorded and the run continues, because a static asset saying
+"no" is not the page refusing to be verified (B-3).
 """
 
 from __future__ import annotations
@@ -31,6 +34,9 @@ from app.browser.config import Config
 PACED_TYPES = {"document", "xhr", "fetch"}
 
 STOP_STATUSES = {429, 403}
+#: 429 is server-wide throttling: any resource carrying it stops the run.  A 403
+#: is caller-specific, so it stops only probe traffic (see observe_response).
+ALWAYS_STOP_STATUSES = {429}
 
 
 @dataclass
@@ -151,7 +157,18 @@ class NetworkGuard:
         if status not in STOP_STATUSES:
             return
         url = getattr(response, "url", "")
-        self._log({"event": "stop", "status": status, "url": url})
+        resource_type = _response_resource_type(response)
+        # An unknown resource type counts as probe traffic: this guard is
+        # fail-closed, so losing a real block is worse than stopping early.
+        probe_traffic = resource_type in PACED_TYPES or not resource_type
+        if status not in ALWAYS_STOP_STATUSES and not probe_traffic:
+            # A forbidden static asset is recorded, not fatal: it says nothing
+            # about whether the page under verification may be tested.
+            self._log({"event": "forbidden-asset", "status": status,
+                       "url": url, "resource_type": resource_type})
+            return
+        self._log({"event": "stop", "status": status, "url": url,
+                   "resource_type": resource_type})
         if not self.stop_reason:
             self.stop_reason = f"HTTP {status} at {url}"
 
@@ -164,6 +181,12 @@ class NetworkGuard:
             "stop_reason": self.stop_reason,
             "log_path": str(self._log_path) if self._log_path else "",
         }
+
+
+def _response_resource_type(response) -> str:  # noqa: ANN001 - playwright types
+    """The request's resource type, or "" when the response does not expose it."""
+    request = getattr(response, "request", None)
+    return str(getattr(request, "resource_type", "") or "").lower()
 
 
 def install_guard(context, guard: NetworkGuard) -> None:  # noqa: ANN001

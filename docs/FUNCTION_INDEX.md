@@ -4690,16 +4690,6 @@
 | `InjectionParamBridgeTests.test_a_value_shaped_param_gets_a_suggestion(self)` | 200 | راجع التنفيذ والـcallers في الملف. |
 | `InjectionParamBridgeTests.test_a_synthetic_param_does_not(self)` | 209 | راجع التنفيذ والـcallers في الملف. |
 | `InjectionParamBridgeTests.test_rerun_does_not_duplicate(self)` | 215 | راجع التنفيذ والـcallers في الملف. |
-| `GenericPromotionTests._param(self, scan_id, host_id, path, param)` | 234 | راجع التنفيذ والـcallers في الملف. |
-| `GenericPromotionTests._seed(self, path, param)` | 241 | راجع التنفيذ والـcallers في الملف. |
-| `GenericPromotionTests._ids(self, playbook_id)` | 248 | راجع التنفيذ والـcallers في الملف. |
-| `GenericPromotionTests.test_unexpected_name_on_a_sqli_route_is_promoted(self)` | 252 | راجع التنفيذ والـcallers في الملف. |
-| `GenericPromotionTests.test_a_recorded_database_error_promotes_any_name_on_that_route(self)` | 260 | راجع التنفيذ والـcallers في الملف. |
-| `GenericPromotionTests.test_a_plain_route_without_evidence_is_not_promoted(self)` | 270 | راجع التنفيذ والـcallers في الملف. |
-| `GenericPromotionTests.test_known_family_names_keep_working(self)` | 276 | راجع التنفيذ والـcallers في الملف. |
-| `GenericPromotionTests.test_a_param_on_a_redirect_route_is_promoted(self)` | 283 | راجع التنفيذ والـcallers في الملف. |
-| `GenericPromotionTests.test_a_stored_location_promotes_that_routes_parameters(self)` | 291 | راجع التنفيذ والـcallers في الملف. |
-| `GenericPromotionTests.test_a_plain_route_is_not_promoted_for_redirect(self)` | 303 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_a21_cors_hygiene.py
 
@@ -5358,44 +5348,40 @@
 | `GuardTests.test_disallowed_method_blocked_even_on_allowed_host(self)` | 143 | راجع التنفيذ والـcallers في الملف. |
 | `GuardTests.test_route_records_and_aborts(self)` | 147 | راجع التنفيذ والـcallers في الملف. |
 | `GuardTests.test_429_sets_stop_reason(self)` | 156 | راجع التنفيذ والـcallers في الملف. |
-| `GuardTests.test_403_on_a_static_asset_does_not_stop_the_run(self)` | 167 | راجع التنفيذ والـcallers في الملف. |
-| `GuardTests.test_403_on_probe_traffic_still_stops_the_run(self)` | 182 | راجع التنفيذ والـcallers في الملف. |
-| `GuardTests.test_429_on_a_static_asset_still_stops_the_run(self)` | 196 | راجع التنفيذ والـcallers في الملف. |
-| `GuardTests.test_unknown_resource_type_is_treated_as_probe_traffic(self)` | 211 | راجع التنفيذ والـcallers في الملف. |
-| `InstrumentationTests.test_all_hooks_present_by_default(self)` | 223 | راجع التنفيذ والـcallers في الملف. |
-| `InstrumentationTests.test_disabling_a_sink_removes_its_hook(self)` | 233 | راجع التنفيذ والـcallers في الملف. |
-| `InstrumentationTests.test_token_is_unique_per_probe(self)` | 240 | راجع التنفيذ والـcallers في الملف. |
-| `InstrumentationTests.test_prototype_property_is_identifier_safe(self)` | 243 | راجع التنفيذ والـcallers في الملف. |
-| `JsVersionTests.setUpClass(cls)` | 250 | راجع التنفيذ والـcallers في الملف. |
-| `JsVersionTests.test_angular_1_7_7_is_affected_by_cve_2020_7676(self)` | 255 | راجع التنفيذ والـcallers في الملف. |
-| `JsVersionTests.test_angular_1_8_0_is_not_flagged(self)` | 259 | راجع التنفيذ والـcallers في الملف. |
-| `JsVersionTests.test_source_version_is_extracted_from_a_filename(self)` | 262 | راجع التنفيذ والـcallers في الملف. |
-| `JsVersionTests.test_unversioned_script_is_ignored(self)` | 266 | راجع التنفيذ والـcallers في الملف. |
-| `PrecisionTests.test_canary_inside_a_same_origin_query_is_not_the_destination(self)` | 273 | راجع التنفيذ والـcallers في الملف. |
-| `PrecisionTests.test_link_write_to_a_same_origin_href_is_a_note_not_a_finding(self)` | 281 | راجع التنفيذ والـcallers في الملف. |
-| `PrecisionTests.test_link_write_to_the_canary_host_is_a_finding(self)` | 295 | راجع التنفيذ والـcallers في الملف. |
-| `PrecisionTests.test_payload_keeps_quotes_and_angles_literal(self)` | 309 | راجع التنفيذ والـcallers في الملف. |
-| `PrecisionTests.test_fragment_route_injects_inside_hash(self)` | 317 | Juice Shop's DOM page is ``/#/search?q=``, not the JSON API. |
-| `PrecisionTests.test_fragment_execution_is_a_medium_dom_finding(self)` | 326 | The fragment never reaches the server, so execution is DOM-side even |
-| `PrecisionTests.test_dom_xss_needs_a_page_side_markup_sink(self)` | 344 | Execution alone is not enough: server-rendered markup that runs is |
-| `PrecisionTests.test_csti_accepts_an_interpolated_attribute(self)` | 358 | The server only sees {{1337*7}}; 9359 can only come from evaluation. |
-| `PrecisionTests.test_csti_rejects_plain_reflection(self)` | 372 | راجع التنفيذ والـcallers في الملف. |
-| `_AlwaysDetector.__init__(self, mode='always')` | 386 | راجع التنفيذ والـcallers في الملف. |
-| `_AlwaysDetector.probes(self, candidate: Candidate)` | 390 | راجع التنفيذ والـcallers في الملف. |
-| `_AlwaysDetector.evaluate(self, probe: Probe, obs: Observation)` | 394 | راجع التنفيذ والـcallers في الملف. |
-| `_AlwaysDetector.inconclusive(self, probe: Probe, obs: Observation)` | 406 | راجع التنفيذ والـcallers في الملف. |
-| `_FakeManager.__init__(self, config, guard, cookies=None)` | 411 | راجع التنفيذ والـcallers في الملف. |
-| `_FakeManager.__enter__(self)` | 415 | راجع التنفيذ والـcallers في الملف. |
-| `_FakeManager.__exit__(self, *exc)` | 418 | راجع التنفيذ والـcallers في الملف. |
-| `_FakeManager.observe(self, url, token, action='')` | 421 | راجع التنفيذ والـcallers في الملف. |
-| `_StopManager.observe(self, url, token, action='')` | 428 | راجع التنفيذ والـcallers في الملف. |
-| `RunnerTests.runner(self, detector, manager_factory=_FakeManager, **overrides)` | 434 | راجع التنفيذ والـcallers في الملف. |
-| `RunnerTests.candidate(self)` | 440 | راجع التنفيذ والـcallers في الملف. |
-| `RunnerTests.test_three_of_three_is_a_finding(self)` | 443 | راجع التنفيذ والـcallers في الملف. |
-| `RunnerTests.test_one_of_three_is_never_presented_as_a_finding(self)` | 449 | راجع التنفيذ والـcallers في الملف. |
-| `RunnerTests.test_silence_produces_a_note_not_a_finding(self)` | 456 | راجع التنفيذ والـcallers في الملف. |
-| `RunnerTests.test_429_stops_the_run(self)` | 462 | راجع التنفيذ والـcallers في الملف. |
-| `RunnerTests.test_page_budget_stops_before_confirmation(self)` | 468 | راجع التنفيذ والـcallers في الملف. |
+| `InstrumentationTests.test_all_hooks_present_by_default(self)` | 168 | راجع التنفيذ والـcallers في الملف. |
+| `InstrumentationTests.test_disabling_a_sink_removes_its_hook(self)` | 178 | راجع التنفيذ والـcallers في الملف. |
+| `InstrumentationTests.test_token_is_unique_per_probe(self)` | 185 | راجع التنفيذ والـcallers في الملف. |
+| `InstrumentationTests.test_prototype_property_is_identifier_safe(self)` | 188 | راجع التنفيذ والـcallers في الملف. |
+| `JsVersionTests.setUpClass(cls)` | 195 | راجع التنفيذ والـcallers في الملف. |
+| `JsVersionTests.test_angular_1_7_7_is_affected_by_cve_2020_7676(self)` | 200 | راجع التنفيذ والـcallers في الملف. |
+| `JsVersionTests.test_angular_1_8_0_is_not_flagged(self)` | 204 | راجع التنفيذ والـcallers في الملف. |
+| `JsVersionTests.test_source_version_is_extracted_from_a_filename(self)` | 207 | راجع التنفيذ والـcallers في الملف. |
+| `JsVersionTests.test_unversioned_script_is_ignored(self)` | 211 | راجع التنفيذ والـcallers في الملف. |
+| `PrecisionTests.test_canary_inside_a_same_origin_query_is_not_the_destination(self)` | 218 | راجع التنفيذ والـcallers في الملف. |
+| `PrecisionTests.test_link_write_to_a_same_origin_href_is_a_note_not_a_finding(self)` | 226 | راجع التنفيذ والـcallers في الملف. |
+| `PrecisionTests.test_link_write_to_the_canary_host_is_a_finding(self)` | 240 | راجع التنفيذ والـcallers في الملف. |
+| `PrecisionTests.test_payload_keeps_quotes_and_angles_literal(self)` | 254 | راجع التنفيذ والـcallers في الملف. |
+| `PrecisionTests.test_fragment_route_injects_inside_hash(self)` | 262 | Juice Shop's DOM page is ``/#/search?q=``, not the JSON API. |
+| `PrecisionTests.test_fragment_execution_is_a_medium_dom_finding(self)` | 271 | The fragment never reaches the server, so execution is DOM-side even |
+| `PrecisionTests.test_dom_xss_needs_a_page_side_markup_sink(self)` | 289 | Execution alone is not enough: server-rendered markup that runs is |
+| `PrecisionTests.test_csti_accepts_an_interpolated_attribute(self)` | 303 | The server only sees {{1337*7}}; 9359 can only come from evaluation. |
+| `PrecisionTests.test_csti_rejects_plain_reflection(self)` | 317 | راجع التنفيذ والـcallers في الملف. |
+| `_AlwaysDetector.__init__(self, mode='always')` | 331 | راجع التنفيذ والـcallers في الملف. |
+| `_AlwaysDetector.probes(self, candidate: Candidate)` | 335 | راجع التنفيذ والـcallers في الملف. |
+| `_AlwaysDetector.evaluate(self, probe: Probe, obs: Observation)` | 339 | راجع التنفيذ والـcallers في الملف. |
+| `_AlwaysDetector.inconclusive(self, probe: Probe, obs: Observation)` | 351 | راجع التنفيذ والـcallers في الملف. |
+| `_FakeManager.__init__(self, config, guard, cookies=None)` | 356 | راجع التنفيذ والـcallers في الملف. |
+| `_FakeManager.__enter__(self)` | 360 | راجع التنفيذ والـcallers في الملف. |
+| `_FakeManager.__exit__(self, *exc)` | 363 | راجع التنفيذ والـcallers في الملف. |
+| `_FakeManager.observe(self, url, token, action='')` | 366 | راجع التنفيذ والـcallers في الملف. |
+| `_StopManager.observe(self, url, token, action='')` | 373 | راجع التنفيذ والـcallers في الملف. |
+| `RunnerTests.runner(self, detector, manager_factory=_FakeManager, **overrides)` | 379 | راجع التنفيذ والـcallers في الملف. |
+| `RunnerTests.candidate(self)` | 385 | راجع التنفيذ والـcallers في الملف. |
+| `RunnerTests.test_three_of_three_is_a_finding(self)` | 388 | راجع التنفيذ والـcallers في الملف. |
+| `RunnerTests.test_one_of_three_is_never_presented_as_a_finding(self)` | 394 | راجع التنفيذ والـcallers في الملف. |
+| `RunnerTests.test_silence_produces_a_note_not_a_finding(self)` | 401 | راجع التنفيذ والـcallers في الملف. |
+| `RunnerTests.test_429_stops_the_run(self)` | 407 | راجع التنفيذ والـcallers في الملف. |
+| `RunnerTests.test_page_budget_stops_before_confirmation(self)` | 413 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_browser_live.py
 

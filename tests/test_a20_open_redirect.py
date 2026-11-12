@@ -219,5 +219,93 @@ class InjectionParamBridgeTests(ProjectCase):
         self.assertEqual(len(self._matches()), 1)
 
 
+
+
+class GenericPromotionTests(ProjectCase):
+    """A parameter the name lists never heard of can still be promoted.
+
+    The allowlists can only name spellings someone thought of. bWAPP's
+    ``/sqli_1.php?title=`` is a real injection whose parameter is called
+    ``title``, so promotion must also follow observed evidence: the route's own
+    declared class, a collector's injection/database-error finding on that
+    route, or a Location header the route already answered with.
+    """
+
+    def _param(self, scan_id, host_id, path, param):
+        return db.add_finding(
+            self.project.db_path, scan_id, host_id, None, "INFO",
+            "discovered_param", f"example.test{path} ? {param}",
+            json.dumps({"host": "example.test", "path": path, "param": param,
+                        "source": "param_discovery"}))
+
+    def _seed(self, path, param):
+        scan_id = db.create_scan(self.project.db_path)
+        host_id = db.upsert_host(self.project.db_path, "example.test",
+                                 "example.test", scan_id)
+        fid = self._param(scan_id, host_id, path, param)
+        return scan_id, host_id, fid
+
+    def _ids(self, playbook_id):
+        return [m for m in db.list_matches(self.project.db_path)
+                if m["playbook_id"] == playbook_id]
+
+    def test_unexpected_name_on_a_sqli_route_is_promoted(self):
+        scan_id, _host_id, fid = self._seed("/sqli_1.php", "title")
+        n = scan._bridge_injection_params(self.project, scan_id, playbook_engine)
+        self.assertEqual(n, 1)
+        rows = self._ids("sqlmap-injection-probe")
+        self.assertEqual(rows[0]["finding_id"], fid)
+        self.assertIn("injection class", rows[0]["result"])
+
+    def test_a_recorded_database_error_promotes_any_name_on_that_route(self):
+        scan_id, host_id, _fid = self._seed("/product", "title")
+        db.add_finding(self.project.db_path, scan_id, host_id, None, "ERR",
+                       "error_signature_get", "example.test/product?title=x",
+                       json.dumps({"host": "example.test", "path": "/product"}))
+        n = scan._bridge_injection_params(self.project, scan_id, playbook_engine)
+        self.assertEqual(n, 1)
+        self.assertIn("database-error",
+                      self._ids("sqlmap-injection-probe")[0]["result"])
+
+    def test_a_plain_route_without_evidence_is_not_promoted(self):
+        scan_id, _host_id, _fid = self._seed("/about", "title")
+        n = scan._bridge_injection_params(self.project, scan_id, playbook_engine)
+        self.assertEqual(n, 0)
+        self.assertEqual(self._ids("sqlmap-injection-probe"), [])
+
+    def test_known_family_names_keep_working(self):
+        scan_id, _host_id, _fid = self._seed("/rest/products/search", "q")
+        n = scan._bridge_injection_params(self.project, scan_id, playbook_engine)
+        self.assertEqual(n, 1)
+        self.assertIn("value-shaped",
+                      self._ids("sqlmap-injection-probe")[0]["result"])
+
+    def test_a_param_on_a_redirect_route_is_promoted(self):
+        scan_id, _host_id, fid = self._seed("/redir_1.php", "x")
+        n = scan._bridge_redirect_params(self.project, scan_id, playbook_engine)
+        self.assertEqual(n, 1)
+        rows = self._ids("open-redirect-probe")
+        self.assertEqual(rows[0]["finding_id"], fid)
+        self.assertIn("redirect class", rows[0]["result"])
+
+    def test_a_stored_location_promotes_that_routes_parameters(self):
+        scan_id, host_id, _fid = self._seed("/go", "x")
+        db.add_finding(
+            self.project.db_path, scan_id, host_id, None, "INFO", "endpoint",
+            "example.test/go", json.dumps({"path": "/go",
+                                          "response": {"status": 302,
+                                                       "location": "/login.php"}}))
+        n = scan._bridge_redirect_params(self.project, scan_id, playbook_engine)
+        self.assertGreaterEqual(n, 1)
+        self.assertIn("Location header",
+                      self._ids("open-redirect-probe")[0]["result"])
+
+    def test_a_plain_route_is_not_promoted_for_redirect(self):
+        scan_id, _host_id, _fid = self._seed("/about", "x")
+        n = scan._bridge_redirect_params(self.project, scan_id, playbook_engine)
+        self.assertEqual(n, 0)
+        self.assertEqual(self._ids("open-redirect-probe"), [])
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 import threading
 import time
 import urllib.error
@@ -21,7 +22,7 @@ import urllib.request
 from app.scope import urlopen as target_urlopen
 from pathlib import Path
 
-from app import db, scope
+from app import db, scope, sessions
 from app.collectors import _shell
 from app.config import WORDLISTS_DIR
 from app.models import Finding, Project
@@ -30,15 +31,34 @@ log = logging.getLogger(__name__)
 
 UA = "Mozilla/5.0 (Udjat gapfill)"
 TIMEOUT = 12
-MAX_ENDPOINTS = 30
+#: Endpoints this collector will touch per run. bWAPP's menu enumeration took
+#: the recorded surface from 46 to 264 endpoints, so a 120 cut left more than
+#: half the routes (including whole POST-form pages) unread. The real bounds
+#: are RUN_DEADLINE, the per-host probe budget and the shared request budget.
+MAX_ENDPOINTS = 400
 MAX_PARAMS = 120
 # 14.10: per-HOST probe budget (was one global MAX_PROBES shared by every
 # host — the first ~12 endpoints could starve the rest). Fairness costs
 # depth: each host gets a full mine of its first few endpoints instead.
 MAX_PROBES_PER_HOST = 600
-RUN_DEADLINE = 300.0  # seconds max for the whole collector — bounded scans
+# Reading a page's own form is one request per route, and it must not consume a
+# probe slot: MAX_PROBES_PER_HOST counts probes, and the budget test pins that.
+# It gets its own per-host allowance; the run deadline and the shared request
+# budget (paid by every urlopen) still bound the total.
+PAGE_READS_PER_HOST = 200
+#: Wall-clock bound for the whole collector. bWAPP's enumerated surface is
+#: 204 routes on one host; at 300s the run died at route 100 and left the rest
+#: unread. Bounded, but sized to actually finish a single-host sweep.
+RUN_DEADLINE = 900.0
 SLEEP = 0.1
 CANARY = "UdjatProbe9371"
+
+#: netloc -> session headers for this run. A probe without the operator
+#: session reads the login page, not the route: on bWAPP every path
+#: redirects to login.php, so 600 probes confirmed 0 parameters
+#: (measured 2026-11-09) while the same URLs reflected immediately with
+#: the cookie. Host-locked by construction: one entry per netloc.
+_AUTH: dict[str, dict[str, str]] = {}
 
 # Probing is parallel only as far as the TARGET allows. PHP's default file
 # session handler serialises every request that carries the same session id, so
@@ -95,7 +115,10 @@ def _get(url: str) -> tuple[int, str, str]:
     reflected". Measured 2026-11-01 on demo.testfire.net: 0 findings from 600
     probes and no way to tell which of the three it was.
     """
-    req = urllib.request.Request(url, headers={"User-Agent": UA})
+    parts = urllib.parse.urlsplit(url)
+    headers = {"User-Agent": UA}
+    headers.update(_AUTH.get(parts.netloc) or {})
+    req = urllib.request.Request(url, headers=headers)
     try:
         with target_urlopen(req, timeout=TIMEOUT) as resp:
             ctype = resp.headers.get("Content-Type", "")
@@ -163,9 +186,73 @@ def _arjun(url: str, workdir: Path, tag: str,
     return sorted(set(found))
 
 
+_FIELD_RE = re.compile(
+    r"""<(?:input|select|textarea)\b[^>]*\bname\s*=\s*["\']([^"\']+)["\']""",
+    re.I)
+
+
+_TAG_RE = re.compile(r"<(input|button|select|textarea)\b([^>]*)>", re.I)
+_NAME_RE = re.compile(r"""\bname\s*=\s*["']([^"']+)["']""", re.I)
+_VALUE_RE = re.compile(r"""\bvalue\s*=\s*["']([^"']*)["']""", re.I)
+_TYPE_RE = re.compile(r"""\btype\s*=\s*["']([^"']+)["']""", re.I)
+_CONTROLS = ("submit", "image", "button")
+
+
+def declared_form(base: str, path: str,
+                  limit: int = 12) -> tuple[list[str], list[tuple[str, str]]]:
+    """(field names, control pairs) the page declares for its own form.
+
+    Both halves matter. A field name alone is not a request the app acts on:
+    bWAPP's sqli_1.php answers 200 and echoes nothing unless the form's own
+    submit control (`action=search`) is in the query, which is why 600
+    wordlist probes confirmed zero parameters while the page declared `title`
+    in plain sight (measured 2026-11-09). Declared controls are static,
+    server-supplied values from the page — never invented.
+    """
+    try:
+        code, body, failure = _get(base + path)
+    except (TypeError, ValueError):
+        # A caller that stubs _get with something unpythonic must not take the
+        # whole collector down: no page means no declared fields, nothing more.
+        return [], []
+    if failure or not body:
+        return [], []
+    names: list[str] = []
+    controls: list[tuple[str, str]] = []
+    for tag, attrs in _TAG_RE.findall(body[:200_000]):
+        attrs = attrs.lower()
+        kind = ("" if tag.lower() == "button"
+                else (_TYPE_RE.search(attrs).group(1).lower()
+                      if _TYPE_RE.search(attrs) else ""))
+        name_match = _NAME_RE.search(attrs)
+        if not name_match:
+            continue
+        name = name_match.group(1).strip()
+        if not name:
+            continue
+        value_match = _VALUE_RE.search(attrs)
+        value = value_match.group(1) if value_match else ""
+        if tag.lower() == "button" or kind in _CONTROLS:
+            controls.append((name, value or "submit"))
+        elif kind in ("hidden", "checkbox", "radio"):
+            controls.append((name, value))
+        elif name not in names:
+            names.append(name)
+        if len(names) >= limit:
+            break
+    return names, controls
+
+
+def declared_names(base: str, path: str, limit: int = 12) -> list[str]:
+    """The page's declared field names (see declared_form for the controls)."""
+    return declared_form(base, path, limit)[0]
+
+
 def _miner(base: str, path: str, names: list[str], budget: list[int],
            lock: threading.Lock,
-           stop_at: float | None = None) -> tuple[list[str], list[str]]:
+           stop_at: float | None = None,
+           extra: tuple[tuple[str, str], ...] = ()
+           ) -> tuple[list[str], list[str]]:
     """Bounded parallel reflection miner. budget[0] caps probes for THIS host.
 
     ``stop_at`` is an absolute monotonic deadline shared with the caller. It is
@@ -187,8 +274,12 @@ def _miner(base: str, path: str, names: list[str], budget: list[int],
         # Unique canary per param: a shared value can't tell WHICH parameter
         # reflected, but a per-name one attributes the hit exactly.
         marker = f"{CANARY}-{name}"
-        url = base + path + ("&" if "?" in path else "?") + \
-            f"{urllib.parse.quote(name, safe='')}={urllib.parse.quote(marker, safe='')}"
+        tail = (f"{urllib.parse.quote(name, safe='')}"
+                f"={urllib.parse.quote(marker, safe='')}")
+        for key, value in extra:
+            tail += (f"&{urllib.parse.quote(key, safe='')}"
+                     f"={urllib.parse.quote(value, safe='')}")
+        url = base + path + ("&" if "?" in path else "?") + tail
         code, body, failure = _get(url)
         time.sleep(SLEEP)
         if failure:
@@ -235,8 +326,25 @@ def run(project: Project, workdir: Path) -> list[Finding]:
     # MAX_ENDPOINTS is a hard cut, so ORDER IS THE BUDGET. Sorting by probe
     # priority first means the cut falls on assets instead of on the routes that
     # can actually carry a parameter.
+    # Repeated scans must EXPAND, not re-mine the same first N routes. A
+    # route that already carries a discovered parameter sorts last, so each
+    # run reaches further into the surface than the one before it.
+    covered: set[str] = set()
+    try:
+        conn = db.get_conn(project.db_path)
+        try:
+            covered = {row[0] for row in conn.execute(
+                "SELECT endpoint_path FROM findings WHERE "
+                "kind IN ('discovered_param','declared_param') AND "
+                "endpoint_path IS NOT NULL")}
+        finally:
+            conn.close()
+    except Exception:
+        covered = set()
     for h in by_host:
-        by_host[h] = sorted(dict.fromkeys(by_host[h]), key=_probe_priority)
+        by_host[h] = sorted(dict.fromkeys(by_host[h]),
+                            key=lambda p: (_probe_priority(p),
+                                           p in covered))
 
     names = _param_names()
     findings: list[Finding] = []
@@ -278,7 +386,22 @@ def run(project: Project, workdir: Path) -> list[Finding]:
         base = base_for(host)
         if base is None:
             continue
+        netloc = urllib.parse.urlsplit(base).netloc
+        if netloc not in _AUTH:
+            for scheme in ("http", "https"):
+                for meta in sessions.list_sessions(project):
+                    got = sessions.headers_for(project, meta["name"],
+                                               netloc, scheme)
+                    if got:
+                        _AUTH[netloc] = got
+                        break
+                if netloc in _AUTH:
+                    break
+            if _AUTH.get(netloc):
+                log.info("param_discovery: probing %s with a stored session",
+                         netloc)
         budget = [MAX_PROBES_PER_HOST]
+        page_reads = [0]
         for i, path in enumerate(paths[:MAX_ENDPOINTS]):
             if budget[0] <= 0:
                 log.info("param_discovery: per-host probe budget exhausted for %s",
@@ -301,11 +424,22 @@ def run(project: Project, workdir: Path) -> list[Finding]:
             if _probe_priority(path) >= 3:
                 continue
             url = base + path
+            declared: list[str] = []
+            controls: list[tuple[str, str]] = []
+            if page_reads[0] < PAGE_READS_PER_HOST:
+                page_reads[0] += 1
+                declared, controls = declared_form(base, path)
             params = _arjun(url, workdir, f"{len(findings)}-{i}",
                             timeout=max(10.0, min(600.0, remaining)))
             if params is None:
-                params, failures = _miner(base, path, names, budget, lock,
-                                         stop_at=deadline)
+                # Declared names outrank a guessed wordlist: when the page
+                # names its own fields, probing 120 guesses over it spends
+                # the budget the next route needs and dilutes attribution.
+                candidates = declared or names
+                params, failures = _miner(
+                    base, path, candidates, budget, lock,
+                    stop_at=deadline,
+                    extra=tuple(controls) if declared else ())
                 probes_failed.extend(failures)
                 probes_attempted.append(len(names))
             for param in params[:25]:
@@ -316,6 +450,19 @@ def run(project: Project, workdir: Path) -> list[Finding]:
                     raw_json=json.dumps({"host": host, "path": path,
                                          "param": param,
                                          "source": "param_discovery"})))
+            # A parameter the page declares for itself is a real input even
+            # when the app never echoes it (bWAPP's sqli_1.php queries with
+            # `title` and prints a table, never the value). Its own kind on
+            # purpose: declared, NOT reflection-confirmed.
+            for param in declared:
+                findings.append(Finding(
+                    hostname=host, category="INFO", kind="declared_param",
+                    value=f"{host}{path} ? {param}",
+                    endpoint_path=path,
+                    raw_json=json.dumps({"host": host, "path": path,
+                                         "param": param,
+                                         "source": "declared_form",
+                                         "controls": [k for k, _v in controls]})))
     # A probe that never reached the target is not evidence that the parameter
     # is absent. Report it, so "0 confirmed" can never again mean "0 responses"
     # without saying so (measured 2026-11-01: demo.testfire.net returned 0 on

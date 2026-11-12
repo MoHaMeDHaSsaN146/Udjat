@@ -164,6 +164,61 @@ class GuardTests(_ConfigCase):
         self.assertIn("429", g.stop_reason)
 
 
+    def test_403_on_a_static_asset_does_not_stop_the_run(self):
+        g = self.guard()
+
+        class _Request:
+            resource_type = "image"
+
+        class _Response:
+            status = 403
+            url = "https://shop.test/img/badge.png"
+            request = _Request()
+
+        g.observe_response(_Response())
+        # B-3: one blocked image must not abort the whole verification.
+        self.assertEqual(g.stop_reason, "")
+
+    def test_403_on_probe_traffic_still_stops_the_run(self):
+        g = self.guard()
+
+        class _Request:
+            resource_type = "document"
+
+        class _Response:
+            status = 403
+            url = "https://shop.test/catalog"
+            request = _Request()
+
+        g.observe_response(_Response())
+        self.assertIn("403", g.stop_reason)
+
+    def test_429_on_a_static_asset_still_stops_the_run(self):
+        g = self.guard()
+
+        class _Request:
+            resource_type = "font"
+
+        class _Response:
+            status = 429
+            url = "https://shop.test/fonts/x.woff2"
+            request = _Request()
+
+        g.observe_response(_Response())
+        # Throttling is server-wide: any resource carrying it ends the run.
+        self.assertIn("429", g.stop_reason)
+
+    def test_unknown_resource_type_is_treated_as_probe_traffic(self):
+        g = self.guard()
+
+        class _Response:
+            status = 403
+            url = "https://shop.test/x"
+
+        g.observe_response(_Response())
+        self.assertIn("403", g.stop_reason)
+
+
 class InstrumentationTests(unittest.TestCase):
     def test_all_hooks_present_by_default(self):
         script = build_init_script(Instrumentation(), "tok123")

@@ -153,12 +153,23 @@ class ParamDiscoveryBaseTests(unittest.TestCase):
                                    return_value=[]) as arjun, \
                  mock.patch.object(param_discovery, "_miner",
                                    return_value=[]), \
-                 mock.patch.object(param_discovery, "_get") as get, \
+                 mock.patch.object(param_discovery, "_get",
+                                   return_value=(200, "", "")) as get, \
                  mock.patch.object(param_discovery, "SLEEP", 0):
                 param_discovery.run(project, workdir)
         self.assertEqual(arjun.call_args[0][0],
                          "http://demo.example.test:8080/p1")
-        get.assert_not_called()
+        # The collector does read the page once to learn its declared fields,
+        # and the URL it asks for is the recorded origin verbatim: no
+        # https-then-http:80 guess is made on the way.
+        calls = [call.args[0] for call in get.call_args_list]
+        self.assertTrue(calls, "the declared-field read never fetched the route")
+        # Every read goes to the recorded origin, port included. The collector
+        # may also read the host root while it resolves a session, which is the
+        # same origin and therefore the same assertion.
+        for url in calls:
+            self.assertTrue(url.startswith("http://demo.example.test:8080"), url)
+        self.assertIn("http://demo.example.test:8080/p1", calls)
 
 
 if __name__ == "__main__":

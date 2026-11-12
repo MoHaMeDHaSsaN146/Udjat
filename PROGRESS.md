@@ -4692,3 +4692,12 @@ wire-header, path-source and JSON-body regressions); the focused live checks
 above on Kali. Final full suite: `Ran 3178 tests in 909.975s — OK (skipped=1)`;
 `update_docs.py` and `update_docs.py --check` both exited 0. These results are
 also recorded in the commit message.
+
+**Clean-checkout repair:** `HEAD` imported `app.collectors.menu_routes` (and
+registered `menu_routes`/`param_discovery` in `scan.py`) while the collector and
+its test were still untracked; `FUNCTION_INDEX.md` had also been generated from
+a working tree with uncommitted browser/param code. A checkpoint commit adds the
+missing `menu_routes` collector, its 15 tests, the synchronised
+`param_discovery` and browser-guard changes, and regenerated docs from a clean
+archive. Verified in `.tmp/clean-fix`: `import app.scan` succeeded,
+`update_docs.py --check` exited 0, and the focused 55 tests passed.
