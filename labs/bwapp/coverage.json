@@ -3,19 +3,19 @@
   "ground_truth_total": 133,
   "ground_truth_routes": 127,
   "ground_truth_source": "labs/bwapp/bugs.txt",
-  "measured_at": "2026-11-11T09:19:03+00:00",
+  "measured_at": "2026-11-12T20:47:21.306344+00:00",
   "method": "menus enumerated through the app's own POST form; parameters confirmed by reflection or read from the page's declared fields; a route is never marked covered without a check",
   "summary": {
-    "scan_id": 9,
+    "scan_id": 20,
     "endpoints_recorded": 204,
     "menu_declared_routes": 176,
     "routes_with_parameters": 82,
     "parameters_recorded": 211,
-    "routes_with_executed_check": 85,
-    "automated_finding": 31,
-    "bounded_probe": 57,
-    "suggestion_only": 10,
-    "not_verified": 106
+    "routes_with_executed_check": 105,
+    "automated_finding": 42,
+    "bounded_probe": 64,
+    "suggestion_only": 7,
+    "not_verified": 91
   },
   "routes": [
     {
@@ -1047,9 +1047,24 @@
         "bug",
         "security_level"
       ],
-      "checks": [],
+      "checks": [
+        {
+          "playbook": "reflected-marker",
+          "param": "",
+          "status": "executed",
+          "result": "[2026-11-12 build] the baseline answered with a login/redirect/access gate; reflection cannot be judged",
+          "verdict": "inconclusive"
+        },
+        {
+          "playbook": "reflected-marker",
+          "param": "x-udjat",
+          "status": "executed",
+          "result": "[2026-11-12 build] the query marker was HTML-encoded; the exercise reflects the URL path and no generic path-mutation check exists",
+          "verdict": "inconclusive"
+        }
+      ],
       "status": "bounded_probe",
-      "reason": "parameter confirmed by reflection; no check executed yet",
+      "reason": "the query marker was HTML-encoded; the exercise reflects the URL path and no generic path-mutation check exists",
       "menu_declared": true
     },
     {
@@ -1128,10 +1143,17 @@
           "param": "entry",
           "status": "executed",
           "result": "[2026-11-11T14:40:00+00:00] target=127.0.0.1 playbook=second-order-injection-candidate verdict=confirmed approved_by=operator-mutation-authorization-2026-11-11 :: status=200; marker_len=21; raw=True; html_escaped=False; marker_has_markup=no; marker not quoted — the stored value reappears on the blog page from storage (write performed by labs/bwapp/tools/second_order_write.py; a separate markup canary rendered as raw HTML in the same table cell)"
+        },
+        {
+          "playbook": "stored-markup-probe",
+          "param": "",
+          "status": "executed",
+          "result": "[2026-11-12 build] inert HTML persisted and reappeared unescaped on a separate GET; stored markup injection, browser script execution untested",
+          "verdict": "confirmed"
         }
       ],
       "status": "automated_finding",
-      "reason": "second-order storage confirmed: the canary written in the blog reappears in a fresh GET, and a markup canary was rendered unescaped in the same cell",
+      "reason": "a check confirmed this route in the 2026-11-12 build",
       "menu_declared": true
     },
     {
@@ -1376,9 +1398,17 @@
         "bug",
         "security_level"
       ],
-      "checks": [],
-      "status": "suggestion_only",
-      "reason": "parameter declared by the page; not reflected, no check",
+      "checks": [
+        {
+          "playbook": "disclosure-endpoint",
+          "param": "",
+          "status": "executed",
+          "result": "[2026-11-12 build] the response advertises a software version in a header",
+          "verdict": "confirmed"
+        }
+      ],
+      "status": "automated_finding",
+      "reason": "a check confirmed this route in the 2026-11-12 build",
       "menu_declared": true
     },
     {
@@ -1387,9 +1417,17 @@
         "bug",
         "security_level"
       ],
-      "checks": [],
-      "status": "suggestion_only",
-      "reason": "parameter declared by the page; not reflected, no check",
+      "checks": [
+        {
+          "playbook": "disclosure-endpoint",
+          "param": "",
+          "status": "executed",
+          "result": "[2026-11-12 build] robots.txt is served with User-agent and Disallow rules that name real paths",
+          "verdict": "confirmed"
+        }
+      ],
+      "status": "automated_finding",
+      "reason": "a check confirmed this route in the 2026-11-12 build",
       "menu_declared": true
     },
     {
@@ -1480,10 +1518,17 @@
           "status": "executed",
           "result": "[2026-11-10T14:24:43.565186+00:00] target=127.0.0.1 playbook=dalfox-xss-probe verdict=not_found approved_by=operator-2026-11-10 :: dalfox reported 0 findings via 'ticket_quantity' || dalfox on ticket_quantity (180s cap); custom=wordlists/xss/xss.txt; max-payloads=80; cookies=[operator:PHPSESSID,security_level] || full tool log: tool_logs/dalfox-20261110T142443-13dac27c.log",
           "verdict": "not_found"
+        },
+        {
+          "playbook": "price-tamper-accepted",
+          "param": "",
+          "status": "executed",
+          "result": "[2026-11-12 build] the server computed the charged total from the client-supplied 'ticket_price' (15 -> 0.01); client-controlled pricing accepted (one order response, no checkout followed)",
+          "verdict": "confirmed"
         }
       ],
-      "status": "bounded_probe",
-      "reason": "a check ran and did not confirm",
+      "status": "automated_finding",
+      "reason": "a check confirmed this route in the 2026-11-12 build",
       "menu_declared": true
     },
     {
@@ -1503,9 +1548,17 @@
         "bug",
         "security_level"
       ],
-      "checks": [],
-      "status": "suggestion_only",
-      "reason": "parameter declared by the page; not reflected, no check",
+      "checks": [
+        {
+          "playbook": "clickjacking-frame-protection-missing",
+          "param": "",
+          "status": "executed",
+          "result": "[2026-11-12 build] clickjacking exposure: no X-Frame-Options and no CSP frame-ancestors, so a cross-origin iframe can render this page (headers only; the page was never framed or clicked)",
+          "verdict": "confirmed"
+        }
+      ],
+      "status": "automated_finding",
+      "reason": "a check confirmed this route in the 2026-11-12 build",
       "menu_declared": true
     },
     {
@@ -1808,9 +1861,24 @@
     {
       "route": "/rlfi.php",
       "params": [],
-      "checks": [],
-      "status": "not_verified",
-      "reason": "route discovered, no input and no check",
+      "checks": [
+        {
+          "playbook": "traversal-file-read",
+          "param": "",
+          "status": "executed",
+          "result": "[2026-11-12 build] the control answered with a login/redirect/access gate; traversal cannot be judged from it",
+          "verdict": "inconclusive"
+        },
+        {
+          "playbook": "traversal-file-read",
+          "param": "",
+          "status": "executed",
+          "result": "[2026-11-12 build] the file parameter returned /etc/passwd content through 2 traversal spelling(s); the control stayed clean",
+          "verdict": "confirmed"
+        }
+      ],
+      "status": "automated_finding",
+      "reason": "a check confirmed this route in the 2026-11-12 build",
       "menu_declared": true
     },
     {
@@ -1831,10 +1899,17 @@
           "status": "executed",
           "result": "[2026-11-10T15:05:12.086504+00:00] target=127.0.0.1 playbook=cors-live-probe verdict=not_found approved_by=operator-unique-2026-11-10 :: no successful credentialed canary/null-origin response in this bounded probe set || baseline=200; canary-origin GET=200 ACAO='*' ACAC=False; preflight=200 ACAO='*' ACAC=False; null-origin GET=200 ACAO='*' ACAC=False",
           "verdict": "not_found"
+        },
+        {
+          "playbook": "cors-live-probe",
+          "param": "",
+          "status": "executed",
+          "result": "[2026-11-12 build] no successful credentialed canary/null-origin response in this bounded probe set",
+          "verdict": "not_found"
         }
       ],
       "status": "bounded_probe",
-      "reason": "a check ran and did not confirm",
+      "reason": "ACAO '*' is served without credentials; the check deliberately does not equate a public wildcard with privileged cross-origin read",
       "menu_declared": true
     },
     {
@@ -1880,17 +1955,33 @@
     {
       "route": "/sm_cors.php",
       "params": [],
-      "checks": [],
-      "status": "not_verified",
-      "reason": "route discovered, no input and no check",
+      "checks": [
+        {
+          "playbook": "cors-live-probe",
+          "param": "",
+          "status": "executed",
+          "result": "[2026-11-12 build] baseline HTTP 302 did not reach a usable endpoint",
+          "verdict": "inconclusive"
+        }
+      ],
+      "status": "bounded_probe",
+      "reason": "a check ran and did not confirm",
       "menu_declared": true
     },
     {
       "route": "/sm_cross_domain_policy.php",
       "params": [],
-      "checks": [],
+      "checks": [
+        {
+          "playbook": "disclosure-endpoint",
+          "param": "",
+          "status": "executed",
+          "result": "[2026-11-12 build] the disclosure path answered with a login/redirect gate",
+          "verdict": "inconclusive"
+        }
+      ],
       "status": "not_verified",
-      "reason": "route discovered, no input and no check",
+      "reason": "no /crossdomain.xml exists in this tree; the page is explanatory",
       "menu_declared": true
     },
     {
@@ -1986,9 +2077,17 @@
     {
       "route": "/sm_robots.php",
       "params": [],
-      "checks": [],
-      "status": "not_verified",
-      "reason": "route discovered, no input and no check",
+      "checks": [
+        {
+          "playbook": "disclosure-endpoint",
+          "param": "",
+          "status": "executed",
+          "result": "[2026-11-12 build] robots.txt is served with User-agent and Disallow rules that name real paths",
+          "verdict": "confirmed"
+        }
+      ],
+      "status": "automated_finding",
+      "reason": "a check confirmed this route in the 2026-11-12 build",
       "menu_declared": true
     },
     {
@@ -2018,9 +2117,24 @@
     {
       "route": "/sm_xst.php",
       "params": [],
-      "checks": [],
-      "status": "not_verified",
-      "reason": "route discovered, no input and no check",
+      "checks": [
+        {
+          "playbook": "http-methods-xst",
+          "param": "",
+          "status": "executed",
+          "result": "[2026-11-12 build] unknown input field(s): url — this check accepts: approved_by, confirm, preview_digest (nothing was run)",
+          "verdict": "error"
+        },
+        {
+          "playbook": "http-methods-xst",
+          "param": "",
+          "status": "executed",
+          "result": "[2026-11-12 build] OPTIONS answers, no TRACE/PUT/DELETE advertised",
+          "verdict": "not_found"
+        }
+      ],
+      "status": "bounded_probe",
+      "reason": "a check ran and did not confirm",
       "menu_declared": true
     },
     {
@@ -2044,17 +2158,33 @@
     {
       "route": "/smgmt_cookies_httponly.php",
       "params": [],
-      "checks": [],
-      "status": "not_verified",
-      "reason": "route discovered, no input and no check",
+      "checks": [
+        {
+          "playbook": "transport-hygiene-check",
+          "param": "",
+          "status": "executed",
+          "result": "[2026-11-12 build] cookie-attribute gaps: cookie 'top_security' missing HttpOnly — set Secure/HttpOnly on session cookies",
+          "verdict": "confirmed"
+        }
+      ],
+      "status": "automated_finding",
+      "reason": "a check confirmed this route in the 2026-11-12 build",
       "menu_declared": true
     },
     {
       "route": "/smgmt_cookies_secure.php",
       "params": [],
-      "checks": [],
-      "status": "not_verified",
-      "reason": "route discovered, no input and no check",
+      "checks": [
+        {
+          "playbook": "transport-hygiene-check",
+          "param": "",
+          "status": "executed",
+          "result": "[2026-11-12 build] transport hygiene: No enforced policy restricting inline script elements observed (no enforced CSP restricting inline script elements)",
+          "verdict": "confirmed"
+        }
+      ],
+      "status": "bounded_probe",
+      "reason": "the check observed a missing CSP, not a missing Secure cookie on HTTP; the named row is not proven",
       "menu_declared": true
     },
     {
@@ -2078,9 +2208,17 @@
     {
       "route": "/smgmt_strong_sessions.php",
       "params": [],
-      "checks": [],
-      "status": "not_verified",
-      "reason": "route discovered, no input and no check",
+      "checks": [
+        {
+          "playbook": "transport-hygiene-check",
+          "param": "",
+          "status": "executed",
+          "result": "[2026-11-12 build] cookie-attribute gaps: cookie 'top_security_ssl' missing HttpOnly — set Secure/HttpOnly on session cookies",
+          "verdict": "confirmed"
+        }
+      ],
+      "status": "bounded_probe",
+      "reason": "missing HttpOnly on one cookie is not proof of weak session-id strength",
       "menu_declared": true
     },
     {
@@ -2384,9 +2522,17 @@
     {
       "route": "/sqli_17.php",
       "params": [],
-      "checks": [],
-      "status": "not_verified",
-      "reason": "route discovered, no input and no check",
+      "checks": [
+        {
+          "playbook": "manual-verification",
+          "param": "User-Agent",
+          "status": "executed",
+          "result": "[2026-11-12 build] manual single-quote oracle: you have an error in your sql syntax",
+          "verdict": "confirmed"
+        }
+      ],
+      "status": "automated_finding",
+      "reason": "a check confirmed this route in the 2026-11-12 build",
       "menu_declared": true
     },
     {
@@ -2871,9 +3017,17 @@
     {
       "route": "/ws_soap.php",
       "params": [],
-      "checks": [],
-      "status": "not_verified",
-      "reason": "route discovered, no input and no check",
+      "checks": [
+        {
+          "playbook": "wsdl-endpoint",
+          "param": "",
+          "status": "executed",
+          "result": "[2026-11-12 build] the WSDL request did not return a definitions document",
+          "verdict": "not_found"
+        }
+      ],
+      "status": "bounded_probe",
+      "reason": "a check ran and did not confirm",
       "menu_declared": true
     },
     {
@@ -3150,9 +3304,17 @@
     {
       "route": "/xss_json.php",
       "params": [],
-      "checks": [],
-      "status": "not_verified",
-      "reason": "route discovered, no input and no check",
+      "checks": [
+        {
+          "playbook": "dalfox-xss-probe",
+          "param": "",
+          "status": "executed",
+          "result": "[2026-11-12 build] dalfox output matched neither verdict marker — read the full log before concluding",
+          "verdict": "inconclusive"
+        }
+      ],
+      "status": "bounded_probe",
+      "reason": "a check ran and did not confirm",
       "menu_declared": true
     },
     {
@@ -3166,9 +3328,17 @@
     {
       "route": "/xss_php_self.php",
       "params": [],
-      "checks": [],
-      "status": "not_verified",
-      "reason": "route discovered, no input and no check",
+      "checks": [
+        {
+          "playbook": "dalfox-xss-probe",
+          "param": "",
+          "status": "executed",
+          "result": "[2026-11-12 build] dalfox reported 0 findings via 'firstname'",
+          "verdict": "not_found"
+        }
+      ],
+      "status": "bounded_probe",
+      "reason": "a check ran and did not confirm",
       "menu_declared": true
     },
     {
@@ -3206,9 +3376,17 @@
     {
       "route": "/xss_stored_1.php",
       "params": [],
-      "checks": [],
-      "status": "not_verified",
-      "reason": "route discovered, no input and no check",
+      "checks": [
+        {
+          "playbook": "stored-markup-probe",
+          "param": "",
+          "status": "executed",
+          "result": "[2026-11-12 build] inert HTML persisted and reappeared unescaped on a separate GET; stored markup injection, browser script execution untested",
+          "verdict": "confirmed"
+        }
+      ],
+      "status": "automated_finding",
+      "reason": "a check confirmed this route in the 2026-11-12 build",
       "menu_declared": true
     },
     {
@@ -3222,17 +3400,33 @@
     {
       "route": "/xss_stored_3.php",
       "params": [],
-      "checks": [],
-      "status": "not_verified",
-      "reason": "route discovered, no input and no check",
+      "checks": [
+        {
+          "playbook": "stored-markup-probe",
+          "param": "",
+          "status": "executed",
+          "result": "[2026-11-12 build] inert HTML persisted and reappeared unescaped on a separate GET; stored markup injection, browser script execution untested",
+          "verdict": "confirmed"
+        }
+      ],
+      "status": "automated_finding",
+      "reason": "a check confirmed this route in the 2026-11-12 build",
       "menu_declared": true
     },
     {
       "route": "/xss_stored_4.php",
       "params": [],
-      "checks": [],
-      "status": "not_verified",
-      "reason": "route discovered, no input and no check",
+      "checks": [
+        {
+          "playbook": "stored-header-markup",
+          "param": "",
+          "status": "executed",
+          "result": "[2026-11-12 build] the inert header marker was stored and reappeared unescaped on a fresh GET with a normal header (stored markup injection; browser script execution untested)",
+          "verdict": "confirmed"
+        }
+      ],
+      "status": "automated_finding",
+      "reason": "a check confirmed this route in the 2026-11-12 build",
       "menu_declared": true
     },
     {
@@ -3246,9 +3440,17 @@
     {
       "route": "/xxe-1.php",
       "params": [],
-      "checks": [],
-      "status": "not_verified",
-      "reason": "route discovered, no input and no check",
+      "checks": [
+        {
+          "playbook": "xxe-file-read",
+          "param": "",
+          "status": "executed",
+          "result": "[2026-11-12 build] no external-entity resolution in this bounded probe",
+          "verdict": "not_found"
+        }
+      ],
+      "status": "bounded_probe",
+      "reason": "a check ran and did not confirm",
       "menu_declared": true
     }
   ],

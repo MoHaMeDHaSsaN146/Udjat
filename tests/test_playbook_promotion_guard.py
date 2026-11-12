@@ -103,6 +103,13 @@ EXEMPT = {
                       "served back at a read URL; no body-format fixture can stand "
                       "in for the marker (fixture in "
                       "tests/test_upload_logout_detectors.py)"),
+    "price-tamper-accepted": ("business-logic check whose signal is a server total "
+                              "falling to the client price; no body format names "
+                              "that (fixture in tests/test_price_stored_header.py)"),
+    "stored-header-markup": ("stored-header check whose signal is the inert marker "
+                             "reappearing on a fresh normal-header GET; no body "
+                             "format describes it (fixture in "
+                             "tests/test_price_stored_header.py)"),
     "logout-invalidation": ("session check whose signal is a protected marker "
                             "surviving a logout; the body format of the page is "
                             "irrelevant (fixture in "

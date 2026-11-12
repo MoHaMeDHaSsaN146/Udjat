@@ -495,6 +495,13 @@ def run(
                 master_fd, slave_fd = _os.openpty()
                 tty_fds = (master_fd, slave_fd)
                 run_kwargs["stdin"] = slave_fd
+            elif input_text is None:
+                # A scanner must never read the caller's stdin. Tools such as
+                # dalfox treat a pipe as an extra target list, so a runner that
+                # feeds its script on stdin (ssh bash -s, here-doc wrappers)
+                # would be parsed as target text. An explicit DEVNULL keeps the
+                # tool's own args authoritative.
+                run_kwargs["stdin"] = subprocess.DEVNULL
             proc = subprocess.run(
                 cmd,
                 capture_output=True,

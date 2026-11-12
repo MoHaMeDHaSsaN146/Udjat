@@ -219,7 +219,9 @@ def inputs_for(playbook_id: str, match: dict, project=None):
 
 def run(project, scan_id: int, approved_by: str = DEFAULT_APPROVER,
         all_matches: bool = False, max_runs: int = MAX_AUTO_RUNS,
-        only_match_id: int | None = None) -> list[dict]:
+        only_match_id: int | None = None,
+        inputs_by_match: dict[int, dict] | None = None,
+        session: str = "") -> list[dict]:
     """Execute allowlisted suggested matches for one scan; never raises.
 
     Default behaviour remains one best match per playbook.  Passing
@@ -228,6 +230,11 @@ def run(project, scan_id: int, approved_by: str = DEFAULT_APPROVER,
     this is the explicit lab mode requested for bWAPP. ``only_match_id``
     narrows the same path to one suggestion (used to verify a single
     route end to end without spending the whole lab budget).
+
+    ``inputs_by_match`` is the operator-authored mapping-table path: the
+    lab's page→check+inputs file supplies the exact registered inputs for a
+    staged suggestion. It is still gated by the same allowlist and by
+    ``run_check``'s scope/input validation; target data never populates it.
     """
     ids = configured(project)
     if not ids:
@@ -268,10 +275,27 @@ def run(project, scan_id: int, approved_by: str = DEFAULT_APPROVER,
         if not checks.is_automated(playbook_id):
             log.info("auto_checks: %s has no automated check; skipped", playbook_id)
             continue
-        match = db.get_match(project.db_path, int(row["match_id"]))
+        match_id = int(row["match_id"])
+        match = db.get_match(project.db_path, match_id)
         if match is None:
             continue
-        inputs, why = inputs_for(playbook_id, match, project)
+        override = (inputs_by_match or {}).get(match_id)
+        if override is not None:
+            declared = {field.name for field in checks.needs_input(playbook_id)}
+            if not isinstance(override, dict):
+                results.append({"match_id": match_id, "playbook_id": playbook_id,
+                                "verdict": "skipped",
+                                "summary": "mapping inputs are not a mapping"})
+                continue
+            if "url" in declared and not str(override.get("url") or "").strip():
+                results.append({"match_id": match_id, "playbook_id": playbook_id,
+                                "verdict": "skipped",
+                                "summary": "mapping inputs have no url"})
+                continue
+            inputs = {str(k): str(v) for k, v in override.items()}
+            why = ""
+        else:
+            inputs, why = inputs_for(playbook_id, match, project)
         if inputs is None:
             log.warning("auto_checks: %s match %s skipped: %s",
                         playbook_id, row["match_id"], why)
@@ -299,7 +323,7 @@ def run(project, scan_id: int, approved_by: str = DEFAULT_APPROVER,
         }
         try:
             result = checks.run_check(project, int(row["match_id"]), playbook_id,
-                                      finding, inputs, approved_by)
+                                      finding, inputs, approved_by, session=session)
         except (OSError, ValueError, RuntimeError, sqlite3.Error) as exc:
             log.exception("auto_checks: %s match %s crashed", playbook_id,
                           row["match_id"])

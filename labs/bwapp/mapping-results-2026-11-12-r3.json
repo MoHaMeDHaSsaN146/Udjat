@@ -1,0 +1,21 @@
+{
+  "generated_at": "2026-11-12T19:59:16.077574+00:00",
+  "scan": 19,
+  "target": "http://127.0.0.1:8081",
+  "table": "labs/bwapp/mapping-2026-11-12.json",
+  "generation": "r3",
+  "mapped_entries": 1,
+  "rows": [
+    {
+      "bug_id": 96,
+      "route": "/rlfi.php",
+      "playbook": "traversal-file-read",
+      "match_id": 2556,
+      "verdict": "confirmed",
+      "summary": "the file parameter returned /etc/passwd content through 2 traversal spelling(s); the control stayed clean"
+    }
+  ],
+  "counts": {
+    "confirmed": 1
+  }
+}

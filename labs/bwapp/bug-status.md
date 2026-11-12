@@ -6,28 +6,34 @@
 
 ## النسبة الرسمية (تُكتب في أي تقرير نهائي)
 
-- **25 صفحة فريدة من 133** عليها حكم مؤكّد واحد على الأقل = **18.8%**.
+- **40 صفحة فريدة من 133** عليها حكم مؤكّد واحد على الأقل = **30.1%**.
   هذا هو الرقم الرسمي، وهو الأوسع: يضم `hpp-1.php` (حكم XSS مؤكّد) رغم أن صف الـHPP
   نفسه غير مؤكّد، ويضم `/hostheader_1.php` بعد تأكيد Host Header.
-- **24 صفًا من 133** مؤكّدة بمعيار «صف `bugs.txt` نفسه» = **18.0%**. يُستخدم عندما
+- **39 صفًا من 133** مؤكّدة بمعيار «صف `bugs.txt` نفسه» = **29.3%**. يُستخدم عندما
   يكون السؤال «كم ثغرة من القائمة أكّدناها؟» لا «كم صفحة عليها حكم؟».
-- **26 حكمًا** داخل القائمة و**12** خارجها = **38 حكمًا** بزوج (playbook × finding)
-  على **36 مسارًا**؛ الأزواج ليست صفوفًا ولا تُجمع مع الـ24.
+- **49 حكمًا** بزوج (playbook × finding) على **47 مسارًا** حسب `refresh_pack_numbers.py`؛
+  الأزواج ليست صفوفًا ولا تُجمع مع الـ39.
+- المقام الفعّال بعد استبعاد **14** صفًا من فئة RCE/DoS = **119**: 39/119 = **32.8%**
+  و40/119 = **33.6%**. التفصيل في `labs/bwapp/BUILD_2026-11-12.md`.
 
 ## الإجمالي
 
-- **فايند مؤكّد: 21**
-- فحص نفي نظيف (`not_found`): 26
-- فحص مالوش حكم (سقف/غير حاسم): 21
+- **فايند مؤكّد: 39**
+- فحص نفي نظيف (`not_found`): 24
+- فحص منفّذ بلا تأكيد/سقف/غير حاسم: 20 (18 قديم + الصفان 40 و42)
 - اقتراح موجود ومش منفَّذ: 1
-- المسار اتكشف بس مفيش اقتراح: 63
+- المسار اتكشف بس مفيش اقتراح: 48
 - أصلًا مجاش: 1
-- **الإجمالي: 133** — فاضل بلا أي دليل: 64
-- التأكيد بالاسم: **24 صفًا** في الجدول أدناه، و**36 مسارًا** مختلفًا عليها حكم مؤكّد
-  (**25 داخل القائمة + 11 خارجها**)، و**38 حكمًا** مؤكّدًا بزوج (playbook × finding).
-  التفصيل الكامل في الجدول أدناه بعد قسم «لكل قسم».
+- **الإجمالي: 133** — فاضل بلا أي دليل (مسار فقط + لم يجئ): 49
+- التأكيد بالاسم: **39 صفًا** في الجدول أدناه، و**40 صفحة** عليها حكم مؤكّد،
+  و**49 حكمًا** مؤكّدًا بزوج (playbook × finding) على **47 مسارًا**.
+  التفصيل الكامل في الجدول أدناه بعد قسم «لكل قسم»، وسجل الجولة في
+  `labs/bwapp/BUILD_2026-11-12.md`.
 
 ## لكل قسم
+
+> عدّادات هذا الجدول من الدورة السابقة (2026-11-11)؛ الأرقام الحالية أعلاه
+> وفي `BUILD_2026-11-12.md`. الصفوف نفسها محدّثة في الجدول التفصيلي.
 
 | القسم | ثغرات | فايند | نفي نظيف | غير حاسم | اقتراح | مسار فقط | مجاش |
 |---|---|---|---|---|---|---|---|
@@ -43,7 +49,7 @@
 | A10 - Unvalidated Redirects & Forwards | 2 | 2 | 0 | 0 | 0 | 0 | 0 |
 | Other bugs... | 17 | 6 | 0 | 2 | 1 | 8 | 0 |
 
-## من أين جاء الرقم 20، والرقم 17
+## من أين جاء الرقم 20، والرقم 17 (دورة 2026-11-11 — تاريخي)
 
 - صفوف `bugs.txt` المؤكّدة: **20** = **11 clickjacking** + **6 قديم** (2 sqlmap،
   1 dalfox، 3 open-redirect) + **3 CSRF**.
@@ -144,19 +150,19 @@
 | 11 | Server-Side Includes (SSI) Injection | `ssii.php` | فحص نفي نظيف (not_found) | not_found×2 |
 | 12 | SQL Injection (GET/Search) | `sqli_1.php` | فايند مؤكّد | sqlmap-injection-probe=confirmed |
 | 13 | SQL Injection (GET/Select) | `sqli_2.php` | فايند مؤكّد | sqlmap-injection-probe=confirmed |
-| 14 | SQL Injection (POST/Search) | `sqli_6.php` | فحص مالوش حكم (سقف/غير حاسم) | not_found×3, inconclusive×1 |
-| 15 | SQL Injection (POST/Select) | `sqli_13.php` | فحص مالوش حكم (سقف/غير حاسم) | not_found×3, inconclusive×1 |
+| 14 | SQL Injection (POST/Search) | `sqli_6.php` | فايند مؤكّد | sqlmap-injection-probe=confirmed (BEU، بلا استخراج بيانات) |
+| 15 | SQL Injection (POST/Select) | `sqli_13.php` | فايند مؤكّد | sqlmap-injection-probe=confirmed (BEU، بلا استخراج بيانات) |
 | 16 | SQL Injection (AJAX/JSON/jQuery) | `sqli_10-1.php` | فحص مالوش حكم (سقف/غير حاسم) | not_found×3, inconclusive×1 |
 | 17 | SQL Injection (CAPTCHA) | `sqli_9.php` | المسار اتكشف بس مفيش اقتراح | no input |
 | 18 | SQL Injection (Login Form/Hero) | `sqli_3.php` | فحص مالوش حكم (سقف/غير حاسم) | not_found×2, inconclusive×1 |
 | 19 | SQL Injection (Login Form/User) | `sqli_16.php` | فحص مالوش حكم (سقف/غير حاسم) | not_found×2, inconclusive×1 |
 | 20 | SQL Injection (SQLite) | `sqli_11.php` | فحص مالوش حكم (سقف/غير حاسم) | not_found×3, inconclusive×1 |
 | 21 | SQL Injection (Drupal) | `sqli_drupal.php` | فحص نفي نظيف (not_found) | not_found×2 |
-| 22 | SQL Injection - Stored (Blog) | `sqli_7.php` | فحص نفي نظيف (not_found) | not_found×3 |
+| 22 | SQL Injection - Stored (Blog) | `sqli_7.php` | فايند مؤكّد | sqlmap-injection-probe=confirmed (BEU، بلا استخراج بيانات) |
 | 23 | SQL Injection - Stored (SQLite) | `sqli_12.php` | فحص نفي نظيف (not_found) | not_found×1 |
-| 24 | SQL Injection - Stored (User-Agent) | `sqli_17.php` | المسار اتكشف بس مفيش اقتراح | no input |
+| 24 | SQL Injection - Stored (User-Agent) | `sqli_17.php` | فايند مؤكّد | sqlmap وصل للسقف ثم تحقق يدوي: `User-Agent: ...'` أعاد خطأ SQL (`You have an error in your SQL syntax`) |
 | 25 | SQL Injection - Stored (XML) | `sqli_8-1.php` | فحص نفي نظيف (not_found) | not_found×2 |
-| 26 | SQL Injection - Blind - Boolean-Based | `sqli_4.php` | فحص مالوش حكم (سقف/غير حاسم) | not_found×3, inconclusive×1 |
+| 26 | SQL Injection - Blind - Boolean-Based | `sqli_4.php` | فايند مؤكّد | sqlmap-injection-probe=confirmed (BEU، بلا استخراج بيانات) |
 | 27 | SQL Injection - Blind - Time-Based | `sqli_15.php` | فحص مالوش حكم (سقف/غير حاسم) | not_found×3, inconclusive×1 |
 | 28 | SQL Injection - Blind (SQLite) | `sqli_14.php` | فحص مالوش حكم (سقف/غير حاسم) | not_found×3, inconclusive×1 |
 | 29 | SQL Injection - Blind (Web Services/SOAP) | `sqli_5.php` | فحص مالوش حكم (سقف/غير حاسم) | not_found×3, inconclusive×1 |
@@ -170,10 +176,10 @@
 | 36 | Broken Authentication - Password Attacks | `ba_pwd_attacks.php` | فحص مالوش حكم (سقف/غير حاسم) | inconclusive×1 |
 | 37 | Broken Authentication - Weak Passwords | `ba_weak_pwd.php` | فايند مؤكّد | clickjacking-frame-protection-missing=confirmed |
 | 38 | Session Management - Administrative Portals | `smgmt_admin_portal.php` | فحص نفي نظيف (not_found) | not_found×1 |
-| 39 | Session Management - Cookies (HTTPOnly) | `smgmt_cookies_httponly.php` | المسار اتكشف بس مفيش اقتراح | no input |
-| 40 | Session Management - Cookies (Secure) | `smgmt_cookies_secure.php` | المسار اتكشف بس مفيش اقتراح | no input |
+| 39 | Session Management - Cookies (HTTPOnly) | `smgmt_cookies_httponly.php` | فايند مؤكّد | transport-hygiene-check=confirmed: الكوكي `top_security` بلا HttpOnly |
+| 40 | Session Management - Cookies (Secure) | `smgmt_cookies_secure.php` | فحص منفّذ بلا تأكيد | transport-hygiene-check=inconclusive: الهدف HTTP، والملاحظة الوحيدة كانت غياب CSP — لا تثبت غياب Secure |
 | 41 | Session Management - Session ID in URL | `smgmt_sessionid_url.php` | فحص نفي نظيف (not_found) | not_found×1 |
-| 42 | Session Management - Strong Sessions | `smgmt_strong_sessions.php` | المسار اتكشف بس مفيش اقتراح | no input |
+| 42 | Session Management - Strong Sessions | `smgmt_strong_sessions.php` | فحص منفّذ بلا تأكيد | transport-hygiene-check=inconclusive: غياب HttpOnly على `top_security_ssl` لا يثبت ضعف قوة الجلسة |
 | | **A3 - Cross-Site Scripting (XSS)** | | | |
 | 43 | Cross-Site Scripting - Reflected (GET) | `xss_get.php` | فحص نفي نظيف (not_found) | not_found×4 |
 | 44 | Cross-Site Scripting - Reflected (POST) | `xss_post.php` | المسار اتكشف بس مفيش اقتراح | no input |
@@ -189,15 +195,15 @@
 | 54 | Cross-Site Scripting - Reflected (PHP_SELF) | `xss_php_self.php` | المسار اتكشف بس مفيش اقتراح | no input |
 | 55 | Cross-Site Scripting - Reflected (Referer) | `xss_referer.php` | فايند مؤكّد | reflected-marker=confirmed (هيدر Referer رجع `<b id=...>` حرفيًا في 200; `cookie=session`) |
 | 56 | Cross-Site Scripting - Reflected (User-Agent) | `xss_user_agent.php` | فايند مؤكّد | reflected-marker=confirmed (هيدر User-Agent رجع `<b id=...>` حرفيًا في 200; `cookie=session`) |
-| 57 | Cross-Site Scripting - Stored (Blog) | `xss_stored_1.php` | المسار اتكشف بس مفيش اقتراح | no input |
-| 58 | Cross-Site Scripting - Stored (Change Secret) | `xss_stored_3.php` | المسار اتكشف بس مفيش اقتراح | no input |
+| 57 | Cross-Site Scripting - Stored (Blog) | `xss_stored_1.php` | فايند مؤكّد | stored-markup-probe=confirmed: وسم `<b>` خامل ظهر خامًا بعد GET منفصل (تنفيذ المتصفح غير مختبر) |
+| 58 | Cross-Site Scripting - Stored (Change Secret) | `xss_stored_3.php` | فايند مؤكّد | stored-markup-probe=confirmed عبر `/secret.php`، وتم استرجاع `users.secret` والتحقق منه |
 | 59 | Cross-Site Scripting - Stored (Cookies) | `xss_stored_2.php` | المسار اتكشف بس مفيش اقتراح | no input |
 | 60 | Cross-Site Scripting - Stored (SQLiteManager) | `xss_sqlitemanager.php` | المسار اتكشف بس مفيش اقتراح | no input |
-| 61 | Cross-Site Scripting - Stored (User-Agent) | `xss_stored_4.php` | المسار اتكشف بس مفيش اقتراح | no input |
+| 61 | Cross-Site Scripting - Stored (User-Agent) | `xss_stored_4.php` | فايند مؤكّد | stored-header-markup=confirmed: وسم خامل في User-Agent ظهر خامًا بعد GET عادي |
 | | **A4 - Insecure Direct Object References** | | | |
 | 62 | Insecure DOR (Change Secret) | `insecure_direct_object_ref_1.php` | فحص نفي نظيف (not_found) | not_found×1 |
 | 63 | Insecure DOR (Reset Secret) | `insecure_direct_object_ref_3.php` | المسار اتكشف بس مفيش اقتراح | params: bug, security_level |
-| 64 | Insecure DOR (Order Tickets) | `insecure_direct_object_ref_2.php` | فحص نفي نظيف (not_found) | not_found×1 |
+| 64 | Insecure DOR (Order Tickets) | `insecure_direct_object_ref_2.php` | فايند مؤكّد | price-tamper-accepted=confirmed: الإجمالي تغيّر 15 → 0.01 من `ticket_price` المرسل من العميل |
 | | **A5 - Security Misconfiguration** | | | |
 | 65 | Arbitrary File Access (Samba) | `sm_samba.php` | المسار اتكشف بس مفيش اقتراح | no input |
 | 66 | Cross-Domain Policy File (Flash) | `sm_cross_domain_policy.php` | المسار اتكشف بس مفيش اقتراح | no input |
@@ -215,7 +221,7 @@
 | 78 | Man-in-the-Middle Attack (HTTP) | `sm_mitm_1.php` | فحص مالوش حكم (سقف/غير حاسم) | inconclusive×1 |
 | 79 | Man-in-the-Middle Attack (SMTP) | `sm_mitm_2.php` | المسار اتكشف بس مفيش اقتراح | no input |
 | 80 | Old/Backup & Unreferenced Files | `sm_obu_files.php` | المسار اتكشف بس مفيش اقتراح | no input |
-| 81 | Robots File | `sm_robots.php` | المسار اتكشف بس مفيش اقتراح | no input |
+| 81 | Robots File | `sm_robots.php` | فايند مؤكّد | disclosure-endpoint(robots)=confirmed: `robots.txt` يخدم قواعد User-agent/Disallow حقيقية |
 | | **A6 - Sensitive Data Exposure** | | | |
 | 82 | Base64 Encoding (Secret) | `insecure_crypt_storage_3.php` | المسار اتكشف بس مفيش اقتراح | params: bug, security_level |
 | 83 | BEAST/CRIME/BREACH Attacks | `insuff_transp_layer_protect_3.php` | المسار اتكشف بس مفيش اقتراح | no input |
@@ -232,7 +238,7 @@
 | 93 | Host Header Attack (Cache Poisoning) | `hostheader_1.php` | فايند مؤكّد | host-header-injection=confirmed (الـHost المزوَّر وصل `href/action/src` في 200؛ `cookie=session`) |
 | 94 | Host Header Attack (Reset Poisoning) | `hostheader_2.php` | فحص مالوش حكم (سقف/غير حاسم) | not_found×1, inconclusive×1 |
 | 95 | Local File Inclusion (SQLiteManager) | `lfi_sqlitemanager.php` | فحص نفي نظيف (not_found) | not_found×2 |
-| 96 | Remote & Local File Inclusion (RFI/LFI) | `rlfi.php` | المسار اتكشف بس مفيش اقتراح | no input |
+| 96 | Remote & Local File Inclusion (RFI/LFI) | `rlfi.php` | فايند مؤكّد | traversal-file-read=confirmed: قراءة `/etc/passwd` عبر مستويين من صيغ الاجتياز، والـcontrol نظيف |
 | 97 | Restrict Device Access | `restrict_device_access.php` | المسار اتكشف بس مفيش اقتراح | no input |
 | 98 | Restrict Folder Access | `restrict_folder_access.php` | المسار اتكشف بس مفيش اقتراح | no input |
 | 99 | Server Side Request Forgery (SSRF) | `ssrf.php` | فحص نفي نظيف (not_found) | not_found×2 |
@@ -263,10 +269,10 @@
 | 120 | HTTP Response Splitting | `http_response_splitting.php` | فايند مؤكّد | open-redirect-probe=confirmed |
 | 121 | HTTP Verb Tampering | `http_verb_tampering.php` | فايند مؤكّد | csrf-detection-methodology-state-changing-endpoint-with-no-a=confirmed |
 | 122 | Information Disclosure - Favicon | `information_disclosure_4.php` | المسار اتكشف بس مفيش اقتراح | params: bug, security_level |
-| 123 | Information Disclosure - Headers | `information_disclosure_2.php` | المسار اتكشف بس مفيش اقتراح | params: bug, security_level |
+| 123 | Information Disclosure - Headers | `information_disclosure_2.php` | فايند مؤكّد | disclosure-endpoint(version-headers)=confirmed: ترويسة الاستجابة تعلن إصدارًا رقميًا |
 | 124 | Information Disclosure - PHP version | `information_disclosure_1.php` | اقتراح (مش اتنفّذ) | opencode2-info-debug-page, php-info-page-exposure-check, phpinfo-page-exposed |
-| 125 | Information Disclosure - Robots File | `information_disclosure_3.php` | المسار اتكشف بس مفيش اقتراح | params: bug, security_level |
-| 126 | Insecure iFrame (Login Form) | `insecure_iframe.php` | المسار اتكشف بس مفيش اقتراح | params: bug, security_level |
+| 125 | Information Disclosure - Robots File | `information_disclosure_3.php` | فايند مؤكّد | disclosure-endpoint(robots)=confirmed: `robots.txt` يخدم قواعد حقيقية |
+| 126 | Insecure iFrame (Login Form) | `insecure_iframe.php` | فايند مؤكّد | clickjacking-frame-protection-missing=confirmed: لا X-Frame-Options ولا CSP frame-ancestors (ترويسات فقط) |
 | 127 | Unrestricted File Upload | `unrestricted_file_upload.php` | فحص مالوش حكم (سقف/غير حاسم) | inconclusive×3, not_found×1 |
 | 128 | A.I.M. - No-authentication Mode | `aim.php` | فايند مؤكّد | clickjacking-frame-protection-missing=confirmed |
 | 129 | Manual Intervention Required! | `manual_interv.php` | المسار اتكشف بس مفيش اقتراح | no input |

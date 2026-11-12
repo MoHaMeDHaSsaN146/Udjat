@@ -445,7 +445,17 @@ def _https_ports(project: Project, host: str) -> list[int]:
 
 def check_http_methods_xst(finding: dict, inputs: dict, project: Project) -> CheckResult:
     host = finding["hostname"]
-    base = _base_url(host)
+    raw = (inputs.get("url") or "").strip()
+    if raw:
+        try:
+            host = _checked_host(raw, project, host)
+        except (PermissionError, ValueError) as exc:
+            return CheckResult("error", f"scope refusal or bad URL: {exc}", "",
+                               finding["hostname"], _now())
+        parts = urllib.parse.urlsplit(raw)
+        base = f"{parts.scheme}://{parts.netloc}" if parts.scheme and parts.netloc else None
+    else:
+        base = _base_url(host)
     if base is None:
         return CheckResult("inconclusive", f"{host} unreachable over http/https",
                            "", host, _now())
@@ -2051,9 +2061,14 @@ def check_sqlmap_injection(finding: dict, inputs: dict, project: Project) -> Che
                                          method=method, content_type=content_type,
                                          headers=headers)
     try:
+        # --skip-heuristics is required: sqlmap's basic heuristic can print
+        # "might not be injectable" and skip the parameter without ever running
+        # a boolean/error/union probe. On bWAPP that produced five inconclusive
+        # GET rows while the same pages are injectable (measured 2026-11-12).
+        # The flag only disables the pre-check; level/risk/technique stay capped.
         cmd = ["sqlmap", "-r", request_file, "-p", param, "--batch",
                f"--level={level}", f"--risk={risk}", "--technique=BEU",
-               "--threads=1", "--flush-session"]
+               "--threads=1", "--flush-session", "--skip-heuristics"]
         if url.lower().startswith("https://"):
             cmd.append("--force-ssl")
         # The quoting context, when the operator (or the in-house probe) knows
@@ -2167,8 +2182,11 @@ def check_sqlmap_injection(finding: dict, inputs: dict, project: Project) -> Che
         # Escalate only on sqlmap's own positive early signal, or when the cap
         # stopped the quiet pass (a cap never proves absence). A clean negative
         # and the "might NOT be injectable" warning both end here.
+        forced_deep = str(inputs.get("deep") or "").strip().lower() in (
+            "1", "on", "true", "yes")
         escalate = ("might be injectable" in quiet_low
-                    or "cap" in (quiet.summary or "").lower())
+                    or "cap" in (quiet.summary or "").lower()
+                    or forced_deep)
         if not escalate:
             return quiet
         # Phase 2 — deep: the operator's approved level/risk and BEU only, with
@@ -3152,6 +3170,9 @@ def check_cors_live_probe(finding: dict, inputs: dict, project: Project) -> Chec
     outcomes = []
     observed = {}
     incomplete = False
+    bound = _bound_session_cookie(project, url)
+    auth_headers = {"Cookie": bound} if bound else {}
+    outcomes.append("auth=session" if bound else "auth=anonymous")
 
     def result(verdict, summary, exchange=None):
         sample = exchange or (exchanges[-1] if exchanges else None)
@@ -3160,7 +3181,8 @@ def check_cors_live_probe(finding: dict, inputs: dict, project: Project) -> Chec
             response_excerpt=sample.response_excerpt if sample else '')
 
     try:
-        code, _, _ = _http('GET', url, follow_redirects=False, capture=exchanges)
+        code, _, _ = _http('GET', url, headers=auth_headers,
+                           follow_redirects=False, capture=exchanges)
         outcomes.append(f'baseline={code}')
     except (OSError, ValueError, TimeoutError):
         return result('inconclusive', 'baseline request failed; no policy verdict')
@@ -3173,7 +3195,8 @@ def check_cors_live_probe(finding: dict, inputs: dict, project: Project) -> Chec
               ('null-origin GET', 'GET', {'Origin': 'null'})]
     for label, method, headers in probes:
         try:
-            code, response, _ = _http(method, url, headers=headers,
+            code, response, _ = _http(method, url,
+                headers={**auth_headers, **headers},
                 follow_redirects=False, capture=exchanges)
         except (OSError, ValueError, TimeoutError):
             outcomes.append(f'{label} failed')
@@ -3956,6 +3979,155 @@ def check_price_tamper_reflect(finding: dict, inputs: dict,
                    response_excerpt=exchanges[-1].response_excerpt)
 
 
+def check_price_tamper_accepted(finding: dict, inputs: dict,
+                                project: Project) -> CheckResult:
+    """Does the server compute the charged total from a client-supplied price?
+
+    Three requests: one GET to read the form, then two POSTs — the untouched
+    form values, and the same form with only the price-family field replaced by
+    a tiny decimal. Confirmation needs the server-rendered total to fall to the
+    tampered price while both responses are 2xx. No checkout is followed, no
+    order is stored by this check; the page's own response is the evidence.
+    The POSTs pass through the shared mutation gate.
+    """
+    from app.detection_probes import FormPage, cookie_headers, unavailable
+    url = (inputs.get("url") or "").strip()
+    price_param = (inputs.get("price_param") or "ticket_price").strip()
+    quantity_param = (inputs.get("quantity_param") or "ticket_quantity").strip()
+    total_label = (inputs.get("total_label") or "Total amount").strip()
+    canary = (inputs.get("canary_price") or "0.01").strip()
+    if not url:
+        return CheckResult("error", "the order page URL is required", "",
+                           finding.get("hostname") or "", _now())
+    if not re.fullmatch(r"\d{1,9}(?:\.\d{1,4})?", canary):
+        return CheckResult("error", "canary_price must be a plain decimal number",
+                           "", finding.get("hostname") or "", _now())
+    try:
+        fields = json.loads(inputs.get("fields") or "{}")
+    except (TypeError, ValueError):
+        return CheckResult("error", "fields must be a small JSON string map", "",
+                           finding.get("hostname") or "", _now())
+    if (not isinstance(fields, dict) or len(fields) > 20
+            or any(not isinstance(v, str) for v in fields.values())):
+        return CheckResult("error", "fields must be a small JSON string map", "",
+                           finding.get("hostname") or "", _now())
+    try:
+        host = _checked_host(url, project, finding.get("hostname") or "")
+    except (PermissionError, ValueError) as exc:
+        return CheckResult("error", f"scope refusal or bad URL: {exc}", "",
+                           finding.get("hostname") or "", _now())
+    try:
+        headers = cookie_headers(inputs)
+    except ValueError as exc:
+        return CheckResult("error", str(exc), "", host, _now())
+    bound = bool(headers)
+    if not headers:
+        session_cookie = _bound_session_cookie(project, url)
+        if session_cookie:
+            headers = {"Cookie": session_cookie}
+            bound = True
+    try:
+        code, hdrs, body = _http("GET", url, headers=headers,
+                                 follow_redirects=False)
+    except (OSError, ValueError, TimeoutError) as exc:
+        return CheckResult("inconclusive", f"baseline failed: {exc} — rerun",
+                           "", host, _now())
+    if unavailable(code, hdrs, body):
+        return CheckResult("inconclusive",
+                           "the page answered a login/redirect/access gate; "
+                           "the order form is unavailable", "", host, _now())
+    try:
+        page = FormPage(body)
+    except Exception:  # noqa: BLE001 - parser failure is not a verdict
+        page = None
+    form = None
+    if page is not None:
+        for candidate in page.forms:
+            names = {str(f.get("name") or "") for f in candidate.get("fields") or []}
+            if (candidate.get("method") == "POST"
+                    and price_param in names and quantity_param in names):
+                form = candidate
+                break
+    if form is None:
+        return CheckResult("inconclusive",
+                           f"no POST form carries both {price_param!r} and "
+                           f"{quantity_param!r}; nothing was submitted", "", host, _now())
+    action = urllib.parse.urljoin(url, form.get("action") or url)
+    if urllib.parse.urlsplit(action)[:2] != urllib.parse.urlsplit(url)[:2]:
+        return CheckResult("error", "the form action crosses service; credentials "
+                           "withheld", "", host, _now())
+    try:
+        scope.check_or_raise(action, project.project_dir)
+    except PermissionError as exc:
+        return CheckResult("error", f"scope refusal: {exc}", "", host, _now())
+    values = {str(f.get("name")): str(f.get("value") or "")
+              for f in form.get("fields") or [] if str(f.get("name") or "")}
+    values.update(fields)
+    original_price = values.get(price_param, "")
+    if not original_price:
+        return CheckResult("inconclusive", "the form has no readable original "
+                           "price; nothing was submitted", "", host, _now())
+
+    def _post(price: str):
+        payload = dict(values)
+        payload[price_param] = price
+        payload.setdefault(quantity_param, "1")
+        return _http("POST", action,
+                     headers=headers | {"Content-Type": "application/x-www-form-urlencoded"},
+                     body=urllib.parse.urlencode(payload).encode(),
+                     follow_redirects=False, reason="price tamper acceptance probe")
+
+    def _total(text: str):
+        match = re.search(re.escape(total_label)
+                          + r"[^0-9\-]{0,100}(-?\d+(?:[.,]\d{1,4})?)",
+                          text or "", re.I)
+        if not match:
+            return None
+        try:
+            return float(match.group(1).replace(",", "."))
+        except ValueError:
+            return None
+
+    try:
+        bcode, bh, bbody = _post(original_price)
+        pcode, ph, pbody = _post(canary)
+    except PermissionError as exc:
+        return CheckResult("inconclusive",
+                           f"the mutation gate refused the POST: {exc}", "", host, _now())
+    except (OSError, ValueError, TimeoutError) as exc:
+        return CheckResult("inconclusive", f"POST failed: {exc} — rerun", "", host, _now())
+    baseline_total = _total(bbody)
+    probe_total = _total(pbody)
+    evidence = (f"baseline={bcode}; probe={pcode}; price_param={price_param}; "
+                f"quantity_param={quantity_param}; original_price={original_price[:20]}; "
+                f"canary_price={canary}; total baseline={baseline_total!r} "
+                f"probe={probe_total!r}; cookie={'session' if bound else 'none'}")
+    if not (200 <= bcode < 300 and 200 <= pcode < 300) or unavailable(pcode, ph, pbody):
+        return CheckResult("inconclusive",
+                           "both order responses must be 2xx; the form may need a "
+                           "session or reject the mutation", evidence, host, _now())
+    if baseline_total is None or probe_total is None:
+        return CheckResult("inconclusive",
+                           f"the server total was not readable from both responses "
+                           f"(label {total_label!r}); no pricing verdict", evidence, host, _now())
+    if baseline_total > 0 and 0 < probe_total < baseline_total * 0.5:
+        return CheckResult("confirmed",
+                           f"the server computed the charged total from the "
+                           f"client-supplied {price_param!r} "
+                           f"({baseline_total:g} -> {probe_total:g}); client-"
+                           "controlled pricing accepted (one order response, no "
+                           "checkout followed)", evidence, host, _now(),
+                           request_line=f"POST {action}",
+                           response_excerpt=evidence[:EXCERPT_CAP])
+    if baseline_total == probe_total:
+        return CheckResult("not_found",
+                           "the tampered price did not change the server total; "
+                           "the price field is not trusted here", evidence, host, _now())
+    return CheckResult("inconclusive",
+                       "the totals differ but not in the client-price direction; "
+                       "read the raw evidence before rating this", evidence, host, _now())
+
+
 def _validated_cookie_header(raw: str) -> str:
     if not raw or len(raw) > 8192 or "\r" in raw or "\n" in raw:
         raise ValueError("cookies must be a single bounded header line (a=1; b=2)")
@@ -4504,8 +4676,12 @@ def check_host_header_injection(finding: dict, inputs: dict,
 
 
 _TRAVERSAL_PAYLOADS = ("../../../../etc/passwd",
+                       "../../../../../../etc/passwd",
+                       "../../../../../../../../etc/passwd",
                        "..%2f..%2f..%2f..%2fetc%2fpasswd",
-                       "....//....//....//....//etc/passwd")
+                       "..%2f..%2f..%2f..%2f..%2f..%2fetc%2fpasswd",
+                       "....//....//....//....//etc/passwd",
+                       "....//....//....//....//....//....//etc/passwd")
 _PASSWD_MARKER = "root:x:0:0"
 
 
@@ -4826,6 +5002,84 @@ def check_xxe_file_read(finding: dict, inputs: dict,
                        "no external-entity resolution in this bounded probe",
                        evidence, host, _now())
 
+
+
+def check_stored_header_markup(finding: dict, inputs: dict,
+                               project: Project) -> CheckResult:
+    """A request header is persisted by the app and rendered on a later GET.
+
+    Three GETs: a baseline with a normal header, one probe that carries an
+    inert ``<b id=...>`` marker in the chosen header, then a fresh GET with the
+    normal header again. Confirmation needs the exact inert payload in the
+    fresh response and its absence from the baseline — a page that merely
+    echoes the probe header in the probe response cannot pass the fresh read.
+    No script is sent; the marker is HTML only.
+    """
+    url = (inputs.get("url") or "").strip()
+    header = (inputs.get("header") or "User-Agent").strip()
+    if not url:
+        return CheckResult("error", "the page URL is required", "",
+                           finding.get("hostname") or "", _now())
+    if header.lower() in {"host", "content-length", "cookie", "authorization",
+                          "proxy-authorization"}:
+        return CheckResult("error", "that header is transport/credential owned; "
+                           "choose a page header such as User-Agent or Referer",
+                           "", finding.get("hostname") or "", _now())
+    try:
+        host = _checked_host(url, project, finding.get("hostname") or "")
+    except (PermissionError, ValueError) as exc:
+        return CheckResult("error", f"scope refusal or bad URL: {exc}", "",
+                           finding.get("hostname") or "", _now())
+    from app.detection_probes import cookie_headers, unavailable
+    token = "udjh-" + uuid.uuid4().hex[:10]
+    payload = f'<b id="{token}">{token}</b>'
+    baseline_ua = "Mozilla/5.0 (Udjat stored-header baseline)"
+    try:
+        base_headers = cookie_headers(inputs)
+    except ValueError as exc:
+        return CheckResult("error", str(exc), "", host, _now())
+    bound = bool(base_headers)
+    if not base_headers:
+        session_cookie = _bound_session_cookie(project, url)
+        if session_cookie:
+            base_headers = {"Cookie": session_cookie}
+            bound = True
+
+    def _send(value: str):
+        return _http("GET", url, headers=base_headers | {header: value},
+                     follow_redirects=False)
+
+    try:
+        bcode, bh, bbody = _send(baseline_ua)
+        pcode, ph, pbody = _send(payload)
+        fcode, fh, fbody = _send(baseline_ua)
+    except (OSError, ValueError, TimeoutError) as exc:
+        return CheckResult("inconclusive", f"request failed: {exc} — rerun", "",
+                           host, _now())
+    if unavailable(bcode, bh, bbody) or unavailable(fcode, fh, fbody):
+        return CheckResult("inconclusive",
+                           "the page answered a login/redirect/access gate; "
+                           "header storage cannot be judged", "", host, _now())
+    baseline_seen = payload in (bbody or "")
+    fresh_seen = payload in (fbody or "")
+    evidence = (f"baseline={bcode}; probe={pcode}; fresh={fcode}; "
+                f"header={header[:40]}; baseline_marker={baseline_seen}; "
+                f"fresh_marker={fresh_seen}; cookie={'session' if bound else 'none'}; "
+                f"marker={token}")
+    if fresh_seen and not baseline_seen:
+        return CheckResult(
+            "confirmed",
+            "the inert header marker was stored and reappeared unescaped on a "
+            "fresh GET with a normal header (stored markup injection; browser "
+            "script execution untested)", evidence, host, _now(),
+            request_line=f"GET {url}", response_excerpt=evidence[:EXCERPT_CAP])
+    if baseline_seen:
+        return CheckResult("inconclusive",
+                           "the marker already appears in the baseline; this "
+                           "page cannot isolate stored rendering", evidence, host, _now())
+    return CheckResult("inconclusive",
+                       "the marker did not reappear on the fresh read; storage "
+                       "is not proven (not proof of safety)", evidence, host, _now())
 
 
 def check_ldap_injection(finding: dict, inputs: dict,
@@ -5375,6 +5629,8 @@ CHECK_FUNCS: dict[str, Callable[[dict, dict, Project], CheckResult]] = {
     "cache-poisoning-probe": check_cache_poisoning_probe,
     "file-upload-probe": check_upload_probe,
     "price-tamper-reflect": check_price_tamper_reflect,
+    "price-tamper-accepted": check_price_tamper_accepted,
+    "stored-header-markup": check_stored_header_markup,
     "session-invalidation-replay": check_session_invalidation,
     "clickjacking-frame-protection-missing": check_frame_protection,
     "csrf-detection-methodology-state-changing-endpoint-with-no-a": check_csrf_surface,
@@ -5660,6 +5916,34 @@ INPUT_SPECS: dict[str, list[InputField]] = {
                    "with payloads — I accept the noise on this in-scope target",
                    "checkbox", True, ""),
     ],
+    "price-tamper-accepted": [
+        InputField("url", "Order page URL (carries the POST form)", "url", True, "",
+                   "One GET + two POSTs: the untouched form, then the same form "
+                   "with only the price field replaced by a tiny decimal."),
+        InputField("price_param", "Price-family field name", "text", False,
+                   "ticket_price", "e.g. price, amount, unit_price, ticket_price."),
+        InputField("quantity_param", "Quantity field name", "text", False,
+                   "ticket_quantity", "The quantity field is kept at the form default."),
+        InputField("canary_price", "Canary price (plain decimal)", "text", False,
+                   "0.01", "Must be materially lower than the form's original price."),
+        InputField("total_label", "Text that precedes the server total", "text",
+                   False, "Total amount", "The first number after this label is the total."),
+        InputField("fields", "Other form fields / submit button (JSON)", "textarea",
+                   False, "{}", "e.g. {\"action\":\"order\"}; hidden fields are carried automatically."),
+        InputField("cookie", "Session cookie (optional — authenticated order page)",
+                   "password", False, "", "Values are redacted."),
+        InputField("confirm", "Second confirmation: I accept two order POSTs on this "
+                   "in-scope lab page (no checkout is followed)", "checkbox", True, ""),
+    ],
+    "stored-header-markup": [
+        InputField("url", "Page that stores and renders the header", "url", True),
+        InputField("header", "Request header to carry the marker", "text", False,
+                   "User-Agent", "User-Agent or Referer; transport/credential headers are refused."),
+        InputField("cookie", "Session cookie (optional — authenticated page)",
+                   "password", False, "", "Values are redacted."),
+        InputField("confirm", "Second confirmation: I accept writing one inert "
+                   "marker row to the lab's visitor log", "checkbox", True, ""),
+    ],
     "price-tamper-reflect": [
         InputField("url", "Cart/checkout URL (with the price parameter)", "url",
                    True, "", "Fetched unchanged once, then with only the "
@@ -5730,6 +6014,26 @@ INPUT_SPECS["phpinfo-page-exposed"] = [
 INPUT_SPECS["host-header-injection"] = [
     InputField("url", "Page URL (blank = host root)", "url", False, ""),
 ]
+INPUT_SPECS["http-methods-xst"] = [
+    InputField("url", "Origin URL (blank = finding host)", "url", False, "",
+               "Keeps the port when the finding is host-only, e.g. http://127.0.0.1:8081."),
+]
+INPUT_SPECS["sqlmap-injection-probe"] = [
+    InputField("url", "Target URL (include the parameter for GET)", "url", True),
+    InputField("param", "Parameter to test", required=True),
+    InputField("data", "POST body (optional)", "textarea", False, ""),
+    InputField("method", "GET | POST", default="GET"),
+    InputField("content_type", "POST content type (optional)", default=""),
+    InputField("headers", "Extra request headers (JSON, optional)", "textarea", False, ""),
+    InputField("cookie", "Session cookie (optional)", "password", False, "",
+               "Values are redacted."),
+    InputField("level", "sqlmap level (1-5)", default="3"),
+    InputField("risk", "sqlmap risk (1-2; 3 is refused because it can write)", default="1"),
+    InputField("deep", "Force the full BEU pass past sqlmap's heuristic skip "
+               "(authorized lab only)", "checkbox", False, ""),
+    InputField("confirm", "Second confirmation: I accept sqlmap detection traffic "
+               "on this in-scope endpoint", "checkbox", True, ""),
+]
 INPUT_SPECS["traversal-file-read"] = [
     InputField("url", "Endpoint URL that takes the file/path parameter", "url", True),
     InputField("param", "File/path parameter name", required=True),
@@ -5794,7 +6098,7 @@ INPUT_SPECS["second-order-injection-candidate"] = [
 ]
 for _pb, _extra in {
     "lfi-canary-probe": [InputField("param","File parameter",required=True), InputField("canary_path","Known harmless local canary path",required=True), InputField("canary_marker","Expected canary text (>=12 characters)",required=True)],
-    "stored-markup-probe": [InputField("param","POST message field",required=True), InputField("fields","Other form fields / selected submit button (JSON)","textarea",False,"{}")],
+    "stored-markup-probe": [InputField("param","POST message field",required=True), InputField("fields","Other form fields / selected submit button (JSON)","textarea",False,"{}"), InputField("read_url","Consuming page URL (optional; blank = the same page)","url",False,"")],
     "weak-session-id-probe": [InputField("cookie_name","Generated identifier cookie name",required=True)],
     "login-throttle-probe": [InputField("username","Your OWN test username",required=True), InputField("user_field","Username field",default="username"), InputField("pass_field","Password field",default="password"), InputField("failure_marker","Text proving login rejection",required=True)],
     "role-page-access-probe": [InputField("cookie_a","Privileged own-test session","password",True), InputField("cookie_b","Restricted own-test session","password",True), InputField("role_a","Declared privileged role",required=True), InputField("role_b","Declared restricted role",required=True), InputField("protected_marker","Unique protected-page marker (>=12 characters)",required=True)],
@@ -6022,6 +6326,7 @@ def run_check(
     finding: dict,
     inputs: dict,
     approved_by: str,
+    session: str = "",
 ) -> CheckResult:
     """Central runner: scope first, approve, execute, audit. Never raises."""
     target = str(finding.get("hostname", ""))
@@ -6077,7 +6382,7 @@ def run_check(
     execution_context = {}
     try:
         from app.runtime import run_context
-        with run_context(project) as execution_context:
+        with run_context(project, session=session or None) as execution_context:
             result = func(finding, inputs, project)
     except (OSError, ValueError, TimeoutError, ssl.SSLError,
             KeyError, AttributeError, TypeError) as exc:

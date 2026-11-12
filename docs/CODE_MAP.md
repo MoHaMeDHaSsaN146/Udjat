@@ -486,6 +486,7 @@
 - `tests/test_budget.py` — Real cross-process admission and deterministic cooldown state-machine tests.
 - `tests/test_budget_recovery.py` — A damaged request-budget store must not block every request forever.
 - `tests/test_budget_store_doctor.py` — The store doctor must not inherit the failure it exists to repair.
+- `tests/test_bwapp_build_mapping.py` — The authorized bWAPP mapping table must stay complete and fail closed.
 - `tests/test_bwapp_coverage_verdicts.py` — A verdict belongs to the input it ran against, not just to the route.
 - `tests/test_cache_poisoning_probe.py` — cache-poisoning-probe: critical live cache-key probe (operator directive 2026-10-20).
 - `tests/test_cache_signal.py` — A cache-status HIT is the last gate before "confirmed cache poisoning".
@@ -813,6 +814,7 @@
 - `tests/test_port_aware_collectors.py` — Port-qualified projects must not be probed on the default ports.
 - `tests/test_port_target_scope.py` — A target that names a port must crawl that port.
 - `tests/test_post_probe.py` — post_probe must never POST without an explicit allowlist entry.
+- `tests/test_price_stored_header.py` — Business-logic and stored-header checks, and the mapping-table override.
 - `tests/test_prioritization.py` — Pinned SSVC, feed freshness and graph hypotheses never imply execution.
 - `tests/test_probe_capabilities.py` — Generic probe engine, WebSocket probe and ZIP builder tests.
 - `tests/test_project_index_row.py` — The projects index must cost one connection per project, not five.
@@ -829,6 +831,7 @@
 - `tests/test_retest_report.py` — Phase 17 decision 10 — retest lifecycle and report templates.
 - `tests/test_robots_evidence.py` — G-16: a robots.txt is a finding for what it DISALLOWS, not for existing.
 - `tests/test_round3_batch.py` — Round-3 batch contract tests: explicit format claims and chain corpus shape.
+- `tests/test_runner_stdin_and_xst_scope.py` — Regressions from the 2026-11-12 bWAPP mapping run.
 - `tests/test_scan_liveness_status.py` — The status API must distinguish a working scan from a dead-beat one.
 - `tests/test_scan_owner_reconcile.py` — G-28: reconcile closes only scans whose scan thread is really gone.
 - `tests/test_scan_session.py` — Session-bound scan pipeline (operator directive: wire sessions into scans).
@@ -1342,6 +1345,7 @@ CREATE TABLE IF NOT EXISTS playbook_experience (
 - `playbooks/otp-rate-limit-check.yaml`
 - `playbooks/password-spray-check.yaml`
 - `playbooks/phpinfo-page-exposed.yaml`
+- `playbooks/price-tamper-accepted.yaml`
 - `playbooks/price-tamper-reflect.yaml`
 - `playbooks/product-tampering.yaml`
 - `playbooks/reflected-marker.yaml`
@@ -1354,6 +1358,7 @@ CREATE TABLE IF NOT EXISTS playbook_experience (
 - `playbooks/sqlmap-injection-probe.yaml`
 - `playbooks/ssrf-oob-probe.yaml`
 - `playbooks/ssti-probe.yaml`
+- `playbooks/stored-header-markup.yaml`
 - `playbooks/stored-markup-probe.yaml`
 - `playbooks/timing-attack-user-enum.yaml`
 - `playbooks/transport-hygiene-check.yaml`

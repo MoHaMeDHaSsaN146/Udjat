@@ -144,6 +144,20 @@ def check_stored_markup(finding, inputs, project):
     exchanges = []
     try:
         url, headers, baseline, _ = get_page(finding, inputs, project, exchanges)
+        # A storage sink often renders on a different page than the form that
+        # writes it (for example "change secret" writes users.secret, while the
+        # secret is displayed by the profile page).  ``read_url`` is that
+        # consuming page; when absent the historical same-page behaviour stays.
+        read_url = str(inputs.get('read_url') or '').strip()
+        read_baseline = baseline
+        if read_url:
+            if urlparse.urlsplit(read_url)[:2] != urlparse.urlsplit(url)[:2]:
+                raise ValueError('read URL crosses service; credentials withheld')
+            _c().scope.check_or_raise(read_url, project.project_dir)
+            rcode, rhdrs, read_baseline = _c()._http('GET', read_url, headers=headers,
+                follow_redirects=False, capture=exchanges)
+            if unavailable(rcode, rhdrs, read_baseline):
+                raise ValueError('read URL answered a login/access gate; storage cannot be judged')
         page = FormPage(baseline)
         param = inputs['param']
         form = next((f for f in page.forms if f['method'] == 'POST' and
@@ -168,14 +182,16 @@ def check_stored_markup(finding, inputs, project):
             body=urlparse.urlencode(data).encode(), follow_redirects=False, capture=exchanges)
         if unavailable(code, hdr, body) and code != 303:
             raise ValueError('POST did not reach the intended form; inspect access gate')
-        code, hdr, body = _c()._http('GET', url, headers=headers, follow_redirects=False, capture=exchanges)
+        fetch_url = read_url or url
+        code, hdr, body = _c()._http('GET', fetch_url, headers=headers, follow_redirects=False, capture=exchanges)
         if unavailable(code, hdr, body):
             raise ValueError('independent fetch-back unavailable; refresh session')
-        found = code == 200 and payload in body and tag not in baseline
+        found = code == 200 and payload in body and tag not in read_baseline
         return result(finding, 'confirmed' if found else 'inconclusive',
             'inert HTML persisted and reappeared unescaped on a separate GET; stored markup injection, browser script execution untested' if found else
             'no independent stored-markup confirmation; not proof of XSS safety', exchanges,
-            'sent=3/3; one inert <b> marker record written; no script content; marker=' + tag)
+            ('sent=4/4' if read_url else 'sent=3/3') +
+            '; one inert <b> marker record written; no script content; marker=' + tag)
     except (OSError, ValueError, TimeoutError, StopIteration) as exc:
         return result(finding, 'inconclusive', str(exc), exchanges)
 

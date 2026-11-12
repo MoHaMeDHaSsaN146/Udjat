@@ -4568,10 +4568,11 @@ empty body), which is recorded as an honest negative, not a pass.
   (need writes/active probing), RCE-capable and DoS (excluded by safety),
   business logic (deferred), CAPTCHA (human-readable value).
 
-### Open build request (2026-11-12, not completed)
+### Open build request (2026-11-12) — superseded by the completed build below
 The operator asked to close the 63 route-only rows and to implement Stored XSS,
-SQLi and Business Logic fully, then remove the rest from the total. **This build
-was not completed in this session** and no completion is claimed:
+SQLi and Business Logic fully, then remove the rest from the total. The first
+attempt below was not completed; the authorized build that followed is recorded
+at the end of this file:
 - Nothing was written for Stored XSS/SQLi/Business Logic in this request; the
   existing checks (`stored-markup-probe`, `sqlmap-injection-probe`, CSRF/price
   tamper) were not re-wired to those pages.
@@ -4594,7 +4595,51 @@ scan and RCE/DoS excluded from the denominator.
   `/home/kali/udjat-backups/bwapp-tree-.tgz` (18,928,423 bytes)
 (bWAPP runs on PHP's built-in server from `/mnt/hgfs/Udjat/.bench/bwapp/bWAPP`,
 sessions and uploads under `.bench/bwapp/run/`; there is no MySQL for it.)
-**Not executed:** the mapping runner, the stored-XSS writes, sqlmap runs and the
-business-logic probes. No verdict in this ledger was produced by them, and the
-counts remain 24 rows / 25 pages / 38 pairs. This entry exists so no later reader
-believes the authorization was carried out.
+### Authorized build — completed 2026-11-12
+
+All five authorized steps ran on Kali; Windows stayed edit/read-only. Evidence:
+`labs/bwapp/BUILD_2026-11-12.md`, `mapping-2026-11-12.json`, and the four
+`*-results-2026-11-12*.json` files.
+
+- **Mapping 63 rows:** 14 ran through `auto_checks` with the table's exact
+  inputs, 3 stored and 1 SQLi were run in their phases, 3 were already confirmed,
+  9 excluded (RCE/DoS), 15 not applicable, 14 have no generic check, 4 blocked.
+  Confirmed by mapping: rows 39, 81, 96, 123, 125, 126. Rows 40/42 were NOT
+  counted: the hygiene check confirmed a different header gap, not the named
+  weakness. Row 3 is path-based and row 66 has no `/crossdomain.xml`.
+- **Stored XSS:** 4/4 confirmed (`htmli_stored`, `xss_stored_1/3/4`) with inert
+  `<b>` markers; a fresh `mysqldump` + project-DB copy preceded the writes, and
+  `users.secret` was restored and verified (`secret_restored: true`).
+- **SQLi (16 pages):** sqlmap confirmed `sqli_4`, `sqli_6`, `sqli_7`, `sqli_13`;
+  `sqli_17` was confirmed by the manual single-quote error oracle after sqlmap
+  capped. `sqli_3/5/10-1/15/16` stayed inconclusive at the 300s cap and showed
+  no manual difference. `sqli_9` needs a human CAPTCHA; `sqli_8-1` is a JS-built
+  XML body; `sqli_drupal` is static; `sqli_11/12/14` lack `pdo_sqlite`.
+- **Business logic:** `price-tamper-accepted` confirmed on
+  `insecure_direct_object_ref_2.php` (server total 15 → 0.01 from the hidden
+  `ticket_price`).
+- **Final scan:** Scan 20 (`config_surface`, `session=login`) finished
+  `2026-11-12T20:48:09Z` in 4m42s, status `partial`, exit 0. It recorded 25
+  `frame_protection_missing`, 1 `robots_disclosure`, 37 endpoints and 116
+  discovered params. `partial` is from `subdomain_enum` (budget-blocked adapter)
+  and `hakrawler` (no URLs), not from a failed verdict.
+- **Official numbers:** **39 rows / 133 (29.3%)**, **40 pages / 133 (30.1%)**,
+  **49 pairs on 47 routes**. After excluding the 14 RCE/DoS rows: **39/119
+  (32.8%)** and **40/119 (33.6%)**. Coverage pack counts: `automated_finding
+  42`, `bounded_probe 64`, `not_verified 91`, `suggestion_only 7` (204 routes).
+- **Tests:** `test_price_stored_header` 11 OK, `test_bwapp_build_mapping` 8 OK,
+  `test_runner_stdin_and_xst_scope` 6 OK, and the focused Phase-14 group 148 OK.
+  The first full suite found the stale curriculum index (two new playbooks);
+  `scripts/build_curriculum_index.py` rebuilt it, the 4 index tests passed, and
+  the rerun is **3159 tests in 1160.214s — OK (skipped=1)**.
+- **Docs gate:** `scripts/update_docs.py` and `--check` both exit 0
+  ("Documentation is current").
+- **General fixes:** `auto_checks.run(session=...)`; cookie inputs for the
+  stored-header and price checks; `--skip-heuristics` + explicit `deep=on` for
+  the authorized SQLi deep pass; `stdin=DEVNULL` for shelled tools (dalfox was
+  eating an SSH script); `http-methods-xst` keeps the URL's port; traversal
+  payloads go to six/eight levels.
+- **Open:** longer-cap or SOAP-aware SQLi verification for the five capped
+  pages; CORS at level 1/2; `xss_stored_2` has no consumer; SQLiteManager and
+  `pdo_sqlite` are absent; the final scan may report `partial` for missing
+  adapters/budget without changing the verdicts.
