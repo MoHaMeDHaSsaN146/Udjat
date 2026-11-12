@@ -4466,3 +4466,14 @@ the upload POST reached the handler but the canary was not served at `/images/` 
 (`/tmp/suite17.log`, `/tmp/scan15.log`) but Kali stopped answering on TCP 22/8000
 while the chain ran (host still pings). Results are unknown until it returns;
 nothing is claimed for those two runs.
+
+### Gate after the restart (2026-11-12)
+The previous chain's suite aborted on the curriculum index (it had not been
+regenerated after the two new playbooks); the index is now rebuilt and the
+suite was run **alone** from Kali:
+`Ran 3125 tests in 1142.991s — OK (skipped=1)` (`/tmp/suite18.log`).
+The fixtures for the new checks (captcha-reuse, upload-canary,
+logout-invalidation, promotion guard, curriculum index) were re-run **on Kali**:
+26 tests, OK — replacing the earlier Windows-only run.
+The earlier chain was confirmed to have died by failing the suite gate, not by
+the host: `CHAIN_DONE` was present and `/tmp/scan15.log` was never created.
