@@ -4516,3 +4516,10 @@ is a rendered image. Reading it is a human step, so no attempt was made.
   the candidate cookie must reach the protected marker before it replaces the session.
 - **Re-run.** Scan #16 was started with a curl-bound, verified session
   (`portal.php` 200, no login form) — its result replaces #15.
+
+### Scan #16 replaces #15
+Scan **#16** (`config_surface`, verified `login` session): `2026-11-12T15:22:52Z →
+16:23:35Z` (60.7 min), status `partial`, result id 16; `refresh_pack_numbers.py`
+completed. Official table unchanged: **24 rows / 133 (18.0%)**, **25 pages
+(18.8%)**, **38 pairs on 36 routes**. Scan #15 was the anonymous one and is
+superseded, not deleted (the history keeps both).
