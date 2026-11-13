@@ -25,8 +25,8 @@ gives:
 
 Bounds, deliberately conservative:
   * POST forms only, on an in-scope host, MAX_FORMS pages fetched;
-  * UDJAT_MENU_OPTIONS options per form and in total (default 40) — a 159-entry
-    menu needs several runs or an explicit raise, and the cap is logged;
+  * UDJAT_MENU_OPTIONS options per form and in total (default 500) — a full
+    bWAPP sweep needs 159, and the cap is logged;
   * SLEEP between submissions, per-request TIMEOUT, RUN_DEADLINE;
   * every request goes through app.scope.urlopen (scope + shared budget).
 """
@@ -58,8 +58,8 @@ SLEEP = 0.15
 #: third of the surface unvisited; the cap below and this deadline are the two
 #: bounds that actually decide coverage, so both are sized for a full sweep.
 RUN_DEADLINE = 480.0
-MAX_FORMS = 6
-DEFAULT_OPTIONS = 40
+MAX_FORMS = 100
+DEFAULT_OPTIONS = 500
 #: A <select> with two entries is a yes/no, not a route list.
 MIN_OPTIONS = 3
 #: Routes one rendered menu page may contribute (a page with 200 links is a

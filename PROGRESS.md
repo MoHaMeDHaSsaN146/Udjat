@@ -4755,3 +4755,50 @@ suggestions, install the missing arjun/mmh3 tools, and increase the
 **Checks run:** the two manual differential tests and the WSDL/CAPTCHA checks
 on Kali; `git diff --check` on the edited evidence files. No code changed in
 this round, so the full Python suite was not rerun.
+
+## Collector coverage fixes — 2026-11-13
+
+Implemented the first three approved coverage fixes; all execution below was on
+Kali.
+
+- `app/collectors/menu_routes.py`: `DEFAULT_OPTIONS` 40 → **500** and
+  `MAX_FORMS` 6 → **100**. The old cap stopped a bWAPP scan at a quarter of its
+  159 menu options; the form cap also spent all six page fetches on tiny
+  `security_level` selects before reaching `portal.php`, whose alphabetically
+  sorted position is after dozens of scripts. `RUN_DEADLINE` stays 480s.
+- `app/collectors/post_probe.py`: `_open_once` now uses `app.scope.urlopen`
+  (scope + shared request budget) instead of bare `urllib.request.urlopen`.
+  The explicit `UDJAT_POST_ALLOW` / `post_allow` allowlist remains mandatory;
+  no POST was made in this round.
+- `app/collectors/config_surface.py`: `RUN_DEADLINE` 180 → **480s**,
+  `MAX_ROUTES` 40 → **100**, `MAX_PROBES_PER_HOST` 160 → **400**. This removes
+  the 193s deadline truncation seen in the last bWAPP scan without making the
+  collector unbounded.
+- `tests/test_menu_routes.py`: added two behavioral tests: the default records
+  all 159 options, and a 159-option menu after many small forms is not skipped.
+  The explicit cap test still proves raising/lowering the env knob works.
+
+**Checks:** focused suite `tests.test_menu_routes tests.test_post_probe
+ tests.test_config_surface` → **27 tests, OK** in 58.815s. The first full suite
+ after the option/post/config change was `Ran 3179 tests in 1062.719s — OK
+ (skipped=1)`, `FULL_EXIT:0`; after `MAX_FORMS` and its regression test the
+ final run was `Ran 3180 tests in 1126.414s — OK (skipped=1)`, `FULL_EXIT:0`.
+`post_probe` remains allowlist-gated; no POST was sent.
+
+**Post-fix scan (scan 4, same project):** after refreshing the stale `login`
+session with the one authorized login POST, `menu_routes` found **150 new
+routes** from 473 options across 3 menus, and `config_surface` recorded **143
+findings in 250s** (77 `frame_protection_missing`, 19 `http_allow_methods`, 19
+`trace_enabled`, 1 robots). The project now has **368 endpoint records / 205
+unique paths**, up from **123 / 66** in the baseline scan; scan 4 recorded
+**500 findings / 157 suggestions** (not 500 vulnerabilities).
+
+Two caveats surfaced by the live run: the stored session had expired, so
+`portal.php` rendered the login page until it was refreshed — a stale session
+looks like a missing menu, not like an empty target; and `/ldapi.php` is still
+absent from the menu and project endpoints (it remains the known route-seeding
+gap). `menu_routes` hit its 480s deadline after 473/500 options; the 150 routes
+are the useful bWAPP pages, but a future run should either prioritize large
+menus before tiny ones or raise the deadline. Full evidence is in
+`labs/bwapp/scan-postfix-2026-11-13.json`; raw log is
+`/tmp/udjat_bwapp_scan5_20261113.log` on Kali.

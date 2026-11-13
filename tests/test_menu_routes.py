@@ -7,6 +7,7 @@ them (no payload), and record the route each one redirects to.
 """
 
 import json
+import os
 import unittest
 import urllib.parse
 from unittest.mock import patch
@@ -232,6 +233,74 @@ class MenuRoutesRunTests(ProjectCase):
         with patch.object(menu_routes, "_request", request):
             found = menu_routes.run(self.project, self.project.project_dir)
         self.assertEqual(found, [])
+
+    def test_default_cap_covers_the_full_bwapp_menu(self):
+        """The 40-option default stopped at a quarter of bWAPP's 159 routes."""
+        self._seed()
+        options = [str(index) for index in range(159)]
+        menus = ([{"name": "bug", "options": options}],
+                 [("form", "submit")])
+
+        def request(url, headers, data=None):
+            if data is None:
+                return 200, PAGE, url, ""
+            value = data.decode().rsplit("bug=", 1)[-1].split("&")[0]
+            return 302, "", f"http://example.test/p{value}.php", ""
+
+        with patch.object(menu_routes, "parse_menus", lambda body: menus), \
+             patch.object(menu_routes, "_request", request), \
+             patch.dict("os.environ", {}, clear=False):
+            os.environ.pop("UDJAT_MENU_OPTIONS", None)
+            found = menu_routes.run(self.project, self.project.project_dir)
+        self.assertEqual(len(found), 159)
+        self.assertEqual(len({f.endpoint_path for f in found}), 159)
+
+    def test_menu_after_many_small_forms_is_not_skipped(self):
+        """Alphabetical inventory put portal.php after many tiny security
+        selects; the old six-form cap never reached the 159-option menu."""
+        scan_id = db.create_scan(self.project.db_path)
+        host_id = db.upsert_host(self.project.db_path, "example.test",
+                                 "example.test", scan_id)
+        small = ('<form method="post" action="http://example.test/form{}.php">'
+                 '<select name="security_level"><option value="0">low</option>'
+                 '<option value="1">medium</option>'
+                 '<option value="2">high</option></select></form>')
+        large = ('<form method="post" action="http://example.test/portal.php">'
+                 '<select name="bug">'
+                 + ''.join(f'<option value="{i}">x</option>'
+                           for i in range(159)) +
+                 '</select></form>')
+        for index in range(8):
+            endpoint_id = db.add_endpoint(
+                self.project.db_path, host_id, f"/form{index}.php", scan_id,
+                source="crawler")
+            action = ("http://example.test/portal.php" if index == 7
+                      else f"http://example.test/form{index}.php")
+            conn = db.get_conn(self.project.db_path)
+            try:
+                conn.execute(
+                    "INSERT INTO endpoint_forms(endpoint_id, action, action_path, "
+                    "method, fields_json, buttons_json, source_mode, seen_at) "
+                    "VALUES(?,?,?,?,?,?,?,?)",
+                    (endpoint_id, action, urllib.parse.urlsplit(action).path,
+                     "POST", "[]", "[]", "anon",
+                     "2026-11-09T00:00:00+00:00"))
+                conn.commit()
+            finally:
+                conn.close()
+
+        def request(url, headers, data=None):
+            if data is None:
+                return 200, (large if url.endswith("/portal.php") else
+                             small.format(url.rsplit("form", 1)[-1].split(".")[0])), url, ""
+            value = data.decode().rsplit("bug=", 1)[-1].split("&")[0]
+            return 302, "", f"http://example.test/p{value}.php", ""
+
+        with patch.object(menu_routes, "_request", request):
+            found = menu_routes.run(self.project, self.project.project_dir)
+        self.assertEqual(len(found), 162)
+        self.assertTrue({f"/p{i}.php" for i in range(159)}
+                        <= {f.endpoint_path for f in found})
 
 
 if __name__ == "__main__":

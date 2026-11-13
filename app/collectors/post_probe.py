@@ -20,6 +20,7 @@ from pathlib import Path
 
 from app import db, origins, sessions
 from app.models import Finding, Project
+from app.scope import urlopen as target_urlopen
 
 log = logging.getLogger(__name__)
 
@@ -87,11 +88,11 @@ def _open_once(url: str, data: bytes | None, auth: dict[str, str] | None):
     request = urllib.request.Request(url, data=data, headers=headers,
                                      method="POST" if data is not None else "GET")
     try:
-        with urllib.request.urlopen(request, timeout=TIMEOUT) as response:
+        with target_urlopen(request, timeout=TIMEOUT) as response:
             return response.status, response.read(300_000).decode("utf-8", "replace")
     except urllib.error.HTTPError as exc:
         return exc.code, exc.read(300_000).decode("utf-8", "replace")
-    except (OSError, ValueError, urllib.error.URLError):
+    except (OSError, ValueError, urllib.error.URLError, PermissionError):
         return None, ""
 
 

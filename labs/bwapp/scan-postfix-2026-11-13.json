@@ -1,0 +1,87 @@
+{
+  "generated_at": "2026-11-13T12:00:00+00:00",
+  "project": "bwapp-manual-20261113b",
+  "target": "http://127.0.0.1:8081",
+  "scan": {
+    "id": 4,
+    "status": "partial",
+    "started_at": "2026-11-13T11:40:18.632317+00:00",
+    "finished_at": "2026-11-13T11:56:11.054737+00:00"
+  },
+  "note": "Post-fix scan after menu_routes default 500, MAX_FORMS 100, post_probe scoped transport, and config_surface 480/100/400.",
+  "counts": {
+    "hosts": 14,
+    "endpoint_records": 368,
+    "unique_endpoint_paths": 205,
+    "tech": 5,
+    "findings": 500,
+    "suggestions": 157,
+    "menu_routes": 150,
+    "menu_unique_routes": 150,
+    "config_surface_findings": 116
+  },
+  "findings_by_kind": [
+    {
+      "kind": "endpoint",
+      "n": 183
+    },
+    {
+      "kind": "discovered_param",
+      "n": 108
+    },
+    {
+      "kind": "form_endpoint",
+      "n": 91
+    },
+    {
+      "kind": "frame_protection_missing",
+      "n": 77
+    },
+    {
+      "kind": "trace_enabled",
+      "n": 19
+    },
+    {
+      "kind": "http_allow_methods",
+      "n": 19
+    },
+    {
+      "kind": "subdomain",
+      "n": 1
+    },
+    {
+      "kind": "robots_disclosure",
+      "n": 1
+    },
+    {
+      "kind": "discovered_cookie",
+      "n": 1
+    }
+  ],
+  "menu_sample": [
+    "/666",
+    "/ClientAccessPolicy.xml",
+    "/admin/index.php",
+    "/admin/phpinfo.php",
+    "/aim.php",
+    "/bWAPP/js/html5.js",
+    "/bWAPP/portal.php",
+    "/bWAPP/stylesheets/stylesheet.css",
+    "/ba_insecure_login.php",
+    "/ba_insecure_login_1.php",
+    "/ba_logout.php",
+    "/ba_logout_1.php"
+  ],
+  "ldapi_discovered": false,
+  "degraded": {
+    "subdomain_enum": "budget-blocked adapter (no enforceable shared transport)",
+    "crawler": "hakrawler returned no URLs; Python/katana pass still ran",
+    "menu": "deadline 480s hit after 473 of 500 options"
+  },
+  "baseline_scan_1": {
+    "findings": 280,
+    "suggestions": 117,
+    "endpoint_records": 123,
+    "unique_paths": 66
+  }
+}

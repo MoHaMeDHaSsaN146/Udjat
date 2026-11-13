@@ -2958,12 +2958,12 @@
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `allowlist(project)` | 37 | settings.json is canonical; env stays a one-off override. |
-| `_attrs(text: str)` | 52 | راجع التنفيذ والـcallers في الملف. |
-| `_auth(project, host: str, scheme: str)` | 56 | Session headers for this candidate scheme (never a fixed https). |
-| `_open(url: str, data: bytes | None, project)` | 68 | Try the URL's scheme, then the other one: an expired certificate must |
-| `_open_once(url: str, data: bytes | None, auth: dict[str, str] | None)` | 82 | راجع التنفيذ والـcallers في الملف. |
-| `run(project: Project, workdir: Path)` | 98 | راجع التنفيذ والـcallers في الملف. |
+| `allowlist(project)` | 38 | settings.json is canonical; env stays a one-off override. |
+| `_attrs(text: str)` | 53 | راجع التنفيذ والـcallers في الملف. |
+| `_auth(project, host: str, scheme: str)` | 57 | Session headers for this candidate scheme (never a fixed https). |
+| `_open(url: str, data: bytes | None, project)` | 69 | Try the URL's scheme, then the other one: an expired certificate must |
+| `_open_once(url: str, data: bytes | None, auth: dict[str, str] | None)` | 83 | راجع التنفيذ والـcallers في الملف. |
+| `run(project: Project, workdir: Path)` | 99 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/collectors/saas_tool_detect.py
 
@@ -7008,27 +7008,31 @@
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `ParseMenusTests.test_reads_options_and_hidden_inputs(self)` | 32 | راجع التنفيذ والـcallers في الملف. |
-| `ParseMenusTests.test_submit_control_is_collected_for_the_post(self)` | 39 | راجع التنفيذ والـcallers في الملف. |
-| `ParseMenusTests.test_body_routes_reads_forms_links_and_scripts(self)` | 51 | راجع التنفيذ والـcallers في الملف. |
-| `ParseMenusTests.test_body_routes_ignores_foreign_and_root(self)` | 59 | راجع التنفيذ والـcallers في الملف. |
-| `ParseMenusTests.test_no_select_is_empty(self)` | 65 | راجع التنفيذ والـcallers في الملف. |
-| `ParseMenusTests.test_two_option_select_is_not_a_route_list(self)` | 68 | راجع التنفيذ والـcallers في الملف. |
-| `MenuRoutesRunTests._seed(self, action='http://example.test/portal.php', method='post', path='/portal.php')` | 77 | راجع التنفيذ والـcallers في الملف. |
-| `MenuRoutesRunTests._fake(self, targets)` | 99 | راجع التنفيذ والـcallers في الملف. |
-| `MenuRoutesRunTests._fake.request(url, headers, data=None)` | 102 | راجع التنفيذ والـcallers في الملف. |
-| `MenuRoutesRunTests.test_records_the_route_each_option_declares(self)` | 115 | راجع التنفيذ والـcallers في الملف. |
-| `MenuRoutesRunTests.test_submit_control_is_sent_with_each_option(self)` | 130 | bWAPP answers the portal page unless `form=submit` is posted; that |
-| `MenuRoutesRunTests.test_submit_control_is_sent_with_each_option.request(url, headers, data=None)` | 137 | راجع التنفيذ والـcallers في الملف. |
-| `MenuRoutesRunTests.test_option_cap_bounds_the_run(self)` | 153 | راجع التنفيذ والـcallers في الملف. |
-| `MenuRoutesRunTests.test_a_get_form_is_not_a_menu(self)` | 163 | راجع التنفيذ والـcallers في الملف. |
-| `MenuRoutesRunTests.test_out_of_scope_action_is_refused_before_any_request(self)` | 171 | راجع التنفيذ والـcallers في الملف. |
-| `MenuRoutesRunTests.test_inline_page_routes_are_harvested(self)` | 179 | bWAPP answers 200 on portal.php for every option; the rendered page |
-| `MenuRoutesRunTests.test_inline_page_routes_are_harvested.request(url, headers, data=None)` | 187 | راجع التنفيذ والـcallers في الملف. |
-| `MenuRoutesRunTests.test_body_routes_does_not_stop_at_the_recording_cap(self)` | 200 | Reading and recording are two different bounds: the raw read must see |
-| `MenuRoutesRunTests.test_new_route_after_known_navigation_links_is_recorded(self)` | 207 | Measured on bWAPP: the rendered page names /secret_html.php after 27 |
-| `MenuRoutesRunTests.test_new_route_after_known_navigation_links_is_recorded.request(url, headers, data=None)` | 220 | راجع التنفيذ والـcallers في الملف. |
-| `MenuRoutesRunTests.test_inline_200_with_no_new_routes_records_nothing(self)` | 229 | راجع التنفيذ والـcallers في الملف. |
+| `ParseMenusTests.test_reads_options_and_hidden_inputs(self)` | 33 | راجع التنفيذ والـcallers في الملف. |
+| `ParseMenusTests.test_submit_control_is_collected_for_the_post(self)` | 40 | راجع التنفيذ والـcallers في الملف. |
+| `ParseMenusTests.test_body_routes_reads_forms_links_and_scripts(self)` | 52 | راجع التنفيذ والـcallers في الملف. |
+| `ParseMenusTests.test_body_routes_ignores_foreign_and_root(self)` | 60 | راجع التنفيذ والـcallers في الملف. |
+| `ParseMenusTests.test_no_select_is_empty(self)` | 66 | راجع التنفيذ والـcallers في الملف. |
+| `ParseMenusTests.test_two_option_select_is_not_a_route_list(self)` | 69 | راجع التنفيذ والـcallers في الملف. |
+| `MenuRoutesRunTests._seed(self, action='http://example.test/portal.php', method='post', path='/portal.php')` | 78 | راجع التنفيذ والـcallers في الملف. |
+| `MenuRoutesRunTests._fake(self, targets)` | 100 | راجع التنفيذ والـcallers في الملف. |
+| `MenuRoutesRunTests._fake.request(url, headers, data=None)` | 103 | راجع التنفيذ والـcallers في الملف. |
+| `MenuRoutesRunTests.test_records_the_route_each_option_declares(self)` | 116 | راجع التنفيذ والـcallers في الملف. |
+| `MenuRoutesRunTests.test_submit_control_is_sent_with_each_option(self)` | 131 | bWAPP answers the portal page unless `form=submit` is posted; that |
+| `MenuRoutesRunTests.test_submit_control_is_sent_with_each_option.request(url, headers, data=None)` | 138 | راجع التنفيذ والـcallers في الملف. |
+| `MenuRoutesRunTests.test_option_cap_bounds_the_run(self)` | 154 | راجع التنفيذ والـcallers في الملف. |
+| `MenuRoutesRunTests.test_a_get_form_is_not_a_menu(self)` | 164 | راجع التنفيذ والـcallers في الملف. |
+| `MenuRoutesRunTests.test_out_of_scope_action_is_refused_before_any_request(self)` | 172 | راجع التنفيذ والـcallers في الملف. |
+| `MenuRoutesRunTests.test_inline_page_routes_are_harvested(self)` | 180 | bWAPP answers 200 on portal.php for every option; the rendered page |
+| `MenuRoutesRunTests.test_inline_page_routes_are_harvested.request(url, headers, data=None)` | 188 | راجع التنفيذ والـcallers في الملف. |
+| `MenuRoutesRunTests.test_body_routes_does_not_stop_at_the_recording_cap(self)` | 201 | Reading and recording are two different bounds: the raw read must see |
+| `MenuRoutesRunTests.test_new_route_after_known_navigation_links_is_recorded(self)` | 208 | Measured on bWAPP: the rendered page names /secret_html.php after 27 |
+| `MenuRoutesRunTests.test_new_route_after_known_navigation_links_is_recorded.request(url, headers, data=None)` | 221 | راجع التنفيذ والـcallers في الملف. |
+| `MenuRoutesRunTests.test_inline_200_with_no_new_routes_records_nothing(self)` | 230 | راجع التنفيذ والـcallers في الملف. |
+| `MenuRoutesRunTests.test_default_cap_covers_the_full_bwapp_menu(self)` | 237 | The 40-option default stopped at a quarter of bWAPP's 159 routes. |
+| `MenuRoutesRunTests.test_default_cap_covers_the_full_bwapp_menu.request(url, headers, data=None)` | 244 | راجع التنفيذ والـcallers في الملف. |
+| `MenuRoutesRunTests.test_menu_after_many_small_forms_is_not_skipped(self)` | 258 | Alphabetical inventory put portal.php after many tiny security |
+| `MenuRoutesRunTests.test_menu_after_many_small_forms_is_not_skipped.request(url, headers, data=None)` | 292 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_mutation_gate.py
 

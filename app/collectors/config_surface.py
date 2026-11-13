@@ -33,9 +33,9 @@ log = logging.getLogger(__name__)
 UA = "Mozilla/5.0 (Udjat config-surface)"
 TIMEOUT = 10
 SLEEP = 0.15
-RUN_DEADLINE = 180.0
-MAX_ROUTES = 40
-MAX_PROBES_PER_HOST = 160
+RUN_DEADLINE = 480.0
+MAX_ROUTES = 100
+MAX_PROBES_PER_HOST = 400
 #: Host-level policy files worth one GET each (A5 "Robots File" /
 #: "Cross-Domain Policy File" / Silverlight equivalent).
 POLICY_PATHS = ("/robots.txt", "/crossdomain.xml", "/ClientAccessPolicy.xml")
