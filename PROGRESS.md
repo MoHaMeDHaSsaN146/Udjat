@@ -4802,3 +4802,53 @@ are the useful bWAPP pages, but a future run should either prioritize large
 menus before tiny ones or raise the deadline. Full evidence is in
 `labs/bwapp/scan-postfix-2026-11-13.json`; raw log is
 `/tmp/udjat_bwapp_scan5_20261113.log` on Kali.
+
+## bWAPP denominator, row reasons, and safe follow-up checks — 2026-11-13
+
+Operator decision: LDAP row **6** is excluded from the automated denominator,
+like the RCE/DoS rows. The official split is **133 original / 118 effective /
+52 confirmed (44.1%)**. The 15 exclusions (14 RCE/DoS + LDAP) and their reasons
+are listed in `labs/bwapp/bug-status.md`; `labs/bwapp/remaining-reasons.md` has
+the concrete reason for each of the 66 remaining rows. The four rows that were
+wrongly worded as "no input" are corrected: 6 is excluded, 100 and 129 are
+manual component/gate observations (not confirmations), and 133 is now
+**confirmed** by a read-only `wsdl-endpoint` check. Every remaining vague
+"no input" label in the complete-status table was also replaced by its real
+gate/component reason, and rows 10/69/70/71/72/80/108/111/113 are explicitly
+marked excluded instead of route-only.
+
+A reviewed read-only suggestion batch ran four CSRF checks, three open-redirect
+checks, two phpinfo checks, one WSDL check, one robots/disclosure check, and one
+CORS check: **13 executed, 11 confirmed, the CORS check returned not_found**.
+One open-redirect suggestion was skipped because its finding exposed no
+parameter name. The remaining **144** suggestions were deliberately not run:
+83 dalfox and 18 sqlmap are active scanner queues; 11 second-order checks write
+state; 11 login-throttle checks are authentication attacks; upload/command/XXE
+checks are destructive or external-entity classes. Those are recorded as skipped
+with reasons, not as silent no-finds.
+
+`menu_routes` now discovers menus before submitting and sorts the largest menu
+first, so a 159-option portal cannot lose its budget to tiny security-level
+selects. A regression test proves a one-option budget still picks the large
+menu. `xpath-injection` is a two-GET error-differential check with no boolean,
+time, extraction, or external-entity path, registered in `CHECK_FUNCS` and the
+playbook library. `/ldapi.php` is seeded through `settings.json`/`route-seeds.json`
+for inventory completeness even though LDAP is excluded from the count.
+
+**Checks:** focused `test_menu_routes` 18 tests OK (57.916s); focused
+`test_xpath_probe` 5 tests OK (0.907s); focused promotion/curriculum guard 9
+tests OK after the XPath exemption and curriculum regeneration. Full suite:
+**Ran 3186 tests in 1076.107s — OK (skipped=1)**, `FULL_EXIT:0` in
+`/tmp/udjat_full_20261113f.log` on Kali. Documentation regeneration and
+`--check` both succeeded.
+
+**Post-change scan 5:** status `partial` only because `subdomain_enum` is
+budget-blocked and `hakrawler` returned no URLs; the Python/katana crawler did
+run. It recorded **372 endpoint records / 206 unique paths / 279 findings /
+199 suggestions**, with 49 read-only checks executed. `/ldapi.php` is now in
+the inventory (alongside `/ldap_connect.php`), and `menu_routes` recorded 11
+findings after ordering 97 menus largest-first. Evidence:
+`labs/bwapp/scan-postfix-2026-11-13.json`, raw log
+`/tmp/udjat_bwapp_scan6_20261113.log`. The scan does not change the 52/118
+count: LDAP remains excluded and no new row was promoted without a separate
+row-level review.

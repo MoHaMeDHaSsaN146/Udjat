@@ -4,70 +4,529 @@
   "outcomes_note": "This table records the plan. The stored_phase and sqli_phase entries were executed in their phases; the mapped entries were executed through auto_checks. Final verdicts per bug are in labs/bwapp/bug-status.md and labs/bwapp/BUILD_2026-11-12.md; raw rows are in mapping-results-2026-11-12*.json, stored-xss-results-2026-11-12.json and sqli-results-2026-11-12-r3.json.",
   "target": "http://127.0.0.1:8081",
   "source": "labs/bwapp/bug-status.md: 60 rows currently marked route-only plus 3 rows recovered by later confirmations (55, 56, 93) = the 63 rows of the authorized build",
-  "excluded_denominator": [8, 9, 10, 11, 69, 70, 71, 72, 80, 104, 105, 108, 111, 113],
+  "excluded_denominator": [
+    6,
+    8,
+    9,
+    10,
+    11,
+    69,
+    70,
+    71,
+    72,
+    80,
+    104,
+    105,
+    108,
+    111,
+    113
+  ],
   "entries": [
-    {"bug_id": 3, "bug": "HTML Injection - Reflected (Current URL)", "route": "/htmli_current_url.php", "status": "no_generic_check", "reason": "the exercise reflects the URL PATH; a query-parameter marker is HTML-encoded and there is no generic path-mutation check"},
-    {"bug_id": 10, "bug": "PHP Code Injection", "route": "/phpi.php", "status": "excluded_safety", "reason": "code-execution capable; RCE class excluded from the denominator and never executed"},
-    {"bug_id": 17, "bug": "SQL Injection (CAPTCHA)", "route": "/sqli_9.php", "playbook": "sqlmap-injection-probe", "status": "blocked_human", "reason": "the SQLi form is behind a rendered CAPTCHA value; a human must read it before any POST"},
-    {"bug_id": 24, "bug": "SQL Injection - Stored (User-Agent)", "route": "/sqli_17.php", "playbook": "sqlmap-injection-probe", "status": "sqli_phase", "reason": "header-carried INSERT; tested in the SQLi matrix with param User-Agent"},
-    {"bug_id": 31, "bug": "XML/XPath Injection (Search)", "route": "/xmli_2.php", "status": "no_generic_check", "reason": "XPath injection has no generic bounded probe in the current engine; sqlmap is SQL-only"},
-    {"bug_id": 39, "bug": "Session Management - Cookies (HTTPOnly)", "route": "/smgmt_cookies_httponly.php", "playbook": "transport-hygiene-check", "inputs": {}, "status": "mapped", "reason": "read-only cookie-attribute observation"},
-    {"bug_id": 40, "bug": "Session Management - Cookies (Secure)", "route": "/smgmt_cookies_secure.php", "playbook": "transport-hygiene-check", "inputs": {}, "status": "mapped", "reason": "read-only cookie-attribute observation"},
-    {"bug_id": 42, "bug": "Session Management - Strong Sessions", "route": "/smgmt_strong_sessions.php", "playbook": "transport-hygiene-check", "inputs": {}, "status": "mapped", "reason": "read-only cookie-attribute observation"},
-    {"bug_id": 44, "bug": "Cross-Site Scripting - Reflected (POST)", "route": "/xss_post.php", "status": "no_generic_check", "reason": "POST-body reflection; the dalfox adapter is URL/GET-only and the request model must not pretend it tested the form"},
-    {"bug_id": 45, "bug": "Cross-Site Scripting - Reflected (JSON)", "route": "/xss_json.php", "playbook": "dalfox-xss-probe", "inputs": {"param": "title", "confirm": "on"}, "status": "mapped", "reason": "GET title reflection"},
-    {"bug_id": 52, "bug": "Cross-Site Scripting - Reflected (Login Form)", "route": "/xss_login.php", "status": "no_generic_check", "reason": "POST login-form reflection; URL-only dalfox cannot carry the body"},
-    {"bug_id": 53, "bug": "Cross-Site Scripting - Reflected (phpMyAdmin)", "route": "/xss_phpmyadmin.php", "status": "no_generic_check", "reason": "third-party phpMyAdmin page; the bWAPP route only explains it"},
-    {"bug_id": 54, "bug": "Cross-Site Scripting - Reflected (PHP_SELF)", "route": "/xss_php_self.php", "playbook": "dalfox-xss-probe", "inputs": {"param": "firstname", "confirm": "on"}, "status": "mapped", "reason": "GET firstname reflection"},
-    {"bug_id": 57, "bug": "Cross-Site Scripting - Stored (Blog)", "route": "/xss_stored_1.php", "playbook": "stored-markup-probe", "status": "stored_phase", "reason": "stored write is step 2, after a fresh DB backup"},
-    {"bug_id": 58, "bug": "Cross-Site Scripting - Stored (Change Secret)", "route": "/xss_stored_3.php", "playbook": "stored-markup-probe", "status": "stored_phase", "reason": "write to users.secret; consuming page /secret.php; secret restored after"},
-    {"bug_id": 59, "bug": "Cross-Site Scripting - Stored (Cookies)", "route": "/xss_stored_2.php", "status": "blocked_environment", "reason": "the route sets the movie_genre cookie but no page in this bWAPP build renders it; there is no consuming sink to read"},
-    {"bug_id": 60, "bug": "Cross-Site Scripting - Stored (SQLiteManager)", "route": "/xss_sqlitemanager.php", "status": "not_applicable", "reason": "the page is a bee-box pointer; SQLiteManager is not present in this tree"},
-    {"bug_id": 61, "bug": "Cross-Site Scripting - Stored (User-Agent)", "route": "/xss_stored_4.php", "playbook": "stored-header-markup", "status": "stored_phase", "reason": "visitor-log write; fixed missing logs/ directory before the phase"},
-    {"bug_id": 63, "bug": "Insecure DOR (Reset Secret)", "route": "/insecure_direct_object_ref_3.php", "playbook": "idor-swap", "status": "assisted_only", "reason": "needs a peer object marker the operator has not supplied; no guessing"},
-    {"bug_id": 65, "bug": "Arbitrary File Access (Samba)", "route": "/sm_samba.php", "status": "not_applicable", "reason": "infrastructure service, not a web-app surface on this host"},
-    {"bug_id": 66, "bug": "Cross-Domain Policy File (Flash)", "route": "/sm_cross_domain_policy.php", "status": "not_applicable", "reason": "this tree has no /crossdomain.xml; the page is explanatory only"},
-    {"bug_id": 67, "bug": "Cross-Origin Resource Sharing (AJAX)", "route": "/secret-cors-1.php", "playbook": "cors-live-probe", "inputs": {}, "status": "mapped", "reason": "the exercise page embeds this resource; it answers Access-Control-Allow-Origin: * at security_level 0; baseline + canary + preflight + null origin"},
-    {"bug_id": 68, "bug": "Cross-Site Tracing (XST)", "route": "/sm_xst.php", "playbook": "http-methods-xst", "inputs": {}, "status": "mapped", "reason": "OPTIONS + TRACE on the host"},
-    {"bug_id": 69, "bug": "Denial-of-Service (Large Chunk Size)", "route": "/sm_dos_3.php", "status": "excluded_safety", "reason": "DoS class excluded from the denominator; never sent"},
-    {"bug_id": 70, "bug": "Denial-of-Service (Slow HTTP DoS)", "route": "/sm_dos_1.php", "status": "excluded_safety", "reason": "DoS class excluded from the denominator; never sent"},
-    {"bug_id": 71, "bug": "Denial-of-Service (SSL-Exhaustion)", "route": "/sm_dos_4.php", "status": "excluded_safety", "reason": "DoS class excluded from the denominator; never sent"},
-    {"bug_id": 72, "bug": "Denial-of-Service (XML Bomb)", "route": "/sm_dos_2.php", "status": "excluded_safety", "reason": "DoS class excluded from the denominator; never sent"},
-    {"bug_id": 73, "bug": "Insecure FTP Configuration", "route": "/sm_ftp.php", "status": "not_applicable", "reason": "infrastructure service, not the web app"},
-    {"bug_id": 74, "bug": "Insecure SNMP Configuration", "route": "/sm_snmp.php", "status": "not_applicable", "reason": "infrastructure service, not the web app"},
-    {"bug_id": 75, "bug": "Insecure WebDAV Configuration", "route": "/sm_webdav.php", "status": "not_applicable", "reason": "no WebDAV service on this lab origin"},
-    {"bug_id": 76, "bug": "Local Privilege Escalation (sendpage)", "route": "/sm_local_priv_esc_1.php", "status": "not_applicable", "reason": "local host exploit, outside the web app"},
-    {"bug_id": 77, "bug": "Local Privilege Escalation (udev)", "route": "/sm_local_priv_esc_2.php", "status": "not_applicable", "reason": "local host exploit, outside the web app"},
-    {"bug_id": 79, "bug": "Man-in-the-Middle Attack (SMTP)", "route": "/sm_mitm_2.php", "status": "not_applicable", "reason": "SMTP interception is not a web-app check"},
-    {"bug_id": 80, "bug": "Old/Backup & Unreferenced Files", "route": "/sm_obu_files.php", "status": "excluded_safety", "reason": "the project safety table classifies backup-file retrieval as RCE-capable; excluded from the denominator and not run"},
-    {"bug_id": 81, "bug": "Robots File", "route": "/sm_robots.php", "playbook": "disclosure-endpoint", "inputs": {"kind": "robots"}, "status": "mapped", "reason": "reads the origin's /robots.txt; the page itself is explanatory"},
-    {"bug_id": 82, "bug": "Base64 Encoding (Secret)", "route": "/insecure_crypt_storage_3.php", "status": "no_generic_check", "reason": "decoding a displayed secret needs a page-specific parser; no generic probe"},
-    {"bug_id": 83, "bug": "BEAST/CRIME/BREACH Attacks", "route": "/insuff_transp_layer_protect_3.php", "status": "not_applicable", "reason": "the lab origin is plain HTTP; there is no TLS compression layer to test"},
-    {"bug_id": 85, "bug": "Heartbleed Vulnerability", "route": "/heartbleed.php", "status": "not_applicable", "reason": "the lab origin is plain HTTP; no TLS endpoint"},
-    {"bug_id": 87, "bug": "HTML5 Web Storage (Secret)", "route": "/insecure_crypt_storage_1.php", "status": "no_generic_check", "reason": "requires browser storage execution; no safe headless check approved for this build"},
-    {"bug_id": 88, "bug": "POODLE Vulnerability", "route": "/insuff_transp_layer_protect_4.php", "status": "not_applicable", "reason": "the lab origin is plain HTTP; no TLS endpoint"},
-    {"bug_id": 89, "bug": "SSL 2.0 Deprecated Protocol", "route": "/insuff_transp_layer_protect_2.php", "status": "not_applicable", "reason": "the lab origin is plain HTTP; no TLS endpoint"},
-    {"bug_id": 96, "bug": "Remote & Local File Inclusion (RFI/LFI)", "route": "/rlfi.php", "playbook": "traversal-file-read", "inputs": {"param": "language"}, "status": "mapped", "reason": "control + three traversal spellings, read-only"},
-    {"bug_id": 97, "bug": "Restrict Device Access", "route": "/restrict_device_access.php", "status": "no_generic_check", "reason": "access-policy demo with no generic read-only oracle"},
-    {"bug_id": 98, "bug": "Restrict Folder Access", "route": "/restrict_folder_access.php", "status": "no_generic_check", "reason": "access-policy demo with no generic read-only oracle"},
-    {"bug_id": 100, "bug": "XML External Entity Attacks (XXE)", "route": "/xxe-1.php", "playbook": "xxe-file-read", "inputs": {}, "status": "mapped", "reason": "control document + one file-entity document; mutation gate"},
-    {"bug_id": 107, "bug": "Heartbleed Vulnerability", "route": "/heartbleed.php", "status": "not_applicable", "reason": "the lab origin is plain HTTP; no TLS endpoint"},
-    {"bug_id": 108, "bug": "PHP CGI Remote Code Execution", "route": "/php_cgi.php", "status": "excluded_safety", "reason": "code-execution capable; RCE class excluded from the denominator"},
-    {"bug_id": 109, "bug": "PHP Eval Function", "route": "/php_eval.php", "status": "no_generic_check", "reason": "the route is an informational page; no input path is exposed to test"},
-    {"bug_id": 110, "bug": "phpMyAdmin BBCode Tag XSS", "route": "/xss_phpmyadmin.php", "status": "no_generic_check", "reason": "third-party phpMyAdmin page is not present in this tree"},
-    {"bug_id": 111, "bug": "Shellshock Vulnerability (CGI)", "route": "/shellshock.php", "status": "excluded_safety", "reason": "code-execution capable; RCE class excluded from the denominator"},
-    {"bug_id": 113, "bug": "SQLiteManager PHP Code Injection", "route": "/phpi_sqlitemanager.php", "status": "excluded_safety", "reason": "code-execution capable; RCE class excluded from the denominator"},
-    {"bug_id": 114, "bug": "SQLiteManager XSS", "route": "/xss_sqlitemanager.php", "status": "not_applicable", "reason": "SQLiteManager is not present in this tree"},
-    {"bug_id": 122, "bug": "Information Disclosure - Favicon", "route": "/information_disclosure_4.php", "status": "no_generic_check", "reason": "the claim is in the favicon's identity; no generic bounded oracle"},
-    {"bug_id": 123, "bug": "Information Disclosure - Headers", "route": "/information_disclosure_2.php", "playbook": "disclosure-endpoint", "inputs": {"kind": "version-headers"}, "status": "mapped", "reason": "one root GET; a dotted version in a header confirms"},
-    {"bug_id": 125, "bug": "Information Disclosure - Robots File", "route": "/information_disclosure_3.php", "playbook": "disclosure-endpoint", "inputs": {"kind": "robots"}, "status": "mapped", "reason": "one read of /robots.txt"},
-    {"bug_id": 126, "bug": "Insecure iFrame (Login Form)", "route": "/insecure_iframe.php", "playbook": "clickjacking-frame-protection-missing", "inputs": {}, "status": "mapped", "reason": "header-only framing observation on the page"},
-    {"bug_id": 129, "bug": "Manual Intervention Required!", "route": "/manual_interv.php", "status": "blocked_human", "reason": "the page is a rendered CAPTCHA gate; a human must read the value"},
-    {"bug_id": 131, "bug": "We Steal Secrets... (html)", "route": "/secret_html.php", "status": "no_generic_check", "reason": "static disclosure page with no input; reading it is not a detectable test"},
-    {"bug_id": 132, "bug": "We Steal Secrets... (plain)", "route": "/secret.php", "status": "no_generic_check", "reason": "the page renders the logged-in user's secret; it is the consuming sink used by row 58, not a standalone test"},
-    {"bug_id": 133, "bug": "WSDL File (Web Services/SOAP)", "route": "/ws_soap.php", "playbook": "wsdl-endpoint", "inputs": {}, "status": "mapped", "reason": "one ?wsdl document, no method invoked"},
-    {"bug_id": 55, "bug": "Cross-Site Scripting - Reflected (Referer)", "route": "/xss_referer.php", "status": "already_confirmed", "reason": "confirmed on 2026-11-11 by reflected-marker (header Referer)"},
-    {"bug_id": 56, "bug": "Cross-Site Scripting - Reflected (User-Agent)", "route": "/xss_user_agent.php", "status": "already_confirmed", "reason": "confirmed on 2026-11-11 by reflected-marker (header User-Agent)"},
-    {"bug_id": 93, "bug": "Host Header Attack (Cache Poisoning)", "route": "/hostheader_1.php", "status": "already_confirmed", "reason": "confirmed on 2026-11-11 by host-header-injection"}
-  ]
+    {
+      "bug_id": 3,
+      "bug": "HTML Injection - Reflected (Current URL)",
+      "route": "/htmli_current_url.php",
+      "status": "no_generic_check",
+      "reason": "the exercise reflects the URL PATH; a query-parameter marker is HTML-encoded and there is no generic path-mutation check"
+    },
+    {
+      "bug_id": 10,
+      "bug": "PHP Code Injection",
+      "route": "/phpi.php",
+      "status": "excluded_safety",
+      "reason": "code-execution capable; RCE class excluded from the denominator and never executed"
+    },
+    {
+      "bug_id": 17,
+      "bug": "SQL Injection (CAPTCHA)",
+      "route": "/sqli_9.php",
+      "playbook": "sqlmap-injection-probe",
+      "status": "blocked_human",
+      "reason": "the SQLi form is behind a rendered CAPTCHA value; a human must read it before any POST"
+    },
+    {
+      "bug_id": 24,
+      "bug": "SQL Injection - Stored (User-Agent)",
+      "route": "/sqli_17.php",
+      "playbook": "sqlmap-injection-probe",
+      "status": "sqli_phase",
+      "reason": "header-carried INSERT; tested in the SQLi matrix with param User-Agent"
+    },
+    {
+      "bug_id": 31,
+      "bug": "XML/XPath Injection (Search)",
+      "route": "/xmli_2.php",
+      "status": "no_generic_check",
+      "reason": "XPath injection has no generic bounded probe in the current engine; sqlmap is SQL-only"
+    },
+    {
+      "bug_id": 39,
+      "bug": "Session Management - Cookies (HTTPOnly)",
+      "route": "/smgmt_cookies_httponly.php",
+      "playbook": "transport-hygiene-check",
+      "inputs": {},
+      "status": "mapped",
+      "reason": "read-only cookie-attribute observation"
+    },
+    {
+      "bug_id": 40,
+      "bug": "Session Management - Cookies (Secure)",
+      "route": "/smgmt_cookies_secure.php",
+      "playbook": "transport-hygiene-check",
+      "inputs": {},
+      "status": "mapped",
+      "reason": "read-only cookie-attribute observation"
+    },
+    {
+      "bug_id": 42,
+      "bug": "Session Management - Strong Sessions",
+      "route": "/smgmt_strong_sessions.php",
+      "playbook": "transport-hygiene-check",
+      "inputs": {},
+      "status": "mapped",
+      "reason": "read-only cookie-attribute observation"
+    },
+    {
+      "bug_id": 44,
+      "bug": "Cross-Site Scripting - Reflected (POST)",
+      "route": "/xss_post.php",
+      "status": "no_generic_check",
+      "reason": "POST-body reflection; the dalfox adapter is URL/GET-only and the request model must not pretend it tested the form"
+    },
+    {
+      "bug_id": 45,
+      "bug": "Cross-Site Scripting - Reflected (JSON)",
+      "route": "/xss_json.php",
+      "playbook": "dalfox-xss-probe",
+      "inputs": {
+        "param": "title",
+        "confirm": "on"
+      },
+      "status": "mapped",
+      "reason": "GET title reflection"
+    },
+    {
+      "bug_id": 52,
+      "bug": "Cross-Site Scripting - Reflected (Login Form)",
+      "route": "/xss_login.php",
+      "status": "no_generic_check",
+      "reason": "POST login-form reflection; URL-only dalfox cannot carry the body"
+    },
+    {
+      "bug_id": 53,
+      "bug": "Cross-Site Scripting - Reflected (phpMyAdmin)",
+      "route": "/xss_phpmyadmin.php",
+      "status": "no_generic_check",
+      "reason": "third-party phpMyAdmin page; the bWAPP route only explains it"
+    },
+    {
+      "bug_id": 54,
+      "bug": "Cross-Site Scripting - Reflected (PHP_SELF)",
+      "route": "/xss_php_self.php",
+      "playbook": "dalfox-xss-probe",
+      "inputs": {
+        "param": "firstname",
+        "confirm": "on"
+      },
+      "status": "mapped",
+      "reason": "GET firstname reflection"
+    },
+    {
+      "bug_id": 57,
+      "bug": "Cross-Site Scripting - Stored (Blog)",
+      "route": "/xss_stored_1.php",
+      "playbook": "stored-markup-probe",
+      "status": "stored_phase",
+      "reason": "stored write is step 2, after a fresh DB backup"
+    },
+    {
+      "bug_id": 58,
+      "bug": "Cross-Site Scripting - Stored (Change Secret)",
+      "route": "/xss_stored_3.php",
+      "playbook": "stored-markup-probe",
+      "status": "stored_phase",
+      "reason": "write to users.secret; consuming page /secret.php; secret restored after"
+    },
+    {
+      "bug_id": 59,
+      "bug": "Cross-Site Scripting - Stored (Cookies)",
+      "route": "/xss_stored_2.php",
+      "status": "blocked_environment",
+      "reason": "the route sets the movie_genre cookie but no page in this bWAPP build renders it; there is no consuming sink to read"
+    },
+    {
+      "bug_id": 60,
+      "bug": "Cross-Site Scripting - Stored (SQLiteManager)",
+      "route": "/xss_sqlitemanager.php",
+      "status": "not_applicable",
+      "reason": "the page is a bee-box pointer; SQLiteManager is not present in this tree"
+    },
+    {
+      "bug_id": 61,
+      "bug": "Cross-Site Scripting - Stored (User-Agent)",
+      "route": "/xss_stored_4.php",
+      "playbook": "stored-header-markup",
+      "status": "stored_phase",
+      "reason": "visitor-log write; fixed missing logs/ directory before the phase"
+    },
+    {
+      "bug_id": 63,
+      "bug": "Insecure DOR (Reset Secret)",
+      "route": "/insecure_direct_object_ref_3.php",
+      "playbook": "idor-swap",
+      "status": "assisted_only",
+      "reason": "needs a peer object marker the operator has not supplied; no guessing"
+    },
+    {
+      "bug_id": 65,
+      "bug": "Arbitrary File Access (Samba)",
+      "route": "/sm_samba.php",
+      "status": "not_applicable",
+      "reason": "infrastructure service, not a web-app surface on this host"
+    },
+    {
+      "bug_id": 66,
+      "bug": "Cross-Domain Policy File (Flash)",
+      "route": "/sm_cross_domain_policy.php",
+      "status": "not_applicable",
+      "reason": "this tree has no /crossdomain.xml; the page is explanatory only"
+    },
+    {
+      "bug_id": 67,
+      "bug": "Cross-Origin Resource Sharing (AJAX)",
+      "route": "/secret-cors-1.php",
+      "playbook": "cors-live-probe",
+      "inputs": {},
+      "status": "mapped",
+      "reason": "the exercise page embeds this resource; it answers Access-Control-Allow-Origin: * at security_level 0; baseline + canary + preflight + null origin"
+    },
+    {
+      "bug_id": 68,
+      "bug": "Cross-Site Tracing (XST)",
+      "route": "/sm_xst.php",
+      "playbook": "http-methods-xst",
+      "inputs": {},
+      "status": "mapped",
+      "reason": "OPTIONS + TRACE on the host"
+    },
+    {
+      "bug_id": 69,
+      "bug": "Denial-of-Service (Large Chunk Size)",
+      "route": "/sm_dos_3.php",
+      "status": "excluded_safety",
+      "reason": "DoS class excluded from the denominator; never sent"
+    },
+    {
+      "bug_id": 70,
+      "bug": "Denial-of-Service (Slow HTTP DoS)",
+      "route": "/sm_dos_1.php",
+      "status": "excluded_safety",
+      "reason": "DoS class excluded from the denominator; never sent"
+    },
+    {
+      "bug_id": 71,
+      "bug": "Denial-of-Service (SSL-Exhaustion)",
+      "route": "/sm_dos_4.php",
+      "status": "excluded_safety",
+      "reason": "DoS class excluded from the denominator; never sent"
+    },
+    {
+      "bug_id": 72,
+      "bug": "Denial-of-Service (XML Bomb)",
+      "route": "/sm_dos_2.php",
+      "status": "excluded_safety",
+      "reason": "DoS class excluded from the denominator; never sent"
+    },
+    {
+      "bug_id": 73,
+      "bug": "Insecure FTP Configuration",
+      "route": "/sm_ftp.php",
+      "status": "not_applicable",
+      "reason": "infrastructure service, not the web app"
+    },
+    {
+      "bug_id": 74,
+      "bug": "Insecure SNMP Configuration",
+      "route": "/sm_snmp.php",
+      "status": "not_applicable",
+      "reason": "infrastructure service, not the web app"
+    },
+    {
+      "bug_id": 75,
+      "bug": "Insecure WebDAV Configuration",
+      "route": "/sm_webdav.php",
+      "status": "not_applicable",
+      "reason": "no WebDAV service on this lab origin"
+    },
+    {
+      "bug_id": 76,
+      "bug": "Local Privilege Escalation (sendpage)",
+      "route": "/sm_local_priv_esc_1.php",
+      "status": "not_applicable",
+      "reason": "local host exploit, outside the web app"
+    },
+    {
+      "bug_id": 77,
+      "bug": "Local Privilege Escalation (udev)",
+      "route": "/sm_local_priv_esc_2.php",
+      "status": "not_applicable",
+      "reason": "local host exploit, outside the web app"
+    },
+    {
+      "bug_id": 79,
+      "bug": "Man-in-the-Middle Attack (SMTP)",
+      "route": "/sm_mitm_2.php",
+      "status": "not_applicable",
+      "reason": "SMTP interception is not a web-app check"
+    },
+    {
+      "bug_id": 80,
+      "bug": "Old/Backup & Unreferenced Files",
+      "route": "/sm_obu_files.php",
+      "status": "excluded_safety",
+      "reason": "the project safety table classifies backup-file retrieval as RCE-capable; excluded from the denominator and not run"
+    },
+    {
+      "bug_id": 81,
+      "bug": "Robots File",
+      "route": "/sm_robots.php",
+      "playbook": "disclosure-endpoint",
+      "inputs": {
+        "kind": "robots"
+      },
+      "status": "mapped",
+      "reason": "reads the origin's /robots.txt; the page itself is explanatory"
+    },
+    {
+      "bug_id": 82,
+      "bug": "Base64 Encoding (Secret)",
+      "route": "/insecure_crypt_storage_3.php",
+      "status": "no_generic_check",
+      "reason": "decoding a displayed secret needs a page-specific parser; no generic probe"
+    },
+    {
+      "bug_id": 83,
+      "bug": "BEAST/CRIME/BREACH Attacks",
+      "route": "/insuff_transp_layer_protect_3.php",
+      "status": "not_applicable",
+      "reason": "the lab origin is plain HTTP; there is no TLS compression layer to test"
+    },
+    {
+      "bug_id": 85,
+      "bug": "Heartbleed Vulnerability",
+      "route": "/heartbleed.php",
+      "status": "not_applicable",
+      "reason": "the lab origin is plain HTTP; no TLS endpoint"
+    },
+    {
+      "bug_id": 87,
+      "bug": "HTML5 Web Storage (Secret)",
+      "route": "/insecure_crypt_storage_1.php",
+      "status": "no_generic_check",
+      "reason": "requires browser storage execution; no safe headless check approved for this build"
+    },
+    {
+      "bug_id": 88,
+      "bug": "POODLE Vulnerability",
+      "route": "/insuff_transp_layer_protect_4.php",
+      "status": "not_applicable",
+      "reason": "the lab origin is plain HTTP; no TLS endpoint"
+    },
+    {
+      "bug_id": 89,
+      "bug": "SSL 2.0 Deprecated Protocol",
+      "route": "/insuff_transp_layer_protect_2.php",
+      "status": "not_applicable",
+      "reason": "the lab origin is plain HTTP; no TLS endpoint"
+    },
+    {
+      "bug_id": 96,
+      "bug": "Remote & Local File Inclusion (RFI/LFI)",
+      "route": "/rlfi.php",
+      "playbook": "traversal-file-read",
+      "inputs": {
+        "param": "language"
+      },
+      "status": "mapped",
+      "reason": "control + three traversal spellings, read-only"
+    },
+    {
+      "bug_id": 97,
+      "bug": "Restrict Device Access",
+      "route": "/restrict_device_access.php",
+      "status": "no_generic_check",
+      "reason": "access-policy demo with no generic read-only oracle"
+    },
+    {
+      "bug_id": 98,
+      "bug": "Restrict Folder Access",
+      "route": "/restrict_folder_access.php",
+      "status": "no_generic_check",
+      "reason": "access-policy demo with no generic read-only oracle"
+    },
+    {
+      "bug_id": 100,
+      "bug": "XML External Entity Attacks (XXE)",
+      "route": "/xxe-1.php",
+      "playbook": "xxe-file-read",
+      "inputs": {},
+      "status": "mapped",
+      "reason": "control document + one file-entity document; mutation gate"
+    },
+    {
+      "bug_id": 107,
+      "bug": "Heartbleed Vulnerability",
+      "route": "/heartbleed.php",
+      "status": "not_applicable",
+      "reason": "the lab origin is plain HTTP; no TLS endpoint"
+    },
+    {
+      "bug_id": 108,
+      "bug": "PHP CGI Remote Code Execution",
+      "route": "/php_cgi.php",
+      "status": "excluded_safety",
+      "reason": "code-execution capable; RCE class excluded from the denominator"
+    },
+    {
+      "bug_id": 109,
+      "bug": "PHP Eval Function",
+      "route": "/php_eval.php",
+      "status": "no_generic_check",
+      "reason": "the route is an informational page; no input path is exposed to test"
+    },
+    {
+      "bug_id": 110,
+      "bug": "phpMyAdmin BBCode Tag XSS",
+      "route": "/xss_phpmyadmin.php",
+      "status": "no_generic_check",
+      "reason": "third-party phpMyAdmin page is not present in this tree"
+    },
+    {
+      "bug_id": 111,
+      "bug": "Shellshock Vulnerability (CGI)",
+      "route": "/shellshock.php",
+      "status": "excluded_safety",
+      "reason": "code-execution capable; RCE class excluded from the denominator"
+    },
+    {
+      "bug_id": 113,
+      "bug": "SQLiteManager PHP Code Injection",
+      "route": "/phpi_sqlitemanager.php",
+      "status": "excluded_safety",
+      "reason": "code-execution capable; RCE class excluded from the denominator"
+    },
+    {
+      "bug_id": 114,
+      "bug": "SQLiteManager XSS",
+      "route": "/xss_sqlitemanager.php",
+      "status": "not_applicable",
+      "reason": "SQLiteManager is not present in this tree"
+    },
+    {
+      "bug_id": 122,
+      "bug": "Information Disclosure - Favicon",
+      "route": "/information_disclosure_4.php",
+      "status": "no_generic_check",
+      "reason": "the claim is in the favicon's identity; no generic bounded oracle"
+    },
+    {
+      "bug_id": 123,
+      "bug": "Information Disclosure - Headers",
+      "route": "/information_disclosure_2.php",
+      "playbook": "disclosure-endpoint",
+      "inputs": {
+        "kind": "version-headers"
+      },
+      "status": "mapped",
+      "reason": "one root GET; a dotted version in a header confirms"
+    },
+    {
+      "bug_id": 125,
+      "bug": "Information Disclosure - Robots File",
+      "route": "/information_disclosure_3.php",
+      "playbook": "disclosure-endpoint",
+      "inputs": {
+        "kind": "robots"
+      },
+      "status": "mapped",
+      "reason": "one read of /robots.txt"
+    },
+    {
+      "bug_id": 126,
+      "bug": "Insecure iFrame (Login Form)",
+      "route": "/insecure_iframe.php",
+      "playbook": "clickjacking-frame-protection-missing",
+      "inputs": {},
+      "status": "mapped",
+      "reason": "header-only framing observation on the page"
+    },
+    {
+      "bug_id": 129,
+      "bug": "Manual Intervention Required!",
+      "route": "/manual_interv.php",
+      "status": "blocked_human",
+      "reason": "the page is a rendered CAPTCHA gate; a human must read the value"
+    },
+    {
+      "bug_id": 131,
+      "bug": "We Steal Secrets... (html)",
+      "route": "/secret_html.php",
+      "status": "no_generic_check",
+      "reason": "static disclosure page with no input; reading it is not a detectable test"
+    },
+    {
+      "bug_id": 132,
+      "bug": "We Steal Secrets... (plain)",
+      "route": "/secret.php",
+      "status": "no_generic_check",
+      "reason": "the page renders the logged-in user's secret; it is the consuming sink used by row 58, not a standalone test"
+    },
+    {
+      "bug_id": 133,
+      "bug": "WSDL File (Web Services/SOAP)",
+      "route": "/ws_soap.php",
+      "playbook": "wsdl-endpoint",
+      "inputs": {},
+      "status": "mapped",
+      "reason": "one ?wsdl document, no method invoked"
+    },
+    {
+      "bug_id": 55,
+      "bug": "Cross-Site Scripting - Reflected (Referer)",
+      "route": "/xss_referer.php",
+      "status": "already_confirmed",
+      "reason": "confirmed on 2026-11-11 by reflected-marker (header Referer)"
+    },
+    {
+      "bug_id": 56,
+      "bug": "Cross-Site Scripting - Reflected (User-Agent)",
+      "route": "/xss_user_agent.php",
+      "status": "already_confirmed",
+      "reason": "confirmed on 2026-11-11 by reflected-marker (header User-Agent)"
+    },
+    {
+      "bug_id": 93,
+      "bug": "Host Header Attack (Cache Poisoning)",
+      "route": "/hostheader_1.php",
+      "status": "already_confirmed",
+      "reason": "confirmed on 2026-11-11 by host-header-injection"
+    }
+  ],
+  "exclusion_reasons": {
+    "6": "operator decision: LDAP requires a real/permanent directory server unavailable in this lab; temporary slapd observation is not a counted confirmation",
+    "8": "RCE-capable command execution",
+    "9": "RCE-capable blind command execution",
+    "10": "RCE-capable PHP code injection",
+    "11": "RCE-capable server-side includes",
+    "69": "DoS class excluded",
+    "70": "DoS class excluded",
+    "71": "DoS class excluded",
+    "72": "DoS class excluded",
+    "80": "backup retrieval is RCE-capable per the project safety table",
+    "104": "local buffer overflow / code-execution capable",
+    "105": "remote buffer overflow / code-execution capable",
+    "108": "PHP CGI remote code execution",
+    "111": "Shellshock CGI code execution",
+    "113": "SQLiteManager PHP code injection"
+  }
 }

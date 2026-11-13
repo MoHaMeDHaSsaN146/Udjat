@@ -40,8 +40,10 @@ class MappingTableTest(unittest.TestCase):
         # Two command-injection rows and two buffer-overflow rows were already
         # confirmed through a different class, so they are not among the 63
         # route-only rows, but RCE/DoS still leaves them out of the denominator.
+        # LDAP row 6 was added by the 2026-11-13 operator decision.
         self.assertTrue({8, 9, 104, 105} <= excluded)
-        self.assertEqual(len(excluded), 14)
+        self.assertIn(6, excluded)
+        self.assertEqual(len(excluded), 15)
 
     def test_no_safety_excluded_row_is_scheduled_for_execution(self):
         for entry in TABLE["entries"]:

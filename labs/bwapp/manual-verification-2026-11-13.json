@@ -63,10 +63,11 @@
     {
       "row": 6,
       "name": "LDAP injection (search)",
-      "verdict": "confirmed",
+      "verdict": "excluded_automated_scope",
+      "denominator": "excluded",
       "method": "Local slapd 2.6.14 on 127.0.0.1:1389 with two seeded users; bWAPP LDAP settings pointed at ldap://127.0.0.1:1389",
-      "evidence": "Baseline user=bee returned only bee@bwapp.local; user=*)(objectClass=* returned both bee@bwapp.local and alice@bwapp.local. This is a differential LDAP-filter injection, read-only.",
-      "component": "PHP ldap extension loaded from php8.4-ldap; slapd extracted locally, no root installation"
+      "evidence": "Manual read-only observation only: baseline user=bee returned only bee@bwapp.local; user=*)(objectClass=* returned both bee@bwapp.local and alice@bwapp.local. A real/permanent LDAP server is not available in the lab, so this row is excluded from the automated denominator and is not counted as confirmed.",
+      "component": "PHP ldap extension loaded from php8.4-ldap; slapd extracted locally, no root installation, temporary only"
     },
     {
       "row": 99,

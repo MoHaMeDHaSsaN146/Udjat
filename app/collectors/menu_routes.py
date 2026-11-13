@@ -206,38 +206,30 @@ def _record(host: str, route: str, *, action: str, select: str, value: str,
                              "option": value, "status": code}))
 
 
-def run(project: Project, workdir: Path) -> list[Finding]:
-    """Enumerate menu routes; returns endpoint findings, never raises."""
-    try:
-        cap = max(1, min(500, int(os.environ.get("UDJAT_MENU_OPTIONS",
-                                                 str(DEFAULT_OPTIONS)))))
-    except ValueError:
-        cap = DEFAULT_OPTIONS
-    findings: list[Finding] = []
-    try:
-        inventory = db.list_endpoint_inventory(project.db_path)
-    except (OSError, ValueError):
-        return findings
-    from app.runtime import current as _current
-    context = _current.get()
-    lines = (context["scope"] if context
-             else scope.load_scope_lines(project.project_dir))
-    known = {str(row.get("path") or "") for row in inventory}
-    started = time.monotonic()
-    spent = 0
+def _discover_menus(project: Project, inventory: list[dict], lines: list[str],
+                    started: float) -> tuple[list[dict], int]:
+    """Fetch eligible form pages and collect their menus before sending a POST.
+
+    bWAPP declares the full 159-route menu on `portal.php`, but the inventory
+    also contains dozens of three-option `security_level` forms.  Submitting in
+    inventory order spent the old cap on those tiny forms and never reached the
+    large menu.  Discovery is deliberately separate from submission: the
+    largest menus get the scarce option budget first.
+    """
+    candidates: list[dict] = []
+    seen_menus: set[tuple[str, str, tuple[str, ...]]] = set()
     forms_done = 0
-    inline_pages = 0
     for row in inventory:
-        if spent >= cap or forms_done >= MAX_FORMS:
+        if forms_done >= MAX_FORMS:
             break
         if time.monotonic() - started > RUN_DEADLINE:
-            log.info("menu_routes: deadline hit after %d option(s)", spent)
+            log.info("menu_routes: deadline hit during menu discovery")
             break
         host = str(row.get("hostname") or "")
         if not host or not scope.host_is_candidate(host, lines):
             continue
         for form in row.get("forms") or ():
-            if forms_done >= MAX_FORMS or spent >= cap:
+            if forms_done >= MAX_FORMS:
                 break
             if str(form.get("method") or "get").lower() != "post":
                 continue
@@ -257,60 +249,107 @@ def run(project: Project, workdir: Path) -> list[Finding]:
                 log.info("menu_routes: %s unreadable (%s)", page_url, failure)
                 continue
             selects, extras = parse_menus(body)
-            seen_selects: set[tuple[str, tuple[str, ...]]] = set()
             for select in selects:
-                name = select["name"]
-                signature = (name, tuple(select["options"]))
-                if signature in seen_selects:
-                    continue
-                seen_selects.add(signature)
+                name = str(select["name"])
                 options = [value for value in select["options"]
                            if value.lower() not in _SKIP_VALUES]
                 if len(options) < MIN_OPTIONS:
                     continue
-                for value in options:
-                    if spent >= cap:
-                        break
-                    if time.monotonic() - started > RUN_DEADLINE:
-                        break
-                    spent += 1
-                    data = urllib.parse.urlencode(
-                        list(extras) + [(name, value)]).encode()
-                    code, page, final, failure = _request(
-                        action,
-                        dict(headers, **{"Content-Type":
-                                         "application/x-www-form-urlencoded"}),
-                        data)
-                    time.sleep(SLEEP)
-                    if failure:
-                        continue
-                    final_parts = urllib.parse.urlsplit(final or action)
-                    route = final_parts.path or "/"
-                    if final_parts.query:
-                        route = route + "?" + final_parts.query
-                    if route in ("", "/") or route in known:
-                        # The menu answered inline. Its rendered page still
-                        # names the routes it can reach.
-                        if 200 <= code < 400 and page:
-                            inline_pages += 1
-                            added = 0
-                            for found in body_routes(page, final or action):
-                                if found in known:
-                                    continue
-                                if added >= MAX_BODY_ROUTES:
-                                    break
-                                added += 1
-                                known.add(found)
-                                findings.append(_record(
-                                    host, found, action=action, select=name,
-                                    value=value, code=code,
-                                    source="menu_option_body"))
-                        continue
-                    known.add(route)
-                    findings.append(_record(host, route, action=action,
-                                            select=name, value=value,
-                                            code=code,
-                                            source="menu_option"))
+                signature = (action, name, tuple(options))
+                if signature in seen_menus:
+                    continue
+                seen_menus.add(signature)
+                candidates.append({
+                    "host": host,
+                    "action": action,
+                    "headers": headers,
+                    "name": name,
+                    "options": options,
+                    "extras": extras,
+                })
+    return candidates, forms_done
+
+
+def run(project: Project, workdir: Path) -> list[Finding]:
+    """Enumerate menu routes; returns endpoint findings, never raises."""
+    try:
+        cap = max(1, min(500, int(os.environ.get("UDJAT_MENU_OPTIONS",
+                                                 str(DEFAULT_OPTIONS)))))
+    except ValueError:
+        cap = DEFAULT_OPTIONS
+    findings: list[Finding] = []
+    try:
+        inventory = db.list_endpoint_inventory(project.db_path)
+    except (OSError, ValueError):
+        return findings
+    from app.runtime import current as _current
+    context = _current.get()
+    lines = (context["scope"] if context
+             else scope.load_scope_lines(project.project_dir))
+    known = {str(row.get("path") or "") for row in inventory}
+    started = time.monotonic()
+    candidates, forms_done = _discover_menus(project, inventory, lines, started)
+    candidates.sort(key=lambda item: (-len(item["options"]),
+                                      item["action"], item["name"]))
+    log.info("menu_routes: %d menu(s) from %d form(s), ordered largest first",
+             len(candidates), forms_done)
+    spent = 0
+    inline_pages = 0
+    started = time.monotonic()
+    for item in candidates:
+        if spent >= cap:
+            break
+        if time.monotonic() - started > RUN_DEADLINE:
+            log.info("menu_routes: deadline hit after %d option(s)", spent)
+            break
+        host = item["host"]
+        action = item["action"]
+        headers = item["headers"]
+        name = item["name"]
+        extras = item["extras"]
+        for value in item["options"]:
+            if spent >= cap:
+                break
+            if time.monotonic() - started > RUN_DEADLINE:
+                break
+            spent += 1
+            data = urllib.parse.urlencode(
+                list(extras) + [(name, value)]).encode()
+            code, page, final, failure = _request(
+                action,
+                dict(headers, **{"Content-Type":
+                                 "application/x-www-form-urlencoded"}),
+                data)
+            time.sleep(SLEEP)
+            if failure:
+                continue
+            final_parts = urllib.parse.urlsplit(final or action)
+            route = final_parts.path or "/"
+            if final_parts.query:
+                route = route + "?" + final_parts.query
+            if route in ("", "/") or route in known:
+                # The menu answered inline. Its rendered page still names the
+                # routes it can reach.
+                if 200 <= code < 400 and page:
+                    inline_pages += 1
+                    added = 0
+                    for found in body_routes(page, final or action):
+                        if found in known:
+                            continue
+                        if added >= MAX_BODY_ROUTES:
+                            break
+                        added += 1
+                        known.add(found)
+                        findings.append(_record(
+                            host, found, action=action, select=name,
+                            value=value, code=code,
+                            source="menu_option_body"))
+                continue
+            known.add(route)
+            findings.append(_record(host, route, action=action,
+                                    select=name, value=value,
+                                    code=code,
+                                    source="menu_option"))
     log.info("menu_routes: %d route(s) from %d option(s) across %d form(s) "
              "(inline pages=%d, cap=%d)", len(findings), spent, forms_done,
              inline_pages, cap)

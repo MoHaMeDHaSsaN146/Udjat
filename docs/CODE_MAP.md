@@ -859,6 +859,7 @@
 - `tests/test_wayback_origin.py` — بدون وصف على مستوى الملف
 - `tests/test_web_startup.py` — Startup housekeeping the Kali box needed on 2026-10-26.
 - `tests/test_write_guard.py` — A project DB that cannot be written must stop a scan, not silence it.
+- `tests/test_xpath_probe.py` — XPath injection: an error differential, never a guessed verdict.
 - `tests/test_xxe_file_read.py` — The file-read XXE check must prove a difference, not assert one.
 
 ## Routes
@@ -1371,6 +1372,7 @@ CREATE TABLE IF NOT EXISTS playbook_experience (
 - `playbooks/upload-canary.yaml`
 - `playbooks/weak-session-id-probe.yaml`
 - `playbooks/wsdl-endpoint.yaml`
+- `playbooks/xpath-injection.yaml`
 - `playbooks/xxe-file-read.yaml`
 - `playbooks/xxe-oob-probe.yaml`
 

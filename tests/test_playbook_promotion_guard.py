@@ -91,6 +91,10 @@ EXEMPT = {
     "ldap-injection": ("differential search check (control vs `*` wildcard); "
                        "its signal is a page-size delta, not a body format "
                        "(fixture in tests/test_ldap_idor_detectors.py)"),
+    "xpath-injection": ("two-GET error differential: a quoted canary must add "
+                        "an XPath parser signature absent from the inert baseline; "
+                        "no body-format token names that transition (fixture in "
+                        "tests/test_xpath_probe.py)"),
     "backup-file-probe": ("path-variant check whose signal is a backup body "
                          "that differs from the page; no body-format token names "
                          "it (fixture in tests/test_backup_wsdl_checks.py)"),

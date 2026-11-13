@@ -1,6 +1,7 @@
 {
   "total_rows": 133,
   "excluded": [
+    6,
     8,
     9,
     10,
@@ -16,15 +17,15 @@
     111,
     113
   ],
-  "effective_total": 119,
+  "effective_total": 118,
   "effective_confirmed": 52,
-  "effective_pending": 67,
+  "effective_pending": 66,
   "by_status": {
     "فايند مؤكّد": 52,
-    "فحص نفي نظيف (not_found)": 18,
+    "فحص نفي نظيف (not_found)": 19,
     "أصلًا مجاش": 0,
     "فحص مالوش حكم (سقف/غير حاسم)": 16,
-    "المسار اتكشف بس مفيش اقتراح": 31,
+    "المسار اتكشف بس مفيش اقتراح": 29,
     "فحص منفّذ بلا تأكيد": 2
   },
   "by_class": {
@@ -34,8 +35,8 @@
       "pending": 8
     },
     "injection_other": {
-      "total": 14,
-      "confirmed": 7,
+      "total": 13,
+      "confirmed": 6,
       "pending": 7
     },
     "not_applicable_infra": {
@@ -75,8 +76,8 @@
     },
     "config_disclosure": {
       "total": 13,
-      "confirmed": 7,
-      "pending": 6
+      "confirmed": 8,
+      "pending": 5
     },
     "access_control": {
       "total": 2,
@@ -117,7 +118,7 @@
       "name": "SQL Injection (CAPTCHA)",
       "route": "sqli_9.php",
       "status": "المسار اتكشف بس مفيش اقتراح",
-      "evidence": "no input",
+      "evidence": "نموذج SQLi محمي بـCAPTCHA مرسومة؛ لا يُرسل POST آليًا قبل قراءة القيمة يدويًا",
       "excluded": false,
       "class": "blocked_human"
     },
@@ -252,7 +253,7 @@
       "name": "Cross-Site Scripting - Reflected (JSON)",
       "route": "xss_json.php",
       "status": "المسار اتكشف بس مفيش اقتراح",
-      "evidence": "no input",
+      "evidence": "المعامل title موجود (GET) لكن الاستجابة JSON؛ الفحص لا يؤكد sink تنفيذ في المتصفح",
       "excluded": false,
       "class": "xss"
     },
@@ -306,7 +307,7 @@
       "name": "Cross-Site Scripting - Reflected (phpMyAdmin)",
       "route": "xss_phpmyadmin.php",
       "status": "المسار اتكشف بس مفيش اقتراح",
-      "evidence": "no input",
+      "evidence": "صفحة شرح لـphpMyAdmin الخارجي؛ المكوّن غير موجود في هذه الشجرة",
       "excluded": false,
       "class": "blocked_component"
     },
@@ -315,7 +316,7 @@
       "name": "Cross-Site Scripting - Stored (Cookies)",
       "route": "xss_stored_2.php",
       "status": "المسار اتكشف بس مفيش اقتراح",
-      "evidence": "no input",
+      "evidence": "الصفحة تضبط cookie movie_genre لكن لا توجد صفحة مستهلكة تعرضه في هذه النسخة",
       "excluded": false,
       "class": "xss"
     },
@@ -324,7 +325,7 @@
       "name": "Cross-Site Scripting - Stored (SQLiteManager)",
       "route": "xss_sqlitemanager.php",
       "status": "المسار اتكشف بس مفيش اقتراح",
-      "evidence": "no input",
+      "evidence": "SQLiteManager غير موجود في هذه الشجرة؛ الصفحة مؤشر إلى bee-box",
       "excluded": false,
       "class": "blocked_component"
     },
@@ -342,7 +343,7 @@
       "name": "Insecure DOR (Reset Secret)",
       "route": "insecure_direct_object_ref_3.php",
       "status": "المسار اتكشف بس مفيش اقتراح",
-      "evidence": "params: bug, security_level",
+      "evidence": "تغيير حالة (reset secret)؛ يحتاج كائنًا نظيرًا وmarker صريحًا قبل أي طلب",
       "excluded": false,
       "class": "crypto_disclosure"
     },
@@ -351,7 +352,7 @@
       "name": "Arbitrary File Access (Samba)",
       "route": "sm_samba.php",
       "status": "المسار اتكشف بس مفيش اقتراح",
-      "evidence": "no input",
+      "evidence": "خدمة Samba بنية تحتية وليست سطح ويب على هذا المضيف؛ الصفحة شرح فقط",
       "excluded": false,
       "class": "not_applicable_infra"
     },
@@ -360,7 +361,7 @@
       "name": "Cross-Domain Policy File (Flash)",
       "route": "sm_cross_domain_policy.php",
       "status": "المسار اتكشف بس مفيش اقتراح",
-      "evidence": "no input",
+      "evidence": "لا يوجد /crossdomain.xml في الشجرة؛ الصفحة شرح فقط",
       "excluded": false,
       "class": "config_disclosure"
     },
@@ -368,8 +369,8 @@
       "bug_id": 67,
       "name": "Cross-Origin Resource Sharing (AJAX)",
       "route": "sm_cors.php",
-      "status": "المسار اتكشف بس مفيش اقتراح",
-      "evidence": "no input",
+      "status": "فحص نفي نظيف (not_found)",
+      "evidence": "cors-live-probe=not_found: لا استجابة credentialed canary/null-origin؛ ACAO * وحدها ليست قراءة مميزة",
       "excluded": false,
       "class": "config_disclosure"
     },
@@ -378,7 +379,7 @@
       "name": "Cross-Site Tracing (XST)",
       "route": "sm_xst.php",
       "status": "المسار اتكشف بس مفيش اقتراح",
-      "evidence": "no input",
+      "evidence": "config_surface نفّذ OPTIONS؛ لا TRACE/PUT/DELETE معلن، لكن playbook XST المستقل لم يُعتمد",
       "excluded": false,
       "class": "config_disclosure"
     },
@@ -387,7 +388,7 @@
       "name": "Insecure FTP Configuration",
       "route": "sm_ftp.php",
       "status": "المسار اتكشف بس مفيش اقتراح",
-      "evidence": "no input",
+      "evidence": "خدمة FTP بنية تحتية وليست تطبيق الويب؛ الصفحة شرح فقط",
       "excluded": false,
       "class": "not_applicable_infra"
     },
@@ -396,7 +397,7 @@
       "name": "Insecure SNMP Configuration",
       "route": "sm_snmp.php",
       "status": "المسار اتكشف بس مفيش اقتراح",
-      "evidence": "no input",
+      "evidence": "خدمة SNMP بنية تحتية وليست تطبيق الويب؛ الصفحة شرح فقط",
       "excluded": false,
       "class": "not_applicable_infra"
     },
@@ -405,7 +406,7 @@
       "name": "Insecure WebDAV Configuration",
       "route": "sm_webdav.php",
       "status": "المسار اتكشف بس مفيش اقتراح",
-      "evidence": "no input",
+      "evidence": "لا خدمة WebDAV على أصل اللاب؛ الصفحة شرح فقط",
       "excluded": false,
       "class": "not_applicable_infra"
     },
@@ -414,7 +415,7 @@
       "name": "Local Privilege Escalation (sendpage)",
       "route": "sm_local_priv_esc_1.php",
       "status": "المسار اتكشف بس مفيش اقتراح",
-      "evidence": "no input",
+      "evidence": "تصعيد صلاحيات محلي على المضيف، خارج سطح تطبيق الويب",
       "excluded": false,
       "class": "other"
     },
@@ -423,7 +424,7 @@
       "name": "Local Privilege Escalation (udev)",
       "route": "sm_local_priv_esc_2.php",
       "status": "المسار اتكشف بس مفيش اقتراح",
-      "evidence": "no input",
+      "evidence": "تصعيد صلاحيات محلي على المضيف، خارج سطح تطبيق الويب",
       "excluded": false,
       "class": "other"
     },
@@ -441,7 +442,7 @@
       "name": "Man-in-the-Middle Attack (SMTP)",
       "route": "sm_mitm_2.php",
       "status": "المسار اتكشف بس مفيش اقتراح",
-      "evidence": "no input",
+      "evidence": "اعتراض SMTP ليس فحصًا لتطبيق ويب",
       "excluded": false,
       "class": "not_applicable_infra"
     },
@@ -450,7 +451,7 @@
       "name": "BEAST/CRIME/BREACH Attacks",
       "route": "insuff_transp_layer_protect_3.php",
       "status": "المسار اتكشف بس مفيش اقتراح",
-      "evidence": "no input",
+      "evidence": "الأصل HTTP بلا طبقة TLS؛ لا ضغط لاختبار BEAST/CRIME/BREACH",
       "excluded": false,
       "class": "not_applicable_infra"
     },
@@ -468,7 +469,7 @@
       "name": "Heartbleed Vulnerability",
       "route": "heartbleed.php",
       "status": "المسار اتكشف بس مفيش اقتراح",
-      "evidence": "params: bug, security_level",
+      "evidence": "الأصل HTTP بلا نقطة TLS؛ Heartbleed يحتاج TLS endpoint",
       "excluded": false,
       "class": "not_applicable_infra"
     },
@@ -486,7 +487,7 @@
       "name": "POODLE Vulnerability",
       "route": "insuff_transp_layer_protect_4.php",
       "status": "المسار اتكشف بس مفيش اقتراح",
-      "evidence": "no input",
+      "evidence": "الأصل HTTP بلا TLS؛ POODLE يحتاج TLS endpoint",
       "excluded": false,
       "class": "not_applicable_infra"
     },
@@ -495,7 +496,7 @@
       "name": "SSL 2.0 Deprecated Protocol",
       "route": "insuff_transp_layer_protect_2.php",
       "status": "المسار اتكشف بس مفيش اقتراح",
-      "evidence": "params: bug, security_level",
+      "evidence": "الأصل HTTP بلا TLS؛ SSL 2.0 يحتاج TLS endpoint",
       "excluded": false,
       "class": "not_applicable_infra"
     },
@@ -531,7 +532,7 @@
       "name": "Restrict Device Access",
       "route": "restrict_device_access.php",
       "status": "المسار اتكشف بس مفيش اقتراح",
-      "evidence": "no input",
+      "evidence": "سياسة وصول تجريبية بلا oracle عام آمن؛ تغيير الحالة يحتاج قرارًا",
       "excluded": false,
       "class": "access_control"
     },
@@ -540,7 +541,7 @@
       "name": "Restrict Folder Access",
       "route": "restrict_folder_access.php",
       "status": "المسار اتكشف بس مفيش اقتراح",
-      "evidence": "no input",
+      "evidence": "سياسة وصول تجريبية بلا oracle عام آمن؛ تغيير الحالة يحتاج قرارًا",
       "excluded": false,
       "class": "access_control"
     },
@@ -557,8 +558,8 @@
       "bug_id": 100,
       "name": "XML External Entity Attacks (XXE)",
       "route": "xxe-1.php",
-      "status": "المسار اتكشف بس مفيش اقتراح",
-      "evidence": "no input",
+      "status": "فحص يدوي — مكوّن XML جاهز، XXE الخارجي غير منفّذ",
+      "evidence": "اختبار يدوي بنّاء أرسل <reset> وأثبت SimpleXML/endpoint؛ لم يُطلب external entity ولم يُقرأ ملف. XXE الحقيقي critical/dossier.",
       "excluded": false,
       "class": "injection_other"
     },
@@ -594,7 +595,7 @@
       "name": "Heartbleed Vulnerability",
       "route": "heartbleed.php",
       "status": "المسار اتكشف بس مفيش اقتراح",
-      "evidence": "params: bug, security_level",
+      "evidence": "الأصل HTTP بلا نقطة TLS؛ Heartbleed يحتاج TLS endpoint",
       "excluded": false,
       "class": "not_applicable_infra"
     },
@@ -603,7 +604,7 @@
       "name": "PHP Eval Function",
       "route": "php_eval.php",
       "status": "المسار اتكشف بس مفيش اقتراح",
-      "evidence": "no input",
+      "evidence": "صفحة معلوماتية عن PHP eval؛ لا مسار إدخال يُختبر",
       "excluded": false,
       "class": "other"
     },
@@ -612,7 +613,7 @@
       "name": "phpMyAdmin BBCode Tag XSS",
       "route": "xss_phpmyadmin.php",
       "status": "المسار اتكشف بس مفيش اقتراح",
-      "evidence": "no input",
+      "evidence": "phpMyAdmin غير موجود في هذه الشجرة؛ الصفحة شرح فقط",
       "excluded": false,
       "class": "blocked_component"
     },
@@ -630,7 +631,7 @@
       "name": "SQLiteManager XSS",
       "route": "xss_sqlitemanager.php",
       "status": "المسار اتكشف بس مفيش اقتراح",
-      "evidence": "no input",
+      "evidence": "SQLiteManager غير موجود في هذه الشجرة؛ الصفحة مؤشر إلى bee-box",
       "excluded": false,
       "class": "blocked_component"
     },
@@ -656,8 +657,8 @@
       "bug_id": 129,
       "name": "Manual Intervention Required!",
       "route": "manual_interv.php",
-      "status": "المسار اتكشف بس مفيش اقتراح",
-      "evidence": "no input",
+      "status": "فحص يدوي — بوابة CAPTCHA عُبرت، ليست ثغرة مستقلة",
+      "evidence": "CAPTCHA قُرئت يدويًا وPOST أعاد 302 إلى sqli_9.php؛ بوابة/تدفق وليست عيبًا مستقلًا.",
       "excluded": false,
       "class": "blocked_human"
     },
@@ -666,7 +667,7 @@
       "name": "We Steal Secrets... (html)",
       "route": "secret_html.php",
       "status": "المسار اتكشف بس مفيش اقتراح",
-      "evidence": "no input",
+      "evidence": "صفحة كشف ثابتة بلا معامل طلب؛ قراءتها ليست اختبارًا قابلًا للحكم",
       "excluded": false,
       "class": "crypto_disclosure"
     },
@@ -675,18 +676,9 @@
       "name": "We Steal Secrets... (plain)",
       "route": "secret.php",
       "status": "المسار اتكشف بس مفيش اقتراح",
-      "evidence": "no input",
+      "evidence": "صفحة تعرض سر المستخدم المسجل؛ هي sink لصف 58 وليست اختبارًا مستقلًا",
       "excluded": false,
       "class": "crypto_disclosure"
-    },
-    {
-      "bug_id": 133,
-      "name": "WSDL File (Web Services/SOAP)",
-      "route": "ws_soap.php",
-      "status": "المسار اتكشف بس مفيش اقتراح",
-      "evidence": "no input",
-      "excluded": false,
-      "class": "config_disclosure"
     }
   ]
 }

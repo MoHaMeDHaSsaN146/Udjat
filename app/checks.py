@@ -5551,6 +5551,87 @@ def check_ldap_injection(finding: dict, inputs: dict,
                        "non-matching control", evidence, host, _now())
 
 
+XPATH_SIGNATURES = (
+    "xpath parse error", "invalid xpath", "xpathexception",
+    "org.xml.sax", "xpath syntax error", "error parsing xpath",
+)
+
+
+def check_xpath_injection(finding: dict, inputs: dict,
+                          project: Project) -> CheckResult:
+    """Error-based XPath injection, bounded to two GETs.
+
+    A random alphanumeric canary is sent first; the same canary with a trailing
+    single quote is sent second. Confirmation requires a strong XPath error
+    signature in the quoted response that is absent from the baseline. No
+    boolean/time query, no data extraction, no restart, no external entity.
+    A login gate, a 429, a 5xx without a signature, or an already-erroring
+    baseline is inconclusive rather than a guessed verdict.
+    """
+    url = (inputs.get("url") or "").strip()
+    param = (inputs.get("param") or "").strip()
+    if not url or not param:
+        return CheckResult("error", "url and param are required", "",
+                           finding.get("hostname") or "", _now())
+    try:
+        host = _checked_host(url, project, finding.get("hostname") or "")
+    except (PermissionError, ValueError) as exc:
+        return CheckResult("error", f"scope refusal or bad URL: {exc}", "",
+                           finding.get("hostname") or "", _now())
+    from app.detection_probes import unavailable
+    bound = _bound_session_cookie(project, url)
+    headers = {"Cookie": bound} if bound else None
+    canary = "udjat" + uuid.uuid4().hex[:8]
+    exchanges: list[HTTPExchange] = []
+    try:
+        code_a, hdrs_a, body_a = _http(
+            "GET", _with_param(url, param, canary), headers=headers,
+            follow_redirects=False, capture=exchanges)
+        code_b, hdrs_b, body_b = _http(
+            "GET", _with_param(url, param, canary + "'"), headers=headers,
+            follow_redirects=False, capture=exchanges)
+    except (OSError, ValueError, TimeoutError) as exc:
+        return CheckResult("inconclusive", f"request failed: {exc} — rerun",
+                           "", host, _now())
+    text_a, text_b = body_a or "", body_b or ""
+    low_a, low_b = text_a.lower(), text_b.lower()
+    sig_a = [s for s in XPATH_SIGNATURES if s in low_a]
+    sig_b = [s for s in XPATH_SIGNATURES if s in low_b]
+    evidence = (f"baseline={code_a}/{len(text_a)}b; quoted={code_b}/{len(text_b)}b; "
+                f"baseline_signatures={len(sig_a)}; quoted_signatures={len(sig_b)}; "
+                f"cookie={'session' if bound else 'none'}; two GETs, no extraction")
+    tail = exchanges[-1] if exchanges else None
+
+    def answer(verdict: str, summary: str) -> CheckResult:
+        return CheckResult(
+            verdict, summary, evidence, host, _now(),
+            request_line=tail.request_line if tail else "",
+            response_excerpt=tail.response_excerpt if tail else "")
+
+    if unavailable(code_a, hdrs_a, text_a):
+        return answer("inconclusive",
+                      "the baseline answered with a login/redirect/access gate")
+    if code_a == 429 or code_b == 429:
+        return answer("inconclusive",
+                      f"rate-limited (A={code_a}, B={code_b}); no verdict")
+    if sig_a and sig_b:
+        return answer("inconclusive",
+                      f"baseline already shows an XPath-ish error ({sig_a[0]!r}); "
+                      "the quote cannot be isolated")
+    if sig_b and not sig_a:
+        return answer("confirmed",
+                      f"the quote-appended value elicits an XPath error "
+                      f"({sig_b[0]!r}) absent from the inert baseline — "
+                      "error-based XPath injection signal (detection only)")
+    if code_b >= 500:
+        return answer("inconclusive",
+                      f"the quoted request answered {code_b} without a bounded "
+                      "XPath signature; an unexplained 5xx is not confirmation")
+    return answer("not_found",
+                  "no XPath error signature in either response — no "
+                  "error-based signal in this bounded probe")
+
+
 def check_idor_swap(finding: dict, inputs: dict,
                     project: Project) -> CheckResult:
     """Read another object through a tampered identifier (assisted).
@@ -6047,6 +6128,7 @@ CHECK_FUNCS: dict[str, Callable[[dict, dict, Project], CheckResult]] = {
     "traversal-directory-list": check_directory_listing_traversal,
     "xxe-file-read": check_xxe_file_read,
     "ldap-injection": check_ldap_injection,
+    "xpath-injection": check_xpath_injection,
     "idor-swap": check_idor_swap,
     "upload-canary": check_upload_canary,
     "logout-invalidation": check_logout_invalidation,
@@ -6488,6 +6570,10 @@ INPUT_SPECS["xxe-file-read"] = [
 INPUT_SPECS["ldap-injection"] = [
     InputField("url", "Directory search endpoint URL", "url", True),
     InputField("field", "Directory filter field", default="login"),
+]
+INPUT_SPECS["xpath-injection"] = [
+    InputField("url", "Page URL that accepts an XPath-backed parameter", "url", True),
+    InputField("param", "Parameter name", required=True),
 ]
 INPUT_SPECS["upload-canary"] = [
     InputField("url", "Upload endpoint URL", "url", True),

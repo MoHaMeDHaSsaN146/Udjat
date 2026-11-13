@@ -302,6 +302,49 @@ class MenuRoutesRunTests(ProjectCase):
         self.assertTrue({f"/p{i}.php" for i in range(159)}
                         <= {f.endpoint_path for f in found})
 
+    def test_largest_menu_gets_the_option_budget_first(self):
+        """Discovery must precede submission: with a one-option budget, the
+        159-route menu has to win over the tiny security-level forms that sit
+        before it in inventory order."""
+        scan_id = db.create_scan(self.project.db_path)
+        host_id = db.upsert_host(self.project.db_path, "example.test",
+                                 "example.test", scan_id)
+        small = ('<form method="post" action="http://example.test/small.php">'
+                 '<select name="security_level">'
+                 '<option value="0">low</option>'
+                 '<option value="1">medium</option>'
+                 '<option value="2">high</option></select></form>')
+        large = ('<form method="post" action="http://example.test/portal.php">'
+                 '<select name="bug">'
+                 + ''.join(f'<option value="{i}">x</option>'
+                           for i in range(5)) + '</select></form>')
+        for path, action in (("/small.php", "http://example.test/small.php"),
+                             ("/portal.php", "http://example.test/portal.php")):
+            endpoint_id = db.add_endpoint(
+                self.project.db_path, host_id, path, scan_id, source="crawler")
+            conn = db.get_conn(self.project.db_path)
+            try:
+                conn.execute(
+                    "INSERT INTO endpoint_forms(endpoint_id, action, action_path, "
+                    "method, fields_json, buttons_json, source_mode, seen_at) "
+                    "VALUES(?,?,?,?,?,?,?,?)",
+                    (endpoint_id, action, path, "POST", "[]", "[]", "anon",
+                     "2026-11-09T00:00:00+00:00"))
+                conn.commit()
+            finally:
+                conn.close()
+
+        def request(url, headers, data=None):
+            if data is None:
+                return 200, (large if url.endswith("/portal.php") else small), url, ""
+            value = data.decode().rsplit("bug=", 1)[-1].split("&")[0]
+            return 302, "", f"http://example.test/p{value}.php", ""
+
+        with patch.object(menu_routes, "_request", request), \
+                patch.dict("os.environ", {"UDJAT_MENU_OPTIONS": "1"}):
+            found = menu_routes.run(self.project, self.project.project_dir)
+        self.assertEqual({f.endpoint_path for f in found}, {"/p0.php"})
+
 
 if __name__ == "__main__":
     unittest.main()

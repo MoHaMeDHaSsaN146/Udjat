@@ -676,23 +676,25 @@
 | `check_stored_header_markup._send(value: str)` | 5449 | راجع التنفيذ والـcallers في الملف. |
 | `check_ldap_injection(finding: dict, inputs: dict, project: Project)` | 5486 | Does a wildcard in a directory field widen the search? |
 | `check_ldap_injection._post(value: str)` | 5513 | راجع التنفيذ والـcallers في الملف. |
-| `check_idor_swap(finding: dict, inputs: dict, project: Project)` | 5554 | Read another object through a tampered identifier (assisted). |
-| `check_upload_canary(finding: dict, inputs: dict, project: Project)` | 5613 | Upload a harmless text canary and read it back. |
-| `check_logout_invalidation(finding: dict, inputs: dict, project: Project)` | 5695 | Does the old session cookie still read a protected page after logout? |
-| `_cookie_pairs(raw: str)` | 5813 | Every cookie pair from a combined Set-Cookie header, attributes dropped. |
-| `check_captcha_reuse(finding: dict, inputs: dict, project: Project)` | 5828 | Is one valid CAPTCHA value accepted twice? |
-| `check_captcha_reuse.submit()` | 5863 | راجع التنفيذ والـcallers في الملف. |
-| `check_backup_file(finding: dict, inputs: dict, project: Project)` | 5905 | Is a backup/editor copy of this page served as source? |
-| `check_wsdl_endpoint(finding: dict, inputs: dict, project: Project)` | 5965 | Does the SOAP endpoint publish its WSDL without authentication? |
-| `needs_input(playbook_id: str)` | 6551 | راجع التنفيذ والـcallers في الملف. |
-| `is_automated(playbook_id: str)` | 6555 | راجع التنفيذ والـcallers في الملف. |
-| `prefill_fields(finding: dict, fields: list[InputField])` | 6559 | A-26: derive approve-form defaults from the finding's own raw_json. |
-| `_validate_inputs(playbook_id: str, inputs: dict)` | 6657 | Returns an error string, or None when inputs are acceptable. |
-| `_playbook_labels(playbook_id: str)` | 6701 | (WSTG category, severity) for a playbook id; ("INFO", None) if unknown. |
-| `promote_confirmed(project: Project, match_id: int, playbook_id: str, finding_id, result: CheckResult, approved_by: str, secrets: Optional[list[str]]=None)` | 6715 | Record a `confirmed` check result as a finding (never raises upward). |
-| `run_check(project: Project, match_id: int, playbook_id: str, finding: dict, inputs: dict, approved_by: str, session: str='')` | 6761 | Central runner: scope first, approve, execute, audit. Never raises. |
-| `_audit(project: Project, match_id: int, playbook_id: str, approved_by: str, result: CheckResult, secrets: list[str], executed: bool=True)` | 6870 | Write the audit trail. executed=False = blocked BEFORE anything ran |
-| `record_manual_verdict(project: Project, match_id: int, playbook_id: str, verdict: Verdict, note: str, approved_by: str)` | 6892 | For checks with no automation (or assisted ones the operator ran by |
+| `check_xpath_injection(finding: dict, inputs: dict, project: Project)` | 5560 | Error-based XPath injection, bounded to two GETs. |
+| `check_xpath_injection.answer(verdict: str, summary: str)` | 5605 | راجع التنفيذ والـcallers في الملف. |
+| `check_idor_swap(finding: dict, inputs: dict, project: Project)` | 5635 | Read another object through a tampered identifier (assisted). |
+| `check_upload_canary(finding: dict, inputs: dict, project: Project)` | 5694 | Upload a harmless text canary and read it back. |
+| `check_logout_invalidation(finding: dict, inputs: dict, project: Project)` | 5776 | Does the old session cookie still read a protected page after logout? |
+| `_cookie_pairs(raw: str)` | 5894 | Every cookie pair from a combined Set-Cookie header, attributes dropped. |
+| `check_captcha_reuse(finding: dict, inputs: dict, project: Project)` | 5909 | Is one valid CAPTCHA value accepted twice? |
+| `check_captcha_reuse.submit()` | 5944 | راجع التنفيذ والـcallers في الملف. |
+| `check_backup_file(finding: dict, inputs: dict, project: Project)` | 5986 | Is a backup/editor copy of this page served as source? |
+| `check_wsdl_endpoint(finding: dict, inputs: dict, project: Project)` | 6046 | Does the SOAP endpoint publish its WSDL without authentication? |
+| `needs_input(playbook_id: str)` | 6637 | راجع التنفيذ والـcallers في الملف. |
+| `is_automated(playbook_id: str)` | 6641 | راجع التنفيذ والـcallers في الملف. |
+| `prefill_fields(finding: dict, fields: list[InputField])` | 6645 | A-26: derive approve-form defaults from the finding's own raw_json. |
+| `_validate_inputs(playbook_id: str, inputs: dict)` | 6743 | Returns an error string, or None when inputs are acceptable. |
+| `_playbook_labels(playbook_id: str)` | 6787 | (WSTG category, severity) for a playbook id; ("INFO", None) if unknown. |
+| `promote_confirmed(project: Project, match_id: int, playbook_id: str, finding_id, result: CheckResult, approved_by: str, secrets: Optional[list[str]]=None)` | 6801 | Record a `confirmed` check result as a finding (never raises upward). |
+| `run_check(project: Project, match_id: int, playbook_id: str, finding: dict, inputs: dict, approved_by: str, session: str='')` | 6847 | Central runner: scope first, approve, execute, audit. Never raises. |
+| `_audit(project: Project, match_id: int, playbook_id: str, approved_by: str, result: CheckResult, secrets: list[str], executed: bool=True)` | 6956 | Write the audit trail. executed=False = blocked BEFORE anything ran |
+| `record_manual_verdict(project: Project, match_id: int, playbook_id: str, verdict: Verdict, note: str, approved_by: str)` | 6978 | For checks with no automation (or assisted ones the operator ran by |
 
 ## app/checks_pilot/Buffy_apache_traversal.py
 
@@ -2864,7 +2866,8 @@
 | `_headers(project, host: str, scheme: str)` | 164 | The first stored session usable for this exact host (never cross-host). |
 | `_request(url: str, headers: dict[str, str], data: bytes | None=None)` | 176 | (status, body, final_url, failure). failure is '' when a reply arrived. |
 | `_record(host: str, route: str, *, action: str, select: str, value: str, code: int, source: str)` | 199 | راجع التنفيذ والـcallers في الملف. |
-| `run(project: Project, workdir: Path)` | 209 | Enumerate menu routes; returns endpoint findings, never raises. |
+| `_discover_menus(project: Project, inventory: list[dict], lines: list[str], started: float)` | 209 | Fetch eligible form pages and collect their menus before sending a POST. |
+| `run(project: Project, workdir: Path)` | 273 | Enumerate menu routes; returns endpoint findings, never raises. |
 
 ## app/collectors/nuclei_scan.py
 
@@ -5518,9 +5521,9 @@
 | `MappingTableTest.test_every_status_is_explicit(self)` | 26 | راجع التنفيذ والـcallers في الملف. |
 | `MappingTableTest.test_every_mapped_playbook_has_an_automated_check(self)` | 30 | راجع التنفيذ والـcallers في الملف. |
 | `MappingTableTest.test_the_denominator_exclusions_cover_every_safety_row(self)` | 35 | راجع التنفيذ والـcallers في الملف. |
-| `MappingTableTest.test_no_safety_excluded_row_is_scheduled_for_execution(self)` | 46 | راجع التنفيذ والـcallers في الملف. |
-| `MappingTableTest.test_the_three_recovered_rows_are_recorded(self)` | 53 | راجع التنفيذ والـcallers في الملف. |
-| `MappingTableTest.test_every_mapped_route_is_loopback_or_lab_relative(self)` | 59 | راجع التنفيذ والـcallers في الملف. |
+| `MappingTableTest.test_no_safety_excluded_row_is_scheduled_for_execution(self)` | 48 | راجع التنفيذ والـcallers في الملف. |
+| `MappingTableTest.test_the_three_recovered_rows_are_recorded(self)` | 55 | راجع التنفيذ والـcallers في الملف. |
+| `MappingTableTest.test_every_mapped_route_is_loopback_or_lab_relative(self)` | 61 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_bwapp_coverage_verdicts.py
 
@@ -7033,6 +7036,8 @@
 | `MenuRoutesRunTests.test_default_cap_covers_the_full_bwapp_menu.request(url, headers, data=None)` | 244 | راجع التنفيذ والـcallers في الملف. |
 | `MenuRoutesRunTests.test_menu_after_many_small_forms_is_not_skipped(self)` | 258 | Alphabetical inventory put portal.php after many tiny security |
 | `MenuRoutesRunTests.test_menu_after_many_small_forms_is_not_skipped.request(url, headers, data=None)` | 292 | راجع التنفيذ والـcallers في الملف. |
+| `MenuRoutesRunTests.test_largest_menu_gets_the_option_budget_first(self)` | 305 | Discovery must precede submission: with a one-option budget, the |
+| `MenuRoutesRunTests.test_largest_menu_gets_the_option_budget_first.request(url, headers, data=None)` | 337 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_mutation_gate.py
 
@@ -10590,15 +10595,15 @@
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `_csrf_finding()` | 149 | A state-changing page with a session cookie that has no SameSite. |
-| `_phpinfo_finding()` | 170 | A route that served the saved phpinfo sample, as the capture stores it. |
-| `_fixtures()` | 195 | راجع التنفيذ والـcallers في الملف. |
-| `_playbooks()` | 199 | راجع التنفيذ والـcallers في الملف. |
-| `PromotionFixtureGuardTest.test_promoted_csrf_playbook_scores_on_its_finding(self)` | 204 | The exact regression: 0.7975 in the draft, 0.0 after promotion. |
-| `PromotionFixtureGuardTest.test_promoted_phpinfo_playbook_scores_on_the_saved_sample(self)` | 213 | The phpinfo verdict is body-shaped; the saved sample must carry it. |
-| `PromotionFixtureGuardTest.test_new_automated_check_declares_a_fixture(self)` | 223 | راجع التنفيذ والـcallers في الملف. |
-| `PromotionFixtureGuardTest.test_exemptions_carry_a_real_reason(self)` | 230 | راجع التنفيذ والـcallers في الملف. |
-| `PromotionFixtureGuardTest.test_suggesting_promoted_checks_keep_a_tier_b_token(self)` | 235 | `notes` is not matcher input; the Tier B observation must stay in the file. |
+| `_csrf_finding()` | 153 | A state-changing page with a session cookie that has no SameSite. |
+| `_phpinfo_finding()` | 174 | A route that served the saved phpinfo sample, as the capture stores it. |
+| `_fixtures()` | 199 | راجع التنفيذ والـcallers في الملف. |
+| `_playbooks()` | 203 | راجع التنفيذ والـcallers في الملف. |
+| `PromotionFixtureGuardTest.test_promoted_csrf_playbook_scores_on_its_finding(self)` | 208 | The exact regression: 0.7975 in the draft, 0.0 after promotion. |
+| `PromotionFixtureGuardTest.test_promoted_phpinfo_playbook_scores_on_the_saved_sample(self)` | 217 | The phpinfo verdict is body-shaped; the saved sample must carry it. |
+| `PromotionFixtureGuardTest.test_new_automated_check_declares_a_fixture(self)` | 227 | راجع التنفيذ والـcallers في الملف. |
+| `PromotionFixtureGuardTest.test_exemptions_carry_a_real_reason(self)` | 234 | راجع التنفيذ والـcallers في الملف. |
+| `PromotionFixtureGuardTest.test_suggesting_promoted_checks_keep_a_tier_b_token(self)` | 239 | `notes` is not matcher input; the Tier B observation must stay in the file. |
 
 ## tests/test_policy_suite.py
 
@@ -11576,6 +11581,19 @@
 | `ProbeWriteTest.tearDown(self)` | 17 | راجع التنفيذ والـcallers في الملف. |
 | `ProbeWriteTest.test_writable_database_passes(self)` | 25 | راجع التنفيذ والـcallers في الملف. |
 | `ProbeWriteTest.test_readonly_wal_is_repaired_or_refused(self)` | 29 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_xpath_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `XPathProbeTests.setUp(self)` | 11 | راجع التنفيذ والـcallers في الملف. |
+| `XPathProbeTests._run(self, baseline, quoted, code_a=200, code_b=200)` | 17 | راجع التنفيذ والـcallers في الملف. |
+| `XPathProbeTests._run.fake_http(method, url, **kwargs)` | 21 | راجع التنفيذ والـcallers في الملف. |
+| `XPathProbeTests.test_quote_only_signal_is_confirmed(self)` | 30 | راجع التنفيذ والـcallers في الملف. |
+| `XPathProbeTests.test_clean_pair_is_not_found(self)` | 37 | راجع التنفيذ والـcallers في الملف. |
+| `XPathProbeTests.test_baseline_error_cannot_be_attributed_to_the_quote(self)` | 43 | راجع التنفيذ والـcallers في الملف. |
+| `XPathProbeTests.test_unexplained_5xx_is_not_confirmed(self)` | 48 | راجع التنفيذ والـcallers في الملف. |
+| `XPathProbeTests.test_registry_and_input_spec_are_wired(self)` | 53 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_xxe_file_read.py
 
