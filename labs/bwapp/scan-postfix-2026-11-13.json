@@ -1,30 +1,30 @@
 {
-  "generated_at": "2026-11-13T19:10:00+00:00",
+  "generated_at": "2026-11-13T21:00:00+00:00",
   "project": "bwapp-manual-20261113b",
   "target": "http://127.0.0.1:8081",
   "scan": {
-    "id": 5,
+    "id": 6,
     "status": "partial",
-    "started_at": "2026-11-13T18:48:42.646067+00:00",
-    "finished_at": "2026-11-13T19:03:16.831302+00:00"
+    "started_at": "2026-11-13T20:39:37.837053+00:00",
+    "finished_at": "2026-11-13T20:54:41.582960+00:00"
   },
-  "note": "Post-fix scan after menu_routes 500/100 largest-first, XPath probe registration, route seed documentation, and config_surface 480/100/400.",
+  "note": "Post-fix scan after menu_routes 500/100 largest-first, XPath probe registration, route seed documentation, and config_surface 480/100/400. Scan 6 was run after the approved suggestion batch. Its auto-check confirmations are duplicate associations of already-confirmed rows, not new unique rows.",
   "counts": {
     "hosts": 14,
-    "endpoint_records": 372,
+    "endpoint_records": 373,
     "unique_endpoint_paths": 206,
     "tech": 5,
-    "findings": 279,
-    "suggestions": 199
+    "findings": 293,
+    "suggestions": 209
   },
   "matches": {
-    "executed": 49,
-    "suggested": 199
+    "executed": 99,
+    "suggested": 209
   },
   "findings_by_kind": [
     {
       "kind": "discovered_param",
-      "n": 108
+      "n": 122
     },
     {
       "kind": "frame_protection_missing",
@@ -44,11 +44,11 @@
     },
     {
       "kind": "confirmed_vuln",
-      "n": 18
+      "n": 19
     },
     {
       "kind": "form_endpoint",
-      "n": 4
+      "n": 3
     },
     {
       "kind": "subdomain",
@@ -63,21 +63,37 @@
       "n": 1
     }
   ],
+  "auto_confirmed_findings": {
+    "total": 19,
+    "disclosure_endpoint": 10,
+    "open_redirect_probe": 3,
+    "csrf_surface": 4,
+    "phpinfo_page": 2,
+    "unique_new_rows": 0,
+    "note": "All 19 map to already-confirmed rows (robots/version/phpinfo/open-redirect/CSRF/session-ID). The ten disclosure-endpoint results are the same root /robots.txt rule observed through ten arbitrary URLs; they are duplicate associations, not ten new findings. The session-bearing URL is deliberately omitted here and is redacted in the summary."
+  },
   "ldap_paths": [
     {
       "path": "/ldap_connect.php",
-      "sources": "endpoint,frame_protection_missing,form_action,endpoint,python-crawler-auth"
+      "sources": "endpoint,frame_protection_missing,form_action,python-crawler-auth"
     },
     {
       "path": "/ldapi.php",
-      "sources": "katana,python-crawler,python-crawler-auth"
+      "sources": "python-crawler,katana,python-crawler-auth"
     }
   ],
   "ldapi_discovered": true,
   "degraded": {
     "subdomain_enum": "budget-blocked adapter (no enforceable shared transport)",
-    "crawler": "hakrawler returned no URLs; Python/katana pass still ran",
-    "menu": "completed without a deadline warning after 97 menus / 100 forms"
+    "crawler": "hakrawler returned no URLs; Python/katana pass still ran (36 endpoints)",
+    "menu": "deadline hit after 472 options; 11 routes from 100 forms, cap 500"
+  },
+  "previous_postfix_scan": {
+    "id": 5,
+    "endpoint_records": 372,
+    "unique_paths": 206,
+    "findings": 279,
+    "suggestions": 199
   },
   "baseline_scan_1": {
     "findings": 280,

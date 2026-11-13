@@ -4847,8 +4847,42 @@ budget-blocked and `hakrawler` returned no URLs; the Python/katana crawler did
 run. It recorded **372 endpoint records / 206 unique paths / 279 findings /
 199 suggestions**, with 49 read-only checks executed. `/ldapi.php` is now in
 the inventory (alongside `/ldap_connect.php`), and `menu_routes` recorded 11
-findings after ordering 97 menus largest-first. Evidence:
-`labs/bwapp/scan-postfix-2026-11-13.json`, raw log
-`/tmp/udjat_bwapp_scan6_20261113.log`. The scan does not change the 52/118
-count: LDAP remains excluded and no new row was promoted without a separate
-row-level review.
+findings after ordering 97 menus largest-first. The scan did not change the
+52/118 count: LDAP remains excluded and no new row was promoted without a
+separate row-level review.
+
+**Post-change scan 6 (after the approved batch):** status `partial` for the
+same two collector reasons; the Python/katana crawler ran, and `menu_routes`
+hit its 500-option cap after 472 options (11 routes). It recorded **373
+endpoint records / 206 unique paths / 293 findings / 209 suggestions**, with
+99 read-only checks executed. The auto-checks emitted 19 `confirmed_vuln`
+findings, but all are duplicate associations of already-confirmed rows: ten
+are the same root `/robots.txt` rule observed through arbitrary URLs, plus
+three open-redirect, four CSRF and two phpinfo observations. No new unique
+row was confirmed, so this scan also leaves **52/118 = 44.1%** unchanged.
+Evidence: `labs/bwapp/scan-postfix-2026-11-13.json`, raw log
+`/tmp/udjat_bwapp_scan7_20261113.log`.
+
+## Approved suggestion execution — 2026-11-13
+
+The operator approved 115 of the 144 pending suggestions (dalfox 83,
+sqlmap 18, second-order 11, text upload 3) and rejected login-throttle 11,
+command/XXE/LFI 5. Forty-three approved checks ran: dalfox 11 (five 25s-cap
+inconclusive, six 60s not_found), sqlmap 18 (all 25s-cap inconclusive),
+second-order 11 (7 inconclusive, 3 skipped because the baseline is secret,
+1 stored_raw), and three fixed `udjat-canary.txt` uploads (all not_found).
+The remaining 72 dalfox suggestions were deliberately left queued by the
+short budget, not silently dropped. The 16 rejected checks were not sent;
+the 13 no-safe-check suggestions remain untouched.
+
+The one stored_raw observation is `/htmli_stored.php`, already confirmed as
+row 4; its empty baseline made the canary append-only (`not_restored`), while
+the other writable second-order rows were restored_equal or restored_empty.
+No new unique row was confirmed, so the official count stays **52/118 =
+44.1%**. Raw evidence is in `approved-suggestion-runs-2026-11-13.json` and
+`second-order-writes.json`; upload-canary now accepts bounded extra multipart
+fields (txt file unchanged) with a regression test. The full gate after
+regenerating the curriculum index is **3188 tests in 1193.965s — OK
+(skipped=1)**, `FULL_EXIT:0` in `/tmp/udjat_full_20261113h.log`;
+`update_docs.py --check` and `build_curriculum_index.py --check` both report
+current.

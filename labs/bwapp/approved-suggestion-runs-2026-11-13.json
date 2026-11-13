@@ -1,0 +1,94 @@
+{
+  "generated_at": "2026-11-13T20:05:00+00:00",
+  "scan_id": 4,
+  "approved_by": "operator-2026-11-13",
+  "total_reviewed": 157,
+  "approved_budget": {
+    "dalfox": 83,
+    "sqlmap": 18,
+    "second_order": 11,
+    "upload_text_only": 3,
+    "total": 115
+  },
+  "executed": {
+    "dalfox": 11,
+    "sqlmap": 18,
+    "second_order": 11,
+    "upload_text_only": 3,
+    "total": 43
+  },
+  "not_executed": {
+    "dalfox": 72,
+    "reason": "remaining scanner queue; the first two batches were deliberately short-capped and are the only runs recorded here"
+  },
+  "rejected": {
+    "login_throttle": 11,
+    "command_injection": 2,
+    "xxe": 2,
+    "lfi": 1,
+    "reason": "operator refusal; no request sent"
+  },
+  "untouched_no_safe_check": 13,
+  "dalfox": {
+    "batch_1": {
+      "attempted": 5,
+      "cap_seconds": 25,
+      "verdicts": {
+        "inconclusive": 5
+      }
+    },
+    "batch_2": {
+      "attempted": 6,
+      "cap_seconds": 60,
+      "verdicts": {
+        "not_found": 6
+      }
+    },
+    "confirmed": 0,
+    "logs": [
+      "/tmp/udjat_dalfox_batch1_20261113.log",
+      "/tmp/udjat_dalfox_batch2_20261113.log"
+    ]
+  },
+  "sqlmap": {
+    "attempted": 18,
+    "cap_seconds": 25,
+    "verdicts": {
+      "inconclusive": 18
+    },
+    "confirmed": 0,
+    "logs": [
+      "/tmp/udjat_sqlmap_batch1_20261113.log",
+      "/tmp/udjat_sqlmap_batch2_20261113.log"
+    ]
+  },
+  "second_order": {
+    "attempted": 11,
+    "verdicts": {
+      "skipped_not_reversible": 3,
+      "inconclusive": 7,
+      "stored_raw": 1
+    },
+    "restore": {
+      "null": 3,
+      "restored_empty": 3,
+      "restored_equal": 4,
+      "not_restored": 1
+    },
+    "raw_evidence": "labs/bwapp/second-order-writes.json",
+    "log": "/tmp/udjat_second_order_20261113c.log",
+    "note": "The one stored_raw result is /htmli_stored.php, which is already the confirmed row 4. Its baseline was empty, so the canary remains append-only; all other writable rows were restored_equal or restored_empty."
+  },
+  "upload_text_only": {
+    "attempted": 3,
+    "verdicts": {
+      "not_found": 3
+    },
+    "format": "fixed udjat-canary.txt, Content-Type text/plain",
+    "file_upload_probe": "not run: that check writes an .html marker, outside the operator's txt-only approval"
+  },
+  "counts_after": {
+    "new_unique_confirmed": 0,
+    "ratio": "52/118 = 44.1%"
+  }
+}

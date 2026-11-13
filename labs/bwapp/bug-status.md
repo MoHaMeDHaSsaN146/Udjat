@@ -168,7 +168,7 @@
 | 1 | HTML Injection - Reflected (GET) | `htmli_get.php` | فايند مؤكّد | reflected-script-xss=confirmed: `<script>` خام في 200، baseline نظيف، `cookie=session` (`pending-check-results-2026-11-12.json`) |
 | 2 | HTML Injection - Reflected (POST) | `htmli_post.php` | فايند مؤكّد | reflected-script-xss=confirmed: `<script>` خام في 200، baseline نظيف، `cookie=session` |
 | 3 | HTML Injection - Reflected (Current URL) | `htmli_current_url.php` | فحص نفي نظيف (not_found) | reflected-script-xss (path)=not_found: المسار وصل لكنه HTML-encoded (`encoded=True`، `raw=False`)، فلا ينفّذ |
-| 4 | HTML Injection - Stored (Blog) | `htmli_stored.php` | فايند مؤكّد | second-order-injection-candidate=confirmed (canary reappears from storage؛ وmarkup رجع raw في نفس الخلية) — **مؤكّد تاريخيًا على نسخة لاب سابقة (قبل إعادة الـhost)، الدليل الخام محفوظ في `SECOND_ORDER_2026-11-11.md`، وغير قابل لإعادة الإنتاج على الـinstance الحالية لأن المدونة اتصفرت** |
+| 4 | HTML Injection - Stored (Blog) | `htmli_stored.php` | فايند مؤكّد | second-order-injection-candidate=confirmed (canary reappears from storage؛ وmarkup رجع raw في نفس الخلية) — **مؤكّد تاريخيًا على نسخة لاب سابقة (قبل إعادة الـhost)، الدليل الخام محفوظ في `SECOND_ORDER_2026-11-11.md`، وغير قابل لإعادة الإنتاج على الـinstance الحالية لأن المدونة اتصفرت**. إعادة فحص 2026-11-13 بـ`second-order-write`: canary ظهر raw في GET جديد (`stored_raw`)، والـbaseline كان فارغًا فبقي append-only (`not_restored`) — الدليل في `second-order-writes.json`. |
 | 5 | iFrame Injection | `iframei.php` | فايند مؤكّد | reflected-script-xss=confirmed: attribute-breakout `<script>` خام في `src`، baseline نظيف |
 | 6 | LDAP Injection (Search) | `ldapi.php` | **مستبعد من النطاق الآلي** (لا يُحتسب confirmed) | لا يوجد LDAP server حقيقي/دائم في اللاب. الفحص اليدوي read-only استعان بـslapd مؤقت: `bee` أعاد مستخدمًا واحدًا، و`*)(objectClass=*)` أعاد bee + alice، لكن هذا دليل مرصود لا حكم آلي؛ الصف خارج المقام بقرار المشغّل. |
 | 7 | Mail Header Injection (SMTP) | `maili.php` | فحص نفي نظيف (not_found) | not_found×1 |
@@ -301,7 +301,7 @@
 | 124 | Information Disclosure - PHP version | `information_disclosure_1.php` | فايند مؤكّد | phpinfo-page-exposed=confirmed: PHP 8.4.21، function marker + PHP Version + 3 structure markers؛ لم تُقتبس أي قيمة إعداد |
 | 125 | Information Disclosure - Robots File | `information_disclosure_3.php` | فايند مؤكّد | disclosure-endpoint(robots)=confirmed: `robots.txt` يخدم قواعد حقيقية |
 | 126 | Insecure iFrame (Login Form) | `insecure_iframe.php` | فايند مؤكّد | clickjacking-frame-protection-missing=confirmed: لا X-Frame-Options ولا CSP frame-ancestors (ترويسات فقط) |
-| 127 | Unrestricted File Upload | `unrestricted_file_upload.php` | فحص مالوش حكم (سقف/غير حاسم) | inconclusive×3, not_found×1 |
+| 127 | Unrestricted File Upload | `unrestricted_file_upload.php` | فحص مالوش حكم (سقف/غير حاسم) | inconclusive×3, not_found×1؛ 2026-11-13: 3 محاولات `upload-canary` نصية فقط أعادت `not_found`، وفحص `file-upload-probe` (.html) لم يُنفّذ بقيود المشغّل؛ لا يثبت رفع ملف تنفيذي. |
 | 128 | A.I.M. - No-authentication Mode | `aim.php` | فايند مؤكّد | clickjacking-frame-protection-missing=confirmed |
 | 129 | Manual Intervention Required! | `manual_interv.php` | فحص يدوي — بوابة CAPTCHA عُبرت، ليست ثغرة مستقلة | قُرئت CAPTCHA يدويًا وأعاد POST 302 إلى `sqli_9.php`؛ هذا يثبت وجود بوابة/تدفق، وليس ثغرة قابلة للحكم، فلا يدخل confirmed. |
 | 130 | Unprotected Admin Portal | `admin/index.php` | فايند مؤكّد | clickjacking-frame-protection-missing=confirmed |

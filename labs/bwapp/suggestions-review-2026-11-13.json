@@ -182,5 +182,16 @@
     "executed": 49,
     "suggested": 199,
     "note": "The post-change scan re-ran the auto-approved read-only checks; the 157-row review above remains the explicit audit of scan 4. No destructive, upload, command, auth-attack or external-entity check ran."
+  },
+  "post_approval_2026_11_13": {
+    "approved": 115,
+    "rejected": 16,
+    "untouched_no_safe_check": 13,
+    "executed_new_in_this_round": 43,
+    "remaining_approved_scanner_queue": 72,
+    "new_unique_confirmed": 0,
+    "ratio": "52/118 = 44.1%",
+    "evidence": "labs/bwapp/approved-suggestion-runs-2026-11-13.json",
+    "note": "Dalfox 11 of 83, sqlmap all 18, second-order all 11, text uploads all 3; login-throttle/command/XXE/LFI untouched."
   }
 }

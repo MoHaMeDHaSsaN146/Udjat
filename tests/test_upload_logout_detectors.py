@@ -88,6 +88,24 @@ class UploadCanaryTest(unittest.TestCase):
         self.assertIn(b"Content-Type: text/plain", body)
         self.assertNotIn(b".php", body.lower().replace(b".php.txt", b""))
 
+    def test_extra_form_fields_are_sent_but_the_file_stays_txt(self):
+        seen = {}
+
+        def responder(method, url, kw):
+            seen["body"] = kw["body"]
+            return 200, HTML, "ok"
+        self._run(responder, fields='{"MAX_FILE_SIZE": "100000", "form": "Upload"}')
+        body = seen["body"]
+        self.assertIn(b'name="MAX_FILE_SIZE"', body)
+        self.assertIn(b'name="form"', body)
+        self.assertIn(b'filename="udjat-canary.txt"', body)
+        self.assertNotIn(b".php", body.lower().replace(b".php.txt", b""))
+
+    def test_unsafe_extra_field_name_is_refused(self):
+        result = self._run(lambda m, u, k: (200, HTML, "ok"),
+                           fields='{"line\\nbreak": "x"}')
+        self.assertEqual(result.verdict, "error")
+
     def test_missing_url_is_error(self):
         result = checks.check_upload_canary({}, {}, None)
         self.assertEqual(result.verdict, "error")

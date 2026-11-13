@@ -5714,7 +5714,27 @@ def check_upload_canary(finding: dict, inputs: dict,
     marker = f"UDJAT-UPLOAD-{uuid.uuid4().hex[:10]}"
     boundary = "----udjat" + uuid.uuid4().hex[:12]
     filename = "udjat-canary.txt"
-    payload = (f"--{boundary}\r\n"
+    # Some upload forms require a hidden size cap and their submit button;
+    # without them PHP may ignore the multipart file entirely. These are
+    # bounded text fields only — the file stays a fixed text/plain canary.
+    try:
+        extra_fields = json.loads(inputs.get("fields") or "{}")
+    except (TypeError, ValueError):
+        return CheckResult("error", "fields must be a JSON string map", "",
+                           finding.get("hostname") or "", _now())
+    if (not isinstance(extra_fields, dict) or len(extra_fields) > 20
+            or any(not isinstance(k, str) or not isinstance(v, str)
+                   or len(k) > 100 or len(v) > 1000
+                   or any(x in k for x in ("\r", "\n", '"'))
+                   for k, v in extra_fields.items())):
+        return CheckResult("error",
+                           "fields must be a bounded JSON string map with safe names",
+                           "", finding.get("hostname") or "", _now())
+    field_parts = "".join(
+        f'--{boundary}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'
+        for k, v in extra_fields.items())
+    payload = (field_parts +
+               f"--{boundary}\r\n"
                f'Content-Disposition: form-data; name="{field}"; '
                f'filename="{filename}"\r\n'
                "Content-Type: text/plain\r\n\r\n"
@@ -6580,6 +6600,8 @@ INPUT_SPECS["upload-canary"] = [
     InputField("field", "File field name", default="file"),
     InputField("read_url", "URL where the uploaded file is served", "url", False, ""),
     InputField("delete_url", "Delete URL for the canary (optional)", "url", False, ""),
+    InputField("fields", "Additional multipart form fields (JSON)", "textarea", False, "{}",
+               "Hidden/CSRF fields and the submit button, e.g. Upload. No file content here."),
 ]
 INPUT_SPECS["logout-invalidation"] = [
     InputField("logout_url", "Logout URL", "url", True),
