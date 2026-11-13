@@ -11,11 +11,12 @@
     "menu_declared_routes": 176,
     "routes_with_parameters": 82,
     "parameters_recorded": 211,
-    "routes_with_executed_check": 112,
+    "routes_with_executed_check": 114,
     "automated_finding": 54,
     "bounded_probe": 56,
     "suggestion_only": 4,
-    "not_verified": 88
+    "not_verified": 87,
+    "manual": 5
   },
   "routes": [
     {
@@ -3138,10 +3139,20 @@
     },
     {
       "route": "/xmli_2.php",
-      "params": [],
-      "checks": [],
-      "status": "not_verified",
-      "reason": "route discovered, no input and no check",
+      "params": [
+        "genre"
+      ],
+      "checks": [
+        {
+          "playbook": "manual-xpath-injection",
+          "param": "genre",
+          "status": "executed",
+          "result": "[2026-11-13 manual] baseline genre=horror returned 2 films; genre=x') or ('1'='1 returned all 6 films",
+          "verdict": "confirmed"
+        }
+      ],
+      "status": "manual",
+      "reason": "read-only XPath injection confirmed manually against the isolated lab",
       "menu_declared": true
     },
     {
@@ -3607,6 +3618,24 @@
       "status": "bounded_probe",
       "reason": "a check ran and did not confirm",
       "menu_declared": false
+    },
+    {
+      "route": "/ldapi.php",
+      "params": [
+        "user"
+      ],
+      "checks": [
+        {
+          "playbook": "manual-ldap-injection",
+          "param": "user",
+          "status": "executed",
+          "result": "[2026-11-13 manual] user=bee returned one LDAP entry; user=*)(objectClass=*) returned both seeded users",
+          "verdict": "confirmed"
+        }
+      ],
+      "status": "manual",
+      "reason": "read-only LDAP filter injection confirmed manually against local slapd",
+      "menu_declared": true
     }
   ],
   "honest_notes": [
@@ -3614,6 +3643,7 @@
     "declared_param rows are server-declared inputs, not reflection-confirmed ones",
     "the check counts are per finding, so one route can hold many runs",
     "2026-11-11 correction: /hpp-1.php carried a confirmed dalfox XSS verdict that the pack omitted, so automated_finding is 30, not 29; the bugs.txt HPP row stays inconclusive.",
-    "2026-11-11 second-order write: /htmli_stored.php confirmed (storage + raw markup); the three password/secret fields were never touched because their baseline cannot be read back; the appended canary rows remain in bWAPP's own database."
+    "2026-11-11 second-order write: /htmli_stored.php confirmed (storage + raw markup); the three password/secret fields were never touched because their baseline cannot be read back; the appended canary rows remain in bWAPP's own database.",
+    "2026-11-13 manual: /xmli_2.php and /ldapi.php moved to manual after read-only XPath/LDAP differential checks; no state-changing action was run."
   ]
 }

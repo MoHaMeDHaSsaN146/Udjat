@@ -1,33 +1,36 @@
 # bWAPP 2.2 — حالة كل ثغرة في Udjat
 
 المرجع: `bugs.txt` الخاص بالهدف نفسه (133 ثغرة بعد استبعاد عناوين الأقسام و`portal.php`).
-الحالة مأخوذة من صفوف المشروع `bwapp-r4` فقط: حكم مؤكّد، أو فحص نُفِّذ ولم يؤكّد،
+الحالة مأخوذة من صفوف المشروع `bwapp-r4`، ومن فحوص يدوية read-only موثّقة في
+`manual-verification-2026-11-13.json`: حكم مؤكّد، أو فحص نُفِّذ ولم يؤكّد،
 أو اقتراح لم يُنفَّذ، أو لا شيء. لا صفّ يُرفَع لأن اسمه يوحي بثغرة.
 
 ## النسبة الرسمية (تُكتب في أي تقرير نهائي)
 
-- **56 صفحة فريدة من 133** عليها حكم مؤكّد واحد على الأقل = **42.1%**.
+- **58 صفحة فريدة من 133** عليها حكم مؤكّد واحد على الأقل = **43.6%**.
   هذا هو الرقم الرسمي، وهو الأوسع: يضم `hpp-1.php` (حكم XSS مؤكّد) رغم أن صف الـHPP
   نفسه غير مؤكّد، ويضم `/hostheader_1.php` و`xss_href-2.php` (خارج القائمة) بعد تأكيدهما.
-- **54 صفًا من 133** مؤكّدة بمعيار «صف `bugs.txt` نفسه» = **40.6%**. يُستخدم عندما
+- **56 صفًا من 133** مؤكّدة بمعيار «صف `bugs.txt` نفسه» = **42.1%**. يُستخدم عندما
   يكون السؤال «كم ثغرة من القائمة أكّدناها؟» لا «كم صفحة عليها حكم؟».
 - **49 حكمًا** بزوج (playbook × finding) على **47 مسارًا** حسب `refresh_pack_numbers.py`؛
-  الأزواج ليست صفوفًا ولا تُجمع مع الـ54. الـ15 حكمًا المباشر الجديد (11 عبر
+  الأزواج ليست صفوفًا ولا تُجمع مع الـ56. الـ15 حكمًا المباشر الجديد (11 عبر
   `run_pending_checks` + 4 أدلة read-only) مُسجَّلة في ملفَّي الحُجج ولم تُكتب
-  كـfinding في قاعدة المشروع.
-- المقام الفعّال بعد استبعاد **14** صفًا من فئة RCE/DoS = **119**: 50/119 = **42.0%**
-  و56/119 = **47.1%**. التفصيل في `labs/bwapp/BUILD_2026-11-12.md`.
+  كـfinding في قاعدة المشروع. حكما 6 و31 أُضيفا في جولة 2026-11-13 بأدلة
+  LDAP/XPath يدوية read-only.
+- المقام الفعّال بعد استبعاد **14** صفًا من فئة RCE/DoS = **119**: 52/119 = **43.7%**
+  و58/119 = **48.7%**. التفصيل في `labs/bwapp/BUILD_2026-11-12.md` و
+  `labs/bwapp/manual-verification-2026-11-13.json`.
 
 ## الإجمالي
 
-- **فايند مؤكّد: 54**
+- **فايند مؤكّد: 56**
 - فحص نفي نظيف (`not_found`): 19
 - فحص منفّذ بلا تأكيد/سقف/غير حاسم: 18 (16 غير حاسم + الصفان 40 و42)
 - اقتراح موجود ومش منفَّذ: 0
-- المسار اتكشف بس مفيش اقتراح: 41
-- أصلًا مجاش: 1
-- **الإجمالي: 133** — فاضل بلا أي دليل (مسار فقط + لم يجئ): 42
-- التأكيد بالاسم: **54 صفًا** في الجدول أدناه، و**56 صفحة** عليها حكم مؤكّد،
+- المسار اتكشف بس مفيش اقتراح: 40
+- أصلًا مجاش: 0
+- **الإجمالي: 133** — فاضل بلا أي دليل (مسار فقط + لم يجئ): 40
+- التأكيد بالاسم: **56 صفًا** في الجدول أدناه، و**58 صفحة** عليها حكم مؤكّد،
   و**49 حكمًا** مؤكّدًا بزوج (playbook × finding) على **47 مسارًا**؛ الـ15 حكمًا
   الجديدة ليست أزواج playbook×finding ولا تُضاف إلى الـ49.
   التفصيل الكامل في الجدول أدناه بعد قسم «لكل قسم»، وسجل الجولة في
@@ -146,7 +149,7 @@
 | 3 | HTML Injection - Reflected (Current URL) | `htmli_current_url.php` | فحص نفي نظيف (not_found) | reflected-script-xss (path)=not_found: المسار وصل لكنه HTML-encoded (`encoded=True`، `raw=False`)، فلا ينفّذ |
 | 4 | HTML Injection - Stored (Blog) | `htmli_stored.php` | فايند مؤكّد | second-order-injection-candidate=confirmed (canary reappears from storage؛ وmarkup رجع raw في نفس الخلية) — **مؤكّد تاريخيًا على نسخة لاب سابقة (قبل إعادة الـhost)، الدليل الخام محفوظ في `SECOND_ORDER_2026-11-11.md`، وغير قابل لإعادة الإنتاج على الـinstance الحالية لأن المدونة اتصفرت** |
 | 5 | iFrame Injection | `iframei.php` | فايند مؤكّد | reflected-script-xss=confirmed: attribute-breakout `<script>` خام في `src`، baseline نظيف |
-| 6 | LDAP Injection (Search) | `ldapi.php` | أصلًا مجاش | - |
+| 6 | LDAP Injection (Search) | `ldapi.php` | فايند مؤكّد | فحص يدوي read-only على slapd محلي: `bee` أعاد مستخدمًا واحدًا، و`*)(objectClass=*)` أعاد المستخدمين الاثنين (bee + alice)؛ دليل في `manual-verification-2026-11-13.json` |
 | 7 | Mail Header Injection (SMTP) | `maili.php` | فحص نفي نظيف (not_found) | not_found×1 |
 | 8 | OS Command Injection | `commandi.php` | فايند مؤكّد | clickjacking-frame-protection-missing=confirmed |
 | 9 | OS Command Injection - Blind | `commandi_blind.php` | فايند مؤكّد | clickjacking-frame-protection-missing=confirmed |
@@ -171,9 +174,9 @@
 | 28 | SQL Injection - Blind (SQLite) | `sqli_14.php` | فحص مالوش حكم (سقف/غير حاسم) | not_found×3, inconclusive×1 |
 | 29 | SQL Injection - Blind (Web Services/SOAP) | `sqli_5.php` | فحص مالوش حكم (سقف/غير حاسم) | not_found×3, inconclusive×1 |
 | 30 | XML/XPath Injection (Login Form) | `xmli_1.php` | فحص مالوش حكم (سقف/غير حاسم) | inconclusive×1 |
-| 31 | XML/XPath Injection (Search) | `xmli_2.php` | المسار اتكشف بس مفيش اقتراح | no input |
+| 31 | XML/XPath Injection (Search) | `xmli_2.php` | فايند مؤكّد | فحص يدوي read-only: `genre=horror` أعاد فيلمين، و`genre=x') or ('1'='1` أعاد كل الأفلام الستة؛ SimpleXML مُفعَّل في عامل PHP المعزول |
 | | **A2 - Broken Auth. & Session Mgmt.** | | | |
-| 32 | Broken Authentication - CAPTCHA Bypassing | `ba_captcha_bypass.php` | فايند مؤكّد | clickjacking-frame-protection-missing=confirmed |
+| 32 | Broken Authentication - CAPTCHA Bypassing | `ba_captcha_bypass.php` | فايند مؤكّد | clickjacking-frame-protection-missing=confirmed + إعادة استخدام CAPTCHA يدويًا: القيمة نفسها قُبلت مرتين مع bee/bug |
 | 33 | Broken Authentication - Forgotten Function | `ba_forgotten.php` | فايند مؤكّد | clickjacking-frame-protection-missing=confirmed |
 | 34 | Broken Authentication - Insecure Login Forms | `ba_insecure_login.php` | فحص مالوش حكم (سقف/غير حاسم) | inconclusive×1 |
 | 35 | Broken Authentication - Logout Management | `ba_logout.php` | فايند مؤكّد | clickjacking-frame-protection-missing=confirmed |
@@ -308,23 +311,25 @@
 | AUTHN — cookie attributes / logout invalidation / CAPTCHA reuse (مرة واحدة) | `bounded_probe` | `logout-invalidation` (يفحص survival الجلسة ويعيد تسجيل الدخول) — منخفض الخطر |
 | Unrestricted File Upload (127) | `bounded_probe` | `upload-canary`: ملف نصي ثابت الاسم بعلامة فقط؛ أي امتداد قابل للتنفيذ ممنوع بنيويًا |
 
-## المتبقي بعد جولة 2026-11-12 — 69 صفًا من المقام 119
+## المتبقي بعد جولة 2026-11-13 — 67 صفًا من المقام 119
 
 هذه ليست قائمة «لم يُحاول»؛ كل صف له سبب مسجّل في
 `triage-2026-11-12.json`:
 
 - **18 نفيًا صريحًا (`not_found`)**: الفحص نُفّذ ولم يجد الأثر المسمّى
   (مثل `xss_href-1.php`، `ba_crypto` السلبي، ومنافذ لا تخدم الملف).
-  النفي ليس تأكيدًا، لذلك لا يدخل عدّ الـ54.
+  النفي ليس تأكيدًا، لذلك لا يدخل عدّ الـ56.
 - **16 غير حاسم/عند السقف**: خمسة SQLi (بعد سقف sqlmap أو تعذر SOAP)،
   CORS بلا credentials، رفع ملف، Host Header reset، HPP، وكوكيز
   الجلسة. لا يُرفع أي منها بلا دليل إضافي.
-- **32 مسارًا فقط**: صفحات شرح بلا مدخل (Samba/FTP/SNMP/WebDAV/Heartbleed/
-  POODLE/BEAST/SSL2)، أو مكوّن غائب (SQLite/SQLiteManager/phpMyAdmin/LDAP/
-  SOAP/XML)، أو تغيير حالة (DOR/CSRF/الحذف/الرفع) لا يُنفّذ آليًا.
+- **31 مسارًا فقط**: صفحات شرح بلا مدخل (Samba/FTP/SNMP/WebDAV/Heartbleed/
+  POODLE/BEAST/SSL2)، أو مكوّن غائب/غير قابل للتنفيذ الآمن (SQLite/
+  SQLiteManager/phpMyAdmin)، أو تغيير حالة (DOR/CSRF/الحذف/الرفع) لا يُنفّذ آليًا.
 - **2 منفّذان بلا تأكيد** (40، 42): الفحص أثبت غياب ترويسة/CSP لا العيب
   المسمّى؛ لا يُحسبان.
-- **1 لم يصل أصلًا**: LDAP بلا خادم.
+- **0 لم يصل أصلًا**: كان LDAP بلا خادم؛ في جولة 2026-11-13 شُغّل slapd محلي
+  وأُضيفت إعدادات الاتصال وأُثبت حقن LDAP (الصف 6) وXPath (الصف 31) يدويًا
+  read-only. بقي الصف 30 (XPath login) غير حاسم.
 
 الصف 52 (`xss_login`) له dossier يدوي في
 `labs/bwapp/dossier-xss-login.md` لأن إثباته يحتاج SQLi UNION (critical)،

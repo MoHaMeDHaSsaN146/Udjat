@@ -4701,3 +4701,57 @@ missing `menu_routes` collector, its 15 tests, the synchronised
 `param_discovery` and browser-guard changes, and regenerated docs from a clean
 archive. Verified in `.tmp/clean-fix`: `import app.scan` succeeded,
 `update_docs.py --check` exited 0, and the focused 55 tests passed.
+
+## bWAPP manual and rescan round — 2026-11-13
+
+The operator asked for the human-side checks and a fresh scan. All execution
+was on Kali, using Chromium/Playwright and curl only.
+
+- **Browser drill-down:** Playwright logged in, rendered the portal, and proved
+  the reflected XSS visually; the title changed to `UDJAT_BROWSER_XSS`.
+- **CAPTCHA:** the image was read once and the same value was accepted twice
+  with `bee`/`bug`; a wrong password was still rejected. This is CAPTCHA reuse,
+  not brute force.
+- **Manual intervention:** the challenge value was read and submitted once;
+  the request reached `sqli_9.php` with HTTP 200 (state-changing SQLi was not
+  executed).
+- **XML/XPath:** `xmli_1` returned the benign SimpleXML welcome page; on
+  `xmli_2`, `genre=horror` returned 2 films and `genre=x') or ('1'='1`
+  returned all 6. Row 31 is confirmed read-only.
+- **SOAP:** `ws_soap.php?wsdl` returned 200 `text/xml` (1998 bytes) after a
+  local-only NuSOAP compatibility patch; this proves the component works, not
+  a vulnerability.
+- **LDAP:** slapd was started locally on port 1389 with `bee` and `alice`;
+  `bee` returned one user and `*)(objectClass=*)` returned both. Row 6 is
+  confirmed read-only.
+
+**New official numbers:** **56 rows / 133 (42.1%)**, **58 pages / 133
+(43.6%)**; effective denominator 119: **52/119 (43.7%)** and **58/119
+(48.7%)**. The coverage pack is `automated_finding 54`, `manual 5`,
+`bounded_probe 56`, `not_verified 87`, `suggestion_only 4` (206 route entries,
+including the newly added `ldapi.php`). Remaining rows: **67** (18 explicit
+negatives, 16 inconclusive, 31 route-only, 2 executed-unconfirmed, 0 never
+reached).
+
+**Fresh scan:** project `bwapp-manual-20261113b`, scan 1, status `partial`;
+14 hosts, 123 endpoint records (66 unique paths), 5 technologies, **280
+findings**, **117 suggestions**, **0 executed checks**. It finished in 11m21s.
+The degraded collectors were `subdomain_enum`, `dns_enum`, and `crawler`;
+`config_surface` hit its deadline after 193s. Full summary and route list are
+in `labs/bwapp/scan-2026-11-13.json`; raw log is
+`/tmp/udjat_bwapp_scan2_20261113.log` on Kali.
+
+**Why the scan did not rediscover the rest:** the default `menu_routes` cap is
+40 options while bWAPP exposes 159, so only 33 menu routes were added; POST
+forms were not probed because `post_probe` needs an explicit allowlist; the
+117 playbook suggestions were not executed because `auto_try` is false and no
+approval was given; XML/SOAP/LDAP/manual-gate checks are not automated or were
+blocked on missing components; and subdomain/DNS/crawler budgets were
+consumed or unavailable. The concrete fixes are recorded with the scan: raise
+`UDJAT_MENU_OPTIONS`, add a scoped POST allowlist, execute reviewed
+suggestions, install the missing arjun/mmh3 tools, and increase the
+`config_surface` deadline. These were not applied in this round.
+
+**Checks run:** the two manual differential tests and the WSDL/CAPTCHA checks
+on Kali; `git diff --check` on the edited evidence files. No code changed in
+this round, so the full Python suite was not rerun.

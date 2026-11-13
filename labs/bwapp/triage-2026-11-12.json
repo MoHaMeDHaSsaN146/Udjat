@@ -17,14 +17,14 @@
     113
   ],
   "effective_total": 119,
-  "effective_confirmed": 50,
-  "effective_pending": 69,
+  "effective_confirmed": 52,
+  "effective_pending": 67,
   "by_status": {
-    "فايند مؤكّد": 50,
+    "فايند مؤكّد": 52,
     "فحص نفي نظيف (not_found)": 18,
-    "أصلًا مجاش": 1,
+    "أصلًا مجاش": 0,
     "فحص مالوش حكم (سقف/غير حاسم)": 16,
-    "المسار اتكشف بس مفيش اقتراح": 32,
+    "المسار اتكشف بس مفيش اقتراح": 31,
     "فحص منفّذ بلا تأكيد": 2
   },
   "by_class": {
@@ -35,8 +35,8 @@
     },
     "injection_other": {
       "total": 14,
-      "confirmed": 5,
-      "pending": 9
+      "confirmed": 7,
+      "pending": 7
     },
     "not_applicable_infra": {
       "total": 12,
@@ -93,15 +93,6 @@
       "evidence": "reflected-script-xss (path)=not_found: المسار وصل لكنه HTML-encoded (`encoded=True`، `raw=False`)، فلا ينفّذ",
       "excluded": false,
       "class": "xss"
-    },
-    {
-      "bug_id": 6,
-      "name": "LDAP Injection (Search)",
-      "route": "ldapi.php",
-      "status": "أصلًا مجاش",
-      "evidence": "-",
-      "excluded": false,
-      "class": "injection_other"
     },
     {
       "bug_id": 7,
@@ -217,15 +208,6 @@
       "route": "xmli_1.php",
       "status": "فحص مالوش حكم (سقف/غير حاسم)",
       "evidence": "inconclusive×1",
-      "excluded": false,
-      "class": "injection_other"
-    },
-    {
-      "bug_id": 31,
-      "name": "XML/XPath Injection (Search)",
-      "route": "xmli_2.php",
-      "status": "المسار اتكشف بس مفيش اقتراح",
-      "evidence": "no input",
       "excluded": false,
       "class": "injection_other"
     },
