@@ -1,0 +1,18 @@
+id: broad-allow-header-methods
+category: CONFIG
+trigger:
+  indicator: "http://example.test/api/orders — Allow header advertises write and delete methods"
+confidence: low
+auto_try: false
+requires_second_confirmation: false
+source: "synthetic: cybergym-broad 2026-10-27 (INVENTED scenario — not a CVE, not a write-up, no real report)"
+notes: "PROVENANCE: input_kind=invented_scenario; batch=cybergym-broad-2026-10-27; no external source exists for this scenario and none is claimed. UNTESTED by any automated check — methodology only, never auto-run. Detection here is passive: one bounded GET, verdict from the served document, no payloads, no mutation. Class: method exposure. Stack: REST."
+exclude: []
+steps:
+- "Send one OPTIONS or GET and read the Allow header."
+- "Confirm only when the Allow header lists a state-changing verb on a read-looking route."
+- "Report the method list only. Do not send a state-changing request."
+- "An Allow header limited to GET/HEAD is not this class."
+references: []
+tier: draft
+keywords: ["options", "put"]

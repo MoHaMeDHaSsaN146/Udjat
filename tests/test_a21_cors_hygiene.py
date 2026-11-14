@@ -304,6 +304,23 @@ class CorsHygieneBridgeTests(ProjectCase):
         self.assertTrue(live_hosts.has_cache_signal(
             json.dumps({"cache_headers": {"x-cache": "MISS"}})))
 
+    def test_private_cache_control_is_not_a_shared_cache_signal(self):
+        # Measured on testaspnet: the host answers `Cache-Control: private` and
+        # the bridge still queued a cache-poisoning probe for it. `private` is
+        # a promise that no shared cache stores the response, so it cannot be
+        # the evidence for a cache-key attack.
+        from app.collectors import live_hosts
+        for value in ("private", "private, max-age=0", "no-store",
+                      "no-cache, private", "PRIVATE"):
+            self.assertFalse(live_hosts.has_cache_signal(
+                json.dumps({"headers": {"Cache-Control": value}})), value)
+        for value in ("public, max-age=60", "s-maxage=30", "max-age=60"):
+            self.assertTrue(live_hosts.has_cache_signal(
+                json.dumps({"headers": {"Cache-Control": value}})), value)
+        # A CDN's own header is evidence regardless of Cache-Control.
+        self.assertTrue(live_hosts.has_cache_signal(json.dumps(
+            {"headers": {"cache-control": "private", "age": "12"}})))
+
 
 class LiveHostCacheHeaderTests(ProjectCase):
     def test_python_probe_captures_only_cache_relevant_headers(self):

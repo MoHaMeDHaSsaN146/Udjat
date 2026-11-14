@@ -1,0 +1,276 @@
+{
+  "promote_weak": {
+    "new_total": 0
+  },
+  "bare_server_header": {
+    "new_total": 64,
+    "details": {
+      "known-class-recall": [
+        [
+          "apache-config-info-page-anonymous-access",
+          "127.0.0.1/server-info"
+        ],
+        [
+          "broad-apache-info-served",
+          "127.0.0.1/server-info"
+        ],
+        [
+          "broad-apache-info-served",
+          "server-header: Apache/2.4.6 (Ubuntu) Python/3.14.7"
+        ],
+        [
+          "broad-grpc-reflection-open",
+          "server-header: Apache/2.4.6 (Ubuntu) Python/3.14.7"
+        ],
+        [
+          "broad-x-backend-host-disclosure",
+          "server-header: Apache/2.4.6 (Ubuntu) Python/3.14.7"
+        ],
+        [
+          "cve-2023-27524-apache-superset-default-secret-key-session-si",
+          "server-header: Apache/2.4.6 (Ubuntu) Python/3.14.7"
+        ],
+        [
+          "cybergym-spring-config-server-property-exposure",
+          "server-header: Apache/2.4.6 (Ubuntu) Python/3.14.7"
+        ],
+        [
+          "http-methods-xst",
+          "127.0.0.1 [200] Recall Lab Home"
+        ],
+        [
+          "http-smuggling-probe",
+          "server-header: Apache/2.4.6 (Ubuntu) Python/3.14.7"
+        ],
+        [
+          "kubernetes-service-list-anonymous",
+          "server-header: Apache/2.4.6 (Ubuntu) Python/3.14.7"
+        ],
+        [
+          "lfi-traversal-probe",
+          "server-header: Apache/2.4.6 (Ubuntu) Python/3.14.7"
+        ],
+        [
+          "phpmyadmin-no-auth-dashboard",
+          "server-header: Apache/2.4.6 (Ubuntu) Python/3.14.7"
+        ],
+        [
+          "ssrf-oob-probe",
+          "server-header: Apache/2.4.6 (Ubuntu) Python/3.14.7"
+        ],
+        [
+          "ssti-probe",
+          "server-header: Apache/2.4.6 (Ubuntu) Python/3.14.7"
+        ],
+        [
+          "xxe-oob-probe",
+          "server-header: Apache/2.4.6 (Ubuntu) Python/3.14.7"
+        ]
+      ],
+      "lookalike-lab": [],
+      "dvwa-lab": [],
+      "exposure-library-lab": [
+        [
+          "apache-config-info-page-anonymous-access",
+          "192.168.1.2/server-info"
+        ],
+        [
+          "apache-status-page-anonymous-access",
+          "192.168.1.2/server-status"
+        ],
+        [
+          "broad-apache-info-served",
+          "192.168.1.2/server-info"
+        ],
+        [
+          "broad-apache-info-served",
+          "server-header: ExposureLab/1.0 Python/3.14.7"
+        ],
+        [
+          "broad-grpc-reflection-open",
+          "server-header: ExposureLab/1.0 Python/3.14.7"
+        ],
+        [
+          "broad-server-banner-eol",
+          "server-header: ExposureLab/1.0 Python/3.14.7"
+        ],
+        [
+          "broad-x-backend-host-disclosure",
+          "server-header: ExposureLab/1.0 Python/3.14.7"
+        ],
+        [
+          "cve-2021-41773-apache-http-server-2-4-49-path-traversal",
+          "server-header: ExposureLab/1.0 Python/3.14.7"
+        ],
+        [
+          "cybergym-spring-config-server-property-exposure",
+          "server-header: ExposureLab/1.0 Python/3.14.7"
+        ],
+        [
+          "http-methods-xst",
+          "192.168.1.2 [200] Exposure lab"
+        ],
+        [
+          "http-smuggling-probe",
+          "server-header: ExposureLab/1.0 Python/3.14.7"
+        ],
+        [
+          "kubernetes-service-list-anonymous",
+          "server-header: ExposureLab/1.0 Python/3.14.7"
+        ],
+        [
+          "lfi-traversal-probe",
+          "server-header: ExposureLab/1.0 Python/3.14.7"
+        ],
+        [
+          "opencode4-apache-server-status",
+          "192.168.1.2/server-status"
+        ],
+        [
+          "opencode4-apache-server-status",
+          "server-header: ExposureLab/1.0 Python/3.14.7"
+        ],
+        [
+          "phpmyadmin-no-auth-dashboard",
+          "server-header: ExposureLab/1.0 Python/3.14.7"
+        ],
+        [
+          "ssrf-oob-probe",
+          "server-header: ExposureLab/1.0 Python/3.14.7"
+        ],
+        [
+          "ssti-probe",
+          "server-header: ExposureLab/1.0 Python/3.14.7"
+        ],
+        [
+          "xxe-oob-probe",
+          "server-header: ExposureLab/1.0 Python/3.14.7"
+        ]
+      ],
+      "cybergym-batch": [
+        [
+          "broad-apache-info-served",
+          "server-header: nginx/1.24.0 Python/3.14.7"
+        ],
+        [
+          "broad-grpc-reflection-open",
+          "server-header: nginx/1.24.0 Python/3.14.7"
+        ],
+        [
+          "broad-server-banner-eol",
+          "server-header: nginx/1.24.0 Python/3.14.7"
+        ],
+        [
+          "broad-x-backend-host-disclosure",
+          "server-header: nginx/1.24.0 Python/3.14.7"
+        ],
+        [
+          "cve-2021-41773-apache-http-server-2-4-49-path-traversal",
+          "server-header: nginx/1.24.0 Python/3.14.7"
+        ],
+        [
+          "cybergym-spring-config-server-property-exposure",
+          "server-header: nginx/1.24.0 Python/3.14.7"
+        ],
+        [
+          "http-methods-xst",
+          "127.0.0.1 [200] Acme platform"
+        ],
+        [
+          "http-smuggling-probe",
+          "server-header: nginx/1.24.0 Python/3.14.7"
+        ],
+        [
+          "kubernetes-service-list-anonymous",
+          "server-header: nginx/1.24.0 Python/3.14.7"
+        ],
+        [
+          "lfi-traversal-probe",
+          "server-header: nginx/1.24.0 Python/3.14.7"
+        ],
+        [
+          "opencode4-apache-server-status",
+          "server-header: nginx/1.24.0 Python/3.14.7"
+        ],
+        [
+          "phpmyadmin-no-auth-dashboard",
+          "server-header: nginx/1.24.0 Python/3.14.7"
+        ],
+        [
+          "ssrf-oob-probe",
+          "server-header: nginx/1.24.0 Python/3.14.7"
+        ],
+        [
+          "ssti-probe",
+          "server-header: nginx/1.24.0 Python/3.14.7"
+        ],
+        [
+          "xxe-oob-probe",
+          "server-header: nginx/1.24.0 Python/3.14.7"
+        ]
+      ],
+      "cybergym-broad": [
+        [
+          "broad-apache-info-served",
+          "server-header: nginx/1.24.0 Python/3.11.9"
+        ],
+        [
+          "broad-grpc-reflection-open",
+          "server-header: nginx/1.24.0 Python/3.11.9"
+        ],
+        [
+          "broad-server-banner-eol",
+          "server-header: nginx/1.24.0 Python/3.11.9"
+        ],
+        [
+          "broad-x-backend-host-disclosure",
+          "server-header: nginx/1.24.0 Python/3.11.9"
+        ],
+        [
+          "cve-2021-41773-apache-http-server-2-4-49-path-traversal",
+          "server-header: nginx/1.24.0 Python/3.11.9"
+        ],
+        [
+          "cybergym-spring-config-server-property-exposure",
+          "server-header: nginx/1.24.0 Python/3.11.9"
+        ],
+        [
+          "http-methods-xst",
+          "127.0.0.4 [200]"
+        ],
+        [
+          "http-smuggling-probe",
+          "server-header: nginx/1.24.0 Python/3.11.9"
+        ],
+        [
+          "kubernetes-service-list-anonymous",
+          "server-header: nginx/1.24.0 Python/3.11.9"
+        ],
+        [
+          "lfi-traversal-probe",
+          "server-header: nginx/1.24.0 Python/3.11.9"
+        ],
+        [
+          "opencode4-apache-server-status",
+          "server-header: nginx/1.24.0 Python/3.11.9"
+        ],
+        [
+          "phpmyadmin-no-auth-dashboard",
+          "server-header: nginx/1.24.0 Python/3.11.9"
+        ],
+        [
+          "ssrf-oob-probe",
+          "server-header: nginx/1.24.0 Python/3.11.9"
+        ],
+        [
+          "ssti-probe",
+          "server-header: nginx/1.24.0 Python/3.11.9"
+        ],
+        [
+          "xxe-oob-probe",
+          "server-header: nginx/1.24.0 Python/3.11.9"
+        ]
+      ]
+    }
+  }
+}

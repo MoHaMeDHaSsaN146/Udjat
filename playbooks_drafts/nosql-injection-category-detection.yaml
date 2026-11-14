@@ -1,0 +1,48 @@
+id: nosql-injection-category-detection
+category: INPVAL
+trigger:
+  indicator: product category filter backed by a MongoDB query
+  context: single quote in category produces a JavaScript syntax error and boolean
+    values change the result
+technique: 'Detection-only: send a baseline category value, a single quote, and false/true
+  boolean pair. Confirmed on a stable syntax-error signature or a repeatable true/false
+  response difference; no data is extracted.'
+tool_hint: Bounded HTTP client or Burp Repeater; use URL-encoded category values and
+  compare status/error markers only.
+confidence: low
+severity: high
+auto_try: false
+needs_structural_signal: true
+requires_second_confirmation: false
+source: 'writeup: PortSwigger - Lab: Detecting NoSQL injection'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=https://portswigger.net/web-security/nosql-injection/lab-nosql-injection-detection;
+  extraction=offline; extracted_at=2026-10-21T03:36:07+00:00; UNTESTED - methodology
+  only, never auto-run.
+
+  Reviewed for the pilot: four bounded GETs, error/length comparison only, no data
+  extraction.'
+exclude: []
+steps:
+- Request the category filter with a benign value and record status plus body length.
+- Send a single quote as the category value and check for a JavaScript/MongoDB syntax
+  error marker.
+- Send URL-encoded false and true conditions, such as Gifts' && 0 && 'x and Gifts'
+  && 1 && 'x, and compare status/body length.
+- Confirm on a stable error signature or a repeatable false/true difference; do not
+  extract products or database contents.
+verification:
+  true_positive: The single quote produces a repeatable syntax error, or the false/true
+    boolean pair produces a repeatable response difference, proving the category value
+    reaches a MongoDB query.
+  false_positive: The quote is escaped, the application returns the same generic page
+    for all values, a WAF blocks the request, or the difference is only cache/render
+    noise.
+references:
+- https://portswigger.net/web-security/nosql-injection/lab-nosql-injection-detection
+- https://portswigger.net/web-security/nosql-injection
+tier: draft
+keywords:
+- nosql
+- mongodb
+- category
+- injection

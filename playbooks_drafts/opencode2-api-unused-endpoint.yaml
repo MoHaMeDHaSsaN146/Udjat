@@ -1,0 +1,44 @@
+id: opencode2-api-unused-endpoint
+category: INFO
+trigger:
+  indicator: hidden product price API endpoint accepts PATCH
+  context: OPTIONS or a GET to /api/products/1/price reveals an unused endpoint with
+    an Allow header
+technique: 'Detection-only: probe one candidate product price endpoint with OPTIONS
+  and GET and inspect the Allow header. Confirmed when the endpoint exists and advertises
+  PATCH; no price is changed and no order is placed.'
+tool_hint: OPTIONS and GET to one candidate /api/products/<id>/price path; read status
+  and Allow only.
+confidence: low
+severity: high
+auto_try: false
+requires_second_confirmation: true
+source: 'writeup: PortSwigger - Lab: Finding and exploiting an unused API endpoint'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=https://portswigger.net/web-security/api-testing/lab-exploiting-unused-api-endpoint;
+  extraction=offline; extracted_at=2026-10-22T18:07:08+00:00; UNTESTED - methodology
+  only, never auto-run.
+
+  Reviewed for the second pilot: one candidate path, OPTIONS/GET only, no price change
+  and no order.'
+exclude: []
+steps:
+- Send OPTIONS to the candidate product price endpoint and record status plus the
+  Allow header.
+- Send GET to the same endpoint and record status plus Allow.
+- Confirm when the endpoint is not 404 and advertises PATCH or another write method.
+- Do not send PATCH, do not change a price, and do not place an order.
+verification:
+  true_positive: The unused product price endpoint exists and advertises PATCH in
+    Allow, proving hidden API functionality is reachable.
+  false_positive: The endpoint is 404, OPTIONS is unsupported and GET is a generic
+    page, or the Allow header does not include a write method.
+references:
+- https://portswigger.net/web-security/api-testing/lab-exploiting-unused-api-endpoint
+- https://portswigger.net/web-security/api-testing
+tier: draft
+keywords:
+- api
+- hidden-endpoint
+- price
+- options
+- allow

@@ -24,20 +24,54 @@ import urllib.request
 from app.scope import urlopen as target_urlopen, check_or_raise
 from pathlib import Path
 
-from app import db
+from app import adapters, db
 from app.collectors import _jsparse, _shell
 from app.models import Finding, Project
 from app.normalize import endpoint_path as _norm_path
+from app.runtime import current
 
 log = logging.getLogger(__name__)
 
 MAX_PAGES = 40
 MAX_JS = 15
-MAX_BYTES = 300_000
+# Bundled SPA entrypoints routinely exceed 300KB (Juice Shop's main.js is
+# 1.2MB), and a cap that cuts before the API table hides real routes such as
+# /rest/products/search. Keep the read bounded, but large enough for the
+# application's own bundle; JS bodies are never executed.
+MAX_BYTES = 2_000_000
 MAX_MAPS = 5
 REQ_TIMEOUT = 15
 KATANA_TIMEOUT = 300
 KATANA_MAX_HOSTS = 10
+MAX_SINKS_PER_HOST = 200
+
+# Client-side sink vocabulary. A hit is NOT exploitability and is never turned
+# into a suggestion: this inventory answers the question the matcher could not
+# ask at all (the entire library is server-side tokens) — did this page put
+# data into a dangerous DOM/JS sink? Measured on ginandjuice.shop 2026-10-28,
+# where four declared classes live on /blog and the tool saw 15 JS files without
+# ever looking inside them for sinks.
+_SINK_PATTERNS = {
+    "innerhtml": re.compile(r"\.innerHTML\s*\+?=", re.I),
+    "outerhtml": re.compile(r"\.outerHTML\s*\+?=", re.I),
+    "document-write": re.compile(r"document\.write(?:ln)?\s*\(", re.I),
+    "eval": re.compile(r"\beval\s*\("),
+    "function-ctor": re.compile(r"new\s+Function\s*\("),
+    "location-assign": re.compile(
+        r"(?:\blocation\s*=\s*[^=]|\blocation\.(?:href|assign|replace)\s*=\s*[^=])"),
+    "proto-pollution": re.compile(r"__proto__|\[\s*['\"]prototype['\"]\s*\]"),
+    "postmessage-listener": re.compile(
+        r"addEventListener\s*\(\s*['\"]message['\"]", re.I),
+}
+
+
+def sink_hits(body: str) -> dict[str, int]:
+    """sink name -> number of textual hits in one page or script."""
+    if not body:
+        return {}
+    return {name: len(pattern.findall(body))
+            for name, pattern in _SINK_PATTERNS.items()
+            if pattern.search(body)}
 UA = "Mozilla/5.0 (Udjat phase4)"
 
 # katana enhancement tier (Phase 14.1): JS-crawl + known-files +
@@ -107,17 +141,28 @@ def _fetch(url: str) -> tuple[str, dict[str, str], str]:
         return final, headers, body
 
 
-def _base_for(host: str, cache: dict[str, str | None]) -> str | None:
+def _base_for(host: str, cache: dict[str, str | None],
+              base_url: str = "") -> str | None:
+    """Concrete origin for this host, or None when nothing answers.
+
+    A port-qualified project passes its recorded origin: probing 80/443 for a
+    target served on :8080 always fails and silently yields zero pages.
+    """
     if host in cache:
         return cache[host]
     base: str | None = None
-    for scheme in ("https", "http"):
-        try:
-            _fetch(f"{scheme}://{host}/")
-            base = f"{scheme}://{host}"
-            break
-        except (OSError, ValueError, TimeoutError):
-            continue
+    if base_url:
+        parts = urllib.parse.urlsplit(base_url)
+        if (parts.hostname or "").lower() == host.lower():
+            base = base_url.rstrip("/")
+    if base is None:
+        for scheme in ("https", "http"):
+            try:
+                _fetch(f"{scheme}://{host}/")
+                base = f"{scheme}://{host}"
+                break
+            except (OSError, ValueError, TimeoutError):
+                continue
     cache[host] = base
     return base
 
@@ -136,12 +181,17 @@ def _katana_supported() -> set[str] | None:
     return {f for f in KATANA_REQUIRED_FLAGS + KATANA_OPTIONAL_FLAGS if f in text}
 
 
-def _via_katana(project: Project, root: str, bases: list[tuple[str, str]]) -> list[tuple[str, str]] | None:
+def _via_katana(project: Project, root: str, bases: list[tuple[str, str]],
+                proxy: str | None = None) -> list[tuple[str, str]] | None:
     """katana -jc -kf -fx discovery per host; None when the tier is unavailable.
 
     Every returned URL is same-root AND scope-checked — katana output is
     untrusted input, not authority. Usage errors (rc/usage text) also yield
     None (tier didn't run) rather than [] (ran clean).
+
+    ``proxy`` is the metered loopback gateway; ``-dr`` and ``-proxy`` are the
+    flags the bounded profile requires, so a command without them is refused
+    by the shell gate before katana starts.
     """
     supported = _katana_supported()
     if supported is None:
@@ -152,11 +202,17 @@ def _via_katana(project: Project, root: str, bases: list[tuple[str, str]]) -> li
         return None
     found: list[tuple[str, str]] = []
     for host, base in bases[:KATANA_MAX_HOSTS]:
-        cmd = ["katana", "-u", base + "/", "-jc", "-kf", "-fx"]
+        # -kf takes a VALUE (all|robotstxt|sitemapxml). Writing `-kf -fx`
+        # hands katana "-fx" as that value and it exits 2 with an empty
+        # stderr — measured locally against katana 1.8.0.
+        cmd = ["katana", "-u", base + "/", "-jc", "-kf", "all", "-fx", "-dr"]
+        if proxy:
+            cmd += ["-proxy", proxy]
         if "-silent" in supported:
             cmd.append("-silent")
         if "-d" in supported:
-            cmd += ["-d", "2"]
+            # -kf all needs depth 3 to crawl robots.txt and sitemap.xml.
+            cmd += ["-d", "3"]
         if "-rl" in supported:
             cmd += ["-rl", "5"]
         if "-cs" in supported:
@@ -358,7 +414,8 @@ def run(project: Project, workdir: Path) -> list[Finding]:
                 sid, is_root=(hostname == root))
         return host_id_cache[hostname]
 
-    def emit_endpoint(target_host: str, url: str, via: str) -> None:
+    def emit_endpoint(target_host: str, url: str, via: str,
+                      ref: _jsparse.Ref | None = None) -> None:
         """Phase 14.1: same-root JS references are ALSO endpoint discovery.
 
         The graph deliberately drops self-edges (noise for the graph), but
@@ -377,16 +434,25 @@ def run(project: Project, workdir: Path) -> list[Finding]:
         path = _norm_path(url)
         if len(path) > 500:
             return
-        key = (host, path)
+        method = (ref.method if ref else "") or ""
+        body_fields = tuple(ref.body_fields) if ref else ()
+        body_format = (ref.body_format if ref else "") or ""
+        key = (host, path, method)
         if key in seen_ep:
             return
         seen_ep.add(key)
         ep_count += 1
+        raw = {"via": via}
+        if method:
+            raw["method"] = method
+        if body_fields:
+            raw["body_fields"] = list(body_fields)
+            raw["body_format"] = body_format or "json"
         findings.append(Finding(
             hostname=host, category="INFO", kind="endpoint",
             value=f"{host}{path}", endpoint_path=path,
-            endpoint_source="js_analysis",
-            raw_json=json.dumps({"via": via})))
+            endpoint_method=method or None, endpoint_source="js_analysis",
+            raw_json=json.dumps(raw)))
 
     def record(source_host: str, ref: _jsparse.Ref) -> None:
         target = _jsparse.host_of(ref.url)
@@ -471,10 +537,15 @@ def run(project: Project, workdir: Path) -> list[Finding]:
                     raw_json=json.dumps({"url": url[:300], "acao": acao[:50]})))
 
     # ---- seed URLs: homepages + known endpoints (same-root only) ----
+    try:
+        from app.scan import project_base_url
+        base_url = project_base_url(project)
+    except (ImportError, OSError, ValueError):
+        base_url = ""
     seed_urls: list[tuple[str, str]] = []  # (serving_host, url)
     for h in hosts:
         if _same_root(h.lower(), root):
-            base = _base_for(h.lower(), base_cache)
+            base = _base_for(h.lower(), base_cache, base_url)
             if base:
                 seed_urls.append((h.lower(), base + "/"))
     for ep in endpoints:
@@ -483,7 +554,7 @@ def run(project: Project, workdir: Path) -> list[Finding]:
         h = ep["hostname"].lower()
         if not _same_root(h, root):
             continue
-        base = _base_for(h, base_cache)
+        base = _base_for(h, base_cache, base_url)
         if base:
             seed_urls.append((h, base + ep["path"]))
 
@@ -493,13 +564,67 @@ def run(project: Project, workdir: Path) -> list[Finding]:
     katana_bases = [(h.lower(), base_cache[h.lower()]) for h in hosts
                     if base_cache.get(h.lower())]
     seen_seed = {u for _, u in seed_urls}
-    for target_host, kurl in (_via_katana(project, root, katana_bases) or []):
-        if kurl not in seen_seed and len(seed_urls) < MAX_PAGES * 2:
-            seen_seed.add(kurl)
-            katana_count += 1
-            seed_urls.append((target_host, kurl))
+    gateway = None
+    proxy = None
+    ctx = current.get() or {}
+    # The gateway is the admission proof, so it must be started whenever the
+    # binary exists — not only after a live-verified run that the gateway
+    # itself had to admit first (the same closed circle crawler.py fixed on
+    # 2026-10-31). Measured 2026-11-03: katana was installed, the gateway
+    # started, but the declaration below was missing, so the shell gate saw no
+    # declared gateway inside a run and refused every js_analysis crawl with
+    # BUDGET BLOCKED.
+    if _shell.which("katana"):
+        try:
+            from app.collectors import gateway as gateway_module
+            gateway = gateway_module.start(
+                project.project_dir, workdir,
+                context={"project": project.name, "scan_id": ctx.get("scan_id")})
+            proxy = gateway.proxy_url
+            ctx['gateway_proxy'] = proxy
+            log.info("js_analysis: metered gateway on %s — katana traffic is "
+                     "scope-checked and budget-claimed per exchange", proxy)
+        except OSError as exc:
+            log.warning("js_analysis: metered gateway unavailable (%s); "
+                        "katana tier stays blocked", exc)
+    try:
+        for target_host, kurl in (_via_katana(project, root, katana_bases, proxy) or []):
+            if kurl not in seen_seed and len(seed_urls) < MAX_PAGES * 2:
+                seen_seed.add(kurl)
+                katana_count += 1
+                seed_urls.append((target_host, kurl))
+    finally:
+        if gateway is not None:
+            try:
+                log.info("js_analysis: gateway stats %s", gateway.stats())
+            except OSError:
+                pass
+            ctx.pop('gateway_proxy', None)
+            gateway.close()
     if katana_count:
         log.info("js_analysis: katana tier contributed %d urls", katana_count)
+
+    seen_sinks: set[tuple[str, str]] = set()
+    sink_count = 0
+
+    def record_sinks(serving_host: str, url: str, body: str,
+                     inline: bool) -> None:
+        """One finding per (url, sink); inventory only, never a suggestion."""
+        nonlocal sink_count
+        for sink, hits in sink_hits(body).items():
+            if sink_count >= MAX_SINKS_PER_HOST:
+                return
+            key = (url, sink)
+            if key in seen_sinks:
+                continue
+            seen_sinks.add(key)
+            sink_count += 1
+            where = "inline script on" if inline else ""
+            findings.append(Finding(
+                hostname=serving_host, category="INFO", kind="js_sink",
+                value=f"{sink} in {where} {url[:140]}".replace("  ", " "),
+                raw_json=json.dumps({"sink": sink, "hits": hits,
+                                     "url": url[:300], "inline": inline})))
 
     js_queue: list[tuple[str, str]] = []
     pages_done = 0
@@ -512,15 +637,18 @@ def run(project: Project, workdir: Path) -> list[Finding]:
         pages_done += 1
         ctype = headers.get("content-type", "")
         handle_response(serving_host, final, headers, body)
+        record_sinks(serving_host, final, body, True)
         if "html" not in ctype and "text" not in ctype and ctype:
             continue
-        for ref in _jsparse.extract_refs(body, final, is_js=False):
+        is_js_body = ("javascript" in ctype
+                      or urllib.parse.urlsplit(final).path.lower().endswith(".js"))
+        for ref in _jsparse.extract_refs(body, final, is_js=is_js_body):
             record(serving_host, ref)
             rh = _jsparse.host_of(ref.url)
             # Only API-style refs (script/form/fetch/inline-JS) become
             # endpoints — plain navigation links stay the crawler's job.
             if ref.kind != _jsparse.LINK and rh and _same_root(rh, root):
-                emit_endpoint(rh, ref.url, "js_ref")
+                emit_endpoint(rh, ref.url, "js_ref", ref)
             rh = _jsparse.host_of(ref.url)
             if (ref.url.lower().endswith(".js") and rh and _same_root(rh, root)
                     and len(js_queue) < MAX_JS * 3):
@@ -551,11 +679,12 @@ def run(project: Project, workdir: Path) -> list[Finding]:
             continue
         js_done += 1
         handle_response(jhost, final, headers, body)
+        record_sinks(jhost, final, body, False)
         for ref in _jsparse.extract_refs(body, final, is_js=True):
             record(jhost, ref)
             rh = _jsparse.host_of(ref.url)
             if rh and _same_root(rh, root):
-                emit_endpoint(rh, ref.url, "js_ref")
+                emit_endpoint(rh, ref.url, "js_ref", ref)
         # Phase 14.1: source maps expose original (unminified) paths.
         if maps_done < MAX_MAPS:
             map_url = _sourcemap_url(body, final)
@@ -608,11 +737,12 @@ def run(project: Project, workdir: Path) -> list[Finding]:
         f"pages={pages_done} js_files={js_done} maps={maps_done} "
         f"katana_urls={katana_count} endpoints={ep_count} "
         f"edges={len(seen_edges)} unconfirmed={len(seen_unconfirmed)} "
+        f"sinks={sink_count} "
         f"sourcemap_coverage={json.dumps(map_coverage, sort_keys=True)}\n",
         encoding="utf-8")
     log.info("js_analysis: %d pages, %d js files, %d maps (%d katana urls), "
-             "%d endpoints, %d edges, %d unconfirmed hosts, "
+             "%d endpoints, %d edges, %d unconfirmed hosts, %d sinks, "
              "%d findings", pages_done, js_done, maps_done, katana_count,
              ep_count, len(seen_edges),
-             len(seen_unconfirmed), len(findings))
+             len(seen_unconfirmed), sink_count, len(findings))
     return findings

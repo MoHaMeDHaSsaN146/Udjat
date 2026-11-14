@@ -1,0 +1,27 @@
+id: oauth-dynamic-client-registration-open
+category: AUTHN
+severity: high
+trigger:
+  indicator: The authorization-server metadata advertises `registration_endpoint` for anonymous dynamic client registration.
+  context: Open DCR is only a weakness when the server also accepts public clients; report the pair, not the endpoint alone.
+confidence: low
+auto_try: false
+requires_second_confirmation: true
+source: "public write-up: Joseph Thacker & xssdoctor, The Bug Bounty Singularity: Our Hackbot (2026-07-01), https://josephthacker.com/hacking/2026/07/01/we-built-a-hackbot.html"
+notes: >-
+  DERIVED FROM A PUBLIC WRITE-UP, INVENTED FIXTURE: the vulnerability class and the discovery idea come from the source above; the lab instance is an invented lookalike, not the reported target, and no CVE is claimed. Auth-class draft: a live registration attempt is never automatic and always needs the second confirmation.
+exclude: []
+steps:
+- 'Send one GET to the metadata document (usually `/.well-known/oauth-authorization-server`) without credentials.'
+- 'Confirm only when `registration_endpoint`, `authorization_endpoint` and `token_endpoint` are all present.'
+- 'A metadata document that advertises no registration endpoint is out of scope for this draft.'
+- 'Do not register a client: the class is visible in the metadata; registration is a mutating action that needs the operator''s job.'
+references: []
+tier: draft
+keywords:
+- oauth
+- registration
+- client
+body_formats:
+- oauth-as-metadata
+body_formats_required: false

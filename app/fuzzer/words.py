@@ -11,13 +11,24 @@ file ffuf (or the fallback prober) actually consumes.
 from __future__ import annotations
 
 import logging
+import os
 from pathlib import Path
 
 from app.config import WORDLISTS_DIR
 
 log = logging.getLogger(__name__)
 
-CLASSES = ("dirs", "params", "xss", "sqli", "lfi", "backups", "custom")
+CLASSES = ("dirs", "params", "xss", "sqli", "lfi", "backups", "custom",
+           "seclists")
+# Optional host library, discovered at runtime. Nothing is copied into the
+# project: operators may have SecLists installed system-wide (Kali package).
+SECLISTS_ROOT = Path(os.environ.get("UDJAT_SECLISTS_DIR", "/usr/share/seclists"))
+SECLISTS_LISTS = (
+    "Discovery/Web-Content/common.txt",
+    "Discovery/Web-Content/raft-small-words.txt",
+    "Discovery/Web-Content/burp-parameter-names.txt",
+    "Fuzzing/LFI/LFI-Jhaddix.txt",
+)
 
 
 def list_wordlists() -> dict[str, list[dict]]:
@@ -38,17 +49,39 @@ def list_wordlists() -> dict[str, list[dict]]:
                 items.append({"name": f"{cls}/{path.name}", "path": str(path),
                               "lines": n})
         out[cls] = items
+    external: list[dict] = []
+    for rel in SECLISTS_LISTS:
+        path = SECLISTS_ROOT / rel
+        if not path.is_file():
+            continue
+        try:
+            with path.open(encoding="utf-8", errors="replace") as fh:
+                n = sum(1 for line in fh
+                        if line.strip() and not line.startswith("#"))
+        except OSError as exc:
+            log.warning("SecLists file unreadable %s: %s", path, exc)
+            continue
+        external.append({"name": f"seclists/{rel}", "path": str(path),
+                         "lines": n})
+    out["seclists"] = external
     return out
 
 
 def resolve(names: list[str]) -> list[Path]:
-    """Validate operator-chosen names (must stay inside wordlists/)."""
+    """Validate operator-chosen names (local library or installed SecLists)."""
     base = WORDLISTS_DIR.resolve()
+    seclists_base = SECLISTS_ROOT.resolve()
     out: list[Path] = []
     for name in names:
-        candidate = (WORDLISTS_DIR / name).resolve()
-        if base not in candidate.parents and candidate != base:
-            raise ValueError(f"wordlist escapes library: {name!r}")
+        if name.startswith("seclists/"):
+            rel = name.split("/", 1)[1]
+            candidate = (SECLISTS_ROOT / rel).resolve()
+            if seclists_base not in candidate.parents:
+                raise ValueError(f"wordlist escapes SecLists: {name!r}")
+        else:
+            candidate = (WORDLISTS_DIR / name).resolve()
+            if base not in candidate.parents and candidate != base:
+                raise ValueError(f"wordlist escapes library: {name!r}")
         if candidate.suffix.lower() != ".txt" or not candidate.is_file():
             raise ValueError(f"unknown wordlist: {name!r}")
         out.append(candidate)

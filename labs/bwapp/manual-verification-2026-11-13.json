@@ -1,0 +1,86 @@
+{
+  "generated_at": "2026-11-13T02:00:00+02:00",
+  "host": "Kali 192.168.1.13",
+  "target": "http://127.0.0.1:8081",
+  "operator_approval": "The operator explicitly asked the agent to act as the human reviewer for this isolated lab round.",
+  "results": [
+    {
+      "row": 43,
+      "name": "XSS reflected GET - browser execution",
+      "verdict": "confirmed",
+      "method": "Playwright Chromium, logged in as the lab user",
+      "evidence": "document.title became UDJAT_BROWSER_XSS after navigating to xss_get.php with an inert script payload; raw marker present in the DOM; screenshot 03-xss-get.png",
+      "screenshots": [
+        "labs/bwapp/screenshots-2026-11-13/01-login.png",
+        "labs/bwapp/screenshots-2026-11-13/02-portal.png",
+        "labs/bwapp/screenshots-2026-11-13/03-xss-get.png"
+      ]
+    },
+    {
+      "row": 32,
+      "name": "CAPTCHA bypass",
+      "verdict": "confirmed",
+      "method": "Read the CAPTCHA image as the human reviewer and replayed the same value",
+      "evidence": "The same CAPTCHA value was accepted twice with bee/bug ('Successful login!' twice); a third request with the same CAPTCHA and a wrong password returned 'Invalid credentials', proving the CAPTCHA itself was reused, not that authentication was skipped",
+      "screenshots": [
+        "labs/bwapp/screenshots-2026-11-13/captcha-http.png"
+      ]
+    },
+    {
+      "row": 129,
+      "name": "Manual intervention CAPTCHA gate",
+      "verdict": "confirmed",
+      "method": "Read the CAPTCHA image as the human reviewer",
+      "evidence": "POST returned 302 Location: sqli_9.php; the following GET of sqli_9.php returned 200 and the SQL Injection (CAPTCHA) page",
+      "screenshots": [
+        "labs/bwapp/screenshots-2026-11-13/manual-captcha.png",
+        "labs/bwapp/screenshots-2026-11-13/06-manual-interv.png"
+      ]
+    },
+    {
+      "row": 31,
+      "name": "XML/XPath injection (search)",
+      "verdict": "confirmed",
+      "method": "Manual XPath predicate injection against xmli_2.php",
+      "evidence": "Baseline genre=horror returned Resident Evil and Underworld (2 rows); genre=x') or ('1'='1 returned all 6 movies. SimpleXML is loaded in the isolated PHP 8.4.27 worker.",
+      "component": "simplexml enabled from the extracted php8.4-xml package; no repository code changed"
+    },
+    {
+      "row": 100,
+      "name": "XXE - component readiness only",
+      "verdict": "not_executed",
+      "method": "Benign XML reset POST to xxe-2.php",
+      "evidence": "Benign <reset> body returned \"bee's secret has been reset!\", proving SimpleXML plus the endpoint is operational. No external entity was fetched; external-entity XXE remains critical/dossier-only."
+    },
+    {
+      "row": 133,
+      "name": "WSDL / NuSOAP",
+      "verdict": "confirmed_component",
+      "method": "GET ws_soap.php?wsdl on the isolated PHP 8.4.27 worker",
+      "evidence": "HTTP 200, content-type text/xml, 1998 bytes, XML <definitions> root. The local lab's NuSOAP needed one PHP 8 compatibility cast (array_diff(..., (array) $this->enclosingNamespaces)) and display_errors=Off; this patch is in the ignored .bench lab tree, not the product repository.",
+      "limitation": "The SOAP SQL injection itself was not executed."
+    },
+    {
+      "row": 6,
+      "name": "LDAP injection (search)",
+      "verdict": "excluded_automated_scope",
+      "denominator": "excluded",
+      "method": "Local slapd 2.6.14 on 127.0.0.1:1389 with two seeded users; bWAPP LDAP settings pointed at ldap://127.0.0.1:1389",
+      "evidence": "Manual read-only observation only: baseline user=bee returned only bee@bwapp.local; user=*)(objectClass=* returned both bee@bwapp.local and alice@bwapp.local. A real/permanent LDAP server is not available in the lab, so this row is excluded from the automated denominator and is not counted as confirmed.",
+      "component": "PHP ldap extension loaded from php8.4-ldap; slapd extracted locally, no root installation, temporary only"
+    },
+    {
+      "row": 99,
+      "name": "SSRF",
+      "verdict": "not_executed",
+      "method": "Source review",
+      "evidence": "ssrf.php is a documentation page with no request parameter; evil/ssrf-1.txt is an RFI port-scan script, ssrf-2.txt is an XXE SSRF payload and ssrf-3.txt is a SmartTV crash payload. Running any of them would be a critical RFI/XXE action, so they remain dossier-only."
+    },
+    {
+      "name": "CSRF / upload / DOR / host-header reset",
+      "verdict": "not_executed",
+      "method": "State-changing checks kept as dossiers",
+      "evidence": "These actions change lab account or application state. They were not auto-run; the operator can execute the existing dossiers manually against the isolated lab."
+    }
+  ]
+}

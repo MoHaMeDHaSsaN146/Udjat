@@ -1,0 +1,48 @@
+id: opencode2-2fa-simple-bypass
+category: AUTHN
+trigger:
+  indicator: account page is reachable after first-factor login without completing
+    2FA
+  context: POST /login redirects to /login2, but GET /my-account with the same session
+    returns the account page
+technique: 'Detection-only: log in with the operator-supplied account, capture the
+  first-factor session, then GET /my-account without submitting a 2FA code. Confirmed
+  on the account-page marker; no 2FA code is guessed and no account data is read.'
+tool_hint: POST /login with the operator's own credentials, extract the session cookie
+  from Set-Cookie, then GET /my-account with that cookie.
+confidence: low
+severity: high
+auto_try: false
+requires_second_confirmation: true
+source: 'writeup: PortSwigger - Lab: 2FA simple bypass'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=https://portswigger.net/web-security/authentication/multi-factor/lab-2fa-simple-bypass;
+  extraction=offline; extracted_at=2026-10-22T18:07:08+00:00; UNTESTED - methodology
+  only, never auto-run.
+
+  Reviewed for the second pilot: operator''s own credentials, one login, no 2FA code,
+  and no account data retained.'
+exclude: []
+steps:
+- POST the login form with the operator-supplied username and password; record status
+  and Location.
+- Extract the session cookie from Set-Cookie and confirm the redirect points to the
+  2FA page.
+- GET /my-account with that session cookie and record status plus a short account-page
+  marker.
+- Confirm when the account page is returned without a 2FA code; do not request, guess,
+  or submit any code and do not read account data.
+verification:
+  true_positive: The first-factor session reaches /my-account without a completed
+    2FA challenge, proving the 2FA step is bypassable.
+  false_positive: The login fails, no session cookie is set, /my-account redirects
+    back to the 2FA page, or the account marker is absent.
+references:
+- https://portswigger.net/web-security/authentication/multi-factor/lab-2fa-simple-bypass
+- https://portswigger.net/web-security/authentication/multi-factor
+tier: draft
+keywords:
+- authentication
+- 2fa
+- mfa
+- bypass
+- my-account

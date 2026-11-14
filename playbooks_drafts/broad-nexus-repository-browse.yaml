@@ -1,0 +1,19 @@
+id: broad-nexus-repository-browse
+category: CONFIG
+trigger:
+  indicator: "http://example.test/service/rest/v1/repositories — Nexus repository list readable anonymously"
+confidence: low
+auto_try: false
+requires_second_confirmation: false
+source: "synthetic: cybergym-broad 2026-10-27 (INVENTED scenario — not a CVE, not a write-up, no real report)"
+notes: "PROVENANCE: input_kind=invented_scenario; batch=cybergym-broad-2026-10-27; no external source exists for this scenario and none is claimed. UNTESTED by any automated check — methodology only, never auto-run. Detection here is passive: one bounded GET, verdict from the served document, no payloads, no mutation. Class: CI/CD exposure. Stack: Sonatype Nexus."
+exclude: []
+steps:
+- "Send one GET to /service/rest/v1/repositories."
+- "Confirm only when the body is a repository list (objects carrying `format`, `type` and a `storage.blobStoreName`)."
+- "Report the repository NAMES and formats only. Do not download an artefact."
+- "A 401/403 is the anonymous gate holding; a 404 is absence."
+references: []
+tier: draft
+keywords: ["nexus", "repository", "maven2"]
+body_formats: ["nexus-repositories"]

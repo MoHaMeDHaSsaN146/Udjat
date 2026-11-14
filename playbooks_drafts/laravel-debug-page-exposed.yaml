@@ -1,0 +1,25 @@
+id: laravel-debug-page-exposed
+category: CONFIG
+trigger:
+  indicator: https://host/_ignition/health-check
+confidence: low
+auto_try: false
+requires_second_confirmation: false
+source: 'writeup: h1-#2765259'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=hackerone.com/reports/2765259; extraction=offline;
+  extracted_at=2026-10-28T13:51:20+00:00; UNTESTED - methodology only, never auto-run.
+
+  Offline parse: 0 weapon line(s) and 0 code block(s) dropped by the denylist. Unreviewed
+  heuristic — operator must edit before saving. Upgrade Laravel/Ignition, keep debug
+  disabled in production, firewall /_ignition/*.'
+exclude: []
+steps:
+- Send a GET with no payload to `https://<host>/_ignition/health-check`.
+- Confirm only when the response is `200` and the body contains the `healthy` marker.
+- Evidence limited to the matched marker name; no debug payloads are ever sent.
+references: []
+tier: draft
+keywords: []
+body_formats: []
+body_formats_required: false
+needs_structural_signal: false

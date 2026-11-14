@@ -1,0 +1,18 @@
+{
+  "network_path": {
+    "value": "//udjat.invalid/x",
+    "get_status": 200,
+    "post_status": 400,
+    "location": "",
+    "len": 20,
+    "body": "\"Invalid CSRF token\""
+  },
+  "relative_control": {
+    "value": "/admin",
+    "get_status": 200,
+    "post_status": 200,
+    "location": "",
+    "len": 2035,
+    "body": "<!DOCTYPE html> <html> <!--LAB_HEAD_START--> <head> <link href=/resources/labheader/css/scanMeHeader.css rel=stylesheet> <link href=/resources/css/labsScanme.css rel=stylesheet> <meta name=\"viewport\" content=\"width=device-width, user-scalable=no\"> <script src=\"/resources/js/react.development.js\"></s"
+  }
+}

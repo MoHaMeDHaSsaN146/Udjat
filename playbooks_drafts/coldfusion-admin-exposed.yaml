@@ -1,0 +1,25 @@
+id: coldfusion-admin-exposed
+category: INFO
+trigger:
+  indicator: https://host/CFIDE/administrator/index.cfm
+confidence: low
+auto_try: false
+requires_second_confirmation: false
+source: 'writeup: h1-#223948'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=hackerone.com/reports/223948; extraction=offline;
+  extracted_at=2026-10-28T13:51:21+00:00; UNTESTED - methodology only, never auto-run.
+
+  Offline parse: 0 weapon line(s) and 0 code block(s) dropped by the denylist. Unreviewed
+  heuristic — operator must edit before saving. Restrict /CFIDE to admin networks
+  and patch ColdFusion.'
+exclude: []
+steps:
+- Send a GET with no payload to `https://<host>/CFIDE/administrator/index.cfm`.
+- Confirm only when the body contains `ColdFusion` (case-insensitive).
+- Evidence limited to the matched marker; no sign-in attempts.
+references: []
+tier: draft
+keywords: []
+body_formats: []
+body_formats_required: false
+needs_structural_signal: false

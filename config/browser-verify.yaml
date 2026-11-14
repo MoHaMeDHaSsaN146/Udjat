@@ -1,0 +1,80 @@
+# Udjat headless-browser verifier — one file for every behaviour decision.
+#
+# SAFETY: `allowlist` ships EMPTY on purpose.  There is no open default; a run
+# with an empty allowlist fails before Chromium starts.  Add the exact hosts
+# you are authorised to test, or pass --allow-host for a single run.
+#
+# The browser is a verifier, not the crawler: it receives candidates from the
+# recon pipeline and performs read-only observations.  Any non-GET/HEAD method
+# listed below additionally needs --allow-method on the run itself.
+
+version: 1
+
+# Exact hostnames, or "*.example.com" to include the apex and its subdomains.
+allowlist: []
+# example:
+#   - shop.example.com
+#   - "*.example.com"
+
+# GET/HEAD can be enabled here.  POST/PUT/... require --allow-method per run.
+methods: [GET, HEAD]
+
+pacing:
+  delay_ms: 750        # minimum gap between probe navigations
+  max_rps: 2           # probe requests/second cap (documents + XHR/fetch)
+  max_pages: 40        # hard page budget for the whole run
+
+timeouts:
+  navigation_ms: 20000
+  settle_ms: 2500      # wait after load for client-side rendering
+
+runs:
+  confirmations: 3     # a finding must be observed in every one of these runs
+  parallel_pages: 1    # deliberately fixed: concurrent pages make flakiness lie
+
+# Turn each class on/off without touching code.  An unknown name is a config
+# error, not a silently ignored key.
+detectors:
+  dom_xss: true
+  csti: true
+  prototype_pollution: true
+  dom_redirect: true
+  dom_manipulation: true
+  dom_data_manipulation: true
+  link_manipulation: true
+  js_versions: true
+
+# Hooks are installed into every observed page.  Disabling one removes that
+# evidence source; it never disables the detector that depends on it (the
+# detector will simply stay silent).
+instrumentation:
+  sinks:
+    innerHTML: true
+    outerHTML: true
+    insertAdjacentHTML: true
+    document_write: true
+    eval: true
+    function_ctor: true
+    timer_string: true
+    object_prototype: true
+    location: true
+    set_attribute: true
+    text_content: true
+    input_value: true
+    anchor_href: true
+
+browser:
+  headless: true
+  downloads: false     # must stay false: the verifier never writes files
+  user_agent: "UdjatBrowserVerify/1.0 (read-only verifier)"
+  headers: {}
+
+logging:
+  level: INFO
+  dir: data/browser-verify
+
+report:
+  dir: labs/real-world/browser
+
+# Local, human-curated CVE ranges.  Update this file, not the code.
+cve_db: app/browser/cve-db.yaml

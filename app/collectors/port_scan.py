@@ -18,6 +18,7 @@ import re
 import socket
 from app.budget_io import tcp_connection
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from app import db, scope
 from app.collectors import _shell
@@ -61,6 +62,44 @@ def _targets(project: Project) -> list[str]:
     if alive:
         return alive[:MAX_HOSTS]
     return (db.list_hostnames(project.db_path) or [project.root_target])[:MAX_HOSTS]
+
+
+def _declared_ports(project: Project, host: str) -> set[int]:
+    """Explicit ports the project authorizes for this host.
+
+    A top-1000 naabu run can omit a non-standard service port, and a blocked
+    tool adapter can return no ports at all. The bounded fallback must still
+    probe the project's declared origin port (for example :3000) instead of
+    silently reporting zero open ports. Never guess beyond project state/scope.
+    """
+    ports: set[int] = set()
+    try:
+        from app.origins import base_url
+        parts = urlsplit(base_url(project) or '')
+        if (parts.hostname or '').lower() == host.lower() and parts.port:
+            ports.add(parts.port)
+    except (ImportError, OSError, ValueError):
+        pass
+    try:
+        raw = project.root_target.strip()
+        parts = urlsplit(raw if '://' in raw else '//' + raw)
+        if (parts.hostname or '').lower() == host.lower() and parts.port:
+            ports.add(parts.port)
+    except (AttributeError, ValueError):
+        pass
+    try:
+        for line in scope.load_scope_lines(project.project_dir):
+            rule = scope.parse_rule(line)
+            if rule.deny or rule.port is None:
+                continue
+            candidate = host.lower()
+            if rule.host == candidate or (rule.children and candidate.endswith('.' + rule.host)):
+                ports.add(rule.port)
+    except (OSError, UnicodeError, ValueError):
+        pass
+    return ports
+
+
 # stdlib fallback coverage when naabu is absent (most-targeted ports).
 COMMON_PORTS = [21, 22, 23, 25, 53, 80, 110, 111, 135, 139, 143, 443, 445,
                 993, 995, 1723, 3306, 3389, 5432, 5900, 6379, 8080, 8443,
@@ -82,6 +121,10 @@ def _naabu(hosts: list[str], workdir: Path) -> dict[str, list[int]] | None:
     if res.missing_binary:
         log.warning("naabu not on PATH — %s", res.stderr)
         return None
+    if res.returncode != 0:
+        log.warning("naabu unusable (exit %d): %s", res.returncode,
+                    res.stderr.strip()[:240])
+        return None
     found: dict[str, list[int]] = {}
     for line in res.stdout.splitlines():
         if not line.strip():
@@ -94,6 +137,9 @@ def _naabu(hosts: list[str], workdir: Path) -> dict[str, list[int]] | None:
         port = obj.get("port")
         if host and isinstance(port, int):
             found.setdefault(host, []).append(port)
+    if not found:
+        log.info("naabu returned no ports; bounded connect fallback will confirm")
+        return None
     return found
 
 
@@ -134,7 +180,7 @@ def _nmap_versions(host: str, ports: list[int]) -> list[tuple[int, str, str, str
             for port, svc, ver in out]
 
 
-def _stdlib_scan(host: str) -> list[int]:
+def _connect_scan(host: str, ports) -> list[int]:
     import concurrent.futures
 
     open_ports: list[int] = []
@@ -148,11 +194,16 @@ def _stdlib_scan(host: str) -> list[int]:
 
     from contextvars import copy_context
     with concurrent.futures.ThreadPoolExecutor(max_workers=16) as pool:
-        jobs = [pool.submit(copy_context().run, probe, port) for port in COMMON_PORTS]
+        jobs = [pool.submit(copy_context().run, probe, port)
+                for port in sorted(set(ports))]
         for result in (job.result() for job in jobs):
             if result is not None:
                 open_ports.append(result)
     return sorted(open_ports)
+
+
+def _stdlib_scan(host: str, extra_ports=()) -> list[int]:
+    return _connect_scan(host, set(COMMON_PORTS) | set(extra_ports))
 
 
 def run(project: Project, workdir: Path) -> list[Finding]:
@@ -167,38 +218,52 @@ def run(project: Project, workdir: Path) -> list[Finding]:
     if not in_scope:
         return []
 
-    found = _naabu(in_scope, workdir)
+    # An exact URL rule such as http://host:3000 authorizes that port, not a
+    # host-wide sweep. Do not run naabu (which would touch top-1000 ports) when
+    # any target has an exact port policy; use the bounded, budgeted connect
+    # scan on the declared ports only.
+    exact_ports = {host: _declared_ports(project, host) for host in in_scope}
+    exact_scope = any(exact_ports.values())
+    if exact_scope:
+        log.info("port_scan: exact URL scope restricts probes to declared ports %s",
+                 {host: sorted(ports) for host, ports in exact_ports.items() if ports})
+    found = None if exact_scope else _naabu(in_scope, workdir)
     stdlib = found is None
     if stdlib:
-        # Explicitly degraded coverage — a 29-port connect scan is NOT a
+        # Explicitly degraded coverage — a bounded connect scan is NOT a
         # naabu top-1000 + nmap -sV equivalent; findings carry the marker.
-        log.warning("port_scan: stdlib fallback (%d ports) — degraded coverage, "
-                    "verify on Kali with naabu+nmap", len(COMMON_PORTS))
+        log.warning("port_scan: bounded fallback — degraded coverage, verify with naabu+nmap")
     findings: list[Finding] = []
     for host in in_scope:
         cdn = next((t for t in db.tech_for_host(project.db_path, host)
                     if t["software_name"].lower().startswith("cdn:")), None)
         edge_note = (f" — scanned IP is the {cdn['software_name']} edge, "
                      f"not the origin" if cdn else "")
-        ports = found.get(host, []) if found is not None else _stdlib_scan(host)
-        if found is not None and ports:
-            services = _nmap_versions(host, ports)
+        declared = exact_ports.get(host, set())
+        if declared:
+            ports = _connect_scan(host, declared)
+            used_stdlib = True
         else:
+            ports = found.get(host, []) if found is not None else []
+            used_stdlib = not ports
+            if used_stdlib:
+                ports = _stdlib_scan(host)
+        if used_stdlib:
             services = [(p, "unknown", "", "") for p in ports]
-            if found is not None:
-                log.info("port_scan: naabu found no ports on %s", host)
+        else:
+            services = _nmap_versions(host, ports)
         for port, service, version, script_ev in services:
             label = f"{service}" + (f" {version}" if version else "")
             raw: dict = {
                 "host": host, "port": port, "service": service,
                 "version": version,
-                "source": "stdlib-connect" if stdlib else "naabu+nmap",
+                "source": "stdlib-connect" if used_stdlib else "naabu+nmap",
                 "cdn_edge": bool(cdn)}
             if script_ev:
                 raw["script_evidence"] = script_ev
-            if stdlib:
-                raw["coverage"] = (f"degraded: {len(COMMON_PORTS)}-port stdlib "
-                                   "connect scan, no service fingerprinting")
+            if used_stdlib:
+                raw["coverage"] = (f"degraded: bounded {len(ports)}-port connect scan, "
+                                   "no service fingerprinting")
             findings.append(Finding(
                 hostname=host, category="CONFIG", kind="open_port",
                 value=f"{host}:{port}/{service}{edge_note}",

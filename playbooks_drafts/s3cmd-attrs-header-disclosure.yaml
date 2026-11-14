@@ -1,0 +1,25 @@
+id: s3cmd-attrs-header-disclosure
+category: INFO
+trigger:
+  indicator: https://host/
+confidence: low
+auto_try: false
+requires_second_confirmation: false
+source: 'writeup: h1-#262649'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=hackerone.com/reports/262649; extraction=offline;
+  extracted_at=2026-10-28T13:51:20+00:00; UNTESTED - methodology only, never auto-run.
+
+  Offline parse: 0 weapon line(s) and 0 code block(s) dropped by the denylist. Unreviewed
+  heuristic — operator must edit before saving. Strip object metadata headers at the
+  edge before serving public objects.'
+exclude: []
+steps:
+- Send a GET with no payload to the target root.
+- Confirm only when any `x-amz-` response header is present.
+- Evidence records matched header names only; header values are never captured.
+references: []
+tier: draft
+keywords: []
+body_formats: []
+body_formats_required: false
+needs_structural_signal: false

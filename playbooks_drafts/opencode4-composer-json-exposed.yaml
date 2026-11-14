@@ -1,0 +1,35 @@
+id: opencode4-composer-json-exposed
+category: INFO
+trigger:
+  indicator: composer.json exposure
+  context: GET /composer.json and check for a readable PHP dependency manifest.
+technique: GET /composer.json and check for a readable PHP dependency manifest.
+tool_hint: One bounded GET; status, headers, and fixed markers only.
+confidence: low
+severity: low
+auto_try: false
+requires_second_confirmation: false
+source: 'writeup: https://portswigger.net/web-security/information-disclosure'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=https://portswigger.net/web-security/information-disclosure;
+  extraction=offline; extracted_at=2026-10-23T16:23:32+00:00; UNTESTED - methodology
+  only, never auto-run.
+
+  Reviewed for the fourth pilot: bounded confirmation-only request(s), fixed markers,
+  and no exploitation or data extraction.'
+exclude: []
+steps:
+- GET /composer.json with the configured headers or parameters.
+- Confirm only when the response contains a require field.
+- Stop after the marker check; do not exploit or extract data.
+verification:
+  true_positive: the response contains a require field
+  false_positive: the path is 404 or the manifest field is absent
+references:
+- https://portswigger.net/web-security/information-disclosure
+- https://portswigger.net/web-security/information-disclosure
+tier: draft
+keywords:
+- php
+- composer
+- manifest
+needs_structural_signal: false

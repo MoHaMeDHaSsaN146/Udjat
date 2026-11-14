@@ -1,0 +1,59 @@
+id: captcha-bypass-probe
+category: AUTHN
+trigger:
+  indicator: "captcha challenge response field captcha"
+  context: "a form that also carries a credential, recovery, or registration field"
+technique: "Submit the same request with the challenge answer absent, empty, and
+  repeated. A gate that only checks the field's presence, or that accepts the same
+  answer twice, is bypassable; a gate that validates a per-challenge secret is not."
+tool_hint: "bounded HTTP client with a stored test-account session; no automated
+  captcha solver exists and none is needed — the test only sends empty/repeated
+  answers."
+confidence: low
+severity: medium
+auto_try: false
+requires_second_confirmation: true
+source: manual
+notes: |
+  DRAFT, not promoted. Written 2026-10-27 to close a coverage gap: the library had
+  no captcha playbook at all, and the DVWA benchmark was scoring its captcha module
+  against a 2FA playbook (`otp-rate-limit-check`).
+
+  SCOPE LIMIT, stated up front: this playbook fires on the *provider field* — a
+  hidden `g-recaptcha-response` / `h-captcha-response` / `cf-turnstile-response`,
+  or a visible field literally named `captcha`. It does NOT fire on DVWA's captcha
+  module, whose challenge is a local `captcha.php` image rendered at `step=2` and
+  therefore invisible to a GET-only crawl. It is a real-target playbook, and it
+  must not be reported as a DVWA detection gain.
+
+  Never solve, outsource, or farm a captcha. The test is: does the server accept a
+  request whose answer is empty or already used?
+steps:
+  - "Identify the challenge field and the endpoint that validates it. A provider
+    field (reCAPTCHA/hCaptcha/Turnstile) is verified server-side against the
+    provider, so absence of the field is the only cheap test; a self-hosted field
+    (`captcha`, `captcha_code`) can also be replayed."
+  - "Approve this match (layer 0) and check confirm (layer 2). Layer 1 is on
+    because the confirming request may complete a registration or a reset."
+  - "Send the request with the challenge field omitted. Then send it with the field
+    present and empty. Then, for a self-hosted challenge, send the same answer
+    twice against two different challenge ids."
+  - "A completed action on an omitted or empty answer is the finding. A rejected
+    answer proves the gate works — that is not_found, and it is the expected result
+    on most targets."
+  - "A provider field that the server never verifies (the request succeeds with the
+    field removed) is the same finding: the widget is decoration."
+  - "Record which attempt succeeded, the status codes, and the field name. Never
+    record a challenge answer, a session cookie, or a credential."
+verification:
+  true_positive: "The state-changing action completes with the challenge field
+    omitted or empty, or the same self-hosted answer is accepted twice for different
+    challenge ids. The summary states which attempt succeeded."
+  false_positive: "The action completes only when a valid answer is supplied (the
+    gate works); the response is an error page with a 200 status; the challenge was
+    never actually validated because a different field rejected the request first;
+    or the target returned the same generic page for every attempt."
+references:
+  - "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/09-Testing_for_Weak_Cryptography/03-Testing_for_Sensitive_Information_Sent_via_Unencrypted_Channels"
+  - "https://cwe.mitre.org/data/definitions/804.html"
+  - "https://portswigger.net/web-security/captchas"

@@ -1,0 +1,36 @@
+id: wordpress-xml-rpc-endpoint-enabled
+category: AUTHN
+trigger:
+  indicator: http://example.test/xmlrpc.php
+confidence: low
+auto_try: false
+requires_second_confirmation: true
+source: 'writeup: C:\Users\Mohamed Hassan\AppData\Local\Temp\opencode\writeups_opencode_batch3\50_wordpress_xmlrpc_endpoint_enabled.md'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=C:\Users\Mohamed Hassan\AppData\Local\Temp\opencode\writeups_opencode_batch3\50_wordpress_xmlrpc_endpoint_enabled.md;
+  extraction=offline; extracted_at=2026-10-28T09:26:52+00:00; UNTESTED - methodology
+  only, never auto-run.
+
+  Offline parse: 0 weapon line(s) and 0 code block(s) dropped by the denylist. Unreviewed
+  heuristic — operator must edit before saving. An enabled XML-RPC interface widens
+  the WordPress attack surface — it batches authentication attempts into single requests
+  and enables amplification primitives; detection stops at endpoint confirmation.
+
+  Related: adminer-login-page-reachable'
+exclude: []
+steps:
+- Request the target with a single fixed request (GET, or the check's one benign POST
+  where noted), without following redirects, then analyze the returned body locally
+  — no exploit payload is sent and no state is touched.
+- Confirm only when a POST of a fixed read-only system.listMethods document to /xmlrpc.php
+  returns HTTP 200 with a methodResponse listing method entries.
+- Too few matches, or a non-HTML body — report not found.
+- HTTP 401/403/404 is not found; HTTP 301/302 is inconclusive — analyze the final
+  page manually; HTTP 429/5xx is inconclusive and rerun.
+- Method entries are counted, never quoted; exactly one introspection request is sent,
+  with no invocation.
+references: []
+tier: draft
+keywords: []
+body_formats: []
+body_formats_required: false
+needs_structural_signal: false

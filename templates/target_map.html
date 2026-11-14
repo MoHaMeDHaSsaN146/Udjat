@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+{% block title %} — Target Map{% endblock %}
+{% block body %}
+<h1>Target Map <span class="muted">{{ project_name }}</span></h1>
+<p class="muted">One graph from stored discovery data: origin → path hierarchy → methods, forms, findings and host relations. The map never invents a route or an event.</p>
+<div class="card">
+<label><input type="checkbox" class="fkind" value="api" checked> APIs</label>
+<label><input type="checkbox" class="fkind" value="page" checked> pages</label>
+<label><input type="checkbox" class="fkind" value="graphql" checked> GraphQL</label>
+<label><input type="checkbox" class="fkind" value="websocket" checked> WebSocket</label>
+<label><input type="checkbox" class="fkind" value="file" checked> files</label>
+<label><input type="checkbox" class="fkind" value="path" checked> path groups</label>
+<label><input type="checkbox" class="fkind" value="host" checked> hosts</label>
+<label><input type="checkbox" id="only-findings"> findings only</label>
+<input id="search" placeholder="filter label or path" style="min-width:220px">
+<button type="button" id="fit">Fit</button>
+<span id="counts" class="muted"></span>
+</div>
+<div style="display:flex;gap:14px;align-items:stretch;flex-wrap:wrap">
+<div id="net" style="flex:1 1 680px;height:680px;border:1px solid var(--border);border-radius:8px;background:#010409"></div>
+<aside id="detail" class="card" style="flex:0 1 340px;min-width:280px;max-height:680px;overflow:auto">
+<p class="muted">Select a node to inspect its methods, findings, forms and stored relation edges.</p>
+</aside>
+</div>
+<p class="muted">Node shape: box = origin/host, dot = path, diamond = WebSocket, triangle = file. Red border = finding; orange edge = form submit; blue edge = calls_api; gray = contains/link. WebSocket event names appear only when the stored evidence contains them.</p>
+<script src="https://unpkg.com/vis-network@9.1.9/standalone/umd/vis-network.min.js"></script>
+<script>
+(function(){
+  var NCOL = {origin:"#58a6ff", host:"#bc8cff", api:"#3fb950", page:"#8b949e",
+              graphql:"#d29922", websocket:"#f0883e", file:"#f85149",
+              path:"#6e7681", external:"#6e7681"};
+  var ECOL = {contains:"#30363d", form_submit:"#f0883e", calls_api:"#58a6ff",
+              links_to:"#8b949e", cors_allows:"#db6d28", host:"#6e7681"};
+  var netEl = document.getElementById("net");
+  var detail = document.getElementById("detail");
+  var counts = document.getElementById("counts");
+  var nodesDS, edgesDS, network, allNodes = [], allEdges = [];
+
+  function esc(s){ var d=document.createElement("div"); d.textContent=String(s==null?"":s); return d.innerHTML; }
+  function shape(n){ return n.type==="origin"||n.type==="host" ? "box" : n.type==="websocket" ? "diamond" : n.type==="file" ? "triangle" : n.type==="path" ? "dot" : "dot"; }
+  function color(n){
+    var c = NCOL[n.type] || NCOL[n.kind] || "#8b949e";
+    if ((n.finding_count || 0) > 0) return {background:"#3d1f24", border:"#f85149", highlight:{background:"#5a2630", border:"#ff7b72"}};
+    return {background:c, border:c};
+  }
+  function nodeLabel(n){
+    if (n.type === "origin") return n.label;
+    if (n.type === "host") return n.label;
+    return (n.method && n.method !== "—" ? n.method + " " : "") + n.label;
+  }
+  function edgeColor(kind){ return ECOL[kind] || "#6e7681"; }
+  function isVisible(n){
+    var only = document.getElementById("only-findings").checked;
+    if (only && !(n.finding_count || 0)) return false;
+    var kinds = {};
+    document.querySelectorAll(".fkind").forEach(function(cb){ kinds[cb.value] = cb.checked; });
+    if (n.type === "path" && !kinds.path) return false;
+    if (n.type === "api" && !kinds.api) return false;
+    if (n.type === "page" && !kinds.page) return false;
+    if (n.type === "graphql" && !kinds.graphql) return false;
+    if (n.type === "websocket" && !kinds.websocket) return false;
+    if (n.type === "file" && !kinds.file) return false;
+    if (n.type === "host" && !kinds.host) return false;
+    return true;
+  }
+  function applyFilters(){
+    var q = document.getElementById("search").value.trim().toLowerCase();
+    var visible = {};
+    allNodes.forEach(function(n){
+      var text = (n.label + " " + (n.path || "") + " " + (n.hostname || "") + " " + (n.type || "")).toLowerCase();
+      var show = isVisible(n) && (!q || text.indexOf(q) >= 0);
+      visible[n.id] = show;
+      nodesDS.update({id:n.id, hidden:!show});
+    });
+    edgesDS.update(allEdges.map(function(e){ return {id:e.id, hidden:!(visible[e.from] && visible[e.to])}; }));
+    counts.textContent = Object.keys(visible).filter(function(k){return visible[k];}).length + " / " + allNodes.length + " nodes · " + allEdges.length + " edges";
+  }
+  function addSection(title, rows, render){
+    if (!rows || !rows.length) return;
+    var h = document.createElement("h3"); h.textContent = title; detail.appendChild(h);
+    var box = document.createElement("div"); box.className = "muted"; box.style.fontSize = "12px";
+    rows.forEach(function(row){ var d=document.createElement("div"); d.innerHTML=render(row); box.appendChild(d); });
+    detail.appendChild(box);
+  }
+  function renderDetail(n){
+    detail.innerHTML = "";
+    var h = document.createElement("h3"); h.textContent = n.label || n.id; detail.appendChild(h);
+    var p = document.createElement("p"); p.className="muted";
+    p.innerHTML = "<b>" + esc(n.type || n.kind) + "</b>" + (n.method && n.method !== "—" ? " · " + esc(n.method) : "") +
+      (n.authenticated ? " · <span class=\"badge suggested\">authenticated</span>" : "") +
+      "<br>" + esc(n.path || n.url || n.hostname || "") +
+      (n.finding_count ? "<br><span class=\"badge confirmed\">" + n.finding_count + " finding(s)</span>" : "");
+    detail.appendChild(p);
+    addSection("Findings", n.findings || [], function(f){
+      return "<b>" + esc(f.kind) + "</b> <span class=\"badge " + esc(f.category) + "\">" + esc(f.category) + "</span><br>" +
+        esc(String(f.value || "").slice(0, 220)) + (f.evidence ? "<br><span class=\"muted\">" + esc(f.evidence) + "</span>" : "");
+    });
+    addSection("Forms", n.forms || [], function(f){
+      return esc((f.method || "GET").toUpperCase() + " " + (f.action_path || f.action || "")) +
+        " <span class=\"muted\">(" + esc(f.source_mode || "") + ")</span>";
+    });
+    addSection("Parameters", n.params || [], function(p){ return esc(p.name || p); });
+    addSection("Suggested checks", n.suggestions || [], function(m){
+      return "<code>" + esc(m.playbook_id || "") + "</code> " + esc(m.status || "");
+    });
+    if (n.events && n.events.length) addSection("WebSocket events", n.events, function(e){ return esc(e); });
+    var close = document.createElement("button"); close.textContent = "Close"; close.type="button";
+    close.onclick = function(){ detail.innerHTML = '<p class="muted">Select a node to inspect its methods, findings, forms and stored relation edges.</p>'; };
+    detail.appendChild(close);
+  }
+  fetch("{{ api_url }}").then(function(r){ if(!r.ok) throw new Error("HTTP " + r.status); return r.json(); }).then(function(g){
+    allNodes = g.nodes.map(function(n){
+      var finding = (n.finding_count || 0) > 0;
+      return Object.assign({}, n, {
+        id:n.id, label:nodeLabel(n), shape:shape(n), color:color(n),
+        size:finding ? 18 : 12, _data:n,
+        font:{color:"#e6edf3", size:12}, borderWidth:finding ? 2 : 1
+      });
+    });
+    allEdges = g.edges.map(function(e, i){
+      return {id:"e"+i, from:e.from, to:e.to, color:edgeColor(e.kind),
+              arrows:"to", width:e.kind==="form_submit"?2:1,
+              title:e.kind + (e.evidence ? " — " + e.evidence : ""), _kind:e.kind};
+    });
+    nodesDS = new vis.DataSet(allNodes);
+    edgesDS = new vis.DataSet(allEdges);
+    network = new vis.Network(netEl, {nodes:nodesDS, edges:edgesDS}, {
+      layout:{hierarchical:{enabled:true, direction:"LR", sortMethod:"directed",
+                            levelSeparation:180, nodeSpacing:90, treeSpacing:110,
+                            blockShifting:true, edgeMinimization:true}},
+      physics:false, interaction:{hover:true, tooltipDelay:200},
+      nodes:{font:{color:"#e6edf3"}, borderWidth:1},
+      edges:{smooth:{type:"cubicBezier"}}
+    });
+    network.on("click", function(params){
+      if (params.nodes && params.nodes.length) {
+        var id = params.nodes[0];
+        var found = allNodes.filter(function(n){return n.id===id;})[0];
+        if (found) renderDetail(found._data);
+      }
+    });
+    document.querySelectorAll(".fkind, #only-findings").forEach(function(cb){ cb.onchange = applyFilters; });
+    document.getElementById("search").oninput = applyFilters;
+    document.getElementById("fit").onclick = function(){ network.fit(); };
+    counts.textContent = g.counts.nodes + " nodes · " + g.counts.edges + " edges · " + g.counts.findings + " findings";
+    if (g.counts.truncated) counts.textContent += " (capped)";
+    applyFilters();
+    // Hierarchical layout can place the origin outside the initial viewport;
+    // fit once after the first draw so the first screen is the actual graph.
+    setTimeout(function(){ network.fit({animation:false}); }, 100);
+  }).catch(function(err){
+    netEl.innerHTML = '<p style="color:#f85149;padding:20px">Target map failed: ' + esc(err.message) + '</p>';
+  });
+})();
+</script>
+{% endblock %}

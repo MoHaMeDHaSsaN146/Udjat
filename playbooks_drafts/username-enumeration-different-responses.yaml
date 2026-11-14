@@ -1,0 +1,47 @@
+id: username-enumeration-different-responses
+category: AUTHN
+trigger:
+  indicator: login error differs for valid and invalid usernames
+  context: valid username returns Incorrect password while invalid returns Invalid
+    username
+technique: 'Detection-only: send two login attempts with the same wrong password,
+  one known-valid candidate and one random invalid name, and compare status/length/error
+  marker. Confirmed on a stable difference; no password guessing and no login.'
+tool_hint: Two POSTs to the login form with a fixed dummy password; compare status,
+  length, and the fixed error marker only.
+confidence: low
+severity: medium
+auto_try: false
+needs_structural_signal: true
+requires_second_confirmation: true
+source: 'writeup: PortSwigger - Lab: Username enumeration via different responses'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=https://portswigger.net/web-security/authentication/password-based/lab-username-enumeration-via-different-responses;
+  extraction=offline; extracted_at=2026-10-21T03:36:07+00:00; UNTESTED - methodology
+  only, never auto-run.
+
+  Reviewed for the pilot: two POSTs, fixed dummy password, no brute force, no login,
+  and no credential storage.'
+exclude: []
+steps:
+- POST the login form with a known-valid candidate username and a fixed dummy password;
+  record status, length, and a short error marker only.
+- POST the same form with a random invalid username and the same dummy password.
+- Confirm when the valid candidate produces a different status/length or the Incorrect
+  password marker while the invalid name produces Invalid username.
+- Never try a real password, never follow a success redirect, and never store credentials
+  or cookies.
+verification:
+  true_positive: The known-valid candidate yields a different error (for example Incorrect
+    password, a different length, or a different status) than the random invalid name,
+    proving username enumeration.
+  false_positive: Both responses are identical, the account is locked/rate-limited,
+    a WAF normalizes the responses, or the candidate is not actually valid.
+references:
+- https://portswigger.net/web-security/authentication/password-based/lab-username-enumeration-via-different-responses
+- https://portswigger.net/web-security/authentication/password-based
+tier: draft
+keywords:
+- username
+- enumeration
+- login
+- authentication

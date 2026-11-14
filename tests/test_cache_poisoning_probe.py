@@ -26,7 +26,10 @@ class _CacheHTTP:
             raise urllib.error.URLError("boom")
         query = dict(urllib.parse.parse_qsl(urllib.parse.urlsplit(url).query))
         key = query.get("udjat_cache_probe", "")
-        control = key.endswith("c")
+        # The probe key is a 10-char hex tag, so it can itself end in "c"
+        # (1/16 runs). The control key is that same tag plus one "c", so it is
+        # the only "c"-suffixed key whose prefix is already in the state.
+        control = key.endswith("c") and key[:-1] in self.state
         body = "clean"
         hdrs = {"x-cache": "MISS", "cache-control": "public, max-age=60"}
         code = 200

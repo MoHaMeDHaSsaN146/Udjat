@@ -1,0 +1,33 @@
+id: server-version-banner-fingerprint-scan
+category: INFO
+trigger:
+  indicator: http://example.test/home
+confidence: low
+auto_try: false
+requires_second_confirmation: false
+source: 'writeup: C:\Users\Mohamed Hassan\AppData\Local\Temp\opencode\writeups_opencode_batch2\02_server_version_banner_fingerprint_scan.md'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=C:\Users\Mohamed Hassan\AppData\Local\Temp\opencode\writeups_opencode_batch2\02_server_version_banner_fingerprint_scan.md;
+  extraction=offline; extracted_at=2026-10-23T08:00:58+00:00; UNTESTED - methodology
+  only, never auto-run.
+
+  Offline parse: 0 weapon line(s) and 0 code block(s) dropped by the denylist. Unreviewed
+  heuristic — operator must edit before saving. Exact server versions turn passive
+  fingerprinting into direct CVE targeting; the fix is to suppress version detail
+  in banner headers (upgrade/server_tokens style hardening).
+
+  Related: git-metadata-config-file-anonymous-read-check'
+exclude: []
+steps:
+- 'Send one HTTP GET to a representative page and read only these response headers:
+  Server, X-Powered-By, X-AspNet-Version, X-AspNetMvc-Version, X-Generator.'
+- Confirm disclosure when any of those banners contains a dotted version number (a
+  digit, a dot, a digit) — an exact version fingerprint for CVE matching.
+- A banner without a version (for example a bare product name) is only an unversioned
+  fingerprint — report not found with that note.
+- No banners at all is also not found.
+- Transport failures (timeout, connection refused) are inconclusive; rerun.
+- Banner values are public response metadata and are quoted as-is; no response body
+  content is read for this check.
+references: []
+tier: draft
+keywords: []

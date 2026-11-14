@@ -3,14 +3,18 @@ from contextlib import closing
 from datetime import datetime, timezone
 import hashlib
 import json
+import logging
 from pathlib import Path
 import sqlite3
+import time
 import uuid
 from urllib.parse import urlsplit
 
 from app.scope import target_host
 
 VERSION = 3
+
+log = logging.getLogger(__name__)
 
 
 def identity(url):
@@ -190,10 +194,77 @@ def _migrate(con):
     con.execute('CREATE INDEX execution_service ON playbook_matches(service_id,playbook_id,snapshot_version)')
 
 
-def add_endpoint(path,host_id,endpoint,scan_id,source=None,method=None,url=None,service_id=None):
+def _transient_write_error(exc: sqlite3.OperationalError) -> bool:
+    """True for the write errors that a retry actually fixes.
+
+    In WAL mode SQLite-on-Windows reports 'attempt to write a readonly
+    database' when a connection races the creation of the WAL index — measured
+    2026-11-01 with 12 concurrent writers: 1 failed, 11 succeeded, and the same
+    call succeeds on the next attempt. 'database is locked' is the same story
+    with a different name.
+    """
+    text = str(exc).lower()
+    return 'readonly' in text or 'locked' in text
+
+
+def add_endpoint(path, host_id, endpoint, scan_id, source=None, method=None,
+                 url=None, service_id=None):
+    for attempt in range(5):
+        try:
+            return _add_endpoint_once(path, host_id, endpoint, scan_id,
+                                      source, method, url, service_id)
+        except sqlite3.OperationalError as exc:
+            if attempt == 4 or not _transient_write_error(exc):
+                raise
+            time.sleep(0.05 * (attempt + 1))
+
+
+def _declared_url(path, url):
+    """Rewrite a root-host URL to the origin the project declared.
+
+    Discovery sources disagree about scheme and port: a URL reconstructed
+    from a bare hostname says https:443 for an app on http:3000, and the
+    service row created from it then poisons every later URL build. The
+    declared origin is project state, so it wins for the root host.
+    """
+    if not url:
+        return url
+    try:
+        with closing(connect(path)) as con:
+            meta = dict(con.execute('SELECT key,value FROM project_meta'))
+        base = meta.get('base_url')
+        root = (meta.get('root_target') or '').strip().lower()
+        parts = urlsplit(url)
+        if not base or not root or (parts.hostname or '').lower() != root:
+            return url
+        base_parts = urlsplit(base)
+        if base_parts.scheme not in ('http','https') or not base_parts.hostname:
+            return url
+        authority = base_parts.hostname
+        if ':' in authority:
+            authority = f'[{authority}]'
+        if base_parts.port is not None:
+            authority = f'{authority}:{base_parts.port}'
+        # SplitResult takes FIVE positional fields; passing the 5-tuple as one
+        # argument raised "_SplitResultBase.__new__() missing 4 required
+        # positional arguments" and killed crawl_modes on every scan of a
+        # non-default-port target (measured 2026-11-03 on Juice Shop :3000).
+        # SplitResult takes FIVE positional fields; passing the 5-tuple as one
+        # argument raised "_SplitResultBase.__new__() missing 4 required
+        # positional arguments" and killed crawl_modes on every scan of a
+        # non-default-port target (measured 2026-11-03 on Juice Shop :3000).
+        return urlsplit(url).__class__(
+            base_parts.scheme, authority, parts.path, parts.query,
+            parts.fragment).geturl()
+    except (sqlite3.Error, ValueError):
+        return url
+
+
+def _add_endpoint_once(path,host_id,endpoint,scan_id,source=None,method=None,url=None,service_id=None):
     from app.normalize import endpoint_path
     if url is None and endpoint.startswith(('http://','https://')):
         url=endpoint
+    url=_declared_url(path,url)
     normalized=endpoint_path(endpoint)
     parts=urlsplit(normalized)
     route,query=parts.path or '/',parts.query
@@ -207,24 +278,44 @@ def add_endpoint(path,host_id,endpoint,scan_id,source=None,method=None,url=None,
                 row=con.execute('SELECT host_id FROM services WHERE id=?',(service_id,)).fetchone()
                 if not row or row[0]!=host_id:
                     raise ValueError('endpoint service does not belong to its host')
+            # endpoints.first_seen_scan_id / last_seen_scan_id carry a FOREIGN
+            # KEY to scans(id). A scan row can be gone while its persistence
+            # still runs (a killed or reconciled scan, or a DB swap), and the
+            # UPDATE then raised "FOREIGN KEY constraint failed" mid-scan.
+            # Losing the link is honest; aborting discovery is not.
+            link_scan_id = scan_id if con.execute(
+                'SELECT 1 FROM scans WHERE id=?',(scan_id,)).fetchone() else None
             existing=con.execute('''SELECT id,source FROM endpoints WHERE host_id=? AND path=? AND query=?
                 AND service_id IS ? AND method IS ? AND resolution NOT IN ('legacy-split','legacy-merged') ''',
                 (host_id,route,query,service_id,method)).fetchone()
+            created = existing is None
             if existing:
                 sources=sorted((set((existing['source'] or '').split(','))|set((source or '').split(',')))-{''})
                 con.execute('UPDATE endpoints SET source=?,last_seen_scan_id=? WHERE id=?',
-                            (','.join(sources),scan_id,existing['id']))
+                            (','.join(sources),link_scan_id,existing['id']))
                 eid=existing['id']
             else:
                 eid=con.execute('''INSERT INTO endpoints(host_id,path,query,method,source,first_seen_scan_id,
                     last_seen_scan_id,service_id,resolution) VALUES(?,?,?,?,?,?,?,?,?)''',
-                    (host_id,route,query,method,source,scan_id,scan_id,service_id,
+                    (host_id,route,query,method,source,link_scan_id,link_scan_id,service_id,
                      'resolved' if service_id is not None else 'legacy-unresolved')).lastrowid
             con.commit()
-            return eid
         except BaseException:
             con.rollback()
             raise
+    # Registration-layer capture (2026-10-25): EVERY discovery source that
+    # creates an endpoint reaches this one funnel, so the capture hook lives
+    # here rather than in a collector. It reserves the single capture and
+    # enqueues it; the scan's worker performs the dual-mode fetch. A
+    # rediscovery (created=False) never reserves or fetches again. Outside a
+    # scan this is a no-op, and a capture failure must never fail discovery.
+    if created:
+        try:
+            from app import endpoint_capture
+            endpoint_capture.note_registration(path, eid, scan_id)
+        except (ImportError, OSError, ValueError) as exc:
+            log.warning('endpoint capture skipped for %s: %s', eid, exc)
+    return eid
 
 
 def tech_for_service(path,service_id):

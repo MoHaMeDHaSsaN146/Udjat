@@ -1,0 +1,29 @@
+id: phpinfo-page-exposed
+category: INFO
+trigger:
+  indicator: phpinfo script served
+  context: a route that responds with phpinfo() output instead of a normal page
+technique: 'Read-only: one GET of the exact route. Confirmed only when the response is
+  2xx and carries a genuine phpinfo structure — the function marker (phpinfo() or the
+  Credits block), the "PHP Version" heading, and at least two directive markers
+  (allow_url_fopen, Loaded Configuration File, Zend Engine Version). No configuration
+  value is read into evidence.'
+tool_hint: 'Approved in the Suggestions queue (auto_checks) or `udjat check` on /phpinfo.php;
+  one GET, no body.'
+confidence: high
+severity: medium
+auto_try: false
+requires_second_confirmation: false
+source: 'writeup: h1-#907701 (read-only rewrite 2026-11-11)'
+notes: |
+  PROMOTED 2026-11-11 from playbooks_drafts/.
+  A page that merely mentions PHP is not phpinfo: 200 without the structure is
+  `not_found` (soft-404 or an unrelated page). 401/403 and 404/410 are `not_found`
+  (access-controlled / absent). A redirect, 429 or 5xx is `inconclusive`.
+  Measured on bWAPP 2026-11-11: /phpinfo.php confirmed (function marker + version heading
+  + 3 structure markers); /info.php not_found (soft-404). That route is not one of the
+  133 bugs.txt rows, so it is reported as a finding outside the ground-truth table.
+  Evidence: labs/bwapp/LIVE_CHECKS_2026-11-11.md.
+exclude: []
+keywords:
+- phpinfo

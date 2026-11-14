@@ -1,0 +1,32 @@
+id: active-mixed-content-reference-scan
+category: CONFIG
+trigger:
+  indicator: https://example.test/shop
+confidence: low
+auto_try: false
+requires_second_confirmation: false
+source: 'writeup: C:\Users\Mohamed Hassan\AppData\Local\Temp\opencode\writeups_opencode_batch2\06_active_mixed_content_reference_scan.md'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=C:\Users\Mohamed Hassan\AppData\Local\Temp\opencode\writeups_opencode_batch2\06_active_mixed_content_reference_scan.md;
+  extraction=offline; extracted_at=2026-10-23T08:01:22+00:00; UNTESTED - methodology
+  only, never auto-run.
+
+  Offline parse: 0 weapon line(s) and 0 code block(s) dropped by the denylist. Unreviewed
+  heuristic — operator must edit before saving. Active mixed content lets a network
+  attacker replace or tamper with scripts on an HTTPS page; the fix is https:// asset
+  references with correct CSP upgrade-insecure-requests.'
+exclude: []
+steps:
+- Send one HTTP GET to an https:// page, without following redirects.
+- Scan the HTML statically for <script> or <iframe> tags whose src uses plain http://
+  — active mixed content that a browser will block or downgrade.
+- Confirm when at least one active tag qualifies; count passive references (img/link
+  over http://) as a note only — they are severity-lower, not confirmation.
+- A page with no http:// references in its markup is not found.
+- HTTP 401/403/3xx/429/5xx responses are inconclusive — a broken page proves nothing
+  about its markup.
+- 'The URL must be an https:// page (error otherwise): mixed content only exists on
+  secure origins.'
+- Static scan only — no referenced resource is fetched, no page is rendered.
+references: []
+tier: draft
+keywords: []

@@ -1,0 +1,27 @@
+id: unauth-protected-endpoint
+category: AUTHN
+trigger:
+  indicator: https://host/internal/tickets/latest
+confidence: low
+auto_try: false
+requires_second_confirmation: true
+source: 'writeup: h1-#992618'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=hackerone.com/reports/992618; extraction=offline;
+  extracted_at=2026-10-21T03:38:44+00:00; UNTESTED - methodology only, never auto-run.
+
+  Offline parse: 0 weapon line(s) and 0 code block(s) dropped by the denylist. Unreviewed
+  heuristic — operator must edit before saving. Enforce authorization server-side
+  on every route, not just on the entry page; make anonymous access impossible.'
+exclude: []
+steps:
+- Take the protected path from the finding (operator decides it should require a session).
+- Send one anonymous GET with follow_redirects disabled.
+- Confirm only when status is 200, the response is not a redirect to a login page
+  (no `location` header pointing at an auth route), and the body does not reduce to
+  a login form (no `password` input marker), proving content is served rather than
+  a sign-in screen.
+- Cite status, header names, and form-marker booleans only; stored ticket text stays
+  out of the record entirely.
+references: []
+tier: draft
+keywords: []

@@ -1,0 +1,35 @@
+id: html-comment-sensitive-marker-scan
+category: AUTHN
+trigger:
+  indicator: http://example.test/about
+confidence: low
+auto_try: false
+requires_second_confirmation: true
+source: 'writeup: C:\Users\Mohamed Hassan\AppData\Local\Temp\opencode\writeups_opencode_batch3\44_html_comment_sensitive_marker_scan.md'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=C:\Users\Mohamed Hassan\AppData\Local\Temp\opencode\writeups_opencode_batch3\44_html_comment_sensitive_marker_scan.md;
+  extraction=offline; extracted_at=2026-10-28T09:42:06+00:00; UNTESTED - methodology
+  only, never auto-run.
+
+  Offline parse: 0 weapon line(s) and 0 code block(s) dropped by the denylist. Unreviewed
+  heuristic — operator must edit before saving. Comments are invisible to normal browsing
+  but world-readable in the source; they routinely leak developer notes, disabled
+  features, and credential placeholders that shorten the path to deeper attacks.
+
+  Related: adminer-login-page-reachable'
+exclude: []
+steps:
+- Request the target with a single fixed request (GET, or the check's one benign POST
+  where noted), without following redirects, then analyze the returned body locally
+  — no exploit payload is sent and no state is touched.
+- Confirm only when HTML comments in the markup carry sensitive or development-residue
+  keywords (such as password, secret, token, credential, todo, or fixme).
+- Too few matches, or a non-HTML body — report not found.
+- HTTP 401/403/404 is not found; HTTP 301/302 is inconclusive — analyze the final
+  page manually; HTTP 429/5xx is inconclusive and rerun.
+- Only keyword hit counts are recorded — comment text is never quoted.
+references: []
+tier: draft
+keywords: []
+body_formats: []
+body_formats_required: false
+needs_structural_signal: false

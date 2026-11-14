@@ -1,0 +1,34 @@
+id: session-cookie-attribute-hygiene-spot-check
+category: SESS
+trigger:
+  indicator: http://example.test/account
+confidence: low
+auto_try: false
+requires_second_confirmation: true
+source: 'writeup: C:\Users\Mohamed Hassan\AppData\Local\Temp\opencode\writeups_opencode\04_session_cookie_attribute_hygiene_spot_check.md'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=C:\Users\Mohamed Hassan\AppData\Local\Temp\opencode\writeups_opencode\04_session_cookie_attribute_hygiene_spot_check.md;
+  extraction=offline; extracted_at=2026-10-22T00:12:45+00:00; UNTESTED - methodology
+  only, never auto-run.
+
+  Offline parse: 0 weapon line(s) and 0 code block(s) dropped by the denylist. Unreviewed
+  heuristic — operator must edit before saving. Cookies without HttpOnly/Secure expose
+  session identifiers to script theft or network sniffing; this check observes attribute
+  hygiene only and never touches cookie values.'
+exclude: []
+steps:
+- Send one HTTP GET to a page that sets a session cookie (login or account page),
+  without following redirects.
+- 'Inspect the Set-Cookie response header for attribute presence only: HttpOnly, Secure,
+  and SameSite. Never record or compare cookie VALUES.'
+- Confirm a hygiene gap when the cookie is missing HttpOnly, or missing Secure while
+  the page is served over HTTPS.
+- A missing SameSite attribute alone is a soft note, not a confirmation.
+- When the response carries no Set-Cookie at all, report not found — there is nothing
+  to flag on this endpoint.
+- 'When the request answers HTTP 401/403/429/3xx/5xx, report inconclusive: no cookie
+  verdict for an unserved page.'
+- 'Note the transport limitation: when several Set-Cookie headers are set, evaluate
+  the last one visible to the check.'
+references: []
+tier: draft
+keywords: []

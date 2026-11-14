@@ -1,0 +1,43 @@
+id: opencode3-xxe-internal-entity
+category: INPVAL
+trigger:
+  indicator: XML parser resolves a locally declared entity
+  context: a DOCTYPE entity defined as a unique marker is expanded in the stock-check
+    response
+technique: 'Detection-only: POST one XML document with an internal DOCTYPE entity
+  whose value is a unique marker and check for expansion. Confirmed on internal entity
+  expansion only; no external entity, file read, or network callback.'
+tool_hint: One POST with application/xml; a fixed stock-check body containing only
+  an internal entity.
+confidence: low
+severity: high
+auto_try: false
+needs_structural_signal: true
+requires_second_confirmation: true
+source: 'writeup: https://portswigger.net/web-security/xxe'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=https://portswigger.net/web-security/xxe;
+  extraction=offline; extracted_at=2026-10-22T22:18:17+00:00; UNTESTED - methodology
+  only, never auto-run.
+
+  Reviewed for the third pilot: one POST, internal entity only, no external entity
+  or file access.'
+exclude: []
+steps:
+- POST the stock-check XML with a DOCTYPE that defines entity udjat as a unique marker.
+- Reference &udjat; in productId and keep storeId benign.
+- Check the response for the unique marker and for the unexpanded entity reference.
+- Confirm on marker expansion only; do not use SYSTEM, external URLs, or file paths.
+verification:
+  true_positive: The response contains the unique internal-entity marker, proving
+    the XML parser expands locally declared entities.
+  false_positive: The response contains the literal &udjat; reference, rejects DOCTYPE,
+    or returns a generic error without the marker.
+references:
+- https://portswigger.net/web-security/xxe
+- https://portswigger.net/web-security/xxe
+tier: draft
+keywords:
+- xxe
+- xml
+- entity
+- doctype

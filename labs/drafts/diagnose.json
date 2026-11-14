@@ -1,0 +1,788 @@
+{
+  "lab_requests_during_engine_runs": {},
+  "rows": [
+    {
+      "execution": {
+        "attention_ladder": [],
+        "input_specs_fields": [],
+        "is_automated": false,
+        "needs_second_confirmation": false
+      },
+      "expected": {
+        "verdict": "confirmed",
+        "vulnerable": true
+      },
+      "failure_stage": "S4 engine gap",
+      "finding": {
+        "category": "CLIENT",
+        "endpoint_path": "/",
+        "hostname": "127.0.0.1",
+        "id": 1,
+        "kind": "cache_poisoning_candidate",
+        "raw_json": "{}",
+        "scan_id": 1,
+        "tech_stack": null,
+        "value": "X-Forwarded-Host reflected into an absolute script import URL; cached response served without the header"
+      },
+      "fixture": "cache-poisoning-vulnerable",
+      "playbook": "lab-web-cache-poisoning-with-an-unkeyed-header",
+      "run_permissive": [
+        {
+          "inputs": [],
+          "summary": "no automated check for this playbook yet \u2014 record a manual verdict",
+          "verdict": "error"
+        },
+        {
+          "inputs": [
+            "confirm"
+          ],
+          "summary": "no automated check for this playbook yet \u2014 record a manual verdict",
+          "verdict": "error"
+        }
+      ],
+      "run_strict": [
+        {
+          "inputs": [],
+          "summary": "scope refusal \u2014 active test blocked: target '127.0.0.1' is NOT in scope; active request refused",
+          "verdict": "error"
+        }
+      ],
+      "score": {
+        "context_keywords": [
+          "absolute",
+          "resource",
+          "import",
+          "url"
+        ],
+        "denominator": 7.0,
+        "finding_main_tokens": [
+          "absolute",
+          "an",
+          "cache",
+          "cached",
+          "candidate",
+          "client",
+          "forwarded",
+          "header",
+          "host",
+          "import",
+          "into",
+          "poisoning",
+          "reflected",
+          "response",
+          "script",
+          "served",
+          "the",
+          "url",
+          "without",
+          "x"
+        ],
+        "finding_raw_json_tokens": [],
+        "indicator_keywords": [
+          "unkeyed",
+          "header",
+          "cache",
+          "poisoning",
+          "reflection"
+        ],
+        "matched_context_main": [
+          "absolute",
+          "import",
+          "url"
+        ],
+        "matched_indicator_main": [
+          "header",
+          "cache",
+          "poisoning"
+        ],
+        "matched_indicator_raw_json": [],
+        "matched_reason": [
+          "header",
+          "cache",
+          "poisoning",
+          "absolute (context)",
+          "import (context)",
+          "url (context)"
+        ],
+        "passes_threshold": true,
+        "score": 0.6429,
+        "threshold": 0.35
+      },
+      "suggested_ids_production": [
+        "lab-web-cache-poisoning-with-an-unkeyed-header"
+      ],
+      "suggested_in_production_path": true,
+      "suppression": {
+        "applies": true,
+        "applies_to_present": false,
+        "excluded_by": null,
+        "kind_gate": "no applies_to",
+        "tech_gate": "no applies_to"
+      },
+      "yaml": {
+        "applies_to": null,
+        "category": "CLIENT",
+        "exclude": [],
+        "file": "playbooks_drafts\\lab-web-cache-poisoning-with-an-unkeyed-header.yaml",
+        "keywords": [],
+        "requires_second_confirmation": false,
+        "sha256": "080fcd355136e60f",
+        "tier": "draft",
+        "trigger_context": "absolute resource import url",
+        "trigger_indicator": "unkeyed header cache poisoning reflection",
+        "verification": true
+      }
+    },
+    {
+      "execution": {
+        "attention_ladder": [],
+        "input_specs_fields": [],
+        "is_automated": false,
+        "needs_second_confirmation": false
+      },
+      "expected": {
+        "verdict": "not_found",
+        "vulnerable": false
+      },
+      "failure_stage": "S4 engine gap",
+      "finding": {
+        "category": "CLIENT",
+        "endpoint_path": "/",
+        "hostname": "127.0.0.1",
+        "id": 1,
+        "kind": "cache_poisoning_candidate",
+        "raw_json": "{}",
+        "scan_id": 1,
+        "tech_stack": null,
+        "value": "X-Forwarded-Host reflected into an absolute script import URL; cached response served without the header"
+      },
+      "fixture": "cache-poisoning-patched",
+      "playbook": "lab-web-cache-poisoning-with-an-unkeyed-header",
+      "run_permissive": [
+        {
+          "inputs": [],
+          "summary": "no automated check for this playbook yet \u2014 record a manual verdict",
+          "verdict": "error"
+        },
+        {
+          "inputs": [
+            "confirm"
+          ],
+          "summary": "no automated check for this playbook yet \u2014 record a manual verdict",
+          "verdict": "error"
+        }
+      ],
+      "run_strict": [
+        {
+          "inputs": [],
+          "summary": "scope refusal \u2014 active test blocked: target '127.0.0.1' is NOT in scope; active request refused",
+          "verdict": "error"
+        }
+      ],
+      "score": {
+        "context_keywords": [
+          "absolute",
+          "resource",
+          "import",
+          "url"
+        ],
+        "denominator": 7.0,
+        "finding_main_tokens": [
+          "absolute",
+          "an",
+          "cache",
+          "cached",
+          "candidate",
+          "client",
+          "forwarded",
+          "header",
+          "host",
+          "import",
+          "into",
+          "poisoning",
+          "reflected",
+          "response",
+          "script",
+          "served",
+          "the",
+          "url",
+          "without",
+          "x"
+        ],
+        "finding_raw_json_tokens": [],
+        "indicator_keywords": [
+          "unkeyed",
+          "header",
+          "cache",
+          "poisoning",
+          "reflection"
+        ],
+        "matched_context_main": [
+          "absolute",
+          "import",
+          "url"
+        ],
+        "matched_indicator_main": [
+          "header",
+          "cache",
+          "poisoning"
+        ],
+        "matched_indicator_raw_json": [],
+        "matched_reason": [
+          "header",
+          "cache",
+          "poisoning",
+          "absolute (context)",
+          "import (context)",
+          "url (context)"
+        ],
+        "passes_threshold": true,
+        "score": 0.6429,
+        "threshold": 0.35
+      },
+      "suggested_ids_production": [
+        "lab-web-cache-poisoning-with-an-unkeyed-header"
+      ],
+      "suggested_in_production_path": true,
+      "suppression": {
+        "applies": true,
+        "applies_to_present": false,
+        "excluded_by": null,
+        "kind_gate": "no applies_to",
+        "tech_gate": "no applies_to"
+      },
+      "yaml": {
+        "applies_to": null,
+        "category": "CLIENT",
+        "exclude": [],
+        "file": "playbooks_drafts\\lab-web-cache-poisoning-with-an-unkeyed-header.yaml",
+        "keywords": [],
+        "requires_second_confirmation": false,
+        "sha256": "080fcd355136e60f",
+        "tier": "draft",
+        "trigger_context": "absolute resource import url",
+        "trigger_indicator": "unkeyed header cache poisoning reflection",
+        "verification": true
+      }
+    },
+    {
+      "execution": {
+        "attention_ladder": [],
+        "input_specs_fields": [],
+        "is_automated": false,
+        "needs_second_confirmation": true
+      },
+      "expected": {
+        "verdict": "confirmed",
+        "vulnerable": true
+      },
+      "failure_stage": "S3 consent -> S4 engine gap",
+      "finding": {
+        "category": "AUTHZ",
+        "endpoint_path": "/account/email",
+        "hostname": "127.0.0.1",
+        "id": 2,
+        "kind": "csrf_state_change",
+        "raw_json": "{}",
+        "scan_id": 1,
+        "tech_stack": null,
+        "value": "POST /account/email commits without an anti-CSRF token; session cookie has no SameSite attribute"
+      },
+      "fixture": "csrf-vulnerable",
+      "playbook": "csrf-detection-methodology-state-changing-endpoint-with-no-a",
+      "run_permissive": [
+        {
+          "inputs": [],
+          "summary": "this check needs its explicit second confirmation",
+          "verdict": "error"
+        },
+        {
+          "inputs": [
+            "confirm"
+          ],
+          "summary": "no automated check for this playbook yet \u2014 record a manual verdict",
+          "verdict": "error"
+        }
+      ],
+      "run_strict": [
+        {
+          "inputs": [],
+          "summary": "scope refusal \u2014 active test blocked: target '127.0.0.1' is NOT in scope; active request refused",
+          "verdict": "error"
+        }
+      ],
+      "score": {
+        "context_keywords": [
+          "cross",
+          "site",
+          "request",
+          "commits"
+        ],
+        "denominator": 8.0,
+        "finding_main_tokens": [
+          "account",
+          "an",
+          "anti",
+          "attribute",
+          "authz",
+          "change",
+          "commits",
+          "cookie",
+          "csrf",
+          "email",
+          "has",
+          "no",
+          "post",
+          "samesite",
+          "session",
+          "state",
+          "token",
+          "without"
+        ],
+        "finding_raw_json_tokens": [],
+        "indicator_keywords": [
+          "csrf",
+          "token",
+          "missing",
+          "state",
+          "change",
+          "samesite"
+        ],
+        "matched_context_main": [
+          "commits"
+        ],
+        "matched_indicator_main": [
+          "csrf",
+          "token",
+          "state",
+          "change",
+          "samesite"
+        ],
+        "matched_indicator_raw_json": [],
+        "matched_reason": [
+          "csrf",
+          "token",
+          "state",
+          "change",
+          "samesite",
+          "commits (context)"
+        ],
+        "passes_threshold": true,
+        "score": 0.6875,
+        "threshold": 0.35
+      },
+      "suggested_ids_production": [
+        "csrf-detection-methodology-state-changing-endpoint-with-no-a",
+        "jwt-alg-none-bypass",
+        "session-fixation-check",
+        "weak-session-id-probe"
+      ],
+      "suggested_in_production_path": true,
+      "suppression": {
+        "applies": true,
+        "applies_to_present": false,
+        "excluded_by": null,
+        "kind_gate": "no applies_to",
+        "tech_gate": "no applies_to"
+      },
+      "yaml": {
+        "applies_to": null,
+        "category": "AUTHZ",
+        "exclude": [],
+        "file": "playbooks_drafts\\csrf-detection-methodology-state-changing-endpoint-with-no-a.yaml",
+        "keywords": [
+          "csrf",
+          "samesite"
+        ],
+        "requires_second_confirmation": true,
+        "sha256": "e74fa013f20560e0",
+        "tier": "draft",
+        "trigger_context": "cross-site request commits",
+        "trigger_indicator": "csrf token missing state change",
+        "verification": true
+      }
+    },
+    {
+      "execution": {
+        "attention_ladder": [],
+        "input_specs_fields": [],
+        "is_automated": false,
+        "needs_second_confirmation": true
+      },
+      "expected": {
+        "verdict": "not_found",
+        "vulnerable": false
+      },
+      "failure_stage": "S3 consent -> S4 engine gap",
+      "finding": {
+        "category": "AUTHZ",
+        "endpoint_path": "/account/email",
+        "hostname": "127.0.0.1",
+        "id": 2,
+        "kind": "csrf_state_change",
+        "raw_json": "{}",
+        "scan_id": 1,
+        "tech_stack": null,
+        "value": "POST /account/email commits without an anti-CSRF token; session cookie has no SameSite attribute"
+      },
+      "fixture": "csrf-patched",
+      "playbook": "csrf-detection-methodology-state-changing-endpoint-with-no-a",
+      "run_permissive": [
+        {
+          "inputs": [],
+          "summary": "this check needs its explicit second confirmation",
+          "verdict": "error"
+        },
+        {
+          "inputs": [
+            "confirm"
+          ],
+          "summary": "no automated check for this playbook yet \u2014 record a manual verdict",
+          "verdict": "error"
+        }
+      ],
+      "run_strict": [
+        {
+          "inputs": [],
+          "summary": "scope refusal \u2014 active test blocked: target '127.0.0.1' is NOT in scope; active request refused",
+          "verdict": "error"
+        }
+      ],
+      "score": {
+        "context_keywords": [
+          "cross",
+          "site",
+          "request",
+          "commits"
+        ],
+        "denominator": 8.0,
+        "finding_main_tokens": [
+          "account",
+          "an",
+          "anti",
+          "attribute",
+          "authz",
+          "change",
+          "commits",
+          "cookie",
+          "csrf",
+          "email",
+          "has",
+          "no",
+          "post",
+          "samesite",
+          "session",
+          "state",
+          "token",
+          "without"
+        ],
+        "finding_raw_json_tokens": [],
+        "indicator_keywords": [
+          "csrf",
+          "token",
+          "missing",
+          "state",
+          "change",
+          "samesite"
+        ],
+        "matched_context_main": [
+          "commits"
+        ],
+        "matched_indicator_main": [
+          "csrf",
+          "token",
+          "state",
+          "change",
+          "samesite"
+        ],
+        "matched_indicator_raw_json": [],
+        "matched_reason": [
+          "csrf",
+          "token",
+          "state",
+          "change",
+          "samesite",
+          "commits (context)"
+        ],
+        "passes_threshold": true,
+        "score": 0.6875,
+        "threshold": 0.35
+      },
+      "suggested_ids_production": [
+        "csrf-detection-methodology-state-changing-endpoint-with-no-a",
+        "jwt-alg-none-bypass",
+        "session-fixation-check",
+        "weak-session-id-probe"
+      ],
+      "suggested_in_production_path": true,
+      "suppression": {
+        "applies": true,
+        "applies_to_present": false,
+        "excluded_by": null,
+        "kind_gate": "no applies_to",
+        "tech_gate": "no applies_to"
+      },
+      "yaml": {
+        "applies_to": null,
+        "category": "AUTHZ",
+        "exclude": [],
+        "file": "playbooks_drafts\\csrf-detection-methodology-state-changing-endpoint-with-no-a.yaml",
+        "keywords": [
+          "csrf",
+          "samesite"
+        ],
+        "requires_second_confirmation": true,
+        "sha256": "e74fa013f20560e0",
+        "tier": "draft",
+        "trigger_context": "cross-site request commits",
+        "trigger_indicator": "csrf token missing state change",
+        "verification": true
+      }
+    },
+    {
+      "execution": {
+        "attention_ladder": [],
+        "input_specs_fields": [],
+        "is_automated": false,
+        "needs_second_confirmation": true
+      },
+      "expected": {
+        "verdict": "confirmed",
+        "vulnerable": true
+      },
+      "failure_stage": "S3 consent -> S4 engine gap",
+      "finding": {
+        "category": "AUTHN",
+        "endpoint_path": "/forgot-password",
+        "hostname": "127.0.0.1",
+        "id": 3,
+        "kind": "host_header_password_reset",
+        "raw_json": "{}",
+        "scan_id": 1,
+        "tech_stack": null,
+        "value": "password reset link built from the request Host header"
+      },
+      "fixture": "host-header-reset-vulnerable",
+      "playbook": "host-header-password-reset-poisoning",
+      "run_permissive": [
+        {
+          "inputs": [],
+          "summary": "this check needs its explicit second confirmation",
+          "verdict": "error"
+        },
+        {
+          "inputs": [
+            "confirm"
+          ],
+          "summary": "no automated check for this playbook yet \u2014 record a manual verdict",
+          "verdict": "error"
+        }
+      ],
+      "run_strict": [
+        {
+          "inputs": [],
+          "summary": "scope refusal \u2014 active test blocked: target '127.0.0.1' is NOT in scope; active request refused",
+          "verdict": "error"
+        }
+      ],
+      "score": {
+        "context_keywords": [],
+        "denominator": 7.0,
+        "finding_main_tokens": [
+          "authn",
+          "built",
+          "forgot",
+          "from",
+          "header",
+          "host",
+          "link",
+          "password",
+          "request",
+          "reset",
+          "the"
+        ],
+        "finding_raw_json_tokens": [],
+        "indicator_keywords": [
+          "password",
+          "reset",
+          "email",
+          "link",
+          "host",
+          "header",
+          "forgot"
+        ],
+        "matched_context_main": [],
+        "matched_indicator_main": [
+          "password",
+          "reset",
+          "link",
+          "host",
+          "header",
+          "forgot"
+        ],
+        "matched_indicator_raw_json": [],
+        "matched_reason": [
+          "password",
+          "reset",
+          "link",
+          "host",
+          "header",
+          "forgot"
+        ],
+        "passes_threshold": true,
+        "score": 0.8571,
+        "threshold": 0.35
+      },
+      "suggested_ids_production": [
+        "host-header-password-reset-poisoning",
+        "timing-attack-user-enum"
+      ],
+      "suggested_in_production_path": true,
+      "suppression": {
+        "applies": true,
+        "applies_to_present": false,
+        "excluded_by": null,
+        "kind_gate": "no applies_to",
+        "tech_gate": "no applies_to"
+      },
+      "yaml": {
+        "applies_to": null,
+        "category": "AUTHN",
+        "exclude": [],
+        "file": "playbooks_drafts\\host-header-password-reset-poisoning.yaml",
+        "keywords": [
+          "forgot"
+        ],
+        "requires_second_confirmation": true,
+        "sha256": "5b84a30bcb534fc1",
+        "tier": "draft",
+        "trigger_context": null,
+        "trigger_indicator": "password reset email link host header",
+        "verification": true
+      }
+    },
+    {
+      "execution": {
+        "attention_ladder": [],
+        "input_specs_fields": [],
+        "is_automated": false,
+        "needs_second_confirmation": true
+      },
+      "expected": {
+        "verdict": "not_found",
+        "vulnerable": false
+      },
+      "failure_stage": "S3 consent -> S4 engine gap",
+      "finding": {
+        "category": "AUTHN",
+        "endpoint_path": "/forgot-password",
+        "hostname": "127.0.0.1",
+        "id": 3,
+        "kind": "host_header_password_reset",
+        "raw_json": "{}",
+        "scan_id": 1,
+        "tech_stack": null,
+        "value": "password reset link built from the request Host header"
+      },
+      "fixture": "host-header-reset-patched",
+      "playbook": "host-header-password-reset-poisoning",
+      "run_permissive": [
+        {
+          "inputs": [],
+          "summary": "this check needs its explicit second confirmation",
+          "verdict": "error"
+        },
+        {
+          "inputs": [
+            "confirm"
+          ],
+          "summary": "no automated check for this playbook yet \u2014 record a manual verdict",
+          "verdict": "error"
+        }
+      ],
+      "run_strict": [
+        {
+          "inputs": [],
+          "summary": "scope refusal \u2014 active test blocked: target '127.0.0.1' is NOT in scope; active request refused",
+          "verdict": "error"
+        }
+      ],
+      "score": {
+        "context_keywords": [],
+        "denominator": 7.0,
+        "finding_main_tokens": [
+          "authn",
+          "built",
+          "forgot",
+          "from",
+          "header",
+          "host",
+          "link",
+          "password",
+          "request",
+          "reset",
+          "the"
+        ],
+        "finding_raw_json_tokens": [],
+        "indicator_keywords": [
+          "password",
+          "reset",
+          "email",
+          "link",
+          "host",
+          "header",
+          "forgot"
+        ],
+        "matched_context_main": [],
+        "matched_indicator_main": [
+          "password",
+          "reset",
+          "link",
+          "host",
+          "header",
+          "forgot"
+        ],
+        "matched_indicator_raw_json": [],
+        "matched_reason": [
+          "password",
+          "reset",
+          "link",
+          "host",
+          "header",
+          "forgot"
+        ],
+        "passes_threshold": true,
+        "score": 0.8571,
+        "threshold": 0.35
+      },
+      "suggested_ids_production": [
+        "host-header-password-reset-poisoning",
+        "timing-attack-user-enum"
+      ],
+      "suggested_in_production_path": true,
+      "suppression": {
+        "applies": true,
+        "applies_to_present": false,
+        "excluded_by": null,
+        "kind_gate": "no applies_to",
+        "tech_gate": "no applies_to"
+      },
+      "yaml": {
+        "applies_to": null,
+        "category": "AUTHN",
+        "exclude": [],
+        "file": "playbooks_drafts\\host-header-password-reset-poisoning.yaml",
+        "keywords": [
+          "forgot"
+        ],
+        "requires_second_confirmation": true,
+        "sha256": "5b84a30bcb534fc1",
+        "tier": "draft",
+        "trigger_context": null,
+        "trigger_indicator": "password reset email link host header",
+        "verification": true
+      }
+    }
+  ],
+  "threshold": 0.35
+}

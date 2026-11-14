@@ -1,0 +1,430 @@
+{
+  "generated_at": "2026-11-14T09:31:00.672470+00:00",
+  "target": "http://127.0.0.1:8081",
+  "docroot": "/mnt/hgfs/Udjat/.bench/bwapp/bWAPP",
+  "session": "login",
+  "definition": "27 route-only rows from bug-status.md; CAPTCHA rows listed separately",
+  "rows": [
+    {
+      "bug_id": 17,
+      "name": "SQL Injection (CAPTCHA)",
+      "path": "sqli_9.php",
+      "source_file_exists": true,
+      "status": 200,
+      "content_type": "text/html; charset=UTF-8",
+      "bytes": 13168,
+      "title": "bWAPP - Manual Intervention Required!",
+      "login_gate": false,
+      "body_contains": {
+        "h1": "bWAPP"
+      }
+    },
+    {
+      "bug_id": 45,
+      "name": "Cross-Site Scripting - Reflected (JSON)",
+      "path": "xss_json.php",
+      "source_file_exists": true,
+      "status": 200,
+      "content_type": "text/html; charset=UTF-8",
+      "bytes": 13301,
+      "title": "bWAPP - XSS",
+      "login_gate": false,
+      "body_contains": {
+        "h1": "bWAPP"
+      }
+    },
+    {
+      "bug_id": 53,
+      "name": "Cross-Site Scripting - Reflected (phpMyAdmin)",
+      "path": "xss_phpmyadmin.php",
+      "source_file_exists": true,
+      "status": 200,
+      "content_type": "text/html; charset=UTF-8",
+      "bytes": 12955,
+      "title": "bWAPP - phpMyAdmin BBCode Tag XSS",
+      "login_gate": false,
+      "body_contains": {
+        "h1": "bWAPP"
+      }
+    },
+    {
+      "bug_id": 59,
+      "name": "Cross-Site Scripting - Stored (Cookies)",
+      "path": "xss_stored_2.php",
+      "source_file_exists": true,
+      "status": 200,
+      "content_type": "text/html; charset=UTF-8",
+      "bytes": 13347,
+      "title": "bWAPP - XSS",
+      "login_gate": false,
+      "body_contains": {
+        "h1": "bWAPP"
+      }
+    },
+    {
+      "bug_id": 60,
+      "name": "Cross-Site Scripting - Stored (SQLiteManager)",
+      "path": "xss_sqlitemanager.php",
+      "source_file_exists": true,
+      "status": 200,
+      "content_type": "text/html; charset=UTF-8",
+      "bytes": 12973,
+      "title": "bWAPP - SQLiteManager XSS",
+      "login_gate": false,
+      "body_contains": {
+        "h1": "bWAPP"
+      }
+    },
+    {
+      "bug_id": 63,
+      "name": "Insecure DOR (Reset Secret)",
+      "path": "insecure_direct_object_ref_3.php",
+      "source_file_exists": true,
+      "status": 200,
+      "content_type": "text/html; charset=UTF-8",
+      "bytes": 13423,
+      "title": "bWAPP - Insecure DOR",
+      "login_gate": false,
+      "body_contains": {
+        "h1": "bWAPP"
+      }
+    },
+    {
+      "bug_id": 65,
+      "name": "Arbitrary File Access (Samba)",
+      "path": "sm_samba.php",
+      "source_file_exists": true,
+      "status": 200,
+      "content_type": "text/html; charset=UTF-8",
+      "bytes": 13159,
+      "title": "bWAPP - Security Misconfiguration",
+      "login_gate": false,
+      "body_contains": {
+        "h1": "bWAPP"
+      }
+    },
+    {
+      "bug_id": 66,
+      "name": "Cross-Domain Policy File (Flash)",
+      "path": "sm_cross_domain_policy.php",
+      "source_file_exists": true,
+      "status": 200,
+      "content_type": "text/html; charset=UTF-8",
+      "bytes": 13177,
+      "title": "bWAPP - Security Misconfiguration",
+      "login_gate": false,
+      "body_contains": {
+        "h1": "bWAPP"
+      },
+      "state_note": "GET writes ../crossdomain.xml outside the current DocumentRoot; the file exists on disk but is not served at /crossdomain.xml",
+      "related_probe": "/crossdomain.xml",
+      "related_status": 400,
+      "related_file_on_disk": true
+    },
+    {
+      "bug_id": 68,
+      "name": "Cross-Site Tracing (XST)",
+      "path": "sm_xst.php",
+      "source_file_exists": true,
+      "status": 200,
+      "content_type": "text/html; charset=UTF-8",
+      "bytes": 13191,
+      "title": "bWAPP - Security Misconfiguration",
+      "login_gate": false,
+      "body_contains": {
+        "h1": "bWAPP"
+      }
+    },
+    {
+      "bug_id": 73,
+      "name": "Insecure FTP Configuration",
+      "path": "sm_ftp.php",
+      "source_file_exists": true,
+      "status": 200,
+      "content_type": "text/html; charset=UTF-8",
+      "bytes": 12836,
+      "title": "bWAPP - Security Misconfiguration",
+      "login_gate": false,
+      "body_contains": {
+        "h1": "bWAPP"
+      }
+    },
+    {
+      "bug_id": 74,
+      "name": "Insecure SNMP Configuration",
+      "path": "sm_snmp.php",
+      "source_file_exists": true,
+      "status": 200,
+      "content_type": "text/html; charset=UTF-8",
+      "bytes": 12882,
+      "title": "bWAPP - Security Misconfiguration",
+      "login_gate": false,
+      "body_contains": {
+        "h1": "bWAPP"
+      }
+    },
+    {
+      "bug_id": 75,
+      "name": "Insecure WebDAV Configuration",
+      "path": "sm_webdav.php",
+      "source_file_exists": true,
+      "status": 200,
+      "content_type": "text/html; charset=UTF-8",
+      "bytes": 12911,
+      "title": "bWAPP - Security Misconfiguration",
+      "login_gate": false,
+      "body_contains": {
+        "h1": "bWAPP"
+      }
+    },
+    {
+      "bug_id": 76,
+      "name": "Local Privilege Escalation (sendpage)",
+      "path": "sm_local_priv_esc_1.php",
+      "source_file_exists": true,
+      "status": 200,
+      "content_type": "text/html; charset=UTF-8",
+      "bytes": 13190,
+      "title": "bWAPP - Security Misconfiguration",
+      "login_gate": false,
+      "body_contains": {
+        "h1": "bWAPP"
+      }
+    },
+    {
+      "bug_id": 77,
+      "name": "Local Privilege Escalation (udev)",
+      "path": "sm_local_priv_esc_2.php",
+      "source_file_exists": true,
+      "status": 200,
+      "content_type": "text/html; charset=UTF-8",
+      "bytes": 13098,
+      "title": "bWAPP - Security Misconfiguration",
+      "login_gate": false,
+      "body_contains": {
+        "h1": "bWAPP"
+      }
+    },
+    {
+      "bug_id": 79,
+      "name": "Man-in-the-Middle Attack (SMTP)",
+      "path": "sm_mitm_2.php",
+      "source_file_exists": true,
+      "status": 200,
+      "content_type": "text/html; charset=UTF-8",
+      "bytes": 12827,
+      "title": "bWAPP - Security Misconfiguration",
+      "login_gate": false,
+      "body_contains": {
+        "h1": "bWAPP"
+      }
+    },
+    {
+      "bug_id": 83,
+      "name": "BEAST/CRIME/BREACH Attacks",
+      "path": "insuff_transp_layer_protect_3.php",
+      "source_file_exists": true,
+      "status": 200,
+      "content_type": "text/html; charset=UTF-8",
+      "bytes": 13078,
+      "title": "bWAPP - Insufficient Transport Layer Protection",
+      "login_gate": false,
+      "body_contains": {
+        "h1": "bWAPP"
+      }
+    },
+    {
+      "bug_id": 85,
+      "name": "Heartbleed Vulnerability",
+      "path": "heartbleed.php",
+      "source_file_exists": true,
+      "status": 200,
+      "content_type": "text/html; charset=UTF-8",
+      "bytes": 12922,
+      "title": "bWAPP - Heartbleed Vulnerability",
+      "login_gate": false,
+      "body_contains": {
+        "h1": "bWAPP"
+      }
+    },
+    {
+      "bug_id": 88,
+      "name": "POODLE Vulnerability",
+      "path": "insuff_transp_layer_protect_4.php",
+      "source_file_exists": true,
+      "status": 200,
+      "content_type": "text/html; charset=UTF-8",
+      "bytes": 13069,
+      "title": "bWAPP - Insufficient Transport Layer Protection",
+      "login_gate": false,
+      "body_contains": {
+        "h1": "bWAPP"
+      }
+    },
+    {
+      "bug_id": 89,
+      "name": "SSL 2.0 Deprecated Protocol",
+      "path": "insuff_transp_layer_protect_2.php",
+      "source_file_exists": true,
+      "status": 200,
+      "content_type": "text/html; charset=UTF-8",
+      "bytes": 13059,
+      "title": "bWAPP - Insufficient Transport Layer Protection",
+      "login_gate": false,
+      "body_contains": {
+        "h1": "bWAPP"
+      }
+    },
+    {
+      "bug_id": 97,
+      "name": "Restrict Device Access",
+      "path": "restrict_device_access.php",
+      "source_file_exists": true,
+      "status": 200,
+      "content_type": "text/html; charset=UTF-8",
+      "bytes": 13119,
+      "title": "bWAPP - Missing Functional Level Access Control",
+      "login_gate": false,
+      "body_contains": {
+        "h1": "bWAPP"
+      }
+    },
+    {
+      "bug_id": 98,
+      "name": "Restrict Folder Access",
+      "path": "restrict_folder_access.php",
+      "source_file_exists": true,
+      "status": 200,
+      "content_type": "text/html; charset=UTF-8",
+      "bytes": 13705,
+      "title": "bWAPP - Missing Functional Level Access Control",
+      "login_gate": false,
+      "body_contains": {
+        "h1": "bWAPP"
+      },
+      "state_note": "GET at security_level=0 may remove documents/.htaccess; no such file existed before this run, so the request is idempotent",
+      "htaccess_before": false
+    },
+    {
+      "bug_id": 107,
+      "name": "Heartbleed Vulnerability",
+      "path": "heartbleed.php",
+      "source_file_exists": true,
+      "status": 200,
+      "content_type": "text/html; charset=UTF-8",
+      "bytes": 12922,
+      "title": "bWAPP - Heartbleed Vulnerability",
+      "login_gate": false,
+      "body_contains": {
+        "h1": "bWAPP"
+      }
+    },
+    {
+      "bug_id": 109,
+      "name": "PHP Eval Function",
+      "path": "php_eval.php",
+      "source_file_exists": true,
+      "status": 200,
+      "content_type": "text/html; charset=UTF-8",
+      "bytes": 12692,
+      "title": "bWAPP - PHP Eval Function",
+      "login_gate": false,
+      "body_contains": {
+        "h1": "bWAPP"
+      }
+    },
+    {
+      "bug_id": 110,
+      "name": "phpMyAdmin BBCode Tag XSS",
+      "path": "xss_phpmyadmin.php",
+      "source_file_exists": true,
+      "status": 200,
+      "content_type": "text/html; charset=UTF-8",
+      "bytes": 12955,
+      "title": "bWAPP - phpMyAdmin BBCode Tag XSS",
+      "login_gate": false,
+      "body_contains": {
+        "h1": "bWAPP"
+      }
+    },
+    {
+      "bug_id": 114,
+      "name": "SQLiteManager XSS",
+      "path": "xss_sqlitemanager.php",
+      "source_file_exists": true,
+      "status": 200,
+      "content_type": "text/html; charset=UTF-8",
+      "bytes": 12973,
+      "title": "bWAPP - SQLiteManager XSS",
+      "login_gate": false,
+      "body_contains": {
+        "h1": "bWAPP"
+      }
+    },
+    {
+      "bug_id": 131,
+      "name": "We Steal Secrets... (html)",
+      "path": "secret_html.php",
+      "source_file_exists": true,
+      "status": 200,
+      "content_type": "text/html; charset=UTF-8",
+      "bytes": 12661,
+      "title": "bWAPP - We Steal Secrets...",
+      "login_gate": false,
+      "body_contains": {
+        "h1": "bWAPP"
+      }
+    },
+    {
+      "bug_id": 132,
+      "name": "We Steal Secrets... (plain)",
+      "path": "secret.php",
+      "source_file_exists": true,
+      "status": 200,
+      "content_type": "text/plain;charset=UTF-8",
+      "bytes": 19,
+      "title": "",
+      "login_gate": false,
+      "body_contains": {
+        "h1": ""
+      }
+    }
+  ],
+  "captcha_excluded": [
+    {
+      "bug_id": 17,
+      "name": "SQL Injection (CAPTCHA)",
+      "path": "sqli_9.php",
+      "source_file_exists": true,
+      "status": 200,
+      "content_type": "text/html; charset=UTF-8",
+      "bytes": 13168,
+      "title": "bWAPP - Manual Intervention Required!",
+      "login_gate": false,
+      "body_contains": {
+        "h1": "bWAPP"
+      }
+    },
+    {
+      "bug_id": 129,
+      "name": "Manual Intervention Required!",
+      "path": "manual_interv.php",
+      "source_file_exists": true,
+      "status": 200,
+      "content_type": "text/html; charset=UTF-8",
+      "bytes": 13168,
+      "title": "bWAPP - Manual Intervention Required!",
+      "login_gate": false,
+      "body_contains": {
+        "h1": "bWAPP"
+      }
+    }
+  ],
+  "summary": {
+    "total_route_only": 27,
+    "http_200": 27,
+    "http_404": 0,
+    "source_files_present": 27,
+    "captcha_rows_checked": 2
+  }
+}

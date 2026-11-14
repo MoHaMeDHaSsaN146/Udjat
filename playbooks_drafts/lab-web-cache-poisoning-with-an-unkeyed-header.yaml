@@ -1,0 +1,42 @@
+id: lab-web-cache-poisoning-with-an-unkeyed-header
+category: CLIENT
+trigger:
+  indicator: unkeyed header cache poisoning reflection
+  context: absolute resource import url
+technique: 'Detection-only: request one page with a single candidate forwarding header
+  (X-Forwarded-Host, then X-Host, then X-Original-URL) and check whether an absolute
+  resource URL in the per-request body now points at the supplied host. Confirmed only
+  when a header-less replay of the same URL is served the poisoned body from cache and
+  the baseline body is clean.'
+tool_hint: 'Manual/Burp Repeater or a bounded HTTP client; no automated cache-poisoning
+  runner exists yet. Use a unique cache-buster per probe so you do not overwrite a live
+  entry.'
+confidence: low
+auto_try: false
+requires_second_confirmation: false
+source: 'writeup: URL https://portswigger.net/web-security/web-cache-poisoning/exploiting-design-flaws/lab-web-cache-poisoning-with-an-unkeyed-header'
+notes: |
+  PROVENANCE: input_kind=writeup; input_ref=https://portswigger.net/web-security/web-cache-poisoning/exploiting-design-flaws/lab-web-cache-poisoning-with-an-unkeyed-header; extraction=offline; extracted_at=2026-10-20T14:54:01+00:00; UNTESTED - methodology only, never auto-run.
+  Offline parse: 0 weapon line(s) and 0 code block(s) dropped by the denylist. Unreviewed heuristic — operator must edit before saving. A poisoned entry is served to every user requesting the same URL until the cache expires, leading to client-side script execution in their browser.
+  REVIEW 2026-10-20 (lab-prep, still tier=draft, not promoted):
+  - category INFO -> CLIENT: the demonstrated impact is client-side script execution from a cached response, not an informational observation. INPVAL was rejected because the flaw is a header value reaching a cached body, not injection into a server-side interpreter (SQL/shell/template).
+  - trigger.indicator 'X-Cache: miss' replaced: that header only proves a cache answered, which is true on healthy targets too and produced a false trigger on every cached site. The new indicator names the actual defect (an unkeyed header reflected into a resource URL) and .context adds the discriminator.
+  - verification block added (the draft had none) using the host-header draft as the format reference.
+  - header list is no longer hardcoded: one candidate per request from X-Forwarded-Host, X-Host, X-Original-URL; never several at once.
+  - Lab evidence: labs/drafts/REPORT.md, ground truth labs/drafts/ground_truth.json.
+exclude: []
+steps:
+- 'Pick one target path whose response body builds an absolute URL (a script/stylesheet import, or a redirect target). Record the baseline body with no extra request headers.'
+- 'Send the request once with X-Forwarded-Host: <canary-host> and a unique cache-buster query value so the probe cannot overwrite an entry other users are served. Only one candidate header per request.'
+- 'Compare against the baseline: the finding requires the canary host to appear inside an absolute resource-import URL in the body (for example src="http://<canary-host>/resources/js/tracking.js"), not merely echoed in a header or a text field.'
+- 'If X-Forwarded-Host is ignored, repeat the same single request with X-Host, then with X-Original-URL. Do not send several headers at once — a combined request cannot tell you which one is unkeyed.'
+- 'Establish that the header is not part of the cache key: send the identical URL once with the header and once without it, then confirm the cached response served to the header-less request still carries the canary-derived URL.'
+- 'Confirm caching is actually in play from the response itself (X-Cache/Age/Cache-Control) — X-Cache: miss alone is not evidence of poisoning; it is only a cache hint.'
+- 'Stop at the reflection. Do not request the canary resource, do not serve a live payload from it, and do not leave a poisoned entry behind: purge or let the TTL expire.'
+verification:
+  true_positive: 'An absolute resource URL in the cached body points at the canary host that was supplied only through an unkeyed request header, the same URL without that header serves the poisoned body, and the baseline body does not contain the canary host.'
+  false_positive: 'The canary host appears only in an echoed response header, in a relative URL, or in unrelated page text; the body changes per-request but is never served from cache; a proxy rewrites or normalizes the header; the cache-buster made every request a miss so nothing was actually cached; or X-Cache: miss is the only observation.'
+references:
+- 'https://portswigger.net/web-security/web-cache-poisoning/exploiting-design-flaws/lab-web-cache-poisoning-with-an-unkeyed-header'
+tier: draft
+keywords: []

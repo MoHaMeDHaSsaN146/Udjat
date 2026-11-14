@@ -1,0 +1,172 @@
+{
+  "url": "https://ginandjuice.shop/login",
+  "baseline": {
+    "status": 200,
+    "len": 7492,
+    "stable": true
+  },
+  "rows": [
+    {
+      "name": "error",
+      "mode": "raw",
+      "status": 200,
+      "len": 7492,
+      "reflected": false,
+      "changed": false,
+      "read": false,
+      "note": "",
+      "context": "",
+      "snippet": ""
+    },
+    {
+      "name": "username",
+      "mode": "raw",
+      "status": 200,
+      "len": 7492,
+      "reflected": false,
+      "changed": false,
+      "read": false,
+      "note": "",
+      "context": "",
+      "snippet": ""
+    },
+    {
+      "name": "password",
+      "mode": "raw",
+      "status": 200,
+      "len": 7492,
+      "reflected": false,
+      "changed": false,
+      "read": false,
+      "note": "",
+      "context": "",
+      "snippet": ""
+    },
+    {
+      "name": "email",
+      "mode": "raw",
+      "status": 200,
+      "len": 7492,
+      "reflected": false,
+      "changed": false,
+      "read": false,
+      "note": "",
+      "context": "",
+      "snippet": ""
+    },
+    {
+      "name": "redirect",
+      "mode": "raw",
+      "status": 200,
+      "len": 1692,
+      "reflected": true,
+      "changed": true,
+      "read": true,
+      "note": "",
+      "context": "text",
+      "snippet": "<input required type=hidden name=\"redirect\" value=\"udjat04canary\"> <span><b>Username</b> carlos<"
+    },
+    {
+      "name": "next",
+      "mode": "raw",
+      "status": 200,
+      "len": 7492,
+      "reflected": false,
+      "changed": false,
+      "read": false,
+      "note": "",
+      "context": "",
+      "snippet": ""
+    },
+    {
+      "name": "return",
+      "mode": "raw",
+      "status": 200,
+      "len": 7492,
+      "reflected": false,
+      "changed": false,
+      "read": false,
+      "note": "",
+      "context": "",
+      "snippet": ""
+    },
+    {
+      "name": "url",
+      "mode": "raw",
+      "status": 200,
+      "len": 7492,
+      "reflected": false,
+      "changed": false,
+      "read": false,
+      "note": "",
+      "context": "",
+      "snippet": ""
+    },
+    {
+      "name": "message",
+      "mode": "raw",
+      "status": 200,
+      "len": 7492,
+      "reflected": false,
+      "changed": false,
+      "read": false,
+      "note": "",
+      "context": "",
+      "snippet": ""
+    },
+    {
+      "name": "msg",
+      "mode": "raw",
+      "status": 200,
+      "len": 7492,
+      "reflected": false,
+      "changed": false,
+      "read": false,
+      "note": "",
+      "context": "",
+      "snippet": ""
+    },
+    {
+      "name": "code",
+      "mode": "raw",
+      "status": 200,
+      "len": 7492,
+      "reflected": false,
+      "changed": false,
+      "read": false,
+      "note": "",
+      "context": "",
+      "snippet": ""
+    },
+    {
+      "name": "reason",
+      "mode": "raw",
+      "status": 200,
+      "len": 7492,
+      "reflected": false,
+      "changed": false,
+      "read": false,
+      "note": "",
+      "context": "",
+      "snippet": ""
+    },
+    {
+      "name": "notice",
+      "mode": "raw",
+      "status": 200,
+      "len": 7492,
+      "reflected": false,
+      "changed": false,
+      "read": false,
+      "note": "",
+      "context": "",
+      "snippet": ""
+    }
+  ],
+  "read": [
+    "redirect"
+  ],
+  "reflected": [
+    "redirect"
+  ]
+}

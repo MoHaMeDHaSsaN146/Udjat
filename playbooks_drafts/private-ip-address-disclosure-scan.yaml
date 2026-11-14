@@ -1,0 +1,35 @@
+id: private-ip-address-disclosure-scan
+category: INPVAL
+trigger:
+  indicator: http://example.test/
+confidence: low
+auto_try: false
+requires_second_confirmation: false
+source: 'writeup: C:\Users\Mohamed Hassan\AppData\Local\Temp\opencode\writeups_opencode_batch3\43_private_ip_address_disclosure_scan.md'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=C:\Users\Mohamed Hassan\AppData\Local\Temp\opencode\writeups_opencode_batch3\43_private_ip_address_disclosure_scan.md;
+  extraction=offline; extracted_at=2026-10-28T09:26:52+00:00; UNTESTED - methodology
+  only, never auto-run.
+
+  Offline parse: 0 weapon line(s) and 0 code block(s) dropped by the denylist. Unreviewed
+  heuristic — operator must edit before saving. Disclosed internal addressing maps
+  the network behind the site, guiding server-side request forgery targeting and internal
+  lateral movement.
+
+  Related: broad-xmlrpc-endpoint-open'
+exclude: []
+steps:
+- Request the target with a single fixed request (GET, or the check's one benign POST
+  where noted), without following redirects, then analyze the returned body locally
+  — no exploit payload is sent and no state is touched.
+- Confirm only when the served markup embeds RFC1918 private addresses (10.x.x.x,
+  192.168.x.x, or 172.16-31.x.x).
+- Too few matches, or a non-HTML body — report not found.
+- HTTP 401/403/404 is not found; HTTP 301/302 is inconclusive — analyze the final
+  page manually; HTTP 429/5xx is inconclusive and rerun.
+- Matched addresses are capped at three in evidence and truncated.
+references: []
+tier: draft
+keywords: []
+body_formats: []
+body_formats_required: false
+needs_structural_signal: false

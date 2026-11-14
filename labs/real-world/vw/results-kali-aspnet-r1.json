@@ -1,0 +1,1552 @@
+{
+  "status": {
+    "scan": {
+      "id": 1,
+      "started_at": "2026-10-29T23:25:17.206173+00:00",
+      "finished_at": "2026-10-29T23:34:24.753336+00:00",
+      "status": "partial"
+    },
+    "events": [
+      {
+        "collector": "crawler",
+        "state": "started",
+        "at": 1793316320.0143104
+      },
+      {
+        "collector": "live_hosts",
+        "state": "started",
+        "at": 1793316320.0316489
+      },
+      {
+        "collector": "tech_fingerprint",
+        "state": "started",
+        "at": 1793316320.0482504
+      },
+      {
+        "collector": "live_hosts",
+        "state": "finished",
+        "at": 1793316428.5723066,
+        "findings": 2,
+        "status": "partial",
+        "warnings": [
+          [
+            "partial",
+            "tool exited 126: BUDGET BLOCKED: adapter has no enforceable shared per-request transport; coverage incomplete"
+          ]
+        ]
+      },
+      {
+        "collector": "tech_fingerprint",
+        "state": "finished",
+        "at": 1793316484.5237086,
+        "findings": 2,
+        "status": "partial",
+        "warnings": [
+          [
+            "partial",
+            "tool exited 126: BUDGET BLOCKED: adapter has no enforceable shared per-request transport; coverage incomplete"
+          ]
+        ]
+      },
+      {
+        "collector": "crawler",
+        "state": "item",
+        "at": 1793316519.654126,
+        "type": "path",
+        "host": "testaspnet.vulnweb.com",
+        "path": "/",
+        "sources": [
+          "katana"
+        ],
+        "url": "http://testaspnet.vulnweb.com:80/"
+      },
+      {
+        "collector": "crawler",
+        "state": "item",
+        "at": 1793316519.6542304,
+        "type": "path",
+        "host": "testaspnet.vulnweb.com",
+        "path": "/Comments.aspx?id=0",
+        "sources": [
+          "python-crawler"
+        ],
+        "url": "http://testaspnet.vulnweb.com:80/Comments.aspx?id=0"
+      },
+      {
+        "collector": "crawler",
+        "state": "item",
+        "at": 1793316519.6542854,
+        "type": "path",
+        "host": "testaspnet.vulnweb.com",
+        "path": "/Comments.aspx?id=2",
+        "sources": [
+          "python-crawler"
+        ],
+        "url": "http://testaspnet.vulnweb.com:80/Comments.aspx?id=2"
+      },
+      {
+        "collector": "crawler",
+        "state": "item",
+        "at": 1793316519.6543348,
+        "type": "path",
+        "host": "testaspnet.vulnweb.com",
+        "path": "/Comments.aspx?id=3",
+        "sources": [
+          "python-crawler"
+        ],
+        "url": "http://testaspnet.vulnweb.com:80/Comments.aspx?id=3"
+      },
+      {
+        "collector": "crawler",
+        "state": "item",
+        "at": 1793316519.6543899,
+        "type": "path",
+        "host": "testaspnet.vulnweb.com",
+        "path": "/ReadNews.aspx?id=0",
+        "sources": [
+          "python-crawler"
+        ],
+        "url": "http://testaspnet.vulnweb.com:80/ReadNews.aspx?id=0"
+      },
+      {
+        "collector": "crawler",
+        "state": "item",
+        "at": 1793316519.6544402,
+        "type": "path",
+        "host": "testaspnet.vulnweb.com",
+        "path": "/ReadNews.aspx?id=0&NewsAd=ads/def.html",
+        "sources": [
+          "python-crawler"
+        ],
+        "url": "http://testaspnet.vulnweb.com:80/ReadNews.aspx?id=0&NewsAd=ads/def.html"
+      },
+      {
+        "collector": "crawler",
+        "state": "item",
+        "at": 1793316519.654489,
+        "type": "path",
+        "host": "testaspnet.vulnweb.com",
+        "path": "/ReadNews.aspx?id=0&amp;NewsAd=ads%2fdef.html",
+        "sources": [
+          "python-crawler"
+        ],
+        "url": "http://testaspnet.vulnweb.com:80/ReadNews.aspx?id=0&amp;NewsAd=ads%2fdef.html"
+      },
+      {
+        "collector": "crawler",
+        "state": "item",
+        "at": 1793316519.654538,
+        "type": "path",
+        "host": "testaspnet.vulnweb.com",
+        "path": "/ReadNews.aspx?id=0&amp;amp%3bNewsAd=ads%2fdef.html",
+        "sources": [
+          "python-crawler"
+        ],
+        "url": "http://testaspnet.vulnweb.com:80/ReadNews.aspx?id=0&amp;amp%3bNewsAd=ads%2fdef.html"
+      },
+      {
+        "collector": "crawler",
+        "state": "item",
+        "at": 1793316519.6545951,
+        "type": "path",
+        "host": "testaspnet.vulnweb.com",
+        "path": "/ReadNews.aspx?id=2",
+        "sources": [
+          "python-crawler"
+        ],
+        "url": "http://testaspnet.vulnweb.com:80/ReadNews.aspx?id=2"
+      },
+      {
+        "collector": "crawler",
+        "state": "item",
+        "at": 1793316519.6546433,
+        "type": "path",
+        "host": "testaspnet.vulnweb.com",
+        "path": "/ReadNews.aspx?id=2&NewsAd=ads/def.html",
+        "sources": [
+          "python-crawler"
+        ],
+        "url": "http://testaspnet.vulnweb.com:80/ReadNews.aspx?id=2&NewsAd=ads/def.html"
+      },
+      {
+        "collector": "crawler",
+        "state": "item",
+        "at": 1793316519.654691,
+        "type": "path",
+        "host": "testaspnet.vulnweb.com",
+        "path": "/ReadNews.aspx?id=2&amp;NewsAd=ads%2fdef.html",
+        "sources": [
+          "python-crawler"
+        ],
+        "url": "http://testaspnet.vulnweb.com:80/ReadNews.aspx?id=2&amp;NewsAd=ads%2fdef.html"
+      },
+      {
+        "collector": "crawler",
+        "state": "item",
+        "at": 1793316519.6547384,
+        "type": "path",
+        "host": "testaspnet.vulnweb.com",
+        "path": "/ReadNews.aspx?id=2&amp;amp%3bNewsAd=ads%2fdef.html",
+        "sources": [
+          "python-crawler"
+        ],
+        "url": "http://testaspnet.vulnweb.com:80/ReadNews.aspx?id=2&amp;amp%3bNewsAd=ads%2fdef.html"
+      },
+      {
+        "collector": "crawler",
+        "state": "item",
+        "at": 1793316519.6547856,
+        "type": "path",
+        "host": "testaspnet.vulnweb.com",
+        "path": "/ReadNews.aspx?id=3",
+        "sources": [
+          "python-crawler"
+        ],
+        "url": "http://testaspnet.vulnweb.com:80/ReadNews.aspx?id=3"
+      },
+      {
+        "collector": "crawler",
+        "state": "item",
+        "at": 1793316519.6548343,
+        "type": "path",
+        "host": "testaspnet.vulnweb.com",
+        "path": "/ReadNews.aspx?id=3&NewsAd=ads/def.html",
+        "sources": [
+          "python-crawler"
+        ],
+        "url": "http://testaspnet.vulnweb.com:80/ReadNews.aspx?id=3&NewsAd=ads/def.html"
+      },
+      {
+        "collector": "crawler",
+        "state": "item",
+        "at": 1793316519.654881,
+        "type": "path",
+        "host": "testaspnet.vulnweb.com",
+        "path": "/ReadNews.aspx?id=3&amp;NewsAd=ads%2fdef.html",
+        "sources": [
+          "python-crawler"
+        ],
+        "url": "http://testaspnet.vulnweb.com:80/ReadNews.aspx?id=3&amp;NewsAd=ads%2fdef.html"
+      },
+      {
+        "collector": "crawler",
+        "state": "item",
+        "at": 1793316519.654928,
+        "type": "path",
+        "host": "testaspnet.vulnweb.com",
+        "path": "/ReadNews.aspx?id=3&amp;amp%3bNewsAd=ads%2fdef.html",
+        "sources": [
+          "python-crawler"
+        ],
+        "url": "http://testaspnet.vulnweb.com:80/ReadNews.aspx?id=3&amp;amp%3bNewsAd=ads%2fdef.html"
+      },
+      {
+        "collector": "crawler",
+        "state": "item",
+        "at": 1793316519.6549757,
+        "type": "path",
+        "host": "testaspnet.vulnweb.com",
+        "path": "/Signup.aspx",
+        "sources": [
+          "python-crawler"
+        ],
+        "url": "http://testaspnet.vulnweb.com:80/Signup.aspx"
+      },
+      {
+        "collector": "crawler",
+        "state": "item",
+        "at": 1793316519.6550233,
+        "type": "path",
+        "host": "testaspnet.vulnweb.com",
+        "path": "/about.aspx",
+        "sources": [
+          "python-crawler"
+        ],
+        "url": "http://testaspnet.vulnweb.com:80/about.aspx"
+      },
+      {
+        "collector": "crawler",
+        "state": "item",
+        "at": 1793316519.6550722,
+        "type": "path",
+        "host": "testaspnet.vulnweb.com",
+        "path": "/ads/acunetix.gif",
+        "sources": [
+          "python-crawler"
+        ],
+        "url": "http://testaspnet.vulnweb.com:80/ads/acunetix.gif"
+      },
+      {
+        "collector": "crawler",
+        "state": "item",
+        "at": 1793316519.6551187,
+        "type": "path",
+        "host": "testaspnet.vulnweb.com",
+        "path": "/ads/def.html",
+        "sources": [
+          "python-crawler"
+        ],
+        "url": "http://testaspnet.vulnweb.com:80/ads/def.html"
+      },
+      {
+        "collector": "crawler",
+        "state": "item",
+        "at": 1793316519.655166,
+        "type": "path",
+        "host": "testaspnet.vulnweb.com",
+        "path": "/default.aspx",
+        "sources": [
+          "python-crawler"
+        ],
+        "url": "http://testaspnet.vulnweb.com:80/default.aspx"
+      },
+      {
+        "collector": "crawler",
+        "state": "item",
+        "at": 1793316519.6552126,
+        "type": "path",
+        "host": "testaspnet.vulnweb.com",
+        "path": "/images/comment-after.gif",
+        "sources": [
+          "python-crawler"
+        ],
+        "url": "http://testaspnet.vulnweb.com:80/images/comment-after.gif"
+      },
+      {
+        "collector": "crawler",
+        "state": "item",
+        "at": 1793316519.6552582,
+        "type": "path",
+        "host": "testaspnet.vulnweb.com",
+        "path": "/images/comment-before.gif",
+        "sources": [
+          "python-crawler"
+        ],
+        "url": "http://testaspnet.vulnweb.com:80/images/comment-before.gif"
+      },
+      {
+        "collector": "crawler",
+        "state": "item",
+        "at": 1793316519.6553042,
+        "type": "path",
+        "host": "testaspnet.vulnweb.com",
+        "path": "/images/logo_acunetix.gif",
+        "sources": [
+          "python-crawler"
+        ],
+        "url": "http://testaspnet.vulnweb.com:80/images/logo_acunetix.gif"
+      },
+      {
+        "collector": "crawler",
+        "state": "item",
+        "at": 1793316519.6557207,
+        "type": "path",
+        "host": "testaspnet.vulnweb.com",
+        "path": "/images/rss.gif",
+        "sources": [
+          "python-crawler"
+        ],
+        "url": "http://testaspnet.vulnweb.com:80/images/rss.gif"
+      },
+      {
+        "collector": "crawler",
+        "state": "item",
+        "at": 1793316519.6560056,
+        "type": "path",
+        "host": "testaspnet.vulnweb.com",
+        "path": "/login.aspx",
+        "sources": [
+          "python-crawler"
+        ],
+        "url": "http://testaspnet.vulnweb.com:80/login.aspx"
+      },
+      {
+        "collector": "crawler",
+        "state": "item",
+        "at": 1793316519.6563275,
+        "type": "path",
+        "host": "testaspnet.vulnweb.com",
+        "path": "/robots.txt",
+        "sources": [
+          "katana"
+        ],
+        "url": "http://testaspnet.vulnweb.com:80/robots.txt"
+      },
+      {
+        "collector": "crawler",
+        "state": "item",
+        "at": 1793316519.6586957,
+        "type": "path",
+        "host": "testaspnet.vulnweb.com",
+        "path": "/rssFeed.aspx",
+        "sources": [
+          "python-crawler"
+        ],
+        "url": "http://testaspnet.vulnweb.com:80/rssFeed.aspx"
+      },
+      {
+        "collector": "crawler",
+        "state": "item",
+        "at": 1793316519.6591635,
+        "type": "path",
+        "host": "testaspnet.vulnweb.com",
+        "path": "/sitemap.xml",
+        "sources": [
+          "katana"
+        ],
+        "url": "http://testaspnet.vulnweb.com:80/sitemap.xml"
+      },
+      {
+        "collector": "crawler",
+        "state": "item",
+        "at": 1793316519.659408,
+        "type": "path",
+        "host": "testaspnet.vulnweb.com",
+        "path": "/styles.css",
+        "sources": [
+          "python-crawler"
+        ],
+        "url": "http://testaspnet.vulnweb.com:80/styles.css"
+      },
+      {
+        "collector": "crawler",
+        "state": "finished",
+        "at": 1793316521.755598,
+        "findings": 33,
+        "status": "partial",
+        "warnings": [
+          [
+            "partial",
+            "tool exited 2: flag needs an argument: -h\nUsage of hakrawler:\n  -d int\n    \tDepth to crawl. (default 2)\n  -dr\n    \tDisable following HTTP redirects.\n  -h string\n    \tCustom headers separated by two semi-colons. E.g."
+          ],
+          [
+            "partial",
+            "tool exited 126: ADAPTER CONTRACT: hakrawler disabled \u2014 its help probe failed identity/required-flag checks; coverage degraded"
+          ]
+        ]
+      },
+      {
+        "collector": "crawl_modes",
+        "state": "started",
+        "at": 1793316521.7687387
+      },
+      {
+        "collector": "js_analysis",
+        "state": "started",
+        "at": 1793316521.7794814
+      },
+      {
+        "collector": "crawl_modes",
+        "state": "finished",
+        "at": 1793316634.2351623,
+        "findings": 0,
+        "status": "done",
+        "warnings": []
+      },
+      {
+        "collector": "js_analysis",
+        "state": "finished",
+        "at": 1793316726.4986227,
+        "findings": 11,
+        "status": "done",
+        "warnings": []
+      },
+      {
+        "collector": "playbook_engine",
+        "state": "started",
+        "at": 1793316828.0606039
+      },
+      {
+        "collector": "playbook_engine",
+        "state": "finished",
+        "at": 1793316864.7116997
+      },
+      {
+        "collector": "watchlist",
+        "state": "started",
+        "at": 1793316864.7117088
+      },
+      {
+        "collector": "watchlist",
+        "state": "finished",
+        "at": 1793316864.752147
+      }
+    ],
+    "done": true,
+    "error": null,
+    "counts": {
+      "hosts": 2,
+      "endpoints": 43,
+      "tech_stack": 3,
+      "findings": 55
+    },
+    "suggestions": 15,
+    "total": 5,
+    "eta": {
+      "total": 125,
+      "remaining": 80.0,
+      "per_collector": {
+        "subdomain_enum": 20,
+        "crawler": 60,
+        "live_hosts": 15,
+        "tech_fingerprint": 20,
+        "crawl_modes": 45,
+        "js_analysis": 30
+      }
+    }
+  },
+  "findings": {
+    "findings": [
+      {
+        "id": 1,
+        "service_id": 1,
+        "endpoint_id": null,
+        "hostname": "testaspnet.vulnweb.com",
+        "endpoint_method": null,
+        "endpoint_path": null,
+        "category": "INFO",
+        "kind": "live_host",
+        "value": "testaspnet.vulnweb.com [200] acublog news",
+        "raw_json": "{\"url\": \"http://testaspnet.vulnweb.com\", \"status\": 200, \"server\": \"Microsoft-IIS/8.5\", \"title\": \"acublog news\", \"cache_headers\": {\"cache-control\": \"private\"}}"
+      },
+      {
+        "id": 2,
+        "service_id": null,
+        "endpoint_id": null,
+        "hostname": "testaspnet.vulnweb.com",
+        "endpoint_method": null,
+        "endpoint_path": null,
+        "category": "INFO",
+        "kind": "tech",
+        "value": "server-header: Microsoft-IIS/8.5",
+        "raw_json": "{\"software\": \"Microsoft-IIS/8.5\", \"source\": \"banner-grab\"}"
+      },
+      {
+        "id": 3,
+        "service_id": null,
+        "endpoint_id": null,
+        "hostname": "testaspnet.vulnweb.com",
+        "endpoint_method": null,
+        "endpoint_path": null,
+        "category": "INFO",
+        "kind": "tech",
+        "value": "Microsoft-IIS/8.5",
+        "raw_json": "{\"software\": \"Microsoft-IIS/8.5\", \"source\": \"banner-grab\"}"
+      },
+      {
+        "id": 4,
+        "service_id": null,
+        "endpoint_id": null,
+        "hostname": "testaspnet.vulnweb.com",
+        "endpoint_method": null,
+        "endpoint_path": null,
+        "category": "INFO",
+        "kind": "tech",
+        "value": "ASP.NET",
+        "raw_json": "{\"software\": \"ASP.NET\", \"source\": \"banner-grab\"}"
+      },
+      {
+        "id": 5,
+        "service_id": 1,
+        "endpoint_id": 1,
+        "hostname": "testaspnet.vulnweb.com",
+        "endpoint_method": null,
+        "endpoint_path": "/",
+        "category": "INFO",
+        "kind": "endpoint",
+        "value": "testaspnet.vulnweb.com/",
+        "raw_json": "{\"response\": {\"anon\": {\"body_stats\": null, \"content_type\": null, \"cookies\": null, \"error\": \"URLError\", \"final_url\": \"https://testaspnet.vulnweb.com:443/\", \"formats\": null, \"forms\": null, \"headers\": null, \"hints\": null, \"json_keys\": null, \"length\": null, \"location\": null, \"params\": null, \"post_actions\": null, \"quoted_formats\": null, \"signals\": null, \"status\": null, \"title\": null}, \"auth\": null, \"classification\": \"unreachable\", \"modes\": \"anon\"}, \"sources\": [\"endpoint\", \"katana\"], \"url\": \"http://testaspnet.vulnweb.com:80/\"}"
+      },
+      {
+        "id": 6,
+        "service_id": 1,
+        "endpoint_id": 2,
+        "hostname": "testaspnet.vulnweb.com",
+        "endpoint_method": null,
+        "endpoint_path": "/Comments.aspx?id=0",
+        "category": "INFO",
+        "kind": "endpoint",
+        "value": "testaspnet.vulnweb.com/Comments.aspx?id=0",
+        "raw_json": "{\"response\": {\"anon\": {\"body_stats\": {\"colon_records\": 0, \"ini_sections\": 0, \"lines\": 0, \"spec_paths\": 0}, \"content_type\": \"\", \"cookies\": [{\"httponly\": true, \"name\": \"ASP.NET_SessionId\", \"samesite\": \"\", \"secure\": false}], \"error\": null, \"final_url\": \"http://testaspnet.vulnweb.com:80/Comments.aspx\", \"formats\": [], \"forms\": [], \"headers\": {\"cache-control\": \"private\", \"content-length\": \"0\", \"server\": \"Microsoft-IIS/8.5\", \"x-aspnet-version\": \"2.0.50727\", \"x-powered-by\": \"ASP.NET\"}, \"hints\": {}, \"json_keys\": [], \"length\": 0, \"location\": \"\", \"params\": [], \"post_actions\": [], \"quoted_formats\": [], \"signals\": [\"cookie:no-samesite\", \"cookie:no-secure\"], \"status\": 200, \"title\": \"\"}, \"auth\": null, \"classification\": \"uncompared\", \"modes\": \"anon\"}, \"sources\": [\"endpoint\", \"python-crawler\"], \"url\": \"http://testaspnet.vulnweb.com:80/Comments.aspx?id=0\"}"
+      },
+      {
+        "id": 7,
+        "service_id": 1,
+        "endpoint_id": 3,
+        "hostname": "testaspnet.vulnweb.com",
+        "endpoint_method": null,
+        "endpoint_path": "/Comments.aspx?id=2",
+        "category": "INFO",
+        "kind": "endpoint",
+        "value": "testaspnet.vulnweb.com/Comments.aspx?id=2",
+        "raw_json": "{\"response\": {\"anon\": {\"body_stats\": {\"colon_records\": 0, \"ini_sections\": 0, \"lines\": 0, \"spec_paths\": 0}, \"content_type\": \"\", \"cookies\": [{\"httponly\": true, \"name\": \"ASP.NET_SessionId\", \"samesite\": \"\", \"secure\": false}], \"error\": null, \"final_url\": \"http://testaspnet.vulnweb.com:80/Comments.aspx\", \"formats\": [], \"forms\": [], \"headers\": {\"cache-control\": \"private\", \"content-length\": \"0\", \"server\": \"Microsoft-IIS/8.5\", \"x-aspnet-version\": \"2.0.50727\", \"x-powered-by\": \"ASP.NET\"}, \"hints\": {}, \"json_keys\": [], \"length\": 0, \"location\": \"\", \"params\": [], \"post_actions\": [], \"quoted_formats\": [], \"signals\": [\"cookie:no-samesite\", \"cookie:no-secure\"], \"status\": 200, \"title\": \"\"}, \"auth\": null, \"classification\": \"uncompared\", \"modes\": \"anon\"}, \"sources\": [\"endpoint\", \"python-crawler\"], \"url\": \"http://testaspnet.vulnweb.com:80/Comments.aspx?id=2\"}"
+      },
+      {
+        "id": 8,
+        "service_id": 1,
+        "endpoint_id": 4,
+        "hostname": "testaspnet.vulnweb.com",
+        "endpoint_method": null,
+        "endpoint_path": "/Comments.aspx?id=3",
+        "category": "INFO",
+        "kind": "endpoint",
+        "value": "testaspnet.vulnweb.com/Comments.aspx?id=3",
+        "raw_json": "{\"response\": {\"anon\": {\"body_stats\": {\"colon_records\": 0, \"ini_sections\": 0, \"lines\": 0, \"spec_paths\": 0}, \"content_type\": \"\", \"cookies\": [{\"httponly\": true, \"name\": \"ASP.NET_SessionId\", \"samesite\": \"\", \"secure\": false}], \"error\": null, \"final_url\": \"http://testaspnet.vulnweb.com:80/Comments.aspx\", \"formats\": [], \"forms\": [], \"headers\": {\"cache-control\": \"private\", \"content-length\": \"0\", \"server\": \"Microsoft-IIS/8.5\", \"x-aspnet-version\": \"2.0.50727\", \"x-powered-by\": \"ASP.NET\"}, \"hints\": {}, \"json_keys\": [], \"length\": 0, \"location\": \"\", \"params\": [], \"post_actions\": [], \"quoted_formats\": [], \"signals\": [\"cookie:no-samesite\", \"cookie:no-secure\"], \"status\": 200, \"title\": \"\"}, \"auth\": null, \"classification\": \"uncompared\", \"modes\": \"anon\"}, \"sources\": [\"endpoint\", \"python-crawler\"], \"url\": \"http://testaspnet.vulnweb.com:80/Comments.aspx?id=3\"}"
+      },
+      {
+        "id": 9,
+        "service_id": 1,
+        "endpoint_id": 5,
+        "hostname": "testaspnet.vulnweb.com",
+        "endpoint_method": null,
+        "endpoint_path": "/ReadNews.aspx?id=0",
+        "category": "INFO",
+        "kind": "endpoint",
+        "value": "testaspnet.vulnweb.com/ReadNews.aspx?id=0",
+        "raw_json": "{\"response\": {\"anon\": {\"body_stats\": {\"colon_records\": 0, \"ini_sections\": 0, \"lines\": 0, \"spec_paths\": 0}, \"content_type\": \"\", \"cookies\": [{\"httponly\": true, \"name\": \"ASP.NET_SessionId\", \"samesite\": \"\", \"secure\": false}], \"error\": null, \"final_url\": \"http://testaspnet.vulnweb.com:80/ReadNews.aspx\", \"formats\": [], \"forms\": [], \"headers\": {\"cache-control\": \"private\", \"content-length\": \"0\", \"server\": \"Microsoft-IIS/8.5\", \"x-aspnet-version\": \"2.0.50727\", \"x-powered-by\": \"ASP.NET\"}, \"hints\": {}, \"json_keys\": [], \"length\": 0, \"location\": \"\", \"params\": [], \"post_actions\": [], \"quoted_formats\": [], \"signals\": [\"cookie:no-samesite\", \"cookie:no-secure\"], \"status\": 200, \"title\": \"\"}, \"auth\": null, \"classification\": \"uncompared\", \"modes\": \"anon\"}, \"sources\": [\"endpoint\", \"python-crawler\"], \"url\": \"http://testaspnet.vulnweb.com:80/ReadNews.aspx?id=0\"}"
+      },
+      {
+        "id": 10,
+        "service_id": 1,
+        "endpoint_id": 6,
+        "hostname": "testaspnet.vulnweb.com",
+        "endpoint_method": null,
+        "endpoint_path": "/ReadNews.aspx?id=0&NewsAd=ads/def.html",
+        "category": "INFO",
+        "kind": "endpoint",
+        "value": "testaspnet.vulnweb.com/ReadNews.aspx?id=0&NewsAd=ads/def.html",
+        "raw_json": "{\"response\": {\"anon\": {\"body_stats\": {\"colon_records\": 0, \"ini_sections\": 0, \"lines\": 0, \"spec_paths\": 0}, \"content_type\": \"\", \"cookies\": [{\"httponly\": true, \"name\": \"ASP.NET_SessionId\", \"samesite\": \"\", \"secure\": false}], \"error\": null, \"final_url\": \"http://testaspnet.vulnweb.com:80/ReadNews.aspx\", \"formats\": [], \"forms\": [], \"headers\": {\"cache-control\": \"private\", \"content-length\": \"0\", \"server\": \"Microsoft-IIS/8.5\", \"x-aspnet-version\": \"2.0.50727\", \"x-powered-by\": \"ASP.NET\"}, \"hints\": {}, \"json_keys\": [], \"length\": 0, \"location\": \"\", \"params\": [], \"post_actions\": [], \"quoted_formats\": [], \"signals\": [\"cookie:no-samesite\", \"cookie:no-secure\"], \"status\": 200, \"title\": \"\"}, \"auth\": null, \"classification\": \"uncompared\", \"modes\": \"anon\"}, \"sources\": [\"endpoint\", \"python-crawler\"], \"url\": \"http://testaspnet.vulnweb.com:80/ReadNews.aspx?id=0&NewsAd=ads/def.html\"}"
+      },
+      {
+        "id": 11,
+        "service_id": 1,
+        "endpoint_id": 7,
+        "hostname": "testaspnet.vulnweb.com",
+        "endpoint_method": null,
+        "endpoint_path": "/ReadNews.aspx?id=0&amp;NewsAd=ads%2fdef.html",
+        "category": "INFO",
+        "kind": "endpoint",
+        "value": "testaspnet.vulnweb.com/ReadNews.aspx?id=0&amp;NewsAd=ads%2fdef.html",
+        "raw_json": "{\"response\": {\"anon\": {\"body_stats\": {\"colon_records\": 0, \"ini_sections\": 0, \"lines\": 0, \"spec_paths\": 0}, \"content_type\": \"\", \"cookies\": [{\"httponly\": true, \"name\": \"ASP.NET_SessionId\", \"samesite\": \"\", \"secure\": false}], \"error\": null, \"final_url\": \"http://testaspnet.vulnweb.com:80/ReadNews.aspx\", \"formats\": [], \"forms\": [], \"headers\": {\"cache-control\": \"private\", \"content-length\": \"0\", \"server\": \"Microsoft-IIS/8.5\", \"x-aspnet-version\": \"2.0.50727\", \"x-powered-by\": \"ASP.NET\"}, \"hints\": {}, \"json_keys\": [], \"length\": 0, \"location\": \"\", \"params\": [], \"post_actions\": [], \"quoted_formats\": [], \"signals\": [\"cookie:no-samesite\", \"cookie:no-secure\"], \"status\": 200, \"title\": \"\"}, \"auth\": null, \"classification\": \"uncompared\", \"modes\": \"anon\"}, \"sources\": [\"endpoint\", \"python-crawler\"], \"url\": \"http://testaspnet.vulnweb.com:80/ReadNews.aspx?id=0&amp;NewsAd=ads%2fdef.html\"}"
+      },
+      {
+        "id": 12,
+        "service_id": 1,
+        "endpoint_id": 8,
+        "hostname": "testaspnet.vulnweb.com",
+        "endpoint_method": null,
+        "endpoint_path": "/ReadNews.aspx?id=0&amp;amp%3bNewsAd=ads%2fdef.html",
+        "category": "INFO",
+        "kind": "endpoint",
+        "value": "testaspnet.vulnweb.com/ReadNews.aspx?id=0&amp;amp%3bNewsAd=ads%2fdef.html",
+        "raw_json": "{\"response\": {\"anon\": {\"body_stats\": {\"colon_records\": 0, \"ini_sections\": 0, \"lines\": 0, \"spec_paths\": 0}, \"content_type\": \"\", \"cookies\": [{\"httponly\": true, \"name\": \"ASP.NET_SessionId\", \"samesite\": \"\", \"secure\": false}], \"error\": null, \"final_url\": \"http://testaspnet.vulnweb.com:80/ReadNews.aspx\", \"formats\": [], \"forms\": [], \"headers\": {\"cache-control\": \"private\", \"content-length\": \"0\", \"server\": \"Microsoft-IIS/8.5\", \"x-aspnet-version\": \"2.0.50727\", \"x-powered-by\": \"ASP.NET\"}, \"hints\": {}, \"json_keys\": [], \"length\": 0, \"location\": \"\", \"params\": [], \"post_actions\": [], \"quoted_formats\": [], \"signals\": [\"cookie:no-samesite\", \"cookie:no-secure\"], \"status\": 200, \"title\": \"\"}, \"auth\": null, \"classification\": \"uncompared\", \"modes\": \"anon\"}, \"sources\": [\"endpoint\", \"python-crawler\"], \"url\": \"http://testaspnet.vulnweb.com:80/ReadNews.aspx?id=0&amp;amp%3bNewsAd=ads%2fdef.html\"}"
+      },
+      {
+        "id": 13,
+        "service_id": 1,
+        "endpoint_id": 9,
+        "hostname": "testaspnet.vulnweb.com",
+        "endpoint_method": null,
+        "endpoint_path": "/ReadNews.aspx?id=2",
+        "category": "INFO",
+        "kind": "endpoint",
+        "value": "testaspnet.vulnweb.com/ReadNews.aspx?id=2",
+        "raw_json": "{\"response\": {\"anon\": {\"body_stats\": {\"colon_records\": 0, \"ini_sections\": 0, \"lines\": 0, \"spec_paths\": 0}, \"content_type\": \"\", \"cookies\": [{\"httponly\": true, \"name\": \"ASP.NET_SessionId\", \"samesite\": \"\", \"secure\": false}], \"error\": null, \"final_url\": \"http://testaspnet.vulnweb.com:80/ReadNews.aspx\", \"formats\": [], \"forms\": [], \"headers\": {\"cache-control\": \"private\", \"content-length\": \"0\", \"server\": \"Microsoft-IIS/8.5\", \"x-aspnet-version\": \"2.0.50727\", \"x-powered-by\": \"ASP.NET\"}, \"hints\": {}, \"json_keys\": [], \"length\": 0, \"location\": \"\", \"params\": [], \"post_actions\": [], \"quoted_formats\": [], \"signals\": [\"cookie:no-samesite\", \"cookie:no-secure\"], \"status\": 200, \"title\": \"\"}, \"auth\": null, \"classification\": \"uncompared\", \"modes\": \"anon\"}, \"sources\": [\"endpoint\", \"python-crawler\"], \"url\": \"http://testaspnet.vulnweb.com:80/ReadNews.aspx?id=2\"}"
+      },
+      {
+        "id": 14,
+        "service_id": 1,
+        "endpoint_id": 10,
+        "hostname": "testaspnet.vulnweb.com",
+        "endpoint_method": null,
+        "endpoint_path": "/ReadNews.aspx?id=2&NewsAd=ads/def.html",
+        "category": "INFO",
+        "kind": "endpoint",
+        "value": "testaspnet.vulnweb.com/ReadNews.aspx?id=2&NewsAd=ads/def.html",
+        "raw_json": "{\"response\": {\"anon\": {\"body_stats\": {\"colon_records\": 0, \"ini_sections\": 0, \"lines\": 0, \"spec_paths\": 0}, \"content_type\": \"\", \"cookies\": [{\"httponly\": true, \"name\": \"ASP.NET_SessionId\", \"samesite\": \"\", \"secure\": false}], \"error\": null, \"final_url\": \"http://testaspnet.vulnweb.com:80/ReadNews.aspx\", \"formats\": [], \"forms\": [], \"headers\": {\"cache-control\": \"private\", \"content-length\": \"0\", \"server\": \"Microsoft-IIS/8.5\", \"x-aspnet-version\": \"2.0.50727\", \"x-powered-by\": \"ASP.NET\"}, \"hints\": {}, \"json_keys\": [], \"length\": 0, \"location\": \"\", \"params\": [], \"post_actions\": [], \"quoted_formats\": [], \"signals\": [\"cookie:no-samesite\", \"cookie:no-secure\"], \"status\": 200, \"title\": \"\"}, \"auth\": null, \"classification\": \"uncompared\", \"modes\": \"anon\"}, \"sources\": [\"endpoint\", \"python-crawler\"], \"url\": \"http://testaspnet.vulnweb.com:80/ReadNews.aspx?id=2&NewsAd=ads/def.html\"}"
+      },
+      {
+        "id": 15,
+        "service_id": 1,
+        "endpoint_id": 11,
+        "hostname": "testaspnet.vulnweb.com",
+        "endpoint_method": null,
+        "endpoint_path": "/ReadNews.aspx?id=2&amp;NewsAd=ads%2fdef.html",
+        "category": "INFO",
+        "kind": "endpoint",
+        "value": "testaspnet.vulnweb.com/ReadNews.aspx?id=2&amp;NewsAd=ads%2fdef.html",
+        "raw_json": "{\"response\": {\"anon\": {\"body_stats\": {\"colon_records\": 0, \"ini_sections\": 0, \"lines\": 0, \"spec_paths\": 0}, \"content_type\": \"\", \"cookies\": [{\"httponly\": true, \"name\": \"ASP.NET_SessionId\", \"samesite\": \"\", \"secure\": false}], \"error\": null, \"final_url\": \"http://testaspnet.vulnweb.com:80/ReadNews.aspx\", \"formats\": [], \"forms\": [], \"headers\": {\"cache-control\": \"private\", \"content-length\": \"0\", \"server\": \"Microsoft-IIS/8.5\", \"x-aspnet-version\": \"2.0.50727\", \"x-powered-by\": \"ASP.NET\"}, \"hints\": {}, \"json_keys\": [], \"length\": 0, \"location\": \"\", \"params\": [], \"post_actions\": [], \"quoted_formats\": [], \"signals\": [\"cookie:no-samesite\", \"cookie:no-secure\"], \"status\": 200, \"title\": \"\"}, \"auth\": null, \"classification\": \"uncompared\", \"modes\": \"anon\"}, \"sources\": [\"endpoint\", \"python-crawler\"], \"url\": \"http://testaspnet.vulnweb.com:80/ReadNews.aspx?id=2&amp;NewsAd=ads%2fdef.html\"}"
+      },
+      {
+        "id": 16,
+        "service_id": 1,
+        "endpoint_id": 12,
+        "hostname": "testaspnet.vulnweb.com",
+        "endpoint_method": null,
+        "endpoint_path": "/ReadNews.aspx?id=2&amp;amp%3bNewsAd=ads%2fdef.html",
+        "category": "INFO",
+        "kind": "endpoint",
+        "value": "testaspnet.vulnweb.com/ReadNews.aspx?id=2&amp;amp%3bNewsAd=ads%2fdef.html",
+        "raw_json": "{\"response\": {\"anon\": {\"body_stats\": {\"colon_records\": 0, \"ini_sections\": 0, \"lines\": 0, \"spec_paths\": 0}, \"content_type\": \"\", \"cookies\": [{\"httponly\": true, \"name\": \"ASP.NET_SessionId\", \"samesite\": \"\", \"secure\": false}], \"error\": null, \"final_url\": \"http://testaspnet.vulnweb.com:80/ReadNews.aspx\", \"formats\": [], \"forms\": [], \"headers\": {\"cache-control\": \"private\", \"content-length\": \"0\", \"server\": \"Microsoft-IIS/8.5\", \"x-aspnet-version\": \"2.0.50727\", \"x-powered-by\": \"ASP.NET\"}, \"hints\": {}, \"json_keys\": [], \"length\": 0, \"location\": \"\", \"params\": [], \"post_actions\": [], \"quoted_formats\": [], \"signals\": [\"cookie:no-samesite\", \"cookie:no-secure\"], \"status\": 200, \"title\": \"\"}, \"auth\": null, \"classification\": \"uncompared\", \"modes\": \"anon\"}, \"sources\": [\"endpoint\", \"python-crawler\"], \"url\": \"http://testaspnet.vulnweb.com:80/ReadNews.aspx?id=2&amp;amp%3bNewsAd=ads%2fdef.html\"}"
+      },
+      {
+        "id": 17,
+        "service_id": 1,
+        "endpoint_id": 13,
+        "hostname": "testaspnet.vulnweb.com",
+        "endpoint_method": null,
+        "endpoint_path": "/ReadNews.aspx?id=3",
+        "category": "INFO",
+        "kind": "endpoint",
+        "value": "testaspnet.vulnweb.com/ReadNews.aspx?id=3",
+        "raw_json": "{\"response\": {\"anon\": {\"body_stats\": {\"colon_records\": 0, \"ini_sections\": 0, \"lines\": 0, \"spec_paths\": 0}, \"content_type\": \"\", \"cookies\": [{\"httponly\": true, \"name\": \"ASP.NET_SessionId\", \"samesite\": \"\", \"secure\": false}], \"error\": null, \"final_url\": \"http://testaspnet.vulnweb.com:80/ReadNews.aspx\", \"formats\": [], \"forms\": [], \"headers\": {\"cache-control\": \"private\", \"content-length\": \"0\", \"server\": \"Microsoft-IIS/8.5\", \"x-aspnet-version\": \"2.0.50727\", \"x-powered-by\": \"ASP.NET\"}, \"hints\": {}, \"json_keys\": [], \"length\": 0, \"location\": \"\", \"params\": [], \"post_actions\": [], \"quoted_formats\": [], \"signals\": [\"cookie:no-samesite\", \"cookie:no-secure\"], \"status\": 200, \"title\": \"\"}, \"auth\": null, \"classification\": \"uncompared\", \"modes\": \"anon\"}, \"sources\": [\"endpoint\", \"python-crawler\"], \"url\": \"http://testaspnet.vulnweb.com:80/ReadNews.aspx?id=3\"}"
+      },
+      {
+        "id": 18,
+        "service_id": 1,
+        "endpoint_id": 14,
+        "hostname": "testaspnet.vulnweb.com",
+        "endpoint_method": null,
+        "endpoint_path": "/ReadNews.aspx?id=3&NewsAd=ads/def.html",
+        "category": "INFO",
+        "kind": "endpoint",
+        "value": "testaspnet.vulnweb.com/ReadNews.aspx?id=3&NewsAd=ads/def.html",
+        "raw_json": "{\"response\": {\"anon\": {\"body_stats\": {\"colon_records\": 0, \"ini_sections\": 0, \"lines\": 0, \"spec_paths\": 0}, \"content_type\": \"\", \"cookies\": [{\"httponly\": true, \"name\": \"ASP.NET_SessionId\", \"samesite\": \"\", \"secure\": false}], \"error\": null, \"final_url\": \"http://testaspnet.vulnweb.com:80/ReadNews.aspx\", \"formats\": [], \"forms\": [], \"headers\": {\"cache-control\": \"private\", \"content-length\": \"0\", \"server\": \"Microsoft-IIS/8.5\", \"x-aspnet-version\": \"2.0.50727\", \"x-powered-by\": \"ASP.NET\"}, \"hints\": {}, \"json_keys\": [], \"length\": 0, \"location\": \"\", \"params\": [], \"post_actions\": [], \"quoted_formats\": [], \"signals\": [\"cookie:no-samesite\", \"cookie:no-secure\"], \"status\": 200, \"title\": \"\"}, \"auth\": null, \"classification\": \"uncompared\", \"modes\": \"anon\"}, \"sources\": [\"endpoint\", \"python-crawler\"], \"url\": \"http://testaspnet.vulnweb.com:80/ReadNews.aspx?id=3&NewsAd=ads/def.html\"}"
+      },
+      {
+        "id": 19,
+        "service_id": 1,
+        "endpoint_id": 15,
+        "hostname": "testaspnet.vulnweb.com",
+        "endpoint_method": null,
+        "endpoint_path": "/ReadNews.aspx?id=3&amp;NewsAd=ads%2fdef.html",
+        "category": "INFO",
+        "kind": "endpoint",
+        "value": "testaspnet.vulnweb.com/ReadNews.aspx?id=3&amp;NewsAd=ads%2fdef.html",
+        "raw_json": "{\"response\": {\"anon\": {\"body_stats\": {\"colon_records\": 0, \"ini_sections\": 0, \"lines\": 0, \"spec_paths\": 0}, \"content_type\": \"\", \"cookies\": [{\"httponly\": true, \"name\": \"ASP.NET_SessionId\", \"samesite\": \"\", \"secure\": false}], \"error\": null, \"final_url\": \"http://testaspnet.vulnweb.com:80/ReadNews.aspx\", \"formats\": [], \"forms\": [], \"headers\": {\"cache-control\": \"private\", \"content-length\": \"0\", \"server\": \"Microsoft-IIS/8.5\", \"x-aspnet-version\": \"2.0.50727\", \"x-powered-by\": \"ASP.NET\"}, \"hints\": {}, \"json_keys\": [], \"length\": 0, \"location\": \"\", \"params\": [], \"post_actions\": [], \"quoted_formats\": [], \"signals\": [\"cookie:no-samesite\", \"cookie:no-secure\"], \"status\": 200, \"title\": \"\"}, \"auth\": null, \"classification\": \"uncompared\", \"modes\": \"anon\"}, \"sources\": [\"endpoint\", \"python-crawler\"], \"url\": \"http://testaspnet.vulnweb.com:80/ReadNews.aspx?id=3&amp;NewsAd=ads%2fdef.html\"}"
+      },
+      {
+        "id": 20,
+        "service_id": 1,
+        "endpoint_id": 16,
+        "hostname": "testaspnet.vulnweb.com",
+        "endpoint_method": null,
+        "endpoint_path": "/ReadNews.aspx?id=3&amp;amp%3bNewsAd=ads%2fdef.html",
+        "category": "INFO",
+        "kind": "endpoint",
+        "value": "testaspnet.vulnweb.com/ReadNews.aspx?id=3&amp;amp%3bNewsAd=ads%2fdef.html",
+        "raw_json": "{\"response\": {\"anon\": {\"body_stats\": {\"colon_records\": 0, \"ini_sections\": 0, \"lines\": 0, \"spec_paths\": 0}, \"content_type\": \"\", \"cookies\": [{\"httponly\": true, \"name\": \"ASP.NET_SessionId\", \"samesite\": \"\", \"secure\": false}], \"error\": null, \"final_url\": \"http://testaspnet.vulnweb.com:80/ReadNews.aspx\", \"formats\": [], \"forms\": [], \"headers\": {\"cache-control\": \"private\", \"content-length\": \"0\", \"server\": \"Microsoft-IIS/8.5\", \"x-aspnet-version\": \"2.0.50727\", \"x-powered-by\": \"ASP.NET\"}, \"hints\": {}, \"json_keys\": [], \"length\": 0, \"location\": \"\", \"params\": [], \"post_actions\": [], \"quoted_formats\": [], \"signals\": [\"cookie:no-samesite\", \"cookie:no-secure\"], \"status\": 200, \"title\": \"\"}, \"auth\": null, \"classification\": \"uncompared\", \"modes\": \"anon\"}, \"sources\": [\"endpoint\", \"python-crawler\"], \"url\": \"http://testaspnet.vulnweb.com:80/ReadNews.aspx?id=3&amp;amp%3bNewsAd=ads%2fdef.html\"}"
+      },
+      {
+        "id": 21,
+        "service_id": 1,
+        "endpoint_id": 17,
+        "hostname": "testaspnet.vulnweb.com",
+        "endpoint_method": null,
+        "endpoint_path": "/Signup.aspx",
+        "category": "INFO",
+        "kind": "endpoint",
+        "value": "testaspnet.vulnweb.com/Signup.aspx",
+        "raw_json": "{\"response\": {\"anon\": {\"body_stats\": {\"colon_records\": 0, \"ini_sections\": 0, \"lines\": 77, \"spec_paths\": 0}, \"content_type\": \"text/html; charset=utf-8\", \"cookies\": [{\"httponly\": true, \"name\": \"ASP.NET_SessionId\", \"samesite\": \"\", \"secure\": false}], \"error\": null, \"final_url\": \"http://testaspnet.vulnweb.com:80/Signup.aspx\", \"formats\": [], \"forms\": [{\"action\": \"http://testaspnet.vulnweb.com:80/Signup.aspx\", \"action_path\": \"/Signup.aspx\", \"action_query\": \"\", \"buttons\": [\"btnSignup\"], \"enctype\": \"\", \"fields\": [{\"name\": \"__VIEWSTATE\", \"type\": \"hidden\"}, {\"name\": \"__VIEWSTATEGENERATOR\", \"type\": \"hidden\"}, {\"name\": \"__EVENTVALIDATION\", \"type\": \"hidden\"}, {\"name\": \"tbUsername\", \"type\": \"text\"}, {\"name\": \"tbPassword\", \"type\": \"password\"}], \"method\": \"post\"}], \"headers\": {\"cache-control\": \"private\", \"content-length\": \"13152\", \"content-type\": \"text/html; charset=utf-8\", \"server\": \"Microsoft-IIS/8.5\", \"x-aspnet-version\": \"2.0.50727\", \"x-powered-by\": \"ASP.NET\"}, \"hints\": {\"links\": [\"/vulnerability-scanner/\", \"/about.aspx\", \"/default.aspx\", \"/login.aspx\", \"/Signup.aspx\", \"/vulnerability-scanner/network-vulnerability-scanner/\", \"/blog/articles/network-vulnerability-assessment-gotchas-avoid/\", \"/rssFeed.aspx\"]}, \"json_keys\": [], \"length\": 13152, \"location\": \"\", \"params\": [], \"post_actions\": [], \"quoted_formats\": [], \"signals\": [\"cookie:no-samesite\", \"cookie:no-secure\", \"cred:password\", \"path:/A\", \"path:/DTD\", \"path:/EN\", \"path:/HEAD\", \"path:/TABLE\", \"path:/TD\", \"path:/TR\", \"path:/W3C\", \"path:/a\", \"path:/schemas.microsoft.com/intellisense/ie5\", \"path:/title\", \"path:/www.acunetix.com\", \"path:/www.acunetix.com/blog/articles/network-vulnerability-assessment-gotchas-avoid\", \"path:/www.acunetix.com/vulnerability-scanner\", \"path:/www.acunetix.com/vulnerability-scanner/network-vulnerability-scanner\"], \"status\": 200, \"title\": \"Signup\"}, \"auth\": null, \"classification\": \"uncompared\", \"modes\": \"anon\"}, \"sources\": [\"endpoint\", \"python-crawler\"], \"url\": \"http://testaspnet.vulnweb.com:80/Signup.aspx\"}"
+      },
+      {
+        "id": 22,
+        "service_id": 1,
+        "endpoint_id": 18,
+        "hostname": "testaspnet.vulnweb.com",
+        "endpoint_method": null,
+        "endpoint_path": "/about.aspx",
+        "category": "INFO",
+        "kind": "endpoint",
+        "value": "testaspnet.vulnweb.com/about.aspx",
+        "raw_json": "{\"response\": {\"anon\": {\"body_stats\": {\"colon_records\": 0, \"ini_sections\": 0, \"lines\": 87, \"spec_paths\": 0}, \"content_type\": \"text/html; charset=utf-8\", \"cookies\": [{\"httponly\": true, \"name\": \"ASP.NET_SessionId\", \"samesite\": \"\", \"secure\": false}], \"error\": null, \"final_url\": \"http://testaspnet.vulnweb.com:80/about.aspx\", \"formats\": [], \"forms\": [{\"action\": \"http://testaspnet.vulnweb.com:80/about.aspx\", \"action_path\": \"/about.aspx\", \"action_query\": \"\", \"buttons\": [], \"enctype\": \"\", \"fields\": [{\"name\": \"__VIEWSTATE\", \"type\": \"hidden\"}, {\"name\": \"__VIEWSTATEGENERATOR\", \"type\": \"hidden\"}, {\"name\": \"__EVENTVALIDATION\", \"type\": \"hidden\"}], \"method\": \"post\"}], \"headers\": {\"cache-control\": \"private\", \"content-length\": \"14665\", \"content-type\": \"text/html; charset=utf-8\", \"server\": \"Microsoft-IIS/8.5\", \"x-aspnet-version\": \"2.0.50727\", \"x-powered-by\": \"ASP.NET\"}, \"hints\": {\"links\": [\"/vulnerability-scanner/\", \"/about.aspx\", \"/default.aspx\", \"/login.aspx\", \"/Signup.aspx\", \"/vulnerability-scanner/network-vulnerability-scanner/\", \"/blog/articles/network-vulnerability-assessment-gotchas-avoid/\", \"/rssFeed.aspx\"]}, \"json_keys\": [], \"length\": 14665, \"location\": \"\", \"params\": [], \"post_actions\": [], \"quoted_formats\": [], \"signals\": [\"cookie:no-samesite\", \"cookie:no-secure\", \"path:/A\", \"path:/DTD\", \"path:/EN\", \"path:/HEAD\", \"path:/TABLE\", \"path:/TD\", \"path:/TR\", \"path:/W3C\", \"path:/a\", \"path:/schemas.microsoft.com/intellisense/ie5\", \"path:/title\", \"path:/www.acunetix.com\", \"path:/www.acunetix.com/blog/articles/network-vulnerability-assessment-gotchas-avoid\", \"path:/www.acunetix.com/vulnerability-scanner\", \"path:/www.acunetix.com/vulnerability-scanner/network-vulnerability-scanner\"], \"status\": 200, \"title\": \"About\"}, \"auth\": null, \"classification\": \"uncompared\", \"modes\": \"anon\"}, \"sources\": [\"endpoint\", \"python-crawler\"], \"url\": \"http://testaspnet.vulnweb.com:80/about.aspx\"}"
+      },
+      {
+        "id": 23,
+        "service_id": 1,
+        "endpoint_id": 19,
+        "hostname": "testaspnet.vulnweb.com",
+        "endpoint_method": null,
+        "endpoint_path": "/ads/acunetix.gif",
+        "category": "INFO",
+        "kind": "endpoint",
+        "value": "testaspnet.vulnweb.com/ads/acunetix.gif",
+        "raw_json": "{\"response\": {\"anon\": {\"body_stats\": {\"colon_records\": 0, \"ini_sections\": 0, \"lines\": 94, \"spec_paths\": 0}, \"content_type\": \"image/gif\", \"cookies\": [], \"error\": null, \"final_url\": \"http://testaspnet.vulnweb.com:80/ads/acunetix.gif\", \"formats\": [], \"forms\": [], \"headers\": {\"content-length\": \"3048\", \"content-type\": \"image/gif\", \"server\": \"Microsoft-IIS/8.5\", \"x-powered-by\": \"ASP.NET\"}, \"hints\": {}, \"json_keys\": [], \"length\": 3048, \"location\": \"\", \"params\": [], \"post_actions\": [], \"quoted_formats\": [], \"signals\": [\"path:/8\", \"path:/O\"], \"status\": 200, \"title\": \"\"}, \"auth\": null, \"classification\": \"uncompared\", \"modes\": \"anon\"}, \"sources\": [\"endpoint\", \"python-crawler\"], \"url\": \"http://testaspnet.vulnweb.com:80/ads/acunetix.gif\"}"
+      },
+      {
+        "id": 24,
+        "service_id": 1,
+        "endpoint_id": 20,
+        "hostname": "testaspnet.vulnweb.com",
+        "endpoint_method": null,
+        "endpoint_path": "/ads/def.html",
+        "category": "INFO",
+        "kind": "endpoint",
+        "value": "testaspnet.vulnweb.com/ads/def.html",
+        "raw_json": "{\"response\": {\"anon\": {\"body_stats\": {\"colon_records\": 0, \"ini_sections\": 0, \"lines\": 15, \"spec_paths\": 0}, \"content_type\": \"text/html\", \"cookies\": [], \"error\": null, \"final_url\": \"http://testaspnet.vulnweb.com:80/ads/def.html\", \"formats\": [], \"forms\": [], \"headers\": {\"content-length\": \"488\", \"content-type\": \"text/html\", \"server\": \"Microsoft-IIS/8.5\", \"x-powered-by\": \"ASP.NET\"}, \"hints\": {}, \"json_keys\": [], \"length\": 488, \"location\": \"\", \"params\": [], \"post_actions\": [], \"quoted_formats\": [], \"signals\": [\"path:/DTD\", \"path:/EN\", \"path:/P\", \"path:/STRONG\", \"path:/W3C\", \"path:/body\", \"path:/head\", \"path:/html\", \"path:/title\"], \"status\": 200, \"title\": \"\"}, \"auth\": null, \"classification\": \"uncompared\", \"modes\": \"anon\"}, \"sources\": [\"endpoint\", \"python-crawler\"], \"url\": \"http://testaspnet.vulnweb.com:80/ads/def.html\"}"
+      },
+      {
+        "id": 25,
+        "service_id": 1,
+        "endpoint_id": 21,
+        "hostname": "testaspnet.vulnweb.com",
+        "endpoint_method": null,
+        "endpoint_path": "/default.aspx",
+        "category": "INFO",
+        "kind": "endpoint",
+        "value": "testaspnet.vulnweb.com/default.aspx",
+        "raw_json": "{\"response\": {\"anon\": {\"body_stats\": {\"colon_records\": 0, \"ini_sections\": 0, \"lines\": 59, \"spec_paths\": 0}, \"content_type\": \"text/html; charset=utf-8\", \"cookies\": [{\"httponly\": true, \"name\": \"ASP.NET_SessionId\", \"samesite\": \"\", \"secure\": false}], \"error\": null, \"final_url\": \"http://testaspnet.vulnweb.com:80/default.aspx\", \"formats\": [], \"forms\": [{\"action\": \"http://testaspnet.vulnweb.com:80/default.aspx\", \"action_path\": \"/default.aspx\", \"action_query\": \"\", \"buttons\": [], \"enctype\": \"\", \"fields\": [{\"name\": \"__VIEWSTATE\", \"type\": \"hidden\"}, {\"name\": \"__VIEWSTATEGENERATOR\", \"type\": \"hidden\"}, {\"name\": \"__EVENTVALIDATION\", \"type\": \"hidden\"}], \"method\": \"post\"}], \"headers\": {\"cache-control\": \"private\", \"content-length\": \"14110\", \"content-type\": \"text/html; charset=utf-8\", \"server\": \"Microsoft-IIS/8.5\", \"x-aspnet-version\": \"2.0.50727\", \"x-powered-by\": \"ASP.NET\"}, \"hints\": {\"links\": [\"/vulnerability-scanner/\", \"/about.aspx\", \"/default.aspx\", \"/login.aspx\", \"/Signup.aspx\", \"/vulnerability-scanner/network-vulnerability-scanner/\", \"/blog/articles/network-vulnerability-assessment-gotchas-avoid/\", \"/rssFeed.aspx\"]}, \"json_keys\": [], \"length\": 14110, \"location\": \"\", \"params\": [], \"post_actions\": [], \"quoted_formats\": [], \"signals\": [\"cookie:no-samesite\", \"cookie:no-secure\", \"path:/A\", \"path:/DTD\", \"path:/EN\", \"path:/HEAD\", \"path:/TABLE\", \"path:/TD\", \"path:/TR\", \"path:/W3C\", \"path:/a\", \"path:/schemas.microsoft.com/intellisense/ie5\", \"path:/title\", \"path:/www.acunetix.com\", \"path:/www.acunetix.com/blog/articles/network-vulnerability-assessment-gotchas-avoid\", \"path:/www.acunetix.com/vulnerability-scanner\", \"path:/www.acunetix.com/vulnerability-scanner/network-vulnerability-scanner\"], \"status\": 200, \"title\": \"acublog news\"}, \"auth\": null, \"classification\": \"uncompared\", \"modes\": \"anon\"}, \"sources\": [\"endpoint\", \"python-crawler\"], \"url\": \"http://testaspnet.vulnweb.com:80/default.aspx\"}"
+      },
+      {
+        "id": 26,
+        "service_id": 1,
+        "endpoint_id": 22,
+        "hostname": "testaspnet.vulnweb.com",
+        "endpoint_method": null,
+        "endpoint_path": "/images/comment-after.gif",
+        "category": "INFO",
+        "kind": "endpoint",
+        "value": "testaspnet.vulnweb.com/images/comment-after.gif",
+        "raw_json": "{\"response\": {\"anon\": {\"body_stats\": {\"colon_records\": 0, \"ini_sections\": 0, \"lines\": 57, \"spec_paths\": 0}, \"content_type\": \"image/gif\", \"cookies\": [], \"error\": null, \"final_url\": \"http://testaspnet.vulnweb.com:80/images/comment-after.gif\", \"formats\": [], \"forms\": [], \"headers\": {\"content-length\": \"1957\", \"content-type\": \"image/gif\", \"server\": \"Microsoft-IIS/8.5\", \"x-powered-by\": \"ASP.NET\"}, \"hints\": {}, \"json_keys\": [], \"length\": 1957, \"location\": \"\", \"params\": [], \"post_actions\": [], \"quoted_formats\": [], \"signals\": [\"path:/M3\", \"path:/o\\u06fb-\"], \"status\": 200, \"title\": \"\"}, \"auth\": null, \"classification\": \"uncompared\", \"modes\": \"anon\"}, \"sources\": [\"endpoint\", \"python-crawler\"], \"url\": \"http://testaspnet.vulnweb.com:80/images/comment-after.gif\"}"
+      },
+      {
+        "id": 27,
+        "service_id": 1,
+        "endpoint_id": 23,
+        "hostname": "testaspnet.vulnweb.com",
+        "endpoint_method": null,
+        "endpoint_path": "/images/comment-before.gif",
+        "category": "INFO",
+        "kind": "endpoint",
+        "value": "testaspnet.vulnweb.com/images/comment-before.gif",
+        "raw_json": "{\"response\": {\"anon\": {\"body_stats\": {\"colon_records\": 0, \"ini_sections\": 0, \"lines\": 58, \"spec_paths\": 0}, \"content_type\": \"image/gif\", \"cookies\": [], \"error\": null, \"final_url\": \"http://testaspnet.vulnweb.com:80/images/comment-before.gif\", \"formats\": [], \"forms\": [], \"headers\": {\"content-length\": \"1919\", \"content-type\": \"image/gif\", \"server\": \"Microsoft-IIS/8.5\", \"x-powered-by\": \"ASP.NET\"}, \"hints\": {}, \"json_keys\": [], \"length\": 1919, \"location\": \"\", \"params\": [], \"post_actions\": [], \"quoted_formats\": [], \"signals\": [], \"status\": 200, \"title\": \"\"}, \"auth\": null, \"classification\": \"uncompared\", \"modes\": \"anon\"}, \"sources\": [\"endpoint\", \"python-crawler\"], \"url\": \"http://testaspnet.vulnweb.com:80/images/comment-before.gif\"}"
+      },
+      {
+        "id": 28,
+        "service_id": 1,
+        "endpoint_id": 24,
+        "hostname": "testaspnet.vulnweb.com",
+        "endpoint_method": null,
+        "endpoint_path": "/images/logo_acunetix.gif",
+        "category": "INFO",
+        "kind": "endpoint",
+        "value": "testaspnet.vulnweb.com/images/logo_acunetix.gif",
+        "raw_json": "{\"response\": {\"anon\": {\"body_stats\": {\"colon_records\": 0, \"ini_sections\": 0, \"lines\": 68, \"spec_paths\": 0}, \"content_type\": \"image/gif\", \"cookies\": [], \"error\": null, \"final_url\": \"http://testaspnet.vulnweb.com:80/images/logo_acunetix.gif\", \"formats\": [], \"forms\": [], \"headers\": {\"content-length\": \"2506\", \"content-type\": \"image/gif\", \"server\": \"Microsoft-IIS/8.5\", \"x-powered-by\": \"ASP.NET\"}, \"hints\": {}, \"json_keys\": [], \"length\": 2506, \"location\": \"\", \"params\": [], \"post_actions\": [], \"quoted_formats\": [], \"signals\": [\"path:/8\"], \"status\": 200, \"title\": \"\"}, \"auth\": null, \"classification\": \"uncompared\", \"modes\": \"anon\"}, \"sources\": [\"endpoint\", \"python-crawler\"], \"url\": \"http://testaspnet.vulnweb.com:80/images/logo_acunetix.gif\"}"
+      },
+      {
+        "id": 29,
+        "service_id": 1,
+        "endpoint_id": 25,
+        "hostname": "testaspnet.vulnweb.com",
+        "endpoint_method": null,
+        "endpoint_path": "/images/rss.gif",
+        "category": "INFO",
+        "kind": "endpoint",
+        "value": "testaspnet.vulnweb.com/images/rss.gif",
+        "raw_json": "{\"response\": {\"anon\": {\"body_stats\": {\"colon_records\": 0, \"ini_sections\": 0, \"lines\": 3, \"spec_paths\": 0}, \"content_type\": \"image/gif\", \"cookies\": [], \"error\": null, \"final_url\": \"http://testaspnet.vulnweb.com:80/images/rss.gif\", \"formats\": [], \"forms\": [], \"headers\": {\"content-length\": \"134\", \"content-type\": \"image/gif\", \"server\": \"Microsoft-IIS/8.5\", \"x-powered-by\": \"ASP.NET\"}, \"hints\": {}, \"json_keys\": [], \"length\": 134, \"location\": \"\", \"params\": [], \"post_actions\": [], \"quoted_formats\": [], \"signals\": [], \"status\": 200, \"title\": \"\"}, \"auth\": null, \"classification\": \"uncompared\", \"modes\": \"anon\"}, \"sources\": [\"endpoint\", \"python-crawler\"], \"url\": \"http://testaspnet.vulnweb.com:80/images/rss.gif\"}"
+      },
+      {
+        "id": 30,
+        "service_id": 1,
+        "endpoint_id": 26,
+        "hostname": "testaspnet.vulnweb.com",
+        "endpoint_method": null,
+        "endpoint_path": "/login.aspx",
+        "category": "INFO",
+        "kind": "endpoint",
+        "value": "testaspnet.vulnweb.com/login.aspx",
+        "raw_json": "{\"response\": {\"anon\": {\"body_stats\": {\"colon_records\": 0, \"ini_sections\": 0, \"lines\": 80, \"spec_paths\": 0}, \"content_type\": \"text/html; charset=utf-8\", \"cookies\": [{\"httponly\": true, \"name\": \"ASP.NET_SessionId\", \"samesite\": \"\", \"secure\": false}], \"error\": null, \"final_url\": \"http://testaspnet.vulnweb.com:80/login.aspx\", \"formats\": [], \"forms\": [{\"action\": \"http://testaspnet.vulnweb.com:80/login.aspx\", \"action_path\": \"/login.aspx\", \"action_query\": \"\", \"buttons\": [\"btnLogin\"], \"enctype\": \"\", \"fields\": [{\"name\": \"__VIEWSTATE\", \"type\": \"hidden\"}, {\"name\": \"__VIEWSTATEGENERATOR\", \"type\": \"hidden\"}, {\"name\": \"__EVENTVALIDATION\", \"type\": \"hidden\"}, {\"name\": \"tbUsername\", \"type\": \"text\"}, {\"name\": \"tbPassword\", \"type\": \"password\"}, {\"name\": \"cbPersistCookie\", \"type\": \"checkbox\"}], \"method\": \"post\"}], \"headers\": {\"cache-control\": \"private\", \"content-length\": \"13461\", \"content-type\": \"text/html; charset=utf-8\", \"server\": \"Microsoft-IIS/8.5\", \"x-aspnet-version\": \"2.0.50727\", \"x-powered-by\": \"ASP.NET\"}, \"hints\": {\"links\": [\"/vulnerability-scanner/\", \"/about.aspx\", \"/default.aspx\", \"/login.aspx\", \"/Signup.aspx\", \"/vulnerability-scanner/network-vulnerability-scanner/\", \"/blog/articles/network-vulnerability-assessment-gotchas-avoid/\", \"/rssFeed.aspx\"]}, \"json_keys\": [], \"length\": 13461, \"location\": \"\", \"params\": [], \"post_actions\": [], \"quoted_formats\": [], \"signals\": [\"cookie:no-samesite\", \"cookie:no-secure\", \"cred:password\", \"path:/A\", \"path:/DTD\", \"path:/EN\", \"path:/HEAD\", \"path:/TABLE\", \"path:/TD\", \"path:/TR\", \"path:/W3C\", \"path:/a\", \"path:/schemas.microsoft.com/intellisense/ie5\", \"path:/title\", \"path:/www.acunetix.com\", \"path:/www.acunetix.com/blog/articles/network-vulnerability-assessment-gotchas-avoid\", \"path:/www.acunetix.com/vulnerability-scanner\", \"path:/www.acunetix.com/vulnerability-scanner/network-vulnerability-scanner\"], \"status\": 200, \"title\": \"login\"}, \"auth\": null, \"classification\": \"uncompared\", \"modes\": \"anon\"}, \"sources\": [\"endpoint\", \"python-crawler\"], \"url\": \"http://testaspnet.vulnweb.com:80/login.aspx\"}"
+      },
+      {
+        "id": 31,
+        "service_id": 1,
+        "endpoint_id": 27,
+        "hostname": "testaspnet.vulnweb.com",
+        "endpoint_method": null,
+        "endpoint_path": "/robots.txt",
+        "category": "INFO",
+        "kind": "endpoint",
+        "value": "testaspnet.vulnweb.com/robots.txt",
+        "raw_json": "{\"response\": {\"anon\": {\"body_stats\": null, \"content_type\": null, \"cookies\": null, \"error\": \"URLError\", \"final_url\": \"https://testaspnet.vulnweb.com:443/robots.txt\", \"formats\": null, \"forms\": null, \"headers\": null, \"hints\": null, \"json_keys\": null, \"length\": null, \"location\": null, \"params\": null, \"post_actions\": null, \"quoted_formats\": null, \"signals\": null, \"status\": null, \"title\": null}, \"auth\": null, \"classification\": \"unreachable\", \"modes\": \"anon\"}, \"sources\": [\"endpoint\", \"katana\"], \"url\": \"http://testaspnet.vulnweb.com:80/robots.txt\"}"
+      },
+      {
+        "id": 32,
+        "service_id": 1,
+        "endpoint_id": 28,
+        "hostname": "testaspnet.vulnweb.com",
+        "endpoint_method": null,
+        "endpoint_path": "/rssFeed.aspx",
+        "category": "INFO",
+        "kind": "endpoint",
+        "value": "testaspnet.vulnweb.com/rssFeed.aspx",
+        "raw_json": "{\"response\": {\"anon\": {\"body_stats\": {\"colon_records\": 0, \"ini_sections\": 0, \"lines\": 48, \"spec_paths\": 0}, \"content_type\": \"text/xml; charset=utf-8\", \"cookies\": [{\"httponly\": true, \"name\": \"ASP.NET_SessionId\", \"samesite\": \"\", \"secure\": false}], \"error\": null, \"final_url\": \"http://testaspnet.vulnweb.com:80/rssFeed.aspx\", \"formats\": [], \"forms\": [], \"headers\": {\"cache-control\": \"private\", \"content-length\": \"2118\", \"content-type\": \"text/xml; charset=utf-8\", \"server\": \"Microsoft-IIS/8.5\", \"x-aspnet-version\": \"2.0.50727\", \"x-powered-by\": \"ASP.NET\"}, \"hints\": {}, \"json_keys\": [], \"length\": 2118, \"location\": \"\", \"params\": [], \"post_actions\": [], \"quoted_formats\": [], \"signals\": [\"cookie:no-samesite\", \"cookie:no-secure\", \"path:/ReadNews.aspx\", \"path:/author\", \"path:/channel\", \"path:/description\", \"path:/download/.\", \"path:/item\", \"path:/link\", \"path:/pubDate\", \"path:/rss\", \"path:/testaspnet.acunetix.com\", \"path:/testaspnet.acunetix.com/ReadNews.aspx\", \"path:/title\", \"path:/www.acunetix.com/download/.\"], \"status\": 200, \"title\": \"Acunetix testaspnet\"}, \"auth\": null, \"classification\": \"uncompared\", \"modes\": \"anon\"}, \"sources\": [\"endpoint\", \"python-crawler\"], \"url\": \"http://testaspnet.vulnweb.com:80/rssFeed.aspx\"}"
+      },
+      {
+        "id": 33,
+        "service_id": 1,
+        "endpoint_id": 29,
+        "hostname": "testaspnet.vulnweb.com",
+        "endpoint_method": null,
+        "endpoint_path": "/sitemap.xml",
+        "category": "INFO",
+        "kind": "endpoint",
+        "value": "testaspnet.vulnweb.com/sitemap.xml",
+        "raw_json": "{\"response\": {\"anon\": {\"body_stats\": null, \"content_type\": null, \"cookies\": null, \"error\": \"URLError\", \"final_url\": \"https://testaspnet.vulnweb.com:443/sitemap.xml\", \"formats\": null, \"forms\": null, \"headers\": null, \"hints\": null, \"json_keys\": null, \"length\": null, \"location\": null, \"params\": null, \"post_actions\": null, \"quoted_formats\": null, \"signals\": null, \"status\": null, \"title\": null}, \"auth\": null, \"classification\": \"unreachable\", \"modes\": \"anon\"}, \"sources\": [\"endpoint\", \"katana\"], \"url\": \"http://testaspnet.vulnweb.com:80/sitemap.xml\"}"
+      },
+      {
+        "id": 34,
+        "service_id": 1,
+        "endpoint_id": 30,
+        "hostname": "testaspnet.vulnweb.com",
+        "endpoint_method": null,
+        "endpoint_path": "/styles.css",
+        "category": "INFO",
+        "kind": "endpoint",
+        "value": "testaspnet.vulnweb.com/styles.css",
+        "raw_json": "{\"response\": {\"anon\": {\"body_stats\": {\"colon_records\": 0, \"ini_sections\": 0, \"lines\": 153, \"spec_paths\": 0}, \"content_type\": \"text/css\", \"cookies\": [], \"error\": null, \"final_url\": \"http://testaspnet.vulnweb.com:80/styles.css\", \"formats\": [], \"forms\": [], \"headers\": {\"content-length\": \"2597\", \"content-type\": \"text/css\", \"server\": \"Microsoft-IIS/8.5\", \"x-powered-by\": \"ASP.NET\"}, \"hints\": {}, \"json_keys\": [], \"length\": 2597, \"location\": \"\", \"params\": [], \"post_actions\": [], \"quoted_formats\": [], \"signals\": [], \"status\": 200, \"title\": \"\"}, \"auth\": null, \"classification\": \"uncompared\", \"modes\": \"anon\"}, \"sources\": [\"endpoint\", \"python-crawler\"], \"url\": \"http://testaspnet.vulnweb.com:80/styles.css\"}"
+      },
+      {
+        "id": 35,
+        "service_id": 2,
+        "endpoint_id": 31,
+        "hostname": "testaspnet.vulnweb.com",
+        "endpoint_method": null,
+        "endpoint_path": "/",
+        "category": "INFO",
+        "kind": "endpoint",
+        "value": "testaspnet.vulnweb.com/",
+        "raw_json": "{\"response\": {\"anon\": {\"body_stats\": null, \"content_type\": null, \"cookies\": null, \"error\": \"URLError\", \"final_url\": \"https://testaspnet.vulnweb.com:443/\", \"formats\": null, \"forms\": null, \"headers\": null, \"hints\": null, \"json_keys\": null, \"length\": null, \"location\": null, \"params\": null, \"post_actions\": null, \"quoted_formats\": null, \"signals\": null, \"status\": null, \"title\": null}, \"auth\": null, \"classification\": \"unreachable\", \"modes\": \"anon\"}, \"sources\": [\"endpoint\", \"katana\"], \"url\": \"https://testaspnet.vulnweb.com:443/\"}"
+      },
+      {
+        "id": 36,
+        "service_id": 2,
+        "endpoint_id": 32,
+        "hostname": "testaspnet.vulnweb.com",
+        "endpoint_method": null,
+        "endpoint_path": "/robots.txt",
+        "category": "INFO",
+        "kind": "endpoint",
+        "value": "testaspnet.vulnweb.com/robots.txt",
+        "raw_json": "{\"response\": {\"anon\": {\"body_stats\": null, \"content_type\": null, \"cookies\": null, \"error\": \"URLError\", \"final_url\": \"https://testaspnet.vulnweb.com:443/robots.txt\", \"formats\": null, \"forms\": null, \"headers\": null, \"hints\": null, \"json_keys\": null, \"length\": null, \"location\": null, \"params\": null, \"post_actions\": null, \"quoted_formats\": null, \"signals\": null, \"status\": null, \"title\": null}, \"auth\": null, \"classification\": \"unreachable\", \"modes\": \"anon\"}, \"sources\": [\"endpoint\", \"katana\"], \"url\": \"https://testaspnet.vulnweb.com:443/robots.txt\"}"
+      },
+      {
+        "id": 37,
+        "service_id": 2,
+        "endpoint_id": 33,
+        "hostname": "testaspnet.vulnweb.com",
+        "endpoint_method": null,
+        "endpoint_path": "/sitemap.xml",
+        "category": "INFO",
+        "kind": "endpoint",
+        "value": "testaspnet.vulnweb.com/sitemap.xml",
+        "raw_json": "{\"response\": {\"anon\": {\"body_stats\": null, \"content_type\": null, \"cookies\": null, \"error\": \"URLError\", \"final_url\": \"https://testaspnet.vulnweb.com:443/sitemap.xml\", \"formats\": null, \"forms\": null, \"headers\": null, \"hints\": null, \"json_keys\": null, \"length\": null, \"location\": null, \"params\": null, \"post_actions\": null, \"quoted_formats\": null, \"signals\": null, \"status\": null, \"title\": null}, \"auth\": null, \"classification\": \"unreachable\", \"modes\": \"anon\"}, \"sources\": [\"endpoint\", \"katana\"], \"url\": \"https://testaspnet.vulnweb.com:443/sitemap.xml\"}"
+      },
+      {
+        "id": 38,
+        "service_id": null,
+        "endpoint_id": null,
+        "hostname": "www.acunetix.com",
+        "endpoint_method": null,
+        "endpoint_path": null,
+        "category": "INFO",
+        "kind": "external_ref",
+        "value": "www.acunetix.com referenced by testaspnet.vulnweb.com (unconfirmed asset)",
+        "raw_json": "{\"referred_by\": \"testaspnet.vulnweb.com\", \"evidence\": \"links_to https://www.acunetix.com/ seen in http://testaspnet.vulnweb.com/\"}"
+      },
+      {
+        "id": 39,
+        "service_id": null,
+        "endpoint_id": 34,
+        "hostname": "testaspnet.vulnweb.com",
+        "endpoint_method": null,
+        "endpoint_path": "/default.aspx",
+        "category": "INFO",
+        "kind": "endpoint",
+        "value": "testaspnet.vulnweb.com/default.aspx",
+        "raw_json": "{\"response\": {\"anon\": {\"body_stats\": null, \"content_type\": null, \"cookies\": null, \"error\": \"URLError\", \"final_url\": \"https://testaspnet.vulnweb.com/default.aspx\", \"formats\": null, \"forms\": null, \"headers\": null, \"hints\": null, \"json_keys\": null, \"length\": null, \"location\": null, \"params\": null, \"post_actions\": null, \"quoted_formats\": null, \"signals\": null, \"status\": null, \"title\": null}, \"auth\": null, \"classification\": \"unreachable\", \"modes\": \"anon\"}, \"sources\": [\"endpoint\"], \"via\": \"js_ref\"}"
+      },
+      {
+        "id": 40,
+        "service_id": null,
+        "endpoint_id": 35,
+        "hostname": "testaspnet.vulnweb.com",
+        "endpoint_method": null,
+        "endpoint_path": "/Signup.aspx",
+        "category": "INFO",
+        "kind": "endpoint",
+        "value": "testaspnet.vulnweb.com/Signup.aspx",
+        "raw_json": "{\"response\": {\"anon\": {\"body_stats\": null, \"content_type\": null, \"cookies\": null, \"error\": \"URLError\", \"final_url\": \"https://testaspnet.vulnweb.com/Signup.aspx\", \"formats\": null, \"forms\": null, \"headers\": null, \"hints\": null, \"json_keys\": null, \"length\": null, \"location\": null, \"params\": null, \"post_actions\": null, \"quoted_formats\": null, \"signals\": null, \"status\": null, \"title\": null}, \"auth\": null, \"classification\": \"unreachable\", \"modes\": \"anon\"}, \"sources\": [\"endpoint\"], \"via\": \"js_ref\"}"
+      },
+      {
+        "id": 41,
+        "service_id": null,
+        "endpoint_id": 36,
+        "hostname": "testaspnet.vulnweb.com",
+        "endpoint_method": null,
+        "endpoint_path": "/about.aspx",
+        "category": "INFO",
+        "kind": "endpoint",
+        "value": "testaspnet.vulnweb.com/about.aspx",
+        "raw_json": "{\"response\": {\"anon\": {\"body_stats\": null, \"content_type\": null, \"cookies\": null, \"error\": \"URLError\", \"final_url\": \"https://testaspnet.vulnweb.com/about.aspx\", \"formats\": null, \"forms\": null, \"headers\": null, \"hints\": null, \"json_keys\": null, \"length\": null, \"location\": null, \"params\": null, \"post_actions\": null, \"quoted_formats\": null, \"signals\": null, \"status\": null, \"title\": null}, \"auth\": null, \"classification\": \"unreachable\", \"modes\": \"anon\"}, \"sources\": [\"endpoint\"], \"via\": \"js_ref\"}"
+      },
+      {
+        "id": 42,
+        "service_id": null,
+        "endpoint_id": 37,
+        "hostname": "testaspnet.vulnweb.com",
+        "endpoint_method": null,
+        "endpoint_path": "/login.aspx",
+        "category": "INFO",
+        "kind": "endpoint",
+        "value": "testaspnet.vulnweb.com/login.aspx",
+        "raw_json": "{\"response\": {\"anon\": {\"body_stats\": null, \"content_type\": null, \"cookies\": null, \"error\": \"URLError\", \"final_url\": \"https://testaspnet.vulnweb.com/login.aspx\", \"formats\": null, \"forms\": null, \"headers\": null, \"hints\": null, \"json_keys\": null, \"length\": null, \"location\": null, \"params\": null, \"post_actions\": null, \"quoted_formats\": null, \"signals\": null, \"status\": null, \"title\": null}, \"auth\": null, \"classification\": \"unreachable\", \"modes\": \"anon\"}, \"sources\": [\"endpoint\"], \"via\": \"js_ref\"}"
+      },
+      {
+        "id": 43,
+        "service_id": null,
+        "endpoint_id": 38,
+        "hostname": "testaspnet.vulnweb.com",
+        "endpoint_method": null,
+        "endpoint_path": "/Comments.aspx?id=0",
+        "category": "INFO",
+        "kind": "endpoint",
+        "value": "testaspnet.vulnweb.com/Comments.aspx?id=0",
+        "raw_json": "{\"response\": {\"anon\": {\"body_stats\": null, \"content_type\": null, \"cookies\": null, \"error\": \"URLError\", \"final_url\": \"https://testaspnet.vulnweb.com/Comments.aspx?id=0\", \"formats\": null, \"forms\": null, \"headers\": null, \"hints\": null, \"json_keys\": null, \"length\": null, \"location\": null, \"params\": null, \"post_actions\": null, \"quoted_formats\": null, \"signals\": null, \"status\": null, \"title\": null}, \"auth\": null, \"classification\": \"unreachable\", \"modes\": \"anon\"}, \"sources\": [\"endpoint\"], \"via\": \"js_ref\"}"
+      },
+      {
+        "id": 44,
+        "service_id": null,
+        "endpoint_id": 39,
+        "hostname": "testaspnet.vulnweb.com",
+        "endpoint_method": null,
+        "endpoint_path": "/ReadNews.aspx?id=0&amp;NewsAd=ads%2fdef.html",
+        "category": "INFO",
+        "kind": "endpoint",
+        "value": "testaspnet.vulnweb.com/ReadNews.aspx?id=0&amp;NewsAd=ads%2fdef.html",
+        "raw_json": "{\"response\": {\"anon\": {\"body_stats\": null, \"content_type\": null, \"cookies\": null, \"error\": \"URLError\", \"final_url\": \"https://testaspnet.vulnweb.com/ReadNews.aspx?id=0&amp;NewsAd=ads%2fdef.html\", \"formats\": null, \"forms\": null, \"headers\": null, \"hints\": null, \"json_keys\": null, \"length\": null, \"location\": null, \"params\": null, \"post_actions\": null, \"quoted_formats\": null, \"signals\": null, \"status\": null, \"title\": null}, \"auth\": null, \"classification\": \"unreachable\", \"modes\": \"anon\"}, \"sources\": [\"endpoint\"], \"via\": \"js_ref\"}"
+      },
+      {
+        "id": 45,
+        "service_id": null,
+        "endpoint_id": 40,
+        "hostname": "testaspnet.vulnweb.com",
+        "endpoint_method": null,
+        "endpoint_path": "/ReadNews.aspx?id=2&amp;NewsAd=ads%2fdef.html",
+        "category": "INFO",
+        "kind": "endpoint",
+        "value": "testaspnet.vulnweb.com/ReadNews.aspx?id=2&amp;NewsAd=ads%2fdef.html",
+        "raw_json": "{\"response\": {\"anon\": {\"body_stats\": null, \"content_type\": null, \"cookies\": null, \"error\": \"URLError\", \"final_url\": \"https://testaspnet.vulnweb.com/ReadNews.aspx?id=2&amp;NewsAd=ads%2fdef.html\", \"formats\": null, \"forms\": null, \"headers\": null, \"hints\": null, \"json_keys\": null, \"length\": null, \"location\": null, \"params\": null, \"post_actions\": null, \"quoted_formats\": null, \"signals\": null, \"status\": null, \"title\": null}, \"auth\": null, \"classification\": \"unreachable\", \"modes\": \"anon\"}, \"sources\": [\"endpoint\"], \"via\": \"js_ref\"}"
+      },
+      {
+        "id": 46,
+        "service_id": null,
+        "endpoint_id": 41,
+        "hostname": "testaspnet.vulnweb.com",
+        "endpoint_method": null,
+        "endpoint_path": "/ReadNews.aspx?id=3&amp;NewsAd=ads%2fdef.html",
+        "category": "INFO",
+        "kind": "endpoint",
+        "value": "testaspnet.vulnweb.com/ReadNews.aspx?id=3&amp;NewsAd=ads%2fdef.html",
+        "raw_json": "{\"response\": {\"anon\": {\"body_stats\": null, \"content_type\": null, \"cookies\": null, \"error\": \"URLError\", \"final_url\": \"https://testaspnet.vulnweb.com/ReadNews.aspx?id=3&amp;NewsAd=ads%2fdef.html\", \"formats\": null, \"forms\": null, \"headers\": null, \"hints\": null, \"json_keys\": null, \"length\": null, \"location\": null, \"params\": null, \"post_actions\": null, \"quoted_formats\": null, \"signals\": null, \"status\": null, \"title\": null}, \"auth\": null, \"classification\": \"unreachable\", \"modes\": \"anon\"}, \"sources\": [\"endpoint\"], \"via\": \"js_ref\"}"
+      },
+      {
+        "id": 47,
+        "service_id": null,
+        "endpoint_id": 42,
+        "hostname": "testaspnet.vulnweb.com",
+        "endpoint_method": null,
+        "endpoint_path": "/ReadNews.aspx?id=0",
+        "category": "INFO",
+        "kind": "endpoint",
+        "value": "testaspnet.vulnweb.com/ReadNews.aspx?id=0",
+        "raw_json": "{\"response\": {\"anon\": {\"body_stats\": null, \"content_type\": null, \"cookies\": null, \"error\": \"URLError\", \"final_url\": \"https://testaspnet.vulnweb.com/ReadNews.aspx?id=0\", \"formats\": null, \"forms\": null, \"headers\": null, \"hints\": null, \"json_keys\": null, \"length\": null, \"location\": null, \"params\": null, \"post_actions\": null, \"quoted_formats\": null, \"signals\": null, \"status\": null, \"title\": null}, \"auth\": null, \"classification\": \"unreachable\", \"modes\": \"anon\"}, \"sources\": [\"endpoint\"], \"via\": \"js_ref\"}"
+      },
+      {
+        "id": 48,
+        "service_id": null,
+        "endpoint_id": 43,
+        "hostname": "testaspnet.vulnweb.com",
+        "endpoint_method": null,
+        "endpoint_path": "/Comments.aspx?id=2",
+        "category": "INFO",
+        "kind": "endpoint",
+        "value": "testaspnet.vulnweb.com/Comments.aspx?id=2",
+        "raw_json": "{\"response\": {\"anon\": {\"body_stats\": null, \"content_type\": null, \"cookies\": null, \"error\": \"URLError\", \"final_url\": \"https://testaspnet.vulnweb.com/Comments.aspx?id=2\", \"formats\": null, \"forms\": null, \"headers\": null, \"hints\": null, \"json_keys\": null, \"length\": null, \"location\": null, \"params\": null, \"post_actions\": null, \"quoted_formats\": null, \"signals\": null, \"status\": null, \"title\": null}, \"auth\": null, \"classification\": \"unreachable\", \"modes\": \"anon\"}, \"sources\": [\"endpoint\"], \"via\": \"js_ref\"}"
+      },
+      {
+        "id": 49,
+        "service_id": 1,
+        "endpoint_id": 2,
+        "hostname": "testaspnet.vulnweb.com",
+        "endpoint_method": null,
+        "endpoint_path": "/Comments.aspx?id=0",
+        "category": "INFO",
+        "kind": "discovered_param",
+        "value": "testaspnet.vulnweb.com/Comments.aspx ? tbComment",
+        "raw_json": "{\"host\": \"testaspnet.vulnweb.com\", \"path\": \"/Comments.aspx\", \"param\": \"tbComment\", \"url\": \"http://testaspnet.vulnweb.com:80/Comments.aspx?id=0\", \"source\": \"endpoint_inventory\", \"endpoint_id\": 2, \"field_type\": \"textarea\", \"form_method\": \"post\", \"post_fields\": [\"__VIEWSTATE\", \"__VIEWSTATEGENERATOR\", \"__EVENTVALIDATION\", \"tbComment\", \"btnSend\"]}"
+      },
+      {
+        "id": 50,
+        "service_id": 1,
+        "endpoint_id": 6,
+        "hostname": "testaspnet.vulnweb.com",
+        "endpoint_method": null,
+        "endpoint_path": "/ReadNews.aspx?id=0&NewsAd=ads/def.html",
+        "category": "INFO",
+        "kind": "discovered_param",
+        "value": "testaspnet.vulnweb.com/ReadNews.aspx ? NewsAd",
+        "raw_json": "{\"host\": \"testaspnet.vulnweb.com\", \"path\": \"/ReadNews.aspx\", \"param\": \"NewsAd\", \"url\": \"http://testaspnet.vulnweb.com:80/ReadNews.aspx\", \"source\": \"endpoint_inventory\", \"endpoint_id\": 6, \"field_type\": \"query\", \"form_method\": \"get\"}"
+      },
+      {
+        "id": 51,
+        "service_id": 1,
+        "endpoint_id": 7,
+        "hostname": "testaspnet.vulnweb.com",
+        "endpoint_method": null,
+        "endpoint_path": "/ReadNews.aspx?id=0&amp;NewsAd=ads%2fdef.html",
+        "category": "INFO",
+        "kind": "discovered_param",
+        "value": "testaspnet.vulnweb.com/ReadNews.aspx ? amp;NewsAd",
+        "raw_json": "{\"host\": \"testaspnet.vulnweb.com\", \"path\": \"/ReadNews.aspx\", \"param\": \"amp;NewsAd\", \"url\": \"http://testaspnet.vulnweb.com:80/ReadNews.aspx\", \"source\": \"endpoint_inventory\", \"endpoint_id\": 7, \"field_type\": \"query\", \"form_method\": \"get\"}"
+      },
+      {
+        "id": 52,
+        "service_id": 1,
+        "endpoint_id": 8,
+        "hostname": "testaspnet.vulnweb.com",
+        "endpoint_method": null,
+        "endpoint_path": "/ReadNews.aspx?id=0&amp;amp%3bNewsAd=ads%2fdef.html",
+        "category": "INFO",
+        "kind": "discovered_param",
+        "value": "testaspnet.vulnweb.com/ReadNews.aspx ? amp;amp;NewsAd",
+        "raw_json": "{\"host\": \"testaspnet.vulnweb.com\", \"path\": \"/ReadNews.aspx\", \"param\": \"amp;amp;NewsAd\", \"url\": \"http://testaspnet.vulnweb.com:80/ReadNews.aspx\", \"source\": \"endpoint_inventory\", \"endpoint_id\": 8, \"field_type\": \"query\", \"form_method\": \"get\"}"
+      },
+      {
+        "id": 53,
+        "service_id": 1,
+        "endpoint_id": 17,
+        "hostname": "testaspnet.vulnweb.com",
+        "endpoint_method": null,
+        "endpoint_path": "/Signup.aspx",
+        "category": "INFO",
+        "kind": "discovered_param",
+        "value": "testaspnet.vulnweb.com/Signup.aspx ? tbUsername",
+        "raw_json": "{\"host\": \"testaspnet.vulnweb.com\", \"path\": \"/Signup.aspx\", \"param\": \"tbUsername\", \"url\": \"http://testaspnet.vulnweb.com:80/Signup.aspx\", \"source\": \"endpoint_inventory\", \"endpoint_id\": 17, \"field_type\": \"password\", \"form_method\": \"post\", \"login_form\": true, \"form_fields\": [\"__VIEWSTATE\", \"__VIEWSTATEGENERATOR\", \"__EVENTVALIDATION\", \"tbUsername\", \"tbPassword\"], \"post_fields\": [\"__VIEWSTATE\", \"__VIEWSTATEGENERATOR\", \"__EVENTVALIDATION\", \"tbUsername\", \"tbPassword\", \"btnSignup\"]}"
+      },
+      {
+        "id": 54,
+        "service_id": 1,
+        "endpoint_id": 26,
+        "hostname": "testaspnet.vulnweb.com",
+        "endpoint_method": null,
+        "endpoint_path": "/login.aspx",
+        "category": "INFO",
+        "kind": "discovered_param",
+        "value": "testaspnet.vulnweb.com/login.aspx ? tbUsername",
+        "raw_json": "{\"host\": \"testaspnet.vulnweb.com\", \"path\": \"/login.aspx\", \"param\": \"tbUsername\", \"url\": \"http://testaspnet.vulnweb.com:80/login.aspx\", \"source\": \"endpoint_inventory\", \"endpoint_id\": 26, \"field_type\": \"password\", \"form_method\": \"post\", \"login_form\": true, \"form_fields\": [\"__VIEWSTATE\", \"__VIEWSTATEGENERATOR\", \"__EVENTVALIDATION\", \"tbUsername\", \"tbPassword\", \"cbPersistCookie\"], \"post_fields\": [\"__VIEWSTATE\", \"__VIEWSTATEGENERATOR\", \"__EVENTVALIDATION\", \"tbUsername\", \"tbPassword\", \"cbPersistCookie\", \"btnLogin\"]}"
+      },
+      {
+        "id": 55,
+        "service_id": 1,
+        "endpoint_id": 1,
+        "hostname": "testaspnet.vulnweb.com",
+        "endpoint_method": null,
+        "endpoint_path": "/",
+        "category": "INFO",
+        "kind": "discovered_cookie",
+        "value": "testaspnet.vulnweb.com/ ? cookie ASP.NET_SessionId",
+        "raw_json": "{\"host\": \"testaspnet.vulnweb.com\", \"path\": \"/\", \"param\": \"ASP.NET_SessionId\", \"url\": \"http://testaspnet.vulnweb.com:80/\", \"source\": \"endpoint_inventory\", \"endpoint_id\": 1, \"cookie_name\": \"ASP.NET_SessionId\", \"cookie_samesite\": \"\", \"cookie_secure\": false, \"cookie_httponly\": true}"
+      }
+    ],
+    "endpoints": [
+      {
+        "hostname": "testaspnet.vulnweb.com",
+        "path": "/",
+        "query": "",
+        "service_id": 1,
+        "resolution": "resolved",
+        "method": null,
+        "source": "katana"
+      },
+      {
+        "hostname": "testaspnet.vulnweb.com",
+        "path": "/",
+        "query": "",
+        "service_id": 2,
+        "resolution": "resolved",
+        "method": null,
+        "source": "katana"
+      },
+      {
+        "hostname": "testaspnet.vulnweb.com",
+        "path": "/Comments.aspx",
+        "query": "id=0",
+        "service_id": 1,
+        "resolution": "resolved",
+        "method": null,
+        "source": "python-crawler"
+      },
+      {
+        "hostname": "testaspnet.vulnweb.com",
+        "path": "/Comments.aspx",
+        "query": "id=2",
+        "service_id": 1,
+        "resolution": "resolved",
+        "method": null,
+        "source": "python-crawler"
+      },
+      {
+        "hostname": "testaspnet.vulnweb.com",
+        "path": "/Comments.aspx",
+        "query": "id=3",
+        "service_id": 1,
+        "resolution": "resolved",
+        "method": null,
+        "source": "python-crawler"
+      },
+      {
+        "hostname": "testaspnet.vulnweb.com",
+        "path": "/Comments.aspx",
+        "query": "id=0",
+        "service_id": null,
+        "resolution": "legacy-unresolved",
+        "method": null,
+        "source": "js_analysis"
+      },
+      {
+        "hostname": "testaspnet.vulnweb.com",
+        "path": "/Comments.aspx",
+        "query": "id=2",
+        "service_id": null,
+        "resolution": "legacy-unresolved",
+        "method": null,
+        "source": "js_analysis"
+      },
+      {
+        "hostname": "testaspnet.vulnweb.com",
+        "path": "/ReadNews.aspx",
+        "query": "id=0",
+        "service_id": 1,
+        "resolution": "resolved",
+        "method": null,
+        "source": "python-crawler"
+      },
+      {
+        "hostname": "testaspnet.vulnweb.com",
+        "path": "/ReadNews.aspx",
+        "query": "id=0&NewsAd=ads/def.html",
+        "service_id": 1,
+        "resolution": "resolved",
+        "method": null,
+        "source": "python-crawler"
+      },
+      {
+        "hostname": "testaspnet.vulnweb.com",
+        "path": "/ReadNews.aspx",
+        "query": "id=0&amp;NewsAd=ads%2fdef.html",
+        "service_id": 1,
+        "resolution": "resolved",
+        "method": null,
+        "source": "python-crawler"
+      },
+      {
+        "hostname": "testaspnet.vulnweb.com",
+        "path": "/ReadNews.aspx",
+        "query": "id=0&amp;amp%3bNewsAd=ads%2fdef.html",
+        "service_id": 1,
+        "resolution": "resolved",
+        "method": null,
+        "source": "python-crawler"
+      },
+      {
+        "hostname": "testaspnet.vulnweb.com",
+        "path": "/ReadNews.aspx",
+        "query": "id=2",
+        "service_id": 1,
+        "resolution": "resolved",
+        "method": null,
+        "source": "python-crawler"
+      },
+      {
+        "hostname": "testaspnet.vulnweb.com",
+        "path": "/ReadNews.aspx",
+        "query": "id=2&NewsAd=ads/def.html",
+        "service_id": 1,
+        "resolution": "resolved",
+        "method": null,
+        "source": "python-crawler"
+      },
+      {
+        "hostname": "testaspnet.vulnweb.com",
+        "path": "/ReadNews.aspx",
+        "query": "id=2&amp;NewsAd=ads%2fdef.html",
+        "service_id": 1,
+        "resolution": "resolved",
+        "method": null,
+        "source": "python-crawler"
+      },
+      {
+        "hostname": "testaspnet.vulnweb.com",
+        "path": "/ReadNews.aspx",
+        "query": "id=2&amp;amp%3bNewsAd=ads%2fdef.html",
+        "service_id": 1,
+        "resolution": "resolved",
+        "method": null,
+        "source": "python-crawler"
+      },
+      {
+        "hostname": "testaspnet.vulnweb.com",
+        "path": "/ReadNews.aspx",
+        "query": "id=3",
+        "service_id": 1,
+        "resolution": "resolved",
+        "method": null,
+        "source": "python-crawler"
+      },
+      {
+        "hostname": "testaspnet.vulnweb.com",
+        "path": "/ReadNews.aspx",
+        "query": "id=3&NewsAd=ads/def.html",
+        "service_id": 1,
+        "resolution": "resolved",
+        "method": null,
+        "source": "python-crawler"
+      },
+      {
+        "hostname": "testaspnet.vulnweb.com",
+        "path": "/ReadNews.aspx",
+        "query": "id=3&amp;NewsAd=ads%2fdef.html",
+        "service_id": 1,
+        "resolution": "resolved",
+        "method": null,
+        "source": "python-crawler"
+      },
+      {
+        "hostname": "testaspnet.vulnweb.com",
+        "path": "/ReadNews.aspx",
+        "query": "id=3&amp;amp%3bNewsAd=ads%2fdef.html",
+        "service_id": 1,
+        "resolution": "resolved",
+        "method": null,
+        "source": "python-crawler"
+      },
+      {
+        "hostname": "testaspnet.vulnweb.com",
+        "path": "/ReadNews.aspx",
+        "query": "id=0&amp;NewsAd=ads%2fdef.html",
+        "service_id": null,
+        "resolution": "legacy-unresolved",
+        "method": null,
+        "source": "js_analysis"
+      },
+      {
+        "hostname": "testaspnet.vulnweb.com",
+        "path": "/ReadNews.aspx",
+        "query": "id=2&amp;NewsAd=ads%2fdef.html",
+        "service_id": null,
+        "resolution": "legacy-unresolved",
+        "method": null,
+        "source": "js_analysis"
+      },
+      {
+        "hostname": "testaspnet.vulnweb.com",
+        "path": "/ReadNews.aspx",
+        "query": "id=3&amp;NewsAd=ads%2fdef.html",
+        "service_id": null,
+        "resolution": "legacy-unresolved",
+        "method": null,
+        "source": "js_analysis"
+      },
+      {
+        "hostname": "testaspnet.vulnweb.com",
+        "path": "/ReadNews.aspx",
+        "query": "id=0",
+        "service_id": null,
+        "resolution": "legacy-unresolved",
+        "method": null,
+        "source": "js_analysis"
+      },
+      {
+        "hostname": "testaspnet.vulnweb.com",
+        "path": "/Signup.aspx",
+        "query": "",
+        "service_id": 1,
+        "resolution": "resolved",
+        "method": null,
+        "source": "python-crawler"
+      },
+      {
+        "hostname": "testaspnet.vulnweb.com",
+        "path": "/Signup.aspx",
+        "query": "",
+        "service_id": null,
+        "resolution": "legacy-unresolved",
+        "method": null,
+        "source": "js_analysis"
+      },
+      {
+        "hostname": "testaspnet.vulnweb.com",
+        "path": "/about.aspx",
+        "query": "",
+        "service_id": 1,
+        "resolution": "resolved",
+        "method": null,
+        "source": "python-crawler"
+      },
+      {
+        "hostname": "testaspnet.vulnweb.com",
+        "path": "/about.aspx",
+        "query": "",
+        "service_id": null,
+        "resolution": "legacy-unresolved",
+        "method": null,
+        "source": "js_analysis"
+      },
+      {
+        "hostname": "testaspnet.vulnweb.com",
+        "path": "/ads/acunetix.gif",
+        "query": "",
+        "service_id": 1,
+        "resolution": "resolved",
+        "method": null,
+        "source": "python-crawler"
+      },
+      {
+        "hostname": "testaspnet.vulnweb.com",
+        "path": "/ads/def.html",
+        "query": "",
+        "service_id": 1,
+        "resolution": "resolved",
+        "method": null,
+        "source": "python-crawler"
+      },
+      {
+        "hostname": "testaspnet.vulnweb.com",
+        "path": "/default.aspx",
+        "query": "",
+        "service_id": 1,
+        "resolution": "resolved",
+        "method": null,
+        "source": "python-crawler"
+      },
+      {
+        "hostname": "testaspnet.vulnweb.com",
+        "path": "/default.aspx",
+        "query": "",
+        "service_id": null,
+        "resolution": "legacy-unresolved",
+        "method": null,
+        "source": "js_analysis"
+      },
+      {
+        "hostname": "testaspnet.vulnweb.com",
+        "path": "/images/comment-after.gif",
+        "query": "",
+        "service_id": 1,
+        "resolution": "resolved",
+        "method": null,
+        "source": "python-crawler"
+      },
+      {
+        "hostname": "testaspnet.vulnweb.com",
+        "path": "/images/comment-before.gif",
+        "query": "",
+        "service_id": 1,
+        "resolution": "resolved",
+        "method": null,
+        "source": "python-crawler"
+      },
+      {
+        "hostname": "testaspnet.vulnweb.com",
+        "path": "/images/logo_acunetix.gif",
+        "query": "",
+        "service_id": 1,
+        "resolution": "resolved",
+        "method": null,
+        "source": "python-crawler"
+      },
+      {
+        "hostname": "testaspnet.vulnweb.com",
+        "path": "/images/rss.gif",
+        "query": "",
+        "service_id": 1,
+        "resolution": "resolved",
+        "method": null,
+        "source": "python-crawler"
+      },
+      {
+        "hostname": "testaspnet.vulnweb.com",
+        "path": "/login.aspx",
+        "query": "",
+        "service_id": 1,
+        "resolution": "resolved",
+        "method": null,
+        "source": "python-crawler"
+      },
+      {
+        "hostname": "testaspnet.vulnweb.com",
+        "path": "/login.aspx",
+        "query": "",
+        "service_id": null,
+        "resolution": "legacy-unresolved",
+        "method": null,
+        "source": "js_analysis"
+      },
+      {
+        "hostname": "testaspnet.vulnweb.com",
+        "path": "/robots.txt",
+        "query": "",
+        "service_id": 1,
+        "resolution": "resolved",
+        "method": null,
+        "source": "katana"
+      },
+      {
+        "hostname": "testaspnet.vulnweb.com",
+        "path": "/robots.txt",
+        "query": "",
+        "service_id": 2,
+        "resolution": "resolved",
+        "method": null,
+        "source": "katana"
+      },
+      {
+        "hostname": "testaspnet.vulnweb.com",
+        "path": "/rssFeed.aspx",
+        "query": "",
+        "service_id": 1,
+        "resolution": "resolved",
+        "method": null,
+        "source": "python-crawler"
+      },
+      {
+        "hostname": "testaspnet.vulnweb.com",
+        "path": "/sitemap.xml",
+        "query": "",
+        "service_id": 1,
+        "resolution": "resolved",
+        "method": null,
+        "source": "katana"
+      },
+      {
+        "hostname": "testaspnet.vulnweb.com",
+        "path": "/sitemap.xml",
+        "query": "",
+        "service_id": 2,
+        "resolution": "resolved",
+        "method": null,
+        "source": "katana"
+      },
+      {
+        "hostname": "testaspnet.vulnweb.com",
+        "path": "/styles.css",
+        "query": "",
+        "service_id": 1,
+        "resolution": "resolved",
+        "method": null,
+        "source": "python-crawler"
+      }
+    ]
+  },
+  "report_md": "# Udjat report \u2014 vw-aspnet-kali-r1 (`testaspnet.vulnweb.com`)\n_Generated 2026-10-29T23:34:59.131433+00:00 \u00b7 1 scans_\n\n## Summary\n- Hosts seen: 2\n- Findings: 55\n- Relationships: 1\n- Fuzz jobs: 0\n\n## INFO (55)\n- `testaspnet.vulnweb.com` [live_host] testaspnet.vulnweb.com [200] acublog news\n- `testaspnet.vulnweb.com` [tech] server-header: Microsoft-IIS/8.5\n- `testaspnet.vulnweb.com` [tech] Microsoft-IIS/8.5\n- `testaspnet.vulnweb.com` [tech] ASP.NET\n- `testaspnet.vulnweb.com` [endpoint] testaspnet.vulnweb.com/\n- `testaspnet.vulnweb.com` [endpoint] testaspnet.vulnweb.com/Comments.aspx?id=0\n- `testaspnet.vulnweb.com` [endpoint] testaspnet.vulnweb.com/Comments.aspx?id=2\n- `testaspnet.vulnweb.com` [endpoint] testaspnet.vulnweb.com/Comments.aspx?id=3\n- `testaspnet.vulnweb.com` [endpoint] testaspnet.vulnweb.com/ReadNews.aspx?id=0\n- `testaspnet.vulnweb.com` [endpoint] testaspnet.vulnweb.com/ReadNews.aspx?id=0&NewsAd=ads/def.html\n- `testaspnet.vulnweb.com` [endpoint] testaspnet.vulnweb.com/ReadNews.aspx?id=0&amp;NewsAd=ads%2fdef.html\n- `testaspnet.vulnweb.com` [endpoint] testaspnet.vulnweb.com/ReadNews.aspx?id=0&amp;amp%3bNewsAd=ads%2fdef.html\n- `testaspnet.vulnweb.com` [endpoint] testaspnet.vulnweb.com/ReadNews.aspx?id=2\n- `testaspnet.vulnweb.com` [endpoint] testaspnet.vulnweb.com/ReadNews.aspx?id=2&NewsAd=ads/def.html\n- `testaspnet.vulnweb.com` [endpoint] testaspnet.vulnweb.com/ReadNews.aspx?id=2&amp;NewsAd=ads%2fdef.html\n- `testaspnet.vulnweb.com` [endpoint] testaspnet.vulnweb.com/ReadNews.aspx?id=2&amp;amp%3bNewsAd=ads%2fdef.html\n- `testaspnet.vulnweb.com` [endpoint] testaspnet.vulnweb.com/ReadNews.aspx?id=3\n- `testaspnet.vulnweb.com` [endpoint] testaspnet.vulnweb.com/ReadNews.aspx?id=3&NewsAd=ads/def.html\n- `testaspnet.vulnweb.com` [endpoint] testaspnet.vulnweb.com/ReadNews.aspx?id=3&amp;NewsAd=ads%2fdef.html\n- `testaspnet.vulnweb.com` [endpoint] testaspnet.vulnweb.com/ReadNews.aspx?id=3&amp;amp%3bNewsAd=ads%2fdef.html\n- `testaspnet.vulnweb.com` [endpoint] testaspnet.vulnweb.com/Signup.aspx\n- `testaspnet.vulnweb.com` [endpoint] testaspnet.vulnweb.com/about.aspx\n- `testaspnet.vulnweb.com` [endpoint] testaspnet.vulnweb.com/ads/acunetix.gif\n- `testaspnet.vulnweb.com` [endpoint] testaspnet.vulnweb.com/ads/def.html\n- `testaspnet.vulnweb.com` [endpoint] testaspnet.vulnweb.com/default.aspx\n- `testaspnet.vulnweb.com` [endpoint] testaspnet.vulnweb.com/images/comment-after.gif\n- `testaspnet.vulnweb.com` [endpoint] testaspnet.vulnweb.com/images/comment-before.gif\n- `testaspnet.vulnweb.com` [endpoint] testaspnet.vulnweb.com/images/logo_acunetix.gif\n- `testaspnet.vulnweb.com` [endpoint] testaspnet.vulnweb.com/images/rss.gif\n- `testaspnet.vulnweb.com` [endpoint] testaspnet.vulnweb.com/login.aspx\n- `testaspnet.vulnweb.com` [endpoint] testaspnet.vulnweb.com/robots.txt\n- `testaspnet.vulnweb.com` [endpoint] testaspnet.vulnweb.com/rssFeed.aspx\n- `testaspnet.vulnweb.com` [endpoint] testaspnet.vulnweb.com/sitemap.xml\n- `testaspnet.vulnweb.com` [endpoint] testaspnet.vulnweb.com/styles.css\n- `testaspnet.vulnweb.com` [endpoint] testaspnet.vulnweb.com/\n- `testaspnet.vulnweb.com` [endpoint] testaspnet.vulnweb.com/robots.txt\n- `testaspnet.vulnweb.com` [endpoint] testaspnet.vulnweb.com/sitemap.xml\n- `testaspnet.vulnweb.com` [endpoint] testaspnet.vulnweb.com/default.aspx\n- `testaspnet.vulnweb.com` [endpoint] testaspnet.vulnweb.com/Signup.aspx\n- `testaspnet.vulnweb.com` [endpoint] testaspnet.vulnweb.com/about.aspx\n- `testaspnet.vulnweb.com` [endpoint] testaspnet.vulnweb.com/login.aspx\n- `testaspnet.vulnweb.com` [endpoint] testaspnet.vulnweb.com/Comments.aspx?id=0\n- `testaspnet.vulnweb.com` [endpoint] testaspnet.vulnweb.com/ReadNews.aspx?id=0&amp;NewsAd=ads%2fdef.html\n- `testaspnet.vulnweb.com` [endpoint] testaspnet.vulnweb.com/ReadNews.aspx?id=2&amp;NewsAd=ads%2fdef.html\n- `testaspnet.vulnweb.com` [endpoint] testaspnet.vulnweb.com/ReadNews.aspx?id=3&amp;NewsAd=ads%2fdef.html\n- `testaspnet.vulnweb.com` [endpoint] testaspnet.vulnweb.com/ReadNews.aspx?id=0\n- `testaspnet.vulnweb.com` [endpoint] testaspnet.vulnweb.com/Comments.aspx?id=2\n- `testaspnet.vulnweb.com` [discovered_param] testaspnet.vulnweb.com/Comments.aspx ? tbComment\n- `testaspnet.vulnweb.com` [discovered_param] testaspnet.vulnweb.com/ReadNews.aspx ? NewsAd\n- `testaspnet.vulnweb.com` [discovered_param] testaspnet.vulnweb.com/ReadNews.aspx ? amp;NewsAd\n- `testaspnet.vulnweb.com` [discovered_param] testaspnet.vulnweb.com/ReadNews.aspx ? amp;amp;NewsAd\n- `testaspnet.vulnweb.com` [discovered_param] testaspnet.vulnweb.com/Signup.aspx ? tbUsername\n- `testaspnet.vulnweb.com` [discovered_param] testaspnet.vulnweb.com/login.aspx ? tbUsername\n- `testaspnet.vulnweb.com` [discovered_cookie] testaspnet.vulnweb.com/ ? cookie ASP.NET_SessionId\n- `www.acunetix.com` [external_ref] www.acunetix.com referenced by testaspnet.vulnweb.com (unconfirmed asset)\n\n## Suggestions queue\n- suggested: 15\n- [suggested] `login-throttle-probe` on `testaspnet.vulnweb.com`: testaspnet.vulnweb.com/login.aspx ? tbUsername\n- [suggested] `login-throttle-probe` on `testaspnet.vulnweb.com`: testaspnet.vulnweb.com/Signup.aspx ? tbUsername\n- [suggested] `dalfox-xss-probe` on `testaspnet.vulnweb.com`: testaspnet.vulnweb.com/ReadNews.aspx ? amp;amp;NewsAd\n- [suggested] `dalfox-xss-probe` on `testaspnet.vulnweb.com`: testaspnet.vulnweb.com/ReadNews.aspx ? amp;NewsAd\n- [suggested] `dalfox-xss-probe` on `testaspnet.vulnweb.com`: testaspnet.vulnweb.com/ReadNews.aspx ? NewsAd\n- [suggested] `dalfox-xss-probe` on `testaspnet.vulnweb.com`: testaspnet.vulnweb.com/Comments.aspx ? tbComment\n- [suggested] `transport-hygiene-check` on `testaspnet.vulnweb.com`: testaspnet.vulnweb.com [200] acublog news\n- [suggested] `opencode4-server-banner-disclosure` on `testaspnet.vulnweb.com`: server-header: Microsoft-IIS/8.5\n- [suggested] `robots-sensitive-path-disclosure-scan` on `testaspnet.vulnweb.com`: testaspnet.vulnweb.com/robots.txt\n- [suggested] `broad-server-banner-eol` on `testaspnet.vulnweb.com`: server-header: Microsoft-IIS/8.5\n- [suggested] `opencode4-x-aspnetmvc-version-disclosure` on `testaspnet.vulnweb.com`: ASP.NET\n- [suggested] `opencode4-x-aspnet-version-disclosure` on `testaspnet.vulnweb.com`: ASP.NET\n- [suggested] `iis-shortname-enum` on `testaspnet.vulnweb.com`: Microsoft-IIS/8.5\n- [suggested] `iis-shortname-enum` on `testaspnet.vulnweb.com`: server-header: Microsoft-IIS/8.5\n- [suggested] `cache-poisoning-probe` on `testaspnet.vulnweb.com`: testaspnet.vulnweb.com [200] acublog news\n\n## Retest lifecycle\n- open: 55\n\n"
+}

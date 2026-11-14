@@ -269,3 +269,26 @@ These fences are deliberate, not pending work:
 - `EXTRACTION_PROMPT` keeps its spec-verbatim rules; the web path only
   splits transport (rules as system, write-up as an untrusted user
   attachment). This is not a claim that prompt injection is solved.
+
+## `steps`/`verification` are matcher input, `notes` is not
+
+`playbook_engine._playbook_evidence` builds the playbook's evidence tokens from the
+identity (`id`, `trigger`) **and** from `steps` + `verification`. `notes` is never read
+by the matcher. A promoted playbook whose detail moved into `notes` therefore scores
+`0.0` on exactly the findings it used to match — measured 2026-11-11 on the CSRF
+playbook: the draft scored `0.7975` (`csrf [Tier A]`, `no-samesite (cookie) [Tier B]`),
+the same text with the detail in `notes` scored `0.0`.
+
+Consequences for authors:
+
+- Keep the `steps`/`verification` block when a playbook moves between
+  `playbooks_drafts/` and `playbooks/`; do not "clean it up" into `notes`.
+- A structural token the capture emits (e.g. `cookie:no-samesite`, `body:<format>`) only
+  matches when the playbook text names it. Naming the token is the intended mechanism,
+  not a workaround — the prose around it still has to be true of the check.
+- A Tier A token alone is not enough: the pair needs at least one Tier B hit, so a
+  read-only check that only ever sees a route word needs its real observation named.
+- Do **not** name verdict words (`confirmed`, `not_found`, `inconclusive`) in a playbook
+  that the engine also feeds findings *about*: they tokenise as `param:<word>` and
+  `test_endpoint_inputs.SecondOrderBridgeTests` rejects a suggestion that carries its own
+  evidence.

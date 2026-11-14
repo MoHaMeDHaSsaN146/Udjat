@@ -1,0 +1,26 @@
+id: response-file-download-json
+category: INFO
+trigger:
+  indicator: https://host/api/v1/targets?search=%2a.json%2c.html
+confidence: low
+auto_try: false
+requires_second_confirmation: false
+source: 'writeup: h1-#158505'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=hackerone.com/reports/158505; extraction=offline;
+  extracted_at=2026-10-22T22:21:05+00:00; UNTESTED - methodology only, never auto-run.
+
+  Offline parse: 0 weapon line(s) and 0 code block(s) dropped by the denylist. Unreviewed
+  heuristic — operator must edit before saving. Use `X-Content-Type-Options: nosniff`,
+  force `Content-Disposition: attachment` with a server-bound filename, and white-list
+  reflectable characters in JSON in parameter.'
+exclude: []
+steps:
+- Send `GET <url>?=<SA><path>.json` with a signed-API-rooted canary value and a chosen
+  JSON filename suffix
+- Record `Content-Type` and confirm only when the body reflects the canary and the
+  media type is `application/json` (or `text/*`).
+- Evidence quotes the reflected canary and the media type; no header or response is
+  manipulated at any point.
+references: []
+tier: draft
+keywords: []

@@ -1,0 +1,27 @@
+id: web-cache-deception-path-confusion
+category: INFO
+trigger:
+  indicator: https://host/account/settings/.css
+confidence: low
+auto_try: false
+requires_second_confirmation: false
+source: 'writeup: h1-#1271944'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=hackerone.com/reports/1271944; extraction=offline;
+  extracted_at=2026-10-21T03:38:44+00:00; UNTESTED - methodology only, never auto-run.
+
+  Offline parse: 0 weapon line(s) and 0 code block(s) dropped by the denylist. Unreviewed
+  heuristic — operator must edit before saving. Partition caches so the response for
+  any authenticated request is never shared, and route by content type rather than
+  extension.'
+exclude: []
+steps:
+- 'Confirm the baseline: the authenticated page must be reachable with the operator''s
+  own test-account session (no real user data is used).'
+- 'Request the same path with a cache-deceiving suffix; bounded variants: `<path>.css`
+  and `<path>/.css`.'
+- Confirm only when the response is 200, contains the exact private marker the operator
+  supplied (presence only, the value itself is never echoed beyond a boolean), and
+  the cache headers (`X-Cache`, `Age`, or a cacheable `Cache-Control`) mark it cacheable.
+references: []
+tier: draft
+keywords: []

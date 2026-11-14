@@ -1,0 +1,53 @@
+id: cloud-metadata-service-exposure
+category: CONFIG
+trigger:
+  indicator: cloud metadata service document reachable from the target
+  context: >-
+    a fetch/proxy parameter or an exposed route returns the AWS IMDS inventory
+    or a temporary-credential document
+technique: >-
+  Detection-only: read the already-captured response for the metadata
+  document's own fields. No metadata URL is requested by this playbook and no
+  credential is used.
+tool_hint: >-
+  Read the stored body markers only (ami-id + instance-id +
+  placement/availability-zone, or KeyId + SecretAccessKey + Token). Never print
+  or store a credential value.
+confidence: low
+severity: high
+auto_try: false
+requires_second_confirmation: true
+source: >-
+  invented: Udjat error-evidence batch 2026-10-27 (synthetic scenario, not a
+  real CVE or write-up)
+notes: >-
+  SYNTHETIC PROVENANCE: written for the error-evidence lab. The fixture serves
+  a fake inventory and a fake credential document; no real cloud account is
+  involved. A metadata document proves the instance role is reachable from the
+  tested surface. Treat any returned credential as compromised and rotate it
+  out-of-band; this draft only records marker names, never values.
+exclude: []
+steps:
+  - >-
+    Use the response evidence the scan already captured: the metadata root
+    listing, or the role credential document.
+  - >-
+    Confirm on the document's own section names (ami-id, instance-id,
+    placement/availability-zone) or its credential keys.
+  - >-
+    Record the marker set and status only. Do not quote the secret, the token,
+    the account id or the instance id.
+  - >-
+    If the surface is a URL-fetch parameter, a separate approved SSRF check is
+    required to show reachability; this playbook does not send one.
+verification:
+  true_positive: >-
+    The response is the instance metadata inventory or a credential document
+    (AccessKeyId + SecretAccessKey + Token), proving the metadata service is
+    reachable from the target.
+  false_positive: >-
+    A documentation page that lists metadata paths, a generic JSON object that
+    happens to carry a `token` key, or a WAF/login page.
+references: []
+tier: draft
+keywords: []

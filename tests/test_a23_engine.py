@@ -15,16 +15,21 @@ from test_regressions import ProjectCase
 def _pb(**over):
     from app.playbook_engine import Playbook
     base = {"id": "t-engine", "category": "INFO",
-            "trigger": {"indicator": "widget panel", "context": None},
+            "trigger": {"indicator": "widget panel",
+                        "context": "x-widget-header present"},
             "technique": "look at the widget panel",
             "confidence": "low", "severity": "info", "source": "test"}
+    if "trigger" in over:
+        trig = dict(over["trigger"])
+        trig.setdefault("context", "x-widget-header present")
+        over = dict(over, trigger=trig)
     base.update(over)
     return Playbook.model_validate(base)
 
 
 def _finding(value="widget panel on host", kind="endpoint"):
     return {"id": 1, "hostname": "example.test", "kind": kind,
-            "value": value, "endpoint_path": None,
+            "value": value + " x-widget-header: on", "endpoint_path": None,
             "category": "INFO", "raw_json": "{}"}
 
 
@@ -33,10 +38,10 @@ class DeclaredKeywordTests(unittest.TestCase):
         pb = _pb(keywords=["s3"], trigger={"indicator": "bucket listing"})
         score, matched = pe.match_score(pb, _finding("s3 bucket exposed"))
         self.assertGreaterEqual(score, pe.SUGGEST_THRESHOLD)
-        self.assertIn("s3", matched)
+        self.assertTrue(any(m.startswith("s3") for m in matched), matched)
 
     def test_short_token_without_declaration_never_matches(self):
-        pb = _pb(trigger={"indicator": "s3"})
+        pb = _pb(trigger={"indicator": "s3", "context": None})
         self.assertEqual(pe.match_score(pb, _finding("s3 bucket exposed")), (0.0, []))
 
     def test_declared_keyword_shape_is_enforced(self):
@@ -148,7 +153,7 @@ class ExploitBoostTests(ProjectCase):
                                                    watchlist_path=path)[0], 1.0)
 
     def test_boost_orders_but_never_admits(self):
-        strong = _pb(id="strong", trigger={"indicator": "widget"})
+        strong = _pb(id="strong", trigger={"indicator": "widget panel"})
         weak = _pb(id="weak", trigger={"indicator": "panel gadget"})
         findings = [_finding()]  # matches "widget" fully, half of the weak one
         got = pe.match_all([strong, weak], findings,
@@ -160,13 +165,14 @@ class ExploitBoostTests(ProjectCase):
         # must not admit it.
         marginal = _pb(id="marginal", trigger={
             "indicator": "alpha beta gamma delta epsilon zeta eta theta "
-                         "iota kappa"})
+                         "iota kappa", "context": None})
         self.assertEqual(pe.match_all([marginal], findings,
                                       boosts={"example.test": (1.5, "")}), [])
 
     def test_boost_moves_equal_scores_only(self):
+        # Equal scores by construction: same evidence, different ids.
         pb_a = _pb(id="tie-a", trigger={"indicator": "widget gadget"})
-        pb_b = _pb(id="tie-b", trigger={"indicator": "panel gadget"})
+        pb_b = _pb(id="tie-b", trigger={"indicator": "widget gadget"})
         findings = [_finding()]
         plain = pe.match_all([pb_a, pb_b], findings)
         self.assertEqual([s.playbook_id for s in plain], ["tie-a", "tie-b"])

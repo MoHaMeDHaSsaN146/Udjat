@@ -59,6 +59,45 @@ class URLScopeTests(ProjectCase):
         self.assertTrue(scope.is_in_scope('http://10.0.0.1:9000/a',['10.0.0.0/24']))
         self.assertTrue(scope.is_in_scope('2001:db8::1',['2001:db8::1']))
 
+    def test_environment_proxy_is_not_used_for_target_traffic(self):
+        """HTTP_PROXY in the operator's shell must not receive target traffic.
+
+        Measured on 2026-10-26: the IDE sets HTTP_PROXY=http://127.0.0.1:52179,
+        and because `build_opener()` installs the default ProxyHandler when none
+        is supplied, every scoped request went through it — 83 of 208 loopback
+        responses came back 502 from that proxy and one scan stalled for
+        10 462 s. The fix is an explicit empty ProxyHandler; this test pins it.
+        """
+        import os
+        import urllib.request
+        captured = {}
+
+        class Stop(Exception):
+            pass
+
+        class Opener:
+            def open(self, *args, **kwargs):
+                raise Stop
+
+        def spy(*handlers):
+            captured['handlers'] = handlers
+            return Opener()
+
+        with patch.dict(os.environ, {'HTTP_PROXY': 'http://127.0.0.1:52179',
+                                     'http_proxy': 'http://127.0.0.1:52179',
+                                     'HTTPS_PROXY': 'http://127.0.0.1:52179',
+                                     'https_proxy': 'http://127.0.0.1:52179'}):
+            scope.write_scope(self.root, ['http://127.0.0.1:1/probe'])
+            with runtime.run_context(self.project):
+                with patch.object(urllib.request, 'build_opener', spy):
+                    with self.assertRaises(Stop):
+                        scope.urlopen('http://127.0.0.1:1/probe', timeout=2)
+        proxies = [h for h in captured['handlers']
+                   if isinstance(h, urllib.request.ProxyHandler)]
+        self.assertTrue(proxies, 'urlopen must install an explicit ProxyHandler')
+        self.assertEqual(proxies[0].proxies, {},
+                         'the environment proxy must not be used for target traffic')
+
     def test_redirect_into_denied_path_is_not_sent(self):
         from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
         import threading

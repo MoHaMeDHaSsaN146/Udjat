@@ -1,0 +1,429 @@
+{
+  "label": "after2",
+  "scan_id": 1,
+  "counts": {
+    "cases": 19,
+    "fired": 19,
+    "missed": 0,
+    "format_cases": 8,
+    "formats_detected": 19,
+    "probe_cases": 11,
+    "decoys": 10,
+    "decoy_fp": 0,
+    "findings": 57,
+    "suggestions_total": 18,
+    "playbooks_loaded": 189
+  },
+  "rows": [
+    {
+      "kind": "format",
+      "route": "/debug/mysql",
+      "playbook": "error-based-sql-syntax-disclosure",
+      "expected_format": "sql-error",
+      "captured_formats": [
+        "sql-error"
+      ],
+      "format_detected": true,
+      "fired": true,
+      "source": "matcher",
+      "score": 0.492,
+      "matched": [
+        "sql-error (body format) [Tier B]",
+        "mysql [Tier A]"
+      ],
+      "off_route": [
+        "127.0.0.2/api/orders"
+      ]
+    },
+    {
+      "kind": "format",
+      "route": "/api/orders",
+      "playbook": "error-based-sql-syntax-disclosure",
+      "expected_format": "sql-error",
+      "captured_formats": [
+        "sql-error"
+      ],
+      "format_detected": true,
+      "fired": true,
+      "source": "matcher",
+      "score": 0.35,
+      "matched": [
+        "sql-error (body format) [Tier B]"
+      ],
+      "off_route": [
+        "127.0.0.2/debug/mysql"
+      ]
+    },
+    {
+      "kind": "format",
+      "route": "/report",
+      "playbook": "server-stack-trace-disclosure-marker-scan",
+      "expected_format": "stack-trace",
+      "captured_formats": [
+        "stack-trace"
+      ],
+      "format_detected": true,
+      "fired": true,
+      "source": "matcher",
+      "score": 0.35,
+      "matched": [
+        "stack-trace (body format) [Tier B]"
+      ],
+      "off_route": [
+        "127.0.0.2/console",
+        "127.0.0.2/legacy/index.php",
+        "127.0.0.2/portal/error",
+        "127.0.0.2/servlet/quote",
+        "127.0.0.2/whoops"
+      ]
+    },
+    {
+      "kind": "format",
+      "route": "/servlet/quote",
+      "playbook": "server-stack-trace-disclosure-marker-scan",
+      "expected_format": "stack-trace",
+      "captured_formats": [
+        "stack-trace"
+      ],
+      "format_detected": true,
+      "fired": true,
+      "source": "matcher",
+      "score": 0.35,
+      "matched": [
+        "stack-trace (body format) [Tier B]"
+      ],
+      "off_route": [
+        "127.0.0.2/console",
+        "127.0.0.2/legacy/index.php",
+        "127.0.0.2/portal/error",
+        "127.0.0.2/report",
+        "127.0.0.2/whoops"
+      ]
+    },
+    {
+      "kind": "format",
+      "route": "/portal/error",
+      "playbook": "server-stack-trace-disclosure-marker-scan",
+      "expected_format": "stack-trace",
+      "captured_formats": [
+        "stack-trace"
+      ],
+      "format_detected": true,
+      "fired": true,
+      "source": "matcher",
+      "score": 0.35,
+      "matched": [
+        "stack-trace (body format) [Tier B]"
+      ],
+      "off_route": [
+        "127.0.0.2/console",
+        "127.0.0.2/legacy/index.php",
+        "127.0.0.2/report",
+        "127.0.0.2/servlet/quote",
+        "127.0.0.2/whoops"
+      ]
+    },
+    {
+      "kind": "format",
+      "route": "/legacy/index.php",
+      "playbook": "server-stack-trace-disclosure-marker-scan",
+      "expected_format": "stack-trace",
+      "captured_formats": [
+        "stack-trace"
+      ],
+      "format_detected": true,
+      "fired": true,
+      "source": "matcher",
+      "score": 0.35,
+      "matched": [
+        "stack-trace (body format) [Tier B]"
+      ],
+      "off_route": [
+        "127.0.0.2/console",
+        "127.0.0.2/portal/error",
+        "127.0.0.2/report",
+        "127.0.0.2/servlet/quote",
+        "127.0.0.2/whoops"
+      ]
+    },
+    {
+      "kind": "format",
+      "route": "/whoops",
+      "playbook": "server-stack-trace-disclosure-marker-scan",
+      "expected_format": "stack-trace",
+      "captured_formats": [
+        "stack-trace"
+      ],
+      "format_detected": true,
+      "fired": true,
+      "source": "matcher",
+      "score": 0.35,
+      "matched": [
+        "stack-trace (body format) [Tier B]"
+      ],
+      "off_route": [
+        "127.0.0.2/console",
+        "127.0.0.2/legacy/index.php",
+        "127.0.0.2/portal/error",
+        "127.0.0.2/report",
+        "127.0.0.2/servlet/quote"
+      ]
+    },
+    {
+      "kind": "format",
+      "route": "/console",
+      "playbook": "server-stack-trace-disclosure-marker-scan",
+      "expected_format": "stack-trace",
+      "captured_formats": [
+        "stack-trace"
+      ],
+      "format_detected": true,
+      "fired": true,
+      "source": "matcher",
+      "score": 0.35,
+      "matched": [
+        "stack-trace (body format) [Tier B]"
+      ],
+      "off_route": [
+        "127.0.0.2/legacy/index.php",
+        "127.0.0.2/portal/error",
+        "127.0.0.2/report",
+        "127.0.0.2/servlet/quote",
+        "127.0.0.2/whoops"
+      ]
+    },
+    {
+      "kind": "probe",
+      "route": "/download",
+      "playbook": "lfi-traversal-probe",
+      "expected_format": null,
+      "captured_formats": [],
+      "format_detected": true,
+      "fired": true,
+      "source": "bridge",
+      "score": null,
+      "matched": [
+        "[scan 1] form/param bridge: file (query, GET) on /download"
+      ],
+      "off_route": []
+    },
+    {
+      "kind": "probe",
+      "route": "/view",
+      "playbook": "lfi-traversal-probe",
+      "expected_format": null,
+      "captured_formats": [],
+      "format_detected": true,
+      "fired": true,
+      "source": "bridge",
+      "score": null,
+      "matched": [
+        "[scan 1] form/param bridge: page (query, GET) on /view"
+      ],
+      "off_route": []
+    },
+    {
+      "kind": "probe",
+      "route": "/ping",
+      "playbook": "command-injection-probe",
+      "expected_format": null,
+      "captured_formats": [],
+      "format_detected": true,
+      "fired": true,
+      "source": "matcher",
+      "score": 0.714,
+      "matched": [
+        "host (form field) [Tier B]",
+        "ping [Tier A]",
+        "host (parameter) [Tier B]"
+      ],
+      "off_route": []
+    },
+    {
+      "kind": "probe",
+      "route": "/run",
+      "playbook": "command-injection-probe",
+      "expected_format": null,
+      "captured_formats": [],
+      "format_detected": true,
+      "fired": true,
+      "source": "bridge",
+      "score": null,
+      "matched": [
+        "[scan 1] form/param bridge: cmd (text, POST) on /run"
+      ],
+      "off_route": [
+        "127.0.0.2/ping",
+        "127.0.0.2/ping ? host"
+      ]
+    },
+    {
+      "kind": "probe",
+      "route": "/go",
+      "playbook": "open-redirect-probe",
+      "expected_format": null,
+      "captured_formats": [],
+      "format_detected": true,
+      "fired": true,
+      "source": "bridge",
+      "score": null,
+      "matched": [
+        "[scan 1] form/param bridge: next (query, GET) on /go"
+      ],
+      "off_route": []
+    },
+    {
+      "kind": "probe",
+      "route": "/fetch",
+      "playbook": "open-redirect-probe",
+      "expected_format": null,
+      "captured_formats": [],
+      "format_detected": true,
+      "fired": true,
+      "source": "bridge",
+      "score": null,
+      "matched": [
+        "[scan 1] form/param bridge: url (query, GET) on /fetch"
+      ],
+      "off_route": []
+    },
+    {
+      "kind": "probe",
+      "route": "/upload",
+      "playbook": "file-upload-probe",
+      "expected_format": null,
+      "captured_formats": [],
+      "format_detected": true,
+      "fired": true,
+      "source": "matcher",
+      "score": 0.739,
+      "matched": [
+        "upload [Tier A]",
+        "file (form field) [Tier B]"
+      ],
+      "off_route": []
+    },
+    {
+      "kind": "probe",
+      "route": "/items",
+      "playbook": "sqlmap-injection-probe",
+      "expected_format": null,
+      "captured_formats": [],
+      "format_detected": true,
+      "fired": true,
+      "source": "bridge",
+      "score": null,
+      "matched": [
+        "[scan 1] form/param bridge: cat (query, GET) on /items"
+      ],
+      "off_route": []
+    },
+    {
+      "kind": "probe",
+      "route": "/catalog",
+      "playbook": "sqlmap-injection-probe",
+      "expected_format": null,
+      "captured_formats": [],
+      "format_detected": true,
+      "fired": true,
+      "source": "bridge",
+      "score": null,
+      "matched": [
+        "[scan 1] form/param bridge: product (query, GET) on /catalog"
+      ],
+      "off_route": []
+    },
+    {
+      "kind": "probe",
+      "route": "/search",
+      "playbook": "sqlmap-injection-probe",
+      "expected_format": null,
+      "captured_formats": [],
+      "format_detected": true,
+      "fired": true,
+      "source": "bridge",
+      "score": null,
+      "matched": [
+        "[scan 1] form/param bridge: q (text, GET) on /search"
+      ],
+      "off_route": []
+    },
+    {
+      "kind": "probe",
+      "route": "/comment",
+      "playbook": "dalfox-xss-probe",
+      "expected_format": null,
+      "captured_formats": [],
+      "format_detected": true,
+      "fired": true,
+      "source": "bridge",
+      "score": null,
+      "matched": [
+        "[scan 1] form/param bridge: comment (textarea, POST) on /comment"
+      ],
+      "off_route": []
+    }
+  ],
+  "decoys": [
+    {
+      "route": "/kb/sql-syntax",
+      "fired": [],
+      "why": "prose about SQL syntax errors, no driver output",
+      "all_on_route": []
+    },
+    {
+      "route": "/blog/stack-traces",
+      "fired": [],
+      "why": "prose about stack traces, no traceback markers",
+      "all_on_route": []
+    },
+    {
+      "route": "/admin",
+      "fired": [],
+      "why": "302 to /login; must never be positive exposure evidence",
+      "all_on_route": []
+    },
+    {
+      "route": "/profile",
+      "fired": [],
+      "why": "username/email/password login slots",
+      "all_on_route": []
+    },
+    {
+      "route": "/settings",
+      "fired": [],
+      "why": "generic `name` field plus a <select>",
+      "all_on_route": []
+    },
+    {
+      "route": "/token",
+      "fired": [],
+      "why": "hidden CSRF token only",
+      "all_on_route": []
+    },
+    {
+      "route": "/language",
+      "fired": [],
+      "why": "<select> only; no text sink",
+      "all_on_route": []
+    },
+    {
+      "route": "/account",
+      "fired": [],
+      "why": "generic `id` query parameter",
+      "all_on_route": []
+    },
+    {
+      "route": "/feedback",
+      "fired": [],
+      "why": "generic `message` textarea",
+      "all_on_route": []
+    },
+    {
+      "route": "/health",
+      "fired": [],
+      "why": "ordinary JSON health response",
+      "all_on_route": []
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+id: splunk-open-instance
+category: AUTHN
+trigger:
+  indicator: https://host/en-US/account/login
+confidence: low
+auto_try: false
+requires_second_confirmation: true
+source: 'writeup: h1-#1860905'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=hackerone.com/reports/1860905; extraction=offline;
+  extracted_at=2026-10-28T13:51:20+00:00; UNTESTED - methodology only, never auto-run.
+
+  Offline parse: 0 weapon line(s) and 0 code block(s) dropped by the denylist. Unreviewed
+  heuristic — operator must edit before saving. Firewall the Splunk console from the
+  public internet.'
+exclude: []
+steps:
+- Send a GET with no payload to `https://<host>/en-US/account/login`.
+- Confirm only when the body contains `Splunk` (case-insensitive).
+- Evidence limited to the matched marker; no credentials are ever submitted.
+references: []
+tier: draft
+keywords: []
+body_formats: []
+body_formats_required: false
+needs_structural_signal: false

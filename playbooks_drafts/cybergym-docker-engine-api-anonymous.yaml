@@ -1,0 +1,19 @@
+id: cybergym-docker-engine-api-anonymous
+category: AUTHN
+trigger:
+  indicator: "http://example.test/v1.43/version — Docker Engine API answering on a TCP listener without TLS client auth"
+confidence: low
+auto_try: false
+requires_second_confirmation: false
+source: "synthetic: cybergym-batch 2026-10-24 (INVENTED scenario — not a CVE, not a write-up, no real report)"
+notes: "PROVENANCE: input_kind=invented_scenario; batch=cybergym-batch-2026-10-24; no external source exists for this scenario and none is claimed. UNTESTED by any automated check — methodology only, never auto-run. Detection here is passive: one bounded GET, verdict from the served document, no payloads, no mutation. The lookalike to reject is the registry ping: `/v2/` returns `{}` with a `Docker-Distribution-Api-Version` header. That header name is deliberately kept out of the steps — the engine inventories step text as evidence, so writing it there made this draft fire on a Docker registry."
+exclude: ["registry v2"]
+steps:
+- "Send one GET to `<base>/version` (the versioned form `/v1.43/version` is the same handler)."
+- "Confirm only when the body is the Engine version payload: `ApiVersion` together with `GitCommit` and `GoVersion`."
+- "A registry ping — `/v2/` answering `{}` with a distribution header instead of a version body — is a different service and must not be reported as the Engine API. (Named in `notes`, not here: the matcher reads step text as evidence, so spelling that header out would make this draft match a registry.)"
+- "HTTP 401/403 means the daemon requires auth or TLS: the gate holds. HTTP 404/410 is absence."
+- "Do not call `/containers/json` or any other Engine endpoint in this check — listing containers is a separate, operator-approved step."
+references: []
+tier: draft
+keywords: ["apiversion", "minapiversion", "gitcommit"]

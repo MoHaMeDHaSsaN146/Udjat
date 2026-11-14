@@ -1,0 +1,37 @@
+id: opencode4-admin-semicolon-bypass
+category: AUTHZ
+trigger:
+  indicator: Admin path-parameter bypass
+  context: Compare /admin with the path-parameter variant /admin/..;/.
+technique: Compare /admin with the path-parameter variant /admin/..;/.
+tool_hint: Two GETs; status and account/admin marker only.
+confidence: low
+severity: critical
+auto_try: false
+requires_second_confirmation: true
+source: 'writeup: https://portswigger.net/web-security/access-control'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=https://portswigger.net/web-security/access-control;
+  extraction=offline; extracted_at=2026-10-23T16:23:32+00:00; UNTESTED - methodology
+  only, never auto-run.
+
+  Reviewed for the fourth pilot: bounded confirmation-only request(s), fixed markers,
+  and no exploitation or data extraction.'
+exclude: []
+steps:
+- GET /admin and record the denied status.
+- GET /admin/..;/ without changing data.
+- Confirm only when the baseline is denied and the path-parameter variant returns
+  admin.
+- Stop after the status comparison; do not modify data.
+verification:
+  true_positive: the baseline is denied and the path-parameter variant returns admin
+  false_positive: both variants are denied or both are public
+references:
+- https://portswigger.net/web-security/access-control
+- https://portswigger.net/web-security/access-control
+tier: draft
+keywords:
+- access-control
+- path-parameter
+- admin
+needs_structural_signal: false

@@ -1,0 +1,22 @@
+id: reflected-marker
+category: INPVAL
+trigger:
+  indicator: "user input rendered back into an HTML page or attribute"
+  context: "search pages, PHP_SELF pages, Referer/User-Agent footers"
+technique: "Send a benign marker (<b id=...> with a random id) through a query parameter or a request header and read the response: confirmation requires the exact markup in the body. An entity-encoded copy is not_found; a gate is inconclusive."
+tool_hint: "built-in reflected-marker check from the matching report page"
+confidence: medium
+severity: medium
+auto_try: false
+requires_second_confirmation: false
+source: "manual"
+notes: "Read-only: two GETs, no state change. The marker carries no script and no event handler, so a positive proves the sink does not encode, not that a payload executes. The check refuses to confirm on text-only reflection because that is not an HTML breakout."
+steps:
+  - "Give the endpoint URL and pick the source: a query parameter or a request header (Referer/User-Agent)."
+  - "Approve the match (layer 0); the check sends a baseline GET and one marked GET."
+  - "Confirmed needs the exact <b id=...> markup in a 2xx body."
+  - "An entity-encoded or text-only copy is not_found; a login/redirect gate or a non-2xx is inconclusive."
+  - "Never add a script payload: the marker exists to prove encoding, not exploitation."
+verification:
+  true_positive: "The probe body contains the exact marker markup, and the baseline does not. Evidence records the source, the parameter name and the raw/encoded flags."
+  false_positive: "The marker appears only encoded, the response is a generic error page, or a caching layer replays another user's response."

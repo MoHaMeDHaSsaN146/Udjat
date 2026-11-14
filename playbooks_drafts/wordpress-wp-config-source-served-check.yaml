@@ -1,0 +1,39 @@
+id: wordpress-wp-config-source-served-check
+category: AUTHN
+trigger:
+  indicator: http://example.test/wp-config.php
+confidence: low
+auto_try: false
+requires_second_confirmation: true
+source: 'writeup: C:\Users\Mohamed Hassan\AppData\Local\Temp\opencode\writeups_opencode_batch3\19_wordpress_wp_config_source_served_check.md'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=C:\Users\Mohamed Hassan\AppData\Local\Temp\opencode\writeups_opencode_batch3\19_wordpress_wp_config_source_served_check.md;
+  extraction=offline; extracted_at=2026-10-28T09:26:52+00:00; UNTESTED - methodology
+  only, never auto-run.
+
+  Offline parse: 0 weapon line(s) and 0 code block(s) dropped by the denylist. Unreviewed
+  heuristic — operator must edit before saving. If wp-config.php is served as raw
+  text instead of being executed, the database name, user, and password constants
+  are readable by anyone — direct database compromise. This check detects served source
+  only; values are never recorded.
+
+  Related: docker-config-auth-file-anonymous-read'
+exclude: []
+steps:
+- Request `/wp-config.php` from the web root with a single HTTP GET, without following
+  redirects.
+- 'Confirm exposure only when the response is HTTP 200 AND at least 2 of the file''s
+  structural markers (for example: DB_NAME, DB_PASSWORD, table_prefix) are present
+  AND the body is not an HTML fallback page.'
+- An HTTP 200 HTML page, or a body missing the required markers, is a soft-404 — report
+  not found.
+- HTTP 401/403 is access-controlled (not found); HTTP 404/410 is absent (not found);
+  HTTP 301/302 is inconclusive — follow the hop manually; HTTP 429/5xx is inconclusive
+  and rerun.
+- Evidence names matched marker names only — never quote file contents, values, or
+  paths found inside the file.
+references: []
+tier: draft
+keywords: []
+body_formats: []
+body_formats_required: false
+needs_structural_signal: false

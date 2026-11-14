@@ -1,0 +1,25 @@
+id: influxdb-debug-endpoints-exposed
+category: CONFIG
+trigger:
+  indicator: https://host/stats.json
+confidence: low
+auto_try: false
+requires_second_confirmation: false
+source: 'writeup: h1-#1643962'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=hackerone.com/reports/1643962; extraction=offline;
+  extracted_at=2026-10-28T13:51:20+00:00; UNTESTED - methodology only, never auto-run.
+
+  Offline parse: 0 weapon line(s) and 0 code block(s) dropped by the denylist. Unreviewed
+  heuristic — operator must edit before saving. Firewall the InfluxDB debug endpoints
+  from untrusted networks.'
+exclude: []
+steps:
+- Send a GET with no payload to `https://<host>/stats.json`.
+- Confirm only when the response is `200` and the body contains the `memstats` key.
+- Evidence limited to the matched key name.
+references: []
+tier: draft
+keywords: []
+body_formats: []
+body_formats_required: false
+needs_structural_signal: false

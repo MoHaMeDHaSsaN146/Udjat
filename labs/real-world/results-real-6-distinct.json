@@ -1,0 +1,15 @@
+{
+ "project": "real-ginandjuice",
+ "scan_id": 1,
+ "findings": 182,
+ "suggestions": 4,
+ "crawled_urls": 175,
+ "endpoint_rows": 175,
+ "endpoint_paths": 100,
+ "endpoint_scheme_paths": 175,
+ "capture_rows": 175,
+ "capture_paths": 78,
+ "capture_errors": 1,
+ "endpoint_paths_uncaptured_count": 0,
+ "endpoint_paths_uncaptured": []
+}

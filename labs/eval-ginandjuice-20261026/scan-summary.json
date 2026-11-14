@@ -1,0 +1,147 @@
+{
+  "project": "eval-ginandjuice-20261026",
+  "target": "https://ginandjuice.shop",
+  "scans": [
+    {
+      "id": 1,
+      "started_at": "2026-10-26T20:13:36.234284+00:00",
+      "finished_at": "2026-10-26T20:15:39.142803+00:00",
+      "status": "partial"
+    }
+  ],
+  "counts": {
+    "hosts": 1,
+    "endpoints": 183,
+    "findings": 195,
+    "endpoint_captures": 183,
+    "endpoint_forms": 0,
+    "endpoint_params": 0,
+    "playbook_matches": 12
+  },
+  "endpoint_sources": {
+    "wayback": 183
+  },
+  "capture_status": {
+    "pending": 179,
+    "skipped": 4
+  },
+  "matches": [
+    {
+      "id": 1,
+      "playbook": "robots-sensitive-path-disclosure-scan",
+      "status": "suggested",
+      "verdict": null,
+      "path": "/robots.txt",
+      "query": "",
+      "result": "matched 1 keyword(s) [robots.txt [Tier B]] (score 0.55 x prior 1.00 = 0.55)"
+    },
+    {
+      "id": 2,
+      "playbook": "response-file-download-json",
+      "status": "suggested",
+      "verdict": null,
+      "path": "/blog/",
+      "query": "search=test",
+      "result": "matched 2 keyword(s) [search (parameter) [Tier B], api [Tier A]] (score 0.43 x prior 1.00 = 0.43)"
+    },
+    {
+      "id": 3,
+      "playbook": "transport-hygiene-check",
+      "status": "suggested",
+      "verdict": null,
+      "path": null,
+      "query": null,
+      "result": "[scan 1] coverage bridge: live host"
+    },
+    {
+      "id": 4,
+      "playbook": "dalfox-xss-probe",
+      "status": "executed",
+      "verdict": "not_found",
+      "path": "/",
+      "query": "ref=blog.projectdiscovery.io",
+      "result": "[2026-10-26T20:18:30.614124+00:00] target=ginandjuice.shop playbook=dalfox-xss-probe verdict=not_found approved_by=operator :: in-house probe (dalfox unavailable: dalfox did not run — BUDGET BLOCKED: adapter has no enforceable shared per-request transport; coverage incomplete): the marker is not reflected — this parameter is not rendered into the response || sent=1/3; cookies=[AWSALB,AWSALBCORS,session]"
+    },
+    {
+      "id": 5,
+      "playbook": "sqlmap-injection-probe",
+      "status": "executed",
+      "verdict": "not_found",
+      "path": "/blog/",
+      "query": "search=test",
+      "result": "[2026-10-26T20:20:51.619956+00:00] target=ginandjuice.shop playbook=sqlmap-injection-probe verdict=not_found approved_by=operator :: in-house probe (sqlmap unavailable: sqlmap did not run — BUDGET BLOCKED: adapter has no enforceable shared per-request transport; coverage incomplete): no SQL error signature and no boolean differential across the 4 bounded probes; other SQLi techniques untested || sent=4/6; GET; masked-values=0; base=200/9388B; quote=200/8689B; true=200/8715B; false=200/8715B; cookies=[AWSALB,AWSALBCORS,session]"
+    },
+    {
+      "id": 6,
+      "playbook": "sqlmap-injection-probe",
+      "status": "executed",
+      "verdict": "not_found",
+      "path": "/blog/post",
+      "query": "postId=1",
+      "result": "[2026-10-26T20:20:35.490109+00:00] target=ginandjuice.shop playbook=sqlmap-injection-probe verdict=not_found approved_by=operator :: in-house probe (sqlmap unavailable: sqlmap did not run — BUDGET BLOCKED: adapter has no enforceable shared per-request transport; coverage incomplete): the endpoint answers both boolean controls identically with HTTP 400 while the benign value returned 200: the parameter validates or rejects payload syntax before the query, so quote-based injection is not reachable in these 4 requests (encoded variants and other techniques untested) || sent=4/6; GET; masked-value"
+    },
+    {
+      "id": 7,
+      "playbook": "sqlmap-injection-probe",
+      "status": "executed",
+      "verdict": "confirmed",
+      "path": "/catalog",
+      "query": "category=",
+      "result": "[2026-10-26T20:18:16.801648+00:00] target=ginandjuice.shop playbook=sqlmap-injection-probe verdict=confirmed approved_by=operator :: in-house probe (sqlmap unavailable: sqlmap did not run — BUDGET BLOCKED: adapter has no enforceable shared per-request transport; coverage incomplete): repeated boolean-based injectable: original benign baseline and true controls match; two false controls differ after removing input echoes; detection only || sent=6/6; GET; masked-values=0; base=200/13109B; quote=500/3761B; true=200/13153B; false=200/9414B; true#2=200/13153B; false#2=200/9414B; cookies=[AWSALB,AWS"
+    },
+    {
+      "id": 8,
+      "playbook": "sqlmap-injection-probe",
+      "status": "approved",
+      "verdict": null,
+      "path": "/catalog/filter",
+      "query": "category=Accessories",
+      "result": "[scan 1] form/param bridge: category (query, GET) on /catalog/filter"
+    },
+    {
+      "id": 9,
+      "playbook": "sqlmap-injection-probe",
+      "status": "approved",
+      "verdict": null,
+      "path": "/catalog/product",
+      "query": "productId=1",
+      "result": "[scan 1] form/param bridge: productId (query, GET) on /catalog/product"
+    },
+    {
+      "id": 10,
+      "playbook": "dalfox-xss-probe",
+      "status": "approved",
+      "verdict": null,
+      "path": "/catalog/product",
+      "query": "productId=4&term=",
+      "result": "[scan 1] form/param bridge: term (query, GET) on /catalog/product"
+    },
+    {
+      "id": 11,
+      "playbook": "sqlmap-injection-probe",
+      "status": "approved",
+      "verdict": null,
+      "path": "/post",
+      "query": "postId=1",
+      "result": "[scan 1] form/param bridge: postId (query, GET) on /post"
+    },
+    {
+      "id": 12,
+      "playbook": "dalfox-xss-probe",
+      "status": "approved",
+      "verdict": null,
+      "path": "/vulnerabilities",
+      "query": "ref=escape.tech",
+      "result": "[scan 1] form/param bridge: ref (query, GET) on /vulnerabilities"
+    }
+  ],
+  "environment": {
+    "api": "http://192.168.1.13:8000",
+    "app_pid": 158150,
+    "app_cwd": "/mnt/hgfs/Udjat",
+    "external_adapters": "budget-blocked (no enforceable shared per-request transport)",
+    "hakrawler": "disabled by adapter contract (help probe exit 2)",
+    "concurrent_scans": "5 DVWA scans running from another session",
+    "db_integrity": "quick_check ok (transient 'database disk image is malformed' during crawler-only scan)"
+  }
+}

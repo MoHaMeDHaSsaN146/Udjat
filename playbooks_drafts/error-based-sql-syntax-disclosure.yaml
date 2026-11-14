@@ -1,0 +1,54 @@
+id: error-based-sql-syntax-disclosure
+category: ERR
+trigger:
+  indicator: database error text in a response body
+  context: >-
+    a parameterized page returns the driver's own MySQL/PostgreSQL/PDO syntax
+    error instead of a generic error page
+technique: >-
+  Detection-only: request the parameterized page once with its normal input and
+  read only the driver error marker. No payload is sent and no row, column or
+  user value is extracted.
+tool_hint: >-
+  One GET; compare the body against the driver error marker list (SQLSTATE,
+  pg_query, ORA-01756, MySQL syntax error). Record the marker name and status
+  only.
+confidence: low
+severity: medium
+auto_try: false
+requires_second_confirmation: false
+source: >-
+  invented: Udjat error-evidence batch 2026-10-27 (synthetic scenario, not a
+  real CVE or write-up)
+notes: >-
+  SYNTHETIC PROVENANCE: written for the error-evidence lab; the target bodies
+  are invented framework errors, not a real report. A database error proves
+  verbose error disclosure and a likely unsanitized query; it does not by
+  itself prove injection, so the verdict stays "candidate" until an approved
+  injection check runs. Never store the full error body, query text or any
+  returned value.
+exclude: []
+steps:
+  - >-
+    Send one GET to the parameterized page with a benign value, without
+    following redirects.
+  - >-
+    Read only the marker: a driver error line (for example an SQL syntax error
+    naming MySQL, pg_query() Query failed, ORA-01756, SQLSTATE with a syntax
+    error, or SQLite3::query).
+  - >-
+    Confirm disclosure when the body carries a driver error group; a generic
+    "something went wrong" page is not a match.
+  - >-
+    Record the matched marker and HTTP status only. Do not quote the query, the
+    schema, table names or returned rows.
+verification:
+  true_positive: >-
+    The response body contains a database driver's own error text (the new
+    sql-error format), proving error disclosure and an unsanitized query path.
+  false_positive: >-
+    A documentation/tutorial page quoting an error string, a generic error
+    page, a WAF block page, or a login/redirect response.
+references: []
+tier: draft
+keywords: []

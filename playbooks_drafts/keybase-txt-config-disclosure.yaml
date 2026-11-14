@@ -1,0 +1,25 @@
+id: keybase-txt-config-disclosure
+category: INFO
+trigger:
+  indicator: https://host/.well-known/keybase.txt
+confidence: low
+auto_try: false
+requires_second_confirmation: false
+source: 'writeup: h1-#1027949'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=hackerone.com/reports/1027949; extraction=offline;
+  extracted_at=2026-10-28T13:51:21+00:00; UNTESTED - methodology only, never auto-run.
+
+  Offline parse: 0 weapon line(s) and 0 code block(s) dropped by the denylist. Unreviewed
+  heuristic — operator must edit before saving. Audit every file in the public web
+  root.'
+exclude: []
+steps:
+- Send a GET with no payload to `https://<host>/.well-known/keybase.txt`.
+- Confirm only when the body contains `keybase`.
+- Evidence limited to the matched marker name.
+references: []
+tier: draft
+keywords: []
+body_formats: []
+body_formats_required: false
+needs_structural_signal: false

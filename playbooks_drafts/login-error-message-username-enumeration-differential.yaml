@@ -1,0 +1,36 @@
+id: login-error-message-username-enumeration-differential
+category: AUTHN
+trigger:
+  indicator: http://example.test/login
+confidence: low
+auto_try: false
+requires_second_confirmation: true
+source: 'writeup: C:\Users\Mohamed Hassan\AppData\Local\Temp\opencode\writeups_opencode\05_login_error_message_username_enumeration_differential.md'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=C:\Users\Mohamed Hassan\AppData\Local\Temp\opencode\writeups_opencode\05_login_error_message_username_enumeration_differential.md;
+  extraction=offline; extracted_at=2026-10-22T00:12:54+00:00; UNTESTED - methodology
+  only, never auto-run.
+
+  Offline parse: 0 weapon line(s) and 0 code block(s) dropped by the denylist. Unreviewed
+  heuristic — operator must edit before saving. Distinct login errors leak which usernames
+  exist and feed targeted credential attacks; this differential confirms the message
+  signal only, with no account ever validated.
+
+  Related: dot-env-file-anonymous-read-check'
+exclude: []
+steps:
+- Prepare two DISTINCT invalid usernames and one fixed canary password that is used
+  for both attempts (no valid account is ever tested, no brute force or spraying).
+- Send two HTTP GET requests to the login endpoint with the same parameter names (username/password
+  in the query), one per invalid username, without following redirects.
+- 'Normalize both error responses before comparing: strip the two usernames (case-insensitive),
+  replace long hex tokens and long number runs with placeholders, and collapse whitespace.'
+- Confirm enumeration only when the two NORMALIZED error texts differ — distinct messages
+  keyed to the username are the signal.
+- When both normalized texts are identical, report not found; when either request
+  answers 401/403/429/3xx/5xx, report inconclusive and rerun with a refreshed session
+  or timing window.
+- Evidence carries only status codes and hash prefixes of the normalized bodies —
+  never the response text itself.
+references: []
+tier: draft
+keywords: []

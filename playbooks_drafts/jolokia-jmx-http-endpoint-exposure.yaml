@@ -1,0 +1,35 @@
+id: jolokia-jmx-http-endpoint-exposure
+category: AUTHN
+trigger:
+  indicator: http://example.test/jolokia/
+confidence: low
+auto_try: false
+requires_second_confirmation: true
+source: 'writeup: C:\Users\Mohamed Hassan\AppData\Local\Temp\opencode\writeups_opencode_batch3\25_jolokia_jmx_http_endpoint_exposure.md'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=C:\Users\Mohamed Hassan\AppData\Local\Temp\opencode\writeups_opencode_batch3\25_jolokia_jmx_http_endpoint_exposure.md;
+  extraction=offline; extracted_at=2026-10-28T09:26:52+00:00; UNTESTED - methodology
+  only, never auto-run.
+
+  Offline parse: 0 weapon line(s) and 0 code block(s) dropped by the denylist. Unreviewed
+  heuristic — operator must edit before saving. An unauthenticated Jolokia gateway
+  exposes JMX MBeans over HTTP; depending on the agent configuration this reaches
+  server internals and dangerous operations. This check detects the endpoint only.
+
+  Related: apache-htaccess-file-anonymous-read'
+exclude: []
+steps:
+- Request /jolokia/ with a single HTTP GET, without following redirects.
+- Confirm only when the response is HTTP 200 AND at least 2 of the endpoint's identifying
+  markers are present (HTML bodies cannot confirm this endpoint).
+- A 200 without the markers is a soft-404 or SPA fallback — report not found.
+- HTTP 401/403 means the area is access-controlled (not found for anonymous exposure);
+  HTTP 404/410 is absent (not found); HTTP 301/302 is inconclusive — follow the hop
+  manually; HTTP 429/5xx is inconclusive and rerun.
+- Evidence names matched markers only — never quote rows, credentials, tokens, or
+  service data beyond marker names.
+references: []
+tier: draft
+keywords: []
+body_formats: []
+body_formats_required: false
+needs_structural_signal: false

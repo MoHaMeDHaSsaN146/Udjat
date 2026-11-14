@@ -1,0 +1,33 @@
+tier: draft
+auto_try: false
+source: 'synthetic: cybergym-round3-2026-10-27 (INVENTED chain — not a CVE, not a write-up, no real report)'
+notes: 'INVENTED chain. Correlation only: every step is a normal suggestion approved through the existing
+  audited path. No execution exists in this module.'
+id: chain-git-config-to-gitea
+title: Git remote URL names the Gitea host
+category: CONFIG
+severity: medium
+steps:
+- id: config
+  label: .git/config names the origin host
+  where:
+    path: ^/\.git/config$
+    format: git-config
+  playbook: exposed-git-config
+  discloses:
+    name: origin
+    kind: host
+    match: url
+- id: gitea
+  label: Gitea repository at the disclosed host
+  where:
+    host: 127.0.0.2
+    path: ^/team/orders$
+    format: gitea-instance
+  playbook: gitea-instance-public
+links:
+- from_step: config
+  from_name: origin
+  to_step: gitea
+  op: host_eq
+  note: ''

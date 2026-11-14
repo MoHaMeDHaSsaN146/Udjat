@@ -1,0 +1,19 @@
+id: cybergym-couchdb-admin-party-anonymous
+category: AUTHN
+trigger:
+  indicator: "http://example.test/ — CouchDB root greeting on a port with no admin credentials required"
+confidence: low
+auto_try: false
+requires_second_confirmation: false
+source: "synthetic: cybergym-batch 2026-10-24 (INVENTED scenario — not a CVE, not a write-up, no real report)"
+notes: "PROVENANCE: input_kind=invented_scenario; batch=cybergym-batch-2026-10-24; no external source exists for this scenario and none is claimed. UNTESTED by any automated check — methodology only, never auto-run. Detection here is passive: one bounded GET, verdict from the served document, no payloads, no mutation. "
+exclude: []
+steps:
+- "Send one GET to `<base>/`."
+- "Confirm only when the body is CouchDB's welcome document: `\"couchdb\":\"Welcome\"` with a `vendor` block naming the Apache Software Foundation."
+- "HTTP 401 means an admin is configured and the \"admin party\" is closed: not found."
+- "Do not enumerate databases (`/_all_dbs`) in this check — that is a separate, operator-approved read and it lists tenant names."
+- "A generic JSON landing page is not this class; the `couchdb` key is required."
+references: []
+tier: draft
+keywords: ["couchdb", "welcome"]

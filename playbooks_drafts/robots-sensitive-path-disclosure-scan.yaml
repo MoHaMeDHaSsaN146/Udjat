@@ -1,0 +1,42 @@
+id: robots-sensitive-path-disclosure-scan
+category: AUTHZ
+trigger:
+  indicator: http://example.test/robots.txt
+confidence: low
+auto_try: false
+requires_second_confirmation: false
+source: 'writeup: C:\Users\Mohamed Hassan\AppData\Local\Temp\opencode\writeups_opencode_batch2\05_robots_sensitive_path_disclosure_scan.md'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=C:\Users\Mohamed Hassan\AppData\Local\Temp\opencode\writeups_opencode_batch2\05_robots_sensitive_path_disclosure_scan.md;
+  extraction=offline; extracted_at=2026-10-23T08:01:12+00:00; UNTESTED - methodology
+  only, never auto-run.
+
+  Offline parse: 0 weapon line(s) and 0 code block(s) dropped by the denylist. Unreviewed
+  heuristic — operator must edit before saving. Sensitive Disallow entries advertise
+  hidden administrative or backup areas that are not otherwise linked; the fix is
+  access control, not robots entries.
+
+  Related: horizontal-resource-reachability-access-control-probe'
+exclude: []
+steps:
+- Send one HTTP GET to `<base>/robots.txt`, without following redirects.
+- Parse the Disallow lines and confirm when at least one disallowed path names a sensitive
+  area — tokens such as admin, backup, config, private, staging, debug, internal,
+  dump, upload, or paths containing .git/.env/.svn.
+- A robots.txt whose Disallow entries are ordinary public sections (search, cart,
+  printable) is not found; HTTP 404/410 (no robots.txt) is also not found.
+- HTTP 401/403 is access-controlled (not found); HTTP 301/302 is inconclusive; HTTP
+  429/5xx is inconclusive and rerun.
+- Evidence lists the count of matches and a capped sample of the matched paths — robots.txt
+  is a public document by design; nothing listed inside it is ever fetched.
+- 'The finding is the disclosure signal itself: search engines (and attackers) are
+  told where sensitive areas live.'
+references: []
+tier: draft
+keywords: []
+# G-16 (testaspnet.vulnweb.com 2026-10-30): this draft fired on the mere
+# existence of /robots.txt, because its only structural token was the filename.
+# Its own steps say the confirmation is a SENSITIVE path inside the file.
+# The capture now records the Disallow/Allow paths, and the matcher emits
+# `robots-sensitive:<path>` only for a closed vocabulary of sensitive ones, so
+# the claim needs one of those tokens — a 13-byte "User-agent: *" has none.
+required_token_prefix: "robots-sensitive:"

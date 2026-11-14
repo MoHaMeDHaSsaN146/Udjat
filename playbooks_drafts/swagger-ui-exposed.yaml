@@ -1,0 +1,26 @@
+id: swagger-ui-exposed
+category: INFO
+trigger:
+  indicator: https://host/swagger-ui.html
+confidence: low
+auto_try: false
+requires_second_confirmation: false
+source: 'writeup: h1-#1736466'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=hackerone.com/reports/1736466; extraction=offline;
+  extracted_at=2026-10-22T22:21:05+00:00; UNTESTED - methodology only, never auto-run.
+
+  Offline parse: 0 weapon line(s) and 0 code block(s) dropped by the denylist. Unreviewed
+  heuristic — operator must edit before saving. Disable or authenticate API documentation
+  in production, strip definition-loading parameters at the edge, and pin Swagger
+  UI to trusted definition sources.'
+exclude: []
+steps:
+- Send a GET with no payload to `https://<host>/swagger-ui.html`; if absent, retry
+  once with `/api-docs` or the operator-supplied path.
+- Confirm only when the response is `200` and the body contains Swagger / OpenAPI
+  marker text (`swagger-ui`, `Swagger UI`, `openapi`).
+- Evidence limited to the matched marker and the status; parameters that would drive
+  the UI to load definitions are never appended.
+references: []
+tier: draft
+keywords: []

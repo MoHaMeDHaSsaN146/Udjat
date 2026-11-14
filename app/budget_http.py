@@ -3,12 +3,54 @@ import io
 from contextvars import ContextVar
 
 reserved_request = ContextVar("udjat_reserved_request", default=None)
+import urllib.error
 import urllib.request
 import urllib.response
 
 from app.budget import Budget, identity
 
 MAX_RESPONSE = 8 * 1024 * 1024
+
+
+def _open_preserving_case(connection, req, **kwargs):
+    """urllib's HTTPHandler.do_open, minus ``headers.title()``.
+
+    CPython title-cases every outgoing header name (``bWAPP`` -> ``Bwapp``),
+    which makes a case-sensitive legacy check untestable.  The wire format is
+    case-insensitive by RFC, so preserving the caller's spelling is safe and
+    is the only way to exercise such a target.  Budgeting and scope checks live
+    in ``BudgetTransport.do_open`` around this call.
+    """
+    host = req.host
+    if not host:
+        raise urllib.error.URLError('no host given')
+    h = connection(host, timeout=getattr(req, 'timeout', None), **kwargs)
+    headers = dict(req.unredirected_hdrs)
+    headers.update(req.headers)
+    headers["Connection"] = "close"
+    if getattr(req, '_tunnel_host', None):
+        tunnel_headers = {}
+        proxy_auth_hdr = "Proxy-Authorization"
+        if proxy_auth_hdr in headers:
+            tunnel_headers[proxy_auth_hdr] = headers[proxy_auth_hdr]
+            del headers[proxy_auth_hdr]
+        h.set_tunnel(req._tunnel_host, headers=tunnel_headers)
+    try:
+        try:
+            h.request(req.get_method(), req.selector, req.data, headers,
+                      encode_chunked=req.has_header('Transfer-encoding'))
+        except OSError as err:
+            raise urllib.error.URLError(err)
+        response = h.getresponse()
+    except Exception:
+        h.close()
+        raise
+    if h.sock:
+        h.sock.close()
+        h.sock = None
+    response.url = req.get_full_url()
+    response.msg = response.reason
+    return response
 
 
 class BudgetTransport:
@@ -48,7 +90,7 @@ class BudgetTransport:
         try:
             if reservation:
                 barrier.wait(timeout=5)
-            with super().do_open(connection, req, **kwargs) as response:
+            with _open_preserving_case(connection, req, **kwargs) as response:
                 status, headers = response.status, response.headers
                 body = response.read(MAX_RESPONSE + 1)
                 if len(body) > MAX_RESPONSE:

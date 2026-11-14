@@ -1,0 +1,19 @@
+{
+  "control": {
+    "value": "/admin",
+    "rendered": "/admin",
+    "post_status": 400,
+    "len": 20,
+    "location": "",
+    "body": "\"Invalid CSRF token\""
+  },
+  "absolute_rendered": {
+    "value": "https://udjat.invalid/x",
+    "rendered": "https://udjat.invalid/x",
+    "post_status": 400,
+    "len": 20,
+    "location": "",
+    "body": "\"Invalid CSRF token\""
+  },
+  "verdict": "no open redirect observed (absolute value does not reach Location)"
+}

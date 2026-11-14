@@ -1,0 +1,34 @@
+id: docker-build-file-web-root-exposure
+category: INPVAL
+trigger:
+  indicator: http://example.test/Dockerfile
+confidence: low
+auto_try: false
+requires_second_confirmation: false
+source: 'writeup: C:\Users\Mohamed Hassan\AppData\Local\Temp\opencode\writeups_opencode_batch2\15_docker_build_file_web_root_exposure.md'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=C:\Users\Mohamed Hassan\AppData\Local\Temp\opencode\writeups_opencode_batch2\15_docker_build_file_web_root_exposure.md;
+  extraction=offline; extracted_at=2026-10-23T08:02:01+00:00; UNTESTED - methodology
+  only, never auto-run.
+
+  Offline parse: 0 weapon line(s) and 0 code block(s) dropped by the denylist. Unreviewed
+  heuristic — operator must edit before saving. A served Dockerfile reveals base images,
+  build steps, and often environment defaults used in production; the fix is keeping
+  build files out of the deployed web root.
+
+  Related: jsonp-callback-reflection-probe'
+exclude: []
+steps:
+- Send one HTTP GET to `<base>/Dockerfile`, without following redirects.
+- Confirm exposure only when the response is HTTP 200, the first non-empty line is
+  a FROM instruction, AND the body contains at least one further build instruction
+  (RUN, COPY, ADD, WORKDIR, EXPOSE, ENV, ARG, CMD, ENTRYPOINT).
+- An HTTP 200 without that structure (soft-404, HTML fallback) is not found; HTTP
+  401/403 is access-controlled; HTTP 404/410 is absent.
+- HTTP 301/302 is inconclusive; HTTP 429/5xx is inconclusive and rerun.
+- Evidence counts instruction verbs only — never quote image tags, package lists,
+  arguments, or ENV values from the file.
+- The finding is anonymous readability of the build recipe; no build or image inspection
+  follows.
+references: []
+tier: draft
+keywords: []

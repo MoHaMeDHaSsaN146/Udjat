@@ -1,0 +1,377 @@
+{
+  "generated_at": "2026-11-13T02:00:00+02:00",
+  "project": "bwapp-manual-20261113b",
+  "target": "http://127.0.0.1:8081",
+  "scan": {
+    "id": 1,
+    "status": "partial",
+    "started_at": "2026-11-12T23:51:37.172419+00:00",
+    "finished_at": "2026-11-13T00:02:58.956064+00:00"
+  },
+  "hosts": 14,
+  "endpoints": 66,
+  "tech": 5,
+  "findings": 280,
+  "suggestions": 117,
+  "degraded_collectors": [
+    "subdomain_enum",
+    "dns_enum",
+    "crawler"
+  ],
+  "collector_status": [
+    {
+      "collector_name": "active_web_safe",
+      "status": "done"
+    },
+    {
+      "collector_name": "broken_links_check",
+      "status": "done"
+    },
+    {
+      "collector_name": "cdn_bypass",
+      "status": "done"
+    },
+    {
+      "collector_name": "cdn_detect",
+      "status": "done"
+    },
+    {
+      "collector_name": "cloud_storage_recon",
+      "status": "done"
+    },
+    {
+      "collector_name": "config_surface",
+      "status": "done"
+    },
+    {
+      "collector_name": "crawl_modes",
+      "status": "done"
+    },
+    {
+      "collector_name": "crawler",
+      "status": "partial"
+    },
+    {
+      "collector_name": "dns_enum",
+      "status": "partial"
+    },
+    {
+      "collector_name": "dns_recon",
+      "status": "done"
+    },
+    {
+      "collector_name": "favicon_cms",
+      "status": "done"
+    },
+    {
+      "collector_name": "form_probe",
+      "status": "done"
+    },
+    {
+      "collector_name": "github_actions_audit",
+      "status": "done"
+    },
+    {
+      "collector_name": "github_recon",
+      "status": "done"
+    },
+    {
+      "collector_name": "graphql_detect",
+      "status": "done"
+    },
+    {
+      "collector_name": "js_analysis",
+      "status": "done"
+    },
+    {
+      "collector_name": "live_hosts",
+      "status": "done"
+    },
+    {
+      "collector_name": "mail_hygiene",
+      "status": "done"
+    },
+    {
+      "collector_name": "menu_routes",
+      "status": "done"
+    },
+    {
+      "collector_name": "osint_dorks",
+      "status": "done"
+    },
+    {
+      "collector_name": "osint_metadata",
+      "status": "done"
+    },
+    {
+      "collector_name": "param_discovery",
+      "status": "done"
+    },
+    {
+      "collector_name": "passive_http_checks",
+      "status": "done"
+    },
+    {
+      "collector_name": "port_scan",
+      "status": "done"
+    },
+    {
+      "collector_name": "post_probe",
+      "status": "done"
+    },
+    {
+      "collector_name": "saas_tool_detect",
+      "status": "done"
+    },
+    {
+      "collector_name": "subdomain_enum",
+      "status": "partial"
+    },
+    {
+      "collector_name": "takeover_check",
+      "status": "done"
+    },
+    {
+      "collector_name": "tech_fingerprint",
+      "status": "done"
+    },
+    {
+      "collector_name": "waf_detect",
+      "status": "done"
+    }
+  ],
+  "findings_by_kind": [
+    {
+      "category": "INFO",
+      "kind": "endpoint",
+      "n": 69
+    },
+    {
+      "category": "INFO",
+      "kind": "discovered_param",
+      "n": 68
+    },
+    {
+      "category": "INFO",
+      "kind": "form_endpoint",
+      "n": 43
+    },
+    {
+      "category": "CONFIG",
+      "kind": "frame_protection_missing",
+      "n": 22
+    },
+    {
+      "category": "INFO",
+      "kind": "github_hit",
+      "n": 20
+    },
+    {
+      "category": "INFO",
+      "kind": "declared_param",
+      "n": 13
+    },
+    {
+      "category": "INFO",
+      "kind": "external_ref",
+      "n": 13
+    },
+    {
+      "category": "INFO",
+      "kind": "dork_suggestion",
+      "n": 10
+    },
+    {
+      "category": "CONFIG",
+      "kind": "http_allow_methods",
+      "n": 3
+    },
+    {
+      "category": "CONFIG",
+      "kind": "mail_hygiene",
+      "n": 3
+    },
+    {
+      "category": "CONFIG",
+      "kind": "trace_enabled",
+      "n": 3
+    },
+    {
+      "category": "INFO",
+      "kind": "tech",
+      "n": 3
+    },
+    {
+      "category": "CONFIG",
+      "kind": "cookie_flags",
+      "n": 1
+    },
+    {
+      "category": "CONFIG",
+      "kind": "open_port",
+      "n": 1
+    },
+    {
+      "category": "CONFIG",
+      "kind": "robots_disclosure",
+      "n": 1
+    },
+    {
+      "category": "CONFIG",
+      "kind": "security_headers",
+      "n": 1
+    },
+    {
+      "category": "CONFIG",
+      "kind": "server_banner",
+      "n": 1
+    },
+    {
+      "category": "CONFIG",
+      "kind": "waf",
+      "n": 1
+    },
+    {
+      "category": "INFO",
+      "kind": "discovered_cookie",
+      "n": 1
+    },
+    {
+      "category": "INFO",
+      "kind": "js_sink",
+      "n": 1
+    },
+    {
+      "category": "INFO",
+      "kind": "live_host",
+      "n": 1
+    },
+    {
+      "category": "INFO",
+      "kind": "subdomain",
+      "n": 1
+    }
+  ],
+  "suggestions_by_playbook": [
+    {
+      "playbook_id": "dalfox-xss-probe",
+      "n": 56
+    },
+    {
+      "playbook_id": "clickjacking-frame-protection-missing",
+      "n": 22
+    },
+    {
+      "playbook_id": "sqlmap-injection-probe",
+      "n": 13
+    },
+    {
+      "playbook_id": "second-order-injection-candidate",
+      "n": 10
+    },
+    {
+      "playbook_id": "login-throttle-probe",
+      "n": 6
+    },
+    {
+      "playbook_id": "transport-hygiene-check",
+      "n": 2
+    },
+    {
+      "playbook_id": "command-injection-probe",
+      "n": 2
+    },
+    {
+      "playbook_id": "robots-txt-disclosure",
+      "n": 1
+    },
+    {
+      "playbook_id": "password-reset-user-enumeration",
+      "n": 1
+    },
+    {
+      "playbook_id": "opencode4-hsts-missing-on-https",
+      "n": 1
+    },
+    {
+      "playbook_id": "open-redirect-probe",
+      "n": 1
+    },
+    {
+      "playbook_id": "host-header-password-reset-poisoning",
+      "n": 1
+    },
+    {
+      "playbook_id": "csrf-detection-methodology-state-changing-endpoint-with-no-a",
+      "n": 1
+    }
+  ],
+  "endpoint_paths": [
+    "/",
+    "/admin/",
+    "/ba_captcha_bypass.php",
+    "/ba_forgotten.php",
+    "/commandi.php",
+    "/commandi_blind.php",
+    "/credits.php",
+    "/documents/",
+    "/htmli_current_url.php",
+    "/htmli_get.php",
+    "/htmli_post.php",
+    "/htmli_stored.php",
+    "/iframei.php",
+    "/images/",
+    "/images/bee_1.png",
+    "/images/blogger.png",
+    "/images/cc.png",
+    "/images/facebook.png",
+    "/images/favicon.ico",
+    "/images/linkedin.png",
+    "/images/mk.png",
+    "/images/mme.png",
+    "/images/netsparker.gif",
+    "/images/netsparker.png",
+    "/images/owasp.png",
+    "/images/twitter.png",
+    "/images/zap.png",
+    "/info.php",
+    "/js/html5.js",
+    "/ldap_connect.php",
+    "/login.php",
+    "/logout.php",
+    "/maili.php",
+    "/manual_interv.php",
+    "/password_change.php",
+    "/passwords/",
+    "/phpi.php",
+    "/portal.php",
+    "/reset.php",
+    "/robots.txt",
+    "/security_level_set.php",
+    "/sitemap.xml",
+    "/sqli_1.php",
+    "/sqli_10-1.php",
+    "/sqli_11.php",
+    "/sqli_12.php",
+    "/sqli_13.php",
+    "/sqli_14.php",
+    "/sqli_15.php",
+    "/sqli_16.php",
+    "/sqli_17.php",
+    "/sqli_2.php",
+    "/sqli_3.php",
+    "/sqli_4.php",
+    "/sqli_5.php",
+    "/sqli_6.php",
+    "/sqli_7.php",
+    "/sqli_8-1.php",
+    "/sqli_drupal.php",
+    "/ssii.php",
+    "/stylesheets/stylesheet.css",
+    "/training.php",
+    "/user_extra.php",
+    "/user_new.php",
+    "/xmli_1.php",
+    "/xmli_2.php"
+  ]
+}

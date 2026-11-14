@@ -1,0 +1,21 @@
+id: backup-file-probe
+category: CONFIG
+trigger:
+  indicator: "a known application path whose backup copies may be served"
+  context: "legacy deployments, editor leftovers, VCS metadata"
+technique: "Request a bounded set of backup variants for one page (`.bak`, `.old`, `~`, `.swp`, `.zip`, `.tar.gz`, `.sql`, plus `/backup.zip`, `/db.sql`, `/.git/HEAD`) and compare each with the page itself. Confirmation needs 2xx, a body different from the page, and source/archive markers — a soft-404 that echoes the page never confirms."
+tool_hint: "built-in backup-file-probe check from the matching report page"
+confidence: medium
+severity: medium
+auto_try: false
+requires_second_confirmation: false
+source: "manual"
+notes: "Reads only; no upload, no write. Ten requests at most. `.git/HEAD` is fetched as a file, never walked — a repository listing is not part of this check."
+steps:
+  - "Give the page URL whose backups are plausible (a PHP page, a config path)."
+  - "The check fetches the page once as a control."
+  - "Each variant is requested with redirects off; non-2xx answers are ignored."
+  - "Confirmed only when a variant differs from the control and contains a source or archive marker (or a binary archive type)."
+verification:
+  true_positive: "A `.bak` of the page returns its PHP source, or `/backup.zip` returns a zip that the app serves."
+  false_positive: "The server returns the page itself (or a custom error page) for every path; equal bodies are rejected by construction."

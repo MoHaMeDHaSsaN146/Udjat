@@ -1,0 +1,47 @@
+id: web-cache-deception-static-extension
+category: CONFIG
+trigger:
+  indicator: authenticated page cached under a static-extension path
+  context: X-Cache miss then hit for /my-account/<segment>.js
+technique: 'Detection-only: request an authenticated page with an added static-extension
+  path segment twice and compare cache status headers. Confirmed when the cache stores
+  and serves the authenticated response; the body is never read or returned.'
+tool_hint: Bounded HTTP client with the operator's own session cookie; read X-Cache/CF-Cache-Status/Age
+  headers only.
+confidence: low
+severity: high
+auto_try: false
+requires_second_confirmation: true
+source: 'writeup: PortSwigger - Lab: Exploiting path mapping for web cache deception'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=https://portswigger.net/web-security/web-cache-deception/lab-wcd-exploiting-path-mapping;
+  extraction=offline; extracted_at=2026-10-21T03:36:07+00:00; UNTESTED - methodology
+  only, never auto-run.
+
+  Reviewed for the pilot: two requests, cache metadata only, and the operator must
+  supply their own session cookie. The body is deliberately not read.'
+exclude: []
+steps:
+- Request the authenticated page normally and confirm it returns the account view
+  without caching it.
+- Request the same page with one added path segment and a static extension such as
+  .js; record X-Cache/CF-Cache-Status and Cache-Control only.
+- Repeat the static-extension request within the cache TTL and check whether the cache
+  status changes from miss to hit.
+- Confirm only when the cache serves the authenticated response; never read or return
+  the cached body.
+verification:
+  true_positive: A response for the authenticated path with a static extension is
+    stored and then served from cache (miss -> hit) while still carrying the authenticated
+    content, proving a cache/origin path-mapping discrepancy.
+  false_positive: The cache status stays miss, the response is a 404/login redirect,
+    the static request is not authenticated, or the body is a generic error page.
+references:
+- https://portswigger.net/web-security/web-cache-deception/lab-wcd-exploiting-path-mapping
+- https://portswigger.net/web-security/web-cache-deception
+tier: draft
+keywords:
+- cache
+- deception
+- static
+- extension
+- my-account

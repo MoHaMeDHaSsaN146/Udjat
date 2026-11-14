@@ -1,0 +1,25 @@
+id: django-debug-page-exposed
+category: CONFIG
+trigger:
+  indicator: https://host/__udjat_b3_probe__
+confidence: low
+auto_try: false
+requires_second_confirmation: false
+source: 'writeup: h1-#2965143'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=hackerone.com/reports/2965143; extraction=offline;
+  extracted_at=2026-10-28T13:51:20+00:00; UNTESTED - methodology only, never auto-run.
+
+  Offline parse: 0 weapon line(s) and 0 code block(s) dropped by the denylist. Unreviewed
+  heuristic — operator must edit before saving. Run with DEBUG=False and keep technical
+  pages internal-only.'
+exclude: []
+steps:
+- Send a GET with no payload to `https://<host>/__udjat_b3_probe__`.
+- Confirm only when the body contains the marker `debug = true`.
+- Evidence limited to the matched marker; no settings or values are recorded.
+references: []
+tier: draft
+keywords: []
+body_formats: []
+body_formats_required: false
+needs_structural_signal: false

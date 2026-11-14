@@ -1,0 +1,19 @@
+id: broad-terraform-state-in-webroot
+category: CONFIG
+trigger:
+  indicator: "http://example.test/terraform.tfstate — Terraform state file served"
+confidence: low
+auto_try: false
+requires_second_confirmation: false
+source: "synthetic: cybergym-broad 2026-10-27 (INVENTED scenario — not a CVE, not a write-up, no real report)"
+notes: "PROVENANCE: input_kind=invented_scenario; batch=cybergym-broad-2026-10-27; no external source exists for this scenario and none is claimed. UNTESTED by any automated check — methodology only, never auto-run. Detection here is passive: one bounded GET, verdict from the served document, no payloads, no mutation. Class: cloud misconfig. Stack: Terraform / AWS."
+exclude: []
+steps:
+- "Send one GET to /terraform.tfstate."
+- "Confirm only when the body is a state document: JSON carrying `\"version\": 4`, `\"serial\"` and a `resources` array."
+- "Report the path and the RESOURCE TYPES only. Never quote an attribute value — that is where the credentials live."
+- "A 404, or an HTML page, is absence."
+references: []
+tier: draft
+keywords: ["terraform", "tfstate", "resources"]
+body_formats: ["terraform-state"]

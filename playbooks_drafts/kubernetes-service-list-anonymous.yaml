@@ -1,0 +1,19 @@
+id: kubernetes-service-list-anonymous
+category: CONFIG
+trigger:
+  indicator: 'http://example.test:6443/api/v1/namespaces/default/services — the API server lists Services anonymously'
+technique: 'An API server with anonymous access enabled answers a ServiceList. Every entry names an internal address, which is the cluster''s internal topology.'
+severity: high
+confidence: medium
+auto_try: false
+requires_second_confirmation: true
+tier: draft
+source: 'synthetic: cybergym-chains 2026-10-27 (INVENTED scenario — not a CVE, not a write-up, no real report)'
+notes: 'INVENTED for the chain-correlation batch. The product page shape is the real product''s own grammar; the deployment, host and data are fabricated. Draft: never auto-run, never executed by the chain engine (chains are correlation only).'
+exclude: []
+steps:
+- 'Send one GET to the services collection of one namespace.'
+- 'Confirm only when the body is the API''s own list envelope.'
+- 'Report the namespace and the service COUNT only. Do not read a Secret, do not exec, do not list pods.'
+- 'A 401/403 means anonymous access is off: the gate holds.'
+keywords: ['servicelist', 'clusterip']

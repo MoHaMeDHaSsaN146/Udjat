@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %} — HTTP probe{% endblock %}
+{% block body %}
+<h1>HTTP probe</h1>
+<p class="muted">
+  One operator-controlled request from the Kali host. It is limited to this
+  project's exact origin, uses the selected session's host-locked
+  Cookie/Bearer headers, and sends state-changing methods through the mutation
+  gate. Credentials are never rendered or logged. Use only on this lab target.
+</p>
+
+{% if error %}<p class="card" style="border-color:var(--red);color:var(--red)">{{ error }}</p>{% endif %}
+
+<form method="post" action="/projects/{{ project_name }}/http-probe">
+  <label>Method
+    <select name="method">
+      {% for m in ("GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS") %}
+      <option value="{{ m }}" {% if m == method %}selected{% endif %}>{{ m }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label>URL <input name="url" value="{{ url }}" size="100" required></label>
+  <label>Session
+    <select name="session">
+      <option value="">— anonymous —</option>
+      {% for item in sessions %}
+      <option value="{{ item.name }}" {% if item.name == selected_session %}selected{% endif %}>{{ item.name }} ({{ item.role }} · {{ item.host }})</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label>Content-Type <input name="content_type" value="{{ content_type }}" size="35"></label>
+  <label>Headers (JSON object) <textarea name="headers" rows="3" cols="100">{{ headers }}</textarea></label>
+  <label>Body <textarea name="body" rows="7" cols="100">{{ body }}</textarea></label>
+  <label>Body (base64, for binary) <input name="body_base64" value="{{ body_base64 }}" size="60"></label>
+  <label>Concurrency <input name="concurrency" type="number" min="1" max="20" value="{{ concurrency or 1 }}"></label>
+  <label>Timeout (s) <input name="timeout" type="number" min="1" max="60" value="{{ timeout or 15 }}"></label>
+  <p class="muted">Body limit: {{ body_limit or 524288 }} bytes (text or decoded base64). Concurrency &gt; 1 sends identical requests in parallel.</p>
+  <label>Reason <input name="reason" value="{{ reason }}" size="60"></label>
+  <button type="submit">Send request(s)</button>
+</form>
+
+{% if result %}
+<div class="card">
+  <h3>Response</h3>
+  <p><b>{{ result.method }}</b> <code>{{ result.url }}</code> → <b>{{ result.status }}</b>
+     · {{ result.body_len }} body byte(s) · {{ result.elapsed_ms }} ms
+     {% if result.burst %}· {{ result.count }} parallel request(s) in {{ result.burst_ms }} ms{% endif %}</p>
+  {% if result.burst %}
+  <table>
+    <tr><th>#</th><th>Status</th><th>ms</th><th>Error</th></tr>
+    {% for item in result.burst %}
+    <tr><td>{{ item.index }}</td><td>{{ item.status }}</td><td>{{ item.elapsed_ms }}</td><td>{{ item.error }}</td></tr>
+    {% endfor %}
+  </table>
+  {% else %}
+  <table>
+    <tr><th>Header</th><th>Value</th></tr>
+    {% for k, v in result.headers.items() %}
+    <tr><td>{{ k }}</td><td><code>{{ v }}</code></td></tr>
+    {% endfor %}
+  </table>
+  <pre class="evidence">{{ result.body }}</pre>
+  {% endif %}
+</div>
+{% endif %}
+{% endblock %}

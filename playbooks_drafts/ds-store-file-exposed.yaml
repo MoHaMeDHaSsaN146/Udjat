@@ -1,0 +1,25 @@
+id: ds-store-file-exposed
+category: INFO
+trigger:
+  indicator: https://host/.DS_Store
+confidence: low
+auto_try: false
+requires_second_confirmation: false
+source: 'writeup: h1-#142549'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=hackerone.com/reports/142549; extraction=offline;
+  extracted_at=2026-10-22T22:21:05+00:00; UNTESTED - methodology only, never auto-run.
+
+  Offline parse: 0 weapon line(s) and 0 code block(s) dropped by the denylist. Unreviewed
+  heuristic — operator must edit before saving. Never publish `.DS_Store` files: delete
+  them from deployment bundles, add `.DS_Store` to the ignore list in version control,
+  and reject such names at the web server.'
+exclude: []
+steps:
+- Send a GET with no payload to `https://<host>/.DS_Store`.
+- Confirm only when the response is `200` and the first bytes are the `Bud1` magic
+  record.
+- Evidence limited to the magic marker name and the byte length; directory entries
+  are counted, never echoed.
+references: []
+tier: draft
+keywords: []

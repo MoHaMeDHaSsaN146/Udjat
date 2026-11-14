@@ -1,0 +1,35 @@
+id: wordpress-rest-api-users-anonymous-listing
+category: AUTHN
+trigger:
+  indicator: http://example.test/wp-json/wp/v2/users
+confidence: low
+auto_try: false
+requires_second_confirmation: true
+source: 'writeup: C:\Users\Mohamed Hassan\AppData\Local\Temp\opencode\writeups_opencode_batch3\49_wordpress_rest_users_anonymous_listing.md'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=C:\Users\Mohamed Hassan\AppData\Local\Temp\opencode\writeups_opencode_batch3\49_wordpress_rest_users_anonymous_listing.md;
+  extraction=offline; extracted_at=2026-10-28T09:26:52+00:00; UNTESTED - methodology
+  only, never auto-run.
+
+  Offline parse: 0 weapon line(s) and 0 code block(s) dropped by the denylist. Unreviewed
+  heuristic — operator must edit before saving. Anonymous account listing hands an
+  attacker a verified list of valid usernames, sharply increasing the efficiency of
+  credential attacks against WordPress logins and any reused passwords.
+
+  Related: docker-config-auth-file-anonymous-read'
+exclude: []
+steps:
+- Request the target with a single fixed request (GET, or the check's one benign POST
+  where noted), without following redirects, then analyze the returned body locally
+  — no exploit payload is sent and no state is touched.
+- Confirm only when a GET of /wp-json/wp/v2/users returns HTTP 200 with a JSON array
+  of user objects carrying id and slug fields.
+- Too few matches, or a non-HTML body — report not found.
+- HTTP 401/403/404 is not found; HTTP 301/302 is inconclusive — analyze the final
+  page manually; HTTP 429/5xx is inconclusive and rerun.
+- User identities are counted, never quoted.
+references: []
+tier: draft
+keywords: []
+body_formats: []
+body_formats_required: false
+needs_structural_signal: false

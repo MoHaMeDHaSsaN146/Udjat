@@ -1,0 +1,35 @@
+id: opencode4-web-inf-web-xml-exposed
+category: INFO
+trigger:
+  indicator: WEB-INF/web.xml exposure
+  context: GET /WEB-INF/web.xml and check for a Java web deployment descriptor.
+technique: GET /WEB-INF/web.xml and check for a Java web deployment descriptor.
+tool_hint: One bounded GET; status, headers, and fixed markers only.
+confidence: low
+severity: medium
+auto_try: false
+requires_second_confirmation: false
+source: 'writeup: https://portswigger.net/web-security/information-disclosure'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=https://portswigger.net/web-security/information-disclosure;
+  extraction=offline; extracted_at=2026-10-23T16:23:32+00:00; UNTESTED - methodology
+  only, never auto-run.
+
+  Reviewed for the fourth pilot: bounded confirmation-only request(s), fixed markers,
+  and no exploitation or data extraction.'
+exclude: []
+steps:
+- GET /WEB-INF/web.xml with the configured headers or parameters.
+- Confirm only when the response contains the web-app descriptor marker.
+- Stop after the marker check; do not exploit or extract data.
+verification:
+  true_positive: the response contains the web-app descriptor marker
+  false_positive: the path is 404 or does not return a deployment descriptor
+references:
+- https://portswigger.net/web-security/information-disclosure
+- https://portswigger.net/web-security/information-disclosure
+tier: draft
+keywords:
+- java
+- web-xml
+- descriptor
+needs_structural_signal: false

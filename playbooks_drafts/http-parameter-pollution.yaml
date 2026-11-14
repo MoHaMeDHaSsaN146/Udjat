@@ -1,0 +1,25 @@
+id: http-parameter-pollution
+category: INFO
+trigger:
+  indicator: https://host/path?param=canaryA
+confidence: low
+auto_try: false
+requires_second_confirmation: false
+source: 'writeup: h1-#298265'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=hackerone.com/reports/298265; extraction=offline;
+  extracted_at=2026-10-22T22:21:05+00:00; UNTESTED - methodology only, never auto-run.
+
+  Offline parse: 0 weapon line(s) and 0 code block(s) dropped by the denylist. Unreviewed
+  heuristic — operator must edit before saving. Encode semicolons in outbound URLs,
+  normalize parsed parameters before routing, and reject multi-valued parameters where
+  the framework intends single-valued semantics.'
+exclude: []
+steps:
+- Send `GET <url>?param=canaryA` and confirm the canary reflects in the body (baseline).
+- Send `GET <url>?param=canaryA;canaryB` and check whether the reflection shows only
+  `canaryB`, only `canaryA`, or both.
+- Confirm only when the second reply drops or alters the reflection compared to the
+  baseline; verdict otherwise not_found.
+references: []
+tier: draft
+keywords: []

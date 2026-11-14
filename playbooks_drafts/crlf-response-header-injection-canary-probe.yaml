@@ -1,0 +1,35 @@
+id: crlf-response-header-injection-canary-probe
+category: SESS
+trigger:
+  indicator: http://example.test/redirect?next=/home
+confidence: low
+auto_try: false
+requires_second_confirmation: true
+source: 'writeup: C:\Users\Mohamed Hassan\AppData\Local\Temp\opencode\writeups_opencode\07_crlf_response_header_injection_canary_probe.md'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=C:\Users\Mohamed Hassan\AppData\Local\Temp\opencode\writeups_opencode\07_crlf_response_header_injection_canary_probe.md;
+  extraction=offline; extracted_at=2026-10-22T00:13:11+00:00; UNTESTED - methodology
+  only, never auto-run.
+
+  Offline parse: 0 weapon line(s) and 0 code block(s) dropped by the denylist. Unreviewed
+  heuristic — operator must edit before saving. CRLF response splitting enables header
+  and cache manipulation; this check confirms header-map splitting with a unique canary
+  only and performs no follow-on exploitation.'
+exclude: []
+steps:
+- Prepare a request where the target parameter accepts a redirect-style or header-reflected
+  value; the probe value is a raw CRLF pair followed by a unique canary header (name
+  `X-Udjat-CRLF-Canary`, value a per-run random hex token).
+- Send ONE HTTP GET with that parameter value, without following redirects; the transport
+  percent-encodes the CRLF pair exactly once on the wire.
+- Confirm header injection ONLY when the response's header map contains the injected
+  canary header name — i.e. the server split the response headers at the injected
+  CRLF.
+- A 3xx whose Location merely echoes the value is reflection, not splitting — report
+  not found and do not follow the redirect.
+- A plain 2xx/3xx without the canary header is not found; HTTP 5xx after the probe
+  value is inconclusive (possible breakage, rerun); HTTP 429 is inconclusive.
+- 'Do not proceed to Set-Cookie injection, session fixation, or cache poisoning: detection
+  stops at the canary header.'
+references: []
+tier: draft
+keywords: []

@@ -1,0 +1,33 @@
+tier: draft
+auto_try: false
+source: 'synthetic: cybergym-round3-2026-10-27 (INVENTED chain — not a CVE, not a write-up, no real report)'
+notes: 'INVENTED chain. Correlation only: every step is a normal suggestion approved through the existing
+  audited path. No execution exists in this module.'
+id: chain-config-server-to-mailhog
+title: Config server names the MailHog service
+category: CONFIG
+severity: medium
+steps:
+- id: config
+  label: spring.mail.host names 127.0.0.2
+  where:
+    path: ^/application/default$
+    format: spring-config-server
+  playbook: cybergym-spring-config-server-property-exposure
+  discloses:
+    name: mail
+    kind: host
+    match: mail
+- id: mail
+  label: MailHog UI at the disclosed host
+  where:
+    host: 127.0.0.2
+    path: ^/mailhog/$
+    format: mailhog-ui
+  playbook: mailhog-web-ui-exposed
+links:
+- from_step: config
+  from_name: mail
+  to_step: mail
+  op: host_eq
+  note: ''

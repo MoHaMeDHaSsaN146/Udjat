@@ -1,0 +1,99 @@
+[
+  {
+    "project": "real-ginandjuice",
+    "scan_id": 1,
+    "status": "partial",
+    "findings": 96,
+    "suggestions": 8,
+    "playbooks_loaded": 313,
+    "crawled_urls": 0,
+    "sample_urls": [],
+    "finding_types": [
+      "discovered_param",
+      "endpoint",
+      "live_host",
+      "subdomain",
+      "tech"
+    ],
+    "by_draft": {
+      "crossdomain-wildcard-trust-observation": [
+        {
+          "route": "ginandjuice.shop/catalog/subscribe",
+          "score": 0.392,
+          "matched": [
+            "allow (header) [Tier B]",
+            "4xx (status) [Tier B]"
+          ]
+        }
+      ],
+      "http-methods-xst": [
+        {
+          "route": "ginandjuice.shop/catalog/subscribe",
+          "score": 0.392,
+          "matched": [
+            "allow (header) [Tier B]",
+            "4xx (status) [Tier B]"
+          ]
+        }
+      ],
+      "oauth-redirect-uri-check": [
+        {
+          "route": "ginandjuice.shop/catalog/subscribe",
+          "score": 0.392,
+          "matched": [
+            "allow (header) [Tier B]",
+            "4xx (status) [Tier B]"
+          ]
+        }
+      ],
+      "opencode2-info-backup-source": [
+        {
+          "route": "ginandjuice.shop/robots.txt",
+          "score": 0.374,
+          "matched": [
+            "robots.txt [Tier B]"
+          ]
+        },
+        {
+          "route": "ginandjuice.shop/robots.txt",
+          "score": 0.374,
+          "matched": [
+            "robots.txt [Tier B]"
+          ]
+        }
+      ],
+      "response-file-download-json": [
+        {
+          "route": "ginandjuice.shop/blog",
+          "score": 0.628,
+          "matched": [
+            "search (form field) [Tier B]",
+            "search (parameter) [Tier B]"
+          ]
+        }
+      ],
+      "robots-sensitive-path-disclosure-scan": [
+        {
+          "route": "ginandjuice.shop/robots.txt",
+          "score": 0.44,
+          "matched": [
+            "robots.txt [Tier B]"
+          ]
+        },
+        {
+          "route": "ginandjuice.shop/robots.txt",
+          "score": 0.44,
+          "matched": [
+            "robots.txt [Tier B]"
+          ]
+        }
+      ]
+    },
+    "scan": {
+      "rc": 0,
+      "error": null,
+      "seconds": 114.1
+    },
+    "target": "ginandjuice.shop"
+  }
+]

@@ -1,0 +1,19 @@
+id: broad-consul-catalog-anonymous
+category: AUTHN
+trigger:
+  indicator: "http://example.test/v1/catalog/services — Consul service catalog readable without an ACL token"
+confidence: low
+auto_try: false
+requires_second_confirmation: false
+source: "synthetic: cybergym-broad 2026-10-27 (INVENTED scenario — not a CVE, not a write-up, no real report)"
+notes: "PROVENANCE: input_kind=invented_scenario; batch=cybergym-broad-2026-10-27; no external source exists for this scenario and none is claimed. UNTESTED by any automated check — methodology only, never auto-run. Detection here is passive: one bounded GET, verdict from the served document, no payloads, no mutation. Class: container/orchestration. Stack: HashiCorp Consul."
+exclude: []
+steps:
+- "Send one GET to /v1/catalog/services."
+- "Confirm only when the body is the catalog map (JSON object whose values are tag arrays)."
+- "Report the service NAMES only."
+- "A 403 (ACL enforced) or 404 is absence."
+references: []
+tier: draft
+keywords: ["datacenter", "tagged"]
+body_formats: ["consul-catalog"]

@@ -1,0 +1,64 @@
+playbook playbooks_drafts/opencode4-cors-expose-headers-wildcard.yaml skipped: schema failure: ('category',): Value error, bad category 'CORS', must be one of ['INFO', 'CONFIG', 'IDENT', 'AUTHN', 'AUTHZ', 'SESS', 'INPVAL', 'ERR', 'CRYPST', 'BUSLOGIC', 'CLIENT']
+playbook playbooks_drafts/opencode4-cors-http-origin.yaml skipped: schema failure: ('category',): Value error, bad category 'CORS', must be one of ['INFO', 'CONFIG', 'IDENT', 'AUTHN', 'AUTHZ', 'SESS', 'INPVAL', 'ERR', 'CRYPST', 'BUSLOGIC', 'CLIENT']
+playbook playbooks_drafts/opencode4-cors-methods-wildcard.yaml skipped: schema failure: ('category',): Value error, bad category 'CORS', must be one of ['INFO', 'CONFIG', 'IDENT', 'AUTHN', 'AUTHZ', 'SESS', 'INPVAL', 'ERR', 'CRYPST', 'BUSLOGIC', 'CLIENT']
+playbook playbooks_drafts/opencode4-cors-null-origin.yaml skipped: schema failure: ('category',): Value error, bad category 'CORS', must be one of ['INFO', 'CONFIG', 'IDENT', 'AUTHN', 'AUTHZ', 'SESS', 'INPVAL', 'ERR', 'CRYPST', 'BUSLOGIC', 'CLIENT']
+playbook playbooks_drafts/opencode4-cors-wildcard-credentials.yaml skipped: schema failure: ('category',): Value error, bad category 'CORS', must be one of ['INFO', 'CONFIG', 'IDENT', 'AUTHN', 'AUTHZ', 'SESS', 'INPVAL', 'ERR', 'CRYPST', 'BUSLOGIC', 'CLIENT']
+audited (all hdr: tokens uncaptured): 18
+
+7  BLOCKED — no path through the tier gate
+       http-smuggling-probe
+         dropped headers : ['origin']
+         classes present : ['hdr', 'prose']
+       session-fixation-check
+         dropped headers : ['set-cookie']
+         classes present : ['hdr', 'prose', 'status']
+       cross-origin-asset-integrity-gap-check
+         dropped headers : ['origin']
+         classes present : ['hdr', 'seg', 'status']
+       csrf-detection-methodology-state-changing-endpoint-with-no-a
+         dropped headers : ['origin', 'referer', 'set-cookie']
+         classes present : ['hdr', 'prose', 'status']
+       opencode2-websocket-cswsh
+         dropped headers : ['origin']
+         classes present : ['hdr', 'prose', 'seg', 'status']
+       opencode4-samesite-missing
+         dropped headers : ['set-cookie']
+         classes present : ['hdr', 'prose']
+       session-cookie-attribute-hygiene-spot-check
+         dropped headers : ['set-cookie']
+         classes present : ['hdr', 'seg', 'status']
+
+11  benign — the header is context, a Tier-B class carries the match
+       authorization-matrix
+         dropped headers : ['authorization']
+         alternative     : ['body']
+       jwt-alg-none-bypass
+         dropped headers : ['authorization']
+         alternative     : ['body', 'form', 'param']
+       role-page-access-probe
+         dropped headers : ['authorization']
+         alternative     : ['body']
+       shellshock-cgi-probe
+         dropped headers : ['user-agent']
+         alternative     : ['cve']
+       broad-bearer-token-in-js
+         dropped headers : ['authorization']
+         alternative     : ['body', 'file']
+       cve-2023-27524-apache-superset-default-secret-key-session-si
+         dropped headers : ['set-cookie']
+         alternative     : ['body', 'cve']
+       dot-env-file-anonymous-read-check
+         dropped headers : ['origin']
+         alternative     : ['file']
+       horizontal-resource-reachability-access-control-probe
+         dropped headers : ['authorization']
+         alternative     : ['body', 'tmpl']
+       oauth-dynamic-client-registration-open
+         dropped headers : ['authorization']
+         alternative     : ['body', 'file', 'form', 'param']
+       opencode3-jwt-none-alg
+         dropped headers : ['authorization']
+         alternative     : ['body', 'form', 'param']
+       web-root-autoindex-directory-listing-probe
+         dropped headers : ['origin']
+         alternative     : ['body']

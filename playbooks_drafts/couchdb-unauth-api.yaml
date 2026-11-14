@@ -1,0 +1,25 @@
+id: couchdb-unauth-api
+category: AUTHN
+trigger:
+  indicator: https://host/_all_dbs
+confidence: low
+auto_try: false
+requires_second_confirmation: true
+source: 'writeup: h1-#159536'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=hackerone.com/reports/159536; extraction=offline;
+  extracted_at=2026-10-28T13:51:20+00:00; UNTESTED - methodology only, never auto-run.
+
+  Offline parse: 0 weapon line(s) and 0 code block(s) dropped by the denylist. Unreviewed
+  heuristic — operator must edit before saving. Enforce authentication and remove
+  the admin-party default.'
+exclude: []
+steps:
+- Send a GET with no payload to `https://<host>/_all_dbs`.
+- Confirm only when the response is `200`, is a JSON array, and is not empty.
+- Evidence records the array-ness only; database names are never captured.
+references: []
+tier: draft
+keywords: []
+body_formats: []
+body_formats_required: false
+needs_structural_signal: false

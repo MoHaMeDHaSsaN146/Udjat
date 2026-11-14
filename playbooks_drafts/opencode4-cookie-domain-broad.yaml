@@ -1,0 +1,35 @@
+id: opencode4-cookie-domain-broad
+category: SESS
+trigger:
+  indicator: Broad cookie Domain scope
+  context: GET / and inspect the session cookie Domain attribute.
+technique: GET / and inspect the session cookie Domain attribute.
+tool_hint: One bounded GET; status, headers, and fixed markers only.
+confidence: low
+severity: medium
+auto_try: false
+requires_second_confirmation: true
+source: 'writeup: https://portswigger.net/web-security'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=https://portswigger.net/web-security;
+  extraction=offline; extracted_at=2026-10-23T16:23:32+00:00; UNTESTED - methodology
+  only, never auto-run.
+
+  Reviewed for the fourth pilot: bounded confirmation-only request(s), fixed markers,
+  and no exploitation or data extraction.'
+exclude: []
+steps:
+- GET / with the configured headers or parameters.
+- Confirm only when a session cookie is scoped with a leading-dot domain.
+- Stop after the marker check; do not exploit or extract data.
+verification:
+  true_positive: a session cookie is scoped with a leading-dot domain
+  false_positive: the cookie is host-only or the Domain attribute is absent
+references:
+- https://portswigger.net/web-security
+- https://portswigger.net/web-security
+tier: draft
+keywords:
+- cookie
+- domain
+- scope
+needs_structural_signal: false

@@ -1,0 +1,32 @@
+id: dot-env-file-anonymous-read-check
+category: AUTHN
+trigger:
+  indicator: http://example.test/.env
+confidence: low
+auto_try: false
+requires_second_confirmation: true
+source: 'writeup: C:\Users\Mohamed Hassan\AppData\Local\Temp\opencode\writeups_opencode\02_dot_env_file_anonymous_read_check.md'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=C:\Users\Mohamed Hassan\AppData\Local\Temp\opencode\writeups_opencode\02_dot_env_file_anonymous_read_check.md;
+  extraction=offline; extracted_at=2026-10-22T00:12:29+00:00; UNTESTED - methodology
+  only, never auto-run.
+
+  Offline parse: 0 weapon line(s) and 0 code block(s) dropped by the denylist. Unreviewed
+  heuristic — operator must edit before saving. A readable environment file commonly
+  carries database and service credentials; this check confirms readability only and
+  records names, not secrets.'
+exclude: []
+steps:
+- Send one HTTP GET to `<base>/.env` on the target origin, without following redirects.
+- Confirm exposure only when the response is HTTP 200, the body is not an HTML fallback
+  page, and at least three `KEY=` assignment lines match the environment-file shape.
+- Record only the key NAMES and the count of key lines — never quote key values in
+  evidence, notes, or reports.
+- Treat an HTTP 200 that returns HTML (doctype/html markers in the head) as a soft-404
+  or SPA fallback — not exposed.
+- Treat HTTP 301/302 as inconclusive; HTTP 401/403 as access-controlled; HTTP 404/410
+  as absent; HTTP 429/5xx as inconclusive and rerun.
+- Do not attempt to replay, crack, or reuse any configuration values the file might
+  contain.
+references: []
+tier: draft
+keywords: []

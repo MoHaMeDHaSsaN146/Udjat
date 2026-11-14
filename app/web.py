@@ -16,6 +16,7 @@ Notes:
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
 import os
 import re
@@ -24,6 +25,7 @@ import threading
 import time
 import urllib.parse
 from collections import OrderedDict
+from datetime import datetime, timezone
 from pathlib import Path
 
 from fastapi import FastAPI, Form, HTTPException, Request, WebSocket, WebSocketDisconnect
@@ -35,7 +37,7 @@ from types import SimpleNamespace
 
 import yaml
 
-from app import checks, db, scope, sessions
+from app import checks, db, inputs, scope, sessions
 from app.config import PROJECTS_DIR, WSTG_CATEGORIES
 from app.models import Project
 from app.scan import COLLECTORS, DEFAULT_ORDER, ensure_project, run_scan
@@ -190,7 +192,7 @@ def get_project_or_404(name: str) -> Project:
     project_dir = (PROJECTS_DIR / name).resolve()
     if project_dir.parent != PROJECTS_DIR.resolve():
         raise HTTPException(404, f"unknown project {name!r}")
-    db_path = project_dir / "project.db"
+    db_path = db.db_path_for(project_dir, name)
     if not db_path.exists():
         raise HTTPException(404, f"unknown project {name!r}")
     # New tables arrive with new phases (fuzz_jobs, scan_checkpoints, ...);
@@ -204,27 +206,53 @@ def get_project_or_404(name: str) -> Project:
     )
 
 
-def project_summaries() -> list[dict]:
-    out: list[dict] = []
+PROJECTS_PER_PAGE = 50
+
+
+def _project_dirs() -> list[Path]:
     if not PROJECTS_DIR.exists():
-        return out
-    for child in sorted(PROJECTS_DIR.iterdir()):
-        if not child.is_dir() or not (child / "project.db").exists():
-            continue
-        db_path = child / "project.db"
+        return []
+    return [child for child in sorted(PROJECTS_DIR.iterdir())
+            if child.is_dir() and db.project_db_exists(child)]
+
+
+def project_page_count(per_page: int = PROJECTS_PER_PAGE) -> int:
+    total = len(_project_dirs())
+    return max(1, (total + per_page - 1) // per_page)
+
+
+def project_summaries(page: int | None = None,
+                      per_page: int = PROJECTS_PER_PAGE) -> list[dict]:
+    """Every project when `page` is None (callers/tests), else just that page.
+
+    Measured 2026-11-01 on 242 local projects: the whole list took 1.64s cold
+    because every project DB is opened to build its row. Paging bounds how
+    many DBs a single request touches.
+    """
+    out: list[dict] = []
+    dirs = _project_dirs()
+    if page is not None:
+        start = (max(1, page) - 1) * per_page
+        dirs = dirs[start:start + per_page]
+    for child in dirs:
+        db_path = db.db_path_for(child)
         try:
-            scans = db.list_scans(db_path, 1)
-            last = scans[0] if scans else None
+            row = db.project_index_row(db_path)
             out.append({
                 "name": child.name,
-                "target": db.get_meta(db_path, "root_target") or "?",
-                "scans": len(db.list_scans(db_path, 100000)),
-                "findings": db.count_table(db_path, "findings"),
-                "suggested": len(db.list_matches(db_path, "suggested")),
-                "last_scan": last["started_at"] if last else None,
-                "last_status": last["status"] if last else None,
+                "target": row["target"] or "?",
+                "scans": row["scans"],
+                "findings": row["findings"],
+                "suggested": row["suggested"],
+                "last_scan": row["last_scan"],
+                "last_status": row["last_status"],
             })
-        except (OSError, ValueError) as exc:
+        except (OSError, ValueError, sqlite3.Error) as exc:
+            # A project written by an older schema is unreadable here (e.g. a
+            # pre-`service_id` matches table). One stale directory must not
+            # turn the whole project list into a 500 — measured 2026-10-26 on
+            # the Kali box: /projects returned 500 because `list_matches`
+            # raised "no such column: f.service_id".
             log.warning("skipping unreadable project %s: %s", child.name, exc)
     return out
 
@@ -283,12 +311,17 @@ def _run_scan_bg(name: str, scan_id: int, collectors: list[str],
                                         "total": len(collectors),
                                         "collectors": list(collectors),
                                         "fuzz": dict(fuzz or {}),
-                                        "workers": workers}
+                                        "workers": workers, "stopping": False}
     from app.runtime import project_lock
     lock = project_lock(project.project_dir)
     with lock:
         try:
             options = options or {}
+            try:
+                from app import target_budget
+                target_budget.apply(project, reset=bool(options.get("budget_reset")))
+            except (OSError, ValueError, sqlite3.Error) as exc:
+                log.warning("target budget apply skipped for %s: %s", project.name, exc)
             if options.get("scope_lines") is not None:
                 scope.write_scope(project.project_dir, options["scope_lines"])
             for key in ("nuclei_dast", "nuclei_headless"):
@@ -301,6 +334,7 @@ def _run_scan_bg(name: str, scan_id: int, collectors: list[str],
                      on_progress=lambda c, s, i=None: _record_event(name, scan_id, c, s, i))
             if fuzz:
                 from app.runtime import run_context
+                from app.scan import _start_heartbeat
                 recon_status = db.get_scan(project.db_path, scan_id)["status"]
                 conn = db.get_conn(project.db_path)
                 try:
@@ -308,9 +342,18 @@ def _run_scan_bg(name: str, scan_id: int, collectors: list[str],
                     conn.commit()
                 finally:
                     conn.close()
-                with run_context(project, scan_id, options.get("scope_lines"),
-                                 session=options.get("session")):
-                    _run_scan_fuzz(name, scan_id, project, fuzz)
+                # The recon heartbeat stops when run_scan returns. Without a
+                # beat during the (potentially minutes-long) fuzz phase, the
+                # reconcile pass marks a healthy scan failed while ffuf is
+                # still producing hits. Keep the ownership row alive for the
+                # whole phase, then stop the beat before restoring the status.
+                fuzz_heartbeat = _start_heartbeat(project.db_path, scan_id)
+                try:
+                    with run_context(project, scan_id, options.get("scope_lines"),
+                                     session=options.get("session")):
+                        _run_scan_fuzz(name, scan_id, project, fuzz)
+                finally:
+                    fuzz_heartbeat.set()
                 if db.get_scan(project.db_path, scan_id)["status"] == "running":
                     db.finish_scan(project.db_path, scan_id, recon_status)
             with _SCAN_LOCK:
@@ -353,14 +396,87 @@ def _run_scan_fuzz(name: str, scan_id: int, project: Project, fuzz: dict) -> Non
         _record_event(name, scan_id, "fuzz-phase", "finished", {"error": str(exc)[:200]})
 
 
+def _scan_liveness(db_path: Path, scan_id: int, scan: dict | None) -> dict:
+    """Is the owning process still ticking? The status API used to say nothing.
+
+    `running` described both a working scan and one whose beat died minutes
+    ago; the heartbeat's only consumer was the reconcile pass and a failed beat
+    was logged at debug. Measured 2026-11-01 on demo.testfire.net: scan 1 was
+    reported `running` while its last beat was already minutes old.
+    """
+    live = db.scan_liveness(db_path, scan_id) or {}
+    age = _seconds_since(live.get("heartbeat_at") or live.get("started_at"))
+    running = bool(scan and scan.get("status") == "running")
+    try:
+        from app import scan as _scan_mod
+        beat_error = _scan_mod.heartbeat_error(scan_id)
+    except ImportError:
+        beat_error = None
+    return {
+        "owner_pid": live.get("owner_pid"),
+        "heartbeat_at": live.get("heartbeat_at"),
+        "heartbeat_age_s": None if age is None else round(age, 1),
+        "beat_error": beat_error,
+        "stalled": bool(running and (age is None or age >= RECONCILE_STALE_SECONDS)),
+    }
+
+
+def _marker_applies(marker: dict, scan: dict) -> bool:
+    """True when the failure marker describes THIS run of `scan_id`.
+
+    The marker is a sidecar file, not a row, so it outlives the scan it
+    describes — and ids are reused once the highest row is gone. Measured
+    2026-11-02 on demo.testfire.net: a fresh scan 11 was reported failed from
+    its first second by the marker its predecessor left behind.
+    """
+    try:
+        closed = datetime.fromisoformat(str(marker.get("closed_at")))
+    except ValueError:
+        return True                      # unreadable marker: keep old behaviour
+    if closed.tzinfo is None:
+        closed = closed.replace(tzinfo=timezone.utc)
+    try:
+        started = datetime.fromisoformat(str(scan.get("started_at")))
+    except ValueError:
+        return True
+    if started.tzinfo is None:
+        started = started.replace(tzinfo=timezone.utc)
+    return closed >= started
+
+
+def _unknown_scan_detail(project: Project, scan_id: int) -> str:
+    """A 404 that says WHICH database answered and what it does contain.
+
+    "unknown scan" was indistinguishable from a split-brain where the create
+    and the read land on different files (measured 2026-11-02: a scan whose
+    redirect was /scans/14/live reported unknown scan while the project page
+    listed 12 and 13).
+    """
+    try:
+        known = [row["id"] for row in db.list_scans(project.db_path, 5)]
+    except (OSError, ValueError):
+        known = []
+    return (f"unknown scan {scan_id} in {project.db_path} "
+            f"(known ids: {known})")
+
+
 def _scan_snapshot(project: Project, scan_id: int) -> dict:
     with _SCAN_LOCK:
         st = dict(_SCAN_STATE.get((project.name, scan_id),
                                   {"events": [], "done": False, "error": None,
-                                   "total": 0, "fuzz": {}}))
+                                   "total": 0, "fuzz": {}, "stopping": False}))
     st.setdefault("total", 0)
     scan = db.get_scan(project.db_path, scan_id)
-    if scan and scan["status"] in ("done", "partial", "failed") and (project.name, scan_id) not in _SCAN_STATE:
+    # The DB is the source of truth except when it cannot be written: a
+    # write-blocked/locked DB leaves the row `running` forever. The marker
+    # lives next to it, outside the database, so status still says failed.
+    if scan and scan["status"] == "running":
+        marker = db.read_failure_marker(project.db_path, scan_id)
+        if marker and _marker_applies(marker, scan):
+            scan = dict(scan)
+            scan["status"] = "failed"
+            scan["interrupted"] = marker.get("reason")
+    if scan and scan["status"] in ("done", "partial", "failed", "cancelled") and (project.name, scan_id) not in _SCAN_STATE:
         st["done"] = True
     counts = {t: db.count_table(project.db_path, t)
               for t in ("hosts", "endpoints", "tech_stack", "findings")}
@@ -369,7 +485,9 @@ def _scan_snapshot(project: Project, scan_id: int) -> dict:
     eta = _scan_eta(project, scan_id, st)
     return {"scan": scan, "events": st["events"], "done": st["done"],
             "error": st["error"], "counts": counts,
-            "suggestions": len(sugg), "total": st["total"], "eta": eta}
+            "suggestions": len(sugg), "total": st["total"], "eta": eta,
+            "stopping": bool(st.get("stopping")),
+            "liveness": _scan_liveness(project.db_path, scan_id, scan)}
 
 
 def _scan_eta(project: Project, scan_id: int, st: dict) -> dict:
@@ -415,6 +533,85 @@ def _playbook_map() -> dict:
     except (ImportError, OSError, ValueError) as exc:
         log.warning("playbook reload failed: %s", exc)
         return {}
+
+
+def _query_param_names(row: dict) -> list[str]:
+    """Param names on the endpoint's own query string, in order."""
+    names: list[str] = []
+    for name, _value in urllib.parse.parse_qsl(str(row.get("query") or ""),
+                                               keep_blank_values=True):
+        if name and name not in names:
+            names.append(name)
+    return names
+
+
+def _without_fragment(url: str) -> str:
+    """A form action of `#` means "this page"; a fragment is never sent."""
+    try:
+        parts = urllib.parse.urlsplit(str(url or ""))
+    except ValueError:
+        return str(url or "")
+    return urllib.parse.urlunsplit(parts._replace(fragment=""))
+
+
+def _endpoint_input(row: dict, param: str) -> dict | None:
+    """Resolve `param` to the exact input an operator asked to test.
+
+    Query parameters are exercised on the endpoint itself; a form field is
+    exercised on its form's action with the form's method. An unknown name is
+    refused rather than guessed, so a queued test always names a real slot.
+    """
+    param = str(param or "").strip()
+    if not param:
+        return None
+    stored = {entry["name"] for entry in row.get("params") or ()}
+    if param in stored or param in _query_param_names(row):
+        return {"name": param, "type": "query", "method": "get",
+                "action": row["origin"] + row["path"],
+                "action_path": row["path"], "form": None,
+                "post_fields": []}
+    for form in row.get("forms") or ():
+        for field in form.get("fields") or ():
+            if field.get("name") == param:
+                return {"name": param, "type": field.get("type") or "text",
+                        "method": form.get("method") or "get",
+                        "action": _without_fragment(
+                            form.get("action")
+                            or (row["origin"] + row["path"])),
+                        "action_path": form.get("action_path") or row["path"],
+                        "form": form,
+                        "post_fields": inputs.post_fields(form)}
+    return None
+
+
+def _endpoint_fuzz_link(name: str, row: dict) -> str:
+    """Prefill link to the existing fuzzer form for the first input found.
+
+    It only prefills; starting a job still goes through the fuzzer's own
+    approval, scope and rate-limit path.
+    """
+    first_query = _query_param_names(row)
+    target = row["origin"] + row["path"]
+    method, data = "GET", ""
+    if first_query:
+        joiner = "&" if "?" in target else "?"
+        target = f"{target}{joiner}{urllib.parse.quote(first_query[0])}=FUZZ"
+    elif row.get("forms"):
+        form = row["forms"][0]
+        fields = form.get("fields") or []
+        if fields:
+            action = _without_fragment(form.get("action") or target)
+            if (form.get("method") or "get").lower() == "post":
+                method = "POST"
+                target = action
+                data = f"{urllib.parse.quote(fields[0]['name'])}=FUZZ"
+            else:
+                joiner = "&" if "?" in action else "?"
+                target = (f"{action}{joiner}"
+                          f"{urllib.parse.quote(fields[0]['name'])}=FUZZ")
+    return (f"/projects/{urllib.parse.quote(name)}/fuzzer"
+            f"?target={urllib.parse.quote(target, safe='')}"
+            f"&method={method}&data={urllib.parse.quote(data, safe='')}")
 
 
 def _redact_render_value(value):
@@ -504,10 +701,189 @@ def _finding_scheme(match) -> str:
     return scheme if scheme in ("http", "https") else "http"
 
 
+RECONCILE_STALE_SECONDS = 120.0   # >= 6 missed heartbeats (scan.HEARTBEAT_INTERVAL)
+
+
+def _pid_alive(pid) -> bool:
+    """Is `pid` a live process on THIS machine right now?
+
+    Windows has no signal 0 (os.kill(pid, 0) would terminate the process), so
+    the query goes through OpenProcess; POSIX uses the standard probe, where
+    EPERM means "alive under another user".
+    """
+    try:
+        pid = int(pid)
+    except (TypeError, ValueError):
+        return False
+    if pid <= 0:
+        return False
+    if os.name == "nt":
+        import ctypes
+
+        PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
+        STILL_ACTIVE = 259
+        kernel32 = ctypes.windll.kernel32
+        handle = kernel32.OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, False, pid)
+        if not handle:
+            return False
+        try:
+            code = ctypes.c_ulong()
+            if not kernel32.GetExitCodeProcess(handle, ctypes.byref(code)):
+                return False
+            return code.value == STILL_ACTIVE
+        finally:
+            kernel32.CloseHandle(handle)
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    except OSError:
+        return False
+    return True
+
+
+def _seconds_since(stamp) -> float | None:
+    """Age of an ISO timestamp; None when it is missing or unparseable."""
+    if not stamp:
+        return None
+    from datetime import datetime, timezone
+
+    try:
+        then = datetime.fromisoformat(str(stamp))
+    except ValueError:
+        return None
+    if then.tzinfo is None:
+        then = then.replace(tzinfo=timezone.utc)
+    return (datetime.now(timezone.utc) - then).total_seconds()
+
+
+def reconcile_interrupted_scans(stale_after: float = RECONCILE_STALE_SECONDS) -> int:
+    """Close scan rows whose owning process can no longer be running.
+
+    Two processes share PROJECTS_DIR, so "a `running` row" alone proves
+    nothing — a scan live in another process looks identical to a dead one.
+    A fresh heartbeat is never touched, and a row that ticked a second ago is
+    left for the next pass. A stale heartbeat is closed even when the owner
+    pid is alive: the scan thread ticks its own heartbeat, so a live process
+    with a dead thread is not a live scan (measured 2026-11-01). Only a
+    pre-ownership row with no heartbeat at all still trusts the pid.
+
+    Rows left `running` still block restarts (`restart.active_jobs` reads rows,
+    not threads) — measured 2026-10-26: six stale `drafts-diag*` rows refused
+    the restart needed to load new code.
+    """
+    closed = 0
+    if not PROJECTS_DIR.is_dir():
+        return closed
+    for db_path in sorted(PROJECTS_DIR.glob("*/project.db")):
+        try:
+            for row in db.list_scans(db_path, limit=50):
+                if row.get("status") != "running":
+                    continue
+                live = db.scan_liveness(db_path, row["id"]) or {}
+                owner = live.get("owner_pid")
+                heartbeat = live.get("heartbeat_at")
+                age = _seconds_since(heartbeat or live.get("started_at"))
+                if age is not None and age < stale_after:
+                    continue                      # too soon to declare it dead
+                # A live pid is NOT proof the scan is alive: measured 2026-11-01,
+                # a scan thread died inside a running server and the row stayed
+                # `running` for 80s+ while that pid answered every request. The
+                # heartbeat is ticked by the scan thread itself, so a stale one
+                # means the thread is gone even when the process is not. Only a
+                # row with no heartbeat at all (pre-ownership) still trusts the pid.
+                if heartbeat is None and owner is not None and _pid_alive(owner):
+                    continue                      # cannot tell: no heartbeat to read
+                db.finish_scan(db_path, row["id"], "failed")
+                closed += 1
+                # The old wording said "owner pid is gone" even when the pid
+                # was alive and only the thread had died, which sent whoever
+                # read the log looking for a dead process that was still
+                # serving requests (measured 2026-11-01).
+                age_text = "unknown" if age is None else f"{int(age)}s"
+                if heartbeat is not None and owner is not None and _pid_alive(owner):
+                    why = (f"owner pid {owner} is alive but the scan thread "
+                           f"stopped heartbeating {age_text} ago")
+                elif heartbeat is not None:
+                    why = f"owner pid {owner} is gone; last heartbeat {age_text} old"
+                else:
+                    why = f"no heartbeat was ever recorded (owner pid {owner})"
+                log.warning("scan %s#%s: %s — marked failed (interrupted)",
+                            db_path.parent.name, row["id"], why)
+                try:
+                    db.write_failure_marker(db_path, row["id"], why)
+                except OSError as exc:
+                    log.error("could not write failure marker for %s#%s: %s",
+                              db_path.parent.name, row["id"], exc)
+        except (OSError, ValueError, sqlite3.Error) as exc:
+            log.warning("could not reconcile %s: %s", db_path.parent.name, exc)
+    return closed
+
+
+RECONCILE_INTERVAL = 60.0    # how often a running server closes interrupted scans
+
+
+def _reconcile_loop(stop: threading.Event, interval: float = RECONCILE_INTERVAL) -> None:
+    """Close interrupted scans repeatedly while the server keeps running.
+
+    Startup reconciliation alone was not enough: measured 2026-11-01, a scan
+    whose owner process died stayed `running` for 2218s and kept blocking
+    restarts (`restart.active_jobs` reads rows) until the server itself was
+    restarted — the one thing an operator cannot do when a stuck scan is the
+    reason they want a restart.
+    """
+    while not stop.wait(interval):
+        try:
+            closed = reconcile_interrupted_scans()
+            if closed:
+                log.warning("reconcile: closed %d interrupted scan(s)", closed)
+        except (OSError, ValueError, RuntimeError, sqlite3.Error) as exc:
+            log.warning("reconcile pass failed: %s", exc)
+
+
+_RECONCILE_STARTED = False
+_RECONCILE_LOCK = threading.Lock()
+
+
+def ensure_reconcile_loop(interval: float = RECONCILE_INTERVAL) -> bool:
+    """Start the reconcile daemon once per process. True when started."""
+    global _RECONCILE_STARTED
+    with _RECONCILE_LOCK:
+        if _RECONCILE_STARTED:
+            return False
+        stop = threading.Event()
+        threading.Thread(target=_reconcile_loop, args=(stop, interval),
+                         name="udjat-reconcile", daemon=True).start()
+        _RECONCILE_STARTED = True
+        log.info("reconcile loop started (interval %ss)", interval)
+        return True
+
+
 def create_app() -> FastAPI:
+    from app import logs as log_capture
     from app import scheduler
 
+    # Capture application/terminal diagnostics before the rest of the app is
+    # built. The dashboard log page is the only consumer; normal terminal
+    # output is unchanged.
+    log_capture.install()
+
     import os
+    import os
+
+    # Two agents (or any second process) share PROJECTS_DIR, so the
+    # "single-process tool" assumption in reconcile_interrupted_scans() is
+    # false: a scan genuinely live in ANOTHER process looks identical to a dead
+    # row, and reconciling would mark it failed mid-run. Measured 2026-10-27: a
+    # test run that merely built the app marked a concurrent scan failed while
+    # it was still writing findings. The guard lives HERE, at the automatic
+    # call site, not inside the function — an explicit call (the startup test,
+    # an operator command) must keep its documented behaviour.
+    if os.environ.get("UDJAT_DISABLE_RECONCILE") != "1":
+        reconcile_interrupted_scans()
+        ensure_reconcile_loop()
     if os.environ.get("UDJAT_DISABLE_SCHEDULER") != "1":
         scheduler.ensure_started()
     app = FastAPI(title="Udjat")
@@ -526,9 +902,13 @@ def create_app() -> FastAPI:
     # ---- Projects ----
 
     @app.get("/projects", response_class=HTMLResponse)
-    def projects(request: Request):
+    def projects(request: Request, page: int = 1):
+        pages = project_page_count()
+        page = max(1, min(page, pages))
         return templates.TemplateResponse(
-            request, "projects.html", {"request": request, "projects": project_summaries()})
+            request, "projects.html",
+            {"request": request, "projects": project_summaries(page),
+             "page": page, "pages": pages})
 
     @app.post("/projects")
     def create_project(name: str = Form(""), target: str = Form("")):
@@ -677,6 +1057,10 @@ def create_app() -> FastAPI:
                 }
             except (OSError, ValueError):
                 pass
+        from app import auto_checks as _auto_checks_mod
+        from app import target_budget
+        budget_cfg = target_budget.get(project) if known else dict(target_budget.DEFAULTS)
+        auto_ids = _auto_checks_mod.configured(project) if known else []
         return templates.TemplateResponse(request, "new_scan.html", {
             "request": request, "project_name": name, "known": bool(known),
             "pre_target": pre_target, "scope_lines": scope_lines,
@@ -685,6 +1069,8 @@ def create_app() -> FastAPI:
             "presets": presets, "sessions": saved_sessions,
             "nuclei_dast": nuclei_flags["nuclei_dast"],
             "nuclei_headless": nuclei_flags["nuclei_headless"],
+            "budget": budget_cfg,
+            "auto_checks": ", ".join(auto_ids),
         })
 
     @app.post("/projects/{name}/scan")
@@ -703,6 +1089,11 @@ def create_app() -> FastAPI:
         fuzz_presets = [str(v) for v in form.getlist("fuzz_presets")]
         perf_profile = str(form.get("perf_profile", "balanced") or "balanced").strip()
         session_name = str(form.get("session_name", "") or "").strip()
+        budget_rate_raw = str(form.get("budget_rate", "") or "").strip()
+        budget_burst_raw = str(form.get("budget_burst", "") or "").strip()
+        budget_inflight_raw = str(form.get("budget_inflight", "") or "").strip()
+        budget_reset = str(form.get("budget_reset", "") or "").lower() == "on"
+        auto_checks_raw = str(form.get("auto_checks", "") or "")
         from app.scan import PERF_PROFILES as _PROFILES
 
         if perf_profile not in _PROFILES:
@@ -716,6 +1107,18 @@ def create_app() -> FastAPI:
                 project = ensure_project(target, name)
             except ValueError as exc:
                 raise HTTPException(400, str(exc))
+        from app import auto_checks as _auto_checks
+        from app import target_budget
+        try:
+            current_budget = target_budget.get(project)
+            target_budget.save(
+                project,
+                float(budget_rate_raw or current_budget["rate"]),
+                int(budget_burst_raw or current_budget["burst"]),
+                int(budget_inflight_raw or current_budget["inflight"]))
+            _auto_checks.save(project, auto_checks_raw)
+        except (TypeError, ValueError) as exc:
+            raise HTTPException(400, str(exc))
         subdomains_on = include_subdomains.strip().lower() == "on"
         if session_name:
             # Existence is checked here; host-binding is enforced per request
@@ -725,7 +1128,16 @@ def create_app() -> FastAPI:
             except sessions.SessionError as exc:
                 raise HTTPException(400, str(exc))
         if scope_mode == "auto":
-            lines = [project.root_target] if subdomains_on else ["=" + project.root_target]
+            # The declared origin (scheme + explicit port) is project state.
+            # Rebuilding the rule from the bare host dropped :3000, so every
+            # capture and header check fell back to 443 (measured 2026-11-03).
+            from app.scan import project_base_url
+            base = project_base_url(project)
+            if base:
+                lines = [base]
+            else:
+                lines = ([project.root_target] if subdomains_on
+                         else ["=" + project.root_target])
         else:
             lines = [l.strip() for l in scope_text.splitlines()
                      if l.strip() and not l.strip().startswith("#")]
@@ -751,10 +1163,12 @@ def create_app() -> FastAPI:
                 raise HTTPException(400, "custom fuzz needs at least one saved mode")
             fuzz = {"mode": fuzz_mode, "presets": fuzz_presets,
                     "rate": fuzz_rate, "approved_by": approved_by}
+            fuzz["rate"] = target_budget.cap_rate(project, fuzz["rate"])
         options = {"scope_lines": lines, "include_subdomains": subdomains_on,
                    "session": session_name or None,
                    "nuclei_dast": "1" if "nuclei_dast" in form else "0",
-                   "nuclei_headless": "1" if "nuclei_headless" in form else "0"}
+                   "nuclei_headless": "1" if "nuclei_headless" in form else "0",
+                   "budget_reset": budget_reset}
         scan_id = db.create_scan(project.db_path)
         thread = threading.Thread(
             target=_run_scan_bg,
@@ -789,7 +1203,16 @@ def create_app() -> FastAPI:
             subdomains_on = form.get("include_subdomains") == "on"
             preview = _dry_run(target, project, wanted, profile=perf_profile)
             root = project.root_target if project else parse_target_input(target)["value"]
-            lines = ([root] if subdomains_on else ["=" + root]) if scope_mode == "auto" else [v.strip() for v in scope_text.splitlines() if v.strip() and not v.lstrip().startswith("#")]
+            if scope_mode == "auto":
+                base = ""
+                if project is not None:
+                    from app.scan import project_base_url
+                    base = project_base_url(project)
+                lines = [base] if base else (
+                    [root] if subdomains_on else ["=" + root])
+            else:
+                lines = [v.strip() for v in scope_text.splitlines()
+                         if v.strip() and not v.lstrip().startswith("#")]
             if not lines:
                 raise ValueError("scope is empty")
             preview["scope_preview"] = scope.validate_lines(lines)
@@ -813,26 +1236,141 @@ def create_app() -> FastAPI:
         project = get_project_or_404(name)
         snap = _scan_snapshot(project, scan_id)
         if snap["scan"] is None:
-            raise HTTPException(404, "unknown scan")
+            raise HTTPException(404, _unknown_scan_detail(project, scan_id))
         return templates.TemplateResponse(request, "live.html", {
             "request": request, "project_name": name, "scan_id": scan_id,
             "snap": snap, "ws_url": f"/ws/projects/{name}/scans/{scan_id}",
         })
+
+    @app.post("/projects/{name}/scans/{scan_id}/stop")
+    def stop_scan(name: str, scan_id: int):
+        """Stop a live scan owned by this server, without killing a thread.
+
+        A collector already in flight is allowed to finish its current HTTP
+        request; the scan loop then skips every remaining collector and marks
+        the scan `cancelled`. That is deliberate: killing a worker mid-write
+        can leave a half-persisted finding or a poisoned budget store.
+        """
+        project = get_project_or_404(name)
+        scan = db.get_scan(project.db_path, scan_id)
+        if scan is None:
+            raise HTTPException(404, _unknown_scan_detail(project, scan_id))
+        if scan["status"] != "running":
+            return RedirectResponse(
+                f"/projects/{name}/scans/{scan_id}/live", status_code=302)
+        from app import scan as scan_module
+        if not scan_module.request_scan_stop(scan_id):
+            raise HTTPException(409, (
+                "this scan is not owned by this server process; restart the "
+                "server or resume the scan before trying to stop it"))
+        with _SCAN_LOCK:
+            st = _SCAN_STATE.get((name, scan_id))
+            if st is not None:
+                st["stopping"] = True
+                st["events"].append({"collector": "operator", "state": "stopping",
+                                     "at": time.time()})
+        return RedirectResponse(
+            f"/projects/{name}/scans/{scan_id}/live", status_code=302)
 
     @app.get("/api/projects/{name}/scans/{scan_id}/status")
     def scan_status(name: str, scan_id: int):
         project = get_project_or_404(name)
         snap = _scan_snapshot(project, scan_id)
         if snap["scan"] is None:
-            raise HTTPException(404, "unknown scan")
+            raise HTTPException(404, _unknown_scan_detail(project, scan_id))
         return snap
+
+    @app.post("/api/projects/{name}/captures/refresh")
+    async def captures_refresh(request: Request, name: str):
+        """Observe matching endpoints now (anon + bound session). GET only."""
+        from app import endpoint_capture
+        project = get_project_or_404(name)
+        form = await request.form()
+        match = str(form.get("match", "") or "").strip()
+        if not match:
+            raise HTTPException(400, "match is required (a path substring)")
+        session_name = str(form.get("session_name", "") or "").strip()
+        if session_name:
+            try:
+                sessions.get_session(project, session_name)
+            except sessions.SessionError as exc:
+                raise HTTPException(400, str(exc))
+        try:
+            limit = max(1, min(50, int(str(form.get("limit", "25")))))
+        except ValueError:
+            limit = 25
+        scans = db.list_scans(project.db_path, 1)
+        scan_id = scans[0]["id"] if scans else None
+        try:
+            stats = await asyncio.to_thread(
+                endpoint_capture.refresh, project, session_name, match,
+                limit, scan_id)
+        except Exception as exc:  # surface the cause, never a bare 500
+            raise HTTPException(
+                500, f"refresh failed: {type(exc).__name__}: {exc}") from exc
+        return {"scan_id": scan_id, **stats}
+
+    @app.post("/api/projects/{name}/settings")
+    async def project_settings_api(request: Request, name: str):
+        """Set the operator-owned lists: POST allow-list and extra seeds."""
+        from app import project_settings
+        project = get_project_or_404(name)
+        form = await request.form()
+        updated = {}
+        for key in ("post_allow", "seed_paths"):
+            if key in form:
+                raw = str(form.get(key, "") or "")
+                items = [item.strip() for item in re.split(r"[,\n]", raw)
+                         if item.strip()]
+                project_settings.set(project, key, items)
+                updated[key] = items
+        if "base_url" in form:
+            # The operator may declare the origin for a project created
+            # before the port was kept, or when discovery found the wrong one.
+            from urllib.parse import urlsplit
+            raw = str(form.get("base_url", "") or "").strip()
+            parts = urlsplit(raw)
+            if (not raw or parts.scheme not in ("http", "https")
+                    or not parts.hostname or parts.username is not None):
+                raise HTTPException(
+                    400, "base_url must be a concrete http(s)://host[:port]")
+            origin = (f"{parts.scheme}://{parts.hostname}"
+                      + (f":{parts.port}" if parts.port else ""))
+            db.set_meta(project.db_path, "base_url", origin)
+            updated["base_url"] = origin
+        return {"updated": updated, "settings": project_settings.load(project)}
+
+    @app.get("/api/projects/{name}/captures")
+    def captures_api(name: str, path: str = "", limit: int = 50):
+        """Capture status per endpoint: did the session reach this route?"""
+        project = get_project_or_404(name)
+        return {"rows": db.capture_rows(project.db_path, path, limit)}
+
+    @app.get("/api/projects/{name}/scans/{scan_id}/config")
+    def scan_config_api(name: str, scan_id: int):
+        """The options a scan actually ran with, and its capture binding.
+
+        Read-only. The operator needs to see WHICH session a scan used and
+        whether the capture worker loaded it; a scan that silently lost its
+        session otherwise looks identical to an anonymous one.
+        """
+        project = get_project_or_404(name)
+        raw = db.get_meta(project.db_path, f"scan_config:{scan_id}")
+        capture = db.get_meta(project.db_path, f"capture_session:{scan_id}")
+        try:
+            payload = json.loads(raw) if raw else {}
+        except ValueError:
+            payload = {"error": "stored scan config is not JSON"}
+        return {"scan_id": scan_id, "config": payload,
+                "capture_session": capture,
+                "base_url": db.get_meta(project.db_path, "base_url")}
 
     @app.get("/api/projects/{name}/scans/{scan_id}/findings")
     def scan_findings(name: str, scan_id: int):
         """This scan's findings + endpoints, for the live-view tabs below."""
         project = get_project_or_404(name)
         if db.get_scan(project.db_path, scan_id) is None:
-            raise HTTPException(404, "unknown scan")
+            raise HTTPException(404, _unknown_scan_detail(project, scan_id))
         return {"findings": _redacted_rows(
                     db.get_scan_findings(project.db_path, scan_id)[:2000]),
                 "endpoints": _redacted_rows(
@@ -901,6 +1439,21 @@ def create_app() -> FastAPI:
             "api_url": f"/api/projects/{name}/graph",
         })
 
+    @app.get("/projects/{name}/target-map", response_class=HTMLResponse)
+    def target_map_view(request: Request, name: str):
+        project = get_project_or_404(name)
+        return templates.TemplateResponse(request, "target_map.html", {
+            "request": request, "project_name": name,
+            "api_url": f"/api/projects/{name}/target-map",
+        })
+
+    @app.get("/api/projects/{name}/target-map")
+    def target_map_data(name: str, scan_id: int | None = None):
+        from app import target_map
+
+        project = get_project_or_404(name)
+        return target_map.build(project, scan_id)
+
     @app.get("/api/projects/{name}/graph")
     def graph_data(name: str):
         from app import tools as _tools
@@ -915,6 +1468,119 @@ def create_app() -> FastAPI:
             edges = [{**e, "to": "ext:any" if e["to"] is None else e["to"]}
                      for e in edges]
         return {"nodes": nodes, "edges": edges}
+
+    # ---- Active web per-check controls ----
+
+    @app.get("/projects/{name}/active-web", response_class=HTMLResponse)
+    def active_web_page(request: Request, name: str, notice: str = ""):
+        from app import active_web_config
+
+        project = get_project_or_404(name)
+        checks = active_web_config.overview(project)
+        runs = db.list_active_web_runs(project.db_path, limit=100)
+        return templates.TemplateResponse(request, "active_web.html", {
+            "request": request, "project_name": name, "checks": checks,
+            "runs": runs, "notice": notice,
+            "safe_count": sum(1 for c in checks if c["safe_default"]),
+            "gated_count": sum(1 for c in checks if c["gated"]),
+            "enabled_count": sum(1 for c in checks if c["enabled"]),
+        })
+
+    @app.post("/projects/{name}/active-web/checks/{check_id}")
+    async def toggle_active_web_check(request: Request, name: str, check_id: str):
+        from app import active_web_config
+
+        project = get_project_or_404(name)
+        form = await request.form()
+        enabled = str(form.get("enabled", "")).lower() in ("1", "true", "on", "yes")
+        try:
+            active_web_config.set_enabled(project, check_id, enabled)
+        except ValueError as exc:
+            raise HTTPException(404, str(exc)) from exc
+        return RedirectResponse(
+            f"/projects/{name}/active-web?notice={check_id}%3A"
+            f"{'enabled' if enabled else 'disabled'}", status_code=303)
+
+    @app.post("/projects/{name}/active-web/checks/{check_id}/run")
+    async def run_active_web_check(name: str, check_id: str):
+        from app import active_web_config
+        from app.collectors import active_web as active_web_collector
+        from app.runtime import run_context
+
+        project = get_project_or_404(name)
+        try:
+            if check_id not in active_web_config.active_web.CHECK_BY_ID:
+                raise ValueError(f"unknown active_web check {check_id!r}")
+            with run_context(project,
+                             scope_lines=scope.load_scope_lines(project.project_dir)):
+                result = await asyncio.to_thread(
+                    active_web_collector.run_one, project, check_id)
+        except ValueError as exc:
+            raise HTTPException(404, str(exc)) from exc
+        summary = (result.get("runs") or [{}])[0]
+        status = str(summary.get("status") or "error")
+        return RedirectResponse(
+            f"/projects/{name}/active-web?notice={check_id}%3A{status}"
+            f"%3A{int(summary.get('findings') or 0)}", status_code=303)
+
+    @app.get("/api/projects/{name}/active-web/checks")
+    def active_web_checks_api(name: str):
+        from app import active_web_config
+
+        project = get_project_or_404(name)
+        return {"checks": active_web_config.overview(project),
+                "safe_count": len(active_web_config.active_web.SAFE_CHECK_IDS),
+                "gated_count": len(active_web_config.active_web.GATED_CHECK_IDS)}
+
+    @app.post("/api/projects/{name}/active-web/checks/{check_id}")
+    async def active_web_toggle_api(request: Request, name: str, check_id: str):
+        from app import active_web_config
+
+        project = get_project_or_404(name)
+        enabled = None
+        if "application/json" in request.headers.get("content-type", ""):
+            try:
+                body = await request.json()
+            except ValueError as exc:
+                raise HTTPException(400, "invalid JSON body") from exc
+            if isinstance(body, dict):
+                enabled = body.get("enabled")
+        if enabled is None:
+            form = await request.form()
+            enabled = form.get("enabled")
+        if isinstance(enabled, str):
+            enabled = enabled.lower() in ("1", "true", "on", "yes")
+        if not isinstance(enabled, bool):
+            raise HTTPException(400, "enabled must be a boolean")
+        try:
+            active_web_config.set_enabled(project, check_id, enabled)
+        except ValueError as exc:
+            raise HTTPException(404, str(exc)) from exc
+        return {"check_id": check_id, "enabled": enabled,
+                "disabled": active_web_config.disabled(project)}
+
+    @app.post("/api/projects/{name}/active-web/checks/{check_id}/run")
+    async def active_web_run_api(name: str, check_id: str):
+        from app import active_web_config
+        from app.collectors import active_web as active_web_collector
+        from app.runtime import run_context
+
+        project = get_project_or_404(name)
+        if check_id not in active_web_config.active_web.CHECK_BY_ID:
+            raise HTTPException(404, f"unknown active_web check {check_id!r}")
+        with run_context(project,
+                         scope_lines=scope.load_scope_lines(project.project_dir)):
+            result = await asyncio.to_thread(
+                active_web_collector.run_one, project, check_id)
+        return {"check_id": check_id, **result}
+
+    @app.get("/api/projects/{name}/active-web/runs")
+    def active_web_runs_api(name: str, limit: int = 100, check_id: str = "",
+                            scan_id: int | None = None):
+        project = get_project_or_404(name)
+        return {"runs": db.list_active_web_runs(
+            project.db_path, limit=limit, check_id=check_id or None,
+            scan_id=scan_id)}
 
     # ---- Findings browser ----
 
@@ -1072,8 +1738,12 @@ def create_app() -> FastAPI:
         from app import playbook_engine as _pe
 
         project = get_project_or_404(name)
-        rows = db.list_matches(project.db_path,
-                               status=None if show == "all" else "suggested")
+        # Load every match, not only the pending ones: a decided row is the
+        # anchor that proves its slot is not new work (see fold_suggestions).
+        everything = db.list_matches(project.db_path, None, limit=None)
+        rows = [r for r in everything
+                if show == "all" or r.get("status") == "suggested"]
+        groups, duplicate_of = _pe.fold_suggestions(everything)
         lib = _playbook_map()
         prompts = {}
         if show != "all":
@@ -1089,7 +1759,37 @@ def create_app() -> FastAPI:
         return templates.TemplateResponse(request, "suggestions.html", {
             "request": request, "project_name": name, "rows": rows,
             "lib": lib, "show": show, "exclude_prompts": prompts,
+            "unique_count": len(groups), "duplicate_of": duplicate_of,
         })
+
+    @app.post("/api/projects/{name}/suggestions/purge")
+    def purge_suggestions(name: str, playbooks: str = Form("")):
+        """Clear stale pending suggestions for named playbooks (history kept)."""
+        project = get_project_or_404(name)
+        ids = [p.strip() for p in str(playbooks or "").split(",") if p.strip()]
+        if not ids:
+            raise HTTPException(400, "playbooks is required")
+        try:
+            purged = db.purge_suggested_matches(project.db_path, ids)
+        except (OSError, ValueError) as exc:
+            raise HTTPException(400, str(exc))
+        return {"purged": purged, "playbooks": ids}
+
+    @app.post("/api/projects/{name}/suggestions/collapse")
+    def collapse_suggestions(name: str):
+        """Reject the redundant pending rows, keeping the newest per slot."""
+        from app import playbook_engine as _pe
+
+        project = get_project_or_404(name)
+        rows = db.list_matches(project.db_path, None, limit=None)
+        groups, duplicate_of = _pe.fold_suggestions(rows)
+        reasons = {
+            match_id: (f"duplicate of #{keep} (same host, route, "
+                       "parameter and playbook)")
+            for match_id, keep in duplicate_of.items()
+        }
+        rejected = db.reject_suggested_matches(project.db_path, reasons)
+        return {"unique": len(groups), "rejected": rejected}
 
     @app.post("/projects/{name}/suggestions/{match_id}/exclude")
     def exclude_save(name: str, match_id: int, pattern: str = Form("")):
@@ -1337,9 +2037,157 @@ def create_app() -> FastAPI:
             "result": None,
         }, headers={"Cache-Control": "no-store"})
 
+    @app.get("/projects/{name}/crawl-modes", response_class=HTMLResponse)
+    def crawl_modes_page(request: Request, name: str, scan_id: int | None = None):
+        """Anon-vs-session comparison: the data behind the dual-mode rule."""
+        from app import crawl_modes
+        project = get_project_or_404(name)
+        scans = db.list_scans(project.db_path, 20)
+        chosen = scan_id or (scans[0]["id"] if scans else None)
+        rows = db.list_crawl_modes(project.db_path, chosen) if chosen else []
+        counts = crawl_modes.summary(rows)["by_class"]
+        return templates.TemplateResponse(request, "crawl_modes.html", {
+            "project_name": name, "scans": scans, "chosen": chosen,
+            "rows": rows, "counts": counts,
+            "auth_available": any(row.get("auth") for row in rows),
+            "caps": {"paths": crawl_modes.MAX_PATHS_PER_HOST},
+        }, headers={"Cache-Control": "no-store"})
+
+    @app.get("/projects/{name}/endpoints", response_class=HTMLResponse)
+    def endpoints_page(request: Request, name: str, scan_id: int | None = None,
+                       view: str = "all"):
+        """EVERY discovered endpoint with modes, forms, params and matches."""
+        from app import checks as checks_module
+
+        project = get_project_or_404(name)
+        scans = db.list_scans(project.db_path, 20)
+        chosen = scan_id or (scans[0]["id"] if scans else None)
+        rows = db.list_endpoint_inventory(project.db_path, chosen)
+        counts = {
+            "total": len(rows),
+            "with_forms": sum(1 for row in rows if row["forms"]),
+            "with_params": sum(1 for row in rows if row["params"] or row["query"]),
+            "with_suggestions": sum(1 for row in rows if row["has_suggestion"]),
+            "candidates": sum(1 for row in rows if row["candidate"]),
+        }
+        shown = ([row for row in rows if row["candidate"]]
+                 if view == "candidates" else rows)
+        for row in shown:
+            row["fuzz"] = _endpoint_fuzz_link(name, row)
+        lib = _playbook_map()
+        playbooks = [{"id": pid, "severity": getattr(lib.get(pid), "severity", "")}
+                     for pid in sorted(checks_module.CHECK_FUNCS) if pid in lib]
+        return templates.TemplateResponse(request, "endpoints.html", {
+            "request": request, "project_name": name, "scans": scans,
+            "chosen": chosen, "rows": shown, "counts": counts, "view": view,
+            "playbooks": playbooks,
+        }, headers={"Cache-Control": "no-store"})
+
+    @app.get("/projects/{name}/chains", response_class=HTMLResponse)
+    def chains_page(request: Request, name: str):
+        """Recorded exploit chains for this project.
+
+        Read-only on GET: the page never correlates on its own, because
+        correlation reads every host's newest findings and that is a scan-scale
+        operation. The operator (or the CLI, `--chains`) recomputes; the page
+        shows what was recorded, with the per-step evidence.
+        """
+        from app import chains as chains_module
+
+        project = get_project_or_404(name)
+        return templates.TemplateResponse(request, "chains.html", {
+            "request": request, "project_name": name,
+            "rows": chains_module.list_recorded(project.db_path),
+        }, headers={"Cache-Control": "no-store"})
+
+    @app.post("/projects/{name}/chains/recompute")
+    def chains_recompute(request: Request, name: str):
+        """Refresh the correlation table. POST because it writes."""
+        from app import chains as chains_module
+        from app import playbook_engine as engine
+
+        project = get_project_or_404(name)
+        findings = chains_module.current_findings(project.db_path)
+        scores = {(s.finding_id, s.playbook_id): s.score
+                  for s in engine.match_all(engine.load_playbooks(), findings)}
+        matches = chains_module.match_and_record(
+            project, findings=findings, scores=scores)
+        log.info("chains: recomputed %d match(es) for %s", len(matches), name)
+        return RedirectResponse(f"/projects/{name}/chains", status_code=303)
+
+    @app.post("/projects/{name}/endpoints/{endpoint_id}/request-test")
+    def request_endpoint_test(name: str, endpoint_id: int,
+                              playbook_id: str = Form(...),
+                              param: str = Form("")):
+        """Queue ONE operator-requested test; never execute it here.
+
+        Hard Rules 1-5 stay with the existing approval/run path: this only
+        creates a suggested match and redirects to the normal approve page.
+        Scope, second confirmation, rate limits and audit are unchanged.
+        """
+        from app import checks as checks_module
+
+        project = get_project_or_404(name)
+        if playbook_id not in checks_module.CHECK_FUNCS:
+            raise HTTPException(400, "that playbook has no automated check to run")
+        rows = db.list_endpoint_inventory(project.db_path)
+        row = next((item for item in rows if int(item["id"]) == int(endpoint_id)), None)
+        if row is None:
+            raise HTTPException(404, "unknown endpoint")
+        scan_id = db.current_scan_id(project.db_path)
+        if scan_id is None:
+            raise HTTPException(400, "run a scan before requesting a test")
+        finding_id = row.get("finding_id")
+        if finding_id is None:
+            raw = {"url": row["origin"] + row["full_path"],
+                   "sources": ["endpoint_inventory"]}
+            finding_id = db.add_finding(
+                project.db_path, scan_id, row["host_id"], row["id"], "INFO",
+                "endpoint", f"{row['hostname']}{row['full_path']}",
+                json.dumps(raw), row.get("service_id"))
+        target_finding = int(finding_id)
+        param = str(param or "").strip()
+        # P5: the identity of an operator-requested suggestion is
+        # (endpoint, playbook, parameter), not the fresh finding row. Reuse
+        # what exists so repeated clicks cannot accumulate duplicates.
+        existing = db.match_for_endpoint_input(
+            project.db_path, row["id"], playbook_id, param)
+        if existing is not None:
+            if existing["status"] in ("suggested", "approved"):
+                return RedirectResponse(
+                    f"/projects/{name}/suggestions/{existing['id']}/approve",
+                    status_code=302)
+            raise HTTPException(
+                400, f"a prior {existing['status']} match already exists for "
+                     "this endpoint input; pick another parameter")
+        detail = "endpoint"
+        if param:
+            candidate = _endpoint_input(row, param)
+            if candidate is None:
+                raise HTTPException(400, f"parameter {param!r} is not on this endpoint")
+            action = candidate["action"] or (row["origin"] + row["path"])
+            path = candidate["action_path"] or row["path"]
+            raw = {"host": row["hostname"], "path": path, "param": param,
+                   "url": action, "source": "endpoint_inventory",
+                   "endpoint_id": row["id"],
+                   "field_type": candidate["type"],
+                   "form_method": candidate["method"]}
+            if candidate.get("post_fields"):
+                raw["post_fields"] = candidate["post_fields"]
+            target_finding = db.add_finding(
+                project.db_path, scan_id, row["host_id"], row["id"], "INFO",
+                "discovered_param", f"{row['hostname']}{path} ? {param}",
+                json.dumps(raw), row.get("service_id"))
+            detail = f"{param} ({candidate['type']}, {candidate['method'].upper()})"
+        match_id = db.add_match(
+            project.db_path, target_finding, playbook_id, status="suggested",
+            result=f"[operator-requested] {detail} via endpoint inventory")
+        return RedirectResponse(
+            f"/projects/{name}/suggestions/{match_id}/approve", status_code=302)
+
     @app.post("/projects/{name}/sessions", response_class=HTMLResponse)
     async def sessions_action(request: Request, name: str):
-        from app import authcrawl, har_import, role_diff, runtime, sessions
+        from app import authcrawl, har_import, project_settings, role_diff, runtime, sessions
         from app.runtime import project_lock
         project = get_project_or_404(name)
         form = await request.form()
@@ -1351,11 +2199,46 @@ def create_app() -> FastAPI:
                                       str(form.get("host", "")).strip(),
                                       str(form.get("cookies", "")),
                                       str(form.get("notes", "")).strip(),
-                                      https_only=form.get("https_only") == "on")
+                                      https_only=form.get("https_only") == "on",
+                                      bearer=str(form.get("bearer", "")).strip())
                 result = {"status": "saved", "message": "Session stored (values are never shown again)"}
             elif action == "delete":
                 removed = sessions.delete_session(project, str(form.get("session_name", "")))
                 result = {"status": "deleted" if removed else "missing"}
+            elif action == "login":
+                # A1: one POST with credentials the operator registered
+                # themselves. The password is used here and nowhere else — it is
+                # never written to the project DB, the log, or the response.
+                from app import authlogin
+                login_url = str(form.get("login_url", "")).strip()
+                login_user = str(form.get("login_user", "")).strip()
+                login_pass = str(form.get("login_pass", ""))
+                session_name = str(form.get("session_name", "")).strip() or "login"
+                if not (login_url and login_user and login_pass):
+                    raise ValueError("login needs a URL, a username and a password")
+                # These two slots are keyword-only: passing them positionally
+                # raised TypeError before the login request was ever sent, and
+                # the route answered 500 — the "API/SPA login" blocker.
+                result = await asyncio.to_thread(
+                    authlogin.login, project, login_url, login_user, login_pass,
+                    username_field=form.get("user_field") or None,
+                    password_field=form.get("pass_field") or None,
+                    insecure=bool(project_settings.get(project, "insecure_tls")),
+                    mode=str(form.get("login_mode") or "auto"))
+                if result["verdict"] == "success":
+                    authlogin.save(project, session_name, "authenticated",
+                                   str(form.get("host", "")).strip()
+                                   or project.root_target, result,
+                                   https_only=login_url.startswith("https://"))
+                    result["message"] = (
+                        f"logged in as {login_user}; session {session_name} stored "
+                        f"({result.get('mode', 'form')} login — the password was not saved)")
+                else:
+                    result["message"] = (
+                        f"login {result['verdict']}: {result['reason']} — "
+                        "nothing was stored")
+                # The password must not survive in the rendered result.
+                result.pop("cookies", None)
             elif action == "crawl":
                 session_a = str(form.get("session_a", ""))
                 session_b = str(form.get("session_b", "")).strip()
@@ -1659,7 +2542,8 @@ def create_app() -> FastAPI:
     # ---- Fuzzer (Phase 6) ----
 
     @app.get("/projects/{name}/fuzzer", response_class=HTMLResponse)
-    def fuzzer_page(request: Request, name: str):
+    def fuzzer_page(request: Request, name: str, target: str = "",
+                    method: str = "GET", data: str = ""):
         from app.fuzzer import runner, words
 
         project = get_project_or_404(name)
@@ -1670,6 +2554,8 @@ def create_app() -> FastAPI:
             "presets": db.list_presets(project.db_path),
             "ffuf": runner.ffuf_available(),
             "default_rate": runner.DEFAULT_RATE,
+            "prefill_target": target, "prefill_method": method.upper(),
+            "prefill_data": data,
         })
 
     @app.post("/projects/{name}/fuzzer/presets")
@@ -1746,6 +2632,8 @@ def create_app() -> FastAPI:
             rate = int(str(form.get("rate", runner.DEFAULT_RATE) or runner.DEFAULT_RATE))
         except ValueError:
             raise HTTPException(400, "rate must be a number")
+        from app import target_budget
+        rate = target_budget.cap_rate(project, rate)
         approved_by = str(form.get("approved_by", "")).strip() or "operator"
         lists_1 = [str(v) for v in form.getlist("w1")]
         lists_2 = [str(v) for v in form.getlist("w2")]
@@ -2411,6 +3299,23 @@ def create_app() -> FastAPI:
 
     process_started = time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime())
 
+    @app.get("/api/system/mutation")
+    def system_mutation():
+        from app import mutation
+        return {"policy": mutation.policy(), "scope": mutation.scope(),
+                "config": str(mutation._config_path())}
+
+    @app.post("/system/mutation")
+    async def configure_mutation(request: Request):
+        from app import mutation
+        form = await request.form()
+        try:
+            mutation.set_policy(str(form.get("policy", "")),
+                                str(form.get("scope", "")))
+        except (OSError, ValueError) as exc:
+            raise HTTPException(400, str(exc))
+        return RedirectResponse("/system", status_code=303)
+
     @app.get("/system/budgets")
     def system_budgets():
         from app.budget import Budget
@@ -2421,11 +3326,264 @@ def create_app() -> FastAPI:
         from app.budget import Budget
         form = await request.form()
         try:
-            Budget().configure(str(form.get("host", "")), float(form.get("rate", 2)),
-                               int(form.get("burst", 2)), int(form.get("inflight", 2)))
+            budget = Budget()
+            host = str(form.get("host", ""))
+            rate, burst, inflight = (float(form.get("rate", 2)),
+                                     int(form.get("burst", 2)),
+                                     int(form.get("inflight", 2)))
+            if str(form.get("reset", "")) == "on":
+                budget.reset_adaptive(host, rate, burst, inflight)
+            else:
+                budget.configure(host, rate, burst, inflight)
         except (ValueError, TypeError) as exc:
             raise HTTPException(400, str(exc))
         return RedirectResponse("/system", status_code=303)
+
+    @app.get("/projects/{name}/browser", response_class=HTMLResponse)
+    def browser_page(request: Request, name: str):
+        from app.browser.detectors import DETECTOR_NAMES
+        from app.scan import project_base_url
+        project = get_project_or_404(name)
+        origin = project_base_url(project) or project.root_target or ""
+        default_url = origin.rstrip("/") + "/rest/products/search?q="
+        return templates.TemplateResponse(request, "browser.html", {
+            "request": request, "project_name": project.name,
+            "sessions": sessions.list_sessions(project),
+            "detector_names": DETECTOR_NAMES, "selected_detector": "",
+            "confirmations": 3,
+            "url": default_url, "param": "q", "selected_session": "",
+            "result": None, "error": "",
+        })
+
+    @app.post("/projects/{name}/browser", response_class=HTMLResponse)
+    async def browser_run(request: Request, name: str):
+        from app.browser.config import ConfigError, load_config
+        from app.browser.detectors import (
+            DETECTOR_NAMES, Candidate, build_detectors,
+        )
+        from app.browser.guard import NetworkGuard
+        from app.browser.runner import Runner
+        from app.browser.session import headers_for_url
+        from app.scan import project_base_url
+
+        project = get_project_or_404(name)
+        form = await request.form()
+        url = str(form.get("url", "") or "").strip()
+        param = str(form.get("param", "q") or "q").strip()
+        session_name = str(form.get("session", "") or "").strip()
+        detector = str(form.get("detector", "") or "").strip()
+        try:
+            confirmations = int(str(form.get("confirmations", "3") or "3"))
+        except ValueError:
+            confirmations = 0
+        target = urllib.parse.urlsplit(project_base_url(project) or project.root_target)
+        parsed = urllib.parse.urlsplit(url)
+        error = ""
+        result = None
+        if (parsed.scheme not in ("http", "https") or not parsed.hostname
+                or parsed.netloc != target.netloc or parsed.scheme != target.scheme):
+            error = "URL must stay on this project's exact origin (scheme + host + port)."
+        elif not re.fullmatch(r"[A-Za-z0-9._-]{1,40}", param):
+            error = "Parameter must be 1-40 letters, digits, dot, underscore or dash."
+        elif detector and detector not in DETECTOR_NAMES:
+            error = "Unknown detector."
+        elif confirmations not in (1, 2, 3):
+            error = "Confirmations must be 1, 2 or 3."
+        else:
+            try:
+                headers = (headers_for_url(project, session_name, url)
+                           if session_name else {})
+                config = load_config(
+                    allow_hosts=[parsed.hostname],
+                    overrides=[f"runs.confirmations={confirmations}",
+                               "pacing.delay_ms=0", "pacing.max_pages=60",
+                               "timeouts.navigation_ms=8000",
+                               "timeouts.settle_ms=2500"],
+                )
+                detectors = build_detectors(config)
+                if detector:
+                    detectors = [d for d in detectors if d.name == detector]
+                    if not detectors:
+                        raise ConfigError(f"detector {detector!r} is disabled")
+
+                def _run():
+                    guard = NetworkGuard(config)
+                    try:
+                        return Runner(config=config, guard=guard, headers=headers,
+                                      detectors=detectors).run(
+                            [Candidate(url=url, params=(param,), source="browser-ui")]
+                        )
+                    finally:
+                        guard.close()
+
+                result = await asyncio.to_thread(_run)
+            except (ConfigError, ValueError) as exc:
+                error = str(exc)
+            except Exception as exc:  # Chromium missing/crashed is a UI error, not a finding
+                error = f"browser run failed: {type(exc).__name__}: {exc}"
+        return templates.TemplateResponse(request, "browser.html", {
+            "request": request, "project_name": project.name,
+            "sessions": sessions.list_sessions(project),
+            "detector_names": DETECTOR_NAMES, "selected_detector": detector,
+            "confirmations": confirmations,
+            "url": url, "param": param, "selected_session": session_name,
+            "result": result, "error": error,
+        })
+
+    @app.get("/projects/{name}/http-probe", response_class=HTMLResponse)
+    def http_probe_page(request: Request, name: str):
+        from app.scan import project_base_url
+        project = get_project_or_404(name)
+        return templates.TemplateResponse(request, "http_probe.html", {
+            "request": request, "project_name": project.name,
+            "sessions": sessions.list_sessions(project),
+            "method": "GET", "url": project_base_url(project) or project.root_target or "",
+            "selected_session": "", "body": "", "content_type": "application/json",
+            "reason": "manual probe", "result": None, "error": "",
+        })
+
+    @app.post("/projects/{name}/http-probe", response_class=HTMLResponse)
+    async def http_probe_run(request: Request, name: str):
+        from app import mutation, probe_http
+        from app.browser.session import headers_for_url
+        from app.scan import project_base_url
+
+        project = get_project_or_404(name)
+        form = await request.form()
+        method = str(form.get("method", "GET") or "GET").upper()
+        url = str(form.get("url", "") or "").strip()
+        session_name = str(form.get("session", "") or "").strip()
+        body = str(form.get("body", "") or "")
+        body_base64 = str(form.get("body_base64", "") or "")
+        content_type = str(form.get("content_type", "") or "").strip()
+        reason = str(form.get("reason", "") or "manual probe").strip()
+        headers_raw = str(form.get("headers", "") or "")
+        concurrency = probe_http.normalise_count(form.get("concurrency"))
+        timeout = probe_http.normalise_timeout(form.get("timeout"))
+        target = project_base_url(project) or project.root_target
+        error = ""
+        result = None
+
+        try:
+            if method not in probe_http.METHODS:
+                raise probe_http.ProbeInputError(
+                    "Method must be one of " + ", ".join(probe_http.METHODS) + ".")
+            if len(url) > probe_http.MAX_URL:
+                raise probe_http.ProbeInputError(
+                    f"URL is too long (max {probe_http.MAX_URL}).")
+            if not probe_http.same_origin(url, target):
+                raise probe_http.ProbeInputError(
+                    "URL must stay on this project's exact origin (scheme + host + port).")
+            if any(c in content_type for c in "\r\n"):
+                raise probe_http.ProbeInputError("Content-Type contains a newline.")
+
+            custom_headers = probe_http.parse_headers(headers_raw)
+            body_bytes = probe_http.decode_body(body, body_base64)
+            headers = (headers_for_url(project, session_name, url)
+                       if session_name else {})
+            headers.update(custom_headers)
+            if content_type:
+                headers["Content-Type"] = content_type
+
+            scope.check_or_raise(url, project.project_dir)
+
+            def permit() -> None:
+                if not mutation.permit(method, url, body_bytes, reason):
+                    raise PermissionError(
+                        "mutation gate refused this request; set a scoped allow "
+                        "policy first (System page)")
+
+            burst = probe_http.request_burst(
+                url, method, body_bytes, headers, timeout, concurrency,
+                permit=permit)
+            for item in burst["results"]:
+                item["headers"] = {
+                    k: sessions.redact_text(str(v))
+                    for k, v in item["headers"].items()}
+                item["body"] = sessions.redact_text(item["body"][:120000])
+
+            if concurrency == 1:
+                result = burst["results"][0]
+            else:
+                result = {
+                    "method": method, "url": url, "status": "-",
+                    "body_len": sum(item["body_len"]
+                                    for item in burst["results"]),
+                    "headers": {}, "body": "",
+                    "burst": burst["results"], "burst_ms": burst["elapsed_ms"],
+                    "count": burst["count"],
+                }
+        except (PermissionError, ValueError, OSError) as exc:
+            error = str(exc)
+
+        return templates.TemplateResponse(request, "http_probe.html", {
+            "request": request, "project_name": project.name,
+            "sessions": sessions.list_sessions(project),
+            "method": method, "url": url, "selected_session": session_name,
+            "body": body if not body_base64 else "",
+            "body_base64": "", "headers": headers_raw,
+            "content_type": content_type, "reason": reason,
+            "concurrency": concurrency, "timeout": timeout,
+            "body_limit": probe_http.MAX_BODY,
+            "result": result, "error": error,
+        })
+
+    @app.post("/projects/{name}/ws-probe")
+    async def ws_probe_run(request: Request, name: str):
+        import asyncio
+        import urllib.parse
+
+        from fastapi.responses import JSONResponse
+
+        from app import mutation, probe_http, ws_probe
+        from app.browser.session import headers_for_url
+        from app.scan import project_base_url
+
+        def fail(message: str, status: int = 400):
+            return JSONResponse({"ok": False, "error": message},
+                                status_code=status)
+
+        project = get_project_or_404(name)
+        form = await request.form()
+        url = str(form.get("url", "") or "").strip()
+        session_name = str(form.get("session", "") or "").strip()
+        mode = str(form.get("mode", "raw") or "raw").strip().lower()
+        headers_raw = str(form.get("headers", "") or "")
+        messages = str(form.get("messages", "") or "[]")
+        reason = str(form.get("reason", "") or "ws probe").strip()
+        timeout = probe_http.normalise_timeout(form.get("timeout"))
+        try:
+            wait = min(10.0, max(0.0, float(form.get("wait") or 1.5)))
+        except (TypeError, ValueError):
+            return fail("wait must be a number of seconds")
+
+        if len(url) > probe_http.MAX_URL:
+            return fail("URL is too long")
+        parsed = urllib.parse.urlsplit(url)
+        if parsed.scheme not in ("ws", "wss") or not parsed.hostname:
+            return fail("URL must be an absolute ws:// or wss:// URL")
+        http_url = urllib.parse.urlunsplit((
+            "https" if parsed.scheme == "wss" else "http",
+            parsed.netloc, parsed.path, parsed.query, ""))
+        target = project_base_url(project) or project.root_target
+        if not probe_http.same_origin(http_url, target):
+            return fail("URL must stay on this project's exact origin "
+                        "(scheme + host + port)")
+        try:
+            scope.check_or_raise(http_url, project.project_dir)
+            headers = (headers_for_url(project, session_name, http_url)
+                       if session_name else {})
+            headers.update(probe_http.parse_headers(headers_raw))
+            frames = ws_probe.parse_messages(messages)
+        except (ValueError, OSError) as exc:
+            return fail(str(exc))
+        if not mutation.permit("POST", http_url, messages.encode("utf-8"),
+                               reason):
+            return fail("mutation gate refused this WebSocket session; "
+                        "set a scoped allow policy first", 403)
+        result = await asyncio.to_thread(
+            ws_probe.run, url, frames, mode, headers, wait, timeout)
+        return JSONResponse(result)
 
     @app.get("/system", response_class=HTMLResponse)
     def system_page(request: Request):
@@ -2434,13 +3592,43 @@ def create_app() -> FastAPI:
         return templates.TemplateResponse(request, "system.html", {
             "request": request, "project_name": "", "active": restart.active_jobs(),
             "restarting": False, "error": "", "budgets": Budget().snapshot(),
-            "pid": os.getpid(), "started": process_started})
+            "pid": os.getpid(), "started": process_started,
+            "cwd": os.getcwd(), "run_dir": os.environ.get("UDJAT_RUN_DIR", ""),
+            "projects_dir": str(PROJECTS_DIR),
+            "db_dir": os.environ.get("UDJAT_DB_DIR", "")})
+
+    @app.get("/system/logs", response_class=HTMLResponse)
+    def system_logs(request: Request, level: str = "", q: str = "", limit: int = 200,
+                    source: str = "app"):
+        """Read-only view of the captured app log or the raw terminal tail."""
+        from app import logs as log_capture
+        data = log_capture.recent(limit=limit, level=level, query=q, source=source)
+        return templates.TemplateResponse(request, "logs.html", {
+            "request": request, "project_name": "",
+            "logs": data["lines"], "log_file": data["log_file"],
+            "generated_at": data["generated_at"], "pid": data["pid"],
+            "level": data["level"], "query": data["query"],
+            "limit": data["limit"], "source": data["source"],
+            "available": data["available"], "file_bytes": data["file_bytes"],
+            "truncated": data["truncated"],
+        })
+
+    @app.get("/api/system/logs")
+    def system_logs_api(level: str = "", q: str = "", limit: int = 200,
+                        source: str = "app"):
+        """Authenticated JSON feed for the captured app log or raw terminal tail."""
+        from app import logs as log_capture
+        return log_capture.recent(limit=limit, level=level, query=q, source=source)
 
     @app.post("/system/restart", response_class=HTMLResponse)
     async def system_restart(request: Request):
         from app import restart
         form = await request.form()
-        active = restart.active_jobs()
+        # active_jobs() opens every project DB. Running it on the event loop
+        # froze the dashboard (and this very request) for the duration; the
+        # restart then never received a response and the old process stayed.
+        import asyncio
+        active = await asyncio.to_thread(restart.active_jobs)
         force = str(form.get("force", "")) == "on"
         error, status = "", 200
         if str(form.get("confirm", "")) != "on":

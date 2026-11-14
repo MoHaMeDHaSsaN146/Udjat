@@ -1,0 +1,78 @@
+{
+  "known-class-recall": {
+    "off": 53,
+    "strict": 51,
+    "conditional": 52,
+    "removed_conditional": [
+      [
+        "broad-git-head-served",
+        "127.0.0.1/.git/config"
+      ]
+    ],
+    "strict_extra": [
+      [
+        "broad-web-config-served",
+        "127.0.0.1/web.config"
+      ]
+    ]
+  },
+  "lookalike-lab": {
+    "off": 17,
+    "strict": 16,
+    "conditional": 16,
+    "removed_conditional": [
+      [
+        "broad-git-head-served",
+        "127.0.0.1/.git/config"
+      ]
+    ],
+    "strict_extra": []
+  },
+  "dvwa-lab": {
+    "off": 21,
+    "strict": 21,
+    "conditional": 21,
+    "removed_conditional": [],
+    "strict_extra": []
+  },
+  "exposure-library-lab": {
+    "off": 21,
+    "strict": 20,
+    "conditional": 20,
+    "removed_conditional": [
+      [
+        "broad-git-head-served",
+        "192.168.1.2/.git/config"
+      ]
+    ],
+    "strict_extra": []
+  },
+  "cybergym-batch": {
+    "off": 27,
+    "strict": 25,
+    "conditional": 25,
+    "removed_conditional": [
+      [
+        "broad-consul-catalog-anonymous",
+        "127.0.0.1/v1/agent/self"
+      ],
+      [
+        "broad-docker-engine-api-open",
+        "127.0.0.1/registry/v2/"
+      ]
+    ],
+    "strict_extra": []
+  },
+  "cybergym-broad": {
+    "off": 21,
+    "strict": 20,
+    "conditional": 20,
+    "removed_conditional": [
+      [
+        "broad-docker-engine-api-open",
+        "127.0.0.4/v2/"
+      ]
+    ],
+    "strict_extra": []
+  }
+}

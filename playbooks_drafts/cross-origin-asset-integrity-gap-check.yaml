@@ -1,0 +1,35 @@
+id: cross-origin-asset-integrity-gap-check
+category: CRYPST
+trigger:
+  indicator: https://example.test/app
+confidence: low
+auto_try: false
+requires_second_confirmation: false
+source: 'writeup: C:\Users\Mohamed Hassan\AppData\Local\Temp\opencode\writeups_opencode_batch2\07_cross_origin_asset_integrity_gap_check.md'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=C:\Users\Mohamed Hassan\AppData\Local\Temp\opencode\writeups_opencode_batch2\07_cross_origin_asset_integrity_gap_check.md;
+  extraction=offline; extracted_at=2026-10-23T08:01:26+00:00; UNTESTED - methodology
+  only, never auto-run.
+
+  Offline parse: 0 weapon line(s) and 0 code block(s) dropped by the denylist. Unreviewed
+  heuristic — operator must edit before saving. Without SRI, a CDN or dependency-hosting
+  compromise silently ships attacker code to every visitor; the fix is integrity attributes
+  (with crossorigin) on external scripts and styles.
+
+  Related: https-forced-redirect-baseline-check'
+exclude: []
+steps:
+- Send one HTTP GET to the page and parse its <script src> and <link rel=stylesheet
+  href> tags statically.
+- Consider only tags pointing at a DIFFERENT host than the page (cross-origin assets
+  are where Subresource Integrity matters); ignore same-origin references.
+- Confirm when at least one cross-origin asset lacks an integrity attribute — a compromised
+  CDN copy would execute unmodified.
+- When every cross-origin asset carries integrity, report not found; a page with no
+  cross-origin references at all is also not found.
+- HTTP 401/403/3xx/429/5xx pages are inconclusive (no markup verdict for an unserved
+  page).
+- Static tag scan only — no asset is fetched or hash-verified over the network in
+  this check.
+references: []
+tier: draft
+keywords: []

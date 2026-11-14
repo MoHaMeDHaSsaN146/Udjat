@@ -1,0 +1,41 @@
+id: csrf-detection-methodology-state-changing-endpoint-with-no-a
+category: AUTHZ
+trigger:
+  indicator: csrf token missing state change
+  context: cross-site request commits
+technique: 'Read-only surface test: fetch the page once, parse its forms, and report the
+  ABSENCE of both defences. Confirmed when at least one POST form declares no anti-CSRF
+  field (csrf/xsrf/authenticity/_token/nonce/__RequestVerificationToken) and the response
+  sets no SameSite=Strict or SameSite=Lax on the session cookie. Nothing is submitted, no
+  token is dropped from a real request, and GET forms are not judged.'
+tool_hint: 'Approved in the Suggestions queue (auto_checks) or `udjat check` on the exact
+  page URL; one GET, no body.'
+confidence: medium
+severity: medium
+auto_try: false
+requires_second_confirmation: false
+steps:
+- 'Fetch the page once; parse its forms and the Set-Cookie attributes.'
+- 'Note whether any POST form declares an anti-CSRF field (csrf/xsrf/authenticity/_token/nonce/__RequestVerificationToken).'
+- 'Note the session cookie SameSite attribute. The matcher token the capture emits for a
+  cookie set without the attribute is cookie:no-samesite; Strict or Lax refutes it.'
+- 'Submit nothing: the finding is the missing control, not a replayed request.'
+verification:
+  true_positive: 'A POST form carries no anti-CSRF field and the session cookie has no SameSite attribute (or None), on a page that is not a login form.'
+  false_positive: 'Any anti-CSRF field is present, the session cookie is SameSite=Strict or Lax, the page has no POST form, or the response is a login/access gate.'
+source: 'writeup: csrf-state-change-no-token.md (read-only rewrite 2026-11-11)'
+notes: |
+  PROMOTED 2026-11-11 from playbooks_drafts/. The draft described replaying a real
+  state-changing request; that is a write and stays manual. What is automated here is the
+  missing control itself, which one GET can prove.
+  The finding is the absence of a defence, not a replayed request: the summary says so.
+  `SameSite=Strict` and `SameSite=Lax` both block a cross-site POST, so either one is
+  `not_found`. A page with no POST form, a login/redirect gate, a non-HTML document or a
+  transport failure is `inconclusive` — never "vulnerable".
+  Measured on bWAPP 2026-11-11: /csrf_1.php, /csrf_2.php and /csrf_3.php confirmed
+  (0 tokenized forms, no SameSite). Evidence: labs/bwapp/LIVE_CHECKS_2026-11-11.md.
+exclude:
+- /login
+keywords:
+- csrf
+- samesite

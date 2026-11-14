@@ -1,0 +1,39 @@
+id: opencode3-open-redirect
+category: INPVAL
+trigger:
+  indicator: redirect parameter controls the Location host
+  context: next=https://evil.example/udjat produces a redirect to that external host
+technique: 'Detection-only: send one external URL in a return/next parameter and inspect
+  the redirect Location without following it. Confirmed when the Location host is
+  the external test host; no credentials or tokens are sent.'
+tool_hint: One GET with follow_redirects=False; parse the Location host only.
+confidence: low
+severity: medium
+auto_try: false
+requires_second_confirmation: false
+source: 'writeup: https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/11-Client-side_Testing/04-Testing_for_Open_Redirection'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/11-Client-side_Testing/04-Testing_for_Open_Redirection;
+  extraction=offline; extracted_at=2026-10-22T22:18:17+00:00; UNTESTED - methodology
+  only, never auto-run.
+
+  Reviewed for the third pilot: one GET, external test host only, redirect not followed.'
+exclude: []
+steps:
+- GET the return parameter with https://evil.example/udjat.
+- Do not follow the redirect; record the status and Location host.
+- Confirm when the status is 3xx and the resolved Location host is evil.example.
+- Do not include credentials, tokens, or a real external target.
+verification:
+  true_positive: A 3xx response redirects to the external test host supplied in the
+    parameter, proving an open redirect.
+  false_positive: The Location stays on the application host, the value is rejected,
+    or the response is not a redirect.
+references:
+- https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/11-Client-side_Testing/04-Testing_for_Open_Redirection
+- https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/11-Client-side_Testing/04-Testing_for_Open_Redirection
+tier: draft
+keywords:
+- open-redirect
+- redirect
+- location
+- return-url

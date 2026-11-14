@@ -1,0 +1,389 @@
+
+ctl-fr2: 4 -> 3
+  - http-methods-xst  public-firing-range.appspot.com  finding=3
+
+ctl-gj2: 2 -> 0
+  - cache-poisoning-probe  ginandjuice.shop  finding=2
+  - http-methods-xst  ginandjuice.shop  finding=2
+
+ctl-med: 6 -> 5
+  - http-methods-xst  192.168.1.13  finding=3
+
+ctl-pilot: 30 -> 28
+  - http-methods-xst  192.168.1.2  finding=21
+  - kubernetes-api-unauth  192.168.1.2  finding=113
+
+cybergym-batch: 36 -> 34
+  - cache-poisoning-probe  127.0.0.1  finding=2
+  - http-methods-xst  127.0.0.1  finding=2
+
+cybergym-broad: 25 -> 23
+  - cache-poisoning-probe  127.0.0.4  finding=96
+  - http-methods-xst  127.0.0.4  finding=96
+
+cybergym-chains: 12 -> 10
+  - cache-poisoning-probe  127.0.0.4  finding=54
+  - http-methods-xst  127.0.0.4  finding=54
+
+cybergym-round3: 170 -> 166
+  - cache-poisoning-probe  127.0.0.1  finding=2
+  - cache-poisoning-probe  127.0.0.2  finding=4
+  - http-methods-xst  127.0.0.1  finding=2
+  - http-methods-xst  127.0.0.2  finding=4
+
+dvwa10-high: 6 -> 5
+  - http-methods-xst  192.168.1.13  finding=4
+
+dvwa10-impossible: 6 -> 5
+  - http-methods-xst  192.168.1.13  finding=4
+
+dvwa10-low: 6 -> 5
+  - http-methods-xst  192.168.1.13  finding=4
+
+dvwa10-medium: 6 -> 5
+  - http-methods-xst  192.168.1.13  finding=4
+
+dvwa11-high: 6 -> 5
+  - http-methods-xst  192.168.1.13  finding=4
+
+dvwa11-impossible: 6 -> 5
+  - http-methods-xst  192.168.1.13  finding=3
+
+dvwa11-low: 6 -> 5
+  - http-methods-xst  192.168.1.13  finding=4
+
+dvwa11-medium: 6 -> 5
+  - http-methods-xst  192.168.1.13  finding=4
+
+dvwa12-high: 6 -> 5
+  - http-methods-xst  192.168.1.13  finding=4
+
+dvwa12-impossible: 12 -> 11
+  - http-methods-xst  192.168.1.13  finding=4
+
+dvwa12-low: 6 -> 5
+  - http-methods-xst  192.168.1.13  finding=4
+
+dvwa12-medium: 6 -> 5
+  - http-methods-xst  192.168.1.13  finding=3
+
+dvwa13-high: 6 -> 5
+  - http-methods-xst  192.168.1.13  finding=4
+
+dvwa13-impossible: 6 -> 5
+  - http-methods-xst  192.168.1.13  finding=4
+
+dvwa13-low: 6 -> 5
+  - http-methods-xst  192.168.1.13  finding=4
+
+dvwa13-medium: 6 -> 5
+  - http-methods-xst  192.168.1.13  finding=4
+
+dvwa14-high: 6 -> 5
+  - http-methods-xst  192.168.1.13  finding=4
+
+dvwa14-medium: 6 -> 5
+  - http-methods-xst  192.168.1.13  finding=3
+
+dvwa14-p0-impossible: 6 -> 5
+  - http-methods-xst  192.168.1.13  finding=4
+
+dvwa14-p0-low: 6 -> 5
+  - http-methods-xst  192.168.1.13  finding=4
+
+dvwa14-p1-impossible: 6 -> 5
+  - http-methods-xst  192.168.1.13  finding=3
+
+dvwa14-p1-low: 6 -> 5
+  - http-methods-xst  192.168.1.13  finding=4
+
+dvwa14-p2-high: 6 -> 5
+  - http-methods-xst  192.168.1.13  finding=4
+
+dvwa14-p2-medium: 7 -> 6
+  - http-methods-xst  192.168.1.13  finding=4
+
+dvwa14-p5-impossible: 6 -> 5
+  - http-methods-xst  192.168.1.13  finding=4
+
+dvwa14-p5-low: 7 -> 6
+  - http-methods-xst  192.168.1.13  finding=4
+
+dvwa14-p5-low-noprobe: 7 -> 6
+  - http-methods-xst  192.168.1.13  finding=4
+
+dvwa14-p6-low: 7 -> 6
+  - http-methods-xst  192.168.1.13  finding=3
+
+dvwa14-p7-impossible: 6 -> 5
+  - http-methods-xst  192.168.1.13  finding=4
+
+dvwa14-p7-low: 7 -> 6
+  - http-methods-xst  192.168.1.13  finding=3
+
+dvwa2-low: 2 -> 1
+  - http-methods-xst  192.168.1.13  finding=3
+
+dvwa3-low: 2 -> 1
+  - http-methods-xst  192.168.1.13  finding=3
+
+dvwa4-low: 2 -> 1
+  - http-methods-xst  192.168.1.13  finding=4
+
+dvwa4-medium: 2 -> 1
+  - http-methods-xst  192.168.1.13  finding=3
+
+dvwa5-low: 12 -> 11
+  - http-methods-xst  192.168.1.13  finding=3
+
+dvwa5-medium: 17 -> 16
+  - http-methods-xst  192.168.1.13  finding=3
+
+dvwa6-high: 6 -> 5
+  - http-methods-xst  192.168.1.13  finding=4
+
+dvwa6-impossible: 6 -> 5
+  - http-methods-xst  192.168.1.13  finding=4
+
+dvwa6-low: 6 -> 5
+  - http-methods-xst  192.168.1.13  finding=3
+
+dvwa6-medium: 6 -> 5
+  - http-methods-xst  192.168.1.13  finding=4
+
+dvwa7-high: 6 -> 5
+  - http-methods-xst  192.168.1.13  finding=4
+
+dvwa7-impossible: 6 -> 5
+  - http-methods-xst  192.168.1.13  finding=4
+
+dvwa7-low: 6 -> 5
+  - http-methods-xst  192.168.1.13  finding=3
+
+dvwa7-medium: 6 -> 5
+  - http-methods-xst  192.168.1.13  finding=4
+
+dvwa8-high: 6 -> 5
+  - http-methods-xst  192.168.1.13  finding=4
+
+dvwa8-impossible: 12 -> 11
+  - http-methods-xst  192.168.1.13  finding=3
+
+dvwa8-low: 6 -> 5
+  - http-methods-xst  192.168.1.13  finding=4
+
+dvwa8-medium: 12 -> 11
+  - http-methods-xst  192.168.1.13  finding=4
+
+dvwa9-high: 6 -> 5
+  - http-methods-xst  192.168.1.13  finding=4
+
+dvwa9-impossible: 6 -> 5
+  - http-methods-xst  192.168.1.13  finding=3
+
+dvwa9-low: 6 -> 5
+  - http-methods-xst  192.168.1.13  finding=4
+
+dvwa9-medium: 6 -> 5
+  - http-methods-xst  192.168.1.13  finding=3
+
+dvwal-low: 17 -> 16
+  - http-methods-xst  192.168.1.13  finding=3
+
+dvwal-low-fix1: 6 -> 5
+  - http-methods-xst  192.168.1.13  finding=4
+
+dvwal-low-noparam: 6 -> 5
+  - http-methods-xst  192.168.1.13  finding=4
+
+error-evidence-lab: 26 -> 24
+  - cache-poisoning-probe  127.0.0.2  finding=2
+  - http-methods-xst  127.0.0.2  finding=2
+
+eval-ginandjuice-20261026: 3 -> 1
+  - cache-poisoning-probe  ginandjuice.shop  finding=1
+  - http-methods-xst  ginandjuice.shop  finding=1
+
+eval-ginandjuice-clean-20261026: 2 -> 0
+  - cache-poisoning-probe  ginandjuice.shop  finding=1
+  - http-methods-xst  ginandjuice.shop  finding=1
+
+exposure-lib-127: 58 -> 56
+  - cache-poisoning-probe  127.0.0.1  finding=2
+  - http-methods-xst  127.0.0.1  finding=2
+
+exposure-lib-final: 58 -> 56
+  - cache-poisoning-probe  127.0.0.1  finding=2
+  - http-methods-xst  127.0.0.1  finding=2
+
+exposure-review: 54 -> 51
+  - cache-poisoning-probe  127.0.0.1  finding=34
+  - http-methods-xst  127.0.0.1  finding=34
+  - kubernetes-api-unauth  127.0.0.1  finding=86
+
+gj-r8-a3: 2 -> 0
+  - cache-poisoning-probe  ginandjuice.shop  finding=161
+  - http-methods-xst  ginandjuice.shop  finding=161
+
+gj-r8-a4: 2 -> 0
+  - cache-poisoning-probe  ginandjuice.shop  finding=161
+  - http-methods-xst  ginandjuice.shop  finding=161
+
+gj-r8-a5: 2 -> 0
+  - cache-poisoning-probe  ginandjuice.shop  finding=161
+  - http-methods-xst  ginandjuice.shop  finding=161
+
+gj-r8-r3: 2 -> 0
+  - cache-poisoning-probe  ginandjuice.shop  finding=161
+  - http-methods-xst  ginandjuice.shop  finding=161
+
+gj-r8-r4: 2 -> 0
+  - cache-poisoning-probe  ginandjuice.shop  finding=161
+  - http-methods-xst  ginandjuice.shop  finding=161
+
+gj-r8-r4b: 2 -> 0
+  - cache-poisoning-probe  ginandjuice.shop  finding=161
+  - http-methods-xst  ginandjuice.shop  finding=161
+
+gj-r8-r5: 2 -> 0
+  - cache-poisoning-probe  ginandjuice.shop  finding=161
+  - http-methods-xst  ginandjuice.shop  finding=161
+
+hackbot-review: 19 -> 17
+  - cache-poisoning-probe  127.0.0.1  finding=2
+  - http-methods-xst  127.0.0.1  finding=2
+
+hackbot-review-anon: 18 -> 16
+  - cache-poisoning-probe  127.0.0.1  finding=2
+  - http-methods-xst  127.0.0.1  finding=2
+
+known-class-recall: 63 -> 61
+  - cache-poisoning-probe  127.0.0.1  finding=2
+  - http-methods-xst  127.0.0.1  finding=2
+
+lab-cache-csrf: 13 -> 11
+  - cache-poisoning-probe  127.0.0.1  finding=18
+  - http-methods-xst  127.0.0.1  finding=18
+
+lab-cache-csrf-clean: 13 -> 11
+  - cache-poisoning-probe  127.0.0.1  finding=2
+  - http-methods-xst  127.0.0.1  finding=2
+
+lab-item1-anon: 13 -> 11
+  - cache-poisoning-probe  127.0.0.1  finding=2
+  - http-methods-xst  127.0.0.1  finding=2
+
+lab-item1-auth: 13 -> 11
+  - cache-poisoning-probe  127.0.0.1  finding=2
+  - http-methods-xst  127.0.0.1  finding=2
+
+lab-item2-host: 10 -> 8
+  - cache-poisoning-probe  127.0.0.1  finding=2
+  - http-methods-xst  127.0.0.1  finding=2
+
+lab-item2-negative: 10 -> 8
+  - cache-poisoning-probe  127.0.0.1  finding=2
+  - http-methods-xst  127.0.0.1  finding=2
+
+lab-item2-negative3: 3 -> 1
+  - cache-poisoning-probe  127.0.0.2  finding=2
+  - http-methods-xst  127.0.0.2  finding=2
+
+lab-item3-cache: 10 -> 9
+  - http-methods-xst  127.0.0.1  finding=2
+
+lab-item3-negative: 3 -> 1
+  - cache-poisoning-probe  127.0.0.2  finding=2
+  - http-methods-xst  127.0.0.2  finding=2
+
+lab-item3-negative2: 3 -> 1
+  - cache-poisoning-probe  127.0.0.2  finding=2
+  - http-methods-xst  127.0.0.2  finding=2
+
+llm-grayzone: 8 -> 6
+  - cache-poisoning-probe  127.0.0.1  finding=2
+  - http-methods-xst  127.0.0.1  finding=2
+
+matcher-relab-20261022: 23 -> 22
+  - http-methods-xst  192.168.1.2  finding=3
+
+matcher-relab-20261022-post-fix: 23 -> 22
+  - http-methods-xst  192.168.1.2  finding=3
+
+matrix-all: 233 -> 231
+  - cache-poisoning-probe  127.0.0.1  finding=2
+  - http-methods-xst  127.0.0.1  finding=2
+
+matrix-all-decoy: 8 -> 6
+  - cache-poisoning-probe  127.0.0.1  finding=2
+  - http-methods-xst  127.0.0.1  finding=2
+
+matrix-all-exact: 310 -> 308
+  - cache-poisoning-probe  127.0.0.1  finding=2
+  - http-methods-xst  127.0.0.1  finding=2
+
+matrix-all-renamed: 326 -> 324
+  - cache-poisoning-probe  127.0.0.1  finding=2
+  - http-methods-xst  127.0.0.1  finding=2
+
+matrix-all-stabb2-exact: 310 -> 308
+  - cache-poisoning-probe  127.0.0.1  finding=2
+  - http-methods-xst  127.0.0.1  finding=2
+
+matrix-all-stabb3-exact: 310 -> 308
+  - cache-poisoning-probe  127.0.0.1  finding=2
+  - http-methods-xst  127.0.0.1  finding=2
+
+matrix-all-stabb4-exact: 310 -> 308
+  - cache-poisoning-probe  127.0.0.1  finding=2
+  - http-methods-xst  127.0.0.1  finding=2
+
+matrix-all-stabb5-exact: 310 -> 308
+  - cache-poisoning-probe  127.0.0.1  finding=2
+  - http-methods-xst  127.0.0.1  finding=2
+
+matrix-all195-decoy: 85 -> 83
+  - cache-poisoning-probe  127.0.0.1  finding=2
+  - http-methods-xst  127.0.0.1  finding=2
+
+matrix-all195-exact: 324 -> 322
+  - cache-poisoning-probe  127.0.0.1  finding=2
+  - http-methods-xst  127.0.0.1  finding=2
+
+matrix-all195-renamed: 81 -> 79
+  - cache-poisoning-probe  127.0.0.1  finding=2
+  - http-methods-xst  127.0.0.1  finding=2
+
+matrix-all195b-decoy: 7 -> 5
+  - cache-poisoning-probe  127.0.0.1  finding=2
+  - http-methods-xst  127.0.0.1  finding=2
+
+matrix-all195b-exact: 324 -> 322
+  - cache-poisoning-probe  127.0.0.1  finding=2
+  - http-methods-xst  127.0.0.1  finding=2
+
+matrix-all195b-renamed: 325 -> 323
+  - cache-poisoning-probe  127.0.0.1  finding=2
+  - http-methods-xst  127.0.0.1  finding=2
+
+matrix-review-decoys: 9 -> 7
+  - cache-poisoning-probe  127.0.0.2  finding=2
+  - http-methods-xst  127.0.0.2  finding=2
+
+multi-vuln-pilot-20261022: 30 -> 28
+  - http-methods-xst  192.168.1.2  finding=21
+  - kubernetes-api-unauth  192.168.1.2  finding=113
+Traceback (most recent call last):
+  File "D:\Udjat\labs\real-world\ab_status_gate.py", line 89, in <module>
+    raise SystemExit(main())
+                     ^^^^^^
+  File "D:\Udjat\labs\real-world\ab_status_gate.py", line 65, in main
+    before = run(project_db, old_gate)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\Udjat\labs\real-world\ab_status_gate.py", line 45, in run
+    findings = db.get_scan_findings(project_db, scan)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\Udjat\app\db.py", line 504, in get_scan_findings
+    rows = conn.execute(
+           ^^^^^^^^^^^^^
+sqlite3.OperationalError: no such column: f.service_id

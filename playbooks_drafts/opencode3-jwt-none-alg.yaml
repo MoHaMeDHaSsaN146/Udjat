@@ -1,0 +1,47 @@
+id: opencode3-jwt-none-alg
+category: AUTHN
+trigger:
+  indicator: protected endpoint accepts an unsigned alg=none JWT
+  context: an invalid bearer token is rejected but a token with alg none and no signature
+    reaches the account page — the JWT header field "alg" set to "none" is the structural
+    marker
+technique: 'Detection-only: compare an invalid bearer token with a token that reuses
+  the operator-supplied payload and sets alg to none with an empty signature. Confirmed
+  on invalid-denied to none-allowed status plus an account marker; no data is read
+  and no token is stored.'
+tool_hint: Two GETs to the protected path with Authorization headers; account marker
+  only.
+confidence: low
+severity: critical
+auto_try: false
+requires_second_confirmation: true
+source: 'writeup: https://portswigger.net/web-security/jwt'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=https://portswigger.net/web-security/jwt;
+  extraction=offline; extracted_at=2026-10-22T22:18:17+00:00; UNTESTED - methodology
+  only, never auto-run.
+
+  Reviewed for the third pilot: two GETs, operator payload only, no account data and
+  no token retention.'
+exclude: []
+steps:
+- GET the protected path with a random invalid bearer token and record the denied
+  status.
+- Build a token with header alg none and the operator-supplied payload, with an empty
+  signature.
+- GET the protected path with that token and record status plus a short account marker.
+- Confirm on denied-to-allowed plus the account marker; do not read account data and
+  do not store the token.
+verification:
+  true_positive: The invalid token is denied while the unsigned alg=none token reaches
+    the account page, proving the server accepts unsigned JWTs.
+  false_positive: Both tokens are denied, the none token is rejected, the endpoint
+    is public, or the account marker is absent.
+references:
+- https://portswigger.net/web-security/jwt
+- https://portswigger.net/web-security/jwt
+tier: draft
+keywords:
+- jwt
+- none
+- algorithm
+- authentication

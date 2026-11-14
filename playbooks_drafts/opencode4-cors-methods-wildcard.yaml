@@ -1,0 +1,35 @@
+id: opencode4-cors-methods-wildcard
+category: CONFIG
+trigger:
+  indicator: CORS methods wildcard
+  context: OPTIONS / with a foreign Origin and a DELETE preflight request.
+technique: OPTIONS / with a foreign Origin and a DELETE preflight request.
+tool_hint: One OPTIONS request; CORS response headers only.
+confidence: low
+severity: medium
+auto_try: false
+requires_second_confirmation: false
+source: 'writeup: https://portswigger.net/web-security/cors'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=https://portswigger.net/web-security/cors;
+  extraction=offline; extracted_at=2026-10-23T16:23:32+00:00; UNTESTED - methodology
+  only, never auto-run.
+
+  Reviewed for the fourth pilot: bounded confirmation-only request(s), fixed markers,
+  and no exploitation or data extraction.'
+exclude: []
+steps:
+- OPTIONS / with the configured CORS request headers.
+- Confirm only when Access-Control-Allow-Methods includes DELETE.
+- Stop after the CORS header check; no follow-up request.
+verification:
+  true_positive: Access-Control-Allow-Methods includes DELETE
+  false_positive: the preflight is rejected or DELETE is not allowed
+references:
+- https://portswigger.net/web-security/cors
+- https://portswigger.net/web-security/cors
+tier: draft
+keywords:
+- cors
+- preflight
+- methods
+needs_structural_signal: false

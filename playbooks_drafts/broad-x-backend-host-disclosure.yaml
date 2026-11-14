@@ -1,0 +1,18 @@
+id: broad-x-backend-host-disclosure
+category: INFO
+trigger:
+  indicator: "http://example.test/health — X-Backend-Server header names an internal host"
+confidence: low
+auto_try: false
+requires_second_confirmation: false
+source: "synthetic: cybergym-broad 2026-10-27 (INVENTED scenario — not a CVE, not a write-up, no real report)"
+notes: "PROVENANCE: input_kind=invented_scenario; batch=cybergym-broad-2026-10-27; no external source exists for this scenario and none is claimed. UNTESTED by any automated check — methodology only, never auto-run. Detection here is passive: one bounded GET, verdict from the served document, no payloads, no mutation. Class: internal host disclosure. Stack: nginx."
+exclude: []
+steps:
+- "Send one GET to the health route."
+- "Confirm only when a response header carries an internal host name."
+- "Report the header name and the host only."
+- "A generic backend header without a host is not this class."
+references: []
+tier: draft
+keywords: ["x-backend-server", "internal"]

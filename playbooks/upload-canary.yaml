@@ -1,0 +1,21 @@
+id: upload-canary
+category: INPVAL
+trigger:
+  indicator: "a file upload form or endpoint"
+  context: "avatars, imports, attachments on any authenticated app"
+technique: "Upload a plain-text file whose only content is a random marker, then read it back from the URL the app serves it at. The filename is fixed (`udjat-canary.txt`) and no executable extension is ever sent. Confirmation needs the marker at the read URL; a delete URL, when supplied, is called afterwards."
+tool_hint: "built-in upload-canary check from the matching report page"
+confidence: medium
+severity: medium
+auto_try: false
+requires_second_confirmation: false
+source: "manual"
+notes: "Writes one small text file to the lab. Executable extensions (.php, .phtml, .php.txt and every bypass) are impossible by construction — the check does not accept a filename from the operator. If no delete URL is supplied the file stays, like the blog canaries."
+steps:
+  - "Give the upload URL, the file field name and (ideally) the URL where the file is served; add a delete URL if the app has one."
+  - "The POST passes through the mutation gate; a refusal is inconclusive."
+  - "Confirmed needs the marker at the read URL in a 2xx response."
+  - "If a delete URL is supplied it is called after the read and its status is recorded; deletion is never assumed."
+verification:
+  true_positive: "The read URL returns 200 and contains the marker that was uploaded, proving the file reached a served location."
+  false_positive: "The upload echoes the marker in the form page without storing the file, or a cache replays a previous response."

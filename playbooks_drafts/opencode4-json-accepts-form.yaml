@@ -1,0 +1,36 @@
+id: opencode4-json-accepts-form
+category: INPVAL
+trigger:
+  indicator: JSON endpoint accepts form encoding
+  context: Compare a JSON POST with a form-encoded POST to the same API path.
+technique: Compare a JSON POST with a form-encoded POST to the same API path.
+tool_hint: Two bounded POSTs; status and fixed markers only.
+confidence: low
+severity: medium
+auto_try: false
+requires_second_confirmation: false
+source: 'writeup: https://portswigger.net/web-security/api-testing'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=https://portswigger.net/web-security/api-testing;
+  extraction=offline; extracted_at=2026-10-23T16:23:32+00:00; UNTESTED - methodology
+  only, never auto-run.
+
+  Reviewed for the fourth pilot: bounded confirmation-only request(s), fixed markers,
+  and no exploitation or data extraction.'
+exclude: []
+steps:
+- POST /api/user with the baseline body and record the status.
+- POST the probe body with the same path.
+- Confirm only when both the JSON and form-encoded requests succeed.
+- Stop after the differential; do not modify account data.
+verification:
+  true_positive: both the JSON and form-encoded requests succeed
+  false_positive: the form request is rejected or both requests fail
+references:
+- https://portswigger.net/web-security/api-testing
+- https://portswigger.net/web-security/api-testing
+tier: draft
+keywords:
+- api
+- content-type
+- form
+needs_structural_signal: false

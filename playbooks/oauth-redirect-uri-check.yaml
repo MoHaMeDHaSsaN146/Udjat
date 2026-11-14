@@ -3,26 +3,30 @@ category: AUTHN
 trigger:
   indicator: "an OAuth authorization request is observed (response_type, redirect_uri params present)"
   context: "any OAuth/SSO login flow"
-technique: "Check whether redirect_uri is strictly matched against a registered allow-list, or whether it can be tampered with (different domain, open-redirect path, subdomain tricks) and still accepted"
-tool_hint: "manual parameter tampering on the authorize request in Burp/ZAP"
+technique: "Check whether redirect_uri is strictly matched against a pre-registered allow-list, or whether a tampered variant (different domain, open-redirect path, subdomain trick) is still accepted. RFC 9700 (January 2025) requires exact string matching, with only the documented loopback-port exception for native apps."
+tool_hint: "manual parameter tampering on the authorize request in Burp/ZAP, or the bounded three-variant check"
 confidence: medium
 severity: high
 auto_try: false
 source: "manual"
-notes: "Also worth checking whether returned authorization codes are bound to the original client_id"
+notes: "This check covers redirect_uri acceptance only. It does not prove PKCE, state, nonce, code reuse, token audience or client authentication are correct; record those as separate checks. RFC 9700 also deprecates implicit and password grants. An open redirect on the registered host is not the same as an unvalidated redirect_uri."
 steps:
-  - "Paste the full authorize request URL, including query string. The check refuses a URL with no redirect_uri or redirect-shaped parameter."
+  - "Paste the full authorize request URL, including the query string. The check refuses a URL with no redirect_uri or redirect-shaped parameter."
   - "Approve this match (layer 0). No checkbox is needed; the check sends three unauthenticated GETs and never follows a redirect."
   - "Know the three variants before reading results: foreign domain, open-redirect path, and a subdomain trick on the registered host."
+  - "Compare the submitted redirect_uri with the registered value as an exact string. A prefix, suffix, wildcard, userinfo trick or lookalike subdomain is not an exact match; the documented loopback-port exception is the only normal variation."
   - "For each response, inspect the Location host, the udjat-test marker path, and whether a real code parameter is present. The parser compares hosts and query keys, not substrings."
   - "Call it confirmed only when a variant is accepted as defined by the check (foreign or off-origin host, marker path, or code parameter). A body that merely mentions code= is evidence only."
-  - "Treat all three variants rejected (400/401/403 or an explicit invalid message) as not_found for this allow-list check."
-  - "Record the authorize URL without secrets, each variant's outcome, and the Location host. Do not paste authorization codes or cookies."
+  - "Treat all three variants rejected (400/401/403 or an explicit invalid message) as not_found for this allow-list check. A generic login/consent page is not acceptance."
+  - "Record the authorize URL without secrets, each variant's outcome, and the Location host. Do not paste authorization codes, state values or cookies."
+  - "Do not claim PKCE, state or nonce coverage from this check. PKCE must use S256 and be transaction-specific; state/nonce binding and one-time code exchange are separate tests."
 verification:
   true_positive: "At least one tampered variant produces a Location whose host is example.org, a different origin, or the udjat-test marker path, or carries a code query parameter. The accepted variants are listed."
-  false_positive: "The server returns a generic login/consent page with 200, echoes the redirect_uri in the body, rejects the whole authorize request for unrelated reasons, or the target name itself contains 'udjat' and fools substring matching (the parser uses hostnames and query keys)."
+  false_positive: "The server returns a generic login/consent page with 200, echoes the redirect_uri in the body, rejects the whole authorize request for unrelated reasons, or the target name itself contains 'udjat' and fools substring matching. A registered-host open redirect is a related but separate weakness; do not count it as redirect_uri bypass without the actual authorization response."
 references:
+  - "https://www.rfc-editor.org/rfc/rfc9700.html"
   - "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/05-Authorization_Testing/04-Testing_for_OAuth_Weaknesses"
+  - "https://github.com/OWASP/ASVS/blob/master/5.0/en/0x19-V10-OAuth-and-OIDC.md"
   - "https://cwe.mitre.org/data/definitions/601.html"
   - "https://portswigger.net/web-security/oauth"
   - "https://cheatsheetseries.owasp.org/cheatsheets/OAuth2_Cheat_Sheet.html"

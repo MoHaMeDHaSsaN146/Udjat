@@ -1,0 +1,31 @@
+{
+  "base": "http://127.0.0.1:8081",
+  "pages": {
+    "login": {
+      "title": "bWAPP - Login",
+      "url": "http://127.0.0.1:8081/login.php"
+    },
+    "portal": {
+      "title": "bWAPP - Portal",
+      "url": "http://127.0.0.1:8081/portal.php",
+      "cookies": [
+        "PHPSESSID",
+        "security_level"
+      ]
+    },
+    "xss_get": {
+      "title": "UDJAT_BROWSER_XSS",
+      "url": "http://127.0.0.1:8081/xss_get.php?firstname=%3Cscript%3Edocument.title=%27UDJAT_BROWSER_XSS%27%3C/script%3E&lastname=x&form=submit",
+      "raw_marker": true
+    },
+    "captcha": {
+      "title": "bWAPP - Broken Authentication",
+      "url": "http://127.0.0.1:8081/ba_captcha_bypass.php",
+      "iframe": "captcha_box.php"
+    },
+    "manual_interv": {
+      "title": "bWAPP - Manual Intervention Required!",
+      "url": "http://127.0.0.1:8081/manual_interv.php"
+    }
+  }
+}

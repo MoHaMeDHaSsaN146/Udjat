@@ -1,0 +1,46 @@
+id: private-key-material-exposure
+category: INFO
+trigger:
+  indicator: exposed private key material in a served file
+  context: >-
+    a web-reachable path returns a complete PEM or OpenSSH private-key block
+    (id_rsa, deploy_key, backup archive member)
+technique: >-
+  Detection-only: one GET to the already-discovered path, matching only the
+  block header and footer. The key bytes are never copied, stored or used.
+tool_hint: >-
+  One GET; record the key type (RSA/OpenSSH/EC/PGP) and status only. Do not
+  write any base64 line or passphrase into the finding, log or report.
+confidence: low
+severity: high
+auto_try: false
+requires_second_confirmation: false
+source: >-
+  invented: Udjat error-evidence batch 2026-10-27 (synthetic scenario, not a
+  real CVE or write-up)
+notes: >-
+  SYNTHETIC PROVENANCE: written for the error-evidence lab, whose key file is a
+  fake two-line fixture. A terminated private-key block on a web-reachable path
+  is key-material disclosure; do not test whether it authenticates anywhere.
+  Treat any real key as compromised and rotate it out-of-band.
+exclude: []
+steps:
+  - >-
+    GET the discovered path once, without following redirects.
+  - >-
+    Match a complete block: a BEGIN line and its matching END line for RSA,
+    OpenSSH, EC or PGP. A documentation page quoting only the header is not a
+    match.
+  - >-
+    Record the key type and HTTP status only. Never store key bytes, comments,
+    or a passphrase.
+verification:
+  true_positive: >-
+    The body contains a complete, terminated private-key block, proving key
+    material is served to an unauthenticated (or lower-privileged) client.
+  false_positive: >-
+    A documentation page quoting a header line, a public key (.pub) block, a
+    certificate, or a 401/404 response.
+references: []
+tier: draft
+keywords: []

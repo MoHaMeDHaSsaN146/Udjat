@@ -1,0 +1,48 @@
+id: csp-permissive-script-policy
+category: CONFIG
+trigger:
+  indicator: "a Content-Security-Policy header whose script-src policy permits inline script, eval, or an arbitrary host"
+  context: "any HTML response that returns a Content-Security-Policy header"
+technique: "Read the captured policy and evaluate script-src (falling back to default-src) against three specific relaxations: 'unsafe-inline', 'unsafe-eval', and a wildcard or scheme-only source. The policy text itself is the evidence; no request is sent and no payload is injected."
+tool_hint: "manual read of the captured Content-Security-Policy header"
+confidence: medium
+severity: medium
+auto_try: false
+requires_second_confirmation: false
+source: manual
+notes: |
+  Static, header-only review: the finding is the policy text, so nothing here
+  executes, fuzzes or opens a browser.
+
+  Three distinct relaxations are covered because they fail differently:
+  'unsafe-inline' permits an inline <script> block or an on*= handler,
+  'unsafe-eval' permits eval/Function/setTimeout(string), and a wildcard or
+  scheme-only source permits loading script from any host. Each is a
+  recognised CSP weakness on its own, so the playbook does not require all
+  three.
+
+  The header name is matched case-insensitively. A CSP delivered only in a
+  <meta http-equiv> tag is NOT treated as evidence here, because a meta CSP
+  cannot use frame-ancestors or report-uri and is applied later than a
+  header; that shape needs its own rule.
+
+  SCOPE LIMIT, stated so this cannot be mistaken for more than it is: this
+  playbook reports that the policy is permissive. It does not prove an
+  exploitable bypass on the target, does not attempt one, and does not
+  distinguish a policy that is permissive but unreachable (for example a page
+  with no attacker-controlled script sink) from one that is exploitable.
+steps:
+  - "Read the captured Content-Security-Policy header for the endpoint. If no such header was returned, this playbook does not apply — record the absence as a separate missing-header question, never as this finding."
+  - "Split the policy on ';' and locate script-src. If script-src is absent, use default-src; if both are absent, the policy does not restrict script at all and that is the finding."
+  - "Check the source list for 'unsafe-inline'. Note whether a nonce- or sha256/384/512 source is also present: a nonce or hash makes modern browsers ignore 'unsafe-inline' for script, so record the relaxation but downgrade confidence and say so explicitly."
+  - "Check the source list for 'unsafe-eval'."
+  - "Check for a wildcard source (*) or a scheme-only source (http:, https:, data:, blob:) — either permits script from hosts the site does not control."
+  - "Record the header value, the directive that was evaluated, and which relaxation matched. Do not send any request and do not attempt a bypass."
+verification:
+  true_positive: "The captured Content-Security-Policy header's script-src (or default-src when script-src is absent) contains 'unsafe-inline', 'unsafe-eval', a wildcard source, or a scheme-only source — and the header value is recorded as the evidence. A nonce/hash alongside 'unsafe-inline' is reported with that caveat, not hidden."
+  false_positive: "The header is absent, the header is Content-Security-Policy-Report-Only (monitoring only, a different weakness class), script-src and default-src both list only 'self', 'none', or specific hosts with a nonce or hash, or the policy was read from a <meta> tag rather than a response header."
+references:
+  - "https://owasp.org/www-project-secure-headers/#content-security-policy"
+  - "https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Content-Security-Policy/script-src"
+  - "https://cwe.mitre.org/data/definitions/1021.html"
+  - "https://cheatsheetseries.owasp.org/cheatsheets/Content_Security_Policy_Cheat_Sheet.html"

@@ -23,4 +23,7 @@
 <tr><td colspan="6" class="muted">no projects yet — start one above</td></tr>
 {% endfor %}
 </table>
+{% if pages > 1 %}
+<p class="muted">page {{ page }} of {{ pages }}{% if page > 1 %} — <a href="/projects?page={{ page - 1 }}">← prev</a>{% endif %}{% if page < pages %} — <a href="/projects?page={{ page + 1 }}">next →</a>{% endif %}</p>
+{% endif %}
 {% endblock %}

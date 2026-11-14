@@ -1,0 +1,19 @@
+id: broad-git-head-served
+category: CONFIG
+trigger:
+  indicator: "http://example.test/.git/HEAD — git metadata directory served"
+confidence: low
+auto_try: false
+requires_second_confirmation: false
+source: "synthetic: cybergym-broad 2026-10-27 (INVENTED scenario — not a CVE, not a write-up, no real report)"
+notes: "PROVENANCE: input_kind=invented_scenario; batch=cybergym-broad-2026-10-27; no external source exists for this scenario and none is claimed. UNTESTED by any automated check — methodology only, never auto-run. Detection here is passive: one bounded GET, verdict from the served document, no payloads, no mutation. Class: build leftover. Stack: git."
+exclude: []
+steps:
+- "Send one GET to /.git/HEAD."
+- "Confirm only when the body is a git ref pointer."
+- "Report the path and the branch name only. Do not fetch objects."
+- "A 404 is absence."
+references: []
+tier: draft
+keywords: ["heads", "detached"]
+body_formats: ["git-head"]

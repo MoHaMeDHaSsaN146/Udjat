@@ -1,0 +1,59 @@
+[
+  {
+    "match_id": 7,
+    "playbook": "sqlmap-injection-probe",
+    "target": null,
+    "form": {
+      "url": "https://ginandjuice.shop:443/catalog/product?productId=1",
+      "param": "productId",
+      "data": "",
+      "cookie": "",
+      "confirm": "on",
+      "approved_by": "operator"
+    },
+    "started": "2026-10-26T15:24:46",
+    "http": 200,
+    "seconds": 4.7,
+    "page_head": "<!doctype html>\n<html lang=\"en\" data-theme=\"dark\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Udjat \u2014 Check result</title>\n<script src=\"https://unpkg.com/htmx.org@2.0.4\"></script>\n<style>\n:root{\n  --bg:#0d1117; --panel:#161b22; --panel2:#1c2128; --border:#30363d;\n  --text:#e6edf3; --muted:#8b949e; --accent:#58a6ff; --accent-dim:#1f6feb",
+    "status": "executed",
+    "result": "[2026-10-26T12:24:49.908494+00:00] target=ginandjuice.shop playbook=sqlmap-injection-probe verdict=not_found approved_by=operator :: in-house probe (sqlmap unavailable: sqlmap did not run \u2014 BUDGET BLOCKED: adapter has no enforceable shared per-request transport; coverage incomplete): the endpoint answers both boolean controls identically with HTTP 400 while the benign value returned 200: the parameter validates or rejects payload syntax before the query, so quote-based injection is not reachable in these 4 requests (encoded variants and other techniques untested) || sent=4/6; GET; masked-values=0; base=200/11424B; quote=400/20B; true=400/20B; false=400/20B; cookies=[AWSALB,AWSALBCORS,session]"
+  },
+  {
+    "match_id": 2,
+    "playbook": "sqlmap-injection-probe",
+    "target": null,
+    "form": {
+      "url": "https://ginandjuice.shop:443/blog/?search=q",
+      "param": "search",
+      "data": "",
+      "cookie": "",
+      "confirm": "on",
+      "approved_by": "operator"
+    },
+    "started": "2026-10-26T15:25:52",
+    "http": 200,
+    "seconds": 4.5,
+    "page_head": "<!doctype html>\n<html lang=\"en\" data-theme=\"dark\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Udjat \u2014 Check result</title>\n<script src=\"https://unpkg.com/htmx.org@2.0.4\"></script>\n<style>\n:root{\n  --bg:#0d1117; --panel:#161b22; --panel2:#1c2128; --border:#30363d;\n  --text:#e6edf3; --muted:#8b949e; --accent:#58a6ff; --accent-dim:#1f6feb",
+    "status": "executed",
+    "result": "[2026-10-26T12:25:55.484389+00:00] target=ginandjuice.shop playbook=sqlmap-injection-probe verdict=not_found approved_by=operator :: in-house probe (sqlmap unavailable: sqlmap did not run \u2014 BUDGET BLOCKED: adapter has no enforceable shared per-request transport; coverage incomplete): no SQL error signature and no boolean differential across the 4 bounded probes; other SQLi techniques untested || sent=4/6; GET; masked-values=0; base=200/10512B; quote=200/8686B; true=200/8712B; false=200/8712B; cookies=[AWSALB,AWSALBCORS,session]"
+  },
+  {
+    "match_id": 8,
+    "playbook": "sqlmap-injection-probe",
+    "target": null,
+    "form": {
+      "url": "https://ginandjuice.shop:443/blog/post?postId=5",
+      "param": "postId",
+      "data": "",
+      "cookie": "",
+      "confirm": "on",
+      "approved_by": "operator"
+    },
+    "started": "2026-10-26T15:26:58",
+    "http": 200,
+    "seconds": 6.1,
+    "page_head": "<!doctype html>\n<html lang=\"en\" data-theme=\"dark\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Udjat \u2014 Check result</title>\n<script src=\"https://unpkg.com/htmx.org@2.0.4\"></script>\n<style>\n:root{\n  --bg:#0d1117; --panel:#161b22; --panel2:#1c2128; --border:#30363d;\n  --text:#e6edf3; --muted:#8b949e; --accent:#58a6ff; --accent-dim:#1f6feb",
+    "status": "executed",
+    "result": "[2026-10-26T12:27:00.807200+00:00] target=ginandjuice.shop playbook=sqlmap-injection-probe verdict=not_found approved_by=operator :: in-house probe (sqlmap unavailable: sqlmap did not run \u2014 BUDGET BLOCKED: adapter has no enforceable shared per-request transport; coverage incomplete): the endpoint answers both boolean controls identically with HTTP 400 while the benign value returned 200: the parameter validates or rejects payload syntax before the query, so quote-based injection is not reachable in these 4 requests (encoded variants and other techniques untested) || sent=4/6; GET; masked-values=0; base=200/12906B; quote=400/22B; true=400/22B; false=400/22B; cookies=[AWSALB,AWSALBCORS,session]"
+  }
+]

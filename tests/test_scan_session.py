@@ -60,15 +60,26 @@ class CookieBindingTests(ProjectCase):
                               "sid=abc", https_only=True)
         seen = []
 
+        seen = []
+
         def fake(url, *args, **kwargs):
-            seen.append(dict(getattr(url, "headers", {}) or {}))
+            seen.append((getattr(url, "full_url", ""),
+                         dict(getattr(url, "headers", {}) or {})))
             return _Response()
 
         with runtime.run_context(self.project, session="alice"), \
                 patch.object(crawler.scope, "urlopen", fake):
             crawler._fetch_text("http://app.example.test/")
 
-        self.assertNotIn("Cookie", seen[0])
+        # The invariant is *cleartext*, not "any request": the authenticated
+        # pass upgrades the http seed to its https twin, where the cookie
+        # belongs. No request that actually goes out over http may carry it.
+        cleartext = [headers for url, headers in seen if url.startswith("http://")]
+        self.assertFalse([h for h in cleartext if "Cookie" in h],
+                         "session cookie sent over cleartext")
+        self.assertTrue(any("Cookie" in headers for url, headers in seen
+                            if url.startswith("https://")),
+                        "the https twin did not carry the session")
 
     def test_deleted_session_fails_loudly(self):
         sessions.save_session(self.project, "alice", "user", "app.example.test",

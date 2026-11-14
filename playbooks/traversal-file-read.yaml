@@ -1,0 +1,23 @@
+id: traversal-file-read
+category: INPVAL
+trigger:
+  indicator: "an endpoint takes a file/path parameter (page, file, language, download, path)"
+  context: "file viewers, language switchers, download handlers and include-style routes"
+technique: "One control (a filename that does not exist) then three traversal spellings for /etc/passwd. Confirmation needs the file's own first line (root:x:0:0) in a 2xx response AND a control that does not already contain it; a gate, a failed control or a transport error is inconclusive."
+tool_hint: "built-in traversal-file-read check from the matching report page"
+confidence: high
+severity: high
+auto_try: false
+requires_second_confirmation: false
+source: "manual"
+notes: "Read-only: nothing is written, uploaded or executed. Reading /etc/passwd is the smallest proof that the parameter reaches the filesystem; the check never requests application secrets, and a dirty control invalidates the run by design."
+steps:
+  - "Provide the endpoint URL and the file/path parameter name. Approve the match (layer 0); no in-check checkbox is needed because only reads happen."
+  - "The check first requests a harmless nonexistent filename and refuses to judge anything if that page already contains the marker."
+  - "It then requests three traversal spellings for /etc/passwd: literal, percent-encoded and the doubled-dot form."
+  - "Confirmed requires a 2xx response containing root:x:0:0 while the control stayed clean."
+  - "A login/redirect/access gate on the control, or a transport failure on every traversal request, is inconclusive."
+  - "No marker anywhere with a clean control is not_found for this parameter."
+verification:
+  true_positive: "A traversal spelling returns HTTP 2xx whose body contains root:x:0:0, and the control request (a nonexistent filename) does not. Evidence lists each payload, its status and the marker flag."
+  false_positive: "The control page itself contains the marker, the response is a login gate, or the marker arrives from a cached or static file rather than the parameter."

@@ -1,0 +1,42 @@
+id: opencode2-info-git-history
+category: INFO
+trigger:
+  indicator: exposed .git metadata and commit history
+  context: /.git/HEAD and /.git/logs/HEAD are readable and include commit history
+technique: 'Detection-only: fetch .git/HEAD and .git/logs/HEAD and check for a ref
+  pointer and commit hashes. Confirmed when Git metadata and history are readable;
+  the repository is not downloaded and no credentials are extracted.'
+tool_hint: Bounded HTTP client; GET /.git/HEAD and /.git/logs/HEAD. Read status and
+  short ref/hash markers only.
+confidence: low
+severity: medium
+auto_try: false
+requires_second_confirmation: false
+source: 'writeup: PortSwigger - Lab: Information disclosure in version control history'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=https://portswigger.net/web-security/information-disclosure/exploiting/lab-infoleak-in-version-control-history;
+  extraction=offline; extracted_at=2026-10-22T18:07:08+00:00; UNTESTED - methodology
+  only, never auto-run.
+
+  Reviewed for the second pilot: two metadata GETs, ref/hash markers only, no repository
+  download and no credential extraction.'
+exclude: []
+steps:
+- 'GET /.git/HEAD and check for a ref: refs/heads/ pointer.'
+- GET /.git/logs/HEAD and check for one or more 40-hex commit hashes.
+- Confirm when both metadata files are readable and the history marker is present.
+- Do not download the repository, inspect commit diffs, or extract any credential
+  from history.
+verification:
+  true_positive: Git metadata and commit history are readable from the web root, proving
+    information disclosure in version control history.
+  false_positive: Dotfiles are blocked, the paths return 404, HEAD is not a Git ref,
+    or the history file is a generic error page.
+references:
+- https://portswigger.net/web-security/information-disclosure/exploiting/lab-infoleak-in-version-control-history
+- https://portswigger.net/web-security/information-disclosure/exploiting
+tier: draft
+keywords:
+- information-disclosure
+- git
+- version-control
+- commit-history

@@ -1,0 +1,36 @@
+id: hsts-lifetime-policy-weakness-check
+category: CONFIG
+trigger:
+  indicator: https://example.test/account
+confidence: low
+auto_try: false
+requires_second_confirmation: false
+source: 'writeup: C:\Users\Mohamed Hassan\AppData\Local\Temp\opencode\writeups_opencode_batch2\08_hsts_lifetime_policy_weakness_check.md'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=C:\Users\Mohamed Hassan\AppData\Local\Temp\opencode\writeups_opencode_batch2\08_hsts_lifetime_policy_weakness_check.md;
+  extraction=offline; extracted_at=2026-10-23T08:01:31+00:00; UNTESTED - methodology
+  only, never auto-run.
+
+  Offline parse: 0 weapon line(s) and 0 code block(s) dropped by the denylist. Unreviewed
+  heuristic — operator must edit before saving. A short or malformed HSTS lifetime
+  leaves a window where the first visit (or an active network attacker) can strip
+  TLS downgrade on subsequent requests; the fix is a long max-age plus includeSubDomains.
+
+  Related: active-mixed-content-reference-scan'
+exclude: []
+steps:
+- Send one HTTP GET to an https:// URL and read the Strict-Transport-Security response
+  header.
+- 'Evaluate only a header that is present: confirm weakness when max-age is below
+  15552000 (180 days) or when the header exists with no max-age directive at all (browsers
+  ignore such a policy).'
+- A header with max-age at or above 180 days is not found; note (without confirming)
+  when the includeSubDomains directive is missing.
+- An absent HSTS header is reported as not found with an explicit note — header absence
+  itself is tracked by the missing-headers baseline check, not double-counted here.
+- HTTP 401/403/3xx/429/5xx pages are inconclusive — no HSTS verdict for an unserved
+  page.
+- 'The URL must be https:// (error otherwise): HSTS only applies to secure origins.
+  Header value quoted capped; no body content read.'
+references: []
+tier: draft
+keywords: []

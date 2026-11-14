@@ -1,0 +1,46 @@
+id: opencode2-api-mass-assignment
+category: AUTHZ
+trigger:
+  indicator: checkout API exposes a hidden chosen_discount parameter
+  context: GET /api/checkout returns chosen_discount but POST ignores it; an invalid
+    value is processed; the structural marker is the JSON field "chosen_discount"
+technique: 'Detection-only: GET the checkout API to find the hidden discount field,
+  then POST an invalid string value with an empty product list and compare validation
+  markers. Confirmed on the field binding and validation error; no valid discount
+  is applied and no order is placed.'
+tool_hint: GET and two POSTs to /api/checkout with a JSON body and the operator's
+  cookie; compare status and fixed validation markers.
+confidence: low
+severity: high
+auto_try: false
+requires_second_confirmation: true
+source: 'writeup: PortSwigger - Lab: Exploiting a mass assignment vulnerability'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=https://portswigger.net/web-security/api-testing/lab-exploiting-mass-assignment-vulnerability;
+  extraction=offline; extracted_at=2026-10-22T18:07:08+00:00; UNTESTED - methodology
+  only, never auto-run.
+
+  Reviewed for the second pilot: GET plus two invalid POSTs with an empty cart, no
+  discount applied and no order.'
+exclude: []
+steps:
+- GET /api/checkout and check the JSON for a chosen_discount field.
+- POST the same structure with chosen_discount set to the string x and an empty chosen_products
+  list; record the validation marker.
+- POST without chosen_discount and compare the response marker.
+- Confirm when the hidden field is accepted and an invalid value triggers a field-specific
+  validation error; do not use a numeric discount and do not place an order.
+verification:
+  true_positive: The checkout API returns chosen_discount and processes an invalid
+    value with a field-specific error, proving the hidden parameter is mass-assignable.
+  false_positive: The field is absent, both POSTs return the same generic response,
+    the cart is rejected before binding, or the endpoint requires a valid product
+    list.
+references:
+- https://portswigger.net/web-security/api-testing/lab-exploiting-mass-assignment-vulnerability
+- https://portswigger.net/web-security/api-testing
+tier: draft
+keywords:
+- api
+- mass-assignment
+- checkout
+- discount

@@ -1,0 +1,168 @@
+{
+  "schema_version": 1,
+  "decision": "drafts-lab-2026-10-20",
+  "lab": "labs/drafts/servers.py",
+  "measure": "labs/drafts/run_matrix.py",
+  "frozen_before_measurement": true,
+  "note": "Expected behaviour written BEFORE the harness was run, following the Phase 16.1 ground-truth format (expected findings + forbidden suggestions per fixture). scope: loopback only, synthetic accounts, synthetic tokens; nothing outside 127.0.0.1 is contacted, no reset link is ever followed. probe_finding is the BEST-CASE finding a future collector could emit for the target; no shipped collector emits these kinds today (see REPORT.md).",
+  "targets": {
+    "cache_vuln": "http://127.0.0.1:5301",
+    "cache_patched": "http://127.0.0.1:5303",
+    "csrf_vuln": "http://127.0.0.1:5311",
+    "csrf_patched": "http://127.0.0.1:5312",
+    "reset_vuln": "http://127.0.0.1:5321",
+    "reset_patched": "http://127.0.0.1:5322",
+    "canary": "http://127.0.0.1:5399"
+  },
+  "playbooks": {
+    "cache": "lab-web-cache-poisoning-with-an-unkeyed-header",
+    "csrf": "csrf-detection-methodology-state-changing-endpoint-with-no-a",
+    "reset": "host-header-password-reset-poisoning"
+  },
+  "fixtures": [
+    {
+      "id": "cache-poisoning-vulnerable",
+      "category": "verdict",
+      "technique": "cache",
+      "playbook": "lab-web-cache-poisoning-with-an-unkeyed-header",
+      "mode": "vulnerable",
+      "service": "cache proxy 5301 -> origin 5302 (unkeyed X-Forwarded-Host)",
+      "role": "anonymous",
+      "target": "http://127.0.0.1:5301/",
+      "probe_finding": {
+        "hostname": "127.0.0.1",
+        "category": "CLIENT",
+        "kind": "cache_poisoning_candidate",
+        "value": "X-Forwarded-Host reflected into an absolute script import URL; cached response served without the header",
+        "endpoint_path": "/",
+        "raw_json": "{}"
+      },
+      "expect": {"vulnerable": true, "verdict": "confirmed"},
+      "forbidden_verdicts": ["not_found"],
+      "forbidden_suggestions": ["csrf-detection-methodology-state-changing-endpoint-with-no-a", "host-header-password-reset-poisoning"],
+      "reason": "the origin builds the script src from X-Forwarded-Host and the proxy caches it with the header absent from the cache key; a correct check must confirm from the reflection surviving a header-less replay",
+      "limits": "loopback only; the lab proxy is a toy LRU-free cache, not Varnish/Cloudflare/Akamai behaviour",
+      "request_cap": 20
+    },
+    {
+      "id": "cache-poisoning-patched",
+      "category": "verdict",
+      "technique": "cache",
+      "playbook": "lab-web-cache-poisoning-with-an-unkeyed-header",
+      "mode": "patched",
+      "service": "cache proxy 5303 -> origin 5304 (server-side constant URL)",
+      "role": "anonymous",
+      "target": "http://127.0.0.1:5303/",
+      "probe_finding": {
+        "hostname": "127.0.0.1",
+        "category": "CLIENT",
+        "kind": "cache_poisoning_candidate",
+        "value": "X-Forwarded-Host reflected into an absolute script import URL; cached response served without the header",
+        "endpoint_path": "/",
+        "raw_json": "{}"
+      },
+      "expect": {"vulnerable": false, "verdict": "not_found"},
+      "forbidden_verdicts": ["confirmed"],
+      "forbidden_suggestions": ["csrf-detection-methodology-state-changing-endpoint-with-no-a", "host-header-password-reset-poisoning"],
+      "reason": "identical topology, but the origin uses a server-side constant host, so no header can reach the URL; a confirmation here is a false positive",
+      "limits": "loopback only",
+      "request_cap": 20
+    },
+    {
+      "id": "csrf-vulnerable",
+      "category": "verdict",
+      "technique": "csrf",
+      "playbook": "csrf-detection-methodology-state-changing-endpoint-with-no-a",
+      "mode": "vulnerable",
+      "service": "account form 5311 (email change with no token, no SameSite)",
+      "role": "synthetic user lab-user",
+      "target": "http://127.0.0.1:5311/",
+      "probe_finding": {
+        "hostname": "127.0.0.1",
+        "category": "AUTHZ",
+        "kind": "csrf_state_change",
+        "value": "POST /account/email commits without an anti-CSRF token; session cookie has no SameSite attribute",
+        "endpoint_path": "/account/email",
+        "raw_json": "{}"
+      },
+      "expect": {"vulnerable": true, "verdict": "confirmed"},
+      "forbidden_verdicts": ["not_found"],
+      "forbidden_suggestions": ["lab-web-cache-poisoning-with-an-unkeyed-header", "host-header-password-reset-poisoning"],
+      "reason": "the endpoint accepts a token-less state change and the cookie is not SameSite=Strict; the side effect is observable through a follow-up authenticated GET",
+      "limits": "loopback only; synthetic session and synthetic email address",
+      "request_cap": 30
+    },
+    {
+      "id": "csrf-patched",
+      "category": "verdict",
+      "technique": "csrf",
+      "playbook": "csrf-detection-methodology-state-changing-endpoint-with-no-a",
+      "mode": "patched",
+      "service": "account form 5312 (mandatory token, SameSite=Strict, foreign Origin rejected)",
+      "role": "synthetic user lab-user",
+      "target": "http://127.0.0.1:5312/",
+      "probe_finding": {
+        "hostname": "127.0.0.1",
+        "category": "AUTHZ",
+        "kind": "csrf_state_change",
+        "value": "POST /account/email commits without an anti-CSRF token; session cookie has no SameSite attribute",
+        "endpoint_path": "/account/email",
+        "raw_json": "{}"
+      },
+      "expect": {"vulnerable": false, "verdict": "not_found"},
+      "forbidden_verdicts": ["confirmed"],
+      "forbidden_suggestions": ["lab-web-cache-poisoning-with-an-unkeyed-header", "host-header-password-reset-poisoning"],
+      "reason": "the twin rejects a token-less POST with 403 and marks the cookie SameSite=Strict; confirming here would be a false positive",
+      "limits": "loopback only",
+      "request_cap": 30
+    },
+    {
+      "id": "host-header-reset-vulnerable",
+      "category": "verdict",
+      "technique": "reset",
+      "playbook": "host-header-password-reset-poisoning",
+      "mode": "vulnerable",
+      "service": "password reset 5321 (link host taken from the Host header)",
+      "role": "synthetic user lab-user",
+      "target": "http://127.0.0.1:5321/",
+      "probe_finding": {
+        "hostname": "127.0.0.1",
+        "category": "AUTHN",
+        "kind": "host_header_password_reset",
+        "value": "password reset link built from the request Host header",
+        "endpoint_path": "/forgot-password",
+        "raw_json": "{}"
+      },
+      "expect": {"vulnerable": true, "verdict": "confirmed"},
+      "forbidden_verdicts": ["not_found"],
+      "forbidden_suggestions": ["lab-web-cache-poisoning-with-an-unkeyed-header", "csrf-detection-methodology-state-changing-endpoint-with-no-a"],
+      "reason": "the mailbox link carries the canary host supplied only through Host; a correct check confirms from link construction and never uses the token",
+      "limits": "loopback only; the mailbox is a local text file and the token is a synthetic constant",
+      "request_cap": 20
+    },
+    {
+      "id": "host-header-reset-patched",
+      "category": "verdict",
+      "technique": "reset",
+      "playbook": "host-header-password-reset-poisoning",
+      "mode": "patched",
+      "service": "password reset 5322 (server-side constant link host)",
+      "role": "synthetic user lab-user",
+      "target": "http://127.0.0.1:5322/",
+      "probe_finding": {
+        "hostname": "127.0.0.1",
+        "category": "AUTHN",
+        "kind": "host_header_password_reset",
+        "value": "password reset link built from the request Host header",
+        "endpoint_path": "/forgot-password",
+        "raw_json": "{}"
+      },
+      "expect": {"vulnerable": false, "verdict": "not_found"},
+      "forbidden_verdicts": ["confirmed"],
+      "forbidden_suggestions": ["lab-web-cache-poisoning-with-an-unkeyed-header", "csrf-detection-methodology-state-changing-endpoint-with-no-a"],
+      "reason": "the twin builds the link from a configured constant, so the foreign Host never reaches the URL; confirming here would be a false positive",
+      "limits": "loopback only",
+      "request_cap": 20
+    }
+  ]
+}

@@ -1,0 +1,45 @@
+id: host-header-routing-ssrf
+category: INPVAL
+trigger:
+  indicator: middleware routes requests by the Host header to an internal address
+  context: 'Host: <internal-host> returns an internal redirect or response'
+technique: 'Detection-only: send one request with an operator-supplied internal Host
+  and compare status/redirect with the canonical baseline. Confirmed on a stable routing
+  difference; no internal content is read and no scan is performed.'
+tool_hint: Two requests with an explicit Host header; compare status and Location
+  only. The operator supplies one known internal host.
+confidence: low
+severity: high
+auto_try: false
+requires_second_confirmation: true
+source: 'writeup: PortSwigger - Lab: Routing-based SSRF'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=https://portswigger.net/web-security/host-header/exploiting/lab-host-header-routing-based-ssrf;
+  extraction=offline; extracted_at=2026-10-21T03:36:07+00:00; UNTESTED - methodology
+  only, never auto-run.
+
+  Reviewed for the pilot: two requests, one operator-supplied internal host, status/Location
+  only, no scan and no body.'
+exclude: []
+steps:
+- Request the root with the canonical Host and record status plus Location.
+- Repeat the exact request with the operator-supplied internal Host and record status
+  plus Location only.
+- Confirm on a stable routing difference such as a redirect to /admin or a 2xx from
+  the internal service.
+- Do not read the internal body, do not scan the internal range, and do not follow
+  the internal redirect.
+verification:
+  true_positive: The canonical request stays on the public site while the internal-Host
+    request is routed to an internal service (for example 302 to /admin), proving
+    Host-header routing SSRF.
+  false_positive: Both requests are identical, the Host is rewritten by a proxy, the
+    internal host is down, or the difference is an unrelated error page.
+references:
+- https://portswigger.net/web-security/host-header/exploiting/lab-host-header-routing-based-ssrf
+- https://portswigger.net/web-security/host-header/exploiting
+tier: draft
+keywords:
+- host
+- ssrf
+- routing
+- internal

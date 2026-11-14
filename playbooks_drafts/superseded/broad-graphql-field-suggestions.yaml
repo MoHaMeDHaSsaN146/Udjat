@@ -1,0 +1,28 @@
+# SUPERSEDED 2026-10-26 -- merged into opencode4-graphql-suggestions.
+# same class and marker, identical score (0.5919); its GET request shape was absorbed as the first step of the survivor, whose own method is POST. Complementary, not redundant.
+#
+# Retained verbatim because AGENTS.md forbids deleting a playbook
+# without explicit operator approval. It is NOT loaded: the loader
+# globs playbooks_drafts/*.yaml and does not descend into subfolders.
+# Deleting it is a separate, operator-approved action. The full diff
+# and the per-band reasoning are in
+# labs/disambig/REPORT-2026-10-26-merges.md
+id: broad-graphql-field-suggestions
+category: INFO
+trigger:
+  indicator: "http://example.test/graphql — schema suggestions returned to an invalid query"
+confidence: low
+auto_try: false
+requires_second_confirmation: false
+source: "synthetic: cybergym-broad 2026-10-27 (INVENTED scenario — not a CVE, not a write-up, no real report)"
+notes: "PROVENANCE: input_kind=invented_scenario; batch=cybergym-broad-2026-10-27; no external source exists for this scenario and none is claimed. UNTESTED by any automated check — methodology only, never auto-run. Detection here is passive: one bounded GET, verdict from the served document, no payloads, no mutation. Class: API descriptor. Stack: GraphQL."
+exclude: []
+steps:
+- "Send one GET with an invalid field name."
+- "Confirm only when the error suggests concrete field names."
+- "Report the suggestion count only. Do not walk the schema."
+- "A generic syntax error is not this class."
+references: []
+tier: draft
+keywords: ["graphql", "typename"]
+body_formats: ["graphql-suggestions"]

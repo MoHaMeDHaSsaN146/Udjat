@@ -23,6 +23,7 @@ import concurrent.futures
 import json
 import logging
 import shutil
+import sqlite3
 import threading
 import time
 import urllib.error
@@ -163,8 +164,15 @@ def _job_options(job: dict) -> dict:
 
 
 def ffuf_available() -> bool:
-    from app.collectors._shell import budget_blocked
-    return shutil.which("ffuf") is not None and not budget_blocked(['ffuf', '-u', 'target'])
+    """True when the binary exists; admission is judged per command.
+
+    The old check asked `budget_blocked(['ffuf','-u','target'])`, an argv
+    that can never match the bounded profile (no -w/-rate/-mc/-o/-x), so
+    it returned False on every host and every job silently used the
+    Python fallback (measured 2026-11-04). Availability is a host fact;
+    the shell spine attaches the gateway when the command actually runs.
+    """
+    return shutil.which("ffuf") is not None
 
 
 def _now() -> str:
@@ -570,6 +578,12 @@ def start_job(project, target_url: str, mode: str,
     if mode == "cluster" and not ffuf_available():
         raise ValueError("cluster-bomb mode needs ffuf (not on PATH); "
                          "use single-position or install ffuf")
+    from app import target_budget
+    try:
+        target_budget.apply(project)
+    except (OSError, ValueError, sqlite3.Error) as exc:
+        log.warning("target budget apply skipped for fuzz job: %s", exc)
+    rate = target_budget.cap_rate(project, rate)
     rate = max(MIN_RATE, int(rate or DEFAULT_RATE))
     if rate > 200:
         log.info("fuzz rate %d/s is aggressive — operator's choice", rate)
@@ -626,7 +640,7 @@ def _run_job(project, job_id: int, on_event: ProgressFn | None = None) -> dict:
             raise ValueError(f"job {job_id} is {job['status']}, not running")
         job_dir = _job_dir(project, job_id)
         if summary["engine"] == "python-fallback":
-            summary["coverage"] = "ffuf has no enforceable shared transport; using bounded Python fallback"
+            summary["coverage"] = "ffuf is not installed; using the bounded Python fallback"
             _audit(job_dir, summary["coverage"])
         lists_1 = json.loads(job["lists1"])
         words_1 = (job_dir / "merged_1.txt").read_text(encoding="utf-8").splitlines()
@@ -841,8 +855,40 @@ AUTO_MAX_HOSTS = 10
 FULL_PRESET_LISTS = ["dirs/dirs.txt"]
 
 
+def _candidate_origins(project, host: str) -> list[str]:
+    """Concrete origins for one host, preserving an explicit port.
+
+    A bare ``http://host`` probe silently misses every service that is not on
+    :80/:443. The project's declared origin and its scope lines already carry
+    the real port, so use them first and fall back to the old scheme guess only
+    when the project has no concrete origin for this host.
+    """
+    from app import origins, scope
+
+    candidates: list[str] = []
+
+    def add(value: str) -> None:
+        value = (value or "").rstrip("/")
+        if value and value not in candidates:
+            candidates.append(value)
+
+    add(origins.origin_for(project, host) or "")
+    try:
+        for line in scope.load_scope_lines(project.project_dir):
+            if not line.lower().startswith(("http://", "https://")):
+                continue
+            parts = urllib.parse.urlsplit(line)
+            if (parts.hostname or "").lower() == host.lower():
+                add(f"{parts.scheme}://{parts.netloc}")
+    except (OSError, ValueError):
+        pass
+    if not candidates:
+        candidates = [f"https://{host}", f"http://{host}"]
+    return candidates
+
+
 def _auto_bases(project) -> list[str]:
-    """Reachable base URLs for AUTO jobs: alive hosts first, https preferred."""
+    """Reachable base URLs for AUTO jobs: alive hosts first, real ports kept."""
     from app import db
 
     try:
@@ -857,13 +903,14 @@ def _auto_bases(project) -> list[str]:
             hosts = []
     bases: list[str] = []
     for host in hosts[:AUTO_MAX_HOSTS]:
-        for scheme in ("https", "http"):
+        for base in _candidate_origins(project, host):
             try:
                 req = urllib.request.Request(
-                    f"{scheme}://{host}/",
+                    base + "/",
                     headers={"User-Agent": "Mozilla/5.0 (Udjat fuzzer)"})
                 with target_urlopen(req, timeout=10):
-                    bases.append(f"{scheme}://{host}")
+                    if base not in bases:
+                        bases.append(base)
                     break
             except (OSError, ValueError, TimeoutError):
                 continue
@@ -1043,6 +1090,24 @@ def run_job(project, job_id: int, on_event=None):
         owned = not (parent and parent['project'].db_path == project.db_path and parent['scan_id'])
         scan_id = db.create_scan(project.db_path) if owned else parent['scan_id']
         with run_context(project, scan_id, parent['scope'] if not owned else None):
+            # Endpoint registration capture uses the SAME operator credentials
+            # the job itself is using (a Cookie header in the job options, else
+            # a saved session bound to the target host). Without this a fuzzer
+            # endpoint would be observed anonymously only — the session gap
+            # that made every authenticated hit look like a login page.
+            from app import endpoint_capture
+            opts = _job_options(job)
+            cookie = next((str(v) for k, v in opts['headers'].items()
+                           if str(k).lower() == 'cookie'), '')
+            host = urllib.parse.urlsplit(str(job.get('target') or '')).netloc
+            try:
+                capture = endpoint_capture.start(
+                    project, scan_id, None,
+                    session=endpoint_capture.session_for_host(project, host, cookie),
+                    backfill_priority=False)
+            except (OSError, ValueError) as exc:
+                log.warning('registration capture disabled for fuzz job: %s', exc)
+                capture = None
             try:
                 scope.check_or_raise(job['target'], project.project_dir)
                 result = _run_job(project, job_id, on_event)
@@ -1050,6 +1115,9 @@ def run_job(project, job_id: int, on_event=None):
                 db.finish_fuzz_job(project.db_path, job_id, 'failed', 'none', 0, 0)
                 _audit(_job_dir(project, job_id), f'FAILED: {exc}')
                 result = {'job_id':job_id, 'status':'failed', 'hits':0, 'suggestions':0, 'error':str(exc)}
+            finally:
+                if capture is not None:
+                    capture.close()
             if owned:
                 db.finish_scan(project.db_path, scan_id, result['status'])
             return result

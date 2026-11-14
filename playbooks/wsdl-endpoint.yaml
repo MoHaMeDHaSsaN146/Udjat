@@ -1,0 +1,20 @@
+id: wsdl-endpoint
+category: CONFIG
+trigger:
+  indicator: "a SOAP or web-services endpoint"
+  context: "legacy SOAP services, .asmx/.svc, `?wsdl` handlers"
+technique: "Request the endpoint with `?wsdl` and confirm the response is a WSDL definitions document (definitions root, targetNamespace, wsdl namespace). No method is invoked."
+tool_hint: "built-in wsdl-endpoint check from the matching report page"
+confidence: high
+severity: info
+auto_try: false
+requires_second_confirmation: false
+source: "manual"
+notes: "Disclosure only: the service map is public, but nothing is called. A login page or HTML error page is not_found."
+steps:
+  - "Give the SOAP endpoint URL (with or without `?wsdl`)."
+  - "The check appends `wsdl` when the URL lacks it and reads the response once."
+  - "Confirmed only when the body contains a definitions root or the wsdl namespace."
+verification:
+  true_positive: "The response is XML with `<definitions>`/`wsdl:definitions` and a targetNamespace."
+  false_positive: "A generic XML error document that happens to mention wsdl in a comment; the definitions root is required."

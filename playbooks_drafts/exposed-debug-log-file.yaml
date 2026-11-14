@@ -1,0 +1,25 @@
+id: exposed-debug-log-file
+category: CONFIG
+trigger:
+  indicator: https://host/debug.log
+confidence: low
+auto_try: false
+requires_second_confirmation: false
+source: 'writeup: h1-#775504'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=hackerone.com/reports/775504; extraction=offline;
+  extracted_at=2026-10-22T22:21:05+00:00; UNTESTED - methodology only, never auto-run.
+
+  Offline parse: 0 weapon line(s) and 0 code block(s) dropped by the denylist. Unreviewed
+  heuristic — operator must edit before saving. Remove log files from the web root,
+  ship them to a central store outside the document directory, and configure the web
+  server to deny access to common log names.'
+exclude: []
+steps:
+- Send a GET with no payload to `https://<host>/debug.log`.
+- Confirm only when the response is `200` and the body contains log-severity line
+  markers (`ERROR`, `WARNING`, `Stack trace`, `DEBUG`).
+- Evidence limited to which marker prefixes matched and their count; line text is
+  never quoted.
+references: []
+tier: draft
+keywords: []

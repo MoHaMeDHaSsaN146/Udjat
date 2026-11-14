@@ -1,0 +1,25 @@
+id: exposed-git-config
+category: INFO
+trigger:
+  indicator: https://host/.git/config
+confidence: low
+auto_try: false
+requires_second_confirmation: false
+source: 'writeup: h1-#248693'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=hackerone.com/reports/248693; extraction=offline;
+  extracted_at=2026-10-21T03:38:44+00:00; UNTESTED - methodology only, never auto-run.
+
+  Offline parse: 0 weapon line(s) and 0 code block(s) dropped by the denylist. Unreviewed
+  heuristic — operator must edit before saving. Serve version-control metadata nowhere;
+  keep build deploy directories free of `.git`.'
+exclude: []
+steps:
+- Send a GET with no payload to `https://<host>/.git/config`.
+- Confirm only when the response is 200 and the body contains one of the literal markers
+  `repositoryformatversion` or `[core]` (config-section shape proves the dot-file
+  is served, not a 404 page).
+- Cite the status and marker presence only; object storage reading (`/.git/objects/...`)
+  is never attempted.
+references: []
+tier: draft
+keywords: []

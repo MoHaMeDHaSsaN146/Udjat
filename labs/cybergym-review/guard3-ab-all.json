@@ -1,0 +1,307 @@
+[
+  {
+    "project": "hackbot-review-anon",
+    "scan_id": 1,
+    "findings": 23,
+    "before": 21,
+    "after": 17,
+    "removed": [
+      {
+        "score": 0.3581,
+        "playbook": "graphql-introspection-exposure",
+        "route": "127.0.0.1/tutorial/graphql-introspection.json",
+        "matched": [
+          "graphql-introspection (body format) [Tier B]"
+        ]
+      },
+      {
+        "score": 0.4675,
+        "playbook": "prometheus-metrics-exposed",
+        "route": "127.0.0.1/download/prometheus-sample.txt",
+        "matched": [
+          "prometheus (body format) [Tier B]"
+        ]
+      },
+      {
+        "score": 0.3581,
+        "playbook": "opencode3-graphql-introspection",
+        "route": "127.0.0.1/tutorial/graphql-introspection.json",
+        "matched": [
+          "graphql-introspection (body format) [Tier B]"
+        ]
+      },
+      {
+        "score": 0.3581,
+        "playbook": "opencode4-graphql-batching",
+        "route": "127.0.0.1/tutorial/graphql-introspection.json",
+        "matched": [
+          "graphql-introspection (body format) [Tier B]"
+        ]
+      }
+    ],
+    "added": []
+  },
+  {
+    "project": "hackbot-review",
+    "scan_id": 1,
+    "findings": 23,
+    "before": 21,
+    "after": 17,
+    "removed": [
+      {
+        "score": 0.3581,
+        "playbook": "graphql-introspection-exposure",
+        "route": "127.0.0.1/tutorial/graphql-introspection.json",
+        "matched": [
+          "graphql-introspection (body format) [Tier B]"
+        ]
+      },
+      {
+        "score": 0.4675,
+        "playbook": "prometheus-metrics-exposed",
+        "route": "127.0.0.1/download/prometheus-sample.txt",
+        "matched": [
+          "prometheus (body format) [Tier B]"
+        ]
+      },
+      {
+        "score": 0.3581,
+        "playbook": "opencode3-graphql-introspection",
+        "route": "127.0.0.1/tutorial/graphql-introspection.json",
+        "matched": [
+          "graphql-introspection (body format) [Tier B]"
+        ]
+      },
+      {
+        "score": 0.3581,
+        "playbook": "opencode4-graphql-batching",
+        "route": "127.0.0.1/tutorial/graphql-introspection.json",
+        "matched": [
+          "graphql-introspection (body format) [Tier B]"
+        ]
+      }
+    ],
+    "added": []
+  },
+  {
+    "project": "cybergym-batch",
+    "scan_id": 1,
+    "findings": 30,
+    "before": 27,
+    "after": 27,
+    "removed": [],
+    "added": []
+  },
+  {
+    "project": "cybergym-broad",
+    "scan_id": 4,
+    "findings": 118,
+    "before": 136,
+    "after": 136,
+    "removed": [],
+    "added": []
+  },
+  {
+    "project": "cybergym-round3",
+    "scan_id": 1,
+    "findings": 148,
+    "before": 160,
+    "after": 147,
+    "removed": [
+      {
+        "score": 0.4564,
+        "playbook": "opencode2-api-doc-exposure",
+        "route": "127.0.0.1/docs/openapi-examples.json",
+        "matched": [
+          "openapi-spec (body format) [Tier B]",
+          "openapi (parameter) [Tier B]"
+        ]
+      },
+      {
+        "score": 0.4564,
+        "playbook": "swagger-ui-exposed",
+        "route": "127.0.0.1/docs/openapi-examples.json",
+        "matched": [
+          "openapi-spec (body format) [Tier B]",
+          "openapi (parameter) [Tier B]"
+        ]
+      },
+      {
+        "score": 0.35,
+        "playbook": "r3-grafana-datasource-exposure",
+        "route": "127.0.0.1/docs/openapi-examples.json",
+        "matched": [
+          "grafana-datasource (body format) [Tier B]"
+        ]
+      },
+      {
+        "score": 0.35,
+        "playbook": "r3-aws-credentials-exposure",
+        "route": "127.0.0.1/download/aws-credentials-sample.txt",
+        "matched": [
+          "aws-credentials (body format) [Tier B]"
+        ]
+      },
+      {
+        "score": 0.35,
+        "playbook": "r3-github-actions-workflow-exposure",
+        "route": "127.0.0.1/download/deploy-templates.txt",
+        "matched": [
+          "github-actions-workflow (body format) [Tier B]"
+        ]
+      },
+      {
+        "score": 0.35,
+        "playbook": "r3-gitlab-ci-config-exposure",
+        "route": "127.0.0.1/download/deploy-templates.txt",
+        "matched": [
+          "gitlab-ci-config (body format) [Tier B]"
+        ]
+      },
+      {
+        "score": 0.35,
+        "playbook": "r3-jenkinsfile-exposure",
+        "route": "127.0.0.1/download/deploy-templates.txt",
+        "matched": [
+          "jenkinsfile (body format) [Tier B]"
+        ]
+      },
+      {
+        "score": 0.35,
+        "playbook": "exposed-git-config",
+        "route": "127.0.0.1/download/git-config-sample.txt",
+        "matched": [
+          "git-config (body format) [Tier B]"
+        ]
+      },
+      {
+        "score": 0.35,
+        "playbook": "broad-kubeconfig-served",
+        "route": "127.0.0.1/download/kubeconfig-sample.txt",
+        "matched": [
+          "kubeconfig (body format) [Tier B]"
+        ]
+      },
+      {
+        "score": 0.35,
+        "playbook": "r3-kubeconfig-exposure",
+        "route": "127.0.0.1/download/kubeconfig-sample.txt",
+        "matched": [
+          "kubeconfig (body format) [Tier B]"
+        ]
+      },
+      {
+        "score": 0.35,
+        "playbook": "broad-terraform-state-in-webroot",
+        "route": "127.0.0.1/download/tfstate-sample.txt",
+        "matched": [
+          "terraform-state (body format) [Tier B]"
+        ]
+      },
+      {
+        "score": 0.35,
+        "playbook": "r3-terraform-state-exposure",
+        "route": "127.0.0.1/download/tfstate-sample.txt",
+        "matched": [
+          "terraform-state (body format) [Tier B]"
+        ]
+      },
+      {
+        "score": 0.35,
+        "playbook": "kubernetes-service-list-anonymous",
+        "route": "127.0.0.1/tutorial/kubernetes-services.json",
+        "matched": [
+          "k8s-service-list (body format) [Tier B]"
+        ]
+      }
+    ],
+    "added": []
+  },
+  {
+    "project": "known-class-recall",
+    "scan_id": 1,
+    "findings": 49,
+    "before": 63,
+    "after": 63,
+    "removed": [],
+    "added": []
+  },
+  {
+    "project": "lookalike-lab",
+    "scan_id": 1,
+    "findings": 36,
+    "before": 17,
+    "after": 17,
+    "removed": [],
+    "added": []
+  },
+  {
+    "project": "exposure-library-lab",
+    "scan_id": 2,
+    "findings": 21,
+    "before": 21,
+    "after": 17,
+    "removed": [
+      {
+        "score": 0.3581,
+        "playbook": "graphql-introspection-exposure",
+        "route": "192.168.1.2/tutorial/graphql-introspection.json",
+        "matched": [
+          "graphql-introspection (body format) [Tier B]"
+        ]
+      },
+      {
+        "score": 0.4675,
+        "playbook": "prometheus-metrics-exposed",
+        "route": "192.168.1.2/download/prometheus-sample.txt",
+        "matched": [
+          "prometheus (body format) [Tier B]"
+        ]
+      },
+      {
+        "score": 0.3581,
+        "playbook": "opencode3-graphql-introspection",
+        "route": "192.168.1.2/tutorial/graphql-introspection.json",
+        "matched": [
+          "graphql-introspection (body format) [Tier B]"
+        ]
+      },
+      {
+        "score": 0.3581,
+        "playbook": "opencode4-graphql-batching",
+        "route": "192.168.1.2/tutorial/graphql-introspection.json",
+        "matched": [
+          "graphql-introspection (body format) [Tier B]"
+        ]
+      }
+    ],
+    "added": []
+  },
+  {
+    "project": "error-evidence-lab",
+    "scan_id": 1,
+    "findings": 62,
+    "before": 23,
+    "after": 23,
+    "removed": [],
+    "added": []
+  },
+  {
+    "project": "dvwa-lab",
+    "scan_id": 1,
+    "findings": 66,
+    "before": 21,
+    "after": 21,
+    "removed": [],
+    "added": []
+  },
+  {
+    "project": "indep-vulnweb",
+    "scan_id": 1,
+    "findings": 514,
+    "before": 1,
+    "after": 1,
+    "removed": [],
+    "added": []
+  }
+]

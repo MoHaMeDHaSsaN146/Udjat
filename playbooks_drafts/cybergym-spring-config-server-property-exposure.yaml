@@ -1,0 +1,19 @@
+id: cybergym-spring-config-server-property-exposure
+category: CONFIG
+trigger:
+  indicator: "http://example.test/application/default — Spring Cloud Config server answering anonymously"
+confidence: low
+auto_try: false
+requires_second_confirmation: false
+source: "synthetic: cybergym-batch 2026-10-24 (INVENTED scenario — not a CVE, not a write-up, no real report)"
+notes: "PROVENANCE: input_kind=invented_scenario; batch=cybergym-batch-2026-10-24; no external source exists for this scenario and none is claimed. UNTESTED by any automated check — methodology only, never auto-run. Detection here is passive: one bounded GET, verdict from the served document, no payloads, no mutation. Lookalike to reject: a Spring Boot management endpoint document (no `label`/`profiles` envelope). That endpoint's name is kept out of the steps and used in `exclude` instead — naming it in prose made this draft claim the actuator body format and fire on `/actuator`, `/.env` and `/.git/config`."
+exclude: ["actuator"]
+steps:
+- "Send one GET to `<base>/application/default`."
+- "Confirm only when the body is the config-server envelope: `name`, `profiles`, and a `propertySources` array."
+- "Report key NAMES only. A value under a key such as `spring.datasource.password` is a credential: quote the key, never the value, and never the full `source` object."
+- "HTTP 401/403 means the config server requires auth: the gate holds. HTTP 404/410 is absence."
+- "A Spring Boot management endpoint document is a different class — it has no `label`/`profiles` envelope — and is covered by its own playbook. (Neither that endpoint's name nor the phrase `property sources` is written here on purpose: the matcher reads step text as evidence, so both would widen this draft.)"
+references: []
+tier: draft
+keywords: ["propertysources", "profiles"]

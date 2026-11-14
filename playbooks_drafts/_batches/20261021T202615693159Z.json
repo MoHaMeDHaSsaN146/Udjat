@@ -1,0 +1,34 @@
+{
+  "source": "labs\\pilot_buffy\\corpus",
+  "files_seen": 10,
+  "processed": 10,
+  "written": [
+    "cve-2021-41773-apache-http-server-2-4-49-path-traversal",
+    "cve-2017-5638-apache-struts-2-content-type-parser-expression",
+    "cve-2022-22965-spring-framework-data-binding-property-access",
+    "cve-2022-40684-fortinet-administrative-interface-authenticat",
+    "cve-2021-43798-grafana-plugin-path-traversal",
+    "cve-2023-46805-ivanti-connect-secure-web-component-authentic",
+    "cve-2023-23752-joomla-webservice-endpoint-improper-access-ch",
+    "cve-2023-27524-apache-superset-default-secret-key-session-si",
+    "cve-2024-0012-pan-os-management-web-interface-authentication",
+    "cve-2021-26855-microsoft-exchange-server-ssrf-proxylogon"
+  ],
+  "skipped_identical": [],
+  "skipped_existing": [],
+  "dropped_weapon": {
+    "01-cve-2021-41773-apache-traversal.md": 0,
+    "02-cve-2017-5638-struts-s2045.md": 0,
+    "03-cve-2022-22965-spring4shell.md": 0,
+    "04-cve-2022-40684-fortinet-auth-bypass.md": 0,
+    "05-cve-2021-43798-grafana-traversal.md": 0,
+    "06-cve-2023-46805-ivanti-auth-bypass.md": 0,
+    "07-cve-2023-23752-joomla-api-access.md": 0,
+    "08-cve-2023-27524-superset-default-key.md": 0,
+    "09-cve-2024-0012-panos-auth-bypass.md": 0,
+    "10-cve-2021-26855-exchange-proxylogon.md": 0
+  },
+  "refused_items": [],
+  "errors": [],
+  "run_digest": "1e72541274bf7e46e9ed0330d0fc0d8c19589e087e80861e2a2cbf2f4fd4236c"
+}

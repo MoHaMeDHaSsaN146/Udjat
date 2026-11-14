@@ -1,0 +1,82 @@
+playbook playbooks_drafts/opencode4-cors-expose-headers-wildcard.yaml skipped: schema failure: ('category',): Value error, bad category 'CORS', must be one of ['INFO', 'CONFIG', 'IDENT', 'AUTHN', 'AUTHZ', 'SESS', 'INPVAL', 'ERR', 'CRYPST', 'BUSLOGIC', 'CLIENT']
+playbook playbooks_drafts/opencode4-cors-http-origin.yaml skipped: schema failure: ('category',): Value error, bad category 'CORS', must be one of ['INFO', 'CONFIG', 'IDENT', 'AUTHN', 'AUTHZ', 'SESS', 'INPVAL', 'ERR', 'CRYPST', 'BUSLOGIC', 'CLIENT']
+playbook playbooks_drafts/opencode4-cors-methods-wildcard.yaml skipped: schema failure: ('category',): Value error, bad category 'CORS', must be one of ['INFO', 'CONFIG', 'IDENT', 'AUTHN', 'AUTHZ', 'SESS', 'INPVAL', 'ERR', 'CRYPST', 'BUSLOGIC', 'CLIENT']
+playbook playbooks_drafts/opencode4-cors-null-origin.yaml skipped: schema failure: ('category',): Value error, bad category 'CORS', must be one of ['INFO', 'CONFIG', 'IDENT', 'AUTHN', 'AUTHZ', 'SESS', 'INPVAL', 'ERR', 'CRYPST', 'BUSLOGIC', 'CLIENT']
+playbook playbooks_drafts/opencode4-cors-wildcard-credentials.yaml skipped: schema failure: ('category',): Value error, bad category 'CORS', must be one of ['INFO', 'CONFIG', 'IDENT', 'AUTHN', 'AUTHZ', 'SESS', 'INPVAL', 'ERR', 'CRYPST', 'BUSLOGIC', 'CLIENT']
+snapshot=exact-208-stable.db  scan=1  finished=2026-10-26T08:00:56.862923+00:00  findings=223
+library on disk=309  reconstructed before=313 (survivors restored=4, absorbed re-added=4)
+after-library=309  survivors replaced=4 from after
+
+== B2 merged ==
+  suggestions=262  before=266  delta=-4
+  material: added=0 removed=4  drift: 106 pair(s) with a moved score
+    GONE  f110   /crossdomain.xml       broad-crossdomain-policy-wildcard            band=crossdomain
+    GONE  f127   /graphql               broad-graphql-field-suggestions              band=graphql
+    GONE  f172   /saml/metadata         broad-saml-metadata-public                   band=saml
+    GONE  f207   /version               broad-etcd-version-anonymous                 band=etcd
+  material changes outside the five bands: 0
+  drift inside the five bands: 11 pairs
+    cors-live-probe                              delta=-0.000200 x1
+    crossdomain-wildcard-trust-observation       delta=+0.031600 x1
+    cybergym-etcd-version-exposure               delta=-0.000200 x1
+    cybergym-etcd-version-exposure               delta=+0.049800 x1
+    graphql-introspection-exposure               delta=+0.012800 x1
+    opencode3-cors-credentials                   delta=-0.000200 x1
+    opencode3-graphql-introspection              delta=+0.012700 x1
+    opencode4-graphql-batching                   delta=+0.012700 x1
+    opencode4-graphql-get-query                  delta=+0.012700 x1
+    opencode4-graphql-suggestions                delta=+0.012700 x1
+    r3-saml-metadata-exposure                    delta=+0.023100 x1
+  drift outside the five bands: 95 pairs
+    max |delta| = 0.004600 (opencode3-graphql-introspection on /c2/graphql)
+    f3                            opencode4-server-banner-disclosure           delta=-0.000700
+    f7     /.DS_Store             broad-ds-store-web-root                      delta=-0.000300
+    f7     /.DS_Store             ds-store-file-exposed                        delta=-0.000300
+    f7     /.DS_Store             opencode4-ds-store-exposed                   delta=-0.000300
+    f10    /.git/HEAD             broad-git-head-served                        delta=-0.000100
+    f10    /.git/HEAD             exposed-git-config                           delta=-0.000200
+    f10    /.git/HEAD             opencode2-info-git-history                   delta=-0.000100
+    f11    /.git/config           exposed-git-config                           delta=-0.000200
+    f12    /.htpasswd             broad-basic-auth-realm-disclosure            delta=-0.000200
+    f12    /.htpasswd             broad-htpasswd-served                        delta=-0.000100
+    f14    /.svn/entries          broad-svn-entries-served                     delta=-0.000100
+    f14    /.svn/entries          opencode4-svn-entries-exposed                delta=-0.000100
+    ... 83 more
+
+== the five fixture routes ==
+  /api/profile  [cors]
+    before: [('cors-live-probe', 0.7467), ('opencode3-cors-credentials', 0.7467)]
+    after : [('cors-live-probe', 0.7465), ('opencode3-cors-credentials', 0.7465)]
+  /crossdomain.xml  [crossdomain]
+    before: [('crossdomain-wildcard-trust-observation', 0.7288), ('broad-crossdomain-policy-wildcard', 0.7288)]
+    after : [('crossdomain-wildcard-trust-observation', 0.7604)]
+  /graphql  [graphql]
+    before: [('opencode3-graphql-introspection', 0.5919), ('opencode4-graphql-batching', 0.5919), ('opencode4-graphql-get-query', 0.5919), ('opencode4-graphql-suggestions', 0.5919), ('broad-graphql-field-suggestions', 0.5919), ('graphql-introspection-exposure', 0.5296), ('price-tamper-reflect', 0.35)]
+    after : [('opencode3-graphql-introspection', 0.6046), ('opencode4-graphql-batching', 0.6046), ('opencode4-graphql-get-query', 0.6046), ('opencode4-graphql-suggestions', 0.6046), ('graphql-introspection-exposure', 0.5424), ('price-tamper-reflect', 0.35)]
+  /saml/metadata  [saml]
+    before: [('r3-saml-metadata-exposure', 0.8224), ('broad-saml-metadata-public', 0.8224)]
+    after : [('r3-saml-metadata-exposure', 0.8455)]
+  /version  [etcd]
+    before: [('cybergym-etcd-version-exposure', 0.7957), ('broad-etcd-version-anonymous', 0.7957)]
+    after : [('cybergym-etcd-version-exposure', 0.8455)]
+
+== fixture expectation still covered ==
+  /api/profile         expect=['cors-live-probe', 'opencode3-cors-credentials']
+    before =['cors-live-probe', 'opencode3-cors-credentials']
+    after  =['cors-live-probe', 'opencode3-cors-credentials']  ok
+  /crossdomain.xml     expect=['broad-crossdomain-policy-wildcard', 'crossdomain-wildcard-trust-observation']
+    before =['broad-crossdomain-policy-wildcard', 'crossdomain-wildcard-trust-observation']
+    after  =['crossdomain-wildcard-trust-observation']  ok
+  /graphql             expect=['graphql-introspection-exposure', 'opencode4-graphql-batching']
+    before =['graphql-introspection-exposure', 'opencode4-graphql-batching']
+    after  =['graphql-introspection-exposure', 'opencode4-graphql-batching']  ok
+  /saml/metadata       expect=['broad-saml-metadata-public', 'r3-saml-metadata-exposure']
+    before =['broad-saml-metadata-public', 'r3-saml-metadata-exposure']
+    after  =['r3-saml-metadata-exposure']  ok
+  /version             expect=['broad-etcd-version-anonymous', 'cybergym-etcd-version-exposure']
+    before =['broad-etcd-version-anonymous', 'cybergym-etcd-version-exposure']
+    after  =['cybergym-etcd-version-exposure']  ok
+
+== verdict ==
+  unrelated behaviour: no material change outside the five bands
+  de-duplicated suggestions: +4

@@ -1,0 +1,26 @@
+id: mailmap-file-exposure
+category: INFO
+trigger:
+  indicator: https://host/.mailmap
+confidence: low
+auto_try: false
+requires_second_confirmation: false
+source: 'writeup: h1-#2853023'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=hackerone.com/reports/2853023; extraction=offline;
+  extracted_at=2026-10-28T13:51:20+00:00; UNTESTED - methodology only, never auto-run.
+
+  Offline parse: 0 weapon line(s) and 0 code block(s) dropped by the denylist. Unreviewed
+  heuristic — operator must edit before saving. Do not serve repository management
+  files from public web roots.'
+exclude: []
+steps:
+- Send a GET with no payload to `https://<host>/.mailmap`.
+- Confirm only when the response is `200`, the body is non-empty, and it contains
+  `<...>` mappings.
+- Evidence records a line-count-like token only; identities and emails are never captured.
+references: []
+tier: draft
+keywords: []
+body_formats: []
+body_formats_required: false
+needs_structural_signal: false
