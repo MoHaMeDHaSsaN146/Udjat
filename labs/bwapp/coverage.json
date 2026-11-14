@@ -5,6 +5,18 @@
   "ground_truth_source": "labs/bwapp/bugs.txt",
   "measured_at": "2026-11-12T22:24:58.492305+00:00",
   "method": "menus enumerated through the app's own POST form; parameters confirmed by reflection or read from the page's declared fields; a route is never marked covered without a check",
+  "latest_round": {
+    "date": "2026-11-14",
+    "question": "27 rows previously described only as paths",
+    "page_layer": {"checked": 27, "http_200": 27, "http_404": 0},
+    "new_confirmed_rows": [16, 18, 19, 27, 45, 68, 97, 98],
+    "reconfirmed_rows": [26],
+    "official": "60/118 = 50.8%",
+    "decisions_file": "labs/bwapp/row-decisions-2026-11-14.json",
+    "route_availability_file": "labs/bwapp/route-availability-2026-11-14.json",
+    "sqlmap_file": "labs/bwapp/sqlmap-all-techniques-2026-11-14.json",
+    "live_detectors_file": "labs/bwapp/live-detectors-2026-11-14.json"
+  },
   "summary": {
     "scan_id": 20,
     "endpoints_recorded": 204,

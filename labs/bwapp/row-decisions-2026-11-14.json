@@ -1,0 +1,60 @@
+{
+  "generated_at": "2026-11-14T09:44:00+00:00",
+  "target": "http://127.0.0.1:8081",
+  "page_layer": {
+    "checked_rows": 27,
+    "http_200": 27,
+    "http_404": 0,
+    "source_files_present": 27,
+    "source": "labs/bwapp/route-availability-2026-11-14.json",
+    "conclusion": "No remaining row is a missing page. Every path exists and answers 200; the differences are component, configuration, transport, or state-changing behavior."
+  },
+  "rows": [
+    {"bug_id": 17, "path": "sqli_9.php", "status": "excluded_captcha_gate", "reason": "CAPTCHA is a gate, not an independent vulnerability; the row is not part of the detector list."},
+    {"bug_id": 45, "path": "xss_json.php", "status": "confirmed", "evidence": "check_reflected_json_marker: parsed JSON value contains raw marker and the same page assigns it to innerHTML", "detector": "reflected-json-sink"},
+    {"bug_id": 53, "path": "xss_phpmyadmin.php", "status": "unavailable_component", "reason": "page 200 is an explanation; /phpmyadmin/ and /phpMyAdmin/ both 404", "normal_for_this_lab": true},
+    {"bug_id": 59, "path": "xss_stored_2.php", "status": "bounded_probe", "evidence": "check_cookie_markup_sink: movie_genre stores raw marker; no consumer page exists in this tree", "detector": "cookie-markup-sink"},
+    {"bug_id": 60, "path": "xss_sqlitemanager.php", "status": "unavailable_component", "reason": "page 200 is an explanation; SQLiteManager is absent (/sqlite/ 404)", "normal_for_this_lab": true},
+    {"bug_id": 63, "path": "insecure_direct_object_ref_3.php", "status": "needs_operator_consent_state_change", "reason": "the page's JavaScript POSTs an XXE reset to xxe-2.php; no request was sent"},
+    {"bug_id": 65, "path": "sm_samba.php", "status": "unavailable_infrastructure", "reason": "page 200 is an explanation; no Samba service on the lab host; only 22 and 8081 listen"},
+    {"bug_id": 66, "path": "sm_cross_domain_policy.php", "status": "unavailable_configuration", "reason": "the page writes ../crossdomain.xml outside the DocumentRoot; /crossdomain.xml is 404 in this lab", "laboratory_defect": true},
+    {"bug_id": 68, "path": "sm_xst.php", "status": "confirmed", "evidence": "check_http_methods_xst: OPTIONS 302 (no Allow), TRACE 200, Content-Type message/http, request echoed", "detector": "http-methods-xst"},
+    {"bug_id": 73, "path": "sm_ftp.php", "status": "unavailable_infrastructure", "reason": "page 200 is an explanation; no FTP listener (port 21) in the lab"},
+    {"bug_id": 74, "path": "sm_snmp.php", "status": "unavailable_infrastructure", "reason": "page 200 is an explanation; no SNMP listener (port 161) in the lab"},
+    {"bug_id": 75, "path": "sm_webdav.php", "status": "unavailable_infrastructure", "reason": "page 200 is an explanation; no WebDAV service in the lab"},
+    {"bug_id": 76, "path": "sm_local_priv_esc_1.php", "status": "unavailable_host_level", "reason": "local privilege escalation is a host-level issue, outside the web surface"},
+    {"bug_id": 77, "path": "sm_local_priv_esc_2.php", "status": "unavailable_host_level", "reason": "local privilege escalation is a host-level issue, outside the web surface"},
+    {"bug_id": 79, "path": "sm_mitm_2.php", "status": "unavailable_infrastructure", "reason": "page 200 is an explanation; SMTP interception is not a web endpoint and no SMTP service is exposed"},
+    {"bug_id": 83, "path": "insuff_transp_layer_protect_3.php", "status": "unavailable_transport", "reason": "the origin is HTTP-only; no TLS/compression endpoint to test BEAST/CRIME/BREACH"},
+    {"bug_id": 85, "path": "heartbleed.php", "status": "unavailable_transport", "reason": "HTTP-only lab; no TLS listener on 443/8443/9443"},
+    {"bug_id": 88, "path": "insuff_transp_layer_protect_4.php", "status": "unavailable_transport", "reason": "HTTP-only lab; no TLS endpoint for POODLE"},
+    {"bug_id": 89, "path": "insuff_transp_layer_protect_2.php", "status": "unavailable_transport", "reason": "HTTP-only lab; no TLS endpoint for SSL 2.0"},
+    {"bug_id": 97, "path": "restrict_device_access.php", "status": "confirmed", "evidence": "check_user_agent_access: desktop shows the denial, iPhone UA shows the allowed marker; no protected data observed", "detector": "user-agent-access"},
+    {"bug_id": 98, "path": "restrict_folder_access.php", "status": "confirmed", "evidence": "check_direct_file_access: /documents/Iron_Man.pdf returned 200 application/pdf anonymously after the page declared the folder restricted", "detector": "direct-file-access"},
+    {"bug_id": 107, "path": "heartbleed.php", "status": "unavailable_transport", "reason": "duplicate page for row 85; no TLS listener"},
+    {"bug_id": 109, "path": "php_eval.php", "status": "critical_no_execution", "reason": "eval() of request input is RCE-capable; no payload was sent, and no safe detector may execute it"},
+    {"bug_id": 110, "path": "xss_phpmyadmin.php", "status": "unavailable_component", "reason": "page 200 is an explanation; phpMyAdmin absent"},
+    {"bug_id": 114, "path": "xss_sqlitemanager.php", "status": "unavailable_component", "reason": "page 200 is an explanation; SQLiteManager absent"},
+    {"bug_id": 131, "path": "secret_html.php", "status": "not_independent", "reason": "static secret page with no request-controlled input; reading it is not an independent test"},
+    {"bug_id": 132, "path": "secret.php", "status": "not_independent", "reason": "the page is a sink for row 58; not a separate vulnerability test"}
+  ],
+  "additional_unavailable": [
+    {"bug_id": 20, "path": "sqli_11.php", "status": "unavailable_component", "reason": "page 200 but query GET returned HTTP 500; Apache log: PDOException: could not find driver at sqli_11.php:151"},
+    {"bug_id": 28, "path": "sqli_14.php", "status": "unavailable_component", "reason": "page 200 but query GET returned HTTP 500; Apache log: PDOException: could not find driver at sqli_14.php:136"},
+    {"bug_id": 30, "path": "xmli_1.php", "status": "unavailable_component", "reason": "page 200 but login/password GET emits Fatal error: Call to undefined function simplexml_load_file() at line 75"}
+  ],
+  "new_confirmed_rows": [16, 18, 19, 27, 45, 68, 97, 98],
+  "reconfirmed_rows": [26],
+  "official": {
+    "confirmed_rows": 60,
+    "effective_denominator": 118,
+    "ratio": "50.8%",
+    "previous": "52/118 = 44.1%"
+  },
+  "safety": {
+    "no_data_extraction": true,
+    "no_rce_payload": true,
+    "state_changing_rows_not_sent": [63, 90],
+    "raw_sqlmap_logs_redacted": true
+  }
+}

@@ -4911,3 +4911,54 @@ The final gate after this evidence-only batch is **3188 tests in 1285.519s
 — OK (skipped=1)**, `FULL_EXIT:0` in `/tmp/udjat_full_20261114a.log` on the
 re-homed Kali (192.168.8.84); `update_docs.py --check` and
 `build_curriculum_index.py --check` remain current.
+
+## All-technique SQLi and route/feature decisions — 2026-11-14
+
+**Page layer:** all **27** rows previously called "path only" were requested
+by name; **27/27 returned 200**, **0 returned 404**, and every source file is
+present. There is therefore no "missing page" in the current lab. Evidence:
+`labs/bwapp/route-availability-2026-11-14.json`.
+
+**SQLMap:** the 17 inconclusive matches were rerun with `--technique=BEUSTQ`
+(B/E/U/S/T/Q) at L2/R2, 90s, then L3/R2 300s only for a `might`/timeout. The
+first pass incorrectly answered a redirect because `form_bug`/
+`form_security_level` were in the POST body; after removing those navigation
+buttons, the sweep produced **3 confirmed**: match 491 `/sqli_16.php` (row 19,
+new), match 500 `/sqli_3.php` (row 18, new), and match 508 `/sqli_6.php`
+(row 14, duplicate). Match 447 `/insecure_crypt_storage_2.php` was **not sent**
+because its insert writes `passwords/accounts.txt`. Raw redacted logs:
+`labs/bwapp/evidence/sqlmap-all-techniques-2026-11-14/`; summary:
+`labs/bwapp/sqlmap-all-techniques-2026-11-14.json`.
+
+**Manual alternatives:** the remaining SQLi suggestions were checked without
+data extraction. `/sqli_10-2.php?title` (row 16) is boolean-injectable
+(`Iron' OR 1=1-- ` returned 2519 bytes vs 229 baseline; `AND 1=2-- ` returned
+`[]`), `/sqli_4.php` (row 26) is an already-confirmed boolean differential and
+was only reconfirmed, and `/sqli_15.php` (row 27) is time-based (baseline
+0.612/0.516s; `SLEEP(2)` 2.009/2.012s). `/sqli_11.php` and `/sqli_14.php`
+return 500 because the worker lacks the SQLite PDO driver
+(`PDOException: could not find driver`); `/xmli_1.php` is 200 but its handler
+fails with `Call to undefined function simplexml_load_file()`. See
+`labs/bwapp/manual-alternatives-2026-11-14.json`.
+
+**New read-only detectors:** `reflected-json-sink` (parses JSON, requires a
+raw value AND a DOM sink; not HTML-only), `direct-file-access` (anonymous
+file read against a page-declared restriction), `user-agent-access` (desktop
+vs allowed mobile UA), and `cookie-markup-sink` (Set-Cookie raw marker, no
+consumer = inconclusive). Targeted regression tests: **33 tests OK**. Live
+run confirmed JSON sink, folder access, UA gate, and XST; cookie sink remains
+inconclusive because no consumer page exists. Evidence:
+`labs/bwapp/live-detectors-2026-11-14.json`.
+
+**Official table:** 8 new unique rows are confirmed — `16, 18, 19, 27, 45,
+68, 97, 98` (row 26 is a reconfirmation, not a second increment). The official
+count is now **60/118 = 50.8%**. The 27-row classification and the real
+reasons for the 17 unavailable features are in
+`labs/bwapp/row-decisions-2026-11-14.json`; `bug-status.md` and
+`remaining-reasons.md` are updated.
+
+**Final gate:** `test_detection_probes` + `test_playbook_promotion_guard`
+ran **38 tests OK**; the full suite ran **3195 tests in 1076.093s — OK
+(skipped=1)** in `/tmp/udjat_full_20261114d.log` on Kali. Documentation was
+regenerated and both `update_docs.py --check` and
+`build_curriculum_index.py --check` report current.

@@ -662,39 +662,45 @@
 | `check_traversal_file_read._with(value: str)` | 4774 | راجع التنفيذ والـcallers في الملف. |
 | `check_disclosure_endpoint(finding: dict, inputs: dict, project: Project)` | 4838 | Read-only disclosure probe: robots.txt, crossdomain.xml, or version headers. |
 | `check_reflected_marker(finding: dict, inputs: dict, project: Project)` | 4914 | Is a marker reflected unescaped into an HTML context? |
-| `check_reflected_script_xss(finding: dict, inputs: dict, project: Project)` | 4998 | Is a raw script payload reflected into an HTML response? |
-| `check_reflected_script_xss.send(value: str)` | 5059 | راجع التنفيذ والـcallers في الملف. |
-| `check_boolean_param_access(finding: dict, inputs: dict, project: Project)` | 5125 | Does a boolean URL parameter unlock a page that was denied? |
-| `check_boolean_param_access.get(value: str)` | 5151 | راجع التنفيذ والـcallers في الملف. |
-| `check_boolean_param_access.has_marker(text: str, marker: str)` | 5163 | راجع التنفيذ والـcallers في الملف. |
-| `check_session_id_in_url(finding: dict, inputs: dict, project: Project)` | 5199 | Is a live session identifier placed in a redirect URL? |
-| `check_directory_listing_traversal(finding: dict, inputs: dict, project: Project)` | 5269 | Does a directory parameter list a directory above the web root? |
-| `check_directory_listing_traversal.get(value: str)` | 5292 | راجع التنفيذ والـcallers في الملف. |
-| `check_directory_listing_traversal.entries(text: str)` | 5296 | راجع التنفيذ والـcallers في الملف. |
-| `check_xxe_file_read(finding: dict, inputs: dict, project: Project)` | 5337 | Does an XML endpoint resolve an external entity to a local file? |
-| `check_stored_header_markup(finding: dict, inputs: dict, project: Project)` | 5408 | A request header is persisted by the app and rendered on a later GET. |
-| `check_stored_header_markup._send(value: str)` | 5449 | راجع التنفيذ والـcallers في الملف. |
-| `check_ldap_injection(finding: dict, inputs: dict, project: Project)` | 5486 | Does a wildcard in a directory field widen the search? |
-| `check_ldap_injection._post(value: str)` | 5513 | راجع التنفيذ والـcallers في الملف. |
-| `check_xpath_injection(finding: dict, inputs: dict, project: Project)` | 5560 | Error-based XPath injection, bounded to two GETs. |
-| `check_xpath_injection.answer(verdict: str, summary: str)` | 5605 | راجع التنفيذ والـcallers في الملف. |
-| `check_idor_swap(finding: dict, inputs: dict, project: Project)` | 5635 | Read another object through a tampered identifier (assisted). |
-| `check_upload_canary(finding: dict, inputs: dict, project: Project)` | 5694 | Upload a harmless text canary and read it back. |
-| `check_logout_invalidation(finding: dict, inputs: dict, project: Project)` | 5796 | Does the old session cookie still read a protected page after logout? |
-| `_cookie_pairs(raw: str)` | 5914 | Every cookie pair from a combined Set-Cookie header, attributes dropped. |
-| `check_captcha_reuse(finding: dict, inputs: dict, project: Project)` | 5929 | Is one valid CAPTCHA value accepted twice? |
-| `check_captcha_reuse.submit()` | 5964 | راجع التنفيذ والـcallers في الملف. |
-| `check_backup_file(finding: dict, inputs: dict, project: Project)` | 6006 | Is a backup/editor copy of this page served as source? |
-| `check_wsdl_endpoint(finding: dict, inputs: dict, project: Project)` | 6066 | Does the SOAP endpoint publish its WSDL without authentication? |
-| `needs_input(playbook_id: str)` | 6659 | راجع التنفيذ والـcallers في الملف. |
-| `is_automated(playbook_id: str)` | 6663 | راجع التنفيذ والـcallers في الملف. |
-| `prefill_fields(finding: dict, fields: list[InputField])` | 6667 | A-26: derive approve-form defaults from the finding's own raw_json. |
-| `_validate_inputs(playbook_id: str, inputs: dict)` | 6765 | Returns an error string, or None when inputs are acceptable. |
-| `_playbook_labels(playbook_id: str)` | 6809 | (WSTG category, severity) for a playbook id; ("INFO", None) if unknown. |
-| `promote_confirmed(project: Project, match_id: int, playbook_id: str, finding_id, result: CheckResult, approved_by: str, secrets: Optional[list[str]]=None)` | 6823 | Record a `confirmed` check result as a finding (never raises upward). |
-| `run_check(project: Project, match_id: int, playbook_id: str, finding: dict, inputs: dict, approved_by: str, session: str='')` | 6869 | Central runner: scope first, approve, execute, audit. Never raises. |
-| `_audit(project: Project, match_id: int, playbook_id: str, approved_by: str, result: CheckResult, secrets: list[str], executed: bool=True)` | 6978 | Write the audit trail. executed=False = blocked BEFORE anything ran |
-| `record_manual_verdict(project: Project, match_id: int, playbook_id: str, verdict: Verdict, note: str, approved_by: str)` | 7000 | For checks with no automation (or assisted ones the operator ran by |
+| `_json_documents(body: str)` | 4994 | Parse a JSON response, including a JSON string embedded in a page. |
+| `_json_contains(value, needle: str)` | 5020 | راجع التنفيذ والـcallers في الملف. |
+| `check_reflected_json_marker(finding: dict, inputs: dict, project: Project)` | 5030 | Is a marker reflected raw into a parsed JSON value and a DOM sink? |
+| `check_direct_file_access(finding: dict, inputs: dict, project: Project)` | 5106 | Can a file in a page-declared restricted folder be read anonymously? |
+| `check_user_agent_access(finding: dict, inputs: dict, project: Project)` | 5171 | Is an access decision made solely from the User-Agent string? |
+| `check_cookie_markup_sink(finding: dict, inputs: dict, project: Project)` | 5229 | Does a cookie store raw markup, and does a consumer render it? |
+| `check_reflected_script_xss(finding: dict, inputs: dict, project: Project)` | 5310 | Is a raw script payload reflected into an HTML response? |
+| `check_reflected_script_xss.send(value: str)` | 5371 | راجع التنفيذ والـcallers في الملف. |
+| `check_boolean_param_access(finding: dict, inputs: dict, project: Project)` | 5437 | Does a boolean URL parameter unlock a page that was denied? |
+| `check_boolean_param_access.get(value: str)` | 5463 | راجع التنفيذ والـcallers في الملف. |
+| `check_boolean_param_access.has_marker(text: str, marker: str)` | 5475 | راجع التنفيذ والـcallers في الملف. |
+| `check_session_id_in_url(finding: dict, inputs: dict, project: Project)` | 5511 | Is a live session identifier placed in a redirect URL? |
+| `check_directory_listing_traversal(finding: dict, inputs: dict, project: Project)` | 5581 | Does a directory parameter list a directory above the web root? |
+| `check_directory_listing_traversal.get(value: str)` | 5604 | راجع التنفيذ والـcallers في الملف. |
+| `check_directory_listing_traversal.entries(text: str)` | 5608 | راجع التنفيذ والـcallers في الملف. |
+| `check_xxe_file_read(finding: dict, inputs: dict, project: Project)` | 5649 | Does an XML endpoint resolve an external entity to a local file? |
+| `check_stored_header_markup(finding: dict, inputs: dict, project: Project)` | 5720 | A request header is persisted by the app and rendered on a later GET. |
+| `check_stored_header_markup._send(value: str)` | 5761 | راجع التنفيذ والـcallers في الملف. |
+| `check_ldap_injection(finding: dict, inputs: dict, project: Project)` | 5798 | Does a wildcard in a directory field widen the search? |
+| `check_ldap_injection._post(value: str)` | 5825 | راجع التنفيذ والـcallers في الملف. |
+| `check_xpath_injection(finding: dict, inputs: dict, project: Project)` | 5872 | Error-based XPath injection, bounded to two GETs. |
+| `check_xpath_injection.answer(verdict: str, summary: str)` | 5917 | راجع التنفيذ والـcallers في الملف. |
+| `check_idor_swap(finding: dict, inputs: dict, project: Project)` | 5947 | Read another object through a tampered identifier (assisted). |
+| `check_upload_canary(finding: dict, inputs: dict, project: Project)` | 6006 | Upload a harmless text canary and read it back. |
+| `check_logout_invalidation(finding: dict, inputs: dict, project: Project)` | 6108 | Does the old session cookie still read a protected page after logout? |
+| `_cookie_pairs(raw: str)` | 6226 | Every cookie pair from a combined Set-Cookie header, attributes dropped. |
+| `check_captcha_reuse(finding: dict, inputs: dict, project: Project)` | 6241 | Is one valid CAPTCHA value accepted twice? |
+| `check_captcha_reuse.submit()` | 6276 | راجع التنفيذ والـcallers في الملف. |
+| `check_backup_file(finding: dict, inputs: dict, project: Project)` | 6318 | Is a backup/editor copy of this page served as source? |
+| `check_wsdl_endpoint(finding: dict, inputs: dict, project: Project)` | 6378 | Does the SOAP endpoint publish its WSDL without authentication? |
+| `needs_input(playbook_id: str)` | 7001 | راجع التنفيذ والـcallers في الملف. |
+| `is_automated(playbook_id: str)` | 7005 | راجع التنفيذ والـcallers في الملف. |
+| `prefill_fields(finding: dict, fields: list[InputField])` | 7009 | A-26: derive approve-form defaults from the finding's own raw_json. |
+| `_validate_inputs(playbook_id: str, inputs: dict)` | 7107 | Returns an error string, or None when inputs are acceptable. |
+| `_playbook_labels(playbook_id: str)` | 7151 | (WSTG category, severity) for a playbook id; ("INFO", None) if unknown. |
+| `promote_confirmed(project: Project, match_id: int, playbook_id: str, finding_id, result: CheckResult, approved_by: str, secrets: Optional[list[str]]=None)` | 7165 | Record a `confirmed` check result as a finding (never raises upward). |
+| `run_check(project: Project, match_id: int, playbook_id: str, finding: dict, inputs: dict, approved_by: str, session: str='')` | 7211 | Central runner: scope first, approve, execute, audit. Never raises. |
+| `_audit(project: Project, match_id: int, playbook_id: str, approved_by: str, result: CheckResult, secrets: list[str], executed: bool=True)` | 7320 | Write the audit trail. executed=False = blocked BEFORE anything ran |
+| `record_manual_verdict(project: Project, match_id: int, playbook_id: str, verdict: Verdict, note: str, approved_by: str)` | 7342 | For checks with no automation (or assisted ones the operator ran by |
 
 ## app/checks_pilot/Buffy_apache_traversal.py
 
@@ -6158,6 +6164,20 @@
 | `DetectionProbeTests.test_upload_submit_fields_and_relative_path_fetch.http(method, url, kw, index)` | 252 | راجع التنفيذ والـcallers في الملف. |
 | `DetectionProbeTests.test_time_based_payload_is_confirmed_by_measured_delay(self)` | 263 | راجع التنفيذ والـcallers في الملف. |
 | `DetectionProbeTests.test_time_based_payload_is_confirmed_by_measured_delay.http(method, url, **kw)` | 268 | راجع التنفيذ والـcallers في الملف. |
+| `DetectionProbeTests.test_json_sink_needs_parsed_value_and_dom_sink(self)` | 285 | راجع التنفيذ والـcallers في الملف. |
+| `DetectionProbeTests.test_json_sink_needs_parsed_value_and_dom_sink.http(method, url, kw, index)` | 286 | راجع التنفيذ والـcallers في الملف. |
+| `DetectionProbeTests.test_json_reflection_without_dom_sink_is_inconclusive(self)` | 299 | راجع التنفيذ والـcallers في الملف. |
+| `DetectionProbeTests.test_json_reflection_without_dom_sink_is_inconclusive.http(method, url, kw, index)` | 300 | راجع التنفيذ والـcallers في الملف. |
+| `DetectionProbeTests.test_json_encoded_value_is_not_confirmed(self)` | 308 | راجع التنفيذ والـcallers في الملف. |
+| `DetectionProbeTests.test_json_encoded_value_is_not_confirmed.http(method, url, kw, index)` | 309 | راجع التنفيذ والـcallers في الملف. |
+| `DetectionProbeTests.test_direct_file_access_is_anonymous_and_content_shaped(self)` | 319 | راجع التنفيذ والـcallers في الملف. |
+| `DetectionProbeTests.test_direct_file_access_is_anonymous_and_content_shaped.http(method, url, kw, index)` | 320 | راجع التنفيذ والـcallers في الملف. |
+| `DetectionProbeTests.test_direct_file_login_redirect_is_not_a_bypass(self)` | 329 | راجع التنفيذ والـcallers في الملف. |
+| `DetectionProbeTests.test_direct_file_login_redirect_is_not_a_bypass.http(method, url, kw, index)` | 330 | راجع التنفيذ والـcallers في الملف. |
+| `DetectionProbeTests.test_user_agent_gate_differential_is_confirmed(self)` | 337 | راجع التنفيذ والـcallers في الملف. |
+| `DetectionProbeTests.test_user_agent_gate_differential_is_confirmed.http(method, url, kw, index)` | 338 | راجع التنفيذ والـcallers في الملف. |
+| `DetectionProbeTests.test_cookie_markup_without_consumer_is_inconclusive(self)` | 347 | راجع التنفيذ والـcallers في الملف. |
+| `DetectionProbeTests.test_cookie_markup_without_consumer_is_inconclusive.http(method, url, kw, index)` | 348 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_disambiguation.py
 
@@ -10595,15 +10615,15 @@
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `_csrf_finding()` | 153 | A state-changing page with a session cookie that has no SameSite. |
-| `_phpinfo_finding()` | 174 | A route that served the saved phpinfo sample, as the capture stores it. |
-| `_fixtures()` | 199 | راجع التنفيذ والـcallers في الملف. |
-| `_playbooks()` | 203 | راجع التنفيذ والـcallers في الملف. |
-| `PromotionFixtureGuardTest.test_promoted_csrf_playbook_scores_on_its_finding(self)` | 208 | The exact regression: 0.7975 in the draft, 0.0 after promotion. |
-| `PromotionFixtureGuardTest.test_promoted_phpinfo_playbook_scores_on_the_saved_sample(self)` | 217 | The phpinfo verdict is body-shaped; the saved sample must carry it. |
-| `PromotionFixtureGuardTest.test_new_automated_check_declares_a_fixture(self)` | 227 | راجع التنفيذ والـcallers في الملف. |
-| `PromotionFixtureGuardTest.test_exemptions_carry_a_real_reason(self)` | 234 | راجع التنفيذ والـcallers في الملف. |
-| `PromotionFixtureGuardTest.test_suggesting_promoted_checks_keep_a_tier_b_token(self)` | 239 | `notes` is not matcher input; the Tier B observation must stay in the file. |
+| `_csrf_finding()` | 169 | A state-changing page with a session cookie that has no SameSite. |
+| `_phpinfo_finding()` | 190 | A route that served the saved phpinfo sample, as the capture stores it. |
+| `_fixtures()` | 215 | راجع التنفيذ والـcallers في الملف. |
+| `_playbooks()` | 219 | راجع التنفيذ والـcallers في الملف. |
+| `PromotionFixtureGuardTest.test_promoted_csrf_playbook_scores_on_its_finding(self)` | 224 | The exact regression: 0.7975 in the draft, 0.0 after promotion. |
+| `PromotionFixtureGuardTest.test_promoted_phpinfo_playbook_scores_on_the_saved_sample(self)` | 233 | The phpinfo verdict is body-shaped; the saved sample must carry it. |
+| `PromotionFixtureGuardTest.test_new_automated_check_declares_a_fixture(self)` | 243 | راجع التنفيذ والـcallers في الملف. |
+| `PromotionFixtureGuardTest.test_exemptions_carry_a_real_reason(self)` | 250 | راجع التنفيذ والـcallers في الملف. |
+| `PromotionFixtureGuardTest.test_suggesting_promoted_checks_keep_a_tier_b_token(self)` | 255 | `notes` is not matcher input; the Tier B observation must stay in the file. |
 
 ## tests/test_policy_suite.py
 

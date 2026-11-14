@@ -147,6 +147,22 @@ EXEMPT = {
                                  "known set of entries in a listed directory; no "
                                  "body format describes the listing (fixture in "
                                  "tests/test_pending_2026_11_12.py)"),
+    "reflected-json-sink": ("JSON reflection check whose signal is a parsed "
+                           "JSON value plus a DOM sink; no body-format token "
+                           "describes that pair (fixture in "
+                           "tests/test_detection_probes.py)"),
+    "direct-file-access": ("anonymous file-read check whose signal is a served "
+                          "non-HTML file behind a page-declared restriction; no "
+                          "body format describes the restriction (fixture in "
+                          "tests/test_detection_probes.py)"),
+    "user-agent-access": ("two-UA access check whose signal is a denial marker "
+                         "disappearing and a success marker appearing; no body "
+                         "format names that transition (fixture in "
+                         "tests/test_detection_probes.py)"),
+    "cookie-markup-sink": ("cookie-storage check whose signal is raw markup in "
+                          "Set-Cookie and a consumer page rendering it; no body "
+                          "format describes that pair (fixture in "
+                          "tests/test_detection_probes.py)"),
 }
 
 

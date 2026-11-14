@@ -4991,6 +4991,318 @@ def check_reflected_marker(finding: dict, inputs: dict,
                        evidence, host, _now())
 
 
+def _json_documents(body: str) -> list:
+    """Parse a JSON response, including a JSON string embedded in a page."""
+    documents = []
+    text = (body or "").strip()
+    if not text:
+        return documents
+    try:
+        documents.append(json.loads(text))
+    except (TypeError, ValueError):
+        pass
+    # bWAPP (and many older apps) put a JSON object inside a JS assignment
+    # before JSON.parse(); the page itself is HTML, so a Content-Type check
+    # alone would miss the sink.
+    patterns = (
+        r"JSONResponseString\s*=\s*'(.*?)'\s*;",
+        r"JSON\.parse\(\s*['\"](.*?)['\"]\s*\)",
+    )
+    for pattern in patterns:
+        for match in re.finditer(pattern, body or "", re.S):
+            try:
+                documents.append(json.loads(match.group(1)))
+            except (TypeError, ValueError):
+                continue
+    return documents
+
+
+def _json_contains(value, needle: str) -> bool:
+    if isinstance(value, str):
+        return needle in value
+    if isinstance(value, dict):
+        return any(_json_contains(v, needle) for v in value.values())
+    if isinstance(value, (list, tuple)):
+        return any(_json_contains(v, needle) for v in value)
+    return False
+
+
+def check_reflected_json_marker(finding: dict, inputs: dict,
+                                project: Project) -> CheckResult:
+    """Is a marker reflected raw into a parsed JSON value and a DOM sink?
+
+    A JSON-only response is not enough: raw markup in JSON is data until a
+    client places it into HTML. Confirmation therefore needs BOTH a parsed
+    JSON string containing the exact payload and a same-response DOM sink
+    (innerHTML/outerHTML/document.write/insertAdjacentHTML). If the app returns
+    valid JSON without an observed sink, the result is inconclusive, never a
+    false confirmation. The marker uses unquoted attributes so it remains valid
+    JSON inside a single-quoted JS string.
+    """
+    url = (inputs.get("url") or "").strip()
+    param = (inputs.get("param") or "").strip()
+    if not url or not param:
+        return CheckResult("error", "url and param are required", "",
+                           finding.get("hostname") or "", _now())
+    try:
+        host = _checked_host(url, project, finding.get("hostname") or "")
+    except (PermissionError, ValueError) as exc:
+        return CheckResult("error", f"scope refusal or bad URL: {exc}", "",
+                           finding.get("hostname") or "", _now())
+    from app.detection_probes import unavailable
+    bound = _bound_session_cookie(project, url)
+    headers = {"Cookie": bound} if bound else None
+    token = "udjat-json-" + uuid.uuid4().hex[:10]
+    payload = f"<b id={token}>{token}</b>"
+    try:
+        bcode, bhdrs, bbody = _http("GET", url, headers=headers,
+                                    follow_redirects=False)
+        code, hdrs, body = _http("GET", _with_param(url, param, payload),
+                                 headers=headers, follow_redirects=False)
+    except (OSError, ValueError, TimeoutError) as exc:
+        return CheckResult("inconclusive", f"request failed: {exc} — rerun", "",
+                           host, _now())
+    if unavailable(bcode, bhdrs, bbody):
+        return CheckResult("inconclusive",
+                           "the baseline answered a login/redirect/access gate",
+                           "", host, _now())
+    if token in (bbody or ""):
+        return CheckResult("inconclusive",
+                           "the random marker already occurs in the baseline",
+                           "", host, _now())
+    if unavailable(code, hdrs, body):
+        return CheckResult("inconclusive",
+                           f"the JSON probe answered HTTP {code} at a gate", "",
+                           host, _now())
+    text = body or ""
+    documents = _json_documents(text)
+    raw_value = any(_json_contains(doc, payload) for doc in documents)
+    encoded_only = (not raw_value) and token in text
+    sink = any(name in text.lower() for name in
+               ("innerhtml", "outerhtml", "document.write", "insertadjacenthtml"))
+    evidence = (f"baseline={bcode}; probe={code}; json_documents={len(documents)}; "
+                f"raw_json_value={raw_value}; dom_sink={sink}; "
+                f"encoded_only={encoded_only}; cookie={'session' if bound else 'none'}")
+    if code == 200 and raw_value and sink:
+        return CheckResult(
+            "confirmed",
+            "a valid JSON value contains the raw marker and the same response "
+            "assigns it to a DOM HTML sink; JSON/DOM XSS sink, browser execution "
+            "not run", evidence, host, _now())
+    if encoded_only:
+        return CheckResult("not_found",
+                           "the JSON value contains only an encoded marker",
+                           evidence, host, _now())
+    if raw_value:
+        return CheckResult(
+            "inconclusive",
+            "JSON contains raw markup but no client DOM sink was observed; data "
+            "reflection alone is not XSS", evidence, host, _now())
+    return CheckResult("not_found",
+                       "the marker did not appear as a parsed JSON string",
+                       evidence, host, _now())
+
+
+def check_direct_file_access(finding: dict, inputs: dict,
+                             project: Project) -> CheckResult:
+    """Can a file in a page-declared restricted folder be read anonymously?
+
+    The page must state its restriction (``restriction_marker``); the direct
+    file request is deliberately sent without any cookie. A 2xx non-HTML body
+    is a bypass, a login/403/404 is a negative, and any gate/5xx is left
+    inconclusive. No file is written, uploaded, or deleted.
+    """
+    page_url = (inputs.get("url") or "").strip()
+    file_url = (inputs.get("file_url") or "").strip()
+    marker = (inputs.get("restriction_marker") or "authorized users").strip()
+    if not page_url or not file_url:
+        return CheckResult("error", "url and file_url are required", "",
+                           finding.get("hostname") or "", _now())
+    try:
+        host = _checked_host(page_url, project, finding.get("hostname") or "")
+        file_url = urllib.parse.urljoin(page_url, file_url)
+        _checked_host(file_url, project, host)
+    except (PermissionError, ValueError) as exc:
+        return CheckResult("error", f"scope refusal or bad URL: {exc}", "",
+                           finding.get("hostname") or "", _now())
+    if urllib.parse.urlsplit(file_url)[:2] != urllib.parse.urlsplit(page_url)[:2]:
+        return CheckResult("error", "the file must be on the same origin as the page",
+                           "", host, _now())
+    from app.detection_probes import unavailable
+    bound = _bound_session_cookie(project, page_url)
+    try:
+        pcode, phdrs, pbody = _http("GET", page_url,
+                                    headers={"Cookie": bound} if bound else None,
+                                    follow_redirects=False)
+    except (OSError, ValueError, TimeoutError) as exc:
+        return CheckResult("inconclusive", f"page request failed: {exc}", "",
+                           host, _now())
+    if unavailable(pcode, phdrs, pbody):
+        return CheckResult("inconclusive",
+                           "the declaring page is behind a login/access gate", "",
+                           host, _now())
+    if marker and marker.lower() not in (pbody or "").lower():
+        return CheckResult("inconclusive",
+                           f"the page does not state the expected restriction "
+                           f"({marker!r})", "", host, _now())
+    try:
+        code, hdrs, body = _http("GET", file_url, headers=None,
+                                 follow_redirects=False)
+    except (OSError, ValueError, TimeoutError) as exc:
+        return CheckResult("inconclusive", f"file request failed: {exc}", "",
+                           host, _now())
+    ctype = (hdrs.get("content-type") or "").lower()
+    evidence = (f"page={pcode}; file={code}; bytes={len(body or '')}; "
+                f"content_type={ctype or 'none'}; anonymous=yes")
+    if unavailable(code, hdrs, body):
+        return CheckResult("not_found",
+                           "the direct anonymous file request was refused or "
+                           "redirected to a gate", evidence, host, _now())
+    if 200 <= code < 300 and body and "text/html" not in ctype:
+        return CheckResult("confirmed",
+                           "a file from the page's restricted folder was served "
+                           "anonymously; the page-level restriction is bypassable",
+                           evidence, host, _now())
+    return CheckResult("not_found",
+                       "the direct file request did not return a non-HTML body",
+                       evidence, host, _now())
+
+
+def check_user_agent_access(finding: dict, inputs: dict,
+                            project: Project) -> CheckResult:
+    """Is an access decision made solely from the User-Agent string?
+
+    Two GETs: a desktop UA that must show the denial marker, then the operator's
+    allowed mobile UA that must show the allowed marker. A gate, an unchanged
+    response, or either marker missing is inconclusive/not_found; this proves
+    the gate can be switched, not that sensitive data exists behind it.
+    """
+    url = (inputs.get("url") or "").strip()
+    allowed_ua = (inputs.get("allowed_ua") or "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)").strip()
+    allowed_marker = (inputs.get("allowed_marker") or "smartphone or a tablet").strip()
+    denied_marker = (inputs.get("denied_marker") or "not a smartphone").strip()
+    if not url:
+        return CheckResult("error", "url is required", "",
+                           finding.get("hostname") or "", _now())
+    try:
+        host = _checked_host(url, project, finding.get("hostname") or "")
+    except (PermissionError, ValueError) as exc:
+        return CheckResult("error", f"scope refusal or bad URL: {exc}", "",
+                           finding.get("hostname") or "", _now())
+    from app.detection_probes import unavailable
+    bound = _bound_session_cookie(project, url)
+    base = {"Cookie": bound} if bound else {}
+    try:
+        dcode, dh, dbody = _http("GET", url,
+            headers={**base, "User-Agent": "Mozilla/5.0 (X11; Linux x86_64)"},
+            follow_redirects=False)
+        acode, ah, abody = _http("GET", url,
+            headers={**base, "User-Agent": allowed_ua},
+            follow_redirects=False)
+    except (OSError, ValueError, TimeoutError) as exc:
+        return CheckResult("inconclusive", f"request failed: {exc}", "", host, _now())
+    if unavailable(dcode, dh, dbody) or unavailable(acode, ah, abody):
+        return CheckResult("inconclusive",
+                           "one of the UA requests answered a login/access gate", "",
+                           host, _now())
+    dtext = (dbody or "").lower()
+    atext = (abody or "").lower()
+    evidence = (f"desktop={dcode}/{len(dtext)}b; mobile={acode}/{len(atext)}b; "
+                f"denied_marker={denied_marker in dtext}; "
+                f"allowed_marker={allowed_marker in atext}; cookie={'session' if bound else 'none'}")
+    if (dcode == 200 and acode == 200 and denied_marker.lower() in dtext
+            and allowed_marker.lower() in atext
+            and denied_marker.lower() not in atext):
+        return CheckResult("confirmed",
+                           "the page's access decision changes solely with the "
+                           "User-Agent; the mobile gate is bypassable",
+                           evidence, host, _now())
+    if dcode == 200 and acode == 200 and dbody == abody:
+        return CheckResult("not_found",
+                           "the response is identical for both User-Agents",
+                           evidence, host, _now())
+    return CheckResult("inconclusive",
+                       "the two User-Agent responses did not isolate a gate",
+                       evidence, host, _now())
+
+
+def check_cookie_markup_sink(finding: dict, inputs: dict,
+                             project: Project) -> CheckResult:
+    """Does a cookie store raw markup, and does a consumer render it?
+
+    One GET sets the cookie; the raw marker is decoded from Set-Cookie. Without
+    a ``read_url`` consumer the result is inconclusive, because a cookie value
+    alone is not XSS. With a consumer, the exact marker must reappear raw in a
+    2xx HTML body. No browser storage is needed or changed.
+    """
+    url = (inputs.get("url") or "").strip()
+    param = (inputs.get("param") or "").strip()
+    cookie_name = (inputs.get("cookie_name") or param).strip()
+    read_url = (inputs.get("read_url") or "").strip()
+    if not url or not param:
+        return CheckResult("error", "url and param are required", "",
+                           finding.get("hostname") or "", _now())
+    try:
+        host = _checked_host(url, project, finding.get("hostname") or "")
+        if read_url:
+            read_url = urllib.parse.urljoin(url, read_url)
+            _checked_host(read_url, project, host)
+    except (PermissionError, ValueError) as exc:
+        return CheckResult("error", f"scope refusal or bad URL: {exc}", "",
+                           finding.get("hostname") or "", _now())
+    from app.detection_probes import unavailable
+    bound = _bound_session_cookie(project, url)
+    headers = {"Cookie": bound} if bound else None
+    token = "udjat-cookie-" + uuid.uuid4().hex[:10]
+    payload = f"<b id={token}>{token}</b>"
+    try:
+        bcode, bh, bbody = _http("GET", url, headers=headers,
+                                 follow_redirects=False)
+        code, hdrs, body = _http("GET", _with_param(url, param, payload),
+                                 headers=headers, follow_redirects=False)
+    except (OSError, ValueError, TimeoutError) as exc:
+        return CheckResult("inconclusive", f"request failed: {exc}", "", host, _now())
+    if unavailable(bcode, bh, bbody) or unavailable(code, hdrs, body):
+        return CheckResult("inconclusive",
+                           "the cookie-setting request answered a gate", "",
+                           host, _now())
+    jar = _parse_cookies(hdrs.get("set-cookie", ""))
+    stored = jar.get(cookie_name, "")
+    decoded = urllib.parse.unquote(stored)
+    raw_cookie = payload in decoded
+    evidence = (f"status={code}; cookie_name={cookie_name}; set_cookie={bool(stored)}; "
+                f"raw_markup={raw_cookie}; consumer={'yes' if read_url else 'none'}; "
+                f"baseline_token={token in (bbody or '')}")
+    if not raw_cookie:
+        return CheckResult("not_found",
+                           "the cookie did not store the raw marker in this request",
+                           evidence, host, _now())
+    if not read_url:
+        return CheckResult("inconclusive",
+                           "the cookie stores raw markup but no consumer page was "
+                           "provided; no XSS conclusion", evidence, host, _now())
+    try:
+        rcode, rh, rbody = _http("GET", read_url, headers=headers,
+                                  follow_redirects=False)
+    except (OSError, ValueError, TimeoutError) as exc:
+        return CheckResult("inconclusive", f"consumer request failed: {exc}", "",
+                           host, _now())
+    if unavailable(rcode, rh, rbody):
+        return CheckResult("inconclusive",
+                           "the consumer page is behind a login/access gate", "",
+                           host, _now())
+    found = payload in (rbody or "")
+    evidence += f"; consumer_status={rcode}; consumer_raw={found}"
+    if found:
+        return CheckResult("confirmed",
+                           "a cookie-borne raw marker was rendered verbatim by a "
+                           "consumer page; stored cookie markup sink", evidence,
+                           host, _now())
+    return CheckResult("not_found",
+                       "the cookie is set but the consumer does not render the "
+                       "raw marker", evidence, host, _now())
+
+
 _XXE_CONTROL = ('<?xml version="1.0"?><stockCheck><productId>1</productId>'
                 '<storeId>1</storeId></stockCheck>')
 
@@ -6142,6 +6454,10 @@ CHECK_FUNCS: dict[str, Callable[[dict, dict, Project], CheckResult]] = {
     "traversal-file-read": check_traversal_file_read,
     "disclosure-endpoint": check_disclosure_endpoint,
     "reflected-marker": check_reflected_marker,
+    "reflected-json-sink": check_reflected_json_marker,
+    "direct-file-access": check_direct_file_access,
+    "user-agent-access": check_user_agent_access,
+    "cookie-markup-sink": check_cookie_markup_sink,
     "reflected-script-xss": check_reflected_script_xss,
     "boolean-param-access": check_boolean_param_access,
     "session-id-in-url": check_session_id_in_url,
@@ -6549,6 +6865,32 @@ INPUT_SPECS["reflected-marker"] = [
     InputField("url", "Endpoint URL", "url", True),
     InputField("source", "query | header", default="query"),
     InputField("name", "Parameter or header name", default="q"),
+]
+INPUT_SPECS["reflected-json-sink"] = [
+    InputField("url", "JSON-producing endpoint URL", "url", True),
+    InputField("param", "Parameter name", required=True),
+    InputField("cookie", "Authenticated test-session cookie", "password", False, "",
+               "Values are redacted."),
+]
+INPUT_SPECS["direct-file-access"] = [
+    InputField("url", "Page that declares the folder restriction", "url", True),
+    InputField("file_url", "Direct URL of one file in that folder", "url", True),
+    InputField("restriction_marker", "Text that states the restriction", default="authorized users"),
+    InputField("cookie", "Session cookie for the declaring page (optional)", "password", False, ""),
+]
+INPUT_SPECS["user-agent-access"] = [
+    InputField("url", "Page with the User-Agent gate", "url", True),
+    InputField("allowed_ua", "Allowed mobile User-Agent", default="Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)"),
+    InputField("allowed_marker", "Text shown only to the allowed UA", default="smartphone or a tablet"),
+    InputField("denied_marker", "Text shown to the denied UA", default="not a smartphone"),
+    InputField("cookie", "Authenticated test-session cookie", "password", False, ""),
+]
+INPUT_SPECS["cookie-markup-sink"] = [
+    InputField("url", "Page that sets the cookie", "url", True),
+    InputField("param", "Parameter that is written into the cookie", required=True),
+    InputField("cookie_name", "Cookie name (blank = parameter name)", default=""),
+    InputField("read_url", "Consumer page that renders the cookie (optional)", "url", False, ""),
+    InputField("cookie", "Authenticated test-session cookie", "password", False, ""),
 ]
 INPUT_SPECS["reflected-script-xss"] = [
     InputField("url", "Endpoint URL", "url", True),

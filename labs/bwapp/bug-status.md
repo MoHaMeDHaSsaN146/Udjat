@@ -11,14 +11,17 @@
 - **المقام الفعّال: 118 صفًا** بعد استبعاد **15** صفًا: 14 من فئة RCE/DoS
   (القائمة أدناه) + **الصف 6 (LDAP Injection)** بقرار المشغّل. لا يُحتسب
   الصف 6 في البسط ولا في المقام.
-- **البسط الفعّال: 52 صفًا مؤكّدًا** داخل المقام. الرقم الخام 56 صفًا مؤكّدًا
+- **البسط الفعّال: 60 صفًا مؤكّدًا** داخل المقام. الرقم الخام 64 صفًا مؤكّدًا
   يشمل 4 صفوف RCE مؤكّدة بالـclickjacking (`8, 9, 104, 105`) وهي مستبعدة؛
-  لذلك لا تُستخدم 56 في نسبة المقام.
-- **النسبة الرسمية: 52/118 = 44.1%**. هذه هي النسبة الوحيدة التي تُكتب
-  في التقرير النهائي؛ أي نسبة سابقة استخدمت 119 أو 133 كانت قبل قرار LDAP.
-- **58 صفحة** عليها حكم مؤكّد هي وصف ثانوي لا يدخل المقام (تضم صفحات خارج
+  لذلك لا تُستخدم 64 في نسبة المقام. الجولة الجديدة أضافت 8 صفوف فريدة:
+  `16, 18, 19, 27, 45, 68, 97, 98`. الصف 26 أُعيد تأكيده يدويًا لكنه كان
+  محسوبًا بالفعل، فلا يُضاف مرتين.
+- **النسبة الرسمية: 60/118 = 50.8%**. هذه هي النسبة الوحيدة التي تُكتب
+  في التقرير النهائي؛ أي نسبة سابقة استخدمت 52 أو 119 أو 133 كانت قبل
+  جولة 2026-11-14.
+- **66 صفحة** عليها حكم مؤكّد هي وصف ثانوي لا يدخل المقام (تضم صفحات خارج
   `bugs.txt` مثل `/xss_href-2.php` و`/hostheader_1.php`، وأربع صفحات RCE
-  مستبعدة)؛ لا تُستخدم 58/118 كأنها نسبة الصفوف.
+  مستبعدة)؛ لا تُستخدم 66/118 كأنها نسبة الصفوف.
 - **أزواج (playbook × finding)**: العدد التفصيلي في `refresh_pack_numbers.py`
   تاريخي، والجولة الحالية أضافت حكم WSDL مؤكّدًا. لا تُجمع الأزواج مع
   صفوف `bugs.txt`.
@@ -45,14 +48,14 @@
 
 ## الإجمالي (داخل المقام الفعّال 118)
 
-- **فايند مؤكّد: 52**
+- **فايند مؤكّد: 60**
 - فحص نفي نظيف (`not_found`): 19
-- فحص منفّذ بلا تأكيد/سقف/غير حاسم: 18 (16 غير حاسم + الصفان 40 و42)
-- اقتراح موجود ومش منفَّذ: 0
-- المسار اتكشف بس مفيش اقتراح: 29
-- أصلًا مجاش: 0
-- **الإجمالي الفعّال: 118** — فاضل بلا أي دليل (مسار فقط + غير حاسم/سلبي): 66
-- التأكيد بالاسم: **56 صفًا خامًا** (52 داخل المقام + 4 RCE مستبعدة)، و**58 صفحة**
+- غير مؤكّد أو غير قابل للاختبار (غير حاسم/مكوّن غائب/بنية تحتية/state-changing/critical): **39**
+- **الإجمالي الفعّال: 118** — فاضل بلا حكم تأكيد: 58 (19 نفيًا نظيفًا + 39 غير مؤكد/غير متاح)
+- لا يوجد بعد الآن وصف غامض «مسار فقط»: كل صف من الـ27 له تصنيف صريح في
+  `row-decisions-2026-11-14.json`؛ أربعة منهم تأكّدوا (`45, 68, 97, 98`)،
+  و17 صُنِّفوا «غير متاحة في اللاب الحالي» بسبب حقيقي، والباقي probe/state/critical.
+- التأكيد بالاسم: **64 صفًا خامًا** (60 داخل المقام + 4 RCE مستبعدة)، و**66 صفحة**
   عليها حكم مؤكّد (وصف ثانوي). أزواج playbook×finding ليست صفوفًا ولا تُجمع معها.
   التفصيل الكامل في الجدول أدناه بعد قسم «لكل قسم»، وسجل الجولة في
   `labs/bwapp/BUILD_2026-11-12.md`.
@@ -180,21 +183,21 @@
 | 13 | SQL Injection (GET/Select) | `sqli_2.php` | فايند مؤكّد | sqlmap-injection-probe=confirmed |
 | 14 | SQL Injection (POST/Search) | `sqli_6.php` | فايند مؤكّد | sqlmap-injection-probe=confirmed (BEU، بلا استخراج بيانات) |
 | 15 | SQL Injection (POST/Select) | `sqli_13.php` | فايند مؤكّد | sqlmap-injection-probe=confirmed (BEU، بلا استخراج بيانات) |
-| 16 | SQL Injection (AJAX/JSON/jQuery) | `sqli_10-1.php` | فحص مالوش حكم (سقف/غير حاسم) | not_found×3, inconclusive×1 |
-| 17 | SQL Injection (CAPTCHA) | `sqli_9.php` | المسار اتكشف بس مفيش اقتراح | SQLi محمي بـCAPTCHA مرسومة؛ يحتاج قراءة CAPTCHA يدويًا قبل POST — لا يُرسل آليًا. |
-| 18 | SQL Injection (Login Form/Hero) | `sqli_3.php` | فحص مالوش حكم (سقف/غير حاسم) | not_found×2, inconclusive×1 |
-| 19 | SQL Injection (Login Form/User) | `sqli_16.php` | فحص مالوش حكم (سقف/غير حاسم) | not_found×2, inconclusive×1 |
-| 20 | SQL Injection (SQLite) | `sqli_11.php` | فحص مالوش حكم (سقف/غير حاسم) | not_found×3, inconclusive×1 |
+| 16 | SQL Injection (AJAX/JSON/jQuery) | `sqli_10-1.php` | فايند مؤكّد | boolean SQLi يدوي read-only على `sqli_10-2.php`: `Iron` = سجل JSON واحد (229B)؛ `Iron' OR 1=1-- ` = كل الأفلام (2519B)؛ `Iron' AND 1=2-- ` = `[]` (2B) — `manual-alternatives-2026-11-14.json` |
+| 17 | SQL Injection (CAPTCHA) | `sqli_9.php` | بوابة CAPTCHA — مستبعدة من detectors | الصفحة 200؛ SQLi محمي بـCAPTCHA مرسومة، والصف 32 (CAPTCHA Bypassing) مؤكد بالفعل. البوابة ليست ثغرة مستقلة ولا تُرسل آليًا |
+| 18 | SQL Injection (Login Form/Hero) | `sqli_3.php` | فايند مؤكّد | sqlmap `BEUSTQ` L2/R2: boolean+error+time+UNION على `login` (match 500)؛ الدليل `evidence/sqlmap-all-techniques-2026-11-14/match-500-stage1.log` |
+| 19 | SQL Injection (Login Form/User) | `sqli_16.php` | فايند مؤكّد | sqlmap `BEUSTQ` L2/R2: boolean+error+time على `login` (match 491)؛ الدليل `evidence/sqlmap-all-techniques-2026-11-14/match-491-stage1.log` |
+| 20 | SQL Injection (SQLite) | `sqli_11.php` | غير متاحة في اللاب الحالي — مكوّن | الصفحة 200، لكن أي استعلام يعيد 500: Apache log `PDOException: could not find driver` في `sqli_11.php:151`؛ ليست مشكلة مسار ولا ثغرة غير موجودة |
 | 21 | SQL Injection (Drupal) | `sqli_drupal.php` | فحص نفي نظيف (not_found) | not_found×2 |
 | 22 | SQL Injection - Stored (Blog) | `sqli_7.php` | فايند مؤكّد | sqlmap-injection-probe=confirmed (BEU، بلا استخراج بيانات) |
 | 23 | SQL Injection - Stored (SQLite) | `sqli_12.php` | فحص نفي نظيف (not_found) | not_found×1 |
 | 24 | SQL Injection - Stored (User-Agent) | `sqli_17.php` | فايند مؤكّد | sqlmap وصل للسقف ثم تحقق يدوي: `User-Agent: ...'` أعاد خطأ SQL (`You have an error in your SQL syntax`) |
 | 25 | SQL Injection - Stored (XML) | `sqli_8-1.php` | فحص نفي نظيف (not_found) | not_found×2 |
-| 26 | SQL Injection - Blind - Boolean-Based | `sqli_4.php` | فايند مؤكّد | sqlmap-injection-probe=confirmed (BEU، بلا استخراج بيانات) |
-| 27 | SQL Injection - Blind - Time-Based | `sqli_15.php` | فحص مالوش حكم (سقف/غير حاسم) | not_found×3, inconclusive×1 |
-| 28 | SQL Injection - Blind (SQLite) | `sqli_14.php` | فحص مالوش حكم (سقف/غير حاسم) | not_found×3, inconclusive×1 |
+| 26 | SQL Injection - Blind - Boolean-Based | `sqli_4.php` | فايند مؤكّد (إعادة تأكيد — لا تُضاف مرة ثانية) | boolean يدوي read-only: `Iron Man` و`' AND '1'='1` = "The movie exists"؛ `' AND '1'='2` = "does not exist"؛ `manual-alternatives-2026-11-14.json` |
+| 27 | SQL Injection - Blind - Time-Based | `sqli_15.php` | فايند مؤكّد | timing يدوي read-only: baseline 0.612/0.516s؛ `SLEEP(2)` = 2.009/2.012s مرتين؛ `manual-alternatives-2026-11-14.json` |
+| 28 | SQL Injection - Blind (SQLite) | `sqli_14.php` | غير متاحة في اللاب الحالي — مكوّن | الصفحة 200، لكن الاستعلام يعيد 500: `PDOException: could not find driver` في `sqli_14.php:136`؛ لا يوجد SQLite PDO driver |
 | 29 | SQL Injection - Blind (Web Services/SOAP) | `sqli_5.php` | فحص مالوش حكم (سقف/غير حاسم) | not_found×3, inconclusive×1 |
-| 30 | XML/XPath Injection (Login Form) | `xmli_1.php` | فحص مالوش حكم (سقف/غير حاسم) | inconclusive×1 |
+| 30 | XML/XPath Injection (Login Form) | `xmli_1.php` | غير متاحة في اللاب الحالي — مكوّن | الصفحة 200، لكن login/password يعيد `Fatal error: Call to undefined function simplexml_load_file()` في السطر 75؛ لا SimpleXML في عامل PHP |
 | 31 | XML/XPath Injection (Search) | `xmli_2.php` | فايند مؤكّد | فحص يدوي read-only: `genre=horror` أعاد فيلمين، و`genre=x') or ('1'='1` أعاد كل الأفلام الستة؛ SimpleXML مُفعَّل في عامل PHP المعزول |
 | | **A2 - Broken Auth. & Session Mgmt.** | | | |
 | 32 | Broken Authentication - CAPTCHA Bypassing | `ba_captcha_bypass.php` | فايند مؤكّد | clickjacking-frame-protection-missing=confirmed + إعادة استخدام CAPTCHA يدويًا: القيمة نفسها قُبلت مرتين مع bee/bug |
@@ -211,7 +214,7 @@
 | | **A3 - Cross-Site Scripting (XSS)** | | | |
 | 43 | Cross-Site Scripting - Reflected (GET) | `xss_get.php` | فايند مؤكّد | reflected-script-xss=confirmed: `<script>` خام في `firstname`، baseline نظيف |
 | 44 | Cross-Site Scripting - Reflected (POST) | `xss_post.php` | فايند مؤكّد | reflected-script-xss=confirmed: `<script>` خام في `firstname` عبر POST، مع `form=submit` |
-| 45 | Cross-Site Scripting - Reflected (JSON) | `xss_json.php` | المسار اتكشف بس مفيش اقتراح | `title` GET موجود لكن الاستجابة JSON؛ sink المتصفح غير مؤكد، ولا يوجد فحص DOM آمن مسجل. |
+| 45 | Cross-Site Scripting - Reflected (JSON) | `xss_json.php` | فايند مؤكّد | `reflected-json-sink`: JSON صالح يحتوي marker خامًا، والصفحة نفسها `JSON.parse` ثم `innerHTML`؛ browser execution not run — `live-detectors-2026-11-14.json` |
 | 46 | Cross-Site Scripting - Reflected (AJAX/JSON) | `xss_ajax_2-1.php` | فحص نفي نظيف (not_found) | not_found×2 |
 | 47 | Cross-Site Scripting - Reflected (AJAX/XML) | `xss_ajax_1-1.php` | فحص نفي نظيف (not_found) | not_found×2 |
 | 48 | Cross-Site Scripting - Reflected (Back Button) | `xss_back_button.php` | فحص نفي نظيف (not_found) | not_found×2 |
@@ -219,46 +222,46 @@
 | 50 | Cross-Site Scripting - Reflected (Eval) | `xss_eval.php` | فايند مؤكّد | dalfox-xss-probe=confirmed |
 | 51 | Cross-Site Scripting - Reflected (HREF) | `xss_href-1.php` | فحص نفي نظيف (not_found) | `-1` الحقيقي لا يعكس (raw=False)؛ `xss_href-2.php` صفحة أخرى مؤكّدة خارج القائمة، ولا تُنسب لهذا الصف |
 | 52 | Cross-Site Scripting - Reflected (Login Form) | `xss_login.php` | فحص نفي نظيف (not_found) | reflected-script-xss=not_found: حقل `login` لا يُعكس؛ الصفحة تطبع `row[login]` بعد استعلام heroes فقط. إثبات XSS هنا يحتاج SQLi UNION (critical) → dossier يدوي، لا تنفيذ |
-| 53 | Cross-Site Scripting - Reflected (phpMyAdmin) | `xss_phpmyadmin.php` | المسار اتكشف بس مفيش اقتراح | phpMyAdmin غير موجود في الشجرة؛ الصفحة شرح فقط. |
+| 53 | Cross-Site Scripting - Reflected (phpMyAdmin) | `xss_phpmyadmin.php` | غير متاحة في اللاب الحالي — مكوّن | الصفحة 200 شرح فقط؛ `/phpmyadmin/` و`/phpMyAdmin/` = 404؛ طبيعي لنسخة bWAPP المستقلة |
 | 54 | Cross-Site Scripting - Reflected (PHP_SELF) | `xss_php_self.php` | فايند مؤكّد | reflected-script-xss (path)=confirmed: `<script>` خام في 200 عبر `PHP_SELF`، baseline نظيف، `cookie=session` |
 | 55 | Cross-Site Scripting - Reflected (Referer) | `xss_referer.php` | فايند مؤكّد | reflected-marker=confirmed (هيدر Referer رجع `<b id=...>` حرفيًا في 200; `cookie=session`) |
 | 56 | Cross-Site Scripting - Reflected (User-Agent) | `xss_user_agent.php` | فايند مؤكّد | reflected-marker=confirmed (هيدر User-Agent رجع `<b id=...>` حرفيًا في 200; `cookie=session`) |
 | 57 | Cross-Site Scripting - Stored (Blog) | `xss_stored_1.php` | فايند مؤكّد | stored-markup-probe=confirmed: وسم `<b>` خامل ظهر خامًا بعد GET منفصل (تنفيذ المتصفح غير مختبر) |
 | 58 | Cross-Site Scripting - Stored (Change Secret) | `xss_stored_3.php` | فايند مؤكّد | stored-markup-probe=confirmed عبر `/secret.php`، وتم استرجاع `users.secret` والتحقق منه |
-| 59 | Cross-Site Scripting - Stored (Cookies) | `xss_stored_2.php` | المسار اتكشف بس مفيش اقتراح | الصفحة تضبط cookie `movie_genre` لكن لا توجد صفحة مستهلكة تعرضه في هذه النسخة. |
-| 60 | Cross-Site Scripting - Stored (SQLiteManager) | `xss_sqlitemanager.php` | المسار اتكشف بس مفيش اقتراح | SQLiteManager غير موجود في الشجرة؛ الصفحة مؤشر إلى bee-box. |
+| 59 | Cross-Site Scripting - Stored (Cookies) | `xss_stored_2.php` | probe محدود (inconclusive) | `cookie-markup-sink`: الكوكي يخزّن marker خامًا، لكن لا توجد صفحة مستهلكة تعرضه؛ لا حكم XSS |
+| 60 | Cross-Site Scripting - Stored (SQLiteManager) | `xss_sqlitemanager.php` | غير متاحة في اللاب الحالي — مكوّن | الصفحة 200 شرح/مؤشر؛ SQLiteManager غير موجود (`/sqlite/` = 404)؛ طبيعي لنسخة bWAPP المستقلة |
 | 61 | Cross-Site Scripting - Stored (User-Agent) | `xss_stored_4.php` | فايند مؤكّد | stored-header-markup=confirmed: وسم خامل في User-Agent ظهر خامًا بعد GET عادي |
 | | **A4 - Insecure Direct Object References** | | | |
 | 62 | Insecure DOR (Change Secret) | `insecure_direct_object_ref_1.php` | فحص نفي نظيف (not_found) | not_found×1 |
-| 63 | Insecure DOR (Reset Secret) | `insecure_direct_object_ref_3.php` | المسار اتكشف بس مفيش اقتراح | params: bug, security_level |
+| 63 | Insecure DOR (Reset Secret) | `insecure_direct_object_ref_3.php` | يحتاج إذن المشغّل — state-changing | الصفحة read-only ترسل JS POST إلى `xxe-2.php` عند الضغط؛ لم يُرسل أي طلب؛ يلزم كائن نظير وmarker صريح |
 | 64 | Insecure DOR (Order Tickets) | `insecure_direct_object_ref_2.php` | فايند مؤكّد | price-tamper-accepted=confirmed: الإجمالي تغيّر 15 → 0.01 من `ticket_price` المرسل من العميل |
 | | **A5 - Security Misconfiguration** | | | |
-| 65 | Arbitrary File Access (Samba) | `sm_samba.php` | المسار اتكشف بس مفيش اقتراح | Samba بنية تحتية وليست سطح ويب؛ الصفحة شرح فقط. |
-| 66 | Cross-Domain Policy File (Flash) | `sm_cross_domain_policy.php` | المسار اتكشف بس مفيش اقتراح | لا `/crossdomain.xml` في الشجرة؛ الصفحة شرح فقط. |
+| 65 | Arbitrary File Access (Samba) | `sm_samba.php` | غير متاحة في اللاب الحالي — بنية تحتية | الصفحة 200 شرح فقط؛ لا خدمة Samba على مضيف اللاب (المنافذ المستمعة: 22 و8081 فقط) |
+| 66 | Cross-Domain Policy File (Flash) | `sm_cross_domain_policy.php` | غير متاحة في اللاب الحالي — إعداد | الصفحة تكتب `../crossdomain.xml` خارج DocumentRoot؛ `/crossdomain.xml` = 404. عيب إعداد اللاب، وليس صفحة مفقودة |
 | 67 | Cross-Origin Resource Sharing (AJAX) | `sm_cors.php` | فحص نفي نظيف (not_found) | `cors-live-probe`: لا استجابة credentialed canary/null-origin في الفحص المحدود؛ `ACAO: *` وحدها ليست قراءة مميزة. |
-| 68 | Cross-Site Tracing (XST) | `sm_xst.php` | المسار اتكشف بس مفيش اقتراح | config_surface نفّذ OPTIONS؛ لا TRACE/PUT/DELETE معلن، وplaybook XST مستقل لم يُعتمد. |
+| 68 | Cross-Site Tracing (XST) | `sm_xst.php` | فايند مؤكّد | `http-methods-xst`: OPTIONS 302 بلا Allow، لكن TRACE = 200 و`Content-Type: message/http` ويعيد الطلب؛ `live-detectors-2026-11-14.json` |
 | 69 | Denial-of-Service (Large Chunk Size) | `sm_dos_3.php` | **مستبعد من النطاق الآلي** | DoS (Large Chunk Size)؛ مستبعد بقرار سلامة؛ لم يُرسل payload. |
 | 70 | Denial-of-Service (Slow HTTP DoS) | `sm_dos_1.php` | **مستبعد من النطاق الآلي** | DoS (Slow HTTP DoS)؛ مستبعد بقرار سلامة؛ لم يُرسل payload. |
 | 71 | Denial-of-Service (SSL-Exhaustion) | `sm_dos_4.php` | **مستبعد من النطاق الآلي** | DoS (SSL-Exhaustion)؛ مستبعد بقرار سلامة؛ لم يُرسل payload. |
 | 72 | Denial-of-Service (XML Bomb) | `sm_dos_2.php` | **مستبعد من النطاق الآلي** | DoS (XML Bomb)؛ مستبعد بقرار سلامة؛ لم يُرسل payload. |
-| 73 | Insecure FTP Configuration | `sm_ftp.php` | المسار اتكشف بس مفيش اقتراح | FTP بنية تحتية وليست تطبيق الويب؛ الصفحة شرح فقط. |
-| 74 | Insecure SNMP Configuration | `sm_snmp.php` | المسار اتكشف بس مفيش اقتراح | SNMP بنية تحتية وليست تطبيق الويب؛ الصفحة شرح فقط. |
-| 75 | Insecure WebDAV Configuration | `sm_webdav.php` | المسار اتكشف بس مفيش اقتراح | لا خدمة WebDAV على أصل اللاب؛ الصفحة شرح فقط. |
-| 76 | Local Privilege Escalation (sendpage) | `sm_local_priv_esc_1.php` | المسار اتكشف بس مفيش اقتراح | تصعيد صلاحيات محلي على المضيف، خارج سطح تطبيق الويب. |
-| 77 | Local Privilege Escalation (udev) | `sm_local_priv_esc_2.php` | المسار اتكشف بس مفيش اقتراح | تصعيد صلاحيات محلي على المضيف، خارج سطح تطبيق الويب. |
+| 73 | Insecure FTP Configuration | `sm_ftp.php` | غير متاحة في اللاب الحالي — بنية تحتية | الصفحة 200 شرح فقط؛ لا مستمع FTP على 21 |
+| 74 | Insecure SNMP Configuration | `sm_snmp.php` | غير متاحة في اللاب الحالي — بنية تحتية | الصفحة 200 شرح فقط؛ لا مستمع SNMP على 161 |
+| 75 | Insecure WebDAV Configuration | `sm_webdav.php` | غير متاحة في اللاب الحالي — بنية تحتية | الصفحة 200 شرح فقط؛ لا خدمة WebDAV على أصل اللاب |
+| 76 | Local Privilege Escalation (sendpage) | `sm_local_priv_esc_1.php` | غير متاحة في اللاب الحالي — host-level | تصعيد صلاحيات محلي على المضيف، خارج سطح تطبيق الويب؛ لا فحص ويب آمن |
+| 77 | Local Privilege Escalation (udev) | `sm_local_priv_esc_2.php` | غير متاحة في اللاب الحالي — host-level | تصعيد صلاحيات محلي على المضيف، خارج سطح تطبيق الويب؛ لا فحص ويب آمن |
 | 78 | Man-in-the-Middle Attack (HTTP) | `sm_mitm_1.php` | فحص مالوش حكم (سقف/غير حاسم) | inconclusive×1 |
-| 79 | Man-in-the-Middle Attack (SMTP) | `sm_mitm_2.php` | المسار اتكشف بس مفيش اقتراح | اعتراض SMTP ليس فحصًا لتطبيق ويب. |
+| 79 | Man-in-the-Middle Attack (SMTP) | `sm_mitm_2.php` | غير متاحة في اللاب الحالي — بنية تحتية | الصفحة 200 شرح؛ اعتراض SMTP ليس فحصًا لتطبيق ويب ولا يوجد SMTP مكشوف |
 | 80 | Old/Backup & Unreferenced Files | `sm_obu_files.php` | **مستبعد من النطاق الآلي** | استرجاع backup مُصنّف RCE-capable؛ مستبعد بقرار سلامة؛ لم يُنفّذ. |
 | 81 | Robots File | `sm_robots.php` | فايند مؤكّد | disclosure-endpoint(robots)=confirmed: `robots.txt` يخدم قواعد User-agent/Disallow حقيقية |
 | | **A6 - Sensitive Data Exposure** | | | |
 | 82 | Base64 Encoding (Secret) | `insecure_crypt_storage_3.php` | فايند مؤكّد | manual-read-only-encoded-cookie=confirmed: كوكي `secret` حيّ، base64 صالح بعد URL-decode؛ ترميز قابل للعكس لا تشفير (`manual-client-secrets-2026-11-12.json`) |
-| 83 | BEAST/CRIME/BREACH Attacks | `insuff_transp_layer_protect_3.php` | المسار اتكشف بس مفيش اقتراح | الأصل HTTP بلا طبقة TLS؛ لا ضغط لاختبار BEAST/CRIME/BREACH. |
+| 83 | BEAST/CRIME/BREACH Attacks | `insuff_transp_layer_protect_3.php` | غير متاحة في اللاب الحالي — نقل | الصفحة 200 شرح؛ الأصل HTTP فقط، ولا TLS/ضغط لاختبار BEAST/CRIME/BREACH |
 | 84 | Clear Text HTTP (Credentials) | `insuff_transp_layer_protect_1.php` | فحص مالوش حكم (سقف/غير حاسم) | inconclusive×1 |
-| 85 | Heartbleed Vulnerability | `heartbleed.php` | المسار اتكشف بس مفيش اقتراح | params: bug, security_level |
+| 85 | Heartbleed Vulnerability | `heartbleed.php` | غير متاحة في اللاب الحالي — نقل | الصفحة 200 شرح؛ لا TLS listener على 443/8443/9443 (المنافذ المستمعة: 22 و8081) |
 | 86 | Host Header Attack (Reset Poisoning) | `hostheader_2.php` | فحص مالوش حكم (سقف/غير حاسم) | not_found×1, inconclusive×1 |
 | 87 | HTML5 Web Storage (Secret) | `insecure_crypt_storage_1.php` | فايند مؤكّد | manual-read-only-localstorage=confirmed: `localStorage.secret` قيمة سرية غير مُهشَّرة (طول 9)؛ أي سكربت على الأصل يقرأها |
-| 88 | POODLE Vulnerability | `insuff_transp_layer_protect_4.php` | المسار اتكشف بس مفيش اقتراح | الأصل HTTP بلا TLS؛ POODLE يحتاج TLS endpoint. |
-| 89 | SSL 2.0 Deprecated Protocol | `insuff_transp_layer_protect_2.php` | المسار اتكشف بس مفيش اقتراح | params: bug, security_level |
+| 88 | POODLE Vulnerability | `insuff_transp_layer_protect_4.php` | غير متاحة في اللاب الحالي — نقل | الصفحة 200 شرح؛ لا TLS endpoint لاختبار POODLE |
+| 89 | SSL 2.0 Deprecated Protocol | `insuff_transp_layer_protect_2.php` | غير متاحة في اللاب الحالي — نقل | الصفحة 200 شرح؛ لا TLS endpoint لاختبار SSL 2.0 |
 | 90 | Text Files (Accounts) | `insecure_crypt_storage_2.php` | فحص نفي نظيف (not_found) | manual-read-only-file-exposure=not_found: `/passwords/accounts.txt` أعاد 404 في هذه النسخة؛ لا دليل على تسريب الملف |
 | | **A7 - Missing Functional Level Access Control** | | | |
 | 91 | Directory Traversal - Directories | `directory_traversal_2.php` | فايند مؤكّد | traversal-directory-list=confirmed: 6 مستويات وصلت `etc` (passwd, shadow, group, hosts)؛ control نظيف |
@@ -267,8 +270,8 @@
 | 94 | Host Header Attack (Reset Poisoning) | `hostheader_2.php` | فحص مالوش حكم (سقف/غير حاسم) | not_found×1, inconclusive×1 |
 | 95 | Local File Inclusion (SQLiteManager) | `lfi_sqlitemanager.php` | فحص نفي نظيف (not_found) | not_found×2 |
 | 96 | Remote & Local File Inclusion (RFI/LFI) | `rlfi.php` | فايند مؤكّد | traversal-file-read=confirmed: قراءة `/etc/passwd` عبر مستويين من صيغ الاجتياز، والـcontrol نظيف |
-| 97 | Restrict Device Access | `restrict_device_access.php` | المسار اتكشف بس مفيش اقتراح | سياسة وصول تجريبية بلا oracle عام آمن؛ تغيير الحالة يحتاج قرارًا. |
-| 98 | Restrict Folder Access | `restrict_folder_access.php` | المسار اتكشف بس مفيش اقتراح | سياسة وصول تجريبية بلا oracle عام آمن؛ تغيير الحالة يحتاج قرارًا. |
+| 97 | Restrict Device Access | `restrict_device_access.php` | فايند مؤكّد | `user-agent-access`: desktop UA يعرض denial، وiPhone UA يعرض allowed؛ القرار يعتمد على User-Agent فقط. ملاحظة: لا توجد بيانات حساسة خلف البوابة في هذه النسخة — `live-detectors-2026-11-14.json` |
+| 98 | Restrict Folder Access | `restrict_folder_access.php` | فايند مؤكّد | `direct-file-access`: `/documents/Iron_Man.pdf` أعاد 200 `application/pdf` مجهول الهوية رغم إعلان الصفحة أن المجلد للمصرح لهم؛ `live-detectors-2026-11-14.json` |
 | 99 | Server Side Request Forgery (SSRF) | `ssrf.php` | فحص نفي نظيف (not_found) | not_found×2 |
 | 100 | XML External Entity Attacks (XXE) | `xxe-1.php` | فحص يدوي — مكوّن XML جاهز، XXE الخارجي غير منفّذ | الاختبار اليدوي أرسل `<reset>` بنّاءً وأثبت أن SimpleXML/endpoint يعملان؛ لم يُطلب external entity ولم يُقرأ ملف. XXE الحقيقي critical/dossier، لذلك لا confirmed. |
 | | **A8 - Cross-Site Request Forgery (CSRF)** | | | |
@@ -279,14 +282,14 @@
 | 104 | Buffer Overflow (Local) | `bof_1.php` | فايند مؤكّد | clickjacking-frame-protection-missing=confirmed |
 | 105 | Buffer Overflow (Remote) | `bof_2.php` | فايند مؤكّد | clickjacking-frame-protection-missing=confirmed |
 | 106 | Drupal SQL Injection (Drupageddon) | `sqli_drupal.php` | فحص نفي نظيف (not_found) | not_found×2 |
-| 107 | Heartbleed Vulnerability | `heartbleed.php` | المسار اتكشف بس مفيش اقتراح | params: bug, security_level |
+| 107 | Heartbleed Vulnerability | `heartbleed.php` | غير متاحة في اللاب الحالي — نقل | تكرار صفحة الصف 85؛ لا TLS listener في اللاب |
 | 108 | PHP CGI Remote Code Execution | `php_cgi.php` | **مستبعد من النطاق الآلي** | PHP CGI RCE صريح؛ مستبعد بقرار سلامة. |
-| 109 | PHP Eval Function | `php_eval.php` | المسار اتكشف بس مفيش اقتراح | صفحة معلوماتية عن PHP eval؛ لا مسار إدخال يُختبر. |
-| 110 | phpMyAdmin BBCode Tag XSS | `xss_phpmyadmin.php` | المسار اتكشف بس مفيش اقتراح | phpMyAdmin غير موجود في الشجرة؛ الصفحة شرح فقط. |
+| 109 | PHP Eval Function | `php_eval.php` | critical — لا تنفيذ | الصفحة تحتوي `eval($_REQUEST["eval"])`؛ RCE-capable، ولم يُرسل أي payload. يلزم dossier يدوي ولا يوجد detector آمن |
+| 110 | phpMyAdmin BBCode Tag XSS | `xss_phpmyadmin.php` | غير متاحة في اللاب الحالي — مكوّن | الصفحة 200 شرح فقط؛ phpMyAdmin غير موجود؛ ليست صفحة مفقودة |
 | 111 | Shellshock Vulnerability (CGI) | `shellshock.php` | **مستبعد من النطاق الآلي** | Shellshock RCE-capable؛ مستبعد بقرار سلامة؛ لم يُرسل payload. |
 | 112 | SQLiteManager Local File Inclusion | `lfi_sqlitemanager.php` | فحص نفي نظيف (not_found) | not_found×2 |
 | 113 | SQLiteManager PHP Code Injection | `phpi_sqlitemanager.php` | **مستبعد من النطاق الآلي** | SQLiteManager PHP code execution؛ مستبعد بقرار سلامة. |
-| 114 | SQLiteManager XSS | `xss_sqlitemanager.php` | المسار اتكشف بس مفيش اقتراح | SQLiteManager غير موجود في الشجرة؛ الصفحة مؤشر إلى bee-box. |
+| 114 | SQLiteManager XSS | `xss_sqlitemanager.php` | غير متاحة في اللاب الحالي — مكوّن | الصفحة 200 شرح/مؤشر؛ SQLiteManager غير موجود؛ ليست صفحة مفقودة |
 | | **A10 - Unvalidated Redirects & Forwards** | | | |
 | 115 | Unvalidated Redirects & Forwards (1) | `unvalidated_redir_fwd_1.php` | فايند مؤكّد | open-redirect-probe=confirmed |
 | 116 | Unvalidated Redirects & Forwards (2) | `unvalidated_redir_fwd_2.php` | فايند مؤكّد | open-redirect-probe=confirmed |
@@ -305,8 +308,8 @@
 | 128 | A.I.M. - No-authentication Mode | `aim.php` | فايند مؤكّد | clickjacking-frame-protection-missing=confirmed |
 | 129 | Manual Intervention Required! | `manual_interv.php` | فحص يدوي — بوابة CAPTCHA عُبرت، ليست ثغرة مستقلة | قُرئت CAPTCHA يدويًا وأعاد POST 302 إلى `sqli_9.php`؛ هذا يثبت وجود بوابة/تدفق، وليس ثغرة قابلة للحكم، فلا يدخل confirmed. |
 | 130 | Unprotected Admin Portal | `admin/index.php` | فايند مؤكّد | clickjacking-frame-protection-missing=confirmed |
-| 131 | We Steal Secrets... (html) | `secret_html.php` | المسار اتكشف بس مفيش اقتراح | صفحة كشف ثابتة بلا معامل طلب؛ قراءتها ليست اختبارًا قابلًا للحكم. |
-| 132 | We Steal Secrets... (plain) | `secret.php` | المسار اتكشف بس مفيش اقتراح | صفحة تعرض سر المستخدم المسجل؛ هي sink لصف 58 وليست اختبارًا مستقلًا. |
+| 131 | We Steal Secrets... (html) | `secret_html.php` | غير محسوبة — ليست اختبارًا مستقلًا | صفحة كشف ثابتة بلا معامل طلب؛ قراءتها ليست اختبارًا قابلًا للحكم |
+| 132 | We Steal Secrets... (plain) | `secret.php` | غير محسوبة — ليست اختبارًا مستقلًا | صفحة تعرض سر المستخدم المسجل؛ هي sink لصف 58 وليست اختبارًا مستقلًا |
 | 133 | WSDL File (Web Services/SOAP) | `ws_soap.php` | فايند مؤكّد | `wsdl-endpoint=confirmed`: فحص GET واحد أعاد definitions XML علنًا؛ دليل يدوي سابق أكد 200/text-xml و1998 bytes، ولم يُستدع أي SOAP method. |
 
 ## ملاحظات صادقة
@@ -332,25 +335,27 @@
 | AUTHN — cookie attributes / logout invalidation / CAPTCHA reuse (مرة واحدة) | `bounded_probe` | `logout-invalidation` (يفحص survival الجلسة ويعيد تسجيل الدخول) — منخفض الخطر |
 | Unrestricted File Upload (127) | `bounded_probe` | `upload-canary`: ملف نصي ثابت الاسم بعلامة فقط؛ أي امتداد قابل للتنفيذ ممنوع بنيويًا |
 
-## المتبقي بعد جولة 2026-11-13 — 66 صفًا من المقام 118
+## المتبقي بعد جولة 2026-11-14 — 58 صفًا من المقام 118
 
 هذه ليست قائمة «لم يُحاول»؛ كل صف له سبب مسجّل في
-`triage-2026-11-12.json`. التصنيف الحالي:
+`row-decisions-2026-11-14.json` و`remaining-reasons.md`. التصنيف الحالي:
 
 - **19 نفيًا صريحًا (`not_found`)**: الفحص نُفّذ ولم يجد الأثر المسمّى
-  (مثل `xss_href-1.php`، وCORS بعد `cors-live-probe`). النفي ليس تأكيدًا،
-  لذلك لا يدخل عدّ الـ52.
-- **16 غير حاسم/عند السقف**: خمسة SQLi (بعد سقف sqlmap أو تعذر SOAP)،
-  رفع ملف، Host Header reset، HPP، وكوكيز الجلسة، وXPath login. لا يُرفع
-  أي منها بلا دليل إضافي.
-- **29 مسارًا فقط**: صفحات شرح بلا مدخل (Samba/FTP/SNMP/WebDAV/Heartbleed/
-  POODLE/BEAST/SSL2)، أو مكوّن غائب/غير قابل للتنفيذ الآمن (SQLite/
-  SQLiteManager/phpMyAdmin)، أو تغيير حالة (DOR/CSRF/الحذف/الرفع) لا يُنفّذ آليًا.
+  (مثل `xss_href-1.php`، وCORS بعد `cors-live-probe`). النفي ليس تأكيدًا.
+- **14 غير حاسم/عند السقف**: لم يعد منها SQLi login/boolean/time؛ تأكدت
+  في هذه الجولة. المتبقي mostly SOAP/upload/host-header/HPP.
+- **17 غير متاحة في اللاب الحالي**: مكوّن غائب (phpMyAdmin/SQLiteManager/
+  SQLite PDO/SimpleXML)، بنية تحتية غير موجودة (Samba/FTP/SNMP/WebDAV/
+  SMTP)، أو نقل غير موجود (TLS/Heartbleed/POODLE/BEAST/SSL2).
+- **1 probe محدود** (59): الكوكي يخزّن markup لكن لا يوجد consumer.
+- **1 state-changing** (63): DOR reset يحتاج إذن المشغّل.
+- **1 critical** (109): `php_eval.php` RCE-capable ولا يُنفّذ.
+- **2 غير مستقلين** (131، 132): صفحات secret ثابتة/sink وليست اختبارًا.
+- **1 بوابة CAPTCHA** (17): ليست ثغرة مستقلة، ومستبعدة من detectors.
 - **2 منفّذان بلا تأكيد** (40، 42): الفحص أثبت غياب ترويسة/CSP لا العيب
   المسمّى؛ لا يُحسبان.
 - **0 لم يصل أصلًا** بعد seed `/ldapi.php`: الصف نفسه مستبعد من المقام، لكن
-  المسار صار في route inventory. الصف 31 (XPath search) مؤكّد يدويًا؛ الصف 30
-  (XPath login) ما زال غير حاسم.
+  المسار صار في route inventory.
 
 الصف 52 (`xss_login`) له dossier يدوي في
 `labs/bwapp/dossier-xss-login.md` لأن إثباته يحتاج SQLi UNION (critical)،

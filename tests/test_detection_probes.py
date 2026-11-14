@@ -281,3 +281,75 @@ class DetectionProbeTests(ProjectCase):
             checks.SQLI_TIME_DELAY = old
         self.assertEqual(output.verdict,'confirmed')
         self.assertIn('time-based', output.summary)
+
+    def test_json_sink_needs_parsed_value_and_dom_sink(self):
+        def http(method,url,kw,index):
+            if index==1:
+                return 200,{'content-type':'text/html'},'<div id="result"></div>'
+            title=urllib.parse.parse_qs(urllib.parse.urlsplit(url).query)['title'][0]
+            body=("var JSONResponseString = '{\"movies\":[{\"response\":\""+title+
+                  "\"}]}'; var x=JSON.parse(JSONResponseString); "
+                  "document.getElementById('result').innerHTML=x.movies[0].response;")
+            return 200,{'content-type':'text/html'},body
+        output,calls=self.run_probe(checks.check_reflected_json_marker,http,param='title')
+        self.assertEqual(output.verdict,'confirmed');self.assertEqual(len(calls),2)
+        self.assertIn('json_documents=1',output.evidence)
+        self.assertIn('dom_sink=True',output.evidence)
+
+    def test_json_reflection_without_dom_sink_is_inconclusive(self):
+        def http(method,url,kw,index):
+            if index==1:return 200,{'content-type':'application/json'},'{}'
+            title=urllib.parse.parse_qs(urllib.parse.urlsplit(url).query)['title'][0]
+            return 200,{'content-type':'application/json'},json.dumps({'response':title})
+        output,_=self.run_probe(checks.check_reflected_json_marker,http,param='title')
+        self.assertEqual(output.verdict,'inconclusive')
+        self.assertIn('no client DOM sink',output.summary)
+
+    def test_json_encoded_value_is_not_confirmed(self):
+        def http(method,url,kw,index):
+            if index==1:return 200,{'content-type':'text/html'},'clean'
+            value=urllib.parse.parse_qs(urllib.parse.urlsplit(url).query)['title'][0]
+            escaped=value.replace('<','&lt;').replace('>','&gt;')
+            body=json.dumps({'response':escaped})
+            return 200,{'content-type':'text/html'},"var JSONResponseString='"+body+"';innerHTML=x"
+        output,_=self.run_probe(checks.check_reflected_json_marker,http,param='title')
+        self.assertEqual(output.verdict,'not_found')
+        self.assertIn('encoded_only=True',output.evidence)
+
+    def test_direct_file_access_is_anonymous_and_content_shaped(self):
+        def http(method,url,kw,index):
+            if index==1:return 200,{'content-type':'text/html'},'Only authorized users have access to this folder.'
+            self.assertNotIn('Cookie',kw.get('headers') or {})
+            return 200,{'content-type':'application/pdf'},'%PDF-canary'
+        output,calls=self.run_probe(checks.check_direct_file_access,http,
+            file_url='http://example.test/documents/guide.pdf')
+        self.assertEqual(output.verdict,'confirmed');self.assertEqual(len(calls),2)
+        self.assertIn('anonymous=yes',output.evidence)
+
+    def test_direct_file_login_redirect_is_not_a_bypass(self):
+        def http(method,url,kw,index):
+            if index==1:return 200,{},'Only authorized users have access'
+            return 302,{'location':'/login.php'},''
+        output,_=self.run_probe(checks.check_direct_file_access,http,
+            file_url='http://example.test/documents/guide.pdf')
+        self.assertEqual(output.verdict,'not_found')
+
+    def test_user_agent_gate_differential_is_confirmed(self):
+        def http(method,url,kw,index):
+            ua=(kw.get('headers') or {}).get('User-Agent','')
+            body=('This is a smartphone or a tablet' if 'iPhone' in ua
+                  else 'This is not a smartphone')
+            return 200,{},body
+        output,calls=self.run_probe(checks.check_user_agent_access,http)
+        self.assertEqual(output.verdict,'confirmed');self.assertEqual(len(calls),2)
+        self.assertIn('allowed_marker=True',output.evidence)
+
+    def test_cookie_markup_without_consumer_is_inconclusive(self):
+        def http(method,url,kw,index):
+            if index==1:return 200,{},'clean'
+            value=urllib.parse.parse_qs(urllib.parse.urlsplit(url).query)['genre'][0]
+            return 200,{'set-cookie':'movie_genre='+urllib.parse.quote(value)+'; Path=/'},'set'
+        output,calls=self.run_probe(checks.check_cookie_markup_sink,http,
+            param='genre',cookie_name='movie_genre')
+        self.assertEqual(output.verdict,'inconclusive');self.assertEqual(len(calls),2)
+        self.assertIn('no consumer page',output.summary)
