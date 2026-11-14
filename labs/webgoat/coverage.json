@@ -1,0 +1,423 @@
+{
+  "generated_at": "2026-11-14",
+  "denominator": 38,
+  "menu_complete": 1,
+  "status_counts": {
+    "manual": 31,
+    "bounded_probe": 4,
+    "blocked": 3
+  },
+  "confirmed_assignments": [
+    {
+      "lesson": "CrossSiteScripting",
+      "assignment": "CrossSiteScriptingLesson5a",
+      "evidence": "probes-2026-11-14.json#xss-reflected"
+    },
+    {
+      "lesson": "SqlInjection",
+      "assignment": "SqlInjectionLesson5b",
+      "evidence": "probes-2026-11-14.json#sqli-numeric"
+    },
+    {
+      "lesson": "IDOR",
+      "assignment": "IDORLogin+IDORViewOtherProfile",
+      "evidence": "probes-2026-11-14.json#idor-profile"
+    }
+  ],
+  "non_lesson_confirmations": [
+    {
+      "id": "clickjacking-login",
+      "category": "CONFIG",
+      "evidence": "probes-2026-11-14.json#clickjacking-login"
+    }
+  ],
+  "lessons": [
+    {
+      "class": "WebGoatIntroduction",
+      "category": "Introduction",
+      "menu_name": "webgoat.title",
+      "menu_complete": true,
+      "coverage_status": "manual",
+      "probe_id": null,
+      "assignment_confirmations": [],
+      "reason": "inventoried; no lesson-specific bounded probe executed"
+    },
+    {
+      "class": "WebWolfIntroduction",
+      "category": "Introduction",
+      "menu_name": "webwolf.title",
+      "menu_complete": false,
+      "coverage_status": "manual",
+      "probe_id": null,
+      "assignment_confirmations": [],
+      "reason": "inventoried; no lesson-specific bounded probe executed"
+    },
+    {
+      "class": "HttpBasics",
+      "category": "General",
+      "menu_name": "1.http-basics.title",
+      "menu_complete": false,
+      "coverage_status": "manual",
+      "probe_id": null,
+      "assignment_confirmations": [],
+      "reason": "inventoried; no lesson-specific bounded probe executed"
+    },
+    {
+      "class": "HttpProxies",
+      "category": "General",
+      "menu_name": "2.http-proxies.title",
+      "menu_complete": false,
+      "coverage_status": "manual",
+      "probe_id": null,
+      "assignment_confirmations": [],
+      "reason": "inventoried; no lesson-specific bounded probe executed"
+    },
+    {
+      "class": "ChromeDevTools",
+      "category": "General",
+      "menu_name": "3.chrome-dev-tools.title",
+      "menu_complete": false,
+      "coverage_status": "manual",
+      "probe_id": null,
+      "assignment_confirmations": [],
+      "reason": "inventoried; no lesson-specific bounded probe executed"
+    },
+    {
+      "class": "CIA",
+      "category": "General",
+      "menu_name": "4.cia.title",
+      "menu_complete": false,
+      "coverage_status": "manual",
+      "probe_id": null,
+      "assignment_confirmations": [],
+      "reason": "inventoried; no lesson-specific bounded probe executed"
+    },
+    {
+      "class": "LessonTemplate",
+      "category": "General",
+      "menu_name": "lesson-template.title",
+      "menu_complete": false,
+      "coverage_status": "manual",
+      "probe_id": null,
+      "assignment_confirmations": [],
+      "reason": "inventoried; no lesson-specific bounded probe executed"
+    },
+    {
+      "class": "HijackSession",
+      "category": "(A1) Broken Access Control",
+      "menu_name": "hijacksession.title",
+      "menu_complete": false,
+      "coverage_status": "manual",
+      "probe_id": null,
+      "assignment_confirmations": [],
+      "reason": "inventoried; no lesson-specific bounded probe executed"
+    },
+    {
+      "class": "IDOR",
+      "category": "(A1) Broken Access Control",
+      "menu_name": "idor.title",
+      "menu_complete": false,
+      "coverage_status": "bounded_probe",
+      "probe_id": "idor-profile",
+      "assignment_confirmations": [
+        "IDORLogin",
+        "IDORViewOtherProfile"
+      ],
+      "reason": "tom read Buffalo Bill profile 2342388"
+    },
+    {
+      "class": "MissingFunctionAC",
+      "category": "(A1) Broken Access Control",
+      "menu_name": "missing-function-access-control.title",
+      "menu_complete": false,
+      "coverage_status": "manual",
+      "probe_id": null,
+      "assignment_confirmations": [],
+      "reason": "inventoried; no lesson-specific bounded probe executed"
+    },
+    {
+      "class": "SpoofCookie",
+      "category": "(A1) Broken Access Control",
+      "menu_name": "spoofcookie.title",
+      "menu_complete": false,
+      "coverage_status": "manual",
+      "probe_id": null,
+      "assignment_confirmations": [],
+      "reason": "inventoried; no lesson-specific bounded probe executed"
+    },
+    {
+      "class": "Cryptography",
+      "category": "(A2) Cryptographic Failures",
+      "menu_name": "6.crypto.title",
+      "menu_complete": false,
+      "coverage_status": "manual",
+      "probe_id": null,
+      "assignment_confirmations": [],
+      "reason": "inventoried; no lesson-specific bounded probe executed"
+    },
+    {
+      "class": "SqlInjection",
+      "category": "(A3) Injection",
+      "menu_name": "1.sql.injection.title",
+      "menu_complete": false,
+      "coverage_status": "bounded_probe",
+      "probe_id": "sqli-numeric",
+      "assignment_confirmations": [
+        "SqlInjectionLesson5b"
+      ],
+      "reason": "read-only numeric SQLi returned the full user_data table; lesson has more assignments"
+    },
+    {
+      "class": "SqlInjectionAdvanced",
+      "category": "(A3) Injection",
+      "menu_name": "2.sql.advanced.title",
+      "menu_complete": false,
+      "coverage_status": "manual",
+      "probe_id": null,
+      "assignment_confirmations": [],
+      "reason": "inventoried; no lesson-specific bounded probe executed"
+    },
+    {
+      "class": "SqlInjectionMitigations",
+      "category": "(A3) Injection",
+      "menu_name": "3.sql.mitigation.title",
+      "menu_complete": false,
+      "coverage_status": "manual",
+      "probe_id": null,
+      "assignment_confirmations": [],
+      "reason": "inventoried; no lesson-specific bounded probe executed"
+    },
+    {
+      "class": "CrossSiteScripting",
+      "category": "(A3) Injection",
+      "menu_name": "4.xss.title",
+      "menu_complete": false,
+      "coverage_status": "bounded_probe",
+      "probe_id": "xss-reflected",
+      "assignment_confirmations": [
+        "CrossSiteScriptingLesson5a"
+      ],
+      "reason": "reflected <script> accepted; lesson has more assignments"
+    },
+    {
+      "class": "CrossSiteScriptingStored",
+      "category": "(A3) Injection",
+      "menu_name": "5.xss-stored.title",
+      "menu_complete": false,
+      "coverage_status": "manual",
+      "probe_id": null,
+      "assignment_confirmations": [],
+      "reason": "inventoried; no lesson-specific bounded probe executed"
+    },
+    {
+      "class": "CrossSiteScriptingMitigation",
+      "category": "(A3) Injection",
+      "menu_name": "6.xss-mitigation.title",
+      "menu_complete": false,
+      "coverage_status": "manual",
+      "probe_id": null,
+      "assignment_confirmations": [],
+      "reason": "inventoried; no lesson-specific bounded probe executed"
+    },
+    {
+      "class": "PathTraversal",
+      "category": "(A3) Injection",
+      "menu_name": "path-traversal-title",
+      "menu_complete": false,
+      "coverage_status": "manual",
+      "probe_id": "path-traversal-surface",
+      "assignment_confirmations": [],
+      "reason": "upload/zip-slip writes files; dossier at dossiers/PATH-TRAVERSAL.md"
+    },
+    {
+      "class": "CSRF",
+      "category": "(A5) Security Misconfiguration",
+      "menu_name": "csrf.title",
+      "menu_complete": false,
+      "coverage_status": "blocked",
+      "probe_id": "csrf-surface",
+      "assignment_confirmations": [],
+      "reason": "state-changing critical; dossier at dossiers/CSRF.md"
+    },
+    {
+      "class": "XXE",
+      "category": "(A5) Security Misconfiguration",
+      "menu_name": "xxe.title",
+      "menu_complete": false,
+      "coverage_status": "blocked",
+      "probe_id": "xxe-surface",
+      "assignment_confirmations": [],
+      "reason": "critical; dossier at dossiers/XXE.md"
+    },
+    {
+      "class": "VulnerableComponents",
+      "category": "(A6) Vuln & Outdated Components",
+      "menu_name": "vulnerable-components.title",
+      "menu_complete": false,
+      "coverage_status": "manual",
+      "probe_id": null,
+      "assignment_confirmations": [],
+      "reason": "inventoried; no lesson-specific bounded probe executed"
+    },
+    {
+      "class": "AuthBypass",
+      "category": "(A7) Identity & Auth Failure",
+      "menu_name": "auth-bypass.title",
+      "menu_complete": false,
+      "coverage_status": "manual",
+      "probe_id": null,
+      "assignment_confirmations": [],
+      "reason": "inventoried; no lesson-specific bounded probe executed"
+    },
+    {
+      "class": "InsecureLogin",
+      "category": "(A7) Identity & Auth Failure",
+      "menu_name": "insecure-login.title",
+      "menu_complete": false,
+      "coverage_status": "manual",
+      "probe_id": null,
+      "assignment_confirmations": [],
+      "reason": "inventoried; no lesson-specific bounded probe executed"
+    },
+    {
+      "class": "JWT",
+      "category": "(A7) Identity & Auth Failure",
+      "menu_name": "jwt.title",
+      "menu_complete": false,
+      "coverage_status": "manual",
+      "probe_id": "jwt-readonly",
+      "assignment_confirmations": [],
+      "reason": "sample token decoded (alg HS512); AUTHN bypass not executed"
+    },
+    {
+      "class": "PasswordReset",
+      "category": "(A7) Identity & Auth Failure",
+      "menu_name": "password-reset.title",
+      "menu_complete": false,
+      "coverage_status": "manual",
+      "probe_id": null,
+      "assignment_confirmations": [],
+      "reason": "inventoried; no lesson-specific bounded probe executed"
+    },
+    {
+      "class": "SecurePasswords",
+      "category": "(A7) Identity & Auth Failure",
+      "menu_name": "secure-passwords.title",
+      "menu_complete": false,
+      "coverage_status": "manual",
+      "probe_id": null,
+      "assignment_confirmations": [],
+      "reason": "inventoried; no lesson-specific bounded probe executed"
+    },
+    {
+      "class": "InsecureDeserialization",
+      "category": "(A8) Software & Data Integrity",
+      "menu_name": "insecure-deserialization.title",
+      "menu_complete": false,
+      "coverage_status": "bounded_probe",
+      "probe_id": "java-deserialization-marker",
+      "assignment_confirmations": [],
+      "reason": "read-only Java marker detected; endpoint not submitted"
+    },
+    {
+      "class": "LogSpoofing",
+      "category": "(A9) Security Logging Failures",
+      "menu_name": "logging.title",
+      "menu_complete": false,
+      "coverage_status": "manual",
+      "probe_id": null,
+      "assignment_confirmations": [],
+      "reason": "inventoried; no lesson-specific bounded probe executed"
+    },
+    {
+      "class": "SSRF",
+      "category": "(A10) Server-side Request Forgery",
+      "menu_name": "ssrf.title",
+      "menu_complete": false,
+      "coverage_status": "blocked",
+      "probe_id": "ssrf-surface",
+      "assignment_confirmations": [],
+      "reason": "external request requires explicit approval; dossier at dossiers/SSRF.md"
+    },
+    {
+      "class": "BypassRestrictions",
+      "category": "Client side",
+      "menu_name": "bypass-restrictions.title",
+      "menu_complete": false,
+      "coverage_status": "manual",
+      "probe_id": null,
+      "assignment_confirmations": [],
+      "reason": "inventoried; no lesson-specific bounded probe executed"
+    },
+    {
+      "class": "ClientSideFiltering",
+      "category": "Client side",
+      "menu_name": "client.side.filtering.title",
+      "menu_complete": false,
+      "coverage_status": "manual",
+      "probe_id": null,
+      "assignment_confirmations": [],
+      "reason": "inventoried; no lesson-specific bounded probe executed"
+    },
+    {
+      "class": "HtmlTampering",
+      "category": "Client side",
+      "menu_name": "html-tampering.title",
+      "menu_complete": false,
+      "coverage_status": "manual",
+      "probe_id": null,
+      "assignment_confirmations": [],
+      "reason": "inventoried; no lesson-specific bounded probe executed"
+    },
+    {
+      "class": "ChallengeIntro",
+      "category": "Challenges",
+      "menu_name": "challenge0.title",
+      "menu_complete": false,
+      "coverage_status": "manual",
+      "probe_id": null,
+      "assignment_confirmations": [],
+      "reason": "inventoried; no lesson-specific bounded probe executed"
+    },
+    {
+      "class": "Challenge1",
+      "category": "Challenges",
+      "menu_name": "challenge1.title",
+      "menu_complete": false,
+      "coverage_status": "manual",
+      "probe_id": null,
+      "assignment_confirmations": [],
+      "reason": "inventoried; no lesson-specific bounded probe executed"
+    },
+    {
+      "class": "Challenge5",
+      "category": "Challenges",
+      "menu_name": "challenge5.title",
+      "menu_complete": false,
+      "coverage_status": "manual",
+      "probe_id": null,
+      "assignment_confirmations": [],
+      "reason": "inventoried; no lesson-specific bounded probe executed"
+    },
+    {
+      "class": "Challenge7",
+      "category": "Challenges",
+      "menu_name": "challenge7.title",
+      "menu_complete": false,
+      "coverage_status": "manual",
+      "probe_id": null,
+      "assignment_confirmations": [],
+      "reason": "inventoried; no lesson-specific bounded probe executed"
+    },
+    {
+      "class": "Challenge8",
+      "category": "Challenges",
+      "menu_name": "challenge8.title",
+      "menu_complete": false,
+      "coverage_status": "manual",
+      "probe_id": null,
+      "assignment_confirmations": [],
+      "reason": "inventoried; no lesson-specific bounded probe executed"
+    }
+  ]
+}

@@ -2,6 +2,53 @@
 
 > اقرأ `AGENTS.md` أولًا (الخطة الثابتة)، ثم هذا الملف (الحالة الحالية)، قبل أي شغل في أي session.
 
+## WebGoat 2025.3 — 38-lesson inventory + bounded read-only probes (2026-11-14)
+
+**Target:** WebGoat 2025.3 standalone on Kali loopback (`127.0.0.1:8080`),
+WebWolf on `9090`. The live `service/lessonmenu.mvc` reports **38 lessons**,
+not the 30 named in the brief; its own `complete` flag is **1/38**
+(`WebGoatIntroduction`). The authenticated menu and normalized inventory are
+committed in `labs/webgoat/` (commit `854c631`).
+
+**Confirmed by bounded read-only probes:**
+- reflected XSS `CrossSiteScriptingLesson5a` — raw `<script>alert(42)</script>`
+  in the accepted response; baseline clean;
+- numeric SQL injection `SqlInjectionLesson5b` — baseline 0 rows, `0 OR 1=1`
+  returned 16 rows from a SELECT only; no DML/DDL;
+- IDOR `IDORViewOtherProfile` — `tom`/`2342384` read Buffalo Bill/`2342388`;
+- clickjacking header-level on `/WebGoat/login`: neither `X-Frame-Options` nor
+  CSP `frame-ancestors`; no iframe rendered.
+
+**Clean / not found:** XST (`TRACE` 400), CORS (no ACAO), host-header canary
+not reflected. The 12 safe active-web GET checks made 48 requests and produced
+0 findings; their Juice-Shop-oriented paths are not WebGoat routes.
+
+**Dossier only, never executed:** CSRF, XXE, SSRF (external), JWT auth bypass,
+Java deserialization exploitation and path-traversal upload. Each starts with
+`MANUAL VERIFICATION REQUIRED — DO NOT AUTO-RUN` under
+`labs/webgoat/dossiers/`.
+
+**New lab code:** `labs/webgoat/probe_readonly.py` (loopback-only, method
+allowlist GET/POST/OPTIONS/TRACE, no redirects, bounded body, cookie values
+never written) plus `test_probe_readonly.py`: **14 tests, OK**. The Java
+deserialization marker detector decodes `r0OAB`/`AC ED` but never submits the
+token; the JWT probe decodes a sample header only. The read-only SQLi probe
+uses one baseline and one SELECT injection; the XSS probe uses one safe and
+one inert payload.
+
+**Evidence:** `probes-2026-11-14.json`, `coverage.json` (38 rows;
+`manual=31, bounded_probe=4, blocked=3`) and `REPORT-2026-11-14.md`. Raw
+responses are local-only under `labs/webgoat/evidence/probes-2026-11-14/`
+(ignored, so the synthetic user table with fake card values is not committed).
+
+**Scanner limitations recorded:** the first two Udjat scans on
+`webgoat-2025-3` are `partial`: `/` returns 404, the crawler discovered only
+`robots.txt`/`WebGoat`, `subdomain_enum` hit an adapter budget refusal, and
+`tech_fingerprint` failed after the project scope was narrowed to the
+`/WebGoat` path. These are tool limitations, not WebGoat results. No full
+suite was run for this lab-only batch; the 14 offline tests were run from the
+share on Kali. No push.
+
 ## Dalfox metered transport + live acceptance; all failures fixed — full suite green (2026-11-08)
 
 **Problem:** `BOUNDED_PROFILES['dalfox']` had no `loopback_flag`, so
@@ -5011,3 +5058,22 @@ Official ratio is now **64/118 = 54.2%**; 54 rows remain. Raw evidence is
 - Any future cleanup must be a separate, reviewed line-ending pass with a
   `.gitattributes` decision for raw evidence. Do not normalize or recommit the
   whole tree as part of a lab/coverage round.
+- **Status: pending decision (2026-11-14).** The 1289 working-tree changes are
+  CRLF-only (`git diff --ignore-space-at-eol` shows only `.gitignore`); no
+  normalization, history rewrite or cleanup is scheduled. The operator will
+  decide separately.
+
+## bWAPP lab removal — 2026-11-14
+
+- Stopped only the two bWAPP Apache masters (`409916` on 8081 and `468532` on
+  8082); both ports now refuse connections. The Udjat dashboard on 8000,
+  MariaDB on 3306, slapd on 1389 and SSH remained running.
+- Removed `.bench/bwapp` (217 MB), `.bench/bwapp.zip` (15 MB), `/tmp/php-ext`
+  (33 MB), `/tmp/bwapp*`, `/home/kali/udjat-backups`, and the
+  `udjat-run/projects/bwapp-*` directories. The `/mnt/hgfs/Udjat` mount itself
+  and `labs/bwapp` (3.1 MB archive) were kept.
+- Dropped the `bWAPP` schema and the `bwapp@127.0.0.1` user. The MariaDB
+  datadir `/home/kali/bwapp-mysql` was retained because the live server still
+  owns `mysql`, `sys` and `test`.
+- Measured free space: `/mnt/hgfs` +241,401,856 bytes, `/` +58,789,888 bytes,
+  `/tmp` +38,486,016 bytes; the DB/schema checks returned 0 rows.
