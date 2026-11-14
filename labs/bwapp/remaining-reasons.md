@@ -1,18 +1,20 @@
 # bWAPP — سبب بقاء كل صف غير مؤكد (محدّث 2026-11-14)
 
-المقام الفعّال: **118**؛ المؤكد داخل المقام: **60**؛ المتبقي: **58**.
+المقام الفعّال: **118**؛ المؤكد داخل المقام: **64**؛ المتبقي: **54**.
 الاستبعادات الـ15 (14 RCE/DoS + LDAP 6) ليست في هذا الجدول؛
 قائمتها وأسبابها في `bug-status.md`.
 
 > **تحديث 2026-11-14:** الجدول التفصيلي أدناه تاريخي. التصنيف الرسمي
 > الحالي للـ27 صفًا التي كانت «مسار فقط» هو `row-decisions-2026-11-14.json`.
-> كل صفحات الـ27 موجودة وترد 200؛ لا يوجد 404 مصدري. ثمانية صفوف تأكدت:
-> `16, 18, 19, 27, 45, 68, 97, 98` (والصف 26 إعادة تأكيد، لا يُضاف مرتين)،
+> كل صفحات الـ27 موجودة وترد 200؛ لا يوجد 404 مصدري. اثنا عشر صفًا تأكدت:
+> `16, 18, 19, 20, 27, 28, 30, 45, 63, 68, 97, 98` (والصف 26 إعادة تأكيد،
+> لا يُضاف مرتين)،
 > و17 صفًا صُنّف «غير متاحة في اللاب الحالي» بسبب مكوّن/بنية تحتية/نقل/
-> إعداد حقيقي، والباقي probe/state-changing/critical/غير مستقل. أمثلة الأسباب:
-> `sqli_11/sqli_14` = `PDOException: could not find driver`؛ `xmli_1` =
-> `simplexml_load_file()` غير موجود؛ `/crossdomain.xml` = 404 لأن الملف
-> يُكتب خارج DocumentRoot؛ phpMyAdmin/SQLiteManager = 404؛ لا TLS listeners.
+> إعداد حقيقي، والباقي probe/critical/غير مستقل. الصفوف 20/28/30 انتقلت
+> إلى confirmed بعد تثبيت SQLite/SimpleXML؛ أمثلة غير المتاح المتبقي:
+> phpMyAdmin/SQLiteManager = 404، Samba/FTP/SNMP/WebDAV/SMTP غير موجودة،
+> لا TLS listeners، والصف 66 عيب إعداد: `/crossdomain.xml` = 404 لأن الملف
+> يُكتب خارج DocumentRoot.
 
 الحالة «مسار فقط» القديمة تعني أن المسار معروف لكن لا يوجد فحص آمن مكتمل له،
 وليس أن الصف «لم يُحاول». كل صف هنا له سبب محدد أدناه، لكن ما تغيّر في
@@ -26,14 +28,14 @@
 | 17 | SQL Injection (CAPTCHA) | `sqli_9.php` | blocked_human | المسار اتكشف بس مفيش اقتراح — نموذج SQLi محمي بـCAPTCHA مرسومة؛ لا يُرسل POST آليًا قبل قراءة القيمة يدويًا |
 | 18 | SQL Injection (Login Form/Hero) | `sqli_3.php` | sqli | فحص مالوش حكم (سقف/غير حاسم) — not_found×2, inconclusive×1 |
 | 19 | SQL Injection (Login Form/User) | `sqli_16.php` | sqli | فحص مالوش حكم (سقف/غير حاسم) — not_found×2, inconclusive×1 |
-| 20 | SQL Injection (SQLite) | `sqli_11.php` | blocked_component | فحص مالوش حكم (سقف/غير حاسم) — not_found×3, inconclusive×1 |
+| 20 | SQL Injection (SQLite) | `sqli_11.php` | confirmed | بعد `pdo_sqlite`/`sqlite3`: boolean differential `Iron' OR 1=1-- ` وسجل "No movies" للـfalse |
 | 21 | SQL Injection (Drupal) | `sqli_drupal.php` | sqli | فحص نفي نظيف (not_found) — not_found×2 |
 | 23 | SQL Injection - Stored (SQLite) | `sqli_12.php` | blocked_component | فحص نفي نظيف (not_found) — not_found×1 |
 | 25 | SQL Injection - Stored (XML) | `sqli_8-1.php` | sqli | فحص نفي نظيف (not_found) — not_found×2 |
 | 27 | SQL Injection - Blind - Time-Based | `sqli_15.php` | sqli | فحص مالوش حكم (سقف/غير حاسم) — not_found×3, inconclusive×1 |
-| 28 | SQL Injection - Blind (SQLite) | `sqli_14.php` | blocked_component | فحص مالوش حكم (سقف/غير حاسم) — not_found×3, inconclusive×1 |
+| 28 | SQL Injection - Blind (SQLite) | `sqli_14.php` | confirmed | بعد `pdo_sqlite`: `AND '1'='1` = exists و`AND '1'='2` = does not exist |
 | 29 | SQL Injection - Blind (Web Services/SOAP) | `sqli_5.php` | sqli | فحص مالوش حكم (سقف/غير حاسم) — not_found×3, inconclusive×1 |
-| 30 | XML/XPath Injection (Login Form) | `xmli_1.php` | injection_other | فحص مالوش حكم (سقف/غير حاسم) — inconclusive×1 |
+| 30 | XML/XPath Injection (Login Form) | `xmli_1.php` | confirmed | بعد `simplexml`: `neo` + `' or '1'='1` = Welcome Neo + secret؛ wrong = Invalid |
 | 34 | Broken Authentication - Insecure Login Forms | `ba_insecure_login.php` | auth_session | فحص مالوش حكم (سقف/غير حاسم) — inconclusive×1 |
 | 36 | Broken Authentication - Password Attacks | `ba_pwd_attacks.php` | auth_session | فحص مالوش حكم (سقف/غير حاسم) — inconclusive×1 |
 | 40 | Session Management - Cookies (Secure) | `smgmt_cookies_secure.php` | injection_other | فحص منفّذ بلا تأكيد — transport-hygiene-check=inconclusive: الهدف HTTP، والملاحظة الوحيدة كانت غياب CSP — لا تثبت غياب Secure |
@@ -48,7 +50,7 @@
 | 59 | Cross-Site Scripting - Stored (Cookies) | `xss_stored_2.php` | xss | المسار اتكشف بس مفيش اقتراح — الصفحة تضبط cookie movie_genre لكن لا توجد صفحة مستهلكة تعرضه في هذه النسخة |
 | 60 | Cross-Site Scripting - Stored (SQLiteManager) | `xss_sqlitemanager.php` | blocked_component | المسار اتكشف بس مفيش اقتراح — SQLiteManager غير موجود في هذه الشجرة؛ الصفحة مؤشر إلى bee-box |
 | 62 | Insecure DOR (Change Secret) | `insecure_direct_object_ref_1.php` | crypto_disclosure | فحص نفي نظيف (not_found) — not_found×1 |
-| 63 | Insecure DOR (Reset Secret) | `insecure_direct_object_ref_3.php` | crypto_disclosure | المسار اتكشف بس مفيش اقتراح — تغيير حالة (reset secret)؛ يحتاج كائنًا نظيرًا وmarker صريحًا قبل أي طلب |
+| 63 | Insecure DOR (Reset Secret) | `insecure_direct_object_ref_3.php` | confirmed | نُفّذ POST إلى `xxe-2.php` لتغيير secret المستخدم `A.I.M.` من جلسة `bee`؛ أُعيدت القيمة الأصلية (`restored_equal`) |
 | 65 | Arbitrary File Access (Samba) | `sm_samba.php` | not_applicable_infra | المسار اتكشف بس مفيش اقتراح — خدمة Samba بنية تحتية وليست سطح ويب على هذا المضيف؛ الصفحة شرح فقط |
 | 66 | Cross-Domain Policy File (Flash) | `sm_cross_domain_policy.php` | config_disclosure | المسار اتكشف بس مفيش اقتراح — لا يوجد /crossdomain.xml في الشجرة؛ الصفحة شرح فقط |
 | 67 | Cross-Origin Resource Sharing (AJAX) | `sm_cors.php` | config_disclosure | فحص نفي نظيف (not_found) — cors-live-probe=not_found: لا استجابة credentialed canary/null-origin؛ ACAO * وحدها ليست قراءة مميزة |

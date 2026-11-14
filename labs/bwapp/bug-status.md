@@ -11,17 +11,17 @@
 - **المقام الفعّال: 118 صفًا** بعد استبعاد **15** صفًا: 14 من فئة RCE/DoS
   (القائمة أدناه) + **الصف 6 (LDAP Injection)** بقرار المشغّل. لا يُحتسب
   الصف 6 في البسط ولا في المقام.
-- **البسط الفعّال: 60 صفًا مؤكّدًا** داخل المقام. الرقم الخام 64 صفًا مؤكّدًا
+- **البسط الفعّال: 64 صفًا مؤكّدًا** داخل المقام. الرقم الخام 68 صفًا مؤكّدًا
   يشمل 4 صفوف RCE مؤكّدة بالـclickjacking (`8, 9, 104, 105`) وهي مستبعدة؛
-  لذلك لا تُستخدم 64 في نسبة المقام. الجولة الجديدة أضافت 8 صفوف فريدة:
-  `16, 18, 19, 27, 45, 68, 97, 98`. الصف 26 أُعيد تأكيده يدويًا لكنه كان
-  محسوبًا بالفعل، فلا يُضاف مرتين.
-- **النسبة الرسمية: 60/118 = 50.8%**. هذه هي النسبة الوحيدة التي تُكتب
+  لذلك لا تُستخدم 68 في نسبة المقام. الجولة الجديدة أضافت 12 صفًا فريدة:
+  `16, 18, 19, 20, 27, 28, 30, 45, 63, 68, 97, 98`. الصف 26 أُعيد تأكيده
+  يدويًا لكنه كان محسوبًا بالفعل، فلا يُضاف مرتين.
+- **النسبة الرسمية: 64/118 = 54.2%**. هذه هي النسبة الوحيدة التي تُكتب
   في التقرير النهائي؛ أي نسبة سابقة استخدمت 52 أو 119 أو 133 كانت قبل
   جولة 2026-11-14.
-- **66 صفحة** عليها حكم مؤكّد هي وصف ثانوي لا يدخل المقام (تضم صفحات خارج
+- **70 صفحة** عليها حكم مؤكّد هي وصف ثانوي لا يدخل المقام (تضم صفحات خارج
   `bugs.txt` مثل `/xss_href-2.php` و`/hostheader_1.php`، وأربع صفحات RCE
-  مستبعدة)؛ لا تُستخدم 66/118 كأنها نسبة الصفوف.
+  مستبعدة)؛ لا تُستخدم 70/118 كأنها نسبة الصفوف.
 - **أزواج (playbook × finding)**: العدد التفصيلي في `refresh_pack_numbers.py`
   تاريخي، والجولة الحالية أضافت حكم WSDL مؤكّدًا. لا تُجمع الأزواج مع
   صفوف `bugs.txt`.
@@ -48,14 +48,14 @@
 
 ## الإجمالي (داخل المقام الفعّال 118)
 
-- **فايند مؤكّد: 60**
+- **فايند مؤكّد: 64**
 - فحص نفي نظيف (`not_found`): 19
-- غير مؤكّد أو غير قابل للاختبار (غير حاسم/مكوّن غائب/بنية تحتية/state-changing/critical): **39**
-- **الإجمالي الفعّال: 118** — فاضل بلا حكم تأكيد: 58 (19 نفيًا نظيفًا + 39 غير مؤكد/غير متاح)
+- غير مؤكّد أو غير قابل للاختبار (غير حاسم/مكوّن غائب/بنية تحتية/state-changing/critical): **35**
+- **الإجمالي الفعّال: 118** — فاضل بلا حكم تأكيد: 54 (19 نفيًا نظيفًا + 35 غير مؤكد/غير متاح)
 - لا يوجد بعد الآن وصف غامض «مسار فقط»: كل صف من الـ27 له تصنيف صريح في
-  `row-decisions-2026-11-14.json`؛ أربعة منهم تأكّدوا (`45, 68, 97, 98`)،
-  و17 صُنِّفوا «غير متاحة في اللاب الحالي» بسبب حقيقي، والباقي probe/state/critical.
-- التأكيد بالاسم: **64 صفًا خامًا** (60 داخل المقام + 4 RCE مستبعدة)، و**66 صفحة**
+  `row-decisions-2026-11-14.json`؛ خمسة منهم تأكّدوا (`45, 63, 68, 97, 98`)،
+  و17 صُنِّفوا «غير متاحة في اللاب الحالي» بسبب حقيقي، والباقي probe/critical.
+- التأكيد بالاسم: **68 صفًا خامًا** (64 داخل المقام + 4 RCE مستبعدة)، و**70 صفحة**
   عليها حكم مؤكّد (وصف ثانوي). أزواج playbook×finding ليست صفوفًا ولا تُجمع معها.
   التفصيل الكامل في الجدول أدناه بعد قسم «لكل قسم»، وسجل الجولة في
   `labs/bwapp/BUILD_2026-11-12.md`.
@@ -187,7 +187,7 @@
 | 17 | SQL Injection (CAPTCHA) | `sqli_9.php` | بوابة CAPTCHA — مستبعدة من detectors | الصفحة 200؛ SQLi محمي بـCAPTCHA مرسومة، والصف 32 (CAPTCHA Bypassing) مؤكد بالفعل. البوابة ليست ثغرة مستقلة ولا تُرسل آليًا |
 | 18 | SQL Injection (Login Form/Hero) | `sqli_3.php` | فايند مؤكّد | sqlmap `BEUSTQ` L2/R2: boolean+error+time+UNION على `login` (match 500)؛ الدليل `evidence/sqlmap-all-techniques-2026-11-14/match-500-stage1.log` |
 | 19 | SQL Injection (Login Form/User) | `sqli_16.php` | فايند مؤكّد | sqlmap `BEUSTQ` L2/R2: boolean+error+time على `login` (match 491)؛ الدليل `evidence/sqlmap-all-techniques-2026-11-14/match-491-stage1.log` |
-| 20 | SQL Injection (SQLite) | `sqli_11.php` | غير متاحة في اللاب الحالي — مكوّن | الصفحة 200، لكن أي استعلام يعيد 500: Apache log `PDOException: could not find driver` في `sqli_11.php:151`؛ ليست مشكلة مسار ولا ثغرة غير موجودة |
+| 20 | SQL Injection (SQLite) | `sqli_11.php` | فايند مؤكّد | `sqli_11` بعد تثبيت `pdo_sqlite`/`sqlite3`: `Iron` = 13585B/11 td؛ `Iron' OR 1=1-- ` = 16042B/27 td؛ `Iron' AND 1=2-- ` = "No movies were found"؛ `extension-retest-2026-11-14.json` |
 | 21 | SQL Injection (Drupal) | `sqli_drupal.php` | فحص نفي نظيف (not_found) | not_found×2 |
 | 22 | SQL Injection - Stored (Blog) | `sqli_7.php` | فايند مؤكّد | sqlmap-injection-probe=confirmed (BEU، بلا استخراج بيانات) |
 | 23 | SQL Injection - Stored (SQLite) | `sqli_12.php` | فحص نفي نظيف (not_found) | not_found×1 |
@@ -195,9 +195,9 @@
 | 25 | SQL Injection - Stored (XML) | `sqli_8-1.php` | فحص نفي نظيف (not_found) | not_found×2 |
 | 26 | SQL Injection - Blind - Boolean-Based | `sqli_4.php` | فايند مؤكّد (إعادة تأكيد — لا تُضاف مرة ثانية) | boolean يدوي read-only: `Iron Man` و`' AND '1'='1` = "The movie exists"؛ `' AND '1'='2` = "does not exist"؛ `manual-alternatives-2026-11-14.json` |
 | 27 | SQL Injection - Blind - Time-Based | `sqli_15.php` | فايند مؤكّد | timing يدوي read-only: baseline 0.612/0.516s؛ `SLEEP(2)` = 2.009/2.012s مرتين؛ `manual-alternatives-2026-11-14.json` |
-| 28 | SQL Injection - Blind (SQLite) | `sqli_14.php` | غير متاحة في اللاب الحالي — مكوّن | الصفحة 200، لكن الاستعلام يعيد 500: `PDOException: could not find driver` في `sqli_14.php:136`؛ لا يوجد SQLite PDO driver |
+| 28 | SQL Injection - Blind (SQLite) | `sqli_14.php` | فايند مؤكّد | boolean differential بعد تثبيت SQLite: `Iron Man' AND '1'='1` = "exists"؛ `... '1'='2` = "does not exist"؛ `extension-retest-2026-11-14.json` |
 | 29 | SQL Injection - Blind (Web Services/SOAP) | `sqli_5.php` | فحص مالوش حكم (سقف/غير حاسم) | not_found×3, inconclusive×1 |
-| 30 | XML/XPath Injection (Login Form) | `xmli_1.php` | غير متاحة في اللاب الحالي — مكوّن | الصفحة 200، لكن login/password يعيد `Fatal error: Call to undefined function simplexml_load_file()` في السطر 75؛ لا SimpleXML في عامل PHP |
+| 30 | XML/XPath Injection (Login Form) | `xmli_1.php` | فايند مؤكّد | XPath injection بعد تثبيت SimpleXML: `neo`/`wrong` = Invalid؛ `neo` + `' or '1'='1` = Welcome Neo + secret؛ `extension-retest-2026-11-14.json` |
 | 31 | XML/XPath Injection (Search) | `xmli_2.php` | فايند مؤكّد | فحص يدوي read-only: `genre=horror` أعاد فيلمين، و`genre=x') or ('1'='1` أعاد كل الأفلام الستة؛ SimpleXML مُفعَّل في عامل PHP المعزول |
 | | **A2 - Broken Auth. & Session Mgmt.** | | | |
 | 32 | Broken Authentication - CAPTCHA Bypassing | `ba_captcha_bypass.php` | فايند مؤكّد | clickjacking-frame-protection-missing=confirmed + إعادة استخدام CAPTCHA يدويًا: القيمة نفسها قُبلت مرتين مع bee/bug |
@@ -233,11 +233,11 @@
 | 61 | Cross-Site Scripting - Stored (User-Agent) | `xss_stored_4.php` | فايند مؤكّد | stored-header-markup=confirmed: وسم خامل في User-Agent ظهر خامًا بعد GET عادي |
 | | **A4 - Insecure Direct Object References** | | | |
 | 62 | Insecure DOR (Change Secret) | `insecure_direct_object_ref_1.php` | فحص نفي نظيف (not_found) | not_found×1 |
-| 63 | Insecure DOR (Reset Secret) | `insecure_direct_object_ref_3.php` | يحتاج إذن المشغّل — state-changing | الصفحة read-only ترسل JS POST إلى `xxe-2.php` عند الضغط؛ لم يُرسل أي طلب؛ يلزم كائن نظير وmarker صريح |
+| 63 | Insecure DOR (Reset Secret) | `insecure_direct_object_ref_3.php` | فايند مؤكّد — restored_equal | سجّل `bee` ثم POST XML إلى `xxe-2.php` باسم `A.I.M.` وغيّر الـsecret إلى marker؛ أُعيدت القيمة الأصلية وتطابقت (`restored_equal`)، و`bee` لم يتغيّر؛ `extension-retest-2026-11-14.json` |
 | 64 | Insecure DOR (Order Tickets) | `insecure_direct_object_ref_2.php` | فايند مؤكّد | price-tamper-accepted=confirmed: الإجمالي تغيّر 15 → 0.01 من `ticket_price` المرسل من العميل |
 | | **A5 - Security Misconfiguration** | | | |
 | 65 | Arbitrary File Access (Samba) | `sm_samba.php` | غير متاحة في اللاب الحالي — بنية تحتية | الصفحة 200 شرح فقط؛ لا خدمة Samba على مضيف اللاب (المنافذ المستمعة: 22 و8081 فقط) |
-| 66 | Cross-Domain Policy File (Flash) | `sm_cross_domain_policy.php` | غير متاحة في اللاب الحالي — إعداد | الصفحة تكتب `../crossdomain.xml` خارج DocumentRoot؛ `/crossdomain.xml` = 404. عيب إعداد اللاب، وليس صفحة مفقودة |
+| 66 | Cross-Domain Policy File (Flash) | `sm_cross_domain_policy.php` | **lab config defect — خارج تصنيف الثغرات** | الصفحة 200 وتكتب `../crossdomain.xml` خارج DocumentRoot؛ `/crossdomain.xml` = 404. لا يُحتسب صف ثغرة، ولم يُجرَّ أي إصلاح للاب. |
 | 67 | Cross-Origin Resource Sharing (AJAX) | `sm_cors.php` | فحص نفي نظيف (not_found) | `cors-live-probe`: لا استجابة credentialed canary/null-origin في الفحص المحدود؛ `ACAO: *` وحدها ليست قراءة مميزة. |
 | 68 | Cross-Site Tracing (XST) | `sm_xst.php` | فايند مؤكّد | `http-methods-xst`: OPTIONS 302 بلا Allow، لكن TRACE = 200 و`Content-Type: message/http` ويعيد الطلب؛ `live-detectors-2026-11-14.json` |
 | 69 | Denial-of-Service (Large Chunk Size) | `sm_dos_3.php` | **مستبعد من النطاق الآلي** | DoS (Large Chunk Size)؛ مستبعد بقرار سلامة؛ لم يُرسل payload. |
@@ -335,20 +335,19 @@
 | AUTHN — cookie attributes / logout invalidation / CAPTCHA reuse (مرة واحدة) | `bounded_probe` | `logout-invalidation` (يفحص survival الجلسة ويعيد تسجيل الدخول) — منخفض الخطر |
 | Unrestricted File Upload (127) | `bounded_probe` | `upload-canary`: ملف نصي ثابت الاسم بعلامة فقط؛ أي امتداد قابل للتنفيذ ممنوع بنيويًا |
 
-## المتبقي بعد جولة 2026-11-14 — 58 صفًا من المقام 118
+## المتبقي بعد جولة 2026-11-14 — 54 صفًا من المقام 118
 
 هذه ليست قائمة «لم يُحاول»؛ كل صف له سبب مسجّل في
 `row-decisions-2026-11-14.json` و`remaining-reasons.md`. التصنيف الحالي:
 
 - **19 نفيًا صريحًا (`not_found`)**: الفحص نُفّذ ولم يجد الأثر المسمّى
   (مثل `xss_href-1.php`، وCORS بعد `cors-live-probe`). النفي ليس تأكيدًا.
-- **14 غير حاسم/عند السقف**: لم يعد منها SQLi login/boolean/time؛ تأكدت
-  في هذه الجولة. المتبقي mostly SOAP/upload/host-header/HPP.
+- **11 غير حاسم/عند السقف**: لم يعد منها SQLi login/boolean/time/SQLite/
+  XPath؛ تأكدت في هذه الجولة. المتبقي mostly SOAP/upload/host-header/HPP.
 - **17 غير متاحة في اللاب الحالي**: مكوّن غائب (phpMyAdmin/SQLiteManager/
-  SQLite PDO/SimpleXML)، بنية تحتية غير موجودة (Samba/FTP/SNMP/WebDAV/
-  SMTP)، أو نقل غير موجود (TLS/Heartbleed/POODLE/BEAST/SSL2).
+  Samba/FTP/SNMP/WebDAV/SMTP)، أو نقل غير موجود (TLS/Heartbleed/POODLE/
+  BEAST/SSL2)، مع config defect للصف 66.
 - **1 probe محدود** (59): الكوكي يخزّن markup لكن لا يوجد consumer.
-- **1 state-changing** (63): DOR reset يحتاج إذن المشغّل.
 - **1 critical** (109): `php_eval.php` RCE-capable ولا يُنفّذ.
 - **2 غير مستقلين** (131، 132): صفحات secret ثابتة/sink وليست اختبارًا.
 - **1 بوابة CAPTCHA** (17): ليست ثغرة مستقلة، ومستبعدة من detectors.
@@ -359,8 +358,9 @@
 
 الصف 52 (`xss_login`) له dossier يدوي في
 `labs/bwapp/dossier-xss-login.md` لأن إثباته يحتاج SQLi UNION (critical)،
-ولم يُنفّذ. الصف 127 (رفع ملف) والصفان 62/63 (DOR) و102/103 (CSRF) و94
-(Host Header reset) كلها state-changing وتحتاج قرارًا منفصلًا قبل أي تنفيذ.
+ولم يُنفّذ. الصف 63 نُفّذ وأُعيدت القيمة الأصلية (`restored_equal`)؛ الصفوف
+62 (DOR) و102/103 (CSRF) و94 (Host Header reset) ما زالت state-changing
+وتحتاج قرارًا منفصلًا قبل أي تنفيذ.
 
 ### الصفوف الثلاثة التي كان المراجع يراها «no input»
 

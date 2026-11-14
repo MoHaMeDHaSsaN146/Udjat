@@ -15,7 +15,7 @@
     {"bug_id": 53, "path": "xss_phpmyadmin.php", "status": "unavailable_component", "reason": "page 200 is an explanation; /phpmyadmin/ and /phpMyAdmin/ both 404", "normal_for_this_lab": true},
     {"bug_id": 59, "path": "xss_stored_2.php", "status": "bounded_probe", "evidence": "check_cookie_markup_sink: movie_genre stores raw marker; no consumer page exists in this tree", "detector": "cookie-markup-sink"},
     {"bug_id": 60, "path": "xss_sqlitemanager.php", "status": "unavailable_component", "reason": "page 200 is an explanation; SQLiteManager is absent (/sqlite/ 404)", "normal_for_this_lab": true},
-    {"bug_id": 63, "path": "insecure_direct_object_ref_3.php", "status": "needs_operator_consent_state_change", "reason": "the page's JavaScript POSTs an XXE reset to xxe-2.php; no request was sent"},
+    {"bug_id": 63, "path": "insecure_direct_object_ref_3.php", "status": "confirmed", "reason": "operator-authorized POST to xxe-2.php reset another user's secret; original value restored (restored_equal)", "evidence": "labs/bwapp/extension-retest-2026-11-14.json"},
     {"bug_id": 65, "path": "sm_samba.php", "status": "unavailable_infrastructure", "reason": "page 200 is an explanation; no Samba service on the lab host; only 22 and 8081 listen"},
     {"bug_id": 66, "path": "sm_cross_domain_policy.php", "status": "unavailable_configuration", "reason": "the page writes ../crossdomain.xml outside the DocumentRoot; /crossdomain.xml is 404 in this lab", "laboratory_defect": true},
     {"bug_id": 68, "path": "sm_xst.php", "status": "confirmed", "evidence": "check_http_methods_xst: OPTIONS 302 (no Allow), TRACE 200, Content-Type message/http, request echoed", "detector": "http-methods-xst"},
@@ -38,23 +38,33 @@
     {"bug_id": 131, "path": "secret_html.php", "status": "not_independent", "reason": "static secret page with no request-controlled input; reading it is not an independent test"},
     {"bug_id": 132, "path": "secret.php", "status": "not_independent", "reason": "the page is a sink for row 58; not a separate vulnerability test"}
   ],
-  "additional_unavailable": [
-    {"bug_id": 20, "path": "sqli_11.php", "status": "unavailable_component", "reason": "page 200 but query GET returned HTTP 500; Apache log: PDOException: could not find driver at sqli_11.php:151"},
-    {"bug_id": 28, "path": "sqli_14.php", "status": "unavailable_component", "reason": "page 200 but query GET returned HTTP 500; Apache log: PDOException: could not find driver at sqli_14.php:136"},
-    {"bug_id": 30, "path": "xmli_1.php", "status": "unavailable_component", "reason": "page 200 but login/password GET emits Fatal error: Call to undefined function simplexml_load_file() at line 75"}
+  "additional_rows_resolved": [
+    {"bug_id": 20, "path": "sqli_11.php", "status": "confirmed", "reason": "pdo_sqlite/sqlite3 installed; boolean differential confirmed", "evidence": "labs/bwapp/extension-retest-2026-11-14.json"},
+    {"bug_id": 28, "path": "sqli_14.php", "status": "confirmed", "reason": "pdo_sqlite installed; blind boolean differential confirmed", "evidence": "labs/bwapp/extension-retest-2026-11-14.json"},
+    {"bug_id": 30, "path": "xmli_1.php", "status": "confirmed", "reason": "simplexml installed; XPath login bypass confirmed", "evidence": "labs/bwapp/extension-retest-2026-11-14.json"}
   ],
-  "new_confirmed_rows": [16, 18, 19, 27, 45, 68, 97, 98],
+  "new_confirmed_rows": [16, 18, 19, 20, 27, 28, 30, 45, 63, 68, 97, 98],
   "reconfirmed_rows": [26],
   "official": {
-    "confirmed_rows": 60,
+    "confirmed_rows": 64,
     "effective_denominator": 118,
-    "ratio": "50.8%",
-    "previous": "52/118 = 44.1%"
+    "ratio": "54.2%",
+    "previous": "52/118 = 44.1%",
+    "prior_round": "60/118 = 50.8%"
+  },
+  "extension_round": {
+    "date": "2026-11-14",
+    "target": "http://127.0.0.1:8082",
+    "php": "8.4.27",
+    "extensions": ["simplexml", "pdo_sqlite", "sqlite3"],
+    "evidence_file": "labs/bwapp/extension-retest-2026-11-14.json",
+    "row_63_restore": "restored_equal"
   },
   "safety": {
     "no_data_extraction": true,
     "no_rce_payload": true,
-    "state_changing_rows_not_sent": [63, 90],
+    "state_changing_rows_not_sent": [90],
+    "row_63_state_change": "operator-authorized; snapshot and restored_equal",
     "raw_sqlmap_logs_redacted": true
   }
 }

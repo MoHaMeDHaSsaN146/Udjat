@@ -9,9 +9,15 @@
     "date": "2026-11-14",
     "question": "27 rows previously described only as paths",
     "page_layer": {"checked": 27, "http_200": 27, "http_404": 0},
-    "new_confirmed_rows": [16, 18, 19, 27, 45, 68, 97, 98],
+    "new_confirmed_rows": [16, 18, 19, 20, 27, 28, 30, 45, 63, 68, 97, 98],
     "reconfirmed_rows": [26],
-    "official": "60/118 = 50.8%",
+    "official": "64/118 = 54.2%",
+    "extension_round": {
+      "target": "http://127.0.0.1:8082",
+      "extensions": ["simplexml", "pdo_sqlite", "sqlite3"],
+      "row_63_restore": "restored_equal",
+      "evidence_file": "labs/bwapp/extension-retest-2026-11-14.json"
+    },
     "decisions_file": "labs/bwapp/row-decisions-2026-11-14.json",
     "route_availability_file": "labs/bwapp/route-availability-2026-11-14.json",
     "sqlmap_file": "labs/bwapp/sqlmap-all-techniques-2026-11-14.json",

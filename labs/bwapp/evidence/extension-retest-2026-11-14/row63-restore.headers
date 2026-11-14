@@ -1,0 +1,10 @@
+HTTP/1.1 200 OK
+Date: Sat, 14 Nov 2026 10:48:56 GMT
+Server: Apache/2.4.66 (Debian) PHP/8.4.27
+X-Powered-By: PHP/8.4.27
+Expires: Thu, 19 Nov 1981 08:52:00 GMT
+Cache-Control: no-store, no-cache, must-revalidate
+Pragma: no-cache
+Content-Length: 31
+Content-Type: text/html; charset=UTF-8
+

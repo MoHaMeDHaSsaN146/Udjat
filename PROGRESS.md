@@ -4950,10 +4950,10 @@ run confirmed JSON sink, folder access, UA gate, and XST; cookie sink remains
 inconclusive because no consumer page exists. Evidence:
 `labs/bwapp/live-detectors-2026-11-14.json`.
 
-**Official table:** 8 new unique rows are confirmed — `16, 18, 19, 27, 45,
-68, 97, 98` (row 26 is a reconfirmation, not a second increment). The official
-count is now **60/118 = 50.8%**. The 27-row classification and the real
-reasons for the 17 unavailable features are in
+**Official table at that point:** 8 new unique rows were confirmed — `16, 18,
+19, 27, 45, 68, 97, 98` (row 26 is a reconfirmation, not a second increment).
+The count stood at **60/118 = 50.8%** before the extension re-test below. The
+27-row classification and the real reasons for the 17 unavailable features are in
 `labs/bwapp/row-decisions-2026-11-14.json`; `bug-status.md` and
 `remaining-reasons.md` are updated.
 
@@ -4962,3 +4962,38 @@ ran **38 tests OK**; the full suite ran **3195 tests in 1076.093s — OK
 (skipped=1)** in `/tmp/udjat_full_20261114d.log` on Kali. Documentation was
 regenerated and both `update_docs.py --check` and
 `build_curriculum_index.py --check` report current.
+
+## Extension re-test, DOR restore, and final ratio — 2026-11-14
+
+**Confirmed location:** bWAPP is bound to Kali loopback only at
+`http://127.0.0.1:8081` (original PHP 8.4.21) and the extension-enabled
+mirror `http://127.0.0.1:8082` (custom PHP 8.4.27). The Windows host cannot
+reach `192.168.8.84:8081` directly; the direct `curl` there returns
+connection refused, which is expected because the listener is `127.0.0.1`.
+
+**Extensions:** `php8.4-xml` was already present in `/tmp/php-ext`; SQLite was
+added by `apt-get download php8.4-sqlite3` + `dpkg-deb -x` into the same
+unprivileged tree (no system package changes, no sudo). `/tmp/bwapp-php-ext.ini`
+loads `simplexml`, `pdo_sqlite`, and `sqlite3`; the 8082 Apache instance was
+restarted and phpinfo confirms all three. The 8081 instance and all other
+listeners were left running and were re-checked after the restart.
+
+**New confirmations:**
+
+- Row 20 `sqli_11.php`: `Iron` 13585 bytes/11 td; `Iron' OR 1=1-- ` 16042
+  bytes/27 td; `Iron' AND 1=2-- ` returns "No movies were found".
+- Row 28 `sqli_14.php`: `Iron Man' AND '1'='1` returns "exists"; `... '1'='2`
+  returns "does not exist"; `NoSuchMovie` also returns "does not exist".
+- Row 30 `xmli_1.php`: `neo`/`wrong` = Invalid credentials; `neo` plus
+  `password=' or '1'='1` = Welcome Neo plus the secret; `nobody`/`wrong` =
+  Invalid credentials.
+- Row 63 `insecure_direct_object_ref_3.php` → `xxe-2.php`: logged in as
+  `bee`, snapshotted `A.I.M.`'s secret, posted an XML reset to a marker,
+  verified the change, restored the exact original, and verified
+  **restored_equal**; `bee`'s secret remained `benign`.
+
+Official ratio is now **64/118 = 54.2%**; 54 rows remain. Raw evidence is
+`labs/bwapp/extension-retest-2026-11-14.json` and the HTML/XML files in
+`labs/bwapp/evidence/extension-retest-2026-11-14/`. Row 66 remains a
+**lab config defect**, not a vulnerability row: the page writes
+`../crossdomain.xml` outside the DocumentRoot and no lab fix was attempted.
