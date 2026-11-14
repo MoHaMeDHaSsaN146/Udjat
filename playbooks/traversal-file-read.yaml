@@ -3,19 +3,19 @@ category: INPVAL
 trigger:
   indicator: "an endpoint takes a file/path parameter (page, file, language, download, path)"
   context: "file viewers, language switchers, download handlers and include-style routes"
-technique: "One control (a filename that does not exist) then three traversal spellings for /etc/passwd. Confirmation needs the file's own first line (root:x:0:0) in a 2xx response AND a control that does not already contain it; a gate, a failed control or a transport error is inconclusive."
+technique: "One control (a filename that does not exist) then a bounded set of traversal spellings for the requested file (default /etc/passwd). Confirmation needs the file's own marker in a 2xx response AND a control that does not already contain it; a gate, a failed control or a transport error is inconclusive."
 tool_hint: "built-in traversal-file-read check from the matching report page"
 confidence: high
 severity: high
 auto_try: false
 requires_second_confirmation: false
 source: "manual"
-notes: "Read-only: nothing is written, uploaded or executed. Reading /etc/passwd is the smallest proof that the parameter reaches the filesystem; the check never requests application secrets, and a dirty control invalidates the run by design."
+notes: "Read-only: nothing is written, uploaded or executed. The operator may set file/marker for a lab-specific bounded file (for example path-traversal-secret), but the check never requests application secrets; a dirty control invalidates the run by design. Fully encoded %2e%2e%2f spellings are preserved without double-encoding because a raw ..// filter can be bypassed by the decoder."
 steps:
   - "Provide the endpoint URL and the file/path parameter name. Approve the match (layer 0); no in-check checkbox is needed because only reads happen."
   - "The check first requests a harmless nonexistent filename and refuses to judge anything if that page already contains the marker."
-  - "It then requests three traversal spellings for /etc/passwd: literal, percent-encoded and the doubled-dot form."
-  - "Confirmed requires a 2xx response containing root:x:0:0 while the control stayed clean."
+  - "It then requests a bounded set of traversal spellings (2-6 levels, literal, percent-encoded, fully encoded %2e%2e%2f, and doubled-dot) for the requested file."
+  - "Confirmed requires a 2xx response containing the file marker (default root:x:0:0) while the control stayed clean."
   - "A login/redirect/access gate on the control, or a transport failure on every traversal request, is inconclusive."
   - "No marker anywhere with a clean control is not_found for this parameter."
 verification:

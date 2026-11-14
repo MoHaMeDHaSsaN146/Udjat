@@ -1,10 +1,11 @@
 {
   "generated_at": "2026-11-14",
   "denominator": 38,
+  "assignment_pages_denominator": 91,
   "menu_complete": 1,
   "status_counts": {
-    "manual": 31,
-    "bounded_probe": 4,
+    "manual": 30,
+    "bounded_probe": 5,
     "blocked": 3
   },
   "confirmed_assignments": [
@@ -29,6 +30,16 @@
       "id": "clickjacking-login",
       "category": "CONFIG",
       "evidence": "probes-2026-11-14.json#clickjacking-login"
+    }
+  ],
+  "confirmed_vulnerabilities": [
+    {
+      "lesson": "PathTraversal",
+      "assignment": "PathTraversalRetrieval",
+      "id": "traversal-file-read-random-picture",
+      "unique": true,
+      "evidence": "checks-2026-11-14.json#traversal-file-read",
+      "raw": "evidence/probes-2026-11-14/path-traversal-read-2026-11-14.txt"
     }
   ],
   "lessons": [
@@ -224,10 +235,10 @@
       "category": "(A3) Injection",
       "menu_name": "path-traversal-title",
       "menu_complete": false,
-      "coverage_status": "manual",
-      "probe_id": "path-traversal-surface",
+      "coverage_status": "bounded_probe",
+      "probe_id": "traversal-file-read-random-picture",
       "assignment_confirmations": [],
-      "reason": "upload/zip-slip writes files; dossier at dossiers/PATH-TRAVERSAL.md"
+      "reason": "read-only random-picture traversal read confirmed (control clean); upload/zip-slip writes remain dossier-only"
     },
     {
       "class": "CSRF",
@@ -287,7 +298,7 @@
       "coverage_status": "manual",
       "probe_id": "jwt-readonly",
       "assignment_confirmations": [],
-      "reason": "sample token decoded (alg HS512); AUTHN bypass not executed"
+      "reason": "sample token decoded (alg HS512); query transport added to the existing tamper check; AUTHN bypass not executed"
     },
     {
       "class": "PasswordReset",
@@ -315,9 +326,9 @@
       "menu_name": "insecure-deserialization.title",
       "menu_complete": false,
       "coverage_status": "bounded_probe",
-      "probe_id": "java-deserialization-marker",
+      "probe_id": "java-deserialization-surface",
       "assignment_confirmations": [],
-      "reason": "read-only Java marker detected; endpoint not submitted"
+      "reason": "read-only surface detected (valid rO0AB stream + token field); no object submitted, so not confirmed"
     },
     {
       "class": "LogSpoofing",

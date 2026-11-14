@@ -1,0 +1,13 @@
+id: java-deserialization-surface
+category: INPVAL
+trigger:
+  indicator: "a page or endpoint references a Java serialized stream (rO0AB / AC ED 00 05), a serialized-object content type, or an ObjectInputStream/readObject sink"
+  context: "Java/Spring application; native serialization or a token/session parameter that accepts one"
+technique: "Fetch the page read-only and identify a serialized Java object and its parameter. Do not submit, modify or construct an object; treat the marker only as a surface for manual gadget analysis."
+tool_hint: "GET <url>; inspect for rO0AB/ACED0005 and application/x-java-serialized-object"
+confidence: low
+severity: high
+auto_try: false
+requires_second_confirmation: false
+source: "manual"
+notes: "Detection is fail-closed: a marker is not proof that the endpoint deserializes untrusted input. No object is submitted; gadget construction and exploitation are out of scope."

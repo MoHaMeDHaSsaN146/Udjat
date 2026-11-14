@@ -88,6 +88,12 @@ EXEMPT = {
                            "a 2xx response; body formats do not describe it, and a "
                            "dirty control invalidates the run by design (fixture in "
                            "tests/test_class_detectors_2026_11_11.py)"),
+    "java-deserialization-surface": ("read-only surface check: it identifies a "
+                                     "serialized stream or ObjectInputStream "
+                                     "marker but deliberately never submits an "
+                                     "object, so no body-format fixture can stand "
+                                     "in for a confirmation (fixture in "
+                                     "tests/test_class_detectors_2026_11_11.py)"),
     "ldap-injection": ("differential search check (control vs `*` wildcard); "
                        "its signal is a page-size delta, not a body format "
                        "(fixture in tests/test_ldap_idor_detectors.py)"),

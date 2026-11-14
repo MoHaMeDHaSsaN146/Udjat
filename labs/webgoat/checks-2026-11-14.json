@@ -1,0 +1,72 @@
+{
+  "generated_at": "2026-11-14",
+  "target": "http://127.0.0.1:8080/WebGoat/",
+  "full_suite": {
+    "command": "PYTHONPATH=/mnt/hgfs/Udjat:/mnt/hgfs/Udjat/tests python3 -m unittest discover -s tests -p 'test_*.py' -v",
+    "result": "OK (skipped=1)",
+    "tests": 3211,
+    "seconds": 1194.381,
+    "run_on": "Kali",
+    "log": "/tmp/udjat_full_20261114d.log"
+  },
+  "new_checks": [
+    {
+      "playbook": "traversal-file-read",
+      "change": "custom file/marker inputs, two-level and fully encoded %2e%2e%2f spellings, and no double-encoding of already-encoded payloads",
+      "verdict": "confirmed",
+      "unique": true,
+      "target": "http://127.0.0.1:8080/WebGoat/PathTraversal/random-picture?id=1",
+      "payload": "%2e%2e%2f%2e%2e%2fpath-traversal-secret",
+      "evidence": "control=404; payload=200/marker=True; Content-Type image/jpeg; body is the lesson's 63-byte secret text",
+      "raw": "labs/webgoat/evidence/probes-2026-11-14/path-traversal-read-2026-11-14.txt",
+      "why_unique": "This is a GET-only path traversal in random-picture. It is not the same root cause as the previously confirmed IDOR, reflected XSS, SQLi, clickjacking-header, or transport findings."
+    },
+    {
+      "playbook": "idor-swap",
+      "change": "none — existing generic check executed with the bound wg-path session after the lesson login (tom/cat)",
+      "verdict": "confirmed",
+      "unique": false,
+      "duplicate_of": "IDORViewOtherProfile confirmation in labs/webgoat/REPORT-2026-11-14.md section 3.3",
+      "target": "http://127.0.0.1:8080/WebGoat/IDOR/profile/2342388",
+      "control": "http://127.0.0.1:8080/WebGoat/IDOR/profile/2342384",
+      "marker": "Buffalo Bill",
+      "evidence": "tampered=200/marker=True; control=200/marker=False; cookie=session",
+      "why_duplicate": "Same object-level authorization root cause already confirmed manually in the previous round; the generic detector reproduces it, not a second vulnerability."
+    },
+    {
+      "playbook": "java-deserialization-surface",
+      "change": "new read-only surface detector and playbook",
+      "verdict": "inconclusive",
+      "unique": true,
+      "target": "http://127.0.0.1:8080/WebGoat/InsecureDeserialization.lesson",
+      "evidence": "status=200; b64_markers=1; valid_streams=1; param=token/present=True; source_mention=True; object_submitted=no",
+      "why_not_confirmed": "A serialized Java stream and a token field are present, but no object was submitted. The check is fail-closed: a marker alone is not proof the endpoint deserializes untrusted input."
+    },
+    {
+      "playbook": "jwt-alg-none-bypass",
+      "change": "query transport support (location=query, param=token); header remains the default",
+      "verdict": "not_run",
+      "unique": null,
+      "reason": "AUTHN-critical under AGENTS; no live tampered token was sent. Fixture tests cover the controls and query shape only; dossier remains the execution route."
+    },
+    {
+      "playbook": "path traversal upload / zip-slip",
+      "change": "not automated",
+      "verdict": "not_run",
+      "unique": null,
+      "reason": "State-changing file write; critical. The read-only random-picture traversal was executed instead, and the write/zip-slip paths remain dossier/manual."
+    }
+  ],
+  "false_negatives": [
+    {
+      "id": "session-id-in-url",
+      "status": "documented prior round",
+      "detail": "A raw Location header carried ;jsessionid=, but the live replay after session rotation returned not_found. Kept as a false negative, not as a confirmation."
+    },
+    {
+      "id": "profile-picture-id",
+      "status": "endpoint mismatch",
+      "detail": "A naive file-read check pointed at /PathTraversal/profile-picture?id= returned HTTP 200 with an empty body for every id. The working traversal is the sibling /random-picture?id= endpoint; this is recorded so the empty 200 is not mistaken for a clean negative."
+    }
+  ]
+}

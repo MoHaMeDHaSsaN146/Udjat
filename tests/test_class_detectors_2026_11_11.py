@@ -88,11 +88,11 @@ class TraversalFileReadTest(unittest.TestCase):
     URL = "https://example.test/view.php?page=home"
     PASSWD = "root:x:0:0:root:/root:/bin/bash\n"
 
-    def _run(self, responder):
+    def _run(self, responder, inputs=None):
         with _Stub(responder):
             return checks.check_traversal_file_read(
                 {"hostname": "example.test"},
-                {"url": self.URL, "param": "page"}, None)
+                inputs or {"url": self.URL, "param": "page"}, None)
 
     def test_a_real_read_confirms_and_the_control_stays_clean(self):
         def responder(method, url, kw):
@@ -128,6 +128,39 @@ class TraversalFileReadTest(unittest.TestCase):
                 {"hostname": "example.test"}, {"url": self.URL}, None)
         self.assertEqual(result.verdict, "error")
         self.assertIn("parameter", result.summary)
+
+    def test_a_custom_file_and_marker_confirm_through_an_encoded_bypass(self):
+        secret = "You found it submit the SHA-512 hash of your username as answer"
+
+        def responder(method, url, kw):
+            if "path-traversal-secret" in url and "%2e%2e%2f" in url:
+                return 200, {"content-type": "image/jpeg"}, secret
+            return 200, HTML, "<p>file not found</p>"
+
+        result = self._run(responder, {
+            "url": "https://example.test/PathTraversal/random-picture?id=1",
+            "param": "id", "file": "path-traversal-secret",
+            "marker": "You found it submit the SHA-512 hash",
+        })
+        self.assertEqual(result.verdict, "confirmed")
+        self.assertIn("requested file", result.summary)
+        self.assertIn("path-traversal-secret", result.evidence)
+
+    def test_encoded_payloads_are_not_double_encoded(self):
+        seen = []
+
+        def responder(method, url, kw):
+            seen.append(url)
+            return 200, HTML, "<p>file not found</p>"
+
+        self._run(responder, {
+            "url": "https://example.test/view?id=1", "param": "id",
+            "file": "path-traversal-secret",
+            "marker": "not-present",
+        })
+        joined = " ".join(seen)
+        self.assertIn("%2e%2e%2f", joined)
+        self.assertNotIn("%252e", joined)
 
 
 class DisclosureEndpointTest(unittest.TestCase):
@@ -170,9 +203,52 @@ class DisclosureEndpointTest(unittest.TestCase):
 class RegistrationTest(unittest.TestCase):
     def test_the_three_detectors_are_registered(self):
         for playbook in ("host-header-injection", "traversal-file-read",
-                         "disclosure-endpoint"):
+                         "disclosure-endpoint", "java-deserialization-surface"):
             self.assertIn(playbook, checks.CHECK_FUNCS)
             self.assertIn(playbook, checks.INPUT_SPECS)
+
+
+class JavaDeserializationSurfaceTest(unittest.TestCase):
+    URL = "https://example.test/deserialization/task"
+    STREAM = "rO0ABXVkamF0IQ=="
+
+    def _run(self, responder, inputs=None):
+        with _Stub(responder) as stub:
+            result = checks.check_java_deserialization_surface(
+                {"hostname": "example.test"},
+                inputs or {"url": self.URL, "param": "token"}, None)
+        return result, stub.calls
+
+    def test_a_stream_and_named_field_is_surface_only_not_confirmed(self):
+        body = (f'<form action="/task"><pre>{self.STREAM}</pre>'
+                '<input name="token" /></form>')
+        result, calls = self._run(lambda m, u, kw: (200, HTML, body))
+        self.assertEqual(result.verdict, "inconclusive")
+        self.assertIn("no object was submitted", result.summary)
+        self.assertIn("valid_streams=1", result.evidence)
+        self.assertIn("object_submitted=no", result.evidence)
+        self.assertEqual([c[0] for c in calls], ["GET"])
+
+    def test_source_mentions_are_not_a_confirmation(self):
+        body = "<pre>ObjectInputStream ois = new ObjectInputStream(is);\nois.readObject();</pre>"
+        result, _ = self._run(lambda m, u, kw: (200, HTML, body))
+        self.assertEqual(result.verdict, "inconclusive")
+        self.assertIn("did not prove", result.summary)
+
+    def test_a_clean_page_is_not_found(self):
+        result, _ = self._run(lambda m, u, kw: (200, HTML, "<p>nothing here</p>"))
+        self.assertEqual(result.verdict, "not_found")
+
+    def test_a_gate_is_inconclusive(self):
+        result, _ = self._run(lambda m, u, kw: (302, {"location": "/login"}, ""))
+        self.assertEqual(result.verdict, "inconclusive")
+        self.assertIn("gate", result.summary)
+
+    def test_missing_url_is_an_error(self):
+        with _Stub(lambda m, u, kw: (200, HTML, "")):
+            result = checks.check_java_deserialization_surface(
+                {"hostname": "example.test"}, {}, None)
+        self.assertEqual(result.verdict, "error")
 
 
 if __name__ == "__main__":

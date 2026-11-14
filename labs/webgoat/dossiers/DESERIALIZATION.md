@@ -9,6 +9,14 @@ lesson's base64 marker and confirmed the Java serialization magic `aced`
 
 ## New read-only detector
 
+`app/checks.py` now has `check_java_deserialization_surface` (playbook
+`java-deserialization-surface`). It GETs one page, validates an `rO0AB...`
+stream's `AC ED 00 05` magic, looks for a serialized-object content type or the
+`ObjectInputStream` + `readObject` pair, and looks for a named field. It always
+returns `inconclusive` for a surface marker and never submits an object. On the
+lesson page it recorded `b64_markers=1; valid_streams=1; param=token/present=True;
+object_submitted=no` (`checks-2026-11-14.json`).
+
 `labs/webgoat/probe_readonly.py` contains `probe_java_deserialization()` and
 `_decode_java_marker()`. It:
 

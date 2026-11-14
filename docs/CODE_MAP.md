@@ -1337,6 +1337,7 @@ CREATE TABLE IF NOT EXISTS playbook_experience (
 - `playbooks/http-smuggling-probe.yaml`
 - `playbooks/idor-swap.yaml`
 - `playbooks/iis-shortname-enum.yaml`
+- `playbooks/java-deserialization-surface.yaml`
 - `playbooks/jwt-alg-none-bypass.yaml`
 - `playbooks/ldap-injection.yaml`
 - `playbooks/lfi-canary-probe.yaml`

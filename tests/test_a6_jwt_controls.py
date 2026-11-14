@@ -40,3 +40,24 @@ class JWTControlsTests(ProjectCase):
             result,calls=self.run_case([(401,{},'denied'),(200,{},'private'),(401,{},'bad signature')]+tail)
             self.assertEqual(result.verdict,expected)
             self.assertLessEqual(len(calls),5)
+
+    def test_query_transport_keeps_the_same_controls(self):
+        responses=[(401,{},'denied'),(200,{},'private fixture'),(403,{},'bad signature'),(401,{},'denied'),(200,{},'private fixture')]
+        with patch.object(checks,'_base_url',return_value='https://example.test'),patch.object(checks,'_http',side_effect=responses) as request:
+            result=checks.check_jwt_alg_none(
+                {'hostname':'example.test'},
+                {'token':self.token,'endpoint':'/api/me','location':'query','param':'jwt'},
+                self.project)
+        self.assertEqual(result.verdict,'confirmed')
+        self.assertIn('/api/me?jwt=',request.call_args_list[1].args[1])
+        self.assertNotIn('Authorization',request.call_args_list[1].kwargs.get('headers') or {})
+        self.assertIn('location=query',result.evidence)
+
+    def test_unknown_transport_is_refused_without_requests(self):
+        with patch.object(checks,'_base_url',return_value='https://example.test'),patch.object(checks,'_http') as request:
+            result=checks.check_jwt_alg_none(
+                {'hostname':'example.test'},
+                {'token':self.token,'location':'body'},
+                self.project)
+        self.assertEqual(result.verdict,'error')
+        self.assertFalse(request.called)

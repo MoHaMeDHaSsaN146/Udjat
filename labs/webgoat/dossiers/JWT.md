@@ -14,6 +14,11 @@ recorded `alg=HS512`; it did not replay, forge or submit a token
 invalid-signature control and an unsigned-twin request. It was **not run** here
 because it is an AUTHN-critical check.
 
+The detector now accepts `location=query` with `param=token` as well as the
+default Authorization header. That covers the `?token=` shape used by several
+legacy/WebGoat routes without adding a POST or changing account state. The query
+variant was exercised only against fixtures; it was not run against this lab.
+
 ## Exact request for the operator
 
 Use a valid token from a disposable account, and test only the lab endpoint

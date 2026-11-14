@@ -5124,3 +5124,35 @@ Official ratio is now **64/118 = 54.2%**; 54 rows remain. Raw evidence is
   owns `mysql`, `sys` and `test`.
 - Measured free space: `/mnt/hgfs` +241,401,856 bytes, `/` +58,789,888 bytes,
   `/tmp` +38,486,016 bytes; the DB/schema checks returned 0 rows.
+
+## WebGoat 2025.3 — full suite, 91-assignment denominator, detectors (2026-11-14)
+
+- **Full suite on Kali (final): 3211 tests, 1194.381s, OK (skipped=1).**
+  The initial post-path-fix run was 3202 tests, OK; after the new detector
+  tests and `CURRICULUM_INDEX` rebuild the final run is the reported one.
+- **Denominator:** 38 lessons, 37 pages loaded (`ChallengeIntro.lesson` = 500),
+  and **91 assignment pages** (89 `.assignment-success` markers + 2 unmarked
+  `CrossSiteScriptingMitigation` assignments). Only **4** are named CTF
+  challenges. 105 attack forms are not 105 challenges; 93 direct
+  `AssignmentEndpoint` classes are not a clean denominator. Per-lesson counts:
+  `labs/webgoat/assignments-2026-11-14.json`.
+- **Path traversal, confirmed unique:** `traversal-file-read` now accepts
+  `file`/`marker`, adds two-level and fully encoded `%2e%2e%2f` spellings, and
+  preserves already-encoded payloads instead of double-encoding them.
+  `GET /WebGoat/PathTraversal/random-picture?id=%2e%2e%2f%2e%2e%2fpath-traversal-secret`
+  returned 200 and the 63-byte lesson secret; control 404. Raw:
+  `labs/webgoat/evidence/probes-2026-11-14/path-traversal-read-2026-11-14.txt`.
+- **IDOR, confirmed duplicate:** the existing `idor-swap` reproduced
+  `IDORViewOtherProfile` (Tom read Buffalo Bill); same root cause as the prior
+  round, not a second vulnerability.
+- **Java deserialization, new surface check:**
+  `java-deserialization-surface` found a valid `rO0AB` stream and the `token`
+  field on the lesson page; verdict `inconclusive`, `object_submitted=no`.
+  Read-only and fail-closed; no gadget/object was sent.
+- **JWT:** `jwt-alg-none-bypass` already covered `alg=none` and empty-signature
+  twins; it now supports `location=query`/`param=token` for `?token=` routes.
+  It was not run live (AUTHN-critical); fixtures cover the controls.
+- **Not run:** JWT live tampering, deserialization object submission,
+  path upload/zip-slip (state-changing), CSRF/XXE/SSRF (dossiers only).
+- **Documentation:** `REPORT-2026-11-14.md` section 13, `labs/webgoat/README.md`,
+  `coverage.json`, `checks-2026-11-14.json`, and the three affected dossiers.
