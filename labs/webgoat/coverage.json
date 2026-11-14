@@ -430,5 +430,55 @@
       "assignment_confirmations": [],
       "reason": "inventoried; no lesson-specific bounded probe executed"
     }
+  ],
+  "assignment_results": {
+    "denominator": 91,
+    "confirmed": 82,
+    "evidence_only": 3,
+    "blocked": 6,
+    "source": "labs/webgoat/assignments-results-2026-11-14.json",
+    "full_run": "labs/webgoat/evidence/solve-20261114T173316Z.json",
+    "attempts": 92,
+    "passed": 84,
+    "failed": 0,
+    "skipped": 8,
+    "errors": 0
+  },
+  "blocked_assignments": [
+    {
+      "lesson": "Challenge8",
+      "assignment": "Assignment8",
+      "reason": "GET-only mapping makes the success branch unreachable; POST is 405"
+    },
+    {
+      "lesson": "HijackSession",
+      "assignment": "HijackSessionAssignment",
+      "reason": "source bug: authorizedUserAutoLogin marks a different object and returns the unauthenticated original"
+    },
+    {
+      "lesson": "InsecureDeserialization",
+      "assignment": "InsecureDeserializationTask",
+      "reason": "assignment oracle requires VulnerableTaskHolder sleep/ping command execution; red line"
+    },
+    {
+      "lesson": "SSRF",
+      "assignment": "Task2",
+      "reason": "regex only accepts http://ifconfig.pro; local callback impossible and external egress was not used"
+    },
+    {
+      "lesson": "SqlInjection",
+      "assignment": "Lesson10",
+      "reason": "official solution drops access_log; destructive DDL prohibited"
+    },
+    {
+      "lesson": "VulnerableComponents",
+      "assignment": "VulnerableComponentsLesson",
+      "reason": "published XStream/ProcessBuilder calc.exe payload is RCE; red line"
+    }
+  ],
+  "new_class_detectors": [
+    "jwt-weak-secret-probe",
+    "java-deserialization-acceptance",
+    "log-injection-probe"
   ]
 }
