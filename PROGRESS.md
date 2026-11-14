@@ -2,6 +2,45 @@
 
 > اقرأ `AGENTS.md` أولًا (الخطة الثابتة)، ثم هذا الملف (الحالة الحالية)، قبل أي شغل في أي session.
 
+## WebGoat path-aware scan + honest suggestion precision (2026-11-14, later)
+
+**What broke and was fixed generally:** the target URL's path was discarded, so
+`/WebGoat/` became only a host scope; the crawler started at `/` (HTTP 404),
+recorded 404 seeds as endpoints, resolved links against the requested URL
+rather than the final URL, and the collectors re-fetched authenticated pages
+anonymously. Fixes: `seed_paths` in project settings plus
+`project_seed_paths()`/`project_start_url()`; crawler `_fetch_page()` with
+`status`/`final_url`, 404/410 skip; the landing-page collectors
+(`tech_fingerprint`, `active_web`) use the target start URL; frame/transport
+checks reuse the bound session; `session-id-in-url` now sees
+path matrix parameters (`;jsessionid=`) in the requested URL as well as
+`Location`; transport hygiene no longer judges headers on a 404/410 final
+response (the old `/` confirmation was a false positive).
+
+**Tests:** 57/57 targeted scope/crawler/session/disclosure tests, then 28/28
+for `TransportHygieneTests` + `FrameProtectionCheckTest`. The full suite was not
+run for this lab-only batch.
+
+**New scan `webgoat-path`:** target `http://127.0.0.1:8080/WebGoat/`, login
+`udjatlab`, session `wg-path`. Result: 21 endpoints, 2 tech, 37 findings,
+16 suggestion rows, status `partial` (`hakrawler` no output; `subdomain_enum`
+exit 126 budget-blocked; 3 safe checks refused `%2500` scope). `active_web_safe`
+made 48 requests and found 0 findings.
+
+**Suggestion precision:** 11 of 16 exercised; **4 confirmed, 3 not_found,
+4 inconclusive** → conservative **4/11 = 36.4%**. The four confirmations are
+three pages of the same clickjacking-header gap (`login`, `registration`,
+`start.mvc`) plus missing enforced CSP on `/WebGoat/login`. `session-id-in-url`
+has direct raw evidence for `;jsessionid=` in a redirect but its live replay
+returned `not_found` after session rotation, so it is **not** counted as an
+automated confirmation (evidence-inclusive would be 5/11 = 45.5%). Five
+suggestions were not run: 3 critical classes, 1 without an automated check,
+and the WEB-INF pilot (manual authenticated request returned 404, not exposed).
+
+**Dashboard evidence:** `labs/webgoat/udjat-dashboard-webgoat.png`, captured
+with Playwright/Chromium on Kali (1440×1000); it shows the 21 endpoints,
+37 findings and 5 pending suggestions. No push.
+
 ## WebGoat 2025.3 — 38-lesson inventory + bounded read-only probes (2026-11-14)
 
 **Target:** WebGoat 2025.3 standalone on Kali loopback (`127.0.0.1:8080`),

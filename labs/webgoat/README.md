@@ -67,6 +67,32 @@ Both columns are reported separately.
   `test_probe_readonly.py`; the detailed evidence is in
   `REPORT-2026-11-14.md`.
 
+## Path-aware scan and suggestion precision (later on 2026-11-14)
+
+A second project, `webgoat-path`, was scanned from the real context path
+`http://127.0.0.1:8080/WebGoat/` with the authenticated `wg-path` session. It
+produced **21 endpoints, 2 tech rows, 37 findings and 16 suggestion rows**.
+The scan is `partial` because `hakrawler` returned no output and
+`subdomain_enum` was budget-blocked; three safe checks also refused their
+`%2500` paths as out of scope.
+
+**Of the 16 suggestions, 11 were exercised:** 4 confirmed, 3 `not_found`, 4
+`inconclusive`. The conservative precision is **4/11 = 36.4%**. Three of the
+four confirmations are the same clickjacking-header gap on three pages
+(login, registration, start.mvc); the fourth is a missing enforced CSP on the
+login page. A fifth suggestion, `session-id-in-url`, has direct raw evidence
+(`;jsessionid=` in a redirect `Location`) but its authenticated replay returned
+`not_found` after session rotation, so it is reported separately, not counted
+as an automated confirmation. The other five were not run: three critical
+classes, one suggestion with no automated check, and one WEB-INF pilot that
+was tested manually (authenticated 404).
+
+The earlier `transport-hygiene-check` confirmation on `/` was a false positive:
+`/` answers 404 there. The check now requires a 2xx final response before judging
+headers, and the same check confirms the missing CSP on the real `/WebGoat/login`
+page. `udjat-dashboard-webgoat.png` is a Playwright/Chromium capture of the
+project page; it is presentation evidence, not vulnerability evidence.
+
 ## Initial active-web result
 
 The bWAPP-era safe GET family was run against WebGoat through the Udjat project
@@ -93,4 +119,7 @@ the context root. This is recorded as a scanner limitation, not a target result.
 - `probe_readonly.py` / `test_probe_readonly.py` — the bounded harness and its
   14 offline regression tests.
 - `dossiers/` — manual-only critical-class requests; never auto-run.
-- `REPORT-2026-11-14.md` — final evidence report and coverage table.
+- `REPORT-2026-11-14.md` — final evidence report, coverage table, and the
+  path-aware scan/suggestion-precision section.
+- `udjat-dashboard-webgoat.png` — dashboard capture from Kali after the
+  path-aware scan.
