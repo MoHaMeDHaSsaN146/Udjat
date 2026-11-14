@@ -1,0 +1,25 @@
+id: phpunit-config-exposed
+category: INFO
+trigger:
+  indicator: https://host/phpunit.xml
+confidence: low
+auto_try: false
+requires_second_confirmation: false
+source: 'writeup: h1-#543775'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=hackerone.com/reports/543775; extraction=offline;
+  extracted_at=2026-10-28T13:51:20+00:00; UNTESTED - methodology only, never auto-run.
+
+  Offline parse: 0 weapon line(s) and 0 code block(s) dropped by the denylist. Unreviewed
+  heuristic — operator must edit before saving. Do not deploy test configuration files
+  to production web roots.'
+exclude: []
+steps:
+- Send a GET with no payload to `https://<host>/phpunit.xml`.
+- Confirm only when the response is `200` and the body contains `<phpunit` and `<testsuite`.
+- Evidence limited to the matched element names.
+references: []
+tier: draft
+keywords: []
+body_formats: []
+body_formats_required: false
+needs_structural_signal: false

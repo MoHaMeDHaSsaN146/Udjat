@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html>
+<head><title>phpinfo()</title></head>
+<body>
+<table>
+<tr><td class="e">PHP Version </td><td class="v">7.0.0-fixture</td></tr>
+<tr><td class="e">System </td><td class="v">fixture-no-real-host</td></tr>
+<tr><td class="e">Build Date </td><td class="v">fixture</td></tr>
+</table>
+<h2>PHP Credits</h2>
+<table>
+<tr><td class="e">Zend Engine v3.0.0, Copyright</td></tr>
+</table>
+<h2>Core</h2>
+<table>
+<tr><td class="e">allow_url_fopen</td><td class="v">fixture-value-not-a-config</td></tr>
+<tr><td class="e">Loaded Configuration File</td><td class="v">/fixture/php.ini</td></tr>
+<tr><td class="e">expose_php</td><td class="v">fixture-value-not-a-config</td></tr>
+</table>
+<!--
+  Synthetic body sample for tests/test_playbook_promotion_guard.py.
+
+  It is NOT a captured target response: every value is a literal placeholder
+  ("fixture-value-not-a-config") so no configuration value, host name, path or
+  credential from any real server can ever be stored here. What it keeps is the
+  document grammar `playbook_engine.BODY_FORMATS["phpinfo"]` looks for:
+
+    markers: ("php version", "zend engine") | ("phpinfo()", "php credits")
+             | ("php version", "php credits") | ("zend engine", "php credits")
+
+  Matching is case-insensitive on the first 200 KB, so "PHP Version" and
+  "Zend Engine" above satisfy the first group exactly as a real report would.
+-->
+</body>
+</html>

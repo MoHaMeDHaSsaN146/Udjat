@@ -1,0 +1,19 @@
+id: cybergym-jolokia-agent-version-exposure
+category: INFO
+trigger:
+  indicator: "http://example.test/jolokia/version — Jolokia agent answering anonymously"
+confidence: low
+auto_try: false
+requires_second_confirmation: false
+source: "synthetic: cybergym-batch 2026-10-24 (INVENTED scenario — not a CVE, not a write-up, no real report)"
+notes: "PROVENANCE: input_kind=invented_scenario; batch=cybergym-batch-2026-10-24; no external source exists for this scenario and none is claimed. UNTESTED by any automated check — methodology only, never auto-run. Detection here is passive: one bounded GET, verdict from the served document, no payloads, no mutation. "
+exclude: []
+steps:
+- "Send one GET to `<base>/jolokia/version`."
+- "Confirm only when the body carries Jolokia's own fields: `agentId` and `agentVersion` (an `info` block naming the JVM product is corroboration)."
+- "`\"secured\":true` does not mean the agent is private — it means a policy restricts write operations. Record the distinction instead of calling it safe."
+- "HTTP 401/403 means the agent requires credentials: the gate holds. HTTP 404/410 is absence."
+- "Do not send a `/jolokia/exec/...` request in this check; reading MBean attributes is a separate, approved step."
+references: []
+tier: draft
+keywords: ["jolokia", "agentid", "agentversion"]

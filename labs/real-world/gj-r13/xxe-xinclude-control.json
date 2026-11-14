@@ -1,0 +1,17 @@
+{
+  "xi_relative": {
+    "status": 400,
+    "len": 19,
+    "body": "\"XML parsing error\""
+  },
+  "plain_child": {
+    "status": 400,
+    "len": 19,
+    "body": "\"XML parsing error\""
+  },
+  "empty_store": {
+    "status": 400,
+    "len": 19,
+    "body": "\"XML parsing error\""
+  }
+}

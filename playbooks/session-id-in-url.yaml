@@ -1,0 +1,21 @@
+id: session-id-in-url
+category: SESS
+trigger:
+  indicator: "a redirect or generated link carries PHPSESSID, JSESSIONID, sessionid or a similar parameter"
+  context: "session-management pages and legacy apps that rewrite URLs"
+technique: "Request the endpoint with a bound session and do not follow the redirect. The Location query is parsed for session-like keys; confirmation requires the value to equal a cookie the request carries or a Set-Cookie value this response just issued."
+tool_hint: "built-in session-id-in-url check from the matching report page"
+confidence: high
+severity: medium
+auto_try: false
+requires_second_confirmation: false
+source: "manual"
+notes: "One read-only GET, no redirect followed. A session-like parameter that cannot be tied to this session is inconclusive: the check never confirms from the parameter name alone. Values are masked in the evidence."
+steps:
+  - "Bind an operator session and provide its URL."
+  - "The check reads the first response without following the redirect."
+  - "Confirmed requires a session-like query key whose value matches a carried/issued cookie value."
+  - "No redirect, no session-like key, or a value that does not match is not_found/inconclusive."
+verification:
+  true_positive: "Location contains PHPSESSID=<the same value as the request cookie>; evidence records the key and a masked value only."
+  false_positive: "The parameter is a public tracking id, a different session, or a static example value that does not match the bound cookie."

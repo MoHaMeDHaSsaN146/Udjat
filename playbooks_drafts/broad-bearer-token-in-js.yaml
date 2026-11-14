@@ -1,0 +1,19 @@
+id: broad-bearer-token-in-js
+category: SESS
+trigger:
+  indicator: "http://example.test/static/app.js — a bearer token hardcoded in the bundle"
+confidence: low
+auto_try: false
+requires_second_confirmation: false
+source: "synthetic: cybergym-broad 2026-10-27 (INVENTED scenario — not a CVE, not a write-up, no real report)"
+notes: "PROVENANCE: input_kind=invented_scenario; batch=cybergym-broad-2026-10-27; no external source exists for this scenario and none is claimed. UNTESTED by any automated check — methodology only, never auto-run. Detection here is passive: one bounded GET, verdict from the served document, no payloads, no mutation. Class: token in asset. Stack: SPA."
+exclude: []
+steps:
+- "Send one GET to the bundle."
+- "Confirm only when the asset contains an Authorization header with a Bearer value."
+- "Report the asset path only. Never quote the token."
+- "A bundle that reads the token from storage is not this class."
+references: []
+tier: draft
+keywords: ["bearer", "authorization"]
+body_formats: ["bearer-token-js"]

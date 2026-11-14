@@ -1,0 +1,95 @@
+{
+  "source": "projects/t815-ctl-low4",
+  "origin": "127.0.0.1:8081",
+  "baseline": 14,
+  "replayed": 14,
+  "same": 14,
+  "added": [],
+  "lost": [],
+  "rows": [
+    {
+      "id": 23,
+      "playbook_id": "dalfox-xss-probe",
+      "finding": "127.0.0.1/instructions.php ? doc",
+      "result": "[scan 1] form/param bridge: doc (query, GET) on /instructions.php"
+    },
+    {
+      "id": 24,
+      "playbook_id": "login-throttle-probe",
+      "finding": "127.0.0.1/login.php ? username",
+      "result": "[scan 1] form/param bridge: login form (username+password, POST) on /login.php"
+    },
+    {
+      "id": 25,
+      "playbook_id": "login-throttle-probe",
+      "finding": "127.0.0.1/vulnerabilities/brute/ ? username",
+      "result": "[scan 1] form/param bridge: login form (username+password, GET) on /vulnerabilities/brute/"
+    },
+    {
+      "id": 26,
+      "playbook_id": "lfi-traversal-probe",
+      "finding": "127.0.0.1/vulnerabilities/csp/ ? include",
+      "result": "[scan 1] form/param bridge: include (text, POST) on /vulnerabilities/csp/"
+    },
+    {
+      "id": 27,
+      "playbook_id": "login-throttle-probe",
+      "finding": "127.0.0.1/vulnerabilities/csrf/test_credentials.php ? username",
+      "result": "[scan 1] form/param bridge: login form (username+password, POST) on /vulnerabilities/csrf/test_credentials.php"
+    },
+    {
+      "id": 28,
+      "playbook_id": "command-injection-probe",
+      "finding": "127.0.0.1/vulnerabilities/exec/ ? ip",
+      "result": "[scan 1] form/param bridge: ip (text, POST) on /vulnerabilities/exec/"
+    },
+    {
+      "id": 29,
+      "playbook_id": "lfi-traversal-probe",
+      "finding": "127.0.0.1/vulnerabilities/fi/ ? page",
+      "result": "[scan 1] form/param bridge: page (query, GET) on /vulnerabilities/fi/"
+    },
+    {
+      "id": 30,
+      "playbook_id": "dalfox-xss-probe",
+      "finding": "127.0.0.1/vulnerabilities/javascript/ ? phrase",
+      "result": "[scan 1] form/param bridge: phrase (text, POST) on /vulnerabilities/javascript/"
+    },
+    {
+      "id": 31,
+      "playbook_id": "open-redirect-probe",
+      "finding": "127.0.0.1/vulnerabilities/open_redirect/source/low.php ? redirect",
+      "result": "[scan 1] form/param bridge: redirect (query, GET) on /vulnerabilities/open_redirect/source/low.php"
+    },
+    {
+      "id": 32,
+      "playbook_id": "sqlmap-injection-probe",
+      "finding": "127.0.0.1/vulnerabilities/sqli/ ? id",
+      "result": "[scan 1] type-based: id (query) on /vulnerabilities/sqli/; quote probe HTTP 200, no SQL error"
+    },
+    {
+      "id": 33,
+      "playbook_id": "sqlmap-injection-probe",
+      "finding": "127.0.0.1/vulnerabilities/sqli_blind/ ? id",
+      "result": "[scan 1] type-based: id (query) on /vulnerabilities/sqli_blind/; quote probe HTTP 200, no SQL error"
+    },
+    {
+      "id": 34,
+      "playbook_id": "dalfox-xss-probe",
+      "finding": "127.0.0.1/vulnerabilities/xss_d/ ? default",
+      "result": "[scan 1] form/param bridge: default (select, GET) on /vulnerabilities/xss_d/"
+    },
+    {
+      "id": 35,
+      "playbook_id": "dalfox-xss-probe",
+      "finding": "127.0.0.1/vulnerabilities/xss_r/ ? name",
+      "result": "[scan 1] form/param bridge: name (query, GET) on /vulnerabilities/xss_r/"
+    },
+    {
+      "id": 36,
+      "playbook_id": "dalfox-xss-probe",
+      "finding": "127.0.0.1/vulnerabilities/xss_s/ ? txtName",
+      "result": "[scan 1] form/param bridge: txtName (text, POST) on /vulnerabilities/xss_s/"
+    }
+  ]
+}

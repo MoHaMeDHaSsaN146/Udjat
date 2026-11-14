@@ -1,0 +1,26 @@
+id: xmlrpc-methods-listing
+category: INFO
+trigger:
+  indicator: https://host/xmlrpc.php
+confidence: low
+auto_try: false
+requires_second_confirmation: false
+source: 'writeup: h1-#773888'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=hackerone.com/reports/773888; extraction=offline;
+  extracted_at=2026-10-28T13:51:20+00:00; UNTESTED - methodology only, never auto-run.
+
+  Offline parse: 0 weapon line(s) and 0 code block(s) dropped by the denylist. Unreviewed
+  heuristic — operator must edit before saving. Disable xmlrpc.php when unused or
+  gate it to authenticated clients.'
+exclude: []
+steps:
+- Send a GET with no payload to `https://<host>/xmlrpc.php`.
+- Confirm only when the body contains the standard notice that XML-RPC accepts POST
+  requests only.
+- Evidence limited to the matched notice text.
+references: []
+tier: draft
+keywords: []
+body_formats: []
+body_formats_required: false
+needs_structural_signal: false

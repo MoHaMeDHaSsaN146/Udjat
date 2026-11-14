@@ -34,3 +34,7 @@ LLM_API_KEY = os.environ.get("LLM_API_KEY", "")
 LLM_MODEL = os.environ.get("LLM_MODEL", "")
 
 DEFAULT_SUBPROCESS_TIMEOUT = 180
+# Single source for the two values that used to be copied around the codebase.
+HTTP_TIMEOUT = 20          # one request to a scanned host
+PROVIDER_TIMEOUT = 900     # a whole external tool/provider call
+CLOSE_WAIT_SECONDS = 600   # how long a capture may drain before it is cut

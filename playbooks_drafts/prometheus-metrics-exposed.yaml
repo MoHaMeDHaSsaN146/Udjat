@@ -1,0 +1,37 @@
+id: prometheus-metrics-exposed
+category: AUTHN
+trigger:
+  indicator: https://host/metrics
+confidence: low
+auto_try: false
+requires_second_confirmation: true
+source: 'writeup: h1-#1200583'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=hackerone.com/reports/1200583; extraction=offline;
+  extracted_at=2026-10-22T22:21:05+00:00; UNTESTED - methodology only, never auto-run.
+
+  Offline parse: 0 weapon line(s) and 0 code block(s) dropped by the denylist. Unreviewed
+  heuristic — operator must edit before saving. Expose `/metrics` only to the scraper
+  network, restrict by allowlist or authentication, and prefer a separate admin port.
+
+  Merged 2026-10-23 (operator-approved policy): generic HELP+TYPE confirm condition
+  and status handling from prometheus-metrics-endpoint-exposure (batch2); Go family
+  markers kept as a sufficient but not necessary signal.'
+exclude: []
+steps:
+- Send one HTTP GET with no payload to `https://<host>/metrics`, without following
+  redirects; if absent, retry once with the operator-supplied path.
+- 'Confirm only when the response is HTTP 200 AND the body is Prometheus exposition
+  format: at least one "# HELP" documentation line together with at least one "# TYPE"
+  line. Go runtimes additionally show family markers such as `go_gc_duration_seconds`
+  or `promhttp_metric_handler_requests`, which are sufficient but not necessary.'
+- An HTTP 200 without that structure (soft-404, app page) is not found; HTTP 401/403
+  is access-controlled; HTTP 404/410 is absent. HTTP 301/302 is inconclusive;
+  HTTP 429/5xx is inconclusive and rerun.
+- Evidence limited to matched HELP/TYPE line counts (and family names where present)
+  plus the content type — series values, label sets, and metric values are never
+  reported.
+- The finding is anonymous readability of the metrics endpoint; metric content review
+  is a separate, scoped follow-up.
+references: []
+tier: draft
+keywords: []

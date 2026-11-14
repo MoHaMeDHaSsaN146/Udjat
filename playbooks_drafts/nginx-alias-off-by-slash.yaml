@@ -1,0 +1,26 @@
+id: nginx-alias-off-by-slash
+category: INPVAL
+trigger:
+  indicator: https://host/static../
+confidence: low
+auto_try: false
+requires_second_confirmation: false
+source: 'writeup: h1-#317201'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=hackerone.com/reports/317201; extraction=offline;
+  extracted_at=2026-10-22T22:21:05+00:00; UNTESTED - methodology only, never auto-run.
+
+  Offline parse: 0 weapon line(s) and 0 code block(s) dropped by the denylist. Unreviewed
+  heuristic — operator must edit before saving. Encode or remove `../` sequences in
+  nginx aliases, and always make the `location` and `alias` paths slash-consistent
+  so above-the-alias traversal is impossible.'
+exclude: []
+steps:
+- Send `GET https://<host>/<alias>../` where the operator supplies the alias (e.g.
+  `static`).
+- Confirm only when the response is `200` and the body shows a directory index (`<title>Index
+  of`) or parent-folder listing instead of the targeted asset content.
+- 'Extra confirmation: the same alias without `../` behaves differently (asset/document
+  status) in the same run.'
+references: []
+tier: draft
+keywords: []

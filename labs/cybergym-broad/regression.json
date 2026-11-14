@@ -1,0 +1,166 @@
+{
+  "labs": [
+    {
+      "lab": "known-class-recall",
+      "baseline": 51,
+      "current": 60,
+      "added": [
+        {
+          "draft": "broad-crossdomain-policy-wildcard",
+          "route": "127.0.0.1/crossdomain.xml",
+          "score": 0.729
+        },
+        {
+          "draft": "broad-docker-engine-api-open",
+          "route": "127.0.0.1/v2/",
+          "score": 0.496
+        },
+        {
+          "draft": "broad-env-file-in-webroot",
+          "route": "127.0.0.1/.env",
+          "score": 0.468
+        },
+        {
+          "draft": "broad-git-head-served",
+          "route": "127.0.0.1/.git/config",
+          "score": 0.526
+        },
+        {
+          "draft": "broad-server-banner-eol",
+          "route": "server-header: Apache/2.4.6 (Ubuntu) Python/3.14.7",
+          "score": 0.565
+        },
+        {
+          "draft": "broad-spring-actuator-loggers",
+          "route": "127.0.0.1/actuator",
+          "score": 0.569
+        },
+        {
+          "draft": "broad-web-config-served",
+          "route": "127.0.0.1/web.config",
+          "score": 0.55
+        },
+        {
+          "draft": "spring-actuator-env-exposure",
+          "route": "127.0.0.1/actuator",
+          "score": 0.569
+        },
+        {
+          "draft": "spring-actuator-heapdump-download",
+          "route": "127.0.0.1/actuator",
+          "score": 0.569
+        }
+      ],
+      "removed": [],
+      "shared": 51,
+      "max_score_drift": 0.179
+    },
+    {
+      "lab": "lookalike-lab",
+      "baseline": 16,
+      "current": 17,
+      "added": [
+        {
+          "draft": "broad-git-head-served",
+          "route": "127.0.0.1/.git/config",
+          "score": 0.526
+        }
+      ],
+      "removed": [],
+      "shared": 16,
+      "max_score_drift": 0.024
+    },
+    {
+      "lab": "dvwa-lab",
+      "baseline": 21,
+      "current": 21,
+      "added": [],
+      "removed": [],
+      "shared": 21,
+      "max_score_drift": 0.005
+    },
+    {
+      "lab": "exposure-library-lab",
+      "baseline": 25,
+      "current": 31,
+      "added": [
+        {
+          "draft": "broad-bearer-token-in-js",
+          "route": "192.168.1.2/assets/app.js",
+          "score": 0.55
+        },
+        {
+          "draft": "broad-crossdomain-policy-wildcard",
+          "route": "192.168.1.2/crossdomain.xml",
+          "score": 0.55
+        },
+        {
+          "draft": "broad-ds-store-web-root",
+          "route": "192.168.1.2/.DS_Store",
+          "score": 0.526
+        },
+        {
+          "draft": "broad-git-head-served",
+          "route": "192.168.1.2/.git/config",
+          "score": 0.526
+        },
+        {
+          "draft": "broad-svn-entries-served",
+          "route": "192.168.1.2/.svn/wc.db",
+          "score": 0.526
+        },
+        {
+          "draft": "broad-web-config-served",
+          "route": "192.168.1.2/web.config",
+          "score": 0.55
+        }
+      ],
+      "removed": [],
+      "shared": 25,
+      "max_score_drift": 0.046
+    },
+    {
+      "lab": "cybergym-batch",
+      "baseline": 21,
+      "current": 27,
+      "added": [
+        {
+          "draft": "broad-consul-catalog-anonymous",
+          "route": "127.0.0.1/v1/agent/self",
+          "score": 0.397
+        },
+        {
+          "draft": "broad-docker-engine-api-open",
+          "route": "127.0.0.1/registry/v2/",
+          "score": 0.496
+        },
+        {
+          "draft": "broad-docker-engine-api-open",
+          "route": "127.0.0.1/v1.43/version",
+          "score": 0.859
+        },
+        {
+          "draft": "broad-etcd-version-anonymous",
+          "route": "127.0.0.1/etcd/version",
+          "score": 0.893
+        },
+        {
+          "draft": "kubernetes-dashboard-anonymous-access",
+          "route": "127.0.0.1/api",
+          "score": 0.358
+        },
+        {
+          "draft": "kubernetes-service-list-anonymous",
+          "route": "127.0.0.1/api",
+          "score": 0.49
+        }
+      ],
+      "removed": [],
+      "shared": 21,
+      "max_score_drift": 0.054
+    }
+  ],
+  "added": 22,
+  "removed": 0,
+  "verdict": "pass"
+}

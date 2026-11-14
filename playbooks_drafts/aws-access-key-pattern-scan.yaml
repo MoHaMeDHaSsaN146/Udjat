@@ -1,0 +1,36 @@
+id: aws-access-key-pattern-scan
+category: AUTHN
+trigger:
+  indicator: http://example.test/blog
+confidence: low
+auto_try: false
+requires_second_confirmation: true
+source: 'writeup: C:\Users\Mohamed Hassan\AppData\Local\Temp\opencode\writeups_opencode_batch3\46_aws_access_key_pattern_scan.md'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=C:\Users\Mohamed Hassan\AppData\Local\Temp\opencode\writeups_opencode_batch3\46_aws_access_key_pattern_scan.md;
+  extraction=offline; extracted_at=2026-10-28T09:42:06+00:00; UNTESTED - methodology
+  only, never auto-run.
+
+  Offline parse: 0 weapon line(s) and 0 code block(s) dropped by the denylist. Unreviewed
+  heuristic — operator must edit before saving. A leaked access key identifier signals
+  possible cloud credential exposure; if the paired secret is also reachable, the
+  result is direct cloud-account compromise. Rotation is the immediate remediation.
+
+  Related: adminer-login-page-reachable'
+exclude: []
+steps:
+- Request the target with a single fixed request (GET, or the check's one benign POST
+  where noted), without following redirects, then analyze the returned body locally
+  — no exploit payload is sent and no state is touched.
+- Confirm only when the served assets contain text matching an AWS access key identifier
+  (the AKIA prefix plus 16 capital letters or digits).
+- Too few matches, or a non-HTML body — report not found.
+- HTTP 401/403/404 is not found; HTTP 301/302 is inconclusive — analyze the final
+  page manually; HTTP 429/5xx is inconclusive and rerun.
+- Key identifiers are truncated to ten characters in evidence — the full value is
+  never recorded.
+references: []
+tier: draft
+keywords: []
+body_formats: []
+body_formats_required: false
+needs_structural_signal: false

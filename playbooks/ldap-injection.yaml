@@ -1,0 +1,21 @@
+id: ldap-injection
+category: INPVAL
+trigger:
+  indicator: "a login or search form backed by an LDAP directory"
+  context: "directory search pages and LDAP-backed authentication"
+technique: "Two POSTs with the bound session: a value that cannot match, then a `*` wildcard. Confirmation needs a differential — the control finds nothing and the wildcard returns a materially larger page with no error line. A refused mutation, a gate, a 5xx or identical outcomes are not confirmations."
+tool_hint: "built-in ldap-injection check from the matching report page"
+confidence: medium
+severity: high
+auto_try: false
+requires_second_confirmation: false
+source: "manual"
+notes: "Read-only in effect (two searches, nothing written), but it is a POST, so the mutation gate must allow the host. Never use it against a real directory without authorization; no credential is guessed and no entry is modified."
+steps:
+  - "Give the directory endpoint and the filter field (default `login`). The POSTs pass through the mutation gate."
+  - "The check posts a random value that cannot match, then a single `*`."
+  - "Confirmed needs a larger wildcard page with no error words; identical sizes or an error both mean not confirmed."
+  - "A login/redirect gate on the wildcard request is inconclusive; a 5xx on either side is inconclusive."
+verification:
+  true_positive: "The wildcard response is materially larger than the control and carries no error line, proving the filter treats `*` as a wildcard instead of escaping it."
+  false_positive: "The page always renders the same shell regardless of results, an error page includes a stack trace, or the wildcard returns the same size as the control."

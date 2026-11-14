@@ -1,0 +1,26 @@
+id: tinypilot-kvm-unauth
+category: AUTHN
+trigger:
+  indicator: / (tinypilot-kvm-unauth) probe
+tool_hint: single safe GET to / marker-only confirm
+confidence: low
+auto_try: false
+requires_second_confirmation: true
+source: 'writeup: h1-#2633988'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=hackerone.com/reports/2633988; extraction=offline;
+  extracted_at=2026-10-28T13:58:02+00:00; UNTESTED - methodology only, never auto-run.
+
+  Offline parse: 0 weapon line(s) and 0 code block(s) dropped by the denylist. Unreviewed
+  heuristic — operator must edit before saving. Never expose KVM consoles publicly;
+  require auth and VPN.'
+exclude: []
+steps:
+- Send a GET with no payload to `https://<host>/`.
+- Confirm only when the body contains `TinyPilot`.
+- Evidence limited to the matched marker; console interactions are never performed.
+references: []
+tier: draft
+keywords: []
+body_formats: []
+body_formats_required: false
+needs_structural_signal: false

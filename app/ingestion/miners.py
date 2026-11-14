@@ -356,6 +356,13 @@ def write_draft_new(pb: Playbook, drafts_dir: Path,
     """
     if pb.tier != "draft" or pb.auto_try:
         raise ValueError(f"refusing non-draft playbook {pb.id!r}")
+    # Choke-point enforcement (mirrors extractor.extract_many, propose,
+    # and batch._stamp_draft): every lane that funnels through here stamps
+    # credential/session-sensitive drafts, and never forces the flag off.
+    # Lazy import: propose imports write_draft_new at module level.
+    from app.ingestion.propose import SECOND_CONFIRM_CATEGORIES
+    if pb.category in SECOND_CONFIRM_CATEGORIES:
+        pb.requires_second_confirmation = True
     drafts_dir.mkdir(parents=True, exist_ok=True)
     dest = (drafts_dir / f"{pb.id}.yaml").resolve()
     if dest.parent != drafts_dir.resolve():

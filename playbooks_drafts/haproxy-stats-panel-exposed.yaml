@@ -1,0 +1,25 @@
+id: haproxy-stats-panel-exposed
+category: INFO
+trigger:
+  indicator: https://host/haproxy?stats
+confidence: low
+auto_try: false
+requires_second_confirmation: false
+source: 'writeup: h1-#1884372'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=hackerone.com/reports/1884372; extraction=offline;
+  extracted_at=2026-10-28T13:51:21+00:00; UNTESTED - methodology only, never auto-run.
+
+  Offline parse: 0 weapon line(s) and 0 code block(s) dropped by the denylist. Unreviewed
+  heuristic — operator must edit before saving. Bind the stats listener to internal
+  VLANs and require auth.'
+exclude: []
+steps:
+- Send a GET with no payload to `https://<host>/haproxy?stats`.
+- Confirm only when the body contains `Statistics Report`.
+- Evidence limited to the matched marker; admin actions are never invoked.
+references: []
+tier: draft
+keywords: []
+body_formats: []
+body_formats_required: false
+needs_structural_signal: false

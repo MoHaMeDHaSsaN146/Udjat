@@ -1,0 +1,19 @@
+id: exposed-python-settings-file
+category: INFO
+trigger:
+  indicator: 'http://example.test/config/settings.py — a framework settings module served as a static file'
+technique: 'A settings module deployed inside the web root is served as text. It carries the signing key and the database block, which is both a secret disclosure and a pivot.'
+severity: high
+confidence: medium
+auto_try: false
+requires_second_confirmation: true
+tier: draft
+source: 'synthetic: cybergym-chains 2026-10-27 (INVENTED scenario — not a CVE, not a write-up, no real report)'
+notes: 'INVENTED for the chain-correlation batch. The product page shape is the real product''s own grammar; the deployment, host and data are fabricated. Draft: never auto-run, never executed by the chain engine (chains are correlation only).'
+exclude: []
+steps:
+- 'Send one GET to the settings path.'
+- 'Confirm only when the body is a settings module: a signing-key assignment together with a database configuration block.'
+- 'Report the path and the KEY NAMES only. Never quote the signing key or a password value.'
+- 'A 404 or an HTML page is absence.'
+keywords: ['settings', 'secret', 'databases']

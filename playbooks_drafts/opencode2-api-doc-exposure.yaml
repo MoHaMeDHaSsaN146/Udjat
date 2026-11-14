@@ -1,0 +1,44 @@
+id: opencode2-api-doc-exposure
+category: INFO
+trigger:
+  indicator: API documentation exposed at the API base path
+  context: GET /api returns documentation listing user endpoints — the response carries
+    an "openapi" or "swagger" version key
+technique: 'Detection-only: GET the API base path and check for documentation markers
+  such as paths, users, or Swagger/OpenAPI. Confirmed when API documentation is exposed;
+  no documented endpoint is called and no user is modified.'
+tool_hint: One GET to the supplied API base path; read status, content type, and short
+  documentation markers only.
+confidence: low
+severity: medium
+auto_try: false
+requires_second_confirmation: false
+source: 'writeup: PortSwigger - Lab: Exploiting an API endpoint using documentation'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=https://portswigger.net/web-security/api-testing/lab-exploiting-api-endpoint-using-documentation;
+  extraction=offline; extracted_at=2026-10-22T18:07:08+00:00; UNTESTED - methodology
+  only, never auto-run.
+
+  Reviewed for the second pilot: one GET, documentation markers only, no endpoint
+  call and no user change.'
+exclude: []
+steps:
+- GET the API base path, defaulting to /api.
+- Check the response for documentation markers such as paths, swagger, openapi, or
+  a users resource.
+- Confirm when the response is API documentation rather than a generic HTML page.
+- Do not call any documented endpoint and do not delete or modify a user.
+verification:
+  true_positive: The API base path returns documentation listing internal endpoints,
+    proving API documentation exposure.
+  false_positive: The path is 404, the response is the normal HTML application, or
+    the markers are unrelated static text.
+references:
+- https://portswigger.net/web-security/api-testing/lab-exploiting-api-endpoint-using-documentation
+- https://portswigger.net/web-security/api-testing
+tier: draft
+keywords:
+- api
+- documentation
+- swagger
+- openapi
+- exposure

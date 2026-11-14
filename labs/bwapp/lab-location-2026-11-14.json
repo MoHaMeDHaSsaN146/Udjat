@@ -1,0 +1,32 @@
+{
+  "generated_at": "2026-11-14",
+  "host": {
+    "hostname": "kali",
+    "addresses": ["192.168.8.84", "10.0.85.1", "172.17.0.1"],
+    "bwapp_primary": "http://127.0.0.1:8081",
+    "bwapp_extension_mirror": "http://127.0.0.1:8082",
+    "external_lan_reachable": false,
+    "external_probe": "curl http://192.168.8.84:8081/ -> connection refused (listener is 127.0.0.1 only)",
+    "loopback_probe": "curl http://127.0.0.1:8081/ -> HTTP 302 to portal.php"
+  },
+  "php": {
+    "primary_8081": "8.4.21 (system libphp, unchanged)",
+    "extension_8082": "8.4.27 (custom unprivileged tree /tmp/php-ext/root)",
+    "extension_tree": "/tmp/php-ext/root",
+    "ini": "/tmp/bwapp-php-ext.ini",
+    "extensions_loaded_on_8082": ["simplexml", "pdo_sqlite", "sqlite3"],
+    "install": {
+      "php8.4-xml": "already present in the custom tree; package re-extracted to the same tree and simplexml.so verified",
+      "php8.4-sqlite3": "apt-get download php8.4-sqlite3=8.4.27-1 as user kali, then dpkg-deb -x into /tmp/php-ext/root",
+      "privilege": "no sudo and no system-wide package change; Apache 8082 was restarted as user kali"
+    }
+  },
+  "unaffected_checks_after_restart": {
+    "8081": "still HTTP 302, original Apache PIDs 418038-418041 unchanged",
+    "8000": "still HTTP 401 (dashboard auth gate), listener PID 319093",
+    "mysql": "mysqladmin ping -> mysqld is alive",
+    "slapd": "still listening on 127.0.0.1:1389, PID 419309",
+    "ssh": "still listening on :22"
+  },
+  "evidence": "labs/bwapp/extension-retest-2026-11-14.json"
+}

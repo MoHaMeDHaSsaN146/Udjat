@@ -1,0 +1,45 @@
+id: host-header-authentication-bypass
+category: AUTHZ
+trigger:
+  indicator: admin panel trusts the Host header for local privilege
+  context: 'GET /admin denied with the canonical Host and allowed with Host: localhost'
+technique: 'Detection-only: compare GET /admin with the canonical Host and with Host:
+  localhost. Confirmed on a status transition from denied to allowed; the response
+  body is never read.'
+tool_hint: Burp Repeater or curl with an explicit Host header; compare status codes
+  only.
+confidence: low
+severity: critical
+auto_try: false
+requires_second_confirmation: true
+source: 'writeup: PortSwigger - Lab: Host header authentication bypass'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=https://portswigger.net/web-security/host-header/exploiting/lab-host-header-authentication-bypass;
+  extraction=offline; extracted_at=2026-10-21T03:36:07+00:00; UNTESTED - methodology
+  only, never auto-run.
+
+  Reviewed for the pilot: two requests, status/Location only, no admin body and no
+  state change.'
+exclude: []
+steps:
+- Request the admin path with the canonical Host and record the denied status (401
+  or 403).
+- 'Repeat the exact request with Host: localhost and record the status plus Location
+  header only.'
+- Confirm when the spoofed request is allowed (2xx or a redirect to the admin panel)
+  while the baseline remains denied.
+- Do not read the admin body and do not perform any admin action.
+verification:
+  true_positive: 'The canonical Host is denied but Host: localhost returns 2xx or
+    redirects to the admin panel, proving privilege is inferred from the Host header.'
+  false_positive: Both requests are denied, the spoofed request reaches a generic
+    error page, a proxy rewrites Host, or the status difference is an unrelated redirect.
+references:
+- https://portswigger.net/web-security/host-header/exploiting/lab-host-header-authentication-bypass
+- https://portswigger.net/web-security/host-header/exploiting
+tier: draft
+keywords:
+- host
+- admin
+- authentication
+- bypass
+- localhost

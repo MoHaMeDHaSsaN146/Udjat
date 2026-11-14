@@ -1,0 +1,19 @@
+id: cybergym-kubernetes-api-anonymous
+category: AUTHN
+trigger:
+  indicator: "http://example.test/api — Kubernetes API discovery served without authentication"
+confidence: low
+auto_try: false
+requires_second_confirmation: false
+source: "synthetic: cybergym-batch 2026-10-24 (INVENTED scenario — not a CVE, not a write-up, no real report)"
+notes: "PROVENANCE: input_kind=invented_scenario; batch=cybergym-batch-2026-10-24; no external source exists for this scenario and none is claimed. UNTESTED by any automated check — methodology only, never auto-run. Detection here is passive: one bounded GET, verdict from the served document, no payloads, no mutation. "
+exclude: []
+steps:
+- "Send one GET to `<base>/api`, without credentials and without following redirects."
+- "Confirm only when the body is the API discovery envelope: JSON carrying `\"kind\":\"APIVersions\"` and a `versions` array (commonly with `serverAddressByClientCIDRs`). Quote those keys and the API version list only — never the returned server addresses."
+- "HTTP 401/403 means the API server's authorizer is in front of the route: the access gate holds, not found."
+- "HTTP 404/410, or an HTML page served at `/api`, is absence (a reverse proxy's error page is not a discovery document)."
+- "HTTP 3xx is inconclusive — follow the hop manually; HTTP 429/5xx is inconclusive and should be rerun."
+references: []
+tier: draft
+keywords: ["kubernetes", "apiversions", "kube-apiserver"]

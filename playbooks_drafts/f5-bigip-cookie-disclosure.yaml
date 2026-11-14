@@ -1,0 +1,26 @@
+id: f5-bigip-cookie-disclosure
+category: INFO
+trigger:
+  indicator: / (f5-bigip-cookie-disclosure) probe
+tool_hint: single safe GET to / marker-only confirm
+confidence: low
+auto_try: false
+requires_second_confirmation: false
+source: 'writeup: h1-#330716'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=hackerone.com/reports/330716; extraction=offline;
+  extracted_at=2026-10-28T13:58:02+00:00; UNTESTED - methodology only, never auto-run.
+
+  Offline parse: 0 weapon line(s) and 0 code block(s) dropped by the denylist. Unreviewed
+  heuristic — operator must edit before saving. Move persistence out of the default
+  BIG-IP cookies.'
+exclude: []
+steps:
+- Send a GET with no payload to the target root.
+- Confirm only when a response header value contains a `BIGipServer` cookie name.
+- Evidence records the matched header name only; the encoded pool value is never captured.
+references: []
+tier: draft
+keywords: []
+body_formats: []
+body_formats_required: false
+needs_structural_signal: false

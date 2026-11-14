@@ -1,0 +1,26 @@
+id: kubernetes-api-unauth
+category: AUTHN
+trigger:
+  indicator: https://host/version
+confidence: low
+auto_try: false
+requires_second_confirmation: true
+source: 'writeup: h1-#455645'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=hackerone.com/reports/455645; extraction=offline;
+  extracted_at=2026-10-28T13:51:20+00:00; UNTESTED - methodology only, never auto-run.
+
+  Offline parse: 0 weapon line(s) and 0 code block(s) dropped by the denylist. Unreviewed
+  heuristic — operator must edit before saving. Require authentication on the API
+  server and firewall :6443.'
+exclude: []
+steps:
+- Send a GET with no payload to `https://<host>/version`.
+- Confirm only when the response is `200` and the body contains both `major` and `minor`
+  keys.
+- Evidence limited to the matched key names.
+references: []
+tier: draft
+keywords: []
+body_formats: []
+body_formats_required: false
+needs_structural_signal: false

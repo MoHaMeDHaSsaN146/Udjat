@@ -1,0 +1,54 @@
+
+== lexical-v2 gamma=0.00 ==
+  /x/085/ (fixture class broad-vault-seal-status-anonymous)
+    reason   : reordered within the tie band by corpus similarity
+    before   : ['broad-vault-seal-status-anonymous', 'elasticsearch-unauth-api']
+    after    : ['elasticsearch-unauth-api', 'broad-vault-seal-status-anonymous']
+    cosine   : {'broad-vault-seal-status-anonymous': 0.2062, 'elasticsearch-unauth-api': 0.2334}
+    +disc    : {'broad-vault-seal-status-anonymous': 0.2062, 'elasticsearch-unauth-api': 0.2334}
+    hits     : {'broad-vault-seal-status-anonymous': ['sealed', 'replication_dr_mode', 'vault']}
+    p        : {'broad-vault-seal-status-anonymous': 0.473, 'elasticsearch-unauth-api': 0.527}
+  /x/093/ (fixture class broad-wp-config-backup-served)
+    reason   : reordered within the tie band by corpus similarity
+    before   : ['broad-wp-config-backup-served', 'broad-wp-rest-user-enumeration']
+    after    : ['broad-wp-rest-user-enumeration', 'broad-wp-config-backup-served']
+    cosine   : {'broad-wp-config-backup-served': 0.0792, 'broad-wp-rest-user-enumeration': 0.1076}
+    +disc    : {'broad-wp-config-backup-served': 0.0792, 'broad-wp-rest-user-enumeration': 0.1076}
+    hits     : {'broad-wp-config-backup-served': ['wp-config']}
+    p        : {'broad-wp-config-backup-served': 0.472, 'broad-wp-rest-user-enumeration': 0.528}
+
+== lexical-v3 gamma=0.00 ==
+  /x/085/ (fixture class broad-vault-seal-status-anonymous)
+    reason   : reordered within the tie band by corpus similarity
+    before   : ['broad-vault-seal-status-anonymous', 'elasticsearch-unauth-api']
+    after    : ['elasticsearch-unauth-api', 'broad-vault-seal-status-anonymous']
+    cosine   : {'broad-vault-seal-status-anonymous': 0.1612, 'elasticsearch-unauth-api': 0.2069}
+    +disc    : {'broad-vault-seal-status-anonymous': 0.1612, 'elasticsearch-unauth-api': 0.2069}
+    hits     : {'broad-vault-seal-status-anonymous': ['sealed', 'replication_dr_mode', 'vault']}
+    p        : {'broad-vault-seal-status-anonymous': 0.455, 'elasticsearch-unauth-api': 0.545}
+  /x/093/ (fixture class broad-wp-config-backup-served)
+    reason   : reordered within the tie band by corpus similarity
+    before   : ['broad-wp-config-backup-served', 'broad-wp-rest-user-enumeration']
+    after    : ['broad-wp-rest-user-enumeration', 'broad-wp-config-backup-served']
+    cosine   : {'broad-wp-config-backup-served': 0.0815, 'broad-wp-rest-user-enumeration': 0.0978}
+    +disc    : {'broad-wp-config-backup-served': 0.0815, 'broad-wp-rest-user-enumeration': 0.0978}
+    hits     : {'broad-wp-config-backup-served': ['wp-config']}
+    p        : {'broad-wp-config-backup-served': 0.484, 'broad-wp-rest-user-enumeration': 0.516}
+
+== lexical-v3 gamma=0.10 ==
+  /x/085/ (fixture class broad-vault-seal-status-anonymous)
+    reason   : tie confirmed: corpus agrees with tier order
+    before   : ['broad-vault-seal-status-anonymous', 'elasticsearch-unauth-api']
+    after    : ['broad-vault-seal-status-anonymous', 'elasticsearch-unauth-api']
+    cosine   : {'broad-vault-seal-status-anonymous': 0.1612, 'elasticsearch-unauth-api': 0.2069}
+    +disc    : {'broad-vault-seal-status-anonymous': 0.2487, 'elasticsearch-unauth-api': 0.2069}
+    hits     : {'broad-vault-seal-status-anonymous': ['sealed', 'replication_dr_mode', 'vault']}
+    p        : {'broad-vault-seal-status-anonymous': 0.542, 'elasticsearch-unauth-api': 0.458}
+  /x/093/ (fixture class broad-wp-config-backup-served)
+    reason   : tie confirmed: corpus agrees with tier order
+    before   : ['broad-wp-config-backup-served', 'broad-wp-rest-user-enumeration']
+    after    : ['broad-wp-config-backup-served', 'broad-wp-rest-user-enumeration']
+    cosine   : {'broad-wp-config-backup-served': 0.0815, 'broad-wp-rest-user-enumeration': 0.0978}
+    +disc    : {'broad-wp-config-backup-served': 0.1315, 'broad-wp-rest-user-enumeration': 0.0978}
+    hits     : {'broad-wp-config-backup-served': ['wp-config']}
+    p        : {'broad-wp-config-backup-served': 0.534, 'broad-wp-rest-user-enumeration': 0.466}

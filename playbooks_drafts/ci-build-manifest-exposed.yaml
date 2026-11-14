@@ -1,0 +1,19 @@
+id: ci-build-manifest-exposed
+category: CONFIG
+trigger:
+  indicator: 'http://example.test/artifacts/build-info.json — CI build manifest published with the artifacts'
+technique: 'A build manifest names the artifact, the build number and often the registry the image was pushed to. That registry is the next hop.'
+severity: medium
+confidence: medium
+auto_try: false
+requires_second_confirmation: true
+tier: draft
+source: 'synthetic: cybergym-chains 2026-10-27 (INVENTED scenario — not a CVE, not a write-up, no real report)'
+notes: 'INVENTED for the chain-correlation batch. The product page shape is the real product''s own grammar; the deployment, host and data are fabricated. Draft: never auto-run, never executed by the chain engine (chains are correlation only).'
+exclude: []
+steps:
+- 'Send one GET to the manifest path.'
+- 'Confirm only when the body is a build manifest: a build number with an artifact array.'
+- 'Report the build number and the artifact names only. Never quote a token value the manifest may carry.'
+- 'A 404 or an HTML directory listing is a different class.'
+keywords: ['buildnumber', 'artifacts']

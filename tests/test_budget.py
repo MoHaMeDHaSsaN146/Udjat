@@ -196,3 +196,42 @@ class BudgetTests(unittest.TestCase):
 
 if __name__=='__main__':
     unittest.main()
+
+
+class LockContentionRetryTest(unittest.TestCase):
+    """A locked budget store is contention, not a collector failure.
+
+    Measured 2026-11-01 on demo.testfire.net: tech_fingerprint died with
+    'database is locked' after 89s because the plain HTTP path had no retry —
+    the gateway had one, so the same contention looked like a code fault in a
+    different collector.
+    """
+
+    def test_a_transient_lock_is_retried_not_raised(self):
+        import sqlite3
+        with tempfile.TemporaryDirectory() as tmp:
+            b = Budget(Path(tmp) / 'budget.sqlite3')
+            calls = {'n': 0}
+            real = b.try_acquire
+
+            def flaky(host, source, context=None):
+                calls['n'] += 1
+                if calls['n'] <= 2:
+                    raise sqlite3.OperationalError('database is locked')
+                return real(host, source, context)
+
+            with patch.object(b, 'try_acquire', side_effect=flaky), \
+                    patch.object(b, 'sleep', lambda s: None):
+                token = b.acquire('contention.test', 'test', max_wait=5)
+        self.assertTrue(token)
+        self.assertEqual(calls['n'], 3)
+
+    def test_the_retry_gives_up_within_the_wait_budget(self):
+        import sqlite3
+        with tempfile.TemporaryDirectory() as tmp:
+            b = Budget(Path(tmp) / 'budget.sqlite3')
+            with patch.object(b, 'try_acquire',
+                              side_effect=sqlite3.OperationalError('locked')), \
+                    patch.object(b, 'sleep', lambda s: None):
+                with self.assertRaises(sqlite3.OperationalError):
+                    b.acquire('contention.test', 'test', max_wait=0)

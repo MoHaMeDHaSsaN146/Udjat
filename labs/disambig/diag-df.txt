@@ -1,0 +1,45 @@
+corpus entries: 44  errors: 0
+
+== highest document frequency (these are the terms IDF will suppress) ==
+  and              df=40/44  idf=1.093  lexical-v2 weight=1.69
+  the              df=39/44  idf=1.118  lexical-v2 weight=1.69
+  with             df=27/44  idf=1.474  lexical-v2 weight=1.69
+  of               df=17/44  idf=1.916  lexical-v2 weight=1.69
+  is               df=16/44  idf=1.973  lexical-v2 weight=1.69
+  response         df=10/44  idf=2.409  lexical-v2 weight=1.69
+  json             df=10/44  idf=2.409  lexical-v2 weight=1.69
+  returns          df=10/44  idf=2.409  lexical-v2 weight=1.69
+  in               df= 9/44  idf=2.504  lexical-v2 weight=1.69
+  page             df= 9/44  idf=2.504  lexical-v2 weight=1.69
+  an               df= 9/44  idf=2.504  lexical-v2 weight=1.69
+  name             df= 9/44  idf=2.504  lexical-v2 weight=1.69
+  version          df= 9/44  idf=2.504  lexical-v2 weight=1.69
+  to               df= 9/44  idf=2.504  lexical-v2 weight=1.69
+  whose            df= 9/44  idf=2.504  lexical-v2 weight=1.69
+  file             df= 8/44  idf=2.609  lexical-v2 weight=1.69
+  its              df= 8/44  idf=2.609  lexical-v2 weight=1.69
+  server           df= 7/44  idf=2.727  lexical-v2 weight=1.69
+  by               df= 7/44  idf=2.727  lexical-v2 weight=1.69
+  each             df= 7/44  idf=2.727  lexical-v2 weight=1.69
+  or               df= 7/44  idf=2.727  lexical-v2 weight=1.69
+  document         df= 7/44  idf=2.727  lexical-v2 weight=1.69
+
+== terms the brief names ==
+  status                   df= 4/44  idf=3.197
+  error                    df= 1/44  idf=4.114
+  response                 df=10/44  idf=2.409
+  json                     df=10/44  idf=2.409
+  cluster                  df= 2/44  idf=3.708
+  name                     df= 9/44  idf=2.504
+  sealed                   df= 1/44  idf=4.114
+  vault                    df= 0/44  idf=4.807
+  jolokia                  df= 0/44  idf=4.807
+  repositoryformatversion  df= 1/44  idf=4.114
+  wp                       df= 0/44  idf=4.807
+  config                   df= 2/44  idf=3.708
+  table_prefix             df= 0/44  idf=4.807
+  green                    df= 1/44  idf=4.114
+  shard                    df= 1/44  idf=4.114
+  health                   df= 1/44  idf=4.114
+
+terms in exactly one entry: 301 of 464 unique terms

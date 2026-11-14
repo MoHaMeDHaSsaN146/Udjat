@@ -1,0 +1,35 @@
+id: opencode4-jsonp-callback
+category: INPVAL
+trigger:
+  indicator: JSONP callback enabled
+  context: GET /api/user with a callback parameter and check for JSONP wrapping.
+technique: GET /api/user with a callback parameter and check for JSONP wrapping.
+tool_hint: One bounded GET; status, headers, and fixed markers only.
+confidence: low
+severity: medium
+auto_try: false
+requires_second_confirmation: false
+source: 'writeup: https://portswigger.net/web-security/api-testing'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=https://portswigger.net/web-security/api-testing;
+  extraction=offline; extracted_at=2026-10-23T16:23:32+00:00; UNTESTED - methodology
+  only, never auto-run.
+
+  Reviewed for the fourth pilot: bounded confirmation-only request(s), fixed markers,
+  and no exploitation or data extraction.'
+exclude: []
+steps:
+- GET /api/user with the configured headers or parameters.
+- Confirm only when the response wraps data in the supplied callback name.
+- Stop after the marker check; do not exploit or extract data.
+verification:
+  true_positive: the response wraps data in the supplied callback name
+  false_positive: the callback is ignored, encoded, or the endpoint is absent
+references:
+- https://portswigger.net/web-security/api-testing
+- https://portswigger.net/web-security/api-testing
+tier: draft
+keywords:
+- api
+- jsonp
+- callback
+needs_structural_signal: false

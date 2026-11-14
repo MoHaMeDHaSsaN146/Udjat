@@ -1,0 +1,43 @@
+id: opencode3-reflected-xss-marker
+category: INPVAL
+trigger:
+  indicator: search parameter reflects an HTML tag without encoding
+  context: a unique quote-plus-tag payload appears verbatim in the response
+technique: 'Detection-only: send one unique quote-plus-tag marker in a search parameter
+  and check for the exact raw marker in the response. Confirmed on unencoded HTML
+  reflection only; no script is executed and no browser is launched.'
+tool_hint: One GET with a unique harmless tag payload; compare the raw and HTML-escaped
+  forms.
+confidence: low
+severity: high
+auto_try: false
+needs_structural_signal: true
+requires_second_confirmation: false
+source: 'writeup: https://portswigger.net/web-security/cross-site-scripting/reflected'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=https://portswigger.net/web-security/cross-site-scripting/reflected;
+  extraction=offline; extracted_at=2026-10-22T22:18:17+00:00; UNTESTED - methodology
+  only, never auto-run.
+
+  Reviewed for the third pilot: one GET, harmless tag marker, no script execution.'
+exclude: []
+steps:
+- Generate a unique marker such as udjat-<random>.
+- GET the search parameter with the payload quote + angle-bracket marker + angle-bracket
+  close.
+- Check for the exact raw payload in the response and for its HTML-escaped form.
+- Confirm when the raw payload appears verbatim; do not use JavaScript, do not execute
+  anything, and do not launch a browser.
+verification:
+  true_positive: The exact quote-plus-tag marker appears verbatim in the HTML response,
+    proving unencoded reflected HTML injection.
+  false_positive: The marker is HTML-encoded, stripped, length-limited, or absent,
+    or the response is a generic error page.
+references:
+- https://portswigger.net/web-security/cross-site-scripting/reflected
+- https://portswigger.net/web-security/cross-site-scripting/reflected
+tier: draft
+keywords:
+- xss
+- reflected
+- html-injection
+- encoding

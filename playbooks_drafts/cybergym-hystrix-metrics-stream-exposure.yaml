@@ -1,0 +1,19 @@
+id: cybergym-hystrix-metrics-stream-exposure
+category: INFO
+trigger:
+  indicator: "http://example.test/hystrix.stream — Hystrix metrics stream readable without authentication"
+confidence: low
+auto_try: false
+requires_second_confirmation: false
+source: "synthetic: cybergym-batch 2026-10-24 (INVENTED scenario — not a CVE, not a write-up, no real report)"
+notes: "PROVENANCE: input_kind=invented_scenario; batch=cybergym-batch-2026-10-24; no external source exists for this scenario and none is claimed. UNTESTED by any automated check — methodology only, never auto-run. Detection here is passive: one bounded GET, verdict from the served document, no payloads, no mutation. The lookalike to reject is a Prometheus exposition page (`# HELP`/`# TYPE` lines). That product name is kept out of the steps on purpose — the engine inventories step text as evidence, so mentioning it made this draft fire on a plain `/metrics` page."
+exclude: ["prometheus exposition"]
+steps:
+- "Send one GET to `<base>/hystrix.stream` and read at most the first few SSE frames, then close the connection — the endpoint never ends on its own."
+- "Confirm only when the frames are Hystrix's own protocol: `data: {\"type\":\"ping\"}` (or a `type` frame naming a command)."
+- "Do not hold the stream open and do not collect command metrics beyond the first frame; the class is the reachability, not the measurements."
+- "A plain metrics scrape page is not this class even though both are metrics: a scrape page is HELP/TYPE comment lines in plain text, Hystrix is SSE `data:` frames. (The scrape product's name and its comment markers are kept in `notes`, not here: the matcher reads step text as evidence, so naming either one makes this draft match every scrape endpoint.)"
+- "HTTP 404/401 is absence or a closed gate."
+references: []
+tier: draft
+keywords: ["ping"]

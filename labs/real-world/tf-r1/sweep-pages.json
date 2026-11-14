@@ -1,0 +1,155 @@
+{
+  "/status_check.jsp": {
+    "status": 200,
+    "len": 10074,
+    "ctype": "text/html;charset=ISO-8859-1",
+    "forms": [
+      "<form id=\"frmSearch\" method=\"get\" action=\"/search.jsp\">",
+      "<FORM action=\"javascript:checkSiteStatus('AltoroMutual')\" id=frmJsonSubmit>"
+    ],
+    "inputs": [
+      "<input type=\"text\" name=\"query\" id=\"query\" accesskey=\"S\" />",
+      "<input type=\"submit\" value=\"Go\" />",
+      "<INPUT TYPE=submit value=\"Check Status\">"
+    ],
+    "title": "Altoro Mutual"
+  },
+  "/swagger/index.html": {
+    "status": 200,
+    "len": 1427,
+    "ctype": "text/html",
+    "forms": [],
+    "inputs": [],
+    "title": "Swagger UI"
+  },
+  "/feedback.jsp": {
+    "status": 200,
+    "len": 8499,
+    "ctype": "text/html;charset=ISO-8859-1",
+    "forms": [
+      "<form id=\"frmSearch\" method=\"get\" action=\"/search.jsp\">",
+      "<form name=\"cmt\" method=\"post\" action=\"sendFeedback\">"
+    ],
+    "inputs": [
+      "<input type=\"text\" name=\"query\" id=\"query\" accesskey=\"S\" />",
+      "<input type=\"submit\" value=\"Go\" />",
+      "<input type=\"hidden\" name=\"cfile\" value=\"comments.txt\">",
+      "<input name=\"name\" size=25 type=text value = \"\">",
+      "<input name=\"email_addr\" type=text size=25>",
+      "<input name=\"subject\" size=25>",
+      "<input type=submit value=\" Submit \" name=\"submit\">",
+      "<input type=reset value=\" Clear Form \" name=\"reset\">"
+    ],
+    "title": "Altoro Mutual"
+  },
+  "/subscribe.jsp": {
+    "status": 200,
+    "len": 8509,
+    "ctype": "text/html;charset=ISO-8859-1",
+    "forms": [
+      "<form id=\"frmSearch\" method=\"get\" action=\"/search.jsp\">",
+      "<form action=\"doSubscribe\" method=\"post\" name=\"subscribe\" id=\"subscribe\" onsubmit=\"return confirmEmail(txtEmail.value);\""
+    ],
+    "inputs": [
+      "<input type=\"text\" name=\"query\" id=\"query\" accesskey=\"S\" />",
+      "<input type=\"submit\" value=\"Go\" />",
+      "<input type=\"text\" id=\"txtEmail\" name=\"txtEmail\" value=\"\" style=\"width: 150px;\">",
+      "<input type=\"submit\" name=\"btnSubmit\" value=\"Subscribe\">"
+    ],
+    "title": "Altoro Mutual"
+  },
+  "/sendFeedback": {
+    "status": 405,
+    "len": 1078,
+    "ctype": "text/html;charset=utf-8",
+    "forms": [],
+    "inputs": [],
+    "title": "HTTP Status 405 \u2013 Method Not Allowed"
+  },
+  "/survey_questions.jsp": {
+    "status": 200,
+    "len": 7109,
+    "ctype": "text/html;charset=ISO-8859-1",
+    "forms": [
+      "<form id=\"frmSearch\" method=\"get\" action=\"/search.jsp\">"
+    ],
+    "inputs": [
+      "<input type=\"text\" name=\"query\" id=\"query\" accesskey=\"S\" />",
+      "<input type=\"submit\" value=\"Go\" />"
+    ],
+    "title": "Altoro Mutual"
+  },
+  "/Privacypolicy.jsp": {
+    "status": 404,
+    "len": 6922,
+    "ctype": "text/html;charset=ISO-8859-1",
+    "forms": [
+      "<form id=\"frmSearch\" method=\"get\" action=\"/search.jsp\">"
+    ],
+    "inputs": [
+      "<input type=\"text\" name=\"query\" id=\"query\" accesskey=\"S\" />",
+      "<input type=\"submit\" value=\"Go\" />"
+    ],
+    "title": "Altoro Mutual"
+  },
+  "/default.jsp": {
+    "status": 404,
+    "len": 6922,
+    "ctype": "text/html;charset=ISO-8859-1",
+    "forms": [
+      "<form id=\"frmSearch\" method=\"get\" action=\"/search.jsp\">"
+    ],
+    "inputs": [
+      "<input type=\"text\" name=\"query\" id=\"query\" accesskey=\"S\" />",
+      "<input type=\"submit\" value=\"Go\" />"
+    ],
+    "title": "Altoro Mutual"
+  },
+  "/index.jsp": {
+    "status": 200,
+    "len": 9369,
+    "ctype": "text/html;charset=ISO-8859-1",
+    "forms": [
+      "<form id=\"frmSearch\" method=\"get\" action=\"/search.jsp\">"
+    ],
+    "inputs": [
+      "<input type=\"text\" name=\"query\" id=\"query\" accesskey=\"S\" />",
+      "<input type=\"submit\" value=\"Go\" />"
+    ],
+    "title": "Altoro Mutual"
+  },
+  "/disclaimer.htm": {
+    "status": 200,
+    "len": 2083,
+    "ctype": "text/html",
+    "forms": [],
+    "inputs": [],
+    "title": "Altoro Mutual: Link Disclaimer"
+  },
+  "/cgi.exe": {
+    "status": 404,
+    "len": 6922,
+    "ctype": "text/html;charset=ISO-8859-1",
+    "forms": [
+      "<form id=\"frmSearch\" method=\"get\" action=\"/search.jsp\">"
+    ],
+    "inputs": [
+      "<input type=\"text\" name=\"query\" id=\"query\" accesskey=\"S\" />",
+      "<input type=\"submit\" value=\"Go\" />"
+    ],
+    "title": "Altoro Mutual"
+  },
+  "/my%20documents/JohnSmith/Bank%20Site%20Documents/grouplife.htm": {
+    "status": 404,
+    "len": 6922,
+    "ctype": "text/html;charset=ISO-8859-1",
+    "forms": [
+      "<form id=\"frmSearch\" method=\"get\" action=\"/search.jsp\">"
+    ],
+    "inputs": [
+      "<input type=\"text\" name=\"query\" id=\"query\" accesskey=\"S\" />",
+      "<input type=\"submit\" value=\"Go\" />"
+    ],
+    "title": "Altoro Mutual"
+  }
+}

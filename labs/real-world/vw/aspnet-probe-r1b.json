@@ -1,0 +1,184 @@
+[
+  {
+    "round": 0,
+    "id": "0",
+    "status": 200,
+    "sig": {
+      "len": 22883,
+      "textlen": 3784,
+      "sqlkw": false,
+      "notfound": false
+    },
+    "text": "ReadNews Test Website for Acunetix Web Vulnerability Scanner about news login signup network scanner network vuln help posted by admin 5/16/2019 12:32:30 PM Acunetix Vulnerability Scanner Now With Network Security Scans London, UK – May 2019 – Acunetix, the pioneer in automated web application security software, has announced that all versions of the Acunetix Vulnerability Scanner now support network security scanning . Network security scans are possible thanks to the seamless integration of Acunetix with the powerful OpenVAS security solution. Until now, network security scanning functionality was available only in Acunetix Online. “No matter the size of your business, you use multiple security measures to alleviate different types of risks. Your security strategy must always include both web security scans and network security scans. And it makes it so much easier and much more efficient if you can do the two together using a single integrated tool,” said Nicolas Sciberras, CTO. There are many advantages of running network security scans in Acunetix. Having a single integrated dashboard with both web and network vulnerabilities gives the best possible risk visibility and saves a lot of time and effort. Network scans may also benefit from other Acunetix features, such as issue tracker integration and comprehensive reporting . More Features in the Latest Build OpenVAS integration is introduced as part of the latest Acunetix version 12 build ( build 12.0.190515149 ). This new build also includes: - Support for IPv6 - Improved usage of machine resources - Added support for Selenium scripts as import files - Multiple vulnerability checks for SAP - Unauthorized access detection for Redis and Memcached - Source code disclosure for Ruby and Python The new build also includes a number of updates and fixes, all of which are available for both Windows and Linux. More information can be found here . Get a demo of the product here . About Acunetix User-friendly and competitively priced, Acunetix leads the market in automatic web security testing technology. Its industry-leading crawler fully supports HTML5, JavaScript, and AJAX-heavy websites, enabling the auditing of complex, authenticated applications. Acunetix provides the only technology on the market that can automatically detect out-of-band vulnerabilities and is available both as an online and on-premises solution. Acunetix also includes integrated vulnerability management features to extend the enterprise’s ability to comprehensively manage, prioritize, and control vulnerability threats – ordered by business criticality. Acunetix, the Company Founded in 2004 to combat the alarming rise in web application attacks, Acunetix is the market leader and a pioneer in automated web application security technology. From individual consultants to enterprises, penetration testers and security experts globally depend on Acunetix products and technologies. It is the tool of choice for many customers across secto",
+    "content_type": "text/html; charset=utf-8"
+  },
+  {
+    "round": 0,
+    "id": "0 AND 1=1",
+    "status": 200,
+    "sig": {
+      "len": 22909,
+      "textlen": 3784,
+      "sqlkw": false,
+      "notfound": false
+    },
+    "text": "ReadNews Test Website for Acunetix Web Vulnerability Scanner about news login signup network scanner network vuln help posted by admin 5/16/2019 12:32:30 PM Acunetix Vulnerability Scanner Now With Network Security Scans London, UK – May 2019 – Acunetix, the pioneer in automated web application security software, has announced that all versions of the Acunetix Vulnerability Scanner now support network security scanning . Network security scans are possible thanks to the seamless integration of Acunetix with the powerful OpenVAS security solution. Until now, network security scanning functionality was available only in Acunetix Online. “No matter the size of your business, you use multiple security measures to alleviate different types of risks. Your security strategy must always include both web security scans and network security scans. And it makes it so much easier and much more efficient if you can do the two together using a single integrated tool,” said Nicolas Sciberras, CTO. There are many advantages of running network security scans in Acunetix. Having a single integrated dashboard with both web and network vulnerabilities gives the best possible risk visibility and saves a lot of time and effort. Network scans may also benefit from other Acunetix features, such as issue tracker integration and comprehensive reporting . More Features in the Latest Build OpenVAS integration is introduced as part of the latest Acunetix version 12 build ( build 12.0.190515149 ). This new build also includes: - Support for IPv6 - Improved usage of machine resources - Added support for Selenium scripts as import files - Multiple vulnerability checks for SAP - Unauthorized access detection for Redis and Memcached - Source code disclosure for Ruby and Python The new build also includes a number of updates and fixes, all of which are available for both Windows and Linux. More information can be found here . Get a demo of the product here . About Acunetix User-friendly and competitively priced, Acunetix leads the market in automatic web security testing technology. Its industry-leading crawler fully supports HTML5, JavaScript, and AJAX-heavy websites, enabling the auditing of complex, authenticated applications. Acunetix provides the only technology on the market that can automatically detect out-of-band vulnerabilities and is available both as an online and on-premises solution. Acunetix also includes integrated vulnerability management features to extend the enterprise’s ability to comprehensively manage, prioritize, and control vulnerability threats – ordered by business criticality. Acunetix, the Company Founded in 2004 to combat the alarming rise in web application attacks, Acunetix is the market leader and a pioneer in automated web application security technology. From individual consultants to enterprises, penetration testers and security experts globally depend on Acunetix products and technologies. It is the tool of choice for many customers across secto",
+    "content_type": "text/html; charset=utf-8"
+  },
+  {
+    "round": 0,
+    "id": "0 AND 1=2",
+    "status": 200,
+    "sig": {
+      "len": 13505,
+      "textlen": 705,
+      "sqlkw": false,
+      "notfound": false
+    },
+    "text": "ReadNews Test Website for Acunetix Web Vulnerability Scanner about news login signup network scanner network vuln help date Title Long Read user comments < October 2026 > Sun Mon Tue Wed Thu Fri Sat 27 28 29 30 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 1 2 3 4 5 6 7 Get RSS feed Warning : This is not a blog. This is a test site for Acunetix. It is vulnerable to SQL Injections, Cross-site Scripting (XSS), and more. It was built using ASP.NET and it shows how bad programming leads to vulnerabilities. Do not visit the links in the comments. They are posted by malicious parties who are trying to exploit this site to their advantage. Comments are purged daily.",
+    "content_type": "text/html; charset=utf-8"
+  },
+  {
+    "round": 0,
+    "id": "abc",
+    "status": 200,
+    "sig": {
+      "len": 0,
+      "textlen": 0,
+      "sqlkw": false,
+      "notfound": false
+    },
+    "text": "",
+    "content_type": null
+  },
+  {
+    "round": 0,
+    "id": "0'",
+    "status": 200,
+    "sig": {
+      "len": 0,
+      "textlen": 0,
+      "sqlkw": false,
+      "notfound": false
+    },
+    "text": "",
+    "content_type": null
+  },
+  {
+    "round": 0,
+    "id": "0''",
+    "status": 200,
+    "sig": {
+      "len": 0,
+      "textlen": 0,
+      "sqlkw": false,
+      "notfound": false
+    },
+    "text": "",
+    "content_type": null
+  },
+  {
+    "round": 0,
+    "id": "0 OR 1=1",
+    "status": 200,
+    "sig": {
+      "len": 22907,
+      "textlen": 3784,
+      "sqlkw": false,
+      "notfound": false
+    },
+    "text": "ReadNews Test Website for Acunetix Web Vulnerability Scanner about news login signup network scanner network vuln help posted by admin 5/16/2019 12:32:30 PM Acunetix Vulnerability Scanner Now With Network Security Scans London, UK – May 2019 – Acunetix, the pioneer in automated web application security software, has announced that all versions of the Acunetix Vulnerability Scanner now support network security scanning . Network security scans are possible thanks to the seamless integration of Acunetix with the powerful OpenVAS security solution. Until now, network security scanning functionality was available only in Acunetix Online. “No matter the size of your business, you use multiple security measures to alleviate different types of risks. Your security strategy must always include both web security scans and network security scans. And it makes it so much easier and much more efficient if you can do the two together using a single integrated tool,” said Nicolas Sciberras, CTO. There are many advantages of running network security scans in Acunetix. Having a single integrated dashboard with both web and network vulnerabilities gives the best possible risk visibility and saves a lot of time and effort. Network scans may also benefit from other Acunetix features, such as issue tracker integration and comprehensive reporting . More Features in the Latest Build OpenVAS integration is introduced as part of the latest Acunetix version 12 build ( build 12.0.190515149 ). This new build also includes: - Support for IPv6 - Improved usage of machine resources - Added support for Selenium scripts as import files - Multiple vulnerability checks for SAP - Unauthorized access detection for Redis and Memcached - Source code disclosure for Ruby and Python The new build also includes a number of updates and fixes, all of which are available for both Windows and Linux. More information can be found here . Get a demo of the product here . About Acunetix User-friendly and competitively priced, Acunetix leads the market in automatic web security testing technology. Its industry-leading crawler fully supports HTML5, JavaScript, and AJAX-heavy websites, enabling the auditing of complex, authenticated applications. Acunetix provides the only technology on the market that can automatically detect out-of-band vulnerabilities and is available both as an online and on-premises solution. Acunetix also includes integrated vulnerability management features to extend the enterprise’s ability to comprehensively manage, prioritize, and control vulnerability threats – ordered by business criticality. Acunetix, the Company Founded in 2004 to combat the alarming rise in web application attacks, Acunetix is the market leader and a pioneer in automated web application security technology. From individual consultants to enterprises, penetration testers and security experts globally depend on Acunetix products and technologies. It is the tool of choice for many customers across secto",
+    "content_type": "text/html; charset=utf-8"
+  },
+  {
+    "round": 1,
+    "id": "0",
+    "status": 200,
+    "sig": {
+      "len": 22883,
+      "textlen": 3784,
+      "sqlkw": false,
+      "notfound": false
+    },
+    "text": "ReadNews Test Website for Acunetix Web Vulnerability Scanner about news login signup network scanner network vuln help posted by admin 5/16/2019 12:32:30 PM Acunetix Vulnerability Scanner Now With Network Security Scans London, UK – May 2019 – Acunetix, the pioneer in automated web application security software, has announced that all versions of the Acunetix Vulnerability Scanner now support network security scanning . Network security scans are possible thanks to the seamless integration of Acunetix with the powerful OpenVAS security solution. Until now, network security scanning functionality was available only in Acunetix Online. “No matter the size of your business, you use multiple security measures to alleviate different types of risks. Your security strategy must always include both web security scans and network security scans. And it makes it so much easier and much more efficient if you can do the two together using a single integrated tool,” said Nicolas Sciberras, CTO. There are many advantages of running network security scans in Acunetix. Having a single integrated dashboard with both web and network vulnerabilities gives the best possible risk visibility and saves a lot of time and effort. Network scans may also benefit from other Acunetix features, such as issue tracker integration and comprehensive reporting . More Features in the Latest Build OpenVAS integration is introduced as part of the latest Acunetix version 12 build ( build 12.0.190515149 ). This new build also includes: - Support for IPv6 - Improved usage of machine resources - Added support for Selenium scripts as import files - Multiple vulnerability checks for SAP - Unauthorized access detection for Redis and Memcached - Source code disclosure for Ruby and Python The new build also includes a number of updates and fixes, all of which are available for both Windows and Linux. More information can be found here . Get a demo of the product here . About Acunetix User-friendly and competitively priced, Acunetix leads the market in automatic web security testing technology. Its industry-leading crawler fully supports HTML5, JavaScript, and AJAX-heavy websites, enabling the auditing of complex, authenticated applications. Acunetix provides the only technology on the market that can automatically detect out-of-band vulnerabilities and is available both as an online and on-premises solution. Acunetix also includes integrated vulnerability management features to extend the enterprise’s ability to comprehensively manage, prioritize, and control vulnerability threats – ordered by business criticality. Acunetix, the Company Founded in 2004 to combat the alarming rise in web application attacks, Acunetix is the market leader and a pioneer in automated web application security technology. From individual consultants to enterprises, penetration testers and security experts globally depend on Acunetix products and technologies. It is the tool of choice for many customers across secto",
+    "content_type": "text/html; charset=utf-8"
+  },
+  {
+    "round": 1,
+    "id": "0 AND 1=1",
+    "status": 200,
+    "sig": {
+      "len": 22909,
+      "textlen": 3784,
+      "sqlkw": false,
+      "notfound": false
+    },
+    "text": "ReadNews Test Website for Acunetix Web Vulnerability Scanner about news login signup network scanner network vuln help posted by admin 5/16/2019 12:32:30 PM Acunetix Vulnerability Scanner Now With Network Security Scans London, UK – May 2019 – Acunetix, the pioneer in automated web application security software, has announced that all versions of the Acunetix Vulnerability Scanner now support network security scanning . Network security scans are possible thanks to the seamless integration of Acunetix with the powerful OpenVAS security solution. Until now, network security scanning functionality was available only in Acunetix Online. “No matter the size of your business, you use multiple security measures to alleviate different types of risks. Your security strategy must always include both web security scans and network security scans. And it makes it so much easier and much more efficient if you can do the two together using a single integrated tool,” said Nicolas Sciberras, CTO. There are many advantages of running network security scans in Acunetix. Having a single integrated dashboard with both web and network vulnerabilities gives the best possible risk visibility and saves a lot of time and effort. Network scans may also benefit from other Acunetix features, such as issue tracker integration and comprehensive reporting . More Features in the Latest Build OpenVAS integration is introduced as part of the latest Acunetix version 12 build ( build 12.0.190515149 ). This new build also includes: - Support for IPv6 - Improved usage of machine resources - Added support for Selenium scripts as import files - Multiple vulnerability checks for SAP - Unauthorized access detection for Redis and Memcached - Source code disclosure for Ruby and Python The new build also includes a number of updates and fixes, all of which are available for both Windows and Linux. More information can be found here . Get a demo of the product here . About Acunetix User-friendly and competitively priced, Acunetix leads the market in automatic web security testing technology. Its industry-leading crawler fully supports HTML5, JavaScript, and AJAX-heavy websites, enabling the auditing of complex, authenticated applications. Acunetix provides the only technology on the market that can automatically detect out-of-band vulnerabilities and is available both as an online and on-premises solution. Acunetix also includes integrated vulnerability management features to extend the enterprise’s ability to comprehensively manage, prioritize, and control vulnerability threats – ordered by business criticality. Acunetix, the Company Founded in 2004 to combat the alarming rise in web application attacks, Acunetix is the market leader and a pioneer in automated web application security technology. From individual consultants to enterprises, penetration testers and security experts globally depend on Acunetix products and technologies. It is the tool of choice for many customers across secto",
+    "content_type": "text/html; charset=utf-8"
+  },
+  {
+    "round": 1,
+    "id": "0 AND 1=2",
+    "status": 200,
+    "sig": {
+      "len": 13505,
+      "textlen": 705,
+      "sqlkw": false,
+      "notfound": false
+    },
+    "text": "ReadNews Test Website for Acunetix Web Vulnerability Scanner about news login signup network scanner network vuln help date Title Long Read user comments < October 2026 > Sun Mon Tue Wed Thu Fri Sat 27 28 29 30 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 1 2 3 4 5 6 7 Get RSS feed Warning : This is not a blog. This is a test site for Acunetix. It is vulnerable to SQL Injections, Cross-site Scripting (XSS), and more. It was built using ASP.NET and it shows how bad programming leads to vulnerabilities. Do not visit the links in the comments. They are posted by malicious parties who are trying to exploit this site to their advantage. Comments are purged daily.",
+    "content_type": "text/html; charset=utf-8"
+  },
+  {
+    "round": 1,
+    "id": "abc",
+    "status": 200,
+    "sig": {
+      "len": 0,
+      "textlen": 0,
+      "sqlkw": false,
+      "notfound": false
+    },
+    "text": "",
+    "content_type": null
+  },
+  {
+    "round": 1,
+    "id": "0'",
+    "status": 200,
+    "sig": {
+      "len": 0,
+      "textlen": 0,
+      "sqlkw": false,
+      "notfound": false
+    },
+    "text": "",
+    "content_type": null
+  },
+  {
+    "round": 1,
+    "id": "0''",
+    "status": 200,
+    "sig": {
+      "len": 0,
+      "textlen": 0,
+      "sqlkw": false,
+      "notfound": false
+    },
+    "text": "",
+    "content_type": null
+  },
+  {
+    "round": 1,
+    "id": "0 OR 1=1",
+    "status": 200,
+    "sig": {
+      "len": 22907,
+      "textlen": 3784,
+      "sqlkw": false,
+      "notfound": false
+    },
+    "text": "ReadNews Test Website for Acunetix Web Vulnerability Scanner about news login signup network scanner network vuln help posted by admin 5/16/2019 12:32:30 PM Acunetix Vulnerability Scanner Now With Network Security Scans London, UK – May 2019 – Acunetix, the pioneer in automated web application security software, has announced that all versions of the Acunetix Vulnerability Scanner now support network security scanning . Network security scans are possible thanks to the seamless integration of Acunetix with the powerful OpenVAS security solution. Until now, network security scanning functionality was available only in Acunetix Online. “No matter the size of your business, you use multiple security measures to alleviate different types of risks. Your security strategy must always include both web security scans and network security scans. And it makes it so much easier and much more efficient if you can do the two together using a single integrated tool,” said Nicolas Sciberras, CTO. There are many advantages of running network security scans in Acunetix. Having a single integrated dashboard with both web and network vulnerabilities gives the best possible risk visibility and saves a lot of time and effort. Network scans may also benefit from other Acunetix features, such as issue tracker integration and comprehensive reporting . More Features in the Latest Build OpenVAS integration is introduced as part of the latest Acunetix version 12 build ( build 12.0.190515149 ). This new build also includes: - Support for IPv6 - Improved usage of machine resources - Added support for Selenium scripts as import files - Multiple vulnerability checks for SAP - Unauthorized access detection for Redis and Memcached - Source code disclosure for Ruby and Python The new build also includes a number of updates and fixes, all of which are available for both Windows and Linux. More information can be found here . Get a demo of the product here . About Acunetix User-friendly and competitively priced, Acunetix leads the market in automatic web security testing technology. Its industry-leading crawler fully supports HTML5, JavaScript, and AJAX-heavy websites, enabling the auditing of complex, authenticated applications. Acunetix provides the only technology on the market that can automatically detect out-of-band vulnerabilities and is available both as an online and on-premises solution. Acunetix also includes integrated vulnerability management features to extend the enterprise’s ability to comprehensively manage, prioritize, and control vulnerability threats – ordered by business criticality. Acunetix, the Company Founded in 2004 to combat the alarming rise in web application attacks, Acunetix is the market leader and a pioneer in automated web application security technology. From individual consultants to enterprises, penetration testers and security experts globally depend on Acunetix products and technologies. It is the tool of choice for many customers across secto",
+    "content_type": "text/html; charset=utf-8"
+  }
+]

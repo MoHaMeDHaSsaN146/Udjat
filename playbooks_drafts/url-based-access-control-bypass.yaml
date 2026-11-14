@@ -1,0 +1,43 @@
+id: url-based-access-control-bypass
+category: AUTHZ
+trigger:
+  indicator: front-end path ACL bypassed with X-Original-URL
+  context: 'GET /admin denied; GET / with X-Original-URL: /admin allowed'
+technique: 'Detection-only: compare a denied admin path with a request to a permitted
+  path carrying X-Original-URL. Confirmed on a status transition to allowed; no admin
+  content is read.'
+tool_hint: curl or Burp Repeater with an explicit X-Original-URL header; compare status
+  codes only.
+confidence: low
+severity: critical
+auto_try: false
+requires_second_confirmation: true
+source: 'writeup: PortSwigger - Lab: URL-based access control can be circumvented'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=https://portswigger.net/web-security/access-control/lab-url-based-access-control-can-be-circumvented;
+  extraction=offline; extracted_at=2026-10-21T03:36:07+00:00; UNTESTED - methodology
+  only, never auto-run.
+
+  Reviewed for the pilot: two requests, status only, no admin body and no state change.'
+exclude: []
+steps:
+- Request the admin path directly and record the denied status (401 or 403).
+- Request the site root or another permitted path with X-Original-URL set to the admin
+  path.
+- Confirm when the second request is allowed (2xx or redirect to admin) while the
+  direct request stays denied.
+- Do not read the admin body and do not perform any admin action.
+verification:
+  true_positive: 'The direct admin path is denied but the permitted path with X-Original-URL:
+    /admin returns 2xx or redirects to the admin panel, proving the front-end ACL
+    checks the visible URL while the back-end uses the override header.'
+  false_positive: Both requests are denied, the override header is stripped, the response
+    is a generic error page, or the difference is an unrelated redirect.
+references:
+- https://portswigger.net/web-security/access-control/lab-url-based-access-control-can-be-circumvented
+- https://portswigger.net/web-security/access-control
+tier: draft
+keywords:
+- access
+- x-original-url
+- admin
+- bypass

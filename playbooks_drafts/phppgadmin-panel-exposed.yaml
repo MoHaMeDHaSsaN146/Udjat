@@ -1,0 +1,25 @@
+id: phppgadmin-panel-exposed
+category: INFO
+trigger:
+  indicator: https://host/phppgadmin/
+confidence: low
+auto_try: false
+requires_second_confirmation: false
+source: 'writeup: h1-#463177'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=hackerone.com/reports/463177; extraction=offline;
+  extracted_at=2026-10-28T13:51:20+00:00; UNTESTED - methodology only, never auto-run.
+
+  Offline parse: 0 weapon line(s) and 0 code block(s) dropped by the denylist. Unreviewed
+  heuristic — operator must edit before saving. Remove phpPgAdmin from public frontends
+  and require VPN auth.'
+exclude: []
+steps:
+- Send a GET with no payload to `https://<host>/phppgadmin/`.
+- Confirm only when the response is `200` and the body contains `phpPgAdmin` (case-insensitive).
+- Evidence limited to the matched marker; no login attempts.
+references: []
+tier: draft
+keywords: []
+body_formats: []
+body_formats_required: false
+needs_structural_signal: false

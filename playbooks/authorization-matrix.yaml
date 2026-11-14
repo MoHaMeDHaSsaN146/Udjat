@@ -10,7 +10,7 @@ severity: high
 auto_try: false
 requires_second_confirmation: true
 source: manual
-notes: "GET only, one service, maximum 20 objects and 60 requests; a 200 response alone is never confirmation."
+notes: "GET only, one service, maximum 20 objects and 60 requests; a 200 response alone is never confirmation. This matrix covers object-level read boundaries. API authorization also includes broken function-level authorization (BFLA) and mass-assignment paths; test those as separate, explicitly scoped checks rather than treating one matrix pass as full authz coverage."
 steps:
   - "Read the finding and identify one service with object identifiers that have known owners. Collect 3–20 objects, including canary/ownership fields and a protected negative control."
   - "Approve the match (layer 0), then read the INPUT_SPECS fields: matrix, cookie_a, cookie_b. Sessions must be your own test identities and host-matched."
@@ -27,3 +27,5 @@ references:
   - "https://cwe.mitre.org/data/definitions/639.html"
   - "https://portswigger.net/web-security/access-control/idor"
   - "https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html"
+  - "https://owasp.org/API-Security/editions/2023/en/0x11-t10/"
+  - "https://owasp.org/www-project-application-security-verification-standard/"

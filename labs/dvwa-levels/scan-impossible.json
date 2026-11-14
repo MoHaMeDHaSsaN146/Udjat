@@ -1,0 +1,17 @@
+{
+  "level": "impossible",
+  "project": "t815-p0-impossible",
+  "scan_id": 1,
+  "seconds": 588,
+  "collectors": [
+    "live_hosts",
+    "tech_fingerprint",
+    "waf_detect",
+    "crawler",
+    "param_discovery",
+    "js_analysis",
+    "broken_links_check",
+    "crawl_modes",
+    "favicon_cms"
+  ]
+}

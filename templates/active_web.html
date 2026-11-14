@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %} — Active checks{% endblock %}
+{% block body %}
+<h1>Active web checks <span class="muted">{{ project_name }}</span></h1>
+{% if notice %}<p class="card"><b>{{ notice }}</b></p>{% endif %}
+<div class="card">
+<p><b>{{ checks|length }}</b> checks:
+<b>{{ safe_count }}</b> safe GET families include the default scan,
+<b>{{ gated_count }}</b> gated families need the explicit full collector.</p>
+<p class="muted"><b>Default scan</b> selects only enabled <code>safe-default</code>
+checks. <b>Gated</b> checks never run from the default collector, even when
+enabled here; select <code>active_web</code> explicitly and keep the mutation
+policy/scope closed unless you intend a POST probe. Every selected family is
+recorded below, including clean, blocked and error outcomes.</p>
+<p class="muted">Current enabled: <b>{{ enabled_count }}</b> / {{ checks|length }}
+· <a href="/api/projects/{{ project_name }}/active-web/checks">JSON catalog</a>
+· <a href="/api/projects/{{ project_name }}/active-web/runs">JSON history</a></p>
+</div>
+
+<table>
+<tr><th>Check</th><th>Class</th><th>Default scan</th><th>Enabled</th><th>Last run</th><th>Run once</th></tr>
+{% for c in checks %}
+<tr>
+<td><code>{{ c.id }}</code><br><b>{{ c.label }}</b><br><span class="muted">{{ c.description }}</span></td>
+<td>{% if c.gated %}<span class="badge suggested">gated · {{ c.method }}</span>{% else %}<span class="badge done">safe · {{ c.method }}</span>{% endif %}</td>
+<td>{% if c.default_scan %}<span class="badge done">yes</span>{% else %}<span class="badge rejected">no</span>{% endif %}</td>
+<td>
+<form method="post" action="/projects/{{ project_name }}/active-web/checks/{{ c.id }}">
+<input type="hidden" name="enabled" value="{% if c.enabled %}0{% else %}1{% endif %}">
+<button type="submit">{% if c.enabled %}Disable{% else %}Enable{% endif %}</button>
+</form>
+</td>
+<td>
+{% if c.last_run %}
+<span class="badge {{ c.last_run.status }}">{{ c.last_run.status }}</span>
+<span class="muted">{{ c.last_run.checked_at }}{% if c.last_run.findings %} · {{ c.last_run.findings }} finding(s){% endif %}</span>
+{% if c.last_run.detail %}<br><span class="muted">{{ c.last_run.detail[:180] }}</span>{% endif %}
+{% else %}<span class="muted">never</span>{% endif %}
+</td>
+<td>
+<form method="post" action="/projects/{{ project_name }}/active-web/checks/{{ c.id }}/run">
+<button type="submit">Run one</button>
+</form>
+<span class="muted">writes history, not findings</span>
+</td>
+</tr>
+{% endfor %}
+</table>
+
+<h3>Recent check history</h3>
+<table>
+<tr><th>when</th><th>check</th><th>source</th><th>status</th><th>findings</th><th>requests</th><th>detail</th></tr>
+{% for r in runs %}
+<tr><td class="muted">{{ r.checked_at }}</td><td><code>{{ r.check_id }}</code></td>
+<td>{{ r.source }}</td><td><span class="badge {{ r.status }}">{{ r.status }}</span></td>
+<td>{{ r.findings }}</td><td>{{ r.requests }}</td><td class="muted">{{ r.detail or "—" }}</td></tr>
+{% else %}<tr><td colspan="7" class="muted">no check runs recorded yet</td></tr>{% endfor %}
+</table>
+<p class="muted">A manual run uses the same scope-aware transport and mutation gate as a scan.
+Findings from a manual run stay in this history and are not added to a scan's findings.</p>
+{% endblock %}

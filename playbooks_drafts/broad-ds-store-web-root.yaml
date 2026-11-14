@@ -1,0 +1,19 @@
+id: broad-ds-store-web-root
+category: CONFIG
+trigger:
+  indicator: "http://example.test/.DS_Store — Finder metadata file served"
+confidence: low
+auto_try: false
+requires_second_confirmation: false
+source: "synthetic: cybergym-broad 2026-10-27 (INVENTED scenario — not a CVE, not a write-up, no real report)"
+notes: "PROVENANCE: input_kind=invented_scenario; batch=cybergym-broad-2026-10-27; no external source exists for this scenario and none is claimed. UNTESTED by any automated check — methodology only, never auto-run. Detection here is passive: one bounded GET, verdict from the served document, no payloads, no mutation. Class: build leftover. Stack: macOS upload."
+exclude: []
+steps:
+- "Send one GET to /.DS_Store."
+- "Confirm only when the body is the Finder metadata file (its own binary header), not a text file that mentions it."
+- "Report the path and the file size only. Do not enumerate the names inside the file."
+- "A 404 or an HTML page is absence."
+references: []
+tier: draft
+keywords: ["ds_store", "finder"]
+body_formats: ["ds-store"]

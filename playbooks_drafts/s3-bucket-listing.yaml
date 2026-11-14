@@ -1,0 +1,26 @@
+id: s3-bucket-listing
+category: AUTHN
+trigger:
+  indicator: https://bucket.s3.amazonaws.com/
+confidence: low
+auto_try: false
+requires_second_confirmation: true
+source: 'writeup: h1-#778931'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=hackerone.com/reports/778931; extraction=offline;
+  extracted_at=2026-10-22T22:21:05+00:00; UNTESTED - methodology only, never auto-run.
+
+  Offline parse: 0 weapon line(s) and 0 code block(s) dropped by the denylist. Unreviewed
+  heuristic — operator must edit before saving. Disable public listing by applying
+  a bucket policy that denies s3:ListBucket for anonymous principals and enable Block
+  Public Access.'
+exclude: []
+steps:
+- Send a GET with no payload to the operator-supplied bucket URL (`https://<bucket>.s3.amazonaws.com/`
+  or any listed alias).
+- Confirm only when the response is `200`, the body root element is `ListBucketResult`,
+  and at least one `<Key>` entry appears.
+- Evidence limited to the `ListBucketResult` marker and the count of `<Key>` occurrences;
+  no object content is fetched.
+references: []
+tier: draft
+keywords: []

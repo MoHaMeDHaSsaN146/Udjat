@@ -1,0 +1,24 @@
+id: solr-admin-panel-reachable
+category: AUTHN
+trigger:
+  indicator: http://host:8983/solr/
+confidence: low
+auto_try: false
+requires_second_confirmation: true
+source: 'writeup: h1-#822002'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=hackerone.com/reports/822002; extraction=offline;
+  extracted_at=2026-10-22T22:21:05+00:00; UNTESTED - methodology only, never auto-run.
+
+  Offline parse: 0 weapon line(s) and 0 code block(s) dropped by the denylist. Unreviewed
+  heuristic — operator must edit before saving. Bind Solr to a private interface,
+  keep authentication enabled, and block port 8983 from untrusted networks.'
+exclude: []
+steps:
+- Send a GET with no payload to `http://<host>:8983/solr/`; if absent, retry once
+  with `/solr/admin/`.
+- Confirm only when the response is `200` and the body mentions the Solr admin markers
+  (`Solr Admin`, `solr`).
+- A `401`/`403` counts as auth enforced; the verdict stays not_found.
+references: []
+tier: draft
+keywords: []

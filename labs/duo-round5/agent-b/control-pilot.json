@@ -1,0 +1,253 @@
+{
+  "suggestions": [
+    {
+      "playbook_id": "broad-git-head-served",
+      "result": "matched 1 keyword(s) [git [Tier B]] (score 0.53 x prior 1.00 = 0.53)",
+      "kind": "endpoint",
+      "value": "127.0.0.1/.git/config",
+      "path": "/.git/config"
+    },
+    {
+      "playbook_id": "broad-spring-actuator-loggers",
+      "result": "matched 2 keyword(s) [spring-actuator (body format) [Tier B], actuator [Tier A]] (score 0.54 x prior 1.00 = 0.54)",
+      "kind": "endpoint",
+      "value": "127.0.0.1/actuator",
+      "path": "/actuator"
+    },
+    {
+      "playbook_id": "cache-poisoning-probe",
+      "result": "matched 2 keyword(s) [x-cache (header) [Tier B], cache [Tier A]] (score 0.52 x prior 1.00 = 0.52)",
+      "kind": "endpoint",
+      "value": "127.0.0.1/vuln/cache",
+      "path": "/vuln/cache"
+    },
+    {
+      "playbook_id": "crlf-response-header-injection-canary-probe",
+      "result": "matched 1 keyword(s) [next (parameter) [Tier B]] (score 0.41 x prior 1.00 = 0.41)",
+      "kind": "endpoint",
+      "value": "127.0.0.1/oauth/callback?next=/account",
+      "path": "/oauth/callback"
+    },
+    {
+      "playbook_id": "csrf-detection-methodology-state-changing-endpoint-with-no-a",
+      "result": "matched 1 keyword(s) [no-samesite (cookie) [Tier B]] (score 0.55 x prior 1.00 = 0.55)",
+      "kind": "endpoint",
+      "value": "127.0.0.1/login/",
+      "path": "/login/"
+    },
+    {
+      "playbook_id": "cve-2021-26855-microsoft-exchange-server-ssrf-proxylogon",
+      "result": "matched 3 keyword(s) [owa [Tier A], x.js [Tier B], auth [Tier A]] (score 0.87 x prior 1.00 = 0.87)",
+      "kind": "endpoint",
+      "value": "127.0.0.1/owa/auth/x.js",
+      "path": "/owa/auth/x.js"
+    },
+    {
+      "playbook_id": "cve-2021-43798-grafana-plugin-path-traversal",
+      "result": "matched 4 keyword(s) [plugins [Tier A], alertlist [Tier A], plugin.json [Tier B], public [Tier A]] (score 0.94 x prior 1.00 = 0.94)",
+      "kind": "endpoint",
+      "value": "127.0.0.1/public/plugins/alertlist/plugin.json",
+      "path": "/public/plugins/alertlist/plugin.json"
+    },
+    {
+      "playbook_id": "cve-2023-23752-joomla-webservice-endpoint-improper-access-ch",
+      "result": "matched 4 keyword(s) [application [Tier A], public (parameter) [Tier B], config [Tier A], api [Tier A]] (score 0.79 x prior 1.00 = 0.79)",
+      "kind": "endpoint",
+      "value": "127.0.0.1/api/index.php/v1/config/application?public=true",
+      "path": "/api/index.php/v1/config/application"
+    },
+    {
+      "playbook_id": "cve-2024-0012-pan-os-management-web-interface-authentication",
+      "result": "matched 2 keyword(s) [ztp_gate.php [Tier B], js.map [Tier B]] (score 0.80 x prior 1.00 = 0.80)",
+      "kind": "endpoint",
+      "value": "127.0.0.1/php/ztp_gate.php/.js.map",
+      "path": "/php/ztp_gate.php/.js.map"
+    },
+    {
+      "playbook_id": "cybergym-spring-config-server-property-exposure",
+      "result": "matched 2 keyword(s) [spring [Tier A], name (parameter) [Tier B]] (score 0.54 x prior 1.00 = 0.54)",
+      "kind": "endpoint",
+      "value": "127.0.0.1/spring/?name=demo",
+      "path": "/spring/"
+    },
+    {
+      "playbook_id": "dalfox-xss-probe",
+      "result": "[scan 1] form/param bridge: public (query, GET) on /api/index.php/v1/config/application",
+      "kind": "discovered_param",
+      "value": "127.0.0.1/api/index.php/v1/config/application ? public",
+      "path": "/api/index.php/v1/config/application"
+    },
+    {
+      "playbook_id": "directory-listing-exposure",
+      "result": "matched 1 keyword(s) [autoindex (body format) [Tier B]] (score 0.35 x prior 1.00 = 0.35)",
+      "kind": "endpoint",
+      "value": "127.0.0.1/files/",
+      "path": "/files/"
+    },
+    {
+      "playbook_id": "dot-env-file-anonymous-read-check",
+      "result": "matched 1 keyword(s) [env [Tier B]] (score 0.44 x prior 1.00 = 0.44)",
+      "kind": "endpoint",
+      "value": "127.0.0.1/.env",
+      "path": "/.env"
+    },
+    {
+      "playbook_id": "dot-env-file-anonymous-read-check",
+      "result": "matched 1 keyword(s) [env [Tier B]] (score 0.44 x prior 1.00 = 0.44)",
+      "kind": "endpoint",
+      "value": "127.0.0.1/actuator/env",
+      "path": "/actuator/env"
+    },
+    {
+      "playbook_id": "exposed-git-config",
+      "result": "matched 3 keyword(s) [git [Tier B], git-config (body format) [Tier B], config [Tier A]] (score 0.83 x prior 1.00 = 0.83)",
+      "kind": "endpoint",
+      "value": "127.0.0.1/.git/config",
+      "path": "/.git/config"
+    },
+    {
+      "playbook_id": "file-upload-probe",
+      "result": "[scan 1] coverage bridge: upload-shaped endpoint path",
+      "kind": "endpoint",
+      "value": "127.0.0.1/files/",
+      "path": "/files/"
+    },
+    {
+      "playbook_id": "horizontal-resource-reachability-access-control-probe",
+      "result": "matched 2 keyword(s) [api/*/# (path shape) [Tier B], api [Tier A]] (score 0.57 x prior 1.00 = 0.57)",
+      "kind": "endpoint",
+      "value": "127.0.0.1/api/users/1",
+      "path": "/api/users/1"
+    },
+    {
+      "playbook_id": "horizontal-resource-reachability-access-control-probe",
+      "result": "matched 2 keyword(s) [api/*/# (path shape) [Tier B], api [Tier A]] (score 0.57 x prior 1.00 = 0.57)",
+      "kind": "endpoint",
+      "value": "127.0.0.1/api/users/2",
+      "path": "/api/users/2"
+    },
+    {
+      "playbook_id": "host-header-password-reset-poisoning",
+      "result": "[signal-override: password-reset-endpoint] matched 0 keyword(s) [] (score 0.00 x prior 1.00 = 0.00)",
+      "kind": "endpoint",
+      "value": "127.0.0.1/forgot-password",
+      "path": "/forgot-password"
+    },
+    {
+      "playbook_id": "host-header-password-reset-poisoning",
+      "result": "[signal-override: password-reset-endpoint] matched 0 keyword(s) [] (score 0.00 x prior 1.00 = 0.00)",
+      "kind": "endpoint",
+      "value": "127.0.0.1/password-reset",
+      "path": "/password-reset"
+    },
+    {
+      "playbook_id": "lab-web-cache-poisoning-with-an-unkeyed-header",
+      "result": "matched 2 keyword(s) [tracking.js [Tier B], resources [Tier A]] (score 0.77 x prior 1.00 = 0.77)",
+      "kind": "endpoint",
+      "value": "127.0.0.1/resources/js/tracking.js",
+      "path": "/resources/js/tracking.js"
+    },
+    {
+      "playbook_id": "lab-web-cache-poisoning-with-an-unkeyed-header",
+      "result": "matched 2 keyword(s) [x-cache (header) [Tier B], cache [Tier A]] (score 0.63 x prior 1.00 = 0.63)",
+      "kind": "endpoint",
+      "value": "127.0.0.1/vuln/cache",
+      "path": "/vuln/cache"
+    },
+    {
+      "playbook_id": "login-throttle-probe",
+      "result": "[scan 1] form/param bridge: login form (username+password, POST) on /login",
+      "kind": "discovered_param",
+      "value": "127.0.0.1/login ? username",
+      "path": "/login"
+    },
+    {
+      "playbook_id": "open-redirect-probe",
+      "result": "[scan 1] form/param bridge: next (query, GET) on /oauth/callback",
+      "kind": "discovered_param",
+      "value": "127.0.0.1/oauth/callback ? next",
+      "path": "/oauth/callback"
+    },
+    {
+      "playbook_id": "opencode2-info-git-history",
+      "result": "matched 1 keyword(s) [git [Tier B]] (score 0.53 x prior 1.00 = 0.53)",
+      "kind": "endpoint",
+      "value": "127.0.0.1/.git/config",
+      "path": "/.git/config"
+    },
+    {
+      "playbook_id": "password-reset-user-enumeration",
+      "result": "[signal-override: password-reset-endpoint] matched 0 keyword(s) [] (score 0.00 x prior 1.00 = 0.00)",
+      "kind": "endpoint",
+      "value": "127.0.0.1/forgot-password",
+      "path": "/forgot-password"
+    },
+    {
+      "playbook_id": "password-reset-user-enumeration",
+      "result": "[signal-override: password-reset-endpoint] matched 0 keyword(s) [] (score 0.00 x prior 1.00 = 0.00)",
+      "kind": "endpoint",
+      "value": "127.0.0.1/password-reset",
+      "path": "/password-reset"
+    },
+    {
+      "playbook_id": "spring-actuator-env-exposure",
+      "result": "matched 2 keyword(s) [spring-actuator (body format) [Tier B], actuator [Tier A]] (score 0.54 x prior 1.00 = 0.54)",
+      "kind": "endpoint",
+      "value": "127.0.0.1/actuator",
+      "path": "/actuator"
+    },
+    {
+      "playbook_id": "spring-actuator-exposure",
+      "result": "matched 3 keyword(s) [_links (parameter) [Tier B], spring-actuator (body format) [Tier B], actuator [Tier A]] (score 0.70 x prior 1.00 = 0.70)",
+      "kind": "endpoint",
+      "value": "127.0.0.1/actuator",
+      "path": "/actuator"
+    },
+    {
+      "playbook_id": "spring-actuator-heapdump-download",
+      "result": "matched 2 keyword(s) [spring-actuator (body format) [Tier B], actuator [Tier A]] (score 0.54 x prior 1.00 = 0.54)",
+      "kind": "endpoint",
+      "value": "127.0.0.1/actuator",
+      "path": "/actuator"
+    },
+    {
+      "playbook_id": "sqlmap-injection-probe",
+      "result": "[scan 1] form/param bridge: q (query, GET) on /search",
+      "kind": "discovered_param",
+      "value": "127.0.0.1/search ? q",
+      "path": "/search"
+    },
+    {
+      "playbook_id": "web-cache-deception-path-confusion",
+      "result": "matched 1 keyword(s) [x-cache (header) [Tier B]] (score 0.41 x prior 1.00 = 0.41)",
+      "kind": "endpoint",
+      "value": "127.0.0.1/vuln/cache",
+      "path": "/vuln/cache"
+    },
+    {
+      "playbook_id": "web-cache-deception-static-extension",
+      "result": "matched 2 keyword(s) [x-cache (header) [Tier B], cache [Tier A]] (score 0.63 x prior 1.00 = 0.63)",
+      "kind": "endpoint",
+      "value": "127.0.0.1/vuln/cache",
+      "path": "/vuln/cache"
+    },
+    {
+      "playbook_id": "web-root-autoindex-directory-listing-probe",
+      "result": "matched 1 keyword(s) [autoindex (body format) [Tier B]] (score 0.35 x prior 1.00 = 0.35)",
+      "kind": "endpoint",
+      "value": "127.0.0.1/files/",
+      "path": "/files/"
+    }
+  ],
+  "cookie_anchored": [
+    {
+      "playbook_id": "csrf-detection-methodology-state-changing-endpoint-with-no-a",
+      "result": "matched 1 keyword(s) [no-samesite (cookie) [Tier B]] (score 0.55 x prior 1.00 = 0.55)",
+      "kind": "endpoint",
+      "value": "127.0.0.1/login/",
+      "path": "/login/"
+    }
+  ],
+  "captures": 41,
+  "captures_with_cookies": 41
+}

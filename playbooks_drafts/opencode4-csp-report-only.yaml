@@ -1,0 +1,35 @@
+id: opencode4-csp-report-only
+category: CONFIG
+trigger:
+  indicator: CSP report-only mode
+  context: GET / and check whether CSP is enforced or report-only.
+technique: GET / and check whether CSP is enforced or report-only.
+tool_hint: One bounded GET; status, headers, and fixed markers only.
+confidence: low
+severity: low
+auto_try: false
+requires_second_confirmation: false
+source: 'writeup: https://portswigger.net/web-security'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=https://portswigger.net/web-security;
+  extraction=offline; extracted_at=2026-10-23T16:23:32+00:00; UNTESTED - methodology
+  only, never auto-run.
+
+  Reviewed for the fourth pilot: bounded confirmation-only request(s), fixed markers,
+  and no exploitation or data extraction.'
+exclude: []
+steps:
+- GET / with the configured headers or parameters.
+- Confirm only when the response includes Content-Security-Policy-Report-Only.
+- Stop after the marker check; do not exploit or extract data.
+verification:
+  true_positive: the response includes Content-Security-Policy-Report-Only
+  false_positive: the header is absent or a normal enforcing CSP is used
+references:
+- https://portswigger.net/web-security
+- https://portswigger.net/web-security
+tier: draft
+keywords:
+- csp
+- report-only
+- header
+needs_structural_signal: false

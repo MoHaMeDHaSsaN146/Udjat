@@ -1,0 +1,106 @@
+
+### wstg-old-backup-files [markdown]  evidence=10 steps=1 payload=0 opinion=8 other=132  by_source={'description': 10, 'other': 69, 'opinion': 8} dropped={}
+   evidence   | Because these often keep a different extension or name than the original (e.g. `login.asp.old` alongside `login.asp`), they tend to be served as plain
+   evidence   | As a general principle, treat automated discovery as a way to generate a candidate list cheaply at scale, and always manually verify a sample of hits 
+   opinion    | For an effective protection strategy, testing should be combined with a security policy that clearly forbids dangerous practices, including:
+   opinion    | - Editing files in-place on the web server or application server file systems. This is a particularly bad habit, since it is likely to generate backup
+   steps      | - Add `~<digit>` which is used to distinguish files with names using the same six initial characters
+
+### wstg-app-platform-config [markdown]  evidence=16 steps=1 payload=2 opinion=0 other=106  by_source={'description': 7, 'other': 82} dropped={'payload-in-prose': 2}
+   evidence   | Framework scaffolding left in place: default Django/Rails/Laravel welcome pages, default Spring Boot error/whitelabel pages, create-react-app/Next.js/
+   evidence   | Auto-generated API documentation/consoles left reachable in production: Swagger UI/OpenAPI (`/swagger-ui`, `/swagger.json`, `/v2/api-docs`), GraphQL P
+   payload    | Gray-box: confirm via `docker inspect --format '{{.Config.Env}}' <image>` that the image-level default is itself safe, independent of any override.
+   payload    | Gray-box: `docker inspect --format '{{.Config.User}}' <image>` (empty or `0` means root) and a layer/filesystem inspection for the unwanted files.
+   steps      | - Next.js/React and other SPA build tooling: production builds that still ship JavaScript source maps (`.map` files) or leave a dev server reachable, 
+
+### wstg-jwt [markdown]  evidence=4 steps=0 payload=12 opinion=8 other=206  by_source={'description': 9, 'other': 87, 'payload': 3, 'opinion': 8} dropped={}
+   evidence   | This usually occurs when a developer uses a function such as the Node.js `jwt.decode()` function, which simply decodes the body of the JWT, rather tha
+   evidence   | Gori's JWT tab also lists ready-to-send payloads for the weaknesses described below. `gori run jwt --attacks` prints the same set: `none` algorithm va
+   payload    | {
+   payload    | "username": "administrator",
+   opinion    | - Use a secure and up to date library to handle JWTs.
+   opinion    | - Ensure that the signature is valid, and that it is using the expected algorithm.
+
+### wstg-http-methods [markdown]  evidence=15 steps=0 payload=38 opinion=6 other=113  by_source={'description': 5, 'other': 58, 'opinion': 4} dropped={'opinion-in-prose': 2, 'payload-in-prose': 1}
+   evidence   | HTTP/1.1 200 OK
+   evidence   | Allow: OPTIONS, GET, HEAD, POST
+   payload    | HTTP offers a number of methods (or verbs) that can be used to perform actions on the web server. While GET and POST are by far the most common method
+   payload    | OPTIONS / HTTP/1.1
+   opinion    | It's also worth noting that servers may support different methods for different paths.
+   opinion    | It's worth noting that some servers treat unknown methods as equivalent to `GET`, so they may respond to arbitrary methods, such as the request shown 
+
+### nuclei-readme [markdown]  evidence=1 steps=0 payload=240 opinion=0 other=73  by_source={'other': 91, 'description': 2} dropped={}
+   evidence   | Nuclei is now used and contributed by Fortune 500 enterprises, government agencies, universities.
+   payload    | nuclei -h
+   payload    | Nuclei is a fast, template based vulnerability scanner focusing
+
+### gitleaks-readme [markdown]  evidence=1 steps=0 payload=0 opinion=0 other=459  by_source={'other': 104} dropped={}
+   evidence   | After running the detect command with the --baseline-path parameter, report output (findings.json) will only contain new issues.
+
+### apache-mod-info [html]  evidence=2 steps=0 payload=0 opinion=1 other=87  by_source={'other': 114, 'description': 15} dropped={'opinion-in-prose': 1}
+   evidence   | Require ip 127.0.0.1
+   evidence   | Require ip 192.168.1.17
+   opinion    | You will probably want to use mod_authz_host
+
+### apache-autoindex [html]  evidence=9 steps=0 payload=0 opinion=1 other=571  by_source={'other': 688, 'description': 42} dropped={'opinion-in-prose': 1}
+   evidence   | Note that when the display is sorted by "Size", it's the
+   evidence   | they both are shown as "1K".
+   opinion    | then you will probably want to set IndexOptions
+
+### php-phpinfo [html]  evidence=25 steps=0 payload=0 opinion=3 other=406  by_source={'other': 764, 'description': 42} dropped={'opinion-in-prose': 3}
+   evidence   | echo ( str_replace ( "module_Zend Optimizer" , "module_Zend_Optimizer" , preg_replace ( '%^.*<body>(.*)</body>.*$%ms' , '$1' , $pinfo ) ) ) ;
+   evidence   | Example: getModuleSetting('gd','GD Version'); returns "bundled (2.0.28 compatible)"
+   opinion    | Perhaps, it is disabled<a href=' http://php.net/manual/en/function.phpinfo.php '>See the documentation.</a></h3>" ;
+   opinion    | Frankly, I went thought the trouble of adding this note because the example by "jon at sitewizard dot ca" is probably the best on the web, and thought
+
+### graphql-introspection [html]  evidence=0 steps=0 payload=0 opinion=0 other=51  by_source={'other': 53, 'description': 2} dropped={}
+   FLAG       | no evidence sentences; everything landed in `other`
+
+### docker-registry-api [html]  evidence=165 steps=0 payload=47 opinion=0 other=1956  by_source={'other': 54, 'description': 3888, 'payload': 4} dropped={}
+   evidence   | Removed `416 Requested Range Not Satisfiable` response status from PUT blob upload.
+   evidence   | If a 200 OK response is returned, the registry implements the V2(.1)
+   payload    | HTTP API V2
+   payload    | GET /v2/
+
+### jenkins-security [html]  evidence=0 steps=0 payload=0 opinion=0 other=44  by_source={'other': 84} dropped={}
+   FLAG       | no evidence sentences; everything landed in `other`
+
+### consul-agent-api [html]  evidence=9 steps=0 payload=0 opinion=0 other=296  by_source={'other': 595} dropped={}
+   evidence   | The HTTP response includes the X-Consul-Results-Filtered-By-ACLs: true header
+   evidence   | wan (bool: false) - Specifies to list WAN members instead of the LAN
+
+### vault-seal-status [html]  evidence=1 steps=0 payload=1 opinion=0 other=23  by_source={'other': 44} dropped={}
+   evidence   | The /sys/seal-status endpoint is used to check the seal status of a Vault.
+   payload    | GET /sys/seal-status
+
+### kubeconfig [html]  evidence=0 steps=0 payload=0 opinion=0 other=100  by_source={'other': 111} dropped={}
+   FLAG       | no evidence sentences; everything landed in `other`
+
+### cwe-538-file-exposure [html]  evidence=6 steps=0 payload=0 opinion=52 other=133  by_source={'other': 204, 'description': 103, 'opinion': 52} dropped={}
+   evidence   | CWE-538: Insertion of Sensitive Information into Externally-Accessible File or Directory (4.20)
+   evidence   | Example: tool developers, security researchers, pen-testers, incident response analysts.
+   opinion    | Architecture and Design; Operation; System Configuration
+   opinion    | Do not expose file and directory information to the user.
+
+### neo-ssrf-faraday [html]  evidence=0 steps=0 payload=0 opinion=1 other=84  by_source={'other': 59} dropped={'opinion-in-prose': 1}
+   opinion    | Historically, teams have covered that gap with senior manual review, pentests, and bug bounty research, but those solutions are expensive and hard to 
+   FLAG       | no evidence sentences; everything landed in `other`
+
+### ps-web-cache-deception [html]  evidence=0 steps=0 payload=0 opinion=0 other=1  by_source={'other': 1} dropped={}
+   FLAG       | no evidence sentences; everything landed in `other`
+
+### robots-rfc [text]  evidence=16 steps=0 payload=0 opinion=0 other=327  by_source={'other': 110, 'description': 304} dropped={}
+   evidence   | "Unavailable" Status
+   evidence   | "Unreachable" Status
+
+### http-semantics-rfc-pdf [pdf]  evidence=636 steps=7 payload=343 opinion=14 other=5702  by_source={'other': 1845, 'description': 2646, 'payload': 4274} dropped={'opinion-in-prose': 14}
+   evidence   | 101 Switching Protocols
+   evidence   | 203 Non-Authoritative Information
+   payload    | HTTP Semantics
+   payload    | HTTP hides the details of how a service is implemented by presenting a uniform interface to
+   opinion    | and perhaps at cross-purposes, we cannot require that such changes be observable beyond the
+   opinion    | representations to be valid for a reasonable period of time (perhaps adjusted dynamically based
+   steps      | send a Content-Length header ﬁeld when the content size is known prior to sending the
+   steps      | send the port number even if the CONNECT request is based on a URI reference that
+
+wrote D:\Udjat\labs\disambig\parser-worksheet.json (20 documents)

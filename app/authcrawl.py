@@ -79,22 +79,21 @@ def crawl(project, session_name: str, *, max_pages: int = MAX_AUTH_PAGES,
         seen.add(url)
         parts = urllib.parse.urlsplit(url)
         limit_host = parts.netloc.lower()
-        cookie = sessions.jar_for(project, session_name, limit_host,
-                                  scheme=parts.scheme)
+        auth_headers = sessions.headers_for(project, session_name, limit_host,
+                                           scheme=parts.scheme)
         if parts.scheme == "http" and limit_host not in cleartext_warned:
             cleartext_warned.add(limit_host)
-            if cookie:
+            if auth_headers:
                 log.warning(
                     "authcrawl[%s]: CLEARTEXT http request to %s will carry the "
-                    "session cookie — declare the session https_only to forbid this",
+                    "session material — declare the session https_only to forbid this",
                     session_name, limit_host)
             else:
                 log.warning(
                     "authcrawl[%s]: cleartext http request to %s — no session "
-                    "cookie sent", session_name, limit_host)
+                    "material sent", session_name, limit_host)
         headers = {"User-Agent": USER_AGENT}
-        if cookie:
-            headers["Cookie"] = cookie
+        headers.update(auth_headers)
         limiter.wait()
         try:
             request = urllib.request.Request(url, headers=headers)

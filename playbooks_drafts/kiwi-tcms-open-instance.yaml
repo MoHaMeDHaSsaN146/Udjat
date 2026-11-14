@@ -1,0 +1,26 @@
+id: kiwi-tcms-open-instance
+category: INFO
+trigger:
+  indicator: / (kiwi-tcms-open-instance) probe
+tool_hint: single safe GET to / marker-only confirm
+confidence: low
+auto_try: false
+requires_second_confirmation: false
+source: 'writeup: h1-#968402'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=hackerone.com/reports/968402; extraction=offline;
+  extracted_at=2026-10-28T13:58:02+00:00; UNTESTED - methodology only, never auto-run.
+
+  Offline parse: 0 weapon line(s) and 0 code block(s) dropped by the denylist. Unreviewed
+  heuristic — operator must edit before saving. Restrict test-management instances
+  to internal networks.'
+exclude: []
+steps:
+- Send a GET with no payload to `https://<host>/`.
+- Confirm only when the body contains `Kiwi TCMS` (case-insensitive).
+- Evidence limited to the matched marker.
+references: []
+tier: draft
+keywords: []
+body_formats: []
+body_formats_required: false
+needs_structural_signal: false

@@ -57,6 +57,19 @@ class Contract:
     bins: tuple = ()                # alternate names (which() order)
     budget: str = 'gateway'         # 'gateway' | 'local' (see _shell policy)
     note: str = ''
+    # A version banner the help output does not carry. Measured 2026-10-30:
+    # katana's `-h` has no banner at all, so the first decimal in it was a flag
+    # default (`-pcst … default 0.85`) and the snapshot recorded katana 1.8.0 as
+    # "0.85". Only tools whose version flag was actually observed get this.
+    version_probe: tuple = ()
+    # Some tools print their usage and then exit non-zero (Go's flag package
+    # exits 2 for an undefined help flag). The exit code is NOT the security
+    # property here — the identity regex and the required-flag check are, and
+    # both still run. Opt-in per contract so no other tool's verdict moves.
+    # Measured 2026-10-30: hakrawler defines `-h` as "custom headers", so the
+    # probe exited 2 with "flag needs an argument: -h" and the contract
+    # disabled the binary on every scan of the box (G-20).
+    help_exit_ok: bool = False
 
 
 CONTRACTS: dict[str, Contract] = {c.name: c for c in (
@@ -66,7 +79,8 @@ CONTRACTS: dict[str, Contract] = {c.name: c for c in (
     Contract('httpx', ('-h',),
              r'(?i)(projectdiscovery|multi-purpose http toolkit|tech-detect)',
              ('-silent', '-json', '-td'),
-             note='ProjectDiscovery httpx only; the Python httpx CLI is an explicit impostor'),
+             note='ProjectDiscovery httpx only; the Python httpx CLI is an explicit impostor',
+             version_probe=('-version',)),
     Contract('dnsx', ('-h',), r'(?i)\bdnsx\b', ('-silent',),
              note='resolver output is line-parsed; -silent removes banners'),
     Contract('naabu', ('-h',), r'(?i)\bnaabu\b', ('-silent', '-json', '-top-ports'),
@@ -74,9 +88,13 @@ CONTRACTS: dict[str, Contract] = {c.name: c for c in (
     Contract('nmap', ('-h',), r'(?i)\bnmap\b', ('--script',),
              note='--script carries the version/detection evidence; vuln script stays opt-in'),
     Contract('katana', ('-h',), r'(?i)\bkatana\b', ('-dr', '-cs', '-rl'),
-             note='crawler requires disable-redirects, scope regex and rate; missing => python fallback'),
-    Contract('hakrawler', ('-h',), r'(?i)\bhakrawler\b', ('-dr',),
-             note='-dr (disable redirects) is the scope-safety flag for the parallel crawler'),
+             note='crawler requires disable-redirects, scope regex and rate; missing => python fallback',
+             version_probe=('-version',)),
+    Contract('hakrawler', ('-help',), r'(?i)\bhakrawler\b', ('-dr',),
+             note='-dr (disable redirects) is the scope-safety flag for the '
+                  'parallel crawler; -h is a HEADER value here, so the probe '
+                  'must be -help, and Go prints usage then exits 2',
+             help_exit_ok=True),
     Contract('nuclei', ('-h',), r'(?i)\bnuclei\b', ('-rl',),
              note='-jsonl already has a documented -json fallback: only the rate flag is required'),
     Contract('arjun', ('-h',), r'(?i)\barjun\b', ('--stable',),
@@ -107,7 +125,9 @@ CONTRACTS: dict[str, Contract] = {c.name: c for c in (
     Contract('ffuf', ('-h',), r'(?i)\bffuf\b', ('-rate', '-of'),
              note='-of json is the parser contract, -rate the pacing contract'),
     Contract('searchsploit', ('-h',), r'(?i)searchsploit', ('-j',),
-             note='local exploit-db query; -j JSON is the parser contract'),
+             note='local exploit-db query; -j JSON is the parser contract; its '
+                  'usage exits 2, so the exit code is not the verdict (G-20 rule)',
+             help_exit_ok=True),
     # --- local / passive (budget-allowlisted) -----------------------------
     Contract('gitleaks', ('version',), r'(?i)gitleaks', budget='local',
              note='local repo scan'),
@@ -173,9 +193,69 @@ _cache: dict[str, dict] = {}
 _disabled: set[str] = set()
 
 
-def snapshot_path() -> Path:
+def _legacy_snapshot_path() -> Path:
+    """The pre-2026-11 shared store (kept read-only as the migration source)."""
     from app.config import DATA_DIR
     return DATA_DIR / 'adapter_snapshots.json'
+
+
+def snapshot_path() -> Path:
+    """Per-host snapshot file.
+
+    Measured 2026-10-31: the store lived inside the repo, which the Kali box
+    mounts over the VM, so each host overwrote the other's approved snapshot.
+    Katana's approved entry was the linux binary while ``observed`` was the
+    win32 one, ``pending_review`` never cleared, and every run reported drift
+    it could not fix. One file per platform ends that: neither host can now
+    claim, or erase, the other's verified toolchain.
+    """
+    from app.config import DATA_DIR
+    return DATA_DIR / f'adapter_snapshots.{_platform()}.json'
+
+
+def _note_matches_this_host(note: str) -> bool:
+    """False when the note names another platform in its own text."""
+    low = (note or '').lower()
+    if _platform().lower().startswith('win'):
+        return not any(token in low for token in ('linux', 'darwin'))
+    return not any(token in low for token in ('win32', 'windows'))
+
+
+def _migrate_legacy_snapshot(path: Path) -> dict | None:
+    """Carry this host's own entries out of the shared file, once.
+
+    Only same-platform snapshots move: an entry approved for another host is
+    what caused the endless drift, and its binary is not necessarily here.
+    The legacy file is never modified, so nothing is lost.
+    """
+    legacy = _legacy_snapshot_path()
+    if path == legacy or path.exists() or not legacy.exists():
+        return None
+    if legacy.parent != path.parent:
+        return None          # alternate/test stores never read the real one
+    try:
+        data = json.loads(legacy.read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        return None
+    if not isinstance(data, dict) or not isinstance(data.get('tools'), dict):
+        return None
+    here = _platform()
+    tools: dict[str, dict] = {}
+    for name, entry in data['tools'].items():
+        if not isinstance(entry, dict):
+            continue
+        approved = entry.get('approved') if isinstance(entry.get('approved'), dict) else None
+        observed = entry.get('observed') if isinstance(entry.get('observed'), dict) else None
+        approved = approved if (approved or {}).get('platform') == here else None
+        observed = observed if (observed or {}).get('platform') == here else None
+        note = entry.get('live_verified') or ''
+        keep_note = bool(note) and _note_matches_this_host(note)
+        if not (approved or observed or keep_note):
+            continue
+        tools[name] = {'approved': approved, 'observed': observed,
+                       'pending_review': bool(entry.get('pending_review')) and bool(observed),
+                       'live_verified': note if keep_note else ''}
+    return {'version': 1, 'platform': here, 'migrated_from': legacy.name, 'tools': tools}
 
 
 def _empty_entry() -> dict:
@@ -185,6 +265,13 @@ def _empty_entry() -> dict:
 
 def _load() -> dict:
     path = snapshot_path()
+    migrated = _migrate_legacy_snapshot(path)
+    if migrated is not None:
+        try:
+            _save(migrated)
+        except OSError as exc:
+            log.error('could not write the per-host adapter snapshot (%s)', exc)
+        return migrated
     try:
         data = json.loads(path.read_text(encoding='utf-8'))
         if not isinstance(data, dict) or not isinstance(data.get('tools'), dict):
@@ -242,13 +329,61 @@ def marker_pin_status(name: str) -> str:
     return 'pinned' if recorded == marker_digest(name) else 'markers-changed'
 
 
-def _version(text: str) -> str:
-    match = re.search(r'(?im)\bv?(\d+\.\d+(?:\.\d+)?)\b', text)
-    return match.group(1) if match else ''
+_IP_ADDRESS = re.compile(r'(?<![\d.])(?:\d{1,3}\.){3}\d{1,3}(?![\d.])')
 
+
+def _inside_ip(text: str, start: int, end: int) -> bool:
+    """True when this span is one octet-run of an address, not a version.
+
+    Measured 2026-10-31: httpx and hakrawler were snapshotted with version
+    "127.0.0" because the first decimals in their help text were an example
+    proxy address, so the store claimed a release that does not exist.
+    """
+
+    return any(m.start() <= start and end <= m.end()
+               for m in _IP_ADDRESS.finditer(text))
+
+
+def _version(text: str, prefer_label: bool = False) -> str:
+    """First real version token, or the one a version banner names.
+
+    `prefer_label` is for dedicated version output: `Current version: v1.8.0`
+    wins over an incidental decimal elsewhere on the line. IP octets are never
+    versions (see `_inside_ip`).
+    """
+    if prefer_label:
+        labelled = re.search(
+            r'(?im)\bversion\b[^0-9v]{0,12}v?(\d+\.\d+(?:\.\d+)?)', text)
+        if labelled and not _inside_ip(text, labelled.start(1), labelled.end(1)):
+            return labelled.group(1)
+    for match in re.finditer(r'(?im)\bv?(\d+\.\d+(?:\.\d+)?)\b', text):
+        if not _inside_ip(text, match.start(1), match.end(1)):
+            return match.group(1)
+    return ''
 
 def is_introspection(cmd) -> bool:
     return len(cmd) == 2 and cmd[1] in INTROSPECTION_TOKENS
+
+
+PROBE_TAIL_CHARS = 240
+
+
+def _failure_tail(stderr: str) -> str:
+    """Last meaningful line of a failed probe's stderr, for its disable reason.
+
+    Measured 2026-10-30 (G-25): arjun's probe exited 1 and the operator-facing
+    reason was "help output is not trustworthy", while the stderr said
+    ``SyntaxError: invalid syntax`` from a python2 shebang. Diagnosing that
+    needed a shell on the box; one bounded line would have said it outright.
+
+    Bounded on purpose: a disable reason is displayed and stored, so it stays a
+    single line of at most PROBE_TAIL_CHARS. It is the tool's own help-time
+    stderr — local introspection, never target traffic.
+    """
+    lines = [line.strip() for line in (stderr or '').splitlines() if line.strip()]
+    if not lines:
+        return ''
+    return f': {lines[-1][:PROBE_TAIL_CHARS]}'
 
 
 def blocked_by_contract(cmd) -> str | None:
@@ -277,9 +412,10 @@ def probe(contract: Contract, timeout: int = 15) -> dict:
         return {'status': 'missing', 'detail': f'{contract.bins[0]} not on PATH'}
     if res.timed_out:
         return {'status': 'timeout', 'detail': f'probe exceeded {timeout}s'}
-    if res.returncode != 0:
+    if res.returncode != 0 and not contract.help_exit_ok:
         return {'status': 'probe-failed', 'returncode': res.returncode,
-                'detail': f'probe exited {res.returncode}; help output is not trustworthy'}
+                'detail': f'probe exited {res.returncode}; help output is not trustworthy'
+                          + _failure_tail(res.stderr)}
     text = (res.stdout or '') + '\n' + (res.stderr or '')
     if not text.strip():
         return {'status': 'probe-failed', 'detail': 'probe returned no output'}
@@ -289,7 +425,20 @@ def probe(contract: Contract, timeout: int = 15) -> dict:
         return {'status': 'incompatible',
                 'detail': f"output does not identify {contract.name!r} — foreign binary on PATH?"}
     missing = [token for token in contract.required if token not in text]
-    snapshot = {'version': _version(text), 'path': str(path), 'platform': _platform(),
+    version = _version(text)
+    if contract.version_probe:
+        # Bounded introspection only: same gate as the help probe, no target
+        # traffic, and a failure leaves the help-derived value untouched.
+        try:
+            vres = _shell.run([path, *contract.version_probe],
+                              timeout=min(timeout, 10))
+        except (OSError, ValueError):
+            vres = None
+        if (vres is not None and not vres.missing_binary and not vres.timed_out
+                and vres.returncode == 0):
+            vtext = (vres.stdout or '') + '\n' + (vres.stderr or '')
+            version = _version(vtext, prefer_label=True) or version
+    snapshot = {'version': version, 'path': str(path), 'platform': _platform(),
                 'digest': _digest(text), 'recorded_at': _now(), 'truncated': truncated,
                 'marker_digest': marker_digest(contract.name)}
     return {'status': 'ok', 'snapshot': snapshot, 'missing': missing, 'output': text}
@@ -412,12 +561,51 @@ def approve(name: str) -> dict:
     return observed
 
 
+_TEMPLATE_MARKERS = re.compile(r'<[^<>\n]{1,40}>')
+_TEMPLATE_COUNTS = re.compile(r'(?i)\b[NM]\s+(exchanges|endpoints|requests|hosts)\b')
+
+
+def _template_reason(evidence: str) -> str:
+    """Why this note is a fill-in template rather than evidence, else ''.
+
+    Measured 2026-10-31: ``--accept-live`` was handed the usage text itself —
+    ``ran on <host> <date>: N exchanges metered, M endpoints`` — and recorded it
+    verbatim, which would have admitted three adapters to the metered gateway
+    on a claim no run ever produced. The note is the only thing that admits a
+    tool, so a template has to be refused rather than stored.
+    """
+    if _TEMPLATE_MARKERS.search(evidence):
+        return 'it still contains an angle-bracket placeholder'
+    if _TEMPLATE_COUNTS.search(evidence):
+        return 'it uses an N/M counter instead of measured numbers'
+    if re.search(r'(?i)\b(TBD|TODO|FIXME)\b', evidence):
+        return 'it still contains a TBD/TODO marker'
+    return ''
+
+
+def _contract_name(name: str) -> str | None:
+    """Resolve a contract name or any registered binary stem to its contract."""
+    stem = Path(name).stem.lower()
+    for cname, contract in CONTRACTS.items():
+        if stem == cname.lower():
+            return cname
+        if stem in {Path(b).stem.lower() for b in (contract.name, *contract.bins)}:
+            return cname
+    return None
+
+
 def record_live_acceptance(names, evidence: str) -> None:
     """Record REAL live verification. Deliberately explicit: nothing sets this
     automatically, so no report can claim live coverage without evidence."""
     evidence = (evidence or '').strip()
     if not evidence:
         raise ValueError('live acceptance needs an evidence note (where/when/what was run)')
+    reason = _template_reason(evidence)
+    if reason:
+        raise ValueError(
+            'live acceptance note is a template, not evidence: ' + reason +
+            '. Write where it ran, on which host, how many exchanges were metered '
+            'and how many endpoints came back — real values only.')
     with _LOCK:
         data = _load()
         for name in names:
@@ -435,14 +623,57 @@ def live_verified(name: str) -> bool:
     'smuggler' binary maps to the 'smuggler.py' contract), so the _shell
     budget gate can ask with the plain executable stem.
     """
-    stem = Path(name).stem.lower()
+    cname = _contract_name(name)
+    if cname is None:
+        return False
     with _LOCK:
         data = _load()
-    for cname, contract in CONTRACTS.items():
-        names = {Path(b).stem.lower() for b in (contract.name, *contract.bins)}
-        if stem in names:
-            return bool((data['tools'].get(cname) or {}).get('live_verified'))
-    return False
+    return bool((data['tools'].get(cname) or {}).get('live_verified'))
+
+
+def revoke_live_acceptance(names) -> list[str]:
+    """Withdraw recorded live acceptance; the gateway closes again at once.
+
+    Needed because one wrong note admits a tool on every later run, and
+    withdrawing it must not mean hand-editing the snapshot file (measured
+    2026-10-31: a usage template was recorded for three tools and had to be
+    removed by hand).
+    """
+    revoked: list[str] = []
+    with _LOCK:
+        data = _load()
+        for name in names:
+            cname = _contract_name(name)
+            if cname is None:
+                raise ValueError(f'no adapter contract registered for {name!r}')
+            entry = data['tools'].get(cname)
+            if entry is None:
+                continue
+            entry['live_verified'] = ''
+            revoked.append(cname)
+        _save(data)
+    log.info('adapter live acceptance revoked for %s', ', '.join(revoked) or '(none)')
+    return revoked
+
+
+# Tools that actually touch a target. When none of them is installed, the honest
+# message is "this host does not scan", not seven separate "missing" lines that
+# read like seven fixable breakages (measured 2026-10-31: the Windows editing
+# host had none of them and every scan reported `partial` without saying why).
+SCAN_TOOLCHAIN = ('httpx', 'katana', 'hakrawler', 'wafw00f', 'arjun',
+                  'sqlmap', 'dalfox', 'nuclei', 'naabu', 'subfinder')
+
+
+def scan_host_note(verdicts: dict) -> str:
+    """One line when this box has no scanning toolchain at all, else ''."""
+    verdicts = verdicts or {}
+    missing = [name for name in SCAN_TOOLCHAIN
+               if (verdicts.get(name) or {}).get('verdict') == 'missing']
+    if len(missing) < len(SCAN_TOOLCHAIN):
+        return ''
+    return ('no scanning toolchain on this host — every scan started here reports '
+            'partial; run the scan on the Kali host that has it (this host is for '
+            'editing only)')
 
 
 def report() -> list[dict]:

@@ -1,0 +1,33 @@
+id: missing-response-security-headers-baseline
+category: CONFIG
+trigger:
+  indicator: http://example.test/app
+confidence: low
+auto_try: false
+requires_second_confirmation: false
+source: 'writeup: C:\Users\Mohamed Hassan\AppData\Local\Temp\opencode\writeups_opencode\03_missing_response_security_headers_baseline.md'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=C:\Users\Mohamed Hassan\AppData\Local\Temp\opencode\writeups_opencode\03_missing_response_security_headers_baseline.md;
+  extraction=offline; extracted_at=2026-10-22T00:12:45+00:00; UNTESTED - methodology
+  only, never auto-run.
+
+  Offline parse: 0 weapon line(s) and 0 code block(s) dropped by the denylist. Unreviewed
+  heuristic — operator must edit before saving. Missing response security headers
+  weaken transport and markup defenses (clickjacking, MIME sniffing, cross-origin
+  policy); this check is a presence baseline only.'
+exclude: []
+steps:
+- Send one HTTP GET to a representative page on the target origin, without following
+  redirects.
+- 'Inspect the response headers for: Content-Security-Policy, X-Frame-Options (or
+  a CSP `frame-ancestors` directive), X-Content-Type-Options, and — when the page
+  is served over HTTPS — Strict-Transport-Security.'
+- Confirm a policy gap only when the page is actually served (2xx) AND at least two
+  of the checked headers are absent.
+- A single missing header is an inconclusive hardening note, not a confirmed failure;
+  zero missing headers is a clean result.
+- 'When the request answers HTTP 401/403/429/3xx/5xx, do not judge: header absence
+  on an error, redirect, or login page proves nothing.'
+- On HTTP pages, do not count a missing Strict-Transport-Security against the target.
+references: []
+tier: draft
+keywords: []

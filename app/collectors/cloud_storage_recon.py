@@ -197,7 +197,10 @@ def run(project: Project, workdir: Path) -> list[Finding]:
         f"skipped_private_generic={skipped_private} skipped_scope={skipped_scope}\n", encoding="utf-8")
     if skipped_scope:
         from app.runtime import mark_outcome
-        mark_outcome("partial", f"{skipped_scope} storage candidates outside explicit scope were not probed")
+        # A single-host scope leaves every bucket candidate outside the policy;
+        # that is the policy working, not lost coverage. Downgrading it keeps
+        # 'partial' meaningful for real gaps.
+        mark_outcome("note", f"{skipped_scope} storage candidates outside explicit scope were not probed")
     log.info("cloud_storage_recon: %d probed, %d hits (%d generic-private skipped)",
              probed, len(findings), skipped_private)
     return findings

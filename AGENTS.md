@@ -1,8 +1,174 @@
 # AGENTS.md
 
+## Execution host — absolute rule for every agent (operator directive 2026-11-07)
+
+**Windows must never be used to execute Udjat, in any form, under any circumstance.**
+This includes the application/server, CLI, scans, collectors, the test suite or any
+individual test, Python/Node commands, dev previews, local proxies, restarts, and
+screenshots of a locally rendered copy. Windows is allowed only for editing,
+reading, searching, and reviewing files.
+
+All execution, verification, restarts, live scans, and screenshots must run on
+**Kali** (the authorized execution host). If Kali is unavailable, stop and report
+the blocker. Never fall back to Windows, and never substitute a Windows preview
+or proxy for the Kali instance.
+
 ## Maintenance documentation (required after every code change)
 
-Read `docs/PROGRAM_MAP.md`, `docs/CODE_MAP.md` and `docs/FUNCTION_INDEX.md` before editing. After each completed change, update PROGRAM_MAP if architecture changed, update PROGRESS, run `python scripts/update_docs.py`, then `python scripts/update_docs.py --check` and `python -m unittest discover -s tests -v`. Never claim completion with stale generated documentation.
+Read `docs/PROGRAM_MAP.md`, `docs/CODE_MAP.md` and `docs/FUNCTION_INDEX.md` before editing. After each completed change, update PROGRAM_MAP if architecture changed, update PROGRESS, then **on Kali** run `python scripts/update_docs.py`, `python scripts/update_docs.py --check` and `python -m unittest discover -s tests -v`. Never run those commands on Windows and never claim completion with stale generated documentation.
+
+## Living coverage memory — mandatory for every agent (operator directive 2026-11-07)
+
+Prior findings and suggestions are detection knowledge, not one-off results. Every agent must keep the automation coverage current so the next agent can expand it without rediscovering context:
+
+1. **Before working**, read `PROGRESS.md`, `labs/juice-shop/coverage.json`, the latest scan evidence, and the owning agent log in `agent work/`. Check whether the target already has a finding, a bounded probe, or only a suggestion.
+2. **When you confirm a vulnerability or add a useful suggestion**, do one of these before calling the work complete:
+   - add/update a generic playbook under `playbooks/` (with `auto_try: false`), and/or
+   - add a bounded T2 probe under `app/detection_probes.py`, `app/active_web.py`, or the matching collector, with a regression test.
+   Do not hardcode a benchmark target, credentials, or a destructive chain into the core scanner. Lab-specific recipes belong under `labs/`.
+3. **Update the coverage matrix** in `labs/juice-shop/coverage.json` (or the current lab pack) using explicit statuses: `automated_finding`, `bounded_probe`, `session_assisted`, `suggestion_only`, `manual`, `blocked`. A suggestion alone is never `automated_finding`.
+4. **Record what changed** in `PROGRESS.md`, the generated docs, and your own `agent work/<agent>/work-log.txt`: files, tests run, live evidence, limitations, and the next expansion. Never rewrite another agent's log.
+5. **“Expand coverage” means moving items to a stronger status**, not adding another duplicate suggestion. Prefer generic primitives (safe GET probes, bounded mutation through the gate, session-assisted read-only checks) over benchmark-specific answers.
+6. Safety still wins: scope and mutation gates, no `auto_try`, no destructive/DoS/RCE execution, and critical checks remain evidence/dossier-only. `labs/` may describe the oracle; it must not bypass those rules.
+
+## Session log — 2026-11-07 → 2026-11-09 (audit + precision round)
+
+Written for the next agent: what was done, how it was verified, and what is still open.
+The long-form evidence is in `PROGRESS.md` and `docs/ASSUMPTION_AUDIT_2026-11-08.md`.
+
+### How execution actually works on this box (verified, not assumed)
+
+- Kali is `192.168.1.13` (moved 2026-11-11; was `192.168.8.81`), reachable over SSH as
+  `kali`/`kali`; the Windows edit host is `192.168.1.4`; the dashboard listens on
+  `:8000`; the Juice Shop target was `192.168.1.4:3000`. Windows only edits.
+- The server does **not** run from the share: `python3 -m app.localrun --print /mnt/hgfs/Udjat`
+  syncs `RUNTIME_DIRS` into `/home/kali/udjat-run` and the process runs there. `tests/`,
+  `labs/`, `docs/`, `curriculum/` are deliberately not copied.
+- Tests therefore run **from the share** (they are not in the copy):
+  `cd /mnt/hgfs/Udjat && PYTHONPATH=/mnt/hgfs/Udjat:/mnt/hgfs/Udjat/tests \
+   python -m unittest discover -s tests -p "test_*.py"`
+  The share is ~2× slower than local disk: 871s for 2874 tests here, 649s for
+  2842 tests from a local copy.
+
+### Commits landed in this session
+
+| Commit | What it does |
+|---|---|
+| `17b0815` | `active_web` (15 checks, 12 safe + 3 gated), `target_map`, terminal logs page, per-project request budget; fixes `scope.urlopen` downgrading POST to GET |
+| `5bfbdf1` | Juice Shop coverage pack + round 11/12 reports |
+| `7b00a50` | Draft identity gate (suggestions 48 → 7), tech artifact signatures (0 → 1), refusals no longer fake lost coverage |
+| `bbf35c4` | Round report for the above |
+| `36a0dfd` | Hanging-test fix + `_shell` timeout clamp + `tests/test_subprocess_hygiene.py` |
+| `314f206` | Architectural assumption audit (first pass + grep results) |
+| `de07aee` | dalfox through the metered gateway, draft gate learns body formats, crawler seed recording, test fixes |
+| `ef3d8b4` | `check_store()` bounds the budget store doctor |
+| `ca229e9` | Login identity slot chosen by name; `j_username`/`user_login`/wrapped names recognised |
+| `051d856` | IPv6 targets can hold a session (`normalize_host` + browser bracketing) |
+| `e1387cb` | Audit second round: `checks.py` and `browser/` decision points |
+
+### Measured results (same target, default plan)
+
+| Metric | Before | After |
+|---|---|---|
+| Suggestions | 48 (38 playbooks) | **7** |
+| `tech` findings | 0 | **1** (Angular, body-sign) |
+| Collectors ending `partial` | 6 | **0** |
+| Scan status | always `partial` | **`done`** |
+| Default plan | 31 collectors | 28 (`UNMETERED_OPT_IN`) |
+| Full suite | — | **2874 tests, 871s, OK (skipped=1)** |
+
+### Traps this session hit — do not repeat them
+
+1. **A test must not let the host decide its engine.** `test_post_dedup_keeps_variants_get_merges`
+   mocked `_python_fuzz` while `_run_job` chose `ffuf_available()`: green on a box without
+   ffuf, hung ~1h on Kali (`_shell.run(cmd, timeout=3600)` against `example.test`).
+   `tests/test_subprocess_hygiene.py` now fails any test that calls `run_job()` without
+   pinning the engine in the same function.
+2. **`sqlite3.connect` has an implicit 5s timeout.** Do not call a connect "unbounded"
+   without checking; the unbounded part in `budget.py` was `PRAGMA quick_check`, and that
+   is what `check_store(deadline=…)` bounds.
+3. **Identity is defined twice.** Sessions key on `host:port` (`sessions.normalize_host`);
+   the browser guard keys on hostname only (`browser/guard.py:64`). Assume nothing.
+4. **`jar_for` is cookies only.** `sessions.headers_for` is the only path that emits
+   `Authorization: Bearer`; `crawl_modes` uses `jar_for`, so a bearer-only target is
+   `uncompared` even with a valid token.
+5. **Two normalisation rules bite deliberately**: `scope.normalized_path` refuses encoded
+   `%00`/`%2f` (four Juice Shop backups stay unrecorded by design), and `_clamp_timeout`
+   caps any shell-out at 3600s.
+
+### Open items handed over
+
+- **`checks.py:1216` `_looks_authenticated`** decides "login worked" from English words
+  (`dashboard`, `welcome`, `logout`, `sign in`) plus `Set-Cookie`. A non-English app or a
+  JSON API reads as a rejected login — same class as the identity slot fixed in `ca229e9`.
+- **`browser/guard.py:33,149`** treats a `403`/`429` on *any* response as a stop signal,
+  including a blocked image or font: one forbidden asset aborts the whole verification.
+- **Not read yet:** `browser/runner.py`, `manager.py`, `instrumentation.py`,
+  `detectors/*`, the bodies of `checks.py:2046-3336`, and `db.py`.
+- `logs/` appears untracked after a local run; it holds terminal output and should be
+  git-ignored before anyone commits by accident.
+
+### Third round (2026-11-09) — browser bodies and check bodies
+
+22 more entries in the audit (ملحق 2). The three that decide a verdict wrongly:
+
+- `checks.py:2206` — SSTI is confirmed when the string `49` appears anywhere in
+  the body; the baseline never proves 49 was absent. A price or an id confirms it.
+- `checks.py:2474` — a probe request that fails at transport level is treated as
+  an SSRF signal when the baseline succeeded. Network flake becomes a finding.
+- `browser/manager.py:125` — a failed `add_cookies` logs a warning and the run
+  continues anonymous; the report then looks authenticated.
+
+Queued in the approved fix classes (identity / encoding-language / fail-silent):
+`manager.py:135` `localStorage['token']`, `manager.py:125` silent anonymous run,
+`instrumentation.py:57` raw-text canary, `checks.py:2109` English verdict markers.
+
+**Kali was unreachable for part of 2026-11-09** (SSH timeouts); it returned at
+`192.168.8.72` and the round completed there. Six fixes landed, one commit each,
+every regression test executed against the old code first: SSTI's ambient `49`,
+SSRF's transport-failure sentence, the silent anonymous browser run, the single
+`localStorage['token']` key, the raw-text canary match, and dalfox's English
+verdict phrases. Full suite: **2892 tests, 802.8s, OK (skipped=1)**.
+
+**Fifth round (2026-11-09):** the remaining detectors and
+`checks.py:2971-3560` are now read (ملحق 4 in the audit). Four fixes landed —
+unorderable JS versions, CSP-blocked DOM XSS notes, four URL shapes for version
+extraction, and `WHITELIST` read as a cache HIT — full suite **2921 tests,
+1394.6s, OK (skipped=1)**.
+
+Two items need a decision, not a patch:
+- `dom_data_manipulation` reports an instrumented `textContent` write as a
+  high-confidence finding. Correct evidence, wrong claim.
+- `check_transport_hygiene` returns `inconclusive` for missing HSTS while its
+  summary calls it a note-level finding; the verdict should carry the note.
+
+**Sixth round (2026-11-09):** `checks.py` is now read end to end (4568 lines).
+The last block produced IIS-1 (a body comparison that makes IIS shortname
+detection permanently `inconclusive` on 404 pages that echo the path), RC-1/RC-2
+(two docstrings promising "never raises" while `sqlite3.Error` is outside the
+caught tuple), and two positives — `check_session_invalidation` (anonymous and
+post-change controls before the old-session claim) and `check_price_tamper_reflect`
+(never confirms on reflection alone).
+
+The `\s` SyntaxWarning is fixed in `2edb740` with a subprocess regression test.
+Full suite: **2923 tests, 1198.8s, OK (skipped=2)**.
+
+Still unread across the repo: `app/db.py` (full), `app/scan.py` and `app/web.py`
+(orchestration, read in parts), `app/services.py`, `app/normalize.py` (partly).
+
+**Seventh round (2026-11-11, bWAPP):** `check_second_order_sink` now infers its
+cookie from the bound run session (`sessions.jar_for`), because demanding a pasted
+cookie made a readable page answer as a login gate and produced a false
+`inconclusive` — four regression tests in `tests/test_csrf_phpinfo_second_order.py`.
+Re-running the seven gateway-inconclusive fields with no cookie input changed none
+of them to confirmed: the page is now read and the marker really is absent, so the
+old message was hiding the answer, not blocking it. Two operational traps: a scan
+started without a TTY stalls at the mutation gate when the policy is `ask` (set
+`UDJAT_MUTATION_POLICY=allow` + `UDJAT_MUTATION_SCOPE=127.0.0.1` for an isolated
+lab), and `labs/bwapp/tools/second_order_write.py` must build its Project from the
+re-homed database with a bare-host `root_target`. Full suite: **3072 tests,
+1227.2s, OK (skipped=1)**. Official ratio unchanged: 21 rows / 22 pages of 133,
+33 pairs on 31 routes.
 
 ## Current planning state — 2026-10-16
 
@@ -306,6 +472,37 @@ Four real gaps identified by comparing this spec against established recon frame
 - **`app/collectors/cdn_detect.py`** — check response headers (`CF-Ray`, `X-Served-By`, `X-Akamai-*`, `Via`...) and known CDN IP ranges against each host. Write a `tech_stack` row (`software_name: "cdn:<provider>"`). Other collectors should read this before running: if a host is CDN-fronted, `port_scan` should flag that the scanned IP is the CDN edge, not the origin, rather than silently reporting CDN infrastructure as if it were the target's own server.
 - **`app/collectors/param_discovery.py`** — `arjun` against discovered endpoints to find hidden/unlinked parameters, written as `endpoints` rows (`source: param_discovery`) so the Fuzzer module has real targets to aim at instead of only what the crawler happened to find linked.
 
+## Dual-mode crawling rule (operator directive 2026-10-24)
+
+A route reached by the crawler may be user-specific, so the program must observe
+**both** modes and show the comparison as data:
+
+- **Rule.** Every discovered route is requested twice: anonymously (no cookies)
+  and, when an operator session is bound, as that session. This applies to every
+  discovery stage — crawler, dirsearch/content discovery, wayback, JS analysis —
+  because the stage reads the project's `endpoints` table, not just its own links.
+- **Stage.** `crawl_modes` (in `app/scan.py`, depends on `crawler`) runs
+  automatically in the default scan. Caps: 40 routes/host, 5 req/s, every request
+  under scope + the shared budget. Redirects are NOT followed: the first-hop
+  status and `Location` are the evidence.
+- **No session = `uncompared`**, never "no difference". The dashboard says so
+  explicitly; the run directory gets `crawl-modes.json`.
+  Page: `/projects/<name>/crawl-modes` (linked from the project page).
+- **Classification** (`app/crawl_modes.py`): `auth-gated` (401/403 or a login
+  redirect anonymously, page for the session), `auth-diff` (different final
+  path/title), `auth-blocked` (session lost access), `same`, `uncompared`,
+  `unreachable`. None of these is an authorization verdict.
+- **Evidence → matcher.** The observation is attached to the endpoint finding
+  (`raw_json.response`). The matcher (`_response_tokens`) promotes, at full
+  weight: non-2xx statuses (Tier B corroboration only), specific header NAMES,
+  served body-format ids (`BODY_FORMATS`, e.g. autoindex/Prometheus/git-config),
+  and JSON top-level field names (minus a generic-key stoplist). A 2xx status is
+  never evidence; generic headers (`content-type`, `www-authenticate`, ...) and
+  generic JSON keys (`error`, `email`, ...) never admit a match.
+- **Secrets.** Cookies/authorization/API-key header values are redacted before
+  storage; bodies are never stored by this path (format ids only), and the
+  cookie jar remains host-bound and `https_only`-aware.
+
 ## Scan resumption & scheduling
 
 Two practical gaps, both missing from the current design:
@@ -359,6 +556,13 @@ Write-up:
 {{writeup_text}}
 ```
 
+## Duplicate/near-duplicate playbook policy (standing rule — operator directive 2026-10-23)
+
+- Never auto-delete a playbook that detects the same vulnerability class via a genuinely different method/signature, even if another playbook already covers that vulnerability class.
+- If two playbooks' detection logic can be cleanly merged into one (one is a strict superset or the methods are complementary), merge them and keep the best of both — but always show the diff for operator approval first, never auto-commit.
+- If merging is not clean (the methods are different enough that combining risks losing one path's edge-case handling), KEEP BOTH as separate playbooks tagged as variants of the same vulnerability class, rather than deleting either.
+- Deleting a playbook entirely (not merging) requires explicit operator approval every time — never automatic, never inferred from "looks similar enough."
+
 ## Playbook schema — fixed field names, never rename these
 
 ```yaml
@@ -375,7 +579,23 @@ auto_try: false               # MUST default to false — see Hard Rules
 requires_second_confirmation: false   # true ONLY for credential-related playbooks (Hard Rule 3) — the Suggestions queue must show a separate, explicit "are you sure" step beyond the normal Approve button when this is true
 source: string                # "writeup: <name/link>" or "manual"
 notes: string                  # caveats, false-positive risk, anything to watch for
+body_formats: [string]        # optional: body-format ids this draft detects (see BODY_FORMATS)
+body_formats_required: false  # true = ONLY body_formats count, and one must be observed
 ```
+
+`body_formats` is additive by default: the declared formats are added to the
+formats inferred from the draft's own wording, so an older draft keeps its
+measured behaviour. `body_formats_required: true` is the opt-in strict form
+for drafts whose document grammar IS the mechanism; it also stops a route word
+alone from firing the draft. It is per-draft on purpose: making identity-only
+format claims global cost 41 suggestions across the regression labs (0 gained)
+when measured on 2026-10-27.
+
+**Exploit chains are separate from playbooks.** `playbooks_chains/*.yaml` is a
+read-only correlation surface (`app/chains.py`): each step must reference a
+finding/playbook suggestion the matcher already produced, each link must verify
+a value disclosed by an earlier step, and there is no execution path. Do not
+hang a chain off a Playbook and do not add an auto-execute path to a chain.
 
 `playbook_engine.py` loads every `*.yaml` under `playbooks/` at the start of each scan (hot-reload), validates with Pydantic, and **skips + logs a warning** for anything that fails validation rather than crashing.
 
@@ -2180,3 +2400,32 @@ If anything above isn't on the `PATH` when a collector tries to shell out to it,
 - Log everything to `projects/<name>/runs/<timestamp>/run.log`, not just stdout.
 - No bare `except:` — catch specific exceptions, log them, let the scan continue. One collector (or one missing binary) failing must never kill the whole scan.
 - Favor explicit, boring code over clever abstractions — a single operator needs to be able to read and modify this at 2am during an engagement.
+
+## Second order is semi-manual by design — operator directive 2026-11-11
+
+`second-order-injection-candidate` is promoted in `playbooks/` but it is **never** a
+fully automatic write path, and no agent may make it one:
+
+1. **The write is the operator's action.** Storing a value changes account state and
+   outlives the request, so the tool never performs it. `check_second_order_sink` reads
+   the consuming page only (one GET).
+2. **Every new scan must include the "write a canary" step** before the check can mean
+   anything: store a unique marker through the account, then approve the suggestion with
+   the rendering page URL and that exact marker.
+3. **Without the marker the verdict is `inconclusive`** ("the marker is absent"), never a
+   silent pass and never a finding. `auto_checks.inputs_for` refuses the match with
+   "missing required input(s)" because `marker` has no default — a regression test
+   (`tests/test_csrf_phpinfo_second_order.py::AutoRunGuardTest`) pins that refusal so a
+   future change cannot turn this into an unattended write.
+4. **A marker present in the request URL is refused** (`error`): an echo of our own
+   request must never be reported as storage.
+
+Do not describe this check as automatic in reports, and do not add a default marker,
+a generated canary, or an auto-approval path for it.
+
+**Live result (2026-11-11, authorized mutation on the lab).** Eleven storage fields were
+written and re-read: `/htmli_stored.php ?entry` returned the markup unescaped in a fresh
+GET (confirmed second-order stored HTML injection), eight stayed inconclusive with their
+baselines restored, and three credential/secret fields were skipped before any request
+because their original value cannot be read back. The blog is append-only, so those
+canary entries remain in bWAPP's database; see `labs/bwapp/SECOND_ORDER_2026-11-11.md`.

@@ -1,0 +1,47 @@
+id: verbose-error-information-disclosure
+category: INFO
+trigger:
+  indicator: productId type error returns a framework stack trace
+  context: invalid productId returns a verbose error naming a framework version
+technique: 'Detection-only: send one invalid productId and extract only a framework/version
+  token from the error text. Confirmed on a version banner or stack-trace marker;
+  no user data is read.'
+tool_hint: Bounded HTTP client; one GET with an invalid productId, then a narrow version/stack-trace
+  regex.
+confidence: low
+severity: low
+auto_try: false
+needs_structural_signal: true
+requires_second_confirmation: false
+source: 'writeup: PortSwigger - Lab: Information disclosure in error messages'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=https://portswigger.net/web-security/information-disclosure/exploiting/lab-infoleak-in-error-messages;
+  extraction=offline; extracted_at=2026-10-21T03:36:07+00:00; UNTESTED - methodology
+  only, never auto-run.
+
+  Reviewed for the pilot: one invalid GET, a narrow version regex, and only a short
+  evidence excerpt; no user data.'
+exclude: []
+steps:
+- Request the product page with a valid integer productId and record status plus body
+  length.
+- Request the same page with a non-integer value such as udjat-invalid.
+- Check only for a stack-trace marker or a framework/version banner in the error text.
+- Confirm on the version/stack-trace signal; do not store the full error body or any
+  user data.
+verification:
+  true_positive: The invalid productId returns a stack trace or framework version
+    banner (for example Apache Struts 2 2.3.31), proving verbose error disclosure.
+  false_positive: The application returns a generic error, the probe is blocked before
+    the handler, the version string is unrelated static content, or the response is
+    a login/redirect page.
+references:
+- https://portswigger.net/web-security/information-disclosure/exploiting/lab-infoleak-in-error-messages
+- https://portswigger.net/web-security/information-disclosure/exploiting
+tier: draft
+keywords:
+- information
+- error
+- stack
+- trace
+- version
+- productid

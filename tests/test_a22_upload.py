@@ -183,6 +183,45 @@ class UploadBridgeTests(ProjectCase):
                                                    playbook_engine), 0)
         self.assertEqual(self._matches(), [])
 
+    def test_query_parameter_names_are_not_upload_paths(self):
+        # /download?file=notes.txt is a download link; the word `file` lives in
+        # the query, so it must not queue an upload probe.
+        scan_id = self._seed("/download?file=notes.txt")
+        self.assertEqual(scan._bridge_upload_paths(self.project, scan_id,
+                                                   playbook_engine), 0)
+        self.assertEqual(self._matches(), [])
+
+    def test_the_route_named_by_the_word_still_counts(self):
+        for path in ("/files", "/image", "/upload.php", "/account/avatar",
+                     "/attachments/9"):
+            scan_id = self._seed(path)
+            self.assertEqual(scan._bridge_upload_paths(self.project, scan_id,
+                                                       playbook_engine), 1, path)
+            self.assertIn("example.test" + path,
+                          [r["finding_value"] for r in self._matches()])
+
+    def test_static_asset_file_is_not_an_upload_surface(self):
+        # Measured on ginandjuice (2026-10-26): the word `image` in
+        # /image/scanme/blog/posts/1.jpg queued a file-upload probe against a
+        # plain JPEG GET. A URL whose last segment names a static asset is a
+        # read surface.
+        for path in ("/image/scanme/blog/posts/1.jpg", "/files/report.pdf",
+                     "/photo/hero.webp", "/static/logo.svg",
+                     "/image/scanme/blog/posts/saved", "/files/report",
+                     "/resources/images/avatar.svg"):
+            scan_id = self._seed(path)
+            self.assertEqual(scan._bridge_upload_paths(self.project, scan_id,
+                                                       playbook_engine), 0, path)
+            self.assertEqual(self._matches(), [], path)
+
+    def test_upload_verb_keeps_a_file_named_path(self):
+        # An explicit upload verb is structural evidence; a served filename
+        # after it does not cancel it (e.g. an avatar upload responding with
+        # the stored /uploads/1.jpg).
+        scan_id = self._seed("/uploads/1.jpg")
+        self.assertEqual(scan._bridge_upload_paths(self.project, scan_id,
+                                                   playbook_engine), 1)
+
 
 if __name__ == "__main__":
     unittest.main()

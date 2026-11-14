@@ -19,6 +19,8 @@ STORE_VERSION = 1
 MAX_COOKIES = 50
 MAX_COOKIE_HEADER = 4096
 MAX_COOKIE_VALUE = 2000
+MAX_BEARER = 4096
+_BEARER_RE = re.compile(r"^[A-Za-z0-9._~+/=-]+$")
 _NAME_RE = re.compile(r"^[A-Za-z0-9._-]{1,40}$")
 _COOKIE_NAME_RE = re.compile(r"^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$")
 _CONTROL_RE = re.compile(r"[\x00-\x1f\x7f]")
@@ -56,19 +58,54 @@ def _save(project, data: dict) -> None:
 
 
 def normalize_host(host: str) -> str:
-    """Accept a bare host or host:port; reject schemes, paths and spaces."""
+    """Accept a bare host, host:port, or an IPv6 literal; reject anything else.
+
+    An IPv6 target used to be refused outright ("host must be host:port, not an
+    IPv6 literal"), which made a whole class of targets impossible to test with
+    a session: no login, no authenticated crawl, no authz matrix. The literal is
+    normalised to the bracketed form so one target has one identity:
+    ``::1``, ``[::1]`` and ``[0:0:0:0:0:0:0:1]`` all become ``[::1]``.
+
+    A bare IPv6 with a port is ambiguous (``::1:8080`` is a valid address), so
+    the port requires brackets — the same rule as a URL authority.
+    """
     host = (host or "").strip().lower()
     if not host or any(c.isspace() for c in host) or "/" in host or "@" in host:
         raise SessionError("host must be a bare hostname or host:port")
     if "://" in host:
         raise SessionError("host must not include a scheme")
+    if host.startswith("["):
+        end = host.find("]")
+        if end < 0:
+            raise SessionError("unterminated IPv6 literal")
+        address, rest = host[1:end], host[end + 1:]
+        if rest and not rest.startswith(":"):
+            raise SessionError("unexpected text after the IPv6 literal")
+        return _ipv6_host(address, rest[1:] if rest else "")
     if host.count(":") > 1:
-        raise SessionError("host must be host:port, not an IPv6 literal")
+        # Bare IPv6, no port: nothing to disambiguate.
+        return _ipv6_host(host, "")
     if ":" in host:
         name, _, port = host.partition(":")
         if not name or not port.isdigit() or not 0 < int(port) <= 65535:
             raise SessionError("host port must be 1-65535")
     return host
+
+
+def _ipv6_host(address: str, port: str) -> str:
+    """Bracketed, compressed IPv6 identity, with the port when one was given."""
+    import ipaddress
+    try:
+        parsed = ipaddress.ip_address(address)
+    except ValueError:
+        raise SessionError("invalid IPv6 literal") from None
+    if parsed.version != 6:
+        raise SessionError("brackets are only valid around an IPv6 literal")
+    if not port:
+        return f"[{parsed.compressed}]"
+    if not port.isdigit() or not 0 < int(port) <= 65535:
+        raise SessionError("host port must be 1-65535")
+    return f"[{parsed.compressed}]:{int(port)}"
 
 
 def canonical_host(host: str) -> str:
@@ -114,12 +151,14 @@ def cookie_header(pairs: list[str]) -> str:
 
 
 def save_session(project, name: str, role: str, host: str, cookies_text: str,
-                 notes: str = "", https_only: bool = False) -> dict:
+                 notes: str = "", https_only: bool = False,
+                 bearer: str = "") -> dict:
     """Create or update a session; returns the redacted representation.
 
-    ``https_only`` is the operator-declared transport bind: a session saved
-    with it can never leak its cookies over cleartext http — ``jar_for``
-    denies http for the bound host.
+    A session is either cookie material, a bearer token, or both. ``https_only``
+    is the operator-declared transport bind: a session saved with it can never
+    leak its material over cleartext http — ``jar_for`` and ``headers_for`` deny
+    http for the bound host.
     """
     if not _NAME_RE.match(name or ""):
         raise SessionError("session name must be 1-40 chars of letters, digits, . _ -")
@@ -127,13 +166,22 @@ def save_session(project, name: str, role: str, host: str, cookies_text: str,
         raise SessionError("role must be 1-40 chars of letters, digits, . _ -")
     if len(notes or "") > 500 or _CONTROL_RE.search(notes or ""):
         raise SessionError("notes must be plain text up to 500 chars")
-    pairs = parse_cookies(cookies_text)
+    pairs = parse_cookies(cookies_text) if (cookies_text or "").strip() else []
+    token = (bearer or "").strip()
+    if token:
+        if len(token) > MAX_BEARER:
+            raise SessionError(f"bearer token too long (max {MAX_BEARER})")
+        if not _BEARER_RE.match(token):
+            raise SessionError("bearer token has an invalid shape")
+    if not pairs and not token:
+        raise SessionError("cookies or a bearer token are required")
     data = _load(project)
     data["sessions"][name] = {
         "name": name,
         "role": role,
         "host": normalize_host(host),
         "cookies": pairs,
+        "bearer": token,
         "notes": notes or "",
         "https_only": bool(https_only),
     }
@@ -164,6 +212,8 @@ def _redact(session: dict) -> dict:
         "role": session["role"],
         "host": session["host"],
         "cookie_count": len(session.get("cookies", [])),
+        "has_bearer": bool(session.get("bearer")),
+        "auth_kind": ("bearer" if session.get("bearer") else "cookie"),
         "notes": session.get("notes", ""),
         "https_only": bool(session.get("https_only")),
     }
@@ -193,6 +243,33 @@ def jar_for(project, name: str, host: str, scheme: str = "") -> str | None:
     if session.get("https_only") and scheme == "http":
         return None
     return cookie_header(session.get("cookies", [])) or None
+
+
+def headers_for(project, name: str, host: str, scheme: str = "") -> dict[str, str]:
+    """Transport headers for this session, host-bound exactly like ``jar_for``.
+
+    Juice Shop and most JSON APIs authenticate with ``Authorization: Bearer``;
+    cookie-only sessions cannot reach their protected routes at all. Returning a
+    header map (instead of one cookie string) is what lets both kinds of session
+    share every transport path without a second, weaker code path.
+    """
+    session = get_session(project, name)
+    try:
+        target = normalize_host(host)
+    except SessionError:
+        return {}
+    if canonical_host(target) != canonical_host(session["host"]):
+        return {}
+    if session.get("https_only") and scheme == "http":
+        return {}
+    headers: dict[str, str] = {}
+    cookies = session.get("cookies") or []
+    if cookies:
+        headers["Cookie"] = cookie_header(cookies)
+    token = session.get("bearer") or ""
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    return headers
 
 
 _SECRET_HEADER_RE = re.compile(

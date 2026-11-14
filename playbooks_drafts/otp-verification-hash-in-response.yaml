@@ -1,0 +1,26 @@
+id: otp-verification-hash-in-response
+category: AUTHN
+severity: high
+trigger:
+  indicator: An OTP verification endpoint returns the bcrypt hash of the expected code in its response.
+  context: The hash is the leaked secret, not a formatting quirk; the write-up cracked an 8-digit OTP offline from exactly this.
+confidence: low
+auto_try: false
+requires_second_confirmation: true
+source: "public write-up: Joseph Thacker & xssdoctor, The Bug Bounty Singularity: Our Hackbot (2026-07-01), https://josephthacker.com/hacking/2026/07/01/we-built-a-hackbot.html"
+notes: >-
+  DERIVED FROM A PUBLIC WRITE-UP, INVENTED FIXTURE: the vulnerability class and the discovery idea come from the source above; the lab instance is an invented lookalike, not the reported target, and no CVE is claimed. Auth-class draft with a strong format floor; still requires the second confirmation before any execution.
+exclude: []
+steps:
+- 'Send one request to the verification endpoint using the operator-approved job; never automatically.'
+- 'Confirm only when the response carries a bcrypt prefix (`$2b$`/`$2a$`/`$2y$`) together with OTP vocabulary.'
+- 'Never store or quote the hash: evidence is the field name and the prefix only.'
+references: []
+tier: draft
+keywords:
+- otp
+- verify
+- bcrypt
+body_formats:
+- otp-hash-response
+body_formats_required: true

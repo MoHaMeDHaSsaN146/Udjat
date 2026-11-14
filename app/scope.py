@@ -200,6 +200,55 @@ def write_scope(project_dir: Path, lines: list[str], metadata=None) -> None:
             os.unlink(name)
 
 
+def _declared_origin(project, host: str) -> str | None:
+    """The project's concrete origin when it belongs to this host."""
+    if project is None:
+        return None
+    try:
+        from app.origins import origin_for
+        return origin_for(project, host)
+    except (ImportError, OSError, ValueError):
+        return None
+
+
+def normalize_target(target: str, project, scope_lines: list[str]) -> str:
+    """Rewrite a default-port target to the project's declared origin.
+
+    A project declared as http://host:3000 is still probed by collectors that
+    build http://host/ (implicit 80/443). That request is outside the exact
+    URL rule, so it used to fail scope before the collector could see the
+    real service. Resolve only the default-port case; an explicitly different
+    port must stay untouched and be refused by scope.
+    """
+    try:
+        parts = urllib.parse.urlsplit(target)
+    except ValueError:
+        return target
+    if parts.scheme not in ('http', 'https') or not parts.hostname:
+        return target
+    try:
+        port = parts.port
+    except ValueError:
+        return target
+    if port not in (None, 80, 443):
+        return target
+    origin = _declared_origin(project, parts.hostname)
+    if not origin:
+        return target
+    try:
+        origin_parts = urllib.parse.urlsplit(origin)
+    except ValueError:
+        return target
+    if (origin_parts.scheme not in ('http', 'https') or not origin_parts.hostname
+            or not is_in_scope(origin, scope_lines)):
+        return target
+    if is_in_scope(target, scope_lines):
+        return target
+    return urllib.parse.urlunsplit((origin_parts.scheme, origin_parts.netloc,
+                                   parts.path or '/', parts.query,
+                                   parts.fragment))
+
+
 def is_in_scope(target: str, scope_lines: list[str]) -> bool:
     try:
         rules = [parse_rule(line) for line in validate_lines(list(scope_lines))]
@@ -212,8 +261,18 @@ def is_in_scope(target: str, scope_lines: list[str]) -> bool:
 def check_or_raise(target: str, project_dir: Path) -> None:
     from app.runtime import current
     ctx = current.get()
-    lines = ctx['scope'] if ctx and ctx['project'].project_dir == project_dir else load_scope_lines(project_dir)
-    if not is_in_scope(target, lines):
+    project = (ctx['project'] if ctx and ctx['project'].project_dir == project_dir
+               else None)
+    lines = ctx['scope'] if project is not None else load_scope_lines(project_dir)
+    candidate = target
+    if project is not None and '://' not in target:
+        try:
+            origin = _declared_origin(project, target_host(target))
+        except (ValueError, UnicodeError):
+            origin = None
+        if origin:
+            candidate = origin
+    if not is_in_scope(candidate, lines):
         raise PermissionError(f'target {target!r} is NOT in scope; active request refused')
 
 
@@ -239,18 +298,90 @@ def seed_urls(host, project_dir):
     urls=[]
     for line in validate_lines(list(lines)):
         rule=parse_rule(line)
-        if rule.deny or not host_is_candidate(host,[line]):
+        # host_is_candidate compares hostnames; passing "host:port" here made
+        # every session-bound seed disappear even after the authority fix.
+        candidate_host = host
+        if host.count(":") == 1 and host.rsplit(":", 1)[1].isdigit():
+            candidate_host = host.rsplit(":", 1)[0]
+        if rule.deny or not host_is_candidate(candidate_host,[line]):
             continue
         for scheme in ([rule.scheme] if rule.scheme else ['https','http']):
-            authority='['+host+']' if ':' in host else host
-            if rule.port is not None:
-                authority += ':'+str(rule.port)
+            # "host:port" is an authority, not an IPv6 literal. Wrapping it in
+            # brackets made every session-bound seed invalid: the role-diff
+            # crawl on 192.168.8.51:3000 answered "no in-scope crawl start"
+            # although the scope rule named that exact origin.
+            has_port = host.count(":") == 1 and host.rsplit(":", 1)[1].isdigit()
+            authority = f"[{host}]" if host.count(":") > 1 else host
+            if rule.port is not None and not has_port:
+                authority += ":" + str(rule.port)
             paths=[rule.path] if rule.path is not None else ['/','/robots.txt','/sitemap.xml']
             for path in paths:
                 url=f'{scheme}://{authority}{path}'
                 if is_in_scope(url,lines) and url not in urls:
                     urls.append(url)
-    return urls
+    # Operator-supplied seeds: a route that nothing links to (an account
+    # screen behind a redirect, a POST-only form page) is unreachable by
+    # link-following alone. settings.json seed_paths names those routes.
+    import json
+    from pathlib import Path as _Path
+    from urllib.parse import urlsplit as _urlsplit
+    try:
+        configured = json.loads(
+            (_Path(project_dir) / 'settings.json').read_text(
+                encoding='utf-8')).get('seed_paths') or []
+    except (OSError, ValueError):
+        configured = []
+    # A bare seed inherits the scheme and port the project declared. Building
+    # `https://host` unconditionally made every operator seed unreachable on an
+    # http-only target (measured 2026-11-03: scope http://192.168.8.51:3000,
+    # /rest/products/search?q=apple was dropped by is_in_scope before any
+    # engine saw it, so the confirmed injectable route never entered the run).
+    from app.origins import base_url as _declared_origin
+    project = (ctx['project'] if ctx and ctx['project'].project_dir == project_dir
+               else None)
+    declared = _declared_origin(project) if project is not None else None
+    extra = []
+    for entry in configured:
+        if not isinstance(entry, str) or not entry.strip():
+            continue
+        entry = entry.strip()
+        # Only a PREFIX makes the entry absolute. A bare path whose query
+        # embeds a URL (`/redirect?to=https://owasp.org`) contains '://' but is
+        # still a path on this host; treating it as absolute left hostname None,
+        # the seed was silently dropped, and the open-redirect route never
+        # entered the inventory (measured 2026-11-03).
+        if entry.lower().startswith(('http://', 'https://')):
+            url = entry
+        else:
+            path = entry if entry.startswith('/') else '/' + entry
+            candidates = []
+            if declared:
+                parts = _urlsplit(declared)
+                if parts.hostname == host:
+                    candidates.append(f'{parts.scheme}://{parts.netloc}{path}')
+            for line in validate_lines(list(lines)):
+                rule = parse_rule(line)
+                if rule.deny or not host_is_candidate(host, [line]):
+                    continue
+                authority = '[' + host + ']' if ':' in host else host
+                if rule.port is not None:
+                    authority += ':' + str(rule.port)
+                for scheme in ([rule.scheme] if rule.scheme else ['http', 'https']):
+                    candidates.append(f'{scheme}://{authority}{path}')
+            url = next((c for c in candidates if is_in_scope(c, lines)), None)
+            if url is None:
+                continue
+        try:
+            same_host = _urlsplit(url).hostname == host
+        except ValueError:
+            same_host = False
+        if same_host and is_in_scope(url, lines) and url not in extra:
+            extra.append(url)
+    # Operator seeds come first: the external engines accept only a handful
+    # of roots, and a target that publishes robots.txt/sitemap.xml otherwise
+    # fills every slot with defaults and silently drops the route the operator
+    # needed (measured 2026-11-02: showTransactions never fetched).
+    return extra + [url for url in urls if url not in extra]
 
 
 def urlopen(url, *args, **kwargs):
@@ -259,23 +390,55 @@ def urlopen(url, *args, **kwargs):
     Optional proxy="http(s)://host:port" (no credentials) routes the request
     through a local inspection proxy (e.g. Burp) for manual review â€” the
     DESTINATION is still scope-checked exactly as without a proxy.
+
+    ``follow_redirects=False`` returns the exact first-hop response and lets
+    urllib raise ``HTTPError`` for a 3xx. The dual-mode crawl needs that: a
+    redirect to a login page is evidence about that route, not a detour to be
+    silently followed (and the caller still gets the status/Location headers).
     """
     from app.runtime import current
     ctx = current.get()
     if ctx is None:
         raise PermissionError('target HTTP requires an explicit run context')
     address = url.full_url if isinstance(url, urllib.request.Request) else url
-    check_or_raise(address, ctx['project'].project_dir)
+    target = normalize_target(address, ctx['project'], ctx['scope'])
+    if isinstance(url, urllib.request.Request):
+        if target != address:
+            headers = {k: v for k, v in url.headers.items()
+                       if k.lower() != 'host'}
+            url = urllib.request.Request(
+                target, data=url.data, headers=headers,
+                method=url.get_method())
+        # Otherwise keep the Request intact.  Replacing it with the URL string
+        # silently downgraded POST to GET and dropped body/headers (measured
+        # 2026-11-07: every active_web login reached Juice Shop as GET and
+        # returned 500, while a direct POST returned 200).
+    else:
+        url = target
+    check_or_raise(target, ctx['project'].project_dir)
     class ScopedRedirect(urllib.request.HTTPRedirectHandler):
         def redirect_request(self, req, fp, code, msg, headers, newurl):
             try:
+                newurl = normalize_target(newurl, ctx['project'], ctx['scope'])
                 check_or_raise(newurl, ctx['project'].project_dir)
             except (PermissionError, ValueError):
                 fp.close()
                 raise
             return super().redirect_request(req, fp, code, msg, headers, newurl)
+    class ObservedRedirect(ScopedRedirect):
+        """Report the 3xx instead of following it.
+
+        The hop is deliberately NOT scope-checked: refusing it would hide the
+        most informative case (a login/OAuth redirect to a host outside the
+        engagement). Nothing is sent to that host — the response itself is the
+        evidence, and the Location header is stored redacted.
+        """
+        def redirect_request(self, req, fp, code, msg, headers, newurl):
+            return None
     from app.budget_http import handlers as budget_handlers
-    handlers = [ScopedRedirect(), *budget_handlers(kwargs.get("context"))]
+    redirect_handler = (ScopedRedirect() if kwargs.pop('follow_redirects', True)
+                        else ObservedRedirect())
+    handlers = [redirect_handler, *budget_handlers(kwargs.get("context"))]
     context = kwargs.pop('context', None)
     if context is not None:
         pass  # SSL context is supplied to the budget HTTPS handler above.
@@ -290,4 +453,14 @@ def urlopen(url, *args, **kwargs):
             raise ValueError("proxy must be http(s)://host:port with no credentials")
         handlers.append(urllib.request.ProxyHandler(
             {"http": proxy, "https": proxy}))
+    else:
+        # An explicit EMPTY ProxyHandler. Without one, build_opener() installs
+        # the default ProxyHandler, which reads HTTP_PROXY/HTTPS_PROXY from the
+        # environment and sends *target* traffic through it. Measured on this
+        # machine (2026-10-26): HTTP_PROXY was set by the IDE, 83 of 208
+        # loopback responses came back 502 from that proxy, and one scan of the
+        # same 187 routes stalled for 10 462 s while an identical re-run took
+        # 477 s. A recon tool must not route engagement traffic through a
+        # developer's proxy unless the caller asked for it (`proxy=` above).
+        handlers.append(urllib.request.ProxyHandler({}))
     return urllib.request.build_opener(*handlers).open(url, *args, **kwargs)

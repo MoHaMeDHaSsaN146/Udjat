@@ -1,0 +1,34 @@
+id: apache-config-info-page-anonymous-access
+category: INFO
+trigger:
+  indicator: http://example.test/server-info
+confidence: low
+auto_try: false
+requires_second_confirmation: false
+source: 'writeup: C:\Users\Mohamed Hassan\AppData\Local\Temp\opencode\writeups_opencode_batch2\19_apache_config_info_page_anonymous_access.md'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=C:\Users\Mohamed Hassan\AppData\Local\Temp\opencode\writeups_opencode_batch2\19_apache_config_info_page_anonymous_access.md;
+  extraction=offline; extracted_at=2026-10-23T08:02:21+00:00; UNTESTED - methodology
+  only, never auto-run.
+
+  Offline parse: 0 weapon line(s) and 0 code block(s) dropped by the denylist. Unreviewed
+  heuristic — operator must edit before saving. mod_info pages publish the exact build
+  configuration and loaded modules, sharply narrowing exploit selection; the fix is
+  Require local on the handler or removing mod_info.
+
+  Related: apache-status-page-anonymous-access'
+exclude: []
+steps:
+- Send one HTTP GET to `<base>/server-info`, without following redirects.
+- 'Confirm exposure only when the response is HTTP 200 AND the body is a mod_info
+  report: the "Apache Server Information" heading together with the "Server compiled
+  with" summary.'
+- 'This differs from the status page check: server-info discloses BUILD CONFIGURATION
+  (compiled modules and flags), while server-status discloses live workers.'
+- An HTTP 200 without that structure is not found; HTTP 401/403 is access-controlled;
+  HTTP 404/410 is absent.
+- HTTP 301/302 is inconclusive; HTTP 429/5xx is inconclusive and rerun.
+- Evidence names the heading markers only — never quote compile flags, module lists,
+  or configured directives from the page.
+references: []
+tier: draft
+keywords: []

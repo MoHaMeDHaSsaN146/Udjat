@@ -1,0 +1,36 @@
+id: jsonp-callback-reflection-probe
+category: INPVAL
+trigger:
+  indicator: http://example.test/api/user
+confidence: low
+auto_try: false
+requires_second_confirmation: false
+source: 'writeup: C:\Users\Mohamed Hassan\AppData\Local\Temp\opencode\writeups_opencode_batch2\09_jsonp_callback_reflection_probe.md'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=C:\Users\Mohamed Hassan\AppData\Local\Temp\opencode\writeups_opencode_batch2\09_jsonp_callback_reflection_probe.md;
+  extraction=offline; extracted_at=2026-10-23T08:01:36+00:00; UNTESTED - methodology
+  only, never auto-run.
+
+  Offline parse: 0 weapon line(s) and 0 code block(s) dropped by the denylist. Unreviewed
+  heuristic — operator must edit before saving. A wrapping endpoint executes attacker-named
+  functions in the site''s origin context for data-read abuse; the fix is removing
+  JSONP in favor of CORS-protected JSON (or strict Content-Type plus anti-XSSI tokens).
+
+  Related: subversion-working-copy-database-exposure'
+exclude: []
+steps:
+- 'Send baseline HTTP GET request one to the endpoint, then request two with the callback
+  parameter set to a unique alphanumeric canary (default parameter name: callback),
+  both without following redirects.'
+- Confirm JSONP only when the canary response is HTTP 200, its content type is JavaScript
+  or JSON, AND the body begins with the canary — the endpoint wraps attacker-chosen
+  text into an executable script response.
+- Reflection in a non-script content type (e.g. text/html) is not found — browsers
+  will not execute it as script; no reflection at all is also not found.
+- HTTP 401/403/3xx/429/5xx on either request is inconclusive (refresh session / timing)
+  — no verdict from unavailable endpoints.
+- Evidence records the content type and reflection yes/no only — never the surrounding
+  payload body.
+- Exactly two requests; no payload chaining, no cross-site delivery simulation.
+references: []
+tier: draft
+keywords: []

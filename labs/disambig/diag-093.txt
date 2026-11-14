@@ -1,0 +1,69 @@
+== renamed /x/093/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx ==
+  A (moved away from): broad-wp-config-backup-served
+  B (moved to)       : broad-wp-rest-user-enumeration
+  band: ['broad-wp-config-backup-served', 'broad-wp-rest-user-enumeration']
+
+== finding text embedded for this route ==
+  GET /x/093/qzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtxqzkvbnmrtx. status 200. content type text/plain; charset=utf-8. header server: nginx/1.24.0 Python/3.11.9. body formats wp-config-backup. body stats colon_records=0, ini_sections=0, lines=5, spec_paths=0. body length 136
+
+== A evidence ==
+  The response is PHP source rather than executed output: define calls for DB_NAME, DB_USER and DB_PASSWORD, plus a table_prefix assignment.
+
+== B evidence ==
+  The users collection answers with a JSON array of account objects carrying id, name, slug, url and avatar_urls, so the site author accounts and their display names are readable without authentication.
+
+  features shared by both entries (6) — ranked by lexical-v2 weight
+    tok:and                            A= 1.69  B= 2.10
+    tok:the                            A= 1.69  B= 2.10
+    tok:name                           A= 1.69  B= 1.69
+    chr:name                           A= 1.26  B= 1.47
+    chr:able                           A= 1.26  B= 1.26
+    chr:user                           A= 1.26  B= 1.26
+
+  features only A has (144) — the discriminators that exist
+    tok:db                             A= 2.39  B= 0.00
+    tok:assignment                     A= 1.69  B= 0.00
+    tok:calls                          A= 1.69  B= 0.00
+    tok:define                         A= 1.69  B= 0.00
+    tok:executed                       A= 1.69  B= 0.00
+    tok:for                            A= 1.69  B= 0.00
+    tok:is                             A= 1.69  B= 0.00
+    tok:output                         A= 1.69  B= 0.00
+    tok:password                       A= 1.69  B= 0.00
+    tok:php                            A= 1.69  B= 0.00
+    tok:plus                           A= 1.69  B= 0.00
+    tok:prefix                         A= 1.69  B= 0.00
+    tok:rather                         A= 1.69  B= 0.00
+    tok:response                       A= 1.69  B= 0.00
+
+  features only B has (205)
+    tok:account                        A= 1.69  B= 0.00
+    tok:accounts                       A= 1.69  B= 0.00
+    tok:answers                        A= 1.69  B= 0.00
+    tok:are                            A= 1.69  B= 0.00
+    tok:array                          A= 1.69  B= 0.00
+    tok:authentication                 A= 1.69  B= 0.00
+    tok:author                         A= 1.69  B= 0.00
+    tok:avatar                         A= 1.69  B= 0.00
+    tok:carrying                       A= 1.69  B= 0.00
+    tok:collection                     A= 1.69  B= 0.00
+    tok:display                        A= 1.69  B= 0.00
+    tok:id                             A= 1.69  B= 0.00
+    tok:json                           A= 1.69  B= 0.00
+    tok:names                          A= 1.69  B= 0.00
+
+  finding features found in A (0) — by finding weight
+    (none)
+
+  finding features found in B (4)
+    chr:ctio                           A= 1.26  B= 1.26
+    chr:ecti                           A= 1.26  B= 1.26
+    chr:scol                           A= 1.26  B= 1.26
+    chr:tion                           A= 1.26  B= 1.47
+
+== the decision ==
+  cosine(A entry, B entry) = 0.1070  (how alike the two exemplars already are)
+  cosine(finding, A)       = 0.0792
+  cosine(finding, B)       = 0.1076
+  A-only features present in finding: 0/144
+  B-only features present in finding: 4/205

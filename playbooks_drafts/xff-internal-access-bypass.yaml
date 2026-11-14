@@ -1,0 +1,25 @@
+id: xff-internal-access-bypass
+category: INFO
+trigger:
+  indicator: https://host/biz/admin
+confidence: low
+auto_try: false
+requires_second_confirmation: false
+source: 'writeup: h1-#1011767'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=hackerone.com/reports/1011767; extraction=offline;
+  extracted_at=2026-10-21T03:38:44+00:00; UNTESTED - methodology only, never auto-run.
+
+  Offline parse: 0 weapon line(s) and 0 code block(s) dropped by the denylist. Unreviewed
+  heuristic — operator must edit before saving. Do not trust client-controlled forwarded
+  headers for authorization or routing.'
+exclude: []
+steps:
+- Send a baseline GET with no headers to the protected path and record status (expected
+  403).
+- 'Resend the identical path with `X-Forwarded-For: 127.0.0.1` and record status.'
+- Confirm only when baseline is 403 and the forwarded-header variant is 200; header
+  names (never values) may be cited in evidence, for example a response marker naming
+  the internal-ip state.
+references: []
+tier: draft
+keywords: []

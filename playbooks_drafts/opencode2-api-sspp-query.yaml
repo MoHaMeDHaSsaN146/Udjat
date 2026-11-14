@@ -1,0 +1,46 @@
+id: opencode2-api-sspp-query
+category: INPVAL
+trigger:
+  indicator: forgot-password username is embedded in an internal API query string
+  context: adding %26field=x%23 changes the internal API error from Invalid username
+    to Invalid field
+technique: 'Detection-only: POST a baseline username and a URL-encoded injected parameter
+  to the forgot-password endpoint, then compare fixed error markers. Confirmed when
+  the injected field changes the internal API error; no reset token is requested or
+  extracted.'
+tool_hint: Two POSTs with application/x-www-form-urlencoded; compare status, length,
+  and fixed error markers only.
+confidence: low
+severity: high
+auto_try: false
+requires_second_confirmation: true
+source: 'writeup: PortSwigger - Lab: Exploiting server-side parameter pollution in
+  a query string'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=https://portswigger.net/web-security/api-testing/server-side-parameter-pollution/lab-exploiting-server-side-parameter-pollution-in-query-string;
+  extraction=offline; extracted_at=2026-10-22T18:07:08+00:00; UNTESTED - methodology
+  only, never auto-run.
+
+  Reviewed for the second pilot: two POSTs, fixed error markers only, no reset token
+  and no login.'
+exclude: []
+steps:
+- POST username=administrator and record the baseline error marker.
+- POST username=administrator%26field=x%23 and record the new error marker.
+- Confirm when the injected request produces a different fixed internal-API marker
+  such as Invalid field or Parameter is not supported.
+- Do not request a reset token, do not reset a password, and do not log in as the
+  administrator.
+verification:
+  true_positive: The injected field parameter changes the internal API error, proving
+    user input reaches a server-side query string without encoding.
+  false_positive: Both requests return the same generic error, the application encodes
+    the ampersand, or a WAF blocks the probe.
+references:
+- https://portswigger.net/web-security/api-testing/server-side-parameter-pollution/lab-exploiting-server-side-parameter-pollution-in-query-string
+- https://portswigger.net/web-security/api-testing/server-side-parameter-pollution
+tier: draft
+keywords:
+- api
+- server-side-parameter-pollution
+- query-string
+- forgot-password

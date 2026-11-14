@@ -1,0 +1,21 @@
+id: reflected-script-xss
+category: INPVAL
+trigger:
+  indicator: "user input is rendered into an HTML page, form result or custom header"
+  context: "reflected search/login/header pages where encoding is the only control"
+technique: "Send one inert script payload through a query parameter, form field or request header. Confirmation requires the exact <script> (or IMG/breakout) payload in a 2xx HTML body; an encoded copy is not_found and raw markup in JSON/XML is inconclusive."
+tool_hint: "built-in reflected-script-xss check from the matching report page"
+confidence: high
+severity: high
+auto_try: false
+requires_second_confirmation: false
+source: "manual"
+notes: "Read-only for GET/header. A form source sends one inert failed POST, never a login or account change. The payload has no data access and no outbound callback. Raw markup in a non-HTML response is deliberately not confirmed: this check did not observe the client sink."
+steps:
+  - "Provide the URL, the parameter or field/header name, and the source (query, form or header)."
+  - "For a form, add the submit button to extra, e.g. {\"form\": \"submit\"}; without it legacy PHP handlers never run the vulnerable branch."
+  - "Approve the match; the check sends one benign baseline and one payload request."
+  - "Confirmed needs the exact payload in a 2xx HTML response. Encoded-only is not_found; a login/redirect gate or a non-2xx is inconclusive."
+verification:
+  true_positive: "The probe body contains the exact payload while the baseline does not, the response is HTML and the status is 2xx. Evidence records the source, field, statuses, content type and raw/encoded flags."
+  false_positive: "The payload appears only encoded, a cache replays another response, the page is a generic error, or the response is JSON/XML without an observed client sink."

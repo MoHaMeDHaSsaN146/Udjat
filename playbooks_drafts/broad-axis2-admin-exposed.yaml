@@ -1,0 +1,19 @@
+id: broad-axis2-admin-exposed
+category: AUTHN
+trigger:
+  indicator: "http://example.test/axis2/services/listServices — Axis2 service listing reachable"
+confidence: low
+auto_try: false
+requires_second_confirmation: false
+source: "synthetic: cybergym-broad 2026-10-27 (INVENTED scenario — not a CVE, not a write-up, no real report)"
+notes: "PROVENANCE: input_kind=invented_scenario; batch=cybergym-broad-2026-10-27; no external source exists for this scenario and none is claimed. UNTESTED by any automated check — methodology only, never auto-run. Detection here is passive: one bounded GET, verdict from the served document, no payloads, no mutation. Class: admin console. Stack: Axis2."
+exclude: []
+steps:
+- "Send one GET to the listing route."
+- "Confirm only when the page lists deployed services."
+- "Report the service count only. Do not call a service."
+- "A 404 is absence."
+references: []
+tier: draft
+keywords: ["axis2", "services"]
+body_formats: ["axis2-admin"]

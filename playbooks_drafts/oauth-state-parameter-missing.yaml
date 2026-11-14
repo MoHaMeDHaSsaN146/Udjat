@@ -1,0 +1,26 @@
+id: oauth-state-parameter-missing
+category: AUTHN
+trigger:
+  indicator: https://host/oauth2/authorize
+confidence: low
+auto_try: false
+requires_second_confirmation: true
+source: 'writeup: h1-#2688'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=hackerone.com/reports/2688; extraction=offline;
+  extracted_at=2026-10-22T22:21:05+00:00; UNTESTED - methodology only, never auto-run.
+
+  Offline parse: 0 weapon line(s) and 0 code block(s) dropped by the denylist. Unreviewed
+  heuristic — operator must edit before saving. Always bind a per-session `state`
+  token to the authorization request, verify it server-side on the callback, and store
+  the expected value in the user session rather than in the URL.'
+exclude: []
+steps:
+- Take the operator-supplied authorization start URL and issue one plain GET; record
+  the redirect Location the application returns to the provider.
+- Confirm only when the outbound address contains `client_id=` and `redirect_uri=`
+  but no `state=` (nor a nonce token) in the same query string.
+- Evidence limited to which query parameter names were present and absent; codes,
+  tokens and any exchange endpoint are never touched.
+references: []
+tier: draft
+keywords: []

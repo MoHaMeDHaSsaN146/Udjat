@@ -3,12 +3,14 @@
 {% block body %}
 <h1>Suggestions queue <span class="muted">{{ project_name }}</span></h1>
 <p><a href="/projects/{{ project_name }}/suggestions?show=suggested">suggested</a> · <a href="/projects/{{ project_name }}/suggestions?show=all">all (incl. decided)</a></p>
+<p><b>{{ unique_count }}</b> unique pending{% if duplicate_of %} · {{ duplicate_of|length }} duplicate row(s) folded into them — same host, route, parameter and playbook
+{% if show == "suggested" %}<form class="inline" method="post" action="/api/projects/{{ project_name }}/suggestions/collapse"><button type="submit">Reject duplicates</button></form>{% endif %}{% endif %}</p>
 <table>
 <tr><th>match</th><th>playbook</th><th>finding</th><th>status</th><th>why / result</th><th>verify: true vs false positive</th><th></th></tr>
 {% for r in rows %}
 {% set pb = lib[r.playbook_id] if r.playbook_id in lib else none %}
 <tr>
-<td>{{ r.match_id }}</td>
+<td>{{ r.match_id }}{% if duplicate_of and r.match_id in duplicate_of %}<br><span class="muted">duplicate of #{{ duplicate_of[r.match_id] }}</span>{% endif %}</td>
 <td><code>{{ r.playbook_id }}</code><br><span class="muted">{{ (pb.severity if pb else "?") }} · {{ (pb.category if pb else "?") }}{% if pb and pb.tier != "tested" %} · tier:{{ pb.tier }}{% endif %}</span>{% if pb and pb.steps %}<br><span class="muted">{{ pb.steps|length }} steps: {{ (pb.steps[0] or "")[:90] }}{% if pb.steps|length > 1 %} …{% endif %}</span>{% endif %}</td>
 <td><code>{{ r.hostname }}</code><br>{{ r.finding_value[:140] }}</td>
 <td><span class="badge {{ r.status }}">{{ r.status }}</span>{% if r.approved_by %}<br><span class="muted">by {{ r.approved_by }}<br>{{ r.approved_at or "" }}</span>{% endif %}</td>

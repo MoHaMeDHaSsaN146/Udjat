@@ -74,9 +74,9 @@ def check_once() -> list[tuple[str, int]]:
     if not PROJECTS_DIR.exists():
         return started
     for child in sorted(PROJECTS_DIR.iterdir()):
-        if not child.is_dir() or not (child / "project.db").exists():
+        if not child.is_dir() or not db.project_db_exists(child):
             continue
-        db_path = child / "project.db"
+        db_path = db.db_path_for(child)
         try:
             if not is_due(db_path):
                 continue
@@ -145,8 +145,9 @@ def resolve_project(name: str) -> Project:
     from app.scan import ensure_project
 
     project_dir = PROJECTS_DIR / name
-    if not (project_dir / "project.db").exists():
+    db_path = db.db_path_for(project_dir, name)
+    if not db_path.exists():
         raise ValueError(f"unknown project {name!r}")
-    target = db.get_meta(project_dir / "project.db", "root_target") or name
+    target = db.get_meta(db_path, "root_target") or name
     from app.models import Project
-    return Project(name, target, project_dir, project_dir / "project.db", project_dir / ".scope")
+    return Project(name, target, project_dir, db_path, project_dir / ".scope")

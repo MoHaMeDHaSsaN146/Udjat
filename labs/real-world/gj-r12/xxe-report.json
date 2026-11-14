@@ -1,0 +1,12 @@
+{
+  "literal": {
+    "status": 400,
+    "body": "\"Product ID must be a number\"",
+    "expanded": false
+  },
+  "file": {
+    "status": 400,
+    "body": "\"Store ID could not be parsed from XML\"",
+    "leaked": false
+  }
+}

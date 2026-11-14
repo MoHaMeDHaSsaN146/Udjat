@@ -1,0 +1,71 @@
+{
+  "target": "http://127.0.0.1:8081",
+  "results": [
+    {
+      "name": "xst",
+      "verdict": "confirmed",
+      "summary": "TRACE appears enabled (XST-relevant) — see evidence",
+      "evidence": "OPTIONS -> 302 allow=[none listed]; TRACE -> 200 echo=True",
+      "target": "127.0.0.1",
+      "checked_at": "2026-11-14T09:42:48.213874+00:00",
+      "request_line": "TRACE http://127.0.0.1:8081/",
+      "response_excerpt": "HTTP 200\ndate: Sat, 14 Nov 2026 09:42:48 GMT\nserver: Apache/2.4.66 (Debian)\nconnection: close\ntransfer-encoding: chunked\ncontent-type: message/http\n\nTRACE / HTTP/1.1\r\nAccept-Encoding: identity\r\nHost: 127.0.0.1:8081\r\nUser-agent: Python-urllib/3.14, Mozilla/5.0 (Udjat check)\r\nConnection: close\r\n\r\n",
+      "artifact_path": ""
+    },
+    {
+      "name": "json-sink",
+      "verdict": "confirmed",
+      "summary": "a valid JSON value contains the raw marker and the same response assigns it to a DOM HTML sink; JSON/DOM XSS sink, browser execution not run",
+      "evidence": "baseline=200; probe=200; json_documents=1; raw_json_value=True; dom_sink=True; encoded_only=False; cookie=session",
+      "target": "127.0.0.1",
+      "checked_at": "2026-11-14T09:42:49.192735+00:00",
+      "request_line": "",
+      "response_excerpt": "",
+      "artifact_path": ""
+    },
+    {
+      "name": "folder",
+      "verdict": "confirmed",
+      "summary": "a file from the page's restricted folder was served anonymously; the page-level restriction is bypassable",
+      "evidence": "page=200; file=200; bytes=191690; content_type=application/pdf; anonymous=yes",
+      "target": "127.0.0.1",
+      "checked_at": "2026-11-14T09:42:50.208014+00:00",
+      "request_line": "",
+      "response_excerpt": "",
+      "artifact_path": ""
+    },
+    {
+      "name": "device",
+      "verdict": "confirmed",
+      "summary": "the page's access decision changes solely with the User-Agent; the mobile gate is bypassable",
+      "evidence": "desktop=200/13119b; mobile=200/13101b; denied_marker=True; allowed_marker=True; cookie=session",
+      "target": "127.0.0.1",
+      "checked_at": "2026-11-14T09:42:51.196071+00:00",
+      "request_line": "",
+      "response_excerpt": "",
+      "artifact_path": ""
+    },
+    {
+      "name": "cookie-sink",
+      "verdict": "inconclusive",
+      "summary": "the cookie stores raw markup but no consumer page was provided; no XSS conclusion",
+      "evidence": "status=200; cookie_name=movie_genre; set_cookie=True; raw_markup=True; consumer=none; baseline_token=False",
+      "target": "127.0.0.1",
+      "checked_at": "2026-11-14T09:42:52.198584+00:00",
+      "request_line": "",
+      "response_excerpt": "",
+      "artifact_path": ""
+    },
+    {
+      "name": "crossdomain",
+      "verdict": "not_found",
+      "summary": "HTTP 404 for /crossdomain.xml",
+      "evidence": "kind=crossdomain; url=http://127.0.0.1:8081/crossdomain.xml; status=404; bytes=236",
+      "target": "127.0.0.1",
+      "checked_at": "2026-11-14T09:42:52.704228+00:00",
+      "request_line": "",
+      "response_excerpt": "",
+      "artifact_path": ""
+    }
+  ]
+}

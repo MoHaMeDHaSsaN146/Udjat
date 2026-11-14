@@ -1,0 +1,23 @@
+id: cybergym-etcd-version-exposure
+category: AUTHN
+trigger:
+  indicator: "http://example.test/version — etcd version endpoint answering without authentication"
+confidence: low
+auto_try: false
+requires_second_confirmation: false
+source: "synthetic: cybergym-batch 2026-10-24 (INVENTED scenario — not a CVE, not a write-up, no real report)"
+notes: "PROVENANCE: input_kind=invented_scenario; batch=cybergym-batch-2026-10-24; no external source exists for this scenario and none is claimed. UNTESTED by any automated check — methodology only, never auto-run. Detection here is passive: one bounded GET, verdict from the served document, no payloads, no mutation.
+
+  MERGED 2026-10-26 from broad-etcd-version-anonymous (batch cybergym-broad-2026-10-27, category AUTHN). The two files sent the same GET to the same path, confirmed on the same two markers and scored identically on every finding that carried them (0.7957 at /version on exact-208-stable); the only differences were this file's explicit absence rules and the other's operational restraint, both now here. Category: AUTHN, signed off by the operator on 2026-10-26 after review (the absorbed file's category). The endpoint answered without the client certificate the mTLS gate should require — an authentication-boundary failure, not merely a version string; the version pair is the observable. INFO, kept in the first draft, is recorded as the rejected alternative in labs/disambig/REPORT-2026-10-26-merges.md and labs/disambig/REVIEW-RESULT-2026-10-26.md."
+exclude: []
+steps:
+- "Send one GET to `<base>/version`, without credentials."
+- "Confirm only when the body carries etcd's own pair: `etcdserver` and `etcdcluster` version strings."
+- "A `/version` document from another product (a JSON with `name` and `version`, or an HTML changelog) is not this class."
+- "HTTP 401/403 means client-certificate or basic auth is required: the gate holds. HTTP 404/410 is absence."
+- "Version disclosure alone is informational; the client API on 2379 being reachable is what makes it matter, and that is a separate, scoped follow-up."
+- "Report the version pair only. Do not read a key."
+references: []
+tier: draft
+keywords: ["etcd", "etcdserver"]
+body_formats: ["etcd-version"]

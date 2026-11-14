@@ -1,0 +1,191 @@
+{
+  "generated_at": "2026-10-29T11:22:30+00:00",
+  "stamp": "20261029T112230Z",
+  "dry_run": false,
+  "targets": [
+    "https://ginandjuice.shop/catalog?searchTerm=test&category=Books"
+  ],
+  "candidate_sources": [
+    "cli"
+  ],
+  "stopped": "",
+  "stats": {
+    "candidates": 1,
+    "probes_planned": 23,
+    "probes": 23,
+    "pages": 23,
+    "findings": 4,
+    "unconfirmed": 0,
+    "notes": 4
+  },
+  "findings": [
+    {
+      "detector": "dom_data_manipulation",
+      "category": "CLIENT",
+      "url": "https://ginandjuice.shop/catalog?searchTerm=test&category=Books",
+      "param": "searchTerm",
+      "source": "URL parameter 'searchTerm'",
+      "sink": "input.value",
+      "evidence": [
+        "sink input.value received the canary (caller:  at push (<anonymous>:14:28) | at HTMLInputElement.set [as value] (<anonymous>:131:36) | at https://ginandjuice.shop/catalog?searchTerm=domdata76ce947c8905&category=Books:74:76)",
+        "canary written into the DOM by page script: domdata76ce947c8905"
+      ],
+      "confidence": "high",
+      "confirmations": 1,
+      "runs_ok": 1,
+      "runs_total": 1
+    },
+    {
+      "detector": "js_versions",
+      "category": "INFO",
+      "url": "https://ginandjuice.shop/catalog?searchTerm=test&category=Books",
+      "param": "angular",
+      "source": "window runtime version",
+      "sink": "AngularJS 1.7.7",
+      "evidence": [
+        "AngularJS 1.7.7 detected from runtime (version object exposed on window)",
+        "MEDIUM CVE-2020-7676: XSS via regex-based HTML input replacement (affects <1.8.0) — https://www.cve.org/CVERecord?id=CVE-2020-7676"
+      ],
+      "confidence": "high",
+      "confirmations": 1,
+      "runs_ok": 1,
+      "runs_total": 1
+    },
+    {
+      "detector": "link_manipulation",
+      "category": "CLIENT",
+      "url": "https://ginandjuice.shop/catalog?searchTerm=test&category=Books",
+      "param": "category",
+      "source": "URL parameter 'category'",
+      "sink": "setAttribute[href]",
+      "evidence": [
+        "sink setAttribute[href] received the canary (caller:  at push (<anonymous>:14:28) | at Element.setAttribute (<anonymous>:106:29) | at ga (https://ginandjuice.shop/resources/js/angular_1-7-7.js:170:271))",
+        "link target controlled by 'category': https://linkmanaf23383b27ec.udjat.invalid/link"
+      ],
+      "confidence": "high",
+      "confirmations": 1,
+      "runs_ok": 1,
+      "runs_total": 1
+    },
+    {
+      "detector": "link_manipulation",
+      "category": "CLIENT",
+      "url": "https://ginandjuice.shop/catalog?searchTerm=test&category=Books",
+      "param": "searchTerm",
+      "source": "URL parameter 'searchTerm'",
+      "sink": "setAttribute[href]",
+      "evidence": [
+        "sink setAttribute[href] received the canary (caller:  at push (<anonymous>:14:28) | at Element.setAttribute (<anonymous>:106:29) | at ga (https://ginandjuice.shop/resources/js/angular_1-7-7.js:170:271))",
+        "link target controlled by 'searchTerm': https://linkman819e507c2828.udjat.invalid/link"
+      ],
+      "confidence": "high",
+      "confirmations": 1,
+      "runs_ok": 1,
+      "runs_total": 1
+    }
+  ],
+  "unconfirmed": [],
+  "notes": [
+    {
+      "detector": "dom_data_manipulation",
+      "url": "https://ginandjuice.shop/catalog?searchTerm=test&category=Books",
+      "param": "category",
+      "note": "canary domdatad564bc809448 is present in the response markup but no instrumented DOM write was observed",
+      "count": 1
+    },
+    {
+      "detector": "dom_redirect",
+      "url": "https://ginandjuice.shop/catalog?searchTerm=test&category=Books",
+      "param": "category",
+      "note": "canary redir37473cc00759 reached a location sink but no navigation request was observed",
+      "count": 1
+    },
+    {
+      "detector": "dom_redirect",
+      "url": "https://ginandjuice.shop/catalog?searchTerm=test&category=Books",
+      "param": "searchTerm",
+      "note": "canary redir30b09542f6c7 reached a location sink but no navigation request was observed",
+      "count": 1
+    },
+    {
+      "detector": "dom_xss",
+      "url": "https://ginandjuice.shop/catalog?searchTerm=test&category=Books",
+      "param": "searchTerm",
+      "note": "canary xssdce3050f9589 reached sink setAttribute[href] received the canary (caller:  at push (<anonymous>:14:28) | at Element.setAttribute (<anonymous>:106:29) | at ga (https://ginandjuice.shop/resources/js/angular_1-7-7.js:170:271)) but no script executed (CSP or an inert sink)",
+      "count": 3
+    }
+  ],
+  "guard": {
+    "allowed_requests": 399,
+    "blocked_count": 0,
+    "blocked": [],
+    "stop_reason": "",
+    "log_path": "D:\\Udjat\\data\\browser-verify\\guard-20261029T112034Z.jsonl"
+  },
+  "effective_config": {
+    "path": "D:\\Udjat\\config\\browser-verify.yaml",
+    "allowlist": [
+      "ginandjuice.shop"
+    ],
+    "methods": [
+      "GET",
+      "HEAD"
+    ],
+    "pacing": {
+      "delay_ms": 1200,
+      "max_rps": 2.0,
+      "max_pages": 60
+    },
+    "timeouts": {
+      "navigation_ms": 20000,
+      "settle_ms": 2500
+    },
+    "runs": {
+      "confirmations": 1,
+      "parallel_pages": 1
+    },
+    "detectors": {
+      "dom_xss": true,
+      "csti": true,
+      "prototype_pollution": true,
+      "dom_redirect": true,
+      "dom_manipulation": true,
+      "dom_data_manipulation": true,
+      "link_manipulation": true,
+      "js_versions": true
+    },
+    "instrumentation": {
+      "sinks": [
+        "innerHTML",
+        "outerHTML",
+        "insertAdjacentHTML",
+        "document_write",
+        "eval",
+        "function_ctor",
+        "timer_string",
+        "object_prototype",
+        "location",
+        "set_attribute",
+        "text_content",
+        "input_value",
+        "anchor_href"
+      ]
+    },
+    "browser": {
+      "headless": true,
+      "downloads": false,
+      "user_agent": "UdjatBrowserVerify/1.0 (read-only verifier)",
+      "headers": []
+    },
+    "logging": {
+      "level": "INFO",
+      "dir": "data/browser-verify"
+    },
+    "report": {
+      "dir": "labs/real-world/browser",
+      "json_name": "",
+      "markdown_name": ""
+    },
+    "cve_db": "app/browser/cve-db.yaml"
+  }
+}

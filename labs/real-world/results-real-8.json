@@ -1,0 +1,101 @@
+[
+  {
+    "project": "real-firingrange",
+    "endpoint_rows": 548,
+    "endpoint_paths": 297,
+    "endpoint_scheme_paths": 548,
+    "capture_rows": 548,
+    "capture_paths": 292,
+    "capture_errors": 172,
+    "endpoint_paths_uncaptured": [],
+    "endpoint_paths_uncaptured_count": 0,
+    "scan_id": 1,
+    "status": "partial",
+    "findings": 673,
+    "suggestions": 5,
+    "playbooks_loaded": 313,
+    "crawled_urls": 548,
+    "sample_urls": [
+      "http://public-firing-range.appspot.com:80/",
+      "http://public-firing-range.appspot.com:80/address/URL/documentwrite",
+      "http://public-firing-range.appspot.com:80/address/URLUnencoded/documentwrite",
+      "http://public-firing-range.appspot.com:80/address/baseURI/documentwrite",
+      "http://public-firing-range.appspot.com:80/address/documentURI/documentwrite",
+      "http://public-firing-range.appspot.com:80/address/index.html",
+      "http://public-firing-range.appspot.com:80/address/location.hash/assign",
+      "http://public-firing-range.appspot.com:80/address/location.hash/documentwrite",
+      "http://public-firing-range.appspot.com:80/address/location.hash/documentwriteln",
+      "http://public-firing-range.appspot.com:80/address/location.hash/eval",
+      "http://public-firing-range.appspot.com:80/address/location.hash/formaction",
+      "http://public-firing-range.appspot.com:80/address/location.hash/function"
+    ],
+    "finding_types": [
+      "discovered_param",
+      "endpoint",
+      "live_host",
+      "subdomain",
+      "tech",
+      "wildcard_dns_detected"
+    ],
+    "by_draft": {
+      "authorization-matrix": [
+        {
+          "route": "public-firing-range.appspot.com/remoteinclude/parameter/object/application_x-shockwave-flash?q=https://google.com",
+          "score": 0.363,
+          "matched": [
+            "object [Tier A]",
+            "application [Tier A]"
+          ]
+        },
+        {
+          "route": "public-firing-range.appspot.com/remoteinclude/parameter/object/application_x-shockwave-flash?q=https://google.com",
+          "score": 0.363,
+          "matched": [
+            "object [Tier A]",
+            "application [Tier A]"
+          ]
+        }
+      ],
+      "cache-poisoning-probe": [
+        {
+          "route": "public-firing-range.appspot.com [200] Firing Range",
+          "score": 0.546,
+          "matched": [
+            "live [Tier A]",
+            "cache-control (header) [Tier B]",
+            "host [Tier A]",
+            "headers [Tier A]",
+            "cache [Tier A]",
+            "2xx (status) [Tier B]"
+          ]
+        }
+      ],
+      "opencode4-server-banner-disclosure": [
+        {
+          "route": "server-header: Google Frontend",
+          "score": 0.373,
+          "matched": [
+            "server [Tier A]",
+            "header [Tier A]",
+            "banner [Tier A]"
+          ]
+        }
+      ],
+      "robots-sensitive-path-disclosure-scan": [
+        {
+          "route": "public-firing-range.appspot.com/robots.txt",
+          "score": 0.44,
+          "matched": [
+            "robots.txt [Tier B]"
+          ]
+        }
+      ]
+    },
+    "scan": {
+      "rc": 0,
+      "error": null,
+      "seconds": 271.9
+    },
+    "target": "public-firing-range.appspot.com"
+  }
+]

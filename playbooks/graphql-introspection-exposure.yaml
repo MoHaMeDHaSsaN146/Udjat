@@ -1,29 +1,32 @@
 id: graphql-introspection-exposure
 category: CONFIG
 trigger:
-  indicator: "a GraphQL endpoint was confirmed by graphql_detect"
-  context: "any GraphQL API"
-technique: "Confirm whether introspection is enabled in production (full schema dump via a standard introspection query) and whether any mutations are exposed without authentication"
-tool_hint: "graphql-cop <url>, or a manual introspection query in a GraphQL client"
+  indicator: "a GraphQL endpoint is observed by graphql_detect or by the safe GET introspection collector"
+  context: "any GraphQL API; unauthenticated schema disclosure is informational, not automatically an authorization bypass"
+keywords: ["graphql", "introspection", "schema", "resolver"]
+technique: "Use one fixed, read-only GraphQL GET introspection query to see whether an unauthenticated caller can obtain schema type metadata. Record only the type count and a short preview; never dump or store the schema. The existing approval-gated check also tries one POST form of the same fixed query."
+tool_hint: "GraphQL client or the bounded GraphQL introspection check; graphql-cop is optional, never required"
 confidence: high
 severity: medium
 auto_try: false
 requires_second_confirmation: false
 source: "manual"
-notes: "Introspection alone is informational, not critical — severity escalates sharply if unauthenticated mutations are also exposed, note that separately if found"
+notes: "Introspection is schema information disclosure (CWE-200), not proof of a data-access vulnerability. Severity rises only with independent evidence such as unauthenticated mutations or resolver-level authorization gaps; this card does not test either. Disabling introspection is not an authorization boundary: field suggestions, aliases, batching and resolver authorization still need review. RFC 9700's exact redirect matching is unrelated to this check."
 steps:
-  - "Use the confirmed GraphQL endpoint URL and any required query-string context. The check sends a fixed schema query, not a custom operation."
-  - "Approve this match (layer 0). No checkbox is required; the probe is two requests (POST then GET) and makes no pagination follow-up."
-  - "Read the response as JSON with a data.__schema.types list. A 200 HTML page or an error envelope is not introspection."
-  - "Call it confirmed when either method returns a schema type list; record the count and the first few type names."
-  - "Treat introspection disabled, authenticated-only or blocked as not_found. Both transport failures are inconclusive; rerun."
-  - "Do not follow up with mutations, aliases or pagination from this card. That is a separate, explicitly scoped test."
-  - "Record endpoint, method, status and type count. Do not paste the full schema or any tokens."
+  - "Start from a confirmed GraphQL endpoint (graphql_detect or the safe GET introspection finding); verify the endpoint and host are in scope before approving anything."
+  - "Approve the match (layer 0). The safe collector is GET-only; the approval-gated check sends exactly one fixed POST and, if needed, one fixed GET. No pagination, aliases, mutations or variable expansion is attempted."
+  - "Read the response as JSON. Confirmation requires data.__schema.types to be a non-empty list; record the count and at most three type names."
+  - "A 200 HTML page, a GraphQL error envelope, a 401/403, a WAF block, or a schema-shaped string without data.__schema.types is not confirmation."
+  - "Treat introspection disabled, authenticated-only or blocked as not_found for this configuration check. Two transport failures are inconclusive; rerun rather than calling it safe."
+  - "Do not follow up with introspection-derived mutations, aliases, batching or depth attacks from this card. Those are separate and require explicit scope and consent."
+  - "Record endpoint, method, status and type count. Never paste the full schema, tokens, cookies or field values into evidence."
+  - "In the report, distinguish schema disclosure from authorization failure. Recommend resolver-level authorization, production introspection policy, field-suggestion controls and query depth/complexity limits as separate hardening items."
 verification:
-  true_positive: "A POST or GET introspection response is valid JSON containing data.__schema.types as a list, returned with HTTP 200. The summary reports the number of types (no pagination was attempted)."
-  false_positive: "The endpoint returns HTML, a GraphQL error for a disabled schema, a 401/403, a WAF block, or a schema-shaped body without data.__schema.types. Only a 200 with the real types list confirms."
+  true_positive: "A fixed POST or GET introspection request returns HTTP 200 with valid JSON containing data.__schema.types as a non-empty list. The summary reports the type count and no pagination was attempted."
+  false_positive: "The endpoint returns HTML, a disabled-introspection error, a 401/403, a rate-limit/WAF block, or a schema-shaped body without data.__schema.types. A type name appearing in ordinary prose is not a schema. Introspection being enabled alone does not prove that any object or mutation is unauthorized."
 references:
   - "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/12-API_Testing/01-Testing_GraphQL"
   - "https://cwe.mitre.org/data/definitions/200.html"
   - "https://portswigger.net/web-security/graphql"
   - "https://cheatsheetseries.owasp.org/cheatsheets/GraphQL_Cheat_Sheet.html"
+  - "https://owasp.org/API-Security/editions/2023/en/0x11-t10/"

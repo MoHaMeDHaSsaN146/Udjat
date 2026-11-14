@@ -1,0 +1,34 @@
+id: java-web-inf-descriptor-exposure
+category: INFO
+trigger:
+  indicator: http://example.test/WEB-INF/web.xml
+confidence: low
+auto_try: false
+requires_second_confirmation: false
+source: 'writeup: C:\Users\Mohamed Hassan\AppData\Local\Temp\opencode\writeups_opencode_batch2\12_java_web_inf_descriptor_exposure.md'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=C:\Users\Mohamed Hassan\AppData\Local\Temp\opencode\writeups_opencode_batch2\12_java_web_inf_descriptor_exposure.md;
+  extraction=offline; extracted_at=2026-10-23T08:01:52+00:00; UNTESTED - methodology
+  only, never auto-run.
+
+  Offline parse: 0 weapon line(s) and 0 code block(s) dropped by the denylist. Unreviewed
+  heuristic — operator must edit before saving. A served web.xml exposes the application''s
+  servlet map, filters, and security constraints — a blueprint of hidden endpoints;
+  the fix is ensuring WEB-INF is never web-served.
+
+  Related: finder-ds-store-metadata-file-exposure'
+exclude: []
+steps:
+- Send one HTTP GET to `<base>/WEB-INF/web.xml`, without following redirects.
+- 'Confirm exposure only when the response is HTTP 200 AND the body is a servlet descriptor:
+  a <web-app> root together with a <servlet> or <filter> mapping element.'
+- An HTTP 200 without that structure is a soft-404 or unrelated XML — report not found;
+  HTTP 401/403 is access-controlled; HTTP 404/410 is absent.
+- HTTP 301/302 is inconclusive — follow the hop manually; HTTP 429/5xx is inconclusive
+  and rerun.
+- Evidence names structure markers only — never quote servlet class names, parameter
+  values, or security-constraint rules from the descriptor.
+- The finding is anonymous readability of WEB-INF metadata; container-level protection
+  should reject this path outright.
+references: []
+tier: draft
+keywords: []

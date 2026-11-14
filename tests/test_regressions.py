@@ -12,6 +12,13 @@ from unittest.mock import patch
 from types import SimpleNamespace
 
 os.environ["UDJAT_DISABLE_SCHEDULER"] = "1"
+# `create_app()` calls `reconcile_interrupted_scans()`, which marks every scan
+# left in `running` as failed across ALL of PROJECTS_DIR — including a scan
+# that is genuinely running in another process. Without this, running the
+# suite while a live scan is in flight corrupts that scan's row. Measured:
+# `tests.test_crawl_modes` at 17:17:40 marked another session's
+# `dvwa14-high#1` failed. REQUEST-001 in labs/duo-round5/STATE.md.
+os.environ.setdefault("UDJAT_DISABLE_RECONCILE", "1")
 
 from app import db, scope, scan, checks, diff, runtime
 from app.models import Finding, Project
@@ -160,7 +167,12 @@ class ConcurrencyTests(ProjectCase):
             events=[]
             findings=crawler.run(self.project,self.root,on_item=events.append)
         self.assertEqual(len(findings),1)
-        self.assertEqual(len(events),1)
+        # on_item carries two kinds of record now: one per discovered path, and
+        # one per engine (what it contributed). Counting every event would
+        # conflate them.
+        self.assertEqual(len([e for e in events if e.get('type')=='path']),1)
+        self.assertEqual({e['engine'] for e in events if e.get('type')=='engine'},
+                         {'hakrawler','katana'})
         self.assertEqual(json.loads(findings[0].raw_json)['sources'],['hakrawler','katana'])
     def test_failed_collector_is_partial(self):
         def fail(*args): raise ValueError('fixture failure')
@@ -255,3 +267,56 @@ class LiveTemplateTests(unittest.TestCase):
         self.assertIn("t.innerHTML = html;", text)
 
 if __name__=='__main__': unittest.main()
+
+
+class ReadableErrorTests(unittest.TestCase):
+    """A collector's failure message must be text a person can act on.
+
+    Measured 2026-11-01 on demo.testfire.net: crawl_modes reported
+    "\x15\x03\x03\x00\x02\x02P" — a raw TLS alert — as its error.
+    """
+
+    def test_a_raw_tls_alert_falls_back_to_the_exception_name(self):
+        from app.scan import _readable_error
+        raw = bytes([0x15, 0x03, 0x03, 0x00, 0x02, 0x02, 0x50]).decode('latin-1')
+        self.assertEqual(_readable_error(OSError(raw)), 'OSError')
+
+    def test_an_ordinary_message_is_kept(self):
+        from app.scan import _readable_error
+        self.assertEqual(_readable_error(ValueError('plain message')),
+                         'plain message')
+
+    def test_control_characters_become_spaces(self):
+        from app.scan import _readable_error
+        self.assertEqual(_readable_error(OSError('read\tfailed on host')),
+                         'read failed on host')
+
+
+class WalConcurrencyTests(ProjectCase):
+    """G-40: a reader must not wait for a writer on the project database."""
+
+    def test_the_project_database_is_in_wal_mode(self):
+        from app import db
+        conn = db.get_conn(self.project.db_path)
+        try:
+            mode = conn.execute('PRAGMA journal_mode').fetchone()[0]
+        finally:
+            conn.close()
+        self.assertEqual(mode.lower(), 'wal')
+
+    def test_a_reader_succeeds_while_a_writer_holds_the_database(self):
+        # BEGIN EXCLUSIVE blocks readers outright in the rollback journal —
+        # that is the shape of the failure measured on demo.testfire.net.
+        from app import db
+        writer = db.get_conn(self.project.db_path)
+        writer.execute('BEGIN EXCLUSIVE')
+        try:
+            reader = db.get_conn(self.project.db_path)
+            try:
+                count = reader.execute('SELECT COUNT(*) FROM scans').fetchone()[0]
+            finally:
+                reader.close()
+        finally:
+            writer.rollback()
+            writer.close()
+        self.assertEqual(count, 0)

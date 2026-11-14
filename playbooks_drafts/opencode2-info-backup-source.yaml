@@ -1,0 +1,46 @@
+id: opencode2-info-backup-source
+category: INFO
+trigger:
+  indicator: robots.txt reveals a backup directory containing source code
+  context: /backup contains ProductTemplate.java.bak with a hard-coded database password
+technique: 'Detection-only: read robots.txt for a backup directory, then fetch one
+  known .bak source file and check for Java source markers. Confirmed when the backup
+  file is served and contains source-code markers; the hard-coded password is never
+  extracted or recorded.'
+tool_hint: Bounded HTTP client; GET /robots.txt, /backup/, and /backup/ProductTemplate.java.bak.
+  Store only status and short source markers.
+confidence: low
+severity: medium
+auto_try: false
+requires_second_confirmation: false
+source: 'writeup: PortSwigger - Lab: Source code disclosure via backup files'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=https://portswigger.net/web-security/information-disclosure/exploiting/lab-infoleak-via-backup-files;
+  extraction=offline; extracted_at=2026-10-22T18:07:08+00:00; UNTESTED - methodology
+  only, never auto-run.
+
+  Reviewed for the second pilot: three bounded GETs, status/source markers only, no
+  credential extraction.'
+exclude: []
+steps:
+- GET /robots.txt and look for a Disallow entry naming a backup directory.
+- GET the backup directory and the known ProductTemplate.java.bak file; record status,
+  content type, and length only.
+- Check the body for Java source markers such as class ProductTemplate and import
+  java.
+- Confirm only when the backup is served as source code; do not extract, store, or
+  submit the database password.
+verification:
+  true_positive: The backup file is served with Java source markers, proving source-code
+    disclosure via a backup file.
+  false_positive: The backup path is 404, the file is HTML, the source markers are
+    absent, or the response is a generic error.
+references:
+- https://portswigger.net/web-security/information-disclosure/exploiting/lab-infoleak-via-backup-files
+- https://portswigger.net/web-security/information-disclosure/exploiting
+tier: draft
+keywords:
+- information-disclosure
+- backup
+- source-code
+- robots
+- java

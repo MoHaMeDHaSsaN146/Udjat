@@ -1,0 +1,22 @@
+id: disclosure-endpoint
+category: INFO
+trigger:
+  indicator: "a well-known disclosure path or version-bearing response header"
+  context: "web roots that serve robots.txt, crossdomain.xml, or framework headers"
+technique: "One read-only GET, chosen by kind: robots.txt needs User-agent plus Disallow rules, crossdomain.xml needs a wildcard allow-access-from domain, and version-headers needs an actual version number in Server or X-Powered-By. A 200 with an empty body is not_found; a gate is inconclusive."
+tool_hint: "built-in disclosure-endpoint check from the matching report page"
+confidence: high
+severity: info
+auto_try: false
+requires_second_confirmation: false
+source: "manual"
+notes: "The file itself is only informational; it becomes a finding when it names real paths (robots) or grants a wildcard (crossdomain) or leaks a concrete version. Never treat a 404 as evidence, and never quote file contents beyond the rule lines."
+steps:
+  - "Pick the kind: robots, crossdomain or version-headers. Approve the match (layer 0); one GET, no body."
+  - "robots: confirmed only when the file is served with both a User-agent and a Disallow rule."
+  - "crossdomain: confirmed only when the policy grants allow-access-from domain=\"*\"."
+  - "version-headers: confirmed only when Server or X-Powered-By carries a dotted version number."
+  - "A login/redirect gate is inconclusive; a 4xx is not_found."
+verification:
+  true_positive: "robots.txt lists rules, crossdomain.xml grants a wildcard domain, or a response header carries a dotted version. Evidence names the status, the byte count and the matched markers."
+  false_positive: "An empty 200, a soft-404 page, a header without a version number, or a policy file that grants only specific domains."

@@ -1,0 +1,46 @@
+id: opencode2-websocket-cswsh
+category: SESS
+trigger:
+  indicator: WebSocket handshake accepts a foreign Origin without a CSRF token
+  context: 'GET /chat upgrades to 101 with Origin: https://evil.example and no unpredictable
+    token'
+technique: 'Detection-only: send one WebSocket upgrade request to /chat with a foreign
+  Origin and check for 101 plus no CSRF token. Confirmed on the cross-origin upgrade
+  only; no WebSocket message is sent and no chat data is read.'
+tool_hint: One HTTP upgrade request with Upgrade/Connection/Sec-WebSocket-* headers
+  and a foreign Origin; read status and handshake headers only.
+confidence: low
+severity: high
+auto_try: false
+requires_second_confirmation: true
+source: 'writeup: PortSwigger - Lab: Cross-site WebSocket hijacking'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=https://portswigger.net/web-security/websockets/cross-site-websocket-hijacking/lab;
+  extraction=offline; extracted_at=2026-10-22T18:07:08+00:00; UNTESTED - methodology
+  only, never auto-run.
+
+  Reviewed for the second pilot: one handshake only, no WebSocket message, no chat
+  data.'
+exclude: []
+steps:
+- 'Send GET /chat with Upgrade: websocket, Connection: Upgrade, a random Sec-WebSocket-Key,
+  and Origin: https://evil.example.'
+- Record the status, Sec-WebSocket-Accept, and whether the URL contains a CSRF/token
+  parameter.
+- Confirm when the handshake returns 101 with a foreign Origin and no unpredictable
+  token.
+- Do not send READY or any other WebSocket message; do not read chat history.
+verification:
+  true_positive: A foreign-origin WebSocket handshake succeeds with 101 and no CSRF
+    token, proving cross-site WebSocket hijacking exposure.
+  false_positive: The handshake is rejected, the Origin is checked, a CSRF token is
+    required, or the upgrade fails at the proxy.
+references:
+- https://portswigger.net/web-security/websockets/cross-site-websocket-hijacking/lab
+- https://portswigger.net/web-security/websockets/cross-site-websocket-hijacking
+tier: draft
+keywords:
+- websocket
+- cswsh
+- origin
+- handshake
+- csrf

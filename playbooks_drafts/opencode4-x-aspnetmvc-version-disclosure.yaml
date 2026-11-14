@@ -1,0 +1,41 @@
+id: opencode4-x-aspnetmvc-version-disclosure
+category: CONFIG
+trigger:
+  indicator: ASP.NET MVC version disclosure
+  context: GET / and check the X-AspNetMvc-Version response header.
+technique: GET / and check the X-AspNetMvc-Version response header.
+tool_hint: One bounded GET; status, headers, and fixed markers only.
+confidence: low
+severity: low
+auto_try: false
+requires_second_confirmation: false
+source: 'writeup: https://portswigger.net/web-security'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=https://portswigger.net/web-security;
+  extraction=offline; extracted_at=2026-10-23T16:23:32+00:00; UNTESTED - methodology
+  only, never auto-run.
+
+  Reviewed for the fourth pilot: bounded confirmation-only request(s), fixed markers,
+  and no exploitation or data extraction.'
+exclude: []
+steps:
+- GET / with the configured headers or parameters.
+- Confirm only when the response includes X-AspNetMvc-Version.
+- Stop after the marker check; do not exploit or extract data.
+verification:
+  true_positive: the response includes X-AspNetMvc-Version
+  false_positive: the header is absent
+references:
+- https://portswigger.net/web-security
+- https://portswigger.net/web-security
+tier: draft
+keywords:
+- aspnetmvc
+- version
+- banner
+needs_structural_signal: false
+# G-12 (testaspnet.vulnweb.com 2026-10-30): the claim is about a SPECIFIC
+# header, so the product word must not admit it. The finding that fired was a
+# tech row (`tech:asp.net`) while X-AspNetMvc-Version was absent from every
+# response — a Microsoft banner collision, not a disclosure.
+required_headers:
+- x-aspnetmvc-version

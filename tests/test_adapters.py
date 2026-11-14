@@ -139,7 +139,8 @@ class BudgetAdmissionTests(ProjectCase):
     """A-42: bounded profile AND recorded live acceptance -> pass; else blocked."""
 
     BOUNDED_SQLMAP = ['sqlmap', '-u', 'http://example.test/s?id=1', '-p', 'id',
-                      '--batch', '--level=1', '--risk=1', '--threads=1']
+                      '--batch', '--level=1', '--risk=1', '--threads=1',
+                      '--proxy', 'http://127.0.0.1:9000']
 
     def setUp(self):
         super().setUp()
@@ -148,38 +149,61 @@ class BudgetAdmissionTests(ProjectCase):
         self.snap.start()
         self.addCleanup(self.snap.stop)
 
-    def test_bounded_command_stays_blocked_without_acceptance(self):
-        self.assertTrue(_shell.budget_blocked(self.BOUNDED_SQLMAP))
-
-    def test_bounded_command_passes_after_recorded_acceptance(self):
-        adapters.record_live_acceptance(
-            ['sqlmap'], 'DVWA low (local) 2026-10-17: bounded BEU pass verified')
-        self.assertTrue(adapters.live_verified('sqlmap'))
+    def test_bounded_sqlmap_is_admitted_by_its_metered_transport(self):
+        # sqlmap carries the transport in a flag, so the gateway is the
+        # proof: no live-acceptance note is involved in this shape.
         self.assertFalse(_shell.budget_blocked(self.BOUNDED_SQLMAP))
+
+    def test_without_the_gateway_the_bounded_shape_stays_blocked(self):
+        self.assertTrue(_shell.budget_blocked(self.BOUNDED_SQLMAP[:-2]))
 
     def test_acceptance_alone_never_admits_unbounded_commands(self):
         adapters.record_live_acceptance(['sqlmap'], 'DVWA low (local) 2026-10-17')
+        base = list(self.BOUNDED_SQLMAP)
         for cmd in (['sqlmap', '-u', 'http://example.test/', '--dump'],
                     ['sqlmap', '-u', 'http://example.test/', '--batch',
                      '--level=1', '--risk=1'],  # no --threads=1
-                    ['sqlmap', '-u', 'http://example.test/', '--batch',
-                     '--level=5', '--risk=3', '--threads=10']):
+                    base + ['--level=6'],
+                    base + ['--risk=3'],
+                    base + ['--dump-all']):
             self.assertTrue(_shell.budget_blocked(cmd), cmd)
+
+    def test_dalfox_needs_both_gateway_and_acceptance(self):
+        adapters.reset()
+        self.addCleanup(adapters.reset)
+        gateway = ['--proxy', 'http://127.0.0.1:9000']
+        cmd = ['dalfox', 'scan', 'http://example.test/', '-p', 'q']
+        self.assertTrue(_shell.budget_blocked(cmd))
+        self.assertTrue(_shell.budget_blocked(cmd + gateway))
+        adapters.record_live_acceptance(
+            ['dalfox'], 'kali 2026-11-08: bounded dalfox test through the gateway')
+        self.assertFalse(_shell.budget_blocked(cmd + gateway))
+        self.assertTrue(_shell.budget_blocked(cmd))
+        with patch.object(_shell, '_run_ctx',
+                          return_value={'gateway_proxy': 'http://127.0.0.1:9000'}):
+            self.assertFalse(_shell.budget_blocked(cmd + gateway))
+            self.assertTrue(_shell.budget_blocked(
+                ['dalfox', 'scan', 'http://example.test/', '-p', 'q',
+                 '--proxy', 'http://127.0.0.1:9001']))
+        with patch.object(_shell, '_run_ctx', return_value={}):
+            self.assertTrue(_shell.budget_blocked(cmd + gateway))
 
     def test_other_bounded_profiles(self):
         adapters.record_live_acceptance(
             ['dalfox', 'commix', 'smuggler.py'], 'all three live-verified 2026-10-17')
+        gateway = ['--proxy', 'http://127.0.0.1:9000']
         self.assertFalse(_shell.budget_blocked(['dalfox', 'scan', 'http://example.test/',
-                                                '-p', 'q']))
+                                                '-p', 'q', *gateway]))
         self.assertFalse(_shell.budget_blocked(['dalfox', 'url', 'http://example.test/',
-                                                '-p', 'q']))
+                                                '-p', 'q', *gateway]))
         self.assertFalse(_shell.budget_blocked(
             ['commix', '--url=http://example.test/', '-p', 'ip', '--batch',
              '--level=1', '--technique=rt']))
         self.assertFalse(_shell.budget_blocked(
             ['/opt/tools/smuggler/smuggler.py', '-u', 'http://example.test/']))
         # subcommand missing / dangerous flags keep them blocked even accepted
-        self.assertTrue(_shell.budget_blocked(['dalfox', 'http://example.test/', '-p', 'q']))
+        self.assertTrue(_shell.budget_blocked(
+            ['dalfox', 'http://example.test/', '-p', 'q', *gateway]))
         self.assertTrue(_shell.budget_blocked(
             ['commix', '--url=http://example.test/', '-p', 'ip', '--batch',
              '--level=1', '--technique=rt', '--os-shell']))
@@ -223,6 +247,37 @@ class AdapterSnapshotTests(ProjectCase):
         self.assertEqual(verdict['verdict'], 'probe-failed')
         self.assertIn('ffuf', adapters.disabled_names())
 
+    # --- G-25: a failed probe keeps the tool's own error -------------------
+    # Measured 2026-10-30: arjun probed as "probe exited 1; help output is not
+    # trustworthy" while its stderr held a python2 SyntaxError. The reason is
+    # what an operator reads and what the disable row stores, so it must name
+    # the cause instead of sending someone to a shell to find it.
+
+    def test_probe_failure_reason_keeps_the_tool_error(self):
+        stderr = ('Traceback (most recent call last):\n'
+                  '  File "/home/kali/.local/lib/python2.7/site-packages/arjun/__main__.py"\n'
+                  '    print = nullify\n'
+                  'SyntaxError: invalid syntax\n')
+        with patch.object(_shell, 'which', return_value='/fake/bin/arjun'), \
+                patch.object(_shell, 'run', return_value=ShellResult(1, '', stderr, None)):
+            verdict = adapters.ensure(['arjun'], force=True)['arjun']
+        self.assertEqual(verdict['verdict'], 'probe-failed')
+        self.assertIn('probe exited 1', verdict['detail'])
+        self.assertIn('SyntaxError: invalid syntax', verdict['detail'])
+        # The reason is displayed and stored: one bounded line, no traceback.
+        self.assertNotIn('\n', verdict['detail'])
+        self.assertLess(len(verdict['detail']), 400)
+
+    def test_probe_failure_without_stderr_keeps_the_plain_reason(self):
+        with patch.object(_shell, 'which', return_value='/fake/bin/ffuf'), \
+                patch.object(_shell, 'run', return_value=ShellResult(3, '', '   ', None)):
+            verdict = adapters.ensure(['ffuf'], force=True)['ffuf']
+        self.assertTrue(verdict['detail'].endswith('help output is not trustworthy'))
+
+    def test_probe_failure_tail_is_bounded(self):
+        tail = adapters._failure_tail('x' * 5000)
+        self.assertLessEqual(len(tail), adapters.PROBE_TAIL_CHARS + 2)
+
     def test_probe_timeout_disables(self):
         with patch.object(_shell, 'which', return_value='/fake/bin/ffuf'), \
                 patch.object(_shell, 'run',
@@ -230,6 +285,48 @@ class AdapterSnapshotTests(ProjectCase):
             verdict = adapters.ensure(['ffuf'], force=True)['ffuf']
         self.assertEqual(verdict['verdict'], 'timeout')
         self.assertIn('ffuf', adapters.disabled_names())
+
+    # --- G-20: tools that print usage and then exit non-zero ---------------
+    # Go's flag package exits 2 for an undefined help flag. hakrawler also
+    # defines -h as "custom headers", so probing it with -h reported
+    # "flag needs an argument: -h" and disabled the binary on every scan.
+
+    HAKRAWLER_USAGE = ('flag provided but not defined: -help\n'
+                       'Usage of hakrawler:\n'
+                       '  -d int\n\tDepth to crawl. (default 2)\n'
+                       '  -dr\n\tDisable following HTTP redirects.\n')
+
+    def test_help_exit_ok_accepts_usage_after_a_nonzero_exit(self):
+        with patch.object(_shell, 'which', return_value='/fake/bin/hakrawler'), \
+                patch.object(_shell, 'run',
+                             return_value=ShellResult(2, '', self.HAKRAWLER_USAGE, None)):
+            result = adapters.probe(adapters.CONTRACTS['hakrawler'])
+            adapters.ensure(['hakrawler'], force=True)
+        self.assertEqual(result['status'], 'ok')
+        self.assertEqual(result['missing'], [])
+        self.assertNotIn('hakrawler', adapters.disabled_names())
+
+    def test_help_exit_ok_still_requires_identity(self):
+        # The exit code is not the security property; the identity regex is.
+        with patch.object(_shell, 'which', return_value='/fake/bin/hakrawler'), \
+                patch.object(_shell, 'run', return_value=ShellResult(
+                    2, '', 'Usage of something-else:\n  -dr\n', None)):
+            result = adapters.probe(adapters.CONTRACTS['hakrawler'])
+        self.assertEqual(result['status'], 'incompatible')
+
+    def test_help_exit_ok_still_requires_every_required_flag(self):
+        usage = 'Usage of hakrawler:\n  -d int\n\tDepth to crawl.\n'
+        with patch.object(_shell, 'which', return_value='/fake/bin/hakrawler'), \
+                patch.object(_shell, 'run', return_value=ShellResult(2, '', usage, None)):
+            result = adapters.probe(adapters.CONTRACTS['hakrawler'])
+        self.assertEqual(result['status'], 'ok')
+        self.assertEqual(result['missing'], ['-dr'])
+
+    def test_other_contracts_still_reject_a_nonzero_exit(self):
+        # The opt-in is per contract: no other tool's verdict may move.
+        self.assertFalse(adapters.CONTRACTS['ffuf'].help_exit_ok)
+        self.assertFalse(adapters.CONTRACTS['katana'].help_exit_ok)
+
 
     def test_foreign_httpx_cli_is_explicit_failure(self):
         with patch.object(_shell, 'which', return_value='/usr/bin/httpx'), \
@@ -240,6 +337,34 @@ class AdapterSnapshotTests(ProjectCase):
         self.assertEqual(result['status'], 'incompatible')
         self.assertEqual(verdict['verdict'], 'incompatible')
         self.assertIn('httpx', adapters.disabled_names())
+
+    def test_version_probe_overrides_a_decimal_from_help_text(self):
+        # Measured on katana 1.8.0: `-h` carries no banner, so the first
+        # decimal in it is a flag default (0.85) and the snapshot claimed
+        # "0.85". The tool's own -version output names the real one.
+        help_text = ("Katana is a next-generation crawling and spidering framework.\n"
+                     "-u, -proxy -dr -cs -rl\n"
+                     "-pcst, -page-content-similar-threshold string  "
+                     "tfidf/bm25 min score 0-1 (default 0.85)\n"
+                     "\tprojectdiscovery.io\n")
+        with patch.object(_shell, 'which', return_value='/fake/bin/katana'), \
+                patch.object(_shell, 'run', side_effect=[
+                    ShellResult(0, '-u, -proxy -dr -cs -rl\n' + help_text, '', None),
+                    ShellResult(0, '\n[INF] Current version: v1.8.0\n', '', None)]):
+            result = adapters.probe(adapters.CONTRACTS['katana'])
+        self.assertEqual(result['status'], 'ok')
+        self.assertEqual(result['snapshot']['version'], '1.8.0')
+
+    def test_version_probe_failure_keeps_the_help_derived_version(self):
+        help_text = tool_outputs.KATANA_HELP + ('  -pcst string  min score '
+                                                '(default 0.85)\n')
+        with patch.object(_shell, 'which', return_value='/fake/bin/katana'), \
+                patch.object(_shell, 'run', side_effect=[
+                    ShellResult(0, help_text, '', None),
+                    ShellResult(0, '', '', True)]):
+            result = adapters.probe(adapters.CONTRACTS['katana'])
+        self.assertEqual(result['status'], 'ok')
+        self.assertEqual(result['snapshot']['version'], '0.85')
 
     def test_first_probe_with_missing_flag_is_refused(self):
         with patch.object(_shell, 'which', return_value='/fake/bin/sqlmap'), \
@@ -472,3 +597,189 @@ class LiveExternalProbeTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+
+class LiveAcceptanceGuardTests(ProjectCase):
+    """A note is the only thing that admits a tool, so it must be evidence."""
+
+    def setUp(self):
+        super().setUp()
+        snap = patch.object(adapters, 'snapshot_path',
+                            return_value=self.root / 'adapter_snapshots.json')
+        snap.start()
+        self.addCleanup(snap.stop)
+
+    def test_usage_template_is_refused(self):
+        with self.assertRaises(ValueError) as ctx:
+            adapters.record_live_acceptance(
+                ['httpx', 'hakrawler', 'katana'],
+                'ran on <host> <date>: N exchanges metered, M endpoints')
+        self.assertIn('template', str(ctx.exception))
+
+    def test_placeholder_counter_is_refused(self):
+        with self.assertRaises(ValueError):
+            adapters.record_live_acceptance(
+                ['katana'], 'kali 2026-11-01: N exchanges metered, 12 endpoints')
+
+    def test_todo_marker_is_refused(self):
+        with self.assertRaises(ValueError):
+            adapters.record_live_acceptance(['katana'], 'TODO: fill in the numbers')
+
+    def test_real_note_is_recorded_and_admits_the_tool(self):
+        adapters.record_live_acceptance(
+            ['katana'],
+            'kali 2026-11-01: 42 exchanges metered through the gateway, 9 endpoints crawled')
+        self.assertTrue(adapters.live_verified('katana'))
+
+    def test_revoke_closes_the_gate_again(self):
+        adapters.record_live_acceptance(
+            ['katana'], 'kali 2026-11-01: 42 exchanges metered, 9 endpoints crawled')
+        self.assertEqual(adapters.revoke_live_acceptance(['katana']), ['katana'])
+        self.assertFalse(adapters.live_verified('katana'))
+
+    def test_revoke_unknown_tool_is_an_error(self):
+        with self.assertRaises(ValueError):
+            adapters.revoke_live_acceptance(['not-a-tool'])
+
+    def test_revoke_resolves_a_binary_stem(self):
+        adapters.record_live_acceptance(['smuggler.py'], 'kali 2026-11-01: 4 exchanges metered')
+        self.assertEqual(adapters.revoke_live_acceptance(['smuggler']), ['smuggler.py'])
+        self.assertFalse(adapters.live_verified('smuggler.py'))
+
+
+
+class PerHostSnapshotTests(ProjectCase):
+    """One snapshot file per platform: neither host can claim the other's tools."""
+
+    def setUp(self):
+        super().setUp()
+        store = self.root / 'data'
+        store.mkdir(parents=True, exist_ok=True)
+        self.path = store / 'adapter_snapshots.linux-x86_64.json'
+        self.legacy = store / 'adapter_snapshots.json'
+        for patcher in (patch.object(adapters, 'snapshot_path', return_value=self.path),
+                        patch.object(adapters, '_legacy_snapshot_path', return_value=self.legacy),
+                        patch.object(adapters, '_platform', return_value='linux-x86_64')):
+            patcher.start()
+            self.addCleanup(patcher.stop)
+
+    def _write_legacy(self, tools):
+        self.legacy.write_text(json.dumps({'version': 1, 'tools': tools}), encoding='utf-8')
+
+    def test_migration_carries_only_this_hosts_entries(self):
+        self._write_legacy({
+            'katana': {'approved': {'platform': 'linux-x86_64', 'digest': 'a', 'version': '1.8.0'},
+                       'observed': {'platform': 'win32-AMD64', 'digest': 'b', 'version': '1.8.0'},
+                       'pending_review': True, 'live_verified': ''},
+            'httpx': {'approved': {'platform': 'win32-AMD64', 'digest': 'c'},
+                      'observed': None, 'pending_review': False, 'live_verified': ''}})
+        data = adapters._load()
+        self.assertIn('katana', data['tools'])
+        self.assertNotIn('httpx', data['tools'])
+        self.assertEqual(data['tools']['katana']['approved']['platform'], 'linux-x86_64')
+        self.assertIsNone(data['tools']['katana']['observed'])
+        self.assertFalse(data['tools']['katana']['pending_review'])
+
+    def test_migration_drops_a_note_recorded_on_another_host(self):
+        self._write_legacy({'katana': {'approved': None, 'observed': None,
+                                       'pending_review': False,
+                                       'live_verified': 'katana 1.8.0 win32: 120/120 exchanges'}})
+        data = adapters._load()
+        self.assertNotIn('katana', data['tools'])
+
+    def test_migration_keeps_a_note_that_names_this_host(self):
+        self._write_legacy({'katana': {'approved': None,
+                                       'observed': {'platform': 'linux-x86_64'},
+                                       'pending_review': False,
+                                       'live_verified': 'kali linux 2026-11-01: 91 exchanges metered'}})
+        data = adapters._load()
+        self.assertEqual(data['tools']['katana']['live_verified'],
+                         'kali linux 2026-11-01: 91 exchanges metered')
+
+    def test_migration_writes_the_host_file_and_leaves_the_shared_one(self):
+        self._write_legacy({'katana': {'approved': {'platform': 'linux-x86_64'},
+                                       'observed': None, 'pending_review': False,
+                                       'live_verified': ''}})
+        adapters._load()
+        self.assertTrue(self.path.exists())
+        self.assertTrue(self.legacy.exists())
+
+    def test_a_legacy_file_from_another_directory_is_ignored(self):
+        other = self.root / 'other' / 'adapter_snapshots.json'
+        other.parent.mkdir(parents=True)
+        other.write_text(json.dumps({'version': 1, 'tools': {
+            'katana': {'approved': {'platform': 'linux-x86_64'}}}}), encoding='utf-8')
+        with patch.object(adapters, '_legacy_snapshot_path', return_value=other):
+            data = adapters._load()
+        self.assertEqual(data['tools'], {})
+
+
+class SnapshotPathTests(unittest.TestCase):
+    def test_default_snapshot_is_per_platform(self):
+        path = adapters.snapshot_path()
+        self.assertTrue(path.name.startswith('adapter_snapshots.'))
+        self.assertIn(adapters._platform(), path.name)
+        self.assertNotEqual(path.name, 'adapter_snapshots.json')
+
+
+
+class VersionParsingTests(unittest.TestCase):
+    """A help-text example address must never become a version number."""
+
+    def test_ip_octets_are_not_versions(self):
+        self.assertEqual(adapters._version('example: -proxy http://127.0.0.1:8080'), '')
+
+    def test_a_real_version_after_an_ip_is_found(self):
+        self.assertEqual(adapters._version('proxy 127.0.0.1:8080 then v1.8.0'), '1.8.0')
+
+    def test_httpx_asks_for_its_version_banner(self):
+        self.assertEqual(adapters.CONTRACTS['httpx'].version_probe, ('-version',))
+
+
+
+class ApproveDriftCliTests(ProjectCase):
+    def setUp(self):
+        super().setUp()
+        snap = patch.object(adapters, 'snapshot_path',
+                            return_value=self.root / 'adapter_snapshots.json')
+        snap.start()
+        self.addCleanup(snap.stop)
+
+    def test_the_review_flag_is_parsed(self):
+        from app import cli
+        args = cli.build_parser().parse_args(['--approve-drift', 'httpx,wafw00f'])
+        self.assertEqual(args.approve_drift, 'httpx,wafw00f')
+
+    def test_approving_without_an_observed_snapshot_is_an_error(self):
+        with self.assertRaises(ValueError):
+            adapters.approve('httpx')
+
+
+
+class ScanHostNoteTests(unittest.TestCase):
+    """Seven missing binaries are one fact: this host does not scan."""
+
+    def test_all_missing_is_reported_as_one_line(self):
+        verdicts = {name: {'verdict': 'missing'} for name in adapters.SCAN_TOOLCHAIN}
+        self.assertIn('no scanning toolchain', adapters.scan_host_note(verdicts))
+
+    def test_one_installed_scanner_suppresses_the_note(self):
+        verdicts = {name: {'verdict': 'missing'} for name in adapters.SCAN_TOOLCHAIN}
+        verdicts['httpx'] = {'verdict': 'ok'}
+        self.assertEqual(adapters.scan_host_note(verdicts), '')
+
+    def test_the_budget_refusal_names_the_missing_toolchain(self):
+        with patch.object(_shell, 'which', return_value=None):
+            note = _shell._blocked_note(['katana', '-u', 'http://example.test/'])
+        self.assertIn('scanning toolchain', note)
+
+
+class SearchsploitUsageExitTests(unittest.TestCase):
+    def test_usage_after_exit_two_is_accepted(self):
+        self.assertTrue(adapters.CONTRACTS['searchsploit'].help_exit_ok)
+
+    def test_every_other_tool_still_requires_a_zero_exit(self):
+        without = [n for n, c in adapters.CONTRACTS.items()
+                   if c.help_exit_ok and n not in ('hakrawler', 'searchsploit')]
+        self.assertEqual(without, [])

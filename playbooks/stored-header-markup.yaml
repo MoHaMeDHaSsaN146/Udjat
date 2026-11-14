@@ -1,0 +1,23 @@
+id: stored-header-markup
+category: CLIENT
+trigger:
+  indicator: "a page writes a request header (User-Agent, Referer) to a visitor log and renders recent rows"
+  context: "analytics, visitor-log or audit pages on an isolated lab"
+technique: "Send one request with a normal header, one with an inert <b id=...> marker in the chosen page header, then a fresh request with the normal header again. Confirmation needs the exact inert payload in the fresh response and its absence from the baseline, which proves the marker was stored and rendered later rather than echoed."
+tool_hint: "built-in stored-header-markup check from the matching report page"
+confidence: medium
+severity: medium
+auto_try: false
+requires_second_confirmation: true
+source: "manual"
+notes: "Three GETs; the only write is the target's own visitor-log row carrying an inert HTML marker. No script, event handler or external URL is sent. Browser script execution is never tested by this check."
+steps:
+  - "Provide the page URL and the header that carries the marker (User-Agent or Referer)."
+  - "Transport and credential headers are refused before any request."
+  - "The fresh GET uses the normal header, so a marker that only reflected the probe header cannot confirm."
+verification:
+  true_positive: "The fresh GET with a normal header contains the exact <b id=...> payload that was absent from the baseline."
+  false_positive: "The marker appears in the probe response only, the page echoes the current request header, the marker already occurs in the baseline, or a login/access gate answers the fresh GET."
+references:
+  - "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/07-Input_Validation_Testing/02-Testing_for_Stored_Cross_Site_Scripting"
+  - "https://cwe.mitre.org/data/definitions/79.html"

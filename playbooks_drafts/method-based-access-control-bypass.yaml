@@ -1,0 +1,47 @@
+id: method-based-access-control-bypass
+category: AUTHZ
+trigger:
+  indicator: admin action authorizes by HTTP method instead of role
+  context: POST /admin-roles denied; a nonstandard method reaches the handler
+technique: 'Detection-only: compare a denied admin action using POST with the same
+  request using a nonstandard method. Confirmed when the nonstandard method reaches
+  the handler (status/marker changes) without changing state; no promotion is performed.'
+tool_hint: Two requests with no action body; compare status and the fixed Unauthorized/missing
+  parameter markers only.
+confidence: low
+severity: high
+auto_try: false
+requires_second_confirmation: true
+source: 'writeup: PortSwigger - Lab: Method-based access control can be circumvented'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=https://portswigger.net/web-security/access-control/lab-method-based-access-control-can-be-circumvented;
+  extraction=offline; extracted_at=2026-10-21T03:36:07+00:00; UNTESTED - methodology
+  only, never auto-run.
+
+  Reviewed for the pilot: two body-less requests, no promotion parameters, status/marker
+  only, no state change.'
+exclude: []
+steps:
+- Send the admin action as POST with no body and record the denied status (401/403)
+  and the Unauthorized marker.
+- Send the same path as a nonstandard method such as POSTX with no body and record
+  status plus the fixed handler marker.
+- Confirm when the nonstandard method is not denied and reaches the handler (for example
+  missing parameter), proving the role check is method-gated.
+- Do not send the promotion parameters and do not change any account state.
+verification:
+  true_positive: POST is denied with Unauthorized while POSTX reaches the handler
+    (missing parameter or another non-denied response), proving the access check is
+    tied to the HTTP method.
+  false_positive: Both methods are denied, the nonstandard method is rejected by the
+    front-end, the handler returns the same denial, or the response difference is
+    unrelated.
+references:
+- https://portswigger.net/web-security/access-control/lab-method-based-access-control-can-be-circumvented
+- https://portswigger.net/web-security/access-control
+tier: draft
+keywords:
+- access
+- method
+- bypass
+- admin
+- postx

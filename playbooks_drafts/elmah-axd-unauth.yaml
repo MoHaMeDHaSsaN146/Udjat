@@ -1,0 +1,25 @@
+id: elmah-axd-unauth
+category: INFO
+trigger:
+  indicator: https://host/elmah.axd
+confidence: low
+auto_try: false
+requires_second_confirmation: false
+source: 'writeup: h1-#1139340'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=hackerone.com/reports/1139340; extraction=offline;
+  extracted_at=2026-10-28T13:51:20+00:00; UNTESTED - methodology only, never auto-run.
+
+  Offline parse: 0 weapon line(s) and 0 code block(s) dropped by the denylist. Unreviewed
+  heuristic — operator must edit before saving. Disable or secure elmah.axd on production
+  builds.'
+exclude: []
+steps:
+- Send a GET with no payload to `https://<host>/elmah.axd`.
+- Confirm only when the body contains `ELMAH` (case-insensitive).
+- Evidence limited to the matched marker; log entries are never captured.
+references: []
+tier: draft
+keywords: []
+body_formats: []
+body_formats_required: false
+needs_structural_signal: false

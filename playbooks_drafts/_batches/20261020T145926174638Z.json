@@ -1,0 +1,16 @@
+{
+  "source": "C:\\Users\\Mohamed Hassan\\AppData\\Local\\Temp\\opencode\\csrf-writeup",
+  "files_seen": 1,
+  "processed": 1,
+  "written": [
+    "csrf-detection-methodology-state-changing-endpoint-with-no-a"
+  ],
+  "skipped_identical": [],
+  "skipped_existing": [],
+  "dropped_weapon": {
+    "csrf-state-change-no-token.md": 0
+  },
+  "refused_items": [],
+  "errors": [],
+  "run_digest": "e764de8caa9527074731fbb492e35500db30caa55808043acd00c957ac18f866"
+}

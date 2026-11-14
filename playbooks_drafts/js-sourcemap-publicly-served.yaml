@@ -1,0 +1,25 @@
+id: js-sourcemap-publicly-served
+category: CONFIG
+severity: medium
+trigger:
+  indicator: A build source map (`*.js.map`) is served without authentication.
+  context: The response is the map document itself (version/mappings/sources), not a page that talks about source maps.
+confidence: low
+auto_try: false
+requires_second_confirmation: false
+source: "public write-up: Joseph Thacker & xssdoctor, The Bug Bounty Singularity: Our Hackbot (2026-07-01), https://josephthacker.com/hacking/2026/07/01/we-built-a-hackbot.html"
+notes: >-
+  DERIVED FROM A PUBLIC WRITE-UP, INVENTED FIXTURE: the vulnerability class and the discovery idea come from the source above; the lab instance is an invented lookalike, not the reported target, and no CVE is claimed. Post-auth not required: the artifact is static and public by definition.
+exclude: []
+steps:
+- 'Send one GET to the endpoint named above, without credentials and without following redirects.'
+- 'Confirm only when the body is the map document: `"version":3` with `"mappings"` and `"sources"`.'
+- 'A 404, a login page, or an HTML article quoting a map is absence, not this class.'
+references: []
+tier: draft
+keywords:
+- sourcemap
+- source-map
+body_formats:
+- sourcemap-json
+body_formats_required: false

@@ -1,0 +1,26 @@
+id: golang-expvar-endpoint-exposed
+category: CONFIG
+trigger:
+  indicator: https://host/debug/vars
+confidence: low
+auto_try: false
+requires_second_confirmation: false
+source: 'writeup: h1-#1650035'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=hackerone.com/reports/1650035; extraction=offline;
+  extracted_at=2026-10-28T13:51:20+00:00; UNTESTED - methodology only, never auto-run.
+
+  Offline parse: 0 weapon line(s) and 0 code block(s) dropped by the denylist. Unreviewed
+  heuristic — operator must edit before saving. Never expose expvar handlers on public
+  listeners.'
+exclude: []
+steps:
+- Send a GET with no payload to `https://<host>/debug/vars`.
+- Confirm only when the response is `200` and the body contains `cmdline` and `memstats`
+  keys.
+- Evidence limited to the matched key names.
+references: []
+tier: draft
+keywords: []
+body_formats: []
+body_formats_required: false
+needs_structural_signal: false

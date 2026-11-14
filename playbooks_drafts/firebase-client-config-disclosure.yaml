@@ -1,0 +1,25 @@
+id: firebase-client-config-disclosure
+category: CONFIG
+severity: low
+trigger:
+  indicator: The client bundle ships a Firebase config (`apiKey`, `authDomain`, `projectId`).
+  context: This is normal for Firebase apps; it matters only as the pivot to project configuration, so it stays low and weak.
+confidence: low
+auto_try: false
+requires_second_confirmation: false
+source: "public write-up: Joseph Thacker & xssdoctor, The Bug Bounty Singularity: Our Hackbot (2026-07-01), https://josephthacker.com/hacking/2026/07/01/we-built-a-hackbot.html"
+notes: >-
+  DERIVED FROM A PUBLIC WRITE-UP, INVENTED FIXTURE: the vulnerability class and the discovery idea come from the source above; the lab instance is an invented lookalike, not the reported target, and no CVE is claimed. Low severity on purpose; the write-up''s impact came from the project config, not the key.
+exclude: []
+steps:
+- 'Send one GET to the JS bundle or config endpoint, without credentials.'
+- 'Confirm only when the three client keys appear together in a served machine document.'
+- 'Report it as a pivot, not as an exposure of data: the apiKey is public by design.'
+references: []
+tier: draft
+keywords:
+- firebase
+- config
+body_formats:
+- firebase-client-config
+body_formats_required: false

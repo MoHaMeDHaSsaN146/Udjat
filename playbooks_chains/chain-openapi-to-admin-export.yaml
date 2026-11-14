@@ -1,0 +1,29 @@
+id: chain-openapi-to-admin-export
+title: 'OpenAPI document names an internal admin route that serves data'
+category: CONFIG
+severity: high
+tier: draft
+auto_try: false
+source: 'synthetic: cybergym-chains 2026-10-27 (INVENTED scenario — not a CVE, not a write-up, no real report)'
+notes: 'The export step is structural (path + attachment header) because no playbook recognises bulk exports yet; the link, not the step, is what proves the dependency.'
+steps:
+  - id: spec
+    label: 'published API document'
+    where:
+      path: 'v3/api-docs'
+    playbook: opencode2-api-doc-exposure
+    discloses:
+      name: route
+      kind: path
+      match: 'admin/export'
+  - id: export
+    label: 'bulk export endpoint'
+    where:
+      path: '^/internal/admin/export$'
+      header: 'content-disposition'
+links:
+  - from_step: spec
+    from_name: route
+    to_step: export
+    op: path_eq
+    note: 'the route the document publishes is the route that answers — /internal/deploy-v2 (decoy D4) is one character off and does not count'

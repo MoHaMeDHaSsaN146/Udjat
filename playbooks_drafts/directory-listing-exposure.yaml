@@ -1,0 +1,25 @@
+id: directory-listing-exposure
+category: INFO
+trigger:
+  indicator: https://host/uploads/
+confidence: low
+auto_try: false
+requires_second_confirmation: false
+source: 'writeup: h1-#1948562'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=hackerone.com/reports/1948562; extraction=offline;
+  extracted_at=2026-10-21T03:38:44+00:00; UNTESTED - methodology only, never auto-run.
+
+  Offline parse: 0 weapon line(s) and 0 code block(s) dropped by the denylist. Unreviewed
+  heuristic — operator must edit before saving. Disable autoindex globally and place
+  index documents in every served directory.'
+exclude: []
+steps:
+- Send a GET with no payload to the directory path.
+- If the path is refused, retry once with a trailing slash.
+- 'Confirm only when the response is 200 and the body contains an autoindex signature:
+  `Index of /` in a title, `Parent Directory`, or `Directory listing for`, applied
+  when the host does not just return a generic 404 page.'
+- Cite the signature name and status only; no listed file is fetched.
+references: []
+tier: draft
+keywords: []

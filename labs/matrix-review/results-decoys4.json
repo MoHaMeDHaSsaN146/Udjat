@@ -1,0 +1,64 @@
+{
+ "/api/openapi.yaml": [
+  [
+   "opencode2-api-doc-exposure",
+   0.3754,
+   [
+    "openapi-spec (body format) [Tier B]",
+    "api [Tier A]"
+   ]
+  ]
+ ],
+ "/p/7": [
+  [
+   "opencode2-api-doc-exposure",
+   0.35,
+   [
+    "openapi-spec (body format) [Tier B]"
+   ]
+  ]
+ ],
+ "/p/8": [
+  [
+   "opencode2-api-doc-exposure",
+   0.35,
+   [
+    "openapi-spec (body format) [Tier B]"
+   ]
+  ]
+ ],
+ "/page/15": [
+  [
+   "exposed-git-config",
+   0.4675,
+   [
+    "git-config (body format) [Tier B]"
+   ]
+  ]
+ ],
+ "/page/17": [
+  [
+   "opencode2-api-doc-exposure",
+   0.447,
+   [
+    "openapi (parameter) [Tier B]",
+    "openapi-spec (body format) [Tier B]"
+   ]
+  ],
+  [
+   "swagger-ui-exposed",
+   0.447,
+   [
+    "openapi (parameter) [Tier B]",
+    "openapi-spec (body format) [Tier B]"
+   ]
+  ],
+  [
+   "cybergym-jolokia-agent-version-exposure",
+   0.3506,
+   [
+    "info (parameter) [Tier B]"
+   ]
+  ]
+ ]
+}

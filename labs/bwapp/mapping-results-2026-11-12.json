@@ -1,0 +1,143 @@
+{
+  "generated_at": "2026-11-12T19:52:45.486525+00:00",
+  "scan": 19,
+  "target": "http://127.0.0.1:8081",
+  "table": "labs/bwapp/mapping-2026-11-12.json",
+  "mapped_entries": 16,
+  "rows": [
+    {
+      "bug_id": 3,
+      "route": "/htmli_current_url.php",
+      "playbook": "reflected-marker",
+      "match_id": 2533,
+      "verdict": "inconclusive",
+      "summary": "the baseline answered with a login/redirect/access gate; reflection cannot be judged"
+    },
+    {
+      "bug_id": 39,
+      "route": "/smgmt_cookies_httponly.php",
+      "playbook": "transport-hygiene-check",
+      "match_id": 2534,
+      "verdict": "confirmed",
+      "summary": "cookie-attribute gaps: cookie 'top_security' missing HttpOnly — set Secure/HttpOnly on session cookies"
+    },
+    {
+      "bug_id": 40,
+      "route": "/smgmt_cookies_secure.php",
+      "playbook": "transport-hygiene-check",
+      "match_id": 2535,
+      "verdict": "confirmed",
+      "summary": "transport hygiene: No enforced policy restricting inline script elements observed (no enforced CSP restricting inline script elements)"
+    },
+    {
+      "bug_id": 42,
+      "route": "/smgmt_strong_sessions.php",
+      "playbook": "transport-hygiene-check",
+      "match_id": 2536,
+      "verdict": "confirmed",
+      "summary": "cookie-attribute gaps: cookie 'top_security_ssl' missing HttpOnly — set Secure/HttpOnly on session cookies"
+    },
+    {
+      "bug_id": 45,
+      "route": "/xss_json.php",
+      "playbook": "dalfox-xss-probe",
+      "match_id": 2537,
+      "verdict": "inconclusive",
+      "summary": "dalfox output matched neither verdict marker — read the full log before concluding"
+    },
+    {
+      "bug_id": 54,
+      "route": "/xss_php_self.php",
+      "playbook": "dalfox-xss-probe",
+      "match_id": 2538,
+      "verdict": "not_found",
+      "summary": "dalfox reported 0 findings via 'firstname'"
+    },
+    {
+      "bug_id": 66,
+      "route": "/sm_cross_domain_policy.php",
+      "playbook": "disclosure-endpoint",
+      "match_id": 2539,
+      "verdict": "inconclusive",
+      "summary": "the disclosure path answered with a login/redirect gate"
+    },
+    {
+      "bug_id": 67,
+      "route": "/sm_cors.php",
+      "playbook": "cors-live-probe",
+      "match_id": 2540,
+      "verdict": "inconclusive",
+      "summary": "baseline HTTP 302 did not reach a usable endpoint"
+    },
+    {
+      "bug_id": 68,
+      "route": "/sm_xst.php",
+      "playbook": "http-methods-xst",
+      "match_id": 2541,
+      "verdict": "error",
+      "summary": "unknown input field(s): url — this check accepts: approved_by, confirm, preview_digest (nothing was run)"
+    },
+    {
+      "bug_id": 81,
+      "route": "/sm_robots.php",
+      "playbook": "disclosure-endpoint",
+      "match_id": 2542,
+      "verdict": "confirmed",
+      "summary": "robots.txt is served with User-agent and Disallow rules that name real paths"
+    },
+    {
+      "bug_id": 96,
+      "route": "/rlfi.php",
+      "playbook": "traversal-file-read",
+      "match_id": 2543,
+      "verdict": "inconclusive",
+      "summary": "the control answered with a login/redirect/access gate; traversal cannot be judged from it"
+    },
+    {
+      "bug_id": 100,
+      "route": "/xxe-1.php",
+      "playbook": "xxe-file-read",
+      "match_id": 2544,
+      "verdict": "not_found",
+      "summary": "no external-entity resolution in this bounded probe"
+    },
+    {
+      "bug_id": 123,
+      "route": "/information_disclosure_2.php",
+      "playbook": "disclosure-endpoint",
+      "match_id": 2545,
+      "verdict": "confirmed",
+      "summary": "the response advertises a software version in a header"
+    },
+    {
+      "bug_id": 125,
+      "route": "/information_disclosure_3.php",
+      "playbook": "disclosure-endpoint",
+      "match_id": 2546,
+      "verdict": "confirmed",
+      "summary": "robots.txt is served with User-agent and Disallow rules that name real paths"
+    },
+    {
+      "bug_id": 126,
+      "route": "/insecure_iframe.php",
+      "playbook": "clickjacking-frame-protection-missing",
+      "match_id": 2547,
+      "verdict": "confirmed",
+      "summary": "clickjacking exposure: no X-Frame-Options and no CSP frame-ancestors, so a cross-origin iframe can render this page (headers only; the page was never framed or clicked)"
+    },
+    {
+      "bug_id": 133,
+      "route": "/ws_soap.php",
+      "playbook": "wsdl-endpoint",
+      "match_id": 2548,
+      "verdict": "not_found",
+      "summary": "the WSDL request did not return a definitions document"
+    }
+  ],
+  "counts": {
+    "inconclusive": 5,
+    "confirmed": 7,
+    "not_found": 3,
+    "error": 1
+  }
+}

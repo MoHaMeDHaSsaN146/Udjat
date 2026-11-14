@@ -1,0 +1,19 @@
+id: phpmyadmin-no-auth-dashboard
+category: AUTHN
+trigger:
+  indicator: 'http://example.test/phpmyadmin/ — phpMyAdmin opened straight into a logged-in server view'
+technique: 'With `auth_type = config` and an empty password, phpMyAdmin renders the server view without a login step. The dashboard itself is the proof of unauthenticated database access.'
+severity: critical
+confidence: medium
+auto_try: false
+requires_second_confirmation: true
+tier: draft
+source: 'synthetic: cybergym-chains 2026-10-27 (INVENTED scenario — not a CVE, not a write-up, no real report)'
+notes: 'INVENTED for the chain-correlation batch. The product page shape is the real product''s own grammar; the deployment, host and data are fabricated. Draft: never auto-run, never executed by the chain engine (chains are correlation only).'
+exclude: []
+steps:
+- 'Send one GET to the panel root.'
+- 'Confirm only when the response is the panel''s own navigation frame and the page reports an active server session rather than a login form.'
+- 'Report the panel path and the server banner only. Do not run a query, do not list databases, do not open a table.'
+- 'A login form, a 401, or a ''cannot connect'' page is not this class.'
+keywords: ['phpmyadmin', 'pma']

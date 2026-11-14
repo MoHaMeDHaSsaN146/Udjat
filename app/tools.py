@@ -29,8 +29,9 @@ _NAME_RE = re.compile(r"[a-z0-9][a-z0-9\-_]*")
 def _project_db(project: str) -> Path:
     if not _NAME_RE.fullmatch(project or ""):
         raise ValueError(f"unknown project {project!r}")
-    db_path = (PROJECTS_DIR / project / "project.db").resolve()
-    if db_path.parent.parent != PROJECTS_DIR.resolve() or not db_path.exists():
+    project_dir = (PROJECTS_DIR / project).resolve()
+    db_path = db.db_path_for(project_dir, project)
+    if project_dir.parent != PROJECTS_DIR.resolve() or not db_path.exists():
         raise ValueError(f"unknown project {project!r}")
     return db_path
 
@@ -41,9 +42,9 @@ def list_projects() -> list[dict]:
     if not PROJECTS_DIR.exists():
         return out
     for child in sorted(PROJECTS_DIR.iterdir()):
-        if not child.is_dir() or not (child / "project.db").exists():
+        if not child.is_dir() or not db.project_db_exists(child):
             continue
-        db_path = child / "project.db"
+        db_path = db.db_path_for(child)
         try:
             scans = db.list_scans(db_path, 1)
             last = scans[0] if scans else None

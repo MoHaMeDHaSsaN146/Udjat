@@ -1,0 +1,34 @@
+id: subversion-working-copy-database-exposure
+category: INPVAL
+trigger:
+  indicator: http://example.test/.svn/wc.db
+confidence: low
+auto_try: false
+requires_second_confirmation: false
+source: 'writeup: C:\Users\Mohamed Hassan\AppData\Local\Temp\opencode\writeups_opencode_batch2\04_subversion_working_copy_database_exposure.md'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=C:\Users\Mohamed Hassan\AppData\Local\Temp\opencode\writeups_opencode_batch2\04_subversion_working_copy_database_exposure.md;
+  extraction=offline; extracted_at=2026-10-23T08:01:06+00:00; UNTESTED - methodology
+  only, never auto-run.
+
+  Offline parse: 0 weapon line(s) and 0 code block(s) dropped by the denylist. Unreviewed
+  heuristic — operator must edit before saving. A served wc.db can reveal tracked
+  file paths and working-copy metadata, a first step toward source disclosure; this
+  check confirms container readability only.
+
+  Related: xpath-query-error-differential-probe'
+exclude: []
+steps:
+- Send one HTTP GET to `<base>/.svn/wc.db`, without following redirects.
+- Confirm exposure only when the response is HTTP 200 AND the body begins with the
+  SQLite container magic string "SQLite format 3" — the Subversion working-copy database
+  is served verbatim.
+- An HTTP 200 without the magic is a soft-404 or unrelated content — report not found.
+- HTTP 401/403 is access-controlled (not found); HTTP 404/410 is absent (not found);
+  HTTP 301/302 is inconclusive; HTTP 429/5xx is inconclusive and rerun.
+- Evidence records only whether the magic bytes were present — never open, parse,
+  or quote entries from the database.
+- The finding is anonymous readability of the metadata container; a deeper repository-structure
+  review is a separate, scoped task.
+references: []
+tier: draft
+keywords: []

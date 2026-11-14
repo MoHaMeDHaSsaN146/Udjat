@@ -1,0 +1,25 @@
+id: original-url-header-acl-bypass
+category: INFO
+trigger:
+  indicator: https://host/admin
+confidence: low
+auto_try: false
+requires_second_confirmation: false
+source: 'writeup: h1-#737323'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=hackerone.com/reports/737323; extraction=offline;
+  extracted_at=2026-10-21T03:38:44+00:00; UNTESTED - methodology only, never auto-run.
+
+  Offline parse: 0 weapon line(s) and 0 code block(s) dropped by the denylist. Unreviewed
+  heuristic — operator must edit before saving. Strip or pin these proxy headers at
+  the front tier and authorize on the same normalized path both tiers see.'
+exclude: []
+steps:
+- Send a baseline GET with no headers to the protected path and record status (expected
+  403).
+- 'Resend with `X-Original-Url: <same path>` and record status.'
+- 'If still refused, one more variant with `X-Rewrite-Url: <same path>` then stop.'
+- Confirm only when the baseline is 403 and a header variant is 200; the verdict cites
+  status codes and header names only.
+references: []
+tier: draft
+keywords: []

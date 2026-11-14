@@ -1,0 +1,42 @@
+id: opencode4-x-aspnet-version-disclosure
+category: CONFIG
+trigger:
+  indicator: ASP.NET version disclosure
+  context: GET / and check the X-AspNet-Version response header.
+technique: GET / and check the X-AspNet-Version response header.
+tool_hint: One bounded GET; status, headers, and fixed markers only.
+confidence: low
+severity: low
+auto_try: false
+requires_second_confirmation: false
+source: 'writeup: https://portswigger.net/web-security'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=https://portswigger.net/web-security;
+  extraction=offline; extracted_at=2026-10-23T16:23:32+00:00; UNTESTED - methodology
+  only, never auto-run.
+
+  Reviewed for the fourth pilot: bounded confirmation-only request(s), fixed markers,
+  and no exploitation or data extraction.'
+exclude: []
+steps:
+- GET / with the configured headers or parameters.
+- Confirm only when the response includes X-AspNet-Version.
+- Stop after the marker check; do not exploit or extract data.
+verification:
+  true_positive: the response includes X-AspNet-Version
+  false_positive: the header is absent
+references:
+- https://portswigger.net/web-security
+- https://portswigger.net/web-security
+tier: draft
+keywords:
+- aspnet
+- version
+- banner
+needs_structural_signal: false
+# G-12: deliberately NOT gated. Measured on testaspnet 2026-10-30: the
+# header is served on 17 endpoints, but the product word (`tech:asp.net`)
+# lives on the tech finding, not on those endpoints. A hard
+# required_headers gate therefore killed this TRUE positive while the
+# MVC draft (a false positive) needed exactly that gate. Evidence is
+# per-finding, so a claim spanning two findings cannot be gated on one.
+# Left ungated on purpose; see G-21 in the round report.

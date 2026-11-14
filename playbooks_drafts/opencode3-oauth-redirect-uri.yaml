@@ -1,0 +1,43 @@
+id: opencode3-oauth-redirect-uri
+category: AUTHN
+trigger:
+  indicator: authorization endpoint redirects to an arbitrary redirect_uri
+  context: the authorize endpoint accepts https://evil.example/callback as redirect_uri
+technique: 'Detection-only: send one authorization request with an external redirect_uri
+  and inspect the Location without following it. Confirmed when the authorization
+  endpoint redirects to the external test host; no login, no code exchange, and no
+  token is requested.'
+tool_hint: One GET with response_type=code, a supplied client_id, and an external
+  redirect_uri; parse Location host only.
+confidence: low
+severity: high
+auto_try: false
+requires_second_confirmation: true
+source: 'writeup: https://portswigger.net/web-security/oauth'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=https://portswigger.net/web-security/oauth;
+  extraction=offline; extracted_at=2026-10-22T22:18:17+00:00; UNTESTED - methodology
+  only, never auto-run.
+
+  Reviewed for the third pilot: one GET, external test host only, no login and no
+  code exchange.'
+exclude: []
+steps:
+- GET the authorization endpoint with response_type=code, the supplied client_id,
+  and redirect_uri=https://evil.example/callback.
+- Do not follow the redirect; record status and Location host.
+- Confirm when the response is a 3xx redirect to evil.example.
+- Do not log in, request an authorization code, exchange a code, or read tokens.
+verification:
+  true_positive: The authorization endpoint redirects to the external redirect_uri,
+    proving weak redirect_uri validation.
+  false_positive: The endpoint shows an error, ignores the parameter, redirects to
+    a fixed host, or requires a different flow.
+references:
+- https://portswigger.net/web-security/oauth
+- https://portswigger.net/web-security/oauth
+tier: draft
+keywords:
+- oauth
+- redirect-uri
+- authorization
+- redirect

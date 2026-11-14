@@ -1,0 +1,46 @@
+id: opencode3-sqli-boolean-differential
+category: INPVAL
+trigger:
+  indicator: category filter changes result size for a boolean SQL condition
+  context: Gifts' AND '1'='1 returns the baseline result set but Gifts' AND '1'='2
+    returns none
+technique: 'Detection-only: compare baseline, always-true, and always-false category
+  filters. Confirmed when the always-true body matches the baseline and the always-false
+  body is materially smaller; no UNION, no data extraction, and no database error
+  is induced.'
+tool_hint: Three GETs with the same parameter; compare status and normalized body
+  length only.
+confidence: low
+severity: high
+auto_try: false
+needs_structural_signal: true
+requires_second_confirmation: false
+source: 'writeup: https://portswigger.net/web-security/sql-injection'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=https://portswigger.net/web-security/sql-injection;
+  extraction=offline; extracted_at=2026-10-22T22:18:17+00:00; UNTESTED - methodology
+  only, never auto-run.
+
+  Reviewed for the third pilot: three bounded GETs, lengths only, no UNION and no
+  data extraction.'
+exclude: []
+steps:
+- GET the category filter with the baseline value and record status plus body length.
+- GET the same parameter with an always-true SQL condition and record the body length.
+- GET the same parameter with an always-false SQL condition and record the body length.
+- Confirm when baseline and always-true are effectively equal while always-false is
+  materially smaller; do not use UNION or extract data.
+verification:
+  true_positive: The always-true condition returns the baseline result size and the
+    always-false condition returns a materially smaller body, proving boolean SQL
+    injection in the filter.
+  false_positive: All three responses are equal, the always-true response differs
+    from baseline, the false response is an error page, or a WAF blocks the quotes.
+references:
+- https://portswigger.net/web-security/sql-injection
+- https://portswigger.net/web-security/sql-injection
+tier: draft
+keywords:
+- sqli
+- boolean
+- differential
+- category

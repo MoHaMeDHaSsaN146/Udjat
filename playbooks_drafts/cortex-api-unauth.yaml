@@ -1,0 +1,25 @@
+id: cortex-api-unauth
+category: INFO
+trigger:
+  indicator: https://host/api/v1/status/buildinfo
+confidence: low
+auto_try: false
+requires_second_confirmation: false
+source: 'writeup: h1-#1258871'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=hackerone.com/reports/1258871; extraction=offline;
+  extracted_at=2026-10-28T13:51:21+00:00; UNTESTED - methodology only, never auto-run.
+
+  Offline parse: 0 weapon line(s) and 0 code block(s) dropped by the denylist. Unreviewed
+  heuristic — operator must edit before saving. Restrict Cortex to allowed networks
+  and enforce tenant auth.'
+exclude: []
+steps:
+- Send a GET with no payload to `https://<host>/api/v1/status/buildinfo`.
+- Confirm only when the body contains the `githubBranch` build key.
+- Evidence limited to the matched key.
+references: []
+tier: draft
+keywords: []
+body_formats: []
+body_formats_required: false
+needs_structural_signal: false

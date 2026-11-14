@@ -1,0 +1,525 @@
+{
+  "target": "testaspnet.vulnweb.com",
+  "source_project": "projects\\vw-aspnet-kali-r1",
+  "replay_project": "projects\\vw-aspnet-kali-r1-g13-replay",
+  "pacing": "1 req/s, burst=1, inflight=1",
+  "added": 10,
+  "parser_before_bridge": [
+    {
+      "endpoint_id": 2,
+      "path": "/Comments.aspx",
+      "query": "id=0",
+      "params": [
+        "id"
+      ],
+      "candidates": [
+        {
+          "name": "id",
+          "type": "query",
+          "playbooks": [
+            "sqlmap-injection-probe",
+            "dalfox-xss-probe"
+          ]
+        },
+        {
+          "name": "tbComment",
+          "type": "textarea",
+          "playbooks": [
+            "dalfox-xss-probe"
+          ]
+        }
+      ]
+    },
+    {
+      "endpoint_id": 38,
+      "path": "/Comments.aspx",
+      "query": "id=0",
+      "params": [
+        "id"
+      ],
+      "candidates": [
+        {
+          "name": "id",
+          "type": "query",
+          "playbooks": [
+            "sqlmap-injection-probe",
+            "dalfox-xss-probe"
+          ]
+        }
+      ]
+    },
+    {
+      "endpoint_id": 3,
+      "path": "/Comments.aspx",
+      "query": "id=2",
+      "params": [
+        "id"
+      ],
+      "candidates": [
+        {
+          "name": "id",
+          "type": "query",
+          "playbooks": [
+            "sqlmap-injection-probe",
+            "dalfox-xss-probe"
+          ]
+        },
+        {
+          "name": "tbComment",
+          "type": "textarea",
+          "playbooks": [
+            "dalfox-xss-probe"
+          ]
+        }
+      ]
+    },
+    {
+      "endpoint_id": 43,
+      "path": "/Comments.aspx",
+      "query": "id=2",
+      "params": [
+        "id"
+      ],
+      "candidates": [
+        {
+          "name": "id",
+          "type": "query",
+          "playbooks": [
+            "sqlmap-injection-probe",
+            "dalfox-xss-probe"
+          ]
+        }
+      ]
+    },
+    {
+      "endpoint_id": 4,
+      "path": "/Comments.aspx",
+      "query": "id=3",
+      "params": [
+        "id"
+      ],
+      "candidates": [
+        {
+          "name": "id",
+          "type": "query",
+          "playbooks": [
+            "sqlmap-injection-probe",
+            "dalfox-xss-probe"
+          ]
+        },
+        {
+          "name": "tbComment",
+          "type": "textarea",
+          "playbooks": [
+            "dalfox-xss-probe"
+          ]
+        }
+      ]
+    },
+    {
+      "endpoint_id": 5,
+      "path": "/ReadNews.aspx",
+      "query": "id=0",
+      "params": [
+        "id"
+      ],
+      "candidates": [
+        {
+          "name": "id",
+          "type": "query",
+          "playbooks": [
+            "sqlmap-injection-probe",
+            "dalfox-xss-probe"
+          ]
+        }
+      ]
+    },
+    {
+      "endpoint_id": 42,
+      "path": "/ReadNews.aspx",
+      "query": "id=0",
+      "params": [
+        "id"
+      ],
+      "candidates": [
+        {
+          "name": "id",
+          "type": "query",
+          "playbooks": [
+            "sqlmap-injection-probe",
+            "dalfox-xss-probe"
+          ]
+        }
+      ]
+    },
+    {
+      "endpoint_id": 6,
+      "path": "/ReadNews.aspx",
+      "query": "id=0&NewsAd=ads/def.html",
+      "params": [
+        "NewsAd",
+        "id"
+      ],
+      "candidates": [
+        {
+          "name": "NewsAd",
+          "type": "query",
+          "playbooks": [
+            "dalfox-xss-probe"
+          ]
+        },
+        {
+          "name": "id",
+          "type": "query",
+          "playbooks": [
+            "sqlmap-injection-probe",
+            "dalfox-xss-probe"
+          ]
+        }
+      ]
+    },
+    {
+      "endpoint_id": 7,
+      "path": "/ReadNews.aspx",
+      "query": "id=0&amp;NewsAd=ads%2fdef.html",
+      "params": [
+        "amp;NewsAd",
+        "id"
+      ],
+      "candidates": [
+        {
+          "name": "amp;NewsAd",
+          "type": "query",
+          "playbooks": [
+            "dalfox-xss-probe"
+          ]
+        },
+        {
+          "name": "id",
+          "type": "query",
+          "playbooks": [
+            "sqlmap-injection-probe",
+            "dalfox-xss-probe"
+          ]
+        }
+      ]
+    },
+    {
+      "endpoint_id": 39,
+      "path": "/ReadNews.aspx",
+      "query": "id=0&amp;NewsAd=ads%2fdef.html",
+      "params": [
+        "id",
+        "amp;NewsAd"
+      ],
+      "candidates": [
+        {
+          "name": "id",
+          "type": "query",
+          "playbooks": [
+            "sqlmap-injection-probe",
+            "dalfox-xss-probe"
+          ]
+        },
+        {
+          "name": "amp;NewsAd",
+          "type": "query",
+          "playbooks": [
+            "dalfox-xss-probe"
+          ]
+        }
+      ]
+    },
+    {
+      "endpoint_id": 8,
+      "path": "/ReadNews.aspx",
+      "query": "id=0&amp;amp%3bNewsAd=ads%2fdef.html",
+      "params": [
+        "amp;amp;NewsAd",
+        "id"
+      ],
+      "candidates": [
+        {
+          "name": "amp;amp;NewsAd",
+          "type": "query",
+          "playbooks": [
+            "dalfox-xss-probe"
+          ]
+        },
+        {
+          "name": "id",
+          "type": "query",
+          "playbooks": [
+            "sqlmap-injection-probe",
+            "dalfox-xss-probe"
+          ]
+        }
+      ]
+    },
+    {
+      "endpoint_id": 9,
+      "path": "/ReadNews.aspx",
+      "query": "id=2",
+      "params": [
+        "id"
+      ],
+      "candidates": [
+        {
+          "name": "id",
+          "type": "query",
+          "playbooks": [
+            "sqlmap-injection-probe",
+            "dalfox-xss-probe"
+          ]
+        }
+      ]
+    },
+    {
+      "endpoint_id": 10,
+      "path": "/ReadNews.aspx",
+      "query": "id=2&NewsAd=ads/def.html",
+      "params": [
+        "NewsAd",
+        "id"
+      ],
+      "candidates": [
+        {
+          "name": "NewsAd",
+          "type": "query",
+          "playbooks": [
+            "dalfox-xss-probe"
+          ]
+        },
+        {
+          "name": "id",
+          "type": "query",
+          "playbooks": [
+            "sqlmap-injection-probe",
+            "dalfox-xss-probe"
+          ]
+        }
+      ]
+    },
+    {
+      "endpoint_id": 11,
+      "path": "/ReadNews.aspx",
+      "query": "id=2&amp;NewsAd=ads%2fdef.html",
+      "params": [
+        "amp;NewsAd",
+        "id"
+      ],
+      "candidates": [
+        {
+          "name": "amp;NewsAd",
+          "type": "query",
+          "playbooks": [
+            "dalfox-xss-probe"
+          ]
+        },
+        {
+          "name": "id",
+          "type": "query",
+          "playbooks": [
+            "sqlmap-injection-probe",
+            "dalfox-xss-probe"
+          ]
+        }
+      ]
+    },
+    {
+      "endpoint_id": 40,
+      "path": "/ReadNews.aspx",
+      "query": "id=2&amp;NewsAd=ads%2fdef.html",
+      "params": [
+        "id",
+        "amp;NewsAd"
+      ],
+      "candidates": [
+        {
+          "name": "id",
+          "type": "query",
+          "playbooks": [
+            "sqlmap-injection-probe",
+            "dalfox-xss-probe"
+          ]
+        },
+        {
+          "name": "amp;NewsAd",
+          "type": "query",
+          "playbooks": [
+            "dalfox-xss-probe"
+          ]
+        }
+      ]
+    },
+    {
+      "endpoint_id": 12,
+      "path": "/ReadNews.aspx",
+      "query": "id=2&amp;amp%3bNewsAd=ads%2fdef.html",
+      "params": [
+        "amp;amp;NewsAd",
+        "id"
+      ],
+      "candidates": [
+        {
+          "name": "amp;amp;NewsAd",
+          "type": "query",
+          "playbooks": [
+            "dalfox-xss-probe"
+          ]
+        },
+        {
+          "name": "id",
+          "type": "query",
+          "playbooks": [
+            "sqlmap-injection-probe",
+            "dalfox-xss-probe"
+          ]
+        }
+      ]
+    },
+    {
+      "endpoint_id": 13,
+      "path": "/ReadNews.aspx",
+      "query": "id=3",
+      "params": [
+        "id"
+      ],
+      "candidates": [
+        {
+          "name": "id",
+          "type": "query",
+          "playbooks": [
+            "sqlmap-injection-probe",
+            "dalfox-xss-probe"
+          ]
+        }
+      ]
+    },
+    {
+      "endpoint_id": 14,
+      "path": "/ReadNews.aspx",
+      "query": "id=3&NewsAd=ads/def.html",
+      "params": [
+        "NewsAd",
+        "id"
+      ],
+      "candidates": [
+        {
+          "name": "NewsAd",
+          "type": "query",
+          "playbooks": [
+            "dalfox-xss-probe"
+          ]
+        },
+        {
+          "name": "id",
+          "type": "query",
+          "playbooks": [
+            "sqlmap-injection-probe",
+            "dalfox-xss-probe"
+          ]
+        }
+      ]
+    },
+    {
+      "endpoint_id": 15,
+      "path": "/ReadNews.aspx",
+      "query": "id=3&amp;NewsAd=ads%2fdef.html",
+      "params": [
+        "amp;NewsAd",
+        "id"
+      ],
+      "candidates": [
+        {
+          "name": "amp;NewsAd",
+          "type": "query",
+          "playbooks": [
+            "dalfox-xss-probe"
+          ]
+        },
+        {
+          "name": "id",
+          "type": "query",
+          "playbooks": [
+            "sqlmap-injection-probe",
+            "dalfox-xss-probe"
+          ]
+        }
+      ]
+    },
+    {
+      "endpoint_id": 41,
+      "path": "/ReadNews.aspx",
+      "query": "id=3&amp;NewsAd=ads%2fdef.html",
+      "params": [
+        "id",
+        "amp;NewsAd"
+      ],
+      "candidates": [
+        {
+          "name": "id",
+          "type": "query",
+          "playbooks": [
+            "sqlmap-injection-probe",
+            "dalfox-xss-probe"
+          ]
+        },
+        {
+          "name": "amp;NewsAd",
+          "type": "query",
+          "playbooks": [
+            "dalfox-xss-probe"
+          ]
+        }
+      ]
+    },
+    {
+      "endpoint_id": 16,
+      "path": "/ReadNews.aspx",
+      "query": "id=3&amp;amp%3bNewsAd=ads%2fdef.html",
+      "params": [
+        "amp;amp;NewsAd",
+        "id"
+      ],
+      "candidates": [
+        {
+          "name": "amp;amp;NewsAd",
+          "type": "query",
+          "playbooks": [
+            "dalfox-xss-probe"
+          ]
+        },
+        {
+          "name": "id",
+          "type": "query",
+          "playbooks": [
+            "sqlmap-injection-probe",
+            "dalfox-xss-probe"
+          ]
+        }
+      ]
+    }
+  ],
+  "id_sqlmap_matches": [
+    {
+      "playbook_id": "sqlmap-injection-probe",
+      "status": "suggested",
+      "result": "[scan 1] type-based: id (query) on /Comments.aspx; quote probe HTTP 200, no SQL error",
+      "value": "testaspnet.vulnweb.com/Comments.aspx ? id",
+      "finding_id": 56
+    },
+    {
+      "playbook_id": "sqlmap-injection-probe",
+      "status": "suggested",
+      "result": "[scan 1] type-based: id (query) on /ReadNews.aspx; quote probe HTTP 200, no SQL error",
+      "value": "testaspnet.vulnweb.com/ReadNews.aspx ? id",
+      "finding_id": 58
+    }
+  ],
+  "matches_by_playbook": {
+    "dalfox-xss-probe": 6,
+    "login-throttle-probe": 2,
+    "sqlmap-injection-probe": 2
+  }
+}

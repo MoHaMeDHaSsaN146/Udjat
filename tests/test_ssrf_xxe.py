@@ -298,3 +298,40 @@ class SSRFXXEWiringTests(ProjectCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SsrfTransportFailureTests(ProjectCase):
+    """A failure on our side is not a fact about the target.
+
+    The verdict was already `inconclusive`, but its sentence said "the target
+    appears to consume the parameter as a URL" — an assertion about the target
+    derived from a transport error in this process. A retry would have said
+    nothing at all.
+    """
+
+    def setUp(self):
+        super().setUp()
+        self.scan_id = db.create_scan(self.project.db_path)
+
+    def _run(self, fake):
+        finding = {
+            "id": 1, "hostname": "example.test", "kind": "discovered_param",
+            "value": "example.test/proxy ? url",
+            "raw_json": '{"host": "example.test", "path": "/proxy", "param": "url"}',
+            "scan_id": self.scan_id,
+        }
+        inputs = {"url": "http://example.test/proxy?url=x", "param": "url"}
+        with patch.object(checks, "_http", side_effect=fake):
+            return checks.check_ssrf_probe(finding, inputs, self.project)
+
+    def test_a_transport_failure_claims_nothing_about_the_target(self):
+        result = self._run(_FakeHTTP(probe_error=OSError("connection reset")))
+        self.assertEqual(result.verdict, "inconclusive")
+        self.assertNotIn("appears to consume", result.summary)
+        self.assertIn("transport level", result.summary)
+        self.assertIn("probe request failed", result.evidence)
+
+    def test_a_reflection_signal_keeps_its_own_explanation(self):
+        result = self._run(_FakeHTTP(probe_body="fetched CANARY"))
+        self.assertEqual(result.verdict, "inconclusive")
+        self.assertIn("appears to consume", result.summary)

@@ -1,0 +1,35 @@
+id: opencode4-csrf-token-invalid
+category: SESS
+trigger:
+  indicator: CSRF token not validated
+  context: POST an email-change form with a clearly invalid CSRF token.
+technique: POST an email-change form with a clearly invalid CSRF token.
+tool_hint: One bounded POST; status and fixed markers only.
+confidence: low
+severity: high
+auto_try: false
+requires_second_confirmation: true
+source: 'writeup: https://portswigger.net/web-security/csrf'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=https://portswigger.net/web-security/csrf;
+  extraction=offline; extracted_at=2026-10-23T16:23:32+00:00; UNTESTED - methodology
+  only, never auto-run.
+
+  Reviewed for the fourth pilot: bounded confirmation-only request(s), fixed markers,
+  and no exploitation or data extraction.'
+exclude: []
+steps:
+- POST /my-account/change-email with the fixed body and content type.
+- Confirm only when the state-changing POST succeeds despite the invalid token.
+- Stop after the response check; do not exploit or extract data.
+verification:
+  true_positive: the state-changing POST succeeds despite the invalid token
+  false_positive: the request is rejected or reports an invalid-token error
+references:
+- https://portswigger.net/web-security/csrf
+- https://portswigger.net/web-security/csrf
+tier: draft
+keywords:
+- csrf
+- token
+- validation
+needs_structural_signal: false

@@ -2,6 +2,534 @@
 
 > اقرأ `AGENTS.md` أولًا (الخطة الثابتة)، ثم هذا الملف (الحالة الحالية)، قبل أي شغل في أي session.
 
+## Dalfox metered transport + live acceptance; all failures fixed — full suite green (2026-11-08)
+
+**Problem:** `BOUNDED_PROFILES['dalfox']` had no `loopback_flag`, so
+`_start_metering` never attached `--proxy`; with a live-acceptance note dalfox
+was admitted outside the shared gateway. `docs/REQUEST_BUDGET.md` already
+claimed dalfox `--proxy` support, so the code was the wrong side. The installed
+build is **dalfox 3.2.2**; its top-level help does not list subcommand flags,
+but `dalfox scan --help` lists `--proxy <PROXY>` (lines 225–226).
+
+**Fix:**
+- `app/collectors/_shell.py`: dalfox now declares `loopback_flag='--proxy'` and
+  bounded gateway limits (400 exchanges / 240s). It deliberately keeps
+  `transport_only` absent: the live-acceptance note is still required for this
+  verdict tool. For verdict tools that declare a transport, an in-run command
+  must also point at the exact gateway the run declared; another loopback
+  listener is refused. commix/smuggler have no transport and are unaffected.
+- `tests/test_adapters.py`: `test_dalfox_needs_both_gateway_and_acceptance`
+  proves no-proxy and note-only are blocked, exact proxy + note is admitted,
+  and inside a run the exact gateway is required. `test_other_bounded_profiles`
+  now builds the admitted dalfox shapes with `--proxy`.
+- `docs/REQUEST_BUDGET.md` and `docs/GATEWAY-ADMISSION.md` updated to match.
+
+**Kali checks actually run:**
+- Focused: `Ran 16 tests in 3.057s — OK`, `focus_exit=0` (Adapter budget tests,
+  dalfox check/cookie/flag-drift, subprocess hygiene).
+- `dalfox --version` → 3.2.2; `dalfox scan --help` contains
+  `--proxy <PROXY>`. No target was contacted for this compatibility check.
+- Intermediate full suite (before the matcher/collector fixes): `Ran 2841 tests
+  in 1107.793s`, `FAILED (failures=69, skipped=1)`. The clusters were 47
+  `test_round3_batch.ExplicitBodyFormats`, 5
+  `test_tech_product_scope.TechProductScope`, and smaller playbook/absence/
+  document groups. The common cause was the draft identity gate introduced by
+  `7b00a50`, which could not see body formats, captured headers, or absence
+  tokens.
+- Live acceptance, fixture (`tool_logs/dalfox-20261108T093424-9ad89ddc.log`):
+  dalfox 3.2.2 through `MeteredGateway`, confirmed `[V]`, **167 exchanges**
+  (166 × HTTP 200), **33.207s**.
+- Live acceptance, real target (`tool_logs/dalfox-20261108T093555-d63db7ec.log`):
+  Juice Shop `http://192.168.8.58:3000`, **not_found**, **179 exchanges**
+  (176 × 200, 3 × 500), **37.193s**. The acceptance note records both runs, so
+  the target result is no longer a fixture-only claim.
+- Final full suite: `Ran 2842 tests in 649.475s`, **OK (skipped=1)**. The one
+  skip is a declared external tool, not a silent pass.
+- `python scripts/update_docs.py --check`: **Documentation is current**.
+  `git diff --check`: clean.
+
+**Final-round fixes:**
+- `app/collectors/crawler.py`: an operator seed is recorded only after its
+  fetch succeeds. Recording before the fetch made a dead host look like six
+  discovered roots and broke the shared external-engine fixtures.
+- `app/playbook_engine.py`: the draft identity gate now sees captured body
+  formats and response headers; a declared `body_formats` matching an observed
+  format is structural identity even when the draft's words are generic.
+- `app/web.py`: reconcile comments now match the measured contract — a live pid
+  with a stale heartbeat is a dead scan thread and is closed; a fresh heartbeat
+  is never touched.
+- `tests/lab_app/training_measure.py` and `tests/test_port_target_scope.py`:
+  register endpoints with their URL so they are `resolved`; a path-only row is
+  `legacy-unresolved` and the collector deliberately skips it.
+- `tests/test_llm_verdict.py`: the restore case now uses an htpasswd sample a
+  shipped draft actually claims, instead of `/etc/passwd` (no playbook declares
+  `passwd-file`). `tests/test_robots_evidence.py`: a served web.config is
+  `text/plain`, the real IIS shape; HTML is the copy guard's rejection.
+- `tests/test_post_probe.py`: snapshot/restore the environment in `setUp` so
+  `UDJAT_POST_ALLOW` cannot leak into the next module. `tests/test_phase16.py`:
+  the ranking draft finding carries its route evidence. `tests/test_restart.py`:
+  pin the no-local-copy path explicitly.
+- `app/checks.py`: dalfox uses a bounded `--max-payloads-per-param 80` instead
+  of `--deep-scan`; `tests/test_phase14.py` pins the cap and the absence of
+  deep-scan.
+
+No commit, no push.
+
+## Suggestion precision + collector coverage — measured on Kali (2026-11-07)
+
+**1. Suggestion noise: 48 → 24 → target**
+- `app/playbook_engine.py`: a **draft** (untested) may now be suggested only when
+  one of its identity tokens (id / trigger, minus a 110-word generic vocabulary)
+  appears in a **structural** field of the finding — `endpoint_path`, `kind`,
+  `hostname`. The human-readable `value` is no longer matchable: it is prose a
+  check wrote, and matching it is what produced a Joomla CVE on the finding
+  "Access log is downloadable" (trigger words: `access`, `check`) and an Ivanti
+  CVE on "Administrative application configuration is public".
+- Live measurement, same target, default plan: **48 suggestions (38 playbooks)**
+  before the gate → **24** with the value field still matchable → **20** with
+  structural-only matching → **3** from the matcher after the route-noun
+  vocabulary (`search`, `products`, `metadata`, `secret`, `material`, `rest`,
+  `wp`, `broad`, `docs`) was added. The bridges (sqlmap, dalfox, cors,
+  transport-hygiene) are unaffected: they are evidence-driven, not keyword
+  matches. Remaining matcher suggestions: `forged-feedback` and
+  `transport-hygiene-check` (both tier=tested) and `jwt-none-alg` on
+  `/encryptionkeys/jwt.pub` — a path that really does name the artefact.
+- Trade-off, stated: drafts lose recall. `error-based-sql-syntax-disclosure` no
+  longer fires on a SQL-error finding — but that finding already *is* the
+  evidence, so the suggestion added nothing.
+
+**2. `tech_fingerprint` was honest, not broken**
+- The target sends no `Server` and no `X-Powered-By` (helmet strips them) and
+  serves a 238-byte shell, so header/banner matching could only return zero.
+- `app/collectors/tech_fingerprint.py`: added artifact signatures (`polyfills.js`,
+  `app-root`, `main-es2015`, `vue.min.js`, `svelte-`, whitelabel error page,
+  `__viewstate`). Live: `tech_fingerprint` **0 → 1 finding** on the same target.
+
+**3. Collector coverage: every binary was installed; the gate refused five**
+- Preview on Kali proves the binaries exist (`wafw00f`, `dnsx`, `asnmap`,
+  `waybackurls`, `theHarvester`, `gowitness`, `arjun`, `katana`, `httpx`,
+  `naabu`, `nmap`, `exiftool`, `git`). The "BUDGET BLOCKED" lines were policy,
+  not missing tools.
+- `wafw00f` declares `-p/--proxy`, so it joined the transport-proof class:
+  `waf_detect` **partial → done** (1 finding) on the next scan.
+- `dns_recon`: an IP target has no DNS surface. It now says so and returns
+  instead of letting a refusal mark the collector partial; the dnspython
+  fallback also withdraws the refusal it covered (`runtime.mark_recovered`).
+- `wayback_urls`, `osint_emails`, `screenshot`: their traffic cannot be proven
+  to ride the shared budget (provider APIs, headless-browser subresources), so
+  they left `DEFAULT_ORDER` and became opt-in (`scan.UNMETERED_OPT_IN`).
+  Default plan: 31 → 28 collectors.
+- `cloud_storage_recon`: candidates outside a single-host scope are a **note**,
+  not lost coverage.
+- `app/scan.py`: a note no longer downgrades the collector or the scan. After
+  these changes every collector finishes `done`; the scan status no longer
+  carries a permanent `partial`.
+
+**Verification:** `tests/test_suggestion_noise.py` (8 tests: draft identity,
+structural-only matching, tested-tier immunity, recovery withdrawal, default
+plan, wafw00f admission) plus `test_matcher_evidence`, `test_a23_engine`,
+`test_transport_profiles`, `test_scan_liveness_status`, `test_active_web*`,
+`test_target_map` — 92 tests, all green locally. Live runs on Kali:
+`js-61-run3` and `js-61-run4` (default plan, 6–7 min each). The full suite and
+`scripts/update_docs.py` still need a Kali shell; this session has no shell on
+Kali, only the dashboard.
+
+## Hanging test + subprocess hygiene rule (2026-11-07)
+
+**Symptom:** the full suite never finished on Kali. One test blocked it:
+`tests/test_phase14.py::Test144FuzzerDepth::test_post_dedup_keeps_variants_get_merges`.
+It passed on a host without ffuf and hung on a host with it — the worst kind of
+test, green until it is not.
+
+**Root cause:** `runner._run_job` chooses its engine with
+`ffuf_available()` (a HOST fact). The test mocked `_python_fuzz`, i.e. only the
+fallback branch. On Kali ffuf is installed, so the job took the ffuf branch and
+called `_shell.run(cmd, timeout=3600)` against `http://example.test`, which never
+resolves — a real `subprocess.run` waiting on `communicate` for up to an hour.
+The test was never about the engine; it is about dedup semantics.
+
+**Fixes**
+- `tests/test_phase14.py`: the test pins `ffuf_available=False`, so it always
+  exercises the branch it mocks. Runs in 0.6s.
+- `tests/test_curriculum_index.py`: `subprocess.run` had **no timeout at all**;
+  now `timeout=120`.
+- `app/collectors/_shell.py`: `run()` clamps every timeout through
+  `_clamp_timeout` — `None`/`0`/junk become 180s, the ceiling is 3600s. No
+  shell-out can run unbounded, and a legitimate long ffuf run keeps its value.
+- `tests/test_subprocess_hygiene.py` (new, 5 tests): AST rules over `tests/*.py`
+  — (1) every `subprocess.*` call carries `timeout=`, (2) a test calling
+  `run_job()` must pin the engine in the same function (`ffuf_available`,
+  `_ffuf_fuzz` or `_run_job`), (3) `timeout=None` is refused, (4) the shell
+  clamp behaves. The rule is proved against the pre-fix file: it flags
+  `test_phase14.py:1160` at HEAD and reports zero for the current suite.
+
+**Verification status:** static only in this session. The host rule says every
+run happens on Kali and this session has no shell there, so the full suite was
+NOT run here. Syntax checked with `py_compile`; the AST rule was executed (pure
+stdlib, no app import) and flags the old file / passes the new one. The Kali
+command block is in the handover.
+
+## Third audit round — browser/ and check bodies (2026-11-09)
+
+**Read (full bodies):** `browser/runner.py`, `browser/manager.py`,
+`browser/instrumentation.py`, `browser/detectors/base.py`, and the bodies of
+`check_dalfox_xss`, `check_ssti_probe`, `check_ssrf_probe`.
+22 new entries appended to `docs/ASSUMPTION_AUDIT_2026-11-08.md` (ملحق 2).
+
+**Highest severity — all three produce a wrong verdict silently:**
+- `checks.py:2206` (S-1): SSTI is `confirmed` when the number 49 appears
+  *anywhere* in the response body. The baseline proves the marker is reflected
+  but never that 49 was absent, so a price, an id or a date confirms it.
+- `checks.py:2474-2477` (SS-2): a probe request that fails at transport level,
+  while the baseline succeeded, is counted as an SSRF signal.
+- `browser/manager.py:125-129` (M-6): `add_cookies` failure logs a warning and
+  the run continues anonymous; its results then read as authenticated.
+
+**In the approved fix classes (identified, NOT applied):** M-1
+(`localStorage['token']` hardcoded), M-6 (silent anonymous run), I-1 (canary
+matched on raw text, so an HTML-escaped payload never matches), D-1 (dalfox
+verdict from English markers).
+
+**Blocker:** Kali was unreachable this round — SSH to `192.168.1.8` timed out
+three times. No code was changed: every fix above needs the host for its
+regression test, and Windows is not an execution host. Nothing was pushed.
+
+## Verdict-correctness round — six fixes, suite green (2026-11-09)
+
+Kali came back at `192.168.8.72` (disk `/` 91%, unchanged). Six defects fixed,
+one commit each, every regression test run against the old code first.
+
+| Commit | Defect | Evidence on Kali |
+|---|---|---|
+| `4f68633` | SSTI confirmed when `49` appeared anywhere in the body | `test_ssti_verdict` 5/5; 2 fail on old code |
+| `f867d22` | a transport failure explained as "the target appears to consume the parameter" | `test_ssrf_xxe` 19/19; new case fails on old code |
+| `24b0a59` | a rejected cookie jar left the run anonymous but reported as authenticated | `test_browser_session_install` 2/2 |
+| `5dc5c10` | bearer token written to `localStorage['token']` only | `test_browser_token_keys` 2/2 |
+| `d3e2063` | canary matched raw text only, so an escaped payload never matched | `test_instrumentation_canary` 3/3 incl. `node --check` |
+| `f950262` | dalfox verdict read from English phrases | `test_dalfox_verdict` 4/4 |
+
+**Correction recorded:** SS-2 was written up as "a network error becomes an SSRF
+finding". That was wrong — the verdict was already `inconclusive`; the defect
+was the sentence attached to it. The audit and the commit both say so.
+
+**Full suite (Kali, from the share):** `Ran 2892 tests in 802.849s`, **OK
+(skipped=1)** — 18 new tests over the previous 2874.
+
+**Audit:** ملحق 3 added — `js_versions` (npm paths and PEP 440 both fail
+silently), `dom_xss` (CSP without unsafe-inline makes every payload inert), and
+a comparison showing `link_manipulation` checks destination while the old SSTI
+check only checked presence.
+
+## Detector precision round — four fixes, suite green (2026-11-09)
+
+Kali at `192.168.8.72`; `/` stayed at 91% throughout (checked before, during and
+after each run). Four defects fixed, one commit each, every regression test run
+against the old code first.
+
+| Commit | Defect | Evidence on Kali |
+|---|---|---|
+| `e8be60b` | an unorderable JS version produced no finding at all | `test_js_version_parse` 6/6; file cannot import on old code |
+| `7f42e5c` | CSP-blocked probe explained as "CSP or an inert sink" | `test_dom_xss_csp` 6/6 incl. `node --check` |
+| `3861b72` | only `/jquery-1.12.4.min.js` was recognised as a versioned URL | `test_js_source_versions` 9/9; 5 of 9 fail on old code |
+| `15c119e` | `x-cache: WHITELIST` read as a HIT — the last gate of cache poisoning | `test_cache_signal` 8/8; the WHITELIST case fails on old code |
+
+**Correction recorded (J-2):** the audit claimed `3.6.0.1`, `1.2.3+build` and
+`2.0.0-rc.1` were invalid PEP 440. Measured against `packaging`: all three are
+valid. What is refused is a vendor suffix (`3.6.0-custom`) or a filename flavour
+inside the version (`3.6.0.min`). The first is now reported, the second is
+normalised. The commit message says so.
+
+**Audit (ملحق 4):** the remaining detectors and `checks.py:2971-3560` read, with
+a behaviour-vs-text scorecard. Two findings worth a decision:
+- **DD-1** `dom_data_manipulation` reports an instrumented `textContent` write as
+  a high-confidence finding. The evidence is real; the claim is not — a text
+  write is not a vulnerability. Inverse of S-1: right proof, wrong conclusion.
+- **TH-1** `check_transport_hygiene` returns `inconclusive` for a missing HSTS
+  header with the summary "note-level finding". The observation is decided; the
+  verdict says undecided, so it disappears from the report.
+
+**Full suite (Kali, from the share):** `Ran 2921 tests in 1394.641s`,
+**OK (skipped=1)** — 8 new tests over the previous 2913.
+
+## Final reading round — checks.py complete, and a latent import error (2026-11-09)
+
+**Fix:** `2edb740` — `CLICK_LOCATION_ANCHOR_JS` held a JS regex with `\s` in a
+normal string, so Python emitted `SyntaxWarning: invalid escape sequence` on
+every compile (visible in every test run) and will raise on a future version.
+The constant is a raw string now; a subprocess test imports the module with
+`-W error::SyntaxWarning` and bytecode writing off, and fails against the old
+string with exactly that warning.
+
+**Read:** the last block of `checks.py` (3592-4568) — IIS shortname, price
+tamper, session invalidation, input schema, `run_check`, `promote_confirmed`,
+`_audit`, `record_manual_verdict`. `checks.py` is now read end to end (4568
+lines). ملحق 5 records seven entries:
+
+- **IIS-1** `check_iis_shortname` compares bodies as well as status codes, so a
+  custom 404 page that echoes the requested path differs on every probe: the
+  check can never return `not_found` there, only a permanent `inconclusive`.
+- **RC-1** `run_check`'s docstring says "Never raises", but the explicit except
+  tuple omits `sqlite3.Error` and `RuntimeError`, which can escape to the web
+  layer.
+- **RC-2** `promote_confirmed` says "never raises upward"; `db.add_finding` can
+  raise `sqlite3.Error`, which is not an `OSError`.
+- PT-2 nested JSON totals are not found (top-level only), RC-3 reloads the
+  playbook library on every promotion.
+- Two positives: `check_session_invalidation` is the best proof design in the
+  file (anonymous control + post-change control + marker), and price tampering
+  never confirms — reflection alone is `inconclusive`.
+
+**Full suite (Kali, from the share):** `Ran 2923 tests in 1198.798s`,
+**OK (skipped=2)**.
+
+## Execution host — absolute rule (2026-11-07)
+
+Windows is **never** an execution host for Udjat. No application run, CLI, scan,
+collector, test, dev preview, local proxy, restart, or screenshot may run there.
+Windows is for file editing/review only. Every check and live run must execute on
+Kali; if Kali is unavailable, stop and report the blocker rather than falling
+back to Windows. This rule is duplicated at the top of `AGENTS.md` for every agent.
+
+## Safe-default active checks + Target Map — implementation done; Kali verification pending after follow-up fixes (2026-11-07)
+
+**Task 1 — safe default, gated mutations**
+- `app/active_web.py` now declares 15 checks explicitly: 12 **safe-default**
+  GET/read-only families and 3 **gated** families (`login`, `registration`,
+  `authz`). The twelfth safe check is the follow-up GraphQL introspection probe;
+  the live 14/11 evidence below was taken before that check was added.
+  `SAFE_CHECK_IDS`, `GATED_CHECK_IDS`, `catalog()` and
+  `run(..., checks=...)` make the split enforceable, not descriptive.
+- `app/active_web_config.py` stores per-project disabled IDs in project meta.
+  A disabled safe ID is skipped; a gated ID cannot enter the default selection
+  even if enabled. `active_web_safe` is in `DEFAULT_ORDER` (31 collectors) and
+  has no `OPT_IN_DEPS`; full `active_web` remains opt-in. The mutation gate and
+  frozen scope remain unchanged, including the encoded-NUL rejection.
+- `app/collectors/active_web.py` exposes `run_safe`, `run_one` and writes one
+  `active_web_runs` row per check. `app/db.py` owns that audit table.
+  `/projects/{name}/active-web` and its API expose the catalog, per-check
+  toggles, a single-check manual run, and finding/clean/blocked/skipped history.
+- `tests/test_active_web.py`, `tests/test_active_web_controls.py`: 13 tests
+  cover safe/gated selection, gate refusal, per-check disable, history, the
+  catalog API/page, and the default-vs-opt-in plan.
+
+**Live default scan (Juice Shop, no collector flag)**
+- Project `juice-coverage-20261107`, scan **4**, started `12:27:59Z`, no
+  `collectors` field; `active_web_safe` was in the 29-collector default plan and
+  `active_web` was absent. The safe collector finished `done`, 42 requests,
+  **11 checks → 14 findings**, no warnings.
+- Breakdown: exposed=6, public_feedback=2, error=1, sql_error=1, scoreboard=1,
+  admin_config=1, access_logs=1, stored_markup=1; clean=redirect, cors;
+  blocked=backup_bypass (3 requests, encoded-NUL refused by scope). Gated
+  `login`, `registration`, `authz` were **not run**.
+- The scan wrote **102 findings** (14 active + 88 other); project cumulative
+  count is **155** after the prior 53, with **48 suggestions** and **0 auto
+  checks**. Target remained **102/116** solved. This is the honest comparison
+  to the previous default count of **0** active findings: **14 now appear with
+  no explicit collector selection**. The old 19 remains the capability result
+  from explicit `active_web` scan 3 and is not the default number.
+- Scan status is `partial` (not a silent success): six external collectors
+  were budget/tool constrained (`cloud_storage_recon`, `dns_recon`,
+  `waf_detect`, `wayback_urls`, `osint_emails`, `screenshot`). This does not
+  affect the completed safe active checks, but it is recorded rather than
+  hidden in the total.
+- Limit: the literal "default credentials" test is a POST/login family, so it
+  stays gated. No GET-only proxy was invented and called credential validation;
+  the safe set reports credential-surface evidence without submitting a login.
+
+**Task 2 — Target Map**
+- `app/target_map.py` builds a read-only graph from stored endpoint inventory,
+  forms, findings and relationships. It sends no requests and invents no paths
+  or events. `vis-network`, already used by the existing Graph page, is reused;
+  no graph build toolchain or new dependency was added.
+- `templates/target_map.html` plus `/projects/{name}/target-map` and
+  `/api/projects/{name}/target-map` provide a hierarchical origin → path →
+  endpoint map, type shapes/colors, finding borders, form/`calls_api`/`host`
+  edges, URL/WebSocket/GraphQL/static-file classification, click-through
+  sidebar, search, type filters and "findings only".
+- Actual scan 4 API result: **67 nodes, 66 edges, 102 attached findings**, origin
+  `http://192.168.8.58:3000`; 15 API nodes, 31 files, 10 path groups, 8 pages,
+  1 host, 1 external. No WebSocket endpoint was present in the stored scan, so
+  the map honestly shows **0 WebSocket nodes** and no fabricated event names.
+  No form-submit edge was present in this dataset; the renderer supports it.
+- `tests/test_target_map.py`: 2 tests for path hierarchy/form edge/finding
+  attachment and for path-derived WebSocket labeling without fake events.
+
+**Verification (Kali live; Windows execution prohibited)**
+- Live restart on Kali: `/system/restart` 200; Target Map API and page both 200
+  after the restart. The page now contains the post-layout `network.fit` call
+  (previous restart still served the pre-fit template).
+- Live Target Map payload: `counts={nodes:67, edges:66, findings:102,
+  truncated:false}`, origin `http://192.168.8.58:3000`; the API exposes 15
+  API nodes, 31 file nodes, 10 path groups, 8 pages, 1 host and 1 external.
+- Live active-check catalog on Kali at that time: 14 checks, **11 safe + 3
+  gated**, all enabled by default. After the GraphQL follow-up above, current
+  source is **15 checks / 12 safe**; that live catalog was not re-run, so this
+  remains historical evidence. Disabled `cors`, observed `"enabled":false` with
+  `disabled:["cors"]`, re-enabled it (`disabled:[]`); both toggles returned 200.
+- Live manual `redirect` run returned 200 / `clean` / 16 requests, and the
+  `active_web_runs` history now has a `source=manual` row. No finding was
+  written by the manual run, as designed.
+- Target Map page/API evidence is live Kali evidence, not a Windows preview.
+  No screenshot was captured: this execution channel has no Kali browser, and
+  a Windows-rendered screenshot is now explicitly prohibited. The graph
+  description and live counts above are the delivery instead.
+- **Kali focused acceptance (2026-11-07, before the follow-up fixes below):**
+  `python scripts/update_docs.py` reported `Documentation updated`; the
+  follow-up `--check` reported `Documentation is current`. On the same host,
+  `test_active_web`, `test_active_web_controls` and `test_target_map` ran
+  **15/15 OK**. This remains historical evidence, not a pass for the latest
+  auth/template edits.
+- **Follow-up auth fix:** `login(mode="auto")` now falls back to JSON only when
+  the GET answer is not an HTML page. A formless HTML login page raises
+  `LoginError`; a JSON/API response still uses the authorized JSON login. A
+  regression test covers the positive JSON path, and the existing formless
+  HTML test covers the refusal. This is general behavior, not a test-only
+  special case.
+- **Follow-up Target Map fix:** the browser wrapper now preserves the full API
+  node payload (`finding_count`, `type`, `path`, `hostname`, `kind`) instead of
+  rebuilding a partial object. Live Chromium check against Kali: **67/67
+  nodes** normally, **45/67** with `findings only`, **36/67** with `files`
+  unchecked, then restored to **67/67**. The old wrapper made findings-only
+  show **0/67** and disabled type filters; that is fixed.
+- **Pending verification after these edits:** rerun
+  `python scripts/update_docs.py` (auth line numbers changed), regenerate
+  `curriculum/CURRICULUM_INDEX.md` with
+  `python scripts/build_curriculum_index.py`, then run the focused tests and the
+  full suite on Kali. The curriculum index is missing cards for
+  `basket-negative-quantity`, `forged-feedback` and `product-tampering`; this is
+  a generated-index drift, not a reason to weaken the test.
+- `git diff --check` passes. No Windows execution was used for the Kali
+  verification; Chromium on Windows was used only as an authorized viewer of
+  the live Kali-rendered page.
+
+## Playbook + T2 enrichment — code done; Kali gate pending (2026-11-07)
+
+**What changed**
+- `app/active_web.py`: added a **safe, GET-only** T2 family for unauthenticated
+  GraphQL introspection. It sends one fixed query to `/graphql`,
+  `/api/graphql`, then `/v1/graphql`; confirmation requires
+  `data.__schema.types` to be a non-empty list. Only the type count and a short
+  name preview are stored; the schema body is never retained. The full POST
+  check remains the existing approval-gated `graphql-introspection-exposure`
+  path, not a new automatic action.
+- `app/collectors/active_web.py`: maps `graphql_introspection` to
+  `graphql-introspection-exposure`.
+- `tests/test_active_web.py`: local fixture returns a bounded introspection
+  shape and the expected-kind set now covers `graphql_introspection`.
+- Playbooks updated with current guidance and explicit boundaries:
+  `graphql-introspection-exposure` (schema disclosure is not authz; body
+  storage ban; current OWASP/API references), `oauth-redirect-uri-check`
+  (RFC 9700 exact-match rule; PKCE/state/nonce are separate),
+  `cache-poisoning-probe` (RFC 9111; cache deception is a different class),
+  and `authorization-matrix` (BOLA/BFLA/mass-assignment distinction).
+- Current source therefore has **15 checks: 12 safe + 3 gated**. The recorded
+  scan 4 remains historical evidence for **11 safe checks → 14 findings**; it
+  is not relabeled as a 12-check run.
+
+**Verification / stopping point**
+- `git diff --check` passes.
+- No Python, app, scan, test, restart or browser execution was performed on
+  Windows. The fixture regression and generated docs/index have **not** been
+  run yet; the playbook edits also make `CURRICULUM_INDEX.md` stale until the
+  Kali generator runs.
+- Next Kali commands:
+  `python scripts/build_curriculum_index.py`, then
+  `python scripts/update_docs.py`, then `--check`, then
+  `python -m unittest tests.test_active_web tests.test_active_web_controls -v`;
+  regenerate the index if the playbook cards changed and run the full suite.
+
+## Coverage expansion: T1/T2 GET families + four lab challenges — DONE (2026-11-07)
+
+**What changed**
+- `app/active_web.py`: added safe, read-only coverage probes for CSAF metadata,
+  JWT public-key material, rotated access logs, public admin configuration,
+  scoreboard metadata, SQL error/schema disclosure, password-hash projection,
+  public secret material, and encoded-NUL backup access. Budget is now 180
+  requests; the cheap read-only probes run before the throwaway-account authz
+  check so a tight budget cannot silently drop them.
+- `app/scan.py`: active_web seed estimate follows the 180-request budget.
+- `tests/test_active_web.py`: fixture coverage for all new families, including
+  clean-target negatives.
+- `labs/juice-shop/coverage.json` + `coverage-status.json`: explicit coverage
+  snapshot, not a findings+suggestions arithmetic claim.
+
+**Live retest (Kali Udjat → 192.168.8.58:3000)**
+- `juice-coverage-20261107`, scan 3: **19 active_web findings, 53 project
+  findings, 62 suggestions**, 0 auto_checks. New evidence includes access log,
+  admin config, scoreboard, SQL error, password hashes and public secret.
+- **Default-scan caveat:** scan 3 selected `active_web` explicitly. It is in
+  `OPT_IN_DEPS` and deliberately absent from `DEFAULT_ORDER` (30 collectors),
+  so a default scan without `--collectors active_web` produces **0 of the 19**.
+  This is a capability gain, not a default-automation gain. `auto_checks` is a
+  separate per-project allowlist and executed zero; the normal scan is
+  suggest-only. The 102/116 target state is not attributable to a default scan.
+- The encoded-NUL probe independently solved four challenges: Forgotten Sales
+  Backup, Forgotten Developer Backup, Misplaced Signature File and Poison Null
+  Byte. Target state moved **98/116 → 102/116**.
+- Limit: `scope.normalized_path` intentionally rejects encoded control/separator
+  bytes, so those four URLs can be verified by the dedicated direct probe but
+  are not persisted by the normal scan. Do not weaken that scope rule just to
+  raise a count.
+- Remaining 14 are classified manual/unsafe in `coverage-status.json`: four
+  Web3 wallet/NFT operations, Easter Egg route discovery, RSA JWT forgery,
+  NoSQL/XXE/RCE DoS, CAPTCHA-gated persisted XSS, and four chatbot/LLM tasks.
+
+## Active web detection + shared Request transport fix — DONE (2026-11-07)
+
+**What changed**
+- `app/active_web.py`: bounded (120-request) active detection with evidence on
+  every finding: default credentials, login SQLi, registration mass assignment,
+  public feedback with user identifiers, stored active markup, read-only
+  authz collection/IDOR checks, exposed paths/metrics/directory listing/
+  security.txt, CORS reflection, error disclosure, and open redirect. GET checks
+  are side-effect free; POST checks call the shared mutation gate and never store
+  tokens/passwords. The authz path creates one throwaway customer account through
+  that gate and keeps its token only in memory.
+- `app/collectors/active_web.py`: opt-in scan collector (`OPT_IN_DEPS`, not in
+  `DEFAULT_ORDER`) that persists each result as a finding and records a suggested
+  playbook where one exists. `app/scan.py` registers it.
+- `app/scope.py`: fixed a transport bug where an in-scope `urllib.request.Request`
+  was replaced by its URL string, silently downgrading POST to GET and dropping
+  body/headers. This affected every Request-based caller, not only the new layer.
+- `tests/test_active_web.py`: 5 tests, including a scope-transport regression that
+  proves POST body and Origin survive `scope.urlopen`.
+
+**Live retest (Kali Udjat → 192.168.8.58:3000)**
+- New project `juice-auto-20261107`, scan 1, collector `active_web` only:
+  **11 `active_web_*` findings, 13 findings total, 42 suggestions**, 0 collector
+  warnings, 0 mutation skips, 43 requests. The 11 are: default credentials
+  (`admin@juice-sh.op`), login SQLi bypass, Prometheus metrics, `/ftp/` directory
+  listing, downloadable `/ftp/acquisitions.md`, `/.well-known/security.txt`,
+  public feedback identifiers, stored markup in the product API, a non-admin
+  user-collection read, a cross-user basket read, and a 500 error disclosure on
+  `/rest/products/1'`.
+- The previous scan 4 on `juice-active-web-20261107` had 7 `active_web` findings;
+  the expanded layer adds public PII, stored markup, authz collection and IDOR
+  basket. The scan also generated a `directory_listing` finding and a discovered
+  `q` parameter from the existing bridges.
+- Challenge state stayed 98/116: these probes independently rediscovered behavior
+  whose challenges were already solved; no target reset was performed.
+- Mutation policy was `allow` with scope `192.168.8.58` during the run; every POST
+  was audit-logged. No new credentials/tokens were stored.
+- `labs/juice-shop/` now holds a separate T1–T4 coverage pack (12/24/31/31
+  challenges). T4 stays manual/dossier/oracle work and is never auto-executed.
+
+**Limits**
+- `active_web` remains opt-in by design. Login/registration probes require the
+  scoped allow policy; otherwise they are reported as skipped, not as negative.
+- Empty registration is rejected with 400 on this Juice Shop build, so it is not a
+  finding; the role mass-assignment path is detected separately.
+
+**Checks actually run**
+- `python -m unittest tests.test_active_web -v`: 5/5 OK, including the scope
+  transport regression (POST body + Origin preserved), public-feedback, stored
+  markup and read-only authz fixtures.
+- Full suite after the coverage expansion: 2816 tests in 818.7s — 10 failures,
+  2 errors, 2 skipped. All names are in the prior known set; the extra error is
+  the known Windows temp-file/ownership flake (`test_legacy_row_without_owner...`),
+  not a new active-web regression. `test_active_web` passed inside the full run.
+- `python scripts/update_docs.py --check`, `git diff --check`: OK.
+
 ## Phase 10 — Speed & parallel orchestration — DONE (2026-10-15)
 
 **اتعمل (بالترتيب المطلوب):**
@@ -1346,12 +1874,13 @@ Implemented original-value/repeated-positive SQLi controls; explicit authenticat
 - Full scripts/check.py: 695 tests OK in 334.867s (1 explicit Linux skip), 34 templates compiled. Live DVWA MEDIUM application results remain intentionally deferred and are NOT claimed here.
 
 ## Framework training ingestion rollout - Step 0 (2026-10-19)
-- Live bug fixed: chat import_writeup wrote draft-tier playbooks into playbooks/; it now writes ONLY into playbooks_drafts/ via new miners.write_draft_new() (create-exclusive, never replaces an operator-edited file). Duplicate checks now run against the merged library (load_playbooks() = shipped + drafts); skip reasons are per id (existing id, equivalent technique already present, ile already exists; kept original). Stale "always inside playbooks/" docstring/comment corrected.
+- Live bug fixed: chat import_writeup wrote draft-tier playbooks into playbooks/; it now writes ONLY into playbooks_drafts/ via new miners.write_draft_new() (create-exclusive, never replaces an operator-edited file). Duplicate checks now run against the merged library (load_playbooks() = shipped + drafts); skip reasons are per id (existing id, equivalent technique already present,
+ile already exists; kept original). Stale "always inside playbooks/" docstring/comment corrected.
 - Real before/after invocation (stubbed LLM extract, actual import path): BEFORE playbooks/=True, drafts/=False; AFTER playbooks/=False, drafts/=True. Probe files removed after each run.
 - New tests/test_framework_training.py (5 tests) + updated test_phase16 draft-stamp test. Focused 58 + 5 OK. Full suite 705 tests OK (1 skipped) in 299.1s; baseline was 696 OK (1 skipped). Tracked in PROGRESS_framework_training.md.
 
 ## Framework training ingestion rollout - Step 1/2 (2026-10-19)
-- Step 1: shared pp/ingestion/safety.py (WEAPON_PATTERNS/_is_weapon/assert_clean) imported by offline+miners (identity-tested); lane split implemented - LLM web form strips lines/fields and shows a counted family banner, chat import refuses the whole document with the verbatim family + field preview + suspect flag + sha256. Full suite 710 OK.
+- Step 1: shared app/ingestion/safety.py (WEAPON_PATTERNS/_is_weapon/assert_clean) imported by offline+miners (identity-tested); lane split implemented - LLM web form strips lines/fields and shows a counted family banner, chat import refuses the whole document with the verbatim family + field preview + suspect flag + sha256. Full suite 710 OK.
 - Step 2: write_drafts dedups id (shipped dir) and technique-key (both dirs, owner map) with skipped_existing, still refreshes its own machine-owned file, and adds a deterministic Related: <id> note for near-misses (no merge/deletion). write_draft_new accepts a merged-library snapshot. 4 new tests; full suite 714 OK (1 skipped) on two consecutive runs; docs regenerated and current. One earlier run's single failure coincided with a parallel update_docs.py write (test_phase16 order-dependent), not reproducible.
 
 ## Framework training ingestion rollout - Step 3 (2026-10-19)
@@ -1405,3 +1934,3099 @@ Implemented original-value/repeated-positive SQLi controls; explicit authenticat
 - Draft-library self-check (each draft against the paths it documents): 83/90 path-bearing drafts match their own documented path (was 81/90; the context-weight fix and the dotted-filename fix account for the two). Remaining 7: docker-registry-v2 (two-char `v2` + missing header), elasticsearch / http-methods / cors-credentials / s3-bucket (host/root or header only), server-banner (version string `2.4.6`), struts (the only "path" in the file is `form-data.` from prose).
 - Hard Rules: lab traffic stayed on the LAN fixture (192.168.1.2:80, synthetic data); no exploitation, no scope change, `auto_try` still false, no draft content edited. The Kali dashboard at 192.168.1.10:8000 answered 401 Basic (up, code not reloaded because the remote restart needs the operator token; no credentials were guessed).
 - Follow-ups NOT done (flagged, not silently fixed): (a) duplicate suggestions for one playbook across a host (#100 joomla) still need a one-per-(playbook,host) dedup rule; (b) endpoint findings carry no response headers/body, so header/body-only classes (transport hygiene evidence, .log/.v2 detection, CSRF, dir listing, stack trace) stay unmatchable without collector work; (c) the 103 drafts and the pilot check modules added by the previous agents remain untracked/unregistered.
+
+## Matcher root-cause fix #3 — evidence tiers (2026-10-24)
+
+Operator bar: known-class recall ("if the target really has the instance, surface it"), not suggestion volume. Implemented in `app/playbook_engine.py`:
+
+- **Tier gate** (`_tier_gate`, applied in `_score_with`, documented in the module docstring): a pair is suggested only with >=1 Tier B signal (header, CVE, path shape, parameter, named file, status/tech corroborated) OR >=2 distinct Tier A tokens (prose/route words) from DIFFERENT finding fields. A lone route word is zeroed even when the accumulated score clears 0.35.
+- **Tier B miners**: named files (`.env`, `web.config`, `phpinfo.php`, `app.js.map`, `WEB-INF/web.xml`) are a `file` class; backtick/HTTP/status-word/bracket `[200]` statuses; quoted identifiers (JSON keys, form fields); extended header list (Host, Location, Allow, WWW-Authenticate, Authorization, Docker-Distribution-Api-Version); `tech` fingerprints for kind=tech findings or kind-named tokens.
+- **False-signal closures**: live_host page titles are no longer tokenized (the Fortinet "root" failure mode and the "Recall Lab Home" variant); a status code alone can corroborate but never admit.
+- **Duplicate policy** (AGENTS.md) unchanged; drafts only touched per the audit log in `labs/known-class-recall/draft_edits.md`.
+
+Draft audit: 133 valid playbooks; 9 drafts genuinely lacking a structural trigger were marked `needs_structural_signal: true` (all already `confidence: low`); 4 got a source-backed structural marker; 0 mismatches.
+
+Known-class recall (`labs/known-class-recall`, real target, real CLI scan, real matcher):
+26 drafts tested across CONFIG/INFO/AUTHN/INPVAL/CLIENT/SESS; 26/26 routes reached; **10 fired with Tier B, 0 fired Tier A-only, 16 false negatives** — 8 collector gaps (the counterfactual with the real captured response fires), 6 by design (behaviour/absence classes need check execution), 2 matcher/storage tuning gaps (docker registry header at raw_json weight, open-redirect). Top-priority gap is therefore collector evidence capture, not the gate.
+
+Gates: `tests.test_matcher_evidence` 22/22; full suite 1231 tests OK (1 skipped). Not pushed.
+
+## Matcher fix #4 + dual-mode crawl rule (2026-10-24) - VERIFIED
+
+Operator bar restated: known-class recall ("if the target really has the instance, surface it"), and the program must crawl each route anonymously AND with the session so login-gated pages become data.
+
+- **Dual-mode rule, implemented:** new `app/crawl_modes.py` + collector `crawl_modes` (depends on `crawler`, runs in the default scan). Every discovered route is requested anonymously and, when a session is bound, as that session; first-hop status/Location/headers are recorded, redirects are not followed, cookies stay host-bound, sensitive header values are redacted. Classification: `auth-gated` / `auth-diff` / `auth-blocked` / `same` / `uncompared` / `unreachable`. Rows persist in `crawl_mode_diffs`, mirror to `crawl-modes.json`, and render at `/projects/<name>/crawl-modes`. No session means `uncompared`, never "no difference". Crawler now always runs the anonymous Python pass and, with a session, the authenticated pass (`_fetch_text(auth=False)` never attaches cookies).
+- **Matcher, response evidence:** `_response_tokens` promotes captured evidence to full weight — specific header names, served body-format ids (`BODY_FORMATS`: autoindex, apache-status, spring-actuator, prometheus, git-config, phpinfo, grafana-dashboard, rabbitmq, solr, tomcat, jenkins, win-ini), and JSON top-level field names. 2xx statuses are NOT promoted (a reachable route proves nothing about its content); `www-authenticate`, `content-type` etc. and generic JSON keys (`error`, `email`, ...) are excluded. The raw_json envelope is excluded from the generic tokenizer so its own `"location": ""` key cannot fabricate `hdr:location`.
+- **Gate tightened twice:** status now corroborates only a NON-status Tier B token (a live_host `[200]` plus a route word no longer passes), and the finding's `kind` group is removed before the two-independent-Tier-A check (`tech_fingerprint` was donating "tech"/"fingerprint" to every finding). Tech elevation now uses only the software payload of the value (`server-header: Apache/2.4.6` elevates apache/2.4.6, not "server"/"header").
+- **Neutral-target precision check** (`labs/crawl-modes-lab`, real login-gated server, 4 routes): 3 routes correctly `auth-gated`, 4/4 endpoint findings carry response evidence, full-library suggestions **11 -> 0** after the calibration rules.
+- **Known-class recall** (`labs/known-class-recall`, real target, real CLI scan incl. the new stage): 26 drafts with a confirmed real instance; **19 fired with Tier B (was 10), 0 fired Tier A-only, 7 false negatives** — 1 collector gap (behaviour: a protected endpoint that must be judged on its body content), 6 by design (SSTI/XXE/XSS arithmetic, clickjacking, cookie-hygiene and session-entropy classes need their checks to run). Suggestions 19 -> 42 on 40 findings; every one of the 26 cases that fires cites a structural signal. Top remaining gap is body-behaviour checks, then the one body-content FN.
+- Tests: `tests/test_crawl_modes.py` 22 OK; `tests.test_matcher_evidence` 22 OK; `tests.test_phase14` 112 OK; full suite **1353 tests OK (1 skipped)** in 381s. Not pushed; no draft deleted; draft content untouched this round.
+
+## Form/parameter evidence: independent-review fixes (2026-10-27) - author's own numbers, not yet independently reviewed
+
+Review of the 2026-10-27 form/param feature found the trust boundary intact
+(no auto-execution, `auto_try` still always false, scope/second-confirmation/
+rate/audit unchanged) but five concrete defects. All five are fixed; the
+feature's traffic model is also stated correctly now.
+
+- **Not passive traffic.** `crawl_modes.compare_urls` re-fetches every
+  registered endpoint anonymously AND (when a session is bound) with that
+  session, paced at 5 req/s by the fuzzer's `RateLimiter` and scope-checked by
+  `scope.urlopen`. Extraction itself is value-free, but the observation is an
+  active, bounded re-fetch of the target. Earlier text calling this "passive"
+  was wrong and has been corrected here and in the DVWA report.
+- **P1 — one generic-name list.** `GENERIC_FORM_NAMES` now lives in
+  `app/inputs.py` next to `STRONG_FORM_PARAMS`; `playbook_engine` imports it and
+  `scan._input_candidates()` consults it. A generic label (`name`,
+  `username`, `default`, ...) can no longer queue a probe while the matcher
+  refuses it as evidence. (G-13, 2026-10-30, later exempted the record
+  selector `id`/`*Id`; see the entry at the end of this file.) Sink names (`file`, `page`, `url`, `cmd`, ...) and
+  file inputs stay candidates. DVWA's `?name=` XSS page therefore no longer
+  produces a `dalfox-xss-probe` suggestion on the strength of its field name.
+- **P2 — navigation/absence is not exposure evidence.** `_response_tokens` no
+  longer promotes 3xx at all (a login redirect proves a page is NOT public;
+  the only promoted 3xx-derived fact remains an absolute off-origin
+  `Location` header) and no longer promotes 404/410 (the route is absent).
+  401/403/5xx still corroborate, exactly as before. The raw status stays in the
+  response block for the operator.
+- **P3 — `doc` removed from `_LFI_INPUTS`.** DVWA's `/instructions.php?doc=` is
+  a whitelist array key (`$docs[$_GET['doc']]`, unknown keys fall back to
+  `readme`), so traversal is structurally impossible there. Generic
+  whitelist-key names must not sit in a file-path vocabulary.
+- **P4 — POST body prefilled.** Form parsing now keeps submit-button NAMES
+  (`buttons`), `post_fields` is stored on the finding, and
+  `checks.prefill_fields` fills the `data` field (`ip=&Submit=`) and the
+  `method` field (`POST`) for a POST form. Before this, `command-injection-probe`
+  ran as GET on DVWA's exec module and silently reported `not_found` after
+  approval. Values are still never stored, so the body is `name=` pairs the
+  operator edits.
+- **P5 — request-test dedupe.** `db.match_for_endpoint_input` keys the
+  operator-requested suggestion on `(endpoint_id, playbook_id, param)`; a
+  repeated click redirects to the existing approve page instead of creating a
+  new finding+match. A previously decided (executed/rejected) match is reported
+  as such rather than duplicated.
+
+Known, low-priority, NOT fixed (flagged by the same review):
+
+- **P6** — `endpoint_capture.close()` early-returns when another worker still
+  owns the shared capture worker; the race can leave the last batch's
+  close/flush to that owner. Bounded, no data loss observed, not blocking.
+- **P7** — none of the local web forms carry a CSRF token. Consistent with the
+  rest of the local-only, loopback tool; revisit if this ever leaves loopback.
+
+Validation (this tree): `tests.test_endpoint_inputs` 24 OK;
+`test_crawl_modes + test_endpoint_capture + test_matcher_evidence +
+test_scan_session` 65 OK; full `unittest discover -s tests` **1391 tests OK
+(1 skipped) in 461.8s**. New pins: generic-name candidates, POST body/method
+prefill, repeated-request dedupe, 3xx/404/410 non-promotion, and a login
+redirect that cannot floor an exposure playbook. DVWA was not re-scanned for
+this pass (the lab server was not running); the pre-fix DVWA numbers in
+`labs/dvwa-lab/results-forms-2026-10-27.md` are annotated as superseded.
+
+Hard Rule 8: these fixes change a trust-boundary-adjacent surface (what may
+auto-suggest, and how a queued test is prefilled), so they need independent
+review before being considered closed.
+
+## CyberGym-style efficacy batch: error, credential and form evidence (2026-10-27) - author's own numbers, not independently reviewed
+
+Goal: raise real detection efficacy, not suggestion volume. New self-invented
+lab `labs/error-evidence-lab/` (loopback alias 127.0.0.2:80, synthetic only),
+real CLI scan + real matcher + the scan-time form/param bridge. Full raw table
+and reproduction commands: `labs/error-evidence-lab/results.md`.
+
+- **Before -> after (first 19 cases):** 11/19 -> 19/19 cases fired; body-format
+  detection 0/8 -> 8/8; matcher suggestions 4 -> 18; decoys 0/10 both runs
+  (12/12 after the credential routes were added).
+- **Final batch:** 23/23 cases, 12/12 formats, 0/12 decoy false positives, 33
+  queued suggestions (22 matcher + 11 bridge), 191 playbooks loaded. The 11
+  form/param cases are the end-to-end measurement of the 2026-10-27 bridge:
+  11/11 sink inputs queued the right probe class, 0 generic slots did.
+- **New detectors (append-only in BODY_FORMATS / STRONG_BODY_FORMATS):**
+  `sql-error` (MySQL/PostgreSQL/PDO/Oracle/SQLite driver output),
+  `stack-trace` (Python, Java/Spring, PHP, ASP.NET, Rails, Node, Django debug,
+  Ignition, Werkzeug), `cloud-metadata` (AWS IMDS inventory or the
+  key/secret/token document), `private-key` (terminated PEM/OpenSSH block).
+  Every group is an AND-group: a docs page quoting one fragment does not fire
+  (four prose decoys prove it).
+- **New invented drafts:** `error-based-sql-syntax-disclosure`,
+  `cloud-metadata-service-exposure` (`requires_second_confirmation: true`),
+  `private-key-material-exposure`. All `tier: draft`, `auto_try: false`,
+  synthetic provenance in `source`/`notes`; no real CVE/report is claimed.
+- **Precision fix found by the lab:** `scan._bridge_upload_paths` read the
+  query string, so `/download?file=notes.txt` queued `file-upload-probe`. It
+  now looks at the path only; a new test pins `/download?file=` silent and
+  `/files/report.pdf` still a hit.
+- **Known duplicate, flagged not fixed:** the pre-existing
+  `verbose-error-information-disclosure` also maps to `stack-trace`, so each
+  stack-trace route queues two suggestions (6 x 2). Merging those drafts is a
+  duplicate-policy decision for the operator, not a silent edit here.
+- **Gates:** `tests.test_matcher_evidence` 31 OK; the six named Part-1 suites
+  plus `test_a22_upload` 114 OK; full `unittest discover -s tests` **1404 tests
+  OK (1 skipped) in 415.6s**. No active checks were run; no non-lab target was
+  contacted; `auto_try` untouched.
+- **No regression to the parallel CyberGym batch:** re-running
+  `labs/cybergym-batch/run_batch.py --reuse` still gives 14/14 cases,
+  0/10 decoys, 21 suggestions, 188 playbooks (its 14 formats are intact).
+  Written into `Agent Talk/First T/udjat_forms_params.txt`.
+
+Hard Rule 8: this is a self-directed batch of new detectors/drafts and a
+matcher-adjacent scoring surface, so it needs independent review — especially
+the marker AND-groups (false-positive risk), the cloud-metadata severity
+choice, and the stack-trace duplicate.
+
+## CyberGym precision fix — content-type guard + R2 consistency (2026-10-27)
+
+Applied the reviewer's content-type guard for machine-document body formats,
+plus the S3 service-header signal and the trigger/body format consistency fix.
+No playbook was edited; `auto_try` untouched; nothing pushed.
+
+- **Guard:** `NON_HTML_FORMATS` covers the 14 CyberGym formats, eight
+  pre-existing strong formats with the same doc-copy exposure (git-config,
+  prometheus, passwd-file, spring-actuator, rabbitmq-overview, win-ini) and
+  the machine-document half of the error batch (cloud-metadata, private-key).
+  `_response_tokens` drops those `body:` tokens when the captured content type
+  is text/html. phpinfo/autoindex/apache-status stay unguarded (their real
+  answer is HTML); sql-error/stack-trace too (real errors are often HTML).
+- **S3:** `s3-listing` additionally requires x-amz-request-id / x-amz-id-2 /
+  x-amz-bucket-region / x-minio-deployment-id or Server: AmazonS3/MinIO/Ceph.
+  The `/bucket/` lab fixture now sends real S3 headers.
+- **R2:** `_formats_named_in()` is the one matcher; `_playbook_body_formats()`
+  includes id + trigger + technique + hint + steps, so the strong floor can
+  engage for `elasticsearch-unauth-api` (0.350625 parameter-only -> 0.6542078
+  with `elasticsearch-root` + `cluster_name`). Only STRONG formats are granted
+  from the id alone; the all-format variant made `tomcat-manager-reachable`
+  fire on the recall lab home page at 0.6591 and was rejected.
+- **Reviewer decoys:** 9 pages, 23 FP suggestions / 8 pages with an FP ->
+  0 / 0. Format challenges 14/14 detected, 13 draft fires -> 0.
+- **CyberGym batch:** 14/14 cases, 14/14 formats, 0/10 decoys, 21 suggestions,
+  191 playbooks — unchanged, with elasticsearch now citing the format.
+- **Labs (same recorded findings, old vs new engine):** known-class 49 -> 49
+  suggestions (18 fired_b, 1 fired_a, 7 fn); lookalike 16 -> 16, 0 FP;
+  exposure 38 -> 38 (path recall 22/31, content 1/7, 0 negative FPs); saved
+  DVWA scan 8 4 -> 4. Fresh DVWA run blocked: port 8099 closed,
+  DVWA_SESSION unset.
+- **Tests:** new `test_body_format_guard` 9 OK; focused 109 OK; full discover
+  1413 OK (1 skipped) in 516.259s.
+- **Residual:** a real machine document mis-served as text/html is suppressed;
+  an S3 listing behind a header-stripping proxy loses the body token. The
+  pre-existing lookalike FP `cybergym-docker-engine-api-anonymous` on
+  `/api/openapi.yaml` (api+auth Tier A) is unchanged and not introduced here.
+
+Hard Rule 8: this changes what can become evidence, so it needs independent
+review before being considered closed.
+
+## CyberGym round 3 — exploit chains + 47 invented single-step scenarios (2026-10-27)
+
+Author's own numbers, not independently reviewed. No push; no active checks;
+all targets are local fixtures.
+
+- **Chain mechanism:** `app/chains.py`, read-only. A `ChainSpec` has >=2 steps
+  and >=1 link; a link must verify a value disclosed by an earlier step
+  (host/path/object/repo/file/name/signal) against the later step's finding.
+  Linkless specs and `auto_try: true` are rejected. Steps reference existing
+  `(finding, playbook)` suggestions; the module has no network/executor
+  imports and never creates an approval. 22 specs, 0 load errors; 21 fire on
+  `labs/cybergym-round3/`, 12/12 cases and 0/7 decoys on the parallel
+  module's `labs/cybergym-chains/`.
+- **Single-step library:** 47 new `r3-*` drafts / body formats (CI/CD, cloud
+  credentials, Kubernetes list envelopes, framework debug pages, cloud
+  storage, SaaS config, auth/protocol, observability) + 10 existing
+  chain-companion fixtures. Real scan: **47/47 fired, 0/21 decoys**, 145
+  suggestions, 307 playbooks. Renamed-route probe: **10/10** fired on the
+  same body at `/download/asset-N.bin` with no route word.
+- **Precision fix found in self-review:** product words were cross-claiming
+  neighbouring formats (`/api` discovery fired 5 K8s list drafts; a GCS draft
+  fired on an S3 listing; the Docker config draft fired on a Docker icon).
+  Added `body_formats` + `body_formats_required`; strict only on `r3-*`.
+  Cross-lab: 0 additions / 0 removed on 13 stored projects. The global
+  identity-only alternative was measured and rejected (41 suggestions lost
+  across the labs, 0 gained).
+- **Regression:** known-class 18 Tier-B + 1 Tier-A, 7 FNs (6 by design, 1
+  collector gap); lookalike 4/4 exact, 4/4 renamed, 0 FP, 4 behavioural
+  misses; cybergym-batch 14/14, 0/10 decoys; exposure controlled 55 -> 55
+  with 0 removed. Saved DVWA scans 0 removed; live DVWA rerun blocked
+  (`DVWA_SESSION` unset, port 8099 closed).
+- **Tests:** focused 129 OK; full discover **1456 OK (1 skipped) in 498.3s**.
+  307 valid playbooks / 5 pre-existing invalid CORS drafts (untouched).
+- **Report:** `labs/cybergym-round3/results.md` (generated from
+  `results-final.json`); conflict/coordination notes in `Agent Talk/First T/`.
+
+Hard Rule 8: this is trust-boundary-adjacent (new correlation surface, new
+suggestion triggers, new body-format claim semantics) and needs independent
+review before it is considered closed. Highest-risk checks for the reviewer:
+chain causality on unseen fixtures, the per-draft (not global)
+`body_formats_required` gate, and the self-selected decoy set.
+
+Round-3 addendum (2026-10-27): an adversarial decoy pass written against
+generalisation, not against the author's own drafts. 10 new lookalikes in
+`labs/cybergym-round3/hard_decoys.py` -> 5 false positives, all "documentation
+copy of a machine document served as text/plain or application/json"; 47/47
+scenarios, 10/10 renamed routes and 22/22 chains unchanged. The anchor-to-body-
+start fix was measured and rejected (removes 3 of 5 FPs only at a 19-byte
+margin, leaves 2). `chain-gitconfig-to-gitea-origin`'s step predicate was
+fixture-shaped; corrected to the owner/repo routing shape, chain now fires.
+Residual FPs recorded as a limitation. Author's own numbers, not independently
+reviewed.
+
+## Known limitations (running list)
+
+Documentation only. Entries here are deliberate, reviewed scope decisions —
+not untriaged bugs. Each one records why it was left alone as well as what it is.
+
+### `chain-traceback-to-served-settings` — host-blind `path_suffix` link (2026-10-25)
+
+- The `served` step is reached through a `path_suffix` link
+  (`playbooks_chains/chain-traceback-to-served-settings.yaml`). That op
+  verifies only the path portion of the absolute path the traceback disclosed
+  and **ignores the host**.
+- Consequence: a traceback disclosure on host A can bind to a settings file on
+  host B whenever the two absolute paths happen to coincide. Nothing checks
+  that B is the machine the traceback came from.
+- This is **separate** from the finding-double-use gap in `app/chains.py`
+  `_solve` (one finding filling two steps at once), which was fixed in this
+  round. It was intentionally left out of scope so that the fix under review
+  was not destabilised by a second behaviour change in the same module.
+- Current exposure: latent. All 12 chain matches in the current suite land on
+  their ground-truth bindings and none exercises the host-blind case. The
+  lab's traceback chain legitimately spans two hosts by design, which is why
+  the link is path-only in the first place — so the fix must not simply forbid
+  cross-host binding.
+- Candidate for a future round. Likely fix: add a `host_eq` requirement
+  alongside `path_suffix` for this specific link, or first audit whether any
+  other chain spec has the same host-blind pattern before changing the op's
+  semantics globally.
+
+### RESOLVED — round-3 decoy count discrepancy (2026-10-28)
+
+- The round-3 report's "0 / 21 decoys fired" is a **forbidden-only** count:
+  `run_round3.py` counts a decoy as fired only when the suggestion is one of the
+  drafts that decoy was built against, and `ok = not fired` ignored the `near`
+  field that already held every other suggestion on the same route.
+- Not a regression. `results-hard2.json` (2026-10-24 23:45:53, 18 s before the
+  report was written) records **20 suggestions on 11 of the 31 decoy pages**;
+  the first pass alone was 3 pages / 5 suggestions, not 0. Of those 20, 3 on
+  two pages are chain decoys where a draft suggestion is intended, leaving
+  **17 real false positives on 9 pages**.
+- The identity-only-format change (R2) is **excluded** by measurement: scoring
+  the same stored scan with and without that branch gives 13 documentation-copy
+  suggestions in both (154 vs 160 total suggestions). See
+  `labs/cybergym-review/r2_exclusion_check.py`.
+- The doc-route half of the content-type guard (`app/playbook_engine.py`,
+  `_doc_copy_route`) closes the 7 `text/plain` / `application/json`
+  documentation-copy pages completely: 13 suggestions -> 0, re-measured on a
+  fresh scan (47/47 scenarios, 0 missed, 31 decoys, decoy_fp 0, 10/10 renamed,
+  22/22 chains).
+- Still open: 4 suggestions on the two HTML-native traceback pages
+  (`stack-trace` is not a machine-document format; a blanket doc-route rule
+  would also suppress real findings such as `autoindex` on `/docs/`).
+- Full write-up: `labs/cybergym-round3/results.md`, section "Correction —
+  2026-10-28". `run_round3.py` now also records `ok_near` (row-level, stricter);
+  `decoy_fp` itself is unchanged, so older citations remain valid under their
+  original definition.
+
+## Consolidated class matrix — every class, one lab (2026-10-25) — AUTHOR'S NUMBERS, NOT INDEPENDENTLY REVIEWED
+- New lab `labs/matrix-all/`: 187 deduplicated vulnerability classes harvested
+  from cybergym-batch, cybergym-broad, cybergym-round3 (single-step half),
+  error-evidence-lab, exposure-library-lab, known-class-recall, lookalike-lab,
+  multi-vuln-pilot-lab and hackbot-review. Each class is one EXACT route, one
+  RENAMED route (same bytes, opaque path; path-named classes keep their
+  basename) and one DECOY (an HTML reference page that quotes the sample).
+  561 routes on loopback, three real CLI scans (one role per scan — a single
+  scan truncates endpoint capture at `MAX_CLOSE_WAIT`, 120 s at 5 req/s).
+- Final numbers (results-v7.json, current engine): **EXACT 135/153 (88.2 %),
+  RENAMED 129/153 (84.3 %), DECOY clean 161/187 (86.1 %)**. 34 classes are
+  behavioural/probe classes, excluded from the recall denominator and scored on
+  their decoy only. Per source: cybergym-batch 11/11/11, cybergym-broad
+  41/44/33, cybergym-round3 57/57/49, exposure-library 7/19/20,
+  known-class-recall 14/17/16, hackbot 4/4/5, lookalike 1/1/4,
+  error-evidence and multi-vuln 0/0 (probe classes).
+- Misses: 18 EXACT, 7 RENAMED-only. 1 is a documented header-evidence gap,
+  2 are that gap plus a draft defect, 15 are probe-class taxonomy or
+  zero-keyword drafts. 13 drafts are structurally unmatchable (no keywords and
+  no format claim) — listed in the write-up, not edited (out of scope).
+- Engine changes, each measured by re-scoring the latest scan of 47 projects
+  (1,565 suggestions) before/after: (1) `openapi-spec` now recognises the YAML
+  form (`openapi:`/`swagger:` + `paths:`), which recovers `lookalike-lab:openapi`
+  (0 -> fires, both expected drafts) with 0 suggestions lost; (2) a `cve:` id
+  mined from a documentation route no longer counts as evidence (2 decoy pages,
+  0 real detections lost); (3) the password-reset signal override no longer
+  fires on a documentation route (6 suggestions on 3 decoy pages, 0 real
+  detections lost). Decoy suggestions 63 -> 55; per-project deltas are only on
+  the matrix decoy pages.
+- Full suite after the changes: `python -m unittest discover -s tests -t tests`
+  = **1,465 tests OK (1 skipped) in 554 s**.
+- Open and NOT implemented (reviewer/operator decision): all 52 remaining decoy
+  suggestions are a single weak body-format token at 0.350–0.468 — the
+  HTML-native half of the documentation-copy problem (the machine half is
+  covered by the content-type and doc-route guards). A corroboration-only rule
+  for weak formats in HTML responses would leave the 8 measured single-format
+  true positives (all STRONG formats) intact; not applied because it changes
+  scoring for the whole library. Header VALUES (`Server` version,
+  `X-Backend-Server`, `WWW-Authenticate` realm) are still never tokenized.
+- Not covered: chains (multi-route, out of scope this round), DVWA (live PHP
+  appliance, not harvestable), authenticated mode. `scripts/update_docs.py
+  --check` was already stale before this round and remains stale.
+- Write-up: `labs/matrix-all/results.md` (per-class table, root-cause
+  breakdown, reviewer checklist).
+
+## Documentation-copy guard round 2 — measured fixes (2026-10-28) — AUTHOR'S NUMBERS, NOT YET INDEPENDENTLY REVIEWED
+
+- **Measured, not theorised.** Every change below was measured on a full
+  matrix-all scan; the write-up (`labs/matrix-all/results-guard-fix.md`) records
+  the raw before/after line for each one.
+- **187-class parity run** (561 routes, three fresh scans, `--no-regressions`,
+  because specificity is population-relative — 12 extra routes moved a
+  borderline 0.3581 to 0.3500): EXACT 135/153 -> **136/153**, RENAMED 130/153
+  -> **131/153**, DECOY clean 161/187 -> **184/187**, suggestions on decoy
+  routes 52 -> **6**. Diff over all 187 classes: **46 decoy playbook instances
+  removed, 0 exact/renamed detections lost, 2 gained**.
+- **tomcat-manager-reachable**: the draft now claims `body_formats:
+  [tomcat-manager]`; `/manager/html` goes 0 -> **0.760** (renamed 0.468, decoy
+  0). The one-line change alone created two false positives (0.468 each on the
+  decoy page and on any page that merely links "tomcat manager"), so the format
+  was tightened to the manager page's own grammar (title / status+JVM /
+  title+application list) and `detect_quoted_formats` refuses markers that occur
+  only inside `<pre>/<code>/<blockquote>/<samp>/<textarea>`. A real
+  `/manager/status` page fires at 0.868; a link page fires at 0.
+- **WEB-INF rename fixture** fixed, not the code: `/alt/129/web.xml` (descriptor
+  outside `WEB-INF/`, which is not the same artifact) -> `/alt/{index}/WEB-INF/
+  web.xml`, now 0.686/0.608 with `web-inf [Tier A]`. `build_fixtures.py`
+  carries the same rule.
+- **Doc-route guard narrowed with content, not more path words**: a real
+  `/etc/passwd` on `/docs/cve-2021-41773/apache` goes **0 -> 3 suggestions**
+  (needs ≥3 colon records), a real reset form on `/docs/password-reset` goes
+  **0 -> 2** (needs a parsed form with an identity/password field). The quoted
+  two-line fragment and the escaped sample form stay at 0.
+- **New false positives closed** (independent review, 2026-10-28): OpenAPI YAML
+  on a `text/plain` neutral route (0.397 -> 0), an `application/json` "example"
+  whose root carries a non-spec key (0.397 -> 0), a prose mention of
+  `repositoryformatversion`/`[core]` (0.4675 -> 0), and `param:info` from an
+  OpenAPI `info` object admitting a Jolokia draft (0.351 -> 0).
+  `openapi-spec` must now be a document media type (or a route that names the
+  artifact) with a conforming JSON root; `git-config` needs its sections at line
+  starts.
+- **Four permanent regressions** added to matrix-all (`regressions.py`): real
+  passwd on a CVE-named doc route, real reset form on a doc route, a YAML paste
+  on `/p/N`, an annotated JSON example on `/page/N`. All four EXACT routes fire
+  and all four decoys stay clean (before: 0/0 fired, 2/2 decoy suggestions).
+- **Regression labs, fresh scans**: known-class-recall 49 findings / 64
+  suggestions / 18 Tier-B fires / 7 FN (1 collector, 6 by design) — unchanged;
+  cybergym-batch 14/14 fired, 0 decoy FP — unchanged; lookalike-lab 5 detected,
+  4/4 renamed, 0 FP — byte-identical results.
+- **Anthropic gray-zone reviewer** (`app/llm_verdict.py`, opt-in via
+  `UDJAT_LLM_REVIEW=1` + `ANTHROPIC_API_KEY`): one `claude-sonnet-4-6` call at
+  `temperature: 0`, JSON forced by an assistant prefill, value-free structural
+  input only (body never sent; redacted excerpt is opt-in), cache by signature,
+  one audit JSONL line per decision with the effect, 25-call cap, and a hard
+  fallback to the deterministic guard on every failure. No live API call was
+  possible here (no key on this machine); the network path is covered by an
+  injected transport, not by a real request.
+- **Not applied, deliberately**: the broad weak/strong-format corroboration rule
+  (round-3 Task 7) still costs real detections for an unproven FP gain; no probe
+  class was removed from the recall denominator.
+- **Tests**: `python -m unittest discover -s tests` = **1497 OK (1 skipped)** in
+  489 s; the `test_endpoint_capture` hang did not reproduce. Two new test
+  modules (16 + 16). `scripts/update_docs.py` then `--check` = current.
+- Remaining decoy false positives: 3 classes / 6 suggestions
+  (`broad-allow-header-methods` via an `allow` header, and the autoindex pair on
+  two directory-listing decoys whose prose names the markers outside `<pre>`).
+- Reviewer checklist (ranked by likely error): misfiled-MIME/single-section
+  configs now missed; `<pre>`-rendered real output; the completeness thresholds;
+  the dropped `param:info`; the 25-call cap bias; population sensitivity of any
+  before/after claim.
+
+## Structural position for prose markers (2026-10-28) — AUTHOR'S NUMBERS, NOT YET INDEPENDENTLY REVIEWED
+
+- **The question was position, not presence.** After the quote rule closed 46
+  of 52 decoy false positives, three classes survived because their markers sat
+  in a `<p>` outside the `<pre>`: `broad-allow-header-methods` (the header name
+  came from the ROUTE), `directory-listing-exposure` and
+  `nginx-alias-off-by-slash` (autoindex markers listed in prose).
+- **Measured D vs C** (three fresh scans of 187 classes / 561 routes, same
+  population): D = prose counts as commentary for HTML-native formats AND on
+  documentation-shaped routes (`/docs/…`, `/guide/…`). D keeps **135/153 EXACT
+  and 130/153 RENAMED** (C: 135/130) and closes **17 decoy classes** (19 FP -> 2
+  classes / 6 suggestions). Against B (prose for every format) D keeps 3 more
+  EXACT and 3 more RENAMED at the same decoy count — B masks a paragraph on a
+  real endpoint too.
+- **Header rule**: `structural_tokens()` no longer emits `hdr:` tokens from a
+  route segment or the finding's value tail; captured `Allow` headers and body
+  text still do. Measured cost: 0.
+- **Known cost, measured**: `r3-django-debug-page-exposure` is not detected on
+  its EXACT route because both formats are recorded as quoted (`<pre>`-rendered
+  traceback). Not fixed; the same rule closes ~46 decoy classes.
+- **Still open after D**: `broad-kafdrop-ui-exposed` and
+  `r3-werkzeug-debugger-exposure` — both "the heading names the product".
+- Write-up: `labs/matrix-all/results-structural.md`; tests:
+  `python -m unittest tests.test_doc_copy_guard` = 26 OK.
+
+## Heading rule, live reviewer measurement, and the first third-party target (2026-10-29) — AUTHOR'S NUMBERS, NOT YET INDEPENDENTLY REVIEWED
+
+- **Last two decoy classes closed, measured on a fresh full matrix scan**
+  (187 classes, 561 routes, one scan per role, `--no-regressions`): EXACT
+  **135/153**, RENAMED **130/153**, DECOY clean **187/187**, decoy suggestions
+  **6 -> 0**. `detect_quoted_formats()` now masks `<title>/<h1..h6>` on
+  documentation-shaped routes only (same scoping as paragraphs). Zero
+  detections lost; `broad-kafdrop-ui-exposed` and
+  `r3-werkzeug-debugger-exposure` both keep exact+renamed and lose their decoy.
+  Write-up: `labs/matrix-all/results-heading.md`. `r3-django` remains the known
+  `<pre>`-rendered FN (unchanged).
+- **Thresholds re-tested on differently shaped fixtures** (round-2 Task 2):
+  passwd at exactly 3 records on a doc route, a single-section git config, a
+  reset form inside a table with a different field order, and a spec served as
+  `application/octet-stream` needing its route name. All four hold
+  (`tests/test_doc_copy_guard.py::ThresholdVariants`).
+- **The reviewer's gray zone is empty in the matrix**: 582 stored findings
+  across the three roles contain **0** gray-zone candidates (HTML media is
+  skipped; the one non-HTML doc-route artifact is allowed by its grammar), so
+  the layer costs nothing and does nothing there. A new lab
+  (`labs/llm-grayzone`, 6 routes) produces the two genuinely ambiguous shapes
+  and was predicted 2 / measured **2**.
+- **First real provider calls** (keyless OpenAI-compatible endpoint
+  `text.pollinations.ai`, `openai-fast`; no credential exists on this machine).
+  The live run found a real bug first: `_openai_transport` dropped the system
+  prompt (Anthropic keeps it in a top-level field), so the model answered by
+  writing example documents instead of a verdict — every call fell back
+  correctly, nothing changed. Fixed (system turn prepended) with 2 tests.
+- **After the fix, two live verdicts**: `passwd-file` on
+  `/docs/advisory/passwd-snippet` -> `documentation_copy` 0.95 (kept
+  suppressed); `openapi-spec` on `/p/9` -> `real_response` **0.70** (exactly the
+  floor) -> restored. Measured effect: baseline 7 suggestions, with reviewer 7,
+  but `swagger-ui-exposed` 0.3973 (finding 9) **disappeared** while
+  `opencode2-api-doc-exposure` 0.350 appeared on finding 10 and finding 9's
+  score moved 0.3973 -> 0.350. So the layer (a) re-opened the YAML-paste false
+  positive the deterministic guard had just closed, and (b) is **not additive**:
+  restoring a format token changes the corpus df and re-weights unrelated
+  scores. Both are recorded as open design questions; nothing was tuned on one
+  case.
+- **Cache and fallback verified**: pass 1 = 2 live calls, 1.8 s (provider-side
+  replay); passes 2-3 = 2/2 cached, 0.7 s, identical effects; unreachable
+  provider = suggestions identical to baseline. Audit JSONL carries input,
+  output, cached flag and effect per decision.
+- **First third-party environment run** (`ginandjuice.shop`, PortSwigger's
+  vulnerable shop; Academy lab instances need an authenticated launch):
+  166 findings, 159 endpoints, 85 unique paths, 26 captured routes,
+  **0 formats detected**, **21 suggestions across 8 drafts**, 184 s, rc 0, no
+  exception. All 21 rest on benign observations: `Allow: POST` on two 405s
+  (`/catalog/product/stock`, `/catalog/subscribe`), `x-frame-options`, `4xx`,
+  and a `search` form field. Two measured false positives: `search` box ->
+  `response-file-download-json` (0.463) and `Allow: POST` ->
+  `broad-trace-method-enabled`. **Confirmed findings: 0.**
+  Coverage was `partial`: `httpx`/`hakrawler`/`katana` are absent and the
+  adapter refuses them (exit 126, "BUDGET BLOCKED"), `crawled_urls` reports 0
+  because that path never writes `work/crawled_urls.txt`, and an earlier run
+  recorded `0 alive of 1 probed` for a host that answered 200 — a transient
+  Python-probe failure that would silently look like a clean scan. Write-up:
+  `labs/real-world/RESULTS.md`.
+- **Real crawling tools, actually installed and actually used** (2026-10-30):
+  `which katana hakrawler kr` was empty on this host, and the record's "katana
+  0.85 at /usr/local/bin" belonged to a different machine. Installed katana
+  **1.8.0** (`katana_1.8.0_windows_amd64.zip`) at `tools/bin/katana.exe`;
+  `katana -version` prints `[INF] Current version: v1.8.0`. `hakrawler` ships
+  **source only** (2.1 has no assets) and there is no Go toolchain, so it stays
+  a declared fallback that contributes 0 endpoints here. The install changed
+  nothing on its own: `budget_blocked()` still answered `rc=126 BUDGET BLOCKED:
+  adapter has no enforceable shared per-request transport`, because budget is
+  checked before `which` — a missing binary and an unprofiled tool produced the
+  same error, which is how the earlier round concluded the tools were fine.
+- **The adapter's version parse was wrong, measured and fixed**: katana's `-h`
+  has no banner, so `_version()` grabbed the first decimal in it — the `-pcst`
+  flag default — and the snapshot recorded katana 1.8.0 as **0.85**. Contracts
+  now take an optional `version_probe`; katana declares `('-version',)`, and the
+  probe reports **1.8.0** (same probe, before/after on this host). A failing
+  version probe keeps the help-derived value rather than blanking it. Tests:
+  `tests/test_adapters.py` +2 (override, fallback).
+- **Metered loopback gateway is the transport that admits katana**: every
+  CONNECT/absolute-URI is scope-checked, a shared budget permit is claimed
+  before the first byte, exchanges/bytes/time are capped and each exchange
+  writes a JSONL line. Admission = bounded profile
+  (`-u -proxy -dr -cs -rl -silent`, loopback proxy, no headless) + the A-42
+  live-acceptance record. Gate proven before/after: blocked before acceptance,
+  blocked on a non-loopback proxy, admitted after `record_live_acceptance`;
+  the lab crawl made 243 exchanges with 7 out-of-scope refusals (katana tried
+  `http://burpsuite/`), 0 budget refusals, 0 errors. TLS inside a CONNECT
+  tunnel is accounted per tunnel (bytes, not messages) — the honest reason
+  admission still needs the acceptance record.
+- **katana is a coverage regression alone, so the crawler merges**: on
+  ginandjuice katana alone found 89 endpoints, the bounded Python crawl 159,
+  and the merge **175** (+16 / +86). The crawler now always attempts katana and
+  hakrawler and merges both with the Python view; it never ranks one view above
+  another. On the 195-class matrix (585 routes) the merge cost nothing:
+  **EXACT 143/161, RENAMED 138/161, DECOY clean 195/195** — identical to the
+  pre-merge baseline, zero per-class flips in either recall role and no
+  suggestion on any decoy route.
+- **The 21 false positives, closed by their own steps rather than by weights**:
+  each draft's `steps` say what contradicts it, so the engine reads them — no
+  `TRACE` in `Allow` contradicts `broad-trace-method-enabled`, a present
+  `X-Frame-Options` contradicts `clickjacking-frame-protection-missing`, and a
+  `4xx` where the draft requires 200 (or calls 4xx inconclusive) contradicts the
+  OAuth/XST trio. Measured on **identical input** (label 2 -> label 5, same 166
+  findings): **21 -> 3** suggestions, 18 removed. With the merge (label 6):
+  **4 raw suggestions on 2 distinct routes** (`/blog` search ->
+  `response-file-download-json` 0.463; `robots.txt` ->
+  `opencode2-info-backup-source` 0.374), both draft-level gaps recorded, not
+  tuned away. Tests: `tests/test_capture_contradiction.py`.
+- **Captured routes 26 -> 175 rows / 78 distinct paths**, with **0 discovered
+  paths uncaptured** (1 capture row errored). Row counts mix the http:80 and
+  https:443 services: 175 endpoint rows are 175 distinct (scheme, path) pairs,
+  100 distinct `path?query`, 78 distinct paths; query variants collapse into
+  their path in `endpoint_captures`. Baseline's "85 unique paths" cannot be
+  recomputed because `run_real.py` wipes the project dir per label — recorded as
+  a harness limitation; 159 -> 175 endpoint rows is the only same-definition
+  comparison. Derived metrics: `labs/real-world/results-real-6-distinct.json`.
+- **`crawled_urls` now reports 175 instead of 0**: the crawler writes
+  `runs/<ts>/crawled_urls.txt` while the lab runner read
+  `work/crawled_urls.txt`. Fixed in `labs/real-world/run_real.py` (nothing in
+  `app/` reads that file); `analyse()` on the stored run returns 175 and a
+  non-empty `sample_urls`. This was a counter bug, never a crawl failure.
+- **LLM layer isolated and measured**: the population df is now built from
+  deterministic evidence only (`playbook_engine._population_evidence`), so a
+  reviewer-cleared format stays evidence for its own finding but cannot
+  re-weight unrelated scores. Same 6-route lab, before/after: pre-isolation the
+  reviewer **removed two** suggestions from `/openapi.yaml` and moved one onto
+  an unrelated finding; after isolation nothing is removed and both new
+  suggestions land on the reviewed finding (7 -> 9, `fallback_identical` true
+  in both). Known unchanged effect: the restored format puts the YAML paste at
+  exactly the 0.70 floor — fix (a), raising the floor, still not applied.
+- **Heading scope decided, not just measured**: masking `<title>/<h1..h6>` is
+  route-scoped **and** prose-conditioned — a page with no `<p>` at all plus a
+  form/app root or a real table keeps its heading, so a console mounted under
+  `/docs/…` is still visible, while a reference page with explanatory prose is
+  suppressed. Enforced by `tests/test_heading_scope.py` (5 cases: console under
+  `/docs/`, docs page under `/docs/`, docs page with a search box, console at a
+  normal route, heading-only stub stays conservative).
+- **Full suite green after every change**: `PYTHONPATH=. python -m unittest
+  discover -s tests -t tests` = **1593 tests, OK (skipped=1)** after the last
+  edit (crawler/engine/matcher 02:26 round, adapter version probe + its two
+  tests folded in). Re-run after the 2026-10-26 gates/lock/web-startup edits:
+  **1603 tests, OK (skipped=1)** (887 s, full discovery).
+- **Environment notes**: two captures still failed with `SQLITE_FULL` on a
+  99%-full disk, and label 3/4 hit `database is locked` in the scan DB — host
+  conditions, recorded as such; label 5/6 ran with `TMP`/`TEMP` on the project
+  drive.
+- **Stability is settled, not re-litigated (2026-10-26)**: the existing
+  `results-stab*.json` artifacts were completed by the in-flight runs to **eight
+  consecutive scans** of the same 187 routes (A1-A3 control, B1-B5 drain-wait).
+  Every run: findings **223**, endpoints **208**, captured **208/208**,
+  pending **0**, failed **0**, exact **135/153**, decoy **187/187**. Route by
+  route: **187/187 identical** to stabA1 on all seven comparisons (top-1 and
+  the full ordered suggestion list with scores). The concurrency cause is named
+  in `labs/matrix-all/REPORT-2026-10-26-stability.md` and enforced by
+  `runner_lock`: a second `run_matrix.py` started while a run held the lock was
+  refused in one line. Filled the report's placeholder tables (they were empty
+  despite the prose claim) from the artifacts.
+- **Lock diagnostics fixed**: on Windows the locked byte range also makes a
+  plain read fail, so the refusal printed `(unknown)` for the holder. The holder
+  now writes an unlocked `.runner.holder` sidecar; the refusal reads that first.
+- **hakrawler, second check (fresh shell)**: `which -a`, `where.exe`, a
+  PATH-entry-by-entry scan and `%USERPROFILE%\go\bin` all find nothing;
+  `go` is absent, and the reported Kali host `192.168.1.12:8000` times out at
+  TCP connect from this machine. It is unavailable **here**, not disproven
+  there; the crawler already attempts it in the engine set, so installing it on
+  PATH needs no code change.
+- **The last two false positives closed (21 -> 0 on ginandjuice)**: two narrow
+  gates read the drafts' own confirmation text — a reflection claim ("body
+  reflects the canary") cannot be satisfied without a query/parameter, and a
+  draft that confirms a SERVED `.bak/.old/...` artifact (and claims no body
+  format) cannot be satisfied by the discovery page. Re-match on the same 182
+  findings: **4 -> 0**. The fresh scan's own queue also drops them: its six
+  remaining suggestions are probe-class checks (sqlmap/dalfox/file-upload/
+  transport-hygiene), and the two closed drafts are absent from both the
+  local and the Kali queue.
+  Matrix exact after the gates: **135/153 unchanged**, one per-route change
+  only (the `opencode2-info-backup-source` FP disappears, its correct class keeps
+  top-1), decoy 187/187. `broad-wp-config-backup-served` is explicitly exempt
+  (it claims `wp-config-backup`, and its RENAMED fixture drops the suffix) —
+  pinned test, because the suffix rule would otherwise fabricate a miss.
+- **katana's "+16 endpoints" is measured, not assumed**: on ginandjuice all 16
+  katana-only rows are static resources — **8 are 404 parser artifacts**
+  (`/resources/js/Node.js`, `ReactElement.js`, `MyComponent`, `g`, `binary/`),
+  5 are 200 CSS/images, 1 robots 302, 1 sitemap 404, 1 capture error. No new
+  page or form, which is why no new suggestion appeared.
+- **Second target (public.firing-range)**: 548 endpoint rows / 297 paths, 673
+  findings, **5 suggestions** (2 clear FPs: homepage cache header -> cache
+  poisoning 0.546; path tokens -> authorization-matrix 0.363), 172 captures
+  errored with an **empty error string** (recorded as a product reporting gap).
+  katana contributed 6 endpoints and overlapped the Python crawl on 0 rows here,
+  versus 16 + 71 overlaps on ginandjuice: the engine's marginal value is
+  target-shaped, the merge stays safe.
+- **katana is pinned in documentation (1.8.0, sha256 recorded in
+  `docs/ADAPTERS.md`) and left as `drift-warn` at runtime** — a hard version
+  gate would reject every OS/arch build of the same release and block upgrades
+  behind a code change; the snapshot + drift-warn already surfaces a changed
+  help contract before a scan.
+- **First real API measurement on Kali (2026-10-26)**: token supplied by the
+  operator in `.kali-token`; `GET /` -> 302 (auth ok), `POST /system/restart`
+  accepted, PID **148404 -> 150719** (10:09 UTC), then a fresh scan through
+  `POST /projects/real-ginandjuice-kali/scan` (`low`, four collectors) ->
+  **182 findings, 176 endpoint rows, 100 distinct `path?query`, 6 suggestions,
+  status partial**. Raw payload: `labs/real-world/results-kali-ginandjuice.json`.
+- **Two product defects found on the box and fixed** (both blocked the round):
+  (a) `GET /projects` returned **500** because one project predates the
+  `service_id` column and `project_summaries` caught only OSError/ValueError —
+  now catches `sqlite3.Error` and skips that project (page 500 -> 200);
+  (b) `POST /system/restart` was refused by **six scans left `running`** by a
+  dead interpreter (`restart.active_jobs` reads rows, not threads) — a startup
+  `reconcile_interrupted_scans()` now marks leftovers `failed`; after the
+  restart `/system` reports "Running right now: none". Tests:
+  `tests/test_web_startup.py` (3).
+- **The "0 suggestions" local number was a harness artifact, corrected**:
+  `run_real.py` reported a bare `pe.match_all(...)` count that cannot see the
+  project tech map / playbook stats / ordering boosts that `match_and_record`
+  uses. The local scan's own queue held the **same 6** rows as Kali. The
+  harness now reads the stored queue and keeps the bare count as
+  `in_memory_suggestions`; `results-real-7b.json` = **6 (in-memory 0)**.
+  Endpoint comparison: 176 vs 175 rows but the **same 100 distinct**
+  endpoints — the extra row is the second scheme for one path.
+- **Architecture corrected (2026-10-26)**: `D:\Udjat` is a **shared folder**
+  with the Kali box, so local edits are the code Kali runs — but a scan must be
+  executed there, through the dashboard HTTP API on `http://192.168.8.49:8000`
+  (Windows direct `app.cli` runs are harness numbers, not the real box).
+  Connection verified: TCP open in 0.01 s, `uvicorn`, `401` with
+  `WWW-Authenticate: Basic realm="Udjat"`; a wrong password is also `401`
+  (`app/security.py` rate-limits repeated failures). The API needs
+  `operator:<UDJAT_ACCESS_TOKEN>`; the token is supplied by the operator in
+  `.kali-token` (git-ignored) and is never printed. Endpoint inventory +
+  sequence: `labs/kali/README.md`; client: `labs/kali/remote_scan.py`
+  (`ping`, `restart`, `scan --wait`, `results`). Restart is required after a
+  local edit because the server holds the old interpreter. Remote scans share
+  the server's budget ledger, unlike `run_real.py` which isolates it.
+- **Open (operator/reviewer)**: the 0.70 confidence floor admits a known FP at
+  exactly the floor; restoring formats perturbs global scoring; a keyless shared
+  endpoint is measurement-only; the `live_hosts` probe failure should surface at
+  WARNING; the weak `Allow`/`search` tokens are the same weak-evidence question
+  as matrix Task 7, now with an external example.
+- **Tests**: `tests.test_doc_copy_guard` + `tests.test_llm_verdict` = 46 OK;
+  full `discover` run recorded in the session report.
+
+## Probabilistic disambiguation layer (2026-10-25) — AUTHOR'S NUMBERS, NOT INDEPENDENTLY REVIEWED
+
+Full report: `labs/disambig/REPORT-2026-10-25.md`. Spec: `docs/CONTRIBUTING-writeups.md`.
+
+- **Prior art settled before code**: Nuclei (severity/classification metadata,
+  boolean matchers, no ranking between matching templates), ReconFTW (recon
+  orchestration), CVE-text→CWE classification and CVE2CAPEC (CVE-centric
+  mapping, not evidence-centric ranking). Nothing matched the spec — reorder
+  only inside a near-tie band, never change the set, deterministic fallback —
+  so the layer was built here and no code was adopted.
+- **Parser, 20 real documents, hand-read**: 1 usable / 10 partial / 9 unusable
+  (`labs/disambig/parser-review.json`). 95% need hand correction: SPA shells,
+  READMEs, conceptual prose with no sentence stating the observable, and
+  165-sentence over-capture on a 380 KB spec. The parser is a review assistant;
+  the corpus is hand-written.
+- **Corpus**: 34 entries / 34 classes / **1 exemplar each**, all
+  `confirmed_by=human`; coverage 34/313 playbooks = 10.9%. Thin by
+  construction, and it is the binding constraint on the measured effect.
+- **Baseline corrected**: the round's brief cites 136/153 exact and 184/187
+  decoy-clean. The tree says **135/153 exact, 130/153 renamed, 187/187 decoy
+  clean** (`results-hdr.json`); the fresh baseline scan reproduces 135/153.
+- **Measured effect (all 561 routes, replay over the baseline scan's own
+  findings, validated twice)**: set 556→556, **0 added / 0 removed**,
+  permutation intact, set-level firing **135/153 and 130/153 unchanged**,
+  nonband_fixed 323/323. Top-1 **+5 harness-accepted (+4 strict)**: exact
+  133/148→135/148, renamed 116/141→119/141. Nine reorders out of 63 near-tie
+  bands: `/forgot-password`, `/oauth/authorize`, `/x/002/…` (p=0.631),
+  `/x/029/…` moved a wrong rank-1 to the right class; `/x/128/…` improved by the
+  harness rule only; `/debug/pprof/` and `/x/078/…` moved broad alias →
+  specific class (neutral); `/server-status` is the one **strict regression**
+  (same broad→specific move, manifest accepts only the broad name);
+  `/password-reset` moved on a 0.002 margin on an unscorable route. Four of the
+  nine are the same two classes on exact + renamed, so it is **7 distinct class
+  decisions, 4 correctness gains**.
+- **Replay validated, not assumed**: recomputed `match_all` ordering equals the
+  baseline scan's recorded ordering on **148/148 exact and 141/141 renamed**
+  routes; a live `--disambiguate` run of `renamed` (6 m 7 s) reordered the same
+  4 findings with the same before/after lists, left `renamed_ok` at 130/153 and
+  moved top-1 111/132→114/132 (+3, matching the replay), with per-route
+  ordering identical on 140/141 (one route merges two findings on one path).
+- **Invariant caught a real bug**: `match_all` ranks by tier + A-29 order key,
+  not by reported score, so the delta band is a filter over an unsorted list.
+  The old rebuild pushed a rank-2 candidate to the tail (1 of 156 decisions).
+  Fixed by permuting band slots in place and taking `top = max(score)`; new test
+  `test_rank_order_outside_the_band_keeps_its_slot`.
+- **Not reached**: live `exact --disambiguate` pass (the baseline `exact` scan
+  stalled at 10 462 s; its numbers come from the validated replay); the API
+  embedder was never exercised live (no key) — every number is `lexical-v2`;
+  no second reviewer.
+
+## Disambiguation round 2 — API comparison blocked, corpus +10, `exact` live (2026-10-26) — AUTHOR'S NUMBERS, NOT INDEPENDENTLY REVIEWED
+
+Full report: `labs/disambig/REPORT-2026-10-26.md`.
+
+- **API embedding comparison: blocked, not skipped.** No credential exists on
+  this machine — `EMBED_API_*`, `ANTHROPIC_API_KEY`/`LLM_API_*`, `.env` files,
+  `torch`/`sentence-transformers`/`fastembed`/`onnxruntime` all absent, Ollama
+  on `127.0.0.1:11434` refuses. What was verified instead
+  (`labs/disambig/api_provider_check.py`): provider name `api:stub-model`, one
+  corpus batch of 44 texts carrying model + `Authorization`, a second
+  `prepare()` = **0 new calls** (disk cache), HTTP 500 → `EmbedError` → layer
+  falls back with order unchanged. Cost model measured: **64 calls / ~4 331
+  tokens / $0.000087** for a full 561-route pass at $0.02 per 1M tokens. The
+  semantic side is one env-var triple away, not a code change.
+- **The 10 462 s stall was environmental, both causes fixed.** Timestamped
+  re-run of the same 187 routes: collectors 17.7 s, crawler 127.1 s,
+  crawl_modes 129.7 s, capture+engine 65.0 s → **305 s**. (a) An orphaned
+  `lab_app.py --roles renamed` (PID 2032) still held port 80 and Windows
+  `SO_REUSEADDR` let a second lab bind the same port, so the two servers
+  answered alternate connections — `labs/matrix-all/lab_app.py` now sets
+  `allow_reuse_address = False` and exits 2 with a message on `OSError`.
+  (b) `HTTP_PROXY` was set by the IDE and `scope.urlopen` called
+  `build_opener(*handlers)` with no `ProxyHandler`, so urllib's default handler
+  routed *target* traffic through it (83 of 208 loopback responses came back
+  502) — `app/scope.py` now appends an explicit empty `ProxyHandler({})`,
+  pinned by `test_environment_proxy_is_not_used_for_target_traffic`
+  (`tests/test_scope_policy.py`, 13 OK).
+- **`exact` live pass completed**: `role=exact 305s routes=187 findings=223
+  suggestions=268`, `exact_ok 135/153`, `exact_top1_ok 130/137`, statuses
+  `{200: 193, 404: 15}`, **0×502**, `providers: ["lexical-v2"]` — reproduces
+  the baseline exactly.
+- **Corpus 34 → 44 entries, 44 classes, still 1 exemplar each**, all
+  `confirmed_by=human`. Ten classes chosen by criterion from
+  `labs/disambig/gap_list.py` (highest tie rate), each with a **second source**
+  distinct from the first exemplar (`labs/disambig/fetch_second.py`,
+  `second-sources.json`). Manual parser review
+  (`parser-review-second.json`): **2 usable / 8 partial / 0 unusable**, with
+  five substituted sources recorded and their measured reasons (Apollo batching
+  404; PortSwigger GraphQL has 0 occurrences of "batch"; `docs.docker.com`
+  renders client-side, 12 410 chars, 0 "ApiVersion" → `moby/moby` swagger.yaml;
+  OWASP JSONP 404 → slot given to `swagger-ui-exposed`).
+- **Measured effect, same baseline and same 561 routes**: 34 entries → 9
+  reorders, 5 improved / 0 regressed / 4 neutral, exact +2, renamed +3,
+  **total +5**; 44 entries → 22 reorders, **8 improved / 2 regressed** / 5
+  neutral, exact +3, renamed +3, **total +6**. Ten hand-reviewed exemplars
+  bought **+1 net**. Precision per reorder **53% (8/15) vs 56% (5/9)** —
+  coverage rose, hit rate did not. The two new wrong reorders are named:
+  `/x/085/…` vault-seal → elasticsearch (both JSON with a `status` field),
+  `/x/093/…` wp-config → wp-rest-user-enumeration (shared WordPress
+  vocabulary).
+- **Verdict, as argument not measurement**: corpus size is **not** the binding
+  constraint at `lexical-v2` quality — the residual errors are vocabulary
+  collisions a semantic model should separate, and precision per reorder did
+  not rise with coverage. The semantic side never ran, so this is reasoning
+  from the two error cases, not a comparison. Next lever is the embedding
+  provider, before another exemplar.
+- **`/server-status` was a manifest defect, not a reranking defect.**
+  `run_matrix.verdict()` silently adds `class` to `expect` while
+  `measure_layer.py`'s strict view read `expect` alone, so one row read two
+  ways. 32/195 fixtures had `class_key` outside `expect`;
+  `labs/matrix-all/fix_fixture_expect.py` fixed **22** of them (10 with empty
+  `expect` deliberately untouched; backup `fixtures-pre-expect-fix.json`).
+  Strict now agrees with the harness: exact 127/137→**130/137** (+3), renamed
+  111/132→**114/132** (+3), strict improved/regressed 8/2 (was 7/3).
+- **Changed this round, needs independent review**: `app/scope.py`,
+  `labs/matrix-all/lab_app.py`, `labs/matrix-all/fixtures.json`,
+  `app/disambiguation/corpus.jsonl` (+10 entries), `tests/test_scope_policy.py`.
+  Nothing pushed; `app/playbook_engine.py` untouched.
+- **Tests**: `tests.test_disambiguation` 16 OK; `tests.test_scope_policy`
+  13 OK.
+- **Not reached**: the lexical-vs-semantic comparison (blocked on credential);
+  a second exemplar for the same class (all 44 classes still have exactly one);
+  no second reviewer.
+
+## Disambiguation round 3 — TF-IDF and discriminators (2026-10-26) — AUTHOR'S NUMBERS, NOT INDEPENDENTLY REVIEWED
+
+Full report: `labs/disambig/REPORT-2026-10-26-v3.md`.
+
+- **The round's hypothesis did not survive.** The brief's rule was: precision
+  above 56% ⇒ the problem was uniform hashing. Precision rose **53% → 62%**, but
+  **TF-IDF alone contributed +0** — the entire gain is the hand-written
+  `discriminators` field. The obstacle was **missing vocabulary in the
+  exemplars**, not the weighting.
+- **Diagnosis first, before any edit** (`labs/disambig/diag_collision.py`,
+  `diag-085.txt`, `diag-093.txt`, `diag-df.txt`). `/x/085/`: `status` enters the
+  Vault vector only because the exemplar spells `seal-status` and the tokenizer
+  splits on `-`; `cluster_name` is genuinely shared (a real Vault document
+  returns it) so it cannot discriminate; and **`vault` has df=0 across all 44
+  entries** — the decisive word is absent from the corpus. `/x/093/`: the
+  observation shares **0 of 144** token features with the correct exemplar;
+  the move was decided by `chr:tion`/`chr:ctio` suffix noise against the REST
+  exemplar's prose. Corpus-wide: `and` df=40/44 (idf 1.09), `the` 39/44,
+  `sealed` 1/44 (idf 4.11) — in `lexical-v2` `the` outweighs `sealed`.
+- **`lexical-v3`** (`app/disambiguation/lexical_v3.py`, new): TF-IDF over the
+  same features, fitted on the corpus only, unfitted ⇒ bit-identical to v2.
+  Opt-in via `UDJAT_LEXICAL_EMBEDDER`; **`lexical-v2` stays the default** because
+  a measured non-improvement does not earn a default change.
+- **Ablation, all 561 routes, same baseline**: v2 γ=0 **+6** (8/2/5); v3 γ=0
+  **+6** (8/2/5); v3-nochar γ=0 **+1** (3/2/7, new regression `/x/082/`
+  composer-lock → npm-lock). **Character 4-grams are load-bearing** — they are
+  the only bridge between write-up prose and a metadata dump, so removing the
+  noisiest feature makes the layer much worse.
+- **Discriminators**: 4 of 44 entries, by name — vault `sealed`,
+  `replication_dr_mode`, `vault`; elasticsearch `cluster_uuid`, `tagline`,
+  `number_of_nodes`; wp-config `wp-config`, `table_prefix`, `db_password`;
+  wp-rest `avatar_urls`, `slug`, `wp/v2/users`. Word-bounded matching (`red`
+  must not fire on `shared`), saturating bonus `gamma*(1-0.5^matched)`,
+  `gamma=0.10`, plateau measured over γ ∈ [0.06, 0.20]. `Decision` now carries
+  `final_similarity` and `discriminator_hits` so a reorder is always
+  attributable to the embedding or to a hand-written term.
+- **Measured effect, shipped configuration (v2 + discriminators)**: exact +3,
+  renamed +5, **+8 total**, improved **8 → 8**, regressed **2 → 0**, 13 moves,
+  precision **62%** (was 53%; corpus 34 was 56%). Both original collisions fixed
+  — as *"no longer moved"*, not *"moved correctly"*: the tier order was already
+  right and the layer stopped overriding it (`reason` becomes "tie confirmed").
+  IDF's per-case effect is mixed (narrowed `/x/093/` 43%, **widened** `/x/085/`
+  68%), which is why the aggregate is +0.
+- **Caveat stated in the report**: the precision rise is entirely from removing
+  2 wrong reorders. The number of *correct* reorders did not change (8 → 8).
+  The layer got better at not being wrong without evidence, not better at
+  finding the right class.
+- **Changed, needs independent review**: `app/disambiguation/lexical_v3.py`
+  (new), `embed.py`, `rerank.py`, `schema.py`, `__init__.py`, `corpus.jsonl`
+  (4 entries; backup `corpus-pre-discriminators.jsonl`),
+  `docs/CONTRIBUTING-writeups.md` (§2a + §5 + §7),
+  `labs/disambig/{measure_layer,diag_collision,add_discriminators}.py`,
+  `tests/test_disambiguation.py` (16 → 32 tests). Nothing pushed;
+  `app/playbook_engine.py` untouched.
+- **Next-round candidates (unmeasured ideas)**: `negative_control` is 44
+  hand-written fields that nothing reads — use it as a penalty; score JSON keys
+  structurally (Jaccard) instead of flattening them into prose; a second
+  exemplar for the 4 discriminator classes + `min_entries=2`; a similarity
+  margin gate (margins currently overlap completely, so measure before adopting).
+- **Not reached**: the semantic comparison (still blocked on a credential);
+  `renamed`/`decoy` live (replay only); no second reviewer.
+
+## The 195-class run: regressions and threshold variants in one population (2026-10-29) — AUTHOR'S NUMBERS, NOT YET INDEPENDENTLY REVIEWED
+
+- The heading run used `--no-regressions` to keep its before/after population
+  identical, so the eight permanent regression classes had only been measured
+  in a one-role exact scan. Three fresh per-role scans now serve all **195
+  classes / 585 routes**: EXACT **143/161**, RENAMED **138/161**, DECOY clean
+  **195/195**; the 187-class subset reproduces **135/153, 130/153, 187/187**
+  inside the larger population, and all **8/8** regressions keep exact+renamed
+  with clean decoys. Write-up: `labs/matrix-all/results-reg195.md`.
+- **The four threshold variants hold through the real pipeline**, not only in
+  unit tests: passwd at exactly 3 colon records (evidence
+  `passwd-file (body format)`), a reset form inside a table, a spec served as
+  `application/octet-stream` behind `.yml`, a one-section git config. The
+  passwd variant's expectation named a non-existent draft
+  (`lfi-traversal-probe`) and scored False while its evidence line already
+  carried the format token; corrected to the corpus's only consumer
+  (`broad-htpasswd-served`, 0.35).
+- **Two more harness defects, measured and fixed**: (1) the readiness check
+  accepted any lab answering `matrix-all` on port 80, so a stale lab made the
+  renamed role scan the previous role's routes — 83 suggestions instead of 295
+  — and the decoy capture then stalled 9 minutes against a dead target;
+  identity now carries roles + route count and the runner checks both plus
+  child liveness; (2) the lab's stderr was discarded, so a lab that dies
+  mid-scan looks like a slow capture; it is now `labs/matrix-all/lab-<role>.log`.
+  `--project-suffix` works around a Windows project dir still locked by a dead
+  run.
+- **Residual, outside the class rows**: the decoy role produced 3 suggestions
+  on host/tech findings, never on a fixture route — `php-config-file-exposed`
+  0.55 and `phpmyadmin-no-auth-dashboard` 0.55 on a `phpmyadmin` tech claim,
+  and `opencode4-server-banner-disclosure` 0.3726 on a banner finding. The lab
+  serves no phpMyAdmin; this is the weak-tech question, not a decoy failure.
+- **Gray-zone population**: 0 candidates across the 187-class roles, **6** in
+  the 195-class decoy role, all decoys. Enabling the reviewer here would spend
+  calls on documents the deterministic guard must suppress.
+- **Tests**: `tests.test_doc_copy_guard` + `tests.test_llm_verdict` = 46 OK;
+  `labs.llm-grayzone.tests_system_prompt` + the two = 48 OK; full `discover`
+  = 1511 OK (skipped=1) after the app edits (labs-only changes since).
+
+## Disambiguation round 4 — three alternatives to hand-written discriminators (2026-10-26) — AUTHOR'S NUMBERS, NOT INDEPENDENTLY REVIEWED
+
+- **Brief**: attack the root cause round 3 diagnosed (missing vocabulary, not
+  weighting) with three isolated experiments, each measured alone before being
+  combined: `negative_control` as a penalty, JSON-key Jaccard, a second exemplar
+  per colliding class. Report: `labs/disambig/REPORT-2026-10-26-v4.md`.
+- **Experiment 1 — `negative_control` as a penalty: negative, and structurally
+  so.** The brief's specific question answered first: elasticsearch's
+  `negative_control` does **not** mention "seal"/"vault" — it describes its own
+  401 (`security_exception`). All 44 entries are written that way: the field is
+  this artifact's failure mode, not the sibling. Objective test: only **18/44
+  (41%)** of controls are closer to their own evidence than to the best sibling
+  (mean margin −0.0152); on 19 routes with a correct and a wrong class in the
+  band the correct one has the higher control **10 vs 9** — a coin flip. λ sweep
+  on the stable `renamed` role: 0 → +3, 0.25 → +2, 0.5/0.75/1.0 → +2, 1.5 → +2
+  (at 1.5 the two original cases *are* fixed, but `/x/082/` and `/x/120/` become
+  regressions and 3 correct moves are lost). Veto at 0.15–0.25 → +2; at 0.30 it
+  never fires. `/x/120/` is the clean illustration: plain cosine already right
+  (0.156 vs 0.135), the correct class's control is the closer text (0.137 vs
+  0.069), penalty flips it to wrong. Shipped **off** (`neg_lambda=0.0`).
+- **Experiment 2 — JSON-key Jaccard: partial positive.** `/x/085/` observation
+  has 10 field names; vault 0.250 vs elasticsearch 0.091 → final 0.281 vs 0.261,
+  i.e. a 0.027 deficit becomes a 0.020 lead with **no hand-written term**.
+  `/x/093/` is `text/plain` with **0** keys → 0.000/0.000, blind at every weight.
+  `key_weight` sweep on `renamed`: 0 → +3, 0.10 → +3, 0.20/0.30/0.50 → **+4**
+  (085 fixed, 093 remains the single regression). Vocabulary is derived from the
+  scan's own findings (140 field names, no labels). Shipped **off**
+  (`key_weight=0.0`) — it adds nothing on top of the exemplars.
+- **Experiment 3 — second exemplars: positive, and it makes the hand-written
+  lists redundant.** 4 sources fetched and parser-reviewed (**2 usable / 1
+  partial / 1 unusable**, 5 rejected with measured reasons) → 3 added, corpus
+  **44 → 47 entries / still 44 classes**. Isolated: `/x/085/` vault **0.206 →
+  0.423** (2.05×), `/x/093/` wp-config **0.079 → 0.133**; renamed +3 → **+5**,
+  regressed **2 → 0**. With the 4 discriminator lists switched back on: identical
+  (+5 / 0), so they are **redundant for those classes**. This is the only change
+  that ships.
+- **Combination table (one population: 561 route evaluations, 187 per role, on
+  the 200-finding exact snapshot)**: shipped
+  (47+disc) **+9 / 0 regressed**; 44+disc +9/0; 44 no-disc +7/2; 47 no-disc
+  **+9/0**; 44 no-disc +kw0.30 +8/1; 47 no-disc +kw0.30 +9/0; 44 no-disc λ0.5
+  +3/3; 47 no-disc λ0.5 +5/1; 47+disc+kw0.30 +9/0. The three mechanisms are
+  **substitutes on the same two cases, not additive**; nothing beat +9 and
+  nothing had fewer than 0 regressions.
+- **Population hazard, recorded**: another session rebuilt
+  `projects/matrix-all-exact` twice mid-round (01:43, 01:52 — PIDs
+  26144/21944/4440). Same 187 routes gave **223 / 200 / 206** findings and
+  **148 / 144 / 146** routes across three scans, so the matrix is **not
+  deterministic** at the finding level. Every row above was measured on the
+  200-finding snapshot inside a 3-minute window (internally consistent, not
+  reproducible afterwards). The exact role was measured again on the 206-finding
+  snapshot: **+4 / 0 regressed in all three configurations**, same direction.
+- **Tests**: `tests/test_disambiguation.py` 32 → **42, all passing**. A real
+  defect was caught this way: `_similarity` gained a `keys` parameter for the
+  JSON-key feature and the v3 discriminator test still called it with three
+  arguments — a green test had silently broken.
+- **Changed, needs independent review**: `app/disambiguation/rerank.py`
+  (`neg_lambda`, `neg_threshold`, `key_weight`, `key_vocab`, `_Score`,
+  `finding_json_keys`), `app/disambiguation/corpus.jsonl` (+3 exemplars; backup
+  `corpus-pre-exemplars.jsonl`), `tests/test_disambiguation.py`,
+  `labs/disambig/{measure_layer,why_flip,fetch_third,add_second_exemplars}.py`,
+  `labs/disambig/parser-review-third.json`. Nothing pushed;
+  `app/playbook_engine.py` untouched.
+- **Not reached**: `decoy` produced no moves in any configuration (3
+  suggestions, 0 reorders), so nothing here speaks to false positives; no second
+  exemplar was tried for a class without a measured collision; a *rewritten*
+  `negative_control` (naming the sibling) was not tried — the exemplar result
+  predicts it lands in the same place with more work; `/x/082/` and `/x/120/`
+  were not diagnosed beyond being the cost of the penalty.
+
+## matrix-all stability — the 223 / 200 / 206 finding spread (2026-10-26) — AUTHOR'S NUMBERS, NOT INDEPENDENTLY REVIEWED
+
+- **Brief**: before any more disambiguation work, decide whether the varying
+  finding count is concurrency or internal non-determinism, name it, fix it or
+  bound it, then run 5 consecutive scans and continue the exemplar path on a
+  frozen snapshot. Report: `labs/matrix-all/REPORT-2026-10-26-stability.md`.
+- **Cause, named: concurrency.** Two processes scanned one project directory
+  (same project name `matrix-all-exact`, port 80, `prepare()` doing
+  `shutil.rmtree` outside any lock, port check taken once at startup). The
+  surviving snapshot proves it: a **service row for `https:443` on a lab that
+  only ever served HTTP on 80**, and **197 endpoints** where a clean run of the
+  same 187 routes has **208**. The 23-finding spread is a population difference,
+  not matcher or crawler noise.
+- **Fix**: `runner_lock()` in `run_matrix.py` — a non-blocking exclusive lock on
+  `labs/matrix-all/.runner.lock` covering lab, project dir, scan, drain and
+  read-back, refusing a second run with a one-line message. Verified by holding
+  the lock in one process and starting the CLI in another. (First draft read the
+  file before locking → `PermissionError` on Windows; replaced with `os.fstat`.)
+- **Second defect, latent: the capture queue is abandoned.** `scan.py:1053`
+  calls `capture.close()` before matching, but `close()`
+  (`endpoint_capture.py:311`) joins with `MAX_CLOSE_WAIT = 120 s` and returns
+  **whether or not the queue is empty**; the daemon thread keeps draining, and
+  the harness killed the lab and exited underneath it. A `pending` row means the
+  finding gets no `response` block (`db.py:515-535`, `evidence_map` skips
+  non-`captured`/`error`), so the suggestion disappears. Proven on a frozen
+  snapshot with no scan: flipping `/composer.lock` to `pending` → 272 → **270**
+  suggestions; `/app.js.map` → **271**. Present in the 01:57 snapshot (2 pending:
+  `/manager/html`, `/metrics`). The harness now waits for `pending == 0` with the
+  lab still up (`--no-drain-wait` restores the old behaviour as the control arm).
+- **Eight consecutive runs, one answer**: 223 findings / 208 endpoints / 208
+  captures / 0 pending / 0 error / 267 suggestions / 135/153 exact — **187/187
+  routes identical**, top-1 *and* every score, in all eight. A1–A3 are the
+  control arm (no drain), B1–B5 the fix. Run time varies 311–341 s; nothing else
+  does. The drain wait was a **no-op** here (`drain_wait=0s` in all eight) — the
+  number was made stable by the lock; the drain closes the failure mode that
+  fires under load.
+- **`match_all` determinism checked**: three separate processes, two calls each,
+  same count (266) and same order every time.
+- **Exemplar path (§4 of the brief), continued on a frozen snapshot**: added
+  `measure_layer.py --db <snapshot>`. Clean snapshot `exact-208-stable.db`:
+  **+3** (133 → 136), 266 suggestions, 9 reorders, 6 "fewer than 2 band members
+  have corpus coverage" fallbacks. `gap_list.py` names **five fully uncovered
+  bands** — and reading them answers the question before any document is fetched:
+  each pair is the **same artifact under two names** (etcd `/version` with
+  `etcdserver`+`etcdcluster`; `crossdomain.xml` with `domain="*"`; SAML
+  `EntityDescriptor`), differing only in `category` and provenance. No exemplar
+  can separate classes whose evidence is the same bytes; the fix is a merge
+  decision in `playbooks_drafts/`, which is another session's file. So the
+  exemplar path stops here for a reason that is itself the finding.
+- **New tools**: `labs/matrix-all/stability.sh`, `compare_stability.py`,
+  `prove_capture_link.py`; `measure_layer.py --db`.
+- **Not reached**: only the `exact` role was run 8×; the drain defect never fired
+  in a clean run (justified by the snapshot arithmetic, not by a delta); the
+  `https:443` row was not traced to its writer; nine `projects/matrix-all-stab*`
+  directories left on disk (bulk delete blocked by the workspace guard).
+  `tests/test_disambiguation.py` 42 OK. Nothing pushed; `app/` untouched.
+
+## Queue audit on the Kali API: 6 probes -> 5, and three old numbers corrected (2026-10-26) — AUTHOR'S NUMBERS, NOT YET INDEPENDENTLY REVIEWED
+
+Drive-through: everything here was measured against the dashboard on Kali
+(`http://192.168.8.49:8000`) after `POST /system/restart`; code edits were made
+in the shared folder only. Full write-up: `labs/real-world/results-kali2-audit.md`.
+
+- **The queue's six rows are probes, not findings.** Two `sqlmap` rows
+  (`productId` on `/catalog/product`, `search` on `/blog/`) carry a structural
+  premise and are worth the approval now; the two `dalfox` rows need reflection
+  evidence that the bridge cannot see, and `postId` is a *misrouted class*
+  (id-shaped query parameter queued as a reflection question because
+  `_input_playbook` routes by name and `postId` is not in `_SQLI_INPUTS`);
+  `transport-hygiene-check` is a coverage nudge; `file-upload-probe` was a
+  false positive.
+- **The upload bridge's first real-target false positive is guarded.**
+  `/image/scanme/blog/posts/1.jpg` was queued because `image` is in
+  `UPLOAD_PATH_WORDS`. `checks.upload_surface_path` now decides structurally
+  (verbs anywhere; otherwise the last segment; a served static file is a read
+  surface). On ginandjuice's 100 endpoint values: old rule 26 candidates, new
+  rule 0. Fresh API scan on the same target: **6 suggestions -> 5**, same 100
+  distinct paths, `file-upload-probe` gone. `tests/test_a22_upload.py` 16 OK;
+  endpoint-capture/inputs suites 60 OK.
+- **Three old numbers do not hold.** `results-real-8.json`'s "5 suggestions" on
+  Firing Range is the bare-`match_all` artifact again (the local project DB
+  stores **125** rows; the 5 are just the matcher rows). The "172 capture
+  errors with an empty error string" are `status='pending'` — `close()` waits
+  `MAX_CLOSE_WAIT = 120 s` and abandons the rest of the queue. And
+  `results-real-1.json`'s 0 suggestions is a dead-target run, not matcher
+  evidence.
+- **Firing Range, measured only through the API** (`real-firingrange-kali`,
+  scan 2, 7m43s, `partial`): 683 findings, 560 endpoint rows / 309 distinct
+  paths, 463 captured + **97 pending**, **125 suggestions** — 120 of them the
+  form/param bridge at its `_MAX_INPUT_SUGGESTIONS = 120` cap (114 sqlmap on
+  `?q=`), plus 5 matcher rows. The cap saturates before anything is ranked:
+  221 parameters inventoried, 120 queued in alphabetical endpoint order. On a
+  four-parameter target this is invisible; on a real application it *is* the
+  queue.
+- **Token: operator decision to keep `1111` for now.** It cannot be rotated
+  over the API anyway (`POST /system/restart` inherits the launcher's
+  environment), and the recorded position is that the fix is a network
+  boundary, not a longer string sent in cleartext on the LAN. The procedure for
+  the day it changes is in the audit file §5 (export where uvicorn starts, then
+  rewrite `.kali-token`; never the file first, or the client locks itself out).
+- **Also noticed, not touched**: the five `playbooks_drafts/opencode4-cors-*.yaml`
+  files fail schema validation (`bad category 'CORS'`) and are skipped on every
+  load — they have never been matchable.
+
+## First four probes against an external target (2026-10-26) — AUTHOR'S NUMBERS, NOT YET INDEPENDENTLY REVIEWED
+
+Target: `ginandjuice.shop` (PortSwigger's practice site — the first target we did
+not build). Project `real-ginandjuice-kali3`. Full record:
+`labs/real-world/results-probes-kali3.md`; raw driver output:
+`labs/real-world/probes-kali3.json`, `labs/real-world/probes-kali3-2.json`.
+
+- **Neither external binary ran.** Both `sqlmap-injection-probe` and
+  `dalfox-xss-probe` returned `BUDGET BLOCKED: adapter has no enforceable shared
+  per-request transport`. The refusal carried no missing-binary note, so the
+  tools are installed on Kali and the budget contract refuses them on policy.
+  Every INPVAL probe in this configuration is therefore the **in-house bounded
+  probe** (≤6 GETs: baseline, `value'`, `' AND '1'='1`, `' AND '1'='2`; XSS: 3
+  GETs with inert `<b>`/bare-tag markup). The queue labels name the question,
+  not the engine.
+- **Verdicts** (each through the approval page with `confirm=on`, 60 s apart):
+  `productId` **inconclusive** (unstable baseline), `search` **not_found**
+  (no error signature, identical boolean controls), `postId` **inconclusive**
+  (same unstable baseline), `searchTerm` **not_found but informative**: the
+  marker *is* reflected and both markup payloads come back HTML-encoded — a
+  real negative at a real reflection point.
+- **Statistic: TP 0, FP 0, inconclusive 2, not_found 2.** Precision is not
+  computable (no positive); false-confirmation rate 0/4; conclusive rate 2/4.
+  "not_found" here means four GETs said nothing — blind/time-based/POST-body
+  injection were never tested, so it is not proof of absence.
+- **16 requests total** to the third party across all attempts, GET only, no
+  dump and no extraction. Two `productId` attempts sent zero traffic: the
+  bridge's stored URL is the form action, so the prefilled URL was
+  `…?productId=` and the probe refused. Fixed in `checks.prefill_fields` (GET
+  observations now append `param=` when absent) with tests in
+  `tests/test_endpoint_inputs.py`.
+- **Routing fix shipped**: `scan._input_playbook` now sends id-shaped query
+  parameters (`postId`, `orderID`, `user_id`, `id`) to sqlmap, while `valid`,
+  `grid`, `VALID` and text fields keep dalfox. This is why `postId` ran as
+  sqlmap in this round (it was the misrouted class from the previous audit).
+- **The real blocker is the in-house SQLi probe's baseline normaliser**, not the
+  target: both id-shaped pages were inconclusive for the same reason (content
+  churn the probe does not strip). A token/nonce-normalised comparison is the
+  next measurable improvement. **Corrected 2026-10-26:** measured churn was zero
+  (identical fetches were byte-identical); both pages were rejecting payload
+  syntax with HTTP 400 and the probe misread that as instability — see
+  `labs/real-world/results-probes-kali4.md`.
+- **Reporting gap recorded, not fixed**: the check page shows the last request
+  line and response excerpt once and persists neither (`execution_events` keeps
+  playbook/service/tech/verdict; `playbook_matches.result` keeps the audit
+  line), so payloads/responses are reproducible from the code path but not
+  quotable from storage.
+- Tests: `test_endpoint_inputs` + `test_a22_upload` 44 OK, `test_regressions`
+  36 OK, `test_phase16` 58 OK. Nothing pushed.
+
+## Baseline stabilisation + the three re-runs (2026-10-26) — AUTHOR'S NUMBERS, NOT YET INDEPENDENTLY REVIEWED
+
+Full record: `labs/real-world/results-probes-kali4.md`; raw driver output:
+`labs/real-world/probes-kali4.json`.
+
+- **The earlier "content churn" explanation was wrong.** Two identical fetches
+  of both pages were byte-identical (11424 B and 12906 B, text ratio 1.0000).
+  Every payload-bearing request (quote, true control, false control, and even
+  the numeric suffix `1 AND 1=1`) came back **HTTP 400 "Invalid product ID" /
+  "Invalid blog post ID"** while the benign value returned 200. The parameter
+  is integer-validated before the query; the probe was misreading a stable
+  rejection as an unstable baseline.
+- **Probe changes (`app/checks.py`, A-19):** dynamic-value masking (UUID,
+  ISO/RFC timestamps, epoch s/ms, csrf/nonce/token assignments, mixed-case
+  digit-bearing opaque runs, long hex); a stable non-gate 4xx on both controls
+  is now `not_found` with the rejection named instead of `inconclusive`; the
+  ambiguous path measures churn with one extra benign fetch and reports the
+  differing-word count; budget unchanged at 6 (clean 4, repeat 6, ambiguous 5).
+  Evidence now persists a status/byte trail (`base=200/11424B; quote=400/20B; …`)
+  plus `masked-values=N`.
+- **POST body support shipped:** a `data` input carries the tested value in a
+  POST body (in-house probe), `_sqlmap_request_file` writes a POST request file
+  for the external path, prefill/spec/playbook updated, `run_probes.py` forwards
+  `data` and can supply a benign value per parameter. Tests cover the body path
+  and the GET regression.
+- **Re-run over the API** (restart → ping 302 auth ok; the three matches reset
+  from `executed` to `suggested` in the project DB, backup
+  `.tmp/project-before-probes4.db`, then approved with `confirm=on`, 60 s
+  apart, benign values `productId=1`, `search=q`, `postId=5`):
+  `productId` **not_found** (400 rejection), `search` **not_found** (controls
+  identical, base 10512 B vs 8712 B), `postId` **not_found** (400 rejection).
+- **Statistic after the fix: TP 0, FP 0, inconclusive 0, not_found 4.**
+  Precision still not computable; false-confirmation 0/4; conclusive 4/4. Two
+  negatives name their mechanism (stable 400 rejection), one is "controls equal
+  to the benign page", one is the encoded-reflection negative. False-negative
+  risk unchanged: quote-based only; blind/time-based/encoded untested.
+- **Decision: keep the in-house probe, do not open sqlmap/dalfox yet.** Every
+  formerly ambiguous case now has a named verdict, and rejection needs no
+  external engine. Opening the gate needs a bounded gateway profile with
+  enforceable per-request scope/rate/budget — a separate task. The trigger to
+  revisit is a "manual review" case (true control does not reproduce the benign
+  page) or a requirement for blind/time-based detection; then a `--technique=B`,
+  level 1, risk 1, single-URL sqlmap profile through the gateway is the first
+  step, not a blanket unblock.
+- **Traffic:** 12 probe GETs this round + 14 benign reproduction GETs, no dump
+  and no extraction.
+- Tests: `test_a19_fallbacks` 16 OK; related suites (`test_endpoint_inputs`,
+  `test_a22_upload`, `test_regressions`, `test_phase16`, `test_detection_probes`,
+  `test_phase14`, `test_a27_prefill`, `test_tech_confidence`) 291 OK. Nothing
+  pushed.
+
+## Disambiguation: five duplicate bands, four merged, 266 -> 262 (2026-10-26) — AUTHOR'S NUMBERS, NOT YET INDEPENDENTLY REVIEWED
+
+- **Brief**: close the gap the exemplar path hit ("no exemplar can separate
+  classes whose evidence is the same bytes") by deciding the five duplicate
+  bands in `playbooks_drafts/`, then measure on the frozen snapshot. Report:
+  `labs/disambig/REPORT-2026-10-26-merges.md`; raw runs `merges-B1.txt`,
+  `merges-B2.txt`, `merges-B2-206.txt`.
+- **The five bands** (pair scores measured identical before the change):
+  etcd `broad-etcd-version-anonymous` -> `cybergym-etcd-version-exposure`
+  (0.7957, AUTHN vs INFO); crossdomain `broad-crossdomain-policy-wildcard` ->
+  `crossdomain-wildcard-trust-observation` (0.7288, CLIENT vs CONFIG); graphql
+  `broad-graphql-field-suggestions` -> `opencode4-graphql-suggestions` (0.5919,
+  INFO/INFO, GET vs POST); saml `broad-saml-metadata-public` ->
+  `r3-saml-metadata-exposure` (0.8224, CONFIG vs AUTHN); cors
+  `cors-live-probe` / `opencode3-cors-credentials` (0.7467) **adopted exception
+  (2026-10-26)**. Four merges are (a). The fifth is **not (b)**: (b) requires a
+  discriminator and none was added, so the earlier "kept apart (b)" wording was
+  wrong. The operator adopted the exception as final: both stay, no merge, no
+  discriminator, no code/playbook change (merge would orphan a wired check; (b)
+  needs an engine/queue constraint that does not exist; (c) deletes a
+  load-bearing class and the fixture's `class_key`). Round status: **4 of 5
+  bands closed + 1 adopted exception.** The queue can still emit a double row
+  for one CORS condition; that is a conscious decision, not an unresolved bug.
+- **No deletion**: the four absorbed files moved to
+  `playbooks_drafts/superseded/` with `# SUPERSEDED` headers naming the
+  survivor; the loader globs `playbooks_drafts/*.yaml` and does not descend.
+  All four still parse as valid `Playbook`s, so `mv` back is the rollback.
+  Deleting them is a separate operator-approved action.
+- **Before/after, one frozen population** (`exact-208-stable.db`, scan 1,
+  finished 2026-10-26T08:00:56Z, 223 findings; library 313 -> 309):
+  **B0 266 -> B1 (drop-only) 262 -> B2 (merged) 262**. Material: **0 added,
+  4 removed**, one per band (f110 `/crossdomain.xml`, f127 `/graphql`,
+  f172 `/saml/metadata`, f207 `/version`). **No material change outside the
+  bands.** B1 and B2 are byte-identical outside their label: the merged
+  keywords/body-formats/sequence change no score on this snapshot, so no recall
+  gain is claimed for them.
+- **Second population**: `exact-206-0157.db` (206 findings) **270 -> 266**,
+  same four rows (f102/f118/f160/f191), 0 added, nothing material outside the
+  bands. The survivor scores rise at their routes (`/version` 0.7957->0.8455,
+  `/crossdomain.xml` 0.7288->0.7604, `/saml/metadata` 0.8224->0.8455,
+  `/graphql` 0.5919->0.6046) because specificity is corpus-relative and N fell
+  313->309, not because of the merged text. 95 pairs outside the bands drift by
+  at most 0.0046; no threshold crossing.
+- **Residue, measured**: findings with a top-score tie 19 -> 16, redundant tie
+  suggestions **22 -> 18**. Inside the bands only two remain: `/api/profile`
+  (cors, exception) and `/graphql`, where four GraphQL classes still tie at
+  0.6046. The other 16 are unrelated (`password-reset-user-enumeration` x3,
+  cache deception, pprof, oauth, ...). The band list was a sample, not the whole
+  problem.
+- **A merge-induced false positive was found and removed**: the first graphql
+  draft said "without introspection being enabled", and format inference read
+  the negation as a CLAIM of `graphql-introspection`; the draft then fired on
+  f83 `/c2/graphql` (matched `[graphql, graphql-introspection (body format)]`,
+  0.6362), a different class. It had been suppressed with
+  `body_formats_required: true`, a flag present in neither source that also
+  narrows firing. Fixed by rewording the technique ("even when the server
+  intends to expose none") and dropping the flag; f83 is 0 before and after and
+  B1 == B2 again.
+- **Tests**: `test_disambiguation` + `test_a21_cors_hygiene` +
+  `test_matcher_evidence` + `test_doc_copy_guard` + `test_phase16` **180 OK**; loader
+  `309 valid / 5 invalid` (the five pre-existing `opencode4-cors-*` schema
+  failures); `_post_merge_check` corpus 47 entries / 44 classes, no orphans.
+  Nothing pushed; `app/` untouched.
+- **Reviewed + operator sign-off (2026-10-26).** Self-review result:
+  `labs/disambig/REVIEW-RESULT-2026-10-26.md` (four claims reproduced; the
+  pre-fix graphql 0.6362 is author-log-only). Rulings: **saml -> CONFIG**,
+  **etcd -> AUTHN**, **crossdomain merge approved but category stays CONFIG**
+  (CLIENT proposal not adopted), **cors adopted exception accepted**. The
+  category edits are in the three playbooks and in `merge-decisions/after/`;
+  category is not scored, so the measured merge is unchanged. Hard Rule 8: the
+  self-review reduces author bias; it does not replace a reviewer who did not
+  write the round.
+- **graphql 4-way tie: OPEN ITEM, deferred to a collector round.** Not attempted
+  here. Exact missing evidence: the frozen snapshot's capture for f83
+  `/c2/graphql` is `status=200`, `content-type=application/json`,
+  `content-length=178`, **body `''` (stored empty)**, and the `/graphql` finding
+  carries only `body:graphql-introspection`. The four classes
+  (`opencode3-graphql-introspection`, `opencode4-graphql-batching`,
+  `opencode4-graphql-get-query`, `opencode4-graphql-suggestions`) all sit at
+  0.6046 with no separating token. Start the next round by capturing the actual
+  GraphQL error body / response shape for `/c2/graphql` (the capture path
+  currently yields an empty body), then re-run `_probe_evidence.py` /
+  `measure_merges.py` on a snapshot that carries it. A tie-break written today
+  would be a guess, not a measurement.
+- **`expect` in `fixtures.json` still names the retired ids on purpose** (any
+  acceptable spelling; editing ground truth to match the implementation would
+  weaken the fixture).
+- **External review (Hard Rule 8) still open**: the review above is a
+  self-review, not an independent one; a reviewer who did not write the round
+  is still needed to close the round.
+
+## DVWA four-level assessment — option A + option B, and the captcha benchmark correction (2026-10-27) — AUTHOR'S NUMBERS, NOT YET INDEPENDENTLY REVIEWED
+
+**Commits:** `ee6545b` (option A, route-declared input rule) و`8d819cd`
+(option B + dedupe + تصحيح الـbenchmark). لا push.
+
+### الأرقام النهائية — لازم تتقري بالمقامين مع بعض
+
+| level | dvwa9 | dvwa10 (committed) |
+|---|---|---|
+| low | 9/16 | **10/16** |
+| medium | 9/16 | **10/16** |
+| high | 7/16 | **8/16** |
+| impossible | 9/16 | **10/16** |
+
+- **من 17 module (المقام القديم، captcha محسوب miss):** 10/17, 10/17, 8/17,
+  10/17 → متوسط **56%**.
+- **من 16 scored (بعد تصحيح captcha):** 62%, 62%, 50%, 62% → متوسط **59%**.
+- 4 خلايا اتحسنت، **صفر تراجع**، كلها `brute` عبر `login-throttle-probe`.
+
+⚠️ **الفرق بين 56% و59% هو تصحيح في الـbenchmark، مش تحسين في الأداة.**
+`EXPECT["captcha"]` كان بيقيس الموديول على `otp-rate-limit-check` (playbook
+2FA/OTP) و`login-throttle-probe` (rate limiting)، والمكتبة **مفيهاش** أي
+playbook لـcaptcha (`grep -il captcha playbooks/ playbooks_drafts/` بيرجع
+فاضي). فالموديول بقى `UNSCORED` وبيتطبع `n/a` وبيتستبعد من المقام، و
+`analyze.py` / `compare_levels.py` / `trend.py` بيطبعوا المقامين مع بعض عشان
+التصحيح ميتلخبطش بتحسين. الأعداد الخام (10/10/8/10) ما اتغيرتش خالص.
+
+### اللي اتعمل
+
+- **Option A (`app/scan.py`, `_DECLARED_CLASS_ROUTE_RE`):** الصفحة اللي
+  الـroute بتاعها بيسمّي class (مثل `/vulnerabilities/xss_r/`) بقت المكان
+  الوحيد اللي فيه اسم حقل عادي = دليل ميكانيزم. حسّن 8 خلايا (35% → 50%).
+- **Option B (`app/scan.py`, `_login_forms` + `_bridge_form_inputs`):**
+  فورم اللوجين = identity slot + password slot. تلات حواجز: لازم password
+  field → password field اسمه `new/conf/confirm/repeat/again/reset/retype`
+  معناها credential **change** فيتشمّس → لازم identity field يفضل بعد شيل
+  الـtoken fields (`user_token` بيطابق "user"). الاقتراح بيتسجل على الـidentity
+  slot ومعاه `post_fields` عشان صفحة الموافقة تـprefill الـbody الحقيقي.
+- **Dedupe بـform identity** `(action, field set)` بدل الـroute: نفس الفورم
+  بيتقدّم على كل route بيعمل redirect ليه.
+- **Hard Rule 8 — قيس قبل الـcommit:**
+  - PilotLab (`127.0.0.1:8081`) بالدالة الإنتاجية على HTML حقيقي:
+    `RAW=4 → DEDUPED=1` (الـ4 routes بقت اقتراح واحد).
+  - 42 مشروع غير DVWA: **42 → 38** ضربة. الأربعة اللي اتشالوا فورمات
+    `username + new_password` (account-recovery) —
+    `matrix-all-renamed /alt/191/account-recovery-reset` و
+    `matrix-all195-exact /docs/account/reset` ونسختيهم b. throttle probe على
+    فورم reset = wrong playbook، فاتضاف `_CHANGE_PASSWORD_RE`.
+  - DVWA ما اتأثرش: 2 ضربات لكل level قبل وبعد (فورماته فيها password واحد
+    اسمه `password`).
+- **أدوات القياس (كلها في `labs/dvwa-levels/`):** `measure_login_bridge.py`
+  (الدالة الإنتاجية على target حي)، `measure_login_corpus.py` (كل المشاريع
+  المخزنة)، `analyze.py` + `compare_levels.py` + `trend.py` (بقت تفهم
+  `UNSCORED`)، `TREND-2026-10-27-dvwa9-to-dvwa10.md`،
+  `REPORT-2026-10-27-round3.md`.
+- **الـsuite الكامل:** 1621 اختبار، **fail واحد + skip واحد**. الـskip هو
+  AV quarantine في `test_framework_training` (skipTest برسالة). الـfail
+  موجود من قبل — تفصيله في الـopen items تحت.
+
+### OPEN ITEMS نهائية — ماتبدأش فيهم في الجولة دي
+
+1. **`weak_id` — محتاج derived collector + قرار خصوصية.**
+   الـcapture بيشطب `Set-Cookie` بالتصميم (`app/crawl_modes.py:92`)، والـfinding
+   فيه `cookies? False`، فمفيش أي إشارة لقوة الـsession id. المطلوب: collector
+   بيخزّن **طول** الكوكي + تقدير **entropy/uniqueness** عبر N طلبات، **مش
+   القيمة نفسها**، ويكتب token من class `body`/`status`؛ وبعدها
+   `weak-session-id-probe` يبقى قابل للقياس. القرار المطلوب قبل الكود: إيه
+   الإحصاءات المشتقة المسموح تخزينها.
+2. **`authbypass` + `captcha-bypass` — مشروع واحد مشترك (two-step / multi-role
+   capture capability).** الاتنين مش محتاجين playbook، محتاجين قدرة:
+   - `authbypass`: الـcapture بيقول `anon 302 → login.php` / `auth 200`، يعني
+     access control سليم مش bypass. المطلوب replay لنفس الـroute بدورين
+     ومقارنة (`sessions.py` بيدعم roles، و`authorization-matrix` و
+     `role-page-access-probe` موجودين).
+   - `captcha-bypass`: الـcapture بيشوف `step(hidden), password_new,
+     password_conf` — الفرق الهيكلي الوحيد عن موديول CSRF هو hidden field
+     اسمه `step`، والـcaptcha نفسه في `step=2` اللي مش بيتلقط أصلاً لأنه محتاج
+     POST بيغيّر باسورد. أي indicator على `step` هيضرب على كل wizard form
+     (نفس سبب رفض قاعدة CSRF).
+   - **التقدير الكامل مرجع للجولة اللي تبدأه:**
+     `labs/dvwa-levels/ESTIMATE-2026-10-27-captcha-playbook.md` — playbook
+     على أسماء حقول المزوّدين = **صغير**؛ `captcha-widget` كـBODY_FORMATS
+     token = **صغير–متوسط**؛ check من خطوتين = **كبير**.
+3. **`test_index_is_current` (curriculum) — fail قديم، مش من شغلنا، بيئي.**
+   `scripts/build_curriculum_index.py:163` بيعيد استخدام `"` جوه f-string،
+   والـvenv بتاع المشروع **Python 3.11.9** (مش 3.13) فـPEP 701 مش متاح →
+   `SyntaxError: f-string: unterminated string` وقت الـparse، قبل أي import.
+   الملف غير معدّل و`git blame` بيرجع للسطر لـ`de0200c1` (2026-10-19). الإصلاح
+   سطر واحد (طلع التعبير بره الـf-string) لكنه نظام curriculum مش الشغل ده —
+   **مسجّل، ملمسناهوش.**
+
+---
+
+## جولة 4 (2026-10-27) — دفع النسبة لأقرب ما يمكن من 100%، بمصداقية كاملة
+
+**الرقم النهائي (benchmark مجمّد كما تركه round 3) — tag `dvwa13`:**
+
+| level | قبل (dvwa11) | بعد (dvwa13) |
+|---|---|---|
+| low | 10/16 (62%) | 10/16 (62%) |
+| medium | 10/16 (62%) | 10/16 (62%) |
+| high | 8/16 (50%) | **10/16 (62%)** |
+| impossible | 10/16 (62%) | 10/16 (62%) |
+| **المجمّع** | **38/64 (59.4%)** | **40/64 (62.5%)** |
+
+المقامان معًا زي المتطلب: `10/17` لكل level لو اتحسب موديول `captcha` غير
+المُقيَّم كـmiss — الـanalyzer بيطبع السطرين كل مرة.
+
+**الزيادة +2 خلية، من تغيير واحد، والـmechanism مُثبت بالقياس مش بالاستنتاج:**
+`JS_ROUTE_RE` في `app/collectors/crawler.py` بقى بيلقط route موجود جوه JS
+handler. عند `high` موديول SQLi مش بيرندر `<form>` ولا `<input>` خالص — بس
+`onclick="javascript:popUp('session-input.php')"` — فالـparameter المستهدف على
+بُعد hop واحد. `path_diff.py` بيوري `session-input.php` و`cookie-input.php`
+بيظهروا **عند high فقط**، والموديولين اللي اتحركوا هما بالظبط `sqli` و
+`sqli_blind`. صفر path ضاع في أي level، والنتيجة اتكررت في run تاني (dvwa12
+وdvwa13) — يعني structural مش marginal.
+
+**الفاتورة الحقيقية (dvwa11 → dvwa13):** 75 → 82 suggestion، صفر مفقود.
+3 كشف حقيقي (sqlmap ×2 + CSP) و4 `login-throttle-probe` على
+`csrf/test_credentials.php` (فرضية معقولة، playbook غلط للموديول، بتكلف صفر
+نقطة لأن `--` و`none` الاتنين miss).
+
+**وحاجة لازم تتصلح في التقرير نفسه:** في أول كتابة نسبت 4 false positives
+(`broad-docker-engine-api-open` و`cybergym-docker-engine-api-anonymous` على
+`/docs/graphics/docker/*.png`) للتغيير. **الادعاء ده اترجع.** الـpairs دي ظهرت
+في `dvwa12` واختفت في `dvwa13` بنفس كود الـcrawler على نفس الهدف. الفرق بين
+الرنّين: الـcrawl نفسه (`impossible` طلّع 79 findings مرة و104 مرة) والمكتبة
+(33 → 34 playbook، وده بيغيّر `build_corpus_model`'s `df`/`n` وبالتالي **كل**
+score). ماعرفتش أعزل أنهي فيهم السبب، فمش بدّعي. اللي ثبت: **الأزواج القريبة
+من `SUGGEST_THRESHOLD = 0.35` مش مستقرة بين الرنّات**، فأي delta من run واحد
+مش دليل إلا لو التغيير structural.
+
+**اللي اتبنى واتقاس وطلّع صفر خلايا:**
+- **cookie bridge** (`weak_id` + `csrf`): بيخزّن اسم الكوكي و`SameSite`/`Secure`/
+  `HttpOnly` بس، **مش القيمة**. طلّع `weak-session-id-probe` واحد لكل host
+  (على `PHPSESSID` عند `/`) وصفر CSRF في الأربع levels. `weak_id` فاضل gap
+  حقيقي لأن DVWA بيصدر الكوكي من `/login.php` مش من `/vulnerabilities/weak_id/`.
+- **CSP bridge** (جديد: `playbooks/csp-permissive-script-policy.yaml` +
+  `_bridge_security_headers`): بيفحص `script-src` على `unsafe-inline` /
+  `unsafe-eval` / wildcard أو scheme-only، والـnonce بيسجل معاه caveat،
+  و`Report-Only` مش من نفس الـclass. **اتأكد في الـpipeline الحقيقي**: +1
+  suggestion عند `medium` بس على `/vulnerabilities/csp/`، وصفر عند
+  low/high/impossible. **صفر خلايا** لأن `EXPECT["csp"]` بيسمّي
+  `opencode4-csp-report-only`.
+- **captcha**: الـplaybook بتاع حقول المزوّدين اتبنى واتقاس و**مش شغال** —
+  بيضرب على حقل اسمه `captcha` حرفيًا (0.6238) وعلى الأربع أشكال
+  recaptcha/hcaptcha **صفر**. `g-recaptcha-response` مستحيل يبقى prose token
+  (شرطة + فلتر charset). الفكرة اللي الـESTIMATE وعد بيها **مش صحيحة زي ما
+  اتكتبت**. الموديول فاضل UNSCORED.
+
+**اللي اترفض بالقياس/بالتصميم:**
+- عدم إسقاط الـfield-less forms: هيخلق forms صناعية على كل صفحة، وDVWA `low`
+  بيوري صفر forms على `/fi/` و`/authbypass/` و`/weak_id/` و`/open_redirect/`.
+- route-based exclusion لـ`dalfox`/`lfi`: حكاية خاصة بـDVWA، وبتكسب **صفر**
+  نقطة (`--` و`none` الاتنين miss)، فمش هعملها.
+- قاعدة "CSP allowlist فيه hosts غير موثوقة" (كانت هتلقط `low`): بترفض لأن
+  التفرقة بين user-content host وCDN محتاجة reputation list، ومن غيرها
+  هتضرب على كل موقع بيستخدم CDN.
+- **تصحيح `EXPECT` لـ`csp` و`javascript`**: الدليل موجود — الـplaybook
+  `opencode4-csp-report-only` بيقول بنفسه إن "a normal enforcing CSP" هو
+  false positive، وDVWA بيبعت enforcing CSP في كل level؛ والـ`.map` بيرجع
+  **404** للتلات ملفات. التصحيح هيزوّد خلايا، فـ**مش هعمله في نفس الجولة اللي
+  بيرفع الرقم** — مسجّل للموافقة، والأرقام فوق محسوبة على الجدول المجمّد.
+- `authbypass`: محتاج two-role replay (session تانية + request تانية +
+  مقارنة) — قدرة مش collector، والتقدير الكامل لسه مرجعه
+  `ESTIMATE-2026-10-27-captcha-playbook.md`.
+
+**24 خلية ناقصة، كلها مصنّفة:** 5 **صمت صحيح** (`weak_id`@impossible —
+DVWA بيصدر 32 hex؛ `csp`@high و@impossible — `script-src 'self'`؛
+`javascript`@impossible؛ `cryptography`@impossible) و19 **gap حقيقي أو خطأ
+benchmark**. ملاحظة مهمة: `EXPECT` مش مرتبط بالـlevel، فعند `high`/`impossible`
+الصمت الصح بيتحسب miss — يعني 62.5% **بتقلل** الدقة الحقيقية. ده تغيير
+benchmark، فمتسجّل ومتطبّقش.
+
+**عيب اتصلح بسبب الـcontrol:** الجسور التلاتة كانت بتمسك
+`(OSError, ValueError)` بس، و`list_endpoint_inventory` بيرمي
+`sqlite3.OperationalError` على DB قديم (`no such table: crawl_mode_diffs`) —
+و`OperationalError` مش `OSError`. اتضاف `sqlite3.Error` للتلاتة.
+
+**رنّات فاشلة، متسجّلة عشان محدش يحسبها نتيجة:**
+1. `dvwa13` الأول: `D:` وصل 100% (84 KiB فاضية) → `No space left on device`،
+   و`dvwa13-low` اتساب `running` بـ63 endpoint من غير suggestions → اتشال
+   كـinvalid.
+2. `dvwa13` التاني: DVWA رفض الاتصال في نص الـcrawl (`WinError 10061`) +
+   `database is locked` في الـbudget store، لأن الـtest suite كان شغال معاه →
+   `low` طلّع endpoint واحد و6 findings → اتشال.
+3. `dvwa13` التالت: لوحده، DVWA شغال، 60–63 captures و15–18 forms لكل level —
+   وده اللي التقرير بيستخدمه.
+
+درس عملي: كل scan لازم budget store بتاعه (`UDJAT_BUDGET_DB`)، والـdefault
+المشترك على الجهاز **تالف** (`database disk image is malformed`).
+
+**الـsuite الكامل: 1653 اختبار، fail واحد بس** — وهو `test_index_is_current`
+القديم البيئي (PEP 701 / Python 3.11.9). وفي الطريق الـsuite لقط regression
+منها: الـplaybook بتاع CSP كان مكتوب في `playbooks/` وده كسر
+`test_cards_cover_every_shipped_playbook` (كل shipped playbook لازم يبقى له
+card في `CURRICULUM_INDEX.md` + قسم `INPUT_SPECS`، والـclass ده مراجعة header
+من غير check فمفيش input spec يعلنه). اتنقل لـ`playbooks_drafts/` — والـdrafts
+بتتحمّل في الـproduction برضه (`_playbook_dirs()` بترجع الاتنين) — واتأكدت إن
+الـbridge لسه بيضرب بعد النقل، والاختبار رجع ok.
+
+**التفاصيل الكاملة:** `labs/dvwa-levels/REPORT-2026-10-27-round4.md` +
+`TREND-2026-10-27-dvwa11-to-dvwa12.md` + `matrix.md`. مافيش push، ولسه مافيش
+commit.
+
+## 2026-10-30 — G-13: record selector survives a second input
+
+**المشكلة:** `scan._input_candidates.add()` كان بيحسب عدد الـinputs على مستوى
+الـendpoint كله، و`lone_lookup` كان شرطًا لازمًا لقبول `id`. أي form تانية على
+نفس الصفحة (حتى لو سؤال مختلف) كانت بتلغي الـselector. النتيجة: `id` على
+`/ReadNews.aspx?id=...&NewsAd=...` و`/Comments.aspx?id=...` (اللي عندها POST
+form لـ`tbComment`) ما وصلش لـ`_input_playbook`، فصفر sqlmap رغم SQLi مؤكد
+بالـvariance.
+
+**التغيير:** اتشال حساب `n_inputs`/`lone_lookup` من `app/scan.py`، واتضاف
+`_record_selector_name()`: `id`/`ids` و`*Id`/`*ID`/`*_id` بقوا candidates على
+أي endpoint. كل input بيتقيّم لوحده. الأسماء generic التانية (`name`,
+`message`, `title` …) لسه مقفولة؛ ومسار الـquote-signal المستقل (استجابة
+مختلفة/5xx/SQL error) لسه بيضيف sqlmap لأي param حتى لو اسمه generic.
+
+**الاختبارات:** `tests/test_endpoint_inputs.py` 78/78 OK — `id` لوحده،
+`id`+`q` على form، `id`+`NewsAd` على query، و3 أسماء generic عشوائية → صفر.
+`tests/test_bridge_queue.py` 10/10 OK. الاختبار القديم
+`test_id_on_a_multi_input_form_stays_a_label` كان بيثبّت السلوك القديم،
+فاتعدّل بقصد لـ`test_id_on_a_multi_input_form_is_still_a_record_selector`.
+
+**القياس (replay):** على نسخة من `projects/vw-aspnet-kali-r1`، نفس pacing
+1 req/s / burst=1 / inflight=1، `_bridge_form_inputs()` أضاف 10 suggestions،
+منهم **2 sqlmap على `id`**: `/Comments.aspx ? id` و`/ReadNews.aspx ? id`،
+والـquote probe رجع HTTP 200 في الاتنين (type-based، مفيش SQL error في
+الـprobe ده؛ الـSQLi مؤكد من قياس الـvariance اليدوي). صفر 429/403، وصفر
+mutation. الدليل: `labs/real-world/vw/g13-replay-result.json` + سكربت
+`labs/real-world/vw/replay_g13.py`.
+
+**الـsuite الكامل:** 2501 اختبار في 784.7s — **OK (skipped=1)**، صفر failures،
+و`python scripts/update_docs.py --check` = Documentation is current.
+**Commit:** `a6dde04` (code+tests) + `67e1582` (docs) + evidence commit في نفس
+الجولة؛ بدون push.
+
+**الحالة:** G-13 مغلق. G-12 وG-14…G-19 اتسجلوا في قائمة الانتظار، ومحدش
+اتعمل في الجولة دي. الـmutations المعلّقة (login/Signup/Comments canary)
+لسه معلّقة وبدون إذن.
+
+## 2026-10-30 — G-17: ادعاء الغياب بقى له توكن، وسكربت الـdocs رجع يشتغل
+
+**المشكلة:** `clickjacking-frame-protection-missing` بيدّعي إن XFO وCSP
+**غايبين**، بس كل توكناته البنيوية كانت توكنات **وجود** (`hdr:x-frame-options`
+من ذكر الاسم في النص). الـtier gate كان بيتشبع بالهيدر اللي بيكذّب الادعاء،
+و`_contradicted_by_capture` بعدها بيقمع الحالة دي بالظبط. الزوج مستحيل
+الإشباع في الاتجاهين — صفر كشف على `login.aspx` اللي كان clickjacking
+مؤكد بدليل متصفح.
+
+**التغيير:** `Playbook.absent_headers` (حقل تصريحي جديد) → `hdr-absent:<name>`
+كـTier-B class → `_response_tokens` بتطلّعه من قاموس الهيدرز الفعلي. ثلاث
+شروط: 2xx، text/html، وفيه action للمستخدم (`_has_user_action`).
+
+**النسخة الأولى كانت غلط واتصلحت بالقياس:** طلّعت التوكن على أي 2xx HTML →
+**4 failures** في الـsuite، كلها FPs حقيقية (صفحة دليل، صفحة guide، landing
+page بتـlink، وفورم ASP.NET postback فيه `__VIEWSTATE` وبس). الدرس: الـFP
+كان **أعلى score من الكشف الحقيقي** (0.80 مقابل 0.58) لأن الصفحة المصطنعة
+بتشيل توكنات منافسة أقل — فأي توسيع للـevidence لازم يتقاس على صفحات
+التوثيق والـlanding، مش على الهدف بس.
+
+**القياس (replay):** `vw-aspnet-kali-r1` → **2 اقتراحات** (`login.aspx`،
+`Signup.aspx` عند 0.580). `real-ginandjuice-kali` و`-kali2` → **صفر** قبل
+وبعد (الهدف المرجعي مكسبش ضوضاء).
+
+**إصلاح جانبي:** `scripts/build_curriculum_index.py:163` كان بيستخدم f-string
+بـquotes متداخلة (PEP 701، Python 3.12) → `SyntaxError` على 3.11، فالسكربت
+مكانش بيشتغل و`test_index_is_current` فاشل من جولات. اتصلح (`cdb0f70`)،
+والـindex اتولّد تاني → `test_index_is_current` **بقى ناجح**.
+
+**الـsuite:** 2512 اختبار — **صفر failures** بعد إصلاح الـindex، 17 skip.
+
+**Commits:** `c020a75` (engine+playbook+tests+docs) · `cdb0f70` (docs script).
+بدون push.
+
+**الحالة:** G-17 مغلق. G-19 (`Signup.aspx` كـlogin form) لسه مفتوح —
+`Signup.aspx` و`login.aspx` **متطابقين بنيويًا** (نفس الحقول)، فالحل محتاج
+إشارة اسم (register/signup) وقرار lead.
+
+## 2026-10-30 (تكملة) — D1/D2/D3/D4/D5/D6
+
+**D4 → FP مؤكد (G-21):** `cache-poisoning-probe` طابق على "الموقع حي وباعث
+Cache-Control". الاختبار: canary في الـquery بينعكس، لكن في `X-Forwarded-Host`
+و`X-Forwarded-Scheme` و`X-Original-URL` **مش بينعكس**؛ و`Cache-Control: private`
++ صفر هيدرز CDN → مفيش unkeyed reflection ومفيش shared cache. **مش TP سادسة.**
+
+**D3 → G-20 اتحلّ:** `hakrawler` كان بيتعطّل لأن `-h` عنده "custom headers".
+`Contract.help_exit_ok` (اختياري لكل عقد) بيقبل usage بعد خروج ≠ 0، والـidentity
+regex + فحص الـflags لسه شغالين. التعطيل كان محفوظ في
+`data/adapter_disabled.sqlite3` فمكانش بيترفع بالـrestart. التحقق: بعد الـrestart
+وتشغيل سكان، الجدول **فاضي** = مفيش أداة متعطّلة.
+
+**D1 → G-12:** `Playbook.required_headers` بوابة صلبة. اتطبقت على
+`opencode4-x-aspnetmvc-version-disclosure` (FP) **بس**. تطبيقها على
+`x-aspnet-version` (TP) شال الـTP كمان: الهيدر على 17 endpoint، وكلمة المنتج
+على tech finding تانية → **الـevidence لكل finding لوحدها**. القياس 9→8.
+
+**D2 → G-19:** استبعاد مسارات التسجيل (`signup|register|create-account`) من
+`_login_forms`. `Signup.aspx` بقى 0، `login.aspx` لسه 1.
+
+**D5 → ثغرة سادسة مؤكدة:** SQL injection في `/login.aspx`. ضابطين (200 بدون
+Location) مقابل payloadين (`admin'-- -` و`admin' OR '1'='1'-- -`) الاتنين
+**302 → /Default.aspx مع كوكي `frmLogin`**. Signup مش مؤكد (مفيش فرق).
+Stored-XSS canary ماتعملش عن قصد (الـsink مؤكد أصلاً).
+
+**فجوات جديدة:** G-22 (`arjun` مش متثبّت على Kali → `partial`)،
+G-23 (الأداة بتشوف login كسطح throttle مش injection — محتاجة قرار لأن
+الإصلاح بيضيف ضوضاء على كل هدف).
+
+**Commits:** f4ca3ef (adapters) · 39739b1 (required_headers) · 3267113
+(registration) · 89b585a · d2b7d97 (docs). بدون push.
+
+## 2026-10-30 (د) — G-24/G-25/G-26: الـprobe، والـstderr، والـhttps الميّت
+
+**البداية كانت تشخيصًا، مش إصلاحًا.** arjun على Kali كان `#!/usr/bin/python2`
+وكود 2.2.7 مكتوب Python 3 → `SyntaxError` → `-h` بيخرج 1 → العقد بيعطّله. الـgrep
+على الـshell بتاع المشغّل حسم السبب في سطر واحد. بعد `python -m pip install arjun`
+جوّه الـvenv: `#!/home/kali/udjat-venv/bin/python`، `--stable` في الـhelp، `rc=0`.
+
+**G-24 — كانت طبقتين مش واحدة.** `crawler.py` كان بيبعت `-h` ثابت لكل محرّك،
+**و**`ShellResult.__post_init__` في `_shell` كان بيعدّ أي خروج > 1 "تغطية ناقصة".
+فلو صلّحنا الـflag بس، hakrawler كان هيرجع 2 (Go flag package) والسكان يفضل يقول
+`tool exited 2`. الإصلاح: الـflag من `adapters.CONTRACTS[engine].probe`، وحقل
+`introspection` في `ShellResult` بيمنع عدّ خروج probe كفقدان تغطية (الـtimeout
+لسه بيتحسب). القياس (م9 → م4): رسالة `flag needs an argument: -h` اختفت من
+الـrun.log، وفضلت بس `BUDGET BLOCKED` الحقيقية لـhakrawler.
+
+**G-25 — سبب التعطيل بقى يقول السبب.** `probe()` بيضيف آخر سطر من الـstderr
+(محدود 240 حرف). لو كان موجود من الأول، رسالة arjun كانت قالت
+`probe exited 1: SyntaxError: invalid syntax` بدل "help output is not trustworthy".
+
+**G-26 — https ميّت مالوش توأم.** القياس على `testaspnet`: :80 بيرد 200 و:443
+timeout. سكان 2: 26 من 34 التقاطات `URLError`، endpoint بهيدرز **2** فقط،
+فـclickjacking (اتنين) وlogin-form اختفوا — وكان شكله انحدار كود. الإصلاح:
+`crawl_modes.capture` يعيد المحاولة مرة واحدة على التوأم `http` **بعد فحص النطاق**،
+و`jar_for` لسه بيرفض تنزيل جلسة https_only. القياس (سكان 4): 24 endpoint بهيدرز،
+URLError 4، والسادسة المؤكدة رجعت **6/6**.
+
+**قرار معماري على arjun (G-22):** مالوش flag بروكسي أصلًا (الـhelp:
+`-u -o -oT -oB -d -t -w -m -i -T -c -q --rate-limit --headers --passive --stable
+--include --disable-redirects --casing`)، فمستحيل يمشي عبر بوابة الميزانية.
+البوابة بترفضه بحق → `param_discovery` بقى يسأل البوابة **مرة واحدة** ويسجّل
+تحذير واحد ويستخدم الـminer (المسار المعلَن كـfallback)، بدل 5 علامات
+"coverage incomplete" كاذبة كل سكان. discovered_param في سكان 4 = 80 (المرجع 82).
+
+**سباق تشغيلي (مش كود):** سكان 3 اتوسم `failed` بعد 10 ثواني من بدايته لأن
+`reconcile_interrupted_scans()` في العملية الجديدة بيعدّ أي صف `running` من
+"عملية سابقة". الـrestart + السكان بعد 8 ثواني = السكان بيبدأ على العملية اللي
+هتتقتل. القاعدة: بعد الـrestart استنّى تغيّر الـPID وتأكده، ومتعملش restart في
+نص سكان. متعمّدش تغيير الـreconcile: الأثر الأمني (صفوف phantom تمنع الـrestart)
+أسوأ من السباق.
+
+**اللي لسه مفتوح:** `cache-poisoning-probe` لسه بيطلع من الـbridge
+(`has_cache_signal` بيقبل `Cache-Control: private`)، و`amp;NewsAd` مش ظهر في
+سكان 4 لكن **مش إثبات**: الـendpoint اللي فيه `&amp;` مادخلش الـpipeline أصلًا
+دي المرة (js_analysis رجع queries نضيفة)، فالمسار في `scan.py` لسه كما هو.
+وpartial الحالي كله من أدوات محجوبة بالسياسة: httpx (محتاج live acceptance)
+وhakrawler (مالوش بروفايل).
+
+**Commits:** قادم في نفس الجولة. بدون push.
+
+## 2026-10-30 (هـ) — G-21: `private` مش دليل كاش
+
+الـbridge كان بيسأل `has_cache_signal` عن أي هيدر في `CACHE_SIGNAL_HEADERS`،
+فـ`Cache-Control: private` كان بيمرّر الاقتراح. `private` معناه إن **مفيش**
+كاش مشترك بيخزّن الرد، فهو دليل عكسي. البوابة بقت تطلب: هيدر CDN (`age`,
+`x-cache`, `cf-cache-status` …) أو `public`/`s-maxage`/`max-age`؛ والـ
+`private`/`no-store`/`no-cache` بتحسم ضد إلا لو مصحوبة بدليل مشترك صريح.
+
+**القياس الحقيقي (سكان 5، نفس الهدف ونفس الـcollectors):** 18 → 17 اقتراح،
+الفرق الوحيد هو `cache-poisoning-probe`. مفيش اقتراح جديد ومفيش اقتراح تاني
+ضاع، والسادسة المؤكدة لسه 5/5 + 3/3 disclosures.
+
+**G-27 اتصلح كمان:** `capture` بقى يرجّع `error_detail` من `URLError.reason`.
+A/B على 8 endpoints: بدون التوأم 0/8 (`URLError: timed out` ×8)، بالتوأم 8/8
+بهيدرز — والسبب بقى مكتوب في الرسالة نفسها بدل نوع الاستثناء بس.
+
+**G-29 (جديد):** `endpoint_captures` بيتحفظ مرة واحدة لكل endpoint
+(`UNIQUE(endpoint_id)` + `INSERT OR IGNORE`)، يعني صحة الـcapture بعد السكان
+الأول مش قابلة للتدقيق من الـDB. الدليل فوق جاي من A/B مباشر، مش من الجدول.
+
+**حالة الأهداف التانية:** `testphp.vulnweb.com` و`testhtml5.vulnweb.com`
+**ميّتين** (`000` على http وhttps) — مفيش فحص دوري ممكن. `ginandjuice.shop`
+شغّال (https 200).
+
+## 2026-10-30 (و) — ginandjuice.shop: السكان 2 والمقارنة
+
+نفس الـcollectors على هدف تاني. **9 اقتراحات** (سكان 1 = 8)، مفيش اقتراح ضاع،
+والإضافة الوحيدة `header-route-override`. الهدف مابيرجّعش هيدر كاش، فغياب
+`cache-poisoning-probe` هنا صح (مش زي testaspnet قبل الإصلاح).
+
+**التحقق:** `GET /udjat-sentinel-9f2a` → 404، ونفس المسار + `X-Original-URL: /`
+→ **200** بجسم الصفحة الرئيسية؛ `X-Rewrite-URL` لسه 404، والمسار الميّت لسه 404.
+يعني الـorigin بيحترم `X-Original-URL` فعلًا. ده finding حقيقي بدليل تنفيذ؛
+تصنيفه النهائي (authz bypass) محتاج مسار محمي + جلسة، وده محتاج إذن.
+
+## 2026-10-31 (و) — دورة الأدلة: من verdict مؤكد إلى finding، وبقايا الـgate
+
+**بند 5 (INFO):** السبب الجذري إن أي check بيرجع `confirmed` كان بيتسجل في
+`playbook_matches.result` وإحصاءات التعلّم بس — مفيش finding بيتولد من النتيجة.
+`checks.promote_confirmed` بقى بيكتب `confirmed_vuln` بـcategory/severity من
+الـplaybook. **القياس على testaspnet:** `confirmed_vuln` من **0 → 1** بـ
+`transport-hygiene-check` (GET فقط)، `CONFIG/low` مع سطر الدليل.
+
+**G-28:** owner_pid + heartbeat 20s + نافذة 120s. سكان شغّال → reconcile أغلق
+**0** والصف `running`؛ مالك ميّت → أغلق **1** → `failed`.
+
+**G-31 (النقل):** httpx بقى بيبعت `-http-proxy` + `-rl`، وhakrawler ليه بروفايل
+بيقرأ `HTTP(S)_PROXY`؛ الـgate بقى يفرّق بين binary ناقص ورفض سياسة.
+
+**G-30 (اللي الدورة كشفته):** إضافة G-28 كسرت أي POST سكان على مشروع قديم
+(500) لأن كل الـmigrations كانت بتشترك في cache واحد بمفتاح مسار الـDB. اتصلح
+واختبار بيثبت الحالة.
+
+**G-14:** مسار السكان بقى بيفك الـentity قبل `parse_qsl`؛ إعادة تشغيل الصف
+المتخزن: `amp;NewsAd` → `NewsAd`.
+
+**سكان 7:** 8 اقتراحات، صفر `amp`، لكن التغطية انهارت (4 endpoints) لأن
+`go/httpx/katana/hakrawler/wafw00f` مش موجودين على جهاز Windows ده — مشكلة
+بيئة (G-32) وليست بوابة.
+
+## 2026-10-31 (و) — سلامة أدلة الـadapters بعد اكتشاف التسجيل المزوّف
+
+`--accept-live` اتغذّى بنص الاستخدام (`<host>`, `N exchanges`) واتسجل حرفيًا، وده كان
+هيفتح gateway لثلاث أدوات على دليل مفيش تشغيل عمله. اتصلح في الاتجاهين:
+
+1. **مفيش تسجيل قوالب** — قوس زاوية، أو `N/M exchanges|endpoints`، أو TBD → رفض.
+2. **`--revoke-live`** — سحب الملاحظة فورًا، والـgateway يقفل تاني.
+3. **الملاحظات الثلاثة اتشالت** واتأكدنا بالقراءة: `httpx=False`, `hakrawler=False`,
+   `katana=True` بنص matrix-all الأصلي.
+
+وأثناء التنظيف بان إن المشكلة أعمق: **مخزن الـsnapshot كان جوه الريبو المشترك**،
+فـKali والويندوز بيدهسوا بعض. بقى ملف لكل منصة، والترحيل بينقل snapshots المنصة
+نفسها فقط — وكمان مش بينقل ملاحظة بتسمّي منصة تانية (ملاحظة win32 مش بتفتح
+بايناري لينكس).
+
+كمان: `_version` بقى يتخطى IPv4 (كان بيسجّل httpx/hakrawler كـ127.0.0)،
+و`--approve-drift` بقى الطريق الرسمي لاعتماد drift، و`--doctor` بقى يقول
+«الليلة دي مش scan host» بدل سبع أعطال، وsearchsploit بقى مقبول وهو شغال
+(usage بيخرج 2). قرار متعمد: `tools/bin` مش مصدر بحث — إحنا عايزين سكان من
+Kali بس، وأي toolchain تاني بلا تدقيق.
+## 2026-11-04 — Juice Shop official-source audit (partial, honest limits)
+
+- المصدر الرسمي: `challenges.yml` (116 تحديًا/16 تصنيفًا) + دليل Pwning OWASP Juice Shop.
+- المصفوفة الكاملة: `labs/juice-shop/FINAL_AUDIT_2026-11-04.md` — 2 Evidence، 6 Partial، 108 No بدليل خاص.
+- تم رفع sqlmap إلى L3/R2 مع level/risk/prefix/suffix/flush، وربط `wordlists/xss/xss.txt` بـdalfox مع `--deep-scan`، وإصلاح اختيار الدور الأدنى/fallback في authz bridge.
+- التحقق: 208 اختبارًا ناجحًا في `test_phase14` + `test_endpoint_inputs`، وتوليد الوثائق والعمل `--check` ناجح.
+- القيود: scan 18 غير مؤكد لأن API على `192.168.8.57:8000` لم يستجب؛ sqlmap/dalfox/ffuf/nuclei لم تُشغّل خارجيًا بعد الإصلاح، ومصفوفة التحديات لا تدّعي حلها.
+
+## 2026-11-05 — عارض لوجز الترمينال داخل الداشبورد
+
+- `app/logs.py`: ring buffer بسعة 2000 سطر + `logs/udjat.log` rotating (2MiB×3)، تنقيح قبل الذاكرة والملف، handlers على root وuvicorn، وتوقيت UTC.
+- `GET /system/logs` صفحة قراءة فقط، `GET /api/system/logs` JSON، فلترة `level`/`q` وسقف 2000، وكلاهما خلف AccessGuard. أضيف رابط `Logs` في الواجهة.
+- `scripts/kali/run.sh`: tee إلى `logs/terminal.log` لالتقاط stdout/stderr الخام في التشغيل الخارجي القادم.
+- إصلاح formatter: كان يعرض توقيت Kali المحلي بجانب لاحقة `Z` (01:10Z بدل 23:10Z)؛ الآن `time.gmtime`.
+
+**التحقق على Kali بعد restart:** PID 456857 → 457384، و`POST /system/restart` أرجع 200. `/api/system/logs?limit=10` أرجع 200 وأربعة أسطر startup، و`/system/logs` أرجع 200. بدون مصادقة: 401. `limit=abc`: 422. فلترة ERROR: 0 أسطر. `q=log`: سطر واحد. السطر الفعلي: `2026-11-05T23:12:39Z INFO app.logs: log capture installed: logs/udjat.log (file=logs/udjat.log)`. ملفات `logs/*.log` متجاهلة في Git.
+
+**القيود (في تلك الجولة):** العارض كان يقرأ سجل التطبيق/uvicorn الملتقط فقط؛ أضيف مصدر `terminal.log` الخام في التكملة أدناه. `vmrun runScriptInGuest` و`runProgramInGuest` يفشلان بـ`A file was not found`، وSSH إلى Kali مغلق؛ لذلك `tests/test_logs.py` (4 حالات) لم يُشغّل داخل Kali. لم يُستأنف أي scan ولم تُنفذ فحوص حرجة.
+
+## 2026-11-05 (تكملة) — قراءة terminal.log الخام من العارض
+
+- أضيف `source=app|terminal` إلى `/system/logs` و`/api/system/logs`، مع select للتبديل في الصفحة.
+- المصدر `terminal` يقرأ آخر 2MiB فقط من `logs/terminal.log`، يزيل ANSI، يطبق نفس التنقيح والفلاتر، ويحدد `available` و`file_bytes` و`truncated`.
+- `scripts/kali/run.sh` يصدّر `UDJAT_TERMINAL_LOG` إلى التطبيق كي يقرأ نفس الملف الذي يكتبه tee.
+- اختبارات `tests/test_logs.py` زادت من 4 إلى 6 حالات (tail/redaction/filter ومفقود).
+
+**التحقق على Kali:** PID 457384 → 457515. `source=app`: 200 وأربعة أسطر startup. `source=terminal`: 200، `available=false`، `count=0` لأن ملف `terminal.log` غير موجود في هذه العملية. صفحة `?source=terminal`: 200 وتظهر `Raw terminal.log` و`not available yet`. بدون مصادقة: 401. `limit=abc`: 422.
+
+**القيود:** لم يتوفر ملف `terminal.log` حاليًا لأن العملية الحالية لم تبدأ عبر `run.sh` بعد إضافة tee. `vmrun` فشل في `runScriptInGuest` و`CopyFileFromHostToGuest`، لذلك لم نختبر قراءة ملف خام حقيقي داخل Kali. اختبارات الوحدة الستة لم تُشغّل على Kali. لم يُستأنف أي scan ولم تُنفذ فحوص حرجة.
+
+
+## 2026-11-06 — تحقق حي من مصدر terminal.log الخام
+
+- Udjat يعمل الآن على `http://192.168.1.5:8000` مع Basic auth. `192.168.1.4` هو عنوان ويندوز وليس Kali؛ لذلك محاولة `.4:8000` رجعت connection refused.
+- `GET /api/system/logs?source=app&limit=12` → 200، 4 أسطر startup، PID 458518.
+- `GET /api/system/logs?source=terminal&limit=40` → 200، `available=true`، `count=16`، `file_bytes=965` وقت الفحص، `pid=458518`، والملف `/home/kali/udjat-run/logs/terminal.log`. الملف كبر مع الطلبات اللاحقة (1808 بايت) و`truncated=false`.
+- الصفحة `?source=terminal` → 200، والـtoggle محدد على `Raw terminal.log`، ولا يظهر `not available yet`؛ صفحة `source=app` → 200 والمحدد `Application log`. الـfetch يستخدم نفس `source`.
+- `level=ERROR` → سطر bind واحد؛ `q=Started` → سطران. لا ANSI في الصفحة. بدون مصادقة: 401؛ `limit=abc`: 422.
+- `terminal.log` يبيّن محاولة سابقة PID 458482 فشلت بـ`[Errno 98] address already in use`، ثم العملية الحالية 458518 نجحت. العملية النشطة واحدة الآن.
+- لم تتغير ملفات كود التطبيق في هذه الجولة. اختبارات الوحدة الستة لم تُشغّل على Kali (لا SSH/guest runner)، ولم يُشغّل أي scan أو فحص حرج، ولا commit.
+
+## 2026-11-07 — قدرات probe عامة وWebSocket/ZIP + 98/116 على Juice Shop
+
+- أضيف `app/probe_http.py` (كل الطرق بما فيها DELETE/HEAD/OPTIONS، ترويسات JSON مع رفض CRLF وترويسات النقل، جسم base64 ثنائي حتى 512KB عبر `UDJAT_PROBE_MAX_BODY`، مهلة 1-60s، وburst متزامن 1-20 يعيد كل نتيجة منفصلة).
+- أضيف `app/ws_probe.py` (WebSocket خام + socket.io handshake/40/42) و`app/zip_builder.py` (ZIP stored صحيح مع CLI)، وربطا في `app/web.py` عبر `/http-probe` المحدّث و`/projects/{name}/ws-probe` الجديد (JSON).
+- حدّث `templates/http_probe.html` بحقول الترويسات/body base64/التزامن/المهلة وعرض نتائج الـburst.
+- أضيف `tests/test_probe_capabilities.py` (8 حالات: ترويسات، DELETE، جسم 120KB/base64، burst 5، رفض permit، إطارات socket.io، ZIP traversal). 8/8 OK، وقالب Jinja يُحلَّل.
+- على الهدف الحي: 98/116 مؤكدة من `/api/Challenges` بعد حل ghostLogin و2FA وhttpHeaderXss وephemeralAccountant وfeedback (حذف مزدوج) وtimingAttack وuploadSize وvideoXss وCSRF وlocalXss/xssBonus/closeNotifications/svgInjection عبر Socket.IO.
+- ملاحظات: web3 مستبعدة بقرار المشغّل؛ WebSocket self-report بنفس حدث الواجهة وليس XSS في متصفح ضحية؛ ephemeral أعاد 500 بعد التسجيل بسبب FK على سلة id=999؛ noSql CPU loop وmXSS لم ينجحا.
+- لم يُعمل commit/push. الفحص الكامل `python -m unittest discover -s tests` يُسجَّل في نهاية الجولة.
+
+## 2026-11-09 (ب) — C-4 وB-3 وسقف الأدوات: أحكام من الشكل لا من النص
+
+**البداية:** جرد 2026-11-08 كان قد ترك C-4 (`_looks_authenticated` بيعرّف نجاح
+الدخول بكلمات إنجليزية) وB-3 (`403` على أي أصل يوقف جولة المتصفح) معلَّقين بانتظار
+قرار. القرار اتُّخذ: يُنفذان، وهما نفس فئتي الإصلاح المعتمدتين (هوية/لغة، وفشل
+صامت).
+
+**C-4 — `app/checks.py`:** الدالة بقت تأخذ `login_path` و`prior_cookies` وتقرر
+من **شكل** الاستجابة: (1) تحويلة لمسار مختلف عن مسار الدخول وبلا كلمة فشل،
+(2) جسم JSON 2xx فيه حقل توكن/جلسة بقيمة نصية غير فارغة وليست جملة فشل،
+(3) 2xx يصدر كوكي **جديدة غير تحليلية** ولم يعد يحتوي حقل كلمة سر، (4) علامات
+إنجليزية قديمة بشرط وجود Set-Cookie. نص الصفحة وحده لا يكفي أبدًا: «granted»
+كاذبة تعني تأكيد بيانات اعتماد لا تعمل. موقع النداء في فحص الرشّ يمرّر مسار
+الدخول والجرة السابقة قبل الدمج.
+
+**B-3 — `app/browser/guard.py`:** `429` لسه توقف على أي مورد (خنق على مستوى
+الخادم)؛ `403` توقف فقط على حِراك الفحص (document/xhr/fetch). صورة/خط/ستايل
+مرفوض يُسجَّل `forbidden-asset` والجولة تكمل. نوع مورد غير معروف يُعامَل كحراك
+فحص (fail-closed) حتى لا نضيّع حجبًا حقيقيًا.
+
+**سقف الأدوات — لا حاجة لرفع الـtimeout:** `_run_detection_tool` كان يرمي كل
+نتيجة عند `timed_out` قبل أن يقرأ المخرجات. الآن يُمرَّر المخرج المتراكم على
+`decide()`: حكم **موجب** طُبع قبل السقف يُقبل (مع تعليق أن التشغيل أُوقف)، أما
+الغياب فلا يُثبت من تشغيل مقطوع ويبقى `inconclusive`. ده يعالج جزءًا من الـ7
+SQLi اللي وقفت على 300 ثانية **بدون** رفع السقف أو زيادة الطلبات.
+
+**الملفات:** `app/checks.py`, `app/browser/guard.py`, `tests/test_browser_layer.py`
+(+55 سطرًا، 4 حالات)، `tests/test_phase14.py` (+88 سطرًا، 11 حالة).
+
+**التحقق على Kali (لا ويندوز):**
+- `py_compile` للملفين: OK.
+- `test_browser_layer.py`: **39 اختبارًا OK** (كان 35).
+- `test_phase14.py`: **126 اختبارًا OK** (كان 115).
+- **الفحص الكامل:** `python3 -m unittest discover -s tests -p "test_*.py"` →
+  **Ran 2938 tests in 853.630s — OK (skipped=17)**. صفر FAIL/ERROR.
+  ملاحظة صدق: عدد المتجاوز 17، بينما الجولات السابقة سجّلت skipped=1 ثم 2؛
+  **لم أعدّد أسباب الـ17** في هذه الجولة، فالتقرير يذكر الرقم ولا يدّعي أنها
+  كلها بيئية. الخطوة التالية: تعدادها بأسمائها.
+- **تصحيح (2026-11-09 ج) — «أخضر» غير مستقر:** تعداد المتجاوزين كشف أن
+  تشغيلًا ثانيًا بـ`-v` أعطى **`FAILED (failures=1, skipped=18)`** في
+  **1528.255s**:
+  - `test_reconcile_loop…test_loop_survives_a_failing_pass` — `len(seen)=1`
+    بدل ≥2. الاختبار يفترض دورة كل 0.02s داخل نافذة `time.sleep(0.25)`؛
+    نجح **3/3 في العزل** مباشرة بعده. حساس للحمل، لا عيب في المنتج، ولا
+    علاقة له بتعديلات C-4/B-3 (مسار `web._reconcile_loop`).
+  - **الأسباب المتجاوزة (18 في التشغيل الثاني، 17 في الأول):**
+    - **16** × `tests/test_browser_live.py::LiveSinkTests` —
+      «Playwright Chromium is not installed». السبب الحقيقي: حزمة
+      بايثون موجودة لكن مشغّل node مفقود
+      (`Cannot find module '/usr/share/nodejs/playwright/cli.js'`، والـAPI
+      يرفع `AttributeError: 'PlaywrightContextManager' object has no
+      attribute '_playwright'`). الملفات التنفيذية نفسها موجودة في
+      `~/.cache/ms-playwright/chromium-1248`. ⇒ **طبقة المتصفح الحيّة غير
+      مُختبرة على هذا الصندوق أصلًا**، ولذلك تعديل B-3 يغطيه 39 اختبار
+      وحدة فقط، لا اختبار حي.
+    - **1** × `test_framework_training…test_weapon_document_is_refused_and_batch_continues`
+      — الحجر الصحي لمضاد الفيروسات على مجلد المشاركة منع قراءة `bad.md`.
+    - **1** × `test_write_guard::test_readonly_wal_is_repaired_or_refused` —
+      «no -wal file on this platform» (ظهر في التشغيل الثاني فقط؛ ولهذا
+      17 ← 18).
+- **عنوانان جديدان (2026-11-09):** Kali `192.168.1.9`، ويندوز `192.168.1.4`.
+  الكالي القديم `192.168.8.72` لم يعد العنوان الحالي.
+
+## 2026-11-09 (د) — ترقية الباراميتر بالأدلة + محاولة تجربة bWAPP
+
+**مصلح ومتحقق:**
+
+- **Playwright على Kali مُصلَح:** حزمة التوزيعة كانت بلا مشغّل node
+  (`/usr/share/nodejs/playwright/cli.js` غير موجود) فترفع
+  `AttributeError: 'PlaywrightContextManager' object has no attribute
+  '_playwright'`. الحل: `pip install --user --upgrade playwright`
+  (1.64.1 في `~/.local`، مع الـdriver المضمّن) → **`READY=True`** مُقاسًا
+  على الصندوق. الـ16 اختبار `test_browser_live` أصبحت قابلة للتشغيل.
+- **فجوة الاقتراح أُصلحت كقاعدة عامة، لا كترقيعة اسم:** `INJECTION_PARAM_FAMILIES`
+  باقية **تلميحًا بالاسم فقط**، وأصبح الترقّي يحدث أيضًا عند دليل مرصود:
+  1. اسم المسار يعلن الصنف (`/sqli_*`, `/inject*`, `/blind*`) — يغطي
+     `/?title=` على `sqli_1.php`؛
+  2. المتحصّل سجّل أصلًا finding من نوع `sql`/`inject`/`error_signature`
+     على نفس host+path (المطابقة بنمط لا بقائمة، فأي حكم boolean/timing
+     مستقبلي يعمل بلا تعديل)؛
+  3. للتحويلات: اسم المسار يعلن صنف تحويل (`/redir*`, `/redirect*`, `/goto`,
+     `/forward`) **أو** الملاحظة المخزّنة لذلك المسار رجعت بـ`Location`
+     (القيم لا تُخزّن، فالربط بالـheader نفسه يبقى سؤال الفحص).
+  كل ترقية تظل **اقتراحًا**؛ الفحص المحدود هو من يقرر.
+- **اختبارات:** 7 حالات انحدار جديدة في `tests/test_a20_open_redirect.py`
+  (`GenericPromotionTests`): اسم غير متوقع على مسار حقن، دليل خطأ قاعدة
+  بيانات، مسار عادي بلا دليل (حاجز ضوضاء)، الأسماء القديمة ما زالت تعمل،
+  مسار تحويل، دليل Location، مسار عادي للتحويل. التشغيل على Kali:
+  **19/19 OK** بعد إصلاح نمط `error_signature` الذي كان يُسقط الحالة الثانية.
+
+**متوقف (لا يُدّعى نجاحه):**
+
+- سكان bWAPP عبر الـCLI (`--target http://127.0.0.1:8081 --project bwapp-r4
+  --session bee ...`) خرج بعد 8 أسطر من السجل، **بلا traceback وبلا صف
+  `scans`** في `~/.local/share/udjat/projects/bwapp-r4/project.db`، ومعه
+  `credentials.json` و`sessions.json` فقط. آخر سطر: `[+] session : bee`.
+  الدخول نفسه ناجح (curl: `bee`/`bug` → 302 ثم `/sqli_1.php?title=test` → 200،
+  13475 بايت).
+- لذلك **لا يوجد رقم bWAPP صادق هذه الجولة**: 0 نتيجة مؤكدة من الأداة، ولا
+  جدول حالات مبني على دليل. القائمة الرسمية جهزت (127 علة + 9 Extras من
+  `bugs.txt`) لكن بلا عمود حالة حتى يُشغّل السكان.
+
+### تصحيح: سبب التوقف ليس عطلًا في السكان
+
+`run_scan` يرفع `ValueError: session 'bee' is unavailable: unknown session: bee`،
+والـCLI يمسكها ويطبع `error: ...` ثم يعود بـ2 — فبدا الأمر كموت صامت. السبب:
+حفظ الدخول يخزّن الجلسة باسم **`login`**، لا باسم المستخدم `bee`، و`--session bee`
+يحسم الاسم قبل `login_session`. بالاسم الصحيح `--session login`:
+
+- **السكان اكتمل:** `scan 1` = **`partial`**، hosts=14، endpoints=46، tech=1،
+  findings=68، ولا أخطاء في السجل.
+- `crawl_modes`: 18 مسارًا، auth=True، `same=11`, `auth-gated=6`.
+- `crawler` بقي **partial**: `hakrawler: no output`؛ لذلك 68 finding فقط، وليس عطلًا كاذبًا.
+- الـfindings بالفئة: endpoint 36، external_ref 13، form_endpoint 10،
+  **discovered_param 4 فقط**، subdomain 1، live_host 1، tech 1، js_sink 1،
+  discovered_cookie 1.
+- الاقتراحات: **10 matches، منها 9 suggested**.
+
+### تجربة "الأداة تختبر اقتراحاتها" (هذه الجولة)
+
+`auto_checks.run(all_matches=True)` بعد put الallowlist و`auto_checks_all=1`:
+
+| النتيجة | العدد |
+|---|---|
+| إجمالي المحاولات | **2** |
+| `confirmed` (تحقق) | **0** |
+| `inconclusive` | 1 (`transport-hygiene-check`: صفحة الصحة محجوبة) |
+| `skipped` | 1 (`command-injection-probe`: مدخل «Parameter to test» غير متوفر) |
+
+**لا يُدَّعى أي تحقق من أصل 127 ثغرة هذه الجولة:** إجمالي ما جرّبته الأداة بنفسها
+على bWAPP هو **2**، نتيجتهما صفر موجبة. السبب المباشر: `discovered_param` =
+4 فقط، فالـbridges الجديدة لم تجد سوى سطح صغير، والـallowlist لم يغطّ باقي
+الاقتراحات؛ وليس عيبًا في قاعدة الترقية نفسها.
+
+### الحزمة الكاملة بعد كل ذلك
+
+`Ran 2945 tests in 1019.281s` → **OK (skipped=1)**. إصلاح Playwright أثبت:
+المتجاوزات من 17/18 إلـ**1** (الباقي هو حجر مضاد الفيروسات في  `test_weapon_document_is_refused_and_batch_continues`).
+
+## 2026-11-09 (هـ) — `menu_routes`: المسارات التي يعلنها التطبيق في قائمة POST
+
+**الفجوة المقاسة:** bWAPP لا يعرض سكربتاته في أي رابط؛ 127 ثغرة تُوصل عبر
+`POST /portal.php` بحقل `bug=N`. لذلك سكان كامل وجد **46 endpoint ولا واحد**
+منها سكربت ثغرة، و`discovered_param` = 4 فقط — أي رقم تغطية يُقاس على سطح غير
+موجود.
+
+**المتحصّل الجديد `app/collectors/menu_routes.py` (قاعدة عامة، لا bWAPP خاصة):**
+يقرأ نماذج POST المسجّلة، يجلب الصفحة مرة، يحلّل كل `<select>` وخياراته مع
+الحقول المخفية، ثم يرسل الخيارات واحدًا واحدًا (بلا أي payload). المسار يُسجّل من:
+1. هدف التحويل إن جاء 3xx، أو
+2. المسارات التي تسمّيها الصفحة المُعاد رسمها (action/href/src على نفس الأصل).
+
+الحدود: نماذج POST داخل النطاق فقط، `UDJAT_MENU_OPTIONS` (40 افتراضيًا، 159 في
+التجربة)، SLEEP، `RUN_DEADLINE`، وكل طلب عبر `scope.urlopen` (نطاق + ميزانية).
+التسجيل في `scan.py` مع `COLLECTOR_DEPS` وربط `param_discovery` عليه.
+
+**الاختبارات:** `tests/test_menu_routes.py` — **11/11 OK** على Kali (تحليل
+الخيارات والحقول المخفية، الحصاد من الصفحة، حد الخيارات، نموذج GET ليس قائمة،
+نطاق خارجي يُرفض قبل أي طلب، صفحة بلا مسارات جديدة لا تخترع شيئًا).
+
+**النتيجة الحالية على bWAPP (صادقة):** `159 option(s) sent, 159 answered inline`
+و**0 مسار جديد**؛ أي أن `portal.php` يرد 200 ولا يحوّل، والصفحة العائدة لا تسمّي
+مسارًا جديدًا (كل ما فيها معروف أصلًا). لذلك **التغطية لم تتحرّك بعد**. التشخيص
+المباشر لاختبار جسم POST واحد تعذّر خارج سياق السكان (`refused: target HTTP
+requires an explicit run context`) — وهو الخطوة التالية المحددة: التقاط جسم
+ردّ POST داخل السياق لمعرفة إن كان bWAPP يعيد portal أم الصفحة المطلوبة.
+
+### 2026-11-09 (و) — سبب الفشل الحقيقي: زر الإرسال، لا القائمة
+
+تشخيص داخل سياق السكان كشف الآتي، وهو درس عام لا خاص بـbWAPP:
+
+1. `portal.php` يُرجع نفس الصفحة (23351 بايت، `<title>bWAPP - Portal</title>`)
+   لأي `bug=N`، لا 302. الصفحة تحتوي النموذج **مرتين** وقائمة `bug` **مرتين**،
+   وبلا حقل مخفي إطلاقًا.
+2. الذي يشغّل القائمة هو `<button type="submit" name="form" value="submit">`:
+   الخادم لا يعمل إلا إذا وصل هذا الزوج. أُضيف جمع أزرار/حقول الإرسال
+   (`_MenuParser.submits`) وحُذفت القوائم المكرّرة بالتوقيع، فأصبح الرد:
+   `200 http://…/sqli_1.php`، `/sqli_16.php`، `/sqli_5.php`،
+   `/insuff_transp_layer_protect_2.php` — أي أن الـredirect يحدث فعلًا.
+3. **القياس:** `menu_routes: 129 route(s) from 159 option(s) across 1 form(s)`
+   → endpoints من 46 إلى **194**.
+
+### 2026-11-09 (ز) — `param_discovery`: الجلسة، ثم الحقول المعلنة
+
+الفشل السابق (0 باراميتر) كان له سببان مقاسان، وكلاهما فجوة عامة:
+
+1. **التحقيق بلا جلسة:** `_get` كان يرسل `User-Agent` فقط. على هدف محمي
+   كل مسار يعيد صفحة الدخول، فالانعكاس لا يأتي أبدًا. أُضيف `_AUTH`
+   (netloc → headers، مقفول على المضيف) ويُملأ من `sessions.headers_for` لكل
+   مخطط. النتيجة: 4 → **131** باراميتر مؤكد بالانعكاس (`firstname`,
+   `lastname`, `title`, `dn`, `server`, `password_new`, …).
+2. **أسماء معلنة مقابل قائمة تخمين:** `declared_form()` يقرأ حقول الصفحة
+   نفسها **مع أزواج التحكم** (submit/hidden). بدون الزوج `action=search`
+   تُرجع bWAPP الصفحة ولا تنفّذ الاستعلام؛ ومع ذلك **لا تعكس** القيمة أصلًا
+   (جدول فقط)، فسُجّلت الحقول المعلنة بنوعها الخاص `declared_param`
+   (`source: declared_form`) بدل ادّعاء انعكاس.
+3. **التوسّع عبر السكانات:** المسارات التي لها باراميتر مسجّل تُرتّب أخيرًا،
+   فكل سكان يذهب أبعد من السابق بدل إعادة تعدين نفس الـ30.
+
+**حدود صريحة:** `MAX_ENDPOINTS` رُفع 30 → 120؛ الضابط الحقيقي هو
+`RUN_DEADLINE=300s` و`MAX_PROBES_PER_HOST=600`. ما زال غير مغطّى: مسارات لا
+تعكس ولا تعلن شيئًا، وفحوص POST/mutation الحقيقية (CSRF، `password_change.php`).
+
+### 2026-11-10 (أ) — أول قياس تغطية مبني على الدليل: `labs/bwapp/coverage.json`
+
+المولّد `.bench/gen_bwapp_coverage.py` يقرأ `project.db` ويكتب تغطيةً كل صفّ فيها
+مشتق من صفّ موجود، ولا صفّ يوصف بأنه مغطّى بلا فحص:
+
+| المقياس | القيمة |
+|---|---|
+| endpoints مسجّلة | **162** |
+| مسارات معلنة من القائمة | **129** |
+| مسارات لها باراميتر | **60** |
+| باراميترات مسجّلة | **114** |
+| مسارات نُفّذ عليها فحص | **27** |
+| `automated_finding` | **1** |
+| `bounded_probe` | **59** |
+| `not_verified` | **102** |
+
+**الفحوص المنفّذة:** 55 صفًّا `executed` من 176 اقتراحًا، توزيعها على الشكل:
+52 dalfox بـ`not_found`، وصفّ `inconclusive` واحد (transport hygiene)،
+و**تأكيدان لـsqlmap** على المسار نفسه `/login.php` والمعامل `login`
+(`verdict=confirmed`, detection only)، أي أن `automated_finding = 1` على مستوى
+المسار وليس تغطية لـbWAPP كله.
+
+**حدّان منفصلان (بعد فشل الحزمة الأولى):** الحزمة الأولى بعد هذه التعديلات
+انتهت بـ`2958 tests, 1 failure`: `test_param_budget_is_per_host` توقّع 3
+probes فحصل على 2. السبب أن قراءة النموذج المعلن خُصصت من `MAX_PROBES_PER_HOST`
+نفسه. رُفض الحل («ازداد التمويه فقط») واستُبدل بحدّ مستقل
+`PAGE_READS_PER_HOST = 60`: probes تبقى كما هي، وقراءة الصفحة محسوبة في
+حصّة خاصة، والحدّ العام للطلبات في `target_urlopen` يبقى الضابط النهائي.
+**جدول لكل ثغرة (طلب المشغّل):** `.bench/gen_bwapp_bug_status.py` يقرأ
+`labs/bwapp/bugs.txt` من الهدف نفسه (130 سطرًا، منها 127 ثغرة وبعض
+السكربتات مكرّرة في القائمة) ويصنّف كل صف من صفوف المشروع فقط:
+finding / probe_only / suggestion / route_only / not_reached، ويكتب
+`labs/bwapp/bug-status.md`. النتيجة المسجّلة: مؤكّد **0**، فحص بلا تأكيد 25،
+اقتراح 28، مسار فقط 71، أصلًا مجاش 6 — والفرق أن الحكمان المؤكدان الوحيدان
+على `/login.php`، وهو ليس من صفحات `bugs.txt`، فيظهران في قسم منفصل في الملف
+بدل أن يُحسبا لثغرة لا تخصهما.
+
+**قياس سقف sqlmap وسجلات الأدوات (2026-11-10):**
+- `sqlmap` على `sqli_1.php?title=test` (L3/R2/BEU، جلسة bee) أعلن في **ثانيتين**:
+  `appears to be 'AND boolean-based blind …' injectable`، ثم `is 'MySQL >= 5.1
+  error-based …' injectable`، ثم `is 'Generic UNION query (NULL) …'
+  injectable`. ⇒ سقف 300s **لا** يمنع التأكيد الحقيقي؛ بطء المدير هو أن كل
+  فحص **غير** قابل للحقن يستهلك السقف كاملًا (138 × 300s).
+- سجلات الأدوات: 43 `.log` + 133 `.gz` = 240KB، معدل النمو **0.015 MB/ساعة** —
+  ليست سبب امتلاء القرص. الدوران: `archive/` يحتفظ بالنسخ المضغوطة،
+  والملفات الأربعة خلف الأحكام المؤكدة تبقى غير مضغوطة (تحقق: `OK` لكل الأربعة).
+  ملاحظة: `gzip` **بإعادة التسمية** يفشل على مشاركة VMware
+  (`Value too large for defined data type`)، والبديل العامل هو
+  `gzip -c > archive/x.gz && rm`.
+- خط وقف: أىقف السكان لو المتاح على `/` نزل تحت **3.5G**، ووقف تام تحت **3G**.
+- Juice Shop / ginandjuice: **غير متاح** (`127.0.0.1:3000`, `3001`,
+  `192.168.8.1:3000` كلها `000`) ⇒ القياس المزدوج لحارس sqlmap مؤجل، والبديل
+  المتاح هو دليل bWAPP أعلاه (تأكيد حقيقي ما زال يظهر بعد الحارس).
+
+**دورة A5/A9 (2026-11-10):** مُجمّع جديد `app/collectors/config_surface.py`
+(OPTIONS + GET bounded: 40 مسارًا، 160 طلبًا/مضيف، سقف 180s، عبر
+`scope.urlopen`) يسجّل: `http_allow_methods`, `trace_enabled`,
+`webdav_enabled`, `frame_protection_missing`, `robots_disclosure`,
+`crossdomain_wildcard`. سكان 8: **41 finding** على مضيف واحد (26
+`frame_protection_missing` + 1 `robots_disclosure` + 14 `http_allow_methods`)،
+65 ثانية. الاختبارات: `tests/test_config_surface.py` 7 حالات (OK)، مع
+تسجيله في `COLLECTORS`/`COLLECTOR_DEPS`.
+
+**قياس صادق لعيبين في العدّ (2026-11-10):**
+1. `check_sqlmap_injection` أعاد `confirmed` على `/ba_captcha_bypass.php`
+   بينما سجله يحوي فقط `heuristic ... might not be injectable` ثم قطع السقف
+   300s. أُضيف حارس: وجود تلك العبارة ⇒ `inconclusive` قبل أي فرع موجب
+   (`app/checks.py`)، مع تراجع
+   `test_sqlmap_heuristic_warning_with_testing_lines_is_inconclusive`.
+2. مولّد التغطية كان ينسب تأكيد `dalfox` على `/xss_href-2.php` إلى
+   `/xss_href-1.php` لأن `findings.endpoint_id` يشير لمسار آخر (225). الآن
+   المولّد يفضّل `raw_json["path"]` ويستخدم `e.path` كبديل فقط.
+   النتيجة بعد الإصلاح: `automated_finding = 1` وهو **`/xss_href-2.php`**،
+   وهذا الملف **ليس** من الـ130 (`bugs.txt` فيه `xss_href-1.php`) ⇒
+   **صفر مؤكّد داخل الـ130**.
+
+**أول فايند مؤكّد حقيقي على صفحة ثغرة (2026-11-10):** `dalfox-xss-probe` على
+`/xss_href-2.php?name=` أعاد `confirmed`، والسجل الخام
+(`tool_logs/dalfox-20261110T113026-939779f5.log`) يحمل سطر PoC فعليًا:
+`[POC][V][GET][inHTML] …?name=" onmouseover=alert(1) …` مع `found reflected 1
+params` و`XSS payload DOM object identified`. تم التحقق من السجل نفسه لا من
+الملخص. الحكمان القديمان على `/login.php` (2026-11-09) يبقيان في القاعدة لكن
+لا يعدّان: إعادة التشغيل اللاحقة لم تكرّرهما وقاعدة «آخر حكم» تُسقطهما.
+
+**تنفيذ الاقتراحات (2026-11-10):** `.bench/run_suggestions.py` يشغّل كل اقتراح
+معلّق لسكان واحد عبر المسار الحقيقي `auto_checks.run → checks.run_check`
+(allowlist = لعب المطابقة التي أنتجت اقتراحًا في هذا السكان، و`auto_checks_all=1`
+هو اختيار المختبر الصريح). لا إعادة تنفيذ خاصة ولا قفز على `mutation.permit`.
+
+**قياس بعد الإصلاحات (سكان 6، 2026-11-10):** endpoints 204، مسارات القائمة
+176، مسارات بباراميتر 82، باراميترات 211، وصفوف ثغرات الـ130: مؤكّد 0،
+فحص بلا تأكيد 25، اقتراح 31، مسار فقط 73، أصلًا مجاش 1 (فقط `ldapi.php` الذي
+يهبط على `ldap_connect.php`). `automated_finding` صار **0** بعد قاعدة «آخر
+حكم هو المعتمد» في المولّدين: صفّا 2026-11-09 لم يعدّا يعدّان لأن إعادة التشغيل
+رجعت غير حاسمة.
+
+**تحقق الحكمين المؤكّدين (بطلب المشغّل):** سجل sqlmap نفسه
+(`projects/bwapp-r4/tool_logs/sqlmap-20261109T2*.log`) لا يحمل أي سطر إصابة،
+وينتهي عند `heuristic (basic) test shows that POST parameter 'login' might not
+be injectable` بينما السقف 300s قطع التشغيل. الحكم القديم كان يُعلن `confirmed`
+لأنّ أي خروج فيه «parameter» و«injectable» يُقبل. صار الإيجاب يتطلب صيغة
+إصابة فعلية (`appears to be … injectable`, `is '…' injectable`,
+`identified the following injection point`, أو `Parameter:` + `Type:` +
+`Payload:`)، والتحذير يُخرج `inconclusive`. اختبار انحدار في
+`tests/test_phase14.py::test_sqlmap_heuristic_warning_is_not_a_finding`، وهذان
+الصفّان القديمان يبقيان في القاعدة كسجل تاريخي — المولّد يعيد حسابهما من نصّ
+`result` فلا يظهران كفايند بعد الآن.
+
+**حدود السطح (سكان 5 → 6):** `menu_routes` كـان يقف عند المهلة 240s بعد 234
+خيارًا من 321، ويقصّ روابط الصفحة عند 25 رابطًا (رابط الثغرة نفسه كان رقم 28)،
+و`param_discovery` كان يقف عند 300s قبل ثلث السطح وبسقف 120 نقطة.
+الآن: مهلة القائمة 480s وسقف الخيارات 500 وقراءة 400 رابط مع تسجيل 25 مسارًا
+«جديدًا» فقط؛ و`MAX_ENDPOINTS` 400، ومهلة باراميترز 900s، وقراءات الصفحة 200
+لكل مضيف.
+
+`test_phase14` 126/126 OK بعد الإصلاح، ثم الحزمة الكاملة:
+**2958 tests, 1061.726s, OK (skipped=1)** على Kali `192.168.8.76`.
+
+**تصحيح ذاتي مؤكّد:** هذا القسم كُتب أول الأمر بـ`automated_finding = 0` م
+gن سجلّ الفحوص الذي كان يعمل، ثم تبيّن أن سكربت القراءة كان يطلب مفتاح
+`status` بينما النتائج تحمل `verdict`، وأن `playbook_matches.result` نصّ
+yومضيّ لا JSON. الرقم الحالي مقروء من `result` بنمط `verdict=(\w+)` ومن ربط
+`finding_id → endpoint`، وليس من طباعة السكربت.
+
+**الدرس المنهجي المتكرّر في هذه الدورة:** في ثلاث مراحل مختلفة (ترقية الاقتراح،
+القائمة، والباراميترات) كانت العلة نفسها — **الأداة تطلب ما لا يطلبه التطبيق**.
+bWAPP لا يتحرك بـ`bug=N` بل بـ`form=submit`؛ ولا ينفّذ الاستعلام بـ`?title=` بل
+بـ`action=search`؛ ولا يعكس القيمة أصلًا. الفحص لا يُصلح إلا إذا طلب ما يطلبه
+الخادم، والدليل هو ما يعيده الخادم لا ما نتوقّعه.
+- اختبارات السلوك الجديد كُتبت على السلوك المقصود؛ **لم تُشغَّل ضد الكود القديم**
+  هذه المرة (المشروع اعتاد ذلك) — الحجة بدلًا من ذلك بنيوية: التوقيع الجديد
+  يقبل وسائط لم تكن موجودة، فالاختبارات الإنجليزيزية كانت ستفشل بـTypeError.
+
+**القيود:** لا تشغيل حي على أي هدف في هذه الجولة (كل الحالات fixture أو وحدة).
+الفحوص الحرجة (AUTHN) لم تُنفَّذ — `_looks_authenticated` عُدِّل كودًا فقط.
+
+**حالة القرص على Kali 2026-11-09:** `/` = 78G، مستخدم 67G، متاح **7.0G (91%)** —
+نفس القياس السابق، لا انحدار. الذاكرة 7934MB، متاح 5288MB. الداشبورد شغال على
+`192.168.8.72:8000` (PID 19366، auth OK).
+
+**التوثيق:** `docs/ASSUMPTION_AUDIT_2026-11-08.md` يبقى السجل التاريخي؛ الحالة
+الحقيقية للبنود المعلَّقة تُقرأ من هنا ومن PROGRAM_MAP.
+- الفحص الكامل: `python -m unittest discover -s tests` → 2811 اختبارًا، 11 فشلًا و3 أخطاء و2 متجاوز. لا شيء منها في `test_probe_capabilities` أو في probe/ws/zip؛ كلها في curriculum/lab-training/authlogin/port-scope/project-settings/crawler/concurrency وتطابق أعطالًا سابقة/بيئية (Windows tempfile، DNS/example.test، GraphQL fixture، CURRICULUM_INDEX قديم). اختبارات القدرات الجديدة 8/8 OK.
+
+## bWAPP ground-truth round — 2026-11-10 (two-stage sqlmap + verdict accounting)
+
+- **sqlmap runs two stages now.** Stage 1 is a 75s `--smart --level=1 --risk=1` pass; only a
+  `might be injectable` heuristic (or a stage-1 cap) escalates to the deep L3/R2/BEU pass under the
+  existing 300s cap. A quiet pass decides the check: `inconclusive` for a heuristic-only warning,
+  `not_found` for a clean negative. Measured: `/login.php?login` went from 300s+ to **11s**;
+  `/sqli_1.php?title` came back `confirmed` with 47 requests and four techniques in one deep pass.
+- **`auto_checks.run(..., only_match_id=...)`** runs a single suggestion through the product path,
+  so a suggestion can be proved end to end without a lab-only script.
+- **Lab counting fixes (`.bench/gen_bwapp_*.py`, not scanner code).** A verdict belongs to
+  `(route, param, playbook)`; a re-match suggestion never displaces an executed verdict; and a
+  heuristic-only `confirmed` cannot outlive a cap, while a log-backed `confirmed` cannot be erased
+  by a cap either. 12 regression tests in `tests/test_bwapp_coverage_verdicts.py`.
+- **Honest result on the 130-row bWAPP ground truth: 2 confirmed** — #12 `sqli_1.php` (sqlmap,
+  `title`) and #117 `http_response_splitting.php` (open redirect, `url`, `302 loc=https://example.org/`).
+  The remaining rows are 46 executed-without-confirmation, 15 suggestions, 66 route-only, 1 never
+  reached. One confirmed route is outside the list: `/xss_href-2.php` (dalfox DOM XSS).
+- **Juice Shop double measurement: not measured.** No `sqlmap-*.log` exists for any juice project and
+  no juice project exists under `projects/`, so the offline double-run has no data to compare — it is
+  reported as "not measured", not as unchanged.
+## bWAPP suggestion run — 2026-11-10 (169 pending, through the product path)
+
+- Ran every pending suggestion of scan 9 (**169**, not 138 — the re-match grew the set) through
+  `auto_checks.run(only_match_id=...)`: **70.3 min, 25.0 s/item**, and the batch line at 169/169
+  reads `confirmed=5, not_found=85, inconclusive=18, no_result=48, skipped=11, error=2`.
+- Every confirmed was checked against its own raw log **before** being counted: sqlmap 712 on
+  `/sqli_1.php?title` (`identified the following injection point(s) with a total of 49 HTTP(s)
+  requests`, time-based + UNION 7 columns), open redirects 694/770/771 (`302; loc=https://example.org/`),
+  dalfox 790 (`[POC][V][GET][inHTML]`).
+- New ground-truth findings: **#112 `/unvalidated_redir_fwd_1.php?url`** and
+  **#113 `/unvalidated_redir_fwd_2.php?ReturnUrl`**. The 130-row table is now **4 confirmed**
+  (also #12 `sqli_1.php`, #117 `http_response_splitting.php`), 31 clean negatives (`not_found`),
+  17 inconclusive (cap or heuristic), 11 suggestions, 66 route-only, 1 never reached.
+- `no_result` is not a clean result: those 48 playbooks have no automated check, so nothing reached
+  the target. `run_pending.py` now labels that class `no_automated_check`; `skipped` (11) is a check
+  that needs operator-only inputs, and the 2 `error` rows are tool failures, also not negatives.
+- Rule diff with the run's own rows excluded (`audit_verdict_rules.py --before-run`): only
+  `/sqli_1.php` changes value — `['inconclusive','not_found'] → ['confirmed','not_found']`, because a
+  later 300s cap is not a refutation — plus `/sqli_15.php` gaining its `not_found` where a
+  verdict-less row used to hide it.
+- Disk: Kali `/` **6.8G free / 91% used**, unchanged at every one of the eight batch checkpoints.
+## bWAPP round 3 — 2026-11-10 (dedupe, playbook expansion, POC attribution)
+
+- **Dedupe:** the 484 pending suggestions collapse to **181 unique** `(path, param, playbook)`
+  keys (dalfox 79, clickjacking 26, sqlmap 22, second-order 13, login-throttle 11, redirect 5,
+  CSRF 4, and singletons). The newest match per key is the one kept.
+- **`no_automated_check` (48) by the target's own bug category:** 24 not in `bugs.txt`,
+  6 Other, 6 A2 Broken Auth/Session, 5 A1 Injection, 3 A9 Known Vulnerable, 2 A8 CSRF,
+  2 A4 IDOR. By playbook: clickjacking 25, second-order injection 11, CSRF 4,
+  phpinfo 3, password-reset/host-header 2, robots/silverlight/opencode-debug 3.
+  Priority: the 25 clickjacking rows already have the evidence (`config_surface` writes
+  `frame_protection_missing`), so wiring one automated verdict there is the cheapest coverage win,
+  then second-order injection (11) and CSRF (6).
+- **Expansion of the three proving playbooks** (parameter families from the confirmed verdicts,
+  full-name match only): 14 runs. **2 confirmed** — `/sqli_2.php?movie` (raw:
+  `GET parameter 'movie' is 'MySQL OR error-based - WHERE or HAVING clause (FLOOR)' injectable`)
+  and a dalfox POC whose reflected route is **`/hpp-2.php?name=`**, not the requested
+  `/hpp-1.php?name=`. 10 sqlmap runs ended inconclusive on the heuristic warning, 3 dalfox clean.
+- **Attribution fix (`app/checks.py`)**: a dalfox `confirmed` whose `[POC]` line names another
+  path now says so in the result (`the verdict belongs to /hpp-2.php`), and both lab generators
+  follow that token instead of crediting the requested route. `tests/test_bwapp_coverage_verdicts.py`
+  covers it (21 tests OK).
+- **Deduped batch (181)** started through `auto_checks.run`; still running when this entry was
+  written — the per-run distribution is in `.bench/unique_run.jsonl` and `/tmp/batch2.log`.
+
+## Ground-truth counting and the suggestion anchor (2026-11-10)
+
+The 127-versus-130 gap had two separate causes, and neither number was the menu size:
+
+1. **`parse_bugs` dropped three rows.** It tested `script.endswith(".php")` on a field that
+   carries an inline default in three entries — `xss_eval.php?date=Date()`,
+   `directory_traversal_1.php?page=message.txt`, `directory_traversal_2.php?directory=documents`
+   — so the table showed 130 of the menu's **133** rows. The parser now splits the query off
+   the script before the suffix test (`script.split("?", 1)[0]`); the defaults are the
+   playbook's declared params, not part of the route.
+2. **`coverage.json`'s 127 was a literal.** Nothing computed it; it happens to equal the
+   number of **distinct pages** (133 rows, six scripts listed twice: `sqli_drupal.php`,
+   `xss_phpmyadmin.php`, `xss_sqlitemanager.php`, `heartbleed.php`, `hostheader_2.php`,
+   `lfi_sqlitemanager.php`). Both numbers are real, so `gen_bwapp_coverage.py` now publishes
+   `ground_truth_total` = rows from `parse_bugs(bugs.txt)` and `ground_truth_routes` = distinct
+   scripts from the same parse, with `ground_truth_source` naming the file. No constant is
+   typed by hand, and `tests/test_bwapp_coverage_verdicts.GroundTruthSourceTest` fails if the
+   two drift apart.
+
+Regenerated `bug-status.md`: 133 rows — finding 6, suggestion 9, probe_negative 29,
+probe_inconclusive 25, route_only 63, not_reached 1 (the three recovered rows are the three
+above; `xss_eval.php` arrives already confirmed).
+
+**Clickjacking gets a real verdict (2026-11-10).** The 26 pending
+`clickjacking-frame-protection-missing` suggestions were the largest
+`no_automated_check` block: `config_surface` records the evidence
+(`frame_protection_missing`: no XFO, no `frame-ancestors`) but no check consumed
+it. `app/checks.check_frame_protection` now reads the two headers on one GET and
+is registered in `CHECK_FUNCS`; the audited `auto_checks.run` path produced
+**17 confirmed / 9 inconclusive / 0 not_found** in 2.9 min. The verdict is
+fail-closed on purpose: a redirect, a 401/403/429/5xx, an empty body, a non-HTML
+`content-type`, or an unrecognised `X-Frame-Options` value is `inconclusive` —
+never "frameable". `frame-ancestors *` confirms; a named ancestor, `'none'`,
+`'self'`, `DENY`, `SAMEORIGIN` or `ALLOW-FROM` is `not_found`; CSP without
+`frame-ancestors` confirms (directive-level, better than the draft's conservative
+miss). `tests/test_frame_protection_check.py`: 18 tests, no network. The 9
+inconclusive are honest, not silent, and the reason was measured rather than
+assumed: the stored session IS attached (`/ba_pwd_attacks.php` answers 302 to
+`/ba_pwd_attacks_1.php` with the cookie and 302 to `/login.php` without it), and
+the six route-shaped negatives are 302 stubs — `/` and `/bWAPP/portal.php` to
+`portal.php`, `/ba_insecure_login.php`, `/ba_logout_1.php`, `/ba_pwd_attacks.php`
+and `/cgi-bin/shellshock.sh` to their own `_1` twin, which the same run judged
+`confirmed`. A stub carries no page headers, so `inconclusive` is the only honest
+verdict at the *requested* path; the `_1` twins are where the verdict belongs.
+`/crossdomain.xml`, `/ClientAccessPolicy.xml` and `/666` are not HTML pages at all.
+
+**Verification (Kali, 2026-11-11).** Full suite `Ran 3005 tests in 2179.7s` -> `OK (skipped=2)`; then a 493-test pass over every test file that touches `CHECK_FUNCS`/`is_automated`/`needs_input` (`Ran 493 tests in 1406.1s` -> `OK`), because that suite run had started before `tests/test_frame_protection_check.py` was written, so the registry change needed its own measured pass.
+
+**Three more verdicts, read-only (2026-11-11).** Three drafts had no consuming check; each now has one that reads a single response and states what it can and cannot claim. `check_csrf_surface` (`csrf-detection-methodology-state-changing-endpoint-with-no-a`) parses the page's forms and reports the ABSENCE of both defences: a POST form with no anti-CSRF field and a session cookie with no `SameSite`. Nothing is submitted, GET forms are not judged, and a token field or `SameSite=Strict|Lax` is `not_found`. `check_phpinfo_page` (`phpinfo-page-exposed`) needs the function marker (or Credits), the `PHP Version` heading and two directive markers; a 200 that merely mentions PHP is `not_found`, and no configuration value is quoted. `check_second_order_sink` (`second-order-injection-candidate`) stays read-only on purpose: the operator performs the write, the check reads the consuming page, and a marker present in the request URL is refused so an echo can never be reported as storage. Measured on bWAPP: CSRF **confirmed** on `/csrf_1.php`, `/csrf_2.php`, `/csrf_3.php` (0 tokenized forms, no SameSite); phpinfo **confirmed** on `/phpinfo.php`, `not_found` on `/info.php` (soft-404); second order **inconclusive** on both blog pages because no marker of ours is stored - the honest result, since no write was made. `tests/test_csrf_phpinfo_second_order.py`: 38 tests, no network. Evidence: `labs/bwapp/LIVE_CHECKS_2026-11-11.md`.
+
+Limitation recorded, not hidden: `projects/bwapp-r4/project.db` reached the re-homed Kali empty (4096 bytes, no tables), so those three checks were executed directly through `app.checks` under `runtime.run_context` rather than through `auto_checks.run`; the generated bWAPP pack still describes the r4 scan and was not regenerated from the empty database.
+
+**Database status corrected, and the pack rebuilt (2026-11-11, second pass).** The earlier "database is empty" note was wrong about the real store: the 4096-byte file on the share is a placeholder, while `resolve_project` keeps the live file under the local state root — `/home/kali/.local/share/udjat/projects/bwapp-r4/project.db` (2.7 MB, 819 matches). `.bench/restore_bwapp_db.py` was written to rebuild rows from `coverage.json` if the store were really gone; it refused to run ("819 matches already present") and that refusal is the proof no restore was needed. `.bench/append_bwapp_live.py` then added only the seven new measurements (CSRF ×3, phpinfo confirmed/negative, second order ×2) as `executed` rows prefixed `[measured:2026-11-11]`, plus the suggested rows needed for the pipeline proof.
+
+**Promotion.** The three drafts moved into `playbooks/` (read-only technique, `requires_second_confirmation: false` for CSRF and phpinfo (second order keeps `true`, because its technique depends on a write the operator performs), notes explaining the change) and the duplicate draft files were deleted so the loader stops skipping them with "duplicate id … first file wins". Second order stays semi-manual and is now a standing rule in `AGENTS.md`.
+
+**auto_checks proof (not a manual call).** With only those playbooks allowlisted, `auto_checks.run` executed six matches itself: four CSRF confirmations (`/csrf_1.php`, `/cs_validation.php`, `/http_verb_tampering.php`, `/password_change.php`) and phpinfo confirmed on `/admin/phpinfo.php`, `not_found` on the soft-404. The allowlist was restored afterwards.
+
+**Final unified table (regenerated from the real DB): 133 rows — finding 20**, probe_negative 27, probe_inconclusive 21, suggestion 1, route_only 63, not_reached 1. The 20 decompose with no overlap: **11 clickjacking + 6 older + 3 CSRF**. The other six clickjacking confirmations (`/admin/`, `/admin/phpinfo.php`, `/ba_insecure_login_1.php`, `/ba_pwd_attacks_1.php`, `/captcha_box.php`, `/credits.php`) and the phpinfo confirmations are not `bugs.txt` pages, so they are listed in "أحكام مؤكّدة خارج قائمة الثغرات" rather than counted twice. `coverage.json`: 85 routes with an executed check, 29 `automated_finding`, 59 `bounded_probe`, 10 `suggestion_only`, 106 `not_verified`; 29 distinct confirmed routes for 30 route/playbook pairs, and 20 in-table + 9 outside = 29.
+Regenerated table: **finding 17**, probe_negative 28, probe_inconclusive 21,
+suggestion 3, route_only 63, not_reached 1 (133 rows).
+
+**Suggestion anchor.** The fold treated every row of a slot equally, so a slot already decided
+(`executed`/`approved`) could be re-offered by a newer duplicate. `_DECIDED_STATUSES` is now the
+anchor: a decided row owns its slot and the newer pending duplicates are reported as
+`duplicate of #N`. `rejected` is deliberately not an anchor — the fold itself writes it, so
+anchoring on it would hide every future suggestion for that slot. On the bWAPP project
+(bwapp-r4) the pending queue went **140 rows → 70 unique slots** (70 duplicates).
+
+## Suggestions queue dedupe (2026-11-10)
+
+The bWAPP lab queued 484 pending suggestions for 181 real
+`(host, route, parameter, playbook)` slots, so the operator was asked to decide
+the same probe four times. The queue now folds them: `playbook_engine.suggestion_slot`
+is the key, `fold_suggestions` keeps the newest row per slot and reports the rest as
+`duplicate of #N`, the page prints the unique count, and
+`POST /api/projects/<name>/suggestions/collapse` rejects only the redundant pending
+rows (`db.reject_suggested_matches`, note on each, decided rows never rewritten).
+`db.list_matches` now also returns `raw_json` and `endpoint_path` so the key can be
+built from the queue query itself. `tests/test_suggestion_dedupe.py`: 6 tests OK.
+
+## bWAPP deduped batch — final (2026-11-10)
+
+The 181 unique pending slots were run through `auto_checks.run` (one process,
+66.7 min): **confirmed 6, not_found 80, inconclusive 23, no_automated_check 56,
+skipped 14, error 2**. Confirmed routes, from their own records:
+`/xss_eval.php` and `/xss_href-1.php` (dalfox), `/sqli_1.php` (sqlmap),
+`/http_response_splitting.php`, `/unvalidated_redir_fwd_1.php`,
+`/unvalidated_redir_fwd_2.php` (open-redirect). Regenerated tables:
+`labs/bwapp/bug-status.md` → 130 rows, finding 5, suggestion 9, probe_negative 28,
+probe_inconclusive 24, route_only 63, not_reached 1, plus 3 confirmed routes outside
+`bugs.txt` (`/hpp-2.php`, `/xss_eval.php`, `/xss_href-2.php`).
+`labs/bwapp/coverage.json` → automated_finding 8, bounded_probe 63, suggestion_only 13.
+Closed (2026-11-10, see "Ground-truth counting" below): `coverage.json` now derives
+`ground_truth_total` (133 rows) and `ground_truth_routes` (127 distinct pages) from
+`bugs.txt`; the hand-typed 127 is gone.
+
+## Verification — 2026-11-11 (bWAPP promotion)
+
+- Full suite on Kali (`python3 -m unittest discover -s . -p 'test_*.py'` from `tests/`):
+  `Ran 3063 tests in 1057.698s` — **OK (skipped=1)**.
+- `scripts/build_curriculum_index.py`, `scripts/update_docs.py`,
+  `scripts/update_docs.py --check` → `Documentation is current.`
+- The two playbooks promoted this round were re-scored before the suite: CSRF `0.7975`
+  (`csrf [Tier A]`, `no-samesite (cookie) [Tier B]`), second order carries no Tier B token of
+  its own. The CSRF score was `0.0` until its `steps`/`verification` block was restored —
+  `notes` is not matcher input; the rule is written into `docs/PLAYBOOK_AUTHORING.md`.
+- `requires_second_confirmation` stays `true` on second order (the write is the operator's),
+  `false` on the two read-only checks.
+
+### bWAPP numbers, named (2026-11-11, second pass)
+- Full suite after the phpinfo fixture and the guard: `Ran 3068 tests in 1151.863s` — **OK (skipped=1)**.
+
+- **Second order, executed with the operator's mutation authorization (2026-11-11).**
+  `labs/bwapp/tools/second_order_write.py` wrote a canary on each of the eleven suggested
+  storage fields, read a FRESH page afterwards (never the POST echo) and restored what was
+  retractable. Result: **one confirmed** — `/htmli_stored.php ?entry` re-renders raw markup in a
+  fresh GET (`<td><b id="udjat2o-…">UDJAT2O-MARKUP-…</b></td>`, not escaped), i.e. a real
+  second-order stored HTML injection; the plain-text run on the same field had already shown the
+  value persisting. Eight fields were inconclusive (value never stored/served, or the POST was
+  rejected 500 by numeric validation) and their baselines were restored and verified
+  (`restored_equal` / `restored_empty`). Three were **skipped before any request** because a
+  password or a secret answer has no readable baseline: `ba_pwd_attacks_1.php ?password`,
+  `csrf_3.php ?secret`, `insecure_direct_object_ref_1.php ?secret`. The blog is append-only, so
+  the canary entries stay in bWAPP's own database (`restore: not_restored`) — deleting them means
+  touching the lab's MySQL, outside this project. Evidence: `labs/bwapp/SECOND_ORDER_2026-11-11.md`
+  + `labs/bwapp/second-order-writes.json`.
+
+- Official ratio, for any final report (after the second-order confirmation): **22 unique pages
+  of 133** carry a confirmed verdict (16.5%) — this is the number to quote; **21 of 133** are
+  confirmed *as their own bugs.txt row* (15.8%), and 23 inside + 10 outside = **33 verdict
+  pairs** that are neither rows nor pages. `labs/bwapp/bug-status.md` states all three so no report has to guess.
+- phpinfo now has a deterministic fixture instead of an exemption:
+  `labs/bwapp/fixtures/phpinfo_body.html` is a synthetic, value-free body (every value is a
+  placeholder) and the guard runs the real `detect_body_formats` over it. Measured score
+  `0.760375` with `phpinfo.php [Tier B]` + `phpinfo (body format) [Tier B]`; PHPINFO moved out
+  of EXEMPT, so only second order remains exempt (and for a stated reason).
+- Second order is blocked, not unfinished: matches 791-801 (scan 9) are 11 `suggested`
+  storage fields — `ba_pwd_attacks_1.php ?password`, `bof_1.php ?title`,
+  `clickjacking.php ?ticket_quantity`, `commandi.php ?target`, `commandi_blind.php ?target`,
+  `csrf_3.php ?secret`, `htmli_stored.php ?entry`, `insecure_direct_object_ref_1.php ?secret`,
+  `insecure_direct_object_ref_2.php ?ticket_quantity`, `ldap_connect.php ?server`,
+  `ldap_connect.php ?dn`. No read-only check can confirm any of them: the canary has to be
+  written by the operator first, which is the documented semi-manual step.
+
+- Full suite after the guard landed: `Ran 3067 tests in 1524.155s` — **OK (skipped=1)**.
+
+
+- Confirmed `bugs.txt` rows stay **20** = 11 clickjacking + 6 older (2 sqlmap,
+  1 dalfox, 3 open-redirect) + 3 CSRF. The **17** clickjacking confirmations are
+  **11 in the list + 6 outside it** — a breakdown of one class, not a second total.
+  The run executed the clickjacking check on 26 routes; 17 confirmed, 9 executed
+  without a verdict (`/`, `/666`, `/ClientAccessPolicy.xml`, `/bWAPP/portal.php`,
+  `/ba_insecure_login.php`, `/ba_logout_1.php`, `/ba_pwd_attacks.php`,
+  `/cgi-bin/shellshock.sh`, `/crossdomain.xml`).
+- Confirmed (playbook x finding) pairs: **32** (17 clickjacking + 4 sqlmap + 3 dalfox
+  + 3 open-redirect + 3 CSRF + 1 phpinfo + the dalfox hit on `hpp-1.php`) across
+  **29 distinct routes** = 20 in the 133 table + 9 outside.
+- phpinfo was not dropped: match 640 is confirmed but it is attached to the
+  clickjacking finding on `/admin/phpinfo.php`, so the verdict is right and the
+  finding link is wrong. A phpinfo verdict should hang off a phpinfo-shaped finding.
+- `hpp-1.php` keeps its HPP row `inconclusive`: the dalfox confirmation there is XSS
+  on `?name`, a different class, so the row is not promoted.
+- Guard landed as `tests/test_playbook_promotion_guard.py`: a promoted playbook with
+  a fixture must clear `SUGGEST_THRESHOLD` with a Tier B hit, and any newly automated
+  playbook without a fixture or a written exemption fails the ratchet.
+
+- Correction (2026-11-11): the bWAPP pack listed 29 automated findings; the live DB carries 30 `verdict=confirmed` pairs on 30 distinct routes, because `/hpp-1.php` has a confirmed dalfox XSS that the pack omitted (the HPP row itself stays inconclusive). `coverage.json` now says `automated_finding: 30`, `bounded_probe: 58`.
+
+## bWAPP round: cookie inference, honest recheck, final numbers (2026-11-11, seventh pass)
+
+- **Second-order cookie fix** (`4988b9a`). `check_second_order_sink` sent no `Cookie`
+  header unless `cookie` was in the inputs, so a page the bound session could read
+  answered as a login gate and the verdict was a false `inconclusive`. It now falls
+  back to the bound run session (`runtime.current()["session"]` then
+  `sessions.jar_for(project, name, netloc)`); a pasted cookie still wins, `project is
+  None` or no session stays anonymous, and the gate summary now names the fix
+  ("bind a session for this host or supply the cookie field"). Evidence carries
+  `cookie=input|session|none`. Four regression tests in
+  `tests/test_csrf_phpinfo_second_order.py` (`SecondOrderSessionCookieTest`).
+- **Recheck of the seven gateway-inconclusive fields** (no `cookie` input,
+  `session="login"`): none became confirmed. `/htmli_stored.php ?entry` stays
+  **confirmed** with `cookie=session`; the other seven now answer "the marker is
+  absent from this page" instead of "login/access gate". They were never
+  cookie-blocked — the old message was hiding the real answer. Table in
+  `labs/bwapp/SECOND_ORDER_2026-11-11.md`.
+- **The three secret fields** (`ba_pwd_attacks_1.php ?password`, `csrf_3.php ?secret`,
+  `insecure_direct_object_ref_1.php ?secret`) remain `skipped_not_reversible`; no
+  request was sent to them in this round either.
+- **Accepted permanent side effect (operator decision).** The bWAPP blog is
+  append-only, so the three blog rows — the stored HTML-injection canary, the plain
+  text canary and the empty entry the restore POST added — stay in the lab's own
+  database. Nothing was deleted on purpose; this is documented, not a leftover.
+- **Full suite on Kali**: `Ran 3072 tests in 1227.212s` — **OK (skipped=1)**
+  (`/tmp/suite11.log`, `FULLSUITE_EXIT=0`).
+- **Final scan**: `run_scan(project, collector_names=["config_surface"],
+  session="login")`, scan 13, exit 0, 74 min, status `partial` (the plan is long; two
+  earlier attempts were interrupted — one waited on the interactive mutation prompt,
+  one was killed by a 240 s guard). Unattended runs need
+  `UDJAT_MUTATION_POLICY=allow` + `UDJAT_MUTATION_SCOPE=127.0.0.1`, because `ask`
+  overrides the loopback exemption and a refused POST leaves the scan waiting.
+- **Final official numbers** (scan 13, second-order evidence included): **33 verdict
+  pairs on 31 distinct routes** — **21 of 133 rows (15.8%)**, **22 of 133 pages
+  (16.5%)**, 23 inside + 10 outside = 33 pairs. `labs/bwapp/coverage.json`:
+  `automated_finding 31`, `bounded_probe 57`.
+  `labs/bwapp/tools/refresh_pack_numbers.py` recomputes the pair/route counts from the
+  live DB so the next agent does not have to trust a prose number.
+
+- **Host moved (2026-11-11, after the scan).** The execution host is now
+  `192.168.1.13` (Windows edit host `192.168.1.4`); `192.168.8.81` is gone. The project
+  database travelled with the share and is intact (`scans=13`, last scan 13), but the lab
+  did not: bWAPP on the new host is a fresh instance, so `/htmli_stored.php` answers 200
+  with **zero** `UDJAT2O` rows. Any later scan therefore starts with **no stored canary**
+  for the stored-injection cases; the confirmed verdict on that route is historical (see
+  the note in `labs/bwapp/bug-status.md`) and re-proving it needs a new authorized write,
+  not a re-check. `update_docs.py --check` on the new host says "Documentation is current."
+  and the focused pair of test modules is green there (49 tests).
+
+### Commits (no push)
+`4988b9a` second-order cookie inference + regression tests · `9b97cf0` lab tool reads
+the live DB and keeps a bare host target · `1a2a67c` pack numbers, PROGRESS and the
+recheck table · `6c87c78` host note · this commit: the historical-confirmation note and
+the empty-lab warning.
+
+## bWAPP round: three class detectors, suite diagnosis, final numbers (2026-11-11, eighth pass)
+
+- **Three read-only class detectors** (`a1a4e0b`): `host-header-injection`,
+  `traversal-file-read`, `disclosure-endpoint`, each with a playbook, a synthetic
+  fixture and a fail-closed verdict. All three send the bound session cookie.
+- **Live evidence (Kali 192.168.1.13, session `login`):** `/hostheader_1.php` is
+  **confirmed** — `baseline=200; probe=200; sinks=['HTML attribute']; cookie=session`;
+  `/robots.txt` confirmed (`status=200; bytes=167`, User-agent + Disallow);
+  a dotted version header confirmed (`x-powered-by='PHP/8.4.21'`). Traversal on four
+  bWAPP routes is `not_found` with a clean control; crossdomain.xml is `inconclusive`
+  (302 gate).
+- **Why the suite "disappeared" (diagnosed, not re-run blindly).** The process is not
+  killed: no OOM in dmesg/journal, no signal; a healthy run sits in `D` (share I/O)
+  for 30+ minutes. Two full suites plus a 74-minute scan on the same SMB share starve
+  each other, and the timing-sensitive `test_budget...shares_bucket` fails under that
+  load while passing 3/3 alone. Fix: one heavy job at a time; run the suite detached
+  with `setsid nohup` and track its PID.
+- **Scan 14** (config_surface, `session="login"`) finished with exit 0 in 85 min,
+  status `partial`, 32 confirmed pairs / 30 routes in the DB — unchanged by this scan.
+- **Official numbers after the new confirmations:** **22 of 133 rows (16.5%)**,
+  **23 of 133 pages (17.3%)**, **24 inside + 12 outside = 36 pairs on 34 routes**.
+  The two disclosure confirmations (`/robots.txt`, version header) are outside
+  `bugs.txt` and are counted only as pairs, never as rows.
+- **Still to build:** XXE, LDAP, IDOR, the remaining XSS variants, and DoS probes.
+  Classes that need state change or code execution (upload, business logic, RCE-
+  capable checks) stay untouched without explicit operator approval.
+
+### Reflection and XXE detectors (same day, ninth pass)
+- `reflected-marker` sends a benign `<b id=rb-…>` through a query parameter or a
+  request header; confirmation needs the exact markup in a 2xx body, an encoded copy
+  is `not_found`, a gate is `inconclusive`.
+- `xxe-file-read` posts a control document, then the same document with
+  `<!ENTITY xxe SYSTEM "file:///etc/passwd">`; confirmed needs the file's first line
+  plus a clean control. The POST passes through the mutation gate (a refusal is
+  `inconclusive`).
+- Live on bWAPP: `/xss_referer.php` and `/xss_user_agent.php` are **confirmed**
+  (`raw_markup=True; token_seen=True; cookie=session`), while `/xss_get.php` and
+  `/xss_php_self.php` are `not_found` (the marker never reaches the response) and
+  `/xxe-1.php` is `not_found` (control 200, probe 200, no marker).
+- Numbers move to **24 rows / 25 pages of 133 (18.0% / 18.8%)** and **38 pairs on
+  36 routes** (26 inside + 12 outside).
+
+### Full suite after all five detectors (2026-11-11, final)
+`Ran 3099 tests in 1261.537s` — **OK (skipped=1)**, run detached with
+`setsid nohup` and tracked by PID (no tmux, no concurrent scan). The earlier
+"disappearing" runs were share-I/O starvation while a second suite and the
+74-minute scan ran together: no OOM, no signal, a healthy run sits in `D`.
+One heavy job at a time is the rule that makes the gate reproducible.
+
+### Class ledger for the 63 "no automated check" rows
+| Class | Rows | Detector | Live result on bWAPP |
+|---|---|---|---|
+| Host Header | 86, 93, 94 | `host-header-injection` | **confirmed** on `/hostheader_1.php` (HTML attribute sink) |
+| Traversal / LFI | 91, 92, 95, 96, 112 | `traversal-file-read` | not_found (clean control) |
+| Disclosure | 66, 81, 123, 125 | `disclosure-endpoint` | robots + version header **confirmed**; crossdomain inconclusive (302) |
+| Reflected XSS (headers/self) | 44, 45, 52-56, 58-60 | `reflected-marker` | **confirmed** on `/xss_referer.php`, `/xss_user_agent.php` |
+| XXE | 100 | `xxe-file-read` | not_found (control 200, probe 200) |
+| XST | 68 | existing `http-methods-xst` | not run this round |
+| AUTHN / upload / business logic / RCE-capable (commandi, php_cgi, shellshock, phpi, backup files, DoS) | rest | none | **needs operator decision** — state-changing or code-execution capable |
+
+Final official numbers: **24 of 133 rows (18.0%)**, **25 of 133 pages (18.8%)**,
+**38 pairs on 36 routes** (26 inside + 12 outside). Scan 14 (config_surface,
+session `login`) finished exit 0 in 85 min, status `partial`, DB 32 pairs/30
+routes; the five detector confirmations come from direct bounded runs whose raw
+evidence is in this file and `labs/bwapp/SECOND_ORDER_2026-11-11.md`.
+
+### LDAP and IDOR detectors (same day, tenth pass)
+- `ldap-injection`: a non-matching control against a `*` wildcard; confirmed only on
+  a materially larger wildcard page with no error words. Live `/ldapi.php` answered
+  `302` on both requests → **inconclusive** (the form needs its own login flow).
+- `idor-swap`: assisted by design — the operator supplies a marker that only the
+  other object contains. Live run without that marker is **inconclusive** by rule.
+- Focused tests: 41 OK across the four new detector modules and the promotion guard.
+
+### Final gate (2026-11-11, after LDAP+IDOR)
+`Ran 3108 tests in 1324.849s` — **OK (skipped=1)**, `/tmp/suite16.log`, detached run,
+no other heavy job. This is the gate that covers all seven new checks
+(`host-header-injection`, `traversal-file-read`, `disclosure-endpoint`,
+`reflected-marker`, `xxe-file-read`, `ldap-injection`, `idor-swap`) plus their
+playbooks, fixtures and the regenerated index.
+
+## Round summary — 2026-11-11 (reference for any reviewer)
+
+**What moved.** The bWAPP pack now stands at **24 confirmed rows of 133 (18.0%)**,
+**25 confirmed pages of 133 (18.8%)**, and **38 verdict pairs on 36 routes**
+(26 inside the list + 12 outside). Seven new read-only checks were added, each
+with a playbook, a synthetic fixture and a fail-closed verdict:
+`host-header-injection`, `traversal-file-read`, `disclosure-endpoint`,
+`reflected-marker`, `xxe-file-read`, `ldap-injection`, `idor-swap`.
+
+**New confirmations with raw evidence.**
+- `/hostheader_1.php` (Host Header, row 93): `baseline=200; probe=200;
+  sinks=['HTML attribute']; cookie=session` — a client Host reached an HTML URL sink.
+- `/xss_referer.php` (row 55) and `/xss_user_agent.php` (row 56):
+  `raw_markup=True; token_seen=True; escaped_only=False` — a benign marker
+  reflected verbatim.
+- `/robots.txt` (`status=200; bytes=167`, rules) and a dotted version header
+  (`x-powered-by: PHP/8.4.21`) — both outside `bugs.txt`, counted as pairs only.
+
+**Honest negatives.** Traversal on four routes: `not_found` with a clean control.
+`/xxe-1.php`: `not_found` (control 200, probe 200, no marker). `/ldapi.php`:
+`inconclusive` (302 on both requests). IDOR without the operator's peer marker:
+`inconclusive` by design.
+
+**Why the full suite looked like it vanished (and the fix).** The process was never
+killed: no OOM in `dmesg`/`journalctl`, no signal, and a healthy run sits in state
+`D` (uninterruptible SMB I/O) for 30+ minutes. Two suites plus the 85-minute scan on
+the same share starve each other; the timing-sensitive
+`test_budget...shares_bucket` fails under that load while passing 3/3 alone. The
+fix is operational, not code: run one heavy job at a time, detach it with
+`setsid nohup`, record its PID and poll `ps -p`, never two suites plus a scan.
+With that, the final gate is `Ran 3108 tests in 1324.849s — OK (skipped=1)`.
+
+**Left for an explicit operator decision (not touched).** AUTHN flows, file upload,
+business logic, and RCE-capable probes (command injection, PHP code injection,
+Shellshock, CGI RCE, backup-file retrieval), plus DoS probes (excluded by safety).
+
+## Bounded AUTHN / upload round — 2026-11-11 (operator-approved subset)
+
+The operator approved only the low-risk parts of the four classes:
+
+- **AUTHN (bounded)**: `logout-invalidation` — baseline on a protected page with the
+  bound cookie, one logout, replay of the SAME cookie, then an automatic re-login
+  that saves the fresh cookie. Confirmation needs the marker to survive logout.
+  Cookie attributes are read as context; password spraying and repeated login
+  attempts remain forbidden, permanently.
+- **File upload (bounded)**: `upload-canary` — a fixed-name `.txt` body with a marker.
+  Executable extensions are impossible by construction (no filename input), the
+  POST goes through the mutation gate, and a delete URL is used when supplied.
+  A redirect answer is `inconclusive` (login gate), never "not accepted".
+- **Business logic**: deferred — requires a verified full lab-DB backup first.
+- **RCE-capable**: refused; recorded in `labs/bwapp/bug-status.md` as
+  `no_automated_check` ("needs actual code execution, excluded by safety decision"),
+  with no timing/marker substitute.
+
+Commits: `9744145` (ignore `logs/`), `073a980` (both checks + playbooks + fixtures +
+safety table), `d8d02a6` (upload redirect → inconclusive). Focused tests: 11 for the
+upload check, 15 with the promotion guard — all OK.
+
+Live on bWAPP (before the host became unreachable): the logout replay answered
+`baseline=200; logout=302; replay=302` → **not_found** (the session was invalidated);
+the upload POST reached the handler but the canary was not served at `/images/` →
+**not_found** with `upload=200; read=404/marker=False`. Neither is a confirmation.
+
+**Gate pending**: the full suite and the final scan were chained on Kali
+(`/tmp/suite17.log`, `/tmp/scan15.log`) but Kali stopped answering on TCP 22/8000
+while the chain ran (host still pings). Results are unknown until it returns;
+nothing is claimed for those two runs.
+
+### Gate after the restart (2026-11-12)
+The previous chain's suite aborted on the curriculum index (it had not been
+regenerated after the two new playbooks); the index is now rebuilt and the
+suite was run **alone** from Kali:
+`Ran 3125 tests in 1142.991s — OK (skipped=1)` (`/tmp/suite18.log`).
+The fixtures for the new checks (captcha-reuse, upload-canary,
+logout-invalidation, promotion guard, curriculum index) were re-run **on Kali**:
+26 tests, OK — replacing the earlier Windows-only run.
+The earlier chain was confirmed to have died by failing the suite gate, not by
+the host: `CHAIN_DONE` was present and `/tmp/scan15.log` was never created.
+
+### Final scan and table (2026-11-12)
+Scan **#15** (`config_surface`, session `login`): finished `2026-11-12T15:07:40Z`,
+status `partial`, 53.7 minutes, result id 15 — run alone, no suite alongside it.
+`refresh_pack_numbers.py` completed; the official table did not move:
+**24 rows / 133 (18.0%)**, **25 pages / 133 (18.8%)**, **38 pairs on 36 routes**
+(26 inside + 12 outside).
+
+Two operational facts from this run:
+- The earlier "missing" chain was a **stale curriculum index**: the suite failed
+  the index gate, so the chained scan never started (`CHAIN_DONE` was written,
+  `/tmp/scan15.log` was never created). Not a host failure.
+- `_cookie_pairs` now keeps every `Set-Cookie` pair on re-login: keeping only the
+  first pair lost `PHPSESSID` whenever the app also set `security_level`, which
+  made every later probe read as anonymous.
+
+**CAPTCHA reuse — blocked for a human step, not for a code reason.** The check
+(`captcha-reuse`: one value, exactly two POSTs, stop on first rejection) is built,
+has 6 fixtures and is indexed. The live attempt could not run: after the restart
+`login.php` answers `302 → portal.php` yet `portal.php` still renders the login
+form with the captured `PHPSESSID`, so the authenticated session does not persist;
+and `/captcha.php` answers `302` with no code in the HTML — the only CAPTCHA value
+is a rendered image. Reading it is a human step, so no attempt was made.
+
+### Cookie/session impact review (2026-11-12, before scan #16)
+- **Scope of the defect.** Only code that *wrote* a session from a login response was
+  affected: `check_logout_invalidation`'s re-login saved the first `Set-Cookie` pair
+  only, and the ad-hoc live probes of 2026-11-12 did the same. Operator-bound sessions
+  (the UI login flow uses a real cookie jar) were never written that way.
+- **Which verdicts can be wrong.** Those produced after that bad write, i.e. today's
+  upload/logout/captcha probes and **scan #15** (16:13→17:07), which therefore ran with
+  `security_level` alone — anonymous. Everything up to and including scan #14 predates
+  the write and is unaffected.
+- **bWAPP vs code.** bWAPP is fine: `curl` logs in and `portal.php` answers 200 with the
+  jar; the same jar passed to `_http` also authenticates. The failure was the stored
+  cookie content plus a re-login that saved without verifying. Fixed in `88b21a2`:
+  the candidate cookie must reach the protected marker before it replaces the session.
+- **Re-run.** Scan #16 was started with a curl-bound, verified session
+  (`portal.php` 200, no login form) — its result replaces #15.
+
+### Scan #16 replaces #15
+Scan **#16** (`config_surface`, verified `login` session): `2026-11-12T15:22:52Z →
+16:23:35Z` (60.7 min), status `partial`, result id 16; `refresh_pack_numbers.py`
+completed. Official table unchanged: **24 rows / 133 (18.0%)**, **25 pages
+(18.8%)**, **38 pairs on 36 routes**. Scan #15 was the anonymous one and is
+superseded, not deleted (the history keeps both).
+
+### Scan #17 (2026-11-12, requested re-run)
+`2026-11-12T16:30:07Z → 17:29:16Z` (59.2 min), status `partial`, result id 17,
+`config_surface`, session verified before start (`portal.php` 200, no login form).
+`refresh_pack_numbers.py` completed; the official table is unchanged:
+**24 rows / 133**, **25 pages**, **38 pairs on 36 routes**. No new confirmation —
+the run re-exercised what was already recorded rather than adding a row.
+
+## New cycle — disclosure checks (2026-11-12)
+Two safe, read-only detectors were added for rows that had no automated path:
+- **`backup-file-probe`** (row 80): ten bounded variants of one page, each compared
+  with the page itself, confirmation needs source/archive markers — a soft-404 that
+  equals the page can never confirm. Live on `/login.php`: `control=200; tried=10;
+  hits=0` → `not_found` (honest negative on this deployment).
+- **`wsdl-endpoint`** (row 133): one `?wsdl` document, no method invoked. Live on
+  `/ws_soap.php`: `status=500; bytes=0` → `not_found` (the service does not publish
+  a definitions document here).
+Fixtures: 17 tests (both checks + promotion guard + curriculum index) — OK on Kali.
+Full suite after the additions: **`Ran 3134 tests in 1167.956s — OK (skipped=1)`**.
+
+### Scan #18 (new cycle)
+`2026-11-12T17:58:57Z → 18:59:03Z` (60.1 min), status `partial`, result id 18,
+`config_surface` with the verified session; `refresh_pack_numbers.py` completed.
+Official table unchanged: **24 rows / 133 (18.0%)**, **25 pages (18.8%)**,
+**38 pairs on 36 routes** — the two new disclosure checks produced no confirmation
+on this deployment (`backup`: control 200, 10 variants, 0 hits; `wsdl`: HTTP 500,
+empty body), which is recorded as an honest negative, not a pass.
+
+### Discovery completeness + scan #19 (2026-11-12)
+- **Pages: 124/124 unique pages from `bugs.txt` are now known** (133 rows collapse
+  into 124 unique pages). The last gap, `/ldapi.php`, was seeded as an endpoint
+  (`source=lab-seed`, id 351) after the crawler and `menu_routes` missed it.
+- Endpoints 351, hosts 15. Scan **#19** (`crawler`, `menu_routes`, `crawl_modes`,
+  `config_surface`): `21:06 → 21:11` (4.6 min), `partial`, result 19.
+- Confirmed unchanged: **24 rows / 133 (18.0%)**, **25 pages (18.8%)**,
+  **38 pairs on 36 routes**.
+- Corpus: 3572 findings (INFO 3204, CONFIG 301, INPVAL 38, CLIENT 17, AUTHZ 12);
+  matches: 1328 executed, 790 suggested, 233 rejected, 11 approved.
+- Safe suggestion replay (allowlist of 25 read-only playbooks) ran through
+  `auto_checks`: only `cors-live-probe` was suggested for scan 18 and it returned
+  `inconclusive` (baseline 302), so no new row was confirmed.
+- Still out of reach without a decision: stored XSS and the SQLi/blind family
+  (need writes/active probing), RCE-capable and DoS (excluded by safety),
+  business logic (deferred), CAPTCHA (human-readable value).
+
+### Open build request (2026-11-12) — superseded by the completed build below
+The operator asked to close the 63 route-only rows and to implement Stored XSS,
+SQLi and Business Logic fully, then remove the rest from the total. The first
+attempt below was not completed; the authorized build that followed is recorded
+at the end of this file:
+- Nothing was written for Stored XSS/SQLi/Business Logic in this request; the
+  existing checks (`stored-markup-probe`, `sqlmap-injection-probe`, CSRF/price
+  tamper) were not re-wired to those pages.
+- The 63 route-only rows still have no detector.
+- Discovery is complete (124/124 unique pages, 351 endpoints), confirmed stays
+  **24 rows / 25 pages / 38 pairs**.
+Next concrete step: a per-class runner (one mapping table page→check+inputs,
+executed through `auto_checks` with an explicit allowlist) rather than 63 bespoke
+detectors; SQLi and stored XSS both need a write/active probe and a dedicated
+verification pass, which is a separate multi-hour cycle.
+
+### Authorized build — prerequisite done, build not executed (2026-11-12)
+The operator gave explicit, final authorization for: the 63-route mapping table via
+`auto_checks`, Stored XSS with an automatic DB backup first, sqlmap on the 16 SQLi
+pages with manual verification, and Business Logic after a backup — plus a final
+scan and RCE/DoS excluded from the denominator.
+**Backups taken first (before any write):**
+- project DB: `/home/kali/udjat-backups/project-.db` (5,431,296 bytes)
+- full lab tree incl. the app's real store `bWAPP/db/bwapp.sqlite`:
+  `/home/kali/udjat-backups/bwapp-tree-.tgz` (18,928,423 bytes)
+(bWAPP runs on PHP's built-in server from `/mnt/hgfs/Udjat/.bench/bwapp/bWAPP`,
+sessions and uploads under `.bench/bwapp/run/`; there is no MySQL for it.)
+### Authorized build — completed 2026-11-12
+
+All five authorized steps ran on Kali; Windows stayed edit/read-only. Evidence:
+`labs/bwapp/BUILD_2026-11-12.md`, `mapping-2026-11-12.json`, and the four
+`*-results-2026-11-12*.json` files.
+
+- **Mapping 63 rows:** 14 ran through `auto_checks` with the table's exact
+  inputs, 3 stored and 1 SQLi were run in their phases, 3 were already confirmed,
+  9 excluded (RCE/DoS), 15 not applicable, 14 have no generic check, 4 blocked.
+  Confirmed by mapping: rows 39, 81, 96, 123, 125, 126. Rows 40/42 were NOT
+  counted: the hygiene check confirmed a different header gap, not the named
+  weakness. Row 3 is path-based and row 66 has no `/crossdomain.xml`.
+- **Stored XSS:** 4/4 confirmed (`htmli_stored`, `xss_stored_1/3/4`) with inert
+  `<b>` markers; a fresh `mysqldump` + project-DB copy preceded the writes, and
+  `users.secret` was restored and verified (`secret_restored: true`).
+- **SQLi (16 pages):** sqlmap confirmed `sqli_4`, `sqli_6`, `sqli_7`, `sqli_13`;
+  `sqli_17` was confirmed by the manual single-quote error oracle after sqlmap
+  capped. `sqli_3/5/10-1/15/16` stayed inconclusive at the 300s cap and showed
+  no manual difference. `sqli_9` needs a human CAPTCHA; `sqli_8-1` is a JS-built
+  XML body; `sqli_drupal` is static; `sqli_11/12/14` lack `pdo_sqlite`.
+- **Business logic:** `price-tamper-accepted` confirmed on
+  `insecure_direct_object_ref_2.php` (server total 15 → 0.01 from the hidden
+  `ticket_price`).
+- **Final scan:** Scan 20 (`config_surface`, `session=login`) finished
+  `2026-11-12T20:48:09Z` in 4m42s, status `partial`, exit 0. It recorded 25
+  `frame_protection_missing`, 1 `robots_disclosure`, 37 endpoints and 116
+  discovered params. `partial` is from `subdomain_enum` (budget-blocked adapter)
+  and `hakrawler` (no URLs), not from a failed verdict.
+- **Official numbers:** **39 rows / 133 (29.3%)**, **40 pages / 133 (30.1%)**,
+  **49 pairs on 47 routes**. After excluding the 14 RCE/DoS rows: **39/119
+  (32.8%)** and **40/119 (33.6%)**. Coverage pack counts: `automated_finding
+  42`, `bounded_probe 64`, `not_verified 91`, `suggestion_only 7` (204 routes).
+- **Tests:** `test_price_stored_header` 11 OK, `test_bwapp_build_mapping` 8 OK,
+  `test_runner_stdin_and_xst_scope` 6 OK, and the focused Phase-14 group 148 OK.
+  The first full suite found the stale curriculum index (two new playbooks);
+  `scripts/build_curriculum_index.py` rebuilt it, the 4 index tests passed, and
+  the rerun is **3159 tests in 1160.214s — OK (skipped=1)**.
+- **Docs gate:** `scripts/update_docs.py` and `--check` both exit 0
+  ("Documentation is current").
+- **General fixes:** `auto_checks.run(session=...)`; cookie inputs for the
+  stored-header and price checks; `--skip-heuristics` + explicit `deep=on` for
+  the authorized SQLi deep pass; `stdin=DEVNULL` for shelled tools (dalfox was
+  eating an SSH script); `http-methods-xst` keeps the URL's port; traversal
+  payloads go to six/eight levels.
+- **Open:** longer-cap or SOAP-aware SQLi verification for the five capped
+  pages; CORS at level 1/2; `xss_stored_2` has no consumer; SQLiteManager and
+  `pdo_sqlite` are absent; the final scan may report `partial` for missing
+  adapters/budget without changing the verdicts.
+
+## bWAPP closure round — 2026-11-12 (after the committed build)
+
+The committed build ended at 39 rows / 40 pages / 49 pairs. This round adds
+15 directly evidenced rows and fixes the two blockers that were hiding them:
+
+- **PHP built-in server crash:** `php -S` died with a `general protection fault`
+  in libc on repeated requests, turning valid checks into `Connection refused`.
+  The lab now runs Apache 2.4 + mod_php 8.4 on `127.0.0.1:8081` from a temporary
+  config outside the repo; the session was re-bound after the restart.
+- **Header-name case:** `urllib.request.HTTPHandler.do_open` title-cases every
+  header, so `bWAPP` reached PHP as `Bwapp`. `app/budget_http.py` now has
+  `_open_preserving_case`, a copy of `do_open` without `.title()`; a unit test
+  pins the mapping handed to `http.client`, and the live custom-header probe
+  confirmed raw `<script>` reflection.
+- **New generic path source:** `check_reflected_script_xss` supports
+  `source="path"`; it confirmed `xss_php_self.php` and returned an honest
+  `not_found` for the HTML-encoded `htmli_current_url.php`.
+- **Submit-button completion:** `_complete_submit_field` now has live coverage
+  on `sqli_3.php`; sqlmap still returned `not_found` after the correct
+  `form=submit` body, so the old inconclusive is replaced by a negative, not a
+  finding.
+
+Confirmed this round: rows **1, 2, 5, 38, 41, 43, 44, 49, 54, 82, 87, 91, 92,
+122, 124** (15). Evidence: `labs/bwapp/pending-check-results-2026-11-12.json`
+and `labs/bwapp/manual-client-secrets-2026-11-12.json`. Row 51 (`xss_href-1`)
+and row 3 (`htmli_current_url`) are clean negatives; row 52 (`xss_login`) needs
+a critical SQLi UNION and was not executed.
+
+**Official numbers:** **54 rows / 133 (40.6%)**, **56 pages / 133 (42.1%)**;
+effective denominator 119: **50/119 (42.0%)** and **56/119 (47.1%)**. The
+49 confirmed playbook×finding pairs on 47 routes from the committed build are
+unchanged; the 15 new verdicts are direct checks, not new pairs. Coverage pack:
+`automated_finding 54`, `manual 3`, `bounded_probe 56`, `not_verified 88`,
+`suggestion_only 4` (205 routes).
+
+**Remaining 69:** 16 inconclusive/at-cap (5 SQLi, XSS/CORS/upload/host-header
+variants), 32 route-only, 18 explicit negatives, 2 executed-unconfirmed, and
+1 never reached (LDAP, no server). Blocked without a decision: SQLite/
+SQLiteManager/phpMyAdmin/SOAP/XML components absent; CAPTCHA and manual-
+intervention need a human; DOR/CSRF/upload/host-header reset are state-changing
+(critical dossier only); RCE/DoS are outside the denominator by the existing
+safety decision. The full list is in `labs/bwapp/triage-2026-11-12.json`.
+
+**Checks run:** `tests.test_pending_2026_11_12` (19 tests, OK after adding the
+wire-header, path-source and JSON-body regressions); the focused live checks
+above on Kali. Final full suite: `Ran 3178 tests in 909.975s — OK (skipped=1)`;
+`update_docs.py` and `update_docs.py --check` both exited 0. These results are
+also recorded in the commit message.
+
+**Clean-checkout repair:** `HEAD` imported `app.collectors.menu_routes` (and
+registered `menu_routes`/`param_discovery` in `scan.py`) while the collector and
+its test were still untracked; `FUNCTION_INDEX.md` had also been generated from
+a working tree with uncommitted browser/param code. A checkpoint commit adds the
+missing `menu_routes` collector, its 15 tests, the synchronised
+`param_discovery` and browser-guard changes, and regenerated docs from a clean
+archive. Verified in `.tmp/clean-fix`: `import app.scan` succeeded,
+`update_docs.py --check` exited 0, and the focused 55 tests passed.
+
+## bWAPP manual and rescan round — 2026-11-13
+
+The operator asked for the human-side checks and a fresh scan. All execution
+was on Kali, using Chromium/Playwright and curl only.
+
+- **Browser drill-down:** Playwright logged in, rendered the portal, and proved
+  the reflected XSS visually; the title changed to `UDJAT_BROWSER_XSS`.
+- **CAPTCHA:** the image was read once and the same value was accepted twice
+  with `bee`/`bug`; a wrong password was still rejected. This is CAPTCHA reuse,
+  not brute force.
+- **Manual intervention:** the challenge value was read and submitted once;
+  the request reached `sqli_9.php` with HTTP 200 (state-changing SQLi was not
+  executed).
+- **XML/XPath:** `xmli_1` returned the benign SimpleXML welcome page; on
+  `xmli_2`, `genre=horror` returned 2 films and `genre=x') or ('1'='1`
+  returned all 6. Row 31 is confirmed read-only.
+- **SOAP:** `ws_soap.php?wsdl` returned 200 `text/xml` (1998 bytes) after a
+  local-only NuSOAP compatibility patch; this proves the component works, not
+  a vulnerability.
+- **LDAP:** slapd was started locally on port 1389 with `bee` and `alice`;
+  `bee` returned one user and `*)(objectClass=*)` returned both. Row 6 is
+  confirmed read-only.
+
+**New official numbers:** **56 rows / 133 (42.1%)**, **58 pages / 133
+(43.6%)**; effective denominator 119: **52/119 (43.7%)** and **58/119
+(48.7%)**. The coverage pack is `automated_finding 54`, `manual 5`,
+`bounded_probe 56`, `not_verified 87`, `suggestion_only 4` (206 route entries,
+including the newly added `ldapi.php`). Remaining rows: **67** (18 explicit
+negatives, 16 inconclusive, 31 route-only, 2 executed-unconfirmed, 0 never
+reached).
+
+**Fresh scan:** project `bwapp-manual-20261113b`, scan 1, status `partial`;
+14 hosts, 123 endpoint records (66 unique paths), 5 technologies, **280
+findings**, **117 suggestions**, **0 executed checks**. It finished in 11m21s.
+The degraded collectors were `subdomain_enum`, `dns_enum`, and `crawler`;
+`config_surface` hit its deadline after 193s. Full summary and route list are
+in `labs/bwapp/scan-2026-11-13.json`; raw log is
+`/tmp/udjat_bwapp_scan2_20261113.log` on Kali.
+
+**Why the scan did not rediscover the rest:** the default `menu_routes` cap is
+40 options while bWAPP exposes 159, so only 33 menu routes were added; POST
+forms were not probed because `post_probe` needs an explicit allowlist; the
+117 playbook suggestions were not executed because `auto_try` is false and no
+approval was given; XML/SOAP/LDAP/manual-gate checks are not automated or were
+blocked on missing components; and subdomain/DNS/crawler budgets were
+consumed or unavailable. The concrete fixes are recorded with the scan: raise
+`UDJAT_MENU_OPTIONS`, add a scoped POST allowlist, execute reviewed
+suggestions, install the missing arjun/mmh3 tools, and increase the
+`config_surface` deadline. These were not applied in this round.
+
+**Checks run:** the two manual differential tests and the WSDL/CAPTCHA checks
+on Kali; `git diff --check` on the edited evidence files. No code changed in
+this round, so the full Python suite was not rerun.
+
+## Collector coverage fixes — 2026-11-13
+
+Implemented the first three approved coverage fixes; all execution below was on
+Kali.
+
+- `app/collectors/menu_routes.py`: `DEFAULT_OPTIONS` 40 → **500** and
+  `MAX_FORMS` 6 → **100**. The old cap stopped a bWAPP scan at a quarter of its
+  159 menu options; the form cap also spent all six page fetches on tiny
+  `security_level` selects before reaching `portal.php`, whose alphabetically
+  sorted position is after dozens of scripts. `RUN_DEADLINE` stays 480s.
+- `app/collectors/post_probe.py`: `_open_once` now uses `app.scope.urlopen`
+  (scope + shared request budget) instead of bare `urllib.request.urlopen`.
+  The explicit `UDJAT_POST_ALLOW` / `post_allow` allowlist remains mandatory;
+  no POST was made in this round.
+- `app/collectors/config_surface.py`: `RUN_DEADLINE` 180 → **480s**,
+  `MAX_ROUTES` 40 → **100**, `MAX_PROBES_PER_HOST` 160 → **400**. This removes
+  the 193s deadline truncation seen in the last bWAPP scan without making the
+  collector unbounded.
+- `tests/test_menu_routes.py`: added two behavioral tests: the default records
+  all 159 options, and a 159-option menu after many small forms is not skipped.
+  The explicit cap test still proves raising/lowering the env knob works.
+
+**Checks:** focused suite `tests.test_menu_routes tests.test_post_probe
+ tests.test_config_surface` → **27 tests, OK** in 58.815s. The first full suite
+ after the option/post/config change was `Ran 3179 tests in 1062.719s — OK
+ (skipped=1)`, `FULL_EXIT:0`; after `MAX_FORMS` and its regression test the
+ final run was `Ran 3180 tests in 1126.414s — OK (skipped=1)`, `FULL_EXIT:0`.
+`post_probe` remains allowlist-gated; no POST was sent.
+
+**Post-fix scan (scan 4, same project):** after refreshing the stale `login`
+session with the one authorized login POST, `menu_routes` found **150 new
+routes** from 473 options across 3 menus, and `config_surface` recorded **143
+findings in 250s** (77 `frame_protection_missing`, 19 `http_allow_methods`, 19
+`trace_enabled`, 1 robots). The project now has **368 endpoint records / 205
+unique paths**, up from **123 / 66** in the baseline scan; scan 4 recorded
+**500 findings / 157 suggestions** (not 500 vulnerabilities).
+
+Two caveats surfaced by the live run: the stored session had expired, so
+`portal.php` rendered the login page until it was refreshed — a stale session
+looks like a missing menu, not like an empty target; and `/ldapi.php` is still
+absent from the menu and project endpoints (it remains the known route-seeding
+gap). `menu_routes` hit its 480s deadline after 473/500 options; the 150 routes
+are the useful bWAPP pages, but a future run should either prioritize large
+menus before tiny ones or raise the deadline. Full evidence is in
+`labs/bwapp/scan-postfix-2026-11-13.json`; raw log is
+`/tmp/udjat_bwapp_scan5_20261113.log` on Kali.
+
+## bWAPP denominator, row reasons, and safe follow-up checks — 2026-11-13
+
+Operator decision: LDAP row **6** is excluded from the automated denominator,
+like the RCE/DoS rows. The official split is **133 original / 118 effective /
+52 confirmed (44.1%)**. The 15 exclusions (14 RCE/DoS + LDAP) and their reasons
+are listed in `labs/bwapp/bug-status.md`; `labs/bwapp/remaining-reasons.md` has
+the concrete reason for each of the 66 remaining rows. The four rows that were
+wrongly worded as "no input" are corrected: 6 is excluded, 100 and 129 are
+manual component/gate observations (not confirmations), and 133 is now
+**confirmed** by a read-only `wsdl-endpoint` check. Every remaining vague
+"no input" label in the complete-status table was also replaced by its real
+gate/component reason, and rows 10/69/70/71/72/80/108/111/113 are explicitly
+marked excluded instead of route-only.
+
+A reviewed read-only suggestion batch ran four CSRF checks, three open-redirect
+checks, two phpinfo checks, one WSDL check, one robots/disclosure check, and one
+CORS check: **13 executed, 11 confirmed, the CORS check returned not_found**.
+One open-redirect suggestion was skipped because its finding exposed no
+parameter name. The remaining **144** suggestions were deliberately not run:
+83 dalfox and 18 sqlmap are active scanner queues; 11 second-order checks write
+state; 11 login-throttle checks are authentication attacks; upload/command/XXE
+checks are destructive or external-entity classes. Those are recorded as skipped
+with reasons, not as silent no-finds.
+
+`menu_routes` now discovers menus before submitting and sorts the largest menu
+first, so a 159-option portal cannot lose its budget to tiny security-level
+selects. A regression test proves a one-option budget still picks the large
+menu. `xpath-injection` is a two-GET error-differential check with no boolean,
+time, extraction, or external-entity path, registered in `CHECK_FUNCS` and the
+playbook library. `/ldapi.php` is seeded through `settings.json`/`route-seeds.json`
+for inventory completeness even though LDAP is excluded from the count.
+
+**Checks:** focused `test_menu_routes` 18 tests OK (57.916s); focused
+`test_xpath_probe` 5 tests OK (0.907s); focused promotion/curriculum guard 9
+tests OK after the XPath exemption and curriculum regeneration. Full suite:
+**Ran 3186 tests in 1076.107s — OK (skipped=1)**, `FULL_EXIT:0` in
+`/tmp/udjat_full_20261113f.log` on Kali. Documentation regeneration and
+`--check` both succeeded.
+
+**Post-change scan 5:** status `partial` only because `subdomain_enum` is
+budget-blocked and `hakrawler` returned no URLs; the Python/katana crawler did
+run. It recorded **372 endpoint records / 206 unique paths / 279 findings /
+199 suggestions**, with 49 read-only checks executed. `/ldapi.php` is now in
+the inventory (alongside `/ldap_connect.php`), and `menu_routes` recorded 11
+findings after ordering 97 menus largest-first. The scan did not change the
+52/118 count: LDAP remains excluded and no new row was promoted without a
+separate row-level review.
+
+**Post-change scan 6 (after the approved batch):** status `partial` for the
+same two collector reasons; the Python/katana crawler ran, and `menu_routes`
+hit its 500-option cap after 472 options (11 routes). It recorded **373
+endpoint records / 206 unique paths / 293 findings / 209 suggestions**, with
+99 read-only checks executed. The auto-checks emitted 19 `confirmed_vuln`
+findings, but all are duplicate associations of already-confirmed rows: ten
+are the same root `/robots.txt` rule observed through arbitrary URLs, plus
+three open-redirect, four CSRF and two phpinfo observations. No new unique
+row was confirmed, so this scan also leaves **52/118 = 44.1%** unchanged.
+Evidence: `labs/bwapp/scan-postfix-2026-11-13.json`, raw log
+`/tmp/udjat_bwapp_scan7_20261113.log`.
+
+**Post-evidence scan 7 on re-homed Kali (192.168.8.84):** status `partial`
+for the same two collector reasons (budget-blocked `subdomain_enum`, empty
+`hakrawler`); the Python/katana crawler ran and `menu_routes` hit its deadline
+after 470 options (11 routes). Scan-scoped totals were **374 endpoint records /
+206 unique paths / 286 findings / 209 suggestions**, with 99 executed match
+records. The 100 auto-check executions produced **20 confirmed match results**
+but only **19 `confirmed_vuln` rows**: all 19 mirror scan 6 (one WSDL, nine
+root `/robots.txt` disclosure associations, three open-redirect, four CSRF and
+two phpinfo). The twentieth match was a second, robots-based confirmation on
+the already-promoted `/ws_soap.php?wsdl` finding. No new unique row was
+confirmed, so the official count stays **52/118 = 44.1%**. The CLI's
+`findings=1963` is the project-cumulative count, not scan 7. Evidence:
+`labs/bwapp/scan-postfix-2026-11-13.json`, raw log
+`/tmp/udjat_bwapp_scan8_20261114.log`.
+
+## Approved suggestion execution — 2026-11-13
+
+The operator approved 115 of the 144 pending suggestions (dalfox 83,
+sqlmap 18, second-order 11, text upload 3) and rejected login-throttle 11,
+command/XXE/LFI 5. **All 115 approved checks have now run**: dalfox 83 (7
+inconclusive, 76 not_found, 0 confirmed), sqlmap 18 (1 reconfirmation on an
+already-confirmed row, 17 inconclusive), second-order 11 (7 inconclusive, 3
+skipped because the baseline is secret, 1 stored_raw), and three fixed
+`udjat-canary.txt` uploads (all not_found). The 16 rejected checks were not
+sent; the 13 no-safe-check suggestions remain untouched.
+
+The dalfox remainder (72) ran in one continuous batch at the higher 60s cap
+(2655.5s total); no finding was promoted. The SQLMap 18 were rerun with a
+90s smart pass and a 300s L3/R2/BEU escalation. The product gateway path
+returned `incomplete read`, so the documented direct detection-only run used
+the same non-empty URL/parameter, the refreshed operator cookie, and no
+`--dump`/`--os-*`; its raw logs are in
+`labs/bwapp/evidence/sqlmap-rerun-2026-11-13/` (PHPSESSID redacted). One match
+(`/sqli_1.php?title`, match 464) printed an injection-point block and is
+already **row 12** in the official table; the other 17 stayed inconclusive
+rather than being called clean negatives.
+
+The one stored_raw observation is `/htmli_stored.php`, already confirmed as
+row 4; its empty baseline made the canary append-only (`not_restored`), while
+the other writable second-order rows were restored_equal or restored_empty.
+No new unique row was confirmed, so the official count stays **52/118 =
+44.1%**. Raw evidence is in
+`labs/bwapp/sqlmap-rerun-2026-11-13.json`,
+`approved-suggestion-runs-2026-11-13.json` and `second-order-writes.json`.
+The final gate after this evidence-only batch is **3188 tests in 1285.519s
+— OK (skipped=1)**, `FULL_EXIT:0` in `/tmp/udjat_full_20261114a.log` on the
+re-homed Kali (192.168.8.84); `update_docs.py --check` and
+`build_curriculum_index.py --check` remain current.
+
+## All-technique SQLi and route/feature decisions — 2026-11-14
+
+**Page layer:** all **27** rows previously called "path only" were requested
+by name; **27/27 returned 200**, **0 returned 404**, and every source file is
+present. There is therefore no "missing page" in the current lab. Evidence:
+`labs/bwapp/route-availability-2026-11-14.json`.
+
+**SQLMap:** the 17 inconclusive matches were rerun with `--technique=BEUSTQ`
+(B/E/U/S/T/Q) at L2/R2, 90s, then L3/R2 300s only for a `might`/timeout. The
+first pass incorrectly answered a redirect because `form_bug`/
+`form_security_level` were in the POST body; after removing those navigation
+buttons, the sweep produced **3 confirmed**: match 491 `/sqli_16.php` (row 19,
+new), match 500 `/sqli_3.php` (row 18, new), and match 508 `/sqli_6.php`
+(row 14, duplicate). Match 447 `/insecure_crypt_storage_2.php` was **not sent**
+because its insert writes `passwords/accounts.txt`. Raw redacted logs:
+`labs/bwapp/evidence/sqlmap-all-techniques-2026-11-14/`; summary:
+`labs/bwapp/sqlmap-all-techniques-2026-11-14.json`.
+
+**Manual alternatives:** the remaining SQLi suggestions were checked without
+data extraction. `/sqli_10-2.php?title` (row 16) is boolean-injectable
+(`Iron' OR 1=1-- ` returned 2519 bytes vs 229 baseline; `AND 1=2-- ` returned
+`[]`), `/sqli_4.php` (row 26) is an already-confirmed boolean differential and
+was only reconfirmed, and `/sqli_15.php` (row 27) is time-based (baseline
+0.612/0.516s; `SLEEP(2)` 2.009/2.012s). `/sqli_11.php` and `/sqli_14.php`
+return 500 because the worker lacks the SQLite PDO driver
+(`PDOException: could not find driver`); `/xmli_1.php` is 200 but its handler
+fails with `Call to undefined function simplexml_load_file()`. See
+`labs/bwapp/manual-alternatives-2026-11-14.json`.
+
+**New read-only detectors:** `reflected-json-sink` (parses JSON, requires a
+raw value AND a DOM sink; not HTML-only), `direct-file-access` (anonymous
+file read against a page-declared restriction), `user-agent-access` (desktop
+vs allowed mobile UA), and `cookie-markup-sink` (Set-Cookie raw marker, no
+consumer = inconclusive). Targeted regression tests: **33 tests OK**. Live
+run confirmed JSON sink, folder access, UA gate, and XST; cookie sink remains
+inconclusive because no consumer page exists. Evidence:
+`labs/bwapp/live-detectors-2026-11-14.json`.
+
+**Official table at that point:** 8 new unique rows were confirmed — `16, 18,
+19, 27, 45, 68, 97, 98` (row 26 is a reconfirmation, not a second increment).
+The count stood at **60/118 = 50.8%** before the extension re-test below. The
+27-row classification and the real reasons for the 17 unavailable features are in
+`labs/bwapp/row-decisions-2026-11-14.json`; `bug-status.md` and
+`remaining-reasons.md` are updated.
+
+**Final gate:** `test_detection_probes` + `test_playbook_promotion_guard`
+ran **38 tests OK**; the full suite ran **3195 tests in 1076.093s — OK
+(skipped=1)** in `/tmp/udjat_full_20261114d.log` on Kali. Documentation was
+regenerated and both `update_docs.py --check` and
+`build_curriculum_index.py --check` report current.
+
+## Extension re-test, DOR restore, and final ratio — 2026-11-14
+
+**Confirmed location:** bWAPP is bound to Kali loopback only at
+`http://127.0.0.1:8081` (original PHP 8.4.21) and the extension-enabled
+mirror `http://127.0.0.1:8082` (custom PHP 8.4.27). The Windows host cannot
+reach `192.168.8.84:8081` directly; the direct `curl` there returns
+connection refused, which is expected because the listener is `127.0.0.1`.
+
+**Extensions:** `php8.4-xml` was already present in `/tmp/php-ext`; SQLite was
+added by `apt-get download php8.4-sqlite3` + `dpkg-deb -x` into the same
+unprivileged tree (no system package changes, no sudo). `/tmp/bwapp-php-ext.ini`
+loads `simplexml`, `pdo_sqlite`, and `sqlite3`; the 8082 Apache instance was
+restarted and phpinfo confirms all three. The 8081 instance and all other
+listeners were left running and were re-checked after the restart.
+
+**New confirmations:**
+
+- Row 20 `sqli_11.php`: `Iron` 13585 bytes/11 td; `Iron' OR 1=1-- ` 16042
+  bytes/27 td; `Iron' AND 1=2-- ` returns "No movies were found".
+- Row 28 `sqli_14.php`: `Iron Man' AND '1'='1` returns "exists"; `... '1'='2`
+  returns "does not exist"; `NoSuchMovie` also returns "does not exist".
+- Row 30 `xmli_1.php`: `neo`/`wrong` = Invalid credentials; `neo` plus
+  `password=' or '1'='1` = Welcome Neo plus the secret; `nobody`/`wrong` =
+  Invalid credentials.
+- Row 63 `insecure_direct_object_ref_3.php` → `xxe-2.php`: logged in as
+  `bee`, snapshotted `A.I.M.`'s secret, posted an XML reset to a marker,
+  verified the change, restored the exact original, and verified
+  **restored_equal**; `bee`'s secret remained `benign`.
+
+Official ratio is now **64/118 = 54.2%**; 54 rows remain. Raw evidence is
+`labs/bwapp/extension-retest-2026-11-14.json` and the HTML/XML files in
+`labs/bwapp/evidence/extension-retest-2026-11-14/`. Row 66 remains a
+**lab config defect**, not a vulnerability row: the page writes
+`../crossdomain.xml` outside the DocumentRoot and no lab fix was attempted.
+
+## Known technical debt — repository-wide CRLF drift (2026-11-14)
+
+- The working tree has widespread CRLF/LF drift across many tracked files
+  (app code, docs and wordlists). `git diff --check` over the full tree reports
+  trailing whitespace/CRLF on files unrelated to the bWAPP work, and
+  `git diff --stat` shows symmetric line churn rather than content changes.
+- This was not caused by the bWAPP row confirmations and was **not fixed**.
+  The 2026-11-14 commit `703d31f` was deliberately scoped to 25 bWAPP files;
+  the scoped `git diff --check` for the edited docs passed. Raw HTTP evidence
+  keeps CRLF on purpose, because those bytes are the captured response.
+- Any future cleanup must be a separate, reviewed line-ending pass with a
+  `.gitattributes` decision for raw evidence. Do not normalize or recommit the
+  whole tree as part of a lab/coverage round.
+- **Status: pending decision (2026-11-14).** The 1289 working-tree changes are
+  CRLF-only (`git diff --ignore-space-at-eol` shows only `.gitignore`); no
+  normalization, history rewrite or cleanup is scheduled. The operator will
+  decide separately.
+
+## bWAPP lab removal — 2026-11-14
+
+- Stopped only the two bWAPP Apache masters (`409916` on 8081 and `468532` on
+  8082); both ports now refuse connections. The Udjat dashboard on 8000,
+  MariaDB on 3306, slapd on 1389 and SSH remained running.
+- Removed `.bench/bwapp` (217 MB), `.bench/bwapp.zip` (15 MB), `/tmp/php-ext`
+  (33 MB), `/tmp/bwapp*`, `/home/kali/udjat-backups`, and the
+  `udjat-run/projects/bwapp-*` directories. The `/mnt/hgfs/Udjat` mount itself
+  and `labs/bwapp` (3.1 MB archive) were kept.
+- Dropped the `bWAPP` schema and the `bwapp@127.0.0.1` user. The MariaDB
+  datadir `/home/kali/bwapp-mysql` was retained because the live server still
+  owns `mysql`, `sys` and `test`.
+- Measured free space: `/mnt/hgfs` +241,401,856 bytes, `/` +58,789,888 bytes,
+  `/tmp` +38,486,016 bytes; the DB/schema checks returned 0 rows.

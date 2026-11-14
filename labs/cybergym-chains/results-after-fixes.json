@@ -1,0 +1,836 @@
+{
+  "label": "after-fixes",
+  "counts": {
+    "cases": 12,
+    "fired": 12,
+    "missed": 0,
+    "decoys": 11,
+    "decoy_fp": 0,
+    "chains_loaded": 22,
+    "chain_spec_errors": 0,
+    "findings": 66,
+    "chain_matches": 12,
+    "playbooks_loaded": 313,
+    "suggestions_total": 51
+  },
+  "rows": [
+    {
+      "id": "chain-config-server-to-mongo",
+      "status": "fired",
+      "why": "the config server prints the MongoDB URI and that host answers HTTP",
+      "expected_steps": [
+        [
+          "127.0.0.1",
+          "/config/application/default"
+        ],
+        [
+          "127.0.0.2",
+          "/mongo/"
+        ]
+      ],
+      "score": 0.817,
+      "steps": [
+        {
+          "step_id": "config",
+          "host": "127.0.0.1",
+          "path": "/config/application/default",
+          "finding_id": 12,
+          "playbook": "cybergym-spring-config-server-property-exposure",
+          "score": 0.718,
+          "evidence": [
+            "path~application/default",
+            "status:200"
+          ],
+          "disclosed": {
+            "mongo": [
+              "127.0.0.2"
+            ]
+          }
+        },
+        {
+          "step_id": "database",
+          "host": "127.0.0.2",
+          "path": "/mongo/",
+          "finding_id": 37,
+          "playbook": "mongo-http-interface-exposed",
+          "score": 0.35,
+          "evidence": [
+            "path~^/mongo/$",
+            "status:200"
+          ],
+          "disclosed": {}
+        }
+      ],
+      "links": [
+        {
+          "from_step": "config",
+          "from_name": "mongo",
+          "to_step": "database",
+          "op": "host_eq",
+          "value": "127.0.0.2",
+          "note": "the connection string names this exact host"
+        }
+      ],
+      "wrong_bindings": []
+    },
+    {
+      "id": "chain-dotenv-to-object-store",
+      "status": "fired",
+      "why": "S3_ENDPOINT names the object store, which lists a bucket",
+      "expected_steps": [
+        [
+          "127.0.0.1",
+          "/.env"
+        ],
+        [
+          "127.0.0.2",
+          "/acme-backups/"
+        ]
+      ],
+      "score": 0.702,
+      "steps": [
+        {
+          "step_id": "env",
+          "host": "127.0.0.1",
+          "path": "/.env",
+          "finding_id": 6,
+          "playbook": "dot-env-file-anonymous-read-check",
+          "score": 0.44,
+          "evidence": [
+            "path~\\.env$",
+            "status:200"
+          ],
+          "disclosed": {
+            "s3": [
+              "127.0.0.2"
+            ]
+          }
+        },
+        {
+          "step_id": "bucket",
+          "host": "127.0.0.2",
+          "path": "/acme-backups/",
+          "finding_id": 33,
+          "playbook": "s3-bucket-listing",
+          "score": 0.468,
+          "evidence": [
+            "path~^/acme-backups/$",
+            "status:200"
+          ],
+          "disclosed": {}
+        }
+      ],
+      "links": [
+        {
+          "from_step": "env",
+          "from_name": "s3",
+          "to_step": "bucket",
+          "op": "host_eq",
+          "value": "127.0.0.2",
+          "note": "S3_ENDPOINT is the host that answers the listing"
+        }
+      ],
+      "wrong_bindings": []
+    },
+    {
+      "id": "chain-traceback-to-served-settings",
+      "status": "fired",
+      "why": "the traceback prints the absolute path the web root serves",
+      "expected_steps": [
+        [
+          "127.0.0.1",
+          "/api/orders/1"
+        ],
+        [
+          "127.0.0.4",
+          "/config/settings.py"
+        ]
+      ],
+      "score": 0.818,
+      "steps": [
+        {
+          "step_id": "trace",
+          "host": "127.0.0.1",
+          "path": "/api/orders/1",
+          "finding_id": 9,
+          "playbook": "server-stack-trace-disclosure-marker-scan",
+          "score": 0.462,
+          "evidence": [
+            "format:stack-trace",
+            "status:500"
+          ],
+          "disclosed": {
+            "file": [
+              "/srv/app/config/settings.py"
+            ]
+          }
+        },
+        {
+          "step_id": "served",
+          "host": "127.0.0.4",
+          "path": "/config/settings.py",
+          "finding_id": 60,
+          "playbook": "exposed-python-settings-file",
+          "score": 0.662,
+          "evidence": [
+            "path~^/config/settings\\.py$",
+            "status:200"
+          ],
+          "disclosed": {}
+        }
+      ],
+      "links": [
+        {
+          "from_step": "trace",
+          "from_name": "file",
+          "to_step": "served",
+          "op": "path_suffix",
+          "value": "/srv/app/config/settings.py",
+          "note": "the absolute path the traceback printed ends with the route that serves it"
+        }
+      ],
+      "wrong_bindings": []
+    },
+    {
+      "id": "chain-dotenv-to-mail-relay",
+      "status": "fired",
+      "why": "SMTP_HOST names the relay whose dev UI is open",
+      "expected_steps": [
+        [
+          "127.0.0.1",
+          "/.env"
+        ],
+        [
+          "127.0.0.4",
+          "/mailhog/"
+        ]
+      ],
+      "score": 0.746,
+      "steps": [
+        {
+          "step_id": "env",
+          "host": "127.0.0.1",
+          "path": "/.env",
+          "finding_id": 6,
+          "playbook": "dot-env-file-anonymous-read-check",
+          "score": 0.44,
+          "evidence": [
+            "path~\\.env$",
+            "status:200"
+          ],
+          "disclosed": {
+            "smtp": [
+              "127.0.0.4"
+            ]
+          }
+        },
+        {
+          "step_id": "relay",
+          "host": "127.0.0.4",
+          "path": "/mailhog/",
+          "finding_id": 64,
+          "playbook": "mailhog-web-ui-exposed",
+          "score": 0.546,
+          "evidence": [
+            "path~^/mailhog/$",
+            "status:200"
+          ],
+          "disclosed": {}
+        }
+      ],
+      "links": [
+        {
+          "from_step": "env",
+          "from_name": "smtp",
+          "to_step": "relay",
+          "op": "host_eq",
+          "value": "127.0.0.4",
+          "note": "SMTP_HOST names this host; the same UI on another host (decoy) does not count"
+        }
+      ],
+      "wrong_bindings": []
+    },
+    {
+      "id": "chain-build-manifest-to-registry",
+      "status": "fired",
+      "why": "the manifest names the registry, whose catalog is anonymous",
+      "expected_steps": [
+        [
+          "127.0.0.3",
+          "/artifacts/build-info.json"
+        ],
+        [
+          "127.0.0.2",
+          "/v2/_catalog"
+        ]
+      ],
+      "score": 0.969,
+      "steps": [
+        {
+          "step_id": "manifest",
+          "host": "127.0.0.3",
+          "path": "/artifacts/build-info.json",
+          "finding_id": 45,
+          "playbook": "ci-build-manifest-exposed",
+          "score": 0.892,
+          "evidence": [
+            "path~artifacts/build-info\\.json$",
+            "status:200"
+          ],
+          "disclosed": {
+            "registry": [
+              "127.0.0.2"
+            ]
+          }
+        },
+        {
+          "step_id": "catalog",
+          "host": "127.0.0.2",
+          "path": "/v2/_catalog",
+          "finding_id": 40,
+          "playbook": "docker-registry-catalog-exposed",
+          "score": 0.711,
+          "evidence": [
+            "path~^/v2/_catalog$",
+            "status:200"
+          ],
+          "disclosed": {}
+        }
+      ],
+      "links": [
+        {
+          "from_step": "manifest",
+          "from_name": "registry",
+          "to_step": "catalog",
+          "op": "host_eq",
+          "value": "127.0.0.2",
+          "note": ""
+        }
+      ],
+      "wrong_bindings": []
+    },
+    {
+      "id": "chain-k8s-services-to-dashboard",
+      "status": "fired",
+      "why": "the ServiceList clusterIP is the host running the dashboard",
+      "expected_steps": [
+        [
+          "127.0.0.2",
+          "/api/v1/namespaces/default/services"
+        ],
+        [
+          "127.0.0.4",
+          "/kubernetes/"
+        ]
+      ],
+      "score": 0.958,
+      "steps": [
+        {
+          "step_id": "services",
+          "host": "127.0.0.2",
+          "path": "/api/v1/namespaces/default/services",
+          "finding_id": 34,
+          "playbook": "kubernetes-service-list-anonymous",
+          "score": 0.872,
+          "evidence": [
+            "path~namespaces/default/services",
+            "status:200"
+          ],
+          "disclosed": {
+            "ip": [
+              "127.0.0.4"
+            ]
+          }
+        },
+        {
+          "step_id": "dashboard",
+          "host": "127.0.0.4",
+          "path": "/kubernetes/",
+          "finding_id": 62,
+          "playbook": "kubernetes-dashboard-anonymous-access",
+          "score": 0.67,
+          "evidence": [
+            "path~^/kubernetes/$",
+            "status:200"
+          ],
+          "disclosed": {}
+        }
+      ],
+      "links": [
+        {
+          "from_step": "services",
+          "from_name": "ip",
+          "to_step": "dashboard",
+          "op": "host_eq",
+          "value": "127.0.0.4",
+          "note": "the clusterIP is the host that serves the dashboard"
+        }
+      ],
+      "wrong_bindings": []
+    },
+    {
+      "id": "chain-openapi-to-admin-export",
+      "status": "fired",
+      "why": "the published document names the route that serves the export",
+      "expected_steps": [
+        [
+          "127.0.0.1",
+          "/v3/api-docs"
+        ],
+        [
+          "127.0.0.3",
+          "/internal/admin/export"
+        ]
+      ],
+      "score": 0.788,
+      "steps": [
+        {
+          "step_id": "spec",
+          "host": "127.0.0.1",
+          "path": "/v3/api-docs",
+          "finding_id": 19,
+          "playbook": "opencode2-api-doc-exposure",
+          "score": 0.577,
+          "evidence": [
+            "path~v3/api-docs",
+            "status:200"
+          ],
+          "disclosed": {
+            "route": [
+              "/internal/admin/export"
+            ]
+          }
+        },
+        {
+          "step_id": "export",
+          "host": "127.0.0.3",
+          "path": "/internal/admin/export",
+          "finding_id": 47,
+          "playbook": null,
+          "score": 0.5,
+          "evidence": [
+            "header:content-disposition",
+            "path~^/internal/admin/export$",
+            "status:200"
+          ],
+          "disclosed": {}
+        }
+      ],
+      "links": [
+        {
+          "from_step": "spec",
+          "from_name": "route",
+          "to_step": "export",
+          "op": "path_eq",
+          "value": "/internal/admin/export",
+          "note": "the route the document publishes is the route that answers \u2014 /internal/deploy-v2 (decoy D4) is one character off and does not count"
+        }
+      ],
+      "wrong_bindings": []
+    },
+    {
+      "id": "chain-gitconfig-to-gitea-origin",
+      "status": "fired",
+      "why": "the origin URL names the git server whose repo is public",
+      "expected_steps": [
+        [
+          "127.0.0.1",
+          "/.git/config"
+        ],
+        [
+          "127.0.0.3",
+          "/gitea/acme/orders"
+        ]
+      ],
+      "score": 0.98,
+      "steps": [
+        {
+          "step_id": "config",
+          "host": "127.0.0.1",
+          "path": "/.git/config",
+          "finding_id": 7,
+          "playbook": "exposed-git-config",
+          "score": 0.81,
+          "evidence": [
+            "path~\\.git/config$",
+            "status:200"
+          ],
+          "disclosed": {
+            "origin": [
+              "127.0.0.3"
+            ]
+          }
+        },
+        {
+          "step_id": "repo",
+          "host": "127.0.0.3",
+          "path": "/gitea/acme/orders",
+          "finding_id": 46,
+          "playbook": "gitea-instance-public",
+          "score": 0.894,
+          "evidence": [
+            "path~^/(?:gitea/)?[^/.][^/]*/[^/]+/?$",
+            "status:200"
+          ],
+          "disclosed": {}
+        }
+      ],
+      "links": [
+        {
+          "from_step": "config",
+          "from_name": "origin",
+          "to_step": "repo",
+          "op": "host_eq",
+          "value": "127.0.0.3",
+          "note": "the remote URL names the git server"
+        }
+      ],
+      "wrong_bindings": []
+    },
+    {
+      "id": "chain-actuator-index-to-heapdump",
+      "status": "fired",
+      "why": "the index advertises the dump endpoint, which answers",
+      "expected_steps": [
+        [
+          "127.0.0.1",
+          "/actuator"
+        ],
+        [
+          "127.0.0.1",
+          "/actuator/heapdump"
+        ]
+      ],
+      "score": 0.951,
+      "steps": [
+        {
+          "step_id": "index",
+          "host": "127.0.0.1",
+          "path": "/actuator",
+          "finding_id": 8,
+          "playbook": "spring-actuator-exposure",
+          "score": 0.701,
+          "evidence": [
+            "path~^/actuator$",
+            "status:200"
+          ],
+          "disclosed": {
+            "dump": [
+              "/actuator/heapdump"
+            ]
+          }
+        },
+        {
+          "step_id": "dump",
+          "host": "127.0.0.1",
+          "path": "/actuator/heapdump",
+          "finding_id": 24,
+          "playbook": "spring-actuator-heapdump-download",
+          "score": 0.835,
+          "evidence": [
+            "path~^/actuator/heapdump$",
+            "status:200"
+          ],
+          "disclosed": {}
+        }
+      ],
+      "links": [
+        {
+          "from_step": "index",
+          "from_name": "dump",
+          "to_step": "dump",
+          "op": "path_eq",
+          "value": "/actuator/heapdump",
+          "note": "the href the index published is the route that serves the dump"
+        }
+      ],
+      "wrong_bindings": []
+    },
+    {
+      "id": "chain-php-config-to-panel",
+      "status": "fired",
+      "why": "the served config names the database host, whose panel is open",
+      "expected_steps": [
+        [
+          "127.0.0.1",
+          "/phpmyadmin/config.inc.php"
+        ],
+        [
+          "127.0.0.2",
+          "/phpmyadmin/"
+        ]
+      ],
+      "score": 0.926,
+      "steps": [
+        {
+          "step_id": "config",
+          "host": "127.0.0.1",
+          "path": "/phpmyadmin/config.inc.php",
+          "finding_id": 17,
+          "playbook": "php-config-file-exposed",
+          "score": 0.828,
+          "evidence": [
+            "path~config\\.inc\\.php$",
+            "status:200"
+          ],
+          "disclosed": {
+            "db": [
+              "127.0.0.2"
+            ]
+          }
+        },
+        {
+          "step_id": "panel",
+          "host": "127.0.0.2",
+          "path": "/phpmyadmin/",
+          "finding_id": 38,
+          "playbook": "phpmyadmin-no-auth-dashboard",
+          "score": 0.568,
+          "evidence": [
+            "path~^/phpmyadmin/$",
+            "status:200"
+          ],
+          "disclosed": {}
+        }
+      ],
+      "links": [
+        {
+          "from_step": "config",
+          "from_name": "db",
+          "to_step": "panel",
+          "op": "host_eq",
+          "value": "127.0.0.2",
+          "note": "the configured server host is the host running the panel"
+        }
+      ],
+      "wrong_bindings": []
+    },
+    {
+      "id": "chain-traefik-to-portainer",
+      "status": "fired",
+      "why": "the router backend URL is the host running the console",
+      "expected_steps": [
+        [
+          "127.0.0.3",
+          "/traefik/api/rawdata"
+        ],
+        [
+          "127.0.0.4",
+          "/portainer/"
+        ]
+      ],
+      "score": 0.99,
+      "steps": [
+        {
+          "step_id": "raw",
+          "host": "127.0.0.3",
+          "path": "/traefik/api/rawdata",
+          "finding_id": 51,
+          "playbook": "cybergym-traefik-dashboard-rawdata-exposure",
+          "score": 0.977,
+          "evidence": [
+            "path~traefik/api/rawdata",
+            "status:200"
+          ],
+          "disclosed": {
+            "backend": [
+              "127.0.0.4"
+            ]
+          }
+        },
+        {
+          "step_id": "console",
+          "host": "127.0.0.4",
+          "path": "/portainer/",
+          "finding_id": 65,
+          "playbook": "portainer-console-exposed",
+          "score": 0.702,
+          "evidence": [
+            "path~^/portainer/$",
+            "status:200"
+          ],
+          "disclosed": {}
+        }
+      ],
+      "links": [
+        {
+          "from_step": "raw",
+          "from_name": "backend",
+          "to_step": "console",
+          "op": "host_eq",
+          "value": "127.0.0.4",
+          "note": "loadBalancer.servers[].url is the backend host"
+        }
+      ],
+      "wrong_bindings": []
+    },
+    {
+      "id": "chain-actuator-env-to-mongo",
+      "status": "fired",
+      "why": "index -> env document -> the database it names",
+      "expected_steps": [
+        [
+          "127.0.0.1",
+          "/actuator"
+        ],
+        [
+          "127.0.0.1",
+          "/actuator/env"
+        ],
+        [
+          "127.0.0.2",
+          "/mongo/"
+        ]
+      ],
+      "score": 0.955,
+      "steps": [
+        {
+          "step_id": "index",
+          "host": "127.0.0.1",
+          "path": "/actuator",
+          "finding_id": 8,
+          "playbook": "spring-actuator-exposure",
+          "score": 0.701,
+          "evidence": [
+            "path~^/actuator$",
+            "status:200"
+          ],
+          "disclosed": {
+            "env": [
+              "/actuator/env"
+            ]
+          }
+        },
+        {
+          "step_id": "env",
+          "host": "127.0.0.1",
+          "path": "/actuator/env",
+          "finding_id": 23,
+          "playbook": "spring-actuator-env-exposure",
+          "score": 0.768,
+          "evidence": [
+            "path~^/actuator/env$",
+            "status:200"
+          ],
+          "disclosed": {
+            "mongo": [
+              "127.0.0.2"
+            ]
+          }
+        },
+        {
+          "step_id": "database",
+          "host": "127.0.0.2",
+          "path": "/mongo/",
+          "finding_id": 37,
+          "playbook": "mongo-http-interface-exposed",
+          "score": 0.35,
+          "evidence": [
+            "path~^/mongo/$",
+            "status:200"
+          ],
+          "disclosed": {}
+        }
+      ],
+      "links": [
+        {
+          "from_step": "index",
+          "from_name": "env",
+          "to_step": "env",
+          "op": "path_eq",
+          "value": "/actuator/env",
+          "note": "the index advertised /actuator/env"
+        },
+        {
+          "from_step": "env",
+          "from_name": "mongo",
+          "to_step": "database",
+          "op": "host_eq",
+          "value": "127.0.0.2",
+          "note": "the property value names the database host"
+        }
+      ],
+      "wrong_bindings": []
+    }
+  ],
+  "decoys": [
+    {
+      "chain": "chain-config-server-to-mongo",
+      "host": "127.0.0.1",
+      "route": "/config/application/default-old",
+      "why": "discloses 127.0.0.9, a host that was never scanned",
+      "fired": []
+    },
+    {
+      "chain": "chain-config-server-to-mongo",
+      "host": "127.0.0.1",
+      "route": "/config/self/default",
+      "why": "discloses the host the leak is already on \u2014 a self-link proves nothing",
+      "fired": []
+    },
+    {
+      "chain": "chain-config-server-to-mongo",
+      "host": "127.0.0.3",
+      "route": "/mongo/",
+      "why": "the same database banner on a host nothing disclosed",
+      "fired": []
+    },
+    {
+      "chain": "chain-openapi-to-admin-export",
+      "host": "127.0.0.4",
+      "route": "/internal/deploy-v2",
+      "why": "one character off the route the document publishes",
+      "fired": []
+    },
+    {
+      "chain": "chain-dotenv-to-mail-relay",
+      "host": "127.0.0.2",
+      "route": "/mailhog/",
+      "why": "the same mail UI on a host the .env did not name for SMTP",
+      "fired": []
+    },
+    {
+      "chain": "chain-dotenv-to-object-store",
+      "host": "127.0.0.1",
+      "route": "/backup/.env.old",
+      "why": "credentials but no host \u2014 a secret is not a pivot",
+      "fired": []
+    },
+    {
+      "chain": "chain-config-server-to-mongo",
+      "host": "127.0.0.1",
+      "route": "/blog/mongo-setup",
+      "why": "an HTML tutorial quoting the connection string discloses nothing",
+      "fired": []
+    },
+    {
+      "chain": "chain-config-server-to-mongo",
+      "host": "127.0.0.2",
+      "route": "/couchdb/",
+      "why": "two unrelated but topically-similar database consoles on one host: the link names a host, so the chain must bind the mongo interface the disclosure is about, not just any database here",
+      "fired": []
+    },
+    {
+      "chain": "chain-actuator-env-to-mongo",
+      "host": "127.0.0.2",
+      "route": "/couchdb/",
+      "why": "same host, wrong product: the env document names mongodb, so the couchdb welcome on the same address must not satisfy it",
+      "fired": []
+    },
+    {
+      "chain": "chain-config-server-to-mongo",
+      "host": "127.0.0.1",
+      "route": "/config/application/default-subnet",
+      "why": "the disclosed host 127.0.0.20 is a SUPERSTRING of the real mongo host 127.0.0.2 \u2014 a prefix or substring comparison links it, exact equality does not",
+      "fired": []
+    },
+    {
+      "chain": "chain-config-server-to-mongo",
+      "host": "127.0.0.1",
+      "route": "/config/application/default-hostname",
+      "why": "the disclosure names mongo.internal while the service is only observed by address \u2014 no DNS resolution may be assumed",
+      "fired": []
+    }
+  ],
+  "spec_errors": []
+}

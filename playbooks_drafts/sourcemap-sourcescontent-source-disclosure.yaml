@@ -1,0 +1,25 @@
+id: sourcemap-sourcescontent-source-disclosure
+category: CONFIG
+severity: high
+trigger:
+  indicator: A served source map carries `sourcesContent`, i.e. the original source of the bundle.
+  context: The map includes the code, not just the symbol table; this is the write-up's production-sourcemap step.
+confidence: low
+auto_try: false
+requires_second_confirmation: false
+source: "public write-up: Joseph Thacker & xssdoctor, The Bug Bounty Singularity: Our Hackbot (2026-07-01), https://josephthacker.com/hacking/2026/07/01/we-built-a-hackbot.html"
+notes: >-
+  DERIVED FROM A PUBLIC WRITE-UP, INVENTED FIXTURE: the vulnerability class and the discovery idea come from the source above; the lab instance is an invented lookalike, not the reported target, and no CVE is claimed. The strong-format floor applies: a complete original source is sufficient evidence on its own.
+exclude: []
+steps:
+- 'Send one GET to the map endpoint, without credentials.'
+- 'Confirm only when `"sourcesContent"` is present together with `"mappings"` (or `"webpack://"`).'
+- 'Evidence is the field name and the source count only; never quote source contents.'
+references: []
+tier: draft
+keywords:
+- sourcemap
+- sourcescontent
+body_formats:
+- sourcemap-sourcescontent
+body_formats_required: true

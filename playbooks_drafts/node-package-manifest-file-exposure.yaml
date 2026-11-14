@@ -1,0 +1,33 @@
+id: node-package-manifest-file-exposure
+category: INFO
+trigger:
+  indicator: http://example.test/package.json
+confidence: low
+auto_try: false
+requires_second_confirmation: false
+source: 'writeup: C:\Users\Mohamed Hassan\AppData\Local\Temp\opencode\writeups_opencode_batch2\18_node_package_manifest_file_exposure.md'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=C:\Users\Mohamed Hassan\AppData\Local\Temp\opencode\writeups_opencode_batch2\18_node_package_manifest_file_exposure.md;
+  extraction=offline; extracted_at=2026-10-23T08:02:18+00:00; UNTESTED - methodology
+  only, never auto-run.
+
+  Offline parse: 0 weapon line(s) and 0 code block(s) dropped by the denylist. Unreviewed
+  heuristic — operator must edit before saving. An exposed package.json hands attackers
+  the exact dependency inventory (and often private package names) for version-targeted
+  exploits; the fix is keeping manifests out of the deployed web root.
+
+  Related: apache-status-page-anonymous-access'
+exclude: []
+steps:
+- Send one HTTP GET to `<base>/package.json`, without following redirects.
+- 'Confirm exposure only when the response is HTTP 200 AND the body is a package manifest:
+  a "name" field together with "dependencies" or "devDependencies".'
+- An HTTP 200 without that structure (soft-404, unrelated JSON) is not found; HTTP
+  401/403 is access-controlled; HTTP 404/410 is absent.
+- HTTP 301/302 is inconclusive; HTTP 429/5xx is inconclusive and rerun.
+- Evidence names field presence only — never quote package names, versions, or the
+  dependency tree from the manifest.
+- The finding is manifest readability; dependency-version CVE mapping is a separate,
+  scoped follow-up.
+references: []
+tier: draft
+keywords: []

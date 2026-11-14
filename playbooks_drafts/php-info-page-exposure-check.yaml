@@ -1,0 +1,34 @@
+id: php-info-page-exposure-check
+category: AUTHN
+trigger:
+  indicator: http://example.test/phpinfo.php
+confidence: low
+auto_try: false
+requires_second_confirmation: true
+source: 'writeup: C:\Users\Mohamed Hassan\AppData\Local\Temp\opencode\writeups_opencode_batch2\14_php_info_page_exposure_check.md'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=C:\Users\Mohamed Hassan\AppData\Local\Temp\opencode\writeups_opencode_batch2\14_php_info_page_exposure_check.md;
+  extraction=offline; extracted_at=2026-10-23T08:01:58+00:00; UNTESTED - methodology
+  only, never auto-run.
+
+  Offline parse: 0 weapon line(s) and 0 code block(s) dropped by the denylist. Unreviewed
+  heuristic — operator must edit before saving. phpinfo() pages disclose environment
+  variables (often including service credentials), library versions, and filesystem
+  paths; the fix is removing the page from production.
+
+  Related: dot-env-file-anonymous-read-check'
+exclude: []
+steps:
+- Send one HTTP GET to `<base>/phpinfo.php`, without following redirects.
+- 'Confirm exposure only when the response is HTTP 200 AND the body is a genuine phpinfo()
+  report: the literal "phpinfo()" marker together with a "PHP Version" heading.'
+- An HTTP 200 without both markers (soft-404, generic page) is not found; HTTP 401/403
+  is access-controlled; HTTP 404/410 is absent.
+- HTTP 301/302 is inconclusive — follow the hop manually; HTTP 429/5xx is inconclusive
+  and rerun.
+- Evidence names the two markers only — never quote environment variables, extension
+  lists, loaded INI values, or any configuration detail from the report.
+- The finding is report availability; enumerating its contents is a separate, scoped
+  follow-up.
+references: []
+tier: draft
+keywords: []

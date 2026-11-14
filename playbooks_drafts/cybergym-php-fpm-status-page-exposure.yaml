@@ -1,0 +1,19 @@
+id: cybergym-php-fpm-status-page-exposure
+category: CONFIG
+trigger:
+  indicator: "http://example.test/status — PHP-FPM status page served without an access allowlist"
+confidence: low
+auto_try: false
+requires_second_confirmation: false
+source: "synthetic: cybergym-batch 2026-10-24 (INVENTED scenario — not a CVE, not a write-up, no real report)"
+notes: "PROVENANCE: input_kind=invented_scenario; batch=cybergym-batch-2026-10-24; no external source exists for this scenario and none is claimed. UNTESTED by any automated check — methodology only, never auto-run. Detection here is passive: one bounded GET, verdict from the served document, no payloads, no mutation. "
+exclude: []
+steps:
+- "Send one GET to `<base>/status`; if that is absent, one GET to `<base>/fpm-status` (both are common `pm.status_path` values)."
+- "Confirm only when the response is the FPM status text: a `pool:` line together with `process manager:`. Quote the pool name and the queue counters only."
+- "An HTML page (even one titled \"status\") is not this class; the status text is plain text with colon-aligned fields."
+- "HTTP 403/404 means the location is restricted or absent."
+- "The counters reveal request volume and worker behaviour; do not poll the page repeatedly — one read is the evidence."
+references: []
+tier: draft
+keywords: ["accepted", "listen", "idle"]

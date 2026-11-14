@@ -1,0 +1,30 @@
+== 1. population per run ==
+file                   findings endpoints captured pending error suggest  drain exact_ok
+----------------------------------------------------------------------------------------
+results-stabA1.json         223       208      208       0     0     148      0      135
+results-stabA2.json         223       208      208       0     0     148      0      135
+results-stabA3.json         223       208      208       0     0     148      0      135
+results-stabB1.json         223       208      208       0     0     148      0      135
+results-stabB2.json         223       208      208       0     0     148      0      135
+results-stabB3.json         223       208      208       0     0     148      0      135
+results-stabB4.json         223       208      208       0     0     148      0      135
+results-stabB5.json         223       208      208       0     0     148      0      135
+
+== 2. per-route agreement ==
+results-stabA2.json    shared=187 identical=187 differ=  0 missing=0 extra=0
+results-stabA3.json    shared=187 identical=187 differ=  0 missing=0 extra=0
+results-stabB1.json    shared=187 identical=187 differ=  0 missing=0 extra=0
+results-stabB2.json    shared=187 identical=187 differ=  0 missing=0 extra=0
+results-stabB3.json    shared=187 identical=187 differ=  0 missing=0 extra=0
+results-stabB4.json    shared=187 identical=187 differ=  0 missing=0 extra=0
+results-stabB5.json    shared=187 identical=187 differ=  0 missing=0 extra=0
+
+== 3. capture gaps per run ==
+results-stabA1.json      0 route(s) without a usable capture
+results-stabA2.json      0 route(s) without a usable capture
+results-stabA3.json      0 route(s) without a usable capture
+results-stabB1.json      0 route(s) without a usable capture
+results-stabB2.json      0 route(s) without a usable capture
+results-stabB3.json      0 route(s) without a usable capture
+results-stabB4.json      0 route(s) without a usable capture
+results-stabB5.json      0 route(s) without a usable capture

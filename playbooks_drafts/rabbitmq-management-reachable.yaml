@@ -1,0 +1,24 @@
+id: rabbitmq-management-reachable
+category: AUTHN
+trigger:
+  indicator: http://host:15672/api/overview
+confidence: low
+auto_try: false
+requires_second_confirmation: true
+source: 'writeup: h1-#753602'
+notes: 'PROVENANCE: input_kind=writeup; input_ref=hackerone.com/reports/753602; extraction=offline;
+  extracted_at=2026-10-22T22:21:05+00:00; UNTESTED - methodology only, never auto-run.
+
+  Offline parse: 0 weapon line(s) and 0 code block(s) dropped by the denylist. Unreviewed
+  heuristic — operator must edit before saving. Bind the management plugin to a private
+  interface or restrict by firewall, keep default guest credentials disabled, and
+  require monitoring-role accounts only.'
+exclude: []
+steps:
+- Send a GET with no payload to the operator-supplied management URL (`http://<host>:15672/api/overview`).
+- Confirm only when the response is `200` and the JSON body contains `"management_version"`
+  or `"rabbitmq_version"`.
+- A `401` counts as authentication enforced (not exposed); the verdict stays not_found.
+references: []
+tier: draft
+keywords: []

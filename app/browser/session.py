@@ -1,0 +1,44 @@
+"""Host-locked auth headers for the browser verifier.
+
+The browser layer must not know whether a saved session uses cookies, a bearer
+token or a future header-based scheme.  ``sessions.headers_for`` is the single
+policy point; this helper only binds that policy to the candidate URL's exact
+host and port.  Values are returned to the transport and are never logged.
+"""
+
+from __future__ import annotations
+
+from urllib.parse import urlsplit
+
+from app import sessions
+
+
+def headers_for_url(project, session_name: str, url: str) -> dict[str, str]:
+    """Return the session's headers for this URL, or raise SessionError.
+
+    The host includes the explicit port (when present), so a session bound to
+    ``shop.test:3000`` is never sent to ``shop.test`` on port 80/443.
+    """
+    parts = urlsplit(url)
+    if parts.scheme not in ("http", "https") or not parts.hostname:
+        raise sessions.SessionError(
+            "browser session needs an absolute http(s) URL"
+        )
+    host = parts.hostname.lower()
+    try:
+        port = parts.port
+    except ValueError:
+        raise sessions.SessionError("browser URL has an invalid port") from None
+    # An IPv6 literal must be bracketed to carry a port: [::1]:8080, not
+    # ::1:8080 (which is a valid address on its own).
+    if ":" in host:
+        host = f"[{host}]"
+    if port:
+        host = f"{host}:{port}"
+    headers = sessions.headers_for(project, session_name, host, parts.scheme)
+    if not headers:
+        raise sessions.SessionError(
+            f"session {session_name!r} is not available for {host!r} "
+            "(host-locked, expired, or https_only)"
+        )
+    return dict(headers)
