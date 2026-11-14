@@ -2,6 +2,54 @@
 
 > اقرأ `AGENTS.md` أولًا (الخطة الثابتة)، ثم هذا الملف (الحالة الحالية)، قبل أي شغل في أي session.
 
+## WebGoat 91-assignment round — final suite + evidence integrity (2026-11-14, resumed)
+
+**Resumed at a new Kali host** (`192.168.1.5`; the earlier `192.168.8.72` is gone).
+WebGoat 2025.3 was still running on `127.0.0.1:8080`, WebWolf on `9090`, disk
+`/` at **92%** (6.5G free — monitor; it was 91%).
+
+**Full suite (the run the previous session stopped before):**
+
+```
+Ran 3227 tests in 1919.439s
+OK (skipped=2)
+```
+
+3211 → 3227 = +16 tests from the three new class detectors. Slower than usual
+because WebGoat's JVM and two harness runs shared the box.
+
+**Defect found and fixed — evidence integrity in the lab harness.**
+The 2026-11-14 evidence file had three IDOR rows written as `passed` with
+`requests: []`: `idor-own-alt-path`, `idor-other-profile`, `idor-edit-other`.
+They did pass (the lesson returned `lessonCompleted: true`), but the requests
+lived on a second `Client` whose log was never merged — an unsupported claim in
+a file that is supposed to be the raw record.
+
+- `_idor_client(parent)` now shares the parent's log list; every IDOR attempt
+  passes `c`.
+- `run_attempts` fails closed: a success with an empty log becomes `error`
+  ("evidence guard: success reported with no recorded request") and the run
+  exits 1.
+- Removing the now-redundant `c.log.extend(other.log)` in `idor_own_profile`
+  (a shared list extended with itself doubled every entry: 4 requests instead
+  of 2).
+- `labs/webgoat/test_harness_evidence.py` — 4 tests, 4/4 OK on Kali; against
+  `HEAD` the old harness writes `status=passed, requests=0, exit=0` (simulated
+  and recorded in the report).
+
+**Re-run:** 92 attempts, **84 passed, 0 failed, 8 skipped, 0 errors**. Every
+`passed` row carries ≥1 request and `lessonCompleted: true` (automated check,
+zero exceptions). Evidence: `labs/webgoat/evidence/solve-20261114T193902Z.json`
+(SHA-256 `77a1d230d150b4be4c7c020680d9c5b98aa0bebf62bae0022934d87051795d0f`).
+
+**Result unchanged:** 91 assignment pages, **82 confirmed, 3 evidence-only,
+6 blocked** (technical reasons in `REPORT-2026-11-14.md` §14.5). The three IDOR
+confirmations were already counted; they are now evidenced.
+
+**Handoff for the next session:** `HANDOFF-2026-11-14.md` (environment, state,
+commands, what is left, red lines).
+
+
 ## WebGoat path-aware scan + honest suggestion precision (2026-11-14, later)
 
 **What broke and was fixed generally:** the target URL's path was discarded, so

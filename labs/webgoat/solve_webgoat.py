@@ -1590,12 +1590,18 @@ def access_hash_admin(c: Client) -> Outcome:
 # ---------------------------------------------------------------------------
 
 
-def _idor_client() -> Client:
+def _idor_client(parent: Client | None = None) -> Client:
     password = os.environ.get("WEBGOAT_PASSWORD")
     if not password:
         password = DEFAULT_PASSWORD_FILE.read_text(encoding="utf-8").strip()
     # IDOR endpoints require both the WebGoat container session and the lesson session.
     other = login(password, Client())
+    if parent is not None:
+        # One evidence trail per attempt. A secondary client holds the only
+        # record of what the attempt actually sent; without this the three IDOR
+        # rows were written as `passed` with `requests: []` in the 2026-11-14
+        # evidence file — a success the file could not show.
+        other.log = parent.log
     result = other.post("/WebGoat/IDOR/login", {"username": "tom", "password": "cat"})
     if not result.lesson_completed:
         raise RuntimeError("IDOR lesson login failed")
@@ -1609,7 +1615,7 @@ def idor_login(c: Client) -> Outcome:
 
 @attempt("idor-own-alt-path", "IDOR", "IDORViewOwnProfileAltUrl")
 def idor_own_alt(c: Client) -> Outcome:
-    other = _idor_client()
+    other = _idor_client(c)
     return Outcome(
         _any_completed(
             [other.post("/WebGoat/IDOR/profile/alt-path", {"url": "WebGoat/IDOR/profile/2342384"})]
@@ -1619,13 +1625,13 @@ def idor_own_alt(c: Client) -> Outcome:
 
 @attempt("idor-other-profile", "IDOR", "IDORViewOtherProfile")
 def idor_other(c: Client) -> Outcome:
-    other = _idor_client()
+    other = _idor_client(c)
     return Outcome(_any_completed([other.get("/WebGoat/IDOR/profile/2342388")]))
 
 
 @attempt("idor-edit-other", "IDOR", "IDOREditOtherProfile")
 def idor_edit(c: Client) -> Outcome:
-    other = _idor_client()
+    other = _idor_client(c)
     return Outcome(
         _any_completed(
             [
@@ -1649,10 +1655,11 @@ def idor_diff(c: Client) -> Outcome:
 
 @attempt("idor-own-profile", "IDOR", "IDORViewOwnProfile")
 def idor_own_profile(c: Client) -> Outcome:
-    other = _idor_client()
+    other = _idor_client(c)
     r = other.get("/WebGoat/IDOR/profile")
     data = r.json if isinstance(r.json, dict) else {}
-    c.log.extend(other.log)
+    # No manual merge: `_idor_client(c)` already shares the attempt's log list,
+    # and extending a list with itself would duplicate every recorded request.
     return Outcome(
         bool(data.get("userId")),
         note="profile render confirmed; this endpoint has no lessonCompleted oracle",
@@ -1991,6 +1998,13 @@ def run_attempts(only: list[str], dry_run: bool = False) -> int:
                     for entry in c.log
                     if isinstance(entry.get("response_json"), dict)
                 )
+            # Evidence guard: a pass has to show the request that earned it.
+            # The three IDOR attempts used a second client and returned
+            # `passed` with an empty request log, which is indistinguishable
+            # from a claim. Fail closed instead of writing an unsupported pass.
+            if completed and not c.log:
+                raise RuntimeError(
+                    "evidence guard: success reported with no recorded request")
             status = "passed" if completed else "failed"
             if completed:
                 passed += 1

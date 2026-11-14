@@ -58,327 +58,529 @@
       "category": "Introduction",
       "menu_name": "webwolf.title",
       "menu_complete": false,
-      "coverage_status": "manual",
+      "coverage_status": "confirmed",
       "probe_id": null,
-      "assignment_confirmations": [],
-      "reason": "inventoried; no lesson-specific bounded probe executed"
+      "assignment_confirmations": [
+        "MailCheck",
+        "Landing"
+      ],
+      "reason": "final 91-page pass: 2 confirmed, 1 behavior-only, 0 blocked",
+      "assignment_results": {
+        "confirmed": 2,
+        "evidence_only": 1
+      }
     },
     {
       "class": "HttpBasics",
       "category": "General",
       "menu_name": "1.http-basics.title",
       "menu_complete": false,
-      "coverage_status": "manual",
+      "coverage_status": "confirmed",
       "probe_id": null,
-      "assignment_confirmations": [],
-      "reason": "inventoried; no lesson-specific bounded probe executed"
+      "assignment_confirmations": [
+        "Lesson",
+        "Quiz"
+      ],
+      "reason": "final 91-page pass: 2 confirmed, 0 behavior-only, 0 blocked",
+      "assignment_results": {
+        "confirmed": 2
+      }
     },
     {
       "class": "HttpProxies",
       "category": "General",
       "menu_name": "2.http-proxies.title",
       "menu_complete": false,
-      "coverage_status": "manual",
+      "coverage_status": "confirmed",
       "probe_id": null,
-      "assignment_confirmations": [],
-      "reason": "inventoried; no lesson-specific bounded probe executed"
+      "assignment_confirmations": [
+        "InterceptRequest"
+      ],
+      "reason": "final 91-page pass: 1 confirmed, 0 behavior-only, 0 blocked",
+      "assignment_results": {
+        "confirmed": 1
+      }
     },
     {
       "class": "ChromeDevTools",
       "category": "General",
       "menu_name": "3.chrome-dev-tools.title",
       "menu_complete": false,
-      "coverage_status": "manual",
+      "coverage_status": "confirmed",
       "probe_id": null,
-      "assignment_confirmations": [],
-      "reason": "inventoried; no lesson-specific bounded probe executed"
+      "assignment_confirmations": [
+        "NetworkLesson",
+        "NetworkDummy"
+      ],
+      "reason": "final 91-page pass: 2 confirmed, 0 behavior-only, 0 blocked",
+      "assignment_results": {
+        "confirmed": 2
+      }
     },
     {
       "class": "CIA",
       "category": "General",
       "menu_name": "4.cia.title",
       "menu_complete": false,
-      "coverage_status": "manual",
+      "coverage_status": "confirmed",
       "probe_id": null,
-      "assignment_confirmations": [],
-      "reason": "inventoried; no lesson-specific bounded probe executed"
+      "assignment_confirmations": [
+        "CIAQuiz"
+      ],
+      "reason": "final 91-page pass: 1 confirmed, 0 behavior-only, 0 blocked",
+      "assignment_results": {
+        "confirmed": 1
+      }
     },
     {
       "class": "LessonTemplate",
       "category": "General",
       "menu_name": "lesson-template.title",
       "menu_complete": false,
-      "coverage_status": "manual",
+      "coverage_status": "confirmed",
       "probe_id": null,
-      "assignment_confirmations": [],
-      "reason": "inventoried; no lesson-specific bounded probe executed"
+      "assignment_confirmations": [
+        "SampleAttack"
+      ],
+      "reason": "final 91-page pass: 1 confirmed, 0 behavior-only, 0 blocked",
+      "assignment_results": {
+        "confirmed": 1
+      }
     },
     {
       "class": "HijackSession",
       "category": "(A1) Broken Access Control",
       "menu_name": "hijacksession.title",
       "menu_complete": false,
-      "coverage_status": "manual",
+      "coverage_status": "blocked",
       "probe_id": null,
       "assignment_confirmations": [],
-      "reason": "inventoried; no lesson-specific bounded probe executed"
+      "reason": "final 91-page pass: 0 confirmed, 0 behavior-only, 1 blocked",
+      "assignment_results": {
+        "blocked": 1
+      }
     },
     {
       "class": "IDOR",
       "category": "(A1) Broken Access Control",
       "menu_name": "idor.title",
       "menu_complete": false,
-      "coverage_status": "bounded_probe",
+      "coverage_status": "confirmed",
       "probe_id": "idor-profile",
       "assignment_confirmations": [
-        "IDORLogin",
-        "IDORViewOtherProfile"
+        "Login",
+        "OwnProfileAltUrl",
+        "OtherProfile",
+        "EditOtherProfile",
+        "DiffAttributes"
       ],
-      "reason": "tom read Buffalo Bill profile 2342388"
+      "reason": "final 91-page pass: 5 confirmed, 1 behavior-only, 0 blocked",
+      "assignment_results": {
+        "confirmed": 5,
+        "evidence_only": 1
+      }
     },
     {
       "class": "MissingFunctionAC",
       "category": "(A1) Broken Access Control",
       "menu_name": "missing-function-access-control.title",
       "menu_complete": false,
-      "coverage_status": "manual",
+      "coverage_status": "confirmed",
       "probe_id": null,
-      "assignment_confirmations": [],
-      "reason": "inventoried; no lesson-specific bounded probe executed"
+      "assignment_confirmations": [
+        "HiddenMenus",
+        "YourHash",
+        "YourHashAdmin"
+      ],
+      "reason": "final 91-page pass: 3 confirmed, 0 behavior-only, 0 blocked",
+      "assignment_results": {
+        "confirmed": 3
+      }
     },
     {
       "class": "SpoofCookie",
       "category": "(A1) Broken Access Control",
       "menu_name": "spoofcookie.title",
       "menu_complete": false,
-      "coverage_status": "manual",
+      "coverage_status": "confirmed",
       "probe_id": null,
-      "assignment_confirmations": [],
-      "reason": "inventoried; no lesson-specific bounded probe executed"
+      "assignment_confirmations": [
+        "Assignment"
+      ],
+      "reason": "final 91-page pass: 1 confirmed, 0 behavior-only, 0 blocked",
+      "assignment_results": {
+        "confirmed": 1
+      }
     },
     {
       "class": "Cryptography",
       "category": "(A2) Cryptographic Failures",
       "menu_name": "6.crypto.title",
       "menu_complete": false,
-      "coverage_status": "manual",
+      "coverage_status": "confirmed",
       "probe_id": null,
-      "assignment_confirmations": [],
-      "reason": "inventoried; no lesson-specific bounded probe executed"
+      "assignment_confirmations": [
+        "XOR",
+        "BasicAuth",
+        "Hashing",
+        "SecureDefaults",
+        "Signing"
+      ],
+      "reason": "final 91-page pass: 5 confirmed, 0 behavior-only, 0 blocked",
+      "assignment_results": {
+        "confirmed": 5
+      }
     },
     {
       "class": "SqlInjection",
       "category": "(A3) Injection",
       "menu_name": "1.sql.injection.title",
       "menu_complete": false,
-      "coverage_status": "bounded_probe",
+      "coverage_status": "partial",
       "probe_id": "sqli-numeric",
       "assignment_confirmations": [
-        "SqlInjectionLesson5b"
+        "Lesson2",
+        "Lesson3",
+        "Lesson4",
+        "Lesson5",
+        "Lesson5a",
+        "Lesson5b",
+        "Lesson8",
+        "Lesson9"
       ],
-      "reason": "read-only numeric SQLi returned the full user_data table; lesson has more assignments"
+      "reason": "final 91-page pass: 8 confirmed, 0 behavior-only, 1 blocked",
+      "assignment_results": {
+        "confirmed": 8,
+        "blocked": 1
+      }
     },
     {
       "class": "SqlInjectionAdvanced",
       "category": "(A3) Injection",
       "menu_name": "2.sql.advanced.title",
       "menu_complete": false,
-      "coverage_status": "manual",
+      "coverage_status": "confirmed",
       "probe_id": null,
-      "assignment_confirmations": [],
-      "reason": "inventoried; no lesson-specific bounded probe executed"
+      "assignment_confirmations": [
+        "Lesson6a",
+        "Lesson6b",
+        "Quiz"
+      ],
+      "reason": "final 91-page pass: 3 confirmed, 0 behavior-only, 0 blocked",
+      "assignment_results": {
+        "confirmed": 3
+      }
     },
     {
       "class": "SqlInjectionMitigations",
       "category": "(A3) Injection",
       "menu_name": "3.sql.mitigation.title",
       "menu_complete": false,
-      "coverage_status": "manual",
+      "coverage_status": "confirmed",
       "probe_id": null,
-      "assignment_confirmations": [],
-      "reason": "inventoried; no lesson-specific bounded probe executed"
+      "assignment_confirmations": [
+        "Lesson10a",
+        "Lesson10b",
+        "Lesson12a",
+        "SqlOnlyInputValidation"
+      ],
+      "reason": "final 91-page pass: 4 confirmed, 0 behavior-only, 0 blocked",
+      "assignment_results": {
+        "confirmed": 4
+      }
     },
     {
       "class": "CrossSiteScripting",
       "category": "(A3) Injection",
       "menu_name": "4.xss.title",
       "menu_complete": false,
-      "coverage_status": "bounded_probe",
+      "coverage_status": "confirmed",
       "probe_id": "xss-reflected",
       "assignment_confirmations": [
-        "CrossSiteScriptingLesson5a"
+        "Lesson1",
+        "Lesson5a",
+        "DOM"
       ],
-      "reason": "reflected <script> accepted; lesson has more assignments"
+      "reason": "final 91-page pass: 3 confirmed, 0 behavior-only, 0 blocked",
+      "assignment_results": {
+        "confirmed": 3
+      }
     },
     {
       "class": "CrossSiteScriptingStored",
       "category": "(A3) Injection",
       "menu_name": "5.xss-stored.title",
       "menu_complete": false,
-      "coverage_status": "manual",
+      "coverage_status": "confirmed",
       "probe_id": null,
-      "assignment_confirmations": [],
-      "reason": "inventoried; no lesson-specific bounded probe executed"
+      "assignment_confirmations": [
+        "StoredXssComments",
+        "StoredVerifier"
+      ],
+      "reason": "final 91-page pass: 2 confirmed, 0 behavior-only, 0 blocked",
+      "assignment_results": {
+        "confirmed": 2
+      }
     },
     {
       "class": "CrossSiteScriptingMitigation",
       "category": "(A3) Injection",
       "menu_name": "6.xss-mitigation.title",
       "menu_complete": false,
-      "coverage_status": "manual",
+      "coverage_status": "confirmed",
       "probe_id": null,
-      "assignment_confirmations": [],
-      "reason": "inventoried; no lesson-specific bounded probe executed"
+      "assignment_confirmations": [
+        "Lesson3",
+        "Lesson4"
+      ],
+      "reason": "final 91-page pass: 2 confirmed, 0 behavior-only, 0 blocked",
+      "assignment_results": {
+        "confirmed": 2
+      }
     },
     {
       "class": "PathTraversal",
       "category": "(A3) Injection",
       "menu_name": "path-traversal-title",
       "menu_complete": false,
-      "coverage_status": "bounded_probe",
+      "coverage_status": "confirmed",
       "probe_id": "traversal-file-read-random-picture",
-      "assignment_confirmations": [],
-      "reason": "read-only random-picture traversal read confirmed (control clean); upload/zip-slip writes remain dossier-only"
+      "assignment_confirmations": [
+        "ProfileUpload",
+        "ProfileUploadFix",
+        "RemoveUserInput",
+        "Retrieval",
+        "ZipSlip"
+      ],
+      "reason": "final 91-page pass: 5 confirmed, 0 behavior-only, 0 blocked",
+      "assignment_results": {
+        "confirmed": 5
+      }
     },
     {
       "class": "CSRF",
       "category": "(A5) Security Misconfiguration",
       "menu_name": "csrf.title",
       "menu_complete": false,
-      "coverage_status": "blocked",
+      "coverage_status": "confirmed",
       "probe_id": "csrf-surface",
-      "assignment_confirmations": [],
-      "reason": "state-changing critical; dossier at dossiers/CSRF.md"
+      "assignment_confirmations": [
+        "ConfirmFlag1",
+        "ForgedReviews",
+        "CSRFFeedback",
+        "CSRFLogin"
+      ],
+      "reason": "final 91-page pass: 4 confirmed, 1 behavior-only, 0 blocked",
+      "assignment_results": {
+        "confirmed": 4,
+        "evidence_only": 1
+      }
     },
     {
       "class": "XXE",
       "category": "(A5) Security Misconfiguration",
       "menu_name": "xxe.title",
       "menu_complete": false,
-      "coverage_status": "blocked",
+      "coverage_status": "confirmed",
       "probe_id": "xxe-surface",
-      "assignment_confirmations": [],
-      "reason": "critical; dossier at dossiers/XXE.md"
+      "assignment_confirmations": [
+        "Simple",
+        "ContentType",
+        "Blind"
+      ],
+      "reason": "final 91-page pass: 3 confirmed, 0 behavior-only, 0 blocked",
+      "assignment_results": {
+        "confirmed": 3
+      }
     },
     {
       "class": "VulnerableComponents",
       "category": "(A6) Vuln & Outdated Components",
       "menu_name": "vulnerable-components.title",
       "menu_complete": false,
-      "coverage_status": "manual",
+      "coverage_status": "blocked",
       "probe_id": null,
       "assignment_confirmations": [],
-      "reason": "inventoried; no lesson-specific bounded probe executed"
+      "reason": "final 91-page pass: 0 confirmed, 0 behavior-only, 1 blocked",
+      "assignment_results": {
+        "blocked": 1
+      }
     },
     {
       "class": "AuthBypass",
       "category": "(A7) Identity & Auth Failure",
       "menu_name": "auth-bypass.title",
       "menu_complete": false,
-      "coverage_status": "manual",
+      "coverage_status": "confirmed",
       "probe_id": null,
-      "assignment_confirmations": [],
-      "reason": "inventoried; no lesson-specific bounded probe executed"
+      "assignment_confirmations": [
+        "VerifyAccount"
+      ],
+      "reason": "final 91-page pass: 1 confirmed, 0 behavior-only, 0 blocked",
+      "assignment_results": {
+        "confirmed": 1
+      }
     },
     {
       "class": "InsecureLogin",
       "category": "(A7) Identity & Auth Failure",
       "menu_name": "insecure-login.title",
       "menu_complete": false,
-      "coverage_status": "manual",
+      "coverage_status": "confirmed",
       "probe_id": null,
-      "assignment_confirmations": [],
-      "reason": "inventoried; no lesson-specific bounded probe executed"
+      "assignment_confirmations": [
+        "InsecureLoginTask"
+      ],
+      "reason": "final 91-page pass: 1 confirmed, 0 behavior-only, 0 blocked",
+      "assignment_results": {
+        "confirmed": 1
+      }
     },
     {
       "class": "JWT",
       "category": "(A7) Identity & Auth Failure",
       "menu_name": "jwt.title",
       "menu_complete": false,
-      "coverage_status": "manual",
+      "coverage_status": "confirmed",
       "probe_id": "jwt-readonly",
-      "assignment_confirmations": [],
-      "reason": "sample token decoded (alg HS512); query transport added to the existing tamper check; AUTHN bypass not executed"
+      "assignment_confirmations": [
+        "Decode",
+        "Votes",
+        "Quiz",
+        "Secret",
+        "Refresh",
+        "JKU",
+        "KID"
+      ],
+      "reason": "final 91-page pass: 7 confirmed, 0 behavior-only, 0 blocked",
+      "assignment_results": {
+        "confirmed": 7
+      }
     },
     {
       "class": "PasswordReset",
       "category": "(A7) Identity & Auth Failure",
       "menu_name": "password-reset.title",
       "menu_complete": false,
-      "coverage_status": "manual",
+      "coverage_status": "confirmed",
       "probe_id": null,
-      "assignment_confirmations": [],
-      "reason": "inventoried; no lesson-specific bounded probe executed"
+      "assignment_confirmations": [
+        "SimpleMail",
+        "Questions",
+        "SecurityQuestions",
+        "ResetLink"
+      ],
+      "reason": "final 91-page pass: 4 confirmed, 0 behavior-only, 0 blocked",
+      "assignment_results": {
+        "confirmed": 4
+      }
     },
     {
       "class": "SecurePasswords",
       "category": "(A7) Identity & Auth Failure",
       "menu_name": "secure-passwords.title",
       "menu_complete": false,
-      "coverage_status": "manual",
+      "coverage_status": "confirmed",
       "probe_id": null,
-      "assignment_confirmations": [],
-      "reason": "inventoried; no lesson-specific bounded probe executed"
+      "assignment_confirmations": [
+        "Assignment"
+      ],
+      "reason": "final 91-page pass: 1 confirmed, 0 behavior-only, 0 blocked",
+      "assignment_results": {
+        "confirmed": 1
+      }
     },
     {
       "class": "InsecureDeserialization",
       "category": "(A8) Software & Data Integrity",
       "menu_name": "insecure-deserialization.title",
       "menu_complete": false,
-      "coverage_status": "bounded_probe",
+      "coverage_status": "blocked",
       "probe_id": "java-deserialization-surface",
       "assignment_confirmations": [],
-      "reason": "read-only surface detected (valid rO0AB stream + token field); no object submitted, so not confirmed"
+      "reason": "final 91-page pass: 0 confirmed, 0 behavior-only, 1 blocked",
+      "assignment_results": {
+        "blocked": 1
+      }
     },
     {
       "class": "LogSpoofing",
       "category": "(A9) Security Logging Failures",
       "menu_name": "logging.title",
       "menu_complete": false,
-      "coverage_status": "manual",
+      "coverage_status": "confirmed",
       "probe_id": null,
-      "assignment_confirmations": [],
-      "reason": "inventoried; no lesson-specific bounded probe executed"
+      "assignment_confirmations": [
+        "LogSpoofingTask",
+        "LogBleedingTask"
+      ],
+      "reason": "final 91-page pass: 2 confirmed, 0 behavior-only, 0 blocked",
+      "assignment_results": {
+        "confirmed": 2
+      }
     },
     {
       "class": "SSRF",
       "category": "(A10) Server-side Request Forgery",
       "menu_name": "ssrf.title",
       "menu_complete": false,
-      "coverage_status": "blocked",
+      "coverage_status": "partial",
       "probe_id": "ssrf-surface",
-      "assignment_confirmations": [],
-      "reason": "external request requires explicit approval; dossier at dossiers/SSRF.md"
+      "assignment_confirmations": [
+        "Task1"
+      ],
+      "reason": "final 91-page pass: 1 confirmed, 0 behavior-only, 1 blocked",
+      "assignment_results": {
+        "confirmed": 1,
+        "blocked": 1
+      }
     },
     {
       "class": "BypassRestrictions",
       "category": "Client side",
       "menu_name": "bypass-restrictions.title",
       "menu_complete": false,
-      "coverage_status": "manual",
+      "coverage_status": "confirmed",
       "probe_id": null,
-      "assignment_confirmations": [],
-      "reason": "inventoried; no lesson-specific bounded probe executed"
+      "assignment_confirmations": [
+        "FrontendValidation",
+        "FieldRestrictions"
+      ],
+      "reason": "final 91-page pass: 2 confirmed, 0 behavior-only, 0 blocked",
+      "assignment_results": {
+        "confirmed": 2
+      }
     },
     {
       "class": "ClientSideFiltering",
       "category": "Client side",
       "menu_name": "client.side.filtering.title",
       "menu_complete": false,
-      "coverage_status": "manual",
+      "coverage_status": "confirmed",
       "probe_id": null,
-      "assignment_confirmations": [],
-      "reason": "inventoried; no lesson-specific bounded probe executed"
+      "assignment_confirmations": [
+        "FreeAssignment",
+        "Assignment"
+      ],
+      "reason": "final 91-page pass: 2 confirmed, 0 behavior-only, 0 blocked",
+      "assignment_results": {
+        "confirmed": 2
+      }
     },
     {
       "class": "HtmlTampering",
       "category": "Client side",
       "menu_name": "html-tampering.title",
       "menu_complete": false,
-      "coverage_status": "manual",
+      "coverage_status": "confirmed",
       "probe_id": null,
-      "assignment_confirmations": [],
-      "reason": "inventoried; no lesson-specific bounded probe executed"
+      "assignment_confirmations": [
+        "HtmlTamperingTask"
+      ],
+      "reason": "final 91-page pass: 1 confirmed, 0 behavior-only, 0 blocked",
+      "assignment_results": {
+        "confirmed": 1
+      }
     },
     {
       "class": "ChallengeIntro",
@@ -395,40 +597,58 @@
       "category": "Challenges",
       "menu_name": "challenge1.title",
       "menu_complete": false,
-      "coverage_status": "manual",
+      "coverage_status": "confirmed",
       "probe_id": null,
-      "assignment_confirmations": [],
-      "reason": "inventoried; no lesson-specific bounded probe executed"
+      "assignment_confirmations": [
+        "Assignment1"
+      ],
+      "reason": "final 91-page pass: 1 confirmed, 0 behavior-only, 0 blocked",
+      "assignment_results": {
+        "confirmed": 1
+      }
     },
     {
       "class": "Challenge5",
       "category": "Challenges",
       "menu_name": "challenge5.title",
       "menu_complete": false,
-      "coverage_status": "manual",
+      "coverage_status": "confirmed",
       "probe_id": null,
-      "assignment_confirmations": [],
-      "reason": "inventoried; no lesson-specific bounded probe executed"
+      "assignment_confirmations": [
+        "Assignment5"
+      ],
+      "reason": "final 91-page pass: 1 confirmed, 0 behavior-only, 0 blocked",
+      "assignment_results": {
+        "confirmed": 1
+      }
     },
     {
       "class": "Challenge7",
       "category": "Challenges",
       "menu_name": "challenge7.title",
       "menu_complete": false,
-      "coverage_status": "manual",
+      "coverage_status": "confirmed",
       "probe_id": null,
-      "assignment_confirmations": [],
-      "reason": "inventoried; no lesson-specific bounded probe executed"
+      "assignment_confirmations": [
+        "Assignment7"
+      ],
+      "reason": "final 91-page pass: 1 confirmed, 0 behavior-only, 0 blocked",
+      "assignment_results": {
+        "confirmed": 1
+      }
     },
     {
       "class": "Challenge8",
       "category": "Challenges",
       "menu_name": "challenge8.title",
       "menu_complete": false,
-      "coverage_status": "manual",
+      "coverage_status": "blocked",
       "probe_id": null,
       "assignment_confirmations": [],
-      "reason": "inventoried; no lesson-specific bounded probe executed"
+      "reason": "final 91-page pass: 0 confirmed, 0 behavior-only, 1 blocked",
+      "assignment_results": {
+        "blocked": 1
+      }
     }
   ],
   "assignment_results": {
@@ -437,7 +657,7 @@
     "evidence_only": 3,
     "blocked": 6,
     "source": "labs/webgoat/assignments-results-2026-11-14.json",
-    "full_run": "labs/webgoat/evidence/solve-20261114T173316Z.json",
+    "full_run": "labs/webgoat/evidence/solve-20261114T193902Z.json",
     "attempts": 92,
     "passed": 84,
     "failed": 0,
@@ -480,5 +700,10 @@
     "jwt-weak-secret-probe",
     "java-deserialization-acceptance",
     "log-injection-probe"
-  ]
+  ],
+  "final_status_counts": {
+    "confirmed": 82,
+    "evidence_only": 3,
+    "blocked": 6
+  }
 }
