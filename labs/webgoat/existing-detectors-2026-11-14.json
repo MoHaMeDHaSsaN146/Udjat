@@ -1,0 +1,217 @@
+{
+  "generated_at": "2026-11-14",
+  "target": "http://127.0.0.1:8080/WebGoat/",
+  "confirmed_unmodified_existing_detectors": [],
+  "note": "No existing bWAPP-era detector confirmed a WebGoat vulnerability unmodified; the XSS/SQLi/IDOR confirmations came from the lab harness. The dalfox and authenticated reflected-script gaps are real coverage findings.",
+  "rows": [
+    {
+      "id": "active-web-safe-12",
+      "status": "clean",
+      "requests": 48,
+      "findings": 0,
+      "summary": "12 safe GET checks; 48 requests; every check clean",
+      "raw": {
+        "target": "http://127.0.0.1:8080/WebGoat/",
+        "findings": [],
+        "requests": 48,
+        "skipped": [],
+        "errors": [],
+        "budget": 180,
+        "runs": [
+          {
+            "check": "exposed",
+            "label": "Exposed files and paths",
+            "safe_default": true,
+            "status": "clean",
+            "findings": 0,
+            "requests": 12,
+            "started_at": "2026-11-14T14:23:23.335625+00:00",
+            "detail": ""
+          },
+          {
+            "check": "cors",
+            "label": "CORS origin reflection",
+            "safe_default": true,
+            "status": "clean",
+            "findings": 0,
+            "requests": 3,
+            "started_at": "2026-11-14T14:23:23.474581+00:00",
+            "detail": ""
+          },
+          {
+            "check": "public_feedback",
+            "label": "Public feedback/PII",
+            "safe_default": true,
+            "status": "clean",
+            "findings": 0,
+            "requests": 1,
+            "started_at": "2026-11-14T14:23:23.536542+00:00",
+            "detail": ""
+          },
+          {
+            "check": "stored_markup",
+            "label": "Stored active markup",
+            "safe_default": true,
+            "status": "clean",
+            "findings": 0,
+            "requests": 2,
+            "started_at": "2026-11-14T14:23:23.546388+00:00",
+            "detail": ""
+          },
+          {
+            "check": "graphql",
+            "label": "GraphQL introspection exposure",
+            "safe_default": true,
+            "status": "clean",
+            "findings": 0,
+            "requests": 3,
+            "started_at": "2026-11-14T14:23:23.567947+00:00",
+            "detail": ""
+          },
+          {
+            "check": "backup_bypass",
+            "label": "Encoded-NUL backup bypass",
+            "safe_default": true,
+            "status": "clean",
+            "findings": 0,
+            "requests": 3,
+            "started_at": "2026-11-14T14:23:23.612796+00:00",
+            "detail": ""
+          },
+          {
+            "check": "access_logs",
+            "label": "Access-log exposure",
+            "safe_default": true,
+            "status": "clean",
+            "findings": 0,
+            "requests": 1,
+            "started_at": "2026-11-14T14:23:23.647835+00:00",
+            "detail": ""
+          },
+          {
+            "check": "admin_config",
+            "label": "Admin configuration exposure",
+            "safe_default": true,
+            "status": "clean",
+            "findings": 0,
+            "requests": 1,
+            "started_at": "2026-11-14T14:23:23.662765+00:00",
+            "detail": ""
+          },
+          {
+            "check": "scoreboard",
+            "label": "Scoreboard metadata",
+            "safe_default": true,
+            "status": "clean",
+            "findings": 0,
+            "requests": 1,
+            "started_at": "2026-11-14T14:23:23.673432+00:00",
+            "detail": ""
+          },
+          {
+            "check": "sql_error",
+            "label": "SQL error disclosure",
+            "safe_default": true,
+            "status": "clean",
+            "findings": 0,
+            "requests": 1,
+            "started_at": "2026-11-14T14:23:23.681875+00:00",
+            "detail": ""
+          },
+          {
+            "check": "error",
+            "label": "Server error disclosure",
+            "safe_default": true,
+            "status": "clean",
+            "findings": 0,
+            "requests": 4,
+            "started_at": "2026-11-14T14:23:23.688828+00:00",
+            "detail": ""
+          },
+          {
+            "check": "redirect",
+            "label": "Open redirect",
+            "safe_default": true,
+            "status": "clean",
+            "findings": 0,
+            "requests": 16,
+            "started_at": "2026-11-14T14:23:23.725303+00:00",
+            "detail": ""
+          }
+        ],
+        "checks": [
+          "exposed",
+          "cors",
+          "public_feedback",
+          "stored_markup",
+          "graphql",
+          "backup_bypass",
+          "access_logs",
+          "admin_config",
+          "scoreboard",
+          "sql_error",
+          "error",
+          "redirect"
+        ]
+      }
+    },
+    {
+      "id": "dalfox-xss-probe",
+      "status": "not_found",
+      "summary": "existing dalfox detector ran 80 payloads on field1 and reported 0 findings, despite the manual assignment acceptance",
+      "raw": {
+        "verdict": "not_found",
+        "summary": "dalfox reported 0 findings via 'field1'",
+        "evidence": "dalfox on field1 (180s cap); custom=wordlists/xss/xss.txt; max-payloads=80; cookies=[operator:JSESSIONID] || full tool log: tool_logs/dalfox-20261114T144420-e9ba8be8.log",
+        "target": "127.0.0.1",
+        "checked_at": "2026-11-14T14:44:20.600025+00:00",
+        "request_line": "",
+        "response_excerpt": ""
+      }
+    },
+    {
+      "id": "reflected-script-xss",
+      "status": "inconclusive",
+      "summary": "existing check could not reach the authenticated page (baseline 302 login gate); it has no session input",
+      "raw": {
+        "verdict": "inconclusive",
+        "summary": "the baseline answered with a login/redirect/access gate",
+        "evidence": "baseline=302",
+        "target": "127.0.0.1",
+        "checked_at": "2026-11-14T14:44:45.562312+00:00",
+        "request_line": "",
+        "response_excerpt": ""
+      }
+    },
+    {
+      "id": "clickjacking-frame-protection-missing",
+      "status": "inconclusive",
+      "summary": "existing check treats login as a gate; raw headers still show XFO/CSP absent",
+      "raw": {
+        "playbook_id": "clickjacking-frame-protection-missing",
+        "verdict": "inconclusive",
+        "summary": "the page answered with a login/redirect/access gate; framing cannot be judged from it",
+        "evidence": "",
+        "target": "127.0.0.1",
+        "checked_at": "2026-11-14T14:34:45.096255+00:00",
+        "request_line": "",
+        "response_excerpt": ""
+      }
+    },
+    {
+      "id": "host-header-injection",
+      "status": "not_found",
+      "summary": "canary did not reach a response sink",
+      "raw": {
+        "playbook_id": "host-header-injection",
+        "verdict": "not_found",
+        "summary": "the canary reached no response sink in this bounded probe",
+        "evidence": "baseline=200; probe=200; canary=udjat-hh-39145aa4e5.invalid; cookie=none; sinks=none; baseline_has_canary=False",
+        "target": "127.0.0.1",
+        "checked_at": "2026-11-14T14:34:45.632491+00:00",
+        "request_line": "GET http://127.0.0.1:8080/WebGoat/login",
+        "response_excerpt": "HTTP 200\ncontent-type: text/html;charset=UTF-8\ncontent-language: en-US\ntransfer-encoding: chunked\ndate: Sat, 14 Nov 2026 14:34:45 GMT\nconnection: close\n\n<!DOCTYPE html>\n<html xmlns=\"http://www.w3.org/1999/xhtml\">\n<head>\n    <title>Login Page</title>\n    <link rel=\"shortcut icon\" href=\"/WebGoat/css/img/favicon.ico\" type=\"image/x-icon\"/>\n    <link rel=\"stylesheet\" type=\"text/css\" href=\"/WebGoat/css/main.css\"/>\n    <link rel=\"stylesheet\" type=\"text/css\" href=\"/WebGoat/plugins/bootstrap/css/bootstrap.min.css\"/>\n    <link rel=\"stylesheet\" type=\"text/css\" href=\"/WebGoat/css/font-awesome.min.css\"/>\n    <link rel=\"stylesheet\" type=\"text/css\" href=\"/WebGoat/css/animate.css\"/>\n</head>\n<body>\n<section id=\"container\">\n    <header id=\"header\">\n        <div class=\"brand\">\n            <a href=\"/WebGoat/s"
+      }
+    }
+  ]
+}

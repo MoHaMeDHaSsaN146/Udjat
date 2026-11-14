@@ -23,6 +23,14 @@ committed in `labs/webgoat/` (commit `854c631`).
 not reflected. The 12 safe active-web GET checks made 48 requests and produced
 0 findings; their Juice-Shop-oriented paths are not WebGoat routes.
 
+**Existing detectors unmodified:** none confirmed. `dalfox-xss-probe` ran 80
+payloads on `field1` and reported 0 findings despite the manual assignment
+acceptance (false negative); `reflected-script-xss` returned `inconclusive`
+with baseline 302 because it has no session input; the built-in clickjacking
+check also treated the login page as a gate. `host-header-injection` was
+`not_found`. Results are in
+`labs/webgoat/existing-detectors-2026-11-14.json`.
+
 **Dossier only, never executed:** CSRF, XXE, SSRF (external), JWT auth bypass,
 Java deserialization exploitation and path-traversal upload. Each starts with
 `MANUAL VERIFICATION REQUIRED — DO NOT AUTO-RUN` under
