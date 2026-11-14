@@ -176,7 +176,7 @@
 | 9 | OS Command Injection - Blind | `commandi_blind.php` | فايند مؤكّد | clickjacking-frame-protection-missing=confirmed |
 | 10 | PHP Code Injection | `phpi.php` | **مستبعد من النطاق الآلي** | RCE-capable: PHP code execution؛ مستبعد بقرار سلامة؛ لم يُرسل payload. |
 | 11 | Server-Side Includes (SSI) Injection | `ssii.php` | فحص نفي نظيف (not_found) | not_found×2 |
-| 12 | SQL Injection (GET/Search) | `sqli_1.php` | فايند مؤكّد | sqlmap-injection-probe=confirmed |
+| 12 | SQL Injection (GET/Search) | `sqli_1.php` | فايند مؤكّد | sqlmap-injection-probe=confirmed؛ إعادة فحص 2026-11-13 (90s/300s, direct detection-only): `identified the following injection point(s)` — boolean/error/time-based/UNION على `title`، بلا استخراج بيانات؛ الدليل الخام في `evidence/sqlmap-rerun-2026-11-13/`. |
 | 13 | SQL Injection (GET/Select) | `sqli_2.php` | فايند مؤكّد | sqlmap-injection-probe=confirmed |
 | 14 | SQL Injection (POST/Search) | `sqli_6.php` | فايند مؤكّد | sqlmap-injection-probe=confirmed (BEU، بلا استخراج بيانات) |
 | 15 | SQL Injection (POST/Select) | `sqli_13.php` | فايند مؤكّد | sqlmap-injection-probe=confirmed (BEU، بلا استخراج بيانات) |

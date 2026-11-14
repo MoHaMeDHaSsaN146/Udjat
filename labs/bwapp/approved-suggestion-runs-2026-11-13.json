@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-13T20:05:00+00:00",
+  "generated_at": "2026-11-13T23:55:00+00:00",
   "scan_id": 4,
   "approved_by": "operator-2026-11-13",
   "total_reviewed": 157,
@@ -11,16 +11,13 @@
     "total": 115
   },
   "executed": {
-    "dalfox": 11,
+    "dalfox": 83,
     "sqlmap": 18,
     "second_order": 11,
     "upload_text_only": 3,
-    "total": 43
+    "total": 115
   },
-  "not_executed": {
-    "dalfox": 72,
-    "reason": "remaining scanner queue; the first two batches were deliberately short-capped and are the only runs recorded here"
-  },
+  "not_executed": {},
   "rejected": {
     "login_throttle": 11,
     "command_injection": 2,
@@ -30,6 +27,8 @@
   },
   "untouched_no_safe_check": 13,
   "dalfox": {
+    "attempted": 83,
+    "remaining": 0,
     "batch_1": {
       "attempted": 5,
       "cap_seconds": 25,
@@ -44,22 +43,42 @@
         "not_found": 6
       }
     },
+    "remaining_batch": {
+      "attempted": 72,
+      "cap_seconds": 60,
+      "verdicts": {
+        "inconclusive": 2,
+        "not_found": 70
+      }
+    },
+    "verdicts": {
+      "inconclusive": 7,
+      "not_found": 76,
+      "confirmed": 0
+    },
     "confirmed": 0,
     "logs": [
       "/tmp/udjat_dalfox_batch1_20261113.log",
-      "/tmp/udjat_dalfox_batch2_20261113.log"
+      "/tmp/udjat_dalfox_batch2_20261113.log",
+      "/tmp/udjat_dalfox_remaining_72_20261113.log"
     ]
   },
   "sqlmap": {
     "attempted": 18,
-    "cap_seconds": 25,
+    "stage1_cap_seconds": 90,
+    "stage2_cap_seconds": 300,
     "verdicts": {
-      "inconclusive": 18
+      "confirmed": 1,
+      "inconclusive": 17
     },
-    "confirmed": 0,
+    "confirmed": 1,
+    "reconfirmed_existing_row": 12,
+    "raw_evidence": "labs/bwapp/sqlmap-rerun-2026-11-13.json",
+    "raw_log_dir": "labs/bwapp/evidence/sqlmap-rerun-2026-11-13",
+    "redaction_note": "PHPSESSID values in the 19 retained log files (18 cases) are replaced with <redacted>; detection output is unchanged.",
+    "note": "The product gateway path returned incomplete reads; the direct run used the same URL/parameter/cookie and detection-only sqlmap flags (no --dump/--os-*). The single confirmation is /sqli_1.php?title, already row 12.",
     "logs": [
-      "/tmp/udjat_sqlmap_batch1_20261113.log",
-      "/tmp/udjat_sqlmap_batch2_20261113.log"
+      "/tmp/udjat_sqlmap_direct_two_stage_20261113.log"
     ]
   },
   "second_order": {
@@ -89,6 +108,9 @@
   },
   "counts_after": {
     "new_unique_confirmed": 0,
+    "reconfirmed_existing_rows": [
+      12
+    ],
     "ratio": "52/118 = 44.1%"
   }
 }

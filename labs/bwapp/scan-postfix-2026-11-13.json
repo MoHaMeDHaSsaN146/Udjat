@@ -1,30 +1,31 @@
 {
-  "generated_at": "2026-11-13T21:00:00+00:00",
+  "generated_at": "2026-11-14T09:20:00+00:00",
   "project": "bwapp-manual-20261113b",
   "target": "http://127.0.0.1:8081",
   "scan": {
-    "id": 6,
+    "id": 7,
     "status": "partial",
-    "started_at": "2026-11-13T20:39:37.837053+00:00",
-    "finished_at": "2026-11-13T20:54:41.582960+00:00"
+    "started_at": "2026-11-14T08:43:33.622170+00:00",
+    "finished_at": "2026-11-14T08:59:42.447651+00:00"
   },
-  "note": "Post-fix scan after menu_routes 500/100 largest-first, XPath probe registration, route seed documentation, and config_surface 480/100/400. Scan 6 was run after the approved suggestion batch. Its auto-check confirmations are duplicate associations of already-confirmed rows, not new unique rows.",
+  "note": "Post-evidence scan 7 on the re-homed Kali (192.168.8.84), after the approved dalfox/sqlmap rerun. Its 19 confirmed_vuln rows are duplicate associations of already-confirmed rows, not new unique rows.",
   "counts": {
     "hosts": 14,
-    "endpoint_records": 373,
+    "endpoint_records": 374,
     "unique_endpoint_paths": 206,
     "tech": 5,
-    "findings": 293,
+    "findings": 286,
     "suggestions": 209
   },
   "matches": {
     "executed": 99,
     "suggested": 209
   },
+  "auto_checks_executed": 100,
   "findings_by_kind": [
     {
       "kind": "discovered_param",
-      "n": 122
+      "n": 115
     },
     {
       "kind": "frame_protection_missing",
@@ -65,35 +66,36 @@
   ],
   "auto_confirmed_findings": {
     "total": 19,
-    "disclosure_endpoint": 10,
-    "open_redirect_probe": 3,
-    "csrf_surface": 4,
-    "phpinfo_page": 2,
-    "unique_new_rows": 0,
-    "note": "All 19 map to already-confirmed rows (robots/version/phpinfo/open-redirect/CSRF/session-ID). The ten disclosure-endpoint results are the same root /robots.txt rule observed through ten arbitrary URLs; they are duplicate associations, not ten new findings. The session-bearing URL is deliberately omitted here and is redacted in the summary."
-  },
-  "ldap_paths": [
-    {
-      "path": "/ldap_connect.php",
-      "sources": "endpoint,frame_protection_missing,form_action,python-crawler-auth"
+    "confirmed_matches": 20,
+    "breakdown": {
+      "wsdl_endpoint": 1,
+      "disclosure_endpoint": 9,
+      "open_redirect_probe": 3,
+      "csrf_surface": 4,
+      "phpinfo_page": 2
     },
-    {
-      "path": "/ldapi.php",
-      "sources": "python-crawler,katana,python-crawler-auth"
-    }
-  ],
-  "ldapi_discovered": true,
+    "match_breakdown": {
+      "disclosure_endpoint": 10,
+      "wsdl_endpoint": 1,
+      "open_redirect_probe": 3,
+      "csrf_surface": 4,
+      "phpinfo_page": 2
+    },
+    "unique_new_rows": 0,
+    "note": "The 19 persisted rows mirror scan 6: one WSDL, nine root /robots.txt disclosure associations, three open-redirect, four CSRF and two phpinfo observations. The twentieth confirmed match (disclosure-endpoint id 1136) re-confirmed robots.txt on the already-promoted /ws_soap.php?wsdl finding, so it did not create another confirmed_vuln row. The session-bearing URL is deliberately omitted here."
+  },
   "degraded": {
     "subdomain_enum": "budget-blocked adapter (no enforceable shared transport)",
-    "crawler": "hakrawler returned no URLs; Python/katana pass still ran (36 endpoints)",
-    "menu": "deadline hit after 472 options; 11 routes from 100 forms, cap 500"
+    "crawler": "hakrawler returned no URLs; Python/katana pass still ran",
+    "menu": "deadline hit after 470 options; 11 routes from 100 forms, cap 500"
   },
+  "cli_project_cumulative_findings": 1963,
   "previous_postfix_scan": {
-    "id": 5,
-    "endpoint_records": 372,
+    "id": 6,
+    "endpoint_records": 373,
     "unique_paths": 206,
-    "findings": 279,
-    "suggestions": 199
+    "findings": 293,
+    "suggestions": 209
   },
   "baseline_scan_1": {
     "findings": 280,

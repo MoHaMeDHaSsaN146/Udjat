@@ -4863,26 +4863,51 @@ row was confirmed, so this scan also leaves **52/118 = 44.1%** unchanged.
 Evidence: `labs/bwapp/scan-postfix-2026-11-13.json`, raw log
 `/tmp/udjat_bwapp_scan7_20261113.log`.
 
+**Post-evidence scan 7 on re-homed Kali (192.168.8.84):** status `partial`
+for the same two collector reasons (budget-blocked `subdomain_enum`, empty
+`hakrawler`); the Python/katana crawler ran and `menu_routes` hit its deadline
+after 470 options (11 routes). Scan-scoped totals were **374 endpoint records /
+206 unique paths / 286 findings / 209 suggestions**, with 99 executed match
+records. The 100 auto-check executions produced **20 confirmed match results**
+but only **19 `confirmed_vuln` rows**: all 19 mirror scan 6 (one WSDL, nine
+root `/robots.txt` disclosure associations, three open-redirect, four CSRF and
+two phpinfo). The twentieth match was a second, robots-based confirmation on
+the already-promoted `/ws_soap.php?wsdl` finding. No new unique row was
+confirmed, so the official count stays **52/118 = 44.1%**. The CLI's
+`findings=1963` is the project-cumulative count, not scan 7. Evidence:
+`labs/bwapp/scan-postfix-2026-11-13.json`, raw log
+`/tmp/udjat_bwapp_scan8_20261114.log`.
+
 ## Approved suggestion execution — 2026-11-13
 
 The operator approved 115 of the 144 pending suggestions (dalfox 83,
 sqlmap 18, second-order 11, text upload 3) and rejected login-throttle 11,
-command/XXE/LFI 5. Forty-three approved checks ran: dalfox 11 (five 25s-cap
-inconclusive, six 60s not_found), sqlmap 18 (all 25s-cap inconclusive),
-second-order 11 (7 inconclusive, 3 skipped because the baseline is secret,
-1 stored_raw), and three fixed `udjat-canary.txt` uploads (all not_found).
-The remaining 72 dalfox suggestions were deliberately left queued by the
-short budget, not silently dropped. The 16 rejected checks were not sent;
-the 13 no-safe-check suggestions remain untouched.
+command/XXE/LFI 5. **All 115 approved checks have now run**: dalfox 83 (7
+inconclusive, 76 not_found, 0 confirmed), sqlmap 18 (1 reconfirmation on an
+already-confirmed row, 17 inconclusive), second-order 11 (7 inconclusive, 3
+skipped because the baseline is secret, 1 stored_raw), and three fixed
+`udjat-canary.txt` uploads (all not_found). The 16 rejected checks were not
+sent; the 13 no-safe-check suggestions remain untouched.
+
+The dalfox remainder (72) ran in one continuous batch at the higher 60s cap
+(2655.5s total); no finding was promoted. The SQLMap 18 were rerun with a
+90s smart pass and a 300s L3/R2/BEU escalation. The product gateway path
+returned `incomplete read`, so the documented direct detection-only run used
+the same non-empty URL/parameter, the refreshed operator cookie, and no
+`--dump`/`--os-*`; its raw logs are in
+`labs/bwapp/evidence/sqlmap-rerun-2026-11-13/` (PHPSESSID redacted). One match
+(`/sqli_1.php?title`, match 464) printed an injection-point block and is
+already **row 12** in the official table; the other 17 stayed inconclusive
+rather than being called clean negatives.
 
 The one stored_raw observation is `/htmli_stored.php`, already confirmed as
 row 4; its empty baseline made the canary append-only (`not_restored`), while
 the other writable second-order rows were restored_equal or restored_empty.
 No new unique row was confirmed, so the official count stays **52/118 =
-44.1%**. Raw evidence is in `approved-suggestion-runs-2026-11-13.json` and
-`second-order-writes.json`; upload-canary now accepts bounded extra multipart
-fields (txt file unchanged) with a regression test. The full gate after
-regenerating the curriculum index is **3188 tests in 1193.965s — OK
-(skipped=1)**, `FULL_EXIT:0` in `/tmp/udjat_full_20261113h.log`;
-`update_docs.py --check` and `build_curriculum_index.py --check` both report
-current.
+44.1%**. Raw evidence is in
+`labs/bwapp/sqlmap-rerun-2026-11-13.json`,
+`approved-suggestion-runs-2026-11-13.json` and `second-order-writes.json`.
+The final gate after this evidence-only batch is **3188 tests in 1285.519s
+— OK (skipped=1)**, `FULL_EXIT:0` in `/tmp/udjat_full_20261114a.log` on the
+re-homed Kali (192.168.8.84); `update_docs.py --check` and
+`build_curriculum_index.py --check` remain current.
