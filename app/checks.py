@@ -30,6 +30,8 @@ Automation levels per playbook:
 from __future__ import annotations
 
 import base64
+import hashlib
+import hmac
 import json
 import html
 from html.parser import HTMLParser
@@ -695,6 +697,153 @@ def check_jwt_alg_none(finding: dict, inputs: dict, project: Project) -> CheckRe
     if len(statuses)==2 and all(code in (401,403) for code in statuses):
         return result('not_found','both unsigned JWT variants were rejected while the signed baseline worked; this is limited to these variants')
     return result('inconclusive','unsigned variants did not reproduce the authenticated baseline; redirects, rate limits and other responses do not establish signature enforcement')
+
+
+JWT_WEAK_SECRETS = (
+    "secret", "password", "admin", "changeme", "jwt", "token",
+    "qwerty", "123456", "webgoat", "victory", "business",
+    "qwertyqwerty1234", "deletingTom", "doesnotreallymatter",
+)
+JWT_WEAK_HASHES = {
+    "HS256": hashlib.sha256,
+    "HS384": hashlib.sha384,
+    "HS512": hashlib.sha512,
+}
+
+
+def _jwt_b64url_decode(value: str) -> bytes:
+    return base64.urlsafe_b64decode(value + "=" * ((4 - len(value) % 4) % 4))
+
+
+def _jwt_b64url_encode(value: bytes) -> str:
+    return base64.urlsafe_b64encode(value).decode("ascii").rstrip("=")
+
+
+def _jwt_hmac(header_b64: str, payload_b64: str, key: bytes, digest) -> str:
+    signing_input = f"{header_b64}.{payload_b64}".encode("ascii")
+    return _jwt_b64url_encode(hmac.new(key, signing_input, digest).digest())
+
+
+def check_jwt_weak_secret(finding: dict, inputs: dict,
+                          project: Project) -> CheckResult:
+    """Confirm a weak HMAC JWT key only when the endpoint accepts a forged claim.
+
+    The candidate list is deliberately small and offline: no endpoint request
+    is made while trying keys.  A key match alone is reported as inconclusive;
+    confirmation requires the original token to reach a private successful
+    response, anonymous and invalid-signature controls to be denied, and a
+    token with a changed claim signed by the recovered key to reproduce that
+    response.  GET only, one forged request, no token or key in evidence.
+    """
+    url = (inputs.get("url") or "").strip()
+    token = (inputs.get("token") or "").strip()
+    claim = (inputs.get("claim") or "admin").strip()
+    value = (inputs.get("value") or "true").strip()
+    host = finding.get("hostname") or ""
+    if not url or not token:
+        return CheckResult("error", "the endpoint URL and a signed JWT are required",
+                           "", host, _now())
+    if len(token) > 8192 or token.count(".") != 2 or "\r" in token or "\n" in token:
+        return CheckResult("error", "a bounded JWT (header.payload.signature) is required",
+                           "", host, _now())
+    if not claim or len(claim) > 80 or any(ch in claim for ch in ("\r", "\n")):
+        return CheckResult("error", "a bounded claim name is required", "", host, _now())
+    try:
+        header_b64, payload_b64, signature = token.split(".")
+        header = _b64url_json(header_b64)
+        payload = _b64url_json(payload_b64)
+        parts = urllib.parse.urlsplit(url)
+        scope.check_or_raise(url, project.project_dir)
+    except PermissionError as exc:
+        return CheckResult("error", f"scope refusal: {exc}", "", host, _now())
+    except (ValueError, TypeError) as exc:
+        return CheckResult("error", f"bad URL or JWT: {exc}", "", host, _now())
+    if not isinstance(header, dict) or not isinstance(payload, dict):
+        return CheckResult("error", "the JWT header and payload must both decode to JSON objects",
+                           "", host, _now())
+    alg = str(header.get("alg") or "").upper()
+    digest = JWT_WEAK_HASHES.get(alg)
+    if digest is None:
+        return CheckResult("error", "only HS256/HS384/HS512 tokens can be tested offline",
+                           "", host, _now())
+    if claim not in payload:
+        return CheckResult("error", f"claim {claim!r} is not present in the token",
+                           "", host, _now())
+    if not signature:
+        return CheckResult("error", "the original token has no signature", "", host, _now())
+    recovered_key: bytes | None = None
+    for candidate in JWT_WEAK_SECRETS:
+        variants = [candidate.encode("utf-8")]
+        try:
+            variants.append(_jwt_b64url_decode(candidate))
+        except (ValueError, TypeError):
+            pass
+        for key in variants:
+            if hmac.compare_digest(_jwt_hmac(header_b64, payload_b64, key, digest), signature):
+                recovered_key = key
+                break
+        if recovered_key:
+            break
+    if recovered_key is None:
+        return CheckResult("not_found",
+                           "the signature did not match any bounded weak-key candidate",
+                           f"alg={alg}; candidates={len(JWT_WEAK_SECRETS)}; key_found=no",
+                           host, _now())
+
+    forged_payload = dict(payload)
+    forged_payload[claim] = value
+    forged_b64 = _b64url(forged_payload)
+    forged = (f"{header_b64}.{forged_b64}."
+              f"{_jwt_hmac(header_b64, forged_b64, recovered_key, digest)}")
+    exchanges: list[HTTPExchange] = []
+
+    def request(label: str, bearer: str | None = None) -> tuple[int, str]:
+        headers = {"Authorization": f"Bearer {bearer}"} if bearer else {}
+        code, _hdrs, body = _http("GET", url, headers=headers,
+                                   follow_redirects=False, capture=exchanges)
+        return code, body or ""
+
+    try:
+        anon_code, anon_body = request("anonymous")
+        original_code, original_body = request("original", token)
+        invalid = f"{header_b64}.{payload_b64}.udjat-invalid-{random.randrange(10**11, 10**12)}"
+        invalid_code, invalid_body = request("invalid-signature", invalid)
+        forged_code, forged_body = request("forged-claim", forged)
+    except (OSError, ValueError, TimeoutError) as exc:
+        return CheckResult("inconclusive", f"request failed: {exc} — rerun",
+                           f"alg={alg}; key_found=yes", host, _now())
+    evidence = (f"alg={alg}; key_found=yes; claim={claim}; anonymous={anon_code}; "
+                f"original={original_code}; invalid={invalid_code}; "
+                f"forged={forged_code}; original_reproduced="
+                f"{forged_code == original_code and forged_body == original_body}")
+    sample = exchanges[-1] if exchanges else None
+    if (anon_code in (401, 403) and original_code == 200 and original_body
+            and invalid_code in (401, 403)
+            and forged_code == original_code and forged_body == original_body):
+        return CheckResult(
+            "confirmed",
+            "a common HMAC key signed the original token, and a token with a "
+            f"changed {claim!r} claim reproduced the private authenticated "
+            "response while anonymous and invalid-signature controls were denied",
+            evidence, host, _now(),
+            request_line=sample.request_line if sample else "",
+            response_excerpt=sample.response_excerpt if sample else "")
+    if (original_code in (401, 403) or anon_code not in (401, 403)
+            or invalid_code not in (401, 403)):
+        return CheckResult(
+            "inconclusive",
+            "the endpoint lacks a clean authenticated/denied control set; a "
+            "recovered key cannot be tied to an accepted forged claim",
+            evidence, host, _now(),
+            request_line=sample.request_line if sample else "",
+            response_excerpt=sample.response_excerpt if sample else "")
+    return CheckResult(
+        "inconclusive",
+        "a weak HMAC key matched the signature offline, but the forged claim "
+        "was not accepted by this endpoint; rotate the key anyway",
+        evidence, host, _now(),
+        request_line=sample.request_line if sample else "",
+        response_excerpt=sample.response_excerpt if sample else "")
 
 
 def check_otp_rate_limit(finding: dict, inputs: dict, project: Project) -> CheckResult:
@@ -4491,6 +4640,101 @@ def check_csrf_surface(finding: dict, inputs: dict,
         "replayed request")
 
 
+def check_log_injection(finding: dict, inputs: dict,
+                        project: Project) -> CheckResult:
+    """Detect newline-forging into a rendered log/audit view.
+
+    Two form submissions differ only in a newline + random marker.  A finding
+    needs a log-shaped container (pre/code/textarea or log/audit wording), the
+    baseline to lack the marker, and the probe to render it after a newline or
+    an inserted ``<br>``.  Plain reflection, a gate, and a page without a log
+    container are never confirmed.
+    """
+    url = (inputs.get("url") or "").strip()
+    param = (inputs.get("param") or "message").strip()
+    host = finding.get("hostname") or ""
+    if not url or not param:
+        return CheckResult("error", "the log-view URL and the input field are required",
+                           "", host, _now())
+    if len(param) > 80 or any(ch in param for ch in ("\r", "\n")):
+        return CheckResult("error", "a bounded field name is required", "", host, _now())
+    try:
+        extra = json.loads(inputs.get("fields") or "{}")
+    except (ValueError, TypeError):
+        return CheckResult("error", "fields must be a JSON object", "", host, _now())
+    if not isinstance(extra, dict):
+        return CheckResult("error", "fields must be a JSON object", "", host, _now())
+    try:
+        scope.check_or_raise(url, project.project_dir)
+    except PermissionError as exc:
+        return CheckResult("error", f"scope refusal: {exc}", "", host, _now())
+    except ValueError as exc:
+        return CheckResult("error", f"bad URL: {exc}", "", host, _now())
+    from app.detection_probes import cookie_headers, unavailable
+    try:
+        request_headers = cookie_headers(inputs)
+    except ValueError as exc:
+        return CheckResult("error", str(exc), "", host, _now())
+    marker = f"UDJAT-LOG-{random.randrange(10**11, 10**12)}"
+    base_value = "udjat-log-baseline"
+    probe_value = f"udjat{chr(10)}{marker}"
+    exchanges: list[HTTPExchange] = []
+
+    def send(value: str) -> tuple[int, str]:
+        fields = dict(extra)
+        fields[param] = value
+        body = urllib.parse.urlencode(fields).encode()
+        headers = {"Content-Type": "application/x-www-form-urlencoded", **request_headers}
+        code, hdrs, resp = _http("POST", url, body=body, headers=headers,
+                                 follow_redirects=False, capture=exchanges)
+        if unavailable(code, hdrs, resp or ""):
+            raise PermissionError("gate")
+        return code, resp or ""
+
+    try:
+        base_code, base_body = send(base_value)
+        probe_code, probe_body = send(probe_value)
+    except PermissionError:
+        return CheckResult("inconclusive",
+                           "one of the responses is a login/redirect/access gate",
+                           f"marker={marker}", host, _now())
+    except (OSError, ValueError, TimeoutError) as exc:
+        return CheckResult("inconclusive", f"request failed: {exc} — rerun",
+                           f"marker={marker}", host, _now())
+    container = re.compile(
+        r"(?is)<(?:pre|code|textarea)\b|\b(?:logger|audit|timestamp)\b")
+    has_container = bool(container.search(base_body) or container.search(probe_body))
+    base_has = marker in base_body
+    probe_has = marker in probe_body
+    forged_line = bool(re.search(rf"(?:\n|<br\s*/?>)\s*{re.escape(marker)}", probe_body,
+                                 re.I))
+    evidence = (f"baseline={base_code} marker={base_has}; probe={probe_code} "
+                f"marker={probe_has}; forged_line={forged_line}; "
+                f"log_container={has_container}; sent=2")
+    sample = exchanges[-1] if exchanges else None
+    if base_has:
+        return CheckResult("not_found",
+                           "the baseline already contains the marker; reflection cannot "
+                           "be separated from injection", evidence, host, _now())
+    if not has_container:
+        return CheckResult("inconclusive",
+                           "the response does not look like a rendered log/audit view; "
+                           "log forging cannot be judged", evidence, host, _now())
+    if 200 <= probe_code < 300 and probe_has and forged_line:
+        return CheckResult(
+            "confirmed",
+            "a newline + marker value was rendered as a separate line inside a "
+            "log/audit view, while the baseline did not contain it",
+            evidence, host, _now(),
+            request_line=sample.request_line if sample else "",
+            response_excerpt=sample.response_excerpt if sample else "")
+    return CheckResult("not_found",
+                       "the marker was not rendered on a forged line in a log view",
+                       evidence, host, _now(),
+                       request_line=sample.request_line if sample else "",
+                       response_excerpt=sample.response_excerpt if sample else "")
+
+
 _PHPINFO_FUNCTION_MARKERS = ("phpinfo()", "php credits")
 _PHPINFO_STRUCTURE = ("php version", "loaded configuration file",
                       "allow_url_fopen", "zend engine version")
@@ -5011,6 +5255,105 @@ def check_java_deserialization_surface(finding: dict, inputs: dict,
         "not_found",
         "no Java-native serialization marker was found in this read-only page",
         evidence, host, _now(),
+        request_line=sample.request_line if sample else "",
+        response_excerpt=sample.response_excerpt if sample else "")
+
+
+JAVA_BENIGN_SERIALIZED_STRING = "rO0ABXQAC3VkamF0LXByb2Jl"
+JAVA_DESER_ERROR_RE = re.compile(
+    r"(?i)(objectinputstream|invalid stream|not a valid|parse error|"
+    r"unmarshal|java\.io|classnotfound|illegalargument|serialization id|"
+    r"serialized stream)")
+
+
+def check_java_deserialization_acceptance(finding: dict, inputs: dict,
+                                          project: Project) -> CheckResult:
+    """Submit a benign serialized String and require a parse-error control.
+
+    The payload is a Java-native serialized ``String`` (``udjat-probe``); it has
+    no gadget and executes nothing.  Confirmation needs the serialized stream
+    to be accepted while the non-stream control is rejected or returns a
+    deserialization/parse error, with distinct bodies.  A page that accepts any
+    token, a gate, and a transport failure stay not_found/inconclusive.
+    """
+    url = (inputs.get("url") or "").strip()
+    param = (inputs.get("param") or "token").strip()
+    host = finding.get("hostname") or ""
+    if not url:
+        return CheckResult("error", "the endpoint URL is required", "", host, _now())
+    if (not param or len(param) > 80
+            or any(ch in param for ch in ("\r", "\n", "\x00"))):
+        return CheckResult("error", "a bounded parameter name is required", "", host, _now())
+    try:
+        scope.check_or_raise(url, project.project_dir)
+    except PermissionError as exc:
+        return CheckResult("error", f"scope refusal: {exc}", "", host, _now())
+    except ValueError as exc:
+        return CheckResult("error", f"bad URL: {exc}", "", host, _now())
+    from app.detection_probes import unavailable
+    bound = _bound_session_cookie(project, url)
+    headers = {"Content-Type": "application/x-www-form-urlencoded"}
+    if bound:
+        headers["Cookie"] = bound
+    control_value = f"udjat-not-a-java-stream-{random.randrange(10**11, 10**12)}"
+    exchanges: list[HTTPExchange] = []
+
+    def send(value: str) -> tuple[int, str, str]:
+        body = urllib.parse.urlencode({param: value}).encode()
+        code, hdrs, resp = _http("POST", url, body=body, headers=headers,
+                                 follow_redirects=False, capture=exchanges)
+        return code, hdrs.get("content-type", "") or "", resp or ""
+
+    try:
+        control_code, control_type, control_body = send(control_value)
+        benign_code, benign_type, benign_body = send(JAVA_BENIGN_SERIALIZED_STRING)
+    except (OSError, ValueError, TimeoutError) as exc:
+        return CheckResult("inconclusive", f"request failed: {exc} — rerun",
+                           "object=benign_string; sent=0", host, _now())
+    if unavailable(control_code, {"content-type": control_type}, control_body):
+        return CheckResult("inconclusive",
+                           "the control response is a login/redirect/access gate",
+                           f"control={control_code}; object=benign_string", host, _now())
+    if unavailable(benign_code, {"content-type": benign_type}, benign_body):
+        return CheckResult("inconclusive",
+                           "the serialized-stream response is a login/redirect/access gate",
+                           f"benign={benign_code}; object=benign_string", host, _now())
+    control_error = bool(JAVA_DESER_ERROR_RE.search(control_body))
+    benign_error = bool(JAVA_DESER_ERROR_RE.search(benign_body))
+    evidence = (f"control={control_code} error_marker={control_error}; "
+                f"benign_stream={benign_code} error_marker={benign_error}; "
+                f"distinct_bodies={control_body != benign_body}; "
+                "object=benign_serialized_string; command_executed=no")
+    sample = exchanges[-1] if exchanges else None
+    if (200 <= benign_code < 300 and not benign_error
+            and control_error and benign_body != control_body):
+        return CheckResult(
+            "confirmed",
+            "the endpoint accepted a benign Java serialized String while the "
+            "non-stream control was rejected with a parse/deserialization error; "
+            "no gadget or command was sent",
+            evidence, host, _now(),
+            request_line=sample.request_line if sample else "",
+            response_excerpt=sample.response_excerpt if sample else "")
+    if benign_code >= 500 and control_code >= 500:
+        return CheckResult(
+            "inconclusive",
+            "both requests returned server errors; no acceptance signal can be "
+            "separated from endpoint failure", evidence, host, _now(),
+            request_line=sample.request_line if sample else "",
+            response_excerpt=sample.response_excerpt if sample else "")
+    if 200 <= benign_code < 300 and 200 <= control_code < 300 and benign_body == control_body:
+        return CheckResult(
+            "not_found",
+            "the endpoint returned the same successful response for the "
+            "serialized stream and the non-stream control; no deserialization "
+            "acceptance can be shown", evidence, host, _now(),
+            request_line=sample.request_line if sample else "",
+            response_excerpt=sample.response_excerpt if sample else "")
+    return CheckResult(
+        "inconclusive",
+        "the controls do not distinguish serialized-stream acceptance from a "
+        "generic token endpoint or an error", evidence, host, _now(),
         request_line=sample.request_line if sample else "",
         response_excerpt=sample.response_excerpt if sample else "")
 
@@ -6625,6 +6968,7 @@ CHECK_FUNCS: dict[str, Callable[[dict, dict, Project], CheckResult]] = {
     "heartbleed-weak-ssl": check_heartbleed_weak_ssl,
     "shellshock-cgi-probe": check_shellshock_cgi,
     "jwt-alg-none-bypass": check_jwt_alg_none,
+    "jwt-weak-secret-probe": check_jwt_weak_secret,
     "otp-rate-limit-check": check_otp_rate_limit,
     "timing-attack-user-enum": check_timing_user_enum,
     "oauth-redirect-uri-check": check_oauth_redirect,
@@ -6652,11 +6996,13 @@ CHECK_FUNCS: dict[str, Callable[[dict, dict, Project], CheckResult]] = {
     "session-invalidation-replay": check_session_invalidation,
     "clickjacking-frame-protection-missing": check_frame_protection,
     "csrf-detection-methodology-state-changing-endpoint-with-no-a": check_csrf_surface,
+    "log-injection-probe": check_log_injection,
     "phpinfo-page-exposed": check_phpinfo_page,
     "second-order-injection-candidate": check_second_order_sink,
     "host-header-injection": check_host_header_injection,
     "traversal-file-read": check_traversal_file_read,
     "java-deserialization-surface": check_java_deserialization_surface,
+    "java-deserialization-acceptance": check_java_deserialization_acceptance,
     "disclosure-endpoint": check_disclosure_endpoint,
     "reflected-marker": check_reflected_marker,
     "reflected-json-sink": check_reflected_json_marker,
@@ -6694,6 +7040,15 @@ INPUT_SPECS: dict[str, list[InputField]] = {
         InputField("location", "Token transport: header | query", "text", False, "header",
                    "Use query for the WebGoat/legacy ?token= shape; both are GET-only."),
         InputField("param", "Query parameter when location=query", "text", False, "token", ""),
+    ],
+    "jwt-weak-secret-probe": [
+        InputField("url", "Protected GET endpoint URL", "url", True, "",
+                   "The endpoint must reject anonymous/invalid tokens and accept your original JWT."),
+        InputField("token", "Original signed HS256/384/512 JWT", "textarea", True, "",
+                   "Tried offline against a small weak-key list; no request per key."),
+        InputField("claim", "Claim to change in the forged token", "text", False, "admin",
+                   "Must already exist in the payload; the value is replaced."),
+        InputField("value", "Forged claim value", "text", False, "true", ""),
     ],
     "otp-rate-limit-check": [
         InputField("url", "OTP-verification URL", "url", True, "",
@@ -7181,6 +7536,17 @@ INPUT_SPECS["backup-file-probe"] = [
 ]
 INPUT_SPECS["wsdl-endpoint"] = [
     InputField("url", "SOAP endpoint URL", "url", True),
+]
+INPUT_SPECS["java-deserialization-acceptance"] = [
+    InputField("url", "Endpoint that accepts the token/object", "url", True, "",
+               "POSTs one benign serialized Java String and one non-stream control; no gadget, no command."),
+    InputField("param", "Form field carrying the token", "text", True, "token"),
+]
+INPUT_SPECS["log-injection-probe"] = [
+    InputField("url", "Form or log-view URL", "url", True, "",
+               "Two POSTs: a baseline value and the same value with a newline + random marker."),
+    InputField("param", "Message/field name", "text", True, "message"),
+    InputField("fields", "Other form fields (JSON)", "textarea", False, "{}"),
 ]
 INPUT_SPECS["idor-swap"] = [
     InputField("url", "URL with the OTHER object's identifier", "url", True),

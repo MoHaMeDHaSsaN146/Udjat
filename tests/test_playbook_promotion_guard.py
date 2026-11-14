@@ -169,6 +169,20 @@ EXEMPT = {
                           "Set-Cookie and a consumer page rendering it; no body "
                           "format describes that pair (fixture in "
                           "tests/test_detection_probes.py)"),
+    "jwt-weak-secret-probe": ("needs an operator-supplied signed token and a "
+                              "protected GET endpoint; the signal is a forged-claim "
+                              "replay accepted against anonymous/invalid controls, "
+                              "not a body format (fixture in "
+                              "tests/test_class_detectors_2026_11_14.py)"),
+    "java-deserialization-acceptance": ("differential acceptance check: a benign "
+                                         "serialized String must be distinguished "
+                                         "from a non-stream control; no body-format "
+                                         "token describes that pair (fixture in "
+                                         "tests/test_class_detectors_2026_11_14.py)"),
+    "log-injection-probe": ("two-submission check whose signal is a random marker "
+                            "rendered on a new line inside a log container; no "
+                            "body format describes that transition (fixture in "
+                            "tests/test_class_detectors_2026_11_14.py)"),
 }
 
 
