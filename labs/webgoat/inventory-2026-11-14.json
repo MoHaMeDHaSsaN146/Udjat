@@ -1,0 +1,759 @@
+{
+  "generated_at": "2026-11-14",
+  "target": "WebGoat 2025.3 standalone at http://127.0.0.1:8080/WebGoat/",
+  "account": "udjatlab (local throwaway account)",
+  "lesson_count": 38,
+  "complete_count": 1,
+  "forms_total": 105,
+  "unique_actions_total": 99,
+  "unique_routes_total": 57,
+  "html_pages_loaded": 37,
+  "menu_source": "/WebGoat/service/lessonmenu.mvc (authenticated)",
+  "lessons": [
+    {
+      "category": "Introduction",
+      "menu_name": "webgoat.title",
+      "class": "WebGoatIntroduction",
+      "complete": true,
+      "link": "#lesson/WebGoatIntroduction.lesson",
+      "url": "http://127.0.0.1:8080/WebGoat/WebGoatIntroduction.lesson",
+      "title": "What is WebGoat?",
+      "forms": 0,
+      "actions": [],
+      "routes": [],
+      "html_bytes": 1463,
+      "inventory_error": null
+    },
+    {
+      "category": "Introduction",
+      "menu_name": "webwolf.title",
+      "class": "WebWolfIntroduction",
+      "complete": false,
+      "link": "#lesson/WebWolfIntroduction.lesson",
+      "url": "http://127.0.0.1:8080/WebGoat/WebWolfIntroduction.lesson",
+      "title": "Introducing WebWolf",
+      "forms": 3,
+      "actions": [
+        "http://127.0.0.1:8080/WebGoat/WebWolf/mail",
+        "http://127.0.0.1:8080/WebGoat/WebWolf/mail/send",
+        "http://127.0.0.1:8080/WebGoat/WebWolf/landing"
+      ],
+      "routes": [],
+      "html_bytes": 8274,
+      "inventory_error": null
+    },
+    {
+      "category": "General",
+      "menu_name": "1.http-basics.title",
+      "class": "HttpBasics",
+      "complete": false,
+      "link": "#lesson/HttpBasics.lesson",
+      "url": "http://127.0.0.1:8080/WebGoat/HttpBasics.lesson",
+      "title": "Concept",
+      "forms": 2,
+      "actions": [
+        "http://127.0.0.1:8080/WebGoat/#attack/307/100",
+        "http://127.0.0.1:8080/WebGoat/HttpBasics/attack2"
+      ],
+      "routes": [
+        "/WebGoat/HttpBasics/attack1",
+        "/WebGoat/HttpBasics/attack2"
+      ],
+      "html_bytes": 7030,
+      "inventory_error": null
+    },
+    {
+      "category": "General",
+      "menu_name": "2.http-proxies.title",
+      "class": "HttpProxies",
+      "complete": false,
+      "link": "#lesson/HttpProxies.lesson",
+      "url": "http://127.0.0.1:8080/WebGoat/HttpProxies.lesson",
+      "title": "Proxy from ZAP to HTTPS",
+      "forms": 1,
+      "actions": [
+        "http://127.0.0.1:8080/WebGoat/HttpProxies/intercept-request"
+      ],
+      "routes": [
+        "/WebGoat/HttpProxies/intercept-request"
+      ],
+      "html_bytes": 19770,
+      "inventory_error": null
+    },
+    {
+      "category": "General",
+      "menu_name": "3.chrome-dev-tools.title",
+      "class": "ChromeDevTools",
+      "complete": false,
+      "link": "#lesson/ChromeDevTools.lesson",
+      "url": "http://127.0.0.1:8080/WebGoat/ChromeDevTools.lesson",
+      "title": "Google Chrome Developer Tools",
+      "forms": 3,
+      "actions": [
+        "http://127.0.0.1:8080/WebGoat/ChromeDevTools/dummy",
+        "http://127.0.0.1:8080/WebGoat/chromeDevTools/network"
+      ],
+      "routes": [
+        "/WebGoat/ChromeDevTools/dummy"
+      ],
+      "html_bytes": 9837,
+      "inventory_error": null
+    },
+    {
+      "category": "General",
+      "menu_name": "4.cia.title",
+      "class": "CIA",
+      "complete": false,
+      "link": "#lesson/CIA.lesson",
+      "url": "http://127.0.0.1:8080/WebGoat/CIA.lesson",
+      "title": "The CIA Triad",
+      "forms": 1,
+      "actions": [
+        "http://127.0.0.1:8080/WebGoat/cia/quiz"
+      ],
+      "routes": [],
+      "html_bytes": 6996,
+      "inventory_error": null
+    },
+    {
+      "category": "General",
+      "menu_name": "lesson-template.title",
+      "class": "LessonTemplate",
+      "complete": false,
+      "link": "#lesson/LessonTemplate.lesson",
+      "url": "http://127.0.0.1:8080/WebGoat/LessonTemplate.lesson",
+      "title": "Step 1: writing content",
+      "forms": 1,
+      "actions": [
+        "http://127.0.0.1:8080/WebGoat/lesson-template/sample-attack"
+      ],
+      "routes": [],
+      "html_bytes": 21784,
+      "inventory_error": null
+    },
+    {
+      "category": "(A1) Broken Access Control",
+      "menu_name": "hijacksession.title",
+      "class": "HijackSession",
+      "complete": false,
+      "link": "#lesson/HijackSession.lesson",
+      "url": "http://127.0.0.1:8080/WebGoat/HijackSession.lesson",
+      "title": "Concept",
+      "forms": 1,
+      "actions": [
+        "http://127.0.0.1:8080/WebGoat/HijackSession/login"
+      ],
+      "routes": [
+        "/WebGoat/HijackSession/login"
+      ],
+      "html_bytes": 2415,
+      "inventory_error": null
+    },
+    {
+      "category": "(A1) Broken Access Control",
+      "menu_name": "idor.title",
+      "class": "IDOR",
+      "complete": false,
+      "link": "#lesson/IDOR.lesson",
+      "url": "http://127.0.0.1:8080/WebGoat/IDOR.lesson",
+      "title": "Direct Object References",
+      "forms": 6,
+      "actions": [
+        "http://127.0.0.1:8080/WebGoat/IDOR/login",
+        "http://127.0.0.1:8080/WebGoat/IDOR/profile",
+        "http://127.0.0.1:8080/WebGoat/IDOR/diff-attributes",
+        "http://127.0.0.1:8080/WebGoat/IDOR/profile/alt-path",
+        "http://127.0.0.1:8080/WebGoat/IDOR/profile/{userId}"
+      ],
+      "routes": [
+        "/WebGoat/IDOR/login",
+        "/WebGoat/IDOR/profile",
+        "/WebGoat/IDOR/diff-attributes",
+        "/WebGoat/IDOR/profile/alt-path",
+        "/WebGoat/IDOR/profile/"
+      ],
+      "html_bytes": 23473,
+      "inventory_error": null
+    },
+    {
+      "category": "(A1) Broken Access Control",
+      "menu_name": "missing-function-access-control.title",
+      "class": "MissingFunctionAC",
+      "complete": false,
+      "link": "#lesson/MissingFunctionAC.lesson",
+      "url": "http://127.0.0.1:8080/WebGoat/MissingFunctionAC.lesson",
+      "title": "Missing Function Level Access Control",
+      "forms": 3,
+      "actions": [
+        "http://127.0.0.1:8080/WebGoat/access-control/hidden-menu",
+        "http://127.0.0.1:8080/WebGoat/access-control/user-hash",
+        "http://127.0.0.1:8080/WebGoat/access-control/user-hash-fix"
+      ],
+      "routes": [],
+      "html_bytes": 8341,
+      "inventory_error": null
+    },
+    {
+      "category": "(A1) Broken Access Control",
+      "menu_name": "spoofcookie.title",
+      "class": "SpoofCookie",
+      "complete": false,
+      "link": "#lesson/SpoofCookie.lesson",
+      "url": "http://127.0.0.1:8080/WebGoat/SpoofCookie.lesson",
+      "title": "Concept",
+      "forms": 1,
+      "actions": [
+        "http://127.0.0.1:8080/WebGoat/SpoofCookie/login"
+      ],
+      "routes": [
+        "/WebGoat/SpoofCookie/login"
+      ],
+      "html_bytes": 6515,
+      "inventory_error": null
+    },
+    {
+      "category": "(A2) Cryptographic Failures",
+      "menu_name": "6.crypto.title",
+      "class": "Cryptography",
+      "complete": false,
+      "link": "#lesson/Cryptography.lesson",
+      "url": "http://127.0.0.1:8080/WebGoat/Cryptography.lesson",
+      "title": "Concept",
+      "forms": 5,
+      "actions": [
+        "http://127.0.0.1:8080/WebGoat/crypto/encoding/basic-auth",
+        "http://127.0.0.1:8080/WebGoat/crypto/encoding/xor",
+        "http://127.0.0.1:8080/WebGoat/crypto/hashing",
+        "http://127.0.0.1:8080/WebGoat/crypto/signing/verify",
+        "http://127.0.0.1:8080/WebGoat/crypto/secure/defaults"
+      ],
+      "routes": [],
+      "html_bytes": 27452,
+      "inventory_error": null
+    },
+    {
+      "category": "(A3) Injection",
+      "menu_name": "1.sql.injection.title",
+      "class": "SqlInjection",
+      "complete": false,
+      "link": "#lesson/SqlInjection.lesson",
+      "url": "http://127.0.0.1:8080/WebGoat/SqlInjection.lesson",
+      "title": "Concept",
+      "forms": 9,
+      "actions": [
+        "http://127.0.0.1:8080/WebGoat/SqlInjection/attack2",
+        "http://127.0.0.1:8080/WebGoat/SqlInjection/attack3",
+        "http://127.0.0.1:8080/WebGoat/SqlInjection/attack4",
+        "http://127.0.0.1:8080/WebGoat/SqlInjection/attack5",
+        "http://127.0.0.1:8080/WebGoat/SqlInjection/assignment5a",
+        "http://127.0.0.1:8080/WebGoat/SqlInjection/assignment5b",
+        "http://127.0.0.1:8080/WebGoat/SqlInjection/attack8",
+        "http://127.0.0.1:8080/WebGoat/SqlInjection/attack9",
+        "http://127.0.0.1:8080/WebGoat/SqlInjection/attack10"
+      ],
+      "routes": [
+        "/WebGoat/SqlInjection/attack2",
+        "/WebGoat/SqlInjection/attack3",
+        "/WebGoat/SqlInjection/attack4",
+        "/WebGoat/SqlInjection/attack5",
+        "/WebGoat/SqlInjection/assignment5a",
+        "/WebGoat/SqlInjection/assignment5b",
+        "/WebGoat/SqlInjection/attack8",
+        "/WebGoat/SqlInjection/attack9",
+        "/WebGoat/SqlInjection/attack10"
+      ],
+      "html_bytes": 35886,
+      "inventory_error": null
+    },
+    {
+      "category": "(A3) Injection",
+      "menu_name": "2.sql.advanced.title",
+      "class": "SqlInjectionAdvanced",
+      "complete": false,
+      "link": "#lesson/SqlInjectionAdvanced.lesson",
+      "url": "http://127.0.0.1:8080/WebGoat/SqlInjectionAdvanced.lesson",
+      "title": "Concept",
+      "forms": 5,
+      "actions": [
+        "http://127.0.0.1:8080/WebGoat/SqlInjectionAdvanced/attack6a",
+        "http://127.0.0.1:8080/WebGoat/SqlInjectionAdvanced/attack6b",
+        "http://127.0.0.1:8080/WebGoat/SqlInjectionAdvanced/login",
+        "http://127.0.0.1:8080/WebGoat/SqlInjectionAdvanced/register",
+        "http://127.0.0.1:8080/WebGoat/SqlInjectionAdvanced/quiz"
+      ],
+      "routes": [
+        "/WebGoat/SqlInjectionAdvanced/attack6a",
+        "/WebGoat/SqlInjectionAdvanced/attack6b",
+        "/WebGoat/SqlInjectionAdvanced/login",
+        "/WebGoat/SqlInjectionAdvanced/register",
+        "/WebGoat/SqlInjectionAdvanced/quiz"
+      ],
+      "html_bytes": 18568,
+      "inventory_error": null
+    },
+    {
+      "category": "(A3) Injection",
+      "menu_name": "3.sql.mitigation.title",
+      "class": "SqlInjectionMitigations",
+      "complete": false,
+      "link": "#lesson/SqlInjectionMitigations.lesson",
+      "url": "http://127.0.0.1:8080/WebGoat/SqlInjectionMitigations.lesson",
+      "title": "Immutable Queries",
+      "forms": 6,
+      "actions": [
+        "http://127.0.0.1:8080/WebGoat/SqlInjectionMitigations/attack10a",
+        "http://127.0.0.1:8080/WebGoat/SqlInjectionMitigations/attack10b",
+        "http://127.0.0.1:8080/WebGoat/SqlInjectionMitigations/attack",
+        "http://127.0.0.1:8080/WebGoat/SqlInjectionMitigations/attack12a"
+      ],
+      "routes": [
+        "/WebGoat/SqlInjectionMitigations/attack10a",
+        "/WebGoat/SqlInjectionMitigations/attack10b",
+        "/WebGoat/SqlInjectionMitigations/attack",
+        "/WebGoat/SqlInjectionMitigations/attack12a"
+      ],
+      "html_bytes": 27360,
+      "inventory_error": null
+    },
+    {
+      "category": "(A3) Injection",
+      "menu_name": "4.xss.title",
+      "class": "CrossSiteScripting",
+      "complete": false,
+      "link": "#lesson/CrossSiteScripting.lesson",
+      "url": "http://127.0.0.1:8080/WebGoat/CrossSiteScripting.lesson",
+      "title": "Concept",
+      "forms": 5,
+      "actions": [
+        "http://127.0.0.1:8080/WebGoat/CrossSiteScripting/attack1",
+        "http://127.0.0.1:8080/WebGoat/CrossSiteScripting/attack5a",
+        "http://127.0.0.1:8080/WebGoat/CrossSiteScripting/attack6a",
+        "http://127.0.0.1:8080/WebGoat/CrossSiteScripting/dom-follow-up",
+        "http://127.0.0.1:8080/WebGoat/CrossSiteScripting/quiz"
+      ],
+      "routes": [
+        "/WebGoat/CrossSiteScripting/attack1",
+        "/WebGoat/CrossSiteScripting/attack5a",
+        "/WebGoat/CrossSiteScripting/attack6a",
+        "/WebGoat/CrossSiteScripting/dom-follow-up",
+        "/WebGoat/CrossSiteScripting/quiz"
+      ],
+      "html_bytes": 17516,
+      "inventory_error": null
+    },
+    {
+      "category": "(A3) Injection",
+      "menu_name": "5.xss-stored.title",
+      "class": "CrossSiteScriptingStored",
+      "complete": false,
+      "link": "#lesson/CrossSiteScriptingStored.lesson",
+      "url": "http://127.0.0.1:8080/WebGoat/CrossSiteScriptingStored.lesson",
+      "title": "Concept",
+      "forms": 1,
+      "actions": [
+        "http://127.0.0.1:8080/WebGoat/CrossSiteScriptingStored/stored-xss-follow-up"
+      ],
+      "routes": [
+        "/WebGoat/CrossSiteScriptingStored/stored-xss-follow-up"
+      ],
+      "html_bytes": 4660,
+      "inventory_error": null
+    },
+    {
+      "category": "(A3) Injection",
+      "menu_name": "6.xss-mitigation.title",
+      "class": "CrossSiteScriptingMitigation",
+      "complete": false,
+      "link": "#lesson/CrossSiteScriptingMitigation.lesson",
+      "url": "http://127.0.0.1:8080/WebGoat/CrossSiteScriptingMitigation.lesson",
+      "title": "Concept",
+      "forms": 2,
+      "actions": [
+        "http://127.0.0.1:8080/WebGoat/CrossSiteScripting/attack3",
+        "http://127.0.0.1:8080/WebGoat/CrossSiteScripting/attack4"
+      ],
+      "routes": [],
+      "html_bytes": 21117,
+      "inventory_error": null
+    },
+    {
+      "category": "(A3) Injection",
+      "menu_name": "path-traversal-title",
+      "class": "PathTraversal",
+      "complete": false,
+      "link": "#lesson/PathTraversal.lesson",
+      "url": "http://127.0.0.1:8080/WebGoat/PathTraversal.lesson",
+      "title": "",
+      "forms": 5,
+      "actions": [
+        "http://127.0.0.1:8080/WebGoat/PathTraversal/profile-upload",
+        "http://127.0.0.1:8080/WebGoat/PathTraversal/profile-upload-fix",
+        "http://127.0.0.1:8080/WebGoat/PathTraversal/profile-upload-remove-user-input",
+        "http://127.0.0.1:8080/WebGoat/PathTraversal/random",
+        "http://127.0.0.1:8080/WebGoat/PathTraversal/zip-slip"
+      ],
+      "routes": [
+        "/WebGoat/PathTraversal/profile-upload",
+        "/WebGoat/PathTraversal/profile-upload-fix",
+        "/WebGoat/PathTraversal/profile-upload-remove-user-input"
+      ],
+      "html_bytes": 23773,
+      "inventory_error": null
+    },
+    {
+      "category": "(A5) Security Misconfiguration",
+      "menu_name": "csrf.title",
+      "class": "CSRF",
+      "complete": false,
+      "link": "#lesson/CSRF.lesson",
+      "url": "http://127.0.0.1:8080/WebGoat/CSRF.lesson",
+      "title": "CSRF with a GET request",
+      "forms": 6,
+      "actions": [
+        "http://127.0.0.1:8080/WebGoat/csrf/basic-get-flag",
+        "http://127.0.0.1:8080/WebGoat/csrf/confirm-flag-1",
+        "http://127.0.0.1:8080/WebGoat/csrf/review",
+        "http://127.0.0.1:8080/WebGoat/csrf/feedback/message",
+        "http://127.0.0.1:8080/WebGoat/csrf/feedback",
+        "http://127.0.0.1:8080/WebGoat/csrf/login"
+      ],
+      "routes": [],
+      "html_bytes": 26217,
+      "inventory_error": null
+    },
+    {
+      "category": "(A5) Security Misconfiguration",
+      "menu_name": "xxe.title",
+      "class": "XXE",
+      "complete": false,
+      "link": "#lesson/XXE.lesson",
+      "url": "http://127.0.0.1:8080/WebGoat/XXE.lesson",
+      "title": "Concept",
+      "forms": 3,
+      "actions": [
+        "http://127.0.0.1:8080/WebGoat/xxe/simple",
+        "http://127.0.0.1:8080/WebGoat/xxe/content-type",
+        "http://127.0.0.1:8080/WebGoat/xxe/blind"
+      ],
+      "routes": [],
+      "html_bytes": 42572,
+      "inventory_error": null
+    },
+    {
+      "category": "(A6) Vuln & Outdated Components",
+      "menu_name": "vulnerable-components.title",
+      "class": "VulnerableComponents",
+      "complete": false,
+      "link": "#lesson/VulnerableComponents.lesson",
+      "url": "http://127.0.0.1:8080/WebGoat/VulnerableComponents.lesson",
+      "title": "Concept",
+      "forms": 1,
+      "actions": [
+        "http://127.0.0.1:8080/WebGoat/VulnerableComponents.lesson#attack/307/100"
+      ],
+      "routes": [],
+      "html_bytes": 25344,
+      "inventory_error": null
+    },
+    {
+      "category": "(A7) Identity & Auth Failure",
+      "menu_name": "auth-bypass.title",
+      "class": "AuthBypass",
+      "complete": false,
+      "link": "#lesson/AuthBypass.lesson",
+      "url": "http://127.0.0.1:8080/WebGoat/AuthBypass.lesson",
+      "title": "Authentication Bypasses",
+      "forms": 2,
+      "actions": [
+        "http://127.0.0.1:8080/WebGoat/auth-bypass/verify-account"
+      ],
+      "routes": [],
+      "html_bytes": 7009,
+      "inventory_error": null
+    },
+    {
+      "category": "(A7) Identity & Auth Failure",
+      "menu_name": "insecure-login.title",
+      "class": "InsecureLogin",
+      "complete": false,
+      "link": "#lesson/InsecureLogin.lesson",
+      "url": "http://127.0.0.1:8080/WebGoat/InsecureLogin.lesson",
+      "title": "",
+      "forms": 2,
+      "actions": [
+        "http://127.0.0.1:8080/WebGoat/InsecureLogin/task"
+      ],
+      "routes": [
+        "/WebGoat/InsecureLogin/task"
+      ],
+      "html_bytes": 2535,
+      "inventory_error": null
+    },
+    {
+      "category": "(A7) Identity & Auth Failure",
+      "menu_name": "jwt.title",
+      "class": "JWT",
+      "complete": false,
+      "link": "#lesson/JWT.lesson",
+      "url": "http://127.0.0.1:8080/WebGoat/JWT.lesson",
+      "title": "Concept",
+      "forms": 7,
+      "actions": [
+        "http://127.0.0.1:8080/WebGoat/JWT/decode",
+        "http://127.0.0.1:8080/WebGoat/JWT/votings",
+        "http://127.0.0.1:8080/WebGoat/JWT/quiz",
+        "http://127.0.0.1:8080/WebGoat/JWT/secret",
+        "http://127.0.0.1:8080/WebGoat/JWT/refresh/checkout",
+        "http://127.0.0.1:8080/WebGoat/JWT/jku/delete?token=eyJ0eXAiOiJKV1QiLCJqa3UiOiJodHRwczovL2NvZ25pdG8taWRwLnVzLWVhc3QtMS5hbWF6b25hd3MuY29tL3dlYmdvYXQvLndlbGwta25vd24vandrcy5qc29uIiwiYWxnIjoiUlMyNTYifQ.ewogICJpc3MiOiAiV2ViR29hdCBUb2tlbiBCdWlsZGVyIiwKICAiaWF0IjogMTUyNDIxMDkwNCwKICAiZXhwIjogMTYxODkwNTMwNCwKICAiYXVkIjogIndlYmdvYXQub3JnIiwKICAic3ViIjogImplcnJ5QHdlYmdvYXQuY29tIiwKICAidXNlcm5hbWUiOiAiSmVycnkiLAogICJFbWFpbCI6ICJqZXJyeUB3ZWJnb2F0LmNvbSIsCiAgIlJvbGUiOiBbCiAgICAiQ2F0IgogIF0KfQ.SabvRaYSCW7xI0ueca19TL1e66cJIJaxRiydK2G5lgFMIbL5gQQjE6022HEha9HcprqFXyHbtXrQWRXAp6Gjaf5zs8LUMBMARWjEr8TS43ihguarmLLmvBCoqjiZY39o4EcEjEH9xAoyIYR_Trh7kXn6JVU-8MM76l9IOcYIJ9c8LqT1ERNmbCqtI4PP0tdqCy99nHhqlxSCVXaGDF0jMHV5kjCDSHNYib9riy9xZ63Sztify-bwPqRvxmaShPYtG4BBM_WOGlg-bYTTuws-6yISMfTB5U1WBDwLr6dLU123TGO26wCVBgTKbA0KKG94-ToOcneWLOTEacEfQQOlIQ",
+        "http://127.0.0.1:8080/WebGoat/JWT/kid/delete?token=eyJ0eXAiOiJKV1QiLCJraWQiOiJ3ZWJnb2F0X2tleSIsImFsZyI6IkhTMjU2In0.ewogICJpc3MiOiAiV2ViR29hdCBUb2tlbiBCdWlsZGVyIiwKICAiaWF0IjogMTUyNDIxMDkwNCwKICAiZXhwIjogMTYxODkwNTMwNCwKICAiYXVkIjogIndlYmdvYXQub3JnIiwKICAic3ViIjogImplcnJ5QHdlYmdvYXQuY29tIiwKICAidXNlcm5hbWUiOiAiSmVycnkiLAogICJFbWFpbCI6ICJqZXJyeUB3ZWJnb2F0LmNvbSIsCiAgIlJvbGUiOiBbCiAgICAiQ2F0IgogIF0KfQ.CgZ27DzgVW8gzc0n6izOU638uUCi6UhiOJKYzoEZGE8"
+      ],
+      "routes": [
+        "/WebGoat/JWT/decode",
+        "/WebGoat/JWT/votings",
+        "/WebGoat/JWT/votings/login?user=Tom",
+        "/WebGoat/JWT/quiz",
+        "/WebGoat/JWT/secret",
+        "/WebGoat/JWT/refresh/checkout",
+        "/WebGoat/JWT/jku/delete?token=eyJ0eXAiOiJKV1QiLCJqa3UiOiJodHRwczovL2NvZ25pdG8taWRwLnVzLWVhc3QtMS5hbWF6b25hd3MuY29tL3dlYmdvYXQvLndlbGwta25vd24vandrcy5qc29uIiwiYWxnIjoiUlMyNTYifQ.ewogICJpc3MiOiAiV2ViR29hdCBUb2tlbiBCdWlsZGVyIiwKICAiaWF0IjogMTUyNDIxMDkwNCwKICAiZXhwIjogMTYxODkwNTMwNCwKICAiYXVkIjogIndlYmdvYXQub3JnIiwKICAic3ViIjogImplcnJ5QHdlYmdvYXQuY29tIiwKICAidXNlcm5hbWUiOiAiSmVycnkiLAogICJFbWFpbCI6ICJqZXJyeUB3ZWJnb2F0LmNvbSIsCiAgIlJvbGUiOiBbCiAgICAiQ2F0IgogIF0KfQ.SabvRaYSCW7xI0ueca19TL1e66cJIJaxRiydK2G5lgFMIbL5gQQjE6022HEha9HcprqFXyHbtXrQWRXAp6Gjaf5zs8LUMBMARWjEr8TS43ihguarmLLmvBCoqjiZY39o4EcEjEH9xAoyIYR_Trh7kXn6JVU-8MM76l9IOcYIJ9c8LqT1ERNmbCqtI4PP0tdqCy99nHhqlxSCVXaGDF0jMHV5kjCDSHNYib9riy9xZ63Sztify-bwPqRvxmaShPYtG4BBM_WOGlg-bYTTuws-6yISMfTB5U1WBDwLr6dLU123TGO26wCVBgTKbA0KKG94-ToOcneWLOTEacEfQQOlIQ",
+        "/WebGoat/JWT/kid/delete?token=eyJ0eXAiOiJKV1QiLCJraWQiOiJ3ZWJnb2F0X2tleSIsImFsZyI6IkhTMjU2In0.ewogICJpc3MiOiAiV2ViR29hdCBUb2tlbiBCdWlsZGVyIiwKICAiaWF0IjogMTUyNDIxMDkwNCwKICAiZXhwIjogMTYxODkwNTMwNCwKICAiYXVkIjogIndlYmdvYXQub3JnIiwKICAic3ViIjogImplcnJ5QHdlYmdvYXQuY29tIiwKICAidXNlcm5hbWUiOiAiSmVycnkiLAogICJFbWFpbCI6ICJqZXJyeUB3ZWJnb2F0LmNvbSIsCiAgIlJvbGUiOiBbCiAgICAiQ2F0IgogIF0KfQ.CgZ27DzgVW8gzc0n6izOU638uUCi6UhiOJKYzoEZGE8"
+      ],
+      "html_bytes": 65445,
+      "inventory_error": null
+    },
+    {
+      "category": "(A7) Identity & Auth Failure",
+      "menu_name": "password-reset.title",
+      "class": "PasswordReset",
+      "complete": false,
+      "link": "#lesson/PasswordReset.lesson",
+      "url": "http://127.0.0.1:8080/WebGoat/PasswordReset.lesson",
+      "title": "Concept",
+      "forms": 6,
+      "actions": [
+        "http://127.0.0.1:8080/WebGoat/PasswordReset/simple-mail/reset",
+        "http://127.0.0.1:8080/WebGoat/PasswordReset/simple-mail",
+        "http://127.0.0.1:8080/WebGoat/PasswordReset.lesson",
+        "http://127.0.0.1:8080/WebGoat/PasswordReset/SecurityQuestions",
+        "http://127.0.0.1:8080/WebGoat/PasswordReset/reset/login",
+        "http://127.0.0.1:8080/WebGoat/PasswordReset/ForgotPassword/create-password-reset-link"
+      ],
+      "routes": [
+        "/WebGoat/PasswordReset/simple-mail/reset",
+        "/WebGoat/PasswordReset/simple-mail"
+      ],
+      "html_bytes": 25860,
+      "inventory_error": null
+    },
+    {
+      "category": "(A7) Identity & Auth Failure",
+      "menu_name": "secure-passwords.title",
+      "class": "SecurePasswords",
+      "complete": false,
+      "link": "#lesson/SecurePasswords.lesson",
+      "url": "http://127.0.0.1:8080/WebGoat/SecurePasswords.lesson",
+      "title": "",
+      "forms": 1,
+      "actions": [
+        "http://127.0.0.1:8080/WebGoat/SecurePasswords/assignment"
+      ],
+      "routes": [
+        "/WebGoat/SecurePasswords/assignment"
+      ],
+      "html_bytes": 12169,
+      "inventory_error": null
+    },
+    {
+      "category": "(A8) Software & Data Integrity",
+      "menu_name": "insecure-deserialization.title",
+      "class": "InsecureDeserialization",
+      "complete": false,
+      "link": "#lesson/InsecureDeserialization.lesson",
+      "url": "http://127.0.0.1:8080/WebGoat/InsecureDeserialization.lesson",
+      "title": "Concept",
+      "forms": 1,
+      "actions": [
+        "http://127.0.0.1:8080/WebGoat/InsecureDeserialization/task"
+      ],
+      "routes": [
+        "/WebGoat/InsecureDeserialization/task"
+      ],
+      "html_bytes": 10378,
+      "inventory_error": null
+    },
+    {
+      "category": "(A9) Security Logging Failures",
+      "menu_name": "logging.title",
+      "class": "LogSpoofing",
+      "complete": false,
+      "link": "#lesson/LogSpoofing.lesson",
+      "url": "http://127.0.0.1:8080/WebGoat/LogSpoofing.lesson",
+      "title": "Concept",
+      "forms": 2,
+      "actions": [
+        "http://127.0.0.1:8080/WebGoat/LogSpoofing/log-spoofing",
+        "http://127.0.0.1:8080/WebGoat/LogSpoofing/log-bleeding"
+      ],
+      "routes": [
+        "/WebGoat/LogSpoofing/log-spoofing",
+        "/WebGoat/LogSpoofing/log-bleeding"
+      ],
+      "html_bytes": 11451,
+      "inventory_error": null
+    },
+    {
+      "category": "(A10) Server-side Request Forgery",
+      "menu_name": "ssrf.title",
+      "class": "SSRF",
+      "complete": false,
+      "link": "#lesson/SSRF.lesson",
+      "url": "http://127.0.0.1:8080/WebGoat/SSRF.lesson",
+      "title": "Concept",
+      "forms": 2,
+      "actions": [
+        "http://127.0.0.1:8080/WebGoat/SSRF/task1",
+        "http://127.0.0.1:8080/WebGoat/SSRF/task2"
+      ],
+      "routes": [
+        "/WebGoat/SSRF/task1",
+        "/WebGoat/SSRF/task2"
+      ],
+      "html_bytes": 5197,
+      "inventory_error": null
+    },
+    {
+      "category": "Client side",
+      "menu_name": "bypass-restrictions.title",
+      "class": "BypassRestrictions",
+      "complete": false,
+      "link": "#lesson/BypassRestrictions.lesson",
+      "url": "http://127.0.0.1:8080/WebGoat/BypassRestrictions.lesson",
+      "title": "Concept",
+      "forms": 2,
+      "actions": [
+        "http://127.0.0.1:8080/WebGoat/BypassRestrictions/FieldRestrictions",
+        "http://127.0.0.1:8080/WebGoat/BypassRestrictions/frontendValidation"
+      ],
+      "routes": [
+        "/WebGoat/BypassRestrictions/FieldRestrictions"
+      ],
+      "html_bytes": 9337,
+      "inventory_error": null
+    },
+    {
+      "category": "Client side",
+      "menu_name": "client.side.filtering.title",
+      "class": "ClientSideFiltering",
+      "complete": false,
+      "link": "#lesson/ClientSideFiltering.lesson",
+      "url": "http://127.0.0.1:8080/WebGoat/ClientSideFiltering.lesson",
+      "title": "Client side filtering",
+      "forms": 2,
+      "actions": [
+        "http://127.0.0.1:8080/WebGoat/clientSideFiltering/attack1",
+        "http://127.0.0.1:8080/WebGoat/clientSideFiltering/getItForFree"
+      ],
+      "routes": [],
+      "html_bytes": 9437,
+      "inventory_error": null
+    },
+    {
+      "category": "Client side",
+      "menu_name": "html-tampering.title",
+      "class": "HtmlTampering",
+      "complete": false,
+      "link": "#lesson/HtmlTampering.lesson",
+      "url": "http://127.0.0.1:8080/WebGoat/HtmlTampering.lesson",
+      "title": "Concept",
+      "forms": 1,
+      "actions": [
+        "http://127.0.0.1:8080/WebGoat/HtmlTampering/task"
+      ],
+      "routes": [
+        "/WebGoat/HtmlTampering/task"
+      ],
+      "html_bytes": 9134,
+      "inventory_error": null
+    },
+    {
+      "category": "Challenges",
+      "menu_name": "challenge0.title",
+      "class": "ChallengeIntro",
+      "complete": false,
+      "link": "#lesson/ChallengeIntro.lesson",
+      "url": "http://127.0.0.1:8080/WebGoat/ChallengeIntro.lesson",
+      "title": "",
+      "forms": 0,
+      "actions": [],
+      "routes": [],
+      "html_bytes": 0,
+      "inventory_error": "HTTPError: HTTP Error 500: "
+    },
+    {
+      "category": "Challenges",
+      "menu_name": "challenge1.title",
+      "class": "Challenge1",
+      "complete": false,
+      "link": "#lesson/Challenge1.lesson",
+      "url": "http://127.0.0.1:8080/WebGoat/Challenge1.lesson",
+      "title": "",
+      "forms": 2,
+      "actions": [
+        "http://127.0.0.1:8080/WebGoat/challenge/1",
+        "http://127.0.0.1:8080/WebGoat/challenge/flag/1"
+      ],
+      "routes": [],
+      "html_bytes": 4260,
+      "inventory_error": null
+    },
+    {
+      "category": "Challenges",
+      "menu_name": "challenge5.title",
+      "class": "Challenge5",
+      "complete": false,
+      "link": "#lesson/Challenge5.lesson",
+      "url": "http://127.0.0.1:8080/WebGoat/Challenge5.lesson",
+      "title": "",
+      "forms": 2,
+      "actions": [
+        "http://127.0.0.1:8080/WebGoat/challenge/5",
+        "http://127.0.0.1:8080/WebGoat/challenge/flag/5"
+      ],
+      "routes": [],
+      "html_bytes": 4932,
+      "inventory_error": null
+    },
+    {
+      "category": "Challenges",
+      "menu_name": "challenge7.title",
+      "class": "Challenge7",
+      "complete": false,
+      "link": "#lesson/Challenge7.lesson",
+      "url": "http://127.0.0.1:8080/WebGoat/Challenge7.lesson",
+      "title": "Forgot Password?",
+      "forms": 2,
+      "actions": [
+        "http://127.0.0.1:8080/WebGoat/challenge/7",
+        "http://127.0.0.1:8080/WebGoat/challenge/flag/7"
+      ],
+      "routes": [],
+      "html_bytes": 3930,
+      "inventory_error": null
+    },
+    {
+      "category": "Challenges",
+      "menu_name": "challenge8.title",
+      "class": "Challenge8",
+      "complete": false,
+      "link": "#lesson/Challenge8.lesson",
+      "url": "http://127.0.0.1:8080/WebGoat/Challenge8.lesson",
+      "title": "4.3",
+      "forms": 1,
+      "actions": [
+        "http://127.0.0.1:8080/WebGoat/challenge/flag/8"
+      ],
+      "routes": [],
+      "html_bytes": 15818,
+      "inventory_error": null
+    }
+  ]
+}
