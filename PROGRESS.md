@@ -1880,7 +1880,7 @@ ile already exists; kept original). Stale "always inside playbooks/" docstring/c
 - New tests/test_framework_training.py (5 tests) + updated test_phase16 draft-stamp test. Focused 58 + 5 OK. Full suite 705 tests OK (1 skipped) in 299.1s; baseline was 696 OK (1 skipped). Tracked in PROGRESS_framework_training.md.
 
 ## Framework training ingestion rollout - Step 1/2 (2026-10-19)
-- Step 1: shared pp/ingestion/safety.py (WEAPON_PATTERNS/_is_weapon/assert_clean) imported by offline+miners (identity-tested); lane split implemented - LLM web form strips lines/fields and shows a counted family banner, chat import refuses the whole document with the verbatim family + field preview + suspect flag + sha256. Full suite 710 OK.
+- Step 1: shared app/ingestion/safety.py (WEAPON_PATTERNS/_is_weapon/assert_clean) imported by offline+miners (identity-tested); lane split implemented - LLM web form strips lines/fields and shows a counted family banner, chat import refuses the whole document with the verbatim family + field preview + suspect flag + sha256. Full suite 710 OK.
 - Step 2: write_drafts dedups id (shipped dir) and technique-key (both dirs, owner map) with skipped_existing, still refreshes its own machine-owned file, and adds a deterministic Related: <id> note for near-misses (no merge/deletion). write_draft_new accepts a merged-library snapshot. 4 new tests; full suite 714 OK (1 skipped) on two consecutive runs; docs regenerated and current. One earlier run's single failure coincided with a parallel update_docs.py write (test_phase16 order-dependent), not reproducible.
 
 ## Framework training ingestion rollout - Step 3 (2026-10-19)
@@ -2519,7 +2519,7 @@ not untriaged bugs. Each one records why it was left alone as well as what it is
   plain read fail, so the refusal printed `(unknown)` for the holder. The holder
   now writes an unlocked `.runner.holder` sidecar; the refusal reads that first.
 - **hakrawler, second check (fresh shell)**: `which -a`, `where.exe`, a
-  PATH-entry-by-entry scan and `%USERPROFILE%\goin` all find nothing;
+  PATH-entry-by-entry scan and `%USERPROFILE%\go\bin` all find nothing;
   `go` is absent, and the reported Kali host `192.168.1.12:8000` times out at
   TCP connect from this machine. It is unavailable **here**, not disproven
   there; the crawler already attempts it in the engine set, so installing it on
@@ -4997,3 +4997,17 @@ Official ratio is now **64/118 = 54.2%**; 54 rows remain. Raw evidence is
 `labs/bwapp/evidence/extension-retest-2026-11-14/`. Row 66 remains a
 **lab config defect**, not a vulnerability row: the page writes
 `../crossdomain.xml` outside the DocumentRoot and no lab fix was attempted.
+
+## Known technical debt — repository-wide CRLF drift (2026-11-14)
+
+- The working tree has widespread CRLF/LF drift across many tracked files
+  (app code, docs and wordlists). `git diff --check` over the full tree reports
+  trailing whitespace/CRLF on files unrelated to the bWAPP work, and
+  `git diff --stat` shows symmetric line churn rather than content changes.
+- This was not caused by the bWAPP row confirmations and was **not fixed**.
+  The 2026-11-14 commit `703d31f` was deliberately scoped to 25 bWAPP files;
+  the scoped `git diff --check` for the edited docs passed. Raw HTTP evidence
+  keeps CRLF on purpose, because those bytes are the captured response.
+- Any future cleanup must be a separate, reviewed line-ending pass with a
+  `.gitattributes` decision for raw evidence. Do not normalize or recommit the
+  whole tree as part of a lab/coverage round.
