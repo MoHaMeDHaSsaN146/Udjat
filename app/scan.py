@@ -448,7 +448,8 @@ def parse_target_input(raw: str) -> dict:
         result = {"kind": "url", "host": host,
                   "display": f"{host} (path /{tail})",
                   "detail": f"URL on {host} — path noted, project tracks the host",
-                  "likely_subdomain": len(host.split(".")) > 2, "value": host}
+                  "likely_subdomain": len(host.split(".")) > 2, "value": host,
+                  "path": "/" + tail.strip("/")}
         if scope_url:
             result["scope_url"] = scope_url
         return result
@@ -469,6 +470,8 @@ def parse_target_input(raw: str) -> dict:
                   "display": f"{host}" + (f" (path {path})" if path else ""),
                   "detail": f"URL on {host} — project tracks the host",
                   "likely_subdomain": len(host.split(".")) > 2, "value": host}
+        if path:
+            result["path"] = path.rstrip("/") or "/"
         # An explicit port is part of the destination, not a display detail:
         # dropping it makes the scope rule crawl the default port instead
         # (measured 2026-10-29 on a target that only answers on :8080).
@@ -599,6 +602,25 @@ def project_base_url(project: Project) -> str:
         return ""
 
 
+def project_seed_paths(project: Project) -> list[str]:
+    """Operator-named start paths for this project (context paths, deep links)."""
+    try:
+        from app import project_settings
+        return [p for p in project_settings.allow_list(project, "seed_paths")
+                if p.startswith("/")]
+    except (ImportError, OSError, ValueError):
+        return []
+
+
+def project_start_url(project: Project) -> str:
+    """The declared origin plus the first operator seed path, when known."""
+    base = project_base_url(project)
+    paths = project_seed_paths(project)
+    if base and paths:
+        return base.rstrip("/") + paths[0]
+    return base
+
+
 def ensure_project(target: str, name: str | None = None) -> Project:
     parsed = parse_target_input(target)
     clean_target = parsed['value']
@@ -635,6 +657,26 @@ def ensure_project(target: str, name: str | None = None) -> Project:
         # one, because that is what the crawl seeds from; root_target stays the
         # bare host so host-level comparisons are unchanged.
         scope.write_scope(project_dir, [base_url or clean_target])
+
+    # A target URL may name a context path (http://host/app).  The project is
+    # still host-scoped, but the crawl must START at that path instead of the
+    # web root: dropping it made a valid target look empty and sent every
+    # collector to the wrong page.  The path is an operator seed, not a scope
+    # narrowing rule, so a later normal link on the same host remains reachable.
+    target_path = str(parsed.get("path") or "").strip()
+    if target_path and target_path != "/":
+        project = Project(
+            name=proj_name, root_target=clean_target,
+            project_dir=project_dir, db_path=db_path, scope_path=scope_path,
+        )
+        try:
+            from app import project_settings
+            seeds = project_settings.allow_list(project, "seed_paths")
+            if target_path not in seeds:
+                project_settings.set(project, "seed_paths", seeds + [target_path])
+        except (OSError, ValueError) as exc:
+            log.warning("could not record target path %r as a seed: %s",
+                        target_path, exc)
 
     return Project(
         name=proj_name, root_target=clean_target,

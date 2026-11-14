@@ -108,12 +108,13 @@ class CorsLiveProbeTests(ProjectCase):
 
 class _HygieneHTTP:
     def __init__(self, set_cookie=None, csp=None, hsts=False,
-                 redirect_to=None, fail=False):
+                 redirect_to=None, fail=False, status=200):
         self.set_cookie = set_cookie
         self.csp = csp
         self.hsts = hsts
         self.redirect_to = redirect_to
         self.fail = fail
+        self.status = status
         self.calls = []
 
     def __call__(self, method, url, **kwargs):
@@ -122,7 +123,7 @@ class _HygieneHTTP:
         if self.fail:
             raise urllib.error.URLError("boom")
         hdrs: dict[str, str] = {}
-        code = 200
+        code = self.status
         if self.redirect_to and len(self.calls) == 1:
             code = 302
             hdrs["location"] = self.redirect_to
@@ -195,6 +196,12 @@ class TransportHygieneTests(ProjectCase):
         self.assertEqual(len(fake.calls), 1)
         self.assertEqual(result.verdict, "inconclusive")
         self.assertIn("unavailable", result.summary)
+
+    def test_a_404_error_page_is_not_a_hygiene_verdict(self):
+        fake = _HygieneHTTP(status=404)
+        result = self._run(fake, inputs={"url": "http://example.test/"})
+        self.assertEqual(result.verdict, "inconclusive")
+        self.assertIn("error page", result.summary)
 
     def test_http_cookie_without_secure_not_flagged_alone(self):
         fake = _HygieneHTTP(set_cookie="session=abc; Path=/; HttpOnly; SameSite=Lax",

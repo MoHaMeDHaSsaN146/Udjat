@@ -31,11 +31,12 @@ class ParseTargetTests(unittest.TestCase):
         self.assertEqual(parsed["host"], "demo.example.test")
         self.assertEqual(parsed["scope_url"], "http://demo.example.test:8080")
 
-    def test_url_without_port_is_unchanged(self):
+    def test_url_without_port_keeps_the_path_as_a_seed(self):
         parsed = scan.parse_target_input("https://demo.example.test/login")
         self.assertEqual(parsed["host"], "demo.example.test")
         self.assertEqual(parsed["value"], "demo.example.test")
         self.assertNotIn("scope_url", parsed)
+        self.assertEqual(parsed["path"], "/login")
 
     def test_bare_domain_is_unchanged(self):
         parsed = scan.parse_target_input("demo.example.test")
@@ -101,6 +102,17 @@ class ProjectScopeTests(unittest.TestCase):
     def test_a_target_without_a_port_records_no_base_url(self):
         project = scan.ensure_project("example.test")
         self.assertEqual(scan.project_base_url(project), "")
+
+    def test_a_context_path_becomes_a_crawl_seed_not_a_scope_narrowing(self):
+        project = scan.ensure_project("http://demo.example.test:8080/WebGoat/")
+        self.assertEqual(scan.project_seed_paths(project), ["/WebGoat"])
+        self.assertEqual(scan.project_start_url(project),
+                         "http://demo.example.test:8080/WebGoat")
+        # The origin rule keeps the whole host in scope; the path is a start
+        # point, so a link to /WebGoat/login is allowed.
+        self.assertTrue(scope.is_in_scope(
+            "http://demo.example.test:8080/WebGoat/login",
+            scope.load_scope_lines(project.project_dir)))
 
 
 class DiscoveryVersusAuthorizationTests(unittest.TestCase):

@@ -328,6 +328,27 @@ class SessionUrlTest(unittest.TestCase):
                 SimpleNamespace(project_dir=Path(".")))
         self.assertEqual(result.verdict, "not_found")
 
+    def test_a_jsessionid_path_parameter_in_the_redirect_confirms(self):
+        with _Patched(self._handler(
+                "/page;jsessionid=" + self.TOKEN), cookie="JSESSIONID=" + self.TOKEN):
+            result = checks.check_session_id_in_url(
+                {"hostname": "example.test"},
+                {"url": "https://example.test/page"},
+                SimpleNamespace(project_dir=Path(".")))
+        self.assertEqual(result.verdict, "confirmed")
+        self.assertIn("location=path", result.evidence)
+        self.assertNotIn(self.TOKEN, result.evidence)
+
+    def test_a_session_id_in_the_requested_url_confirms_without_a_redirect(self):
+        with _Patched(lambda *a, **k: _result("page", "welcome"),
+                      cookie="JSESSIONID=" + self.TOKEN):
+            result = checks.check_session_id_in_url(
+                {"hostname": "example.test"},
+                {"url": "https://example.test/page;jsessionid=" + self.TOKEN},
+                SimpleNamespace(project_dir=Path(".")))
+        self.assertEqual(result.verdict, "confirmed")
+        self.assertNotIn(self.TOKEN, result.evidence)
+
 
 class DirectoryTraversalTest(unittest.TestCase):
     def test_two_known_entries_at_depth_six_confirm(self):

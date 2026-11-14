@@ -168,10 +168,18 @@ def _external(engine, host, project, workdir, proxy=None):
                                     f'stderr — it produced nothing at all')
     return pairs
 
-def _fetch_text(url, auth=True, _hop: int = 0):
+def _fetch_text(url, auth=True, _hop: int = 0, _info: dict | None = None):
     """Fetch one page. ``auth=False`` NEVER attaches cookies, even when the
     run context names a session: the dual-mode rule needs an anonymous view of
-    the same route as evidence, not a second authenticated one."""
+    the same route as evidence, not a second authenticated one.
+
+    ``_info`` is filled with the final status and URL after redirects.  It is
+    deliberately an output parameter so the many existing callers keep the
+    plain string return value they already expect.
+    """
+    if _info is not None:
+        _info.setdefault('status', 0)
+        _info.setdefault('final_url', url)
     headers = {'User-Agent': 'Udjat crawler'}
     ctx = runtime.current.get()
     session_name = ctx.get('session') if ctx and auth else None
@@ -194,7 +202,8 @@ def _fetch_text(url, auth=True, _hop: int = 0):
             try:
                 https_url = urllib.parse.urlunsplit(
                     ('https', parts.netloc, parts.path, parts.query, ''))
-                return _fetch_text(https_url, auth=auth)
+                return _fetch_text(https_url, auth=auth, _hop=_hop,
+                                   _info=_info)
             except (OSError, ValueError):
                 pass
         if auth_headers:
@@ -214,10 +223,16 @@ def _fetch_text(url, auth=True, _hop: int = 0):
     # missing, scan partial). The route's own 3xx is evidence, not a detour.
     try:
         with scope.urlopen(req, timeout=12, follow_redirects=False) as response:
+            if _info is not None:
+                _info['status'] = int(getattr(response, 'status', 200) or 200)
+                _info['final_url'] = response.geturl() or url
             return response.read(500_000).decode('utf-8','replace')
     except urllib.error.HTTPError as exc:
         if not 300 <= exc.code < 400:
             raise
+        if _info is not None:
+            _info['status'] = int(exc.code or 0)
+            _info['final_url'] = url
         location = ((exc.headers.get('Location') if exc.headers else '') or '').strip()
         try:
             exc.read(1024)
@@ -226,12 +241,24 @@ def _fetch_text(url, auth=True, _hop: int = 0):
         target = urllib.parse.urljoin(url, location)
         if _hop < 2 and location and target != url:
             try:
-                return _fetch_text(target, auth=auth, _hop=_hop + 1)
+                return _fetch_text(target, auth=auth, _hop=_hop + 1,
+                                   _info=_info)
             except PermissionError:
                 # The redirect leaves scope: the 3xx IS the answer. Do not
                 # abort the crawl over a route whose whole point is its target.
                 return ''
         return ''
+
+def _fetch_page(url, auth=True):
+    """Return (body, page) where page carries status and the final URL.
+
+    Kept separate from _fetch_text so callers and tests that patch the fetch
+    primitive keep their string contract; the crawler opts into the metadata.
+    """
+    page: dict = {'status': 0, 'final_url': url}
+    body = _fetch_text(url, auth=auth, _info=page)
+    return body, page
+
 
 def _python(host, project, auth=True):
     """Breadth-first crawl including sitemap locs; depth 2, pages 40, 5 req/s.
@@ -268,7 +295,7 @@ def _python(host, project, auth=True):
         seed_pair = _pair(url, project)
         limiter.wait()
         try:
-            body = _fetch_text(url, auth=auth)
+            body, page = _fetch_page(url, auth=auth)
         except SessionError:
             raise
         except PermissionError:
@@ -284,8 +311,25 @@ def _python(host, project, auth=True):
             if url.startswith('https://'):
                 queue.append(('http://' + url[8:], depth))
             continue
+        status = int(page.get('status') or 0)
+        if status in (404, 410):
+            # A seed that answers 404 is not an endpoint.  It used to be
+            # recorded because _fetch_text returned '' for every HTTPError;
+            # /robots.txt then existed in the inventory and the playbook
+            # matcher suggested a robots disclosure for a page that was never
+            # served (measured on WebGoat 2026-11-14).
+            if seed_pair is not None:
+                found.discard(seed_pair)
+            continue
         if seed_pair is not None:
             found.add(seed_pair)
+        # Resolve links against the URL that finally answered, not the seed.
+        # A context path commonly redirects `/app` to `/app/`; resolving
+        # `next` against the former produces `/next` and leaves the app.
+        base_for_links = page.get('final_url') or url
+        final_pair = _pair(base_for_links, project)
+        if final_pair is not None:
+            found.add(final_pair)
         # An href is HTML-escaped: `?id=0&amp;NewsAd=x`. Without one decode the
         # query parser sees a parameter named `amp;NewsAd` next to the real
         # `NewsAd`, and the bridge queues a second, duplicate suggestion for it
@@ -300,7 +344,7 @@ def _python(host, project, auth=True):
             except ET.ParseError:
                 pass
         for link in links:
-            absolute = urllib.parse.urljoin(url, link)
+            absolute = urllib.parse.urljoin(base_for_links, link)
             pair = _pair(absolute, project)
             if pair is None:
                 continue

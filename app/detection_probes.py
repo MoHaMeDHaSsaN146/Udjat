@@ -59,9 +59,16 @@ def cookie_headers(inputs):
     return {'Cookie': args[1]} if args else {}
 
 
-def unavailable(code, headers, body):
-    """A login/error/redirect response cannot prove a protected module negative."""
-    login = bool(re.search(r'<title>\s*(?:login|sign[ -]?in)\b', body, re.I))
+def unavailable(code, headers, body, *, login_is_gate=True):
+    """A login/error/redirect response cannot prove a protected module negative.
+
+    ``login_is_gate=False`` is for checks whose subject IS the page they
+    requested (a frame-protection or header-policy check): a 200 login page is
+    the page under test, not evidence that the real page was hidden. Redirects,
+    4xx/5xx and fatal pages still remain unavailable.
+    """
+    login = (login_is_gate and
+             bool(re.search(r'<title>\s*(?:login|sign[ -]?in)\b', body, re.I)))
     # A fatal "undefined function" page (for example a PHP build without
     # simplexml) is a broken component, not evidence that the vulnerability is
     # absent. Treat it as unavailable so callers return inconclusive.

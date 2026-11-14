@@ -180,15 +180,16 @@ def run(project: Project, workdir: Path) -> list[Finding]:
     # The concrete origin (scheme/host/port) the project was created with.
     # Empty for legacy bare-host projects: the old scheme probing stays.
     try:
-        from app.scan import project_base_url
+        from app.scan import project_base_url, project_start_url
         base_url = project_base_url(project)
+        start_url = project_start_url(project)
     except (ImportError, OSError, ValueError):
-        base_url = ""
+        base_url = start_url = ""
     targets = []
     for host in hosts:
-        parts = urlsplit(base_url) if base_url else None
+        parts = urlsplit(start_url) if start_url else None
         if parts and (parts.hostname or "").lower() == host.lower():
-            targets.append(base_url.rstrip("/") + "/")
+            targets.append(start_url.rstrip("/") + "/")
         else:
             targets.append(host)
     # 14.7 merge: httpx -td first (Wappalyzer DB), banner/body after —
@@ -207,7 +208,7 @@ def run(project: Project, workdir: Path) -> list[Finding]:
                         raw_json=json.dumps({"software": tech, "source": "httpx-td"}))
             )
         try:
-            headers, body = _probe(host, base_url)
+            headers, body = _probe(host, start_url or base_url)
         except PermissionError:
             # A budget/scope refusal is NOT a dead host. PermissionError is an
             # OSError subclass, so the catch-all below swallowed it and the

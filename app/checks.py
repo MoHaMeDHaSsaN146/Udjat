@@ -3416,8 +3416,8 @@ def check_transport_hygiene(finding: dict, inputs: dict,
     try:
         code, hdrs, body = _http("GET", url, headers=request_headers, follow_redirects=False,
                               capture=exchange_list)
-        if unavailable(code, hdrs, body):
-            return CheckResult("inconclusive", "requested hygiene page unavailable (login/redirect/access gate); no CSP verdict for this endpoint", "", host, _now())
+        if unavailable(code, hdrs, body, login_is_gate=False):
+            return CheckResult("inconclusive", "requested hygiene page unavailable (redirect/access gate); no CSP verdict for this endpoint", "", host, _now())
         hops.append((url, code, hdrs))
     except (OSError, ValueError, TimeoutError) as exc:
         return CheckResult("inconclusive",
@@ -3434,6 +3434,16 @@ def check_transport_hygiene(finding: dict, inputs: dict,
                     https = True
             except (OSError, ValueError, TimeoutError) as exc:
                 hops.append((loc[:80] + " (redirect hop failed)", 0, {}))
+    final_code = hops[-1][1]
+    if not 200 <= final_code < 300:
+        # A 404/410 error page is not the application page whose transport
+        # policy the operator asked about.  Confirming "missing CSP" there
+        # produced a real false positive on WebGoat's root 404 (2026-11-14).
+        return CheckResult(
+            "inconclusive",
+            f"the final response is HTTP {final_code}, an error page; its "
+            "headers cannot stand in for the application's transport policy",
+            f"final_status={final_code}", host, _now())
     csp = policy_suite.csp_observation(hops[-1][2])
     cookie_headers = [h.get("set-cookie", "") for _, _, h in hops
                       if h.get("set-cookie")]
@@ -4290,17 +4300,24 @@ def check_frame_protection(finding: dict, inputs: dict,
                            finding["hostname"], _now())
     from app.detection_probes import cookie_headers, unavailable
     request_headers = cookie_headers(inputs)
+    if not request_headers:
+        # Judge the same page the crawl saw when a session is bound.  Without
+        # this, an authenticated finding (200 in capture) was re-fetched
+        # anonymously, answered a login redirect, and came back inconclusive.
+        bound = _bound_session_cookie(project, url)
+        if bound:
+            request_headers = {"Cookie": bound}
     try:
         code, hdrs, body = _http("GET", url, headers=request_headers,
                                  follow_redirects=False)
     except (OSError, ValueError, TimeoutError) as exc:
         return CheckResult("inconclusive", f"request failed: {exc} — rerun", "",
                            host, _now())
-    if unavailable(code, hdrs, body):
+    if unavailable(code, hdrs, body, login_is_gate=False):
         return CheckResult(
             "inconclusive",
-            "the page answered with a login/redirect/access gate; framing cannot "
-            "be judged from it", "", host, _now())
+            "the page answered with a redirect/access gate or a non-page body; "
+            "framing cannot be judged from it", "", host, _now())
     xfo = (hdrs.get("x-frame-options") or "").strip()
     csp = hdrs.get("content-security-policy") or ""
     ancestors = _frame_ancestors(csp)
@@ -5539,42 +5556,60 @@ def check_session_id_in_url(finding: dict, inputs: dict,
         return CheckResult("inconclusive", f"request failed: {exc} — rerun", "",
                            host, _now())
     location = hdrs.get("location") or ""
-    if not 300 <= code < 400 or not location:
-        return CheckResult("not_found",
-                           "the endpoint did not redirect to a URL",
-                           f"status={code}", host, _now())
-    parsed = urllib.parse.urlsplit(urllib.parse.urljoin(url, location))
     keys = re.compile(r"(?i)^(phpsessid|jsessionid|sessionid|session_id|sid|"
                       r"asp\.net_sessionid)$|sess")
-    candidates = [(k, v) for k, v in
-                  urllib.parse.parse_qsl(parsed.query, keep_blank_values=True)
-                  if keys.search(k)]
+
+    def _candidates(target: str) -> list[tuple[str, str, str]]:
+        """(name, value, where) for query and path matrix parameters.
+
+        `;jsessionid=...` is the classic Java servlet form: the identifier
+        lives in a path parameter, not a query string, and the old check saw
+        only query parameters (so a real WebGoat session id was never judged).
+        """
+        parsed = urllib.parse.urlsplit(target)
+        out = [(name, value, "query") for name, value in
+               urllib.parse.parse_qsl(parsed.query, keep_blank_values=True)
+               if keys.search(name)]
+        for name, value in re.findall(r";([^;=]+)=([^;/?#]*)", parsed.path):
+            if keys.search(name) and (name, value, "path") not in out:
+                out.append((name, value, "path"))
+        return out
+
+    # A session id in the requested URL is already a finding: the redirect is
+    # only one way for it to travel.  Look at both, and require a real cookie
+    # match in either case so a merely session-looking value stays inconclusive.
+    candidates = _candidates(url)
+    if 300 <= code < 400 and location:
+        for item in _candidates(urllib.parse.urljoin(url, location)):
+            if item not in candidates:
+                candidates.append(item)
     if not candidates:
         return CheckResult("not_found",
-                           "the redirect carries no session-like query parameter",
-                           f"status={code}; location_keys=none", host, _now())
+                           "the URL and its redirect carry no session-like "
+                           "query or path parameter",
+                           f"status={code}; session_keys=none", host, _now())
     known = {}
     for part in bound.split(";"):
         if "=" in part:
             name, value = part.strip().split("=", 1)
             known[name] = value
     known.update(_parse_cookies(hdrs.get("set-cookie", "")))
-    for key, value in candidates:
+    for key, value, where in candidates:
         if value and value in known.values():
             masked = (value[:4] + "…" + value[-2:]) if len(value) > 8 else "…"
             return CheckResult(
                 "confirmed",
-                f"the redirect puts the live session identifier in query "
-                f"parameter {key!r} (value {masked}); it equals a cookie this "
-                "request carries or was just issued — session IDs belong in "
-                "headers, not URLs",
-                f"status={code}; location_param={key}; masked={masked}; "
-                "cookie_match=yes", host, _now())
-    names = ", ".join(k for k, _ in candidates)
+                f"the requested URL or its redirect carries the live session "
+                f"identifier {key!r} in a {where} parameter (value {masked}); "
+                "it equals a cookie this request carries or was just issued — "
+                "session IDs belong in headers, not URLs",
+                f"status={code}; session_param={key}; location={where}; "
+                f"masked={masked}; cookie_match=yes", host, _now())
+    names = ", ".join(k for k, _, _ in candidates)
     return CheckResult("inconclusive",
-                       f"the redirect carries session-like parameter(s) "
+                       f"the URL or redirect carries session-like parameter(s) "
                        f"{names} but no value matches this session's cookies",
-                       f"status={code}; location_param={names}; "
+                       f"status={code}; session_param={names}; "
                        "cookie_match=no", host, _now())
 
 

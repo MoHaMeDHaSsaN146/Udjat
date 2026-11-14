@@ -81,6 +81,13 @@ class FrameProtectionCheckTest(unittest.TestCase):
                            code=302)
         self.assertEqual(result.verdict, "inconclusive")
 
+    def test_a_200_login_page_is_the_page_under_test(self):
+        # A login page is exactly a framing target; treating its title as a
+        # "gate" made every clickjacking finding on it a false inconclusive.
+        result = self._run(
+            body='<html><title>Login Page</title><form>sign in</form></html>')
+        self.assertEqual(result.verdict, "confirmed")
+
     def test_a_non_html_document_is_not_a_verdict(self):
         result = self._run({"content-type": "application/json"}, body='{"ok":true}')
         self.assertEqual(result.verdict, "inconclusive")

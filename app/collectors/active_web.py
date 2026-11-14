@@ -47,9 +47,11 @@ def _opener(req, timeout=active_web.TIMEOUT):
 
 
 def _base(project: Project) -> str:
-    from app.scan import project_base_url
+    from app.scan import project_base_url, project_start_url
 
-    base = project_base_url(project)
+    # A target URL may name a context path (http://host/app).  Probes must use
+    # that path, not the web root, or every safe check reads the wrong page.
+    base = project_start_url(project) or project_base_url(project)
     if not base:
         root = str(project.root_target or "").strip()
         if not root:
