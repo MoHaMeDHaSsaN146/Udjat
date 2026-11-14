@@ -46,6 +46,23 @@ zero exceptions). Evidence: `labs/webgoat/evidence/solve-20261114T193902Z.json`
 6 blocked** (technical reasons in `REPORT-2026-11-14.md` §14.5). The three IDOR
 confirmations were already counted; they are now evidenced.
 
+**Numeric verification before the 82 stands** (`labs/webgoat/verify_evidence.py`,
+committed with this round): of the 84 `passed` rows, **79** carry
+`lessonCompleted: true` on the **last** request, **5** only on an earlier one —
+4 SQLi rows whose completing request is followed by a deliberate restore
+(`false`), and `idor-own-profile` (evidence-only: the `true` is the lesson
+login, not the assignment). **0** rows with no oracle, **0** passed rows without
+a request. The same script returns **FAIL** on the pre-fix file and names the
+three IDOR rows. Independent server oracle: `lessonmenu.mvc` shows **28/38**
+lessons `complete` after the run vs **1/38** in the saved pre-run menu.
+
+**Secondary-client audit:** three sites create a second `Client` — IDOR (fixed),
+`csrf_login` (manual merge; all requests precede it), `password_reset_link`
+/WebWolf (same). Cookie overrides in SpoofCookie/JWT stay on the same client.
+One diagnostic gap remains: `csrf_login` returns `Outcome(False)` at line 793
+before the merge at 795, so a *failed* CSRF login has an empty log — not a false
+pass, and not touched because that block could not be read this session.
+
 **Handoff for the next session:** `HANDOFF-2026-11-14.md` (environment, state,
 commands, what is left, red lines).
 
