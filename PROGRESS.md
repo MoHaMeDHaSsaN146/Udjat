@@ -33,14 +33,14 @@ a file that is supposed to be the raw record.
 - Removing the now-redundant `c.log.extend(other.log)` in `idor_own_profile`
   (a shared list extended with itself doubled every entry: 4 requests instead
   of 2).
-- `labs/webgoat/test_harness_evidence.py` — 4 tests, 4/4 OK on Kali; against
+- `labs/webgoat/test_harness_evidence.py` — 6 tests, 6/6 OK on Kali; against
   `HEAD` the old harness writes `status=passed, requests=0, exit=0` (simulated
   and recorded in the report).
 
 **Re-run:** 92 attempts, **84 passed, 0 failed, 8 skipped, 0 errors**. Every
 `passed` row carries ≥1 request and `lessonCompleted: true` (automated check,
-zero exceptions). Evidence: `labs/webgoat/evidence/solve-20261114T193902Z.json`
-(SHA-256 `77a1d230d150b4be4c7c020680d9c5b98aa0bebf62bae0022934d87051795d0f`).
+zero exceptions). Evidence: `labs/webgoat/evidence/solve-20261115T082112Z.json`
+(SHA-256 `5c509bc1998916bfbcc9808f7969d078aeddd275b33820fc10d1ee41cda0ee56`).
 
 **Result unchanged:** 91 assignment pages, **82 confirmed, 3 evidence-only,
 6 blocked** (technical reasons in `REPORT-2026-11-14.md` §14.5). The three IDOR
@@ -56,12 +56,14 @@ a request. The same script returns **FAIL** on the pre-fix file and names the
 three IDOR rows. Independent server oracle: `lessonmenu.mvc` shows **28/38**
 lessons `complete` after the run vs **1/38** in the saved pre-run menu.
 
-**Secondary-client audit:** three sites create a second `Client` — IDOR (fixed),
-`csrf_login` (manual merge; all requests precede it), `password_reset_link`
-/WebWolf (same). Cookie overrides in SpoofCookie/JWT stay on the same client.
-One diagnostic gap remains: `csrf_login` returns `Outcome(False)` at line 793
-before the merge at 795, so a *failed* CSRF login has an empty log — not a false
-pass, and not touched because that block could not be read this session.
+**Secondary-client audit:** three sites create a second `Client` — IDOR (fixed in
+`68e7397`), `csrf_login`, `password_reset_link`/WebWolf. Cookie overrides in
+SpoofCookie/JWT stay on the same client and are logged normally. `csrf_login`
+had the same defect on its failure path: `return Outcome(False)` preceded the
+merge, so a failed registration was written as `failed` with `requests: []`.
+Fixed by moving the merge into a `finally` (covers failure and exception, once
+per attempt); two regression tests, and a HEAD simulation shows `parent.log=0`
+before vs `1` after. Harness tests now 6/6.
 
 **Handoff for the next session:** `HANDOFF-2026-11-14.md` (environment, state,
 commands, what is left, red lines).
