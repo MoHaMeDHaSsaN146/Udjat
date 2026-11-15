@@ -346,19 +346,21 @@ class RegistrationTest(unittest.TestCase):
         expected = {
             self.IDS[0]: ["url", "cookie"],
             self.IDS[1]: ["url", "cookie"],
-            self.IDS[2]: ["url", "marker", "cookie"],
+            self.IDS[2]: ["mode", "url", "marker", "field", "fields", "sinks",
+                          "format", "cookie", "confirm"],
         }
         for playbook_id, names in expected.items():
             self.assertEqual([f.name for f in checks.needs_input(playbook_id)],
                              names, playbook_id)
 
-    def test_the_checks_themselves_ask_for_no_confirmation_checkbox(self):
-        # The playbook file may still declare requires_second_confirmation
-        # (the drafts were written for a state-changing technique). What the
-        # read-only replacement must prove is that IT demands no confirmation.
-        for playbook_id in self.IDS:
-            names = [f.name for f in checks.needs_input(playbook_id)]
-            self.assertNotIn("confirm", names, playbook_id)
+    def test_second_order_exposes_an_optional_write_confirmation(self):
+        # Read mode stays usable without a new checkbox; write mode requires
+        # the same explicit confirmation the runner enforces for this playbook.
+        fields = {f.name: f for f in checks.needs_input(self.IDS[2])}
+        self.assertTrue(fields["mode"].required)
+        self.assertFalse(fields["marker"].required)
+        self.assertFalse(fields["field"].required)
+        self.assertFalse(fields["confirm"].required)
 
 
 class AutoRunGuardTest(unittest.TestCase):

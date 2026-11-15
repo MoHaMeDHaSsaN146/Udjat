@@ -2303,9 +2303,17 @@ def _second_order_suggestions(project, rows, scan_id: int, engine) -> int:
                 if key in queued:
                     continue
                 queued.add(key)
+                action = (str(form.get("action") or "").strip()
+                          or (str(row.get("origin") or "") + path))
+                action = urllib.parse.urldefrag(action)[0]
                 raw = {"host": hostname, "path": path, "param": name,
                        "source": "second_order", "endpoint_id": endpoint_id,
-                       "form_method": "post", "storage_candidate": True}
+                       "url": action, "form_method": "post",
+                       "field_type": kind, "storage_candidate": True,
+                       "form_fields": [str(item.get("name") or "")
+                                       for item in form.get("fields") or ()
+                                       if item.get("name")],
+                       "post_fields": inputs.post_fields(form)}
                 try:
                     finding = db.add_finding(
                         project.db_path, scan_id, row["host_id"], endpoint_id,
@@ -2315,9 +2323,10 @@ def _second_order_suggestions(project, rows, scan_id: int, engine) -> int:
                         project.db_path, finding,
                         "second-order-injection-candidate", status="suggested",
                         result=(f"[scan {scan_id}] authenticated storage field: "
-                                f"{name} (POST) on {path} — find the page that "
-                                f"renders it, then store a canary only with "
-                                f"explicit approval"))
+                                f"{name} (POST) on {path} — approve read mode "
+                                f"with a value you stored, or write mode to "
+                                f"store one canary and scan the discovered "
+                                f"sinks (explicit approval required)"))
                     n += 1
                 except (OSError, ValueError) as exc:
                     log.error("second-order bridge failed for %s/%s: %s",

@@ -39,6 +39,7 @@ import logging
 import random
 import re
 import socket
+import sqlite3
 from app.budget_io import tcp_connection
 import ssl
 import statistics
@@ -4867,13 +4868,386 @@ def check_second_order_sink(finding: dict, inputs: dict,
                             project: Project) -> CheckResult:
     """Did an ALREADY-STORED value reappear unescaped in a different sink?
 
-    Read-only on purpose: the operator performs the write (that is the part a
-    tool must not do unattended), then names the consuming page and the exact
-    marker they stored. One GET reads that page. A marker echoed from our own
-    request is refused, so the finding can only come from storage.
-    """
-    from html import escape as _escape
+    Two modes, both bounded and audited:
 
+    * ``read`` (default, backward compatible): the operator already stored a
+      value and names the consuming page and the exact marker. One GET reads
+      that page. A marker echoed from our own request is refused, so the
+      finding can only come from storage.
+    * ``write``: one explicitly confirmed POST stores a fresh random canary in
+      the suggested field, then read-only GETs look for that exact canary on
+      every same-service endpoint the same discovery recorded. The write is
+      only a canary; no exploit payload, no deletion, no credential change.
+    """
+    mode = (inputs.get("mode") or "read").strip().lower()
+    if mode == "write":
+        return _second_order_canary_write(finding, inputs, project)
+    if mode != "read":
+        return CheckResult("error", "mode must be read or write", "",
+                           finding["hostname"], _now())
+    return _second_order_read(finding, inputs, project)
+
+
+# A write-mode second-order probe is deliberately bounded: exactly one POST
+# (the canary) and at most this many read-only sink GETs. A larger sink list
+# is not worth the request budget; the operator can name the important sinks
+# explicitly in `sinks`.
+SECOND_ORDER_SINK_CAP = 20
+_SECOND_ORDER_STATIC_SUFFIXES = frozenset({
+    "jpg", "jpeg", "png", "gif", "svg", "webp", "ico", "bmp", "avif",
+    "css", "js", "mjs", "map", "woff", "woff2", "ttf", "eot",
+    "pdf", "zip", "gz", "mp3", "mp4", "webm",
+})
+_SECOND_ORDER_SKIP_PATH_RE = re.compile(
+    r"(?i)(?:^|/)(?:log-?out|sign-?out|delete|remove)(?:$|[/?.#])")
+
+
+def _second_order_headers(inputs: dict, project: Project,
+                          url: str) -> tuple[dict[str, str], str]:
+    """Cookie header for this exact service, plus a value-free source label."""
+    from app.detection_probes import cookie_headers
+
+    headers = cookie_headers(inputs)
+    if headers:
+        return headers, "input"
+    bound = _bound_session_cookie(project, url)
+    if bound:
+        return {"Cookie": bound}, "session"
+    return {}, "none"
+
+
+def _second_order_extra_fields(inputs: dict) -> dict[str, str]:
+    """Operator-supplied form/JSON fields: a small, safe string map."""
+    raw = inputs.get("fields") or "{}"
+    try:
+        data = json.loads(raw)
+    except (TypeError, ValueError) as exc:
+        raise ValueError(f"fields must be a JSON object: {exc}") from exc
+    if not isinstance(data, dict) or len(data) > 30:
+        raise ValueError("fields must be a JSON object with at most 30 entries")
+    out: dict[str, str] = {}
+    for key, value in data.items():
+        name = str(key).strip()
+        if not name or len(name) > 100 or any(c in name for c in "\r\n\""):
+            raise ValueError("fields contains an unsafe field name")
+        if not isinstance(value, str) or len(value) > 2000:
+            raise ValueError("fields values must be strings of at most 2000 characters")
+        out[name] = value
+    return out
+
+
+def _second_order_canary(field: str, field_type: str) -> str:
+    """A fresh value shaped for the slot so a normal app will store it."""
+    tag = "udjat-so-" + uuid.uuid4().hex[:12]
+    kind = (field_type or "").lower()
+    name = (field or "").lower()
+    if kind == "email" or re.search(r"(?:^|_)(?:e?mail)(?:$|_)", name):
+        return f"{tag}@example.invalid"
+    if kind == "url" or name in {
+            "url", "uri", "link", "redirect", "next", "return",
+            "continue", "callback", "webhook"}:
+        return f"https://example.invalid/{tag}"
+    return tag
+
+
+def _second_order_form_values(url: str, field: str, headers: dict[str, str],
+                              exchanges: list[HTTPExchange]) -> tuple[
+                                  str, dict[str, str], str, bool]:
+    """Read the POST form, if this URL serves one.
+
+    Returns (action, values, field_type, form_found). A GET page that needs a
+    session and answers a login gate is not fatal: the operator may have named
+    the POST target directly and supplied its fields. A unique canary means no
+    baseline request is needed here.
+    """
+    from app.detection_probes import FormPage, unavailable
+
+    action = url
+    values: dict[str, str] = {}
+    field_type = ""
+    form_found = False
+    try:
+        code, hdrs, body = _http("GET", url, headers=headers,
+                                 follow_redirects=False, capture=exchanges)
+    except (OSError, ValueError, TimeoutError):
+        return action, values, field_type, form_found
+    if unavailable(code, hdrs, body) or not 200 <= code < 300:
+        return action, values, field_type, form_found
+    try:
+        forms = FormPage(body).forms
+    except Exception:  # noqa: BLE001 - parser failure is not a verdict
+        return action, values, field_type, form_found
+    form = next((candidate for candidate in forms
+                 if candidate.get("method") == "POST"
+                 and any(str(item.get("name") or "") == field
+                         for item in candidate.get("fields") or ())), None)
+    if form is None:
+        return action, values, field_type, form_found
+    form_found = True
+    candidate_action = urllib.parse.urljoin(url, str(form.get("action") or ""))
+    if (urllib.parse.urlsplit(candidate_action)[:2]
+            == urllib.parse.urlsplit(url)[:2]):
+        action = candidate_action
+    for item in form.get("fields") or ():
+        name = str(item.get("name") or "").strip()
+        if not name:
+            continue
+        kind = str(item.get("type") or ("submit" if item.get("tag") == "button"
+                                         else "text")).lower()
+        if name == field:
+            field_type = kind
+            continue
+        if kind in ("checkbox", "radio") and "checked" not in item:
+            continue
+        values.setdefault(name, str(item.get("value") or ""))
+    return action, values, field_type, form_found
+
+
+def _second_order_sink_urls(project: Project, finding: dict, action: str,
+                            inputs: dict) -> list[str]:
+    """Explicit sinks first; otherwise every same-service discovered GET page.
+
+    The discovery's own endpoint inventory is the source, so this is general:
+    no route, lesson name or parameter name is invented. Query strings are kept
+    because they identify the exact discovered page, but the canary is never
+    added to one.
+    """
+    target = urllib.parse.urlsplit(action)
+    if target.scheme not in ("http", "https") or not target.hostname:
+        raise ValueError("the write URL must be absolute http(s)")
+
+    def _service(parts) -> tuple[str, str, int]:
+        return (str(parts.scheme).lower(), str(parts.hostname).lower(),
+                parts.port or (443 if parts.scheme == "https" else 80))
+
+    target_service = _service(target)
+    explicit = [part.strip() for part in re.split(
+        r"[\r\n,]+", str(inputs.get("sinks") or "")) if part.strip()]
+    urls: list[str] = []
+    seen: set[str] = set()
+
+    def add(candidate: str, *, must_scope: bool = True) -> None:
+        candidate = candidate.strip()
+        if not candidate or candidate in seen:
+            return
+        parts = urllib.parse.urlsplit(candidate)
+        if parts.scheme not in ("http", "https") or not parts.hostname:
+            raise ValueError(f"sink is not an absolute http(s) URL: {candidate[:120]}")
+        if _service(parts) != target_service:
+            raise ValueError("sink crosses service; credentials are withheld")
+        if _SECOND_ORDER_SKIP_PATH_RE.search(parts.path or "/"):
+            return
+        if must_scope:
+            scope.check_or_raise(candidate, project.project_dir)
+        seen.add(candidate)
+        urls.append(candidate)
+
+    for candidate in explicit:
+        add(candidate)
+    if explicit:
+        return urls[:SECOND_ORDER_SINK_CAP]
+
+    scan_id = finding.get("scan_id")
+    try:
+        scan_id = int(scan_id) if scan_id is not None else None
+    except (TypeError, ValueError):
+        scan_id = None
+    try:
+        rows = db.list_endpoint_inventory(project.db_path, scan_id)
+    except (OSError, ValueError, sqlite3.Error):
+        rows = []
+    for row in rows:
+        if str(row.get("hostname") or "").lower() != target.hostname.lower():
+            continue
+        if str(row.get("resolution") or "resolved") != "resolved":
+            continue
+        if str(row.get("method") or "GET").upper() not in ("GET", ""):
+            continue
+        origin = str(row.get("origin") or "")
+        try:
+            origin_parts = urllib.parse.urlsplit(origin)
+        except ValueError:
+            continue
+        if _service(origin_parts) != target_service:
+            continue
+        path = str(row.get("full_path") or row.get("path") or "/")
+        suffix = path.split("?", 1)[0].rsplit(".", 1)[-1].lower()
+        if "." in path.split("?", 1)[0] and suffix in _SECOND_ORDER_STATIC_SUFFIXES:
+            continue
+        try:
+            add(origin + path, must_scope=False)
+        except ValueError:
+            continue
+        if len(urls) >= SECOND_ORDER_SINK_CAP:
+            break
+    # The write target itself is a valid reading sink (a profile page often
+    # posts to the same route it renders). It is also the fallback when the
+    # inventory is empty, so a write can never succeed without at least one
+    # read-back attempt.
+    try:
+        add(action)
+    except ValueError:
+        pass
+    return urls[:SECOND_ORDER_SINK_CAP]
+
+
+def _second_order_canary_write(finding: dict, inputs: dict,
+                               project: Project) -> CheckResult:
+    """One approved canary write, then bounded read-only sink checks."""
+    from app.detection_probes import unavailable
+
+    url = (inputs.get("url") or "").strip()
+    field = (inputs.get("field") or "").strip()
+    if not url:
+        return CheckResult("error", "the storage endpoint URL is required", "",
+                           finding["hostname"], _now())
+    if not field or len(field) > 100 or any(c in field for c in "\r\n"):
+        return CheckResult("error", "the storage field name is required and must be a single line",
+                           "", finding["hostname"], _now())
+    if str(inputs.get("confirm") or "").strip().lower() not in {
+            "on", "true", "1", "yes"}:
+        return CheckResult(
+            "error",
+            "write mode needs its explicit second confirmation; nothing was sent",
+            "", finding["hostname"], _now())
+    try:
+        host = _checked_host(url, project, finding["hostname"])
+    except PermissionError as exc:
+        return CheckResult("error", f"scope refusal: {exc}", "",
+                           finding["hostname"], _now())
+    except ValueError as exc:
+        return CheckResult("error", f"bad URL: {exc}", "",
+                           finding["hostname"], _now())
+    try:
+        headers, cookie_source = _second_order_headers(inputs, project, url)
+        extra = _second_order_extra_fields(inputs)
+    except ValueError as exc:
+        return CheckResult("error", str(exc), "", host, _now())
+    exchanges: list[HTTPExchange] = []
+    try:
+        action, values, field_type, form_found = _second_order_form_values(
+            url, field, headers, exchanges)
+    except (OSError, ValueError, TimeoutError) as exc:
+        return CheckResult("inconclusive", f"form read failed: {exc} — rerun",
+                           "", host, _now())
+    if not field_type:
+        try:
+            raw = json.loads(finding.get("raw_json") or "{}")
+        except (TypeError, ValueError):
+            raw = {}
+        field_type = str((raw or {}).get("field_type") or "")
+    canary = _second_order_canary(field, field_type)
+    values.update(extra)
+    values[field] = canary
+    fmt = (inputs.get("format") or "form").strip().lower()
+    if fmt not in {"form", "json"}:
+        return CheckResult("error", "format must be form or json", "", host, _now())
+    if fmt == "json":
+        body = json.dumps(values, separators=(",", ":")).encode()
+        content_type = "application/json"
+    else:
+        body = urllib.parse.urlencode(values).encode()
+        content_type = "application/x-www-form-urlencoded"
+    try:
+        scope.check_or_raise(action, project.project_dir)
+    except PermissionError as exc:
+        return CheckResult("error", f"scope refusal: {exc}", "", host, _now())
+    except ValueError as exc:
+        return CheckResult("error", f"bad form action: {exc}", "", host, _now())
+    try:
+        post_code, post_headers, _post_body = _http(
+            "POST", action, headers=headers | {"Content-Type": content_type},
+            body=body, follow_redirects=False, capture=exchanges)
+    except PermissionError as exc:
+        return CheckResult(
+            "error", f"mutation gate refused the canary write: {exc}", "",
+            host, _now())
+    except (OSError, ValueError, TimeoutError) as exc:
+        return CheckResult("inconclusive",
+                           f"canary write failed: {exc} — no sink scan; rerun",
+                           "", host, _now())
+    write_evidence = (f"POST {post_code}; field={field}; form_found={form_found}; "
+                      f"mode={fmt}; canary_len={len(canary)}; "
+                      f"cookie={cookie_source}; canary not quoted")
+    if post_code not in (200, 201, 202, 204, 301, 302, 303, 307, 308):
+        return CheckResult(
+            "inconclusive",
+            f"the canary write was not accepted (HTTP {post_code}); no sink scan",
+            write_evidence, host, _now(),
+            request_line=(exchanges[-1].request_line if exchanges else ""),
+            response_excerpt=(exchanges[-1].response_excerpt if exchanges else ""))
+    try:
+        sinks = _second_order_sink_urls(project, finding, action, inputs)
+    except (PermissionError, ValueError) as exc:
+        return CheckResult(
+            "inconclusive",
+            f"the canary was written, but sink selection failed: {exc};",
+            write_evidence, host, _now(),
+            request_line=(exchanges[-1].request_line if exchanges else ""),
+            response_excerpt=(exchanges[-1].response_excerpt if exchanges else ""))
+    raw_sinks: list[str] = []
+    escaped_sinks: list[str] = []
+    gated = 0
+    checked = 0
+    for sink in sinks:
+        if canary in sink:
+            continue
+        try:
+            code, hdrs, body = _http("GET", sink, headers=headers,
+                                     follow_redirects=False, capture=exchanges)
+        except (OSError, ValueError, TimeoutError):
+            gated += 1
+            continue
+        if unavailable(code, hdrs, body) or not 200 <= code < 300:
+            gated += 1
+            continue
+        checked += 1
+        if canary in (body or ""):
+            raw_sinks.append(sink)
+        elif html.escape(canary) in (body or ""):
+            escaped_sinks.append(sink)
+    evidence = (write_evidence + f"; sinks_selected={len(sinks)}; "
+                f"sinks_checked={checked}; gated_or_failed={gated}; "
+                f"raw={len(raw_sinks)}; escaped={len(escaped_sinks)}")
+    if raw_sinks:
+        return CheckResult(
+            "confirmed",
+            "the canary stored by the approved write reappears raw on "
+            f"{len(raw_sinks)} discovered sink(s); second-order storage "
+            "confirmed (no exploit payload was sent)",
+            evidence + "; sinks=" + ", ".join(
+                urllib.parse.urlsplit(item).path or "/" for item in raw_sinks[:5]),
+            host, _now(),
+            request_line=(exchanges[-1].request_line if exchanges else ""),
+            response_excerpt=(exchanges[-1].response_excerpt if exchanges else ""))
+    if escaped_sinks:
+        return CheckResult(
+            "not_found",
+            "the canary was stored, but only its escaped form reappeared; no raw "
+            "rendering at the checked sink(s)",
+            evidence + "; escaped_sinks=" + ", ".join(
+                urllib.parse.urlsplit(item).path or "/" for item in escaped_sinks[:5]),
+            host, _now(),
+            request_line=(exchanges[-1].request_line if exchanges else ""),
+            response_excerpt=(exchanges[-1].response_excerpt if exchanges else ""))
+    return CheckResult(
+        "inconclusive",
+        "the canary write was accepted, but the canary did not reappear on the "
+        "checked sinks; the value may persist somewhere else — name explicit "
+        "sinks or inspect the account manually",
+        evidence, host, _now(),
+        request_line=(exchanges[-1].request_line if exchanges else ""),
+        response_excerpt=(exchanges[-1].response_excerpt if exchanges else ""))
+
+def _second_order_read(finding: dict, inputs: dict,
+                       project: Project) -> CheckResult:
+    from html import escape as _escape
+    mode = (inputs.get("mode") or "read").strip().lower()
+    if mode == "write":
+        return _second_order_canary_write(finding, inputs, project)
+    if mode != "read":
+        return CheckResult("error", "mode must be read or write", "",
+                           finding["hostname"], _now())
     url = (inputs.get("url") or "").strip()
     marker = (inputs.get("marker") or "").strip()
     if not url:
@@ -7715,11 +8089,27 @@ INPUT_SPECS["disclosure-endpoint"] = [
     InputField("url", "Base URL (blank = finding host)", "url", False, ""),
 ]
 INPUT_SPECS["second-order-injection-candidate"] = [
-    InputField("url", "Page that RENDERS the stored value", "url", True, "",
-               "Not the form: the page whose content comes back from storage. Read-only GET."),
-    InputField("marker", "Exact value you stored", "text", True, "",
-               "8–120 characters, e.g. your own test canary. It must not appear in this URL."),
+    InputField("mode", "read (existing value) or write (one canary POST)", "text", True, "",
+               "read checks a value you already stored; write stores one inert random "
+               "canary and then reads the discovered sinks. Write mode needs confirm."),
+    InputField("url", "Read: page that RENDERS the value. Write: storage POST URL",
+               "url", True, "", "One URL only, on the project's in-scope service."),
+    InputField("marker", "Exact value you stored (read mode)", "text", False, "",
+               "8–120 characters, e.g. your own test canary. Read mode only."),
+    InputField("field", "Storage form/JSON field (write mode)", "text", False, "",
+               "The one field that receives the generated canary."),
+    InputField("fields", "Other write fields (JSON string map)", "textarea", False, "{}",
+               "Hidden/CSRF fields and a selected submit button; values stay in memory "
+               "for this run only."),
+    InputField("sinks", "Extra sink URLs (one per line, write mode)", "textarea", False, "",
+               "Blank = every same-service endpoint from this discovery, capped at "
+               "20 and fetched read-only."),
+    InputField("format", "Write body: form | json", "text", False, "form", ""),
     InputField("cookie", "Session cookie for that page (optional)", "password", False, ""),
+    InputField("confirm", "Confirm one inert canary write (write mode only)",
+               "checkbox", False, "",
+               "Required by write mode; no exploit payload, deletion or credential "
+               "change is ever sent."),
 ]
 for _pb, _extra in {
     "lfi-canary-probe": [InputField("param","File parameter",required=True), InputField("canary_path","Known harmless local canary path",required=True), InputField("canary_marker","Expected canary text (>=12 characters)",required=True)],
