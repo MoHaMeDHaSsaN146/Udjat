@@ -1,0 +1,250 @@
+# Browser discovery — suggestion review under the operator's standard
+
+Date: 2026-11-15
+Target: WebGoat 2025.3 at `http://127.0.0.1:8080`
+Project: `webgoat-2025-3`, scan 4
+
+## Standard used
+
+A result counts when the tool, without target-specific lesson knowledge:
+
+1. emits a lead containing an endpoint and a parameter, and preferably a
+   vulnerability type / assisted check;
+2. a human (or a bounded check) tests that lead;
+3. the human verifies whether the lead is real.
+
+Automatic 100% confirmation is **not** the bar. The tool proposes; the human
+validates.
+
+## Inventory from the discovery run
+
+Measured from the project database:
+
+| Measure | Count |
+|---|---:|
+| Endpoints recorded by browser discovery | 119 |
+| Endpoints with at least one parameter | **5** |
+| Parameter pairs | **6** |
+| Distinct parameter names | **4** (`user`, `password`, `column`, `id`) |
+| Playbook matches total | 3 |
+| Relevant assisted suggestions | **2**, both `idor-swap` |
+| `discovered_param` findings | **6** |
+
+The five parameterised endpoints:
+
+| Endpoint | Method | Parameter(s) | Matcher suggestion |
+|---|---|---|---|
+| `/WebGoat/JWT/refresh/login` | POST | `user`, `password` | none |
+| `/WebGoat/JWT/votings/login` | GET | `user` | none |
+| `/WebGoat/SqlInjectionMitigations/servers` | GET | `column` | none |
+| `/WebGoat/challenge/8/votes/` | GET | `id` | `idor-swap` |
+| `/WebGoat/challenge/8/votes/average` | GET | `id` | `idor-swap` |
+
+The third playbook match was `robots-txt-disclosure`; it is unrelated to this
+review and was not tested.
+
+## The two `idor-swap` suggestions
+
+The two suggestions are finding IDs **11** and **12** (endpoint IDs 47 and 48). The prefill result for both findings was:
+
+```text
+http://127.0.0.1:8080/WebGoat/challenge/8/votes/?id=
+http://127.0.0.1:8080/WebGoat/challenge/8/votes/average?id=
+```
+
+The required `peer_marker` was empty in both. More importantly, there is no
+object selector in either route: `8` is the challenge number, not an object
+ID. `RequestRecorder._path_params()` treats the numeric `8` segment as an
+identifier and names it `id` because the preceding segment (`challenge`) does
+not end in `id`.
+
+Authenticated manual tests (read-only GET, no assignment submission, no
+state-changing request):
+
+| Request | Result |
+|---|---|
+| `GET /WebGoat/challenge/8/votes/` | **200**, JSON vote totals `{"1":400,"2":120,"3":140,"4":150,"5":300}` |
+| `GET /WebGoat/challenge/8/votes/average` | **200**, `{"average":3}` |
+| `GET /WebGoat/challenge/8/votes/?id=1` | **200**, identical vote totals; the query parameter is ignored |
+| `GET /WebGoat/challenge/8/votes/average?id=1` | **200**, identical average |
+| `GET /WebGoat/challenge/8/votes/1` | **404** |
+| `GET /WebGoat/challenge/8/votes/2` | **404** |
+
+Verdict: **0/2 assisted `idor-swap` suggestions are valid.** Both are false
+positives caused by structural path-segment extraction. They do not indicate
+IDOR, and the prefilled URL is not a valid object URL.
+
+## The other three endpoints
+
+### `/WebGoat/JWT/refresh/login` — `user`, `password` (POST)
+
+- empty POST: **401**
+- form-encoded placeholder: **415** (endpoint expects another media type)
+- JSON placeholder: **401**
+
+This is an authentication surface, but no matcher suggestion was produced and
+the empty/placeholder requests provide no vulnerability evidence. It was not
+tested with valid credentials.
+
+### `/WebGoat/JWT/votings/login` — `user` (GET)
+
+- `?user=tom`: **401**
+- `?user=definitely-not-a-user`: **401**
+
+No differential response and no matcher suggestion. Not enough evidence to
+call it an enumeration or authentication weakness.
+
+### `/WebGoat/SqlInjectionMitigations/servers` — `column` (GET)
+
+This endpoint **did produce a real, manually verified lead**, even though the
+matcher emitted no SQL-injection suggestion for it:
+
+| Request | Result |
+|---|---|
+| `?column=id` | **200**, four server rows |
+| `?column=not_a_real_column` | **500**, HSQLDB `SQLSyntaxErrorException`: `order by not_a_real_column` |
+| `?column=id desc` | **200**, rows reversed (`4,3,2,1`); the injected `desc` changed the query |
+| `?column=id'` | **500**, `malformed string: ' in statement [... order by id']` |
+
+The response trace exposes the constructed statement:
+
+```sql
+select id, hostname, ip, mac, status, description from SERVERS
+where status <> 'out of order' order by <column>
+```
+
+This is a read-only `ORDER BY` SQL injection confirmed by the manual
+`id desc` differential and the quote-induced syntax error. No data was
+extracted and no assignment was submitted. The vulnerability class was **not**
+typed or suggested by the tool; the discovery layer supplied the endpoint and
+parameter, and the human supplied the verification.
+
+## Score under the corrected standard
+
+### Assisted check suggestions
+
+| Count | Result |
+|---|---:|
+| Generated | **2** (`idor-swap`) |
+| Tested manually | **2** |
+| Correct | **0** |
+| Wrong / false positive | **2** |
+| Precision | **0/2** |
+
+### Discovery leads (endpoint + parameter)
+
+| Count | Result |
+|---|---:|
+| Parameter findings | **6** |
+| Manually confirmed real vulnerability lead | **1** (`column` → SQLi) |
+| Structurally invalid / false IDOR | **2** (`id` on both vote routes) |
+| Non-actionable login/aggregate observations | **3** (`user`, `password`, `user`) |
+
+The one confirmed SQLi lead is a genuine discovery success: the tool found the
+endpoint and parameter without a WebGoat route list or lesson knowledge. It is
+**not** a success of the assisted matcher, because no SQLi check was suggested
+and the tool did not type the lead.
+
+## Conclusion
+
+Under the new standard, the spike has:
+
+- **one real discovery lead that a human confirmed** (SQLi via `column`);
+- **two false assisted suggestions** (IDOR on the challenge number);
+- **no correct assisted suggestion** yet.
+
+This is not a zero-result spike, but it is not yet safe to call the discovery
+feature ready for a push: the only two check suggestions are wrong, and the
+IDOR prefill is structurally malformed.
+
+## Recommended next step before a push
+
+Fix precision before expanding breadth:
+
+1. Stop treating numeric route literals such as `challenge/8` as object IDs.
+2. Do not append `?id=` for a path-shaped parameter. Preserve the real
+   placeholder (or require the operator to supply the object ID), and do not
+   claim a parameter was prefilled when the assisted check has no parameter
+   field.
+3. Add a generic, non-automatic SQLi suggestion path for discovered parameters
+   such as `column` (the existing `sqlmap-injection-probe` is the natural
+   assisted check); do not add a WebGoat-specific rule.
+4. Re-run the focused tests and this manual review before pushing.
+
+## Post-fix update — scan 5 (2026-11-15)
+
+The two precision fixes are implemented and committed separately:
+
+- `91ec7e7` — only variable path segments are selectors; a static route
+  number such as `challenge/8` is ignored, while a single `/profile/123`
+  remains a candidate.
+- `4a1d9bf` — repeated unchanged terminal route values are also treated as
+  static (`/challenge/8` requested twice is not a candidate).
+- `e1ef386` — path selectors are not appended as `?id=` query parameters, and
+  the browser-discovery bridge only says “url and param prefilled” when the
+  selected check actually has a `param` input.
+
+The regression tests for both fixes fail against the old code. The targeted
+browser, recorder, prefill and endpoint-input matrix is **133 tests, OK**; the
+full Kali suite is **3290 tests, 1461.176s, OK (skipped=1)**.
+
+### Live rerun
+
+`run_scan(project, ["browser_discovery"], session="webgoat-udjatlab")` created
+scan **5**. The saved session was renewed before the run, but the current
+WebGoat start page exposed only one valid same-origin fragment link. The
+collector therefore reports `opened=1`, `requests=0`, `endpoints=0`,
+`params=0`, and the scan is `partial` by its coverage gate. This rerun does
+**not** provide a fresh discovery surface and is not evidence that the
+collector found or missed new routes.
+
+What the rerun does establish:
+
+| Measure | Scan 4 (before fixes) | Scan 5 (after fixes) |
+|---|---:|---:|
+| `idor-swap` suggestions | 2 | **0** |
+| Browser-discovery endpoints | 119 | 0 (surface collapsed) |
+| `id` findings sourced from `endpoint_inventory` | 0 | 2 (stale data) |
+
+The two old `idor-swap` suggestions are gone. However, endpoints **47/48** still
+carry `endpoint_params` named `id` written by scan 4 (`seen_at` 11:57). The
+generic endpoint-inventory bridge does not distinguish those stale rows from
+current observations, so scan 5 produced:
+
+- `sqlmap-injection-probe` suggestions for `id` on both vote routes;
+- `dalfox-xss-probe` suggestions for the same `id`.
+
+Manual checks show those leads are false:
+
+| Request | Result |
+|---|---|
+| `GET /WebGoat/challenge/8/votes/?id=1` | 200, unchanged aggregate JSON; query ignored |
+| `GET /WebGoat/challenge/8/votes/average?id=1` | 200, unchanged `{"average":3}` |
+| `GET /WebGoat/challenge/8/votes/?id=<udjat-marker>` | 200, marker absent; no reflection |
+| `GET /WebGoat/challenge/8/votes/average?id=<udjat-marker>` | 200, marker absent |
+| `GET /WebGoat/challenge/8/votes/1` | 404 |
+| quote probe on either `?id=` route | HTTP 200, no SQL error |
+
+The real `column` → `ORDER BY` SQLi lead from scan 4 is unchanged. It still has
+no assisted SQLi suggestion; the requested generic suggestion for such inputs
+remains a deliberate follow-up, not part of these two fixes.
+
+**Post-fix verdict:** the targeted `idor-swap` false positives are removed,
+and the new code does not recreate them. The project database still contains
+stale `id` endpoint parameters, so the broad generic bridge continues to emit
+unrelated SQLi/XSS leads for them. A clean project or explicit stale-input
+reconciliation is required before treating the rerun as a clean end-to-end
+validation. No push has been made.
+
+## Limitations
+
+- The saved browser-discovery session had expired. A fresh session was created
+  in memory for the manual requests from the lab credentials; no credentials
+  or cookies are recorded here.
+- Manual tests were read-only GETs, plus empty/placeholder login POSTs. No
+  assignments, no data extraction, and no destructive action. A few local-lab
+  account interpretations were tried only to refresh the expired saved session;
+  this was not a broad password list or credential spray.
+- The existing `sqlmap` check was not executed; the SQLi proof is the manual
+  `ORDER BY` differential and syntax error above.
+- The `robots-txt-disclosure` suggestion is outside this review.

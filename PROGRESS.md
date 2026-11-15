@@ -5297,3 +5297,40 @@ Official ratio is now **64/118 = 54.2%**; 54 rows remain. Raw evidence is
   path upload/zip-slip (state-changing), CSRF/XXE/SSRF (dossiers only).
 - **Documentation:** `REPORT-2026-11-14.md` section 13, `labs/webgoat/README.md`,
   `coverage.json`, `checks-2026-11-14.json`, and the three affected dossiers.
+
+## Browser discovery precision fixes and WebGoat rerun — 2026-11-15
+
+- **Path selectors (`91ec7e7`, `4a1d9bf`).** `RequestRecorder._path_params`
+  now requires either more than one identifier value for the same route shape
+  or a terminal identifier shape; an unchanged inner value is a route literal,
+  not an object selector. Repeated unchanged terminal values are also static.
+  A single `/profile/123` and varying `/users/1/orders`,
+  `/users/2/orders` remain candidates. Regression tests prove the old code
+  returned `id` for `challenge/8` and for repeated `/challenge/8`; 18 recorder
+  tests pass.
+- **Prefill (`e1ef386`).** `checks.prefill_fields` no longer appends a path
+  selector as `?id=`, and the browser-discovery bridge only claims “url and
+  param prefilled” when the selected check has a real `param` input. The two
+  new collector tests failed on the old code and pass after the fix.
+- **Focused matrix:** 133 tests OK across `test_browser_recorder`,
+  `test_browser_discovery`, `test_browser_discovery_collector`,
+  `test_endpoint_inputs` and `test_a27_prefill`.
+- **Live rerun:** renewed the `webgoat-udjatlab` session and ran scan 5 with
+  `browser_discovery` only. The current WebGoat start page exposed one valid
+  fragment; the collector reported `opened=1`, `requests=0`, `params=0` and
+  was marked partial by its coverage gate. No `idor-swap` suggestion was
+  recreated (scan 4 had 2). The project DB still has the old `id`
+  `endpoint_params` for the two challenge vote routes, so the broad generic
+  endpoint-inventory bridge produced false `sqlmap`/`dalfox` leads for them;
+  manual `?id=1` and marker requests returned the same aggregate JSON and no
+  reflection, and `/votes/1` stayed 404. These are stale-data leads, not new
+  browser-discovery findings. The real `column` → `ORDER BY` SQLi lead remains
+  manually confirmed but still untyped by the matcher.
+- **Limitation:** the live run did not provide a fresh 119-endpoint surface, so
+  the fix is proven by regression tests and the absence of recreated `idor-swap`
+  suggestions, not by a full browser re-crawl. Stale endpoint inputs need a
+  clean project or explicit reconciliation before the broad bridge is treated
+  as clean. No push.
+- **Full suite on Kali:** **3290 tests, 1461.176s, OK (skipped=1)** after
+  the fixes. This replaces the earlier 3283-test run, which predates the new
+  recorder and collector regressions.
