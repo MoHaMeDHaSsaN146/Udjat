@@ -1902,6 +1902,13 @@ def _bridge_form_inputs(project, scan_id: int, playbook_engine) -> int:
             probe_method = str(candidate.get("method") or "get").lower()
             probe_param = str(candidate["name"]).lower()
             for playbook_id in playbooks:
+                # A form field's NAME is not redirect evidence: a profile/edit
+                # form can call its data field `url` without ever redirecting.
+                # The redirect bridge below still admits a parameter whose
+                # own value is URL-shaped, or whose route history shows a
+                # Location hop. Without one of those observations, skip.
+                if playbook_id == "open-redirect-probe":
+                    continue
                 # `/blog` and `/blog/` are the same endpoint; the crawl
                 # discovers both and discovery can attach the same param to
                 # each. The key above folds them because it is built from the
