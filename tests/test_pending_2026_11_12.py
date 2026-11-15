@@ -449,6 +449,48 @@ class DirectoryTraversalTest(unittest.TestCase):
         self.assertEqual(result.verdict, "confirmed")
         self.assertIn("passwd", result.evidence)
 
+    def test_the_operator_cookie_is_sent_on_every_depth(self):
+        def handler(method, url, kw):
+            value = urllib.parse.parse_qs(
+                urllib.parse.urlsplit(url).query).get("directory", [""])[0]
+            if "udjat-nope" in value:
+                return _result("control", "not found")
+            if value.count("../") >= 5:
+                return _result("list", '<a href="/etc/passwd">passwd</a>'
+                               '<a href="/etc/group">group</a>')
+            return _result("missing", "not found")
+
+        with _Patched(handler) as stub:
+            result = checks.check_directory_listing_traversal(
+                {"hostname": "example.test"},
+                {"url": "https://example.test/list", "param": "directory",
+                 "cookie": "sess=dir1"}, SimpleNamespace(project_dir=Path(".")))
+        self.assertEqual(result.verdict, "confirmed")
+        self.assertGreaterEqual(len(stub.calls), 2)
+        for method, url, kw in stub.calls:
+            self.assertEqual("sess=dir1",
+                             (kw.get("headers") or {}).get("Cookie"), url)
+        self.assertIn("cookie=operator", result.evidence)
+
+    def test_detection_does_not_depend_on_the_route_or_parameter_name(self):
+        def handler(method, url, kw):
+            value = urllib.parse.parse_qs(
+                urllib.parse.urlsplit(url).query).get("folder", [""])[0]
+            if "udjat-nope" in value:
+                return _result("control", "no such folder")
+            if value.count("../") >= 7:
+                return _result("list", '<a href="/etc/hostname">hostname</a>'
+                               '<a href="/etc/hosts">hosts</a>')
+            return _result("missing", "no such folder")
+
+        with _Patched(handler):
+            result = checks.check_directory_listing_traversal(
+                {"hostname": "example.test"},
+                {"url": "https://example.test/api/v4/files",
+                 "param": "folder", "target": "etc",
+                 "cookie": "sess=dir1"}, SimpleNamespace(project_dir=Path(".")))
+        self.assertEqual(result.verdict, "confirmed", result.summary)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -6275,10 +6275,16 @@ def check_directory_listing_traversal(finding: dict, inputs: dict,
     except (PermissionError, ValueError) as exc:
         return CheckResult("error", f"scope refusal or bad URL: {exc}", "",
                            finding.get("hostname") or "", _now())
-    from app.detection_probes import unavailable
+    from app.detection_probes import cookie_headers, unavailable
     target = (inputs.get("target") or "etc").strip().strip("/") or "etc"
-    bound = _bound_session_cookie(project, url)
-    headers = {"Cookie": bound} if bound else None
+    try:
+        operator_headers = cookie_headers(inputs)
+    except ValueError as exc:
+        return CheckResult("error", f"bad session cookie: {exc}", "", host, _now())
+    bound = "" if operator_headers else _bound_session_cookie(project, url)
+    headers = operator_headers or ({"Cookie": bound} if bound else None)
+    cookie_source = ("operator" if operator_headers
+                     else ("session" if bound else "none"))
 
     def get(value: str) -> tuple[int, dict, str]:
         return _http("GET", _with_param(url, param, value), headers=headers,
@@ -6298,12 +6304,12 @@ def check_directory_listing_traversal(finding: dict, inputs: dict,
     if unavailable(ccode, chdrs, cbody):
         return CheckResult("inconclusive",
                            "the control answered with a login/redirect/access gate",
-                           f"control={ccode}", host, _now())
+                           f"control={ccode}; cookie={cookie_source}", host, _now())
     if entries(cbody):
         return CheckResult("inconclusive",
                            "the control already lists directory entries; this "
                            "response cannot prove traversal",
-                           f"control={ccode}", host, _now())
+                           f"control={ccode}; cookie={cookie_source}", host, _now())
     outcomes = [f"control={ccode}"]
     for depth in range(4, 9):
         value = "../" * depth + target
@@ -6319,10 +6325,11 @@ def check_directory_listing_traversal(finding: dict, inputs: dict,
                 "confirmed",
                 f"the directory parameter walked {depth} levels up and listed "
                 f"{target!r} ({', '.join(found)}); the control listed nothing",
-                "; ".join(outcomes), host, _now())
+                "; ".join(outcomes) + f"; cookie={cookie_source}", host, _now())
     return CheckResult("not_found",
                        "no tested depth listed the target directory",
-                       "; ".join(outcomes), host, _now())
+                       "; ".join(outcomes) + f"; cookie={cookie_source}",
+                       host, _now())
 
 
 def check_xxe_file_read(finding: dict, inputs: dict,
