@@ -465,17 +465,15 @@ class LoginBridgeTests(ProjectCase):
                  "<input type='hidden' name='user_token' value='x'></form>")
         self.assertEqual(self.bridge(), [])
 
-    # --- G-23: a login credential field is also an injection candidate -----
+    # --- a login credential field is not a data-bearing SQL sink -----------
 
-    def test_a_login_form_also_queues_an_injection_suggestion(self):
-        # testaspnet.vulnweb.com 2026-10-30: /login.aspx is a confirmed auth
-        # bypass (302 + frmLogin against two 200 controls). The tool has to say
-        # where to look — as a suggestion, never as a confirmed finding.
+    def test_a_login_form_does_not_queue_an_injection_suggestion(self):
+        # A login field is an authentication slot, not a search/record
+        # selector. Queueing SQLi there produced 11 false suggestions on the
+        # clean crawl while the login-throttle check already owns the surface.
         self.add("/login", self.LOGIN)
         self.bridge()
-        rows = self.injection_suggestions()
-        self.assertEqual(len(rows), 1, rows)
-        self.assertIn("suggestion only", rows[0][1].lower())
+        self.assertEqual(self.injection_suggestions(), [])
 
     def test_a_registration_form_queues_no_injection_suggestion(self):
         self.add("/Signup.aspx",
@@ -497,11 +495,11 @@ class LoginBridgeTests(ProjectCase):
         for _path, result in self.injection_suggestions():
             self.assertNotIn("login credential field", result.lower())
 
-    def test_one_injection_suggestion_per_form_however_many_routes(self):
+    def test_no_injection_suggestion_per_login_form_however_many_routes(self):
         for path in ("/login", "/login/", "/profile"):
             self.add(path, self.LOGIN)
         self.bridge()
-        self.assertEqual(len(self.injection_suggestions()), 1)
+        self.assertEqual(self.injection_suggestions(), [])
 
     def test_account_recovery_form_is_not_a_login_surface(self):
         # `username` + `new_password` is a credential CHANGE with an identity
