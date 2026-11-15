@@ -6177,13 +6177,22 @@ def check_session_id_in_url(finding: dict, inputs: dict,
     except (PermissionError, ValueError) as exc:
         return CheckResult("error", f"scope refusal or bad URL: {exc}", "",
                            finding.get("hostname") or "", _now())
-    bound = _bound_session_cookie(project, url)
-    if not bound:
-        return CheckResult("inconclusive",
-                           "a bound operator session is required to tie the URL "
-                           "value to a real session", "", host, _now())
+    from app.detection_probes import cookie_headers
     try:
-        code, hdrs, _body = _http("GET", url, headers={"Cookie": bound},
+        operator_headers = cookie_headers(inputs)
+    except ValueError as exc:
+        return CheckResult("error", f"bad session cookie: {exc}", "", host, _now())
+    bound = "" if operator_headers else _bound_session_cookie(project, url)
+    if not operator_headers and not bound:
+        return CheckResult("inconclusive",
+                           "a session is required to tie the URL value to a real "
+                           "session: paste one or scan with a bound login", "",
+                           host, _now())
+    request_headers = operator_headers or {"Cookie": bound}
+    cookie_header = request_headers.get("Cookie", "")
+    cookie_source = "operator" if operator_headers else "session"
+    try:
+        code, hdrs, _body = _http("GET", url, headers=request_headers,
                                   follow_redirects=False)
     except (OSError, ValueError, TimeoutError) as exc:
         return CheckResult("inconclusive", f"request failed: {exc} — rerun", "",
@@ -6220,9 +6229,10 @@ def check_session_id_in_url(finding: dict, inputs: dict,
         return CheckResult("not_found",
                            "the URL and its redirect carry no session-like "
                            "query or path parameter",
-                           f"status={code}; session_keys=none", host, _now())
+                           f"status={code}; session_keys=none; "
+                           f"cookie={cookie_source}", host, _now())
     known = {}
-    for part in bound.split(";"):
+    for part in cookie_header.split(";"):
         if "=" in part:
             name, value = part.strip().split("=", 1)
             known[name] = value
@@ -6237,13 +6247,14 @@ def check_session_id_in_url(finding: dict, inputs: dict,
                 "it equals a cookie this request carries or was just issued — "
                 "session IDs belong in headers, not URLs",
                 f"status={code}; session_param={key}; location={where}; "
-                f"masked={masked}; cookie_match=yes", host, _now())
+                f"masked={masked}; cookie_match=yes; cookie={cookie_source}",
+                host, _now())
     names = ", ".join(k for k, _, _ in candidates)
     return CheckResult("inconclusive",
                        f"the URL or redirect carries session-like parameter(s) "
                        f"{names} but no value matches this session's cookies",
                        f"status={code}; session_param={names}; "
-                       "cookie_match=no", host, _now())
+                       f"cookie_match=no; cookie={cookie_source}", host, _now())
 
 
 def check_directory_listing_traversal(finding: dict, inputs: dict,

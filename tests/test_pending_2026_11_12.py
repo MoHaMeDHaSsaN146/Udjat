@@ -398,6 +398,36 @@ class SessionUrlTest(unittest.TestCase):
         self.assertEqual(result.verdict, "confirmed")
         self.assertNotIn(self.TOKEN, result.evidence)
 
+    def test_the_operator_cookie_is_used_when_no_session_is_bound(self):
+        with _Patched(self._handler("/page?PHPSESSID=" + self.TOKEN), cookie=""):
+            result = checks.check_session_id_in_url(
+                {"hostname": "example.test"},
+                {"url": "https://example.test/page",
+                 "cookie": "PHPSESSID=" + self.TOKEN},
+                SimpleNamespace(project_dir=Path(".")))
+        self.assertEqual(result.verdict, "confirmed", result.summary)
+        self.assertIn("cookie=operator", result.evidence)
+        self.assertNotIn(self.TOKEN, result.evidence)
+
+    def test_without_any_session_it_refuses_to_guess(self):
+        with _Patched(self._handler("/page?PHPSESSID=x"), cookie=""):
+            result = checks.check_session_id_in_url(
+                {"hostname": "example.test"},
+                {"url": "https://example.test/page"},
+                SimpleNamespace(project_dir=Path(".")))
+        self.assertEqual(result.verdict, "inconclusive")
+        self.assertIn("a session is required", result.summary)
+
+    def test_detection_does_not_depend_on_the_cookie_or_parameter_name(self):
+        token = "9f8e7d6c5b4a3210"
+        with _Patched(self._handler("/portal/v2/home?sid=" + token), cookie=""):
+            result = checks.check_session_id_in_url(
+                {"hostname": "example.test"},
+                {"url": "https://example.test/portal/v2/home",
+                 "cookie": "SID=" + token},
+                SimpleNamespace(project_dir=Path(".")))
+        self.assertEqual(result.verdict, "confirmed", result.summary)
+
 
 class DirectoryTraversalTest(unittest.TestCase):
     def test_two_known_entries_at_depth_six_confirm(self):
