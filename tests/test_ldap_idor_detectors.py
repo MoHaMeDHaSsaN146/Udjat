@@ -106,6 +106,35 @@ class IdorSwapTest(unittest.TestCase):
         self.assertEqual(result.verdict, "inconclusive")
         self.assertIn("cannot be judged", result.summary)
 
+    def test_the_operator_cookie_is_sent_on_both_reads(self):
+        def responder(method, url, kw):
+            if "id=42" in url:
+                return 200, HTML, "<p>PEER-ORDER-77 for another user</p>"
+            return 200, HTML, "<p>your order</p>"
+
+        with _Stub(responder) as stub:
+            result = checks.check_idor_swap(
+                {"hostname": "example.test"},
+                {"url": self.URL, "peer_marker": "PEER-ORDER-77",
+                 "control_url": "https://example.test/order?id=1",
+                 "cookie": "sess=idor1"}, None)
+        self.assertEqual("confirmed", result.verdict)
+        self.assertEqual(2, len(stub.calls))
+        for method, url, kw in stub.calls:
+            self.assertEqual("sess=idor1",
+                             (kw.get("headers") or {}).get("Cookie"), url)
+        self.assertIn("cookie=operator", result.evidence)
+
+    def test_the_bound_session_is_used_without_a_cookie(self):
+        with patch.object(checks, "_bound_session_cookie", return_value="bound=1"):
+            with _Stub(lambda m, u, kw: (200, HTML, "PEER-ORDER-77")) as stub:
+                checks.check_idor_swap(
+                    {"hostname": "example.test"},
+                    {"url": self.URL, "peer_marker": "PEER-ORDER-77"}, None)
+        for method, url, kw in stub.calls:
+            self.assertEqual("bound=1",
+                             (kw.get("headers") or {}).get("Cookie"), url)
+
 
 class RegistrationTest(unittest.TestCase):
     def test_registered(self):

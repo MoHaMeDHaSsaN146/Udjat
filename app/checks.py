@@ -6612,9 +6612,15 @@ def check_idor_swap(finding: dict, inputs: dict,
     except (PermissionError, ValueError) as exc:
         return CheckResult("error", f"scope refusal or bad URL: {exc}", "",
                            finding.get("hostname") or "", _now())
-    from app.detection_probes import unavailable
-    bound = _bound_session_cookie(project, url)
-    headers = {"Cookie": bound} if bound else None
+    from app.detection_probes import cookie_headers, unavailable
+    try:
+        operator_headers = cookie_headers(inputs)
+    except ValueError as exc:
+        return CheckResult("error", f"bad session cookie: {exc}", "", host, _now())
+    bound = "" if operator_headers else _bound_session_cookie(project, url)
+    headers = operator_headers or ({"Cookie": bound} if bound else None)
+    cookie_source = ("operator" if operator_headers
+                     else ("session" if bound else "none"))
     try:
         code, hdrs, body = _http("GET", url, headers=headers,
                                  follow_redirects=False)
@@ -6628,7 +6634,7 @@ def check_idor_swap(finding: dict, inputs: dict,
     leaked = peer_marker in text
     control_leaked = peer_marker in (cbody or "")
     evidence = (f"tampered={code}/marker={leaked}; control={ccode}/"
-                f"marker={control_leaked}; cookie={'session' if bound else 'none'}")
+                f"marker={control_leaked}; cookie={cookie_source}")
     if unavailable(code, hdrs, text):
         return CheckResult("inconclusive",
                            "the tampered request answered with a login/access gate",
@@ -6636,8 +6642,8 @@ def check_idor_swap(finding: dict, inputs: dict,
     if leaked and not control_leaked:
         return CheckResult(
             "confirmed",
-            "the bound session read the other object's marker through a "
-            "tampered identifier; the control did not contain it",
+            "the session read the other object's marker through a tampered "
+            "identifier; the control did not contain it",
             evidence, host, _now())
     if control_leaked:
         return CheckResult("inconclusive",
@@ -7651,6 +7657,8 @@ INPUT_SPECS["idor-swap"] = [
     InputField("url", "URL with the OTHER object's identifier", "url", True),
     InputField("peer_marker", "Text that only the other object contains", required=True),
     InputField("control_url", "URL of your own object (optional)", "url", False, ""),
+    InputField("cookie", "Session cookie for that object (optional)", "password",
+               False, "", "Values are redacted. Wins over the scan's bound session."),
 ]
 INPUT_SPECS["disclosure-endpoint"] = [
     InputField("kind", "robots | crossdomain | version-headers", required=True,
