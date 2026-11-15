@@ -4924,6 +4924,8 @@ _SECOND_ORDER_AUTH_FIELD_RE = re.compile(
 _SECOND_ORDER_PROGRESS_FIELD_RE = re.compile(
     r"(?i)(?:flag|success(?:message)?|confirm|progress|completed|score|points|"
     r"answer|result|number|network_?num)")
+_SECOND_ORDER_SECRET_FIELD_RE = re.compile(
+    r"(?i)(?:^|[_-])secret(?:$|[_-])|secret(?:text|key|value|code|data)")
 _SECOND_ORDER_CONTENT_FIELD_RE = re.compile(
     r"(?i)(?:comment|message|review|feedback|bio|biography|note|description|"
     r"content|body|text|summary|title|post|article|address|about|signature|"
@@ -5149,6 +5151,12 @@ def _second_order_canary_write(finding: dict, inputs: dict,
             "error",
             "refusing an authentication question/answer/OTP field: storage "
             "there changes account recovery, not a content sink",
+            "", finding["hostname"], _now())
+    if _SECOND_ORDER_SECRET_FIELD_RE.search(field):
+        return CheckResult(
+            "error",
+            "refusing a secret-bearing field: the canary must not replace "
+            "credential material",
             "", finding["hostname"], _now())
     if _SECOND_ORDER_PROGRESS_FIELD_RE.search(field):
         return CheckResult(

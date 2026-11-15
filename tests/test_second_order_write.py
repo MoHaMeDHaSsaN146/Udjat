@@ -155,7 +155,7 @@ class SecondOrderWriteTests(ProjectCase):
 
     def test_progress_and_non_content_fields_are_refused(self):
         for field in ("flag", "successMessage", "confirmFlagVal", "number",
-                      "stars"):
+                      "stars", "secretText"):
             flow = _Flow()
             result = self._run(flow, field=field)
             self.assertEqual(result.verdict, "error", field)

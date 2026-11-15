@@ -1503,7 +1503,7 @@ class SecondOrderBridgeTests(ProjectCase):
                  "<form method='post' action='/submit'>"
                  "<input name='flag'><input name='successMessage'>"
                  "<input name='number'><input name='reviewText'>"
-                 "<input name='message'></form>")
+                 "<input name='secretText'><input name='message'></form>")
         self.assertEqual(self.bridge(), 2)
         text = " ".join(self.rows())
         self.assertIn("reviewText", text)

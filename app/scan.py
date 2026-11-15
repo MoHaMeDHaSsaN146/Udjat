@@ -2257,6 +2257,10 @@ _SECOND_ORDER_AUTH_FIELD_RE = re.compile(
 _SECOND_ORDER_PROGRESS_FIELD_RE = re.compile(
     r"(?i)(?:flag|success(?:message)?|confirm|progress|completed|score|points|"
     r"answer|result|number|network_?num)")
+# Camel-case secret fields (`secretText`) escaped a token-boundary regex. A
+# secret is credential material, not a content sink, even when it is stored.
+_SECOND_ORDER_SECRET_FIELD_RE = re.compile(
+    r"(?i)(?:^|[_-])secret(?:$|[_-])|secret(?:text|key|value|code|data)")
 # A second-order sink stores content that can be rendered later. Requiring a
 # content-shaped name is the precision trade: arbitrary text inputs in lesson
 # assignments and result forms are excluded rather than guessed at.
@@ -2312,6 +2316,8 @@ def _second_order_suggestions(project, rows, scan_id: int, engine) -> int:
                 if _IDENTITY_FIELD_RE.search(name) or _TOKEN_FIELD_RE.search(name):
                     continue
                 if _SECOND_ORDER_AUTH_FIELD_RE.search(name):
+                    continue
+                if _SECOND_ORDER_SECRET_FIELD_RE.search(name):
                     continue
                 if _SECOND_ORDER_PROGRESS_FIELD_RE.search(name):
                     continue
