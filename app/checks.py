@@ -5893,8 +5893,22 @@ def check_reflected_script_xss(finding: dict, inputs: dict,
     else:
         return CheckResult("error", "payload must be script, breakout or img",
                            "", host, _now())
-    bound = _bound_session_cookie(project, url)
-    base_headers = {"Cookie": bound} if bound else {}
+    # The operator's cookie wins over the scan's bound session. The spec has
+    # advertised a `cookie` field since the check existed, but the function only
+    # read `_bound_session_cookie`, so a pasted session was silently dropped and
+    # the probe went out anonymously: on any login-gated target that is a 302
+    # baseline and an `inconclusive` verdict, with the operator's valid cookie
+    # sitting unused (measured on WebGoat 2026-11-15: baseline=302 while a
+    # working JSESSIONID was supplied).
+    from app.detection_probes import cookie_headers
+    try:
+        operator_headers = cookie_headers(inputs)
+    except ValueError as exc:
+        return CheckResult("error", f"bad session cookie: {exc}", "", host, _now())
+    bound = "" if operator_headers else _bound_session_cookie(project, url)
+    base_headers = operator_headers or ({"Cookie": bound} if bound else {})
+    cookie_source = ("operator" if operator_headers
+                     else ("session" if bound else "none"))
     baseline = "udjat-baseline-" + uuid.uuid4().hex[:10]
 
     def send(value: str) -> tuple[int, dict, str]:
@@ -5937,7 +5951,7 @@ def check_reflected_script_xss(finding: dict, inputs: dict,
     evidence = (f"source={source}; field={field}; method={method}; payload={mode}; "
                 f"baseline={bcode}; probe={code}; bytes={len(text)}; "
                 f"content-type={ctype or '-'}; raw={raw}; encoded={encoded}; "
-                f"cookie={'session' if bound else 'none'}")
+                f"cookie={cookie_source}")
     if not 200 <= code < 300:
         return CheckResult("inconclusive",
                            f"the probe answered HTTP {code}; no reflection verdict",
