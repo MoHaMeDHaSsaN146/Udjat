@@ -48,22 +48,32 @@ tests are separate (`labs/webgoat/test_harness_evidence.py`).
   control page also contains the peer marker and `idor-swap` correctly refuses
   (that is excessive data exposure, not IDOR-by-id). Not a regression.
 
-## Inventory item — needs a full pass, not fixed here
+## Inventory item — corrected and closed (2026-11-15, later)
 
-11 check functions declare a `cookie` field they never read. Two are false
-positives of the audit: `session-invalidation-replay` reads `old_cookie` /
-`new_cookie` (single-quoted keys), and `authorization-matrix` carries its
-sessions inside the matrix JSON.
+The first audit said "11 checks declare a cookie they never read". Four of those
+were false positives: `encoding-oracle-probe`, `lfi-canary-probe`,
+`login-throttle-probe` and `stored-markup-probe` read the cookie through
+`detection_probes.get_page()` → `cookie_headers()`, which the audit's source
+scan did not follow. Two more were false positives for a different reason:
+`session-invalidation-replay` reads `old_cookie` / `new_cookie` with
+single-quoted keys, and `authorization-matrix` builds the key at runtime
+(`inputs.get('cookie_' + row['session'].lower())`).
 
-The remaining nine, in two classes:
+The five real ones were fixed in this round, each with its own commit, a
+regression test that fails against the old code, and an **independence test**
+that renames the route, the parameter and the markers:
 
-| Class | Playbooks |
-|---|---|
-| bound session only (operator cookie ignored) | `boolean-param-access`, `direct-file-access`, `session-id-in-url`, `traversal-directory-list`, `user-agent-access` |
-| no session at all | `encoding-oracle-probe`, `lfi-canary-probe`, `login-throttle-probe`, `stored-markup-probe` |
+| Playbook | Commit | Independence test |
+|---|---|---|
+| `boolean-param-access` | `d54bff0` | `/api/v9/ledger/entries`, param `scope`, custom markers |
+| `direct-file-access` | `233a857` | `/portal/v3/assets` + `contract-2026.pdf`; the file request stays anonymous |
+| `session-id-in-url` | `586cb08` | cookie `SID` and route `/portal/v2/home?sid=` |
+| `traversal-directory-list` | `1a60a09` | `/api/v4/files`, param `folder`, different listed entries |
+| `user-agent-access` | `58fe37d` | `/api/v8/render`, iPad UA, custom markers |
 
-The operator asked that this stay a recorded item until a dedicated pass; it is
-not changed in this round.
+After the fixes the audit reports **zero** checks that declare a cookie and
+never read it.
+
 
 ## Environment used for the measurement
 
@@ -72,3 +82,31 @@ not changed in this round.
   left untouched), `security=low`, `admin/password` with the login CSRF token.
 - WebGoat 2025.3 on `127.0.0.1:8080`, WebWolf on `9090`.
 - Disk `/` at 92% throughout.
+
+## Independence — could the same class be caught elsewhere, unchanged?
+
+The honest split: every check below is **operator-driven**. None of them
+discovers the surface by itself; the scan's crawler and suggestion layer surface
+candidate endpoints, and the operator supplies the route, the parameter and the
+markers. So "general" here means: no target-specific name is baked into the
+code, and the independence tests prove it by renaming everything.
+
+| Class | Detector | Catches it elsewhere unchanged? | Why / limit |
+|---|---|---|---|
+| Reflected XSS (HTML) | `reflected-script-xss`, `dalfox-xss-probe` | **Yes** | URL + parameter are inputs; the HTML path needs no other knowledge |
+| Reflected XSS (JSON) | `reflected-json-sink` | **Partly** | Needs the DOM sink in the same response; a sink inside a separate JS bundle stays inconclusive |
+| SQL injection | `sqlmap-injection-probe` | **Yes in principle** | URL/param/body/method/cookie are inputs; never executed in this round |
+| IDOR | `idor-swap` | **Yes, if told the object** | Needs the other object's URL and marker; it cannot guess the identifier or the marker |
+| Clickjacking | `clickjacking-frame-protection-missing` | **Yes** | Header-only, any HTML page, URL is the only input |
+| Missing CSP | `transport-hygiene-check` | **Yes** | Header-only, any URL |
+| Path traversal (known file) | `traversal-file-read` | **Yes, if told the file** | Needs the file name and a marker; `lfi-traversal-probe` is hard-coded to `/etc/passwd` and cannot confirm a custom file |
+| Directory listing traversal | `traversal-directory-list` | **Yes, Unix listings only** | The entry names (`passwd`, `shadow`, `group`, `hostname`, `hosts`) are fixed |
+| Boolean parameter access | `boolean-param-access` | **Yes** | Route, parameter and markers are inputs |
+| Session id in URL | `session-id-in-url` | **Yes** | Any session cookie value; parameter names come from a regex (`PHPSESSID`, `jsessionid`, `sid`, …) |
+| User-Agent gate | `user-agent-access` | **Yes** | Route, allowed UA and markers are inputs |
+| Direct file access | `direct-file-access` | **Yes** | Page, file URL and restriction marker are inputs |
+
+**The one structural limit that is not a bug:** none of these checks will find
+the endpoint on its own. If the crawler never reaches it and no finding points
+at it, the check is never suggested. That is a discovery-layer question, not a
+detector question, and it is where the next round should look.
