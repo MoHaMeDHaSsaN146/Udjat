@@ -4,9 +4,17 @@
 
 ## Final state — 2026-11-15
 
+- **Phase 2 queue:** **22** suggestions after the three patterns were narrowed
+  (31 → 22): 11 login-throttle, 4 file-upload, 4 SQLmap, 2 second-order, 1
+  CSRF. The second-order family fell from 11 to 2 content fields; the other
+  families remain intentionally inconclusive rather than being guessed at.
+- **Second-order live:** `reviewText` on `/WebGoat/csrf/review` confirmed
+  storage with `udjat-so-41826ad2c30f`; `message` on
+  `/WebGoat/csrf/feedback/message` accepted but no sink hit (inconclusive).
+  Evidence: `labs/webgoat/evidence/second-order-canary-2026-11-15-v5.txt`.
 - **second-order detector:** working `read` mode and bounded `write` mode (one
   approved canary POST, up to 20 read-only discovered sinks).
-- **Queue:** **31** suggestions after the refreshed rescan removed exactly 16
+- **Previous phase (superseded):** **31** suggestions after the refreshed rescan removed exactly 16
   false rows (11 login SQLmap, 2 forged-feedback, 2 opencode4, 1 open redirect)
   from the 47-row baseline; no new false family.
 - **Residual lab state:** account `udjat777773` has **one inert review** at
@@ -15,6 +23,24 @@
   Not a vulnerability or credential/auth change, but explicitly documented for
   the next reviewer.
 - **Full gate:** **3311 tests in 1402.735s — OK (skipped=1)**.
+
+## Phase 2 — three pattern preconditions (2026-11-15)
+
+**Login-throttle:** exactly three attempts; `Retry-After` / `RateLimit-*`
+headers are recorded as indirect evidence but never promote the verdict, and
+timing variance is not used. The 11 rows stay inconclusive by design
+(`56729bf`). **File-upload:** `confirmed` needs a direct stored URL from
+operator/Location/JSON/body plus the marker and `text/html`; a guess is
+inconclusive (`a5d2c06`). **Second-order:** auth/validation actions, security
+answers, progress/result fields and `secretText` are excluded, and a
+content-shaped field is required (`f0dd7d6`, `86573ef`, `0103d42`).
+
+**Clean rescan:** `webgoat-rescan-20261115-v5`, scan 1: 39 routes, 137
+endpoints, 219 captures, **22 suggestions** (11 throttle, 4 upload, 4 SQLmap,
+2 second-order, 1 CSRF). The `partial` label is the collector's parameter
+coverage gate (3 < 10), not a login failure. **Targeted tests:** 39 detection,
+17 upload, 113 second-order/endpoint-inputs; all OK. Full gate result is
+recorded below after the run.
 
 ## Second-order write path + 20 false-family classification (2026-11-15, follow-up)
 

@@ -189,3 +189,30 @@ Status: **the 20 false families are classified and fixed, and the rescan shows
 the expected 16 removals with no new false family.** The second-order write
 path has one manual storage confirmation; broader live validation remains
 open. The 31-suggestion result is still not a clean queue.
+
+## Phase 2 (same day): 31 → 22, second-order 11 → 2
+
+The three remaining families were narrowed as general patterns:
+
+- **login-throttle** still uses exactly three wrong attempts. `Retry-After` /
+  `RateLimit-*` headers are recorded as indirect evidence, never as a
+  confirmation; wall-clock timing is not a verdict. No additional attempts
+  were made. (`56729bf`)
+- **file-upload** requires a direct stored URL (operator, `Location`, JSON or
+  a body URL with the exact filename) plus the marker and `text/html` before
+  `confirmed`; otherwise it remains inconclusive. (`a5d2c06`)
+- **second-order** now excludes auth/validation endpoints, security answers,
+  progress/result fields and secret-bearing names, and requires a
+  content-shaped field. The previous 10 rows are gone. (`f0dd7d6`, `86573ef`,
+  `0103d42`)
+
+A clean rescan (`webgoat-rescan-20261115-v5`) produced **22** suggestions:
+11 throttle, 4 upload, 4 SQLmap, 2 second-order, 1 CSRF. The two remaining
+second-order fields were exercised once each: `reviewText` confirmed storage
+on `/WebGoat/csrf/review` (`udjat-so-41826ad2c30f`), `message` accepted but no
+sink hit (inconclusive). Evidence:
+`evidence/second-order-canary-2026-11-15-v5.txt`.
+
+**Still open:** throttle and upload are intentionally inconclusive; `message`
+storage is unproven; the clean scan is `partial` only because the collector's
+parameter-coverage gate is 3 < 10. No push was performed.

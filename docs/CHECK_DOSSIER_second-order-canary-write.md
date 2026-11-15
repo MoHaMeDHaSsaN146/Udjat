@@ -12,10 +12,13 @@ Scope line: the WebGoat 2025.3 lab on `http://127.0.0.1:8080/WebGoat/` only,
 using project `webgoat-clean-20261115` and a disposable lab account. Do not run
 this against a shared or production account.
 
-Context: the 11 second-order candidates from the clean crawl were storage
-fields discovered in WebGoat forms. The tool did not write during that scan.
-This dossier validates the new write path on the same lab; it does not claim
-the sink is vulnerable before the operator runs it.
+Context: an early clean crawl produced 11 second-order candidates, but they
+were security questions and validation/progress forms. The pattern now
+excludes auth/validation actions, security answers, progress/result fields and
+secret-bearing names, and requires a content-shaped field. The current clean
+rescan leaves two content fields (`message`, `reviewText`). This dossier
+validates the write path; it does not claim a sink is vulnerable before the
+operator runs it.
 
 ## 1. What would be sent
 
@@ -93,13 +96,31 @@ there is no default and no `auto_checks` path.
   canary; the value may persist until the account is reset.
 - Use only the isolated WebGoat lab and a throwaway account. Never a real
   account, shared target, or production profile.
-- The tool refuses password, secret, token, CSRF and API-key field names before
-  sending anything; do not bypass that refusal manually.
+- The tool refuses password, secret, token, CSRF and API-key field names,
+  security questions/answers/OTP, lesson flags/scores/result numbers, and
+  auth/validation form actions before sending anything. It also requires a
+  content-shaped field (comment/message/review/bio/note/text/etc.); do not
+  bypass these refusals manually.
 - Request budget: **1 POST + at most 20 GETs**; the tool reads the write target
   first, then same-service endpoints from the same discovery.
 - Cleanup: restore the field's previous value with the same form, or reset the
   disposable lab account. Do not delete the account as part of this test.
 - No exploit payload, no deletion, no credential change, no RCE.
+
+## 4a. Live result (2026-11-15, project `webgoat-rescan-20261115-v5`)
+
+Two content fields remained after the gates and were exercised once each with
+the bound `rescan` session:
+
+- `POST /WebGoat/csrf/review`, field `reviewText`: 200; 19 sinks checked, one
+  raw hit on `/WebGoat/csrf/review`; canary `udjat-so-41826ad2c30f`; verdict
+  **confirmed storage** (`raw=1`, `escaped=0`). This is not script execution.
+- `POST /WebGoat/csrf/feedback/message`, field `message`: 200; 18 sinks
+  checked, no raw/escaped hit; verdict **inconclusive**. Do not call it a
+  negative; the value may persist outside the selected sinks.
+
+The review row remains in the disposable account; there is no delete endpoint.
+See `labs/webgoat/evidence/second-order-canary-2026-11-15-v5.txt`.
 
 ## 5. Raw evidence to keep
 
