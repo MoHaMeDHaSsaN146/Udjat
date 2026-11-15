@@ -129,6 +129,32 @@ class TraversalFileReadTest(unittest.TestCase):
         self.assertEqual(result.verdict, "error")
         self.assertIn("parameter", result.summary)
 
+    def test_the_operator_cookie_is_sent_on_every_request(self):
+        def responder(method, url, kw):
+            if "etc" in url:
+                return 200, HTML, self.PASSWD
+            return 200, HTML, "<p>file not found</p>"
+
+        with _Stub(responder) as stub:
+            result = checks.check_traversal_file_read(
+                {"hostname": "example.test"},
+                {"url": self.URL, "param": "page", "cookie": "sess=trav1"}, None)
+        self.assertEqual(result.verdict, "confirmed")
+        self.assertIn("cookie=operator", result.evidence)
+        for method, url, kw in stub.calls:
+            self.assertEqual("sess=trav1",
+                             (kw.get("headers") or {}).get("Cookie"), url)
+
+    def test_the_bound_session_is_used_without_a_cookie(self):
+        with patch.object(checks, "_bound_session_cookie", return_value="bound=2"):
+            with _Stub(lambda m, u, kw: (200, HTML, "<p>file not found</p>")) as stub:
+                checks.check_traversal_file_read(
+                    {"hostname": "example.test"},
+                    {"url": self.URL, "param": "page"}, None)
+        for method, url, kw in stub.calls:
+            self.assertEqual("bound=2",
+                             (kw.get("headers") or {}).get("Cookie"), url)
+
     def test_a_custom_file_and_marker_confirm_through_an_encoded_bypass(self):
         secret = "You found it submit the SHA-512 hash of your username as answer"
 

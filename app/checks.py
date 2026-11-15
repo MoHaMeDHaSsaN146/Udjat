@@ -5109,9 +5109,16 @@ def check_traversal_file_read(finding: dict, inputs: dict,
     except (PermissionError, ValueError) as exc:
         return CheckResult("error", f"scope refusal or bad URL: {exc}", "",
                            finding.get("hostname") or "", _now())
-    from app.detection_probes import unavailable
-    bound = _bound_session_cookie(project, url)
-    request_headers = {"Cookie": bound} if bound else None
+    from app.detection_probes import cookie_headers, unavailable
+    try:
+        operator_headers = cookie_headers(inputs)
+    except ValueError as exc:
+        return CheckResult("error", f"bad session cookie: {exc}", "",
+                           finding.get("hostname") or "", _now())
+    bound = "" if operator_headers else _bound_session_cookie(project, url)
+    request_headers = operator_headers or ({"Cookie": bound} if bound else None)
+    cookie_source = ("operator" if operator_headers
+                     else ("session" if bound else "none"))
 
     def _with(value: str) -> str:
         parts = urllib.parse.urlsplit(url)
@@ -5160,7 +5167,7 @@ def check_traversal_file_read(finding: dict, inputs: dict,
         outcomes.append(f"{payload}={code}/marker={found}")
         if 200 <= code < 300 and found:
             hits.append(payload)
-    evidence = "; ".join(outcomes)
+    evidence = "; ".join(outcomes) + f"; cookie={cookie_source}"
     if hits:
         return CheckResult(
             "confirmed",
@@ -7530,6 +7537,8 @@ INPUT_SPECS["traversal-file-read"] = [
     InputField("param", "File/path parameter name", required=True),
     InputField("file", "Target file relative to the traversal root", default="etc/passwd"),
     InputField("marker", "Text that proves the file was read", default="root:x:0:0"),
+    InputField("cookie", "Session cookie for that endpoint (optional)", "password",
+               False, "", "Values are redacted. Wins over the scan's bound session."),
 ]
 INPUT_SPECS["java-deserialization-surface"] = [
     InputField("url", "Page or endpoint to inspect (GET only)", "url", True),
