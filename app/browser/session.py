@@ -13,6 +13,35 @@ from urllib.parse import urlsplit
 from app import sessions
 
 
+def material_for_url(project, session_name: str, url: str) -> tuple[list[dict[str, str]], dict[str, str]]:
+    """Cookies and non-cookie headers for one browser context.
+
+    Playwright needs cookie records, not a Cookie header.  The session store
+    has already validated every pair; this helper only binds those pairs to
+    the exact origin of the URL and keeps Authorization/custom headers in the
+    header map.  Values never reach a log or a finding.
+    """
+    headers = headers_for_url(project, session_name, url)
+    parts = urlsplit(url)
+    origin = f"{parts.scheme}://{parts.netloc}"
+    session = sessions.get_session(project, session_name)
+    if session.get("https_only") and parts.scheme == "http":
+        raise sessions.SessionError(
+            "session is https_only and the discovery URL is cleartext http"
+        )
+    cookies = [
+        {"name": str(pair.split("=", 1)[0]),
+         "value": str(pair.split("=", 1)[1]),
+         "url": origin}
+        for pair in session.get("cookies", []) if "=" in str(pair)
+    ]
+    clean_headers = {
+        name: value for name, value in headers.items()
+        if name.lower() != "cookie"
+    }
+    return cookies, clean_headers
+
+
 def headers_for_url(project, session_name: str, url: str) -> dict[str, str]:
     """Return the session's headers for this URL, or raise SessionError.
 

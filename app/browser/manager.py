@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import json
 import logging
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -97,6 +98,76 @@ class BrowserManager:
             if self._pw is not None:
                 self._pw.stop()
                 self._pw = None
+
+    # -- discovery page ---------------------------------------------------
+    @contextmanager
+    def discovery_page(self, url: str, *, settle_ms: int = 0,
+                       on_page=None):  # noqa: ANN001 - Playwright page callback
+        """One authenticated page for DOM-driven discovery.
+
+        Unlike :meth:`observe`, this keeps the same page alive while the
+        caller opens routes exposed by the SPA.  The recorder attaches before
+        navigation, so the first XHR/fetch is not lost.  Cookie rejection is
+        fatal rather than a silent anonymous downgrade.
+        """
+        if self._browser is None:
+            raise RuntimeError("BrowserManager used outside its context manager")
+        if self.pages_opened >= self.config.pacing.max_pages:
+            raise RuntimeError(
+                f"page budget exhausted ({self.config.pacing.max_pages})")
+        self.pages_opened += 1
+        context = None
+        page = None
+        try:
+            extra_headers = dict(self.config.browser.headers)
+            extra_headers.update(self.headers)
+            extra_headers = {
+                name: value for name, value in extra_headers.items()
+                if name.lower() != "cookie"
+            }
+            context = self._browser.new_context(
+                accept_downloads=False,
+                user_agent=self.config.browser.user_agent,
+                extra_http_headers=extra_headers or None,
+                java_script_enabled=True,
+                service_workers="block",
+            )
+            install_guard(context, self.guard)
+            if self.cookies:
+                try:
+                    context.add_cookies(self.cookies)
+                except Exception as exc:
+                    raise RuntimeError(
+                        f"session cookies rejected by the browser: {exc}") from exc
+            authorization = self.headers.get("Authorization", "")
+            if authorization.lower().startswith("bearer "):
+                bearer = authorization.split(" ", 1)[1]
+                script = "try {"
+                for key in TOKEN_STORAGE_KEYS:
+                    script += (f" localStorage.setItem({json.dumps(key)}, "
+                               f"{json.dumps(bearer)});")
+                script += " } catch (e) {}"
+                context.add_init_script(script=script)
+            page = context.new_page()
+            page.set_default_timeout(self.config.timeouts.navigation_ms)
+            if on_page is not None:
+                on_page(page)
+            page.goto(url, wait_until="domcontentloaded",
+                      timeout=self.config.timeouts.navigation_ms)
+            if settle_ms:
+                page.wait_for_timeout(settle_ms)
+            yield page
+        finally:
+            if page is not None:
+                try:
+                    page.close()
+                except Exception:
+                    pass
+            if context is not None:
+                try:
+                    context.close()
+                except Exception:
+                    pass
 
     # -- one observation -------------------------------------------------
     def observe(self, url: str, token: str, action: str = "") -> Observation:

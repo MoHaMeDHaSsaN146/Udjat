@@ -63,6 +63,7 @@ from app.collectors import (
     tech_fingerprint,
     waf_detect,
     wayback_urls,
+    browser_discovery,
 )
 from app.config import PROJECTS_DIR
 from app.models import Finding, Project
@@ -115,6 +116,9 @@ COLLECTORS: dict[str, CollectorFn] = {
     "mail_hygiene": mail_hygiene.run,
     # Active GET-only probes — safe-default, part of every normal scan.
     "active_web_safe": active_web.run_safe,
+    # Managed-browser discovery is opt-in: it needs a saved session and is
+    # intentionally outside the default plan.
+    "browser_discovery": browser_discovery.run,
     # Active probes that may POST/create a session — explicit opt-in only.
     "nuclei_scan": nuclei_scan.run,
     "active_web": active_web.run,
@@ -187,6 +191,9 @@ OPT_IN_DEPS: dict[str, set[str]] = {
     # Sends its own bounded detection probes; selected explicitly, never in
     # DEFAULT_ORDER.  No host dependency: it targets the project base URL.
     "active_web": set(),
+    # Needs a browser plus a saved session; selected explicitly. It opens only
+    # routes the page exposes and records their XHR/fetch requests.
+    "browser_discovery": set(),
 }
 
 PERF_PROFILES = {"low": 2, "balanced": 4, "max": 8}  # max_workers for ThreadPoolExecutor
@@ -201,6 +208,7 @@ SEED_ESTIMATES: dict[str, float] = {
     "github_recon": 10, "cloud_storage_recon": 20, "takeover_check": 15,
     "nuclei_scan": 300,
     "active_web": 180, "active_web_safe": 120,
+    "browser_discovery": 180,
     "github_actions_audit": 60,
     "saas_tool_detect": 30,
     "mail_hygiene": 10,
@@ -227,6 +235,7 @@ COLLECTOR_BINS: dict[str, list[str]] = {
     "cloud_storage_recon": [],
     "takeover_check": ["py:dnspython (python package)"],
     "nuclei_scan": ["nuclei"],
+    "browser_discovery": ["py:playwright (Chromium)"],
     "wayback_urls": ["waymore (fallbacks: waybackurls, archive.org API)",
                      "waybackurls"],
     "screenshot": ["gowitness (no fallback — skipped if missing)"],
@@ -2098,6 +2107,76 @@ def _bridge_form_inputs(project, scan_id: int, playbook_engine) -> int:
     return n
 
 
+# --- Browser discovery: authorization-shaped input suggestions -----------
+# A recorded parameter is not by itself an authorization finding.  These two
+# generic shapes are the only cases where the discovery layer can prefill the
+# existing assisted checks without guessing a target: an identifier-shaped
+# selector (idor-swap) and a boolean gate name (boolean-param-access).
+_BROWSER_BOOLEAN_PARAM_RE = re.compile(
+    r"^(?:admin|isadmin|is_admin|debug|preview|test|enabled|disabled|"
+    r"internal|beta|feature|featureflag|feature_flag|unlock|access|"
+    r"superuser|privileged|hidden)$", re.I)
+
+
+def _bridge_browser_discovery_authz(project, scan_id: int,
+                                    playbook_engine) -> int:
+    """Suggest the two assisted AUTHZ checks for browser-discovered inputs.
+
+    Only findings written by ``browser_discovery`` participate.  The finding's
+    own ``url`` and ``param`` are copied into the match's finding, which is
+    exactly what ``prefill_fields`` reads; no request is made here and the
+    checks still require their normal operator approval.
+    """
+    try:
+        rows = db.query_findings(
+            project.db_path, kind="discovered_param", scan_id=scan_id,
+            limit=1000)
+    except (OSError, ValueError, sqlite3.Error) as exc:
+        log.warning("browser-discovery authz bridge query failed: %s", exc)
+        return 0
+    n = 0
+    for row in rows:
+        try:
+            raw = json.loads(row.get("raw_json") or "{}")
+        except (TypeError, ValueError):
+            continue
+        if not isinstance(raw, dict) or raw.get("source") != "browser_discovery":
+            continue
+        param = str(raw.get("param") or "").strip()
+        if not param:
+            continue
+        hostname = str(row.get("hostname") or raw.get("host") or "")
+        path = str(raw.get("path") or row.get("endpoint_path") or "/")
+        url = str(raw.get("url") or "").strip()
+        path_params = {str(name).lower()
+                       for name in raw.get("path_params") or ()}
+        choices: list[str] = []
+        low = param.lower()
+        if (low in ("id", "ids") or _ID_SHAPED_RE.search(param)
+                or low in path_params):
+            choices.append("idor-swap")
+        if _BROWSER_BOOLEAN_PARAM_RE.match(param):
+            choices.append("boolean-param-access")
+        for playbook_id in choices:
+            try:
+                if playbook_engine._deduped(
+                        project, hostname, playbook_id, row.get("service_id")):
+                    continue
+                db.add_match(
+                    project.db_path, row["id"], playbook_id,
+                    status="suggested",
+                    result=(f"[scan {scan_id}] browser discovery: {param} on "
+                            f"{path}; url and param prefilled — approval "
+                            f"required before any request"))
+                n += 1
+            except (OSError, ValueError) as exc:
+                log.debug("browser-discovery authz bridge skipped %s: %s",
+                          playbook_id, exc)
+    if n:
+        log.info("browser-discovery authz bridge: %d suggestion(s)", n)
+    return n
+
+
 # --- A1: second-order injection candidates -------------------------------
 # A second-order injection needs two things the crawl can see and one it
 # cannot: a value that is STORED through the account, and a page that renders
@@ -3390,6 +3469,8 @@ def _run_scan(
             n_sugg += _bridge_header_override(project, scan_id, playbook_engine)
             n_sugg += _bridge_upload_paths(project, scan_id, playbook_engine)
             n_sugg += _bridge_form_inputs(project, scan_id, playbook_engine)
+            n_sugg += _bridge_browser_discovery_authz(
+                project, scan_id, playbook_engine)
             n_sugg += _second_order_suggestions(
                 project, db.list_endpoint_inventory(project.db_path, scan_id),
                 scan_id, playbook_engine)
