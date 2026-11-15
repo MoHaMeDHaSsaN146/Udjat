@@ -32,6 +32,11 @@ as a gap, not measured, and no saved result exists for these checks there.
 read (list in the detector-gaps doc); the operator asked for a separate pass
 before touching them.
 
+**Full suite (Kali):** `Ran 3243 tests in 1208.246s`, **OK (skipped=1)**. The
+first run failed only on the generated curriculum index (two checks gained an
+input field); `scripts/build_curriculum_index.py` regenerated it and the final
+run is green.
+
 
 ## WebGoat 91-assignment round — final suite + evidence integrity (2026-11-14, resumed)
 
