@@ -572,191 +572,214 @@
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `needs_second_confirmation(playbook_id: str)` | 92 | Flag-driven (schema field on the playbook file), legacy set as fallback. |
-| `CheckResult.audit_line(self, playbook_id: str, approved_by: str)` | 130 | راجع التنفيذ والـcallers في الملف. |
-| `_now()` | 154 | راجع التنفيذ والـcallers في الملف. |
-| `_redact(text: str, secrets: list[str])` | 158 | A-14: mask every operand secret in the encodings evidence can carry. |
-| `_input_secrets(inputs: dict)` | 186 | Scrub operand credentials, cookie components and protected canaries. |
-| `_cap_with_note(text: str, note: str='')` | 207 | EVIDENCE_CAP prose cap that preserves a trailing artifact pointer. |
-| `_response_excerpt(status: int, headers: dict[str, str], body: str)` | 215 | Bounded, credential-masked HTTP response summary for CheckResult. |
-| `_persist_tool_artifact(project: Project, tool_name: str, text: str, secrets: list[str] | None=None)` | 221 | Persist the FULL output of one tool run; project-relative POSIX path. |
-| `_NoRedirect.redirect_request(self, req, fp, code, msg, headers, newurl)` | 253 | راجع التنفيذ والـcallers في الملف. |
-| `_http(method: str, url: str, headers: dict[str, str] | None=None, body: bytes | None=None, timeout: int=REQ_TIMEOUT, follow_redirects: bool=True, capture: list[HTTPExchange] | None=None, reason: str='')` | 257 | One raw HTTP request. Returns (status, lowercased headers, body head). |
-| `_http.ScopedRedirect.redirect_request(self, req, fp, code, msg, headers, newurl)` | 298 | راجع التنفيذ والـcallers في الملف. |
-| `_http._record(status: int, resp_headers: dict[str, str], raw: str)` | 312 | راجع التنفيذ والـcallers في الملف. |
-| `_base_url(host: str)` | 336 | Prefer the project's declared origin, then https, then http. |
-| `_tls_info(host: str, port: int=443)` | 369 | Pure-stdlib TLS handshake facts. Raises OSError/ssl.SSLError on fail. |
-| `_detection_tls_context()` | 395 | One-purpose TLS context for the weak-SSL DETECTION probe only. |
-| `_https_ports(project: Project, host: str)` | 420 | HTTPS ports live_hosts/port_scan actually saw (never just 443). |
-| `check_http_methods_xst(finding: dict, inputs: dict, project: Project)` | 453 | راجع التنفيذ والـcallers في الملف. |
-| `check_http_methods_xst.tie(result: CheckResult)` | 481 | راجع التنفيذ والـcallers في الملف. |
-| `check_heartbleed_weak_ssl(finding: dict, inputs: dict, project: Project)` | 505 | راجع التنفيذ والـcallers في الملف. |
-| `check_shellshock_cgi(finding: dict, inputs: dict, project: Project)` | 552 | راجع التنفيذ والـcallers في الملف. |
-| `check_shellshock_cgi.tie(result: CheckResult)` | 577 | راجع التنفيذ والـcallers في الملف. |
-| `_b64url_json(segment: str)` | 600 | راجع التنفيذ والـcallers في الملف. |
-| `_b64url(obj: dict)` | 607 | راجع التنفيذ والـcallers في الملف. |
-| `check_jwt_alg_none(finding: dict, inputs: dict, project: Project)` | 612 | A-6: anonymous and invalid-signature controls before unsigned twins. |
-| `check_jwt_alg_none.with_param(value: str)` | 644 | راجع التنفيذ والـcallers في الملف. |
-| `check_jwt_alg_none.request(label, bearer=None)` | 653 | راجع التنفيذ والـcallers في الملف. |
-| `check_jwt_alg_none.result(verdict, summary, sample=None)` | 666 | راجع التنفيذ والـcallers في الملف. |
-| `_jwt_b64url_decode(value: str)` | 714 | راجع التنفيذ والـcallers في الملف. |
-| `_jwt_b64url_encode(value: bytes)` | 718 | راجع التنفيذ والـcallers في الملف. |
-| `_jwt_hmac(header_b64: str, payload_b64: str, key: bytes, digest)` | 722 | راجع التنفيذ والـcallers في الملف. |
-| `check_jwt_weak_secret(finding: dict, inputs: dict, project: Project)` | 727 | Confirm a weak HMAC JWT key only when the endpoint accepts a forged claim. |
-| `check_jwt_weak_secret.request(label: str, bearer: str | None=None)` | 800 | راجع التنفيذ والـcallers في الملف. |
-| `check_otp_rate_limit(finding: dict, inputs: dict, project: Project)` | 849 | راجع التنفيذ والـcallers في الملف. |
-| `check_timing_user_enum(finding: dict, inputs: dict, project: Project)` | 915 | راجع التنفيذ والـcallers في الملف. |
-| `check_oauth_redirect(finding: dict, inputs: dict, project: Project)` | 1011 | راجع التنفيذ والـcallers في الملف. |
-| `check_oauth_redirect._location_facts(loc: str)` | 1039 | (hostname, marker path?, real code= param?) for a Location header. |
-| `check_session_fixation(finding: dict, inputs: dict, project: Project)` | 1108 | راجع التنفيذ والـcallers في الملف. |
-| `_parse_cookies(header_value: str)` | 1213 | راجع التنفيذ والـcallers في الملف. |
-| `_tag_attrs(tag: str)` | 1245 | راجع التنفيذ والـcallers في الملف. |
-| `fetch_form_state(url: str, project: Project, timeout: int=15)` | 1253 | GET a form page → (cookies, hidden_fields). |
-| `_cookie_header(jar: dict[str, str])` | 1296 | راجع التنفيذ والـcallers في الملف. |
-| `_merge_set_cookie(jar: dict[str, str], headers: dict[str, str])` | 1302 | Fold a response's Set-Cookie into the jar (names kept, values capped). |
-| `check_password_spray(finding: dict, inputs: dict, project: Project)` | 1310 | Credential spray with Hard Rule 3 enforced in code, not just UI. |
-| `_has_password_input(body: str)` | 1424 | True when the page still serves a password field (login form present). |
-| `_looks_authenticated(code: int, headers: dict, body: str, *, login_path: str='', prior_cookies: dict | None=None)` | 1432 | Structural, language-neutral: "granted" = a session was established. |
-| `_checked_host(url: str, project: Project, finding_host: str)` | 1534 | Scope-gate a check URL. Returns the hostname or raises CheckResult-shaped errors. |
-| `_run_detection_tool(finding: dict, project: Project, url: str, cmd: list[str], timeout: int, tool_name: str, install_hint: str, decide, cmd_alt: list[str] | None=None, alt_note: str='', secrets: list[str] | None=None, tty: bool=False)` | 1543 | Shared shell-out spine for the loud INPVAL checks. |
-| `_run_detection_tool.stamp(result: CheckResult, artifact: str, note: str='')` | 1572 | Attach the artifact pointer + enforce the prose cap. |
-| `_shell_blocked(res)` | 1649 | Crisp message when the gate refused before the tool ever ran (A-42). |
-| `_tool_flag_drift(returncode: int, output: str)` | 1666 | CLI flag-rejection fingerprints across common parsers. |
-| `_operator_cookie(inputs: dict, flag: str='--cookie')` | 1684 | Operator-supplied session cookie for the loud INPVAL tool checks. |
-| `_sqli_payloads(limit: int=SQLI_WORDLIST_LIMIT)` | 1745 | A balanced sample of the curated corpus, one per technique class. |
-| `_is_time_shaped(payload: str)` | 1776 | راجع التنفيذ والـcallers في الملف. |
-| `_normalise_dynamic(text: str)` | 1805 | Mask page-rotated values; returns (text, number of masks applied). |
-| `_word_delta(a: str, b: str)` | 1814 | Words that changed between two normalised bodies (churn measurement). |
-| `_in_house_cookie_header(inputs: dict, cookie_args: list[str], jar: dict)` | 1822 | Cookie header for the in-house probes (values only ride the wire). |
-| `_probe_get(url: str, param: str, payload: str, cookie_header: str, exchanges: list)` | 1835 | راجع التنفيذ والـcallers في الملف. |
-| `_sqli_in_house_probe(finding: dict, project: Project, url: str, param: str, cookie_header: str, cookie_note: str, reason: str, data: str='', content_type: str='', headers: str='')` | 1844 | Bounded SQLi controls: preserve the benign value, repeat positives (<=6). |
-| `_sqli_in_house_probe.send(payload: str)` | 1884 | راجع التنفيذ والـcallers في الملف. |
-| `_sqli_in_house_probe.probe(label: str, payload: str)` | 1901 | راجع التنفيذ والـcallers في الملف. |
-| `_sqli_in_house_probe.semantic(body: str, payload: str)` | 1906 | راجع التنفيذ والـcallers في الملف. |
-| `_sqli_in_house_probe.semantic.Text.__init__(self)` | 1910 | راجع التنفيذ والـcallers في الملف. |
-| `_sqli_in_house_probe.semantic.Text.handle_starttag(self, tag, attrs)` | 1912 | راجع التنفيذ والـcallers في الملف. |
-| `_sqli_in_house_probe.semantic.Text.handle_endtag(self, tag)` | 1915 | راجع التنفيذ والـcallers في الملف. |
-| `_sqli_in_house_probe.semantic.Text.handle_data(self, data)` | 1918 | راجع التنفيذ والـcallers في الملف. |
-| `_sqli_in_house_probe.result(verdict: str, summary: str, sent: int)` | 1928 | راجع التنفيذ والـcallers في الملف. |
-| `_xss_in_house_probe(finding: dict, project: Project, url: str, param: str, cookie_header: str, cookie_note: str, reason: str)` | 2073 | 3-request reflection probe (dalfox unavailable/blocked path). |
-| `_external_tool_unavailable(result: CheckResult)` | 2132 | راجع التنفيذ والـcallers في الملف. |
-| `_sqlmap_request_file(url: str, cookie_header: str='', data: str='', method: str='', content_type: str='', headers: str='')` | 2138 | A-11: write the raw request to a temp file for `sqlmap -r`. |
-| `_complete_submit_field(url: str, project: Project, data: str, cookie_header: str)` | 2168 | Add the form's submit button to a POST body when it is missing. |
-| `check_sqlmap_injection(finding: dict, inputs: dict, project: Project)` | 2222 | sqlmap detection-only (level 1, risk 1) against one operator URL+param. |
-| `check_sqlmap_injection._decide(technique_note: str, lvl: int, risk_: int)` | 2331 | راجع التنفيذ والـcallers في الملف. |
-| `check_sqlmap_injection._decide.decide(out: str, host: str, timeout: int)` | 2332 | راجع التنفيذ والـcallers في الملف. |
-| `_dalfox_poc_route(out: str)` | 2476 | The path dalfox's own POC request hit, or "" when it printed none. |
-| `_poc_route_note(requested: str, poc_route: str)` | 2493 | Say which route the verdict really belongs to, in the result itself. |
-| `check_dalfox_xss(finding: dict, inputs: dict, project: Project)` | 2503 | dalfox reflected/DOM XSS detection against one operator URL+param. |
-| `check_dalfox_xss.decide(out: str, host: str, timeout: int)` | 2557 | راجع التنفيذ والـcallers في الملف. |
-| `check_ssti_probe(finding: dict, inputs: dict, project: Project)` | 2634 | Polyglot SSTI detection with a FIXED 4-payload set (pure Python, no binary). |
-| `check_ssti_probe.send(payload: str)` | 2661 | راجع التنفيذ والـcallers في الملف. |
-| `check_commix_injection(finding: dict, inputs: dict, project: Project)` | 2720 | commix detection mode (timing/OOB confirmation only, never a shell). |
-| `check_commix_injection.decide(out: str, host: str, timeout: int)` | 2764 | راجع التنفيذ والـcallers في الملف. |
-| `check_smuggling_probe(finding: dict, inputs: dict, project: Project)` | 2795 | smuggler.py CL.TE/TE.CL detection probes (high-FP class: confirm twice). |
-| `check_smuggling_probe.decide(out: str, host: str, timeout: int)` | 2808 | راجع التنفيذ والـcallers في الملف. |
-| `_smuggler_install_hint()` | 2830 | راجع التنفيذ والـcallers في الملف. |
-| `_smuggler_entry()` | 2836 | Locate smuggler.py without hardcoding one operator's home layout. |
-| `_oast_scan_context(project: Project, finding: dict, url: str)` | 2877 | (scan_id, service_id) for oast.new_probe from a scan-bound finding. |
-| `_oast_wait_for_event(project: Project, session_id: str, token: str)` | 2892 | Bounded poll of one OAST session; -> (event_row_for_token, poll_failed). |
-| `_with_param(url: str, param: str, value: str)` | 2915 | Replace one query parameter's value (append when absent). |
-| `check_ssrf_probe(finding: dict, inputs: dict, project: Project)` | 2928 | راجع التنفيذ والـcallers في الملف. |
-| `check_ssrf_probe.replace_param(value: str)` | 2945 | راجع التنفيذ والـcallers في الملف. |
-| `check_ssrf_probe.tie(result: CheckResult)` | 2950 | راجع التنفيذ والـcallers في الملف. |
-| `check_xxe_probe(finding: dict, inputs: dict, project: Project)` | 3085 | راجع التنفيذ والـcallers في الملف. |
-| `check_xxe_probe.tie(result: CheckResult)` | 3138 | راجع التنفيذ والـcallers في الملف. |
-| `check_lfi_traversal_probe(finding: dict, inputs: dict, project: Project)` | 3179 | راجع التنفيذ والـcallers في الملف. |
-| `_graphql_type_names(body: str)` | 3255 | Schema type names when the body is a real introspection answer. |
-| `check_graphql_introspection(finding: dict, inputs: dict, project: Project)` | 3271 | راجع التنفيذ والـcallers في الملف. |
-| `check_open_redirect(finding: dict, inputs: dict, project: Project)` | 3334 | Bounded (<=3 requests) open-redirect probe on one chosen parameter. |
-| `check_open_redirect._location_host(loc: str)` | 3368 | راجع التنفيذ والـcallers في الملف. |
-| `check_cors_live_probe(finding: dict, inputs: dict, project: Project)` | 3424 | Observe origin/credential policy; protected data access needs its own proof. |
-| `check_cors_live_probe.result(verdict, summary, exchange=None)` | 3439 | راجع التنفيذ والـcallers في الملف. |
-| `_cookie_issue(namelist: list[str], https: bool)` | 3486 | (hard issues, soft notes) from Set-Cookie header text(s), names only. |
-| `route_override_probe(project: Project, host: str, url: str='')` | 3516 | Class probe for path-override header trust (4 GETs, read-only). |
-| `check_header_route_override(finding: dict, inputs: dict, project: Project)` | 3576 | X-Original-URL / X-Rewrite-URL / X-Forwarded-Prefix trust (read-only). |
-| `check_transport_hygiene(finding: dict, inputs: dict, project: Project)` | 3586 | Cookie attributes + CSP + HSTS on one live URL (<=2 requests). |
-| `_has_token(body: str, headers: dict[str, str], token: str)` | 3705 | راجع التنفيذ والـcallers في الملف. |
-| `_cache_status_hit(value: str)` | 3709 | True when a cache-status header *states* a hit. |
-| `_cache_signal(headers: dict[str, str])` | 3730 | (observed shared-cache HIT, human-readable evidence). |
-| `check_cache_poisoning_probe(finding: dict, inputs: dict, project: Project)` | 3754 | Detection of unkeyed-header cache poisoning (4 GETs). |
-| `check_cache_poisoning_probe.result(verdict, summary, exchange=None)` | 3797 | راجع التنفيذ والـcallers في الملف. |
-| `upload_surface_path(path: str)` | 3906 | True when the path itself names an upload surface. |
-| `upload_surface_path.stem(segment: str)` | 3919 | راجع التنفيذ والـcallers في الملف. |
-| `upload_surface_path.suffix(segment: str)` | 3925 | راجع التنفيذ والـcallers في الملف. |
-| `check_upload_probe(finding: dict, inputs: dict, project: Project)` | 3941 | راجع التنفيذ والـcallers في الملف. |
-| `check_iis_shortname(finding: dict, inputs: dict, project: Project)` | 4086 | راجع التنفيذ والـcallers في الملف. |
-| `check_price_tamper_reflect(finding: dict, inputs: dict, project: Project)` | 4140 | A-37: bounded (2 requests) price-parameter reflect/compare probe. |
-| `check_price_tamper_reflect._json_total(body: str)` | 4194 | راجع التنفيذ والـcallers في الملف. |
-| `check_price_tamper_accepted(finding: dict, inputs: dict, project: Project)` | 4254 | Does the server compute the charged total from a client-supplied price? |
-| `check_price_tamper_accepted._post(price: str)` | 4343 | راجع التنفيذ والـcallers في الملف. |
-| `check_price_tamper_accepted._total(text: str)` | 4352 | راجع التنفيذ والـcallers في الملف. |
-| `_validated_cookie_header(raw: str)` | 4403 | راجع التنفيذ والـcallers في الملف. |
-| `check_session_invalidation(finding: dict, inputs: dict, project: Project)` | 4410 | Replay an old own-account session against a private canary and controls. |
-| `check_session_invalidation.result(verdict, summary)` | 4433 | راجع التنفيذ والـcallers في الملف. |
-| `_frame_ancestors(csp: str)` | 4469 | The frame-ancestors directive value, or '' when the policy has none. |
-| `check_frame_protection(finding: dict, inputs: dict, project: Project)` | 4475 | Is this HTML page framable from a cross-origin page? One header-only GET. |
-| `check_frame_protection._answer(verdict: str, summary: str)` | 4531 | راجع التنفيذ والـcallers في الملف. |
-| `_csrf_token_fields(fields: list)` | 4574 | Names of the anti-CSRF fields a form declares (names only, no values). |
-| `check_csrf_surface(finding: dict, inputs: dict, project: Project)` | 4584 | Does a state-changing form lack BOTH an anti-CSRF field and SameSite? |
-| `check_csrf_surface._answer(verdict: str, summary: str)` | 4639 | راجع التنفيذ والـcallers في الملف. |
-| `check_log_injection(finding: dict, inputs: dict, project: Project)` | 4666 | Detect newline-forging into a rendered log/audit view. |
-| `check_log_injection.send(value: str)` | 4706 | راجع التنفيذ والـcallers في الملف. |
-| `check_phpinfo_page(finding: dict, inputs: dict, project: Project)` | 4766 | Is this route a rendered phpinfo() report? One GET, structure only. |
-| `check_phpinfo_page._answer(verdict: str, summary: str)` | 4808 | راجع التنفيذ والـcallers في الملف. |
-| `_bound_session_cookie(project: Project, url: str)` | 4839 | The bound session's Cookie header for this URL's host, or "". |
-| `check_second_order_sink(finding: dict, inputs: dict, project: Project)` | 4866 | Did an ALREADY-STORED value reappear unescaped in a different sink? |
-| `check_second_order_sink._answer(verdict: str, summary: str)` | 4933 | راجع التنفيذ والـcallers في الملف. |
-| `check_host_header_injection(finding: dict, inputs: dict, project: Project)` | 4976 | Does the app build absolute URLs from the client's Host header? |
-| `check_host_header_injection._answer(verdict: str, summary: str, evidence: str)` | 5001 | راجع التنفيذ والـcallers في الملف. |
-| `_traversal_payloads(file_name: str)` | 5067 | The fixed spellings, retargeted at the operator's file. |
-| `check_traversal_file_read(finding: dict, inputs: dict, project: Project)` | 5081 | Proof-by-read for directory traversal / LFI. |
-| `check_traversal_file_read._with(value: str)` | 5123 | راجع التنفيذ والـcallers في الملف. |
-| `check_java_deserialization_surface(finding: dict, inputs: dict, project: Project)` | 5189 | Read-only Java-native-deserialization surface detector. |
-| `check_java_deserialization_acceptance(finding: dict, inputs: dict, project: Project)` | 5299 | Submit a benign serialized String and require a parse-error control. |
-| `check_java_deserialization_acceptance.send(value: str)` | 5331 | راجع التنفيذ والـcallers في الملف. |
-| `check_disclosure_endpoint(finding: dict, inputs: dict, project: Project)` | 5397 | Read-only disclosure probe: robots.txt, crossdomain.xml, or version headers. |
-| `check_reflected_marker(finding: dict, inputs: dict, project: Project)` | 5473 | Is a marker reflected unescaped into an HTML context? |
-| `_json_documents(body: str)` | 5553 | Parse a JSON response, including a JSON string embedded in a page. |
-| `_json_contains(value, needle: str)` | 5579 | راجع التنفيذ والـcallers في الملف. |
-| `check_reflected_json_marker(finding: dict, inputs: dict, project: Project)` | 5589 | Is a marker reflected raw into a parsed JSON value and a DOM sink? |
-| `check_direct_file_access(finding: dict, inputs: dict, project: Project)` | 5672 | Can a file in a page-declared restricted folder be read anonymously? |
-| `check_user_agent_access(finding: dict, inputs: dict, project: Project)` | 5745 | Is an access decision made solely from the User-Agent string? |
-| `check_cookie_markup_sink(finding: dict, inputs: dict, project: Project)` | 5810 | Does a cookie store raw markup, and does a consumer render it? |
-| `check_reflected_script_xss(finding: dict, inputs: dict, project: Project)` | 5891 | Is a raw script payload reflected into an HTML response? |
-| `check_reflected_script_xss.send(value: str)` | 5966 | راجع التنفيذ والـcallers في الملف. |
-| `check_boolean_param_access(finding: dict, inputs: dict, project: Project)` | 6087 | Does a boolean URL parameter unlock a page that was denied? |
-| `check_boolean_param_access.get(value: str)` | 6120 | راجع التنفيذ والـcallers في الملف. |
-| `check_boolean_param_access.has_marker(text: str, marker: str)` | 6132 | راجع التنفيذ والـcallers في الملف. |
-| `check_session_id_in_url(finding: dict, inputs: dict, project: Project)` | 6168 | Is a live session identifier placed in a redirect URL? |
-| `check_session_id_in_url._candidates(target: str)` | 6211 | (name, value, where) for query and path matrix parameters. |
-| `check_directory_listing_traversal(finding: dict, inputs: dict, project: Project)` | 6267 | Does a directory parameter list a directory above the web root? |
-| `check_directory_listing_traversal.get(value: str)` | 6296 | راجع التنفيذ والـcallers في الملف. |
-| `check_directory_listing_traversal.entries(text: str)` | 6300 | راجع التنفيذ والـcallers في الملف. |
-| `check_xxe_file_read(finding: dict, inputs: dict, project: Project)` | 6342 | Does an XML endpoint resolve an external entity to a local file? |
-| `check_stored_header_markup(finding: dict, inputs: dict, project: Project)` | 6413 | A request header is persisted by the app and rendered on a later GET. |
-| `check_stored_header_markup._send(value: str)` | 6454 | راجع التنفيذ والـcallers في الملف. |
-| `check_ldap_injection(finding: dict, inputs: dict, project: Project)` | 6491 | Does a wildcard in a directory field widen the search? |
-| `check_ldap_injection._post(value: str)` | 6518 | راجع التنفيذ والـcallers في الملف. |
-| `check_xpath_injection(finding: dict, inputs: dict, project: Project)` | 6565 | Error-based XPath injection, bounded to two GETs. |
-| `check_xpath_injection.answer(verdict: str, summary: str)` | 6610 | راجع التنفيذ والـcallers في الملف. |
-| `check_idor_swap(finding: dict, inputs: dict, project: Project)` | 6640 | Read another object through a tampered identifier (assisted). |
-| `check_upload_canary(finding: dict, inputs: dict, project: Project)` | 6705 | Upload a harmless text canary and read it back. |
-| `check_logout_invalidation(finding: dict, inputs: dict, project: Project)` | 6807 | Does the old session cookie still read a protected page after logout? |
-| `_cookie_pairs(raw: str)` | 6925 | Every cookie pair from a combined Set-Cookie header, attributes dropped. |
-| `check_captcha_reuse(finding: dict, inputs: dict, project: Project)` | 6940 | Is one valid CAPTCHA value accepted twice? |
-| `check_captcha_reuse.submit()` | 6975 | راجع التنفيذ والـcallers في الملف. |
-| `check_backup_file(finding: dict, inputs: dict, project: Project)` | 7017 | Is a backup/editor copy of this page served as source? |
-| `check_wsdl_endpoint(finding: dict, inputs: dict, project: Project)` | 7077 | Does the SOAP endpoint publish its WSDL without authentication? |
-| `needs_input(playbook_id: str)` | 7737 | راجع التنفيذ والـcallers في الملف. |
-| `is_automated(playbook_id: str)` | 7741 | راجع التنفيذ والـcallers في الملف. |
-| `prefill_fields(finding: dict, fields: list[InputField])` | 7745 | A-26: derive approve-form defaults from the finding's own raw_json. |
-| `_validate_inputs(playbook_id: str, inputs: dict)` | 7851 | Returns an error string, or None when inputs are acceptable. |
-| `_playbook_labels(playbook_id: str)` | 7895 | (WSTG category, severity) for a playbook id; ("INFO", None) if unknown. |
-| `promote_confirmed(project: Project, match_id: int, playbook_id: str, finding_id, result: CheckResult, approved_by: str, secrets: Optional[list[str]]=None)` | 7909 | Record a `confirmed` check result as a finding (never raises upward). |
-| `run_check(project: Project, match_id: int, playbook_id: str, finding: dict, inputs: dict, approved_by: str, session: str='')` | 7955 | Central runner: scope first, approve, execute, audit. Never raises. |
-| `_audit(project: Project, match_id: int, playbook_id: str, approved_by: str, result: CheckResult, secrets: list[str], executed: bool=True)` | 8064 | Write the audit trail. executed=False = blocked BEFORE anything ran |
-| `record_manual_verdict(project: Project, match_id: int, playbook_id: str, verdict: Verdict, note: str, approved_by: str)` | 8086 | For checks with no automation (or assisted ones the operator ran by |
+| `needs_second_confirmation(playbook_id: str)` | 93 | Flag-driven (schema field on the playbook file), legacy set as fallback. |
+| `CheckResult.audit_line(self, playbook_id: str, approved_by: str)` | 131 | راجع التنفيذ والـcallers في الملف. |
+| `_now()` | 155 | راجع التنفيذ والـcallers في الملف. |
+| `_redact(text: str, secrets: list[str])` | 159 | A-14: mask every operand secret in the encodings evidence can carry. |
+| `_input_secrets(inputs: dict)` | 187 | Scrub operand credentials, cookie components and protected canaries. |
+| `_cap_with_note(text: str, note: str='')` | 208 | EVIDENCE_CAP prose cap that preserves a trailing artifact pointer. |
+| `_response_excerpt(status: int, headers: dict[str, str], body: str)` | 216 | Bounded, credential-masked HTTP response summary for CheckResult. |
+| `_persist_tool_artifact(project: Project, tool_name: str, text: str, secrets: list[str] | None=None)` | 222 | Persist the FULL output of one tool run; project-relative POSIX path. |
+| `_NoRedirect.redirect_request(self, req, fp, code, msg, headers, newurl)` | 254 | راجع التنفيذ والـcallers في الملف. |
+| `_http(method: str, url: str, headers: dict[str, str] | None=None, body: bytes | None=None, timeout: int=REQ_TIMEOUT, follow_redirects: bool=True, capture: list[HTTPExchange] | None=None, reason: str='')` | 258 | One raw HTTP request. Returns (status, lowercased headers, body head). |
+| `_http.ScopedRedirect.redirect_request(self, req, fp, code, msg, headers, newurl)` | 299 | راجع التنفيذ والـcallers في الملف. |
+| `_http._record(status: int, resp_headers: dict[str, str], raw: str)` | 313 | راجع التنفيذ والـcallers في الملف. |
+| `_base_url(host: str)` | 337 | Prefer the project's declared origin, then https, then http. |
+| `_tls_info(host: str, port: int=443)` | 370 | Pure-stdlib TLS handshake facts. Raises OSError/ssl.SSLError on fail. |
+| `_detection_tls_context()` | 396 | One-purpose TLS context for the weak-SSL DETECTION probe only. |
+| `_https_ports(project: Project, host: str)` | 421 | HTTPS ports live_hosts/port_scan actually saw (never just 443). |
+| `check_http_methods_xst(finding: dict, inputs: dict, project: Project)` | 454 | راجع التنفيذ والـcallers في الملف. |
+| `check_http_methods_xst.tie(result: CheckResult)` | 482 | راجع التنفيذ والـcallers في الملف. |
+| `check_heartbleed_weak_ssl(finding: dict, inputs: dict, project: Project)` | 506 | راجع التنفيذ والـcallers في الملف. |
+| `check_shellshock_cgi(finding: dict, inputs: dict, project: Project)` | 553 | راجع التنفيذ والـcallers في الملف. |
+| `check_shellshock_cgi.tie(result: CheckResult)` | 578 | راجع التنفيذ والـcallers في الملف. |
+| `_b64url_json(segment: str)` | 601 | راجع التنفيذ والـcallers في الملف. |
+| `_b64url(obj: dict)` | 608 | راجع التنفيذ والـcallers في الملف. |
+| `check_jwt_alg_none(finding: dict, inputs: dict, project: Project)` | 613 | A-6: anonymous and invalid-signature controls before unsigned twins. |
+| `check_jwt_alg_none.with_param(value: str)` | 645 | راجع التنفيذ والـcallers في الملف. |
+| `check_jwt_alg_none.request(label, bearer=None)` | 654 | راجع التنفيذ والـcallers في الملف. |
+| `check_jwt_alg_none.result(verdict, summary, sample=None)` | 667 | راجع التنفيذ والـcallers في الملف. |
+| `_jwt_b64url_decode(value: str)` | 715 | راجع التنفيذ والـcallers في الملف. |
+| `_jwt_b64url_encode(value: bytes)` | 719 | راجع التنفيذ والـcallers في الملف. |
+| `_jwt_hmac(header_b64: str, payload_b64: str, key: bytes, digest)` | 723 | راجع التنفيذ والـcallers في الملف. |
+| `check_jwt_weak_secret(finding: dict, inputs: dict, project: Project)` | 728 | Confirm a weak HMAC JWT key only when the endpoint accepts a forged claim. |
+| `check_jwt_weak_secret.request(label: str, bearer: str | None=None)` | 801 | راجع التنفيذ والـcallers في الملف. |
+| `check_otp_rate_limit(finding: dict, inputs: dict, project: Project)` | 850 | راجع التنفيذ والـcallers في الملف. |
+| `check_timing_user_enum(finding: dict, inputs: dict, project: Project)` | 916 | راجع التنفيذ والـcallers في الملف. |
+| `check_oauth_redirect(finding: dict, inputs: dict, project: Project)` | 1012 | راجع التنفيذ والـcallers في الملف. |
+| `check_oauth_redirect._location_facts(loc: str)` | 1040 | (hostname, marker path?, real code= param?) for a Location header. |
+| `check_session_fixation(finding: dict, inputs: dict, project: Project)` | 1109 | راجع التنفيذ والـcallers في الملف. |
+| `_parse_cookies(header_value: str)` | 1214 | راجع التنفيذ والـcallers في الملف. |
+| `_tag_attrs(tag: str)` | 1246 | راجع التنفيذ والـcallers في الملف. |
+| `fetch_form_state(url: str, project: Project, timeout: int=15)` | 1254 | GET a form page → (cookies, hidden_fields). |
+| `_cookie_header(jar: dict[str, str])` | 1297 | راجع التنفيذ والـcallers في الملف. |
+| `_merge_set_cookie(jar: dict[str, str], headers: dict[str, str])` | 1303 | Fold a response's Set-Cookie into the jar (names kept, values capped). |
+| `check_password_spray(finding: dict, inputs: dict, project: Project)` | 1311 | Credential spray with Hard Rule 3 enforced in code, not just UI. |
+| `_has_password_input(body: str)` | 1425 | True when the page still serves a password field (login form present). |
+| `_looks_authenticated(code: int, headers: dict, body: str, *, login_path: str='', prior_cookies: dict | None=None)` | 1433 | Structural, language-neutral: "granted" = a session was established. |
+| `_checked_host(url: str, project: Project, finding_host: str)` | 1535 | Scope-gate a check URL. Returns the hostname or raises CheckResult-shaped errors. |
+| `_run_detection_tool(finding: dict, project: Project, url: str, cmd: list[str], timeout: int, tool_name: str, install_hint: str, decide, cmd_alt: list[str] | None=None, alt_note: str='', secrets: list[str] | None=None, tty: bool=False)` | 1544 | Shared shell-out spine for the loud INPVAL checks. |
+| `_run_detection_tool.stamp(result: CheckResult, artifact: str, note: str='')` | 1573 | Attach the artifact pointer + enforce the prose cap. |
+| `_shell_blocked(res)` | 1650 | Crisp message when the gate refused before the tool ever ran (A-42). |
+| `_tool_flag_drift(returncode: int, output: str)` | 1667 | CLI flag-rejection fingerprints across common parsers. |
+| `_operator_cookie(inputs: dict, flag: str='--cookie')` | 1685 | Operator-supplied session cookie for the loud INPVAL tool checks. |
+| `_sqli_payloads(limit: int=SQLI_WORDLIST_LIMIT)` | 1746 | A balanced sample of the curated corpus, one per technique class. |
+| `_is_time_shaped(payload: str)` | 1777 | راجع التنفيذ والـcallers في الملف. |
+| `_normalise_dynamic(text: str)` | 1806 | Mask page-rotated values; returns (text, number of masks applied). |
+| `_word_delta(a: str, b: str)` | 1815 | Words that changed between two normalised bodies (churn measurement). |
+| `_in_house_cookie_header(inputs: dict, cookie_args: list[str], jar: dict)` | 1823 | Cookie header for the in-house probes (values only ride the wire). |
+| `_probe_get(url: str, param: str, payload: str, cookie_header: str, exchanges: list)` | 1836 | راجع التنفيذ والـcallers في الملف. |
+| `_sqli_in_house_probe(finding: dict, project: Project, url: str, param: str, cookie_header: str, cookie_note: str, reason: str, data: str='', content_type: str='', headers: str='')` | 1845 | Bounded SQLi controls: preserve the benign value, repeat positives (<=6). |
+| `_sqli_in_house_probe.send(payload: str)` | 1885 | راجع التنفيذ والـcallers في الملف. |
+| `_sqli_in_house_probe.probe(label: str, payload: str)` | 1902 | راجع التنفيذ والـcallers في الملف. |
+| `_sqli_in_house_probe.semantic(body: str, payload: str)` | 1907 | راجع التنفيذ والـcallers في الملف. |
+| `_sqli_in_house_probe.semantic.Text.__init__(self)` | 1911 | راجع التنفيذ والـcallers في الملف. |
+| `_sqli_in_house_probe.semantic.Text.handle_starttag(self, tag, attrs)` | 1913 | راجع التنفيذ والـcallers في الملف. |
+| `_sqli_in_house_probe.semantic.Text.handle_endtag(self, tag)` | 1916 | راجع التنفيذ والـcallers في الملف. |
+| `_sqli_in_house_probe.semantic.Text.handle_data(self, data)` | 1919 | راجع التنفيذ والـcallers في الملف. |
+| `_sqli_in_house_probe.result(verdict: str, summary: str, sent: int)` | 1929 | راجع التنفيذ والـcallers في الملف. |
+| `_xss_in_house_probe(finding: dict, project: Project, url: str, param: str, cookie_header: str, cookie_note: str, reason: str)` | 2074 | 3-request reflection probe (dalfox unavailable/blocked path). |
+| `_external_tool_unavailable(result: CheckResult)` | 2133 | راجع التنفيذ والـcallers في الملف. |
+| `_sqlmap_request_file(url: str, cookie_header: str='', data: str='', method: str='', content_type: str='', headers: str='')` | 2139 | A-11: write the raw request to a temp file for `sqlmap -r`. |
+| `_complete_submit_field(url: str, project: Project, data: str, cookie_header: str)` | 2169 | Add the form's submit button to a POST body when it is missing. |
+| `check_sqlmap_injection(finding: dict, inputs: dict, project: Project)` | 2223 | sqlmap detection-only (level 1, risk 1) against one operator URL+param. |
+| `check_sqlmap_injection._decide(technique_note: str, lvl: int, risk_: int)` | 2332 | راجع التنفيذ والـcallers في الملف. |
+| `check_sqlmap_injection._decide.decide(out: str, host: str, timeout: int)` | 2333 | راجع التنفيذ والـcallers في الملف. |
+| `_dalfox_poc_route(out: str)` | 2477 | The path dalfox's own POC request hit, or "" when it printed none. |
+| `_poc_route_note(requested: str, poc_route: str)` | 2494 | Say which route the verdict really belongs to, in the result itself. |
+| `check_dalfox_xss(finding: dict, inputs: dict, project: Project)` | 2504 | dalfox reflected/DOM XSS detection against one operator URL+param. |
+| `check_dalfox_xss.decide(out: str, host: str, timeout: int)` | 2558 | راجع التنفيذ والـcallers في الملف. |
+| `check_ssti_probe(finding: dict, inputs: dict, project: Project)` | 2635 | Polyglot SSTI detection with a FIXED 4-payload set (pure Python, no binary). |
+| `check_ssti_probe.send(payload: str)` | 2662 | راجع التنفيذ والـcallers في الملف. |
+| `check_commix_injection(finding: dict, inputs: dict, project: Project)` | 2721 | commix detection mode (timing/OOB confirmation only, never a shell). |
+| `check_commix_injection.decide(out: str, host: str, timeout: int)` | 2765 | راجع التنفيذ والـcallers في الملف. |
+| `check_smuggling_probe(finding: dict, inputs: dict, project: Project)` | 2796 | smuggler.py CL.TE/TE.CL detection probes (high-FP class: confirm twice). |
+| `check_smuggling_probe.decide(out: str, host: str, timeout: int)` | 2809 | راجع التنفيذ والـcallers في الملف. |
+| `_smuggler_install_hint()` | 2831 | راجع التنفيذ والـcallers في الملف. |
+| `_smuggler_entry()` | 2837 | Locate smuggler.py without hardcoding one operator's home layout. |
+| `_oast_scan_context(project: Project, finding: dict, url: str)` | 2878 | (scan_id, service_id) for oast.new_probe from a scan-bound finding. |
+| `_oast_wait_for_event(project: Project, session_id: str, token: str)` | 2893 | Bounded poll of one OAST session; -> (event_row_for_token, poll_failed). |
+| `_with_param(url: str, param: str, value: str)` | 2916 | Replace one query parameter's value (append when absent). |
+| `check_ssrf_probe(finding: dict, inputs: dict, project: Project)` | 2929 | راجع التنفيذ والـcallers في الملف. |
+| `check_ssrf_probe.replace_param(value: str)` | 2946 | راجع التنفيذ والـcallers في الملف. |
+| `check_ssrf_probe.tie(result: CheckResult)` | 2951 | راجع التنفيذ والـcallers في الملف. |
+| `check_xxe_probe(finding: dict, inputs: dict, project: Project)` | 3086 | راجع التنفيذ والـcallers في الملف. |
+| `check_xxe_probe.tie(result: CheckResult)` | 3139 | راجع التنفيذ والـcallers في الملف. |
+| `check_lfi_traversal_probe(finding: dict, inputs: dict, project: Project)` | 3180 | راجع التنفيذ والـcallers في الملف. |
+| `_graphql_type_names(body: str)` | 3256 | Schema type names when the body is a real introspection answer. |
+| `check_graphql_introspection(finding: dict, inputs: dict, project: Project)` | 3272 | راجع التنفيذ والـcallers في الملف. |
+| `check_open_redirect(finding: dict, inputs: dict, project: Project)` | 3335 | Bounded (<=3 requests) open-redirect probe on one chosen parameter. |
+| `check_open_redirect._location_host(loc: str)` | 3369 | راجع التنفيذ والـcallers في الملف. |
+| `check_cors_live_probe(finding: dict, inputs: dict, project: Project)` | 3425 | Observe origin/credential policy; protected data access needs its own proof. |
+| `check_cors_live_probe.result(verdict, summary, exchange=None)` | 3440 | راجع التنفيذ والـcallers في الملف. |
+| `_cookie_issue(namelist: list[str], https: bool)` | 3487 | (hard issues, soft notes) from Set-Cookie header text(s), names only. |
+| `route_override_probe(project: Project, host: str, url: str='')` | 3517 | Class probe for path-override header trust (4 GETs, read-only). |
+| `check_header_route_override(finding: dict, inputs: dict, project: Project)` | 3577 | X-Original-URL / X-Rewrite-URL / X-Forwarded-Prefix trust (read-only). |
+| `check_transport_hygiene(finding: dict, inputs: dict, project: Project)` | 3587 | Cookie attributes + CSP + HSTS on one live URL (<=2 requests). |
+| `_has_token(body: str, headers: dict[str, str], token: str)` | 3706 | راجع التنفيذ والـcallers في الملف. |
+| `_cache_status_hit(value: str)` | 3710 | True when a cache-status header *states* a hit. |
+| `_cache_signal(headers: dict[str, str])` | 3731 | (observed shared-cache HIT, human-readable evidence). |
+| `check_cache_poisoning_probe(finding: dict, inputs: dict, project: Project)` | 3755 | Detection of unkeyed-header cache poisoning (4 GETs). |
+| `check_cache_poisoning_probe.result(verdict, summary, exchange=None)` | 3798 | راجع التنفيذ والـcallers في الملف. |
+| `upload_surface_path(path: str)` | 3907 | True when the path itself names an upload surface. |
+| `upload_surface_path.stem(segment: str)` | 3920 | راجع التنفيذ والـcallers في الملف. |
+| `upload_surface_path.suffix(segment: str)` | 3926 | راجع التنفيذ والـcallers في الملف. |
+| `check_upload_probe(finding: dict, inputs: dict, project: Project)` | 3942 | راجع التنفيذ والـcallers في الملف. |
+| `check_iis_shortname(finding: dict, inputs: dict, project: Project)` | 4088 | راجع التنفيذ والـcallers في الملف. |
+| `check_price_tamper_reflect(finding: dict, inputs: dict, project: Project)` | 4142 | A-37: bounded (2 requests) price-parameter reflect/compare probe. |
+| `check_price_tamper_reflect._json_total(body: str)` | 4196 | راجع التنفيذ والـcallers في الملف. |
+| `check_price_tamper_accepted(finding: dict, inputs: dict, project: Project)` | 4256 | Does the server compute the charged total from a client-supplied price? |
+| `check_price_tamper_accepted._post(price: str)` | 4345 | راجع التنفيذ والـcallers في الملف. |
+| `check_price_tamper_accepted._total(text: str)` | 4354 | راجع التنفيذ والـcallers في الملف. |
+| `_validated_cookie_header(raw: str)` | 4405 | راجع التنفيذ والـcallers في الملف. |
+| `check_session_invalidation(finding: dict, inputs: dict, project: Project)` | 4412 | Replay an old own-account session against a private canary and controls. |
+| `check_session_invalidation.result(verdict, summary)` | 4435 | راجع التنفيذ والـcallers في الملف. |
+| `_frame_ancestors(csp: str)` | 4471 | The frame-ancestors directive value, or '' when the policy has none. |
+| `check_frame_protection(finding: dict, inputs: dict, project: Project)` | 4477 | Is this HTML page framable from a cross-origin page? One header-only GET. |
+| `check_frame_protection._answer(verdict: str, summary: str)` | 4533 | راجع التنفيذ والـcallers في الملف. |
+| `_csrf_token_fields(fields: list)` | 4576 | Names of the anti-CSRF fields a form declares (names only, no values). |
+| `check_csrf_surface(finding: dict, inputs: dict, project: Project)` | 4586 | Does a state-changing form lack BOTH an anti-CSRF field and SameSite? |
+| `check_csrf_surface._answer(verdict: str, summary: str)` | 4641 | راجع التنفيذ والـcallers في الملف. |
+| `check_log_injection(finding: dict, inputs: dict, project: Project)` | 4668 | Detect newline-forging into a rendered log/audit view. |
+| `check_log_injection.send(value: str)` | 4708 | راجع التنفيذ والـcallers في الملف. |
+| `check_phpinfo_page(finding: dict, inputs: dict, project: Project)` | 4768 | Is this route a rendered phpinfo() report? One GET, structure only. |
+| `check_phpinfo_page._answer(verdict: str, summary: str)` | 4810 | راجع التنفيذ والـcallers في الملف. |
+| `_bound_session_cookie(project: Project, url: str)` | 4841 | The bound session's Cookie header for this URL's host, or "". |
+| `check_second_order_sink(finding: dict, inputs: dict, project: Project)` | 4868 | Did an ALREADY-STORED value reappear unescaped in a different sink? |
+| `_second_order_headers(inputs: dict, project: Project, url: str)` | 4909 | Cookie header for this exact service, plus a value-free source label. |
+| `_second_order_extra_fields(inputs: dict)` | 4923 | Operator-supplied form/JSON fields: a small, safe string map. |
+| `_second_order_canary(field: str, field_type: str)` | 4943 | A fresh value shaped for the slot so a normal app will store it. |
+| `_second_order_form_values(url: str, field: str, headers: dict[str, str], exchanges: list[HTTPExchange])` | 4957 | Read the POST form, if this URL serves one. |
+| `_second_order_sink_urls(project: Project, finding: dict, action: str, inputs: dict)` | 5010 | Explicit sinks first; otherwise every same-service discovered GET page. |
+| `_second_order_sink_urls._service(parts)` | 5023 | راجع التنفيذ والـcallers في الملف. |
+| `_second_order_sink_urls.add(candidate: str, *, must_scope: bool=True)` | 5033 | راجع التنفيذ والـcallers في الملف. |
+| `_second_order_canary_write(finding: dict, inputs: dict, project: Project)` | 5097 | One approved canary write, then bounded read-only sink checks. |
+| `_second_order_read(finding: dict, inputs: dict, project: Project)` | 5251 | راجع التنفيذ والـcallers في الملف. |
+| `_second_order_read._answer(verdict: str, summary: str)` | 5316 | راجع التنفيذ والـcallers في الملف. |
+| `check_host_header_injection(finding: dict, inputs: dict, project: Project)` | 5359 | Does the app build absolute URLs from the client's Host header? |
+| `check_host_header_injection._answer(verdict: str, summary: str, evidence: str)` | 5384 | راجع التنفيذ والـcallers في الملف. |
+| `_traversal_payloads(file_name: str)` | 5450 | The fixed spellings, retargeted at the operator's file. |
+| `check_traversal_file_read(finding: dict, inputs: dict, project: Project)` | 5464 | Proof-by-read for directory traversal / LFI. |
+| `check_traversal_file_read._with(value: str)` | 5506 | راجع التنفيذ والـcallers في الملف. |
+| `check_java_deserialization_surface(finding: dict, inputs: dict, project: Project)` | 5572 | Read-only Java-native-deserialization surface detector. |
+| `check_java_deserialization_acceptance(finding: dict, inputs: dict, project: Project)` | 5682 | Submit a benign serialized String and require a parse-error control. |
+| `check_java_deserialization_acceptance.send(value: str)` | 5714 | راجع التنفيذ والـcallers في الملف. |
+| `check_disclosure_endpoint(finding: dict, inputs: dict, project: Project)` | 5780 | Read-only disclosure probe: robots.txt, crossdomain.xml, or version headers. |
+| `check_reflected_marker(finding: dict, inputs: dict, project: Project)` | 5856 | Is a marker reflected unescaped into an HTML context? |
+| `_json_documents(body: str)` | 5936 | Parse a JSON response, including a JSON string embedded in a page. |
+| `_json_contains(value, needle: str)` | 5962 | راجع التنفيذ والـcallers في الملف. |
+| `check_reflected_json_marker(finding: dict, inputs: dict, project: Project)` | 5972 | Is a marker reflected raw into a parsed JSON value and a DOM sink? |
+| `check_direct_file_access(finding: dict, inputs: dict, project: Project)` | 6055 | Can a file in a page-declared restricted folder be read anonymously? |
+| `check_user_agent_access(finding: dict, inputs: dict, project: Project)` | 6128 | Is an access decision made solely from the User-Agent string? |
+| `check_cookie_markup_sink(finding: dict, inputs: dict, project: Project)` | 6193 | Does a cookie store raw markup, and does a consumer render it? |
+| `check_reflected_script_xss(finding: dict, inputs: dict, project: Project)` | 6274 | Is a raw script payload reflected into an HTML response? |
+| `check_reflected_script_xss.send(value: str)` | 6349 | راجع التنفيذ والـcallers في الملف. |
+| `check_boolean_param_access(finding: dict, inputs: dict, project: Project)` | 6470 | Does a boolean URL parameter unlock a page that was denied? |
+| `check_boolean_param_access.get(value: str)` | 6503 | راجع التنفيذ والـcallers في الملف. |
+| `check_boolean_param_access.has_marker(text: str, marker: str)` | 6515 | راجع التنفيذ والـcallers في الملف. |
+| `check_session_id_in_url(finding: dict, inputs: dict, project: Project)` | 6551 | Is a live session identifier placed in a redirect URL? |
+| `check_session_id_in_url._candidates(target: str)` | 6594 | (name, value, where) for query and path matrix parameters. |
+| `check_directory_listing_traversal(finding: dict, inputs: dict, project: Project)` | 6650 | Does a directory parameter list a directory above the web root? |
+| `check_directory_listing_traversal.get(value: str)` | 6679 | راجع التنفيذ والـcallers في الملف. |
+| `check_directory_listing_traversal.entries(text: str)` | 6683 | راجع التنفيذ والـcallers في الملف. |
+| `check_xxe_file_read(finding: dict, inputs: dict, project: Project)` | 6725 | Does an XML endpoint resolve an external entity to a local file? |
+| `check_stored_header_markup(finding: dict, inputs: dict, project: Project)` | 6796 | A request header is persisted by the app and rendered on a later GET. |
+| `check_stored_header_markup._send(value: str)` | 6837 | راجع التنفيذ والـcallers في الملف. |
+| `check_ldap_injection(finding: dict, inputs: dict, project: Project)` | 6874 | Does a wildcard in a directory field widen the search? |
+| `check_ldap_injection._post(value: str)` | 6901 | راجع التنفيذ والـcallers في الملف. |
+| `check_xpath_injection(finding: dict, inputs: dict, project: Project)` | 6948 | Error-based XPath injection, bounded to two GETs. |
+| `check_xpath_injection.answer(verdict: str, summary: str)` | 6993 | راجع التنفيذ والـcallers في الملف. |
+| `check_idor_swap(finding: dict, inputs: dict, project: Project)` | 7023 | Read another object through a tampered identifier (assisted). |
+| `check_upload_canary(finding: dict, inputs: dict, project: Project)` | 7088 | Upload a harmless text canary and read it back. |
+| `check_logout_invalidation(finding: dict, inputs: dict, project: Project)` | 7190 | Does the old session cookie still read a protected page after logout? |
+| `_cookie_pairs(raw: str)` | 7308 | Every cookie pair from a combined Set-Cookie header, attributes dropped. |
+| `check_captcha_reuse(finding: dict, inputs: dict, project: Project)` | 7323 | Is one valid CAPTCHA value accepted twice? |
+| `check_captcha_reuse.submit()` | 7358 | راجع التنفيذ والـcallers في الملف. |
+| `check_backup_file(finding: dict, inputs: dict, project: Project)` | 7400 | Is a backup/editor copy of this page served as source? |
+| `check_wsdl_endpoint(finding: dict, inputs: dict, project: Project)` | 7460 | Does the SOAP endpoint publish its WSDL without authentication? |
+| `needs_input(playbook_id: str)` | 8136 | راجع التنفيذ والـcallers في الملف. |
+| `is_automated(playbook_id: str)` | 8140 | راجع التنفيذ والـcallers في الملف. |
+| `prefill_fields(finding: dict, fields: list[InputField])` | 8144 | A-26: derive approve-form defaults from the finding's own raw_json. |
+| `_validate_inputs(playbook_id: str, inputs: dict)` | 8250 | Returns an error string, or None when inputs are acceptable. |
+| `_playbook_labels(playbook_id: str)` | 8294 | (WSTG category, severity) for a playbook id; ("INFO", None) if unknown. |
+| `promote_confirmed(project: Project, match_id: int, playbook_id: str, finding_id, result: CheckResult, approved_by: str, secrets: Optional[list[str]]=None)` | 8308 | Record a `confirmed` check result as a finding (never raises upward). |
+| `run_check(project: Project, match_id: int, playbook_id: str, finding: dict, inputs: dict, approved_by: str, session: str='')` | 8354 | Central runner: scope first, approve, execute, audit. Never raises. |
+| `_audit(project: Project, match_id: int, playbook_id: str, approved_by: str, result: CheckResult, secrets: list[str], executed: bool=True)` | 8463 | Write the audit trail. executed=False = blocked BEFORE anything ran |
+| `record_manual_verdict(project: Project, match_id: int, playbook_id: str, verdict: Verdict, note: str, approved_by: str)` | 8485 | For checks with no automation (or assisted ones the operator ran by |
+
+## app/checks_pilot/__init__.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+
+## app/checks_pilot/_common.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_c()` | 14 | راجع التنفيذ والـcallers في الملف. |
+| `checked_url(url: str, project, finding_host: str)` | 19 | Scope-gate a URL. Returns (host, None) or (None, CheckResult-error). |
+| `result(finding: dict, verdict: str, summary: str, exchanges, evidence: str='')` | 32 | CheckResult with the tail exchange's request line + excerpt attached. |
+| `gate_unavailable(code: int)` | 44 | Login/redirect/rate-limit/5xx cannot prove a negative. |
 
 ## app/checks_pilot/Buffy_apache_traversal.py
 
@@ -841,112 +864,6 @@
 | `_b64url(raw: bytes)` | 49 | راجع التنفيذ والـcallers في الملف. |
 | `_signing_key(cookie: str, keys=DEFAULT_KEYS)` | 53 | Label of the key that verifies this cookie, else None. |
 | `check_superset_default_key(finding: dict, inputs: dict, project)` | 70 | راجع التنفيذ والـcallers في الملف. |
-
-## app/checks_pilot/Opencode_clickjacking.py
-
-| الدالة / method | السطر | الوصف |
-|---|---:|---|
-| `_result(verdict: str, summary: str, evidence: str, target: str, request_line: str='', response_excerpt: str='')` | 16 | راجع التنفيذ والـcallers في الملف. |
-| `_absolute(url: str)` | 25 | راجع التنفيذ والـcallers في الملف. |
-| `_frame_ancestors(csp: str)` | 32 | راجع التنفيذ والـcallers في الملف. |
-| `check_clickjacking_frame_protection(finding: dict, inputs: dict, project: Project)` | 37 | راجع التنفيذ والـcallers في الملف. |
-
-## app/checks_pilot/Opencode_crlf_header_injection.py
-
-| الدالة / method | السطر | الوصف |
-|---|---:|---|
-| `_result(verdict: str, summary: str, evidence: str, target: str, request_line: str='', response_excerpt: str='')` | 16 | راجع التنفيذ والـcallers في الملف. |
-| `_absolute(url: str)` | 25 | راجع التنفيذ والـcallers في الملف. |
-| `check_crlf_header_injection(finding: dict, inputs: dict, project: Project)` | 32 | راجع التنفيذ والـcallers في الملف. |
-
-## app/checks_pilot/Opencode_error_disclosure.py
-
-| الدالة / method | السطر | الوصف |
-|---|---:|---|
-| `_result(verdict: str, summary: str, evidence: str, target: str, request_line: str='', response_excerpt: str='')` | 16 | راجع التنفيذ والـcallers في الملف. |
-| `_absolute(url: str)` | 25 | راجع التنفيذ والـcallers في الملف. |
-| `_marker(body: str)` | 42 | راجع التنفيذ والـcallers في الملف. |
-| `check_verbose_error_disclosure(finding: dict, inputs: dict, project: Project)` | 50 | راجع التنفيذ والـcallers في الملف. |
-
-## app/checks_pilot/Opencode_host_header_auth_bypass.py
-
-| الدالة / method | السطر | الوصف |
-|---|---:|---|
-| `_result(verdict: str, summary: str, evidence: str, target: str, request_line: str='', response_excerpt: str='')` | 15 | راجع التنفيذ والـcallers في الملف. |
-| `_absolute(url: str)` | 24 | راجع التنفيذ والـcallers في الملف. |
-| `_admin_url(base: str, path: str)` | 31 | راجع التنفيذ والـcallers في الملف. |
-| `_allowed(code: int, location: str, admin_path: str)` | 38 | راجع التنفيذ والـcallers في الملف. |
-| `check_host_header_auth_bypass(finding: dict, inputs: dict, project: Project)` | 44 | راجع التنفيذ والـcallers في الملف. |
-
-## app/checks_pilot/Opencode_host_routing_ssrf.py
-
-| الدالة / method | السطر | الوصف |
-|---|---:|---|
-| `_result(verdict: str, summary: str, evidence: str, target: str, request_line: str='', response_excerpt: str='')` | 15 | راجع التنفيذ والـcallers في الملف. |
-| `_absolute(url: str)` | 24 | راجع التنفيذ والـcallers في الملف. |
-| `check_host_header_routing_ssrf(finding: dict, inputs: dict, project: Project)` | 31 | راجع التنفيذ والـcallers في الملف. |
-
-## app/checks_pilot/Opencode_method_access_control.py
-
-| الدالة / method | السطر | الوصف |
-|---|---:|---|
-| `_result(verdict: str, summary: str, evidence: str, target: str, request_line: str='', response_excerpt: str='')` | 15 | راجع التنفيذ والـcallers في الملف. |
-| `_absolute(url: str)` | 24 | راجع التنفيذ والـcallers في الملف. |
-| `check_method_based_access_control(finding: dict, inputs: dict, project: Project)` | 31 | راجع التنفيذ والـcallers في الملف. |
-
-## app/checks_pilot/Opencode_nosql.py
-
-| الدالة / method | السطر | الوصف |
-|---|---:|---|
-| `_result(verdict: str, summary: str, evidence: str, target: str, request_line: str='', response_excerpt: str='')` | 16 | راجع التنفيذ والـcallers في الملف. |
-| `_absolute(url: str)` | 25 | راجع التنفيذ والـcallers في الملف. |
-| `_error_marker(body: str)` | 37 | راجع التنفيذ والـcallers في الملف. |
-| `check_nosql_injection(finding: dict, inputs: dict, project: Project)` | 42 | راجع التنفيذ والـcallers في الملف. |
-
-## app/checks_pilot/Opencode_url_access_control.py
-
-| الدالة / method | السطر | الوصف |
-|---|---:|---|
-| `_result(verdict: str, summary: str, evidence: str, target: str, request_line: str='', response_excerpt: str='')` | 15 | راجع التنفيذ والـcallers في الملف. |
-| `_absolute(url: str)` | 24 | راجع التنفيذ والـcallers في الملف. |
-| `_root(base: str)` | 31 | راجع التنفيذ والـcallers في الملف. |
-| `_admin_url(base: str, path: str)` | 36 | راجع التنفيذ والـcallers في الملف. |
-| `_allowed(code: int, location: str, admin_path: str)` | 43 | راجع التنفيذ والـcallers في الملف. |
-| `check_url_based_access_control(finding: dict, inputs: dict, project: Project)` | 49 | راجع التنفيذ والـcallers في الملف. |
-
-## app/checks_pilot/Opencode_username_enum.py
-
-| الدالة / method | السطر | الوصف |
-|---|---:|---|
-| `_result(verdict: str, summary: str, evidence: str, target: str, request_line: str='', response_excerpt: str='')` | 15 | راجع التنفيذ والـcallers في الملف. |
-| `_absolute(url: str)` | 24 | راجع التنفيذ والـcallers في الملف. |
-| `_has(body: str, markers: tuple[str, ...])` | 37 | راجع التنفيذ والـcallers في الملف. |
-| `check_username_enumeration(finding: dict, inputs: dict, project: Project)` | 42 | راجع التنفيذ والـcallers في الملف. |
-
-## app/checks_pilot/Opencode_web_cache_deception.py
-
-| الدالة / method | السطر | الوصف |
-|---|---:|---|
-| `_result(verdict: str, summary: str, evidence: str, target: str, request_line: str='', response_excerpt: str='')` | 15 | راجع التنفيذ والـcallers في الملف. |
-| `_absolute(url: str)` | 24 | راجع التنفيذ والـcallers في الملف. |
-| `_cache_view(headers: dict[str, str])` | 31 | راجع التنفيذ والـcallers في الملف. |
-| `_is_hit(view: dict[str, str])` | 40 | راجع التنفيذ والـcallers في الملف. |
-| `_cacheable(view: dict[str, str])` | 45 | راجع التنفيذ والـcallers في الملف. |
-| `check_web_cache_deception(finding: dict, inputs: dict, project: Project)` | 50 | راجع التنفيذ والـcallers في الملف. |
-
-## app/checks_pilot/__init__.py
-
-| الدالة / method | السطر | الوصف |
-|---|---:|---|
-
-## app/checks_pilot/_common.py
-
-| الدالة / method | السطر | الوصف |
-|---|---:|---|
-| `_c()` | 14 | راجع التنفيذ والـcallers في الملف. |
-| `checked_url(url: str, project, finding_host: str)` | 19 | Scope-gate a URL. Returns (host, None) or (None, CheckResult-error). |
-| `result(finding: dict, verdict: str, summary: str, exchanges, evidence: str='')` | 32 | CheckResult with the tail exchange's request line + excerpt attached. |
-| `gate_unavailable(code: int)` | 44 | Login/redirect/rate-limit/5xx cannot prove a negative. |
 
 ## app/checks_pilot/opencode3_adminer_panel.py
 
@@ -1357,6 +1274,15 @@
 | `_cache_signal(view: dict[str, str])` | 35 | راجع التنفيذ والـcallers في الملف. |
 | `check_web_cache_deception_marker(finding: dict, inputs: dict, project: Project)` | 46 | راجع التنفيذ والـcallers في الملف. |
 
+## app/checks_pilot/Opencode_clickjacking.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_result(verdict: str, summary: str, evidence: str, target: str, request_line: str='', response_excerpt: str='')` | 16 | راجع التنفيذ والـcallers في الملف. |
+| `_absolute(url: str)` | 25 | راجع التنفيذ والـcallers في الملف. |
+| `_frame_ancestors(csp: str)` | 32 | راجع التنفيذ والـcallers في الملف. |
+| `check_clickjacking_frame_protection(finding: dict, inputs: dict, project: Project)` | 37 | راجع التنفيذ والـcallers في الملف. |
+
 ## app/checks_pilot/opencode_clientaccesspolicy_file_exposure.py
 
 | الدالة / method | السطر | الوصف |
@@ -1408,6 +1334,14 @@
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
 | `check_crlf_header_injection(finding: dict, inputs: dict, project)` | 22 | راجع التنفيذ والـcallers في الملف. |
+
+## app/checks_pilot/Opencode_crlf_header_injection.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_result(verdict: str, summary: str, evidence: str, target: str, request_line: str='', response_excerpt: str='')` | 16 | راجع التنفيذ والـcallers في الملف. |
+| `_absolute(url: str)` | 25 | راجع التنفيذ والـcallers في الملف. |
+| `check_crlf_header_injection(finding: dict, inputs: dict, project: Project)` | 32 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/checks_pilot/opencode_crossdomain_wildcard.py
 
@@ -1499,6 +1433,15 @@
 |---|---:|---|
 | `check_env_file_exposed(finding: dict, inputs: dict, project)` | 22 | راجع التنفيذ والـcallers في الملف. |
 
+## app/checks_pilot/Opencode_error_disclosure.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_result(verdict: str, summary: str, evidence: str, target: str, request_line: str='', response_excerpt: str='')` | 16 | راجع التنفيذ والـcallers في الملف. |
+| `_absolute(url: str)` | 25 | راجع التنفيذ والـcallers في الملف. |
+| `_marker(body: str)` | 42 | راجع التنفيذ والـcallers في الملف. |
+| `check_verbose_error_disclosure(finding: dict, inputs: dict, project: Project)` | 50 | راجع التنفيذ والـcallers في الملف. |
+
 ## app/checks_pilot/opencode_etcd_v2_keyspace_anonymous_read.py
 
 | الدالة / method | السطر | الوصف |
@@ -1555,6 +1498,24 @@
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
 | `check_harbor_registry_api_anonymous(finding: dict, inputs: dict, project)` | 26 | راجع التنفيذ والـcallers في الملف. |
+
+## app/checks_pilot/Opencode_host_header_auth_bypass.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_result(verdict: str, summary: str, evidence: str, target: str, request_line: str='', response_excerpt: str='')` | 15 | راجع التنفيذ والـcallers في الملف. |
+| `_absolute(url: str)` | 24 | راجع التنفيذ والـcallers في الملف. |
+| `_admin_url(base: str, path: str)` | 31 | راجع التنفيذ والـcallers في الملف. |
+| `_allowed(code: int, location: str, admin_path: str)` | 38 | راجع التنفيذ والـcallers في الملف. |
+| `check_host_header_auth_bypass(finding: dict, inputs: dict, project: Project)` | 44 | راجع التنفيذ والـcallers في الملف. |
+
+## app/checks_pilot/Opencode_host_routing_ssrf.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_result(verdict: str, summary: str, evidence: str, target: str, request_line: str='', response_excerpt: str='')` | 15 | راجع التنفيذ والـcallers في الملف. |
+| `_absolute(url: str)` | 24 | راجع التنفيذ والـcallers في الملف. |
+| `check_host_header_routing_ssrf(finding: dict, inputs: dict, project: Project)` | 31 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/checks_pilot/opencode_hpp.py
 
@@ -1663,6 +1624,14 @@
 |---|---:|---|
 | `check_mercurial_hgrc_file_exposure(finding: dict, inputs: dict, project)` | 26 | راجع التنفيذ والـcallers في الملف. |
 
+## app/checks_pilot/Opencode_method_access_control.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_result(verdict: str, summary: str, evidence: str, target: str, request_line: str='', response_excerpt: str='')` | 15 | راجع التنفيذ والـcallers في الملف. |
+| `_absolute(url: str)` | 24 | راجع التنفيذ والـcallers في الملف. |
+| `check_method_based_access_control(finding: dict, inputs: dict, project: Project)` | 31 | راجع التنفيذ والـcallers في الملف. |
+
 ## app/checks_pilot/opencode_methods_allow.py
 
 | الدالة / method | السطر | الوصف |
@@ -1706,6 +1675,15 @@
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
 | `check_nginx_stub_status_anonymous_access(finding: dict, inputs: dict, project)` | 26 | راجع التنفيذ والـcallers في الملف. |
+
+## app/checks_pilot/Opencode_nosql.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_result(verdict: str, summary: str, evidence: str, target: str, request_line: str='', response_excerpt: str='')` | 16 | راجع التنفيذ والـcallers في الملف. |
+| `_absolute(url: str)` | 25 | راجع التنفيذ والـcallers في الملف. |
+| `_error_marker(body: str)` | 37 | راجع التنفيذ والـcallers في الملف. |
+| `check_nosql_injection(finding: dict, inputs: dict, project: Project)` | 42 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/checks_pilot/opencode_npmrc_file_exposure.py
 
@@ -1940,6 +1918,17 @@
 | `_result(verdict: str, summary: str, evidence: str, target: str, request_line: str='', response_excerpt: str='')` | 22 | راجع التنفيذ والـcallers في الملف. |
 | `check_unauth_protected_reachable(finding: dict, inputs: dict, project: Project)` | 29 | راجع التنفيذ والـcallers في الملف. |
 
+## app/checks_pilot/Opencode_url_access_control.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_result(verdict: str, summary: str, evidence: str, target: str, request_line: str='', response_excerpt: str='')` | 15 | راجع التنفيذ والـcallers في الملف. |
+| `_absolute(url: str)` | 24 | راجع التنفيذ والـcallers في الملف. |
+| `_root(base: str)` | 31 | راجع التنفيذ والـcallers في الملف. |
+| `_admin_url(base: str, path: str)` | 36 | راجع التنفيذ والـcallers في الملف. |
+| `_allowed(code: int, location: str, admin_path: str)` | 43 | راجع التنفيذ والـcallers في الملف. |
+| `check_url_based_access_control(finding: dict, inputs: dict, project: Project)` | 49 | راجع التنفيذ والـcallers في الملف. |
+
 ## app/checks_pilot/opencode_user_enum_reset.py
 
 | الدالة / method | السطر | الوصف |
@@ -1947,6 +1936,15 @@
 | `_result(verdict: str, summary: str, evidence: str, target: str, request_line: str='', response_excerpt: str='')` | 22 | راجع التنفيذ والـcallers في الملف. |
 | `check_password_reset_user_enum(finding: dict, inputs: dict, project: Project)` | 29 | راجع التنفيذ والـcallers في الملف. |
 | `_rate_limited(head: str)` | 91 | راجع التنفيذ والـcallers في الملف. |
+
+## app/checks_pilot/Opencode_username_enum.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_result(verdict: str, summary: str, evidence: str, target: str, request_line: str='', response_excerpt: str='')` | 15 | راجع التنفيذ والـcallers في الملف. |
+| `_absolute(url: str)` | 24 | راجع التنفيذ والـcallers في الملف. |
+| `_has(body: str, markers: tuple[str, ...])` | 37 | راجع التنفيذ والـcallers في الملف. |
+| `check_username_enumeration(finding: dict, inputs: dict, project: Project)` | 42 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/checks_pilot/opencode_username_enumeration.py
 
@@ -1966,6 +1964,17 @@
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
 | `check_vscode_sftp_file_exposure(finding: dict, inputs: dict, project)` | 26 | راجع التنفيذ والـcallers في الملف. |
+
+## app/checks_pilot/Opencode_web_cache_deception.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_result(verdict: str, summary: str, evidence: str, target: str, request_line: str='', response_excerpt: str='')` | 15 | راجع التنفيذ والـcallers في الملف. |
+| `_absolute(url: str)` | 24 | راجع التنفيذ والـcallers في الملف. |
+| `_cache_view(headers: dict[str, str])` | 31 | راجع التنفيذ والـcallers في الملف. |
+| `_is_hit(view: dict[str, str])` | 40 | راجع التنفيذ والـcallers في الملف. |
+| `_cacheable(view: dict[str, str])` | 45 | راجع التنفيذ والـcallers في الملف. |
+| `check_web_cache_deception(finding: dict, inputs: dict, project: Project)` | 50 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/checks_pilot/opencode_weblogic_admin_console_reachable.py
 
@@ -2010,6 +2019,11 @@
 |---|---:|---|
 | `_signatures(body: str)` | 28 | راجع التنفيذ والـcallers في الملف. |
 | `check_xpath_injection(finding: dict, inputs: dict, project)` | 33 | راجع التنفيذ والـcallers في الملف. |
+
+## app/checks_pilot_batch2/__init__.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
 
 ## app/checks_pilot_batch2/Opencode2_2fa_simple_bypass.py
 
@@ -2098,6 +2112,11 @@
 | `_endpoint(base: str, path: str)` | 28 | راجع التنفيذ والـcallers في الملف. |
 | `check_info_git_history(finding: dict, inputs: dict, project: Project)` | 32 | راجع التنفيذ والـcallers في الملف. |
 
+## app/checks_pilot_batch2/opencode2_registry.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+
 ## app/checks_pilot_batch2/Opencode2_websocket_cswsh.py
 
 | الدالة / method | السطر | الوصف |
@@ -2108,12 +2127,7 @@
 | `_has_csrf_token(url: str)` | 33 | راجع التنفيذ والـcallers في الملف. |
 | `check_websocket_cswsh(finding: dict, inputs: dict, project: Project)` | 39 | راجع التنفيذ والـcallers في الملف. |
 
-## app/checks_pilot_batch2/__init__.py
-
-| الدالة / method | السطر | الوصف |
-|---|---:|---|
-
-## app/checks_pilot_batch2/opencode2_registry.py
+## app/checks_pilot_batch3/__init__.py
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
@@ -2195,6 +2209,11 @@
 | `_absolute(url: str)` | 22 | راجع التنفيذ والـcallers في الملف. |
 | `check_reflected_xss_marker(finding: dict, inputs: dict, project: Project)` | 29 | راجع التنفيذ والـcallers في الملف. |
 
+## app/checks_pilot_batch3/opencode3_registry.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+
 ## app/checks_pilot_batch3/Opencode3_sqli_boolean_differential.py
 
 | الدالة / method | السطر | الوصف |
@@ -2232,12 +2251,72 @@
 | `_endpoint(base: str, path: str)` | 28 | راجع التنفيذ والـcallers في الملف. |
 | `check_xxe_internal_entity(finding: dict, inputs: dict, project: Project)` | 32 | راجع التنفيذ والـcallers في الملف. |
 
-## app/checks_pilot_batch3/__init__.py
+## app/checks_pilot_batch4/__init__.py
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
 
-## app/checks_pilot_batch3/opencode3_registry.py
+## app/checks_pilot_batch4/_engine.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_result(verdict: str, summary: str, evidence: str, target: str, request_line: str='', response_excerpt: str='')` | 11 | راجع التنفيذ والـcallers في الملف. |
+| `_absolute(url: str)` | 20 | راجع التنفيذ والـcallers في الملف. |
+| `_endpoint(base: str, path: str)` | 27 | راجع التنفيذ والـcallers في الملف. |
+| `_Vars.__missing__(self, key)` | 34 | راجع التنفيذ والـcallers في الملف. |
+| `_fmt(value: str, variables: dict)` | 38 | راجع التنفيذ والـcallers في الملف. |
+| `_headers(raw: dict | None, variables: dict)` | 42 | راجع التنفيذ والـcallers في الملف. |
+| `_with_query(url: str, values: dict, variables: dict)` | 46 | راجع التنفيذ والـcallers في الملف. |
+| `_single_request(spec: dict, base: str, variables: dict)` | 55 | راجع التنفيذ والـcallers في الملف. |
+| `_diff_requests(spec: dict, base: str, variables: dict)` | 75 | راجع التنفيذ والـcallers في الملف. |
+| `_header_match(headers: dict[str, str], condition: str, variables: dict)` | 113 | راجع التنفيذ والـcallers في الملف. |
+| `_matches(code: int, headers: dict[str, str], body: str, rules: dict, variables: dict)` | 131 | راجع التنفيذ والـcallers في الملف. |
+| `_evidence(label: str, response)` | 154 | راجع التنفيذ والـcallers في الملف. |
+| `_excerpt(label: str, response)` | 160 | راجع التنفيذ والـcallers في الملف. |
+| `run_check(spec: dict, finding: dict, inputs: dict, project: Project)` | 166 | راجع التنفيذ والـcallers في الملف. |
+
+## app/checks_pilot_batch4/_fixtures.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_Vars.__missing__(self, key)` | 6 | راجع التنفيذ والـcallers في الملف. |
+| `_fmt(value: str, variables: dict)` | 10 | راجع التنفيذ والـcallers في الملف. |
+| `_response(rules: dict, variables: dict)` | 14 | راجع التنفيذ والـcallers في الملف. |
+| `_not_found_status(rules_list: list[dict])` | 45 | راجع التنفيذ والـcallers في الملف. |
+| `responses(spec: dict, confirmed: bool)` | 52 | راجع التنفيذ والـcallers في الملف. |
+
+## app/checks_pilot_batch4/_specs.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+
+## app/checks_pilot_batch4/_specs_base.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `S(slug: str, title: str, category: str, severity: str, source: str, summary: str, tp: str, fp: str, keywords: list[str], confirm: dict, **kw)` | 13 | راجع التنفيذ والـcallers في الملف. |
+
+## app/checks_pilot_batch4/_specs_part1.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+
+## app/checks_pilot_batch4/_specs_part2.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+
+## app/checks_pilot_batch4/_specs_part3.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+
+## app/checks_pilot_batch4/_specs_part4.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+
+## app/checks_pilot_batch4/_specs_part5.py
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
@@ -2482,6 +2561,11 @@
 |---|---:|---|
 | `check_referrer_policy_missing(finding: dict, inputs: dict, project: Project)` | 10 | راجع التنفيذ والـcallers في الملف. |
 
+## app/checks_pilot_batch4/opencode4_registry.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+
 ## app/checks_pilot_batch4/Opencode4_samesite_missing.py
 
 | الدالة / method | السطر | الوصف |
@@ -2541,81 +2625,6 @@
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
 | `check_x_rewrite_url_bypass(finding: dict, inputs: dict, project: Project)` | 10 | راجع التنفيذ والـcallers في الملف. |
-
-## app/checks_pilot_batch4/__init__.py
-
-| الدالة / method | السطر | الوصف |
-|---|---:|---|
-
-## app/checks_pilot_batch4/_engine.py
-
-| الدالة / method | السطر | الوصف |
-|---|---:|---|
-| `_result(verdict: str, summary: str, evidence: str, target: str, request_line: str='', response_excerpt: str='')` | 11 | راجع التنفيذ والـcallers في الملف. |
-| `_absolute(url: str)` | 20 | راجع التنفيذ والـcallers في الملف. |
-| `_endpoint(base: str, path: str)` | 27 | راجع التنفيذ والـcallers في الملف. |
-| `_Vars.__missing__(self, key)` | 34 | راجع التنفيذ والـcallers في الملف. |
-| `_fmt(value: str, variables: dict)` | 38 | راجع التنفيذ والـcallers في الملف. |
-| `_headers(raw: dict | None, variables: dict)` | 42 | راجع التنفيذ والـcallers في الملف. |
-| `_with_query(url: str, values: dict, variables: dict)` | 46 | راجع التنفيذ والـcallers في الملف. |
-| `_single_request(spec: dict, base: str, variables: dict)` | 55 | راجع التنفيذ والـcallers في الملف. |
-| `_diff_requests(spec: dict, base: str, variables: dict)` | 75 | راجع التنفيذ والـcallers في الملف. |
-| `_header_match(headers: dict[str, str], condition: str, variables: dict)` | 113 | راجع التنفيذ والـcallers في الملف. |
-| `_matches(code: int, headers: dict[str, str], body: str, rules: dict, variables: dict)` | 131 | راجع التنفيذ والـcallers في الملف. |
-| `_evidence(label: str, response)` | 154 | راجع التنفيذ والـcallers في الملف. |
-| `_excerpt(label: str, response)` | 160 | راجع التنفيذ والـcallers في الملف. |
-| `run_check(spec: dict, finding: dict, inputs: dict, project: Project)` | 166 | راجع التنفيذ والـcallers في الملف. |
-
-## app/checks_pilot_batch4/_fixtures.py
-
-| الدالة / method | السطر | الوصف |
-|---|---:|---|
-| `_Vars.__missing__(self, key)` | 6 | راجع التنفيذ والـcallers في الملف. |
-| `_fmt(value: str, variables: dict)` | 10 | راجع التنفيذ والـcallers في الملف. |
-| `_response(rules: dict, variables: dict)` | 14 | راجع التنفيذ والـcallers في الملف. |
-| `_not_found_status(rules_list: list[dict])` | 45 | راجع التنفيذ والـcallers في الملف. |
-| `responses(spec: dict, confirmed: bool)` | 52 | راجع التنفيذ والـcallers في الملف. |
-
-## app/checks_pilot_batch4/_specs.py
-
-| الدالة / method | السطر | الوصف |
-|---|---:|---|
-
-## app/checks_pilot_batch4/_specs_base.py
-
-| الدالة / method | السطر | الوصف |
-|---|---:|---|
-| `S(slug: str, title: str, category: str, severity: str, source: str, summary: str, tp: str, fp: str, keywords: list[str], confirm: dict, **kw)` | 13 | راجع التنفيذ والـcallers في الملف. |
-
-## app/checks_pilot_batch4/_specs_part1.py
-
-| الدالة / method | السطر | الوصف |
-|---|---:|---|
-
-## app/checks_pilot_batch4/_specs_part2.py
-
-| الدالة / method | السطر | الوصف |
-|---|---:|---|
-
-## app/checks_pilot_batch4/_specs_part3.py
-
-| الدالة / method | السطر | الوصف |
-|---|---:|---|
-
-## app/checks_pilot_batch4/_specs_part4.py
-
-| الدالة / method | السطر | الوصف |
-|---|---:|---|
-
-## app/checks_pilot_batch4/_specs_part5.py
-
-| الدالة / method | السطر | الوصف |
-|---|---:|---|
-
-## app/checks_pilot_batch4/opencode4_registry.py
-
-| الدالة / method | السطر | الوصف |
-|---|---:|---|
 
 ## app/cli.py
 
@@ -3904,96 +3913,97 @@
 | `_add_path_evidence(out: dict[str, str], span: str)` | 623 | راجع التنفيذ والـcallers في الملف. |
 | `structural_tokens(text: str | None)` | 677 | token -> class for each structured unit in `text`. |
 | `_looks_like_encoded_text(body: str)` | 757 | The body carries a base64 blob that stands for TEXT, not for bytes. |
-| `_s3_listing_response(headers)` | 1266 | راجع التنفيذ والـcallers في الملف. |
-| `_doc_copy_route(path)` | 1305 | True when the ROUTE itself says "documentation", not "service". |
-| `_body_stat(body_stats, key: str)` | 1367 | One captured count, or None when the capture has no such observation. |
-| `_names_spec_artifact(path)` | 1377 | True when the route itself names the document (openapi.yaml, api-docs). |
-| `_openapi_document(media: str, path, json_keys)` | 1388 | False when the "spec" is a paste, not a document a service serves. |
-| `_format_evidence_allowed(name: str, content_type, headers, path=None, body_stats=None, json_keys=None, allow=(), quoted=())` | 1408 | False when a served format is only a documentation copy. |
-| `detect_body_formats(body: bytes | str, limit: int=200000)` | 1474 | Ids of the served FORMATS present in `body` (see BODY_FORMATS). |
-| `detect_quoted_formats(body: bytes | str, path: str | None=None, limit: int=200000)` | 1528 | Format ids whose markers occur only in commentary or a quoted wrapper. |
-| `detect_quoted_formats.masked(spans)` | 1572 | راجع التنفيذ والـcallers في الملف. |
-| `_formats_named_in(text: str)` | 1613 | Format ids whose slug or phrases occur in `text` (ONE matcher). |
-| `_format_identity_text(playbook: 'Playbook')` | 1627 | The draft's identity: id + trigger (indicator/context). |
-| `_playbook_body_formats(playbook: 'Playbook')` | 1634 | Format ids whose wording this playbook uses, over ALL its text. |
-| `_playbook_trigger_formats(playbook: 'Playbook')` | 1671 | Format ids named by the playbook's IDENTITY, not its steps. |
-| `_playbook_evidence(playbook: 'Playbook')` | 1693 | token -> (field_weight, class) for one playbook, built ONCE per load. |
-| `_playbook_evidence.add(tok: str, weight: float, cls: str)` | 1697 | راجع التنفيذ والـcallers في الملف. |
-| `build_corpus_model(playbooks: list['Playbook'])` | 1783 | Corpus model: per-playbook evidence + document frequency of each token. |
-| `_specificity(df: dict[str, int], n: int, token: str)` | 1801 | Bounded (1+ln(N/df))/(1+ln N): rare-in-library tokens approach 1. |
-| `_population_evidence(findings: list[dict], evidence_list: list[dict | None])` | 1811 | Evidence used for corpus statistics, with LLM-restored formats removed. |
-| `_population_specificity(df: dict[str, int], n: int, token: str)` | 1828 | 1/(1+0.5*ln df) over THIS scan: common in findings = not evidence. |
-| `_live_host_value(value: str)` | 1838 | Drop a live_host page title; keep the host and the bracketed status. |
-| `_generic_structural(token: str, cls: str)` | 1867 | True when a structural token is too common to be a mechanism. |
-| `_cookie_attribute_tokens(facts, scheme: str='')` | 1936 | Attribute flags from captured cookie facts. Values are never present. |
-| `_has_user_action(forms)` | 1969 | True when a captured page offers an input a victim could be tricked into. |
-| `_response_tokens(finding: dict)` | 1986 | token -> (weight, class) from a captured anon/auth response block. |
-| `_raw_for_generic_tokens(finding: dict)` | 2197 | raw_json text WITHOUT the captured response block. |
-| `_finding_evidence(finding: dict)` | 2219 | token -> finding-side multiplier (1.0 direct, 0.25 raw_json). |
-| `_finding_evidence_fields(finding: dict)` | 2310 | token -> finding-field groups where it appeared. |
-| `_finding_evidence_fields.tag(tokens, group: str)` | 2322 | راجع التنفيذ والـcallers في الملف. |
-| `_value_parts(value: str)` | 2361 | Split the "host/path" value convention into (prose head, path tail). |
-| `_finding_population_df(findings: list[dict])` | 2376 | Document frequency of each evidence token across one scan's findings. |
-| `_evidence_label(token: str, cls: str)` | 2394 | راجع التنفيذ والـcallers في الملف. |
-| `_leading_kind(finding: dict)` | 2405 | راجع التنفيذ والـcallers في الملف. |
-| `_main_tokens(finding: dict)` | 2410 | Token set of the finding's MAIN fields (never raw_json). |
-| `_draft_identity(pb: 'Playbook')` | 2451 | Tokens that can identify what an untested draft is about. |
-| `_draft_identity_hay(finding: dict, evidence=None)` | 2464 | Structural text a draft's identity may legitimately match. |
-| `_draft_without_identity(pb: 'Playbook', finding: dict, hay: str | None=None, formats: set[str] | None=None)` | 2500 | True = this draft matched on words that say nothing about the finding. |
-| `_tech_products(text: str | None)` | 2533 | Products a banner (or a draft's identity) actually names. |
-| `_tech_product_conflict(playbook: Playbook, kind: str, finding: dict)` | 2556 | True = this draft names an Apache product the banner does not. |
-| `_host_tech_names(tech: list | str | None)` | 2586 | Tokenize host tech_stack software names with the matcher tokenizer. |
-| `_applies(playbook: Playbook, kind: str, tech)` | 2599 | 16.1 hard filter. True = may fire; False = score 0, no suggestion. |
-| `_excluded(playbook: Playbook, main_tokens: set[str])` | 2626 | 16.1 negative triggers. Returns the killing entry or None. |
-| `_suppressed(playbook: Playbook, finding: dict)` | 2640 | راجع التنفيذ والـcallers في الملف. |
-| `_suppressed_tok(playbook: Playbook, kind: str, tech, main_tokens: set[str])` | 2646 | Suppression with precomputed tokens (16.4 token cache path). |
-| `_force_allowed(playbook: Playbook, finding: dict)` | 2654 | Whether the A-23 force-list may bypass evidence for this finding. |
-| `tech_key(kind: str, tech_names)` | 2688 | Stats bucket for one finding: <kind>::<first-software-or-unknown>. |
-| `tech_signature(tech_names)` | 2702 | Lowercase sorted 'name version' tokens for dedup snapshots (≤500). |
-| `host_tech_names(db_path: Path, hostname: str)` | 2717 | Software names for one host (for stats keys + snapshots). |
-| `tech_snapshot_for(db_path: Path, hostname: str)` | 2727 | Dedup snapshot: full name+version rows (never names-only — the |
-| `success_prior(confirmed: int, executed: int)` | 2737 | Beta-mean prior. Small-sample sensitivity is EXPECTED (documented in |
-| `effective_tier(yaml_tier: str, overall: dict | None)` | 2743 | max(YAML floor, stats-derived tier) — pure computation, zero writes. |
-| `record_suggested(db_path: Path, playbook_id: str, kind: str, tech_names)` | 2756 | suggested++ on overall + tech-specific rows (called per suggestion). |
-| `record_executed(db_path: Path, playbook_id: str, kind: str, tech_names, verdict: str, redacted_evidence: str, service_id=None, event_id=None)` | 2767 | A unique event changes overall exactly once; service stats are a dimension. |
-| `record_rejected(db_path: Path, playbook_id: str, kind: str, tech_names)` | 2780 | rejected++ on overall + tech-specific rows (called per rejection). |
-| `_deduped(project: Project, hostname: str, playbook_id: str, service_id=None)` | 2791 | True when a prior CONFIRMED/NOT_FOUND execution covers current tech. |
-| `exclude_prompt_for(project: Project, match: dict)` | 2816 | Pattern proposal when (playbook × tech/kind) was rejected 3x, else None. |
-| `match_score(playbook: Playbook, finding: dict)` | 2834 | One pair, scored with a one-playbook corpus (no scan population). |
-| `_tech_identity_tokens(finding: dict)` | 2863 | Tokens of the SOFTWARE half of a tech finding's value. |
-| `_tier_gate(matched: list[tuple[str, str, set[str]]])` | 2880 | True = this pair may be suggested. THE threshold (2026-10-24): |
-| `observed_http_facts(finding: dict)` | 2949 | What the capture actually saw, limited to closed vocabularies. |
-| `_contradicted_by_capture(playbook: Playbook, observed: dict)` | 3006 | True when the response contradicts the draft's own confirmation rule. |
-| `_describes_missing_token(playbook: Playbook)` | 3118 | The draft claims a state change commits with NO anti-CSRF token. |
-| `_csrf_token_fields(evidence: dict)` | 3132 | Names of anti-CSRF token fields visible in the captured form. |
-| `_has_input_evidence(evidence: dict)` | 3156 | The capture shows the endpoint actually accepts input. |
-| `_csrf_contradicted(playbook: Playbook, evidence: dict | None)` | 3173 | True when the draft says "no token" and the evidence denies it. |
-| `_score_with(playbook: Playbook, kind: str, tech, ind_kws: list[str], ctx_kws: list[str], main_tokens: set[str], json_tokens: set[str], model: dict | None=None, evidence: dict[str, float] | None=None, evidence_fields: dict[str, set[str]] | None=None, identity_tokens: set[str] | None=None, observed: dict | None=None)` | 3192 | Evidence score for one playbook x finding pair. |
-| `_score_with.weight(kws, field_weight)` | 3249 | راجع التنفيذ والـcallers في الملف. |
-| `_load_one(path: Path)` | 3349 | Returns (playbook, None) on success or (None, error message). |
-| `load_playbooks(playbooks_dir: Path | None=None)` | 3374 | Hot-reload: read every *.yaml fresh. Invalid files are skipped + warned. |
-| `_library_dirs(base: Path | None=None)` | 3382 | Library dirs in load order. Explicit base = that dir only (tests); |
-| `load_playbooks_with_errors(playbooks_dir: Path | None=None)` | 3390 | Like load_playbooks, but also returns [(filename, error)] for bad files |
-| `host_tech_map(db_path: Path, hostnames)` | 3418 | hostname(lower) -> [software names] for applies_to filtering. |
-| `service_tech_map(db_path, findings)` | 3437 | راجع التنفيذ والـcallers في الملف. |
-| `_raw_obj(finding: dict)` | 3445 | راجع التنفيذ والـcallers في الملف. |
-| `_password_reset_path(finding: dict, raw: dict)` | 3453 | Structural password-reset endpoint shape (forgot/reset + password). |
-| `_served_reset_form(finding: dict)` | 3471 | True when the captured response IS a reset form, not prose about one. |
-| `_fuzz_anomaly(raw: dict)` | 3488 | One measurable response anomaly, or None. No timing data exists in the |
-| `signal_override(playbook_id: str, finding: dict)` | 3511 | Return the matching override-rule name, or None. |
-| `_gray_zone_metas(finding: dict)` | 3566 | Value-free facts for every format the copy guards refused on this route. |
-| `_apply_llm_reviews(findings: list[dict], reviewer)` | 3616 | Annotate findings with formats the reviewer cleared; never drop evidence. |
-| `match_all(playbooks: list[Playbook], findings: list[dict], tech_map: dict[str, list[str]] | None=None, stats: dict[tuple[str, str], dict] | None=None, boosts: dict[str, tuple[float, str]] | None=None, forced: set[tuple[str, str]] | None=None, llm_reviewer=None)` | 3657 | Match with optional per-host tech (applies_to) and priors (16.2). |
-| `_stat_row(stats: dict[tuple[str, str], dict] | None, playbook_id: str, kind: str, tech: list[str] | None, service_id=None)` | 3811 | Most specific stat row with any signal (executions or dismissals). |
-| `_prior_for(stats: dict[tuple[str, str], dict] | None, playbook_id: str, kind: str, tech: list[str] | None, service_id=None)` | 3831 | (prior, note). Tech-specific row wins, else overall, else neutral. |
-| `_dismiss_factor(stats: dict[tuple[str, str], dict] | None, playbook_id: str, kind: str, tech: list[str] | None, service_id=None)` | 3850 | A-29: operator dismissals downweight ORDERING only (never the score, |
-| `exploit_ordering_boost(project_name: str, software_names, watchlist_path: Path | None=None)` | 3867 | A-28: KEV / EPSS ordering-only boost, bounded by EXPLOIT_BOOST_MAX. |
-| `_suggestion_endpoint_key(finding: dict)` | 3899 | GLM 5.4 canonical key: (scheme, host, lower(path-without-query), param). |
-| `suggestion_slot(match: dict)` | 3929 | The queue's dedupe slot: (host, path, param, playbook). |
-| `fold_suggestions(rows)` | 3953 | Group pending suggestions by slot, anchored on any decided row. |
-| `match_and_record(project: Project, scan_id: int, playbooks_dir: Path | None=None)` | 3995 | Load (hot), match this scan's findings, record status='suggested' rows. |
-| `find_playbook_file(playbook_id: str)` | 4075 | Locate the YAML file behind an id across both library dirs. |
-| `append_exclude_pattern(playbook_id: str, pattern: str)` | 4093 | 16.2 negative memory: THE ONLY runtime YAML-write path in Udjat. |
+| `_looks_like_json_document(body: str)` | 794 | The response body itself is a JSON document, not an HTML page. |
+| `_s3_listing_response(headers)` | 1296 | راجع التنفيذ والـcallers في الملف. |
+| `_doc_copy_route(path)` | 1335 | True when the ROUTE itself says "documentation", not "service". |
+| `_body_stat(body_stats, key: str)` | 1397 | One captured count, or None when the capture has no such observation. |
+| `_names_spec_artifact(path)` | 1407 | True when the route itself names the document (openapi.yaml, api-docs). |
+| `_openapi_document(media: str, path, json_keys)` | 1418 | False when the "spec" is a paste, not a document a service serves. |
+| `_format_evidence_allowed(name: str, content_type, headers, path=None, body_stats=None, json_keys=None, allow=(), quoted=())` | 1438 | False when a served format is only a documentation copy. |
+| `detect_body_formats(body: bytes | str, limit: int=200000)` | 1504 | Ids of the served FORMATS present in `body` (see BODY_FORMATS). |
+| `detect_quoted_formats(body: bytes | str, path: str | None=None, limit: int=200000)` | 1558 | Format ids whose markers occur only in commentary or a quoted wrapper. |
+| `detect_quoted_formats.masked(spans)` | 1602 | راجع التنفيذ والـcallers في الملف. |
+| `_formats_named_in(text: str)` | 1643 | Format ids whose slug or phrases occur in `text` (ONE matcher). |
+| `_format_identity_text(playbook: 'Playbook')` | 1657 | The draft's identity: id + trigger (indicator/context). |
+| `_playbook_body_formats(playbook: 'Playbook')` | 1664 | Format ids whose wording this playbook uses, over ALL its text. |
+| `_playbook_trigger_formats(playbook: 'Playbook')` | 1701 | Format ids named by the playbook's IDENTITY, not its steps. |
+| `_playbook_evidence(playbook: 'Playbook')` | 1723 | token -> (field_weight, class) for one playbook, built ONCE per load. |
+| `_playbook_evidence.add(tok: str, weight: float, cls: str)` | 1727 | راجع التنفيذ والـcallers في الملف. |
+| `build_corpus_model(playbooks: list['Playbook'])` | 1813 | Corpus model: per-playbook evidence + document frequency of each token. |
+| `_specificity(df: dict[str, int], n: int, token: str)` | 1831 | Bounded (1+ln(N/df))/(1+ln N): rare-in-library tokens approach 1. |
+| `_population_evidence(findings: list[dict], evidence_list: list[dict | None])` | 1841 | Evidence used for corpus statistics, with LLM-restored formats removed. |
+| `_population_specificity(df: dict[str, int], n: int, token: str)` | 1858 | 1/(1+0.5*ln df) over THIS scan: common in findings = not evidence. |
+| `_live_host_value(value: str)` | 1868 | Drop a live_host page title; keep the host and the bracketed status. |
+| `_generic_structural(token: str, cls: str)` | 1897 | True when a structural token is too common to be a mechanism. |
+| `_cookie_attribute_tokens(facts, scheme: str='')` | 1966 | Attribute flags from captured cookie facts. Values are never present. |
+| `_has_user_action(forms)` | 1999 | True when a captured page offers an input a victim could be tricked into. |
+| `_response_tokens(finding: dict)` | 2016 | token -> (weight, class) from a captured anon/auth response block. |
+| `_raw_for_generic_tokens(finding: dict)` | 2227 | raw_json text WITHOUT the captured response block. |
+| `_finding_evidence(finding: dict)` | 2249 | token -> finding-side multiplier (1.0 direct, 0.25 raw_json). |
+| `_finding_evidence_fields(finding: dict)` | 2340 | token -> finding-field groups where it appeared. |
+| `_finding_evidence_fields.tag(tokens, group: str)` | 2352 | راجع التنفيذ والـcallers في الملف. |
+| `_value_parts(value: str)` | 2391 | Split the "host/path" value convention into (prose head, path tail). |
+| `_finding_population_df(findings: list[dict])` | 2406 | Document frequency of each evidence token across one scan's findings. |
+| `_evidence_label(token: str, cls: str)` | 2424 | راجع التنفيذ والـcallers في الملف. |
+| `_leading_kind(finding: dict)` | 2435 | راجع التنفيذ والـcallers في الملف. |
+| `_main_tokens(finding: dict)` | 2440 | Token set of the finding's MAIN fields (never raw_json). |
+| `_draft_identity(pb: 'Playbook')` | 2481 | Tokens that can identify what an untested draft is about. |
+| `_draft_identity_hay(finding: dict, evidence=None)` | 2494 | Structural text a draft's identity may legitimately match. |
+| `_draft_without_identity(pb: 'Playbook', finding: dict, hay: str | None=None, formats: set[str] | None=None)` | 2530 | True = this draft matched on words that say nothing about the finding. |
+| `_tech_products(text: str | None)` | 2563 | Products a banner (or a draft's identity) actually names. |
+| `_tech_product_conflict(playbook: Playbook, kind: str, finding: dict)` | 2586 | True = this draft names an Apache product the banner does not. |
+| `_host_tech_names(tech: list | str | None)` | 2616 | Tokenize host tech_stack software names with the matcher tokenizer. |
+| `_applies(playbook: Playbook, kind: str, tech)` | 2629 | 16.1 hard filter. True = may fire; False = score 0, no suggestion. |
+| `_excluded(playbook: Playbook, main_tokens: set[str])` | 2656 | 16.1 negative triggers. Returns the killing entry or None. |
+| `_suppressed(playbook: Playbook, finding: dict)` | 2670 | راجع التنفيذ والـcallers في الملف. |
+| `_suppressed_tok(playbook: Playbook, kind: str, tech, main_tokens: set[str])` | 2676 | Suppression with precomputed tokens (16.4 token cache path). |
+| `_force_allowed(playbook: Playbook, finding: dict)` | 2684 | Whether the A-23 force-list may bypass evidence for this finding. |
+| `tech_key(kind: str, tech_names)` | 2718 | Stats bucket for one finding: <kind>::<first-software-or-unknown>. |
+| `tech_signature(tech_names)` | 2732 | Lowercase sorted 'name version' tokens for dedup snapshots (≤500). |
+| `host_tech_names(db_path: Path, hostname: str)` | 2747 | Software names for one host (for stats keys + snapshots). |
+| `tech_snapshot_for(db_path: Path, hostname: str)` | 2757 | Dedup snapshot: full name+version rows (never names-only — the |
+| `success_prior(confirmed: int, executed: int)` | 2767 | Beta-mean prior. Small-sample sensitivity is EXPECTED (documented in |
+| `effective_tier(yaml_tier: str, overall: dict | None)` | 2773 | max(YAML floor, stats-derived tier) — pure computation, zero writes. |
+| `record_suggested(db_path: Path, playbook_id: str, kind: str, tech_names)` | 2786 | suggested++ on overall + tech-specific rows (called per suggestion). |
+| `record_executed(db_path: Path, playbook_id: str, kind: str, tech_names, verdict: str, redacted_evidence: str, service_id=None, event_id=None)` | 2797 | A unique event changes overall exactly once; service stats are a dimension. |
+| `record_rejected(db_path: Path, playbook_id: str, kind: str, tech_names)` | 2810 | rejected++ on overall + tech-specific rows (called per rejection). |
+| `_deduped(project: Project, hostname: str, playbook_id: str, service_id=None)` | 2821 | True when a prior CONFIRMED/NOT_FOUND execution covers current tech. |
+| `exclude_prompt_for(project: Project, match: dict)` | 2846 | Pattern proposal when (playbook × tech/kind) was rejected 3x, else None. |
+| `match_score(playbook: Playbook, finding: dict)` | 2864 | One pair, scored with a one-playbook corpus (no scan population). |
+| `_tech_identity_tokens(finding: dict)` | 2893 | Tokens of the SOFTWARE half of a tech finding's value. |
+| `_tier_gate(matched: list[tuple[str, str, set[str]]])` | 2910 | True = this pair may be suggested. THE threshold (2026-10-24): |
+| `observed_http_facts(finding: dict)` | 2979 | What the capture actually saw, limited to closed vocabularies. |
+| `_contradicted_by_capture(playbook: Playbook, observed: dict)` | 3036 | True when the response contradicts the draft's own confirmation rule. |
+| `_describes_missing_token(playbook: Playbook)` | 3148 | The draft claims a state change commits with NO anti-CSRF token. |
+| `_csrf_token_fields(evidence: dict)` | 3162 | Names of anti-CSRF token fields visible in the captured form. |
+| `_has_input_evidence(evidence: dict)` | 3186 | The capture shows the endpoint actually accepts input. |
+| `_csrf_contradicted(playbook: Playbook, evidence: dict | None)` | 3203 | True when the draft says "no token" and the evidence denies it. |
+| `_score_with(playbook: Playbook, kind: str, tech, ind_kws: list[str], ctx_kws: list[str], main_tokens: set[str], json_tokens: set[str], model: dict | None=None, evidence: dict[str, float] | None=None, evidence_fields: dict[str, set[str]] | None=None, identity_tokens: set[str] | None=None, observed: dict | None=None)` | 3222 | Evidence score for one playbook x finding pair. |
+| `_score_with.weight(kws, field_weight)` | 3279 | راجع التنفيذ والـcallers في الملف. |
+| `_load_one(path: Path)` | 3379 | Returns (playbook, None) on success or (None, error message). |
+| `load_playbooks(playbooks_dir: Path | None=None)` | 3404 | Hot-reload: read every *.yaml fresh. Invalid files are skipped + warned. |
+| `_library_dirs(base: Path | None=None)` | 3412 | Library dirs in load order. Explicit base = that dir only (tests); |
+| `load_playbooks_with_errors(playbooks_dir: Path | None=None)` | 3420 | Like load_playbooks, but also returns [(filename, error)] for bad files |
+| `host_tech_map(db_path: Path, hostnames)` | 3448 | hostname(lower) -> [software names] for applies_to filtering. |
+| `service_tech_map(db_path, findings)` | 3467 | راجع التنفيذ والـcallers في الملف. |
+| `_raw_obj(finding: dict)` | 3475 | راجع التنفيذ والـcallers في الملف. |
+| `_password_reset_path(finding: dict, raw: dict)` | 3483 | Structural password-reset endpoint shape (forgot/reset + password). |
+| `_served_reset_form(finding: dict)` | 3501 | True when the captured response IS a reset form, not prose about one. |
+| `_fuzz_anomaly(raw: dict)` | 3518 | One measurable response anomaly, or None. No timing data exists in the |
+| `signal_override(playbook_id: str, finding: dict)` | 3541 | Return the matching override-rule name, or None. |
+| `_gray_zone_metas(finding: dict)` | 3596 | Value-free facts for every format the copy guards refused on this route. |
+| `_apply_llm_reviews(findings: list[dict], reviewer)` | 3646 | Annotate findings with formats the reviewer cleared; never drop evidence. |
+| `match_all(playbooks: list[Playbook], findings: list[dict], tech_map: dict[str, list[str]] | None=None, stats: dict[tuple[str, str], dict] | None=None, boosts: dict[str, tuple[float, str]] | None=None, forced: set[tuple[str, str]] | None=None, llm_reviewer=None)` | 3687 | Match with optional per-host tech (applies_to) and priors (16.2). |
+| `_stat_row(stats: dict[tuple[str, str], dict] | None, playbook_id: str, kind: str, tech: list[str] | None, service_id=None)` | 3841 | Most specific stat row with any signal (executions or dismissals). |
+| `_prior_for(stats: dict[tuple[str, str], dict] | None, playbook_id: str, kind: str, tech: list[str] | None, service_id=None)` | 3861 | (prior, note). Tech-specific row wins, else overall, else neutral. |
+| `_dismiss_factor(stats: dict[tuple[str, str], dict] | None, playbook_id: str, kind: str, tech: list[str] | None, service_id=None)` | 3880 | A-29: operator dismissals downweight ORDERING only (never the score, |
+| `exploit_ordering_boost(project_name: str, software_names, watchlist_path: Path | None=None)` | 3897 | A-28: KEV / EPSS ordering-only boost, bounded by EXPLOIT_BOOST_MAX. |
+| `_suggestion_endpoint_key(finding: dict)` | 3929 | GLM 5.4 canonical key: (scheme, host, lower(path-without-query), param). |
+| `suggestion_slot(match: dict)` | 3959 | The queue's dedupe slot: (host, path, param, playbook). |
+| `fold_suggestions(rows)` | 3983 | Group pending suggestions by slot, anchored on any decided row. |
+| `match_and_record(project: Project, scan_id: int, playbooks_dir: Path | None=None)` | 4025 | Load (hot), match this scan's findings, record status='suggested' rows. |
+| `find_playbook_file(playbook_id: str)` | 4105 | Locate the YAML file behind an id across both library dirs. |
+| `append_exclude_pattern(playbook_id: str, pattern: str)` | 4123 | 16.2 negative memory: THE ONLY runtime YAML-write path in Udjat. |
 
 ## app/policy_suite.py
 
@@ -4201,40 +4211,40 @@
 | `_quote_label(measure: dict | None, param: str, path: str, field_type: str, method: str, scan_id: int)` | 1788 | Suggestion text that names what was measured, not just what was assumed. |
 | `_bridge_probe_key(hostname: str, candidate: dict, row: dict, playbook_id: str)` | 1809 | Identity of the live request a suggestion would send. |
 | `_bridge_form_inputs(project, scan_id: int, playbook_engine)` | 1824 | Queue behavioural probes for observed forms/params (suggestion only). |
-| `_bridge_browser_discovery_authz(project, scan_id: int, playbook_engine)` | 2191 | Suggest the two assisted AUTHZ checks for browser-discovered inputs. |
-| `_second_order_suggestions(project, rows, scan_id: int, engine)` | 2269 | Queue second-order candidates for a project that has a session. |
-| `_weak_id_probe_enabled()` | 2344 | راجع التنفيذ والـcallers في الملف. |
-| `_session_cookie_header(project, host: str)` | 2349 | The saved session's Cookie header for this host, or "". |
-| `_rotated_cookie_name(project, url: str, cookie_header: str)` | 2371 | Name of the cookie this action reissues, or "". |
-| `_rotated_cookie_name.probe()` | 2385 | راجع التنفيذ والـcallers في الملف. |
-| `_confirm_weak_session(project, url: str, cookie_name: str, cookie_header: str)` | 2411 | (confirmed, one-line evidence) from the existing bounded probe. |
-| `_identity_records(payload)` | 2470 | How many identity-bearing records a JSON collection holds (0 = none). |
-| `_role_sessions(project, host: str)` | 2502 | (privileged, ordinary) saved sessions on this host, by declared role. |
-| `_role_sessions._is_lower_role(session)` | 2514 | راجع التنفيذ والـcallers في الملف. |
-| `_fetch_json(project, url: str, auth: dict[str, str] | None)` | 2533 | (status, parsed JSON or None) for one session. Never raises. |
-| `_fetch_json.call()` | 2539 | راجع التنفيذ والـcallers في الملف. |
-| `_bridge_authz(project, scan_id: int, playbook_engine)` | 2560 | A lower role receiving the same identity collection as a privileged one. |
-| `_urlsplit_safe(url: str)` | 2772 | urlsplit for untrusted capture rows; malformed URLs are not fatal. |
-| `_side_field(blob, field: str)` | 2780 | One field of a stored capture side, or None. |
-| `_capture_facts(project, rows: list[dict])` | 2793 | endpoint_id -> {cookies: [facts], post_actions: [...], url: str}. |
-| `_bridge_session_and_csrf(project, scan_id: int, playbook_engine)` | 2830 | Two classes whose evidence lives in the cookie, not in the form. |
-| `_csp_directives(policy: str)` | 3045 | directive name -> source list, lowercased name, original sources. |
-| `csp_relaxations(policy: str)` | 3056 | Which script restrictions this policy gives up. Empty means tight. |
-| `_bridge_security_headers(project, scan_id: int, playbook_engine)` | 3106 | A permissive CSP is visible only in a response header. |
-| `heartbeat_error(scan_id: int)` | 3217 | راجع التنفيذ والـcallers في الملف. |
-| `register_scan_stop(scan_id: int)` | 3227 | Create the stop event for a scan owned by this process. |
-| `request_scan_stop(scan_id: int)` | 3235 | Ask a running scan to stop; False when this process does not own it. |
-| `clear_scan_stop(scan_id: int)` | 3245 | راجع التنفيذ والـcallers في الملف. |
-| `_start_heartbeat(db_path: Path, scan_id: int)` | 3250 | Daemon beat proving this process is still working on `scan_id`. |
-| `_start_heartbeat.beat()` | 3259 | راجع التنفيذ والـcallers في الملف. |
-| `_run_scan(project: Project, collector_names: list[str] | None=None, workdir: Path | None=None, on_progress: ProgressFn | None=None, scan_id: int | None=None, max_workers: int=4, include_subdomains: bool=True)` | 3293 | راجع التنفيذ والـcallers في الملف. |
-| `_run_scan._beat()` | 3354 | راجع التنفيذ والـcallers في الملف. |
-| `_run_scan.on_progress(name, state, info=None)` | 3369 | راجع التنفيذ والـcallers في الملف. |
-| `_run_scan._one(cname: str)` | 3436 | راجع التنفيذ والـcallers في الملف. |
-| `_error_site(exc: BaseException)` | 3614 | file:line of the innermost frame, for a one-line error report. |
-| `_readable_error(exc: BaseException)` | 3632 | An exception message an operator can read. |
-| `run_scan(project, *args, **kwargs)` | 3652 | Scan a local DB mirror and export atomically. |
-| `_run_scan_impl(project, collector_names=None, workdir=None, on_progress=None, scan_id=None, max_workers=4, include_subdomains=True, scope_lines=None, session=None)` | 3677 | Serialize each project across callers; independent collectors run concurrently. |
+| `_bridge_browser_discovery_authz(project, scan_id: int, playbook_engine)` | 2174 | Suggest the two assisted AUTHZ checks for browser-discovered inputs. |
+| `_second_order_suggestions(project, rows, scan_id: int, engine)` | 2252 | Queue second-order candidates for a project that has a session. |
+| `_weak_id_probe_enabled()` | 2336 | راجع التنفيذ والـcallers في الملف. |
+| `_session_cookie_header(project, host: str)` | 2341 | The saved session's Cookie header for this host, or "". |
+| `_rotated_cookie_name(project, url: str, cookie_header: str)` | 2363 | Name of the cookie this action reissues, or "". |
+| `_rotated_cookie_name.probe()` | 2377 | راجع التنفيذ والـcallers في الملف. |
+| `_confirm_weak_session(project, url: str, cookie_name: str, cookie_header: str)` | 2403 | (confirmed, one-line evidence) from the existing bounded probe. |
+| `_identity_records(payload)` | 2462 | How many identity-bearing records a JSON collection holds (0 = none). |
+| `_role_sessions(project, host: str)` | 2494 | (privileged, ordinary) saved sessions on this host, by declared role. |
+| `_role_sessions._is_lower_role(session)` | 2506 | راجع التنفيذ والـcallers في الملف. |
+| `_fetch_json(project, url: str, auth: dict[str, str] | None)` | 2525 | (status, parsed JSON or None) for one session. Never raises. |
+| `_fetch_json.call()` | 2531 | راجع التنفيذ والـcallers في الملف. |
+| `_bridge_authz(project, scan_id: int, playbook_engine)` | 2552 | A lower role receiving the same identity collection as a privileged one. |
+| `_urlsplit_safe(url: str)` | 2764 | urlsplit for untrusted capture rows; malformed URLs are not fatal. |
+| `_side_field(blob, field: str)` | 2772 | One field of a stored capture side, or None. |
+| `_capture_facts(project, rows: list[dict])` | 2785 | endpoint_id -> {cookies: [facts], post_actions: [...], url: str}. |
+| `_bridge_session_and_csrf(project, scan_id: int, playbook_engine)` | 2822 | Two classes whose evidence lives in the cookie, not in the form. |
+| `_csp_directives(policy: str)` | 3037 | directive name -> source list, lowercased name, original sources. |
+| `csp_relaxations(policy: str)` | 3048 | Which script restrictions this policy gives up. Empty means tight. |
+| `_bridge_security_headers(project, scan_id: int, playbook_engine)` | 3098 | A permissive CSP is visible only in a response header. |
+| `heartbeat_error(scan_id: int)` | 3209 | راجع التنفيذ والـcallers في الملف. |
+| `register_scan_stop(scan_id: int)` | 3219 | Create the stop event for a scan owned by this process. |
+| `request_scan_stop(scan_id: int)` | 3227 | Ask a running scan to stop; False when this process does not own it. |
+| `clear_scan_stop(scan_id: int)` | 3237 | راجع التنفيذ والـcallers في الملف. |
+| `_start_heartbeat(db_path: Path, scan_id: int)` | 3242 | Daemon beat proving this process is still working on `scan_id`. |
+| `_start_heartbeat.beat()` | 3251 | راجع التنفيذ والـcallers في الملف. |
+| `_run_scan(project: Project, collector_names: list[str] | None=None, workdir: Path | None=None, on_progress: ProgressFn | None=None, scan_id: int | None=None, max_workers: int=4, include_subdomains: bool=True)` | 3285 | راجع التنفيذ والـcallers في الملف. |
+| `_run_scan._beat()` | 3346 | راجع التنفيذ والـcallers في الملف. |
+| `_run_scan.on_progress(name, state, info=None)` | 3361 | راجع التنفيذ والـcallers في الملف. |
+| `_run_scan._one(cname: str)` | 3428 | راجع التنفيذ والـcallers في الملف. |
+| `_error_site(exc: BaseException)` | 3606 | file:line of the innermost frame, for a one-line error report. |
+| `_readable_error(exc: BaseException)` | 3624 | An exception message an operator can read. |
+| `run_scan(project, *args, **kwargs)` | 3644 | Scan a local DB mirror and export atomically. |
+| `_run_scan_impl(project, collector_names=None, workdir=None, on_progress=None, scan_id=None, max_workers=4, include_subdomains=True, scope_lines=None, session=None)` | 3669 | Serialize each project across callers; independent collectors run concurrently. |
 
 ## app/scheduler.py
 
@@ -4831,28 +4841,29 @@
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `_UploadHTTP.__init__(self, post_code=201, location='/uploads/', body_kind='location', fetch_code=200, content_type='text/html', fetch_fail=False, no_candidate=False)` | 21 | راجع التنفيذ والـcallers في الملف. |
-| `_UploadHTTP.__call__(self, method, url, **kwargs)` | 35 | راجع التنفيذ والـcallers في الملف. |
-| `UploadProbeTests._finding(self)` | 59 | راجع التنفيذ والـcallers في الملف. |
-| `UploadProbeTests._run(self, fake, inputs=None)` | 66 | راجع التنفيذ والـcallers في الملف. |
-| `UploadProbeTests.test_stored_html_upload_confirms_in_two_requests(self)` | 73 | راجع التنفيذ والـcallers في الملف. |
-| `UploadProbeTests.test_json_body_candidate_is_used(self)` | 82 | راجع التنفيذ والـcallers في الملف. |
-| `UploadProbeTests.test_wrong_content_type_is_not_found(self)` | 88 | راجع التنفيذ والـcallers في الملف. |
-| `UploadProbeTests.test_access_denied_upload_is_inconclusive_after_one_request(self)` | 94 | راجع التنفيذ والـcallers في الملف. |
-| `UploadProbeTests.test_accepted_without_candidate_is_inconclusive(self)` | 101 | راجع التنفيذ والـcallers في الملف. |
-| `UploadProbeTests.test_operator_fetch_url_override(self)` | 108 | راجع التنفيذ والـcallers في الملف. |
-| `UploadProbeTests.test_fetch_back_failure_is_inconclusive(self)` | 116 | راجع التنفيذ والـcallers في الملف. |
-| `UploadProbeTests.test_confirm_is_mandatory(self)` | 121 | راجع التنفيذ والـcallers في الملف. |
-| `UploadProbeTests.test_scope_registry_and_whitelist(self)` | 128 | راجع التنفيذ والـcallers في الملف. |
-| `UploadProbeTests.test_prefill_from_endpoint_finding(self)` | 148 | راجع التنفيذ والـcallers في الملف. |
-| `UploadBridgeTests._seed(self, path)` | 159 | راجع التنفيذ والـcallers في الملف. |
-| `UploadBridgeTests._matches(self)` | 168 | راجع التنفيذ والـcallers في الملف. |
-| `UploadBridgeTests.test_upload_shaped_endpoint_reaches_the_playbook(self)` | 172 | راجع التنفيذ والـcallers في الملف. |
-| `UploadBridgeTests.test_non_upload_path_is_ignored(self)` | 180 | راجع التنفيذ والـcallers في الملف. |
-| `UploadBridgeTests.test_query_parameter_names_are_not_upload_paths(self)` | 186 | راجع التنفيذ والـcallers في الملف. |
-| `UploadBridgeTests.test_the_route_named_by_the_word_still_counts(self)` | 194 | راجع التنفيذ والـcallers في الملف. |
-| `UploadBridgeTests.test_static_asset_file_is_not_an_upload_surface(self)` | 203 | راجع التنفيذ والـcallers في الملف. |
-| `UploadBridgeTests.test_upload_verb_keeps_a_file_named_path(self)` | 217 | راجع التنفيذ والـcallers في الملف. |
+| `_UploadHTTP.__init__(self, post_code=201, location='/uploads/', body_kind='location', fetch_code=200, content_type='text/html', fetch_fail=False, no_candidate=False, serve_marker=True)` | 21 | راجع التنفيذ والـcallers في الملف. |
+| `_UploadHTTP.__call__(self, method, url, **kwargs)` | 36 | راجع التنفيذ والـcallers في الملف. |
+| `UploadProbeTests._finding(self)` | 61 | راجع التنفيذ والـcallers في الملف. |
+| `UploadProbeTests._run(self, fake, inputs=None)` | 68 | راجع التنفيذ والـcallers في الملف. |
+| `UploadProbeTests.test_stored_html_upload_confirms_in_two_requests(self)` | 75 | راجع التنفيذ والـcallers في الملف. |
+| `UploadProbeTests.test_json_body_candidate_is_used(self)` | 84 | راجع التنفيذ والـcallers في الملف. |
+| `UploadProbeTests.test_wrong_content_type_is_not_found(self)` | 90 | راجع التنفيذ والـcallers في الملف. |
+| `UploadProbeTests.test_access_denied_upload_is_inconclusive_after_one_request(self)` | 96 | راجع التنفيذ والـcallers في الملف. |
+| `UploadProbeTests.test_accepted_without_candidate_is_inconclusive(self)` | 103 | راجع التنفيذ والـcallers في الملف. |
+| `UploadProbeTests.test_operator_fetch_url_override(self)` | 110 | راجع التنفيذ والـcallers في الملف. |
+| `UploadProbeTests.test_fetch_back_failure_is_inconclusive(self)` | 118 | راجع التنفيذ والـcallers في الملف. |
+| `UploadProbeTests.test_missing_marker_at_the_derived_url_is_inconclusive(self)` | 123 | راجع التنفيذ والـcallers في الملف. |
+| `UploadProbeTests.test_confirm_is_mandatory(self)` | 132 | راجع التنفيذ والـcallers في الملف. |
+| `UploadProbeTests.test_scope_registry_and_whitelist(self)` | 139 | راجع التنفيذ والـcallers في الملف. |
+| `UploadProbeTests.test_prefill_from_endpoint_finding(self)` | 159 | راجع التنفيذ والـcallers في الملف. |
+| `UploadBridgeTests._seed(self, path)` | 170 | راجع التنفيذ والـcallers في الملف. |
+| `UploadBridgeTests._matches(self)` | 179 | راجع التنفيذ والـcallers في الملف. |
+| `UploadBridgeTests.test_upload_shaped_endpoint_reaches_the_playbook(self)` | 183 | راجع التنفيذ والـcallers في الملف. |
+| `UploadBridgeTests.test_non_upload_path_is_ignored(self)` | 191 | راجع التنفيذ والـcallers في الملف. |
+| `UploadBridgeTests.test_query_parameter_names_are_not_upload_paths(self)` | 197 | راجع التنفيذ والـcallers في الملف. |
+| `UploadBridgeTests.test_the_route_named_by_the_word_still_counts(self)` | 205 | راجع التنفيذ والـcallers في الملف. |
+| `UploadBridgeTests.test_static_asset_file_is_not_an_upload_surface(self)` | 214 | راجع التنفيذ والـcallers في الملف. |
+| `UploadBridgeTests.test_upload_verb_keeps_a_file_named_path(self)` | 228 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_a23_engine.py
 
@@ -6256,9 +6267,9 @@
 | `SecondOrderSessionCookieTest.test_a_session_bound_to_another_host_changes_nothing(self)` | 325 | راجع التنفيذ والـcallers في الملف. |
 | `RegistrationTest.test_all_three_are_automated(self)` | 340 | راجع التنفيذ والـcallers في الملف. |
 | `RegistrationTest.test_each_asks_for_a_page_and_no_write(self)` | 345 | راجع التنفيذ والـcallers في الملف. |
-| `RegistrationTest.test_the_checks_themselves_ask_for_no_confirmation_checkbox(self)` | 355 | راجع التنفيذ والـcallers في الملف. |
-| `AutoRunGuardTest.test_second_order_is_skipped_without_an_operator_marker(self)` | 371 | راجع التنفيذ والـcallers في الملف. |
-| `AutoRunGuardTest.test_the_two_page_checks_can_be_prefilled_from_a_finding(self)` | 378 | راجع التنفيذ والـcallers في الملف. |
+| `RegistrationTest.test_second_order_exposes_an_optional_write_confirmation(self)` | 356 | راجع التنفيذ والـcallers في الملف. |
+| `AutoRunGuardTest.test_second_order_is_skipped_without_an_operator_marker(self)` | 373 | راجع التنفيذ والـcallers في الملف. |
+| `AutoRunGuardTest.test_the_two_page_checks_can_be_prefilled_from_a_finding(self)` | 380 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_csrf_token_suppression.py
 
@@ -6607,112 +6618,112 @@
 | `LoginBridgeTests.test_a_registration_form_is_not_a_login_surface(self)` | 438 | راجع التنفيذ والـcallers في الملف. |
 | `LoginBridgeTests.test_the_login_form_next_to_it_still_counts(self)` | 449 | راجع التنفيذ والـcallers في الملف. |
 | `LoginBridgeTests.test_a_token_only_password_form_is_not_a_login(self)` | 458 | راجع التنفيذ والـcallers في الملف. |
-| `LoginBridgeTests.test_a_login_form_also_queues_an_injection_suggestion(self)` | 470 | راجع التنفيذ والـcallers في الملف. |
-| `LoginBridgeTests.test_a_registration_form_queues_no_injection_suggestion(self)` | 480 | راجع التنفيذ والـcallers في الملف. |
-| `LoginBridgeTests.test_a_plain_search_form_gets_no_LOGIN_bridge_suggestion(self)` | 488 | راجع التنفيذ والـcallers في الملف. |
-| `LoginBridgeTests.test_one_injection_suggestion_per_form_however_many_routes(self)` | 500 | راجع التنفيذ والـcallers في الملف. |
-| `LoginBridgeTests.test_account_recovery_form_is_not_a_login_surface(self)` | 506 | راجع التنفيذ والـcallers في الملف. |
-| `LoginBridgeTests.test_the_suggestion_names_the_identity_slot(self)` | 519 | راجع التنفيذ والـcallers في الملف. |
-| `LoginBridgeTests.test_profile_upload_form_with_password_is_not_a_login(self)` | 531 | راجع التنفيذ والـcallers في الملف. |
-| `LoginBridgeTests.test_js_json_login_gets_a_json_sqlmap_suggestion(self)` | 547 | راجع التنفيذ والـcallers في الملف. |
-| `ReflectionGateTests.setUp(self)` | 579 | راجع التنفيذ والـcallers في الملف. |
-| `ReflectionGateTests.add_form(self)` | 586 | راجع التنفيذ والـcallers في الملف. |
-| `ReflectionGateTests.suggestions(self)` | 601 | راجع التنفيذ والـcallers في الملف. |
-| `ReflectionGateTests.test_no_reflection_means_no_dalfox_bridge_suggestion(self)` | 609 | راجع التنفيذ والـcallers في الملف. |
-| `ReflectionGateTests.test_raw_reflection_for_the_same_param_admits_dalfox(self)` | 614 | راجع التنفيذ والـcallers في الملف. |
-| `CookieBridgeTests.setUp(self)` | 632 | راجع التنفيذ والـcallers في الملف. |
-| `CookieBridgeTests.add(self, path, page='', cookies=None, post_actions=None)` | 639 | راجع التنفيذ والـcallers في الملف. |
-| `CookieBridgeTests.csrf_hits(self)` | 659 | راجع التنفيذ والـcallers في الملف. |
-| `CookieBridgeTests.findings(self)` | 662 | راجع التنفيذ والـcallers في الملف. |
-| `CookieBridgeTests.bridge(self)` | 670 | راجع التنفيذ والـcallers في الملف. |
-| `CookieBridgeTests.test_a_session_cookie_is_recorded_but_not_claimed(self)` | 688 | راجع التنفيذ والـcallers في الملف. |
-| `CookieBridgeTests.test_one_finding_per_cookie_name_not_per_route(self)` | 696 | راجع التنفيذ والـcallers في الملف. |
-| `CookieBridgeTests.test_a_second_cookie_name_is_a_second_question(self)` | 702 | راجع التنفيذ والـcallers في الملف. |
-| `CookieBridgeTests.test_the_probe_never_runs_without_the_flag(self)` | 709 | راجع التنفيذ والـcallers في الملف. |
-| `CookieBridgeTests.test_a_confirmed_sequence_is_the_only_thing_that_claims_weakness(self)` | 719 | راجع التنفيذ والـcallers في الملف. |
-| `CookieBridgeTests.test_an_inconclusive_probe_claims_nothing(self)` | 732 | راجع التنفيذ والـcallers في الملف. |
-| `CookieBridgeTests.test_a_redacted_cookie_name_never_becomes_a_suggestion(self)` | 746 | راجع التنفيذ والـcallers في الملف. |
-| `CookieBridgeTests.test_a_non_session_cookie_is_not_a_weak_id_question(self)` | 753 | راجع التنفيذ والـcallers في الملف. |
-| `CookieBridgeTests.test_token_less_password_form_without_samesite_is_a_csrf_candidate(self)` | 758 | راجع التنفيذ والـcallers في الملف. |
-| `CookieBridgeTests.test_samesite_is_the_defence_that_silences_the_rule(self)` | 763 | راجع التنفيذ والـcallers في الملف. |
-| `CookieBridgeTests.test_a_token_field_silences_the_rule(self)` | 769 | راجع التنفيذ والـcallers في الملف. |
-| `CookieBridgeTests.test_a_login_form_is_not_a_csrf_candidate(self)` | 777 | راجع التنفيذ والـcallers في الملف. |
-| `AuthzBridgeTests.setUp(self)` | 801 | راجع التنفيذ والـcallers في الملف. |
-| `AuthzBridgeTests.run_bridge(self, anon_payload, priv_payload, ord_payload, priv_role='admin', ord_role='user')` | 823 | راجع التنفيذ والـcallers في الملف. |
-| `AuthzBridgeTests.test_authenticated_is_not_treated_as_a_lower_role(self)` | 841 | راجع التنفيذ والـcallers في الملف. |
-| `AuthzBridgeTests.test_a_lower_role_receiving_the_collection_is_a_finding(self)` | 856 | راجع التنفيذ والـcallers في الملف. |
-| `AuthzBridgeTests.test_a_public_collection_is_not_an_authorization_flaw(self)` | 861 | راجع التنفيذ والـcallers في الملف. |
-| `AuthzBridgeTests.test_a_denied_lower_role_is_not_a_finding(self)` | 866 | راجع التنفيذ والـcallers في الملف. |
-| `AuthzBridgeTests.test_no_privileged_role_means_no_claim(self)` | 871 | راجع التنفيذ والـcallers في الملف. |
-| `AuthzBridgeTests.test_an_error_envelope_is_not_a_collection(self)` | 881 | راجع التنفيذ والـcallers في الملف. |
-| `AuthzCandidateTests.setUp(self)` | 908 | راجع التنفيذ والـcallers في الملف. |
-| `AuthzCandidateTests._capture(self, path, auth=None, anon=None)` | 915 | راجع التنفيذ والـcallers في الملف. |
-| `AuthzCandidateTests._run(self)` | 930 | راجع التنفيذ والـcallers في الملف. |
-| `AuthzCandidateTests._run.reply(_project, url, auth)` | 933 | راجع التنفيذ والـcallers في الملف. |
-| `AuthzCandidateTests.test_an_endpoint_a_shipped_script_calls_is_a_candidate(self)` | 951 | راجع التنفيذ والـcallers في الملف. |
-| `AuthzCandidateTests.test_a_static_asset_is_never_a_candidate(self)` | 961 | راجع التنفيذ والـcallers في الملف. |
-| `AuthzCandidateTests.test_a_script_endpoint_is_tried_before_a_pile_of_guesses(self)` | 970 | راجع التنفيذ والـcallers في الملف. |
-| `RequestTestGateTests.setUp(self)` | 984 | راجع التنفيذ والـcallers في الملف. |
-| `RequestTestGateTests._post(self, playbook='file-upload-probe', param='uploaded')` | 1000 | راجع التنفيذ والـcallers في الملف. |
-| `RequestTestGateTests.test_request_queues_a_suggestion_and_never_executes(self)` | 1007 | راجع التنفيذ والـcallers في الملف. |
-| `RequestTestGateTests.test_unknown_parameter_is_refused(self)` | 1019 | راجع التنفيذ والـcallers في الملف. |
-| `RequestTestGateTests.test_playbook_without_a_check_is_refused(self)` | 1026 | راجع التنفيذ والـcallers في الملف. |
-| `RequestTestGateTests.test_repeated_request_reuses_the_existing_suggestion(self)` | 1030 | راجع التنفيذ والـcallers في الملف. |
-| `PostApprovalPageTests.setUp(self)` | 1041 | راجع التنفيذ والـcallers في الملف. |
-| `PostApprovalPageTests.test_approve_page_carries_the_post_body_and_method(self)` | 1060 | راجع التنفيذ والـcallers في الملف. |
-| `PostApprovalPageTests.test_ssti_method_field_is_prefilled_post(self)` | 1072 | راجع التنفيذ والـcallers في الملف. |
-| `ApprovalPrefillTests._prefilled(self, playbook_id, raw)` | 1084 | راجع التنفيذ والـcallers في الملف. |
-| `ApprovalPrefillTests.test_post_body_is_prefilled_from_the_captured_form(self)` | 1089 | راجع التنفيذ والـcallers في الملف. |
-| `ApprovalPrefillTests.test_post_method_is_prefilled_for_a_method_field(self)` | 1097 | راجع التنفيذ والـcallers في الملف. |
-| `ApprovalPrefillTests.test_get_url_carries_the_parameter_it_will_be_tested_on(self)` | 1104 | راجع التنفيذ والـcallers في الملف. |
-| `ApprovalPrefillTests.test_get_finding_keeps_an_empty_body(self)` | 1120 | راجع التنفيذ والـcallers في الملف. |
-| `CspRelaxationTests.test_a_self_only_policy_is_tight(self)` | 1134 | راجع التنفيذ والـcallers في الملف. |
-| `CspRelaxationTests.test_unsafe_inline_is_named(self)` | 1139 | راجع التنفيذ والـcallers في الملف. |
-| `CspRelaxationTests.test_a_nonce_neutralises_unsafe_inline(self)` | 1143 | راجع التنفيذ والـcallers في الملف. |
-| `CspRelaxationTests.test_unsafe_eval_survives_a_nonce(self)` | 1153 | راجع التنفيذ والـcallers في الملف. |
-| `CspRelaxationTests.test_strict_dynamic_makes_host_sources_moot_only_with_a_nonce(self)` | 1162 | راجع التنفيذ والـcallers في الملف. |
-| `CspRelaxationTests.test_default_src_is_read_only_when_script_src_is_absent(self)` | 1173 | راجع التنفيذ والـcallers في الملف. |
-| `CspRelaxationTests.test_wildcard_and_scheme_only_sources_are_named(self)` | 1180 | راجع التنفيذ والـcallers في الملف. |
-| `CspRelaxationTests.test_a_policy_without_any_script_directive_is_the_strongest_case(self)` | 1187 | راجع التنفيذ والـcallers في الملف. |
-| `CspRelaxationTests.test_a_specific_host_allowlist_is_not_flagged(self)` | 1191 | راجع التنفيذ والـcallers في الملف. |
-| `CspBridgeTests.setUp(self)` | 1209 | راجع التنفيذ والـcallers في الملف. |
-| `CspBridgeTests.add(self, path, csp=None, header_name='content-security-policy')` | 1216 | راجع التنفيذ والـcallers في الملف. |
-| `CspBridgeTests.bridge(self)` | 1233 | راجع التنفيذ والـcallers في الملف. |
-| `CspBridgeTests.test_a_permissive_policy_is_suggested(self)` | 1242 | راجع التنفيذ والـcallers في الملف. |
-| `CspBridgeTests.test_a_tight_policy_is_silent(self)` | 1247 | راجع التنفيذ والـcallers في الملف. |
-| `CspBridgeTests.test_no_csp_header_is_silent(self)` | 1251 | راجع التنفيذ والـcallers في الملف. |
-| `CspBridgeTests.test_report_only_is_not_this_class(self)` | 1256 | راجع التنفيذ والـcallers في الملف. |
-| `CspBridgeTests.test_the_header_name_is_matched_case_insensitively(self)` | 1264 | راجع التنفيذ والـcallers في الملف. |
-| `CspBridgeTests.test_one_suggestion_per_host_not_per_route(self)` | 1270 | راجع التنفيذ والـcallers في الملف. |
-| `CspBridgeTests.test_a_tight_route_does_not_shadow_a_permissive_one(self)` | 1276 | راجع التنفيذ والـcallers في الملف. |
-| `CspBridgeTests.test_the_finding_carries_the_policy_text(self)` | 1283 | راجع التنفيذ والـcallers في الملف. |
-| `InlineScriptParamTests.test_category_from_a_client_side_link_map(self)` | 1303 | راجع التنفيذ والـcallers في الملف. |
-| `InlineScriptParamTests.test_tokens_and_templates_are_not_harvested(self)` | 1312 | راجع التنفيذ والـcallers في الملف. |
-| `InlineScriptParamTests.test_no_script_block_means_no_names(self)` | 1319 | راجع التنفيذ والـcallers في الملف. |
-| `SecondOrderBridgeTests.setUp(self)` | 1331 | راجع التنفيذ والـcallers في الملف. |
-| `SecondOrderBridgeTests.add(self, path, page)` | 1338 | راجع التنفيذ والـcallers في الملف. |
-| `SecondOrderBridgeTests.login(self)` | 1349 | راجع التنفيذ والـcallers في الملف. |
-| `SecondOrderBridgeTests.bridge(self)` | 1354 | راجع التنفيذ والـcallers في الملف. |
-| `SecondOrderBridgeTests.rows(self)` | 1360 | راجع التنفيذ والـcallers في الملف. |
-| `SecondOrderBridgeTests.test_without_a_session_there_is_no_candidate(self)` | 1372 | راجع التنفيذ والـcallers في الملف. |
-| `SecondOrderBridgeTests.test_a_storage_field_with_a_session_is_a_suggestion(self)` | 1377 | راجع التنفيذ والـcallers في الملف. |
-| `SecondOrderBridgeTests.test_a_search_field_is_not_storage(self)` | 1385 | راجع التنفيذ والـcallers في الملف. |
-| `SecondOrderBridgeTests.test_a_get_form_is_not_storage(self)` | 1391 | راجع التنفيذ والـcallers في الملف. |
-| `SecondOrderBridgeTests.test_the_suggestion_is_never_a_claim(self)` | 1397 | راجع التنفيذ والـcallers في الملف. |
-| `SecondOrderBridgeTests.setUp(self)` | 1413 | راجع التنفيذ والـcallers في الملف. |
-| `SecondOrderBridgeTests.add(self, path, page)` | 1420 | راجع التنفيذ والـcallers في الملف. |
-| `SecondOrderBridgeTests.login(self)` | 1431 | راجع التنفيذ والـcallers في الملف. |
-| `SecondOrderBridgeTests.bridge(self)` | 1436 | راجع التنفيذ والـcallers في الملف. |
-| `SecondOrderBridgeTests.rows(self)` | 1442 | راجع التنفيذ والـcallers في الملف. |
-| `SecondOrderBridgeTests.test_without_a_session_there_is_no_candidate(self)` | 1454 | راجع التنفيذ والـcallers في الملف. |
-| `SecondOrderBridgeTests.test_a_storage_field_with_a_session_is_a_suggestion(self)` | 1459 | راجع التنفيذ والـcallers في الملف. |
-| `SecondOrderBridgeTests.test_a_search_field_is_not_storage(self)` | 1467 | راجع التنفيذ والـcallers في الملف. |
-| `SecondOrderBridgeTests.test_a_get_form_is_not_storage(self)` | 1473 | راجع التنفيذ والـcallers في الملف. |
-| `SecondOrderBridgeTests.test_the_suggestion_is_never_a_claim(self)` | 1479 | راجع التنفيذ والـcallers في الملف. |
-| `EntityDecodeTests.test_a_single_escaped_ampersand_is_one_decode(self)` | 1495 | راجع التنفيذ والـcallers في الملف. |
-| `EntityDecodeTests.test_a_double_escaped_ampersand_leaves_no_remnant(self)` | 1500 | راجع التنفيذ والـcallers في الملف. |
-| `EntityDecodeTests.test_the_numeric_form_is_handled_too(self)` | 1506 | راجع التنفيذ والـcallers في الملف. |
-| `EntityDecodeTests.test_a_normal_query_is_untouched(self)` | 1509 | راجع التنفيذ والـcallers في الملف. |
+| `LoginBridgeTests.test_a_login_form_does_not_queue_an_injection_suggestion(self)` | 470 | راجع التنفيذ والـcallers في الملف. |
+| `LoginBridgeTests.test_a_registration_form_queues_no_injection_suggestion(self)` | 478 | راجع التنفيذ والـcallers في الملف. |
+| `LoginBridgeTests.test_a_plain_search_form_gets_no_LOGIN_bridge_suggestion(self)` | 486 | راجع التنفيذ والـcallers في الملف. |
+| `LoginBridgeTests.test_no_injection_suggestion_per_login_form_however_many_routes(self)` | 498 | راجع التنفيذ والـcallers في الملف. |
+| `LoginBridgeTests.test_account_recovery_form_is_not_a_login_surface(self)` | 504 | راجع التنفيذ والـcallers في الملف. |
+| `LoginBridgeTests.test_the_suggestion_names_the_identity_slot(self)` | 517 | راجع التنفيذ والـcallers في الملف. |
+| `LoginBridgeTests.test_profile_upload_form_with_password_is_not_a_login(self)` | 529 | راجع التنفيذ والـcallers في الملف. |
+| `LoginBridgeTests.test_js_json_login_gets_a_json_sqlmap_suggestion(self)` | 545 | راجع التنفيذ والـcallers في الملف. |
+| `ReflectionGateTests.setUp(self)` | 577 | راجع التنفيذ والـcallers في الملف. |
+| `ReflectionGateTests.add_form(self)` | 584 | راجع التنفيذ والـcallers في الملف. |
+| `ReflectionGateTests.suggestions(self)` | 599 | راجع التنفيذ والـcallers في الملف. |
+| `ReflectionGateTests.test_no_reflection_means_no_dalfox_bridge_suggestion(self)` | 607 | راجع التنفيذ والـcallers في الملف. |
+| `ReflectionGateTests.test_raw_reflection_for_the_same_param_admits_dalfox(self)` | 612 | راجع التنفيذ والـcallers في الملف. |
+| `CookieBridgeTests.setUp(self)` | 630 | راجع التنفيذ والـcallers في الملف. |
+| `CookieBridgeTests.add(self, path, page='', cookies=None, post_actions=None)` | 637 | راجع التنفيذ والـcallers في الملف. |
+| `CookieBridgeTests.csrf_hits(self)` | 657 | راجع التنفيذ والـcallers في الملف. |
+| `CookieBridgeTests.findings(self)` | 660 | راجع التنفيذ والـcallers في الملف. |
+| `CookieBridgeTests.bridge(self)` | 668 | راجع التنفيذ والـcallers في الملف. |
+| `CookieBridgeTests.test_a_session_cookie_is_recorded_but_not_claimed(self)` | 686 | راجع التنفيذ والـcallers في الملف. |
+| `CookieBridgeTests.test_one_finding_per_cookie_name_not_per_route(self)` | 694 | راجع التنفيذ والـcallers في الملف. |
+| `CookieBridgeTests.test_a_second_cookie_name_is_a_second_question(self)` | 700 | راجع التنفيذ والـcallers في الملف. |
+| `CookieBridgeTests.test_the_probe_never_runs_without_the_flag(self)` | 707 | راجع التنفيذ والـcallers في الملف. |
+| `CookieBridgeTests.test_a_confirmed_sequence_is_the_only_thing_that_claims_weakness(self)` | 717 | راجع التنفيذ والـcallers في الملف. |
+| `CookieBridgeTests.test_an_inconclusive_probe_claims_nothing(self)` | 730 | راجع التنفيذ والـcallers في الملف. |
+| `CookieBridgeTests.test_a_redacted_cookie_name_never_becomes_a_suggestion(self)` | 744 | راجع التنفيذ والـcallers في الملف. |
+| `CookieBridgeTests.test_a_non_session_cookie_is_not_a_weak_id_question(self)` | 751 | راجع التنفيذ والـcallers في الملف. |
+| `CookieBridgeTests.test_token_less_password_form_without_samesite_is_a_csrf_candidate(self)` | 756 | راجع التنفيذ والـcallers في الملف. |
+| `CookieBridgeTests.test_samesite_is_the_defence_that_silences_the_rule(self)` | 761 | راجع التنفيذ والـcallers في الملف. |
+| `CookieBridgeTests.test_a_token_field_silences_the_rule(self)` | 767 | راجع التنفيذ والـcallers في الملف. |
+| `CookieBridgeTests.test_a_login_form_is_not_a_csrf_candidate(self)` | 775 | راجع التنفيذ والـcallers في الملف. |
+| `AuthzBridgeTests.setUp(self)` | 799 | راجع التنفيذ والـcallers في الملف. |
+| `AuthzBridgeTests.run_bridge(self, anon_payload, priv_payload, ord_payload, priv_role='admin', ord_role='user')` | 821 | راجع التنفيذ والـcallers في الملف. |
+| `AuthzBridgeTests.test_authenticated_is_not_treated_as_a_lower_role(self)` | 839 | راجع التنفيذ والـcallers في الملف. |
+| `AuthzBridgeTests.test_a_lower_role_receiving_the_collection_is_a_finding(self)` | 854 | راجع التنفيذ والـcallers في الملف. |
+| `AuthzBridgeTests.test_a_public_collection_is_not_an_authorization_flaw(self)` | 859 | راجع التنفيذ والـcallers في الملف. |
+| `AuthzBridgeTests.test_a_denied_lower_role_is_not_a_finding(self)` | 864 | راجع التنفيذ والـcallers في الملف. |
+| `AuthzBridgeTests.test_no_privileged_role_means_no_claim(self)` | 869 | راجع التنفيذ والـcallers في الملف. |
+| `AuthzBridgeTests.test_an_error_envelope_is_not_a_collection(self)` | 879 | راجع التنفيذ والـcallers في الملف. |
+| `AuthzCandidateTests.setUp(self)` | 906 | راجع التنفيذ والـcallers في الملف. |
+| `AuthzCandidateTests._capture(self, path, auth=None, anon=None)` | 913 | راجع التنفيذ والـcallers في الملف. |
+| `AuthzCandidateTests._run(self)` | 928 | راجع التنفيذ والـcallers في الملف. |
+| `AuthzCandidateTests._run.reply(_project, url, auth)` | 931 | راجع التنفيذ والـcallers في الملف. |
+| `AuthzCandidateTests.test_an_endpoint_a_shipped_script_calls_is_a_candidate(self)` | 949 | راجع التنفيذ والـcallers في الملف. |
+| `AuthzCandidateTests.test_a_static_asset_is_never_a_candidate(self)` | 959 | راجع التنفيذ والـcallers في الملف. |
+| `AuthzCandidateTests.test_a_script_endpoint_is_tried_before_a_pile_of_guesses(self)` | 968 | راجع التنفيذ والـcallers في الملف. |
+| `RequestTestGateTests.setUp(self)` | 982 | راجع التنفيذ والـcallers في الملف. |
+| `RequestTestGateTests._post(self, playbook='file-upload-probe', param='uploaded')` | 998 | راجع التنفيذ والـcallers في الملف. |
+| `RequestTestGateTests.test_request_queues_a_suggestion_and_never_executes(self)` | 1005 | راجع التنفيذ والـcallers في الملف. |
+| `RequestTestGateTests.test_unknown_parameter_is_refused(self)` | 1017 | راجع التنفيذ والـcallers في الملف. |
+| `RequestTestGateTests.test_playbook_without_a_check_is_refused(self)` | 1024 | راجع التنفيذ والـcallers في الملف. |
+| `RequestTestGateTests.test_repeated_request_reuses_the_existing_suggestion(self)` | 1028 | راجع التنفيذ والـcallers في الملف. |
+| `PostApprovalPageTests.setUp(self)` | 1039 | راجع التنفيذ والـcallers في الملف. |
+| `PostApprovalPageTests.test_approve_page_carries_the_post_body_and_method(self)` | 1058 | راجع التنفيذ والـcallers في الملف. |
+| `PostApprovalPageTests.test_ssti_method_field_is_prefilled_post(self)` | 1070 | راجع التنفيذ والـcallers في الملف. |
+| `ApprovalPrefillTests._prefilled(self, playbook_id, raw)` | 1082 | راجع التنفيذ والـcallers في الملف. |
+| `ApprovalPrefillTests.test_post_body_is_prefilled_from_the_captured_form(self)` | 1087 | راجع التنفيذ والـcallers في الملف. |
+| `ApprovalPrefillTests.test_post_method_is_prefilled_for_a_method_field(self)` | 1095 | راجع التنفيذ والـcallers في الملف. |
+| `ApprovalPrefillTests.test_get_url_carries_the_parameter_it_will_be_tested_on(self)` | 1102 | راجع التنفيذ والـcallers في الملف. |
+| `ApprovalPrefillTests.test_get_finding_keeps_an_empty_body(self)` | 1118 | راجع التنفيذ والـcallers في الملف. |
+| `CspRelaxationTests.test_a_self_only_policy_is_tight(self)` | 1132 | راجع التنفيذ والـcallers في الملف. |
+| `CspRelaxationTests.test_unsafe_inline_is_named(self)` | 1137 | راجع التنفيذ والـcallers في الملف. |
+| `CspRelaxationTests.test_a_nonce_neutralises_unsafe_inline(self)` | 1141 | راجع التنفيذ والـcallers في الملف. |
+| `CspRelaxationTests.test_unsafe_eval_survives_a_nonce(self)` | 1151 | راجع التنفيذ والـcallers في الملف. |
+| `CspRelaxationTests.test_strict_dynamic_makes_host_sources_moot_only_with_a_nonce(self)` | 1160 | راجع التنفيذ والـcallers في الملف. |
+| `CspRelaxationTests.test_default_src_is_read_only_when_script_src_is_absent(self)` | 1171 | راجع التنفيذ والـcallers في الملف. |
+| `CspRelaxationTests.test_wildcard_and_scheme_only_sources_are_named(self)` | 1178 | راجع التنفيذ والـcallers في الملف. |
+| `CspRelaxationTests.test_a_policy_without_any_script_directive_is_the_strongest_case(self)` | 1185 | راجع التنفيذ والـcallers في الملف. |
+| `CspRelaxationTests.test_a_specific_host_allowlist_is_not_flagged(self)` | 1189 | راجع التنفيذ والـcallers في الملف. |
+| `CspBridgeTests.setUp(self)` | 1207 | راجع التنفيذ والـcallers في الملف. |
+| `CspBridgeTests.add(self, path, csp=None, header_name='content-security-policy')` | 1214 | راجع التنفيذ والـcallers في الملف. |
+| `CspBridgeTests.bridge(self)` | 1231 | راجع التنفيذ والـcallers في الملف. |
+| `CspBridgeTests.test_a_permissive_policy_is_suggested(self)` | 1240 | راجع التنفيذ والـcallers في الملف. |
+| `CspBridgeTests.test_a_tight_policy_is_silent(self)` | 1245 | راجع التنفيذ والـcallers في الملف. |
+| `CspBridgeTests.test_no_csp_header_is_silent(self)` | 1249 | راجع التنفيذ والـcallers في الملف. |
+| `CspBridgeTests.test_report_only_is_not_this_class(self)` | 1254 | راجع التنفيذ والـcallers في الملف. |
+| `CspBridgeTests.test_the_header_name_is_matched_case_insensitively(self)` | 1262 | راجع التنفيذ والـcallers في الملف. |
+| `CspBridgeTests.test_one_suggestion_per_host_not_per_route(self)` | 1268 | راجع التنفيذ والـcallers في الملف. |
+| `CspBridgeTests.test_a_tight_route_does_not_shadow_a_permissive_one(self)` | 1274 | راجع التنفيذ والـcallers في الملف. |
+| `CspBridgeTests.test_the_finding_carries_the_policy_text(self)` | 1281 | راجع التنفيذ والـcallers في الملف. |
+| `InlineScriptParamTests.test_category_from_a_client_side_link_map(self)` | 1301 | راجع التنفيذ والـcallers في الملف. |
+| `InlineScriptParamTests.test_tokens_and_templates_are_not_harvested(self)` | 1310 | راجع التنفيذ والـcallers في الملف. |
+| `InlineScriptParamTests.test_no_script_block_means_no_names(self)` | 1317 | راجع التنفيذ والـcallers في الملف. |
+| `SecondOrderBridgeTests.setUp(self)` | 1329 | راجع التنفيذ والـcallers في الملف. |
+| `SecondOrderBridgeTests.add(self, path, page)` | 1336 | راجع التنفيذ والـcallers في الملف. |
+| `SecondOrderBridgeTests.login(self)` | 1347 | راجع التنفيذ والـcallers في الملف. |
+| `SecondOrderBridgeTests.bridge(self)` | 1352 | راجع التنفيذ والـcallers في الملف. |
+| `SecondOrderBridgeTests.rows(self)` | 1358 | راجع التنفيذ والـcallers في الملف. |
+| `SecondOrderBridgeTests.test_without_a_session_there_is_no_candidate(self)` | 1370 | راجع التنفيذ والـcallers في الملف. |
+| `SecondOrderBridgeTests.test_a_storage_field_with_a_session_is_a_suggestion(self)` | 1375 | راجع التنفيذ والـcallers في الملف. |
+| `SecondOrderBridgeTests.test_a_search_field_is_not_storage(self)` | 1383 | راجع التنفيذ والـcallers في الملف. |
+| `SecondOrderBridgeTests.test_a_get_form_is_not_storage(self)` | 1389 | راجع التنفيذ والـcallers في الملف. |
+| `SecondOrderBridgeTests.test_the_suggestion_is_never_a_claim(self)` | 1395 | راجع التنفيذ والـcallers في الملف. |
+| `SecondOrderBridgeTests.setUp(self)` | 1411 | راجع التنفيذ والـcallers في الملف. |
+| `SecondOrderBridgeTests.add(self, path, page)` | 1418 | راجع التنفيذ والـcallers في الملف. |
+| `SecondOrderBridgeTests.login(self)` | 1429 | راجع التنفيذ والـcallers في الملف. |
+| `SecondOrderBridgeTests.bridge(self)` | 1434 | راجع التنفيذ والـcallers في الملف. |
+| `SecondOrderBridgeTests.rows(self)` | 1440 | راجع التنفيذ والـcallers في الملف. |
+| `SecondOrderBridgeTests.test_without_a_session_there_is_no_candidate(self)` | 1452 | راجع التنفيذ والـcallers في الملف. |
+| `SecondOrderBridgeTests.test_a_storage_field_with_a_session_is_a_suggestion(self)` | 1457 | راجع التنفيذ والـcallers في الملف. |
+| `SecondOrderBridgeTests.test_a_search_field_is_not_storage(self)` | 1465 | راجع التنفيذ والـcallers في الملف. |
+| `SecondOrderBridgeTests.test_a_get_form_is_not_storage(self)` | 1471 | راجع التنفيذ والـcallers في الملف. |
+| `SecondOrderBridgeTests.test_the_suggestion_is_never_a_claim(self)` | 1477 | راجع التنفيذ والـcallers في الملف. |
+| `EntityDecodeTests.test_a_single_escaped_ampersand_is_one_decode(self)` | 1493 | راجع التنفيذ والـcallers في الملف. |
+| `EntityDecodeTests.test_a_double_escaped_ampersand_leaves_no_remnant(self)` | 1498 | راجع التنفيذ والـcallers في الملف. |
+| `EntityDecodeTests.test_the_numeric_form_is_handled_too(self)` | 1504 | راجع التنفيذ والـcallers في الملف. |
+| `EntityDecodeTests.test_a_normal_query_is_untouched(self)` | 1507 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_evidence.py
 
@@ -7043,6 +7054,18 @@
 | `UncomparableVersionIsReportedTests.test_an_unparsable_runtime_version_is_a_finding_not_silence(self)` | 69 | راجع التنفيذ والـcallers في الملف. |
 | `UncomparableVersionIsReportedTests.test_a_comparable_version_without_a_hit_stays_quiet(self)` | 80 | راجع التنفيذ والـcallers في الملف. |
 
+## tests/test_json_endpoint_precondition.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_finding(value, *, path='/api/Feedbacks', formats=None, content_type=None)` | 15 | راجع التنفيذ والـcallers في الملف. |
+| `JsonDocumentDetectorTests.test_a_json_object_or_array_is_a_document(self)` | 25 | راجع التنفيذ والـcallers في الملف. |
+| `JsonDocumentDetectorTests.test_html_or_a_json_snippet_inside_html_is_not_a_json_document(self)` | 30 | راجع التنفيذ والـcallers في الملف. |
+| `PlaybookPreconditionTests.setUpClass(cls)` | 39 | راجع التنفيذ والـcallers في الملف. |
+| `PlaybookPreconditionTests.test_both_json_body_playbooks_declare_the_required_shape(self)` | 42 | راجع التنفيذ والـcallers في الملف. |
+| `PlaybookPreconditionTests.test_forged_feedback_needs_a_json_response(self)` | 48 | راجع التنفيذ والـcallers في الملف. |
+| `PlaybookPreconditionTests.test_json_form_confusion_needs_a_json_response(self)` | 60 | راجع التنفيذ والـcallers في الملف. |
+
 ## tests/test_jsparse_templates.py
 
 | الدالة / method | السطر | الوصف |
@@ -7310,6 +7333,16 @@
 | `OASTTests.test_consent_scope_revocation_and_timeout_are_explicit(self)` | 72 | راجع التنفيذ والـcallers في الملف. |
 | `OASTTests.test_public_http_and_unknown_service_refused(self)` | 94 | راجع التنفيذ والـcallers في الملف. |
 | `OASTTests.test_web_controls_consent_registration_and_revoke(self)` | 102 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_open_redirect_precondition.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `OpenRedirectPreconditionTests.setUp(self)` | 18 | راجع التنفيذ والـcallers في الملف. |
+| `OpenRedirectPreconditionTests._endpoint(self, path, query='', page=None)` | 25 | راجع التنفيذ والـcallers في الملف. |
+| `OpenRedirectPreconditionTests._matches(self)` | 41 | راجع التنفيذ والـcallers في الملف. |
+| `OpenRedirectPreconditionTests.test_a_form_field_name_alone_is_not_queued(self)` | 45 | راجع التنفيذ والـcallers في الملف. |
+| `OpenRedirectPreconditionTests.test_a_url_shaped_value_still_reaches_the_redirect_bridge(self)` | 52 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_origins.py
 
@@ -7957,6 +7990,72 @@
 | `CswshPilotTests.test_rejected_upgrade_is_not_found(self)` | 36 | راجع التنفيذ والـcallers في الملف. |
 | `CswshPilotTests.test_csrf_token_in_url_is_not_confirmed(self)` | 40 | راجع التنفيذ والـcallers في الملف. |
 
+## tests/test_pilot_opencode3_adminer_panel.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `TAdminerpanelreachable._run(self, http, inputs=None)` | 18 | راجع التنفيذ والـcallers في الملف. |
+| `TAdminerpanelreachable.test_confirms_on_marker_match(self)` | 24 | راجع التنفيذ والـcallers في الملف. |
+| `TAdminerpanelreachable.test_confirms_on_marker_match.http(method, url, **kwargs)` | 27 | راجع التنفيذ والـcallers في الملف. |
+| `TAdminerpanelreachable.test_auth_enforced_is_not_found(self)` | 34 | راجع التنفيذ والـcallers في الملف. |
+| `TAdminerpanelreachable.test_wrong_response_is_not_found(self)` | 38 | راجع التنفيذ والـcallers في الملف. |
+| `TAdminerpanelreachable.test_transport_failure_is_inconclusive(self)` | 42 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_pilot_opencode3_aem_crxde.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `TAemcrxdeliteexposed._run(self, http, inputs=None)` | 18 | راجع التنفيذ والـcallers في الملف. |
+| `TAemcrxdeliteexposed.test_confirms_on_marker_match(self)` | 24 | راجع التنفيذ والـcallers في الملف. |
+| `TAemcrxdeliteexposed.test_confirms_on_marker_match.http(method, url, **kwargs)` | 27 | راجع التنفيذ والـcallers في الملف. |
+| `TAemcrxdeliteexposed.test_auth_enforced_is_not_found(self)` | 34 | راجع التنفيذ والـcallers في الملف. |
+| `TAemcrxdeliteexposed.test_wrong_response_is_not_found(self)` | 38 | راجع التنفيذ والـcallers في الملف. |
+| `TAemcrxdeliteexposed.test_transport_failure_is_inconclusive(self)` | 42 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_pilot_opencode3_bash_history_file.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `TBashhistoryfileexposure._run(self, http, inputs=None)` | 18 | راجع التنفيذ والـcallers في الملف. |
+| `TBashhistoryfileexposure.test_confirms_on_marker_match(self)` | 24 | راجع التنفيذ والـcallers في الملف. |
+| `TBashhistoryfileexposure.test_confirms_on_marker_match.http(method, url, **kwargs)` | 27 | راجع التنفيذ والـcallers في الملف. |
+| `TBashhistoryfileexposure.test_auth_enforced_is_not_found(self)` | 34 | راجع التنفيذ والـcallers في الملف. |
+| `TBashhistoryfileexposure.test_wrong_response_is_not_found(self)` | 38 | راجع التنفيذ والـcallers في الملف. |
+| `TBashhistoryfileexposure.test_transport_failure_is_inconclusive(self)` | 42 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_pilot_opencode3_celery_flower.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `TCeleryflowerunauth._run(self, http, inputs=None)` | 18 | راجع التنفيذ والـcallers في الملف. |
+| `TCeleryflowerunauth.test_confirms_on_marker_match(self)` | 24 | راجع التنفيذ والـcallers في الملف. |
+| `TCeleryflowerunauth.test_confirms_on_marker_match.http(method, url, **kwargs)` | 27 | راجع التنفيذ والـcallers في الملف. |
+| `TCeleryflowerunauth.test_auth_enforced_is_not_found(self)` | 34 | راجع التنفيذ والـcallers في الملف. |
+| `TCeleryflowerunauth.test_wrong_response_is_not_found(self)` | 38 | راجع التنفيذ والـcallers في الملف. |
+| `TCeleryflowerunauth.test_transport_failure_is_inconclusive(self)` | 42 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_pilot_opencode3_coldfusion_admin.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `TColdfusionadminexposed._run(self, http, inputs=None)` | 18 | راجع التنفيذ والـcallers في الملف. |
+| `TColdfusionadminexposed.test_confirms_on_marker_match(self)` | 24 | راجع التنفيذ والـcallers في الملف. |
+| `TColdfusionadminexposed.test_confirms_on_marker_match.http(method, url, **kwargs)` | 27 | راجع التنفيذ والـcallers في الملف. |
+| `TColdfusionadminexposed.test_auth_enforced_is_not_found(self)` | 34 | راجع التنفيذ والـcallers في الملف. |
+| `TColdfusionadminexposed.test_wrong_response_is_not_found(self)` | 38 | راجع التنفيذ والـcallers في الملف. |
+| `TColdfusionadminexposed.test_transport_failure_is_inconclusive(self)` | 42 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_pilot_opencode3_composer_lock.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `TComposerlockfileexposure._run(self, http, inputs=None)` | 18 | راجع التنفيذ والـcallers في الملف. |
+| `TComposerlockfileexposure.test_confirms_on_marker_match(self)` | 24 | راجع التنفيذ والـcallers في الملف. |
+| `TComposerlockfileexposure.test_confirms_on_marker_match.http(method, url, **kwargs)` | 27 | راجع التنفيذ والـcallers في الملف. |
+| `TComposerlockfileexposure.test_auth_enforced_is_not_found(self)` | 34 | راجع التنفيذ والـcallers في الملف. |
+| `TComposerlockfileexposure.test_wrong_response_is_not_found(self)` | 38 | راجع التنفيذ والـcallers في الملف. |
+| `TComposerlockfileexposure.test_transport_failure_is_inconclusive(self)` | 42 | راجع التنفيذ والـcallers في الملف. |
+
 ## tests/test_pilot_Opencode3_cors_credentials.py
 
 | الدالة / method | السطر | الوصف |
@@ -7967,6 +8066,138 @@
 | `CorsPilotTests.test_wildcard_origin_is_not_confirmed(self)` | 35 | راجع التنفيذ والـcallers في الملف. |
 | `CorsPilotTests.test_missing_credentials_is_not_confirmed(self)` | 43 | راجع التنفيذ والـcallers في الملف. |
 
+## tests/test_pilot_opencode3_cortex_api.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `TCortexapiunauth._run(self, http, inputs=None)` | 18 | راجع التنفيذ والـcallers في الملف. |
+| `TCortexapiunauth.test_confirms_on_marker_match(self)` | 24 | راجع التنفيذ والـcallers في الملف. |
+| `TCortexapiunauth.test_confirms_on_marker_match.http(method, url, **kwargs)` | 27 | راجع التنفيذ والـcallers في الملف. |
+| `TCortexapiunauth.test_auth_enforced_is_not_found(self)` | 34 | راجع التنفيذ والـcallers في الملف. |
+| `TCortexapiunauth.test_wrong_response_is_not_found(self)` | 38 | راجع التنفيذ والـcallers في الملف. |
+| `TCortexapiunauth.test_transport_failure_is_inconclusive(self)` | 42 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_pilot_opencode3_couchdb_unauth.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `TCouchdbunauthapi._run(self, http, inputs=None)` | 18 | راجع التنفيذ والـcallers في الملف. |
+| `TCouchdbunauthapi.test_confirms_on_marker_match(self)` | 24 | راجع التنفيذ والـcallers في الملف. |
+| `TCouchdbunauthapi.test_confirms_on_marker_match.http(method, url, **kwargs)` | 27 | راجع التنفيذ والـcallers في الملف. |
+| `TCouchdbunauthapi.test_auth_enforced_is_not_found(self)` | 34 | راجع التنفيذ والـcallers في الملف. |
+| `TCouchdbunauthapi.test_wrong_response_is_not_found(self)` | 38 | راجع التنفيذ والـcallers في الملف. |
+| `TCouchdbunauthapi.test_transport_failure_is_inconclusive(self)` | 42 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_pilot_opencode3_debug_credentials.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `TDebugcredentialsfile._run(self, http, inputs=None)` | 18 | راجع التنفيذ والـcallers في الملف. |
+| `TDebugcredentialsfile.test_confirms_on_marker_match(self)` | 24 | راجع التنفيذ والـcallers في الملف. |
+| `TDebugcredentialsfile.test_confirms_on_marker_match.http(method, url, **kwargs)` | 27 | راجع التنفيذ والـcallers في الملف. |
+| `TDebugcredentialsfile.test_auth_enforced_is_not_found(self)` | 34 | راجع التنفيذ والـcallers في الملف. |
+| `TDebugcredentialsfile.test_wrong_response_is_not_found(self)` | 38 | راجع التنفيذ والـcallers في الملف. |
+| `TDebugcredentialsfile.test_transport_failure_is_inconclusive(self)` | 42 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_pilot_opencode3_django_debug.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `TDjangodebugpageexposed._run(self, http, inputs=None)` | 18 | راجع التنفيذ والـcallers في الملف. |
+| `TDjangodebugpageexposed.test_confirms_on_marker_match(self)` | 24 | راجع التنفيذ والـcallers في الملف. |
+| `TDjangodebugpageexposed.test_confirms_on_marker_match.http(method, url, **kwargs)` | 27 | راجع التنفيذ والـcallers في الملف. |
+| `TDjangodebugpageexposed.test_auth_enforced_is_not_found(self)` | 34 | راجع التنفيذ والـcallers في الملف. |
+| `TDjangodebugpageexposed.test_wrong_response_is_not_found(self)` | 38 | راجع التنفيذ والـcallers في الملف. |
+| `TDjangodebugpageexposed.test_transport_failure_is_inconclusive(self)` | 42 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_pilot_opencode3_dockerignore.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `TDockerignorefileexposure._run(self, http, inputs=None)` | 18 | راجع التنفيذ والـcallers في الملف. |
+| `TDockerignorefileexposure.test_confirms_on_marker_match(self)` | 24 | راجع التنفيذ والـcallers في الملف. |
+| `TDockerignorefileexposure.test_confirms_on_marker_match.http(method, url, **kwargs)` | 27 | راجع التنفيذ والـcallers في الملف. |
+| `TDockerignorefileexposure.test_auth_enforced_is_not_found(self)` | 34 | راجع التنفيذ والـcallers في الملف. |
+| `TDockerignorefileexposure.test_wrong_response_is_not_found(self)` | 38 | راجع التنفيذ والـcallers في الملف. |
+| `TDockerignorefileexposure.test_transport_failure_is_inconclusive(self)` | 42 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_pilot_opencode3_dropwizard_admin.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `TDropwizardadminpanelunauth._run(self, http, inputs=None)` | 18 | راجع التنفيذ والـcallers في الملف. |
+| `TDropwizardadminpanelunauth.test_confirms_on_marker_match(self)` | 24 | راجع التنفيذ والـcallers في الملف. |
+| `TDropwizardadminpanelunauth.test_confirms_on_marker_match.http(method, url, **kwargs)` | 27 | راجع التنفيذ والـcallers في الملف. |
+| `TDropwizardadminpanelunauth.test_auth_enforced_is_not_found(self)` | 34 | راجع التنفيذ والـcallers في الملف. |
+| `TDropwizardadminpanelunauth.test_wrong_response_is_not_found(self)` | 38 | راجع التنفيذ والـcallers في الملف. |
+| `TDropwizardadminpanelunauth.test_transport_failure_is_inconclusive(self)` | 42 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_pilot_opencode3_elmah_axd.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `TElmahaxdunauth._run(self, http, inputs=None)` | 18 | راجع التنفيذ والـcallers في الملف. |
+| `TElmahaxdunauth.test_confirms_on_marker_match(self)` | 24 | راجع التنفيذ والـcallers في الملف. |
+| `TElmahaxdunauth.test_confirms_on_marker_match.http(method, url, **kwargs)` | 27 | راجع التنفيذ والـcallers في الملف. |
+| `TElmahaxdunauth.test_auth_enforced_is_not_found(self)` | 34 | راجع التنفيذ والـcallers في الملف. |
+| `TElmahaxdunauth.test_wrong_response_is_not_found(self)` | 38 | راجع التنفيذ والـcallers في الملف. |
+| `TElmahaxdunauth.test_transport_failure_is_inconclusive(self)` | 42 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_pilot_opencode3_f5_bigip_cookie.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `TF5Bigipcookiedisclosure._run(self, http, inputs=None)` | 19 | راجع التنفيذ والـcallers في الملف. |
+| `TF5Bigipcookiedisclosure.test_confirms_on_marker_match(self)` | 25 | راجع التنفيذ والـcallers في الملف. |
+| `TF5Bigipcookiedisclosure.test_confirms_on_marker_match.http(method, url, **kwargs)` | 28 | راجع التنفيذ والـcallers في الملف. |
+| `TF5Bigipcookiedisclosure.test_auth_enforced_is_not_found(self)` | 35 | راجع التنفيذ والـcallers في الملف. |
+| `TF5Bigipcookiedisclosure.test_wrong_response_is_not_found(self)` | 39 | راجع التنفيذ والـcallers في الملف. |
+| `TF5Bigipcookiedisclosure.test_transport_failure_is_inconclusive(self)` | 43 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_pilot_opencode3_firebase_rt_db.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `TFirebaserealtimedbunauth._run(self, http, inputs=None)` | 18 | راجع التنفيذ والـcallers في الملف. |
+| `TFirebaserealtimedbunauth.test_confirms_on_marker_match(self)` | 24 | راجع التنفيذ والـcallers في الملف. |
+| `TFirebaserealtimedbunauth.test_confirms_on_marker_match.http(method, url, **kwargs)` | 27 | راجع التنفيذ والـcallers في الملف. |
+| `TFirebaserealtimedbunauth.test_auth_enforced_is_not_found(self)` | 34 | راجع التنفيذ والـcallers في الملف. |
+| `TFirebaserealtimedbunauth.test_wrong_response_is_not_found(self)` | 38 | راجع التنفيذ والـcallers في الملف. |
+| `TFirebaserealtimedbunauth.test_transport_failure_is_inconclusive(self)` | 42 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_pilot_opencode3_flink_dashboard.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `TFlinkdashboardunauth._run(self, http, inputs=None)` | 18 | راجع التنفيذ والـcallers في الملف. |
+| `TFlinkdashboardunauth.test_confirms_on_marker_match(self)` | 24 | راجع التنفيذ والـcallers في الملف. |
+| `TFlinkdashboardunauth.test_confirms_on_marker_match.http(method, url, **kwargs)` | 27 | راجع التنفيذ والـcallers في الملف. |
+| `TFlinkdashboardunauth.test_auth_enforced_is_not_found(self)` | 34 | راجع التنفيذ والـcallers في الملف. |
+| `TFlinkdashboardunauth.test_wrong_response_is_not_found(self)` | 38 | راجع التنفيذ والـcallers في الملف. |
+| `TFlinkdashboardunauth.test_transport_failure_is_inconclusive(self)` | 42 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_pilot_opencode3_frontpage_vti.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `TFrontpagevtiinfdisclosure._run(self, http, inputs=None)` | 18 | راجع التنفيذ والـcallers في الملف. |
+| `TFrontpagevtiinfdisclosure.test_confirms_on_marker_match(self)` | 24 | راجع التنفيذ والـcallers في الملف. |
+| `TFrontpagevtiinfdisclosure.test_confirms_on_marker_match.http(method, url, **kwargs)` | 27 | راجع التنفيذ والـcallers في الملف. |
+| `TFrontpagevtiinfdisclosure.test_auth_enforced_is_not_found(self)` | 34 | راجع التنفيذ والـcallers في الملف. |
+| `TFrontpagevtiinfdisclosure.test_wrong_response_is_not_found(self)` | 38 | راجع التنفيذ والـcallers في الملف. |
+| `TFrontpagevtiinfdisclosure.test_transport_failure_is_inconclusive(self)` | 42 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_pilot_opencode3_golang_expvar.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `TGolangexpvarendpointexposed._run(self, http, inputs=None)` | 18 | راجع التنفيذ والـcallers في الملف. |
+| `TGolangexpvarendpointexposed.test_confirms_on_marker_match(self)` | 24 | راجع التنفيذ والـcallers في الملف. |
+| `TGolangexpvarendpointexposed.test_confirms_on_marker_match.http(method, url, **kwargs)` | 27 | راجع التنفيذ والـcallers في الملف. |
+| `TGolangexpvarendpointexposed.test_auth_enforced_is_not_found(self)` | 34 | راجع التنفيذ والـcallers في الملف. |
+| `TGolangexpvarendpointexposed.test_wrong_response_is_not_found(self)` | 38 | راجع التنفيذ والـcallers في الملف. |
+| `TGolangexpvarendpointexposed.test_transport_failure_is_inconclusive(self)` | 42 | راجع التنفيذ والـcallers في الملف. |
+
 ## tests/test_pilot_Opencode3_graphql_introspection.py
 
 | الدالة / method | السطر | الوصف |
@@ -7976,6 +8207,61 @@
 | `GraphqlPilotTests.test_introspection_data_confirms(self)` | 25 | راجع التنفيذ والـcallers في الملف. |
 | `GraphqlPilotTests.test_errors_response_is_not_found(self)` | 33 | راجع التنفيذ والـcallers في الملف. |
 | `GraphqlPilotTests.test_missing_endpoint_is_not_found(self)` | 39 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_pilot_opencode3_groovy_console.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `TGroovyconsoleexposed._run(self, http, inputs=None)` | 18 | راجع التنفيذ والـcallers في الملف. |
+| `TGroovyconsoleexposed.test_confirms_on_marker_match(self)` | 24 | راجع التنفيذ والـcallers في الملف. |
+| `TGroovyconsoleexposed.test_confirms_on_marker_match.http(method, url, **kwargs)` | 27 | راجع التنفيذ والـcallers في الملف. |
+| `TGroovyconsoleexposed.test_auth_enforced_is_not_found(self)` | 34 | راجع التنفيذ والـcallers في الملف. |
+| `TGroovyconsoleexposed.test_wrong_response_is_not_found(self)` | 38 | راجع التنفيذ والـcallers في الملف. |
+| `TGroovyconsoleexposed.test_transport_failure_is_inconclusive(self)` | 42 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_pilot_opencode3_haproxy_stats.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `THaproxystatspanelexposed._run(self, http, inputs=None)` | 18 | راجع التنفيذ والـcallers في الملف. |
+| `THaproxystatspanelexposed.test_confirms_on_marker_match(self)` | 24 | راجع التنفيذ والـcallers في الملف. |
+| `THaproxystatspanelexposed.test_confirms_on_marker_match.http(method, url, **kwargs)` | 27 | راجع التنفيذ والـcallers في الملف. |
+| `THaproxystatspanelexposed.test_auth_enforced_is_not_found(self)` | 34 | راجع التنفيذ والـcallers في الملف. |
+| `THaproxystatspanelexposed.test_wrong_response_is_not_found(self)` | 38 | راجع التنفيذ والـcallers في الملف. |
+| `THaproxystatspanelexposed.test_transport_failure_is_inconclusive(self)` | 42 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_pilot_opencode3_htaccess.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `THtaccessfileexposure._run(self, http, inputs=None)` | 18 | راجع التنفيذ والـcallers في الملف. |
+| `THtaccessfileexposure.test_confirms_on_marker_match(self)` | 24 | راجع التنفيذ والـcallers في الملف. |
+| `THtaccessfileexposure.test_confirms_on_marker_match.http(method, url, **kwargs)` | 27 | راجع التنفيذ والـcallers في الملف. |
+| `THtaccessfileexposure.test_auth_enforced_is_not_found(self)` | 34 | راجع التنفيذ والـcallers في الملف. |
+| `THtaccessfileexposure.test_wrong_response_is_not_found(self)` | 38 | راجع التنفيذ والـcallers في الملف. |
+| `THtaccessfileexposure.test_transport_failure_is_inconclusive(self)` | 42 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_pilot_opencode3_iis_service_cnf.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `TIisservicecnfdisclosure._run(self, http, inputs=None)` | 18 | راجع التنفيذ والـcallers في الملف. |
+| `TIisservicecnfdisclosure.test_confirms_on_marker_match(self)` | 24 | راجع التنفيذ والـcallers في الملف. |
+| `TIisservicecnfdisclosure.test_confirms_on_marker_match.http(method, url, **kwargs)` | 27 | راجع التنفيذ والـcallers في الملف. |
+| `TIisservicecnfdisclosure.test_auth_enforced_is_not_found(self)` | 34 | راجع التنفيذ والـcallers في الملف. |
+| `TIisservicecnfdisclosure.test_wrong_response_is_not_found(self)` | 38 | راجع التنفيذ والـcallers في الملف. |
+| `TIisservicecnfdisclosure.test_transport_failure_is_inconclusive(self)` | 42 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_pilot_opencode3_influxdb_debug.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `TInfluxdbdebugendpointsexposed._run(self, http, inputs=None)` | 18 | راجع التنفيذ والـcallers في الملف. |
+| `TInfluxdbdebugendpointsexposed.test_confirms_on_marker_match(self)` | 24 | راجع التنفيذ والـcallers في الملف. |
+| `TInfluxdbdebugendpointsexposed.test_confirms_on_marker_match.http(method, url, **kwargs)` | 27 | راجع التنفيذ والـcallers في الملف. |
+| `TInfluxdbdebugendpointsexposed.test_auth_enforced_is_not_found(self)` | 34 | راجع التنفيذ والـcallers في الملف. |
+| `TInfluxdbdebugendpointsexposed.test_wrong_response_is_not_found(self)` | 38 | راجع التنفيذ والـcallers في الملف. |
+| `TInfluxdbdebugendpointsexposed.test_transport_failure_is_inconclusive(self)` | 42 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_pilot_Opencode3_jwt_none_alg.py
 
@@ -7991,6 +8277,50 @@
 | `JwtNonePilotTests.test_public_endpoint_is_not_confirmed.fake(method, url, **kw)` | 50 | راجع التنفيذ والـcallers في الملف. |
 | `JwtNonePilotTests.test_malformed_token_is_error(self)` | 56 | راجع التنفيذ والـcallers في الملف. |
 
+## tests/test_pilot_opencode3_keybase_txt.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `TKeybasetxtconfigdisclosure._run(self, http, inputs=None)` | 18 | راجع التنفيذ والـcallers في الملف. |
+| `TKeybasetxtconfigdisclosure.test_confirms_on_marker_match(self)` | 24 | راجع التنفيذ والـcallers في الملف. |
+| `TKeybasetxtconfigdisclosure.test_confirms_on_marker_match.http(method, url, **kwargs)` | 27 | راجع التنفيذ والـcallers في الملف. |
+| `TKeybasetxtconfigdisclosure.test_auth_enforced_is_not_found(self)` | 34 | راجع التنفيذ والـcallers في الملف. |
+| `TKeybasetxtconfigdisclosure.test_wrong_response_is_not_found(self)` | 38 | راجع التنفيذ والـcallers في الملف. |
+| `TKeybasetxtconfigdisclosure.test_transport_failure_is_inconclusive(self)` | 42 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_pilot_opencode3_kiwi_tcms.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `TKiwitcmsopeninstance._run(self, http, inputs=None)` | 18 | راجع التنفيذ والـcallers في الملف. |
+| `TKiwitcmsopeninstance.test_confirms_on_marker_match(self)` | 24 | راجع التنفيذ والـcallers في الملف. |
+| `TKiwitcmsopeninstance.test_confirms_on_marker_match.http(method, url, **kwargs)` | 27 | راجع التنفيذ والـcallers في الملف. |
+| `TKiwitcmsopeninstance.test_auth_enforced_is_not_found(self)` | 34 | راجع التنفيذ والـcallers في الملف. |
+| `TKiwitcmsopeninstance.test_wrong_response_is_not_found(self)` | 38 | راجع التنفيذ والـcallers في الملف. |
+| `TKiwitcmsopeninstance.test_transport_failure_is_inconclusive(self)` | 42 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_pilot_opencode3_kubernetes_api.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `TKubernetesapiunauth._run(self, http, inputs=None)` | 18 | راجع التنفيذ والـcallers في الملف. |
+| `TKubernetesapiunauth.test_confirms_on_marker_match(self)` | 24 | راجع التنفيذ والـcallers في الملف. |
+| `TKubernetesapiunauth.test_confirms_on_marker_match.http(method, url, **kwargs)` | 27 | راجع التنفيذ والـcallers في الملف. |
+| `TKubernetesapiunauth.test_auth_enforced_is_not_found(self)` | 34 | راجع التنفيذ والـcallers في الملف. |
+| `TKubernetesapiunauth.test_wrong_response_is_not_found(self)` | 38 | راجع التنفيذ والـcallers في الملف. |
+| `TKubernetesapiunauth.test_transport_failure_is_inconclusive(self)` | 42 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_pilot_opencode3_laravel_ignition.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `TLaraveldebugpageexposed._run(self, http, inputs=None)` | 18 | راجع التنفيذ والـcallers في الملف. |
+| `TLaraveldebugpageexposed.test_confirms_on_marker_match(self)` | 24 | راجع التنفيذ والـcallers في الملف. |
+| `TLaraveldebugpageexposed.test_confirms_on_marker_match.http(method, url, **kwargs)` | 27 | راجع التنفيذ والـcallers في الملف. |
+| `TLaraveldebugpageexposed.test_auth_enforced_is_not_found(self)` | 34 | راجع التنفيذ والـcallers في الملف. |
+| `TLaraveldebugpageexposed.test_wrong_response_is_not_found(self)` | 38 | راجع التنفيذ والـcallers في الملف. |
+| `TLaraveldebugpageexposed.test_transport_failure_is_inconclusive(self)` | 42 | راجع التنفيذ والـcallers في الملف. |
+
 ## tests/test_pilot_Opencode3_ldap_error_differential.py
 
 | الدالة / method | السطر | الوصف |
@@ -8002,6 +8332,28 @@
 | `LdapPilotTests.test_same_response_is_not_found(self)` | 37 | راجع التنفيذ والـcallers في الملف. |
 | `LdapPilotTests.test_baseline_ldap_error_is_not_found(self)` | 42 | راجع التنفيذ والـcallers في الملف. |
 | `LdapPilotTests.test_baseline_ldap_error_is_not_found.fake(method, url, **kw)` | 43 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_pilot_opencode3_maildev_webui.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `TMaildevwebuiunauth._run(self, http, inputs=None)` | 18 | راجع التنفيذ والـcallers في الملف. |
+| `TMaildevwebuiunauth.test_confirms_on_marker_match(self)` | 24 | راجع التنفيذ والـcallers في الملف. |
+| `TMaildevwebuiunauth.test_confirms_on_marker_match.http(method, url, **kwargs)` | 27 | راجع التنفيذ والـcallers في الملف. |
+| `TMaildevwebuiunauth.test_auth_enforced_is_not_found(self)` | 34 | راجع التنفيذ والـcallers في الملف. |
+| `TMaildevwebuiunauth.test_wrong_response_is_not_found(self)` | 38 | راجع التنفيذ والـcallers في الملف. |
+| `TMaildevwebuiunauth.test_transport_failure_is_inconclusive(self)` | 42 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_pilot_opencode3_mailmap_file.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `TMailmapfileexposure._run(self, http, inputs=None)` | 18 | راجع التنفيذ والـcallers في الملف. |
+| `TMailmapfileexposure.test_confirms_on_marker_match(self)` | 24 | راجع التنفيذ والـcallers في الملف. |
+| `TMailmapfileexposure.test_confirms_on_marker_match.http(method, url, **kwargs)` | 27 | راجع التنفيذ والـcallers في الملف. |
+| `TMailmapfileexposure.test_auth_enforced_is_not_found(self)` | 34 | راجع التنفيذ والـcallers في الملف. |
+| `TMailmapfileexposure.test_wrong_response_is_not_found(self)` | 38 | راجع التنفيذ والـcallers في الملف. |
+| `TMailmapfileexposure.test_transport_failure_is_inconclusive(self)` | 42 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_pilot_Opencode3_oauth_redirect_uri.py
 
@@ -8024,6 +8376,39 @@
 | `OpenRedirectPilotTests.test_internal_location_is_not_found(self)` | 31 | راجع التنفيذ والـcallers في الملف. |
 | `OpenRedirectPilotTests.test_non_redirect_is_not_found(self)` | 36 | راجع التنفيذ والـcallers في الملف. |
 
+## tests/test_pilot_opencode3_phppgadmin_panel.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `TPhppgadminpanelexposed._run(self, http, inputs=None)` | 18 | راجع التنفيذ والـcallers في الملف. |
+| `TPhppgadminpanelexposed.test_confirms_on_marker_match(self)` | 24 | راجع التنفيذ والـcallers في الملف. |
+| `TPhppgadminpanelexposed.test_confirms_on_marker_match.http(method, url, **kwargs)` | 27 | راجع التنفيذ والـcallers في الملف. |
+| `TPhppgadminpanelexposed.test_auth_enforced_is_not_found(self)` | 34 | راجع التنفيذ والـcallers في الملف. |
+| `TPhppgadminpanelexposed.test_wrong_response_is_not_found(self)` | 38 | راجع التنفيذ والـcallers في الملف. |
+| `TPhppgadminpanelexposed.test_transport_failure_is_inconclusive(self)` | 42 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_pilot_opencode3_phpunit_config.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `TPhpunitconfigexposed._run(self, http, inputs=None)` | 18 | راجع التنفيذ والـcallers في الملف. |
+| `TPhpunitconfigexposed.test_confirms_on_marker_match(self)` | 24 | راجع التنفيذ والـcallers في الملف. |
+| `TPhpunitconfigexposed.test_confirms_on_marker_match.http(method, url, **kwargs)` | 27 | راجع التنفيذ والـcallers في الملف. |
+| `TPhpunitconfigexposed.test_auth_enforced_is_not_found(self)` | 34 | راجع التنفيذ والـcallers في الملف. |
+| `TPhpunitconfigexposed.test_wrong_response_is_not_found(self)` | 38 | راجع التنفيذ والـcallers في الملف. |
+| `TPhpunitconfigexposed.test_transport_failure_is_inconclusive(self)` | 42 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_pilot_opencode3_presto_coordinator.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `TPrestocoordinatorunauth._run(self, http, inputs=None)` | 18 | راجع التنفيذ والـcallers في الملف. |
+| `TPrestocoordinatorunauth.test_confirms_on_marker_match(self)` | 24 | راجع التنفيذ والـcallers في الملف. |
+| `TPrestocoordinatorunauth.test_confirms_on_marker_match.http(method, url, **kwargs)` | 27 | راجع التنفيذ والـcallers في الملف. |
+| `TPrestocoordinatorunauth.test_auth_enforced_is_not_found(self)` | 34 | راجع التنفيذ والـcallers في الملف. |
+| `TPrestocoordinatorunauth.test_wrong_response_is_not_found(self)` | 38 | راجع التنفيذ والـcallers في الملف. |
+| `TPrestocoordinatorunauth.test_transport_failure_is_inconclusive(self)` | 42 | راجع التنفيذ والـcallers في الملف. |
+
 ## tests/test_pilot_Opencode3_reflected_xss_marker.py
 
 | الدالة / method | السطر | الوصف |
@@ -8035,6 +8420,105 @@
 | `ReflectedXssPilotTests.test_encoded_marker_is_not_found(self)` | 38 | راجع التنفيذ والـcallers في الملف. |
 | `ReflectedXssPilotTests.test_encoded_marker_is_not_found.fake(method, url, **kw)` | 39 | راجع التنفيذ والـcallers في الملف. |
 | `ReflectedXssPilotTests.test_absent_marker_is_not_found(self)` | 47 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_pilot_opencode3_s3cmd_attrs.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `TS3Cmdattrsheaderdisclosure._run(self, http, inputs=None)` | 19 | راجع التنفيذ والـcallers في الملف. |
+| `TS3Cmdattrsheaderdisclosure.test_confirms_on_marker_match(self)` | 25 | راجع التنفيذ والـcallers في الملف. |
+| `TS3Cmdattrsheaderdisclosure.test_confirms_on_marker_match.http(method, url, **kwargs)` | 28 | راجع التنفيذ والـcallers في الملف. |
+| `TS3Cmdattrsheaderdisclosure.test_auth_enforced_is_not_found(self)` | 35 | راجع التنفيذ والـcallers في الملف. |
+| `TS3Cmdattrsheaderdisclosure.test_wrong_response_is_not_found(self)` | 39 | راجع التنفيذ والـcallers في الملف. |
+| `TS3Cmdattrsheaderdisclosure.test_transport_failure_is_inconclusive(self)` | 43 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_pilot_opencode3_sentry_instance.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `TSentryinstanceexposed._run(self, http, inputs=None)` | 18 | راجع التنفيذ والـcallers في الملف. |
+| `TSentryinstanceexposed.test_confirms_on_marker_match(self)` | 24 | راجع التنفيذ والـcallers في الملف. |
+| `TSentryinstanceexposed.test_confirms_on_marker_match.http(method, url, **kwargs)` | 27 | راجع التنفيذ والـcallers في الملف. |
+| `TSentryinstanceexposed.test_auth_enforced_is_not_found(self)` | 34 | راجع التنفيذ والـcallers في الملف. |
+| `TSentryinstanceexposed.test_wrong_response_is_not_found(self)` | 38 | راجع التنفيذ والـcallers في الملف. |
+| `TSentryinstanceexposed.test_transport_failure_is_inconclusive(self)` | 42 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_pilot_opencode3_sharepoint_web_services.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `TSharepointwebservicesanon._run(self, http, inputs=None)` | 18 | راجع التنفيذ والـcallers في الملف. |
+| `TSharepointwebservicesanon.test_confirms_on_marker_match(self)` | 24 | راجع التنفيذ والـcallers في الملف. |
+| `TSharepointwebservicesanon.test_confirms_on_marker_match.http(method, url, **kwargs)` | 27 | راجع التنفيذ والـcallers في الملف. |
+| `TSharepointwebservicesanon.test_auth_enforced_is_not_found(self)` | 34 | راجع التنفيذ والـcallers في الملف. |
+| `TSharepointwebservicesanon.test_wrong_response_is_not_found(self)` | 38 | راجع التنفيذ والـcallers في الملف. |
+| `TSharepointwebservicesanon.test_transport_failure_is_inconclusive(self)` | 42 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_pilot_opencode3_sidekiq_dashboard.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `TSidekiqdashboardunauth._run(self, http, inputs=None)` | 18 | راجع التنفيذ والـcallers في الملف. |
+| `TSidekiqdashboardunauth.test_confirms_on_marker_match(self)` | 24 | راجع التنفيذ والـcallers في الملف. |
+| `TSidekiqdashboardunauth.test_confirms_on_marker_match.http(method, url, **kwargs)` | 27 | راجع التنفيذ والـcallers في الملف. |
+| `TSidekiqdashboardunauth.test_auth_enforced_is_not_found(self)` | 34 | راجع التنفيذ والـcallers في الملف. |
+| `TSidekiqdashboardunauth.test_wrong_response_is_not_found(self)` | 38 | راجع التنفيذ والـcallers في الملف. |
+| `TSidekiqdashboardunauth.test_transport_failure_is_inconclusive(self)` | 42 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_pilot_opencode3_slinky_admin_panel.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `TSlinkyadminpanelexposed._run(self, http, inputs=None)` | 18 | راجع التنفيذ والـcallers في الملف. |
+| `TSlinkyadminpanelexposed.test_confirms_on_marker_match(self)` | 24 | راجع التنفيذ والـcallers في الملف. |
+| `TSlinkyadminpanelexposed.test_confirms_on_marker_match.http(method, url, **kwargs)` | 27 | راجع التنفيذ والـcallers في الملف. |
+| `TSlinkyadminpanelexposed.test_auth_enforced_is_not_found(self)` | 34 | راجع التنفيذ والـcallers في الملف. |
+| `TSlinkyadminpanelexposed.test_wrong_response_is_not_found(self)` | 38 | راجع التنفيذ والـcallers في الملف. |
+| `TSlinkyadminpanelexposed.test_transport_failure_is_inconclusive(self)` | 42 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_pilot_opencode3_sonarqube_open.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `TSonarqubeopeninstance._run(self, http, inputs=None)` | 18 | راجع التنفيذ والـcallers في الملف. |
+| `TSonarqubeopeninstance.test_confirms_on_marker_match(self)` | 24 | راجع التنفيذ والـcallers في الملف. |
+| `TSonarqubeopeninstance.test_confirms_on_marker_match.http(method, url, **kwargs)` | 27 | راجع التنفيذ والـcallers في الملف. |
+| `TSonarqubeopeninstance.test_auth_enforced_is_not_found(self)` | 34 | راجع التنفيذ والـcallers في الملف. |
+| `TSonarqubeopeninstance.test_wrong_response_is_not_found(self)` | 38 | راجع التنفيذ والـcallers في الملف. |
+| `TSonarqubeopeninstance.test_transport_failure_is_inconclusive(self)` | 42 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_pilot_opencode3_splunk_open.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `TSplunkopeninstance._run(self, http, inputs=None)` | 18 | راجع التنفيذ والـcallers في الملف. |
+| `TSplunkopeninstance.test_confirms_on_marker_match(self)` | 24 | راجع التنفيذ والـcallers في الملف. |
+| `TSplunkopeninstance.test_confirms_on_marker_match.http(method, url, **kwargs)` | 27 | راجع التنفيذ والـcallers في الملف. |
+| `TSplunkopeninstance.test_auth_enforced_is_not_found(self)` | 34 | راجع التنفيذ والـcallers في الملف. |
+| `TSplunkopeninstance.test_wrong_response_is_not_found(self)` | 38 | راجع التنفيذ والـcallers في الملف. |
+| `TSplunkopeninstance.test_transport_failure_is_inconclusive(self)` | 42 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_pilot_opencode3_spring_actuator.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `TSpringactuatorendpointsunauth._run(self, http, inputs=None)` | 18 | راجع التنفيذ والـcallers في الملف. |
+| `TSpringactuatorendpointsunauth.test_confirms_on_marker_match(self)` | 24 | راجع التنفيذ والـcallers في الملف. |
+| `TSpringactuatorendpointsunauth.test_confirms_on_marker_match.http(method, url, **kwargs)` | 27 | راجع التنفيذ والـcallers في الملف. |
+| `TSpringactuatorendpointsunauth.test_auth_enforced_is_not_found(self)` | 34 | راجع التنفيذ والـcallers في الملف. |
+| `TSpringactuatorendpointsunauth.test_wrong_response_is_not_found(self)` | 38 | راجع التنفيذ والـcallers في الملف. |
+| `TSpringactuatorendpointsunauth.test_transport_failure_is_inconclusive(self)` | 42 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_pilot_opencode3_spring_boot_admin.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `TSpringbootadminpanelunauth._run(self, http, inputs=None)` | 18 | راجع التنفيذ والـcallers في الملف. |
+| `TSpringbootadminpanelunauth.test_confirms_on_marker_match(self)` | 24 | راجع التنفيذ والـcallers في الملف. |
+| `TSpringbootadminpanelunauth.test_confirms_on_marker_match.http(method, url, **kwargs)` | 27 | راجع التنفيذ والـcallers في الملف. |
+| `TSpringbootadminpanelunauth.test_auth_enforced_is_not_found(self)` | 34 | راجع التنفيذ والـcallers في الملف. |
+| `TSpringbootadminpanelunauth.test_wrong_response_is_not_found(self)` | 38 | راجع التنفيذ والـcallers في الملف. |
+| `TSpringbootadminpanelunauth.test_transport_failure_is_inconclusive(self)` | 42 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_pilot_Opencode3_sqli_boolean_differential.py
 
@@ -8058,6 +8542,105 @@
 | `SstiPilotTests.test_literal_expression_is_not_found(self)` | 33 | راجع التنفيذ والـcallers في الملف. |
 | `SstiPilotTests.test_literal_expression_is_not_found.fake(method, url, **kw)` | 34 | راجع التنفيذ والـcallers في الملف. |
 | `SstiPilotTests.test_wrong_product_is_not_found(self)` | 42 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_pilot_opencode3_tinypilot_kvm.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `TTinypilotkvmunauth._run(self, http, inputs=None)` | 18 | راجع التنفيذ والـcallers في الملف. |
+| `TTinypilotkvmunauth.test_confirms_on_marker_match(self)` | 24 | راجع التنفيذ والـcallers في الملف. |
+| `TTinypilotkvmunauth.test_confirms_on_marker_match.http(method, url, **kwargs)` | 27 | راجع التنفيذ والـcallers في الملف. |
+| `TTinypilotkvmunauth.test_auth_enforced_is_not_found(self)` | 34 | راجع التنفيذ والـcallers في الملف. |
+| `TTinypilotkvmunauth.test_wrong_response_is_not_found(self)` | 38 | راجع التنفيذ والـcallers في الملف. |
+| `TTinypilotkvmunauth.test_transport_failure_is_inconclusive(self)` | 42 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_pilot_opencode3_tomcat_examples.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `TTomcatdefaultexamplesreachable._run(self, http, inputs=None)` | 18 | راجع التنفيذ والـcallers في الملف. |
+| `TTomcatdefaultexamplesreachable.test_confirms_on_marker_match(self)` | 24 | راجع التنفيذ والـcallers في الملف. |
+| `TTomcatdefaultexamplesreachable.test_confirms_on_marker_match.http(method, url, **kwargs)` | 27 | راجع التنفيذ والـcallers في الملف. |
+| `TTomcatdefaultexamplesreachable.test_auth_enforced_is_not_found(self)` | 34 | راجع التنفيذ والـcallers في الملف. |
+| `TTomcatdefaultexamplesreachable.test_wrong_response_is_not_found(self)` | 38 | راجع التنفيذ والـcallers في الملف. |
+| `TTomcatdefaultexamplesreachable.test_transport_failure_is_inconclusive(self)` | 42 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_pilot_opencode3_trace_axd.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `TAspxtraceaxddisclosure._run(self, http, inputs=None)` | 18 | راجع التنفيذ والـcallers في الملف. |
+| `TAspxtraceaxddisclosure.test_confirms_on_marker_match(self)` | 24 | راجع التنفيذ والـcallers في الملف. |
+| `TAspxtraceaxddisclosure.test_confirms_on_marker_match.http(method, url, **kwargs)` | 27 | راجع التنفيذ والـcallers في الملف. |
+| `TAspxtraceaxddisclosure.test_auth_enforced_is_not_found(self)` | 34 | راجع التنفيذ والـcallers في الملف. |
+| `TAspxtraceaxddisclosure.test_wrong_response_is_not_found(self)` | 38 | راجع التنفيذ والـcallers في الملف. |
+| `TAspxtraceaxddisclosure.test_transport_failure_is_inconclusive(self)` | 42 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_pilot_opencode3_unauth_health.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `TUnauthhealthendpointdisclosure._run(self, http, inputs=None)` | 18 | راجع التنفيذ والـcallers في الملف. |
+| `TUnauthhealthendpointdisclosure.test_confirms_on_marker_match(self)` | 24 | راجع التنفيذ والـcallers في الملف. |
+| `TUnauthhealthendpointdisclosure.test_confirms_on_marker_match.http(method, url, **kwargs)` | 27 | راجع التنفيذ والـcallers في الملف. |
+| `TUnauthhealthendpointdisclosure.test_auth_enforced_is_not_found(self)` | 34 | راجع التنفيذ والـcallers في الملف. |
+| `TUnauthhealthendpointdisclosure.test_wrong_response_is_not_found(self)` | 38 | راجع التنفيذ والـcallers في الملف. |
+| `TUnauthhealthendpointdisclosure.test_transport_failure_is_inconclusive(self)` | 42 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_pilot_opencode3_vault_unauth.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `THashicorpvaultunauth._run(self, http, inputs=None)` | 18 | راجع التنفيذ والـcallers في الملف. |
+| `THashicorpvaultunauth.test_confirms_on_marker_match(self)` | 24 | راجع التنفيذ والـcallers في الملف. |
+| `THashicorpvaultunauth.test_confirms_on_marker_match.http(method, url, **kwargs)` | 27 | راجع التنفيذ والـcallers في الملف. |
+| `THashicorpvaultunauth.test_auth_enforced_is_not_found(self)` | 34 | راجع التنفيذ والـcallers في الملف. |
+| `THashicorpvaultunauth.test_wrong_response_is_not_found(self)` | 38 | راجع التنفيذ والـcallers في الملف. |
+| `THashicorpvaultunauth.test_transport_failure_is_inconclusive(self)` | 42 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_pilot_opencode3_vscode_launch.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `TVscodelaunchjsonexposure._run(self, http, inputs=None)` | 18 | راجع التنفيذ والـcallers في الملف. |
+| `TVscodelaunchjsonexposure.test_confirms_on_marker_match(self)` | 24 | راجع التنفيذ والـcallers في الملف. |
+| `TVscodelaunchjsonexposure.test_confirms_on_marker_match.http(method, url, **kwargs)` | 27 | راجع التنفيذ والـcallers في الملف. |
+| `TVscodelaunchjsonexposure.test_auth_enforced_is_not_found(self)` | 34 | راجع التنفيذ والـcallers في الملف. |
+| `TVscodelaunchjsonexposure.test_wrong_response_is_not_found(self)` | 38 | راجع التنفيذ والـcallers في الملف. |
+| `TVscodelaunchjsonexposure.test_transport_failure_is_inconclusive(self)` | 42 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_pilot_opencode3_webcenter_tools.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `TWebcentersupporttoolsexposed._run(self, http, inputs=None)` | 18 | راجع التنفيذ والـcallers في الملف. |
+| `TWebcentersupporttoolsexposed.test_confirms_on_marker_match(self)` | 24 | راجع التنفيذ والـcallers في الملف. |
+| `TWebcentersupporttoolsexposed.test_confirms_on_marker_match.http(method, url, **kwargs)` | 27 | راجع التنفيذ والـcallers في الملف. |
+| `TWebcentersupporttoolsexposed.test_auth_enforced_is_not_found(self)` | 34 | راجع التنفيذ والـcallers في الملف. |
+| `TWebcentersupporttoolsexposed.test_wrong_response_is_not_found(self)` | 38 | راجع التنفيذ والـcallers في الملف. |
+| `TWebcentersupporttoolsexposed.test_transport_failure_is_inconclusive(self)` | 42 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_pilot_opencode3_wp_rest_users.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `TWordpressrestusersdisclosure._run(self, http, inputs=None)` | 18 | راجع التنفيذ والـcallers في الملف. |
+| `TWordpressrestusersdisclosure.test_confirms_on_marker_match(self)` | 24 | راجع التنفيذ والـcallers في الملف. |
+| `TWordpressrestusersdisclosure.test_confirms_on_marker_match.http(method, url, **kwargs)` | 27 | راجع التنفيذ والـcallers في الملف. |
+| `TWordpressrestusersdisclosure.test_auth_enforced_is_not_found(self)` | 34 | راجع التنفيذ والـcallers في الملف. |
+| `TWordpressrestusersdisclosure.test_wrong_response_is_not_found(self)` | 38 | راجع التنفيذ والـcallers في الملف. |
+| `TWordpressrestusersdisclosure.test_transport_failure_is_inconclusive(self)` | 42 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_pilot_opencode3_xmlrpc_methods.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `TXmlrpcmethodslisting._run(self, http, inputs=None)` | 18 | راجع التنفيذ والـcallers في الملف. |
+| `TXmlrpcmethodslisting.test_confirms_on_marker_match(self)` | 24 | راجع التنفيذ والـcallers في الملف. |
+| `TXmlrpcmethodslisting.test_confirms_on_marker_match.http(method, url, **kwargs)` | 27 | راجع التنفيذ والـcallers في الملف. |
+| `TXmlrpcmethodslisting.test_auth_enforced_is_not_found(self)` | 34 | راجع التنفيذ والـcallers في الملف. |
+| `TXmlrpcmethodslisting.test_wrong_response_is_not_found(self)` | 38 | راجع التنفيذ والـcallers في الملف. |
+| `TXmlrpcmethodslisting.test_transport_failure_is_inconclusive(self)` | 42 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_pilot_Opencode3_xxe_internal_entity.py
 
@@ -8520,650 +9103,6 @@
 | `XRewriteUrlBypassTests.test_confirmed_marker(self)` | 29 | راجع التنفيذ والـcallers في الملف. |
 | `XRewriteUrlBypassTests.test_not_found_marker(self)` | 34 | راجع التنفيذ والـcallers في الملف. |
 
-## tests/test_pilot_Opencode_clickjacking.py
-
-| الدالة / method | السطر | الوصف |
-|---|---:|---|
-| `ClickjackingPilotTests._run(self, fake)` | 12 | راجع التنفيذ والـcallers في الملف. |
-| `ClickjackingPilotTests.test_missing_both_protections_confirms(self)` | 18 | راجع التنفيذ والـcallers في الملف. |
-| `ClickjackingPilotTests.test_x_frame_options_denies_is_not_found(self)` | 25 | راجع التنفيذ والـcallers في الملف. |
-| `ClickjackingPilotTests.test_csp_frame_ancestors_denies_is_not_found(self)` | 33 | راجع التنفيذ والـcallers في الملف. |
-
-## tests/test_pilot_Opencode_crlf_header_injection.py
-
-| الدالة / method | السطر | الوصف |
-|---|---:|---|
-| `CrlfHeaderInjectionPilotTests._run(self, fake)` | 12 | راجع التنفيذ والـcallers في الملف. |
-| `CrlfHeaderInjectionPilotTests._run.wrapped(method, url, **kw)` | 15 | راجع التنفيذ والـcallers في الملف. |
-| `CrlfHeaderInjectionPilotTests.test_injected_header_confirms(self)` | 26 | راجع التنفيذ والـcallers في الملف. |
-| `CrlfHeaderInjectionPilotTests.test_missing_injected_header_is_not_found(self)` | 34 | راجع التنفيذ والـcallers في الملف. |
-
-## tests/test_pilot_Opencode_error_disclosure.py
-
-| الدالة / method | السطر | الوصف |
-|---|---:|---|
-| `ErrorDisclosurePilotTests._run(self, responses)` | 12 | راجع التنفيذ والـcallers في الملف. |
-| `ErrorDisclosurePilotTests._run.fake(method, url, **kw)` | 15 | راجع التنفيذ والـcallers في الملف. |
-| `ErrorDisclosurePilotTests.test_version_banner_confirms_and_keeps_marker_only(self)` | 26 | راجع التنفيذ والـcallers في الملف. |
-| `ErrorDisclosurePilotTests.test_generic_errors_are_not_found(self)` | 36 | راجع التنفيذ والـcallers في الملف. |
-
-## tests/test_pilot_Opencode_host_header_auth_bypass.py
-
-| الدالة / method | السطر | الوصف |
-|---|---:|---|
-| `HostHeaderAuthBypassPilotTests._run(self, fake)` | 12 | راجع التنفيذ والـcallers في الملف. |
-| `HostHeaderAuthBypassPilotTests.test_denied_to_allowed_confirms(self)` | 19 | راجع التنفيذ والـcallers في الملف. |
-| `HostHeaderAuthBypassPilotTests.test_denied_to_allowed_confirms.fake(method, url, **kw)` | 20 | راجع التنفيذ والـcallers في الملف. |
-| `HostHeaderAuthBypassPilotTests.test_both_denied_is_not_found(self)` | 31 | راجع التنفيذ والـcallers في الملف. |
-
-## tests/test_pilot_Opencode_host_routing_ssrf.py
-
-| الدالة / method | السطر | الوصف |
-|---|---:|---|
-| `HostRoutingSsrfPilotTests._run(self, fake)` | 12 | راجع التنفيذ والـcallers في الملف. |
-| `HostRoutingSsrfPilotTests.test_internal_host_redirect_confirms(self)` | 19 | راجع التنفيذ والـcallers في الملف. |
-| `HostRoutingSsrfPilotTests.test_internal_host_redirect_confirms.fake(method, url, **kw)` | 20 | راجع التنفيذ والـcallers في الملف. |
-| `HostRoutingSsrfPilotTests.test_no_routing_difference_is_not_found(self)` | 30 | راجع التنفيذ والـcallers في الملف. |
-
-## tests/test_pilot_Opencode_method_access_control.py
-
-| الدالة / method | السطر | الوصف |
-|---|---:|---|
-| `MethodAccessControlPilotTests._run(self, fake)` | 12 | راجع التنفيذ والـcallers في الملف. |
-| `MethodAccessControlPilotTests.test_nonstandard_method_reaches_handler_confirms(self)` | 18 | راجع التنفيذ والـcallers في الملف. |
-| `MethodAccessControlPilotTests.test_nonstandard_method_reaches_handler_confirms.fake(method, url, **kw)` | 19 | راجع التنفيذ والـcallers في الملف. |
-| `MethodAccessControlPilotTests.test_both_methods_denied_is_not_found(self)` | 28 | راجع التنفيذ والـcallers في الملف. |
-| `MethodAccessControlPilotTests.test_alternate_404_is_not_found(self)` | 32 | راجع التنفيذ والـcallers في الملف. |
-| `MethodAccessControlPilotTests.test_alternate_404_is_not_found.fake(method, url, **kw)` | 33 | راجع التنفيذ والـcallers في الملف. |
-
-## tests/test_pilot_Opencode_nosql.py
-
-| الدالة / method | السطر | الوصف |
-|---|---:|---|
-| `NoSQLPilotTests._run(self, responses)` | 10 | راجع التنفيذ والـcallers في الملف. |
-| `NoSQLPilotTests._run.fake(method, url, **kw)` | 13 | راجع التنفيذ والـcallers في الملف. |
-| `NoSQLPilotTests.test_single_quote_error_confirms(self)` | 24 | راجع التنفيذ والـcallers في الملف. |
-| `NoSQLPilotTests.test_no_error_no_length_difference_is_not_found(self)` | 36 | راجع التنفيذ والـcallers في الملف. |
-
-## tests/test_pilot_Opencode_url_access_control.py
-
-| الدالة / method | السطر | الوصف |
-|---|---:|---|
-| `UrlAccessControlPilotTests._run(self, fake)` | 12 | راجع التنفيذ والـcallers في الملف. |
-| `UrlAccessControlPilotTests.test_override_header_bypass_confirms(self)` | 18 | راجع التنفيذ والـcallers في الملف. |
-| `UrlAccessControlPilotTests.test_override_header_bypass_confirms.fake(method, url, **kw)` | 19 | راجع التنفيذ والـcallers في الملف. |
-| `UrlAccessControlPilotTests.test_override_still_denied_is_not_found(self)` | 29 | راجع التنفيذ والـcallers في الملف. |
-
-## tests/test_pilot_Opencode_username_enum.py
-
-| الدالة / method | السطر | الوصف |
-|---|---:|---|
-| `UsernameEnumerationPilotTests._run(self, responses)` | 10 | راجع التنفيذ والـcallers في الملف. |
-| `UsernameEnumerationPilotTests._run.fake(method, url, **kw)` | 13 | راجع التنفيذ والـcallers في الملف. |
-| `UsernameEnumerationPilotTests.test_different_error_markers_confirm(self)` | 25 | راجع التنفيذ والـcallers في الملف. |
-| `UsernameEnumerationPilotTests.test_identical_errors_are_not_found(self)` | 34 | راجع التنفيذ والـcallers في الملف. |
-| `UsernameEnumerationPilotTests.test_length_only_difference_is_not_found(self)` | 41 | راجع التنفيذ والـcallers في الملف. |
-| `UsernameEnumerationPilotTests.test_length_only_difference_is_not_found.fake(method, url, **kw)` | 42 | راجع التنفيذ والـcallers في الملف. |
-
-## tests/test_pilot_Opencode_web_cache_deception.py
-
-| الدالة / method | السطر | الوصف |
-|---|---:|---|
-| `WebCacheDeceptionPilotTests._run(self, responses)` | 12 | راجع التنفيذ والـcallers في الملف. |
-| `WebCacheDeceptionPilotTests._run.fake(method, url, **kw)` | 15 | راجع التنفيذ والـcallers في الملف. |
-| `WebCacheDeceptionPilotTests.test_miss_then_hit_confirms_without_body(self)` | 26 | راجع التنفيذ والـcallers في الملف. |
-| `WebCacheDeceptionPilotTests.test_miss_then_miss_is_not_found(self)` | 37 | راجع التنفيذ والـcallers في الملف. |
-
-## tests/test_pilot_opencode3_adminer_panel.py
-
-| الدالة / method | السطر | الوصف |
-|---|---:|---|
-| `TAdminerpanelreachable._run(self, http, inputs=None)` | 18 | راجع التنفيذ والـcallers في الملف. |
-| `TAdminerpanelreachable.test_confirms_on_marker_match(self)` | 24 | راجع التنفيذ والـcallers في الملف. |
-| `TAdminerpanelreachable.test_confirms_on_marker_match.http(method, url, **kwargs)` | 27 | راجع التنفيذ والـcallers في الملف. |
-| `TAdminerpanelreachable.test_auth_enforced_is_not_found(self)` | 34 | راجع التنفيذ والـcallers في الملف. |
-| `TAdminerpanelreachable.test_wrong_response_is_not_found(self)` | 38 | راجع التنفيذ والـcallers في الملف. |
-| `TAdminerpanelreachable.test_transport_failure_is_inconclusive(self)` | 42 | راجع التنفيذ والـcallers في الملف. |
-
-## tests/test_pilot_opencode3_aem_crxde.py
-
-| الدالة / method | السطر | الوصف |
-|---|---:|---|
-| `TAemcrxdeliteexposed._run(self, http, inputs=None)` | 18 | راجع التنفيذ والـcallers في الملف. |
-| `TAemcrxdeliteexposed.test_confirms_on_marker_match(self)` | 24 | راجع التنفيذ والـcallers في الملف. |
-| `TAemcrxdeliteexposed.test_confirms_on_marker_match.http(method, url, **kwargs)` | 27 | راجع التنفيذ والـcallers في الملف. |
-| `TAemcrxdeliteexposed.test_auth_enforced_is_not_found(self)` | 34 | راجع التنفيذ والـcallers في الملف. |
-| `TAemcrxdeliteexposed.test_wrong_response_is_not_found(self)` | 38 | راجع التنفيذ والـcallers في الملف. |
-| `TAemcrxdeliteexposed.test_transport_failure_is_inconclusive(self)` | 42 | راجع التنفيذ والـcallers في الملف. |
-
-## tests/test_pilot_opencode3_bash_history_file.py
-
-| الدالة / method | السطر | الوصف |
-|---|---:|---|
-| `TBashhistoryfileexposure._run(self, http, inputs=None)` | 18 | راجع التنفيذ والـcallers في الملف. |
-| `TBashhistoryfileexposure.test_confirms_on_marker_match(self)` | 24 | راجع التنفيذ والـcallers في الملف. |
-| `TBashhistoryfileexposure.test_confirms_on_marker_match.http(method, url, **kwargs)` | 27 | راجع التنفيذ والـcallers في الملف. |
-| `TBashhistoryfileexposure.test_auth_enforced_is_not_found(self)` | 34 | راجع التنفيذ والـcallers في الملف. |
-| `TBashhistoryfileexposure.test_wrong_response_is_not_found(self)` | 38 | راجع التنفيذ والـcallers في الملف. |
-| `TBashhistoryfileexposure.test_transport_failure_is_inconclusive(self)` | 42 | راجع التنفيذ والـcallers في الملف. |
-
-## tests/test_pilot_opencode3_celery_flower.py
-
-| الدالة / method | السطر | الوصف |
-|---|---:|---|
-| `TCeleryflowerunauth._run(self, http, inputs=None)` | 18 | راجع التنفيذ والـcallers في الملف. |
-| `TCeleryflowerunauth.test_confirms_on_marker_match(self)` | 24 | راجع التنفيذ والـcallers في الملف. |
-| `TCeleryflowerunauth.test_confirms_on_marker_match.http(method, url, **kwargs)` | 27 | راجع التنفيذ والـcallers في الملف. |
-| `TCeleryflowerunauth.test_auth_enforced_is_not_found(self)` | 34 | راجع التنفيذ والـcallers في الملف. |
-| `TCeleryflowerunauth.test_wrong_response_is_not_found(self)` | 38 | راجع التنفيذ والـcallers في الملف. |
-| `TCeleryflowerunauth.test_transport_failure_is_inconclusive(self)` | 42 | راجع التنفيذ والـcallers في الملف. |
-
-## tests/test_pilot_opencode3_coldfusion_admin.py
-
-| الدالة / method | السطر | الوصف |
-|---|---:|---|
-| `TColdfusionadminexposed._run(self, http, inputs=None)` | 18 | راجع التنفيذ والـcallers في الملف. |
-| `TColdfusionadminexposed.test_confirms_on_marker_match(self)` | 24 | راجع التنفيذ والـcallers في الملف. |
-| `TColdfusionadminexposed.test_confirms_on_marker_match.http(method, url, **kwargs)` | 27 | راجع التنفيذ والـcallers في الملف. |
-| `TColdfusionadminexposed.test_auth_enforced_is_not_found(self)` | 34 | راجع التنفيذ والـcallers في الملف. |
-| `TColdfusionadminexposed.test_wrong_response_is_not_found(self)` | 38 | راجع التنفيذ والـcallers في الملف. |
-| `TColdfusionadminexposed.test_transport_failure_is_inconclusive(self)` | 42 | راجع التنفيذ والـcallers في الملف. |
-
-## tests/test_pilot_opencode3_composer_lock.py
-
-| الدالة / method | السطر | الوصف |
-|---|---:|---|
-| `TComposerlockfileexposure._run(self, http, inputs=None)` | 18 | راجع التنفيذ والـcallers في الملف. |
-| `TComposerlockfileexposure.test_confirms_on_marker_match(self)` | 24 | راجع التنفيذ والـcallers في الملف. |
-| `TComposerlockfileexposure.test_confirms_on_marker_match.http(method, url, **kwargs)` | 27 | راجع التنفيذ والـcallers في الملف. |
-| `TComposerlockfileexposure.test_auth_enforced_is_not_found(self)` | 34 | راجع التنفيذ والـcallers في الملف. |
-| `TComposerlockfileexposure.test_wrong_response_is_not_found(self)` | 38 | راجع التنفيذ والـcallers في الملف. |
-| `TComposerlockfileexposure.test_transport_failure_is_inconclusive(self)` | 42 | راجع التنفيذ والـcallers في الملف. |
-
-## tests/test_pilot_opencode3_cortex_api.py
-
-| الدالة / method | السطر | الوصف |
-|---|---:|---|
-| `TCortexapiunauth._run(self, http, inputs=None)` | 18 | راجع التنفيذ والـcallers في الملف. |
-| `TCortexapiunauth.test_confirms_on_marker_match(self)` | 24 | راجع التنفيذ والـcallers في الملف. |
-| `TCortexapiunauth.test_confirms_on_marker_match.http(method, url, **kwargs)` | 27 | راجع التنفيذ والـcallers في الملف. |
-| `TCortexapiunauth.test_auth_enforced_is_not_found(self)` | 34 | راجع التنفيذ والـcallers في الملف. |
-| `TCortexapiunauth.test_wrong_response_is_not_found(self)` | 38 | راجع التنفيذ والـcallers في الملف. |
-| `TCortexapiunauth.test_transport_failure_is_inconclusive(self)` | 42 | راجع التنفيذ والـcallers في الملف. |
-
-## tests/test_pilot_opencode3_couchdb_unauth.py
-
-| الدالة / method | السطر | الوصف |
-|---|---:|---|
-| `TCouchdbunauthapi._run(self, http, inputs=None)` | 18 | راجع التنفيذ والـcallers في الملف. |
-| `TCouchdbunauthapi.test_confirms_on_marker_match(self)` | 24 | راجع التنفيذ والـcallers في الملف. |
-| `TCouchdbunauthapi.test_confirms_on_marker_match.http(method, url, **kwargs)` | 27 | راجع التنفيذ والـcallers في الملف. |
-| `TCouchdbunauthapi.test_auth_enforced_is_not_found(self)` | 34 | راجع التنفيذ والـcallers في الملف. |
-| `TCouchdbunauthapi.test_wrong_response_is_not_found(self)` | 38 | راجع التنفيذ والـcallers في الملف. |
-| `TCouchdbunauthapi.test_transport_failure_is_inconclusive(self)` | 42 | راجع التنفيذ والـcallers في الملف. |
-
-## tests/test_pilot_opencode3_debug_credentials.py
-
-| الدالة / method | السطر | الوصف |
-|---|---:|---|
-| `TDebugcredentialsfile._run(self, http, inputs=None)` | 18 | راجع التنفيذ والـcallers في الملف. |
-| `TDebugcredentialsfile.test_confirms_on_marker_match(self)` | 24 | راجع التنفيذ والـcallers في الملف. |
-| `TDebugcredentialsfile.test_confirms_on_marker_match.http(method, url, **kwargs)` | 27 | راجع التنفيذ والـcallers في الملف. |
-| `TDebugcredentialsfile.test_auth_enforced_is_not_found(self)` | 34 | راجع التنفيذ والـcallers في الملف. |
-| `TDebugcredentialsfile.test_wrong_response_is_not_found(self)` | 38 | راجع التنفيذ والـcallers في الملف. |
-| `TDebugcredentialsfile.test_transport_failure_is_inconclusive(self)` | 42 | راجع التنفيذ والـcallers في الملف. |
-
-## tests/test_pilot_opencode3_django_debug.py
-
-| الدالة / method | السطر | الوصف |
-|---|---:|---|
-| `TDjangodebugpageexposed._run(self, http, inputs=None)` | 18 | راجع التنفيذ والـcallers في الملف. |
-| `TDjangodebugpageexposed.test_confirms_on_marker_match(self)` | 24 | راجع التنفيذ والـcallers في الملف. |
-| `TDjangodebugpageexposed.test_confirms_on_marker_match.http(method, url, **kwargs)` | 27 | راجع التنفيذ والـcallers في الملف. |
-| `TDjangodebugpageexposed.test_auth_enforced_is_not_found(self)` | 34 | راجع التنفيذ والـcallers في الملف. |
-| `TDjangodebugpageexposed.test_wrong_response_is_not_found(self)` | 38 | راجع التنفيذ والـcallers في الملف. |
-| `TDjangodebugpageexposed.test_transport_failure_is_inconclusive(self)` | 42 | راجع التنفيذ والـcallers في الملف. |
-
-## tests/test_pilot_opencode3_dockerignore.py
-
-| الدالة / method | السطر | الوصف |
-|---|---:|---|
-| `TDockerignorefileexposure._run(self, http, inputs=None)` | 18 | راجع التنفيذ والـcallers في الملف. |
-| `TDockerignorefileexposure.test_confirms_on_marker_match(self)` | 24 | راجع التنفيذ والـcallers في الملف. |
-| `TDockerignorefileexposure.test_confirms_on_marker_match.http(method, url, **kwargs)` | 27 | راجع التنفيذ والـcallers في الملف. |
-| `TDockerignorefileexposure.test_auth_enforced_is_not_found(self)` | 34 | راجع التنفيذ والـcallers في الملف. |
-| `TDockerignorefileexposure.test_wrong_response_is_not_found(self)` | 38 | راجع التنفيذ والـcallers في الملف. |
-| `TDockerignorefileexposure.test_transport_failure_is_inconclusive(self)` | 42 | راجع التنفيذ والـcallers في الملف. |
-
-## tests/test_pilot_opencode3_dropwizard_admin.py
-
-| الدالة / method | السطر | الوصف |
-|---|---:|---|
-| `TDropwizardadminpanelunauth._run(self, http, inputs=None)` | 18 | راجع التنفيذ والـcallers في الملف. |
-| `TDropwizardadminpanelunauth.test_confirms_on_marker_match(self)` | 24 | راجع التنفيذ والـcallers في الملف. |
-| `TDropwizardadminpanelunauth.test_confirms_on_marker_match.http(method, url, **kwargs)` | 27 | راجع التنفيذ والـcallers في الملف. |
-| `TDropwizardadminpanelunauth.test_auth_enforced_is_not_found(self)` | 34 | راجع التنفيذ والـcallers في الملف. |
-| `TDropwizardadminpanelunauth.test_wrong_response_is_not_found(self)` | 38 | راجع التنفيذ والـcallers في الملف. |
-| `TDropwizardadminpanelunauth.test_transport_failure_is_inconclusive(self)` | 42 | راجع التنفيذ والـcallers في الملف. |
-
-## tests/test_pilot_opencode3_elmah_axd.py
-
-| الدالة / method | السطر | الوصف |
-|---|---:|---|
-| `TElmahaxdunauth._run(self, http, inputs=None)` | 18 | راجع التنفيذ والـcallers في الملف. |
-| `TElmahaxdunauth.test_confirms_on_marker_match(self)` | 24 | راجع التنفيذ والـcallers في الملف. |
-| `TElmahaxdunauth.test_confirms_on_marker_match.http(method, url, **kwargs)` | 27 | راجع التنفيذ والـcallers في الملف. |
-| `TElmahaxdunauth.test_auth_enforced_is_not_found(self)` | 34 | راجع التنفيذ والـcallers في الملف. |
-| `TElmahaxdunauth.test_wrong_response_is_not_found(self)` | 38 | راجع التنفيذ والـcallers في الملف. |
-| `TElmahaxdunauth.test_transport_failure_is_inconclusive(self)` | 42 | راجع التنفيذ والـcallers في الملف. |
-
-## tests/test_pilot_opencode3_f5_bigip_cookie.py
-
-| الدالة / method | السطر | الوصف |
-|---|---:|---|
-| `TF5Bigipcookiedisclosure._run(self, http, inputs=None)` | 19 | راجع التنفيذ والـcallers في الملف. |
-| `TF5Bigipcookiedisclosure.test_confirms_on_marker_match(self)` | 25 | راجع التنفيذ والـcallers في الملف. |
-| `TF5Bigipcookiedisclosure.test_confirms_on_marker_match.http(method, url, **kwargs)` | 28 | راجع التنفيذ والـcallers في الملف. |
-| `TF5Bigipcookiedisclosure.test_auth_enforced_is_not_found(self)` | 35 | راجع التنفيذ والـcallers في الملف. |
-| `TF5Bigipcookiedisclosure.test_wrong_response_is_not_found(self)` | 39 | راجع التنفيذ والـcallers في الملف. |
-| `TF5Bigipcookiedisclosure.test_transport_failure_is_inconclusive(self)` | 43 | راجع التنفيذ والـcallers في الملف. |
-
-## tests/test_pilot_opencode3_firebase_rt_db.py
-
-| الدالة / method | السطر | الوصف |
-|---|---:|---|
-| `TFirebaserealtimedbunauth._run(self, http, inputs=None)` | 18 | راجع التنفيذ والـcallers في الملف. |
-| `TFirebaserealtimedbunauth.test_confirms_on_marker_match(self)` | 24 | راجع التنفيذ والـcallers في الملف. |
-| `TFirebaserealtimedbunauth.test_confirms_on_marker_match.http(method, url, **kwargs)` | 27 | راجع التنفيذ والـcallers في الملف. |
-| `TFirebaserealtimedbunauth.test_auth_enforced_is_not_found(self)` | 34 | راجع التنفيذ والـcallers في الملف. |
-| `TFirebaserealtimedbunauth.test_wrong_response_is_not_found(self)` | 38 | راجع التنفيذ والـcallers في الملف. |
-| `TFirebaserealtimedbunauth.test_transport_failure_is_inconclusive(self)` | 42 | راجع التنفيذ والـcallers في الملف. |
-
-## tests/test_pilot_opencode3_flink_dashboard.py
-
-| الدالة / method | السطر | الوصف |
-|---|---:|---|
-| `TFlinkdashboardunauth._run(self, http, inputs=None)` | 18 | راجع التنفيذ والـcallers في الملف. |
-| `TFlinkdashboardunauth.test_confirms_on_marker_match(self)` | 24 | راجع التنفيذ والـcallers في الملف. |
-| `TFlinkdashboardunauth.test_confirms_on_marker_match.http(method, url, **kwargs)` | 27 | راجع التنفيذ والـcallers في الملف. |
-| `TFlinkdashboardunauth.test_auth_enforced_is_not_found(self)` | 34 | راجع التنفيذ والـcallers في الملف. |
-| `TFlinkdashboardunauth.test_wrong_response_is_not_found(self)` | 38 | راجع التنفيذ والـcallers في الملف. |
-| `TFlinkdashboardunauth.test_transport_failure_is_inconclusive(self)` | 42 | راجع التنفيذ والـcallers في الملف. |
-
-## tests/test_pilot_opencode3_frontpage_vti.py
-
-| الدالة / method | السطر | الوصف |
-|---|---:|---|
-| `TFrontpagevtiinfdisclosure._run(self, http, inputs=None)` | 18 | راجع التنفيذ والـcallers في الملف. |
-| `TFrontpagevtiinfdisclosure.test_confirms_on_marker_match(self)` | 24 | راجع التنفيذ والـcallers في الملف. |
-| `TFrontpagevtiinfdisclosure.test_confirms_on_marker_match.http(method, url, **kwargs)` | 27 | راجع التنفيذ والـcallers في الملف. |
-| `TFrontpagevtiinfdisclosure.test_auth_enforced_is_not_found(self)` | 34 | راجع التنفيذ والـcallers في الملف. |
-| `TFrontpagevtiinfdisclosure.test_wrong_response_is_not_found(self)` | 38 | راجع التنفيذ والـcallers في الملف. |
-| `TFrontpagevtiinfdisclosure.test_transport_failure_is_inconclusive(self)` | 42 | راجع التنفيذ والـcallers في الملف. |
-
-## tests/test_pilot_opencode3_golang_expvar.py
-
-| الدالة / method | السطر | الوصف |
-|---|---:|---|
-| `TGolangexpvarendpointexposed._run(self, http, inputs=None)` | 18 | راجع التنفيذ والـcallers في الملف. |
-| `TGolangexpvarendpointexposed.test_confirms_on_marker_match(self)` | 24 | راجع التنفيذ والـcallers في الملف. |
-| `TGolangexpvarendpointexposed.test_confirms_on_marker_match.http(method, url, **kwargs)` | 27 | راجع التنفيذ والـcallers في الملف. |
-| `TGolangexpvarendpointexposed.test_auth_enforced_is_not_found(self)` | 34 | راجع التنفيذ والـcallers في الملف. |
-| `TGolangexpvarendpointexposed.test_wrong_response_is_not_found(self)` | 38 | راجع التنفيذ والـcallers في الملف. |
-| `TGolangexpvarendpointexposed.test_transport_failure_is_inconclusive(self)` | 42 | راجع التنفيذ والـcallers في الملف. |
-
-## tests/test_pilot_opencode3_groovy_console.py
-
-| الدالة / method | السطر | الوصف |
-|---|---:|---|
-| `TGroovyconsoleexposed._run(self, http, inputs=None)` | 18 | راجع التنفيذ والـcallers في الملف. |
-| `TGroovyconsoleexposed.test_confirms_on_marker_match(self)` | 24 | راجع التنفيذ والـcallers في الملف. |
-| `TGroovyconsoleexposed.test_confirms_on_marker_match.http(method, url, **kwargs)` | 27 | راجع التنفيذ والـcallers في الملف. |
-| `TGroovyconsoleexposed.test_auth_enforced_is_not_found(self)` | 34 | راجع التنفيذ والـcallers في الملف. |
-| `TGroovyconsoleexposed.test_wrong_response_is_not_found(self)` | 38 | راجع التنفيذ والـcallers في الملف. |
-| `TGroovyconsoleexposed.test_transport_failure_is_inconclusive(self)` | 42 | راجع التنفيذ والـcallers في الملف. |
-
-## tests/test_pilot_opencode3_haproxy_stats.py
-
-| الدالة / method | السطر | الوصف |
-|---|---:|---|
-| `THaproxystatspanelexposed._run(self, http, inputs=None)` | 18 | راجع التنفيذ والـcallers في الملف. |
-| `THaproxystatspanelexposed.test_confirms_on_marker_match(self)` | 24 | راجع التنفيذ والـcallers في الملف. |
-| `THaproxystatspanelexposed.test_confirms_on_marker_match.http(method, url, **kwargs)` | 27 | راجع التنفيذ والـcallers في الملف. |
-| `THaproxystatspanelexposed.test_auth_enforced_is_not_found(self)` | 34 | راجع التنفيذ والـcallers في الملف. |
-| `THaproxystatspanelexposed.test_wrong_response_is_not_found(self)` | 38 | راجع التنفيذ والـcallers في الملف. |
-| `THaproxystatspanelexposed.test_transport_failure_is_inconclusive(self)` | 42 | راجع التنفيذ والـcallers في الملف. |
-
-## tests/test_pilot_opencode3_htaccess.py
-
-| الدالة / method | السطر | الوصف |
-|---|---:|---|
-| `THtaccessfileexposure._run(self, http, inputs=None)` | 18 | راجع التنفيذ والـcallers في الملف. |
-| `THtaccessfileexposure.test_confirms_on_marker_match(self)` | 24 | راجع التنفيذ والـcallers في الملف. |
-| `THtaccessfileexposure.test_confirms_on_marker_match.http(method, url, **kwargs)` | 27 | راجع التنفيذ والـcallers في الملف. |
-| `THtaccessfileexposure.test_auth_enforced_is_not_found(self)` | 34 | راجع التنفيذ والـcallers في الملف. |
-| `THtaccessfileexposure.test_wrong_response_is_not_found(self)` | 38 | راجع التنفيذ والـcallers في الملف. |
-| `THtaccessfileexposure.test_transport_failure_is_inconclusive(self)` | 42 | راجع التنفيذ والـcallers في الملف. |
-
-## tests/test_pilot_opencode3_iis_service_cnf.py
-
-| الدالة / method | السطر | الوصف |
-|---|---:|---|
-| `TIisservicecnfdisclosure._run(self, http, inputs=None)` | 18 | راجع التنفيذ والـcallers في الملف. |
-| `TIisservicecnfdisclosure.test_confirms_on_marker_match(self)` | 24 | راجع التنفيذ والـcallers في الملف. |
-| `TIisservicecnfdisclosure.test_confirms_on_marker_match.http(method, url, **kwargs)` | 27 | راجع التنفيذ والـcallers في الملف. |
-| `TIisservicecnfdisclosure.test_auth_enforced_is_not_found(self)` | 34 | راجع التنفيذ والـcallers في الملف. |
-| `TIisservicecnfdisclosure.test_wrong_response_is_not_found(self)` | 38 | راجع التنفيذ والـcallers في الملف. |
-| `TIisservicecnfdisclosure.test_transport_failure_is_inconclusive(self)` | 42 | راجع التنفيذ والـcallers في الملف. |
-
-## tests/test_pilot_opencode3_influxdb_debug.py
-
-| الدالة / method | السطر | الوصف |
-|---|---:|---|
-| `TInfluxdbdebugendpointsexposed._run(self, http, inputs=None)` | 18 | راجع التنفيذ والـcallers في الملف. |
-| `TInfluxdbdebugendpointsexposed.test_confirms_on_marker_match(self)` | 24 | راجع التنفيذ والـcallers في الملف. |
-| `TInfluxdbdebugendpointsexposed.test_confirms_on_marker_match.http(method, url, **kwargs)` | 27 | راجع التنفيذ والـcallers في الملف. |
-| `TInfluxdbdebugendpointsexposed.test_auth_enforced_is_not_found(self)` | 34 | راجع التنفيذ والـcallers في الملف. |
-| `TInfluxdbdebugendpointsexposed.test_wrong_response_is_not_found(self)` | 38 | راجع التنفيذ والـcallers في الملف. |
-| `TInfluxdbdebugendpointsexposed.test_transport_failure_is_inconclusive(self)` | 42 | راجع التنفيذ والـcallers في الملف. |
-
-## tests/test_pilot_opencode3_keybase_txt.py
-
-| الدالة / method | السطر | الوصف |
-|---|---:|---|
-| `TKeybasetxtconfigdisclosure._run(self, http, inputs=None)` | 18 | راجع التنفيذ والـcallers في الملف. |
-| `TKeybasetxtconfigdisclosure.test_confirms_on_marker_match(self)` | 24 | راجع التنفيذ والـcallers في الملف. |
-| `TKeybasetxtconfigdisclosure.test_confirms_on_marker_match.http(method, url, **kwargs)` | 27 | راجع التنفيذ والـcallers في الملف. |
-| `TKeybasetxtconfigdisclosure.test_auth_enforced_is_not_found(self)` | 34 | راجع التنفيذ والـcallers في الملف. |
-| `TKeybasetxtconfigdisclosure.test_wrong_response_is_not_found(self)` | 38 | راجع التنفيذ والـcallers في الملف. |
-| `TKeybasetxtconfigdisclosure.test_transport_failure_is_inconclusive(self)` | 42 | راجع التنفيذ والـcallers في الملف. |
-
-## tests/test_pilot_opencode3_kiwi_tcms.py
-
-| الدالة / method | السطر | الوصف |
-|---|---:|---|
-| `TKiwitcmsopeninstance._run(self, http, inputs=None)` | 18 | راجع التنفيذ والـcallers في الملف. |
-| `TKiwitcmsopeninstance.test_confirms_on_marker_match(self)` | 24 | راجع التنفيذ والـcallers في الملف. |
-| `TKiwitcmsopeninstance.test_confirms_on_marker_match.http(method, url, **kwargs)` | 27 | راجع التنفيذ والـcallers في الملف. |
-| `TKiwitcmsopeninstance.test_auth_enforced_is_not_found(self)` | 34 | راجع التنفيذ والـcallers في الملف. |
-| `TKiwitcmsopeninstance.test_wrong_response_is_not_found(self)` | 38 | راجع التنفيذ والـcallers في الملف. |
-| `TKiwitcmsopeninstance.test_transport_failure_is_inconclusive(self)` | 42 | راجع التنفيذ والـcallers في الملف. |
-
-## tests/test_pilot_opencode3_kubernetes_api.py
-
-| الدالة / method | السطر | الوصف |
-|---|---:|---|
-| `TKubernetesapiunauth._run(self, http, inputs=None)` | 18 | راجع التنفيذ والـcallers في الملف. |
-| `TKubernetesapiunauth.test_confirms_on_marker_match(self)` | 24 | راجع التنفيذ والـcallers في الملف. |
-| `TKubernetesapiunauth.test_confirms_on_marker_match.http(method, url, **kwargs)` | 27 | راجع التنفيذ والـcallers في الملف. |
-| `TKubernetesapiunauth.test_auth_enforced_is_not_found(self)` | 34 | راجع التنفيذ والـcallers في الملف. |
-| `TKubernetesapiunauth.test_wrong_response_is_not_found(self)` | 38 | راجع التنفيذ والـcallers في الملف. |
-| `TKubernetesapiunauth.test_transport_failure_is_inconclusive(self)` | 42 | راجع التنفيذ والـcallers في الملف. |
-
-## tests/test_pilot_opencode3_laravel_ignition.py
-
-| الدالة / method | السطر | الوصف |
-|---|---:|---|
-| `TLaraveldebugpageexposed._run(self, http, inputs=None)` | 18 | راجع التنفيذ والـcallers في الملف. |
-| `TLaraveldebugpageexposed.test_confirms_on_marker_match(self)` | 24 | راجع التنفيذ والـcallers في الملف. |
-| `TLaraveldebugpageexposed.test_confirms_on_marker_match.http(method, url, **kwargs)` | 27 | راجع التنفيذ والـcallers في الملف. |
-| `TLaraveldebugpageexposed.test_auth_enforced_is_not_found(self)` | 34 | راجع التنفيذ والـcallers في الملف. |
-| `TLaraveldebugpageexposed.test_wrong_response_is_not_found(self)` | 38 | راجع التنفيذ والـcallers في الملف. |
-| `TLaraveldebugpageexposed.test_transport_failure_is_inconclusive(self)` | 42 | راجع التنفيذ والـcallers في الملف. |
-
-## tests/test_pilot_opencode3_maildev_webui.py
-
-| الدالة / method | السطر | الوصف |
-|---|---:|---|
-| `TMaildevwebuiunauth._run(self, http, inputs=None)` | 18 | راجع التنفيذ والـcallers في الملف. |
-| `TMaildevwebuiunauth.test_confirms_on_marker_match(self)` | 24 | راجع التنفيذ والـcallers في الملف. |
-| `TMaildevwebuiunauth.test_confirms_on_marker_match.http(method, url, **kwargs)` | 27 | راجع التنفيذ والـcallers في الملف. |
-| `TMaildevwebuiunauth.test_auth_enforced_is_not_found(self)` | 34 | راجع التنفيذ والـcallers في الملف. |
-| `TMaildevwebuiunauth.test_wrong_response_is_not_found(self)` | 38 | راجع التنفيذ والـcallers في الملف. |
-| `TMaildevwebuiunauth.test_transport_failure_is_inconclusive(self)` | 42 | راجع التنفيذ والـcallers في الملف. |
-
-## tests/test_pilot_opencode3_mailmap_file.py
-
-| الدالة / method | السطر | الوصف |
-|---|---:|---|
-| `TMailmapfileexposure._run(self, http, inputs=None)` | 18 | راجع التنفيذ والـcallers في الملف. |
-| `TMailmapfileexposure.test_confirms_on_marker_match(self)` | 24 | راجع التنفيذ والـcallers في الملف. |
-| `TMailmapfileexposure.test_confirms_on_marker_match.http(method, url, **kwargs)` | 27 | راجع التنفيذ والـcallers في الملف. |
-| `TMailmapfileexposure.test_auth_enforced_is_not_found(self)` | 34 | راجع التنفيذ والـcallers في الملف. |
-| `TMailmapfileexposure.test_wrong_response_is_not_found(self)` | 38 | راجع التنفيذ والـcallers في الملف. |
-| `TMailmapfileexposure.test_transport_failure_is_inconclusive(self)` | 42 | راجع التنفيذ والـcallers في الملف. |
-
-## tests/test_pilot_opencode3_phppgadmin_panel.py
-
-| الدالة / method | السطر | الوصف |
-|---|---:|---|
-| `TPhppgadminpanelexposed._run(self, http, inputs=None)` | 18 | راجع التنفيذ والـcallers في الملف. |
-| `TPhppgadminpanelexposed.test_confirms_on_marker_match(self)` | 24 | راجع التنفيذ والـcallers في الملف. |
-| `TPhppgadminpanelexposed.test_confirms_on_marker_match.http(method, url, **kwargs)` | 27 | راجع التنفيذ والـcallers في الملف. |
-| `TPhppgadminpanelexposed.test_auth_enforced_is_not_found(self)` | 34 | راجع التنفيذ والـcallers في الملف. |
-| `TPhppgadminpanelexposed.test_wrong_response_is_not_found(self)` | 38 | راجع التنفيذ والـcallers في الملف. |
-| `TPhppgadminpanelexposed.test_transport_failure_is_inconclusive(self)` | 42 | راجع التنفيذ والـcallers في الملف. |
-
-## tests/test_pilot_opencode3_phpunit_config.py
-
-| الدالة / method | السطر | الوصف |
-|---|---:|---|
-| `TPhpunitconfigexposed._run(self, http, inputs=None)` | 18 | راجع التنفيذ والـcallers في الملف. |
-| `TPhpunitconfigexposed.test_confirms_on_marker_match(self)` | 24 | راجع التنفيذ والـcallers في الملف. |
-| `TPhpunitconfigexposed.test_confirms_on_marker_match.http(method, url, **kwargs)` | 27 | راجع التنفيذ والـcallers في الملف. |
-| `TPhpunitconfigexposed.test_auth_enforced_is_not_found(self)` | 34 | راجع التنفيذ والـcallers في الملف. |
-| `TPhpunitconfigexposed.test_wrong_response_is_not_found(self)` | 38 | راجع التنفيذ والـcallers في الملف. |
-| `TPhpunitconfigexposed.test_transport_failure_is_inconclusive(self)` | 42 | راجع التنفيذ والـcallers في الملف. |
-
-## tests/test_pilot_opencode3_presto_coordinator.py
-
-| الدالة / method | السطر | الوصف |
-|---|---:|---|
-| `TPrestocoordinatorunauth._run(self, http, inputs=None)` | 18 | راجع التنفيذ والـcallers في الملف. |
-| `TPrestocoordinatorunauth.test_confirms_on_marker_match(self)` | 24 | راجع التنفيذ والـcallers في الملف. |
-| `TPrestocoordinatorunauth.test_confirms_on_marker_match.http(method, url, **kwargs)` | 27 | راجع التنفيذ والـcallers في الملف. |
-| `TPrestocoordinatorunauth.test_auth_enforced_is_not_found(self)` | 34 | راجع التنفيذ والـcallers في الملف. |
-| `TPrestocoordinatorunauth.test_wrong_response_is_not_found(self)` | 38 | راجع التنفيذ والـcallers في الملف. |
-| `TPrestocoordinatorunauth.test_transport_failure_is_inconclusive(self)` | 42 | راجع التنفيذ والـcallers في الملف. |
-
-## tests/test_pilot_opencode3_s3cmd_attrs.py
-
-| الدالة / method | السطر | الوصف |
-|---|---:|---|
-| `TS3Cmdattrsheaderdisclosure._run(self, http, inputs=None)` | 19 | راجع التنفيذ والـcallers في الملف. |
-| `TS3Cmdattrsheaderdisclosure.test_confirms_on_marker_match(self)` | 25 | راجع التنفيذ والـcallers في الملف. |
-| `TS3Cmdattrsheaderdisclosure.test_confirms_on_marker_match.http(method, url, **kwargs)` | 28 | راجع التنفيذ والـcallers في الملف. |
-| `TS3Cmdattrsheaderdisclosure.test_auth_enforced_is_not_found(self)` | 35 | راجع التنفيذ والـcallers في الملف. |
-| `TS3Cmdattrsheaderdisclosure.test_wrong_response_is_not_found(self)` | 39 | راجع التنفيذ والـcallers في الملف. |
-| `TS3Cmdattrsheaderdisclosure.test_transport_failure_is_inconclusive(self)` | 43 | راجع التنفيذ والـcallers في الملف. |
-
-## tests/test_pilot_opencode3_sentry_instance.py
-
-| الدالة / method | السطر | الوصف |
-|---|---:|---|
-| `TSentryinstanceexposed._run(self, http, inputs=None)` | 18 | راجع التنفيذ والـcallers في الملف. |
-| `TSentryinstanceexposed.test_confirms_on_marker_match(self)` | 24 | راجع التنفيذ والـcallers في الملف. |
-| `TSentryinstanceexposed.test_confirms_on_marker_match.http(method, url, **kwargs)` | 27 | راجع التنفيذ والـcallers في الملف. |
-| `TSentryinstanceexposed.test_auth_enforced_is_not_found(self)` | 34 | راجع التنفيذ والـcallers في الملف. |
-| `TSentryinstanceexposed.test_wrong_response_is_not_found(self)` | 38 | راجع التنفيذ والـcallers في الملف. |
-| `TSentryinstanceexposed.test_transport_failure_is_inconclusive(self)` | 42 | راجع التنفيذ والـcallers في الملف. |
-
-## tests/test_pilot_opencode3_sharepoint_web_services.py
-
-| الدالة / method | السطر | الوصف |
-|---|---:|---|
-| `TSharepointwebservicesanon._run(self, http, inputs=None)` | 18 | راجع التنفيذ والـcallers في الملف. |
-| `TSharepointwebservicesanon.test_confirms_on_marker_match(self)` | 24 | راجع التنفيذ والـcallers في الملف. |
-| `TSharepointwebservicesanon.test_confirms_on_marker_match.http(method, url, **kwargs)` | 27 | راجع التنفيذ والـcallers في الملف. |
-| `TSharepointwebservicesanon.test_auth_enforced_is_not_found(self)` | 34 | راجع التنفيذ والـcallers في الملف. |
-| `TSharepointwebservicesanon.test_wrong_response_is_not_found(self)` | 38 | راجع التنفيذ والـcallers في الملف. |
-| `TSharepointwebservicesanon.test_transport_failure_is_inconclusive(self)` | 42 | راجع التنفيذ والـcallers في الملف. |
-
-## tests/test_pilot_opencode3_sidekiq_dashboard.py
-
-| الدالة / method | السطر | الوصف |
-|---|---:|---|
-| `TSidekiqdashboardunauth._run(self, http, inputs=None)` | 18 | راجع التنفيذ والـcallers في الملف. |
-| `TSidekiqdashboardunauth.test_confirms_on_marker_match(self)` | 24 | راجع التنفيذ والـcallers في الملف. |
-| `TSidekiqdashboardunauth.test_confirms_on_marker_match.http(method, url, **kwargs)` | 27 | راجع التنفيذ والـcallers في الملف. |
-| `TSidekiqdashboardunauth.test_auth_enforced_is_not_found(self)` | 34 | راجع التنفيذ والـcallers في الملف. |
-| `TSidekiqdashboardunauth.test_wrong_response_is_not_found(self)` | 38 | راجع التنفيذ والـcallers في الملف. |
-| `TSidekiqdashboardunauth.test_transport_failure_is_inconclusive(self)` | 42 | راجع التنفيذ والـcallers في الملف. |
-
-## tests/test_pilot_opencode3_slinky_admin_panel.py
-
-| الدالة / method | السطر | الوصف |
-|---|---:|---|
-| `TSlinkyadminpanelexposed._run(self, http, inputs=None)` | 18 | راجع التنفيذ والـcallers في الملف. |
-| `TSlinkyadminpanelexposed.test_confirms_on_marker_match(self)` | 24 | راجع التنفيذ والـcallers في الملف. |
-| `TSlinkyadminpanelexposed.test_confirms_on_marker_match.http(method, url, **kwargs)` | 27 | راجع التنفيذ والـcallers في الملف. |
-| `TSlinkyadminpanelexposed.test_auth_enforced_is_not_found(self)` | 34 | راجع التنفيذ والـcallers في الملف. |
-| `TSlinkyadminpanelexposed.test_wrong_response_is_not_found(self)` | 38 | راجع التنفيذ والـcallers في الملف. |
-| `TSlinkyadminpanelexposed.test_transport_failure_is_inconclusive(self)` | 42 | راجع التنفيذ والـcallers في الملف. |
-
-## tests/test_pilot_opencode3_sonarqube_open.py
-
-| الدالة / method | السطر | الوصف |
-|---|---:|---|
-| `TSonarqubeopeninstance._run(self, http, inputs=None)` | 18 | راجع التنفيذ والـcallers في الملف. |
-| `TSonarqubeopeninstance.test_confirms_on_marker_match(self)` | 24 | راجع التنفيذ والـcallers في الملف. |
-| `TSonarqubeopeninstance.test_confirms_on_marker_match.http(method, url, **kwargs)` | 27 | راجع التنفيذ والـcallers في الملف. |
-| `TSonarqubeopeninstance.test_auth_enforced_is_not_found(self)` | 34 | راجع التنفيذ والـcallers في الملف. |
-| `TSonarqubeopeninstance.test_wrong_response_is_not_found(self)` | 38 | راجع التنفيذ والـcallers في الملف. |
-| `TSonarqubeopeninstance.test_transport_failure_is_inconclusive(self)` | 42 | راجع التنفيذ والـcallers في الملف. |
-
-## tests/test_pilot_opencode3_splunk_open.py
-
-| الدالة / method | السطر | الوصف |
-|---|---:|---|
-| `TSplunkopeninstance._run(self, http, inputs=None)` | 18 | راجع التنفيذ والـcallers في الملف. |
-| `TSplunkopeninstance.test_confirms_on_marker_match(self)` | 24 | راجع التنفيذ والـcallers في الملف. |
-| `TSplunkopeninstance.test_confirms_on_marker_match.http(method, url, **kwargs)` | 27 | راجع التنفيذ والـcallers في الملف. |
-| `TSplunkopeninstance.test_auth_enforced_is_not_found(self)` | 34 | راجع التنفيذ والـcallers في الملف. |
-| `TSplunkopeninstance.test_wrong_response_is_not_found(self)` | 38 | راجع التنفيذ والـcallers في الملف. |
-| `TSplunkopeninstance.test_transport_failure_is_inconclusive(self)` | 42 | راجع التنفيذ والـcallers في الملف. |
-
-## tests/test_pilot_opencode3_spring_actuator.py
-
-| الدالة / method | السطر | الوصف |
-|---|---:|---|
-| `TSpringactuatorendpointsunauth._run(self, http, inputs=None)` | 18 | راجع التنفيذ والـcallers في الملف. |
-| `TSpringactuatorendpointsunauth.test_confirms_on_marker_match(self)` | 24 | راجع التنفيذ والـcallers في الملف. |
-| `TSpringactuatorendpointsunauth.test_confirms_on_marker_match.http(method, url, **kwargs)` | 27 | راجع التنفيذ والـcallers في الملف. |
-| `TSpringactuatorendpointsunauth.test_auth_enforced_is_not_found(self)` | 34 | راجع التنفيذ والـcallers في الملف. |
-| `TSpringactuatorendpointsunauth.test_wrong_response_is_not_found(self)` | 38 | راجع التنفيذ والـcallers في الملف. |
-| `TSpringactuatorendpointsunauth.test_transport_failure_is_inconclusive(self)` | 42 | راجع التنفيذ والـcallers في الملف. |
-
-## tests/test_pilot_opencode3_spring_boot_admin.py
-
-| الدالة / method | السطر | الوصف |
-|---|---:|---|
-| `TSpringbootadminpanelunauth._run(self, http, inputs=None)` | 18 | راجع التنفيذ والـcallers في الملف. |
-| `TSpringbootadminpanelunauth.test_confirms_on_marker_match(self)` | 24 | راجع التنفيذ والـcallers في الملف. |
-| `TSpringbootadminpanelunauth.test_confirms_on_marker_match.http(method, url, **kwargs)` | 27 | راجع التنفيذ والـcallers في الملف. |
-| `TSpringbootadminpanelunauth.test_auth_enforced_is_not_found(self)` | 34 | راجع التنفيذ والـcallers في الملف. |
-| `TSpringbootadminpanelunauth.test_wrong_response_is_not_found(self)` | 38 | راجع التنفيذ والـcallers في الملف. |
-| `TSpringbootadminpanelunauth.test_transport_failure_is_inconclusive(self)` | 42 | راجع التنفيذ والـcallers في الملف. |
-
-## tests/test_pilot_opencode3_tinypilot_kvm.py
-
-| الدالة / method | السطر | الوصف |
-|---|---:|---|
-| `TTinypilotkvmunauth._run(self, http, inputs=None)` | 18 | راجع التنفيذ والـcallers في الملف. |
-| `TTinypilotkvmunauth.test_confirms_on_marker_match(self)` | 24 | راجع التنفيذ والـcallers في الملف. |
-| `TTinypilotkvmunauth.test_confirms_on_marker_match.http(method, url, **kwargs)` | 27 | راجع التنفيذ والـcallers في الملف. |
-| `TTinypilotkvmunauth.test_auth_enforced_is_not_found(self)` | 34 | راجع التنفيذ والـcallers في الملف. |
-| `TTinypilotkvmunauth.test_wrong_response_is_not_found(self)` | 38 | راجع التنفيذ والـcallers في الملف. |
-| `TTinypilotkvmunauth.test_transport_failure_is_inconclusive(self)` | 42 | راجع التنفيذ والـcallers في الملف. |
-
-## tests/test_pilot_opencode3_tomcat_examples.py
-
-| الدالة / method | السطر | الوصف |
-|---|---:|---|
-| `TTomcatdefaultexamplesreachable._run(self, http, inputs=None)` | 18 | راجع التنفيذ والـcallers في الملف. |
-| `TTomcatdefaultexamplesreachable.test_confirms_on_marker_match(self)` | 24 | راجع التنفيذ والـcallers في الملف. |
-| `TTomcatdefaultexamplesreachable.test_confirms_on_marker_match.http(method, url, **kwargs)` | 27 | راجع التنفيذ والـcallers في الملف. |
-| `TTomcatdefaultexamplesreachable.test_auth_enforced_is_not_found(self)` | 34 | راجع التنفيذ والـcallers في الملف. |
-| `TTomcatdefaultexamplesreachable.test_wrong_response_is_not_found(self)` | 38 | راجع التنفيذ والـcallers في الملف. |
-| `TTomcatdefaultexamplesreachable.test_transport_failure_is_inconclusive(self)` | 42 | راجع التنفيذ والـcallers في الملف. |
-
-## tests/test_pilot_opencode3_trace_axd.py
-
-| الدالة / method | السطر | الوصف |
-|---|---:|---|
-| `TAspxtraceaxddisclosure._run(self, http, inputs=None)` | 18 | راجع التنفيذ والـcallers في الملف. |
-| `TAspxtraceaxddisclosure.test_confirms_on_marker_match(self)` | 24 | راجع التنفيذ والـcallers في الملف. |
-| `TAspxtraceaxddisclosure.test_confirms_on_marker_match.http(method, url, **kwargs)` | 27 | راجع التنفيذ والـcallers في الملف. |
-| `TAspxtraceaxddisclosure.test_auth_enforced_is_not_found(self)` | 34 | راجع التنفيذ والـcallers في الملف. |
-| `TAspxtraceaxddisclosure.test_wrong_response_is_not_found(self)` | 38 | راجع التنفيذ والـcallers في الملف. |
-| `TAspxtraceaxddisclosure.test_transport_failure_is_inconclusive(self)` | 42 | راجع التنفيذ والـcallers في الملف. |
-
-## tests/test_pilot_opencode3_unauth_health.py
-
-| الدالة / method | السطر | الوصف |
-|---|---:|---|
-| `TUnauthhealthendpointdisclosure._run(self, http, inputs=None)` | 18 | راجع التنفيذ والـcallers في الملف. |
-| `TUnauthhealthendpointdisclosure.test_confirms_on_marker_match(self)` | 24 | راجع التنفيذ والـcallers في الملف. |
-| `TUnauthhealthendpointdisclosure.test_confirms_on_marker_match.http(method, url, **kwargs)` | 27 | راجع التنفيذ والـcallers في الملف. |
-| `TUnauthhealthendpointdisclosure.test_auth_enforced_is_not_found(self)` | 34 | راجع التنفيذ والـcallers في الملف. |
-| `TUnauthhealthendpointdisclosure.test_wrong_response_is_not_found(self)` | 38 | راجع التنفيذ والـcallers في الملف. |
-| `TUnauthhealthendpointdisclosure.test_transport_failure_is_inconclusive(self)` | 42 | راجع التنفيذ والـcallers في الملف. |
-
-## tests/test_pilot_opencode3_vault_unauth.py
-
-| الدالة / method | السطر | الوصف |
-|---|---:|---|
-| `THashicorpvaultunauth._run(self, http, inputs=None)` | 18 | راجع التنفيذ والـcallers في الملف. |
-| `THashicorpvaultunauth.test_confirms_on_marker_match(self)` | 24 | راجع التنفيذ والـcallers في الملف. |
-| `THashicorpvaultunauth.test_confirms_on_marker_match.http(method, url, **kwargs)` | 27 | راجع التنفيذ والـcallers في الملف. |
-| `THashicorpvaultunauth.test_auth_enforced_is_not_found(self)` | 34 | راجع التنفيذ والـcallers في الملف. |
-| `THashicorpvaultunauth.test_wrong_response_is_not_found(self)` | 38 | راجع التنفيذ والـcallers في الملف. |
-| `THashicorpvaultunauth.test_transport_failure_is_inconclusive(self)` | 42 | راجع التنفيذ والـcallers في الملف. |
-
-## tests/test_pilot_opencode3_vscode_launch.py
-
-| الدالة / method | السطر | الوصف |
-|---|---:|---|
-| `TVscodelaunchjsonexposure._run(self, http, inputs=None)` | 18 | راجع التنفيذ والـcallers في الملف. |
-| `TVscodelaunchjsonexposure.test_confirms_on_marker_match(self)` | 24 | راجع التنفيذ والـcallers في الملف. |
-| `TVscodelaunchjsonexposure.test_confirms_on_marker_match.http(method, url, **kwargs)` | 27 | راجع التنفيذ والـcallers في الملف. |
-| `TVscodelaunchjsonexposure.test_auth_enforced_is_not_found(self)` | 34 | راجع التنفيذ والـcallers في الملف. |
-| `TVscodelaunchjsonexposure.test_wrong_response_is_not_found(self)` | 38 | راجع التنفيذ والـcallers في الملف. |
-| `TVscodelaunchjsonexposure.test_transport_failure_is_inconclusive(self)` | 42 | راجع التنفيذ والـcallers في الملف. |
-
-## tests/test_pilot_opencode3_webcenter_tools.py
-
-| الدالة / method | السطر | الوصف |
-|---|---:|---|
-| `TWebcentersupporttoolsexposed._run(self, http, inputs=None)` | 18 | راجع التنفيذ والـcallers في الملف. |
-| `TWebcentersupporttoolsexposed.test_confirms_on_marker_match(self)` | 24 | راجع التنفيذ والـcallers في الملف. |
-| `TWebcentersupporttoolsexposed.test_confirms_on_marker_match.http(method, url, **kwargs)` | 27 | راجع التنفيذ والـcallers في الملف. |
-| `TWebcentersupporttoolsexposed.test_auth_enforced_is_not_found(self)` | 34 | راجع التنفيذ والـcallers في الملف. |
-| `TWebcentersupporttoolsexposed.test_wrong_response_is_not_found(self)` | 38 | راجع التنفيذ والـcallers في الملف. |
-| `TWebcentersupporttoolsexposed.test_transport_failure_is_inconclusive(self)` | 42 | راجع التنفيذ والـcallers في الملف. |
-
-## tests/test_pilot_opencode3_wp_rest_users.py
-
-| الدالة / method | السطر | الوصف |
-|---|---:|---|
-| `TWordpressrestusersdisclosure._run(self, http, inputs=None)` | 18 | راجع التنفيذ والـcallers في الملف. |
-| `TWordpressrestusersdisclosure.test_confirms_on_marker_match(self)` | 24 | راجع التنفيذ والـcallers في الملف. |
-| `TWordpressrestusersdisclosure.test_confirms_on_marker_match.http(method, url, **kwargs)` | 27 | راجع التنفيذ والـcallers في الملف. |
-| `TWordpressrestusersdisclosure.test_auth_enforced_is_not_found(self)` | 34 | راجع التنفيذ والـcallers في الملف. |
-| `TWordpressrestusersdisclosure.test_wrong_response_is_not_found(self)` | 38 | راجع التنفيذ والـcallers في الملف. |
-| `TWordpressrestusersdisclosure.test_transport_failure_is_inconclusive(self)` | 42 | راجع التنفيذ والـcallers في الملف. |
-
-## tests/test_pilot_opencode3_xmlrpc_methods.py
-
-| الدالة / method | السطر | الوصف |
-|---|---:|---|
-| `TXmlrpcmethodslisting._run(self, http, inputs=None)` | 18 | راجع التنفيذ والـcallers في الملف. |
-| `TXmlrpcmethodslisting.test_confirms_on_marker_match(self)` | 24 | راجع التنفيذ والـcallers في الملف. |
-| `TXmlrpcmethodslisting.test_confirms_on_marker_match.http(method, url, **kwargs)` | 27 | راجع التنفيذ والـcallers في الملف. |
-| `TXmlrpcmethodslisting.test_auth_enforced_is_not_found(self)` | 34 | راجع التنفيذ والـcallers في الملف. |
-| `TXmlrpcmethodslisting.test_wrong_response_is_not_found(self)` | 38 | راجع التنفيذ والـcallers في الملف. |
-| `TXmlrpcmethodslisting.test_transport_failure_is_inconclusive(self)` | 42 | راجع التنفيذ والـcallers في الملف. |
-
 ## tests/test_pilot_opencode_actuator.py
 
 | الدالة / method | السطر | الوصف |
@@ -9304,6 +9243,15 @@
 | `CacheDeceptionTests.test_out_of_scope_refuses(self)` | 76 | راجع التنفيذ والـcallers في الملف. |
 | `CacheDeceptionTests.test_out_of_scope_refuses.http(method, url, **kwargs)` | 77 | راجع التنفيذ والـcallers في الملف. |
 
+## tests/test_pilot_Opencode_clickjacking.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `ClickjackingPilotTests._run(self, fake)` | 12 | راجع التنفيذ والـcallers في الملف. |
+| `ClickjackingPilotTests.test_missing_both_protections_confirms(self)` | 18 | راجع التنفيذ والـcallers في الملف. |
+| `ClickjackingPilotTests.test_x_frame_options_denies_is_not_found(self)` | 25 | راجع التنفيذ والـcallers في الملف. |
+| `ClickjackingPilotTests.test_csp_frame_ancestors_denies_is_not_found(self)` | 33 | راجع التنفيذ والـcallers في الملف. |
+
 ## tests/test_pilot_opencode_clientaccesspolicy_file_exposure.py
 
 | الدالة / method | السطر | الوصف |
@@ -9437,6 +9385,15 @@
 | `CrlfCanaryProbeTests.test_plain_200_is_not_found(self)` | 87 | راجع التنفيذ والـcallers في الملف. |
 | `CrlfCanaryProbeTests.test_500_is_inconclusive_and_429_too(self)` | 91 | راجع التنفيذ والـcallers في الملف. |
 | `CrlfCanaryProbeTests.test_missing_param_is_error(self)` | 99 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_pilot_Opencode_crlf_header_injection.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `CrlfHeaderInjectionPilotTests._run(self, fake)` | 12 | راجع التنفيذ والـcallers في الملف. |
+| `CrlfHeaderInjectionPilotTests._run.wrapped(method, url, **kw)` | 15 | راجع التنفيذ والـcallers في الملف. |
+| `CrlfHeaderInjectionPilotTests.test_injected_header_confirms(self)` | 26 | راجع التنفيذ والـcallers في الملف. |
+| `CrlfHeaderInjectionPilotTests.test_missing_injected_header_is_not_found(self)` | 34 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_pilot_opencode_crossdomain_wildcard.py
 
@@ -9643,6 +9600,15 @@
 | `EnvFileExposedTests.test_500_is_inconclusive(self)` | 75 | راجع التنفيذ والـcallers في الملف. |
 | `EnvFileExposedTests.test_missing_base_url_is_error(self)` | 79 | راجع التنفيذ والـcallers في الملف. |
 
+## tests/test_pilot_Opencode_error_disclosure.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `ErrorDisclosurePilotTests._run(self, responses)` | 12 | راجع التنفيذ والـcallers في الملف. |
+| `ErrorDisclosurePilotTests._run.fake(method, url, **kw)` | 15 | راجع التنفيذ والـcallers في الملف. |
+| `ErrorDisclosurePilotTests.test_version_banner_confirms_and_keeps_marker_only(self)` | 26 | راجع التنفيذ والـcallers في الملف. |
+| `ErrorDisclosurePilotTests.test_generic_errors_are_not_found(self)` | 36 | راجع التنفيذ والـcallers في الملف. |
+
 ## tests/test_pilot_opencode_etcd_v2_keyspace_anonymous_read.py
 
 | الدالة / method | السطر | الوصف |
@@ -9781,6 +9747,24 @@
 | `HarborRegistryApiAnonymousTests.test_status_matrix(self)` | 73 | راجع التنفيذ والـcallers في الملف. |
 | `HarborRegistryApiAnonymousTests.test_missing_base_url_is_error(self)` | 84 | راجع التنفيذ والـcallers في الملف. |
 | `HarborRegistryApiAnonymousTests.test_out_of_scope_url_is_error(self)` | 89 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_pilot_Opencode_host_header_auth_bypass.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `HostHeaderAuthBypassPilotTests._run(self, fake)` | 12 | راجع التنفيذ والـcallers في الملف. |
+| `HostHeaderAuthBypassPilotTests.test_denied_to_allowed_confirms(self)` | 19 | راجع التنفيذ والـcallers في الملف. |
+| `HostHeaderAuthBypassPilotTests.test_denied_to_allowed_confirms.fake(method, url, **kw)` | 20 | راجع التنفيذ والـcallers في الملف. |
+| `HostHeaderAuthBypassPilotTests.test_both_denied_is_not_found(self)` | 31 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_pilot_Opencode_host_routing_ssrf.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `HostRoutingSsrfPilotTests._run(self, fake)` | 12 | راجع التنفيذ والـcallers في الملف. |
+| `HostRoutingSsrfPilotTests.test_internal_host_redirect_confirms(self)` | 19 | راجع التنفيذ والـcallers في الملف. |
+| `HostRoutingSsrfPilotTests.test_internal_host_redirect_confirms.fake(method, url, **kw)` | 20 | راجع التنفيذ والـcallers في الملف. |
+| `HostRoutingSsrfPilotTests.test_no_routing_difference_is_not_found(self)` | 30 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_pilot_opencode_hpp.py
 
@@ -10046,6 +10030,17 @@
 | `MercurialHgrcFileExposureTests.test_missing_base_url_is_error(self)` | 83 | راجع التنفيذ والـcallers في الملف. |
 | `MercurialHgrcFileExposureTests.test_out_of_scope_url_is_error(self)` | 88 | راجع التنفيذ والـcallers في الملف. |
 
+## tests/test_pilot_Opencode_method_access_control.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `MethodAccessControlPilotTests._run(self, fake)` | 12 | راجع التنفيذ والـcallers في الملف. |
+| `MethodAccessControlPilotTests.test_nonstandard_method_reaches_handler_confirms(self)` | 18 | راجع التنفيذ والـcallers في الملف. |
+| `MethodAccessControlPilotTests.test_nonstandard_method_reaches_handler_confirms.fake(method, url, **kw)` | 19 | راجع التنفيذ والـcallers في الملف. |
+| `MethodAccessControlPilotTests.test_both_methods_denied_is_not_found(self)` | 28 | راجع التنفيذ والـcallers في الملف. |
+| `MethodAccessControlPilotTests.test_alternate_404_is_not_found(self)` | 32 | راجع التنفيذ والـcallers في الملف. |
+| `MethodAccessControlPilotTests.test_alternate_404_is_not_found.fake(method, url, **kw)` | 33 | راجع التنفيذ والـcallers في الملف. |
+
 ## tests/test_pilot_opencode_methods_allow.py
 
 | الدالة / method | السطر | الوصف |
@@ -10146,6 +10141,15 @@
 | `NginxStubStatusAnonymousAccessTests.test_status_matrix(self)` | 73 | راجع التنفيذ والـcallers في الملف. |
 | `NginxStubStatusAnonymousAccessTests.test_missing_base_url_is_error(self)` | 84 | راجع التنفيذ والـcallers في الملف. |
 | `NginxStubStatusAnonymousAccessTests.test_out_of_scope_url_is_error(self)` | 89 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_pilot_Opencode_nosql.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `NoSQLPilotTests._run(self, responses)` | 10 | راجع التنفيذ والـcallers في الملف. |
+| `NoSQLPilotTests._run.fake(method, url, **kw)` | 13 | راجع التنفيذ والـcallers في الملف. |
+| `NoSQLPilotTests.test_single_quote_error_confirms(self)` | 24 | راجع التنفيذ والـcallers في الملف. |
+| `NoSQLPilotTests.test_no_error_no_length_difference_is_not_found(self)` | 36 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_pilot_opencode_npmrc_file_exposure.py
 
@@ -10650,6 +10654,15 @@
 | `UnauthProtectedTests.test_out_of_scope_refuses(self)` | 74 | راجع التنفيذ والـcallers في الملف. |
 | `UnauthProtectedTests.test_out_of_scope_refuses.http(method, url, **kwargs)` | 75 | راجع التنفيذ والـcallers في الملف. |
 
+## tests/test_pilot_Opencode_url_access_control.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `UrlAccessControlPilotTests._run(self, fake)` | 12 | راجع التنفيذ والـcallers في الملف. |
+| `UrlAccessControlPilotTests.test_override_header_bypass_confirms(self)` | 18 | راجع التنفيذ والـcallers في الملف. |
+| `UrlAccessControlPilotTests.test_override_header_bypass_confirms.fake(method, url, **kw)` | 19 | راجع التنفيذ والـcallers في الملف. |
+| `UrlAccessControlPilotTests.test_override_still_denied_is_not_found(self)` | 29 | راجع التنفيذ والـcallers في الملف. |
+
 ## tests/test_pilot_opencode_user_enum_reset.py
 
 | الدالة / method | السطر | الوصف |
@@ -10670,6 +10683,17 @@
 | `UserEnumResetTests.test_missing_credentials_error.http(method, url, body=None, **kwargs)` | 78 | راجع التنفيذ والـcallers في الملف. |
 | `UserEnumResetTests.test_out_of_scope_refuses(self)` | 85 | راجع التنفيذ والـcallers في الملف. |
 | `UserEnumResetTests.test_out_of_scope_refuses.http(method, url, body=None, **kwargs)` | 86 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_pilot_Opencode_username_enum.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `UsernameEnumerationPilotTests._run(self, responses)` | 10 | راجع التنفيذ والـcallers في الملف. |
+| `UsernameEnumerationPilotTests._run.fake(method, url, **kw)` | 13 | راجع التنفيذ والـcallers في الملف. |
+| `UsernameEnumerationPilotTests.test_different_error_markers_confirm(self)` | 25 | راجع التنفيذ والـcallers في الملف. |
+| `UsernameEnumerationPilotTests.test_identical_errors_are_not_found(self)` | 34 | راجع التنفيذ والـcallers في الملف. |
+| `UsernameEnumerationPilotTests.test_length_only_difference_is_not_found(self)` | 41 | راجع التنفيذ والـcallers في الملف. |
+| `UsernameEnumerationPilotTests.test_length_only_difference_is_not_found.fake(method, url, **kw)` | 42 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_pilot_opencode_username_enumeration.py
 
@@ -10720,6 +10744,15 @@
 | `VscodeSftpFileExposureTests.test_status_matrix(self)` | 72 | راجع التنفيذ والـcallers في الملف. |
 | `VscodeSftpFileExposureTests.test_missing_base_url_is_error(self)` | 83 | راجع التنفيذ والـcallers في الملف. |
 | `VscodeSftpFileExposureTests.test_out_of_scope_url_is_error(self)` | 88 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_pilot_Opencode_web_cache_deception.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `WebCacheDeceptionPilotTests._run(self, responses)` | 12 | راجع التنفيذ والـcallers في الملف. |
+| `WebCacheDeceptionPilotTests._run.fake(method, url, **kw)` | 15 | راجع التنفيذ والـcallers في الملف. |
+| `WebCacheDeceptionPilotTests.test_miss_then_hit_confirms_without_body(self)` | 26 | راجع التنفيذ والـcallers في الملف. |
+| `WebCacheDeceptionPilotTests.test_miss_then_miss_is_not_found(self)` | 37 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_pilot_opencode_weblogic_admin_console_reachable.py
 
@@ -11520,6 +11553,26 @@
 |---|---:|---|
 | `TestSecListsDetection.test_inventory_and_resolve(self)` | 12 | راجع التنفيذ والـcallers في الملف. |
 | `TestSecListsDetection.test_missing_root_is_empty(self)` | 31 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_second_order_write.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_Flow.__init__(self, sink_body='<p>nothing here</p>', post_code=302)` | 19 | راجع التنفيذ والـcallers في الملف. |
+| `_Flow.__call__(self, method, url, **kw)` | 26 | راجع التنفيذ والـcallers في الملف. |
+| `SecondOrderWriteTests.setUp(self)` | 52 | راجع التنفيذ والـcallers في الملف. |
+| `SecondOrderWriteTests._run(self, flow, **over)` | 71 | راجع التنفيذ والـcallers في الملف. |
+| `SecondOrderWriteTests.test_one_write_is_followed_by_a_raw_hit_on_a_different_sink(self)` | 81 | راجع التنفيذ والـcallers في الملف. |
+| `SecondOrderWriteTests.test_the_observed_email_type_shapes_the_canary(self)` | 97 | راجع التنفيذ والـcallers في الملف. |
+| `SecondOrderWriteTests.test_the_observed_email_type_shapes_the_canary.email_form(method, url, **kw)` | 99 | راجع التنفيذ والـcallers في الملف. |
+| `SecondOrderWriteTests.test_an_accepted_write_with_no_sink_hit_is_inconclusive(self)` | 111 | راجع التنفيذ والـcallers في الملف. |
+| `SecondOrderWriteTests.test_a_rejected_write_never_scans_sinks(self)` | 116 | راجع التنفيذ والـcallers في الملف. |
+| `SecondOrderWriteTests.test_a_mutation_gate_refusal_is_an_error(self)` | 123 | راجع التنفيذ والـcallers في الملف. |
+| `SecondOrderWriteTests.test_a_mutation_gate_refusal_is_an_error.gated(method, url, **kw)` | 125 | راجع التنفيذ والـcallers في الملف. |
+| `SecondOrderWriteTests.test_confirm_is_mandatory(self)` | 133 | راجع التنفيذ والـcallers في الملف. |
+| `SecondOrderWriteTests.test_a_credential_or_token_field_is_refused(self)` | 140 | راجع التنفيذ والـcallers في الملف. |
+| `SecondOrderWriteTests.test_an_explicit_sink_on_another_service_is_refused_after_the_write(self)` | 148 | راجع التنفيذ والـcallers في الملف. |
+| `SecondOrderWriteTests.test_auto_checks_cannot_invent_the_required_mode(self)` | 154 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_services.py
 

@@ -149,29 +149,29 @@ Scope of the gap:
 
 Status: **known, documented, deliberately not patched here.**
 
-## Remaining precision gaps after the 118 review (open, 2026-11-15)
+## Remaining precision gaps after the 118 review (classified and fixed, 2026-11-15)
 
-The three bridge fixes reduced the clean-crawl queue from 118 to 47; they did
-not make it clean. The measured post-fix set is **5 true, 20 false, 22
-inconclusive**. These are the next detector gaps, in order:
+The post-fix set was **5 true, 20 false, 22 inconclusive**. The 20 false rows
+split into two different defects; treating them as one class was the mistake:
 
-- **Second-order injection — 11 inconclusive.** A verdict needs an
-  operator-approved canary write and a known consuming page. The tool must not
-  write the canary itself, so this remains evidence-only until a bounded,
-  explicitly approved write workflow exists.
-- **Login-form SQLmap — 11 false.** A login form is not a SQL sink. The file
-  gate removed the profile-upload forms, but the 11 real login forms still
-  receive SQLmap suggestions from the broad credential-field bridge.
-- **File upload — 4 false.** The four forms are reachable, but the safe test
-  uploads were not fetched back as HTML (400 or no marker). A shape gate should
-  distinguish a reachable upload from a confirmed upload flaw.
-- **Forged feedback — 2 false.** The two CSRF feedback forms do not expose
-  `UserId`/`comment`/`rating`; the playbook needs the JSON endpoint shape, not a
-  generic form match.
-- **Opencode4 — 2 false.** Crypto encoding forms are not JSON endpoints; require
-  JSON content-type/body evidence before suggesting JSON/form confusion.
-- **Open redirect — 1 false.** A 200 JSON answer with no `Location` and no
-  marker is not redirect evidence; keep the destination check strict.
+| Family | Rows | Classification | General fix | Commit |
+|---|---:|---|---|---|
+| Login-form SQLmap | 11 | **wrong context** — a credential identity slot is not a data-bearing SQL parameter | removed the login credential-field SQLi branch; login-throttle remains | `2b8910d` |
+| File upload | 4 | **correct context, weak discrimination** — the upload POST was accepted but the guessed fetch-back URL did not serve the marker; that is not a clean negative | accepted-write with no marker at the derived URL is now `inconclusive` and asks for the exact `fetch_url` | `5ce407c` |
+| Forged feedback | 2 | **wrong context** — CSRF feedback forms do not expose the JSON `UserId`/`comment`/`rating` body | `forged-feedback` now requires an observed `json-document` body | `93ac300` |
+| Opencode4 JSON/form confusion | 2 | **wrong context** — crypto encoding HTML forms are not JSON endpoints | same required `json-document` observation | `93ac300` |
+| Open redirect | 1 | **wrong context** — a form field named `url` is stored data, not navigation; no redirect was observed | form bridge no longer queues redirects by field name; value-shape/Location bridge unchanged | `1c97264` |
 
-Status: **open; next detector round required.** The 47-suggestion result is an
-improvement, not completion.
+The **11 second-order inconclusive** rows now have a real write path, not just
+a suggestion: `second-order-injection-candidate` exposes `mode=write`, writes
+one fresh random canary through the approved form, and reads every same-service
+discovered endpoint for that exact canary. The write is behind the shared
+mutation gate, an explicit confirmation, credential/token field refusal and a
+one-POST/twenty-GET cap. Read mode is unchanged. Implementation commits:
+`75809f9`, `5debb48`. **No live canary write was executed in this round**; the
+new path is covered by offline transport tests only, so its live verdict is
+still unmeasured.
+
+Status: **the 20 false families are classified and their general fixes are
+implemented; second-order live validation is still open.** The 47-suggestion
+result is an improvement, not completion.

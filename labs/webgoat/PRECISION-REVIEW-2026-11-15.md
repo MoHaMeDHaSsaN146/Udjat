@@ -253,3 +253,44 @@ with a new, evidence-backed SQLmap suggestion.
   WebGoat solver. The manual requests used placeholders only.
 - The `column` finding is a read-only `ORDER BY` SQLi; no extraction was
   attempted.
+
+## Follow-up round: second-order write path and the 20 false families
+
+This section is the next review pass, not a rewrite of the measurements above.
+No new live scan was run; the classification uses the already-reviewed 47-row
+set from the clean WebGoat crawl.
+
+### Second-order detector
+
+The old read-only check made the 11 storage rows permanently inconclusive:
+it could read a sink but could not place the value it was looking for. The
+check now has two explicit modes:
+
+- **read** — unchanged operator-supplied page + marker;
+- **write** — one approved POST places a fresh random canary in the suggested
+  storage field, then read-only GETs look for that exact value on every
+  same-scheme/host/port endpoint the same discovery recorded (or an explicit
+  `sinks` list, capped at 20). The write target is read first, so the page the
+  form lives on cannot be dropped by the cap. Static files and logout/delete
+  paths are excluded.
+
+Safety properties: `mode` is required with no default (so `auto_checks` cannot
+invent it), write mode requires `confirm`, the POST passes through
+`app.mutation`, password/secret/token/CSRF field names are refused before any
+request, and no exploit payload, deletion, credential change or sink-URL
+canary is used. A raw hit is `confirmed`; an escaped-only hit is `not_found`;
+an absent hit is `inconclusive` because the value may persist somewhere the
+inventory did not reach.
+
+### The 20 false rows
+
+| Family | Rows | Kind | Fix |
+|---|---:|---|---|
+| Login-form SQLmap | 11 | wrong context | no SQLi suggestion for login credential fields |
+| File upload | 4 | correct context, weak verdict | missing marker at the guessed fetch URL is `inconclusive`, not `not_found` |
+| Forged feedback | 2 | wrong context | requires a served `json-document` body |
+| Opencode4 | 2 | wrong context | same JSON-document precondition |
+| Open redirect | 1 | wrong context | field name alone no longer queues; URL-value/Location bridge remains |
+
+Every fix has its own commit and a regression test. The second-order work did
+not execute a live canary write; that remains the honest limit of this round.

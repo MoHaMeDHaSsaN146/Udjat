@@ -2,6 +2,30 @@
 
 > اقرأ `AGENTS.md` أولًا (الخطة الثابتة)، ثم هذا الملف (الحالة الحالية)، قبل أي شغل في أي session.
 
+## Second-order write path + 20 false-family classification (2026-11-15, follow-up)
+
+**Second-order:** `second-order-injection-candidate` now supports `mode=write`.
+One explicitly confirmed POST stores a fresh `udjat-so-…` canary in the
+observed storage field, then at most 20 read-only GETs look for that exact
+value on the same service's discovered endpoints (or an operator-supplied
+`sinks` list). The write target is read first; static files and
+logout/delete routes are excluded. The canary never enters a sink URL. The
+POST still passes through `app.mutation`; password/secret/token/CSRF field
+names are refused; `mode` is required with no default, so `auto_checks`
+cannot invent it. Read mode is unchanged. Commits: `75809f9`, `5debb48`.
+**No live canary write was executed** — offline transport tests only.
+
+**The 20 false rows, classified:** 11 login-form SQLmap are **wrong context**
+(removed; `2b8910d`), 4 file-upload are **correct context but weak verdict**
+(accepted write + missing marker is now `inconclusive`; `5ce407c`), 2
+forged-feedback + 2 opencode4 are **wrong context** (served `json-document`
+required; `93ac300`), and 1 open redirect is **wrong context** (a form field
+name alone no longer queues; `1c97264`). Each has its own regression test.
+
+**Status:** the false families are fixed in code; the 47-row WebGoat set has
+not been re-crawled, and the second-order write path has not been run live.
+Do not call either verified yet.
+
 ## WebGoat 118-suggestion precision review — 4/118, three bridge fixes (2026-11-15)
 
 **Measured:** the clean browser-discovery scan (`webgoat-clean-20261115`,
