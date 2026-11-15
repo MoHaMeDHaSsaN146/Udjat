@@ -5694,11 +5694,18 @@ def check_direct_file_access(finding: dict, inputs: dict,
     if urllib.parse.urlsplit(file_url)[:2] != urllib.parse.urlsplit(page_url)[:2]:
         return CheckResult("error", "the file must be on the same origin as the page",
                            "", host, _now())
-    from app.detection_probes import unavailable
-    bound = _bound_session_cookie(project, page_url)
+    from app.detection_probes import cookie_headers, unavailable
+    try:
+        operator_headers = cookie_headers(inputs)
+    except ValueError as exc:
+        return CheckResult("error", f"bad session cookie: {exc}", "", host, _now())
+    bound = "" if operator_headers else _bound_session_cookie(project, page_url)
+    page_headers = operator_headers or ({"Cookie": bound} if bound else None)
+    page_cookie_source = ("operator" if operator_headers
+                          else ("session" if bound else "none"))
     try:
         pcode, phdrs, pbody = _http("GET", page_url,
-                                    headers={"Cookie": bound} if bound else None,
+                                    headers=page_headers,
                                     follow_redirects=False)
     except (OSError, ValueError, TimeoutError) as exc:
         return CheckResult("inconclusive", f"page request failed: {exc}", "",
@@ -5719,7 +5726,8 @@ def check_direct_file_access(finding: dict, inputs: dict,
                            host, _now())
     ctype = (hdrs.get("content-type") or "").lower()
     evidence = (f"page={pcode}; file={code}; bytes={len(body or '')}; "
-                f"content_type={ctype or 'none'}; anonymous=yes")
+                f"content_type={ctype or 'none'}; anonymous=yes; "
+                f"page_cookie={page_cookie_source}")
     if unavailable(code, hdrs, body):
         return CheckResult("not_found",
                            "the direct anonymous file request was refused or "

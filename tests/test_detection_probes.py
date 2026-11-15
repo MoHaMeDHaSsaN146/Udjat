@@ -334,6 +334,39 @@ class DetectionProbeTests(ProjectCase):
             file_url='http://example.test/documents/guide.pdf')
         self.assertEqual(output.verdict,'not_found')
 
+    def test_direct_file_page_uses_the_cookie_and_the_file_stays_anonymous(self):
+        def http(method,url,kw,index):
+            if index==1:return 200,{'content-type':'text/html'},'Only authorized users have access to this folder.'
+            return 200,{'content-type':'application/pdf'},'%PDF-canary'
+        output,calls=self.run_probe(checks.check_direct_file_access,http,
+            file_url='http://example.test/documents/guide.pdf')
+        self.assertEqual(output.verdict,'confirmed')
+        self.assertEqual('sid=private',(calls[0][2].get('headers') or {}).get('Cookie'))
+        self.assertNotIn('Cookie',calls[1][2].get('headers') or {})
+        self.assertIn('page_cookie=operator',output.evidence)
+
+    def test_direct_file_page_falls_back_to_the_bound_session(self):
+        def http(method,url,kw,index):
+            if index==1:return 200,{'content-type':'text/html'},'Only authorized users have access'
+            return 200,{'content-type':'application/pdf'},'%PDF'
+        with patch.object(checks,'_bound_session_cookie',return_value='bound=77'):
+            output,calls=self.run_probe(checks.check_direct_file_access,http,
+                url='http://example.test/module', cookie='',
+                file_url='http://example.test/documents/guide.pdf')
+        self.assertEqual('bound=77',(calls[0][2].get('headers') or {}).get('Cookie'))
+
+    def test_direct_file_detection_does_not_depend_on_path_or_file_name(self):
+        def http(method,url,kw,index):
+            if index==1:
+                return 200,{'content-type':'text/html'},'Members only beyond this point'
+            self.assertTrue(url.endswith('/portal/v3/assets/contract-2026.pdf'),url)
+            return 200,{'content-type':'application/octet-stream'},'%PDF-real'
+        output,calls=self.run_probe(checks.check_direct_file_access,http,
+            url='https://example.test/portal/v3/assets',
+            restriction_marker='members only',
+            file_url='https://example.test/portal/v3/assets/contract-2026.pdf')
+        self.assertEqual(output.verdict,'confirmed',output.summary)
+
     def test_user_agent_gate_differential_is_confirmed(self):
         def http(method,url,kw,index):
             ua=(kw.get('headers') or {}).get('User-Agent','')
