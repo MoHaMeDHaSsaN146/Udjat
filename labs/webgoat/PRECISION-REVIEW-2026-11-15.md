@@ -5,6 +5,8 @@ Target: WebGoat 2025.3, `http://127.0.0.1:8080/WebGoat/`
 Project: `webgoat-clean-20261115`, scan 1
 Fixed re-scan: `webgoat-clean-20261115-fixed`, scan 2
 
+**خلاصة الرحلة:** من 118 اقتراحًا خامًا، 4 فقط كانوا صح (3.4%)؛ بعد 3 إصلاحات جذرية في منطق الفحص نزلنا إلى 47 اقتراحًا بدقة 10.6%–20%. الباقي — وsecond-order خصوصًا — محتاج تحسينات إضافية في جولة لاحقة، موثقة في `DETECTOR-GAPS-2026-11-15.md`.
+
 ## Standard
 
 A suggestion is **true** only when a human confirms that the named parameter on

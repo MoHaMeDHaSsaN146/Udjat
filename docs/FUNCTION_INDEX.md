@@ -4191,49 +4191,50 @@
 | `_input_candidates.add(name: str, field_type: str, action: str, method: str, action_path: str, post_body: tuple[str, ...]=())` | 1267 | راجع التنفيذ والـcallers في الملف. |
 | `_input_playbooks(name: str, field_type: str, path: str='')` | 1356 | Every probe class this input is evidence for; suggestion only. |
 | `_input_playbook(name: str, field_type: str)` | 1397 | One probe class for one input; no execution, suggestion only. |
-| `_login_forms(row: dict)` | 1434 | Forms that are LOGIN surfaces: an identity field plus a password field. |
-| `_json_api_param(path: str, fields: list[str])` | 1494 | Pick the JSON body field a SQLi suggestion should target. |
-| `_quote_field_candidates(row: dict)` | 1551 | (name, action_url, action_path) for every GET form field worth a quote. |
-| `_quote_probe(project, row: dict, param: str, seed: str='udjat', action: str | None=None)` | 1586 | One read-only GET with a quote appended; returns (status, body). |
-| `_quote_measure(project, candidate: dict, row: dict, cache: dict | None=None)` | 1647 | One read-only GET with a quote appended; returns what the app did. |
-| `_quote_rejects_param(project, candidate: dict, row: dict)` | 1721 | The 4xx status when the application rejected the value outright. |
-| `_quote_label(measure: dict | None, param: str, path: str, field_type: str, method: str, scan_id: int)` | 1727 | Suggestion text that names what was measured, not just what was assumed. |
-| `_bridge_probe_key(hostname: str, candidate: dict, row: dict, playbook_id: str)` | 1748 | Identity of the live request a suggestion would send. |
-| `_bridge_form_inputs(project, scan_id: int, playbook_engine)` | 1763 | Queue behavioural probes for observed forms/params (suggestion only). |
-| `_bridge_browser_discovery_authz(project, scan_id: int, playbook_engine)` | 2121 | Suggest the two assisted AUTHZ checks for browser-discovered inputs. |
-| `_second_order_suggestions(project, rows, scan_id: int, engine)` | 2199 | Queue second-order candidates for a project that has a session. |
-| `_weak_id_probe_enabled()` | 2274 | راجع التنفيذ والـcallers في الملف. |
-| `_session_cookie_header(project, host: str)` | 2279 | The saved session's Cookie header for this host, or "". |
-| `_rotated_cookie_name(project, url: str, cookie_header: str)` | 2301 | Name of the cookie this action reissues, or "". |
-| `_rotated_cookie_name.probe()` | 2315 | راجع التنفيذ والـcallers في الملف. |
-| `_confirm_weak_session(project, url: str, cookie_name: str, cookie_header: str)` | 2341 | (confirmed, one-line evidence) from the existing bounded probe. |
-| `_identity_records(payload)` | 2400 | How many identity-bearing records a JSON collection holds (0 = none). |
-| `_role_sessions(project, host: str)` | 2432 | (privileged, ordinary) saved sessions on this host, by declared role. |
-| `_role_sessions._is_lower_role(session)` | 2444 | راجع التنفيذ والـcallers في الملف. |
-| `_fetch_json(project, url: str, auth: dict[str, str] | None)` | 2463 | (status, parsed JSON or None) for one session. Never raises. |
-| `_fetch_json.call()` | 2469 | راجع التنفيذ والـcallers في الملف. |
-| `_bridge_authz(project, scan_id: int, playbook_engine)` | 2490 | A lower role receiving the same identity collection as a privileged one. |
-| `_urlsplit_safe(url: str)` | 2702 | urlsplit for untrusted capture rows; malformed URLs are not fatal. |
-| `_side_field(blob, field: str)` | 2710 | One field of a stored capture side, or None. |
-| `_capture_facts(project, rows: list[dict])` | 2723 | endpoint_id -> {cookies: [facts], post_actions: [...], url: str}. |
-| `_bridge_session_and_csrf(project, scan_id: int, playbook_engine)` | 2760 | Two classes whose evidence lives in the cookie, not in the form. |
-| `_csp_directives(policy: str)` | 2975 | directive name -> source list, lowercased name, original sources. |
-| `csp_relaxations(policy: str)` | 2986 | Which script restrictions this policy gives up. Empty means tight. |
-| `_bridge_security_headers(project, scan_id: int, playbook_engine)` | 3036 | A permissive CSP is visible only in a response header. |
-| `heartbeat_error(scan_id: int)` | 3147 | راجع التنفيذ والـcallers في الملف. |
-| `register_scan_stop(scan_id: int)` | 3157 | Create the stop event for a scan owned by this process. |
-| `request_scan_stop(scan_id: int)` | 3165 | Ask a running scan to stop; False when this process does not own it. |
-| `clear_scan_stop(scan_id: int)` | 3175 | راجع التنفيذ والـcallers في الملف. |
-| `_start_heartbeat(db_path: Path, scan_id: int)` | 3180 | Daemon beat proving this process is still working on `scan_id`. |
-| `_start_heartbeat.beat()` | 3189 | راجع التنفيذ والـcallers في الملف. |
-| `_run_scan(project: Project, collector_names: list[str] | None=None, workdir: Path | None=None, on_progress: ProgressFn | None=None, scan_id: int | None=None, max_workers: int=4, include_subdomains: bool=True)` | 3223 | راجع التنفيذ والـcallers في الملف. |
-| `_run_scan._beat()` | 3284 | راجع التنفيذ والـcallers في الملف. |
-| `_run_scan.on_progress(name, state, info=None)` | 3299 | راجع التنفيذ والـcallers في الملف. |
-| `_run_scan._one(cname: str)` | 3366 | راجع التنفيذ والـcallers في الملف. |
-| `_error_site(exc: BaseException)` | 3544 | file:line of the innermost frame, for a one-line error report. |
-| `_readable_error(exc: BaseException)` | 3562 | An exception message an operator can read. |
-| `run_scan(project, *args, **kwargs)` | 3582 | Scan a local DB mirror and export atomically. |
-| `_run_scan_impl(project, collector_names=None, workdir=None, on_progress=None, scan_id=None, max_workers=4, include_subdomains=True, scope_lines=None, session=None)` | 3607 | Serialize each project across callers; independent collectors run concurrently. |
+| `_reflection_slots(scan_findings: list[dict])` | 1434 | (endpoint_id, parameter) pairs with observed raw GET reflection. |
+| `_login_forms(row: dict)` | 1470 | Forms that are LOGIN surfaces: an identity field plus a password field. |
+| `_json_api_param(path: str, fields: list[str])` | 1538 | Pick the JSON body field a SQLi suggestion should target. |
+| `_quote_field_candidates(row: dict)` | 1595 | (name, action_url, action_path) for every GET form field worth a quote. |
+| `_quote_probe(project, row: dict, param: str, seed: str='udjat', action: str | None=None)` | 1630 | One read-only GET with a quote appended; returns (status, body). |
+| `_quote_measure(project, candidate: dict, row: dict, cache: dict | None=None)` | 1708 | One read-only GET with a quote appended; returns what the app did. |
+| `_quote_rejects_param(project, candidate: dict, row: dict)` | 1782 | The 4xx status when the application rejected the value outright. |
+| `_quote_label(measure: dict | None, param: str, path: str, field_type: str, method: str, scan_id: int)` | 1788 | Suggestion text that names what was measured, not just what was assumed. |
+| `_bridge_probe_key(hostname: str, candidate: dict, row: dict, playbook_id: str)` | 1809 | Identity of the live request a suggestion would send. |
+| `_bridge_form_inputs(project, scan_id: int, playbook_engine)` | 1824 | Queue behavioural probes for observed forms/params (suggestion only). |
+| `_bridge_browser_discovery_authz(project, scan_id: int, playbook_engine)` | 2191 | Suggest the two assisted AUTHZ checks for browser-discovered inputs. |
+| `_second_order_suggestions(project, rows, scan_id: int, engine)` | 2269 | Queue second-order candidates for a project that has a session. |
+| `_weak_id_probe_enabled()` | 2344 | راجع التنفيذ والـcallers في الملف. |
+| `_session_cookie_header(project, host: str)` | 2349 | The saved session's Cookie header for this host, or "". |
+| `_rotated_cookie_name(project, url: str, cookie_header: str)` | 2371 | Name of the cookie this action reissues, or "". |
+| `_rotated_cookie_name.probe()` | 2385 | راجع التنفيذ والـcallers في الملف. |
+| `_confirm_weak_session(project, url: str, cookie_name: str, cookie_header: str)` | 2411 | (confirmed, one-line evidence) from the existing bounded probe. |
+| `_identity_records(payload)` | 2470 | How many identity-bearing records a JSON collection holds (0 = none). |
+| `_role_sessions(project, host: str)` | 2502 | (privileged, ordinary) saved sessions on this host, by declared role. |
+| `_role_sessions._is_lower_role(session)` | 2514 | راجع التنفيذ والـcallers في الملف. |
+| `_fetch_json(project, url: str, auth: dict[str, str] | None)` | 2533 | (status, parsed JSON or None) for one session. Never raises. |
+| `_fetch_json.call()` | 2539 | راجع التنفيذ والـcallers في الملف. |
+| `_bridge_authz(project, scan_id: int, playbook_engine)` | 2560 | A lower role receiving the same identity collection as a privileged one. |
+| `_urlsplit_safe(url: str)` | 2772 | urlsplit for untrusted capture rows; malformed URLs are not fatal. |
+| `_side_field(blob, field: str)` | 2780 | One field of a stored capture side, or None. |
+| `_capture_facts(project, rows: list[dict])` | 2793 | endpoint_id -> {cookies: [facts], post_actions: [...], url: str}. |
+| `_bridge_session_and_csrf(project, scan_id: int, playbook_engine)` | 2830 | Two classes whose evidence lives in the cookie, not in the form. |
+| `_csp_directives(policy: str)` | 3045 | directive name -> source list, lowercased name, original sources. |
+| `csp_relaxations(policy: str)` | 3056 | Which script restrictions this policy gives up. Empty means tight. |
+| `_bridge_security_headers(project, scan_id: int, playbook_engine)` | 3106 | A permissive CSP is visible only in a response header. |
+| `heartbeat_error(scan_id: int)` | 3217 | راجع التنفيذ والـcallers في الملف. |
+| `register_scan_stop(scan_id: int)` | 3227 | Create the stop event for a scan owned by this process. |
+| `request_scan_stop(scan_id: int)` | 3235 | Ask a running scan to stop; False when this process does not own it. |
+| `clear_scan_stop(scan_id: int)` | 3245 | راجع التنفيذ والـcallers في الملف. |
+| `_start_heartbeat(db_path: Path, scan_id: int)` | 3250 | Daemon beat proving this process is still working on `scan_id`. |
+| `_start_heartbeat.beat()` | 3259 | راجع التنفيذ والـcallers في الملف. |
+| `_run_scan(project: Project, collector_names: list[str] | None=None, workdir: Path | None=None, on_progress: ProgressFn | None=None, scan_id: int | None=None, max_workers: int=4, include_subdomains: bool=True)` | 3293 | راجع التنفيذ والـcallers في الملف. |
+| `_run_scan._beat()` | 3354 | راجع التنفيذ والـcallers في الملف. |
+| `_run_scan.on_progress(name, state, info=None)` | 3369 | راجع التنفيذ والـcallers في الملف. |
+| `_run_scan._one(cname: str)` | 3436 | راجع التنفيذ والـcallers في الملف. |
+| `_error_site(exc: BaseException)` | 3614 | file:line of the innermost frame, for a one-line error report. |
+| `_readable_error(exc: BaseException)` | 3632 | An exception message an operator can read. |
+| `run_scan(project, *args, **kwargs)` | 3652 | Scan a local DB mirror and export atomically. |
+| `_run_scan_impl(project, collector_names=None, workdir=None, on_progress=None, scan_id=None, max_workers=4, include_subdomains=True, scope_lines=None, session=None)` | 3677 | Serialize each project across callers; independent collectors run concurrently. |
 
 ## app/scheduler.py
 
@@ -6612,100 +6613,106 @@
 | `LoginBridgeTests.test_one_injection_suggestion_per_form_however_many_routes(self)` | 500 | راجع التنفيذ والـcallers في الملف. |
 | `LoginBridgeTests.test_account_recovery_form_is_not_a_login_surface(self)` | 506 | راجع التنفيذ والـcallers في الملف. |
 | `LoginBridgeTests.test_the_suggestion_names_the_identity_slot(self)` | 519 | راجع التنفيذ والـcallers في الملف. |
-| `LoginBridgeTests.test_js_json_login_gets_a_json_sqlmap_suggestion(self)` | 531 | راجع التنفيذ والـcallers في الملف. |
-| `CookieBridgeTests.setUp(self)` | 568 | راجع التنفيذ والـcallers في الملف. |
-| `CookieBridgeTests.add(self, path, page='', cookies=None, post_actions=None)` | 575 | راجع التنفيذ والـcallers في الملف. |
-| `CookieBridgeTests.csrf_hits(self)` | 595 | راجع التنفيذ والـcallers في الملف. |
-| `CookieBridgeTests.findings(self)` | 598 | راجع التنفيذ والـcallers في الملف. |
-| `CookieBridgeTests.bridge(self)` | 606 | راجع التنفيذ والـcallers في الملف. |
-| `CookieBridgeTests.test_a_session_cookie_is_recorded_but_not_claimed(self)` | 624 | راجع التنفيذ والـcallers في الملف. |
-| `CookieBridgeTests.test_one_finding_per_cookie_name_not_per_route(self)` | 632 | راجع التنفيذ والـcallers في الملف. |
-| `CookieBridgeTests.test_a_second_cookie_name_is_a_second_question(self)` | 638 | راجع التنفيذ والـcallers في الملف. |
-| `CookieBridgeTests.test_the_probe_never_runs_without_the_flag(self)` | 645 | راجع التنفيذ والـcallers في الملف. |
-| `CookieBridgeTests.test_a_confirmed_sequence_is_the_only_thing_that_claims_weakness(self)` | 655 | راجع التنفيذ والـcallers في الملف. |
-| `CookieBridgeTests.test_an_inconclusive_probe_claims_nothing(self)` | 668 | راجع التنفيذ والـcallers في الملف. |
-| `CookieBridgeTests.test_a_redacted_cookie_name_never_becomes_a_suggestion(self)` | 682 | راجع التنفيذ والـcallers في الملف. |
-| `CookieBridgeTests.test_a_non_session_cookie_is_not_a_weak_id_question(self)` | 689 | راجع التنفيذ والـcallers في الملف. |
-| `CookieBridgeTests.test_token_less_password_form_without_samesite_is_a_csrf_candidate(self)` | 694 | راجع التنفيذ والـcallers في الملف. |
-| `CookieBridgeTests.test_samesite_is_the_defence_that_silences_the_rule(self)` | 699 | راجع التنفيذ والـcallers في الملف. |
-| `CookieBridgeTests.test_a_token_field_silences_the_rule(self)` | 705 | راجع التنفيذ والـcallers في الملف. |
-| `CookieBridgeTests.test_a_login_form_is_not_a_csrf_candidate(self)` | 713 | راجع التنفيذ والـcallers في الملف. |
-| `AuthzBridgeTests.setUp(self)` | 737 | راجع التنفيذ والـcallers في الملف. |
-| `AuthzBridgeTests.run_bridge(self, anon_payload, priv_payload, ord_payload, priv_role='admin', ord_role='user')` | 759 | راجع التنفيذ والـcallers في الملف. |
-| `AuthzBridgeTests.test_authenticated_is_not_treated_as_a_lower_role(self)` | 777 | راجع التنفيذ والـcallers في الملف. |
-| `AuthzBridgeTests.test_a_lower_role_receiving_the_collection_is_a_finding(self)` | 792 | راجع التنفيذ والـcallers في الملف. |
-| `AuthzBridgeTests.test_a_public_collection_is_not_an_authorization_flaw(self)` | 797 | راجع التنفيذ والـcallers في الملف. |
-| `AuthzBridgeTests.test_a_denied_lower_role_is_not_a_finding(self)` | 802 | راجع التنفيذ والـcallers في الملف. |
-| `AuthzBridgeTests.test_no_privileged_role_means_no_claim(self)` | 807 | راجع التنفيذ والـcallers في الملف. |
-| `AuthzBridgeTests.test_an_error_envelope_is_not_a_collection(self)` | 817 | راجع التنفيذ والـcallers في الملف. |
-| `AuthzCandidateTests.setUp(self)` | 844 | راجع التنفيذ والـcallers في الملف. |
-| `AuthzCandidateTests._capture(self, path, auth=None, anon=None)` | 851 | راجع التنفيذ والـcallers في الملف. |
-| `AuthzCandidateTests._run(self)` | 866 | راجع التنفيذ والـcallers في الملف. |
-| `AuthzCandidateTests._run.reply(_project, url, auth)` | 869 | راجع التنفيذ والـcallers في الملف. |
-| `AuthzCandidateTests.test_an_endpoint_a_shipped_script_calls_is_a_candidate(self)` | 887 | راجع التنفيذ والـcallers في الملف. |
-| `AuthzCandidateTests.test_a_static_asset_is_never_a_candidate(self)` | 897 | راجع التنفيذ والـcallers في الملف. |
-| `AuthzCandidateTests.test_a_script_endpoint_is_tried_before_a_pile_of_guesses(self)` | 906 | راجع التنفيذ والـcallers في الملف. |
-| `RequestTestGateTests.setUp(self)` | 920 | راجع التنفيذ والـcallers في الملف. |
-| `RequestTestGateTests._post(self, playbook='file-upload-probe', param='uploaded')` | 936 | راجع التنفيذ والـcallers في الملف. |
-| `RequestTestGateTests.test_request_queues_a_suggestion_and_never_executes(self)` | 943 | راجع التنفيذ والـcallers في الملف. |
-| `RequestTestGateTests.test_unknown_parameter_is_refused(self)` | 955 | راجع التنفيذ والـcallers في الملف. |
-| `RequestTestGateTests.test_playbook_without_a_check_is_refused(self)` | 962 | راجع التنفيذ والـcallers في الملف. |
-| `RequestTestGateTests.test_repeated_request_reuses_the_existing_suggestion(self)` | 966 | راجع التنفيذ والـcallers في الملف. |
-| `PostApprovalPageTests.setUp(self)` | 977 | راجع التنفيذ والـcallers في الملف. |
-| `PostApprovalPageTests.test_approve_page_carries_the_post_body_and_method(self)` | 996 | راجع التنفيذ والـcallers في الملف. |
-| `PostApprovalPageTests.test_ssti_method_field_is_prefilled_post(self)` | 1008 | راجع التنفيذ والـcallers في الملف. |
-| `ApprovalPrefillTests._prefilled(self, playbook_id, raw)` | 1020 | راجع التنفيذ والـcallers في الملف. |
-| `ApprovalPrefillTests.test_post_body_is_prefilled_from_the_captured_form(self)` | 1025 | راجع التنفيذ والـcallers في الملف. |
-| `ApprovalPrefillTests.test_post_method_is_prefilled_for_a_method_field(self)` | 1033 | راجع التنفيذ والـcallers في الملف. |
-| `ApprovalPrefillTests.test_get_url_carries_the_parameter_it_will_be_tested_on(self)` | 1040 | راجع التنفيذ والـcallers في الملف. |
-| `ApprovalPrefillTests.test_get_finding_keeps_an_empty_body(self)` | 1056 | راجع التنفيذ والـcallers في الملف. |
-| `CspRelaxationTests.test_a_self_only_policy_is_tight(self)` | 1070 | راجع التنفيذ والـcallers في الملف. |
-| `CspRelaxationTests.test_unsafe_inline_is_named(self)` | 1075 | راجع التنفيذ والـcallers في الملف. |
-| `CspRelaxationTests.test_a_nonce_neutralises_unsafe_inline(self)` | 1079 | راجع التنفيذ والـcallers في الملف. |
-| `CspRelaxationTests.test_unsafe_eval_survives_a_nonce(self)` | 1089 | راجع التنفيذ والـcallers في الملف. |
-| `CspRelaxationTests.test_strict_dynamic_makes_host_sources_moot_only_with_a_nonce(self)` | 1098 | راجع التنفيذ والـcallers في الملف. |
-| `CspRelaxationTests.test_default_src_is_read_only_when_script_src_is_absent(self)` | 1109 | راجع التنفيذ والـcallers في الملف. |
-| `CspRelaxationTests.test_wildcard_and_scheme_only_sources_are_named(self)` | 1116 | راجع التنفيذ والـcallers في الملف. |
-| `CspRelaxationTests.test_a_policy_without_any_script_directive_is_the_strongest_case(self)` | 1123 | راجع التنفيذ والـcallers في الملف. |
-| `CspRelaxationTests.test_a_specific_host_allowlist_is_not_flagged(self)` | 1127 | راجع التنفيذ والـcallers في الملف. |
-| `CspBridgeTests.setUp(self)` | 1145 | راجع التنفيذ والـcallers في الملف. |
-| `CspBridgeTests.add(self, path, csp=None, header_name='content-security-policy')` | 1152 | راجع التنفيذ والـcallers في الملف. |
-| `CspBridgeTests.bridge(self)` | 1169 | راجع التنفيذ والـcallers في الملف. |
-| `CspBridgeTests.test_a_permissive_policy_is_suggested(self)` | 1178 | راجع التنفيذ والـcallers في الملف. |
-| `CspBridgeTests.test_a_tight_policy_is_silent(self)` | 1183 | راجع التنفيذ والـcallers في الملف. |
-| `CspBridgeTests.test_no_csp_header_is_silent(self)` | 1187 | راجع التنفيذ والـcallers في الملف. |
-| `CspBridgeTests.test_report_only_is_not_this_class(self)` | 1192 | راجع التنفيذ والـcallers في الملف. |
-| `CspBridgeTests.test_the_header_name_is_matched_case_insensitively(self)` | 1200 | راجع التنفيذ والـcallers في الملف. |
-| `CspBridgeTests.test_one_suggestion_per_host_not_per_route(self)` | 1206 | راجع التنفيذ والـcallers في الملف. |
-| `CspBridgeTests.test_a_tight_route_does_not_shadow_a_permissive_one(self)` | 1212 | راجع التنفيذ والـcallers في الملف. |
-| `CspBridgeTests.test_the_finding_carries_the_policy_text(self)` | 1219 | راجع التنفيذ والـcallers في الملف. |
-| `InlineScriptParamTests.test_category_from_a_client_side_link_map(self)` | 1239 | راجع التنفيذ والـcallers في الملف. |
-| `InlineScriptParamTests.test_tokens_and_templates_are_not_harvested(self)` | 1248 | راجع التنفيذ والـcallers في الملف. |
-| `InlineScriptParamTests.test_no_script_block_means_no_names(self)` | 1255 | راجع التنفيذ والـcallers في الملف. |
-| `SecondOrderBridgeTests.setUp(self)` | 1267 | راجع التنفيذ والـcallers في الملف. |
-| `SecondOrderBridgeTests.add(self, path, page)` | 1274 | راجع التنفيذ والـcallers في الملف. |
-| `SecondOrderBridgeTests.login(self)` | 1285 | راجع التنفيذ والـcallers في الملف. |
-| `SecondOrderBridgeTests.bridge(self)` | 1290 | راجع التنفيذ والـcallers في الملف. |
-| `SecondOrderBridgeTests.rows(self)` | 1296 | راجع التنفيذ والـcallers في الملف. |
-| `SecondOrderBridgeTests.test_without_a_session_there_is_no_candidate(self)` | 1308 | راجع التنفيذ والـcallers في الملف. |
-| `SecondOrderBridgeTests.test_a_storage_field_with_a_session_is_a_suggestion(self)` | 1313 | راجع التنفيذ والـcallers في الملف. |
-| `SecondOrderBridgeTests.test_a_search_field_is_not_storage(self)` | 1321 | راجع التنفيذ والـcallers في الملف. |
-| `SecondOrderBridgeTests.test_a_get_form_is_not_storage(self)` | 1327 | راجع التنفيذ والـcallers في الملف. |
-| `SecondOrderBridgeTests.test_the_suggestion_is_never_a_claim(self)` | 1333 | راجع التنفيذ والـcallers في الملف. |
-| `SecondOrderBridgeTests.setUp(self)` | 1349 | راجع التنفيذ والـcallers في الملف. |
-| `SecondOrderBridgeTests.add(self, path, page)` | 1356 | راجع التنفيذ والـcallers في الملف. |
-| `SecondOrderBridgeTests.login(self)` | 1367 | راجع التنفيذ والـcallers في الملف. |
-| `SecondOrderBridgeTests.bridge(self)` | 1372 | راجع التنفيذ والـcallers في الملف. |
-| `SecondOrderBridgeTests.rows(self)` | 1378 | راجع التنفيذ والـcallers في الملف. |
-| `SecondOrderBridgeTests.test_without_a_session_there_is_no_candidate(self)` | 1390 | راجع التنفيذ والـcallers في الملف. |
-| `SecondOrderBridgeTests.test_a_storage_field_with_a_session_is_a_suggestion(self)` | 1395 | راجع التنفيذ والـcallers في الملف. |
-| `SecondOrderBridgeTests.test_a_search_field_is_not_storage(self)` | 1403 | راجع التنفيذ والـcallers في الملف. |
-| `SecondOrderBridgeTests.test_a_get_form_is_not_storage(self)` | 1409 | راجع التنفيذ والـcallers في الملف. |
-| `SecondOrderBridgeTests.test_the_suggestion_is_never_a_claim(self)` | 1415 | راجع التنفيذ والـcallers في الملف. |
-| `EntityDecodeTests.test_a_single_escaped_ampersand_is_one_decode(self)` | 1431 | راجع التنفيذ والـcallers في الملف. |
-| `EntityDecodeTests.test_a_double_escaped_ampersand_leaves_no_remnant(self)` | 1436 | راجع التنفيذ والـcallers في الملف. |
-| `EntityDecodeTests.test_the_numeric_form_is_handled_too(self)` | 1442 | راجع التنفيذ والـcallers في الملف. |
-| `EntityDecodeTests.test_a_normal_query_is_untouched(self)` | 1445 | راجع التنفيذ والـcallers في الملف. |
+| `LoginBridgeTests.test_profile_upload_form_with_password_is_not_a_login(self)` | 531 | راجع التنفيذ والـcallers في الملف. |
+| `LoginBridgeTests.test_js_json_login_gets_a_json_sqlmap_suggestion(self)` | 547 | راجع التنفيذ والـcallers في الملف. |
+| `ReflectionGateTests.setUp(self)` | 579 | راجع التنفيذ والـcallers في الملف. |
+| `ReflectionGateTests.add_form(self)` | 586 | راجع التنفيذ والـcallers في الملف. |
+| `ReflectionGateTests.suggestions(self)` | 601 | راجع التنفيذ والـcallers في الملف. |
+| `ReflectionGateTests.test_no_reflection_means_no_dalfox_bridge_suggestion(self)` | 609 | راجع التنفيذ والـcallers في الملف. |
+| `ReflectionGateTests.test_raw_reflection_for_the_same_param_admits_dalfox(self)` | 614 | راجع التنفيذ والـcallers في الملف. |
+| `CookieBridgeTests.setUp(self)` | 632 | راجع التنفيذ والـcallers في الملف. |
+| `CookieBridgeTests.add(self, path, page='', cookies=None, post_actions=None)` | 639 | راجع التنفيذ والـcallers في الملف. |
+| `CookieBridgeTests.csrf_hits(self)` | 659 | راجع التنفيذ والـcallers في الملف. |
+| `CookieBridgeTests.findings(self)` | 662 | راجع التنفيذ والـcallers في الملف. |
+| `CookieBridgeTests.bridge(self)` | 670 | راجع التنفيذ والـcallers في الملف. |
+| `CookieBridgeTests.test_a_session_cookie_is_recorded_but_not_claimed(self)` | 688 | راجع التنفيذ والـcallers في الملف. |
+| `CookieBridgeTests.test_one_finding_per_cookie_name_not_per_route(self)` | 696 | راجع التنفيذ والـcallers في الملف. |
+| `CookieBridgeTests.test_a_second_cookie_name_is_a_second_question(self)` | 702 | راجع التنفيذ والـcallers في الملف. |
+| `CookieBridgeTests.test_the_probe_never_runs_without_the_flag(self)` | 709 | راجع التنفيذ والـcallers في الملف. |
+| `CookieBridgeTests.test_a_confirmed_sequence_is_the_only_thing_that_claims_weakness(self)` | 719 | راجع التنفيذ والـcallers في الملف. |
+| `CookieBridgeTests.test_an_inconclusive_probe_claims_nothing(self)` | 732 | راجع التنفيذ والـcallers في الملف. |
+| `CookieBridgeTests.test_a_redacted_cookie_name_never_becomes_a_suggestion(self)` | 746 | راجع التنفيذ والـcallers في الملف. |
+| `CookieBridgeTests.test_a_non_session_cookie_is_not_a_weak_id_question(self)` | 753 | راجع التنفيذ والـcallers في الملف. |
+| `CookieBridgeTests.test_token_less_password_form_without_samesite_is_a_csrf_candidate(self)` | 758 | راجع التنفيذ والـcallers في الملف. |
+| `CookieBridgeTests.test_samesite_is_the_defence_that_silences_the_rule(self)` | 763 | راجع التنفيذ والـcallers في الملف. |
+| `CookieBridgeTests.test_a_token_field_silences_the_rule(self)` | 769 | راجع التنفيذ والـcallers في الملف. |
+| `CookieBridgeTests.test_a_login_form_is_not_a_csrf_candidate(self)` | 777 | راجع التنفيذ والـcallers في الملف. |
+| `AuthzBridgeTests.setUp(self)` | 801 | راجع التنفيذ والـcallers في الملف. |
+| `AuthzBridgeTests.run_bridge(self, anon_payload, priv_payload, ord_payload, priv_role='admin', ord_role='user')` | 823 | راجع التنفيذ والـcallers في الملف. |
+| `AuthzBridgeTests.test_authenticated_is_not_treated_as_a_lower_role(self)` | 841 | راجع التنفيذ والـcallers في الملف. |
+| `AuthzBridgeTests.test_a_lower_role_receiving_the_collection_is_a_finding(self)` | 856 | راجع التنفيذ والـcallers في الملف. |
+| `AuthzBridgeTests.test_a_public_collection_is_not_an_authorization_flaw(self)` | 861 | راجع التنفيذ والـcallers في الملف. |
+| `AuthzBridgeTests.test_a_denied_lower_role_is_not_a_finding(self)` | 866 | راجع التنفيذ والـcallers في الملف. |
+| `AuthzBridgeTests.test_no_privileged_role_means_no_claim(self)` | 871 | راجع التنفيذ والـcallers في الملف. |
+| `AuthzBridgeTests.test_an_error_envelope_is_not_a_collection(self)` | 881 | راجع التنفيذ والـcallers في الملف. |
+| `AuthzCandidateTests.setUp(self)` | 908 | راجع التنفيذ والـcallers في الملف. |
+| `AuthzCandidateTests._capture(self, path, auth=None, anon=None)` | 915 | راجع التنفيذ والـcallers في الملف. |
+| `AuthzCandidateTests._run(self)` | 930 | راجع التنفيذ والـcallers في الملف. |
+| `AuthzCandidateTests._run.reply(_project, url, auth)` | 933 | راجع التنفيذ والـcallers في الملف. |
+| `AuthzCandidateTests.test_an_endpoint_a_shipped_script_calls_is_a_candidate(self)` | 951 | راجع التنفيذ والـcallers في الملف. |
+| `AuthzCandidateTests.test_a_static_asset_is_never_a_candidate(self)` | 961 | راجع التنفيذ والـcallers في الملف. |
+| `AuthzCandidateTests.test_a_script_endpoint_is_tried_before_a_pile_of_guesses(self)` | 970 | راجع التنفيذ والـcallers في الملف. |
+| `RequestTestGateTests.setUp(self)` | 984 | راجع التنفيذ والـcallers في الملف. |
+| `RequestTestGateTests._post(self, playbook='file-upload-probe', param='uploaded')` | 1000 | راجع التنفيذ والـcallers في الملف. |
+| `RequestTestGateTests.test_request_queues_a_suggestion_and_never_executes(self)` | 1007 | راجع التنفيذ والـcallers في الملف. |
+| `RequestTestGateTests.test_unknown_parameter_is_refused(self)` | 1019 | راجع التنفيذ والـcallers في الملف. |
+| `RequestTestGateTests.test_playbook_without_a_check_is_refused(self)` | 1026 | راجع التنفيذ والـcallers في الملف. |
+| `RequestTestGateTests.test_repeated_request_reuses_the_existing_suggestion(self)` | 1030 | راجع التنفيذ والـcallers في الملف. |
+| `PostApprovalPageTests.setUp(self)` | 1041 | راجع التنفيذ والـcallers في الملف. |
+| `PostApprovalPageTests.test_approve_page_carries_the_post_body_and_method(self)` | 1060 | راجع التنفيذ والـcallers في الملف. |
+| `PostApprovalPageTests.test_ssti_method_field_is_prefilled_post(self)` | 1072 | راجع التنفيذ والـcallers في الملف. |
+| `ApprovalPrefillTests._prefilled(self, playbook_id, raw)` | 1084 | راجع التنفيذ والـcallers في الملف. |
+| `ApprovalPrefillTests.test_post_body_is_prefilled_from_the_captured_form(self)` | 1089 | راجع التنفيذ والـcallers في الملف. |
+| `ApprovalPrefillTests.test_post_method_is_prefilled_for_a_method_field(self)` | 1097 | راجع التنفيذ والـcallers في الملف. |
+| `ApprovalPrefillTests.test_get_url_carries_the_parameter_it_will_be_tested_on(self)` | 1104 | راجع التنفيذ والـcallers في الملف. |
+| `ApprovalPrefillTests.test_get_finding_keeps_an_empty_body(self)` | 1120 | راجع التنفيذ والـcallers في الملف. |
+| `CspRelaxationTests.test_a_self_only_policy_is_tight(self)` | 1134 | راجع التنفيذ والـcallers في الملف. |
+| `CspRelaxationTests.test_unsafe_inline_is_named(self)` | 1139 | راجع التنفيذ والـcallers في الملف. |
+| `CspRelaxationTests.test_a_nonce_neutralises_unsafe_inline(self)` | 1143 | راجع التنفيذ والـcallers في الملف. |
+| `CspRelaxationTests.test_unsafe_eval_survives_a_nonce(self)` | 1153 | راجع التنفيذ والـcallers في الملف. |
+| `CspRelaxationTests.test_strict_dynamic_makes_host_sources_moot_only_with_a_nonce(self)` | 1162 | راجع التنفيذ والـcallers في الملف. |
+| `CspRelaxationTests.test_default_src_is_read_only_when_script_src_is_absent(self)` | 1173 | راجع التنفيذ والـcallers في الملف. |
+| `CspRelaxationTests.test_wildcard_and_scheme_only_sources_are_named(self)` | 1180 | راجع التنفيذ والـcallers في الملف. |
+| `CspRelaxationTests.test_a_policy_without_any_script_directive_is_the_strongest_case(self)` | 1187 | راجع التنفيذ والـcallers في الملف. |
+| `CspRelaxationTests.test_a_specific_host_allowlist_is_not_flagged(self)` | 1191 | راجع التنفيذ والـcallers في الملف. |
+| `CspBridgeTests.setUp(self)` | 1209 | راجع التنفيذ والـcallers في الملف. |
+| `CspBridgeTests.add(self, path, csp=None, header_name='content-security-policy')` | 1216 | راجع التنفيذ والـcallers في الملف. |
+| `CspBridgeTests.bridge(self)` | 1233 | راجع التنفيذ والـcallers في الملف. |
+| `CspBridgeTests.test_a_permissive_policy_is_suggested(self)` | 1242 | راجع التنفيذ والـcallers في الملف. |
+| `CspBridgeTests.test_a_tight_policy_is_silent(self)` | 1247 | راجع التنفيذ والـcallers في الملف. |
+| `CspBridgeTests.test_no_csp_header_is_silent(self)` | 1251 | راجع التنفيذ والـcallers في الملف. |
+| `CspBridgeTests.test_report_only_is_not_this_class(self)` | 1256 | راجع التنفيذ والـcallers في الملف. |
+| `CspBridgeTests.test_the_header_name_is_matched_case_insensitively(self)` | 1264 | راجع التنفيذ والـcallers في الملف. |
+| `CspBridgeTests.test_one_suggestion_per_host_not_per_route(self)` | 1270 | راجع التنفيذ والـcallers في الملف. |
+| `CspBridgeTests.test_a_tight_route_does_not_shadow_a_permissive_one(self)` | 1276 | راجع التنفيذ والـcallers في الملف. |
+| `CspBridgeTests.test_the_finding_carries_the_policy_text(self)` | 1283 | راجع التنفيذ والـcallers في الملف. |
+| `InlineScriptParamTests.test_category_from_a_client_side_link_map(self)` | 1303 | راجع التنفيذ والـcallers في الملف. |
+| `InlineScriptParamTests.test_tokens_and_templates_are_not_harvested(self)` | 1312 | راجع التنفيذ والـcallers في الملف. |
+| `InlineScriptParamTests.test_no_script_block_means_no_names(self)` | 1319 | راجع التنفيذ والـcallers في الملف. |
+| `SecondOrderBridgeTests.setUp(self)` | 1331 | راجع التنفيذ والـcallers في الملف. |
+| `SecondOrderBridgeTests.add(self, path, page)` | 1338 | راجع التنفيذ والـcallers في الملف. |
+| `SecondOrderBridgeTests.login(self)` | 1349 | راجع التنفيذ والـcallers في الملف. |
+| `SecondOrderBridgeTests.bridge(self)` | 1354 | راجع التنفيذ والـcallers في الملف. |
+| `SecondOrderBridgeTests.rows(self)` | 1360 | راجع التنفيذ والـcallers في الملف. |
+| `SecondOrderBridgeTests.test_without_a_session_there_is_no_candidate(self)` | 1372 | راجع التنفيذ والـcallers في الملف. |
+| `SecondOrderBridgeTests.test_a_storage_field_with_a_session_is_a_suggestion(self)` | 1377 | راجع التنفيذ والـcallers في الملف. |
+| `SecondOrderBridgeTests.test_a_search_field_is_not_storage(self)` | 1385 | راجع التنفيذ والـcallers في الملف. |
+| `SecondOrderBridgeTests.test_a_get_form_is_not_storage(self)` | 1391 | راجع التنفيذ والـcallers في الملف. |
+| `SecondOrderBridgeTests.test_the_suggestion_is_never_a_claim(self)` | 1397 | راجع التنفيذ والـcallers في الملف. |
+| `SecondOrderBridgeTests.setUp(self)` | 1413 | راجع التنفيذ والـcallers في الملف. |
+| `SecondOrderBridgeTests.add(self, path, page)` | 1420 | راجع التنفيذ والـcallers في الملف. |
+| `SecondOrderBridgeTests.login(self)` | 1431 | راجع التنفيذ والـcallers في الملف. |
+| `SecondOrderBridgeTests.bridge(self)` | 1436 | راجع التنفيذ والـcallers في الملف. |
+| `SecondOrderBridgeTests.rows(self)` | 1442 | راجع التنفيذ والـcallers في الملف. |
+| `SecondOrderBridgeTests.test_without_a_session_there_is_no_candidate(self)` | 1454 | راجع التنفيذ والـcallers في الملف. |
+| `SecondOrderBridgeTests.test_a_storage_field_with_a_session_is_a_suggestion(self)` | 1459 | راجع التنفيذ والـcallers في الملف. |
+| `SecondOrderBridgeTests.test_a_search_field_is_not_storage(self)` | 1467 | راجع التنفيذ والـcallers في الملف. |
+| `SecondOrderBridgeTests.test_a_get_form_is_not_storage(self)` | 1473 | راجع التنفيذ والـcallers في الملف. |
+| `SecondOrderBridgeTests.test_the_suggestion_is_never_a_claim(self)` | 1479 | راجع التنفيذ والـcallers في الملف. |
+| `EntityDecodeTests.test_a_single_escaped_ampersand_is_one_decode(self)` | 1495 | راجع التنفيذ والـcallers في الملف. |
+| `EntityDecodeTests.test_a_double_escaped_ampersand_leaves_no_remnant(self)` | 1500 | راجع التنفيذ والـcallers في الملف. |
+| `EntityDecodeTests.test_the_numeric_form_is_handled_too(self)` | 1506 | راجع التنفيذ والـcallers في الملف. |
+| `EntityDecodeTests.test_a_normal_query_is_untouched(self)` | 1509 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_evidence.py
 
@@ -11084,12 +11091,13 @@
 | `QuoteGateTests.test_422_is_a_rejection(self)` | 59 | راجع التنفيذ والـcallers في الملف. |
 | `QuoteGateTests.test_500_is_not_a_rejection(self)` | 63 | راجع التنفيذ والـcallers في الملف. |
 | `QuoteGateTests.test_403_is_not_a_rejection(self)` | 67 | راجع التنفيذ والـcallers في الملف. |
-| `QuoteGateTests.test_a_normal_answer_is_not_a_rejection(self)` | 72 | راجع التنفيذ والـcallers في الملف. |
-| `QuoteGateTests.test_transport_failure_is_inconclusive(self)` | 76 | راجع التنفيذ والـcallers في الملف. |
-| `QuoteGateTests.test_post_candidates_are_never_probed(self)` | 80 | راجع التنفيذ والـcallers في الملف. |
-| `QuoteGateTests.test_a_body_carrying_candidate_is_never_probed(self)` | 86 | راجع التنفيذ والـcallers في الملف. |
-| `QuoteGateTests.test_the_measurement_keeps_the_existing_query(self)` | 92 | راجع التنفيذ والـcallers في الملف. |
-| `QuoteGateTests.test_kill_switch_stops_the_request(self)` | 105 | راجع التنفيذ والـcallers في الملف. |
+| `QuoteGateTests.test_quote_probe_carries_the_bound_session(self)` | 72 | راجع التنفيذ والـcallers في الملف. |
+| `QuoteGateTests.test_a_normal_answer_is_not_a_rejection(self)` | 88 | راجع التنفيذ والـcallers في الملف. |
+| `QuoteGateTests.test_transport_failure_is_inconclusive(self)` | 92 | راجع التنفيذ والـcallers في الملف. |
+| `QuoteGateTests.test_post_candidates_are_never_probed(self)` | 96 | راجع التنفيذ والـcallers في الملف. |
+| `QuoteGateTests.test_a_body_carrying_candidate_is_never_probed(self)` | 102 | راجع التنفيذ والـcallers في الملف. |
+| `QuoteGateTests.test_the_measurement_keeps_the_existing_query(self)` | 108 | راجع التنفيذ والـcallers في الملف. |
+| `QuoteGateTests.test_kill_switch_stops_the_request(self)` | 121 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_race.py
 

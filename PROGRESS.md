@@ -39,10 +39,19 @@ collector's parameter-coverage gate (3 recorded parameters), and this is a
 cleaner queue, not a claim that the remaining 20 false rows are acceptable.
 
 **Tests:** targeted `tests/test_quote_reject_gate.py tests/test_endpoint_inputs.py`
-→ **109 passed** after the final hunk. Full suite on Kali: **3292 passed, 1
-skipped, 3 warnings, 283 subtests** in 1552.30s; that run included the first
-two fixes, while the final quote-session hunk has its own targeted test.
-Report: `labs/webgoat/PRECISION-REVIEW-2026-11-15.md`. No push.
+→ **109 passed** after the final hunk. Required full gate on Kali:
+**Ran 3294 tests in 1434.840s — OK (skipped=1)**. The earlier pytest pass was
+3292 passed, 1 skipped, 3 warnings, 283 subtests in 1552.30s, before the final
+quote-session hunk; that hunk has its own targeted test. Generated docs are
+current. Report: `labs/webgoat/PRECISION-REVIEW-2026-11-15.md`. Review branch:
+`precision-review-2026-11-15`; `main` untouched.
+
+**الحالة بعد الجولة — تقدّم، وليست "خلصنا":** الأداة بقت تكتشف السطح لوحدها
+وتطلع قائمة أنظف بعد الإصلاحات الثلاثة: من 118 اقتراحًا خامًا كان 4 صح (3.4%)،
+وبعد التنظيف بقوا 47 بدقة 10.6% صارمة (20% بين الحاسم). لكن لسه فيه نسبة false
+positive عالية، وأبرزها second-order (11 inconclusive) وعائلات login-SQLmap /
+file-upload / forged-feedback، ومحتاجة جولة detectors جاية. التقدم حقيقي،
+والاكتمال مش ادعاء.
 
 ## Session-cookie independence round — five checks, five commits (2026-11-15)
 

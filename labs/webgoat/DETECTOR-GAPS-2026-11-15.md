@@ -148,3 +148,30 @@ Scope of the gap:
   that distinction.
 
 Status: **known, documented, deliberately not patched here.**
+
+## Remaining precision gaps after the 118 review (open, 2026-11-15)
+
+The three bridge fixes reduced the clean-crawl queue from 118 to 47; they did
+not make it clean. The measured post-fix set is **5 true, 20 false, 22
+inconclusive**. These are the next detector gaps, in order:
+
+- **Second-order injection — 11 inconclusive.** A verdict needs an
+  operator-approved canary write and a known consuming page. The tool must not
+  write the canary itself, so this remains evidence-only until a bounded,
+  explicitly approved write workflow exists.
+- **Login-form SQLmap — 11 false.** A login form is not a SQL sink. The file
+  gate removed the profile-upload forms, but the 11 real login forms still
+  receive SQLmap suggestions from the broad credential-field bridge.
+- **File upload — 4 false.** The four forms are reachable, but the safe test
+  uploads were not fetched back as HTML (400 or no marker). A shape gate should
+  distinguish a reachable upload from a confirmed upload flaw.
+- **Forged feedback — 2 false.** The two CSRF feedback forms do not expose
+  `UserId`/`comment`/`rating`; the playbook needs the JSON endpoint shape, not a
+  generic form match.
+- **Opencode4 — 2 false.** Crypto encoding forms are not JSON endpoints; require
+  JSON content-type/body evidence before suggesting JSON/form confusion.
+- **Open redirect — 1 false.** A 200 JSON answer with no `Location` and no
+  marker is not redirect evidence; keep the destination check strict.
+
+Status: **open; next detector round required.** The 47-suggestion result is an
+improvement, not completion.
