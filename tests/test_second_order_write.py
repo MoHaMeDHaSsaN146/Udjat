@@ -153,11 +153,19 @@ class SecondOrderWriteTests(ProjectCase):
             self.assertIn("authentication question", result.summary)
             self.assertEqual(flow.calls, [], field)
 
+    def test_progress_and_non_content_fields_are_refused(self):
+        for field in ("flag", "successMessage", "confirmFlagVal", "number",
+                      "stars"):
+            flow = _Flow()
+            result = self._run(flow, field=field)
+            self.assertEqual(result.verdict, "error", field)
+            self.assertEqual(flow.calls, [], field)
+
     def test_a_validation_action_is_refused_before_the_form_get(self):
         flow = _Flow()
         result = self._run(
             flow, url="http://example.test/BypassRestrictions/frontendValidation",
-            field="field1")
+            field="message")
         self.assertEqual(result.verdict, "error")
         self.assertIn("auth/validation", result.summary)
         self.assertEqual(flow.calls, [])

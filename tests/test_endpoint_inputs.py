@@ -1497,6 +1497,20 @@ class SecondOrderBridgeTests(ProjectCase):
         self.assertEqual(self.bridge(), 0)
         self.assertEqual(self.rows(), [])
 
+    def test_only_content_fields_are_second_order_candidates(self):
+        self.login()
+        self.add("/lesson",
+                 "<form method='post' action='/submit'>"
+                 "<input name='flag'><input name='successMessage'>"
+                 "<input name='number'><input name='reviewText'>"
+                 "<input name='message'></form>")
+        self.assertEqual(self.bridge(), 2)
+        text = " ".join(self.rows())
+        self.assertIn("reviewText", text)
+        self.assertIn("message", text)
+        self.assertNotIn("flag", text)
+        self.assertNotIn("number", text)
+
 
 class EntityDecodeTests(ProjectCase):
     """G-14: an href's `&amp;` must not become part of a parameter name."""

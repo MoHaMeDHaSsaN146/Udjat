@@ -2253,6 +2253,17 @@ _SECOND_ORDER_CAP = 10
 _SECOND_ORDER_AUTH_FIELD_RE = re.compile(
     r"(?i)(?:sec(?:urity)?[_-]?question|question|answer|otp|mfa|2fa|"
     r"recovery|passcode|(?:^|[_-])pin(?:$|[_-]))")
+# A flag, score or success banner is lesson/result state, not content.
+_SECOND_ORDER_PROGRESS_FIELD_RE = re.compile(
+    r"(?i)(?:flag|success(?:message)?|confirm|progress|completed|score|points|"
+    r"answer|result|number|network_?num)")
+# A second-order sink stores content that can be rendered later. Requiring a
+# content-shaped name is the precision trade: arbitrary text inputs in lesson
+# assignments and result forms are excluded rather than guessed at.
+_SECOND_ORDER_CONTENT_FIELD_RE = re.compile(
+    r"(?i)(?:comment|message|review|feedback|bio|biography|note|description|"
+    r"content|body|text|summary|title|post|article|address|about|signature|"
+    r"nickname|subject)")
 # Auth and validation endpoints decide pass/fail; they are not record stores.
 # This is the structural precondition that kept lesson assignment forms
 # (`frontendValidation`, `verify-account`) out of the storage queue.
@@ -2301,6 +2312,10 @@ def _second_order_suggestions(project, rows, scan_id: int, engine) -> int:
                 if _IDENTITY_FIELD_RE.search(name) or _TOKEN_FIELD_RE.search(name):
                     continue
                 if _SECOND_ORDER_AUTH_FIELD_RE.search(name):
+                    continue
+                if _SECOND_ORDER_PROGRESS_FIELD_RE.search(name):
+                    continue
+                if not _SECOND_ORDER_CONTENT_FIELD_RE.search(name):
                     continue
                 key = (hostname, path, name.lower())
                 if key in queued:

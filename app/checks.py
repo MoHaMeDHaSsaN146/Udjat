@@ -4921,6 +4921,13 @@ _SECOND_ORDER_UNSAFE_FIELD_RE = re.compile(
 _SECOND_ORDER_AUTH_FIELD_RE = re.compile(
     r"(?i)(?:sec(?:urity)?[_-]?question|question|answer|otp|mfa|2fa|"
     r"recovery|passcode|(?:^|[_-])pin(?:$|[_-]))")
+_SECOND_ORDER_PROGRESS_FIELD_RE = re.compile(
+    r"(?i)(?:flag|success(?:message)?|confirm|progress|completed|score|points|"
+    r"answer|result|number|network_?num)")
+_SECOND_ORDER_CONTENT_FIELD_RE = re.compile(
+    r"(?i)(?:comment|message|review|feedback|bio|biography|note|description|"
+    r"content|body|text|summary|title|post|article|address|about|signature|"
+    r"nickname|subject)")
 # A storage POST writes a record; auth/validation endpoints decide pass/fail.
 # This gate runs before the POST (and before the form GET when the URL itself
 # names one of those endpoints), so a lesson assignment or account-recovery
@@ -5142,6 +5149,18 @@ def _second_order_canary_write(finding: dict, inputs: dict,
             "error",
             "refusing an authentication question/answer/OTP field: storage "
             "there changes account recovery, not a content sink",
+            "", finding["hostname"], _now())
+    if _SECOND_ORDER_PROGRESS_FIELD_RE.search(field):
+        return CheckResult(
+            "error",
+            "refusing a lesson/result/progress field: a flag, score or success "
+            "value is not content and the canary would change progress",
+            "", finding["hostname"], _now())
+    if not _SECOND_ORDER_CONTENT_FIELD_RE.search(field):
+        return CheckResult(
+            "error",
+            "refusing a non-content field: a second-order sink must store "
+            "text that can be rendered later, not an arbitrary input",
             "", finding["hostname"], _now())
     if str(inputs.get("confirm") or "").strip().lower() not in {
             "on", "true", "1", "yes"}:
