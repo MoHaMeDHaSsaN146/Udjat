@@ -791,6 +791,25 @@ def _looks_like_encoded_text(body: str) -> bool:
     return False
 
 
+def _looks_like_json_document(body: str) -> bool:
+    """The response body itself is a JSON document, not an HTML page.
+
+    This is the structural precondition for JSON/form-confusion and forged
+    JSON-body checks. A form page that merely mentions JSON is not an API
+    endpoint, and a JSON object embedded in an HTML template is not the
+    response media type either: the body must start with `{`/`[` and parse as
+    a JSON object or array. No value is retained by this detector.
+    """
+    text = (body or "").strip()
+    if len(text) < 2 or text[0] not in "{[" or text[-1] not in "}]":
+        return False
+    try:
+        parsed = json.loads(text[:200_000])
+    except (TypeError, ValueError):
+        return False
+    return isinstance(parsed, (dict, list))
+
+
 BODY_FORMATS: dict[str, dict] = {
     "autoindex": {
         "phrases": ("index of /", "directory listing", "directory index",
@@ -828,6 +847,15 @@ BODY_FORMATS: dict[str, dict] = {
                     "encoded output"),
         "markers": (),
         "detector": _looks_like_encoded_text,
+    },
+    # A generic API response, used only by drafts that explicitly require a
+    # JSON endpoint shape. It is deliberately NOT in STRONG_BODY_FORMATS:
+    # JSON is ubiquitous, so this token may corroborate, never floor a match.
+    "json-document": {
+        "phrases": ("json endpoint", "json document", "json body",
+                    "application/json", "json api"),
+        "markers": (),
+        "detector": _looks_like_json_document,
     },
     "phpinfo": {
         # A COMPLETE phpinfo table, not a page that mentions the words: the
@@ -1201,6 +1229,8 @@ NON_HTML_FORMATS = frozenset({
     "docker-engine-api", "php-fpm-status", "jolokia-agent",
     "spring-config-server", "couchdb-welcome", "traefik-rawdata",
     "hystrix-stream",
+    # Generic JSON response shape: an HTML form that mentions JSON is not one.
+    "json-document",
     # Pre-existing strong formats with the same documentation-page exposure.
     "git-config", "prometheus", "passwd-file", "spring-actuator",
     "rabbitmq-overview", "win-ini",

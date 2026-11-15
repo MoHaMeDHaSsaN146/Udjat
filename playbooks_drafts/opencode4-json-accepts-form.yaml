@@ -9,6 +9,8 @@ confidence: low
 severity: medium
 auto_try: false
 requires_second_confirmation: false
+body_formats: [json-document]
+body_formats_required: true
 source: 'writeup: https://portswigger.net/web-security/api-testing'
 notes: 'PROVENANCE: input_kind=writeup; input_ref=https://portswigger.net/web-security/api-testing;
   extraction=offline; extracted_at=2026-10-23T16:23:32+00:00; UNTESTED - methodology

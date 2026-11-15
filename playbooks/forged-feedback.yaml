@@ -10,6 +10,8 @@ confidence: medium
 severity: high
 auto_try: false
 requires_second_confirmation: true
+body_formats: [json-document]
+body_formats_required: true
 source: manual
 notes: "One POST, one read, one cleanup DELETE. Juice Shop 20.3.0 may require a CAPTCHA; a 500/400 CAPTCHA response is inconclusive, not proof of forgery. Never use a real user's identity outside the lab."
 steps:
