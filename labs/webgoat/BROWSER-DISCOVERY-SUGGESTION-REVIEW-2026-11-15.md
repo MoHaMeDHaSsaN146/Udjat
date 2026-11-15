@@ -280,6 +280,68 @@ The real `column` lead is present as a `dalfox-xss-probe` suggestion only; it
 still has no generic SQLi suggestion. That remains the deferred enhancement,
 not a hidden success of this fix.
 
+## Manual precision sample — 2026-11-15
+
+A fixed random sample was drawn from the clean project with
+`random.Random(20261115)`: **5 `dalfox-xss-probe`**, **3
+`sqlmap-injection-probe`**, and **2 `login-throttle-probe`** (10 of 118).
+Only read-only GET requests were sent. No form was submitted, no login
+attempt was made, and no state-changing request was sent.
+
+| Match | Suggestion | Read-only test | Verdict |
+|---:|---|---|---|
+| 54 | dalfox, `param2` POST `/WebGoat/lesson-template/sample-attack` | GET returns 405; POST-only | **unclear — not testable read-only** |
+| 8 | dalfox, `field2` POST `/WebGoat/BypassRestrictions/frontendValidation` | GET returns 405; POST-only | **unclear — not testable read-only** |
+| 103 | dalfox, `column` GET `/WebGoat/SqlInjectionMitigations/servers` | marker returns 500 JSON; marker appears in a SQL error trace, no HTML sink | **false for the XSS suggestion**; the endpoint is a real SQLi, separately confirmed |
+| 29 | dalfox, `QTY3` GET `/WebGoat/CrossSiteScripting/attack5a` | marker returns 400 JSON type-mismatch trace; no HTML sink | **false for the XSS suggestion** |
+| 72 | dalfox, `secret` POST `/WebGoat/PathTraversal/random` | GET returns 405; POST-only | **unclear — not testable read-only** |
+| 56 | sqlmap, `username` POST `/WebGoat/LogSpoofing/log-bleeding` | GET returns 405; login form POST-only | **unclear — not testable read-only** |
+| 87 | sqlmap, `query` POST `/WebGoat/SqlInjection/attack2` | GET returns 405; POST-only | **unclear — not testable read-only** |
+| 58 | sqlmap, `username` POST `/WebGoat/LogSpoofing/log-spoofing` | GET returns 405; login form POST-only | **unclear — not testable read-only** |
+| 95 | login-throttle, `/WebGoat/SqlInjectionAdvanced/login` | GET returns 405; no login attempts made | **unclear — requires separate approval for POST/throttle testing** |
+| 78 | login-throttle, `/WebGoat/PathTraversal/profile-upload-remove-user-input` | GET returns 405; no login attempts made | **unclear — the form looks like a profile/upload form, but POST is needed to decide** |
+
+The two false labels apply to the suggestion **as emitted** (GET/query, JSON
+error trace). They do not prove that a different POST form on the same lesson
+is free of XSS; that remains untested and is part of the unclear bucket.
+
+Sample result:
+
+| Measure | Count |
+|---|---:|
+| Sampled | **10** |
+| Confirmed true (real evidence for the suggested class) | **0** |
+| False positive | **2** (both dalfox XSS on JSON error responses) |
+| Unclear / read-only blocked | **8** |
+| Precision among clearly classifiable items | **0/2** |
+| Confirmed-true rate over the whole sample | **0/10** |
+
+This is **not** a reliable precision estimate for all 118 suggestions: most
+sampled checks are POST-only, and the safety rule forbids submitting them
+without separate approval. The 0/2 figure is the only directly measured
+precision; the 0/10 figure counts everything not confirmed as not true, which
+is deliberately conservative.
+
+### Final `column` check
+
+The clean database has exactly one suggestion containing `column`:
+
+```text
+match 103: dalfox-xss-probe, finding 9,
+[scan 1] form/param bridge: column (query, GET)
+```
+
+There is **no `sqlmap-injection-probe` suggestion for `column`**. Read-only GET
+confirmation still holds:
+
+- `?column=id` → 200, normal row order;
+- `?column=id desc` → 200, reversed row order;
+- `?column=id'` → 500, HSQLDB `SQLSyntaxErrorException: malformed string`.
+
+So the real SQLi gap is confirmed one more time: the endpoint and parameter are
+discovered, but the matcher only offers a dalfox/XSS suggestion and no SQLi
+suggestion.
+
 ## Limitations
 
 - The saved browser-discovery session had expired. A fresh session was created

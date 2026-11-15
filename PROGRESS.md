@@ -5338,6 +5338,17 @@ Official ratio is now **64/118 = 54.2%**; 54 rows remain. Raw evidence is
   dalfox, 18 sqlmap, 15 login-throttle, 11 second-order, and the rest form /
   upload / feedback / cache suggestions). The real `column` lead appears only
   as a dalfox suggestion; the generic SQLi suggestion is still deferred.
+- **Manual precision sample:** a fixed random sample of 10/118 suggestions
+  (5 dalfox, 3 sqlmap, 2 login-throttle) was checked with read-only GETs only.
+  Result: **0 confirmed true, 2 false positives, 8 unclear**; the two false
+  positives are dalfox/XSS suggestions whose GET marker only appeared in JSON
+  error traces (no HTML sink). The other eight are POST-only or require login
+  attempts, so no form or credential POST was sent. Precision among the two
+  clearly classifiable items is **0/2**; this is not a reliable estimate for all
+  118, and a POST sample needs separate approval. `column` was checked again:
+  `id desc` reversed the rows and `id'` produced a SQL syntax error, while the
+  clean DB still has only the dalfox suggestion for it and **no SQLi
+  suggestion**.
 - **Known gap documented, not fixed:** stale `endpoint_params` from an older
   scan can keep producing false generic leads even after the recorder fix. This
   is recorded separately in `labs/webgoat/DETECTOR-GAPS-2026-11-15.md`; a clean
