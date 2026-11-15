@@ -79,6 +79,7 @@ class UploadProbeTests(ProjectCase):
         self.assertEqual([m for m, _ in fake.calls], ["POST", "GET"])
         self.assertIn("text/html", result.summary)
         self.assertIn("no script was ever sent", result.summary)
+        self.assertIn("fetch_source=location", result.evidence)
         self.assertNotIn("<script", str(fake.calls).lower())
 
     def test_json_body_candidate_is_used(self):
@@ -86,6 +87,7 @@ class UploadProbeTests(ProjectCase):
         result = self._run(fake)
         self.assertEqual(result.verdict, "confirmed")
         self.assertEqual(len(fake.calls), 2)
+        self.assertIn("fetch_source=json", result.evidence)
 
     def test_wrong_content_type_is_not_found(self):
         fake = _UploadHTTP(content_type="text/plain")
@@ -114,6 +116,7 @@ class UploadProbeTests(ProjectCase):
             "fetch_url": "http://example.test/files/udjat-x.html"})
         self.assertEqual(result.verdict, "confirmed")
         self.assertEqual(fake.calls[1][1], "http://example.test/files/udjat-x.html")
+        self.assertIn("fetch_source=operator", result.evidence)
 
     def test_fetch_back_failure_is_inconclusive(self):
         fake = _UploadHTTP(fetch_fail=True)

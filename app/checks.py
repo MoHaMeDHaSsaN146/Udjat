@@ -3941,6 +3941,15 @@ def upload_surface_path(path: str) -> bool:
 
 def check_upload_probe(finding: dict, inputs: dict,
                        project: Project) -> CheckResult:
+    """Confirm a stored-HTML upload only from a direct read-back link.
+
+    Precondition for `confirmed`: the POST is accepted AND the response (or
+    the operator's `fetch_url`) names the stored object AND that exact URL
+    returns 200 with the marker served as text/html. A guessed directory, a
+    generic 200, or a fetch URL that does not carry the marker is not enough:
+    the check returns inconclusive and asks for the exact stored URL. This is
+    deliberately stricter than "no marker means no bug".
+    """
     if str(inputs.get("confirm") or "") != "on":
         return CheckResult("error",
                            "second confirmation required: uploading drops one "
@@ -3999,20 +4008,24 @@ def check_upload_probe(finding: dict, inputs: dict,
             request_line=exchange_list[-1].request_line,
             response_excerpt=exchange_list[-1].response_excerpt)
     candidate = fetch_url
+    fetch_source = "operator" if candidate else ""
     if not candidate:
         loc = (hdrs.get("location") or "").strip()
         if loc:
             candidate = urllib.parse.urljoin(url, loc)
+            fetch_source = "location"
         else:
             m = re.search(r'"(?:url|path|file|location)"\s*:\s*"([^"]+)"', resp_body)
             if m:
                 candidate = m.group(1)
+                fetch_source = "json"
             else:
                 m = re.search(
                     r'(https?://[^\s"\'<>]*' + re.escape(fname) + r'|(?:\.\./|/)[\w./~%-]*' + re.escape(fname) + r')',
                     resp_body)
                 if m:
                     candidate = m.group(1)
+                    fetch_source = "body"
         if candidate and not candidate.lower().startswith(("http://", "https://")):
             if candidate.startswith("/"):
                 candidate = urllib.parse.urljoin(url, candidate)
@@ -4057,7 +4070,8 @@ def check_upload_probe(finding: dict, inputs: dict,
     served = fb_code == 200 and marker in fb_body
     content_type = (fb_hdrs.get("content-type") or "").lower()
     evidence = (f"POST {code}; GET {fb_code}; content-type="
-                f"{content_type[:60] or 'none'}; filename={fname}")
+                f"{content_type[:60] or 'none'}; filename={fname}; "
+                f"fetch_source={fetch_source or 'none'}")
     if served and "text/html" in content_type:
         return replace(CheckResult(
             "confirmed",
