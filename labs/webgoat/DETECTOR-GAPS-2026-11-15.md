@@ -110,3 +110,41 @@ code, and the independence tests prove it by renaming everything.
 the endpoint on its own. If the crawler never reaches it and no finding points
 at it, the check is never suggested. That is a discovery-layer question, not a
 detector question, and it is where the next round should look.
+
+## Known gap — stale project data can keep false leads alive (2026-11-15)
+
+This is a documented gap, **not fixed in this round**.
+
+After the path/prefill fixes, a rerun on the existing `webgoat-2025-3` project
+did not recreate the two `idor-swap` suggestions, but the scan still emitted
+`sqlmap-injection-probe` and `dalfox-xss-probe` leads for `id` on
+`/WebGoat/challenge/8/votes/` and `/WebGoat/challenge/8/votes/average`.
+Those rows were not produced by the new browser run. They came from
+`endpoint_params` written by scan 4, which had the old path-parameter bug:
+
+- scan 4 wrote `id` for endpoints 47/48;
+- scan 5 did not observe those routes again, and no reconciliation marked the
+  old inputs stale;
+- the generic endpoint-inventory bridge reads the project-wide table, so it
+  treated the old rows as current and suggested unrelated SQLi/XSS checks;
+- manual tests confirmed the leads are false: `?id=1` and a marker are ignored,
+  `/votes/1` is 404, and there is no SQL error.
+
+A **clean project** (`webgoat-clean-20261115`, empty database) did not reproduce
+the problem: 148 browser endpoints, 39 links opened, zero `id` findings, zero
+`idor-swap` suggestions. That isolates the cause to stale project state rather
+than the corrected recorder.
+
+Scope of the gap:
+
+- it is a data-lifecycle problem, not a target-specific detector bug;
+- it affects any broad bridge that reads historical endpoint inputs without a
+  scan/observation generation marker;
+- a clean project is a valid workaround, but it is not a fix for an existing
+  engagement;
+- a future fix should mark/reconcile stale inputs (for example, scope the bridge
+  to inputs observed in the current scan, or explicitly retire old inputs when
+  the endpoint is re-observed). Do not silence the bridge without preserving
+  that distinction.
+
+Status: **known, documented, deliberately not patched here.**

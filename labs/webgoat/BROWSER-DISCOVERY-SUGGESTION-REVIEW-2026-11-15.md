@@ -236,6 +236,50 @@ unrelated SQLi/XSS leads for them. A clean project or explicit stale-input
 reconciliation is required before treating the rerun as a clean end-to-end
 validation. No push has been made.
 
+## Clean-project rerun — 2026-11-15
+
+To remove the stale-data caveat, a **new project** was created with an empty
+database: `webgoat-clean-20261115`. The target and seed were the same
+(`http://127.0.0.1:8080/WebGoat/start.mvc`), the session was renewed immediately
+before the browser run, and no login was made between saving it and the scan.
+
+`run_scan(project, ["browser_discovery"], session="clean")` produced scan 1:
+
+| Measure | Clean scan 1 |
+|---|---:|
+| Links opened | **39** |
+| Browser-discovery requests | **148** |
+| Browser-discovery endpoints | **148** |
+| Parameters observed | **5** |
+| Errors | **0** |
+| `idor-swap` suggestions | **0** |
+| `id` findings | **0** |
+| Playbook suggestions total | **118** |
+| Scan status | `partial` only because the collector's 10-parameter gate was not met |
+
+The route count is higher than scan 4's 119 and confirms that the current
+start page can expose the full 39-link lesson menu when the saved session is
+fresh. The two challenge vote endpoints are still discovered, but neither has
+an `id` parameter finding now:
+
+- `/WebGoat/challenge/8/votes/` — discovered, no parameters;
+- `/WebGoat/challenge/8/votes/average` — discovered, no parameters;
+- `endpoint_params` contains only `user` (endpoint 30) and `column`
+  (endpoint 42); no `id` row exists;
+- `findings` contains **zero** `challenge/8` rows and zero `? id` findings.
+
+The 118 suggestions are a clean-DB measurement, not a claim that all are
+correct. By playbook: `dalfox-xss-probe` 64,
+`sqlmap-injection-probe` 18, `login-throttle-probe` 15,
+`second-order-injection-candidate` 11, `file-upload-probe` 4,
+`opencode4-json-accepts-form` 2, `forged-feedback` 2,
+`open-redirect-probe` 1, and `csrf-detection-methodology-state-changing-endpoint-with-no-a`
+1.
+
+The real `column` lead is present as a `dalfox-xss-probe` suggestion only; it
+still has no generic SQLi suggestion. That remains the deferred enhancement,
+not a hidden success of this fix.
+
 ## Limitations
 
 - The saved browser-discovery session had expired. A fresh session was created

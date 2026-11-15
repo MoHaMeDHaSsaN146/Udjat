@@ -5326,11 +5326,22 @@ Official ratio is now **64/118 = 54.2%**; 54 rows remain. Raw evidence is
   reflection, and `/votes/1` stayed 404. These are stale-data leads, not new
   browser-discovery findings. The real `column` → `ORDER BY` SQLi lead remains
   manually confirmed but still untyped by the matcher.
-- **Limitation:** the live run did not provide a fresh 119-endpoint surface, so
-  the fix is proven by regression tests and the absence of recreated `idor-swap`
-  suggestions, not by a full browser re-crawl. Stale endpoint inputs need a
-  clean project or explicit reconciliation before the broad bridge is treated
-  as clean. No push.
+- **Clean-project rerun:** created `webgoat-clean-20261115` with an empty
+  database, renewed the session immediately before the browser run, and scanned
+  with `browser_discovery` only. Scan 1 opened **39 links**, made **148
+  requests**, persisted **148 browser endpoints**, observed **5 parameters**,
+  and produced **0 errors**. It is `partial` only because the 10-parameter
+  collector gate was not met; the route surface is full, not the one-link scan
+  5 surface. The two challenge vote routes are still discovered but have **no
+  `id` parameter findings**; `endpoint_params` has only `user` and `column`.
+  Clean-DB suggestions: **0 `idor-swap`**, 0 `id` findings, 118 total (64
+  dalfox, 18 sqlmap, 15 login-throttle, 11 second-order, and the rest form /
+  upload / feedback / cache suggestions). The real `column` lead appears only
+  as a dalfox suggestion; the generic SQLi suggestion is still deferred.
+- **Known gap documented, not fixed:** stale `endpoint_params` from an older
+  scan can keep producing false generic leads even after the recorder fix. This
+  is recorded separately in `labs/webgoat/DETECTOR-GAPS-2026-11-15.md`; a clean
+  project avoids it, but existing engagements need reconciliation. No push.
 - **Full suite on Kali:** **3290 tests, 1461.176s, OK (skipped=1)** after
   the fixes. This replaces the earlier 3283-test run, which predates the new
   recorder and collector regressions.
