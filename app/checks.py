@@ -5763,9 +5763,15 @@ def check_user_agent_access(finding: dict, inputs: dict,
     except (PermissionError, ValueError) as exc:
         return CheckResult("error", f"scope refusal or bad URL: {exc}", "",
                            finding.get("hostname") or "", _now())
-    from app.detection_probes import unavailable
-    bound = _bound_session_cookie(project, url)
-    base = {"Cookie": bound} if bound else {}
+    from app.detection_probes import cookie_headers, unavailable
+    try:
+        operator_headers = cookie_headers(inputs)
+    except ValueError as exc:
+        return CheckResult("error", f"bad session cookie: {exc}", "", host, _now())
+    bound = "" if operator_headers else _bound_session_cookie(project, url)
+    base = operator_headers or ({"Cookie": bound} if bound else {})
+    cookie_source = ("operator" if operator_headers
+                     else ("session" if bound else "none"))
     try:
         dcode, dh, dbody = _http("GET", url,
             headers={**base, "User-Agent": "Mozilla/5.0 (X11; Linux x86_64)"},
@@ -5783,7 +5789,8 @@ def check_user_agent_access(finding: dict, inputs: dict,
     atext = (abody or "").lower()
     evidence = (f"desktop={dcode}/{len(dtext)}b; mobile={acode}/{len(atext)}b; "
                 f"denied_marker={denied_marker in dtext}; "
-                f"allowed_marker={allowed_marker in atext}; cookie={'session' if bound else 'none'}")
+                f"allowed_marker={allowed_marker in atext}; "
+                f"cookie={cookie_source}")
     if (dcode == 200 and acode == 200 and denied_marker.lower() in dtext
             and allowed_marker.lower() in atext
             and denied_marker.lower() not in atext):

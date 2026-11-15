@@ -377,6 +377,28 @@ class DetectionProbeTests(ProjectCase):
         self.assertEqual(output.verdict,'confirmed');self.assertEqual(len(calls),2)
         self.assertIn('allowed_marker=True',output.evidence)
 
+    def test_user_agent_requests_carry_the_operator_cookie(self):
+        def http(method,url,kw,index):
+            ua=(kw.get('headers') or {}).get('User-Agent','')
+            return 200,{},('mobile view' if 'iPhone' in ua else 'desktop only')
+        output,calls=self.run_probe(checks.check_user_agent_access,http,
+            allowed_marker='mobile view', denied_marker='desktop only')
+        self.assertEqual('confirmed',output.verdict)
+        for call in calls:
+            self.assertEqual('sid=private',
+                             (call[2].get('headers') or {}).get('Cookie'),call[1])
+        self.assertIn('cookie=operator',output.evidence)
+
+    def test_user_agent_detection_does_not_depend_on_names(self):
+        def http(method,url,kw,index):
+            ua=(kw.get('headers') or {}).get('User-Agent','')
+            return 200,{},('tablet layout' if 'iPad' in ua else 'unsupported device')
+        output,calls=self.run_probe(checks.check_user_agent_access,http,
+            url='https://example.test/api/v8/render',
+            allowed_ua='Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X)',
+            allowed_marker='tablet layout', denied_marker='unsupported device')
+        self.assertEqual('confirmed',output.verdict,output.summary)
+
     def test_cookie_markup_without_consumer_is_inconclusive(self):
         def http(method,url,kw,index):
             if index==1:return 200,{},'clean'
