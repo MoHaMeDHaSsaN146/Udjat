@@ -141,7 +141,8 @@ def _path_shape(segments: list[str]) -> tuple[str, ...]:
                  for segment in segments)
 
 
-def _path_params(path: str, observed_paths: Iterable[str] = ()) -> list[str]:
+def _path_params(path: str, observed_paths: Iterable[str] = (),
+                 repeated: bool = False) -> list[str]:
     """Names for path segments that are actually object selectors.
 
     A numeric/UUID/hex segment alone is not enough: ``challenge/8`` is a
@@ -158,7 +159,7 @@ def _path_params(path: str, observed_paths: Iterable[str] = ()) -> list[str]:
         if other and other != path:
             paths.append(str(other))
     shape = _path_shape(segments)
-    values: dict[int, set[str]] = {}
+    counts: dict[int, dict[str, int]] = {}
     for candidate in paths:
         candidate_segments = _segments(candidate)
         if len(candidate_segments) != len(segments):
@@ -167,15 +168,21 @@ def _path_params(path: str, observed_paths: Iterable[str] = ()) -> list[str]:
             continue
         for index, segment in enumerate(candidate_segments):
             if IDENTIFIER_RE.match(segment):
-                values.setdefault(index, set()).add(segment)
+                bucket = counts.setdefault(index, {})
+                bucket[segment] = bucket.get(segment, 0) + 1
     names: list[str] = []
     last = len(segments) - 1
     for index, segment in enumerate(segments):
         if not IDENTIFIER_RE.match(segment):
             continue
+        bucket = counts.get(index, {})
+        variable = len(bucket) > 1
+        repeated_same = repeated or (
+            len(bucket) == 1 and next(iter(bucket.values())) > 1)
         # One unchanged value at an inner segment is a route literal.  The
-        # terminal segment keeps the conventional object-ID shape.
-        if len(values.get(index, ())) <= 1 and index != last:
+        # terminal segment keeps the conventional object-ID shape, but a
+        # value repeated unchanged is still route text, not a selector.
+        if not variable and (index != last or repeated_same):
             continue
         previous = segments[index - 1] if index else ""
         name = previous if previous.lower().endswith("id") else "id"
@@ -194,6 +201,7 @@ class RecordedRequest:
     query: list[str] = field(default_factory=list)
     body: list[str] = field(default_factory=list)
     path_params: list[str] = field(default_factory=list)
+    hits: int = 1
     content_type: str = ""
 
     @property
@@ -292,7 +300,8 @@ class RequestRecorder:
         """Re-evaluate path selectors after a new route value arrives."""
         paths = [item.path for item in self.requests]
         for item in self.requests:
-            item.path_params = _path_params(item.path, paths)
+            item.path_params = _path_params(
+                item.path, paths, repeated=item.hits > 1)
 
     def record(self, method: str, url: str, resource_type: str = "xhr",
                post_data: str | bytes | None = None,
@@ -309,6 +318,8 @@ class RequestRecorder:
         key = (method, path, tuple(query), tuple(body))
         existing = self._by_key.get(key)
         if existing is not None:
+            existing.hits = max(1, int(existing.hits)) + 1
+            self._refresh_path_params()
             if status:
                 existing.status = int(status)
             return existing

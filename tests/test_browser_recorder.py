@@ -116,6 +116,13 @@ class RecorderTests(unittest.TestCase):
             "GET", "http://app.test:8080/profile/123", "xhr")
         self.assertEqual(item.path_params, ["id"])
 
+    def test_repeated_terminal_route_number_stays_out(self):
+        item = self.recorder.record(
+            "GET", "http://app.test:8080/challenge/8", "xhr")
+        self.recorder.record(
+            "GET", "http://app.test:8080/challenge/8", "xhr")
+        self.assertEqual(item.path_params, [])
+
     def test_varying_inner_object_ids_are_candidates(self):
         self.recorder.record(
             "GET", "http://app.test:8080/users/1/orders", "xhr")
