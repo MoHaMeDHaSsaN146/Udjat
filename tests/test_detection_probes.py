@@ -135,6 +135,22 @@ class DetectionProbeTests(ProjectCase):
         output,calls=self.run_probe(probes.check_login_throttle,http,username='admin',user_field='username',pass_field='password',failure_marker='Rejected login')
         self.assertEqual(len(calls),2);self.assertEqual(output.verdict,'inconclusive')
 
+    def test_rate_limit_headers_are_evidence_not_extra_attempts(self):
+        def http(method,url,kw,index):
+            if index==1:
+                return 200,{},'<form method="post"><input name="username"><input type="password" name="password"></form>'
+            return 200,{'x-ratelimit-limit':'5',
+                        'x-ratelimit-remaining':str(4-index)},'Rejected login'
+        with patch.object(probes.time,'sleep'):
+            output,calls=self.run_probe(probes.check_login_throttle,http,
+                username='admin',user_field='username',pass_field='password',
+                failure_marker='Rejected login')
+        self.assertEqual(output.verdict,'inconclusive')
+        self.assertEqual(len(calls),4)  # baseline + exactly three attempts
+        self.assertIn('x-ratelimit-remaining', output.evidence)
+        self.assertIn('rate_limit_remaining', output.evidence)
+        self.assertNotIn('confirmed', output.verdict)
+
     def test_role_page_needs_anonymous_and_privileged_controls(self):
         def http(method,url,kw,index):return (302,{},'') if index==1 else (200,{},'Protected administration marker')
         output,calls=self.run_probe(probes.check_role_page,http,cookie_a='sid=admin',cookie_b='sid=own-user',role_a='admin',role_b='user',protected_marker='Protected administration marker')

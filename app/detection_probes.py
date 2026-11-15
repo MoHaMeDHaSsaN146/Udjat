@@ -99,6 +99,30 @@ def get_page(finding, inputs, project, exchanges):
     return url, headers, body, response_headers
 
 
+_RATE_LIMIT_HEADER_RE = re.compile(
+    r"^(?:x-)?rate-?limit-(?:limit|remaining|reset)$", re.I)
+
+
+def _rate_limit_snapshot(headers):
+    """Names and numeric `remaining` from a login response, if advertised.
+
+    A `RateLimit-*` header on the login POST is indirect evidence that the
+    server has a limiter; it is not proof that the credential check is
+    covered, and its absence is not proof that no limiter exists. Wall-clock
+    timing is deliberately not used: network and password-hash jitter produce
+    the same variance on healthy and broken servers.
+    """
+    normal = {str(k).lower(): str(v) for k, v in (headers or {}).items()}
+    names = sorted(name for name in normal if _RATE_LIMIT_HEADER_RE.match(name))
+    remaining = None
+    for name in ('ratelimit-remaining', 'x-ratelimit-remaining'):
+        value = normal.get(name, '').strip()
+        if value.isdigit():
+            remaining = int(value)
+            break
+    return names, remaining
+
+
 def command_marker(finding, inputs, project, cookie, reason):
     """Three requests: control + two split echo markers, no shell/session/file."""
     c = _c()
@@ -319,6 +343,8 @@ def check_login_throttle(finding, inputs, project):
             raise ValueError('cross-service login action refused')
         _c().scope.check_or_raise(action, project.project_dir)
         observations = []
+        rate_limit_names = set()
+        remaining_values = []
         for i in range(3):
             if i:
                 time.sleep(2)
@@ -333,11 +359,26 @@ def check_login_throttle(finding, inputs, project):
             start = time.monotonic()
             code, hdr, body = _c()._http(form['method'], target, headers=headers | {'Content-Type':'application/x-www-form-urlencoded'},
                 body=encoded.encode() if form['method'] == 'POST' else None, follow_redirects=False, capture=exchanges)
-            observations.append({'status': code, 'seconds': round(time.monotonic()-start, 3)})
+            observation = {'status': code, 'seconds': round(time.monotonic()-start, 3)}
+            advertised, remaining = _rate_limit_snapshot(hdr)
+            if advertised:
+                observation['rate_limit_headers'] = advertised
+                rate_limit_names.update(advertised)
+            if remaining is not None:
+                observation['rate_limit_remaining'] = remaining
+                remaining_values.append(remaining)
+            observations.append(observation)
             if code in (403,429) or hdr.get('retry-after') or re.search(r'locked|too many|try again later', body, re.I):
                 return result(finding, 'inconclusive', 'access/throttle signal observed; stopped without further attempts', exchanges, json.dumps(observations))
             if code != 200 or inputs['failure_marker'] not in body:
                 raise ValueError('response did not prove rejected login; stopped')
+        if rate_limit_names:
+            return result(
+                finding, 'inconclusive',
+                'server-declared rate-limit headers were present on the login '
+                'response; this is indirect evidence of a limiter, but three '
+                'attempts do not prove the credential check is covered or '
+                'exhaust its threshold', exchanges, json.dumps(observations))
         return result(finding, 'inconclusive', 'three deliberately wrong attempts were rejected without a visible lockout; thresholds above 3 remain untested (not an unlimited-brute-force confirmation)', exchanges, json.dumps(observations))
     except (OSError, ValueError, TimeoutError, StopIteration) as exc:
         return result(finding, 'inconclusive', str(exc), exchanges)

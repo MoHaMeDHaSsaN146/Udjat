@@ -5,7 +5,8 @@ trigger:
   context: operator-reviewed authenticated web module
 technique: Exactly three deliberately wrong logins for one operator-owned account,
   at least two seconds apart. Stops on a throttle signal. Absence after three remains
-  inconclusive.
+  inconclusive; the pattern never claims an unlimited-brute-force condition from a
+  short sample.
 tool_hint: built-in login-throttle-probe
 confidence: medium
 severity: medium
@@ -13,7 +14,10 @@ auto_try: false
 requires_second_confirmation: true
 source: manual
 notes: Bounded shared-budget HTTP only. Scope, explicit approval, cookie redaction
-  and audit remain mandatory. No browser script execution.
+  and audit remain mandatory. No browser script execution. `Retry-After` or
+  `RateLimit-*` headers on the login response are recorded as indirect limiter
+  evidence, but not as proof that the credential check is covered; wall-clock
+  timing variance is deliberately not a verdict.
 steps:
   - "Provide a login URL, one operator-owned username, the user/password field names and the exact failure marker the page shows for a rejected login."
   - "Approve this match (layer 0) and check confirm (layer 2). Layer 1 is on because the check performs real failed logins."
