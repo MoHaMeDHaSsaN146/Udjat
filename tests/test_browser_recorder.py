@@ -96,6 +96,34 @@ class RecorderTests(unittest.TestCase):
             "GET", "http://app.test:8080/orders/history", "xhr")
         self.assertEqual(item.path_params, [])
 
+    def test_static_route_number_is_not_a_path_parameter(self):
+        # A numeric route literal (challenge 8) is not an object selector.
+        item = self.recorder.record(
+            "GET", "http://app.test:8080/challenge/8/votes/", "xhr")
+        self.assertEqual(item.path_params, [])
+        self.assertEqual(self.recorder.endpoints()[0].params, [])
+
+    def test_repeated_static_route_number_stays_out(self):
+        self.recorder.record(
+            "GET", "http://app.test:8080/challenge/8/votes/", "xhr")
+        self.recorder.record(
+            "GET", "http://app.test:8080/challenge/8/votes/average", "xhr")
+        self.assertEqual(self.recorder.requests[0].path_params, [])
+        self.assertEqual(self.recorder.requests[1].path_params, [])
+
+    def test_terminal_numeric_object_id_is_still_a_candidate(self):
+        item = self.recorder.record(
+            "GET", "http://app.test:8080/profile/123", "xhr")
+        self.assertEqual(item.path_params, ["id"])
+
+    def test_varying_inner_object_ids_are_candidates(self):
+        self.recorder.record(
+            "GET", "http://app.test:8080/users/1/orders", "xhr")
+        self.recorder.record(
+            "GET", "http://app.test:8080/users/2/orders", "xhr")
+        self.assertEqual(self.recorder.requests[0].path_params, ["id"])
+        self.assertEqual(self.recorder.requests[1].path_params, ["id"])
+
     def test_duplicate_shape_updates_status_and_does_not_duplicate(self):
         first = self.recorder.record(
             "GET", "http://app.test:8080/api?id=1", "xhr")

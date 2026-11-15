@@ -131,18 +131,51 @@ def _query_names(url: str) -> list[str]:
     return names
 
 
-def _path_params(path: str) -> list[str]:
-    """Names for identifier-shaped path segments.
+def _segments(path: str) -> list[str]:
+    return [segment for segment in (path or "/").split("/") if segment]
 
-    This is intentionally structural, not a route list: a numeric/UUID/hex
-    segment is a row selector whatever the route is called.  The name comes
-    from the preceding segment when that segment already ends in ``id``;
-    otherwise the generic ``id`` is used.  No value is retained.
+
+def _path_shape(segments: list[str]) -> tuple[str, ...]:
+    """A route shape with every identifier-shaped segment wildcarded."""
+    return tuple("*" if IDENTIFIER_RE.match(segment) else segment
+                 for segment in segments)
+
+
+def _path_params(path: str, observed_paths: Iterable[str] = ()) -> list[str]:
+    """Names for path segments that are actually object selectors.
+
+    A numeric/UUID/hex segment alone is not enough: ``challenge/8`` is a
+    route literal, not an object ID.  A segment is a candidate only when the
+    same route shape was observed with more than one identifier value, or when
+    it is terminal (the common ``/profile/{id}`` shape).  Repeating the same
+    value in the same shape marks it static.  Values are never retained.
     """
-    segments = [segment for segment in (path or "/").split("/") if segment]
+    segments = _segments(path)
+    if not segments:
+        return []
+    paths = [path]
+    for other in observed_paths or ():
+        if other and other != path:
+            paths.append(str(other))
+    shape = _path_shape(segments)
+    values: dict[int, set[str]] = {}
+    for candidate in paths:
+        candidate_segments = _segments(candidate)
+        if len(candidate_segments) != len(segments):
+            continue
+        if _path_shape(candidate_segments) != shape:
+            continue
+        for index, segment in enumerate(candidate_segments):
+            if IDENTIFIER_RE.match(segment):
+                values.setdefault(index, set()).add(segment)
     names: list[str] = []
+    last = len(segments) - 1
     for index, segment in enumerate(segments):
         if not IDENTIFIER_RE.match(segment):
+            continue
+        # One unchanged value at an inner segment is a route literal.  The
+        # terminal segment keeps the conventional object-ID shape.
+        if len(values.get(index, ())) <= 1 and index != last:
             continue
         previous = segments[index - 1] if index else ""
         name = previous if previous.lower().endswith("id") else "id"
@@ -255,6 +288,12 @@ class RequestRecorder:
         self._by_key: dict[tuple[str, str, tuple[str, ...], tuple[str, ...]],
                           RecordedRequest] = {}
 
+    def _refresh_path_params(self) -> None:
+        """Re-evaluate path selectors after a new route value arrives."""
+        paths = [item.path for item in self.requests]
+        for item in self.requests:
+            item.path_params = _path_params(item.path, paths)
+
     def record(self, method: str, url: str, resource_type: str = "xhr",
                post_data: str | bytes | None = None,
                content_type: str = "", status: int = 0) -> RecordedRequest | None:
@@ -267,7 +306,6 @@ class RequestRecorder:
         query = _query_names(url)
         body = _body_names(post_data, content_type)
         path = urllib.parse.urlsplit(url).path or "/"
-        path_params = _path_params(path)
         key = (method, path, tuple(query), tuple(body))
         existing = self._by_key.get(key)
         if existing is not None:
@@ -279,11 +317,11 @@ class RequestRecorder:
         item = RecordedRequest(
             method=method, url=_safe_url(url), source_url=url,
             resource_type=resource_type, status=int(status or 0),
-            query=query, body=body, path_params=path_params,
-            content_type=content_type,
+            query=query, body=body, content_type=content_type,
         )
         self.requests.append(item)
         self._by_key[key] = item
+        self._refresh_path_params()
         if status:
             self._statuses[url] = int(status)
         return item
@@ -328,6 +366,7 @@ class RequestRecorder:
 
     # -- aggregate -----------------------------------------------------
     def endpoints(self) -> list[EndpointObservation]:
+        self._refresh_path_params()
         grouped: dict[tuple[str, str, tuple[str, ...], tuple[str, ...]],
                        EndpointObservation] = {}
         for item in self.requests:
@@ -349,6 +388,7 @@ class RequestRecorder:
             row.path, row.method, tuple(row.query)))
 
     def summary(self) -> dict[str, int]:
+        self._refresh_path_params()
         return {
             "requests": len(self.requests),
             "endpoints": len(self.endpoints()),
