@@ -5578,9 +5578,16 @@ def check_reflected_json_marker(finding: dict, inputs: dict,
     except (PermissionError, ValueError) as exc:
         return CheckResult("error", f"scope refusal or bad URL: {exc}", "",
                            finding.get("hostname") or "", _now())
-    from app.detection_probes import unavailable
-    bound = _bound_session_cookie(project, url)
-    headers = {"Cookie": bound} if bound else None
+    from app.detection_probes import cookie_headers, unavailable
+    try:
+        operator_headers = cookie_headers(inputs)
+    except ValueError as exc:
+        return CheckResult("error", f"bad session cookie: {exc}", "",
+                           finding.get("hostname") or "", _now())
+    bound = "" if operator_headers else _bound_session_cookie(project, url)
+    headers = operator_headers or ({"Cookie": bound} if bound else None)
+    cookie_source = ("operator" if operator_headers
+                     else ("session" if bound else "none"))
     token = "udjat-json-" + uuid.uuid4().hex[:10]
     payload = f"<b id={token}>{token}</b>"
     try:
@@ -5611,7 +5618,7 @@ def check_reflected_json_marker(finding: dict, inputs: dict,
                ("innerhtml", "outerhtml", "document.write", "insertadjacenthtml"))
     evidence = (f"baseline={bcode}; probe={code}; json_documents={len(documents)}; "
                 f"raw_json_value={raw_value}; dom_sink={sink}; "
-                f"encoded_only={encoded_only}; cookie={'session' if bound else 'none'}")
+                f"encoded_only={encoded_only}; cookie={cookie_source}")
     if code == 200 and raw_value and sink:
         return CheckResult(
             "confirmed",
@@ -5969,9 +5976,64 @@ def check_reflected_script_xss(finding: dict, inputs: dict,
             "depends on a client-side sink this check did not observe",
             evidence, host, _now())
     if encoded:
+        # JSON escaping is transport, not sanitisation: `\"` and `\/` are
+        # decoded by the parser before the value reaches any client sink. If the
+        # parsed value is the raw payload, this check cannot call it safe — it
+        # can only say the sink was not observed. Entity-encoded values stay
+        # encoded after parsing and are genuinely inert in an HTML sink.
+        docs = _json_documents(text) if "json" in ctype else []
+        parsed_raw = any(_json_contains(doc, payload) for doc in docs)
+        evidence += (f"; json_body={'json' in ctype}; json_documents={len(docs)};"
+                     f" parses_to_raw={parsed_raw}")
+        if parsed_raw:
+            return CheckResult(
+                "inconclusive",
+                "the payload is escaped in the response but parses back to the "
+                "raw string — JSON escaping is transport, not sanitisation, and "
+                "execution depends on the client sink that consumes it, which "
+                "this check did not observe", evidence, host, _now())
+        if "json" in ctype and not docs:
+            return CheckResult(
+                "inconclusive",
+                "a JSON content-type was returned but no parsable document "
+                "carried the payload; the encoded form cannot be judged",
+                evidence, host, _now())
+        # Escaping quotes or slashes neutralises THIS payload; it does not prove
+        # the sink safe. One retry with a variant that carries neither, before
+        # any not_found claim. Measured on WebGoat 2026-11-15: `"` and `/` are
+        # backslash-escaped in the JSON output, while `<script>TOKEN` survives
+        # verbatim — so the original payload said "encoded" and the bare one
+        # showed the reflection.
+        bare = f"<script>{token}"
+        try:
+            bcode2, bhdrs2, bbody2 = send(bare)
+        except (OSError, ValueError, TimeoutError) as exc:
+            return CheckResult(
+                "inconclusive",
+                f"the escaping-resistant retry failed: {exc} — the encoded form "
+                "alone is not a negative", evidence, host, _now())
+        text2 = bbody2 or ""
+        raw2 = bare in text2
+        ctype2 = (bhdrs2.get("content-type") or "").lower()
+        html2 = "text/html" in ctype2 or "<html" in text2[:1200].lower()
+        evidence += (f"; bare_probe={bcode2}; bare_raw={raw2}; "
+                     f"bare_content-type={ctype2 or '-'}")
+        if raw2 and html2:
+            return CheckResult(
+                "confirmed",
+                "a quote/slash-free <script> payload survived verbatim in an "
+                "HTML response — the first payload was neutralised by escaping, "
+                "not by a safe sink", evidence, host, _now())
+        if raw2:
+            return CheckResult(
+                "inconclusive",
+                "a quote/slash-free <script> payload reached a "
+                f"{ctype2 or 'non-HTML'} response raw; execution depends on the "
+                "client sink that consumes it", evidence, host, _now())
         return CheckResult("not_found",
-                           "the payload reached the page but was encoded, so it "
-                           "cannot execute", evidence, host, _now())
+                           "both the original and the quote/slash-free payload "
+                           "were encoded, so neither can execute", evidence,
+                           host, _now())
     return CheckResult("not_found",
                        "the payload never reached the response in this probe",
                        evidence, host, _now())
