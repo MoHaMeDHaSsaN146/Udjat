@@ -145,6 +145,37 @@ class SecondOrderWriteTests(ProjectCase):
             self.assertIn("credential/token field", result.summary)
             self.assertEqual(flow.calls, [])
 
+    def test_an_auth_question_field_is_refused_before_any_request(self):
+        for field in ("secQuestion0", "security_answer", "otp_code"):
+            flow = _Flow()
+            result = self._run(flow, field=field)
+            self.assertEqual(result.verdict, "error", field)
+            self.assertIn("authentication question", result.summary)
+            self.assertEqual(flow.calls, [], field)
+
+    def test_a_validation_action_is_refused_before_the_form_get(self):
+        flow = _Flow()
+        result = self._run(
+            flow, url="http://example.test/BypassRestrictions/frontendValidation",
+            field="field1")
+        self.assertEqual(result.verdict, "error")
+        self.assertIn("auth/validation", result.summary)
+        self.assertEqual(flow.calls, [])
+
+    def test_an_auth_form_action_is_refused_before_the_post(self):
+        flow = _Flow()
+        def auth_form(method, url, **kw):
+            if method == "GET":
+                flow.calls.append((method, url))
+                return (200, {"content-type": "text/html"},
+                        "<form method='post' action='/auth/verify-account'>"
+                        "<input name='bio'></form>")
+            return flow(method, url, **kw)
+        result = self._run(auth_form)
+        self.assertEqual(result.verdict, "error")
+        self.assertIn("auth/validation", result.summary)
+        self.assertEqual([method for method, _ in flow.calls], ["GET"])
+
     def test_an_explicit_sink_on_another_service_is_refused_after_the_write(self):
         flow = _Flow(sink_body="<p>{{canary}}</p>")
         result = self._run(flow, sinks="http://foreign.test/display")

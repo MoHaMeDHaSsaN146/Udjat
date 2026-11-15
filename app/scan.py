@@ -2247,6 +2247,18 @@ _SECOND_ORDER_TYPES = frozenset({"text", "textarea", "email", "url", "tel"})
 # Search-shaped names are not storage: they are echoed, not persisted.
 _SEARCH_NAME_RE = re.compile(r"(?i)^(?:q|s|search|query|keyword|keywords|term|find)$")
 _SECOND_ORDER_CAP = 10
+# A security question, recovery answer or OTP is authentication data. It can
+# be stored, but writing a canary there changes account recovery, so it is not
+# a second-order candidate at all.
+_SECOND_ORDER_AUTH_FIELD_RE = re.compile(
+    r"(?i)(?:sec(?:urity)?[_-]?question|question|answer|otp|mfa|2fa|"
+    r"recovery|passcode|(?:^|[_-])pin(?:$|[_-]))")
+# Auth and validation endpoints decide pass/fail; they are not record stores.
+# This is the structural precondition that kept lesson assignment forms
+# (`frontendValidation`, `verify-account`) out of the storage queue.
+_SECOND_ORDER_NON_STORAGE_ACTION_RE = re.compile(
+    r"(?i)(?:^|[/_.-])(?:auth|login|logout|signin|signout|verify|password|"
+    r"passwd|reset|register|registration)(?:$|[/_.-])|validation|restrictions?")
 
 
 def _second_order_suggestions(project, rows, scan_id: int, engine) -> int:
@@ -2273,6 +2285,12 @@ def _second_order_suggestions(project, rows, scan_id: int, engine) -> int:
         for form in row.get("forms") or ():
             if str(form.get("method") or "get").lower() != "post":
                 continue
+            action = (str(form.get("action") or "").strip()
+                      or (str(row.get("origin") or "") + path))
+            action = urllib.parse.urldefrag(action)[0]
+            if _SECOND_ORDER_NON_STORAGE_ACTION_RE.search(
+                    urllib.parse.urlsplit(action).path or "/"):
+                continue
             for field in form.get("fields") or ():
                 name = str(field.get("name") or "")
                 kind = str(field.get("type") or "text").lower()
@@ -2282,13 +2300,12 @@ def _second_order_suggestions(project, rows, scan_id: int, engine) -> int:
                     continue
                 if _IDENTITY_FIELD_RE.search(name) or _TOKEN_FIELD_RE.search(name):
                     continue
+                if _SECOND_ORDER_AUTH_FIELD_RE.search(name):
+                    continue
                 key = (hostname, path, name.lower())
                 if key in queued:
                     continue
                 queued.add(key)
-                action = (str(form.get("action") or "").strip()
-                          or (str(row.get("origin") or "") + path))
-                action = urllib.parse.urldefrag(action)[0]
                 raw = {"host": hostname, "path": path, "param": name,
                        "source": "second_order", "endpoint_id": endpoint_id,
                        "url": action, "form_method": "post",

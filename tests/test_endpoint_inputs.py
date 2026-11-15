@@ -1486,6 +1486,17 @@ class SecondOrderBridgeTests(ProjectCase):
         self.assertEqual([t for t, (_w, c) in ev.items()
                           if c in pe.TIER_B_CLASSES], [])
 
+    def test_auth_and_validation_forms_are_not_storage_candidates(self):
+        self.login()
+        self.add("/auth-bypass",
+                 "<form method='post' action='/auth/verify-account'>"
+                 "<input name='secQuestion0'></form>")
+        self.add("/BypassRestrictions",
+                 "<form method='post' action='/BypassRestrictions/frontendValidation'>"
+                 "<input name='field1'></form>")
+        self.assertEqual(self.bridge(), 0)
+        self.assertEqual(self.rows(), [])
+
 
 class EntityDecodeTests(ProjectCase):
     """G-14: an href's `&amp;` must not become part of a parameter name."""

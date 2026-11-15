@@ -4918,6 +4918,16 @@ _SECOND_ORDER_SKIP_PATH_RE = re.compile(
 _SECOND_ORDER_UNSAFE_FIELD_RE = re.compile(
     r"(?i)(?:^|[_-])(?:password|passwd|passphrase|secret|token|csrf|xsrf|"
     r"api[_-]?key|authorization|credential)(?:$|[_-])")
+_SECOND_ORDER_AUTH_FIELD_RE = re.compile(
+    r"(?i)(?:sec(?:urity)?[_-]?question|question|answer|otp|mfa|2fa|"
+    r"recovery|passcode|(?:^|[_-])pin(?:$|[_-]))")
+# A storage POST writes a record; auth/validation endpoints decide pass/fail.
+# This gate runs before the POST (and before the form GET when the URL itself
+# names one of those endpoints), so a lesson assignment or account-recovery
+# form can never receive the canary.
+_SECOND_ORDER_NON_STORAGE_ACTION_RE = re.compile(
+    r"(?i)(?:^|[/_.-])(?:auth|login|logout|signin|signout|verify|password|"
+    r"passwd|reset|register|registration)(?:$|[/_.-])|validation|restrictions?")
 
 
 def _second_order_headers(inputs: dict, project: Project,
@@ -5127,6 +5137,12 @@ def _second_order_canary_write(finding: dict, inputs: dict,
             "refusing a credential/token field: the canary write must not "
             "change a password, secret or anti-CSRF value",
             "", finding["hostname"], _now())
+    if _SECOND_ORDER_AUTH_FIELD_RE.search(field):
+        return CheckResult(
+            "error",
+            "refusing an authentication question/answer/OTP field: storage "
+            "there changes account recovery, not a content sink",
+            "", finding["hostname"], _now())
     if str(inputs.get("confirm") or "").strip().lower() not in {
             "on", "true", "1", "yes"}:
         return CheckResult(
@@ -5141,6 +5157,13 @@ def _second_order_canary_write(finding: dict, inputs: dict,
     except ValueError as exc:
         return CheckResult("error", f"bad URL: {exc}", "",
                            finding["hostname"], _now())
+    if _SECOND_ORDER_NON_STORAGE_ACTION_RE.search(
+            urllib.parse.urlsplit(url).path or "/"):
+        return CheckResult(
+            "error",
+            "refusing an auth/validation form: it decides pass/fail rather "
+            "than storing a record; nothing was sent",
+            "", host, _now())
     try:
         headers, cookie_source = _second_order_headers(inputs, project, url)
         extra = _second_order_extra_fields(inputs)
@@ -5159,6 +5182,13 @@ def _second_order_canary_write(finding: dict, inputs: dict,
         except (TypeError, ValueError):
             raw = {}
         field_type = str((raw or {}).get("field_type") or "")
+    if _SECOND_ORDER_NON_STORAGE_ACTION_RE.search(
+            urllib.parse.urlsplit(action).path or "/"):
+        return CheckResult(
+            "error",
+            "refusing an auth/validation form action: it decides pass/fail "
+            "rather than storing a record; no POST was sent",
+            "", host, _now())
     canary = _second_order_canary(field, field_type)
     values.update(extra)
     values[field] = canary
