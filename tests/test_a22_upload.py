@@ -20,7 +20,7 @@ from test_regressions import ProjectCase
 class _UploadHTTP:
     def __init__(self, post_code=201, location="/uploads/", body_kind="location",
                  fetch_code=200, content_type="text/html", fetch_fail=False,
-                 no_candidate=False):
+                 no_candidate=False, serve_marker=True):
         self.post_code = post_code
         self.location = location
         self.body_kind = body_kind
@@ -28,6 +28,7 @@ class _UploadHTTP:
         self.content_type = content_type
         self.fetch_fail = fetch_fail
         self.no_candidate = no_candidate
+        self.serve_marker = serve_marker
         self.calls = []
         self.marker = None
         self.fname = None
@@ -51,7 +52,8 @@ class _UploadHTTP:
             return (self.post_code, {"location": self.location + self.fname}, "")
         if self.fetch_fail:
             raise urllib.error.URLError("boom")
-        served = "" if self.fetch_code != 200 else f"<p>{self.marker}</p>"
+        served = (f"<p>{self.marker}</p>"
+                  if self.fetch_code == 200 and self.serve_marker else "")
         return (self.fetch_code, {"content-type": self.content_type}, served)
 
 
@@ -117,6 +119,15 @@ class UploadProbeTests(ProjectCase):
         fake = _UploadHTTP(fetch_fail=True)
         result = self._run(fake)
         self.assertEqual(result.verdict, "inconclusive")
+
+    def test_missing_marker_at_the_derived_url_is_inconclusive(self):
+        # The safe upload may have succeeded and the guessed fetch URL may be
+        # wrong. That is not a clean negative; the operator needs the exact
+        # stored URL before the class can be decided.
+        fake = _UploadHTTP(serve_marker=False)
+        result = self._run(fake)
+        self.assertEqual(result.verdict, "inconclusive")
+        self.assertIn("fetch_url", result.summary)
 
     def test_confirm_is_mandatory(self):
         fake = _UploadHTTP()

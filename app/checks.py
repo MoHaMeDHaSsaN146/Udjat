@@ -4076,9 +4076,10 @@ def check_upload_probe(finding: dict, inputs: dict,
             request_line=exchange_list[-1].request_line,
             response_excerpt=exchange_list[-1].response_excerpt)
     return replace(CheckResult(
-        "not_found",
-        f"the upload marker was not retrievable ({fb_code}) — no stored "
-        "upload indicated",
+        "inconclusive",
+        f"the upload marker was not retrievable ({fb_code}) — the POST may "
+        "still have stored it, or the derived fetch URL may be wrong; paste "
+        "the exact fetch_url and rerun before calling this a negative",
         evidence, host, _now()),
         request_line=exchange_list[-1].request_line,
         response_excerpt=exchange_list[-1].response_excerpt)
