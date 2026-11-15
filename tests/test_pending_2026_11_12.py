@@ -294,6 +294,55 @@ class BooleanAccessTest(unittest.TestCase):
                 SimpleNamespace(project_dir=Path(".")))
         self.assertEqual(result.verdict, "inconclusive")
 
+    def test_the_operator_cookie_is_sent_on_both_values(self):
+        def handler(method, url, kw):
+            return _result("x", "This page is locked" if "admin=0" in url
+                           else "You unlocked this page")
+
+        with _Patched(handler) as stub:
+            result = checks.check_boolean_param_access(
+                {"hostname": "example.test"},
+                {"url": "https://example.test/portal", "param": "admin",
+                 "cookie": "sess=bool1"}, SimpleNamespace(project_dir=Path(".")))
+        self.assertEqual(result.verdict, "confirmed")
+        self.assertEqual(2, len(stub.calls))
+        for method, url, kw in stub.calls:
+            self.assertEqual("sess=bool1",
+                             (kw.get("headers") or {}).get("Cookie"), url)
+        self.assertIn("cookie=operator", result.evidence)
+
+    def test_the_bound_session_is_used_without_a_cookie(self):
+        def handler(method, url, kw):
+            return _result("x", "This page is locked" if "admin=0" in url
+                           else "You unlocked this page")
+
+        with _Patched(handler, cookie="bound=9") as stub:
+            checks.check_boolean_param_access(
+                {"hostname": "example.test"},
+                {"url": "https://example.test/portal", "param": "admin"},
+                SimpleNamespace(project_dir=Path(".")))
+        for method, url, kw in stub.calls:
+            self.assertEqual("bound=9",
+                             (kw.get("headers") or {}).get("Cookie"), url)
+
+    def test_detection_does_not_depend_on_the_endpoint_or_parameter_name(self):
+        """The same defect at an unrelated route, with an unrelated name."""
+        def handler(method, url, kw):
+            return _result("x", "ACCESS DENIED" if "scope=public" in url
+                           else "ledger opened")
+
+        with _Patched(handler) as stub:
+            result = checks.check_boolean_param_access(
+                {"hostname": "example.test"},
+                {"url": "https://example.test/api/v9/ledger/entries",
+                 "param": "scope", "value_a": "public", "value_b": "internal",
+                 "denied_marker": "access denied",
+                 "success_marker": "ledger opened",
+                 "cookie": "sess=bool1"},
+                SimpleNamespace(project_dir=Path(".")))
+        self.assertEqual("confirmed", result.verdict, result.summary)
+        self.assertIn("scope=public", stub.calls[0][1])
+
 
 class SessionUrlTest(unittest.TestCase):
     TOKEN = "abc123def4567890"

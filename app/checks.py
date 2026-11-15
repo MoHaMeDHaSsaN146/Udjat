@@ -6092,8 +6092,15 @@ def check_boolean_param_access(finding: dict, inputs: dict,
     success = (inputs.get("success_marker") or "unlocked").strip().lower()
     value_a = (inputs.get("value_a") or "0").strip()
     value_b = (inputs.get("value_b") or "1").strip()
-    bound = _bound_session_cookie(project, url)
-    headers = {"Cookie": bound} if bound else None
+    from app.detection_probes import cookie_headers
+    try:
+        operator_headers = cookie_headers(inputs)
+    except ValueError as exc:
+        return CheckResult("error", f"bad session cookie: {exc}", "", host, _now())
+    bound = "" if operator_headers else _bound_session_cookie(project, url)
+    headers = operator_headers or ({"Cookie": bound} if bound else None)
+    cookie_source = ("operator" if operator_headers
+                     else ("session" if bound else "none"))
 
     def get(value: str) -> tuple[int, dict, str]:
         return _http("GET", _with_param(url, param, value), headers=headers,
@@ -6116,7 +6123,7 @@ def check_boolean_param_access(finding: dict, inputs: dict,
     probe_success = has_marker(blow, success)
     evidence = (f"baseline={acode}/{len(abody or '')}b denied={base_denied}; "
                 f"probe={bcode}/{len(bbody or '')}b denied={probe_denied} "
-                f"success={probe_success}")
+                f"success={probe_success}; cookie={cookie_source}")
     if not 200 <= acode < 300:
         return CheckResult("inconclusive",
                            f"the baseline answered HTTP {acode}; no denial page "
