@@ -294,3 +294,45 @@ inventory did not reach.
 
 Every fix has its own commit and a regression test. The second-order work did
 not execute a live canary write; that remains the honest limit of this round.
+
+### Clean post-fix rescan (new project, 2026-11-15)
+
+The runtime copy on Kali was refreshed from the share first; the first rescan
+was discarded because `/home/kali/udjat-run` still held the old code. The
+measurement below is from the refreshed tree, project
+`webgoat-rescan-20261115-v2`, scan 1 (`partial`, 39 pages, 130 recorded
+requests, 130 endpoints, 3 parameters).
+
+| Family | Before | After | Delta |
+|---|---:|---:|---:|
+| login-form SQLmap | 11 | **0** | -11 |
+| forged-feedback | 2 | **0** | -2 |
+| opencode4 | 2 | **0** | -2 |
+| open redirect | 1 | **0** | -1 |
+| SQLmap real SQLi (`attack2/3/4`, `column`) | 4 | **4** | 0 |
+| login-throttle | 11 | **11** | 0 |
+| second-order | 11 | **11** | 0 |
+| file-upload | 4 | **4** | 0 |
+| CSRF | 1 | **1** | 0 |
+| **Total** | **47** | **31** | **-16** |
+
+No new false family appeared. The 4 retained SQLmap rows are the three real
+`query` parser-error leads plus `column`; the 11 second-order rows remain
+evidence-only suggestions until an operator runs the approved write path.
+
+### One manual canary write (approved follow-up)
+
+The operator explicitly approved one manual attempt on a non-sensitive
+comment/feedback form. On the CSRF review form, one POST stored
+`udjat-so-manual-1794778121-5889d032`; one read-only GET of
+`/WebGoat/csrf/review` returned that exact string in the stored JSON. This is
+**storage confirmed**, not script execution (the canary carried no markup).
+Exact request/response evidence: `evidence/second-order-canary-2026-11-15.txt`.
+One inert review entry remains because the form has no delete endpoint.
+
+### Verification
+
+Kali targeted rerun of the affected suites: **175 tests, OK**. The first full
+gate stopped on a stale `curriculum/CURRICULUM_INDEX.md`; after rebuilding it,
+the full gate is **3311 tests in 1402.735s — OK (skipped=1)**. Generated docs
+are current. No push was performed.

@@ -22,9 +22,28 @@ forged-feedback + 2 opencode4 are **wrong context** (served `json-document`
 required; `93ac300`), and 1 open redirect is **wrong context** (a form field
 name alone no longer queues; `1c97264`). Each has its own regression test.
 
-**Status:** the false families are fixed in code; the 47-row WebGoat set has
-not been re-crawled, and the second-order write path has not been run live.
-Do not call either verified yet.
+**Post-fix rescan on Kali (2026-11-15):** project
+`webgoat-rescan-20261115-v2` produced **31** suggestions, down from **47**.
+Removed exactly 16: 11 login SQLmap, 2 forged-feedback, 2 opencode4, 1 open
+redirect. Kept 4 real SQLmap, 11 login-throttle, 11 second-order, 4 file-upload
+and 1 CSRF; no new false family appeared. The first rescan was discarded
+because the `/home/kali/udjat-run` copy still held old code; the reported run
+uses the refreshed tree.
+
+**One approved manual canary:** on the non-sensitive CSRF review/feedback
+form, one POST stored `udjat-so-manual-1794778121-5889d032`; a read-only GET of
+`/WebGoat/csrf/review` returned it raw in the stored JSON. Storage confirmed,
+not script execution. Evidence: `labs/webgoat/evidence/second-order-canary-2026-11-15.txt`.
+One inert review remains; the form has no delete endpoint.
+
+**Status:** the five false-family fixes measurably removed 16 rows with no new
+false family, and the second-order write path has one manual storage
+confirmation. The queue is still 31 suggestions, not clean; broader live
+second-order validation remains open.
+
+**Full gate on Kali:** **3311 tests in 1402.735s — OK (skipped=1)** after
+rebuilding the stale curriculum index. Targeted Kali rerun of the five
+affected areas: **175 tests, OK**.
 
 ## WebGoat 118-suggestion precision review — 4/118, three bridge fixes (2026-11-15)
 

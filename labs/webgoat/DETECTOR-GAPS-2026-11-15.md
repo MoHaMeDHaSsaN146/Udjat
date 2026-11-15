@@ -172,6 +172,20 @@ one-POST/twenty-GET cap. Read mode is unchanged. Implementation commits:
 new path is covered by offline transport tests only, so its live verdict is
 still unmeasured.
 
-Status: **the 20 false families are classified and their general fixes are
-implemented; second-order live validation is still open.** The 47-suggestion
-result is an improvement, not completion.
+**Post-fix rescan:** after refreshing the Kali runtime copy from the share, a
+new clean project (`webgoat-rescan-20261115-v2`) produced **31** suggestions,
+down from **47**; the removed 16 are exactly 11 login SQLmap, 2 forged-feedback,
+2 opencode4 and 1 open redirect. The 4 real SQLmap rows, 11 login-throttle, 11
+second-order, 4 file-upload and 1 CSRF row remain; no new false family
+appeared.
+
+**Live second-order:** one operator-approved manual canary write on the
+non-sensitive CSRF review/feedback form stored
+`udjat-so-manual-1794778121-5889d032` and a read-only GET of
+`/WebGoat/csrf/review` returned it raw. That confirms storage, not script
+execution; evidence is in `evidence/second-order-canary-2026-11-15.txt`.
+
+Status: **the 20 false families are classified and fixed, and the rescan shows
+the expected 16 removals with no new false family.** The second-order write
+path has one manual storage confirmation; broader live validation remains
+open. The 31-suggestion result is still not a clean queue.
