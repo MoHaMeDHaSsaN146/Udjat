@@ -2,6 +2,48 @@
 
 > اقرأ `AGENTS.md` أولًا (الخطة الثابتة)، ثم هذا الملف (الحالة الحالية)، قبل أي شغل في أي session.
 
+## WebGoat 118-suggestion precision review — 4/118, three bridge fixes (2026-11-15)
+
+**Measured:** the clean browser-discovery scan (`webgoat-clean-20261115`,
+scan 1) emitted **118** suggestions: dalfox 64, SQLmap 18, login-throttle 15,
+second-order 11, file-upload 4, forged-feedback 2, opencode4 2, CSRF 1, open
+redirect 1. Manual GET/POST testing with placeholders only gave **4 true, 91
+false, 22 inconclusive, 1 other** (`column`). Strict precision **4/118 = 3.4%**;
+**4/96 = 4.2%** of the decidable rows. If the real `column` SQLi is accepted
+rather than scored as a bad XSS suggestion: **5/118 = 4.2%** and **5/96 =
+5.2%**. The 22 inconclusive rows are 11 login-throttle forms (no verdict by
+design) and 11 second-order candidates (would require an operator canary).
+
+**Verdicts:** dalfox 0/64; SQLmap 3/18 (87/89/91 on
+`/WebGoat/SqlInjection/attack2|3|4`, field `query`, real parser errors); CSRF
+1/1 (`POST /WebGoat/SecurePasswords/assignment`, fresh cookie without
+SameSite and no token); file-upload 0/4; forged-feedback 0/2; opencode4 0/2;
+open redirect 0/1. `column` was a dalfox suggestion but is a real read-only
+`ORDER BY` SQLi (`id desc` reverses rows; `id'` gives HTTP 500 `malformed
+string`); it is recorded as **other**, not XSS.
+
+**Three fixes, each committed separately with a regression test:**
+
+| Commit | Fix | Effect on the fixed re-scan |
+|---|---|---|
+| `29d0f99` | profile forms with a `file` input are not logins | all 8 profile/login suggestions gone |
+| `9803ce1` | dalfox needs `reflected_input_raw` for the same endpoint+param | all 64 dalfox suggestions gone |
+| `0a014b6` | quote probes carry the host/scheme-bound session | `column` returns to the queue as SQLmap 35 with a 500 quote signal |
+
+**Post-fix scan** (`webgoat-clean-20261115-fixed`, scan 2): 47 suggestions —
+dalfox **0**, profile/login **0**, SQLmap 15 (11 login + 3 real + `column`),
+login-throttle 11, second-order 11, file-upload 4, forged-feedback 2,
+opencode4 2, CSRF 1, open redirect 1. **5 true, 20 false, 22 inconclusive**;
+**5/47 = 10.6%**, **5/25 = 20%** among decidable. The run is `partial` on the
+collector's parameter-coverage gate (3 recorded parameters), and this is a
+cleaner queue, not a claim that the remaining 20 false rows are acceptable.
+
+**Tests:** targeted `tests/test_quote_reject_gate.py tests/test_endpoint_inputs.py`
+→ **109 passed** after the final hunk. Full suite on Kali: **3292 passed, 1
+skipped, 3 warnings, 283 subtests** in 1552.30s; that run included the first
+two fixes, while the final quote-session hunk has its own targeted test.
+Report: `labs/webgoat/PRECISION-REVIEW-2026-11-15.md`. No push.
+
 ## Session-cookie independence round — five checks, five commits (2026-11-15)
 
 **Scope:** the nine checks the previous doc listed as "declare a cookie and
