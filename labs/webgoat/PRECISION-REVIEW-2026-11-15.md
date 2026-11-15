@@ -328,11 +328,18 @@ comment/feedback form. On the CSRF review form, one POST stored
 `/WebGoat/csrf/review` returned that exact string in the stored JSON. This is
 **storage confirmed**, not script execution (the canary carried no markup).
 Exact request/response evidence: `evidence/second-order-canary-2026-11-15.txt`.
-One inert review entry remains because the form has no delete endpoint.
+
+**Residual state (explicit):** the WebGoat lab account `udjat777773` now has
+**one extra inert review** at `/WebGoat/csrf/review`, text
+`udjat-so-manual-1794778121-5889d032`, created by this approved canary test.
+There is no review-delete endpoint, so it was intentionally left in place. It
+is a lab-state change, not a vulnerability or a credential/auth change; any
+later reviewer of this environment must expect that row.
 
 ### Verification
 
 Kali targeted rerun of the affected suites: **175 tests, OK**. The first full
 gate stopped on a stale `curriculum/CURRICULUM_INDEX.md`; after rebuilding it,
 the full gate is **3311 tests in 1402.735s — OK (skipped=1)**. Generated docs
-are current. No push was performed.
+are current. No push was performed during the measurement; the reviewed
+branch is pushed only after this report.

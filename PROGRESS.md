@@ -2,6 +2,20 @@
 
 > اقرأ `AGENTS.md` أولًا (الخطة الثابتة)، ثم هذا الملف (الحالة الحالية)، قبل أي شغل في أي session.
 
+## Final state — 2026-11-15
+
+- **second-order detector:** working `read` mode and bounded `write` mode (one
+  approved canary POST, up to 20 read-only discovered sinks).
+- **Queue:** **31** suggestions after the refreshed rescan removed exactly 16
+  false rows (11 login SQLmap, 2 forged-feedback, 2 opencode4, 1 open redirect)
+  from the 47-row baseline; no new false family.
+- **Residual lab state:** account `udjat777773` has **one inert review** at
+  `/WebGoat/csrf/review` from the canary test (text
+  `udjat-so-manual-1794778121-5889d032`); no delete endpoint, so it remains.
+  Not a vulnerability or credential/auth change, but explicitly documented for
+  the next reviewer.
+- **Full gate:** **3311 tests in 1402.735s — OK (skipped=1)**.
+
 ## Second-order write path + 20 false-family classification (2026-11-15, follow-up)
 
 **Second-order:** `second-order-injection-candidate` now supports `mode=write`.
