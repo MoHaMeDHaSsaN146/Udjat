@@ -107,5 +107,52 @@ class IdoEvidenceTests(unittest.TestCase):
                          f"expected one login and one profile GET, got {parent.log}")
 
 
+class CsrfEvidenceTests(unittest.TestCase):
+    """A failed attempt still has to show what it sent.
+
+    `csrf_login` created its own client for registration, made the request, and
+    returned `Outcome(False)` on a non-redirect status *before* merging the log.
+    The row was then written as `failed` with `requests: []` — the same defect
+    class as the IDOR rows, on the failure path where nobody was looking.
+    """
+
+    def test_a_failed_registration_still_records_its_request(self):
+        class _Failing:
+            def __init__(self):
+                self.log = []
+
+            def post(self, path, data=None, **kw):
+                self.log.append({"method": "POST", "path": path, "status": 500})
+                return SimpleNamespace(status=500, lesson_completed=False)
+
+        failing = _Failing()
+        parent = SimpleNamespace(log=[])
+        with patch.object(wg, "Client", return_value=failing):
+            outcome = wg.csrf_login(parent)
+        self.assertFalse(outcome.success)
+        self.assertEqual(1, len(parent.log),
+                         "the failed registration must still be evidence")
+        self.assertEqual("/WebGoat/register.mvc", parent.log[0]["path"])
+
+    def test_the_success_path_records_both_requests_once(self):
+        class _Ok:
+            def __init__(self):
+                self.log = []
+
+            def post(self, path, data=None, **kw):
+                code = 302 if "register" in path else 200
+                self.log.append({"method": "POST", "path": path, "status": code})
+                return SimpleNamespace(status=code,
+                                       lesson_completed="csrf/login" in path)
+
+        ok = _Ok()
+        parent = SimpleNamespace(log=[])
+        with patch.object(wg, "Client", return_value=ok):
+            outcome = wg.csrf_login(parent)
+        self.assertTrue(outcome.success)
+        self.assertEqual(["/WebGoat/register.mvc", "/WebGoat/csrf/login"],
+                         [e["path"] for e in parent.log])
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -779,23 +779,31 @@ def csrf_login(c: Client) -> Outcome:
     password = "csrfpass1"
     username = "csrf" + secrets.token_hex(5)
     other = Client()
-    # Registration is only reachable unauthenticated; it also logs in the new user.
-    reg = other.post(
-        "/WebGoat/register.mvc",
-        {
-            "username": username,
-            "password": password,
-            "matchingPassword": password,
-            "agree": "agree",
-        },
-    )
-    if reg.status not in (301, 302, 303):
-        return Outcome(False, note=f"could not register csrf user ({reg.status})")
-    result = other.post("/WebGoat/csrf/login", {})
-    c.log.extend(other.log)
-    if result.lesson_completed:
-        return Outcome(True, note=f"registered lab user {username} (password redacted)")
-    return Outcome(False, note=f"registered {username}, but csrf/login did not complete")
+    try:
+        # Registration is only reachable unauthenticated; it also logs in the new user.
+        reg = other.post(
+            "/WebGoat/register.mvc",
+            {
+                "username": username,
+                "password": password,
+                "matchingPassword": password,
+                "agree": "agree",
+            },
+        )
+        if reg.status not in (301, 302, 303):
+            return Outcome(False, note=f"could not register csrf user ({reg.status})")
+        result = other.post("/WebGoat/csrf/login", {})
+        if result.lesson_completed:
+            return Outcome(True, note=f"registered lab user {username} (password redacted)")
+        return Outcome(False, note=f"registered {username}, but csrf/login did not complete")
+    finally:
+        # Every request this attempt made belongs in its evidence, including a
+        # failed registration. The early return used to skip this merge, so a
+        # failed CSRF login was written as `failed` with `requests: []` — an
+        # attempt that cannot be told apart from one that never ran. `finally`
+        # covers the failure path and an exception, and the success path merges
+        # exactly once because no other branch extends the log.
+        c.log.extend(other.log)
 
 
 # ---------------------------------------------------------------------------
