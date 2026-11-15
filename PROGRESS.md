@@ -2,6 +2,37 @@
 
 > اقرأ `AGENTS.md` أولًا (الخطة الثابتة)، ثم هذا الملف (الحالة الحالية)، قبل أي شغل في أي session.
 
+## Detector-gap round — why 0/14 confirmed, four general fixes (2026-11-15)
+
+**Focus:** the existing detectors' failure on WebGoat, not the six blocked
+assignments (those stayed untouched, per the operator).
+
+**Diagnosis table:** `labs/webgoat/DETECTOR-GAPS-2026-11-15.md` — 8 rows
+(6 confirmed causes + the two documented failures), each with the exact
+technical reason and whether it is general or WebGoat-specific. Two of the
+eight were already fixed by the path-aware round (frame + CSP now confirm live).
+
+**Four fixes, each with a commit, a regression test that fails on the old code,
+and a live double measurement:**
+
+| Commit | Fix | WebGoat before → after | DVWA |
+|---|---|---|---|
+| `376a5b4` | `reflected-script-xss` honours the operator cookie | `baseline=302` → `200`, `cookie=operator` | `confirmed` unchanged |
+| `c7324ae` | escaped JSON that parses back to raw is `inconclusive` (not `not_found`); entity/text-plain stay negative; one quote/slash-free retry; `reflected-json-sink` cookie | `not_found` → `inconclusive` (bare `<script>` raw in JSON) | `confirmed` unchanged |
+| `b9dcd98` | dalfox "reflected but unverified" is not "no XSS" | `not_found` → `inconclusive`, `reflected_params=1` | `confirmed` unchanged |
+| `2a6065a` | `idor-swap` gains an optional cookie | 302/inconclusive → `confirmed` (lesson cookie) | no read-only IDOR-by-id endpoint |
+| `9533c3f` | `traversal-file-read` gains an optional cookie | `confirmed` via `%2e%2e%2f…` | `confirmed` via 4 spellings |
+
+**Live targets:** DVWA restored on `127.0.0.1:8081` with a second MySQL instance
+on **3307** (the bWAPP instance on 3306 untouched), `security=low`. Juice Shop
+could not be restored (npm 404, no Docker, 322MB repo on a 92% disk) — recorded
+as a gap, not measured, and no saved result exists for these checks there.
+
+**Recorded, not fixed:** nine checks still declare a `cookie` field they never
+read (list in the detector-gaps doc); the operator asked for a separate pass
+before touching them.
+
+
 ## WebGoat 91-assignment round — final suite + evidence integrity (2026-11-14, resumed)
 
 **Resumed at a new Kali host** (`192.168.1.5`; the earlier `192.168.8.72` is gone).
