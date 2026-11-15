@@ -137,6 +137,14 @@ class SecondOrderWriteTests(ProjectCase):
         self.assertIn("second confirmation", result.summary)
         self.assertEqual(flow.calls, [])
 
+    def test_a_credential_or_token_field_is_refused(self):
+        for field in ("password", "api_token", "csrf_token", "user_secret"):
+            flow = _Flow()
+            result = self._run(flow, field=field)
+            self.assertEqual(result.verdict, "error", field)
+            self.assertIn("credential/token field", result.summary)
+            self.assertEqual(flow.calls, [])
+
     def test_an_explicit_sink_on_another_service_is_refused_after_the_write(self):
         flow = _Flow(sink_body="<p>{{canary}}</p>")
         result = self._run(flow, sinks="http://foreign.test/display")

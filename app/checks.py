@@ -4901,6 +4901,9 @@ _SECOND_ORDER_STATIC_SUFFIXES = frozenset({
 })
 _SECOND_ORDER_SKIP_PATH_RE = re.compile(
     r"(?i)(?:^|/)(?:log-?out|sign-?out|delete|remove)(?:$|[/?.#])")
+_SECOND_ORDER_UNSAFE_FIELD_RE = re.compile(
+    r"(?i)(?:^|[_-])(?:password|passwd|passphrase|secret|token|csrf|xsrf|"
+    r"api[_-]?key|authorization|credential)(?:$|[_-])")
 
 
 def _second_order_headers(inputs: dict, project: Project,
@@ -5057,6 +5060,13 @@ def _second_order_sink_urls(project: Project, finding: dict, action: str,
         rows = db.list_endpoint_inventory(project.db_path, scan_id)
     except (OSError, ValueError, sqlite3.Error):
         rows = []
+    # The write target itself is a valid reading sink (a profile page often
+    # posts to the same route it renders). Put it first so the cap can never
+    # drop the only page we know is related to the write.
+    try:
+        add(action)
+    except ValueError:
+        pass
     for row in rows:
         if str(row.get("hostname") or "").lower() != target.hostname.lower():
             continue
@@ -5081,14 +5091,6 @@ def _second_order_sink_urls(project: Project, finding: dict, action: str,
             continue
         if len(urls) >= SECOND_ORDER_SINK_CAP:
             break
-    # The write target itself is a valid reading sink (a profile page often
-    # posts to the same route it renders). It is also the fallback when the
-    # inventory is empty, so a write can never succeed without at least one
-    # read-back attempt.
-    try:
-        add(action)
-    except ValueError:
-        pass
     return urls[:SECOND_ORDER_SINK_CAP]
 
 
@@ -5105,6 +5107,12 @@ def _second_order_canary_write(finding: dict, inputs: dict,
     if not field or len(field) > 100 or any(c in field for c in "\r\n"):
         return CheckResult("error", "the storage field name is required and must be a single line",
                            "", finding["hostname"], _now())
+    if _SECOND_ORDER_UNSAFE_FIELD_RE.search(field):
+        return CheckResult(
+            "error",
+            "refusing a credential/token field: the canary write must not "
+            "change a password, secret or anti-CSRF value",
+            "", finding["hostname"], _now())
     if str(inputs.get("confirm") or "").strip().lower() not in {
             "on", "true", "1", "yes"}:
         return CheckResult(
