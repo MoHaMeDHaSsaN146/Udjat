@@ -259,6 +259,7 @@ def main(argv: list[str] | None = None) -> int:
         except Exception:
             pass
 
+    attempt: dict[str, object] | None = None
     try:
         with BrowserManager(config, guard, cookies=cookies, headers=headers) as browser:
             with browser.discovery_page(
@@ -295,6 +296,16 @@ def main(argv: list[str] | None = None) -> int:
                     "method": form["method"],
                     "fields": form["fields"],
                 }
+                attempt = {
+                    "form_index": form["index"],
+                    "form_name": form["name"],
+                    "action": action,
+                    "method": form["method"],
+                    "field_names": [f.get("name") for f in form["fields"]],
+                    "value_policy": "literal placeholder; values not logged",
+                    "status": "selected",
+                }
+                report["attempts"].append(attempt)
                 locator = page.locator("form").nth(int(form["index"]))
                 for field in form["fields"]:
                     if field.get("tag") != "input":
@@ -304,16 +315,34 @@ def main(argv: list[str] | None = None) -> int:
                         continue
                     locator.locator(
                         f"input[name='{field['name']}']").fill(PLACEHOLDER)
+                attempt["status"] = "submitting"
                 page.locator(
                     "form").nth(int(form["index"])).locator(
                         "input[type=submit], input[type=image], "
                         "button[type=submit], button:not([type])").first.click()
                 # One submit only. No further click, fill or press follows.
+                attempt["status"] = "submitted"
                 page.wait_for_timeout(2_000)
                 post_state = page.evaluate(POST_STATE_JS)
                 report["post_state"] = post_state
-                report["recorder"] = recorder.summary()
+                summary = recorder.summary()
+                report["recorder"] = summary
+                action_safe = _safe_url(action)
+                post_row = next(
+                    (row for row in network
+                     if row.get("method") == "POST"
+                     and row.get("url") == action_safe), {})
+                attempt.update({
+                    "status": "completed",
+                    "response_status": post_row.get("status"),
+                    "final_url": _safe_url(post_state.get("url") or page.url),
+                    "forms_after": post_state.get("form_count"),
+                    "xhr_fetch_after": summary.get("requests", 0),
+                })
     except Exception as exc:
+        if attempt is not None:
+            attempt["status"] = "error"
+            attempt["error"] = f"{type(exc).__name__}: {exc}"
         report["error"] = f"{type(exc).__name__}: {exc}"
         print(json.dumps(report, indent=2, sort_keys=True))
         return 3
