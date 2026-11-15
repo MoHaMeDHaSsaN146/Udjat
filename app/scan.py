@@ -1431,6 +1431,42 @@ _JSON_AUTH_ROUTE_RE = re.compile(
     r"(?:$|[/_.-])")
 
 
+def _reflection_slots(scan_findings: list[dict]) -> set[tuple[int, str]]:
+    """(endpoint_id, parameter) pairs with observed raw GET reflection.
+
+    Dalfox is a reflection probe.  A field's input type says only that a
+    browser can submit it; it does not say the server echoes the value into
+    HTML.  The form/param bridge used to queue dalfox for every text field on
+    every form, which made 64/64 suggestions false on the clean WebGoat crawl
+    (2026-11-15).  Keep the type-based bridge for SQLi/login/upload classes,
+    but make the XSS class wait for the collector's own
+    ``reflected_input_raw`` evidence for the same endpoint and parameter.
+
+    ``reflected_input_escaped`` is deliberately excluded: it proves the value
+    reached the page but was safely encoded, which is a negative for this
+    playbook.  POST reflection evidence is also excluded because
+    ``post_probe`` records all submitted field names, not the one that was
+    actually reflected; admitting every field from that record would recreate
+    the same guessing problem.
+    """
+    slots: set[tuple[int, str]] = set()
+    for finding in scan_findings:
+        if str(finding.get("kind") or "") != "reflected_input_raw":
+            continue
+        endpoint_id = finding.get("endpoint_id")
+        try:
+            raw = json.loads(finding.get("raw_json") or "{}")
+        except (TypeError, ValueError):
+            continue
+        param = str((raw or {}).get("param") or "").strip().lower()
+        if endpoint_id and param:
+            try:
+                slots.add((int(endpoint_id), param))
+            except (TypeError, ValueError):
+                continue
+    return slots
+
+
 def _login_forms(row: dict) -> list[dict]:
     """Forms that are LOGIN surfaces: an identity field plus a password field.
 
@@ -1791,6 +1827,7 @@ def _bridge_form_inputs(project, scan_id: int, playbook_engine) -> int:
         scan_findings = db.get_scan_findings(project.db_path, scan_id)
     except (OSError, ValueError, sqlite3.Error):
         scan_findings = []
+    reflection_slots = _reflection_slots(scan_findings)
     api_endpoints: dict[int, list[dict]] = {}
     for finding in scan_findings:
         if finding.get("kind") != "endpoint" or not finding.get("endpoint_id"):
@@ -1866,6 +1903,14 @@ def _bridge_form_inputs(project, scan_id: int, playbook_engine) -> int:
                 action = urllib.parse.urldefrag(action)[0]
                 path = candidate["action_path"] or row.get("path") or "/"
                 param = candidate["name"]
+                # Dalfox asks whether the server echoes this value into HTML.
+                # A form field's type is not that evidence; queue the XSS
+                # class only when the GET reflection collector already saw
+                # this endpoint/parameter reflect raw (see _reflection_slots).
+                if (playbook_id == "dalfox-xss-probe"
+                        and (int(endpoint_id), str(param).lower())
+                        not in reflection_slots):
+                    continue
                 # Measure before queueing an injection suggestion: a value the
                 # app already refuses must not become a probe, and a value that
                 # breaks its query must become one *with that measurement

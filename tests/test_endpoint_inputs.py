@@ -573,6 +573,54 @@ class LoginBridgeTests(ProjectCase):
                          {"email": "udjat", "password": "udjat"})
 
 
+class ReflectionGateTests(ProjectCase):
+    """Dalfox is queued only after a raw reflection was observed."""
+
+    def setUp(self):
+        super().setUp()
+        self.scan_id = db.create_scan(self.project.db_path)
+        self.host_id = db.upsert_host(self.project.db_path, "example.test",
+                                      "example.test", self.scan_id,
+                                      is_root=True)
+
+    def add_form(self):
+        path = "/reflect"
+        eid = db.add_endpoint(self.project.db_path, self.host_id, path,
+                              self.scan_id, source="crawler",
+                              url=f"http://example.test{path}")
+        db.add_finding(self.project.db_path, self.scan_id, self.host_id, eid,
+                       "INFO", "endpoint", f"example.test{path}", "{}", None)
+        forms = inputs.parse_forms(
+            b"<form method='get' action='/reflect'>"
+            b"<input name='q'><input type='submit' name='Go'></form>",
+            f"http://example.test{path}")
+        db.replace_endpoint_inputs(self.project.db_path, eid,
+                                   {"anon": {"forms": forms}})
+        return eid
+
+    def suggestions(self):
+        out = []
+        for row in db.list_endpoint_inventory(self.project.db_path,
+                                              self.scan_id):
+            for match in row.get("matches") or ():
+                out.append(match.get("playbook_id"))
+        return out
+
+    def test_no_reflection_means_no_dalfox_bridge_suggestion(self):
+        self.add_form()
+        scan._bridge_form_inputs(self.project, self.scan_id, pe)
+        self.assertNotIn("dalfox-xss-probe", self.suggestions())
+
+    def test_raw_reflection_for_the_same_param_admits_dalfox(self):
+        eid = self.add_form()
+        db.add_finding(
+            self.project.db_path, self.scan_id, self.host_id, eid,
+            "INPVAL", "reflected_input_raw",
+            "example.test/reflect q", json.dumps({"param": "q"}), None)
+        scan._bridge_form_inputs(self.project, self.scan_id, pe)
+        self.assertIn("dalfox-xss-probe", self.suggestions())
+
+
 class CookieBridgeTests(ProjectCase):
     """weak_id and CSRF are cookie questions, not form questions.
 
