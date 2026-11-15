@@ -48,6 +48,20 @@ class DalfoxVerdictTests(ProjectCase):
         result = self._run("no xss found in this run")
         self.assertEqual(result.verdict, "not_found")
 
+    def test_a_reflection_without_verification_is_inconclusive(self):
+        # The exact shape WebGoat produced on 2026-11-15.
+        out = ("10:31AM INF found reflected 1 params\n"
+               "  field1 valid_specials=\"/\\'{`<>\"();=|}[.:]+,$-\" invalid_specials=\"\"\n"
+               "10:31AM WRN XSS found 0 XSS\n")
+        result = self._run(out)
+        self.assertEqual(result.verdict, "inconclusive", result.summary)
+        self.assertIn("reflected", result.summary)
+        self.assertIn("reflected_params=1", result.evidence)
+
+    def test_zero_xss_without_a_reflection_stays_not_found(self):
+        result = self._run("10:31AM WRN XSS found 0 XSS\n")
+        self.assertEqual(result.verdict, "not_found", result.summary)
+
 
 if __name__ == "__main__":
     unittest.main()

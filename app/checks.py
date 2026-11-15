@@ -2577,12 +2577,35 @@ def check_dalfox_xss(finding: dict, inputs: dict, project: Project) -> CheckResu
         # mean the same thing; a localised or reworded build would otherwise
         # fall through to 'inconclusive' while the answer was right there.
         count = re.search(r"(\d+)\s*(?:xss|poc)", low)
+        # A reflection dalfox could not verify is not proof of absence: the
+        # payload reached the response, and whether that context executes it is
+        # exactly what dalfox could not decide (JSON bodies, SPA sinks). Measured
+        # on WebGoat 2026-11-15: 'INF found reflected 1 params' then
+        # 'XSS found 0 XSS' — the old code called that not_found.
+        reflected = re.search(r"found reflected\s+(\d+)\s+params", low)
+        reflected_n = (int(reflected.group(1)) if reflected
+                       else (1 if "[r]" in low else 0))
+        if reflected_n:
+            evidence = evidence + f"; reflected_params={reflected_n}"
         if count and count.group(1) == "0":
+            if reflected_n:
+                return CheckResult(
+                    "inconclusive",
+                    f"dalfox reported {reflected_n} reflected parameter(s) via "
+                    f"'{param}' but verified no XSS — the reflection exists and "
+                    "the execution context was not proven either way, so this is "
+                    "not evidence of absence", evidence, host, _now())
             return CheckResult("not_found",
                                f"dalfox reported 0 findings via '{param}'",
                                evidence, host, _now())
         if ("not vulnerable" in low or "no xss" in low or "0 poc" in low
                 or "found 0 xss" in low):
+            if reflected_n:
+                return CheckResult(
+                    "inconclusive",
+                    f"dalfox reported {reflected_n} reflected parameter(s) via "
+                    f"'{param}' but no verified XSS — a reflection is not a "
+                    "negative", evidence, host, _now())
             return CheckResult("not_found",
                                f"dalfox found no XSS via '{param}'", evidence, host, _now())
         return CheckResult("inconclusive",
