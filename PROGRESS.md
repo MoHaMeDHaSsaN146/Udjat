@@ -2,6 +2,44 @@
 
 > اقرأ `AGENTS.md` أولًا (الخطة الثابتة)، ثم هذا الملف (الحالة الحالية)، قبل أي شغل في أي session.
 
+## Session-cookie independence round — five checks, five commits (2026-11-15)
+
+**Scope:** the nine checks the previous doc listed as "declare a cookie and
+ignore it". The list was wrong: four (`encoding-oracle-probe`,
+`lfi-canary-probe`, `login-throttle-probe`, `stored-markup-probe`) read it
+through `get_page()` → `cookie_headers()`, and two more were audit false
+positives (`session-invalidation-replay` uses single-quoted `old_cookie` keys;
+`authorization-matrix` builds `cookie_<session>` at runtime). **Five real ones**
+remained, and all five are fixed:
+
+| Commit | Playbook | Independence test (renamed everything) |
+|---|---|---|
+| `d54bff0` | `boolean-param-access` | `/api/v9/ledger/entries`, param `scope`, custom markers |
+| `233a857` | `direct-file-access` | `/portal/v3/assets` + `contract-2026.pdf`; the file request stays anonymous |
+| `586cb08` | `session-id-in-url` | cookie `SID`, route `/portal/v2/home?sid=` |
+| `1a60a09` | `traversal-directory-list` | `/api/v4/files`, param `folder`, different entries |
+| `58fe37d` | `user-agent-access` | `/api/v8/render`, iPad UA, custom markers |
+
+Each commit: operator → bound → none precedence, the source in the evidence, a
+regression test that fails against the old code, and the independence test. No
+WebGoat-specific name, route or parameter appears in any of them.
+
+**Measurement on WebGoat (reach, not a finding):** every fixed check went from
+302 (or zero requests) to 200 with the operator cookie; the verdicts stay
+inconclusive/not_found because WebGoat has no matching surface at those routes.
+That is the expected shape: the fix restores reach, it does not invent a bug.
+
+**Audit after the fixes:** zero checks declare a cookie and never read it.
+
+**Full suite (Kali):** `Ran 3256 tests in 1259.170s`, **OK (skipped=2)**.
+
+**The remaining structural limit (not a bug):** these checks are
+operator-driven; none discovers the endpoint by itself. If the crawler never
+reaches it and no finding points at it, the check is never suggested. That is
+the discovery layer, and it is the honest answer to "would it catch this class
+elsewhere": the check would, the pipeline still needs to see the surface.
+
+
 ## Detector-gap round — why 0/14 confirmed, four general fixes (2026-11-15)
 
 **Focus:** the existing detectors' failure on WebGoat, not the six blocked
