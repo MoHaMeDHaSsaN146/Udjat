@@ -136,6 +136,59 @@ class BridgeTests(unittest.TestCase):
                 if raw["param"] == "admin":
                     self.assertEqual(prefilled["param"], "admin")
 
+    def _seed_path_param(self, project, scan_id, param, path, url):
+        host_id = db.upsert_host(
+            project.db_path, "app.test", "app.test", scan_id, is_root=True)
+        endpoint_id = db.add_endpoint(
+            project.db_path, host_id, path, scan_id,
+            source="browser_discovery", method="GET", url=url)
+        raw = {
+            "host": "app.test", "path": path, "param": param, "url": url,
+            "method": "GET", "source": "browser_discovery",
+            "query_params": [], "path_params": [param],
+        }
+        finding_id = db.add_finding(
+            project.db_path, scan_id, host_id, endpoint_id, "INFO",
+            "discovered_param", f"app.test{path} ? {param}",
+            json.dumps(raw))
+        return finding_id, endpoint_id
+
+    def test_path_parameter_is_not_prefilled_as_a_query(self):
+        from app import checks
+        with tempfile.TemporaryDirectory() as tmp:
+            project = _project(Path(tmp))
+            scan_id = db.create_scan(project.db_path)
+            finding_id, _ = self._seed_path_param(
+                project, scan_id, "id", "/profile/123",
+                "http://app.test/profile/123")
+            row = dict(db.query_findings(
+                project.db_path, kind="discovered_param",
+                scan_id=scan_id)[0])
+            self.assertEqual(row["id"], finding_id)
+            fields = checks.prefill_fields(
+                row, checks.INPUT_SPECS["idor-swap"])
+            defaults = {field.name: field.default for field in fields}
+            self.assertEqual(defaults["url"], "http://app.test/profile/123")
+            self.assertNotIn("param", defaults)
+            self.assertNotIn("id=", defaults["url"])
+
+    def test_idor_result_does_not_claim_param_prefill(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            project = _project(Path(tmp))
+            scan_id = db.create_scan(project.db_path)
+            self._seed_path_param(
+                project, scan_id, "id", "/profile/123",
+                "http://app.test/profile/123")
+            n = _bridge_browser_discovery_authz(
+                project, scan_id, _Engine())
+            self.assertEqual(n, 1)
+            row = next(
+                row for row in db.get_suggestions_for_scan(
+                    project.db_path, scan_id)
+                if row["playbook_id"] == "idor-swap")
+            self.assertIn("url prefilled", row["result"])
+            self.assertNotIn("param prefilled", row["result"])
+
     def test_non_browser_findings_are_ignored(self):
         with tempfile.TemporaryDirectory() as tmp:
             project = _project(Path(tmp))

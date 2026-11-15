@@ -7781,6 +7781,11 @@ def prefill_fields(finding: dict, fields: list[InputField]) -> list[InputField]:
     # append `param=` when the URL does not already carry it; a POST carries
     # its parameter in the body built below.
     raw_method = str(raw.get("method") or raw.get("form_method") or "").strip().upper()
+    path_param_names = raw.get("path_params") or ()
+    if isinstance(path_param_names, str):
+        path_param_names = [path_param_names]
+    path_param_names = {str(name).strip().lower()
+                        for name in path_param_names}
     body = str(raw.get("request_body") or raw.get("body") or "").strip()
     if not body and isinstance(raw.get("body_json"), dict):
         body = json.dumps(raw["body_json"], separators=(",", ":"))
@@ -7792,7 +7797,10 @@ def prefill_fields(finding: dict, fields: list[InputField]) -> list[InputField]:
     request_method = raw_method or ("POST" if post else "GET")
     if body and request_method == "GET":
         request_method = "POST"
-    if param and not post:
+    if param and not post and param.lower() not in path_param_names:
+        # A path selector is already carried by the URL path. Appending it as
+        # a query parameter would invent a request shape the target never
+        # offered (e.g. /votes/?id= for /challenge/8/votes/).
         query = urllib.parse.parse_qs(urllib.parse.urlsplit(url).query)
         if param not in query:
             sep = "&" if "?" in url else "?"

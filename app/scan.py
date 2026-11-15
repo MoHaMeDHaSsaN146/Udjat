@@ -2162,12 +2162,18 @@ def _bridge_browser_discovery_authz(project, scan_id: int,
                 if playbook_engine._deduped(
                         project, hostname, playbook_id, row.get("service_id")):
                     continue
+                from app import checks as checks_module
+                has_param_field = any(
+                    field.name == "param"
+                    for field in checks_module.needs_input(playbook_id))
+                prefill = ("url and param prefilled" if has_param_field
+                           else "url prefilled")
                 db.add_match(
                     project.db_path, row["id"], playbook_id,
                     status="suggested",
                     result=(f"[scan {scan_id}] browser discovery: {param} on "
-                            f"{path}; url and param prefilled — approval "
-                            f"required before any request"))
+                            f"{path}; {prefill} — approval required before "
+                            f"any request"))
                 n += 1
             except (OSError, ValueError) as exc:
                 log.debug("browser-discovery authz bridge skipped %s: %s",
