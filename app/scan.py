@@ -1453,6 +1453,14 @@ def _login_forms(row: dict) -> list[dict]:
         types = {str(f.get("type") or "text").lower() for f in fields}
         if "password" not in types:
             continue
+        # A profile/upload form often carries a password field beside
+        # `fullName`, `email` and a file input (WebGoat's PathTraversal
+        # profile-upload lessons are the measured case).  It is not a login
+        # surface: there is nothing to throttle, and `fullName` must not be
+        # mistaken for a credential identity slot.  A file input is a
+        # structural discriminator, not a target-specific name.
+        if "file" in types:
+            continue
         # A "new"/"confirm"/"reset" password field means this is a credential
         # CHANGE form. It can still carry an identity field (`username` +
         # `new_password` on an account-recovery page), so the identity test

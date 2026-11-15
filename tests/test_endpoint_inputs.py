@@ -528,6 +528,22 @@ class LoginBridgeTests(ProjectCase):
         self.assertIn("username+password", hits[0][1])
         self.assertNotIn("user_token", hits[0][1])
 
+    def test_profile_upload_form_with_password_is_not_a_login(self):
+        # PathTraversal profile-upload forms carry `fullName`, `email`, a
+        # password and a file input. `fullName` matches the broad identity
+        # regex, but this is a profile write, not a login. The file input is a
+        # structural discriminator, so it must stop both the throttle and the
+        # login-SQLmap bridges.
+        self.add("/profile-upload",
+                 "<form method='post' action='/profile-upload' "
+                 "enctype='multipart/form-data'>"
+                 "<input type='file' name='uploadedFile'>"
+                 "<input name='fullName'><input type='email' name='email'>"
+                 "<input type='password' name='password'>"
+                 "<input type='submit' name='Save'></form>")
+        self.assertEqual(self.bridge(), [])
+        self.assertEqual(self.injection_suggestions(), [])
+
     def test_js_json_login_gets_a_json_sqlmap_suggestion(self):
         path = "/rest/user/login"
         eid = db.add_endpoint(
