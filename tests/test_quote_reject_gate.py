@@ -17,7 +17,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
 
-from app import scan
+from app import checks, runtime, scan
 
 
 def _http_error(code):
@@ -68,6 +68,22 @@ class QuoteGateTests(unittest.TestCase):
         # A WAF or a login wall answers 403 about the session, not the value.
         status, _ = self._probe(_http_error(403))
         self.assertIsNone(status)
+
+    def test_quote_probe_carries_the_bound_session(self):
+        # The same endpoint can answer 200 anonymously and 500 with the
+        # operator session. The quote probe must carry the scan's host-bound
+        # session or the authenticated SQL error is invisible.
+        with mock.patch.object(scan.sessions, "headers_for",
+                               return_value={"Cookie": "sid=test"}) as headers_for:
+            with mock.patch.object(checks, "_http",
+                                   return_value=(500, {}, "SQL error")) as http:
+                with runtime.run_context(self.project, session="clean"):
+                    status, body = scan._quote_probe(
+                        self.project, self.row, "productId", seed="1")
+        self.assertEqual((status, body), (500, "SQL error"))
+        headers_for.assert_called_once()
+        self.assertEqual(http.call_args.kwargs["headers"],
+                         {"Cookie": "sid=test"})
 
     def test_a_normal_answer_is_not_a_rejection(self):
         status, _ = self._probe((200, "<!doctype html>ok"))

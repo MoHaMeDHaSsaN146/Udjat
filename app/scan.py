@@ -1644,8 +1644,24 @@ def _quote_probe(project, row: dict, param: str,
         urllib.parse.urlencode(query), ""))
     from app import checks as checks_module
     from app import runtime
-    ctx = nullcontext() if runtime.current.get() else runtime.run_context(
-        project)
+    active = runtime.current.get()
+    ctx = nullcontext() if active else runtime.run_context(project)
+    # A quote probe against an authenticated page must carry the scan's
+    # host-bound session; otherwise the anonymous redirect/page (HTTP 200)
+    # hides the SQL error and the bridge silently loses the injection. The
+    # WebGoat `/SqlInjectionMitigations/servers` endpoint is the measured
+    # case (2026-11-15): authenticated `column=1'` is a 500 SQL error, while
+    # the anonymous probe is a 200 page. Never fall back to another host's
+    # cookie: `headers_for` is host- and scheme-bound and returns nothing
+    # when the binding does not match.
+    auth_headers: dict[str, str] = {}
+    if active and active.get("session"):
+        try:
+            auth_headers = sessions.headers_for(
+                active.get("project") or project, active["session"],
+                parts.netloc, scheme=parts.scheme)
+        except (OSError, ValueError):
+            auth_headers = {}
     try:
         with ctx:
             # checks._http returns the status for error responses too; the old
@@ -1655,7 +1671,7 @@ def _quote_probe(project, row: dict, param: str,
             # that merely talks about SQL — with "HTTP None" as its evidence
             # (measured 2026-10-29). Status must be real.
             status, headers, body = checks_module._http(
-                "GET", probe, follow_redirects=False)
+                "GET", probe, headers=auth_headers, follow_redirects=False)
             # A redirect to another host is the host's answer; a redirect to
             # THIS host is transport. The endpoint inventory records /catalog
             # under `http://ginandjuice.shop:80` while the page lives on https,
@@ -1682,7 +1698,8 @@ def _quote_probe(project, row: dict, param: str,
                 hops += 1
                 probe = nxt
                 status, headers, body = checks_module._http(
-                    "GET", probe, follow_redirects=False)
+                    "GET", probe, headers=auth_headers,
+                    follow_redirects=False)
             return status, body
     except (OSError, ValueError, TimeoutError):
         return None, ""
