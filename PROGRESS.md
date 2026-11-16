@@ -16,6 +16,36 @@ state-changing write is required, and a separate consuming sink must render
 the same value. Full gate after `2102a02`: **3319 tests in 1363.763s — OK
 (skipped=2)**. `main` untouched; no push before this closeout.
 
+## Interactive discovery — one-shot form stage (2026-11-16)
+
+**Added:** opt-in `interactive_discovery` collector. It opens one page with the
+saved session, selects at most the first visible same-origin form whose
+editable controls are simple text/search/tel/url/number/textarea fields, fills
+them with generic placeholders, clicks submit once, and records the
+document/XHR requests that follow. Password/email/file/checkbox/select/token/
+auth/progress/destructive fields and actions are rejected. POST requires
+`UDJAT_INTERACTIVE_SUBMIT=allow` plus the mutation gate; a one-POST guard
+blocks every off-target or second POST. No value, cookie or token is stored in
+the summary or findings. The collector is opt-in only and the start URL can be
+bounded with `UDJAT_INTERACTIVE_START_URL`.
+
+**Narrow live trial (Kali):** `/WebGoat/CrossSiteScripting.lesson`. Five forms
+were seen; four were skipped with value-free reasons (checkbox control,
+progress/auth field, no editable field, one-form cap). One GET form
+(`/WebGoat/CrossSiteScripting/attack5a`) was filled and submitted once; the
+document response was HTTP 200, exactly one endpoint row was persisted, and no
+XHR was emitted by that lesson. This is the deliberate first-lesson result, not
+a general claim that other lessons produce new endpoints.
+
+**POST/XHR fixture (Kali):** a local same-origin fixture with one POST form and
+a follow-up `fetch('/api/after')` produced exactly one POST (`posts_seen=1`),
+captured the document POST and the XHR 200, and persisted both endpoints. This
+validates the guarded POST path without touching another WebGoat lesson.
+
+**Tests:** `tests/test_interactive_discovery.py` — **16 tests, OK** (gates,
+one-POST guard, value-free trace, DB persistence, opt-in registration). A
+full-suite run is required after the docs update. No push.
+
 ## Final state — 2026-11-15
 
 - **Phase 2 queue:** **22** suggestions after the three patterns were narrowed

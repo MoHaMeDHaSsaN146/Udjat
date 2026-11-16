@@ -352,6 +352,7 @@
 - `app/collectors/github_actions_audit.py` — github_actions_audit: GitHub Actions attack-surface audit (gato-equivalent).
 - `app/collectors/github_recon.py` — github_recon: GitHub-surface recon for the target (API search + gitleaks).
 - `app/collectors/graphql_detect.py` — graphql_detect: probe common paths, confirm via introspection query.
+- `app/collectors/interactive_discovery.py` — interactive_discovery: opt-in, one-shot form interaction.
 - `app/collectors/js_analysis.py` — js_analysis: fetch pages + same-domain JS, extract the attack-surface graph.
 - `app/collectors/live_hosts.py` — live_hosts: httpx first, pure-Python HTTP fallback.
 - `app/collectors/mail_hygiene.py` — mail_hygiene: SPF/DMARC/DKIM posture via pure DNS TXT on the root domain.
@@ -539,6 +540,7 @@
 - `tests/test_instrumentation_canary.py` — The canary must be recognised after the page escapes it.
 - `tests/test_instrumentation_syntax.py` — The instrumentation module must import without a SyntaxWarning.
 - `tests/test_integration.py` — Local HTTP, persistence, evidence and lifecycle regression tests; no remote traffic.
+- `tests/test_interactive_discovery.py` — Regression controls for the opt-in one-shot interactive form stage.
 - `tests/test_js_api_extraction.py` — Static JS API extraction: method + body field names, never values.
 - `tests/test_js_sink_inventory.py` — Client-side sinks are inventory, not match evidence.
 - `tests/test_js_source_versions.py` — A version is only useful if the URL shape that carries it is recognised.
