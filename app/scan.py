@@ -64,6 +64,7 @@ from app.collectors import (
     waf_detect,
     wayback_urls,
     browser_discovery,
+    interactive_discovery,
 )
 from app.config import PROJECTS_DIR
 from app.models import Finding, Project
@@ -119,6 +120,9 @@ COLLECTORS: dict[str, CollectorFn] = {
     # Managed-browser discovery is opt-in: it needs a saved session and is
     # intentionally outside the default plan.
     "browser_discovery": browser_discovery.run,
+    # One-shot form interaction is a separate opt-in stage: it is the only
+    # browser path that submits a form, so it never enters the default plan.
+    "interactive_discovery": interactive_discovery.run,
     # Active probes that may POST/create a session — explicit opt-in only.
     "nuclei_scan": nuclei_scan.run,
     "active_web": active_web.run,
@@ -194,6 +198,9 @@ OPT_IN_DEPS: dict[str, set[str]] = {
     # Needs a browser plus a saved session; selected explicitly. It opens only
     # routes the page exposes and records their XHR/fetch requests.
     "browser_discovery": set(),
+    # Needs a browser, a saved session, and (for POST) the explicit
+    # UDJAT_INTERACTIVE_SUBMIT=allow acknowledgement.
+    "interactive_discovery": set(),
 }
 
 PERF_PROFILES = {"low": 2, "balanced": 4, "max": 8}  # max_workers for ThreadPoolExecutor
@@ -209,6 +216,7 @@ SEED_ESTIMATES: dict[str, float] = {
     "nuclei_scan": 300,
     "active_web": 180, "active_web_safe": 120,
     "browser_discovery": 180,
+    "interactive_discovery": 30,
     "github_actions_audit": 60,
     "saas_tool_detect": 30,
     "mail_hygiene": 10,
@@ -236,6 +244,7 @@ COLLECTOR_BINS: dict[str, list[str]] = {
     "takeover_check": ["py:dnspython (python package)"],
     "nuclei_scan": ["nuclei"],
     "browser_discovery": ["py:playwright (Chromium)"],
+    "interactive_discovery": ["py:playwright (Chromium)"],
     "wayback_urls": ["waymore (fallbacks: waybackurls, archive.org API)",
                      "waybackurls"],
     "screenshot": ["gowitness (no fallback — skipped if missing)"],
