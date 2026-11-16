@@ -47,6 +47,33 @@ one-POST guard, value-free trace, DB persistence, opt-in registration).
 Full gate after the docs update: **3335 tests in 1470.944s — OK (skipped=1)**,
 exit 0 (`/tmp/udjat-full-20261116c.log`). No push.
 
+**Follow-up (2026-11-16) — read-only resolution and nearby-context gate:**
+The earlier `LessonTemplate` POST did **not** complete the assignment: a
+read-only `GET /WebGoat/service/lessonmenu.mvc` reports the lesson
+`complete: false`, and `GET /WebGoat/service/lessonoverview.mvc/LessonTemplate`
+reports `SampleAttack: solved=false`. No reset and no second POST. Evidence:
+`labs/webgoat/evidence/lessonmenu-after-2026-11-16.json` and
+`lessonoverview-lessontemplate-2026-11-16.json`.
+
+The selection gate now reads generic nearby assignment/result/feedback/
+progress/live-region markers from the page (taxonomy tokens only, never class
+or id text). Any marker classifies the form as `needs manual review` and
+skips it by default; unknown markers fail closed as `unclassified`. The skip
+ledger carries `classification=needs_manual_review`. Commit `ead2f8a`;
+targeted tests: **19 OK**. The old collector returns `(True, 'eligible')` on
+the same marked form; the new collector returns
+`(False, 'needs manual review: assignment/progress context (assignment)')`.
+
+**SPA fixture (Kali, one run):** `browser_discovery` found **0** endpoints
+(`opened=0`, `params=0`; its coverage gate marks the run incomplete), while
+`interactive_discovery` found **2** (`GET /api/after` fetch 200 and
+`POST /spa-submit`). The page HTML does not contain `/api/after`; the external
+script issues it on submit. Server hits: `after=1`, `submit=0`. Evidence:
+`labs/interactive-discovery-spa/result-2026-11-16.json`.
+
+**Full gate:** **3338 tests in 1519.563s — OK (skipped=1)**, exit 0;
+log `/tmp/udjat-full-20261116d.log`. `update_docs.py --check` current. No push.
+
 ## Final state — 2026-11-15
 
 - **Phase 2 queue:** **22** suggestions after the three patterns were narrowed

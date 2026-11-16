@@ -2901,33 +2901,34 @@
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `_ctx()` | 127 | راجع التنفيذ والـcallers في الملف. |
-| `_scan_id()` | 131 | راجع التنفيذ والـcallers في الملف. |
-| `_safe_url(url: str)` | 139 | A URL with query values removed, never with their contents. |
-| `_form_text(form: dict)` | 152 | راجع التنفيذ والـcallers في الملف. |
-| `_visible_fields(form: dict)` | 160 | راجع التنفيذ والـcallers في الملف. |
-| `_form_decision(form: dict, page_url: str, origin: str)` | 164 | Fail-closed eligibility for one visible form. |
-| `_eligible(form: dict, page_url: str, origin: str)` | 207 | راجع التنفيذ والـcallers في الملف. |
-| `_select_one(forms: list[dict], page_url: str, origin: str)` | 211 | Return the first eligible form and a value-free skip ledger. |
-| `_config(origin: str)` | 240 | راجع التنفيذ والـcallers في الملف. |
-| `SubmissionTrace.__init__(self, origin: str)` | 272 | راجع التنفيذ والـcallers في الملف. |
-| `SubmissionTrace.attach(self, page)` | 278 | راجع التنفيذ والـcallers في الملف. |
-| `SubmissionTrace.arm(self)` | 282 | راجع التنفيذ والـcallers في الملف. |
-| `SubmissionTrace.on_request(self, request)` | 286 | راجع التنفيذ والـcallers في الملف. |
-| `SubmissionTrace.on_response(self, response)` | 302 | راجع التنفيذ والـcallers في الملف. |
-| `SubmissionTrace.after_submit(self)` | 315 | راجع التنفيذ والـcallers في الملف. |
-| `SubmissionTrace.summary(self)` | 322 | راجع التنفيذ والـcallers في الملف. |
-| `OneShotSubmitGuard.__init__(self, config: Config)` | 333 | راجع التنفيذ والـcallers في الملف. |
-| `OneShotSubmitGuard.arm(self, action: str)` | 338 | راجع التنفيذ والـcallers في الملف. |
-| `OneShotSubmitGuard.route(self, route, request)` | 341 | راجع التنفيذ والـcallers في الملف. |
-| `_fillable_fields(form: dict)` | 360 | Visible text controls only; a submit button is clicked, never filled. |
-| `_value_for(field_row: dict)` | 376 | A generic value shaped for the control, never a target-specific one. |
-| `_fill_and_submit(page, form: dict)` | 388 | راجع التنفيذ والـcallers في الملف. |
-| `_persist(project: Project, scan_id: int | None, host: str, action: str, form: dict, observations: list[EndpointObservation])` | 398 | راجع التنفيذ والـcallers في الملف. |
-| `_write_summary(workdir: Path | None, summary: dict)` | 472 | راجع التنفيذ والـcallers في الملف. |
-| `_start_url(project: Project)` | 484 | راجع التنفيذ والـcallers في الملف. |
-| `_session_name(project: Project, start_url: str)` | 496 | راجع التنفيذ والـcallers في الملف. |
-| `run(project: Project, workdir: Path | None=None)` | 516 | راجع التنفيذ والـcallers في الملف. |
+| `_ctx()` | 184 | راجع التنفيذ والـcallers في الملف. |
+| `_scan_id()` | 188 | راجع التنفيذ والـcallers في الملف. |
+| `_safe_url(url: str)` | 196 | A URL with query values removed, never with their contents. |
+| `_form_text(form: dict)` | 209 | راجع التنفيذ والـcallers في الملف. |
+| `_visible_fields(form: dict)` | 217 | راجع التنفيذ والـcallers في الملف. |
+| `_progress_context(form: dict)` | 221 | Sanitised nearby markers; any non-empty signal fails closed. |
+| `_form_decision(form: dict, page_url: str, origin: str)` | 239 | Fail-closed eligibility for one visible form. |
+| `_eligible(form: dict, page_url: str, origin: str)` | 287 | راجع التنفيذ والـcallers في الملف. |
+| `_select_one(forms: list[dict], page_url: str, origin: str)` | 291 | Return the first eligible form and a value-free skip ledger. |
+| `_config(origin: str)` | 324 | راجع التنفيذ والـcallers في الملف. |
+| `SubmissionTrace.__init__(self, origin: str)` | 356 | راجع التنفيذ والـcallers في الملف. |
+| `SubmissionTrace.attach(self, page)` | 362 | راجع التنفيذ والـcallers في الملف. |
+| `SubmissionTrace.arm(self)` | 366 | راجع التنفيذ والـcallers في الملف. |
+| `SubmissionTrace.on_request(self, request)` | 370 | راجع التنفيذ والـcallers في الملف. |
+| `SubmissionTrace.on_response(self, response)` | 386 | راجع التنفيذ والـcallers في الملف. |
+| `SubmissionTrace.after_submit(self)` | 399 | راجع التنفيذ والـcallers في الملف. |
+| `SubmissionTrace.summary(self)` | 406 | راجع التنفيذ والـcallers في الملف. |
+| `OneShotSubmitGuard.__init__(self, config: Config)` | 417 | راجع التنفيذ والـcallers في الملف. |
+| `OneShotSubmitGuard.arm(self, action: str)` | 422 | راجع التنفيذ والـcallers في الملف. |
+| `OneShotSubmitGuard.route(self, route, request)` | 425 | راجع التنفيذ والـcallers في الملف. |
+| `_fillable_fields(form: dict)` | 444 | Visible text controls only; a submit button is clicked, never filled. |
+| `_value_for(field_row: dict)` | 460 | A generic value shaped for the control, never a target-specific one. |
+| `_fill_and_submit(page, form: dict)` | 472 | راجع التنفيذ والـcallers في الملف. |
+| `_persist(project: Project, scan_id: int | None, host: str, action: str, form: dict, observations: list[EndpointObservation])` | 482 | راجع التنفيذ والـcallers في الملف. |
+| `_write_summary(workdir: Path | None, summary: dict)` | 556 | راجع التنفيذ والـcallers في الملف. |
+| `_start_url(project: Project)` | 568 | راجع التنفيذ والـcallers في الملف. |
+| `_session_name(project: Project, start_url: str)` | 580 | راجع التنفيذ والـcallers في الملف. |
+| `run(project: Project, workdir: Path | None=None)` | 600 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/collectors/js_analysis.py
 
@@ -7041,33 +7042,36 @@
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
 | `_field(index, name, kind='text', tag='input', visible=True)` | 26 | راجع التنفيذ والـcallers في الملف. |
-| `_form(*, action='/save', method='post', fields=None, submit=True)` | 31 | راجع التنفيذ والـcallers في الملف. |
-| `EligibilityTests.test_simple_post_form_is_eligible(self)` | 45 | راجع التنفيذ والـcallers في الملف. |
-| `EligibilityTests.test_simple_get_form_is_eligible(self)` | 49 | راجع التنفيذ والـcallers في الملف. |
-| `EligibilityTests.test_password_field_is_rejected(self)` | 55 | راجع التنفيذ والـcallers في الملف. |
-| `EligibilityTests.test_auth_progress_and_destructive_fields_are_rejected(self)` | 63 | راجع التنفيذ والـcallers في الملف. |
-| `EligibilityTests.test_destructive_action_is_rejected(self)` | 70 | راجع التنفيذ والـcallers في الملف. |
-| `EligibilityTests.test_cross_origin_and_multiple_submit_forms_are_rejected(self)` | 76 | راجع التنفيذ والـcallers في الملف. |
-| `EligibilityTests.test_select_and_checkbox_forms_are_rejected(self)` | 85 | راجع التنفيذ والـcallers في الملف. |
-| `EligibilityTests.test_placeholder_shape_follows_the_control_type(self)` | 93 | راجع التنفيذ والـcallers في الملف. |
-| `EligibilityTests.test_submit_control_is_never_filled(self)` | 102 | راجع التنفيذ والـcallers في الملف. |
-| `EligibilityTests.test_only_one_eligible_form_is_chosen(self)` | 108 | راجع التنفيذ والـcallers في الملف. |
-| `EligibilityTests.test_safe_url_removes_query_values(self)` | 115 | راجع التنفيذ والـcallers في الملف. |
-| `TraceTests.Page.__init__(self)` | 123 | راجع التنفيذ والـcallers في الملف. |
-| `TraceTests.Page.on(self, name, handler)` | 126 | راجع التنفيذ والـcallers في الملف. |
-| `TraceTests.Request.__init__(self, method, url, kind)` | 130 | راجع التنفيذ والـcallers في الملف. |
-| `TraceTests.Response.__init__(self, url, status)` | 136 | راجع التنفيذ والـcallers في الملف. |
-| `TraceTests.test_only_after_submit_requests_are_reported(self)` | 140 | راجع التنفيذ والـcallers في الملف. |
-| `GuardTests.Route.__init__(self)` | 161 | راجع التنفيذ والـcallers في الملف. |
-| `GuardTests.Route.abort(self)` | 165 | راجع التنفيذ والـcallers في الملف. |
-| `GuardTests.Route.continue_(self)` | 168 | راجع التنفيذ والـcallers في الملف. |
-| `GuardTests.Request.__init__(self, method, url)` | 172 | راجع التنفيذ والـcallers في الملف. |
-| `GuardTests._guard(self)` | 177 | راجع التنفيذ والـcallers في الملف. |
-| `GuardTests.test_exactly_one_post_to_the_selected_action(self)` | 187 | راجع التنفيذ والـcallers في الملف. |
-| `GuardTests.test_get_is_not_limited_by_the_post_guard(self)` | 200 | راجع التنفيذ والـcallers في الملف. |
-| `PersistenceTests._project(self, root: Path)` | 209 | راجع التنفيذ والـcallers في الملف. |
-| `PersistenceTests.test_form_action_and_xhr_endpoint_are_persisted(self)` | 217 | راجع التنفيذ والـcallers في الملف. |
-| `RegistrationTests.test_stage_is_opt_in_only(self)` | 239 | راجع التنفيذ والـcallers في الملف. |
+| `_form(*, action='/save', method='post', fields=None, submit=True, progress_markers=None)` | 31 | راجع التنفيذ والـcallers في الملف. |
+| `EligibilityTests.test_simple_post_form_is_eligible(self)` | 49 | راجع التنفيذ والـcallers في الملف. |
+| `EligibilityTests.test_simple_get_form_is_eligible(self)` | 53 | راجع التنفيذ والـcallers في الملف. |
+| `EligibilityTests.test_password_field_is_rejected(self)` | 59 | راجع التنفيذ والـcallers في الملف. |
+| `EligibilityTests.test_auth_progress_and_destructive_fields_are_rejected(self)` | 67 | راجع التنفيذ والـcallers في الملف. |
+| `EligibilityTests.test_destructive_action_is_rejected(self)` | 74 | راجع التنفيذ والـcallers في الملف. |
+| `EligibilityTests.test_cross_origin_and_multiple_submit_forms_are_rejected(self)` | 80 | راجع التنفيذ والـcallers في الملف. |
+| `EligibilityTests.test_select_and_checkbox_forms_are_rejected(self)` | 89 | راجع التنفيذ والـcallers في الملف. |
+| `EligibilityTests.test_placeholder_shape_follows_the_control_type(self)` | 97 | راجع التنفيذ والـcallers في الملف. |
+| `EligibilityTests.test_submit_control_is_never_filled(self)` | 106 | راجع التنفيذ والـcallers في الملف. |
+| `EligibilityTests.test_only_one_eligible_form_is_chosen(self)` | 112 | راجع التنفيذ والـcallers في الملف. |
+| `EligibilityTests.test_safe_url_removes_query_values(self)` | 119 | راجع التنفيذ والـcallers في الملف. |
+| `EligibilityTests.test_progress_context_requires_manual_review(self)` | 124 | راجع التنفيذ والـcallers في الملف. |
+| `EligibilityTests.test_unknown_progress_marker_fails_closed_without_echo(self)` | 136 | راجع التنفيذ والـcallers في الملف. |
+| `EligibilityTests.test_progress_context_is_a_manual_review_skip_not_an_eligible_form(self)` | 144 | راجع التنفيذ والـcallers في الملف. |
+| `TraceTests.Page.__init__(self)` | 156 | راجع التنفيذ والـcallers في الملف. |
+| `TraceTests.Page.on(self, name, handler)` | 159 | راجع التنفيذ والـcallers في الملف. |
+| `TraceTests.Request.__init__(self, method, url, kind)` | 163 | راجع التنفيذ والـcallers في الملف. |
+| `TraceTests.Response.__init__(self, url, status)` | 169 | راجع التنفيذ والـcallers في الملف. |
+| `TraceTests.test_only_after_submit_requests_are_reported(self)` | 173 | راجع التنفيذ والـcallers في الملف. |
+| `GuardTests.Route.__init__(self)` | 194 | راجع التنفيذ والـcallers في الملف. |
+| `GuardTests.Route.abort(self)` | 198 | راجع التنفيذ والـcallers في الملف. |
+| `GuardTests.Route.continue_(self)` | 201 | راجع التنفيذ والـcallers في الملف. |
+| `GuardTests.Request.__init__(self, method, url)` | 205 | راجع التنفيذ والـcallers في الملف. |
+| `GuardTests._guard(self)` | 210 | راجع التنفيذ والـcallers في الملف. |
+| `GuardTests.test_exactly_one_post_to_the_selected_action(self)` | 220 | راجع التنفيذ والـcallers في الملف. |
+| `GuardTests.test_get_is_not_limited_by_the_post_guard(self)` | 233 | راجع التنفيذ والـcallers في الملف. |
+| `PersistenceTests._project(self, root: Path)` | 242 | راجع التنفيذ والـcallers في الملف. |
+| `PersistenceTests.test_form_action_and_xhr_endpoint_are_persisted(self)` | 250 | راجع التنفيذ والـcallers في الملف. |
+| `RegistrationTests.test_stage_is_opt_in_only(self)` | 272 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_js_api_extraction.py
 
