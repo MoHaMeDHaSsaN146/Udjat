@@ -127,8 +127,9 @@ upload rows are still evidence-only suggestions.
 - `tests.test_detection_probes`: 39 tests, OK.
 - `tests.test_a22_upload`: 17 tests, OK.
 - `tests.test_second_order_write` + `tests.test_endpoint_inputs`: 113 tests, OK.
-- Full gate: **pending at report time**; result is appended below when the
-  Kali run completes.
+- Full gate on Kali: **3318 tests in 1273.334s — OK (skipped=1)**, exit 0.
+  The log is `/tmp/udjat-full-20261116.log`; this was a full discover run, not
+  a filtered set.
 
 ## Limits / open items
 

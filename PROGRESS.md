@@ -39,8 +39,8 @@ content-shaped field is required (`f0dd7d6`, `86573ef`, `0103d42`).
 endpoints, 219 captures, **22 suggestions** (11 throttle, 4 upload, 4 SQLmap,
 2 second-order, 1 CSRF). The `partial` label is the collector's parameter
 coverage gate (3 < 10), not a login failure. **Targeted tests:** 39 detection,
-17 upload, 113 second-order/endpoint-inputs; all OK. Full gate result is
-recorded below after the run.
+17 upload, 113 second-order/endpoint-inputs; all OK. **Full gate:** 3318 tests
+in 1273.334s — OK (skipped=1), exit 0 (`/tmp/udjat-full-20261116.log`).
 
 ## Second-order write path + 20 false-family classification (2026-11-15, follow-up)
 
