@@ -4987,6 +4987,36 @@ def _second_order_canary(field: str, field_type: str) -> str:
     return tag
 
 
+def _second_order_write_rejected(code: int, headers: dict, body: str) -> bool:
+    """A 2xx is not acceptance if the application marks the write as failed.
+
+    Some endpoints answer 200 with a JSON failure envelope (for example
+    `lessonCompleted: false` plus a parse exception). Scanning sinks after
+    that would turn an application-level rejection into a misleading
+    inconclusive. Only explicit boolean failure markers and a non-empty
+    `error`/exception message are treated as rejection; an unknown body stays
+    accepted so the normal sink scan remains possible.
+    """
+    if not 200 <= code < 300 or not body:
+        return False
+    ctype = str((headers or {}).get("content-type") or "").lower()
+    if "json" not in ctype:
+        return False
+    try:
+        data = json.loads(body)
+    except (TypeError, ValueError):
+        return False
+    if not isinstance(data, dict):
+        return False
+    for key in ("success", "ok", "completed", "lessonCompleted"):
+        if data.get(key) is False:
+            return True
+    if data.get("error"):
+        return True
+    feedback = str(data.get("feedback") or "")
+    return "exception" in feedback.lower() or "failed" in feedback.lower()
+
+
 def _second_order_form_values(url: str, field: str, headers: dict[str, str],
                               exchanges: list[HTTPExchange]) -> tuple[
                                   str, dict[str, str], str, bool]:
@@ -5254,6 +5284,14 @@ def _second_order_canary_write(finding: dict, inputs: dict,
             "inconclusive",
             f"the canary write was not accepted (HTTP {post_code}); no sink scan",
             write_evidence, host, _now(),
+            request_line=(exchanges[-1].request_line if exchanges else ""),
+            response_excerpt=(exchanges[-1].response_excerpt if exchanges else ""))
+    if _second_order_write_rejected(post_code, post_headers, _post_body):
+        return CheckResult(
+            "inconclusive",
+            "the canary write was rejected by the application (the response "
+            "marks the operation as failed); no sink scan",
+            write_evidence + "; app_rejected=true", host, _now(),
             request_line=(exchanges[-1].request_line if exchanges else ""),
             response_excerpt=(exchanges[-1].response_excerpt if exchanges else ""))
     try:

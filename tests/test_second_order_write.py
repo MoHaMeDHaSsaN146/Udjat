@@ -120,6 +120,21 @@ class SecondOrderWriteTests(ProjectCase):
         self.assertIn("not accepted", result.summary)
         self.assertEqual([method for method, _ in flow.calls].count("GET"), 1)
 
+    def test_an_application_failure_envelope_never_scans_sinks(self):
+        for body in ('{"success":false}', '{"lessonCompleted":false, '
+                     '"feedback":"JsonParseException"}'):
+            flow = _Flow()
+            def failed(method, url, **kw):
+                if method == "POST":
+                    flow.calls.append((method, url))
+                    return (200, {"content-type": "application/json"}, body)
+                return flow(method, url, **kw)
+            result = self._run(failed)
+            self.assertEqual(result.verdict, "inconclusive", body)
+            self.assertIn("rejected by the application", result.summary)
+            self.assertIn("app_rejected=true", result.evidence)
+            self.assertEqual([m for m, _ in flow.calls], ["GET", "POST"])
+
     def test_a_mutation_gate_refusal_is_an_error(self):
         flow = _Flow()
         def gated(method, url, **kw):
