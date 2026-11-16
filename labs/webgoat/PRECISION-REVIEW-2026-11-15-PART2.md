@@ -88,10 +88,20 @@ found 10 new rows, of which 8 were lesson flags/result/progress and
 Evidence: `labs/webgoat/evidence/second-order-canary-2026-11-15-v5.txt`.
 
 **Runner limitation (explicit):** the first runner pass omitted the session
-name from `run_context`, so its POSTs returned 302 with `cookie=none` and no
-canary appeared on the review page. That was an anonymous control; the
-session-aware pass is the effective attempt. Total traffic was therefore two
-POSTs per field, not one. No canary was stored by the anonymous pass.
+name from `run_context`, so its POSTs returned 302 with `cookie=none`. That was
+an anonymous control; the session-aware pass is the effective attempt. Total
+traffic was therefore two POSTs per field, not one.
+
+The 302 had **no application-side effect**, not merely "no canary seen": in
+the running WebGoat 2025.3 artifact, `WebSecurityConfig` permits only nine
+static/registration/actuator matchers and then applies
+`.anyRequest().authenticated()`. `/csrf/review` and
+`/csrf/feedback/message` are not in that permit list, so Spring Security
+redirects an anonymous POST before the lesson controller runs. The controller
+that inserts a review/feedback row is never reached. Code excerpt:
+`labs/webgoat/evidence/webgoat-302-security-proof-2026-11-16.txt`. This is
+code-level proof, not a database audit; no anonymous canary appeared in any
+read-back.
 
 **Residual state:** account `udjat781747` has one inert review with text
 `udjat-so-41826ad2c30f`; there is no delete endpoint. The feedback `message`
