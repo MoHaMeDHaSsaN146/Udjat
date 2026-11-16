@@ -15,7 +15,9 @@ The safety contract is deliberately as narrow as the second-order canary:
 * POST additionally requires ``UDJAT_INTERACTIVE_SUBMIT=allow`` and the normal
   mutation gate; a GET is still opt-in through the collector name;
 * password, email, file, checkbox/radio, select, token, auth, progress and
-  destructive fields/actions are excluded;
+  destructive fields/actions are excluded; a nearby assignment/result/feedback/
+  progress container marks the form ``needs manual review`` and excludes it by
+  default too;
 * only same-origin actions inside the project scope are submitted;
 * the network guard permits at most one POST, to the selected action, and
   aborts every other POST; redirects are not followed by the guard;
@@ -72,6 +74,16 @@ DESTRUCTIVE_RE = re.compile(
     r"disable|revoke|transfer|pay|purchase|register|signup|upload|import|"
     r"export|execute|command|shell|wipe|destroy|clear)(?:$|[/_.-])")
 
+#: Generic page-context markers that make a form look assignment/result/
+#: progress-bearing.  The browser reports only these taxonomy tokens, never
+#: the nearby class/id text itself, so no target-specific value is stored.
+PROGRESS_CONTEXT_MARKERS = frozenset({
+    "assignment", "feedback", "result", "results", "progress", "outcome",
+    "success", "score", "status", "objective", "exercise", "quiz",
+    "grade", "completion", "completed", "live-region", "unclassified",
+})
+MANUAL_REVIEW_PREFIX = "needs manual review"
+
 FORMS_JS = r"""
 () => {
   const visible = (element) => {
@@ -81,6 +93,50 @@ FORMS_JS = r"""
         || Number(style.opacity) === 0) return false;
     const rect = element.getBoundingClientRect();
     return rect.width > 0 && rect.height > 0;
+  };
+  const progressWords = ['assignment', 'feedback', 'result', 'results',
+    'progress', 'outcome', 'success', 'score', 'status', 'objective',
+    'exercise', 'quiz', 'grade', 'completion', 'completed'];
+  const progressMarkers = (form) => {
+    const found = new Set();
+    const inspect = (element) => {
+      if (!element || !element.getAttribute) return;
+      const attrs = ['class', 'id', 'name', 'role', 'aria-label', 'aria-live',
+        'data-testid', 'data-role', 'data-purpose', 'data-context', 'data-type'];
+      const text = attrs.map((name) => element.getAttribute(name) || '')
+        .join(' ').toLowerCase();
+      for (const word of progressWords) {
+        if (new RegExp('(?:^|[^a-z0-9])' + word + '(?:$|[^a-z0-9])').test(text)) {
+          found.add(word);
+        }
+      }
+      const role = (element.getAttribute('role') || '').toLowerCase();
+      const live = (element.getAttribute('aria-live') || '').toLowerCase();
+      if (live === 'polite' || live === 'assertive'
+          || ['status', 'alert', 'log', 'progressbar'].includes(role)) {
+        found.add('live-region');
+      }
+    };
+    // The form itself plus nearby containers/siblings, not the whole page:
+    // a distant result widget must not silently veto an unrelated form.
+    let node = form;
+    for (let depth = 0; node && depth < 3; depth++) {
+      inspect(node);
+      const parent = node.parentElement;
+      if (!parent) break;
+      inspect(parent);
+      for (const child of parent.children) {
+        if (child === node || child.contains(form)) continue;
+        inspect(child);
+      }
+      node = parent;
+    }
+    for (const attr of ['aria-controls', 'aria-describedby']) {
+      for (const id of (form.getAttribute(attr) || '').split(/\s+/)) {
+        if (id) inspect(document.getElementById(id));
+      }
+    }
+    return Array.from(found).sort();
   };
   return Array.from(document.querySelectorAll('form')).map((form, formIndex) => {
     const controls = Array.from(form.querySelectorAll(
@@ -109,6 +165,7 @@ FORMS_JS = r"""
       fields: rows.filter((row) => row.visible),
       submit: submits[0] || null,
       submit_count: submits.length,
+      progress_markers: progressMarkers(form),
     };
   }).filter((form) => form.visible);
 }
@@ -161,6 +218,24 @@ def _visible_fields(form: dict) -> list[dict]:
     return [row for row in form.get("fields") or [] if row.get("visible")]
 
 
+def _progress_context(form: dict) -> list[str]:
+    """Sanitised nearby markers; any non-empty signal fails closed."""
+    raw = form.get("progress_markers")
+    if raw is None:
+        return []
+    if isinstance(raw, str):
+        raw = [raw]
+    if not isinstance(raw, (list, tuple, set)):
+        return ["unclassified"]
+    found: set[str] = set()
+    for item in raw:
+        token = str(item or "").strip().lower()
+        if not token:
+            continue
+        found.add(token if token in PROGRESS_CONTEXT_MARKERS else "unclassified")
+    return sorted(found)
+
+
 def _form_decision(form: dict, page_url: str, origin: str) -> tuple[bool, str]:
     """Fail-closed eligibility for one visible form."""
     method = str(form.get("method") or "get").lower()
@@ -173,6 +248,11 @@ def _form_decision(form: dict, page_url: str, origin: str) -> tuple[bool, str]:
         return False, "cross-origin action"
     path = urllib.parse.urlsplit(action).path or "/"
     text = _form_text(form)
+    markers = _progress_context(form)
+    if markers:
+        return False, (
+            f"{MANUAL_REVIEW_PREFIX}: assignment/progress context "
+            f"({', '.join(markers)})")
     if DESTRUCTIVE_RE.search(path) or DESTRUCTIVE_RE.search(text):
         return False, "destructive/lifecycle word"
     if AUTH_FIELD_RE.search(path):
@@ -222,6 +302,9 @@ def _select_one(forms: list[dict], page_url: str, origin: str
                     page_url, str(form.get("action") or ""))),
                 "method": form.get("method"),
                 "reason": reason,
+                "classification": (
+                    "needs_manual_review"
+                    if reason.startswith(MANUAL_REVIEW_PREFIX) else "rejected"),
             })
             continue
         if chosen is None:
@@ -233,6 +316,7 @@ def _select_one(forms: list[dict], page_url: str, origin: str
                     page_url, str(form.get("action") or ""))),
                 "method": form.get("method"),
                 "reason": "one-form cap reached",
+                "classification": "not_selected",
             })
     return chosen, skipped
 

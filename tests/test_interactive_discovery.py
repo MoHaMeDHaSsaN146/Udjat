@@ -28,17 +28,21 @@ def _field(index, name, kind="text", tag="input", visible=True):
             "visible": visible, "disabled": False}
 
 
-def _form(*, action="/save", method="post", fields=None, submit=True):
+def _form(*, action="/save", method="post", fields=None, submit=True,
+          progress_markers=None):
     fields = fields or [_field(0, "note")]
     rows = list(fields)
     if submit:
         rows.append(_field(len(rows), "submit", "submit"))
-    return {
+    form = {
         "index": 0, "id": "form-1", "name": "form", "action": action,
         "method": method, "visible": True, "fields": rows,
         "submit": rows[-1] if submit else None,
         "submit_count": 1 if submit else 0,
     }
+    if progress_markers is not None:
+        form["progress_markers"] = progress_markers
+    return form
 
 
 class EligibilityTests(unittest.TestCase):
@@ -116,6 +120,35 @@ class EligibilityTests(unittest.TestCase):
         self.assertEqual(
             discovery._safe_url("http://app.test/search?q=private&x=1#frag"),
             "http://app.test/search?q=&x=")
+
+    def test_progress_context_requires_manual_review(self):
+        # This is the regression that failed before the nearby-context gate:
+        # the old code ignored the marker and called the form eligible.
+        for marker in ("assignment", "feedback", "result", "progress",
+                       "status", "live-region"):
+            ok, reason = discovery._form_decision(
+                _form(progress_markers=[marker]), PAGE, ORIGIN)
+            self.assertFalse(ok, marker)
+            self.assertTrue(reason.startswith(discovery.MANUAL_REVIEW_PREFIX),
+                            reason)
+            self.assertIn(marker, reason)
+
+    def test_unknown_progress_marker_fails_closed_without_echo(self):
+        sentinel = "target-specific-sentinel-42"
+        ok, reason = discovery._form_decision(
+            _form(progress_markers=[sentinel]), PAGE, ORIGIN)
+        self.assertFalse(ok)
+        self.assertIn("unclassified", reason)
+        self.assertNotIn(sentinel, reason)
+
+    def test_progress_context_is_a_manual_review_skip_not_an_eligible_form(self):
+        flagged = _form(action="/flagged", progress_markers=["assignment"])
+        clean = _form(action="/clean")
+        chosen, skipped = discovery._select_one(
+            [flagged, clean], PAGE, ORIGIN)
+        self.assertIs(chosen, clean)
+        self.assertEqual(skipped[0]["classification"], "needs_manual_review")
+        self.assertIn("assignment", skipped[0]["reason"])
 
 
 class TraceTests(unittest.TestCase):
