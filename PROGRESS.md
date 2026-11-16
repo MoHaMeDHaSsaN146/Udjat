@@ -43,8 +43,9 @@ captured the document POST and the XHR 200, and persisted both endpoints. This
 validates the guarded POST path without touching another WebGoat lesson.
 
 **Tests:** `tests/test_interactive_discovery.py` — **16 tests, OK** (gates,
-one-POST guard, value-free trace, DB persistence, opt-in registration). A
-full-suite run is required after the docs update. No push.
+one-POST guard, value-free trace, DB persistence, opt-in registration).
+Full gate after the docs update: **3335 tests in 1470.944s — OK (skipped=1)**,
+exit 0 (`/tmp/udjat-full-20261116c.log`). No push.
 
 ## Final state — 2026-11-15
 
