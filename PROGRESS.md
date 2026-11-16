@@ -2,6 +2,20 @@
 
 > اقرأ `AGENTS.md` أولًا (الخطة الثابتة)، ثم هذا الملف (الحالة الحالية)، قبل أي شغل في أي session.
 
+## Round closeout — 2026-11-16
+
+**Full closeout:** [`ROUND-CLOSEOUT-2026-11-16.md`](ROUND-CLOSEOUT-2026-11-16.md).
+The complete round ran **118 → 47 → 31 → 22** suggestions from
+`browser_discovery` to the final v5 rescan. The confirmed results are **4
+SQLi surfaces** (`attack2/3/4`, `column`), **1 CSRF**
+(`SecurePasswords/assignment`), and **storage confirmed** for `reviewText`.
+The final 22 are: 5 confirmed vulnerability classes, 1 confirmed storage, 15
+intentionally inconclusive (11 login-throttle + 4 file-upload), and 1 wrong
+context (`message`). Second-order stopped at 2 for two technical reasons: a
+state-changing write is required, and a separate consuming sink must render
+the same value. Full gate after `2102a02`: **3319 tests in 1363.763s — OK
+(skipped=2)**. `main` untouched; no push before this closeout.
+
 ## Final state — 2026-11-15
 
 - **Phase 2 queue:** **22** suggestions after the three patterns were narrowed
