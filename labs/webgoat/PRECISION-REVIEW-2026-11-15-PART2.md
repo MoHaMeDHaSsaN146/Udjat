@@ -104,12 +104,52 @@ code-level proof, not a database audit; no anonymous canary appeared in any
 read-back.
 
 **Residual state:** account `udjat781747` has one inert review with text
-`udjat-so-41826ad2c30f`; there is no delete endpoint. The feedback `message`
-may also persist, but no selected sink rendered it. No password, token, auth
+`udjat-so-41826ad2c30f`; there is no delete endpoint. No password, token, auth
 answer, progress flag or credential value was changed.
 
 **Commits:** `f0dd7d6` (auth/validation gate), `86573ef` (content allowlist),
-`0103d42` (`secretText`).
+`0103d42` (`secretText`), `2102a02` (application-rejection gate).
+
+### Follow-up audit (2026-11-16)
+
+**`message` is wrong context, not a storage inconclusive.** The endpoint
+`/WebGoat/csrf/feedback/message` is `CSRFFeedback.completed`: a form-encoded
+POST gets `200` with `lessonCompleted:false` and a JSON parse exception. The
+controller parses a JSON map, checks the session cookie, `text/plain` content
+type and a host/Referer condition, then stores only a random UUID under the
+session key `csrf-feedback`; the map content (including `message`) is never
+stored or rendered. A read-only sweep of the CSRF lesson, review, feedback,
+start, welcome and lesson-info pages found only the reviewText canary; there
+is no message rendering page. Evidence:
+`evidence/second-order-message-audit-2026-11-16.txt`.
+
+The write path now detects explicit 2xx JSON failure envelopes
+(`success:false`, `lessonCompleted:false`, exception/failure feedback) and
+stops before the sink GETs (`2102a02`). This turns a rejected write into a
+precise "application rejected" result instead of a storage inconclusive.
+
+**Content-field census:** after the gates, the only allowlisted POST fields in
+the rescan are `subject` (select, not free text), `message` (wrong context),
+`reviewText` (confirmed), three `successMessage` values (progress),
+`secretText` (secret) and `signature` (auth/validation). There is no additional
+safe content field left to test. `fullName` in the profile-upload form is in a
+password/email/file context and was deliberately not selected.
+
+### Other families in the 22
+
+- **SQLmap (4):** three `query` rows have a repeatable quote/parser-error
+  differential, and `column` has a server error; these are real leads, not a
+  family to filter. The existing quote-measure precondition already suppresses
+  a baseline echo and a transport-only signal, so no change was made.
+- **CSRF (1):** `/WebGoat/SecurePasswords/assignment` is a password-only form
+  with no token and no SameSite. The rule is precise for a state-changing
+  form, but the action is credential-sensitive; it stays a suggestion with
+  second confirmation and was **not executed**. Removing every password form
+  would hide a real CSRF class, so the safer decision is to keep the pattern
+  and leave the auth change to explicit operator review.
+- **Dalfox:** zero dalfox rows in this rescan; the reflection gate remains the
+  historical false-positive control. No new change was justified without a
+  measured false row.
 
 ## Clean rescan
 
@@ -146,7 +186,9 @@ upload rows are still evidence-only suggestions.
 - Login-throttle cannot be confirmed safely in three attempts; it is designed
   to stay inconclusive unless an explicit signal appears.
 - File-upload remains inconclusive unless a direct stored URL is available.
-- `message` storage is unproven; only `reviewText` is confirmed.
+- `message` is not a storage sink (wrong context); only `reviewText` is
+  confirmed. The automation still calls its candidate row inconclusive until
+  the endpoint is filtered by a future general storage precondition.
 - The first no-session runner pass is recorded rather than hidden; it is extra
   traffic, though it stored nothing.
 - No push: the branch is for review only.

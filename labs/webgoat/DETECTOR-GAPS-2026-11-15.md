@@ -214,5 +214,12 @@ sink hit (inconclusive). Evidence:
 `evidence/second-order-canary-2026-11-15-v5.txt`.
 
 **Still open:** throttle and upload are intentionally inconclusive; `message`
-storage is unproven; the clean scan is `partial` only because the collector's
-parameter-coverage gate is 3 < 10. No push was performed.
+is now classified as wrong context (the CSRF feedback controller discards the
+map and stores only a session UUID); the clean scan is `partial` only because
+the collector's parameter-coverage gate is 3 < 10. No push was performed.
+
+The anonymous 302 pass is also explained by code: `WebSecurityConfig` permits
+only nine static/registration/actuator matchers and applies
+`.anyRequest().authenticated()`, so the csrf lesson controller is never
+reached. A content-field census found no additional safe untested field; write
+mode now stops on an explicit 2xx JSON failure envelope (`2102a02`).

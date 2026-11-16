@@ -709,63 +709,64 @@
 | `_second_order_headers(inputs: dict, project: Project, url: str)` | 4942 | Cookie header for this exact service, plus a value-free source label. |
 | `_second_order_extra_fields(inputs: dict)` | 4956 | Operator-supplied form/JSON fields: a small, safe string map. |
 | `_second_order_canary(field: str, field_type: str)` | 4976 | A fresh value shaped for the slot so a normal app will store it. |
-| `_second_order_form_values(url: str, field: str, headers: dict[str, str], exchanges: list[HTTPExchange])` | 4990 | Read the POST form, if this URL serves one. |
-| `_second_order_sink_urls(project: Project, finding: dict, action: str, inputs: dict)` | 5043 | Explicit sinks first; otherwise every same-service discovered GET page. |
-| `_second_order_sink_urls._service(parts)` | 5056 | راجع التنفيذ والـcallers في الملف. |
-| `_second_order_sink_urls.add(candidate: str, *, must_scope: bool=True)` | 5066 | راجع التنفيذ والـcallers في الملف. |
-| `_second_order_canary_write(finding: dict, inputs: dict, project: Project)` | 5130 | One approved canary write, then bounded read-only sink checks. |
-| `_second_order_read(finding: dict, inputs: dict, project: Project)` | 5322 | راجع التنفيذ والـcallers في الملف. |
-| `_second_order_read._answer(verdict: str, summary: str)` | 5387 | راجع التنفيذ والـcallers في الملف. |
-| `check_host_header_injection(finding: dict, inputs: dict, project: Project)` | 5430 | Does the app build absolute URLs from the client's Host header? |
-| `check_host_header_injection._answer(verdict: str, summary: str, evidence: str)` | 5455 | راجع التنفيذ والـcallers في الملف. |
-| `_traversal_payloads(file_name: str)` | 5521 | The fixed spellings, retargeted at the operator's file. |
-| `check_traversal_file_read(finding: dict, inputs: dict, project: Project)` | 5535 | Proof-by-read for directory traversal / LFI. |
-| `check_traversal_file_read._with(value: str)` | 5577 | راجع التنفيذ والـcallers في الملف. |
-| `check_java_deserialization_surface(finding: dict, inputs: dict, project: Project)` | 5643 | Read-only Java-native-deserialization surface detector. |
-| `check_java_deserialization_acceptance(finding: dict, inputs: dict, project: Project)` | 5753 | Submit a benign serialized String and require a parse-error control. |
-| `check_java_deserialization_acceptance.send(value: str)` | 5785 | راجع التنفيذ والـcallers في الملف. |
-| `check_disclosure_endpoint(finding: dict, inputs: dict, project: Project)` | 5851 | Read-only disclosure probe: robots.txt, crossdomain.xml, or version headers. |
-| `check_reflected_marker(finding: dict, inputs: dict, project: Project)` | 5927 | Is a marker reflected unescaped into an HTML context? |
-| `_json_documents(body: str)` | 6007 | Parse a JSON response, including a JSON string embedded in a page. |
-| `_json_contains(value, needle: str)` | 6033 | راجع التنفيذ والـcallers في الملف. |
-| `check_reflected_json_marker(finding: dict, inputs: dict, project: Project)` | 6043 | Is a marker reflected raw into a parsed JSON value and a DOM sink? |
-| `check_direct_file_access(finding: dict, inputs: dict, project: Project)` | 6126 | Can a file in a page-declared restricted folder be read anonymously? |
-| `check_user_agent_access(finding: dict, inputs: dict, project: Project)` | 6199 | Is an access decision made solely from the User-Agent string? |
-| `check_cookie_markup_sink(finding: dict, inputs: dict, project: Project)` | 6264 | Does a cookie store raw markup, and does a consumer render it? |
-| `check_reflected_script_xss(finding: dict, inputs: dict, project: Project)` | 6345 | Is a raw script payload reflected into an HTML response? |
-| `check_reflected_script_xss.send(value: str)` | 6420 | راجع التنفيذ والـcallers في الملف. |
-| `check_boolean_param_access(finding: dict, inputs: dict, project: Project)` | 6541 | Does a boolean URL parameter unlock a page that was denied? |
-| `check_boolean_param_access.get(value: str)` | 6574 | راجع التنفيذ والـcallers في الملف. |
-| `check_boolean_param_access.has_marker(text: str, marker: str)` | 6586 | راجع التنفيذ والـcallers في الملف. |
-| `check_session_id_in_url(finding: dict, inputs: dict, project: Project)` | 6622 | Is a live session identifier placed in a redirect URL? |
-| `check_session_id_in_url._candidates(target: str)` | 6665 | (name, value, where) for query and path matrix parameters. |
-| `check_directory_listing_traversal(finding: dict, inputs: dict, project: Project)` | 6721 | Does a directory parameter list a directory above the web root? |
-| `check_directory_listing_traversal.get(value: str)` | 6750 | راجع التنفيذ والـcallers في الملف. |
-| `check_directory_listing_traversal.entries(text: str)` | 6754 | راجع التنفيذ والـcallers في الملف. |
-| `check_xxe_file_read(finding: dict, inputs: dict, project: Project)` | 6796 | Does an XML endpoint resolve an external entity to a local file? |
-| `check_stored_header_markup(finding: dict, inputs: dict, project: Project)` | 6867 | A request header is persisted by the app and rendered on a later GET. |
-| `check_stored_header_markup._send(value: str)` | 6908 | راجع التنفيذ والـcallers في الملف. |
-| `check_ldap_injection(finding: dict, inputs: dict, project: Project)` | 6945 | Does a wildcard in a directory field widen the search? |
-| `check_ldap_injection._post(value: str)` | 6972 | راجع التنفيذ والـcallers في الملف. |
-| `check_xpath_injection(finding: dict, inputs: dict, project: Project)` | 7019 | Error-based XPath injection, bounded to two GETs. |
-| `check_xpath_injection.answer(verdict: str, summary: str)` | 7064 | راجع التنفيذ والـcallers في الملف. |
-| `check_idor_swap(finding: dict, inputs: dict, project: Project)` | 7094 | Read another object through a tampered identifier (assisted). |
-| `check_upload_canary(finding: dict, inputs: dict, project: Project)` | 7159 | Upload a harmless text canary and read it back. |
-| `check_logout_invalidation(finding: dict, inputs: dict, project: Project)` | 7261 | Does the old session cookie still read a protected page after logout? |
-| `_cookie_pairs(raw: str)` | 7379 | Every cookie pair from a combined Set-Cookie header, attributes dropped. |
-| `check_captcha_reuse(finding: dict, inputs: dict, project: Project)` | 7394 | Is one valid CAPTCHA value accepted twice? |
-| `check_captcha_reuse.submit()` | 7429 | راجع التنفيذ والـcallers في الملف. |
-| `check_backup_file(finding: dict, inputs: dict, project: Project)` | 7471 | Is a backup/editor copy of this page served as source? |
-| `check_wsdl_endpoint(finding: dict, inputs: dict, project: Project)` | 7531 | Does the SOAP endpoint publish its WSDL without authentication? |
-| `needs_input(playbook_id: str)` | 8207 | راجع التنفيذ والـcallers في الملف. |
-| `is_automated(playbook_id: str)` | 8211 | راجع التنفيذ والـcallers في الملف. |
-| `prefill_fields(finding: dict, fields: list[InputField])` | 8215 | A-26: derive approve-form defaults from the finding's own raw_json. |
-| `_validate_inputs(playbook_id: str, inputs: dict)` | 8321 | Returns an error string, or None when inputs are acceptable. |
-| `_playbook_labels(playbook_id: str)` | 8365 | (WSTG category, severity) for a playbook id; ("INFO", None) if unknown. |
-| `promote_confirmed(project: Project, match_id: int, playbook_id: str, finding_id, result: CheckResult, approved_by: str, secrets: Optional[list[str]]=None)` | 8379 | Record a `confirmed` check result as a finding (never raises upward). |
-| `run_check(project: Project, match_id: int, playbook_id: str, finding: dict, inputs: dict, approved_by: str, session: str='')` | 8425 | Central runner: scope first, approve, execute, audit. Never raises. |
-| `_audit(project: Project, match_id: int, playbook_id: str, approved_by: str, result: CheckResult, secrets: list[str], executed: bool=True)` | 8534 | Write the audit trail. executed=False = blocked BEFORE anything ran |
-| `record_manual_verdict(project: Project, match_id: int, playbook_id: str, verdict: Verdict, note: str, approved_by: str)` | 8556 | For checks with no automation (or assisted ones the operator ran by |
+| `_second_order_write_rejected(code: int, headers: dict, body: str)` | 4990 | A 2xx is not acceptance if the application marks the write as failed. |
+| `_second_order_form_values(url: str, field: str, headers: dict[str, str], exchanges: list[HTTPExchange])` | 5020 | Read the POST form, if this URL serves one. |
+| `_second_order_sink_urls(project: Project, finding: dict, action: str, inputs: dict)` | 5073 | Explicit sinks first; otherwise every same-service discovered GET page. |
+| `_second_order_sink_urls._service(parts)` | 5086 | راجع التنفيذ والـcallers في الملف. |
+| `_second_order_sink_urls.add(candidate: str, *, must_scope: bool=True)` | 5096 | راجع التنفيذ والـcallers في الملف. |
+| `_second_order_canary_write(finding: dict, inputs: dict, project: Project)` | 5160 | One approved canary write, then bounded read-only sink checks. |
+| `_second_order_read(finding: dict, inputs: dict, project: Project)` | 5360 | راجع التنفيذ والـcallers في الملف. |
+| `_second_order_read._answer(verdict: str, summary: str)` | 5425 | راجع التنفيذ والـcallers في الملف. |
+| `check_host_header_injection(finding: dict, inputs: dict, project: Project)` | 5468 | Does the app build absolute URLs from the client's Host header? |
+| `check_host_header_injection._answer(verdict: str, summary: str, evidence: str)` | 5493 | راجع التنفيذ والـcallers في الملف. |
+| `_traversal_payloads(file_name: str)` | 5559 | The fixed spellings, retargeted at the operator's file. |
+| `check_traversal_file_read(finding: dict, inputs: dict, project: Project)` | 5573 | Proof-by-read for directory traversal / LFI. |
+| `check_traversal_file_read._with(value: str)` | 5615 | راجع التنفيذ والـcallers في الملف. |
+| `check_java_deserialization_surface(finding: dict, inputs: dict, project: Project)` | 5681 | Read-only Java-native-deserialization surface detector. |
+| `check_java_deserialization_acceptance(finding: dict, inputs: dict, project: Project)` | 5791 | Submit a benign serialized String and require a parse-error control. |
+| `check_java_deserialization_acceptance.send(value: str)` | 5823 | راجع التنفيذ والـcallers في الملف. |
+| `check_disclosure_endpoint(finding: dict, inputs: dict, project: Project)` | 5889 | Read-only disclosure probe: robots.txt, crossdomain.xml, or version headers. |
+| `check_reflected_marker(finding: dict, inputs: dict, project: Project)` | 5965 | Is a marker reflected unescaped into an HTML context? |
+| `_json_documents(body: str)` | 6045 | Parse a JSON response, including a JSON string embedded in a page. |
+| `_json_contains(value, needle: str)` | 6071 | راجع التنفيذ والـcallers في الملف. |
+| `check_reflected_json_marker(finding: dict, inputs: dict, project: Project)` | 6081 | Is a marker reflected raw into a parsed JSON value and a DOM sink? |
+| `check_direct_file_access(finding: dict, inputs: dict, project: Project)` | 6164 | Can a file in a page-declared restricted folder be read anonymously? |
+| `check_user_agent_access(finding: dict, inputs: dict, project: Project)` | 6237 | Is an access decision made solely from the User-Agent string? |
+| `check_cookie_markup_sink(finding: dict, inputs: dict, project: Project)` | 6302 | Does a cookie store raw markup, and does a consumer render it? |
+| `check_reflected_script_xss(finding: dict, inputs: dict, project: Project)` | 6383 | Is a raw script payload reflected into an HTML response? |
+| `check_reflected_script_xss.send(value: str)` | 6458 | راجع التنفيذ والـcallers في الملف. |
+| `check_boolean_param_access(finding: dict, inputs: dict, project: Project)` | 6579 | Does a boolean URL parameter unlock a page that was denied? |
+| `check_boolean_param_access.get(value: str)` | 6612 | راجع التنفيذ والـcallers في الملف. |
+| `check_boolean_param_access.has_marker(text: str, marker: str)` | 6624 | راجع التنفيذ والـcallers في الملف. |
+| `check_session_id_in_url(finding: dict, inputs: dict, project: Project)` | 6660 | Is a live session identifier placed in a redirect URL? |
+| `check_session_id_in_url._candidates(target: str)` | 6703 | (name, value, where) for query and path matrix parameters. |
+| `check_directory_listing_traversal(finding: dict, inputs: dict, project: Project)` | 6759 | Does a directory parameter list a directory above the web root? |
+| `check_directory_listing_traversal.get(value: str)` | 6788 | راجع التنفيذ والـcallers في الملف. |
+| `check_directory_listing_traversal.entries(text: str)` | 6792 | راجع التنفيذ والـcallers في الملف. |
+| `check_xxe_file_read(finding: dict, inputs: dict, project: Project)` | 6834 | Does an XML endpoint resolve an external entity to a local file? |
+| `check_stored_header_markup(finding: dict, inputs: dict, project: Project)` | 6905 | A request header is persisted by the app and rendered on a later GET. |
+| `check_stored_header_markup._send(value: str)` | 6946 | راجع التنفيذ والـcallers في الملف. |
+| `check_ldap_injection(finding: dict, inputs: dict, project: Project)` | 6983 | Does a wildcard in a directory field widen the search? |
+| `check_ldap_injection._post(value: str)` | 7010 | راجع التنفيذ والـcallers في الملف. |
+| `check_xpath_injection(finding: dict, inputs: dict, project: Project)` | 7057 | Error-based XPath injection, bounded to two GETs. |
+| `check_xpath_injection.answer(verdict: str, summary: str)` | 7102 | راجع التنفيذ والـcallers في الملف. |
+| `check_idor_swap(finding: dict, inputs: dict, project: Project)` | 7132 | Read another object through a tampered identifier (assisted). |
+| `check_upload_canary(finding: dict, inputs: dict, project: Project)` | 7197 | Upload a harmless text canary and read it back. |
+| `check_logout_invalidation(finding: dict, inputs: dict, project: Project)` | 7299 | Does the old session cookie still read a protected page after logout? |
+| `_cookie_pairs(raw: str)` | 7417 | Every cookie pair from a combined Set-Cookie header, attributes dropped. |
+| `check_captcha_reuse(finding: dict, inputs: dict, project: Project)` | 7432 | Is one valid CAPTCHA value accepted twice? |
+| `check_captcha_reuse.submit()` | 7467 | راجع التنفيذ والـcallers في الملف. |
+| `check_backup_file(finding: dict, inputs: dict, project: Project)` | 7509 | Is a backup/editor copy of this page served as source? |
+| `check_wsdl_endpoint(finding: dict, inputs: dict, project: Project)` | 7569 | Does the SOAP endpoint publish its WSDL without authentication? |
+| `needs_input(playbook_id: str)` | 8245 | راجع التنفيذ والـcallers في الملف. |
+| `is_automated(playbook_id: str)` | 8249 | راجع التنفيذ والـcallers في الملف. |
+| `prefill_fields(finding: dict, fields: list[InputField])` | 8253 | A-26: derive approve-form defaults from the finding's own raw_json. |
+| `_validate_inputs(playbook_id: str, inputs: dict)` | 8359 | Returns an error string, or None when inputs are acceptable. |
+| `_playbook_labels(playbook_id: str)` | 8403 | (WSTG category, severity) for a playbook id; ("INFO", None) if unknown. |
+| `promote_confirmed(project: Project, match_id: int, playbook_id: str, finding_id, result: CheckResult, approved_by: str, secrets: Optional[list[str]]=None)` | 8417 | Record a `confirmed` check result as a finding (never raises upward). |
+| `run_check(project: Project, match_id: int, playbook_id: str, finding: dict, inputs: dict, approved_by: str, session: str='')` | 8463 | Central runner: scope first, approve, execute, audit. Never raises. |
+| `_audit(project: Project, match_id: int, playbook_id: str, approved_by: str, result: CheckResult, secrets: list[str], executed: bool=True)` | 8572 | Write the audit trail. executed=False = blocked BEFORE anything ran |
+| `record_manual_verdict(project: Project, match_id: int, playbook_id: str, verdict: Verdict, note: str, approved_by: str)` | 8594 | For checks with no automation (or assisted ones the operator ran by |
 
 ## app/checks_pilot/Buffy_apache_traversal.py
 
@@ -11572,17 +11573,19 @@
 | `SecondOrderWriteTests.test_the_observed_email_type_shapes_the_canary.email_form(method, url, **kw)` | 99 | راجع التنفيذ والـcallers في الملف. |
 | `SecondOrderWriteTests.test_an_accepted_write_with_no_sink_hit_is_inconclusive(self)` | 111 | راجع التنفيذ والـcallers في الملف. |
 | `SecondOrderWriteTests.test_a_rejected_write_never_scans_sinks(self)` | 116 | راجع التنفيذ والـcallers في الملف. |
-| `SecondOrderWriteTests.test_a_mutation_gate_refusal_is_an_error(self)` | 123 | راجع التنفيذ والـcallers في الملف. |
-| `SecondOrderWriteTests.test_a_mutation_gate_refusal_is_an_error.gated(method, url, **kw)` | 125 | راجع التنفيذ والـcallers في الملف. |
-| `SecondOrderWriteTests.test_confirm_is_mandatory(self)` | 133 | راجع التنفيذ والـcallers في الملف. |
-| `SecondOrderWriteTests.test_a_credential_or_token_field_is_refused(self)` | 140 | راجع التنفيذ والـcallers في الملف. |
-| `SecondOrderWriteTests.test_an_auth_question_field_is_refused_before_any_request(self)` | 148 | راجع التنفيذ والـcallers في الملف. |
-| `SecondOrderWriteTests.test_progress_and_non_content_fields_are_refused(self)` | 156 | راجع التنفيذ والـcallers في الملف. |
-| `SecondOrderWriteTests.test_a_validation_action_is_refused_before_the_form_get(self)` | 164 | راجع التنفيذ والـcallers في الملف. |
-| `SecondOrderWriteTests.test_an_auth_form_action_is_refused_before_the_post(self)` | 173 | راجع التنفيذ والـcallers في الملف. |
-| `SecondOrderWriteTests.test_an_auth_form_action_is_refused_before_the_post.auth_form(method, url, **kw)` | 175 | راجع التنفيذ والـcallers في الملف. |
-| `SecondOrderWriteTests.test_an_explicit_sink_on_another_service_is_refused_after_the_write(self)` | 187 | راجع التنفيذ والـcallers في الملف. |
-| `SecondOrderWriteTests.test_auto_checks_cannot_invent_the_required_mode(self)` | 193 | راجع التنفيذ والـcallers في الملف. |
+| `SecondOrderWriteTests.test_an_application_failure_envelope_never_scans_sinks(self)` | 123 | راجع التنفيذ والـcallers في الملف. |
+| `SecondOrderWriteTests.test_an_application_failure_envelope_never_scans_sinks.failed(method, url, **kw)` | 127 | راجع التنفيذ والـcallers في الملف. |
+| `SecondOrderWriteTests.test_a_mutation_gate_refusal_is_an_error(self)` | 138 | راجع التنفيذ والـcallers في الملف. |
+| `SecondOrderWriteTests.test_a_mutation_gate_refusal_is_an_error.gated(method, url, **kw)` | 140 | راجع التنفيذ والـcallers في الملف. |
+| `SecondOrderWriteTests.test_confirm_is_mandatory(self)` | 148 | راجع التنفيذ والـcallers في الملف. |
+| `SecondOrderWriteTests.test_a_credential_or_token_field_is_refused(self)` | 155 | راجع التنفيذ والـcallers في الملف. |
+| `SecondOrderWriteTests.test_an_auth_question_field_is_refused_before_any_request(self)` | 163 | راجع التنفيذ والـcallers في الملف. |
+| `SecondOrderWriteTests.test_progress_and_non_content_fields_are_refused(self)` | 171 | راجع التنفيذ والـcallers في الملف. |
+| `SecondOrderWriteTests.test_a_validation_action_is_refused_before_the_form_get(self)` | 179 | راجع التنفيذ والـcallers في الملف. |
+| `SecondOrderWriteTests.test_an_auth_form_action_is_refused_before_the_post(self)` | 188 | راجع التنفيذ والـcallers في الملف. |
+| `SecondOrderWriteTests.test_an_auth_form_action_is_refused_before_the_post.auth_form(method, url, **kw)` | 190 | راجع التنفيذ والـcallers في الملف. |
+| `SecondOrderWriteTests.test_an_explicit_sink_on_another_service_is_refused_after_the_write(self)` | 202 | راجع التنفيذ والـcallers في الملف. |
+| `SecondOrderWriteTests.test_auto_checks_cannot_invent_the_required_mode(self)` | 208 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_services.py
 

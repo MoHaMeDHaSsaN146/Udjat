@@ -10,7 +10,8 @@
   families remain intentionally inconclusive rather than being guessed at.
 - **Second-order live:** `reviewText` on `/WebGoat/csrf/review` confirmed
   storage with `udjat-so-41826ad2c30f`; `message` on
-  `/WebGoat/csrf/feedback/message` accepted but no sink hit (inconclusive).
+  `/WebGoat/csrf/feedback/message` is wrong context: the controller rejects
+  the form body and stores only a random session UUID, never the message.
   Evidence: `labs/webgoat/evidence/second-order-canary-2026-11-15-v5.txt`.
 - **second-order detector:** working `read` mode and bounded `write` mode (one
   approved canary POST, up to 20 read-only discovered sinks).
@@ -41,6 +42,19 @@ endpoints, 219 captures, **22 suggestions** (11 throttle, 4 upload, 4 SQLmap,
 coverage gate (3 < 10), not a login failure. **Targeted tests:** 39 detection,
 17 upload, 113 second-order/endpoint-inputs; all OK. **Full gate:** 3318 tests
 in 1273.334s — OK (skipped=1), exit 0 (`/tmp/udjat-full-20261116.log`).
+
+**Follow-up (2026-11-16):** the anonymous 302 cannot reach the lesson
+controller: WebGoat 2025.3's `WebSecurityConfig` permits only nine
+static/registration/actuator matchers, then requires authentication for every
+other route; `/csrf/review` and `/csrf/feedback/message` are not permitted.
+`message` is wrong context, not storage: form-encoded POST returns
+`lessonCompleted:false` with a JSON parse exception, and `CSRFFeedback`
+stores only a random session UUID, never the map. A content-field census found
+no additional safe untested field. The write path now stops on a 2xx JSON
+failure envelope (`2102a02`). Evidence:
+`labs/webgoat/evidence/webgoat-302-security-proof-2026-11-16.txt` and
+`second-order-message-audit-2026-11-16.txt`. Full gate must be rerun after
+`2102a02`.
 
 ## Second-order write path + 20 false-family classification (2026-11-15, follow-up)
 

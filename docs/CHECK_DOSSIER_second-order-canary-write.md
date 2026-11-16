@@ -69,6 +69,12 @@ there is no default and no `auto_checks` path.
 
 - The POST answers 2xx (or a normal 3xx redirect) and the account page still
   loads; the write must be accepted, not silently rejected.
+- A 2xx is not acceptance by itself. If the body is an explicit JSON failure
+  envelope (`success:false`, `lessonCompleted:false`, or an exception/failure
+  feedback string), write mode stops before reading sinks and reports the
+  application rejection. This was measured on WebGoat's CSRF feedback
+  challenge: the form fields are parsed into a map and discarded; only a
+  random session UUID is stored.
 - At least one sink returns 2xx whose body contains the exact `CANARY` string
   **raw**, not `CANARY` HTML-escaped.
 - The tool records `confirmed` only for a raw hit; the evidence names the sink
@@ -85,6 +91,8 @@ there is no default and no `auto_checks` path.
   request URL is not storage.
 - If the POST is redirected to a login page, the write likely did not happen;
   do not count the redirect as acceptance.
+- If the POST returns 200 with `lessonCompleted:false` or a parse exception,
+  do not scan sinks; the application rejected the write.
 - If the value is visible only in the POST response, that is the write echo,
   not second-order storage. Re-read a different page from the same discovery.
 - Stop after one POST and the 20-GET cap; a negative is inconclusive, not a
