@@ -112,7 +112,7 @@ effect. Proof:
 
 | Class | Rows | Detail |
 |---|---:|---|
-| Confirmed vulnerability class | **5** | 4 SQLi (`attack2/3/4`, `column`) + 1 CSRF (`SecurePasswords/assignment`) |
+| Confirmed vulnerability finding | **5** | 4 SQLi (`attack2/3/4`, `column`) + 1 CSRF (`SecurePasswords/assignment`) |
 | Confirmed storage | **1** | `reviewText` on `/WebGoat/csrf/review` |
 | Inconclusive by design | **15** | 11 login-throttle + 4 file-upload |
 | Wrong context | **1** | `message` on `/WebGoat/csrf/feedback/message` |
@@ -190,7 +190,7 @@ real account writes were the two documented inert review canaries. The
 ## Final state
 
 The round is closed for review. The result is a smaller, honestly classified
-queue plus six confirmed surfaces (five vulnerability classes and one storage
+queue plus six confirmed surfaces (five vulnerability findings and one storage
 proof), not a claim that the remaining 15 rows are clean. The next useful work
 would need a safe way to test throttling beyond three attempts, a direct
 uploaded-file sink, or a general second-order storage precondition; none of
