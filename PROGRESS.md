@@ -41,7 +41,7 @@ endpoints, 219 captures, **22 suggestions** (11 throttle, 4 upload, 4 SQLmap,
 2 second-order, 1 CSRF). The `partial` label is the collector's parameter
 coverage gate (3 < 10), not a login failure. **Targeted tests:** 39 detection,
 17 upload, 113 second-order/endpoint-inputs; all OK. **Full gate:** 3318 tests
-in 1273.334s — OK (skipped=1), exit 0 (`/tmp/udjat-full-20261116.log`).
+in 1363.763s — OK (skipped=2), exit 0 (`/tmp/udjat-full-20261116b.log`).
 
 **Follow-up (2026-11-16):** the anonymous 302 cannot reach the lesson
 controller: WebGoat 2025.3's `WebSecurityConfig` permits only nine
@@ -53,8 +53,8 @@ stores only a random session UUID, never the map. A content-field census found
 no additional safe untested field. The write path now stops on a 2xx JSON
 failure envelope (`2102a02`). Evidence:
 `labs/webgoat/evidence/webgoat-302-security-proof-2026-11-16.txt` and
-`second-order-message-audit-2026-11-16.txt`. Full gate must be rerun after
-`2102a02`.
+`second-order-message-audit-2026-11-16.txt`. The full gate after `2102a02` passed:
+**3319 tests in 1363.763s — OK (skipped=2)**, exit 0.
 
 ## Second-order write path + 20 false-family classification (2026-11-15, follow-up)
 
