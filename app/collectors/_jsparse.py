@@ -64,8 +64,20 @@ _XHR_RE = re.compile(
     r"\bXMLHttpRequest\b.{0,200}?\bopen\s*\(\s*[\"']([A-Z]+)[\"']\s*,\s*[\"'`]([^\"'`]+)",
     re.IGNORECASE | re.DOTALL)
 
+# A bare same-origin API path literal. Minified bundles often keep routes in
+# a lookup table (`"/identity/api/v1/user/vehicle"`) rather than at a
+# fetch/axios call site, so call-site parsing alone misses the whole surface.
 # Any absolute http(s) URL literal (catches hardcoded base URLs / API roots).
 _ABS_URL_RE = re.compile(r"https?://[^\s\"'`<>\\]+", re.IGNORECASE)
+
+# The filter is deliberately generic: an `api|rest|graphql|vN` path segment,
+# not a framework or benchmark name.
+_JS_PATH_RE = re.compile(r"[\"'`](/?[^\"'`\s]{1,240})[\"'`]")
+_API_SEGMENT_RE = re.compile(r"(?:^|/)(?:api|rest|graphql|v[1-9][0-9]*)(?:/|$)", re.I)
+_STATIC_PATH_RE = re.compile(
+    r"(?:^|/)(?:static|assets?|images?|fonts?|media|dist|build)/"
+    r"|\.(?:js|mjs|css|map|png|jpe?g|gif|svg|ico|woff2?|ttf|eot|webp|avif)$",
+    re.I)
 _METHOD_RE = re.compile(r"\bmethod\s*:\s*[\"'](GET|POST|PUT|PATCH|DELETE)[\"']", re.IGNORECASE)
 
 _SKIP_SCHEMES = ("javascript:", "mailto:", "tel:", "data:", "blob:", "about:")
@@ -212,6 +224,23 @@ def extract_refs(text: str, page_url: str, is_js: bool) -> list[Ref]:
             add(API, m.group(2), m.group(1).upper())
         for m in _ABS_URL_RE.finditer(text):
             add(API, m.group(0))
+        for m in _JS_PATH_RE.finditer(text):
+            candidate = m.group(1).strip()
+            if (not candidate
+                    or "://" in candidate
+                    or candidate.startswith(("//", "#", "?"))
+                    or "${" in candidate
+                    or _STATIC_PATH_RE.search(candidate)):
+                continue
+            # Bundle API paths are application-root-relative even when they
+            # omit the leading slash. Resolving `api/auth/login` against
+            # `/static/js/main.js` would invent `/static/js/api/auth/login`;
+            # anchor it at the origin instead.
+            probe = (candidate if candidate.startswith("/")
+                     else "/" + candidate.lstrip("./"))
+            if not _API_SEGMENT_RE.search(probe):
+                continue
+            add(API, probe)
     else:
         for m in _ATTR_RE["a"].finditer(text):
             add(LINK, _attr_val(m))

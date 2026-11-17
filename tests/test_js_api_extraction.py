@@ -43,6 +43,20 @@ class JsApiExtractionTests(unittest.TestCase):
         self.assertNotIn("alice@example.test", login.evidence)
         self.assertNotIn("secret-value", login.evidence)
 
+    def test_bare_api_path_literals_in_route_tables_are_extracted(self):
+        refs = _jsparse.extract_refs(
+            "const routes={vehicle:'/identity/api/v1/user/vehicle',"
+            "orders:\"workshop/api/v1/orders\","
+            "login:'api/auth/login',"
+            "static:'/static/js/main.js'}; ",
+            "https://shop.test/static/js/main.js", True)
+        urls = {r.url for r in refs}
+        self.assertIn("https://shop.test/identity/api/v1/user/vehicle", urls)
+        self.assertIn("https://shop.test/workshop/api/v1/orders", urls)
+        self.assertIn("https://shop.test/api/auth/login", urls)
+        self.assertNotIn("https://shop.test/static/js/main.js", urls)
+        self.assertNotIn("https://shop.test/static/js/api/auth/login", urls)
+
 
 if __name__ == "__main__":
     unittest.main()
