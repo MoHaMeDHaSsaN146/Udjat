@@ -35,38 +35,38 @@
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `_NoRedirect.redirect_request(self, req, fp, code, msg, headers, newurl)` | 114 | راجع التنفيذ والـcallers في الملف. |
-| `_direct(req, timeout=TIMEOUT)` | 121 | راجع التنفيذ والـcallers في الملف. |
-| `_text(raw: bytes)` | 125 | راجع التنفيذ والـcallers في الملف. |
-| `_json(raw: bytes)` | 129 | راجع التنفيذ والـcallers في الملف. |
-| `Probe.__init__(self, opener: Callable | None=None, confirm: Callable | None=None, timeout: int=TIMEOUT, max_requests: int=MAX_REQUESTS)` | 139 | راجع التنفيذ والـcallers في الملف. |
-| `Probe.request(self, method: str, url: str, *, headers: dict | None=None, data: bytes | None=None, reason: str='active web detection')` | 149 | راجع التنفيذ والـcallers في الملف. |
-| `_finding(check: str, category: str, title: str, url: str, path: str, status: int, evidence: str, **raw)` | 205 | راجع التنفيذ والـcallers في الملف. |
-| `_home_page(probe: Probe, base: str)` | 212 | راجع التنفيذ والـcallers في الملف. |
-| `_emails(text: str)` | 217 | راجع التنفيذ والـcallers في الملف. |
-| `_token_key(data)` | 224 | راجع التنفيذ والـcallers في الملف. |
-| `_login_ok(resp)` | 238 | راجع التنفيذ والـcallers في الملف. |
-| `_token_value(data)` | 244 | The actual token value, never logged or returned in evidence. |
-| `_post_login(probe: Probe, url: str, identity: str, user: str, password: str)` | 264 | راجع التنفيذ والـcallers في الملف. |
-| `_login_bypasses(probe: Probe, base: str)` | 273 | راجع التنفيذ والـcallers في الملف. |
-| `_registration(probe: Probe, base: str)` | 357 | راجع التنفيذ والـcallers في الملف. |
-| `_exposed_paths(probe: Probe, base: str)` | 411 | راجع التنفيذ والـcallers في الملف. |
-| `_cors(probe: Probe, base: str)` | 438 | راجع التنفيذ والـcallers في الملف. |
-| `_public_feedback(probe: Probe, base: str)` | 457 | Public feedback that carries user identifiers/email fragments. |
-| `_stored_markup(probe: Probe, base: str)` | 495 | A product/API response contains active markup, not just a reflection. |
-| `_graphql_introspection(probe: Probe, base: str)` | 514 | Unauthenticated GET-only introspection probe; no schema is stored. |
-| `_jwt_claims(token: str)` | 544 | راجع التنفيذ والـcallers في الملف. |
-| `_authz(probe: Probe, base: str)` | 552 | Read-only object/collection access check with one throwaway account. |
-| `_backup_bypass(probe: Probe, base: str)` | 640 | Encoded-NUL suffix bypasses a server-side extension allowlist. |
-| `_access_logs(probe: Probe, base: str)` | 671 | A directory listing can expose rotated access logs. |
-| `_admin_config(probe: Probe, base: str)` | 701 | راجع التنفيذ والـcallers في الملف. |
-| `_scoreboard(probe: Probe, base: str)` | 719 | راجع التنفيذ والـcallers في الملف. |
-| `_sql_error_disclosure(probe: Probe, base: str)` | 739 | راجع التنفيذ والـcallers في الملف. |
-| `_error_disclosure(probe: Probe, base: str)` | 758 | راجع التنفيذ والـcallers في الملف. |
-| `_open_redirect(probe: Probe, base: str)` | 776 | راجع التنفيذ والـcallers في الملف. |
-| `catalog()` | 863 | JSON-safe check metadata for the API and settings page. |
-| `_selected_checks(checks: list[str] | tuple[str, ...] | None)` | 872 | راجع التنفيذ والـcallers في الملف. |
-| `run(project, base_url: str, *, opener: Callable | None=None, confirm: Callable | None=None, timeout: int=TIMEOUT, max_requests: int=MAX_REQUESTS, checks: list[str] | tuple[str, ...] | None=None)` | 882 | Run selected detection families once, bounded, with per-check status. |
+| `_NoRedirect.redirect_request(self, req, fp, code, msg, headers, newurl)` | 116 | راجع التنفيذ والـcallers في الملف. |
+| `_direct(req, timeout=TIMEOUT)` | 123 | راجع التنفيذ والـcallers في الملف. |
+| `_text(raw: bytes)` | 127 | راجع التنفيذ والـcallers في الملف. |
+| `_json(raw: bytes)` | 131 | راجع التنفيذ والـcallers في الملف. |
+| `Probe.__init__(self, opener: Callable | None=None, confirm: Callable | None=None, timeout: int=TIMEOUT, max_requests: int=MAX_REQUESTS, auth: AuthStage | None=None)` | 141 | راجع التنفيذ والـcallers في الملف. |
+| `Probe.request(self, method: str, url: str, *, headers: dict | None=None, data: bytes | None=None, reason: str='active web detection', use_auth: bool=True)` | 156 | راجع التنفيذ والـcallers في الملف. |
+| `_finding(check: str, category: str, title: str, url: str, path: str, status: int, evidence: str, **raw)` | 216 | راجع التنفيذ والـcallers في الملف. |
+| `_home_page(probe: Probe, base: str)` | 223 | راجع التنفيذ والـcallers في الملف. |
+| `_emails(text: str)` | 228 | راجع التنفيذ والـcallers في الملف. |
+| `_token_key(data)` | 235 | راجع التنفيذ والـcallers في الملف. |
+| `_login_ok(resp)` | 249 | راجع التنفيذ والـcallers في الملف. |
+| `_token_value(data)` | 255 | The actual token value, never logged or returned in evidence. |
+| `_post_login(probe: Probe, url: str, identity: str, user: str, password: str)` | 275 | راجع التنفيذ والـcallers في الملف. |
+| `_login_bypasses(probe: Probe, base: str)` | 284 | راجع التنفيذ والـcallers في الملف. |
+| `_registration(probe: Probe, base: str)` | 368 | راجع التنفيذ والـcallers في الملف. |
+| `_exposed_paths(probe: Probe, base: str)` | 423 | راجع التنفيذ والـcallers في الملف. |
+| `_cors(probe: Probe, base: str)` | 450 | راجع التنفيذ والـcallers في الملف. |
+| `_public_feedback(probe: Probe, base: str)` | 469 | Public feedback that carries user identifiers/email fragments. |
+| `_stored_markup(probe: Probe, base: str)` | 507 | A product/API response contains active markup, not just a reflection. |
+| `_graphql_introspection(probe: Probe, base: str)` | 526 | Unauthenticated GET-only introspection probe; no schema is stored. |
+| `_jwt_claims(token: str)` | 556 | راجع التنفيذ والـcallers في الملف. |
+| `_authz(probe: Probe, base: str)` | 564 | Read-only object/collection access check with one throwaway account. |
+| `_backup_bypass(probe: Probe, base: str)` | 653 | Encoded-NUL suffix bypasses a server-side extension allowlist. |
+| `_access_logs(probe: Probe, base: str)` | 684 | A directory listing can expose rotated access logs. |
+| `_admin_config(probe: Probe, base: str)` | 714 | راجع التنفيذ والـcallers في الملف. |
+| `_scoreboard(probe: Probe, base: str)` | 732 | راجع التنفيذ والـcallers في الملف. |
+| `_sql_error_disclosure(probe: Probe, base: str)` | 752 | راجع التنفيذ والـcallers في الملف. |
+| `_error_disclosure(probe: Probe, base: str)` | 771 | راجع التنفيذ والـcallers في الملف. |
+| `_open_redirect(probe: Probe, base: str)` | 789 | راجع التنفيذ والـcallers في الملف. |
+| `catalog()` | 876 | JSON-safe check metadata for the API and settings page. |
+| `_selected_checks(checks: list[str] | tuple[str, ...] | None)` | 885 | راجع التنفيذ والـcallers في الملف. |
+| `run(project, base_url: str, *, opener: Callable | None=None, confirm: Callable | None=None, timeout: int=TIMEOUT, max_requests: int=MAX_REQUESTS, checks: list[str] | tuple[str, ...] | None=None, session_name: str | None=None)` | 895 | Run selected detection families once, bounded, with per-check status. |
 
 ## app/active_web_config.py
 
@@ -168,6 +168,16 @@
 | `fetch_well_known(project, host: str, label: str='well-known')` | 325 | Fetch the fixed .well-known set; endpoint-bearing JSON becomes operations. |
 | `record(project, result: dict, scan_id: int | None=None)` | 383 | Persist operations: concrete paths become endpoints, templates stay findings. |
 | `list_operations(project, limit: int=200)` | 424 | راجع التنفيذ والـcallers في الملف. |
+
+## app/auth_stage.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `AuthStage.__init__(self, project, session_name: str | None=None)` | 32 | راجع التنفيذ والـcallers في الملف. |
+| `AuthStage.configured(self)` | 43 | راجع التنفيذ والـcallers في الملف. |
+| `AuthStage.headers_for(self, url: str)` | 46 | Session headers for exactly this URL, or an empty mapping. |
+| `AuthStage.apply(self, url: str, headers: dict[str, str] | None=None)` | 80 | Merge session headers under explicit per-request headers. |
+| `AuthStage.summary(self)` | 90 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/authcrawl.py
 
@@ -2664,15 +2674,15 @@
 |---|---:|---|
 | `_attr_re(tag: str, attr: str)` | 29 | راجع التنفيذ والـcallers في الملف. |
 | `_attr_val(m: 're.Match')` | 43 | راجع التنفيذ والـcallers في الملف. |
-| `_clean(raw: str)` | 74 | راجع التنفيذ والـcallers في الملف. |
-| `_balanced_object(text: str, start: int=0)` | 92 | Return the first balanced `{...}` literal at/after start, or "". |
-| `_json_keys(fragment: str)` | 121 | Top-level JSON/object keys only; no values leave this parser. |
-| `_method_in_window(window: str)` | 142 | راجع التنفيذ والـcallers في الملف. |
-| `_fetch_body(window: str)` | 147 | راجع التنفيذ والـcallers في الملف. |
-| `extract_refs(text: str, page_url: str, is_js: bool)` | 153 | All outbound http(s) references in an HTML page or a JS file. |
-| `extract_refs.add(kind: str, raw: str, method: str='', body_fields: tuple[str, ...]=(), body_format: str='')` | 158 | راجع التنفيذ والـcallers في الملف. |
-| `extract_secrets(text: str)` | 274 | راجع التنفيذ والـcallers في الملف. |
-| `host_of(url: str)` | 306 | راجع التنفيذ والـcallers في الملف. |
+| `_clean(raw: str)` | 86 | راجع التنفيذ والـcallers في الملف. |
+| `_balanced_object(text: str, start: int=0)` | 104 | Return the first balanced `{...}` literal at/after start, or "". |
+| `_json_keys(fragment: str)` | 133 | Top-level JSON/object keys only; no values leave this parser. |
+| `_method_in_window(window: str)` | 154 | راجع التنفيذ والـcallers في الملف. |
+| `_fetch_body(window: str)` | 159 | راجع التنفيذ والـcallers في الملف. |
+| `extract_refs(text: str, page_url: str, is_js: bool)` | 165 | All outbound http(s) references in an HTML page or a JS file. |
+| `extract_refs.add(kind: str, raw: str, method: str='', body_fields: tuple[str, ...]=(), body_format: str='')` | 170 | راجع التنفيذ والـcallers في الملف. |
+| `extract_secrets(text: str)` | 303 | راجع التنفيذ والـcallers في الملف. |
+| `host_of(url: str)` | 335 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/collectors/_shell.py
 
@@ -2705,9 +2715,9 @@
 | `_record(project: Project, result: dict, *, scan_id: int | None, source: str)` | 73 | راجع التنفيذ والـcallers في الملف. |
 | `_findings(project: Project, base: str, result: dict)` | 95 | راجع التنفيذ والـcallers في الملف. |
 | `_run(project: Project, profile: str)` | 127 | راجع التنفيذ والـcallers في الملف. |
-| `run(project: Project, workdir: Path)` | 147 | Explicit full profile: safe + gated checks selected by the project. |
-| `run_safe(project: Project, workdir: Path)` | 152 | Default-scan profile: GET-only checks, never a gated family. |
-| `run_one(project: Project, check_id: str)` | 157 | Run exactly one check for the operator; returns the raw engine result. |
+| `run(project: Project, workdir: Path)` | 159 | Explicit full profile: safe + gated checks selected by the project. |
+| `run_safe(project: Project, workdir: Path)` | 164 | Default-scan profile: GET-only checks, never a gated family. |
+| `run_one(project: Project, check_id: str)` | 169 | Run exactly one check for the operator; returns the raw engine result. |
 
 ## app/collectors/broken_links_check.py
 
@@ -2948,23 +2958,24 @@
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `sink_hits(body: str)` | 68 | sink name -> number of textual hits in one page or script. |
-| `_is_noise(hostname: str)` | 121 | راجع التنفيذ والـcallers في الملف. |
-| `_same_root(candidate: str, root: str)` | 126 | راجع التنفيذ والـcallers في الملف. |
-| `_fetch(url: str)` | 131 | Returns (final_url, lowercased headers, body head ≤ MAX_BYTES). |
-| `_base_for(host: str, cache: dict[str, str | None], base_url: str='')` | 144 | Concrete origin for this host, or None when nothing answers. |
-| `_katana_supported()` | 170 | Flags the installed katana actually supports, or None if absent. |
-| `_via_katana(project: Project, root: str, bases: list[tuple[str, str]], proxy: str | None=None)` | 184 | katana -jc -kf -fx discovery per host; None when the tier is unavailable. |
-| `_sourcemap_url(js_body: str, js_url: str)` | 241 | Matching .map URL from the trailer comment, else the sibling guess. |
-| `_sourcemap_paths(map_body: str, map_url: str)` | 260 | Original (host, path) pairs from a source-map's `sources` array. |
-| `_safe_relative(source: str)` | 292 | Traversal-safe relative store path for a reconstructed source, or None. |
-| `reconstruct_sources(workdir: Path, host: str, map_url: str, map_body: str)` | 316 | Write a map's sourcesContent into the project store as evidence. |
-| `run(project: Project, workdir: Path)` | 388 | راجع التنفيذ والـcallers في الملف. |
-| `run.host_id(hostname: str)` | 404 | راجع التنفيذ والـcallers في الملف. |
-| `run.emit_endpoint(target_host: str, url: str, via: str, ref: _jsparse.Ref | None=None)` | 417 | Phase 14.1: same-root JS references are ALSO endpoint discovery. |
-| `run.record(source_host: str, ref: _jsparse.Ref)` | 457 | راجع التنفيذ والـcallers في الملف. |
-| `run.handle_response(source_host: str, url: str, headers: dict, body: str)` | 485 | راجع التنفيذ والـcallers في الملف. |
-| `run.record_sinks(serving_host: str, url: str, body: str, inline: bool)` | 610 | One finding per (url, sink); inventory only, never a suggestion. |
+| `sink_hits(body: str)` | 69 | sink name -> number of textual hits in one page or script. |
+| `_is_noise(hostname: str)` | 122 | راجع التنفيذ والـcallers في الملف. |
+| `_same_root(candidate: str, root: str)` | 127 | راجع التنفيذ والـcallers في الملف. |
+| `_fetch(url: str, headers: dict[str, str] | None=None)` | 132 | Returns (final_url, lowercased headers, body head ≤ MAX_BYTES). |
+| `_base_for(host: str, cache: dict[str, str | None], base_url: str='')` | 152 | Concrete origin for this host, or None when nothing answers. |
+| `_katana_supported()` | 178 | Flags the installed katana actually supports, or None if absent. |
+| `_via_katana(project: Project, root: str, bases: list[tuple[str, str]], proxy: str | None=None)` | 192 | katana -jc -kf -fx discovery per host; None when the tier is unavailable. |
+| `_sourcemap_url(js_body: str, js_url: str)` | 249 | Matching .map URL from the trailer comment, else the sibling guess. |
+| `_sourcemap_paths(map_body: str, map_url: str)` | 268 | Original (host, path) pairs from a source-map's `sources` array. |
+| `_safe_relative(source: str)` | 300 | Traversal-safe relative store path for a reconstructed source, or None. |
+| `reconstruct_sources(workdir: Path, host: str, map_url: str, map_body: str)` | 324 | Write a map's sourcesContent into the project store as evidence. |
+| `run(project: Project, workdir: Path)` | 396 | راجع التنفيذ والـcallers في الملف. |
+| `run.fetch(url: str)` | 403 | One JS/page fetch with the run's host-bound session attached. |
+| `run.host_id(hostname: str)` | 417 | راجع التنفيذ والـcallers في الملف. |
+| `run.emit_endpoint(target_host: str, url: str, via: str, ref: _jsparse.Ref | None=None)` | 430 | Phase 14.1: same-root JS references are ALSO endpoint discovery. |
+| `run.record(source_host: str, ref: _jsparse.Ref)` | 470 | راجع التنفيذ والـcallers في الملف. |
+| `run.handle_response(source_host: str, url: str, headers: dict, body: str)` | 498 | راجع التنفيذ والـcallers في الملف. |
+| `run.record_sinks(serving_host: str, url: str, body: str, inline: bool)` | 623 | One finding per (url, sink); inventory only, never a suggestion. |
 
 ## app/collectors/live_hosts.py
 
@@ -5357,6 +5368,23 @@
 | `SessionsWebTests.test_har_upload_ragged_entries_survive_and_bad_label_gets_400(self)` | 563 | راجع التنفيذ والـcallers في الملف. |
 | `SessionsWebTests.test_har_upload_via_web_is_passive_and_never_creates_sessions(self)` | 582 | راجع التنفيذ والـcallers في الملف. |
 
+## tests/test_auth_stage.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_AuthHandler.log_message(self, *args)` | 25 | راجع التنفيذ والـcallers في الملف. |
+| `_AuthHandler.do_GET(self)` | 28 | راجع التنفيذ والـcallers في الملف. |
+| `AuthStageTests.setUpClass(cls)` | 40 | راجع التنفيذ والـcallers في الملف. |
+| `AuthStageTests.tearDownClass(cls)` | 49 | راجع التنفيذ والـcallers في الملف. |
+| `AuthStageTests.setUp(self)` | 53 | راجع التنفيذ والـcallers في الملف. |
+| `AuthStageTests.tearDown(self)` | 63 | راجع التنفيذ والـcallers في الملف. |
+| `AuthStageTests._session(self, host: str | None=None, *, https_only: bool=False)` | 66 | راجع التنفيذ والـcallers في الملف. |
+| `AuthStageTests.test_bound_bearer_is_attached_to_the_real_request(self)` | 71 | راجع التنفيذ والـcallers في الملف. |
+| `AuthStageTests.test_wrong_host_never_receives_the_token(self)` | 86 | راجع التنفيذ والـcallers في الملف. |
+| `AuthStageTests.test_https_only_session_is_refused_over_cleartext_http(self)` | 101 | راجع التنفيذ والـcallers في الملف. |
+| `AuthStageTests.test_explicit_request_headers_win_over_the_run_session(self)` | 107 | راجع التنفيذ والـcallers في الملف. |
+| `AuthStageTests.test_no_session_keeps_the_request_anonymous(self)` | 114 | راجع التنفيذ والـcallers في الملف. |
+
 ## tests/test_authlogin.py
 
 | الدالة / method | السطر | الوصف |
@@ -7119,6 +7147,7 @@
 | `JsApiExtractionTests.test_fetch_json_body_and_method_are_extracted(self)` | 20 | راجع التنفيذ والـcallers في الملف. |
 | `JsApiExtractionTests.test_axios_method_call_is_extracted(self)` | 29 | راجع التنفيذ والـcallers في الملف. |
 | `JsApiExtractionTests.test_values_are_not_copied_into_evidence(self)` | 37 | راجع التنفيذ والـcallers في الملف. |
+| `JsApiExtractionTests.test_bare_api_path_literals_in_route_tables_are_extracted(self)` | 46 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_js_sink_inventory.py
 
