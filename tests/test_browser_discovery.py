@@ -27,7 +27,7 @@ class _Page:
             return list(self.routes)
         if script == CLICK_JS:
             self.clicks.append(arg)
-            return bool(arg and arg.startswith("#"))
+            return bool(arg and (arg.startswith("#") or arg.startswith("/")))
         raise AssertionError("unexpected script")
 
     def wait_for_timeout(self, milliseconds):
@@ -37,16 +37,20 @@ class _Page:
 class ParseLinksTests(unittest.TestCase):
     ORIGIN = "http://app.test:8080"
 
-    def test_only_same_origin_fragment_links_survive(self):
+    def test_only_safe_same_origin_navigation_links_survive(self):
         raw = [
             {"href": "#/one", "url": "http://app.test:8080/#/one", "text": "One"},
             {"href": "#/one", "url": "http://app.test:8080/#/one", "text": "dup"},
-            {"href": "/plain", "url": "http://app.test:8080/plain", "text": "no"},
+            {"href": "/plain", "url": "http://app.test:8080/plain", "text": "path"},
             {"href": "#", "url": "http://app.test:8080/#", "text": "empty"},
+            {"href": "javascript:alert(1)", "url": "http://app.test:8080/x",
+             "text": "script"},
+            {"href": "/logout", "url": "http://app.test:8080/logout",
+             "text": "logout"},
             {"href": "#/away", "url": "http://other.test/#/away", "text": "away"},
         ]
         links = parse_links(raw, self.ORIGIN)
-        self.assertEqual([item.href for item in links], ["#/one"])
+        self.assertEqual([item.href for item in links], ["#/one", "/plain"])
 
     def test_missing_url_is_resolved_against_the_origin(self):
         links = parse_links([{"href": "#/two", "text": "Two"}], self.ORIGIN)
@@ -102,11 +106,14 @@ class NavigatorTests(unittest.TestCase):
         self.assertEqual(result.failed, ["#/a"])
         self.assertEqual(result.opened, 1)
 
-    def test_click_policy_rejects_non_fragment_values(self):
+    def test_click_policy_accepts_safe_same_origin_paths_only(self):
         page = _Page([{"href": "#/a", "url": "http://app.test/#/a"}])
         nav = DiscoveryNavigator(page, self.ORIGIN, settle_ms=5)
         self.assertFalse(nav.open("http://other.test/"))
         self.assertFalse(nav.open("#"))
+        self.assertFalse(nav.open("javascript:alert(1)"))
+        self.assertFalse(nav.open("/logout"))
+        self.assertTrue(nav.open("/login"))
         self.assertTrue(nav.open("#/a"))
 
     def test_evaluate_failure_is_bounded(self):
@@ -127,6 +134,16 @@ class NavigatorTests(unittest.TestCase):
         result = nav.run()
         self.assertEqual(result.opened, 2)
         self.assertEqual(len(page.clicks), 2)
+
+    def test_path_links_are_opened_too(self):
+        page = _Page([
+            {"href": "/login", "url": "http://app.test/login"},
+            {"href": "/shop", "url": "http://app.test/shop"},
+        ])
+        nav = DiscoveryNavigator(page, self.ORIGIN, settle_ms=5)
+        result = nav.run()
+        self.assertEqual(result.opened, 2)
+        self.assertEqual(page.clicks, ["/login", "/shop"])
 
 
 if __name__ == "__main__":

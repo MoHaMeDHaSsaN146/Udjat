@@ -1,15 +1,21 @@
 """Managed, target-agnostic navigation for browser discovery.
 
-Nothing in this module names a target or a lesson.  The only selector is a
-same-origin anchor whose ``href`` is a fragment (``#...``): a client-side route
-the SPA itself exposes in its DOM.  Links are clicked through the DOM and the
-page is allowed to settle between clicks, so XHR/fetch events belong to the
-recorder that is already attached to the page.
+Nothing in this module names a target or a lesson. The selectors are anchors the
+application itself exposes in its DOM: both hash routes (``#/x``) and ordinary
+same-origin path routes (``/dashboard``). A browser-only application may expose
+no anchors at all; that is reported as a bounded discovery result, never
+invented here. Links are clicked through the DOM and the page is allowed to
+settle between clicks, so XHR/fetch events belong to the recorder that is
+already attached to the page.
+
+Destructive-looking path links are deliberately not clicked: discovery must not
+end the operator's session or mutate a record just because the page linked it.
 """
 
 from __future__ import annotations
 
 import logging
+import re
 import urllib.parse
 from dataclasses import dataclass, field
 from typing import Any
@@ -20,20 +26,29 @@ log = logging.getLogger("udjat.browser.discovery")
 
 MAX_LINKS = 80
 SETTLE_MS = 700
+# A GET to one of these can terminate the session or mutate/delete a resource.
+# They are DOM links a human would recognise as actions, not route discovery.
+_DESTRUCTIVE_RE = re.compile(
+    r"(?i)(?:^|/)(?:logout|log-out|signout|sign-out|logoff|log-off|"
+    r"delete|remove|destroy|drop|reset|deactivate|disable|revoke|"
+    r"transfer|purchase|pay)(?:$|[/_.-])")
 
-# Read client-side route anchors.  No route prefix is assumed: a fragment link
-# is a fragment link, and the caller decides which page it belongs to.
+# Read client-side route anchors. No route prefix is assumed: a fragment link
+# and an ordinary same-origin path are both navigation the page exposes.
 LINKS_JS = r"""
 () => {
   const out = [];
   const seen = new Set();
   for (const anchor of document.querySelectorAll('a[href]')) {
     let raw = anchor.getAttribute('href') || '';
-    if (!raw.startsWith('#') || raw.length < 2) continue;
+    if (!raw || raw === '#' || raw.startsWith('javascript:')
+        || raw.startsWith('mailto:') || raw.startsWith('tel:')
+        || raw.startsWith('data:')) continue;
     let resolved;
     try { resolved = new URL(anchor.href, location.href); }
     catch (err) { continue; }
     if (resolved.origin !== location.origin) continue;
+    if (resolved.protocol !== 'http:' && resolved.protocol !== 'https:') continue;
     const value = raw;
     if (seen.has(value)) continue;
     seen.add(value);
@@ -47,9 +62,9 @@ LINKS_JS = r"""
 }
 """
 
-# Click the first anchor whose raw href is exactly this fragment value.  Using
-# the attribute rather than a selector avoids CSS escaping and selector
-# injection from page-controlled hrefs.
+# Click the first anchor whose raw href is exactly this value. Using the
+# attribute rather than a selector avoids CSS escaping and selector injection
+# from page-controlled hrefs.
 CLICK_JS = r"""
 (href) => {
   for (const anchor of document.querySelectorAll('a[href]')) {
@@ -86,13 +101,18 @@ def parse_links(raw: Any, origin: str) -> list[RouteLink]:
     for item in raw:
         if not isinstance(item, dict):
             continue
-        href = str(item.get("href") or "")
-        if not href.startswith("#") or len(href) < 2:
+        href = str(item.get("href") or "").strip()
+        if not href or href == "#" or href.lower().startswith(
+                ("javascript:", "mailto:", "tel:", "data:")):
             continue
         url = str(item.get("url") or "")
         if not url:
             url = urllib.parse.urljoin(origin.rstrip("/") + "/", href)
         if not same_origin(origin, url):
+            continue
+        if urllib.parse.urlsplit(url).scheme not in ("http", "https"):
+            continue
+        if _DESTRUCTIVE_RE.search(urllib.parse.urlsplit(url).path or "/"):
             continue
         if href in seen:
             continue
@@ -123,7 +143,16 @@ class DiscoveryNavigator:
         return parse_links(raw, self.origin)
 
     def open(self, href: str) -> bool:
-        if not href.startswith("#") or len(href) < 2:
+        href = (href or "").strip()
+        if not href or href == "#" or href.lower().startswith(
+                ("javascript:", "mailto:", "tel:", "data:")):
+            return False
+        url = urllib.parse.urljoin(self.origin.rstrip("/") + "/", href)
+        if not same_origin(self.origin, url):
+            return False
+        if urllib.parse.urlsplit(url).scheme not in ("http", "https"):
+            return False
+        if _DESTRUCTIVE_RE.search(urllib.parse.urlsplit(url).path or "/"):
             return False
         try:
             return bool(self.page.evaluate(CLICK_JS, href))

@@ -374,12 +374,12 @@
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `parse_links(raw: Any, origin: str)` | 80 | Defensive Python mirror of the DOM filter (also unit-testable). |
-| `DiscoveryNavigator.__init__(self, page, origin: str, settle_ms: int=SETTLE_MS, max_links: int=MAX_LINKS)` | 110 | راجع التنفيذ والـcallers في الملف. |
-| `DiscoveryNavigator.links(self)` | 117 | راجع التنفيذ والـcallers في الملف. |
-| `DiscoveryNavigator.open(self, href: str)` | 125 | راجع التنفيذ والـcallers في الملف. |
-| `DiscoveryNavigator.settle(self)` | 134 | راجع التنفيذ والـcallers في الملف. |
-| `DiscoveryNavigator.run(self)` | 142 | Open client-side route links, re-reading links after each click. |
+| `parse_links(raw: Any, origin: str)` | 95 | Defensive Python mirror of the DOM filter (also unit-testable). |
+| `DiscoveryNavigator.__init__(self, page, origin: str, settle_ms: int=SETTLE_MS, max_links: int=MAX_LINKS)` | 130 | راجع التنفيذ والـcallers في الملف. |
+| `DiscoveryNavigator.links(self)` | 137 | راجع التنفيذ والـcallers في الملف. |
+| `DiscoveryNavigator.open(self, href: str)` | 145 | راجع التنفيذ والـcallers في الملف. |
+| `DiscoveryNavigator.settle(self)` | 163 | راجع التنفيذ والـcallers في الملف. |
+| `DiscoveryNavigator.run(self)` | 171 | Open client-side route links, re-reading links after each click. |
 
 ## app/browser/guard.py
 
@@ -5511,16 +5511,17 @@
 | `_Page.__init__(self, links=None)` | 17 | راجع التنفيذ والـcallers في الملف. |
 | `_Page.evaluate(self, script, arg=None)` | 23 | راجع التنفيذ والـcallers في الملف. |
 | `_Page.wait_for_timeout(self, milliseconds)` | 33 | راجع التنفيذ والـcallers في الملف. |
-| `ParseLinksTests.test_only_same_origin_fragment_links_survive(self)` | 40 | راجع التنفيذ والـcallers في الملف. |
-| `ParseLinksTests.test_missing_url_is_resolved_against_the_origin(self)` | 51 | راجع التنفيذ والـcallers في الملف. |
-| `ParseLinksTests.test_malformed_input_is_ignored(self)` | 55 | راجع التنفيذ والـcallers في الملف. |
-| `NavigatorTests.test_opens_each_dom_link_and_settles_between_them(self)` | 63 | راجع التنفيذ والـcallers في الملف. |
-| `NavigatorTests.test_re_reads_dom_and_adds_new_links_without_duplicates(self)` | 75 | راجع التنفيذ والـcallers في الملف. |
-| `NavigatorTests.test_re_reads_dom_and_adds_new_links_without_duplicates.evaluate(script, arg=None)` | 79 | راجع التنفيذ والـcallers في الملف. |
-| `NavigatorTests.test_failed_click_is_reported_and_other_links_continue(self)` | 93 | راجع التنفيذ والـcallers في الملف. |
-| `NavigatorTests.test_click_policy_rejects_non_fragment_values(self)` | 105 | راجع التنفيذ والـcallers في الملف. |
-| `NavigatorTests.test_evaluate_failure_is_bounded(self)` | 112 | راجع التنفيذ والـcallers في الملف. |
-| `NavigatorTests.test_max_links_is_a_hard_bound(self)` | 121 | راجع التنفيذ والـcallers في الملف. |
+| `ParseLinksTests.test_only_safe_same_origin_navigation_links_survive(self)` | 40 | راجع التنفيذ والـcallers في الملف. |
+| `ParseLinksTests.test_missing_url_is_resolved_against_the_origin(self)` | 55 | راجع التنفيذ والـcallers في الملف. |
+| `ParseLinksTests.test_malformed_input_is_ignored(self)` | 59 | راجع التنفيذ والـcallers في الملف. |
+| `NavigatorTests.test_opens_each_dom_link_and_settles_between_them(self)` | 67 | راجع التنفيذ والـcallers في الملف. |
+| `NavigatorTests.test_re_reads_dom_and_adds_new_links_without_duplicates(self)` | 79 | راجع التنفيذ والـcallers في الملف. |
+| `NavigatorTests.test_re_reads_dom_and_adds_new_links_without_duplicates.evaluate(script, arg=None)` | 83 | راجع التنفيذ والـcallers في الملف. |
+| `NavigatorTests.test_failed_click_is_reported_and_other_links_continue(self)` | 97 | راجع التنفيذ والـcallers في الملف. |
+| `NavigatorTests.test_click_policy_accepts_safe_same_origin_paths_only(self)` | 109 | راجع التنفيذ والـcallers في الملف. |
+| `NavigatorTests.test_evaluate_failure_is_bounded(self)` | 119 | راجع التنفيذ والـcallers في الملف. |
+| `NavigatorTests.test_max_links_is_a_hard_bound(self)` | 128 | راجع التنفيذ والـcallers في الملف. |
+| `NavigatorTests.test_path_links_are_opened_too(self)` | 138 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_browser_discovery_collector.py
 

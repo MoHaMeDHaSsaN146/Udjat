@@ -23,6 +23,26 @@ recorded here.
 **Checks:** focused `tests.test_account_setup` — 11 tests, OK (Kali). Full
 suite and generated-doc check were run after the documentation update.
 
+## crAPI Cycle 1 — full scan and browser route gap (2026-11-17)
+
+**Scan 3 (all collectors, low, `account-a`):** `partial`; 8 hosts, 17 endpoint
+records, 79 findings, 14 suggestions. The only security-relevant confirmed
+active-web result was `/.env` (HTTP 200, 201 bytes, `db_host`/`mongo_db_host`
+and credential key names present; body not stored). The rest was hygiene or
+recon (`frame_protection_missing`, `robots_disclosure`, headers, GitHub dorks).
+Degraded coverage: browser_discovery (Playwright browser absent at the time),
+interactive_discovery (no eligible form on the landing page), and the known
+budget-gated external adapters (`subdomain_enum`, `dns_enum`, `wayback_urls`,
+`nuclei_scan`, `screenshot`, `osint_emails`).
+
+**Why browser discovery returned zero:** the landing page exposes no anchors
+and the collector only followed `#fragment` links. The DOM does expose a login
+form (`action=/login`), so this was not a missing page load. Fixed generically:
+`app/browser/discovery.py` now opens safe same-origin path links as well as
+fragment links, and never clicks logout/delete-like links. Focused tests:
+17 passed (Kali). A rerun still found zero anchors on this landing page; this
+is recorded as a target limitation, not promoted to a finding.
+
 ## Round closeout — 2026-11-16
 
 **Full closeout:** [`ROUND-CLOSEOUT-2026-11-16.md`](ROUND-CLOSEOUT-2026-11-16.md).
