@@ -137,10 +137,22 @@ def _run(project: Project, profile: str) -> list[Finding]:
     if not check_ids:
         log.info("active_web %s: every check is disabled for this project", profile)
         return []
+    ctx = run_context.get() or {}
+    session_name = str(ctx.get("session") or "").strip() or None
     result = active_web.run(project, base, opener=_opener,
-                            confirm=mutation.permit, checks=check_ids)
+                            confirm=mutation.permit, checks=check_ids,
+                            session_name=session_name)
     scan_id = _scan_id()
     _record(project, result, scan_id=scan_id, source="scan")
+    auth = result.get("auth") or {}
+    if auth.get("configured"):
+        log.info("active_web auth stage: session=%s attached=%s unattached=%s",
+                 auth.get("session"), auth.get("attached"),
+                 auth.get("unattached"))
+        if not auth.get("attached"):
+            log.warning("active_web auth stage: session %r was not attached "
+                        "to any request (%s)", auth.get("session"),
+                        auth.get("last_reason") or "host/scheme mismatch")
     return _findings(project, base, result)
 
 
@@ -166,8 +178,11 @@ def run_one(project: Project, check_id: str) -> dict:
     base = _base(project)
     if not base:
         raise ValueError("project has no base URL")
+    ctx = run_context.get() or {}
+    session_name = str(ctx.get("session") or "").strip() or None
     result = active_web.run(project, base, opener=_opener,
-                            confirm=mutation.permit, checks=[check_id])
+                            confirm=mutation.permit, checks=[check_id],
+                            session_name=session_name)
     _record(project, result, scan_id=_scan_id(), source="manual")
     return result
 

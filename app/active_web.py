@@ -30,6 +30,8 @@ import uuid
 from datetime import datetime, timezone
 from typing import Callable
 
+from app.auth_stage import AuthStage
+
 log = logging.getLogger(__name__)
 
 MAX_REQUESTS = 180
@@ -137,17 +139,23 @@ class Probe:
     """One bounded request budget with a scope-aware injectable transport."""
 
     def __init__(self, opener: Callable | None = None, confirm: Callable | None = None,
-                 timeout: int = TIMEOUT, max_requests: int = MAX_REQUESTS):
+                 timeout: int = TIMEOUT, max_requests: int = MAX_REQUESTS,
+                 auth: AuthStage | None = None):
         self.opener = opener or _direct
         self.confirm = confirm or (lambda *args, **kwargs: False)
         self.timeout = timeout
         self.max_requests = max_requests
+        # A safe/full active_web run is one of the collectors that must use
+        # the saved operator session; without this the token existed but every
+        # GET was anonymous, which made five cycles repeat the same 71 rows.
+        self.auth = auth
         self.used = 0
         self.skipped: list[dict] = []
         self.errors: list[str] = []
 
     def request(self, method: str, url: str, *, headers: dict | None = None,
-                data: bytes | None = None, reason: str = "active web detection"):
+                data: bytes | None = None, reason: str = "active web detection",
+                use_auth: bool = True):
         if self.used >= self.max_requests:
             self.errors.append(f"request budget exhausted before {method} {url}"[:300])
             return None
@@ -160,6 +168,9 @@ class Probe:
         self.used += 1
         merged = {"User-Agent": "Mozilla/5.0 (Udjat active_web)",
                   "Accept": "*/*"}
+        if self.auth is not None and use_auth:
+            merged.update(self.auth.headers_for(url))
+        # Explicit per-request headers win (e.g. the throwaway authz token).
         merged.update(headers or {})
         req = urllib.request.Request(url, data=data, method=method, headers=merged)
         try:
@@ -267,7 +278,7 @@ def _post_login(probe: Probe, url: str, identity: str, user: str,
     return probe.request(
         "POST", url, data=body,
         headers={"Content-Type": "application/json", "Accept": "application/json"},
-        reason="active_web: bounded login credential probe")
+        reason="active_web: bounded login credential probe", use_auth=False)
 
 
 def _login_bypasses(probe: Probe, base: str) -> list[dict]:
@@ -364,7 +375,7 @@ def _registration(probe: Probe, base: str) -> list[dict]:
         resp = probe.request(
             "POST", url, data=body,
             headers={"Content-Type": "application/json", "Accept": "application/json"},
-            reason="active_web: empty-field registration probe")
+            reason="active_web: empty-field registration probe", use_auth=False)
         if not resp or resp["status"] in (404, 405):
             continue
         data = _json(resp["body"])
@@ -393,7 +404,8 @@ def _registration(probe: Probe, base: str) -> list[dict]:
     resp = probe.request(
         "POST", url, data=body,
         headers={"Content-Type": "application/json", "Accept": "application/json"},
-        reason="active_web: registration role mass-assignment probe")
+        reason="active_web: registration role mass-assignment probe",
+        use_auth=False)
     data = _json(resp["body"]) if resp else None
     payload = (data.get("data") if isinstance(data, dict)
                and isinstance(data.get("data"), dict) else data)
@@ -563,7 +575,8 @@ def _authz(probe: Probe, base: str) -> list[dict]:
                          "passwordRepeat": password}).encode(),
         headers={"Content-Type": "application/json",
                  "Accept": "application/json"},
-        reason="active_web: throwaway account for read-only access check")
+        reason="active_web: throwaway account for read-only access check",
+        use_auth=False)
     if not register or register["status"] not in (200, 201):
         return []
     login = _post_login(probe, base.rstrip("/") + "/rest/user/login",
@@ -882,7 +895,8 @@ def _selected_checks(checks: list[str] | tuple[str, ...] | None) -> list[dict]:
 def run(project, base_url: str, *, opener: Callable | None = None,
         confirm: Callable | None = None, timeout: int = TIMEOUT,
         max_requests: int = MAX_REQUESTS,
-        checks: list[str] | tuple[str, ...] | None = None) -> dict:
+        checks: list[str] | tuple[str, ...] | None = None,
+        session_name: str | None = None) -> dict:
     """Run selected detection families once, bounded, with per-check status.
 
     With no ``checks`` argument every family runs, preserving the historical
@@ -891,8 +905,9 @@ def run(project, base_url: str, *, opener: Callable | None = None,
     """
     base = base_url if base_url.endswith("/") else base_url + "/"
     selected = _selected_checks(checks)
+    auth = AuthStage(project, session_name=session_name)
     probe = Probe(opener=opener, confirm=confirm, timeout=timeout,
-                  max_requests=max_requests)
+                  max_requests=max_requests, auth=auth)
     findings: list[dict] = []
     runs: list[dict] = []
     for spec in selected:
@@ -947,7 +962,8 @@ def run(project, base_url: str, *, opener: Callable | None = None,
     return {"target": base, "findings": unique, "requests": probe.used,
             "skipped": probe.skipped, "errors": probe.errors,
             "budget": probe.max_requests, "runs": runs,
-            "checks": [spec["id"] for spec in selected]}
+            "checks": [spec["id"] for spec in selected],
+            "auth": auth.summary()}
 
 
 __all__ = ["Probe", "run", "MAX_REQUESTS", "CHECK_SPECS", "CHECK_BY_ID",

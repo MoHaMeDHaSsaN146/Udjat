@@ -25,6 +25,7 @@ from app.scope import urlopen as target_urlopen, check_or_raise
 from pathlib import Path
 
 from app import adapters, db
+from app.auth_stage import AuthStage
 from app.collectors import _jsparse, _shell
 from app.models import Finding, Project
 from app.normalize import endpoint_path as _norm_path
@@ -128,12 +129,19 @@ def _same_root(candidate: str, root: str) -> bool:
     return c == root or c.endswith("." + root)
 
 
-def _fetch(url: str) -> tuple[str, dict[str, str], str]:
+def _fetch(url: str, headers: dict[str, str] | None = None
+           ) -> tuple[str, dict[str, str], str]:
     """Returns (final_url, lowercased headers, body head ≤ MAX_BYTES).
+
+    ``headers`` carries the run's host-bound session material from the auth
+    stage; without it a JS bundle behind a login wall is never fetched an
+    authenticated copy, so its API routes stay invisible.
 
     Raises OSError / ValueError / TimeoutError on failure.
     """
-    req = urllib.request.Request(url, headers={"User-Agent": UA})
+    request_headers = {"User-Agent": UA}
+    request_headers.update(headers or {})
+    req = urllib.request.Request(url, headers=request_headers)
     with target_urlopen(req, timeout=REQ_TIMEOUT) as resp:
         headers = {k.lower(): v for k, v in resp.headers.items()}
         final = resp.url
@@ -390,6 +398,11 @@ def run(project: Project, workdir: Path) -> list[Finding]:
     scan_id = db.current_scan_id(project.db_path)
     hosts = db.list_hostnames(project.db_path) or [root]
     endpoints = db.list_endpoints(project.db_path)
+    auth = AuthStage(project)
+
+    def fetch(url: str) -> tuple[str, dict[str, str], str]:
+        """One JS/page fetch with the run's host-bound session attached."""
+        return _fetch(url, headers=auth.headers_for(url))
 
     findings: list[Finding] = []
     seen_edges: set[tuple[int, int | None, str]] = set()
@@ -630,7 +643,7 @@ def run(project: Project, workdir: Path) -> list[Finding]:
     pages_done = 0
     for serving_host, url in seed_urls[:MAX_PAGES]:
         try:
-            final, headers, body = _fetch(url)
+            final, headers, body = fetch(url)
         except (OSError, ValueError, TimeoutError) as exc:
             log.debug("js_analysis fetch failed %s: %s", url, exc)
             continue
@@ -673,7 +686,7 @@ def run(project: Project, workdir: Path) -> list[Finding]:
         if not jhost or not _same_root(jhost, root):
             continue
         try:
-            final, headers, body = _fetch(js_url)
+            final, headers, body = fetch(js_url)
         except (OSError, ValueError, TimeoutError) as exc:
             log.debug("js fetch failed %s: %s", js_url, exc)
             continue
@@ -691,7 +704,7 @@ def run(project: Project, workdir: Path) -> list[Finding]:
             mhost = _jsparse.host_of(map_url) if map_url else ""
             if map_url and mhost and _same_root(mhost, root):
                 try:
-                    _, _, map_body = _fetch(map_url)
+                    _, _, map_body = fetch(map_url)
                 except (OSError, ValueError, TimeoutError) as exc:
                     log.debug("sourcemap fetch failed %s: %s", map_url, exc)
                     continue
