@@ -2,6 +2,27 @@
 
 > اقرأ `AGENTS.md` أولًا (الخطة الثابتة)، ثم هذا الملف (الحالة الحالية)، قبل أي شغل في أي session.
 
+## crAPI Step 0 — account provisioning (2026-11-17)
+
+**Added:** `app/account_setup.py` and the explicit CLI path
+`--signup-url ... --signup-field ... --signup-pass-env ... --signup-confirm`.
+This closes the observed gap where Udjat could log in but had no way to create
+the disposable account the operator had authorized. It sends exactly one POST,
+checks the project scope first, does not follow redirects, does not retry or
+vary fields, and keeps the password out of argv, results, sessions and the
+project database. A 2xx is reported as `accepted` (not `created`) precisely
+because only a later login proves the account.
+
+**Live Step 0:** two random accounts A and B were created on the local crAPI
+target through this CLI path (`signup answered 200 — User registered
+successfully! Please Login.`). Both rows returned `login ok` with bearer
+sessions `account-a` and `account-b`; credentials live in
+`/home/kali/.udjat/crapi-accounts.env` (0600, outside git). No credentials are
+recorded here.
+
+**Checks:** focused `tests.test_account_setup` — 11 tests, OK (Kali). Full
+suite and generated-doc check were run after the documentation update.
+
 ## Round closeout — 2026-11-16
 
 **Full closeout:** [`ROUND-CLOSEOUT-2026-11-16.md`](ROUND-CLOSEOUT-2026-11-16.md).

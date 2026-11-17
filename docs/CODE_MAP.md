@@ -22,6 +22,7 @@
 - `app/__init__.py` — Udjat — recon-focused pentest automation framework (Phase 1: core, no web UI).
 - `app/__main__.py` — Allows `python -m app` from the repo root.
 - `app/_restart_worker.py` — One-shot restart worker: sleeps briefly, launches the new server, exits.
+- `app/account_setup.py` — Operator-authorized account provisioning: exactly one signup POST.
 - `app/active_web.py` — Bounded active web detection — findings, not just recon.
 - `app/active_web_config.py` — Per-check control for the bounded active_web detection families.
 - `app/adapters.py` — Adapter contracts (Phase 17 decision 6): bounded probes, pinned snapshots,
@@ -471,6 +472,7 @@
 - `tests/test_a6_jwt_controls.py` — A-6 negative twins for generic Bearer middleware and baseline failures.
 - `tests/test_a9_a10_a14.py` — A-9 (reproduction draft), A-10 (render/export redaction boundary),
 - `tests/test_absence_evidence.py` — G-17: a draft whose claim is ABSENCE must be able to observe absence.
+- `tests/test_account_setup.py` — Generic account provisioning: one explicit POST, never a credential store.
 - `tests/test_active_web.py` — Local-fixture tests for app.active_web: true positives and clean negatives.
 - `tests/test_active_web_controls.py` — Controls for active_web: safe default, per-check toggles, history, API/UI.
 - `tests/test_adapters.py` — Phase 17 decision 6 — adapter contracts: bounded local probes, pinned
@@ -1069,6 +1071,7 @@
 - `UDJAT_REQUIRE_ORIGIN` → `app/security.py`
 - `UDJAT_RUN_DIR` → `app/web.py`
 - `UDJAT_SECLISTS_DIR` → `app/fuzzer/words.py`
+- `UDJAT_SIGNUP_PASS` → `app/cli.py`
 - `UDJAT_SRC` → `app/mutation.py`
 - `UDJAT_TERMINAL_LOG` → `app/logs.py`
 - `UDJAT_TOOLS_ROOT` → `app/config.py`

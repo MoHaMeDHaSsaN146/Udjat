@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import logging
 import os
+import re
 import sys
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -75,6 +76,25 @@ def build_parser() -> argparse.ArgumentParser:
                         "saved in the project settings")
     p.add_argument("--local-db", action="store_true",
                    help="scan a local mirror of the project DB and export it atomically")
+    # Operator-authorized account provisioning. This is deliberately separate
+    # from login: it sends ONE signup POST and never scans. The password comes
+    # from env/file, and every non-secret field is named explicitly.
+    p.add_argument("--signup-url", default=None, metavar="URL",
+                   help="create an account with ONE POST to this signup endpoint, "
+                        "then exit; requires --signup-confirm")
+    p.add_argument("--signup-field", action="append", default=[],
+                   metavar="NAME=VALUE", dest="signup_fields",
+                   help="non-secret signup field (repeatable, e.g. email=...)")
+    p.add_argument("--signup-pass-field", default="password", metavar="NAME",
+                   help="field that carries the password (default: password)")
+    p.add_argument("--signup-pass-file", default=None, metavar="PATH",
+                   help="file holding the signup password (first line)")
+    p.add_argument("--signup-pass-env", default=None, metavar="VAR",
+                   help="environment variable holding the signup password")
+    p.add_argument("--signup-format", choices=["json", "form"], default="json",
+                   help="signup request encoding (default: json)")
+    p.add_argument("--signup-confirm", action="store_true",
+                   help="confirm the account-creating POST; required with --signup-url")
     p.add_argument("--login-save", action="store_true",
                    help="store the supplied credentials in the project (0600) for later scans")
     p.add_argument("--login-from-store", action="store_true",
@@ -144,6 +164,82 @@ def _login_password(args) -> str:
         return value
     raise ValueError("pass --login-pass-file or --login-pass-env "
                      "(a password on the command line is refused)")
+
+
+def _signup_password(args) -> str:
+    """The signup password, from a file or an env var — never from argv."""
+    if args.signup_pass_env:
+        value = os.environ.get(args.signup_pass_env)
+        if not value:
+            raise ValueError(f"environment variable {args.signup_pass_env} is empty")
+        return value
+    if args.signup_pass_file:
+        try:
+            text = Path(args.signup_pass_file).read_text(encoding="utf-8")
+        except OSError as exc:
+            raise ValueError(f"cannot read the signup password file: {exc.strerror}") from None
+        value = text.splitlines()[0].strip() if text.strip() else ""
+        if not value:
+            raise ValueError("the signup password file is empty")
+        return value
+    value = os.environ.get("UDJAT_SIGNUP_PASS")
+    if value:
+        return value
+    raise ValueError("pass --signup-pass-file or --signup-pass-env "
+                     "(a password on the command line is refused)")
+
+
+def _signup_fields(raw: list[str], password_field: str) -> dict[str, str]:
+    """Parse NAME=VALUE pairs and refuse secret-looking values in argv."""
+    fields: dict[str, str] = {}
+    for item in raw:
+        if "=" not in item:
+            raise ValueError(f"signup field {item!r} is not NAME=VALUE")
+        name, value = item.split("=", 1)
+        name = name.strip()
+        if not name:
+            raise ValueError("signup field names must be non-empty")
+        if name == password_field or re.search(r"(?i)pass|secret|token|otp", name):
+            raise ValueError(
+                f"signup field {name!r} looks secret; pass its value through "
+                "--signup-pass-env/--signup-pass-file")
+        if name in fields:
+            raise ValueError(f"duplicate signup field {name!r}")
+        fields[name] = value
+    if not fields:
+        raise ValueError("at least one --signup-field is required")
+    return fields
+
+
+def _signup_account(project, args) -> int:
+    """Run the one explicitly confirmed signup POST and exit."""
+    from app import account_setup
+
+    if not args.signup_confirm:
+        print("error: --signup-url needs --signup-confirm (account creation is "
+              "a state-changing POST)", file=sys.stderr)
+        return 2
+    try:
+        fields = _signup_fields(args.signup_fields, args.signup_pass_field)
+        password = _signup_password(args)
+    except ValueError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+    try:
+        result = account_setup.register(
+            project, args.signup_url, fields, password,
+            format=args.signup_format,
+            password_field=args.signup_pass_field,
+            insecure=getattr(args, "insecure_tls", False),
+        )
+    except account_setup.RegistrationError as exc:
+        print(f"error: signup not attempted — {exc}", file=sys.stderr)
+        return 2
+    print(f"[*] signup : {result['verdict']} — {result['reason']}")
+    if result.get("status") is not None:
+        print(f"    status : {result['status']}")
+    print(f"    fields : {', '.join(result['fields'])}")
+    return 0 if result["verdict"] == "accepted" else 1
 
 
 def _authenticate(project, args) -> str | None:
@@ -453,6 +549,8 @@ def main(argv: list[str] | None = None) -> int:
     print(f"[+] target  : {project.root_target}")
     print(f"[+] scope   : {project.scope_path} (passive recon — no match needed to run)")
     print(f"[+] profile : {args.perf_profile}")
+    if args.signup_url:
+        return _signup_account(project, args)
     from app.runtime import project_lock
     with project_lock(project.project_dir):
         # Inside the lock: the login writes the session store, which is project

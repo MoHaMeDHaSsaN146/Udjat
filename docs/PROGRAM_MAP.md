@@ -11,6 +11,7 @@
 ```text
 app/
   cli.py, __main__.py    دخول سطر الأوامر
+  account_setup.py       إنشاء حساب مصرّح به بمشغّل واحد (POST واحد، scope gate)
   web.py                Dashboard، REST وWebSockets
   logs.py               سجل تشغيل محدود ومنقّح داخل الداشبورد
   scan.py               خطة dependencies، التنفيذ المتوازي وحفظ النتائج
@@ -156,6 +157,7 @@ Decision15: app/evidence_store.py stores per-project redacted immutable hash blo
 - `app/security.py`: remote Basic login plants a derived WS-only HttpOnly cookie (Secure on HTTPS); mandatory WS Origin checks and opt-in HTTP write `UDJAT_REQUIRE_ORIGIN=1`; bounded per-peer authentication failures. Cookie rotation follows access-token rotation.
 - `app/adapters.py`: installation-local transactional `data/adapter_disabled.sqlite3` persists disabled contract stems across processes/restarts; unreadable state blocks registered tools. Only a valid safe preflight clears a tool, not a live-acceptance note or an unsafe snapshot approval. Snapshot and help checks are not live acceptance.
 - `app/cli.py --doctor` uses `Contract.probe` verbatim, without target traffic. `app/config.py TOOLS_ROOT` reads `UDJAT_TOOLS_ROOT`; `checks._smuggler_entry` uses PATH first, then configured fallback. Hints use the same root.
+- `app/account_setup.py` + `app/cli.py --signup-url`: operator-authorized account provisioning. One explicit POST, scope-gated, no redirect follow, no retry/enumeration, and the password comes only from an env var or a file. A 2xx is reported as `accepted`, never as `created`; a later login is the proof. The password is scrubbed from results and never stored in the project DB or credentials file.
 
 STEP8 acceptance is recorded in PROGRESS and docs/AGENT_TALK_COMPLETION.md. Agent collaboration logs and RESUME are in ignored `agent work/Codex/`; copy that folder explicitly when transferring the project. The standalone Play Book Talk / framework training talk proposals are separate work, not activated by STEP8.
 

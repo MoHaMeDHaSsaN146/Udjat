@@ -20,6 +20,17 @@
 |---|---:|---|
 | `main(argv: list[str] | None=None)` | 19 | راجع التنفيذ والـcallers في الملف. |
 
+## app/account_setup.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_NoRedirect.redirect_request(self, req, fp, code, msg, headers, newurl)` | 46 | راجع التنفيذ والـcallers في الملف. |
+| `_read(response)` | 50 | راجع التنفيذ والـcallers في الملف. |
+| `_redact(text: str, password: str)` | 55 | راجع التنفيذ والـcallers في الملف. |
+| `_message(body: str, password: str)` | 61 | A short, redacted server message for the operator. |
+| `_body_failed(payload)` | 77 | Recognise the common explicit failure shapes a 2xx can still carry. |
+| `register(project, signup_url: str, fields: dict[str, str], password: str, *, format: str='json', password_field: str='password', timeout: int=DEFAULT_TIMEOUT, insecure: bool=False)` | 94 | Perform exactly one operator-authorized signup POST. |
+
 ## app/active_web.py
 
 | الدالة / method | السطر | الوصف |
@@ -2631,13 +2642,16 @@
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `build_parser()` | 21 | راجع التنفيذ والـcallers في الملف. |
-| `_print_dry_run(preview: dict)` | 106 | راجع التنفيذ والـcallers في الملف. |
-| `_login_password(args)` | 124 | The password, from a file or an env var — never from argv. |
-| `_authenticate(project, args)` | 149 | One operator-authorized login POST; returns the session name to use. |
-| `_apply_nuclei_opts(project, args)` | 211 | Persist explicit --nuclei-dast/--no-... toggles to project_meta. |
-| `_print_suggestions(project, scan_id: int)` | 239 | راجع التنفيذ والـcallers في الملف. |
-| `main(argv: list[str] | None=None)` | 262 | راجع التنفيذ والـcallers في الملف. |
+| `build_parser()` | 22 | راجع التنفيذ والـcallers في الملف. |
+| `_print_dry_run(preview: dict)` | 126 | راجع التنفيذ والـcallers في الملف. |
+| `_login_password(args)` | 144 | The password, from a file or an env var — never from argv. |
+| `_signup_password(args)` | 169 | The signup password, from a file or an env var — never from argv. |
+| `_signup_fields(raw: list[str], password_field: str)` | 192 | Parse NAME=VALUE pairs and refuse secret-looking values in argv. |
+| `_signup_account(project, args)` | 214 | Run the one explicitly confirmed signup POST and exit. |
+| `_authenticate(project, args)` | 245 | One operator-authorized login POST; returns the session name to use. |
+| `_apply_nuclei_opts(project, args)` | 307 | Persist explicit --nuclei-dast/--no-... toggles to project_meta. |
+| `_print_suggestions(project, scan_id: int)` | 335 | راجع التنفيذ والـcallers في الملف. |
+| `main(argv: list[str] | None=None)` | 358 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/collectors/__init__.py
 
@@ -5105,6 +5119,29 @@
 | `RequiredHeaderTests.test_the_header_is_a_hard_gate(self)` | 143 | راجع التنفيذ والـcallers في الملف. |
 | `RequiredHeaderTests.test_the_gate_is_the_only_difference(self)` | 149 | راجع التنفيذ والـcallers في الملف. |
 | `RequiredHeaderTests.test_the_mvc_draft_stays_quiet_on_a_banner_only_finding(self)` | 167 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_account_setup.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_server(*, status=200, body=None, redirect=False)` | 14 | راجع التنفيذ والـcallers في الملف. |
+| `_server.Handler._send(self, code, payload, headers=())` | 18 | راجع التنفيذ والـcallers في الملف. |
+| `_server.Handler.do_GET(self)` | 28 | راجع التنفيذ والـcallers في الملف. |
+| `_server.Handler.do_POST(self)` | 32 | راجع التنفيذ والـcallers في الملف. |
+| `_server.Handler.log_message(self, *args)` | 43 | راجع التنفيذ والـcallers في الملف. |
+| `AccountSetupTests.setUp(self)` | 52 | راجع التنفيذ والـcallers في الملف. |
+| `AccountSetupTests._register(self, *, fields=None, encoding='json', **server_kw)` | 56 | راجع التنفيذ والـcallers في الملف. |
+| `AccountSetupTests.test_json_signup_sends_one_post_with_the_password_only_in_the_body(self)` | 66 | راجع التنفيذ والـcallers في الملف. |
+| `AccountSetupTests.test_form_signup_uses_form_encoding(self)` | 78 | راجع التنفيذ والـcallers في الملف. |
+| `AccountSetupTests.test_a_redirect_is_not_followed(self)` | 85 | راجع التنفيذ والـcallers في الملف. |
+| `AccountSetupTests.test_a_rejection_is_reported_honestly(self)` | 92 | راجع التنفيذ والـcallers في الملف. |
+| `AccountSetupTests.test_a_2xx_failure_body_is_not_called_success(self)` | 97 | راجع التنفيذ والـcallers في الملف. |
+| `AccountSetupTests.test_out_of_scope_signup_is_refused_before_a_request(self)` | 101 | راجع التنفيذ والـcallers في الملف. |
+| `AccountSetupTests.test_the_password_cannot_be_supplied_as_a_normal_field(self)` | 111 | راجع التنفيذ والـcallers في الملف. |
+| `AccountSetupCliTests.test_there_is_no_password_flag_in_argv(self)` | 119 | راجع التنفيذ والـcallers في الملف. |
+| `AccountSetupCliTests.test_the_password_comes_from_the_environment(self)` | 125 | راجع التنفيذ والـcallers في الملف. |
+| `AccountSetupCliTests.test_secret_looking_fields_are_refused(self)` | 134 | راجع التنفيذ والـcallers في الملف. |
+| `AccountSetupCliTests.test_confirmation_is_required(self)` | 139 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_active_web.py
 
