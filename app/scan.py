@@ -74,7 +74,7 @@ log = logging.getLogger(__name__)
 CollectorFn = Callable[[Project, Path], list[Finding]]
 ProgressFn = Callable[[str, str, Optional[dict]], None]  # (name, started|finished, info)
 
-from app.collectors import active_web, form_probe, passive_http_checks, post_probe  # noqa: E402
+from app.collectors import active_web, authz_matrix, form_probe, passive_http_checks, post_probe  # noqa: E402
 
 from app.collectors import config_surface, menu_routes
 
@@ -87,6 +87,10 @@ COLLECTORS: dict[str, CollectorFn] = {
     # bound session, so login-gated pages are data instead of blind spots.
     "crawl_modes": crawl_modes.run,
     "js_analysis": js_analysis.run,
+    # GET-only object-id extraction + A/B/anonymous authorization matrix.
+    # Needs a bound session and a peer session; otherwise it records why it
+    # did nothing and sends no request.
+    "authz_matrix": authz_matrix.run,
     "cdn_detect": cdn_detect.run,
     "port_scan": port_scan.run,
     "graphql_detect": graphql_detect.run,
@@ -158,6 +162,7 @@ COLLECTOR_DEPS: dict[str, set[str]] = {
     # or crawler's endpoints (db.list_endpoints)
     "cdn_detect": {"live_hosts"},
     "js_analysis": {"crawler"},
+    "authz_matrix": {"crawler", "js_analysis"},
     "param_discovery": {"crawler", "menu_routes"},
 
     # Tier 3 — port_scan reads cdn_detect's tech_stack rows to label the
@@ -210,7 +215,7 @@ PERF_PROFILES = {"low": 2, "balanced": 4, "max": 8}  # max_workers for ThreadPoo
 SEED_ESTIMATES: dict[str, float] = {
     "subdomain_enum": 20, "live_hosts": 15, "dns_enum": 10, "crawler": 60,
     "crawl_modes": 45,
-    "js_analysis": 30, "cdn_detect": 10, "port_scan": 90, "graphql_detect": 15,
+    "js_analysis": 30, "authz_matrix": 90, "cdn_detect": 10, "port_scan": 90, "graphql_detect": 15,
     "param_discovery": 45, "tech_fingerprint": 20, "waf_detect": 15, "passive_http_checks": 15, "form_probe": 45, "post_probe": 40,
     "github_recon": 10, "cloud_storage_recon": 20, "takeover_check": 15,
     "nuclei_scan": 300,
@@ -233,6 +238,7 @@ COLLECTOR_BINS: dict[str, list[str]] = {
     "crawler": ["hakrawler (parallel engine)", "katana (parallel engine; fallback: python crawler)"],
     "crawl_modes": ["py:urllib (anon+auth first-hop probe, no external binary)"],
     "js_analysis": ["katana (JS-endpoint tier)"],
+    "authz_matrix": ["py:urllib (GET-only A/B replay, no external binary)"],
     "cdn_detect": [],
     "port_scan": ["naabu", "nmap (fallback: stdlib connect scan)"],
     "graphql_detect": [],

@@ -1,0 +1,174 @@
+"""Regression tests for the GET-only object-id + authorization matrix.
+
+The fixture server logic is a pure opener, so the test proves the real
+comparison path: A's identifier is extracted from A's authenticated response,
+linked to A's session, replayed as B, and only reported when B receives the
+same identifier and JSON shape. A denial (403) must never produce a finding,
+and every recorded request must be GET.
+"""
+from __future__ import annotations
+
+import json
+import tempfile
+import unittest
+import urllib.parse
+from pathlib import Path
+
+from app import authz_matrix, db, sessions
+from app.models import Project
+
+BASE = "http://127.0.0.1:9"
+HOST = "127.0.0.1:9"
+AUTH_A = "Bearer token-a"
+AUTH_B = "Bearer token-b"
+
+
+class _Response:
+    def __init__(self, status: int, payload):
+        self.status = status
+        self.headers = {"Content-Type": "application/json"}
+        self._body = (payload if isinstance(payload, bytes)
+                      else json.dumps(payload).encode())
+        self._url = ""
+
+    def read(self, *_args):
+        return self._body
+
+    def geturl(self):
+        return self._url
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_args):
+        return False
+
+
+class _Fixture:
+    anon_object_ok = False
+    methods: list[str] = []
+
+    def __call__(self, req, timeout=10):
+        type(self).methods.append(req.get_method())
+        path = urllib.parse.urlsplit(req.full_url).path
+        auth = req.get_header("Authorization") or ""
+        if path == "/api/v2/vehicle/vehicles":
+            if auth == AUTH_A:
+                return _Response(200, {"vehicles": [
+                    {"id": 101, "name": "A car"}]})
+            if auth == AUTH_B:
+                return _Response(200, {"vehicles": [
+                    {"id": 202, "name": "B car"}]})
+            return _Response(401, {"error": "unauthorized"})
+        if path == "/api/v2/vehicle/101/location":
+            if auth in (AUTH_A, AUTH_B) or type(self).anon_object_ok:
+                return _Response(200, {"id": 101, "location": "garage-a",
+                                       "owner": "A"})
+            return _Response(401, {"error": "unauthorized"})
+        if path == "/api/v2/user/dashboard":
+            if auth == AUTH_A:
+                return _Response(200, {"id": 7, "email": "a@example.org"})
+            if auth == AUTH_B:
+                return _Response(403, {"error": "forbidden"})
+            return _Response(401, {"error": "unauthorized"})
+        if path == "/api/v2/orders/all":
+            if auth == AUTH_A:
+                return _Response(200, {"orders": [{"orderId": 9001}]})
+            if auth == AUTH_B:
+                return _Response(200, {"orders": []})
+            return _Response(401, {"error": "unauthorized"})
+        return _Response(404, {"error": "not found"})
+
+
+class AuthzMatrixTests(unittest.TestCase):
+    def setUp(self):
+        _Fixture.anon_object_ok = False
+        _Fixture.methods = []
+        self._td = tempfile.TemporaryDirectory()
+        root = Path(self._td.name)
+        (root / ".scope").write_text(BASE + "/\n", encoding="utf-8")
+        self.project = Project(
+            name="authz-fixture", root_target="127.0.0.1",
+            project_dir=root, db_path=root / "project.db",
+            scope_path=root / ".scope")
+        db.init_project_db(self.project.db_path)
+        self.scan_id = db.create_scan(self.project.db_path)
+        self.host_id = db.upsert_host(
+            self.project.db_path, "127.0.0.1", "127.0.0.1",
+            self.scan_id, is_root=True)
+        sessions.save_session(self.project, "fixture-a", "customer", HOST, "",
+                              bearer="token-a")
+        sessions.save_session(self.project, "fixture-b", "customer", HOST, "",
+                              bearer="token-b")
+        self.routes = [self._route("/api/v2/vehicle/vehicles"),
+                       self._route("/api/v2/vehicle/<carId>/location"),
+                       self._route("/api/v2/user/dashboard"),
+                       self._route("/api/v2/orders/all")]
+
+    def tearDown(self):
+        self._td.cleanup()
+
+    def _route(self, path: str) -> dict:
+        endpoint_id = db.add_endpoint(
+            self.project.db_path, self.host_id, path, self.scan_id,
+            source="test", method="GET")
+        return {"id": endpoint_id, "hostname": "127.0.0.1", "route": path,
+                "url": BASE + path}
+
+    def _run(self, **kwargs):
+        kwargs.setdefault("peers", ["fixture-b"])
+        return authz_matrix.run(
+            self.project, opener=_Fixture(), scan_id=self.scan_id,
+            session_name="fixture-a", routes=self.routes, rate=0, **kwargs)
+
+    def test_object_id_is_linked_to_the_session_that_received_it(self):
+        self._run()
+        rows = db.list_object_ids(self.project.db_path, session="fixture-a")
+        pairs = {(row["route"], row["field"], row["value"])
+                 for row in rows}
+        self.assertIn(("/api/v2/vehicle/vehicles", "id", "101"), pairs)
+        self.assertTrue(all(row["source"] == "body" for row in rows
+                            if row["value"] == "101"))
+        peer = db.list_object_ids(self.project.db_path, session="fixture-b")
+        self.assertIn("202", {row["value"] for row in peer})
+
+    def test_bola_candidate_requires_the_peer_to_receive_the_owner_object(self):
+        result = self._run()
+        checks = {(item["check"], item["route"])
+                  for item in result["findings_list"]}
+        self.assertIn(("bola_candidate",
+                       "/api/v2/vehicle/101/location"), checks)
+        finding = next(item for item in result["findings_list"]
+                       if item["check"] == "bola_candidate")
+        self.assertEqual(finding["raw"]["owner_session"], "fixture-a")
+        self.assertEqual(finding["raw"]["peer_session"], "fixture-b")
+        self.assertTrue(finding["raw"]["requires_review"])
+        self.assertEqual(finding["raw"]["statuses"]["anonymous"], 401)
+        # The 403 peer route and the non-overlapping collection must not fire.
+        routes = {item["route"] for item in result["findings_list"]}
+        self.assertNotIn("/api/v2/user/dashboard", routes)
+        self.assertNotIn("/api/v2/orders/all", routes)
+        self.assertTrue(_Fixture.methods)
+        self.assertEqual(set(_Fixture.methods), {"GET"})
+        self.assertNotIn("token-a", json.dumps(result["findings_list"]))
+        self.assertNotIn("token-b", json.dumps(result["findings_list"]))
+
+    def test_public_object_is_recorded_as_unauthenticated_not_bola(self):
+        _Fixture.anon_object_ok = True
+        result = self._run()
+        checks = {item["check"] for item in result["findings_list"]}
+        self.assertIn("unauth_object_access", checks)
+        self.assertNotIn("bola_candidate", checks)
+
+    def test_missing_peer_session_sends_no_request(self):
+        result = authz_matrix.run(
+            self.project, opener=_Fixture(), scan_id=self.scan_id,
+            session_name="fixture-a", peers=[], routes=self.routes, rate=0)
+        self.assertEqual(result["requests"], 0)
+        self.assertEqual(result["findings"], 0)
+        self.assertIn("peer", result["reason"])
+        self.assertEqual(_Fixture.methods, [])
+
+
+if __name__ == "__main__":
+    unittest.main()
