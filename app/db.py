@@ -269,6 +269,28 @@ CREATE TABLE IF NOT EXISTS active_web_runs (
 CREATE INDEX IF NOT EXISTS active_web_runs_check
   ON active_web_runs(check_id, checked_at);
 
+-- Object identifiers observed in authenticated GET responses. Each row binds
+-- one generic id-shaped value to the exact route and the session that
+-- received it, so the read-only authz matrix can replay it under a peer
+-- session. Ambient names, emails and full bodies are never stored here.
+CREATE TABLE IF NOT EXISTS object_ids (
+  id INTEGER PRIMARY KEY,
+  scan_id INTEGER REFERENCES scans(id),
+  endpoint_id INTEGER REFERENCES endpoints(id),
+  host TEXT NOT NULL,
+  route TEXT NOT NULL,
+  url TEXT NOT NULL,
+  session TEXT NOT NULL,
+  field TEXT NOT NULL,
+  object_type TEXT,
+  value TEXT NOT NULL,
+  source TEXT NOT NULL,                 -- body | path
+  seen_at TEXT NOT NULL,
+  UNIQUE(host, route, field, value, session)
+);
+CREATE INDEX IF NOT EXISTS object_ids_session ON object_ids(session, route);
+CREATE INDEX IF NOT EXISTS object_ids_scan ON object_ids(scan_id);
+
 CREATE TABLE IF NOT EXISTS scan_checkpoints (
   scan_id INTEGER NOT NULL REFERENCES scans(id),
   collector_name TEXT NOT NULL,
@@ -554,6 +576,116 @@ def list_active_web_runs(db_path: Path, limit: int = 100,
     conn = get_conn(db_path)
     try:
         return [dict(row) for row in conn.execute(sql, params)]
+    finally:
+        conn.close()
+
+
+_OBJECT_IDS_READY: set[str] = set()
+
+
+def ensure_object_ids_schema(db_path: Path) -> None:
+    """Create the identifier table in project DBs made before it."""
+    key = str(db_path)
+    if key in _OBJECT_IDS_READY:
+        return
+    conn = get_conn(db_path)
+    try:
+        conn.executescript("""
+        CREATE TABLE IF NOT EXISTS object_ids (
+          id INTEGER PRIMARY KEY,
+          scan_id INTEGER REFERENCES scans(id),
+          endpoint_id INTEGER REFERENCES endpoints(id),
+          host TEXT NOT NULL,
+          route TEXT NOT NULL,
+          url TEXT NOT NULL,
+          session TEXT NOT NULL,
+          field TEXT NOT NULL,
+          object_type TEXT,
+          value TEXT NOT NULL,
+          source TEXT NOT NULL,
+          seen_at TEXT NOT NULL,
+          UNIQUE(host, route, field, value, session)
+        );
+        CREATE INDEX IF NOT EXISTS object_ids_session
+          ON object_ids(session, route);
+        CREATE INDEX IF NOT EXISTS object_ids_scan ON object_ids(scan_id);
+        """)
+        conn.commit()
+        _OBJECT_IDS_READY.add(key)
+    finally:
+        conn.close()
+
+
+def add_object_id(db_path: Path, *, session: str, route: str, url: str,
+                  field: str, value: str, host: str = "",
+                  object_type: str = "", source: str = "body",
+                  scan_id: int | None = None,
+                  endpoint_id: int | None = None) -> int:
+    """Insert one extracted identifier; duplicate observations are ignored.
+
+    The value is the only target data stored on purpose: the matrix cannot
+    replay an object it cannot name. Bodies, tokens and credentials never
+    reach this table.
+    """
+    ensure_object_ids_schema(db_path)
+    conn = get_conn(db_path)
+    try:
+        cur = conn.execute(
+            "INSERT OR IGNORE INTO object_ids(scan_id, endpoint_id, host, "
+            "route, url, session, field, object_type, value, source, seen_at) "
+            "VALUES(?,?,?,?,?,?,?,?,?,?,?)",
+            (scan_id, endpoint_id, str(host or "")[:255], str(route)[:2000],
+             str(url)[:4000], str(session)[:80], str(field)[:80],
+             str(object_type or "")[:80], str(value)[:128],
+             str(source or "body")[:16], now_iso()))
+        conn.commit()
+        return int(cur.lastrowid or 0)
+    finally:
+        conn.close()
+
+
+def list_object_ids(db_path: Path, *, session: str | None = None,
+                    scan_id: int | None = None, route: str | None = None,
+                    limit: int = 200) -> list[dict]:
+    """Newest stored identifiers, filtered and bounded (read-only)."""
+    ensure_object_ids_schema(db_path)
+    sql = ("SELECT id, scan_id, endpoint_id, host, route, url, session, field, "
+           "object_type, value, source, seen_at FROM object_ids")
+    where: list[str] = []
+    params: list = []
+    if session:
+        where.append("session=?")
+        params.append(str(session))
+    if scan_id is not None:
+        where.append("scan_id=?")
+        params.append(int(scan_id))
+    if route:
+        where.append("route=?")
+        params.append(str(route))
+    if where:
+        sql += " WHERE " + " AND ".join(where)
+    sql += " ORDER BY id DESC LIMIT ?"
+    params.append(max(1, min(int(limit), 2000)))
+    conn = get_conn(db_path)
+    try:
+        return [dict(row) for row in conn.execute(sql, params)]
+    finally:
+        conn.close()
+
+
+def list_get_endpoints(db_path: Path, limit: int = 1000) -> list[dict]:
+    """GET-capable endpoints with their host, for read-only replay stages."""
+    conn = get_conn(db_path)
+    try:
+        rows = conn.execute(
+            "SELECT e.id, e.host_id, e.path, e.query, e.method, e.service_id, "
+            "e.source, h.hostname FROM endpoints e "
+            "JOIN hosts h ON h.id=e.host_id "
+            "WHERE (e.method IS NULL OR upper(e.method)='GET') "
+            "AND e.resolution NOT IN ('legacy-split','legacy-merged') "
+            "ORDER BY e.id DESC LIMIT ?",
+            (max(1, min(int(limit), 10000)),)).fetchall()
+        return [dict(row) for row in rows]
     finally:
         conn.close()
 
