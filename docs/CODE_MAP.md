@@ -420,7 +420,7 @@
 - `app/notify.py` — Notifications webhook (Phase 9): optional POST on key events, never blocking.
 - `app/oast.py` — Opt-in interactsh control client and project-local, redacted correlation.
 - `app/object_ids.py` — Generic object-identifier extraction from JSON bodies and route paths.
-- `app/onboarding.py` — One-shot, gated onboarding POST for a bound session.
+- `app/onboarding.py` — One-shot, gated onboarding POSTs for a bound session.
 - `app/origins.py` — The origin (scheme + explicit port) a project declared for its root host.
 - `app/param_map.py` — Which query parameters does an endpoint actually read? (GET only)
 - `app/playbook_engine.py` — Playbook engine (Phase 2): fixed-schema YAML, hot-reload loader, keyword matcher.

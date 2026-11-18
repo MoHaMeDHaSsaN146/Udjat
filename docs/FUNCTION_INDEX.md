@@ -223,31 +223,33 @@
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `_default_opener(req, timeout=TIMEOUT)` | 80 | راجع التنفيذ والـcallers في الملف. |
-| `_text(raw: bytes)` | 84 | راجع التنفيذ والـcallers في الملف. |
-| `_json(raw: bytes)` | 88 | راجع التنفيذ والـcallers في الملف. |
-| `_request(opener: Callable, url: str, headers: dict | None=None, timeout: int=TIMEOUT)` | 95 | One bounded GET; every failure shape is data, never an exception. |
-| `_ok(resp: dict | None)` | 133 | راجع التنفيذ والـcallers في الملف. |
-| `_slash_redirect(url: str, resp: dict | None)` | 137 | Same-origin trailing-slash normalisation only. |
-| `_denied(resp: dict | None)` | 168 | راجع التنفيذ والـcallers في الملف. |
-| `_id_echo(text: str, value: str)` | 172 | راجع التنفيذ والـcallers في الملف. |
-| `_fingerprint(text: str, values: list[str])` | 181 | راجع التنفيذ والـcallers في الملف. |
-| `_shape(payload, limit: int=200)` | 190 | راجع التنفيذ والـcallers في الملف. |
-| `_shape.walk(node, path: str, depth: int)` | 193 | راجع التنفيذ والـcallers في الملف. |
-| `_similarity(owner: dict, peer: dict, values: list[str])` | 211 | Shape/fingerprint comparison; never reads a secret, only structure. |
-| `_peers(project, session_name: str, bound_host: str)` | 229 | Other saved sessions bound to the same canonical host. |
-| `_rank(route: dict)` | 247 | Fetchable, gateway-prefixed routes first; template-only routes last. |
-| `_group_key(route: str)` | 275 | Gateway + API version/resource: identity/api/v2/vehicle. |
-| `_shared_object(row: dict)` | 292 | راجع التنفيذ والـcallers في الملف. |
-| `_owned(row: dict)` | 296 | Only a body identifier proves this session received the object. |
-| `_route_priority(route: dict)` | 307 | Collection routes before action routes, shallower before deeper. |
-| `_select_routes(out: list[dict], limit: int)` | 315 | Fair, bounded selection across gateway + resource groups. |
-| `_load_routes(project, limit: int)` | 362 | راجع التنفيذ والـcallers في الملف. |
-| `_headers_for(project, name: str, url: str)` | 381 | راجع التنفيذ والـcallers في الملف. |
-| `_finding(check: str, title: str, url: str, route: str, status: int, evidence: str, **raw)` | 390 | راجع التنفيذ والـcallers في الملف. |
-| `_record(record: dict, session: str, url: str, endpoint_id)` | 397 | راجع التنفيذ والـcallers في الملف. |
-| `run(project, *, opener: Callable | None=None, scan_id: int | None=None, session_name: str | None=None, peers: list[str] | None=None, routes: list[dict] | None=None, timeout: int=TIMEOUT, max_routes: int=MAX_ROUTES, max_ids: int=MAX_IDS, max_candidates: int=MAX_CANDIDATES, max_requests: int=MAX_REQUESTS, rate: float=RATE)` | 402 | Mine object ids and evaluate the GET-only A/B/anonymous matrix. |
-| `run.fetch(name: str, url: str)` | 453 | راجع التنفيذ والـcallers في الملف. |
+| `_default_opener(req, timeout=TIMEOUT)` | 84 | راجع التنفيذ والـcallers في الملف. |
+| `_text(raw: bytes)` | 88 | راجع التنفيذ والـcallers في الملف. |
+| `_json(raw: bytes)` | 92 | راجع التنفيذ والـcallers في الملف. |
+| `_request(opener: Callable, url: str, headers: dict | None=None, timeout: int=TIMEOUT)` | 99 | One bounded GET; every failure shape is data, never an exception. |
+| `_ok(resp: dict | None)` | 137 | راجع التنفيذ والـcallers في الملف. |
+| `_slash_redirect(url: str, resp: dict | None)` | 141 | Same-origin trailing-slash normalisation only. |
+| `_denied(resp: dict | None)` | 172 | راجع التنفيذ والـcallers في الملف. |
+| `_id_echo(text: str, value: str)` | 176 | راجع التنفيذ والـcallers في الملف. |
+| `_fingerprint(text: str, values: list[str])` | 185 | راجع التنفيذ والـcallers في الملف. |
+| `_shape(payload, limit: int=200)` | 194 | راجع التنفيذ والـcallers في الملف. |
+| `_shape.walk(node, path: str, depth: int)` | 197 | راجع التنفيذ والـcallers في الملف. |
+| `_similarity(owner: dict, peer: dict, values: list[str])` | 215 | Shape/fingerprint comparison; never reads a secret, only structure. |
+| `_peers(project, session_name: str, bound_host: str)` | 233 | Other saved sessions bound to the same canonical host. |
+| `_rank(route: dict)` | 251 | Fetchable, gateway-prefixed routes first; template-only routes last. |
+| `_group_key(route: str)` | 284 | Gateway + API version + resource: identity/api/v2/vehicle. |
+| `_shared_object(row: dict)` | 310 | راجع التنفيذ والـcallers في الملف. |
+| `_owned(row: dict)` | 314 | Only a body identifier proves this session received the object. |
+| `_route_priority(route: dict)` | 325 | Collection routes before action routes, shallower before deeper. |
+| `_select_routes(out: list[dict], limit: int)` | 333 | Fair, bounded selection across gateway + resource groups. |
+| `_select_routes.fill(rows: list[dict], cap: int)` | 361 | راجع التنفيذ والـcallers في الملف. |
+| `_capture_answered_2xx(cap: dict)` | 392 | True when a registration capture observed a 2xx in either mode. |
+| `_load_routes(project, limit: int)` | 410 | راجع التنفيذ والـcallers في الملف. |
+| `_headers_for(project, name: str, url: str)` | 436 | راجع التنفيذ والـcallers في الملف. |
+| `_finding(check: str, title: str, url: str, route: str, status: int, evidence: str, **raw)` | 445 | راجع التنفيذ والـcallers في الملف. |
+| `_record(record: dict, session: str, url: str, endpoint_id)` | 452 | راجع التنفيذ والـcallers في الملف. |
+| `run(project, *, opener: Callable | None=None, scan_id: int | None=None, session_name: str | None=None, peers: list[str] | None=None, routes: list[dict] | None=None, timeout: int=TIMEOUT, max_routes: int=MAX_ROUTES, max_ids: int=MAX_IDS, max_candidates: int=MAX_CANDIDATES, max_requests: int=MAX_REQUESTS, rate: float=RATE)` | 457 | Mine object ids and evaluate the GET-only A/B/anonymous matrix. |
+| `run.fetch(name: str, url: str)` | 509 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/auto_checks.py
 
@@ -3997,16 +3999,20 @@
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `_default_opener(req, timeout=TIMEOUT)` | 31 | راجع التنفيذ والـcallers في الملف. |
-| `_json(raw: bytes)` | 35 | راجع التنفيذ والـcallers في الملف. |
-| `_request(opener: Callable, url: str, *, headers: dict | None=None, method: str='GET', payload=None, timeout: int=TIMEOUT)` | 42 | One bounded request; every failure shape is data, never an exception. |
-| `_endpoint(spec: dict, key: str)` | 75 | راجع التنفيذ والـcallers في الملف. |
-| `_objects(payload, key)` | 88 | راجع التنفيذ والـcallers في الملف. |
-| `_fill(node, values: dict)` | 96 | راجع التنفيذ والـcallers في الملف. |
-| `_headers(project, session: str, url: str)` | 106 | راجع التنفيذ والـcallers في الملف. |
-| `run(project, spec: dict, *, session: str, values: dict | None=None, opener: Callable | None=None, scan_id: int | None=None, timeout: int=TIMEOUT, dry_run: bool=False)` | 115 | Check, claim, POST once, verify; never retry. |
-| `_load_project(name: str)` | 227 | راجع التنفيذ والـcallers في الملف. |
-| `main(argv=None)` | 237 | راجع التنفيذ والـcallers في الملف. |
+| `_default_opener(req, timeout=TIMEOUT)` | 47 | راجع التنفيذ والـcallers في الملف. |
+| `_json(raw: bytes)` | 51 | راجع التنفيذ والـcallers في الملف. |
+| `_dig(payload, key)` | 58 | راجع التنفيذ والـcallers في الملف. |
+| `_request(opener: Callable, url: str, *, headers: dict | None=None, method: str='GET', payload=None, body: bytes | None=None, content_type: str | None=None, timeout: int=TIMEOUT, max_body: int=MAX_BODY)` | 67 | One bounded request; every failure shape is data, never an exception. |
+| `_endpoint(spec: dict, key: str)` | 104 | راجع التنفيذ والـcallers في الملف. |
+| `_objects(payload, key)` | 117 | راجع التنفيذ والـcallers في الملف. |
+| `_fill(node, values: dict)` | 125 | راجع التنفيذ والـcallers في الملف. |
+| `_headers(project, session: str, url: str)` | 135 | راجع التنفيذ والـcallers في الملف. |
+| `_multipart(fields: dict | None, files: dict, values: dict)` | 144 | Build one multipart body from template-filled fields and local files. |
+| `_has_id(text: str, value: str)` | 174 | راجع التنفيذ والـcallers في الملف. |
+| `run(project, spec: dict, *, session: str, values: dict | None=None, opener: Callable | None=None, scan_id: int | None=None, timeout: int=TIMEOUT, dry_run: bool=False)` | 183 | Check, claim, POST once, verify; never retry. |
+| `run_spec(project, spec: dict, *, session: str, values: dict | None=None, **kwargs)` | 349 | Run a single action spec, or every action until one fails. |
+| `_load_project(name: str)` | 372 | راجع التنفيذ والـcallers في الملف. |
+| `main(argv=None)` | 382 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/origins.py
 
@@ -5552,7 +5558,10 @@
 | `AuthzMatrixTests.test_each_scan_keeps_its_own_object_id_observations(self)` | 256 | راجع التنفيذ والـcallers في الملف. |
 | `AuthzMatrixTests.test_legacy_object_id_table_is_rebuilt_with_scan_scoped_key(self)` | 271 | راجع التنفيذ والـcallers في الملف. |
 | `AuthzMatrixTests.test_path_literals_do_not_claim_ownership(self)` | 290 | راجع التنفيذ والـcallers في الملف. |
-| `AuthzMatrixTests.test_missing_peer_session_sends_no_request(self)` | 298 | راجع التنفيذ والـcallers في الملف. |
+| `AuthzMatrixTests.test_resource_families_get_their_own_selection_slot(self)` | 298 | راجع التنفيذ والـcallers في الملف. |
+| `AuthzMatrixTests.test_capture_proven_routes_are_selected_first(self)` | 315 | راجع التنفيذ والـcallers في الملف. |
+| `AuthzMatrixTests.test_server_side_action_get_routes_are_not_replayed(self)` | 335 | راجع التنفيذ والـcallers في الملف. |
+| `AuthzMatrixTests.test_missing_peer_session_sends_no_request(self)` | 346 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_backup_wsdl_checks.py
 
@@ -7612,6 +7621,13 @@
 | `OnboardingTests.test_existing_object_skips_the_post(self)` | 125 | راجع التنفيذ والـcallers في الملف. |
 | `OnboardingTests.test_failed_post_is_not_retried(self)` | 133 | راجع التنفيذ والـcallers في الملف. |
 | `OnboardingTests.test_dry_run_sends_no_post_and_claims_nothing(self)` | 142 | راجع التنفيذ والـcallers في الملف. |
+| `_MediaFixture.__call__(self, req, timeout=10)` | 163 | راجع التنفيذ والـcallers في الملف. |
+| `OnboardingMediaTests.setUp(self)` | 181 | راجع التنفيذ والـcallers في الملف. |
+| `OnboardingMediaTests.tearDown(self)` | 215 | راجع التنفيذ والـcallers في الملف. |
+| `OnboardingMediaTests._run(self, **kwargs)` | 218 | راجع التنفيذ والـcallers في الملف. |
+| `OnboardingMediaTests.test_field_check_multipart_and_id_verification(self)` | 223 | راجع التنفيذ والـcallers في الملف. |
+| `OnboardingMediaTests.test_existing_field_value_skips_the_post(self)` | 239 | راجع التنفيذ والـcallers في الملف. |
+| `OnboardingMediaTests.test_sequence_stops_after_a_failed_action(self)` | 246 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_open_redirect_precondition.py
 

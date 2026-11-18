@@ -5767,3 +5767,37 @@ Verification: the full suite after the first three fixes was
 - **Verification:** full suite after the onboarding helper and the ownership
   fix — **3380 tests in 1657.921s — OK (skipped=1)**, log
   `/tmp/udjat-full-20261118g.log`.
+
+## Order and video onboarding, and the order access finding — 2026-11-18
+
+- **Generalized onboarding (`d2e9f1f`).** One helper now covers a list check
+  or a scalar field check (the dashboard's `video_id`), JSON or multipart
+  POSTs, and verification by list growth or by fetching the id the POST
+  returned. A spec can carry several actions; each keeps its own claim and a
+  failed action stops the sequence. `test_onboarding` has 8 tests.
+- **Execution:** one order and one video for each account, from the official
+  flows. `account-a` order `6`, video `6`; `account-b` order `7`, video `7`;
+  POST 200 and verify 200 for every action; a second `--apply` reported
+  `already-claimed` with 0 requests. The product id came from the account's
+  own `GET /shop/products` (Wheel, 10 credits; the purchase left 90).
+- **Confirmed order exposure.** `GET /workshop/api/shop/orders/{id}` has no
+  auth annotation and loads the order by id only: owner, peer and anonymous
+  all receive **200** with the same body (order 6: 568 bytes; order 7: 560),
+  fingerprint and shape match. Recorded as finding 3998 (A scan 21, order 6)
+  and 4221 (B scan 22, order 7), plus the route-level anonymous replay 4222.
+  This is cross-user BOLA and missing authentication on the same route.
+- **Video is protected.** `GET /identity/api/v2/user/videos/{id}` resolves by
+  the token user first: owner 200, peer 404, anonymous 401 for both videos.
+  No new finding, and `convert_video` is never replayed (server-side shell
+  action; now excluded from the matrix).
+- **Matrix selection fixes (`5d0c83c`).** Concrete ids no longer split a
+  resource family into a group each, routes with a 2xx registration capture
+  are filled first, and unsafe GET actions are excluded. Without these the
+  50-route budget never reached the vehicle/order collections after the
+  inventory grew (object_ids 0).
+- **Scans:** 21 (bound `account-a`) and 22 (bound `account-b`), 86 routes,
+  40 object ids, 150 requests on A, 2/3 AUTHZ findings. Scan status `partial`
+  is the pre-existing `subdomain_enum` adapter budget note, not the matrix.
+- **Verification:** focused tests `test_onboarding` 8 OK, `test_authz_matrix`
+  16 OK; full suite **3386 tests in 1778.214s — OK (skipped=1)**, log
+  `/tmp/udjat-full-20261118h.log`.
