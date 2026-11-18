@@ -60,6 +60,8 @@ class _Fixture:
         if path == "/api/v2/pages/9":
             return _Response(200, b"<html><body>app shell</body></html>",
                              ctype="text/html")
+        if path == "/api/v2/merchant/service_requests/6":
+            return _Response(200, {"service_requests": [], "count": 0})
         return _Response(404, {"error": "not found"})
 
 
@@ -128,6 +130,23 @@ class UnauthAccessTests(unittest.TestCase):
         result = self._run(routes)
         self.assertEqual(result["requests"], 1)
         self.assertEqual(result["findings"], 0)
+
+    def test_empty_json_is_not_evidence(self):
+        routes = [{"route": "/api/v2/merchant/service_requests/6",
+                   "url": BASE + "/api/v2/merchant/service_requests/6"}]
+        result = self._run(routes)
+        self.assertEqual(result["requests"], 1)
+        self.assertEqual(result["findings"], 0)
+
+    def test_vin_placeholder_rejects_non_vin_values(self):
+        routes = [{"route": "/api/v2/merchant/service_requests/<vehicleVIN>",
+                   "url": BASE + "/api/v2/merchant/service_requests/<vehicleVIN>"}]
+        values = [{"value": "6", "field": "id",
+                   "object_type": "service_request",
+                   "route": "/api/v2/merchant/service_requests"}]
+        result = self._run(routes, values)
+        self.assertEqual(result["requests"], 0)
+        self.assertEqual(self.fixture.urls, [])
 
     def test_route_without_an_identifier_sends_nothing(self):
         routes = [{"route": "/api/v2/vehicle/vehicles",

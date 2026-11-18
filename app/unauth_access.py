@@ -23,6 +23,7 @@ generators) are skipped.
 """
 from __future__ import annotations
 
+import json
 import logging
 import re
 import time
@@ -62,6 +63,7 @@ _SHARED_OBJECT_TYPES = frozenset({
     "post", "comment", "article", "review", "listing", "product",
     "catalog", "mechanic", "feed",
 })
+_VIN_RE = re.compile(r"^[A-HJ-NPR-Z0-9]{11,17}$", re.I)
 
 
 def _default_opener(req, timeout=TIMEOUT):
@@ -128,6 +130,41 @@ def _looks_json(resp: dict, text: str) -> bool:
     return head in ("{", "[")
 
 
+def _target_type(path: str) -> str:
+    """Object type named by the route itself (last static segment)."""
+    static = []
+    for segment in str(path or "").split("/"):
+        if not segment or object_ids.placeholders("/" + segment):
+            continue
+        if object_ids.id_value(segment) is not None:
+            continue
+        static.append(segment)
+    return object_ids.singular(static[-1]) if static else ""
+
+
+def _empty_json(text: str) -> bool:
+    """A 2xx with no object in it is not evidence of an object read."""
+    try:
+        payload = json.loads(text)
+    except (ValueError, UnicodeError):
+        return False
+    if payload is None or payload == "":
+        return True
+    if isinstance(payload, list):
+        return not payload
+    if isinstance(payload, dict):
+        if not payload:
+            return True
+        if "count" in payload:
+            try:
+                if int(payload["count"]) == 0:
+                    return True
+            except (TypeError, ValueError):
+                pass
+        return all(value in (None, "", [], {}) for value in payload.values())
+    return False
+
+
 def _query_ids(url: str, route: str) -> list[dict]:
     parts = urllib.parse.urlsplit(url)
     out: list[dict] = []
@@ -151,15 +188,23 @@ def _route_values(route: dict, values: list[dict]) -> list[dict]:
         return []
     if object_ids.placeholders(path):
         out: list[dict] = []
+        names = [name.strip("<>{}:").lower()
+                 for name in object_ids.placeholders(path)]
+        wants_vin = any("vin" in name for name in names)
         for row in values:
             if len(out) >= MAX_TEMPLATE_VALUES:
                 break
+            value = str(row.get("value") or "")
+            # A VIN placeholder must receive a VIN-shaped value. Filling it
+            # with a numeric object id yields an empty 200 and no evidence.
+            if wants_vin and not _VIN_RE.match(value):
+                continue
             if not object_ids.affinity(row.get("route") or "", path,
                                        row.get("object_type") or ""):
                 continue
-            if not object_ids.substitute_one(path, row.get("value") or ""):
+            if not object_ids.substitute_one(path, value):
                 continue
-            if any(item["value"] == row["value"] for item in out):
+            if any(item["value"] == value for item in out):
                 continue
             out.append({"value": row["value"], "field": row.get("field") or "",
                         "object_type": row.get("object_type") or "",
@@ -287,8 +332,11 @@ def run(project, *, opener=None, routes: list[dict] | None = None,
                 continue
             if not as_json and not echo:
                 continue
-            object_type = str(row.get("object_type") or "")
-            shared = object_ids.singular(object_type) in _SHARED_OBJECT_TYPES
+            if as_json and _empty_json(text):
+                continue
+            target = _target_type(path)
+            object_type = target or str(row.get("object_type") or "")
+            shared = target in _SHARED_OBJECT_TYPES
             evidence = (f"GET {url} with no Authorization header -> {status}; "
                         f"{'JSON body' if as_json else 'body'} "
                         f"{'echoes' if echo else 'does not echo'} "
