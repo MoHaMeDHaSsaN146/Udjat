@@ -82,6 +82,36 @@ _METHOD_RE = re.compile(r"\bmethod\s*:\s*[\"'](GET|POST|PUT|PATCH|DELETE)[\"']",
 
 _SKIP_SCHEMES = ("javascript:", "mailto:", "tel:", "data:", "blob:", "about:")
 
+# A bundled SPA often keeps each gateway's base path in its own constant
+# (`identity/`, `workshop/`) and stores routes without it (`api/v2/...`).
+# Reading those literals is generic: no framework or benchmark name is named,
+# and a bundle without such constants simply yields no combined route.
+_GATEWAY_LITERAL_RE = re.compile(
+    r"""["'`](/?(?:[a-z][a-z0-9_-]{1,31}))/["'`]""", re.I)
+_GATEWAY_SKIP = frozenset({
+    "api", "rest", "graphql", "static", "assets", "asset", "images",
+    "image", "img", "icons", "icon", "fonts", "font", "media", "dist",
+    "build", "node_modules", "src", "css", "scss", "js", "locale",
+    "locales", "lang", "i18n", "translations", "public", "common",
+    "shared", "core", "docs", "swagger", "openapi", "health", "metrics",
+    "status", "ping", "uploads", "files", "favicon", "manifest",
+})
+MAX_GATEWAY_PREFIXES = 8
+MAX_GATEWAY_REFS = 160
+
+
+def extract_gateway_prefixes(text: str) -> list[str]:
+    """Bare single-segment base paths declared as string literals in JS."""
+    out: list[str] = []
+    for match in _GATEWAY_LITERAL_RE.finditer(text or ""):
+        prefix = match.group(1).strip("/").lower()
+        if len(prefix) < 3 or prefix in _GATEWAY_SKIP or prefix in out:
+            continue
+        out.append(prefix)
+        if len(out) >= MAX_GATEWAY_PREFIXES:
+            break
+    return out
+
 
 def _clean(raw: str) -> str | None:
     u = raw.strip().strip("\"'").rstrip(".,;)")
@@ -168,7 +198,8 @@ def extract_refs(text: str, page_url: str, is_js: bool) -> list[Ref]:
     seen: set[tuple[str, str, str]] = set()
 
     def add(kind: str, raw: str, method: str = "",
-            body_fields: tuple[str, ...] = (), body_format: str = "") -> None:
+            body_fields: tuple[str, ...] = (), body_format: str = "",
+            tag: str = "") -> None:
         cleaned = _clean(raw)
         if not cleaned:
             return
@@ -198,6 +229,8 @@ def extract_refs(text: str, page_url: str, is_js: bool) -> list[Ref]:
             detail += f" [{method}]"
         if body_fields:
             detail += f" fields={','.join(body_fields)}"
+        if tag:
+            detail += f" gateway={tag}"
         refs.append(Ref(kind, norm, detail, method, tuple(body_fields), body_format))
 
     if is_js:
@@ -241,6 +274,34 @@ def extract_refs(text: str, page_url: str, is_js: bool) -> list[Ref]:
             if not _API_SEGMENT_RE.search(probe):
                 continue
             add(API, probe)
+        # Combine each gateway base literal with the route literals that omit
+        # it. The cross-product is bounded and tagged, so the authz matrix can
+        # prefer combined routes and a wrong pair costs at most one GET.
+        prefixes = extract_gateway_prefixes(text)
+        if prefixes:
+            originals = [ref for ref in refs if ref.kind == API]
+            combined = 0
+            for ref in originals:
+                if combined >= MAX_GATEWAY_REFS:
+                    break
+                parts = urllib.parse.urlsplit(ref.url)
+                path = parts.path or ""
+                if not _API_SEGMENT_RE.search(path):
+                    continue
+                first = path.strip("/").split("/", 1)[0].lower()
+                if (first in prefixes
+                        or re.fullmatch(r"v[1-9][0-9]*", first)):
+                    continue
+                for prefix in prefixes:
+                    if combined >= MAX_GATEWAY_REFS:
+                        break
+                    merged = urllib.parse.urlunsplit(
+                        (parts.scheme, parts.netloc, "/" + prefix + path,
+                         parts.query, ""))
+                    before = len(refs)
+                    add(API, merged, tag=prefix)
+                    if len(refs) > before:
+                        combined += 1
     else:
         for m in _ATTR_RE["a"].finditer(text):
             add(LINK, _attr_val(m))

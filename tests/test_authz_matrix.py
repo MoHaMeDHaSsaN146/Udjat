@@ -47,9 +47,11 @@ class _Response:
 class _Fixture:
     anon_object_ok = False
     methods: list[str] = []
+    urls: list[str] = []
 
     def __call__(self, req, timeout=10):
         type(self).methods.append(req.get_method())
+        type(self).urls.append(req.full_url)
         path = urllib.parse.urlsplit(req.full_url).path
         auth = req.get_header("Authorization") or ""
         if path == "/api/v2/vehicle/vehicles":
@@ -77,6 +79,15 @@ class _Fixture:
             if auth == AUTH_B:
                 return _Response(200, {"orders": []})
             return _Response(401, {"error": "unauthorized"})
+        if path == "/api/v2/posts/recent":
+            if auth in (AUTH_A, AUTH_B):
+                return _Response(200, {"posts": [{"id": "p5001",
+                                                   "title": "hello"}]})
+            return _Response(401, {"error": "unauthorized"})
+        if path == "/api/v2/posts/p5001":
+            if auth in (AUTH_A, AUTH_B):
+                return _Response(200, {"id": "p5001", "title": "hello"})
+            return _Response(401, {"error": "unauthorized"})
         return _Response(404, {"error": "not found"})
 
 
@@ -84,6 +95,7 @@ class AuthzMatrixTests(unittest.TestCase):
     def setUp(self):
         _Fixture.anon_object_ok = False
         _Fixture.methods = []
+        _Fixture.urls = []
         self._td = tempfile.TemporaryDirectory()
         root = Path(self._td.name)
         (root / ".scope").write_text(BASE + "/\n", encoding="utf-8")
@@ -117,9 +129,10 @@ class AuthzMatrixTests(unittest.TestCase):
 
     def _run(self, **kwargs):
         kwargs.setdefault("peers", ["fixture-b"])
+        kwargs.setdefault("routes", self.routes)
         return authz_matrix.run(
             self.project, opener=_Fixture(), scan_id=self.scan_id,
-            session_name="fixture-a", routes=self.routes, rate=0, **kwargs)
+            session_name="fixture-a", rate=0, **kwargs)
 
     def test_object_id_is_linked_to_the_session_that_received_it(self):
         self._run()
@@ -150,6 +163,8 @@ class AuthzMatrixTests(unittest.TestCase):
         self.assertNotIn("/api/v2/orders/all", routes)
         self.assertTrue(_Fixture.methods)
         self.assertEqual(set(_Fixture.methods), {"GET"})
+        # A literal template is a substitution target, never a request URL.
+        self.assertFalse(any("<" in url for url in _Fixture.urls))
         self.assertNotIn("token-a", json.dumps(result["findings_list"]))
         self.assertNotIn("token-b", json.dumps(result["findings_list"]))
 
@@ -159,6 +174,42 @@ class AuthzMatrixTests(unittest.TestCase):
         checks = {item["check"] for item in result["findings_list"]}
         self.assertIn("unauth_object_access", checks)
         self.assertNotIn("bola_candidate", checks)
+
+    def test_shared_feed_is_not_reported_as_bola(self):
+        routes = self.routes + [self._route("/api/v2/posts/recent"),
+                                self._route("/api/v2/posts/<postId>")]
+        result = self._run(routes=routes)
+        checks = {(item["check"], item["route"])
+                  for item in result["findings_list"]}
+        self.assertNotIn(("bola_candidate", "/api/v2/posts/p5001"), checks)
+        self.assertNotIn(("bola_collection_candidate",
+                          "/api/v2/posts/recent"), checks)
+        self.assertFalse(authz_matrix._shared_object({"object_type": "order"}))
+        self.assertTrue(authz_matrix._shared_object({"object_type": "post"}))
+
+    def test_route_selection_is_fair_across_gateway_prefixes(self):
+        out = []
+        for prefix in ("identity", "workshop", "community", "chatbot"):
+            for i in range(10):
+                route = f"/{prefix}/api/v2/items/{i}"
+                out.append({"route": route, "url": "http://x" + route})
+        out.append({"route": "/api/v2/plain", "url": "http://x/api/v2/plain"})
+        out.append({"route": "/identity/api/v2/vehicle/<carId>/location",
+                    "url": "http://x/identity/api/v2/vehicle/<carId>/location"})
+        selected = authz_matrix._select_routes(out, 12)
+        fetched = [row for row in selected if not row.get("template")]
+        self.assertEqual({row["route"].split("/")[1] for row in fetched},
+                         {"identity", "workshop", "community", "chatbot"})
+        self.assertNotIn("/api/v2/plain", {row["route"] for row in fetched})
+        self.assertTrue(any(row.get("template") for row in selected))
+
+    def test_prefixed_concrete_routes_rank_before_templates(self):
+        self.assertLess(
+            authz_matrix._rank({"route": "/identity/api/v2/vehicle/vehicles"}),
+            authz_matrix._rank({"route": "/api/v2/vehicle/vehicles"}))
+        self.assertGreater(
+            authz_matrix._rank({"route": "/identity/api/v2/vehicle/<carId>/location"}),
+            authz_matrix._rank({"route": "/api/v2/vehicle/vehicles"}))
 
     def test_missing_peer_session_sends_no_request(self):
         result = authz_matrix.run(

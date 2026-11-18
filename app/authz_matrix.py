@@ -53,6 +53,26 @@ _API_SEGMENT_RE = re.compile(
 _DESTRUCTIVE_RE = re.compile(
     r"(?:^|/)(?:log-?out|sign-?out|logoff|delete|remove|destroy|revoke|reset|"
     r"unsubscribe|deactivate)(?:/|$)", re.I)
+# GET auth endpoints are not object sources; requesting them only spends the
+# budget. They stay in the inventory for every other stage.
+_AUTH_ROUTE_RE = re.compile(
+    r"(?:^|/)(?:login|signin|sign-in|signup|sign-up|register|auth|otp|unlock|"
+    r"verify|forget-password|reset-password|change-password|refresh)(?:/|$)",
+    re.I)
+MAX_TEMPLATES = 40
+# A fetchable API route either starts with the conventional API segment or is
+# one gateway segment followed by `/api/`. This rejects asset paths, math/XML
+# namespace strings and third-party library names that also live in bundles.
+_API_ROUTE_RE = re.compile(
+    r"^/(?:api|rest|graphql|v[1-9][0-9]*)(?:/|$)"
+    r"|^/[a-z][a-z0-9_-]{2,31}/api(?:/|$)", re.I)
+MIN_PREFIX_ROUTES = 3
+# Feeds, catalogues and expert directories are shared by design; replaying
+# their identifiers as another user's private object only creates noise.
+_SHARED_OBJECT_TYPES = frozenset({
+    "post", "comment", "article", "review", "listing", "product",
+    "catalog", "mechanic", "feed",
+})
 _DENIED = (401, 403, 404)
 
 
@@ -193,14 +213,107 @@ def _peers(project, session_name: str, bound_host: str) -> list[str]:
 
 
 def _rank(route: dict) -> tuple:
+    """Fetchable, gateway-prefixed routes first; template-only routes last.
+
+    A literal ``<carId>`` URL cannot be requested, so spending the budget on
+    it only wastes requests. Templates are still needed as substitution
+    targets after identifiers are found, so they are appended separately.
+    """
     path = str(route.get("route") or "")
     if object_ids.placeholders(path):
-        return (0, path)
+        return (4, path)
     if object_ids.path_ids(path):
         return (1, path)
     if _API_SEGMENT_RE.search(path):
-        return (2, path)
+        first = path.strip("/").split("/", 1)[0].lower()
+        if (first in ("api", "rest", "graphql")
+                or re.fullmatch(r"v[1-9][0-9]*", first)):
+            return (2, path)
+        return (0, path)
     return (3, path)
+
+
+_ACTION_SEGMENT_RE = re.compile(
+    r"(?:^|/)(?:add|create|update|edit|delete|remove|change|resend|send|apply|"
+    r"return|download|upload|receive|contact|verify|unlock|reset|forgot|set|"
+    r"save|submit|confirm|cancel|invite|share|follow|unfollow)(?:[-_/]|$)",
+    re.I)
+
+
+def _group_key(route: str) -> str:
+    """Gateway + API version/resource: identity/api/v2/vehicle."""
+    parts = [part.lower() for part in route.strip("/").split("/") if part]
+    if not parts:
+        return ""
+    first = parts[0]
+    if first in ("api", "rest", "graphql"):
+        version = bool(len(parts) > 1 and re.fullmatch(
+            r"v[1-9][0-9]*", parts[1]))
+        return "/".join(parts[:3] if version else parts[:2])
+    if len(parts) >= 3 and parts[1] in ("api", "rest", "graphql"):
+        version = bool(len(parts) > 2 and re.fullmatch(
+            r"v[1-9][0-9]*", parts[2]))
+        return "/".join(parts[:4] if version else parts[:3])
+    return first
+
+
+def _shared_object(row: dict) -> bool:
+    return str(row.get("object_type") or "").lower() in _SHARED_OBJECT_TYPES
+
+
+def _route_priority(route: dict) -> tuple:
+    """Collection routes before action routes, shallower before deeper."""
+    path = str(route.get("route") or "")
+    action = 1 if _ACTION_SEGMENT_RE.search(path) else 0
+    depth = len([part for part in path.split("/") if part])
+    return (action, depth, _rank(route), path)
+
+
+def _select_routes(out: list[dict], limit: int) -> list[dict]:
+    """Fair, bounded selection across gateway + resource groups.
+
+    One concrete route per resource group per round, then template-only
+    substitution targets. Auth routes and literal templates are never
+    fetched, and a one-off library/documentation string is not a gateway.
+    """
+    concrete = [row for row in out
+                if not object_ids.placeholders(row["route"])
+                and not _AUTH_ROUTE_RE.search(row["route"])
+                and _API_ROUTE_RE.match(row["route"])]
+    concrete.sort(key=_route_priority)
+    gateways: dict[str, int] = {}
+    for row in concrete:
+        first = row["route"].strip("/").split("/", 1)[0].lower()
+        gateways[first] = gateways.get(first, 0) + 1
+    allowed = {key for key, count in gateways.items()
+               if key not in ("api", "rest", "graphql")
+               and not re.fullmatch(r"v[1-9][0-9]*", key)
+               and count >= MIN_PREFIX_ROUTES}
+    if allowed:
+        concrete = [row for row in concrete
+                    if row["route"].strip("/").split("/", 1)[0].lower()
+                    in allowed]
+    groups: dict[str, list[dict]] = {}
+    for row in concrete:
+        groups.setdefault(_group_key(row["route"]), []).append(row)
+    selected: list[dict] = []
+    index = 0
+    while len(selected) < limit:
+        progressed = False
+        for key in sorted(groups):
+            rows = groups[key]
+            if index < len(rows) and len(selected) < limit:
+                selected.append(rows[index])
+                progressed = True
+        if not progressed:
+            break
+        index += 1
+    templates = [row for row in out
+                 if object_ids.placeholders(row["route"])
+                 and _API_ROUTE_RE.match(row["route"])][:MAX_TEMPLATES]
+    for row in templates:
+        row["template"] = True
+    return selected + templates
 
 
 def _load_routes(project, limit: int) -> list[dict]:
@@ -219,8 +332,7 @@ def _load_routes(project, limit: int) -> list[dict]:
             continue
         out.append({"id": row.get("id"), "hostname": row.get("hostname") or "",
                     "route": path, "url": url})
-    out.sort(key=_rank)
-    return out[:limit]
+    return _select_routes(out, limit)
 
 
 def _headers_for(project, name: str, url: str) -> dict:
@@ -262,7 +374,8 @@ def run(project, *, opener: Callable | None = None, scan_id: int | None = None,
     summary = {"session": session_name or None, "peers": [], "routes": 0,
                "object_ids": 0, "collection_checks": 0,
                "object_candidates": 0, "anonymous_checks": 0,
-               "requests": 0, "findings": 0, "denied": 0, "unverified": 0,
+               "requests": 0, "attached": 0, "unattached": 0,
+               "findings": 0, "denied": 0, "unverified": 0,
                "errors": [], "skipped": [], "reason": ""}
     if not session_name:
         summary["reason"] = "no operator session bound to this run"
@@ -285,7 +398,7 @@ def run(project, *, opener: Callable | None = None, scan_id: int | None = None,
 
     route_rows = routes if routes is not None else _load_routes(
         project, max_routes)
-    route_rows = [row for row in route_rows if row.get("url")][:max_routes]
+    route_rows = [row for row in route_rows if row.get("url")]
     summary["routes"] = len(route_rows)
     if not route_rows:
         summary["reason"] = "no GET route inventory"
@@ -307,7 +420,12 @@ def run(project, *, opener: Callable | None = None, scan_id: int | None = None,
             time.sleep(min(wait, 1.0))
         headers = {"Accept": "application/json, */*"}
         if name:
-            headers.update(_headers_for(project, name, url))
+            applied = _headers_for(project, name, url)
+            if applied:
+                headers.update(applied)
+                summary["attached"] += 1
+            else:
+                summary["unattached"] += 1
         resp = _request(opener, url, headers, timeout)
         last_request[0] = time.monotonic()
         summary["requests"] += 1
@@ -331,6 +449,8 @@ def run(project, *, opener: Callable | None = None, scan_id: int | None = None,
     for route in route_rows:
         if len(records) >= max_ids:
             break
+        if route.get("template") or object_ids.placeholders(route["route"]):
+            continue
         for name in owners:
             if summary["requests"] >= max_requests or len(records) >= max_ids:
                 break
@@ -378,6 +498,9 @@ def run(project, *, opener: Callable | None = None, scan_id: int | None = None,
     for (owner, route_path), owner_ids in sorted(owner_routes.items()):
         if collection_checks >= collection_cap:
             break
+        owner_ids = [row for row in owner_ids if not _shared_object(row)]
+        if not owner_ids:
+            continue
         source = next((row for row in route_rows
                        if row["route"] == route_path), None)
         if not source:
@@ -467,6 +590,9 @@ def run(project, *, opener: Callable | None = None, scan_id: int | None = None,
     for row in records:
         if len(object_candidates) >= max_candidates:
             break
+        if _shared_object(row):
+            continue
+
         for route in route_rows:
             if len(object_candidates) >= max_candidates:
                 break
@@ -481,6 +607,13 @@ def run(project, *, opener: Callable | None = None, scan_id: int | None = None,
                     continue
                 for peer in peers:
                     if peer == row["session"]:
+                        continue
+                    # The peer's own view of the source collection already
+                    # contains this id: it is shared with the peer, not a
+                    # private object leaked by a direct replay.
+                    peer_source = observations.get((peer, row["route"])) or {}
+                    if any(item.get("value") == row["value"]
+                           for item in (peer_source.get("ids") or [])):
                         continue
                     parts = urllib.parse.urlsplit(route["url"])
                     candidate_url = (f"{parts.scheme}://{parts.netloc}"
@@ -611,8 +744,8 @@ def run(project, *, opener: Callable | None = None, scan_id: int | None = None,
     summary["findings_list"] = collection_findings
     log.info("authz matrix: %s", {key: summary[key] for key in
              ("session", "peers", "routes", "object_ids", "collection_checks",
-              "object_candidates", "anonymous_checks", "requests", "findings",
-              "denied", "unverified")})
+              "object_candidates", "anonymous_checks", "requests", "attached",
+              "unattached", "findings", "denied", "unverified")})
     return summary
 
 

@@ -43,6 +43,22 @@ class JsApiExtractionTests(unittest.TestCase):
         self.assertNotIn("alice@example.test", login.evidence)
         self.assertNotIn("secret-value", login.evidence)
 
+    def test_gateway_base_literals_are_combined_with_bare_api_routes(self):
+        refs = _jsparse.extract_refs(
+            'const a="identity/",b="workshop/",c="static/";'
+            'const routes={GET:"api/v2/vehicle/vehicles",'
+            'LOC:"api/v2/vehicle/<carId>/location"};',
+            "https://shop.test/static/js/main.js", True)
+        urls = {r.url for r in refs}
+        self.assertIn("https://shop.test/identity/api/v2/vehicle/vehicles", urls)
+        self.assertIn("https://shop.test/workshop/api/v2/vehicle/vehicles", urls)
+        self.assertIn(
+            "https://shop.test/identity/api/v2/vehicle/<carId>/location", urls)
+        self.assertIn("https://shop.test/api/v2/vehicle/vehicles", urls)
+        self.assertEqual(_jsparse.extract_gateway_prefixes(
+            'a="identity/",b="static/",c="en/",d="community/"'),
+            ["identity", "community"])
+
     def test_bare_api_path_literals_in_route_tables_are_extracted(self):
         refs = _jsparse.extract_refs(
             "const routes={vehicle:'/identity/api/v1/user/vehicle',"
