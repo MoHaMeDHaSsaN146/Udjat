@@ -5735,3 +5735,35 @@ Verification: the full suite after the first three fixes was
 `3369 tests in 1873.012s — OK (skipped=1)`; after the last two fixes it was
 **3374 tests in 1946.731s — OK (skipped=1)**, log
 `/tmp/udjat-full-20261118e.log`. No push; `main` untouched.
+
+## crAPI onboarding and confirmed BOLA — 2026-11-18
+
+- **Authorized limited onboarding.** `app/onboarding.py` (`455b059`) performs
+  one configured POST per action/session: a read-only GET first, an
+  `onboarding_actions` claim written before the request (so a crash cannot
+  double-post), no retry, then a verifying GET. `tests/test_onboarding.py`
+  (5) proves one POST, second call zero requests, existing object skipped,
+  failed POST not retried, and dry-run claims nothing.
+- **crAPI config stays in the lab.** `labs/crapi/onboarding.json` holds only
+  endpoints and the `{vin}`/`{pincode}` shape; the pair itself is the one
+  crAPI generated at signup and emailed through its official flow, stored at
+  `/home/kali/.udjat/crapi-onboarding.json` (0600, outside git).
+- **Execution:** `account-a` POST 200 (immediate verify hit a transport error;
+  a later GET showed 1 vehicle), `account-b` POST 200 and verified; both
+  accounts now return exactly one vehicle from `/vehicle/vehicles`.
+- **Confirmed BOLA, both directions.** Scan 13 (bound `account-a`): peer
+  `account-b` read A's car location `d257dfaa-…` (owner 200, peer 200,
+  anonymous 401, shape and fingerprint match; finding 3324). Scan 14 (bound
+  `account-b`): peer `account-a` read B's car `b8dbd43c-…` (finding 3547).
+  This confirms crAPI challenge 1.
+- **Precision fix (`d0544ae`).** A concrete route that names its object in the
+  URL cannot prove ownership of identifiers in its body; those records are now
+  path evidence and never enter the owner stage. Re-runs after the fix (scans
+  17/18) produced exactly one finding per direction, with no inverted or
+  duplicated finding. `test_authz_matrix` now has 13 tests.
+- **Not tested:** reports, videos, orders and the remaining challenges still
+  need their own objects or prohibited techniques; the limited POST
+  authorization covered the single vehicle onboarding only.
+- **Verification:** full suite after the onboarding helper and the ownership
+  fix — **3380 tests in 1657.921s — OK (skipped=1)**, log
+  `/tmp/udjat-full-20261118g.log`.

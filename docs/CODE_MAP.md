@@ -420,6 +420,7 @@
 - `app/notify.py` — Notifications webhook (Phase 9): optional POST on key events, never blocking.
 - `app/oast.py` — Opt-in interactsh control client and project-local, redacted correlation.
 - `app/object_ids.py` — Generic object-identifier extraction from JSON bodies and route paths.
+- `app/onboarding.py` — One-shot, gated onboarding POST for a bound session.
 - `app/origins.py` — The origin (scheme + explicit port) a project declared for its root host.
 - `app/param_map.py` — Which query parameters does an endpoint actually read? (GET only)
 - `app/playbook_engine.py` — Playbook engine (Phase 2): fixed-schema YAML, hot-reload loader, keyword matcher.
@@ -569,6 +570,7 @@
 - `tests/test_mutation_gate.py` — The mutation gate: deny by default, never approve itself, always audit.
 - `tests/test_oast.py` — OAST protocol interoperability fixture, consent, privacy and correlation.
 - `tests/test_object_ids.py` — Regression tests for the generic object-identifier grammar.
+- `tests/test_onboarding.py` — Regression tests for the one-shot, gated onboarding POST.
 - `tests/test_open_redirect_precondition.py` — A form field named `url` is not, by itself, a redirect sink.
 - `tests/test_origins.py` — بدون وصف على مستوى الملف
 - `tests/test_param_discovery_deadline.py` — بدون وصف على مستوى الملف
@@ -1283,6 +1285,21 @@ CREATE UNIQUE INDEX IF NOT EXISTS object_ids_observation
   ON object_ids(COALESCE(scan_id, 0), host, route, field, value, session);
 CREATE INDEX IF NOT EXISTS object_ids_session ON object_ids(session, route);
 CREATE INDEX IF NOT EXISTS object_ids_scan ON object_ids(scan_id);
+
+-- One authorized onboarding POST per named action and session. The claim row
+-- is written BEFORE the request, so a crash cannot turn one attempt into two.
+CREATE TABLE IF NOT EXISTS onboarding_actions (
+  id INTEGER PRIMARY KEY,
+  name TEXT NOT NULL,
+  session TEXT NOT NULL,
+  status TEXT NOT NULL,                 -- posting | existing | verified | posted | failed | error
+  post_status INTEGER,
+  verify_status INTEGER,
+  detail TEXT,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  UNIQUE(name, session)
+);
 
 CREATE TABLE IF NOT EXISTS scan_checkpoints (
   scan_id INTEGER NOT NULL REFERENCES scans(id),
