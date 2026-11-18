@@ -85,6 +85,11 @@ class _Fixture:
                 return _Response(200, {"posts": [{"id": "p5001",
                                                    "title": "hello"}]})
             return _Response(401, {"error": "unauthorized"})
+        if path == "/api/v2/vehicle/101/status":
+            if auth in (AUTH_A, AUTH_B):
+                return _Response(200, {"id": 101, "status": "ok",
+                                       "location": "garage-a"})
+            return _Response(401, {"error": "unauthorized"})
         if path == "/api/v2/mechanics":
             return _Response(301, b"", {"Location": "/api/v2/mechanics/"})
         if path == "/api/v2/mechanics/":
@@ -281,6 +286,14 @@ class AuthzMatrixTests(unittest.TestCase):
                              host="x", scan_id=scan_id)
         rows = db.list_object_ids(legacy, session="s")
         self.assertEqual(len(rows), 2)
+
+    def test_path_literals_do_not_claim_ownership(self):
+        result = self._run(routes=[self._route("/api/v2/vehicle/101/status")])
+        self.assertEqual(result["findings"], 0)
+        self.assertEqual(result["object_candidates"], 0)
+        rows = db.list_object_ids(self.project.db_path, session="fixture-a")
+        self.assertIn(("path", "101"),
+                      {(row["field"], row["value"]) for row in rows})
 
     def test_missing_peer_session_sends_no_request(self):
         result = authz_matrix.run(

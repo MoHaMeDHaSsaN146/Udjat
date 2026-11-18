@@ -293,6 +293,17 @@ def _shared_object(row: dict) -> bool:
     return str(row.get("object_type") or "").lower() in _SHARED_OBJECT_TYPES
 
 
+def _owned(row: dict) -> bool:
+    """Only a body identifier proves this session received the object.
+
+    A numeric/UUID literal in the requested URL is a route the caller chose,
+    not evidence that the caller owns that object; replaying it as if it did
+    inverts the ownership direction and can turn a self-read into a BOLA
+    claim. Path literals stay in the inventory, never in the owner stage.
+    """
+    return str(row.get("source") or "") != "path"
+
+
 def _route_priority(route: dict) -> tuple:
     """Collection routes before action routes, shallower before deeper."""
     path = str(route.get("route") or "")
@@ -505,6 +516,12 @@ def run(project, *, opener: Callable | None = None, scan_id: int | None = None,
             found = (object_ids.extract(payload, route=route["route"])
                      if payload is not None
                      else object_ids.path_ids(route["route"]))
+            # A route that already names an object cannot prove ownership of
+            # identifiers in its body: the caller supplied the URL, and the
+            # body describes that URL's object, not the caller's collection.
+            if object_ids.path_ids(route["route"]):
+                for row in found:
+                    row["source"] = "path"
             observations[(name, route["route"])] = {
                 "resp": resp, "ids": found}
             for row in found:
@@ -540,7 +557,8 @@ def run(project, *, opener: Callable | None = None, scan_id: int | None = None,
     for (owner, route_path), owner_ids in sorted(owner_routes.items()):
         if collection_checks >= collection_cap:
             break
-        owner_ids = [row for row in owner_ids if not _shared_object(row)]
+        owner_ids = [row for row in owner_ids
+                     if not _shared_object(row) and _owned(row)]
         if not owner_ids:
             continue
         source = next((row for row in route_rows
@@ -632,7 +650,7 @@ def run(project, *, opener: Callable | None = None, scan_id: int | None = None,
     for row in records:
         if len(object_candidates) >= max_candidates:
             break
-        if _shared_object(row):
+        if _shared_object(row) or not _owned(row):
             continue
 
         for route in route_rows:
