@@ -74,6 +74,7 @@ _SHARED_OBJECT_TYPES = frozenset({
     "catalog", "mechanic", "feed",
 })
 _DENIED = (401, 403, 404)
+_REDIRECT_STATUSES = frozenset({301, 302, 303, 307, 308})
 
 
 def _default_opener(req, timeout=TIMEOUT):
@@ -131,6 +132,37 @@ def _request(opener: Callable, url: str, headers: dict | None = None,
 
 def _ok(resp: dict | None) -> bool:
     return bool(resp) and 200 <= int(resp.get("status") or 0) < 300
+
+
+def _slash_redirect(url: str, resp: dict | None) -> str | None:
+    """Same-origin trailing-slash normalisation only.
+
+    Some frameworks answer ``301 /x -> /x/`` before serving the collection.
+    A redirect-safe collector that treats every 3xx as final silently loses
+    that whole route family (measured on crAPI: ``/workshop/api/mechanic``
+    -> 301, ``/workshop/api/mechanic/`` -> 200 with the object ids). Only a
+    Location that keeps scheme+netloc, carries no query/fragment and differs
+    from the requested path by exactly one trailing slash is returned for one
+    extra GET; every other redirect stays evidence and is never followed.
+    """
+    if not resp or int(resp.get("status") or 0) not in _REDIRECT_STATUSES:
+        return None
+    location = str((resp.get("headers") or {}).get("location") or "").strip()
+    if not location:
+        return None
+    base = urllib.parse.urlsplit(url)
+    if base.query:
+        return None
+    target = urllib.parse.urlsplit(urllib.parse.urljoin(url, location))
+    if (target.scheme, target.netloc) != (base.scheme, base.netloc):
+        return None
+    if target.query or target.fragment:
+        return None
+    if target.path.rstrip("/") != base.path.rstrip("/"):
+        return None
+    if target.path == base.path:
+        return None
+    return urllib.parse.urlunsplit(target)
 
 
 def _denied(resp: dict | None) -> bool:
@@ -429,6 +461,16 @@ def run(project, *, opener: Callable | None = None, scan_id: int | None = None,
         resp = _request(opener, url, headers, timeout)
         last_request[0] = time.monotonic()
         summary["requests"] += 1
+        retry_url = _slash_redirect(url, resp)
+        if retry_url and summary["requests"] < max_requests:
+            wait = ((1.0 / rate) - (time.monotonic() - last_request[0])
+                    if rate > 0 else 0)
+            if wait > 0:
+                time.sleep(min(wait, 1.0))
+            resp = _request(opener, retry_url, headers, timeout)
+            last_request[0] = time.monotonic()
+            summary["requests"] += 1
+            cache[(name, retry_url)] = resp
         cache[key] = resp
         if resp.get("blocked"):
             if len(summary["skipped"]) < MAX_ERRORS:

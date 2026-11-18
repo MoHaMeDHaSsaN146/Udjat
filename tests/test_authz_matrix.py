@@ -24,9 +24,9 @@ AUTH_B = "Bearer token-b"
 
 
 class _Response:
-    def __init__(self, status: int, payload):
+    def __init__(self, status: int, payload, headers: dict | None = None):
         self.status = status
-        self.headers = {"Content-Type": "application/json"}
+        self.headers = {"Content-Type": "application/json", **(headers or {})}
         self._body = (payload if isinstance(payload, bytes)
                       else json.dumps(payload).encode())
         self._url = ""
@@ -84,6 +84,15 @@ class _Fixture:
                 return _Response(200, {"posts": [{"id": "p5001",
                                                    "title": "hello"}]})
             return _Response(401, {"error": "unauthorized"})
+        if path == "/api/v2/mechanics":
+            return _Response(301, b"", {"Location": "/api/v2/mechanics/"})
+        if path == "/api/v2/mechanics/":
+            if auth in (AUTH_A, AUTH_B):
+                return _Response(200, {"mechanics": [{"id": 301,
+                                                       "mechanic_code": "M-A"}]})
+            return _Response(401, {"error": "unauthorized"})
+        if path == "/api/v2/away":
+            return _Response(302, b"", {"Location": "http://elsewhere.test/x"})
         if path == "/api/v2/posts/p5001":
             if auth in (AUTH_A, AUTH_B):
                 return _Response(200, {"id": "p5001", "title": "hello"})
@@ -210,6 +219,33 @@ class AuthzMatrixTests(unittest.TestCase):
         self.assertGreater(
             authz_matrix._rank({"route": "/identity/api/v2/vehicle/<carId>/location"}),
             authz_matrix._rank({"route": "/api/v2/vehicle/vehicles"}))
+
+    def test_same_origin_trailing_slash_redirect_is_followed_once(self):
+        routes = self.routes + [self._route("/api/v2/mechanics")]
+        result = self._run(routes=routes)
+        rows = db.list_object_ids(self.project.db_path, session="fixture-a")
+        self.assertIn(("/api/v2/mechanics", "id", "301"),
+                      {(row["route"], row["field"], row["value"])
+                       for row in rows})
+        self.assertIn("http://127.0.0.1:9/api/v2/mechanics/", _Fixture.urls)
+        self.assertEqual(set(_Fixture.methods), {"GET"})
+        self.assertEqual(result["requests"], len(_Fixture.urls))
+
+    def test_redirect_to_another_origin_is_never_followed(self):
+        self._run(routes=[self._route("/api/v2/away")])
+        self.assertFalse(any("elsewhere.test" in url for url in _Fixture.urls))
+        self.assertEqual(set(_Fixture.methods), {"GET"})
+
+    def test_slash_redirect_requires_the_same_path(self):
+        base = "http://127.0.0.1:9/api/v2/items"
+        moved = {"status": 301, "headers": {"location": "/api/v2/other/"}}
+        same = {"status": 301, "headers": {"location": "/api/v2/items/"}}
+        query = {"status": 301, "headers": {"location": "/api/v2/items/?a=1"}}
+        self.assertIsNone(authz_matrix._slash_redirect(base, moved))
+        self.assertIsNone(authz_matrix._slash_redirect(base, query))
+        self.assertIsNone(authz_matrix._slash_redirect(base, {"status": 200}))
+        self.assertEqual(authz_matrix._slash_redirect(base, same),
+                         "http://127.0.0.1:9/api/v2/items/")
 
     def test_missing_peer_session_sends_no_request(self):
         result = authz_matrix.run(
