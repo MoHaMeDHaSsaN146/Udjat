@@ -2,6 +2,47 @@
 
 > اقرأ `AGENTS.md` أولًا (الخطة الثابتة)، ثم هذا الملف (الحالة الحالية)، قبل أي شغل في أي session.
 
+## crAPI auth-stage correction — five clean cycles (2026-11-17, later)
+
+**Why the earlier 0/18 was not a settled result:** the saved bearer sessions
+were never attached to `active_web` or `js_analysis`, and the SPA bundle's API
+routes were not extracted. The earlier cycles were therefore anonymous and
+route-blind at the same time. This section supersedes the anonymous diagnosis
+in the older crAPI sections; the full corrected report is
+[`labs/crapi/REPORT-2026-11-17-auth-stage.md`](labs/crapi/REPORT-2026-11-17-auth-stage.md).
+
+**Fixes, each with its own commit and focused test:**
+
+- `ace9fa3` — general `AuthStage` injects the host/scheme-matched session into
+  `active_web` and `js_analysis`; explicit request headers still win.
+  `tests/test_auth_stage.py`: **5 OK**, including an assertion that the outgoing
+  request carries `Authorization: Bearer fixture-token`.
+- `fe5d3cd` — generic API-literal extraction from the bundle, including
+  root-relative paths resolved from the origin. `tests/test_js_api_extraction.py`:
+  **5 OK**.
+
+**Five clean cycles on `crapi2` (A/B/A/B/A):** all `partial`, each with
+**155 findings, 59 endpoint rows, 41 API paths and 61 suggestions**. Auth stage
+reported **48/48 safe and 52/52 full requests attached** in every cycle. The
+only confirmed exposure remains `GET /.env` (200, 201 bytes, key names only);
+there was no new security-relevant finding after cycle 1 and **0/18 official
+challenges** were confirmed. The 61 suggestions are dominated by 47 repeated
+clickjacking rows.
+
+**Remaining cause, stated precisely:** the tool now knows routes such as
+`/api/v2/vehicle/vehicles`, `<carId>/location`, `/api/v2/user/dashboard` and
+`/api/v2/user/videos`, and has A/B bearer sessions. It still does not harvest
+object IDs from authenticated GET bodies, replay the discovered API inventory,
+or run a two-identity authz matrix; `active_web` keeps probing its fixed legacy
+list. The rest need authorized mutations, OTP guessing, DoS, SSRF or JWT
+forging, all of which remain prohibited. The original 0/18 was therefore caused
+by auth **and** route extraction, with object-level probing still the next
+general gap.
+
+**Final gate:** `Ran 3356 tests in 1674.812s — OK (skipped=1)`, exit 0, log
+`/tmp/udjat-full-20261117d.log`; generated docs current after the final
+`update_docs.py` run. No push; no `main` change.
+
 ## crAPI Step 0 — account provisioning (2026-11-17)
 
 **Added:** `app/account_setup.py` and the explicit CLI path
@@ -26,7 +67,7 @@ suite and generated-doc check were run after the documentation update.
 ## crAPI Cycle 1 — full scan and browser route gap (2026-11-17)
 
 **Scan 3 (all collectors, low, `account-a`):** `partial`; 8 hosts, 17 endpoint
-records, 79 findings, 14 suggestions. The only security-relevant confirmed
+records, 71 persisted findings, 14 suggestions. The only security-relevant confirmed
 active-web result was `/.env` (HTTP 200, 201 bytes, `db_host`/`mongo_db_host`
 and credential key names present; body not stored). The rest was hygiene or
 recon (`frame_protection_missing`, `robots_disclosure`, headers, GitHub dorks).
@@ -42,6 +83,41 @@ form (`action=/login`), so this was not a missing page load. Fixed generically:
 fragment links, and never clicks logout/delete-like links. Focused tests:
 17 passed (Kali). A rerun still found zero anchors on this landing page; this
 is recorded as a target limitation, not promoted to a finding.
+
+## crAPI Cycles 2–5 — repeat scans and closeout (2026-11-17)
+
+**Cycles:** scans 6, 7, 8 and 9 ran the same full command
+(`--collectors all --perf-profile low`), with `account-a` for 6, 7 and 9 and
+`account-b` for 8. All returned `partial` with the same eight degraded
+families (`browser_discovery`, `interactive_discovery`, `subdomain_enum`,
+`osint_emails`, `dns_enum`, `wayback_urls`, `nuclei_scan`, `screenshot`).
+Each persisted **71** findings and **12** suggestions (cycle 1 had 14); no
+new endpoint or new security-relevant fact appeared after scan 3. Each cycle
+re-confirmed the `/.env` 200/201-byte exposure; no other official challenge
+was reached.
+
+**Why the surface stayed flat:** the landing page is a login/registration
+shell with no anchors; `browser_discovery` therefore opened 0 routes even
+after the path-anchor fix. `js_analysis` captured only the `order_id` and
+`video_id` parameter names from the bundle, not the REST routes. The SPA never
+issued a captured same-origin API call. `interactive_discovery` correctly
+refused the email/password login form. The gated `active_web` login check was
+not enabled because it sends hardcoded default-password candidates; that would
+violate the engagement red lines. `registration` and `authz` remained blocked
+by the mutation gate. The external adapters remained budget-blocked.
+
+**Accounts:** A/B were created through the new signup path and both hold
+bearer sessions. B was used for cycle 4 to prove session independence; it did
+not change the endpoint surface.
+
+**Result:** 5/5 cycles, 0/18 public crAPI challenges confirmed, one
+non-challenge `.env` exposure, no inconclusive check verdicts. The full
+mapping, evidence and temporary decisions are in
+[`labs/crapi/REPORT-2026-11-17.md`](labs/crapi/REPORT-2026-11-17.md).
+
+**Final gate after the browser fix (Kali):** `Ran 3350 tests in 1720.406s —
+OK (skipped=1)`, log `/tmp/udjat-full-20261117b.log`; generated docs
+`update_docs.py --check` current. No push; no `main` change.
 
 ## Round closeout — 2026-11-16
 
@@ -5617,3 +5693,45 @@ Official ratio is now **64/118 = 54.2%**; 54 rows remain. Raw evidence is
 - **Full suite on Kali:** **3290 tests, 1461.176s, OK (skipped=1)** after
   the fixes. This replaces the earlier 3283-test run, which predates the new
   recorder and collector regressions.
+
+## crAPI GET-only authorization rounds — 2026-11-18
+
+Five clean rounds (scans 7–11) plus one verification scan (12) after five
+generic fixes. Every round used the campaign command with
+`--collectors all --perf-profile low`; `account-a` and `account-b` are bound to
+the same host.
+
+| Fix | Commit | Regression |
+|---|---|---|
+| Generic object-id extractor + `object_ids` store | `8d33221` | `tests/test_object_ids.py` (5) |
+| GET-only A/B/anonymous authorization matrix | `6c09799` | `tests/test_authz_matrix.py` |
+| Gateway-prefix discovery, fair route selection, shared-object guard | `598890a` | authz + JS extraction tests |
+| Same-origin trailing-slash redirect followed once | `35046b2` | 10 authz tests |
+| Object-id observations keyed per scan + legacy migration | `8bdd8bf` | 12 authz tests |
+
+The matrix mined **16 identifiers per round** (posts 6, products 4, dashboard
+2, mechanics 4 across the two sessions), selected 86 routes and issued
+100–108 GETs, and produced **0 AUTHZ findings**. All five rounds persisted the
+same **362 findings**, **209 endpoint rows**, **215 endpoints (193 API paths)**
+and **68 suggestions**; the growth from the earlier 155 is endpoint rows and
+repeated `frame_protection_missing` rows, not new vulnerabilities.
+
+Why 0 BOLA: neither account owns a vehicle, order, report or video. Creating
+one is a POST, which the GET-only rule forbids, so
+`/api/v2/vehicle/<carId>/location`, `/api/shop/orders/<orderId>` and
+`/api/v2/user/videos/<videoId>` never receive an owner identifier to
+substitute. The collections that do answer (`posts/recent`, `shop/products`,
+`mechanic`, `user/dashboard`) are shared catalogues or the caller's own
+profile; the shared-object guard keeps them out of BOLA. Mechanic identifiers
+are returned only by `/workshop/api/mechanic/` after a same-origin 301, which
+the trailing-slash fix now follows.
+
+The trailing-slash and per-scan defects were found by the rounds themselves,
+not assumed: scan 7 mined no mechanic ids because the 301 was treated as
+final, and scans 9–11 mined 16 ids while the table stayed empty because the
+uniqueness key ignored `scan_id`.
+
+Verification: the full suite after the first three fixes was
+`3369 tests in 1873.012s — OK (skipped=1)`; after the last two fixes it was
+**3374 tests in 1946.731s — OK (skipped=1)**, log
+`/tmp/udjat-full-20261118e.log`. No push; `main` untouched.

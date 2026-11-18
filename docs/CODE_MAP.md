@@ -33,6 +33,7 @@
 - `app/authcrawl.py` — Authenticated crawling and role-diff (decision 17.8).
 - `app/authlogin.py` — Operator-supplied authenticated testing: one login POST, then a session.
 - `app/authz.py` — Bounded, operator-described authorization matrix with canary evidence.
+- `app/authz_matrix.py` — Read-only GET authorization matrix over discovered routes.
 - `app/auto_checks.py` — Scan-time automatic checks, explicitly allowlisted per project.
 - `app/body_formats_broad.py` — Body formats for the broad single-step batch (2026-10-27).
 - `app/browser/__init__.py` — Headless-browser verification layer (Playwright).
@@ -339,6 +340,7 @@
 - `app/collectors/_jsparse.py` — Pure parsing helpers for JS/page relationship extraction (no I/O).
 - `app/collectors/_shell.py` — The ONLY place subprocess.run may be called. Every collector uses this.
 - `app/collectors/active_web.py` — active_web collectors: safe-by-default and explicit full profiles.
+- `app/collectors/authz_matrix.py` — Read-only GET authorization matrix collector.
 - `app/collectors/broken_links_check.py` — broken_links_check: dangling outbound references (cheap reuse, no crawl).
 - `app/collectors/browser_discovery.py` — browser_discovery: opt-in managed-browser route discovery.
 - `app/collectors/cdn_bypass.py` — cdn_bypass: guess the real origin IP behind a CDN-fronted host.
@@ -417,6 +419,7 @@
 - `app/normalize.py` — Conservative endpoint identities; preserve path case, query and trailing slash.
 - `app/notify.py` — Notifications webhook (Phase 9): optional POST on key events, never blocking.
 - `app/oast.py` — Opt-in interactsh control client and project-local, redacted correlation.
+- `app/object_ids.py` — Generic object-identifier extraction from JSON bodies and route paths.
 - `app/origins.py` — The origin (scheme + explicit port) a project declared for its root host.
 - `app/param_map.py` — Which query parameters does an endpoint actually read? (GET only)
 - `app/playbook_engine.py` — Playbook engine (Phase 2): fixed-schema YAML, hot-reload loader, keyword matcher.
@@ -483,6 +486,7 @@
 - `tests/test_authlogin.py` — A1: operator-supplied authenticated testing.
 - `tests/test_authz.py` — Real loopback authorization matrix, denial controls and pre-send refusals.
 - `tests/test_authz_capture_url.py` — The authz bridge must skip malformed capture URLs, not crash the scan.
+- `tests/test_authz_matrix.py` — Regression tests for the GET-only object-id + authorization matrix.
 - `tests/test_backup_wsdl_checks.py` — Fixtures for the backup-file and WSDL checks (2026-11-12).
 - `tests/test_body_format_guard.py` — Response content-type / header guards for body-format evidence (2026-10-27).
 - `tests/test_bridge_queue.py` — The suggestion queue must describe probes, not pages.
@@ -564,6 +568,7 @@
 - `tests/test_menu_routes.py` — menu_routes: a POST <select> menu declares routes the crawler cannot see.
 - `tests/test_mutation_gate.py` — The mutation gate: deny by default, never approve itself, always audit.
 - `tests/test_oast.py` — OAST protocol interoperability fixture, consent, privacy and correlation.
+- `tests/test_object_ids.py` — Regression tests for the generic object-identifier grammar.
 - `tests/test_open_redirect_precondition.py` — A form field named `url` is not, by itself, a redirect sink.
 - `tests/test_origins.py` — بدون وصف على مستوى الملف
 - `tests/test_param_discovery_deadline.py` — بدون وصف على مستوى الملف
@@ -1015,6 +1020,7 @@
 | `active_web_safe` | — | Python / API |
 | `cdn_detect` | live_hosts | Python / API |
 | `js_analysis` | crawler | katana (JS-endpoint tier) |
+| `authz_matrix` | crawler, js_analysis | py:urllib (GET-only A/B replay, no external binary) |
 | `param_discovery` | crawler, menu_routes | arjun (fallback: built-in miner) |
 | `port_scan` | cdn_detect | naabu, nmap (fallback: stdlib connect scan) |
 
@@ -1254,6 +1260,29 @@ CREATE TABLE IF NOT EXISTS active_web_runs (
 );
 CREATE INDEX IF NOT EXISTS active_web_runs_check
   ON active_web_runs(check_id, checked_at);
+
+-- Object identifiers observed in authenticated GET responses. Each row binds
+-- one generic id-shaped value to the exact route and the session that
+-- received it, so the read-only authz matrix can replay it under a peer
+-- session. Ambient names, emails and full bodies are never stored here.
+CREATE TABLE IF NOT EXISTS object_ids (
+  id INTEGER PRIMARY KEY,
+  scan_id INTEGER REFERENCES scans(id),
+  endpoint_id INTEGER REFERENCES endpoints(id),
+  host TEXT NOT NULL,
+  route TEXT NOT NULL,
+  url TEXT NOT NULL,
+  session TEXT NOT NULL,
+  field TEXT NOT NULL,
+  object_type TEXT,
+  value TEXT NOT NULL,
+  source TEXT NOT NULL,                 -- body | path
+  seen_at TEXT NOT NULL
+);
+CREATE UNIQUE INDEX IF NOT EXISTS object_ids_observation
+  ON object_ids(COALESCE(scan_id, 0), host, route, field, value, session);
+CREATE INDEX IF NOT EXISTS object_ids_session ON object_ids(session, route);
+CREATE INDEX IF NOT EXISTS object_ids_scan ON object_ids(scan_id);
 
 CREATE TABLE IF NOT EXISTS scan_checkpoints (
   scan_id INTEGER NOT NULL REFERENCES scans(id),
