@@ -1,4 +1,4 @@
-"""One-shot, gated onboarding POST for a bound session.
+"""One-shot, gated onboarding POSTs for a bound session.
 
 An authorization comparison needs at least one real object per identity. This
 module performs the single POST an ordinary first-time user would perform to
@@ -7,12 +7,26 @@ only once per action and session (the claim row is written *before* the
 request, so a crash cannot turn one attempt into two), and never with a retry
 or a second payload. Endpoint paths and payload shape come from a spec file;
 concrete values come from the caller. No value is logged or returned.
+
+A spec may describe one action or an ``actions`` list. Every action is
+independent: its own check, claim, single POST and verification, and a failed
+action stops the sequence instead of being retried. Three generic request
+shapes cover the onboarding flows seen so far:
+
+* JSON POST (default);
+* multipart POST (``format: multipart`` plus a ``files`` map) for endpoints
+  that accept one uploaded file;
+* verification by a list growth (default) or by fetching the identifier the
+  POST returned (``id_from: post.id``), which covers APIs that expose no
+  GET collection.
 """
 from __future__ import annotations
 
 import argparse
 import json
 import logging
+import re
+import secrets
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -25,7 +39,9 @@ from app.models import Project
 log = logging.getLogger(__name__)
 
 MAX_BODY = 100_000
+MAX_FILE = 5_000_000
 TIMEOUT = 15
+_FORMAT_BODY = ("json", "multipart")
 
 
 def _default_opener(req, timeout=TIMEOUT):
@@ -39,33 +55,46 @@ def _json(raw: bytes):
         return None
 
 
+def _dig(payload, key):
+    node = payload
+    for part in str(key or "").split("."):
+        if not part:
+            continue
+        node = node.get(part) if isinstance(node, dict) else None
+    return node
+
+
 def _request(opener: Callable, url: str, *, headers: dict | None = None,
-             method: str = "GET", payload=None,
-             timeout: int = TIMEOUT) -> dict:
+             method: str = "GET", payload=None, body: bytes | None = None,
+             content_type: str | None = None, timeout: int = TIMEOUT,
+             max_body: int = MAX_BODY) -> dict:
     """One bounded request; every failure shape is data, never an exception."""
     merged = {"User-Agent": "Mozilla/5.0 (Udjat onboarding)",
               "Accept": "application/json, */*"}
     merged.update(headers or {})
     data = None
-    if payload is not None:
+    if body is not None:
+        data = body
+        merged["Content-Type"] = content_type or "application/octet-stream"
+    elif payload is not None:
         data = json.dumps(payload).encode("utf-8")
         merged["Content-Type"] = "application/json"
     req = urllib.request.Request(url, data=data, method=method, headers=merged)
     try:
         with opener(req, timeout=timeout) as resp:
             try:
-                body = resp.read(MAX_BODY)
+                raw = resp.read(max_body)
             except Exception as exc:  # partial reads are still evidence
-                body = getattr(exc, "partial", b"")[:MAX_BODY]
+                raw = getattr(exc, "partial", b"")[:max_body]
             return {"status": int(getattr(resp, "status", 0)
-                                  or resp.getcode()), "body": body}
+                                  or resp.getcode()), "body": raw}
     except urllib.error.HTTPError as exc:
         try:
             try:
-                body = exc.read(MAX_BODY) if exc.fp else b""
+                raw = exc.read(max_body) if exc.fp else b""
             except Exception as read_exc:
-                body = getattr(read_exc, "partial", b"")[:MAX_BODY]
-            return {"status": int(exc.code), "body": body}
+                raw = getattr(read_exc, "partial", b"")[:max_body]
+            return {"status": int(exc.code), "body": raw}
         finally:
             exc.close()
     except (urllib.error.URLError, OSError, ValueError) as exc:
@@ -112,22 +141,65 @@ def _headers(project, session: str, url: str) -> dict:
         return {}
 
 
+def _multipart(fields: dict | None, files: dict, values: dict) -> tuple[bytes, str]:
+    """Build one multipart body from template-filled fields and local files."""
+    boundary = "----udjat" + secrets.token_hex(12)
+    chunks: list[bytes] = []
+    for name, value in (fields or {}).items():
+        text = str(_fill(value, values))
+        chunks.append(
+            f"--{boundary}\r\nContent-Disposition: form-data; "
+            f"name=\"{name}\"\r\n\r\n{text}\r\n".encode("utf-8"))
+    for name, placeholder in files.items():
+        try:
+            path = Path(str(_fill(str(placeholder), values)))
+        except KeyError as exc:
+            raise ValueError(f"missing value {exc}") from exc
+        if not path.is_file():
+            raise ValueError(f"file not found for {name}")
+        if path.stat().st_size > MAX_FILE:
+            raise ValueError(f"file too large for {name}")
+        data = path.read_bytes()
+        filename = path.name.replace('"', "_")
+        chunks.append(
+            f"--{boundary}\r\nContent-Disposition: form-data; "
+            f"name=\"{name}\"; filename=\"{filename}\"\r\n"
+            "Content-Type: application/octet-stream\r\n\r\n".encode("utf-8"))
+        chunks.append(data)
+        chunks.append(b"\r\n")
+    chunks.append(f"--{boundary}--\r\n".encode("utf-8"))
+    return b"".join(chunks), f"multipart/form-data; boundary={boundary}"
+
+
+def _has_id(text: str, value: str) -> bool:
+    if not text or not value:
+        return False
+    if value.isdigit():
+        return bool(re.search(r"(?<![0-9A-Za-z])" + re.escape(value)
+                              + r"(?![0-9A-Za-z])", text))
+    return value in text
+
+
 def run(project, spec: dict, *, session: str, values: dict | None = None,
         opener: Callable | None = None, scan_id: int | None = None,
         timeout: int = TIMEOUT, dry_run: bool = False) -> dict:
     """Check, claim, POST once, verify; never retry.
 
-    ``spec`` supplies ``name``, ``base_url`` (optional), ``check`` (GET list
-    endpoint + ``list_key``), ``post`` (endpoint + body template) and
-    ``verify`` (GET list endpoint). ``values`` fills ``{name}`` placeholders.
+    ``spec`` supplies ``name``, ``base_url`` (optional), ``check``,
+    ``post`` and ``verify``. A check either lists objects (``list_key``,
+    default) or reads one scalar field (``field``); a missing/zero scalar means
+    the account has none. A POST is JSON by default, or ``format:
+    multipart`` with a ``files`` map of placeholder paths. Verification
+    either expects the checked collection to grow, or fetches the identifier
+    named by ``id_from`` (for example ``post.id``) through ``verify.path``.
     """
     opener = opener or _default_opener
     name = str(spec.get("name") or "onboarding")[:80]
     values = dict(values or {})
     summary = {"name": name, "session": session, "status": "",
                "posted": False, "post_status": None, "verify_status": None,
-               "objects_before": 0, "objects_after": 0, "requests": 0,
-               "reason": ""}
+               "objects_before": 0, "objects_after": 0, "object_id": None,
+               "requests": 0, "reason": ""}
     if not session:
         summary["status"] = "no-session"
         summary["reason"] = "session name is required"
@@ -151,38 +223,58 @@ def run(project, spec: dict, *, session: str, values: dict | None = None,
         return summary
     check_node = spec.get("check") or {}
     check = _request(opener, check_url,
-                      headers=_headers(project, session, check_url),
-                      timeout=timeout)
+                     headers=_headers(project, session, check_url),
+                     timeout=timeout,
+                     max_body=int(check_node.get("max_body") or MAX_BODY))
     summary["requests"] += 1
     if check.get("error") or not 200 <= int(check.get("status") or 0) < 300:
         summary["status"] = "check-failed"
         summary["reason"] = f"GET check -> {check.get('status') or check.get('error')}"
         return summary
-    collection = _objects(_json(check.get("body") or b""),
-                          check_node.get("list_key"))
-    if collection is None:
-        summary["status"] = "bad-check"
-        summary["reason"] = "check response is not a JSON list"
-        return summary
-    summary["objects_before"] = len(collection)
-    if collection:
+    check_payload = _json(check.get("body") or b"")
+    scalar_mode = bool(check_node.get("field"))
+    if scalar_mode:
+        current = _dig(check_payload, check_node.get("field"))
+        present = current not in (None, 0, "", False, [], {})
+        summary["objects_before"] = 1 if present else 0
+    else:
+        collection = _objects(check_payload, check_node.get("list_key"))
+        if collection is None:
+            summary["status"] = "bad-check"
+            summary["reason"] = "check response is not a JSON list"
+            return summary
+        summary["objects_before"] = len(collection)
+        present = bool(collection)
+    if present:
         if not dry_run:
             db.claim_onboarding_action(project.db_path, name=name,
                                        session=session)
             db.finish_onboarding_action(
                 project.db_path, name=name, session=session,
                 status="existing", verify_status=int(check["status"]),
-                detail=f"objects={len(collection)}")
+                detail=f"objects={summary['objects_before']}")
         summary["status"] = "existing"
         return summary
     if dry_run:
         summary["status"] = "would-post"
         return summary
+    post_node = spec.get("post") or {}
+    fmt = str(post_node.get("format") or "json").lower()
+    if fmt not in _FORMAT_BODY:
+        summary["status"] = "bad-spec"
+        summary["reason"] = f"unsupported post format {fmt!r}"
+        return summary
     try:
-        payload = _fill(spec.get("post", {}).get("body") or {}, values)
-    except KeyError as exc:
+        if fmt == "multipart":
+            body, content_type = _multipart(
+                post_node.get("fields"), post_node.get("files") or {}, values)
+            payload = None
+        else:
+            payload = _fill(post_node.get("body") or {}, values)
+            body, content_type = None, None
+    except (KeyError, ValueError) as exc:
         summary["status"] = "missing-value"
-        summary["reason"] = f"missing value {exc}"
+        summary["reason"] = str(exc)[:200]
         return summary
     if not db.claim_onboarding_action(project.db_path, name=name,
                                       session=session):
@@ -191,7 +283,8 @@ def run(project, spec: dict, *, session: str, values: dict | None = None,
         return summary
     post = _request(opener, post_url,
                     headers=_headers(project, session, post_url),
-                    method="POST", payload=payload, timeout=timeout)
+                    method="POST", payload=payload, body=body,
+                    content_type=content_type, timeout=timeout)
     summary["requests"] += 1
     summary["posted"] = True
     summary["post_status"] = int(post.get("status") or 0)
@@ -205,16 +298,41 @@ def run(project, spec: dict, *, session: str, values: dict | None = None,
         return summary
     verify_node = spec.get("verify") or check_node
     verify_url = _endpoint(spec, "verify") or check_url
+    id_from = str(verify_node.get("id_from") or "")
+    if id_from:
+        post_payload = _json(post.get("body") or b"")
+        field = id_from.split(".", 1)[1] if id_from.startswith("post.") \
+            else id_from
+        value = _dig(post_payload, field)
+        if value in (None, "", 0):
+            db.finish_onboarding_action(
+                project.db_path, name=name, session=session, status="posted",
+                post_status=summary["post_status"],
+                detail="POST returned no object id")
+            summary["status"] = "posted"
+            summary["reason"] = "POST returned no object id"
+            return summary
+        summary["object_id"] = str(value)[:120]
+        verify_url = verify_url.replace("{id}", str(value))
     verify = _request(opener, verify_url,
                       headers=_headers(project, session, verify_url),
-                      timeout=timeout)
+                      timeout=timeout,
+                      max_body=int(verify_node.get("max_body") or MAX_BODY))
     summary["requests"] += 1
     summary["verify_status"] = int(verify.get("status") or 0)
-    after = _objects(_json(verify.get("body") or b""),
-                     verify_node.get("list_key"))
-    summary["objects_after"] = len(after) if after is not None else 0
-    status = ("verified" if after is not None
-              and len(after) > summary["objects_before"] else "posted")
+    verified = 200 <= summary["verify_status"] < 300
+    if id_from:
+        verified = verified and _has_id(
+            (verify.get("body") or b"").decode("utf-8", "replace"),
+            summary["object_id"])
+        summary["objects_after"] = 1 if verified else 0
+    else:
+        after = _objects(_json(verify.get("body") or b""),
+                         verify_node.get("list_key"))
+        summary["objects_after"] = len(after) if after is not None else 0
+        verified = (after is not None
+                    and len(after) > summary["objects_before"])
+    status = "verified" if verified else "posted"
     db.finish_onboarding_action(
         project.db_path, name=name, session=session, status=status,
         post_status=summary["post_status"],
@@ -222,6 +340,33 @@ def run(project, spec: dict, *, session: str, values: dict | None = None,
         detail=f"objects_after={summary['objects_after']}")
     summary["status"] = status
     return summary
+
+
+_OK_ACTION_STATES = frozenset(
+    {"verified", "posted", "existing", "already-claimed", "would-post"})
+
+
+def run_spec(project, spec: dict, *, session: str,
+             values: dict | None = None, **kwargs) -> list[dict]:
+    """Run a single action spec, or every action until one fails."""
+    actions = spec.get("actions")
+    if not actions:
+        return [run(project, spec, session=session, values=values, **kwargs)]
+    common = {key: spec[key] for key in ("base_url",) if key in spec}
+    results: list[dict] = []
+    for action in actions:
+        if not isinstance(action, dict):
+            results.append({"name": "", "session": session,
+                            "status": "bad-spec",
+                            "reason": "action is not an object"})
+            break
+        merged = {**common, **action}
+        result = run(project, merged, session=session, values=values,
+                     **kwargs)
+        results.append(result)
+        if result.get("status") not in _OK_ACTION_STATES:
+            break
+    return results
 
 
 def _load_project(name: str) -> Project:
@@ -236,7 +381,7 @@ def _load_project(name: str) -> Project:
 
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(
-        description="One gated onboarding POST per session, then verify.")
+        description="One gated onboarding POST per action/session, verified.")
     parser.add_argument("--project", required=True)
     parser.add_argument("--config", required=True,
                         help="JSON spec with check/post/verify endpoints")
@@ -254,9 +399,11 @@ def main(argv=None) -> int:
     out = []
     with runtime.run_context(project, scan_id=None, session=None):
         for session in args.session:
-            out.append(run(project, spec, session=session,
-                           values=values_all.get(session) or {},
-                           dry_run=not args.apply))
+            out.append({"session": session,
+                        "results": run_spec(
+                            project, spec, session=session,
+                            values=values_all.get(session) or {},
+                            dry_run=not args.apply)})
     print(json.dumps(out, ensure_ascii=False, indent=2))
     return 0
 
@@ -265,4 +412,4 @@ if __name__ == "__main__":
     raise SystemExit(main())
 
 
-__all__ = ["run", "main", "MAX_BODY", "TIMEOUT"]
+__all__ = ["run", "run_spec", "main", "MAX_BODY", "MAX_FILE", "TIMEOUT"]

@@ -150,5 +150,127 @@ class OnboardingTests(unittest.TestCase):
         self.assertEqual(_Fixture.posts, 1)
 
 
+class _MediaFixture:
+    """Field check, multipart upload and verification by the POST id."""
+
+    video_id = 0
+    posts = 0
+    methods: list[str] = []
+    content_types: list[str] = []
+    bodies: list[bytes] = []
+    auths: list[str] = []
+
+    def __call__(self, req, timeout=10):
+        type(self).methods.append(req.get_method())
+        type(self).content_types.append(req.get_header("Content-type") or "")
+        type(self).auths.append(req.get_header("Authorization") or "")
+        path = urllib.parse.urlsplit(req.full_url).path
+        if path == "/identity/api/v2/user/dashboard":
+            return _Response(200, {"id": 8, "video_id": type(self).video_id})
+        if req.get_method() == "POST" and path == "/identity/api/v2/user/videos":
+            type(self).posts += 1
+            type(self).bodies.append(req.data or b"")
+            type(self).video_id = 7
+            return _Response(200, {"id": 7, "video_name": "clip.mp4"})
+        if path == "/identity/api/v2/user/videos/7":
+            return _Response(200, {"id": 7, "video_name": "clip.mp4"})
+        return _Response(404, {"error": "not found"})
+
+
+class OnboardingMediaTests(unittest.TestCase):
+    def setUp(self):
+        _MediaFixture.video_id = 0
+        _MediaFixture.posts = 0
+        _MediaFixture.methods = []
+        _MediaFixture.content_types = []
+        _MediaFixture.bodies = []
+        _MediaFixture.auths = []
+        self._td = tempfile.TemporaryDirectory()
+        root = Path(self._td.name)
+        (root / ".scope").write_text(BASE + "/\n", encoding="utf-8")
+        self.project = Project(
+            name="onboarding-media", root_target="127.0.0.1",
+            project_dir=root, db_path=root / "project.db",
+            scope_path=root / ".scope")
+        db.init_project_db(self.project.db_path)
+        sessions.save_session(self.project, "fixture-a", "customer", HOST, "",
+                              bearer="token-a")
+        self.video = root / "clip.mp4"
+        self.video.write_bytes(b"\x00\x00\x00\x18ftypmp42UDJATVIDEO")
+        self.spec = {
+            "base_url": BASE,
+            "actions": [
+                {"name": "video",
+                 "check": {"path": "/identity/api/v2/user/dashboard",
+                           "field": "video_id"},
+                 "post": {"path": "/identity/api/v2/user/videos",
+                          "format": "multipart",
+                          "files": {"file": "{video_file}"}},
+                 "verify": {"path": "/identity/api/v2/user/videos/{id}",
+                            "id_from": "post.id"}},
+            ],
+        }
+        self.values = {"video_file": str(self.video)}
+
+    def tearDown(self):
+        self._td.cleanup()
+
+    def _run(self, **kwargs):
+        return onboarding.run_spec(
+            self.project, self.spec, session="fixture-a",
+            values=self.values, opener=_MediaFixture(), **kwargs)
+
+    def test_field_check_multipart_and_id_verification(self):
+        results = self._run()
+        self.assertEqual(len(results), 1)
+        result = results[0]
+        self.assertEqual(result["status"], "verified")
+        self.assertEqual(result["object_id"], "7")
+        self.assertEqual(_MediaFixture.posts, 1)
+        self.assertEqual(_MediaFixture.methods, ["GET", "POST", "GET"])
+        self.assertTrue(_MediaFixture.content_types[1].startswith(
+            "multipart/form-data; boundary="))
+        body = _MediaFixture.bodies[0]
+        self.assertIn(b'name="file"; filename="clip.mp4"', body)
+        self.assertIn(b"UDJATVIDEO", body)
+        self.assertEqual(_MediaFixture.auths, ["Bearer token-a"] * 3)
+        self.assertNotIn("UDJATVIDEO", json.dumps(result))
+
+    def test_existing_field_value_skips_the_post(self):
+        _MediaFixture.video_id = 3
+        results = self._run()
+        self.assertEqual(results[0]["status"], "existing")
+        self.assertEqual(_MediaFixture.posts, 0)
+        self.assertEqual(_MediaFixture.methods, ["GET"])
+
+    def test_sequence_stops_after_a_failed_action(self):
+        item_fixture = _Fixture()
+        spec = {
+            "base_url": BASE,
+            "actions": [
+                {"name": "item",
+                 "check": {"path": "/identity/api/v2/items"},
+                 "post": {"path": "/identity/api/v2/items/add",
+                          "body": {"vin": "{vin}", "pincode": "{pincode}"}},
+                 "verify": {"path": "/identity/api/v2/items"}},
+                {"name": "broken",
+                 "check": {"path": "/missing"},
+                 "post": {"path": "/missing/add", "body": {}},
+                 "verify": {"path": "/missing"}},
+            ],
+        }
+        _Fixture.objects = []
+        _Fixture.posts = 0
+        results = onboarding.run_spec(
+            self.project, spec, session="fixture-a",
+            values={"vin": "V", "pincode": "1"}, opener=item_fixture)
+        self.assertEqual([row["status"] for row in results],
+                         ["verified", "check-failed"])
+        self.assertEqual(_Fixture.posts, 1)
+        claimed = db.get_onboarding_action(
+            self.project.db_path, name="broken", session="fixture-a")
+        self.assertIsNone(claimed)
+
+
 if __name__ == "__main__":
     unittest.main()
