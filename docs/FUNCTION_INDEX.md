@@ -4003,16 +4003,17 @@
 | `_json(raw: bytes)` | 51 | راجع التنفيذ والـcallers في الملف. |
 | `_dig(payload, key)` | 58 | راجع التنفيذ والـcallers في الملف. |
 | `_request(opener: Callable, url: str, *, headers: dict | None=None, method: str='GET', payload=None, body: bytes | None=None, content_type: str | None=None, timeout: int=TIMEOUT, max_body: int=MAX_BODY)` | 67 | One bounded request; every failure shape is data, never an exception. |
-| `_endpoint(spec: dict, key: str)` | 104 | راجع التنفيذ والـcallers في الملف. |
-| `_objects(payload, key)` | 117 | راجع التنفيذ والـcallers في الملف. |
-| `_fill(node, values: dict)` | 125 | راجع التنفيذ والـcallers في الملف. |
-| `_headers(project, session: str, url: str)` | 135 | راجع التنفيذ والـcallers في الملف. |
-| `_multipart(fields: dict | None, files: dict, values: dict)` | 144 | Build one multipart body from template-filled fields and local files. |
-| `_has_id(text: str, value: str)` | 174 | راجع التنفيذ والـcallers في الملف. |
-| `run(project, spec: dict, *, session: str, values: dict | None=None, opener: Callable | None=None, scan_id: int | None=None, timeout: int=TIMEOUT, dry_run: bool=False)` | 183 | Check, claim, POST once, verify; never retry. |
-| `run_spec(project, spec: dict, *, session: str, values: dict | None=None, **kwargs)` | 349 | Run a single action spec, or every action until one fails. |
-| `_load_project(name: str)` | 372 | راجع التنفيذ والـcallers في الملف. |
-| `main(argv=None)` | 382 | راجع التنفيذ والـcallers في الملف. |
+| `_fill_url(text: str, values: dict)` | 107 | Substitute known placeholders in a URL, leaving unknown ones intact. |
+| `_endpoint(spec: dict, key: str)` | 120 | راجع التنفيذ والـcallers في الملف. |
+| `_objects(payload, key)` | 133 | راجع التنفيذ والـcallers في الملف. |
+| `_fill(node, values: dict)` | 141 | راجع التنفيذ والـcallers في الملف. |
+| `_headers(project, session: str, url: str)` | 151 | راجع التنفيذ والـcallers في الملف. |
+| `_multipart(fields: dict | None, files: dict, values: dict)` | 160 | Build one multipart body from template-filled fields and local files. |
+| `_has_id(text: str, value: str)` | 190 | راجع التنفيذ والـcallers في الملف. |
+| `run(project, spec: dict, *, session: str, values: dict | None=None, opener: Callable | None=None, scan_id: int | None=None, timeout: int=TIMEOUT, dry_run: bool=False)` | 199 | Check, claim, POST once, verify; never retry. |
+| `run_spec(project, spec: dict, *, session: str, values: dict | None=None, **kwargs)` | 376 | Run a single action spec, or every action until one fails. |
+| `_load_project(name: str)` | 399 | راجع التنفيذ والـcallers في الملف. |
+| `main(argv=None)` | 409 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/origins.py
 
@@ -7621,13 +7622,18 @@
 | `OnboardingTests.test_existing_object_skips_the_post(self)` | 125 | راجع التنفيذ والـcallers في الملف. |
 | `OnboardingTests.test_failed_post_is_not_retried(self)` | 133 | راجع التنفيذ والـcallers في الملف. |
 | `OnboardingTests.test_dry_run_sends_no_post_and_claims_nothing(self)` | 142 | راجع التنفيذ والـcallers في الملف. |
-| `_MediaFixture.__call__(self, req, timeout=10)` | 163 | راجع التنفيذ والـcallers في الملف. |
-| `OnboardingMediaTests.setUp(self)` | 181 | راجع التنفيذ والـcallers في الملف. |
-| `OnboardingMediaTests.tearDown(self)` | 215 | راجع التنفيذ والـcallers في الملف. |
-| `OnboardingMediaTests._run(self, **kwargs)` | 218 | راجع التنفيذ والـcallers في الملف. |
-| `OnboardingMediaTests.test_field_check_multipart_and_id_verification(self)` | 223 | راجع التنفيذ والـcallers في الملف. |
-| `OnboardingMediaTests.test_existing_field_value_skips_the_post(self)` | 239 | راجع التنفيذ والـcallers في الملف. |
-| `OnboardingMediaTests.test_sequence_stops_after_a_failed_action(self)` | 246 | راجع التنفيذ والـcallers في الملف. |
+| `_PathValueFixture.__call__(self, req, timeout=10)` | 160 | راجع التنفيذ والـcallers في الملف. |
+| `OnboardingPathValueTests.setUp(self)` | 175 | راجع التنفيذ والـcallers في الملف. |
+| `OnboardingPathValueTests.tearDown(self)` | 201 | راجع التنفيذ والـcallers في الملف. |
+| `OnboardingPathValueTests.test_vin_is_filled_in_check_and_post_urls(self)` | 204 | راجع التنفيذ والـcallers في الملف. |
+| `OnboardingPathValueTests.test_unfilled_placeholder_sends_nothing(self)` | 213 | راجع التنفيذ والـcallers في الملف. |
+| `_MediaFixture.__call__(self, req, timeout=10)` | 232 | راجع التنفيذ والـcallers في الملف. |
+| `OnboardingMediaTests.setUp(self)` | 250 | راجع التنفيذ والـcallers في الملف. |
+| `OnboardingMediaTests.tearDown(self)` | 284 | راجع التنفيذ والـcallers في الملف. |
+| `OnboardingMediaTests._run(self, **kwargs)` | 287 | راجع التنفيذ والـcallers في الملف. |
+| `OnboardingMediaTests.test_field_check_multipart_and_id_verification(self)` | 292 | راجع التنفيذ والـcallers في الملف. |
+| `OnboardingMediaTests.test_existing_field_value_skips_the_post(self)` | 308 | راجع التنفيذ والـcallers في الملف. |
+| `OnboardingMediaTests.test_sequence_stops_after_a_failed_action(self)` | 315 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_open_redirect_precondition.py
 

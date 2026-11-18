@@ -5801,3 +5801,29 @@ Verification: the full suite after the first three fixes was
 - **Verification:** focused tests `test_onboarding` 8 OK, `test_authz_matrix`
   16 OK; full suite **3386 tests in 1778.214s — OK (skipped=1)**, log
   `/tmp/udjat-full-20261118h.log`.
+
+## Order exposure scope and mechanic service request — 2026-11-18
+
+- **Order scope (GET only).** Anonymous requests to ids 1–5 returned 200 with
+  the order body and echoed id; 8–10 returned 500 (no such order); no 404.
+  Eight requests, 1.5 s apart. This extends the confirmed order finding to
+  pre-existing users, not only our two orders.
+- **Mechanic onboarding.** `contact_mechanic` is a single POST that has the
+  service call `mechanic_api` once; the documented same-app receive_report URL
+  was used, `repeat_request_if_failed` stayed false, and the mechanic code
+  came from `GET /workshop/api/mechanic`. `account-a` and `account-b` each
+  created one service request (POST 200, verify 200, ids 6/7); a second run
+  was `already-claimed` with 0 requests.
+- **New confirmed finding.** `GET /workshop/api/merchant/service_requests/<vin>`
+  has no auth decorator and filters only by VIN: owner, peer and anonymous all
+  receive 200 with the report id (A VIN 407 bytes, B VIN 406). Findings 4445/
+  4674 and 4444/4673; route-level duplicates 4448/4449/4677/4679.
+- **Deliberately not tested:** `GET /workshop/api/mechanic/mechanic_report`
+  writes a PDF and prunes old report files, so calling it would modify/delete
+  state; it stays dossier-only.
+- **Onboarding fix (`8a0e6b3`).** Endpoint URLs now fill caller placeholders
+  (`{vin}`) and refuse to send while one is unknown; `test_onboarding` 10 OK.
+- **Scans:** 23 (A) 68 object ids, 8 AUTHZ findings; 24 (B) 68 object ids,
+  10 AUTHZ findings; `partial` from the same `subdomain_enum` note.
+- **Verification:** full suite **3388 tests in 1636.924s — OK (skipped=1)**, log
+  `/tmp/udjat-full-20261118i.log`.
