@@ -62,6 +62,9 @@ class _Fixture:
                              ctype="text/html")
         if path == "/api/v2/merchant/service_requests/6":
             return _Response(200, {"service_requests": [], "count": 0})
+        if path == "/api/v2/merchant/service_requests/XS339RX91PVA18F92":
+            return _Response(200, {"service_requests": [{"id": 6}],
+                                   "count": 1})
         return _Response(404, {"error": "not found"})
 
 
@@ -137,6 +140,15 @@ class UnauthAccessTests(unittest.TestCase):
         result = self._run(routes)
         self.assertEqual(result["requests"], 1)
         self.assertEqual(result["findings"], 0)
+
+    def test_vin_in_the_path_is_an_identifier(self):
+        route = "/api/v2/merchant/service_requests/XS339RX91PVA18F92"
+        routes = [{"route": route, "url": BASE + route}]
+        result = self._run(routes)
+        self.assertEqual(result["requests"], 1)
+        self.assertEqual(result["findings"], 1)
+        self.assertEqual(result["findings_list"][0]["object_id"],
+                         "XS339RX91PVA18F92")
 
     def test_vin_placeholder_rejects_non_vin_values(self):
         routes = [{"route": "/api/v2/merchant/service_requests/<vehicleVIN>",

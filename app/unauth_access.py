@@ -180,6 +180,20 @@ def _query_ids(url: str, route: str) -> list[dict]:
     return out
 
 
+def _vin_path_ids(path: str) -> list[dict]:
+    """17-character VIN literals in a path, typed by the previous segment."""
+    parts = [part for part in str(path or "").split("/") if part]
+    out: list[dict] = []
+    for index, part in enumerate(parts):
+        if len(part) != 17 or not _VIN_RE.fullmatch(part):
+            continue
+        previous = parts[index - 1] if index else ""
+        out.append({"value": part, "field": "path",
+                    "object_type": object_ids.singular(previous),
+                    "route": path, "source": "path"})
+    return out
+
+
 def _route_values(route: dict, values: list[dict]) -> list[dict]:
     """Identifier records this route can be replayed with."""
     path = str(route.get("route") or "/")
@@ -210,7 +224,8 @@ def _route_values(route: dict, values: list[dict]) -> list[dict]:
                         "object_type": row.get("object_type") or "",
                         "route": path, "source": "template"})
         return out
-    found = object_ids.path_ids(path) + _query_ids(url, path)
+    found = (object_ids.path_ids(path) + _vin_path_ids(path)
+             + _query_ids(url, path))
     seen: set[str] = set()
     out = []
     for row in found:
