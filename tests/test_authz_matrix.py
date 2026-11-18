@@ -295,6 +295,54 @@ class AuthzMatrixTests(unittest.TestCase):
         self.assertIn(("path", "101"),
                       {(row["field"], row["value"]) for row in rows})
 
+    def test_resource_families_get_their_own_selection_slot(self):
+        self.assertNotEqual(
+            authz_matrix._group_key("/identity/api/v2/vehicle/vehicles"),
+            authz_matrix._group_key("/identity/api/v2/user/dashboard"))
+        out = []
+        for i in range(12):
+            out.append({"route": f"/identity/api/v2/user/items/{i}",
+                        "url": "http://x/u%d" % i})
+        out.append({"route": "/identity/api/v2/vehicle/vehicles",
+                    "url": "http://x/vehicles"})
+        out.append({"route": "/identity/api/v2/vehicle/<carId>/location",
+                    "url": "http://x/vehicle"})
+        selected = authz_matrix._select_routes(out, 4)
+        fetched = {row["route"] for row in selected
+                   if not row.get("template")}
+        self.assertIn("/identity/api/v2/vehicle/vehicles", fetched)
+
+    def test_capture_proven_routes_are_selected_first(self):
+        out = [{"route": f"/chatbot/api/v2/items/{i}",
+                "url": "http://x/chat%d" % i} for i in range(8)]
+        out += [{"route": "/identity/api/v2/vehicle/vehicles",
+                 "url": "http://x/vehicles", "ok": True},
+                {"route": "/identity/api/v2/vehicle/1/status",
+                 "url": "http://x/v1"},
+                {"route": "/identity/api/v2/vehicle/2/status",
+                 "url": "http://x/v2"},
+                {"route": "/workshop/api/shop/orders/all",
+                 "url": "http://x/orders", "ok": True},
+                {"route": "/workshop/api/shop/products",
+                 "url": "http://x/products"},
+                {"route": "/workshop/api/shop/orders",
+                 "url": "http://x/order-create"}]
+        selected = authz_matrix._select_routes(out, 2)
+        self.assertEqual({row["route"] for row in selected},
+                         {"/identity/api/v2/vehicle/vehicles",
+                          "/workshop/api/shop/orders/all"})
+
+    def test_server_side_action_get_routes_are_not_replayed(self):
+        routes = self.routes + [
+            self._route("/identity/api/v2/user/videos/convert_video")]
+        result = self._run(routes=routes)
+        self.assertFalse(any("convert_video" in url for url in _Fixture.urls))
+        self.assertEqual(result["routes"], len(routes) - 1)
+        self.assertEqual(
+            authz_matrix._UNSAFE_GET_RE.search(
+                "/identity/api/v2/user/videos/convert_video") is not None,
+            True)
+
     def test_missing_peer_session_sends_no_request(self):
         result = authz_matrix.run(
             self.project, opener=_Fixture(), scan_id=self.scan_id,

@@ -60,6 +60,10 @@ _AUTH_ROUTE_RE = re.compile(
     r"verify|forget-password|reset-password|change-password|refresh)(?:/|$)",
     re.I)
 MAX_TEMPLATES = 40
+# GET routes that execute work server-side (crAPI's convert_video runs a shell
+# command) are not read-only object sources; replaying them is outside the
+# read-only matrix contract.
+_UNSAFE_GET_RE = re.compile(r"(?:^|/)(?:convert)(?:[-_/]|$)", re.I)
 # A fetchable API route either starts with the conventional API segment or is
 # one gateway segment followed by `/api/`. This rejects asset paths, math/XML
 # namespace strings and third-party library names that also live in bundles.
@@ -272,20 +276,34 @@ _ACTION_SEGMENT_RE = re.compile(
     re.I)
 
 
+_ID_SEGMENT_RE = re.compile(
+    r"^(?:[0-9]{1,19}|[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-"
+    r"[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$")
+
+
 def _group_key(route: str) -> str:
-    """Gateway + API version/resource: identity/api/v2/vehicle."""
+    """Gateway + API version + resource: identity/api/v2/vehicle.
+
+    The resource segment matters: grouping only by gateway/version puts
+    ``.../v2/user/*`` and ``.../v2/vehicle/*`` in one bucket, so a large user
+    family can consume every round-robin slot and the vehicle/order families
+    are never fetched at all (measured on crAPI after the inventory grew).
+    Concrete id segments are dropped so ``/items/1`` and ``/items/2`` stay in
+    one family instead of becoming a group each.
+    """
     parts = [part.lower() for part in route.strip("/").split("/") if part]
+    parts = [part for part in parts if not _ID_SEGMENT_RE.match(part)]
     if not parts:
         return ""
     first = parts[0]
     if first in ("api", "rest", "graphql"):
         version = bool(len(parts) > 1 and re.fullmatch(
             r"v[1-9][0-9]*", parts[1]))
-        return "/".join(parts[:3] if version else parts[:2])
+        return "/".join(parts[:4] if version else parts[:3])
     if len(parts) >= 3 and parts[1] in ("api", "rest", "graphql"):
         version = bool(len(parts) > 2 and re.fullmatch(
             r"v[1-9][0-9]*", parts[2]))
-        return "/".join(parts[:4] if version else parts[:3])
+        return "/".join(parts[:5] if version else parts[:4])
     return first
 
 
@@ -336,21 +354,33 @@ def _select_routes(out: list[dict], limit: int) -> list[dict]:
         concrete = [row for row in concrete
                     if row["route"].strip("/").split("/", 1)[0].lower()
                     in allowed]
-    groups: dict[str, list[dict]] = {}
-    for row in concrete:
-        groups.setdefault(_group_key(row["route"]), []).append(row)
-    selected: list[dict] = []
-    index = 0
-    while len(selected) < limit:
-        progressed = False
-        for key in sorted(groups):
-            rows = groups[key]
-            if index < len(rows) and len(selected) < limit:
-                selected.append(rows[index])
-                progressed = True
-        if not progressed:
-            break
-        index += 1
+    # A registration capture already observed which routes answer 2xx. Spend
+    # the request budget on those first: gateway fan-out copies
+    # (/chatbot/api/... of a workshop route) otherwise crowd out every working
+    # route once the inventory grows.
+    def fill(rows: list[dict], cap: int) -> list[dict]:
+        groups: dict[str, list[dict]] = {}
+        for row in rows:
+            groups.setdefault(_group_key(row["route"]), []).append(row)
+        picked: list[dict] = []
+        index = 0
+        while len(picked) < cap:
+            progressed = False
+            for key in sorted(groups):
+                bucket = groups[key]
+                if index < len(bucket) and len(picked) < cap:
+                    picked.append(bucket[index])
+                    progressed = True
+            if not progressed:
+                break
+            index += 1
+        return picked
+
+    proven = [row for row in concrete if row.get("ok")]
+    selected = fill(proven, limit)
+    if len(selected) < limit:
+        selected += fill([row for row in concrete if not row.get("ok")],
+                         limit - len(selected))
     templates = [row for row in out
                  if object_ids.placeholders(row["route"])
                  and _API_ROUTE_RE.match(row["route"])][:MAX_TEMPLATES]
@@ -359,12 +389,35 @@ def _select_routes(out: list[dict], limit: int) -> list[dict]:
     return selected + templates
 
 
+def _capture_answered_2xx(cap: dict) -> bool:
+    """True when a registration capture observed a 2xx in either mode."""
+    for key in ("anon_json", "auth_json"):
+        try:
+            observed = json.loads(cap.get(key) or "null")
+        except (TypeError, ValueError):
+            observed = None
+        if not isinstance(observed, dict):
+            continue
+        try:
+            status = int(observed.get("status") or 0)
+        except (TypeError, ValueError):
+            status = 0
+        if 200 <= status < 300:
+            return True
+    return False
+
+
 def _load_routes(project, limit: int) -> list[dict]:
     try:
         rows = db.list_get_endpoints(project.db_path, limit=max(limit * 10, 200))
     except (OSError, ValueError) as exc:
         log.warning("authz matrix: endpoint inventory unavailable: %s", exc)
         return []
+    try:
+        captures = db.endpoint_captures(
+            project.db_path, [int(row["id"]) for row in rows])
+    except (OSError, ValueError, TypeError):
+        captures = {}
     out: list[dict] = []
     for row in rows:
         path = str(row.get("path") or "/")
@@ -373,8 +426,10 @@ def _load_routes(project, limit: int) -> list[dict]:
         url = endpoint_capture.url_for(project, row)
         if not url:
             continue
+        cap = captures.get(int(row["id"])) or {}
         out.append({"id": row.get("id"), "hostname": row.get("hostname") or "",
-                    "route": path, "url": url})
+                    "route": path, "url": url,
+                    "ok": _capture_answered_2xx(cap)})
     return _select_routes(out, limit)
 
 
@@ -441,7 +496,8 @@ def run(project, *, opener: Callable | None = None, scan_id: int | None = None,
 
     route_rows = routes if routes is not None else _load_routes(
         project, max_routes)
-    route_rows = [row for row in route_rows if row.get("url")]
+    route_rows = [row for row in route_rows
+                  if row.get("url") and not _UNSAFE_GET_RE.search(row["route"])]
     summary["routes"] = len(route_rows)
     if not route_rows:
         summary["reason"] = "no GET route inventory"
