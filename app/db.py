@@ -292,6 +292,21 @@ CREATE UNIQUE INDEX IF NOT EXISTS object_ids_observation
 CREATE INDEX IF NOT EXISTS object_ids_session ON object_ids(session, route);
 CREATE INDEX IF NOT EXISTS object_ids_scan ON object_ids(scan_id);
 
+-- One authorized onboarding POST per named action and session. The claim row
+-- is written BEFORE the request, so a crash cannot turn one attempt into two.
+CREATE TABLE IF NOT EXISTS onboarding_actions (
+  id INTEGER PRIMARY KEY,
+  name TEXT NOT NULL,
+  session TEXT NOT NULL,
+  status TEXT NOT NULL,                 -- posting | existing | verified | posted | failed | error
+  post_status INTEGER,
+  verify_status INTEGER,
+  detail TEXT,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  UNIQUE(name, session)
+);
+
 CREATE TABLE IF NOT EXISTS scan_checkpoints (
   scan_id INTEGER NOT NULL REFERENCES scans(id),
   collector_name TEXT NOT NULL,
@@ -713,6 +728,84 @@ def list_object_ids(db_path: Path, *, session: str | None = None,
     conn = get_conn(db_path)
     try:
         return [dict(row) for row in conn.execute(sql, params)]
+    finally:
+        conn.close()
+
+
+_ONBOARDING_READY: set[str] = set()
+
+
+def ensure_onboarding_schema(db_path: Path) -> None:
+    """Create the once-per-action/session gate table in older project DBs."""
+    key = str(db_path)
+    if key in _ONBOARDING_READY:
+        return
+    conn = get_conn(db_path)
+    try:
+        conn.executescript("""
+        CREATE TABLE IF NOT EXISTS onboarding_actions (
+          id INTEGER PRIMARY KEY,
+          name TEXT NOT NULL,
+          session TEXT NOT NULL,
+          status TEXT NOT NULL,
+          post_status INTEGER,
+          verify_status INTEGER,
+          detail TEXT,
+          created_at TEXT NOT NULL,
+          updated_at TEXT NOT NULL,
+          UNIQUE(name, session)
+        );
+        """)
+        conn.commit()
+        _ONBOARDING_READY.add(key)
+    finally:
+        conn.close()
+
+
+def claim_onboarding_action(db_path: Path, *, name: str, session: str) -> bool:
+    """Reserve the single attempt before it is sent; False if already claimed."""
+    ensure_onboarding_schema(db_path)
+    conn = get_conn(db_path)
+    try:
+        stamp = now_iso()
+        cur = conn.execute(
+            "INSERT OR IGNORE INTO onboarding_actions(name, session, status, "
+            "created_at, updated_at) VALUES(?,?,?,?,?)",
+            (str(name)[:80], str(session)[:80], "posting", stamp, stamp))
+        conn.commit()
+        return bool(cur.rowcount)
+    finally:
+        conn.close()
+
+
+def get_onboarding_action(db_path: Path, *, name: str,
+                          session: str) -> dict | None:
+    ensure_onboarding_schema(db_path)
+    conn = get_conn(db_path)
+    try:
+        row = conn.execute(
+            "SELECT id, name, session, status, post_status, verify_status, "
+            "detail, created_at, updated_at FROM onboarding_actions "
+            "WHERE name=? AND session=?",
+            (str(name)[:80], str(session)[:80])).fetchone()
+        return dict(row) if row else None
+    finally:
+        conn.close()
+
+
+def finish_onboarding_action(db_path: Path, *, name: str, session: str,
+                             status: str, post_status: int | None = None,
+                             verify_status: int | None = None,
+                             detail: str = "") -> None:
+    ensure_onboarding_schema(db_path)
+    conn = get_conn(db_path)
+    try:
+        conn.execute(
+            "UPDATE onboarding_actions SET status=?, post_status=?, "
+            "verify_status=?, detail=?, updated_at=? WHERE name=? AND session=?",
+            (str(status)[:40], post_status, verify_status, str(detail)[:300],
+             now_iso(), str(name)[:80], str(session)[:80]))
+        conn.commit()
     finally:
         conn.close()
 
