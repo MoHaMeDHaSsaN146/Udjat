@@ -101,6 +101,22 @@ def _request(opener: Callable, url: str, *, headers: dict | None = None,
         return {"status": 0, "body": b"", "error": type(exc).__name__}
 
 
+_PLACEHOLDER = re.compile(r"\{([A-Za-z_][A-Za-z0-9_]*)\}")
+
+
+def _fill_url(text: str, values: dict) -> str:
+    """Substitute known placeholders in a URL, leaving unknown ones intact.
+
+    Check and POST endpoints may carry a value (a VIN, a slug); verify
+    endpoints may also carry the id the POST returned. Unknown placeholders
+    are the caller's job, so they stay for the later stage instead of raising.
+    """
+    return _PLACEHOLDER.sub(
+        lambda match: (str(values[match.group(1)])
+                       if match.group(1) in values else match.group(0)),
+        str(text or ""))
+
+
 def _endpoint(spec: dict, key: str) -> str:
     node = spec.get(key) or {}
     target = str(node.get("url") or node.get("path") or "").strip()
@@ -221,6 +237,17 @@ def run(project, spec: dict, *, session: str, values: dict | None = None,
         summary["status"] = "bad-spec"
         summary["reason"] = "check/post endpoint missing"
         return summary
+    try:
+        check_url = _fill_url(check_url, values)
+        post_url = _fill_url(post_url, values)
+    except (KeyError, ValueError) as exc:
+        summary["status"] = "missing-value"
+        summary["reason"] = str(exc)[:200]
+        return summary
+    if _PLACEHOLDER.search(check_url) or _PLACEHOLDER.search(post_url):
+        summary["status"] = "missing-value"
+        summary["reason"] = "unfilled endpoint placeholder"
+        return summary
     check_node = spec.get("check") or {}
     check = _request(opener, check_url,
                      headers=_headers(project, session, check_url),
@@ -297,7 +324,7 @@ def run(project, spec: dict, *, session: str, values: dict | None = None,
         summary["reason"] = "POST did not return 2xx"
         return summary
     verify_node = spec.get("verify") or check_node
-    verify_url = _endpoint(spec, "verify") or check_url
+    verify_url = _fill_url(_endpoint(spec, "verify") or check_url, values)
     id_from = str(verify_node.get("id_from") or "")
     if id_from:
         post_payload = _json(post.get("body") or b"")

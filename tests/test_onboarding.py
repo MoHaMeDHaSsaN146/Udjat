@@ -150,6 +150,75 @@ class OnboardingTests(unittest.TestCase):
         self.assertEqual(_Fixture.posts, 1)
 
 
+class _PathValueFixture:
+    """Check and POST endpoints that carry a caller value in the path."""
+
+    posts = 0
+    methods: list[str] = []
+    urls: list[str] = []
+
+    def __call__(self, req, timeout=10):
+        type(self).methods.append(req.get_method())
+        type(self).urls.append(req.full_url)
+        path = urllib.parse.urlsplit(req.full_url).path
+        if (req.get_method() == "GET"
+                and path == "/identity/api/v2/vehicles/VIN-9/reports"):
+            return _Response(200, {"reports": list(getattr(type(self), "items", []))})
+        if req.get_method() == "POST" and path == "/identity/api/v2/vehicles/VIN-9/reports":
+            type(self).posts += 1
+            type(self).items = [{"id": 11}]
+            return _Response(200, {"id": 11})
+        return _Response(404, {"error": "not found"})
+
+
+class OnboardingPathValueTests(unittest.TestCase):
+    def setUp(self):
+        _PathValueFixture.posts = 0
+        _PathValueFixture.methods = []
+        _PathValueFixture.urls = []
+        _PathValueFixture.items = []
+        self._td = tempfile.TemporaryDirectory()
+        root = Path(self._td.name)
+        (root / ".scope").write_text(BASE + "/\n", encoding="utf-8")
+        self.project = Project(
+            name="onboarding-path", root_target="127.0.0.1",
+            project_dir=root, db_path=root / "project.db",
+            scope_path=root / ".scope")
+        db.init_project_db(self.project.db_path)
+        sessions.save_session(self.project, "fixture-a", "customer", HOST, "",
+                              bearer="token-a")
+        self.spec = {
+            "name": "report",
+            "base_url": BASE,
+            "check": {"path": "/identity/api/v2/vehicles/{vin}/reports",
+                      "list_key": "reports"},
+            "post": {"path": "/identity/api/v2/vehicles/{vin}/reports",
+                     "body": {"vin": "{vin}"}},
+            "verify": {"path": "/identity/api/v2/vehicles/{vin}/reports",
+                       "list_key": "reports"},
+        }
+
+    def tearDown(self):
+        self._td.cleanup()
+
+    def test_vin_is_filled_in_check_and_post_urls(self):
+        result = onboarding.run(
+            self.project, self.spec, session="fixture-a",
+            values={"vin": "VIN-9"}, opener=_PathValueFixture())
+        self.assertEqual(result["status"], "verified")
+        self.assertEqual(_PathValueFixture.posts, 1)
+        self.assertTrue(all("VIN-9" in url for url in _PathValueFixture.urls))
+        self.assertFalse(any("{" in url for url in _PathValueFixture.urls))
+
+    def test_unfilled_placeholder_sends_nothing(self):
+        result = onboarding.run(
+            self.project, self.spec, session="fixture-a",
+            values={}, opener=_PathValueFixture())
+        self.assertEqual(result["status"], "missing-value")
+        self.assertEqual(_PathValueFixture.posts, 0)
+        self.assertEqual(_PathValueFixture.methods, [])
+
+
 class _MediaFixture:
     """Field check, multipart upload and verification by the POST id."""
 
