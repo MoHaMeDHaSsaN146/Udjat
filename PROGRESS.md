@@ -5827,3 +5827,32 @@ Verification: the full suite after the first three fixes was
   10 AUTHZ findings; `partial` from the same `subdomain_enum` note.
 - **Verification:** full suite **3388 tests in 1636.924s — OK (skipped=1)**, log
   `/tmp/udjat-full-20261118i.log`.
+
+## Anonymous object detector and mechanic report — 2026-11-18
+
+- **Detector (`ff2f0e5`, `8e5e2fa`, `1abefd2`).** `app/unauth_access.py`
+  replays every object-bearing GET route with no Authorization header, every
+  scan, without needing a session. Path ids (numeric/UUID/VIN), id-named query
+  parameters and template placeholders filled from stored ids; 2xx with
+  non-empty JSON or id echo becomes `unauth_object_candidate`. Empty JSON and
+  HTML fallbacks are rejected; VIN placeholders accept only VIN shapes;
+  shared catalogues are marked from the target route. 8 regression tests OK.
+- **Inventory (scan 27):** 150 routes, 464 stored ids, 74 requests, 7 true
+  candidates — orders 2/6/7, the two VIN service-request listings, and the
+  numeric service-request detail. No other object route answered anonymously.
+  The three earlier `/service_requests/<number>` hits were empty-200 false
+  positives and are gone.
+- **New confirmed route:** `GET /workshop/api/mechanic/service_request/1` and
+  `/2` return the full request (mechanic email, vehicle VIN, owner email and
+  phone, problem details) with no auth; `ServiceRequestView.get` has no
+  decorator. Findings 5357/5358.
+- **Authorized mechanic report:** exactly one GET of report 6 as `account-b`
+  -> 200 with A's VIN and problem details, confirming BOLA (challenge 2). The
+  handler's PDF write/prune is a system-designed GET side effect, documented.
+- **Challenges confirmed read-only:** 1 (B reads A's vehicle location, email,
+  full name), 2 (report 6), 14 (order id, VIN listing, numeric service
+  request). Challenge 5 tested and denied: B GET A's video 6 -> 404.
+  Challenges 3, 6-13, 15 and 16-18 remain blocked by red lines or missing
+  routes, as tabulated in the lab report.
+- **Verification:** `test_unauth_access` 8 OK; full suite **3396 tests in
+  1272.866s — OK (skipped=1)**, log `/tmp/udjat-full-20261118j.log`.

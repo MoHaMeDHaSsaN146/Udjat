@@ -374,6 +374,7 @@
 - `app/collectors/subdomain_enum.py` — subdomain_enum: wildcard gate, subfinder first, crt.sh fallback, opt-in depth.
 - `app/collectors/takeover_check.py` — takeover_check: subdomain-takeover detection via CNAME fingerprints.
 - `app/collectors/tech_fingerprint.py` — tech_fingerprint: header + body signature matching (no LLM, no cost).
+- `app/collectors/unauth_access.py` — Anonymous object-access collector (GET only, no session required).
 - `app/collectors/waf_detect.py` — waf_detect: wafw00f first, header/behavior heuristic fallback (passive).
 - `app/collectors/wayback_urls.py` — wayback_urls: archived URLs per host (3-tier fallback, passive).
 - `app/config.py` — Shared paths + constants. Single place for every filesystem location.
@@ -450,6 +451,7 @@
 - `app/target_map.py` — Read-only Target Map: paths, methods, forms, findings and known relations.
 - `app/tech_confidence.py` — Decision 7: confidence-scored technology observations and probe-family gating.
 - `app/tools.py` — AI-visible data access (Phase 8): plain functions, clear docstrings.
+- `app/unauth_access.py` — Generic unauthenticated object-access detector (GET only).
 - `app/watchlist/__init__.py` — Cross-project watchlist package (Phase 5).
 - `app/watchlist/store.py` — Global watchlist store: one tiny SQLite file for ALL projects.
 - `app/watchlist/sync.py` — Exploit-DB / NVD / CISA KEV / OSV.dev / EPSS sync (Phase 5 + 14.5).
@@ -880,6 +882,7 @@
 - `tests/test_tech_confidence.py` — Phase 17 decision 7 — confidence-scored tech observations and probe-family
 - `tests/test_tech_product_scope.py` — G-9: a vendor banner names a product, not every product that vendor ships.
 - `tests/test_transport_profiles.py` — httpx/hakrawler transport profiles: the gate must be passable, not padded.
+- `tests/test_unauth_access.py` — Regression tests for the generic anonymous object-access detector.
 - `tests/test_upload_logout_detectors.py` — Fixtures for the upload-canary and logout-invalidation detectors (2026-11-11).
 - `tests/test_wayback_origin.py` — بدون وصف على مستوى الملف
 - `tests/test_web_startup.py` — Startup housekeeping the Kali box needed on 2026-10-26.
@@ -1023,6 +1026,7 @@
 | `cdn_detect` | live_hosts | Python / API |
 | `js_analysis` | crawler | katana (JS-endpoint tier) |
 | `authz_matrix` | crawler, js_analysis | py:urllib (GET-only A/B replay, no external binary) |
+| `unauth_access` | crawler, js_analysis | py:urllib (GET-only anonymous replay, no external binary) |
 | `param_discovery` | crawler, menu_routes | arjun (fallback: built-in miner) |
 | `port_scan` | cdn_detect | naabu, nmap (fallback: stdlib connect scan) |
 
