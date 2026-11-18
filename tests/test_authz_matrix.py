@@ -9,6 +9,7 @@ and every recorded request must be GET.
 from __future__ import annotations
 
 import json
+import sqlite3
 import tempfile
 import unittest
 import urllib.parse
@@ -246,6 +247,40 @@ class AuthzMatrixTests(unittest.TestCase):
         self.assertIsNone(authz_matrix._slash_redirect(base, {"status": 200}))
         self.assertEqual(authz_matrix._slash_redirect(base, same),
                          "http://127.0.0.1:9/api/v2/items/")
+
+    def test_each_scan_keeps_its_own_object_id_observations(self):
+        self._run()
+        second = db.create_scan(self.project.db_path)
+        authz_matrix.run(
+            self.project, opener=_Fixture(), scan_id=second,
+            session_name="fixture-a", peers=["fixture-b"], rate=0,
+            routes=self.routes)
+        first_rows = db.list_object_ids(self.project.db_path,
+                                        session="fixture-a",
+                                        scan_id=self.scan_id)
+        second_rows = db.list_object_ids(self.project.db_path,
+                                         session="fixture-a", scan_id=second)
+        self.assertIn("101", {row["value"] for row in first_rows})
+        self.assertIn("101", {row["value"] for row in second_rows})
+
+    def test_legacy_object_id_table_is_rebuilt_with_scan_scoped_key(self):
+        legacy = Path(self._td.name) / "legacy-project.db"
+        con = sqlite3.connect(legacy)
+        con.execute(
+            "CREATE TABLE object_ids (id INTEGER PRIMARY KEY, "
+            "scan_id INTEGER, endpoint_id INTEGER, host TEXT NOT NULL, "
+            "route TEXT NOT NULL, url TEXT NOT NULL, session TEXT NOT NULL, "
+            "field TEXT NOT NULL, object_type TEXT, value TEXT NOT NULL, "
+            "source TEXT NOT NULL, seen_at TEXT NOT NULL, "
+            "UNIQUE(host, route, field, value, session))")
+        con.commit()
+        con.close()
+        for scan_id in (1, 2):
+            db.add_object_id(legacy, session="s", route="/r",
+                             url="http://x/r", field="id", value="1",
+                             host="x", scan_id=scan_id)
+        rows = db.list_object_ids(legacy, session="s")
+        self.assertEqual(len(rows), 2)
 
     def test_missing_peer_session_sends_no_request(self):
         result = authz_matrix.run(

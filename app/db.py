@@ -285,9 +285,10 @@ CREATE TABLE IF NOT EXISTS object_ids (
   object_type TEXT,
   value TEXT NOT NULL,
   source TEXT NOT NULL,                 -- body | path
-  seen_at TEXT NOT NULL,
-  UNIQUE(host, route, field, value, session)
+  seen_at TEXT NOT NULL
 );
+CREATE UNIQUE INDEX IF NOT EXISTS object_ids_observation
+  ON object_ids(COALESCE(scan_id, 0), host, route, field, value, session);
 CREATE INDEX IF NOT EXISTS object_ids_session ON object_ids(session, route);
 CREATE INDEX IF NOT EXISTS object_ids_scan ON object_ids(scan_id);
 
@@ -583,8 +584,20 @@ def list_active_web_runs(db_path: Path, limit: int = 100,
 _OBJECT_IDS_READY: set[str] = set()
 
 
+_OBJECT_IDS_COLUMNS = (
+    "id, scan_id, endpoint_id, host, route, url, session, field, "
+    "object_type, value, source, seen_at")
+
+
 def ensure_object_ids_schema(db_path: Path) -> None:
-    """Create the identifier table in project DBs made before it."""
+    """Create the identifier table and migrate the pre-scan-scoped form.
+
+    The first layout keyed uniqueness on host/route/field/value/session, so a
+    later scan that observed the same object again inserted nothing and its
+    rows looked empty. Observations belong to the scan that made them, so the
+    key includes scan_id (NULL treated as one bucket) and a legacy table is
+    rebuilt in place with its rows preserved.
+    """
     key = str(db_path)
     if key in _OBJECT_IDS_READY:
         return
@@ -603,9 +616,39 @@ def ensure_object_ids_schema(db_path: Path) -> None:
           object_type TEXT,
           value TEXT NOT NULL,
           source TEXT NOT NULL,
-          seen_at TEXT NOT NULL,
-          UNIQUE(host, route, field, value, session)
+          seen_at TEXT NOT NULL
         );
+        """)
+        row = conn.execute(
+            "SELECT sql FROM sqlite_master WHERE type='table' AND "
+            "name='object_ids'").fetchone()
+        legacy = bool(row and "unique(host, route, field, value, session)"
+                      in " ".join(str(row[0] or "").lower().split()))
+        if legacy:
+            conn.executescript(f"""
+            ALTER TABLE object_ids RENAME TO object_ids_legacy;
+            CREATE TABLE object_ids (
+              id INTEGER PRIMARY KEY,
+              scan_id INTEGER REFERENCES scans(id),
+              endpoint_id INTEGER REFERENCES endpoints(id),
+              host TEXT NOT NULL,
+              route TEXT NOT NULL,
+              url TEXT NOT NULL,
+              session TEXT NOT NULL,
+              field TEXT NOT NULL,
+              object_type TEXT,
+              value TEXT NOT NULL,
+              source TEXT NOT NULL,
+              seen_at TEXT NOT NULL
+            );
+            INSERT OR IGNORE INTO object_ids({_OBJECT_IDS_COLUMNS})
+              SELECT {_OBJECT_IDS_COLUMNS} FROM object_ids_legacy;
+            DROP TABLE object_ids_legacy;
+            """)
+        conn.executescript("""
+        CREATE UNIQUE INDEX IF NOT EXISTS object_ids_observation
+          ON object_ids(COALESCE(scan_id, 0), host, route, field, value,
+                        session);
         CREATE INDEX IF NOT EXISTS object_ids_session
           ON object_ids(session, route);
         CREATE INDEX IF NOT EXISTS object_ids_scan ON object_ids(scan_id);
@@ -621,11 +664,12 @@ def add_object_id(db_path: Path, *, session: str, route: str, url: str,
                   object_type: str = "", source: str = "body",
                   scan_id: int | None = None,
                   endpoint_id: int | None = None) -> int:
-    """Insert one extracted identifier; duplicate observations are ignored.
+    """Insert one extracted identifier; duplicates in one scan are ignored.
 
     The value is the only target data stored on purpose: the matrix cannot
     replay an object it cannot name. Bodies, tokens and credentials never
-    reach this table.
+    reach this table. The same object observed again in a later scan is a new
+    observation with that scan's id, not a discarded duplicate.
     """
     ensure_object_ids_schema(db_path)
     conn = get_conn(db_path)
