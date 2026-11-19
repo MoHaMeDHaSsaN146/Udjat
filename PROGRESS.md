@@ -5918,3 +5918,21 @@ and dashboard credit endpoint. C3's mailhog side channel, C13's stacked-delete
 proof and C7's destructive half remain documented manual vectors. Full suite
 after the run: **3452 tests in 1656.275s, OK (skipped=1)**. Details:
 `labs/crapi/CAPABILITIES-2026-11-19.md`.
+
+**Final hardening (2026-11-19, operator-approved items 5 and 6):**
+
+- `09783ef` adds `app/capabilities/_pricing.py` and makes C8/C9 resolve the
+  product price from the live catalog, then the create-order response, then
+  the profile fallback. `tests/test_capability_dynamic_price.py` covers all
+  three paths. Live on crapi2 the catalog returned 200 (`price: "10.00"`) and
+  both stayed `confirmed`; credit was restored to 50,280.
+- `a493c75` adds the JWT preflight: local `exp` check, then a 401/403 owner
+  preflight that blocks before the forged request with `refresh the session`.
+  `tests/test_capability_jwt_preflight.py` covers expiry, rejection, transport
+  failure and the valid path. No credentials or auto-login. Live C15 stayed
+  `confirmed`.
+- The four manual decisions (OTP, SQLi stacking, BFLA delete, SSRF OAST) are
+  recorded as final in `labs/crapi/CAPABILITIES-2026-11-19.md`.
+- Final automated split: 10 confirmed, 2 fixed candidates, 1 negative.
+- Final full suite after these commits: **3460 tests in 1896.856s, OK
+  (skipped=1)**.

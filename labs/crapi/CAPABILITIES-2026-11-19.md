@@ -44,13 +44,13 @@ origin.
 | 4 | `excessive_data` | count PII field names in a peer object; values never stored | `mechanic_report?report_id=<id>` |
 | 5 | `internal_property_read` | declared internal field, then heuristic candidates | `user/videos/{video_id}` |
 | 7 | `admin_bfla` | OPTIONS reachability; DELETE only with explicit opt-in | `admin/videos/{video_id}` |
-| 8 | `refund_without_return` | refund versus post-purchase balance, exactly one price | shop orders |
-| 9 | `balance_inflation` | inflate client quantity, confirm a refund past a threshold | shop orders |
+| 8 | `refund_without_return` | refund versus live catalog/create price, then profile fallback | shop orders |
+| 9 | `balance_inflation` | inflate client quantity, confirm a refund past a threshold using the live price | shop orders |
 | 10 | `internal_property_update` | write one inert marker, confirm on read-back | `user/videos/{video_id}` |
 | 11 | `ssrf_url_fetch` | callback canary returned by the target | `merchant/contact_mechanic` |
 | 13 | `coupon_sqli` | benign versus one-quote response, DB error marker only | `shop/apply_coupon` |
 | 14 | `unauth_object_read` | anonymous replay of the object inventory | inventory |
-| 15 | `jwt_alg_none` | re-sign captured claims with `alg=none`, critical | `user/dashboard` |
+| 15 | `jwt_alg_none` | preflight the captured session, then re-sign claims with `alg=none`, critical | `user/dashboard` |
 
 Challenge 6 stays excluded (DoS). Challenge 12 was never automated (the DRF
 coupon serializer rejects operator objects); 16–18 need an OpenAI key.
@@ -68,6 +68,26 @@ The first probe run used stale object ids. These are the live corrections:
 - `settings.price` = `10` (the live `product` table: Seat 10.00).
 - `routes.credit_read` = `/identity/api/v2/user/dashboard`; the old
   `orders/all` does not carry `available_credit`.
+
+## Dynamic price (approved item 5)
+
+`_pricing.resolve_price` resolves the price in this order:
+`routes.product_catalog` -> the create-order response (`price`, nested
+`product.price`, or the credit debited) -> `settings.price` fallback. Both C8
+and C9 use it. The focused test `tests/test_capability_dynamic_price.py` covers
+catalog, create-response and fallback paths. Live on `crapi2`, the catalog
+returned 200 with `price: "10.00"` and both capabilities stayed `confirmed`;
+the credit was restored to 50,280 afterwards.
+
+## JWT preflight (approved item 6)
+
+Before the forged request, `jwt_alg_none` checks the captured `exp` locally and
+then uses the existing owner GET as a preflight. An expired token blocks with
+no request; a 401/403 preflight blocks before the forged token is sent, with
+`refresh the session` in the evidence. A transport error also blocks. No login,
+credential storage or auto-refresh was added. The focused test is
+`tests/test_capability_jwt_preflight.py`; live C15 stayed `confirmed` (200) on
+the fresh account-b session.
 
 ## Verification
 
@@ -115,5 +135,25 @@ The first probe run used stale object ids. These are the live corrections:
   without that callback the module is `blocked`. It does not provide its own
   OAST listener.
 - **Challenge 15:** the module reuses the captured bearer from the session
-  store. A rotated or expired session makes it `blocked`; it does not log in
-  or mint a token itself.
+  store. A rotated or expired session makes it `blocked` with a refresh
+  message; it does not log in or mint a token itself.
+
+## Manual decisions (final)
+
+These are final, not deferred:
+
+1. **OTP mail-catcher — manual.** Confirming the lab's `/mailhog/` channel
+   would require reading another account's mailbox and optionally changing and
+   restoring a password. C3 stays a candidate; the exact reset flow is manual.
+2. **SQLi stacking — manual.** The confirmed lab proof was a stacked `DELETE`.
+   Automating it would repeat a permanent data change. C13 keeps the
+   error-based detector only and stayed negative on the live run.
+3. **BFLA delete confirm — manual.** The DELETE is irreversible and cannot be
+   restored; C7 keeps the OPTIONS candidate and the exact curl steps.
+4. **SSRF OAST — operator callback.** `UDJAT_SSRF_CALLBACK` remains the only
+   input; no cloud OAST listener or third-party egress was added.
+
+**Final automated split: 10 confirmed (C1, C2, C4, C5, C8, C9, C10, C11,
+C14, C15), 2 fixed candidates (C3, C7), 1 negative (C13).**
+
+Final full suite: **3460 tests in 1896.856s, OK (skipped=1)**.
