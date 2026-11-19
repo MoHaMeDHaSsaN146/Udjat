@@ -1,0 +1,57 @@
+{
+  "_note": "Lab-specific half of the capability layer: routes, field names and object ids that belong to crAPI. The modules in app/capabilities never hard-code these. Set objects.callback_url (or UDJAT_SSRF_CALLBACK) to an operator-controlled canary before enabling the SSRF module.",
+  "name": "crapi",
+  "hosts": ["127.0.0.1", "192.168.1.5"],
+  "base_url": "http://127.0.0.1:8888",
+  "routes": {
+    "admin_route": "/identity/api/v2/admin/videos/{video_id}",
+    "bola_object": "/identity/api/v2/vehicle/{vehicle_id}/location",
+    "bola_query": "/workshop/api/mechanic/mechanic_report",
+    "excessive_data": "/workshop/api/mechanic/mechanic_report?report_id={report_id}",
+    "internal_property": "/identity/api/v2/user/videos/{video_id}",
+    "internal_property_update": "/identity/api/v2/user/videos/{video_id}",
+    "order_create": "/workshop/api/shop/orders",
+    "order_update": "/workshop/api/shop/orders/{order_id}",
+    "credit_read": "/workshop/api/shop/orders/all",
+    "otp_reset": "/identity/api/auth/forget-password",
+    "coupon": "/workshop/api/shop/apply_coupon",
+    "ssrf": "/workshop/api/merchant/contact_mechanic",
+    "jwt_check": "/identity/api/v2/user/dashboard"
+  },
+  "fields": {
+    "query_id": "report_id",
+    "email": "email",
+    "status": "status",
+    "quantity": "quantity",
+    "credit": "available_credit",
+    "internal_field": "conversion_params",
+    "internal_fields": ["conversion_params"],
+    "url_field": "mechanic_api",
+    "coupon_field": "coupon_code"
+  },
+  "objects": {
+    "vehicle": "2",
+    "video": "6",
+    "report": "1",
+    "order": "1",
+    "product_id": "1",
+    "test_email": "udjat.beta.09726e07@example.com",
+    "callback_url": ""
+  },
+  "settings": {
+    "price": 30,
+    "returned_value": "returned",
+    "inflate_quantity": 5000,
+    "threshold": 1000,
+    "confirm_delete": false,
+    "marker": "udjat-capability-marker",
+    "benign_value": "UDJAT-NO-SUCH-COUPON",
+    "method": "POST",
+    "callback_canary": "udjat-ssrf-canary",
+    "ssrf_extra": {
+      "mechanic_code": "TRACER003",
+      "problem_details": "udjat capability check",
+      "vin": "0"
+    }
+  }
+}

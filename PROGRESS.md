@@ -5898,3 +5898,17 @@ dashboard succeeded, then the seeded password was restored. The v2 endpoint
 - **Evidence:** `labs/crapi/REPORT-2026-11-18-challenges-3-15.md`,
   `/tmp/udjat-crapi-round/`, driver `labs/crapi/tools/challenge_round.py`
   (untracked). No core code change.
+
+## Capability layer — 13 crAPI challenges rebuilt inside Udjat (2026-11-19)
+
+The 13 confirmed challenges (1,2,3,4,5,7,8,9,10,11,13,14,15) now exist as
+`app/capabilities/*.py` modules over the shared `Context`, not as the
+`labs/crapi/tools/challenge_round.py` prototype. General replay/compare logic
+stays in the modules; every crAPI route, field name and id moved to
+`labs/crapi/capabilities.json`. The env-gated runner is
+`app/collectors/capabilities.py` (`capabilities` in `app/scan.py`), off by
+default. Each module has its own commit and regression test; the collector has
+`tests/test_collector_capabilities.py`. Live probe-only run: C2 and C4
+confirmed 200; C1/C5 blocked by expired A/B tokens. C3's mailhog side channel,
+C13's stacked-delete proof and C7's destructive half remain documented manual
+vectors. Details: `labs/crapi/CAPABILITIES-2026-11-19.md`.

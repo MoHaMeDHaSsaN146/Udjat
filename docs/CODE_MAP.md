@@ -61,6 +61,21 @@
 - `app/budget.py` — Cross-process host token buckets and auditable adaptive cooldowns.
 - `app/budget_http.py` — Enforce the shared budget on every urllib HTTP exchange including redirects.
 - `app/budget_io.py` — Conservative raw transport boundary until per-message adapters exist.
+- `app/capabilities/__init__.py` — Generic capability modules and their runner.
+- `app/capabilities/admin_bfla.py` — Admin route BFLA: is an admin-looking route reachable by a restricted user?
+- `app/capabilities/balance_inflation.py` — Balance inflation: does an order update accept a client quantity before a refund?
+- `app/capabilities/base.py` — Shared, transport-injectable context for capability modules.
+- `app/capabilities/bola_object_read.py` — BOLA object read: replay one object URL with an owner and a peer session.
+- `app/capabilities/bola_query_read.py` — BOLA query read: replay an id-named query parameter with a peer session.
+- `app/capabilities/coupon_sqli.py` — Coupon SQL injection: does one quote turn a clean rejection into a DB error?
+- `app/capabilities/excessive_data.py` — Excessive data exposure: does a peer object response carry PII fields?
+- `app/capabilities/internal_property_read.py` — Internal property exposure: does an object response carry server-only fields?
+- `app/capabilities/internal_property_update.py` — Internal property update: is a server-only field writable through the object PUT?
+- `app/capabilities/jwt_alg_none.py` — JWT alg=none: does the service accept an unsigned token with a claimed subject?
+- `app/capabilities/otp_reset_flow.py` — OTP reset flow: is the one-time code disclosed by the reset response?
+- `app/capabilities/refund_without_return.py` — Refund without return: can an order be marked returned and refunded directly?
+- `app/capabilities/ssrf_url_fetch.py` — SSRF URL fetch: does a URL-accepting field make the server fetch our canary?
+- `app/capabilities/unauth_object_read.py` — Unauthenticated object read: replay object routes with no Authorization.
 - `app/capture_hints.py` — Passive link hints: the few VALUES a response may disclose that pivot to
 - `app/chains.py` — Chain correlation: two or more recognised findings, where a later one is
 - `app/chat.py` — Dashboard assistant: read tools plus operator-enabled, project-bound audited actions.
@@ -343,6 +358,7 @@
 - `app/collectors/authz_matrix.py` — Read-only GET authorization matrix collector.
 - `app/collectors/broken_links_check.py` — broken_links_check: dangling outbound references (cheap reuse, no crawl).
 - `app/collectors/browser_discovery.py` — browser_discovery: opt-in managed-browser route discovery.
+- `app/collectors/capabilities.py` — Capability collector: run the generic modules against the current project.
 - `app/collectors/cdn_bypass.py` — cdn_bypass: guess the real origin IP behind a CDN-fronted host.
 - `app/collectors/cdn_detect.py` — cdn_detect: identify CDN-fronting from headers + rDNS + public IP lists.
 - `app/collectors/cloud_storage_recon.py` — cloud_storage_recon: probe predictable bucket URLs for target-derived names.
@@ -461,6 +477,7 @@
 - `scripts/build_curriculum_index.py` — Generate curriculum/CURRICULUM_INDEX.md (A1 census + SKILL CARDs).
 - `scripts/check.py` — One local verification command: documentation freshness, tests and template syntax.
 - `scripts/update_docs.py` — Generate navigation documentation from the current source without importing the app.
+- `tests/capability_support.py` — Shared fixture transport for capability regression tests.
 - `tests/pilot_buffy_fixture.py` — Shared mocked-HTTP fixture for the Buffy CVE pilot tests (no network).
 - `tests/pilot_opencode_fixture.py` — Shared mocked-HTTP fixture for the opencode pilot tests (plus scope setup).
 - `tests/test_a16_a35_a36.py` — A-16 fail counter/comment, A-35 validation order, A-36 auto_try refusal.
@@ -508,6 +525,19 @@
 - `tests/test_bwapp_coverage_verdicts.py` — A verdict belongs to the input it ran against, not just to the route.
 - `tests/test_cache_poisoning_probe.py` — cache-poisoning-probe: critical live cache-key probe (operator directive 2026-10-20).
 - `tests/test_cache_signal.py` — A cache-status HIT is the last gate before "confirmed cache poisoning".
+- `tests/test_capability_admin_bfla.py` — Admin BFLA: OPTIONS is safe; DELETE runs only with explicit state-change opt-in.
+- `tests/test_capability_balance_inflation.py` — Balance inflation: the client quantity, not the product price, drives the refund.
+- `tests/test_capability_bola_object_read.py` — BOLA object read: peer 2xx is a candidate, peer 403 is a negative.
+- `tests/test_capability_bola_query_read.py` — BOLA query read: owner/peer replay of an id-named query parameter.
+- `tests/test_capability_coupon_sqli.py` — Coupon SQLi: a quote-triggered database error is confirmed, a clean echo is not.
+- `tests/test_capability_excessive_data.py` — Excessive data: peer object PII fields are reported, values are not.
+- `tests/test_capability_internal_property_read.py` — Internal property read: declared field confirms, heuristic stays candidate.
+- `tests/test_capability_internal_property_update.py` — Internal property update: dossier by default; marker round-trip confirms.
+- `tests/test_capability_jwt_alg_none.py` — JWT alg=none: dossier by default; a matching 2xx for the forged subject confirms.
+- `tests/test_capability_otp_reset_flow.py` — OTP reset: gated by default; a disclosed code is confirmed, not guessed.
+- `tests/test_capability_refund_without_return.py` — Refund without return: dossier by default, exact credit delta when allowed.
+- `tests/test_capability_ssrf_url_fetch.py` — SSRF: dossier by default; the callback canary is the only confirmation.
+- `tests/test_capability_unauth_object_read.py` — Anonymous object read: no Authorization header, empty JSON is not evidence.
 - `tests/test_captcha_reuse.py` — Fixtures for the captcha-reuse check (2026-11-12).
 - `tests/test_capture_contradiction.py` — The capture may contradict a draft's own confirmation rule.
 - `tests/test_capture_hints.py` — Unit tests for app/capture_hints.py.
@@ -516,6 +546,7 @@
 - `tests/test_checks_evidence.py` — A-7/A-8 honest-evidence tests: full tool-log artifacts + structured fields.
 - `tests/test_class_detectors_2026_11_11.py` — Fixtures for the three class detectors added on 2026-11-11.
 - `tests/test_class_detectors_2026_11_14.py` — Fixtures for the 2026-11-14 class detectors.
+- `tests/test_collector_capabilities.py` — Collector helpers: env gating, profile match, origin and finding mapping.
 - `tests/test_collector_preflight.py` — Collector preflight: the tool's own help flag, and what a probe failure means.
 - `tests/test_config_surface.py` — config_surface: method/WebDAV/framing/policy evidence per route.
 - `tests/test_confirmed_promotion.py` — A confirmed check must survive as a security finding, not just a log line.
@@ -1027,6 +1058,7 @@
 | `js_analysis` | crawler | katana (JS-endpoint tier) |
 | `authz_matrix` | crawler, js_analysis | py:urllib (GET-only A/B replay, no external binary) |
 | `unauth_access` | crawler, js_analysis | py:urllib (GET-only anonymous replay, no external binary) |
+| `capabilities` | crawler, unauth_access | py:urllib (env-gated capability modules, no external binary) |
 | `param_discovery` | crawler, menu_routes | arjun (fallback: built-in miner) |
 | `port_scan` | cdn_detect | naabu, nmap (fallback: stdlib connect scan) |
 

@@ -572,6 +572,123 @@
 | `dns_call.Nameserver.query(self, *query_args, **query_kwargs)` | 25 | راجع التنفيذ والـcallers في الملف. |
 | `tcp_connection(address, timeout)` | 68 | One TCP/TLS probe connection, held for its whole lifetime (not HTTP). |
 
+## app/capabilities/__init__.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `available()` | 13 | راجع التنفيذ والـcallers في الملف. |
+| `run_all(context, names=None)` | 21 | Run the selected capability modules; return their Result objects. |
+
+## app/capabilities/admin_bfla.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `run(ctx: Context)` | 18 | راجع التنفيذ والـcallers في الملف. |
+
+## app/capabilities/balance_inflation.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_credit(ctx: Context, route: str, field: str)` | 18 | راجع التنفيذ والـcallers في الملف. |
+| `run(ctx: Context)` | 31 | راجع التنفيذ والـcallers في الملف. |
+
+## app/capabilities/base.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `Result.as_dict(self)` | 45 | راجع التنفيذ والـcallers في الملف. |
+| `Context.__post_init__(self)` | 77 | راجع التنفيذ والـcallers في الملف. |
+| `Context.__post_init__._open(req, timeout=self.timeout)` | 81 | راجع التنفيذ والـcallers في الملف. |
+| `Context.request(self, method: str, url: str, *, headers: dict | None=None, json_body=None, body: bytes | None=None, timeout: int | None=None)` | 87 | راجع التنفيذ والـcallers في الملف. |
+| `Context.get(self, url: str, **kw)` | 131 | راجع التنفيذ والـcallers في الملف. |
+| `Context.send(self, method: str, url: str, **kw)` | 134 | راجع التنفيذ والـcallers في الملف. |
+| `Context.url(self, path: str)` | 138 | راجع التنفيذ والـcallers في الملف. |
+| `Context.route(self, key: str, hints=(), methods=('GET',))` | 144 | راجع التنفيذ والـcallers في الملف. |
+| `Context.field(self, key: str, default: str='')` | 160 | راجع التنفيذ والـcallers في الملف. |
+| `Context.value(self, key: str, default: str='')` | 163 | راجع التنفيذ والـcallers في الملف. |
+| `Context.object_id(self, kind: str='')` | 166 | راجع التنفيذ والـcallers في الملف. |
+| `Context.setting(self, key: str, default=None)` | 175 | راجع التنفيذ والـcallers في الملف. |
+| `ok(resp: dict | None)` | 179 | راجع التنفيذ والـcallers في الملف. |
+| `denied(resp: dict | None)` | 183 | راجع التنفيذ والـcallers في الملف. |
+| `text(resp: dict | None)` | 187 | راجع التنفيذ والـcallers في الملف. |
+| `payload(resp: dict | None)` | 192 | راجع التنفيذ والـcallers في الملف. |
+| `field_names(node, limit: int=200)` | 199 | Top-level and nested JSON field names, bounded. |
+| `field_names.walk(value, depth)` | 203 | راجع التنفيذ والـcallers في الملف. |
+| `fill(template: str, value: str)` | 219 | Fill exactly one placeholder; return '' when zero or several exist. |
+| `similar(owner: dict | None, peer: dict | None, marker: str='')` | 228 | JSON shape overlap plus the owner's marker, without storing bodies. |
+| `dossier(capability: str, category: str, ctx: Context, title: str, steps: list[str], reason: str='')` | 242 | Evidence-only result for a critical or state-changing capability. |
+
+## app/capabilities/bola_object_read.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `run(ctx: Context)` | 18 | راجع التنفيذ والـcallers في الملف. |
+
+## app/capabilities/bola_query_read.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `run(ctx: Context)` | 19 | راجع التنفيذ والـcallers في الملف. |
+
+## app/capabilities/coupon_sqli.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `run(ctx: Context)` | 24 | راجع التنفيذ والـcallers في الملف. |
+
+## app/capabilities/excessive_data.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `run(ctx: Context)` | 23 | راجع التنفيذ والـcallers في الملف. |
+
+## app/capabilities/internal_property_read.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `run(ctx: Context)` | 24 | راجع التنفيذ والـcallers في الملف. |
+
+## app/capabilities/internal_property_update.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `run(ctx: Context)` | 16 | راجع التنفيذ والـcallers في الملف. |
+
+## app/capabilities/jwt_alg_none.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_b64(data: dict)` | 21 | راجع التنفيذ والـcallers في الملف. |
+| `_payload(token: str)` | 26 | راجع التنفيذ والـcallers في الملف. |
+| `run(ctx: Context)` | 38 | راجع التنفيذ والـcallers في الملف. |
+
+## app/capabilities/otp_reset_flow.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_declared_code(body)` | 25 | A code in a code-named JSON field, never a substring of free text. |
+| `run(ctx: Context)` | 39 | راجع التنفيذ والـcallers في الملف. |
+
+## app/capabilities/refund_without_return.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_credit(ctx: Context, route: str, field: str)` | 17 | راجع التنفيذ والـcallers في الملف. |
+| `run(ctx: Context)` | 32 | راجع التنفيذ والـcallers في الملف. |
+
+## app/capabilities/ssrf_url_fetch.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `run(ctx: Context)` | 21 | راجع التنفيذ والـcallers في الملف. |
+
+## app/capabilities/unauth_object_read.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_routes(ctx: Context)` | 18 | راجع التنفيذ والـcallers في الملف. |
+| `run(ctx: Context)` | 36 | راجع التنفيذ والـcallers في الملف. |
+
 ## app/capture_hints.py
 
 | الدالة / method | السطر | الوصف |
@@ -2785,6 +2902,23 @@
 | `_write_summary(workdir: Path | None, summary: dict)` | 162 | راجع التنفيذ والـcallers في الملف. |
 | `run(project: Project, workdir: Path | None=None)` | 174 | راجع التنفيذ والـcallers في الملف. |
 
+## app/collectors/capabilities.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_flag(name: str, default: str='')` | 52 | راجع التنفيذ والـcallers في الملف. |
+| `_enabled()` | 56 | راجع التنفيذ والـcallers في الملف. |
+| `_allowed(name: str)` | 60 | راجع التنفيذ والـcallers في الملف. |
+| `_selected()` | 64 | راجع التنفيذ والـcallers في الملف. |
+| `_opener(req, timeout=10)` | 72 | راجع التنفيذ والـcallers في الملف. |
+| `_profile_for(base_host: str)` | 76 | راجع التنفيذ والـcallers في الملف. |
+| `_origin(project: Project, profile: dict)` | 99 | راجع التنفيذ والـcallers في الملف. |
+| `_sessions(project: Project, host: str)` | 113 | راجع التنفيذ والـcallers في الملف. |
+| `_headers(project: Project, session: dict | None, host: str, scheme: str)` | 128 | راجع التنفيذ والـcallers في الملف. |
+| `_routes(project: Project, default_scheme: str)` | 140 | راجع التنفيذ والـcallers في الملف. |
+| `_findings(results, base_host: str)` | 168 | راجع التنفيذ والـcallers في الملف. |
+| `run(project: Project, workdir: Path)` | 197 | راجع التنفيذ والـcallers في الملف. |
+
 ## app/collectors/cdn_bypass.py
 
 | الدالة / method | السطر | الوصف |
@@ -4321,83 +4455,83 @@
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `_all_deps()` | 276 | راجع التنفيذ والـcallers في الملف. |
-| `plan_tiers(collector_names: list[str], include_subdomains: bool=True)` | 282 | Topological batches (Kahn's algorithm) over the dependency graph. |
-| `estimate_scan(db_path=None, collector_names: list[str] | None=None)` | 318 | Per-collector seconds (history else seed), tier ETAs (slowest per tier), |
-| `dry_run(target_input: str='', project=None, collector_names: list[str] | None=None, profile: str='balanced')` | 359 | Osmedeus-style preview: resolve scope, tier plan, binaries, ETA. |
-| `parse_target_input(raw: str)` | 443 | Understand one operator input: domain, URL, IP, or CIDR. |
-| `_explicit_port_url(value: str)` | 564 | The concrete base URL when `value` names a port, else None. |
-| `_check_domain(host: str)` | 579 | راجع التنفيذ والـcallers في الملف. |
-| `_emit(on_progress: ProgressFn | None, name: str, state: str, info: dict | None=None)` | 593 | راجع التنفيذ والـcallers في الملف. |
-| `sanitize_name(target: str)` | 603 | راجع التنفيذ والـcallers في الملف. |
-| `parent_domain_of(hostname: str, root: str)` | 614 | راجع التنفيذ والـcallers في الملف. |
-| `project_base_url(project: Project)` | 622 | The concrete origin a port-qualified target was created with, or ''. |
-| `project_seed_paths(project: Project)` | 634 | Operator-named start paths for this project (context paths, deep links). |
-| `project_start_url(project: Project)` | 644 | The declared origin plus the first operator seed path, when known. |
-| `ensure_project(target: str, name: str | None=None)` | 653 | راجع التنفيذ والـcallers في الملف. |
-| `_persist(project: Project, scan_id: int, findings: list[Finding])` | 716 | راجع التنفيذ والـcallers في الملف. |
-| `_url_shaped(value: str)` | 755 | True when a parameter's own value is a full URL (not a bare path). |
-| `_bridge_injection_params(project, scan_id: int, playbook_engine)` | 771 | A-24: a discovered value-shaped parameter reaches sqlmap-injection-probe. |
-| `_bridge_redirect_params(project, scan_id: int, playbook_engine)` | 818 | A-20: discovered redirect-shaped parameters reach open-redirect-probe. |
-| `_bridge_cors_and_hygiene(project, scan_id: int, playbook_engine)` | 891 | A-21: CORS findings reach cors-live-probe; every live_host gets one |
-| `_bridge_header_override(project, scan_id: int, playbook_engine)` | 937 | Evidence-gated route-override suggestion (one host, 4 GETs max). |
-| `_bridge_upload_paths(project, scan_id: int, playbook_engine)` | 980 | A-22: endpoint findings whose path looks like an upload surface get |
-| `_redirect_param_name(name: str)` | 1079 | True for a redirect-shaped name in any common spelling. |
-| `_route_pair(hostname, endpoint_path)` | 1113 | (host, path) key; the query string is not part of a route identity. |
-| `_row_route(row: dict)` | 1120 | The route a finding belongs to, preferring the raw_json's own path. |
-| `_evidence_routes(project, scan_id: int, kind_re)` | 1140 | Host+path pairs where a finding's KIND already proves the class. |
-| `_location_routes(project, scan_id: int)` | 1157 | Host+path pairs whose stored observation answered with a Location. |
-| `_injection_param_reason(param: str, path: str, host: str, raw: dict, error_routes: set[tuple[str, str]])` | 1195 | Why this parameter is a SQL-injection candidate, or '' when it is not. |
-| `_redirect_param_reason(param: str, path: str, host: str, location_routes: set[tuple[str, str]])` | 1212 | Why this parameter is a redirect candidate, or '' when it is not. |
-| `_record_selector_name(name: str)` | 1258 | True when the name itself identifies a record selector. |
-| `_input_candidates(row: dict)` | 1272 | Value-free inputs of one endpoint: query names + non-token form fields. |
-| `_input_candidates.add(name: str, field_type: str, action: str, method: str, action_path: str, post_body: tuple[str, ...]=())` | 1287 | راجع التنفيذ والـcallers في الملف. |
-| `_input_playbooks(name: str, field_type: str, path: str='')` | 1376 | Every probe class this input is evidence for; suggestion only. |
-| `_input_playbook(name: str, field_type: str)` | 1417 | One probe class for one input; no execution, suggestion only. |
-| `_reflection_slots(scan_findings: list[dict])` | 1454 | (endpoint_id, parameter) pairs with observed raw GET reflection. |
-| `_login_forms(row: dict)` | 1490 | Forms that are LOGIN surfaces: an identity field plus a password field. |
-| `_json_api_param(path: str, fields: list[str])` | 1558 | Pick the JSON body field a SQLi suggestion should target. |
-| `_quote_field_candidates(row: dict)` | 1615 | (name, action_url, action_path) for every GET form field worth a quote. |
-| `_quote_probe(project, row: dict, param: str, seed: str='udjat', action: str | None=None)` | 1650 | One read-only GET with a quote appended; returns (status, body). |
-| `_quote_measure(project, candidate: dict, row: dict, cache: dict | None=None)` | 1728 | One read-only GET with a quote appended; returns what the app did. |
-| `_quote_rejects_param(project, candidate: dict, row: dict)` | 1802 | The 4xx status when the application rejected the value outright. |
-| `_quote_label(measure: dict | None, param: str, path: str, field_type: str, method: str, scan_id: int)` | 1808 | Suggestion text that names what was measured, not just what was assumed. |
-| `_bridge_probe_key(hostname: str, candidate: dict, row: dict, playbook_id: str)` | 1829 | Identity of the live request a suggestion would send. |
-| `_bridge_form_inputs(project, scan_id: int, playbook_engine)` | 1844 | Queue behavioural probes for observed forms/params (suggestion only). |
-| `_bridge_browser_discovery_authz(project, scan_id: int, playbook_engine)` | 2194 | Suggest the two assisted AUTHZ checks for browser-discovered inputs. |
-| `_second_order_suggestions(project, rows, scan_id: int, engine)` | 2299 | Queue second-order candidates for a project that has a session. |
-| `_weak_id_probe_enabled()` | 2394 | راجع التنفيذ والـcallers في الملف. |
-| `_session_cookie_header(project, host: str)` | 2399 | The saved session's Cookie header for this host, or "". |
-| `_rotated_cookie_name(project, url: str, cookie_header: str)` | 2421 | Name of the cookie this action reissues, or "". |
-| `_rotated_cookie_name.probe()` | 2435 | راجع التنفيذ والـcallers في الملف. |
-| `_confirm_weak_session(project, url: str, cookie_name: str, cookie_header: str)` | 2461 | (confirmed, one-line evidence) from the existing bounded probe. |
-| `_identity_records(payload)` | 2520 | How many identity-bearing records a JSON collection holds (0 = none). |
-| `_role_sessions(project, host: str)` | 2552 | (privileged, ordinary) saved sessions on this host, by declared role. |
-| `_role_sessions._is_lower_role(session)` | 2564 | راجع التنفيذ والـcallers في الملف. |
-| `_fetch_json(project, url: str, auth: dict[str, str] | None)` | 2583 | (status, parsed JSON or None) for one session. Never raises. |
-| `_fetch_json.call()` | 2589 | راجع التنفيذ والـcallers في الملف. |
-| `_bridge_authz(project, scan_id: int, playbook_engine)` | 2610 | A lower role receiving the same identity collection as a privileged one. |
-| `_urlsplit_safe(url: str)` | 2822 | urlsplit for untrusted capture rows; malformed URLs are not fatal. |
-| `_side_field(blob, field: str)` | 2830 | One field of a stored capture side, or None. |
-| `_capture_facts(project, rows: list[dict])` | 2843 | endpoint_id -> {cookies: [facts], post_actions: [...], url: str}. |
-| `_bridge_session_and_csrf(project, scan_id: int, playbook_engine)` | 2880 | Two classes whose evidence lives in the cookie, not in the form. |
-| `_csp_directives(policy: str)` | 3095 | directive name -> source list, lowercased name, original sources. |
-| `csp_relaxations(policy: str)` | 3106 | Which script restrictions this policy gives up. Empty means tight. |
-| `_bridge_security_headers(project, scan_id: int, playbook_engine)` | 3156 | A permissive CSP is visible only in a response header. |
-| `heartbeat_error(scan_id: int)` | 3267 | راجع التنفيذ والـcallers في الملف. |
-| `register_scan_stop(scan_id: int)` | 3277 | Create the stop event for a scan owned by this process. |
-| `request_scan_stop(scan_id: int)` | 3285 | Ask a running scan to stop; False when this process does not own it. |
-| `clear_scan_stop(scan_id: int)` | 3295 | راجع التنفيذ والـcallers في الملف. |
-| `_start_heartbeat(db_path: Path, scan_id: int)` | 3300 | Daemon beat proving this process is still working on `scan_id`. |
-| `_start_heartbeat.beat()` | 3309 | راجع التنفيذ والـcallers في الملف. |
-| `_run_scan(project: Project, collector_names: list[str] | None=None, workdir: Path | None=None, on_progress: ProgressFn | None=None, scan_id: int | None=None, max_workers: int=4, include_subdomains: bool=True)` | 3343 | راجع التنفيذ والـcallers في الملف. |
-| `_run_scan._beat()` | 3404 | راجع التنفيذ والـcallers في الملف. |
-| `_run_scan.on_progress(name, state, info=None)` | 3419 | راجع التنفيذ والـcallers في الملف. |
-| `_run_scan._one(cname: str)` | 3486 | راجع التنفيذ والـcallers في الملف. |
-| `_error_site(exc: BaseException)` | 3664 | file:line of the innermost frame, for a one-line error report. |
-| `_readable_error(exc: BaseException)` | 3682 | An exception message an operator can read. |
-| `run_scan(project, *args, **kwargs)` | 3702 | Scan a local DB mirror and export atomically. |
-| `_run_scan_impl(project, collector_names=None, workdir=None, on_progress=None, scan_id=None, max_workers=4, include_subdomains=True, scope_lines=None, session=None)` | 3727 | Serialize each project across callers; independent collectors run concurrently. |
+| `_all_deps()` | 281 | راجع التنفيذ والـcallers في الملف. |
+| `plan_tiers(collector_names: list[str], include_subdomains: bool=True)` | 287 | Topological batches (Kahn's algorithm) over the dependency graph. |
+| `estimate_scan(db_path=None, collector_names: list[str] | None=None)` | 323 | Per-collector seconds (history else seed), tier ETAs (slowest per tier), |
+| `dry_run(target_input: str='', project=None, collector_names: list[str] | None=None, profile: str='balanced')` | 364 | Osmedeus-style preview: resolve scope, tier plan, binaries, ETA. |
+| `parse_target_input(raw: str)` | 448 | Understand one operator input: domain, URL, IP, or CIDR. |
+| `_explicit_port_url(value: str)` | 569 | The concrete base URL when `value` names a port, else None. |
+| `_check_domain(host: str)` | 584 | راجع التنفيذ والـcallers في الملف. |
+| `_emit(on_progress: ProgressFn | None, name: str, state: str, info: dict | None=None)` | 598 | راجع التنفيذ والـcallers في الملف. |
+| `sanitize_name(target: str)` | 608 | راجع التنفيذ والـcallers في الملف. |
+| `parent_domain_of(hostname: str, root: str)` | 619 | راجع التنفيذ والـcallers في الملف. |
+| `project_base_url(project: Project)` | 627 | The concrete origin a port-qualified target was created with, or ''. |
+| `project_seed_paths(project: Project)` | 639 | Operator-named start paths for this project (context paths, deep links). |
+| `project_start_url(project: Project)` | 649 | The declared origin plus the first operator seed path, when known. |
+| `ensure_project(target: str, name: str | None=None)` | 658 | راجع التنفيذ والـcallers في الملف. |
+| `_persist(project: Project, scan_id: int, findings: list[Finding])` | 721 | راجع التنفيذ والـcallers في الملف. |
+| `_url_shaped(value: str)` | 760 | True when a parameter's own value is a full URL (not a bare path). |
+| `_bridge_injection_params(project, scan_id: int, playbook_engine)` | 776 | A-24: a discovered value-shaped parameter reaches sqlmap-injection-probe. |
+| `_bridge_redirect_params(project, scan_id: int, playbook_engine)` | 823 | A-20: discovered redirect-shaped parameters reach open-redirect-probe. |
+| `_bridge_cors_and_hygiene(project, scan_id: int, playbook_engine)` | 896 | A-21: CORS findings reach cors-live-probe; every live_host gets one |
+| `_bridge_header_override(project, scan_id: int, playbook_engine)` | 942 | Evidence-gated route-override suggestion (one host, 4 GETs max). |
+| `_bridge_upload_paths(project, scan_id: int, playbook_engine)` | 985 | A-22: endpoint findings whose path looks like an upload surface get |
+| `_redirect_param_name(name: str)` | 1084 | True for a redirect-shaped name in any common spelling. |
+| `_route_pair(hostname, endpoint_path)` | 1118 | (host, path) key; the query string is not part of a route identity. |
+| `_row_route(row: dict)` | 1125 | The route a finding belongs to, preferring the raw_json's own path. |
+| `_evidence_routes(project, scan_id: int, kind_re)` | 1145 | Host+path pairs where a finding's KIND already proves the class. |
+| `_location_routes(project, scan_id: int)` | 1162 | Host+path pairs whose stored observation answered with a Location. |
+| `_injection_param_reason(param: str, path: str, host: str, raw: dict, error_routes: set[tuple[str, str]])` | 1200 | Why this parameter is a SQL-injection candidate, or '' when it is not. |
+| `_redirect_param_reason(param: str, path: str, host: str, location_routes: set[tuple[str, str]])` | 1217 | Why this parameter is a redirect candidate, or '' when it is not. |
+| `_record_selector_name(name: str)` | 1263 | True when the name itself identifies a record selector. |
+| `_input_candidates(row: dict)` | 1277 | Value-free inputs of one endpoint: query names + non-token form fields. |
+| `_input_candidates.add(name: str, field_type: str, action: str, method: str, action_path: str, post_body: tuple[str, ...]=())` | 1292 | راجع التنفيذ والـcallers في الملف. |
+| `_input_playbooks(name: str, field_type: str, path: str='')` | 1381 | Every probe class this input is evidence for; suggestion only. |
+| `_input_playbook(name: str, field_type: str)` | 1422 | One probe class for one input; no execution, suggestion only. |
+| `_reflection_slots(scan_findings: list[dict])` | 1459 | (endpoint_id, parameter) pairs with observed raw GET reflection. |
+| `_login_forms(row: dict)` | 1495 | Forms that are LOGIN surfaces: an identity field plus a password field. |
+| `_json_api_param(path: str, fields: list[str])` | 1563 | Pick the JSON body field a SQLi suggestion should target. |
+| `_quote_field_candidates(row: dict)` | 1620 | (name, action_url, action_path) for every GET form field worth a quote. |
+| `_quote_probe(project, row: dict, param: str, seed: str='udjat', action: str | None=None)` | 1655 | One read-only GET with a quote appended; returns (status, body). |
+| `_quote_measure(project, candidate: dict, row: dict, cache: dict | None=None)` | 1733 | One read-only GET with a quote appended; returns what the app did. |
+| `_quote_rejects_param(project, candidate: dict, row: dict)` | 1807 | The 4xx status when the application rejected the value outright. |
+| `_quote_label(measure: dict | None, param: str, path: str, field_type: str, method: str, scan_id: int)` | 1813 | Suggestion text that names what was measured, not just what was assumed. |
+| `_bridge_probe_key(hostname: str, candidate: dict, row: dict, playbook_id: str)` | 1834 | Identity of the live request a suggestion would send. |
+| `_bridge_form_inputs(project, scan_id: int, playbook_engine)` | 1849 | Queue behavioural probes for observed forms/params (suggestion only). |
+| `_bridge_browser_discovery_authz(project, scan_id: int, playbook_engine)` | 2199 | Suggest the two assisted AUTHZ checks for browser-discovered inputs. |
+| `_second_order_suggestions(project, rows, scan_id: int, engine)` | 2304 | Queue second-order candidates for a project that has a session. |
+| `_weak_id_probe_enabled()` | 2399 | راجع التنفيذ والـcallers في الملف. |
+| `_session_cookie_header(project, host: str)` | 2404 | The saved session's Cookie header for this host, or "". |
+| `_rotated_cookie_name(project, url: str, cookie_header: str)` | 2426 | Name of the cookie this action reissues, or "". |
+| `_rotated_cookie_name.probe()` | 2440 | راجع التنفيذ والـcallers في الملف. |
+| `_confirm_weak_session(project, url: str, cookie_name: str, cookie_header: str)` | 2466 | (confirmed, one-line evidence) from the existing bounded probe. |
+| `_identity_records(payload)` | 2525 | How many identity-bearing records a JSON collection holds (0 = none). |
+| `_role_sessions(project, host: str)` | 2557 | (privileged, ordinary) saved sessions on this host, by declared role. |
+| `_role_sessions._is_lower_role(session)` | 2569 | راجع التنفيذ والـcallers في الملف. |
+| `_fetch_json(project, url: str, auth: dict[str, str] | None)` | 2588 | (status, parsed JSON or None) for one session. Never raises. |
+| `_fetch_json.call()` | 2594 | راجع التنفيذ والـcallers في الملف. |
+| `_bridge_authz(project, scan_id: int, playbook_engine)` | 2615 | A lower role receiving the same identity collection as a privileged one. |
+| `_urlsplit_safe(url: str)` | 2827 | urlsplit for untrusted capture rows; malformed URLs are not fatal. |
+| `_side_field(blob, field: str)` | 2835 | One field of a stored capture side, or None. |
+| `_capture_facts(project, rows: list[dict])` | 2848 | endpoint_id -> {cookies: [facts], post_actions: [...], url: str}. |
+| `_bridge_session_and_csrf(project, scan_id: int, playbook_engine)` | 2885 | Two classes whose evidence lives in the cookie, not in the form. |
+| `_csp_directives(policy: str)` | 3100 | directive name -> source list, lowercased name, original sources. |
+| `csp_relaxations(policy: str)` | 3111 | Which script restrictions this policy gives up. Empty means tight. |
+| `_bridge_security_headers(project, scan_id: int, playbook_engine)` | 3161 | A permissive CSP is visible only in a response header. |
+| `heartbeat_error(scan_id: int)` | 3272 | راجع التنفيذ والـcallers في الملف. |
+| `register_scan_stop(scan_id: int)` | 3282 | Create the stop event for a scan owned by this process. |
+| `request_scan_stop(scan_id: int)` | 3290 | Ask a running scan to stop; False when this process does not own it. |
+| `clear_scan_stop(scan_id: int)` | 3300 | راجع التنفيذ والـcallers في الملف. |
+| `_start_heartbeat(db_path: Path, scan_id: int)` | 3305 | Daemon beat proving this process is still working on `scan_id`. |
+| `_start_heartbeat.beat()` | 3314 | راجع التنفيذ والـcallers في الملف. |
+| `_run_scan(project: Project, collector_names: list[str] | None=None, workdir: Path | None=None, on_progress: ProgressFn | None=None, scan_id: int | None=None, max_workers: int=4, include_subdomains: bool=True)` | 3348 | راجع التنفيذ والـcallers في الملف. |
+| `_run_scan._beat()` | 3409 | راجع التنفيذ والـcallers في الملف. |
+| `_run_scan.on_progress(name, state, info=None)` | 3424 | راجع التنفيذ والـcallers في الملف. |
+| `_run_scan._one(cname: str)` | 3491 | راجع التنفيذ والـcallers في الملف. |
+| `_error_site(exc: BaseException)` | 3669 | file:line of the innermost frame, for a one-line error report. |
+| `_readable_error(exc: BaseException)` | 3687 | An exception message an operator can read. |
+| `run_scan(project, *args, **kwargs)` | 3707 | Scan a local DB mirror and export atomically. |
+| `_run_scan_impl(project, collector_names=None, workdir=None, on_progress=None, scan_id=None, max_workers=4, include_subdomains=True, scope_lines=None, session=None)` | 3732 | Serialize each project across callers; independent collectors run concurrently. |
 
 ## app/scheduler.py
 
@@ -4853,6 +4987,20 @@
 | `generate()` | 9 | راجع التنفيذ والـcallers في الملف. |
 | `generate.walk(node, prefix='')` | 26 | راجع التنفيذ والـcallers في الملف. |
 | `main()` | 61 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/capability_support.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `Response.__init__(self, status: int, payload=None, ctype: str='application/json', body: bytes | None=None)` | 14 | راجع التنفيذ والـcallers في الملف. |
+| `Response.read(self, *_args)` | 27 | راجع التنفيذ والـcallers في الملف. |
+| `Response.geturl(self)` | 30 | راجع التنفيذ والـcallers في الملف. |
+| `Response.__enter__(self)` | 33 | راجع التنفيذ والـcallers في الملف. |
+| `Response.__exit__(self, *_args)` | 36 | راجع التنفيذ والـcallers في الملف. |
+| `Fixture.__init__(self, routes=None)` | 43 | راجع التنفيذ والـcallers في الملف. |
+| `Fixture.__call__(self, req, timeout=10)` | 47 | راجع التنفيذ والـcallers في الملف. |
+| `Fixture.methods(self)` | 67 | راجع التنفيذ والـcallers في الملف. |
+| `Fixture.header(self, name: str)` | 70 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/pilot_buffy_fixture.py
 
@@ -6001,6 +6149,160 @@
 | `CacheStatusHitTests.test_age_and_public_policy_are_not_a_hit(self)` | 44 | راجع التنفيذ والـcallers في الملف. |
 | `CacheStatusHitTests.test_cloudflare_hit_is_read(self)` | 49 | راجع التنفيذ والـcallers في الملف. |
 
+## tests/test_capability_admin_bfla.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `context(fixture, allow=False, confirm=False)` | 13 | راجع التنفيذ والـcallers في الملف. |
+| `AdminBflaTests.test_reachable_admin_route_is_a_candidate_without_delete(self)` | 25 | راجع التنفيذ والـcallers في الملف. |
+| `AdminBflaTests.test_admin_route_denial_is_negative(self)` | 32 | راجع التنفيذ والـcallers في الملف. |
+| `AdminBflaTests.test_explicit_delete_opt_in_confirms_and_checks_the_owner(self)` | 38 | راجع التنفيذ والـcallers في الملف. |
+| `AdminBflaTests.test_explicit_delete_opt_in_confirms_and_checks_the_owner.options(_req, _parts)` | 41 | راجع التنفيذ والـcallers في الملف. |
+| `AdminBflaTests.test_explicit_delete_opt_in_confirms_and_checks_the_owner.delete(_req, _parts)` | 44 | راجع التنفيذ والـcallers في الملف. |
+| `AdminBflaTests.test_explicit_delete_opt_in_confirms_and_checks_the_owner.owner_get(_req, _parts)` | 48 | راجع التنفيذ والـcallers في الملف. |
+| `AdminBflaTests.test_delete_without_state_change_opt_in_sends_no_delete(self)` | 61 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_capability_balance_inflation.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `context(fixture, allow=False)` | 13 | راجع التنفيذ والـcallers في الملف. |
+| `BalanceInflationTests.test_default_is_a_dossier_with_no_request(self)` | 32 | راجع التنفيذ والـcallers في الملف. |
+| `BalanceInflationTests.test_inflated_refund_confirms(self)` | 38 | راجع التنفيذ والـcallers في الملف. |
+| `BalanceInflationTests.test_inflated_refund_confirms.credit(_req, _parts)` | 41 | راجع التنفيذ والـcallers في الملف. |
+| `BalanceInflationTests.test_inflated_refund_confirms.create(_req, _parts)` | 44 | راجع التنفيذ والـcallers في الملف. |
+| `BalanceInflationTests.test_inflated_refund_confirms.update(_req, _parts)` | 48 | راجع التنفيذ والـcallers في الملف. |
+| `BalanceInflationTests.test_small_delta_stays_candidate(self)` | 62 | راجع التنفيذ والـcallers في الملف. |
+| `BalanceInflationTests.test_small_delta_stays_candidate.credit(_req, _parts)` | 65 | راجع التنفيذ والـcallers في الملف. |
+| `BalanceInflationTests.test_small_delta_stays_candidate.create(_req, _parts)` | 68 | راجع التنفيذ والـcallers في الملف. |
+| `BalanceInflationTests.test_small_delta_stays_candidate.update(_req, _parts)` | 72 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_capability_bola_object_read.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `context(fixture, **profile)` | 13 | راجع التنفيذ والـcallers في الملف. |
+| `BolaObjectReadTests.test_peer_read_is_confirmed_with_the_owner_marker(self)` | 24 | راجع التنفيذ والـcallers في الملف. |
+| `BolaObjectReadTests.test_peer_denial_is_negative(self)` | 35 | راجع التنفيذ والـcallers في الملف. |
+| `BolaObjectReadTests.test_peer_denial_is_negative.owner(_req, _parts)` | 36 | راجع التنفيذ والـcallers في الملف. |
+| `BolaObjectReadTests.test_peer_denial_is_negative.peer(req, parts)` | 39 | راجع التنفيذ والـcallers في الملف. |
+| `BolaObjectReadTests.test_peer_2xx_without_the_marker_is_not_confirmed(self)` | 48 | راجع التنفيذ والـcallers في الملف. |
+| `BolaObjectReadTests.test_peer_2xx_without_the_marker_is_not_confirmed.handler(req, _parts)` | 49 | راجع التنفيذ والـcallers في الملف. |
+| `BolaObjectReadTests.test_missing_object_id_sends_nothing(self)` | 58 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_capability_bola_query_read.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `context(fixture)` | 13 | راجع التنفيذ والـcallers في الملف. |
+| `BolaQueryReadTests.test_peer_read_of_the_query_object_is_confirmed(self)` | 26 | راجع التنفيذ والـcallers في الملف. |
+| `BolaQueryReadTests.test_peer_denial_is_negative(self)` | 38 | راجع التنفيذ والـcallers في الملف. |
+| `BolaQueryReadTests.test_peer_denial_is_negative.handler(req, _parts)` | 39 | راجع التنفيذ والـcallers في الملف. |
+| `BolaQueryReadTests.test_peer_2xx_without_the_identifier_is_not_confirmed(self)` | 48 | راجع التنفيذ والـcallers في الملف. |
+| `BolaQueryReadTests.test_peer_2xx_without_the_identifier_is_not_confirmed.handler(req, _parts)` | 49 | راجع التنفيذ والـcallers في الملف. |
+| `BolaQueryReadTests.test_missing_profile_sends_nothing(self)` | 58 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_capability_coupon_sqli.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `context(fixture)` | 13 | راجع التنفيذ والـcallers في الملف. |
+| `CouponSqliTests.test_quote_triggered_database_error_is_confirmed(self)` | 26 | راجع التنفيذ والـcallers في الملف. |
+| `CouponSqliTests.test_quote_triggered_database_error_is_confirmed.handler(req, _parts)` | 27 | راجع التنفيذ والـcallers في الملف. |
+| `CouponSqliTests.test_clean_rejection_stays_negative(self)` | 39 | راجع التنفيذ والـcallers في الملف. |
+| `CouponSqliTests.test_server_error_without_a_sql_marker_is_a_candidate(self)` | 45 | راجع التنفيذ والـcallers في الملف. |
+| `CouponSqliTests.test_server_error_without_a_sql_marker_is_a_candidate.handler(req, _parts)` | 46 | راجع التنفيذ والـcallers في الملف. |
+| `CouponSqliTests.test_missing_route_sends_nothing(self)` | 55 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_capability_excessive_data.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `context(fixture)` | 13 | راجع التنفيذ والـcallers في الملف. |
+| `ExcessiveDataTests.test_peer_pii_fields_are_confirmed_without_values(self)` | 25 | راجع التنفيذ والـcallers في الملف. |
+| `ExcessiveDataTests.test_peer_denial_is_negative(self)` | 39 | راجع التنفيذ والـcallers في الملف. |
+| `ExcessiveDataTests.test_plain_object_without_pii_is_negative(self)` | 45 | راجع التنفيذ والـcallers في الملف. |
+| `ExcessiveDataTests.test_missing_object_id_sends_nothing(self)` | 51 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_capability_internal_property_read.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `context(fixture, **fields)` | 13 | راجع التنفيذ والـcallers في الملف. |
+| `InternalPropertyReadTests.test_declared_internal_field_is_confirmed(self)` | 24 | راجع التنفيذ والـcallers في الملف. |
+| `InternalPropertyReadTests.test_heuristic_internal_field_is_a_candidate(self)` | 33 | راجع التنفيذ والـcallers في الملف. |
+| `InternalPropertyReadTests.test_ordinary_fields_are_negative(self)` | 40 | راجع التنفيذ والـcallers في الملف. |
+| `InternalPropertyReadTests.test_owner_denial_is_blocked(self)` | 47 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_capability_internal_property_update.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `context(fixture, allow=False)` | 13 | راجع التنفيذ والـcallers في الملف. |
+| `InternalPropertyUpdateTests.test_default_is_a_dossier_with_no_request(self)` | 27 | راجع التنفيذ والـcallers في الملف. |
+| `InternalPropertyUpdateTests.test_marker_round_trip_is_confirmed(self)` | 33 | راجع التنفيذ والـcallers في الملف. |
+| `InternalPropertyUpdateTests.test_marker_round_trip_is_confirmed.put(req, _parts)` | 36 | راجع التنفيذ والـcallers في الملف. |
+| `InternalPropertyUpdateTests.test_marker_round_trip_is_confirmed.get(_req, _parts)` | 41 | راجع التنفيذ والـcallers في الملف. |
+| `InternalPropertyUpdateTests.test_absent_marker_stays_candidate(self)` | 52 | راجع التنفيذ والـcallers في الملف. |
+| `InternalPropertyUpdateTests.test_rejected_update_is_blocked(self)` | 61 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_capability_jwt_alg_none.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_b64(data)` | 15 | راجع التنفيذ والـcallers في الملف. |
+| `context(fixture, allow=False)` | 24 | راجع التنفيذ والـcallers في الملف. |
+| `JwtAlgNoneTests.test_default_is_a_dossier_with_no_request(self)` | 35 | راجع التنفيذ والـcallers في الملف. |
+| `JwtAlgNoneTests.test_unsigned_token_with_matching_subject_is_confirmed(self)` | 42 | راجع التنفيذ والـcallers في الملف. |
+| `JwtAlgNoneTests.test_unsigned_token_with_matching_subject_is_confirmed.handler(req, _parts)` | 43 | راجع التنفيذ والـcallers في الملف. |
+| `JwtAlgNoneTests.test_unsigned_token_rejection_is_negative(self)` | 57 | راجع التنفيذ والـcallers في الملف. |
+| `JwtAlgNoneTests.test_unsigned_token_rejection_is_negative.handler(req, _parts)` | 58 | راجع التنفيذ والـcallers في الملف. |
+| `JwtAlgNoneTests.test_missing_token_sends_nothing(self)` | 68 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_capability_otp_reset_flow.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `context(fixture, allow=False)` | 13 | راجع التنفيذ والـcallers في الملف. |
+| `OtpResetFlowTests.test_default_is_a_dossier_with_no_request(self)` | 23 | راجع التنفيذ والـcallers في الملف. |
+| `OtpResetFlowTests.test_disclosed_otp_field_is_confirmed_without_storing_the_code(self)` | 30 | راجع التنفيذ والـcallers في الملف. |
+| `OtpResetFlowTests.test_accepted_reset_without_a_disclosed_code_is_a_candidate(self)` | 39 | راجع التنفيذ والـcallers في الملف. |
+| `OtpResetFlowTests.test_missing_test_account_is_blocked(self)` | 46 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_capability_refund_without_return.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `context(fixture, allow=False)` | 13 | راجع التنفيذ والـcallers في الملف. |
+| `RefundWithoutReturnTests.test_default_is_a_dossier_with_no_request(self)` | 30 | راجع التنفيذ والـcallers في الملف. |
+| `RefundWithoutReturnTests.test_status_update_refunds_one_price(self)` | 36 | راجع التنفيذ والـcallers في الملف. |
+| `RefundWithoutReturnTests.test_status_update_refunds_one_price.credit(_req, _parts)` | 39 | راجع التنفيذ والـcallers في الملف. |
+| `RefundWithoutReturnTests.test_status_update_refunds_one_price.create(_req, _parts)` | 42 | راجع التنفيذ والـcallers في الملف. |
+| `RefundWithoutReturnTests.test_status_update_refunds_one_price.update(_req, _parts)` | 46 | راجع التنفيذ والـcallers في الملف. |
+| `RefundWithoutReturnTests.test_rejected_update_is_blocked(self)` | 61 | راجع التنفيذ والـcallers في الملف. |
+| `RefundWithoutReturnTests.test_rejected_update_is_blocked.credit(_req, _parts)` | 64 | راجع التنفيذ والـcallers في الملف. |
+| `RefundWithoutReturnTests.test_rejected_update_is_blocked.create(_req, _parts)` | 67 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_capability_ssrf_url_fetch.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `context(fixture, allow=False)` | 13 | راجع التنفيذ والـcallers في الملف. |
+| `SsrfUrlFetchTests.test_default_is_a_dossier_with_no_request(self)` | 29 | راجع التنفيذ والـcallers في الملف. |
+| `SsrfUrlFetchTests.test_canary_returned_by_the_target_is_confirmed(self)` | 35 | راجع التنفيذ والـcallers في الملف. |
+| `SsrfUrlFetchTests.test_accepted_without_canary_stays_candidate(self)` | 46 | راجع التنفيذ والـcallers في الملف. |
+| `SsrfUrlFetchTests.test_rejected_callback_is_blocked(self)` | 52 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_capability_unauth_object_read.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `context(fixture, routes)` | 13 | راجع التنفيذ والـcallers في الملف. |
+| `UnauthObjectReadTests.test_anonymous_object_is_confirmed_without_any_authorization(self)` | 19 | راجع التنفيذ والـcallers في الملف. |
+| `UnauthObjectReadTests.test_protected_route_is_negative(self)` | 27 | راجع التنفيذ والـcallers في الملف. |
+| `UnauthObjectReadTests.test_empty_json_is_not_evidence(self)` | 34 | راجع التنفيذ والـcallers في الملف. |
+| `UnauthObjectReadTests.test_post_only_inventory_is_blocked(self)` | 41 | راجع التنفيذ والـcallers في الملف. |
+
 ## tests/test_captcha_reuse.py
 
 | الدالة / method | السطر | الوصف |
@@ -6218,6 +6520,17 @@
 | `LogInjectionTest.test_the_marker_in_the_baseline_is_not_found(self)` | 231 | راجع التنفيذ والـcallers في الملف. |
 | `LogInjectionTest.test_bad_fields_json_is_an_error(self)` | 235 | راجع التنفيذ والـcallers في الملف. |
 | `RegistrationTest.test_new_detectors_are_registered_with_input_specs(self)` | 244 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_collector_capabilities.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `CapabilityCollectorTests.test_off_is_the_default(self)` | 14 | راجع التنفيذ والـcallers في الملف. |
+| `CapabilityCollectorTests.test_named_modules_are_selected(self)` | 20 | راجع التنفيذ والـcallers في الملف. |
+| `CapabilityCollectorTests.test_on_selects_every_module(self)` | 26 | راجع التنفيذ والـcallers في الملف. |
+| `CapabilityCollectorTests.test_crapi_profile_matches_the_lab_host(self)` | 30 | راجع التنفيذ والـcallers في الملف. |
+| `CapabilityCollectorTests.test_profile_base_url_wins_over_the_bare_root(self)` | 37 | راجع التنفيذ والـcallers في الملف. |
+| `CapabilityCollectorTests.test_only_confirmed_and_candidate_become_findings(self)` | 43 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_collector_preflight.py
 
