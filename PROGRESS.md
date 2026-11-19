@@ -6002,14 +6002,17 @@ audit path. It is intentionally not a product clone.
   loaded drafts. Phase 2 is explicitly contract/evaluator-level, not a claim
   that the browser or a target was exercised.
 - Verification: focused `tests.test_omni_lab` **6 tests OK** after phase 2;
-  `scripts/update_docs.py --check` current. The post-phase-2 full suite on Kali
-  ran **3466 tests in 2817.737s: FAILED (failures=3, skipped=1)**. All three
-  failures are the pre-existing `test_lab_training_ground_truth`
-  `perf-10k-matcher-ceiling` gate: observed **49.86s** against the fixed 30s
-  ceiling, so the table row is `MISMATCH` and the frozen baseline reports
-  `under_gate: true -> false`. A standalone rerun of that module reproduced
-  **49.86s** and the same three failures; no matcher code was changed in this
-  phase. This is a host/performance-gate failure, not a phase-2 contract
-  failure, and it is not reported as a passing full suite. Earlier phase-1
-  full suite: **3465 tests in 1762.162s, OK (skipped=2)**, log
-  `/tmp/udjat-omni-full.log`.
+  `scripts/update_docs.py --check` current.
+- **`perf-10k-matcher-ceiling` diagnosis (before close):** the earlier full
+  suite under host contention failed 3 rows at **49.86s** against the fixed 30s
+  gate. The same test at pre-phase-1 commit `ddd6cf9` (separate worktree) ran
+  **17 tests OK, 16.75s**. On the current commit, a direct `_r_perf_10k`
+  benchmark measured **15.07s / 16.85s**, versus **16.72s / 21.13s** on
+  `ddd6cf9`; the current module after load settled ran **44.676s OK** with
+  `TRAINING_MATCH_CEILING 15.52s`. No matcher or playbook file changed across
+  `644173c` or `63279f1`; the threshold was not touched. The first failure was
+  contention, not a code regression.
+- **Final full suite after phase 2:** **3466 tests in 1376.004s — OK
+  (skipped=1)**, log `/tmp/udjat-omni3-full.log`; `TRAINING_MATCH_CEILING
+  14.88s`. Earlier phase-1 full suite: **3465 tests in 1762.162s, OK
+  (skipped=2)**, log `/tmp/udjat-omni-full.log`.
