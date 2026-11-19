@@ -5959,3 +5959,38 @@ after the run: **3452 tests in 1656.275s, OK (skipped=1)**. Details:
   `ClassCastException` in `VehicleOwnershipServiceImpl` (Apache HttpClient 4/5
   mismatch) during the health checks. It is outside the 18 and was not
   followed up.
+
+## Omni independent coverage lab — 2026-11-19
+
+New independent lab at `labs/omni/`; no crAPI access or change, and no detector
+or check logic was modified. The lab is a loopback-only stdlib target plus a
+runner that uses the product's real `checks.run_check`, scope gate, budget and
+audit path. It is intentionally not a product clone.
+
+- Inventory: **65 registered checks**, **442 loaded playbooks** (63 active,
+  379 drafts), **15 Active Web checks**, **8 browser detectors**, **13
+  capabilities**. The 183 pilot modules and Nuclei templates are not in this
+  phase's executable surface; the drafts are loaded but not validated.
+- Fixed critical classification: **22 read-only checks execute**; **43 critical
+  checks are queued as dossiers and were never executed**. The queue starts
+  with the mandated `MANUAL VERIFICATION REQUIRED — DO NOT AUTO-RUN` line.
+- Lab result: **22/22 executed checks returned `confirmed`** through the real
+  runner. Fixture routes cover methods, CORS, transport hygiene, path override,
+  GraphQL introspection, open redirect, disclosure, reflection (HTML/JSON/script),
+  direct file access, UA gating, cookie markup, boolean parameter, session URL,
+  directory traversal listing, XPath error, IDOR, backup source, WSDL, framing
+  and phpinfo. Detail: `labs/omni/MATRIX-2026-11-19.md`.
+- Playbook matcher contract: **286/442 own-trigger suggestions**; active
+  **45/63**; draft **241/379**. Active unexpected misses: **0**; 18 active
+  playbooks need a live structural signal, a bridge, or a body format and are
+  therefore marked not contract-testable rather than false negatives.
+- Transport caveat found, not fixed: `checks._http` leaves urllib's default
+  `User-agent` in `unredirected_hdrs` while also setting the caller's
+  `User-Agent`; both can reach the wire with different casing. The UA fixture
+  reads the explicit non-urllib value so the check's intent is tested. This is
+  a product transport finding, not a lab success.
+- Pending phase 2: 15 Active Web checks, 8 browser detectors, 13 capability
+  modules, completed critical dossiers, and live efficacy for the loaded drafts.
+- Verification: focused `tests.test_omni_lab` **5 tests OK**; full suite on
+  Kali **3465 tests in 1762.162s, OK (skipped=2)**, log
+  `/tmp/udjat-omni-full.log`; `scripts/update_docs.py --check` current.

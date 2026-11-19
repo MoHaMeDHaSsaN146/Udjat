@@ -213,3 +213,15 @@ and `/api/projects/{name}/target-map` are the read paths.
 `app/detection_probes.py` extends the normal `checks.run_check` / approval / lifecycle flow. It parses forms without running scripts, carries explicit own-test session cookies, refuses login/access gates, and uses the existing per-request scope/shared-budget transport. Six companion playbooks cover harmless local-file canaries, persisted inert markup, held-out arithmetic ID prediction, a three-attempt login-throttle observation, declared-role page access, and a two-plaintext Base64 oracle. These are assisted checks, not an automatic DVWA completion button.
 
 SQLi fallback retains the original query value and repeats boolean positives (six-request maximum); command fallback uses three split-marker requests when the binary is unavailable. Upload accepts explicit JSON form fields and same-service authenticated fetch-back. Approve pages expose the existing stored-session selector for the cookie fields. DOM script execution, live CSP bypass, CSRF password changes and CAPTCHA/account mutation remain outside these companion probes; static hints are not confirmations. All playbooks keep auto_try:false and explicit confirmation. The login check deliberately stops after three wrong attempts, so an absent lockout is inconclusive.
+
+## Omni detection-coverage lab
+
+`labs/omni/` is an independent, loopback-only synthetic target and matrix
+runner. It measures the active detection surface without touching crAPI or
+changing detector logic. `catalog.py` builds the live inventory and the fixed
+fail-closed critical classification; `lab_app.py` serves 22 read-only check
+fixtures; `run_matrix.py` uses the real `checks.run_check` scope/budget/audit
+path and then runs the production matcher over one synthetic contract finding
+per loaded playbook. Critical checks are never executed and remain in
+`CRITICAL-QUEUE.md`. Active Web, browser and capability surfaces are phase 2;
+the matrix records them as pending rather than inferred coverage.

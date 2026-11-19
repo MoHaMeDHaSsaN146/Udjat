@@ -606,6 +606,7 @@
 - `tests/test_mutation_gate.py` — The mutation gate: deny by default, never approve itself, always audit.
 - `tests/test_oast.py` — OAST protocol interoperability fixture, consent, privacy and correlation.
 - `tests/test_object_ids.py` — Regression tests for the generic object-identifier grammar.
+- `tests/test_omni_lab.py` — Small regression tests for the independent Omni lab fixtures.
 - `tests/test_onboarding.py` — Regression tests for the one-shot, gated onboarding POST.
 - `tests/test_open_redirect_precondition.py` — A form field named `url` is not, by itself, a redirect sink.
 - `tests/test_origins.py` — بدون وصف على مستوى الملف

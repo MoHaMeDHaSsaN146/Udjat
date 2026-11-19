@@ -7991,6 +7991,19 @@
 | `ObjectIdGrammarTests.test_field_and_value_shapes_are_strict(self)` | 59 | راجع التنفيذ والـcallers في الملف. |
 | `ObjectIdGrammarTests.test_template_substitution_and_affinity(self)` | 71 | راجع التنفيذ والـcallers في الملف. |
 
+## tests/test_omni_lab.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `OmniLabTest.setUpClass(cls)` | 17 | راجع التنفيذ والـcallers في الملف. |
+| `OmniLabTest.tearDownClass(cls)` | 25 | راجع التنفيذ والـcallers في الملف. |
+| `OmniLabTest._get(self, path, headers=None)` | 30 | راجع التنفيذ والـcallers في الملف. |
+| `OmniLabTest.test_health_and_scenarios(self)` | 35 | راجع التنفيذ والـcallers في الملف. |
+| `OmniLabTest.test_disclosure_and_ua(self)` | 41 | راجع التنفيذ والـcallers في الملف. |
+| `OmniLabTest.test_header_override_sentinel(self)` | 54 | راجع التنفيذ والـcallers في الملف. |
+| `OmniLabTest.test_graphql_and_phpinfo(self)` | 64 | راجع التنفيذ والـcallers في الملف. |
+| `OmniCatalogTest.test_allow_list_is_read_only(self)` | 80 | راجع التنفيذ والـcallers في الملف. |
+
 ## tests/test_onboarding.py
 
 | الدالة / method | السطر | الوصف |
