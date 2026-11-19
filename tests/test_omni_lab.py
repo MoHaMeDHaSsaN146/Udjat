@@ -8,7 +8,7 @@ import unittest
 import urllib.error
 import urllib.request
 
-from labs.omni import lab_app
+from labs.omni import lab_app, phase2
 from labs.omni.catalog import NON_CRITICAL, classify_check
 
 
@@ -74,6 +74,25 @@ class OmniLabTest(unittest.TestCase):
         status, php = self._get("/lab/phpinfo.php")
         self.assertEqual(status, 200)
         self.assertIn("phpinfo()", php)
+
+
+class OmniPhase2Test(unittest.TestCase):
+    def test_phase2_surface_contracts(self):
+        report = phase2.run()
+        summary = report["summary"]
+        self.assertEqual(summary["active_web"], 12)
+        self.assertEqual(summary["active_web_findings"], 12)
+        self.assertEqual(summary["active_web_gated_dossiers"], 3)
+        self.assertEqual(summary["browser"], 8)
+        self.assertEqual(summary["browser_findings"], 8)
+        self.assertEqual(summary["capabilities"], 13)
+        self.assertEqual(summary["capabilities_confirmed"], 6)
+        self.assertEqual(summary["capabilities_candidate"], 1)
+        self.assertEqual(summary["capabilities_dossier"], 6)
+        self.assertEqual(summary["critical_requests_sent"], 0)
+        for section in ("active_web", "browser", "capabilities"):
+            for row in report[section]:
+                self.assertNotEqual(row["verdict"], "miss", row)
 
 
 class OmniCatalogTest(unittest.TestCase):

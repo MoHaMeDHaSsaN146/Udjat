@@ -8002,7 +8002,8 @@
 | `OmniLabTest.test_disclosure_and_ua(self)` | 41 | راجع التنفيذ والـcallers في الملف. |
 | `OmniLabTest.test_header_override_sentinel(self)` | 54 | راجع التنفيذ والـcallers في الملف. |
 | `OmniLabTest.test_graphql_and_phpinfo(self)` | 64 | راجع التنفيذ والـcallers في الملف. |
-| `OmniCatalogTest.test_allow_list_is_read_only(self)` | 80 | راجع التنفيذ والـcallers في الملف. |
+| `OmniPhase2Test.test_phase2_surface_contracts(self)` | 80 | راجع التنفيذ والـcallers في الملف. |
+| `OmniCatalogTest.test_allow_list_is_read_only(self)` | 99 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_onboarding.py
 

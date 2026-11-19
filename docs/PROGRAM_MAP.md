@@ -223,5 +223,10 @@ fail-closed critical classification; `lab_app.py` serves 22 read-only check
 fixtures; `run_matrix.py` uses the real `checks.run_check` scope/budget/audit
 path and then runs the production matcher over one synthetic contract finding
 per loaded playbook. Critical checks are never executed and remain in
-`CRITICAL-QUEUE.md`. Active Web, browser and capability surfaces are phase 2;
-the matrix records them as pending rather than inferred coverage.
+`CRITICAL-QUEUE.md`. `phase2.py` drives the 12 safe Active Web families through
+their real `Probe`, the 8 browser detectors through synthetic `Observation`
+contracts, and all 13 capability modules through a local profile; the six
+read-only probes confirm, `admin_bfla` returns its safe candidate, and the six
+critical/state-changing modules return dossiers with no request. This is
+contract/evaluator coverage only: the live Chromium path and live target
+execution remain unverified and are recorded as such in `PHASE2-2026-11-19.md`.

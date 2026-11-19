@@ -5989,8 +5989,27 @@ audit path. It is intentionally not a product clone.
   `User-Agent`; both can reach the wire with different casing. The UA fixture
   reads the explicit non-urllib value so the check's intent is tested. This is
   a product transport finding, not a lab success.
-- Pending phase 2: 15 Active Web checks, 8 browser detectors, 13 capability
-  modules, completed critical dossiers, and live efficacy for the loaded drafts.
-- Verification: focused `tests.test_omni_lab` **5 tests OK**; full suite on
-  Kali **3465 tests in 1762.162s, OK (skipped=2)**, log
-  `/tmp/udjat-omni-full.log`; `scripts/update_docs.py --check` current.
+- Phase 2 contract (`labs/omni/phase2.py`): **12/12** safe Active Web families
+  produced contract findings; the 3 gated families remain dossiers. **8/8**
+  browser detectors produced evaluator positives; Chromium was not launched.
+  **13/13** capability modules produced a result: 6 confirmed read-only probes,
+  1 safe candidate (`admin_bfla`), and 6 dossiers for critical/state-changing
+  modules. Critical requests sent: **0**. Evidence:
+  `labs/omni/PHASE2-2026-11-19.md` / `.json`.
+- Live efficacy remains pending: the 12 Active Web families against a real
+  target, the 8 browser detectors in Chromium, live capability execution after
+  operator approval, completed critical dossiers, and live efficacy for the
+  loaded drafts. Phase 2 is explicitly contract/evaluator-level, not a claim
+  that the browser or a target was exercised.
+- Verification: focused `tests.test_omni_lab` **6 tests OK** after phase 2;
+  `scripts/update_docs.py --check` current. The post-phase-2 full suite on Kali
+  ran **3466 tests in 2817.737s: FAILED (failures=3, skipped=1)**. All three
+  failures are the pre-existing `test_lab_training_ground_truth`
+  `perf-10k-matcher-ceiling` gate: observed **49.86s** against the fixed 30s
+  ceiling, so the table row is `MISMATCH` and the frozen baseline reports
+  `under_gate: true -> false`. A standalone rerun of that module reproduced
+  **49.86s** and the same three failures; no matcher code was changed in this
+  phase. This is a host/performance-gate failure, not a phase-2 contract
+  failure, and it is not reported as a passing full suite. Earlier phase-1
+  full suite: **3465 tests in 1762.162s, OK (skipped=2)**, log
+  `/tmp/udjat-omni-full.log`.

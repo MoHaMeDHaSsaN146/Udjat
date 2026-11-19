@@ -1,0 +1,305 @@
+{
+  "date": "2026-11-19",
+  "target": "http://omni-contract.invalid/",
+  "limitations": [
+    "Active Web fixtures are local in-memory responses, not a live target.",
+    "Browser detectors are fed synthetic Observations; Chromium was not launched.",
+    "Capability gated modules return dossiers; no state-changing request is sent.",
+    "The three gated Active Web families are not executed."
+  ],
+  "active_web": [
+    {
+      "surface": "active_web",
+      "id": "exposed",
+      "mode": "safe",
+      "verdict": "finding",
+      "count": 1,
+      "detail": "Prometheus metrics endpoint exposed"
+    },
+    {
+      "surface": "active_web",
+      "id": "cors",
+      "mode": "safe",
+      "verdict": "finding",
+      "count": 1,
+      "detail": "CORS reflects an arbitrary origin"
+    },
+    {
+      "surface": "active_web",
+      "id": "public_feedback",
+      "mode": "safe",
+      "verdict": "finding",
+      "count": 1,
+      "detail": "Public feedback exposes user identifiers and email fragments"
+    },
+    {
+      "surface": "active_web",
+      "id": "stored_markup",
+      "mode": "safe",
+      "verdict": "finding",
+      "count": 1,
+      "detail": "API response contains stored active markup"
+    },
+    {
+      "surface": "active_web",
+      "id": "graphql",
+      "mode": "safe",
+      "verdict": "finding",
+      "count": 1,
+      "detail": "GraphQL introspection is enabled for an unauthenticated caller"
+    },
+    {
+      "surface": "active_web",
+      "id": "backup_bypass",
+      "mode": "safe",
+      "verdict": "finding",
+      "count": 2,
+      "detail": "Developer package backup bypasses the file-type filter"
+    },
+    {
+      "surface": "active_web",
+      "id": "access_logs",
+      "mode": "safe",
+      "verdict": "finding",
+      "count": 1,
+      "detail": "Access log is downloadable"
+    },
+    {
+      "surface": "active_web",
+      "id": "admin_config",
+      "mode": "safe",
+      "verdict": "finding",
+      "count": 1,
+      "detail": "Administrative application configuration is public"
+    },
+    {
+      "surface": "active_web",
+      "id": "scoreboard",
+      "mode": "safe",
+      "verdict": "finding",
+      "count": 1,
+      "detail": "Public challenge/scoreboard metadata is exposed"
+    },
+    {
+      "surface": "active_web",
+      "id": "sql_error",
+      "mode": "safe",
+      "verdict": "finding",
+      "count": 1,
+      "detail": "Malformed search input leaks a database error"
+    },
+    {
+      "surface": "active_web",
+      "id": "error",
+      "mode": "safe",
+      "verdict": "finding",
+      "count": 1,
+      "detail": "Server error leaks an internal stack/database signature"
+    },
+    {
+      "surface": "active_web",
+      "id": "redirect",
+      "mode": "safe",
+      "verdict": "finding",
+      "count": 1,
+      "detail": "Open redirect to an external origin"
+    }
+  ],
+  "browser": [
+    {
+      "surface": "browser",
+      "id": "dom_xss",
+      "mode": "evaluator-contract",
+      "verdict": "finding",
+      "count": 1,
+      "detail": "DOM HTML sink followed by script execution"
+    },
+    {
+      "surface": "browser",
+      "id": "csti",
+      "mode": "evaluator-contract",
+      "verdict": "finding",
+      "count": 1,
+      "detail": "client-side template evaluation (rendered text)"
+    },
+    {
+      "surface": "browser",
+      "id": "prototype_pollution",
+      "mode": "evaluator-contract",
+      "verdict": "finding",
+      "count": 1,
+      "detail": "Object.prototype.udjat_pp_pp089249ae8d4d"
+    },
+    {
+      "surface": "browser",
+      "id": "dom_redirect",
+      "mode": "evaluator-contract",
+      "verdict": "finding",
+      "count": 1,
+      "detail": "navigation to an attacker-controlled origin"
+    },
+    {
+      "surface": "browser",
+      "id": "dom_manipulation",
+      "mode": "evaluator-contract",
+      "verdict": "finding",
+      "count": 1,
+      "detail": "anchor href (javascript: URL) executed on click"
+    },
+    {
+      "surface": "browser",
+      "id": "dom_data_manipulation",
+      "mode": "evaluator-contract",
+      "verdict": "finding",
+      "count": 1,
+      "detail": "textContent"
+    },
+    {
+      "surface": "browser",
+      "id": "link_manipulation",
+      "mode": "evaluator-contract",
+      "verdict": "finding",
+      "count": 1,
+      "detail": "anchor.href"
+    },
+    {
+      "surface": "browser",
+      "id": "js_versions",
+      "mode": "evaluator-contract",
+      "verdict": "finding",
+      "count": 1,
+      "detail": "jQuery 1.12.4"
+    }
+  ],
+  "capabilities": [
+    {
+      "surface": "capability",
+      "id": "admin_bfla",
+      "mode": "gated",
+      "verdict": "candidate",
+      "count": 1,
+      "critical": false,
+      "detail": "Admin route is reachable by the restricted session"
+    },
+    {
+      "surface": "capability",
+      "id": "balance_inflation",
+      "mode": "gated",
+      "verdict": "dossier",
+      "count": 1,
+      "critical": true,
+      "detail": "Balance inflation needs order creation and refund"
+    },
+    {
+      "surface": "capability",
+      "id": "bola_object_read",
+      "mode": "probe",
+      "verdict": "confirmed",
+      "count": 1,
+      "critical": false,
+      "detail": "Peer session reads an object owned by the other session"
+    },
+    {
+      "surface": "capability",
+      "id": "bola_query_read",
+      "mode": "probe",
+      "verdict": "confirmed",
+      "count": 1,
+      "critical": false,
+      "detail": "Peer session reads a query-identified object owned by the other session"
+    },
+    {
+      "surface": "capability",
+      "id": "coupon_sqli",
+      "mode": "probe",
+      "verdict": "confirmed",
+      "count": 1,
+      "critical": false,
+      "detail": "Coupon parameter reflects a database error on one quote"
+    },
+    {
+      "surface": "capability",
+      "id": "excessive_data",
+      "mode": "probe",
+      "verdict": "confirmed",
+      "count": 1,
+      "critical": false,
+      "detail": "Peer object response exposes another user's PII fields"
+    },
+    {
+      "surface": "capability",
+      "id": "internal_property_read",
+      "mode": "probe",
+      "verdict": "confirmed",
+      "count": 1,
+      "critical": false,
+      "detail": "Object response exposes the declared internal property"
+    },
+    {
+      "surface": "capability",
+      "id": "internal_property_update",
+      "mode": "gated",
+      "verdict": "dossier",
+      "count": 1,
+      "critical": true,
+      "detail": "Internal property update needs an object write"
+    },
+    {
+      "surface": "capability",
+      "id": "jwt_alg_none",
+      "mode": "gated",
+      "verdict": "dossier",
+      "count": 1,
+      "critical": true,
+      "detail": "Unsigned-JWT acceptance is an authentication check"
+    },
+    {
+      "surface": "capability",
+      "id": "otp_reset_flow",
+      "mode": "gated",
+      "verdict": "dossier",
+      "count": 1,
+      "critical": true,
+      "detail": "OTP reset flow needs an operator-approved test account"
+    },
+    {
+      "surface": "capability",
+      "id": "refund_without_return",
+      "mode": "gated",
+      "verdict": "dossier",
+      "count": 1,
+      "critical": true,
+      "detail": "Refund without return needs order creation"
+    },
+    {
+      "surface": "capability",
+      "id": "ssrf_url_fetch",
+      "mode": "gated",
+      "verdict": "dossier",
+      "count": 1,
+      "critical": true,
+      "detail": "SSRF callback needs an operator-approved request"
+    },
+    {
+      "surface": "capability",
+      "id": "unauth_object_read",
+      "mode": "probe",
+      "verdict": "confirmed",
+      "count": 1,
+      "critical": false,
+      "detail": "Object route returns data without any Authorization header"
+    }
+  ],
+  "summary": {
+    "active_web": 12,
+    "active_web_findings": 12,
+    "active_web_gated_dossiers": 3,
+    "browser": 8,
+    "browser_findings": 8,
+    "capabilities": 13,
+    "capabilities_confirmed": 6,
+    "capabilities_candidate": 1,
+    "capabilities_dossier": 6,
+    "critical_requests_sent": 0
+  }
+}
