@@ -80,12 +80,15 @@ The first probe run used stale object ids. These are the live corrections:
 - **Anonymous baseline:** the vehicle location, video, and mechanic report
   routes all returned 401 with no Authorization header. The C1/C2/C4/C5 200s
   are therefore cross-user reads, not anonymous access masquerading as BOLA.
-- **Live results (13/13 played):** 9 `confirmed` (C1, C2, C4, C5, C8, C9,
-  C10, C11, C15), 2 `candidate` (C3, C7), 2 `negative` (C13, C14).
-  C13's single-quote probe returned 400 with no database error; C14's
-  anonymous replay made 43 requests over 150 routes and found no anonymous
-  object. C3's reset response did not disclose the OTP; C7's OPTIONS proved
-  reachability but the DELETE was not sent.
+- **Live results (13/13 played):** 10 `confirmed` (C1, C2, C4, C5, C8, C9,
+  C10, C11, C14, C15), 2 `candidate` (C3, C7), 1 `negative` (C13).
+  C4's report 7 carries `vehicle.owner.email`/`number` (account-b's PII) and
+  returned 401 anonymously. C14's inventory replay made 43 requests over 150
+  routes without a hit, but the explicit anonymous order route
+  `/workshop/api/shop/orders/7` returned 200 with the identifier echoed, so
+  C14 is confirmed on that route. C13's single-quote probe returned 400 with
+  no database error. C3's reset response did not disclose the OTP; C7's
+  OPTIONS proved reachability but the DELETE was not sent.
 - **State restored:** account-a credit 90.0, account-b credit 50,280.0, and
   video 7 `conversion_params` `-v codec h264`. The C8/C9 orders remain as
   harmless test rows; no video or vehicle was deleted.

@@ -16,6 +16,7 @@
     "otp_reset": "/identity/api/auth/forget-password",
     "coupon": "/workshop/api/shop/apply_coupon",
     "ssrf": "/workshop/api/merchant/contact_mechanic",
+    "unauth": "/workshop/api/shop/orders/7",
     "jwt_check": "/identity/api/v2/user/dashboard"
   },
   "fields": {

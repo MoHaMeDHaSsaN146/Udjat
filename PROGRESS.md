@@ -5909,9 +5909,10 @@ stays in the modules; every crAPI route, field name and id moved to
 `app/collectors/capabilities.py` (`capabilities` in `app/scan.py`), off by
 default. Each module has its own commit and regression test; the collector has
 `tests/test_collector_capabilities.py`. Fresh A/B tokens and a live 13/13 run
-on 2026-11-19 gave 9 confirmed (C1, C2, C4, C5, C8, C9, C10, C11, C15), two
-candidate (C3, C7) and two negative (C13, C14); anonymous baselines for the
-object routes were 401, so C1/C2/C4/C5 are cross-user, not anonymous. The
+on 2026-11-19 gave 10 confirmed (C1, C2, C4, C5, C8, C9, C10, C11, C14,
+C15), two candidate (C3, C7) and one negative (C13); anonymous baselines for
+the object routes were 401, so C1/C2/C4/C5 are cross-user, not anonymous, while
+C14 confirms the explicit anonymous order route. The
 profile was corrected to the live vehicle UUID, video 7, report 7, price 10
 and dashboard credit endpoint. C3's mailhog side channel, C13's stacked-delete
 proof and C7's destructive half remain documented manual vectors. Full suite
