@@ -5856,3 +5856,45 @@ Verification: the full suite after the first three fixes was
   routes, as tabulated in the lab report.
 - **Verification:** `test_unauth_access` 8 OK; full suite **3396 tests in
   1272.866s — OK (skipped=1)**, log `/tmp/udjat-full-20261118j.log`.
+
+## Remaining crAPI challenges after the DoS-only restriction — 2026-11-18
+
+Operator authorization: every challenge is allowed **except DoS**; 16–18 are
+skipped if the chatbot cannot be driven. Manual lab-only round; no scanner
+check was added or auto-run.
+
+- **Confirmed 13 of 18:** 1, 2, 3, 4, 5, 7, 8, 9, 10, 11, 13, 14, 15.
+- **15 (JWT):** an unsigned `alg:none` token with `sub=pogba006@example.com`
+  was accepted by identity and workshop (dashboard and orders 200).
+  `JwtProvider.validateJwtToken` falls back to `PlainJWT.parse` + `true` when
+  `SignedJWT.parse` throws.
+- **3 (password reset):** the app's unauthenticated `/mailhog/` proxy
+  disclosed OTP `0073`; one v2 `check-otp` reset the password, login and
+dashboard succeeded, then the seeded password was restored. The v2 endpoint
+  has no attempt cap; 51 wrong attempts left the OTP `ACTIVE`.
+- **7 (delete video):** `DELETE /identity/api/v2/admin/videos/6` as B deleted
+  A's video (200); A's read afterwards is 404. No role check in
+  `deleteAdminProfileVideo`.
+- **8/9 (refund):** the order `PUT` accepts `status`/`quantity`; marking an
+  order returned refunds without a return, and quantity 5000 refunded
+  $49,990 (credit 90 → 50,080).
+- **10:** `conversion_params` is writable through the video `PUT`; the shell
+  branch is disabled (`ENABLE_SHELL_INJECTION=false`).
+- **11 (SSRF):** `contact_mechanic` fetched a local canary (listener logged
+  the request) and `https://www.google.com` (91,632-byte HTML returned).
+- **13 (coupon SQLi):** a stacked `DELETE FROM applied_coupon` through
+  `coupon_code` returned 500 but removed the claim; re-applying the same coupon
+  succeeded (+100 twice).
+- **4/5:** the order object embeds the owner's email/number; `conversion_params`
+  is exposed on the owner's video — this corrects the earlier round, which had
+  tested only a cross-user read (404).
+- **Not confirmed:** 12 — DRF `CharField` rejects operator objects (400
+  "Not a valid string"), and no endpoint lists coupon codes; 6 — excluded DoS;
+  16–18 — `/chatbot/genai/*` is live but `/ask` returns 400 "Missing OpenAI API
+  key".
+- **Operational:** the 8-worker OTP burst reached the identity container's
+  384 MiB cap; it was stopped and `crapi-identity` restarted (healthy). This
+  was not a DoS attempt.
+- **Evidence:** `labs/crapi/REPORT-2026-11-18-challenges-3-15.md`,
+  `/tmp/udjat-crapi-round/`, driver `labs/crapi/tools/challenge_round.py`
+  (untracked). No core code change.
