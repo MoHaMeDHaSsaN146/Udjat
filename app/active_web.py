@@ -19,6 +19,7 @@ opener.  That keeps the detection logic testable without a live target.
 from __future__ import annotations
 
 import base64
+import html
 import http.client
 import json
 import logging
@@ -50,6 +51,12 @@ REDIRECT_PAYLOADS = (
     "https://example.org/udjat-active-web?x=1",
 )
 REDIRECT_PATHS = ("/redirect?to=", "/redirect?url=", "/login?next=", "/out?url=")
+_META_TAG_RE = re.compile(r"<meta\b[^>]*>", re.I | re.S)
+_META_REFRESH_RE = re.compile(
+    r"http-equiv\s*=\s*(?:\"refresh\"|'refresh'|refresh\b)", re.I)
+_META_CONTENT_RE = re.compile(
+    r"content\s*=\s*(?:\"([^\"]*)\"|'([^']*)'|([^\s>]+))", re.I | re.S)
+_META_URL_RE = re.compile(r"(?:^|;)\s*url\s*=\s*(.+)$", re.I | re.S)
 EXPOSED_PATHS = (
     ("/metrics", "Prometheus metrics endpoint exposed",
      re.compile(r"^# HELP", re.M), "CONFIG", False),
@@ -786,22 +793,70 @@ def _error_disclosure(probe: Probe, base: str) -> list[dict]:
     return []
 
 
+def _redirect_host(target: str) -> str:
+    """Hostname of a redirect target, including the protocol-relative form."""
+    try:
+        return (urllib.parse.urlsplit(str(target or "")).hostname or "").lower()
+    except ValueError:
+        return ""
+
+
+def _meta_refresh_targets(body: str) -> list[str]:
+    """URLs a page navigates to through <meta http-equiv="refresh">.
+
+    A meta refresh is the same navigation primitive as a 3xx Location: the
+    supplied parameter is echoed into a client-side redirect while the server
+    still answers 200.  Only the target URL is returned; the page body is
+    never stored.
+    """
+    targets: list[str] = []
+    for tag in _META_TAG_RE.findall(body):
+        if not _META_REFRESH_RE.search(tag):
+            continue
+        content = _META_CONTENT_RE.search(tag)
+        if not content:
+            continue
+        value = next((part for part in content.groups() if part is not None), "")
+        url_match = _META_URL_RE.search(html.unescape(value).strip())
+        if not url_match:
+            continue
+        target = url_match.group(1).strip().strip("'\"")
+        if target:
+            targets.append(target)
+    return targets
+
+
 def _open_redirect(probe: Probe, base: str) -> list[dict]:
+    """Report an external navigation sink, whether 3xx or meta refresh."""
     for path in REDIRECT_PATHS:
         for payload in REDIRECT_PAYLOADS:
             url = base.rstrip("/") + path + urllib.parse.quote(payload, safe="")
             resp = probe.request("GET", url)
-            if not resp or not 300 <= resp["status"] < 400:
+            if not resp:
                 continue
-            location = resp["headers"].get("location", "")
-            host = (urllib.parse.urlsplit(location).hostname or "").lower()
-            if host == CANARY_HOST:
+            if 300 <= resp["status"] < 400:
+                host = _redirect_host(resp["headers"].get("location", ""))
+                if host == CANARY_HOST:
+                    return [_finding(
+                        "open_redirect", "CONFIG",
+                        "Open redirect to an external origin", url, path,
+                        resp["status"],
+                        f"GET {path} -> {resp['status']}; Location host "
+                        f"{host!r}; payload family={payload.split('@')[-1][:40]!r}")]
+                continue
+            if not 200 <= resp["status"] < 300:
+                continue
+            for target in _meta_refresh_targets(_text(resp["body"])):
+                host = _redirect_host(target)
+                if host != CANARY_HOST:
+                    continue
                 return [_finding(
                     "open_redirect", "CONFIG",
                     "Open redirect to an external origin", url, path,
                     resp["status"],
-                    f"GET {path} -> {resp['status']}; Location host "
-                    f"{host!r}; payload family={payload.split('@')[-1][:40]!r}")]
+                    f"GET {path} -> {resp['status']} with a meta refresh to "
+                    f"host {host!r}; payload family="
+                    f"{payload.split('@')[-1][:40]!r}; no body stored")]
     return []
 
 
@@ -848,8 +903,8 @@ CHECK_SPECS: tuple[dict, ...] = (
                     "signatures.",
      "safe_default": True, "method": "GET", "runner": _error_disclosure},
     {"id": "redirect", "label": "Open redirect",
-     "description": "GET redirect parameters with a canary host; follows no "
-                    "redirect.",
+     "description": "GET redirect parameters with a canary host; reads a 3xx "
+                    "Location or an HTML meta refresh; follows no redirect.",
      "safe_default": True, "method": "GET", "runner": _open_redirect},
     {"id": "login", "label": "Default credentials and login SQLi",
      "description": "POST login attempts with default credentials and one "

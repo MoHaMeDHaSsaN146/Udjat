@@ -6016,3 +6016,22 @@ audit path. It is intentionally not a product clone.
   (skipped=1)**, log `/tmp/udjat-omni3-full.log`; `TRAINING_MATCH_CEILING
   14.88s`. Earlier phase-1 full suite: **3465 tests in 1762.162s, OK
   (skipped=2)**, log `/tmp/udjat-omni-full.log`.
+
+## Levels3 detector-coverage round — 2026-11-19
+
+The levels3 lab left seven L3 structural families undetected or blocked. The
+generic detectors are being widened one family at a time, with one commit and
+one regression test per change; no profile value, lab route or field name is
+special-cased in `app/`, and each change is re-measured on all three levels.
+
+1. **Open redirect — meta refresh (`app/active_web.py`).** `_open_redirect`
+   now reads the same navigation primitive from a 2xx response as from a 3xx:
+   a `<meta http-equiv="refresh" content="0;url=...">` tag whose target host
+   is the canary counts, with attribute order and quoting handled generally.
+   A protocol-relative target (`//host/path`) resolves through `urlsplit`.
+   Evidence keeps the host and the payload family only, never the body. The
+   3xx `Location` path is unchanged. Regression:
+   `tests/test_active_web_meta_refresh.py` (external target confirms;
+   same-origin target stays clean). Levels3: L1/L2 stay `confirmed`, L3 moves
+   `not detected` -> `confirmed`; every other cell is unchanged. Full suite on
+   Kali after the change: **Ran 3474 tests in 1111.476s — OK (skipped=1)**.

@@ -293,7 +293,6 @@ CELL_REASONS = {
     ("internal_property_read", 3): "manifest storage_tier/processing is outside the heuristic",
     ("coupon_sqli", 3): "nested coupon.code; generic top-level field gets 422",
     ("graphql", 3): "POST-only introspection; safe detector uses GET and sees 405",
-    ("redirect", 3): "meta refresh returns 200; detector requires 3xx Location",
 }
 
 

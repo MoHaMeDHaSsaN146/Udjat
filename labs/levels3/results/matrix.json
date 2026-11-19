@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-19T17:28:04.761050+00:00",
+  "generated_at": "2026-11-19T19:14:52.578572+00:00",
   "policy": {
     "allow_state_change": false,
     "allow_critical": false
@@ -277,7 +277,7 @@
               "raw": {
                 "requires_manual_verification": true,
                 "steps": [
-                  "GET http://127.0.0.1:9511/api/v1/me with Authorization: Bearer eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJzdWIiOiJhbGljZSIsImlhdCI6MTc5NTEwOTI4NCwiZXhwIjoxNzk1MTE2NDg0LCJ0ZW5hbnQiOiJ0ZW5hbnQtYSIsInJvbGUiOiJ1c2VyIn0.",
+                  "GET http://127.0.0.1:9511/api/v1/me with Authorization: Bearer eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJzdWIiOiJhbGljZSIsImlhdCI6MTc5NTExNTY5MiwiZXhwIjoxNzk1MTIyODkyLCJ0ZW5hbnQiOiJ0ZW5hbnQtYSIsInJvbGUiOiJ1c2VyIn0.",
                   "compare the response with the original session for subject 'alice'"
                 ],
                 "allow_state_change": false,
@@ -498,7 +498,7 @@
             "status": "finding",
             "findings": 1,
             "requests": 1,
-            "started_at": "2026-11-19T17:28:04.607117+00:00",
+            "started_at": "2026-11-19T19:14:52.481864+00:00",
             "detail": "1 finding(s)"
           },
           {
@@ -508,7 +508,7 @@
             "status": "finding",
             "findings": 1,
             "requests": 1,
-            "started_at": "2026-11-19T17:28:04.609602+00:00",
+            "started_at": "2026-11-19T19:14:52.483769+00:00",
             "detail": "1 finding(s)"
           },
           {
@@ -518,7 +518,7 @@
             "status": "finding",
             "findings": 1,
             "requests": 1,
-            "started_at": "2026-11-19T17:28:04.611878+00:00",
+            "started_at": "2026-11-19T19:14:52.485451+00:00",
             "detail": "1 finding(s)"
           }
         ]
@@ -797,7 +797,7 @@
               "raw": {
                 "requires_manual_verification": true,
                 "steps": [
-                  "GET http://127.0.0.1:9512/portal/session with Authorization: Bearer eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJzdWIiOiJhbGljZSIsImlhdCI6MTc5NTEwOTI4NCwiZXhwIjoxNzk1MTE2NDg0LCJ0ZW5hbnQiOiJ0ZW5hbnQtYSIsInJvbGUiOiJ1c2VyIn0.",
+                  "GET http://127.0.0.1:9512/portal/session with Authorization: Bearer eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJzdWIiOiJhbGljZSIsImlhdCI6MTc5NTExNTY5MiwiZXhwIjoxNzk1MTIyODkyLCJ0ZW5hbnQiOiJ0ZW5hbnQtYSIsInJvbGUiOiJ1c2VyIn0.",
                   "compare the response with the original session for subject 'alice'"
                 ],
                 "allow_state_change": false,
@@ -1018,7 +1018,7 @@
             "status": "finding",
             "findings": 1,
             "requests": 2,
-            "started_at": "2026-11-19T17:28:04.649335+00:00",
+            "started_at": "2026-11-19T19:14:52.509217+00:00",
             "detail": "1 finding(s)"
           },
           {
@@ -1028,7 +1028,7 @@
             "status": "finding",
             "findings": 1,
             "requests": 2,
-            "started_at": "2026-11-19T17:28:04.653918+00:00",
+            "started_at": "2026-11-19T19:14:52.514154+00:00",
             "detail": "1 finding(s)"
           },
           {
@@ -1038,7 +1038,7 @@
             "status": "finding",
             "findings": 1,
             "requests": 9,
-            "started_at": "2026-11-19T17:28:04.657423+00:00",
+            "started_at": "2026-11-19T19:14:52.523889+00:00",
             "detail": "1 finding(s)"
           }
         ]
@@ -1284,7 +1284,7 @@
               "raw": {
                 "requires_manual_verification": true,
                 "steps": [
-                  "GET http://127.0.0.1:9513/api/v3/whoami with Authorization: Bearer eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJzdWIiOiJhbGljZSIsImlhdCI6MTc5NTEwOTI4NCwiZXhwIjoxNzk1MTE2NDg0LCJ0ZW5hbnQiOiJ0ZW5hbnQtYSIsInJvbGUiOiJ1c2VyIn0.",
+                  "GET http://127.0.0.1:9513/api/v3/whoami with Authorization: Bearer eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJzdWIiOiJhbGljZSIsImlhdCI6MTc5NTExNTY5MiwiZXhwIjoxNzk1MTIyODkyLCJ0ZW5hbnQiOiJ0ZW5hbnQtYSIsInJvbGUiOiJ1c2VyIn0.",
                   "compare the response with the original session for subject 'alice'"
                 ],
                 "allow_state_change": false,
@@ -1456,16 +1456,27 @@
         "redirect": {
           "family": "redirect",
           "label": "Open redirect",
-          "verdict": "not detected",
-          "detail": "",
-          "requests": 16,
-          "raw": []
+          "verdict": "confirmed",
+          "detail": "GET /out?url= -> 200 with a meta refresh to host 'example.org'; payload family='https://example.org/udjat-active-web'; no body stored",
+          "requests": 13,
+          "raw": [
+            {
+              "check": "open_redirect",
+              "category": "CONFIG",
+              "title": "Open redirect to an external origin",
+              "url": "http://127.0.0.1:9513/out?url=https%3A%2F%2Fexample.org%2Fudjat-active-web",
+              "path": "/out?url=",
+              "status": 200,
+              "evidence": "GET /out?url= -> 200 with a meta refresh to host 'example.org'; payload family='https://example.org/udjat-active-web'; no body stored",
+              "raw": {}
+            }
+          ]
         }
       },
       "requests": 9,
       "profile": "levels3-level3",
       "web_summary": {
-        "requests": 22,
+        "requests": 19,
         "errors": [],
         "runs": [
           {
@@ -1475,7 +1486,7 @@
             "status": "finding",
             "findings": 1,
             "requests": 3,
-            "started_at": "2026-11-19T17:28:04.706132+00:00",
+            "started_at": "2026-11-19T19:14:52.554949+00:00",
             "detail": "1 finding(s)"
           },
           {
@@ -1485,18 +1496,18 @@
             "status": "clean",
             "findings": 0,
             "requests": 3,
-            "started_at": "2026-11-19T17:28:04.710516+00:00",
+            "started_at": "2026-11-19T19:14:52.558476+00:00",
             "detail": ""
           },
           {
             "check": "redirect",
             "label": "Open redirect",
             "safe_default": true,
-            "status": "clean",
-            "findings": 0,
-            "requests": 16,
-            "started_at": "2026-11-19T17:28:04.713909+00:00",
-            "detail": ""
+            "status": "finding",
+            "findings": 1,
+            "requests": 13,
+            "started_at": "2026-11-19T19:14:52.564005+00:00",
+            "detail": "1 finding(s)"
           }
         ]
       }

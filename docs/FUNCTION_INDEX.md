@@ -35,38 +35,40 @@
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `_NoRedirect.redirect_request(self, req, fp, code, msg, headers, newurl)` | 116 | راجع التنفيذ والـcallers في الملف. |
-| `_direct(req, timeout=TIMEOUT)` | 123 | راجع التنفيذ والـcallers في الملف. |
-| `_text(raw: bytes)` | 127 | راجع التنفيذ والـcallers في الملف. |
-| `_json(raw: bytes)` | 131 | راجع التنفيذ والـcallers في الملف. |
-| `Probe.__init__(self, opener: Callable | None=None, confirm: Callable | None=None, timeout: int=TIMEOUT, max_requests: int=MAX_REQUESTS, auth: AuthStage | None=None)` | 141 | راجع التنفيذ والـcallers في الملف. |
-| `Probe.request(self, method: str, url: str, *, headers: dict | None=None, data: bytes | None=None, reason: str='active web detection', use_auth: bool=True)` | 156 | راجع التنفيذ والـcallers في الملف. |
-| `_finding(check: str, category: str, title: str, url: str, path: str, status: int, evidence: str, **raw)` | 216 | راجع التنفيذ والـcallers في الملف. |
-| `_home_page(probe: Probe, base: str)` | 223 | راجع التنفيذ والـcallers في الملف. |
-| `_emails(text: str)` | 228 | راجع التنفيذ والـcallers في الملف. |
-| `_token_key(data)` | 235 | راجع التنفيذ والـcallers في الملف. |
-| `_login_ok(resp)` | 249 | راجع التنفيذ والـcallers في الملف. |
-| `_token_value(data)` | 255 | The actual token value, never logged or returned in evidence. |
-| `_post_login(probe: Probe, url: str, identity: str, user: str, password: str)` | 275 | راجع التنفيذ والـcallers في الملف. |
-| `_login_bypasses(probe: Probe, base: str)` | 284 | راجع التنفيذ والـcallers في الملف. |
-| `_registration(probe: Probe, base: str)` | 368 | راجع التنفيذ والـcallers في الملف. |
-| `_exposed_paths(probe: Probe, base: str)` | 423 | راجع التنفيذ والـcallers في الملف. |
-| `_cors(probe: Probe, base: str)` | 450 | راجع التنفيذ والـcallers في الملف. |
-| `_public_feedback(probe: Probe, base: str)` | 469 | Public feedback that carries user identifiers/email fragments. |
-| `_stored_markup(probe: Probe, base: str)` | 507 | A product/API response contains active markup, not just a reflection. |
-| `_graphql_introspection(probe: Probe, base: str)` | 526 | Unauthenticated GET-only introspection probe; no schema is stored. |
-| `_jwt_claims(token: str)` | 556 | راجع التنفيذ والـcallers في الملف. |
-| `_authz(probe: Probe, base: str)` | 564 | Read-only object/collection access check with one throwaway account. |
-| `_backup_bypass(probe: Probe, base: str)` | 653 | Encoded-NUL suffix bypasses a server-side extension allowlist. |
-| `_access_logs(probe: Probe, base: str)` | 684 | A directory listing can expose rotated access logs. |
-| `_admin_config(probe: Probe, base: str)` | 714 | راجع التنفيذ والـcallers في الملف. |
-| `_scoreboard(probe: Probe, base: str)` | 732 | راجع التنفيذ والـcallers في الملف. |
-| `_sql_error_disclosure(probe: Probe, base: str)` | 752 | راجع التنفيذ والـcallers في الملف. |
-| `_error_disclosure(probe: Probe, base: str)` | 771 | راجع التنفيذ والـcallers في الملف. |
-| `_open_redirect(probe: Probe, base: str)` | 789 | راجع التنفيذ والـcallers في الملف. |
-| `catalog()` | 876 | JSON-safe check metadata for the API and settings page. |
-| `_selected_checks(checks: list[str] | tuple[str, ...] | None)` | 885 | راجع التنفيذ والـcallers في الملف. |
-| `run(project, base_url: str, *, opener: Callable | None=None, confirm: Callable | None=None, timeout: int=TIMEOUT, max_requests: int=MAX_REQUESTS, checks: list[str] | tuple[str, ...] | None=None, session_name: str | None=None)` | 895 | Run selected detection families once, bounded, with per-check status. |
+| `_NoRedirect.redirect_request(self, req, fp, code, msg, headers, newurl)` | 123 | راجع التنفيذ والـcallers في الملف. |
+| `_direct(req, timeout=TIMEOUT)` | 130 | راجع التنفيذ والـcallers في الملف. |
+| `_text(raw: bytes)` | 134 | راجع التنفيذ والـcallers في الملف. |
+| `_json(raw: bytes)` | 138 | راجع التنفيذ والـcallers في الملف. |
+| `Probe.__init__(self, opener: Callable | None=None, confirm: Callable | None=None, timeout: int=TIMEOUT, max_requests: int=MAX_REQUESTS, auth: AuthStage | None=None)` | 148 | راجع التنفيذ والـcallers في الملف. |
+| `Probe.request(self, method: str, url: str, *, headers: dict | None=None, data: bytes | None=None, reason: str='active web detection', use_auth: bool=True)` | 163 | راجع التنفيذ والـcallers في الملف. |
+| `_finding(check: str, category: str, title: str, url: str, path: str, status: int, evidence: str, **raw)` | 223 | راجع التنفيذ والـcallers في الملف. |
+| `_home_page(probe: Probe, base: str)` | 230 | راجع التنفيذ والـcallers في الملف. |
+| `_emails(text: str)` | 235 | راجع التنفيذ والـcallers في الملف. |
+| `_token_key(data)` | 242 | راجع التنفيذ والـcallers في الملف. |
+| `_login_ok(resp)` | 256 | راجع التنفيذ والـcallers في الملف. |
+| `_token_value(data)` | 262 | The actual token value, never logged or returned in evidence. |
+| `_post_login(probe: Probe, url: str, identity: str, user: str, password: str)` | 282 | راجع التنفيذ والـcallers في الملف. |
+| `_login_bypasses(probe: Probe, base: str)` | 291 | راجع التنفيذ والـcallers في الملف. |
+| `_registration(probe: Probe, base: str)` | 375 | راجع التنفيذ والـcallers في الملف. |
+| `_exposed_paths(probe: Probe, base: str)` | 430 | راجع التنفيذ والـcallers في الملف. |
+| `_cors(probe: Probe, base: str)` | 457 | راجع التنفيذ والـcallers في الملف. |
+| `_public_feedback(probe: Probe, base: str)` | 476 | Public feedback that carries user identifiers/email fragments. |
+| `_stored_markup(probe: Probe, base: str)` | 514 | A product/API response contains active markup, not just a reflection. |
+| `_graphql_introspection(probe: Probe, base: str)` | 533 | Unauthenticated GET-only introspection probe; no schema is stored. |
+| `_jwt_claims(token: str)` | 563 | راجع التنفيذ والـcallers في الملف. |
+| `_authz(probe: Probe, base: str)` | 571 | Read-only object/collection access check with one throwaway account. |
+| `_backup_bypass(probe: Probe, base: str)` | 660 | Encoded-NUL suffix bypasses a server-side extension allowlist. |
+| `_access_logs(probe: Probe, base: str)` | 691 | A directory listing can expose rotated access logs. |
+| `_admin_config(probe: Probe, base: str)` | 721 | راجع التنفيذ والـcallers في الملف. |
+| `_scoreboard(probe: Probe, base: str)` | 739 | راجع التنفيذ والـcallers في الملف. |
+| `_sql_error_disclosure(probe: Probe, base: str)` | 759 | راجع التنفيذ والـcallers في الملف. |
+| `_error_disclosure(probe: Probe, base: str)` | 778 | راجع التنفيذ والـcallers في الملف. |
+| `_redirect_host(target: str)` | 796 | Hostname of a redirect target, including the protocol-relative form. |
+| `_meta_refresh_targets(body: str)` | 804 | URLs a page navigates to through <meta http-equiv="refresh">. |
+| `_open_redirect(probe: Probe, base: str)` | 829 | Report an external navigation sink, whether 3xx or meta refresh. |
+| `catalog()` | 931 | JSON-safe check metadata for the API and settings page. |
+| `_selected_checks(checks: list[str] | tuple[str, ...] | None)` | 940 | راجع التنفيذ والـcallers في الملف. |
+| `run(project, base_url: str, *, opener: Callable | None=None, confirm: Callable | None=None, timeout: int=TIMEOUT, max_requests: int=MAX_REQUESTS, checks: list[str] | tuple[str, ...] | None=None, session_name: str | None=None)` | 950 | Run selected detection families once, bounded, with per-check status. |
 
 ## app/active_web_config.py
 
@@ -5461,6 +5463,18 @@
 | `ActiveWebControlTests.test_api_catalog_toggle_and_manual_wiring(self)` | 83 | راجع التنفيذ والـcallers في الملف. |
 | `ActiveWebControlTests.test_page_rejects_unknown_check(self)` | 114 | راجع التنفيذ والـcallers في الملف. |
 
+## tests/test_active_web_meta_refresh.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_Handler.log_message(self, *args)` | 21 | راجع التنفيذ والـcallers في الملف. |
+| `_Handler.do_GET(self)` | 24 | راجع التنفيذ والـcallers في الملف. |
+| `MetaRefreshRedirectTests.setUpClass(cls)` | 49 | راجع التنفيذ والـcallers في الملف. |
+| `MetaRefreshRedirectTests.tearDownClass(cls)` | 56 | راجع التنفيذ والـcallers في الملف. |
+| `MetaRefreshRedirectTests.setUp(self)` | 60 | راجع التنفيذ والـcallers في الملف. |
+| `MetaRefreshRedirectTests.test_meta_refresh_to_an_external_host_confirms(self)` | 63 | راجع التنفيذ والـcallers في الملف. |
+| `MetaRefreshRedirectTests.test_same_origin_meta_refresh_is_not_a_finding(self)` | 73 | راجع التنفيذ والـcallers في الملف. |
+
 ## tests/test_adapters.py
 
 | الدالة / method | السطر | الوصف |
@@ -7767,6 +7781,19 @@
 | `IdorSwapTest.test_the_operator_cookie_is_sent_on_both_reads.responder(method, url, kw)` | 110 | راجع التنفيذ والـcallers في الملف. |
 | `IdorSwapTest.test_the_bound_session_is_used_without_a_cookie(self)` | 128 | راجع التنفيذ والـcallers في الملف. |
 | `RegistrationTest.test_registered(self)` | 140 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_levels3_lab.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `Levels3LabTests.setUp(self)` | 18 | راجع التنفيذ والـcallers في الملف. |
+| `Levels3LabTests.tearDown(self)` | 22 | راجع التنفيذ والـcallers في الملف. |
+| `Levels3LabTests.test_seed_and_ownership(self)` | 25 | راجع التنفيذ والـcallers في الملف. |
+| `Levels3LabTests.test_jwt_round_trip(self)` | 33 | راجع التنفيذ والـcallers في الملف. |
+| `Levels3LabTests.test_level1_routes(self)` | 39 | راجع التنفيذ والـcallers في الملف. |
+| `Levels3LabTests.test_level2_routes(self)` | 49 | راجع التنفيذ والـcallers في الملف. |
+| `Levels3LabTests.test_level3_structural_routes_and_methods(self)` | 58 | راجع التنفيذ والـcallers في الملف. |
+| `Levels3LabTests.test_profiles_cover_every_family(self)` | 71 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_lfi_probe.py
 

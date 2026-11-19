@@ -1,6 +1,6 @@
 # Levels3 matrix — real HTTP only
 
-Generated: 2026-11-19T17:28:04.764110+00:00
+Generated: 2026-11-19T19:14:52.581236+00:00
 
 | Detector | Level 1 | Level 2 | Level 3 |
 |---|---|---|---|
@@ -19,7 +19,7 @@ Generated: 2026-11-19T17:28:04.764110+00:00
 | Internal property update | dossier | dossier | dossier |
 | CORS origin reflection | confirmed | confirmed | confirmed |
 | GraphQL introspection | confirmed | confirmed | not detected |
-| Open redirect | confirmed | confirmed | not detected |
+| Open redirect | confirmed | confirmed | confirmed |
 
 Legend: `confirmed`/`candidate` = detector found evidence; `not detected` = a real request returned no finding; `blocked` = detector could not express the level's transport; `dossier` = state-changing/AUTHN gate withheld the request; `failed` = module/transport error.
 
@@ -57,6 +57,5 @@ The six `dossier` families are built as real vulnerable levels but are not execu
 | Internal property update / L2 | state-changing gate: dossier, no update sent |
 | Internal property update / L3 | state-changing gate: dossier, no update sent |
 | GraphQL introspection / L3 | POST-only introspection; safe detector uses GET and sees 405 |
-| Open redirect / L3 | meta refresh returns 200; detector requires 3xx Location |
 
 Raw per-cell results: `results/matrix.json`.

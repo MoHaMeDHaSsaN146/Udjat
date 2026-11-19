@@ -53,6 +53,25 @@ OK (skipped=1)
 The single skip is the pre-existing declared skip. There were no failures or
 errors, including the six new `tests/test_levels3_lab.py` checks.
 
+## 2026-11-19 — open-redirect meta-refresh improvement
+
+The generic `_open_redirect` check in `app/active_web.py` now treats an HTML
+meta refresh on a 2xx response as the same navigation primitive as a 3xx
+`Location`. The pre-change matrix was reproduced exactly before editing
+(L1/L2/L3 = `confirmed`/`confirmed`/`not detected`). After the change:
+
+| Detector | Level 1 | Level 2 | Level 3 |
+|---|---|---|---|
+| Open redirect | confirmed | confirmed | confirmed |
+
+L1 and L2 still confirm through the 3xx path; L3 confirms through
+`<meta http-equiv="refresh" content="0;url=https://example.org/...">` on a
+200 response. The other fifteen rows are unchanged. Focused regression:
+`tests/test_active_web.py`, `tests/test_active_web_controls.py` and the new
+`tests/test_active_web_meta_refresh.py` — 16 tests OK. The full-suite result
+for this change: **Ran 3474 tests in 1111.476s — OK (skipped=1)** (Kali,
+`PYTHONPATH=/mnt/hgfs/Udjat:/mnt/hgfs/Udjat/tests`).
+
 ## Limits
 
 - The lab is loopback and synthetic; results prove detector behavior on these
