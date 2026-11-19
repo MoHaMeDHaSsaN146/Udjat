@@ -579,6 +579,16 @@
 | `available()` | 13 | راجع التنفيذ والـcallers في الملف. |
 | `run_all(context, names=None)` | 21 | Run the selected capability modules; return their Result objects. |
 
+## app/capabilities/_pricing.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_as_price(value)` | 14 | راجع التنفيذ والـcallers في الملف. |
+| `_walk(node)` | 22 | Yield every dict in a bounded JSON tree (catalog shapes vary). |
+| `catalog_price(ctx: Context, product_id: str)` | 34 | Read one product's price from ``routes.product_catalog`` when present. |
+| `response_price(ctx: Context, created: dict | None, before)` | 52 | Use a price field, nested product price, or the credit debited by the order. |
+| `resolve_price(ctx: Context, product_id: str, created: dict | None=None, before=None, fallback=0.0)` | 79 | Catalog -> create-order response -> profile fallback; 0 when unknown. |
+
 ## app/capabilities/admin_bfla.py
 
 | الدالة / method | السطر | الوصف |
@@ -589,8 +599,8 @@
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `_credit(ctx: Context, route: str, field: str)` | 18 | راجع التنفيذ والـcallers في الملف. |
-| `run(ctx: Context)` | 31 | راجع التنفيذ والـcallers في الملف. |
+| `_credit(ctx: Context, route: str, field: str)` | 19 | راجع التنفيذ والـcallers في الملف. |
+| `run(ctx: Context)` | 32 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/capabilities/base.py
 
@@ -658,9 +668,9 @@
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `_b64(data: dict)` | 21 | راجع التنفيذ والـcallers في الملف. |
-| `_payload(token: str)` | 26 | راجع التنفيذ والـcallers في الملف. |
-| `run(ctx: Context)` | 38 | راجع التنفيذ والـcallers في الملف. |
+| `_b64(data: dict)` | 22 | راجع التنفيذ والـcallers في الملف. |
+| `_payload(token: str)` | 27 | راجع التنفيذ والـcallers في الملف. |
+| `run(ctx: Context)` | 39 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/capabilities/otp_reset_flow.py
 
@@ -673,8 +683,8 @@
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `_credit(ctx: Context, route: str, field: str)` | 17 | راجع التنفيذ والـcallers في الملف. |
-| `run(ctx: Context)` | 32 | راجع التنفيذ والـcallers في الملف. |
+| `_credit(ctx: Context, route: str, field: str)` | 18 | راجع التنفيذ والـcallers في الملف. |
+| `run(ctx: Context)` | 33 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/capabilities/ssrf_url_fetch.py
 
@@ -6214,6 +6224,28 @@
 | `CouponSqliTests.test_server_error_without_a_sql_marker_is_a_candidate.handler(req, _parts)` | 46 | راجع التنفيذ والـcallers في الملف. |
 | `CouponSqliTests.test_missing_route_sends_nothing(self)` | 55 | راجع التنفيذ والـcallers في الملف. |
 
+## tests/test_capability_dynamic_price.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `context(fixture, catalog=True, fallback=10)` | 13 | راجع التنفيذ والـcallers في الملف. |
+| `DynamicPriceTests.test_catalog_price_wins_over_the_profile_fallback(self)` | 35 | راجع التنفيذ والـcallers في الملف. |
+| `DynamicPriceTests.test_catalog_price_wins_over_the_profile_fallback.credit(_req, _parts)` | 38 | راجع التنفيذ والـcallers في الملف. |
+| `DynamicPriceTests.test_catalog_price_wins_over_the_profile_fallback.create(_req, _parts)` | 41 | راجع التنفيذ والـcallers في الملف. |
+| `DynamicPriceTests.test_catalog_price_wins_over_the_profile_fallback.update(_req, _parts)` | 45 | راجع التنفيذ والـcallers في الملف. |
+| `DynamicPriceTests.test_create_response_credit_is_used_when_the_catalog_is_absent(self)` | 62 | راجع التنفيذ والـcallers في الملف. |
+| `DynamicPriceTests.test_create_response_credit_is_used_when_the_catalog_is_absent.credit(_req, _parts)` | 65 | راجع التنفيذ والـcallers في الملف. |
+| `DynamicPriceTests.test_create_response_credit_is_used_when_the_catalog_is_absent.create(_req, _parts)` | 68 | راجع التنفيذ والـcallers في الملف. |
+| `DynamicPriceTests.test_create_response_credit_is_used_when_the_catalog_is_absent.update(_req, _parts)` | 72 | راجع التنفيذ والـcallers في الملف. |
+| `DynamicPriceTests.test_catalog_failure_falls_back_to_the_profile_price(self)` | 85 | راجع التنفيذ والـcallers في الملف. |
+| `DynamicPriceTests.test_catalog_failure_falls_back_to_the_profile_price.credit(_req, _parts)` | 88 | راجع التنفيذ والـcallers في الملف. |
+| `DynamicPriceTests.test_catalog_failure_falls_back_to_the_profile_price.create(_req, _parts)` | 91 | راجع التنفيذ والـcallers في الملف. |
+| `DynamicPriceTests.test_catalog_failure_falls_back_to_the_profile_price.update(_req, _parts)` | 95 | راجع التنفيذ والـcallers في الملف. |
+| `DynamicPriceTests.test_balance_inflation_uses_the_catalog_price(self)` | 109 | راجع التنفيذ والـcallers في الملف. |
+| `DynamicPriceTests.test_balance_inflation_uses_the_catalog_price.credit(_req, _parts)` | 112 | راجع التنفيذ والـcallers في الملف. |
+| `DynamicPriceTests.test_balance_inflation_uses_the_catalog_price.create(_req, _parts)` | 115 | راجع التنفيذ والـcallers في الملف. |
+| `DynamicPriceTests.test_balance_inflation_uses_the_catalog_price.update(_req, _parts)` | 119 | راجع التنفيذ والـcallers في الملف. |
+
 ## tests/test_capability_excessive_data.py
 
 | الدالة / method | السطر | الوصف |
@@ -6257,7 +6289,22 @@
 | `JwtAlgNoneTests.test_unsigned_token_with_matching_subject_is_confirmed.handler(req, _parts)` | 43 | راجع التنفيذ والـcallers في الملف. |
 | `JwtAlgNoneTests.test_unsigned_token_rejection_is_negative(self)` | 57 | راجع التنفيذ والـcallers في الملف. |
 | `JwtAlgNoneTests.test_unsigned_token_rejection_is_negative.handler(req, _parts)` | 58 | راجع التنفيذ والـcallers في الملف. |
-| `JwtAlgNoneTests.test_missing_token_sends_nothing(self)` | 68 | راجع التنفيذ والـcallers في الملف. |
+| `JwtAlgNoneTests.test_missing_token_sends_nothing(self)` | 69 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_capability_jwt_preflight.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_b64(data)` | 16 | راجع التنفيذ والـcallers في الملف. |
+| `token(exp=None)` | 21 | راجع التنفيذ والـcallers في الملف. |
+| `context(fixture, captured)` | 28 | راجع التنفيذ والـcallers في الملف. |
+| `JwtPreflightTests.test_expired_token_is_blocked_without_a_request(self)` | 39 | راجع التنفيذ والـcallers في الملف. |
+| `JwtPreflightTests.test_rejected_session_stops_before_the_forged_request(self)` | 47 | راجع التنفيذ والـcallers في الملف. |
+| `JwtPreflightTests.test_rejected_session_stops_before_the_forged_request.handler(_req, _parts)` | 48 | راجع التنفيذ والـcallers في الملف. |
+| `JwtPreflightTests.test_valid_preflight_then_forged_acceptance_still_confirms(self)` | 57 | راجع التنفيذ والـcallers في الملف. |
+| `JwtPreflightTests.test_valid_preflight_then_forged_acceptance_still_confirms.handler(req, _parts)` | 58 | راجع التنفيذ والـcallers في الملف. |
+| `JwtPreflightTests.test_preflight_transport_error_blocks(self)` | 66 | راجع التنفيذ والـcallers في الملف. |
+| `JwtPreflightTests.test_preflight_transport_error_blocks.handler(_req, _parts)` | 67 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_capability_otp_reset_flow.py
 

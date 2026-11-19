@@ -5936,3 +5936,26 @@ after the run: **3452 tests in 1656.275s, OK (skipped=1)**. Details:
 - Final automated split: 10 confirmed, 2 fixed candidates, 1 negative.
 - Final full suite after these commits: **3460 tests in 1896.856s, OK
   (skipped=1)**.
+
+**Manual C3/C7 finish (2026-11-19, operator-authorized):**
+
+- C3: fresh test account 11 (`udjat.c3.4147bfbe@example.com`).
+  `forget-password` 200; OTP read from `/mailhog/`; `/v2/check-otp` 200;
+  login with the new password 200; dashboard 200; `reset-password` back to the
+  signup password 200; original login 200. No A/B password touched.
+- C7: fresh victim account 12 (`udjat.c7v.590183b0@example.com`), new
+  one-second video 52. Victim GET 200 and B GET 404; B
+  `DELETE /admin/videos/52?confirm_delete=true` 200; victim GET 404; B video 7
+  still 200. Only the throwaway video was deleted.
+- Operational: the first signup timed out and left an idle transaction (no
+  row); identity was restarted, then web was restarted to refresh nginx's
+  stale upstream IP. Health is 200 in 0.007 s.
+- Final: 10 automated confirmed; 12/13 automated+manual (adds C3, C7); 13/13
+  including C13's earlier manual proof. C13's automated detector remains
+  negative.
+- Full suite after the manual close: **3460 tests in 1516.806s, OK
+  (skipped=1)**.
+- Incidental log note (not investigated, no request made): identity logged a
+  `ClassCastException` in `VehicleOwnershipServiceImpl` (Apache HttpClient 4/5
+  mismatch) during the health checks. It is outside the 18 and was not
+  followed up.

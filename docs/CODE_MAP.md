@@ -62,6 +62,7 @@
 - `app/budget_http.py` — Enforce the shared budget on every urllib HTTP exchange including redirects.
 - `app/budget_io.py` — Conservative raw transport boundary until per-message adapters exist.
 - `app/capabilities/__init__.py` — Generic capability modules and their runner.
+- `app/capabilities/_pricing.py` — Resolve a product price from the target before using the profile fallback.
 - `app/capabilities/admin_bfla.py` — Admin route BFLA: is an admin-looking route reachable by a restricted user?
 - `app/capabilities/balance_inflation.py` — Balance inflation: does an order update accept a client quantity before a refund?
 - `app/capabilities/base.py` — Shared, transport-injectable context for capability modules.
@@ -530,10 +531,12 @@
 - `tests/test_capability_bola_object_read.py` — BOLA object read: peer 2xx is a candidate, peer 403 is a negative.
 - `tests/test_capability_bola_query_read.py` — BOLA query read: owner/peer replay of an id-named query parameter.
 - `tests/test_capability_coupon_sqli.py` — Coupon SQLi: a quote-triggered database error is confirmed, a clean echo is not.
+- `tests/test_capability_dynamic_price.py` — Dynamic price: catalog first, create response second, profile last.
 - `tests/test_capability_excessive_data.py` — Excessive data: peer object PII fields are reported, values are not.
 - `tests/test_capability_internal_property_read.py` — Internal property read: declared field confirms, heuristic stays candidate.
 - `tests/test_capability_internal_property_update.py` — Internal property update: dossier by default; marker round-trip confirms.
 - `tests/test_capability_jwt_alg_none.py` — JWT alg=none: dossier by default; a matching 2xx for the forged subject confirms.
+- `tests/test_capability_jwt_preflight.py` — JWT preflight: expired or rejected sessions stop the check with a clear message.
 - `tests/test_capability_otp_reset_flow.py` — OTP reset: gated by default; a disclosed code is confirmed, not guessed.
 - `tests/test_capability_refund_without_return.py` — Refund without return: dossier by default, exact credit delta when allowed.
 - `tests/test_capability_ssrf_url_fetch.py` — SSRF: dossier by default; the callback canary is the only confirmation.
