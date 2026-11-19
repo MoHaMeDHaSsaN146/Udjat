@@ -12,7 +12,7 @@
     "internal_property_update": "/identity/api/v2/user/videos/{video_id}",
     "order_create": "/workshop/api/shop/orders",
     "order_update": "/workshop/api/shop/orders/{order_id}",
-    "credit_read": "/workshop/api/shop/orders/all",
+    "credit_read": "/identity/api/v2/user/dashboard",
     "otp_reset": "/identity/api/auth/forget-password",
     "coupon": "/workshop/api/shop/apply_coupon",
     "ssrf": "/workshop/api/merchant/contact_mechanic",
@@ -30,16 +30,16 @@
     "coupon_field": "coupon_code"
   },
   "objects": {
-    "vehicle": "2",
-    "video": "6",
-    "report": "1",
-    "order": "1",
+    "vehicle": "b8dbd43c-3240-4eae-bbbe-c4ff2b93608d",
+    "video": "7",
+    "report": "7",
+    "order": "7",
     "product_id": "1",
     "test_email": "udjat.beta.09726e07@example.com",
     "callback_url": ""
   },
   "settings": {
-    "price": 30,
+    "price": 10,
     "returned_value": "returned",
     "inflate_quantity": 5000,
     "threshold": 1000,

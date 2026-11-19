@@ -39,9 +39,9 @@ origin.
 | Challenge | Module | General technique | crAPI profile |
 | --- | --- | --- | --- |
 | 1 | `bola_object_read` | replay one path placeholder as owner and peer | `vehicle/{vehicle_id}/location` |
-| 2 | `bola_query_read` | replay an id-named query parameter | `mechanic_report?report_id=1` |
+| 2 | `bola_query_read` | replay an id-named query parameter | `mechanic_report?report_id=<id>` |
 | 3 | `otp_reset_flow` | one reset request; confirm only if the response itself discloses the code | `forget-password` |
-| 4 | `excessive_data` | count PII field names in a peer object; values never stored | `mechanic_report?report_id=1` |
+| 4 | `excessive_data` | count PII field names in a peer object; values never stored | `mechanic_report?report_id=<id>` |
 | 5 | `internal_property_read` | declared internal field, then heuristic candidates | `user/videos/{video_id}` |
 | 7 | `admin_bfla` | OPTIONS reachability; DELETE only with explicit opt-in | `admin/videos/{video_id}` |
 | 8 | `refund_without_return` | refund versus post-purchase balance, exactly one price | shop orders |
@@ -55,18 +55,41 @@ origin.
 Challenge 6 stays excluded (DoS). Challenge 12 was never automated (the DRF
 coupon serializer rejects operator objects); 16–18 need an OpenAI key.
 
+## Profile corrections from the fresh-token run
+
+The first probe run used stale object ids. These are the live corrections:
+
+- `objects.vehicle` = account-b's UUID
+  `b8dbd43c-3240-4eae-bbbe-c4ff2b93608d` (the old `"2"` was not a vehicle id).
+- `objects.video` = `7` (account-a's video 6 and account-b's old video 6 were
+  deleted; 7 is the live video owned by account-b).
+- `objects.report` and `objects.order` = `7` (the live mechanic report owned by
+  account-b; the old `1` was a stale/foreign id).
+- `settings.price` = `10` (the live `product` table: Seat 10.00).
+- `routes.credit_read` = `/identity/api/v2/user/dashboard`; the old
+  `orders/all` does not carry `available_credit`.
+
 ## Verification
 
 - 13 module test files plus `tests/test_collector_capabilities.py` pass on
   Kali; each module test drives the real comparison logic against a local
   fixture with no network.
-- Live probe-only run on `crapi2` (2026-11-19): `bola_query_read` and
-  `excessive_data` returned `confirmed` 200s. The saved A/B bearer tokens had
-  expired (`Invalid Token`), so `bola_object_read` and
-  `internal_property_read` were blocked at 401; their logic is covered by the
-  unit tests, not by a fresh live token.
-- Because the A/B tokens were invalid, the two live 200s may also be anonymous
-  exposure; `unauth_object_read` is the module that claims that class.
+- **Fresh A/B tokens (2026-11-19):** both accounts logged in (200), sessions
+  `account-a`/`account-b` were refreshed in the project store, and both
+  dashboards returned 200. Owner was account-b, peer account-a.
+- **Anonymous baseline:** the vehicle location, video, and mechanic report
+  routes all returned 401 with no Authorization header. The C1/C2/C4/C5 200s
+  are therefore cross-user reads, not anonymous access masquerading as BOLA.
+- **Live results (13/13 played):** 9 `confirmed` (C1, C2, C4, C5, C8, C9,
+  C10, C11, C15), 2 `candidate` (C3, C7), 2 `negative` (C13, C14).
+  C13's single-quote probe returned 400 with no database error; C14's
+  anonymous replay made 43 requests over 150 routes and found no anonymous
+  object. C3's reset response did not disclose the OTP; C7's OPTIONS proved
+  reachability but the DELETE was not sent.
+- **State restored:** account-a credit 90.0, account-b credit 50,280.0, and
+  video 7 `conversion_params` `-v codec h264`. The C8/C9 orders remain as
+  harmless test rows; no video or vehicle was deleted.
+- **Full suite after the run:** 3452 tests in 1656.275s, OK (skipped=1).
 
 ## Generalization gaps left explicit
 
@@ -82,4 +105,12 @@ coupon serializer rejects operator objects); 16–18 need an OpenAI key.
   `UDJAT_CAPABILITY_STATE=allow`; the profile leaves `confirm_delete` false, so
   even an enabled run returns the manual steps and the pre-check only.
 - **Challenges 8/9:** confirmation depends on the profile price matching the
-  product catalog. A mismatch yields `candidate`, never a false `confirmed`.
+  product catalog (now 10, not the earlier 30). A mismatch yields `candidate`,
+  never a false `confirmed`.
+- **Challenge 11:** confirmed here because an operator-controlled HTTP canary
+  was running on the Docker bridge and `UDJAT_SSRF_CALLBACK` pointed at it;
+  without that callback the module is `blocked`. It does not provide its own
+  OAST listener.
+- **Challenge 15:** the module reuses the captured bearer from the session
+  store. A rotated or expired session makes it `blocked`; it does not log in
+  or mint a token itself.
