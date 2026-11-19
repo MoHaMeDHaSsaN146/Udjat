@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import re
 
+from app.capabilities._pricing import resolve_price
 from app.capabilities.base import Context, Result, dossier, ok, payload
 
 NAME = "balance_inflation"
@@ -34,7 +35,7 @@ def run(ctx: Context) -> list[Result]:
     update = ctx.route("order_update", (r"orders?|order",), methods=("PUT",))
     credit_route = str((ctx.profile.get("routes") or {}).get("credit_read") or "")
     product = ctx.value("product_id")
-    price = float(ctx.setting("price", 0) or 0)
+    fallback_price = float(ctx.setting("price", 0) or 0)
     quantity = int(ctx.setting("inflate_quantity", 5000) or 5000)
     threshold = float(ctx.setting("threshold", 1000) or 1000)
     status_field = ctx.field("status", "status")
@@ -66,6 +67,7 @@ def run(ctx: Context) -> list[Result]:
     # Measure the refund against the balance after the order was paid for;
     # the pre-order balance would net the purchase out of the delta.
     spent = _credit(ctx, credit_route, credit_field)
+    price = resolve_price(ctx, product, created, before, fallback_price)
     body = payload(created) or {}
     order_id = str(body.get("id") or body.get("order_id") or "")
     template = update
@@ -102,7 +104,7 @@ def run(ctx: Context) -> list[Result]:
             url=ctx.url(template),
             status=int(updated.get("status") or 0), critical=True,
             raw={"credit_before": before, "credit_after_order": spent,
-                 "credit_after": after, "refund": refund,
+                 "credit_after": after, "refund": refund, "price": price,
                  "quantity": quantity, "threshold": threshold})]
     return [Result(NAME, CATEGORY, "candidate",
                    "Inflated update did not raise the balance past the threshold",
@@ -111,7 +113,8 @@ def run(ctx: Context) -> list[Result]:
                    url=ctx.url(template),
                    status=int(updated.get("status") or 0),
                    raw={"credit_before": before, "credit_after_order": spent,
-                        "credit_after": after, "refund": refund})]
+                        "credit_after": after, "refund": refund,
+                        "price": price})]
 
 
 __all__ = ["run", "NAME", "CATEGORY", "MODE"]

@@ -12,6 +12,7 @@
     "internal_property_update": "/identity/api/v2/user/videos/{video_id}",
     "order_create": "/workshop/api/shop/orders",
     "order_update": "/workshop/api/shop/orders/{order_id}",
+    "product_catalog": "/workshop/api/shop/products",
     "credit_read": "/identity/api/v2/user/dashboard",
     "otp_reset": "/identity/api/auth/forget-password",
     "coupon": "/workshop/api/shop/apply_coupon",

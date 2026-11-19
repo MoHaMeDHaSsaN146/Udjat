@@ -7,6 +7,7 @@ return step. State-changing, so gated behind ``allow_state_change``.
 """
 from __future__ import annotations
 
+from app.capabilities._pricing import resolve_price
 from app.capabilities.base import Context, Result, dossier, ok, payload
 
 NAME = "refund_without_return"
@@ -35,7 +36,7 @@ def run(ctx: Context) -> list[Result]:
     update = ctx.route("order_update", (r"orders?|order",), methods=("PUT",))
     credit_route = str((ctx.profile.get("routes") or {}).get("credit_read") or "")
     product = ctx.value("product_id")
-    price = float(ctx.setting("price", 0) or 0)
+    fallback_price = float(ctx.setting("price", 0) or 0)
     status_field = ctx.field("status", "status")
     returned = str(ctx.setting("returned_value", "returned"))
     credit_field = ctx.field("credit", "available_credit")
@@ -66,6 +67,7 @@ def run(ctx: Context) -> list[Result]:
     # AFTER the order was paid for -- not the pre-order balance (comparing
     # those two nets to zero and hides the refund).
     spent = _credit(ctx, credit_route, credit_field)
+    price = resolve_price(ctx, product, created, before, fallback_price)
     body = payload(created) or {}
     order_id = str(body.get("id") or body.get("order_id") or "")
     template = update
