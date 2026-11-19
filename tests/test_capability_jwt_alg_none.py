@@ -57,13 +57,14 @@ class JwtAlgNoneTests(unittest.TestCase):
     def test_unsigned_token_rejection_is_negative(self):
         def handler(req, _parts):
             auth = req.get_header("Authorization") or ""
-            if auth.endswith("original-signature"):
+            if auth == "Bearer owner-token":
                 return Response(200, {"sub": "victim@example.com"})
             return Response(401, {"error": "invalid token"})
 
         fixture = Fixture({("GET", "/api/me"): handler})
         results = jwt_alg_none.run(context(fixture, allow=True))
         self.assertEqual([r.verdict for r in results], ["negative"])
+        self.assertEqual(len(fixture.calls), 2)
 
     def test_missing_token_sends_nothing(self):
         fixture = Fixture({})

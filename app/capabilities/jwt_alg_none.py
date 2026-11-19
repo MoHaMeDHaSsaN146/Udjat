@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import base64
 import json
+import time
 
 from app.capabilities.base import Context, Result, denied, dossier, ok, similar, text
 
@@ -45,6 +46,17 @@ def run(ctx: Context) -> list[Result]:
                        "No captured JWT and safe check route",
                        "profile.objects.token and profile.routes.jwt_check "
                        "are required")]
+    now = int(time.time())
+    expires = claims.get("exp")
+    if isinstance(expires, (int, float)) and expires <= now:
+        return [Result(
+            NAME, CATEGORY, "blocked",
+            "Session token is expired; refresh the session",
+            f"captured JWT exp {int(expires)} is in the past (now {now}); "
+            "refresh the session and rerun; the unsigned-token request was "
+            "not sent",
+            critical=True,
+            raw={"expired": True, "exp": int(expires), "now": now})]
     subject = str(claims.get("sub") or "")
     forged = _b64({"alg": "none", "typ": "JWT"}) + "." + _b64(claims) + "."
     url = ctx.url(route)
@@ -59,6 +71,24 @@ def run(ctx: Context) -> list[Result]:
                         "AUTHN capability withheld: set allow_critical after "
                         "reviewing the captured token and safe route")]
     owner = ctx.get(url, headers=ctx.headers)
+    owner_status = int(owner.get("status") or 0)
+    if owner_status in (401, 403):
+        return [Result(
+            NAME, CATEGORY, "blocked",
+            "Session token is rejected; refresh the session",
+            f"preflight GET {route} with the captured session -> "
+            f"{owner_status}; refresh the session and rerun; the "
+            "unsigned-token request was not sent",
+            url=url, status=owner_status, critical=True,
+            raw={"preflight_status": owner_status})]
+    if owner_status == 0:
+        return [Result(
+            NAME, CATEGORY, "blocked",
+            "Session preflight could not reach the check route",
+            f"preflight GET {route} -> transport error; the unsigned-token "
+            "request was not sent",
+            url=url, critical=True,
+            raw={"preflight_status": 0})]
     accepted = ctx.get(url, headers={"Authorization": "Bearer " + forged})
     if denied(accepted):
         return [Result(NAME, CATEGORY, "negative",
