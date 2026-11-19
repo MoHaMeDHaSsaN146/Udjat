@@ -1,0 +1,257 @@
+"""Shared, transport-injectable context for capability modules.
+
+A capability is one generic testing technique (object replay, mass
+assignment, URL fetch, ...). The module owns the *logic*; the target-specific
+route templates, field names and object ids live in a profile supplied by the
+caller (``labs/<lab>/capabilities.json`` for a lab). No crAPI path or field
+name belongs in this package.
+
+The context is deliberately small: one bounded HTTP transport, an owner header
+map, a peer header map and a profile. Every module is a pure function over the
+context, which is what lets the regression tests drive the real comparison
+logic against a local fixture without a live target.
+"""
+from __future__ import annotations
+
+import json
+import re
+import urllib.error
+import urllib.parse
+import urllib.request
+from dataclasses import dataclass, field
+from typing import Callable
+
+MAX_BODY = 200_000
+TIMEOUT = 10
+
+_DENIED = (401, 403, 404)
+_PLACEHOLDER_RE = re.compile(r"\{([A-Za-z_][A-Za-z0-9_]*)\}|<([A-Za-z_][A-Za-z0-9_]*)>|:([A-Za-z_][A-Za-z0-9_]*)")
+
+
+@dataclass
+class Result:
+    """One capability observation. ``verdict`` is the only claim made."""
+
+    capability: str
+    category: str
+    verdict: str          # confirmed | candidate | negative | blocked | dossier
+    title: str
+    evidence: str
+    url: str = ""
+    status: int = 0
+    critical: bool = False
+    raw: dict = field(default_factory=dict)
+
+    def as_dict(self) -> dict:
+        return {
+            "capability": self.capability,
+            "category": self.category,
+            "verdict": self.verdict,
+            "title": self.title,
+            "evidence": self.evidence,
+            "url": self.url,
+            "status": self.status,
+            "critical": self.critical,
+            "raw": self.raw,
+        }
+
+
+@dataclass
+class Context:
+    """Owner/peer transport plus the target profile."""
+
+    base_url: str
+    profile: dict = field(default_factory=dict)
+    routes: list[dict] = field(default_factory=list)
+    headers: dict = field(default_factory=dict)
+    peer_headers: dict = field(default_factory=dict)
+    opener: Callable | None = None
+    object_values: list[dict] = field(default_factory=list)
+    project: object = None
+    allow_state_change: bool = False
+    allow_critical: bool = False
+    max_requests: int = 40
+    timeout: int = TIMEOUT
+    requests: int = 0
+
+    def __post_init__(self) -> None:
+        if self.opener is None:
+            from app import scope as _scope
+
+            def _open(req, timeout=self.timeout):
+                return _scope.urlopen(req, timeout=timeout,
+                                      follow_redirects=False)
+            self.opener = _open
+
+    # -- transport -----------------------------------------------------
+    def request(self, method: str, url: str, *, headers: dict | None = None,
+                json_body=None, body: bytes | None = None,
+                timeout: int | None = None) -> dict:
+        if self.requests >= self.max_requests:
+            return {"status": 0, "headers": {}, "body": b"", "url": url,
+                    "error": "request budget exhausted"}
+        self.requests += 1
+        merged = {"User-Agent": "Mozilla/5.0 (Udjat capability)",
+                  "Accept": "application/json, */*"}
+        merged.update(headers or {})
+        data = body
+        if json_body is not None:
+            data = json.dumps(json_body).encode()
+            merged.setdefault("Content-Type", "application/json")
+        req = urllib.request.Request(url, data=data, method=method.upper(),
+                                     headers=merged)
+        try:
+            with self.opener(req, timeout=timeout or self.timeout) as resp:
+                try:
+                    raw = resp.read(MAX_BODY)
+                except Exception as exc:  # partial reads are still evidence
+                    raw = getattr(exc, "partial", b"")[:MAX_BODY]
+                status = int(getattr(resp, "status", 0) or resp.getcode())
+                return {"status": status,
+                        "headers": {str(k).lower(): str(v)
+                                    for k, v in resp.headers.items()},
+                        "body": raw,
+                        "url": getattr(resp, "geturl", lambda: url)()}
+        except urllib.error.HTTPError as exc:
+            try:
+                try:
+                    raw = exc.read(MAX_BODY) if exc.fp else b""
+                except Exception as read_exc:
+                    raw = getattr(read_exc, "partial", b"")[:MAX_BODY]
+                return {"status": int(exc.code),
+                        "headers": {str(k).lower(): str(v)
+                                    for k, v in (exc.headers or {}).items()},
+                        "body": raw, "url": url}
+            finally:
+                exc.close()
+        except (urllib.error.URLError, OSError, ValueError) as exc:
+            return {"status": 0, "headers": {}, "body": b"", "url": url,
+                    "error": f"{type(exc).__name__}: {exc}"}
+
+    def get(self, url: str, **kw) -> dict:
+        return self.request("GET", url, **kw)
+
+    def send(self, method: str, url: str, **kw) -> dict:
+        return self.request(method, url, **kw)
+
+    # -- profile lookup ------------------------------------------------
+    def url(self, path: str) -> str:
+        path = str(path or "")
+        if path.lower().startswith(("http://", "https://")):
+            return path
+        return self.base_url.rstrip("/") + "/" + path.lstrip("/")
+
+    def route(self, key: str, hints=(), methods=("GET",)) -> str:
+        spec = (self.profile.get("routes") or {}).get(key)
+        if spec:
+            return spec if isinstance(spec, str) else str(spec.get("path") or "")
+        if not hints:
+            return ""
+        methods = tuple(str(m).upper() for m in methods)
+        for row in self.routes:
+            method = str(row.get("method") or "").upper()
+            if methods and method not in methods:
+                continue
+            path = str(row.get("path") or row.get("route") or "")
+            if path and any(re.search(hint, path, re.I) for hint in hints):
+                return path
+        return ""
+
+    def field(self, key: str, default: str = "") -> str:
+        return str((self.profile.get("fields") or {}).get(key) or default)
+
+    def value(self, key: str, default: str = "") -> str:
+        return str((self.profile.get("objects") or {}).get(key) or default)
+
+    def object_id(self, kind: str = "") -> str:
+        direct = self.value(kind or "object")
+        if direct:
+            return direct
+        for row in self.object_values:
+            if not kind or kind.lower() in str(row.get("object_type") or "").lower():
+                return str(row.get("value") or "")
+        return ""
+
+    def setting(self, key: str, default=None):
+        return (self.profile.get("settings") or {}).get(key, default)
+
+
+def ok(resp: dict | None) -> bool:
+    return bool(resp) and 200 <= int(resp.get("status") or 0) < 300
+
+
+def denied(resp: dict | None) -> bool:
+    return bool(resp) and int(resp.get("status") or 0) in _DENIED
+
+
+def text(resp: dict | None) -> str:
+    raw = (resp or {}).get("body") or b""
+    return raw.decode("utf-8", "replace") if raw else ""
+
+
+def payload(resp: dict | None):
+    try:
+        return json.loads(text(resp))
+    except (ValueError, UnicodeError):
+        return None
+
+
+def field_names(node, limit: int = 200) -> set[str]:
+    """Top-level and nested JSON field names, bounded."""
+    out: set[str] = set()
+
+    def walk(value, depth):
+        if depth > 4 or len(out) >= limit:
+            return
+        if isinstance(value, dict):
+            for key, child in value.items():
+                if isinstance(key, str):
+                    out.add(key)
+                walk(child, depth + 1)
+        elif isinstance(value, list):
+            for item in value[:20]:
+                walk(item, depth + 1)
+
+    walk(node, 0)
+    return out
+
+
+def fill(template: str, value: str) -> str:
+    """Fill exactly one placeholder; return '' when zero or several exist."""
+    matches = list(_PLACEHOLDER_RE.finditer(str(template or "")))
+    if len(matches) != 1:
+        return ""
+    match = matches[0]
+    return str(template)[:match.start()] + urllib.parse.quote(str(value), safe="") + str(template)[match.end():]
+
+
+def similar(owner: dict | None, peer: dict | None, marker: str = "") -> bool:
+    """JSON shape overlap plus the owner's marker, without storing bodies."""
+    left, right = payload(owner), payload(peer)
+    if left is None or right is None:
+        return bool(marker) and marker in text(owner) and marker in text(peer)
+    if type(left) is not type(right):
+        return False
+    a, b = field_names(left), field_names(right)
+    if not a or not b:
+        return False
+    overlap = len(a & b) / max(1, len(a | b))
+    return overlap >= 0.5 and (not marker or marker in text(peer))
+
+
+def dossier(capability: str, category: str, ctx: Context, title: str,
+            steps: list[str], reason: str = "") -> Result:
+    """Evidence-only result for a critical or state-changing capability."""
+    return Result(
+        capability, category, "dossier", title,
+        reason or "operator approval required before this capability sends a "
+                  "state-changing request",
+        critical=True,
+        raw={"requires_manual_verification": True, "steps": steps,
+             "allow_state_change": bool(ctx.allow_state_change),
+             "allow_critical": bool(ctx.allow_critical)},
+    )
+
+
+__all__ = ["Context", "Result", "ok", "denied", "text", "payload",
+           "field_names", "fill", "similar", "dossier", "MAX_BODY", "TIMEOUT"]
