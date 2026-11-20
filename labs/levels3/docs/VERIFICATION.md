@@ -72,12 +72,45 @@ L1 and L2 still confirm through the 3xx path; L3 confirms through
 for this change: **Ran 3474 tests in 1111.476s — OK (skipped=1)** (Kali,
 `PYTHONPATH=/mnt/hgfs/Udjat:/mnt/hgfs/Udjat/tests`).
 
+## 2026-11-20 — transport, ownership, PII and dossiers
+
+The five L3 cells that were `blocked` or `not detected` now confirm, and the six
+gated families produce a runnable dossier. The measurement is still real HTTP
+only, `allow_state_change`/`allow_critical` stayed false, and the lab was
+restarted from empty SQLite files before the run.
+
+| Detector | Level 1 | Level 2 | Level 3 | How L3 is reached |
+|---|---|---|---|---|
+| BOLA object read | confirmed | confirmed | confirmed | `405 Allow: POST` -> declared GraphQL query; owner field names alice while the peer session is bob |
+| BOLA query read | confirmed | confirmed | confirmed | `405 Allow: POST` -> JSON body `ref=rep-a` |
+| Excessive data exposure | confirmed | confirmed | confirmed | PII value under `contacts[].value` |
+| Internal property read | confirmed | confirmed | confirmed | declared `storage_tier`; the vocabulary alone reports `candidate` |
+| GraphQL introspection | confirmed | confirmed | confirmed | POST `__schema` query after the GET 405 |
+
+The other eleven rows are unchanged from the previous run: CORS, open
+redirect and unauthenticated object read stay confirmed on all three levels;
+BFLA stays candidate; coupon SQLi stays `confirmed`/`candidate`/`not detected`;
+the six gated families stay `dossier` and now point at
+`results/DOSSIERS.md` (18 blocks, each starting with
+`MANUAL VERIFICATION REQUIRED — DO NOT AUTO-RUN`).
+
+Confirmed on the lab itself after the run: both wallets are still `100.0` and
+all seeded orders are still `placed`, so the extra detection requests were
+read-only.
+
+Focused regressions on Kali: capability modules 71 tests OK, active-web 18
+tests OK. Full-suite result is recorded with the closing commit.
+
 ## Limits
 
 - The lab is loopback and synthetic; results prove detector behavior on these
   transports, not on a customer system.
-- Level 3 is intentionally vulnerable but structurally different. The
-  `blocked` and `not detected` cells are coverage findings, not detector
-  bugs and not reasons to change detector logic.
+- Level 3 is intentionally vulnerable but structurally different. A
+  `blocked` or `not detected` cell is a coverage finding, not a detector bug
+  and not a reason to change detector logic.
+- Ownership attribution depends on declared accounts in the profile
+  (`owner_subject`/`peer_subject`); an undeclared account keeps a
+  non-object-bound route `blocked` on purpose.
 - The six `dossier` cells are policy-gated, not executed. They are not
-  `failed` and not evidence of a false negative.
+  `failed` and not evidence of a false negative; the operator runs them from
+  `results/DOSSIERS.md` and signs off.

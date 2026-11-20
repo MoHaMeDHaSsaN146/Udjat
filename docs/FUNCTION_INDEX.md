@@ -40,35 +40,36 @@
 | `_text(raw: bytes)` | 134 | راجع التنفيذ والـcallers في الملف. |
 | `_json(raw: bytes)` | 138 | راجع التنفيذ والـcallers في الملف. |
 | `Probe.__init__(self, opener: Callable | None=None, confirm: Callable | None=None, timeout: int=TIMEOUT, max_requests: int=MAX_REQUESTS, auth: AuthStage | None=None)` | 148 | راجع التنفيذ والـcallers في الملف. |
-| `Probe.request(self, method: str, url: str, *, headers: dict | None=None, data: bytes | None=None, reason: str='active web detection', use_auth: bool=True)` | 163 | راجع التنفيذ والـcallers في الملف. |
-| `_finding(check: str, category: str, title: str, url: str, path: str, status: int, evidence: str, **raw)` | 223 | راجع التنفيذ والـcallers في الملف. |
-| `_home_page(probe: Probe, base: str)` | 230 | راجع التنفيذ والـcallers في الملف. |
-| `_emails(text: str)` | 235 | راجع التنفيذ والـcallers في الملف. |
-| `_token_key(data)` | 242 | راجع التنفيذ والـcallers في الملف. |
-| `_login_ok(resp)` | 256 | راجع التنفيذ والـcallers في الملف. |
-| `_token_value(data)` | 262 | The actual token value, never logged or returned in evidence. |
-| `_post_login(probe: Probe, url: str, identity: str, user: str, password: str)` | 282 | راجع التنفيذ والـcallers في الملف. |
-| `_login_bypasses(probe: Probe, base: str)` | 291 | راجع التنفيذ والـcallers في الملف. |
-| `_registration(probe: Probe, base: str)` | 375 | راجع التنفيذ والـcallers في الملف. |
-| `_exposed_paths(probe: Probe, base: str)` | 430 | راجع التنفيذ والـcallers في الملف. |
-| `_cors(probe: Probe, base: str)` | 457 | راجع التنفيذ والـcallers في الملف. |
-| `_public_feedback(probe: Probe, base: str)` | 476 | Public feedback that carries user identifiers/email fragments. |
-| `_stored_markup(probe: Probe, base: str)` | 514 | A product/API response contains active markup, not just a reflection. |
-| `_graphql_introspection(probe: Probe, base: str)` | 533 | Unauthenticated GET-only introspection probe; no schema is stored. |
-| `_jwt_claims(token: str)` | 563 | راجع التنفيذ والـcallers في الملف. |
-| `_authz(probe: Probe, base: str)` | 571 | Read-only object/collection access check with one throwaway account. |
-| `_backup_bypass(probe: Probe, base: str)` | 660 | Encoded-NUL suffix bypasses a server-side extension allowlist. |
-| `_access_logs(probe: Probe, base: str)` | 691 | A directory listing can expose rotated access logs. |
-| `_admin_config(probe: Probe, base: str)` | 721 | راجع التنفيذ والـcallers في الملف. |
-| `_scoreboard(probe: Probe, base: str)` | 739 | راجع التنفيذ والـcallers في الملف. |
-| `_sql_error_disclosure(probe: Probe, base: str)` | 759 | راجع التنفيذ والـcallers في الملف. |
-| `_error_disclosure(probe: Probe, base: str)` | 778 | راجع التنفيذ والـcallers في الملف. |
-| `_redirect_host(target: str)` | 796 | Hostname of a redirect target, including the protocol-relative form. |
-| `_meta_refresh_targets(body: str)` | 804 | URLs a page navigates to through <meta http-equiv="refresh">. |
-| `_open_redirect(probe: Probe, base: str)` | 829 | Report an external navigation sink, whether 3xx or meta refresh. |
-| `catalog()` | 931 | JSON-safe check metadata for the API and settings page. |
-| `_selected_checks(checks: list[str] | tuple[str, ...] | None)` | 940 | راجع التنفيذ والـcallers في الملف. |
-| `run(project, base_url: str, *, opener: Callable | None=None, confirm: Callable | None=None, timeout: int=TIMEOUT, max_requests: int=MAX_REQUESTS, checks: list[str] | tuple[str, ...] | None=None, session_name: str | None=None)` | 950 | Run selected detection families once, bounded, with per-check status. |
+| `Probe.request(self, method: str, url: str, *, headers: dict | None=None, data: bytes | None=None, reason: str='active web detection', use_auth: bool=True, readonly_query: bool=False)` | 163 | راجع التنفيذ والـcallers في الملف. |
+| `_finding(check: str, category: str, title: str, url: str, path: str, status: int, evidence: str, **raw)` | 228 | راجع التنفيذ والـcallers في الملف. |
+| `_home_page(probe: Probe, base: str)` | 235 | راجع التنفيذ والـcallers في الملف. |
+| `_emails(text: str)` | 240 | راجع التنفيذ والـcallers في الملف. |
+| `_token_key(data)` | 247 | راجع التنفيذ والـcallers في الملف. |
+| `_login_ok(resp)` | 261 | راجع التنفيذ والـcallers في الملف. |
+| `_token_value(data)` | 267 | The actual token value, never logged or returned in evidence. |
+| `_post_login(probe: Probe, url: str, identity: str, user: str, password: str)` | 287 | راجع التنفيذ والـcallers في الملف. |
+| `_login_bypasses(probe: Probe, base: str)` | 296 | راجع التنفيذ والـcallers في الملف. |
+| `_registration(probe: Probe, base: str)` | 380 | راجع التنفيذ والـcallers في الملف. |
+| `_exposed_paths(probe: Probe, base: str)` | 435 | راجع التنفيذ والـcallers في الملف. |
+| `_cors(probe: Probe, base: str)` | 462 | راجع التنفيذ والـcallers في الملف. |
+| `_public_feedback(probe: Probe, base: str)` | 481 | Public feedback that carries user identifiers/email fragments. |
+| `_stored_markup(probe: Probe, base: str)` | 519 | A product/API response contains active markup, not just a reflection. |
+| `_schema_names(resp)` | 538 | Schema type names from an introspection response; no body is kept. |
+| `_graphql_introspection(probe: Probe, base: str)` | 552 | Introspection probe; GET first, then the same fixed query as POST. |
+| `_jwt_claims(token: str)` | 596 | راجع التنفيذ والـcallers في الملف. |
+| `_authz(probe: Probe, base: str)` | 604 | Read-only object/collection access check with one throwaway account. |
+| `_backup_bypass(probe: Probe, base: str)` | 693 | Encoded-NUL suffix bypasses a server-side extension allowlist. |
+| `_access_logs(probe: Probe, base: str)` | 724 | A directory listing can expose rotated access logs. |
+| `_admin_config(probe: Probe, base: str)` | 754 | راجع التنفيذ والـcallers في الملف. |
+| `_scoreboard(probe: Probe, base: str)` | 772 | راجع التنفيذ والـcallers في الملف. |
+| `_sql_error_disclosure(probe: Probe, base: str)` | 792 | راجع التنفيذ والـcallers في الملف. |
+| `_error_disclosure(probe: Probe, base: str)` | 811 | راجع التنفيذ والـcallers في الملف. |
+| `_redirect_host(target: str)` | 829 | Hostname of a redirect target, including the protocol-relative form. |
+| `_meta_refresh_targets(body: str)` | 837 | URLs a page navigates to through <meta http-equiv="refresh">. |
+| `_open_redirect(probe: Probe, base: str)` | 862 | Report an external navigation sink, whether 3xx or meta refresh. |
+| `catalog()` | 965 | JSON-safe check metadata for the API and settings page. |
+| `_selected_checks(checks: list[str] | tuple[str, ...] | None)` | 974 | راجع التنفيذ والـcallers في الملف. |
+| `run(project, base_url: str, *, opener: Callable | None=None, confirm: Callable | None=None, timeout: int=TIMEOUT, max_requests: int=MAX_REQUESTS, checks: list[str] | tuple[str, ...] | None=None, session_name: str | None=None)` | 984 | Run selected detection families once, bounded, with per-check status. |
 
 ## app/active_web_config.py
 
@@ -601,50 +602,64 @@
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `_credit(ctx: Context, route: str, field: str)` | 19 | راجع التنفيذ والـcallers في الملف. |
-| `run(ctx: Context)` | 32 | راجع التنفيذ والـcallers في الملف. |
+| `_credit(ctx: Context, route: str, field: str)` | 20 | راجع التنفيذ والـcallers في الملف. |
+| `run(ctx: Context)` | 33 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/capabilities/base.py
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `Result.as_dict(self)` | 46 | راجع التنفيذ والـcallers في الملف. |
-| `Context.__post_init__(self)` | 78 | راجع التنفيذ والـcallers في الملف. |
-| `Context.__post_init__._open(req, timeout=self.timeout)` | 82 | راجع التنفيذ والـcallers في الملف. |
-| `Context.request(self, method: str, url: str, *, headers: dict | None=None, json_body=None, body: bytes | None=None, timeout: int | None=None)` | 88 | راجع التنفيذ والـcallers في الملف. |
-| `Context.get(self, url: str, **kw)` | 132 | راجع التنفيذ والـcallers في الملف. |
-| `Context.send(self, method: str, url: str, **kw)` | 135 | راجع التنفيذ والـcallers في الملف. |
-| `Context.url(self, path: str)` | 139 | راجع التنفيذ والـcallers في الملف. |
-| `Context.route(self, key: str, hints=(), methods=('GET',))` | 145 | راجع التنفيذ والـcallers في الملف. |
-| `Context.field(self, key: str, default: str='')` | 161 | راجع التنفيذ والـcallers في الملف. |
-| `Context.value(self, key: str, default: str='')` | 164 | راجع التنفيذ والـcallers في الملف. |
-| `Context.object_id(self, kind: str='')` | 167 | راجع التنفيذ والـcallers في الملف. |
-| `Context.setting(self, key: str, default=None)` | 176 | راجع التنفيذ والـcallers في الملف. |
-| `ok(resp: dict | None)` | 180 | راجع التنفيذ والـcallers في الملف. |
-| `denied(resp: dict | None)` | 184 | راجع التنفيذ والـcallers في الملف. |
-| `text(resp: dict | None)` | 188 | راجع التنفيذ والـcallers في الملف. |
-| `payload(resp: dict | None)` | 193 | راجع التنفيذ والـcallers في الملف. |
-| `field_names(node, limit: int=200)` | 200 | Top-level and nested JSON field names, bounded. |
-| `field_names.walk(value, depth)` | 204 | راجع التنفيذ والـcallers في الملف. |
-| `json_values(node, limit: int=500)` | 220 | Scalar JSON values rendered as strings, bounded and depth-limited. |
-| `json_values.walk(value, depth)` | 224 | راجع التنفيذ والـcallers في الملف. |
-| `carries_value(resp: dict | None, value: str)` | 245 | Does the response carry ``value`` as an exact scalar, not a substring? |
-| `absent_id(kind: str='object')` | 263 | An identifier no seeded object can have, for a soft-404 control. |
-| `fill(template: str, value: str)` | 268 | Fill exactly one placeholder; return '' when zero or several exist. |
-| `similar(owner: dict | None, peer: dict | None, marker: str='')` | 277 | JSON shape overlap plus the owner's marker, without storing bodies. |
-| `dossier(capability: str, category: str, ctx: Context, title: str, steps: list[str], reason: str='')` | 291 | Evidence-only result for a critical or state-changing capability. |
+| `Result.as_dict(self)` | 47 | راجع التنفيذ والـcallers في الملف. |
+| `Context.__post_init__(self)` | 79 | راجع التنفيذ والـcallers في الملف. |
+| `Context.__post_init__._open(req, timeout=self.timeout)` | 83 | راجع التنفيذ والـcallers في الملف. |
+| `Context.request(self, method: str, url: str, *, headers: dict | None=None, json_body=None, body: bytes | None=None, timeout: int | None=None)` | 89 | راجع التنفيذ والـcallers في الملف. |
+| `Context.get(self, url: str, **kw)` | 133 | راجع التنفيذ والـcallers في الملف. |
+| `Context.send(self, method: str, url: str, **kw)` | 136 | راجع التنفيذ والـcallers في الملف. |
+| `Context.url(self, path: str)` | 140 | راجع التنفيذ والـcallers في الملف. |
+| `Context.route(self, key: str, hints=(), methods=('GET',))` | 146 | راجع التنفيذ والـcallers في الملف. |
+| `Context.field(self, key: str, default: str='')` | 162 | راجع التنفيذ والـcallers في الملف. |
+| `Context.value(self, key: str, default: str='')` | 165 | راجع التنفيذ والـcallers في الملف. |
+| `Context.object_id(self, kind: str='')` | 168 | راجع التنفيذ والـcallers في الملف. |
+| `Context.setting(self, key: str, default=None)` | 177 | راجع التنفيذ والـcallers في الملف. |
+| `IdentityRead._url(self, ident: str)` | 205 | راجع التنفيذ والـcallers في الملف. |
+| `IdentityRead.url_for(self, ident: str)` | 212 | راجع التنفيذ والـcallers في الملف. |
+| `IdentityRead._send(self, transport: str, ident: str, headers: dict)` | 215 | راجع التنفيذ والـcallers في الملف. |
+| `IdentityRead._usable(resp: dict | None)` | 233 | راجع التنفيذ والـcallers في الملف. |
+| `IdentityRead.read(self, ident: str, headers: dict)` | 237 | راجع التنفيذ والـcallers في الملف. |
+| `owner_attribution(ctx: Context, owner: dict | None, peer: dict | None)` | 264 | The object's declared owner, when it names a different account than the peer. |
+| `ok(resp: dict | None)` | 289 | راجع التنفيذ والـcallers في الملف. |
+| `denied(resp: dict | None)` | 293 | راجع التنفيذ والـcallers في الملف. |
+| `text(resp: dict | None)` | 297 | راجع التنفيذ والـcallers في الملف. |
+| `payload(resp: dict | None)` | 302 | راجع التنفيذ والـcallers في الملف. |
+| `field_names(node, limit: int=200)` | 309 | Top-level and nested JSON field names, bounded. |
+| `field_names.walk(value, depth)` | 313 | راجع التنفيذ والـcallers في الملف. |
+| `json_values(node, limit: int=500)` | 329 | Scalar JSON values rendered as strings, bounded and depth-limited. |
+| `json_values.walk(value, depth)` | 333 | راجع التنفيذ والـcallers في الملف. |
+| `find_key(node, name: str, limit: int=200)` | 354 | First scalar value stored under ``name`` anywhere in a JSON tree. |
+| `find_key.walk(value, depth)` | 364 | راجع التنفيذ والـcallers في الملف. |
+| `scalar_paths(node, limit: int=400)` | 381 | String scalars with a rendered path (``contacts[].value``). |
+| `scalar_paths.walk(value, path, depth)` | 390 | راجع التنفيذ والـcallers في الملف. |
+| `carries_value(resp: dict | None, value: str)` | 406 | Does the response carry ``value`` as an exact scalar, not a substring? |
+| `absent_id(kind: str='object')` | 424 | An identifier no seeded object can have, for a soft-404 control. |
+| `fill(template: str, value: str)` | 429 | Fill exactly one placeholder; return '' when zero or several exist. |
+| `similar(owner: dict | None, peer: dict | None, marker: str='')` | 438 | JSON shape overlap plus the owner's marker, without storing bodies. |
+| `ReadyRequest.redacted_headers(self)` | 466 | راجع التنفيذ والـcallers في الملف. |
+| `ReadyRequest.curl(self)` | 472 | راجع التنفيذ والـcallers في الملف. |
+| `_render_dossier(ctx: Context, title: str, steps: list[str], reason: str, requests: list[ReadyRequest], expected: str, false_positive: str, limits: list[str])` | 483 | راجع التنفيذ والـcallers في الملف. |
+| `dossier(capability: str, category: str, ctx: Context, title: str, steps: list[str], reason: str='', *, requests: list[ReadyRequest] | None=None, expected: str='', false_positive: str='', limits: list[str] | None=None)` | 518 | Evidence-only result for a critical or state-changing capability. |
 
 ## app/capabilities/bola_object_read.py
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `run(ctx: Context)` | 20 | راجع التنفيذ والـcallers في الملف. |
+| `reader(ctx: Context, template: str)` | 29 | راجع التنفيذ والـcallers في الملف. |
+| `run(ctx: Context)` | 43 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/capabilities/bola_query_read.py
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `run(ctx: Context)` | 19 | راجع التنفيذ والـcallers في الملف. |
+| `run(ctx: Context)` | 22 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/capabilities/coupon_sqli.py
 
@@ -656,47 +671,48 @@
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `run(ctx: Context)` | 23 | راجع التنفيذ والـcallers في الملف. |
+| `_pii_values(body, exclude: set[str])` | 37 | (path, kind) for PII-shaped string values, never the value itself. |
+| `run(ctx: Context)` | 54 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/capabilities/internal_property_read.py
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `run(ctx: Context)` | 24 | راجع التنفيذ والـcallers في الملف. |
+| `run(ctx: Context)` | 25 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/capabilities/internal_property_update.py
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `run(ctx: Context)` | 16 | راجع التنفيذ والـcallers في الملف. |
+| `run(ctx: Context)` | 17 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/capabilities/jwt_alg_none.py
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `_b64(data: dict)` | 22 | راجع التنفيذ والـcallers في الملف. |
-| `_payload(token: str)` | 27 | راجع التنفيذ والـcallers في الملف. |
-| `run(ctx: Context)` | 39 | راجع التنفيذ والـcallers في الملف. |
+| `_b64(data: dict)` | 23 | راجع التنفيذ والـcallers في الملف. |
+| `_payload(token: str)` | 28 | راجع التنفيذ والـcallers في الملف. |
+| `run(ctx: Context)` | 40 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/capabilities/otp_reset_flow.py
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `_declared_code(body)` | 25 | A code in a code-named JSON field, never a substring of free text. |
-| `run(ctx: Context)` | 39 | راجع التنفيذ والـcallers في الملف. |
+| `_declared_code(body)` | 26 | A code in a code-named JSON field, never a substring of free text. |
+| `run(ctx: Context)` | 40 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/capabilities/refund_without_return.py
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `_credit(ctx: Context, route: str, field: str)` | 18 | راجع التنفيذ والـcallers في الملف. |
-| `run(ctx: Context)` | 33 | راجع التنفيذ والـcallers في الملف. |
+| `_credit(ctx: Context, route: str, field: str)` | 19 | راجع التنفيذ والـcallers في الملف. |
+| `run(ctx: Context)` | 34 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/capabilities/ssrf_url_fetch.py
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `run(ctx: Context)` | 21 | راجع التنفيذ والـcallers في الملف. |
+| `run(ctx: Context)` | 22 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/capabilities/unauth_object_read.py
 
@@ -5008,7 +5024,7 @@
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `Response.__init__(self, status: int, payload=None, ctype: str='application/json', body: bytes | None=None)` | 14 | راجع التنفيذ والـcallers في الملف. |
+| `Response.__init__(self, status: int, payload=None, ctype: str='application/json', body: bytes | None=None, headers: dict | None=None)` | 14 | راجع التنفيذ والـcallers في الملف. |
 | `Response.read(self, *_args)` | 27 | راجع التنفيذ والـcallers في الملف. |
 | `Response.geturl(self)` | 30 | راجع التنفيذ والـcallers في الملف. |
 | `Response.__enter__(self)` | 33 | راجع التنفيذ والـcallers في الملف. |
@@ -5466,6 +5482,20 @@
 | `ActiveWebControlTests.test_history_round_trip(self)` | 70 | راجع التنفيذ والـcallers في الملف. |
 | `ActiveWebControlTests.test_api_catalog_toggle_and_manual_wiring(self)` | 83 | راجع التنفيذ والـcallers في الملف. |
 | `ActiveWebControlTests.test_page_rejects_unknown_check(self)` | 114 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_active_web_graphql_post.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_Handler.log_message(self, *_args)` | 21 | راجع التنفيذ والـcallers في الملف. |
+| `_Handler._send(self, status: int, payload: dict, headers: dict | None=None)` | 24 | راجع التنفيذ والـcallers في الملف. |
+| `_Handler.do_GET(self)` | 34 | راجع التنفيذ والـcallers في الملف. |
+| `_Handler.do_POST(self)` | 43 | راجع التنفيذ والـcallers في الملف. |
+| `GraphqlPostIntrospectionTests.setUpClass(cls)` | 67 | راجع التنفيذ والـcallers في الملف. |
+| `GraphqlPostIntrospectionTests.tearDownClass(cls)` | 74 | راجع التنفيذ والـcallers في الملف. |
+| `GraphqlPostIntrospectionTests.setUp(self)` | 78 | راجع التنفيذ والـcallers في الملف. |
+| `GraphqlPostIntrospectionTests.test_post_only_introspection_is_detected(self)` | 81 | راجع التنفيذ والـcallers في الملف. |
+| `GraphqlPostIntrospectionTests.test_ordinary_post_checks_stay_behind_the_mutation_gate(self)` | 92 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_active_web_meta_refresh.py
 
@@ -6216,10 +6246,10 @@
 | `BolaObjectIdentityTests.test_identifier_inside_a_number_is_not_identity.handler(req, parts)` | 47 | راجع التنفيذ والـcallers في الملف. |
 | `BolaObjectIdentityTests.test_soft_404_route_cannot_confirm(self)` | 58 | راجع التنفيذ والـcallers في الملف. |
 | `BolaObjectIdentityTests.test_soft_404_route_cannot_confirm.handler(req, parts)` | 59 | راجع التنفيذ والـcallers في الملف. |
-| `BolaQueryIdentityTests.test_exact_query_identifier_confirms(self)` | 81 | راجع التنفيذ والـcallers في الملف. |
-| `BolaQueryIdentityTests.test_exact_query_identifier_confirms.handler(req, parts)` | 82 | راجع التنفيذ والـcallers في الملف. |
-| `BolaQueryIdentityTests.test_a_peer_object_with_another_id_does_not_confirm(self)` | 94 | راجع التنفيذ والـcallers في الملف. |
-| `BolaQueryIdentityTests.test_a_peer_object_with_another_id_does_not_confirm.handler(req, parts)` | 95 | راجع التنفيذ والـcallers في الملف. |
+| `BolaQueryIdentityTests.test_exact_query_identifier_confirms(self)` | 83 | راجع التنفيذ والـcallers في الملف. |
+| `BolaQueryIdentityTests.test_exact_query_identifier_confirms.handler(req, parts)` | 84 | راجع التنفيذ والـcallers في الملف. |
+| `BolaQueryIdentityTests.test_a_peer_object_with_another_id_does_not_confirm(self)` | 96 | راجع التنفيذ والـcallers في الملف. |
+| `BolaQueryIdentityTests.test_a_peer_object_with_another_id_does_not_confirm.handler(req, parts)` | 97 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_capability_bola_object_read.py
 
@@ -6246,6 +6276,19 @@
 | `BolaQueryReadTests.test_peer_2xx_without_the_identifier_is_not_confirmed(self)` | 56 | راجع التنفيذ والـcallers في الملف. |
 | `BolaQueryReadTests.test_peer_2xx_without_the_identifier_is_not_confirmed.handler(req, parts)` | 57 | راجع التنفيذ والـcallers في الملف. |
 | `BolaQueryReadTests.test_missing_profile_sends_nothing(self)` | 69 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_capability_bola_transport.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `context(fixture, *, profile=None)` | 20 | راجع التنفيذ والـcallers في الملف. |
+| `BolaTransportTests.test_post_only_path_is_replayed_as_post(self)` | 34 | راجع التنفيذ والـcallers في الملف. |
+| `BolaTransportTests.test_post_only_path_is_replayed_as_post.handler(req, parts)` | 35 | راجع التنفيذ والـcallers في الملف. |
+| `BolaTransportTests.test_post_only_query_lookup_sends_the_identifier_in_the_body(self)` | 54 | راجع التنفيذ والـcallers في الملف. |
+| `BolaTransportTests.test_post_only_query_lookup_sends_the_identifier_in_the_body.handler(req, parts)` | 55 | راجع التنفيذ والـcallers في الملف. |
+| `BolaTransportTests.test_graphql_object_is_confirmed_by_ownership_not_by_the_echo(self)` | 81 | The route answers veh-a for any id; only the owner field can prove it. |
+| `BolaTransportTests.test_unbound_graphql_without_declared_accounts_stays_blocked(self)` | 105 | راجع التنفيذ والـcallers في الملف. |
+| `BolaTransportTests.test_plain_get_still_uses_one_owner_control_and_one_peer_read(self)` | 124 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_capability_coupon_sqli.py
 
@@ -6287,9 +6330,11 @@
 |---|---:|---|
 | `context(fixture)` | 13 | راجع التنفيذ والـcallers في الملف. |
 | `ExcessiveDataTests.test_peer_pii_fields_are_confirmed_without_values(self)` | 25 | راجع التنفيذ والـcallers في الملف. |
-| `ExcessiveDataTests.test_peer_denial_is_negative(self)` | 39 | راجع التنفيذ والـcallers في الملف. |
-| `ExcessiveDataTests.test_plain_object_without_pii_is_negative(self)` | 45 | راجع التنفيذ والـcallers في الملف. |
-| `ExcessiveDataTests.test_missing_object_id_sends_nothing(self)` | 51 | راجع التنفيذ والـcallers في الملف. |
+| `ExcessiveDataTests.test_pii_value_under_a_generic_key_is_confirmed(self)` | 39 | راجع التنفيذ والـcallers في الملف. |
+| `ExcessiveDataTests.test_the_callers_own_address_is_not_an_exposure(self)` | 56 | راجع التنفيذ والـcallers في الملف. |
+| `ExcessiveDataTests.test_peer_denial_is_negative(self)` | 68 | راجع التنفيذ والـcallers في الملف. |
+| `ExcessiveDataTests.test_plain_object_without_pii_is_negative(self)` | 74 | راجع التنفيذ والـcallers في الملف. |
+| `ExcessiveDataTests.test_missing_object_id_sends_nothing(self)` | 80 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_capability_internal_property_read.py
 
@@ -6298,8 +6343,9 @@
 | `context(fixture, **fields)` | 13 | راجع التنفيذ والـcallers في الملف. |
 | `InternalPropertyReadTests.test_declared_internal_field_is_confirmed(self)` | 24 | راجع التنفيذ والـcallers في الملف. |
 | `InternalPropertyReadTests.test_heuristic_internal_field_is_a_candidate(self)` | 33 | راجع التنفيذ والـcallers في الملف. |
-| `InternalPropertyReadTests.test_ordinary_fields_are_negative(self)` | 40 | راجع التنفيذ والـcallers في الملف. |
-| `InternalPropertyReadTests.test_owner_denial_is_blocked(self)` | 47 | راجع التنفيذ والـcallers في الملف. |
+| `InternalPropertyReadTests.test_storage_and_processing_names_are_a_candidate(self)` | 40 | راجع التنفيذ والـcallers في الملف. |
+| `InternalPropertyReadTests.test_ordinary_fields_are_negative(self)` | 50 | راجع التنفيذ والـcallers في الملف. |
+| `InternalPropertyReadTests.test_owner_denial_is_blocked(self)` | 57 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_capability_internal_property_update.py
 

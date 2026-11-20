@@ -67,9 +67,9 @@
 - `app/capabilities/balance_inflation.py` — Balance inflation: does an order update accept a client quantity before a refund?
 - `app/capabilities/base.py` — Shared, transport-injectable context for capability modules.
 - `app/capabilities/bola_object_read.py` — BOLA object read: replay one object URL with an owner and a peer session.
-- `app/capabilities/bola_query_read.py` — BOLA query read: replay an id-named query parameter with a peer session.
+- `app/capabilities/bola_query_read.py` — BOLA query read: replay an id-named object lookup with a peer session.
 - `app/capabilities/coupon_sqli.py` — Coupon SQL injection: does one quote turn a clean rejection into a DB error?
-- `app/capabilities/excessive_data.py` — Excessive data exposure: does a peer object response carry PII fields?
+- `app/capabilities/excessive_data.py` — Excessive data exposure: does a peer object response carry PII?
 - `app/capabilities/internal_property_read.py` — Internal property exposure: does an object response carry server-only fields?
 - `app/capabilities/internal_property_update.py` — Internal property update: is a server-only field writable through the object PUT?
 - `app/capabilities/jwt_alg_none.py` — JWT alg=none: does the service accept an unsigned token with a claimed subject?
@@ -500,6 +500,7 @@
 - `tests/test_account_setup.py` — Generic account provisioning: one explicit POST, never a credential store.
 - `tests/test_active_web.py` — Local-fixture tests for app.active_web: true positives and clean negatives.
 - `tests/test_active_web_controls.py` — Controls for active_web: safe default, per-check toggles, history, API/UI.
+- `tests/test_active_web_graphql_post.py` — GraphQL introspection on a POST-only endpoint, without opening the gate.
 - `tests/test_active_web_meta_refresh.py` — Regression: open redirect must see an HTML meta refresh, not only 3xx.
 - `tests/test_adapters.py` — Phase 17 decision 6 — adapter contracts: bounded local probes, pinned
 - `tests/test_api_specs.py` — Phase 17 decision 9 — API schema import (OpenAPI / GraphQL / .well-known)
@@ -532,6 +533,7 @@
 - `tests/test_capability_bola_identity.py` — BOLA identity proof: exact JSON scalar plus a soft-404 control.
 - `tests/test_capability_bola_object_read.py` — BOLA object read: peer 2xx is a candidate, peer 403 is a negative.
 - `tests/test_capability_bola_query_read.py` — BOLA query read: owner/peer replay of an id-named query parameter.
+- `tests/test_capability_bola_transport.py` — BOLA reads follow the transport the server advertises, or prove ownership.
 - `tests/test_capability_coupon_sqli.py` — Coupon SQLi: a quote-triggered database error is confirmed, a clean echo is not.
 - `tests/test_capability_dynamic_price.py` — Dynamic price: catalog first, create response second, profile last.
 - `tests/test_capability_excessive_data.py` — Excessive data: peer object PII fields are reported, values are not.

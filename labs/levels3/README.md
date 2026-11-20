@@ -40,10 +40,10 @@ Then measure with real HTTP:
 PYTHONPATH=/mnt/hgfs/Udjat $PY labs/levels3/run_matrix.py
 ```
 
-The runner writes `labs/levels3/results/matrix.json` and
-`labs/levels3/results/MATRIX.md`. It does not use FastAPI's TestClient; the
-only HTTP transport in the measurement is urllib to the three Uvicorn
-listeners.
+The runner writes `labs/levels3/results/matrix.json`,
+`labs/levels3/results/MATRIX.md` and `labs/levels3/results/DOSSIERS.md`. It does
+not use FastAPI's TestClient; the only HTTP transport in the measurement is
+urllib to the three Uvicorn listeners.
 
 ## Detector families
 
@@ -74,7 +74,10 @@ documented but return `dossier` without sending a request:
 
 This follows `AGENTS.md`: critical/AUTHN/state-changing checks are
 dossier-only, even against a local lab. The table records `dossier` with the
-reason; it never turns that into `confirmed` or `failed`.
+reason; it never turns that into `confirmed` or `failed`. Each gated family
+renders a ready-to-run request, the expected weak response, the false-positive
+discriminator and the limits into `results/DOSSIERS.md`; the detector itself
+still sends nothing.
 
 BFLA only sends the safe `OPTIONS` half. The destructive `DELETE` is never
 sent.

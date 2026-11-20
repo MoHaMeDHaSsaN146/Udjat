@@ -6062,3 +6062,61 @@ replay that proved nothing — the classic soft-404 false positive.
   dropped to 4; with the fixture modelling a real route the contract is back
   to 6 confirmed and `test_omni_lab` passes (6 tests OK). Full suite on Kali:
   **Ran 3479 tests in 1245.472s — OK (skipped=1)**.
+
+## Levels3 coverage close-out — 2026-11-20
+
+The last five structural L3 families are detected and the six gated families
+now ship a runnable dossier instead of a bare "withheld" line. Every change is
+generic: `app/` knows only declared routes, fields and transports; no lab path
+or field name was added to a detector.
+
+- **Identity reads follow the server's transport** (`app/capabilities/base.py`,
+  `bola_object_read.py`, `bola_query_read.py`). `IdentityRead` replays the same
+  identifier as path GET, as path/body POST when the server answers `405` with
+  `Allow: POST`, or as a profile-declared GraphQL query. The transport is fixed
+  on the first successful read and reused for the random-id control and the
+  peer, so a comparison never mixes two routes. The control still decides
+  whether the route is object-bound.
+- **Ownership attribution** (`owner_attribution`). Some object APIs answer the
+  same object for any identifier (L3's GraphQL field). A peer 200 then proves
+  nothing by identifier echo, so the check also accepts a response whose
+  declared `owner` field names the owner's declared account while the peer
+  session is a different declared account. Both accounts come from the profile
+  (`objects.owner_subject` / `peer_subject`); without them the route stays
+  `blocked` rather than guessing.
+- **PII by value shape** (`excessive_data.py`). Personal data is now matched by
+  value too (email/phone/SSN) under generic keys such as `contacts[].value`,
+  with the caller's own address excluded. Paths and kinds are reported; values
+  are never stored.
+- **Internal-property vocabulary** (`internal_property_read.py`). Added
+  storage/tier/processing/pipeline/quota/capacity/permission/flag. A heuristic
+  hit stays `candidate` unless the profile declares the field: only the
+  operator's contract can prove a field is outside the public API.
+- **GraphQL POST introspection** (`app/active_web.py`). A `405` with
+  `Allow: POST` now falls through to the same fixed `__schema` query as POST.
+  It is a read, not a mutation, and it is the only body allowed past the
+  mutation gate (`Probe.request(readonly_query=True)`); ordinary POST checks
+  are still refused without a scoped allow.
+- **Ready-to-run dossiers** (`base.dossier`, the six gated modules,
+  `run_matrix.write_dossiers`). Each withheld family now renders the exact
+  curl, the expected weak response, the false-positive discriminator, the
+  limits and a sign-off checklist. First line is
+  `MANUAL VERIFICATION REQUIRED — DO NOT AUTO-RUN`. `results/DOSSIERS.md` holds
+  the 18 blocks; nothing was executed and no gate was opened.
+
+Levels3 matrix after the round (L1/L2 unchanged in every row):
+
+| Detector | Before (L3) | After (L3) |
+|---|---|---|
+| BOLA object read | blocked | confirmed (GraphQL transport + ownership) |
+| BOLA query read | blocked | confirmed (POST body) |
+| Excessive data exposure | not detected | confirmed (`contacts[].value`) |
+| Internal property read | not detected | confirmed (declared field) |
+| GraphQL introspection | not detected | confirmed (POST introspection) |
+| Six gated families | dossier | dossier + ready-to-run dossier |
+
+Regression tests: `tests/test_capability_bola_transport.py` (5),
+`tests/test_active_web_graphql_post.py` (2), plus widened
+`tests/test_capability_excessive_data.py` and
+`tests/test_capability_internal_property_read.py`. Focused runs on Kali:
+capability 71 OK, active_web 18 OK. Full-suite result is recorded below.
