@@ -31,7 +31,7 @@
     "internal_field": "storage_tier",
     "internal_fields": ["storage_tier"],
     "url_field": "source_uri",
-    "coupon_field": "coupon_code"
+    "coupon_field": "coupon.code"
   },
   "objects": {
     "vehicle": "veh-a",

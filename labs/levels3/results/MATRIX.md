@@ -1,6 +1,6 @@
 # Levels3 matrix — real HTTP only
 
-Generated: 2026-11-20T15:22:24.959215+00:00
+Generated: 2026-11-20T16:02:46.785339+00:00
 
 | Detector | Level 1 | Level 2 | Level 3 |
 |---|---|---|---|
@@ -10,7 +10,7 @@ Generated: 2026-11-20T15:22:24.959215+00:00
 | Excessive data exposure | confirmed | confirmed | confirmed |
 | Internal property read | confirmed | confirmed | confirmed |
 | BFLA admin route | candidate | candidate | candidate |
-| Coupon SQLi | confirmed | candidate | not detected |
+| Coupon SQLi | confirmed | candidate | confirmed |
 | SSRF URL fetch | dossier | dossier | dossier |
 | JWT alg=none | dossier | dossier | dossier |
 | OTP reset disclosure | dossier | dossier | dossier |
@@ -33,7 +33,6 @@ The six `dossier` families are built as real vulnerable levels but are not execu
 | BFLA admin route / L2 | safe OPTIONS half only; destructive DELETE withheld |
 | BFLA admin route / L3 | safe OPTIONS half only; destructive DELETE withheld |
 | Coupon SQLi / L2 | 500 without a named SQL marker -> candidate |
-| Coupon SQLi / L3 | nested coupon.code; generic top-level field gets 422 |
 | SSRF URL fetch / L1 | state-changing gate: ready-to-run dossier, no request sent |
 | SSRF URL fetch / L2 | state-changing gate: ready-to-run dossier, no request sent |
 | SSRF URL fetch / L3 | state-changing gate: ready-to-run dossier, no request sent |

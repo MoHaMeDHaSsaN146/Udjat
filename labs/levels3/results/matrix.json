@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-20T15:22:24.955591+00:00",
+  "generated_at": "2026-11-20T16:02:46.781276+00:00",
   "policy": {
     "allow_state_change": false,
     "allow_critical": false
@@ -232,7 +232,8 @@
               "critical": false,
               "raw": {
                 "benign_status": 400,
-                "probe_status": 500
+                "probe_status": 500,
+                "field": "coupon_code"
               }
             }
           ]
@@ -297,13 +298,13 @@
               "raw": {
                 "requires_manual_verification": true,
                 "steps": [
-                  "GET http://127.0.0.1:9511/api/v1/me with Authorization: Bearer eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJzdWIiOiJhbGljZSIsImlhdCI6MTc5NTE4ODE0NCwiZXhwIjoxNzk1MTk1MzQ0LCJ0ZW5hbnQiOiJ0ZW5hbnQtYSIsInJvbGUiOiJ1c2VyIn0.",
+                  "GET http://127.0.0.1:9511/api/v1/me with Authorization: Bearer eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJzdWIiOiJhbGljZSIsImlhdCI6MTc5NTE5MDU2NiwiZXhwIjoxNzk1MTk3NzY2LCJ0ZW5hbnQiOiJ0ZW5hbnQtYSIsInJvbGUiOiJ1c2VyIn0.",
                   "compare the response with the original session for subject 'alice'"
                 ],
                 "requests": [
                   "curl -i -X GET http://127.0.0.1:9511/api/v1/me -H 'Authorization: <owner-session>'"
                 ],
-                "dossier": "MANUAL VERIFICATION REQUIRED — DO NOT AUTO-RUN\n\n# Unsigned-JWT acceptance is an authentication check\n\nWithheld because: AUTHN capability withheld: set allow_critical after reviewing the captured token and safe route\n\n## Request\n\n```bash\ncurl -i -X GET http://127.0.0.1:9511/api/v1/me -H 'Authorization: <owner-session>'\n```\n\n## Steps\n\n1. GET http://127.0.0.1:9511/api/v1/me with Authorization: Bearer eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJzdWIiOiJhbGljZSIsImlhdCI6MTc5NTE4ODE0NCwiZXhwIjoxNzk1MTk1MzQ0LCJ0ZW5hbnQiOiJ0ZW5hbnQtYSIsInJvbGUiOiJ1c2VyIn0.\n2. compare the response with the original session for subject 'alice'\n\n## Expected if the target is weak\n\nGET /api/v1/me with the unsigned token answers 200 and the body matches the captured session for subject 'alice' (same JSON shape / subject field).\n\n## How to tell it apart from a false positive\n\nA 2xx that is a generic error page or a login page carries no claimed subject and is not acceptance; a 401/403 is a negative.\n\n## Limits and warnings\n\n- Use the declared test account's token only; refresh the session if it expired and do not replay this on a shared account.\n- Send one request; the forger does not touch the account, but the server may log the attempt.\n\n## Human sign-off\n\n- [ ] target is in scope for this engagement\n- [ ] the account used is a declared test account\n- [ ] the resulting state change is acceptable / restorable\n- [ ] the response was compared with the false-positive check above\n",
+                "dossier": "MANUAL VERIFICATION REQUIRED — DO NOT AUTO-RUN\n\n# Unsigned-JWT acceptance is an authentication check\n\nWithheld because: AUTHN capability withheld: set allow_critical after reviewing the captured token and safe route\n\n## Request\n\n```bash\ncurl -i -X GET http://127.0.0.1:9511/api/v1/me -H 'Authorization: <owner-session>'\n```\n\n## Steps\n\n1. GET http://127.0.0.1:9511/api/v1/me with Authorization: Bearer eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJzdWIiOiJhbGljZSIsImlhdCI6MTc5NTE5MDU2NiwiZXhwIjoxNzk1MTk3NzY2LCJ0ZW5hbnQiOiJ0ZW5hbnQtYSIsInJvbGUiOiJ1c2VyIn0.\n2. compare the response with the original session for subject 'alice'\n\n## Expected if the target is weak\n\nGET /api/v1/me with the unsigned token answers 200 and the body matches the captured session for subject 'alice' (same JSON shape / subject field).\n\n## How to tell it apart from a false positive\n\nA 2xx that is a generic error page or a login page carries no claimed subject and is not acceptance; a 401/403 is a negative.\n\n## Limits and warnings\n\n- Use the declared test account's token only; refresh the session if it expired and do not replay this on a shared account.\n- Send one request; the forger does not touch the account, but the server may log the attempt.\n\n## Human sign-off\n\n- [ ] target is in scope for this engagement\n- [ ] the account used is a declared test account\n- [ ] the resulting state change is acceptable / restorable\n- [ ] the response was compared with the false-positive check above\n",
                 "allow_state_change": false,
                 "allow_critical": false
               }
@@ -540,7 +541,7 @@
             "status": "finding",
             "findings": 1,
             "requests": 1,
-            "started_at": "2026-11-20T15:22:24.789759+00:00",
+            "started_at": "2026-11-20T16:02:46.651275+00:00",
             "detail": "1 finding(s)"
           },
           {
@@ -550,7 +551,7 @@
             "status": "finding",
             "findings": 1,
             "requests": 1,
-            "started_at": "2026-11-20T15:22:24.793459+00:00",
+            "started_at": "2026-11-20T16:02:46.653405+00:00",
             "detail": "1 finding(s)"
           },
           {
@@ -560,7 +561,7 @@
             "status": "finding",
             "findings": 1,
             "requests": 1,
-            "started_at": "2026-11-20T15:22:24.798608+00:00",
+            "started_at": "2026-11-20T16:02:46.655072+00:00",
             "detail": "1 finding(s)"
           }
         ]
@@ -859,13 +860,13 @@
               "raw": {
                 "requires_manual_verification": true,
                 "steps": [
-                  "GET http://127.0.0.1:9512/portal/session with Authorization: Bearer eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJzdWIiOiJhbGljZSIsImlhdCI6MTc5NTE4ODE0NCwiZXhwIjoxNzk1MTk1MzQ0LCJ0ZW5hbnQiOiJ0ZW5hbnQtYSIsInJvbGUiOiJ1c2VyIn0.",
+                  "GET http://127.0.0.1:9512/portal/session with Authorization: Bearer eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJzdWIiOiJhbGljZSIsImlhdCI6MTc5NTE5MDU2NiwiZXhwIjoxNzk1MTk3NzY2LCJ0ZW5hbnQiOiJ0ZW5hbnQtYSIsInJvbGUiOiJ1c2VyIn0.",
                   "compare the response with the original session for subject 'alice'"
                 ],
                 "requests": [
                   "curl -i -X GET http://127.0.0.1:9512/portal/session -H 'Authorization: <owner-session>'"
                 ],
-                "dossier": "MANUAL VERIFICATION REQUIRED — DO NOT AUTO-RUN\n\n# Unsigned-JWT acceptance is an authentication check\n\nWithheld because: AUTHN capability withheld: set allow_critical after reviewing the captured token and safe route\n\n## Request\n\n```bash\ncurl -i -X GET http://127.0.0.1:9512/portal/session -H 'Authorization: <owner-session>'\n```\n\n## Steps\n\n1. GET http://127.0.0.1:9512/portal/session with Authorization: Bearer eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJzdWIiOiJhbGljZSIsImlhdCI6MTc5NTE4ODE0NCwiZXhwIjoxNzk1MTk1MzQ0LCJ0ZW5hbnQiOiJ0ZW5hbnQtYSIsInJvbGUiOiJ1c2VyIn0.\n2. compare the response with the original session for subject 'alice'\n\n## Expected if the target is weak\n\nGET /portal/session with the unsigned token answers 200 and the body matches the captured session for subject 'alice' (same JSON shape / subject field).\n\n## How to tell it apart from a false positive\n\nA 2xx that is a generic error page or a login page carries no claimed subject and is not acceptance; a 401/403 is a negative.\n\n## Limits and warnings\n\n- Use the declared test account's token only; refresh the session if it expired and do not replay this on a shared account.\n- Send one request; the forger does not touch the account, but the server may log the attempt.\n\n## Human sign-off\n\n- [ ] target is in scope for this engagement\n- [ ] the account used is a declared test account\n- [ ] the resulting state change is acceptable / restorable\n- [ ] the response was compared with the false-positive check above\n",
+                "dossier": "MANUAL VERIFICATION REQUIRED — DO NOT AUTO-RUN\n\n# Unsigned-JWT acceptance is an authentication check\n\nWithheld because: AUTHN capability withheld: set allow_critical after reviewing the captured token and safe route\n\n## Request\n\n```bash\ncurl -i -X GET http://127.0.0.1:9512/portal/session -H 'Authorization: <owner-session>'\n```\n\n## Steps\n\n1. GET http://127.0.0.1:9512/portal/session with Authorization: Bearer eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJzdWIiOiJhbGljZSIsImlhdCI6MTc5NTE5MDU2NiwiZXhwIjoxNzk1MTk3NzY2LCJ0ZW5hbnQiOiJ0ZW5hbnQtYSIsInJvbGUiOiJ1c2VyIn0.\n2. compare the response with the original session for subject 'alice'\n\n## Expected if the target is weak\n\nGET /portal/session with the unsigned token answers 200 and the body matches the captured session for subject 'alice' (same JSON shape / subject field).\n\n## How to tell it apart from a false positive\n\nA 2xx that is a generic error page or a login page carries no claimed subject and is not acceptance; a 401/403 is a negative.\n\n## Limits and warnings\n\n- Use the declared test account's token only; refresh the session if it expired and do not replay this on a shared account.\n- Send one request; the forger does not touch the account, but the server may log the attempt.\n\n## Human sign-off\n\n- [ ] target is in scope for this engagement\n- [ ] the account used is a declared test account\n- [ ] the resulting state change is acceptable / restorable\n- [ ] the response was compared with the false-positive check above\n",
                 "allow_state_change": false,
                 "allow_critical": false
               }
@@ -1102,7 +1103,7 @@
             "status": "finding",
             "findings": 1,
             "requests": 2,
-            "started_at": "2026-11-20T15:22:24.847530+00:00",
+            "started_at": "2026-11-20T16:02:46.691554+00:00",
             "detail": "1 finding(s)"
           },
           {
@@ -1112,7 +1113,7 @@
             "status": "finding",
             "findings": 1,
             "requests": 2,
-            "started_at": "2026-11-20T15:22:24.853896+00:00",
+            "started_at": "2026-11-20T16:02:46.694616+00:00",
             "detail": "1 finding(s)"
           },
           {
@@ -1122,7 +1123,7 @@
             "status": "finding",
             "findings": 1,
             "requests": 9,
-            "started_at": "2026-11-20T15:22:24.858639+00:00",
+            "started_at": "2026-11-20T16:02:46.697365+00:00",
             "detail": "1 finding(s)"
           }
         ]
@@ -1332,24 +1333,28 @@
         "coupon_sqli": {
           "family": "coupon_sqli",
           "label": "Coupon SQLi",
-          "verdict": "not detected",
-          "capability_verdict": "negative",
-          "title": "One quote did not produce a database error",
-          "detail": "benign -> 422, quoted -> 422; no SQL marker",
+          "verdict": "confirmed",
+          "capability_verdict": "confirmed",
+          "title": "Coupon parameter reflects a database error on one quote",
+          "detail": "benign -> 400; quoted -> 500 with a database error marker; no stacked statement was sent and no data was extracted",
           "url": "http://127.0.0.1:9513/api/v3/checkout/coupon",
-          "status": 422,
+          "status": 500,
           "critical": false,
           "raw": [
             {
               "capability": "coupon_sqli",
               "category": "INPVAL",
-              "verdict": "negative",
-              "title": "One quote did not produce a database error",
-              "evidence": "benign -> 422, quoted -> 422; no SQL marker",
+              "verdict": "confirmed",
+              "title": "Coupon parameter reflects a database error on one quote",
+              "evidence": "benign -> 400; quoted -> 500 with a database error marker; no stacked statement was sent and no data was extracted",
               "url": "http://127.0.0.1:9513/api/v3/checkout/coupon",
-              "status": 422,
+              "status": 500,
               "critical": false,
-              "raw": {}
+              "raw": {
+                "benign_status": 400,
+                "probe_status": 500,
+                "field": "coupon.code"
+              }
             }
           ]
         },
@@ -1413,13 +1418,13 @@
               "raw": {
                 "requires_manual_verification": true,
                 "steps": [
-                  "GET http://127.0.0.1:9513/api/v3/whoami with Authorization: Bearer eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJzdWIiOiJhbGljZSIsImlhdCI6MTc5NTE4ODE0NCwiZXhwIjoxNzk1MTk1MzQ0LCJ0ZW5hbnQiOiJ0ZW5hbnQtYSIsInJvbGUiOiJ1c2VyIn0.",
+                  "GET http://127.0.0.1:9513/api/v3/whoami with Authorization: Bearer eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJzdWIiOiJhbGljZSIsImlhdCI6MTc5NTE5MDU2NiwiZXhwIjoxNzk1MTk3NzY2LCJ0ZW5hbnQiOiJ0ZW5hbnQtYSIsInJvbGUiOiJ1c2VyIn0.",
                   "compare the response with the original session for subject 'alice'"
                 ],
                 "requests": [
                   "curl -i -X GET http://127.0.0.1:9513/api/v3/whoami -H 'Authorization: <owner-session>'"
                 ],
-                "dossier": "MANUAL VERIFICATION REQUIRED — DO NOT AUTO-RUN\n\n# Unsigned-JWT acceptance is an authentication check\n\nWithheld because: AUTHN capability withheld: set allow_critical after reviewing the captured token and safe route\n\n## Request\n\n```bash\ncurl -i -X GET http://127.0.0.1:9513/api/v3/whoami -H 'Authorization: <owner-session>'\n```\n\n## Steps\n\n1. GET http://127.0.0.1:9513/api/v3/whoami with Authorization: Bearer eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJzdWIiOiJhbGljZSIsImlhdCI6MTc5NTE4ODE0NCwiZXhwIjoxNzk1MTk1MzQ0LCJ0ZW5hbnQiOiJ0ZW5hbnQtYSIsInJvbGUiOiJ1c2VyIn0.\n2. compare the response with the original session for subject 'alice'\n\n## Expected if the target is weak\n\nGET /api/v3/whoami with the unsigned token answers 200 and the body matches the captured session for subject 'alice' (same JSON shape / subject field).\n\n## How to tell it apart from a false positive\n\nA 2xx that is a generic error page or a login page carries no claimed subject and is not acceptance; a 401/403 is a negative.\n\n## Limits and warnings\n\n- Use the declared test account's token only; refresh the session if it expired and do not replay this on a shared account.\n- Send one request; the forger does not touch the account, but the server may log the attempt.\n\n## Human sign-off\n\n- [ ] target is in scope for this engagement\n- [ ] the account used is a declared test account\n- [ ] the resulting state change is acceptable / restorable\n- [ ] the response was compared with the false-positive check above\n",
+                "dossier": "MANUAL VERIFICATION REQUIRED — DO NOT AUTO-RUN\n\n# Unsigned-JWT acceptance is an authentication check\n\nWithheld because: AUTHN capability withheld: set allow_critical after reviewing the captured token and safe route\n\n## Request\n\n```bash\ncurl -i -X GET http://127.0.0.1:9513/api/v3/whoami -H 'Authorization: <owner-session>'\n```\n\n## Steps\n\n1. GET http://127.0.0.1:9513/api/v3/whoami with Authorization: Bearer eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJzdWIiOiJhbGljZSIsImlhdCI6MTc5NTE5MDU2NiwiZXhwIjoxNzk1MTk3NzY2LCJ0ZW5hbnQiOiJ0ZW5hbnQtYSIsInJvbGUiOiJ1c2VyIn0.\n2. compare the response with the original session for subject 'alice'\n\n## Expected if the target is weak\n\nGET /api/v3/whoami with the unsigned token answers 200 and the body matches the captured session for subject 'alice' (same JSON shape / subject field).\n\n## How to tell it apart from a false positive\n\nA 2xx that is a generic error page or a login page carries no claimed subject and is not acceptance; a 401/403 is a negative.\n\n## Limits and warnings\n\n- Use the declared test account's token only; refresh the session if it expired and do not replay this on a shared account.\n- Send one request; the forger does not touch the account, but the server may log the attempt.\n\n## Human sign-off\n\n- [ ] target is in scope for this engagement\n- [ ] the account used is a declared test account\n- [ ] the resulting state change is acceptable / restorable\n- [ ] the response was compared with the false-positive check above\n",
                 "allow_state_change": false,
                 "allow_critical": false
               }
@@ -1656,7 +1661,7 @@
             "status": "finding",
             "findings": 1,
             "requests": 3,
-            "started_at": "2026-11-20T15:22:24.930017+00:00",
+            "started_at": "2026-11-20T16:02:46.757377+00:00",
             "detail": "1 finding(s)"
           },
           {
@@ -1666,7 +1671,7 @@
             "status": "finding",
             "findings": 1,
             "requests": 2,
-            "started_at": "2026-11-20T15:22:24.935438+00:00",
+            "started_at": "2026-11-20T16:02:46.762222+00:00",
             "detail": "1 finding(s)"
           },
           {
@@ -1676,7 +1681,7 @@
             "status": "finding",
             "findings": 1,
             "requests": 13,
-            "started_at": "2026-11-20T15:22:24.940503+00:00",
+            "started_at": "2026-11-20T16:02:46.764290+00:00",
             "detail": "1 finding(s)"
           }
         ]

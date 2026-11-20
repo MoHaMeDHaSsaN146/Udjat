@@ -287,7 +287,6 @@ CELL_REASONS = {
     ("internal_property_update", 1): "state-changing gate: ready-to-run dossier, no update sent",
     ("internal_property_update", 2): "state-changing gate: ready-to-run dossier, no update sent",
     ("internal_property_update", 3): "state-changing gate: ready-to-run dossier, no update sent",
-    ("coupon_sqli", 3): "nested coupon.code; generic top-level field gets 422",
 }
 
 

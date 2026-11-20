@@ -426,6 +426,23 @@ def absent_id(kind: str = "object") -> str:
     return f"udjat-no-such-{kind}-{uuid.uuid4().hex[:10]}"
 
 
+def nest_body(path: str, value):
+    """Build a JSON body from a dotted field path.
+
+    APIs differ on whether a parameter is top-level (``coupon_code``) or nested
+    under an object (``coupon.code``); the profile declares which shape its
+    endpoint takes.  A path with no dot returns the flat body unchanged, so an
+    existing profile keeps its measured behaviour.
+    """
+    parts = [part for part in str(path or "").split(".") if part]
+    if not parts:
+        return {str(path or "value"): value}
+    body = value
+    for part in reversed(parts):
+        body = {part: body}
+    return body
+
+
 def fill(template: str, value: str) -> str:
     """Fill exactly one placeholder; return '' when zero or several exist."""
     matches = list(_PLACEHOLDER_RE.finditer(str(template or "")))
@@ -544,5 +561,5 @@ def dossier(capability: str, category: str, ctx: Context, title: str,
 __all__ = ["Context", "Result", "IdentityRead", "ReadyRequest", "ok",
            "denied", "text", "payload", "field_names", "json_values",
            "find_key", "scalar_paths", "carries_value", "absent_id",
-           "owner_attribution", "fill", "similar", "dossier", "MAX_BODY",
-           "TIMEOUT"]
+           "owner_attribution", "nest_body", "fill", "similar", "dossier",
+           "MAX_BODY", "TIMEOUT"]

@@ -1,6 +1,7 @@
 """Coupon SQLi: a quote-triggered database error is confirmed, a clean echo is not."""
 from __future__ import annotations
 
+import json
 import unittest
 
 from app.capabilities import coupon_sqli
@@ -10,11 +11,11 @@ from tests.capability_support import Fixture, Response
 BASE = "http://127.0.0.1:9"
 
 
-def context(fixture):
+def context(fixture, field: str = "coupon_code"):
     return Context(
         BASE,
         profile={"routes": {"coupon": "/api/coupon"},
-                 "fields": {"coupon_field": "coupon_code"},
+                 "fields": {"coupon_field": field},
                  "settings": {"benign_value": "UDJAT-NO-SUCH",
                               "quote_value": "UDJAT-NO-SUCH'"}},
         headers={"Authorization": "Bearer owner"},
@@ -34,6 +35,25 @@ class CouponSqliTests(unittest.TestCase):
         fixture = Fixture({("POST", "/api/coupon"): handler})
         results = coupon_sqli.run(context(fixture))
         self.assertEqual([r.verdict for r in results], ["confirmed"])
+        self.assertEqual(fixture.methods(), ["POST", "POST"])
+
+    def test_nested_coupon_field_is_sent_as_an_object(self):
+        """A dotted profile path becomes {"coupon": {"code": value}}."""
+        def handler(req, _parts):
+            body = json.loads(req.data or b"{}")
+            nested = body.get("coupon")
+            if not isinstance(nested, dict):
+                return Response(422, {"error": "coupon object required"})
+            if "'" in str(nested.get("code") or ""):
+                return Response(500, {
+                    "error": "SQLSTATE[42000]: malformed nested coupon query"})
+            return Response(400, {"error": "invalid coupon"})
+
+        fixture = Fixture({("POST", "/api/coupon"): handler})
+        results = coupon_sqli.run(context(fixture, field="coupon.code"))
+        self.assertEqual([r.verdict for r in results], ["confirmed"])
+        first = json.loads(fixture.calls[0]["body"])
+        self.assertEqual(first, {"coupon": {"code": "UDJAT-NO-SUCH"}})
         self.assertEqual(fixture.methods(), ["POST", "POST"])
 
     def test_clean_rejection_stays_negative(self):
