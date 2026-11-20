@@ -73,6 +73,7 @@
 - `app/capabilities/internal_property_read.py` — Internal property exposure: does an object response carry server-only fields?
 - `app/capabilities/internal_property_update.py` — Internal property update: is a server-only field writable through the object PUT?
 - `app/capabilities/jwt_alg_none.py` — JWT alg=none: does the service accept an unsigned token with a claimed subject?
+- `app/capabilities/middleware_subrequest_bypass.py` — Middleware auth bypass through an internal request header.
 - `app/capabilities/otp_reset_flow.py` — OTP reset flow: is the one-time code disclosed by the reset response?
 - `app/capabilities/refund_without_return.py` — Refund without return: can an order be marked returned and refunded directly?
 - `app/capabilities/ssrf_url_fetch.py` — SSRF URL fetch: does a URL-accepting field make the server fetch our canary?
@@ -608,6 +609,7 @@
 - `tests/test_logs.py` — Focused checks for the dashboard's redacted terminal log surface.
 - `tests/test_matcher_evidence.py` — Evidence-scoring matcher tests (2026-10-22 redesign).
 - `tests/test_menu_routes.py` — menu_routes: a POST <select> menu declares routes the crawler cannot see.
+- `tests/test_middleware_subrequest_bypass.py` — Three structural shapes of the same middleware bypass, plus controls.
 - `tests/test_mutation_gate.py` — The mutation gate: deny by default, never approve itself, always audit.
 - `tests/test_oast.py` — OAST protocol interoperability fixture, consent, privacy and correlation.
 - `tests/test_object_ids.py` — Regression tests for the generic object-identifier grammar.

@@ -696,6 +696,15 @@
 | `_payload(token: str)` | 28 | راجع التنفيذ والـcallers في الملف. |
 | `run(ctx: Context)` | 40 | راجع التنفيذ والـcallers في الملف. |
 
+## app/capabilities/middleware_subrequest_bypass.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_candidates(ctx: Context)` | 45 | راجع التنفيذ والـcallers في الملف. |
+| `_looks_denied(resp: dict)` | 66 | راجع التنفيذ والـcallers في الملف. |
+| `_bypassed(baseline: dict, attempt: dict)` | 74 | راجع التنفيذ والـcallers في الملف. |
+| `run(ctx: Context)` | 86 | راجع التنفيذ والـcallers في الملف. |
+
 ## app/capabilities/otp_reset_flow.py
 
 | الدالة / method | السطر | الوصف |
@@ -7997,6 +8006,24 @@
 | `MenuRoutesRunTests.test_menu_after_many_small_forms_is_not_skipped.request(url, headers, data=None)` | 292 | راجع التنفيذ والـcallers في الملف. |
 | `MenuRoutesRunTests.test_largest_menu_gets_the_option_budget_first(self)` | 305 | Discovery must precede submission: with a one-option budget, the |
 | `MenuRoutesRunTests.test_largest_menu_gets_the_option_budget_first.request(url, headers, data=None)` | 337 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_middleware_subrequest_bypass.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `Handler.log_message(self, *args)` | 20 | راجع التنفيذ والـcallers في الملف. |
+| `Handler.do_GET(self)` | 23 | راجع التنفيذ والـcallers في الملف. |
+| `Handler.route(path, header, headers)` | 35 | راجع التنفيذ والـcallers في الملف. |
+| `MiddlewareBypassTests.setUpClass(cls)` | 61 | راجع التنفيذ والـcallers في الملف. |
+| `MiddlewareBypassTests.tearDownClass(cls)` | 68 | راجع التنفيذ والـcallers في الملف. |
+| `MiddlewareBypassTests.run_against(self, path)` | 72 | راجع التنفيذ والـcallers في الملف. |
+| `MiddlewareBypassTests.verdict(self, path)` | 77 | راجع التنفيذ والـcallers في الملف. |
+| `MiddlewareBypassTests.test_exact_route_is_confirmed(self)` | 82 | راجع التنفيذ والـcallers في الملف. |
+| `MiddlewareBypassTests.test_renamed_route_is_confirmed(self)` | 88 | راجع التنفيذ والـcallers في الملف. |
+| `MiddlewareBypassTests.test_structural_route_is_confirmed(self)` | 91 | راجع التنفيذ والـcallers في الملف. |
+| `MiddlewareBypassTests.test_hardened_level_stays_negative(self)` | 94 | راجع التنفيذ والـcallers في الملف. |
+| `MiddlewareBypassTests.test_public_route_is_not_a_bypass(self)` | 97 | راجع التنفيذ والـcallers في الملف. |
+| `MiddlewareBypassTests.test_any_header_route_is_only_a_candidate(self)` | 100 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_mutation_gate.py
 

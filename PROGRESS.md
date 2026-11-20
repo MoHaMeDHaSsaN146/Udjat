@@ -6237,6 +6237,20 @@ binary, and a per-collector table of what degrades when a tool is missing.
 step and `tests/test_levels3_*.py` need `labs/levels3`, so a checkout without
 the lab packs still runs the application but not that gate step.
 
+New generic capability (2026-11-20, write-up pattern round):
+`app/capabilities/middleware_subrequest_bypass.py` detects the internal-header
+router bypass (a protected GET denied normally, then served when
+`X-Middleware-Subrequest` carries a framework marker). It is GET-only, capped
+at two routes and seven requests per route, and only confirms when an
+unrelated-header request and a header-less recheck both stay denied; no body is
+stored. `tests/test_middleware_subrequest_bypass.py` pins three structural
+shapes (exact `/admin`, renamed `/staff/panel`, structural
+`/internal/reports`), a hardened level-0 twin that must stay negative, a
+route that opens for any header (candidate, not confirmed) and a public route
+(blocked). The local lab under `labs/agent-lab/` measured levels 0-3 with
+`failed: []`. Source patterns are recorded in `Agent Talk/11-20-2026/`
+(agent1/agent2 findings); the lab folder is local-only and git-ignored.
+
 Lab packs removed from the distributed tree (same day, operator request): the
 whole `labs/` directory is gone, together with the seven tests that imported it
 (`test_levels3_lab`, `test_levels3_negative_control`, `test_omni_lab`,
