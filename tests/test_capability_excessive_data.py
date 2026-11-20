@@ -36,6 +36,35 @@ class ExcessiveDataTests(unittest.TestCase):
         self.assertIn("email", results[0].raw["fields"])
         self.assertNotIn("victim@example.com", results[0].evidence)
 
+    def test_pii_value_under_a_generic_key_is_confirmed(self):
+        fixture = Fixture({
+            ("GET", "/api/orders/6"): Response(200, {
+                "receipt": "6",
+                "contacts": [{"type": "email", "value": "victim@example.com"},
+                             {"type": "phone", "value": "+20-100-000-0001"}],
+                "ship_to": {"line": "1 Example Street, Cairo"},
+            }),
+        })
+        results = excessive_data.run(context(fixture))
+        self.assertEqual([r.verdict for r in results], ["confirmed"])
+        kinds = {row["kind"] for row in results[0].raw["value_paths"]}
+        self.assertEqual(kinds, {"email", "phone"})
+        self.assertEqual(results[0].raw["fields"], [])
+        self.assertNotIn("victim@example.com", results[0].evidence)
+        self.assertNotIn("+20-100-000-0001", results[0].evidence)
+
+    def test_the_callers_own_address_is_not_an_exposure(self):
+        fixture = Fixture({
+            ("GET", "/api/orders/6"): Response(200, {
+                "receipt": "6",
+                "contacts": [{"type": "email", "value": "peer@example.com"}],
+            }),
+        })
+        ctx = context(fixture)
+        ctx.profile["objects"]["peer_email"] = "peer@example.com"
+        results = excessive_data.run(ctx)
+        self.assertEqual([r.verdict for r in results], ["negative"])
+
     def test_peer_denial_is_negative(self):
         fixture = Fixture({("GET", "/api/orders/6"):
                            Response(403, {"error": "forbidden"})})

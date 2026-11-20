@@ -1,15 +1,23 @@
-"""Excessive data exposure: does a peer object response carry PII fields?
+"""Excessive data exposure: does a peer object response carry PII?
 
-Generic: request an object route with a peer session and count PII-shaped field
-names (email, phone, number, full name, address, SSN, date of birth). Field
-names are reported; values are never stored. GET only.
+Generic: request an object route with a peer session and look for personal data
+two ways, because either can be the only visible one:
+
+* a field name shaped like PII (email, phone, name, address, SSN, date of
+  birth), or
+* a value shaped like PII (an address, an international phone number, an SSN)
+  sitting under a generic key, e.g. ``contacts[].value`` in a type/value pair.
+
+Values that belong to the requesting session itself are excluded: returning
+your own email is not an exposure. Field names, value kinds and paths are
+reported; values are never stored. GET only.
 """
 from __future__ import annotations
 
 import re
 
 from app.capabilities.base import (Context, Result, denied, field_names, fill,
-                                   ok, payload)
+                                   ok, payload, scalar_paths)
 
 NAME = "excessive_data"
 CATEGORY = "AUTHZ"
@@ -18,6 +26,29 @@ MODE = "probe"
 _PII_RE = re.compile(
     r"(?i)^(?:e[-_]?mail|phone|mobile|number|full[-_]?name|first[-_]?name|"
     r"last[-_]?name|name|address|ssn|social[-_]?security|dob|birth)")
+_PII_VALUES = (
+    ("email", re.compile(r"^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$")),
+    ("phone", re.compile(r"^\+?\d[\d\s().-]{6,}\d$")),
+    ("ssn", re.compile(r"^\d{3}-\d{2}-\d{4}$")),
+)
+_VALUE_KIND_MAX = 8
+
+
+def _pii_values(body, exclude: set[str]) -> list[tuple[str, str]]:
+    """(path, kind) for PII-shaped string values, never the value itself."""
+    hits: list[tuple[str, str]] = []
+    for path, value in scalar_paths(body):
+        cleaned = value.strip()
+        if not cleaned or cleaned.lower() in exclude:
+            continue
+        for kind, pattern in _PII_VALUES:
+            if not pattern.match(cleaned):
+                continue
+            if kind == "phone" and sum(ch.isdigit() for ch in cleaned) < 8:
+                continue
+            hits.append((path, kind))
+            break
+    return hits[:_VALUE_KIND_MAX]
 
 
 def run(ctx: Context) -> list[Result]:
@@ -54,21 +85,32 @@ def run(ctx: Context) -> list[Result]:
                        "Peer response is not JSON",
                        "field names cannot be judged from a non-JSON body",
                        url=url, status=int(peer.get("status") or 0))]
-    hits = sorted(name for name in field_names(body) if _PII_RE.match(name))
-    if not hits:
+    names = sorted(name for name in field_names(body) if _PII_RE.match(name))
+    own = {str(ctx.value("peer_subject")).strip().lower(),
+           str(ctx.value("peer_email")).strip().lower()} - {""}
+    values = _pii_values(body, own)
+    if not names and not values:
         return [Result(NAME, CATEGORY, "negative",
-                       "Peer object response has no PII-shaped field",
-                       "no email/phone/name/address field was found",
+                       "Peer object response has no PII-shaped field or value",
+                       "no email/phone/name/address field and no PII-shaped "
+                       "value was found",
                        url=url, status=int(peer.get("status") or 0))]
+    parts = []
+    if names:
+        parts.append(f"fields {', '.join(names[:8])}")
+    if values:
+        parts.append("PII-shaped values at "
+                     + ", ".join(f"{path} ({kind})" for path, kind in values))
     return [Result(
         NAME, CATEGORY, "confirmed",
-        "Peer object response exposes another user's PII fields",
-        f"peer GET -> {peer.get('status')}; JSON fields "
-        f"{', '.join(hits[:8])} belong to the object owner; values are not "
-        "stored",
+        "Peer object response exposes another user's personal data",
+        f"peer GET -> {peer.get('status')}; {'; '.join(parts)} belong to the "
+        "object owner; values are not stored",
         url=url, status=int(peer.get("status") or 0),
-        raw={"fields": hits[:20], "route": template,
-             "object_id": str(object_id)})]
+        raw={"fields": names[:20],
+             "value_paths": [{"path": path, "kind": kind}
+                             for path, kind in values],
+             "route": template, "object_id": str(object_id)})]
 
 
 __all__ = ["run", "NAME", "CATEGORY", "MODE"]
