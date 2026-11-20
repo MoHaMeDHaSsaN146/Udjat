@@ -6035,3 +6035,30 @@ special-cased in `app/`, and each change is re-measured on all three levels.
    same-origin target stays clean). Levels3: L1/L2 stay `confirmed`, L3 moves
    `not detected` -> `confirmed`; every other cell is unchanged. Full suite on
    Kali after the change: **Ran 3474 tests in 1111.476s — OK (skipped=1)**.
+
+## BOLA identity proof — 2026-11-19
+
+`app/capabilities/bola_object_read.py` and `bola_query_read.py` tested the
+object identifier as a raw substring and never proved the route was
+object-bound. Identifier `7` matched `17.99` or a date, and a route that
+answers 200 with the owner's JSON shape for any id produced a confirmed BOLA
+replay that proved nothing — the classic soft-404 false positive.
+
+- `app/capabilities/base.py` adds `carries_value()`: the identifier must be an
+  exact JSON scalar (integer/float values normalized; token boundaries for a
+  non-JSON body) and `absent_id()` for a control identifier.
+- Both BOLA modules send one owner-side control with a random id before the
+  peer request. If that id still returns the owner's JSON shape, the verdict
+  is `blocked` (route is not object-bound), never `confirmed`.
+- `similar()` keeps its shape-only role; the BOLA callers no longer pass the
+  identifier as a substring marker, so identity and shape are independent.
+- Regression: `tests/test_capability_bola_identity.py` (exact object/query
+  identity, identifier-inside-a-number, soft-404 control, different peer
+  object) plus object/query fixtures updated to be object-bound. Capability
+  suite: **63 tests OK**. Levels3 matrix re-measured with no cell change.
+- `labs/omni/phase2.py` now answers 404 for an unknown vehicle id and for a
+  `report_id` other than its seeded 42. The fixture was not object-bound, so
+  the new control correctly refused to confirm and the phase-2 contract test
+  dropped to 4; with the fixture modelling a real route the contract is back
+  to 6 confirmed and `test_omni_lab` passes (6 tests OK). Full suite on Kali:
+  **Ran 3479 tests in 1245.472s — OK (skipped=1)**.

@@ -28,9 +28,10 @@ class BolaObjectReadTests(unittest.TestCase):
         })
         results = bola_object_read.run(context(fixture))
         self.assertEqual([r.verdict for r in results], ["confirmed"])
-        self.assertEqual(fixture.methods(), ["GET", "GET"])
+        # owner read, owner-sent random-id control (404 here), peer read
+        self.assertEqual(fixture.methods(), ["GET", "GET", "GET"])
         self.assertEqual(fixture.header("Authorization"),
-                         ["Bearer owner", "Bearer peer"])
+                         ["Bearer owner", "Bearer owner", "Bearer peer"])
 
     def test_peer_denial_is_negative(self):
         def owner(_req, _parts):

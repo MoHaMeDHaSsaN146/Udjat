@@ -1,15 +1,15 @@
 """BOLA query read: replay an id-named query parameter with a peer session.
 
 Some APIs put the object id in the query string instead of the path. The
-technique is the same as ``bola_object_read``; only the URL construction
-differs. GET only.
+technique is the same as ``bola_object_read`` (exact JSON identity plus a
+random-id soft-404 control); only the URL construction differs. GET only.
 """
 from __future__ import annotations
 
 import urllib.parse
 
-from app.capabilities.base import (Context, Result, denied, ok, similar,
-                                   text)
+from app.capabilities.base import (Context, Result, absent_id, carries_value,
+                                   denied, ok, similar)
 
 NAME = "bola_query_read"
 CATEGORY = "AUTHZ"
@@ -33,12 +33,22 @@ def run(ctx: Context) -> list[Result]:
                 + urllib.parse.quote(str(object_id), safe=""))
     url = ctx.url(concrete)
     owner = ctx.get(url, headers=ctx.headers)
-    peer = ctx.get(url, headers=ctx.peer_headers)
     if not ok(owner):
         return [Result(NAME, CATEGORY, "blocked",
                        "Owner cannot read the query object",
                        f"owner GET -> {owner.get('status')}", url=url,
                        status=int(owner.get("status") or 0))]
+    control_path = (route + separator + field + "="
+                    + urllib.parse.quote(absent_id("query"), safe=""))
+    control = ctx.get(ctx.url(control_path), headers=ctx.headers)
+    if ok(control) and similar(owner, control):
+        return [Result(
+            NAME, CATEGORY, "blocked",
+            "Query route answers an identifier that cannot exist",
+            "control GET with a random id returned the owner's JSON shape, so "
+            "a peer 200 cannot prove object access",
+            url=ctx.url(control_path), status=int(control.get("status") or 0))]
+    peer = ctx.get(url, headers=ctx.peer_headers)
     if denied(peer):
         return [Result(NAME, CATEGORY, "negative",
                        "Peer session is denied the query object",
@@ -49,10 +59,11 @@ def run(ctx: Context) -> list[Result]:
                        "Peer response is neither an object nor a denial",
                        f"peer GET -> {peer.get('status')}", url=url,
                        status=int(peer.get("status") or 0))]
-    if str(object_id) not in text(peer) or not similar(owner, peer, str(object_id)):
+    if not carries_value(peer, str(object_id)) or not similar(owner, peer):
         return [Result(NAME, CATEGORY, "blocked",
                        "Peer 2xx does not return the owner query object",
-                       "identifier or JSON shape differs from the owner view",
+                       "identifier is not an exact JSON value or the shape "
+                       "differs from the owner view",
                        url=url, status=int(peer.get("status") or 0))]
     return [Result(
         NAME, CATEGORY, "confirmed",

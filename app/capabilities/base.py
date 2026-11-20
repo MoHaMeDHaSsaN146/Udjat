@@ -18,6 +18,7 @@ import re
 import urllib.error
 import urllib.parse
 import urllib.request
+import uuid
 from dataclasses import dataclass, field
 from typing import Callable
 
@@ -216,6 +217,54 @@ def field_names(node, limit: int = 200) -> set[str]:
     return out
 
 
+def json_values(node, limit: int = 500) -> set[str]:
+    """Scalar JSON values rendered as strings, bounded and depth-limited."""
+    out: set[str] = set()
+
+    def walk(value, depth):
+        if depth > 5 or len(out) >= limit:
+            return
+        if isinstance(value, dict):
+            for child in value.values():
+                walk(child, depth + 1)
+        elif isinstance(value, list):
+            for child in value[:50]:
+                walk(child, depth + 1)
+        elif isinstance(value, bool):
+            out.add("true" if value else "false")
+        elif isinstance(value, (int, float)):
+            out.add(str(int(value)) if isinstance(value, float)
+                    and value.is_integer() else str(value))
+        elif isinstance(value, str):
+            out.add(value)
+
+    walk(node, 0)
+    return out
+
+
+def carries_value(resp: dict | None, value: str) -> bool:
+    """Does the response carry ``value`` as an exact scalar, not a substring?
+
+    A raw-body substring test reads identifier ``7`` inside ``17.99`` or a
+    date, which is how an object replay could be confirmed without the peer
+    ever seeing the owner's object.  JSON responses must carry the identifier
+    as a scalar; a non-JSON body needs token boundaries.
+    """
+    node = payload(resp)
+    if node is not None:
+        return str(value) in json_values(node)
+    body = text(resp)
+    if not body:
+        return False
+    pattern = rf"(?<![A-Za-z0-9_-]){re.escape(str(value))}(?![A-Za-z0-9_-])"
+    return bool(re.search(pattern, body))
+
+
+def absent_id(kind: str = "object") -> str:
+    """An identifier no seeded object can have, for a soft-404 control."""
+    return f"udjat-no-such-{kind}-{uuid.uuid4().hex[:10]}"
+
+
 def fill(template: str, value: str) -> str:
     """Fill exactly one placeholder; return '' when zero or several exist."""
     matches = list(_PLACEHOLDER_RE.finditer(str(template or "")))
@@ -254,4 +303,5 @@ def dossier(capability: str, category: str, ctx: Context, title: str,
 
 
 __all__ = ["Context", "Result", "ok", "denied", "text", "payload",
-           "field_names", "fill", "similar", "dossier", "MAX_BODY", "TIMEOUT"]
+           "field_names", "json_values", "carries_value", "absent_id",
+           "fill", "similar", "dossier", "MAX_BODY", "TIMEOUT"]

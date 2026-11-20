@@ -608,33 +608,37 @@
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `Result.as_dict(self)` | 45 | راجع التنفيذ والـcallers في الملف. |
-| `Context.__post_init__(self)` | 77 | راجع التنفيذ والـcallers في الملف. |
-| `Context.__post_init__._open(req, timeout=self.timeout)` | 81 | راجع التنفيذ والـcallers في الملف. |
-| `Context.request(self, method: str, url: str, *, headers: dict | None=None, json_body=None, body: bytes | None=None, timeout: int | None=None)` | 87 | راجع التنفيذ والـcallers في الملف. |
-| `Context.get(self, url: str, **kw)` | 131 | راجع التنفيذ والـcallers في الملف. |
-| `Context.send(self, method: str, url: str, **kw)` | 134 | راجع التنفيذ والـcallers في الملف. |
-| `Context.url(self, path: str)` | 138 | راجع التنفيذ والـcallers في الملف. |
-| `Context.route(self, key: str, hints=(), methods=('GET',))` | 144 | راجع التنفيذ والـcallers في الملف. |
-| `Context.field(self, key: str, default: str='')` | 160 | راجع التنفيذ والـcallers في الملف. |
-| `Context.value(self, key: str, default: str='')` | 163 | راجع التنفيذ والـcallers في الملف. |
-| `Context.object_id(self, kind: str='')` | 166 | راجع التنفيذ والـcallers في الملف. |
-| `Context.setting(self, key: str, default=None)` | 175 | راجع التنفيذ والـcallers في الملف. |
-| `ok(resp: dict | None)` | 179 | راجع التنفيذ والـcallers في الملف. |
-| `denied(resp: dict | None)` | 183 | راجع التنفيذ والـcallers في الملف. |
-| `text(resp: dict | None)` | 187 | راجع التنفيذ والـcallers في الملف. |
-| `payload(resp: dict | None)` | 192 | راجع التنفيذ والـcallers في الملف. |
-| `field_names(node, limit: int=200)` | 199 | Top-level and nested JSON field names, bounded. |
-| `field_names.walk(value, depth)` | 203 | راجع التنفيذ والـcallers في الملف. |
-| `fill(template: str, value: str)` | 219 | Fill exactly one placeholder; return '' when zero or several exist. |
-| `similar(owner: dict | None, peer: dict | None, marker: str='')` | 228 | JSON shape overlap plus the owner's marker, without storing bodies. |
-| `dossier(capability: str, category: str, ctx: Context, title: str, steps: list[str], reason: str='')` | 242 | Evidence-only result for a critical or state-changing capability. |
+| `Result.as_dict(self)` | 46 | راجع التنفيذ والـcallers في الملف. |
+| `Context.__post_init__(self)` | 78 | راجع التنفيذ والـcallers في الملف. |
+| `Context.__post_init__._open(req, timeout=self.timeout)` | 82 | راجع التنفيذ والـcallers في الملف. |
+| `Context.request(self, method: str, url: str, *, headers: dict | None=None, json_body=None, body: bytes | None=None, timeout: int | None=None)` | 88 | راجع التنفيذ والـcallers في الملف. |
+| `Context.get(self, url: str, **kw)` | 132 | راجع التنفيذ والـcallers في الملف. |
+| `Context.send(self, method: str, url: str, **kw)` | 135 | راجع التنفيذ والـcallers في الملف. |
+| `Context.url(self, path: str)` | 139 | راجع التنفيذ والـcallers في الملف. |
+| `Context.route(self, key: str, hints=(), methods=('GET',))` | 145 | راجع التنفيذ والـcallers في الملف. |
+| `Context.field(self, key: str, default: str='')` | 161 | راجع التنفيذ والـcallers في الملف. |
+| `Context.value(self, key: str, default: str='')` | 164 | راجع التنفيذ والـcallers في الملف. |
+| `Context.object_id(self, kind: str='')` | 167 | راجع التنفيذ والـcallers في الملف. |
+| `Context.setting(self, key: str, default=None)` | 176 | راجع التنفيذ والـcallers في الملف. |
+| `ok(resp: dict | None)` | 180 | راجع التنفيذ والـcallers في الملف. |
+| `denied(resp: dict | None)` | 184 | راجع التنفيذ والـcallers في الملف. |
+| `text(resp: dict | None)` | 188 | راجع التنفيذ والـcallers في الملف. |
+| `payload(resp: dict | None)` | 193 | راجع التنفيذ والـcallers في الملف. |
+| `field_names(node, limit: int=200)` | 200 | Top-level and nested JSON field names, bounded. |
+| `field_names.walk(value, depth)` | 204 | راجع التنفيذ والـcallers في الملف. |
+| `json_values(node, limit: int=500)` | 220 | Scalar JSON values rendered as strings, bounded and depth-limited. |
+| `json_values.walk(value, depth)` | 224 | راجع التنفيذ والـcallers في الملف. |
+| `carries_value(resp: dict | None, value: str)` | 245 | Does the response carry ``value`` as an exact scalar, not a substring? |
+| `absent_id(kind: str='object')` | 263 | An identifier no seeded object can have, for a soft-404 control. |
+| `fill(template: str, value: str)` | 268 | Fill exactly one placeholder; return '' when zero or several exist. |
+| `similar(owner: dict | None, peer: dict | None, marker: str='')` | 277 | JSON shape overlap plus the owner's marker, without storing bodies. |
+| `dossier(capability: str, category: str, ctx: Context, title: str, steps: list[str], reason: str='')` | 291 | Evidence-only result for a critical or state-changing capability. |
 
 ## app/capabilities/bola_object_read.py
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `run(ctx: Context)` | 18 | راجع التنفيذ والـcallers في الملف. |
+| `run(ctx: Context)` | 20 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/capabilities/bola_query_read.py
 
@@ -6201,30 +6205,47 @@
 | `BalanceInflationTests.test_small_delta_stays_candidate.create(_req, _parts)` | 68 | راجع التنفيذ والـcallers في الملف. |
 | `BalanceInflationTests.test_small_delta_stays_candidate.update(_req, _parts)` | 72 | راجع التنفيذ والـcallers في الملف. |
 
+## tests/test_capability_bola_identity.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_headers(req)` | 20 | راجع التنفيذ والـcallers في الملف. |
+| `_context(fixture, *, route, object_id, query=False)` | 24 | راجع التنفيذ والـcallers في الملف. |
+| `BolaObjectIdentityTests.test_exact_identifier_confirms(self)` | 37 | راجع التنفيذ والـcallers في الملف. |
+| `BolaObjectIdentityTests.test_identifier_inside_a_number_is_not_identity(self)` | 46 | راجع التنفيذ والـcallers في الملف. |
+| `BolaObjectIdentityTests.test_identifier_inside_a_number_is_not_identity.handler(req, parts)` | 47 | راجع التنفيذ والـcallers في الملف. |
+| `BolaObjectIdentityTests.test_soft_404_route_cannot_confirm(self)` | 58 | راجع التنفيذ والـcallers في الملف. |
+| `BolaObjectIdentityTests.test_soft_404_route_cannot_confirm.handler(req, parts)` | 59 | راجع التنفيذ والـcallers في الملف. |
+| `BolaQueryIdentityTests.test_exact_query_identifier_confirms(self)` | 81 | راجع التنفيذ والـcallers في الملف. |
+| `BolaQueryIdentityTests.test_exact_query_identifier_confirms.handler(req, parts)` | 82 | راجع التنفيذ والـcallers في الملف. |
+| `BolaQueryIdentityTests.test_a_peer_object_with_another_id_does_not_confirm(self)` | 94 | راجع التنفيذ والـcallers في الملف. |
+| `BolaQueryIdentityTests.test_a_peer_object_with_another_id_does_not_confirm.handler(req, parts)` | 95 | راجع التنفيذ والـcallers في الملف. |
+
 ## tests/test_capability_bola_object_read.py
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
 | `context(fixture, **profile)` | 13 | راجع التنفيذ والـcallers في الملف. |
 | `BolaObjectReadTests.test_peer_read_is_confirmed_with_the_owner_marker(self)` | 24 | راجع التنفيذ والـcallers في الملف. |
-| `BolaObjectReadTests.test_peer_denial_is_negative(self)` | 35 | راجع التنفيذ والـcallers في الملف. |
-| `BolaObjectReadTests.test_peer_denial_is_negative.owner(_req, _parts)` | 36 | راجع التنفيذ والـcallers في الملف. |
-| `BolaObjectReadTests.test_peer_denial_is_negative.peer(req, parts)` | 39 | راجع التنفيذ والـcallers في الملف. |
-| `BolaObjectReadTests.test_peer_2xx_without_the_marker_is_not_confirmed(self)` | 48 | راجع التنفيذ والـcallers في الملف. |
-| `BolaObjectReadTests.test_peer_2xx_without_the_marker_is_not_confirmed.handler(req, _parts)` | 49 | راجع التنفيذ والـcallers في الملف. |
-| `BolaObjectReadTests.test_missing_object_id_sends_nothing(self)` | 58 | راجع التنفيذ والـcallers في الملف. |
+| `BolaObjectReadTests.test_peer_denial_is_negative(self)` | 36 | راجع التنفيذ والـcallers في الملف. |
+| `BolaObjectReadTests.test_peer_denial_is_negative.owner(_req, _parts)` | 37 | راجع التنفيذ والـcallers في الملف. |
+| `BolaObjectReadTests.test_peer_denial_is_negative.peer(req, parts)` | 40 | راجع التنفيذ والـcallers في الملف. |
+| `BolaObjectReadTests.test_peer_2xx_without_the_marker_is_not_confirmed(self)` | 49 | راجع التنفيذ والـcallers في الملف. |
+| `BolaObjectReadTests.test_peer_2xx_without_the_marker_is_not_confirmed.handler(req, _parts)` | 50 | راجع التنفيذ والـcallers في الملف. |
+| `BolaObjectReadTests.test_missing_object_id_sends_nothing(self)` | 59 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_capability_bola_query_read.py
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `context(fixture)` | 13 | راجع التنفيذ والـcallers في الملف. |
-| `BolaQueryReadTests.test_peer_read_of_the_query_object_is_confirmed(self)` | 26 | راجع التنفيذ والـcallers في الملف. |
-| `BolaQueryReadTests.test_peer_denial_is_negative(self)` | 38 | راجع التنفيذ والـcallers في الملف. |
-| `BolaQueryReadTests.test_peer_denial_is_negative.handler(req, _parts)` | 39 | راجع التنفيذ والـcallers في الملف. |
-| `BolaQueryReadTests.test_peer_2xx_without_the_identifier_is_not_confirmed(self)` | 48 | راجع التنفيذ والـcallers في الملف. |
-| `BolaQueryReadTests.test_peer_2xx_without_the_identifier_is_not_confirmed.handler(req, _parts)` | 49 | راجع التنفيذ والـcallers في الملف. |
-| `BolaQueryReadTests.test_missing_profile_sends_nothing(self)` | 58 | راجع التنفيذ والـcallers في الملف. |
+| `context(fixture)` | 14 | راجع التنفيذ والـcallers في الملف. |
+| `BolaQueryReadTests.test_peer_read_of_the_query_object_is_confirmed(self)` | 27 | راجع التنفيذ والـcallers في الملف. |
+| `BolaQueryReadTests.test_peer_read_of_the_query_object_is_confirmed.handler(req, parts)` | 28 | راجع التنفيذ والـcallers في الملف. |
+| `BolaQueryReadTests.test_peer_denial_is_negative(self)` | 43 | راجع التنفيذ والـcallers في الملف. |
+| `BolaQueryReadTests.test_peer_denial_is_negative.handler(req, parts)` | 44 | راجع التنفيذ والـcallers في الملف. |
+| `BolaQueryReadTests.test_peer_2xx_without_the_identifier_is_not_confirmed(self)` | 56 | راجع التنفيذ والـcallers في الملف. |
+| `BolaQueryReadTests.test_peer_2xx_without_the_identifier_is_not_confirmed.handler(req, parts)` | 57 | راجع التنفيذ والـcallers في الملف. |
+| `BolaQueryReadTests.test_missing_profile_sends_nothing(self)` | 69 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_capability_coupon_sqli.py
 

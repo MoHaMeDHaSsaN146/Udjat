@@ -285,8 +285,13 @@ def _cap_fixture(req) -> Response:
     if path == "/api/reset":
         return _json({"ok": True})
     if path.startswith("/api/vehicle/"):
+        if path.rsplit("/", 1)[-1] != "42":
+            return Response(404, b"", {"content-type": "text/plain"}, BASE)
         return _json({"id": 42, "owner": "contract"})
     if path == "/api/report":
+        query = urllib.parse.parse_qs(parts.query)
+        if query.get("report_id") != ["42"]:
+            return Response(404, b"", {"content-type": "text/plain"}, BASE)
         return _json({"id": 42, "title": "contract"})
     if path.startswith("/api/order/"):
         return _json({"id": 42, "email": "peer@example.org", "phone": "123"})

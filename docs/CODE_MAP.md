@@ -529,6 +529,7 @@
 - `tests/test_cache_signal.py` — A cache-status HIT is the last gate before "confirmed cache poisoning".
 - `tests/test_capability_admin_bfla.py` — Admin BFLA: OPTIONS is safe; DELETE runs only with explicit state-change opt-in.
 - `tests/test_capability_balance_inflation.py` — Balance inflation: the client quantity, not the product price, drives the refund.
+- `tests/test_capability_bola_identity.py` — BOLA identity proof: exact JSON scalar plus a soft-404 control.
 - `tests/test_capability_bola_object_read.py` — BOLA object read: peer 2xx is a candidate, peer 403 is a negative.
 - `tests/test_capability_bola_query_read.py` — BOLA query read: owner/peer replay of an id-named query parameter.
 - `tests/test_capability_coupon_sqli.py` — Coupon SQLi: a quote-triggered database error is confirmed, a clean echo is not.

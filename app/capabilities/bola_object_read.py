@@ -1,14 +1,16 @@
 """BOLA object read: replay one object URL with an owner and a peer session.
 
 Generic: the route is a template with one object placeholder, and the profile
-(or inventory) supplies the object id. A peer 2xx that returns the owner's
-marker and the owner's JSON shape is a BOLA candidate; 401/403/404 is a
-negative. GET only; no body is stored.
+(or inventory) supplies the object id. Identity must be an exact JSON scalar,
+and a random-id control sent as the owner must not return the owner's shape —
+otherwise the route is not object-bound and the replay proves nothing. A peer
+2xx that passes both is a BOLA candidate; 401/403/404 is a negative. GET only;
+no body is stored.
 """
 from __future__ import annotations
 
-from app.capabilities.base import (Context, Result, denied, fill, ok,
-                                   similar, text)
+from app.capabilities.base import (Context, Result, absent_id, carries_value,
+                                   denied, fill, ok, similar)
 
 NAME = "bola_object_read"
 CATEGORY = "AUTHZ"
@@ -37,12 +39,22 @@ def run(ctx: Context) -> list[Result]:
                        f"route={template!r}; a BOLA replay needs one placeholder")]
     url = ctx.url(concrete)
     owner = ctx.get(url, headers=ctx.headers)
-    peer = ctx.get(url, headers=ctx.peer_headers)
     if not ok(owner):
         return [Result(NAME, CATEGORY, "blocked",
                        "Owner cannot read the object; peer comparison invalid",
                        f"owner GET -> {owner.get('status')}", url=url,
                        status=int(owner.get("status") or 0))]
+    control_path = fill(template, absent_id("object"))
+    control = (ctx.get(ctx.url(control_path), headers=ctx.headers)
+               if control_path else None)
+    if control is not None and ok(control) and similar(owner, control):
+        return [Result(
+            NAME, CATEGORY, "blocked",
+            "Object route answers an identifier that cannot exist",
+            "control GET with a random id returned the owner's JSON shape, so "
+            "a peer 200 cannot prove object access",
+            url=ctx.url(control_path), status=int(control.get("status") or 0))]
+    peer = ctx.get(url, headers=ctx.peer_headers)
     if denied(peer):
         return [Result(NAME, CATEGORY, "negative",
                        "Peer session is denied the owner object",
@@ -53,10 +65,11 @@ def run(ctx: Context) -> list[Result]:
                        "Peer response is neither an object nor a denial",
                        f"peer GET -> {peer.get('status')}", url=url,
                        status=int(peer.get("status") or 0))]
-    if object_id not in text(peer) or not similar(owner, peer, object_id):
+    if not carries_value(peer, object_id) or not similar(owner, peer):
         return [Result(NAME, CATEGORY, "blocked",
                        "Peer 2xx does not return the owner object",
-                       "identifier or JSON shape differs from the owner view",
+                       "identifier is not an exact JSON value or the shape "
+                       "differs from the owner view",
                        url=url, status=int(peer.get("status") or 0))]
     return [Result(
         NAME, CATEGORY, "confirmed",
