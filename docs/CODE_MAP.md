@@ -62,6 +62,7 @@
 - `app/budget_http.py` — Enforce the shared budget on every urllib HTTP exchange including redirects.
 - `app/budget_io.py` — Conservative raw transport boundary until per-message adapters exist.
 - `app/capabilities/__init__.py` — Generic capability modules and their runner.
+- `app/capabilities/_bypass.py` — Shared two-request confirmation for read-only access-control bypasses.
 - `app/capabilities/_pricing.py` — Resolve a product price from the target before using the profile fallback.
 - `app/capabilities/admin_bfla.py` — Admin route BFLA: is an admin-looking route reachable by a restricted user?
 - `app/capabilities/balance_inflation.py` — Balance inflation: does an order update accept a client quantity before a refund?
@@ -75,8 +76,10 @@
 - `app/capabilities/jwt_alg_none.py` — JWT alg=none: does the service accept an unsigned token with a claimed subject?
 - `app/capabilities/middleware_subrequest_bypass.py` — Middleware auth bypass through an internal request header.
 - `app/capabilities/otp_reset_flow.py` — OTP reset flow: is the one-time code disclosed by the reset response?
+- `app/capabilities/path_normalization_bypass.py` — Path-normalization auth bypass on a protected route.
 - `app/capabilities/refund_without_return.py` — Refund without return: can an order be marked returned and refunded directly?
 - `app/capabilities/ssrf_url_fetch.py` — SSRF URL fetch: does a URL-accepting field make the server fetch our canary?
+- `app/capabilities/trusted_header_bypass.py` — Trusted-header auth bypass on a protected route.
 - `app/capabilities/unauth_object_read.py` — Unauthenticated object read: replay object routes with no Authorization.
 - `app/capture_hints.py` — Passive link hints: the few VALUES a response may disclose that pivot to
 - `app/chains.py` — Chain correlation: two or more recognised findings, where a later one is
@@ -360,6 +363,7 @@
 - `app/collectors/authz_matrix.py` — Read-only GET authorization matrix collector.
 - `app/collectors/broken_links_check.py` — broken_links_check: dangling outbound references (cheap reuse, no crawl).
 - `app/collectors/browser_discovery.py` — browser_discovery: opt-in managed-browser route discovery.
+- `app/collectors/bypass_probes.py` — Safe-default access-control bypass probes (GET only).
 - `app/collectors/capabilities.py` — Capability collector: run the generic modules against the current project.
 - `app/collectors/cdn_bypass.py` — cdn_bypass: guess the real origin IP behind a CDN-fronted host.
 - `app/collectors/cdn_detect.py` — cdn_detect: identify CDN-fronting from headers + rDNS + public IP lists.
@@ -481,6 +485,7 @@
 - `scripts/check.py` — One local verification command: documentation freshness, tests and template syntax.
 - `scripts/gate.py` — Fast gate for a change: focused tests and generated docs.
 - `scripts/update_docs.py` — Generate navigation documentation from the current source without importing the app.
+- `tests/_bypass_fixture.py` — Local HTTP fixture for the read-only bypass capabilities.
 - `tests/capability_support.py` — Shared fixture transport for capability regression tests.
 - `tests/pilot_buffy_fixture.py` — Shared mocked-HTTP fixture for the Buffy CVE pilot tests (no network).
 - `tests/pilot_opencode_fixture.py` — Shared mocked-HTTP fixture for the opencode pilot tests (plus scope setup).
@@ -527,6 +532,7 @@
 - `tests/test_budget.py` — Real cross-process admission and deterministic cooldown state-machine tests.
 - `tests/test_budget_recovery.py` — A damaged request-budget store must not block every request forever.
 - `tests/test_budget_store_doctor.py` — The store doctor must not inherit the failure it exists to repair.
+- `tests/test_bypass_probes_collector.py` — The default-plan collector wiring for the read-only bypass modules.
 - `tests/test_cache_poisoning_probe.py` — cache-poisoning-probe: critical live cache-key probe (operator directive 2026-10-20).
 - `tests/test_cache_signal.py` — A cache-status HIT is the last gate before "confirmed cache poisoning".
 - `tests/test_capability_admin_bfla.py` — Admin BFLA: OPTIONS is safe; DELETE runs only with explicit state-change opt-in.
@@ -620,6 +626,7 @@
 - `tests/test_param_entity_decode.py` — G-14: an escaped ampersand must not invent a parameter.
 - `tests/test_param_map.py` — The parameter map must separate "not read" from "read but silent".
 - `tests/test_passive_http_checks.py` — passive_http_checks must report what it measured, and only what it measured.
+- `tests/test_path_normalization_bypass.py` — Normalization shapes of the same access-control bypass, plus controls.
 - `tests/test_pending_2026_11_12.py` — Unit regressions for the 2026-11-12 pending-row primitives.
 - `tests/test_phase14.py` — Phase 14 detection-depth tests: one class per sub-section, offline fixtures only.
 - `tests/test_phase16.py` — Phase 16 skill-system tests (16.1: schema v2 + filters + dual-dir loader).
@@ -923,6 +930,7 @@
 - `tests/test_tech_product_scope.py` — G-9: a vendor banner names a product, not every product that vendor ships.
 - `tests/test_tls_policy.py` — The TLS opt-in must last only for the scans that asked for it.
 - `tests/test_transport_profiles.py` — httpx/hakrawler transport profiles: the gate must be passable, not padded.
+- `tests/test_trusted_header_bypass.py` — Three trusted-header shapes, a hardened twin and a specificity control.
 - `tests/test_unauth_access.py` — Regression tests for the generic anonymous object-access detector.
 - `tests/test_upload_logout_detectors.py` — Fixtures for the upload-canary and logout-invalidation detectors (2026-11-11).
 - `tests/test_wayback_origin.py` — بدون وصف على مستوى الملف
@@ -1069,6 +1077,7 @@
 | `authz_matrix` | crawler, js_analysis | py:urllib (GET-only A/B replay, no external binary) |
 | `unauth_access` | crawler, js_analysis | py:urllib (GET-only anonymous replay, no external binary) |
 | `capabilities` | crawler, unauth_access | py:urllib (env-gated capability modules, no external binary) |
+| `bypass_probes` | crawler | Python / API |
 | `param_discovery` | crawler, menu_routes | arjun (fallback: built-in miner) |
 | `port_scan` | cdn_detect | naabu, nmap (fallback: stdlib connect scan) |
 

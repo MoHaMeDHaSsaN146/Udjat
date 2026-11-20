@@ -74,7 +74,7 @@ log = logging.getLogger(__name__)
 CollectorFn = Callable[[Project, Path], list[Finding]]
 ProgressFn = Callable[[str, str, Optional[dict]], None]  # (name, started|finished, info)
 
-from app.collectors import active_web, authz_matrix, capabilities, form_probe, passive_http_checks, post_probe, unauth_access  # noqa: E402
+from app.collectors import active_web, authz_matrix, bypass_probes, capabilities, form_probe, passive_http_checks, post_probe, unauth_access  # noqa: E402
 
 from app.collectors import config_surface, menu_routes
 
@@ -97,6 +97,9 @@ COLLECTORS: dict[str, CollectorFn] = {
     # Generic capability layer (app/capabilities). Off unless
     # UDJAT_CAPABILITIES names it; the profile comes from labs/<lab>.
     "capabilities": capabilities.run,
+    # Read-only bypass modules in the default plan: no session needed, GET
+    # only, bounded, and each one carries its own baseline/control/recheck.
+    "bypass_probes": bypass_probes.run,
     "cdn_detect": cdn_detect.run,
     "port_scan": port_scan.run,
     "graphql_detect": graphql_detect.run,
@@ -171,6 +174,7 @@ COLLECTOR_DEPS: dict[str, set[str]] = {
     "authz_matrix": {"crawler", "js_analysis"},
     "unauth_access": {"crawler", "js_analysis"},
     "capabilities": {"crawler", "unauth_access"},
+    "bypass_probes": {"crawler"},
     "param_discovery": {"crawler", "menu_routes"},
 
     # Tier 3 — port_scan reads cdn_detect's tech_stack rows to label the
@@ -223,7 +227,7 @@ PERF_PROFILES = {"low": 2, "balanced": 4, "max": 8}  # max_workers for ThreadPoo
 SEED_ESTIMATES: dict[str, float] = {
     "subdomain_enum": 20, "live_hosts": 15, "dns_enum": 10, "crawler": 60,
     "crawl_modes": 45,
-    "js_analysis": 30, "authz_matrix": 90, "unauth_access": 90, "capabilities": 60, "cdn_detect": 10, "port_scan": 90, "graphql_detect": 15,
+    "js_analysis": 30, "authz_matrix": 90, "unauth_access": 90, "capabilities": 60, "bypass_probes": 20, "cdn_detect": 10, "port_scan": 90, "graphql_detect": 15,
     "param_discovery": 45, "tech_fingerprint": 20, "waf_detect": 15, "passive_http_checks": 15, "form_probe": 45, "post_probe": 40,
     "github_recon": 10, "cloud_storage_recon": 20, "takeover_check": 15,
     "nuclei_scan": 300,

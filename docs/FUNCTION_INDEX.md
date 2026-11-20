@@ -583,6 +583,13 @@
 | `available()` | 13 | راجع التنفيذ والـcallers في الملف. |
 | `run_all(context, names=None)` | 21 | Run the selected capability modules; return their Result objects. |
 
+## app/capabilities/_bypass.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `looks_denied(resp: dict)` | 18 | راجع التنفيذ والـcallers في الملف. |
+| `evaluate(ctx: Context, name: str, category: str, url: str, attempts: list[tuple[str, str, dict]])` | 26 | ``attempts`` is ``(label, url, headers)`` in cheapest-first order. |
+
 ## app/capabilities/_pricing.py
 
 | الدالة / method | السطر | الوصف |
@@ -712,6 +719,14 @@
 | `_declared_code(body)` | 26 | A code in a code-named JSON field, never a substring of free text. |
 | `run(ctx: Context)` | 40 | راجع التنفيذ والـcallers في الملف. |
 
+## app/capabilities/path_normalization_bypass.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_variants(path: str)` | 27 | راجع التنفيذ والـcallers في الملف. |
+| `_route(ctx: Context)` | 42 | راجع التنفيذ والـcallers في الملف. |
+| `run(ctx: Context)` | 58 | راجع التنفيذ والـcallers في الملف. |
+
 ## app/capabilities/refund_without_return.py
 
 | الدالة / method | السطر | الوصف |
@@ -724,6 +739,14 @@
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
 | `run(ctx: Context)` | 22 | راجع التنفيذ والـcallers في الملف. |
+
+## app/capabilities/trusted_header_bypass.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_headers(path: str)` | 28 | راجع التنفيذ والـcallers في الملف. |
+| `_routes(ctx: Context)` | 38 | راجع التنفيذ والـcallers في الملف. |
+| `run(ctx: Context)` | 59 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/capabilities/unauth_object_read.py
 
@@ -2945,6 +2968,17 @@
 | `_write_summary(workdir: Path | None, summary: dict)` | 162 | راجع التنفيذ والـcallers في الملف. |
 | `run(project: Project, workdir: Path | None=None)` | 174 | راجع التنفيذ والـcallers في الملف. |
 
+## app/collectors/bypass_probes.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_opener(req, timeout=10)` | 36 | راجع التنفيذ والـcallers في الملف. |
+| `_origin(project: Project)` | 40 | راجع التنفيذ والـcallers في الملف. |
+| `_routes(project: Project, scheme: str)` | 52 | راجع التنفيذ والـcallers في الملف. |
+| `_run_module(name: str, ctx: Context)` | 79 | راجع التنفيذ والـcallers في الملف. |
+| `_findings(results, base_host: str)` | 84 | راجع التنفيذ والـcallers في الملف. |
+| `run(project: Project, workdir: Path)` | 112 | راجع التنفيذ والـcallers في الملف. |
+
 ## app/collectors/capabilities.py
 
 | الدالة / method | السطر | الوصف |
@@ -4499,84 +4533,84 @@
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `_all_deps()` | 281 | راجع التنفيذ والـcallers في الملف. |
-| `plan_tiers(collector_names: list[str], include_subdomains: bool=True)` | 287 | Topological batches (Kahn's algorithm) over the dependency graph. |
-| `estimate_scan(db_path=None, collector_names: list[str] | None=None)` | 323 | Per-collector seconds (history else seed), tier ETAs (slowest per tier), |
-| `dry_run(target_input: str='', project=None, collector_names: list[str] | None=None, profile: str='balanced')` | 364 | Osmedeus-style preview: resolve scope, tier plan, binaries, ETA. |
-| `parse_target_input(raw: str)` | 448 | Understand one operator input: domain, URL, IP, or CIDR. |
-| `_explicit_port_url(value: str)` | 569 | The concrete base URL when `value` names a port, else None. |
-| `_check_domain(host: str)` | 584 | راجع التنفيذ والـcallers في الملف. |
-| `_emit(on_progress: ProgressFn | None, name: str, state: str, info: dict | None=None)` | 598 | راجع التنفيذ والـcallers في الملف. |
-| `sanitize_name(target: str)` | 608 | راجع التنفيذ والـcallers في الملف. |
-| `parent_domain_of(hostname: str, root: str)` | 619 | راجع التنفيذ والـcallers في الملف. |
-| `project_base_url(project: Project)` | 627 | The concrete origin a port-qualified target was created with, or ''. |
-| `project_seed_paths(project: Project)` | 639 | Operator-named start paths for this project (context paths, deep links). |
-| `project_start_url(project: Project)` | 649 | The declared origin plus the first operator seed path, when known. |
-| `ensure_project(target: str, name: str | None=None)` | 658 | راجع التنفيذ والـcallers في الملف. |
-| `_persist(project: Project, scan_id: int, findings: list[Finding])` | 721 | راجع التنفيذ والـcallers في الملف. |
-| `_url_shaped(value: str)` | 760 | True when a parameter's own value is a full URL (not a bare path). |
-| `_bridge_injection_params(project, scan_id: int, playbook_engine)` | 776 | A-24: a discovered value-shaped parameter reaches sqlmap-injection-probe. |
-| `_bridge_redirect_params(project, scan_id: int, playbook_engine)` | 823 | A-20: discovered redirect-shaped parameters reach open-redirect-probe. |
-| `_bridge_cors_and_hygiene(project, scan_id: int, playbook_engine)` | 896 | A-21: CORS findings reach cors-live-probe; every live_host gets one |
-| `_bridge_header_override(project, scan_id: int, playbook_engine)` | 942 | Evidence-gated route-override suggestion (one host, 4 GETs max). |
-| `_bridge_upload_paths(project, scan_id: int, playbook_engine)` | 985 | A-22: endpoint findings whose path looks like an upload surface get |
-| `_redirect_param_name(name: str)` | 1084 | True for a redirect-shaped name in any common spelling. |
-| `_route_pair(hostname, endpoint_path)` | 1118 | (host, path) key; the query string is not part of a route identity. |
-| `_row_route(row: dict)` | 1125 | The route a finding belongs to, preferring the raw_json's own path. |
-| `_evidence_routes(project, scan_id: int, kind_re)` | 1145 | Host+path pairs where a finding's KIND already proves the class. |
-| `_location_routes(project, scan_id: int)` | 1162 | Host+path pairs whose stored observation answered with a Location. |
-| `_injection_param_reason(param: str, path: str, host: str, raw: dict, error_routes: set[tuple[str, str]])` | 1200 | Why this parameter is a SQL-injection candidate, or '' when it is not. |
-| `_redirect_param_reason(param: str, path: str, host: str, location_routes: set[tuple[str, str]])` | 1217 | Why this parameter is a redirect candidate, or '' when it is not. |
-| `_record_selector_name(name: str)` | 1263 | True when the name itself identifies a record selector. |
-| `_input_candidates(row: dict)` | 1277 | Value-free inputs of one endpoint: query names + non-token form fields. |
-| `_input_candidates.add(name: str, field_type: str, action: str, method: str, action_path: str, post_body: tuple[str, ...]=())` | 1292 | راجع التنفيذ والـcallers في الملف. |
-| `_input_playbooks(name: str, field_type: str, path: str='')` | 1381 | Every probe class this input is evidence for; suggestion only. |
-| `_input_playbook(name: str, field_type: str)` | 1422 | One probe class for one input; no execution, suggestion only. |
-| `_reflection_slots(scan_findings: list[dict])` | 1459 | (endpoint_id, parameter) pairs with observed raw GET reflection. |
-| `_login_forms(row: dict)` | 1495 | Forms that are LOGIN surfaces: an identity field plus a password field. |
-| `_json_api_param(path: str, fields: list[str])` | 1563 | Pick the JSON body field a SQLi suggestion should target. |
-| `_quote_field_candidates(row: dict)` | 1620 | (name, action_url, action_path) for every GET form field worth a quote. |
-| `_quote_probe(project, row: dict, param: str, seed: str='udjat', action: str | None=None)` | 1655 | One read-only GET with a quote appended; returns (status, body). |
-| `_quote_measure(project, candidate: dict, row: dict, cache: dict | None=None)` | 1733 | One read-only GET with a quote appended; returns what the app did. |
-| `_quote_rejects_param(project, candidate: dict, row: dict)` | 1807 | The 4xx status when the application rejected the value outright. |
-| `_quote_label(measure: dict | None, param: str, path: str, field_type: str, method: str, scan_id: int)` | 1813 | Suggestion text that names what was measured, not just what was assumed. |
-| `_bridge_probe_key(hostname: str, candidate: dict, row: dict, playbook_id: str)` | 1834 | Identity of the live request a suggestion would send. |
-| `_bridge_form_inputs(project, scan_id: int, playbook_engine)` | 1849 | Queue behavioural probes for observed forms/params (suggestion only). |
-| `_bridge_browser_discovery_authz(project, scan_id: int, playbook_engine)` | 2199 | Suggest the two assisted AUTHZ checks for browser-discovered inputs. |
-| `_second_order_suggestions(project, rows, scan_id: int, engine)` | 2304 | Queue second-order candidates for a project that has a session. |
-| `_weak_id_probe_enabled()` | 2399 | راجع التنفيذ والـcallers في الملف. |
-| `_session_cookie_header(project, host: str)` | 2404 | The saved session's Cookie header for this host, or "". |
-| `_rotated_cookie_name(project, url: str, cookie_header: str)` | 2426 | Name of the cookie this action reissues, or "". |
-| `_rotated_cookie_name.probe()` | 2440 | راجع التنفيذ والـcallers في الملف. |
-| `_confirm_weak_session(project, url: str, cookie_name: str, cookie_header: str)` | 2466 | (confirmed, one-line evidence) from the existing bounded probe. |
-| `_identity_records(payload)` | 2525 | How many identity-bearing records a JSON collection holds (0 = none). |
-| `_role_sessions(project, host: str)` | 2557 | (privileged, ordinary) saved sessions on this host, by declared role. |
-| `_role_sessions._is_lower_role(session)` | 2569 | راجع التنفيذ والـcallers في الملف. |
-| `_fetch_json(project, url: str, auth: dict[str, str] | None)` | 2588 | (status, parsed JSON or None) for one session. Never raises. |
-| `_fetch_json.call()` | 2594 | راجع التنفيذ والـcallers في الملف. |
-| `_bridge_authz(project, scan_id: int, playbook_engine)` | 2615 | A lower role receiving the same identity collection as a privileged one. |
-| `_urlsplit_safe(url: str)` | 2827 | urlsplit for untrusted capture rows; malformed URLs are not fatal. |
-| `_side_field(blob, field: str)` | 2835 | One field of a stored capture side, or None. |
-| `_capture_facts(project, rows: list[dict])` | 2848 | endpoint_id -> {cookies: [facts], post_actions: [...], url: str}. |
-| `_bridge_session_and_csrf(project, scan_id: int, playbook_engine)` | 2885 | Two classes whose evidence lives in the cookie, not in the form. |
-| `_csp_directives(policy: str)` | 3100 | directive name -> source list, lowercased name, original sources. |
-| `csp_relaxations(policy: str)` | 3111 | Which script restrictions this policy gives up. Empty means tight. |
-| `_bridge_security_headers(project, scan_id: int, playbook_engine)` | 3161 | A permissive CSP is visible only in a response header. |
-| `heartbeat_error(scan_id: int)` | 3272 | راجع التنفيذ والـcallers في الملف. |
-| `register_scan_stop(scan_id: int)` | 3282 | Create the stop event for a scan owned by this process. |
-| `request_scan_stop(scan_id: int)` | 3290 | Ask a running scan to stop; False when this process does not own it. |
-| `clear_scan_stop(scan_id: int)` | 3300 | راجع التنفيذ والـcallers في الملف. |
-| `_start_heartbeat(db_path: Path, scan_id: int)` | 3305 | Daemon beat proving this process is still working on `scan_id`. |
-| `_start_heartbeat.beat()` | 3314 | راجع التنفيذ والـcallers في الملف. |
-| `_run_scan(project: Project, collector_names: list[str] | None=None, workdir: Path | None=None, on_progress: ProgressFn | None=None, scan_id: int | None=None, max_workers: int=4, include_subdomains: bool=True)` | 3348 | راجع التنفيذ والـcallers في الملف. |
-| `_run_scan._beat()` | 3409 | راجع التنفيذ والـcallers في الملف. |
-| `_run_scan.on_progress(name, state, info=None)` | 3424 | راجع التنفيذ والـcallers في الملف. |
-| `_run_scan._one(cname: str)` | 3491 | راجع التنفيذ والـcallers في الملف. |
-| `_error_site(exc: BaseException)` | 3669 | file:line of the innermost frame, for a one-line error report. |
-| `_readable_error(exc: BaseException)` | 3687 | An exception message an operator can read. |
-| `run_scan(project, *args, **kwargs)` | 3707 | Scan a local DB mirror and export atomically. |
-| `_run_scan_with_tls(project, *args, **kwargs)` | 3732 | Run one scan with the operator's TLS opt-in scoped to that scan. |
-| `_run_scan_impl(project, collector_names=None, workdir=None, on_progress=None, scan_id=None, max_workers=4, include_subdomains=True, scope_lines=None, session=None)` | 3747 | Serialize each project across callers; independent collectors run concurrently. |
+| `_all_deps()` | 285 | راجع التنفيذ والـcallers في الملف. |
+| `plan_tiers(collector_names: list[str], include_subdomains: bool=True)` | 291 | Topological batches (Kahn's algorithm) over the dependency graph. |
+| `estimate_scan(db_path=None, collector_names: list[str] | None=None)` | 327 | Per-collector seconds (history else seed), tier ETAs (slowest per tier), |
+| `dry_run(target_input: str='', project=None, collector_names: list[str] | None=None, profile: str='balanced')` | 368 | Osmedeus-style preview: resolve scope, tier plan, binaries, ETA. |
+| `parse_target_input(raw: str)` | 452 | Understand one operator input: domain, URL, IP, or CIDR. |
+| `_explicit_port_url(value: str)` | 573 | The concrete base URL when `value` names a port, else None. |
+| `_check_domain(host: str)` | 588 | راجع التنفيذ والـcallers في الملف. |
+| `_emit(on_progress: ProgressFn | None, name: str, state: str, info: dict | None=None)` | 602 | راجع التنفيذ والـcallers في الملف. |
+| `sanitize_name(target: str)` | 612 | راجع التنفيذ والـcallers في الملف. |
+| `parent_domain_of(hostname: str, root: str)` | 623 | راجع التنفيذ والـcallers في الملف. |
+| `project_base_url(project: Project)` | 631 | The concrete origin a port-qualified target was created with, or ''. |
+| `project_seed_paths(project: Project)` | 643 | Operator-named start paths for this project (context paths, deep links). |
+| `project_start_url(project: Project)` | 653 | The declared origin plus the first operator seed path, when known. |
+| `ensure_project(target: str, name: str | None=None)` | 662 | راجع التنفيذ والـcallers في الملف. |
+| `_persist(project: Project, scan_id: int, findings: list[Finding])` | 725 | راجع التنفيذ والـcallers في الملف. |
+| `_url_shaped(value: str)` | 764 | True when a parameter's own value is a full URL (not a bare path). |
+| `_bridge_injection_params(project, scan_id: int, playbook_engine)` | 780 | A-24: a discovered value-shaped parameter reaches sqlmap-injection-probe. |
+| `_bridge_redirect_params(project, scan_id: int, playbook_engine)` | 827 | A-20: discovered redirect-shaped parameters reach open-redirect-probe. |
+| `_bridge_cors_and_hygiene(project, scan_id: int, playbook_engine)` | 900 | A-21: CORS findings reach cors-live-probe; every live_host gets one |
+| `_bridge_header_override(project, scan_id: int, playbook_engine)` | 946 | Evidence-gated route-override suggestion (one host, 4 GETs max). |
+| `_bridge_upload_paths(project, scan_id: int, playbook_engine)` | 989 | A-22: endpoint findings whose path looks like an upload surface get |
+| `_redirect_param_name(name: str)` | 1088 | True for a redirect-shaped name in any common spelling. |
+| `_route_pair(hostname, endpoint_path)` | 1122 | (host, path) key; the query string is not part of a route identity. |
+| `_row_route(row: dict)` | 1129 | The route a finding belongs to, preferring the raw_json's own path. |
+| `_evidence_routes(project, scan_id: int, kind_re)` | 1149 | Host+path pairs where a finding's KIND already proves the class. |
+| `_location_routes(project, scan_id: int)` | 1166 | Host+path pairs whose stored observation answered with a Location. |
+| `_injection_param_reason(param: str, path: str, host: str, raw: dict, error_routes: set[tuple[str, str]])` | 1204 | Why this parameter is a SQL-injection candidate, or '' when it is not. |
+| `_redirect_param_reason(param: str, path: str, host: str, location_routes: set[tuple[str, str]])` | 1221 | Why this parameter is a redirect candidate, or '' when it is not. |
+| `_record_selector_name(name: str)` | 1267 | True when the name itself identifies a record selector. |
+| `_input_candidates(row: dict)` | 1281 | Value-free inputs of one endpoint: query names + non-token form fields. |
+| `_input_candidates.add(name: str, field_type: str, action: str, method: str, action_path: str, post_body: tuple[str, ...]=())` | 1296 | راجع التنفيذ والـcallers في الملف. |
+| `_input_playbooks(name: str, field_type: str, path: str='')` | 1385 | Every probe class this input is evidence for; suggestion only. |
+| `_input_playbook(name: str, field_type: str)` | 1426 | One probe class for one input; no execution, suggestion only. |
+| `_reflection_slots(scan_findings: list[dict])` | 1463 | (endpoint_id, parameter) pairs with observed raw GET reflection. |
+| `_login_forms(row: dict)` | 1499 | Forms that are LOGIN surfaces: an identity field plus a password field. |
+| `_json_api_param(path: str, fields: list[str])` | 1567 | Pick the JSON body field a SQLi suggestion should target. |
+| `_quote_field_candidates(row: dict)` | 1624 | (name, action_url, action_path) for every GET form field worth a quote. |
+| `_quote_probe(project, row: dict, param: str, seed: str='udjat', action: str | None=None)` | 1659 | One read-only GET with a quote appended; returns (status, body). |
+| `_quote_measure(project, candidate: dict, row: dict, cache: dict | None=None)` | 1737 | One read-only GET with a quote appended; returns what the app did. |
+| `_quote_rejects_param(project, candidate: dict, row: dict)` | 1811 | The 4xx status when the application rejected the value outright. |
+| `_quote_label(measure: dict | None, param: str, path: str, field_type: str, method: str, scan_id: int)` | 1817 | Suggestion text that names what was measured, not just what was assumed. |
+| `_bridge_probe_key(hostname: str, candidate: dict, row: dict, playbook_id: str)` | 1838 | Identity of the live request a suggestion would send. |
+| `_bridge_form_inputs(project, scan_id: int, playbook_engine)` | 1853 | Queue behavioural probes for observed forms/params (suggestion only). |
+| `_bridge_browser_discovery_authz(project, scan_id: int, playbook_engine)` | 2203 | Suggest the two assisted AUTHZ checks for browser-discovered inputs. |
+| `_second_order_suggestions(project, rows, scan_id: int, engine)` | 2308 | Queue second-order candidates for a project that has a session. |
+| `_weak_id_probe_enabled()` | 2403 | راجع التنفيذ والـcallers في الملف. |
+| `_session_cookie_header(project, host: str)` | 2408 | The saved session's Cookie header for this host, or "". |
+| `_rotated_cookie_name(project, url: str, cookie_header: str)` | 2430 | Name of the cookie this action reissues, or "". |
+| `_rotated_cookie_name.probe()` | 2444 | راجع التنفيذ والـcallers في الملف. |
+| `_confirm_weak_session(project, url: str, cookie_name: str, cookie_header: str)` | 2470 | (confirmed, one-line evidence) from the existing bounded probe. |
+| `_identity_records(payload)` | 2529 | How many identity-bearing records a JSON collection holds (0 = none). |
+| `_role_sessions(project, host: str)` | 2561 | (privileged, ordinary) saved sessions on this host, by declared role. |
+| `_role_sessions._is_lower_role(session)` | 2573 | راجع التنفيذ والـcallers في الملف. |
+| `_fetch_json(project, url: str, auth: dict[str, str] | None)` | 2592 | (status, parsed JSON or None) for one session. Never raises. |
+| `_fetch_json.call()` | 2598 | راجع التنفيذ والـcallers في الملف. |
+| `_bridge_authz(project, scan_id: int, playbook_engine)` | 2619 | A lower role receiving the same identity collection as a privileged one. |
+| `_urlsplit_safe(url: str)` | 2831 | urlsplit for untrusted capture rows; malformed URLs are not fatal. |
+| `_side_field(blob, field: str)` | 2839 | One field of a stored capture side, or None. |
+| `_capture_facts(project, rows: list[dict])` | 2852 | endpoint_id -> {cookies: [facts], post_actions: [...], url: str}. |
+| `_bridge_session_and_csrf(project, scan_id: int, playbook_engine)` | 2889 | Two classes whose evidence lives in the cookie, not in the form. |
+| `_csp_directives(policy: str)` | 3104 | directive name -> source list, lowercased name, original sources. |
+| `csp_relaxations(policy: str)` | 3115 | Which script restrictions this policy gives up. Empty means tight. |
+| `_bridge_security_headers(project, scan_id: int, playbook_engine)` | 3165 | A permissive CSP is visible only in a response header. |
+| `heartbeat_error(scan_id: int)` | 3276 | راجع التنفيذ والـcallers في الملف. |
+| `register_scan_stop(scan_id: int)` | 3286 | Create the stop event for a scan owned by this process. |
+| `request_scan_stop(scan_id: int)` | 3294 | Ask a running scan to stop; False when this process does not own it. |
+| `clear_scan_stop(scan_id: int)` | 3304 | راجع التنفيذ والـcallers في الملف. |
+| `_start_heartbeat(db_path: Path, scan_id: int)` | 3309 | Daemon beat proving this process is still working on `scan_id`. |
+| `_start_heartbeat.beat()` | 3318 | راجع التنفيذ والـcallers في الملف. |
+| `_run_scan(project: Project, collector_names: list[str] | None=None, workdir: Path | None=None, on_progress: ProgressFn | None=None, scan_id: int | None=None, max_workers: int=4, include_subdomains: bool=True)` | 3352 | راجع التنفيذ والـcallers في الملف. |
+| `_run_scan._beat()` | 3413 | راجع التنفيذ والـcallers في الملف. |
+| `_run_scan.on_progress(name, state, info=None)` | 3428 | راجع التنفيذ والـcallers في الملف. |
+| `_run_scan._one(cname: str)` | 3495 | راجع التنفيذ والـcallers في الملف. |
+| `_error_site(exc: BaseException)` | 3673 | file:line of the innermost frame, for a one-line error report. |
+| `_readable_error(exc: BaseException)` | 3691 | An exception message an operator can read. |
+| `run_scan(project, *args, **kwargs)` | 3711 | Scan a local DB mirror and export atomically. |
+| `_run_scan_with_tls(project, *args, **kwargs)` | 3736 | Run one scan with the operator's TLS opt-in scoped to that scan. |
+| `_run_scan_impl(project, collector_names=None, workdir=None, on_progress=None, scan_id=None, max_workers=4, include_subdomains=True, scope_lines=None, session=None)` | 3751 | Serialize each project across callers; independent collectors run concurrently. |
 
 ## app/scheduler.py
 
@@ -5049,6 +5083,15 @@
 | `generate()` | 9 | راجع التنفيذ والـcallers في الملف. |
 | `generate.walk(node, prefix='')` | 26 | راجع التنفيذ والـcallers في الملف. |
 | `main()` | 61 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/_bypass_fixture.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `Handler.log_message(self, *args)` | 25 | راجع التنفيذ والـcallers في الملف. |
+| `Handler.do_GET(self)` | 28 | راجع التنفيذ والـcallers في الملف. |
+| `Handler.route(raw, headers)` | 39 | راجع التنفيذ والـcallers في الملف. |
+| `start()` | 59 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/capability_support.py
 
@@ -6137,6 +6180,14 @@
 | `StoreDoctorTests.test_a_locked_store_is_reported_instead_of_awaited(self)` | 46 | راجع التنفيذ والـcallers في الملف. |
 | `StoreDoctorTests.test_a_corrupt_file_is_reported_not_crashed(self)` | 64 | راجع التنفيذ والـcallers في الملف. |
 | `StoreDoctorTests.test_the_cli_check_exits_two_without_hanging(self)` | 72 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_bypass_probes_collector.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `BypassProbesCollectorTests.test_no_routes_returns_nothing(self)` | 20 | راجع التنفيذ والـcallers في الملف. |
+| `BypassProbesCollectorTests.test_confirmed_result_becomes_authz_finding(self)` | 26 | راجع التنفيذ والـcallers في الملف. |
+| `BypassProbesCollectorTests.test_negative_result_is_not_recorded(self)` | 43 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_cache_poisoning_probe.py
 
@@ -8180,6 +8231,19 @@
 | `PassiveChecksTest._run.fake(url, *a, **k)` | 55 | راجع التنفيذ والـcallers في الملف. |
 | `PassiveChecksTest.test_reports_every_missing_header_banner_cookie_and_spec(self)` | 60 | راجع التنفيذ والـcallers في الملف. |
 | `PassiveChecksTest.test_clean_host_produces_no_header_or_cookie_noise(self)` | 72 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_path_normalization_bypass.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `PathNormalizationTests.setUpClass(cls)` | 17 | راجع التنفيذ والـcallers في الملف. |
+| `PathNormalizationTests.tearDownClass(cls)` | 21 | راجع التنفيذ والـcallers في الملف. |
+| `PathNormalizationTests.verdict(self, path)` | 25 | راجع التنفيذ والـcallers في الملف. |
+| `PathNormalizationTests.test_exact_route_is_confirmed(self)` | 32 | راجع التنفيذ والـcallers في الملف. |
+| `PathNormalizationTests.test_renamed_route_is_confirmed(self)` | 38 | راجع التنفيذ والـcallers في الملف. |
+| `PathNormalizationTests.test_structural_route_is_confirmed(self)` | 41 | راجع التنفيذ والـcallers في الملف. |
+| `PathNormalizationTests.test_hardened_twin_stays_negative(self)` | 44 | راجع التنفيذ والـcallers في الملف. |
+| `PathNormalizationTests.test_public_route_is_blocked(self)` | 47 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_pending_2026_11_12.py
 
@@ -12639,6 +12703,20 @@
 | `MeteredDetectionTransportTests.test_ffuf_is_admitted_by_its_loopback_gateway(self)` | 119 | راجع التنفيذ والـcallers في الملف. |
 | `MeteredDetectionTransportTests.test_the_shell_injects_the_declared_gateway_without_a_tool_branch(self)` | 129 | راجع التنفيذ والـcallers في الملف. |
 | `MeteredDetectionTransportTests.test_the_shell_injects_the_declared_gateway_without_a_tool_branch.fake_run(argv, **kwargs)` | 136 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_trusted_header_bypass.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `TrustedHeaderTests.setUpClass(cls)` | 17 | راجع التنفيذ والـcallers في الملف. |
+| `TrustedHeaderTests.tearDownClass(cls)` | 21 | راجع التنفيذ والـcallers في الملف. |
+| `TrustedHeaderTests.verdict(self, path)` | 25 | راجع التنفيذ والـcallers في الملف. |
+| `TrustedHeaderTests.test_forwarded_for_is_confirmed(self)` | 32 | راجع التنفيذ والـcallers في الملف. |
+| `TrustedHeaderTests.test_original_url_is_confirmed(self)` | 35 | راجع التنفيذ والـcallers في الملف. |
+| `TrustedHeaderTests.test_rewrite_url_is_confirmed(self)` | 38 | راجع التنفيذ والـcallers في الملف. |
+| `TrustedHeaderTests.test_hardened_twin_stays_negative(self)` | 41 | راجع التنفيذ والـcallers في الملف. |
+| `TrustedHeaderTests.test_any_header_route_is_only_a_candidate(self)` | 44 | راجع التنفيذ والـcallers في الملف. |
+| `TrustedHeaderTests.test_public_route_is_blocked(self)` | 48 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_unauth_access.py
 

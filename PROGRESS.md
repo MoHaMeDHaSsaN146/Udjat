@@ -6237,6 +6237,17 @@ binary, and a per-collector table of what degrades when a tool is missing.
 step and `tests/test_levels3_*.py` need `labs/levels3`, so a checkout without
 the lab packs still runs the application but not that gate step.
 
+Two more read-only capabilities from the same pattern round:
+`path_normalization_bypass` (eight normalizations of one protected GET) and
+`trusted_header_bypass` (X-Forwarded-For, X-Original-URL, X-Rewrite-URL,
+X-Forwarded-Host, X-Forwarded-Prefix). Both share
+`app/capabilities/_bypass.py`: a denial baseline, a 2xx with different content,
+an unrelated-header control that stays denied, and a header-less recheck. Tests:
+5 and 6 (three structural shapes, hardened twin, controls). Status of every
+extracted pattern, including the dossier-only ones, is tracked in
+`docs/PATTERNS_2026-11-20.md`. Neither module is in `DEFAULT_ORDER` yet; that
+is the remaining activation step.
+
 New generic capability (2026-11-20, write-up pattern round):
 `app/capabilities/middleware_subrequest_bypass.py` detects the internal-header
 router bypass (a protected GET denied normally, then served when
