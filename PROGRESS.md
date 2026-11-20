@@ -6129,3 +6129,39 @@ Regression tests: `tests/test_capability_bola_transport.py` (5),
 capability 71 OK, active_web 18 OK. Full suite on Kali after the round:
 **Ran 3489 tests in 1428.126s — OK (skipped=1)**; `update_docs.py --check`
 reports the generated docs current.
+
+## Level 0 negative control and the fast gate — 2026-11-20
+
+The matrix only proved sensitivity: every earlier lab level was vulnerable by
+construction. Level 0 is the same route surface as level 3 with every
+authorization and output decision hardened, so the same detectors now measure
+specificity as well.
+
+- **`labs/levels3/labapp/level0.py`** — owner-only lookup and receipts, public
+  share links disabled, a manifest without server-side fields, an authorized
+  OPTIONS on the admin route, a parameterized coupon lookup, an import host
+  allowlist, no CORS headers, introspection disabled, a same-origin redirect
+  allowlist and GraphQL object authorization. The decisions live in pure
+  helpers (`allowed_redirect`, `owns`, `public_receipt`, `find_coupon`,
+  `graphql_vehicle`, `safe_import_source`) so they are unit-tested without an
+  HTTP client.
+- **`run_matrix.py`** measures levels 0-3 and writes
+  `results/NEGATIVE_CONTROL.md`; any `confirmed`/`candidate`/`failed` row on
+  level 0 makes the runner exit 2. First measurement: 16 rows, 0 failing
+  (`not detected`/`blocked`/`dossier` only) while L1-L3 kept their previous
+  verdicts.
+- **A real gap the control exposed**: `bola_object_read` called a 2xx body
+  that carried neither the identifier nor an owner attribution `blocked`.
+  GraphQL denies an unauthorized object with `200` and `null`, so that is a
+  negative. Fixed with `test_null_graphql_object_for_the_peer_is_a_negative`;
+  two older tests that encoded the weaker `blocked` claim now assert the
+  stricter verdict.
+- **`scripts/gate.py`** — one fast command: focused capability/active_web/
+  levels3/gate tests, `update_docs.py --check`, and the level 0 check. A
+  missing level 0 is a failure, not a silent pass. Exit 2 means specificity,
+  1 any other step; `--full` runs the whole suite and `--run-matrix`
+  re-measures first. Its rules are tested in `tests/test_gate_script.py`.
+
+Focused on Kali after the change: capability 73 OK, levels3 14 OK, gate 4 OK;
+`scripts/gate.py` PASS. Full suite on Kali:
+**Ran 3503 tests in 1125.627s — OK (skipped=1)**.

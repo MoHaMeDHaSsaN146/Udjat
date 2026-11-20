@@ -108,10 +108,40 @@ Ran 3489 tests in 1428.126s
 OK (skipped=1)
 ```
 
+## 2026-11-20 — Level 0 negative control
+
+Level 0 is the hardened twin of level 3: the same routes and transports with
+owner-only lookups and receipts, public share links disabled, no server-side
+manifest fields, an authorized OPTIONS on the admin route, a parameterized
+coupon lookup, an import host allowlist, no CORS headers, introspection
+disabled and a same-origin redirect allowlist. It is measured exactly like the
+other levels and must stay `not detected`/`blocked`; `confirmed`, `candidate`
+and `failed` are specificity failures.
+
+| Row group | Level 0 |
+|---|---|
+| 10 executable families | not detected (`blocked` for BOLA object read before the GraphQL-null fix) |
+| 6 gated families | dossier, no request sent |
+
+`results/NEGATIVE_CONTROL.md`: **PASS**, 16 rows, 0 failing. Levels 1-3 kept
+their previous verdicts. `run_matrix.py` writes that file and exits 2 on any
+unclean level 0 row; `scripts/gate.py` re-checks it without touching the lab.
+
+The control exposed one real gap: a GraphQL denial is `200` plus `null`, and
+`bola_object_read` reported that as `blocked` instead of `negative`. The
+detector now treats a 2xx that carries neither the object nor its owner as a
+negative (`test_null_graphql_object_for_the_peer_is_a_negative`).
+
+Focused regressions after the change: capability 73 tests OK, levels3 14 tests
+OK, gate 4 tests OK. Full suite on Kali: **3503 tests in 1125.627s, OK
+(skipped=1)**; `scripts/gate.py` reports PASS.
+
 ## Limits
 
 - The lab is loopback and synthetic; results prove detector behavior on these
   transports, not on a customer system.
+- Level 0 is a single hardened implementation. It raises the cost of a false
+  positive; it does not enumerate every safe way an API can answer.
 - Level 3 is intentionally vulnerable but structurally different. A
   `blocked` or `not detected` cell is a coverage finding, not a detector bug
   and not a reason to change detector logic.

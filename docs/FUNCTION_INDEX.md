@@ -653,8 +653,8 @@
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `reader(ctx: Context, template: str)` | 29 | راجع التنفيذ والـcallers في الملف. |
-| `run(ctx: Context)` | 43 | راجع التنفيذ والـcallers في الملف. |
+| `reader(ctx: Context, template: str)` | 31 | راجع التنفيذ والـcallers في الملف. |
+| `run(ctx: Context)` | 45 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/capabilities/bola_query_read.py
 
@@ -5013,6 +5013,17 @@
 |---|---:|---|
 | `main()` | 7 | راجع التنفيذ والـcallers في الملف. |
 
+## scripts/gate.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `child_env()` | 41 | راجع التنفيذ والـcallers في الملف. |
+| `run(label: str, command: list[str], timeout: int=1800)` | 50 | راجع التنفيذ والـcallers في الملف. |
+| `specificity_failures(payload: dict)` | 67 | Rows on level 0 that prove a detector is not specific. |
+| `load_matrix()` | 89 | راجع التنفيذ والـcallers في الملف. |
+| `print_result(result: dict)` | 98 | راجع التنفيذ والـcallers في الملف. |
+| `main(argv: list[str] | None=None)` | 106 | راجع التنفيذ والـcallers في الملف. |
+
 ## scripts/update_docs.py
 
 | الدالة / method | السطر | الوصف |
@@ -6245,12 +6256,12 @@
 | `BolaObjectIdentityTests.test_exact_identifier_confirms(self)` | 37 | راجع التنفيذ والـcallers في الملف. |
 | `BolaObjectIdentityTests.test_identifier_inside_a_number_is_not_identity(self)` | 46 | راجع التنفيذ والـcallers في الملف. |
 | `BolaObjectIdentityTests.test_identifier_inside_a_number_is_not_identity.handler(req, parts)` | 47 | راجع التنفيذ والـcallers في الملف. |
-| `BolaObjectIdentityTests.test_soft_404_route_cannot_confirm(self)` | 58 | راجع التنفيذ والـcallers في الملف. |
-| `BolaObjectIdentityTests.test_soft_404_route_cannot_confirm.handler(req, parts)` | 59 | راجع التنفيذ والـcallers في الملف. |
-| `BolaQueryIdentityTests.test_exact_query_identifier_confirms(self)` | 83 | راجع التنفيذ والـcallers في الملف. |
-| `BolaQueryIdentityTests.test_exact_query_identifier_confirms.handler(req, parts)` | 84 | راجع التنفيذ والـcallers في الملف. |
-| `BolaQueryIdentityTests.test_a_peer_object_with_another_id_does_not_confirm(self)` | 96 | راجع التنفيذ والـcallers في الملف. |
-| `BolaQueryIdentityTests.test_a_peer_object_with_another_id_does_not_confirm.handler(req, parts)` | 97 | راجع التنفيذ والـcallers في الملف. |
+| `BolaObjectIdentityTests.test_soft_404_route_cannot_confirm(self)` | 61 | راجع التنفيذ والـcallers في الملف. |
+| `BolaObjectIdentityTests.test_soft_404_route_cannot_confirm.handler(req, parts)` | 62 | راجع التنفيذ والـcallers في الملف. |
+| `BolaQueryIdentityTests.test_exact_query_identifier_confirms(self)` | 86 | راجع التنفيذ والـcallers في الملف. |
+| `BolaQueryIdentityTests.test_exact_query_identifier_confirms.handler(req, parts)` | 87 | راجع التنفيذ والـcallers في الملف. |
+| `BolaQueryIdentityTests.test_a_peer_object_with_another_id_does_not_confirm(self)` | 99 | راجع التنفيذ والـcallers في الملف. |
+| `BolaQueryIdentityTests.test_a_peer_object_with_another_id_does_not_confirm.handler(req, parts)` | 100 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_capability_bola_object_read.py
 
@@ -6263,7 +6274,7 @@
 | `BolaObjectReadTests.test_peer_denial_is_negative.peer(req, parts)` | 40 | راجع التنفيذ والـcallers في الملف. |
 | `BolaObjectReadTests.test_peer_2xx_without_the_marker_is_not_confirmed(self)` | 49 | راجع التنفيذ والـcallers في الملف. |
 | `BolaObjectReadTests.test_peer_2xx_without_the_marker_is_not_confirmed.handler(req, _parts)` | 50 | راجع التنفيذ والـcallers في الملف. |
-| `BolaObjectReadTests.test_missing_object_id_sends_nothing(self)` | 59 | راجع التنفيذ والـcallers في الملف. |
+| `BolaObjectReadTests.test_missing_object_id_sends_nothing(self)` | 61 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_capability_bola_query_read.py
 
@@ -6289,7 +6300,9 @@
 | `BolaTransportTests.test_post_only_query_lookup_sends_the_identifier_in_the_body.handler(req, parts)` | 55 | راجع التنفيذ والـcallers في الملف. |
 | `BolaTransportTests.test_graphql_object_is_confirmed_by_ownership_not_by_the_echo(self)` | 81 | The route answers veh-a for any id; only the owner field can prove it. |
 | `BolaTransportTests.test_unbound_graphql_without_declared_accounts_stays_blocked(self)` | 105 | راجع التنفيذ والـcallers في الملف. |
-| `BolaTransportTests.test_plain_get_still_uses_one_owner_control_and_one_peer_read(self)` | 124 | راجع التنفيذ والـcallers في الملف. |
+| `BolaTransportTests.test_null_graphql_object_for_the_peer_is_a_negative(self)` | 124 | GraphQL denies with 200 + null; that is object authz, not an error. |
+| `BolaTransportTests.test_null_graphql_object_for_the_peer_is_a_negative.handler(req, _parts)` | 126 | راجع التنفيذ والـcallers في الملف. |
+| `BolaTransportTests.test_plain_get_still_uses_one_owner_control_and_one_peer_read(self)` | 151 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_capability_coupon_sqli.py
 
@@ -7566,6 +7579,16 @@
 | `TestStep9Boundaries.test_web_import_stays_one_draft_and_never_shadow_extracts(self)` | 755 | راجع التنفيذ والـcallers في الملف. |
 | `TestStep9Boundaries.test_authoring_docs_note_g12_and_the_fences(self)` | 768 | راجع التنفيذ والـcallers في الملف. |
 
+## tests/test_gate_script.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `payload(rows)` | 15 | راجع التنفيذ والـcallers في الملف. |
+| `GateTests.test_negative_control_rows_pass(self)` | 20 | راجع التنفيذ والـcallers في الملف. |
+| `GateTests.test_confirmed_and_candidate_and_failed_are_failures(self)` | 26 | راجع التنفيذ والـcallers في الملف. |
+| `GateTests.test_a_missing_level_zero_is_a_failure_not_a_silent_pass(self)` | 33 | راجع التنفيذ والـcallers في الملف. |
+| `GateTests.test_focused_patterns_cover_the_capability_and_control_tests(self)` | 38 | راجع التنفيذ والـcallers في الملف. |
+
 ## tests/test_header_route_override.py
 
 | الدالة / method | السطر | الوصف |
@@ -7864,6 +7887,24 @@
 | `Levels3LabTests.test_level2_routes(self)` | 49 | راجع التنفيذ والـcallers في الملف. |
 | `Levels3LabTests.test_level3_structural_routes_and_methods(self)` | 58 | راجع التنفيذ والـcallers في الملف. |
 | `Levels3LabTests.test_profiles_cover_every_family(self)` | 71 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_levels3_negative_control.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `Level0PureDecisionTests.setUp(self)` | 19 | راجع التنفيذ والـcallers في الملف. |
+| `Level0PureDecisionTests.tearDown(self)` | 25 | راجع التنفيذ والـcallers في الملف. |
+| `Level0PureDecisionTests.test_redirect_allowlist(self)` | 28 | راجع التنفيذ والـcallers في الملف. |
+| `Level0PureDecisionTests.test_coupon_lookup_is_parameterized(self)` | 34 | راجع التنفيذ والـcallers في الملف. |
+| `Level0PureDecisionTests.test_ownership(self)` | 40 | راجع التنفيذ والـcallers في الملف. |
+| `Level0PureDecisionTests.test_public_receipt_carries_no_pii(self)` | 46 | راجع التنفيذ والـcallers في الملف. |
+| `Level0PureDecisionTests.test_graphql_vehicle_enforces_ownership(self)` | 51 | راجع التنفيذ والـcallers في الملف. |
+| `Level0PureDecisionTests.test_import_source_allowlist(self)` | 57 | راجع التنفيذ والـcallers في الملف. |
+| `Level0SurfaceTests.setUp(self)` | 65 | راجع التنفيذ والـcallers في الملف. |
+| `Level0SurfaceTests.tearDown(self)` | 69 | راجع التنفيذ والـcallers في الملف. |
+| `Level0SurfaceTests.surface(level)` | 73 | راجع التنفيذ والـcallers في الملف. |
+| `Level0SurfaceTests.test_level0_has_the_level3_route_surface(self)` | 88 | راجع التنفيذ والـcallers في الملف. |
+| `Level0SurfaceTests.test_profile_covers_the_control(self)` | 91 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_lfi_probe.py
 

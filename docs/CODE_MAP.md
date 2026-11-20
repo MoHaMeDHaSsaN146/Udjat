@@ -477,6 +477,7 @@
 - `app/zip_builder.py` — Deterministic stored-ZIP builder.
 - `scripts/build_curriculum_index.py` — Generate curriculum/CURRICULUM_INDEX.md (A1 census + SKILL CARDs).
 - `scripts/check.py` — One local verification command: documentation freshness, tests and template syntax.
+- `scripts/gate.py` — Fast gate for a change: focused tests, generated docs, negative control.
 - `scripts/update_docs.py` — Generate navigation documentation from the current source without importing the app.
 - `tests/capability_support.py` — Shared fixture transport for capability regression tests.
 - `tests/pilot_buffy_fixture.py` — Shared mocked-HTTP fixture for the Buffy CVE pilot tests (no network).
@@ -581,6 +582,7 @@
 - `tests/test_form_probe.py` — form_probe: only GET forms, only real parameters, and a marker that must survive raw.
 - `tests/test_frame_protection_check.py` — Clickjacking is judged from headers, and only from a response that can carry them.
 - `tests/test_framework_training.py` — Framework-training ingestion rollout.
+- `tests/test_gate_script.py` — The fast gate must fail closed on specificity, not pass on missing data.
 - `tests/test_header_route_override.py` — header-route-override: class probe for X-Original-URL-style trust.
 - `tests/test_heading_scope.py` — Heading masking under /docs/ must not swallow a real console.
 - `tests/test_host_title_gate.py` — “Live host” + HTTP 200 is not a vulnerability signal.
@@ -599,6 +601,7 @@
 - `tests/test_lab_training_ground_truth.py` — Decision 17.11 acceptance tests: the training-lab ground-truth stage.
 - `tests/test_ldap_idor_detectors.py` — Fixtures for the LDAP-injection and IDOR detectors (2026-11-11).
 - `tests/test_levels3_lab.py` — Focused checks for the isolated levels3 lab.
+- `tests/test_levels3_negative_control.py` — Level 0 is the hardened twin of level 3.
 - `tests/test_lfi_probe.py` — A-18: fuzz-hit class bridge + bounded lfi/path-traversal reflect probe.
 - `tests/test_llm_isolation.py` — A reviewer-restored format is evidence for its finding, not for the corpus.
 - `tests/test_llm_verdict.py` — The optional Anthropic gray-zone reviewer (app/llm_verdict.py).

@@ -36,11 +36,15 @@ wordlists/              dirs/params/xss/sqli/lfi
 projects/<name>/        project.db و.scope وruns/ وfuzz/
 watchlist/watchlist.db  البرامج والتنبيهات عبر المشاريع
 docs/                   هذه الأدلة
-scripts/                أدوات صيانة التوثيق
+scripts/                أدوات صيانة التوثيق وبوابة التحقق السريعة (gate.py)
 tests/                  regression واختبارات fixtures بدون targets خارجية
 ```
 
 المجلدان `.backup-20261015` و`Udjat-patched-diff` نسخ تاريخية، وليسا مصدر التطبيق الذي يعمل. لا تعدلهما باعتبارهما النسخة الأساسية. بيانات projects/watchlist ليست source code ولا تمسحها أثناء الصيانة.
+
+## بوابة التحقق السريعة
+
+`scripts/gate.py` (على Kali فقط) يشغّل في أقل من دقيقة: اختبارات capability وactive_web وlevels3 وgate، ثم `update_docs.py --check`، ثم التحقق من أن Level 0 في `labs/levels3/results/matrix.json` لا يحتوي أي `confirmed`/`candidate`/`failed`. غياب Level 0 فشل، وليس نجاحًا صامتًا. `--full` يشغّل السويت كاملًا، و`--run-matrix` يعيد القياس قبل التحقق. Level 0 هو التوأم المصلّب لـLevel 3 في `labs/levels3/labapp/level0.py`، وقياسه هو دليل النوعية (specificity) مقابل مستويات 1-3 المصابة.
 
 ## دورة البيانات
 
