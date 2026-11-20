@@ -9,7 +9,8 @@ from __future__ import annotations
 import re
 
 from app.capabilities._pricing import resolve_price
-from app.capabilities.base import Context, Result, dossier, ok, payload
+from app.capabilities.base import (Context, ReadyRequest, Result, dossier, ok,
+                                   payload)
 
 NAME = "balance_inflation"
 CATEGORY = "BUSLOGIC"
@@ -52,10 +53,34 @@ def run(ctx: Context) -> list[Result]:
         f"PUT <order> {quantity_field}={quantity} {status_field}={returned}",
         "read the credit balance before and after",
     ]
+    update_url = ctx.url(update)
+    for token in ("{order_id}", "<order_id>", "{id}", "<id>"):
+        update_url = update_url.replace(token, "<order-id>")
+    manual = [
+        ReadyRequest("POST", ctx.url(create),
+                     headers={**ctx.headers,
+                              "Content-Type": "application/json"},
+                     body={"product_id": product, "quantity": 1}),
+        ReadyRequest("PUT", update_url,
+                     headers={**ctx.headers,
+                              "Content-Type": "application/json"},
+                     body={quantity_field: quantity, status_field: returned}),
+    ]
     if not ctx.allow_state_change:
-        return [dossier(NAME, CATEGORY, ctx,
-                        "Balance inflation needs order creation and refund",
-                        steps, "state-changing order flow withheld")]
+        return [dossier(
+            NAME, CATEGORY, ctx,
+            "Balance inflation needs order creation and refund", steps,
+            "state-changing order flow withheld", requests=manual,
+            expected=(f"The refund credits roughly {quantity} product prices "
+                      "rather than one, because the client-supplied quantity "
+                      f"is accepted (threshold {threshold})."),
+            false_positive=("A 2xx without a credit increase past the "
+                            "threshold is not inflation; the quantity may be "
+                            "recomputed server-side from the order."),
+            limits=["The POST creates a real order and the PUT changes its "
+                    "quantity; clean both up.",
+                    "Large quantities can look like fraud to the target's "
+                    "monitoring; keep the declared test account."])]
     before = _credit(ctx, credit_route, credit_field)
     created = ctx.send("POST", ctx.url(create), headers=ctx.headers,
                        json_body={"product_id": product, "quantity": 1})

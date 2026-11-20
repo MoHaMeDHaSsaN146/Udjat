@@ -6,7 +6,8 @@ credential. State-changing, so gated behind ``allow_state_change``.
 """
 from __future__ import annotations
 
-from app.capabilities.base import Context, Result, dossier, fill, ok, text
+from app.capabilities.base import (Context, ReadyRequest, Result, dossier,
+                                   fill, ok, text)
 
 NAME = "internal_property_update"
 CATEGORY = "CONFIG"
@@ -36,10 +37,25 @@ def run(ctx: Context) -> list[Result]:
         "GET the object and confirm the server stored the marker",
         "restore the original value when the target is shared",
     ]
+    manual = ReadyRequest("PUT", url,
+                          headers={**ctx.headers,
+                                   "Content-Type": "application/json"},
+                          body={field: marker})
     if not ctx.allow_state_change:
-        return [dossier(NAME, CATEGORY, ctx,
-                        "Internal property update needs an object write",
-                        steps, "state-changing object update withheld")]
+        return [dossier(
+            NAME, CATEGORY, ctx,
+            "Internal property update needs an object write", steps,
+            "state-changing object update withheld", requests=[manual],
+            expected=(f"A GET of the same object afterwards contains the inert "
+                      f"marker {marker!r} in {field!r}: the server stored a "
+                      "client-supplied internal value."),
+            false_positive=("A 2xx that ignores the field and returns the old "
+                            "value is not mass assignment; compare the "
+                            "read-back with the pre-write body."),
+            limits=["This writes server state; capture the original value "
+                    "before the PUT and restore it afterwards.",
+                    "Use the declared test object, never another user's "
+                    "asset."])]
     written = ctx.send("PUT", url, headers=ctx.headers,
                        json_body={field: marker})
     if not ok(written):

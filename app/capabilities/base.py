@@ -449,20 +449,100 @@ def similar(owner: dict | None, peer: dict | None, marker: str = "") -> bool:
     return overlap >= 0.5 and (not marker or marker in text(peer))
 
 
+@dataclass
+class ReadyRequest:
+    """One operator-runnable request inside a dossier.
+
+    Values that identify the operator's session are replaced by a placeholder;
+    a dossier is committed and shared, so a live token must never be rendered
+    into it.
+    """
+
+    method: str
+    url: str
+    headers: dict = field(default_factory=dict)
+    body: object = None
+
+    def redacted_headers(self) -> dict:
+        hidden = ("authorization", "cookie", "x-auth-token", "x-api-key")
+        return {key: ("<owner-session>" if str(key).lower() in hidden
+                      else str(value))
+                for key, value in self.headers.items()}
+
+    def curl(self) -> str:
+        parts = ["curl -i -X", self.method.upper(), shlex.quote(self.url)]
+        for key, value in self.redacted_headers().items():
+            parts += ["-H", shlex.quote(f"{key}: {value}")]
+        if self.body is not None:
+            raw = self.body if isinstance(self.body, str) else json.dumps(
+                self.body, ensure_ascii=False)
+            parts += ["--data", shlex.quote(raw)]
+        return " ".join(parts)
+
+
+def _render_dossier(ctx: Context, title: str, steps: list[str], reason: str,
+                    requests: list[ReadyRequest], expected: str,
+                    false_positive: str, limits: list[str]) -> str:
+    lines = ["MANUAL VERIFICATION REQUIRED — DO NOT AUTO-RUN", "",
+             f"# {title}", ""]
+    if reason:
+        lines += [f"Withheld because: {reason}", ""]
+    if requests:
+        lines += ["## Request", ""]
+        for index, request in enumerate(requests, 1):
+            if len(requests) > 1:
+                lines += [f"{index}.", ""]
+            lines += ["```bash", request.curl(), "```", ""]
+    else:
+        lines += ["## Request", "", "(the URL is not derivable from the "
+                  "current profile; fill it from the target's inventory)", ""]
+    if steps:
+        lines += ["## Steps", ""] + [f"{i}. {step}" for i, step in
+                                    enumerate(steps, 1)] + [""]
+    if expected:
+        lines += ["## Expected if the target is weak", "", expected, ""]
+    if false_positive:
+        lines += ["## How to tell it apart from a false positive", "",
+                  false_positive, ""]
+    if limits:
+        lines += ["## Limits and warnings", ""] + [f"- {item}" for item in limits] + [""]
+    lines += ["## Human sign-off", "",
+              "- [ ] target is in scope for this engagement",
+              "- [ ] the account used is a declared test account",
+              "- [ ] the resulting state change is acceptable / restorable",
+              "- [ ] the response was compared with the false-positive check above",
+              ""]
+    return "\n".join(lines)
+
+
 def dossier(capability: str, category: str, ctx: Context, title: str,
-            steps: list[str], reason: str = "") -> Result:
-    """Evidence-only result for a critical or state-changing capability."""
+            steps: list[str], reason: str = "", *, requests: list[ReadyRequest]
+            | None = None, expected: str = "", false_positive: str = "",
+            limits: list[str] | None = None) -> Result:
+    """Evidence-only result for a critical or state-changing capability.
+
+    The operator gets a ready-to-run request, the weak-target response, the
+    false-positive discriminator and the limits, because the agent will never
+    send it (AGENTS.md section B).  Nothing here executes.
+    """
+    rendered = _render_dossier(ctx, title, steps, reason, requests or [],
+                               expected, false_positive, limits or [])
     return Result(
         capability, category, "dossier", title,
-        reason or "operator approval required before this capability sends a "
-                  "state-changing request",
+        (reason or "operator approval required before this capability sends "
+                   "a state-changing request")
+        + "; ready-to-run dossier, no request sent",
         critical=True,
         raw={"requires_manual_verification": True, "steps": steps,
+             "requests": [request.curl() for request in (requests or [])],
+             "dossier": rendered,
              "allow_state_change": bool(ctx.allow_state_change),
              "allow_critical": bool(ctx.allow_critical)},
     )
 
 
-__all__ = ["Context", "Result", "ok", "denied", "text", "payload",
-           "field_names", "json_values", "carries_value", "absent_id",
-           "fill", "similar", "dossier", "MAX_BODY", "TIMEOUT"]
+__all__ = ["Context", "Result", "IdentityRead", "ReadyRequest", "ok",
+           "denied", "text", "payload", "field_names", "json_values",
+           "find_key", "scalar_paths", "carries_value", "absent_id",
+           "owner_attribution", "fill", "similar", "dossier", "MAX_BODY",
+           "TIMEOUT"]

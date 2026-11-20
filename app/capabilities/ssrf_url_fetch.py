@@ -8,7 +8,8 @@ target may create a record from the request.
 """
 from __future__ import annotations
 
-from app.capabilities.base import Context, Result, dossier, ok, text
+from app.capabilities.base import (Context, ReadyRequest, Result, dossier, ok,
+                                   text)
 
 NAME = "ssrf_url_fetch"
 CATEGORY = "CONFIG"
@@ -42,12 +43,29 @@ def run(ctx: Context) -> list[Result]:
         f"serve {canary!r} from the callback and confirm it is returned",
         "use only a callback host you control",
     ]
-    if not ctx.allow_state_change:
-        return [dossier(NAME, CATEGORY, ctx,
-                        "SSRF callback needs an operator-approved request",
-                        steps, "state-changing callback request withheld")]
     body = {field: callback}
     body.update(ctx.profile.get("ssrf_extra") or {})
+    manual = ReadyRequest(method, ctx.url(route),
+                          headers={**ctx.headers,
+                                   "Content-Type": "application/json"},
+                          body=body)
+    if not ctx.allow_state_change:
+        return [dossier(
+            NAME, CATEGORY, ctx,
+            "SSRF callback needs an operator-approved request", steps,
+            "state-changing callback request withheld",
+            requests=[manual],
+            expected=(f"The response body, or the callback host log, shows "
+                      f"the canary {canary!r} that only the callback serves: "
+                      "the target fetched an operator-supplied URL."),
+            false_positive=("A 2xx that echoes the URL back without the "
+                            "canary is not proof, and a generic fetch error "
+                            "is not a negative by itself; confirm the "
+                            "inbound request in the callback log."),
+            limits=["Send exactly one request; the callback host must be one "
+                    "you control.",
+                    "The request may create a webhook/import record on the "
+                    "target; delete it afterwards."])]
     response = ctx.send(method, ctx.url(route), headers=ctx.headers,
                         json_body=body)
     if canary and canary in text(response):

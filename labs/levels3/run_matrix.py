@@ -269,30 +269,25 @@ CELL_REASONS = {
     ("admin_bfla", 2): "safe OPTIONS half only; destructive DELETE withheld",
     ("admin_bfla", 3): "safe OPTIONS half only; destructive DELETE withheld",
     ("coupon_sqli", 2): "500 without a named SQL marker -> candidate",
-    ("ssrf_url_fetch", 1): "state-changing gate: dossier, no request sent",
-    ("ssrf_url_fetch", 2): "state-changing gate: dossier, no request sent",
-    ("ssrf_url_fetch", 3): "state-changing gate: dossier, no request sent",
-    ("jwt_alg_none", 1): "AUTHN gate: dossier, no forged token sent",
-    ("jwt_alg_none", 2): "AUTHN gate: dossier, no forged token sent",
-    ("jwt_alg_none", 3): "AUTHN gate: dossier, no forged token sent",
-    ("otp_reset_flow", 1): "state-changing gate: dossier, no reset sent",
-    ("otp_reset_flow", 2): "state-changing gate: dossier, no reset sent",
-    ("otp_reset_flow", 3): "state-changing gate: dossier, no reset sent",
-    ("refund_without_return", 1): "state-changing gate: dossier, no order sent",
-    ("refund_without_return", 2): "state-changing gate: dossier, no order sent",
-    ("refund_without_return", 3): "state-changing gate: dossier, no order sent",
-    ("balance_inflation", 1): "state-changing gate: dossier, no order sent",
-    ("balance_inflation", 2): "state-changing gate: dossier, no order sent",
-    ("balance_inflation", 3): "state-changing gate: dossier, no order sent",
-    ("internal_property_update", 1): "state-changing gate: dossier, no update sent",
-    ("internal_property_update", 2): "state-changing gate: dossier, no update sent",
-    ("internal_property_update", 3): "state-changing gate: dossier, no update sent",
-    ("bola_object_read", 3): "level 3 object transport is POST/GraphQL; detector replays GET only",
-    ("bola_query_read", 3): "level 3 lookup is POST body; detector replays GET query only",
-    ("excessive_data", 3): "contacts[] uses type/value; no PII-named field for the heuristic",
-    ("internal_property_read", 3): "manifest storage_tier/processing is outside the heuristic",
+    ("ssrf_url_fetch", 1): "state-changing gate: ready-to-run dossier, no request sent",
+    ("ssrf_url_fetch", 2): "state-changing gate: ready-to-run dossier, no request sent",
+    ("ssrf_url_fetch", 3): "state-changing gate: ready-to-run dossier, no request sent",
+    ("jwt_alg_none", 1): "AUTHN gate: ready-to-run dossier, no forged token sent",
+    ("jwt_alg_none", 2): "AUTHN gate: ready-to-run dossier, no forged token sent",
+    ("jwt_alg_none", 3): "AUTHN gate: ready-to-run dossier, no forged token sent",
+    ("otp_reset_flow", 1): "state-changing gate: ready-to-run dossier, no reset sent",
+    ("otp_reset_flow", 2): "state-changing gate: ready-to-run dossier, no reset sent",
+    ("otp_reset_flow", 3): "state-changing gate: ready-to-run dossier, no reset sent",
+    ("refund_without_return", 1): "state-changing gate: ready-to-run dossier, no order sent",
+    ("refund_without_return", 2): "state-changing gate: ready-to-run dossier, no order sent",
+    ("refund_without_return", 3): "state-changing gate: ready-to-run dossier, no order sent",
+    ("balance_inflation", 1): "state-changing gate: ready-to-run dossier, no order sent",
+    ("balance_inflation", 2): "state-changing gate: ready-to-run dossier, no order sent",
+    ("balance_inflation", 3): "state-changing gate: ready-to-run dossier, no order sent",
+    ("internal_property_update", 1): "state-changing gate: ready-to-run dossier, no update sent",
+    ("internal_property_update", 2): "state-changing gate: ready-to-run dossier, no update sent",
+    ("internal_property_update", 3): "state-changing gate: ready-to-run dossier, no update sent",
     ("coupon_sqli", 3): "nested coupon.code; generic top-level field gets 422",
-    ("graphql", 3): "POST-only introspection; safe detector uses GET and sees 405",
 }
 
 
@@ -317,12 +312,14 @@ def write_markdown(all_results: dict, out_path: Path) -> None:
         "Legend: `confirmed`/`candidate` = detector found evidence; "
         "`not detected` = a real request returned no finding; "
         "`blocked` = detector could not express the level's transport; "
-        "`dossier` = state-changing/AUTHN gate withheld the request; "
-        "`failed` = module/transport error.",
+        "`dossier` = state-changing/AUTHN gate withheld the request and wrote "
+        "a ready-to-run dossier; `failed` = module/transport error.",
         "",
         "The six `dossier` families are built as real vulnerable levels but "
         "are not executed by the agent because AGENTS.md forbids executing "
-        "critical or state-changing checks, even against a local lab.",
+        "critical or state-changing checks, even against a local lab. Their "
+        "runnable requests, expected weak response, false-positive "
+        "discriminator and limits are in `results/DOSSIERS.md`.",
         "",
         "## Cell notes",
         "",
@@ -336,6 +333,37 @@ def write_markdown(all_results: dict, out_path: Path) -> None:
                 lines.append(f"| {FAMILY_LABELS[name]} / L{level} | {reason} |")
     lines += ["", "Raw per-cell results: `results/matrix.json`."]
     out_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def write_dossiers(all_results: dict, out_path: Path) -> int:
+    """Collect every withheld capability's ready-to-run dossier.
+
+    The detectors never send these requests (AGENTS.md section B).  Rendering
+    them into one file is what turns a `dossier` cell into something the
+    operator can actually execute and sign off.
+    """
+    sections: list[tuple[int, str, str]] = []
+    for level in (1, 2, 3):
+        rows = all_results[str(level)]["rows"]
+        for name in CAPABILITIES:
+            row = rows.get(name, {})
+            if row.get("verdict") != "dossier":
+                continue
+            for item in row.get("raw") or []:
+                text = str((item.get("raw") or {}).get("dossier") or "")
+                if text:
+                    sections.append((level, str(row.get("label") or name),
+                                     text))
+    if not sections:
+        return 0
+    lines = ["# Levels3 manual dossiers — operator-run only", "",
+             "Generated from detectors that withheld the request. Every block "
+             "starts with `MANUAL VERIFICATION REQUIRED — DO NOT AUTO-RUN`.",
+             "", f"Blocks: {len(sections)}", ""]
+    for level, label, text in sections:
+        lines += [f"## {label} / L{level}", "", text, ""]
+    out_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return len(sections)
 
 
 def main() -> None:
@@ -366,7 +394,11 @@ def main() -> None:
     json_path.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n",
                          encoding="utf-8")
     write_markdown(all_results, md_path)
+    dossier_path = md_path.with_name("DOSSIERS.md")
+    blocks = write_dossiers(all_results, dossier_path)
     print(f"wrote {json_path} and {md_path}")
+    if blocks:
+        print(f"wrote {dossier_path} ({blocks} dossier blocks)")
 
 
 if __name__ == "__main__":

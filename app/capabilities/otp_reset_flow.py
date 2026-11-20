@@ -12,7 +12,8 @@ from __future__ import annotations
 
 import re
 
-from app.capabilities.base import Context, Result, dossier, ok, payload
+from app.capabilities.base import (Context, ReadyRequest, Result, dossier, ok,
+                                   payload)
 
 NAME = "otp_reset_flow"
 CATEGORY = "AUTHN"
@@ -59,12 +60,28 @@ def run(ctx: Context) -> list[Result]:
         "submit the OTP to the check endpoint for the same test account",
         "confirm the password change, then restore the account's password",
     ]
+    manual = ReadyRequest("POST", ctx.url(reset_route),
+                          headers={**ctx.headers,
+                                   "Content-Type": "application/json"},
+                          body={email_field: email})
     if not ctx.allow_state_change:
-        return [dossier(NAME, CATEGORY, ctx,
-                        "OTP reset flow needs an operator-approved test account",
-                        steps,
-                        "state-changing reset request withheld: set "
-                        "allow_state_change with a declared test account")]
+        return [dossier(
+            NAME, CATEGORY, ctx,
+            "OTP reset flow needs an operator-approved test account", steps,
+            "state-changing reset request withheld: set allow_state_change "
+            "with a declared test account",
+            requests=[manual],
+            expected=("The reset response itself carries a code-named numeric "
+                      "field (otp/code/token) for the declared test account, "
+                      "instead of only saying \"sent\"."),
+            false_positive=("A 200 with {\"sent\": true} and no code is not a "
+                            "disclosure; the code may arrive by mail/SMS, so "
+                            "check the delivery channel before concluding."),
+            limits=["Only the operator-declared test account; never a "
+                    "discovered victim address.",
+                    "One reset request per run; the account is locked/rate "
+                    "limited after repeated resets.",
+                    "Restore the account's password after the manual check."])]
     response = ctx.send("POST", ctx.url(reset_route), json_body={
         email_field: email})
     if not ok(response):

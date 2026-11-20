@@ -8,7 +8,8 @@ return step. State-changing, so gated behind ``allow_state_change``.
 from __future__ import annotations
 
 from app.capabilities._pricing import resolve_price
-from app.capabilities.base import Context, Result, dossier, ok, payload
+from app.capabilities.base import (Context, ReadyRequest, Result, dossier, ok,
+                                   payload)
 
 NAME = "refund_without_return"
 CATEGORY = "BUSLOGIC"
@@ -51,10 +52,34 @@ def run(ctx: Context) -> list[Result]:
         f"{status_field}={returned}",
         "read the credit balance before and after",
     ]
+    update_url = ctx.url(update)
+    for token in ("{order_id}", "<order_id>", "{id}", "<id>"):
+        update_url = update_url.replace(token, "<order-id>")
+    manual = [
+        ReadyRequest("POST", ctx.url(create),
+                     headers={**ctx.headers,
+                              "Content-Type": "application/json"},
+                     body={"product_id": product, "quantity": 1}),
+        ReadyRequest("PUT", update_url,
+                     headers={**ctx.headers,
+                              "Content-Type": "application/json"},
+                     body={status_field: returned}),
+    ]
     if not ctx.allow_state_change:
-        return [dossier(NAME, CATEGORY, ctx,
-                        "Refund without return needs order creation",
-                        steps, "state-changing order flow withheld")]
+        return [dossier(
+            NAME, CATEGORY, ctx,
+            "Refund without return needs order creation", steps,
+            "state-changing order flow withheld", requests=manual,
+            expected=(f"After the PUT, GET {credit_route} shows the balance "
+                      f"raised by exactly one product price ({fallback_price} "
+                      "in this profile) without any return/shipment proof."),
+            false_positive=("A 2xx on the status update without a matching "
+                            "credit change is not a refund; a 409/422 asking "
+                            "for return proof is a negative."),
+            limits=["The POST creates a real order on the target; cancel or "
+                    "delete it afterwards.",
+                    "Use the declared test account; balances may be "
+                    "persistent."])]
     before = _credit(ctx, credit_route, credit_field)
     created = ctx.send("POST", ctx.url(create), headers=ctx.headers,
                        json_body={"product_id": product, "quantity": 1})

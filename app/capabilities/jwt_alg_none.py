@@ -12,7 +12,8 @@ import base64
 import json
 import time
 
-from app.capabilities.base import Context, Result, denied, dossier, ok, similar, text
+from app.capabilities.base import (Context, ReadyRequest, Result, denied,
+                                   dossier, ok, similar, text)
 
 NAME = "jwt_alg_none"
 CATEGORY = "AUTHN"
@@ -64,12 +65,26 @@ def run(ctx: Context) -> list[Result]:
         f"GET {url} with Authorization: Bearer {forged}",
         f"compare the response with the original session for subject {subject!r}",
     ]
+    manual = ReadyRequest("GET", url,
+                          headers={"Authorization": "Bearer " + forged})
     if not ctx.allow_critical:
-        return [dossier(NAME, CATEGORY, ctx,
-                        "Unsigned-JWT acceptance is an authentication check",
-                        steps,
-                        "AUTHN capability withheld: set allow_critical after "
-                        "reviewing the captured token and safe route")]
+        return [dossier(
+            NAME, CATEGORY, ctx,
+            "Unsigned-JWT acceptance is an authentication check", steps,
+            "AUTHN capability withheld: set allow_critical after reviewing "
+            "the captured token and safe route",
+            requests=[manual],
+            expected=(f"GET {route} with the unsigned token answers 200 and "
+                      f"the body matches the captured session for subject "
+                      f"{subject!r} (same JSON shape / subject field)."),
+            false_positive=("A 2xx that is a generic error page or a login "
+                            "page carries no claimed subject and is not "
+                            "acceptance; a 401/403 is a negative."),
+            limits=["Use the declared test account's token only; refresh the "
+                    "session if it expired and do not replay this on a "
+                    "shared account.",
+                    "Send one request; the forger does not touch the "
+                    "account, but the server may log the attempt."])]
     owner = ctx.get(url, headers=ctx.headers)
     owner_status = int(owner.get("status") or 0)
     if owner_status in (401, 403):
