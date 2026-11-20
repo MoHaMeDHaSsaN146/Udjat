@@ -1,15 +1,18 @@
-"""Safe-default access-control bypass probes (GET only).
+"""Safe-default access-control bypass probes (read-only verbs).
 
 Runs the read-only bypass capabilities against the project's endpoint
 inventory without needing a session:
 
 * ``middleware_subrequest_bypass`` — subrequest header changes the decision;
 * ``path_normalization_bypass`` — proxy/origin path disagreement;
-* ``trusted_header_bypass`` — forwarding headers treated as identity.
+* ``trusted_header_bypass`` — forwarding headers treated as identity;
+* ``privilege_parameter_probe`` — client-supplied role/debug flags;
+* ``api_version_rollback`` — an older version of the same protected route;
+* ``method_tampering_bypass`` — HEAD answers where GET is denied.
 
-Every module owns its own baseline + control + recheck, and the opener is the
-scope-checked one. The collector is in the default plan; it sends at most
-``MAX_REQUESTS`` GETs and stores no response body.
+Every module owns its own baseline + controls + recheck, and the opener is
+the scope-checked one. The collector is in the default plan; it sends at most
+``MAX_REQUESTS`` GET/HEAD requests and stores no response body.
 """
 from __future__ import annotations
 
@@ -29,8 +32,11 @@ MODULES = (
     "middleware_subrequest_bypass",
     "path_normalization_bypass",
     "trusted_header_bypass",
+    "privilege_parameter_probe",
+    "api_version_rollback",
+    "method_tampering_bypass",
 )
-MAX_REQUESTS = 80
+MAX_REQUESTS = 140
 
 
 def _opener(req, timeout=10):

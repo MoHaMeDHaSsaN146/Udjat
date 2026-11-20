@@ -65,6 +65,7 @@
 - `app/capabilities/_bypass.py` — Shared two-request confirmation for read-only access-control bypasses.
 - `app/capabilities/_pricing.py` — Resolve a product price from the target before using the profile fallback.
 - `app/capabilities/admin_bfla.py` — Admin route BFLA: is an admin-looking route reachable by a restricted user?
+- `app/capabilities/api_version_rollback.py` — Older API versions of a protected route are still served.
 - `app/capabilities/balance_inflation.py` — Balance inflation: does an order update accept a client quantity before a refund?
 - `app/capabilities/base.py` — Shared, transport-injectable context for capability modules.
 - `app/capabilities/bola_object_read.py` — BOLA object read: replay one object URL with an owner and a peer session.
@@ -74,9 +75,11 @@
 - `app/capabilities/internal_property_read.py` — Internal property exposure: does an object response carry server-only fields?
 - `app/capabilities/internal_property_update.py` — Internal property update: is a server-only field writable through the object PUT?
 - `app/capabilities/jwt_alg_none.py` — JWT alg=none: does the service accept an unsigned token with a claimed subject?
+- `app/capabilities/method_tampering_bypass.py` — Method-based access-control bypass on a protected route.
 - `app/capabilities/middleware_subrequest_bypass.py` — Middleware auth bypass through an internal request header.
 - `app/capabilities/otp_reset_flow.py` — OTP reset flow: is the one-time code disclosed by the reset response?
 - `app/capabilities/path_normalization_bypass.py` — Path-normalization auth bypass on a protected route.
+- `app/capabilities/privilege_parameter_probe.py` — Client-supplied privilege flags on a protected GET route.
 - `app/capabilities/refund_without_return.py` — Refund without return: can an order be marked returned and refunded directly?
 - `app/capabilities/ssrf_url_fetch.py` — SSRF URL fetch: does a URL-accepting field make the server fetch our canary?
 - `app/capabilities/trusted_header_bypass.py` — Trusted-header auth bypass on a protected route.
@@ -363,7 +366,7 @@
 - `app/collectors/authz_matrix.py` — Read-only GET authorization matrix collector.
 - `app/collectors/broken_links_check.py` — broken_links_check: dangling outbound references (cheap reuse, no crawl).
 - `app/collectors/browser_discovery.py` — browser_discovery: opt-in managed-browser route discovery.
-- `app/collectors/bypass_probes.py` — Safe-default access-control bypass probes (GET only).
+- `app/collectors/bypass_probes.py` — Safe-default access-control bypass probes (read-only verbs).
 - `app/collectors/capabilities.py` — Capability collector: run the generic modules against the current project.
 - `app/collectors/cdn_bypass.py` — cdn_bypass: guess the real origin IP behind a CDN-fronted host.
 - `app/collectors/cdn_detect.py` — cdn_detect: identify CDN-fronting from headers + rDNS + public IP lists.
@@ -512,6 +515,7 @@
 - `tests/test_active_web_meta_refresh.py` — Regression: open redirect must see an HTML meta refresh, not only 3xx.
 - `tests/test_adapters.py` — Phase 17 decision 6 — adapter contracts: bounded local probes, pinned
 - `tests/test_api_specs.py` — Phase 17 decision 9 — API schema import (OpenAPI / GraphQL / .well-known)
+- `tests/test_api_version_rollback.py` — Older version, unknown-version control and hardened twin for the version probe.
 - `tests/test_auth_crawl_har.py` — Phase 17 decision 8 — authenticated crawling + role-diff + passive HAR import.
 - `tests/test_auth_stage.py` — Regression tests for the run-scoped authenticated-request stage.
 - `tests/test_authlogin.py` — A1: operator-supplied authenticated testing.
@@ -615,6 +619,7 @@
 - `tests/test_logs.py` — Focused checks for the dashboard's redacted terminal log surface.
 - `tests/test_matcher_evidence.py` — Evidence-scoring matcher tests (2026-10-22 redesign).
 - `tests/test_menu_routes.py` — menu_routes: a POST <select> menu declares routes the crawler cannot see.
+- `tests/test_method_tampering_bypass.py` — HEAD-only method tampering, a missing-route control and a hardened twin.
 - `tests/test_middleware_subrequest_bypass.py` — Three structural shapes of the same middleware bypass, plus controls.
 - `tests/test_mutation_gate.py` — The mutation gate: deny by default, never approve itself, always audit.
 - `tests/test_oast.py` — OAST protocol interoperability fixture, consent, privacy and correlation.
@@ -888,6 +893,7 @@
 - `tests/test_post_probe.py` — post_probe must never POST without an explicit allowlist entry.
 - `tests/test_price_stored_header.py` — Business-logic and stored-header checks, and the mapping-table override.
 - `tests/test_prioritization.py` — Pinned SSVC, feed freshness and graph hypotheses never imply execution.
+- `tests/test_privilege_parameter_probe.py` — Privilege flag, specificity control and hardened twin for the flag probe.
 - `tests/test_probe_capabilities.py` — Generic probe engine, WebSocket probe and ZIP builder tests.
 - `tests/test_project_index_row.py` — The projects index must cost one connection per project, not five.
 - `tests/test_project_settings.py` — بدون وصف على مستوى الملف

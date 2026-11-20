@@ -587,8 +587,8 @@
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `looks_denied(resp: dict)` | 18 | راجع التنفيذ والـcallers في الملف. |
-| `evaluate(ctx: Context, name: str, category: str, url: str, attempts: list[tuple[str, str, dict]])` | 26 | ``attempts`` is ``(label, url, headers)`` in cheapest-first order. |
+| `looks_denied(resp: dict)` | 19 | راجع التنفيذ والـcallers في الملف. |
+| `evaluate(ctx: Context, name: str, category: str, url: str, attempts: list[tuple[str, str, dict]], controls: list[tuple[str, str, dict]] | None=None)` | 27 | ``attempts`` is ``(label, url, headers)`` in cheapest-first order. |
 
 ## app/capabilities/_pricing.py
 
@@ -605,6 +605,15 @@
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
 | `run(ctx: Context)` | 18 | راجع التنفيذ والـcallers في الملف. |
+
+## app/capabilities/api_version_rollback.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_route(ctx: Context)` | 27 | راجع التنفيذ والـcallers في الملف. |
+| `_rewrite(path: str, version: str)` | 44 | راجع التنفيذ والـcallers في الملف. |
+| `_variants(path: str)` | 48 | راجع التنفيذ والـcallers في الملف. |
+| `run(ctx: Context)` | 62 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/capabilities/balance_inflation.py
 
@@ -703,6 +712,14 @@
 | `_payload(token: str)` | 28 | راجع التنفيذ والـcallers في الملف. |
 | `run(ctx: Context)` | 40 | راجع التنفيذ والـcallers في الملف. |
 
+## app/capabilities/method_tampering_bypass.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_routes(ctx: Context)` | 29 | راجع التنفيذ والـcallers في الملف. |
+| `_run_route(ctx: Context, path: str)` | 50 | راجع التنفيذ والـcallers في الملف. |
+| `run(ctx: Context)` | 91 | راجع التنفيذ والـcallers في الملف. |
+
 ## app/capabilities/middleware_subrequest_bypass.py
 
 | الدالة / method | السطر | الوصف |
@@ -726,6 +743,15 @@
 | `_variants(path: str)` | 27 | راجع التنفيذ والـcallers في الملف. |
 | `_route(ctx: Context)` | 42 | راجع التنفيذ والـcallers في الملف. |
 | `run(ctx: Context)` | 58 | راجع التنفيذ والـcallers في الملف. |
+
+## app/capabilities/privilege_parameter_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_append(url: str, key: str, value: str)` | 32 | راجع التنفيذ والـcallers في الملف. |
+| `_route(ctx: Context)` | 39 | راجع التنفيذ والـcallers في الملف. |
+| `_cookie(headers: dict)` | 55 | راجع التنفيذ والـcallers في الملف. |
+| `run(ctx: Context)` | 62 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/capabilities/refund_without_return.py
 
@@ -2972,12 +2998,12 @@
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `_opener(req, timeout=10)` | 36 | راجع التنفيذ والـcallers في الملف. |
-| `_origin(project: Project)` | 40 | راجع التنفيذ والـcallers في الملف. |
-| `_routes(project: Project, scheme: str)` | 52 | راجع التنفيذ والـcallers في الملف. |
-| `_run_module(name: str, ctx: Context)` | 79 | راجع التنفيذ والـcallers في الملف. |
-| `_findings(results, base_host: str)` | 84 | راجع التنفيذ والـcallers في الملف. |
-| `run(project: Project, workdir: Path)` | 112 | راجع التنفيذ والـcallers في الملف. |
+| `_opener(req, timeout=10)` | 42 | راجع التنفيذ والـcallers في الملف. |
+| `_origin(project: Project)` | 46 | راجع التنفيذ والـcallers في الملف. |
+| `_routes(project: Project, scheme: str)` | 58 | راجع التنفيذ والـcallers في الملف. |
+| `_run_module(name: str, ctx: Context)` | 85 | راجع التنفيذ والـcallers في الملف. |
+| `_findings(results, base_host: str)` | 90 | راجع التنفيذ والـcallers في الملف. |
+| `run(project: Project, workdir: Path)` | 118 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/collectors/capabilities.py
 
@@ -5088,10 +5114,12 @@
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `Handler.log_message(self, *args)` | 25 | راجع التنفيذ والـcallers في الملف. |
-| `Handler.do_GET(self)` | 28 | راجع التنفيذ والـcallers في الملف. |
-| `Handler.route(raw, headers)` | 39 | راجع التنفيذ والـcallers في الملف. |
-| `start()` | 59 | راجع التنفيذ والـcallers في الملف. |
+| `_opens_for_flag(query: str, headers)` | 34 | راجع التنفيذ والـcallers في الملف. |
+| `Handler.log_message(self, *args)` | 43 | راجع التنفيذ والـcallers في الملف. |
+| `Handler.do_GET(self)` | 46 | راجع التنفيذ والـcallers في الملف. |
+| `Handler.do_HEAD(self)` | 56 | راجع التنفيذ والـcallers في الملف. |
+| `Handler.route(raw, headers, query='', head=False)` | 65 | راجع التنفيذ والـcallers في الملف. |
+| `start()` | 115 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/capability_support.py
 
@@ -5702,6 +5730,18 @@
 | `ApiSpecsWebTests.test_page_lists_operations(self)` | 361 | راجع التنفيذ والـcallers في الملف. |
 | `ApiSpecsWebTests.test_local_import_via_web_is_passive(self)` | 371 | راجع التنفيذ والـcallers في الملف. |
 | `ApiSpecsWebTests.test_active_actions_require_consent_and_scope(self)` | 383 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_api_version_rollback.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `ApiVersionRollbackTests.setUpClass(cls)` | 17 | راجع التنفيذ والـcallers في الملف. |
+| `ApiVersionRollbackTests.tearDownClass(cls)` | 21 | راجع التنفيذ والـcallers في الملف. |
+| `ApiVersionRollbackTests.verdict(self, path)` | 25 | راجع التنفيذ والـcallers في الملف. |
+| `ApiVersionRollbackTests.test_previous_version_is_confirmed(self)` | 32 | راجع التنفيذ والـcallers في الملف. |
+| `ApiVersionRollbackTests.test_hardened_twin_stays_negative(self)` | 37 | راجع التنفيذ والـcallers في الملف. |
+| `ApiVersionRollbackTests.test_unknown_version_answering_is_only_a_candidate(self)` | 41 | راجع التنفيذ والـcallers في الملف. |
+| `ApiVersionRollbackTests.test_unversioned_route_is_blocked(self)` | 46 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_auth_crawl_har.py
 
@@ -8057,6 +8097,18 @@
 | `MenuRoutesRunTests.test_menu_after_many_small_forms_is_not_skipped.request(url, headers, data=None)` | 292 | راجع التنفيذ والـcallers في الملف. |
 | `MenuRoutesRunTests.test_largest_menu_gets_the_option_budget_first(self)` | 305 | Discovery must precede submission: with a one-option budget, the |
 | `MenuRoutesRunTests.test_largest_menu_gets_the_option_budget_first.request(url, headers, data=None)` | 337 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_method_tampering_bypass.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `MethodTamperingTests.setUpClass(cls)` | 17 | راجع التنفيذ والـcallers في الملف. |
+| `MethodTamperingTests.tearDownClass(cls)` | 21 | راجع التنفيذ والـcallers في الملف. |
+| `MethodTamperingTests.verdict(self, path)` | 25 | راجع التنفيذ والـcallers في الملف. |
+| `MethodTamperingTests.test_head_opens_where_get_denies(self)` | 32 | راجع التنفيذ والـcallers في الملف. |
+| `MethodTamperingTests.test_hardened_twin_stays_negative(self)` | 35 | راجع التنفيذ والـcallers في الملف. |
+| `MethodTamperingTests.test_head_answering_for_missing_routes_is_only_a_candidate(self)` | 38 | راجع التنفيذ والـcallers في الملف. |
+| `MethodTamperingTests.test_public_route_is_blocked(self)` | 41 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_middleware_subrequest_bypass.py
 
@@ -11850,6 +11902,19 @@
 | `PriorityTests.test_graph_cycle_unknown_confidence_outscope_and_hard_caps.edge(left, right, evidence)` | 90 | راجع التنفيذ والـcallers في الملف. |
 | `PriorityTests.test_review_project_isolation_and_web_no_network(self)` | 108 | راجع التنفيذ والـcallers في الملف. |
 | `PriorityTests.test_review_is_append_only_and_changed_fingerprint_requires_fresh_context(self)` | 125 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_privilege_parameter_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `PrivilegeParameterTests.setUpClass(cls)` | 17 | راجع التنفيذ والـcallers في الملف. |
+| `PrivilegeParameterTests.tearDownClass(cls)` | 21 | راجع التنفيذ والـcallers في الملف. |
+| `PrivilegeParameterTests.verdict(self, path, headers=None)` | 25 | راجع التنفيذ والـcallers في الملف. |
+| `PrivilegeParameterTests.test_admin_flag_is_confirmed(self)` | 32 | راجع التنفيذ والـcallers في الملف. |
+| `PrivilegeParameterTests.test_hardened_twin_stays_negative(self)` | 37 | راجع التنفيذ والـcallers في الملف. |
+| `PrivilegeParameterTests.test_any_parameter_is_only_a_candidate(self)` | 40 | راجع التنفيذ والـcallers في الملف. |
+| `PrivilegeParameterTests.test_public_route_is_blocked(self)` | 44 | راجع التنفيذ والـcallers في الملف. |
+| `PrivilegeParameterTests.test_cookie_flag_is_tried_when_a_session_exists(self)` | 47 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_probe_capabilities.py
 

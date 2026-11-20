@@ -2,6 +2,39 @@
 
 > اقرأ `AGENTS.md` أولًا (الخطة الثابتة)، ثم هذا الملف (الحالة الحالية)، قبل أي شغل في أي session.
 
+## Pentester Land body-level coverage + three read-only bypass probes (2026-11-20, late)
+
+**Bodies actually read:** all **6,526** unique write-up links from the export
+were fetched once, per host at most one request per 1.0-1.2 s and only after
+that host's `robots.txt`. **3,473** produced readable prose (median **7,412**
+chars, capped at 15,000); **1,840** were publisher-blocked (401/403/429, most
+of Medium), **87** were refused by robots, **723** were transport/timeout
+errors and **73** were near-empty 2xx bodies. Text lives in
+`/tmp/udjat_bodies/pentesterland.jsonl` only; no article text is stored or
+quoted in the repository.
+
+**What the bodies changed:** the classifier counted 67 technique families.
+The previously uncovered families with real corpus support were API version
+rollback (**178** bodies), client-supplied privilege/magic flags (**19 + 27**)
+and method tampering (**38**). Three read-only modules encode them:
+
+- `app/capabilities/privilege_parameter_probe.py` — `admin=true`,
+  `is_admin=1`, `role=admin`, `debug=1`, `internal=1`, or an `admin=1`
+  cookie; an unrelated parameter is the specificity control.
+- `app/capabilities/api_version_rollback.py` — rewrites only the `/vN/`
+  segment and requires an unknown version (`/v999/`) plus a header-less
+  recheck to stay denied.
+- `app/capabilities/method_tampering_bypass.py` — GET denied, HEAD answered;
+  HEAD on a missing route and the GET recheck must both stay denied.
+
+`_bypass.evaluate` now accepts caller-supplied specificity controls, so a
+route that stopped enforcing authorization cannot be confirmed. The
+default-plan `bypass_probes` collector runs all six modules with a 140
+request budget (GET/HEAD only, no body stored). Focused checks: **13 tests
+OK** across the three new files; the three shared-helper consumers and the
+collector test stayed green. Body-level report:
+`Agent Talk/11-20-2026/agent1-source-pentesterland-coverage.md`.
+
 ## crAPI auth-stage correction — five clean cycles (2026-11-17, later)
 
 **Why the earlier 0/18 was not a settled result:** the saved bearer sessions

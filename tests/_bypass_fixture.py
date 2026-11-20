@@ -3,11 +3,19 @@
 Three protected routes that open under different normalizations or trusted
 headers, a hardened twin that never opens, a route that opens for any header
 (specificity control) and a public route.
+
+Later read-only probes add their own shapes: a route that denies GET but
+answers HEAD, a route that opens for a privilege flag, and a versioned route
+whose older prefix is still mounted.  Each has a hardened twin and an
+"anything opens it" control so a module cannot confirm on a route that simply
+stopped enforcing authorization.
 """
 from __future__ import annotations
 
 import http.server
+import re
 import threading
+import urllib.parse
 
 NORMALIZED = {
     "/admin": {"/admin/.", "/admin/..;/", "/%2e/admin", "//admin", "/admin%2f"},
@@ -19,6 +27,16 @@ HEADER_OPEN = {
     "/staff/panel": ("X-Original-URL", "/staff/panel"),
     "/internal/reports": ("X-Rewrite-URL", "/internal/reports"),
 }
+PRIVILEGE_FLAGS = {"admin": "true", "is_admin": "1", "role": "admin",
+                   "debug": "1", "internal": "1"}
+
+
+def _opens_for_flag(query: str, headers) -> bool:
+    values = urllib.parse.parse_qs(query or "", keep_blank_values=True)
+    for key, expected in PRIVILEGE_FLAGS.items():
+        if values.get(key) == [expected]:
+            return True
+    return "admin=1" in (headers.get("Cookie") or "")
 
 
 class Handler(http.server.BaseHTTPRequestHandler):
@@ -26,8 +44,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
         pass
 
     def do_GET(self):  # noqa: N802 - http.server contract
-        raw = self.path.split("?", 1)[0]
-        status, body = self.route(raw, self.headers)
+        raw, _, query = self.path.partition("?")
+        status, body = self.route(raw, self.headers, query)
         data = body.encode("utf-8")
         self.send_response(status)
         self.send_header("Content-Type", "text/plain")
@@ -35,14 +53,52 @@ class Handler(http.server.BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(data)
 
+    def do_HEAD(self):  # noqa: N802 - http.server contract
+        raw, _, query = self.path.partition("?")
+        status, _body = self.route(raw, self.headers, query, head=True)
+        self.send_response(status)
+        self.send_header("Content-Type", "text/plain")
+        self.send_header("Content-Length", "0")
+        self.end_headers()
+
     @staticmethod
-    def route(raw, headers):
+    def route(raw, headers, query="", head=False):
         if raw == "/admin/hardened":
             return 403, "denied by middleware"
         if raw == "/admin/anyheader":
             if headers.get("X-Udjat-Control") or headers.get("X-Forwarded-For"):
                 return 200, "LEAK"
             return 403, "denied"
+        if raw == "/admin/head-only":
+            return (200, "HEAD") if head else (403, "denied")
+        if raw == "/admin/head-hardened":
+            return 403, "denied"
+        if raw.startswith("/admin/head-any"):
+            return (200, "HEAD") if head else (403, "denied")
+        if raw == "/admin/param":
+            if _opens_for_flag(query, headers):
+                return 200, "PROTECTED /admin/param"
+            return 403, "denied"
+        if raw == "/admin/param-cookie":
+            if "admin=1" in (headers.get("Cookie") or ""):
+                return 200, "PROTECTED /admin/param-cookie"
+            return 403, "denied"
+        if raw == "/admin/param-hardened":
+            return 403, "denied"
+        if raw == "/admin/param-any":
+            return ((200, "PROTECTED") if query else (403, "denied"))
+        if raw == "/api/v2/admin":
+            return 403, "denied"
+        if raw == "/api/v1/admin":
+            return 200, "PROTECTED " + raw
+        if raw == "/api/v999/admin":
+            return 403, "denied"
+        if re.fullmatch(r"/api/v\d+/admin-hardened", raw):
+            return 403, "denied"
+        if raw == "/api/v2/admin-any":
+            return 403, "denied"
+        if re.fullmatch(r"/api/v\d+/admin-any", raw):
+            return 200, "PROTECTED " + raw
         for base, opens in NORMALIZED.items():
             if raw in opens:
                 return 200, f"PROTECTED {base}"
