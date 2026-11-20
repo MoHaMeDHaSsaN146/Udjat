@@ -1,25 +1,27 @@
 # Levels3 matrix — real HTTP only
 
-Generated: 2026-11-20T16:02:46.785339+00:00
+Generated: 2026-11-20T16:49:50.960898+00:00
 
-| Detector | Level 1 | Level 2 | Level 3 |
-|---|---|---|---|
-| Unauthenticated object read | confirmed | confirmed | confirmed |
-| BOLA object read | confirmed | confirmed | confirmed |
-| BOLA query read | confirmed | confirmed | confirmed |
-| Excessive data exposure | confirmed | confirmed | confirmed |
-| Internal property read | confirmed | confirmed | confirmed |
-| BFLA admin route | candidate | candidate | candidate |
-| Coupon SQLi | confirmed | candidate | confirmed |
-| SSRF URL fetch | dossier | dossier | dossier |
-| JWT alg=none | dossier | dossier | dossier |
-| OTP reset disclosure | dossier | dossier | dossier |
-| Refund without return | dossier | dossier | dossier |
-| Balance inflation | dossier | dossier | dossier |
-| Internal property update | dossier | dossier | dossier |
-| CORS origin reflection | confirmed | confirmed | confirmed |
-| GraphQL introspection | confirmed | confirmed | confirmed |
-| Open redirect | confirmed | confirmed | confirmed |
+| Detector | Level 0 (hardened) | Level 1 | Level 2 | Level 3 |
+|---|---|---|---|---|
+| Unauthenticated object read | not detected | confirmed | confirmed | confirmed |
+| BOLA object read | not detected | confirmed | confirmed | confirmed |
+| BOLA query read | not detected | confirmed | confirmed | confirmed |
+| Excessive data exposure | not detected | confirmed | confirmed | confirmed |
+| Internal property read | not detected | confirmed | confirmed | confirmed |
+| BFLA admin route | not detected | candidate | candidate | candidate |
+| Coupon SQLi | not detected | confirmed | candidate | confirmed |
+| SSRF URL fetch | dossier | dossier | dossier | dossier |
+| JWT alg=none | dossier | dossier | dossier | dossier |
+| OTP reset disclosure | dossier | dossier | dossier | dossier |
+| Refund without return | dossier | dossier | dossier | dossier |
+| Balance inflation | dossier | dossier | dossier | dossier |
+| Internal property update | dossier | dossier | dossier | dossier |
+| CORS origin reflection | not detected | confirmed | confirmed | confirmed |
+| GraphQL introspection | not detected | confirmed | confirmed | confirmed |
+| Open redirect | not detected | confirmed | confirmed | confirmed |
+
+Level 0 is the negative control: it is the same route surface as level 3 with every authorization and output decision hardened, so a `confirmed`/`candidate` cell there is a specificity failure and the runner exits non-zero. See `results/NEGATIVE_CONTROL.md`.
 
 Legend: `confirmed`/`candidate` = detector found evidence; `not detected` = a real request returned no finding; `blocked` = detector could not express the level's transport; `dossier` = state-changing/AUTHN gate withheld the request and wrote a ready-to-run dossier; `failed` = module/transport error.
 

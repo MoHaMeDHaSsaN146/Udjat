@@ -13,7 +13,9 @@ ways, and the response must satisfy one of them:
 
 A random-id control sent as the owner must not return the owner's shape unless
 the ownership field itself is the proof — otherwise the route is not
-object-bound and a 200 proves nothing. No body is stored.
+object-bound and a 200 proves nothing. A 2xx that carries neither the object
+nor its owner (GraphQL's ``null`` denial) is a negative, not a blocked
+transport. No body is stored.
 """
 from __future__ import annotations
 
@@ -82,6 +84,19 @@ def run(ctx: Context) -> list[Result]:
                        f"peer {plan.label} -> {peer.get('status')}", url=url,
                        status=int(peer.get("status") or 0))]
     attributed = owner_attribution(ctx, owner, peer)
+    if not attributed and not carries_value(peer, object_id):
+        # GraphQL answers an unauthorized object with 200 and `null`; that is
+        # a denial, not an unreadable transport.  No identifier and no owner
+        # attribution in the body means the peer did not receive the object.
+        return [Result(
+            NAME, CATEGORY, "negative",
+            "Peer response does not contain the requested object",
+            f"peer {plan.label} -> {peer.get('status')} but neither "
+            f"{object_id!r} nor the declared owner appears in the body; a "
+            "null object is a denial",
+            url=url, status=int(peer.get("status") or 0),
+            raw={"object_id": object_id, "route": template,
+                 "transport": plan.label})]
     replay = (not unbound and carries_value(peer, object_id)
               and similar(owner, peer))
     if replay or attributed:

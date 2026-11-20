@@ -76,12 +76,13 @@ class Levels3LabTests(unittest.TestCase):
             "order_update", "credit_read", "otp_reset", "coupon", "ssrf",
             "unauth", "jwt_check",
         }
-        for level in (1, 2, 3):
+        for level in (0, 1, 2, 3):
             data = json.loads((profiles / f"level{level}.capabilities.json")
                               .read_text(encoding="utf-8"))
             self.assertEqual(required - set(data["routes"]), set())
             self.assertEqual(data["base_url"].rsplit(":", 1)[-1],
-                             {1: "9511", 2: "9512", 3: "9513"}[level])
+                             {0: "9510", 1: "9511", 2: "9512",
+                              3: "9513"}[level])
 
 
 if __name__ == "__main__":

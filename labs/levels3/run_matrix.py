@@ -1,8 +1,10 @@
-"""Run the existing generic detectors against the three real lab servers.
+"""Run the existing generic detectors against the four real lab servers.
 
-This file is measurement glue only.  It imports the detectors unchanged and
-injects a real loopback HTTP opener plus the level-specific profile.  It never
-enables state-changing or AUTHN gates.
+Levels 1-3 are deliberately vulnerable and measure sensitivity.  Level 0 is
+the hardened twin of level 3: it measures specificity, so any
+`confirmed`/`candidate` cell there is a detector false positive and the run
+exits non-zero.  This file is measurement glue only: it imports the detectors
+unchanged and never enables state-changing or AUTHN gates.
 """
 from __future__ import annotations
 
@@ -66,6 +68,7 @@ FAMILY_LABELS = {
 }
 PASSWORDS = {"alice": "alice-lab-pass", "bob": "bob-lab-pass"}
 LOGIN_PATHS = {
+    0: ("/api/v3/auth/login", "token"),
     1: ("/auth/login", "token"),
     2: ("/portal/session/login", "access_token"),
     3: ("/api/v3/auth/login", "token"),
@@ -290,23 +293,72 @@ CELL_REASONS = {
 }
 
 
+LEVELS = (0, 1, 2, 3)
+
+
+def specificity_failures(all_results: dict) -> list[dict]:
+    """Level 0 must never confirm or candidate; `failed` is also a failure."""
+    rows = (all_results.get("0") or {}).get("rows") or {}
+    bad = []
+    for name, row in rows.items():
+        verdict = str(row.get("verdict") or "failed")
+        if verdict in ("confirmed", "candidate", "failed"):
+            bad.append({"family": name, "label": row.get("label", name),
+                        "verdict": verdict,
+                        "detail": row.get("detail", "")})
+    return bad
+
+
+def write_negative_control(all_results: dict, out_path: Path) -> list[dict]:
+    """Write the specificity report and return the failing rows."""
+    failures = specificity_failures(all_results)
+    rows = (all_results.get("0") or {}).get("rows") or {}
+    lines = [
+        "# Level 0 negative control",
+        "",
+        f"Generated: {datetime.now(timezone.utc).isoformat()}",
+        "",
+        "Level 0 is the hardened twin of level 3. Every detector must stay "
+        "`not detected`/`blocked`; `confirmed`, `candidate` and `failed` are "
+        "failures of specificity.",
+        "",
+        f"Result: **{'FAIL' if failures else 'PASS'}** "
+        f"({len(rows)} rows, {len(failures)} failing)",
+        "",
+        "| Detector | Verdict | Detail |",
+        "|---|---|---|",
+    ]
+    for name in CAPABILITIES + WEB_CHECKS:
+        row = rows.get(name, {})
+        detail = str(row.get("detail") or "").replace("|", "\\|")
+        lines.append(f"| {FAMILY_LABELS[name]} | "
+                     f"{row.get('verdict', 'failed')} | {detail[:160]} |")
+    out_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return failures
+
+
 def write_markdown(all_results: dict, out_path: Path) -> None:
     lines = [
         "# Levels3 matrix — real HTTP only",
         "",
         f"Generated: {datetime.now(timezone.utc).isoformat()}",
         "",
-        "| Detector | Level 1 | Level 2 | Level 3 |",
-        "|---|---|---|---|",
+        "| Detector | Level 0 (hardened) | Level 1 | Level 2 | Level 3 |",
+        "|---|---|---|---|---|",
     ]
     families = CAPABILITIES + WEB_CHECKS
     for name in families:
         cells = []
-        for level in (1, 2, 3):
+        for level in LEVELS:
             row = all_results[str(level)]["rows"].get(name, {})
             cells.append(str(row.get("verdict", "failed")))
         lines.append(f"| {FAMILY_LABELS[name]} | " + " | ".join(cells) + " |")
     lines += [
+        "",
+        "Level 0 is the negative control: it is the same route surface as "
+        "level 3 with every authorization and output decision hardened, so a "
+        "`confirmed`/`candidate` cell there is a specificity failure and the "
+        "runner exits non-zero. See `results/NEGATIVE_CONTROL.md`.",
         "",
         "Legend: `confirmed`/`candidate` = detector found evidence; "
         "`not detected` = a real request returned no finding; "
@@ -371,8 +423,8 @@ def main() -> None:
     parser.add_argument("--json", default="")
     parser.add_argument("--md", default="")
     args = parser.parse_args()
-    bases = {1: f"{args.root}:9511", 2: f"{args.root}:9512",
-             3: f"{args.root}:9513"}
+    bases = {0: f"{args.root}:9510", 1: f"{args.root}:9511",
+             2: f"{args.root}:9512", 3: f"{args.root}:9513"}
     all_results = {}
     for level, base in bases.items():
         status, _, body = http_json("GET", base + "/healthz")
@@ -395,9 +447,17 @@ def main() -> None:
     write_markdown(all_results, md_path)
     dossier_path = md_path.with_name("DOSSIERS.md")
     blocks = write_dossiers(all_results, dossier_path)
+    control_path = md_path.with_name("NEGATIVE_CONTROL.md")
+    failures = write_negative_control(all_results, control_path)
     print(f"wrote {json_path} and {md_path}")
     if blocks:
         print(f"wrote {dossier_path} ({blocks} dossier blocks)")
+    if failures:
+        print(f"negative control FAILED on {len(failures)} row(s):")
+        for item in failures:
+            print(f"  - {item['label']}: {item['verdict']} — {item['detail'][:120]}")
+        raise SystemExit(2)
+    print(f"negative control: PASS ({control_path})")
 
 
 if __name__ == "__main__":

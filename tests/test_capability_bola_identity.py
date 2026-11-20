@@ -52,8 +52,11 @@ class BolaObjectIdentityTests(unittest.TestCase):
         fixture = Fixture({("GET", "/api/items/7"): handler})
         results = bola_object_read.run(_context(
             fixture, route="/api/items/{id}", object_id="7"))
-        self.assertEqual([r.verdict for r in results], ["blocked"])
-        self.assertIn("exact JSON value", results[0].evidence)
+        # The peer got a different object (17), so it did not read item 7: a
+        # definite negative, not an unreadable comparison.
+        self.assertEqual([r.verdict for r in results], ["negative"])
+        self.assertIn("does not contain the requested object",
+                      results[0].title)
 
     def test_soft_404_route_cannot_confirm(self):
         def handler(req, parts):

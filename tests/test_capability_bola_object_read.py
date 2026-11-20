@@ -54,7 +54,9 @@ class BolaObjectReadTests(unittest.TestCase):
 
         fixture = Fixture({("GET", "/api/vehicle/101/location"): handler})
         results = bola_object_read.run(context(fixture))
-        self.assertEqual([r.verdict for r in results], ["blocked"])
+        # A 2xx without the object (GraphQL-style null / empty message) is an
+        # object-level denial, so this is negative rather than blocked.
+        self.assertEqual([r.verdict for r in results], ["negative"])
 
     def test_missing_object_id_sends_nothing(self):
         fixture = Fixture({})

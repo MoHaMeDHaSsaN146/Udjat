@@ -99,6 +99,8 @@ class Lab:
                     storage_tier TEXT NOT NULL);
                 CREATE TABLE IF NOT EXISTS wallets (
                     owner TEXT PRIMARY KEY, available_credit REAL NOT NULL);
+                CREATE TABLE IF NOT EXISTS coupons (
+                    code TEXT PRIMARY KEY, percent_off REAL NOT NULL);
                 """
             )
             for username, row in USERS.items():
@@ -153,6 +155,10 @@ class Lab:
             self.conn.executemany(
                 "INSERT OR IGNORE INTO wallets VALUES (?,?)",
                 [("alice", 100.0), ("bob", 100.0)],
+            )
+            self.conn.executemany(
+                "INSERT OR IGNORE INTO coupons VALUES (?,?)",
+                [("SAVE10", 10.0)],
             )
             self.conn.commit()
 
@@ -238,10 +244,10 @@ def cors_headers(origin: str, wildcard: bool = False,
 
 
 def create_app(level: int, db_path: str | Path) -> FastAPI:
-    from . import level1, level2, level3
+    from . import level0, level1, level2, level3
 
-    if level not in (1, 2, 3):
-        raise ValueError("level must be 1, 2, or 3")
+    if level not in (0, 1, 2, 3):
+        raise ValueError("level must be 0, 1, 2, or 3")
     app = FastAPI(title=f"Udjat levels3 — level {level}",
                   docs_url=None, redoc_url=None)
     lab = Lab(level, db_path)
@@ -251,7 +257,8 @@ def create_app(level: int, db_path: str | Path) -> FastAPI:
     def healthz():
         return {"ok": True, "level": level, "db": str(lab.db_path)}
 
-    {1: level1.register, 2: level2.register, 3: level3.register}[level](app, lab)
+    {0: level0.register, 1: level1.register, 2: level2.register,
+     3: level3.register}[level](app, lab)
     return app
 
 

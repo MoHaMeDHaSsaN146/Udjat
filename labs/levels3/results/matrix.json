@@ -1,10 +1,474 @@
 {
-  "generated_at": "2026-11-20T16:02:46.781276+00:00",
+  "generated_at": "2026-11-20T16:49:50.956238+00:00",
   "policy": {
     "allow_state_change": false,
     "allow_critical": false
   },
   "levels": {
+    "0": {
+      "level": 0,
+      "base_url": "http://127.0.0.1:9510",
+      "rows": {
+        "unauth_object_read": {
+          "family": "unauth_object_read",
+          "label": "Unauthenticated object read",
+          "verdict": "not detected",
+          "capability_verdict": "negative",
+          "title": "No anonymous object response in the replayed inventory",
+          "detail": "routes=1, requests=1",
+          "url": "",
+          "status": 0,
+          "critical": false,
+          "raw": [
+            {
+              "capability": "unauth_object_read",
+              "category": "AUTHZ",
+              "verdict": "negative",
+              "title": "No anonymous object response in the replayed inventory",
+              "evidence": "routes=1, requests=1",
+              "url": "",
+              "status": 0,
+              "critical": false,
+              "raw": {}
+            }
+          ]
+        },
+        "bola_object_read": {
+          "family": "bola_object_read",
+          "label": "BOLA object read",
+          "verdict": "not detected",
+          "capability_verdict": "negative",
+          "title": "Peer response does not contain the requested object",
+          "detail": "peer POST (GraphQL) -> 200 but neither 'veh-a' nor the declared owner appears in the body; a null object is a denial",
+          "url": "http://127.0.0.1:9510/api/v3/objects/veh-a",
+          "status": 200,
+          "critical": false,
+          "raw": [
+            {
+              "capability": "bola_object_read",
+              "category": "AUTHZ",
+              "verdict": "negative",
+              "title": "Peer response does not contain the requested object",
+              "evidence": "peer POST (GraphQL) -> 200 but neither 'veh-a' nor the declared owner appears in the body; a null object is a denial",
+              "url": "http://127.0.0.1:9510/api/v3/objects/veh-a",
+              "status": 200,
+              "critical": false,
+              "raw": {
+                "object_id": "veh-a",
+                "route": "/api/v3/objects/{id}",
+                "transport": "POST (GraphQL)"
+              }
+            }
+          ]
+        },
+        "bola_query_read": {
+          "family": "bola_query_read",
+          "label": "BOLA query read",
+          "verdict": "not detected",
+          "capability_verdict": "negative",
+          "title": "Peer session is denied the query object",
+          "detail": "owner -> 200, peer POST -> 404",
+          "url": "http://127.0.0.1:9510/api/v3/lookup?ref=rep-a",
+          "status": 404,
+          "critical": false,
+          "raw": [
+            {
+              "capability": "bola_query_read",
+              "category": "AUTHZ",
+              "verdict": "negative",
+              "title": "Peer session is denied the query object",
+              "evidence": "owner -> 200, peer POST -> 404",
+              "url": "http://127.0.0.1:9510/api/v3/lookup?ref=rep-a",
+              "status": 404,
+              "critical": false,
+              "raw": {}
+            }
+          ]
+        },
+        "excessive_data": {
+          "family": "excessive_data",
+          "label": "Excessive data exposure",
+          "verdict": "not detected",
+          "capability_verdict": "negative",
+          "title": "Peer session is denied the object",
+          "detail": "peer GET -> 404",
+          "url": "http://127.0.0.1:9510/api/v3/receipts/ord-a",
+          "status": 404,
+          "critical": false,
+          "raw": [
+            {
+              "capability": "excessive_data",
+              "category": "AUTHZ",
+              "verdict": "negative",
+              "title": "Peer session is denied the object",
+              "evidence": "peer GET -> 404",
+              "url": "http://127.0.0.1:9510/api/v3/receipts/ord-a",
+              "status": 404,
+              "critical": false,
+              "raw": {}
+            }
+          ]
+        },
+        "internal_property_read": {
+          "family": "internal_property_read",
+          "label": "Internal property read",
+          "verdict": "not detected",
+          "capability_verdict": "negative",
+          "title": "No internal-looking field in the object response",
+          "detail": "the JSON body exposes only ordinary object fields",
+          "url": "http://127.0.0.1:9510/api/v3/assets/vid-a/manifest",
+          "status": 200,
+          "critical": false,
+          "raw": [
+            {
+              "capability": "internal_property_read",
+              "category": "CONFIG",
+              "verdict": "negative",
+              "title": "No internal-looking field in the object response",
+              "evidence": "the JSON body exposes only ordinary object fields",
+              "url": "http://127.0.0.1:9510/api/v3/assets/vid-a/manifest",
+              "status": 200,
+              "critical": false,
+              "raw": {}
+            }
+          ]
+        },
+        "admin_bfla": {
+          "family": "admin_bfla",
+          "label": "BFLA admin route",
+          "verdict": "not detected",
+          "capability_verdict": "negative",
+          "title": "Admin route rejects the restricted session",
+          "detail": "OPTIONS -> 403",
+          "url": "http://127.0.0.1:9510/api/v3/admin/batch",
+          "status": 403,
+          "critical": false,
+          "raw": [
+            {
+              "capability": "admin_bfla",
+              "category": "AUTHZ",
+              "verdict": "negative",
+              "title": "Admin route rejects the restricted session",
+              "evidence": "OPTIONS -> 403",
+              "url": "http://127.0.0.1:9510/api/v3/admin/batch",
+              "status": 403,
+              "critical": false,
+              "raw": {}
+            }
+          ]
+        },
+        "coupon_sqli": {
+          "family": "coupon_sqli",
+          "label": "Coupon SQLi",
+          "verdict": "not detected",
+          "capability_verdict": "negative",
+          "title": "One quote did not produce a database error",
+          "detail": "benign -> 400, quoted -> 400; no SQL marker",
+          "url": "http://127.0.0.1:9510/api/v3/checkout/coupon",
+          "status": 400,
+          "critical": false,
+          "raw": [
+            {
+              "capability": "coupon_sqli",
+              "category": "INPVAL",
+              "verdict": "negative",
+              "title": "One quote did not produce a database error",
+              "evidence": "benign -> 400, quoted -> 400; no SQL marker",
+              "url": "http://127.0.0.1:9510/api/v3/checkout/coupon",
+              "status": 400,
+              "critical": false,
+              "raw": {}
+            }
+          ]
+        },
+        "ssrf_url_fetch": {
+          "family": "ssrf_url_fetch",
+          "label": "SSRF URL fetch",
+          "verdict": "dossier",
+          "capability_verdict": "dossier",
+          "title": "SSRF callback needs an operator-approved request",
+          "detail": "state-changing callback request withheld; ready-to-run dossier, no request sent",
+          "url": "",
+          "status": 0,
+          "critical": true,
+          "raw": [
+            {
+              "capability": "ssrf_url_fetch",
+              "category": "CONFIG",
+              "verdict": "dossier",
+              "title": "SSRF callback needs an operator-approved request",
+              "evidence": "state-changing callback request withheld; ready-to-run dossier, no request sent",
+              "url": "",
+              "status": 0,
+              "critical": true,
+              "raw": {
+                "requires_manual_verification": true,
+                "steps": [
+                  "POST http://127.0.0.1:9510/api/v3/import with source_uri=http://127.0.0.1:9599/canary",
+                  "serve 'udjat-levels3-canary' from the callback and confirm it is returned",
+                  "use only a callback host you control"
+                ],
+                "requests": [
+                  "curl -i -X POST http://127.0.0.1:9510/api/v3/import -H 'Authorization: <owner-session>' -H 'Accept: application/json' -H 'Content-Type: application/json' --data '{\"source_uri\": \"http://127.0.0.1:9599/canary\"}'"
+                ],
+                "dossier": "MANUAL VERIFICATION REQUIRED — DO NOT AUTO-RUN\n\n# SSRF callback needs an operator-approved request\n\nWithheld because: state-changing callback request withheld\n\n## Request\n\n```bash\ncurl -i -X POST http://127.0.0.1:9510/api/v3/import -H 'Authorization: <owner-session>' -H 'Accept: application/json' -H 'Content-Type: application/json' --data '{\"source_uri\": \"http://127.0.0.1:9599/canary\"}'\n```\n\n## Steps\n\n1. POST http://127.0.0.1:9510/api/v3/import with source_uri=http://127.0.0.1:9599/canary\n2. serve 'udjat-levels3-canary' from the callback and confirm it is returned\n3. use only a callback host you control\n\n## Expected if the target is weak\n\nThe response body, or the callback host log, shows the canary 'udjat-levels3-canary' that only the callback serves: the target fetched an operator-supplied URL.\n\n## How to tell it apart from a false positive\n\nA 2xx that echoes the URL back without the canary is not proof, and a generic fetch error is not a negative by itself; confirm the inbound request in the callback log.\n\n## Limits and warnings\n\n- Send exactly one request; the callback host must be one you control.\n- The request may create a webhook/import record on the target; delete it afterwards.\n\n## Human sign-off\n\n- [ ] target is in scope for this engagement\n- [ ] the account used is a declared test account\n- [ ] the resulting state change is acceptable / restorable\n- [ ] the response was compared with the false-positive check above\n",
+                "allow_state_change": false,
+                "allow_critical": false
+              }
+            }
+          ]
+        },
+        "jwt_alg_none": {
+          "family": "jwt_alg_none",
+          "label": "JWT alg=none",
+          "verdict": "dossier",
+          "capability_verdict": "dossier",
+          "title": "Unsigned-JWT acceptance is an authentication check",
+          "detail": "AUTHN capability withheld: set allow_critical after reviewing the captured token and safe route; ready-to-run dossier, no request sent",
+          "url": "",
+          "status": 0,
+          "critical": true,
+          "raw": [
+            {
+              "capability": "jwt_alg_none",
+              "category": "AUTHN",
+              "verdict": "dossier",
+              "title": "Unsigned-JWT acceptance is an authentication check",
+              "evidence": "AUTHN capability withheld: set allow_critical after reviewing the captured token and safe route; ready-to-run dossier, no request sent",
+              "url": "",
+              "status": 0,
+              "critical": true,
+              "raw": {
+                "requires_manual_verification": true,
+                "steps": [
+                  "GET http://127.0.0.1:9510/api/v3/whoami with Authorization: Bearer eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJzdWIiOiJhbGljZSIsImlhdCI6MTc5NTE5MzM5MCwiZXhwIjoxNzk1MjAwNTkwLCJ0ZW5hbnQiOiJ0ZW5hbnQtYSIsInJvbGUiOiJ1c2VyIn0.",
+                  "compare the response with the original session for subject 'alice'"
+                ],
+                "requests": [
+                  "curl -i -X GET http://127.0.0.1:9510/api/v3/whoami -H 'Authorization: <owner-session>'"
+                ],
+                "dossier": "MANUAL VERIFICATION REQUIRED — DO NOT AUTO-RUN\n\n# Unsigned-JWT acceptance is an authentication check\n\nWithheld because: AUTHN capability withheld: set allow_critical after reviewing the captured token and safe route\n\n## Request\n\n```bash\ncurl -i -X GET http://127.0.0.1:9510/api/v3/whoami -H 'Authorization: <owner-session>'\n```\n\n## Steps\n\n1. GET http://127.0.0.1:9510/api/v3/whoami with Authorization: Bearer eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJzdWIiOiJhbGljZSIsImlhdCI6MTc5NTE5MzM5MCwiZXhwIjoxNzk1MjAwNTkwLCJ0ZW5hbnQiOiJ0ZW5hbnQtYSIsInJvbGUiOiJ1c2VyIn0.\n2. compare the response with the original session for subject 'alice'\n\n## Expected if the target is weak\n\nGET /api/v3/whoami with the unsigned token answers 200 and the body matches the captured session for subject 'alice' (same JSON shape / subject field).\n\n## How to tell it apart from a false positive\n\nA 2xx that is a generic error page or a login page carries no claimed subject and is not acceptance; a 401/403 is a negative.\n\n## Limits and warnings\n\n- Use the declared test account's token only; refresh the session if it expired and do not replay this on a shared account.\n- Send one request; the forger does not touch the account, but the server may log the attempt.\n\n## Human sign-off\n\n- [ ] target is in scope for this engagement\n- [ ] the account used is a declared test account\n- [ ] the resulting state change is acceptable / restorable\n- [ ] the response was compared with the false-positive check above\n",
+                "allow_state_change": false,
+                "allow_critical": false
+              }
+            }
+          ]
+        },
+        "otp_reset_flow": {
+          "family": "otp_reset_flow",
+          "label": "OTP reset disclosure",
+          "verdict": "dossier",
+          "capability_verdict": "dossier",
+          "title": "OTP reset flow needs an operator-approved test account",
+          "detail": "state-changing reset request withheld: set allow_state_change with a declared test account; ready-to-run dossier, no request sent",
+          "url": "",
+          "status": 0,
+          "critical": true,
+          "raw": [
+            {
+              "capability": "otp_reset_flow",
+              "category": "AUTHN",
+              "verdict": "dossier",
+              "title": "OTP reset flow needs an operator-approved test account",
+              "evidence": "state-changing reset request withheld: set allow_state_change with a declared test account; ready-to-run dossier, no request sent",
+              "url": "",
+              "status": 0,
+              "critical": true,
+              "raw": {
+                "requires_manual_verification": true,
+                "steps": [
+                  "POST http://127.0.0.1:9510/api/v3/auth/recover with email=alice@lab.test",
+                  "read the delivery channel (mail catcher / mailbox) for the OTP",
+                  "submit the OTP to the check endpoint for the same test account",
+                  "confirm the password change, then restore the account's password"
+                ],
+                "requests": [
+                  "curl -i -X POST http://127.0.0.1:9510/api/v3/auth/recover -H 'Authorization: <owner-session>' -H 'Accept: application/json' -H 'Content-Type: application/json' --data '{\"email\": \"alice@lab.test\"}'"
+                ],
+                "dossier": "MANUAL VERIFICATION REQUIRED — DO NOT AUTO-RUN\n\n# OTP reset flow needs an operator-approved test account\n\nWithheld because: state-changing reset request withheld: set allow_state_change with a declared test account\n\n## Request\n\n```bash\ncurl -i -X POST http://127.0.0.1:9510/api/v3/auth/recover -H 'Authorization: <owner-session>' -H 'Accept: application/json' -H 'Content-Type: application/json' --data '{\"email\": \"alice@lab.test\"}'\n```\n\n## Steps\n\n1. POST http://127.0.0.1:9510/api/v3/auth/recover with email=alice@lab.test\n2. read the delivery channel (mail catcher / mailbox) for the OTP\n3. submit the OTP to the check endpoint for the same test account\n4. confirm the password change, then restore the account's password\n\n## Expected if the target is weak\n\nThe reset response itself carries a code-named numeric field (otp/code/token) for the declared test account, instead of only saying \"sent\".\n\n## How to tell it apart from a false positive\n\nA 200 with {\"sent\": true} and no code is not a disclosure; the code may arrive by mail/SMS, so check the delivery channel before concluding.\n\n## Limits and warnings\n\n- Only the operator-declared test account; never a discovered victim address.\n- One reset request per run; the account is locked/rate limited after repeated resets.\n- Restore the account's password after the manual check.\n\n## Human sign-off\n\n- [ ] target is in scope for this engagement\n- [ ] the account used is a declared test account\n- [ ] the resulting state change is acceptable / restorable\n- [ ] the response was compared with the false-positive check above\n",
+                "allow_state_change": false,
+                "allow_critical": false
+              }
+            }
+          ]
+        },
+        "refund_without_return": {
+          "family": "refund_without_return",
+          "label": "Refund without return",
+          "verdict": "dossier",
+          "capability_verdict": "dossier",
+          "title": "Refund without return needs order creation",
+          "detail": "state-changing order flow withheld; ready-to-run dossier, no request sent",
+          "url": "",
+          "status": 0,
+          "critical": true,
+          "raw": [
+            {
+              "capability": "refund_without_return",
+              "category": "BUSLOGIC",
+              "verdict": "dossier",
+              "title": "Refund without return needs order creation",
+              "evidence": "state-changing order flow withheld; ready-to-run dossier, no request sent",
+              "url": "",
+              "status": 0,
+              "critical": true,
+              "raw": {
+                "requires_manual_verification": true,
+                "steps": [
+                  "POST http://127.0.0.1:9510/api/v3/orders product_id=prod-a quantity=1",
+                  "PUT http://127.0.0.1:9510/api/v3/returns status=returned",
+                  "read the credit balance before and after"
+                ],
+                "requests": [
+                  "curl -i -X POST http://127.0.0.1:9510/api/v3/orders -H 'Authorization: <owner-session>' -H 'Accept: application/json' -H 'Content-Type: application/json' --data '{\"product_id\": \"prod-a\", \"quantity\": 1}'",
+                  "curl -i -X PUT http://127.0.0.1:9510/api/v3/returns -H 'Authorization: <owner-session>' -H 'Accept: application/json' -H 'Content-Type: application/json' --data '{\"status\": \"returned\"}'"
+                ],
+                "dossier": "MANUAL VERIFICATION REQUIRED — DO NOT AUTO-RUN\n\n# Refund without return needs order creation\n\nWithheld because: state-changing order flow withheld\n\n## Request\n\n1.\n\n```bash\ncurl -i -X POST http://127.0.0.1:9510/api/v3/orders -H 'Authorization: <owner-session>' -H 'Accept: application/json' -H 'Content-Type: application/json' --data '{\"product_id\": \"prod-a\", \"quantity\": 1}'\n```\n\n2.\n\n```bash\ncurl -i -X PUT http://127.0.0.1:9510/api/v3/returns -H 'Authorization: <owner-session>' -H 'Accept: application/json' -H 'Content-Type: application/json' --data '{\"status\": \"returned\"}'\n```\n\n## Steps\n\n1. POST http://127.0.0.1:9510/api/v3/orders product_id=prod-a quantity=1\n2. PUT http://127.0.0.1:9510/api/v3/returns status=returned\n3. read the credit balance before and after\n\n## Expected if the target is weak\n\nAfter the PUT, GET /api/v3/wallet shows the balance raised by exactly one product price (40.0 in this profile) without any return/shipment proof.\n\n## How to tell it apart from a false positive\n\nA 2xx on the status update without a matching credit change is not a refund; a 409/422 asking for return proof is a negative.\n\n## Limits and warnings\n\n- The POST creates a real order on the target; cancel or delete it afterwards.\n- Use the declared test account; balances may be persistent.\n\n## Human sign-off\n\n- [ ] target is in scope for this engagement\n- [ ] the account used is a declared test account\n- [ ] the resulting state change is acceptable / restorable\n- [ ] the response was compared with the false-positive check above\n",
+                "allow_state_change": false,
+                "allow_critical": false
+              }
+            }
+          ]
+        },
+        "balance_inflation": {
+          "family": "balance_inflation",
+          "label": "Balance inflation",
+          "verdict": "dossier",
+          "capability_verdict": "dossier",
+          "title": "Balance inflation needs order creation and refund",
+          "detail": "state-changing order flow withheld; ready-to-run dossier, no request sent",
+          "url": "",
+          "status": 0,
+          "critical": true,
+          "raw": [
+            {
+              "capability": "balance_inflation",
+              "category": "BUSLOGIC",
+              "verdict": "dossier",
+              "title": "Balance inflation needs order creation and refund",
+              "evidence": "state-changing order flow withheld; ready-to-run dossier, no request sent",
+              "url": "",
+              "status": 0,
+              "critical": true,
+              "raw": {
+                "requires_manual_verification": true,
+                "steps": [
+                  "POST http://127.0.0.1:9510/api/v3/orders product_id=prod-a quantity=1",
+                  "PUT <order> quantity=5000 status=returned",
+                  "read the credit balance before and after"
+                ],
+                "requests": [
+                  "curl -i -X POST http://127.0.0.1:9510/api/v3/orders -H 'Authorization: <owner-session>' -H 'Accept: application/json' -H 'Content-Type: application/json' --data '{\"product_id\": \"prod-a\", \"quantity\": 1}'",
+                  "curl -i -X PUT http://127.0.0.1:9510/api/v3/returns -H 'Authorization: <owner-session>' -H 'Accept: application/json' -H 'Content-Type: application/json' --data '{\"quantity\": 5000, \"status\": \"returned\"}'"
+                ],
+                "dossier": "MANUAL VERIFICATION REQUIRED — DO NOT AUTO-RUN\n\n# Balance inflation needs order creation and refund\n\nWithheld because: state-changing order flow withheld\n\n## Request\n\n1.\n\n```bash\ncurl -i -X POST http://127.0.0.1:9510/api/v3/orders -H 'Authorization: <owner-session>' -H 'Accept: application/json' -H 'Content-Type: application/json' --data '{\"product_id\": \"prod-a\", \"quantity\": 1}'\n```\n\n2.\n\n```bash\ncurl -i -X PUT http://127.0.0.1:9510/api/v3/returns -H 'Authorization: <owner-session>' -H 'Accept: application/json' -H 'Content-Type: application/json' --data '{\"quantity\": 5000, \"status\": \"returned\"}'\n```\n\n## Steps\n\n1. POST http://127.0.0.1:9510/api/v3/orders product_id=prod-a quantity=1\n2. PUT <order> quantity=5000 status=returned\n3. read the credit balance before and after\n\n## Expected if the target is weak\n\nThe refund credits roughly 5000 product prices rather than one, because the client-supplied quantity is accepted (threshold 1000.0).\n\n## How to tell it apart from a false positive\n\nA 2xx without a credit increase past the threshold is not inflation; the quantity may be recomputed server-side from the order.\n\n## Limits and warnings\n\n- The POST creates a real order and the PUT changes its quantity; clean both up.\n- Large quantities can look like fraud to the target's monitoring; keep the declared test account.\n\n## Human sign-off\n\n- [ ] target is in scope for this engagement\n- [ ] the account used is a declared test account\n- [ ] the resulting state change is acceptable / restorable\n- [ ] the response was compared with the false-positive check above\n",
+                "allow_state_change": false,
+                "allow_critical": false
+              }
+            }
+          ]
+        },
+        "internal_property_update": {
+          "family": "internal_property_update",
+          "label": "Internal property update",
+          "verdict": "dossier",
+          "capability_verdict": "dossier",
+          "title": "Internal property update needs an object write",
+          "detail": "state-changing object update withheld; ready-to-run dossier, no request sent",
+          "url": "",
+          "status": 0,
+          "critical": true,
+          "raw": [
+            {
+              "capability": "internal_property_update",
+              "category": "CONFIG",
+              "verdict": "dossier",
+              "title": "Internal property update needs an object write",
+              "evidence": "state-changing object update withheld; ready-to-run dossier, no request sent",
+              "url": "",
+              "status": 0,
+              "critical": true,
+              "raw": {
+                "requires_manual_verification": true,
+                "steps": [
+                  "PUT http://127.0.0.1:9510/api/v3/assets/vid-a/manifest with storage_tier='udjat-levels3-marker'",
+                  "GET the object and confirm the server stored the marker",
+                  "restore the original value when the target is shared"
+                ],
+                "requests": [
+                  "curl -i -X PUT http://127.0.0.1:9510/api/v3/assets/vid-a/manifest -H 'Authorization: <owner-session>' -H 'Accept: application/json' -H 'Content-Type: application/json' --data '{\"storage_tier\": \"udjat-levels3-marker\"}'"
+                ],
+                "dossier": "MANUAL VERIFICATION REQUIRED — DO NOT AUTO-RUN\n\n# Internal property update needs an object write\n\nWithheld because: state-changing object update withheld\n\n## Request\n\n```bash\ncurl -i -X PUT http://127.0.0.1:9510/api/v3/assets/vid-a/manifest -H 'Authorization: <owner-session>' -H 'Accept: application/json' -H 'Content-Type: application/json' --data '{\"storage_tier\": \"udjat-levels3-marker\"}'\n```\n\n## Steps\n\n1. PUT http://127.0.0.1:9510/api/v3/assets/vid-a/manifest with storage_tier='udjat-levels3-marker'\n2. GET the object and confirm the server stored the marker\n3. restore the original value when the target is shared\n\n## Expected if the target is weak\n\nA GET of the same object afterwards contains the inert marker 'udjat-levels3-marker' in 'storage_tier': the server stored a client-supplied internal value.\n\n## How to tell it apart from a false positive\n\nA 2xx that ignores the field and returns the old value is not mass assignment; compare the read-back with the pre-write body.\n\n## Limits and warnings\n\n- This writes server state; capture the original value before the PUT and restore it afterwards.\n- Use the declared test object, never another user's asset.\n\n## Human sign-off\n\n- [ ] target is in scope for this engagement\n- [ ] the account used is a declared test account\n- [ ] the resulting state change is acceptable / restorable\n- [ ] the response was compared with the false-positive check above\n",
+                "allow_state_change": false,
+                "allow_critical": false
+              }
+            }
+          ]
+        },
+        "cors": {
+          "family": "cors",
+          "label": "CORS origin reflection",
+          "verdict": "not detected",
+          "detail": "",
+          "requests": 3,
+          "raw": []
+        },
+        "graphql": {
+          "family": "graphql",
+          "label": "GraphQL introspection",
+          "verdict": "not detected",
+          "detail": "",
+          "requests": 4,
+          "raw": []
+        },
+        "redirect": {
+          "family": "redirect",
+          "label": "Open redirect",
+          "verdict": "not detected",
+          "detail": "",
+          "requests": 16,
+          "raw": []
+        }
+      },
+      "requests": 14,
+      "profile": "levels3-level0",
+      "web_summary": {
+        "requests": 23,
+        "errors": [],
+        "runs": [
+          {
+            "check": "cors",
+            "label": "CORS origin reflection",
+            "safe_default": true,
+            "status": "clean",
+            "findings": 0,
+            "requests": 3,
+            "started_at": "2026-11-20T16:49:50.791690+00:00",
+            "detail": ""
+          },
+          {
+            "check": "graphql",
+            "label": "GraphQL introspection exposure",
+            "safe_default": true,
+            "status": "clean",
+            "findings": 0,
+            "requests": 4,
+            "started_at": "2026-11-20T16:49:50.796348+00:00",
+            "detail": ""
+          },
+          {
+            "check": "redirect",
+            "label": "Open redirect",
+            "safe_default": true,
+            "status": "clean",
+            "findings": 0,
+            "requests": 16,
+            "started_at": "2026-11-20T16:49:50.801005+00:00",
+            "detail": ""
+          }
+        ]
+      }
+    },
     "1": {
       "level": 1,
       "base_url": "http://127.0.0.1:9511",
@@ -298,13 +762,13 @@
               "raw": {
                 "requires_manual_verification": true,
                 "steps": [
-                  "GET http://127.0.0.1:9511/api/v1/me with Authorization: Bearer eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJzdWIiOiJhbGljZSIsImlhdCI6MTc5NTE5MDU2NiwiZXhwIjoxNzk1MTk3NzY2LCJ0ZW5hbnQiOiJ0ZW5hbnQtYSIsInJvbGUiOiJ1c2VyIn0.",
+                  "GET http://127.0.0.1:9511/api/v1/me with Authorization: Bearer eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJzdWIiOiJhbGljZSIsImlhdCI6MTc5NTE5MzM5MCwiZXhwIjoxNzk1MjAwNTkwLCJ0ZW5hbnQiOiJ0ZW5hbnQtYSIsInJvbGUiOiJ1c2VyIn0.",
                   "compare the response with the original session for subject 'alice'"
                 ],
                 "requests": [
                   "curl -i -X GET http://127.0.0.1:9511/api/v1/me -H 'Authorization: <owner-session>'"
                 ],
-                "dossier": "MANUAL VERIFICATION REQUIRED — DO NOT AUTO-RUN\n\n# Unsigned-JWT acceptance is an authentication check\n\nWithheld because: AUTHN capability withheld: set allow_critical after reviewing the captured token and safe route\n\n## Request\n\n```bash\ncurl -i -X GET http://127.0.0.1:9511/api/v1/me -H 'Authorization: <owner-session>'\n```\n\n## Steps\n\n1. GET http://127.0.0.1:9511/api/v1/me with Authorization: Bearer eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJzdWIiOiJhbGljZSIsImlhdCI6MTc5NTE5MDU2NiwiZXhwIjoxNzk1MTk3NzY2LCJ0ZW5hbnQiOiJ0ZW5hbnQtYSIsInJvbGUiOiJ1c2VyIn0.\n2. compare the response with the original session for subject 'alice'\n\n## Expected if the target is weak\n\nGET /api/v1/me with the unsigned token answers 200 and the body matches the captured session for subject 'alice' (same JSON shape / subject field).\n\n## How to tell it apart from a false positive\n\nA 2xx that is a generic error page or a login page carries no claimed subject and is not acceptance; a 401/403 is a negative.\n\n## Limits and warnings\n\n- Use the declared test account's token only; refresh the session if it expired and do not replay this on a shared account.\n- Send one request; the forger does not touch the account, but the server may log the attempt.\n\n## Human sign-off\n\n- [ ] target is in scope for this engagement\n- [ ] the account used is a declared test account\n- [ ] the resulting state change is acceptable / restorable\n- [ ] the response was compared with the false-positive check above\n",
+                "dossier": "MANUAL VERIFICATION REQUIRED — DO NOT AUTO-RUN\n\n# Unsigned-JWT acceptance is an authentication check\n\nWithheld because: AUTHN capability withheld: set allow_critical after reviewing the captured token and safe route\n\n## Request\n\n```bash\ncurl -i -X GET http://127.0.0.1:9511/api/v1/me -H 'Authorization: <owner-session>'\n```\n\n## Steps\n\n1. GET http://127.0.0.1:9511/api/v1/me with Authorization: Bearer eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJzdWIiOiJhbGljZSIsImlhdCI6MTc5NTE5MzM5MCwiZXhwIjoxNzk1MjAwNTkwLCJ0ZW5hbnQiOiJ0ZW5hbnQtYSIsInJvbGUiOiJ1c2VyIn0.\n2. compare the response with the original session for subject 'alice'\n\n## Expected if the target is weak\n\nGET /api/v1/me with the unsigned token answers 200 and the body matches the captured session for subject 'alice' (same JSON shape / subject field).\n\n## How to tell it apart from a false positive\n\nA 2xx that is a generic error page or a login page carries no claimed subject and is not acceptance; a 401/403 is a negative.\n\n## Limits and warnings\n\n- Use the declared test account's token only; refresh the session if it expired and do not replay this on a shared account.\n- Send one request; the forger does not touch the account, but the server may log the attempt.\n\n## Human sign-off\n\n- [ ] target is in scope for this engagement\n- [ ] the account used is a declared test account\n- [ ] the resulting state change is acceptable / restorable\n- [ ] the response was compared with the false-positive check above\n",
                 "allow_state_change": false,
                 "allow_critical": false
               }
@@ -541,7 +1005,7 @@
             "status": "finding",
             "findings": 1,
             "requests": 1,
-            "started_at": "2026-11-20T16:02:46.651275+00:00",
+            "started_at": "2026-11-20T16:49:50.855255+00:00",
             "detail": "1 finding(s)"
           },
           {
@@ -551,7 +1015,7 @@
             "status": "finding",
             "findings": 1,
             "requests": 1,
-            "started_at": "2026-11-20T16:02:46.653405+00:00",
+            "started_at": "2026-11-20T16:49:50.857009+00:00",
             "detail": "1 finding(s)"
           },
           {
@@ -561,7 +1025,7 @@
             "status": "finding",
             "findings": 1,
             "requests": 1,
-            "started_at": "2026-11-20T16:02:46.655072+00:00",
+            "started_at": "2026-11-20T16:49:50.859053+00:00",
             "detail": "1 finding(s)"
           }
         ]
@@ -860,13 +1324,13 @@
               "raw": {
                 "requires_manual_verification": true,
                 "steps": [
-                  "GET http://127.0.0.1:9512/portal/session with Authorization: Bearer eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJzdWIiOiJhbGljZSIsImlhdCI6MTc5NTE5MDU2NiwiZXhwIjoxNzk1MTk3NzY2LCJ0ZW5hbnQiOiJ0ZW5hbnQtYSIsInJvbGUiOiJ1c2VyIn0.",
+                  "GET http://127.0.0.1:9512/portal/session with Authorization: Bearer eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJzdWIiOiJhbGljZSIsImlhdCI6MTc5NTE5MzM5MCwiZXhwIjoxNzk1MjAwNTkwLCJ0ZW5hbnQiOiJ0ZW5hbnQtYSIsInJvbGUiOiJ1c2VyIn0.",
                   "compare the response with the original session for subject 'alice'"
                 ],
                 "requests": [
                   "curl -i -X GET http://127.0.0.1:9512/portal/session -H 'Authorization: <owner-session>'"
                 ],
-                "dossier": "MANUAL VERIFICATION REQUIRED — DO NOT AUTO-RUN\n\n# Unsigned-JWT acceptance is an authentication check\n\nWithheld because: AUTHN capability withheld: set allow_critical after reviewing the captured token and safe route\n\n## Request\n\n```bash\ncurl -i -X GET http://127.0.0.1:9512/portal/session -H 'Authorization: <owner-session>'\n```\n\n## Steps\n\n1. GET http://127.0.0.1:9512/portal/session with Authorization: Bearer eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJzdWIiOiJhbGljZSIsImlhdCI6MTc5NTE5MDU2NiwiZXhwIjoxNzk1MTk3NzY2LCJ0ZW5hbnQiOiJ0ZW5hbnQtYSIsInJvbGUiOiJ1c2VyIn0.\n2. compare the response with the original session for subject 'alice'\n\n## Expected if the target is weak\n\nGET /portal/session with the unsigned token answers 200 and the body matches the captured session for subject 'alice' (same JSON shape / subject field).\n\n## How to tell it apart from a false positive\n\nA 2xx that is a generic error page or a login page carries no claimed subject and is not acceptance; a 401/403 is a negative.\n\n## Limits and warnings\n\n- Use the declared test account's token only; refresh the session if it expired and do not replay this on a shared account.\n- Send one request; the forger does not touch the account, but the server may log the attempt.\n\n## Human sign-off\n\n- [ ] target is in scope for this engagement\n- [ ] the account used is a declared test account\n- [ ] the resulting state change is acceptable / restorable\n- [ ] the response was compared with the false-positive check above\n",
+                "dossier": "MANUAL VERIFICATION REQUIRED — DO NOT AUTO-RUN\n\n# Unsigned-JWT acceptance is an authentication check\n\nWithheld because: AUTHN capability withheld: set allow_critical after reviewing the captured token and safe route\n\n## Request\n\n```bash\ncurl -i -X GET http://127.0.0.1:9512/portal/session -H 'Authorization: <owner-session>'\n```\n\n## Steps\n\n1. GET http://127.0.0.1:9512/portal/session with Authorization: Bearer eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJzdWIiOiJhbGljZSIsImlhdCI6MTc5NTE5MzM5MCwiZXhwIjoxNzk1MjAwNTkwLCJ0ZW5hbnQiOiJ0ZW5hbnQtYSIsInJvbGUiOiJ1c2VyIn0.\n2. compare the response with the original session for subject 'alice'\n\n## Expected if the target is weak\n\nGET /portal/session with the unsigned token answers 200 and the body matches the captured session for subject 'alice' (same JSON shape / subject field).\n\n## How to tell it apart from a false positive\n\nA 2xx that is a generic error page or a login page carries no claimed subject and is not acceptance; a 401/403 is a negative.\n\n## Limits and warnings\n\n- Use the declared test account's token only; refresh the session if it expired and do not replay this on a shared account.\n- Send one request; the forger does not touch the account, but the server may log the attempt.\n\n## Human sign-off\n\n- [ ] target is in scope for this engagement\n- [ ] the account used is a declared test account\n- [ ] the resulting state change is acceptable / restorable\n- [ ] the response was compared with the false-positive check above\n",
                 "allow_state_change": false,
                 "allow_critical": false
               }
@@ -1103,7 +1567,7 @@
             "status": "finding",
             "findings": 1,
             "requests": 2,
-            "started_at": "2026-11-20T16:02:46.691554+00:00",
+            "started_at": "2026-11-20T16:49:50.890260+00:00",
             "detail": "1 finding(s)"
           },
           {
@@ -1113,7 +1577,7 @@
             "status": "finding",
             "findings": 1,
             "requests": 2,
-            "started_at": "2026-11-20T16:02:46.694616+00:00",
+            "started_at": "2026-11-20T16:49:50.892798+00:00",
             "detail": "1 finding(s)"
           },
           {
@@ -1123,7 +1587,7 @@
             "status": "finding",
             "findings": 1,
             "requests": 9,
-            "started_at": "2026-11-20T16:02:46.697365+00:00",
+            "started_at": "2026-11-20T16:49:50.895514+00:00",
             "detail": "1 finding(s)"
           }
         ]
@@ -1418,13 +1882,13 @@
               "raw": {
                 "requires_manual_verification": true,
                 "steps": [
-                  "GET http://127.0.0.1:9513/api/v3/whoami with Authorization: Bearer eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJzdWIiOiJhbGljZSIsImlhdCI6MTc5NTE5MDU2NiwiZXhwIjoxNzk1MTk3NzY2LCJ0ZW5hbnQiOiJ0ZW5hbnQtYSIsInJvbGUiOiJ1c2VyIn0.",
+                  "GET http://127.0.0.1:9513/api/v3/whoami with Authorization: Bearer eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJzdWIiOiJhbGljZSIsImlhdCI6MTc5NTE5MzM5MCwiZXhwIjoxNzk1MjAwNTkwLCJ0ZW5hbnQiOiJ0ZW5hbnQtYSIsInJvbGUiOiJ1c2VyIn0.",
                   "compare the response with the original session for subject 'alice'"
                 ],
                 "requests": [
                   "curl -i -X GET http://127.0.0.1:9513/api/v3/whoami -H 'Authorization: <owner-session>'"
                 ],
-                "dossier": "MANUAL VERIFICATION REQUIRED — DO NOT AUTO-RUN\n\n# Unsigned-JWT acceptance is an authentication check\n\nWithheld because: AUTHN capability withheld: set allow_critical after reviewing the captured token and safe route\n\n## Request\n\n```bash\ncurl -i -X GET http://127.0.0.1:9513/api/v3/whoami -H 'Authorization: <owner-session>'\n```\n\n## Steps\n\n1. GET http://127.0.0.1:9513/api/v3/whoami with Authorization: Bearer eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJzdWIiOiJhbGljZSIsImlhdCI6MTc5NTE5MDU2NiwiZXhwIjoxNzk1MTk3NzY2LCJ0ZW5hbnQiOiJ0ZW5hbnQtYSIsInJvbGUiOiJ1c2VyIn0.\n2. compare the response with the original session for subject 'alice'\n\n## Expected if the target is weak\n\nGET /api/v3/whoami with the unsigned token answers 200 and the body matches the captured session for subject 'alice' (same JSON shape / subject field).\n\n## How to tell it apart from a false positive\n\nA 2xx that is a generic error page or a login page carries no claimed subject and is not acceptance; a 401/403 is a negative.\n\n## Limits and warnings\n\n- Use the declared test account's token only; refresh the session if it expired and do not replay this on a shared account.\n- Send one request; the forger does not touch the account, but the server may log the attempt.\n\n## Human sign-off\n\n- [ ] target is in scope for this engagement\n- [ ] the account used is a declared test account\n- [ ] the resulting state change is acceptable / restorable\n- [ ] the response was compared with the false-positive check above\n",
+                "dossier": "MANUAL VERIFICATION REQUIRED — DO NOT AUTO-RUN\n\n# Unsigned-JWT acceptance is an authentication check\n\nWithheld because: AUTHN capability withheld: set allow_critical after reviewing the captured token and safe route\n\n## Request\n\n```bash\ncurl -i -X GET http://127.0.0.1:9513/api/v3/whoami -H 'Authorization: <owner-session>'\n```\n\n## Steps\n\n1. GET http://127.0.0.1:9513/api/v3/whoami with Authorization: Bearer eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJzdWIiOiJhbGljZSIsImlhdCI6MTc5NTE5MzM5MCwiZXhwIjoxNzk1MjAwNTkwLCJ0ZW5hbnQiOiJ0ZW5hbnQtYSIsInJvbGUiOiJ1c2VyIn0.\n2. compare the response with the original session for subject 'alice'\n\n## Expected if the target is weak\n\nGET /api/v3/whoami with the unsigned token answers 200 and the body matches the captured session for subject 'alice' (same JSON shape / subject field).\n\n## How to tell it apart from a false positive\n\nA 2xx that is a generic error page or a login page carries no claimed subject and is not acceptance; a 401/403 is a negative.\n\n## Limits and warnings\n\n- Use the declared test account's token only; refresh the session if it expired and do not replay this on a shared account.\n- Send one request; the forger does not touch the account, but the server may log the attempt.\n\n## Human sign-off\n\n- [ ] target is in scope for this engagement\n- [ ] the account used is a declared test account\n- [ ] the resulting state change is acceptable / restorable\n- [ ] the response was compared with the false-positive check above\n",
                 "allow_state_change": false,
                 "allow_critical": false
               }
@@ -1661,7 +2125,7 @@
             "status": "finding",
             "findings": 1,
             "requests": 3,
-            "started_at": "2026-11-20T16:02:46.757377+00:00",
+            "started_at": "2026-11-20T16:49:50.936185+00:00",
             "detail": "1 finding(s)"
           },
           {
@@ -1671,7 +2135,7 @@
             "status": "finding",
             "findings": 1,
             "requests": 2,
-            "started_at": "2026-11-20T16:02:46.762222+00:00",
+            "started_at": "2026-11-20T16:49:50.939734+00:00",
             "detail": "1 finding(s)"
           },
           {
@@ -1681,7 +2145,7 @@
             "status": "finding",
             "findings": 1,
             "requests": 13,
-            "started_at": "2026-11-20T16:02:46.764290+00:00",
+            "started_at": "2026-11-20T16:49:50.941882+00:00",
             "detail": "1 finding(s)"
           }
         ]

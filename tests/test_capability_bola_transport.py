@@ -121,6 +121,33 @@ class BolaTransportTests(unittest.TestCase):
         results = bola_object_read.run(ctx)
         self.assertEqual([r.verdict for r in results], ["blocked"])
 
+    def test_null_graphql_object_for_the_peer_is_a_negative(self):
+        """GraphQL denies with 200 + null; that is object authz, not an error."""
+        def handler(req, _parts):
+            headers = {k.lower(): v for k, v in req.header_items()}
+            if str(headers.get("authorization", "")).endswith("owner"):
+                return Response(200, {"data": {"vehicle": {
+                    "id": "veh-a", "latitude": 1.0}}})
+            return Response(200, {"data": {"vehicle": None}})
+
+        fixture = Fixture({
+            ("GET", "/api/objects/veh-a"): Response(
+                405, {"detail": "method not allowed"}, headers=ALLOW_POST),
+            ("POST", "/api/objects/veh-a"): Response(
+                405, {"detail": "method not allowed"}, headers=ALLOW_POST),
+            ("POST", "/graphql"): handler,
+        })
+        ctx = context(fixture, profile={
+            "routes": {"bola_object": "/api/objects/{id}",
+                       "bola_object_graphql": "/graphql"},
+            "fields": {"graphql_object_query":
+                       "query($id: ID!) { vehicle(id: $id) { id } }"},
+            "objects": {"vehicle": "veh-a"},
+        })
+        results = bola_object_read.run(ctx)
+        self.assertEqual([r.verdict for r in results], ["negative"])
+        self.assertEqual(results[0].raw["transport"], "POST (GraphQL)")
+
     def test_plain_get_still_uses_one_owner_control_and_one_peer_read(self):
         fixture = Fixture({
             ("GET", "/api/objects/42"): Response(
