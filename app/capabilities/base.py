@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import json
 import re
+import shlex
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -177,6 +178,114 @@ class Context:
         return (self.profile.get("settings") or {}).get(key, default)
 
 
+@dataclass
+class IdentityRead:
+    """Read one object identifier through the transport the target actually uses.
+
+    REST APIs move the same object lookup between a path segment, a query
+    parameter and a JSON body, and GraphQL-only services expose it through a
+    single POST endpoint.  Guessing is what makes a detector report "blocked"
+    for a route that is right there: the server already says which method it
+    serves, in the ``Allow`` header of its 405.  The chosen transport is fixed
+    on the first successful read and reused for the control and the peer, so
+    a comparison can never mix two different routes.
+    """
+
+    ctx: Context
+    route: str
+    field: str = "id"
+    kind: str = "path"            # path | query
+    path_field: str = "id"        # body key when the path is replayed as POST
+    graphql_route: str = ""
+    graphql_query: str = ""
+    graphql_variable: str = "id"
+    label: str = ""
+    chosen: str = ""
+
+    def _url(self, ident: str) -> str:
+        if self.kind == "query":
+            separator = "&" if "?" in self.route else "?"
+            return self.ctx.url(self.route + separator + self.field + "="
+                                + urllib.parse.quote(str(ident), safe=""))
+        return self.ctx.url(fill(self.route, ident))
+
+    def url_for(self, ident: str) -> str:
+        return self._url(ident)
+
+    def _send(self, transport: str, ident: str, headers: dict) -> dict:
+        if transport == "get":
+            return self.ctx.get(self._url(ident), headers=headers)
+        if transport == "post":
+            if self.kind == "query":
+                return self.ctx.send("POST", self.ctx.url(self.route),
+                                     headers=headers,
+                                     json_body={self.field: ident})
+            return self.ctx.send("POST", self._url(ident), headers=headers,
+                                 json_body={self.path_field: ident})
+        if transport == "graphql":
+            return self.ctx.send(
+                "POST", self.ctx.url(self.graphql_route), headers=headers,
+                json_body={"query": self.graphql_query,
+                           "variables": {self.graphql_variable: ident}})
+        raise ValueError(f"unknown transport {transport!r}")
+
+    @staticmethod
+    def _usable(resp: dict | None) -> bool:
+        status = int((resp or {}).get("status") or 0)
+        return status >= 200 and status not in (404, 405)
+
+    def read(self, ident: str, headers: dict) -> dict:
+        if self.chosen:
+            return self._send(self.chosen, ident, headers)
+        response = self._send("get", ident, headers)
+        if self._usable(response):
+            self.chosen, self.label = "get", "GET"
+            return response
+        status = int(response.get("status") or 0)
+        allow = str((response.get("headers") or {}).get("allow", "")).lower()
+        if status == 405 and "post" in allow:
+            posted = self._send("post", ident, headers)
+            if self._usable(posted):
+                self.chosen, self.label = "post", "POST"
+                return posted
+            response = (posted if int(posted.get("status") or 0)
+                        not in (404, 405) else response)
+            status = int(response.get("status") or 0)
+        if status in (404, 405) and self.graphql_route and self.graphql_query:
+            graph = self._send("graphql", ident, headers)
+            if self._usable(graph):
+                self.chosen, self.label = "graphql", "POST (GraphQL)"
+                return graph
+            response = (graph if int(graph.get("status") or 0)
+                        not in (404, 405) else response)
+        return response
+
+
+def owner_attribution(ctx: Context, owner: dict | None,
+                      peer: dict | None) -> str:
+    """The object's declared owner, when it names a different account than the peer.
+
+    A route that answers the same object for any identifier is not object-bound,
+    so an identifier echo cannot prove a replay.  The response can still name
+    its owner: if the owner (read as the owner's session) reports account A,
+    and the peer session reports B, then the peer received A's object.  This
+    requires both accounts to be declared in the profile; a wrong or generic
+    ``owner`` field stays unproven and returns an empty string.
+    """
+    owner_subject = ctx.value("owner_subject")
+    peer_subject = ctx.value("peer_subject")
+    if not owner_subject or not peer_subject or owner_subject == peer_subject:
+        return ""
+    key = ctx.field("owner", "owner")
+    owner_name = find_key(payload(owner), key)
+    peer_name = find_key(payload(peer), key)
+    if not owner_name or owner_name != peer_name:
+        return ""
+    if owner_name == owner_subject:
+        return owner_name
+    return ""
+
+
 def ok(resp: dict | None) -> bool:
     return bool(resp) and 200 <= int(resp.get("status") or 0) < 300
 
@@ -239,6 +348,58 @@ def json_values(node, limit: int = 500) -> set[str]:
             out.add(value)
 
     walk(node, 0)
+    return out
+
+
+def find_key(node, name: str, limit: int = 200):
+    """First scalar value stored under ``name`` anywhere in a JSON tree.
+
+    Object responses wrap their fields in envelopes (``{"data": {...}}``,
+    ``{"result": {...}}``), so a declared owner field cannot be read from the
+    top level alone.  The walk is depth- and count-bounded; only a scalar is
+    returned, never a sub-tree.
+    """
+    found: list[str] = []
+
+    def walk(value, depth):
+        if depth > 5 or len(found) >= limit:
+            return
+        if isinstance(value, dict):
+            for key, child in value.items():
+                if key == name and isinstance(child, (str, int, float, bool)):
+                    found.append(str(child))
+                    continue
+                walk(child, depth + 1)
+        elif isinstance(value, list):
+            for child in value[:20]:
+                walk(child, depth + 1)
+
+    walk(node, 0)
+    return found[0] if found else ""
+
+
+def scalar_paths(node, limit: int = 400) -> list[tuple[str, str]]:
+    """String scalars with a rendered path (``contacts[].value``).
+
+    A PII value can sit under a field whose name says nothing (``type``/
+    ``value`` pairs), so the value shape matters as much as the field name.
+    The path names the location; the caller decides whether to report it.
+    """
+    out: list[tuple[str, str]] = []
+
+    def walk(value, path, depth):
+        if depth > 5 or len(out) >= limit:
+            return
+        if isinstance(value, dict):
+            for key, child in value.items():
+                walk(child, f"{path}.{key}" if path else str(key), depth + 1)
+        elif isinstance(value, list):
+            for child in value[:20]:
+                walk(child, f"{path}[]", depth + 1)
+        elif isinstance(value, str) and value:
+            out.append((path or "$", value))
+
+    walk(node, "", 0)
     return out
 
 

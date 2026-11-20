@@ -12,9 +12,9 @@ import urllib.parse
 
 class Response:
     def __init__(self, status: int, payload=None, ctype: str = "application/json",
-                 body: bytes | None = None):
+                 body: bytes | None = None, headers: dict | None = None):
         self.status = status
-        self.headers = {"Content-Type": ctype}
+        self.headers = {"Content-Type": ctype, **(headers or {})}
         if body is not None:
             self._body = body
         elif isinstance(payload, bytes):

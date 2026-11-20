@@ -5,6 +5,7 @@
   "routes": {
     "admin_route": "/api/v3/admin/batch",
     "bola_object": "/api/v3/objects/{id}",
+    "bola_object_graphql": "/graphql",
     "bola_query": "/api/v3/lookup",
     "excessive_data": "/api/v3/receipts/{id}",
     "internal_property": "/api/v3/assets/{id}/manifest",
@@ -20,6 +21,9 @@
   },
   "fields": {
     "query_id": "ref",
+    "owner": "owner",
+    "graphql_object_variable": "id",
+    "graphql_object_query": "query UdjatVehicleRead($id: ID!) { vehicle(id: $id) { id owner latitude longitude } }",
     "email": "email",
     "status": "status",
     "quantity": "quantity",
@@ -39,6 +43,8 @@
     "test_email": "alice@lab.test",
     "callback_url": "http://127.0.0.1:9599/canary",
     "share": "7",
+    "owner_subject": "alice",
+    "peer_subject": "bob",
     "token": ""
   },
   "settings": {

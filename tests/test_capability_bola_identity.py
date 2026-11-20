@@ -71,10 +71,12 @@ class BolaObjectIdentityTests(unittest.TestCase):
         self.assertEqual([r.verdict for r in results], ["blocked"])
         self.assertIn("cannot exist", results[0].title)
         self.assertIn("cannot prove object access", results[0].evidence)
-        # Owner lookup plus the owner-sent control; the peer is never asked.
+        # Owner lookup, the owner-sent control, then one peer read: the peer
+        # answer is what an ownership-attribution proof would need, and here it
+        # names no declared owner account, so the verdict stays blocked.
         auths = [dict(call["headers"]).get("Authorization")
                  for call in fixture.calls]
-        self.assertEqual(auths, ["Bearer owner", "Bearer owner"])
+        self.assertEqual(auths, ["Bearer owner", "Bearer owner", "Bearer peer"])
 
 
 class BolaQueryIdentityTests(unittest.TestCase):
