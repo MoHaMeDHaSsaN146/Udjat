@@ -17,8 +17,9 @@ CATEGORY = "CONFIG"
 MODE = "probe"
 
 _INTERNAL_RE = re.compile(
-    r"(?i)(internal|conversion|transcod|is[-_]?admin|role|secret|token|"
-    r"credit|balance|margin|debug|private|server)")
+    r"(?i)(internal|conversion|transcod|processing|pipeline|storage|tier|"
+    r"quota|capacity|is[-_]?admin|role|permission|secret|token|"
+    r"credit|balance|margin|flag|debug|private|server)")
 
 
 def run(ctx: Context) -> list[Result]:
@@ -70,8 +71,10 @@ def run(ctx: Context) -> list[Result]:
             NAME, CATEGORY, "candidate",
             "Object response carries internal-looking field names",
             f"GET -> {owner.get('status')}; heuristic fields "
-            f"{', '.join(heuristic[:8])}; no profile declaration, so this is "
-            "a review candidate, not a confirmed internal property",
+            f"{', '.join(heuristic[:8])}; these describe server-side state "
+            "(storage/processing/role/etc.) but no profile declaration "
+            "proves the field is outside the public contract, so this stays "
+            "a review candidate",
             url=url, status=int(owner.get("status") or 0),
             raw={"fields": heuristic[:20], "route": template,
                  "declared": False})]

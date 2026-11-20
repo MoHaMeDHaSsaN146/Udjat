@@ -29,7 +29,7 @@
     "quantity": "quantity",
     "credit": "available_credit",
     "internal_field": "storage_tier",
-    "internal_fields": [],
+    "internal_fields": ["storage_tier"],
     "url_field": "source_uri",
     "coupon_field": "coupon_code"
   },

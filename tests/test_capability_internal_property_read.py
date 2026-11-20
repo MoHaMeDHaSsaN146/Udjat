@@ -37,6 +37,16 @@ class InternalPropertyReadTests(unittest.TestCase):
         results = internal_property_read.run(context(fixture))
         self.assertEqual([r.verdict for r in results], ["candidate"])
 
+    def test_storage_and_processing_names_are_a_candidate(self):
+        fixture = Fixture({("GET", "/api/videos/6"): Response(200, {
+            "asset": "6", "storage_tier": "hot",
+            "processing": {"profile": "hls-720p"},
+        })})
+        results = internal_property_read.run(context(fixture))
+        self.assertEqual([r.verdict for r in results], ["candidate"])
+        self.assertIn("storage_tier", results[0].raw["fields"])
+        self.assertIn("processing", results[0].raw["fields"])
+
     def test_ordinary_fields_are_negative(self):
         fixture = Fixture({("GET", "/api/videos/6"): Response(200, {
             "id": 6, "video_name": "clip", "size": 10,
