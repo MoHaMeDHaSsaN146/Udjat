@@ -6224,3 +6224,15 @@ All four were fixed the same day:
   any-port meaning.
 - `tls_policy.truthy` accepts only `True` or `1/true/yes/on`, so the string
   `"false"` no longer disables verification.
+
+Dependency and install surface: `requirements.txt` now declares `playwright`
+(direct import by `app/browser`, previously only in the lock) and `arjun` (the
+pip-installed scanner `param_discovery` shells out to), so a fresh
+`pip install -r requirements.txt` can run the browser layer and parameter
+discovery. `README.md` gained an external-toolchain section: Go/apt/pip install
+commands for every binary in `adapters.COLLECTOR_ADAPTERS` and
+`CHECK_ADAPTERS`, the `nuclei -ut` template step, `noseyparker`'s release
+binary, and a per-collector table of what degrades when a tool is missing.
+`app/` imports nothing from `labs/`; only `scripts/gate.py`'s negative-control
+step and `tests/test_levels3_*.py` need `labs/levels3`, so a checkout without
+the lab packs still runs the application but not that gate step.

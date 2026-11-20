@@ -55,6 +55,75 @@ python -m pip install -r requirements-dev.txt      # للاختبارات فقط
 python -m playwright install --with-deps chromium  # طبقة المتصفح فقط
 ```
 
+### الأدوات الخارجية (binaries)
+
+`pip install` لوحده مبيجيبش أدوات الفحص — دول برامج منفصلة بيشغّلها البرنامج
+كـsubprocess. البرنامج **مش بيموت** لو واحدة ناقصة: الكوليكتر اللي محتاجها
+بيتخطّى ويتسجل، لكن التغطية بتقل. للتأكد من اللي متسطّب فعلاً:
+
+```bash
+python -m app.cli --doctor        # يرجع exit code غير صفري لو في أداة ناقصة
+```
+
+**Go (ProjectDiscovery وغيرها)** — بعدها ضيف مسار الـbinaries:
+
+```bash
+export PATH="$PATH:$(go env GOPATH)/bin"
+go install github.com/projectdiscovery/subfinder/v2/cmd/subfinder@latest
+go install github.com/projectdiscovery/httpx/cmd/httpx@latest
+go install github.com/projectdiscovery/dnsx/cmd/dnsx@latest
+go install github.com/projectdiscovery/naabu/v2/cmd/naabu@latest
+go install github.com/projectdiscovery/nuclei/v3/cmd/nuclei@latest
+go install github.com/projectdiscovery/katana/cmd/katana@latest
+go install github.com/projectdiscovery/alterx/cmd/alterx@latest
+go install github.com/projectdiscovery/asnmap/cmd/asnmap@latest
+go install github.com/hakluke/hakrawler@latest
+go install github.com/hakluke/hakoriginfinder@latest
+go install github.com/Josue87/gotator@latest
+go install github.com/sensepost/gowitness@latest
+go install github.com/ffuf/ffuf/v2@latest
+go install github.com/hahwul/dalfox/v2@latest
+go install github.com/gitleaks/gitleaks/v8@latest
+nuclei -ut                        # قوالب nuclei (مطلوبة قبل nuclei_scan)
+```
+
+**pip** (نفس الـvenv أو `pipx`):
+
+```bash
+pip install arjun waymore waybackurls wafw00f theHarvester gato smuggler
+```
+
+**apt (Kali/Debian):**
+
+```bash
+sudo apt install -y nmap sqlmap commix exploitdb seclists libimage-exiftool-perl
+```
+
+**noseyparker** (Rust، مش Go): نزّل الـrelease binary من
+`github.com/praetorian-inc/noseyparker/releases` وخلّيه على الـPATH.
+
+| المرحلة | الأداة | لو ناقصة |
+|---|---|---|
+| `subdomain_enum` | subfinder, alterx, gotator, dnsx | الاستب-دومين بيتخطّى جزئيًا |
+| `live_hosts` / `tech_fingerprint` | httpx (ProjectDiscovery، مش مكتبة Python) | مفيش فحص حياة/بصمة |
+| `dns_enum` / `dns_recon` | dnsx, asnmap | سجلات DNS/ASN أقل |
+| `port_scan` | naabu, nmap | مفيش بورتات/خدمات |
+| `crawler` / `js_analysis` | hakrawler, katana | زحف أضعف (فيه fallback بـhttpx) |
+| `param_discovery` | arjun | مفيش اكتشاف باراميترات |
+| `waf_detect` | wafw00f | مفيش بصمة WAF |
+| `nuclei_scan` | nuclei + `nuclei -ut` | مفيش قوالب nuclei |
+| `wayback_urls` | waymore أو waybackurls | مفيش روابط أرشيف |
+| `screenshot` | gowitness | مفيش سكرين شوتس |
+| `osint_emails` / `osint_metadata` | theHarvester, exiftool | OSINT أقل |
+| `cdn_bypass` | hakoriginfinder | مفيش أصل خلف CDN |
+| `github_recon` | git, gitleaks, noseyparker | فحص GitHub أضعف |
+| `github_actions_audit` | gato | مفيش تدقيق Actions |
+| الفزر | ffuf + `seclists` | مفيش fuzzing |
+| checks: sqlmap/dalfox/commix/smuggler | sqlmap, dalfox, commix, `smuggler.py` | الـcheck بيوقف عند الاقتراح |
+| `searchsploit` (watchlist) | exploitdb | مفيش مزامنة Exploit-DB |
+| طبقة المتصفح | Chromium عبر Playwright | `browser_*` مش هيشتغل |
+
+
 **التشغيل:**
 
 ```bash
