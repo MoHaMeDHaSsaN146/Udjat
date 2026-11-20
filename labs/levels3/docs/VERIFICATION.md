@@ -99,7 +99,13 @@ all seeded orders are still `placed`, so the extra detection requests were
 read-only.
 
 Focused regressions on Kali: capability modules 71 tests OK, active-web 18
-tests OK. Full-suite result is recorded with the closing commit.
+tests OK. Full suite after the round:
+
+```text
+Ran 3489 tests in 1428.126s
+
+OK (skipped=1)
+```
 
 ## Limits
 

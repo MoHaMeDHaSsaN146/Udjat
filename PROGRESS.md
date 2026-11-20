@@ -6119,4 +6119,6 @@ Regression tests: `tests/test_capability_bola_transport.py` (5),
 `tests/test_active_web_graphql_post.py` (2), plus widened
 `tests/test_capability_excessive_data.py` and
 `tests/test_capability_internal_property_read.py`. Focused runs on Kali:
-capability 71 OK, active_web 18 OK. Full-suite result is recorded below.
+capability 71 OK, active_web 18 OK. Full suite on Kali after the round:
+**Ran 3489 tests in 1428.126s — OK (skipped=1)**; `update_docs.py --check`
+reports the generated docs current.
