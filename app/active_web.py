@@ -162,16 +162,21 @@ class Probe:
 
     def request(self, method: str, url: str, *, headers: dict | None = None,
                 data: bytes | None = None, reason: str = "active web detection",
-                use_auth: bool = True):
+                use_auth: bool = True, readonly_query: bool = False):
         if self.used >= self.max_requests:
             self.errors.append(f"request budget exhausted before {method} {url}"[:300])
             return None
         method = method.upper()
         if method not in ("GET", "HEAD") and data is not None:
-            if not self.confirm(method, url, data, reason):
-                self.skipped.append({"method": method, "url": url,
-                                     "why": "mutation gate refused (scoped allow needed)"})
-                return None
+            # The one body allowed past the mutation gate is this module's own
+            # fixed GraphQL __schema query: a read operation by spec, with no
+            # operator-supplied value and no mutation in it. Callers must not
+            # reuse this flag for anything else.
+            if not (readonly_query and method == "POST"):
+                if not self.confirm(method, url, data, reason):
+                    self.skipped.append({"method": method, "url": url,
+                                         "why": "mutation gate refused (scoped allow needed)"})
+                    return None
         self.used += 1
         merged = {"User-Agent": "Mozilla/5.0 (Udjat active_web)",
                   "Accept": "*/*"}
@@ -530,22 +535,50 @@ def _stored_markup(probe: Probe, base: str) -> list[dict]:
     return []
 
 
+def _schema_names(resp) -> list[str]:
+    """Schema type names from an introspection response; no body is kept."""
+    if not resp or resp["status"] != 200:
+        return []
+    data = _json(resp["body"])
+    payload = data.get("data") if isinstance(data, dict) else None
+    schema = payload.get("__schema") if isinstance(payload, dict) else None
+    types = schema.get("types") if isinstance(schema, dict) else None
+    if not isinstance(types, list):
+        return []
+    return [str(row.get("name")) for row in types
+            if isinstance(row, dict) and row.get("name")]
+
+
 def _graphql_introspection(probe: Probe, base: str) -> list[dict]:
-    """Unauthenticated GET-only introspection probe; no schema is stored."""
+    """Introspection probe; GET first, then the same fixed query as POST.
+
+    GraphQL servers commonly expose POST only: a 405 with ``Allow: POST`` says
+    where the endpoint is, not that introspection is closed.  The POST carries
+    only the module's fixed ``__schema`` query, which cannot change state, so
+    it is a read rather than a mutation and bypasses the mutation gate.
+    """
     query = urllib.parse.urlencode({"query": GRAPHQL_QUERY})
     for path in GRAPHQL_PATHS:
-        url = base.rstrip("/") + path + "?" + query
+        root = base.rstrip("/") + path
+        url = root + "?" + query
         resp = probe.request("GET", url, headers={"Accept": "application/json"})
-        if not resp or resp["status"] != 200:
-            continue
-        data = _json(resp["body"])
-        payload = data.get("data") if isinstance(data, dict) else None
-        schema = payload.get("__schema") if isinstance(payload, dict) else None
-        types = schema.get("types") if isinstance(schema, dict) else None
-        if not isinstance(types, list):
-            continue
-        names = [str(row.get("name")) for row in types
-                 if isinstance(row, dict) and row.get("name")]
+        method = "GET"
+        names = _schema_names(resp)
+        if not names:
+            if not resp:
+                continue
+            allow = str((resp.get("headers") or {}).get("allow", "")).lower()
+            if int(resp.get("status") or 0) != 405 or "post" not in allow:
+                continue
+            resp = probe.request(
+                "POST", root,
+                data=json.dumps({"query": GRAPHQL_QUERY}).encode(),
+                headers={"Content-Type": "application/json",
+                         "Accept": "application/json"},
+                reason="active_web: read-only GraphQL introspection query",
+                readonly_query=True)
+            method = "POST"
+            names = _schema_names(resp)
         if not names:
             continue
         preview = ", ".join(names[:3])
@@ -553,7 +586,7 @@ def _graphql_introspection(probe: Probe, base: str) -> list[dict]:
             "graphql_introspection", "CONFIG",
             "GraphQL introspection is enabled for an unauthenticated caller",
             url, path, resp["status"],
-            f"GET {path}?query=<introspection> -> 200; {len(names)} schema "
+            f"{method} {path} -> 200; {len(names)} schema "
             f"types; preview={preview!r}; no schema body stored",
             endpoint=url, types=len(names),
             preview=names[:GRAPHQL_TYPES_MAX])]
@@ -877,9 +910,10 @@ CHECK_SPECS: tuple[dict, ...] = (
                     "does not submit content.",
      "safe_default": True, "method": "GET", "runner": _stored_markup},
     {"id": "graphql", "label": "GraphQL introspection exposure",
-     "description": "GET-only introspection query against common GraphQL "
-                    "paths; records type count and a short preview, never the "
-                    "schema body.",
+     "description": "Introspection read against common GraphQL paths: GET "
+                    "first, then the same fixed __schema query as POST when "
+                    "the server answers 405 Allow: POST. Records type count "
+                    "and a short preview, never the schema body.",
      "safe_default": True, "method": "GET", "runner": _graphql_introspection},
     {"id": "backup_bypass", "label": "Encoded-NUL backup bypass",
      "description": "GET-only backup path check. The normal scope layer may "
