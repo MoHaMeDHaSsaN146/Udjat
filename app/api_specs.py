@@ -277,6 +277,8 @@ def introspect_graphql(project, url: str, label: str = "graphql") -> dict:
     request = urllib.request.Request(
         url, data=payload, method="POST",
         headers={"User-Agent": USER_AGENT, "Content-Type": "application/json"})
+    # The body is this module's fixed __schema query: a read, audited as such.
+    request._udjat_mutation = "readonly"
     try:
         with scope.urlopen(request, timeout=20) as response:
             body = json.loads(response.read(MAX_DOC_BYTES + 1).decode("utf-8", "replace"))

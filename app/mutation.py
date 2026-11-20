@@ -1,9 +1,12 @@
 """The one gate every state-changing request has to pass.
 
 A scanner that can POST is a scanner that can delete a row, create an order or
-change a password.  The default here is **deny**: ``checks._http`` refuses any
-method outside GET/HEAD/OPTIONS unless the operator has explicitly opened the
-door for this run *and* named the host it applies to.
+change a password.  The default here is **deny**, enforced at the transport
+(``scope.urlopen``) as well as in ``checks._http``: any method outside
+GET/HEAD/OPTIONS is refused unless the operator has explicitly opened the door
+for this run *and* named the host it applies to.  A module that already
+obtained approval marks its request ``_udjat_mutation = "approved"``; a fixed
+read-only query declares ``"readonly"`` and is recorded by :func:`readonly`.
 
 Opening the door
 ----------------
@@ -252,3 +255,29 @@ def permit(method: str, url: str, body: bytes | None = None,
     if method.upper() in SAFE_METHODS:
         return True
     return confirm(method, url, body, reason)
+
+
+def readonly(method: str, url: str, body: bytes | None,
+             reason: str = "fixed read-only query") -> bool:
+    """Record a fixed, read-only query that does not need the allow policy.
+
+    Reserved for queries the module itself owns and that cannot change state
+    (GraphQL ``__typename`` / ``__schema``).  It is still audited, so the
+    exception is visible in the same log as every other decision.
+    """
+    body = body or b""
+    record = {
+        "at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "method": method.upper(),
+        "url": url,
+        "host": _host_of(url),
+        "reason": reason,
+        "body_len": len(body),
+        "body_sha256": hashlib.sha256(body).hexdigest()[:16] if body else "",
+        "policy": policy(),
+        "scope": scope(),
+        "decision": "allowed",
+        "why": "fixed read-only query declared by the caller",
+    }
+    _audit(record)
+    return True

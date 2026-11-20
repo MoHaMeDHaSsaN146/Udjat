@@ -37,7 +37,7 @@ from types import SimpleNamespace
 
 import yaml
 
-from app import checks, db, inputs, scope, sessions
+from app import checks, db, inputs, scope, sessions, tls_policy
 from app.config import PROJECTS_DIR, WSTG_CATEGORIES
 from app.models import Project
 from app.scan import COLLECTORS, DEFAULT_ORDER, ensure_project, run_scan
@@ -2223,7 +2223,7 @@ def create_app() -> FastAPI:
                     authlogin.login, project, login_url, login_user, login_pass,
                     username_field=form.get("user_field") or None,
                     password_field=form.get("pass_field") or None,
-                    insecure=bool(project_settings.get(project, "insecure_tls")),
+                    insecure=tls_policy.insecure_requested(project),
                     mode=str(form.get("login_mode") or "auto"))
                 if result["verdict"] == "success":
                     authlogin.save(project, session_name, "authenticated",

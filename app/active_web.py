@@ -185,6 +185,10 @@ class Probe:
         # Explicit per-request headers win (e.g. the throwaway authz token).
         merged.update(headers or {})
         req = urllib.request.Request(url, data=data, method=method, headers=merged)
+        if method not in ("GET", "HEAD"):
+            # Tell the transport gate this request already passed this module's
+            # own gate (or is the fixed introspection query).
+            req._udjat_mutation = "readonly" if readonly_query else "approved"
         try:
             with self.opener(req, timeout=self.timeout) as resp:
                 try:

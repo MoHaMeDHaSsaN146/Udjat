@@ -416,6 +416,25 @@ def urlopen(url, *args, **kwargs):
     else:
         url = target
     check_or_raise(target, ctx['project'].project_dir)
+    # One gate for every target request.  Modules that already asked the
+    # operator mark the Request "approved"; a caller-owned fixed query marks
+    # it "readonly" (audited, never silently skipped).
+    request = url if isinstance(url, urllib.request.Request) else None
+    method = (request.get_method() if request is not None else "GET").upper()
+    if method not in ("GET", "HEAD", "OPTIONS"):
+        from app import mutation
+        marker = str(getattr(request, "_udjat_mutation", "") or "")
+        body = request.data if request is not None else None
+        if marker == "readonly":
+            mutation.readonly(method, target, body,
+                              "fixed read-only query through scope.urlopen")
+        elif marker != "approved" and not mutation.permit(
+                method, target, body,
+                "target request through scope.urlopen"):
+            raise PermissionError(
+                f"mutation refused by the gate: {method} {target} "
+                f"(policy {mutation.policy()!r})")
+
     class ScopedRedirect(urllib.request.HTTPRedirectHandler):
         def redirect_request(self, req, fp, code, msg, headers, newurl):
             try:

@@ -3724,8 +3724,23 @@ def run_scan(project, *args, **kwargs):
         # demo.testfire.net: a scan row created after a long scan started was
         # 404 on its own status URL, and heartbeats written into the mirror
         # made a live scan look dead to the reconcile pass.
-        return _run_scan_impl(project, *args, **kwargs)
+        return _run_scan_with_tls(project, *args, **kwargs)
     with localdb.local_scan(project, enabled=True):
+        return _run_scan_with_tls(project, *args, **kwargs)
+
+
+def _run_scan_with_tls(project, *args, **kwargs):
+    """Run one scan with the operator's TLS opt-in scoped to that scan.
+
+    The flag used to assign ``ssl._create_default_https_context`` for the
+    lifetime of the process; one project then disabled verification for every
+    other project in the dashboard.  ``app.tls_policy`` restores the original
+    when the last scan that asked for it exits.
+    """
+    from app import tls_policy
+
+    with tls_policy.insecure_default_https(
+            tls_policy.insecure_requested(project)):
         return _run_scan_impl(project, *args, **kwargs)
 
 
@@ -3742,14 +3757,10 @@ def _run_scan_impl(project, collector_names=None, workdir=None, on_progress=None
     from app.runtime import project_lock, run_context
     from os import environ
     from app import project_settings
-    # Explicit, per-project opt-in: some lab targets ship an expired
-    # certificate, and refusing it silently would turn every collector into
-    # "http_unreachable". Off unless the project says so (or the operator
-    # exports UDJAT_TLS_INSECURE=1 for a one-off run).
-    if (bool(project_settings.get(project, "insecure_tls"))
-            or environ.get("UDJAT_TLS_INSECURE") == "1"):
-        import ssl
-        ssl._create_default_https_context = ssl._create_unverified_context
+    # The per-project TLS opt-in is applied by ``_run_scan_with_tls`` around
+    # this call, so the process default is restored when the scan finishes.
+    # It is never assigned here: a process-global toggle used to leak across
+    # projects (see app/tls_policy.py).
     with project_lock(project.project_dir):
         db.probe_write(project.db_path)
         if "/" in project.root_target:

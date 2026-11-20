@@ -6206,3 +6206,21 @@ Verified sound: scope suffix/path normalization, project-name traversal
 checks, SQL identifier handling, no unsafe YAML/eval/shell, template
 autoescape, secret redaction, dashboard loopback+Origin guard, budget wiring
 and the fuzzer rate floor. Baseline `scripts/gate.py`: PASS.
+
+All four were fixed the same day:
+
+- `app/tls_policy.py` scopes the TLS opt-in with a refcounted context manager
+  (`insecure_default_https`) and restores the original callable on every exit;
+  `run_scan` wraps each `_run_scan_impl` call, and `web.py`'s login form uses
+  `insecure_requested` instead of truth-testing the raw setting.
+- `scope.urlopen` now enforces the mutation gate for every non-safe method.
+  A caller that already asked the operator marks its Request
+  `_udjat_mutation="approved"` (`active_web`); the fixed GraphQL queries mark
+  `"readonly"`, which `mutation.readonly` records in the audit log.
+  `post_probe`'s path allowlist is now a first condition, not a substitute for
+  the policy.
+- `guard.host_allowed` takes the effective port and compares it when the
+  allowlist entry names one (`host:port`); bare entries keep their old
+  any-port meaning.
+- `tls_policy.truthy` accepts only `True` or `1/true/yes/on`, so the string
+  `"false"` no longer disables verification.

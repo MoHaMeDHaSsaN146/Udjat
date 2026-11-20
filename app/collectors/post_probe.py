@@ -2,7 +2,10 @@
 
 Every other collector stays read-only. A POST can create a record or change
 state, so it is never automatic: the allowlist (``UDJAT_POST_ALLOW`` or the
-project meta key ``post_allow``) names the exact paths the operator authorized.
+project meta key ``post_allow``) names the exact paths the operator authorized,
+**and** the request still passes the mutation gate (``mutation.permit`` inside
+``scope.urlopen``).  The allowlist is the first condition, not a substitute for
+the policy: a live host needs ``UDJAT_MUTATION_POLICY=allow`` for it as well.
 The probe sends ONE request per form with a benign marker in the text fields,
 and only looks at what came back: reflection, error signatures, status.
 """

@@ -33,6 +33,8 @@ def _post_json(url: str, payload: dict) -> tuple[int, str]:
         headers={"User-Agent": UA, "Content-Type": "application/json",
                  "Accept": "application/json"},
         method="POST")
+    # The payload is the fixed {__typename} probe: a read, audited as such.
+    req._udjat_mutation = "readonly"
     try:
         with target_urlopen(req, timeout=TIMEOUT) as resp:
             return resp.status, resp.read(100_000).decode("utf-8", "replace")

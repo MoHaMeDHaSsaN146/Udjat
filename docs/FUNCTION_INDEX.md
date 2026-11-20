@@ -41,35 +41,35 @@
 | `_json(raw: bytes)` | 138 | راجع التنفيذ والـcallers في الملف. |
 | `Probe.__init__(self, opener: Callable | None=None, confirm: Callable | None=None, timeout: int=TIMEOUT, max_requests: int=MAX_REQUESTS, auth: AuthStage | None=None)` | 148 | راجع التنفيذ والـcallers في الملف. |
 | `Probe.request(self, method: str, url: str, *, headers: dict | None=None, data: bytes | None=None, reason: str='active web detection', use_auth: bool=True, readonly_query: bool=False)` | 163 | راجع التنفيذ والـcallers في الملف. |
-| `_finding(check: str, category: str, title: str, url: str, path: str, status: int, evidence: str, **raw)` | 228 | راجع التنفيذ والـcallers في الملف. |
-| `_home_page(probe: Probe, base: str)` | 235 | راجع التنفيذ والـcallers في الملف. |
-| `_emails(text: str)` | 240 | راجع التنفيذ والـcallers في الملف. |
-| `_token_key(data)` | 247 | راجع التنفيذ والـcallers في الملف. |
-| `_login_ok(resp)` | 261 | راجع التنفيذ والـcallers في الملف. |
-| `_token_value(data)` | 267 | The actual token value, never logged or returned in evidence. |
-| `_post_login(probe: Probe, url: str, identity: str, user: str, password: str)` | 287 | راجع التنفيذ والـcallers في الملف. |
-| `_login_bypasses(probe: Probe, base: str)` | 296 | راجع التنفيذ والـcallers في الملف. |
-| `_registration(probe: Probe, base: str)` | 380 | راجع التنفيذ والـcallers في الملف. |
-| `_exposed_paths(probe: Probe, base: str)` | 435 | راجع التنفيذ والـcallers في الملف. |
-| `_cors(probe: Probe, base: str)` | 462 | راجع التنفيذ والـcallers في الملف. |
-| `_public_feedback(probe: Probe, base: str)` | 481 | Public feedback that carries user identifiers/email fragments. |
-| `_stored_markup(probe: Probe, base: str)` | 519 | A product/API response contains active markup, not just a reflection. |
-| `_schema_names(resp)` | 538 | Schema type names from an introspection response; no body is kept. |
-| `_graphql_introspection(probe: Probe, base: str)` | 552 | Introspection probe; GET first, then the same fixed query as POST. |
-| `_jwt_claims(token: str)` | 596 | راجع التنفيذ والـcallers في الملف. |
-| `_authz(probe: Probe, base: str)` | 604 | Read-only object/collection access check with one throwaway account. |
-| `_backup_bypass(probe: Probe, base: str)` | 693 | Encoded-NUL suffix bypasses a server-side extension allowlist. |
-| `_access_logs(probe: Probe, base: str)` | 724 | A directory listing can expose rotated access logs. |
-| `_admin_config(probe: Probe, base: str)` | 754 | راجع التنفيذ والـcallers في الملف. |
-| `_scoreboard(probe: Probe, base: str)` | 772 | راجع التنفيذ والـcallers في الملف. |
-| `_sql_error_disclosure(probe: Probe, base: str)` | 792 | راجع التنفيذ والـcallers في الملف. |
-| `_error_disclosure(probe: Probe, base: str)` | 811 | راجع التنفيذ والـcallers في الملف. |
-| `_redirect_host(target: str)` | 829 | Hostname of a redirect target, including the protocol-relative form. |
-| `_meta_refresh_targets(body: str)` | 837 | URLs a page navigates to through <meta http-equiv="refresh">. |
-| `_open_redirect(probe: Probe, base: str)` | 862 | Report an external navigation sink, whether 3xx or meta refresh. |
-| `catalog()` | 965 | JSON-safe check metadata for the API and settings page. |
-| `_selected_checks(checks: list[str] | tuple[str, ...] | None)` | 974 | راجع التنفيذ والـcallers في الملف. |
-| `run(project, base_url: str, *, opener: Callable | None=None, confirm: Callable | None=None, timeout: int=TIMEOUT, max_requests: int=MAX_REQUESTS, checks: list[str] | tuple[str, ...] | None=None, session_name: str | None=None)` | 984 | Run selected detection families once, bounded, with per-check status. |
+| `_finding(check: str, category: str, title: str, url: str, path: str, status: int, evidence: str, **raw)` | 232 | راجع التنفيذ والـcallers في الملف. |
+| `_home_page(probe: Probe, base: str)` | 239 | راجع التنفيذ والـcallers في الملف. |
+| `_emails(text: str)` | 244 | راجع التنفيذ والـcallers في الملف. |
+| `_token_key(data)` | 251 | راجع التنفيذ والـcallers في الملف. |
+| `_login_ok(resp)` | 265 | راجع التنفيذ والـcallers في الملف. |
+| `_token_value(data)` | 271 | The actual token value, never logged or returned in evidence. |
+| `_post_login(probe: Probe, url: str, identity: str, user: str, password: str)` | 291 | راجع التنفيذ والـcallers في الملف. |
+| `_login_bypasses(probe: Probe, base: str)` | 300 | راجع التنفيذ والـcallers في الملف. |
+| `_registration(probe: Probe, base: str)` | 384 | راجع التنفيذ والـcallers في الملف. |
+| `_exposed_paths(probe: Probe, base: str)` | 439 | راجع التنفيذ والـcallers في الملف. |
+| `_cors(probe: Probe, base: str)` | 466 | راجع التنفيذ والـcallers في الملف. |
+| `_public_feedback(probe: Probe, base: str)` | 485 | Public feedback that carries user identifiers/email fragments. |
+| `_stored_markup(probe: Probe, base: str)` | 523 | A product/API response contains active markup, not just a reflection. |
+| `_schema_names(resp)` | 542 | Schema type names from an introspection response; no body is kept. |
+| `_graphql_introspection(probe: Probe, base: str)` | 556 | Introspection probe; GET first, then the same fixed query as POST. |
+| `_jwt_claims(token: str)` | 600 | راجع التنفيذ والـcallers في الملف. |
+| `_authz(probe: Probe, base: str)` | 608 | Read-only object/collection access check with one throwaway account. |
+| `_backup_bypass(probe: Probe, base: str)` | 697 | Encoded-NUL suffix bypasses a server-side extension allowlist. |
+| `_access_logs(probe: Probe, base: str)` | 728 | A directory listing can expose rotated access logs. |
+| `_admin_config(probe: Probe, base: str)` | 758 | راجع التنفيذ والـcallers في الملف. |
+| `_scoreboard(probe: Probe, base: str)` | 776 | راجع التنفيذ والـcallers في الملف. |
+| `_sql_error_disclosure(probe: Probe, base: str)` | 796 | راجع التنفيذ والـcallers في الملف. |
+| `_error_disclosure(probe: Probe, base: str)` | 815 | راجع التنفيذ والـcallers في الملف. |
+| `_redirect_host(target: str)` | 833 | Hostname of a redirect target, including the protocol-relative form. |
+| `_meta_refresh_targets(body: str)` | 841 | URLs a page navigates to through <meta http-equiv="refresh">. |
+| `_open_redirect(probe: Probe, base: str)` | 866 | Report an external navigation sink, whether 3xx or meta refresh. |
+| `catalog()` | 969 | JSON-safe check metadata for the API and settings page. |
+| `_selected_checks(checks: list[str] | tuple[str, ...] | None)` | 978 | راجع التنفيذ والـcallers في الملف. |
+| `run(project, base_url: str, *, opener: Callable | None=None, confirm: Callable | None=None, timeout: int=TIMEOUT, max_requests: int=MAX_REQUESTS, checks: list[str] | tuple[str, ...] | None=None, session_name: str | None=None)` | 988 | Run selected detection families once, bounded, with per-check status. |
 
 ## app/active_web_config.py
 
@@ -168,9 +168,9 @@
 | `import_openapi(project, doc, label: str='openapi', *, base_url: str | None=None)` | 198 | Parse an OpenAPI/Swagger document into operation entities (local only). |
 | `fetch_openapi(project, url: str, label: str='openapi', *, base_url: str | None=None)` | 250 | Fetch a document with the operator's consent — scope+budget checked. |
 | `introspect_graphql(project, url: str, label: str='graphql')` | 270 | Authorized introspection: active POST through scope+budget. |
-| `fetch_well_known(project, host: str, label: str='well-known')` | 325 | Fetch the fixed .well-known set; endpoint-bearing JSON becomes operations. |
-| `record(project, result: dict, scan_id: int | None=None)` | 383 | Persist operations: concrete paths become endpoints, templates stay findings. |
-| `list_operations(project, limit: int=200)` | 424 | راجع التنفيذ والـcallers في الملف. |
+| `fetch_well_known(project, host: str, label: str='well-known')` | 327 | Fetch the fixed .well-known set; endpoint-bearing JSON becomes operations. |
+| `record(project, result: dict, scan_id: int | None=None)` | 385 | Persist operations: concrete paths become endpoints, templates stay findings. |
+| `list_operations(project, limit: int=200)` | 426 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/auth_stage.py
 
@@ -431,18 +431,19 @@
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
 | `BlockedRequest.as_dict(self)` | 49 | راجع التنفيذ والـcallers في الملف. |
-| `NetworkGuard.host_allowed(self, host: str)` | 70 | راجع التنفيذ والـcallers في الملف. |
-| `NetworkGuard.decide(self, url: str, method: str)` | 84 | راجع التنفيذ والـcallers في الملف. |
-| `NetworkGuard.wait(self)` | 100 | Block until the next probe request is permitted. |
-| `NetworkGuard.note_allowed(self, resource_type: str)` | 111 | راجع التنفيذ والـcallers في الملف. |
-| `NetworkGuard.attach_log(self, directory: Path, name: str)` | 117 | راجع التنفيذ والـcallers في الملف. |
-| `NetworkGuard._log(self, record: dict[str, Any])` | 124 | راجع التنفيذ والـcallers في الملف. |
-| `NetworkGuard.close(self)` | 130 | راجع التنفيذ والـcallers في الملف. |
-| `NetworkGuard.route(self, route, request)` | 136 | راجع التنفيذ والـcallers في الملف. |
-| `NetworkGuard.observe_response(self, response)` | 155 | راجع التنفيذ والـcallers في الملف. |
-| `NetworkGuard.summary(self)` | 176 | راجع التنفيذ والـcallers في الملف. |
-| `_response_resource_type(response)` | 186 | The request's resource type, or "" when the response does not expose it. |
-| `install_guard(context, guard: NetworkGuard)` | 192 | Attach the guard to a Playwright context. |
+| `NetworkGuard.host_allowed(self, host: str, port: int | None=None)` | 70 | True when the host is allowlisted, and the port too if one is named. |
+| `NetworkGuard.decide(self, url: str, method: str)` | 94 | راجع التنفيذ والـcallers في الملف. |
+| `NetworkGuard.wait(self)` | 112 | Block until the next probe request is permitted. |
+| `NetworkGuard.note_allowed(self, resource_type: str)` | 123 | راجع التنفيذ والـcallers في الملف. |
+| `NetworkGuard.attach_log(self, directory: Path, name: str)` | 129 | راجع التنفيذ والـcallers في الملف. |
+| `NetworkGuard._log(self, record: dict[str, Any])` | 136 | راجع التنفيذ والـcallers في الملف. |
+| `NetworkGuard.close(self)` | 142 | راجع التنفيذ والـcallers في الملف. |
+| `NetworkGuard.route(self, route, request)` | 148 | راجع التنفيذ والـcallers في الملف. |
+| `NetworkGuard.observe_response(self, response)` | 167 | راجع التنفيذ والـcallers في الملف. |
+| `NetworkGuard.summary(self)` | 188 | راجع التنفيذ والـcallers في الملف. |
+| `_split_authority(entry: str)` | 198 | ``host:port`` -> (host, port); a bare host keeps port None (any). |
+| `_response_resource_type(response)` | 220 | The request's resource type, or "" when the response does not expose it. |
+| `install_guard(context, guard: NetworkGuard)` | 226 | Attach the guard to a Playwright context. |
 
 ## app/browser/instrumentation.py
 
@@ -3125,9 +3126,9 @@
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
 | `_post_json(url: str, payload: dict)` | 30 | راجع التنفيذ والـcallers في الملف. |
-| `_base_for(host: str)` | 48 | راجع التنفيذ والـcallers في الملف. |
-| `_alive_targets(project: Project)` | 60 | Probe alive hosts first; when liveness is still unknown (e.g. this |
-| `run(project: Project, workdir: Path)` | 74 | راجع التنفيذ والـcallers في الملف. |
+| `_base_for(host: str)` | 50 | راجع التنفيذ والـcallers في الملف. |
+| `_alive_targets(project: Project)` | 62 | Probe alive hosts first; when liveness is still unknown (e.g. this |
+| `run(project: Project, workdir: Path)` | 76 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/collectors/interactive_discovery.py
 
@@ -3315,12 +3316,12 @@
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `allowlist(project)` | 38 | settings.json is canonical; env stays a one-off override. |
-| `_attrs(text: str)` | 53 | راجع التنفيذ والـcallers في الملف. |
-| `_auth(project, host: str, scheme: str)` | 57 | Session headers for this candidate scheme (never a fixed https). |
-| `_open(url: str, data: bytes | None, project)` | 69 | Try the URL's scheme, then the other one: an expired certificate must |
-| `_open_once(url: str, data: bytes | None, auth: dict[str, str] | None)` | 83 | راجع التنفيذ والـcallers في الملف. |
-| `run(project: Project, workdir: Path)` | 99 | راجع التنفيذ والـcallers في الملف. |
+| `allowlist(project)` | 41 | settings.json is canonical; env stays a one-off override. |
+| `_attrs(text: str)` | 56 | راجع التنفيذ والـcallers في الملف. |
+| `_auth(project, host: str, scheme: str)` | 60 | Session headers for this candidate scheme (never a fixed https). |
+| `_open(url: str, data: bytes | None, project)` | 72 | Try the URL's scheme, then the other one: an expired certificate must |
+| `_open_once(url: str, data: bytes | None, auth: dict[str, str] | None)` | 86 | راجع التنفيذ والـcallers في الملف. |
+| `run(project: Project, workdir: Path)` | 102 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/collectors/saas_tool_detect.py
 
@@ -4095,20 +4096,21 @@
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `_managed_path()` | 69 | راجع التنفيذ والـcallers في الملف. |
-| `_config_path()` | 75 | راجع التنفيذ والـcallers في الملف. |
-| `_file_settings()` | 90 | راجع التنفيذ والـcallers في الملف. |
-| `set_policy(policy_value: str, scope_value: str)` | 99 | Persist an operator decision; the next request reads it immediately. |
-| `_configured_policy()` | 123 | The explicit policy, environment first, or None when unconfigured. |
-| `policy()` | 132 | راجع التنفيذ والـcallers في الملف. |
-| `scope()` | 140 | راجع التنفيذ والـcallers في الملف. |
-| `audit_path()` | 147 | راجع التنفيذ والـcallers في الملف. |
-| `_host_of(url: str)` | 152 | راجع التنفيذ والـcallers في الملف. |
-| `describe(method: str, url: str, body: bytes | None, reason: str)` | 161 | راجع التنفيذ والـcallers في الملف. |
-| `_audit(record: dict)` | 172 | راجع التنفيذ والـcallers في الملف. |
-| `confirm(method: str, url: str, body: bytes | None=None, reason: str='', *, prompt=None)` | 182 | Decide one non-safe request, and record the decision either way. |
-| `_read_tty(prompt_text: str)` | 240 | راجع التنفيذ والـcallers في الملف. |
-| `permit(method: str, url: str, body: bytes | None=None, reason: str='')` | 249 | True for a safe method, otherwise the gate's decision. |
+| `_managed_path()` | 72 | راجع التنفيذ والـcallers في الملف. |
+| `_config_path()` | 78 | راجع التنفيذ والـcallers في الملف. |
+| `_file_settings()` | 93 | راجع التنفيذ والـcallers في الملف. |
+| `set_policy(policy_value: str, scope_value: str)` | 102 | Persist an operator decision; the next request reads it immediately. |
+| `_configured_policy()` | 126 | The explicit policy, environment first, or None when unconfigured. |
+| `policy()` | 135 | راجع التنفيذ والـcallers في الملف. |
+| `scope()` | 143 | راجع التنفيذ والـcallers في الملف. |
+| `audit_path()` | 150 | راجع التنفيذ والـcallers في الملف. |
+| `_host_of(url: str)` | 155 | راجع التنفيذ والـcallers في الملف. |
+| `describe(method: str, url: str, body: bytes | None, reason: str)` | 164 | راجع التنفيذ والـcallers في الملف. |
+| `_audit(record: dict)` | 175 | راجع التنفيذ والـcallers في الملف. |
+| `confirm(method: str, url: str, body: bytes | None=None, reason: str='', *, prompt=None)` | 185 | Decide one non-safe request, and record the decision either way. |
+| `_read_tty(prompt_text: str)` | 243 | راجع التنفيذ والـcallers في الملف. |
+| `permit(method: str, url: str, body: bytes | None=None, reason: str='')` | 252 | True for a safe method, otherwise the gate's decision. |
+| `readonly(method: str, url: str, body: bytes | None, reason: str='fixed read-only query')` | 260 | Record a fixed, read-only query that does not need the allow policy. |
 
 ## app/normalize.py
 
@@ -4564,7 +4566,8 @@
 | `_error_site(exc: BaseException)` | 3669 | file:line of the innermost frame, for a one-line error report. |
 | `_readable_error(exc: BaseException)` | 3687 | An exception message an operator can read. |
 | `run_scan(project, *args, **kwargs)` | 3707 | Scan a local DB mirror and export atomically. |
-| `_run_scan_impl(project, collector_names=None, workdir=None, on_progress=None, scan_id=None, max_workers=4, include_subdomains=True, scope_lines=None, session=None)` | 3732 | Serialize each project across callers; independent collectors run concurrently. |
+| `_run_scan_with_tls(project, *args, **kwargs)` | 3732 | Run one scan with the operator's TLS opt-in scoped to that scan. |
+| `_run_scan_impl(project, collector_names=None, workdir=None, on_progress=None, scan_id=None, max_workers=4, include_subdomains=True, scope_lines=None, session=None)` | 3747 | Serialize each project across callers; independent collectors run concurrently. |
 
 ## app/scheduler.py
 
@@ -4597,8 +4600,8 @@
 | `host_is_candidate(host, lines)` | 279 | Discovery filter only: never use this helper to authorize a request. |
 | `seed_urls(host, project_dir)` | 293 | Return concrete allowed crawl starts, preserving path/port restrictions. |
 | `urlopen(url, *args, **kwargs)` | 387 | Validate the destination before the first request and each redirect. |
-| `urlopen.ScopedRedirect.redirect_request(self, req, fp, code, msg, headers, newurl)` | 420 | راجع التنفيذ والـcallers في الملف. |
-| `urlopen.ObservedRedirect.redirect_request(self, req, fp, code, msg, headers, newurl)` | 436 | راجع التنفيذ والـcallers في الملف. |
+| `urlopen.ScopedRedirect.redirect_request(self, req, fp, code, msg, headers, newurl)` | 439 | راجع التنفيذ والـcallers في الملف. |
+| `urlopen.ObservedRedirect.redirect_request(self, req, fp, code, msg, headers, newurl)` | 455 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/scope_import.py
 
@@ -4715,6 +4718,14 @@
 | `service_profile(db_path: Path, service_id: int)` | 138 | Per-category state: pinned / weak / unknown / conflict, with claims. |
 | `service_for(db_path: Path, hostname: str, url: str)` | 163 | Read-only service id for hostname+URL. Never creates hosts/services rows. |
 | `probe_family(playbook_id: str, db_path: Path, finding: dict, url: str)` | 184 | What an already-authorized check may append for probe restriction. |
+
+## app/tls_policy.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `truthy(value)` | 27 | Strict boolean: only a real True or an explicit yes-word counts. |
+| `insecure_requested(project)` | 42 | The operator's per-project flag, or the one-off environment override. |
+| `insecure_default_https(enabled: bool)` | 54 | Disable verification for this block only; restore on every exit path. |
 
 ## app/tools.py
 
@@ -5929,6 +5940,19 @@
 | `BridgeTests.test_path_parameter_is_not_prefilled_as_a_query(self)` | 156 | راجع التنفيذ والـcallers في الملف. |
 | `BridgeTests.test_idor_result_does_not_claim_param_prefill(self)` | 175 | راجع التنفيذ والـcallers في الملف. |
 | `BridgeTests.test_non_browser_findings_are_ignored(self)` | 192 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_browser_guard_port.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_guard(allowlist)` | 14 | راجع التنفيذ والـcallers في الملف. |
+| `SplitAuthorityTests.test_bare_host_has_no_port(self)` | 22 | راجع التنفيذ والـcallers في الملف. |
+| `SplitAuthorityTests.test_host_and_port(self)` | 25 | راجع التنفيذ والـcallers في الملف. |
+| `SplitAuthorityTests.test_wildcard_stays_host_only(self)` | 29 | راجع التنفيذ والـcallers في الملف. |
+| `GuardPortTests.test_named_port_is_exact(self)` | 35 | راجع التنفيذ والـcallers في الملف. |
+| `GuardPortTests.test_default_ports_are_compared_as_ports(self)` | 40 | راجع التنفيذ والـcallers في الملف. |
+| `GuardPortTests.test_bare_host_still_means_any_port(self)` | 45 | راجع التنفيذ والـcallers في الملف. |
+| `GuardPortTests.test_wildcard_entry(self)` | 50 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_browser_layer.py
 
@@ -12695,6 +12719,18 @@
 | `TechProductScope.test_product_specific_draft_cannot_use_vendor_token(self)` | 112 | راجع التنفيذ والـcallers في الملف. |
 | `TechProductScope.test_generic_banner_draft_is_not_product_scoped(self)` | 121 | راجع التنفيذ والـcallers في الملف. |
 | `TechProductScope.test_guard_only_applies_to_tech_findings(self)` | 127 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_tls_policy.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `TruthyTests.test_only_true_and_yes_words_enable(self)` | 16 | راجع التنفيذ والـcallers في الملف. |
+| `InsecureDefaultHttpsTests.setUp(self)` | 24 | راجع التنفيذ والـcallers في الملف. |
+| `InsecureDefaultHttpsTests.tearDown(self)` | 29 | راجع التنفيذ والـcallers في الملف. |
+| `InsecureDefaultHttpsTests.test_disabled_is_a_noop(self)` | 34 | راجع التنفيذ والـcallers في الملف. |
+| `InsecureDefaultHttpsTests.test_restores_after_the_block(self)` | 39 | راجع التنفيذ والـcallers في الملف. |
+| `InsecureDefaultHttpsTests.test_exception_still_restores(self)` | 45 | راجع التنفيذ والـcallers في الملف. |
+| `InsecureDefaultHttpsTests.test_nested_blocks_restore_only_at_the_last_exit(self)` | 51 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_transport_profiles.py
 

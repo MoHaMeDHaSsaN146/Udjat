@@ -467,6 +467,7 @@
 - `app/target_budget.py` — Per-project request-budget settings for a target.
 - `app/target_map.py` — Read-only Target Map: paths, methods, forms, findings and known relations.
 - `app/tech_confidence.py` — Decision 7: confidence-scored technology observations and probe-family gating.
+- `app/tls_policy.py` — Process-wide TLS verification, but only for as long as one scan needs it.
 - `app/tools.py` — AI-visible data access (Phase 8): plain functions, clear docstrings.
 - `app/unauth_access.py` — Generic unauthenticated object-access detector (GET only).
 - `app/watchlist/__init__.py` — Cross-project watchlist package (Phase 5).
@@ -517,6 +518,7 @@
 - `tests/test_browser_auth.py` — Auth-header plumbing for the browser verifier.
 - `tests/test_browser_discovery.py` — Fake-page contracts for generic DOM route navigation.
 - `tests/test_browser_discovery_collector.py` — Collector and bridge contracts for browser_discovery.
+- `tests/test_browser_guard_port.py` — The browser guard's allowlist must be able to name a port.
 - `tests/test_browser_layer.py` — Config, guard, instrumentation and the confirmation rule.
 - `tests/test_browser_live.py` — Live instrumented observations against the local sink fixtures.
 - `tests/test_browser_recorder.py` — Unit contracts for the browser discovery request recorder.
@@ -924,6 +926,7 @@
 - `tests/test_target_map.py` — Target Map derives nodes/edges from stored rows; it never invents events.
 - `tests/test_tech_confidence.py` — Phase 17 decision 7 — confidence-scored tech observations and probe-family
 - `tests/test_tech_product_scope.py` — G-9: a vendor banner names a product, not every product that vendor ships.
+- `tests/test_tls_policy.py` — The TLS opt-in must last only for the scans that asked for it.
 - `tests/test_transport_profiles.py` — httpx/hakrawler transport profiles: the gate must be passable, not padded.
 - `tests/test_unauth_access.py` — Regression tests for the generic anonymous object-access detector.
 - `tests/test_upload_logout_detectors.py` — Fixtures for the upload-canary and logout-invalidation detectors (2026-11-11).

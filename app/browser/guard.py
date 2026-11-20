@@ -67,12 +67,22 @@ class NetworkGuard:
     _log_fh: Any = None
 
     # -- scope -----------------------------------------------------------
-    def host_allowed(self, host: str) -> bool:
+    def host_allowed(self, host: str, port: int | None = None) -> bool:
+        """True when the host is allowlisted, and the port too if one is named.
+
+        A bare entry keeps its old meaning (any port on that host).  Writing
+        ``host:port`` narrows it to that authority: without the port check, a
+        scope entry for ``127.0.0.1:8081`` let the browser reach every other
+        service on the same loopback host (``guard.py`` keyed on hostname
+        only).
+        """
         host = (host or "").lower().rstrip(".")
         if not host:
             return False
-        for entry in self.config.allowlist:
-            entry = entry.lower().rstrip(".")
+        for raw in self.config.allowlist:
+            entry, entry_port = _split_authority(raw)
+            if entry_port is not None and port is not None and entry_port != port:
+                continue
             if entry.startswith("*."):
                 base = entry[2:]
                 if host == base or host.endswith("." + base):
@@ -90,8 +100,10 @@ class NetworkGuard:
         if scheme not in ("http", "https"):
             return False, f"scheme {scheme or '(none)'} is not http(s)"
         host = (parts.hostname or "").lower()
-        if not self.host_allowed(host):
-            return False, "host not in allowlist"
+        # The effective port, not the raw one: https://host means 443.
+        port = parts.port or (443 if scheme == "https" else 80)
+        if not self.host_allowed(host, port):
+            return False, "host (or port) not in allowlist"
         if method.upper() not in self.config.methods:
             return False, f"method {method.upper()} not in allowed methods"
         return True, "allowed"
@@ -181,6 +193,28 @@ class NetworkGuard:
             "stop_reason": self.stop_reason,
             "log_path": str(self._log_path) if self._log_path else "",
         }
+
+
+def _split_authority(entry: str) -> tuple[str, int | None]:
+    """``host:port`` -> (host, port); a bare host keeps port None (any)."""
+    value = (entry or "").strip().lower().rstrip(".")
+    if not value:
+        return "", None
+    if value.startswith("*."):
+        head, sep, tail = value.rpartition(":")
+        if sep and tail.isdigit():
+            return head, int(tail)
+        return value, None
+    try:
+        parts = urlsplit("//" + value)
+    except ValueError:
+        return value, None
+    host = (parts.hostname or "").lower().rstrip(".")
+    try:
+        port = parts.port
+    except ValueError:
+        return value, None
+    return host, port
 
 
 def _response_resource_type(response) -> str:  # noqa: ANN001 - playwright types

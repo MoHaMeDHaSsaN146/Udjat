@@ -208,6 +208,15 @@ audit row. `/projects/{name}/active-web` exposes the catalog, toggles, manual
 single-check runs and history. The shared mutation gate and scope normalization
 remain the enforcement point; no POST check was moved into the safe profile.
 
+`scope.urlopen` itself enforces the mutation gate for every non-safe method
+(2026-11-20). A caller that already obtained approval marks its Request
+`_udjat_mutation="approved"`; a fixed GraphQL query marks `"readonly"`, which
+`mutation.readonly` records in the same audit log instead of skipping silently.
+The per-project TLS opt-in is scoped by `app/tls_policy.py`: a refcounted
+context manager captures the original `ssl` default on entry and restores it
+when the last scan that asked for it exits, so one project can no longer
+disable certificate verification for the whole dashboard process.
+
 `app/target_map.py` is a read-only projection over the existing endpoint
 inventory, endpoint forms, findings and relationships. It builds an origin →
 path hierarchy and returns typed nodes/edges plus a sidebar payload. The page
