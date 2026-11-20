@@ -6182,3 +6182,27 @@ Focused on Kali after the change: capability 73 OK, levels3 14 OK, gate 4 OK;
   in the repository was already LF.
 - The fast lane stays `scripts/gate.py` (focused tests + docs check + level 0
   control, seconds); `--full` remains the slow lane.
+
+## Risk-directed audit — 2026-11-20
+
+`docs/AUDIT_2026-11-20.md` records a static pass over the transport, scope,
+secret and verdict layers. Four open items, no code changed in that round:
+
+- **Critical**: `scan.py:3749` assigns `ssl._create_default_https_context =
+  _create_unverified_context` for `insecure_tls` and never restores it. The
+  flag is process-global, so one scan disables certificate verification for
+  every other project in the dashboard process, and `scope.urlopen` uses that
+  default context.
+- **High**: `scope.urlopen` does not call `mutation.permit`; the gate lives in
+  `checks._http`, `active_web`, `interactive_discovery` and the dashboard, so
+  `graphql_detect`, `api_specs.introspect_graphql`, `post_probe` (its own
+  allowlist) and the `onboarding --apply` POST reach the target without it.
+- **Medium**: the browser guard compares hostnames only, so any port on an
+  allowlisted host is reachable.
+- **Medium**: `bool(settings["insecure_tls"])` treats the string `"false"` as
+  true.
+
+Verified sound: scope suffix/path normalization, project-name traversal
+checks, SQL identifier handling, no unsafe YAML/eval/shell, template
+autoescape, secret redaction, dashboard loopback+Origin guard, budget wiring
+and the fuzzer rate floor. Baseline `scripts/gate.py`: PASS.
