@@ -1,7 +1,0 @@
-{
-  "purpose": "Routes that bWAPP does not link from its menu but are in bugs.txt",
-  "seed_paths": [
-    "/ldapi.php"
-  ],
-  "reason": "LDAP is excluded from the automated denominator but the path should stay in the inventory for completeness"
-}

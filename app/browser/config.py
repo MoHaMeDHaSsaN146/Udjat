@@ -125,7 +125,7 @@ class LoggingOptions:
 
 @dataclass(frozen=True)
 class ReportOptions:
-    dir: str = "labs/real-world/browser"
+    dir: str = "data/browser"
     json_name: str = ""
     markdown_name: str = ""
 

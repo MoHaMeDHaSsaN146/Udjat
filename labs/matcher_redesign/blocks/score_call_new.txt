@@ -1,3 +1,0 @@
-            score, matched = _score_with(pb, kind, tech, ind_kws, ctx_kws,
-                                         main_tokens, json_tokens,
-                                         model=model, evidence=evidence)

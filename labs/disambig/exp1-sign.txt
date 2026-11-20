@@ -1,6 +1,0 @@
-routes with >=1 correct and >=1 incorrect covered class in the band: 19
-  correct_higher  10  (53%)
-  wrong_higher     9  (47%)
-  equal            0  (0%)
-  mean (neg_correct - neg_wrong) = +0.0233
-  median                        = +0.0315

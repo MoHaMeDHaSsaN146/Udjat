@@ -478,7 +478,7 @@
 - `app/zip_builder.py` — Deterministic stored-ZIP builder.
 - `scripts/build_curriculum_index.py` — Generate curriculum/CURRICULUM_INDEX.md (A1 census + SKILL CARDs).
 - `scripts/check.py` — One local verification command: documentation freshness, tests and template syntax.
-- `scripts/gate.py` — Fast gate for a change: focused tests, generated docs, negative control.
+- `scripts/gate.py` — Fast gate for a change: focused tests and generated docs.
 - `scripts/update_docs.py` — Generate navigation documentation from the current source without importing the app.
 - `tests/capability_support.py` — Shared fixture transport for capability regression tests.
 - `tests/pilot_buffy_fixture.py` — Shared mocked-HTTP fixture for the Buffy CVE pilot tests (no network).
@@ -520,15 +520,12 @@
 - `tests/test_browser_discovery_collector.py` — Collector and bridge contracts for browser_discovery.
 - `tests/test_browser_guard_port.py` — The browser guard's allowlist must be able to name a port.
 - `tests/test_browser_layer.py` — Config, guard, instrumentation and the confirmation rule.
-- `tests/test_browser_live.py` — Live instrumented observations against the local sink fixtures.
 - `tests/test_browser_recorder.py` — Unit contracts for the browser discovery request recorder.
 - `tests/test_browser_session_install.py` — A rejected cookie jar must stop the observation, not silently anonymise it.
 - `tests/test_browser_token_keys.py` — The browser must not assume one localStorage key for the bearer token.
 - `tests/test_budget.py` — Real cross-process admission and deterministic cooldown state-machine tests.
 - `tests/test_budget_recovery.py` — A damaged request-budget store must not block every request forever.
 - `tests/test_budget_store_doctor.py` — The store doctor must not inherit the failure it exists to repair.
-- `tests/test_bwapp_build_mapping.py` — The authorized bWAPP mapping table must stay complete and fail closed.
-- `tests/test_bwapp_coverage_verdicts.py` — A verdict belongs to the input it ran against, not just to the route.
 - `tests/test_cache_poisoning_probe.py` — cache-poisoning-probe: critical live cache-key probe (operator directive 2026-10-20).
 - `tests/test_cache_signal.py` — A cache-status HIT is the last gate before "confirmed cache poisoning".
 - `tests/test_capability_admin_bfla.py` — Admin BFLA: OPTIONS is safe; DELETE runs only with explicit state-change opt-in.
@@ -584,7 +581,7 @@
 - `tests/test_form_probe.py` — form_probe: only GET forms, only real parameters, and a marker that must survive raw.
 - `tests/test_frame_protection_check.py` — Clickjacking is judged from headers, and only from a response that can carry them.
 - `tests/test_framework_training.py` — Framework-training ingestion rollout.
-- `tests/test_gate_script.py` — The fast gate must fail closed on specificity, not pass on missing data.
+- `tests/test_gate_script.py` — The fast gate must include the focused suites it claims to run.
 - `tests/test_header_route_override.py` — header-route-override: class probe for X-Original-URL-style trust.
 - `tests/test_heading_scope.py` — Heading masking under /docs/ must not swallow a real console.
 - `tests/test_host_title_gate.py` — “Live host” + HTTP 200 is not a vulnerability signal.
@@ -602,8 +599,6 @@
 - `tests/test_jsparse_templates.py` — بدون وصف على مستوى الملف
 - `tests/test_lab_training_ground_truth.py` — Decision 17.11 acceptance tests: the training-lab ground-truth stage.
 - `tests/test_ldap_idor_detectors.py` — Fixtures for the LDAP-injection and IDOR detectors (2026-11-11).
-- `tests/test_levels3_lab.py` — Focused checks for the isolated levels3 lab.
-- `tests/test_levels3_negative_control.py` — Level 0 is the hardened twin of level 3.
 - `tests/test_lfi_probe.py` — A-18: fuzz-hit class bridge + bounded lfi/path-traversal reflect probe.
 - `tests/test_llm_isolation.py` — A reviewer-restored format is evidence for its finding, not for the corpus.
 - `tests/test_llm_verdict.py` — The optional Anthropic gray-zone reviewer (app/llm_verdict.py).
@@ -616,7 +611,6 @@
 - `tests/test_mutation_gate.py` — The mutation gate: deny by default, never approve itself, always audit.
 - `tests/test_oast.py` — OAST protocol interoperability fixture, consent, privacy and correlation.
 - `tests/test_object_ids.py` — Regression tests for the generic object-identifier grammar.
-- `tests/test_omni_lab.py` — Small regression tests for the independent Omni lab fixtures.
 - `tests/test_onboarding.py` — Regression tests for the one-shot, gated onboarding POST.
 - `tests/test_open_redirect_precondition.py` — A form field named `url` is not, by itself, a redirect sink.
 - `tests/test_origins.py` — بدون وصف على مستوى الملف
@@ -879,7 +873,6 @@
 - `tests/test_pilot_opencode_xmlrpc_endpoint_enabled.py` — Pilot acceptance: WordPress XML-RPC endpoint enabled.
 - `tests/test_pilot_opencode_xpath_injection.py` — Pilot acceptance: XPath injection error-based differential probe.
 - `tests/test_playbook_category_enum.py` — Guard: no shipped playbook may be silently dead on the category enum.
-- `tests/test_playbook_promotion_guard.py` — Promotion guard: a playbook that ships a check must stay matchable.
 - `tests/test_policy_suite.py` — Policy suite branch controls, cleanup, redaction and bounded execution.
 - `tests/test_port_aware_collectors.py` — Port-qualified projects must not be probed on the default ports.
 - `tests/test_port_target_scope.py` — A target that names a port must crawl that port.
@@ -1126,7 +1119,6 @@
 - `UDJAT_LOGIN_USER` → `app/cli.py`
 - `UDJAT_LOG_FILE` → `app/logs.py`
 - `UDJAT_MENU_OPTIONS` → `app/collectors/menu_routes.py`
-- `UDJAT_NO_BROWSER` → `tests/test_browser_live.py`
 - `UDJAT_POST_ALLOW` → `app/collectors/post_probe.py`
 - `UDJAT_PROBE_MAX_BODY` → `app/probe_http.py`
 - `UDJAT_REQUIRE_ORIGIN` → `app/security.py`

@@ -332,7 +332,7 @@ def _config(origin: str) -> Config:
         instrumentation=Instrumentation(),
         browser=BrowserOptions(headless=True),
         logging=LoggingOptions(level="WARNING", dir="data/interactive-discovery"),
-        report=ReportOptions(dir="labs/interactive-discovery", json_name="",
+        report=ReportOptions(dir="data/interactive-discovery", json_name="",
                               markdown_name=""),
     )
 

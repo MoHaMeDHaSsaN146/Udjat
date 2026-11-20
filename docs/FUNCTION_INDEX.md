@@ -5028,12 +5028,10 @@
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `child_env()` | 41 | راجع التنفيذ والـcallers في الملف. |
-| `run(label: str, command: list[str], timeout: int=1800)` | 50 | راجع التنفيذ والـcallers في الملف. |
-| `specificity_failures(payload: dict)` | 67 | Rows on level 0 that prove a detector is not specific. |
-| `load_matrix()` | 89 | راجع التنفيذ والـcallers في الملف. |
-| `print_result(result: dict)` | 98 | راجع التنفيذ والـcallers في الملف. |
-| `main(argv: list[str] | None=None)` | 106 | راجع التنفيذ والـcallers في الملف. |
+| `child_env()` | 38 | راجع التنفيذ والـcallers في الملف. |
+| `run(label: str, command: list[str], timeout: int=1800)` | 47 | راجع التنفيذ والـcallers في الملف. |
+| `print_result(result: dict)` | 64 | راجع التنفيذ والـcallers في الملف. |
+| `main(argv: list[str] | None=None)` | 72 | راجع التنفيذ والـcallers في الملف. |
 
 ## scripts/update_docs.py
 
@@ -6018,33 +6016,6 @@
 | `RunnerTests.test_429_stops_the_run(self)` | 462 | راجع التنفيذ والـcallers في الملف. |
 | `RunnerTests.test_page_budget_stops_before_confirmation(self)` | 468 | راجع التنفيذ والـcallers في الملف. |
 
-## tests/test_browser_live.py
-
-| الدالة / method | السطر | الوصف |
-|---|---:|---|
-| `_import_lab()` | 31 | Import labs/browser-lab/server.py without turning labs into a package. |
-| `_playwright_ready()` | 44 | راجع التنفيذ والـcallers في الملف. |
-| `LiveSinkTests.setUpClass(cls)` | 64 | راجع التنفيذ والـcallers في الملف. |
-| `LiveSinkTests.tearDownClass(cls)` | 91 | راجع التنفيذ والـcallers في الملف. |
-| `LiveSinkTests.candidate(self, path: str, params=('q',))` | 98 | راجع التنفيذ والـcallers في الملف. |
-| `LiveSinkTests.run_detector(self, detector, candidate)` | 101 | راجع التنفيذ والـcallers في الملف. |
-| `LiveSinkTests.test_dom_xss_fixture_executes_canary(self)` | 113 | راجع التنفيذ والـcallers في الملف. |
-| `LiveSinkTests.test_clean_fixture_is_silent(self)` | 118 | راجع التنفيذ والـcallers في الملف. |
-| `LiveSinkTests.test_server_side_reflection_is_not_reported_as_dom_xss(self)` | 122 | راجع التنفيذ والـcallers في الملف. |
-| `LiveSinkTests.test_csti_fixture_evaluates_arithmetic(self)` | 127 | راجع التنفيذ والـcallers في الملف. |
-| `LiveSinkTests.test_prototype_pollution_fixture(self)` | 132 | راجع التنفيذ والـcallers في الملف. |
-| `LiveSinkTests.test_dom_redirect_fixture_is_blocked_by_guard(self)` | 137 | راجع التنفيذ والـcallers في الملف. |
-| `LiveSinkTests.test_link_manipulation_fixture_clicks_and_executes(self)` | 142 | راجع التنفيذ والـcallers في الملف. |
-| `LiveSinkTests.test_dom_data_manipulation_fixture(self)` | 147 | راجع التنفيذ والـcallers في الملف. |
-| `LiveSinkTests.test_link_manipulation_fixture(self)` | 152 | راجع التنفيذ والـcallers في الملف. |
-| `LiveSinkTests.test_same_origin_href_is_not_link_manipulation(self)` | 157 | A canary that only rides inside this page's own query string is not |
-| `LiveSinkTests.test_click_only_redirect_is_reached_by_the_click_action(self)` | 165 | راجع التنفيذ والـcallers في الملف. |
-| `LiveSinkTests.test_javascript_url_consumed_by_a_location_handler_is_dom_xss(self)` | 170 | راجع التنفيذ والـcallers في الملف. |
-| `LiveSinkTests.test_click_target_must_carry_the_canary_in_its_attribute(self)` | 176 | The page's own query string makes every resolved href contain the |
-| `LiveSinkTests.test_csp_blocks_execution_and_no_finding_is_claimed(self)` | 184 | راجع التنفيذ والـcallers في الملف. |
-| `LiveSinkTests.test_runtime_library_inventory_finds_known_cve(self)` | 188 | راجع التنفيذ والـcallers في الملف. |
-| `LiveSinkTests.test_ten_consecutive_runs_are_stable(self)` | 197 | راجع التنفيذ والـcallers في الملف. |
-
 ## tests/test_browser_recorder.py
 
 | الدالة / method | السطر | الوصف |
@@ -6157,56 +6128,6 @@
 | `StoreDoctorTests.test_a_locked_store_is_reported_instead_of_awaited(self)` | 46 | راجع التنفيذ والـcallers في الملف. |
 | `StoreDoctorTests.test_a_corrupt_file_is_reported_not_crashed(self)` | 64 | راجع التنفيذ والـcallers في الملف. |
 | `StoreDoctorTests.test_the_cli_check_exits_two_without_hanging(self)` | 72 | راجع التنفيذ والـcallers في الملف. |
-
-## tests/test_bwapp_build_mapping.py
-
-| الدالة / method | السطر | الوصف |
-|---|---:|---|
-| `MappingTableTest.test_the_authorized_table_has_all_63_rows(self)` | 19 | راجع التنفيذ والـcallers في الملف. |
-| `MappingTableTest.test_every_bug_id_is_unique(self)` | 22 | راجع التنفيذ والـcallers في الملف. |
-| `MappingTableTest.test_every_status_is_explicit(self)` | 26 | راجع التنفيذ والـcallers في الملف. |
-| `MappingTableTest.test_every_mapped_playbook_has_an_automated_check(self)` | 30 | راجع التنفيذ والـcallers في الملف. |
-| `MappingTableTest.test_the_denominator_exclusions_cover_every_safety_row(self)` | 35 | راجع التنفيذ والـcallers في الملف. |
-| `MappingTableTest.test_no_safety_excluded_row_is_scheduled_for_execution(self)` | 48 | راجع التنفيذ والـcallers في الملف. |
-| `MappingTableTest.test_the_three_recovered_rows_are_recorded(self)` | 55 | راجع التنفيذ والـcallers في الملف. |
-| `MappingTableTest.test_every_mapped_route_is_loopback_or_lab_relative(self)` | 61 | راجع التنفيذ والـcallers في الملف. |
-
-## tests/test_bwapp_coverage_verdicts.py
-
-| الدالة / method | السطر | الوصف |
-|---|---:|---|
-| `_load(module_name: str, relative: str)` | 20 | راجع التنفيذ والـcallers في الملف. |
-| `_row(match_id, playbook, param, verdict, path='/sqli_1.php')` | 27 | راجع التنفيذ والـcallers في الملف. |
-| `CoverageVerdictKeyTest.setUp(self)` | 40 | راجع التنفيذ والـcallers في الملف. |
-| `CoverageVerdictKeyTest.test_another_input_cannot_erase_a_confirmed_verdict(self)` | 43 | راجع التنفيذ والـcallers في الملف. |
-| `CoverageVerdictKeyTest.test_a_capped_rerun_cannot_erase_a_log_backed_confirmation(self)` | 51 | راجع التنفيذ والـcallers في الملف. |
-| `CoverageVerdictKeyTest.test_a_heuristic_only_confirmation_does_not_survive_the_cap(self)` | 64 | راجع التنفيذ والـcallers في الملف. |
-| `CoverageVerdictKeyTest.test_an_in_house_confirmation_needs_no_tool_log(self)` | 77 | راجع التنفيذ والـcallers في الملف. |
-| `CoverageVerdictKeyTest.test_a_clean_negative_rerun_does_erase_it(self)` | 84 | راجع التنفيذ والـcallers في الملف. |
-| `CoverageVerdictKeyTest.test_a_newer_confirmation_wins_over_the_older_one(self)` | 91 | راجع التنفيذ والـcallers في الملف. |
-| `CoverageVerdictKeyTest.test_param_falls_back_to_the_finding_value(self)` | 98 | راجع التنفيذ والـcallers في الملف. |
-| `BugStatusVerdictKeyTest.setUp(self)` | 106 | راجع التنفيذ والـcallers في الملف. |
-| `BugStatusVerdictKeyTest._rows(self)` | 109 | راجع التنفيذ والـcallers في الملف. |
-| `BugStatusVerdictKeyTest.test_other_input_keeps_the_confirmed_row(self)` | 123 | راجع التنفيذ والـcallers في الملف. |
-| `BugStatusVerdictKeyTest.test_capped_rerun_keeps_the_confirmation(self)` | 128 | راجع التنفيذ والـcallers في الملف. |
-| `BugStatusVerdictKeyTest.test_clean_negative_rerun_replaces_it(self)` | 138 | راجع التنفيذ والـcallers في الملف. |
-| `ProbeStatusTest.setUp(self)` | 151 | راجع التنفيذ والـcallers في الملف. |
-| `ProbeStatusTest.test_clean_not_found_is_the_only_negative(self)` | 154 | راجع التنفيذ والـcallers في الملف. |
-| `ProbeStatusTest.test_a_cap_or_heuristic_pass_is_inconclusive(self)` | 159 | راجع التنفيذ والـcallers في الملف. |
-| `ProbeStatusTest.test_a_mixed_route_is_not_reported_as_clean(self)` | 164 | راجع التنفيذ والـcallers في الملف. |
-| `BugStatusRouteTest.setUp(self)` | 172 | راجع التنفيذ والـcallers في الملف. |
-| `BugStatusRouteTest.test_payload_path_wins_over_the_endpoint_join(self)` | 175 | راجع التنفيذ والـcallers في الملف. |
-| `BugStatusRouteTest.test_join_is_only_the_fallback(self)` | 180 | راجع التنفيذ والـcallers في الملف. |
-| `DalfoxPocRouteTest.test_poc_path_is_read_from_the_poc_line(self)` | 189 | راجع التنفيذ والـcallers في الملف. |
-| `DalfoxPocRouteTest.test_no_poc_line_means_no_claim(self)` | 195 | راجع التنفيذ والـcallers في الملف. |
-| `DalfoxPocRouteTest.test_a_different_route_is_named_in_the_result(self)` | 200 | راجع التنفيذ والـcallers في الملف. |
-| `DalfoxPocRouteTest.test_same_route_keeps_a_plain_note(self)` | 207 | راجع التنفيذ والـcallers في الملف. |
-| `DalfoxPocRouteTest.test_generator_follows_the_owner_token(self)` | 212 | راجع التنفيذ والـcallers في الملف. |
-| `DalfoxPocRouteTest.test_bug_status_follows_the_owner_token(self)` | 219 | راجع التنفيذ والـcallers في الملف. |
-| `GroundTruthSourceTest.setUp(self)` | 237 | راجع التنفيذ والـcallers في الملف. |
-| `GroundTruthSourceTest.test_inline_default_keeps_the_row_and_names_the_route(self)` | 241 | راجع التنفيذ والـcallers في الملف. |
-| `GroundTruthSourceTest.test_totals_are_derived_from_the_menu_file(self)` | 252 | راجع التنفيذ والـcallers في الملف. |
-| `GroundTruthSourceTest.test_the_two_counters_are_different_numbers_on_purpose(self)` | 259 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_cache_poisoning_probe.py
 
@@ -6697,8 +6618,8 @@
 | `CapabilityCollectorTests.test_named_modules_are_selected(self)` | 20 | راجع التنفيذ والـcallers في الملف. |
 | `CapabilityCollectorTests.test_on_selects_every_module(self)` | 26 | راجع التنفيذ والـcallers في الملف. |
 | `CapabilityCollectorTests.test_crapi_profile_matches_the_lab_host(self)` | 30 | راجع التنفيذ والـcallers في الملف. |
-| `CapabilityCollectorTests.test_profile_base_url_wins_over_the_bare_root(self)` | 37 | راجع التنفيذ والـcallers في الملف. |
-| `CapabilityCollectorTests.test_only_confirmed_and_candidate_become_findings(self)` | 43 | راجع التنفيذ والـcallers في الملف. |
+| `CapabilityCollectorTests.test_profile_base_url_wins_over_the_bare_root(self)` | 40 | راجع التنفيذ والـcallers في الملف. |
+| `CapabilityCollectorTests.test_only_confirmed_and_candidate_become_findings(self)` | 46 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_collector_preflight.py
 
@@ -7607,11 +7528,8 @@
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `payload(rows)` | 15 | راجع التنفيذ والـcallers في الملف. |
-| `GateTests.test_negative_control_rows_pass(self)` | 20 | راجع التنفيذ والـcallers في الملف. |
-| `GateTests.test_confirmed_and_candidate_and_failed_are_failures(self)` | 26 | راجع التنفيذ والـcallers في الملف. |
-| `GateTests.test_a_missing_level_zero_is_a_failure_not_a_silent_pass(self)` | 33 | راجع التنفيذ والـcallers في الملف. |
-| `GateTests.test_focused_patterns_cover_the_capability_and_control_tests(self)` | 38 | راجع التنفيذ والـcallers في الملف. |
+| `GateTests.test_focused_patterns_cover_the_capability_and_control_tests(self)` | 16 | راجع التنفيذ والـcallers في الملف. |
+| `GateTests.test_the_gate_has_no_matrix_step(self)` | 22 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_header_route_override.py
 
@@ -7899,37 +7817,6 @@
 | `IdorSwapTest.test_the_bound_session_is_used_without_a_cookie(self)` | 128 | راجع التنفيذ والـcallers في الملف. |
 | `RegistrationTest.test_registered(self)` | 140 | راجع التنفيذ والـcallers في الملف. |
 
-## tests/test_levels3_lab.py
-
-| الدالة / method | السطر | الوصف |
-|---|---:|---|
-| `Levels3LabTests.setUp(self)` | 18 | راجع التنفيذ والـcallers في الملف. |
-| `Levels3LabTests.tearDown(self)` | 22 | راجع التنفيذ والـcallers في الملف. |
-| `Levels3LabTests.test_seed_and_ownership(self)` | 25 | راجع التنفيذ والـcallers في الملف. |
-| `Levels3LabTests.test_jwt_round_trip(self)` | 33 | راجع التنفيذ والـcallers في الملف. |
-| `Levels3LabTests.test_level1_routes(self)` | 39 | راجع التنفيذ والـcallers في الملف. |
-| `Levels3LabTests.test_level2_routes(self)` | 49 | راجع التنفيذ والـcallers في الملف. |
-| `Levels3LabTests.test_level3_structural_routes_and_methods(self)` | 58 | راجع التنفيذ والـcallers في الملف. |
-| `Levels3LabTests.test_profiles_cover_every_family(self)` | 71 | راجع التنفيذ والـcallers في الملف. |
-
-## tests/test_levels3_negative_control.py
-
-| الدالة / method | السطر | الوصف |
-|---|---:|---|
-| `Level0PureDecisionTests.setUp(self)` | 19 | راجع التنفيذ والـcallers في الملف. |
-| `Level0PureDecisionTests.tearDown(self)` | 25 | راجع التنفيذ والـcallers في الملف. |
-| `Level0PureDecisionTests.test_redirect_allowlist(self)` | 28 | راجع التنفيذ والـcallers في الملف. |
-| `Level0PureDecisionTests.test_coupon_lookup_is_parameterized(self)` | 34 | راجع التنفيذ والـcallers في الملف. |
-| `Level0PureDecisionTests.test_ownership(self)` | 40 | راجع التنفيذ والـcallers في الملف. |
-| `Level0PureDecisionTests.test_public_receipt_carries_no_pii(self)` | 46 | راجع التنفيذ والـcallers في الملف. |
-| `Level0PureDecisionTests.test_graphql_vehicle_enforces_ownership(self)` | 51 | راجع التنفيذ والـcallers في الملف. |
-| `Level0PureDecisionTests.test_import_source_allowlist(self)` | 57 | راجع التنفيذ والـcallers في الملف. |
-| `Level0SurfaceTests.setUp(self)` | 65 | راجع التنفيذ والـcallers في الملف. |
-| `Level0SurfaceTests.tearDown(self)` | 69 | راجع التنفيذ والـcallers في الملف. |
-| `Level0SurfaceTests.surface(level)` | 73 | راجع التنفيذ والـcallers في الملف. |
-| `Level0SurfaceTests.test_level0_has_the_level3_route_surface(self)` | 88 | راجع التنفيذ والـcallers في الملف. |
-| `Level0SurfaceTests.test_profile_covers_the_control(self)` | 91 | راجع التنفيذ والـcallers في الملف. |
-
 ## tests/test_lfi_probe.py
 
 | الدالة / method | السطر | الوصف |
@@ -8152,20 +8039,6 @@
 | `ObjectIdGrammarTests.test_path_identifiers_are_typed_by_the_previous_segment(self)` | 52 | راجع التنفيذ والـcallers في الملف. |
 | `ObjectIdGrammarTests.test_field_and_value_shapes_are_strict(self)` | 59 | راجع التنفيذ والـcallers في الملف. |
 | `ObjectIdGrammarTests.test_template_substitution_and_affinity(self)` | 71 | راجع التنفيذ والـcallers في الملف. |
-
-## tests/test_omni_lab.py
-
-| الدالة / method | السطر | الوصف |
-|---|---:|---|
-| `OmniLabTest.setUpClass(cls)` | 17 | راجع التنفيذ والـcallers في الملف. |
-| `OmniLabTest.tearDownClass(cls)` | 25 | راجع التنفيذ والـcallers في الملف. |
-| `OmniLabTest._get(self, path, headers=None)` | 30 | راجع التنفيذ والـcallers في الملف. |
-| `OmniLabTest.test_health_and_scenarios(self)` | 35 | راجع التنفيذ والـcallers في الملف. |
-| `OmniLabTest.test_disclosure_and_ua(self)` | 41 | راجع التنفيذ والـcallers في الملف. |
-| `OmniLabTest.test_header_override_sentinel(self)` | 54 | راجع التنفيذ والـcallers في الملف. |
-| `OmniLabTest.test_graphql_and_phpinfo(self)` | 64 | راجع التنفيذ والـcallers في الملف. |
-| `OmniPhase2Test.test_phase2_surface_contracts(self)` | 80 | راجع التنفيذ والـcallers في الملف. |
-| `OmniCatalogTest.test_allow_list_is_read_only(self)` | 99 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_onboarding.py
 
@@ -11742,20 +11615,6 @@
 | `LibraryLoadsTest.test_cors_is_still_not_a_wstg_category(self)` | 58 | راجع التنفيذ والـcallers في الملف. |
 | `LibraryLoadsTest.test_unknown_category_still_rejected(self)` | 64 | راجع التنفيذ والـcallers في الملف. |
 | `CategoryIsALabelTest.test_category_does_not_change_playbook_evidence(self)` | 72 | راجع التنفيذ والـcallers في الملف. |
-
-## tests/test_playbook_promotion_guard.py
-
-| الدالة / method | السطر | الوصف |
-|---|---:|---|
-| `_csrf_finding()` | 189 | A state-changing page with a session cookie that has no SameSite. |
-| `_phpinfo_finding()` | 210 | A route that served the saved phpinfo sample, as the capture stores it. |
-| `_fixtures()` | 235 | راجع التنفيذ والـcallers في الملف. |
-| `_playbooks()` | 239 | راجع التنفيذ والـcallers في الملف. |
-| `PromotionFixtureGuardTest.test_promoted_csrf_playbook_scores_on_its_finding(self)` | 244 | The exact regression: 0.7975 in the draft, 0.0 after promotion. |
-| `PromotionFixtureGuardTest.test_promoted_phpinfo_playbook_scores_on_the_saved_sample(self)` | 253 | The phpinfo verdict is body-shaped; the saved sample must carry it. |
-| `PromotionFixtureGuardTest.test_new_automated_check_declares_a_fixture(self)` | 263 | راجع التنفيذ والـcallers في الملف. |
-| `PromotionFixtureGuardTest.test_exemptions_carry_a_real_reason(self)` | 270 | راجع التنفيذ والـcallers في الملف. |
-| `PromotionFixtureGuardTest.test_suggesting_promoted_checks_keep_a_tier_b_token(self)` | 275 | `notes` is not matcher input; the Tier B observation must stay in the file. |
 
 ## tests/test_policy_suite.py
 

@@ -6236,3 +6236,14 @@ binary, and a per-collector table of what degrades when a tool is missing.
 `app/` imports nothing from `labs/`; only `scripts/gate.py`'s negative-control
 step and `tests/test_levels3_*.py` need `labs/levels3`, so a checkout without
 the lab packs still runs the application but not that gate step.
+
+Lab packs removed from the distributed tree (same day, operator request): the
+whole `labs/` directory is gone, together with the seven tests that imported it
+(`test_levels3_lab`, `test_levels3_negative_control`, `test_omni_lab`,
+`test_browser_live`, `test_bwapp_build_mapping`, `test_bwapp_coverage_verdicts`,
+`test_playbook_promotion_guard`). `scripts/gate.py` dropped the level 0-3 matrix
+step and the `test_levels3_*` pattern; `docs/KALI-SETUP.md` moved out of
+`labs/real-world/`; the browser/collector report defaults now write under
+`data/` instead of recreating `labs/`. The fixes those labs motivated stay in
+`app/` and in the remaining tests. A clone is application + docs + the
+regression suite only.

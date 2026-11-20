@@ -95,7 +95,7 @@ def _config(origin: str) -> Config:
         instrumentation=Instrumentation(),
         browser=BrowserOptions(headless=True),
         logging=LoggingOptions(level="WARNING", dir="data/browser-discovery"),
-        report=ReportOptions(dir="labs/browser-discovery", json_name="",
+        report=ReportOptions(dir="data/browser-discovery", json_name="",
                               markdown_name=""),
     )
 

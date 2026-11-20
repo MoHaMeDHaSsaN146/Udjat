@@ -29,6 +29,9 @@ class CapabilityCollectorTests(unittest.TestCase):
 
     def test_crapi_profile_matches_the_lab_host(self):
         path, profile = collector._profile_for("127.0.0.1")
+        if path is None:
+            self.skipTest("crAPI capability profile is not distributed "
+                          "(labs/ is not part of the repository)")
         self.assertIsNotNone(path)
         self.assertEqual(profile.get("name"), "crapi")
         self.assertIn("mechanic_report",

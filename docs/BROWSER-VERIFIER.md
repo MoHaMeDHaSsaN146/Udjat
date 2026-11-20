@@ -24,7 +24,7 @@ No target, hostname or detector default is hard-coded.
 | `app/browser/cli.py` | `python -m app.browser` |
 | `app/browser/session.py` | host+port binding of saved Cookie/Bearer/custom auth headers |
 | `app/web.py` → `/projects/<name>/browser` | operator UI; runs Chromium on the Kali host (no SSH needed) |
-| `labs/browser-lab/server.py` | local sink fixtures used by the tests and by the gate commands |
+| `tests/test_browser_layer.py` | pure-logic tests for the detectors and the guard |
 
 ## The two proof rules
 
@@ -109,9 +109,8 @@ DETECTOR = MyDetector()
 3. Register it in `_FACTORIES` in `app/browser/detectors/__init__.py`.
 4. Add the name to `DEFAULT_DETECTORS` in `app/browser/config.py` and to the
    `detectors:` block in `config/browser-verify.yaml`.
-5. Add a fixture page to `labs/browser-lab/server.py` and a live test in
-   `tests/test_browser_live.py`; add any pure-logic test to
-   `tests/test_browser_layer.py`.
+5. Add a pure-logic test to `tests/test_browser_layer.py`. A live page test
+   needs your own fixture server; none is shipped with the program.
 
 A detector never opens a page, never changes the guard and never writes a
 finding directly. If it needs a new evidence source, add a sink hook in

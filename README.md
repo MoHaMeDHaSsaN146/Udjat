@@ -38,7 +38,7 @@ Use the actual project name shown by the CLI/dashboard when resuming. A new scan
 ## Setup على Kali
 
 تعليمات من الصفر لجهاز Kali جديد (بدون أي مسار أو IP خاص بجهاز المؤلف). النسخة
-المفصّلة ببوابات القبول خطوة بخطوة في `labs/real-world/KALI-SETUP.md`.
+المفصّلة ببوابات القبول خطوة بخطوة في `docs/KALI-SETUP.md`.
 
 **المتطلبات:** Kali 2023+ أو أي Debian حديث، Python 3.11+، git، و`pip`. لو هتشغّل
 طبقة المتصفح: مساحة ~400MB لـChromium. لو هتقيس DVWA: DVWA + MariaDB شغالين محليًا
@@ -138,13 +138,6 @@ python -m app.browser --list-detectors
 ```bash
 PYTHONPATH="$PWD:$PWD/tests" python -m unittest discover -s tests
 PYTHONPATH="$PWD:$PWD/tests" python -m unittest discover -s tests -p 'test_quote_*.py'
-```
-
-**قياس DVWA control** (لازم يفضل 47/52 على قاعدة اللعب، وعدد اقتراحات الـbridge
-ما يقلّش عن المرجع):
-
-```bash
-python labs/dvwa-levels/run_level.py --base http://127.0.0.1:8081     --host 127.0.0.1:8081 --level low --project dvwa-low --fresh
 ```
 
 **تشغيل على هدف حي (ginandjuice.shop أو غيره):** المسح العادي GET-only. أي
@@ -256,8 +249,8 @@ enable or disable individual checks, run one manually, and read the per-scan
 history. `active_web` as a whole remains opt-in for the complete capability set.
 In the recorded Juice Shop scan 4, the then-current 11-check safe set produced
 **14 findings** without selecting any collector; that historical evidence is not
-rewritten by the new check. See `PROGRESS.md` and
-`labs/juice-shop/coverage-status.json` for the exact breakdown and limitations.
+rewritten by the new check. See `PROGRESS.md` for the exact breakdown and
+limitations.
 
 ## Maintain and verify
 
