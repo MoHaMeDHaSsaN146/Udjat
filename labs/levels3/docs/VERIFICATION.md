@@ -86,11 +86,12 @@ restarted from empty SQLite files before the run.
 | Excessive data exposure | confirmed | confirmed | confirmed | PII value under `contacts[].value` |
 | Internal property read | confirmed | confirmed | confirmed | declared `storage_tier`; the vocabulary alone reports `candidate` |
 | GraphQL introspection | confirmed | confirmed | confirmed | POST `__schema` query after the GET 405 |
+| Coupon SQLi | confirmed | candidate | confirmed | profile declares the dotted body path `coupon.code` |
 
-The other eleven rows are unchanged from the previous run: CORS, open
-redirect and unauthenticated object read stay confirmed on all three levels;
-BFLA stays candidate; coupon SQLi stays `confirmed`/`candidate`/`not detected`;
-the six gated families stay `dossier` and now point at
+The other ten rows are unchanged from the previous run: CORS, open redirect
+and unauthenticated object read stay confirmed on all three levels; BFLA stays
+candidate; coupon SQLi keeps L2 at `candidate` because its 500 carries no named
+SQL marker. The six gated families stay `dossier` and now point at
 `results/DOSSIERS.md` (18 blocks, each starting with
 `MANUAL VERIFICATION REQUIRED — DO NOT AUTO-RUN`).
 

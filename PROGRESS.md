@@ -6097,6 +6097,12 @@ or field name was added to a detector.
   It is a read, not a mutation, and it is the only body allowed past the
   mutation gate (`Probe.request(readonly_query=True)`); ordinary POST checks
   are still refused without a scoped allow.
+- **Nested request bodies** (`coupon_sqli.py`, `base.nest_body`). A profile
+  may declare a dotted field path (`coupon.code`); it is rendered as a nested
+  JSON object, while a flat name keeps the previous body unchanged. L3 moves
+  `not detected` -> `confirmed`; L1 stays `confirmed` and L2 stays
+  `candidate` (500 without a named marker). Regression:
+  `tests/test_capability_coupon_sqli.py` (5 tests OK).
 - **Ready-to-run dossiers** (`base.dossier`, the six gated modules,
   `run_matrix.write_dossiers`). Each withheld family now renders the exact
   curl, the expected weak response, the false-positive discriminator, the
@@ -6113,6 +6119,7 @@ Levels3 matrix after the round (L1/L2 unchanged in every row):
 | Excessive data exposure | not detected | confirmed (`contacts[].value`) |
 | Internal property read | not detected | confirmed (declared field) |
 | GraphQL introspection | not detected | confirmed (POST introspection) |
+| Coupon SQLi | not detected | confirmed (nested `coupon.code` body) |
 | Six gated families | dossier | dossier + ready-to-run dossier |
 
 Regression tests: `tests/test_capability_bola_transport.py` (5),

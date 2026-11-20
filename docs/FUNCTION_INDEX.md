@@ -641,12 +641,13 @@
 | `scalar_paths.walk(value, path, depth)` | 390 | راجع التنفيذ والـcallers في الملف. |
 | `carries_value(resp: dict | None, value: str)` | 406 | Does the response carry ``value`` as an exact scalar, not a substring? |
 | `absent_id(kind: str='object')` | 424 | An identifier no seeded object can have, for a soft-404 control. |
-| `fill(template: str, value: str)` | 429 | Fill exactly one placeholder; return '' when zero or several exist. |
-| `similar(owner: dict | None, peer: dict | None, marker: str='')` | 438 | JSON shape overlap plus the owner's marker, without storing bodies. |
-| `ReadyRequest.redacted_headers(self)` | 466 | راجع التنفيذ والـcallers في الملف. |
-| `ReadyRequest.curl(self)` | 472 | راجع التنفيذ والـcallers في الملف. |
-| `_render_dossier(ctx: Context, title: str, steps: list[str], reason: str, requests: list[ReadyRequest], expected: str, false_positive: str, limits: list[str])` | 483 | راجع التنفيذ والـcallers في الملف. |
-| `dossier(capability: str, category: str, ctx: Context, title: str, steps: list[str], reason: str='', *, requests: list[ReadyRequest] | None=None, expected: str='', false_positive: str='', limits: list[str] | None=None)` | 518 | Evidence-only result for a critical or state-changing capability. |
+| `nest_body(path: str, value)` | 429 | Build a JSON body from a dotted field path. |
+| `fill(template: str, value: str)` | 446 | Fill exactly one placeholder; return '' when zero or several exist. |
+| `similar(owner: dict | None, peer: dict | None, marker: str='')` | 455 | JSON shape overlap plus the owner's marker, without storing bodies. |
+| `ReadyRequest.redacted_headers(self)` | 483 | راجع التنفيذ والـcallers في الملف. |
+| `ReadyRequest.curl(self)` | 489 | راجع التنفيذ والـcallers في الملف. |
+| `_render_dossier(ctx: Context, title: str, steps: list[str], reason: str, requests: list[ReadyRequest], expected: str, false_positive: str, limits: list[str])` | 500 | راجع التنفيذ والـcallers في الملف. |
+| `dossier(capability: str, category: str, ctx: Context, title: str, steps: list[str], reason: str='', *, requests: list[ReadyRequest] | None=None, expected: str='', false_positive: str='', limits: list[str] | None=None)` | 535 | Evidence-only result for a critical or state-changing capability. |
 
 ## app/capabilities/bola_object_read.py
 
@@ -6294,13 +6295,15 @@
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `context(fixture)` | 13 | راجع التنفيذ والـcallers في الملف. |
-| `CouponSqliTests.test_quote_triggered_database_error_is_confirmed(self)` | 26 | راجع التنفيذ والـcallers في الملف. |
-| `CouponSqliTests.test_quote_triggered_database_error_is_confirmed.handler(req, _parts)` | 27 | راجع التنفيذ والـcallers في الملف. |
-| `CouponSqliTests.test_clean_rejection_stays_negative(self)` | 39 | راجع التنفيذ والـcallers في الملف. |
-| `CouponSqliTests.test_server_error_without_a_sql_marker_is_a_candidate(self)` | 45 | راجع التنفيذ والـcallers في الملف. |
-| `CouponSqliTests.test_server_error_without_a_sql_marker_is_a_candidate.handler(req, _parts)` | 46 | راجع التنفيذ والـcallers في الملف. |
-| `CouponSqliTests.test_missing_route_sends_nothing(self)` | 55 | راجع التنفيذ والـcallers في الملف. |
+| `context(fixture, field: str='coupon_code')` | 14 | راجع التنفيذ والـcallers في الملف. |
+| `CouponSqliTests.test_quote_triggered_database_error_is_confirmed(self)` | 27 | راجع التنفيذ والـcallers في الملف. |
+| `CouponSqliTests.test_quote_triggered_database_error_is_confirmed.handler(req, _parts)` | 28 | راجع التنفيذ والـcallers في الملف. |
+| `CouponSqliTests.test_nested_coupon_field_is_sent_as_an_object(self)` | 40 | A dotted profile path becomes {"coupon": {"code": value}}. |
+| `CouponSqliTests.test_nested_coupon_field_is_sent_as_an_object.handler(req, _parts)` | 42 | راجع التنفيذ والـcallers في الملف. |
+| `CouponSqliTests.test_clean_rejection_stays_negative(self)` | 59 | راجع التنفيذ والـcallers في الملف. |
+| `CouponSqliTests.test_server_error_without_a_sql_marker_is_a_candidate(self)` | 65 | راجع التنفيذ والـcallers في الملف. |
+| `CouponSqliTests.test_server_error_without_a_sql_marker_is_a_candidate.handler(req, _parts)` | 66 | راجع التنفيذ والـcallers في الملف. |
+| `CouponSqliTests.test_missing_route_sends_nothing(self)` | 75 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_capability_dynamic_price.py
 
