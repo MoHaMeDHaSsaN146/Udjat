@@ -37,6 +37,7 @@ projects/<name>/        project.db و.scope وruns/ وfuzz/
 watchlist/watchlist.db  البرامج والتنبيهات عبر المشاريع
 docs/                   هذه الأدلة
 scripts/                أدوات صيانة التوثيق وبوابة التحقق السريعة (gate.py)
+requirements.lock       نسخة مثبّتة من بيئة Kali التي نجح عليها السويت الكامل
 tests/                  regression واختبارات fixtures بدون targets خارجية
 ```
 

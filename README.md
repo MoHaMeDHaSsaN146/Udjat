@@ -50,6 +50,7 @@ python3 -m venv .venv
 . .venv/bin/activate
 python -m pip install -U pip
 python -m pip install -r requirements.txt
+python -m pip install -r requirements.lock         # نسخة مثبّتة من بيئة Kali المُختبرة (بديل requirements.txt)
 python -m pip install -r requirements-dev.txt      # للاختبارات فقط
 python -m playwright install --with-deps chromium  # طبقة المتصفح فقط
 ```

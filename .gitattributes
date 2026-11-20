@@ -1,0 +1,25 @@
+# Normalize every text file to LF inside the repository, whatever the checkout
+# platform.  Without this, the CRLF working tree on the Windows share makes a
+# Git running with core.autocrlf=false report ~1,269 tracked files as modified
+# when their content is unchanged.
+* text=auto eol=lf
+
+# Binary assets: never convert, never diff as text.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.ico binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.zip binary
+*.gz binary
+*.7z binary
+*.pdf binary
+*.db binary
+*.sqlite binary
+
+# Git's own files are always LF.
+*.sh text eol=lf

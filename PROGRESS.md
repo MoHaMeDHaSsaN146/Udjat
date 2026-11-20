@@ -6165,3 +6165,20 @@ specificity as well.
 Focused on Kali after the change: capability 73 OK, levels3 14 OK, gate 4 OK;
 `scripts/gate.py` PASS. Full suite on Kali:
 **Ran 3503 tests in 1125.627s — OK (skipped=1)**.
+
+## Reproducible environment and line endings — 2026-11-20
+
+- **`requirements.lock`** — a `pip freeze` of the Kali venv that produced the
+  green 3503-test run (Python 3.14.7, 53 packages) with a two-line header.
+  `requirements.txt` keeps the floating ranges; the lock is what reproduces the
+  verified run.
+- **`.gitattributes`** — `* text=auto eol=lf`, binary patterns for images,
+  archives and SQLite files, and LF for shell scripts. It fixes the trap found
+  earlier: the Windows share holds a CRLF working tree, so a Git with
+  `core.autocrlf=false` (the Kali checkout) reported ~1,269 tracked files as
+  modified while their content was unchanged. With the attributes in place
+  `git status` dropped to the real changes (only the already-dirty
+  `.gitignore`), and no renormalization commit was needed because every blob
+  in the repository was already LF.
+- The fast lane stays `scripts/gate.py` (focused tests + docs check + level 0
+  control, seconds); `--full` remains the slow lane.
