@@ -39,7 +39,20 @@ class ProjectCase(unittest.TestCase):
         scope.write_scope(self.root, ['example.test'])
     def tearDown(self):
         assert self.root.resolve().parent == (Path(__file__).resolve().parents[1] / '.test-work').resolve()
-        self.temp.cleanup()
+        # A test that starts a background writer (the scan heartbeat) can still
+        # be inside one write when cleanup walks the tree. On a local disk the
+        # window is invisible; on the VMware shared folder rmdir is slower and
+        # the full suite failed with "Directory not empty" while the same test
+        # passed 5/5 in isolation. Retry briefly instead of turning a green
+        # test red; a real leftover still raises after the last attempt.
+        for attempt in range(3):
+            try:
+                self.temp.cleanup()
+                return
+            except OSError:
+                if attempt == 2:
+                    raise
+                time.sleep(0.1)
 
 class ScopeTests(ProjectCase):
     def test_cidr(self):
