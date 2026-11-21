@@ -2,6 +2,32 @@
 
 > اقرأ `AGENTS.md` أولًا (الخطة الثابتة)، ثم هذا الملف (الحالة الحالية)، قبل أي شغل في أي session.
 
+## WSTG: the last 47 rows (2026-11-21)
+
+**What changed:** no code. Every one of the 47 rows the WSTG table listed as
+missing now has a final status in
+`Agent Talk/11-20-2026/wstg-gap-closure.md`. The 47 rows are 45 cases (`CONF-09`
+and `ATHN-06` are each listed by two groups). **Two rows were already
+implemented** and had been mis-filed as recon: `CONF-08` is
+`check_disclosure_endpoint` with `kind=crossdomain` (one read-only GET,
+content-shaped), and `CONF-10` is `app/collectors/takeover_check.py` (CNAME
+fingerprint, flags only a claim verified as dangling). **Eight are closed as not
+applicable**: the three `INFO-*` recon rows, `CONF-09` host permissions,
+`CONF-11` bucket enumeration, `SESS-07` timeout-by-waiting, `IDNT-05` a policy
+statement, `CLNT-08` a technology browsers removed. The other 27 stay open with
+a reason: 10 dossier (3 written), 12 operator credentials, 6 browser runtime,
+7 not observable.
+
+**The 12 credential rows were not exercised.** `labs/` is gitignored and commit
+`49013ff` removes the lab packs from the distributed tree, so this checkout has
+only `labs/levels3/labapp/__pycache__` and cannot read the flow list or the seed
+accounts. Of the four listening instances, `9510` (level 00 control) answers 404
+to `/`, `/login`, `/register`, `/forgot-password`, `/api/login`; `9511` serves
+`/` but 404s the auth paths; `9512` serves `/login` but 404s `/register`; `9513`
+404s all four. Guessing credentials is the gated behaviour, so no login was
+attempted. Unblock: run the pack from the checkout that still holds it and
+supply two accounts plus an allow-list, or hand over a captured flow.
+
 ## Orange Tsai body-level coverage (2026-11-21)
 
 **Bodies actually read:** all **93** post URLs from the blog sitemap (the
