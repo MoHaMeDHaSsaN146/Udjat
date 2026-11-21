@@ -694,6 +694,13 @@
 |---|---:|---|
 | `run(ctx: Context)` | 24 | راجع التنفيذ والـcallers في الملف. |
 
+## app/capabilities/document_render_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_endpoint(ctx: Context)` | 40 | راجع التنفيذ والـcallers في الملف. |
+| `run(ctx: Context)` | 54 | راجع التنفيذ والـcallers في الملف. |
+
 ## app/capabilities/excessive_data.py
 
 | الدالة / method | السطر | الوصف |
@@ -783,6 +790,12 @@
 |---|---:|---|
 | `_credit(ctx: Context, route: str, field: str)` | 19 | راجع التنفيذ والـcallers في الملف. |
 | `run(ctx: Context)` | 34 | راجع التنفيذ والـcallers في الملف. |
+
+## app/capabilities/ssi_injection_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `run(ctx: Context)` | 35 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/capabilities/ssrf_url_fetch.py
 
@@ -7276,6 +7289,21 @@
 | `HeadingOnADocRoute.test_the_same_heading_on_a_real_console_route_is_evidence(self)` | 317 | راجع التنفيذ والـcallers في الملف. |
 | `HeadingOnADocRoute.test_a_marker_outside_the_heading_still_serves_the_format(self)` | 324 | راجع التنفيذ والـcallers في الملف. |
 
+## tests/test_document_render_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `Handler.log_message(self, *args)` | 22 | راجع التنفيذ والـcallers في الملف. |
+| `Handler.do_GET(self)` | 25 | راجع التنفيذ والـcallers في الملف. |
+| `DocumentRenderTests.setUpClass(cls)` | 51 | راجع التنفيذ والـcallers في الملف. |
+| `DocumentRenderTests.tearDownClass(cls)` | 58 | راجع التنفيذ والـcallers في الملف. |
+| `DocumentRenderTests.verdict(self, path)` | 62 | راجع التنفيذ والـcallers في الملف. |
+| `DocumentRenderTests.test_a_raw_renderer_is_a_candidate(self)` | 71 | راجع التنفيذ والـcallers في الملف. |
+| `DocumentRenderTests.test_an_escaping_renderer_is_negative(self)` | 76 | راجع التنفيذ والـcallers في الملف. |
+| `DocumentRenderTests.test_a_stripping_renderer_is_inconclusive(self)` | 81 | راجع التنفيذ والـcallers في الملف. |
+| `DocumentRenderTests.test_a_binary_document_without_the_marker_is_inconclusive(self)` | 85 | راجع التنفيذ والـcallers في الملف. |
+| `DocumentRenderTests.test_no_endpoint_is_blocked(self)` | 90 | راجع التنفيذ والـcallers في الملف. |
+
 ## tests/test_dom_xss_csp.py
 
 | الدالة / method | السطر | الوصف |
@@ -12576,6 +12604,20 @@
 | `BudgetStoreErrorTests.test_locked_store_is_left_to_the_retry_loop(self)` | 37 | راجع التنفيذ والـcallers في الملف. |
 | `CrawlerScopeSignalTests.test_scope_refusal_is_not_an_empty_crawl(self)` | 50 | راجع التنفيذ والـcallers في الملف. |
 | `CrawlerScopeSignalTests.test_transport_failure_is_still_per_url(self)` | 57 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_ssi_injection_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `Handler.log_message(self, *args)` | 22 | راجع التنفيذ والـcallers في الملف. |
+| `Handler.do_GET(self)` | 25 | راجع التنفيذ والـcallers في الملف. |
+| `SsiInjectionTests.setUpClass(cls)` | 48 | راجع التنفيذ والـcallers في الملف. |
+| `SsiInjectionTests.tearDownClass(cls)` | 55 | راجع التنفيذ والـcallers في الملف. |
+| `SsiInjectionTests.verdict(self, path)` | 59 | راجع التنفيذ والـcallers في الملف. |
+| `SsiInjectionTests.test_an_evaluating_page_is_a_candidate(self)` | 68 | راجع التنفيذ والـcallers في الملف. |
+| `SsiInjectionTests.test_an_echoing_page_is_negative(self)` | 73 | راجع التنفيذ والـcallers في الملف. |
+| `SsiInjectionTests.test_a_page_that_drops_the_directive_is_inconclusive(self)` | 77 | راجع التنفيذ والـcallers في الملف. |
+| `SsiInjectionTests.test_no_parameter_is_blocked(self)` | 81 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_ssrf_xxe.py
 

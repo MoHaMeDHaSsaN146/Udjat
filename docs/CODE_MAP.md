@@ -72,6 +72,7 @@
 - `app/capabilities/bola_object_read.py` — BOLA object read: replay one object URL with an owner and a peer session.
 - `app/capabilities/bola_query_read.py` — BOLA query read: replay an id-named object lookup with a peer session.
 - `app/capabilities/coupon_sqli.py` — Coupon SQL injection: does one quote turn a clean rejection into a DB error?
+- `app/capabilities/document_render_probe.py` — Does a field that ends up in a generated document interpret markup?
 - `app/capabilities/excessive_data.py` — Excessive data exposure: does a peer object response carry PII?
 - `app/capabilities/internal_property_read.py` — Internal property exposure: does an object response carry server-only fields?
 - `app/capabilities/internal_property_update.py` — Internal property update: is a server-only field writable through the object PUT?
@@ -84,6 +85,7 @@
 - `app/capabilities/privilege_parameter_probe.py` — Client-supplied privilege flags on a protected GET route.
 - `app/capabilities/referer_bypass.py` — Referer-based access control: a protected route that trusts the Referer.
 - `app/capabilities/refund_without_return.py` — Refund without return: can an order be marked returned and refunded directly?
+- `app/capabilities/ssi_injection_probe.py` — Server-side includes: does a directive in user input get evaluated?
 - `app/capabilities/ssrf_url_fetch.py` — SSRF URL fetch: does a URL-accepting field make the server fetch our canary?
 - `app/capabilities/trusted_header_bypass.py` — Trusted-header auth bypass on a protected route.
 - `app/capabilities/unauth_object_read.py` — Unauthenticated object read: replay object routes with no Authorization.
@@ -585,6 +587,7 @@
 - `tests/test_detection_probes.py` — Regression controls for the live-lab detection gaps; no external network.
 - `tests/test_disambiguation.py` — Tests for the probabilistic disambiguation layer.
 - `tests/test_doc_copy_guard.py` — Documentation-copy guard: the artifact vs a quotation of it (2026-10-28).
+- `tests/test_document_render_probe.py` — Four document renderers: raw, escaping, stripping, and one that hides text.
 - `tests/test_dom_xss_csp.py` — A CSP refusal is evidence; a guess between "CSP or inert sink" is not.
 - `tests/test_encoder.py` — Encoder toolbox tests: codec round-trips, scan reuse, web UI and CLI.
 - `tests/test_encoding_oracle.py` — `encoding-oracle-probe` could not be suggested on ANY target.
@@ -928,6 +931,7 @@
 - `tests/test_session_ipv6.py` — IPv6 targets must be able to hold a session.
 - `tests/test_signal_overrides.py` — Deterministic signal overrides (operator directive, 2026-10-21).
 - `tests/test_silent_failures.py` — Infrastructure failures must be loud, not an empty result (2026-10-28).
+- `tests/test_ssi_injection_probe.py` — Three SSI surfaces: evaluating, echoing, and dropping the directive.
 - `tests/test_ssrf_xxe.py` — A-17: SSRF/XXE OAST-assisted probes.
 - `tests/test_ssti_verdict.py` — SSTI must not be confirmed by a number that was already on the page.
 - `tests/test_step8_completion.py` — STEP8 negative controls: policy claims, authenticated replay and remote-mode edges.
