@@ -22,6 +22,10 @@ TEXT_FILES = (
     "docs/CHECK_DOSSIER_prototype-pollution-server.md",
     "docs/CHECK_DOSSIER_log-injection.md",
     "docs/CHECK_DOSSIER_web-cache-poisoning-deception.md",
+    "docs/CHECK_DOSSIER_waf-bypass.md",
+    "docs/CHECK_DOSSIER_password-reset.md",
+    "docs/CHECK_DOSSIER_otp-2fa.md",
+    "docs/CHECK_DOSSIER_session-fixation.md",
     "app/capabilities/websocket_upgrade_probe.py",
     "app/capabilities/xpath_error_probe.py",
 )
@@ -37,6 +41,10 @@ VENDORS = (
     "firebase", "salesforce", "atlassian", "amazon", "microsoft", "oracle",
     "apache", "nginx", "struts", "laravel", "django", "mongodb", "redis",
     "mysql", "postgresql", "postgres",
+    # Edge-filter products: the waf-bypass dossier must describe the request
+    # shape, never name the filter it is testing.
+    "imperva", "sucuri", "modsecurity", "wallarm", "radware", "fortinet",
+    "barracuda", "incapsula", "wordfence",
 )
 
 _DOMAIN = re.compile(

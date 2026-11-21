@@ -2,6 +2,34 @@
 
 > اقرأ `AGENTS.md` أولًا (الخطة الثابتة)، ثم هذا الملف (الحالة الحالية)، قبل أي شغل في أي session.
 
+## Closing the last three pattern gaps (2026-11-21)
+
+**Three gaps from the conversion round, closed as documentation only.**
+
+1. **WAF bypass → dossier.** `docs/CHECK_DOSSIER_waf-bypass.md` compares the
+   same harmless marker across seven request shapes (duplicate parameter,
+   double-encoded value, `;`/`..%2f` segment, form vs JSON body, header case and
+   duplication). The finding is a pair: one shape the edge filter blocks and one
+   it lets through to the application. No filter product is named and no attack
+   payload is sent; the marker is a fixed word and the app must echo it first.
+2. **Reset / OTP / fixation → three dossiers of their own.** `CHECK_DOSSIERS_WSTG_BATCH.md`
+   (a parallel workstream's untracked file) was read before copying: §5 covers
+   the reset token and §7 covers the pre-MFA session, and both are now
+   `docs/CHECK_DOSSIER_password-reset.md` and `docs/CHECK_DOSSIER_otp-2fa.md` in
+   this repository, committed here. The batch file has **no** session-fixation
+   section (its §14 is session puzzling, §15 concurrent sessions), so
+   `docs/CHECK_DOSSIER_session-fixation.md` was written from the seed playbook
+   `playbooks/session-fixation-check.yaml` and is marked as such in its header.
+3. **Seven partial families → explicit index rows.** `command_injection`,
+   `deserialization`, `jwt`, `debug_page`, `username_enum`, `nosqli` and
+   `source_disclosure` now have a row stating `partial`, the artifact that
+   actually exists (playbook, pilot, or bounded check) and what is missing. No
+   code was added for them.
+
+**Text guard:** the four new dossiers were added to
+`tests/test_pattern_text_hygiene.py`, and the denylist gained the edge-filter
+products the WAF dossier must not name. 4 tests, OK.
+
 ## Write-up patterns: the ones with no code, converted (2026-11-21)
 
 **What changed:** every family the three corpora discussed that still had no

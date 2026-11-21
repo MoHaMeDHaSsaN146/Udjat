@@ -8489,12 +8489,12 @@
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `_read(relative: str)` | 47 | راجع التنفيذ والـcallers في الملف. |
-| `_lines(text: str)` | 54 | راجع التنفيذ والـcallers في الملف. |
-| `PatternTextHygiene.test_every_recorded_file_exists(self)` | 60 | راجع التنفيذ والـcallers في الملف. |
-| `PatternTextHygiene.test_no_product_or_company_name(self)` | 64 | راجع التنفيذ والـcallers في الملف. |
-| `PatternTextHygiene.test_no_live_domain_or_url(self)` | 73 | راجع التنفيذ والـcallers في الملف. |
-| `PatternTextHygiene.test_placeholders_are_the_allowed_form(self)` | 83 | راجع التنفيذ والـcallers في الملف. |
+| `_read(relative: str)` | 55 | راجع التنفيذ والـcallers في الملف. |
+| `_lines(text: str)` | 62 | راجع التنفيذ والـcallers في الملف. |
+| `PatternTextHygiene.test_every_recorded_file_exists(self)` | 68 | راجع التنفيذ والـcallers في الملف. |
+| `PatternTextHygiene.test_no_product_or_company_name(self)` | 72 | راجع التنفيذ والـcallers في الملف. |
+| `PatternTextHygiene.test_no_live_domain_or_url(self)` | 81 | راجع التنفيذ والـcallers في الملف. |
+| `PatternTextHygiene.test_placeholders_are_the_allowed_form(self)` | 91 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_pending_2026_11_12.py
 
