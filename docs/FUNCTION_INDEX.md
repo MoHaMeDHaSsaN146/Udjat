@@ -702,6 +702,12 @@
 |---|---:|---|
 | `run(ctx: Context)` | 22 | راجع التنفيذ والـcallers في الملف. |
 
+## app/capabilities/bucket_listing_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `run(ctx: Context)` | 28 | راجع التنفيذ والـcallers في الملف. |
+
 ## app/capabilities/coupon_sqli.py
 
 | الدالة / method | السطر | الوصف |
@@ -730,6 +736,13 @@
 | `_endpoint(ctx: Context)` | 36 | راجع التنفيذ والـcallers في الملف. |
 | `_cells(body: str)` | 50 | Split the export into cells, keeping a guard character intact. |
 | `run(ctx: Context)` | 74 | راجع التنفيذ والـcallers في الملف. |
+
+## app/capabilities/dangling_markup_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_endpoint(ctx: Context)` | 33 | راجع التنفيذ والـcallers في الملف. |
+| `run(ctx: Context)` | 49 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/capabilities/debug_surface_probe.py
 
@@ -808,6 +821,14 @@
 | `_payload(token: str)` | 28 | راجع التنفيذ والـcallers في الملف. |
 | `run(ctx: Context)` | 40 | راجع التنفيذ والـcallers في الملف. |
 
+## app/capabilities/jwt_claims_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_part(token_part: str)` | 38 | راجع التنفيذ والـcallers في الملف. |
+| `_host(url: str)` | 47 | راجع التنفيذ والـcallers في الملف. |
+| `run(ctx: Context)` | 54 | راجع التنفيذ والـcallers في الملف. |
+
 ## app/capabilities/method_tampering_bypass.py
 
 | الدالة / method | السطر | الوصف |
@@ -834,6 +855,31 @@
 | `_ask(ctx: Context, spec: dict, quantity: str)` | 63 | راجع التنفيذ والـcallers في الملف. |
 | `run(ctx: Context)` | 75 | راجع التنفيذ والـcallers في الملف. |
 
+## app/capabilities/nosql_operator_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_measure(resp: dict)` | 37 | Return ``(count, where)`` or ``(-1, "")`` when the shape is uncountable. |
+| `run(ctx: Context)` | 54 | راجع التنفيذ والـcallers في الملف. |
+
+## app/capabilities/numeric_bounds_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `run(ctx: Context)` | 27 | راجع التنفيذ والـcallers في الملف. |
+| `run.ask(value: str)` | 49 | راجع التنفيذ والـcallers في الملف. |
+
+## app/capabilities/oauth_redirect_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_endpoint(ctx: Context)` | 33 | راجع التنفيذ والـcallers في الملف. |
+| `_client_id(ctx: Context)` | 41 | راجع التنفيذ والـcallers في الملف. |
+| `_with_query(url: str, values: dict[str, str])` | 46 | راجع التنفيذ والـcallers في الملف. |
+| `_location_host(resp: dict)` | 57 | راجع التنفيذ والـcallers في الملف. |
+| `run(ctx: Context)` | 64 | راجع التنفيذ والـcallers في الملف. |
+| `run.authorize(redirect_uri: str)` | 86 | راجع التنفيذ والـcallers في الملف. |
+
 ## app/capabilities/otp_reset_flow.py
 
 | الدالة / method | السطر | الوصف |
@@ -846,6 +892,14 @@
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
 | `run(ctx: Context)` | 31 | راجع التنفيذ والـcallers في الملف. |
+
+## app/capabilities/parser_type_confusion_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_variants(ident: str)` | 33 | راجع التنفيذ والـcallers في الملف. |
+| `run(ctx: Context)` | 44 | راجع التنفيذ والـcallers في الملف. |
+| `run.read(value: str)` | 73 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/capabilities/path_normalization_bypass.py
 
@@ -912,6 +966,23 @@
 | `_ask(ctx: Context, spec: dict, value: str)` | 48 | راجع التنفيذ والـcallers في الملف. |
 | `run(ctx: Context)` | 56 | راجع التنفيذ والـcallers في الملف. |
 
+## app/capabilities/saml_metadata_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_local(tag: str)` | 33 | راجع التنفيذ والـcallers في الملف. |
+| `_route(ctx: Context)` | 37 | راجع التنفيذ والـcallers في الملف. |
+| `run(ctx: Context)` | 54 | راجع التنفيذ والـcallers في الملف. |
+
+## app/capabilities/serialized_blob_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_identify(value: str)` | 53 | Return ``(format, label)`` for a blob-shaped string, else ``("", "")``. |
+| `_cookie_blob(resp: dict)` | 62 | راجع التنفيذ والـcallers في الملف. |
+| `_body_blob(resp: dict)` | 72 | راجع التنفيذ والـcallers في الملف. |
+| `run(ctx: Context)` | 89 | راجع التنفيذ والـcallers في الملف. |
+
 ## app/capabilities/ssi_injection_probe.py
 
 | الدالة / method | السطر | الوصف |
@@ -923,6 +994,14 @@
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
 | `run(ctx: Context)` | 22 | راجع التنفيذ والـcallers في الملف. |
+
+## app/capabilities/tabnabbing_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_attrs(raw: str)` | 31 | راجع التنفيذ والـcallers في الملف. |
+| `_external(href: str, host: str)` | 39 | راجع التنفيذ والـcallers في الملف. |
+| `run(ctx: Context)` | 51 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/capabilities/trusted_header_bypass.py
 
@@ -961,6 +1040,13 @@
 | `_svn_entries(body: str)` | 38 | راجع التنفيذ والـcallers في الملف. |
 | `_hg_requires(body: str)` | 43 | راجع التنفيذ والـcallers في الملف. |
 | `run(ctx: Context)` | 56 | راجع التنفيذ والـcallers في الملف. |
+
+## app/capabilities/verbose_error_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_shapes(base: str, param: str)` | 42 | راجع التنفيذ والـcallers في الملف. |
+| `run(ctx: Context)` | 51 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/capabilities/websocket_upgrade_probe.py
 
@@ -5323,11 +5409,14 @@
 | `_opens_for_flag(query: str, headers)` | 39 | راجع التنفيذ والـcallers في الملف. |
 | `Handler.log_message(self, *args)` | 48 | راجع التنفيذ والـcallers في الملف. |
 | `Handler.do_GET(self)` | 51 | راجع التنفيذ والـcallers في الملف. |
-| `Handler.do_POST(self)` | 93 | راجع التنفيذ والـcallers في الملف. |
-| `Handler.post_route(raw, node)` | 113 | GraphQL twins: batching on/off, aliases amplified or collapsed. |
-| `Handler.do_HEAD(self)` | 136 | راجع التنفيذ والـcallers في الملف. |
-| `Handler.route(raw, headers, query='', head=False)` | 145 | راجع التنفيذ والـcallers في الملف. |
-| `start()` | 222 | راجع التنفيذ والـcallers في الملف. |
+| `Handler.do_POST(self)` | 102 | راجع التنفيذ والـcallers في الملف. |
+| `Handler.post_route(raw, node)` | 122 | GraphQL twins: batching on/off, aliases amplified or collapsed. |
+| `Handler._deser(self, raw)` | 145 | Serialized-object surfaces: a Java cookie, a ViewState form, a plain twin. |
+| `Handler._saml(self, raw)` | 178 | Federation metadata: signing waived, SHA-1 only, a hardened twin. |
+| `Handler._oauth(self, raw, query)` | 215 | Authorize endpoint: external redirect_uri honoured, or a login page. |
+| `Handler.do_HEAD(self)` | 233 | راجع التنفيذ والـcallers في الملف. |
+| `Handler.route(raw, headers, query='', head=False)` | 242 | راجع التنفيذ والـcallers في الملف. |
+| `start()` | 351 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/capability_support.py
 
@@ -6387,6 +6476,20 @@
 | `TokenStorageTests.test_every_conventional_key_receives_the_bearer(self)` | 46 | راجع التنفيذ والـcallers في الملف. |
 | `TokenStorageTests.test_no_authorization_header_writes_no_storage(self)` | 58 | راجع التنفيذ والـcallers في الملف. |
 
+## tests/test_bucket_listing_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `Handler.log_message(self, *args)` | 20 | راجع التنفيذ والـcallers في الملف. |
+| `Handler.do_GET(self)` | 23 | راجع التنفيذ والـcallers في الملف. |
+| `BucketListingTests.setUpClass(cls)` | 42 | راجع التنفيذ والـcallers في الملف. |
+| `BucketListingTests.tearDownClass(cls)` | 48 | راجع التنفيذ والـcallers في الملف. |
+| `BucketListingTests.verdict(self, path)` | 52 | راجع التنفيذ والـcallers في الملف. |
+| `BucketListingTests.test_an_open_listing_is_confirmed(self)` | 57 | راجع التنفيذ والـcallers في الملف. |
+| `BucketListingTests.test_an_empty_listing_is_inconclusive(self)` | 62 | راجع التنفيذ والـcallers في الملف. |
+| `BucketListingTests.test_a_denial_is_negative(self)` | 66 | راجع التنفيذ والـcallers في الملف. |
+| `BucketListingTests.test_without_a_target_it_refuses(self)` | 70 | راجع التنفيذ والـcallers في الملف. |
+
 ## tests/test_budget.py
 
 | الدالة / method | السطر | الوصف |
@@ -7341,6 +7444,20 @@
 | `DalfoxVerdictTests.test_a_reflection_without_verification_is_inconclusive(self)` | 51 | راجع التنفيذ والـcallers في الملف. |
 | `DalfoxVerdictTests.test_zero_xss_without_a_reflection_stays_not_found(self)` | 61 | راجع التنفيذ والـcallers في الملف. |
 
+## tests/test_dangling_markup_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `Handler.log_message(self, *args)` | 16 | راجع التنفيذ والـcallers في الملف. |
+| `Handler.do_GET(self)` | 19 | راجع التنفيذ والـcallers في الملف. |
+| `DanglingTests.setUpClass(cls)` | 45 | راجع التنفيذ والـcallers في الملف. |
+| `DanglingTests.tearDownClass(cls)` | 51 | راجع التنفيذ والـcallers في الملف. |
+| `DanglingTests.verdict(self, path)` | 55 | راجع التنفيذ والـcallers في الملف. |
+| `DanglingTests.test_an_open_attribute_is_confirmed(self)` | 61 | راجع التنفيذ والـcallers في الملف. |
+| `DanglingTests.test_an_immediately_closed_attribute_is_negative(self)` | 66 | راجع التنفيذ والـcallers في الملف. |
+| `DanglingTests.test_an_encoded_tag_is_negative(self)` | 70 | راجع التنفيذ والـcallers في الملف. |
+| `DanglingTests.test_without_a_route_it_refuses(self)` | 75 | راجع التنفيذ والـcallers في الملف. |
+
 ## tests/test_debug_surface_probe.py
 
 | الدالة / method | السطر | الوصف |
@@ -8242,6 +8359,20 @@
 |---|---:|---|
 | `JsTemplateTest.test_host_template_is_replaced_by_the_page_origin(self)` | 7 | راجع التنفيذ والـcallers في الملف. |
 
+## tests/test_jwt_claims_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_segment(node: dict)` | 13 | راجع التنفيذ والـcallers في الملف. |
+| `_token(header: dict, claims: dict)` | 18 | راجع التنفيذ والـcallers في الملف. |
+| `JwtClaimsTests.context(self, token: str, base='http://127.0.0.1:9')` | 23 | راجع التنفيذ والـcallers في الملف. |
+| `JwtClaimsTests.test_an_unsigned_algorithm_is_a_candidate(self)` | 27 | راجع التنفيذ والـcallers في الملف. |
+| `JwtClaimsTests.test_an_external_key_url_is_a_candidate(self)` | 35 | راجع التنفيذ والـcallers في الملف. |
+| `JwtClaimsTests.test_kid_metacharacters_are_a_candidate(self)` | 43 | راجع التنفيذ والـcallers في الملف. |
+| `JwtClaimsTests.test_a_clean_token_is_negative(self)` | 51 | راجع التنفيذ والـcallers في الملف. |
+| `JwtClaimsTests.test_no_token_is_blocked(self)` | 60 | راجع التنفيذ والـcallers في الملف. |
+| `JwtClaimsTests.test_an_opaque_token_is_blocked(self)` | 66 | راجع التنفيذ والـcallers في الملف. |
+
 ## tests/test_lab_training_ground_truth.py
 
 | الدالة / method | السطر | الوصف |
@@ -8535,6 +8666,33 @@
 | `NegativeQuantityTests.test_a_flat_total_is_negative(self)` | 71 | راجع التنفيذ والـcallers في الملف. |
 | `NegativeQuantityTests.test_no_declared_quote_is_blocked(self)` | 75 | راجع التنفيذ والـcallers في الملف. |
 
+## tests/test_nosql_operator_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `NosqlOperatorTests.setUpClass(cls)` | 14 | راجع التنفيذ والـcallers في الملف. |
+| `NosqlOperatorTests.tearDownClass(cls)` | 18 | راجع التنفيذ والـcallers في الملف. |
+| `NosqlOperatorTests.context(self, path='/nosql/search', param='q')` | 22 | راجع التنفيذ والـcallers في الملف. |
+| `NosqlOperatorTests.test_a_widened_result_set_is_a_candidate(self)` | 26 | راجع التنفيذ والـcallers في الملف. |
+| `NosqlOperatorTests.test_literal_treatment_is_negative(self)` | 33 | راجع التنفيذ والـcallers في الملف. |
+| `NosqlOperatorTests.test_a_count_that_never_tracks_the_query_is_inconclusive(self)` | 37 | راجع التنفيذ والـcallers في الملف. |
+| `NosqlOperatorTests.test_no_parameter_is_blocked(self)` | 41 | راجع التنفيذ والـcallers في الملف. |
+| `NosqlOperatorTests.test_an_unreachable_host_is_blocked(self)` | 47 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_numeric_bounds_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `Handler.log_message(self, *args)` | 14 | راجع التنفيذ والـcallers في الملف. |
+| `Handler.do_GET(self)` | 17 | راجع التنفيذ والـcallers في الملف. |
+| `NumericBoundsTests.setUpClass(cls)` | 44 | راجع التنفيذ والـcallers في الملف. |
+| `NumericBoundsTests.tearDownClass(cls)` | 50 | راجع التنفيذ والـcallers في الملف. |
+| `NumericBoundsTests.verdict(self, path)` | 54 | راجع التنفيذ والـcallers في الملف. |
+| `NumericBoundsTests.test_an_accepted_negative_is_a_candidate(self)` | 61 | راجع التنفيذ والـcallers في الملف. |
+| `NumericBoundsTests.test_a_strict_range_is_negative(self)` | 66 | راجع التنفيذ والـcallers في الملف. |
+| `NumericBoundsTests.test_a_rejected_baseline_is_inconclusive(self)` | 70 | راجع التنفيذ والـcallers في الملف. |
+| `NumericBoundsTests.test_without_a_route_it_refuses(self)` | 74 | راجع التنفيذ والـcallers في الملف. |
+
 ## tests/test_oast.py
 
 | الدالة / method | السطر | الوصف |
@@ -8547,6 +8705,20 @@
 | `OASTTests.test_consent_scope_revocation_and_timeout_are_explicit(self)` | 72 | راجع التنفيذ والـcallers في الملف. |
 | `OASTTests.test_public_http_and_unknown_service_refused(self)` | 94 | راجع التنفيذ والـcallers في الملف. |
 | `OASTTests.test_web_controls_consent_registration_and_revoke(self)` | 102 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_oauth_redirect_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_NoRedirect.redirect_request(self, req, fp, code, msg, headers, newurl)` | 13 | راجع التنفيذ والـcallers في الملف. |
+| `OAuthRedirectTests.setUpClass(cls)` | 19 | راجع التنفيذ والـcallers في الملف. |
+| `OAuthRedirectTests.tearDownClass(cls)` | 23 | راجع التنفيذ والـcallers في الملف. |
+| `OAuthRedirectTests.context(self, path='/oauth/authorize', client_id='client-1')` | 27 | راجع التنفيذ والـcallers في الملف. |
+| `OAuthRedirectTests.test_an_external_redirect_is_a_candidate(self)` | 33 | راجع التنفيذ والـcallers في الملف. |
+| `OAuthRedirectTests.test_a_hardened_endpoint_is_negative(self)` | 40 | راجع التنفيذ والـcallers في الملف. |
+| `OAuthRedirectTests.test_a_missing_client_id_is_blocked(self)` | 44 | راجع التنفيذ والـcallers في الملف. |
+| `OAuthRedirectTests.test_no_endpoint_is_blocked(self)` | 49 | راجع التنفيذ والـcallers في الملف. |
+| `OAuthRedirectTests.test_an_unreachable_endpoint_is_blocked(self)` | 56 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_object_ids.py
 
@@ -8668,6 +8840,19 @@
 | `ParameterPollutionTests.test_first_occurrence_is_negative(self)` | 76 | راجع التنفيذ والـcallers في الملف. |
 | `ParameterPollutionTests.test_a_page_that_does_not_echo_is_inconclusive(self)` | 81 | راجع التنفيذ والـcallers في الملف. |
 | `ParameterPollutionTests.test_no_parameter_is_blocked_not_negative(self)` | 85 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_parser_type_confusion_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `ParserTypeConfusionTests.setUpClass(cls)` | 14 | راجع التنفيذ والـcallers في الملف. |
+| `ParserTypeConfusionTests.tearDownClass(cls)` | 18 | راجع التنفيذ والـcallers في الملف. |
+| `ParserTypeConfusionTests.context(self, template='/numeric/object/{id}', ident='7')` | 22 | راجع التنفيذ والـcallers في الملف. |
+| `ParserTypeConfusionTests.test_coerced_spellings_are_a_candidate(self)` | 27 | راجع التنفيذ والـcallers في الملف. |
+| `ParserTypeConfusionTests.test_a_hardened_route_is_negative(self)` | 33 | راجع التنفيذ والـcallers في الملف. |
+| `ParserTypeConfusionTests.test_a_route_that_answers_anything_is_blocked(self)` | 37 | راجع التنفيذ والـcallers في الملف. |
+| `ParserTypeConfusionTests.test_a_non_numeric_identifier_is_blocked(self)` | 42 | راجع التنفيذ والـcallers في الملف. |
+| `ParserTypeConfusionTests.test_no_route_is_blocked(self)` | 47 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_passive_http_checks.py
 
@@ -12832,6 +13017,19 @@
 | `TraversalDepthTest.test_payloads_climb_deep_enough_for_a_nested_lab_path(self)` | 89 | راجع التنفيذ والـcallers في الملف. |
 | `TraversalDepthTest.test_the_encoded_and_obfuscated_forms_are_kept(self)` | 93 | راجع التنفيذ والـcallers في الملف. |
 
+## tests/test_saml_metadata_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `SamlMetadataTests.setUpClass(cls)` | 14 | راجع التنفيذ والـcallers في الملف. |
+| `SamlMetadataTests.tearDownClass(cls)` | 18 | راجع التنفيذ والـcallers في الملف. |
+| `SamlMetadataTests.context(self, path='/saml/metadata')` | 22 | راجع التنفيذ والـcallers في الملف. |
+| `SamlMetadataTests.test_a_waived_signing_flag_is_a_candidate(self)` | 26 | راجع التنفيذ والـcallers في الملف. |
+| `SamlMetadataTests.test_sha1_is_a_candidate(self)` | 33 | راجع التنفيذ والـcallers في الملف. |
+| `SamlMetadataTests.test_a_hardened_document_is_negative(self)` | 39 | راجع التنفيذ والـcallers في الملف. |
+| `SamlMetadataTests.test_a_non_xml_body_is_blocked(self)` | 43 | راجع التنفيذ والـcallers في الملف. |
+| `SamlMetadataTests.test_no_metadata_route_is_blocked(self)` | 48 | راجع التنفيذ والـcallers في الملف. |
+
 ## tests/test_scan_liveness_status.py
 
 | الدالة / method | السطر | الوصف |
@@ -12941,6 +13139,20 @@
 | `SecondOrderWriteTests.test_an_auth_form_action_is_refused_before_the_post.auth_form(method, url, **kw)` | 190 | راجع التنفيذ والـcallers في الملف. |
 | `SecondOrderWriteTests.test_an_explicit_sink_on_another_service_is_refused_after_the_write(self)` | 202 | راجع التنفيذ والـcallers في الملف. |
 | `SecondOrderWriteTests.test_auto_checks_cannot_invent_the_required_mode(self)` | 208 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_serialized_blob_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `SerializedBlobTests.setUpClass(cls)` | 14 | راجع التنفيذ والـcallers في الملف. |
+| `SerializedBlobTests.tearDownClass(cls)` | 18 | راجع التنفيذ والـcallers في الملف. |
+| `SerializedBlobTests.context(self, path='/deser/java-cookie')` | 22 | راجع التنفيذ والـcallers في الملف. |
+| `SerializedBlobTests.test_a_java_cookie_is_a_candidate(self)` | 26 | راجع التنفيذ والـcallers في الملف. |
+| `SerializedBlobTests.test_a_viewstate_field_is_a_candidate(self)` | 33 | راجع التنفيذ والـcallers في الملف. |
+| `SerializedBlobTests.test_a_plain_session_is_negative(self)` | 39 | راجع التنفيذ والـcallers في الملف. |
+| `SerializedBlobTests.test_a_gate_is_blocked(self)` | 43 | راجع التنفيذ والـcallers في الملف. |
+| `SerializedBlobTests.test_a_missing_route_is_blocked(self)` | 47 | راجع التنفيذ والـcallers في الملف. |
+| `SerializedBlobTests.test_an_unreachable_host_is_blocked(self)` | 53 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_services.py
 
@@ -13161,6 +13373,21 @@
 | `DefaultPlanTests.test_unmeterable_collectors_are_not_in_the_default_plan(self)` | 85 | راجع التنفيذ والـcallers في الملف. |
 | `DefaultPlanTests.test_wafw00f_is_admitted_by_transport_not_by_its_name(self)` | 91 | راجع التنفيذ والـcallers في الملف. |
 
+## tests/test_tabnabbing_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `Handler.log_message(self, *args)` | 14 | راجع التنفيذ والـcallers في الملف. |
+| `Handler.do_GET(self)` | 17 | راجع التنفيذ والـcallers في الملف. |
+| `TabnabbingTests.setUpClass(cls)` | 40 | راجع التنفيذ والـcallers في الملف. |
+| `TabnabbingTests.tearDownClass(cls)` | 46 | راجع التنفيذ والـcallers في الملف. |
+| `TabnabbingTests.verdict(self, path)` | 50 | راجع التنفيذ والـcallers في الملف. |
+| `TabnabbingTests.test_an_unprotected_external_link_is_confirmed(self)` | 55 | راجع التنفيذ والـcallers في الملف. |
+| `TabnabbingTests.test_noopener_is_negative(self)` | 60 | راجع التنفيذ والـcallers في الملف. |
+| `TabnabbingTests.test_noreferrer_is_negative(self)` | 64 | راجع التنفيذ والـcallers في الملف. |
+| `TabnabbingTests.test_an_internal_blank_link_is_not_a_finding(self)` | 68 | راجع التنفيذ والـcallers في الملف. |
+| `TabnabbingTests.test_a_page_without_blank_links_is_inconclusive(self)` | 72 | راجع التنفيذ والـcallers في الملف. |
+
 ## tests/test_target_budget.py
 
 | الدالة / method | السطر | الوصف |
@@ -13378,6 +13605,20 @@
 | `VcsTests.test_a_soft_404_is_inconclusive(self)` | 62 | راجع التنفيذ والـcallers في الملف. |
 | `VcsTests.test_a_clean_host_is_negative(self)` | 66 | راجع التنفيذ والـcallers في الملف. |
 | `VcsTests.test_every_candidate_is_probed(self)` | 71 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_verbose_error_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `Handler.log_message(self, *args)` | 18 | راجع التنفيذ والـcallers في الملف. |
+| `Handler.do_GET(self)` | 21 | راجع التنفيذ والـcallers في الملف. |
+| `VerboseErrorTests.setUpClass(cls)` | 40 | راجع التنفيذ والـcallers في الملف. |
+| `VerboseErrorTests.tearDownClass(cls)` | 46 | راجع التنفيذ والـcallers في الملف. |
+| `VerboseErrorTests.verdict(self, path)` | 50 | راجع التنفيذ والـcallers في الملف. |
+| `VerboseErrorTests.test_a_full_trace_is_confirmed(self)` | 56 | راجع التنفيذ والـcallers في الملف. |
+| `VerboseErrorTests.test_one_marker_is_a_candidate(self)` | 61 | راجع التنفيذ والـcallers في الملف. |
+| `VerboseErrorTests.test_a_generic_error_is_negative(self)` | 65 | راجع التنفيذ والـcallers في الملف. |
+| `VerboseErrorTests.test_without_a_route_it_refuses(self)` | 69 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_wayback_origin.py
 

@@ -6655,3 +6655,24 @@ The 44 missing rows are grouped in `Agent Talk/11-20-2026/wstg-gap-closure.md`:
 8 not applicable to a request-level scanner, 10 dossier, 11 blocked on operator
 credentials, 6 blocked on a browser runtime, 7 not observable from outside,
 2 blocked on an OAuth identity.
+
+## Six probes for the 11-21 scenario gaps (agent-1)
+
+Six read-only capability modules turn the highest-count scenario families from
+the 11-21 corpus into executable detection. Every module returns the standard
+confirmed/candidate/negative/blocked verdicts, honours `Context`'s request
+budget, and sends no state-changing request.
+
+| Module | Family | What it decides |
+|---|---|---|
+| `serialized_blob_probe` | deserialization | signature-only detection of Java/.NET/PHP/pickle/Ruby/node/YAML blobs in cookies and body; never deserializes or sends a blob |
+| `jwt_claims_probe` | JWT | offline claim review: alg=none, external jku/x5u, kid metacharacters, missing exp/aud; no token is forged and no request is sent |
+| `parser_type_confusion_probe` | parser differentials | two or more numeric spellings of one object id return the same object while a random-suffix control is refused |
+| `nosql_operator_probe` | NoSQLi | `param[$ne]` widens a countable search result set past the baseline while the control returns none |
+| `saml_metadata_probe` | SAML | metadata explicitly waives signing, or names a SHA-1 signature/digest method |
+| `oauth_redirect_probe` | OAuth | the authorize endpoint emits a Location for a `.invalid` redirect_uri; no login, no redirect followed, no code exchanged |
+
+Verification: 32 focused tests on Kali (`python -m unittest` over the six test
+modules) -> **OK**. Fixture routes were added to `tests/_bypass_fixture.py`.
+No live target was contacted. The full suite and the commit are run by the
+commit owner under `Agent Talk/SUITE_LOCK.md`.

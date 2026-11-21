@@ -73,10 +73,12 @@
 - `app/capabilities/base.py` — Shared, transport-injectable context for capability modules.
 - `app/capabilities/bola_object_read.py` — BOLA object read: replay one object URL with an owner and a peer session.
 - `app/capabilities/bola_query_read.py` — BOLA query read: replay an id-named object lookup with a peer session.
+- `app/capabilities/bucket_listing_probe.py` — An object store that answers a listing request.
 - `app/capabilities/coupon_sqli.py` — Coupon SQL injection: does one quote turn a clean rejection into a DB error?
 - `app/capabilities/crlf_reflection_probe.py` — Does an encoded CRLF in one parameter reach the response header block?
 - `app/capabilities/crossdomain_policy_probe.py` — Capability wrapper over the shared cross-domain policy probe.
 - `app/capabilities/csv_injection_probe.py` — A spreadsheet export that keeps a formula at the start of a cell.
+- `app/capabilities/dangling_markup_probe.py` — Markup that opens a tag and never closes it, so the page is swallowed.
 - `app/capabilities/debug_surface_probe.py` — Operational surfaces that should never answer on the public listener.
 - `app/capabilities/directory_listing_probe.py` — A directory whose contents are listed instead of denied.
 - `app/capabilities/document_render_probe.py` — Does a field that ends up in a generated document interpret markup?
@@ -88,11 +90,16 @@
 - `app/capabilities/internal_property_update.py` — Internal property update: is a server-only field writable through the object PUT?
 - `app/capabilities/jsonp_probe.py` — A JSON endpoint that wraps its response in a caller-chosen function name.
 - `app/capabilities/jwt_alg_none.py` — JWT alg=none: does the service accept an unsigned token with a claimed subject?
+- `app/capabilities/jwt_claims_probe.py` — Review the claims of a captured JWT without touching its signature.
 - `app/capabilities/method_tampering_bypass.py` — Method-based access-control bypass on a protected route.
 - `app/capabilities/middleware_subrequest_bypass.py` — Middleware auth bypass through an internal request header.
 - `app/capabilities/negative_quantity_probe.py` — A negative quantity accepted by a quote, lowering the total.
+- `app/capabilities/nosql_operator_probe.py` — Does a NoSQL operator in one query parameter widen the result set?
+- `app/capabilities/numeric_bounds_probe.py` — Numbers outside the declared range, on a read-only endpoint.
+- `app/capabilities/oauth_redirect_probe.py` — Does the authorization endpoint redirect to a redirect_uri we chose?
 - `app/capabilities/otp_reset_flow.py` — OTP reset flow: is the one-time code disclosed by the reset response?
 - `app/capabilities/parameter_pollution_probe.py` — HTTP parameter pollution, read from the response the application returns.
+- `app/capabilities/parser_type_confusion_probe.py` — Does one object identifier survive several numeric parser forms?
 - `app/capabilities/path_normalization_bypass.py` — Path-normalization auth bypass on a protected route.
 - `app/capabilities/payment_link_probe.py` — A payment link that authorizes by possession alone.
 - `app/capabilities/privilege_parameter_probe.py` — Client-supplied privilege flags on a protected GET route.
@@ -101,13 +108,17 @@
 - `app/capabilities/refund_without_return.py` — Refund without return: can an order be marked returned and refunded directly?
 - `app/capabilities/remember_token_probe.py` — A "remember me" token that can be read back into an identity.
 - `app/capabilities/rsql_injection_probe.py` — A filter operator that is evaluated by the query language, not by the app.
+- `app/capabilities/saml_metadata_probe.py` — Does a SAML federation metadata document waive response signing?
+- `app/capabilities/serialized_blob_probe.py` — Does the application hand back a serialized object blob?
 - `app/capabilities/ssi_injection_probe.py` — Server-side includes: does a directive in user input get evaluated?
 - `app/capabilities/ssrf_url_fetch.py` — SSRF URL fetch: does a URL-accepting field make the server fetch our canary?
+- `app/capabilities/tabnabbing_probe.py` — A link that opens a new tab and hands it a reference to this page.
 - `app/capabilities/trusted_header_bypass.py` — Trusted-header auth bypass on a protected route.
 - `app/capabilities/unauth_object_read.py` — Unauthenticated object read: replay object routes with no Authorization.
 - `app/capabilities/unicode_normalization_probe.py` — Does the application fold a value into a different form after reading it?
 - `app/capabilities/uuid_insecurity_probe.py` — Identifiers that carry a timestamp, so the next one can be guessed.
 - `app/capabilities/vcs_exposure_probe.py` — Version-control metadata served by the web root.
+- `app/capabilities/verbose_error_probe.py` — Does a malformed request buy the caller a stack trace?
 - `app/capabilities/websocket_upgrade_probe.py` — Does the endpoint complete a WebSocket handshake?
 - `app/capabilities/xpath_error_probe.py` — Does a quote in a parameter reach an XPath parser?
 - `app/capabilities/xssi_probe.py` — A JSON document a browser will execute as a script from another origin.
@@ -561,6 +572,7 @@
 - `tests/test_browser_recorder.py` — Unit contracts for the browser discovery request recorder.
 - `tests/test_browser_session_install.py` — A rejected cookie jar must stop the observation, not silently anonymise it.
 - `tests/test_browser_token_keys.py` — The browser must not assume one localStorage key for the bearer token.
+- `tests/test_bucket_listing_probe.py` — Object store: an open listing, a denial, an empty listing, no target.
 - `tests/test_budget.py` — Real cross-process admission and deterministic cooldown state-machine tests.
 - `tests/test_budget_recovery.py` — A damaged request-budget store must not block every request forever.
 - `tests/test_budget_store_doctor.py` — The store doctor must not inherit the failure it exists to repair.
@@ -608,6 +620,7 @@
 - `tests/test_csv_injection_probe.py` — Three exports: armed, guarded, and one that drops the field.
 - `tests/test_curriculum_index.py` — Curriculum census/card regression tests (A1).
 - `tests/test_dalfox_verdict.py` — A tool verdict is a count, not an English sentence.
+- `tests/test_dangling_markup_probe.py` — Dangling markup: a swallow, a closed attribute, an encoded tag, no echo.
 - `tests/test_debug_surface_probe.py` — Management surfaces: a real signature, a bare 200, and a clean host.
 - `tests/test_desync.py` — Bounded framing checks: inert controls, admission, isolation and honest coverage.
 - `tests/test_detection_probes.py` — Regression controls for the live-lab detection gaps; no external network.
@@ -645,6 +658,7 @@
 - `tests/test_json_endpoint_precondition.py` — JSON/form-confusion checks need a served JSON document, not a form.
 - `tests/test_jsonp_probe.py` — JSONP: a reflected callback, a fixed one, and a JavaScript non-wrapper.
 - `tests/test_jsparse_templates.py` — بدون وصف على مستوى الملف
+- `tests/test_jwt_claims_probe.py` — JWT claim review: alg=none, an external key URL, kid metacharacters, a clean token.
 - `tests/test_lab_training_ground_truth.py` — Decision 17.11 acceptance tests: the training-lab ground-truth stage.
 - `tests/test_ldap_idor_detectors.py` — Fixtures for the LDAP-injection and IDOR detectors (2026-11-11).
 - `tests/test_lfi_probe.py` — A-18: fuzz-hit class bridge + bounded lfi/path-traversal reflect probe.
@@ -660,7 +674,10 @@
 - `tests/test_middleware_subrequest_bypass.py` — Three structural shapes of the same middleware bypass, plus controls.
 - `tests/test_mutation_gate.py` — The mutation gate: deny by default, never approve itself, always audit.
 - `tests/test_negative_quantity_probe.py` — Three quote surfaces: a negative total, a rejection, and a flat total.
+- `tests/test_nosql_operator_probe.py` — NoSQL operator: widened result set, literal treatment, a count that never tracks.
+- `tests/test_numeric_bounds_probe.py` — Numeric bounds: an accepted negative, a rejected range, a bad baseline.
 - `tests/test_oast.py` — OAST protocol interoperability fixture, consent, privacy and correlation.
+- `tests/test_oauth_redirect_probe.py` — OAuth redirect_uri: an external Location, a hardened endpoint, a missing client.
 - `tests/test_object_ids.py` — Regression tests for the generic object-identifier grammar.
 - `tests/test_onboarding.py` — Regression tests for the one-shot, gated onboarding POST.
 - `tests/test_open_redirect_precondition.py` — A form field named `url` is not, by itself, a redirect sink.
@@ -669,6 +686,7 @@
 - `tests/test_param_entity_decode.py` — G-14: an escaped ampersand must not invent a parameter.
 - `tests/test_param_map.py` — The parameter map must separate "not read" from "read but silent".
 - `tests/test_parameter_pollution_probe.py` — Three duplicate-parameter semantics, plus the two non-answers.
+- `tests/test_parser_type_confusion_probe.py` — Parser type confusion: coerced spellings, a hardened twin, an unbounded route.
 - `tests/test_passive_http_checks.py` — passive_http_checks must report what it measured, and only what it measured.
 - `tests/test_path_normalization_bypass.py` — Normalization shapes of the same access-control bypass, plus controls.
 - `tests/test_pattern_text_hygiene.py` — Recorded pattern text must not name a product, company or live domain.
@@ -957,12 +975,14 @@
 - `tests/test_round3_batch.py` — Round-3 batch contract tests: explicit format claims and chain corpus shape.
 - `tests/test_rsql_injection_probe.py` — Three filter surfaces: a wildcard that widens, one that does not, one rejected.
 - `tests/test_runner_stdin_and_xst_scope.py` — Regressions from the 2026-11-12 bWAPP mapping run.
+- `tests/test_saml_metadata_probe.py` — SAML metadata: signing waived, SHA-1 only, a hardened twin, non-XML.
 - `tests/test_scan_liveness_status.py` — The status API must distinguish a working scan from a dead-beat one.
 - `tests/test_scan_owner_reconcile.py` — G-28: reconcile closes only scans whose scan thread is really gone.
 - `tests/test_scan_session.py` — Session-bound scan pipeline (operator directive: wire sessions into scans).
 - `tests/test_scope_policy.py` — Deny-first URL/path policy and offline import acceptance.
 - `tests/test_seclists_detection.py` — SecLists is optional; when present it must appear in the inventory.
 - `tests/test_second_order_write.py` — Second-order canary write: one bounded POST, then read-only sink GETs.
+- `tests/test_serialized_blob_probe.py` — Serialized blobs: a Java cookie, a ViewState form, a plain twin, a gate.
 - `tests/test_services.py` — Schema-v3 migration, rollback, service isolation and event accounting.
 - `tests/test_session_ipv6.py` — IPv6 targets must be able to hold a session.
 - `tests/test_signal_overrides.py` — Deterministic signal overrides (operator directive, 2026-10-21).
@@ -976,6 +996,7 @@
 - `tests/test_suggestion_canonical.py` — One endpoint is one suggestion slot, whatever the crawl called it.
 - `tests/test_suggestion_dedupe.py` — The suggestions queue shows slots, not finding rows (operator directive 2026-11-10).
 - `tests/test_suggestion_noise.py` — Suggestion-noise gate and collector-coverage regressions (2026-11-07).
+- `tests/test_tabnabbing_probe.py` — Links that open a new tab: unprotected, protected, internal, none.
 - `tests/test_target_budget.py` — Per-project target budget and automatic-check input tests.
 - `tests/test_target_map.py` — Target Map derives nodes/edges from stored rows; it never invents events.
 - `tests/test_tech_confidence.py` — Phase 17 decision 7 — confidence-scored tech observations and probe-family
@@ -988,6 +1009,7 @@
 - `tests/test_upload_logout_detectors.py` — Fixtures for the upload-canary and logout-invalidation detectors (2026-11-11).
 - `tests/test_uuid_insecurity_probe.py` — Three identifier surfaces: v1, v4, and none.
 - `tests/test_vcs_exposure_probe.py` — Four VCS surfaces: git, svn, hg, and a soft-404 catch-all.
+- `tests/test_verbose_error_probe.py` — Verbose errors: a full trace, a single marker, and a generic answer.
 - `tests/test_wayback_origin.py` — بدون وصف على مستوى الملف
 - `tests/test_web_startup.py` — Startup housekeeping the Kali box needed on 2026-10-26.
 - `tests/test_websocket_upgrade_probe.py` — WebSocket surface: a real handshake, a wrong digest, a gate, no upgrade.

@@ -82,6 +82,15 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(data)
             return
+        if raw.startswith("/deser/"):
+            self._deser(raw)
+            return
+        if raw.startswith("/saml/"):
+            self._saml(raw)
+            return
+        if raw.startswith("/oauth/"):
+            self._oauth(raw, query)
+            return
         status, body = self.route(raw, self.headers, query)
         data = body.encode("utf-8")
         self.send_response(status)
@@ -132,6 +141,94 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if raw == "/graphql/hardened" and len(aliases) > 1:
             return 400, {"errors": [{"message": "too many fields"}]}
         return 200, {"data": {name: "Query" for name in (aliases or ["__typename"])}}
+
+    def _deser(self, raw):
+        """Serialized-object surfaces: a Java cookie, a ViewState form, a plain twin."""
+        body = b"<html>ok</html>"
+        cookie = ""
+        if raw == "/deser/java-cookie":
+            cookie = "session=rO0ABXNyABFqYXZhLnV0aWwuSGFzaE1hcA; Path=/"
+        elif raw == "/deser/plain":
+            cookie = "session=plainvalue; Path=/"
+        elif raw == "/deser/viewstate":
+            body = (b'<form><input type="hidden" name="__VIEWSTATE" '
+                    b'value="AAAA" /></form>')
+        elif raw != "/deser/gate":
+            self.send_response(404)
+            self.send_header("Content-Type", "text/plain")
+            self.send_header("Content-Length", "9")
+            self.end_headers()
+            self.wfile.write(b"not found")
+            return
+        if raw == "/deser/gate":
+            self.send_response(403)
+            self.send_header("Content-Type", "text/plain")
+            self.send_header("Content-Length", "6")
+            self.end_headers()
+            self.wfile.write(b"denied")
+            return
+        self.send_response(200)
+        self.send_header("Content-Type", "text/html")
+        self.send_header("Content-Length", str(len(body)))
+        if cookie:
+            self.send_header("Set-Cookie", cookie)
+        self.end_headers()
+        self.wfile.write(body)
+
+    def _saml(self, raw):
+        """Federation metadata: signing waived, SHA-1 only, a hardened twin."""
+        docs = {
+            "/saml/metadata": (
+                '<EntityDescriptor xmlns="urn:oasis:names:tc:SAML:2.0:metadata"'
+                ' entityID="urn:udjat:sp"><SPSSODescriptor'
+                ' AuthnRequestsSigned="false" WantAssertionsSigned="false"/>'
+                '</EntityDescriptor>'),
+            "/saml/metadata-sha1": (
+                '<EntityDescriptor xmlns="urn:oasis:names:tc:SAML:2.0:metadata"'
+                ' entityID="urn:udjat:sp"><SPSSODescriptor'
+                ' WantAssertionsSigned="true">'
+                '<SignatureMethod Algorithm="rsa-sha1"/>'
+                '</SPSSODescriptor></EntityDescriptor>'),
+            "/saml/metadata-hardened": (
+                '<EntityDescriptor xmlns="urn:oasis:names:tc:SAML:2.0:metadata"'
+                ' entityID="urn:udjat:sp"><SPSSODescriptor'
+                ' AuthnRequestsSigned="true" WantAssertionsSigned="true">'
+                '<SignatureMethod Algorithm="rsa-sha256"/>'
+                '</SPSSODescriptor></EntityDescriptor>'),
+            "/saml/notxml": "this is not xml",
+        }
+        if raw not in docs:
+            self.send_response(404)
+            self.send_header("Content-Type", "text/plain")
+            self.send_header("Content-Length", "9")
+            self.end_headers()
+            self.wfile.write(b"not found")
+            return
+        data = docs[raw].encode("utf-8")
+        self.send_response(200)
+        self.send_header("Content-Type", "application/xml"
+                         if raw != "/saml/notxml" else "text/plain")
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+    def _oauth(self, raw, query):
+        """Authorize endpoint: external redirect_uri honoured, or a login page."""
+        values = urllib.parse.parse_qs(query, keep_blank_values=True)
+        redirect_uri = (values.get("redirect_uri") or [""])[0]
+        host = (urllib.parse.urlsplit(redirect_uri).hostname or "").lower()
+        if raw == "/oauth/authorize" and host and host != "127.0.0.1":
+            self.send_response(302)
+            self.send_header("Location", redirect_uri)
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
+        body = b"<html>login</html>"
+        self.send_response(200)
+        self.send_header("Content-Type", "text/html")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
 
     def do_HEAD(self):  # noqa: N802 - http.server contract
         raw, _, query = self.path.partition("?")
@@ -212,6 +309,38 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return 200, "results"
         if raw == "/xpath/any":
             return 500, "XPathException: Invalid expression"
+        if raw.startswith("/numeric/object/"):
+            value = urllib.parse.unquote(raw[len("/numeric/object/"):])
+            coerced = {"7", "07", "7.0", "7e0", "+7", " 7"}
+            if value in coerced:
+                return 200, '{"id": 7, "name": "widget"}'
+            return 404, "not found"
+        if raw.startswith("/numeric/hardened/"):
+            value = urllib.parse.unquote(raw[len("/numeric/hardened/"):])
+            if value == "7":
+                return 200, '{"id": 7, "name": "widget"}'
+            return 404, "not found"
+        if raw.startswith("/numeric/any/"):
+            return 200, '{"id": 7, "name": "widget"}'
+        if raw == "/nosql/search":
+            values = urllib.parse.parse_qs(query, keep_blank_values=True)
+            token = (values.get("q") or [""])[0]
+            if "q[$ne]" in values and raw == "/nosql/search":
+                count = 6
+            elif token.endswith("-nosuch"):
+                count = 0
+            elif token.startswith("udjat"):
+                count = 2
+            else:
+                count = 0
+            return 200, json.dumps({"count": count, "items": ["a"]})
+        if raw == "/nosql/hardened":
+            values = urllib.parse.parse_qs(query, keep_blank_values=True)
+            token = (values.get("q") or [""])[0]
+            count = 0 if token.endswith("-nosuch") else (2 if token else 0)
+            return 200, json.dumps({"count": count, "items": ["a"]})
+        if raw == "/nosql/any":
+            return 200, json.dumps({"count": 6, "items": ["a"]})
         if raw == "/ws/hardened":
             return 404, "not found"
         if raw == "/public":
