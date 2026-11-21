@@ -3,7 +3,7 @@ category: INFO
 trigger:
   indicator: "a well-known disclosure path or version-bearing response header"
   context: "web roots that serve robots.txt, crossdomain.xml, or framework headers"
-technique: "One read-only GET, chosen by kind: robots.txt needs User-agent plus Disallow rules, crossdomain.xml needs a wildcard allow-access-from domain, and version-headers needs an actual version number in Server or X-Powered-By. A 200 with an empty body is not_found; a gate is inconclusive."
+technique: "One read-only GET, chosen by kind: robots.txt needs User-agent plus Disallow rules, crossdomain.xml needs a known policy root plus a wildcard grant (allow-access-from domain=\"*\" or <domain uri=\"*\">), falling back to clientaccesspolicy.xml when the first file is absent, and version-headers needs an actual version number in Server or X-Powered-By. A 200 with an empty body is not_found; a gate is inconclusive."
 tool_hint: "built-in disclosure-endpoint check from the matching report page"
 confidence: high
 severity: info
@@ -14,7 +14,7 @@ notes: "The file itself is only informational; it becomes a finding when it name
 steps:
   - "Pick the kind: robots, crossdomain or version-headers. Approve the match (layer 0); one GET, no body."
   - "robots: confirmed only when the file is served with both a User-agent and a Disallow rule."
-  - "crossdomain: confirmed only when the policy grants allow-access-from domain=\"*\"."
+  - "crossdomain: confirmed only when a known policy root (cross-domain-policy or access-policy) grants a wildcard; the check reads crossdomain.xml and falls back to clientaccesspolicy.xml only on 404/403."
   - "version-headers: confirmed only when Server or X-Powered-By carries a dotted version number."
   - "A login/redirect gate is inconclusive; a 4xx is not_found."
 verification:

@@ -590,6 +590,13 @@
 | `looks_denied(resp: dict)` | 19 | راجع التنفيذ والـcallers في الملف. |
 | `evaluate(ctx: Context, name: str, category: str, url: str, attempts: list[tuple[str, str, dict]], controls: list[tuple[str, str, dict]] | None=None)` | 27 | ``attempts`` is ``(label, url, headers)`` in cheapest-first order. |
 
+## app/capabilities/_crossdomain.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `judge(body: str)` | 37 | The verdict for one served policy body. Pure: no request, no state. |
+| `probe(fetch, base_url: str, gate=None)` | 77 | Try the two policy paths in order and judge the first document served. |
+
 ## app/capabilities/_pricing.py
 
 | الدالة / method | السطر | الوصف |
@@ -623,6 +630,13 @@
 | `_rewrite(path: str, version: str)` | 44 | راجع التنفيذ والـcallers في الملف. |
 | `_variants(path: str)` | 48 | راجع التنفيذ والـcallers في الملف. |
 | `run(ctx: Context)` | 62 | راجع التنفيذ والـcallers في الملف. |
+
+## app/capabilities/authenticated_cache_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_route(ctx: Context)` | 37 | راجع التنفيذ والـcallers في الملف. |
+| `run(ctx: Context)` | 53 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/capabilities/balance_inflation.py
 
@@ -693,6 +707,13 @@
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
 | `run(ctx: Context)` | 24 | راجع التنفيذ والـcallers في الملف. |
+
+## app/capabilities/crossdomain_policy_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `run(ctx: Context)` | 30 | راجع التنفيذ والـcallers في الملف. |
+| `run.fetch(url: str)` | 31 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/capabilities/document_render_probe.py
 
@@ -1030,48 +1051,50 @@
 | `check_java_deserialization_surface(finding: dict, inputs: dict, project: Project)` | 5681 | Read-only Java-native-deserialization surface detector. |
 | `check_java_deserialization_acceptance(finding: dict, inputs: dict, project: Project)` | 5791 | Submit a benign serialized String and require a parse-error control. |
 | `check_java_deserialization_acceptance.send(value: str)` | 5823 | راجع التنفيذ والـcallers في الملف. |
-| `check_disclosure_endpoint(finding: dict, inputs: dict, project: Project)` | 5889 | Read-only disclosure probe: robots.txt, crossdomain.xml, or version headers. |
-| `check_reflected_marker(finding: dict, inputs: dict, project: Project)` | 5965 | Is a marker reflected unescaped into an HTML context? |
-| `_json_documents(body: str)` | 6045 | Parse a JSON response, including a JSON string embedded in a page. |
-| `_json_contains(value, needle: str)` | 6071 | راجع التنفيذ والـcallers في الملف. |
-| `check_reflected_json_marker(finding: dict, inputs: dict, project: Project)` | 6081 | Is a marker reflected raw into a parsed JSON value and a DOM sink? |
-| `check_direct_file_access(finding: dict, inputs: dict, project: Project)` | 6164 | Can a file in a page-declared restricted folder be read anonymously? |
-| `check_user_agent_access(finding: dict, inputs: dict, project: Project)` | 6237 | Is an access decision made solely from the User-Agent string? |
-| `check_cookie_markup_sink(finding: dict, inputs: dict, project: Project)` | 6302 | Does a cookie store raw markup, and does a consumer render it? |
-| `check_reflected_script_xss(finding: dict, inputs: dict, project: Project)` | 6383 | Is a raw script payload reflected into an HTML response? |
-| `check_reflected_script_xss.send(value: str)` | 6458 | راجع التنفيذ والـcallers في الملف. |
-| `check_boolean_param_access(finding: dict, inputs: dict, project: Project)` | 6579 | Does a boolean URL parameter unlock a page that was denied? |
-| `check_boolean_param_access.get(value: str)` | 6612 | راجع التنفيذ والـcallers في الملف. |
-| `check_boolean_param_access.has_marker(text: str, marker: str)` | 6624 | راجع التنفيذ والـcallers في الملف. |
-| `check_session_id_in_url(finding: dict, inputs: dict, project: Project)` | 6660 | Is a live session identifier placed in a redirect URL? |
-| `check_session_id_in_url._candidates(target: str)` | 6703 | (name, value, where) for query and path matrix parameters. |
-| `check_directory_listing_traversal(finding: dict, inputs: dict, project: Project)` | 6759 | Does a directory parameter list a directory above the web root? |
-| `check_directory_listing_traversal.get(value: str)` | 6788 | راجع التنفيذ والـcallers في الملف. |
-| `check_directory_listing_traversal.entries(text: str)` | 6792 | راجع التنفيذ والـcallers في الملف. |
-| `check_xxe_file_read(finding: dict, inputs: dict, project: Project)` | 6834 | Does an XML endpoint resolve an external entity to a local file? |
-| `check_stored_header_markup(finding: dict, inputs: dict, project: Project)` | 6905 | A request header is persisted by the app and rendered on a later GET. |
-| `check_stored_header_markup._send(value: str)` | 6946 | راجع التنفيذ والـcallers في الملف. |
-| `check_ldap_injection(finding: dict, inputs: dict, project: Project)` | 6983 | Does a wildcard in a directory field widen the search? |
-| `check_ldap_injection._post(value: str)` | 7010 | راجع التنفيذ والـcallers في الملف. |
-| `check_xpath_injection(finding: dict, inputs: dict, project: Project)` | 7057 | Error-based XPath injection, bounded to two GETs. |
-| `check_xpath_injection.answer(verdict: str, summary: str)` | 7102 | راجع التنفيذ والـcallers في الملف. |
-| `check_idor_swap(finding: dict, inputs: dict, project: Project)` | 7132 | Read another object through a tampered identifier (assisted). |
-| `check_upload_canary(finding: dict, inputs: dict, project: Project)` | 7197 | Upload a harmless text canary and read it back. |
-| `check_logout_invalidation(finding: dict, inputs: dict, project: Project)` | 7299 | Does the old session cookie still read a protected page after logout? |
-| `_cookie_pairs(raw: str)` | 7417 | Every cookie pair from a combined Set-Cookie header, attributes dropped. |
-| `check_captcha_reuse(finding: dict, inputs: dict, project: Project)` | 7432 | Is one valid CAPTCHA value accepted twice? |
-| `check_captcha_reuse.submit()` | 7467 | راجع التنفيذ والـcallers في الملف. |
-| `check_backup_file(finding: dict, inputs: dict, project: Project)` | 7509 | Is a backup/editor copy of this page served as source? |
-| `check_wsdl_endpoint(finding: dict, inputs: dict, project: Project)` | 7569 | Does the SOAP endpoint publish its WSDL without authentication? |
-| `needs_input(playbook_id: str)` | 8245 | راجع التنفيذ والـcallers في الملف. |
-| `is_automated(playbook_id: str)` | 8249 | راجع التنفيذ والـcallers في الملف. |
-| `prefill_fields(finding: dict, fields: list[InputField])` | 8253 | A-26: derive approve-form defaults from the finding's own raw_json. |
-| `_validate_inputs(playbook_id: str, inputs: dict)` | 8359 | Returns an error string, or None when inputs are acceptable. |
-| `_playbook_labels(playbook_id: str)` | 8403 | (WSTG category, severity) for a playbook id; ("INFO", None) if unknown. |
-| `promote_confirmed(project: Project, match_id: int, playbook_id: str, finding_id, result: CheckResult, approved_by: str, secrets: Optional[list[str]]=None)` | 8417 | Record a `confirmed` check result as a finding (never raises upward). |
-| `run_check(project: Project, match_id: int, playbook_id: str, finding: dict, inputs: dict, approved_by: str, session: str='')` | 8463 | Central runner: scope first, approve, execute, audit. Never raises. |
-| `_audit(project: Project, match_id: int, playbook_id: str, approved_by: str, result: CheckResult, secrets: list[str], executed: bool=True)` | 8572 | Write the audit trail. executed=False = blocked BEFORE anything ran |
-| `record_manual_verdict(project: Project, match_id: int, playbook_id: str, verdict: Verdict, note: str, approved_by: str)` | 8594 | For checks with no automation (or assisted ones the operator ran by |
+| `_crossdomain_policy_result(origin: str, host: str, unavailable)` | 5889 | Read-only crossdomain.xml probe, with clientaccesspolicy.xml as fallback. |
+| `_crossdomain_policy_result.fetch(url: str)` | 5902 | راجع التنفيذ والـcallers في الملف. |
+| `check_disclosure_endpoint(finding: dict, inputs: dict, project: Project)` | 5930 | Read-only disclosure probe: robots.txt, crossdomain.xml, or version headers. |
+| `check_reflected_marker(finding: dict, inputs: dict, project: Project)` | 6002 | Is a marker reflected unescaped into an HTML context? |
+| `_json_documents(body: str)` | 6082 | Parse a JSON response, including a JSON string embedded in a page. |
+| `_json_contains(value, needle: str)` | 6108 | راجع التنفيذ والـcallers في الملف. |
+| `check_reflected_json_marker(finding: dict, inputs: dict, project: Project)` | 6118 | Is a marker reflected raw into a parsed JSON value and a DOM sink? |
+| `check_direct_file_access(finding: dict, inputs: dict, project: Project)` | 6201 | Can a file in a page-declared restricted folder be read anonymously? |
+| `check_user_agent_access(finding: dict, inputs: dict, project: Project)` | 6274 | Is an access decision made solely from the User-Agent string? |
+| `check_cookie_markup_sink(finding: dict, inputs: dict, project: Project)` | 6339 | Does a cookie store raw markup, and does a consumer render it? |
+| `check_reflected_script_xss(finding: dict, inputs: dict, project: Project)` | 6420 | Is a raw script payload reflected into an HTML response? |
+| `check_reflected_script_xss.send(value: str)` | 6495 | راجع التنفيذ والـcallers في الملف. |
+| `check_boolean_param_access(finding: dict, inputs: dict, project: Project)` | 6616 | Does a boolean URL parameter unlock a page that was denied? |
+| `check_boolean_param_access.get(value: str)` | 6649 | راجع التنفيذ والـcallers في الملف. |
+| `check_boolean_param_access.has_marker(text: str, marker: str)` | 6661 | راجع التنفيذ والـcallers في الملف. |
+| `check_session_id_in_url(finding: dict, inputs: dict, project: Project)` | 6697 | Is a live session identifier placed in a redirect URL? |
+| `check_session_id_in_url._candidates(target: str)` | 6740 | (name, value, where) for query and path matrix parameters. |
+| `check_directory_listing_traversal(finding: dict, inputs: dict, project: Project)` | 6796 | Does a directory parameter list a directory above the web root? |
+| `check_directory_listing_traversal.get(value: str)` | 6825 | راجع التنفيذ والـcallers في الملف. |
+| `check_directory_listing_traversal.entries(text: str)` | 6829 | راجع التنفيذ والـcallers في الملف. |
+| `check_xxe_file_read(finding: dict, inputs: dict, project: Project)` | 6871 | Does an XML endpoint resolve an external entity to a local file? |
+| `check_stored_header_markup(finding: dict, inputs: dict, project: Project)` | 6942 | A request header is persisted by the app and rendered on a later GET. |
+| `check_stored_header_markup._send(value: str)` | 6983 | راجع التنفيذ والـcallers في الملف. |
+| `check_ldap_injection(finding: dict, inputs: dict, project: Project)` | 7020 | Does a wildcard in a directory field widen the search? |
+| `check_ldap_injection._post(value: str)` | 7047 | راجع التنفيذ والـcallers في الملف. |
+| `check_xpath_injection(finding: dict, inputs: dict, project: Project)` | 7094 | Error-based XPath injection, bounded to two GETs. |
+| `check_xpath_injection.answer(verdict: str, summary: str)` | 7139 | راجع التنفيذ والـcallers في الملف. |
+| `check_idor_swap(finding: dict, inputs: dict, project: Project)` | 7169 | Read another object through a tampered identifier (assisted). |
+| `check_upload_canary(finding: dict, inputs: dict, project: Project)` | 7234 | Upload a harmless text canary and read it back. |
+| `check_logout_invalidation(finding: dict, inputs: dict, project: Project)` | 7336 | Does the old session cookie still read a protected page after logout? |
+| `_cookie_pairs(raw: str)` | 7454 | Every cookie pair from a combined Set-Cookie header, attributes dropped. |
+| `check_captcha_reuse(finding: dict, inputs: dict, project: Project)` | 7469 | Is one valid CAPTCHA value accepted twice? |
+| `check_captcha_reuse.submit()` | 7504 | راجع التنفيذ والـcallers في الملف. |
+| `check_backup_file(finding: dict, inputs: dict, project: Project)` | 7546 | Is a backup/editor copy of this page served as source? |
+| `check_wsdl_endpoint(finding: dict, inputs: dict, project: Project)` | 7606 | Does the SOAP endpoint publish its WSDL without authentication? |
+| `needs_input(playbook_id: str)` | 8282 | راجع التنفيذ والـcallers في الملف. |
+| `is_automated(playbook_id: str)` | 8286 | راجع التنفيذ والـcallers في الملف. |
+| `prefill_fields(finding: dict, fields: list[InputField])` | 8290 | A-26: derive approve-form defaults from the finding's own raw_json. |
+| `_validate_inputs(playbook_id: str, inputs: dict)` | 8396 | Returns an error string, or None when inputs are acceptable. |
+| `_playbook_labels(playbook_id: str)` | 8440 | (WSTG category, severity) for a playbook id; ("INFO", None) if unknown. |
+| `promote_confirmed(project: Project, match_id: int, playbook_id: str, finding_id, result: CheckResult, approved_by: str, secrets: Optional[list[str]]=None)` | 8454 | Record a `confirmed` check result as a finding (never raises upward). |
+| `run_check(project: Project, match_id: int, playbook_id: str, finding: dict, inputs: dict, approved_by: str, session: str='')` | 8500 | Central runner: scope first, approve, execute, audit. Never raises. |
+| `_audit(project: Project, match_id: int, playbook_id: str, approved_by: str, result: CheckResult, secrets: list[str], executed: bool=True)` | 8609 | Write the audit trail. executed=False = blocked BEFORE anything ran |
+| `record_manual_verdict(project: Project, match_id: int, playbook_id: str, verdict: Verdict, note: str, approved_by: str)` | 8631 | For checks with no automation (or assisted ones the operator ran by |
 
 ## app/checks_pilot/Buffy_apache_traversal.py
 
@@ -5860,6 +5883,22 @@
 | `AuthStageTests.test_explicit_request_headers_win_over_the_run_session(self)` | 107 | راجع التنفيذ والـcallers في الملف. |
 | `AuthStageTests.test_no_session_keeps_the_request_anonymous(self)` | 114 | راجع التنفيذ والـcallers في الملف. |
 
+## tests/test_authenticated_cache_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `Handler.log_message(self, *args)` | 20 | راجع التنفيذ والـcallers في الملف. |
+| `Handler.do_GET(self)` | 23 | راجع التنفيذ والـcallers في الملف. |
+| `AuthenticatedCacheTests.setUpClass(cls)` | 53 | راجع التنفيذ والـcallers في الملف. |
+| `AuthenticatedCacheTests.tearDownClass(cls)` | 60 | راجع التنفيذ والـcallers في الملف. |
+| `AuthenticatedCacheTests.verdict(self, path, cookie='session=ok')` | 64 | راجع التنفيذ والـcallers في الملف. |
+| `AuthenticatedCacheTests.test_no_store_is_negative(self)` | 73 | راجع التنفيذ والـcallers في الملف. |
+| `AuthenticatedCacheTests.test_public_is_a_candidate(self)` | 78 | راجع التنفيذ والـcallers في الملف. |
+| `AuthenticatedCacheTests.test_no_directive_is_a_candidate(self)` | 83 | راجع التنفيذ والـcallers في الملف. |
+| `AuthenticatedCacheTests.test_max_age_zero_is_negative(self)` | 88 | راجع التنفيذ والـcallers في الملف. |
+| `AuthenticatedCacheTests.test_a_login_redirect_is_blocked(self)` | 93 | راجع التنفيذ والـcallers في الملف. |
+| `AuthenticatedCacheTests.test_no_route_is_blocked(self)` | 98 | راجع التنفيذ والـcallers في الملف. |
+
 ## tests/test_authlogin.py
 
 | الدالة / method | السطر | الوصف |
@@ -6704,16 +6743,26 @@
 | `DisclosureEndpointTest.test_robots_with_rules_confirms(self)` | 198 | راجع التنفيذ والـcallers في الملف. |
 | `DisclosureEndpointTest.test_robots_empty_is_not_found(self)` | 204 | راجع التنفيذ والـcallers في الملف. |
 | `DisclosureEndpointTest.test_crossdomain_wildcard_confirms(self)` | 208 | راجع التنفيذ والـcallers في الملف. |
-| `DisclosureEndpointTest.test_version_header_needs_a_number(self)` | 213 | راجع التنفيذ والـcallers في الملف. |
-| `DisclosureEndpointTest.test_version_header_with_a_number_confirms(self)` | 218 | راجع التنفيذ والـcallers في الملف. |
-| `DisclosureEndpointTest.test_unknown_kind_is_an_error(self)` | 224 | راجع التنفيذ والـcallers في الملف. |
-| `RegistrationTest.test_the_three_detectors_are_registered(self)` | 230 | راجع التنفيذ والـcallers في الملف. |
-| `JavaDeserializationSurfaceTest._run(self, responder, inputs=None)` | 241 | راجع التنفيذ والـcallers في الملف. |
-| `JavaDeserializationSurfaceTest.test_a_stream_and_named_field_is_surface_only_not_confirmed(self)` | 248 | راجع التنفيذ والـcallers في الملف. |
-| `JavaDeserializationSurfaceTest.test_source_mentions_are_not_a_confirmation(self)` | 258 | راجع التنفيذ والـcallers في الملف. |
-| `JavaDeserializationSurfaceTest.test_a_clean_page_is_not_found(self)` | 264 | راجع التنفيذ والـcallers في الملف. |
-| `JavaDeserializationSurfaceTest.test_a_gate_is_inconclusive(self)` | 268 | راجع التنفيذ والـcallers في الملف. |
-| `JavaDeserializationSurfaceTest.test_missing_url_is_an_error(self)` | 273 | راجع التنفيذ والـcallers في الملف. |
+| `DisclosureEndpointTest.test_crossdomain_tolerates_spacing_and_single_quotes(self)` | 215 | راجع التنفيذ والـcallers في الملف. |
+| `DisclosureEndpointTest.test_silverlight_policy_is_the_fallback(self)` | 221 | راجع التنفيذ والـcallers في الملف. |
+| `DisclosureEndpointTest.test_silverlight_policy_is_the_fallback.responder(method, url, kw)` | 226 | راجع التنفيذ والـcallers في الملف. |
+| `DisclosureEndpointTest.test_crossdomain_named_origins_are_not_a_finding(self)` | 236 | راجع التنفيذ والـcallers في الملف. |
+| `DisclosureEndpointTest.test_a_crossdomain_empty_200_is_not_found(self)` | 243 | راجع التنفيذ والـcallers في الملف. |
+| `DisclosureEndpointTest.test_a_wildcard_without_a_known_root_is_inconclusive(self)` | 248 | راجع التنفيذ والـcallers في الملف. |
+| `DisclosureEndpointTest.test_a_crossdomain_login_redirect_is_inconclusive(self)` | 254 | راجع التنفيذ والـcallers في الملف. |
+| `DisclosureEndpointTest.test_a_crossdomain_wildcard_costs_one_request(self)` | 260 | راجع التنفيذ والـcallers في الملف. |
+| `DisclosureEndpointTest.test_a_crossdomain_wildcard_costs_one_request.responder(method, url, kw)` | 263 | راجع التنفيذ والـcallers في الملف. |
+| `DisclosureEndpointTest.test_crossdomain_out_of_scope_is_an_error_without_a_request(self)` | 273 | راجع التنفيذ والـcallers في الملف. |
+| `DisclosureEndpointTest.test_version_header_needs_a_number(self)` | 283 | راجع التنفيذ والـcallers في الملف. |
+| `DisclosureEndpointTest.test_version_header_with_a_number_confirms(self)` | 288 | راجع التنفيذ والـcallers في الملف. |
+| `DisclosureEndpointTest.test_unknown_kind_is_an_error(self)` | 294 | راجع التنفيذ والـcallers في الملف. |
+| `RegistrationTest.test_the_three_detectors_are_registered(self)` | 300 | راجع التنفيذ والـcallers في الملف. |
+| `JavaDeserializationSurfaceTest._run(self, responder, inputs=None)` | 311 | راجع التنفيذ والـcallers في الملف. |
+| `JavaDeserializationSurfaceTest.test_a_stream_and_named_field_is_surface_only_not_confirmed(self)` | 318 | راجع التنفيذ والـcallers في الملف. |
+| `JavaDeserializationSurfaceTest.test_source_mentions_are_not_a_confirmation(self)` | 328 | راجع التنفيذ والـcallers في الملف. |
+| `JavaDeserializationSurfaceTest.test_a_clean_page_is_not_found(self)` | 334 | راجع التنفيذ والـcallers في الملف. |
+| `JavaDeserializationSurfaceTest.test_a_gate_is_inconclusive(self)` | 338 | راجع التنفيذ والـcallers في الملف. |
+| `JavaDeserializationSurfaceTest.test_missing_url_is_an_error(self)` | 343 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_class_detectors_2026_11_14.py
 
@@ -7001,6 +7050,26 @@
 | `CredentialsTest.test_roundtrip_and_location(self)` | 18 | راجع التنفيذ والـcallers في الملف. |
 | `CredentialsTest.test_delete_and_missing(self)` | 24 | راجع التنفيذ والـcallers في الملف. |
 | `CredentialsTest.test_redact(self)` | 30 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_crossdomain_policy_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `Handler.log_message(self, *args)` | 37 | راجع التنفيذ والـcallers في الملف. |
+| `Handler.do_GET(self)` | 40 | راجع التنفيذ والـcallers في الملف. |
+| `CrossdomainPolicyTests.setUpClass(cls)` | 61 | راجع التنفيذ والـcallers في الملف. |
+| `CrossdomainPolicyTests.tearDownClass(cls)` | 68 | راجع التنفيذ والـcallers في الملف. |
+| `CrossdomainPolicyTests.context(self)` | 72 | راجع التنفيذ والـcallers في الملف. |
+| `CrossdomainPolicyTests.verdict(self, mode)` | 75 | راجع التنفيذ والـcallers في الملف. |
+| `CrossdomainPolicyTests.test_a_wildcard_policy_is_a_candidate(self)` | 82 | راجع التنفيذ والـcallers في الملف. |
+| `CrossdomainPolicyTests.test_named_origins_are_negative(self)` | 88 | راجع التنفيذ والـcallers في الملف. |
+| `CrossdomainPolicyTests.test_a_missing_file_is_negative(self)` | 93 | راجع التنفيذ والـcallers في الملف. |
+| `CrossdomainPolicyTests.test_an_empty_file_is_negative(self)` | 99 | راجع التنفيذ والـcallers في الملف. |
+| `CrossdomainPolicyTests.test_an_unparsable_file_is_inconclusive(self)` | 104 | راجع التنفيذ والـcallers في الملف. |
+| `CrossdomainPolicyTests.test_the_silverlight_file_is_the_fallback(self)` | 108 | راجع التنفيذ والـcallers في الملف. |
+| `CrossdomainPolicyTests.test_a_named_silverlight_domain_is_negative(self)` | 114 | راجع التنفيذ والـcallers في الملف. |
+| `CrossdomainPolicyTests.test_a_wildcard_answer_costs_one_request(self)` | 118 | راجع التنفيذ والـcallers في الملف. |
+| `CrossdomainPolicyTests.test_an_unreachable_host_is_blocked(self)` | 124 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_csrf_phpinfo_second_order.py
 

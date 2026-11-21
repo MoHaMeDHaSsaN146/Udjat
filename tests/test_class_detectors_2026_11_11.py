@@ -209,6 +209,76 @@ class DisclosureEndpointTest(unittest.TestCase):
         body = '<cross-domain-policy><allow-access-from domain="*" /></cross-domain-policy>'
         result = self._run("crossdomain", lambda m, u, kw: (200, {"content-type": "text/xml"}, body))
         self.assertEqual(result.verdict, "confirmed")
+        self.assertIn("wildcard=True", result.evidence)
+        self.assertIn("allow_rules=1", result.evidence)
+
+    def test_crossdomain_tolerates_spacing_and_single_quotes(self):
+        body = ("<cross-domain-policy><allow-access-from "
+                "domain = '*' to-ports='*'/></cross-domain-policy>")
+        result = self._run("crossdomain", lambda m, u, kw: (200, HTML, body))
+        self.assertEqual(result.verdict, "confirmed", result.summary)
+
+    def test_silverlight_policy_is_the_fallback(self):
+        silver = ('<access-policy><cross-domain-access><policy><allow-from>'
+                  '<domain uri="*"/></allow-from></policy>'
+                  '</cross-domain-access></access-policy>')
+
+        def responder(method, url, kw):
+            if url.endswith("/crossdomain.xml"):
+                return 404, {}, "not found"
+            return 200, {"content-type": "text/xml"}, silver
+
+        result = self._run("crossdomain", responder)
+        self.assertEqual(result.verdict, "confirmed", result.summary)
+        self.assertIn("clientaccesspolicy.xml", result.evidence)
+        self.assertIn("root=access-policy", result.evidence)
+
+    def test_crossdomain_named_origins_are_not_a_finding(self):
+        body = ('<cross-domain-policy><allow-access-from '
+                'domain="trusted.example"/></cross-domain-policy>')
+        result = self._run("crossdomain", lambda m, u, kw: (200, HTML, body))
+        self.assertEqual(result.verdict, "not_found")
+        self.assertIn("names its allowed origins", result.summary)
+
+    def test_a_crossdomain_empty_200_is_not_found(self):
+        result = self._run("crossdomain", lambda m, u, kw: (200, HTML, ""))
+        self.assertEqual(result.verdict, "not_found")
+        self.assertIn("empty", result.summary)
+
+    def test_a_wildcard_without_a_known_root_is_inconclusive(self):
+        body = '<policy><allow-access-from domain="*"/></policy>'
+        result = self._run("crossdomain", lambda m, u, kw: (200, HTML, body))
+        self.assertEqual(result.verdict, "inconclusive")
+        self.assertIn("not a known policy element", result.summary)
+
+    def test_a_crossdomain_login_redirect_is_inconclusive(self):
+        result = self._run("crossdomain",
+                           lambda m, u, kw: (302, {"location": "/login"}, ""))
+        self.assertEqual(result.verdict, "inconclusive")
+        self.assertIn("gate", result.summary)
+
+    def test_a_crossdomain_wildcard_costs_one_request(self):
+        calls = []
+
+        def responder(method, url, kw):
+            calls.append(url)
+            return 200, HTML, ('<cross-domain-policy>'
+                               '<allow-access-from domain="*"/>'
+                               '</cross-domain-policy>')
+
+        result = self._run("crossdomain", responder)
+        self.assertEqual(result.verdict, "confirmed")
+        self.assertEqual(len(calls), 1)
+
+    def test_crossdomain_out_of_scope_is_an_error_without_a_request(self):
+        with patch.object(checks, "_checked_host",
+                          side_effect=PermissionError("not in scope")), \
+             patch.object(checks, "_http",
+                          side_effect=AssertionError("no request may be sent")):
+            result = checks.check_disclosure_endpoint(
+                {"hostname": "example.test"}, {"kind": "crossdomain"}, None)
+        self.assertEqual(result.verdict, "error")
+        self.assertIn("scope refusal", result.summary)
 
     def test_version_header_needs_a_number(self):
         result = self._run("version-headers",

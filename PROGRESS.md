@@ -2,6 +2,45 @@
 
 > اقرأ `AGENTS.md` أولًا (الخطة الثابتة)، ثم هذا الملف (الحالة الحالية)، قبل أي شغل في أي session.
 
+## CONF-08 unified into one cross-domain policy probe (2026-11-21)
+
+**What changed:** `crossdomain.xml` had two implementations after `1dc19c1`:
+`check_disclosure_endpoint(kind="crossdomain")` in the normal playbook path and
+`crossdomain_policy_probe` in the opt-in capability collector. The judgement now
+lives once, in `app/capabilities/_crossdomain.py` (`judge()` and `probe()`), and
+both entry points call it, so a verdict cannot differ by route.
+
+**What moved into the base:** the check reads `/crossdomain.xml` and falls back
+to `/clientaccesspolicy.xml` only on 404/403 (one request in the common case),
+matches a wildcard with optional spaces and either quote style plus
+Silverlight's `<domain uri="*">`, and reports `root=`, `wildcard=` and
+`allow_rules=` in the evidence. It keeps `_checked_host`, the `unavailable()`
+login/redirect gate and the content-shaped verdict; `confirmed` now requires a
+known root (`cross-domain-policy` or `access-policy`) **and** a wildcard, so a
+wildcard inside an unrelated XML file is `inconclusive`, not a finding.
+
+**What stayed:** the capability is a thin wrapper (`confirmed` -> `candidate`,
+`not_found` -> `negative`) because the collector discovers modules from the
+package; deleting it would silently drop the Silverlight surface from
+`UDJAT_CAPABILITIES=on` runs. Empty 200 is `not_found`, named origins are
+`not_found`, both files absent is `not_found`, no response is `blocked`
+(capability) or `inconclusive` (check).
+
+**Tests:** the 6 check cases and 5 capability cases are preserved, plus 8 new
+check cases (spacing/single quotes, Silverlight fallback, named origins, empty
+200, unknown root, login redirect, one-request, out-of-scope-without-request)
+and 4 new capability cases (empty file, Silverlight fallback, named Silverlight
+domain, one request). `test_class_detectors_2026_11_11` 33 OK;
+`test_crossdomain_policy_probe` 9 OK; `test_playbook_category_enum` 5 OK;
+`test_curriculum_index` 4 OK after `scripts/build_curriculum_index.py`
+regenerated the index for the edited `playbooks/disclosure-endpoint.yaml`.
+
+**Suite:** 3519 tests in 1695.1 s, `OK (skipped=2)`, 0 failures. The two skips
+are environmental: `test_crapi_profile_matches_the_lab_host` (the crAPI
+capability profile is not distributed — `labs/` is ignored and `49013ff` removed
+the lab packs) and `test_readonly_wal_is_repaired_or_refused` (SQLite had no
+`-wal` file left after a checkpoint, so the case could not be exercised).
+
 ## WSTG: the last 47 rows (2026-11-21)
 
 **What changed:** no code. Every one of the 47 rows the WSTG table listed as

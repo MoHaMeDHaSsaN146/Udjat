@@ -63,15 +63,18 @@
 - `app/budget_io.py` — Conservative raw transport boundary until per-message adapters exist.
 - `app/capabilities/__init__.py` — Generic capability modules and their runner.
 - `app/capabilities/_bypass.py` — Shared two-request confirmation for read-only access-control bypasses.
+- `app/capabilities/_crossdomain.py` — One verdict for a cross-domain policy, shared by both entry points.
 - `app/capabilities/_pricing.py` — Resolve a product price from the target before using the profile fallback.
 - `app/capabilities/_query.py` — Locate a GET route and one query parameter for input-shape probes.
 - `app/capabilities/admin_bfla.py` — Admin route BFLA: is an admin-looking route reachable by a restricted user?
 - `app/capabilities/api_version_rollback.py` — Older API versions of a protected route are still served.
+- `app/capabilities/authenticated_cache_probe.py` — Is an authenticated page storable by a shared cache?
 - `app/capabilities/balance_inflation.py` — Balance inflation: does an order update accept a client quantity before a refund?
 - `app/capabilities/base.py` — Shared, transport-injectable context for capability modules.
 - `app/capabilities/bola_object_read.py` — BOLA object read: replay one object URL with an owner and a peer session.
 - `app/capabilities/bola_query_read.py` — BOLA query read: replay an id-named object lookup with a peer session.
 - `app/capabilities/coupon_sqli.py` — Coupon SQL injection: does one quote turn a clean rejection into a DB error?
+- `app/capabilities/crossdomain_policy_probe.py` — Capability wrapper over the shared cross-domain policy probe.
 - `app/capabilities/document_render_probe.py` — Does a field that ends up in a generated document interpret markup?
 - `app/capabilities/excessive_data.py` — Excessive data exposure: does a peer object response carry PII?
 - `app/capabilities/internal_property_read.py` — Internal property exposure: does an object response carry server-only fields?
@@ -524,6 +527,7 @@
 - `tests/test_api_version_rollback.py` — Older version, unknown-version control and hardened twin for the version probe.
 - `tests/test_auth_crawl_har.py` — Phase 17 decision 8 — authenticated crawling + role-diff + passive HAR import.
 - `tests/test_auth_stage.py` — Regression tests for the run-scoped authenticated-request stage.
+- `tests/test_authenticated_cache_probe.py` — Five authenticated pages: private, shareable, silent, revalidated, denied.
 - `tests/test_authlogin.py` — A1: operator-supplied authenticated testing.
 - `tests/test_authz.py` — Real loopback authorization matrix, denial controls and pre-send refusals.
 - `tests/test_authz_capture_url.py` — The authz bridge must skip malformed capture URLs, not crash the scan.
@@ -579,6 +583,7 @@
 - `tests/test_crawler_gateway.py` — The metered gateway is the transport half of crawler admission.
 - `tests/test_crawler_seed_budget.py` — بدون وصف على مستوى الملف
 - `tests/test_credentials.py` — One credential store for every project, never in the DB or a report.
+- `tests/test_crossdomain_policy_probe.py` — Policy surfaces: wildcard, named origins, absent, empty, unparsable, fallback.
 - `tests/test_csrf_phpinfo_second_order.py` — Three read-only verdicts, each judged from the response it actually read.
 - `tests/test_csrf_token_suppression.py` — A draft that says "no anti-CSRF token" must not fire when one is visible.
 - `tests/test_curriculum_index.py` — Curriculum census/card regression tests (A1).

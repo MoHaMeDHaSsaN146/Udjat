@@ -5886,13 +5886,56 @@ _DISCLOSURE_PATHS = {
 }
 
 
+def _crossdomain_policy_result(origin: str, host: str, unavailable) -> CheckResult:
+    """Read-only crossdomain.xml probe, with clientaccesspolicy.xml as fallback.
+
+    The two files are one standing permission under two names, and the
+    judgement lives in `app.capabilities._crossdomain` so this check and the
+    capability cannot drift apart. 404/403 mean "not here" and move to the
+    second path (one request in the common case, two only on a miss); a login
+    or redirect gate is `inconclusive`, never a negative. `confirmed` needs a
+    known policy root (`cross-domain-policy` / `access-policy`) AND a wildcard
+    grant; a served file that names its origins is `not_found`, not a finding.
+    """
+    from app.capabilities._crossdomain import probe as policy_probe
+
+    def fetch(url: str) -> dict:
+        try:
+            code, headers, body = _http("GET", url, follow_redirects=False)
+        except (OSError, ValueError, TimeoutError) as exc:
+            return {"status": 0, "headers": {}, "body": "", "url": url,
+                    "error": str(exc)}
+        return {"status": code, "headers": headers or {}, "body": body or "",
+                "url": url}
+
+    outcome = policy_probe(
+        fetch, origin,
+        gate=lambda code, headers, body: unavailable(code, headers, body))
+    evidence = (f"kind=crossdomain; url={outcome.get('url') or origin}; "
+                f"{outcome.get('evidence') or ''}")
+    verdict = outcome["verdict"]
+    if verdict == "blocked":
+        return CheckResult("inconclusive",
+                           "request failed: "
+                           f"{outcome.get('evidence') or 'no response'} — rerun",
+                           evidence, host, _now())
+    if verdict == "confirmed":
+        return CheckResult("confirmed",
+                           "crossdomain.xml grants a wildcard domain", evidence,
+                           host, _now())
+    return CheckResult(verdict, outcome.get("title") or "no policy judgement",
+                       evidence, host, _now())
+
+
 def check_disclosure_endpoint(finding: dict, inputs: dict,
                               project: Project) -> CheckResult:
     """Read-only disclosure probe: robots.txt, crossdomain.xml, or version headers.
 
     Confirmation is content-shaped, not status-shaped: a 200 empty page is
     `not_found`, a gate is `inconclusive`, and for version headers the check
-    needs an actual version number, not merely the header's presence.
+    needs an actual version number, not merely the header's presence. The
+    crossdomain kind reads crossdomain.xml and falls back to Silverlight's
+    clientaccesspolicy.xml, judged by `_crossdomain_policy_result`.
     """
     kind = (inputs.get("kind") or "").strip().lower()
     base = (inputs.get("url") or finding.get("service_url") or "").strip()
@@ -5906,6 +5949,8 @@ def check_disclosure_endpoint(finding: dict, inputs: dict,
     parts = urllib.parse.urlsplit(base)
     origin = f"{parts.scheme}://{parts.netloc}"
     from app.detection_probes import unavailable
+    if kind == "crossdomain":
+        return _crossdomain_policy_result(origin, host, unavailable)
     if kind in _DISCLOSURE_PATHS:
         url = origin + _DISCLOSURE_PATHS[kind]
     elif kind == "version-headers":
@@ -5941,20 +5986,12 @@ def check_disclosure_endpoint(finding: dict, inputs: dict,
     if not 200 <= code < 300:
         return CheckResult("not_found", f"HTTP {code} for {_DISCLOSURE_PATHS[kind]}",
                            evidence, host, _now())
-    if kind == "robots":
-        if re.search(r"(?im)^\s*user-agent\s*:", text) and re.search(
-                r"(?im)^\s*disallow\s*:", text):
-            return CheckResult("confirmed",
-                               "robots.txt is served with User-agent and Disallow "
-                               "rules that name real paths", evidence, host, _now())
-        return CheckResult("not_found", "the file is served but carries no rules",
-                           evidence, host, _now())
-    if "<cross-domain-policy" in text.lower() and "domain=\"*\"" in text.lower():
+    if re.search(r"(?im)^\s*user-agent\s*:", text) and re.search(
+            r"(?im)^\s*disallow\s*:", text):
         return CheckResult("confirmed",
-                           "crossdomain.xml grants a wildcard domain", evidence,
-                           host, _now())
-    return CheckResult("not_found",
-                       "the policy file exists but does not grant a wildcard",
+                           "robots.txt is served with User-agent and Disallow "
+                           "rules that name real paths", evidence, host, _now())
+    return CheckResult("not_found", "the file is served but carries no rules",
                        evidence, host, _now())
 
 
