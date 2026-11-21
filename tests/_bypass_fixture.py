@@ -12,10 +12,14 @@ stopped enforcing authorization.
 """
 from __future__ import annotations
 
+import base64
+import hashlib
 import http.server
 import re
 import threading
 import urllib.parse
+
+GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
 
 NORMALIZED = {
     "/admin": {"/admin/.", "/admin/..;/", "/%2e/admin", "//admin", "/admin%2f"},
@@ -45,6 +49,27 @@ class Handler(http.server.BaseHTTPRequestHandler):
 
     def do_GET(self):  # noqa: N802 - http.server contract
         raw, _, query = self.path.partition("?")
+        if raw in ("/ws/echo", "/ws/wrong-accept"):
+            if (self.headers.get("Upgrade") or "").lower() != "websocket":
+                self.send_response(400)
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+                return
+            key = self.headers.get("Sec-WebSocket-Key") or ""
+            accept = base64.b64encode(
+                hashlib.sha1((key + GUID).encode()).digest()).decode()
+            self.send_response(101)
+            self.send_header("Upgrade", "websocket")
+            self.send_header("Connection", "Upgrade")
+            self.send_header("Sec-WebSocket-Accept",
+                             accept if raw == "/ws/echo" else "not-the-digest")
+            self.end_headers()
+            return
+        if raw == "/ws/gate":
+            self.send_response(403)
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
         status, body = self.route(raw, self.headers, query)
         data = body.encode("utf-8")
         self.send_response(status)
@@ -121,6 +146,17 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 if (headers.get(name) or "").strip() == value:
                     return 200, f"PROTECTED {base}"
                 return 403, "denied"
+        if raw == "/xpath/search":
+            value = urllib.parse.parse_qs(query).get("q", [""])[0]
+            if "'" in value:
+                return 500, "XPathException: Invalid expression near a quote"
+            return 200, f"results for {value}"
+        if raw == "/xpath/hardened":
+            return 200, "results"
+        if raw == "/xpath/any":
+            return 500, "XPathException: Invalid expression"
+        if raw == "/ws/hardened":
+            return 404, "not found"
         if raw == "/public":
             return 200, "public page"
         return 404, "not found"

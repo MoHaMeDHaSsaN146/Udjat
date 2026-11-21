@@ -75,6 +75,7 @@
 - `app/capabilities/bola_query_read.py` — BOLA query read: replay an id-named object lookup with a peer session.
 - `app/capabilities/coupon_sqli.py` — Coupon SQL injection: does one quote turn a clean rejection into a DB error?
 - `app/capabilities/crossdomain_policy_probe.py` — Capability wrapper over the shared cross-domain policy probe.
+- `app/capabilities/csv_injection_probe.py` — A spreadsheet export that keeps a formula at the start of a cell.
 - `app/capabilities/document_render_probe.py` — Does a field that ends up in a generated document interpret markup?
 - `app/capabilities/excessive_data.py` — Excessive data exposure: does a peer object response carry PII?
 - `app/capabilities/internal_property_read.py` — Internal property exposure: does an object response carry server-only fields?
@@ -88,11 +89,14 @@
 - `app/capabilities/privilege_parameter_probe.py` — Client-supplied privilege flags on a protected GET route.
 - `app/capabilities/referer_bypass.py` — Referer-based access control: a protected route that trusts the Referer.
 - `app/capabilities/refund_without_return.py` — Refund without return: can an order be marked returned and refunded directly?
+- `app/capabilities/remember_token_probe.py` — A "remember me" token that can be read back into an identity.
 - `app/capabilities/ssi_injection_probe.py` — Server-side includes: does a directive in user input get evaluated?
 - `app/capabilities/ssrf_url_fetch.py` — SSRF URL fetch: does a URL-accepting field make the server fetch our canary?
 - `app/capabilities/trusted_header_bypass.py` — Trusted-header auth bypass on a protected route.
 - `app/capabilities/unauth_object_read.py` — Unauthenticated object read: replay object routes with no Authorization.
 - `app/capabilities/unicode_normalization_probe.py` — Does the application fold a value into a different form after reading it?
+- `app/capabilities/websocket_upgrade_probe.py` — Does the endpoint complete a WebSocket handshake?
+- `app/capabilities/xpath_error_probe.py` — Does a quote in a parameter reach an XPath parser?
 - `app/capture_hints.py` — Passive link hints: the few VALUES a response may disclose that pivot to
 - `app/chains.py` — Chain correlation: two or more recognised findings, where a later one is
 - `app/chat.py` — Dashboard assistant: read tools plus operator-enabled, project-bound audited actions.
@@ -586,6 +590,7 @@
 - `tests/test_crossdomain_policy_probe.py` — Policy surfaces: wildcard, named origins, absent, empty, unparsable, fallback.
 - `tests/test_csrf_phpinfo_second_order.py` — Three read-only verdicts, each judged from the response it actually read.
 - `tests/test_csrf_token_suppression.py` — A draft that says "no anti-CSRF token" must not fire when one is visible.
+- `tests/test_csv_injection_probe.py` — Three exports: armed, guarded, and one that drops the field.
 - `tests/test_curriculum_index.py` — Curriculum census/card regression tests (A1).
 - `tests/test_dalfox_verdict.py` — A tool verdict is a count, not an English sentence.
 - `tests/test_desync.py` — Bounded framing checks: inert controls, admission, isolation and honest coverage.
@@ -645,6 +650,7 @@
 - `tests/test_parameter_pollution_probe.py` — Three duplicate-parameter semantics, plus the two non-answers.
 - `tests/test_passive_http_checks.py` — passive_http_checks must report what it measured, and only what it measured.
 - `tests/test_path_normalization_bypass.py` — Normalization shapes of the same access-control bypass, plus controls.
+- `tests/test_pattern_text_hygiene.py` — Recorded pattern text must not name a product, company or live domain.
 - `tests/test_pending_2026_11_12.py` — Unit regressions for the 2026-11-12 pending-row primitives.
 - `tests/test_phase14.py` — Phase 14 detection-depth tests: one class per sub-section, offline fixtures only.
 - `tests/test_phase16.py` — Phase 16 skill-system tests (16.1: schema v2 + filters + dual-dir loader).
@@ -920,6 +926,7 @@
 - `tests/test_reflected_script_cookie.py` — The operator's session cookie must actually reach the request.
 - `tests/test_reflection_xxe_detectors.py` — Fixtures for the reflection and XXE detectors (2026-11-11).
 - `tests/test_regressions.py` — Offline regressions. No remote target traffic and no writes to engagement databases.
+- `tests/test_remember_token_probe.py` — Five tokens: reversible pair, username, opaque, JWT, and none.
 - `tests/test_request_model.py` — Request model coverage for query, form and JSON carriers.
 - `tests/test_restart.py` — Self-restart (app/restart.py + app/_restart_worker.py): command
 - `tests/test_retest_report.py` — Phase 17 decision 10 — retest lifecycle and report templates.
@@ -957,7 +964,9 @@
 - `tests/test_upload_logout_detectors.py` — Fixtures for the upload-canary and logout-invalidation detectors (2026-11-11).
 - `tests/test_wayback_origin.py` — بدون وصف على مستوى الملف
 - `tests/test_web_startup.py` — Startup housekeeping the Kali box needed on 2026-10-26.
+- `tests/test_websocket_upgrade_probe.py` — WebSocket surface: a real handshake, a wrong digest, a gate, no upgrade.
 - `tests/test_write_guard.py` — A project DB that cannot be written must stop a scan, not silence it.
+- `tests/test_xpath_error_probe.py` — XPath errors: quote-only marker, a marker that always fires, a hardened twin.
 - `tests/test_xpath_probe.py` — XPath injection: an error differential, never a guessed verdict.
 - `tests/test_xxe_file_read.py` — The file-read XXE check must prove a difference, not assert one.
 

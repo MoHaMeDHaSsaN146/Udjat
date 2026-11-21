@@ -2,6 +2,44 @@
 
 > اقرأ `AGENTS.md` أولًا (الخطة الثابتة)، ثم هذا الملف (الحالة الحالية)، قبل أي شغل في أي session.
 
+## Write-up patterns: the ones with no code, converted (2026-11-21)
+
+**What changed:** every family the three corpora discussed that still had no
+code now has the lowest level that is honest, recorded in
+`docs/PATTERNS_2026-11-20.md` with its source counts.
+
+- **Detector** — `websocket_upgrade_probe`: one GET with the upgrade headers,
+then the connection is dropped without a frame. `confirmed` only for 101 plus a
+matching `Sec-WebSocket-Accept` digest; 101 with a wrong digest, 400/426 and any
+gate are `inconclusive`; everything else is `negative`.
+- **Probe (candidate only)** — `xpath_error_probe`: three GETs (baseline,
+token, token plus a quote). `candidate` only when a parser error appears for the
+quote and not for the other two; a marker that also fires for the plain token is
+`inconclusive`, never a finding.
+- **Dossiers** — four new, each with a ready-to-run request, the modification to
+make and the comparison that decides it: `CHECK_DOSSIER_sso-account-linking.md`
+(SSO/SAML/OAuth account linking), `CHECK_DOSSIER_prototype-pollution-server.md`,
+`CHECK_DOSSIER_log-injection.md` and
+`CHECK_DOSSIER_web-cache-poisoning-deception.md` (poisoning and deception share
+one cache surface, so one page covers both).
+- **Suggestions, recorded with the reason** — race conditions (needs a
+concurrent harness, not a single request), LDAP injection (no generic error
+vocabulary), email injection (needs a live mail path), JSON interpolation
+(client-side only), and provider-side object storage/bucket enumeration.
+`CSV injection` is marked as a probe from the parallel workstream, and the JWT
+header family points at its existing dossier.
+
+**Text guard:** `tests/test_pattern_text_hygiene.py` reads the index, the four
+dossiers and the two new modules and fails on any product/company name, any
+literal domain and any `http(s)://` URL. Placeholders (`<TARGET>`) are the only
+allowed form.
+
+**Tests:** `test_websocket_upgrade_probe` 5 OK, `test_xpath_error_probe` 5 OK,
+`test_pattern_text_hygiene` 4 OK, fixture routes added to `tests/_bypass_fixture.py`
+(`/ws/echo`, `/ws/wrong-accept`, `/ws/gate`, `/ws/hardened`, `/xpath/search`,
+`/xpath/hardened`, `/xpath/any`). Full suite: **3542 tests in 2091.5 s,
+`OK (skipped=2)`**, same two environmental skips as before.
+
 ## CONF-08 unified into one cross-domain policy probe (2026-11-21)
 
 **What changed:** `crossdomain.xml` had two implementations after `1dc19c1`:

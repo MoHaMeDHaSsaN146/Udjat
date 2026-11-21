@@ -715,6 +715,14 @@
 | `run(ctx: Context)` | 30 | راجع التنفيذ والـcallers في الملف. |
 | `run.fetch(url: str)` | 31 | راجع التنفيذ والـcallers في الملف. |
 
+## app/capabilities/csv_injection_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_endpoint(ctx: Context)` | 36 | راجع التنفيذ والـcallers في الملف. |
+| `_cells(body: str)` | 50 | Split the export into cells without assuming a dialect. |
+| `run(ctx: Context)` | 70 | راجع التنفيذ والـcallers في الملف. |
+
 ## app/capabilities/document_render_probe.py
 
 | الدالة / method | السطر | الوصف |
@@ -812,6 +820,15 @@
 | `_credit(ctx: Context, route: str, field: str)` | 19 | راجع التنفيذ والـcallers في الملف. |
 | `run(ctx: Context)` | 34 | راجع التنفيذ والـcallers في الملف. |
 
+## app/capabilities/remember_token_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_token(ctx: Context)` | 37 | راجع التنفيذ والـcallers في الملف. |
+| `_decoded_candidates(token: str)` | 50 | راجع التنفيذ والـcallers في الملف. |
+| `_jwt_payload(token: str)` | 65 | راجع التنفيذ والـcallers في الملف. |
+| `run(ctx: Context)` | 77 | راجع التنفيذ والـcallers في الملف. |
+
 ## app/capabilities/ssi_injection_probe.py
 
 | الدالة / method | السطر | الوصف |
@@ -844,6 +861,20 @@
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
 | `run(ctx: Context)` | 40 | راجع التنفيذ والـcallers في الملف. |
+
+## app/capabilities/websocket_upgrade_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_target(ctx: Context)` | 35 | راجع التنفيذ والـcallers في الملف. |
+| `_accept_for(key: str)` | 50 | راجع التنفيذ والـcallers في الملف. |
+| `run(ctx: Context)` | 55 | راجع التنفيذ والـcallers في الملف. |
+
+## app/capabilities/xpath_error_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `run(ctx: Context)` | 34 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/capture_hints.py
 
@@ -5180,12 +5211,12 @@
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `_opens_for_flag(query: str, headers)` | 34 | راجع التنفيذ والـcallers في الملف. |
-| `Handler.log_message(self, *args)` | 43 | راجع التنفيذ والـcallers في الملف. |
-| `Handler.do_GET(self)` | 46 | راجع التنفيذ والـcallers في الملف. |
-| `Handler.do_HEAD(self)` | 56 | راجع التنفيذ والـcallers في الملف. |
-| `Handler.route(raw, headers, query='', head=False)` | 65 | راجع التنفيذ والـcallers في الملف. |
-| `start()` | 129 | راجع التنفيذ والـcallers في الملف. |
+| `_opens_for_flag(query: str, headers)` | 38 | راجع التنفيذ والـcallers في الملف. |
+| `Handler.log_message(self, *args)` | 47 | راجع التنفيذ والـcallers في الملف. |
+| `Handler.do_GET(self)` | 50 | راجع التنفيذ والـcallers في الملف. |
+| `Handler.do_HEAD(self)` | 81 | راجع التنفيذ والـcallers في الملف. |
+| `Handler.route(raw, headers, query='', head=False)` | 90 | راجع التنفيذ والـcallers في الملف. |
+| `start()` | 165 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/capability_support.py
 
@@ -7149,6 +7180,20 @@
 | `CsrfTokenSuppressionTests.test_a_route_with_no_captured_input_is_not_a_state_change(self)` | 119 | راجع التنفيذ والـcallers في الملف. |
 | `CsrfTokenSuppressionTests.test_a_form_without_a_token_keeps_the_draft(self)` | 129 | راجع التنفيذ والـcallers في الملف. |
 
+## tests/test_csv_injection_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `Handler.log_message(self, *args)` | 21 | راجع التنفيذ والـcallers في الملف. |
+| `Handler.do_GET(self)` | 24 | راجع التنفيذ والـcallers في الملف. |
+| `CsvInjectionTests.setUpClass(cls)` | 44 | راجع التنفيذ والـcallers في الملف. |
+| `CsvInjectionTests.tearDownClass(cls)` | 51 | راجع التنفيذ والـcallers في الملف. |
+| `CsvInjectionTests.verdict(self, path)` | 55 | راجع التنفيذ والـcallers في الملف. |
+| `CsvInjectionTests.test_an_armed_cell_is_a_candidate(self)` | 64 | راجع التنفيذ والـcallers في الملف. |
+| `CsvInjectionTests.test_a_guarded_cell_is_negative(self)` | 69 | راجع التنفيذ والـcallers في الملف. |
+| `CsvInjectionTests.test_a_missing_field_is_inconclusive(self)` | 74 | راجع التنفيذ والـcallers في الملف. |
+| `CsvInjectionTests.test_no_endpoint_is_blocked(self)` | 78 | راجع التنفيذ والـcallers في الملف. |
+
 ## tests/test_curriculum_index.py
 
 | الدالة / method | السطر | الوصف |
@@ -8439,6 +8484,17 @@
 | `PathNormalizationTests.test_trailing_slash_variant_is_confirmed(self)` | 44 | راجع التنفيذ والـcallers في الملف. |
 | `PathNormalizationTests.test_hardened_twin_stays_negative(self)` | 49 | راجع التنفيذ والـcallers في الملف. |
 | `PathNormalizationTests.test_public_route_is_blocked(self)` | 52 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_pattern_text_hygiene.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_read(relative: str)` | 47 | راجع التنفيذ والـcallers في الملف. |
+| `_lines(text: str)` | 54 | راجع التنفيذ والـcallers في الملف. |
+| `PatternTextHygiene.test_every_recorded_file_exists(self)` | 60 | راجع التنفيذ والـcallers في الملف. |
+| `PatternTextHygiene.test_no_product_or_company_name(self)` | 64 | راجع التنفيذ والـcallers في الملف. |
+| `PatternTextHygiene.test_no_live_domain_or_url(self)` | 73 | راجع التنفيذ والـcallers في الملف. |
+| `PatternTextHygiene.test_placeholders_are_the_allowed_form(self)` | 83 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_pending_2026_11_12.py
 
@@ -12325,6 +12381,19 @@
 | `WalConcurrencyTests.test_the_project_database_is_in_wal_mode(self)` | 311 | راجع التنفيذ والـcallers في الملف. |
 | `WalConcurrencyTests.test_a_reader_succeeds_while_a_writer_holds_the_database(self)` | 320 | راجع التنفيذ والـcallers في الملف. |
 
+## tests/test_remember_token_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_b64(value: str)` | 17 | راجع التنفيذ والـcallers في الملف. |
+| `_jwt(payload: dict)` | 21 | راجع التنفيذ والـcallers في الملف. |
+| `RememberTokenTests.verdict(self, token, username='')` | 28 | راجع التنفيذ والـcallers في الملف. |
+| `RememberTokenTests.test_a_user_value_pair_is_a_candidate(self)` | 36 | راجع التنفيذ والـcallers في الملف. |
+| `RememberTokenTests.test_a_username_only_token_is_a_candidate(self)` | 41 | راجع التنفيذ والـcallers في الملف. |
+| `RememberTokenTests.test_an_opaque_token_is_negative(self)` | 46 | راجع التنفيذ والـcallers في الملف. |
+| `RememberTokenTests.test_a_jwt_with_identity_is_a_candidate(self)` | 51 | راجع التنفيذ والـcallers في الملف. |
+| `RememberTokenTests.test_no_token_is_blocked(self)` | 56 | راجع التنفيذ والـcallers في الملف. |
+
 ## tests/test_request_model.py
 
 | الدالة / method | السطر | الوصف |
@@ -13044,6 +13113,20 @@
 | `InterruptedScanReconcileTest.test_a_dead_owner_that_ticked_just_now_is_left_alone(self)` | 115 | راجع التنفيذ والـcallers في الملف. |
 | `InterruptedScanReconcileTest.test_finished_scans_are_left_alone(self)` | 130 | راجع التنفيذ والـcallers في الملف. |
 
+## tests/test_websocket_upgrade_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `WebSocketUpgradeTests.setUpClass(cls)` | 14 | راجع التنفيذ والـcallers في الملف. |
+| `WebSocketUpgradeTests.tearDownClass(cls)` | 18 | راجع التنفيذ والـcallers في الملف. |
+| `WebSocketUpgradeTests.context(self, path)` | 22 | راجع التنفيذ والـcallers في الملف. |
+| `WebSocketUpgradeTests.run_for(self, path)` | 26 | راجع التنفيذ والـcallers في الملف. |
+| `WebSocketUpgradeTests.test_a_valid_handshake_confirms_the_surface(self)` | 31 | راجع التنفيذ والـcallers في الملف. |
+| `WebSocketUpgradeTests.test_a_wrong_accept_digest_is_inconclusive(self)` | 37 | راجع التنفيذ والـcallers في الملف. |
+| `WebSocketUpgradeTests.test_a_gate_is_inconclusive(self)` | 42 | راجع التنفيذ والـcallers في الملف. |
+| `WebSocketUpgradeTests.test_a_plain_response_is_negative(self)` | 47 | راجع التنفيذ والـcallers في الملف. |
+| `WebSocketUpgradeTests.test_an_unreachable_endpoint_is_blocked(self)` | 52 | راجع التنفيذ والـcallers في الملف. |
+
 ## tests/test_write_guard.py
 
 | الدالة / method | السطر | الوصف |
@@ -13052,6 +13135,19 @@
 | `ProbeWriteTest.tearDown(self)` | 17 | راجع التنفيذ والـcallers في الملف. |
 | `ProbeWriteTest.test_writable_database_passes(self)` | 25 | راجع التنفيذ والـcallers في الملف. |
 | `ProbeWriteTest.test_readonly_wal_is_repaired_or_refused(self)` | 29 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_xpath_error_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `XPathErrorTests.setUpClass(cls)` | 14 | راجع التنفيذ والـcallers في الملف. |
+| `XPathErrorTests.tearDownClass(cls)` | 18 | راجع التنفيذ والـcallers في الملف. |
+| `XPathErrorTests.context(self, path='/xpath/search', param='q')` | 22 | راجع التنفيذ والـcallers في الملف. |
+| `XPathErrorTests.test_a_quote_only_error_is_a_candidate(self)` | 26 | راجع التنفيذ والـcallers في الملف. |
+| `XPathErrorTests.test_a_hardened_route_is_negative(self)` | 32 | راجع التنفيذ والـcallers في الملف. |
+| `XPathErrorTests.test_a_marker_that_always_fires_is_inconclusive(self)` | 36 | راجع التنفيذ والـcallers في الملف. |
+| `XPathErrorTests.test_no_declared_parameter_is_blocked(self)` | 41 | راجع التنفيذ والـcallers في الملف. |
+| `XPathErrorTests.test_an_unreachable_host_is_blocked(self)` | 47 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_xpath_probe.py
 
