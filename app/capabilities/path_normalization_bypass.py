@@ -2,12 +2,14 @@
 
 The proxy and the origin disagree about ``..;``, encoded dots, duplicate
 slashes, a trailing dot segment or an encoded slash in front of a protected
-prefix.  The detector sends the untouched route first (must be denied), then a
-small fixed set of normalizations of the *same* route, and only confirms when
-one of them returns a 2xx with different content while an unrelated-header
-control and a header-less recheck both stay denied.
+prefix.  OWASP WSTG 06/11 (path confusion) adds the shapes a cache or WAF
+usually keys differently: a trailing slash, a trailing backslash and an
+encoded backslash.  The detector sends the untouched route first (must be
+denied), then a small fixed set of normalizations of the *same* route, and
+only confirms when one of them returns a 2xx with different content while an
+unrelated-header control and a header-less recheck both stay denied.
 
-GET only; at most one route and nine requests; no body is stored.
+GET only; at most one route and thirteen requests; no body is stored.
 """
 from __future__ import annotations
 
@@ -35,6 +37,9 @@ def _variants(path: str) -> list[tuple[str, str]]:
         ("encoded-slash", stripped + "%2f"),
         ("encoded-segment", stripped.replace("/", "%2f", 1)),
         ("trailing-semicolon", stripped + ";"),
+        ("trailing-slash", stripped + "/"),
+        ("trailing-backslash", stripped + "\\"),
+        ("encoded-backslash", stripped + "%5c"),
         ("case", stripped.upper()),
     ]
 

@@ -2,6 +2,42 @@
 
 > اقرأ `AGENTS.md` أولًا (الخطة الثابتة)، ثم هذا الملف (الحالة الحالية)، قبل أي شغل في أي session.
 
+## OWASP WSTG v5 coverage + path-confusion shapes (2026-11-21)
+
+**Read:** the WSTG repository at commit `97d915f`. `document/` carries **161**
+files — **143 test cases**, 14 section/introduction READMEs and 4 overview
+chapters. All 143 test cases were reviewed at method level (complete
+`Summary`, every `Test Objectives` bullet, the opening of `How to Test`); six
+were read end to end because they could change code: WSTG-CONF-11 (path
+confusion), CONF-13 (feature flags), INJT-03 (HPP), INJT-07 (SSI), INJT-24
+(Unicode normalization) and INJT-25 (JSON parser differentials). The live
+WSTG site answers 403 to this host, so the repository text is the copy read.
+
+**Changed:** `path_normalization_bypass` gained the three shapes CONF-11
+names and the module lacked — trailing slash, trailing backslash and encoded
+backslash — with a `/admin/slash` fixture route and a test that confirms on
+that variant only. Six tests in the file now; the module stays GET-only and
+its request count is 13 per route, inside the collector's 160 budget.
+
+**Confirmed, not changed:** the HPP probe already encodes INJT-03's own rule
+(three requests; concatenation is the interesting outcome, first-wins and
+last-wins are single-value semantics), and the normalization probe already
+matches INJT-24's probe table and its warning that a plain equivalent
+elsewhere in the page must not be counted.
+
+**Withheld:** SSI (INJT-07) and server-side document rendering (INJT-26) are
+execution probes, so the fixed rule makes them critical; ReDoS (INJT-27) is a
+denial of service; JSON parser differentials (INJT-25) need a body that
+changes an object; CSV injection needs a stored export; prototype pollution,
+SAML/WebAuthn/OIDC, session puzzling, webhooks/gRPC, XS-Leaks/service
+workers/DNS rebinding and WebAssembly need state, identity, a browser or a
+runtime. Feature-flag bypass (CONF-13) is the same primitive as
+`privilege_parameter_probe`, but flag names are per application, and an
+operator-supplied flag list is the missing piece (recorded as a limitation,
+not guessed).
+
+Report: `Agent Talk/11-20-2026/agent1-source-owasp-wstg-coverage.md`.
+
 ## PortSwigger Academy body-level coverage + Referer bypass + JWT dossier (2026-11-21)
 
 **Bodies actually read:** all **277** lab pages from the sitemap (33 Academy

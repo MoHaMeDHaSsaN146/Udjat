@@ -41,6 +41,11 @@ class PathNormalizationTests(unittest.TestCase):
     def test_structural_route_is_confirmed(self):
         self.assertEqual(self.verdict("/internal/reports").verdict, "confirmed")
 
+    def test_trailing_slash_variant_is_confirmed(self):
+        result = self.verdict("/admin/slash")
+        self.assertEqual(result.verdict, "confirmed", result.evidence)
+        self.assertEqual(result.raw["variant"], "trailing-slash")
+
     def test_hardened_twin_stays_negative(self):
         self.assertEqual(self.verdict("/admin/hardened").verdict, "negative")
 

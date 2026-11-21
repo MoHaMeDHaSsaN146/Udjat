@@ -755,9 +755,9 @@
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `_variants(path: str)` | 27 | راجع التنفيذ والـcallers في الملف. |
-| `_route(ctx: Context)` | 42 | راجع التنفيذ والـcallers في الملف. |
-| `run(ctx: Context)` | 58 | راجع التنفيذ والـcallers في الملف. |
+| `_variants(path: str)` | 29 | راجع التنفيذ والـcallers في الملف. |
+| `_route(ctx: Context)` | 47 | راجع التنفيذ والـcallers في الملف. |
+| `run(ctx: Context)` | 63 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/capabilities/privilege_parameter_probe.py
 
@@ -5149,7 +5149,7 @@
 | `Handler.do_GET(self)` | 46 | راجع التنفيذ والـcallers في الملف. |
 | `Handler.do_HEAD(self)` | 56 | راجع التنفيذ والـcallers في الملف. |
 | `Handler.route(raw, headers, query='', head=False)` | 65 | راجع التنفيذ والـcallers في الملف. |
-| `start()` | 125 | راجع التنفيذ والـcallers في الملف. |
+| `start()` | 129 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/capability_support.py
 
@@ -8339,8 +8339,9 @@
 | `PathNormalizationTests.test_exact_route_is_confirmed(self)` | 32 | راجع التنفيذ والـcallers في الملف. |
 | `PathNormalizationTests.test_renamed_route_is_confirmed(self)` | 38 | راجع التنفيذ والـcallers في الملف. |
 | `PathNormalizationTests.test_structural_route_is_confirmed(self)` | 41 | راجع التنفيذ والـcallers في الملف. |
-| `PathNormalizationTests.test_hardened_twin_stays_negative(self)` | 44 | راجع التنفيذ والـcallers في الملف. |
-| `PathNormalizationTests.test_public_route_is_blocked(self)` | 47 | راجع التنفيذ والـcallers في الملف. |
+| `PathNormalizationTests.test_trailing_slash_variant_is_confirmed(self)` | 44 | راجع التنفيذ والـcallers في الملف. |
+| `PathNormalizationTests.test_hardened_twin_stays_negative(self)` | 49 | راجع التنفيذ والـcallers في الملف. |
+| `PathNormalizationTests.test_public_route_is_blocked(self)` | 52 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_pending_2026_11_12.py
 

@@ -106,6 +106,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return 403, "denied"
         if raw == "/admin/referer-hardened":
             return 403, "denied"
+        if raw == "/admin/slash":
+            return 403, "denied"
+        if raw == "/admin/slash/":
+            return 200, "PROTECTED /admin/slash"
         if raw == "/admin/referer-any":
             return ((200, "PROTECTED") if headers.get("Referer")
                     else (403, "denied"))
