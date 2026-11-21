@@ -8,7 +8,8 @@ inventory without needing a session:
 * ``trusted_header_bypass`` — forwarding headers treated as identity;
 * ``privilege_parameter_probe`` — client-supplied role/debug flags;
 * ``api_version_rollback`` — an older version of the same protected route;
-* ``method_tampering_bypass`` — HEAD answers where GET is denied.
+* ``method_tampering_bypass`` — HEAD answers where GET is denied;
+* ``referer_bypass`` — the route trusts the page it came from.
 
 Every module owns its own baseline + controls + recheck, and the opener is
 the scope-checked one. The collector is in the default plan; it sends at most
@@ -35,8 +36,9 @@ MODULES = (
     "privilege_parameter_probe",
     "api_version_rollback",
     "method_tampering_bypass",
+    "referer_bypass",
 )
-MAX_REQUESTS = 140
+MAX_REQUESTS = 160
 
 
 def _opener(req, timeout=10):

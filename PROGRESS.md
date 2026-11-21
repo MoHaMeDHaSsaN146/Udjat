@@ -2,6 +2,54 @@
 
 > اقرأ `AGENTS.md` أولًا (الخطة الثابتة)، ثم هذا الملف (الحالة الحالية)، قبل أي شغل في أي session.
 
+## PortSwigger Academy body-level coverage + Referer bypass + JWT dossier (2026-11-21)
+
+**Bodies actually read:** all **277** lab pages from the sitemap (33 Academy
+categories), one request per page 1.1 s apart and only after `robots.txt`.
+**277 readable, 0 blocked, 0 robots**, median **1,991** chars, whole corpus in
+**325 s**. The first pass extracted whole documents and every body then matched
+every family, because the Academy repeats its full navigation inside each
+page; `harvest_bodies.py` now prefers the `<main>` landmark (falling back to
+the document) and the corpus was re-fetched from scratch with that extractor.
+Text lives in `/tmp/udjat_bodies/portswigger.jsonl` only; nothing is stored or
+quoted in the repository.
+
+**What the bodies changed:** the classifier now counts 51 families (two were
+added this run: a generic `access_control_generic` and `referer_bypass`).
+After XSS/CSRF, access control is the second heavy block: 14 bodies discuss
+it and 5 name Referer trust specifically. Additions:
+
+- `app/capabilities/referer_bypass.py` — a protected route that answers when
+the request carries the protected page (or the site root) as `Referer`; a
+foreign-domain Referer, a missing-page Referer, the unrelated
+`X-Udjat-Control` header and the header-less recheck must all stay denied.
+GET only, two routes, no body. Four tests and three fixture routes
+(`/admin/referer`, `/admin/referer-hardened`, `/admin/referer-any`).
+- `docs/CHECK_DOSSIER_jwt-key-injection.md` — `jku` / `jwk` / `kid` key
+injection. AUTHN, so it is evidence-only: three ready-to-run requests, the
+weak-vs-healthy distinction, disposable-account rules and the JWKS-log
+evidence that proves the reference was followed. No code path can run it.
+- `app/capabilities/parameter_pollution_probe.py` — duplicate-parameter
+semantics read from the page's own echo: both values back is a `candidate`
+(a filter and a handler can disagree), first-wins / last-wins is `negative`
+and no echo is `inconclusive`. Five tests.
+- `app/capabilities/unicode_normalization_probe.py` — framed `ﬁ` / `＜` / `²`
+probes that fold to ASCII under NFKC; the frame makes a plain `fi` elsewhere
+on the page irrelevant. Four tests. Both input-shape probes use the shared
+`app/capabilities/_query.py` resolver (profile first, else the first
+discovered GET route with a query string) and run through the **opt-in**
+`capabilities` collector (`UDJAT_CAPABILITIES`), not the default plan.
+
+`bypass_probes` now runs seven modules with a **160** request GET/HEAD
+budget. Withheld: server-side prototype pollution (11 bodies) because the
+Academy's labs are client-side sinks and the server variant is a state-
+changing POST; `websocket` (3) needs a framed session; `llm` (10),
+`postmessage`/`csti`/`csp_bypass` have no deterministic server-side oracle.
+Body-level report: `Agent Talk/11-20-2026/agent1-source-portswigger-coverage.md`.
+
+**Gate before this batch:** full suite **3473 tests, 1498.3 s, OK (skipped=2)**
+after the Pentester Land commit `a3fafb3`.
+
 ## Pentester Land body-level coverage + three read-only bypass probes (2026-11-20, late)
 
 **Bodies actually read:** all **6,526** unique write-up links from the export

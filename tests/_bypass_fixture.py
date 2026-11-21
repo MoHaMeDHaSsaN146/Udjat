@@ -99,6 +99,16 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return 403, "denied"
         if re.fullmatch(r"/api/v\d+/admin-any", raw):
             return 200, "PROTECTED " + raw
+        if raw == "/admin/referer":
+            ref = urllib.parse.urlsplit(headers.get("Referer") or "").path
+            if ref == "/admin/referer":
+                return 200, "PROTECTED /admin/referer"
+            return 403, "denied"
+        if raw == "/admin/referer-hardened":
+            return 403, "denied"
+        if raw == "/admin/referer-any":
+            return ((200, "PROTECTED") if headers.get("Referer")
+                    else (403, "denied"))
         for base, opens in NORMALIZED.items():
             if raw in opens:
                 return 200, f"PROTECTED {base}"

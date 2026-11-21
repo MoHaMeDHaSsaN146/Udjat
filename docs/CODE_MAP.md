@@ -64,6 +64,7 @@
 - `app/capabilities/__init__.py` — Generic capability modules and their runner.
 - `app/capabilities/_bypass.py` — Shared two-request confirmation for read-only access-control bypasses.
 - `app/capabilities/_pricing.py` — Resolve a product price from the target before using the profile fallback.
+- `app/capabilities/_query.py` — Locate a GET route and one query parameter for input-shape probes.
 - `app/capabilities/admin_bfla.py` — Admin route BFLA: is an admin-looking route reachable by a restricted user?
 - `app/capabilities/api_version_rollback.py` — Older API versions of a protected route are still served.
 - `app/capabilities/balance_inflation.py` — Balance inflation: does an order update accept a client quantity before a refund?
@@ -78,12 +79,15 @@
 - `app/capabilities/method_tampering_bypass.py` — Method-based access-control bypass on a protected route.
 - `app/capabilities/middleware_subrequest_bypass.py` — Middleware auth bypass through an internal request header.
 - `app/capabilities/otp_reset_flow.py` — OTP reset flow: is the one-time code disclosed by the reset response?
+- `app/capabilities/parameter_pollution_probe.py` — HTTP parameter pollution, read from the response the application returns.
 - `app/capabilities/path_normalization_bypass.py` — Path-normalization auth bypass on a protected route.
 - `app/capabilities/privilege_parameter_probe.py` — Client-supplied privilege flags on a protected GET route.
+- `app/capabilities/referer_bypass.py` — Referer-based access control: a protected route that trusts the Referer.
 - `app/capabilities/refund_without_return.py` — Refund without return: can an order be marked returned and refunded directly?
 - `app/capabilities/ssrf_url_fetch.py` — SSRF URL fetch: does a URL-accepting field make the server fetch our canary?
 - `app/capabilities/trusted_header_bypass.py` — Trusted-header auth bypass on a protected route.
 - `app/capabilities/unauth_object_read.py` — Unauthenticated object read: replay object routes with no Authorization.
+- `app/capabilities/unicode_normalization_probe.py` — Does the application fold a value into a different form after reading it?
 - `app/capture_hints.py` — Passive link hints: the few VALUES a response may disclose that pivot to
 - `app/chains.py` — Chain correlation: two or more recognised findings, where a later one is
 - `app/chat.py` — Dashboard assistant: read tools plus operator-enabled, project-bound audited actions.
@@ -630,6 +634,7 @@
 - `tests/test_param_discovery_deadline.py` — بدون وصف على مستوى الملف
 - `tests/test_param_entity_decode.py` — G-14: an escaped ampersand must not invent a parameter.
 - `tests/test_param_map.py` — The parameter map must separate "not read" from "read but silent".
+- `tests/test_parameter_pollution_probe.py` — Three duplicate-parameter semantics, plus the two non-answers.
 - `tests/test_passive_http_checks.py` — passive_http_checks must report what it measured, and only what it measured.
 - `tests/test_path_normalization_bypass.py` — Normalization shapes of the same access-control bypass, plus controls.
 - `tests/test_pending_2026_11_12.py` — Unit regressions for the 2026-11-12 pending-row primitives.
@@ -902,6 +907,7 @@
 - `tests/test_race.py` — Race detection acceptance, real parallel sends and atomic budget admission.
 - `tests/test_reconcile_log_message.py` — The interrupted-scan log line must say which kind of death it saw.
 - `tests/test_reconcile_loop.py` — Round 4: interrupted scans must be closed while the server keeps running.
+- `tests/test_referer_bypass.py` — Referer-only access control, its hardened twin and the any-Referer control.
 - `tests/test_reflected_json_verdict.py` — Escaped in JSON is not the same as safe.
 - `tests/test_reflected_script_cookie.py` — The operator's session cookie must actually reach the request.
 - `tests/test_reflection_xxe_detectors.py` — Fixtures for the reflection and XXE detectors (2026-11-11).
@@ -938,6 +944,7 @@
 - `tests/test_transport_profiles.py` — httpx/hakrawler transport profiles: the gate must be passable, not padded.
 - `tests/test_trusted_header_bypass.py` — Three trusted-header shapes, a hardened twin and a specificity control.
 - `tests/test_unauth_access.py` — Regression tests for the generic anonymous object-access detector.
+- `tests/test_unicode_normalization_probe.py` — Normalizing and non-normalizing echoes, plus a page that only looks like one.
 - `tests/test_upload_logout_detectors.py` — Fixtures for the upload-canary and logout-invalidation detectors (2026-11-11).
 - `tests/test_wayback_origin.py` — بدون وصف على مستوى الملف
 - `tests/test_web_startup.py` — Startup housekeeping the Kali box needed on 2026-10-26.
