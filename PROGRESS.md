@@ -6439,3 +6439,44 @@ step and the `test_levels3_*` pattern; `docs/KALI-SETUP.md` moved out of
 `data/` instead of recreating `labs/`. The fixes those labs motivated stay in
 `app/` and in the remaining tests. A clone is application + docs + the
 regression suite only.
+
+## WSTG accounting closed — 2026-11-21
+
+Final tally over the 128-row WSTG table in
+`Agent Talk/11-20-2026/agent2-source-owasp-coverage.md`:
+
+| Status | Rows |
+|---|---|
+| covered | 47 |
+| partial | 32 |
+| missing | 44 |
+| dossier / out of scope | 5 |
+
+Against the previously reported 46/32/45/5 the delta is **+1 covered, −1
+missing**, and the single row behind it is **CONF-10** (subdomain takeover),
+which had been marked "no DNS collector" while `app/collectors/takeover_check.py`
+was registered in `COLLECTORS` (`app/scan.py:118`) and only flags a claim it
+verified as dangling. Against the original hand count of 44/32/47/5 the delta is
++3 covered, −3 missing (ATHN-06, CONF-08, CONF-10).
+
+Two probes landed from this path after the first count:
+
+- `d1f1cbd` — `authenticated_cache_probe` (ATHN-06): one authenticated GET, reads
+  `Cache-Control`/`Pragma`/`Expires` only; a login redirect is `blocked`, never a
+  finding.
+- `1dc19c1` — `crossdomain_policy_probe` (CONF-08): `/crossdomain.xml`, then the
+  Silverlight `/clientaccesspolicy.xml` when the first is absent; wildcard is a
+  `candidate`, named origins and a 404 are `negative`.
+
+**CONF-08 was already covered** by `check_disclosure_endpoint(kind="crossdomain")`,
+which GETs the same file and confirms on `<cross-domain-policy` plus a literal
+`domain="*"`. The new probe does not add coverage of the class; it adds the
+Silverlight file, wildcard matching that tolerates spaces and single quotes and
+`<domain uri="*">`, a rule count, and a `candidate` ceiling. The older playbook
+keeps what the new probe lacks: `_checked_host` scope refusal and
+`unavailable()` gate detection. Both stay; neither was modified.
+
+The 44 missing rows are grouped in `Agent Talk/11-20-2026/wstg-gap-closure.md`:
+8 not applicable to a request-level scanner, 10 dossier, 11 blocked on operator
+credentials, 6 blocked on a browser runtime, 7 not observable from outside,
+2 blocked on an OAuth identity.
