@@ -74,8 +74,11 @@
 - `app/capabilities/bola_object_read.py` — BOLA object read: replay one object URL with an owner and a peer session.
 - `app/capabilities/bola_query_read.py` — BOLA query read: replay an id-named object lookup with a peer session.
 - `app/capabilities/coupon_sqli.py` — Coupon SQL injection: does one quote turn a clean rejection into a DB error?
+- `app/capabilities/crlf_reflection_probe.py` — Does an encoded CRLF in one parameter reach the response header block?
 - `app/capabilities/crossdomain_policy_probe.py` — Capability wrapper over the shared cross-domain policy probe.
 - `app/capabilities/csv_injection_probe.py` — A spreadsheet export that keeps a formula at the start of a cell.
+- `app/capabilities/debug_surface_probe.py` — Operational surfaces that should never answer on the public listener.
+- `app/capabilities/directory_listing_probe.py` — A directory whose contents are listed instead of denied.
 - `app/capabilities/document_render_probe.py` — Does a field that ends up in a generated document interpret markup?
 - `app/capabilities/esi_marker_probe.py` — Is an ESI marker inside a word processed by the edge?
 - `app/capabilities/excessive_data.py` — Excessive data exposure: does a peer object response carry PII?
@@ -83,6 +86,7 @@
 - `app/capabilities/graphql_batching_probe.py` — Does the GraphQL endpoint execute an array of operations in one request?
 - `app/capabilities/internal_property_read.py` — Internal property exposure: does an object response carry server-only fields?
 - `app/capabilities/internal_property_update.py` — Internal property update: is a server-only field writable through the object PUT?
+- `app/capabilities/jsonp_probe.py` — A JSON endpoint that wraps its response in a caller-chosen function name.
 - `app/capabilities/jwt_alg_none.py` — JWT alg=none: does the service accept an unsigned token with a claimed subject?
 - `app/capabilities/method_tampering_bypass.py` — Method-based access-control bypass on a protected route.
 - `app/capabilities/middleware_subrequest_bypass.py` — Middleware auth bypass through an internal request header.
@@ -103,6 +107,7 @@
 - `app/capabilities/unauth_object_read.py` — Unauthenticated object read: replay object routes with no Authorization.
 - `app/capabilities/unicode_normalization_probe.py` — Does the application fold a value into a different form after reading it?
 - `app/capabilities/uuid_insecurity_probe.py` — Identifiers that carry a timestamp, so the next one can be guessed.
+- `app/capabilities/vcs_exposure_probe.py` — Version-control metadata served by the web root.
 - `app/capabilities/websocket_upgrade_probe.py` — Does the endpoint complete a WebSocket handshake?
 - `app/capabilities/xpath_error_probe.py` — Does a quote in a parameter reach an XPath parser?
 - `app/capabilities/xssi_probe.py` — A JSON document a browser will execute as a script from another origin.
@@ -596,14 +601,17 @@
 - `tests/test_crawler_gateway.py` — The metered gateway is the transport half of crawler admission.
 - `tests/test_crawler_seed_budget.py` — بدون وصف على مستوى الملف
 - `tests/test_credentials.py` — One credential store for every project, never in the DB or a report.
+- `tests/test_crlf_reflection_probe.py` — CRLF reflection: canary-only header, a header that always fires, a hardened twin.
 - `tests/test_crossdomain_policy_probe.py` — Policy surfaces: wildcard, named origins, absent, empty, unparsable, fallback.
 - `tests/test_csrf_phpinfo_second_order.py` — Three read-only verdicts, each judged from the response it actually read.
 - `tests/test_csrf_token_suppression.py` — A draft that says "no anti-CSRF token" must not fire when one is visible.
 - `tests/test_csv_injection_probe.py` — Three exports: armed, guarded, and one that drops the field.
 - `tests/test_curriculum_index.py` — Curriculum census/card regression tests (A1).
 - `tests/test_dalfox_verdict.py` — A tool verdict is a count, not an English sentence.
+- `tests/test_debug_surface_probe.py` — Management surfaces: a real signature, a bare 200, and a clean host.
 - `tests/test_desync.py` — Bounded framing checks: inert controls, admission, isolation and honest coverage.
 - `tests/test_detection_probes.py` — Regression controls for the live-lab detection gaps; no external network.
+- `tests/test_directory_listing_probe.py` — Directory listing: Apache-style, nginx-style, a denial, and derivation.
 - `tests/test_disambiguation.py` — Tests for the probabilistic disambiguation layer.
 - `tests/test_doc_copy_guard.py` — Documentation-copy guard: the artifact vs a quotation of it (2026-10-28).
 - `tests/test_document_render_probe.py` — Four document renderers: raw, escaping, stripping, and one that hides text.
@@ -635,6 +643,7 @@
 - `tests/test_js_source_versions.py` — A version is only useful if the URL shape that carries it is recognised.
 - `tests/test_js_version_parse.py` — A version we cannot order must not look like a library with no CVEs.
 - `tests/test_json_endpoint_precondition.py` — JSON/form-confusion checks need a served JSON document, not a form.
+- `tests/test_jsonp_probe.py` — JSONP: a reflected callback, a fixed one, and a JavaScript non-wrapper.
 - `tests/test_jsparse_templates.py` — بدون وصف على مستوى الملف
 - `tests/test_lab_training_ground_truth.py` — Decision 17.11 acceptance tests: the training-lab ground-truth stage.
 - `tests/test_ldap_idor_detectors.py` — Fixtures for the LDAP-injection and IDOR detectors (2026-11-11).
@@ -978,6 +987,7 @@
 - `tests/test_unicode_normalization_probe.py` — Normalizing and non-normalizing echoes, plus a page that only looks like one.
 - `tests/test_upload_logout_detectors.py` — Fixtures for the upload-canary and logout-invalidation detectors (2026-11-11).
 - `tests/test_uuid_insecurity_probe.py` — Three identifier surfaces: v1, v4, and none.
+- `tests/test_vcs_exposure_probe.py` — Four VCS surfaces: git, svn, hg, and a soft-404 catch-all.
 - `tests/test_wayback_origin.py` — بدون وصف على مستوى الملف
 - `tests/test_web_startup.py` — Startup housekeeping the Kali box needed on 2026-10-26.
 - `tests/test_websocket_upgrade_probe.py` — WebSocket surface: a real handshake, a wrong digest, a gate, no upgrade.

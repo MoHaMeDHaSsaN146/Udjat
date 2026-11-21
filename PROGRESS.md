@@ -2,6 +2,31 @@
 
 > اقرأ `AGENTS.md` أولًا (الخطة الثابتة)، ثم هذا الملف (الحالة الحالية)، قبل أي شغل في أي session.
 
+## CRLF header-reflection probe — agent-1 benchmark round (2026-11-21)
+
+**Code.** `app/capabilities/crlf_reflection_probe.py` closes the CRLF gap in
+Section 1: three GETs over one declared parameter (baseline, plain marker,
+encoded `%0d%0a` + canary header). A canary header on the injected request only
+is `candidate`; a header that also fires for the plain marker is
+`inconclusive`; a gated route is `blocked`. The probe never sends a body, never
+proves response splitting, and stores no body. `tests/_bypass_fixture.py` grew
+three CRLF routes (vulnerable, hardened, always-canary).
+
+**Tests.** `tests/test_crlf_reflection_probe.py`: 5 cases (candidate, negative,
+inconclusive, blocked/no-param, unreachable) → **Ran 5 tests, OK** on Kali.
+`update_docs.py` rc=0; `update_docs.py --check` → "Documentation is current."
+
+**Suite.** Full run on Kali: **3606 tests in 1252.6 s, OK (skipped=2)**.
+The three earlier `test_lab_training_ground_truth` /
+`perf-10k-matcher-ceiling` failures did not reproduce; their cause was
+load/order sensitivity under the shared lock, not the CRLF module (it is not
+imported by that test). Committed after this green run.
+
+**Benchmark corpus (docs only, ignored by Git).** `Agent Talk/11-21-2026/`:
+7 coverage assessments for 42 Section-1 subtypes, **1,570 written scenarios**
+(1,076 simple + 494 complex; ten broad subtypes at 40 complex each), and
+68 real writeup sources with 8 duplicates rejected.
+
 ## Advanced framing, GraphQL amplification, and the Exploit-DB read (2026-11-21)
 
 **Framing detector (code).** `app/desync.py` grew three classes — `TE.TE`,

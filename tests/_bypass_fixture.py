@@ -71,6 +71,17 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self.send_header("Content-Length", "0")
             self.end_headers()
             return
+        if raw in ("/crlf/echo", "/crlf/hardened", "/crlf/any"):
+            data = b"ok"
+            self.send_response(200)
+            self.send_header("Content-Type", "text/plain")
+            self.send_header("Content-Length", str(len(data)))
+            if raw == "/crlf/any" or (raw == "/crlf/echo"
+                                       and "%0d%0a" in self.path.lower()):
+                self.send_header("X-Udjat-Crlf", "mark")
+            self.end_headers()
+            self.wfile.write(data)
+            return
         status, body = self.route(raw, self.headers, query)
         data = body.encode("utf-8")
         self.send_response(status)
@@ -190,6 +201,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 if (headers.get(name) or "").strip() == value:
                     return 200, f"PROTECTED {base}"
                 return 403, "denied"
+        if raw in ("/crlf/echo", "/crlf/hardened", "/crlf/any"):
+            return 200, "ok"
         if raw == "/xpath/search":
             value = urllib.parse.parse_qs(query).get("q", [""])[0]
             if "'" in value:
