@@ -2,6 +2,30 @@
 
 > اقرأ `AGENTS.md` أولًا (الخطة الثابتة)، ثم هذا الملف (الحالة الحالية)، قبل أي شغل في أي session.
 
+## Orange Tsai body-level coverage (2026-11-21)
+
+**Bodies actually read:** all **93** post URLs from the blog sitemap (the
+`/page/N/` index only exposes 15), one request per post 1.1 s apart after
+`robots.txt`. **88 readable**, **5 near-empty**, **0 blocked**, **0 robots**,
+median **1,849** chars, **110 s**. Text lives in
+`/tmp/udjat_bodies/orangetsai.jsonl` only.
+
+**What it changed:** no code. The blog is an offensive-research archive and
+the only read-only primitive it adds is already covered: 2025-01 *WorstFit*
+describes a hidden transformer that rewrites a value after the check, which is
+exactly what `unicode_normalization_probe` measures (NFKC folding with a
+unique ASCII frame). Path/filename confusion (2024-08, 2017-07) is dossier
+territory and its path-string subset is what `path_normalization_bypass` now
+tests. SSRF into gopher/dict/fastcgi stays a dossier: it reaches a third
+system. Everything else — ProxyLogon/ProxyShell/ProxyRelay, SSL VPN chains,
+PHP CVE-2024-4577, JNDI/JRMP, the 2026 browser full chain, the IIS hash-table
+DoS — is an execution chain or a denial of service, and none got a code path.
+
+`command_injection` is the largest family (19 of 93) because the posts are
+RCE chains, not because a detector is missing; the existing check stays a
+bounded timing/OOB probe. Report:
+`Agent Talk/11-20-2026/agent1-source-orangetsai-coverage.md`.
+
 ## OWASP WSTG v5 coverage + path-confusion shapes (2026-11-21)
 
 **Read:** the WSTG repository at commit `97d915f`. `document/` carries **161**
