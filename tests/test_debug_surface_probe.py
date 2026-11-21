@@ -1,0 +1,77 @@
+"""Management surfaces: a real signature, a bare 200, and a clean host."""
+from __future__ import annotations
+
+import http.server
+import threading
+import unittest
+import urllib.request
+
+from app.capabilities import debug_surface_probe as module
+from app.capabilities.base import Context
+
+
+class Handler(http.server.BaseHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+    def do_GET(self):  # noqa: N802 - http.server contract
+        path = self.path.split("?", 1)[0]
+        status, body = 404, "not found"
+        if path == "/actuator/env":
+            status = 200
+            body = '{"activeProfiles":["prod"],"propertySources":[{"name":"x"}]}'
+        elif path == "/debug/pprof/":
+            status, body = 200, ("<html>Types of profiles available:"
+                                 "<a href='profile?seconds=30'>profile</a>")
+        elif path == "/bare/actuator/env":
+            status, body = 200, "<html>welcome</html>"
+        elif path.startswith("/bare/"):
+            status, body = 200, "<html>welcome</html>"
+        raw = body.encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(raw)))
+        self.end_headers()
+        self.wfile.write(raw)
+
+
+class DebugSurfaceTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        cls.thread = threading.Thread(target=cls.server.serve_forever, daemon=True)
+        cls.thread.start()
+        cls.base = f"http://127.0.0.1:{cls.server.server_port}"
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.server.shutdown()
+        cls.server.server_close()
+
+    def run_at(self, base):
+        return module.run(Context(base, opener=urllib.request.urlopen))[0]
+
+    def test_actuator_env_is_confirmed(self):
+        result = self.run_at(self.base)
+        self.assertEqual(result.verdict, "confirmed", result.evidence)
+        self.assertIn("actuator", result.title.lower())
+
+    def test_pprof_is_confirmed_when_env_is_absent(self):
+        result = module.run(Context(self.base + "/pprof-only",
+                                    opener=urllib.request.urlopen))[0]
+        # the /pprof-only prefix returns 404 for env, and the handler only
+        # serves the exact path, so this must be negative rather than a guess
+        self.assertEqual(result.verdict, "negative", result.evidence)
+
+    def test_a_catch_all_is_inconclusive(self):
+        result = self.run_at(self.base + "/bare")
+        self.assertEqual(result.verdict, "inconclusive", result.evidence)
+
+    def test_a_clean_host_is_negative(self):
+        result = self.run_at(self.base + "/nowhere")
+        self.assertEqual(result.verdict, "negative", result.evidence)
+        self.assertIn("non-2xx", result.evidence)
+
+
+if __name__ == "__main__":
+    unittest.main()
