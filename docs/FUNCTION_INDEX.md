@@ -720,8 +720,8 @@
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
 | `_endpoint(ctx: Context)` | 36 | راجع التنفيذ والـcallers في الملف. |
-| `_cells(body: str)` | 50 | Split the export into cells without assuming a dialect. |
-| `run(ctx: Context)` | 70 | راجع التنفيذ والـcallers في الملف. |
+| `_cells(body: str)` | 50 | Split the export into cells, keeping a guard character intact. |
+| `run(ctx: Context)` | 74 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/capabilities/document_render_probe.py
 
@@ -730,12 +730,34 @@
 | `_endpoint(ctx: Context)` | 40 | راجع التنفيذ والـcallers في الملف. |
 | `run(ctx: Context)` | 54 | راجع التنفيذ والـcallers في الملف. |
 
+## app/capabilities/esi_marker_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `run(ctx: Context)` | 32 | راجع التنفيذ والـcallers في الملف. |
+
 ## app/capabilities/excessive_data.py
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
 | `_pii_values(body, exclude: set[str])` | 37 | (path, kind) for PII-shaped string values, never the value itself. |
 | `run(ctx: Context)` | 54 | راجع التنفيذ والـcallers في الملف. |
+
+## app/capabilities/graphql_alias_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_route(ctx: Context)` | 32 | راجع التنفيذ والـcallers في الملف. |
+| `_fields(response: dict)` | 36 | راجع التنفيذ والـcallers في الملف. |
+| `run(ctx: Context)` | 45 | راجع التنفيذ والـcallers في الملف. |
+
+## app/capabilities/graphql_batching_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_route(ctx: Context)` | 28 | راجع التنفيذ والـcallers في الملف. |
+| `_answered(response: dict)` | 32 | راجع التنفيذ والـcallers في الملف. |
+| `run(ctx: Context)` | 38 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/capabilities/internal_property_read.py
 
@@ -774,6 +796,15 @@
 | `_bypassed(baseline: dict, attempt: dict)` | 74 | راجع التنفيذ والـcallers في الملف. |
 | `run(ctx: Context)` | 86 | راجع التنفيذ والـcallers في الملف. |
 
+## app/capabilities/negative_quantity_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_spec(ctx: Context)` | 35 | راجع التنفيذ والـcallers في الملف. |
+| `_total(response: dict)` | 42 | راجع التنفيذ والـcallers في الملف. |
+| `_ask(ctx: Context, spec: dict, quantity: str)` | 63 | راجع التنفيذ والـcallers في الملف. |
+| `run(ctx: Context)` | 75 | راجع التنفيذ والـcallers في الملف. |
+
 ## app/capabilities/otp_reset_flow.py
 
 | الدالة / method | السطر | الوصف |
@@ -795,6 +826,13 @@
 | `_route(ctx: Context)` | 47 | راجع التنفيذ والـcallers في الملف. |
 | `run(ctx: Context)` | 63 | راجع التنفيذ والـcallers في الملف. |
 
+## app/capabilities/payment_link_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_link(ctx: Context)` | 32 | راجع التنفيذ والـcallers في الملف. |
+| `run(ctx: Context)` | 41 | راجع التنفيذ والـcallers في الملف. |
+
 ## app/capabilities/privilege_parameter_probe.py
 
 | الدالة / method | السطر | الوصف |
@@ -813,6 +851,13 @@
 | `_run_route(ctx: Context, path: str)` | 57 | راجع التنفيذ والـcallers في الملف. |
 | `run(ctx: Context)` | 72 | راجع التنفيذ والـcallers في الملف. |
 
+## app/capabilities/reflected_file_download_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_endpoint(ctx: Context)` | 34 | راجع التنفيذ والـcallers في الملف. |
+| `run(ctx: Context)` | 48 | راجع التنفيذ والـcallers في الملف. |
+
 ## app/capabilities/refund_without_return.py
 
 | الدالة / method | السطر | الوصف |
@@ -828,6 +873,15 @@
 | `_decoded_candidates(token: str)` | 50 | راجع التنفيذ والـcallers في الملف. |
 | `_jwt_payload(token: str)` | 65 | راجع التنفيذ والـcallers في الملف. |
 | `run(ctx: Context)` | 77 | راجع التنفيذ والـcallers في الملف. |
+
+## app/capabilities/rsql_injection_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_spec(ctx: Context)` | 29 | راجع التنفيذ والـcallers في الملف. |
+| `_count(response: dict)` | 36 | راجع التنفيذ والـcallers في الملف. |
+| `_ask(ctx: Context, spec: dict, value: str)` | 48 | راجع التنفيذ والـcallers في الملف. |
+| `run(ctx: Context)` | 56 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/capabilities/ssi_injection_probe.py
 
@@ -862,6 +916,13 @@
 |---|---:|---|
 | `run(ctx: Context)` | 40 | راجع التنفيذ والـcallers في الملف. |
 
+## app/capabilities/uuid_insecurity_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_endpoint(ctx: Context)` | 34 | راجع التنفيذ والـcallers في الملف. |
+| `run(ctx: Context)` | 50 | راجع التنفيذ والـcallers في الملف. |
+
 ## app/capabilities/websocket_upgrade_probe.py
 
 | الدالة / method | السطر | الوصف |
@@ -875,6 +936,13 @@
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
 | `run(ctx: Context)` | 34 | راجع التنفيذ والـcallers في الملف. |
+
+## app/capabilities/xssi_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_endpoint(ctx: Context)` | 34 | راجع التنفيذ والـcallers في الملف. |
+| `run(ctx: Context)` | 50 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/capture_hints.py
 
@@ -3753,8 +3821,9 @@
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `plan(project, inputs)` | 13 | راجع التنفيذ والـcallers في الملف. |
-| `execute(project, inputs)` | 39 | راجع التنفيذ والـcallers في الملف. |
+| `_frame(classification, canary, phase)` | 14 | The exact framing shape for one phase; only the probe carries it. |
+| `plan(project, inputs)` | 49 | راجع التنفيذ والـcallers في الملف. |
+| `execute(project, inputs)` | 75 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/detection_probes.py
 
@@ -4562,8 +4631,8 @@
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `exchange(url, headers, body, *, timeout=5, http2=False)` | 12 | Send one inert POST; charge admission before opening the socket. |
-| `receive_h2(connection, protocol, started, timeout)` | 108 | Read one bounded stream; never admit pushes or another application stream. |
+| `exchange(url, headers, body, *, timeout=5, http2=False, extra_lines=None)` | 12 | Send one inert POST; charge admission before opening the socket. |
+| `receive_h2(connection, protocol, started, timeout)` | 120 | Read one bounded stream; never admit pushes or another application stream. |
 
 ## app/recon_leak_formats.py
 
@@ -5211,12 +5280,14 @@
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `_opens_for_flag(query: str, headers)` | 38 | راجع التنفيذ والـcallers في الملف. |
-| `Handler.log_message(self, *args)` | 47 | راجع التنفيذ والـcallers في الملف. |
-| `Handler.do_GET(self)` | 50 | راجع التنفيذ والـcallers في الملف. |
-| `Handler.do_HEAD(self)` | 81 | راجع التنفيذ والـcallers في الملف. |
-| `Handler.route(raw, headers, query='', head=False)` | 90 | راجع التنفيذ والـcallers في الملف. |
-| `start()` | 165 | راجع التنفيذ والـcallers في الملف. |
+| `_opens_for_flag(query: str, headers)` | 39 | راجع التنفيذ والـcallers في الملف. |
+| `Handler.log_message(self, *args)` | 48 | راجع التنفيذ والـcallers في الملف. |
+| `Handler.do_GET(self)` | 51 | راجع التنفيذ والـcallers في الملف. |
+| `Handler.do_POST(self)` | 82 | راجع التنفيذ والـcallers في الملف. |
+| `Handler.post_route(raw, node)` | 102 | GraphQL twins: batching on/off, aliases amplified or collapsed. |
+| `Handler.do_HEAD(self)` | 125 | راجع التنفيذ والـcallers في الملف. |
+| `Handler.route(raw, headers, query='', head=False)` | 134 | راجع التنفيذ والـcallers في الملف. |
+| `start()` | 209 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/capability_support.py
 
@@ -7186,13 +7257,15 @@
 |---|---:|---|
 | `Handler.log_message(self, *args)` | 21 | راجع التنفيذ والـcallers في الملف. |
 | `Handler.do_GET(self)` | 24 | راجع التنفيذ والـcallers في الملف. |
-| `CsvInjectionTests.setUpClass(cls)` | 44 | راجع التنفيذ والـcallers في الملف. |
-| `CsvInjectionTests.tearDownClass(cls)` | 51 | راجع التنفيذ والـcallers في الملف. |
-| `CsvInjectionTests.verdict(self, path)` | 55 | راجع التنفيذ والـcallers في الملف. |
-| `CsvInjectionTests.test_an_armed_cell_is_a_candidate(self)` | 64 | راجع التنفيذ والـcallers في الملف. |
-| `CsvInjectionTests.test_a_guarded_cell_is_negative(self)` | 69 | راجع التنفيذ والـcallers في الملف. |
-| `CsvInjectionTests.test_a_missing_field_is_inconclusive(self)` | 74 | راجع التنفيذ والـcallers في الملف. |
-| `CsvInjectionTests.test_no_endpoint_is_blocked(self)` | 78 | راجع التنفيذ والـcallers في الملف. |
+| `CsvInjectionTests.setUpClass(cls)` | 48 | راجع التنفيذ والـcallers في الملف. |
+| `CsvInjectionTests.tearDownClass(cls)` | 55 | راجع التنفيذ والـcallers في الملف. |
+| `CsvInjectionTests.verdict(self, path)` | 59 | راجع التنفيذ والـcallers في الملف. |
+| `CsvInjectionTests.test_an_armed_cell_is_a_candidate(self)` | 68 | راجع التنفيذ والـcallers في الملف. |
+| `CsvInjectionTests.test_a_guarded_cell_is_negative(self)` | 73 | راجع التنفيذ والـcallers في الملف. |
+| `CsvInjectionTests.test_a_space_guard_is_negative(self)` | 78 | راجع التنفيذ والـcallers في الملف. |
+| `CsvInjectionTests.test_a_quoted_formula_is_still_a_candidate(self)` | 85 | راجع التنفيذ والـcallers في الملف. |
+| `CsvInjectionTests.test_a_missing_field_is_inconclusive(self)` | 91 | راجع التنفيذ والـcallers في الملف. |
+| `CsvInjectionTests.test_no_endpoint_is_blocked(self)` | 95 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_curriculum_index.py
 
@@ -7222,9 +7295,10 @@
 | `DesyncTests.inputs(self, url, classification='CL.TE')` | 10 | راجع التنفيذ والـcallers في الملف. |
 | `DesyncTests.run_check(self, inputs)` | 13 | راجع التنفيذ والـcallers في الملف. |
 | `DesyncTests.test_four_classifications_positive_secure_and_latency_controls(self)` | 19 | راجع التنفيذ والـcallers في الملف. |
-| `DesyncTests.test_confirmation_scope_and_isolation_refuse_before_socket(self)` | 33 | راجع التنفيذ والـcallers في الملف. |
-| `DesyncTests.test_disturbance_and_missing_oracle_are_inconclusive(self)` | 48 | راجع التنفيذ والـcallers في الملف. |
-| `DesyncTests.test_raw_cap_scope_timeout_and_circuit_release(self)` | 56 | راجع التنفيذ والـcallers في الملف. |
+| `DesyncTests.test_new_framing_classes_carry_the_duplicate_or_the_extension(self)` | 33 | راجع التنفيذ والـcallers في الملف. |
+| `DesyncTests.test_confirmation_scope_and_isolation_refuse_before_socket(self)` | 51 | راجع التنفيذ والـcallers في الملف. |
+| `DesyncTests.test_disturbance_and_missing_oracle_are_inconclusive(self)` | 66 | راجع التنفيذ والـcallers في الملف. |
+| `DesyncTests.test_raw_cap_scope_timeout_and_circuit_release(self)` | 74 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_detection_probes.py
 
@@ -7648,6 +7722,20 @@
 | `EntityDecodeTests.test_the_numeric_form_is_handled_too(self)` | 1529 | راجع التنفيذ والـcallers في الملف. |
 | `EntityDecodeTests.test_a_normal_query_is_untouched(self)` | 1532 | راجع التنفيذ والـcallers في الملف. |
 
+## tests/test_esi_marker_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `Handler.log_message(self, *args)` | 15 | راجع التنفيذ والـcallers في الملف. |
+| `Handler.do_GET(self)` | 18 | راجع التنفيذ والـcallers في الملف. |
+| `EsiMarkerTests.setUpClass(cls)` | 38 | راجع التنفيذ والـcallers في الملف. |
+| `EsiMarkerTests.tearDownClass(cls)` | 45 | راجع التنفيذ والـcallers في الملف. |
+| `EsiMarkerTests.verdict(self, path)` | 49 | راجع التنفيذ والـcallers في الملف. |
+| `EsiMarkerTests.test_a_consumed_marker_is_a_candidate(self)` | 58 | راجع التنفيذ والـcallers في الملف. |
+| `EsiMarkerTests.test_a_literal_marker_is_negative(self)` | 63 | راجع التنفيذ والـcallers في الملف. |
+| `EsiMarkerTests.test_a_page_without_echo_is_inconclusive(self)` | 67 | راجع التنفيذ والـcallers في الملف. |
+| `EsiMarkerTests.test_no_parameter_is_blocked(self)` | 71 | راجع التنفيذ والـcallers في الملف. |
+
 ## tests/test_evidence.py
 
 | الدالة / method | السطر | الوصف |
@@ -7802,6 +7890,23 @@
 |---|---:|---|
 | `GateTests.test_focused_patterns_cover_the_capability_and_control_tests(self)` | 16 | راجع التنفيذ والـcallers في الملف. |
 | `GateTests.test_the_gate_has_no_matrix_step(self)` | 22 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_graphql_probes.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `GraphQLProbeTests.setUpClass(cls)` | 15 | راجع التنفيذ والـcallers في الملف. |
+| `GraphQLProbeTests.tearDownClass(cls)` | 19 | راجع التنفيذ والـcallers في الملف. |
+| `GraphQLProbeTests.context(self, path='/graphql')` | 23 | راجع التنفيذ والـcallers في الملف. |
+| `GraphQLProbeTests.test_a_batched_array_is_a_candidate(self)` | 28 | راجع التنفيذ والـcallers في الملف. |
+| `GraphQLProbeTests.test_a_hardened_batch_is_negative(self)` | 33 | راجع التنفيذ والـcallers في الملف. |
+| `GraphQLProbeTests.test_a_batch_only_route_is_negative(self)` | 37 | راجع التنفيذ والـcallers في الملف. |
+| `GraphQLProbeTests.test_a_gate_is_blocked(self)` | 41 | راجع التنفيذ والـcallers في الملف. |
+| `GraphQLProbeTests.test_no_declared_route_is_blocked(self)` | 45 | راجع التنفيذ والـcallers في الملف. |
+| `GraphQLProbeTests.test_three_aliases_is_a_candidate(self)` | 52 | راجع التنفيذ والـcallers في الملف. |
+| `GraphQLProbeTests.test_collapsed_aliases_are_negative(self)` | 59 | راجع التنفيذ والـcallers في الملف. |
+| `GraphQLProbeTests.test_an_alias_gate_is_blocked(self)` | 63 | راجع التنفيذ والـcallers في الملف. |
+| `GraphQLProbeTests.test_no_alias_route_is_blocked(self)` | 67 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_header_route_override.py
 
@@ -8319,6 +8424,20 @@
 | `MutationGateTests.test_an_explicit_deny_refuses_loopback_too(self)` | 92 | راجع التنفيذ والـcallers في الملف. |
 | `MutationGateTests.test_checks_http_get_still_reaches_the_transport(self)` | 96 | راجع التنفيذ والـcallers في الملف. |
 
+## tests/test_negative_quantity_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `Handler.log_message(self, *args)` | 15 | راجع التنفيذ والـcallers في الملف. |
+| `Handler.do_GET(self)` | 18 | راجع التنفيذ والـcallers في الملف. |
+| `NegativeQuantityTests.setUpClass(cls)` | 41 | راجع التنفيذ والـcallers في الملف. |
+| `NegativeQuantityTests.tearDownClass(cls)` | 48 | راجع التنفيذ والـcallers في الملف. |
+| `NegativeQuantityTests.verdict(self, path)` | 52 | راجع التنفيذ والـcallers في الملف. |
+| `NegativeQuantityTests.test_a_negative_total_is_a_candidate(self)` | 61 | راجع التنفيذ والـcallers في الملف. |
+| `NegativeQuantityTests.test_a_rejected_quantity_is_negative(self)` | 66 | راجع التنفيذ والـcallers في الملف. |
+| `NegativeQuantityTests.test_a_flat_total_is_negative(self)` | 71 | راجع التنفيذ والـcallers في الملف. |
+| `NegativeQuantityTests.test_no_declared_quote_is_blocked(self)` | 75 | راجع التنفيذ والـcallers في الملف. |
+
 ## tests/test_oast.py
 
 | الدالة / method | السطر | الوصف |
@@ -8489,12 +8608,26 @@
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `_read(relative: str)` | 55 | راجع التنفيذ والـcallers في الملف. |
-| `_lines(text: str)` | 62 | راجع التنفيذ والـcallers في الملف. |
-| `PatternTextHygiene.test_every_recorded_file_exists(self)` | 68 | راجع التنفيذ والـcallers في الملف. |
-| `PatternTextHygiene.test_no_product_or_company_name(self)` | 72 | راجع التنفيذ والـcallers في الملف. |
-| `PatternTextHygiene.test_no_live_domain_or_url(self)` | 81 | راجع التنفيذ والـcallers في الملف. |
-| `PatternTextHygiene.test_placeholders_are_the_allowed_form(self)` | 91 | راجع التنفيذ والـcallers في الملف. |
+| `_read(relative: str)` | 62 | راجع التنفيذ والـcallers في الملف. |
+| `_lines(text: str)` | 69 | راجع التنفيذ والـcallers في الملف. |
+| `PatternTextHygiene.test_every_recorded_file_exists(self)` | 75 | راجع التنفيذ والـcallers في الملف. |
+| `PatternTextHygiene.test_no_product_or_company_name(self)` | 79 | راجع التنفيذ والـcallers في الملف. |
+| `PatternTextHygiene.test_no_live_domain_or_url(self)` | 88 | راجع التنفيذ والـcallers في الملف. |
+| `PatternTextHygiene.test_placeholders_are_the_allowed_form(self)` | 98 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_payment_link_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `Handler.log_message(self, *args)` | 14 | راجع التنفيذ والـcallers في الملف. |
+| `Handler.do_GET(self)` | 17 | راجع التنفيذ والـcallers في الملف. |
+| `PaymentLinkTests.setUpClass(cls)` | 42 | راجع التنفيذ والـcallers في الملف. |
+| `PaymentLinkTests.tearDownClass(cls)` | 49 | راجع التنفيذ والـcallers في الملف. |
+| `PaymentLinkTests.verdict(self, path)` | 53 | راجع التنفيذ والـcallers في الملف. |
+| `PaymentLinkTests.test_an_open_link_is_a_candidate(self)` | 62 | راجع التنفيذ والـcallers في الملف. |
+| `PaymentLinkTests.test_a_bound_link_is_negative(self)` | 67 | راجع التنفيذ والـcallers في الملف. |
+| `PaymentLinkTests.test_an_expired_link_is_blocked(self)` | 72 | راجع التنفيذ والـcallers في الملف. |
+| `PaymentLinkTests.test_no_link_is_blocked(self)` | 76 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_pending_2026_11_12.py
 
@@ -12261,6 +12394,20 @@
 | `RefererBypassTests.test_route_opening_for_any_referer_is_only_a_candidate(self)` | 42 | راجع التنفيذ والـcallers في الملف. |
 | `RefererBypassTests.test_public_route_is_blocked(self)` | 45 | راجع التنفيذ والـcallers في الملف. |
 
+## tests/test_reflected_file_download_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `Handler.log_message(self, *args)` | 15 | راجع التنفيذ والـcallers في الملف. |
+| `Handler.do_GET(self)` | 18 | راجع التنفيذ والـcallers في الملف. |
+| `ReflectedDownloadTests.setUpClass(cls)` | 38 | راجع التنفيذ والـcallers في الملف. |
+| `ReflectedDownloadTests.tearDownClass(cls)` | 45 | راجع التنفيذ والـcallers في الملف. |
+| `ReflectedDownloadTests.verdict(self, path)` | 49 | راجع التنفيذ والـcallers في الملف. |
+| `ReflectedDownloadTests.test_a_reflected_filename_is_a_candidate(self)` | 58 | راجع التنفيذ والـcallers في الملف. |
+| `ReflectedDownloadTests.test_a_fixed_filename_is_negative(self)` | 63 | راجع التنفيذ والـcallers في الملف. |
+| `ReflectedDownloadTests.test_an_inline_response_is_negative(self)` | 68 | راجع التنفيذ والـcallers في الملف. |
+| `ReflectedDownloadTests.test_no_endpoint_is_blocked(self)` | 73 | راجع التنفيذ والـcallers في الملف. |
+
 ## tests/test_reflected_json_verdict.py
 
 | الدالة / method | السطر | الوصف |
@@ -12559,6 +12706,20 @@
 | `ChainCorpus.test_ids_are_unique(self)` | 130 | راجع التنفيذ والـcallers في الملف. |
 | `ChainCorpus.test_every_spec_is_draft_and_never_auto(self)` | 134 | راجع التنفيذ والـcallers في الملف. |
 | `ChainCorpus.test_every_spec_has_a_dependency_not_just_two_findings(self)` | 140 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_rsql_injection_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `Handler.log_message(self, *args)` | 16 | راجع التنفيذ والـcallers في الملف. |
+| `Handler.do_GET(self)` | 19 | راجع التنفيذ والـcallers في الملف. |
+| `RsqlTests.setUpClass(cls)` | 43 | راجع التنفيذ والـcallers في الملف. |
+| `RsqlTests.tearDownClass(cls)` | 50 | راجع التنفيذ والـcallers في الملف. |
+| `RsqlTests.verdict(self, path)` | 54 | راجع التنفيذ والـcallers في الملف. |
+| `RsqlTests.test_a_widening_wildcard_is_a_candidate(self)` | 63 | راجع التنفيذ والـcallers في الملف. |
+| `RsqlTests.test_a_flat_wildcard_is_negative(self)` | 68 | راجع التنفيذ والـcallers في الملف. |
+| `RsqlTests.test_a_rejected_wildcard_is_negative(self)` | 72 | راجع التنفيذ والـcallers في الملف. |
+| `RsqlTests.test_no_endpoint_is_blocked(self)` | 77 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_runner_stdin_and_xst_scope.py
 
@@ -13093,6 +13254,20 @@
 | `LogoutInvalidationTest.test_relogin_restores_the_session_after_logout(self)` | 201 | راجع التنفيذ والـcallers في الملف. |
 | `LogoutInvalidationTest.test_relogin_restores_the_session_after_logout.responder(method, url, kw)` | 204 | راجع التنفيذ والـcallers في الملف. |
 
+## tests/test_uuid_insecurity_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `Handler.log_message(self, *args)` | 17 | راجع التنفيذ والـcallers في الملف. |
+| `Handler.do_GET(self)` | 20 | راجع التنفيذ والـcallers في الملف. |
+| `UuidTests.setUpClass(cls)` | 38 | راجع التنفيذ والـcallers في الملف. |
+| `UuidTests.tearDownClass(cls)` | 45 | راجع التنفيذ والـcallers في الملف. |
+| `UuidTests.verdict(self, path)` | 49 | راجع التنفيذ والـcallers في الملف. |
+| `UuidTests.test_a_v1_identifier_is_a_candidate(self)` | 57 | راجع التنفيذ والـcallers في الملف. |
+| `UuidTests.test_a_v4_identifier_is_negative(self)` | 62 | راجع التنفيذ والـcallers في الملف. |
+| `UuidTests.test_no_identifier_is_inconclusive(self)` | 66 | راجع التنفيذ والـcallers في الملف. |
+| `UuidTests.test_no_endpoint_is_blocked(self)` | 70 | راجع التنفيذ والـcallers في الملف. |
+
 ## tests/test_wayback_origin.py
 
 | الدالة / method | السطر | الوصف |
@@ -13161,6 +13336,21 @@
 | `XPathProbeTests.test_baseline_error_cannot_be_attributed_to_the_quote(self)` | 43 | راجع التنفيذ والـcallers في الملف. |
 | `XPathProbeTests.test_unexplained_5xx_is_not_confirmed(self)` | 48 | راجع التنفيذ والـcallers في الملف. |
 | `XPathProbeTests.test_registry_and_input_spec_are_wired(self)` | 53 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_xssi_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `Handler.log_message(self, *args)` | 14 | راجع التنفيذ والـcallers في الملف. |
+| `Handler.do_GET(self)` | 17 | راجع التنفيذ والـcallers في الملف. |
+| `XssiTests.setUpClass(cls)` | 43 | راجع التنفيذ والـcallers في الملف. |
+| `XssiTests.tearDownClass(cls)` | 50 | راجع التنفيذ والـcallers في الملف. |
+| `XssiTests.verdict(self, path)` | 54 | راجع التنفيذ والـcallers في الملف. |
+| `XssiTests.test_a_bare_json_document_is_a_candidate(self)` | 62 | راجع التنفيذ والـcallers في الملف. |
+| `XssiTests.test_a_prefix_is_negative(self)` | 66 | راجع التنفيذ والـcallers في الملف. |
+| `XssiTests.test_nosniff_is_negative(self)` | 71 | راجع التنفيذ والـcallers في الملف. |
+| `XssiTests.test_html_is_negative(self)` | 76 | راجع التنفيذ والـcallers في الملف. |
+| `XssiTests.test_no_endpoint_is_blocked(self)` | 80 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_xxe_file_read.py
 

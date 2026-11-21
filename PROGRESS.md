@@ -2,6 +2,51 @@
 
 > اقرأ `AGENTS.md` أولًا (الخطة الثابتة)، ثم هذا الملف (الحالة الحالية)، قبل أي شغل في أي session.
 
+## Advanced framing, GraphQL amplification, and the Exploit-DB read (2026-11-21)
+
+**Framing detector (code).** `app/desync.py` grew three classes — `TE.TE`,
+`CL.CL`, `TE.CL-ext` — each with a six-request run against the same isolated
+`udjat-framing-v1` fixture and the same rule: two baseline/negative groups, one
+probe group, confirmation only when the repeated probe shows a front/back
+consumed-byte disagreement. `app/raw_http.py` accepts `extra_lines`, the only
+way to put a duplicate `Content-Length` or a second obfuscated
+`Transfer-Encoding` on the wire; values with CR/LF are still refused everywhere.
+`tests/lab_app/desync_lab.py` now keeps header **lines** (not a dict) and models
+first/last length and a parser that cannot read past a chunk extension.
+`tests/test_desync.py` covers all eight classes in vulnerable/secure/slow modes
+and asserts the duplicate/extension actually reached the fixture. **5 tests,
+OK.**
+
+**H2 CR/LF stays a dossier, for a measured reason.** The HTTP/2 library accepts
+a CR/LF in an outgoing header value but raises while **receiving** the header
+block (RFC 9113 forbids it). A spec-conforming fixture therefore cannot show the
+differential; reproducing it needs a raw HPACK writer, which is an attack
+client, not a detector. `docs/CHECK_DOSSIER_h2-header-injection.md` records the
+request shape and the parsed-view comparison.
+
+**GraphQL probes (code).** `graphql_batching_probe` sends one `{__typename}`
+operation, then the same operation twice in an array: candidate only when the
+array returns one `data` per entry; a 4xx is negative, a gate is blocked.
+`graphql_alias_probe` compares one alias with three, records response bytes and
+elapsed time, and is a candidate only when all three alias fields come back and
+the body grows by at least half — three aliases is the whole load, no loop, no
+fan-out. **9 tests, OK.**
+
+**Five dossiers (no execution).** `request-queue-poisoning`, `client-side-desync`,
+`graphql-depth-amplification`, `single-packet-race` and `limit-overrun-race`,
+each with the exact request, the weak-target comparison, the false-positive
+discriminator and the restore step.
+
+**Suite.** Full run under the shared lock: **3571 tests in 1584.1 s, `OK (skipped=3)`** -
+the two known environmental skips (crAPI profile not distributed, no `-wal`
+after checkpoint) plus `test_weapon_document_is_refused_and_batch_continues`,
+which skipped in this run on its own corpus precondition.
+
+**Exploit-DB report (no code).** `docs/EXPLOITDB_WEBAPPS_FILTER.md`: 46,990 rows,
+27,388 webapps, 124 in the last 12 months, 248 in 18, 219 after removing
+single-plugin/ CMS noise, **180** matching a generic class. No new detector is
+justified by that slice.
+
 ## Closing the last three pattern gaps (2026-11-21)
 
 **Three gaps from the conversion round, closed as documentation only.**

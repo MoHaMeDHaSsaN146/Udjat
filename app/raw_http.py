@@ -9,8 +9,14 @@ from app import budget, runtime, scope, services
 MAX_RESPONSE = 65536
 
 
-def exchange(url, headers, body, *, timeout=5, http2=False):
-    """Send one inert POST; charge admission before opening the socket."""
+def exchange(url, headers, body, *, timeout=5, http2=False, extra_lines=None):
+    """Send one inert POST; charge admission before opening the socket.
+
+    ``extra_lines`` appends header lines after the mapping, which is the only
+    way to express a duplicate `Content-Length` or a second, obfuscated
+    `Transfer-Encoding` — the framing classes a proxy and its backend can read
+    differently.
+    """
     ctx = runtime.current.get()
     if ctx is None or ctx.get('request_cap') != 12:
         raise PermissionError('raw HTTP requires an audited 12-probe context')
@@ -25,11 +31,17 @@ def exchange(url, headers, body, *, timeout=5, http2=False):
     if not 0 < timeout <= 5 or len(body) > 256:
         raise ValueError('raw probe bounds exceeded')
     allowed = {'Content-Length', 'Transfer-Encoding', 'X-Udjat-Canary'}
-    if any(k not in allowed or not isinstance(v, str) or '\r' in v or '\n' in v for k,v in headers.items()):
-        raise ValueError('invalid raw probe header')
+    lines = list(headers.items()) + list(extra_lines or [])
+    if len(lines) > 8:
+        raise ValueError('too many raw probe header lines')
+    for k, v in lines:
+        if k not in allowed or not isinstance(v, str):
+            raise ValueError('invalid raw probe header')
+        if '\r' in v or '\n' in v:
+            raise ValueError('invalid raw probe header')
     authority = f'[{host}]:{port}' if ':' in host else f'{host}:{port}'
     wire = (f'POST {path} HTTP/1.1\r\nHost: {authority}\r\nConnection: close\r\n' +
-            ''.join(f'{k}: {v}\r\n' for k,v in headers.items()) + '\r\n').encode('ascii') + body
+            ''.join(f'{k}: {v}\r\n' for k,v in lines) + '\r\n').encode('ascii') + body
     h2_connection = None
     if http2:
         from h2.connection import H2Connection
@@ -37,7 +49,7 @@ def exchange(url, headers, body, *, timeout=5, http2=False):
         h2_connection = H2Connection(config=H2Configuration(header_encoding='utf-8'))
         h2_connection.initiate_connection()
         h2_connection.send_headers(1,[(':method','POST'),(':scheme',scheme),(':authority',authority),(':path',path)]+
-            [(k.lower(),v) for k,v in headers.items()])
+            [(k.lower(),v) for k,v in lines])
         h2_connection.send_data(1,body,end_stream=True)
         wire = h2_connection.data_to_send()
     import threading

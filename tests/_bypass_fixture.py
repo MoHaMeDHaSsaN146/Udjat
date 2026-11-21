@@ -15,6 +15,7 @@ from __future__ import annotations
 import base64
 import hashlib
 import http.server
+import json
 import re
 import threading
 import urllib.parse
@@ -77,6 +78,49 @@ class Handler(http.server.BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(data)))
         self.end_headers()
         self.wfile.write(data)
+
+    def do_POST(self):  # noqa: N802 - http.server contract
+        raw, _, _query = self.path.partition("?")
+        try:
+            length = int(self.headers.get("Content-Length") or 0)
+        except ValueError:
+            length = 0
+        body = self.rfile.read(min(max(length, 0), 4096)) if length else b""
+        try:
+            node = json.loads(body.decode("utf-8")) if body else None
+        except (ValueError, UnicodeError):
+            node = None
+        status, payload = self.post_route(raw, node)
+        data = json.dumps(payload).encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+    @staticmethod
+    def post_route(raw, node):
+        """GraphQL twins: batching on/off, aliases amplified or collapsed."""
+        if raw == "/graphql/gate":
+            return 403, {"errors": [{"message": "denied"}]}
+        if raw not in ("/graphql", "/graphql/hardened",
+                       "/graphql/batch-hardened", "/graphql/alias",
+                       "/graphql/alias-hardened"):
+            return 404, {"errors": [{"message": "not found"}]}
+        if isinstance(node, list):
+            if raw in ("/graphql/hardened", "/graphql/batch-hardened"):
+                return 400, {"errors": [{"message": "batch rejected"}]}
+            return 200, [{"data": {"__typename": "Query"}}
+                         for _ in node]
+        query = str((node or {}).get("query") or "")
+        if "__typename" not in query:
+            return 400, {"errors": [{"message": "unknown field"}]}
+        aliases = re.findall(r"(\w+)\s*:\s*__typename", query)
+        if raw == "/graphql/alias-hardened":
+            aliases = ["a"]        # collapses the amplification on purpose
+        if raw == "/graphql/hardened" and len(aliases) > 1:
+            return 400, {"errors": [{"message": "too many fields"}]}
+        return 200, {"data": {name: "Query" for name in (aliases or ["__typename"])}}
 
     def do_HEAD(self):  # noqa: N802 - http.server contract
         raw, _, query = self.path.partition("?")

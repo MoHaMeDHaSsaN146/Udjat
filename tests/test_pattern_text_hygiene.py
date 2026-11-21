@@ -26,6 +26,13 @@ TEXT_FILES = (
     "docs/CHECK_DOSSIER_password-reset.md",
     "docs/CHECK_DOSSIER_otp-2fa.md",
     "docs/CHECK_DOSSIER_session-fixation.md",
+    "docs/CHECK_DOSSIER_request-queue-poisoning.md",
+    "docs/CHECK_DOSSIER_client-side-desync.md",
+    "docs/CHECK_DOSSIER_graphql-depth-amplification.md",
+    "docs/CHECK_DOSSIER_single-packet-race.md",
+    "docs/CHECK_DOSSIER_limit-overrun-race.md",
+    "docs/CHECK_DOSSIER_h2-header-injection.md",
+    "docs/EXPLOITDB_WEBAPPS_FILTER.md",
     "app/capabilities/websocket_upgrade_probe.py",
     "app/capabilities/xpath_error_probe.py",
 )

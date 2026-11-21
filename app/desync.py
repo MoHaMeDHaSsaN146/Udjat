@@ -7,7 +7,43 @@ from h2.exceptions import H2Error
 from urllib.parse import urlsplit
 from app import raw_http, runtime, scope, services
 
-CLASSIFICATIONS = ('CL.TE','TE.CL','CL.0','0.CL','H2-downgrade')
+CLASSIFICATIONS = ('CL.TE','TE.CL','CL.0','0.CL','H2-downgrade',
+                   'TE.TE','CL.CL','TE.CL-ext')
+
+
+def _frame(classification, canary, phase):
+    """The exact framing shape for one phase; only the probe carries it.
+
+    Every probe is inert: a short canary body, no embedded request, no second
+    user's data.  The difference between classes is only *where* the two
+    parsers stop reading the same bytes.
+    """
+    body = b'CANARY'
+    headers = {'Content-Length': str(len(body)), 'X-Udjat-Canary': canary}
+    extra = None
+    if phase != 'probe':
+        return headers, body, extra
+    if classification in ('CL.TE', 'TE.CL'):
+        body = b'0\r\n\r\nCANARY'
+        headers = {'Content-Length': str(len(body)),
+                   'Transfer-Encoding': 'chunked', 'X-Udjat-Canary': canary}
+    elif classification == 'TE.TE':
+        # Two Transfer-Encoding lines; the second is obfuscated.
+        body = b'4\r\nCANA\r\n0\r\n\r\n'
+        headers = {'Transfer-Encoding': 'chunked', 'X-Udjat-Canary': canary}
+        extra = [('Transfer-Encoding', 'xchunked')]
+    elif classification == 'CL.CL':
+        # Two Content-Length lines that disagree; later one is shorter.
+        body = b'CANARYCANAR'
+        headers = {'Content-Length': str(len(body)), 'X-Udjat-Canary': canary}
+        extra = [('Content-Length', '6')]
+    elif classification == 'TE.CL-ext':
+        # Chunk size with an extension; a parser that keeps the extension
+        # cannot read the size and stops at zero.
+        body = b'6;ext=1\r\nCANARY\r\n0\r\n\r\n'
+        headers = {'Content-Length': str(len(body)),
+                   'Transfer-Encoding': 'chunked', 'X-Udjat-Canary': canary}
+    return headers, body, extra
 
 
 def plan(project, inputs):
@@ -50,19 +86,17 @@ def execute(project, inputs):
         for repeat in range(2):
             for phase in ('baseline','negative','probe'):
                 canary = secrets.token_hex(16)
-                body = b'CANARY'
-                headers = {'Content-Length':str(len(body)), 'X-Udjat-Canary':canary}
-                if phase=='probe' and classification in ('CL.TE','TE.CL'):
-                    body = b'0\r\n\r\nCANARY'
-                    headers.update({'Content-Length':str(len(body)), 'Transfer-Encoding':'chunked'})
+                headers, body, extra = _frame(classification, canary, phase)
                 # No embedded request, user identity, queue replay or reusable connection.
                 url = inputs['url'].rstrip('/')+'/'+phase
-                status, _, payload, elapsed = raw_http.exchange(url,headers,body,http2=classification=='H2-downgrade')
+                status, _, payload, elapsed = raw_http.exchange(
+                    url, headers, body, http2=classification == 'H2-downgrade',
+                    extra_lines=extra)
                 if status==429 or status>=500:
                     raise OSError('service disturbance')
                 record = json.loads(payload)
                 valid = (status==200 and isinstance(record,dict) and record.get('contract')=='udjat-framing-v1'
-                    and record.get('canary')==canary and record.get('classification')==classification
+                    and str(record.get('canary','')).split('\r\n')[0]==canary and record.get('classification')==classification
                     and type(record.get('front_consumed')) is int and type(record.get('back_consumed')) is int
                     and 0<=record['front_consumed']<=len(body) and 0<=record['back_consumed']<=len(body))
                 if not valid:

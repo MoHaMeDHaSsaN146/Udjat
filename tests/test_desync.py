@@ -30,6 +30,24 @@ class DesyncTests(ProjectCase):
                         self.assertTrue(all(row['headers']['connection']=='close' for row in seen))
                     self.assertTrue(all(b'HTTP/' not in row['body'] for row in seen))
 
+    def test_new_framing_classes_carry_the_duplicate_or_the_extension(self):
+        scope.write_scope(self.root,['127.0.0.1/32'])
+        budget.Budget().configure('127.0.0.1',rate=100,burst=100,inflight=2)
+        cases = (
+            ('CL.CL', lambda row: sum(1 for key,_ in row['lines']
+                                      if key=='content-length')==2),
+            ('TE.TE', lambda row: sum(1 for key,_ in row['lines']
+                                      if key=='transfer-encoding')==2),
+            ('TE.CL-ext', lambda row: row['body'].startswith(b'6;ext=1')),
+        )
+        for classification, shape in cases:
+            with self.subTest(classification=classification), \
+                    desync_server(classification,'vulnerable') as (url,seen):
+                result = self.run_check(self.inputs(url,classification))
+                self.assertEqual(result['verdict'],'confirmed',result)
+                probe = [row for row in seen if row['phase']=='probe'][0]
+                self.assertTrue(shape(probe),probe)
+
     def test_confirmation_scope_and_isolation_refuse_before_socket(self):
         scope.write_scope(self.root,['127.0.0.1/32'])
         with desync_server() as (url,seen),patch.object(raw_http.socket,'create_connection') as connect:
