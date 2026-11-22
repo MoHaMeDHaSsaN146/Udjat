@@ -43,12 +43,14 @@
 - `app/browser/detectors/__init__.py` — Detector registry.  Adding a detector means adding one module and one entry.
 - `app/browser/detectors/base.py` — Detector contract: sources, sinks, probe, verify.
 - `app/browser/detectors/csti.py` — Client-side template injection.
+- `app/browser/detectors/dom_clobbering.py` — DOM clobbering: markup injection that shadows a named global.
 - `app/browser/detectors/dom_data_manipulation.py` — DOM data manipulation: a URL value written into the DOM by page script.
 - `app/browser/detectors/dom_manipulation.py` — DOM link/data manipulation.
 - `app/browser/detectors/dom_redirect.py` — DOM/open redirect.
 - `app/browser/detectors/dom_xss.py` — DOM XSS: the canary must *execute*, not merely appear in the markup.
 - `app/browser/detectors/js_versions.py` — FX3 — JavaScript library inventory + local CVE range check.
 - `app/browser/detectors/link_manipulation.py` — Link manipulation: page script builds a link from attacker-controlled data.
+- `app/browser/detectors/postmessage.py` — postMessage: a listener that accepts a foreign origin and executes its data.
 - `app/browser/detectors/prototype_pollution.py` — Client-side prototype pollution.
 - `app/browser/discovery.py` — Managed, target-agnostic navigation for browser discovery.
 - `app/browser/guard.py` — Network guard: the only place that decides whether a request may leave.
@@ -73,6 +75,7 @@
 - `app/capabilities/base.py` — Shared, transport-injectable context for capability modules.
 - `app/capabilities/bola_object_read.py` — BOLA object read: replay one object URL with an owner and a peer session.
 - `app/capabilities/bola_query_read.py` — BOLA query read: replay an id-named object lookup with a peer session.
+- `app/capabilities/browser_client_probe.py` — Client-side classes that only a browser can prove.
 - `app/capabilities/bucket_listing_probe.py` — An object store that answers a listing request.
 - `app/capabilities/coupon_sqli.py` — Coupon SQL injection: does one quote turn a clean rejection into a DB error?
 - `app/capabilities/crlf_reflection_probe.py` — Does an encoded CRLF in one parameter reach the response header block?
@@ -80,23 +83,30 @@
 - `app/capabilities/csv_injection_probe.py` — A spreadsheet export that keeps a formula at the start of a cell.
 - `app/capabilities/dangling_markup_probe.py` — Markup that opens a tag and never closes it, so the page is swallowed.
 - `app/capabilities/debug_surface_probe.py` — Operational surfaces that should never answer on the public listener.
+- `app/capabilities/default_credentials_probe.py` — Does the login accept one of the operator's declared default pairs?
 - `app/capabilities/directory_listing_probe.py` — A directory whose contents are listed instead of denied.
 - `app/capabilities/document_render_probe.py` — Does a field that ends up in a generated document interpret markup?
 - `app/capabilities/esi_marker_probe.py` — Is an ESI marker inside a word processed by the edge?
 - `app/capabilities/excessive_data.py` — Excessive data exposure: does a peer object response carry PII?
 - `app/capabilities/graphql_alias_probe.py` — Does one GraphQL request evaluate the same field under three aliases?
 - `app/capabilities/graphql_batching_probe.py` — Does the GraphQL endpoint execute an array of operations in one request?
+- `app/capabilities/graphql_depth_probe.py` — GraphQL depth: does the server cap a recursive selection?
+- `app/capabilities/grpc_reflection_probe.py` — gRPC server reflection: the service catalogue answered without auth.
+- `app/capabilities/host_header_probe.py` — Is an attacker-chosen host reflected into a link the page hands out?
 - `app/capabilities/internal_property_read.py` — Internal property exposure: does an object response carry server-only fields?
 - `app/capabilities/internal_property_update.py` — Internal property update: is a server-only field writable through the object PUT?
 - `app/capabilities/jsonp_probe.py` — A JSON endpoint that wraps its response in a caller-chosen function name.
 - `app/capabilities/jwt_alg_none.py` — JWT alg=none: does the service accept an unsigned token with a claimed subject?
 - `app/capabilities/jwt_claims_probe.py` — Review the claims of a captured JWT without touching its signature.
+- `app/capabilities/ldap_injection_probe.py` — Does a filter character reach an LDAP parser instead of being matched literally?
 - `app/capabilities/method_tampering_bypass.py` — Method-based access-control bypass on a protected route.
+- `app/capabilities/mfa_step_skip_probe.py` — Is a route that should need the second factor reachable with the first one?
 - `app/capabilities/middleware_subrequest_bypass.py` — Middleware auth bypass through an internal request header.
 - `app/capabilities/negative_quantity_probe.py` — A negative quantity accepted by a quote, lowering the total.
 - `app/capabilities/nosql_operator_probe.py` — Does a NoSQL operator in one query parameter widen the result set?
 - `app/capabilities/numeric_bounds_probe.py` — Numbers outside the declared range, on a read-only endpoint.
 - `app/capabilities/oauth_redirect_probe.py` — Does the authorization endpoint redirect to a redirect_uri we chose?
+- `app/capabilities/oauth_request_review_probe.py` — Does a captured authorization request drop the parameters that bind it?
 - `app/capabilities/otp_reset_flow.py` — OTP reset flow: is the one-time code disclosed by the reset response?
 - `app/capabilities/parameter_pollution_probe.py` — HTTP parameter pollution, read from the response the application returns.
 - `app/capabilities/parser_type_confusion_probe.py` — Does one object identifier survive several numeric parser forms?
@@ -107,21 +117,28 @@
 - `app/capabilities/reflected_file_download_probe.py` — A download whose filename is taken from the request, extension included.
 - `app/capabilities/refund_without_return.py` — Refund without return: can an order be marked returned and refunded directly?
 - `app/capabilities/remember_token_probe.py` — A "remember me" token that can be read back into an identity.
+- `app/capabilities/rounding_probe.py` — Rounding: does a fractional quantity truncate the total in the buyer's favour?
 - `app/capabilities/rsql_injection_probe.py` — A filter operator that is evaluated by the query language, not by the app.
 - `app/capabilities/saml_metadata_probe.py` — Does a SAML federation metadata document waive response signing?
+- `app/capabilities/saml_response_probe.py` — Does a captured SAML assertion waive the checks a federation relies on?
+- `app/capabilities/secret_pattern_probe.py` — Does a served page carry a credential-shaped string?
 - `app/capabilities/serialized_blob_probe.py` — Does the application hand back a serialized object blob?
 - `app/capabilities/ssi_injection_probe.py` — Server-side includes: does a directive in user input get evaluated?
 - `app/capabilities/ssrf_url_fetch.py` — SSRF URL fetch: does a URL-accepting field make the server fetch our canary?
 - `app/capabilities/tabnabbing_probe.py` — A link that opens a new tab and hands it a reference to this page.
+- `app/capabilities/tls_hygiene_probe.py` — Does the endpoint negotiate an obsolete TLS version or an untrusted certificate?
+- `app/capabilities/token_randomness_probe.py` — Are the tokens the application hands out distinguishable from a counter?
 - `app/capabilities/trusted_header_bypass.py` — Trusted-header auth bypass on a protected route.
 - `app/capabilities/unauth_object_read.py` — Unauthenticated object read: replay object routes with no Authorization.
 - `app/capabilities/unicode_normalization_probe.py` — Does the application fold a value into a different form after reading it?
+- `app/capabilities/username_enum_probe.py` — Username enumeration by response differential.
 - `app/capabilities/uuid_insecurity_probe.py` — Identifiers that carry a timestamp, so the next one can be guessed.
 - `app/capabilities/vcs_exposure_probe.py` — Version-control metadata served by the web root.
 - `app/capabilities/verbose_error_probe.py` — Does a malformed request buy the caller a stack trace?
 - `app/capabilities/websocket_upgrade_probe.py` — Does the endpoint complete a WebSocket handshake?
 - `app/capabilities/xpath_error_probe.py` — Does a quote in a parameter reach an XPath parser?
 - `app/capabilities/xssi_probe.py` — A JSON document a browser will execute as a script from another origin.
+- `app/capabilities/xxe_entity_probe.py` — Does an internal XML entity get expanded by the parser that reads the body?
 - `app/capture_hints.py` — Passive link hints: the few VALUES a response may disclose that pivot to
 - `app/chains.py` — Chain correlation: two or more recognised findings, where a later one is
 - `app/chat.py` — Dashboard assistant: read tools plus operator-enabled, project-bound audited actions.
@@ -565,6 +582,7 @@
 - `tests/test_body_format_guard.py` — Response content-type / header guards for body-format evidence (2026-10-27).
 - `tests/test_bridge_queue.py` — The suggestion queue must describe probes, not pages.
 - `tests/test_browser_auth.py` — Auth-header plumbing for the browser verifier.
+- `tests/test_browser_client_probe.py` — Browser-backed client-side probes: unit proof plus one live page.
 - `tests/test_browser_discovery.py` — Fake-page contracts for generic DOM route navigation.
 - `tests/test_browser_discovery_collector.py` — Collector and bridge contracts for browser_discovery.
 - `tests/test_browser_guard_port.py` — The browser guard's allowlist must be able to name a port.
@@ -622,6 +640,7 @@
 - `tests/test_dalfox_verdict.py` — A tool verdict is a count, not an English sentence.
 - `tests/test_dangling_markup_probe.py` — Dangling markup: a swallow, a closed attribute, an encoded tag, no echo.
 - `tests/test_debug_surface_probe.py` — Management surfaces: a real signature, a bare 200, and a clean host.
+- `tests/test_default_credentials_probe.py` — Default credentials: dossier without approval, one pass with it, a denying twin.
 - `tests/test_desync.py` — Bounded framing checks: inert controls, admission, isolation and honest coverage.
 - `tests/test_detection_probes.py` — Regression controls for the live-lab detection gaps; no external network.
 - `tests/test_directory_listing_probe.py` — Directory listing: Apache-style, nginx-style, a denial, and derivation.
@@ -641,9 +660,12 @@
 - `tests/test_frame_protection_check.py` — Clickjacking is judged from headers, and only from a response that can carry them.
 - `tests/test_framework_training.py` — Framework-training ingestion rollout.
 - `tests/test_gate_script.py` — The fast gate must include the focused suites it claims to run.
+- `tests/test_graphql_depth_probe.py` — GraphQL depth: schema-driven nesting, an unlimited twin and a limited one.
 - `tests/test_graphql_probes.py` — GraphQL batching and three-alias amplification: accepted twins and controls.
+- `tests/test_grpc_reflection_probe.py` — gRPC reflection probe: parser proof and a real h2c server.
 - `tests/test_header_route_override.py` — header-route-override: class probe for X-Original-URL-style trust.
 - `tests/test_heading_scope.py` — Heading masking under /docs/ must not swallow a real console.
+- `tests/test_host_header_probe.py` — Host header: forwarded/host reflection, a fixed-host twin and a control header.
 - `tests/test_host_title_gate.py` — “Live host” + HTTP 200 is not a vulnerability signal.
 - `tests/test_idor_anonymous_read.py` — An object served with no session is a finding; a login page is not.
 - `tests/test_ingestion_batch_second_confirm.py` — Batch lane consent rule: AUTHN/SESS drafts must demand a second confirmation.
@@ -661,6 +683,7 @@
 - `tests/test_jwt_claims_probe.py` — JWT claim review: alg=none, an external key URL, kid metacharacters, a clean token.
 - `tests/test_lab_training_ground_truth.py` — Decision 17.11 acceptance tests: the training-lab ground-truth stage.
 - `tests/test_ldap_idor_detectors.py` — Fixtures for the LDAP-injection and IDOR detectors (2026-11-11).
+- `tests/test_ldap_injection_probe.py` — LDAP filter break: error signal, widened count, hardened and always-error twins.
 - `tests/test_lfi_probe.py` — A-18: fuzz-hit class bridge + bounded lfi/path-traversal reflect probe.
 - `tests/test_llm_isolation.py` — A reviewer-restored format is evidence for its finding, not for the corpus.
 - `tests/test_llm_verdict.py` — The optional Anthropic gray-zone reviewer (app/llm_verdict.py).
@@ -671,6 +694,7 @@
 - `tests/test_matcher_evidence.py` — Evidence-scoring matcher tests (2026-10-22 redesign).
 - `tests/test_menu_routes.py` — menu_routes: a POST <select> menu declares routes the crawler cannot see.
 - `tests/test_method_tampering_bypass.py` — HEAD-only method tampering, a missing-route control and a hardened twin.
+- `tests/test_mfa_step_skip_probe.py` — MFA step skip: pre-OTP session served, still denied, and an open route.
 - `tests/test_middleware_subrequest_bypass.py` — Three structural shapes of the same middleware bypass, plus controls.
 - `tests/test_mutation_gate.py` — The mutation gate: deny by default, never approve itself, always audit.
 - `tests/test_negative_quantity_probe.py` — Three quote surfaces: a negative total, a rejection, and a flat total.
@@ -678,6 +702,7 @@
 - `tests/test_numeric_bounds_probe.py` — Numeric bounds: an accepted negative, a rejected range, a bad baseline.
 - `tests/test_oast.py` — OAST protocol interoperability fixture, consent, privacy and correlation.
 - `tests/test_oauth_redirect_probe.py` — OAuth redirect_uri: an external Location, a hardened endpoint, a missing client.
+- `tests/test_oauth_request_review_probe.py` — OAuth authorize review: missing state/PKCE, implicit flow, bad redirects.
 - `tests/test_object_ids.py` — Regression tests for the generic object-identifier grammar.
 - `tests/test_onboarding.py` — Regression tests for the one-shot, gated onboarding POST.
 - `tests/test_open_redirect_precondition.py` — A form field named `url` is not, by itself, a redirect sink.
@@ -973,15 +998,18 @@
 - `tests/test_retest_report.py` — Phase 17 decision 10 — retest lifecycle and report templates.
 - `tests/test_robots_evidence.py` — G-16: a robots.txt is a finding for what it DISALLOWS, not for existing.
 - `tests/test_round3_batch.py` — Round-3 batch contract tests: explicit format claims and chain corpus shape.
+- `tests/test_rounding_probe.py` — Rounding: truncating, rounding-up and integer-only quote endpoints.
 - `tests/test_rsql_injection_probe.py` — Three filter surfaces: a wildcard that widens, one that does not, one rejected.
 - `tests/test_runner_stdin_and_xst_scope.py` — Regressions from the 2026-11-12 bWAPP mapping run.
 - `tests/test_saml_metadata_probe.py` — SAML metadata: signing waived, SHA-1 only, a hardened twin, non-XML.
+- `tests/test_saml_response_probe.py` — SAML assertion review is offline: no request leaves the process.
 - `tests/test_scan_liveness_status.py` — The status API must distinguish a working scan from a dead-beat one.
 - `tests/test_scan_owner_reconcile.py` — G-28: reconcile closes only scans whose scan thread is really gone.
 - `tests/test_scan_session.py` — Session-bound scan pipeline (operator directive: wire sessions into scans).
 - `tests/test_scope_policy.py` — Deny-first URL/path policy and offline import acceptance.
 - `tests/test_seclists_detection.py` — SecLists is optional; when present it must appear in the inventory.
 - `tests/test_second_order_write.py` — Second-order canary write: one bounded POST, then read-only sink GETs.
+- `tests/test_secret_pattern_probe.py` — Secret shapes: a served key is redacted, a documented example is not a finding.
 - `tests/test_serialized_blob_probe.py` — Serialized blobs: a Java cookie, a ViewState form, a plain twin, a gate.
 - `tests/test_services.py` — Schema-v3 migration, rollback, service isolation and event accounting.
 - `tests/test_session_ipv6.py` — IPv6 targets must be able to hold a session.
@@ -1001,12 +1029,15 @@
 - `tests/test_target_map.py` — Target Map derives nodes/edges from stored rows; it never invents events.
 - `tests/test_tech_confidence.py` — Phase 17 decision 7 — confidence-scored tech observations and probe-family
 - `tests/test_tech_product_scope.py` — G-9: a vendor banner names a product, not every product that vendor ships.
+- `tests/test_tls_hygiene_probe.py` — TLS hygiene: protocol/cipher grading is pure; a plaintext base is blocked.
 - `tests/test_tls_policy.py` — The TLS opt-in must last only for the scans that asked for it.
+- `tests/test_token_randomness_probe.py` — Token randomness: a counter, a repeated value, and random samples.
 - `tests/test_transport_profiles.py` — httpx/hakrawler transport profiles: the gate must be passable, not padded.
 - `tests/test_trusted_header_bypass.py` — Three trusted-header shapes, a hardened twin and a specificity control.
 - `tests/test_unauth_access.py` — Regression tests for the generic anonymous object-access detector.
 - `tests/test_unicode_normalization_probe.py` — Normalizing and non-normalizing echoes, plus a page that only looks like one.
 - `tests/test_upload_logout_detectors.py` — Fixtures for the upload-canary and logout-invalidation detectors (2026-11-11).
+- `tests/test_username_enum_probe.py` — Username enumeration: a leaky login, a hardened twin and the opt-in gate.
 - `tests/test_uuid_insecurity_probe.py` — Three identifier surfaces: v1, v4, and none.
 - `tests/test_vcs_exposure_probe.py` — Four VCS surfaces: git, svn, hg, and a soft-404 catch-all.
 - `tests/test_verbose_error_probe.py` — Verbose errors: a full trace, a single marker, and a generic answer.
@@ -1017,6 +1048,7 @@
 - `tests/test_xpath_error_probe.py` — XPath errors: quote-only marker, a marker that always fires, a hardened twin.
 - `tests/test_xpath_probe.py` — XPath injection: an error differential, never a guessed verdict.
 - `tests/test_xssi_probe.py` — Four JSON surfaces: bare, prefixed, nosniff, and not JSON.
+- `tests/test_xxe_entity_probe.py` — Internal entity: expanded, DOCTYPE refused, and a route that echoes the body.
 - `tests/test_xxe_file_read.py` — The file-read XXE check must prove a difference, not assert one.
 
 ## Routes

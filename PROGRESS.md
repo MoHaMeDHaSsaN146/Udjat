@@ -6676,3 +6676,46 @@ Verification: 32 focused tests on Kali (`python -m unittest` over the six test
 modules) -> **OK**. Fixture routes were added to `tests/_bypass_fixture.py`.
 No live target was contacted. The full suite and the commit are run by the
 commit owner under `Agent Talk/SUITE_LOCK.md`.
+
+## Ten probes for the remaining 11-21 gaps (agent-1)
+
+The 11-21 corpus listed 42 sub-types in the authn / authz / injection /
+server-network / identity / crypto / serialization division. The first pass
+covered six families; this pass converts the observable remainder into
+executable read-only probes. Every module keeps the `Context` request budget,
+returns confirmed/candidate/negative/blocked, and sends nothing that changes
+state unless `allow_state_change` is explicitly set.
+
+| Module | Family | What it decides |
+|---|---|---|
+| `ldap_injection_probe` | LDAP injection | a filter break raises a directory error or widens the count while an inert control stays at the baseline |
+| `xxe_entity_probe` | XML external entities | an internal entity expands while the same marker sent as plain text does not |
+| `host_header_probe` | host header injection | a canary host reaches a link through X-Forwarded-Host/Host and not through a control header |
+| `mfa_step_skip_probe` | MFA bypass | a route that denies anonymous callers serves the pre-OTP session |
+| `default_credentials_probe` | default credentials | gated: dossier without `allow_state_change`; one attempt per declared pair with it |
+| `tls_hygiene_probe` | weak transport crypto | handshake only: obsolete protocol, weak cipher, untrusted chain |
+| `secret_pattern_probe` | hardcoded secrets | documented key shapes on one served page, redacted to four characters |
+| `token_randomness_probe` | insecure RNG | repeated or counter-step tokens across six samples |
+| `saml_response_probe` | SAML assertion | offline: unsigned assertion, SHA-1, missing Audience/Recipient/InResponseTo |
+| `oauth_request_review_probe` | OAuth request | offline: missing state/PKCE, implicit flow, plaintext or userinfo redirect |
+
+Verification: 43 focused tests on Kali (`python -m unittest` over the ten test
+modules) -> **OK**. Fixture routes were added to `tests/_bypass_fixture.py`
+(`/ldap/*`, `/xxe/*`, `/mfa/*`, `/host/*`, `/secrets/*`, `/token/*`, `/login*`).
+
+Sub-types left without code, and the verified reason:
+
+- credential stuffing, lockout scope, weak password policy, reset poisoning:
+  each variant needs failed logins, account creation or a reset request. AUTHN
+  is critical by the classification rule, so they stay dossiers;
+  `check_session_fixation`, `check_login_throttle`, `otp_reset_flow` and
+  `password-spray-check` already cover the observable part.
+- mass assignment beyond `internal_property_update`: needs a write; the
+  read-back comparison exists, the remaining write stays a dossier.
+- log injection: no remote oracle — the effect exists in a log the scanner
+  cannot read.
+- response splitting: `crlf_reflection_probe` proves the header write; proving
+  the split needs a second response, which is a cache/queue mutation, so it
+  stays a dossier.
+- padding oracle: needs modified ciphertext and many samples; critical, so it
+  stays a dossier.

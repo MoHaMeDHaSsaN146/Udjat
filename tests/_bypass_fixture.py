@@ -45,6 +45,8 @@ def _opens_for_flag(query: str, headers) -> bool:
 
 
 class Handler(http.server.BaseHTTPRequestHandler):
+    _token_counter = 0
+
     def log_message(self, *args):
         pass
 
@@ -106,6 +108,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
         except ValueError:
             length = 0
         body = self.rfile.read(min(max(length, 0), 4096)) if length else b""
+        if raw.startswith("/xxe/"):
+            self._xxe(raw, body)
+            return
         try:
             node = json.loads(body.decode("utf-8")) if body else None
         except (ValueError, UnicodeError):
@@ -118,9 +123,41 @@ class Handler(http.server.BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(data)
 
+    def _xxe(self, raw, body):
+        """XML twins: internal entity expanded, DOCTYPE refused, echo control."""
+        text = body.decode("utf-8", "replace")
+        declared = re.search(r'<!ENTITY\s+c\s+"([^"]+)">', text)
+        canary = declared.group(1) if declared else ""
+        if raw == "/xxe/xml":
+            if "<!DOCTYPE" in text and canary and "&c;" in text:
+                status, data = 200, f"<r><v>{canary}</v></r>".encode()
+            elif "<!DOCTYPE" in text:
+                status, data = 400, b"bad declaration"
+            else:
+                status, data = 200, b"<r><ok/></r>"
+        elif raw == "/xxe/hardened":
+            status, data = ((400, b"DOCTYPE not allowed")
+                            if "<!DOCTYPE" in text else (200, b"<r><ok/></r>"))
+        elif raw == "/xxe/any":
+            status, data = 200, text.encode()
+        else:
+            status, data = 404, b"not found"
+        self.send_response(status)
+        self.send_header("Content-Type", "application/xml")
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
     @staticmethod
     def post_route(raw, node):
-        """GraphQL twins: batching on/off, aliases amplified or collapsed."""
+        """GraphQL twins plus a login that accepts one declared pair."""
+        if raw == "/login":
+            node = node or {}
+            if node.get("username") == "admin" and node.get("password") == "admin":
+                return 200, {"token": "session-token"}
+            return 401, {"error": "invalid credentials"}
+        if raw == "/login/hardened":
+            return 401, {"error": "invalid credentials"}
         if raw == "/graphql/gate":
             return 403, {"errors": [{"message": "denied"}]}
         if raw not in ("/graphql", "/graphql/hardened",
@@ -309,6 +346,51 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return 200, "results"
         if raw == "/xpath/any":
             return 500, "XPathException: Invalid expression"
+        if raw == "/ldap/search":
+            value = urllib.parse.parse_qs(query).get("q", [""])[0]
+            if any(ch in value for ch in "*()"):
+                return 500, "LDAPException: invalid filter syntax near '*'"
+            count = 1 if value.startswith("udjat") else 0
+            return 200, json.dumps({"count": count, "items": ["a"]})
+        if raw == "/ldap/hardened":
+            return 200, json.dumps({"count": 0, "items": []})
+        if raw == "/ldap/any":
+            return 500, "LDAPException: invalid filter syntax"
+        if raw == "/mfa/panel":
+            if "preauth=1" in (headers.get("Cookie") or ""):
+                return 200, "<h1>Dashboard</h1><a>Logout</a>"
+            return 403, "denied"
+        if raw == "/mfa/hardened":
+            return 403, "denied"
+        if raw == "/mfa/open":
+            return 200, "<h1>Dashboard</h1>"
+        if raw == "/host/echo":
+            return 200, f'<a href="https://{headers.get("Host", "")}/reset">x</a>'
+        if raw == "/host/xfh":
+            value = headers.get("X-Forwarded-Host") or ""
+            return 200, (f'<a href="https://{value}/reset">x</a>' if value
+                         else '<a href="/reset">x</a>')
+        if raw == "/host/hardened":
+            return 200, '<a href="https://app.example/reset">x</a>'
+        if raw == "/host/any":
+            value = (headers.get("X-Udjat-Control")
+                     or headers.get("X-Forwarded-Host") or "")
+            return 200, f"<p>{value}</p>"
+        if raw == "/secrets/page":
+            return 200, ("<script>var k='AKIA" + "Z" * 16 + "';"
+                         "var p='-----BEGIN RSA PRIVATE KEY-----';</script>")
+        if raw == "/secrets/hardened":
+            return 200, "<p>no credentials here</p>"
+        if raw == "/secrets/placeholder":
+            return 200, "<p>AKIAIOSFODNN7EXAMPLE</p>"
+        if raw == "/token/weak":
+            Handler._token_counter += 1
+            return 200, json.dumps({"token": f"{Handler._token_counter:08x}"})
+        if raw == "/token/strong":
+            return 200, json.dumps({
+                "token": __import__("uuid").uuid4().hex})
+        if raw == "/token/repeat":
+            return 200, json.dumps({"token": "fixedvalue123456"})
         if raw.startswith("/numeric/object/"):
             value = urllib.parse.unquote(raw[len("/numeric/object/"):])
             coerced = {"7", "07", "7.0", "7e0", "+7", " 7"}
