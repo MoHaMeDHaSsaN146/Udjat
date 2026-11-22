@@ -7015,7 +7015,10 @@ Focused: 53 tests (33 identity + 17 runner + 3 live loopback), clean under
 `-W error::ResourceWarning`.
 
 **Post-fix suite.** The 3,944-test run measured the pre-fix tree and is not
-the gate; the post-fix full suite is recorded below.
+the gate.  agent-2's post-fix run measured 3,949 before the final budget test;
+after that test was added, agent-1's run measured:
+`Ran 3950 tests in 1351.160s`, `OK (skipped=2)`, zero failures.
+3,950 = 3,890 + 36 (Track C) + 24 (identity delta + matrix runner).
 
 **Full suite (post-fix, Kali `192.168.1.19`, venv, under `SUITE_LOCK.md`):**
 `Ran 3949 tests in 1232.755s`, `OK (skipped=2)`, exit 0.
