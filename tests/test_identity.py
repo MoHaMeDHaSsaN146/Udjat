@@ -9,6 +9,7 @@ sqlite round-trip.
 from __future__ import annotations
 
 import ast
+import sqlite3
 import tempfile
 import unittest
 from pathlib import Path
@@ -39,11 +40,15 @@ def _object(owner: str = "alice", tenant: str = "tenant-a",
                      confidence=confidence)
 
 
-def _plan(identities, objects, endpoints) -> MatrixPlan:
+def _ownership(objects):
     ownership = Ownership()
     for obj in objects:
         ownership.add(obj)
-    return MatrixPlan(ownership, identities, endpoints)
+    return ownership
+
+
+def _plan(identities, objects, endpoints) -> MatrixPlan:
+    return MatrixPlan(_ownership(objects), identities, endpoints)
 
 
 class IdentityValidationTests(unittest.TestCase):
@@ -233,6 +238,35 @@ class PlanTests(unittest.TestCase):
         self.assertEqual(expected["anonymous"], "deny")
         self.assertEqual(len(plan.controls()), 1)
 
+    def test_admin_role_is_configurable(self):
+        identities = [
+            _identity("alice", role="member"),
+            _identity("root", role="superuser"),
+            _identity("bob", role="member"),
+            Identity("anonymous", role="anonymous",
+                     liveness="GET / returns 200"),
+        ]
+        plan = MatrixPlan(
+            _ownership([_object(owner="alice")]), identities,
+            [Endpoint("/invoices/1001", object_type="invoice")],
+            admin_roles=("superuser",))
+        expected = {cell.identity: cell.expected for cell in plan.cells}
+        self.assertEqual(expected["root"], "allow")
+        self.assertEqual(expected["bob"], "deny")
+
+    def test_default_admin_role_does_not_match_superuser(self):
+        identities = [
+            _identity("alice", role="member"),
+            _identity("root", role="superuser"),
+            _identity("bob", role="member"),
+            Identity("anonymous", role="anonymous",
+                     liveness="GET / returns 200"),
+        ]
+        plan = _plan(identities, [_object(owner="alice")],
+                     [Endpoint("/invoices/1001", object_type="invoice")])
+        expected = {cell.identity: cell.expected for cell in plan.cells}
+        self.assertEqual(expected["root"], "deny")
+
     def test_every_row_has_exactly_one_control(self):
         plan = _plan(
             [_identity(role="admin"), _identity("bob"),
@@ -284,6 +318,33 @@ class StoreTests(unittest.TestCase):
             self.assertFalse(path.exists())
             self.assertEqual(store.load_identities(), [])
             self.assertTrue(path.exists())
+            store.close()
+
+    def test_shared_project_db_is_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            with self.assertRaises(ValueError):
+                IdentityStore(Path(tmp) / "project.db")
+            store = IdentityStore(Path(tmp) / "project.db",
+                                  allow_shared_db=True)
+            self.assertEqual(store.load_identities(), [])
+            store.close()
+
+    def test_corrupted_identity_row_raises_plan_error(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "identity.db"
+            store = IdentityStore(path)
+            store.save_identity(_identity())
+            store.close()
+            conn = sqlite3.connect(path)
+            conn.execute(
+                "UPDATE identities SET attributes_json='{bad' "
+                "WHERE label='alice'")
+            conn.commit()
+            conn.close()
+            store = IdentityStore(path)
+            with self.assertRaises(PlanError) as caught:
+                store.load_identities()
+            self.assertIn("alice", str(caught.exception))
             store.close()
 
     def test_no_network_imports(self):

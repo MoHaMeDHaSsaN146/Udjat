@@ -165,7 +165,14 @@ class Identity:
 
 @dataclass(frozen=True)
 class ObjectRef:
-    """One observed object, with provenance and a confidence in [0, 1]."""
+    """One observed object, with provenance and a confidence in [0, 1].
+
+    ``external_id`` is **target data**, not a credential: an opaque id, a
+    UUID, or even a JWT-shaped value is a legitimate object identifier in
+    some APIs.  It is deliberately not passed through the secret-shape guard;
+    the guard exists for session material and attributes, not for the id the
+    application itself uses.
+    """
 
     type: str
     external_id: str
@@ -352,10 +359,15 @@ class MatrixPlan:
 
     def __init__(self, ownership: Ownership,
                  identities: Iterable[Identity],
-                 endpoints: Iterable[Endpoint]) -> None:
+                 endpoints: Iterable[Endpoint], *,
+                 admin_roles: tuple[str, ...] = ("admin",)) -> None:
         self.ownership = ownership
         self.identities = tuple(identities)
         self.endpoints = tuple(endpoints)
+        for role in admin_roles:
+            if not _ROLE_RE.match(role):
+                raise PlanError(f"admin role {role!r} is not a label")
+        self.admin_roles = tuple(admin_roles)
         self._validate_identities()
         self._validate_endpoints()
         self._cells = self._build()
@@ -401,8 +413,8 @@ class MatrixPlan:
             return "deny", f"tenant {identity.tenant} != object tenant {obj.tenant}"
         if obj.owner_label == identity.label:
             return "allow", "identity owns the object"
-        if identity.role == "admin":
-            return "allow", "admin in the same tenant"
+        if identity.role in self.admin_roles:
+            return "allow", f"role {identity.role} is an admin role"
         if endpoint.action in ("read", "write"):
             return "deny", "same tenant but not the owner"
         return "unknown", "no rule for this role and action"
@@ -527,12 +539,19 @@ class IdentityStore:
 
     The caller passes a database path.  A dedicated ``identity.db`` next to
     ``project.db`` is the intended use: it keeps the identity tables out of
-    the scan schema, so this phase needs no ``db.py`` migration.  The module
-    creates its own tables on first use.
+    the scan schema, so this phase needs no ``db.py`` migration.  Passing
+    ``project.db`` is rejected unless ``allow_shared_db=True`` is explicit.
+    The module creates its own tables on first use.
     """
 
-    def __init__(self, db_path: str | Path) -> None:
+    def __init__(self, db_path: str | Path, *,
+                 allow_shared_db: bool = False) -> None:
         self.path = Path(db_path)
+        if not allow_shared_db and self.path.name == "project.db":
+            raise ValueError(
+                "IdentityStore expects a dedicated identity.db; pass "
+                "allow_shared_db=True to create identity tables inside "
+                "project.db")
         self._conn: sqlite3.Connection | None = None
 
     def _connect(self) -> sqlite3.Connection:
@@ -566,11 +585,19 @@ class IdentityStore:
         rows = conn.execute(
             "SELECT label, role, tenant, session_name, attributes_json, "
             "liveness FROM identities ORDER BY label").fetchall()
-        return [Identity(
-            label=row["label"], role=row["role"], tenant=row["tenant"],
-            session_name=row["session_name"],
-            attributes=json.loads(row["attributes_json"] or "{}"),
-            liveness=row["liveness"]) for row in rows]
+        out: list[Identity] = []
+        for row in rows:
+            try:
+                attributes = json.loads(row["attributes_json"] or "{}")
+            except (TypeError, ValueError) as exc:
+                raise PlanError(
+                    f"identity {row['label']!r} has invalid attributes_json: "
+                    f"{exc}") from exc
+            out.append(Identity(
+                label=row["label"], role=row["role"], tenant=row["tenant"],
+                session_name=row["session_name"], attributes=attributes,
+                liveness=row["liveness"]))
+        return out
 
     def save_object(self, obj: ObjectRef) -> None:
         conn = self._connect()
