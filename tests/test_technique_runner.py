@@ -89,6 +89,9 @@ class SeedPackRunnerTests(unittest.TestCase):
         leaked = [row for row in result.requests
                   if row["status"] == 200 and row["identity"] == "b"]
         self.assertTrue(leaked)
+        self.assertEqual(len(result.requests), len(calls))
+        self.assertEqual(
+            sum(row["phase"] == "control" for row in result.requests), 2)
         self.assertEqual(result.evidence_id,
                          "test-idor:idor-numeric-neighbour")
         self.assertEqual(result.last_run, "2026-11-22T12:00:00+00:00")
@@ -223,6 +226,8 @@ class GateTests(unittest.TestCase):
         self.assertEqual(result.verdict, "inconclusive")
         self.assertIn("control", result.reason)
         self.assertEqual(calls, [])
+        self.assertEqual(result.requests, ())
+        self.assertEqual(result.to_coverage_cell().status, "blocked_gate")
 
 
 class SafetyAndHttpTests(unittest.TestCase):
@@ -292,9 +297,101 @@ class SafetyAndHttpTests(unittest.TestCase):
         result = TechniqueRunner(pack, self._context(pack), fetch).run()
 
         self.assertEqual(result.verdict, "candidate")
-        self.assertEqual(calls[0].headers.get("X-Test"), "yes")
+        control = next(call for call in calls if call.phase == "control")
+        probe = next(call for call in calls if call.phase == "probe")
+        self.assertNotIn("X-Test", control.headers)
+        self.assertEqual(probe.headers.get("X-Test"), "yes")
         self.assertTrue(result.controls[0]["passed"])
         self.assertEqual(result.to_coverage_cell().status, "bounded_probe")
+
+    def test_http_control_does_not_reuse_the_probe_authorization(self):
+        pack = self._pack(probe={
+            "type": "http", "method": "GET",
+            "mutate": {"header.Authorization": "Bearer forged"},
+        })
+        calls: list = []
+
+        def fetch(request):
+            calls.append(request)
+            return Response(200, body="<html><h1>OK</h1></html>",
+                            url="http://omni.lab" + request.endpoint)
+
+        result = TechniqueRunner(pack, self._context(pack), fetch).run()
+
+        control = next(call for call in calls if call.phase == "control")
+        probe = next(call for call in calls if call.phase == "probe")
+        self.assertNotIn("Authorization", control.headers)
+        self.assertEqual(probe.headers.get("Authorization"), "Bearer forged")
+        self.assertEqual(result.verdict, "candidate")
+
+    def test_dossier_redacts_authorization_cookie_and_body_secret(self):
+        pack = self._pack(
+            category="CONFIG", safety_class="state_change",
+            probe={
+                "type": "http", "method": "POST",
+                "mutate": {
+                    "header.Authorization": "Bearer secret-token",
+                    "header.Cookie": "session=secret-cookie",
+                    "body.password": "hunter2",
+                },
+            })
+        calls: list = []
+        result = TechniqueRunner(
+            pack, self._context(pack), _fixture_fetch(calls)).run()
+
+        self.assertEqual(result.verdict, "requires_approval")
+        self.assertEqual(calls, [])
+        self.assertEqual(result.dossier["headers"]["Authorization"],
+                         "<redacted>")
+        self.assertEqual(result.dossier["headers"]["Cookie"],
+                         "<redacted>")
+        rendered = json.dumps(result.dossier)
+        self.assertNotIn("secret-token", rendered)
+        self.assertNotIn("secret-cookie", rendered)
+        self.assertNotIn("hunter2", rendered)
+        self.assertIn("<redacted>", result.dossier["body"])
+
+    def test_invalid_owner_baseline_never_confirms_a_non_owner(self):
+        pack = self._pack(probe={
+            "type": "matrix",
+            "identities": ["alice", "bob", "anonymous"],
+            "objects": ["{object_id}"],
+        })
+        calls: list = []
+        context = self._context(
+            pack,
+            object_ids={"{object_id}": "1001", "own": "own",
+                        "missing": "missing"},
+            controls=(
+                ControlSpec("bob", "own", "allow", "bob reads own object"),
+                ControlSpec("bob", "missing", "deny", "missing is denied"),
+            ),
+            owner_identity="alice",
+            run_id="test-owner-401",
+        )
+
+        def fetch(request):
+            calls.append(request)
+            if request.identity == "bob" and request.object_id == "own":
+                return Response(200, body="<html><h1>OK</h1></html>",
+                                url="http://omni.lab/own")
+            if request.identity == "bob" and request.object_id == "missing":
+                return Response(403, body="denied",
+                                url="http://omni.lab/missing")
+            if request.identity == "bob" and request.object_id == "1001":
+                return Response(200, body="<html><h1>LEAK</h1></html>",
+                                url="http://omni.lab/1001")
+            return Response(401, body="session expired",
+                            url="http://omni.lab/1001")
+
+        result = TechniqueRunner(pack, context, fetch).run()
+
+        self.assertEqual(result.verdict, "inconclusive")
+        self.assertEqual(result.decision["verdict"], "inconclusive")
+        self.assertNotEqual(result.to_coverage_cell().status,
+                            "automated_finding")
+        self.assertFalse(any(call.identity == "bob"
+                             and call.object_id == "1001" for call in calls))
 
     def test_authn_read_only_still_needs_approval(self):
         pack = self._pack(category="AUTHN")

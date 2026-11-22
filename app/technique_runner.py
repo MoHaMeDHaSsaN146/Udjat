@@ -70,6 +70,14 @@ _SOFT_404_WORDS = (
     "غير موجود", "no encontrado",
 )
 
+_SENSITIVE_HEADERS = frozenset({
+    "authorization", "cookie", "proxy-authorization", "set-cookie",
+})
+_REDACT_BODY_RE = re.compile(
+    r'(?i)("?(?:password|passwd|access_token|refresh_token|id_token|'
+    r'api_key|client_secret|secret|authorization|cookie)"?\s*[:=]\s*)'
+    r'("[^"]*"|[^,\s}]+)')
+
 
 def _utcnow() -> datetime:
     return datetime.now(timezone.utc)
@@ -100,6 +108,21 @@ def _encode_component(value: str) -> str:
 def _encode_query(values: Mapping[str, str]) -> str:
     return "&".join(f"{_encode_component(key)}={_encode_component(value)}"
                      for key, value in sorted(values.items()))
+
+
+def _redact_headers(headers: Mapping[str, str]) -> dict[str, str]:
+    """Keep header names useful while removing credential values."""
+    return {
+        name: ("<redacted>" if name.lower() in _SENSITIVE_HEADERS else value)
+        for name, value in headers.items()
+    }
+
+
+def _redact_body(body: str | None) -> str | None:
+    """Redact common credential-shaped key/value pairs in a dossier body."""
+    if not body:
+        return body
+    return _REDACT_BODY_RE.sub(r'\1"<redacted>"', body)
 
 
 class ResponseLike(Protocol):
@@ -149,6 +172,7 @@ class ControlSpec:
     object_id: str
     expected: Literal["allow", "deny"]
     label: str = ""
+    mutate: Mapping[str, str] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
         if not self.identity:
@@ -157,6 +181,15 @@ class ControlSpec:
             raise ValueError("control object_id is required")
         if self.expected not in ("allow", "deny"):
             raise ValueError("control expected must be allow or deny")
+        if not isinstance(self.mutate, Mapping):
+            raise ValueError("control mutate must be a mapping")
+        for key, value in self.mutate.items():
+            if not isinstance(key, str) or not key.startswith(
+                    ("header.", "query.", "body.")):
+                raise ValueError(
+                    "control mutate keys must start with header./query./body.")
+            if not isinstance(value, str):
+                raise ValueError("control mutate values must be strings")
 
 
 @dataclass(frozen=True)
@@ -240,10 +273,14 @@ class TechniqueResult:
 
     def to_coverage_cell(self) -> CoverageCell:
         """Record the observation without turning a candidate into a finding."""
+        status = _COVERAGE_STATUS[self.verdict]
+        if self.verdict == "inconclusive" and not self.requests:
+            # No request reached the target.  Do not claim a bounded probe.
+            status = "blocked_gate"
         return CoverageCell(
             service_id=self.service_id,
             technique_id=self.pack_id,
-            status=_COVERAGE_STATUS[self.verdict],
+            status=status,
             reason=self.reason,
             evidence_id=self.evidence_id,
             last_run=self.last_run,
@@ -267,6 +304,7 @@ class TechniqueRunner:
         self.fetch = fetch
         self.max_requests = max_requests
         self._sent = 0
+        self._requests: list[dict] = []
         self.evidence_id = f"{context.run_id}:{pack.id}"
         self.last_run = _iso(context.now())
 
@@ -370,10 +408,14 @@ class TechniqueRunner:
             raise _BudgetExceeded
         self._sent += 1
         try:
-            return self.fetch(request)
+            response = self.fetch(request)
         except Exception:
             # A fetcher must never crash the run; the cell is an observation.
-            return None
+            response = None
+        # Every real request, including controls and baselines, belongs in
+        # the evidence and in requests_per_finding.
+        self._requests.append(self._observe(request, response))
+        return response
 
     # ------------------------------------------------------------------
     # controls
@@ -383,7 +425,9 @@ class TechniqueRunner:
         if self.pack.probe.get("type") == "matrix":
             return self._matrix_request(
                 control.identity, resolved_object, phase="control")
-        return self._http_request(identity=control.identity, phase="control")
+        return self._http_request(
+            identity=control.identity, phase="control",
+            mutate=control.mutate)
 
     def _run_controls(self) -> tuple[list[dict], list[OracleResult],
                                      bool, list[ResponseLike | None]]:
@@ -463,19 +507,37 @@ class TechniqueRunner:
         identities = self.pack.probe.get("identities") or []
         return identities[0] if identities else "default"
 
+    def _owner_baseline(self, response: ResponseLike,
+                        fp) -> str | None:  # noqa: ANN001
+        """Return why the owner response cannot be a comparison baseline."""
+        invalid = self._invalid(fp, response)
+        if invalid:
+            return invalid
+        if not 200 <= fp.status < 300:
+            return f"owner baseline returned {fp.status}"
+        if fp.length <= 0:
+            return "owner baseline has no content"
+        return None
+
     def _run_matrix(self) -> TechniqueResult:
         controls, control_rows, failed, _ = self._run_controls()
         if failed:
             return self._decision_result(
-                decide(control_rows), requests=(), controls=controls)
+                decide(control_rows), controls=controls)
 
         identities = list(self.pack.probe["identities"])
         objects = list(self.pack.probe["objects"])
         owner = self._owner()
         responses: dict[tuple[str, str], ResponseLike | None] = {}
-        observations: list[dict] = []
         rows: list[OracleResult] = list(control_rows)
+        baseline_bad: dict[str, str] = {}
+        oracle_name = ("status_delta"
+                       if self.pack.oracle["type"] == "status_delta"
+                       else "content_similarity")
 
+        # The owner baseline must exist and be real content before any
+        # non-owner cell is compared.  A 401/403/5xx owner response is an
+        # invalid experiment, not evidence that a non-owner is authorized.
         if owner not in identities:
             for obj in objects:
                 resolved = self.context.resolve_object(obj)
@@ -483,12 +545,22 @@ class TechniqueRunner:
                     owner, resolved or obj, phase="baseline")
                 response = self._fetch(request)
                 responses[(owner, obj)] = response
-                observations.append(self._observe(request, response))
+                fp = fingerprint(response) if response is not None else None
+                if response is None or fp is None:
+                    baseline_bad[obj] = "no owner response"
+                else:
+                    reason = self._owner_baseline(response, fp)
+                    if reason:
+                        baseline_bad[obj] = reason
+                if obj in baseline_bad:
+                    rows.append(OracleResult(
+                        oracle_name, "inconclusive", "high",
+                        f"owner baseline {obj}: {baseline_bad[obj]}"))
 
-        # The owner baseline must exist before a non-owner cell is compared,
-        # even when the pack lists another identity first.  When the owner is
-        # outside the matrix, its baseline was already fetched above and must
-        # not be fetched again.
+        # Order the owner first even when the pack lists another identity
+        # first.  A non-owner cell for an object with a bad baseline is
+        # inconclusive and is not sent: comparing against a dead session
+        # cannot distinguish a leak from a broken baseline.
         if owner in identities:
             ordered = [owner] + [identity for identity in identities
                                  if identity != owner]
@@ -496,30 +568,39 @@ class TechniqueRunner:
             ordered = list(identities)
         for identity in ordered:
             for obj in objects:
+                if identity != owner and obj in baseline_bad:
+                    rows.append(OracleResult(
+                        oracle_name, "inconclusive", "high",
+                        f"{identity}/{obj}: owner baseline invalid "
+                        f"({baseline_bad[obj]})"))
+                    continue
                 resolved = self.context.resolve_object(obj)
                 request = self._matrix_request(
                     identity, resolved or obj, phase="probe")
                 response = self._fetch(request)
                 responses[(identity, obj)] = response
-                observations.append(self._observe(request, response))
 
                 fp = fingerprint(response) if response is not None else None
                 if response is None or fp is None:
+                    if identity == owner:
+                        baseline_bad[obj] = "no owner response"
                     rows.append(OracleResult(
                         "content_similarity", "inconclusive", "high",
                         f"{identity}/{obj}: no response"))
+                    continue
+                if identity == owner:
+                    reason = self._owner_baseline(response, fp)
+                    if reason:
+                        baseline_bad[obj] = reason
+                        rows.append(OracleResult(
+                            oracle_name, "inconclusive", "high",
+                            f"owner baseline {obj}: {reason}"))
                     continue
                 invalid = self._invalid(fp, response)
                 if invalid:
                     rows.append(OracleResult(
                         "content_similarity", "inconclusive", "high",
                         f"{identity}/{obj}: {invalid}"))
-                    continue
-                if identity == owner:
-                    if not 200 <= fp.status < 300:
-                        rows.append(OracleResult(
-                            "status_delta", "inconclusive", "high",
-                            f"owner baseline {obj} returned {fp.status}"))
                     continue
                 if self._denied(fp, response):
                     rows.append(OracleResult(
@@ -554,19 +635,22 @@ class TechniqueRunner:
                             f"{identity}/{obj}: {comparison.label} "
                             f"({comparison.similarity:.2f})"))
 
-        return self._decision_result(
-            decide(rows), requests=observations, controls=controls)
+        return self._decision_result(decide(rows), controls=controls)
 
     # ------------------------------------------------------------------
     # HTTP probe
 
     def _http_request(self, *, identity: str = "default",
-                      phase: str = "probe") -> TechniqueRequest:
+                      phase: str = "probe",
+                      mutate: Mapping[str, str] | None = None
+                      ) -> TechniqueRequest:
         probe = self.pack.probe
         headers: dict[str, str] = {}
         query: dict[str, str] = {}
         body_fields: dict[str, str] = {}
-        for key, value in (probe.get("mutate") or {}).items():
+        raw_mutate = ((probe.get("mutate") or {})
+                      if mutate is None else mutate)
+        for key, value in raw_mutate.items():
             if key.startswith("header."):
                 headers[key[7:]] = str(value)
             elif key.startswith("query."):
@@ -595,11 +679,10 @@ class TechniqueRunner:
         controls, control_rows, failed, control_responses = self._run_controls()
         if failed:
             return self._decision_result(
-                decide(control_rows), requests=(), controls=controls)
+                decide(control_rows), controls=controls)
 
         request = self._http_request(phase="probe")
         response = self._fetch(request)
-        observations = [self._observe(request, response)]
         rows: list[OracleResult] = list(control_rows)
         fp = fingerprint(response) if response is not None else None
         if response is None or fp is None:
@@ -646,8 +729,7 @@ class TechniqueRunner:
                     f"probe returned {fp.status} after a passing control",
                     control="passed"))
 
-        return self._decision_result(
-            decide(rows), requests=observations, controls=controls)
+        return self._decision_result(decide(rows), controls=controls)
 
     # ------------------------------------------------------------------
     # evidence helpers
@@ -760,15 +842,14 @@ class TechniqueRunner:
             "reason": f"safety class {self.pack.safety_class!r}",
             "method": request.method,
             "endpoint": request.endpoint,
-            "headers": dict(request.headers),
-            "body": request.body,
+            "headers": _redact_headers(request.headers),
+            "body": _redact_body(request.body),
         }
 
     # ------------------------------------------------------------------
     # result helpers
 
     def _result(self, verdict: Verdict, reason: str, *,
-                requests: Sequence[dict] = (),
                 controls: Sequence[dict] = (),
                 decision: dict | None = None,
                 level: int = 0,
@@ -785,19 +866,17 @@ class TechniqueRunner:
             evidence_id=self.evidence_id,
             last_run=self.last_run,
             evidence_level=level,
-            requests=tuple(requests),
+            requests=tuple(self._requests),
             controls=tuple(controls),
             decision=decision,
             dossier=dossier,
         )
 
     def _decision_result(self, decision, *,  # noqa: ANN001
-                         requests: Sequence[dict],
                          controls: Sequence[dict]) -> TechniqueResult:
         return self._result(
             decision.verdict,
             decision.reason,
-            requests=requests,
             controls=controls,
             decision=decision.to_dict(),
             level=decision.level,

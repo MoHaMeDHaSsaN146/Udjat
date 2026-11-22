@@ -22,11 +22,24 @@ export PYTHONPATH=$PWD:$PWD/tests PYTHONDONTWRITEBYTECODE=1
 Observed:
 
 ```text
-Ran 14 tests in 0.200s
+Ran 17 tests in 0.105s
 
 OK
 RC=0
 ```
+
+### Review-fix regressions (F1–F5)
+
+| Finding | Regression |
+|---|---|
+| F1 owner baseline invalid | owner 401 + bob 200 → `inconclusive`; no bob probe is sent |
+| F2 control evidence | control requests are present in `result.requests` with `phase=control` |
+| F3 zero-request coverage | no-control `inconclusive` → `blocked_gate`, not `bounded_probe` |
+| F4 HTTP control | the control carries no probe `Authorization`; the probe still does |
+| F5 dossier secrets | Authorization/Cookie and credential-shaped body fields are redacted |
+
+Full suite on Kali after these fixes: `Ran 3979 tests in 1002.806s`,
+`OK (skipped=2)`, `EXIT=0` (`/tmp/suite_d1_fixes.log`).
 
 ## The three seed packs against the fixture
 

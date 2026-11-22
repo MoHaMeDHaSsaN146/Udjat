@@ -5546,36 +5546,39 @@
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `_utcnow()` | 74 | راجع التنفيذ والـcallers في الملف. |
-| `_iso(value: datetime)` | 78 | راجع التنفيذ والـcallers في الملف. |
-| `_statuses(raw: str)` | 84 | راجع التنفيذ والـcallers في الملف. |
-| `_encode_component(value: str)` | 88 | Percent-encode one query value without importing a transport module. |
-| `_encode_query(values: Mapping[str, str])` | 100 | راجع التنفيذ والـcallers في الملف. |
-| `ControlSpec.__post_init__(self)` | 153 | راجع التنفيذ والـcallers في الملف. |
-| `TargetContext.__post_init__(self)` | 183 | راجع التنفيذ والـcallers في الملف. |
-| `TargetContext.resolve_object(self, reference: str)` | 193 | Resolve a pack placeholder; ``None`` means it was not supplied. |
-| `TechniqueResult.to_dict(self)` | 222 | راجع التنفيذ والـcallers في الملف. |
-| `TechniqueResult.to_coverage_cell(self)` | 241 | Record the observation without turning a candidate into a finding. |
-| `TechniqueRunner.__init__(self, pack: TechniquePack, context: TargetContext, fetch: Fetch, *, max_requests: int=MAX_REQUESTS)` | 261 | راجع التنفيذ والـcallers في الملف. |
-| `TechniqueRunner._gate(self)` | 276 | راجع التنفيذ والـcallers في الملف. |
-| `TechniqueRunner.run(self)` | 356 | راجع التنفيذ والـcallers في الملف. |
-| `TechniqueRunner._fetch(self, request: TechniqueRequest)` | 368 | راجع التنفيذ والـcallers في الملف. |
-| `TechniqueRunner._control_request(self, control: ControlSpec, resolved_object: str)` | 381 | راجع التنفيذ والـcallers في الملف. |
-| `TechniqueRunner._run_controls(self)` | 388 | راجع التنفيذ والـcallers في الملف. |
-| `TechniqueRunner._control_passed(self, response: ResponseLike | None, expected: str, method: str='GET')` | 432 | راجع التنفيذ والـcallers في الملف. |
-| `TechniqueRunner._matrix_request(self, identity: str, object_id: str, *, phase: str)` | 448 | راجع التنفيذ والـcallers في الملف. |
-| `TechniqueRunner._owner(self)` | 460 | راجع التنفيذ والـcallers في الملف. |
-| `TechniqueRunner._run_matrix(self)` | 466 | راجع التنفيذ والـcallers في الملف. |
-| `TechniqueRunner._http_request(self, *, identity: str='default', phase: str='probe')` | 563 | راجع التنفيذ والـcallers في الملف. |
-| `TechniqueRunner._run_http(self)` | 594 | راجع التنفيذ والـcallers في الملف. |
-| `TechniqueRunner._observe(self, request: TechniqueRequest, response: ResponseLike | None)` | 655 | راجع التنفيذ والـcallers في الملف. |
-| `TechniqueRunner._status_oracle(self, fp)` | 684 | Apply the pack's declared status expectation, not just 2xx. |
-| `TechniqueRunner._invalid(self, fp, response: ResponseLike)` | 710 | راجع التنفيذ والـcallers في الملف. |
-| `TechniqueRunner._denied(self, fp, response: ResponseLike)` | 723 | راجع التنفيذ والـcallers في الملف. |
-| `TechniqueRunner._soft_404(self, response: ResponseLike)` | 726 | راجع التنفيذ والـcallers في الملف. |
-| `TechniqueRunner._dossier(self)` | 739 | راجع التنفيذ والـcallers في الملف. |
-| `TechniqueRunner._result(self, verdict: Verdict, reason: str, *, requests: Sequence[dict]=(), controls: Sequence[dict]=(), decision: dict | None=None, level: int=0, dossier: dict | None=None)` | 770 | راجع التنفيذ والـcallers في الملف. |
-| `TechniqueRunner._decision_result(self, decision, *, requests: Sequence[dict], controls: Sequence[dict])` | 794 | راجع التنفيذ والـcallers في الملف. |
+| `_utcnow()` | 82 | راجع التنفيذ والـcallers في الملف. |
+| `_iso(value: datetime)` | 86 | راجع التنفيذ والـcallers في الملف. |
+| `_statuses(raw: str)` | 92 | راجع التنفيذ والـcallers في الملف. |
+| `_encode_component(value: str)` | 96 | Percent-encode one query value without importing a transport module. |
+| `_encode_query(values: Mapping[str, str])` | 108 | راجع التنفيذ والـcallers في الملف. |
+| `_redact_headers(headers: Mapping[str, str])` | 113 | Keep header names useful while removing credential values. |
+| `_redact_body(body: str | None)` | 121 | Redact common credential-shaped key/value pairs in a dossier body. |
+| `ControlSpec.__post_init__(self)` | 177 | راجع التنفيذ والـcallers في الملف. |
+| `TargetContext.__post_init__(self)` | 216 | راجع التنفيذ والـcallers في الملف. |
+| `TargetContext.resolve_object(self, reference: str)` | 226 | Resolve a pack placeholder; ``None`` means it was not supplied. |
+| `TechniqueResult.to_dict(self)` | 255 | راجع التنفيذ والـcallers في الملف. |
+| `TechniqueResult.to_coverage_cell(self)` | 274 | Record the observation without turning a candidate into a finding. |
+| `TechniqueRunner.__init__(self, pack: TechniquePack, context: TargetContext, fetch: Fetch, *, max_requests: int=MAX_REQUESTS)` | 298 | راجع التنفيذ والـcallers في الملف. |
+| `TechniqueRunner._gate(self)` | 314 | راجع التنفيذ والـcallers في الملف. |
+| `TechniqueRunner.run(self)` | 394 | راجع التنفيذ والـcallers في الملف. |
+| `TechniqueRunner._fetch(self, request: TechniqueRequest)` | 406 | راجع التنفيذ والـcallers في الملف. |
+| `TechniqueRunner._control_request(self, control: ControlSpec, resolved_object: str)` | 423 | راجع التنفيذ والـcallers في الملف. |
+| `TechniqueRunner._run_controls(self)` | 432 | راجع التنفيذ والـcallers في الملف. |
+| `TechniqueRunner._control_passed(self, response: ResponseLike | None, expected: str, method: str='GET')` | 476 | راجع التنفيذ والـcallers في الملف. |
+| `TechniqueRunner._matrix_request(self, identity: str, object_id: str, *, phase: str)` | 492 | راجع التنفيذ والـcallers في الملف. |
+| `TechniqueRunner._owner(self)` | 504 | راجع التنفيذ والـcallers في الملف. |
+| `TechniqueRunner._owner_baseline(self, response: ResponseLike, fp)` | 510 | Return why the owner response cannot be a comparison baseline. |
+| `TechniqueRunner._run_matrix(self)` | 522 | راجع التنفيذ والـcallers في الملف. |
+| `TechniqueRunner._http_request(self, *, identity: str='default', phase: str='probe', mutate: Mapping[str, str] | None=None)` | 643 | راجع التنفيذ والـcallers في الملف. |
+| `TechniqueRunner._run_http(self)` | 678 | راجع التنفيذ والـcallers في الملف. |
+| `TechniqueRunner._observe(self, request: TechniqueRequest, response: ResponseLike | None)` | 737 | راجع التنفيذ والـcallers في الملف. |
+| `TechniqueRunner._status_oracle(self, fp)` | 766 | Apply the pack's declared status expectation, not just 2xx. |
+| `TechniqueRunner._invalid(self, fp, response: ResponseLike)` | 792 | راجع التنفيذ والـcallers في الملف. |
+| `TechniqueRunner._denied(self, fp, response: ResponseLike)` | 805 | راجع التنفيذ والـcallers في الملف. |
+| `TechniqueRunner._soft_404(self, response: ResponseLike)` | 808 | راجع التنفيذ والـcallers في الملف. |
+| `TechniqueRunner._dossier(self)` | 821 | راجع التنفيذ والـcallers في الملف. |
+| `TechniqueRunner._result(self, verdict: Verdict, reason: str, *, controls: Sequence[dict]=(), decision: dict | None=None, level: int=0, dossier: dict | None=None)` | 852 | راجع التنفيذ والـcallers في الملف. |
+| `TechniqueRunner._decision_result(self, decision, *, controls: Sequence[dict])` | 875 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/techniques/__init__.py
 
@@ -14583,22 +14586,27 @@
 | `_fixture_fetch.fetch(request)` | 45 | راجع التنفيذ والـcallers في الملف. |
 | `_facts(pack)` | 64 | راجع التنفيذ والـcallers في الملف. |
 | `SeedPackRunnerTests.test_idor_pack_is_a_candidate_with_evidence(self)` | 70 | راجع التنفيذ والـcallers في الملف. |
-| `SeedPackRunnerTests.test_owner_baseline_is_fetched_before_a_non_owner_cell(self)` | 98 | راجع التنفيذ والـcallers في الملف. |
-| `SeedPackRunnerTests.test_graphql_pack_is_a_candidate(self)` | 120 | راجع التنفيذ والـcallers في الملف. |
-| `SeedPackRunnerTests.test_jwt_pack_requires_approval_and_sends_nothing(self)` | 144 | راجع التنفيذ والـcallers في الملف. |
-| `GateTests.test_unmet_precondition_skips_without_a_request(self)` | 162 | راجع التنفيذ والـcallers في الملف. |
-| `GateTests.test_draft_outside_a_lab_is_skipped(self)` | 180 | راجع التنفيذ والـcallers في الملف. |
-| `GateTests.test_failed_control_invalidates_before_any_probe(self)` | 195 | راجع التنفيذ والـcallers في الملف. |
-| `GateTests.test_no_executable_control_is_inconclusive(self)` | 212 | راجع التنفيذ والـcallers في الملف. |
-| `SafetyAndHttpTests._pack(self, **overrides)` | 230 | راجع التنفيذ والـcallers في الملف. |
-| `SafetyAndHttpTests._context(self, pack, **overrides)` | 256 | راجع التنفيذ والـcallers في الملف. |
-| `SafetyAndHttpTests.test_state_change_is_a_dossier_and_sends_nothing(self)` | 270 | راجع التنفيذ والـcallers في الملف. |
-| `SafetyAndHttpTests.test_http_read_only_uses_a_control_and_the_mutate_header(self)` | 283 | راجع التنفيذ والـcallers في الملف. |
-| `SafetyAndHttpTests.test_http_read_only_uses_a_control_and_the_mutate_header.fetch(request)` | 287 | راجع التنفيذ والـcallers في الملف. |
-| `SafetyAndHttpTests.test_authn_read_only_still_needs_approval(self)` | 299 | راجع التنفيذ والـcallers في الملف. |
-| `SafetyAndHttpTests.test_unsupported_oracle_is_skipped_without_a_request(self)` | 308 | راجع التنفيذ والـcallers في الملف. |
-| `SafetyAndHttpTests.test_budget_stops_before_a_verdict(self)` | 320 | راجع التنفيذ والـcallers في الملف. |
-| `SafetyAndHttpTests.test_no_network_imports(self)` | 337 | راجع التنفيذ والـcallers في الملف. |
+| `SeedPackRunnerTests.test_owner_baseline_is_fetched_before_a_non_owner_cell(self)` | 101 | راجع التنفيذ والـcallers في الملف. |
+| `SeedPackRunnerTests.test_graphql_pack_is_a_candidate(self)` | 123 | راجع التنفيذ والـcallers في الملف. |
+| `SeedPackRunnerTests.test_jwt_pack_requires_approval_and_sends_nothing(self)` | 147 | راجع التنفيذ والـcallers في الملف. |
+| `GateTests.test_unmet_precondition_skips_without_a_request(self)` | 165 | راجع التنفيذ والـcallers في الملف. |
+| `GateTests.test_draft_outside_a_lab_is_skipped(self)` | 183 | راجع التنفيذ والـcallers في الملف. |
+| `GateTests.test_failed_control_invalidates_before_any_probe(self)` | 198 | راجع التنفيذ والـcallers في الملف. |
+| `GateTests.test_no_executable_control_is_inconclusive(self)` | 215 | راجع التنفيذ والـcallers في الملف. |
+| `SafetyAndHttpTests._pack(self, **overrides)` | 235 | راجع التنفيذ والـcallers في الملف. |
+| `SafetyAndHttpTests._context(self, pack, **overrides)` | 261 | راجع التنفيذ والـcallers في الملف. |
+| `SafetyAndHttpTests.test_state_change_is_a_dossier_and_sends_nothing(self)` | 275 | راجع التنفيذ والـcallers في الملف. |
+| `SafetyAndHttpTests.test_http_read_only_uses_a_control_and_the_mutate_header(self)` | 288 | راجع التنفيذ والـcallers في الملف. |
+| `SafetyAndHttpTests.test_http_read_only_uses_a_control_and_the_mutate_header.fetch(request)` | 292 | راجع التنفيذ والـcallers في الملف. |
+| `SafetyAndHttpTests.test_http_control_does_not_reuse_the_probe_authorization(self)` | 307 | راجع التنفيذ والـcallers في الملف. |
+| `SafetyAndHttpTests.test_http_control_does_not_reuse_the_probe_authorization.fetch(request)` | 314 | راجع التنفيذ والـcallers في الملف. |
+| `SafetyAndHttpTests.test_dossier_redacts_authorization_cookie_and_body_secret(self)` | 327 | راجع التنفيذ والـcallers في الملف. |
+| `SafetyAndHttpTests.test_invalid_owner_baseline_never_confirms_a_non_owner(self)` | 354 | راجع التنفيذ والـcallers في الملف. |
+| `SafetyAndHttpTests.test_invalid_owner_baseline_never_confirms_a_non_owner.fetch(request)` | 373 | راجع التنفيذ والـcallers في الملف. |
+| `SafetyAndHttpTests.test_authn_read_only_still_needs_approval(self)` | 396 | راجع التنفيذ والـcallers في الملف. |
+| `SafetyAndHttpTests.test_unsupported_oracle_is_skipped_without_a_request(self)` | 405 | راجع التنفيذ والـcallers في الملف. |
+| `SafetyAndHttpTests.test_budget_stops_before_a_verdict(self)` | 417 | راجع التنفيذ والـcallers في الملف. |
+| `SafetyAndHttpTests.test_no_network_imports(self)` | 434 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_techniques.py
 

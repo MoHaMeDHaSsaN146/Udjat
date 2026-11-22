@@ -22,11 +22,21 @@ controls + 3 cells); JWT `jwt-jwk-header-injection` = **requires_approval**
 (`manual`, 0 requests). Every result carries `evidence_id` and `last_run`.
 The output is recorded in `docs/TECHNIQUE-RUNNER-EVIDENCE-2026-11-22.md`.
 
-**Tests.** `tests/test_technique_runner.py`: 14 cases, including owner
-baseline ordering, failed control, unmet precondition, draft outside lab,
-AUTHN approval, state-change dossier, budget, unsupported oracle, and an AST
-check that the module imports no network client. Focused run on Kali:
-`Ran 14 tests ... OK`, `RC=0`.
+**Tests.** `tests/test_technique_runner.py`: 17 cases, including owner
+baseline ordering/validation, failed control, unmet precondition, draft
+outside lab, AUTHN approval, state-change dossier, budget, unsupported oracle,
+control-request evidence, zero-request coverage honesty, HTTP control
+independence, dossier redaction, and an AST check that the module imports no
+network client. Focused run on Kali: `Ran 17 tests ... OK`, `RC=0`.
+
+**Review fixes.** Agent-2's D1 review found F1 (invalid owner baseline could
+confirm a non-owner), F4 (HTTP controls reused the probe mutation), F2
+(control requests missing from evidence), F3 (zero-request inconclusive
+claimed `bounded_probe`) and F5 (raw credentials in a dossier). The follow-up
+validates each owner baseline per object, gives `ControlSpec` an independent
+`mutate`, logs every fetch with its phase, maps zero-request inconclusive to
+`blocked_gate`, and redacts sensitive dossier headers/body fields. The
+regression cases are listed in `docs/TECHNIQUE-RUNNER-EVIDENCE-2026-11-22.md`.
 
 **Boundary.** Track D1 does not edit `matrix_runner.py`, `scope.py`,
 `sessions.py`, `scan.py`, `app/techniques/*`, `coverage.py` or `oracles.py`;
@@ -34,9 +44,9 @@ the real transport/session bridge remains Track D2. No schema/loader defect
 was found.
 
 **Full suite.** On Kali, under `Agent Talk/SUITE_LOCK.md`, after freezing the
-code: `Ran 3976 tests in 1313.740s`, `OK (skipped=2)`, `EXIT=0`
-(`/tmp/suite_d1_final.log`). 3976 = 3950 baseline + 14 D1 + 12 D2 adapter
-tests (`fce46cb`); the D1 test lines are present in the log.
+code: `Ran 3979 tests in 1002.806s`, `OK (skipped=2)`, `EXIT=0`
+(`/tmp/suite_d1_fixes.log`). 3979 = 3976 + the three new D1 regression cases
+for F1/F4/F5; the focused D1 file itself now has 17 cases.
 
 ## CRLF header-reflection probe — agent-1 benchmark round (2026-11-21)
 
