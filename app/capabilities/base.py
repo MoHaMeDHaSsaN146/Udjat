@@ -25,6 +25,9 @@ from typing import Callable
 
 MAX_BODY = 200_000
 TIMEOUT = 10
+READ_ONLY = "read_only"
+STATE_CHANGING = "state_changing"
+INTENTS = frozenset({READ_ONLY, STATE_CHANGING})
 
 _DENIED = (401, 403, 404)
 _PLACEHOLDER_RE = re.compile(r"\{([A-Za-z_][A-Za-z0-9_]*)\}|<([A-Za-z_][A-Za-z0-9_]*)>|:([A-Za-z_][A-Za-z0-9_]*)")
@@ -88,7 +91,15 @@ class Context:
     # -- transport -----------------------------------------------------
     def request(self, method: str, url: str, *, headers: dict | None = None,
                 json_body=None, body: bytes | None = None,
-                timeout: int | None = None) -> dict:
+                timeout: int | None = None,
+                intent: str = STATE_CHANGING) -> dict:
+        # The HTTP method alone does not describe intent: GraphQL reads are
+        # POSTs, and so are password changes.  A probe declares the stronger
+        # fact explicitly; anything undeclared stays state-changing and needs
+        # the operator's approval.
+        if intent not in INTENTS:
+            raise ValueError(
+                f"intent must be one of {sorted(INTENTS)}, not {intent!r}")
         if self.requests >= self.max_requests:
             return {"status": 0, "headers": {}, "body": b"", "url": url,
                     "error": "request budget exhausted"}
@@ -102,6 +113,12 @@ class Context:
             merged.setdefault("Content-Type", "application/json")
         req = urllib.request.Request(url, data=data, method=method.upper(),
                                      headers=merged)
+        if intent == READ_ONLY and method.upper() not in ("GET", "HEAD",
+                                                          "OPTIONS"):
+            # scope.urlopen routes this through mutation.readonly(), which
+            # writes the same audit log as an approved request instead of
+            # silently skipping the gate.
+            req._udjat_mutation = "readonly"
         try:
             with self.opener(req, timeout=timeout or self.timeout) as resp:
                 try:
@@ -201,6 +218,7 @@ class IdentityRead:
     graphql_variable: str = "id"
     label: str = ""
     chosen: str = ""
+    INTENT = READ_ONLY
 
     def _url(self, ident: str) -> str:
         if self.kind == "query":
@@ -218,13 +236,15 @@ class IdentityRead:
         if transport == "post":
             if self.kind == "query":
                 return self.ctx.send("POST", self.ctx.url(self.route),
-                                     headers=headers,
+                                     headers=headers, intent=self.INTENT,
                                      json_body={self.field: ident})
             return self.ctx.send("POST", self._url(ident), headers=headers,
+                                 intent=self.INTENT,
                                  json_body={self.path_field: ident})
         if transport == "graphql":
             return self.ctx.send(
                 "POST", self.ctx.url(self.graphql_route), headers=headers,
+                intent=self.INTENT,
                 json_body={"query": self.graphql_query,
                            "variables": {self.graphql_variable: ident}})
         raise ValueError(f"unknown transport {transport!r}")
@@ -559,6 +579,7 @@ def dossier(capability: str, category: str, ctx: Context, title: str,
 
 
 __all__ = ["Context", "Result", "IdentityRead", "ReadyRequest", "ok",
+           "INTENTS", "READ_ONLY", "STATE_CHANGING",
            "denied", "text", "payload", "field_names", "json_values",
            "find_key", "scalar_paths", "carries_value", "absent_id",
            "owner_attribution", "nest_body", "fill", "similar", "dossier",

@@ -15,11 +15,12 @@ stored.
 """
 from __future__ import annotations
 
-from app.capabilities.base import Context, Result, payload, text
+from app.capabilities.base import Context, READ_ONLY, Result, payload, text
 
 NAME = "graphql_batching_probe"
 CATEGORY = "INFO"
 MODE = "probe"
+INTENT = READ_ONLY
 
 _QUERY = "{__typename}"
 _BATCH = [{"query": _QUERY}, {"query": _QUERY}]
@@ -44,7 +45,7 @@ def run(ctx: Context) -> list[Result]:
             "profile.routes.graphql or a discovered route whose path names "
             "GraphQL is required; the probe never guesses an endpoint")]
     url = ctx.url(route)
-    single = ctx.send("POST", url, headers=ctx.headers,
+    single = ctx.send("POST", url, headers=ctx.headers, intent=INTENT,
                       json_body={"query": _QUERY})
     if int(single.get("status") or 0) == 0:
         return [Result(
@@ -63,7 +64,8 @@ def run(ctx: Context) -> list[Result]:
             f"POST {route}: status={single.get('status')}; "
             "the endpoint did not execute a plain __typename selection",
             url=url, status=int(single.get("status") or 0))]
-    batched = ctx.send("POST", url, headers=ctx.headers, json_body=_BATCH)
+    batched = ctx.send("POST", url, headers=ctx.headers, intent=INTENT,
+                       json_body=_BATCH)
     status = int(batched.get("status") or 0)
     node = payload(batched)
     executed = (isinstance(node, list) and len(node) == len(_BATCH)

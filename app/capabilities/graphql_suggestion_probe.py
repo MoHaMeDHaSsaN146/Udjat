@@ -17,11 +17,12 @@ from __future__ import annotations
 
 import re
 
-from app.capabilities.base import Context, Result, payload, text
+from app.capabilities.base import Context, READ_ONLY, Result, payload, text
 
 NAME = "graphql_suggestion_probe"
 CATEGORY = "API"
 MODE = "probe"
+INTENT = READ_ONLY
 
 _UNKNOWN_FIELD = "udjatNoSuchField"
 _SUGGEST = re.compile(
@@ -74,7 +75,7 @@ def run(ctx: Context) -> list[Result]:
             "GraphQL is required; the probe never guesses an endpoint")]
     url = ctx.url(route)
 
-    control = ctx.send("POST", url, headers=ctx.headers,
+    control = ctx.send("POST", url, headers=ctx.headers, intent=INTENT,
                        json_body={"query": "{ __typename }"})
     status = int(control.get("status") or 0)
     if status in (401, 403, 429):
@@ -95,7 +96,7 @@ def run(ctx: Context) -> list[Result]:
             f"{route}: status={status}; errors={control_messages[:2]}",
             url=url, status=status)]
 
-    probe = ctx.send("POST", url, headers=ctx.headers,
+    probe = ctx.send("POST", url, headers=ctx.headers, intent=INTENT,
                      json_body={"query": "{ " + _UNKNOWN_FIELD + " }"})
     probe_status = int(probe.get("status") or 0)
     if probe_status == 0:

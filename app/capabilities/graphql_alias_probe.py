@@ -18,11 +18,12 @@ from __future__ import annotations
 
 import time
 
-from app.capabilities.base import Context, Result, payload, text
+from app.capabilities.base import Context, READ_ONLY, Result, payload, text
 
 NAME = "graphql_alias_probe"
 CATEGORY = "INFO"
 MODE = "probe"
+INTENT = READ_ONLY
 
 _ALIASES = ("a", "b", "c")
 _BASELINE = "{ a: __typename }"
@@ -52,7 +53,7 @@ def run(ctx: Context) -> list[Result]:
             "GraphQL is required; the probe never guesses an endpoint")]
     url = ctx.url(route)
     started = time.monotonic()
-    base = ctx.send("POST", url, headers=ctx.headers,
+    base = ctx.send("POST", url, headers=ctx.headers, intent=INTENT,
                     json_body={"query": _BASELINE})
     base_ms = round((time.monotonic() - started) * 1000, 2)
     if int(base.get("status") or 0) in (401, 403, 429):
@@ -70,7 +71,7 @@ def run(ctx: Context) -> list[Result]:
             status=int(base.get("status") or 0))]
     base_bytes = len(text(base).encode())
     started = time.monotonic()
-    amplified = ctx.send("POST", url, headers=ctx.headers,
+    amplified = ctx.send("POST", url, headers=ctx.headers, intent=INTENT,
                          json_body={"query": _AMPLIFIED})
     amp_ms = round((time.monotonic() - started) * 1000, 2)
     status = int(amplified.get("status") or 0)

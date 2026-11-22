@@ -11,11 +11,12 @@ from __future__ import annotations
 
 import uuid
 
-from app.capabilities.base import Context, Result, fill, text
+from app.capabilities.base import Context, READ_ONLY, Result, fill, text
 
 NAME = "xxe_entity_probe"
 CATEGORY = "INPVAL"
 MODE = "probe"
+INTENT = READ_ONLY
 
 _HINTS = (r"xml|soap|import|feed|upload|parse",)
 
@@ -42,8 +43,10 @@ def run(ctx: Context) -> list[Result]:
     canary = "udjat" + uuid.uuid4().hex[:10]
     headers = {**ctx.headers, "Content-Type": "application/xml"}
 
-    plain = ctx.send("POST", url, headers=headers, body=_body(canary, False))
-    entity = ctx.send("POST", url, headers=headers, body=_body(canary, True))
+    plain = ctx.send("POST", url, headers=headers, intent=INTENT,
+                     body=_body(canary, False))
+    entity = ctx.send("POST", url, headers=headers, intent=INTENT,
+                      body=_body(canary, True))
     if int(plain.get("status") or 0) == 0 or int(entity.get("status") or 0) == 0:
         return [Result(
             NAME, CATEGORY, "blocked",

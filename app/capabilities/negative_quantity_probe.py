@@ -21,11 +21,13 @@ from __future__ import annotations
 import json
 import re
 
-from app.capabilities.base import Context, Result, payload, text
+from app.capabilities.base import (Context, READ_ONLY, Result, payload,
+                                   text)
 
 NAME = "negative_quantity_probe"
 CATEGORY = "BUSLOGIC"
 MODE = "probe"
+INTENT = READ_ONLY
 
 _TOTAL_KEYS = ("grand_total", "grandtotal", "total", "amount", "subtotal",
                "price", "total_price")
@@ -66,7 +68,7 @@ def _ask(ctx: Context, spec: dict, quantity: str) -> dict:
     method = str(spec.get("method") or "GET").upper()
     if method == "POST":
         return ctx.send("POST", ctx.url(path), headers=ctx.headers,
-                        json_body={param: quantity})
+                        intent=INTENT, json_body={param: quantity})
     separator = "&" if "?" in path else "?"
     return ctx.get(ctx.url(path + separator + param + "=" + quantity),
                    headers=ctx.headers)

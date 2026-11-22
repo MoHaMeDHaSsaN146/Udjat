@@ -17,11 +17,12 @@ import json
 import urllib.parse
 from decimal import Decimal, InvalidOperation
 
-from app.capabilities.base import Context, Result
+from app.capabilities.base import Context, READ_ONLY, Result
 
 NAME = "rounding_probe"
 CATEGORY = "BUSINESS"
 MODE = "probe"
+INTENT = READ_ONLY
 
 
 def _dig(node, path: str):
@@ -54,8 +55,10 @@ def _attempt(ctx: Context, url: str, cfg: dict, quantity: str) -> dict:
     if str(cfg.get("content_type") or "json").lower() == "form":
         body = urllib.parse.urlencode(values).encode()
         headers["Content-Type"] = "application/x-www-form-urlencoded"
-        return ctx.request("POST", url, headers=headers, body=body)
-    return ctx.request("POST", url, headers=headers, json_body=values)
+        return ctx.request("POST", url, headers=headers, intent=INTENT,
+                           body=body)
+    return ctx.request("POST", url, headers=headers, intent=INTENT,
+                       json_body=values)
 
 
 def run(ctx: Context) -> list[Result]:

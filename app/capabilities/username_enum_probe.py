@@ -21,11 +21,14 @@ import difflib
 import re
 import urllib.parse
 
-from app.capabilities.base import Context, Result
+from app.capabilities.base import Context, STATE_CHANGING, Result
 
 NAME = "username_enum_probe"
 CATEGORY = "INFO"
 MODE = "probe"
+# Two failed logins can advance a lockout counter; this stays state-changing
+# even though the probe itself never sends a valid password.
+INTENT = STATE_CHANGING
 
 _TAGS = re.compile(r"<(script|style)\b.*?</\1>", re.I | re.S)
 _MARKUP = re.compile(r"<[^>]+>")
@@ -54,8 +57,10 @@ def _attempt(ctx: Context, url: str, cfg: dict, user: str) -> dict:
     if str(cfg.get("content_type") or "json").lower() == "form":
         body = urllib.parse.urlencode(values).encode()
         headers["Content-Type"] = "application/x-www-form-urlencoded"
-        return ctx.request("POST", url, headers=headers, body=body)
-    return ctx.request("POST", url, headers=headers, json_body=values)
+        return ctx.request("POST", url, headers=headers, intent=INTENT,
+                           body=body)
+    return ctx.request("POST", url, headers=headers, intent=INTENT,
+                       json_body=values)
 
 
 def run(ctx: Context) -> list[Result]:

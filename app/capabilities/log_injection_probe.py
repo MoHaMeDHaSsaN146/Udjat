@@ -11,11 +11,12 @@ from __future__ import annotations
 
 import uuid
 
-from app.capabilities.base import Context, Result, text
+from app.capabilities.base import Context, READ_ONLY, Result, text
 
 NAME = "log_injection_probe"
 CATEGORY = "INPVAL"
 MODE = "probe"
+INTENT = READ_ONLY
 
 
 def run(ctx: Context) -> list[Result]:
@@ -36,7 +37,7 @@ def run(ctx: Context) -> list[Result]:
     injection = f"{canary}\nudjat-log-line"
     sink_url = ctx.url(sink)
     send = ctx.send("POST" if "POST" in (ctx.profile.get("methods") or [])
-                    else "GET", sink_url,
+                    else "GET", sink_url, intent=INTENT,
                     json_body={"q": injection} if "POST" in
                     (ctx.profile.get("methods") or []) else None,
                     headers=ctx.headers)

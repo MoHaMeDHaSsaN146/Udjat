@@ -212,7 +212,14 @@ remain the enforcement point; no POST check was moved into the safe profile.
 (2026-11-20). A caller that already obtained approval marks its Request
 `_udjat_mutation="approved"`; a fixed GraphQL query marks `"readonly"`, which
 `mutation.readonly` records in the same audit log instead of skipping silently.
-The per-project TLS opt-in is scoped by `app/tls_policy.py`: a refcounted
+`Context.request` now carries an explicit `intent` (`read_only` or
+`state_changing`, default fail-closed `state_changing`), so a POST is not
+refused merely because it is a POST: the capability modules that own a fixed
+read-only query or a quote/preview request pass `intent="read_only"` and the
+marker is set for them. The state-changing modules keep the unmarked default
+and still require approval; `username_enum_probe` is deliberately
+`state_changing` because failed logins can advance a lockout counter. The
+per-project TLS opt-in is scoped by `app/tls_policy.py`: a refcounted
 context manager captures the original `ssl` default on entry and restores it
 when the last scan that asked for it exits, so one project can no longer
 disable certificate verification for the whole dashboard process.

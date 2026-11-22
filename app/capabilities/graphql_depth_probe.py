@@ -15,11 +15,12 @@ only two requests are made; the cost curve beyond that is not exercised.
 """
 from __future__ import annotations
 
-from app.capabilities.base import Context, Result, payload, text
+from app.capabilities.base import Context, READ_ONLY, Result, payload, text
 
 NAME = "graphql_depth_probe"
 CATEGORY = "API"
 MODE = "probe"
+INTENT = READ_ONLY
 
 _INTROSPECTION = (
     "query UdjatSchema { __schema { queryType { name } types { name kind "
@@ -128,7 +129,7 @@ def run(ctx: Context) -> list[Result]:
             "GraphQL is required; the probe never guesses an endpoint")]
     url = ctx.url(route)
 
-    schema_response = ctx.send("POST", url, headers=ctx.headers,
+    schema_response = ctx.send("POST", url, headers=ctx.headers, intent=INTENT,
                                json_body={"query": _INTROSPECTION})
     status = int(schema_response.get("status") or 0)
     if status in (401, 403, 429):
@@ -161,7 +162,7 @@ def run(ctx: Context) -> list[Result]:
 
     shallow = _query(prefix, cycle, 1)
     deep = _query(prefix, cycle, _DEPTH)
-    base = ctx.send("POST", url, headers=ctx.headers,
+    base = ctx.send("POST", url, headers=ctx.headers, intent=INTENT,
                     json_body={"query": shallow})
     base_status = int(base.get("status") or 0)
     base_errors = _errors(base)
@@ -172,7 +173,7 @@ def run(ctx: Context) -> list[Result]:
             f"status={base_status}; errors={base_errors[:3]}; query={shallow[:200]}",
             url=url, status=base_status)]
 
-    deep_response = ctx.send("POST", url, headers=ctx.headers,
+    deep_response = ctx.send("POST", url, headers=ctx.headers, intent=INTENT,
                              json_body={"query": deep})
     deep_status = int(deep_response.get("status") or 0)
     deep_errors = _errors(deep_response)

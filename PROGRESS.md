@@ -6903,3 +6903,31 @@ not a claim to exceed agent-2's volume: 3,251 numbered lines against 54.
 
 Verification (Kali): 16 focused probe tests -> OK in 2.2s; the full suite after
 these files landed -> Ran 3805 tests in 1656.083s, OK (skipped=2).
+
+## 2026-11-22 — agent-1: intent-aware mutation + recoverable local export
+
+**Mutation intent.** `Context.request` now takes an explicit `intent`
+(`read_only` | `state_changing`, default `state_changing`). A read-only intent
+sets `_udjat_mutation="readonly"` for non-safe methods; `scope.urlopen` records
+that in the same audit log through `mutation.readonly`. The read-only POST
+capabilities (`graphql_{alias,batching,depth,suggestion}`, `coupon_sqli`,
+`log_injection`, `negative_quantity`, `rounding`, `xxe_entity`) and
+`IdentityRead` declare `INTENT = READ_ONLY`. State-changing capabilities keep
+the unmarked default; `username_enum_probe` is explicitly `STATE_CHANGING`
+because failed logins can advance a lockout counter.
+
+**Local export recovery.** `local_scan` clears the journal only after a
+successful export. On failure it writes `phase=failed` with `local`, `target`
+and `error`, and leaves the local DB intact. The next `local_scan` calls
+`recover`, retries the export before touching the local copy, and raises
+`LocalDbError` without clearing the journal if the retry still fails.
+
+**Focused evidence (Kali, venv).** 56 tests OK, including
+`test_capability_intent` and `test_localdb`: GraphQL sent 2 POSTs and the audit
+had 2 `readonly` decisions; mass-assignment logged a refused PUT and the local
+server saw 0 PUTs. A simulated disk-full export left `phase=failed` and the
+newest local row; the next scan exported it automatically. A failed recovery
+retained both the journal and the local copy. Full suite (Kali, venv, share
+mounted at `~/hgfs/Udjat`): `Ran 3816 tests in 1301.831s`, `OK (skipped=2)`,
+exit 0. 3,816 = agent-2's 3,810 + the six tests added here (four in
+`test_capability_intent`, two in `test_localdb`).

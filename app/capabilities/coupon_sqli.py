@@ -9,11 +9,13 @@ from __future__ import annotations
 
 import re
 
-from app.capabilities.base import Context, Result, nest_body, text
+from app.capabilities.base import (Context, READ_ONLY, Result, nest_body,
+                                   text)
 
 NAME = "coupon_sqli"
 CATEGORY = "INPVAL"
 MODE = "probe"
+INTENT = READ_ONLY
 
 _ERROR_RE = re.compile(
     r"(?i)(sqlstate|syntax error|unterminated quoted|psycopg|pg_query|"
@@ -33,13 +35,13 @@ def run(ctx: Context) -> list[Result]:
     benign = str(ctx.setting("benign_value", "udjat-no-such-coupon"))
     quoted = str(ctx.setting("quote_value", benign + "'"))
     base = ctx.send("POST", ctx.url(route), headers=ctx.headers,
-                    json_body=nest_body(field, benign))
+                    intent=INTENT, json_body=nest_body(field, benign))
     if base.get("error"):
         return [Result(NAME, CATEGORY, "blocked",
                        "Coupon baseline could not be sent",
                        str(base.get("error")), url=ctx.url(route))]
     probe = ctx.send("POST", ctx.url(route), headers=ctx.headers,
-                     json_body=nest_body(field, quoted))
+                     intent=INTENT, json_body=nest_body(field, quoted))
     base_body, probe_body = text(base), text(probe)
     base_error = bool(_ERROR_RE.search(base_body))
     probe_error = bool(_ERROR_RE.search(probe_body))

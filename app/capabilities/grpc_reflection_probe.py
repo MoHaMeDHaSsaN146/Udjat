@@ -25,11 +25,14 @@ import struct
 import time
 from urllib.parse import urlsplit
 
-from app.capabilities.base import Context, Result
+from app.capabilities.base import Context, READ_ONLY, Result
 
 NAME = "grpc_reflection_probe"
 CATEGORY = "API"
 MODE = "probe"
+# Speaks HTTP/2 directly rather than through Context; the declaration records
+# that the single list_services call is a read.
+INTENT = READ_ONLY
 
 _V1ALPHA = "/grpc.reflection.v1alpha.ServerReflection/ServerReflectionInfo"
 _V1 = "/grpc.reflection.v1.ServerReflection/ServerReflectionInfo"

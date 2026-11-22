@@ -22,6 +22,10 @@ import tempfile
 JOURNAL = ".sync-journal.json"
 
 
+class LocalDbError(RuntimeError):
+    """A local scan could not be exported; the journal names the saved copy."""
+
+
 def local_dir() -> Path:
     base = os.environ.get("UDJAT_LOCAL_DB_DIR")
     path = Path(base) if base else Path(tempfile.gettempdir()) / "udjat-local-db"
@@ -97,8 +101,18 @@ def recover(project) -> str | None:
         _clear_journal(project_dir)
         return None
     local = Path(state.get("local", ""))
+    target = Path(state.get("target") or project.db_path)
     if local.is_file():
-        export(local, Path(project.db_path))
+        try:
+            export(local, target)
+        except Exception as exc:
+            # Keep the newest copy and the journal: the next run must retry
+            # this export before it is allowed to overwrite the local copy.
+            _write_journal(project_dir, "failed", local=str(local),
+                           target=str(target),
+                           error=f"{type(exc).__name__}: {exc}")
+            raise LocalDbError(
+                f"recovery export failed; newest data remains at {local}") from exc
         _clear_journal(project_dir)
         return "recovered"
     _clear_journal(project_dir)
@@ -126,5 +140,9 @@ def local_scan(project, enabled: bool = True):
         _write_journal(project.project_dir, "syncing", local=str(local), target=str(target))
         try:
             export(local, target)
-        finally:
-            _clear_journal(project.project_dir)
+        except Exception as exc:
+            _write_journal(project.project_dir, "failed", local=str(local),
+                           target=str(target),
+                           error=f"{type(exc).__name__}: {exc}")
+            raise
+        _clear_journal(project.project_dir)
