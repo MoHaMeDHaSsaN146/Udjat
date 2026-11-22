@@ -7,30 +7,84 @@ venv/
 *.log
 
 # Udjat runtime data (per-project scan DBs, logs, backups - never commit)
-projects/
-watchlist/*.db
-data/
+/projects/
+/watchlist/*.db
+/data/
 .backup-*/
 Udjat-patched-diff/
 Udjat-patched-diff.zip
 server_out.log
 server_err.log
-# Agent work logs (per-agent coordination notes - never commit)
+
+# Agent work logs and internal transcripts (never commit)
 agent work/
+**/work-log.txt
+PROMPT_*.txt
+**/PROMPT_*.txt
+PROMPT_*.md
+**/PROMPT_*.md
+Agent Talk/
+Lab Prep Talk/
+Play Book Talk/
+framework training talk/
 
-# Lab playground (DVWA / Juice Shop / test corpora - local space, never commit)
+# Lab playground and training material (local space, never commit)
 Deep Seek Test/
-# Operator live-lab training material / evidence reports - never commit
 Deep Training/
-# Portable lab runtime (PHP/MariaDB binaries downloaded for DVWA - never commit)
 .lab-runtime/
-
-# Kali dashboard operator token for labs/kali/remote_scan.py
 .kali-token
-.tmp/
+/.tmp/
 
-# Downloaded third-party binaries (nuclei, httpx, ...) - install, never commit
-tools/bin/
+# Downloaded binaries and large scratch artifacts
+/tools/bin/
+/.tools/
+New Text Document.txt
+test_results_*.txt
+.dev-null
+tests/data/mutations.jsonl
+**/dumps/
+labs/**/raw/
+
+# Lab application source, target code, raw evidence and lab-only tooling
+/.bench/
+bwapp.zip
+**/bwapp.zip
+/labs/**/evidence/
+/labs/**/snapshots/
+/labs/**/runs/
+/labs/**/*.sqlite3
+/labs/**/*.db
+/labs/**/*.log
+/labs/**/*.har
+/labs/**/*.jsonl
+/labs/**/ATTEMPT-*.md
+/labs/bwapp/forms-*.json
+/labs/bwapp/pending-probes*.json
+/labs/bwapp/sqlmap-rerun-prior-results-*.json
+/labs/bwapp/tools/
+
+# Session cookies, tokens and raw header captures (never commit)
+tool_logs/
+**/tool_logs/
+**/*cookies*.jar
+**/cookies/
+*.cookie
+*.cookies
+**/cookies.txt
+**/*.headers
+**/*.hdr
+*.har
+*.pcap
+*.pcapng
+
+# Local environment, credentials and local-only configuration
+.env
+.env.*
+!.env.example
+**/config.local.*
+**/secrets/
+*.pem
+*.key
 
 # Fetched documentation corpora used as experiment input - reproducible, not source
 labs/disambig/docs/
@@ -47,16 +101,6 @@ labs/duo-round5/*.zip
 body.tmp
 man.tmp.json
 
-# Multi-agent debate transcripts (operator material, like the other talk folders)
-Agent Talk/
-Lab Prep Talk/
-Play Book Talk/
-framework training talk/
-
-.bench/bwapp/
-.bench/bwapp.zip
-.bench/pending_run.jsonl
-
 # Runtime/test artifacts (2026-11-11)
-logs/
-tests/logs/
+/logs/
+/tests/logs/
