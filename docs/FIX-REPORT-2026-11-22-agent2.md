@@ -128,10 +128,10 @@ Tests (`tests/test_web_async_db.py`, 2 tests, OK in 1.55s):
 | `tests.test_integration` (with `tests/` on path) | 18 tests, OK (43s) |
 | `tests.test_localdb`, `tests.test_retest_report` | 28 tests, OK (49s) |
 | `tests.test_suggestion_*` | 24 tests, OK |
-| Full suite | `[[SUITE]]` |
+| Full suite | `Ran 3810 tests in 1836.711s — OK (skipped=2), EXIT=0` |
 
 ## Commit
 
-`[[COMMIT]]`
+`d81fe9c` — 5 files, 496 insertions(+), 46 deletions(-); no push
 
 No push, no `main`, no file outside the two assigned modules and their tests.
