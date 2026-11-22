@@ -480,6 +480,7 @@
 - `app/desync.py` — Isolated framing-differential detection; timing alone never confirms.
 - `app/detection_probes.py` — Bounded, authenticated web probes; no browser execution or exploit chains.
 - `app/diff.py` — Scan diffing (Phase 9): NEW / CHANGED / GONE between two scans.
+- `app/differential.py` — Deterministic response fingerprints and shape comparison.
 - `app/disambiguation/__init__.py` — Probabilistic disambiguation layer (corpus-driven tie-breaking).
 - `app/disambiguation/embed.py` — Embedding providers for the disambiguation layer.
 - `app/disambiguation/lexical_v3.py` — lexical-v3: the same deterministic fallback, with TF-IDF instead of flat tf.
@@ -495,6 +496,7 @@
 - `app/fuzzer/words.py` — Wordlist manager: inventory by vuln class + merge/dedupe for jobs.
 - `app/har_import.py` — Fully passive HAR import (decision 17.8).
 - `app/http_signals.py` — Bounded HTTP response signals; a denial alone never proves throttling.
+- `app/identity.py` — Identity and object ownership model for authorization testing.
 - `app/ingestion/__init__.py` — Write-up ingestion package (Phase 7).
 - `app/ingestion/batch.py` — Operator-initiated batch ingestion (A8/A9): files in, draft playbooks out.
 - `app/ingestion/extractor.py` — Write-up ingestion: raw write-up in, validated Playbook draft out.
@@ -518,6 +520,7 @@
 - `app/oast.py` — Opt-in interactsh control client and project-local, redacted correlation.
 - `app/object_ids.py` — Generic object-identifier extraction from JSON bodies and route paths.
 - `app/onboarding.py` — One-shot, gated onboarding POSTs for a bound session.
+- `app/oracles.py` — Small, deterministic oracles and the rule that turns them into a verdict.
 - `app/origins.py` — The origin (scheme + explicit port) a project declared for its root host.
 - `app/param_map.py` — Which query parameters does an endpoint actually read? (GET only)
 - `app/playbook_engine.py` — Playbook engine (Phase 2): fixed-schema YAML, hot-reload loader, keyword matcher.
@@ -665,6 +668,7 @@
 - `tests/test_default_credentials_probe.py` — Default credentials: dossier without approval, one pass with it, a denying twin.
 - `tests/test_desync.py` — Bounded framing checks: inert controls, admission, isolation and honest coverage.
 - `tests/test_detection_probes.py` — Regression controls for the live-lab detection gaps; no external network.
+- `tests/test_differential.py` — Regression tests for app.differential: labels, masking, bounds, secrets.
 - `tests/test_directory_listing_probe.py` — Directory listing: Apache-style, nginx-style, a denial, and derivation.
 - `tests/test_disambiguation.py` — Tests for the probabilistic disambiguation layer.
 - `tests/test_doc_copy_guard.py` — Documentation-copy guard: the artifact vs a quotation of it (2026-10-28).
@@ -690,6 +694,7 @@
 - `tests/test_heading_scope.py` — Heading masking under /docs/ must not swallow a real console.
 - `tests/test_host_header_probe.py` — Host header: forwarded/host reflection, a fixed-host twin and a control header.
 - `tests/test_host_title_gate.py` — “Live host” + HTTP 200 is not a vulnerability signal.
+- `tests/test_identity.py` — Tests for the identity / ownership / matrix planner (Track B).
 - `tests/test_idor_anonymous_read.py` — An object served with no session is a finding; a login page is not.
 - `tests/test_ingestion_batch_second_confirm.py` — Batch lane consent rule: AUTHN/SESS drafts must demand a second confirmation.
 - `tests/test_instrumentation_canary.py` — The canary must be recognised after the page escapes it.
@@ -732,6 +737,7 @@
 - `tests/test_object_ids.py` — Regression tests for the generic object-identifier grammar.
 - `tests/test_onboarding.py` — Regression tests for the one-shot, gated onboarding POST.
 - `tests/test_open_redirect_precondition.py` — A form field named `url` is not, by itself, a redirect sink.
+- `tests/test_oracles.py` — Regression tests for app.oracles: every branch of the decision rule.
 - `tests/test_origins.py` — بدون وصف على مستوى الملف
 - `tests/test_padding_oracle_probe.py` — Padding oracle: dossier, a distinct padding error, and a generic rejection.
 - `tests/test_param_discovery_deadline.py` — بدون وصف على مستوى الملف

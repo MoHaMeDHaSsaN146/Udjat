@@ -6931,3 +6931,31 @@ retained both the journal and the local copy. Full suite (Kali, venv, share
 mounted at `~/hgfs/Udjat`): `Ran 3816 tests in 1301.831s`, `OK (skipped=2)`,
 exit 0. 3,816 = agent-2's 3,810 + the six tests added here (four in
 `test_capability_intent`, two in `test_localdb`).
+
+## 2026-11-22 — red-team round: evidence core + identity planner
+
+Two parallel tracks, cross-reviewed, on `precision-review-2026-11-15`.
+
+**Track A (agent-1) — `app/differential.py`, `app/oracles.py`.**
+One vocabulary for "did the response change": eight comparison labels
+(`identical`, `same_shape`, `content_delta`, `error`, `auth_redirect`,
+`denied`, `different_shape`, `unrelated`, plus `login_page`), a 64-bit
+SimHash over bounded structural tokens, and nine control-first oracles.  The
+review found and the author fixed four issues: body passwords/access tokens
+and `Location` tokens are now masked; a 200 login page is a first-class
+label; `oob(0)` is inconclusive unless a listener is asserted; and caller
+sequences are capped at 1,000.  45 focused tests.
+
+**Track B (agent-2) — `app/identity.py`.**
+`Identity`, `ObjectRef`, `Ownership`, `MatrixCell`, `MatrixPlan` and
+`IdentityStore`: a planner for BOLA/BFLA/tenant isolation that sends nothing.
+A plan is rejected without a liveness note, without a negative control, or
+without a positive expectation; an ownership conflict becomes `unknown`, not
+a guess; the cell cap is 10,000.  Persistence is a dedicated lazy
+`identity.db`, so no `db.py` migration.  29 focused tests.
+
+**Reviews.** agent-2 reviewed Track A (CHANGES REQUESTED -> PASS after four
+fixes); agent-1 reviewed Track B (PASS, five non-blocking follow-ups N1–N5).
+
+**Full suite (Kali `192.168.1.19`, venv, under `SUITE_LOCK.md`):**
+`Ran 3890 tests in 1093.265s`, `OK (skipped=2)`.  3,890 = 3,816 + 45 + 29.
