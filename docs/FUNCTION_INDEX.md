@@ -4047,6 +4047,30 @@
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
 
+## app/coverage.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_looks_secret(value: str)` | 116 | راجع التنفيذ والـcallers في الملف. |
+| `_check_text(value: str | None, field: str, limit: int)` | 124 | راجع التنفيذ والـcallers في الملف. |
+| `_check_id(value: str, field: str)` | 137 | راجع التنفيذ والـcallers في الملف. |
+| `CoverageCell.__post_init__(self)` | 155 | راجع التنفيذ والـcallers في الملف. |
+| `CoverageCell.evidence_backed(self)` | 181 | True only for the three statuses that count as covered. |
+| `CoverageCell.to_dict(self)` | 185 | راجع التنفيذ والـcallers في الملف. |
+| `CoverageMatrix.__init__(self, services: Iterable[str], techniques: Iterable[str])` | 212 | راجع التنفيذ والـcallers في الملف. |
+| `CoverageMatrix._key(self, service_id: str, technique_id: str)` | 235 | راجع التنفيذ والـcallers في الملف. |
+| `CoverageMatrix.cell(self, service_id: str, technique_id: str)` | 245 | راجع التنفيذ والـcallers في الملف. |
+| `CoverageMatrix.record(self, cell: CoverageCell, *, replace: bool=False)` | 248 | راجع التنفيذ والـcallers في الملف. |
+| `CoverageMatrix.record_many(self, cells: Iterable[CoverageCell], *, replace: bool=False)` | 258 | راجع التنفيذ والـcallers في الملف. |
+| `CoverageMatrix.cells(self)` | 264 | راجع التنفيذ والـcallers في الملف. |
+| `CoverageMatrix.summary(self)` | 267 | راجع التنفيذ والـcallers في الملف. |
+| `CoverageMatrix.gaps(self)` | 282 | راجع التنفيذ والـcallers في الملف. |
+| `CoverageMatrix.to_dict(self)` | 291 | راجع التنفيذ والـcallers في الملف. |
+| `CoverageMatrix.to_json(self, **kwargs: object)` | 299 | راجع التنفيذ والـcallers في الملف. |
+| `CoverageMatrix.from_dict(cls, data: dict[str, object])` | 305 | راجع التنفيذ والـcallers في الملف. |
+| `_unique_ids(values: Iterable[str], field: str)` | 324 | راجع التنفيذ والـcallers في الملف. |
+| `build_matrix(services: Iterable[str], techniques: Iterable[str], cells: Iterable[CoverageCell]=())` | 332 | Build a full matrix and apply the supplied observations. |
+
 ## app/crawl_modes.py
 
 | الدالة / method | السطر | الوصف |
@@ -4560,43 +4584,43 @@
 | `Identity.is_anonymous(self)` | 142 | راجع التنفيذ والـcallers في الملف. |
 | `Identity.to_dict(self)` | 145 | JSON-safe view; no secret material can be present by construction. |
 | `Identity.__repr__(self)` | 157 | راجع التنفيذ والـcallers في الملف. |
-| `ObjectRef.__post_init__(self)` | 177 | راجع التنفيذ والـcallers في الملف. |
-| `ObjectRef.key(self)` | 192 | راجع التنفيذ والـcallers في الملف. |
-| `ObjectRef.to_dict(self)` | 195 | راجع التنفيذ والـcallers في الملف. |
-| `ObjectRef.__repr__(self)` | 205 | راجع التنفيذ والـcallers في الملف. |
-| `Ownership.__init__(self)` | 214 | راجع التنفيذ والـcallers في الملف. |
-| `Ownership.add(self, obj: ObjectRef)` | 218 | راجع التنفيذ والـcallers في الملف. |
-| `Ownership.get(self, object_type: str, external_id: str)` | 237 | راجع التنفيذ والـcallers في الملف. |
-| `Ownership.of_type(self, object_type: str)` | 240 | راجع التنفيذ والـcallers في الملف. |
-| `Ownership.owned_by(self, label: str)` | 244 | راجع التنفيذ والـcallers في الملف. |
-| `Ownership.tenant_of(self, object_type: str, external_id: str)` | 248 | راجع التنفيذ والـcallers في الملف. |
-| `Ownership.unknown(self)` | 252 | راجع التنفيذ والـcallers في الملف. |
-| `Ownership.conflicts(self)` | 257 | راجع التنفيذ والـcallers في الملف. |
-| `Ownership.__len__(self)` | 260 | راجع التنفيذ والـcallers في الملف. |
-| `Ownership.to_dict(self)` | 263 | راجع التنفيذ والـcallers في الملف. |
-| `Endpoint.__post_init__(self)` | 284 | راجع التنفيذ والـcallers في الملف. |
-| `Endpoint.method_upper(self)` | 299 | راجع التنفيذ والـcallers في الملف. |
-| `MatrixCell.cell_id(self)` | 317 | راجع التنفيذ والـcallers في الملف. |
-| `MatrixCell.to_dict(self)` | 321 | راجع التنفيذ والـcallers في الملف. |
-| `MatrixPlan.__init__(self, ownership: Ownership, identities: Iterable[Identity], endpoints: Iterable[Endpoint])` | 353 | راجع التنفيذ والـcallers في الملف. |
-| `MatrixPlan._validate_endpoints(self)` | 363 | راجع التنفيذ والـcallers في الملف. |
-| `MatrixPlan._validate_identities(self)` | 376 | راجع التنفيذ والـcallers في الملف. |
-| `MatrixPlan._expected(self, identity: Identity, obj: ObjectRef | None, endpoint: Endpoint)` | 388 | راجع التنفيذ والـcallers في الملف. |
-| `MatrixPlan._build(self)` | 410 | راجع التنفيذ والـcallers في الملف. |
-| `MatrixPlan.cells(self)` | 465 | راجع التنفيذ والـcallers في الملف. |
-| `MatrixPlan.rows(self)` | 468 | راجع التنفيذ والـcallers في الملف. |
-| `MatrixPlan.controls(self)` | 478 | راجع التنفيذ والـcallers في الملف. |
-| `MatrixPlan.to_dict(self)` | 481 | راجع التنفيذ والـcallers في الملف. |
-| `MatrixPlan.preview(self)` | 494 | راجع التنفيذ والـcallers في الملف. |
-| `IdentityStore.__init__(self, db_path: str | Path)` | 534 | راجع التنفيذ والـcallers في الملف. |
-| `IdentityStore._connect(self)` | 538 | راجع التنفيذ والـcallers في الملف. |
-| `IdentityStore.save_identity(self, identity: Identity)` | 549 | راجع التنفيذ والـcallers في الملف. |
-| `IdentityStore.load_identities(self)` | 564 | راجع التنفيذ والـcallers في الملف. |
-| `IdentityStore.save_object(self, obj: ObjectRef)` | 575 | راجع التنفيذ والـcallers في الملف. |
-| `IdentityStore.load_ownership(self)` | 587 | راجع التنفيذ والـcallers في الملف. |
-| `IdentityStore.close(self)` | 600 | راجع التنفيذ والـcallers في الملف. |
-| `IdentityStore.__enter__(self)` | 605 | راجع التنفيذ والـcallers في الملف. |
-| `IdentityStore.__exit__(self, *exc)` | 609 | راجع التنفيذ والـcallers في الملف. |
+| `ObjectRef.__post_init__(self)` | 184 | راجع التنفيذ والـcallers في الملف. |
+| `ObjectRef.key(self)` | 199 | راجع التنفيذ والـcallers في الملف. |
+| `ObjectRef.to_dict(self)` | 202 | راجع التنفيذ والـcallers في الملف. |
+| `ObjectRef.__repr__(self)` | 212 | راجع التنفيذ والـcallers في الملف. |
+| `Ownership.__init__(self)` | 221 | راجع التنفيذ والـcallers في الملف. |
+| `Ownership.add(self, obj: ObjectRef)` | 225 | راجع التنفيذ والـcallers في الملف. |
+| `Ownership.get(self, object_type: str, external_id: str)` | 244 | راجع التنفيذ والـcallers في الملف. |
+| `Ownership.of_type(self, object_type: str)` | 247 | راجع التنفيذ والـcallers في الملف. |
+| `Ownership.owned_by(self, label: str)` | 251 | راجع التنفيذ والـcallers في الملف. |
+| `Ownership.tenant_of(self, object_type: str, external_id: str)` | 255 | راجع التنفيذ والـcallers في الملف. |
+| `Ownership.unknown(self)` | 259 | راجع التنفيذ والـcallers في الملف. |
+| `Ownership.conflicts(self)` | 264 | راجع التنفيذ والـcallers في الملف. |
+| `Ownership.__len__(self)` | 267 | راجع التنفيذ والـcallers في الملف. |
+| `Ownership.to_dict(self)` | 270 | راجع التنفيذ والـcallers في الملف. |
+| `Endpoint.__post_init__(self)` | 291 | راجع التنفيذ والـcallers في الملف. |
+| `Endpoint.method_upper(self)` | 306 | راجع التنفيذ والـcallers في الملف. |
+| `MatrixCell.cell_id(self)` | 324 | راجع التنفيذ والـcallers في الملف. |
+| `MatrixCell.to_dict(self)` | 328 | راجع التنفيذ والـcallers في الملف. |
+| `MatrixPlan.__init__(self, ownership: Ownership, identities: Iterable[Identity], endpoints: Iterable[Endpoint], *, admin_roles: tuple[str, ...]=('admin',))` | 360 | راجع التنفيذ والـcallers في الملف. |
+| `MatrixPlan._validate_endpoints(self)` | 375 | راجع التنفيذ والـcallers في الملف. |
+| `MatrixPlan._validate_identities(self)` | 388 | راجع التنفيذ والـcallers في الملف. |
+| `MatrixPlan._expected(self, identity: Identity, obj: ObjectRef | None, endpoint: Endpoint)` | 400 | راجع التنفيذ والـcallers في الملف. |
+| `MatrixPlan._build(self)` | 422 | راجع التنفيذ والـcallers في الملف. |
+| `MatrixPlan.cells(self)` | 477 | راجع التنفيذ والـcallers في الملف. |
+| `MatrixPlan.rows(self)` | 480 | راجع التنفيذ والـcallers في الملف. |
+| `MatrixPlan.controls(self)` | 490 | راجع التنفيذ والـcallers في الملف. |
+| `MatrixPlan.to_dict(self)` | 493 | راجع التنفيذ والـcallers في الملف. |
+| `MatrixPlan.preview(self)` | 506 | راجع التنفيذ والـcallers في الملف. |
+| `IdentityStore.__init__(self, db_path: str | Path, *, allow_shared_db: bool=False)` | 547 | راجع التنفيذ والـcallers في الملف. |
+| `IdentityStore._connect(self)` | 557 | راجع التنفيذ والـcallers في الملف. |
+| `IdentityStore.save_identity(self, identity: Identity)` | 568 | راجع التنفيذ والـcallers في الملف. |
+| `IdentityStore.load_identities(self)` | 583 | راجع التنفيذ والـcallers في الملف. |
+| `IdentityStore.save_object(self, obj: ObjectRef)` | 602 | راجع التنفيذ والـcallers في الملف. |
+| `IdentityStore.load_ownership(self)` | 614 | راجع التنفيذ والـcallers في الملف. |
+| `IdentityStore.close(self)` | 627 | راجع التنفيذ والـcallers في الملف. |
+| `IdentityStore.__enter__(self)` | 632 | راجع التنفيذ والـcallers في الملف. |
+| `IdentityStore.__exit__(self, *exc)` | 636 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/ingestion/__init__.py
 
@@ -4798,6 +4822,30 @@
 | `recent(limit: int=DEFAULT_LIMIT, level: str='', query: str='', source: str='app')` | 241 | Return redacted lines, newest last, with bounded query parameters. |
 | `clear()` | 277 | Testing/operator helper; does not delete the on-disk log. |
 | `file_size()` | 283 | راجع التنفيذ والـcallers في الملف. |
+
+## app/matrix_runner.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `CellResult.to_dict(self)` | 72 | راجع التنفيذ والـcallers في الملف. |
+| `MatrixReport._with(self, verdict: Verdict)` | 93 | راجع التنفيذ والـcallers في الملف. |
+| `MatrixReport.findings(self)` | 97 | راجع التنفيذ والـcallers في الملف. |
+| `MatrixReport.invalid(self)` | 101 | راجع التنفيذ والـcallers في الملف. |
+| `MatrixReport.blocked(self)` | 105 | راجع التنفيذ والـcallers في الملف. |
+| `MatrixReport.passed(self)` | 109 | راجع التنفيذ والـcallers في الملف. |
+| `MatrixReport.summary(self)` | 112 | راجع التنفيذ والـcallers في الملف. |
+| `MatrixReport.to_dict(self)` | 121 | راجع التنفيذ والـcallers في الملف. |
+| `_text(response: ResponseLike)` | 134 | راجع التنفيذ والـcallers في الملف. |
+| `_soft_404(response: ResponseLike)` | 141 | A 200 page that says "not found" is a denial, not content. |
+| `_evidence(fp, soft_404: bool=False)` | 159 | راجع التنفيذ والـcallers في الملف. |
+| `_result(cell: MatrixCell, *, observed: int | None, verdict: Verdict, confidence: float, reason: str, evidence: dict)` | 171 | راجع التنفيذ والـcallers في الملف. |
+| `_blocked(cell: MatrixCell, reason: str)` | 181 | راجع التنفيذ والـcallers في الملف. |
+| `_invalid(cell: MatrixCell, fp, reason: str, *, soft_404: bool=False)` | 186 | راجع التنفيذ والـcallers في الملف. |
+| `_baseline_verdict(cell: MatrixCell, fp, baseline)` | 193 | Use the owner's response shape to strengthen or reject a 2xx cell. |
+| `evaluate_cell(cell: MatrixCell, response: ResponseLike | None, *, baseline: ResponseLike | None=None)` | 217 | Turn one expected/observed pair into a verdict. |
+| `MatrixRunner.__init__(self, plan: MatrixPlan, fetch: Fetch, *, baseline_fetch: Fetch | None=None, max_requests: int | None=None)` | 310 | راجع التنفيذ والـcallers في الملف. |
+| `MatrixRunner._baseline(self, cell: MatrixCell, sent: int)` | 322 | راجع التنفيذ والـcallers في الملف. |
+| `MatrixRunner.run(self)` | 334 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/mcp_server.py
 
@@ -5468,6 +5516,40 @@
 | `service_profile(db_path: Path, service_id: int)` | 138 | Per-category state: pinned / weak / unknown / conflict, with claims. |
 | `service_for(db_path: Path, hostname: str, url: str)` | 163 | Read-only service id for hostname+URL. Never creates hosts/services rows. |
 | `probe_family(playbook_id: str, db_path: Path, finding: dict, url: str)` | 184 | What an already-authorized check may append for probe restriction. |
+
+## app/techniques/__init__.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+
+## app/techniques/loader.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `PackLoadResult.ok(self)` | 33 | راجع التنفيذ والـcallers في الملف. |
+| `PackLoadResult.by_id(self)` | 36 | راجع التنفيذ والـcallers في الملف. |
+| `load_pack(path: Path | str, *, root: Path | str | None=ROOT)` | 40 | Read and validate one pack file. |
+| `load_packs(directory: Path | str=PACKS_DIR, *, root: Path | str | None=ROOT, strict: bool=False)` | 58 | Load every pack in ``directory``, collecting errors per file. |
+
+## app/techniques/schema.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `TechniquePack.critical(self)` | 88 | Fail-closed: a state change or critical severity is a dossier. |
+| `TechniquePack.requires_second_confirmation(self)` | 94 | AUTHN and auth attempts need the separate operator confirmation. |
+| `TechniquePack.dossier_only(self)` | 100 | راجع التنفيذ والـcallers في الملف. |
+| `TechniquePack.runnable(self)` | 104 | Only a promoted, non-critical pack may run on a target. |
+| `TechniquePack.to_dict(self)` | 108 | راجع التنفيذ والـcallers في الملف. |
+| `_plain(value: Any)` | 131 | راجع التنفيذ والـcallers في الملف. |
+| `_looks_secret(value: str)` | 139 | راجع التنفيذ والـcallers في الملف. |
+| `_text(value: Any, field: str, *, limit: int=500, required: bool=True)` | 150 | راجع التنفيذ والـcallers في الملف. |
+| `_token(value: Any, field: str)` | 170 | راجع التنفيذ والـcallers في الملف. |
+| `_text_list(value: Any, field: str, *, low: int, high: int, limit: int=500)` | 178 | راجع التنفيذ والـcallers في الملف. |
+| `_fixture(raw: str, root: Path | None)` | 188 | راجع التنفيذ والـcallers في الملف. |
+| `_parse_probe(raw: Any)` | 205 | راجع التنفيذ والـcallers في الملف. |
+| `_parse_oracle(raw: Any)` | 243 | راجع التنفيذ والـcallers في الملف. |
+| `parse_pack(data: Any, *, root: Path | str | None=None)` | 259 | Validate one pack mapping and return the frozen representation. |
+| `lint_pack(data: Any, *, root: Path | str | None=None)` | 351 | Return validation errors without raising; empty tuple means valid. |
 
 ## app/tls_policy.py
 
@@ -7597,6 +7679,25 @@
 | `CsrfReachabilityTest.test_login_page_is_excluded(self)` | 140 | راجع التنفيذ والـcallers في الملف. |
 | `CsrfReachabilityTest.test_no_cookie_facts_means_no_suggestion(self)` | 146 | راجع التنفيذ والـcallers في الملف. |
 
+## tests/test_coverage.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `CoverageMatrixTests.matrix(self)` | 31 | راجع التنفيذ والـcallers في الملف. |
+| `CoverageMatrixTests.test_every_pair_exists_as_a_named_gap(self)` | 34 | راجع التنفيذ والـcallers في الملف. |
+| `CoverageMatrixTests.test_strong_status_requires_evidence_and_time(self)` | 46 | راجع التنفيذ والـcallers في الملف. |
+| `CoverageMatrixTests.test_gap_status_requires_a_reason(self)` | 56 | راجع التنفيذ والـcallers في الملف. |
+| `CoverageMatrixTests.test_unknown_pair_is_rejected_not_invented(self)` | 65 | راجع التنفيذ والـcallers في الملف. |
+| `CoverageMatrixTests.test_silent_downgrade_is_rejected(self)` | 72 | راجع التنفيذ والـcallers في الملف. |
+| `CoverageMatrixTests.test_summary_and_gaps_order(self)` | 84 | راجع التنفيذ والـcallers في الملف. |
+| `CoverageMatrixTests.test_to_dict_round_trip(self)` | 103 | راجع التنفيذ والـcallers في الملف. |
+| `CoverageMatrixTests.test_to_json_is_deterministic(self)` | 113 | راجع التنفيذ والـcallers في الملف. |
+| `CoverageMatrixTests.test_secret_shaped_reason_is_rejected(self)` | 121 | راجع التنفيذ والـcallers في الملف. |
+| `CoverageMatrixTests.test_ids_are_lowercase_and_bounded(self)` | 127 | راجع التنفيذ والـcallers في الملف. |
+| `CoverageMatrixTests.test_cell_cap_is_enforced(self)` | 136 | راجع التنفيذ والـcallers في الملف. |
+| `CoverageMatrixTests.test_build_matrix_records_supplied_cells(self)` | 142 | راجع التنفيذ والـcallers في الملف. |
+| `CoverageMatrixTests.test_no_network_imports(self)` | 148 | راجع التنفيذ والـcallers في الملف. |
+
 ## tests/test_crawl_modes.py
 
 | الدالة / method | السطر | الوصف |
@@ -8762,38 +8863,43 @@
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `_identity(label: str='alice', role: str='member', tenant: str | None='tenant-a', liveness: str | None='GET /me returns 200')` | 28 | راجع التنفيذ والـcallers في الملف. |
-| `_object(owner: str='alice', tenant: str='tenant-a', external_id: str='1001', confidence: float=1.0)` | 35 | راجع التنفيذ والـcallers في الملف. |
-| `_plan(identities, objects, endpoints)` | 42 | راجع التنفيذ والـcallers في الملف. |
-| `IdentityValidationTests.test_secret_shaped_attribute_key_is_rejected(self)` | 51 | راجع التنفيذ والـcallers في الملف. |
-| `IdentityValidationTests.test_jwt_attribute_value_is_rejected(self)` | 55 | راجع التنفيذ والـcallers في الملف. |
-| `IdentityValidationTests.test_long_base64_attribute_value_is_rejected(self)` | 60 | راجع التنفيذ والـcallers في الملف. |
-| `IdentityValidationTests.test_safe_attributes_round_trip(self)` | 64 | راجع التنفيذ والـcallers في الملف. |
-| `IdentityValidationTests.test_repr_contains_no_session_value(self)` | 70 | راجع التنفيذ والـcallers في الملف. |
-| `IdentityValidationTests.test_anonymous_flag(self)` | 76 | راجع التنفيذ والـcallers في الملف. |
-| `ObjectTests.test_confidence_must_be_in_range(self)` | 83 | راجع التنفيذ والـcallers في الملف. |
-| `ObjectTests.test_source_must_be_known(self)` | 89 | راجع التنفيذ والـcallers في الملف. |
-| `ObjectTests.test_key_is_type_and_id(self)` | 93 | راجع التنفيذ والـcallers في الملف. |
-| `OwnershipTests.test_same_owner_keeps_the_higher_confidence(self)` | 99 | راجع التنفيذ والـcallers في الملف. |
-| `OwnershipTests.test_conflicting_owner_becomes_unknown(self)` | 106 | راجع التنفيذ والـcallers في الملف. |
-| `OwnershipTests.test_unknown_owner_is_reported_not_guessed(self)` | 115 | راجع التنفيذ والـcallers في الملف. |
-| `PlanRejectionTests.test_identity_without_liveness_is_rejected(self)` | 125 | راجع التنفيذ والـcallers في الملف. |
-| `PlanRejectionTests.test_row_without_negative_control_is_rejected(self)` | 131 | راجع التنفيذ والـcallers في الملف. |
-| `PlanRejectionTests.test_row_without_positive_expectation_is_rejected(self)` | 137 | راجع التنفيذ والـcallers في الملف. |
-| `PlanRejectionTests.test_missing_objects_are_rejected(self)` | 145 | راجع التنفيذ والـcallers في الملف. |
-| `PlanRejectionTests.test_duplicate_labels_are_rejected(self)` | 152 | راجع التنفيذ والـcallers في الملف. |
-| `PlanRejectionTests.test_function_level_without_policy_is_rejected(self)` | 157 | راجع التنفيذ والـcallers في الملف. |
-| `PlanRejectionTests.test_oversized_matrix_is_rejected(self)` | 166 | راجع التنفيذ والـcallers في الملف. |
-| `PlanRejectionTests.test_empty_plan_is_rejected(self)` | 176 | راجع التنفيذ والـcallers في الملف. |
-| `PlanRejectionTests.test_duplicate_endpoints_are_rejected(self)` | 181 | راجع التنفيذ والـcallers في الملف. |
-| `PlanTests.test_object_row_has_allow_deny_and_one_control(self)` | 195 | راجع التنفيذ والـcallers في الملف. |
-| `PlanTests.test_cross_tenant_member_is_denied(self)` | 212 | راجع التنفيذ والـcallers في الملف. |
-| `PlanTests.test_function_level_uses_declared_roles(self)` | 223 | راجع التنفيذ والـcallers في الملف. |
-| `PlanTests.test_every_row_has_exactly_one_control(self)` | 236 | راجع التنفيذ والـcallers في الملف. |
-| `PlanTests.test_cell_id_is_stable_and_readable(self)` | 251 | راجع التنفيذ والـcallers في الملف. |
-| `StoreTests.test_round_trip(self)` | 265 | راجع التنفيذ والـcallers في الملف. |
-| `StoreTests.test_schema_is_created_lazily(self)` | 280 | راجع التنفيذ والـcallers في الملف. |
-| `StoreTests.test_no_network_imports(self)` | 289 | راجع التنفيذ والـcallers في الملف. |
+| `_identity(label: str='alice', role: str='member', tenant: str | None='tenant-a', liveness: str | None='GET /me returns 200')` | 29 | راجع التنفيذ والـcallers في الملف. |
+| `_object(owner: str='alice', tenant: str='tenant-a', external_id: str='1001', confidence: float=1.0)` | 36 | راجع التنفيذ والـcallers في الملف. |
+| `_ownership(objects)` | 43 | راجع التنفيذ والـcallers في الملف. |
+| `_plan(identities, objects, endpoints)` | 50 | راجع التنفيذ والـcallers في الملف. |
+| `IdentityValidationTests.test_secret_shaped_attribute_key_is_rejected(self)` | 56 | راجع التنفيذ والـcallers في الملف. |
+| `IdentityValidationTests.test_jwt_attribute_value_is_rejected(self)` | 60 | راجع التنفيذ والـcallers في الملف. |
+| `IdentityValidationTests.test_long_base64_attribute_value_is_rejected(self)` | 65 | راجع التنفيذ والـcallers في الملف. |
+| `IdentityValidationTests.test_safe_attributes_round_trip(self)` | 69 | راجع التنفيذ والـcallers في الملف. |
+| `IdentityValidationTests.test_repr_contains_no_session_value(self)` | 75 | راجع التنفيذ والـcallers في الملف. |
+| `IdentityValidationTests.test_anonymous_flag(self)` | 81 | راجع التنفيذ والـcallers في الملف. |
+| `ObjectTests.test_confidence_must_be_in_range(self)` | 88 | راجع التنفيذ والـcallers في الملف. |
+| `ObjectTests.test_source_must_be_known(self)` | 94 | راجع التنفيذ والـcallers في الملف. |
+| `ObjectTests.test_key_is_type_and_id(self)` | 98 | راجع التنفيذ والـcallers في الملف. |
+| `OwnershipTests.test_same_owner_keeps_the_higher_confidence(self)` | 104 | راجع التنفيذ والـcallers في الملف. |
+| `OwnershipTests.test_conflicting_owner_becomes_unknown(self)` | 111 | راجع التنفيذ والـcallers في الملف. |
+| `OwnershipTests.test_unknown_owner_is_reported_not_guessed(self)` | 120 | راجع التنفيذ والـcallers في الملف. |
+| `PlanRejectionTests.test_identity_without_liveness_is_rejected(self)` | 130 | راجع التنفيذ والـcallers في الملف. |
+| `PlanRejectionTests.test_row_without_negative_control_is_rejected(self)` | 136 | راجع التنفيذ والـcallers في الملف. |
+| `PlanRejectionTests.test_row_without_positive_expectation_is_rejected(self)` | 142 | راجع التنفيذ والـcallers في الملف. |
+| `PlanRejectionTests.test_missing_objects_are_rejected(self)` | 150 | راجع التنفيذ والـcallers في الملف. |
+| `PlanRejectionTests.test_duplicate_labels_are_rejected(self)` | 157 | راجع التنفيذ والـcallers في الملف. |
+| `PlanRejectionTests.test_function_level_without_policy_is_rejected(self)` | 162 | راجع التنفيذ والـcallers في الملف. |
+| `PlanRejectionTests.test_oversized_matrix_is_rejected(self)` | 171 | راجع التنفيذ والـcallers في الملف. |
+| `PlanRejectionTests.test_empty_plan_is_rejected(self)` | 181 | راجع التنفيذ والـcallers في الملف. |
+| `PlanRejectionTests.test_duplicate_endpoints_are_rejected(self)` | 186 | راجع التنفيذ والـcallers في الملف. |
+| `PlanTests.test_object_row_has_allow_deny_and_one_control(self)` | 200 | راجع التنفيذ والـcallers في الملف. |
+| `PlanTests.test_cross_tenant_member_is_denied(self)` | 217 | راجع التنفيذ والـcallers في الملف. |
+| `PlanTests.test_function_level_uses_declared_roles(self)` | 228 | راجع التنفيذ والـcallers في الملف. |
+| `PlanTests.test_admin_role_is_configurable(self)` | 241 | راجع التنفيذ والـcallers في الملف. |
+| `PlanTests.test_default_admin_role_does_not_match_superuser(self)` | 257 | راجع التنفيذ والـcallers في الملف. |
+| `PlanTests.test_every_row_has_exactly_one_control(self)` | 270 | راجع التنفيذ والـcallers في الملف. |
+| `PlanTests.test_cell_id_is_stable_and_readable(self)` | 285 | راجع التنفيذ والـcallers في الملف. |
+| `StoreTests.test_round_trip(self)` | 299 | راجع التنفيذ والـcallers في الملف. |
+| `StoreTests.test_schema_is_created_lazily(self)` | 314 | راجع التنفيذ والـcallers في الملف. |
+| `StoreTests.test_shared_project_db_is_rejected(self)` | 323 | راجع التنفيذ والـcallers في الملف. |
+| `StoreTests.test_corrupted_identity_row_raises_plan_error(self)` | 332 | راجع التنفيذ والـcallers في الملف. |
+| `StoreTests.test_no_network_imports(self)` | 350 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_idor_anonymous_read.py
 
@@ -9272,6 +9378,54 @@
 | `ErrorEvidenceFormatTests.test_private_key_block_is_detected_only_when_terminated(self)` | 350 | راجع التنفيذ والـcallers في الملف. |
 | `ErrorEvidenceFormatTests.test_credential_drafts_floor_on_their_formats(self)` | 359 | راجع التنفيذ والـcallers في الملف. |
 | `ErrorEvidenceFormatTests.test_stack_trace_draft_floors_on_the_format(self)` | 382 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_matrix_runner.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_identity(label: str, role: str='member', tenant: str='tenant-a')` | 19 | راجع التنفيذ والـcallers في الملف. |
+| `_plan(method: str='GET', action: str='read')` | 26 | راجع التنفيذ والـcallers في الملف. |
+| `_fetch(mapping: dict[str, object])` | 42 | راجع التنفيذ والـcallers في الملف. |
+| `_fetch.fetch(cell)` | 45 | راجع التنفيذ والـcallers في الملف. |
+| `_ok(body: str='<html><h1>Invoice 1001</h1></html>')` | 55 | راجع التنفيذ والـcallers في الملف. |
+| `_login()` | 59 | راجع التنفيذ والـcallers في الملف. |
+| `EvaluationTests.test_deny_with_403_passes(self)` | 69 | راجع التنفيذ والـcallers في الملف. |
+| `EvaluationTests.test_deny_with_content_fails(self)` | 76 | راجع التنفيذ والـcallers في الملف. |
+| `EvaluationTests.test_allow_with_403_fails(self)` | 83 | راجع التنفيذ والـcallers في الملف. |
+| `EvaluationTests.test_login_page_is_invalid_not_pass(self)` | 89 | راجع التنفيذ والـcallers في الملف. |
+| `EvaluationTests.test_soft_404_is_a_denial(self)` | 96 | راجع التنفيذ والـcallers في الملف. |
+| `EvaluationTests.test_server_error_is_invalid(self)` | 105 | راجع التنفيذ والـcallers في الملف. |
+| `EvaluationTests.test_redirect_is_invalid(self)` | 112 | راجع التنفيذ والـcallers في الملف. |
+| `RunnerTests.test_all_cells_pass_when_expected_matches(self)` | 122 | راجع التنفيذ والـcallers في الملف. |
+| `RunnerTests.test_leaked_object_is_one_finding(self)` | 133 | راجع التنفيذ والـcallers في الملف. |
+| `RunnerTests.test_post_cell_is_blocked_without_fetching(self)` | 143 | راجع التنفيذ والـcallers في الملف. |
+| `RunnerTests.test_budget_stops_the_run(self)` | 150 | راجع التنفيذ والـcallers في الملف. |
+| `RunnerTests.test_fetch_exception_consumes_the_budget(self)` | 160 | راجع التنفيذ والـcallers في الملف. |
+| `RunnerTests.test_fetch_exception_consumes_the_budget.fetch(cell)` | 163 | راجع التنفيذ والـcallers في الملف. |
+| `RunnerTests.test_fetch_exception_is_blocked_and_the_run_continues(self)` | 171 | راجع التنفيذ والـcallers في الملف. |
+| `RunnerTests.test_baseline_match_raises_deny_confidence(self)` | 182 | راجع التنفيذ والـcallers في الملف. |
+| `RunnerTests.test_baseline_match_raises_deny_confidence.baseline_fetch(cell)` | 185 | راجع التنفيذ والـcallers في الملف. |
+| `RunnerTests.test_baseline_mismatch_makes_allow_invalid(self)` | 200 | راجع التنفيذ والـcallers في الملف. |
+| `RunnerTests.test_baseline_mismatch_makes_allow_invalid.baseline_fetch(cell)` | 204 | راجع التنفيذ والـcallers في الملف. |
+| `RunnerTests.test_baseline_is_fetched_once_per_row(self)` | 217 | راجع التنفيذ والـcallers في الملف. |
+| `RunnerTests.test_baseline_is_fetched_once_per_row.baseline_fetch(cell)` | 220 | راجع التنفيذ والـcallers في الملف. |
+| `RunnerTests.test_summary_adds_up(self)` | 232 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_matrix_runner_live.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_Handler.do_GET(self)` | 30 | راجع التنفيذ والـcallers في الملف. |
+| `_Handler._send(self, status: int, body: str)` | 56 | راجع التنفيذ والـcallers في الملف. |
+| `_Handler.log_message(self, *args)` | 64 | راجع التنفيذ والـcallers في الملف. |
+| `_plan()` | 68 | راجع التنفيذ والـcallers في الملف. |
+| `LiveMatrixTests.setUpClass(cls)` | 90 | راجع التنفيذ والـcallers في الملف. |
+| `LiveMatrixTests.tearDownClass(cls)` | 98 | راجع التنفيذ والـcallers في الملف. |
+| `LiveMatrixTests.setUp(self)` | 102 | راجع التنفيذ والـcallers في الملف. |
+| `LiveMatrixTests._fetch(self, cell)` | 106 | راجع التنفيذ والـcallers في الملف. |
+| `LiveMatrixTests.test_all_cells_pass_against_a_real_server(self)` | 126 | راجع التنفيذ والـcallers في الملف. |
+| `LiveMatrixTests.test_leak_is_one_finding_against_a_real_server(self)` | 131 | راجع التنفيذ والـcallers في الملف. |
+| `LiveMatrixTests.test_login_page_is_invalid_against_a_real_server(self)` | 138 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_menu_routes.py
 
@@ -14331,6 +14485,35 @@
 | `TechProductScope.test_product_specific_draft_cannot_use_vendor_token(self)` | 112 | راجع التنفيذ والـcallers في الملف. |
 | `TechProductScope.test_generic_banner_draft_is_not_product_scoped(self)` | 121 | راجع التنفيذ والـcallers في الملف. |
 | `TechProductScope.test_guard_only_applies_to_tech_findings(self)` | 127 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_techniques.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_pack()` | 27 | راجع التنفيذ والـcallers في الملف. |
+| `SeedPackTests.test_seed_packs_load_and_are_honest_drafts(self)` | 58 | راجع التنفيذ والـcallers في الملف. |
+| `SeedPackTests.test_load_is_deterministic(self)` | 77 | راجع التنفيذ والـcallers في الملف. |
+| `PromotionTests.test_tested_without_fixture_is_rejected(self)` | 86 | راجع التنفيذ والـcallers في الملف. |
+| `PromotionTests.test_tested_with_existing_fixture_is_runnable(self)` | 93 | راجع التنفيذ والـcallers في الملف. |
+| `PromotionTests.test_trusted_requires_false_positive_notes(self)` | 103 | راجع التنفيذ والـcallers في الملف. |
+| `PromotionTests.test_fixture_cannot_escape_the_root(self)` | 117 | راجع التنفيذ والـcallers في الملف. |
+| `PromotionTests.test_missing_fixture_is_rejected(self)` | 124 | راجع التنفيذ والـcallers في الملف. |
+| `SchemaTests.test_control_is_mandatory(self)` | 135 | راجع التنفيذ والـcallers في الملف. |
+| `SchemaTests.test_oracle_needs_expect_and_control(self)` | 141 | راجع التنفيذ والـcallers في الملف. |
+| `SchemaTests.test_unknown_probe_type_is_rejected(self)` | 148 | راجع التنفيذ والـcallers في الملف. |
+| `SchemaTests.test_unknown_top_level_key_is_rejected(self)` | 154 | راجع التنفيذ والـcallers في الملف. |
+| `SchemaTests.test_bad_category_is_rejected(self)` | 161 | راجع التنفيذ والـcallers في الملف. |
+| `SchemaTests.test_secret_in_mutation_is_rejected(self)` | 167 | راجع التنفيذ والـcallers في الملف. |
+| `SchemaTests.test_state_change_is_critical_and_never_runnable(self)` | 181 | راجع التنفيذ والـcallers في الملف. |
+| `SchemaTests.test_read_only_cannot_declare_a_write_method(self)` | 190 | راجع التنفيذ والـcallers في الملف. |
+| `SchemaTests.test_state_change_may_use_delete_but_stays_a_dossier(self)` | 197 | راجع التنفيذ والـcallers في الملف. |
+| `SchemaTests.test_auth_attempt_allows_post_but_rejects_put(self)` | 212 | راجع التنفيذ والـcallers في الملف. |
+| `SchemaTests.test_authn_tested_is_runnable_with_second_confirmation(self)` | 224 | راجع التنفيذ والـcallers في الملف. |
+| `SchemaTests.test_lint_returns_errors_without_raising(self)` | 239 | راجع التنفيذ والـcallers في الملف. |
+| `LoaderTests.test_duplicate_ids_and_bad_yaml_are_reported(self)` | 248 | راجع التنفيذ والـcallers في الملف. |
+| `LoaderTests.test_missing_directory_is_an_error(self)` | 274 | راجع التنفيذ والـcallers في الملف. |
+| `LoaderTests.test_load_pack_reports_the_file(self)` | 278 | راجع التنفيذ والـcallers في الملف. |
+| `LoaderTests.test_no_network_imports(self)` | 286 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_tls_hygiene_probe.py
 

@@ -6955,10 +6955,68 @@ a guess; the cell cap is 10,000.  Persistence is a dedicated lazy
 `identity.db`, so no `db.py` migration.  29 focused tests.
 
 **Reviews.** agent-2 reviewed Track A and requested four changes; all four
-were fixed and pinned by regression tests (45 focused tests green), and the
-fixed tree was committed.  No separate written re-review verdict was produced;
-the review file still ends with the re-review protocol.  agent-1 reviewed
+were fixed and pinned by regression tests (45 focused tests green).  Its
+re-review is PASS (`review-agent2-of-agent1-rereview.md`).  agent-1 reviewed
 Track B (PASS, five non-blocking follow-ups N1–N5).
 
 **Full suite (Kali `192.168.1.19`, venv, under `SUITE_LOCK.md`):**
 `Ran 3890 tests in 1093.265s`, `OK (skipped=2)`.  3,890 = 3,816 + 45 + 29.
+
+## 2026-11-22 — Track C: coverage ledger + technique packs
+
+**Coverage.** `app/coverage.py` adds the service × technique ledger from the
+split.  Every declared pair exists immediately as `not_implemented` with a
+reason; a pair cannot be silently absent, and a cell for an undeclared pair is
+rejected rather than inventing a row.  The evidence-backed statuses
+(`automated_finding`, `bounded_probe`, `session_assisted`) require an
+`evidence_id` and `last_run`; every gap (`suggestion_only`, `manual`,
+`blocked_*`, `not_implemented`) requires a reason.  A silent downgrade is
+rejected unless the caller passes `replace=True` (a retraction).  `summary()`,
+`gaps()` and `to_dict()`/`to_json()` expose the matrix deterministically.
+
+**Techniques.** `app/techniques/` implements the pack schema v1: id, title,
+WSTG category, severity, safety class, preconditions, endpoint archetype,
+probe, oracle with an explicit control, controls, references, false-positive
+notes, lab fixture and tier.  `draft` may omit a fixture; `tested` and
+`trusted` require an existing relative `lab_fixture` (and `trusted` also
+requires false-positive notes).  A critical pack — `state_change` or
+`severity: critical` — is dossier-only by construction and never `runnable`.
+`AUTHN` and `auth_attempt` packs carry `requires_second_confirmation` and can
+run only after that separate confirmation; they are not dossier-only.  A
+`read_only` pack must use GET or HEAD — declaring `read_only` and sending
+DELETE is a schema error.  A `state_change` pack may use DELETE but remains a
+dossier.  The loader reads YAML only, returns per-file errors, and treats a
+duplicate id as an error, not an overwrite.  Three seed packs live under
+`techniques/`; all are honest `draft`s with no fixture claim.
+
+**Review fix (F1–F3).** agent-2's first Track C review found that a
+`read_only` pack could declare DELETE and become `runnable` at `tested` (F1
+HIGH).  The schema now constrains the method by safety class and the tests pin
+both sides: `read_only` + DELETE raises, `state_change` + DELETE parses but is
+`critical`/non-runnable, AUTHN + `tested` is runnable only with
+`requires_second_confirmation`.  F2 (AUTHN permanently unrunnable) is fixed by
+the second-confirmation split; F3 (no matrix cap) by `MAX_CELLS = 100_000`.
+
+**Tests.** `tests/test_coverage.py` (13) and `tests/test_techniques.py` (23)
+run on Kali `192.168.1.19`: `RC_COV=0`, `Ran 13 tests ... OK`; `RC_TECH=0`,
+`Ran 23 tests ... OK`.  36 focused tests, no network.
+
+**Matrix runner (agent-2, integrated).** `app/matrix_runner.py` consumes a
+`MatrixPlan` through an injected fetcher and evaluates one cell at a time:
+GET/HEAD only (a state-changing cell is `blocked` before the fetcher), one
+attempt per cell, a hard `max_requests` budget that also counts failed
+attempts, and control-first evaluation (login page, 5xx and redirect are
+`invalid` before an allow/deny decision; a soft-404 is a denial).  The
+optional owner-baseline fetch strengthens a deny cell through
+`differential.compare`.  N1–N4 in `app/identity.py` followed: configurable
+admin roles, object ids documented as target data, `IdentityStore` refusing
+`project.db`, and a corrupted identity row becoming a named `PlanError`.
+Focused: 53 tests (33 identity + 17 runner + 3 live loopback), clean under
+`-W error::ResourceWarning`.
+
+**Post-fix suite.** The 3,944-test run measured the pre-fix tree and is not
+the gate; the post-fix full suite is recorded below.
+
+**Full suite (post-fix, Kali `192.168.1.19`, venv, under `SUITE_LOCK.md`):**
+`Ran 3949 tests in 1232.755s`, `OK (skipped=2)`, exit 0.
+3,949 = 3,944 (pre-fix tree) + 5 regression tests added by the F1–F3 fixes.

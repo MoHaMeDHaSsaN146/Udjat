@@ -474,6 +474,7 @@
 - `app/collectors/waf_detect.py` — waf_detect: wafw00f first, header/behavior heuristic fallback (passive).
 - `app/collectors/wayback_urls.py` — wayback_urls: archived URLs per host (3-tier fallback, passive).
 - `app/config.py` — Shared paths + constants. Single place for every filesystem location.
+- `app/coverage.py` — Per-service x technique coverage ledger (Track C, 2026-11-22).
 - `app/crawl_modes.py` — Dual-mode observation: every discovered route is seen TWICE.
 - `app/credentials.py` — Per-project credential store — one mechanism for every target.
 - `app/db.py` — SQLite helpers — one file per project. Explicit, boring, stdlib only.
@@ -512,6 +513,7 @@
 - `app/localdb.py` — Scan a local mirror of a project DB and export it atomically.
 - `app/localrun.py` — Execute the server from a local copy of the tree, not the shared mount.
 - `app/logs.py` — Bounded, redacted terminal/application log capture.
+- `app/matrix_runner.py` — Execute a MatrixPlan through an injected, read-only fetcher.
 - `app/mcp_server.py` — MCP server (Phase 8): exposes every tools.py function as an MCP tool.
 - `app/models.py` — Pydantic schemas + the Project handle. Every schema goes through Pydantic.
 - `app/mutation.py` — The one gate every state-changing request has to pass.
@@ -549,6 +551,9 @@
 - `app/target_budget.py` — Per-project request-budget settings for a target.
 - `app/target_map.py` — Read-only Target Map: paths, methods, forms, findings and known relations.
 - `app/tech_confidence.py` — Decision 7: confidence-scored technology observations and probe-family gating.
+- `app/techniques/__init__.py` — Technique packs: schema, validation and YAML loading (Track C).
+- `app/techniques/loader.py` — Technique-pack YAML loader (Track C).
+- `app/techniques/schema.py` — Technique pack schema v1 (Track C, 2026-11-22).
 - `app/tls_policy.py` — Process-wide TLS verification, but only for as long as one scan needs it.
 - `app/tools.py` — AI-visible data access (Phase 8): plain functions, clear docstrings.
 - `app/unauth_access.py` — Generic unauthenticated object-access detector (GET only).
@@ -649,6 +654,7 @@
 - `tests/test_config_surface.py` — config_surface: method/WebDAV/framing/policy evidence per route.
 - `tests/test_confirmed_promotion.py` — A confirmed check must survive as a security finding, not just a log line.
 - `tests/test_cookie_evidence.py` — Phase 2 / REQUEST-002: cookie attribute evidence, and its measured FP class.
+- `tests/test_coverage.py` — Tests for the service x technique coverage ledger (Track C).
 - `tests/test_crawl_modes.py` — Dual-mode observation (operator rule 2026-10-24): anon + session, both.
 - `tests/test_crawler_gateway.py` — The metered gateway is the transport half of crawler admission.
 - `tests/test_crawler_seed_budget.py` — بدون وصف على مستوى الملف
@@ -723,6 +729,8 @@
 - `tests/test_logs.py` — Focused checks for the dashboard's redacted terminal log surface.
 - `tests/test_mass_assignment_probe.py` — Mass assignment: dossier, a persisted privileged field, and an ignoring twin.
 - `tests/test_matcher_evidence.py` — Evidence-scoring matcher tests (2026-10-22 redesign).
+- `tests/test_matrix_runner.py` — Tests for the matrix runner.
+- `tests/test_matrix_runner_live.py` — Live integration test for the matrix runner.
 - `tests/test_menu_routes.py` — menu_routes: a POST <select> menu declares routes the crawler cannot see.
 - `tests/test_method_tampering_bypass.py` — HEAD-only method tampering, a missing-route control and a hardened twin.
 - `tests/test_mfa_step_skip_probe.py` — MFA step skip: pre-OTP session served, still denied, and an open route.
@@ -1068,6 +1076,7 @@
 - `tests/test_target_map.py` — Target Map derives nodes/edges from stored rows; it never invents events.
 - `tests/test_tech_confidence.py` — Phase 17 decision 7 — confidence-scored tech observations and probe-family
 - `tests/test_tech_product_scope.py` — G-9: a vendor banner names a product, not every product that vendor ships.
+- `tests/test_techniques.py` — Tests for technique packs (Track C).
 - `tests/test_tls_hygiene_probe.py` — TLS hygiene: protocol/cipher grading is pure; a plaintext base is blocked.
 - `tests/test_tls_policy.py` — The TLS opt-in must last only for the scans that asked for it.
 - `tests/test_token_randomness_probe.py` — Token randomness: a counter, a repeated value, and random samples.

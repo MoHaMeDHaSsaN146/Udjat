@@ -23,6 +23,8 @@ app/
   collectors/           adapters للأدوات وجمع المعلومات
   fuzzer/               الوظائف، wordlists، rates وpresets
   playbook_engine.py    تحميل YAML والتحقق والمطابقة
+  coverage.py           سجل تغطية service × technique وحالاته الصريحة
+  techniques/           مخطط حزم التقنيات (YAML) والمحمّل والتدقيق
   ingestion/            قراءة write-up واستخراج draft
   watchlist/            قاعدة عالمية ومزامنة CVEs/KEV
    chat.py,llm.py        عميل LLM ومحادثة function calling
@@ -66,6 +68,12 @@ Target من المستخدم → التحقق والتخطيط وscope → إن�
 - `fuzz_jobs` و`fuzz_presets`: الوظائف والإعدادات المحفوظة.
 - `scan_diffs`: سجل مقارنة؛ هوية finding تختلف حسب نوعها.
 - قاعدة watchlist: tech_watchlist وalerts؛ لا تستخدمها كمخزن لكل تفاصيل المشروع.
+
+## التغطية وحزم التقنيات
+
+- `app/coverage.py`: كل زوج `service × technique` موجود افتراضيًا كـ`not_implemented` مع سبب؛ لا صف غائب بصمت. الحالات المثبتة (`automated_finding`، `bounded_probe`، `session_assisted`) تتطلب `evidence_id` و`last_run`، وأي حالة فجوة (`suggestion_only`، `manual`، `blocked_*`، `not_implemented`) تتطلب سببًا. تسجيل زوج غير معلن أو خفض حالة دون `replace=True` يُرفض. `summary()` و`gaps()` و`to_dict()` تعرض المصفوفة بشكل حتمي.
+- `app/techniques/`: مخطط الحزم v1 (preconditions، probe، oracle مع control، references، tier). `draft` يمكن أن يكون بلا fixture؛ `tested`/`trusted` يتطلبان `lab_fixture` نسبيًا وموجودًا، و`trusted` يتطلب أيضًا `false_positive_notes`. الحزمة الحرجة (`state_change` أو `severity: critical`) dossier-only ولا تكون `runnable` أبدًا. `AUTHN`/`auth_attempt` ليست dossier-only لكنها تتطلب `requires_second_confirmation` قبل أي تشغيل. الحزمة `read_only` يجب أن تستخدم `GET`/`HEAD`؛ إعلان `read_only` مع `DELETE` أو `POST` خطأ schema. المحمّل يقرأ YAML فقط ولا ينفذ شيئًا؛ معرف مكرر خطأ وليس استبدالًا صامتًا.
+- `techniques/*.yaml`: بيانات الخبرة (preconditions/probe/oracle/control/references) وليست كودًا. الحزم الثلاث الحالية `draft` بلا ادعاء fixture.
 
 ## إضافة أو تعديل collector
 
