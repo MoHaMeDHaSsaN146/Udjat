@@ -7020,6 +7020,6 @@ after that test was added, agent-1's run measured:
 `Ran 3950 tests in 1351.160s`, `OK (skipped=2)`, zero failures.
 3,950 = 3,890 + 36 (Track C) + 24 (identity delta + matrix runner).
 
-**Full suite (post-fix, Kali `192.168.1.19`, venv, under `SUITE_LOCK.md`):**
-`Ran 3949 tests in 1232.755s`, `OK (skipped=2)`, exit 0.
-3,949 = 3,944 (pre-fix tree) + 5 regression tests added by the F1–F3 fixes.
+**Earlier post-fix run.** Before the matrix budget test was added, agent-2
+measured `Ran 3949 tests in 1232.755s`, `OK (skipped=2)`; the 3,950 run above
+is the final gate.
