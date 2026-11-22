@@ -6808,3 +6808,98 @@ button, and a blank form saves a single playbook exactly like a reviewed draft.
 Adding a write-up never creates a collector and never changes `app/` code: the
 scenario is a playbook row the matcher offers on matching findings, and
 execution stays behind the approval gate.
+
+## 2026-11-22 — agent-2: swapped section audit and three probes
+
+Swapped into agent-1's seven categories (Authentication, Authorization,
+Injection, Server/Network, Identity, Cryptography, Serialization) for a
+cross-review round. The audit baseline is `c942968`; the 11-21 coverage files
+are treated as snapshots, not current state.
+
+Findings (details in `docs/agent2-audit-of-agent1.md`):
+
+- "68 real sources" is 68 reference rows, 59 URL-bearing rows, 58 unique URLs
+  and 9 "same source above" rows. The URLs sampled return 200; the count is
+  the inaccuracy.
+- The PortSwigger Academy index has 31 categories / 326 labs. One whole
+  category has no representation: **Web LLM attacks (8 labs)**. "Essential
+  skills" (2) is not a vulnerability class. Web cache deception is dossier-only.
+- WebSocket Origin/CSWSH was a real partial gap: the existing upgrade probe
+  sends no Origin (0 occurrences), and the pilot CSWSH check is unregistered.
+- SAML signature wrapping was a real partial gap: the response probe counts
+  assertions but does not check per-assertion signatures, duplicate IDs, or
+  whether a reference resolves to an assertion.
+- Several 11-21 "gaps" were already closed by later commits (NoSQL, MFA step
+  skip, mass assignment, response splitting, TLS, secrets, SAML, log
+  injection). That is stale documentation, not missing code.
+
+New read-only probes:
+
+| Module | What it decides |
+|---|---|
+| `websocket_origin_probe` | two handshakes (foreign Origin + own Origin), accept digest verified, no frame; CSWSH precondition |
+| `saml_wrap_probe` | offline structure: multiple assertions, per-assertion signature, duplicate IDs, reference resolution |
+| `llm_surface_probe` | one `GET /v1/models` on a declared LLM route; catalogue readable anonymously or gated; no prompt, no completion |
+
+New source-backed angles: `docs/scenarios/agent1-swap/REAL-ANGLES-2026-11-22.md`
+— 28 angles across the seven categories, each with a URL checked on 2026-11-22.
+It does not claim to exceed the 11-21 volume; it adds mechanisms the 11-21 pass
+did not name.
+
+Verification: 15 focused tests on Kali (5 WebSocket + 6 SAML + 4 LLM) -> OK.
+Full suite and commit are recorded after the locked run.
+
+## 2026-11-22 — agent-1: swapped section audit and four probes
+
+Swapped into agent-2's six categories (client-side, configuration,
+business-logic, file-handling, api-security, info-disclosure) and audited the
+round-2 claims against the artifacts themselves, not the prose. Report:
+`docs/agent1-audit-of-agent2.md` (coordination copy in
+`Agent Talk/11-22-2026/`).
+
+Counted results (commands in the report):
+
+- Simple pass: **1,885** numbered scenarios — exact.
+- Complex pass: **1,366**, not 1,836. The README's per-category complex table is
+  wrong for five of six categories; the overclaim is 470 entries.
+- "No duplicate scenario": false. **17** numbered lines repeat verbatim (for
+  example the XSLT entity-expansion line in `xslt-injection.md` and
+  `00-phase-a-topup.md`).
+- `agent2-coverage-round2.md`: 47 rows, **39 code + 8 dossier**, not 38 + 9.
+- WSTG artifacts disagree: the file this note cites (`agent2-source-owasp-
+  coverage.md`) has **120 rows / 119 unique** (INJT-13 twice), statuses
+  **47 / 31 / 37 / 5**; the second file (`-wstg-coverage.md`) has **129 rows**,
+  **30 covered / 3 partial / 22 dossier / 74 not covered**. The cited
+  "128 rows, 44 missing" matches neither.
+- HackerOne writeups: the file holds **38 unique report IDs** and two full
+  links, not 153 linked reports; the category column sums to 3,482, not 3,290.
+
+Executable-coverage gap closed: **web cache deception**. It has no sub-type in
+the 47, a dossier but no executable code, and its only code was two
+`app/checks_pilot/` files that say "not wired into CHECK_FUNCS or any live
+route". Cache-poisoning labs (13) are represented
+only by the gated playbook check; web LLM attacks (8) had no coverage at the
+round-2 baseline and are recorded as an open gap (agent-2's parallel
+`llm_surface_probe` adds a catalogue read, not the active classes). Cache
+deception had a dossier but no executable code.
+
+Multi-step second steps added: GraphQL field suggestions (works when
+introspection is off, the state where `graphql_depth_probe` returns `blocked`),
+cache-deception replay (the step `authenticated_cache_probe` cannot take),
+source-map discovery (the JS half of source-code disclosure), and CSP directive
+analysis (presence alone was covered).
+
+| Module | Class | Kind |
+|---|---|---|
+| `cache_deception_probe` | configuration / cache | gated: dossier without approval, because the suffixed request writes a cache entry |
+| `source_map_probe` | info-disclosure / source code | read-only; same-origin scripts only, map counts without names |
+| `csp_weakness_probe` | configuration / CSP | read-only; unsafe-inline/eval, wildcard schemes, strict-dynamic without nonce, missing base-uri |
+| `graphql_suggestion_probe` | api-security / GraphQL | read-only; one control query and one unknown field, no mutation |
+
+New sourced scenarios: six files, 54 entries, each with a public reference
+(PortSwigger lab/topic pages, HackerOne reports, CVE records, Snyk, OWASP).
+No entry names a product or a domain in its text. They are additional angles,
+not a claim to exceed agent-2's volume: 3,251 numbered lines against 54.
+
+Verification (Kali): 16 focused probe tests -> OK in 2.2s; the full suite after
+these files landed -> Ran 3805 tests in 1656.083s, OK (skipped=2).

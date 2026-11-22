@@ -744,6 +744,16 @@
 |---|---:|---|
 | `run(ctx: Context)` | 28 | راجع التنفيذ والـcallers في الملف. |
 
+## app/capabilities/cache_deception_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_route(ctx: Context)` | 39 | راجع التنفيذ والـcallers في الملف. |
+| `_tokens(body: str)` | 57 | راجع التنفيذ والـcallers في الملف. |
+| `_similarity(left: str, right: str)` | 61 | Word-set Jaccard; a random per-response token barely moves the number. |
+| `_cacheable(headers: dict)` | 69 | راجع التنفيذ والـcallers في الملف. |
+| `run(ctx: Context)` | 86 | راجع التنفيذ والـcallers في الملف. |
+
 ## app/capabilities/coupon_sqli.py
 
 | الدالة / method | السطر | الوصف |
@@ -771,6 +781,15 @@
 |---|---:|---|
 | `run(ctx: Context)` | 30 | راجع التنفيذ والـcallers في الملف. |
 | `run.fetch(url: str)` | 31 | راجع التنفيذ والـcallers في الملف. |
+
+## app/capabilities/csp_weakness_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_page(ctx: Context)` | 38 | راجع التنفيذ والـcallers في الملف. |
+| `_directives(policy: str)` | 48 | راجع التنفيذ والـcallers في الملف. |
+| `_script_policy(directives: dict[str, list[str]])` | 58 | راجع التنفيذ والـcallers في الملف. |
+| `run(ctx: Context)` | 65 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/capabilities/csv_injection_probe.py
 
@@ -858,6 +877,15 @@
 | `_errors(response: dict)` | 110 | راجع التنفيذ والـcallers في الملف. |
 | `run(ctx: Context)` | 121 | راجع التنفيذ والـcallers في الملف. |
 
+## app/capabilities/graphql_suggestion_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_route(ctx: Context)` | 31 | راجع التنفيذ والـcallers في الملف. |
+| `_messages(response: dict)` | 35 | راجع التنفيذ والـcallers في الملف. |
+| `_suggestions(messages: list[str], response: dict)` | 53 | راجع التنفيذ والـcallers في الملف. |
+| `run(ctx: Context)` | 67 | راجع التنفيذ والـcallers في الملف. |
+
 ## app/capabilities/grpc_reflection_probe.py
 
 | الدالة / method | السطر | الوصف |
@@ -923,6 +951,15 @@
 | `_count(resp: dict)` | 29 | راجع التنفيذ والـcallers في الملف. |
 | `_errored(resp: dict)` | 34 | راجع التنفيذ والـcallers في الملف. |
 | `run(ctx: Context)` | 39 | راجع التنفيذ والـcallers في الملف. |
+
+## app/capabilities/llm_surface_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_route(ctx: Context)` | 32 | راجع التنفيذ والـcallers في الملف. |
+| `_models_url(ctx: Context, route: str)` | 41 | راجع التنفيذ والـcallers في الملف. |
+| `_models(node)` | 48 | راجع التنفيذ والـcallers في الملف. |
+| `run(ctx: Context)` | 63 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/capabilities/log_injection_probe.py
 
@@ -1137,6 +1174,15 @@
 | `review(xml_bytes: bytes)` | 39 | Fields and weaknesses of one assertion; unparseable input stays empty. |
 | `run(ctx: Context)` | 84 | راجع التنفيذ والـcallers في الملف. |
 
+## app/capabilities/saml_wrap_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_local(tag: str)` | 32 | راجع التنفيذ والـcallers في الملف. |
+| `decode(raw: str)` | 36 | راجع التنفيذ والـcallers في الملف. |
+| `review(xml_bytes: bytes)` | 47 | راجع التنفيذ والـcallers في الملف. |
+| `run(ctx: Context)` | 94 | راجع التنفيذ والـcallers في الملف. |
+
 ## app/capabilities/secret_pattern_probe.py
 
 | الدالة / method | السطر | الوصف |
@@ -1160,6 +1206,16 @@
 |---|---:|---|
 | `_session_cookie(resp: dict)` | 23 | راجع التنفيذ والـcallers في الملف. |
 | `run(ctx: Context)` | 33 | راجع التنفيذ والـcallers في الملف. |
+
+## app/capabilities/source_map_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_page(ctx: Context)` | 37 | راجع التنفيذ والـcallers في الملف. |
+| `_same_origin(base: str, target: str)` | 53 | راجع التنفيذ والـcallers في الملف. |
+| `_scripts(body: str, page_url: str)` | 59 | راجع التنفيذ والـcallers في الملف. |
+| `_looks_like_map(response: dict)` | 73 | راجع التنفيذ والـcallers في الملف. |
+| `run(ctx: Context)` | 85 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/capabilities/ssi_injection_probe.py
 
@@ -1256,6 +1312,17 @@
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
 | `run(ctx: Context)` | 24 | راجع التنفيذ والـcallers في الملف. |
+
+## app/capabilities/websocket_origin_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_handshake(url: str, headers: dict, timeout: int)` | 41 | One raw HTTP/1.1 upgrade request; urllib drops Upgrade/Connection. |
+| `_target(ctx: Context)` | 70 | راجع التنفيذ والـcallers في الملف. |
+| `_accept_for(key: str)` | 85 | راجع التنفيذ والـcallers في الملف. |
+| `_headers(ctx: Context, origin: str, key: str)` | 90 | راجع التنفيذ والـcallers في الملف. |
+| `_one(url: str, ctx: Context, origin: str)` | 102 | راجع التنفيذ والـcallers في الملف. |
+| `run(ctx: Context)` | 111 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/capabilities/websocket_upgrade_probe.py
 
@@ -6816,6 +6883,21 @@
 | `BypassProbesCollectorTests.test_confirmed_result_becomes_authz_finding(self)` | 26 | راجع التنفيذ والـcallers في الملف. |
 | `BypassProbesCollectorTests.test_negative_result_is_not_recorded(self)` | 43 | راجع التنفيذ والـcallers في الملف. |
 
+## tests/test_cache_deception_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_Handler.do_GET(self)` | 20 | راجع التنفيذ والـcallers في الملف. |
+| `_Handler._send(self, status, body, extra=None)` | 55 | راجع التنفيذ والـcallers في الملف. |
+| `_Handler.log_message(self, *args)` | 66 | راجع التنفيذ والـcallers في الملف. |
+| `CacheDeceptionTests.setUpClass(cls)` | 72 | راجع التنفيذ والـcallers في الملف. |
+| `CacheDeceptionTests.tearDownClass(cls)` | 79 | راجع التنفيذ والـcallers في الملف. |
+| `CacheDeceptionTests._ctx(self, path, allow=False)` | 83 | راجع التنفيذ والـcallers في الملف. |
+| `CacheDeceptionTests.test_without_approval_it_is_a_dossier_that_sends_nothing(self)` | 92 | راجع التنفيذ والـcallers في الملف. |
+| `CacheDeceptionTests.test_a_cached_private_page_read_anonymously_is_a_candidate(self)` | 101 | راجع التنفيذ والـcallers في الملف. |
+| `CacheDeceptionTests.test_the_hardened_twin_stays_negative(self)` | 108 | راجع التنفيذ والـcallers في الملف. |
+| `CacheDeceptionTests.test_no_session_is_blocked(self)` | 112 | راجع التنفيذ والـcallers في الملف. |
+
 ## tests/test_cache_poisoning_probe.py
 
 | الدالة / method | السطر | الوصف |
@@ -7601,6 +7683,23 @@
 | `CrossdomainPolicyTests.test_a_named_silverlight_domain_is_negative(self)` | 114 | راجع التنفيذ والـcallers في الملف. |
 | `CrossdomainPolicyTests.test_a_wildcard_answer_costs_one_request(self)` | 118 | راجع التنفيذ والـcallers في الملف. |
 | `CrossdomainPolicyTests.test_an_unreachable_host_is_blocked(self)` | 124 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_csp_weakness_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_Handler.do_GET(self)` | 14 | راجع التنفيذ والـcallers في الملف. |
+| `_Handler._send(self, headers, status=200)` | 39 | راجع التنفيذ والـcallers في الملف. |
+| `_Handler.log_message(self, *args)` | 49 | راجع التنفيذ والـcallers في الملف. |
+| `CspWeaknessTests.setUpClass(cls)` | 55 | راجع التنفيذ والـcallers في الملف. |
+| `CspWeaknessTests.tearDownClass(cls)` | 62 | راجع التنفيذ والـcallers في الملف. |
+| `CspWeaknessTests._ctx(self, path)` | 66 | راجع التنفيذ والـcallers في الملف. |
+| `CspWeaknessTests.test_unsafe_inline_and_wildcard_is_a_candidate(self)` | 70 | راجع التنفيذ والـcallers في الملف. |
+| `CspWeaknessTests.test_unsafe_eval_alone_is_a_candidate(self)` | 75 | راجع التنفيذ والـcallers في الملف. |
+| `CspWeaknessTests.test_nonce_policy_with_base_uri_is_negative(self)` | 81 | راجع التنفيذ والـcallers في الملف. |
+| `CspWeaknessTests.test_nonce_policy_without_base_uri_is_a_candidate(self)` | 85 | راجع التنفيذ والـcallers في الملف. |
+| `CspWeaknessTests.test_absent_header_is_negative_not_a_bypass(self)` | 91 | راجع التنفيذ والـcallers في الملف. |
+| `CspWeaknessTests.test_report_only_is_not_counted_as_protection(self)` | 96 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_csrf_phpinfo_second_order.py
 
@@ -8407,6 +8506,20 @@
 | `GraphQLProbeTests.test_an_alias_gate_is_blocked(self)` | 63 | راجع التنفيذ والـcallers في الملف. |
 | `GraphQLProbeTests.test_no_alias_route_is_blocked(self)` | 67 | راجع التنفيذ والـcallers في الملف. |
 
+## tests/test_graphql_suggestion_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_Handler.do_POST(self)` | 15 | راجع التنفيذ والـcallers في الملف. |
+| `_Handler._send(self, status, payload)` | 38 | راجع التنفيذ والـcallers في الملف. |
+| `_Handler.log_message(self, *args)` | 46 | راجع التنفيذ والـcallers في الملف. |
+| `GraphQLSuggestionTests.setUpClass(cls)` | 52 | راجع التنفيذ والـcallers في الملف. |
+| `GraphQLSuggestionTests.tearDownClass(cls)` | 59 | راجع التنفيذ والـcallers في الملف. |
+| `GraphQLSuggestionTests._ctx(self, path)` | 63 | راجع التنفيذ والـcallers في الملف. |
+| `GraphQLSuggestionTests.test_suggestion_is_a_candidate(self)` | 68 | راجع التنفيذ والـcallers في الملف. |
+| `GraphQLSuggestionTests.test_generic_error_is_negative(self)` | 73 | راجع التنفيذ والـcallers في الملف. |
+| `GraphQLSuggestionTests.test_gate_is_blocked(self)` | 77 | راجع التنفيذ والـcallers في الملف. |
+
 ## tests/test_grpc_reflection_probe.py
 
 | الدالة / method | السطر | الوصف |
@@ -8790,6 +8903,20 @@
 | `IsolationTest.test_restored_format_is_scoring_evidence(self)` | 37 | راجع التنفيذ والـcallers في الملف. |
 | `IsolationTest.test_restored_format_is_absent_from_the_population(self)` | 42 | راجع التنفيذ والـcallers في الملف. |
 | `IsolationTest.test_deterministic_findings_are_not_rewritten(self)` | 52 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_llm_surface_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_Handler.do_GET(self)` | 15 | راجع التنفيذ والـcallers في الملف. |
+| `_Handler.log_message(self, *args)` | 31 | راجع التنفيذ والـcallers في الملف. |
+| `LlmSurfaceTests.setUpClass(cls)` | 37 | راجع التنفيذ والـcallers في الملف. |
+| `LlmSurfaceTests.tearDownClass(cls)` | 44 | راجع التنفيذ والـcallers في الملف. |
+| `LlmSurfaceTests._ctx(self, route)` | 48 | راجع التنفيذ والـcallers في الملف. |
+| `LlmSurfaceTests.test_open_catalogue_is_confirmed(self)` | 52 | راجع التنفيذ والـcallers في الملف. |
+| `LlmSurfaceTests.test_gated_catalogue_is_blocked(self)` | 58 | راجع التنفيذ والـcallers في الملف. |
+| `LlmSurfaceTests.test_empty_catalogue_is_negative(self)` | 63 | راجع التنفيذ والـcallers في الملف. |
+| `LlmSurfaceTests.test_no_declared_route_is_blocked(self)` | 67 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_llm_verdict.py
 
@@ -13487,6 +13614,18 @@
 | `SamlResponseTests.test_a_doctype_is_refused_before_parsing(self)` | 58 | راجع التنفيذ والـcallers في الملف. |
 | `SamlResponseTests.test_no_assertion_in_the_profile_is_blocked(self)` | 65 | راجع التنفيذ والـcallers في الملف. |
 
+## tests/test_saml_wrap_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_ctx(xml: str)` | 33 | راجع التنفيذ والـcallers في الملف. |
+| `SamlWrapTests.test_clean_single_assertion_is_negative(self)` | 40 | راجع التنفيذ والـcallers في الملف. |
+| `SamlWrapTests.test_two_assertions_one_signature_is_candidate(self)` | 44 | راجع التنفيذ والـcallers في الملف. |
+| `SamlWrapTests.test_duplicate_ids_are_candidate(self)` | 50 | راجع التنفيذ والـcallers في الملف. |
+| `SamlWrapTests.test_reference_mismatch_is_candidate(self)` | 55 | راجع التنفيذ والـcallers في الملف. |
+| `SamlWrapTests.test_doctype_is_refused(self)` | 60 | راجع التنفيذ والـcallers في الملف. |
+| `SamlWrapTests.test_missing_blob_is_blocked(self)` | 66 | راجع التنفيذ والـcallers في الملف. |
+
 ## tests/test_scan_liveness_status.py
 
 | الدالة / method | السطر | الوصف |
@@ -13693,6 +13832,20 @@
 | `BudgetStoreErrorTests.test_locked_store_is_left_to_the_retry_loop(self)` | 37 | راجع التنفيذ والـcallers في الملف. |
 | `CrawlerScopeSignalTests.test_scope_refusal_is_not_an_empty_crawl(self)` | 50 | راجع التنفيذ والـcallers في الملف. |
 | `CrawlerScopeSignalTests.test_transport_failure_is_still_per_url(self)` | 57 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_source_map_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_Handler.do_GET(self)` | 23 | راجع التنفيذ والـcallers في الملف. |
+| `_Handler._send(self, status, body, ctype)` | 40 | راجع التنفيذ والـcallers في الملف. |
+| `_Handler.log_message(self, *args)` | 48 | راجع التنفيذ والـcallers في الملف. |
+| `SourceMapTests.setUpClass(cls)` | 54 | راجع التنفيذ والـcallers في الملف. |
+| `SourceMapTests.tearDownClass(cls)` | 61 | راجع التنفيذ والـcallers في الملف. |
+| `SourceMapTests._ctx(self, path)` | 65 | راجع التنفيذ والـcallers في الملف. |
+| `SourceMapTests.test_map_with_embedded_sources_is_a_candidate(self)` | 70 | راجع التنفيذ والـcallers في الملف. |
+| `SourceMapTests.test_missing_map_is_negative(self)` | 77 | راجع التنفيذ والـcallers في الملف. |
+| `SourceMapTests.test_cross_origin_script_is_not_followed(self)` | 81 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_ssi_injection_probe.py
 
@@ -14168,6 +14321,21 @@
 | `InterruptedScanReconcileTest.test_a_live_owner_with_a_fresh_heartbeat_is_never_closed(self)` | 95 | راجع التنفيذ والـcallers في الملف. |
 | `InterruptedScanReconcileTest.test_a_dead_owner_that_ticked_just_now_is_left_alone(self)` | 115 | راجع التنفيذ والـcallers في الملف. |
 | `InterruptedScanReconcileTest.test_finished_scans_are_left_alone(self)` | 130 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_websocket_origin_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_Handler.do_GET(self)` | 20 | راجع التنفيذ والـcallers في الملف. |
+| `_Handler.log_message(self, *args)` | 38 | راجع التنفيذ والـcallers في الملف. |
+| `WebSocketOriginTests.setUpClass(cls)` | 44 | راجع التنفيذ والـcallers في الملف. |
+| `WebSocketOriginTests.tearDownClass(cls)` | 53 | راجع التنفيذ والـcallers في الملف. |
+| `WebSocketOriginTests._ctx(self, budget=10)` | 57 | راجع التنفيذ والـcallers في الملف. |
+| `WebSocketOriginTests.test_open_origin_is_confirmed(self)` | 61 | راجع التنفيذ والـcallers في الملف. |
+| `WebSocketOriginTests.test_origin_allowlist_is_negative(self)` | 68 | راجع التنفيذ والـcallers في الملف. |
+| `WebSocketOriginTests.test_gate_on_both_origins_is_blocked(self)` | 74 | راجع التنفيذ والـcallers في الملف. |
+| `WebSocketOriginTests.test_no_route_is_blocked(self)` | 80 | راجع التنفيذ والـcallers في الملف. |
+| `WebSocketOriginTests.test_budget_for_two_handshakes_is_checked(self)` | 85 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_websocket_upgrade_probe.py
 

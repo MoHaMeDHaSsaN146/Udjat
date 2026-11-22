@@ -78,10 +78,12 @@
 - `app/capabilities/bola_query_read.py` — BOLA query read: replay an id-named object lookup with a peer session.
 - `app/capabilities/browser_client_probe.py` — Client-side classes that only a browser can prove.
 - `app/capabilities/bucket_listing_probe.py` — An object store that answers a listing request.
+- `app/capabilities/cache_deception_probe.py` — Does a private page become cacheable when a static suffix is appended?
 - `app/capabilities/coupon_sqli.py` — Coupon SQL injection: does one quote turn a clean rejection into a DB error?
 - `app/capabilities/credential_stuffing_probe.py` — Is the failed-login counter shared across usernames and source addresses?
 - `app/capabilities/crlf_reflection_probe.py` — Does an encoded CRLF in one parameter reach the response header block?
 - `app/capabilities/crossdomain_policy_probe.py` — Capability wrapper over the shared cross-domain policy probe.
+- `app/capabilities/csp_weakness_probe.py` — Does the page's Content-Security-Policy actually stop script injection?
 - `app/capabilities/csv_injection_probe.py` — A spreadsheet export that keeps a formula at the start of a cell.
 - `app/capabilities/dangling_markup_probe.py` — Markup that opens a tag and never closes it, so the page is swallowed.
 - `app/capabilities/debug_surface_probe.py` — Operational surfaces that should never answer on the public listener.
@@ -93,6 +95,7 @@
 - `app/capabilities/graphql_alias_probe.py` — Does one GraphQL request evaluate the same field under three aliases?
 - `app/capabilities/graphql_batching_probe.py` — Does the GraphQL endpoint execute an array of operations in one request?
 - `app/capabilities/graphql_depth_probe.py` — GraphQL depth: does the server cap a recursive selection?
+- `app/capabilities/graphql_suggestion_probe.py` — Does a GraphQL endpoint leak schema names through field suggestions?
 - `app/capabilities/grpc_reflection_probe.py` — gRPC server reflection: the service catalogue answered without auth.
 - `app/capabilities/host_header_probe.py` — Is an attacker-chosen host reflected into a link the page hands out?
 - `app/capabilities/internal_property_read.py` — Internal property exposure: does an object response carry server-only fields?
@@ -101,6 +104,7 @@
 - `app/capabilities/jwt_alg_none.py` — JWT alg=none: does the service accept an unsigned token with a claimed subject?
 - `app/capabilities/jwt_claims_probe.py` — Review the claims of a captured JWT without touching its signature.
 - `app/capabilities/ldap_injection_probe.py` — Does a filter character reach an LDAP parser instead of being matched literally?
+- `app/capabilities/llm_surface_probe.py` — LLM surface: is the model catalogue readable without credentials?
 - `app/capabilities/log_injection_probe.py` — Does a value the application logs reappear, verbatim, in its log view?
 - `app/capabilities/mass_assignment_probe.py` — Are privileged fields on an object writable straight from the request body?
 - `app/capabilities/method_tampering_bypass.py` — Method-based access-control bypass on a protected route.
@@ -128,9 +132,11 @@
 - `app/capabilities/rsql_injection_probe.py` — A filter operator that is evaluated by the query language, not by the app.
 - `app/capabilities/saml_metadata_probe.py` — Does a SAML federation metadata document waive response signing?
 - `app/capabilities/saml_response_probe.py` — Does a captured SAML assertion waive the checks a federation relies on?
+- `app/capabilities/saml_wrap_probe.py` — SAML signature wrapping: does the signed assertion match the used one?
 - `app/capabilities/secret_pattern_probe.py` — Does a served page carry a credential-shaped string?
 - `app/capabilities/serialized_blob_probe.py` — Does the application hand back a serialized object blob?
 - `app/capabilities/session_fixation_probe.py` — Does the session identifier survive a successful login unchanged?
+- `app/capabilities/source_map_probe.py` — Do the shipped scripts reference a readable source map?
 - `app/capabilities/ssi_injection_probe.py` — Server-side includes: does a directive in user input get evaluated?
 - `app/capabilities/ssrf_url_fetch.py` — SSRF URL fetch: does a URL-accepting field make the server fetch our canary?
 - `app/capabilities/tabnabbing_probe.py` — A link that opens a new tab and hands it a reference to this page.
@@ -144,6 +150,7 @@
 - `app/capabilities/vcs_exposure_probe.py` — Version-control metadata served by the web root.
 - `app/capabilities/verbose_error_probe.py` — Does a malformed request buy the caller a stack trace?
 - `app/capabilities/weak_password_policy_probe.py` — Does registration accept a password any policy should refuse?
+- `app/capabilities/websocket_origin_probe.py` — Does the WebSocket handshake validate Origin? (CSWSH precondition)
 - `app/capabilities/websocket_upgrade_probe.py` — Does the endpoint complete a WebSocket handshake?
 - `app/capabilities/xpath_error_probe.py` — Does a quote in a parameter reach an XPath parser?
 - `app/capabilities/xssi_probe.py` — A JSON document a browser will execute as a script from another origin.
@@ -605,6 +612,7 @@
 - `tests/test_budget_recovery.py` — A damaged request-budget store must not block every request forever.
 - `tests/test_budget_store_doctor.py` — The store doctor must not inherit the failure it exists to repair.
 - `tests/test_bypass_probes_collector.py` — The default-plan collector wiring for the read-only bypass modules.
+- `tests/test_cache_deception_probe.py` — Cache deception: a gated dossier, a cached private page, a hardened twin.
 - `tests/test_cache_poisoning_probe.py` — cache-poisoning-probe: critical live cache-key probe (operator directive 2026-10-20).
 - `tests/test_cache_signal.py` — A cache-status HIT is the last gate before "confirmed cache poisoning".
 - `tests/test_capability_admin_bfla.py` — Admin BFLA: OPTIONS is safe; DELETE runs only with explicit state-change opt-in.
@@ -644,6 +652,7 @@
 - `tests/test_credentials.py` — One credential store for every project, never in the DB or a report.
 - `tests/test_crlf_reflection_probe.py` — CRLF reflection: canary-only header, a header that always fires, a hardened twin.
 - `tests/test_crossdomain_policy_probe.py` — Policy surfaces: wildcard, named origins, absent, empty, unparsable, fallback.
+- `tests/test_csp_weakness_probe.py` — CSP: unsafe-inline plus a wildcard, a nonce policy, and an absent header.
 - `tests/test_csrf_phpinfo_second_order.py` — Three read-only verdicts, each judged from the response it actually read.
 - `tests/test_csrf_token_suppression.py` — A draft that says "no anti-CSRF token" must not fire when one is visible.
 - `tests/test_csv_injection_probe.py` — Three exports: armed, guarded, and one that drops the field.
@@ -673,6 +682,7 @@
 - `tests/test_gate_script.py` — The fast gate must include the focused suites it claims to run.
 - `tests/test_graphql_depth_probe.py` — GraphQL depth: schema-driven nesting, an unlimited twin and a limited one.
 - `tests/test_graphql_probes.py` — GraphQL batching and three-alias amplification: accepted twins and controls.
+- `tests/test_graphql_suggestion_probe.py` — GraphQL suggestions: a leaked field name, a plain error, and a gate.
 - `tests/test_grpc_reflection_probe.py` — gRPC reflection probe: parser proof and a real h2c server.
 - `tests/test_header_route_override.py` — header-route-override: class probe for X-Original-URL-style trust.
 - `tests/test_heading_scope.py` — Heading masking under /docs/ must not swallow a real console.
@@ -697,6 +707,7 @@
 - `tests/test_ldap_injection_probe.py` — LDAP filter break: error signal, widened count, hardened and always-error twins.
 - `tests/test_lfi_probe.py` — A-18: fuzz-hit class bridge + bounded lfi/path-traversal reflect probe.
 - `tests/test_llm_isolation.py` — A reviewer-restored format is evidence for its finding, not for the corpus.
+- `tests/test_llm_surface_probe.py` — LLM surface: open catalogue, gated catalogue, empty catalogue and no route.
 - `tests/test_llm_verdict.py` — The optional Anthropic gray-zone reviewer (app/llm_verdict.py).
 - `tests/test_localdb.py` — بدون وصف على مستوى الملف
 - `tests/test_location_evidence.py` — `hdr:location` is stable evidence, not an admission signal (2026-10-28).
@@ -1020,6 +1031,7 @@
 - `tests/test_runner_stdin_and_xst_scope.py` — Regressions from the 2026-11-12 bWAPP mapping run.
 - `tests/test_saml_metadata_probe.py` — SAML metadata: signing waived, SHA-1 only, a hardened twin, non-XML.
 - `tests/test_saml_response_probe.py` — SAML assertion review is offline: no request leaves the process.
+- `tests/test_saml_wrap_probe.py` — SAML signature wrapping: clean, wrapped, duplicate-ID and DOCTYPE inputs.
 - `tests/test_scan_liveness_status.py` — The status API must distinguish a working scan from a dead-beat one.
 - `tests/test_scan_owner_reconcile.py` — G-28: reconcile closes only scans whose scan thread is really gone.
 - `tests/test_scan_session.py` — Session-bound scan pipeline (operator directive: wire sessions into scans).
@@ -1033,6 +1045,7 @@
 - `tests/test_session_ipv6.py` — IPv6 targets must be able to hold a session.
 - `tests/test_signal_overrides.py` — Deterministic signal overrides (operator directive, 2026-10-21).
 - `tests/test_silent_failures.py` — Infrastructure failures must be loud, not an empty result (2026-10-28).
+- `tests/test_source_map_probe.py` — Source maps: a readable map with sourcesContent, a 404, and no reference.
 - `tests/test_ssi_injection_probe.py` — Three SSI surfaces: evaluating, echoing, and dropping the directive.
 - `tests/test_ssrf_xxe.py` — A-17: SSRF/XXE OAST-assisted probes.
 - `tests/test_ssti_verdict.py` — SSTI must not be confirmed by a number that was already on the page.
@@ -1062,6 +1075,7 @@
 - `tests/test_wayback_origin.py` — بدون وصف على مستوى الملف
 - `tests/test_weak_password_policy_probe.py` — Weak password policy: dossier, an accepted weak password, a policy message.
 - `tests/test_web_startup.py` — Startup housekeeping the Kali box needed on 2026-10-26.
+- `tests/test_websocket_origin_probe.py` — CSWSH Origin probe: open, strict and gated handshake servers.
 - `tests/test_websocket_upgrade_probe.py` — WebSocket surface: a real handshake, a wrong digest, a gate, no upgrade.
 - `tests/test_write_guard.py` — A project DB that cannot be written must stop a scan, not silence it.
 - `tests/test_xpath_error_probe.py` — XPath errors: quote-only marker, a marker that always fires, a hardened twin.
