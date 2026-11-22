@@ -633,6 +633,12 @@
 | `with_value(url: str, param: str, value: str)` | 51 | Set ``param`` to ``value``, dropping any earlier occurrence. |
 | `with_duplicate(url: str, param: str, first: str, second: str)` | 63 | Send ``param`` twice: the shape every parameter-pollution test needs. |
 
+## app/capabilities/account_lockout_scope_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `run(ctx: Context)` | 22 | راجع التنفيذ والـcallers في الملف. |
+
 ## app/capabilities/admin_bfla.py
 
 | الدالة / method | السطر | الوصف |
@@ -743,6 +749,13 @@
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
 | `run(ctx: Context)` | 24 | راجع التنفيذ والـcallers في الملف. |
+
+## app/capabilities/credential_stuffing_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_usernames(ctx: Context)` | 24 | راجع التنفيذ والـcallers في الملف. |
+| `run(ctx: Context)` | 31 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/capabilities/crlf_reflection_probe.py
 
@@ -911,6 +924,19 @@
 | `_errored(resp: dict)` | 34 | راجع التنفيذ والـcallers في الملف. |
 | `run(ctx: Context)` | 39 | راجع التنفيذ والـcallers في الملف. |
 
+## app/capabilities/log_injection_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `run(ctx: Context)` | 21 | راجع التنفيذ والـcallers في الملف. |
+
+## app/capabilities/mass_assignment_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_read_back(resp: dict, name: str, value)` | 23 | راجع التنفيذ والـcallers في الملف. |
+| `run(ctx: Context)` | 31 | راجع التنفيذ والـcallers في الملف. |
+
 ## app/capabilities/method_tampering_bypass.py
 
 | الدالة / method | السطر | الوصف |
@@ -984,6 +1010,14 @@
 | `_declared_code(body)` | 26 | A code in a code-named JSON field, never a substring of free text. |
 | `run(ctx: Context)` | 40 | راجع التنفيذ والـcallers في الملف. |
 
+## app/capabilities/padding_oracle_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_flip(raw: bytes)` | 25 | راجع التنفيذ والـcallers في الملف. |
+| `run(ctx: Context)` | 33 | راجع التنفيذ والـcallers في الملف. |
+| `run.send(blob: bytes)` | 77 | راجع التنفيذ والـcallers في الملف. |
+
 ## app/capabilities/parameter_pollution_probe.py
 
 | الدالة / method | السطر | الوصف |
@@ -997,6 +1031,13 @@
 | `_variants(ident: str)` | 33 | راجع التنفيذ والـcallers في الملف. |
 | `run(ctx: Context)` | 44 | راجع التنفيذ والـcallers في الملف. |
 | `run.read(value: str)` | 73 | راجع التنفيذ والـcallers في الملف. |
+
+## app/capabilities/password_reset_host_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_has_canary(resp: dict, canary: str)` | 21 | راجع التنفيذ والـcallers في الملف. |
+| `run(ctx: Context)` | 27 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/capabilities/path_normalization_bypass.py
 
@@ -1054,6 +1095,13 @@
 | `_jwt_payload(token: str)` | 65 | راجع التنفيذ والـcallers في الملف. |
 | `run(ctx: Context)` | 77 | راجع التنفيذ والـcallers في الملف. |
 
+## app/capabilities/response_splitting_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_raw_value_url(url: str, param: str, value: str)` | 24 | Set ``param`` to an already-encoded value, keeping the other pairs. |
+| `run(ctx: Context)` | 38 | راجع التنفيذ والـcallers في الملف. |
+
 ## app/capabilities/rounding_probe.py
 
 | الدالة / method | السطر | الوصف |
@@ -1105,6 +1153,13 @@
 | `_cookie_blob(resp: dict)` | 62 | راجع التنفيذ والـcallers في الملف. |
 | `_body_blob(resp: dict)` | 72 | راجع التنفيذ والـcallers في الملف. |
 | `run(ctx: Context)` | 89 | راجع التنفيذ والـcallers في الملف. |
+
+## app/capabilities/session_fixation_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_session_cookie(resp: dict)` | 23 | راجع التنفيذ والـcallers في الملف. |
+| `run(ctx: Context)` | 33 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/capabilities/ssi_injection_probe.py
 
@@ -1195,6 +1250,12 @@
 |---|---:|---|
 | `_shapes(base: str, param: str)` | 42 | راجع التنفيذ والـcallers في الملف. |
 | `run(ctx: Context)` | 51 | راجع التنفيذ والـcallers في الملف. |
+
+## app/capabilities/weak_password_policy_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `run(ctx: Context)` | 24 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/capabilities/websocket_upgrade_probe.py
 
@@ -5458,45 +5519,46 @@
 | `create_app.fuzz_job_status(name: str, job_id: int)` | 2744 | راجع التنفيذ والـcallers في الملف. |
 | `create_app.fuzz_job_ws(websocket: WebSocket, name: str, job_id: int)` | 2758 | راجع التنفيذ والـcallers في الملف. |
 | `create_app.playbook_library(request: Request, q: str='', category: str='', tier: str='')` | 2788 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.import_form(request: Request)` | 2821 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.import_run(request: Request)` | 2830 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.import_offline_run(request: Request)` | 2896 | 16.3 offline parse: same three inputs, zero model calls. |
-| `create_app.save_raw(request: Request)` | 2951 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.playbook_draft_save(request: Request)` | 2980 | Save a reviewed draft as a NEW playbook file. |
-| `create_app.playbook_draft_save._form_error(message: str)` | 2990 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.playbook_view(request: Request, playbook_id: str, notice: str='')` | 3009 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.playbook_reject(request: Request, playbook_id: str)` | 3027 | The ONE confirmed reject control (A7 + M-3): drafts dir only. |
-| `create_app.playbook_edit_form(request: Request, playbook_id: str)` | 3057 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.playbook_edit_save(request: Request, playbook_id: str)` | 3071 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.playbook_edit_save._form_error(message: str)` | 3084 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.diff_view(request: Request, name: str, a: str='', b: str='')` | 3104 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.report_view(request: Request, name: str)` | 3127 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.report_markdown(name: str)` | 3137 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.report_csv(name: str)` | 3147 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.report_jira_csv(name: str)` | 3159 | Jira-compatible import file, generated locally — no Jira API call. |
-| `create_app.chat_form(request: Request, project: str='', session_id: str='')` | 3175 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.ai_actions(name: str)` | 3192 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.chat_run(request: Request)` | 3197 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.chat_run.render(answer='', trace=None, error='', standby='')` | 3210 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.encoder_form(request: Request)` | 3254 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.encoder_run(request: Request)` | 3262 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.encode_api(request: Request)` | 3280 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.system_mutation()` | 3303 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.configure_mutation(request: Request)` | 3309 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.system_budgets()` | 3320 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.configure_budget(request: Request)` | 3325 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.browser_page(request: Request, name: str)` | 3343 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.browser_run(request: Request, name: str)` | 3359 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.browser_run._run()` | 3409 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.http_probe_page(request: Request, name: str)` | 3434 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.http_probe_run(request: Request, name: str)` | 3446 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.http_probe_run.permit()` | 3490 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.ws_probe_run(request: Request, name: str)` | 3532 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.ws_probe_run.fail(message: str, status: int=400)` | 3542 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.system_page(request: Request)` | 3589 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.system_logs(request: Request, level: str='', q: str='', limit: int=200, source: str='app')` | 3601 | Read-only view of the captured app log or the raw terminal tail. |
-| `create_app.system_logs_api(level: str='', q: str='', limit: int=200, source: str='app')` | 3617 | Authenticated JSON feed for the captured app log or raw terminal tail. |
-| `create_app.system_restart(request: Request)` | 3624 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.playbook_new_form(request: Request)` | 2821 | Add one scenario by hand: no write-up and no model call needed. |
+| `create_app.import_form(request: Request)` | 2839 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.import_run(request: Request)` | 2848 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.import_offline_run(request: Request)` | 2914 | 16.3 offline parse: same three inputs, zero model calls. |
+| `create_app.save_raw(request: Request)` | 2969 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.playbook_draft_save(request: Request)` | 2998 | Save a reviewed draft as a NEW playbook file. |
+| `create_app.playbook_draft_save._form_error(message: str)` | 3008 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.playbook_view(request: Request, playbook_id: str, notice: str='')` | 3027 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.playbook_reject(request: Request, playbook_id: str)` | 3045 | The ONE confirmed reject control (A7 + M-3): drafts dir only. |
+| `create_app.playbook_edit_form(request: Request, playbook_id: str)` | 3075 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.playbook_edit_save(request: Request, playbook_id: str)` | 3089 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.playbook_edit_save._form_error(message: str)` | 3102 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.diff_view(request: Request, name: str, a: str='', b: str='')` | 3122 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.report_view(request: Request, name: str)` | 3145 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.report_markdown(name: str)` | 3155 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.report_csv(name: str)` | 3165 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.report_jira_csv(name: str)` | 3177 | Jira-compatible import file, generated locally — no Jira API call. |
+| `create_app.chat_form(request: Request, project: str='', session_id: str='')` | 3193 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.ai_actions(name: str)` | 3210 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.chat_run(request: Request)` | 3215 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.chat_run.render(answer='', trace=None, error='', standby='')` | 3228 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.encoder_form(request: Request)` | 3272 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.encoder_run(request: Request)` | 3280 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.encode_api(request: Request)` | 3298 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.system_mutation()` | 3321 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.configure_mutation(request: Request)` | 3327 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.system_budgets()` | 3338 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.configure_budget(request: Request)` | 3343 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.browser_page(request: Request, name: str)` | 3361 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.browser_run(request: Request, name: str)` | 3377 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.browser_run._run()` | 3427 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.http_probe_page(request: Request, name: str)` | 3452 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.http_probe_run(request: Request, name: str)` | 3464 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.http_probe_run.permit()` | 3508 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.ws_probe_run(request: Request, name: str)` | 3550 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.ws_probe_run.fail(message: str, status: int=400)` | 3560 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.system_page(request: Request)` | 3607 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.system_logs(request: Request, level: str='', q: str='', limit: int=200, source: str='app')` | 3619 | Read-only view of the captured app log or the raw terminal tail. |
+| `create_app.system_logs_api(level: str='', q: str='', limit: int=200, source: str='app')` | 3635 | Authenticated JSON feed for the captured app log or raw terminal tail. |
+| `create_app.system_restart(request: Request)` | 3642 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/ws_probe.py
 
@@ -5562,17 +5624,20 @@
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
 | `_opens_for_flag(query: str, headers)` | 39 | راجع التنفيذ والـcallers في الملف. |
-| `Handler.log_message(self, *args)` | 50 | راجع التنفيذ والـcallers في الملف. |
-| `Handler.do_GET(self)` | 53 | راجع التنفيذ والـcallers في الملف. |
-| `Handler.do_POST(self)` | 104 | راجع التنفيذ والـcallers في الملف. |
-| `Handler._xxe(self, raw, body)` | 126 | XML twins: internal entity expanded, DOCTYPE refused, echo control. |
-| `Handler.post_route(raw, node)` | 152 | GraphQL twins plus a login that accepts one declared pair. |
-| `Handler._deser(self, raw)` | 182 | Serialized-object surfaces: a Java cookie, a ViewState form, a plain twin. |
-| `Handler._saml(self, raw)` | 215 | Federation metadata: signing waived, SHA-1 only, a hardened twin. |
-| `Handler._oauth(self, raw, query)` | 252 | Authorize endpoint: external redirect_uri honoured, or a login page. |
-| `Handler.do_HEAD(self)` | 270 | راجع التنفيذ والـcallers في الملف. |
-| `Handler.route(raw, headers, query='', head=False)` | 279 | راجع التنفيذ والـcallers في الملف. |
-| `start()` | 433 | راجع التنفيذ والـcallers في الملف. |
+| `Handler.log_message(self, *args)` | 52 | راجع التنفيذ والـcallers في الملف. |
+| `Handler.do_GET(self)` | 55 | راجع التنفيذ والـcallers في الملف. |
+| `Handler.do_POST(self)` | 115 | راجع التنفيذ والـcallers في الملف. |
+| `Handler._json(self, status, node, cookie='')` | 147 | راجع التنفيذ والـcallers في الملف. |
+| `Handler._login(self, raw, headers)` | 157 | Login twins: open, throttled per address, fixed and rotated session. |
+| `Handler.do_PUT(self)` | 180 | راجع التنفيذ والـcallers في الملف. |
+| `Handler._xxe(self, raw, body)` | 200 | XML twins: internal entity expanded, DOCTYPE refused, echo control. |
+| `Handler.post_route(raw, node)` | 226 | GraphQL twins plus a login that accepts one declared pair. |
+| `Handler._deser(self, raw)` | 274 | Serialized-object surfaces: a Java cookie, a ViewState form, a plain twin. |
+| `Handler._saml(self, raw)` | 307 | Federation metadata: signing waived, SHA-1 only, a hardened twin. |
+| `Handler._oauth(self, raw, query)` | 344 | Authorize endpoint: external redirect_uri honoured, or a login page. |
+| `Handler.do_HEAD(self)` | 362 | راجع التنفيذ والـcallers في الملف. |
+| `Handler.route(raw, headers, query='', head=False)` | 371 | راجع التنفيذ والـcallers في الملف. |
+| `start()` | 545 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/capability_support.py
 
@@ -5977,6 +6042,19 @@
 | `RequiredHeaderTests.test_the_header_is_a_hard_gate(self)` | 143 | راجع التنفيذ والـcallers في الملف. |
 | `RequiredHeaderTests.test_the_gate_is_the_only_difference(self)` | 149 | راجع التنفيذ والـcallers في الملف. |
 | `RequiredHeaderTests.test_the_mvc_draft_stays_quiet_on_a_banner_only_finding(self)` | 167 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_account_lockout_scope_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `AccountLockoutScopeTests.setUpClass(cls)` | 14 | راجع التنفيذ والـcallers في الملف. |
+| `AccountLockoutScopeTests.tearDownClass(cls)` | 18 | راجع التنفيذ والـcallers في الملف. |
+| `AccountLockoutScopeTests.setUp(self)` | 22 | راجع التنفيذ والـcallers في الملف. |
+| `AccountLockoutScopeTests.context(self, path='/login/open', allow=False)` | 25 | راجع التنفيذ والـcallers في الملف. |
+| `AccountLockoutScopeTests.test_without_approval_it_is_a_dossier(self)` | 31 | راجع التنفيذ والـcallers في الملف. |
+| `AccountLockoutScopeTests.test_an_account_that_keeps_answering_is_a_candidate(self)` | 37 | راجع التنفيذ والـcallers في الملف. |
+| `AccountLockoutScopeTests.test_a_lockout_marker_is_negative(self)` | 42 | راجع التنفيذ والـcallers في الملف. |
+| `AccountLockoutScopeTests.test_no_test_account_is_blocked(self)` | 46 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_account_setup.py
 
@@ -7469,6 +7547,19 @@
 | `CrawlerSeedBudgetTests.test_operator_seeds_extend_the_budget(self)` | 58 | راجع التنفيذ والـcallers في الملف. |
 | `CrawlerSeedBudgetTests.test_hard_ceiling_is_never_exceeded(self)` | 62 | راجع التنفيذ والـcallers في الملف. |
 
+## tests/test_credential_stuffing_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `CredentialStuffingTests.setUpClass(cls)` | 14 | راجع التنفيذ والـcallers في الملف. |
+| `CredentialStuffingTests.tearDownClass(cls)` | 18 | راجع التنفيذ والـcallers في الملف. |
+| `CredentialStuffingTests.setUp(self)` | 22 | راجع التنفيذ والـcallers في الملف. |
+| `CredentialStuffingTests.context(self, path='/login/open', allow=False)` | 25 | راجع التنفيذ والـcallers في الملف. |
+| `CredentialStuffingTests.test_without_approval_it_is_a_dossier_and_sends_nothing(self)` | 31 | راجع التنفيذ والـcallers في الملف. |
+| `CredentialStuffingTests.test_uniform_rejections_are_a_candidate(self)` | 37 | راجع التنفيذ والـcallers في الملف. |
+| `CredentialStuffingTests.test_a_throttle_stops_the_run(self)` | 42 | راجع التنفيذ والـcallers في الملف. |
+| `CredentialStuffingTests.test_fewer_than_two_usernames_is_blocked(self)` | 47 | راجع التنفيذ والـcallers في الملف. |
+
 ## tests/test_credentials.py
 
 | الدالة / method | السطر | الوصف |
@@ -8754,6 +8845,19 @@
 | `LocationIsNotAnAdmissionTests.test_location_still_corroborates_a_real_structural_signal(self)` | 60 | راجع التنفيذ والـcallers في الملف. |
 | `LocationIsNotAnAdmissionTests.test_status_plus_location_is_still_not_enough(self)` | 85 | راجع التنفيذ والـcallers في الملف. |
 
+## tests/test_log_injection_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `LogInjectionTests.setUpClass(cls)` | 14 | راجع التنفيذ والـcallers في الملف. |
+| `LogInjectionTests.tearDownClass(cls)` | 18 | راجع التنفيذ والـcallers في الملف. |
+| `LogInjectionTests.context(self, viewer='/log/view')` | 22 | راجع التنفيذ والـcallers في الملف. |
+| `LogInjectionTests.setUp(self)` | 28 | راجع التنفيذ والـcallers في الملف. |
+| `LogInjectionTests.test_the_sent_line_in_the_view_is_a_candidate(self)` | 31 | راجع التنفيذ والـcallers في الملف. |
+| `LogInjectionTests.test_an_empty_view_is_negative(self)` | 35 | راجع التنفيذ والـcallers في الملف. |
+| `LogInjectionTests.test_no_viewer_is_blocked_with_the_reason(self)` | 39 | راجع التنفيذ والـcallers في الملف. |
+| `LogInjectionTests.test_no_sink_is_blocked(self)` | 47 | راجع التنفيذ والـcallers في الملف. |
+
 ## tests/test_login_identity_slot.py
 
 | الدالة / method | السطر | الوصف |
@@ -8778,6 +8882,18 @@
 | `LogCaptureTests.test_recent_clamps_bad_limit(self)` | 50 | راجع التنفيذ والـcallers في الملف. |
 | `LogCaptureTests.test_terminal_tail_redacts_and_filters(self)` | 54 | راجع التنفيذ والـcallers في الملف. |
 | `LogCaptureTests.test_terminal_missing_is_explicit(self)` | 72 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_mass_assignment_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `MassAssignmentTests.setUpClass(cls)` | 14 | راجع التنفيذ والـcallers في الملف. |
+| `MassAssignmentTests.tearDownClass(cls)` | 18 | راجع التنفيذ والـcallers في الملف. |
+| `MassAssignmentTests.context(self, path='/mass/object/1', allow=False)` | 22 | راجع التنفيذ والـcallers في الملف. |
+| `MassAssignmentTests.test_without_approval_it_is_a_dossier(self)` | 28 | راجع التنفيذ والـcallers في الملف. |
+| `MassAssignmentTests.test_a_persisted_field_is_a_candidate(self)` | 34 | راجع التنفيذ والـcallers في الملف. |
+| `MassAssignmentTests.test_a_twin_that_ignores_the_body_is_negative(self)` | 39 | راجع التنفيذ والـcallers في الملف. |
+| `MassAssignmentTests.test_no_object_is_blocked(self)` | 43 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_matcher_evidence.py
 
@@ -9049,6 +9165,18 @@
 | `OriginsTest.test_base_url_change_propagates_to_target_and_seed(self)` | 19 | راجع التنفيذ والـcallers في الملف. |
 | `OriginsTest.test_no_declared_origin_keeps_scheme_fallback(self)` | 39 | راجع التنفيذ والـcallers في الملف. |
 
+## tests/test_padding_oracle_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `PaddingOracleTests.setUpClass(cls)` | 17 | راجع التنفيذ والـcallers في الملف. |
+| `PaddingOracleTests.tearDownClass(cls)` | 21 | راجع التنفيذ والـcallers في الملف. |
+| `PaddingOracleTests.context(self, path='/crypto/decrypt', allow=False)` | 25 | راجع التنفيذ والـcallers في الملف. |
+| `PaddingOracleTests.test_without_approval_it_is_a_dossier(self)` | 31 | راجع التنفيذ والـcallers في الملف. |
+| `PaddingOracleTests.test_a_distinct_padding_error_is_a_candidate(self)` | 37 | راجع التنفيذ والـcallers في الملف. |
+| `PaddingOracleTests.test_a_generic_error_is_negative(self)` | 41 | راجع التنفيذ والـcallers في الملف. |
+| `PaddingOracleTests.test_no_ciphertext_is_blocked(self)` | 45 | راجع التنفيذ والـcallers في الملف. |
+
 ## tests/test_param_discovery_deadline.py
 
 | الدالة / method | السطر | الوصف |
@@ -9140,6 +9268,18 @@
 | `PassiveChecksTest._run.fake(url, *a, **k)` | 55 | راجع التنفيذ والـcallers في الملف. |
 | `PassiveChecksTest.test_reports_every_missing_header_banner_cookie_and_spec(self)` | 60 | راجع التنفيذ والـcallers في الملف. |
 | `PassiveChecksTest.test_clean_host_produces_no_header_or_cookie_noise(self)` | 72 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_password_reset_host_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `PasswordResetHostTests.setUpClass(cls)` | 14 | راجع التنفيذ والـcallers في الملف. |
+| `PasswordResetHostTests.tearDownClass(cls)` | 18 | راجع التنفيذ والـcallers في الملف. |
+| `PasswordResetHostTests.context(self, path='/reset/host', allow=False)` | 22 | راجع التنفيذ والـcallers في الملف. |
+| `PasswordResetHostTests.test_without_approval_it_is_a_dossier(self)` | 28 | راجع التنفيذ والـcallers في الملف. |
+| `PasswordResetHostTests.test_a_header_derived_link_is_a_candidate(self)` | 34 | راجع التنفيذ والـcallers في الملف. |
+| `PasswordResetHostTests.test_a_fixed_link_is_negative(self)` | 38 | راجع التنفيذ والـcallers في الملف. |
+| `PasswordResetHostTests.test_no_test_address_is_blocked(self)` | 42 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_path_normalization_bypass.py
 
@@ -12642,6 +12782,15 @@
 | `LibraryLoadsTest.test_unknown_category_still_rejected(self)` | 64 | راجع التنفيذ والـcallers في الملف. |
 | `CategoryIsALabelTest.test_category_does_not_change_playbook_evidence(self)` | 72 | راجع التنفيذ والـcallers في الملف. |
 
+## tests/test_playbook_new_scenario.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `NewScenarioFormTests._client(self)` | 14 | راجع التنفيذ والـcallers في الملف. |
+| `NewScenarioFormTests._form(self)` | 18 | راجع التنفيذ والـcallers في الملف. |
+| `NewScenarioFormTests.test_the_form_offers_one_blank_scenario(self)` | 30 | راجع التنفيذ والـcallers في الملف. |
+| `NewScenarioFormTests.test_saving_writes_exactly_one_draft_file(self)` | 38 | راجع التنفيذ والـcallers في الملف. |
+
 ## tests/test_policy_suite.py
 
 | الدالة / method | السطر | الوصف |
@@ -13112,6 +13261,18 @@
 | `SqlmapRequestFileTests.test_auth_header_rides_the_request_file(self)` | 194 | راجع التنفيذ والـcallers في الملف. |
 | `SqlmapRequestFileTests.test_header_values_are_included_in_secret_masking(self)` | 204 | راجع التنفيذ والـcallers في الملف. |
 
+## tests/test_response_splitting_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `ResponseSplittingTests.setUpClass(cls)` | 14 | راجع التنفيذ والـcallers في الملف. |
+| `ResponseSplittingTests.tearDownClass(cls)` | 18 | راجع التنفيذ والـcallers في الملف. |
+| `ResponseSplittingTests.context(self, path='/split/vulnerable', param='next')` | 22 | راجع التنفيذ والـcallers في الملف. |
+| `ResponseSplittingTests.test_an_injected_status_line_is_a_candidate(self)` | 28 | راجع التنفيذ والـcallers في الملف. |
+| `ResponseSplittingTests.test_an_encoding_twin_is_negative(self)` | 33 | راجع التنفيذ والـcallers في الملف. |
+| `ResponseSplittingTests.test_no_parameter_is_blocked(self)` | 37 | راجع التنفيذ والـcallers في الملف. |
+| `ResponseSplittingTests.test_an_unreachable_host_is_blocked(self)` | 41 | راجع التنفيذ والـcallers في الملف. |
+
 ## tests/test_restart.py
 
 | الدالة / method | السطر | الوصف |
@@ -13483,6 +13644,18 @@
 | `DeclaredUrlTests._project_with_base(self, base, root)` | 184 | راجع التنفيذ والـcallers في الملف. |
 | `DeclaredUrlTests.test_a_port_survives_the_rewrite(self)` | 194 | راجع التنفيذ والـcallers في الملف. |
 | `DeclaredUrlTests.test_a_url_for_another_host_is_left_alone(self)` | 201 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_session_fixation_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `SessionFixationTests.setUpClass(cls)` | 14 | راجع التنفيذ والـcallers في الملف. |
+| `SessionFixationTests.tearDownClass(cls)` | 18 | راجع التنفيذ والـcallers في الملف. |
+| `SessionFixationTests.context(self, path='/login/fixation', allow=False)` | 22 | راجع التنفيذ والـcallers في الملف. |
+| `SessionFixationTests.test_without_approval_it_is_a_dossier(self)` | 29 | راجع التنفيذ والـcallers في الملف. |
+| `SessionFixationTests.test_an_identifier_that_survives_is_a_candidate(self)` | 35 | راجع التنفيذ والـcallers في الملف. |
+| `SessionFixationTests.test_a_rotated_identifier_is_negative(self)` | 40 | راجع التنفيذ والـcallers في الملف. |
+| `SessionFixationTests.test_no_account_is_blocked(self)` | 45 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_session_ipv6.py
 
@@ -13972,6 +14145,18 @@
 | `WaybackOriginTest.tearDown(self)` | 17 | راجع التنفيذ والـcallers في الملف. |
 | `WaybackOriginTest.test_only_the_declared_scheme_host_and_port_are_kept(self)` | 20 | راجع التنفيذ والـcallers في الملف. |
 | `WaybackOriginTest.test_without_declared_origin_the_legacy_filter_is_unchanged(self)` | 27 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_weak_password_policy_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `WeakPasswordPolicyTests.setUpClass(cls)` | 14 | راجع التنفيذ والـcallers في الملف. |
+| `WeakPasswordPolicyTests.tearDownClass(cls)` | 18 | راجع التنفيذ والـcallers في الملف. |
+| `WeakPasswordPolicyTests.context(self, path='/register', allow=False)` | 22 | راجع التنفيذ والـcallers في الملف. |
+| `WeakPasswordPolicyTests.test_without_approval_it_is_a_dossier(self)` | 28 | راجع التنفيذ والـcallers في الملف. |
+| `WeakPasswordPolicyTests.test_an_accepted_weak_password_is_a_candidate(self)` | 34 | راجع التنفيذ والـcallers في الملف. |
+| `WeakPasswordPolicyTests.test_a_policy_message_is_negative(self)` | 38 | راجع التنفيذ والـcallers في الملف. |
+| `WeakPasswordPolicyTests.test_no_registration_route_is_blocked(self)` | 42 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_web_startup.py
 

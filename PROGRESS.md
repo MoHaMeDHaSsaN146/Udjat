@@ -6719,3 +6719,92 @@ Sub-types left without code, and the verified reason:
   stays a dossier.
 - padding oracle: needs modified ciphertext and many samples; critical, so it
   stays a dossier.
+
+## 2026-11-22 — agent-2: the client-side browser quartet and the remaining API gaps
+
+The 11-21 coverage left four client-side classes marked "needs a browser" and
+three API/info classes without a probe. This pass converts them, using the
+Playwright layer that is installed on the Kali lab (Chromium 156, verified by
+launching it, not by assuming the Windows environment).
+
+| Module | Family | What it decides |
+|---|---|---|
+| `browser_client_probe` | DOM XSS, client prototype pollution, postMessage, DOM clobbering | one browser session per detector; a finding needs the run canary to execute or a per-run prototype property to be read back |
+| `grpc_reflection_probe` | gRPC | one HTTP/2 `list_services` reflection request; service names returned means the catalogue is public |
+| `username_enum_probe` | username enumeration | two failed logins (known vs unknown account) compared by status and visible message; no password guess, no retry |
+| `rounding_probe` | integer/rounding | quote at quantity 1 and a fractional quantity; a total below the linear price is a candidate |
+| `graphql_depth_probe` | GraphQL cost | introspects, finds a recursive field with no required arguments, then compares depth 1 with depth 8 |
+
+Two browser detectors were added to the verifier itself:
+`postmessage` (forged foreign-origin `MessageEvent`, six common payload shapes)
+and `dom_clobbering` (named anchor becomes `window[token]`, medium confidence
+because the consumer is page code). `prototype_pollution` gained key-based
+probes (`?__proto__[x]=1`), because replacing an existing parameter's value is
+not the shape a query-string merger pollutes.
+
+Verification on Kali `192.168.8.105`:
+- `tests/test_browser_client_probe.py` — 13 tests OK, including a live page that
+  proves all four classes (46s, real Chromium).
+- `tests/test_grpc_reflection_probe.py` — 7 tests OK against a real `grpcio`
+  reflection server and a server without reflection.
+- `tests/test_username_enum_probe.py` — 4 tests OK.
+- `tests/test_rounding_probe.py` — 5 tests OK.
+- `tests/test_graphql_depth_probe.py` — 4 tests OK.
+- existing browser layer: 51 tests OK.
+
+Sub-types left as dossiers, with the reason recorded in
+`docs/CHECK_DOSSIER_agent2-state-changing.md`: coupon reuse/stacking, payment
+callback forgery, rate-limit rotation, workflow step skipping, RFI, XSLT
+`document()`, zip slip, IMDS credential retrieval. Each has a read-only
+precursor in code; the destructive step is manual by design.
+
+## Nine probes for the remaining state-changing families (agent-1)
+
+The last open sub-types in the authn/authz/injection/server/crypto division
+were the ones that touch state or need an operator-supplied secret. They are
+now code, with the gated ones returning a dossier and sending nothing until
+`allow_state_change` is set.
+
+| Module | Family | What it decides |
+|---|---|---|
+| `credential_stuffing_probe` | credential stuffing | one failed attempt per declared user from different addresses; identical answers with no throttle is a candidate |
+| `account_lockout_scope_probe` | lockout bypass | the same account keeps answering from several addresses, so the lockout is address-scoped |
+| `session_fixation_probe` | session fixation | the identifier set before login is still the authenticated one |
+| `weak_password_policy_probe` | weak password policy | one registration with a dictionary password is accepted without a policy message |
+| `password_reset_host_probe` | reset poisoning | the reset response builds its link from X-Forwarded-Host |
+| `mass_assignment_probe` | mass assignment | a privileged field sent on the object update survives the follow-up read |
+| `log_injection_probe` | log injection | the sent canary appears verbatim in a declared log view, the never-sent control does not |
+| `response_splitting_probe` | response splitting | a CRLF payload writes a second status line into one response |
+| `padding_oracle_probe` | padding oracle | a flipped ciphertext byte yields a padding-specific error that random bytes do not |
+
+Verification: 36 focused tests on Kali -> **OK**. Fixture routes were added for
+login twins, registration, reset links, a writable object, a log sink/viewer,
+a raw-echo split route and a decrypt oracle.
+
+All nine are classified: seven are gated (dossier without approval) and two
+are read-only single-response probes. No state-changing request is sent by
+default.
+
+## Add one scenario from the UI (2026-11-22)
+
+A write-up import was already one scenario -> one draft -> one review form, but
+there was no way to add a scenario without a write-up or a model call; the only
+entry point was `/playbooks/import`. The library page now carries a second
+button, and a blank form saves a single playbook exactly like a reviewed draft.
+
+- `GET /playbooks/new` renders `playbook_form.html` with `mode="new"`, empty
+  values, `tier="draft"` and `source="manual"`. No LLM call, no write-up input.
+- `POST /playbooks/save-form` is reused unchanged: schema validation,
+  `auto_try` forced false, one file under `playbooks/<id>.yaml`.
+- `templates/playbooks.html` states that one write-up is one scenario and that a
+  scan never needs a new collector; `templates/import.html` says the same on
+  the import page.
+- `templates/playbook_form.html` treats `new` like `draft` for the id field,
+  the save action and the button label.
+- Tests: `tests/test_playbook_new_scenario.py` (form renders one blank scenario;
+  saving writes exactly one YAML file with `auto_try: false`, `tier: draft`).
+  Focused run on Kali: 9 tests OK (2 new + the 7 existing form/auto-try tests).
+
+Adding a write-up never creates a collector and never changes `app/` code: the
+scenario is a playbook row the matcher offers on matching findings, and
+execution stays behind the approval gate.

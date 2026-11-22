@@ -2,6 +2,9 @@
 {% block title %} — Import from write-up{% endblock %}
 {% block body %}
 <h1>Import from write-up</h1>
+<p class="muted">One write-up becomes exactly one draft scenario, reviewed below
+before it is saved — it never adds a collector and never runs by itself. To add
+several scenarios separately, use <a href="/playbooks/new">Add one scenario</a>.</p>
 {% if not llm.configured %}
 <div class="card">
 <h3>Standing by — no model configured</h3>

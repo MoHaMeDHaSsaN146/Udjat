@@ -2,7 +2,11 @@
 {% block title %} — Playbooks{% endblock %}
 {% block body %}
 <h1>Playbook library <span class="muted">operator-curated techniques</span></h1>
-<p><a href="/playbooks/import"><button>Import from write-up</button></a></p>
+<p><a href="/playbooks/import"><button>Import from write-up</button></a>
+<a href="/playbooks/new"><button>Add one scenario</button></a></p>
+<p class="muted">One write-up becomes exactly one draft scenario. Add several
+scenarios one at a time with <b>Add one scenario</b>; a scan never needs a new
+collector for this.</p>
 <form method="get" action="/playbooks">
 <label>Search: <input name="q" value="{{ q }}" size="24"></label>
 <label>Category: <select name="category"><option value="">all</option>

@@ -68,6 +68,7 @@
 - `app/capabilities/_crossdomain.py` — One verdict for a cross-domain policy, shared by both entry points.
 - `app/capabilities/_pricing.py` — Resolve a product price from the target before using the profile fallback.
 - `app/capabilities/_query.py` — Locate a GET route and one query parameter for input-shape probes.
+- `app/capabilities/account_lockout_scope_probe.py` — Is the account lockout tied to the account, or only to the caller's address?
 - `app/capabilities/admin_bfla.py` — Admin route BFLA: is an admin-looking route reachable by a restricted user?
 - `app/capabilities/api_version_rollback.py` — Older API versions of a protected route are still served.
 - `app/capabilities/authenticated_cache_probe.py` — Is an authenticated page storable by a shared cache?
@@ -78,6 +79,7 @@
 - `app/capabilities/browser_client_probe.py` — Client-side classes that only a browser can prove.
 - `app/capabilities/bucket_listing_probe.py` — An object store that answers a listing request.
 - `app/capabilities/coupon_sqli.py` — Coupon SQL injection: does one quote turn a clean rejection into a DB error?
+- `app/capabilities/credential_stuffing_probe.py` — Is the failed-login counter shared across usernames and source addresses?
 - `app/capabilities/crlf_reflection_probe.py` — Does an encoded CRLF in one parameter reach the response header block?
 - `app/capabilities/crossdomain_policy_probe.py` — Capability wrapper over the shared cross-domain policy probe.
 - `app/capabilities/csv_injection_probe.py` — A spreadsheet export that keeps a formula at the start of a cell.
@@ -99,6 +101,8 @@
 - `app/capabilities/jwt_alg_none.py` — JWT alg=none: does the service accept an unsigned token with a claimed subject?
 - `app/capabilities/jwt_claims_probe.py` — Review the claims of a captured JWT without touching its signature.
 - `app/capabilities/ldap_injection_probe.py` — Does a filter character reach an LDAP parser instead of being matched literally?
+- `app/capabilities/log_injection_probe.py` — Does a value the application logs reappear, verbatim, in its log view?
+- `app/capabilities/mass_assignment_probe.py` — Are privileged fields on an object writable straight from the request body?
 - `app/capabilities/method_tampering_bypass.py` — Method-based access-control bypass on a protected route.
 - `app/capabilities/mfa_step_skip_probe.py` — Is a route that should need the second factor reachable with the first one?
 - `app/capabilities/middleware_subrequest_bypass.py` — Middleware auth bypass through an internal request header.
@@ -108,8 +112,10 @@
 - `app/capabilities/oauth_redirect_probe.py` — Does the authorization endpoint redirect to a redirect_uri we chose?
 - `app/capabilities/oauth_request_review_probe.py` — Does a captured authorization request drop the parameters that bind it?
 - `app/capabilities/otp_reset_flow.py` — OTP reset flow: is the one-time code disclosed by the reset response?
+- `app/capabilities/padding_oracle_probe.py` — Does a decrypting endpoint answer a flipped byte differently from garbage?
 - `app/capabilities/parameter_pollution_probe.py` — HTTP parameter pollution, read from the response the application returns.
 - `app/capabilities/parser_type_confusion_probe.py` — Does one object identifier survive several numeric parser forms?
+- `app/capabilities/password_reset_host_probe.py` — Is the password-reset link built from a caller-supplied host?
 - `app/capabilities/path_normalization_bypass.py` — Path-normalization auth bypass on a protected route.
 - `app/capabilities/payment_link_probe.py` — A payment link that authorizes by possession alone.
 - `app/capabilities/privilege_parameter_probe.py` — Client-supplied privilege flags on a protected GET route.
@@ -117,12 +123,14 @@
 - `app/capabilities/reflected_file_download_probe.py` — A download whose filename is taken from the request, extension included.
 - `app/capabilities/refund_without_return.py` — Refund without return: can an order be marked returned and refunded directly?
 - `app/capabilities/remember_token_probe.py` — A "remember me" token that can be read back into an identity.
+- `app/capabilities/response_splitting_probe.py` — Does a CRLF payload write a second status line into one response?
 - `app/capabilities/rounding_probe.py` — Rounding: does a fractional quantity truncate the total in the buyer's favour?
 - `app/capabilities/rsql_injection_probe.py` — A filter operator that is evaluated by the query language, not by the app.
 - `app/capabilities/saml_metadata_probe.py` — Does a SAML federation metadata document waive response signing?
 - `app/capabilities/saml_response_probe.py` — Does a captured SAML assertion waive the checks a federation relies on?
 - `app/capabilities/secret_pattern_probe.py` — Does a served page carry a credential-shaped string?
 - `app/capabilities/serialized_blob_probe.py` — Does the application hand back a serialized object blob?
+- `app/capabilities/session_fixation_probe.py` — Does the session identifier survive a successful login unchanged?
 - `app/capabilities/ssi_injection_probe.py` — Server-side includes: does a directive in user input get evaluated?
 - `app/capabilities/ssrf_url_fetch.py` — SSRF URL fetch: does a URL-accepting field make the server fetch our canary?
 - `app/capabilities/tabnabbing_probe.py` — A link that opens a new tab and hands it a reference to this page.
@@ -135,6 +143,7 @@
 - `app/capabilities/uuid_insecurity_probe.py` — Identifiers that carry a timestamp, so the next one can be guessed.
 - `app/capabilities/vcs_exposure_probe.py` — Version-control metadata served by the web root.
 - `app/capabilities/verbose_error_probe.py` — Does a malformed request buy the caller a stack trace?
+- `app/capabilities/weak_password_policy_probe.py` — Does registration accept a password any policy should refuse?
 - `app/capabilities/websocket_upgrade_probe.py` — Does the endpoint complete a WebSocket handshake?
 - `app/capabilities/xpath_error_probe.py` — Does a quote in a parameter reach an XPath parser?
 - `app/capabilities/xssi_probe.py` — A JSON document a browser will execute as a script from another origin.
@@ -563,6 +572,7 @@
 - `tests/test_a6_jwt_controls.py` — A-6 negative twins for generic Bearer middleware and baseline failures.
 - `tests/test_a9_a10_a14.py` — A-9 (reproduction draft), A-10 (render/export redaction boundary),
 - `tests/test_absence_evidence.py` — G-17: a draft whose claim is ABSENCE must be able to observe absence.
+- `tests/test_account_lockout_scope_probe.py` — Lockout scope: dossier, an account that keeps answering, a real lockout.
 - `tests/test_account_setup.py` — Generic account provisioning: one explicit POST, never a credential store.
 - `tests/test_active_web.py` — Local-fixture tests for app.active_web: true positives and clean negatives.
 - `tests/test_active_web_controls.py` — Controls for active_web: safe default, per-check toggles, history, API/UI.
@@ -630,6 +640,7 @@
 - `tests/test_crawl_modes.py` — Dual-mode observation (operator rule 2026-10-24): anon + session, both.
 - `tests/test_crawler_gateway.py` — The metered gateway is the transport half of crawler admission.
 - `tests/test_crawler_seed_budget.py` — بدون وصف على مستوى الملف
+- `tests/test_credential_stuffing_probe.py` — Credential stuffing: dossier without approval, uniform answers, a throttle.
 - `tests/test_credentials.py` — One credential store for every project, never in the DB or a report.
 - `tests/test_crlf_reflection_probe.py` — CRLF reflection: canary-only header, a header that always fires, a hardened twin.
 - `tests/test_crossdomain_policy_probe.py` — Policy surfaces: wildcard, named origins, absent, empty, unparsable, fallback.
@@ -689,8 +700,10 @@
 - `tests/test_llm_verdict.py` — The optional Anthropic gray-zone reviewer (app/llm_verdict.py).
 - `tests/test_localdb.py` — بدون وصف على مستوى الملف
 - `tests/test_location_evidence.py` — `hdr:location` is stable evidence, not an admission signal (2026-10-28).
+- `tests/test_log_injection_probe.py` — Log injection: the sent line is in the view, absent, or has no viewer.
 - `tests/test_login_identity_slot.py` — Which field a login form uses as the identity slot.
 - `tests/test_logs.py` — Focused checks for the dashboard's redacted terminal log surface.
+- `tests/test_mass_assignment_probe.py` — Mass assignment: dossier, a persisted privileged field, and an ignoring twin.
 - `tests/test_matcher_evidence.py` — Evidence-scoring matcher tests (2026-10-22 redesign).
 - `tests/test_menu_routes.py` — menu_routes: a POST <select> menu declares routes the crawler cannot see.
 - `tests/test_method_tampering_bypass.py` — HEAD-only method tampering, a missing-route control and a hardened twin.
@@ -707,12 +720,14 @@
 - `tests/test_onboarding.py` — Regression tests for the one-shot, gated onboarding POST.
 - `tests/test_open_redirect_precondition.py` — A form field named `url` is not, by itself, a redirect sink.
 - `tests/test_origins.py` — بدون وصف على مستوى الملف
+- `tests/test_padding_oracle_probe.py` — Padding oracle: dossier, a distinct padding error, and a generic rejection.
 - `tests/test_param_discovery_deadline.py` — بدون وصف على مستوى الملف
 - `tests/test_param_entity_decode.py` — G-14: an escaped ampersand must not invent a parameter.
 - `tests/test_param_map.py` — The parameter map must separate "not read" from "read but silent".
 - `tests/test_parameter_pollution_probe.py` — Three duplicate-parameter semantics, plus the two non-answers.
 - `tests/test_parser_type_confusion_probe.py` — Parser type confusion: coerced spellings, a hardened twin, an unbounded route.
 - `tests/test_passive_http_checks.py` — passive_http_checks must report what it measured, and only what it measured.
+- `tests/test_password_reset_host_probe.py` — Reset host: dossier, a link built from X-Forwarded-Host, and a fixed link.
 - `tests/test_path_normalization_bypass.py` — Normalization shapes of the same access-control bypass, plus controls.
 - `tests/test_pattern_text_hygiene.py` — Recorded pattern text must not name a product, company or live domain.
 - `tests/test_payment_link_probe.py` — Three payment links: anonymous with data, session-bound, and expired.
@@ -971,6 +986,7 @@
 - `tests/test_pilot_opencode_xmlrpc_endpoint_enabled.py` — Pilot acceptance: WordPress XML-RPC endpoint enabled.
 - `tests/test_pilot_opencode_xpath_injection.py` — Pilot acceptance: XPath injection error-based differential probe.
 - `tests/test_playbook_category_enum.py` — Guard: no shipped playbook may be silently dead on the category enum.
+- `tests/test_playbook_new_scenario.py` — The UI path for adding one scenario by hand: no write-up, no model call.
 - `tests/test_policy_suite.py` — Policy suite branch controls, cleanup, redaction and bounded execution.
 - `tests/test_port_aware_collectors.py` — Port-qualified projects must not be probed on the default ports.
 - `tests/test_port_target_scope.py` — A target that names a port must crawl that port.
@@ -994,6 +1010,7 @@
 - `tests/test_regressions.py` — Offline regressions. No remote target traffic and no writes to engagement databases.
 - `tests/test_remember_token_probe.py` — Five tokens: reversible pair, username, opaque, JWT, and none.
 - `tests/test_request_model.py` — Request model coverage for query, form and JSON carriers.
+- `tests/test_response_splitting_probe.py` — Response splitting: a second status line in one response, and an encoding twin.
 - `tests/test_restart.py` — Self-restart (app/restart.py + app/_restart_worker.py): command
 - `tests/test_retest_report.py` — Phase 17 decision 10 — retest lifecycle and report templates.
 - `tests/test_robots_evidence.py` — G-16: a robots.txt is a finding for what it DISALLOWS, not for existing.
@@ -1012,6 +1029,7 @@
 - `tests/test_secret_pattern_probe.py` — Secret shapes: a served key is redacted, a documented example is not a finding.
 - `tests/test_serialized_blob_probe.py` — Serialized blobs: a Java cookie, a ViewState form, a plain twin, a gate.
 - `tests/test_services.py` — Schema-v3 migration, rollback, service isolation and event accounting.
+- `tests/test_session_fixation_probe.py` — Session fixation: dossier, an identifier that survives login, and rotation.
 - `tests/test_session_ipv6.py` — IPv6 targets must be able to hold a session.
 - `tests/test_signal_overrides.py` — Deterministic signal overrides (operator directive, 2026-10-21).
 - `tests/test_silent_failures.py` — Infrastructure failures must be loud, not an empty result (2026-10-28).
@@ -1042,6 +1060,7 @@
 - `tests/test_vcs_exposure_probe.py` — Four VCS surfaces: git, svn, hg, and a soft-404 catch-all.
 - `tests/test_verbose_error_probe.py` — Verbose errors: a full trace, a single marker, and a generic answer.
 - `tests/test_wayback_origin.py` — بدون وصف على مستوى الملف
+- `tests/test_weak_password_policy_probe.py` — Weak password policy: dossier, an accepted weak password, a policy message.
 - `tests/test_web_startup.py` — Startup housekeeping the Kali box needed on 2026-10-26.
 - `tests/test_websocket_upgrade_probe.py` — WebSocket surface: a real handshake, a wrong digest, a gate, no upgrade.
 - `tests/test_write_guard.py` — A project DB that cannot be written must stop a scan, not silence it.
@@ -1129,39 +1148,40 @@
 - `GET /api/projects/{name}/fuzzer/jobs/{job_id}/status` → `app/web.py:2744` / `create_app.fuzz_job_status`
 - `WEBSOCKET /ws/projects/{name}/fuzzer/jobs/{job_id}` → `app/web.py:2758` / `create_app.fuzz_job_ws`
 - `GET /playbooks` → `app/web.py:2788` / `create_app.playbook_library`
-- `GET /playbooks/import` → `app/web.py:2821` / `create_app.import_form`
-- `POST /playbooks/import` → `app/web.py:2830` / `create_app.import_run`
-- `POST /playbooks/import-offline` → `app/web.py:2896` / `create_app.import_offline_run`
-- `POST /playbooks/save-raw` → `app/web.py:2951` / `create_app.save_raw`
-- `POST /playbooks/save-form` → `app/web.py:2980` / `create_app.playbook_draft_save`
-- `GET /playbooks/{playbook_id}` → `app/web.py:3009` / `create_app.playbook_view`
-- `POST /playbooks/{playbook_id}/reject` → `app/web.py:3027` / `create_app.playbook_reject`
-- `GET /playbooks/{playbook_id}/edit` → `app/web.py:3057` / `create_app.playbook_edit_form`
-- `POST /playbooks/{playbook_id}/edit` → `app/web.py:3071` / `create_app.playbook_edit_save`
-- `GET /projects/{name}/diff` → `app/web.py:3104` / `create_app.diff_view`
-- `GET /projects/{name}/report` → `app/web.py:3127` / `create_app.report_view`
-- `GET /projects/{name}/report.md` → `app/web.py:3137` / `create_app.report_markdown`
-- `GET /projects/{name}/report.csv` → `app/web.py:3147` / `create_app.report_csv`
-- `GET /projects/{name}/report-jira.csv` → `app/web.py:3159` / `create_app.report_jira_csv`
-- `GET /chat` → `app/web.py:3175` / `create_app.chat_form`
-- `GET /api/projects/{name}/ai/actions` → `app/web.py:3192` / `create_app.ai_actions`
-- `POST /chat` → `app/web.py:3197` / `create_app.chat_run`
-- `GET /tools/encoder` → `app/web.py:3254` / `create_app.encoder_form`
-- `POST /tools/encoder` → `app/web.py:3262` / `create_app.encoder_run`
-- `POST /api/encode` → `app/web.py:3280` / `create_app.encode_api`
-- `GET /api/system/mutation` → `app/web.py:3303` / `create_app.system_mutation`
-- `POST /system/mutation` → `app/web.py:3309` / `create_app.configure_mutation`
-- `GET /system/budgets` → `app/web.py:3320` / `create_app.system_budgets`
-- `POST /system/budgets` → `app/web.py:3325` / `create_app.configure_budget`
-- `GET /projects/{name}/browser` → `app/web.py:3343` / `create_app.browser_page`
-- `POST /projects/{name}/browser` → `app/web.py:3359` / `create_app.browser_run`
-- `GET /projects/{name}/http-probe` → `app/web.py:3434` / `create_app.http_probe_page`
-- `POST /projects/{name}/http-probe` → `app/web.py:3446` / `create_app.http_probe_run`
-- `POST /projects/{name}/ws-probe` → `app/web.py:3532` / `create_app.ws_probe_run`
-- `GET /system` → `app/web.py:3589` / `create_app.system_page`
-- `GET /system/logs` → `app/web.py:3601` / `create_app.system_logs`
-- `GET /api/system/logs` → `app/web.py:3617` / `create_app.system_logs_api`
-- `POST /system/restart` → `app/web.py:3624` / `create_app.system_restart`
+- `GET /playbooks/new` → `app/web.py:2821` / `create_app.playbook_new_form`
+- `GET /playbooks/import` → `app/web.py:2839` / `create_app.import_form`
+- `POST /playbooks/import` → `app/web.py:2848` / `create_app.import_run`
+- `POST /playbooks/import-offline` → `app/web.py:2914` / `create_app.import_offline_run`
+- `POST /playbooks/save-raw` → `app/web.py:2969` / `create_app.save_raw`
+- `POST /playbooks/save-form` → `app/web.py:2998` / `create_app.playbook_draft_save`
+- `GET /playbooks/{playbook_id}` → `app/web.py:3027` / `create_app.playbook_view`
+- `POST /playbooks/{playbook_id}/reject` → `app/web.py:3045` / `create_app.playbook_reject`
+- `GET /playbooks/{playbook_id}/edit` → `app/web.py:3075` / `create_app.playbook_edit_form`
+- `POST /playbooks/{playbook_id}/edit` → `app/web.py:3089` / `create_app.playbook_edit_save`
+- `GET /projects/{name}/diff` → `app/web.py:3122` / `create_app.diff_view`
+- `GET /projects/{name}/report` → `app/web.py:3145` / `create_app.report_view`
+- `GET /projects/{name}/report.md` → `app/web.py:3155` / `create_app.report_markdown`
+- `GET /projects/{name}/report.csv` → `app/web.py:3165` / `create_app.report_csv`
+- `GET /projects/{name}/report-jira.csv` → `app/web.py:3177` / `create_app.report_jira_csv`
+- `GET /chat` → `app/web.py:3193` / `create_app.chat_form`
+- `GET /api/projects/{name}/ai/actions` → `app/web.py:3210` / `create_app.ai_actions`
+- `POST /chat` → `app/web.py:3215` / `create_app.chat_run`
+- `GET /tools/encoder` → `app/web.py:3272` / `create_app.encoder_form`
+- `POST /tools/encoder` → `app/web.py:3280` / `create_app.encoder_run`
+- `POST /api/encode` → `app/web.py:3298` / `create_app.encode_api`
+- `GET /api/system/mutation` → `app/web.py:3321` / `create_app.system_mutation`
+- `POST /system/mutation` → `app/web.py:3327` / `create_app.configure_mutation`
+- `GET /system/budgets` → `app/web.py:3338` / `create_app.system_budgets`
+- `POST /system/budgets` → `app/web.py:3343` / `create_app.configure_budget`
+- `GET /projects/{name}/browser` → `app/web.py:3361` / `create_app.browser_page`
+- `POST /projects/{name}/browser` → `app/web.py:3377` / `create_app.browser_run`
+- `GET /projects/{name}/http-probe` → `app/web.py:3452` / `create_app.http_probe_page`
+- `POST /projects/{name}/http-probe` → `app/web.py:3464` / `create_app.http_probe_run`
+- `POST /projects/{name}/ws-probe` → `app/web.py:3550` / `create_app.ws_probe_run`
+- `GET /system` → `app/web.py:3607` / `create_app.system_page`
+- `GET /system/logs` → `app/web.py:3619` / `create_app.system_logs`
+- `GET /api/system/logs` → `app/web.py:3635` / `create_app.system_logs_api`
+- `POST /system/restart` → `app/web.py:3642` / `create_app.system_restart`
 
 ## Collectors: dependencies and binaries
 

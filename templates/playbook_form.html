@@ -1,11 +1,11 @@
 {% extends "base.html" %}
-{% block title %} — {% if mode == "draft" %}Review draft{% else %}Edit {{ original_id }}{% endif %}{% endblock %}
+{% block title %} — {% if mode == "draft" %}Review draft{% elif mode == "new" %}Add one scenario{% else %}Edit {{ original_id }}{% endif %}{% endblock %}
 {% block body %}
-<h1>{% if mode == "draft" %}Review draft <span class="badge suggested">draft</span>{% else %}Edit <code>{{ original_id }}</code>{% endif %}</h1>
+<h1>{% if mode == "draft" %}Review draft <span class="badge suggested">draft</span>{% elif mode == "new" %}Add one scenario <span class="badge suggested">draft</span>{% else %}Edit <code>{{ original_id }}</code>{% endif %}</h1>
 {% if source_note %}<p class="muted">{{ source_note }}</p>{% endif %}
 {% if error %}<div class="card"><p><b>Fix this:</b> {{ error }}</p></div>{% endif %}
-<form method="post" action="{% if mode == "draft" %}/playbooks/save-form{% else %}/playbooks/{{ original_id }}/edit{% endif %}">
-{% if mode == "draft" %}
+<form method="post" action="{% if mode in ["draft", "new"] %}/playbooks/save-form{% else %}/playbooks/{{ original_id }}/edit{% endif %}">
+{% if mode in ["draft", "new"] %}
 <label>id (kebab-case): <input name="id" value="{{ vals.id }}" size="40" required></label><br>
 {% endif %}
 <label>Category: <select name="category">
@@ -34,6 +34,6 @@
 <label>Source: <input name="source" value="{{ vals.source }}" size="60"></label><br>
 <label>Notes:<br><textarea name="notes" rows="3" cols="80">{{ vals.notes }}</textarea></label><br>
 {% if mode == "draft" %}<label><input type="checkbox" name="overwrite"> overwrite if this id already exists</label><br>{% endif %}
-<p><button type="submit">{% if mode == "draft" %}Save playbook{% else %}Save changes{% endif %}</button></p>
+<p><button type="submit">{% if mode in ["draft", "new"] %}Save playbook{% else %}Save changes{% endif %}</button></p>
 </form>
 {% endblock %}

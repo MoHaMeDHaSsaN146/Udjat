@@ -46,12 +46,23 @@ def _opens_for_flag(query: str, headers) -> bool:
 
 class Handler(http.server.BaseHTTPRequestHandler):
     _token_counter = 0
+    _throttle = {}
+    _last_log = ""
 
     def log_message(self, *args):
         pass
 
     def do_GET(self):  # noqa: N802 - http.server contract
         raw, _, query = self.path.partition("?")
+        if raw in ("/login/fixation", "/login/rotate"):
+            body = b"<html>login</html>"
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html")
+            self.send_header("Set-Cookie", "sid=abc123; Path=/")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+            return
         if raw in ("/ws/echo", "/ws/wrong-accept"):
             if (self.headers.get("Upgrade") or "").lower() != "websocket":
                 self.send_response(400)
@@ -111,6 +122,16 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if raw.startswith("/xxe/"):
             self._xxe(raw, body)
             return
+        if raw in ("/login/open", "/login/throttle", "/login/fixation",
+                   "/login/rotate"):
+            self._login(raw, self.headers)
+            return
+        if raw in ("/reset/host", "/reset/plain"):
+            host = (self.headers.get("X-Forwarded-Host")
+                    if raw == "/reset/host" else "app.example") or "app.example"
+            payload = f'<a href="https://{host}/reset?t=1">link</a>'
+            self._json(200, {"link": payload})
+            return
         try:
             node = json.loads(body.decode("utf-8")) if body else None
         except (ValueError, UnicodeError):
@@ -122,6 +143,59 @@ class Handler(http.server.BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(data)))
         self.end_headers()
         self.wfile.write(data)
+
+    def _json(self, status, node, cookie=""):
+        data = json.dumps(node).encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(data)))
+        if cookie:
+            self.send_header("Set-Cookie", cookie)
+        self.end_headers()
+        self.wfile.write(data)
+
+    def _login(self, raw, headers):
+        """Login twins: open, throttled per address, fixed and rotated session."""
+        if raw == "/login/open":
+            self._json(401, {"error": "invalid credentials"})
+            return
+        if raw == "/login/throttle":
+            count = Handler._throttle.get("attempts", 0) + 1
+            Handler._throttle["attempts"] = count
+            if count >= 2:
+                self._json(429, {"error": "too many attempts"})
+            else:
+                self._json(401, {"error": "invalid credentials"})
+            return
+        if raw == "/login/fixation":
+            self._json(200, {"token": "session-token"},
+                       cookie="sid=abc123; Path=/")
+            return
+        if raw == "/login/rotate":
+            self._json(200, {"token": "session-token"},
+                       cookie="sid=xyz789; Path=/")
+            return
+        self._json(404, {"error": "not found"})
+
+    def do_PUT(self):  # noqa: N802 - http.server contract
+        raw, _, _query = self.path.partition("?")
+        try:
+            length = int(self.headers.get("Content-Length") or 0)
+        except ValueError:
+            length = 0
+        body = self.rfile.read(min(max(length, 0), 4096)) if length else b""
+        try:
+            node = json.loads(body.decode("utf-8")) if body else {}
+        except (ValueError, UnicodeError):
+            node = {}
+        if raw == "/mass/object/1":
+            Handler._mass_value = {**node, "id": 1}
+            self._json(200, Handler._mass_value)
+            return
+        if raw == "/mass/hardened/1":
+            self._json(200, {"id": 1, "role": "user"})
+            return
+        self._json(404, {"error": "not found"})
 
     def _xxe(self, raw, body):
         """XML twins: internal entity expanded, DOCTYPE refused, echo control."""
@@ -151,6 +225,24 @@ class Handler(http.server.BaseHTTPRequestHandler):
     @staticmethod
     def post_route(raw, node):
         """GraphQL twins plus a login that accepts one declared pair."""
+        if raw == "/register":
+            return 200, {"created": True}
+        if raw == "/register/hardened":
+            return 200, {"error": "password too weak: at least 12 characters"}
+        if raw == "/crypto/decrypt":
+            token = str((node or {}).get("token") or "")
+            try:
+                raw_bytes = base64.b64decode(token, validate=True)
+                if raw_bytes[-1:] in (b"9",):
+                    return 200, {"ok": 1}
+                return 400, {"error": "padding error"}
+            except Exception:
+                return 401, {"error": "invalid token"}
+        if raw == "/crypto/generic":
+            return 400, {"error": "bad request"}
+        if raw == "/log/sink":
+            Handler._last_log = str((node or {}).get("q") or "")
+            return 200, {"logged": True}
         if raw == "/login":
             node = node or {}
             if node.get("username") == "admin" and node.get("password") == "admin":
@@ -356,6 +448,26 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return 200, json.dumps({"count": 0, "items": []})
         if raw == "/ldap/any":
             return 500, "LDAPException: invalid filter syntax"
+        if raw == "/mass/object/1":
+            return 200, json.dumps(getattr(Handler, "_mass_value",
+                                           {"id": 1, "role": "user"}))
+        if raw == "/mass/hardened/1":
+            return 200, json.dumps({"id": 1, "role": "user"})
+        if raw == "/log/view":
+            return 200, Handler._last_log
+        if raw == "/log/empty":
+            return 200, ""
+        if raw == "/split/vulnerable":
+            value = urllib.parse.parse_qs(query).get("next", [""])[0]
+            return 200, urllib.parse.unquote(value)
+        if raw == "/split/hardened":
+            value = urllib.parse.parse_qs(query).get("next", [""])[0]
+            return 200, urllib.parse.quote(value)
+        if raw == "/reset/host":
+            host = headers.get("X-Forwarded-Host") or "app.example"
+            return 200, f"<a href=\"https://{host}/reset?t=1\">link</a>"
+        if raw == "/reset/plain":
+            return 200, '<a href="https://app.example/reset?t=1">link</a>'
         if raw == "/mfa/panel":
             if "preauth=1" in (headers.get("Cookie") or ""):
                 return 200, "<h1>Dashboard</h1><a>Logout</a>"

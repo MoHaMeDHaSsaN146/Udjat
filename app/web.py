@@ -2817,6 +2817,24 @@ def create_app() -> FastAPI:
             "categories": WSTG_CATEGORIES, "machine_drafts": machine_drafts,
         })
 
+    @app.get("/playbooks/new", response_class=HTMLResponse)
+    def playbook_new_form(request: Request):
+        """Add one scenario by hand: no write-up and no model call needed."""
+        blank = SimpleNamespace(
+            id="", category="INFO", technique="", tool_hint="",
+            confidence="medium", severity="medium", auto_try=False,
+            requires_second_confirmation=False, source="manual", notes="",
+            steps=[], exclude=[], references=[], tier="draft",
+            trigger=SimpleNamespace(indicator="", context=""),
+            verification=None, applies_to=None)
+        return templates.TemplateResponse(request, "playbook_form.html", {
+            "request": request, "project_name": "", "mode": "new",
+            "vals": _vals_from_playbook(blank),
+            "error": "", "is_new": True, "original_id": "",
+            "source_note": "one scenario — saved as a draft with auto_try=false; "
+                           "the library suggests it, it never runs by itself",
+        })
+
     @app.get("/playbooks/import", response_class=HTMLResponse)
     def import_form(request: Request):
         from app import llm
