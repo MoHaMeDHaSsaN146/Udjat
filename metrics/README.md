@@ -16,6 +16,7 @@ One JSON object per line, one line per run.  This is the data behind the
 | `requests` | real requests sent |
 | `controls_passed` / `controls_total` | negative controls that held |
 | `retest` | `confirmed` / `candidate` / `negative` / `not_run` |
+| `replay` | `same` / `different` / `not_run` (the stored sequence was replayed) |
 | `operator_verified` | a human read the evidence |
 | `recorded_at` | ISO-8601 with offset |
 
