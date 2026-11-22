@@ -1104,19 +1104,20 @@ def create_app() -> FastAPI:
             if not target.strip():
                 raise HTTPException(400, "target is required for a new project")
             try:
-                project = ensure_project(target, name)
+                project = await asyncio.to_thread(ensure_project, target, name)
             except ValueError as exc:
                 raise HTTPException(400, str(exc))
         from app import auto_checks as _auto_checks
         from app import target_budget
         try:
-            current_budget = target_budget.get(project)
-            target_budget.save(
+            current_budget = await asyncio.to_thread(target_budget.get, project)
+            await asyncio.to_thread(
+                target_budget.save,
                 project,
                 float(budget_rate_raw or current_budget["rate"]),
                 int(budget_burst_raw or current_budget["burst"]),
                 int(budget_inflight_raw or current_budget["inflight"]))
-            _auto_checks.save(project, auto_checks_raw)
+            await asyncio.to_thread(_auto_checks.save, project, auto_checks_raw)
         except (TypeError, ValueError) as exc:
             raise HTTPException(400, str(exc))
         subdomains_on = include_subdomains.strip().lower() == "on"
@@ -1124,7 +1125,7 @@ def create_app() -> FastAPI:
             # Existence is checked here; host-binding is enforced per request
             # by sessions.jar_for at crawl time (never for a foreign host).
             try:
-                sessions.get_session(project, session_name)
+                await asyncio.to_thread(sessions.get_session, project, session_name)
             except sessions.SessionError as exc:
                 raise HTTPException(400, str(exc))
         if scope_mode == "auto":
@@ -1169,7 +1170,7 @@ def create_app() -> FastAPI:
                    "nuclei_dast": "1" if "nuclei_dast" in form else "0",
                    "nuclei_headless": "1" if "nuclei_headless" in form else "0",
                    "budget_reset": budget_reset}
-        scan_id = db.create_scan(project.db_path)
+        scan_id = await asyncio.to_thread(db.create_scan, project.db_path)
         thread = threading.Thread(
             target=_run_scan_bg,
             args=(project.name, scan_id, wanted, fuzz, _PROFILES[perf_profile], options),
@@ -1292,14 +1293,14 @@ def create_app() -> FastAPI:
         session_name = str(form.get("session_name", "") or "").strip()
         if session_name:
             try:
-                sessions.get_session(project, session_name)
+                await asyncio.to_thread(sessions.get_session, project, session_name)
             except sessions.SessionError as exc:
                 raise HTTPException(400, str(exc))
         try:
             limit = max(1, min(50, int(str(form.get("limit", "25")))))
         except ValueError:
             limit = 25
-        scans = db.list_scans(project.db_path, 1)
+        scans = await asyncio.to_thread(db.list_scans, project.db_path, 1)
         scan_id = scans[0]["id"] if scans else None
         try:
             stats = await asyncio.to_thread(
@@ -1322,7 +1323,7 @@ def create_app() -> FastAPI:
                 raw = str(form.get(key, "") or "")
                 items = [item.strip() for item in re.split(r"[,\n]", raw)
                          if item.strip()]
-                project_settings.set(project, key, items)
+                await asyncio.to_thread(project_settings.set, project, key, items)
                 updated[key] = items
         if "base_url" in form:
             # The operator may declare the origin for a project created
@@ -1336,9 +1337,10 @@ def create_app() -> FastAPI:
                     400, "base_url must be a concrete http(s)://host[:port]")
             origin = (f"{parts.scheme}://{parts.hostname}"
                       + (f":{parts.port}" if parts.port else ""))
-            db.set_meta(project.db_path, "base_url", origin)
+            await asyncio.to_thread(db.set_meta, project.db_path, "base_url", origin)
             updated["base_url"] = origin
-        return {"updated": updated, "settings": project_settings.load(project)}
+        return {"updated": updated,
+                "settings": await asyncio.to_thread(project_settings.load, project)}
 
     @app.get("/api/projects/{name}/captures")
     def captures_api(name: str, path: str = "", limit: int = 50):
@@ -1666,7 +1668,8 @@ def create_app() -> FastAPI:
         from app import retest
 
         project = get_project_or_404(name)
-        finding = db.finding_detail_row(project.db_path, finding_id)
+        finding = await asyncio.to_thread(
+            db.finding_detail_row, project.db_path, finding_id)
         if finding is None:
             raise HTTPException(404, "unknown finding")
         form = await request.form()
@@ -1676,7 +1679,9 @@ def create_app() -> FastAPI:
                  or inputs.get("operator", "").strip() or "operator")
         try:
             if action == "claim":
-                retest.claim_fixed(project, finding_id, inputs.get("note", ""), actor)
+                await asyncio.to_thread(
+                    retest.claim_fixed, project, finding_id,
+                    inputs.get("note", ""), actor)
                 message = "fix claimed — plan an independent retest with the same evidence type"
             elif action == "plan":
                 payload = {}
@@ -1688,7 +1693,8 @@ def create_app() -> FastAPI:
                 sid_text = inputs.get("service_id", "").strip()
                 if sid_text and not sid_text.isdigit():
                     raise ValueError("service_id must be numeric (or left empty)")
-                rid = retest.plan_retest(
+                rid = await asyncio.to_thread(
+                    retest.plan_retest,
                     project, finding_id, inputs.get("playbook_id", ""), payload,
                     actor, service_id=int(sid_text) if sid_text else None)
                 message = (f"retest #{rid} planned — same service/operation, "
@@ -1699,12 +1705,15 @@ def create_app() -> FastAPI:
                 message = (f"retest #{rid}: {outcome['status']} "
                            f"(verdict={outcome['verdict']})")
             elif action == "close":
-                retest.close(project, finding_id, int(inputs.get("retest_id", "0")),
-                             inputs.get("baseline_ok") == "on",
-                             inputs.get("control_note", ""), actor)
+                await asyncio.to_thread(
+                    retest.close, project, finding_id,
+                    int(inputs.get("retest_id", "0")),
+                    inputs.get("baseline_ok") == "on",
+                    inputs.get("control_note", ""), actor)
                 message = "finding verified-closed — baseline and negative control recorded"
             elif action == "reopen":
-                retest.reopen(project, finding_id, inputs.get("note", ""), actor)
+                await asyncio.to_thread(
+                    retest.reopen, project, finding_id, inputs.get("note", ""), actor)
                 message = "finding reopened"
             elif action == "assess":
                 score = inputs.get("cvss_score", "").strip()
@@ -1715,18 +1724,20 @@ def create_app() -> FastAPI:
                         raise ValueError("cvss_score must be a number between 0 and 10")
                     if not 0.0 <= value <= 10.0:
                         raise ValueError("cvss_score must be a number between 0 and 10")
-                db.save_assessment(project.db_path, finding_id, {
-                    k: inputs.get(k, "") for k in (
-                        "cvss_version", "cvss_vector", "cvss_score",
-                        "cvss_justification", "wstg_id", "wstg_version",
-                        "impact", "reproduction", "constraints")},
+                await asyncio.to_thread(
+                    db.save_assessment, project.db_path, finding_id, {
+                        k: inputs.get(k, "") for k in (
+                            "cvss_version", "cvss_vector", "cvss_score",
+                            "cvss_justification", "wstg_id", "wstg_version",
+                            "impact", "reproduction", "constraints")},
                     inputs.get("updated_by", "").strip() or "operator")
                 message = "assessment saved"
             else:
                 raise ValueError(f"unknown lifecycle action {action!r}")
         except (retest.RetestError, ValueError) as exc:
             raise HTTPException(400, str(exc))
-        fresh = db.finding_detail_row(project.db_path, finding_id)
+        fresh = await asyncio.to_thread(
+            db.finding_detail_row, project.db_path, finding_id)
         ctx = _finding_page_context(project, fresh, message)
         return templates.TemplateResponse(request, "finding_detail.html",
                                           {"request": request, "project_name": name, **ctx})
@@ -1869,7 +1880,7 @@ def create_app() -> FastAPI:
         import asyncio
 
         project = get_project_or_404(name)
-        match = db.get_match(project.db_path, match_id)
+        match = await asyncio.to_thread(db.get_match, project.db_path, match_id)
         if match is None:
             raise HTTPException(404, "unknown match")
         if match["status"] not in ("suggested", "approved"):
@@ -1941,7 +1952,7 @@ def create_app() -> FastAPI:
             finding, inputs, approved_by)
         with _SCAN_LOCK:
             _MATRIX_PREVIEWS.pop((name, match_id), None)
-        fresh = db.get_match(project.db_path, match_id)
+        fresh = await asyncio.to_thread(db.get_match, project.db_path, match_id)
         lib = _playbook_map()
         return templates.TemplateResponse(request, "check_result.html", {
             "request": request, "project_name": name,
@@ -1952,7 +1963,7 @@ def create_app() -> FastAPI:
     @app.post("/projects/{name}/suggestions/{match_id}/manual", response_class=HTMLResponse)
     async def manual_verdict(request: Request, name: str, match_id: int):
         project = get_project_or_404(name)
-        match = db.get_match(project.db_path, match_id)
+        match = await asyncio.to_thread(db.get_match, project.db_path, match_id)
         if match is None:
             raise HTTPException(404, "unknown match")
         if match["status"] not in ("suggested", "approved"):
@@ -1962,12 +1973,13 @@ def create_app() -> FastAPI:
         note = str(form.get("note", "")).strip()
         approved_by = str(form.get("approved_by", "")).strip() or "operator"
         try:
-            checks.record_manual_verdict(
+            await asyncio.to_thread(
+                checks.record_manual_verdict,
                 project, match_id, match["playbook_id"], verdict,  # type: ignore[arg-type]
                 note, approved_by)
         except ValueError as exc:
             raise HTTPException(400, str(exc))
-        fresh = db.get_match(project.db_path, match_id)
+        fresh = await asyncio.to_thread(db.get_match, project.db_path, match_id)
         lib = _playbook_map()
         return templates.TemplateResponse(request, "check_result.html", {
             "request": request, "project_name": name,
@@ -2194,16 +2206,20 @@ def create_app() -> FastAPI:
         action = str(form.get("action", ""))
         try:
             if action == "save":
-                sessions.save_session(project, str(form.get("session_name", "")).strip(),
-                                      str(form.get("role", "")).strip(),
-                                      str(form.get("host", "")).strip(),
-                                      str(form.get("cookies", "")),
-                                      str(form.get("notes", "")).strip(),
-                                      https_only=form.get("https_only") == "on",
-                                      bearer=str(form.get("bearer", "")).strip())
+                await asyncio.to_thread(
+                    sessions.save_session, project,
+                    str(form.get("session_name", "")).strip(),
+                    str(form.get("role", "")).strip(),
+                    str(form.get("host", "")).strip(),
+                    str(form.get("cookies", "")),
+                    str(form.get("notes", "")).strip(),
+                    https_only=form.get("https_only") == "on",
+                    bearer=str(form.get("bearer", "")).strip())
                 result = {"status": "saved", "message": "Session stored (values are never shown again)"}
             elif action == "delete":
-                removed = sessions.delete_session(project, str(form.get("session_name", "")))
+                removed = await asyncio.to_thread(
+                    sessions.delete_session, project,
+                    str(form.get("session_name", "")))
                 result = {"status": "deleted" if removed else "missing"}
             elif action == "login":
                 # A1: one POST with credentials the operator registered
@@ -2226,10 +2242,11 @@ def create_app() -> FastAPI:
                     insecure=tls_policy.insecure_requested(project),
                     mode=str(form.get("login_mode") or "auto"))
                 if result["verdict"] == "success":
-                    authlogin.save(project, session_name, "authenticated",
-                                   str(form.get("host", "")).strip()
-                                   or project.root_target, result,
-                                   https_only=login_url.startswith("https://"))
+                    await asyncio.to_thread(
+                        authlogin.save, project, session_name, "authenticated",
+                        str(form.get("host", "")).strip()
+                        or project.root_target, result,
+                        https_only=login_url.startswith("https://"))
                     result["message"] = (
                         f"logged in as {login_user}; session {session_name} stored "
                         f"({result.get('mode', 'form')} login — the password was not saved)")
@@ -2606,9 +2623,10 @@ def create_app() -> FastAPI:
         if not pw1:
             raise HTTPException(400, "pick at least one wordlist")
         try:
-            db.create_preset(project.db_path, pname, ptarget, pmode, pw1,
-                             pw2 or None, prate, recursion_depth=prec,
-                             content_check=pcheck, options=poptions)
+            await asyncio.to_thread(
+                db.create_preset, project.db_path, pname, ptarget, pmode, pw1,
+                pw2 or None, prate, recursion_depth=prec,
+                content_check=pcheck, options=poptions)
         except ValueError as exc:
             raise HTTPException(400, str(exc))
         return RedirectResponse(f"/projects/{name}/fuzzer", status_code=302)
@@ -2759,7 +2777,7 @@ def create_app() -> FastAPI:
         await websocket.accept()
         try:
             project = get_project_or_404(name)
-            if db.get_fuzz_job(project.db_path, job_id) is None:
+            if await asyncio.to_thread(db.get_fuzz_job, project.db_path, job_id) is None:
                 await websocket.close(code=4404)
                 return
         except HTTPException:
@@ -2768,7 +2786,7 @@ def create_app() -> FastAPI:
         try:
             for _ in range(3600):  # up to ~1h for big lists at low rates
                 project = get_project_or_404(name)
-                job = db.get_fuzz_job(project.db_path, job_id)
+                job = await asyncio.to_thread(db.get_fuzz_job, project.db_path, job_id)
                 with _SCAN_LOCK:
                     st = dict(_FUZZ_STATE.get((name, job_id), {"events": [], "done": False,
                                                        "error": None}))

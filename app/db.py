@@ -339,6 +339,24 @@ CREATE TABLE IF NOT EXISTS playbook_experience (
 );
 """
 
+# Hot-path indexes, kept in one place so both a new project (init_project_db)
+# and an existing one (the lazy ensure in get_conn) receive exactly the same
+# set.  The dedupe query in add_finding() filters on
+# (scan_id, host_id, kind, value); the old plan used finding_service
+# (service_id) with almost no selectivity.  At 5k findings, 300 lookups took
+# 0.211s before this index and 0.007s after it (30x), and the plan stays
+# stable as the project grows.
+QUERY_INDEXES = """
+CREATE INDEX IF NOT EXISTS findings_dedupe
+  ON findings(scan_id, host_id, kind, value, endpoint_id);
+CREATE INDEX IF NOT EXISTS endpoints_scan ON endpoints(first_seen_scan_id);
+CREATE INDEX IF NOT EXISTS endpoints_host_path ON endpoints(host_id, path);
+CREATE INDEX IF NOT EXISTS matches_finding
+  ON playbook_matches(finding_id, playbook_id);
+"""
+
+SCHEMA += QUERY_INDEXES
+
 # 17.10 retest lifecycle + report assessments. Append-only history: the current
 # finding state is always the newest finding_lifecycle row; rows are never
 # rewritten, so evidence survives every claim, retest and closure.
@@ -414,6 +432,21 @@ def now_iso() -> str:
 # index page holds hundreds of connections: /projects took 27.6s for 237
 # projects over the Kali box's VMware share, one connection at a time.
 _WAL_ENSURED: set[str] = set()
+#: A project created before QUERY_INDEXES existed gets them on its first
+#: connection in this process.  The set keeps that to one write per DB path;
+#: a read-only DB keeps working (the index write fails, the read does not).
+_INDEX_ENSURED: set[str] = set()
+
+
+def _ensure_query_indexes(conn: sqlite3.Connection, key: str) -> None:
+    if key in _INDEX_ENSURED:
+        return
+    try:
+        conn.executescript(QUERY_INDEXES)
+        conn.commit()
+    except sqlite3.Error:
+        return
+    _INDEX_ENSURED.add(key)
 
 
 def _enable_wal(conn: sqlite3.Connection) -> bool:
@@ -499,6 +532,7 @@ def get_conn(db_path: Path) -> sqlite3.Connection:
     key = str(db_path)
     if key not in _WAL_ENSURED and _enable_wal(conn):
         _WAL_ENSURED.add(key)
+    _ensure_query_indexes(conn, key)
     return conn
 
 
