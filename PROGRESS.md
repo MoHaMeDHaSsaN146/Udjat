@@ -6937,7 +6937,7 @@ exit 0. 3,816 = agent-2's 3,810 + the six tests added here (four in
 Two parallel tracks, cross-reviewed, on `precision-review-2026-11-15`.
 
 **Track A (agent-1) — `app/differential.py`, `app/oracles.py`.**
-One vocabulary for "did the response change": eight comparison labels
+One vocabulary for "did the response change": nine comparison labels
 (`identical`, `same_shape`, `content_delta`, `error`, `auth_redirect`,
 `denied`, `different_shape`, `unrelated`, plus `login_page`), a 64-bit
 SimHash over bounded structural tokens, and nine control-first oracles.  The
@@ -6954,8 +6954,11 @@ without a positive expectation; an ownership conflict becomes `unknown`, not
 a guess; the cell cap is 10,000.  Persistence is a dedicated lazy
 `identity.db`, so no `db.py` migration.  29 focused tests.
 
-**Reviews.** agent-2 reviewed Track A (CHANGES REQUESTED -> PASS after four
-fixes); agent-1 reviewed Track B (PASS, five non-blocking follow-ups N1–N5).
+**Reviews.** agent-2 reviewed Track A and requested four changes; all four
+were fixed and pinned by regression tests (45 focused tests green), and the
+fixed tree was committed.  No separate written re-review verdict was produced;
+the review file still ends with the re-review protocol.  agent-1 reviewed
+Track B (PASS, five non-blocking follow-ups N1–N5).
 
 **Full suite (Kali `192.168.1.19`, venv, under `SUITE_LOCK.md`):**
 `Ran 3890 tests in 1093.265s`, `OK (skipped=2)`.  3,890 = 3,816 + 45 + 29.
