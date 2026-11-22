@@ -1,0 +1,30 @@
+id: jwt-jwk-header-injection
+title: "JWT jwk header injection"
+category: AUTHN
+severity: high
+safety_class: auth_attempt
+preconditions:
+  - jwt_seen
+  - jwks_endpoint_reachable
+  - alg_is_asymmetric
+endpoint_archetype: token_consumer
+probe:
+  type: http
+  method: GET
+  mutate:
+    header.Authorization: "Bearer {forged_jwt_with_jwk}"
+oracle:
+  type: status_delta
+  expect: "200 with an authenticated marker"
+  control: "the same token without the jwk header must be 401"
+controls:
+  - "an expired token must be 401"
+  - "a token signed by the wrong key must be 401"
+false_positive_notes: >
+  A server may return 200 for an unauthenticated landing page.  Require an
+  authenticated-only marker, not the status alone, and keep the expired-token
+  control in the same session.
+references:
+  - "https://portswigger.net/web-security/jwt"
+lab_fixture: null
+tier: draft

@@ -1,0 +1,30 @@
+id: idor-numeric-neighbour
+title: "Numeric identifier neighbour read (BOLA)"
+category: AUTHZ
+severity: high
+safety_class: read_only
+preconditions:
+  - identity_a_owns_object
+  - identity_b_exists
+  - object_id_is_sequential
+endpoint_archetype: object_read
+probe:
+  type: matrix
+  identities: [a, b, anonymous]
+  objects: ["{id-1}", "{id}", "{id+1}"]
+oracle:
+  type: content_similarity
+  expect: "b or anonymous receives a body that matches a's owned object shape"
+  control: "a reading its own object must be 200 with content"
+controls:
+  - "a reading its own object must be 200 with content"
+  - "a reading a random non-existent id must be 404"
+  - "b reading its own object must be 200"
+false_positive_notes: >
+  A public object, a shared catalog, or a soft-404 page that returns 200 for
+  every id.  The random-id control is mandatory; without it a catch-all route
+  looks like an authorization failure.
+references:
+  - "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/05-Authorization_Testing/04-Testing_for_Insecure_Direct_Object_References"
+lab_fixture: null
+tier: draft
