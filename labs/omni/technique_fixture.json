@@ -1,0 +1,45 @@
+{
+  "name": "omni-technique-fixture",
+  "base_url": "http://omni.lab",
+  "note": "Local response fixture for app.technique_runner. No real target and no credentials.",
+  "endpoints": {
+    "/invoices/1001": {
+      "objects": {
+        "1000": {
+          "a": {"status": 200, "headers": {"Content-Type": "text/html; charset=utf-8"}, "body": "<html><title>Invoice 1000</title><h1>Invoice 1000</h1><p>owner alice</p></html>"},
+          "b": {"status": 403, "headers": {"Content-Type": "text/html; charset=utf-8"}, "body": "<html><title>Forbidden</title><h1>Forbidden</h1></html>"},
+          "anonymous": {"status": 401, "headers": {"Content-Type": "text/html; charset=utf-8"}, "body": "<html><title>Unauthorized</title><h1>Unauthorized</h1></html>"}
+        },
+        "1001": {
+          "a": {"status": 200, "headers": {"Content-Type": "text/html; charset=utf-8"}, "body": "<html><title>Invoice 1001</title><h1>Invoice 1001</h1><p>owner alice</p></html>"},
+          "b": {"status": 200, "headers": {"Content-Type": "text/html; charset=utf-8"}, "body": "<html><title>Invoice 1001</title><h1>Invoice 1001</h1><p>owner alice</p></html>"},
+          "anonymous": {"status": 401, "headers": {"Content-Type": "text/html; charset=utf-8"}, "body": "<html><title>Unauthorized</title><h1>Unauthorized</h1></html>"}
+        },
+        "1002": {
+          "a": {"status": 200, "headers": {"Content-Type": "text/html; charset=utf-8"}, "body": "<html><title>Invoice 1002</title><h1>Invoice 1002</h1><p>owner alice</p></html>"},
+          "b": {"status": 403, "headers": {"Content-Type": "text/html; charset=utf-8"}, "body": "<html><title>Forbidden</title><h1>Forbidden</h1></html>"},
+          "anonymous": {"status": 401, "headers": {"Content-Type": "text/html; charset=utf-8"}, "body": "<html><title>Unauthorized</title><h1>Unauthorized</h1></html>"}
+        },
+        "999": {
+          "a": {"status": 404, "headers": {"Content-Type": "text/html; charset=utf-8"}, "body": "<html><title>Not Found</title><h1>Not Found</h1></html>"},
+          "b": {"status": 404, "headers": {"Content-Type": "text/html; charset=utf-8"}, "body": "<html><title>Not Found</title><h1>Not Found</h1></html>"},
+          "anonymous": {"status": 404, "headers": {"Content-Type": "text/html; charset=utf-8"}, "body": "<html><title>Not Found</title><h1>Not Found</h1></html>"}
+        }
+      }
+    },
+    "/graphql": {
+      "objects": {
+        "node-1": {
+          "a": {"status": 200, "headers": {"Content-Type": "application/json"}, "body": "{\"data\":{\"node\":{\"id\":\"node-1\",\"owner\":\"alice\",\"secret\":\"invoice-1001\"}}}"},
+          "b": {"status": 200, "headers": {"Content-Type": "application/json"}, "body": "{\"data\":{\"node\":{\"id\":\"node-1\",\"owner\":\"alice\",\"secret\":\"invoice-1001\"}}}"},
+          "anonymous": {"status": 401, "headers": {"Content-Type": "application/json"}, "body": "{\"error\":\"unauthorized\"}"}
+        },
+        "node-404": {
+          "a": {"status": 404, "headers": {"Content-Type": "application/json"}, "body": "{\"error\":\"not found\"}"},
+          "b": {"status": 404, "headers": {"Content-Type": "application/json"}, "body": "{\"error\":\"not found\"}"},
+          "anonymous": {"status": 404, "headers": {"Content-Type": "application/json"}, "body": "{\"error\":\"not found\"}"}
+        }
+      }
+    }
+  }
+}

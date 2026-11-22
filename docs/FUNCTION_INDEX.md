@@ -4823,6 +4823,31 @@
 | `clear()` | 277 | Testing/operator helper; does not delete the on-disk log. |
 | `file_size()` | 283 | راجع التنفيذ والـcallers في الملف. |
 
+## app/matrix_adapter.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_origin(base_url: str)` | 70 | راجع التنفيذ والـcallers في الملف. |
+| `_project_base_url(project)` | 77 | راجع التنفيذ والـcallers في الملف. |
+| `_safe_url(value: str)` | 84 | راجع التنفيذ والـcallers في الملف. |
+| `_header_items(headers)` | 90 | راجع التنفيذ والـcallers في الملف. |
+| `_cookie_names(cookie_header: str)` | 103 | راجع التنفيذ والـcallers في الملف. |
+| `_request_headers(headers: dict[str, str])` | 112 | Safe request-side shape: no Cookie/Authorization values. |
+| `_response_headers(headers)` | 127 | راجع التنفيذ والـcallers في الملف. |
+| `_body_text(body: bytes | str)` | 140 | راجع التنفيذ والـcallers في الملف. |
+| `_digest(body: bytes | str)` | 146 | راجع التنفيذ والـcallers في الملف. |
+| `Exchange.to_dict(self)` | 166 | راجع التنفيذ والـcallers في الملف. |
+| `MatrixFetcher.__init__(self, project, plan: MatrixPlan, *, base_url: str | None=None, max_requests: int | None=None, timeout: int=15, opener=None)` | 197 | راجع التنفيذ والـcallers في الملف. |
+| `MatrixFetcher._identity(self, label: str)` | 217 | راجع التنفيذ والـcallers في الملف. |
+| `MatrixFetcher._headers(self, cell: MatrixCell)` | 223 | راجع التنفيذ والـcallers في الملف. |
+| `MatrixFetcher._record(self, cell: MatrixCell, url: str, request_headers: dict, status: int | None, response_headers, body: bytes | str, elapsed_ms: int, error: str | None=None)` | 239 | راجع التنفيذ والـcallers في الملف. |
+| `MatrixFetcher.__call__(self, cell: MatrixCell)` | 254 | راجع التنفيذ والـcallers في الملف. |
+| `_evidence_id(result)` | 308 | راجع التنفيذ والـcallers في الملف. |
+| `_aggregate_report(report: MatrixReport)` | 314 | Collapse one report into one service x technique coverage claim. |
+| `coverage_cells(report: MatrixReport, *, service_id: str, technique_id: str, last_run: str | None=None, tool_version: str='udjat')` | 343 | Map one matrix report to **one** coverage cell. |
+| `record_coverage(matrix: CoverageMatrix, report: MatrixReport, *, service_id: str, technique_id: str, last_run: str | None=None, tool_version: str='udjat')` | 361 | Record a report into an existing matrix; returns the cells written. |
+| `evidence(report: MatrixReport, fetcher: MatrixFetcher)` | 374 | A JSON-safe evidence payload: findings + redacted exchanges. |
+
 ## app/matrix_runner.py
 
 | الدالة / method | السطر | الوصف |
@@ -5516,6 +5541,41 @@
 | `service_profile(db_path: Path, service_id: int)` | 138 | Per-category state: pinned / weak / unknown / conflict, with claims. |
 | `service_for(db_path: Path, hostname: str, url: str)` | 163 | Read-only service id for hostname+URL. Never creates hosts/services rows. |
 | `probe_family(playbook_id: str, db_path: Path, finding: dict, url: str)` | 184 | What an already-authorized check may append for probe restriction. |
+
+## app/technique_runner.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_utcnow()` | 74 | راجع التنفيذ والـcallers في الملف. |
+| `_iso(value: datetime)` | 78 | راجع التنفيذ والـcallers في الملف. |
+| `_statuses(raw: str)` | 84 | راجع التنفيذ والـcallers في الملف. |
+| `_encode_component(value: str)` | 88 | Percent-encode one query value without importing a transport module. |
+| `_encode_query(values: Mapping[str, str])` | 100 | راجع التنفيذ والـcallers في الملف. |
+| `ControlSpec.__post_init__(self)` | 153 | راجع التنفيذ والـcallers في الملف. |
+| `TargetContext.__post_init__(self)` | 183 | راجع التنفيذ والـcallers في الملف. |
+| `TargetContext.resolve_object(self, reference: str)` | 193 | Resolve a pack placeholder; ``None`` means it was not supplied. |
+| `TechniqueResult.to_dict(self)` | 222 | راجع التنفيذ والـcallers في الملف. |
+| `TechniqueResult.to_coverage_cell(self)` | 241 | Record the observation without turning a candidate into a finding. |
+| `TechniqueRunner.__init__(self, pack: TechniquePack, context: TargetContext, fetch: Fetch, *, max_requests: int=MAX_REQUESTS)` | 261 | راجع التنفيذ والـcallers في الملف. |
+| `TechniqueRunner._gate(self)` | 276 | راجع التنفيذ والـcallers في الملف. |
+| `TechniqueRunner.run(self)` | 356 | راجع التنفيذ والـcallers في الملف. |
+| `TechniqueRunner._fetch(self, request: TechniqueRequest)` | 368 | راجع التنفيذ والـcallers في الملف. |
+| `TechniqueRunner._control_request(self, control: ControlSpec, resolved_object: str)` | 381 | راجع التنفيذ والـcallers في الملف. |
+| `TechniqueRunner._run_controls(self)` | 388 | راجع التنفيذ والـcallers في الملف. |
+| `TechniqueRunner._control_passed(self, response: ResponseLike | None, expected: str, method: str='GET')` | 432 | راجع التنفيذ والـcallers في الملف. |
+| `TechniqueRunner._matrix_request(self, identity: str, object_id: str, *, phase: str)` | 448 | راجع التنفيذ والـcallers في الملف. |
+| `TechniqueRunner._owner(self)` | 460 | راجع التنفيذ والـcallers في الملف. |
+| `TechniqueRunner._run_matrix(self)` | 466 | راجع التنفيذ والـcallers في الملف. |
+| `TechniqueRunner._http_request(self, *, identity: str='default', phase: str='probe')` | 563 | راجع التنفيذ والـcallers في الملف. |
+| `TechniqueRunner._run_http(self)` | 594 | راجع التنفيذ والـcallers في الملف. |
+| `TechniqueRunner._observe(self, request: TechniqueRequest, response: ResponseLike | None)` | 655 | راجع التنفيذ والـcallers في الملف. |
+| `TechniqueRunner._status_oracle(self, fp)` | 684 | Apply the pack's declared status expectation, not just 2xx. |
+| `TechniqueRunner._invalid(self, fp, response: ResponseLike)` | 710 | راجع التنفيذ والـcallers في الملف. |
+| `TechniqueRunner._denied(self, fp, response: ResponseLike)` | 723 | راجع التنفيذ والـcallers في الملف. |
+| `TechniqueRunner._soft_404(self, response: ResponseLike)` | 726 | راجع التنفيذ والـcallers في الملف. |
+| `TechniqueRunner._dossier(self)` | 739 | راجع التنفيذ والـcallers في الملف. |
+| `TechniqueRunner._result(self, verdict: Verdict, reason: str, *, requests: Sequence[dict]=(), controls: Sequence[dict]=(), decision: dict | None=None, level: int=0, dossier: dict | None=None)` | 770 | راجع التنفيذ والـcallers في الملف. |
+| `TechniqueRunner._decision_result(self, decision, *, requests: Sequence[dict], controls: Sequence[dict])` | 794 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/techniques/__init__.py
 
@@ -9378,6 +9438,33 @@
 | `ErrorEvidenceFormatTests.test_private_key_block_is_detected_only_when_terminated(self)` | 350 | راجع التنفيذ والـcallers في الملف. |
 | `ErrorEvidenceFormatTests.test_credential_drafts_floor_on_their_formats(self)` | 359 | راجع التنفيذ والـcallers في الملف. |
 | `ErrorEvidenceFormatTests.test_stack_trace_draft_floors_on_the_format(self)` | 382 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_matrix_adapter.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_Handler.do_GET(self)` | 43 | راجع التنفيذ والـcallers في الملف. |
+| `_Handler._send(self, status: int, body: str)` | 76 | راجع التنفيذ والـcallers في الملف. |
+| `_Handler.log_message(self, *args)` | 84 | راجع التنفيذ والـcallers في الملف. |
+| `_plan(object_type: str | None='invoice', path: str='/invoices/1001')` | 88 | راجع التنفيذ والـcallers في الملف. |
+| `AdapterTests.setUpClass(cls)` | 111 | راجع التنفيذ والـcallers في الملف. |
+| `AdapterTests.tearDownClass(cls)` | 119 | راجع التنفيذ والـcallers في الملف. |
+| `AdapterTests.setUp(self)` | 123 | راجع التنفيذ والـcallers في الملف. |
+| `AdapterTests._fetcher(self, plan: MatrixPlan | None=None, **kwargs)` | 145 | راجع التنفيذ والـcallers في الملف. |
+| `AdapterTests.test_real_bola_is_one_finding(self)` | 149 | راجع التنفيذ والـcallers في الملف. |
+| `AdapterTests.test_default_base_url_comes_from_the_project(self)` | 162 | راجع التنفيذ والـcallers في الملف. |
+| `AdapterTests.test_exchange_never_stores_cookie_values(self)` | 167 | راجع التنفيذ والـcallers في الملف. |
+| `AdapterTests.test_budget_counts_a_raising_fetch(self)` | 176 | راجع التنفيذ والـcallers في الملف. |
+| `AdapterTests.test_budget_counts_a_raising_fetch.boom(request, **kwargs)` | 177 | راجع التنفيذ والـcallers في الملف. |
+| `AdapterTests.test_state_changing_method_is_refused_before_budget(self)` | 189 | راجع التنفيذ والـcallers في الملف. |
+| `AdapterTests.test_host_mismatched_session_is_an_error(self)` | 200 | راجع التنفيذ والـcallers في الملف. |
+| `AdapterTests.test_missing_run_context_is_refused(self)` | 222 | راجع التنفيذ والـcallers في الملف. |
+| `AdapterTests.test_out_of_scope_base_url_is_refused_by_the_gate(self)` | 233 | راجع التنفيذ والـcallers في الملف. |
+| `AdapterTests.test_report_maps_to_one_automated_finding_cell(self)` | 242 | راجع التنفيذ والـcallers في الملف. |
+| `AdapterTests.test_clean_report_maps_to_bounded_probe(self)` | 258 | راجع التنفيذ والـcallers في الملف. |
+| `AdapterTests.test_login_page_report_maps_to_manual(self)` | 278 | راجع التنفيذ والـcallers في الملف. |
+| `AdapterTests.test_blocked_report_maps_to_blocked_gate(self)` | 294 | راجع التنفيذ والـcallers في الملف. |
+| `AdapterTests.test_blocked_report_maps_to_blocked_gate.fetch(cell)` | 306 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_matrix_runner.py
 
@@ -14485,6 +14572,33 @@
 | `TechProductScope.test_product_specific_draft_cannot_use_vendor_token(self)` | 112 | راجع التنفيذ والـcallers في الملف. |
 | `TechProductScope.test_generic_banner_draft_is_not_product_scoped(self)` | 121 | راجع التنفيذ والـcallers في الملف. |
 | `TechProductScope.test_guard_only_applies_to_tech_findings(self)` | 127 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_technique_runner.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_now()` | 33 | راجع التنفيذ والـcallers في الملف. |
+| `_packs()` | 37 | راجع التنفيذ والـcallers في الملف. |
+| `_fixture_fetch(calls: list)` | 44 | راجع التنفيذ والـcallers في الملف. |
+| `_fixture_fetch.fetch(request)` | 45 | راجع التنفيذ والـcallers في الملف. |
+| `_facts(pack)` | 64 | راجع التنفيذ والـcallers في الملف. |
+| `SeedPackRunnerTests.test_idor_pack_is_a_candidate_with_evidence(self)` | 70 | راجع التنفيذ والـcallers في الملف. |
+| `SeedPackRunnerTests.test_owner_baseline_is_fetched_before_a_non_owner_cell(self)` | 98 | راجع التنفيذ والـcallers في الملف. |
+| `SeedPackRunnerTests.test_graphql_pack_is_a_candidate(self)` | 120 | راجع التنفيذ والـcallers في الملف. |
+| `SeedPackRunnerTests.test_jwt_pack_requires_approval_and_sends_nothing(self)` | 144 | راجع التنفيذ والـcallers في الملف. |
+| `GateTests.test_unmet_precondition_skips_without_a_request(self)` | 162 | راجع التنفيذ والـcallers في الملف. |
+| `GateTests.test_draft_outside_a_lab_is_skipped(self)` | 180 | راجع التنفيذ والـcallers في الملف. |
+| `GateTests.test_failed_control_invalidates_before_any_probe(self)` | 195 | راجع التنفيذ والـcallers في الملف. |
+| `GateTests.test_no_executable_control_is_inconclusive(self)` | 212 | راجع التنفيذ والـcallers في الملف. |
+| `SafetyAndHttpTests._pack(self, **overrides)` | 230 | راجع التنفيذ والـcallers في الملف. |
+| `SafetyAndHttpTests._context(self, pack, **overrides)` | 256 | راجع التنفيذ والـcallers في الملف. |
+| `SafetyAndHttpTests.test_state_change_is_a_dossier_and_sends_nothing(self)` | 270 | راجع التنفيذ والـcallers في الملف. |
+| `SafetyAndHttpTests.test_http_read_only_uses_a_control_and_the_mutate_header(self)` | 283 | راجع التنفيذ والـcallers في الملف. |
+| `SafetyAndHttpTests.test_http_read_only_uses_a_control_and_the_mutate_header.fetch(request)` | 287 | راجع التنفيذ والـcallers في الملف. |
+| `SafetyAndHttpTests.test_authn_read_only_still_needs_approval(self)` | 299 | راجع التنفيذ والـcallers في الملف. |
+| `SafetyAndHttpTests.test_unsupported_oracle_is_skipped_without_a_request(self)` | 308 | راجع التنفيذ والـcallers في الملف. |
+| `SafetyAndHttpTests.test_budget_stops_before_a_verdict(self)` | 320 | راجع التنفيذ والـcallers في الملف. |
+| `SafetyAndHttpTests.test_no_network_imports(self)` | 337 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_techniques.py
 

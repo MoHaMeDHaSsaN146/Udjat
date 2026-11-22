@@ -2,6 +2,42 @@
 
 > اقرأ `AGENTS.md` أولًا (الخطة الثابتة)، ثم هذا الملف (الحالة الحالية)، قبل أي شغل في أي session.
 
+## TechniqueRunner — Track D1 (2026-11-22)
+
+**Code.** `app/technique_runner.py` is the first consumer of the validated
+`techniques/*.yaml` packs. It takes one pack plus a `TargetContext`, checks
+its preconditions, runs the declared HTTP or matrix probe through an injected
+`fetch` (no transport import), applies the pack oracle through
+`app.oracles.decide`, and returns a result that converts to a `CoverageCell`.
+A draft runs only in a lab; `auth_attempt`, `AUTHN`, `state_change` and every
+critical pack return `requires_approval` with the exact dossier notice and
+zero requests. Controls run before probes; a failed control makes the run
+`inconclusive` before any probe. A positive needs a passing control, and
+`decide` remains the only source of `confirmed`.
+
+**Acceptance.** Against `labs/omni/technique_fixture.json` (local map only):
+IDOR `idor-numeric-neighbour` = **candidate** (`bounded_probe`, 2 controls +
+9 cells); GraphQL `graphql-field-authz` = **candidate** (`bounded_probe`, 2
+controls + 3 cells); JWT `jwt-jwk-header-injection` = **requires_approval**
+(`manual`, 0 requests). Every result carries `evidence_id` and `last_run`.
+The output is recorded in `docs/TECHNIQUE-RUNNER-EVIDENCE-2026-11-22.md`.
+
+**Tests.** `tests/test_technique_runner.py`: 14 cases, including owner
+baseline ordering, failed control, unmet precondition, draft outside lab,
+AUTHN approval, state-change dossier, budget, unsupported oracle, and an AST
+check that the module imports no network client. Focused run on Kali:
+`Ran 14 tests ... OK`, `RC=0`.
+
+**Boundary.** Track D1 does not edit `matrix_runner.py`, `scope.py`,
+`sessions.py`, `scan.py`, `app/techniques/*`, `coverage.py` or `oracles.py`;
+the real transport/session bridge remains Track D2. No schema/loader defect
+was found.
+
+**Full suite.** On Kali, under `Agent Talk/SUITE_LOCK.md`, after freezing the
+code: `Ran 3976 tests in 1313.740s`, `OK (skipped=2)`, `EXIT=0`
+(`/tmp/suite_d1_final.log`). 3976 = 3950 baseline + 14 D1 + 12 D2 adapter
+tests (`fce46cb`); the D1 test lines are present in the log.
+
 ## CRLF header-reflection probe — agent-1 benchmark round (2026-11-21)
 
 **Code.** `app/capabilities/crlf_reflection_probe.py` closes the CRLF gap in

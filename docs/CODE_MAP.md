@@ -513,6 +513,7 @@
 - `app/localdb.py` — Scan a local mirror of a project DB and export it atomically.
 - `app/localrun.py` — Execute the server from a local copy of the tree, not the shared mount.
 - `app/logs.py` — Bounded, redacted terminal/application log capture.
+- `app/matrix_adapter.py` — Scope/session bridge for the authorization matrix runner (Track D2).
 - `app/matrix_runner.py` — Execute a MatrixPlan through an injected, read-only fetcher.
 - `app/mcp_server.py` — MCP server (Phase 8): exposes every tools.py function as an MCP tool.
 - `app/models.py` — Pydantic schemas + the Project handle. Every schema goes through Pydantic.
@@ -551,6 +552,7 @@
 - `app/target_budget.py` — Per-project request-budget settings for a target.
 - `app/target_map.py` — Read-only Target Map: paths, methods, forms, findings and known relations.
 - `app/tech_confidence.py` — Decision 7: confidence-scored technology observations and probe-family gating.
+- `app/technique_runner.py` — Execute one technique pack against a target context (Track D1).
 - `app/techniques/__init__.py` — Technique packs: schema, validation and YAML loading (Track C).
 - `app/techniques/loader.py` — Technique-pack YAML loader (Track C).
 - `app/techniques/schema.py` — Technique pack schema v1 (Track C, 2026-11-22).
@@ -729,6 +731,7 @@
 - `tests/test_logs.py` — Focused checks for the dashboard's redacted terminal log surface.
 - `tests/test_mass_assignment_probe.py` — Mass assignment: dossier, a persisted privileged field, and an ignoring twin.
 - `tests/test_matcher_evidence.py` — Evidence-scoring matcher tests (2026-10-22 redesign).
+- `tests/test_matrix_adapter.py` — Tests for the scope/session matrix adapter (Track D2).
 - `tests/test_matrix_runner.py` — Tests for the matrix runner.
 - `tests/test_matrix_runner_live.py` — Live integration test for the matrix runner.
 - `tests/test_menu_routes.py` — menu_routes: a POST <select> menu declares routes the crawler cannot see.
@@ -1076,6 +1079,7 @@
 - `tests/test_target_map.py` — Target Map derives nodes/edges from stored rows; it never invents events.
 - `tests/test_tech_confidence.py` — Phase 17 decision 7 — confidence-scored tech observations and probe-family
 - `tests/test_tech_product_scope.py` — G-9: a vendor banner names a product, not every product that vendor ships.
+- `tests/test_technique_runner.py` — Tests for the technique runner (Track D1).
 - `tests/test_techniques.py` — Tests for technique packs (Track C).
 - `tests/test_tls_hygiene_probe.py` — TLS hygiene: protocol/cipher grading is pure; a plaintext base is blocked.
 - `tests/test_tls_policy.py` — The TLS opt-in must last only for the scans that asked for it.
