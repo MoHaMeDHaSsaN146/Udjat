@@ -22,6 +22,7 @@ from app.browser.guard import NetworkGuard, install_guard
 from app.browser.instrumentation import (
     CLICK_LOCATION_ANCHOR_JS,
     CLICK_TOKEN_LINK_JS,
+    POST_MESSAGE_JS,
     SNAPSHOT_JS,
     build_init_script,
 )
@@ -264,6 +265,14 @@ class BrowserManager:
                         page.wait_for_timeout(600)
                 except Exception as exc:
                     result.error = f"click action failed: {exc}"
+            if result.ok and action == "post_message":
+                try:
+                    page.evaluate(POST_MESSAGE_JS, token)
+                    # postMessage delivery is a task, not a synchronous call;
+                    # the listener and the handler it feeds need a turn.
+                    page.wait_for_timeout(800)
+                except Exception as exc:
+                    result.error = f"postMessage action failed: {exc}"
             try:
                 snapshot = page.evaluate(SNAPSHOT_JS)
             except Exception as exc:  # page may have navigated or crashed

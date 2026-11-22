@@ -18,7 +18,7 @@ No target, hostname or detector default is hard-coded.
 | `app/browser/manager.py` | one Chromium process, one fresh context per observation, cleanup in `finally` |
 | `app/browser/instrumentation.py` | per-probe init script: canary + sink hooks + runtime snapshot |
 | `app/browser/detectors/base.py` | `Candidate`, `Probe`, `Finding`, `Detector` contract |
-| `app/browser/detectors/*.py` | one module per class: DOM XSS, CSTI, prototype pollution, DOM redirect, link execution, data manipulation, link manipulation, JS versions |
+| `app/browser/detectors/*.py` | one module per class: DOM XSS, CSTI, prototype pollution, postMessage, DOM clobbering, DOM redirect, link execution, data manipulation, link manipulation, JS versions |
 | `app/browser/runner.py` | probe planning, N-run confirmation, page budget, stop conditions |
 | `app/browser/report.py` | JSON + Markdown evidence report |
 | `app/browser/cli.py` | `python -m app.browser` |
@@ -163,6 +163,23 @@ Use the SPA URL, not its JSON endpoint, when the challenge is client-side.
   page or report.
 - The earlier `/rest/products/search?q=` run was a JSON endpoint, not the SPA;
   SPA candidates now get their parameter injected inside the fragment query.
+
+## postMessage and DOM clobbering
+
+`postmessage` dispatches the run payload as a `MessageEvent` whose `origin` is
+`https://udjat-invalid.example`, in six shapes a listener commonly reads (a bare
+string, `.html`, `.data`, `.message`, and two typed envelopes), then once
+through the real `postMessage` path. A hit from the forged event is the proof
+that no origin check stands between a foreign window and an executable sink.
+The snapshot records the origin the page accepted and the number of message
+listeners, so "no listener" is a negative and "listener stayed inert" is an
+inconclusive note.
+
+`dom_clobbering` injects a named anchor through a URL parameter and reads
+`window[token]` back. A named global that resolves to the injected element is
+the clobbering primitive; the finding is **medium** confidence because the
+impact depends on page code reading that global, which the browser cannot see.
+A token that is reflected but not parsed as an element is inconclusive.
 
 ## Limitations (deliberate)
 

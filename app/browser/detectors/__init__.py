@@ -5,12 +5,14 @@ from __future__ import annotations
 from app.browser.config import Config
 from app.browser.detectors import (
     csti,
+    dom_clobbering,
     dom_data_manipulation,
     dom_manipulation,
     dom_redirect,
     dom_xss,
     js_versions,
     link_manipulation,
+    postmessage,
     prototype_pollution,
 )
 from app.browser.detectors.base import Candidate, Detector, Finding, Probe
@@ -19,6 +21,8 @@ _FACTORIES = {
     "dom_xss": lambda config: dom_xss.DETECTOR,
     "csti": lambda config: csti.DETECTOR,
     "prototype_pollution": lambda config: prototype_pollution.DETECTOR,
+    "postmessage": lambda config: postmessage.DETECTOR,
+    "dom_clobbering": lambda config: dom_clobbering.DETECTOR,
     "dom_redirect": lambda config: dom_redirect.DETECTOR,
     "dom_manipulation": lambda config: dom_manipulation.DETECTOR,
     "dom_data_manipulation": lambda config: dom_data_manipulation.DETECTOR,

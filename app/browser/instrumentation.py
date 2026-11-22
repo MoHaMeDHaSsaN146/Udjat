@@ -95,7 +95,42 @@ def build_init_script(instrumentation: Instrumentation, token: str) -> str:
         "      } catch (err) {}",
         "    }, true);",
         "  } catch (e) {}",
+        # postMessage surface: a listener that trusts event.data without an
+        # origin check turns any window into a markup/code source.  The count
+        # distinguishes "no listener at all" (nothing to report) from "listener
+        # received a foreign-origin message and stayed inert" (inconclusive).
+        # Only the origin, a short data preview and whether the run canary is
+        # present are kept; page data is never copied wholesale.
+        "  const messages = [];",
+        "  let messageListeners = 0;",
+        "  try {",
+        "    window.addEventListener('message', (e) => {",
+        "      try {",
+        "        if (messages.length >= 20) return;",
+        "        let preview = '';",
+        "        try { preview = typeof e.data === 'string' ? e.data.slice(0, 300) : JSON.stringify(e.data).slice(0, 300); } catch (err) { preview = String(e.data).slice(0, 300); }",
+        "        messages.push({origin: String(e.origin || ''), data: preview, token: preview.indexOf(TOKEN) !== -1});",
+        "      } catch (err) {}",
+        "    }, true);",
+        "  } catch (e) {}",
+        "  try {",
+        "    const origAdd = EventTarget.prototype.addEventListener;",
+        "    EventTarget.prototype.addEventListener = function(type) {",
+        "      try { if (String(type) === 'message') messageListeners += 1; } catch (e) {}",
+        "      return origAdd.apply(this, arguments);",
+        "    };",
+        "  } catch (e) {}",
         "  const U = {token: TOKEN, events: events, hits: hits, csp: csp,",
+        "    messages: messages, message_listeners: messageListeners,",
+        "    clobber: (name) => {",
+        "      try {",
+        "        const el = window[String(name)];",
+        "        if (!el) return null;",
+        "        return {tag: String(el.tagName || ''), id: String(el.id || ''),",
+        "          name: String(el.name || ''),",
+        "          isElement: (typeof Element !== 'undefined' && el instanceof Element)};",
+        "      } catch (e) { return null; }",
+        "    },",
         "    hit: (kind, tok) => { try { hits.push({kind: String(kind), token: String(tok || ''), url: location.href, at: Date.now()}); } catch (e) {} },",
         "    pp: () => state.pp };",
         "  window.__UDJAT__ = U;",
@@ -307,6 +342,10 @@ SNAPSHOT_JS = """() => {
     hits: U.hits || [],
     pp: U.pp ? U.pp() : undefined,
     csp: U.csp || [],
+    messages: U.messages || [],
+    message_listeners: U.message_listeners || 0,
+    message_handlers: (typeof window.onmessage === 'function') ? 1 : 0,
+    clobber: U.clobber ? U.clobber(U.token) : null,
     location: location.href,
     text: String(text).slice(0, 20000),
     html: String(html).slice(0, 60000),
@@ -344,5 +383,38 @@ CLICK_LOCATION_ANCHOR_JS = r"""() => {
   });
   if (!target) return false;
   try { target.click(); } catch (e) { return false; }
+  return true;
+}"""
+
+# A page that accepts messages from any origin is exploitable by any window
+# that can obtain a handle to it.  The probe sends the same markup payload in
+# the shapes a listener commonly reads (a bare string, .html, .data, .message,
+# and a typed envelope) twice: once as a forged MessageEvent whose origin is a
+# foreign host, and once through the real postMessage path.  A hit from the
+# forged event is the proof that no origin check stands between the message and
+# an executable sink; the real event only catches listeners that reject
+# synthetic events.  `source` is the page itself so a listener that checks
+# "came from my opener" is not accidentally excused.
+POST_MESSAGE_JS = r"""(token) => {
+  const payload = '<img src=x onerror="window.__UDJAT__.hit(\'postmessage\',\'' + token + '\')">';
+  const shapes = [
+    payload,
+    {html: payload},
+    {data: payload},
+    {message: payload},
+    {type: 'render', html: payload},
+    {type: 'message', data: payload}
+  ];
+  const dispatch = (data, origin, source) => {
+    try {
+      const ev = new MessageEvent('message', {data: data, origin: origin, source: source});
+      window.dispatchEvent(ev);
+    } catch (e) {}
+  };
+  shapes.forEach((shape) => {
+    dispatch(shape, 'https://udjat-invalid.example', window);
+    dispatch(shape, 'null', null);
+    try { window.postMessage(shape, '*'); } catch (e) {}
+  });
   return true;
 }"""

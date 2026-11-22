@@ -24,14 +24,18 @@ from app.browser.manager import Observation
 class PrototypePollutionDetector(Detector):
     name = "prototype_pollution"
     category = "CLIENT"
+    # A key-based probe does not need an existing parameter, so the detector
+    # still has something to test on a bare page with a client-side parser.
+    needs_params = False
 
     def probes(self, candidate: Candidate) -> list[Probe]:
         probes: list[Probe] = []
+        templates = ("__proto__[{prop}]", "constructor[prototype][{prop}]")
         for param in candidate.params:
             token = new_token("pp")
             prop = prototype_property(token)
             value = f"udjat_polluted_{token}"
-            for template in ("__proto__[{prop}]", "constructor[prototype][{prop}]"):
+            for template in templates:
                 probes.append(Probe(
                     detector=self.name,
                     candidate_url=candidate.url,
@@ -39,9 +43,27 @@ class PrototypePollutionDetector(Detector):
                     token=token,
                     param=param,
                     payload=value,
-                    extra={"property": prop},
-                    note="pollutes Object.prototype with a per-run property",
+                    extra={"property": prop, "shape": "value"},
+                    note="pollutes Object.prototype through a parameter value",
                 ))
+        # The common client-side vector is a query key the page merges into an
+        # object: ?__proto__[x]=1.  Appending the key (rather than replacing a
+        # value) is what makes that shape reachable at all.
+        for template in templates:
+            token = new_token("ppk")
+            prop = prototype_property(token)
+            value = f"udjat_polluted_{token}"
+            key = template.format(prop=prop)
+            probes.append(Probe(
+                detector=self.name,
+                candidate_url=candidate.url,
+                url=candidate.with_query_pair(key, value),
+                token=token,
+                param=key,
+                payload=value,
+                extra={"property": prop, "shape": "key"},
+                note="pollutes Object.prototype through a query key",
+            ))
         return probes
 
     def evaluate(self, probe: Probe, obs: Observation) -> Finding | None:

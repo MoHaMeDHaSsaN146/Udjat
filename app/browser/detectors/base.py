@@ -84,6 +84,25 @@ class Candidate:
         query = "&".join(f"{encode_param(name)}={encode_param(val)}" for name, val in out)
         return urlunsplit((parts.scheme, parts.netloc, parts.path, query, parts.fragment))
 
+    def with_query_pair(self, key: str, value: str) -> str:
+        """Append a *new* query key instead of replacing an existing value.
+
+        Prototype pollution through a query parser is keyed by the parameter
+        name (``?__proto__[x]=1``), not by a value it might re-parse.  Keeping
+        this separate from :meth:`with_param` is what lets a probe cover both
+        shapes without pretending one is the other.
+        """
+        parts = urlsplit(self.url)
+        pair = f"{encode_param(key)}={encode_param(value)}"
+        if "?" in parts.fragment or parts.fragment.startswith("/"):
+            route, _, fragment_query = parts.fragment.partition("?")
+            fragment_query = f"{fragment_query}&{pair}" if fragment_query else pair
+            return urlunsplit((parts.scheme, parts.netloc, parts.path,
+                               parts.query, route + "?" + fragment_query))
+        query = f"{parts.query}&{pair}" if parts.query else pair
+        return urlunsplit((parts.scheme, parts.netloc, parts.path, query,
+                           parts.fragment))
+
 
 @dataclass(frozen=True)
 class Probe:

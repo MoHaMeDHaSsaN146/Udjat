@@ -46,6 +46,8 @@ DEFAULT_DETECTORS: dict[str, bool] = {
     "dom_xss": True,
     "csti": True,
     "prototype_pollution": True,
+    "postmessage": True,
+    "dom_clobbering": True,
     "dom_redirect": True,
     "dom_manipulation": True,
     "dom_data_manipulation": True,
