@@ -50,6 +50,18 @@ L3 = {
 
 CATCH_ALL = "<html><head><title>App</title></head><body>spa shell</body></html>"
 
+# A definition is target-controlled data.  Its paths must never become a
+# request to a third party, so an absolute URL is skipped.
+ABSOLUTE = {
+    "openapi": "3.0.0",
+    "info": {"title": "hostile", "version": "1"},
+    "paths": {
+        "https://udjat-invalid.example/x": {"get": {"operationId": "x"}},
+        "/admin": {"get": {"operationId": "admin",
+                           "security": [{"b": []}]}},
+    },
+}
+
 
 class Handler(http.server.BaseHTTPRequestHandler):
     def log_message(self, *args):
@@ -85,6 +97,13 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return self._send(200, json.dumps(L1))
         if mode == "denied-public" and path == "/api/status":
             return self._send(401, json.dumps({"error": "auth"}))
+        if mode == "error-json" and path == "/openapi.json":
+            return self._send(200, json.dumps(L1))
+        if mode == "error-json" and path == "/api/status":
+            return self._send(200, json.dumps({"error": "forbidden",
+                                               "status": 403}))
+        if mode == "absolute-path" and path == "/openapi.json":
+            return self._send(200, json.dumps(ABSOLUTE))
         if mode == "not-a-schema" and path == "/openapi.json":
             return self._send(200, json.dumps({"status": "ok"}))
         if mode == "soft-404":
@@ -160,6 +179,20 @@ class SchemaExposureTests(unittest.TestCase):
         self.assertEqual(results[0].verdict, "confirmed")
         self.assertEqual(results[1].verdict, "negative")
         self.assertIn("401", results[1].evidence)
+
+    def test_a_200_error_envelope_is_not_a_public_read(self):
+        results = self._run("error-json")
+        self.assertEqual(results[0].verdict, "confirmed")
+        self.assertEqual(results[1].verdict, "negative")
+        self.assertIn("error envelope", results[1].evidence)
+
+    def test_an_absolute_path_in_the_definition_is_never_fetched(self):
+        results = self._run("absolute-path")
+        self.assertEqual(results[0].verdict, "confirmed")
+        self.assertEqual(len(results), 1)  # no public read was attempted
+        self.assertNotIn("udjat-invalid", results[0].evidence)
+        for path in self.server.seen:  # type: ignore[attr-defined]
+            self.assertFalse(path.startswith("http"))
 
     def test_request_budget_is_respected(self):
         results = self._run("not-a-schema", max_requests=2)

@@ -8,7 +8,8 @@ Two things are measured separately, because they are different claims:
 * an operation the document itself marks as unauthenticated answers an
   anonymous GET with content.  A ``security`` block describes intent, not
   enforcement, so the document is used as a target list and the answer is
-  measured, not assumed.
+  measured, not assumed.  A 200 whose body is an error envelope (an error key
+  with no resource data beside it) is a refusal, not a read.
 
 Only GET is sent, no parameters are invented, and a path with a ``{param}``
 placeholder is skipped: filling it with a guess would turn a documented route
@@ -35,6 +36,10 @@ _METHODS = frozenset({"get", "put", "post", "delete", "options", "head",
 _MAX_CANDIDATES = 8
 _MAX_PUBLIC_READS = 3
 _LOGIN_WORDS = ("sign in", "log in", "login", "password", "authenticate")
+# An error envelope carries no resource data: it is a refusal with a 200.
+_ERROR_KEYS = frozenset({"error", "errors", "errormessage", "error_description"})
+_ERROR_META = frozenset({"status", "code", "timestamp", "path", "trace",
+                         "requestid", "message", "detail", "type", "title"})
 
 # Framework defaults plus the two common context prefixes.  A deployment that
 # renames the document is covered by the same list under its own prefix.
@@ -121,6 +126,20 @@ def _looks_like_login(body: str) -> bool:
     return ("<form" in head and any(word in head for word in _LOGIN_WORDS))
 
 
+def _error_envelope(body: str) -> bool:
+    """A 200 that is a refusal: an error key and no resource data beside it."""
+    try:
+        node = json.loads(body[:4000])
+    except (ValueError, UnicodeError):
+        return False
+    if not isinstance(node, dict):
+        return False
+    keys = {str(key).lower() for key in node}
+    if not keys & _ERROR_KEYS:
+        return False
+    return not (keys - _ERROR_KEYS - _ERROR_META)
+
+
 def _readable(response: dict) -> tuple[bool, str]:
     status = int(response.get("status") or 0)
     body = text(response)
@@ -130,6 +149,8 @@ def _readable(response: dict) -> tuple[bool, str]:
         return False, "empty body"
     if _looks_like_login(body):
         return False, "login page"
+    if _error_envelope(body):
+        return False, "error envelope"
     lowered = body[:400].lower()
     if "<html" in lowered and "application/json" not in str(
             (response.get("headers") or {}).get("content-type", "")).lower():
@@ -215,17 +236,23 @@ def run(ctx: Context) -> list[Result]:
     for op in public:
         if len(reads) >= _MAX_PUBLIC_READS:
             break
-        if op["method"] != "GET" or "{" in op["path"]:
+        path = op["path"]
+        if not path.startswith("/") or path.startswith("//"):
+            # The definition is target-controlled data.  A path that is an
+            # absolute or protocol-relative URL must never become a request to
+            # a third party, so it is skipped rather than fetched.
+            continue
+        if op["method"] != "GET" or "{" in path:
             continue
         if ctx.requests >= ctx.max_requests:
             break
-        target = ctx.url(op["path"])
+        target = ctx.url(path)
         response = ctx.get(target)
         ok, why = _readable(response)
-        reads.append(f"GET {op['path']}={int(response.get('status') or 0)}"
+        reads.append(f"GET {path}={int(response.get('status') or 0)}"
                      f"{'' if ok else ' (' + why + ')'}")
         if ok:
-            answered.append(op["path"])
+            answered.append(path)
 
     if answered:
         results.append(Result(
