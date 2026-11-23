@@ -1,13 +1,18 @@
-"""Version-control metadata served by the web root.
+"""Version-control metadata and deployment artifacts served by the web root.
 
 A ``.git`` directory inside the document root is a full source disclosure: the
 pack files hold every committed object, and ``HEAD``/``config`` are enough to
-prove it without downloading the pack.  The same is true for ``.svn`` and
-``.hg``.  A soft-404 that answers every path with the application's HTML must
-not be read as a hit, so each candidate is compared against a random control
-path under the same directory.
+prove it without downloading the pack.  The same is true for ``.svn``,
+``.hg``, ``.bzr``, ``CVS`` and a servlet container's ``WEB-INF/web.xml``.  A
+soft-404 that answers every path with the application's HTML must not be read
+as a hit, so each candidate is compared against a random control path under
+the same directory.
 
-GET only, at most six requests, no body stored.
+A ``403`` where the control ``404``s is reported separately: a deny rule for
+``/.git`` proves the path is special even when the bytes are withheld, and a
+rule written for one VCS is routinely forgotten for the next.
+
+GET only, at most nine requests, no body stored.
 """
 from __future__ import annotations
 
@@ -45,11 +50,35 @@ def _hg_requires(body: str) -> bool:
     return len(lines & set(_HG_FEATURES)) >= 2
 
 
+def _svn_wc_db(body: str) -> bool:
+    return body.startswith("SQLite format 3")
+
+
+def _bzr_readme(body: str) -> bool:
+    lowered = body.lower()
+    return "bazaar" in lowered and "branch" in lowered
+
+
+def _cvs_entries(body: str) -> bool:
+    # /filename/1.1/Thu Jan  1 00:00:00 1970//
+    return bool(re.search(r"^/[^/\r\n]+/\d+(\.\d+)*/", body, re.M))
+
+
+def _web_xml(body: str) -> bool:
+    lowered = body.lower()
+    return "<web-app" in lowered or ("<servlet" in lowered
+                                     and "<servlet-mapping" in lowered)
+
+
 CANDIDATES = (
     ("/.git/HEAD", _git_head, "git HEAD ref"),
     ("/.git/config", _git_config, "git config with a repository section"),
     ("/.svn/entries", _svn_entries, "Subversion entries file"),
+    ("/.svn/wc.db", _svn_wc_db, "Subversion working-copy database"),
     ("/.hg/requires", _hg_requires, "Mercurial requirements list"),
+    ("/.bzr/README", _bzr_readme, "Bazaar branch metadata"),
+    ("/CVS/Entries", _cvs_entries, "CVS entries file"),
+    ("/WEB-INF/web.xml", _web_xml, "servlet deployment descriptor"),
 )
 
 
@@ -62,12 +91,17 @@ def run(ctx: Context) -> list[Result]:
     soft_404 = control_status == 200 and len(control_body) > 40
 
     seen: list[str] = []
+    blocked: list[str] = []
     for path, matcher, label in CANDIDATES:
         response = ctx.get(base + path)
         status = int(response.get("status") or 0)
         body = text(response)
         seen.append(f"{path}={status}")
         if status == 0:
+            continue
+        if status == 403 and control_status == 404:
+            # Denied, not absent: the rule proves the path exists.
+            blocked.append(f"{path} ({label})")
             continue
         if soft_404 and body[:400] == control_body:
             continue
@@ -82,6 +116,16 @@ def run(ctx: Context) -> list[Result]:
                 raw={"path": path, "bytes": len(body)})]
 
     evidence = "; ".join(seen) + f"; control={control_status}"
+    if blocked:
+        return [Result(
+            NAME, CATEGORY, "candidate",
+            "A version-control or deployment path is denied instead of missing",
+            evidence + "; a 403 where the control is 404 proves the path is "
+            "special — the bytes are withheld, not absent. Confirm the rule "
+            "covers every VCS, not only the one named here: "
+            + ", ".join(blocked),
+            url=base + blocked[0].split(" ", 1)[0], status=403,
+            raw={"blocked": blocked})]
     if soft_404:
         return [Result(
             NAME, CATEGORY, "inconclusive",
