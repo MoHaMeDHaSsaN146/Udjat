@@ -15,6 +15,7 @@ from datetime import datetime, timezone
 
 from app import db
 from app.config import WSTG_CATEGORIES
+from app.nvd_feed import ATTRIBUTION as NVD_ATTRIBUTION
 
 log = logging.getLogger(__name__)
 
@@ -117,6 +118,7 @@ def build_report(project) -> dict:
         "relationships": len(rels),
         "fuzz_jobs": jobs[:20],
         "watchlist_alerts": watchlist,
+        "nvd_attribution": NVD_ATTRIBUTION,
         "lifecycle_counts": lifecycle_counts,
         "retest_findings": retest_findings,
     }
@@ -186,6 +188,7 @@ def to_markdown(rep: dict) -> str:
                      f"· evidence: finding #{rf['finding_id']} "
                      f"(scan #{_finding_scan(rep, rf['finding_id']) or '?'})")
     L.append("")
+    L.append(f"_{rep.get('nvd_attribution') or NVD_ATTRIBUTION}_")
     return "\n".join(L) + "\n"
 
 

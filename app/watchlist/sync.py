@@ -4,7 +4,8 @@ Pure data matching — no AI, no cost, nothing to curate:
 1. searchsploit (local Exploit-DB copy): `-u` refresh once per run, then one
    query per fingerprint. Missing binary (e.g. this Windows dev box) skips
    this source with a clear log — the scan never depends on it.
-2. NVD CVE API 2.0 (free, key optional via NVD_API_KEY): queried by software
+2. NVD CVE API 2.0 (key via UDJAT_NVD_API_KEY, legacy NVD_API_KEY, or
+   data/nvd_key): queried by software
    keyword inside a lastMod window, so each sync only asks "what's new since
    I last checked". Client-side match requires the software name in the CVE
    description, plus the version string when we know one (precision-first).
@@ -34,51 +35,31 @@ import urllib.parse
 import urllib.request
 from datetime import datetime, timedelta, timezone
 
+from app import nvd_feed
 from app.collectors import _shell
 from app.watchlist import store
 
 log = logging.getLogger(__name__)
-
 NVD_API_URL = "https://services.nvd.nist.gov/rest/json/cves/2.0"
 KEV_URL = ("https://www.cisa.gov/sites/default/files/feeds/"
            "known_exploited_vulnerabilities.json")
 OSV_API_URL = "https://api.osv.dev/v1/query"
 EPSS_API_URL = "https://api.first.org/data/v1/epss"
 OSV_ECOSYSTEMS = ("npm", "PyPI", "Go")
-NVD_API_KEY = os.environ.get("NVD_API_KEY", "")
-NVD_SLEEP = 0.7 if NVD_API_KEY else 6.0  # 50/30s with key, 5/30s without
+# The NVD key, the 6-second spacing, the 50/30s window, the two-hour floor and
+# the cross-process lock all live in app.nvd_feed; this module must not make
+# its own request.
+NVD_SLEEP = 6.0
 OSV_SLEEP = 1.0  # free tier is generous; this is politeness, not a limit
 FIRST_SYNC_WINDOW_DAYS = 30
 
 
 def _nvd_get(params: dict) -> dict | None:
-    qs = urllib.parse.urlencode(params)
-    req = urllib.request.Request(
-        f"{NVD_API_URL}?{qs}",
-        headers={"User-Agent": "Udjat/watchlist",
-                 **({"apiKey": NVD_API_KEY} if NVD_API_KEY else {})},
-    )
     try:
-        with urllib.request.urlopen(req, timeout=30) as resp:
-            return json.loads(resp.read().decode("utf-8", "replace"))
-    except urllib.error.HTTPError as exc:
-        # NVD throttles aggressively without a key — one polite retry.
-        if exc.code == 429:
-            log.warning("NVD rate-limited, waiting 35s once for %s",
-                        params.get("keywordSearch"))
-            time.sleep(35)
-            try:
-                with urllib.request.urlopen(req, timeout=30) as resp:
-                    return json.loads(resp.read().decode("utf-8", "replace"))
-            except (OSError, ValueError, TimeoutError) as exc2:
-                log.warning("NVD retry failed (%s): %s",
-                            params.get("keywordSearch"), exc2)
-                return None
-        log.warning("NVD request failed (%s): HTTP %s",
-                    params.get("keywordSearch"), exc.code)
-        return None
-    except (OSError, ValueError, TimeoutError) as exc:
-        log.warning("NVD request failed (%s): %s", params.get("keywordSearch"), exc)
+        return nvd_feed.client().get(params)
+    except nvd_feed.NvdError as exc:
+        log.warning("NVD request skipped (%s): %s",
+                    params.get("keywordSearch"), exc)
         return None
 
 
@@ -220,10 +201,7 @@ def _sync_nvd_row(row: dict, since_iso: str | None) -> tuple[int, list[str], int
                 break
             if not items:
                 raise RuntimeError('NVD returned an incomplete empty page')
-            time.sleep(NVD_SLEEP)
         begin = finish
-        if begin < stop:
-            time.sleep(NVD_SLEEP)
     return new, list(dict.fromkeys(matched)), skipped
 
 
@@ -452,9 +430,13 @@ def sync_all(progress=None) -> dict:
     """One full pass over every fingerprint. Never raises."""
     store.init_db()
     rows = store.list_tech()
+    nvd_allowed, nvd_next = nvd_feed.due()
+    nvd_done = False
     summary: dict = {"tech": len(rows), "exploitdb_new": 0, "nvd_new": 0,
                       "osv_new": 0, "kev_marked": 0, "epss_updated": 0,
-                      "cpe_skipped": 0, "errors": []}
+                      "cpe_skipped": 0, "errors": [],
+                      "nvd_skipped": (None if nvd_allowed else
+                                      f"two-hour floor until {nvd_next}")}
 
     ss = _shell.run(["searchsploit", "-u"], timeout=600)
     if ss.missing_binary:
@@ -493,14 +475,16 @@ def sync_all(progress=None) -> dict:
             summary["errors"].append(f"searchsploit {row['software_name']}: {exc}")
         row_ok = True
         matched_cves: list[str] = []
-        try:
-            new, matched, skipped = _sync_nvd_row(row, row.get("last_checked"))
-            summary["nvd_new"] += new
-            summary["cpe_skipped"] += skipped
-            matched_cves += [c for c in matched if c.upper().startswith("CVE-")]
-        except (OSError, ValueError, RuntimeError) as exc:
-            summary["errors"].append(f"nvd {row['software_name']}: {exc}")
-            row_ok = False
+        if nvd_allowed:
+            try:
+                new, matched, skipped = _sync_nvd_row(row, row.get("last_checked"))
+                summary["nvd_new"] += new
+                summary["cpe_skipped"] += skipped
+                matched_cves += [c for c in matched if c.upper().startswith("CVE-")]
+                nvd_done = True
+            except (OSError, ValueError, RuntimeError) as exc:
+                summary["errors"].append(f"nvd {row['software_name']}: {exc}")
+                row_ok = False
         try:
             new, matched = _sync_osv_row(row)
             summary["osv_new"] += new
@@ -513,8 +497,12 @@ def sync_all(progress=None) -> dict:
                 summary["kev_marked"] += store.mark_kev(row["id"], cve_id)
             epss_cves.add(cve_id.upper())
         if row_ok:
+            # When the NVD branch is skipped by the two-hour floor, the 3-day
+            # overlap in _nvd_window covers the gap on the next NVD run.
             store.mark_checked(row["id"])
-        time.sleep(NVD_SLEEP)
+    nvd_errors = [e for e in summary["errors"] if e.startswith("nvd ")]
+    if nvd_done and not nvd_errors:
+        nvd_feed.mark_run(last_mod_end=datetime.now(timezone.utc))
     if epss_cves:
         for cve_id, (score, pct) in fetch_epss(epss_cves).items():
             summary["epss_updated"] += store.set_epss(cve_id, score, pct)
