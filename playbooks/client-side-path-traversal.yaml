@@ -1,0 +1,28 @@
+id: client-side-path-traversal
+category: INPVAL
+trigger:
+  indicator: "A same-origin script builds a request path from the URL fragment, the query string or the page path and passes it to fetch, XMLHttpRequest or axios"
+  context: "single-page application or any page that ships its own request-building JavaScript; the browser, not the server, resolves the traversal"
+keywords: ["capabilityclientsidepathtraversalprobe", "fragment", "query", "axios", "fetch"]
+technique: "Read the served script and locate the source (a fragment, query or path value), the sink (fetch/XHR/axios) and the path prefix between them. Confirm manually in a browser: put a harmless ../<canary> in the fragment or query and watch the request path the browser actually sends; compare with the same value percent-encoded. The scanner never builds or sends the traversed request."
+tool_hint: "Browser devtools or an intercepting proxy: change only the fragment/query value, keep the session, and read the outgoing request line; no server-side payload is needed"
+confidence: medium
+severity: high
+auto_try: false
+requires_second_confirmation: false
+source: "writeup: PortSwigger client-side path traversal research (https://github.com/PortSwigger/client-side-path-traversal-exploitation)"
+notes: "Static candidate only: the code can build a traversed URL, which does not prove this deployment is exploitable. A numeric cast, a strict allow-list, encodeURIComponent or a fixed route table refutes it. The browser collapses literal ../ but not %2e%2e, so an encoded value can reach the server unchanged; the two cases have different fixes."
+steps:
+  - "Start from the capability finding (capability_candidate) and the script/line/sink/source it names."
+  - "Open the page in a browser with the operator's own test session and locate the sink in the served script."
+  - "Set the fragment or query to a harmless ../<canary> value and read the request path in devtools; the browser resolves it before sending."
+  - "Repeat with the percent-encoded form and compare: an encoded value that reaches the server unchanged is a server-side normalization question, not browser traversal."
+  - "Do not chain the traversal into a state-changing endpoint, and do not use another user's session."
+verification:
+  true_positive: "The script reads a location value into a request path, and a ../ canary in that value changes the path of the request the browser sends (or an encoded variant reaches a different server route)."
+  false_positive: "The value is cast to a number, validated against an allow-list, encoded with encodeURIComponent, or inserted with URLSearchParams; the request path stays the intended one."
+references:
+  - "https://github.com/PortSwigger/client-side-path-traversal-exploitation"
+  - "https://wstg.owasp.org/latest/4-Web_Application_Security_Testing/11-Client-side/19-Client-side_Path_Traversal"
+  - "https://cwe.mitre.org/data/definitions/22.html"
+tier: tested

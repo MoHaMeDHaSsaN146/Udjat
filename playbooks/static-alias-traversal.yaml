@@ -1,0 +1,27 @@
+id: static-alias-traversal
+category: INPVAL
+trigger:
+  indicator: "A static asset prefix serves a real asset, and an off-by-slash request returns the same public reference file that its direct URL serves"
+  context: "an nginx alias or a ScriptAlias directive whose location has no trailing slash; the prefix is stripped as a string before the filesystem resolves the remainder"
+keywords: ["capabilitystaticaliastraversalprobe", "alias", "static", "traversal", "prefix"]
+technique: "Discover a static prefix from an asset the site already serves, then request the off-by-slash shape <prefix>../<reference-file> and compare its bytes with the direct reference URL. Confirm only when the same public file is returned, the no-traversal form is not served, and a random file under the same shape is not answered. The scanner reads public files only."
+tool_hint: "curl -i 'https://<target>/<prefix>../<reference-file>' and compare with 'https://<target>/<reference-file>'; then repeat with a random filename as the control"
+confidence: high
+severity: high
+auto_try: false
+requires_second_confirmation: false
+source: "writeup: Assetnote nginx/Apache path confusion research (https://www.assetnote.io/resources/research/nginx-apache-path-confusion-to-auth-bypass-in-pan-os)"
+notes: "A 200 with a different body, or a catch-all that answers every path, is not a traversal. The alias is only one directory up unless the configuration allows more; never request credentials, .env or another sensitive file to prove it. The safe form has matching trailing slashes on location and alias."
+steps:
+  - "Start from the capability finding (capability_confirmed) and the prefix, reference file and digest it names."
+  - "Repeat the exact request with curl and diff the bytes against the direct file; a soft-404 or a different document is not confirmation."
+  - "Request <prefix>/<reference-file> (no traversal) and a random <prefix>../udjat-<id>.txt; both must fail for the escape claim to hold."
+  - "Do not enumerate sensitive files or climb more than the one directory the misconfiguration exposes; stop at the public reference file."
+verification:
+  true_positive: "The off-by-slash request returns the same bytes (or hash) as the direct public file, the file is not served under the static prefix, and the random control is refused."
+  false_positive: "A catch-all returns the same page for every path, the reference file is also inside the static root, the server normalizes the off-by-slash shape to a 404, or the prefix has a trailing slash and is not vulnerable."
+references:
+  - "https://www.assetnote.io/resources/research/nginx-apache-path-confusion-to-auth-bypass-in-pan-os"
+  - "https://github.com/PortSwigger/nginx-alias-traversal"
+  - "https://cwe.mitre.org/data/definitions/22.html"
+tier: tested

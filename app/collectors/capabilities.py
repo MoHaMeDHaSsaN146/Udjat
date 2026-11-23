@@ -61,6 +61,15 @@ def _allowed(name: str) -> bool:
     return _flag(name) in ("1", "on", "allow", "yes", "true")
 
 
+def _anonymous(name: str) -> bool:
+    """A module that is safe and useful without an owner session."""
+    try:
+        module = importlib.import_module(f"app.capabilities.{name}")
+    except Exception:  # an unknown name must not stop the collector
+        return False
+    return bool(getattr(module, "ANONYMOUS", False))
+
+
 def _selected() -> list[str] | None:
     raw = _flag(MODE_ENV, "off")
     if raw in ("1", "on", "all", "yes", "true"):
@@ -230,7 +239,8 @@ def run(project: Project, workdir: Path) -> list[Finding]:
 
     names = _selected() or capabilities.available()
     if not owner_headers:
-        names = [name for name in names if name == "unauth_object_read"]
+        names = [name for name in names
+                 if name == "unauth_object_read" or _anonymous(name)]
     elif not peer_headers:
         names = [name for name in names if name in _ALWAYS]
     if not names:

@@ -1,0 +1,9 @@
+{
+  "hosts": ["localhost"],
+  "base_url": "http://127.0.0.1:8788",
+  "routes": {
+    "cspt": "/l1",
+    "static_alias": ["/static", "/assets", "/media"]
+  },
+  "notes": "Loopback fixture for the CSPT and static-alias detectors. Start labs/cspt-alias-lab/lab_app.py on Kali; the port must match base_url."
+}

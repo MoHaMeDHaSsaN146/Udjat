@@ -9,7 +9,11 @@ inventory without needing a session:
 * ``privilege_parameter_probe`` — client-supplied role/debug flags;
 * ``api_version_rollback`` — an older version of the same protected route;
 * ``method_tampering_bypass`` — HEAD answers where GET is denied;
-* ``referer_bypass`` — the route trusts the page it came from.
+* ``referer_bypass`` — the route trusts the page it came from;
+* ``client_side_path_traversal_probe`` — a served script joins a location
+  value to a request path;
+* ``static_alias_traversal_probe`` — an off-by-slash static prefix escapes
+  to a public file outside its root.
 
 Every module owns its own baseline + controls + recheck, and the opener is
 the scope-checked one. The collector is in the default plan; it sends at most
@@ -37,6 +41,8 @@ MODULES = (
     "api_version_rollback",
     "method_tampering_bypass",
     "referer_bypass",
+    "client_side_path_traversal_probe",
+    "static_alias_traversal_probe",
 )
 MAX_REQUESTS = 160
 

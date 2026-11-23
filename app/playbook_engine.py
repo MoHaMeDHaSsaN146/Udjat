@@ -145,6 +145,7 @@ EVIDENCE_CLASS_MULTIPLIER = {
     "tech": 1.25,      # fingerprint token from a tech/version finding
     "form": 0.90,      # a field inside a <form> (name + input type)
     "cookie": 1.25,    # cookie attribute flag ("cookie:no-samesite")
+    "capability": 1.30,  # a module's first-hand capability observation
 }
 # Evidence tiers (operator directive 2026-10-24, known-class recall bar):
 # a single generic route/path word must NEVER suffice for a suggestion.
@@ -156,7 +157,7 @@ EVIDENCE_CLASS_MULTIPLIER = {
 #   not a word that happens to appear on the route.
 TIER_B_CLASSES = frozenset({"hdr", "cve", "tmpl", "param", "file",
                               "status", "tech", "body", "form", "cookie",
-                              "hdr-absent", "robots", "cache"})
+                              "hdr-absent", "robots", "cache", "capability"})
 TIER_A_CLASSES = frozenset({"prose", "seg"})
 # Structural tokens that are true of almost every response and therefore can
 # corroborate but never decide a match. `status` was the first (a bare 200 says
@@ -1753,7 +1754,14 @@ def _playbook_evidence(playbook: "Playbook") -> dict[str, tuple[float, str]]:
             # path ("POST /admin-roles denied") could never match that path.
             add(tok, max(weight, FIELD_BODY_WEIGHT), cls)
     for tok in playbook.keywords:
-        add(str(tok).lower(), 1.0, "prose")
+        name = str(tok).lower()
+        # `capability<module id>` is the reserved namespace the collector
+        # writes for a module's own first-hand observation.  It is a
+        # structural anchor (the module ran the technique), not prose, so a
+        # playbook can name the detector without restating its evidence.
+        cls = ("capability" if name.startswith("capability")
+               and name != "capability" else "prose")
+        add(name, 1.0, cls)
     body = " ".join(
         [str(playbook.technique or ""), str(playbook.tool_hint or "")]
         + [str(step) for step in (playbook.steps or [])]
@@ -2287,6 +2295,22 @@ def _finding_evidence(finding: dict) -> dict[str, float]:
         out[tok] = 1.0
     for tok in _finding_tokens(raw):
         out.setdefault(tok, RAW_JSON_WEIGHT)
+    # A capability finding is a first-hand observation by a module that ran
+    # the technique (the collector writes kind=capability_*).  Its id is a
+    # structural anchor, exactly like a header name: a playbook can name the
+    # module without the finding having to spell the mechanism in prose.  The
+    # token is alphanumeric because the matcher's tokenizer never keeps a
+    # colon or a hyphen.
+    if kind_name.startswith("capability_"):
+        try:
+            data = json.loads(str(finding.get("raw_json") or "{}"))
+        except (TypeError, ValueError):
+            data = {}
+        capability = str(data.get("capability") or "") \
+            if isinstance(data, dict) else ""
+        token = "capability" + re.sub(r"[^a-z0-9]", "", capability.lower())
+        if len(token) > len("capability"):
+            out[token] = 1.0
     # Structural evidence from the finding's MAIN fields is direct evidence;
     # structural evidence found only in raw_json is metadata and keeps the
     # documented RAW_JSON_WEIGHT. `tail or value`: the path tail keeps
@@ -2371,6 +2395,17 @@ def _finding_evidence_fields(finding: dict) -> dict[str, set[str]]:
         "path")
     tag(_finding_tokens(raw), "raw")
     tag(structural_tokens(raw).keys(), "raw")
+    kind_lower = str(finding.get("kind") or "").lower()
+    if kind_lower.startswith("capability_"):
+        try:
+            data = json.loads(str(finding.get("raw_json") or "{}"))
+        except (TypeError, ValueError):
+            data = {}
+        capability = str(data.get("capability") or "") \
+            if isinstance(data, dict) else ""
+        token = "capability" + re.sub(r"[^a-z0-9]", "", capability.lower())
+        if len(token) > len("capability"):
+            out.setdefault(token, set()).add("raw")
     for text, group, is_route in ((tail or value, "value", bool(tail)),
                                   (path, "path", True), (raw, "raw", False)):
         for tok, cls in structural_tokens(text).items():
