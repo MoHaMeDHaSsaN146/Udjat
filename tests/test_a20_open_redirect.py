@@ -2,7 +2,7 @@
 
 Acceptance under test: a standalone check probes redirect-shaped
 parameters (next/url/return/continue/redirect) with reserved example.org
-canary spellings, no-follow, <=3 requests, and confirms only on a
+canary spellings, no-follow, <=8 requests, and confirms only on a
 Location header pointing at the canary host; discovered params with those
 names reach the playbook through the scan-time param bridge.
 """
@@ -40,6 +40,16 @@ class _RedirectHTTP:
         elif self.accept == "protocol-relative" and value.startswith("//example.org/"):
             loc = value
         elif self.accept == "backslash" and "\\example.org" in value:
+            loc = "//example.org/"
+        elif self.accept == "multi-slash" and value.startswith("////example.org/"):
+            loc = "//example.org/"
+        elif self.accept == "scheme-no-slash" and value.startswith("https:example.org/"):
+            loc = value
+        elif self.accept == "encoded-slash" and value.startswith("%2f%2fexample.org/"):
+            loc = "//example.org/"
+        elif self.accept == "userinfo" and "@example.org/" in value:
+            loc = value
+        elif self.accept == "unicode-dot" and "//example\u3002org/" in value:
             loc = "//example.org/"
         code = 302 if loc else 200
         if capture is not None:
@@ -82,7 +92,7 @@ class OpenRedirectProbeTests(ProjectCase):
         fake = _RedirectHTTP()
         result = self._run(fake)
         self.assertEqual(result.verdict, "not_found")
-        self.assertEqual(len(fake.calls), 3)  # <=3 request budget
+        self.assertEqual(len(fake.calls), 8)  # <=8 request budget
         self.assertIn("no open redirect indicated", result.summary)
         for url in fake.calls:
             self.assertNotIn("example.org", urllib.parse.urlsplit(url).netloc)
@@ -91,7 +101,20 @@ class OpenRedirectProbeTests(ProjectCase):
         fake = _RedirectHTTP(fail=True)
         result = self._run(fake)
         self.assertEqual(result.verdict, "inconclusive")
-        self.assertEqual(len(fake.calls), 3)
+        self.assertEqual(len(fake.calls), 8)
+
+    def test_every_bypass_shape_can_confirm(self):
+        expected_calls = {"absolute": 1, "protocol-relative": 2, "backslash": 3,
+                          "multi-slash": 4, "scheme-no-slash": 5,
+                          "encoded-slash": 6, "userinfo": 7, "unicode-dot": 8}
+        for label, calls in expected_calls.items():
+            with self.subTest(label=label):
+                fake = _RedirectHTTP(accept=label)
+                result = self._run(fake)
+                self.assertEqual(result.verdict, "confirmed",
+                                 (label, result.summary, result.evidence))
+                self.assertIn(label, result.summary)
+                self.assertEqual(len(fake.calls), calls)
 
     def test_scope_and_required_fields(self):
         fake = _RedirectHTTP()

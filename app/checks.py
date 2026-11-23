@@ -3331,10 +3331,32 @@ def check_graphql_introspection(finding: dict, inputs: dict,
 REDIRECT_PARAM_FAMILIES = {"next", "url", "return", "continue", "redirect"}
 OPEN_REDIRECT_CANARY = "example.org"
 
+# Bypass spellings, not just the three obvious ones.  Each entry is a filter
+# shape a real allowlist gets wrong: multi-slash and scheme-without-slash slip
+# past a "//" check, percent-encoded slashes slip past a decoded-then-checked
+# value, userinfo slips past a "contains the trusted host" check, and the
+# ideographic full stop slips past a "." check.  The canary host is reserved
+# and never contacted; only the Location header is read.
+OPEN_REDIRECT_VARIANTS = (
+    ("absolute", "https://{canary}/"),
+    ("protocol-relative", "//{canary}/"),
+    ("backslash", "/\\{canary}/"),
+    ("multi-slash", "////{canary}/"),
+    ("scheme-no-slash", "https:{canary}/"),
+    ("encoded-slash", "%2f%2f{canary}/"),
+    ("userinfo", "https://{host}@{canary}/"),
+    ("unicode-dot", "//{canary_dot}/"),
+)
+# The first three are what shipped before the writeup review; the measurement
+# test runs them against the same lab to show what they missed.
+LEGACY_OPEN_REDIRECT_VARIANTS = OPEN_REDIRECT_VARIANTS[:3]
+_OPEN_REDIRECT_DOTS = ("\u3002", "\uff0e", "\uff61")
+
+
 
 def check_open_redirect(finding: dict, inputs: dict,
                         project: Project) -> CheckResult:
-    """Bounded (<=3 requests) open-redirect probe on one chosen parameter.
+    """Bounded (<=8 requests) open-redirect probe on one chosen parameter.
 
     Each variant swaps only the parameter's value for a reserved
     example.org canary spelling; redirects are NEVER followed and the
@@ -3356,21 +3378,32 @@ def check_open_redirect(finding: dict, inputs: dict,
                            finding["hostname"], _now())
     except ValueError as exc:
         return CheckResult("error", f"bad URL: {exc}", "", finding["hostname"], _now())
-    variants = (
-        ("absolute", f"https://{OPEN_REDIRECT_CANARY}/"),
-        ("protocol-relative", f"//{OPEN_REDIRECT_CANARY}/"),
-        ("backslash", f"/\\{OPEN_REDIRECT_CANARY}/"),
-    )
+    canary_dot = OPEN_REDIRECT_CANARY.replace(".", "\u3002")
+    variants = tuple(
+        (label, template.format(canary=OPEN_REDIRECT_CANARY,
+                                canary_dot=canary_dot, host=host))
+        for label, template in OPEN_REDIRECT_VARIANTS)
     exchanges: list[HTTPExchange] = []
     accepted: list[str] = []
     failed = 0
     outcomes: list[str] = []
 
     def _location_host(loc: str) -> str:
+        # A Location is attacker-shaped text.  Decode it once, drop NULs,
+        # fold the unicode full stops a "." filter misses, then read the
+        # host from the shapes a browser would follow: //host, \\host,
+        # ///host and scheme:host (no slashes).
         loc = (loc or "").strip()
+        loc = urllib.parse.unquote(loc).replace("\x00", "")
+        for dot in _OPEN_REDIRECT_DOTS:
+            loc = loc.replace(dot, ".")
+        if loc.startswith(("//", "/\\", "\\\\")):
+            loc = "https://" + loc.lstrip("/\\")
+        else:
+            match = re.match(r"^[a-zA-Z][a-zA-Z0-9+.-]*:(?!//)(.+)$", loc)
+            if match:
+                loc = "https://" + match.group(1).lstrip("/\\")
         try:
-            if loc.startswith("//"):
-                return (urllib.parse.urlsplit("https:" + loc).hostname or "").lower()
             return (urllib.parse.urlsplit(loc).hostname or "").lower()
         except ValueError:
             return ""
@@ -3408,8 +3441,8 @@ def check_open_redirect(finding: dict, inputs: dict,
                            "level — rerun", evidence, host, _now())
     return replace(CheckResult(
         "not_found",
-        f"none of the 3 bounded variants redirected '{param}' to the reserved "
-        "canary — no open redirect indicated",
+        f"none of the {len(variants)} bounded variants redirected '{param}' to "
+        "the reserved canary — no open redirect indicated",
         evidence, host, _now()),
         request_line=exchanges[-1].request_line,
         response_excerpt=exchanges[-1].response_excerpt)
@@ -7816,7 +7849,7 @@ INPUT_SPECS: dict[str, list[InputField]] = {
         InputField("param", "Parameter name", "text", True, "",
                    "e.g. next, url, return, continue, redirect. Only this "
                    "parameter is swapped for reserved example.org canary "
-                   "spellings (<=3 requests); redirects are never followed."),
+                   "spellings (<=8 requests); redirects are never followed."),
         InputField("cookie", "Session cookie (optional — authenticated targets)",
                    "text", False, "",
                    "Sent only to this exact target; auto_checks fills it from the "
