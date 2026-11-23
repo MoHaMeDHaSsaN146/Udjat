@@ -649,13 +649,14 @@
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `_definition(body: str)` | 53 | Return the document only when it is a real OpenAPI/Swagger definition. |
-| `_operations(doc: dict)` | 69 | Flatten paths into operations, carrying the effective security block. |
-| `_servers(doc: dict)` | 95 | راجع التنفيذ والـcallers في الملف. |
-| `_schemes(doc: dict)` | 107 | راجع التنفيذ والـcallers في الملف. |
-| `_looks_like_login(body: str)` | 119 | راجع التنفيذ والـcallers في الملف. |
-| `_readable(response: dict)` | 124 | راجع التنفيذ والـcallers في الملف. |
-| `run(ctx: Context)` | 140 | راجع التنفيذ والـcallers في الملف. |
+| `_definition(body: str)` | 58 | Return the document only when it is a real OpenAPI/Swagger definition. |
+| `_operations(doc: dict)` | 74 | Flatten paths into operations, carrying the effective security block. |
+| `_servers(doc: dict)` | 100 | راجع التنفيذ والـcallers في الملف. |
+| `_schemes(doc: dict)` | 112 | راجع التنفيذ والـcallers في الملف. |
+| `_looks_like_login(body: str)` | 124 | راجع التنفيذ والـcallers في الملف. |
+| `_error_envelope(body: str)` | 129 | A 200 that is a refusal: an error key and no resource data beside it. |
+| `_readable(response: dict)` | 143 | راجع التنفيذ والـcallers في الملف. |
+| `run(ctx: Context)` | 161 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/capabilities/api_version_rollback.py
 
@@ -6591,21 +6592,23 @@
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `Handler.log_message(self, *args)` | 55 | راجع التنفيذ والـcallers في الملف. |
-| `Handler._send(self, status: int, body: str, kind: str='application/json')` | 58 | راجع التنفيذ والـcallers في الملف. |
-| `Handler.do_GET(self)` | 66 | راجع التنفيذ والـcallers في الملف. |
-| `SchemaExposureTests.setUpClass(cls)` | 97 | راجع التنفيذ والـcallers في الملف. |
-| `SchemaExposureTests.tearDownClass(cls)` | 105 | راجع التنفيذ والـcallers في الملف. |
-| `SchemaExposureTests._run(self, mode: str, path: str='', **kwargs)` | 109 | راجع التنفيذ والـcallers في الملف. |
-| `SchemaExposureTests.test_l1_framework_default_is_confirmed_with_public_read(self)` | 115 | راجع التنفيذ والـcallers في الملف. |
-| `SchemaExposureTests.test_l2_second_framework_default_is_found(self)` | 127 | راجع التنفيذ والـcallers في الملف. |
-| `SchemaExposureTests.test_l3_legacy_swagger_under_a_context_prefix(self)` | 134 | راجع التنفيذ والـcallers في الملف. |
-| `SchemaExposureTests.test_credential_gated_definition_is_negative(self)` | 143 | راجع التنفيذ والـcallers في الملف. |
-| `SchemaExposureTests.test_a_json_body_that_is_not_a_definition_is_negative(self)` | 148 | راجع التنفيذ والـcallers في الملف. |
-| `SchemaExposureTests.test_catch_all_handler_is_inconclusive_not_confirmed(self)` | 153 | راجع التنفيذ والـcallers في الملف. |
-| `SchemaExposureTests.test_documented_public_but_denied_is_reported_honestly(self)` | 158 | راجع التنفيذ والـcallers في الملف. |
-| `SchemaExposureTests.test_request_budget_is_respected(self)` | 164 | راجع التنفيذ والـcallers في الملف. |
-| `SchemaExposureTests.test_module_is_anonymous_and_read_only(self)` | 169 | راجع التنفيذ والـcallers في الملف. |
+| `Handler.log_message(self, *args)` | 67 | راجع التنفيذ والـcallers في الملف. |
+| `Handler._send(self, status: int, body: str, kind: str='application/json')` | 70 | راجع التنفيذ والـcallers في الملف. |
+| `Handler.do_GET(self)` | 78 | راجع التنفيذ والـcallers في الملف. |
+| `SchemaExposureTests.setUpClass(cls)` | 116 | راجع التنفيذ والـcallers في الملف. |
+| `SchemaExposureTests.tearDownClass(cls)` | 124 | راجع التنفيذ والـcallers في الملف. |
+| `SchemaExposureTests._run(self, mode: str, path: str='', **kwargs)` | 128 | راجع التنفيذ والـcallers في الملف. |
+| `SchemaExposureTests.test_l1_framework_default_is_confirmed_with_public_read(self)` | 134 | راجع التنفيذ والـcallers في الملف. |
+| `SchemaExposureTests.test_l2_second_framework_default_is_found(self)` | 146 | راجع التنفيذ والـcallers في الملف. |
+| `SchemaExposureTests.test_l3_legacy_swagger_under_a_context_prefix(self)` | 153 | راجع التنفيذ والـcallers في الملف. |
+| `SchemaExposureTests.test_credential_gated_definition_is_negative(self)` | 162 | راجع التنفيذ والـcallers في الملف. |
+| `SchemaExposureTests.test_a_json_body_that_is_not_a_definition_is_negative(self)` | 167 | راجع التنفيذ والـcallers في الملف. |
+| `SchemaExposureTests.test_catch_all_handler_is_inconclusive_not_confirmed(self)` | 172 | راجع التنفيذ والـcallers في الملف. |
+| `SchemaExposureTests.test_documented_public_but_denied_is_reported_honestly(self)` | 177 | راجع التنفيذ والـcallers في الملف. |
+| `SchemaExposureTests.test_a_200_error_envelope_is_not_a_public_read(self)` | 183 | راجع التنفيذ والـcallers في الملف. |
+| `SchemaExposureTests.test_an_absolute_path_in_the_definition_is_never_fetched(self)` | 189 | راجع التنفيذ والـcallers في الملف. |
+| `SchemaExposureTests.test_request_budget_is_respected(self)` | 197 | راجع التنفيذ والـcallers في الملف. |
+| `SchemaExposureTests.test_module_is_anonymous_and_read_only(self)` | 202 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_api_specs.py
 

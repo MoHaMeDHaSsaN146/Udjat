@@ -1612,6 +1612,7 @@ CREATE TABLE IF NOT EXISTS playbook_experience (
 
 ## playbooks
 
+- `playbooks/api-schema-exposure.yaml`
 - `playbooks/authorization-matrix.yaml`
 - `playbooks/backup-file-probe.yaml`
 - `playbooks/basket-negative-quantity.yaml`
