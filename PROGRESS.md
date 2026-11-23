@@ -7266,5 +7266,9 @@ all of NVD was downloaded.
 **Checks.** Focused on Kali: `tests.test_research_sources` 5/5 OK;
 `tests.test_object_existence_oracle_probe` 7/7 OK;
 `tests.test_jquery_extend_pp_probe` 8/8 OK; `tests.test_jquery_extend_gadget`
-2/2 OK; the combined run was 27/27 OK.  Full suite and generated-doc check are
-pending the frozen tree; do not treat this section as the final gate.
+2/2 OK; the combined run was 27/27 OK.  After regenerating the docs and
+curriculum index on the merged tree, the full suite returned
+`Ran 4096 tests in 1409.948s`, `OK (skipped=2)`, `EXIT=0`;
+`update_docs.py --check` and `build_curriculum_index.py --check` are current.
+Committed as `52b48bf` (no push); the jQuery lab stays under locally excluded
+`labs/jquery-extend/` on Kali and the test skips when that file is absent.
