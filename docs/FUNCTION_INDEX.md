@@ -645,6 +645,18 @@
 |---|---:|---|
 | `run(ctx: Context)` | 18 | راجع التنفيذ والـcallers في الملف. |
 
+## app/capabilities/api_schema_exposure_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_definition(body: str)` | 53 | Return the document only when it is a real OpenAPI/Swagger definition. |
+| `_operations(doc: dict)` | 69 | Flatten paths into operations, carrying the effective security block. |
+| `_servers(doc: dict)` | 95 | راجع التنفيذ والـcallers في الملف. |
+| `_schemes(doc: dict)` | 107 | راجع التنفيذ والـcallers في الملف. |
+| `_looks_like_login(body: str)` | 119 | راجع التنفيذ والـcallers في الملف. |
+| `_readable(response: dict)` | 124 | راجع التنفيذ والـcallers في الملف. |
+| `run(ctx: Context)` | 140 | راجع التنفيذ والـcallers في الملف. |
+
 ## app/capabilities/api_version_rollback.py
 
 | الدالة / method | السطر | الوصف |
@@ -753,6 +765,21 @@
 | `_similarity(left: str, right: str)` | 61 | Word-set Jaccard; a random per-response token barely moves the number. |
 | `_cacheable(headers: dict)` | 69 | راجع التنفيذ والـcallers في الملف. |
 | `run(ctx: Context)` | 86 | راجع التنفيذ والـcallers في الملف. |
+
+## app/capabilities/client_side_path_traversal_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_page(ctx: Context)` | 79 | راجع التنفيذ والـcallers في الملف. |
+| `_origin(url: str)` | 95 | راجع التنفيذ والـcallers في الملف. |
+| `_scripts(body: str, page_url: str)` | 100 | (label, url-or-inline-text) for same-origin external and inline blocks. |
+| `_source_kind(expr: str)` | 122 | راجع التنفيذ والـcallers في الملف. |
+| `_tainted_names(body: str)` | 131 | Variable names that can carry a location value, one hop deep. |
+| `_is_safe(window: str)` | 161 | راجع التنفيذ والـcallers في الملف. |
+| `_prefix(window: str)` | 168 | راجع التنفيذ والـcallers في الملف. |
+| `_sink_label(raw: str)` | 178 | راجع التنفيذ والـcallers في الملف. |
+| `_scan(label: str, body: str, tainted: set[str])` | 185 | راجع التنفيذ والـcallers في الملف. |
+| `run(ctx: Context)` | 217 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/capabilities/coupon_sqli.py
 
@@ -1211,11 +1238,12 @@
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `_page(ctx: Context)` | 37 | راجع التنفيذ والـcallers في الملف. |
-| `_same_origin(base: str, target: str)` | 53 | راجع التنفيذ والـcallers في الملف. |
-| `_scripts(body: str, page_url: str)` | 59 | راجع التنفيذ والـcallers في الملف. |
-| `_looks_like_map(response: dict)` | 73 | راجع التنفيذ والـcallers في الملف. |
-| `run(ctx: Context)` | 85 | راجع التنفيذ والـcallers في الملف. |
+| `_page(ctx: Context)` | 42 | راجع التنفيذ والـcallers في الملف. |
+| `_same_origin(base: str, target: str)` | 58 | راجع التنفيذ والـcallers في الملف. |
+| `_scripts(body: str, page_url: str)` | 64 | راجع التنفيذ والـcallers في الملف. |
+| `_inline_map(ref: str)` | 78 | Decode a ``data:`` source map; return (is_map, node, decoded_bytes). |
+| `_looks_like_map(response: dict)` | 106 | راجع التنفيذ والـcallers في الملف. |
+| `run(ctx: Context)` | 118 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/capabilities/ssi_injection_probe.py
 
@@ -1228,6 +1256,19 @@
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
 | `run(ctx: Context)` | 22 | راجع التنفيذ والـcallers في الملف. |
+
+## app/capabilities/static_alias_traversal_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_digest(body: bytes)` | 56 | راجع التنفيذ والـcallers في الملف. |
+| `_body(resp: dict | None)` | 60 | راجع التنفيذ والـcallers في الملف. |
+| `_prefixes(ctx: Context)` | 67 | Static prefixes the site itself demonstrates with a real asset. |
+| `_outside_file(fetch, ctx: Context)` | 100 | راجع التنفيذ والـcallers في الملف. |
+| `_compare(left: bytes, right: bytes)` | 114 | راجع التنفيذ والـcallers في الملف. |
+| `_variant_paths(prefix: str, file_path: str)` | 122 | راجع التنفيذ والـcallers في الملف. |
+| `run(ctx: Context)` | 130 | راجع التنفيذ والـcallers في الملف. |
+| `run.fetch(url: str)` | 135 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/capabilities/tabnabbing_probe.py
 
@@ -1294,11 +1335,15 @@
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `_git_head(body: str)` | 29 | راجع التنفيذ والـcallers في الملف. |
-| `_git_config(body: str)` | 33 | راجع التنفيذ والـcallers في الملف. |
-| `_svn_entries(body: str)` | 38 | راجع التنفيذ والـcallers في الملف. |
-| `_hg_requires(body: str)` | 43 | راجع التنفيذ والـcallers في الملف. |
-| `run(ctx: Context)` | 56 | راجع التنفيذ والـcallers في الملف. |
+| `_git_head(body: str)` | 34 | راجع التنفيذ والـcallers في الملف. |
+| `_git_config(body: str)` | 38 | راجع التنفيذ والـcallers في الملف. |
+| `_svn_entries(body: str)` | 43 | راجع التنفيذ والـcallers في الملف. |
+| `_hg_requires(body: str)` | 48 | راجع التنفيذ والـcallers في الملف. |
+| `_svn_wc_db(body: str)` | 53 | راجع التنفيذ والـcallers في الملف. |
+| `_bzr_readme(body: str)` | 57 | راجع التنفيذ والـcallers في الملف. |
+| `_cvs_entries(body: str)` | 62 | راجع التنفيذ والـcallers في الملف. |
+| `_web_xml(body: str)` | 67 | راجع التنفيذ والـcallers في الملف. |
+| `run(ctx: Context)` | 85 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/capabilities/verbose_error_probe.py
 
@@ -1502,107 +1547,107 @@
 | `check_lfi_traversal_probe(finding: dict, inputs: dict, project: Project)` | 3180 | راجع التنفيذ والـcallers في الملف. |
 | `_graphql_type_names(body: str)` | 3256 | Schema type names when the body is a real introspection answer. |
 | `check_graphql_introspection(finding: dict, inputs: dict, project: Project)` | 3272 | راجع التنفيذ والـcallers في الملف. |
-| `check_open_redirect(finding: dict, inputs: dict, project: Project)` | 3335 | Bounded (<=3 requests) open-redirect probe on one chosen parameter. |
-| `check_open_redirect._location_host(loc: str)` | 3369 | راجع التنفيذ والـcallers في الملف. |
-| `check_cors_live_probe(finding: dict, inputs: dict, project: Project)` | 3425 | Observe origin/credential policy; protected data access needs its own proof. |
-| `check_cors_live_probe.result(verdict, summary, exchange=None)` | 3440 | راجع التنفيذ والـcallers في الملف. |
-| `_cookie_issue(namelist: list[str], https: bool)` | 3487 | (hard issues, soft notes) from Set-Cookie header text(s), names only. |
-| `route_override_probe(project: Project, host: str, url: str='')` | 3517 | Class probe for path-override header trust (4 GETs, read-only). |
-| `check_header_route_override(finding: dict, inputs: dict, project: Project)` | 3577 | X-Original-URL / X-Rewrite-URL / X-Forwarded-Prefix trust (read-only). |
-| `check_transport_hygiene(finding: dict, inputs: dict, project: Project)` | 3587 | Cookie attributes + CSP + HSTS on one live URL (<=2 requests). |
-| `_has_token(body: str, headers: dict[str, str], token: str)` | 3706 | راجع التنفيذ والـcallers في الملف. |
-| `_cache_status_hit(value: str)` | 3710 | True when a cache-status header *states* a hit. |
-| `_cache_signal(headers: dict[str, str])` | 3731 | (observed shared-cache HIT, human-readable evidence). |
-| `check_cache_poisoning_probe(finding: dict, inputs: dict, project: Project)` | 3755 | Detection of unkeyed-header cache poisoning (4 GETs). |
-| `check_cache_poisoning_probe.result(verdict, summary, exchange=None)` | 3798 | راجع التنفيذ والـcallers في الملف. |
-| `upload_surface_path(path: str)` | 3907 | True when the path itself names an upload surface. |
-| `upload_surface_path.stem(segment: str)` | 3920 | راجع التنفيذ والـcallers في الملف. |
-| `upload_surface_path.suffix(segment: str)` | 3926 | راجع التنفيذ والـcallers في الملف. |
-| `check_upload_probe(finding: dict, inputs: dict, project: Project)` | 3942 | Confirm a stored-HTML upload only from a direct read-back link. |
-| `check_iis_shortname(finding: dict, inputs: dict, project: Project)` | 4102 | راجع التنفيذ والـcallers في الملف. |
-| `check_price_tamper_reflect(finding: dict, inputs: dict, project: Project)` | 4156 | A-37: bounded (2 requests) price-parameter reflect/compare probe. |
-| `check_price_tamper_reflect._json_total(body: str)` | 4210 | راجع التنفيذ والـcallers في الملف. |
-| `check_price_tamper_accepted(finding: dict, inputs: dict, project: Project)` | 4270 | Does the server compute the charged total from a client-supplied price? |
-| `check_price_tamper_accepted._post(price: str)` | 4359 | راجع التنفيذ والـcallers في الملف. |
-| `check_price_tamper_accepted._total(text: str)` | 4368 | راجع التنفيذ والـcallers في الملف. |
-| `_validated_cookie_header(raw: str)` | 4419 | راجع التنفيذ والـcallers في الملف. |
-| `check_session_invalidation(finding: dict, inputs: dict, project: Project)` | 4426 | Replay an old own-account session against a private canary and controls. |
-| `check_session_invalidation.result(verdict, summary)` | 4449 | راجع التنفيذ والـcallers في الملف. |
-| `_frame_ancestors(csp: str)` | 4485 | The frame-ancestors directive value, or '' when the policy has none. |
-| `check_frame_protection(finding: dict, inputs: dict, project: Project)` | 4491 | Is this HTML page framable from a cross-origin page? One header-only GET. |
-| `check_frame_protection._answer(verdict: str, summary: str)` | 4547 | راجع التنفيذ والـcallers في الملف. |
-| `_csrf_token_fields(fields: list)` | 4590 | Names of the anti-CSRF fields a form declares (names only, no values). |
-| `check_csrf_surface(finding: dict, inputs: dict, project: Project)` | 4600 | Does a state-changing form lack BOTH an anti-CSRF field and SameSite? |
-| `check_csrf_surface._answer(verdict: str, summary: str)` | 4655 | راجع التنفيذ والـcallers في الملف. |
-| `check_log_injection(finding: dict, inputs: dict, project: Project)` | 4682 | Detect newline-forging into a rendered log/audit view. |
-| `check_log_injection.send(value: str)` | 4722 | راجع التنفيذ والـcallers في الملف. |
-| `check_phpinfo_page(finding: dict, inputs: dict, project: Project)` | 4782 | Is this route a rendered phpinfo() report? One GET, structure only. |
-| `check_phpinfo_page._answer(verdict: str, summary: str)` | 4824 | راجع التنفيذ والـcallers في الملف. |
-| `_bound_session_cookie(project: Project, url: str)` | 4855 | The bound session's Cookie header for this URL's host, or "". |
-| `check_second_order_sink(finding: dict, inputs: dict, project: Project)` | 4882 | Did an ALREADY-STORED value reappear unescaped in a different sink? |
-| `_second_order_headers(inputs: dict, project: Project, url: str)` | 4942 | Cookie header for this exact service, plus a value-free source label. |
-| `_second_order_extra_fields(inputs: dict)` | 4956 | Operator-supplied form/JSON fields: a small, safe string map. |
-| `_second_order_canary(field: str, field_type: str)` | 4976 | A fresh value shaped for the slot so a normal app will store it. |
-| `_second_order_write_rejected(code: int, headers: dict, body: str)` | 4990 | A 2xx is not acceptance if the application marks the write as failed. |
-| `_second_order_form_values(url: str, field: str, headers: dict[str, str], exchanges: list[HTTPExchange])` | 5020 | Read the POST form, if this URL serves one. |
-| `_second_order_sink_urls(project: Project, finding: dict, action: str, inputs: dict)` | 5073 | Explicit sinks first; otherwise every same-service discovered GET page. |
-| `_second_order_sink_urls._service(parts)` | 5086 | راجع التنفيذ والـcallers في الملف. |
-| `_second_order_sink_urls.add(candidate: str, *, must_scope: bool=True)` | 5096 | راجع التنفيذ والـcallers في الملف. |
-| `_second_order_canary_write(finding: dict, inputs: dict, project: Project)` | 5160 | One approved canary write, then bounded read-only sink checks. |
-| `_second_order_read(finding: dict, inputs: dict, project: Project)` | 5360 | راجع التنفيذ والـcallers في الملف. |
-| `_second_order_read._answer(verdict: str, summary: str)` | 5425 | راجع التنفيذ والـcallers في الملف. |
-| `check_host_header_injection(finding: dict, inputs: dict, project: Project)` | 5468 | Does the app build absolute URLs from the client's Host header? |
-| `check_host_header_injection._answer(verdict: str, summary: str, evidence: str)` | 5493 | راجع التنفيذ والـcallers في الملف. |
-| `_traversal_payloads(file_name: str)` | 5559 | The fixed spellings, retargeted at the operator's file. |
-| `check_traversal_file_read(finding: dict, inputs: dict, project: Project)` | 5573 | Proof-by-read for directory traversal / LFI. |
-| `check_traversal_file_read._with(value: str)` | 5615 | راجع التنفيذ والـcallers في الملف. |
-| `check_java_deserialization_surface(finding: dict, inputs: dict, project: Project)` | 5681 | Read-only Java-native-deserialization surface detector. |
-| `check_java_deserialization_acceptance(finding: dict, inputs: dict, project: Project)` | 5791 | Submit a benign serialized String and require a parse-error control. |
-| `check_java_deserialization_acceptance.send(value: str)` | 5823 | راجع التنفيذ والـcallers في الملف. |
-| `_crossdomain_policy_result(origin: str, host: str, unavailable)` | 5889 | Read-only crossdomain.xml probe, with clientaccesspolicy.xml as fallback. |
-| `_crossdomain_policy_result.fetch(url: str)` | 5902 | راجع التنفيذ والـcallers في الملف. |
-| `check_disclosure_endpoint(finding: dict, inputs: dict, project: Project)` | 5930 | Read-only disclosure probe: robots.txt, crossdomain.xml, or version headers. |
-| `check_reflected_marker(finding: dict, inputs: dict, project: Project)` | 6002 | Is a marker reflected unescaped into an HTML context? |
-| `_json_documents(body: str)` | 6082 | Parse a JSON response, including a JSON string embedded in a page. |
-| `_json_contains(value, needle: str)` | 6108 | راجع التنفيذ والـcallers في الملف. |
-| `check_reflected_json_marker(finding: dict, inputs: dict, project: Project)` | 6118 | Is a marker reflected raw into a parsed JSON value and a DOM sink? |
-| `check_direct_file_access(finding: dict, inputs: dict, project: Project)` | 6201 | Can a file in a page-declared restricted folder be read anonymously? |
-| `check_user_agent_access(finding: dict, inputs: dict, project: Project)` | 6274 | Is an access decision made solely from the User-Agent string? |
-| `check_cookie_markup_sink(finding: dict, inputs: dict, project: Project)` | 6339 | Does a cookie store raw markup, and does a consumer render it? |
-| `check_reflected_script_xss(finding: dict, inputs: dict, project: Project)` | 6420 | Is a raw script payload reflected into an HTML response? |
-| `check_reflected_script_xss.send(value: str)` | 6495 | راجع التنفيذ والـcallers في الملف. |
-| `check_boolean_param_access(finding: dict, inputs: dict, project: Project)` | 6616 | Does a boolean URL parameter unlock a page that was denied? |
-| `check_boolean_param_access.get(value: str)` | 6649 | راجع التنفيذ والـcallers في الملف. |
-| `check_boolean_param_access.has_marker(text: str, marker: str)` | 6661 | راجع التنفيذ والـcallers في الملف. |
-| `check_session_id_in_url(finding: dict, inputs: dict, project: Project)` | 6697 | Is a live session identifier placed in a redirect URL? |
-| `check_session_id_in_url._candidates(target: str)` | 6740 | (name, value, where) for query and path matrix parameters. |
-| `check_directory_listing_traversal(finding: dict, inputs: dict, project: Project)` | 6796 | Does a directory parameter list a directory above the web root? |
-| `check_directory_listing_traversal.get(value: str)` | 6825 | راجع التنفيذ والـcallers في الملف. |
-| `check_directory_listing_traversal.entries(text: str)` | 6829 | راجع التنفيذ والـcallers في الملف. |
-| `check_xxe_file_read(finding: dict, inputs: dict, project: Project)` | 6871 | Does an XML endpoint resolve an external entity to a local file? |
-| `check_stored_header_markup(finding: dict, inputs: dict, project: Project)` | 6942 | A request header is persisted by the app and rendered on a later GET. |
-| `check_stored_header_markup._send(value: str)` | 6983 | راجع التنفيذ والـcallers في الملف. |
-| `check_ldap_injection(finding: dict, inputs: dict, project: Project)` | 7020 | Does a wildcard in a directory field widen the search? |
-| `check_ldap_injection._post(value: str)` | 7047 | راجع التنفيذ والـcallers في الملف. |
-| `check_xpath_injection(finding: dict, inputs: dict, project: Project)` | 7094 | Error-based XPath injection, bounded to two GETs. |
-| `check_xpath_injection.answer(verdict: str, summary: str)` | 7139 | راجع التنفيذ والـcallers في الملف. |
-| `check_idor_swap(finding: dict, inputs: dict, project: Project)` | 7169 | Read another object through a tampered identifier (assisted). |
-| `check_upload_canary(finding: dict, inputs: dict, project: Project)` | 7234 | Upload a harmless text canary and read it back. |
-| `check_logout_invalidation(finding: dict, inputs: dict, project: Project)` | 7336 | Does the old session cookie still read a protected page after logout? |
-| `_cookie_pairs(raw: str)` | 7454 | Every cookie pair from a combined Set-Cookie header, attributes dropped. |
-| `check_captcha_reuse(finding: dict, inputs: dict, project: Project)` | 7469 | Is one valid CAPTCHA value accepted twice? |
-| `check_captcha_reuse.submit()` | 7504 | راجع التنفيذ والـcallers في الملف. |
-| `check_backup_file(finding: dict, inputs: dict, project: Project)` | 7546 | Is a backup/editor copy of this page served as source? |
-| `check_wsdl_endpoint(finding: dict, inputs: dict, project: Project)` | 7606 | Does the SOAP endpoint publish its WSDL without authentication? |
-| `needs_input(playbook_id: str)` | 8282 | راجع التنفيذ والـcallers في الملف. |
-| `is_automated(playbook_id: str)` | 8286 | راجع التنفيذ والـcallers في الملف. |
-| `prefill_fields(finding: dict, fields: list[InputField])` | 8290 | A-26: derive approve-form defaults from the finding's own raw_json. |
-| `_validate_inputs(playbook_id: str, inputs: dict)` | 8396 | Returns an error string, or None when inputs are acceptable. |
-| `_playbook_labels(playbook_id: str)` | 8440 | (WSTG category, severity) for a playbook id; ("INFO", None) if unknown. |
-| `promote_confirmed(project: Project, match_id: int, playbook_id: str, finding_id, result: CheckResult, approved_by: str, secrets: Optional[list[str]]=None)` | 8454 | Record a `confirmed` check result as a finding (never raises upward). |
-| `run_check(project: Project, match_id: int, playbook_id: str, finding: dict, inputs: dict, approved_by: str, session: str='')` | 8500 | Central runner: scope first, approve, execute, audit. Never raises. |
-| `_audit(project: Project, match_id: int, playbook_id: str, approved_by: str, result: CheckResult, secrets: list[str], executed: bool=True)` | 8609 | Write the audit trail. executed=False = blocked BEFORE anything ran |
-| `record_manual_verdict(project: Project, match_id: int, playbook_id: str, verdict: Verdict, note: str, approved_by: str)` | 8631 | For checks with no automation (or assisted ones the operator ran by |
+| `check_open_redirect(finding: dict, inputs: dict, project: Project)` | 3357 | Bounded (<=8 requests) open-redirect probe on one chosen parameter. |
+| `check_open_redirect._location_host(loc: str)` | 3391 | راجع التنفيذ والـcallers في الملف. |
+| `check_cors_live_probe(finding: dict, inputs: dict, project: Project)` | 3458 | Observe origin/credential policy; protected data access needs its own proof. |
+| `check_cors_live_probe.result(verdict, summary, exchange=None)` | 3473 | راجع التنفيذ والـcallers في الملف. |
+| `_cookie_issue(namelist: list[str], https: bool)` | 3520 | (hard issues, soft notes) from Set-Cookie header text(s), names only. |
+| `route_override_probe(project: Project, host: str, url: str='')` | 3550 | Class probe for path-override header trust (4 GETs, read-only). |
+| `check_header_route_override(finding: dict, inputs: dict, project: Project)` | 3610 | X-Original-URL / X-Rewrite-URL / X-Forwarded-Prefix trust (read-only). |
+| `check_transport_hygiene(finding: dict, inputs: dict, project: Project)` | 3620 | Cookie attributes + CSP + HSTS on one live URL (<=2 requests). |
+| `_has_token(body: str, headers: dict[str, str], token: str)` | 3739 | راجع التنفيذ والـcallers في الملف. |
+| `_cache_status_hit(value: str)` | 3743 | True when a cache-status header *states* a hit. |
+| `_cache_signal(headers: dict[str, str])` | 3764 | (observed shared-cache HIT, human-readable evidence). |
+| `check_cache_poisoning_probe(finding: dict, inputs: dict, project: Project)` | 3788 | Detection of unkeyed-header cache poisoning (4 GETs). |
+| `check_cache_poisoning_probe.result(verdict, summary, exchange=None)` | 3831 | راجع التنفيذ والـcallers في الملف. |
+| `upload_surface_path(path: str)` | 3940 | True when the path itself names an upload surface. |
+| `upload_surface_path.stem(segment: str)` | 3953 | راجع التنفيذ والـcallers في الملف. |
+| `upload_surface_path.suffix(segment: str)` | 3959 | راجع التنفيذ والـcallers في الملف. |
+| `check_upload_probe(finding: dict, inputs: dict, project: Project)` | 3975 | Confirm a stored-HTML upload only from a direct read-back link. |
+| `check_iis_shortname(finding: dict, inputs: dict, project: Project)` | 4135 | راجع التنفيذ والـcallers في الملف. |
+| `check_price_tamper_reflect(finding: dict, inputs: dict, project: Project)` | 4189 | A-37: bounded (2 requests) price-parameter reflect/compare probe. |
+| `check_price_tamper_reflect._json_total(body: str)` | 4243 | راجع التنفيذ والـcallers في الملف. |
+| `check_price_tamper_accepted(finding: dict, inputs: dict, project: Project)` | 4303 | Does the server compute the charged total from a client-supplied price? |
+| `check_price_tamper_accepted._post(price: str)` | 4392 | راجع التنفيذ والـcallers في الملف. |
+| `check_price_tamper_accepted._total(text: str)` | 4401 | راجع التنفيذ والـcallers في الملف. |
+| `_validated_cookie_header(raw: str)` | 4452 | راجع التنفيذ والـcallers في الملف. |
+| `check_session_invalidation(finding: dict, inputs: dict, project: Project)` | 4459 | Replay an old own-account session against a private canary and controls. |
+| `check_session_invalidation.result(verdict, summary)` | 4482 | راجع التنفيذ والـcallers في الملف. |
+| `_frame_ancestors(csp: str)` | 4518 | The frame-ancestors directive value, or '' when the policy has none. |
+| `check_frame_protection(finding: dict, inputs: dict, project: Project)` | 4524 | Is this HTML page framable from a cross-origin page? One header-only GET. |
+| `check_frame_protection._answer(verdict: str, summary: str)` | 4580 | راجع التنفيذ والـcallers في الملف. |
+| `_csrf_token_fields(fields: list)` | 4623 | Names of the anti-CSRF fields a form declares (names only, no values). |
+| `check_csrf_surface(finding: dict, inputs: dict, project: Project)` | 4633 | Does a state-changing form lack BOTH an anti-CSRF field and SameSite? |
+| `check_csrf_surface._answer(verdict: str, summary: str)` | 4688 | راجع التنفيذ والـcallers في الملف. |
+| `check_log_injection(finding: dict, inputs: dict, project: Project)` | 4715 | Detect newline-forging into a rendered log/audit view. |
+| `check_log_injection.send(value: str)` | 4755 | راجع التنفيذ والـcallers في الملف. |
+| `check_phpinfo_page(finding: dict, inputs: dict, project: Project)` | 4815 | Is this route a rendered phpinfo() report? One GET, structure only. |
+| `check_phpinfo_page._answer(verdict: str, summary: str)` | 4857 | راجع التنفيذ والـcallers في الملف. |
+| `_bound_session_cookie(project: Project, url: str)` | 4888 | The bound session's Cookie header for this URL's host, or "". |
+| `check_second_order_sink(finding: dict, inputs: dict, project: Project)` | 4915 | Did an ALREADY-STORED value reappear unescaped in a different sink? |
+| `_second_order_headers(inputs: dict, project: Project, url: str)` | 4975 | Cookie header for this exact service, plus a value-free source label. |
+| `_second_order_extra_fields(inputs: dict)` | 4989 | Operator-supplied form/JSON fields: a small, safe string map. |
+| `_second_order_canary(field: str, field_type: str)` | 5009 | A fresh value shaped for the slot so a normal app will store it. |
+| `_second_order_write_rejected(code: int, headers: dict, body: str)` | 5023 | A 2xx is not acceptance if the application marks the write as failed. |
+| `_second_order_form_values(url: str, field: str, headers: dict[str, str], exchanges: list[HTTPExchange])` | 5053 | Read the POST form, if this URL serves one. |
+| `_second_order_sink_urls(project: Project, finding: dict, action: str, inputs: dict)` | 5106 | Explicit sinks first; otherwise every same-service discovered GET page. |
+| `_second_order_sink_urls._service(parts)` | 5119 | راجع التنفيذ والـcallers في الملف. |
+| `_second_order_sink_urls.add(candidate: str, *, must_scope: bool=True)` | 5129 | راجع التنفيذ والـcallers في الملف. |
+| `_second_order_canary_write(finding: dict, inputs: dict, project: Project)` | 5193 | One approved canary write, then bounded read-only sink checks. |
+| `_second_order_read(finding: dict, inputs: dict, project: Project)` | 5393 | راجع التنفيذ والـcallers في الملف. |
+| `_second_order_read._answer(verdict: str, summary: str)` | 5458 | راجع التنفيذ والـcallers في الملف. |
+| `check_host_header_injection(finding: dict, inputs: dict, project: Project)` | 5501 | Does the app build absolute URLs from the client's Host header? |
+| `check_host_header_injection._answer(verdict: str, summary: str, evidence: str)` | 5526 | راجع التنفيذ والـcallers في الملف. |
+| `_traversal_payloads(file_name: str)` | 5592 | The fixed spellings, retargeted at the operator's file. |
+| `check_traversal_file_read(finding: dict, inputs: dict, project: Project)` | 5606 | Proof-by-read for directory traversal / LFI. |
+| `check_traversal_file_read._with(value: str)` | 5648 | راجع التنفيذ والـcallers في الملف. |
+| `check_java_deserialization_surface(finding: dict, inputs: dict, project: Project)` | 5714 | Read-only Java-native-deserialization surface detector. |
+| `check_java_deserialization_acceptance(finding: dict, inputs: dict, project: Project)` | 5824 | Submit a benign serialized String and require a parse-error control. |
+| `check_java_deserialization_acceptance.send(value: str)` | 5856 | راجع التنفيذ والـcallers في الملف. |
+| `_crossdomain_policy_result(origin: str, host: str, unavailable)` | 5922 | Read-only crossdomain.xml probe, with clientaccesspolicy.xml as fallback. |
+| `_crossdomain_policy_result.fetch(url: str)` | 5935 | راجع التنفيذ والـcallers في الملف. |
+| `check_disclosure_endpoint(finding: dict, inputs: dict, project: Project)` | 5963 | Read-only disclosure probe: robots.txt, crossdomain.xml, or version headers. |
+| `check_reflected_marker(finding: dict, inputs: dict, project: Project)` | 6035 | Is a marker reflected unescaped into an HTML context? |
+| `_json_documents(body: str)` | 6115 | Parse a JSON response, including a JSON string embedded in a page. |
+| `_json_contains(value, needle: str)` | 6141 | راجع التنفيذ والـcallers في الملف. |
+| `check_reflected_json_marker(finding: dict, inputs: dict, project: Project)` | 6151 | Is a marker reflected raw into a parsed JSON value and a DOM sink? |
+| `check_direct_file_access(finding: dict, inputs: dict, project: Project)` | 6234 | Can a file in a page-declared restricted folder be read anonymously? |
+| `check_user_agent_access(finding: dict, inputs: dict, project: Project)` | 6307 | Is an access decision made solely from the User-Agent string? |
+| `check_cookie_markup_sink(finding: dict, inputs: dict, project: Project)` | 6372 | Does a cookie store raw markup, and does a consumer render it? |
+| `check_reflected_script_xss(finding: dict, inputs: dict, project: Project)` | 6453 | Is a raw script payload reflected into an HTML response? |
+| `check_reflected_script_xss.send(value: str)` | 6528 | راجع التنفيذ والـcallers في الملف. |
+| `check_boolean_param_access(finding: dict, inputs: dict, project: Project)` | 6649 | Does a boolean URL parameter unlock a page that was denied? |
+| `check_boolean_param_access.get(value: str)` | 6682 | راجع التنفيذ والـcallers في الملف. |
+| `check_boolean_param_access.has_marker(text: str, marker: str)` | 6694 | راجع التنفيذ والـcallers في الملف. |
+| `check_session_id_in_url(finding: dict, inputs: dict, project: Project)` | 6730 | Is a live session identifier placed in a redirect URL? |
+| `check_session_id_in_url._candidates(target: str)` | 6773 | (name, value, where) for query and path matrix parameters. |
+| `check_directory_listing_traversal(finding: dict, inputs: dict, project: Project)` | 6829 | Does a directory parameter list a directory above the web root? |
+| `check_directory_listing_traversal.get(value: str)` | 6858 | راجع التنفيذ والـcallers في الملف. |
+| `check_directory_listing_traversal.entries(text: str)` | 6862 | راجع التنفيذ والـcallers في الملف. |
+| `check_xxe_file_read(finding: dict, inputs: dict, project: Project)` | 6904 | Does an XML endpoint resolve an external entity to a local file? |
+| `check_stored_header_markup(finding: dict, inputs: dict, project: Project)` | 6975 | A request header is persisted by the app and rendered on a later GET. |
+| `check_stored_header_markup._send(value: str)` | 7016 | راجع التنفيذ والـcallers في الملف. |
+| `check_ldap_injection(finding: dict, inputs: dict, project: Project)` | 7053 | Does a wildcard in a directory field widen the search? |
+| `check_ldap_injection._post(value: str)` | 7080 | راجع التنفيذ والـcallers في الملف. |
+| `check_xpath_injection(finding: dict, inputs: dict, project: Project)` | 7127 | Error-based XPath injection, bounded to two GETs. |
+| `check_xpath_injection.answer(verdict: str, summary: str)` | 7172 | راجع التنفيذ والـcallers في الملف. |
+| `check_idor_swap(finding: dict, inputs: dict, project: Project)` | 7202 | Read another object through a tampered identifier (assisted). |
+| `check_upload_canary(finding: dict, inputs: dict, project: Project)` | 7267 | Upload a harmless text canary and read it back. |
+| `check_logout_invalidation(finding: dict, inputs: dict, project: Project)` | 7369 | Does the old session cookie still read a protected page after logout? |
+| `_cookie_pairs(raw: str)` | 7487 | Every cookie pair from a combined Set-Cookie header, attributes dropped. |
+| `check_captcha_reuse(finding: dict, inputs: dict, project: Project)` | 7502 | Is one valid CAPTCHA value accepted twice? |
+| `check_captcha_reuse.submit()` | 7537 | راجع التنفيذ والـcallers في الملف. |
+| `check_backup_file(finding: dict, inputs: dict, project: Project)` | 7579 | Is a backup/editor copy of this page served as source? |
+| `check_wsdl_endpoint(finding: dict, inputs: dict, project: Project)` | 7639 | Does the SOAP endpoint publish its WSDL without authentication? |
+| `needs_input(playbook_id: str)` | 8315 | راجع التنفيذ والـcallers في الملف. |
+| `is_automated(playbook_id: str)` | 8319 | راجع التنفيذ والـcallers في الملف. |
+| `prefill_fields(finding: dict, fields: list[InputField])` | 8323 | A-26: derive approve-form defaults from the finding's own raw_json. |
+| `_validate_inputs(playbook_id: str, inputs: dict)` | 8429 | Returns an error string, or None when inputs are acceptable. |
+| `_playbook_labels(playbook_id: str)` | 8473 | (WSTG category, severity) for a playbook id; ("INFO", None) if unknown. |
+| `promote_confirmed(project: Project, match_id: int, playbook_id: str, finding_id, result: CheckResult, approved_by: str, secrets: Optional[list[str]]=None)` | 8487 | Record a `confirmed` check result as a finding (never raises upward). |
+| `run_check(project: Project, match_id: int, playbook_id: str, finding: dict, inputs: dict, approved_by: str, session: str='')` | 8533 | Central runner: scope first, approve, execute, audit. Never raises. |
+| `_audit(project: Project, match_id: int, playbook_id: str, approved_by: str, result: CheckResult, secrets: list[str], executed: bool=True)` | 8642 | Write the audit trail. executed=False = blocked BEFORE anything ran |
+| `record_manual_verdict(project: Project, match_id: int, playbook_id: str, verdict: Verdict, note: str, approved_by: str)` | 8664 | For checks with no automation (or assisted ones the operator ran by |
 
 ## app/checks_pilot/Buffy_apache_traversal.py
 
@@ -3572,12 +3617,12 @@
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `_opener(req, timeout=10)` | 44 | راجع التنفيذ والـcallers في الملف. |
-| `_origin(project: Project)` | 48 | راجع التنفيذ والـcallers في الملف. |
-| `_routes(project: Project, scheme: str)` | 60 | راجع التنفيذ والـcallers في الملف. |
-| `_run_module(name: str, ctx: Context)` | 87 | راجع التنفيذ والـcallers في الملف. |
-| `_findings(results, base_host: str)` | 92 | راجع التنفيذ والـcallers في الملف. |
-| `run(project: Project, workdir: Path)` | 120 | راجع التنفيذ والـcallers في الملف. |
+| `_opener(req, timeout=10)` | 50 | راجع التنفيذ والـcallers في الملف. |
+| `_origin(project: Project)` | 54 | راجع التنفيذ والـcallers في الملف. |
+| `_routes(project: Project, scheme: str)` | 66 | راجع التنفيذ والـcallers في الملف. |
+| `_run_module(name: str, ctx: Context)` | 93 | راجع التنفيذ والـcallers في الملف. |
+| `_findings(results, base_host: str)` | 98 | راجع التنفيذ والـcallers في الملف. |
+| `run(project: Project, workdir: Path)` | 126 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/collectors/capabilities.py
 
@@ -3586,15 +3631,16 @@
 | `_flag(name: str, default: str='')` | 52 | راجع التنفيذ والـcallers في الملف. |
 | `_enabled()` | 56 | راجع التنفيذ والـcallers في الملف. |
 | `_allowed(name: str)` | 60 | راجع التنفيذ والـcallers في الملف. |
-| `_selected()` | 64 | راجع التنفيذ والـcallers في الملف. |
-| `_opener(req, timeout=10)` | 72 | راجع التنفيذ والـcallers في الملف. |
-| `_profile_for(base_host: str)` | 76 | راجع التنفيذ والـcallers في الملف. |
-| `_origin(project: Project, profile: dict)` | 99 | راجع التنفيذ والـcallers في الملف. |
-| `_sessions(project: Project, host: str)` | 113 | راجع التنفيذ والـcallers في الملف. |
-| `_headers(project: Project, session: dict | None, host: str, scheme: str)` | 128 | راجع التنفيذ والـcallers في الملف. |
-| `_routes(project: Project, default_scheme: str)` | 140 | راجع التنفيذ والـcallers في الملف. |
-| `_findings(results, base_host: str)` | 168 | راجع التنفيذ والـcallers في الملف. |
-| `run(project: Project, workdir: Path)` | 197 | راجع التنفيذ والـcallers في الملف. |
+| `_anonymous(name: str)` | 64 | A module that is safe and useful without an owner session. |
+| `_selected()` | 73 | راجع التنفيذ والـcallers في الملف. |
+| `_opener(req, timeout=10)` | 81 | راجع التنفيذ والـcallers في الملف. |
+| `_profile_for(base_host: str)` | 85 | راجع التنفيذ والـcallers في الملف. |
+| `_origin(project: Project, profile: dict)` | 108 | راجع التنفيذ والـcallers في الملف. |
+| `_sessions(project: Project, host: str)` | 122 | راجع التنفيذ والـcallers في الملف. |
+| `_headers(project: Project, session: dict | None, host: str, scheme: str)` | 137 | راجع التنفيذ والـcallers في الملف. |
+| `_routes(project: Project, default_scheme: str)` | 149 | راجع التنفيذ والـcallers في الملف. |
+| `_findings(results, base_host: str)` | 177 | راجع التنفيذ والـcallers في الملف. |
+| `run(project: Project, workdir: Path)` | 206 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/collectors/cdn_bypass.py
 
@@ -5041,114 +5087,114 @@
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `Playbook._kebab(cls, v: str)` | 430 | راجع التنفيذ والـcallers في الملف. |
-| `Playbook._wstg(cls, v: str)` | 437 | راجع التنفيذ والـcallers في الملف. |
-| `Playbook._steps_capped(cls, v: Optional[list[str]])` | 444 | راجع التنفيذ والـcallers في الملف. |
-| `Playbook._refs_http(cls, v: list[str])` | 457 | راجع التنفيذ والـcallers في الملف. |
-| `Playbook._body_formats_consistency(self)` | 470 | راجع التنفيذ والـcallers في الملف. |
-| `Playbook._declared_body_formats(cls, v: list[str])` | 477 | راجع التنفيذ والـcallers في الملف. |
-| `Playbook._declared_absent_headers(cls, v: list[str])` | 493 | Header names a draft claims are MISSING, or says are SERVED. |
-| `Playbook._declared_keywords(cls, v: list[str])` | 511 | Operator-declared tokens: lowercase, 1-40 chars, token charset. |
-| `Playbook._exclude_capped(cls, v: list[str])` | 532 | راجع التنفيذ والـcallers في الملف. |
-| `Playbook._body_present(self)` | 539 | راجع التنفيذ والـcallers في الملف. |
-| `keywords_of(text: str | None)` | 558 | راجع التنفيذ والـcallers في الملف. |
-| `_prose_tokens(text: str | None)` | 572 | Prose tokens only — URLs, paths and query strings are structural. |
-| `_finding_tokens(text: str | None)` | 588 | Finding-side prose tokens with NO 3-char floor. |
-| `_path_segments(span: str)` | 612 | راجع التنفيذ والـcallers في الملف. |
-| `_add_path_evidence(out: dict[str, str], span: str)` | 623 | راجع التنفيذ والـcallers في الملف. |
-| `structural_tokens(text: str | None)` | 677 | token -> class for each structured unit in `text`. |
-| `_looks_like_encoded_text(body: str)` | 757 | The body carries a base64 blob that stands for TEXT, not for bytes. |
-| `_looks_like_json_document(body: str)` | 794 | The response body itself is a JSON document, not an HTML page. |
-| `_s3_listing_response(headers)` | 1296 | راجع التنفيذ والـcallers في الملف. |
-| `_doc_copy_route(path)` | 1335 | True when the ROUTE itself says "documentation", not "service". |
-| `_body_stat(body_stats, key: str)` | 1397 | One captured count, or None when the capture has no such observation. |
-| `_names_spec_artifact(path)` | 1407 | True when the route itself names the document (openapi.yaml, api-docs). |
-| `_openapi_document(media: str, path, json_keys)` | 1418 | False when the "spec" is a paste, not a document a service serves. |
-| `_format_evidence_allowed(name: str, content_type, headers, path=None, body_stats=None, json_keys=None, allow=(), quoted=())` | 1438 | False when a served format is only a documentation copy. |
-| `detect_body_formats(body: bytes | str, limit: int=200000)` | 1504 | Ids of the served FORMATS present in `body` (see BODY_FORMATS). |
-| `detect_quoted_formats(body: bytes | str, path: str | None=None, limit: int=200000)` | 1558 | Format ids whose markers occur only in commentary or a quoted wrapper. |
-| `detect_quoted_formats.masked(spans)` | 1602 | راجع التنفيذ والـcallers في الملف. |
-| `_formats_named_in(text: str)` | 1643 | Format ids whose slug or phrases occur in `text` (ONE matcher). |
-| `_format_identity_text(playbook: 'Playbook')` | 1657 | The draft's identity: id + trigger (indicator/context). |
-| `_playbook_body_formats(playbook: 'Playbook')` | 1664 | Format ids whose wording this playbook uses, over ALL its text. |
-| `_playbook_trigger_formats(playbook: 'Playbook')` | 1701 | Format ids named by the playbook's IDENTITY, not its steps. |
-| `_playbook_evidence(playbook: 'Playbook')` | 1723 | token -> (field_weight, class) for one playbook, built ONCE per load. |
-| `_playbook_evidence.add(tok: str, weight: float, cls: str)` | 1727 | راجع التنفيذ والـcallers في الملف. |
-| `build_corpus_model(playbooks: list['Playbook'])` | 1813 | Corpus model: per-playbook evidence + document frequency of each token. |
-| `_specificity(df: dict[str, int], n: int, token: str)` | 1831 | Bounded (1+ln(N/df))/(1+ln N): rare-in-library tokens approach 1. |
-| `_population_evidence(findings: list[dict], evidence_list: list[dict | None])` | 1841 | Evidence used for corpus statistics, with LLM-restored formats removed. |
-| `_population_specificity(df: dict[str, int], n: int, token: str)` | 1858 | 1/(1+0.5*ln df) over THIS scan: common in findings = not evidence. |
-| `_live_host_value(value: str)` | 1868 | Drop a live_host page title; keep the host and the bracketed status. |
-| `_generic_structural(token: str, cls: str)` | 1897 | True when a structural token is too common to be a mechanism. |
-| `_cookie_attribute_tokens(facts, scheme: str='')` | 1966 | Attribute flags from captured cookie facts. Values are never present. |
-| `_has_user_action(forms)` | 1999 | True when a captured page offers an input a victim could be tricked into. |
-| `_response_tokens(finding: dict)` | 2016 | token -> (weight, class) from a captured anon/auth response block. |
-| `_raw_for_generic_tokens(finding: dict)` | 2227 | raw_json text WITHOUT the captured response block. |
-| `_finding_evidence(finding: dict)` | 2249 | token -> finding-side multiplier (1.0 direct, 0.25 raw_json). |
-| `_finding_evidence_fields(finding: dict)` | 2340 | token -> finding-field groups where it appeared. |
-| `_finding_evidence_fields.tag(tokens, group: str)` | 2352 | راجع التنفيذ والـcallers في الملف. |
-| `_value_parts(value: str)` | 2391 | Split the "host/path" value convention into (prose head, path tail). |
-| `_finding_population_df(findings: list[dict])` | 2406 | Document frequency of each evidence token across one scan's findings. |
-| `_evidence_label(token: str, cls: str)` | 2424 | راجع التنفيذ والـcallers في الملف. |
-| `_leading_kind(finding: dict)` | 2435 | راجع التنفيذ والـcallers في الملف. |
-| `_main_tokens(finding: dict)` | 2440 | Token set of the finding's MAIN fields (never raw_json). |
-| `_draft_identity(pb: 'Playbook')` | 2481 | Tokens that can identify what an untested draft is about. |
-| `_draft_identity_hay(finding: dict, evidence=None)` | 2494 | Structural text a draft's identity may legitimately match. |
-| `_draft_without_identity(pb: 'Playbook', finding: dict, hay: str | None=None, formats: set[str] | None=None)` | 2530 | True = this draft matched on words that say nothing about the finding. |
-| `_tech_products(text: str | None)` | 2563 | Products a banner (or a draft's identity) actually names. |
-| `_tech_product_conflict(playbook: Playbook, kind: str, finding: dict)` | 2586 | True = this draft names an Apache product the banner does not. |
-| `_host_tech_names(tech: list | str | None)` | 2616 | Tokenize host tech_stack software names with the matcher tokenizer. |
-| `_applies(playbook: Playbook, kind: str, tech)` | 2629 | 16.1 hard filter. True = may fire; False = score 0, no suggestion. |
-| `_excluded(playbook: Playbook, main_tokens: set[str])` | 2656 | 16.1 negative triggers. Returns the killing entry or None. |
-| `_suppressed(playbook: Playbook, finding: dict)` | 2670 | راجع التنفيذ والـcallers في الملف. |
-| `_suppressed_tok(playbook: Playbook, kind: str, tech, main_tokens: set[str])` | 2676 | Suppression with precomputed tokens (16.4 token cache path). |
-| `_force_allowed(playbook: Playbook, finding: dict)` | 2684 | Whether the A-23 force-list may bypass evidence for this finding. |
-| `tech_key(kind: str, tech_names)` | 2718 | Stats bucket for one finding: <kind>::<first-software-or-unknown>. |
-| `tech_signature(tech_names)` | 2732 | Lowercase sorted 'name version' tokens for dedup snapshots (≤500). |
-| `host_tech_names(db_path: Path, hostname: str)` | 2747 | Software names for one host (for stats keys + snapshots). |
-| `tech_snapshot_for(db_path: Path, hostname: str)` | 2757 | Dedup snapshot: full name+version rows (never names-only — the |
-| `success_prior(confirmed: int, executed: int)` | 2767 | Beta-mean prior. Small-sample sensitivity is EXPECTED (documented in |
-| `effective_tier(yaml_tier: str, overall: dict | None)` | 2773 | max(YAML floor, stats-derived tier) — pure computation, zero writes. |
-| `record_suggested(db_path: Path, playbook_id: str, kind: str, tech_names)` | 2786 | suggested++ on overall + tech-specific rows (called per suggestion). |
-| `record_executed(db_path: Path, playbook_id: str, kind: str, tech_names, verdict: str, redacted_evidence: str, service_id=None, event_id=None)` | 2797 | A unique event changes overall exactly once; service stats are a dimension. |
-| `record_rejected(db_path: Path, playbook_id: str, kind: str, tech_names)` | 2810 | rejected++ on overall + tech-specific rows (called per rejection). |
-| `_deduped(project: Project, hostname: str, playbook_id: str, service_id=None)` | 2821 | True when a prior CONFIRMED/NOT_FOUND execution covers current tech. |
-| `exclude_prompt_for(project: Project, match: dict)` | 2846 | Pattern proposal when (playbook × tech/kind) was rejected 3x, else None. |
-| `match_score(playbook: Playbook, finding: dict)` | 2864 | One pair, scored with a one-playbook corpus (no scan population). |
-| `_tech_identity_tokens(finding: dict)` | 2893 | Tokens of the SOFTWARE half of a tech finding's value. |
-| `_tier_gate(matched: list[tuple[str, str, set[str]]])` | 2910 | True = this pair may be suggested. THE threshold (2026-10-24): |
-| `observed_http_facts(finding: dict)` | 2979 | What the capture actually saw, limited to closed vocabularies. |
-| `_contradicted_by_capture(playbook: Playbook, observed: dict)` | 3036 | True when the response contradicts the draft's own confirmation rule. |
-| `_describes_missing_token(playbook: Playbook)` | 3148 | The draft claims a state change commits with NO anti-CSRF token. |
-| `_csrf_token_fields(evidence: dict)` | 3162 | Names of anti-CSRF token fields visible in the captured form. |
-| `_has_input_evidence(evidence: dict)` | 3186 | The capture shows the endpoint actually accepts input. |
-| `_csrf_contradicted(playbook: Playbook, evidence: dict | None)` | 3203 | True when the draft says "no token" and the evidence denies it. |
-| `_score_with(playbook: Playbook, kind: str, tech, ind_kws: list[str], ctx_kws: list[str], main_tokens: set[str], json_tokens: set[str], model: dict | None=None, evidence: dict[str, float] | None=None, evidence_fields: dict[str, set[str]] | None=None, identity_tokens: set[str] | None=None, observed: dict | None=None)` | 3222 | Evidence score for one playbook x finding pair. |
-| `_score_with.weight(kws, field_weight)` | 3279 | راجع التنفيذ والـcallers في الملف. |
-| `_load_one(path: Path)` | 3379 | Returns (playbook, None) on success or (None, error message). |
-| `load_playbooks(playbooks_dir: Path | None=None)` | 3404 | Hot-reload: read every *.yaml fresh. Invalid files are skipped + warned. |
-| `_library_dirs(base: Path | None=None)` | 3412 | Library dirs in load order. Explicit base = that dir only (tests); |
-| `load_playbooks_with_errors(playbooks_dir: Path | None=None)` | 3420 | Like load_playbooks, but also returns [(filename, error)] for bad files |
-| `host_tech_map(db_path: Path, hostnames)` | 3448 | hostname(lower) -> [software names] for applies_to filtering. |
-| `service_tech_map(db_path, findings)` | 3467 | راجع التنفيذ والـcallers في الملف. |
-| `_raw_obj(finding: dict)` | 3475 | راجع التنفيذ والـcallers في الملف. |
-| `_password_reset_path(finding: dict, raw: dict)` | 3483 | Structural password-reset endpoint shape (forgot/reset + password). |
-| `_served_reset_form(finding: dict)` | 3501 | True when the captured response IS a reset form, not prose about one. |
-| `_fuzz_anomaly(raw: dict)` | 3518 | One measurable response anomaly, or None. No timing data exists in the |
-| `signal_override(playbook_id: str, finding: dict)` | 3541 | Return the matching override-rule name, or None. |
-| `_gray_zone_metas(finding: dict)` | 3596 | Value-free facts for every format the copy guards refused on this route. |
-| `_apply_llm_reviews(findings: list[dict], reviewer)` | 3646 | Annotate findings with formats the reviewer cleared; never drop evidence. |
-| `match_all(playbooks: list[Playbook], findings: list[dict], tech_map: dict[str, list[str]] | None=None, stats: dict[tuple[str, str], dict] | None=None, boosts: dict[str, tuple[float, str]] | None=None, forced: set[tuple[str, str]] | None=None, llm_reviewer=None)` | 3687 | Match with optional per-host tech (applies_to) and priors (16.2). |
-| `_stat_row(stats: dict[tuple[str, str], dict] | None, playbook_id: str, kind: str, tech: list[str] | None, service_id=None)` | 3841 | Most specific stat row with any signal (executions or dismissals). |
-| `_prior_for(stats: dict[tuple[str, str], dict] | None, playbook_id: str, kind: str, tech: list[str] | None, service_id=None)` | 3861 | (prior, note). Tech-specific row wins, else overall, else neutral. |
-| `_dismiss_factor(stats: dict[tuple[str, str], dict] | None, playbook_id: str, kind: str, tech: list[str] | None, service_id=None)` | 3880 | A-29: operator dismissals downweight ORDERING only (never the score, |
-| `exploit_ordering_boost(project_name: str, software_names, watchlist_path: Path | None=None)` | 3897 | A-28: KEV / EPSS ordering-only boost, bounded by EXPLOIT_BOOST_MAX. |
-| `_suggestion_endpoint_key(finding: dict)` | 3929 | GLM 5.4 canonical key: (scheme, host, lower(path-without-query), param). |
-| `suggestion_slot(match: dict)` | 3959 | The queue's dedupe slot: (host, path, param, playbook). |
-| `fold_suggestions(rows)` | 3983 | Group pending suggestions by slot, anchored on any decided row. |
-| `match_and_record(project: Project, scan_id: int, playbooks_dir: Path | None=None)` | 4025 | Load (hot), match this scan's findings, record status='suggested' rows. |
-| `find_playbook_file(playbook_id: str)` | 4105 | Locate the YAML file behind an id across both library dirs. |
-| `append_exclude_pattern(playbook_id: str, pattern: str)` | 4123 | 16.2 negative memory: THE ONLY runtime YAML-write path in Udjat. |
+| `Playbook._kebab(cls, v: str)` | 431 | راجع التنفيذ والـcallers في الملف. |
+| `Playbook._wstg(cls, v: str)` | 438 | راجع التنفيذ والـcallers في الملف. |
+| `Playbook._steps_capped(cls, v: Optional[list[str]])` | 445 | راجع التنفيذ والـcallers في الملف. |
+| `Playbook._refs_http(cls, v: list[str])` | 458 | راجع التنفيذ والـcallers في الملف. |
+| `Playbook._body_formats_consistency(self)` | 471 | راجع التنفيذ والـcallers في الملف. |
+| `Playbook._declared_body_formats(cls, v: list[str])` | 478 | راجع التنفيذ والـcallers في الملف. |
+| `Playbook._declared_absent_headers(cls, v: list[str])` | 494 | Header names a draft claims are MISSING, or says are SERVED. |
+| `Playbook._declared_keywords(cls, v: list[str])` | 512 | Operator-declared tokens: lowercase, 1-40 chars, token charset. |
+| `Playbook._exclude_capped(cls, v: list[str])` | 533 | راجع التنفيذ والـcallers في الملف. |
+| `Playbook._body_present(self)` | 540 | راجع التنفيذ والـcallers في الملف. |
+| `keywords_of(text: str | None)` | 559 | راجع التنفيذ والـcallers في الملف. |
+| `_prose_tokens(text: str | None)` | 573 | Prose tokens only — URLs, paths and query strings are structural. |
+| `_finding_tokens(text: str | None)` | 589 | Finding-side prose tokens with NO 3-char floor. |
+| `_path_segments(span: str)` | 613 | راجع التنفيذ والـcallers في الملف. |
+| `_add_path_evidence(out: dict[str, str], span: str)` | 624 | راجع التنفيذ والـcallers في الملف. |
+| `structural_tokens(text: str | None)` | 678 | token -> class for each structured unit in `text`. |
+| `_looks_like_encoded_text(body: str)` | 758 | The body carries a base64 blob that stands for TEXT, not for bytes. |
+| `_looks_like_json_document(body: str)` | 795 | The response body itself is a JSON document, not an HTML page. |
+| `_s3_listing_response(headers)` | 1297 | راجع التنفيذ والـcallers في الملف. |
+| `_doc_copy_route(path)` | 1336 | True when the ROUTE itself says "documentation", not "service". |
+| `_body_stat(body_stats, key: str)` | 1398 | One captured count, or None when the capture has no such observation. |
+| `_names_spec_artifact(path)` | 1408 | True when the route itself names the document (openapi.yaml, api-docs). |
+| `_openapi_document(media: str, path, json_keys)` | 1419 | False when the "spec" is a paste, not a document a service serves. |
+| `_format_evidence_allowed(name: str, content_type, headers, path=None, body_stats=None, json_keys=None, allow=(), quoted=())` | 1439 | False when a served format is only a documentation copy. |
+| `detect_body_formats(body: bytes | str, limit: int=200000)` | 1505 | Ids of the served FORMATS present in `body` (see BODY_FORMATS). |
+| `detect_quoted_formats(body: bytes | str, path: str | None=None, limit: int=200000)` | 1559 | Format ids whose markers occur only in commentary or a quoted wrapper. |
+| `detect_quoted_formats.masked(spans)` | 1603 | راجع التنفيذ والـcallers في الملف. |
+| `_formats_named_in(text: str)` | 1644 | Format ids whose slug or phrases occur in `text` (ONE matcher). |
+| `_format_identity_text(playbook: 'Playbook')` | 1658 | The draft's identity: id + trigger (indicator/context). |
+| `_playbook_body_formats(playbook: 'Playbook')` | 1665 | Format ids whose wording this playbook uses, over ALL its text. |
+| `_playbook_trigger_formats(playbook: 'Playbook')` | 1702 | Format ids named by the playbook's IDENTITY, not its steps. |
+| `_playbook_evidence(playbook: 'Playbook')` | 1724 | token -> (field_weight, class) for one playbook, built ONCE per load. |
+| `_playbook_evidence.add(tok: str, weight: float, cls: str)` | 1728 | راجع التنفيذ والـcallers في الملف. |
+| `build_corpus_model(playbooks: list['Playbook'])` | 1821 | Corpus model: per-playbook evidence + document frequency of each token. |
+| `_specificity(df: dict[str, int], n: int, token: str)` | 1839 | Bounded (1+ln(N/df))/(1+ln N): rare-in-library tokens approach 1. |
+| `_population_evidence(findings: list[dict], evidence_list: list[dict | None])` | 1849 | Evidence used for corpus statistics, with LLM-restored formats removed. |
+| `_population_specificity(df: dict[str, int], n: int, token: str)` | 1866 | 1/(1+0.5*ln df) over THIS scan: common in findings = not evidence. |
+| `_live_host_value(value: str)` | 1876 | Drop a live_host page title; keep the host and the bracketed status. |
+| `_generic_structural(token: str, cls: str)` | 1905 | True when a structural token is too common to be a mechanism. |
+| `_cookie_attribute_tokens(facts, scheme: str='')` | 1974 | Attribute flags from captured cookie facts. Values are never present. |
+| `_has_user_action(forms)` | 2007 | True when a captured page offers an input a victim could be tricked into. |
+| `_response_tokens(finding: dict)` | 2024 | token -> (weight, class) from a captured anon/auth response block. |
+| `_raw_for_generic_tokens(finding: dict)` | 2235 | raw_json text WITHOUT the captured response block. |
+| `_finding_evidence(finding: dict)` | 2257 | token -> finding-side multiplier (1.0 direct, 0.25 raw_json). |
+| `_finding_evidence_fields(finding: dict)` | 2364 | token -> finding-field groups where it appeared. |
+| `_finding_evidence_fields.tag(tokens, group: str)` | 2376 | راجع التنفيذ والـcallers في الملف. |
+| `_value_parts(value: str)` | 2426 | Split the "host/path" value convention into (prose head, path tail). |
+| `_finding_population_df(findings: list[dict])` | 2441 | Document frequency of each evidence token across one scan's findings. |
+| `_evidence_label(token: str, cls: str)` | 2459 | راجع التنفيذ والـcallers في الملف. |
+| `_leading_kind(finding: dict)` | 2470 | راجع التنفيذ والـcallers في الملف. |
+| `_main_tokens(finding: dict)` | 2475 | Token set of the finding's MAIN fields (never raw_json). |
+| `_draft_identity(pb: 'Playbook')` | 2516 | Tokens that can identify what an untested draft is about. |
+| `_draft_identity_hay(finding: dict, evidence=None)` | 2529 | Structural text a draft's identity may legitimately match. |
+| `_draft_without_identity(pb: 'Playbook', finding: dict, hay: str | None=None, formats: set[str] | None=None)` | 2565 | True = this draft matched on words that say nothing about the finding. |
+| `_tech_products(text: str | None)` | 2598 | Products a banner (or a draft's identity) actually names. |
+| `_tech_product_conflict(playbook: Playbook, kind: str, finding: dict)` | 2621 | True = this draft names an Apache product the banner does not. |
+| `_host_tech_names(tech: list | str | None)` | 2651 | Tokenize host tech_stack software names with the matcher tokenizer. |
+| `_applies(playbook: Playbook, kind: str, tech)` | 2664 | 16.1 hard filter. True = may fire; False = score 0, no suggestion. |
+| `_excluded(playbook: Playbook, main_tokens: set[str])` | 2691 | 16.1 negative triggers. Returns the killing entry or None. |
+| `_suppressed(playbook: Playbook, finding: dict)` | 2705 | راجع التنفيذ والـcallers في الملف. |
+| `_suppressed_tok(playbook: Playbook, kind: str, tech, main_tokens: set[str])` | 2711 | Suppression with precomputed tokens (16.4 token cache path). |
+| `_force_allowed(playbook: Playbook, finding: dict)` | 2719 | Whether the A-23 force-list may bypass evidence for this finding. |
+| `tech_key(kind: str, tech_names)` | 2753 | Stats bucket for one finding: <kind>::<first-software-or-unknown>. |
+| `tech_signature(tech_names)` | 2767 | Lowercase sorted 'name version' tokens for dedup snapshots (≤500). |
+| `host_tech_names(db_path: Path, hostname: str)` | 2782 | Software names for one host (for stats keys + snapshots). |
+| `tech_snapshot_for(db_path: Path, hostname: str)` | 2792 | Dedup snapshot: full name+version rows (never names-only — the |
+| `success_prior(confirmed: int, executed: int)` | 2802 | Beta-mean prior. Small-sample sensitivity is EXPECTED (documented in |
+| `effective_tier(yaml_tier: str, overall: dict | None)` | 2808 | max(YAML floor, stats-derived tier) — pure computation, zero writes. |
+| `record_suggested(db_path: Path, playbook_id: str, kind: str, tech_names)` | 2821 | suggested++ on overall + tech-specific rows (called per suggestion). |
+| `record_executed(db_path: Path, playbook_id: str, kind: str, tech_names, verdict: str, redacted_evidence: str, service_id=None, event_id=None)` | 2832 | A unique event changes overall exactly once; service stats are a dimension. |
+| `record_rejected(db_path: Path, playbook_id: str, kind: str, tech_names)` | 2845 | rejected++ on overall + tech-specific rows (called per rejection). |
+| `_deduped(project: Project, hostname: str, playbook_id: str, service_id=None)` | 2856 | True when a prior CONFIRMED/NOT_FOUND execution covers current tech. |
+| `exclude_prompt_for(project: Project, match: dict)` | 2881 | Pattern proposal when (playbook × tech/kind) was rejected 3x, else None. |
+| `match_score(playbook: Playbook, finding: dict)` | 2899 | One pair, scored with a one-playbook corpus (no scan population). |
+| `_tech_identity_tokens(finding: dict)` | 2928 | Tokens of the SOFTWARE half of a tech finding's value. |
+| `_tier_gate(matched: list[tuple[str, str, set[str]]])` | 2945 | True = this pair may be suggested. THE threshold (2026-10-24): |
+| `observed_http_facts(finding: dict)` | 3014 | What the capture actually saw, limited to closed vocabularies. |
+| `_contradicted_by_capture(playbook: Playbook, observed: dict)` | 3071 | True when the response contradicts the draft's own confirmation rule. |
+| `_describes_missing_token(playbook: Playbook)` | 3183 | The draft claims a state change commits with NO anti-CSRF token. |
+| `_csrf_token_fields(evidence: dict)` | 3197 | Names of anti-CSRF token fields visible in the captured form. |
+| `_has_input_evidence(evidence: dict)` | 3221 | The capture shows the endpoint actually accepts input. |
+| `_csrf_contradicted(playbook: Playbook, evidence: dict | None)` | 3238 | True when the draft says "no token" and the evidence denies it. |
+| `_score_with(playbook: Playbook, kind: str, tech, ind_kws: list[str], ctx_kws: list[str], main_tokens: set[str], json_tokens: set[str], model: dict | None=None, evidence: dict[str, float] | None=None, evidence_fields: dict[str, set[str]] | None=None, identity_tokens: set[str] | None=None, observed: dict | None=None)` | 3257 | Evidence score for one playbook x finding pair. |
+| `_score_with.weight(kws, field_weight)` | 3314 | راجع التنفيذ والـcallers في الملف. |
+| `_load_one(path: Path)` | 3414 | Returns (playbook, None) on success or (None, error message). |
+| `load_playbooks(playbooks_dir: Path | None=None)` | 3439 | Hot-reload: read every *.yaml fresh. Invalid files are skipped + warned. |
+| `_library_dirs(base: Path | None=None)` | 3447 | Library dirs in load order. Explicit base = that dir only (tests); |
+| `load_playbooks_with_errors(playbooks_dir: Path | None=None)` | 3455 | Like load_playbooks, but also returns [(filename, error)] for bad files |
+| `host_tech_map(db_path: Path, hostnames)` | 3483 | hostname(lower) -> [software names] for applies_to filtering. |
+| `service_tech_map(db_path, findings)` | 3502 | راجع التنفيذ والـcallers في الملف. |
+| `_raw_obj(finding: dict)` | 3510 | راجع التنفيذ والـcallers في الملف. |
+| `_password_reset_path(finding: dict, raw: dict)` | 3518 | Structural password-reset endpoint shape (forgot/reset + password). |
+| `_served_reset_form(finding: dict)` | 3536 | True when the captured response IS a reset form, not prose about one. |
+| `_fuzz_anomaly(raw: dict)` | 3553 | One measurable response anomaly, or None. No timing data exists in the |
+| `signal_override(playbook_id: str, finding: dict)` | 3576 | Return the matching override-rule name, or None. |
+| `_gray_zone_metas(finding: dict)` | 3631 | Value-free facts for every format the copy guards refused on this route. |
+| `_apply_llm_reviews(findings: list[dict], reviewer)` | 3681 | Annotate findings with formats the reviewer cleared; never drop evidence. |
+| `match_all(playbooks: list[Playbook], findings: list[dict], tech_map: dict[str, list[str]] | None=None, stats: dict[tuple[str, str], dict] | None=None, boosts: dict[str, tuple[float, str]] | None=None, forced: set[tuple[str, str]] | None=None, llm_reviewer=None)` | 3722 | Match with optional per-host tech (applies_to) and priors (16.2). |
+| `_stat_row(stats: dict[tuple[str, str], dict] | None, playbook_id: str, kind: str, tech: list[str] | None, service_id=None)` | 3876 | Most specific stat row with any signal (executions or dismissals). |
+| `_prior_for(stats: dict[tuple[str, str], dict] | None, playbook_id: str, kind: str, tech: list[str] | None, service_id=None)` | 3896 | (prior, note). Tech-specific row wins, else overall, else neutral. |
+| `_dismiss_factor(stats: dict[tuple[str, str], dict] | None, playbook_id: str, kind: str, tech: list[str] | None, service_id=None)` | 3915 | A-29: operator dismissals downweight ORDERING only (never the score, |
+| `exploit_ordering_boost(project_name: str, software_names, watchlist_path: Path | None=None)` | 3932 | A-28: KEV / EPSS ordering-only boost, bounded by EXPLOIT_BOOST_MAX. |
+| `_suggestion_endpoint_key(finding: dict)` | 3964 | GLM 5.4 canonical key: (scheme, host, lower(path-without-query), param). |
+| `suggestion_slot(match: dict)` | 3994 | The queue's dedupe slot: (host, path, param, playbook). |
+| `fold_suggestions(rows)` | 4018 | Group pending suggestions by slot, anchored on any decided row. |
+| `match_and_record(project: Project, scan_id: int, playbooks_dir: Path | None=None)` | 4060 | Load (hot), match this scan's findings, record status='suggested' rows. |
+| `find_playbook_file(playbook_id: str)` | 4140 | Locate the YAML file behind an id across both library dirs. |
+| `append_exclude_pattern(playbook_id: str, pattern: str)` | 4158 | 16.2 negative memory: THE ONLY runtime YAML-write path in Udjat. |
 
 ## app/policy_suite.py
 
@@ -6055,36 +6101,37 @@
 |---|---:|---|
 | `_RedirectHTTP.__init__(self, accept=None, fail=False)` | 23 | راجع التنفيذ والـcallers في الملف. |
 | `_RedirectHTTP.__call__(self, method, url, **kwargs)` | 29 | راجع التنفيذ والـcallers في الملف. |
-| `OpenRedirectProbeTests._finding(self)` | 51 | راجع التنفيذ والـcallers في الملف. |
-| `OpenRedirectProbeTests._run(self, fake, inputs=None)` | 57 | راجع التنفيذ والـcallers في الملف. |
-| `OpenRedirectProbeTests.test_confirmed_on_canary_location_and_stops_at_first_hit(self)` | 64 | راجع التنفيذ والـcallers في الملف. |
-| `OpenRedirectProbeTests.test_second_variant_can_confirm(self)` | 74 | راجع التنفيذ والـcallers في الملف. |
-| `OpenRedirectProbeTests.test_all_variants_miss_is_not_found_and_bounded(self)` | 81 | راجع التنفيذ والـcallers في الملف. |
-| `OpenRedirectProbeTests.test_full_transport_failure_is_inconclusive(self)` | 90 | راجع التنفيذ والـcallers في الملف. |
-| `OpenRedirectProbeTests.test_scope_and_required_fields(self)` | 96 | راجع التنفيذ والـcallers في الملف. |
-| `OpenRedirectProbeTests.test_registry_whitelist_playbook_and_prefill(self)` | 106 | راجع التنفيذ والـcallers في الملف. |
-| `RedirectParamBridgeTests._persist_param(self, scan_id, host_id, host, path, param)` | 128 | راجع التنفيذ والـcallers في الملف. |
-| `RedirectParamBridgeTests._seed(self, param)` | 135 | راجع التنفيذ والـcallers في الملف. |
-| `RedirectParamBridgeTests._matches(self)` | 143 | راجع التنفيذ والـcallers في الملف. |
-| `RedirectParamBridgeTests.test_family_params_get_a_suggestion_and_others_do_not(self)` | 147 | راجع التنفيذ والـcallers في الملف. |
-| `RedirectParamBridgeTests.test_rerun_does_not_duplicate_matches(self)` | 159 | راجع التنفيذ والـcallers في الملف. |
-| `RedirectParamBridgeTests.test_bridge_ignores_other_scans_findings(self)` | 165 | راجع التنفيذ والـcallers في الملف. |
-| `InjectionParamBridgeTests._persist_param(self, scan_id, host_id, host, path, param)` | 181 | راجع التنفيذ والـcallers في الملف. |
-| `InjectionParamBridgeTests._seed(self, param)` | 188 | راجع التنفيذ والـcallers في الملف. |
-| `InjectionParamBridgeTests._matches(self)` | 196 | راجع التنفيذ والـcallers في الملف. |
-| `InjectionParamBridgeTests.test_a_value_shaped_param_gets_a_suggestion(self)` | 200 | راجع التنفيذ والـcallers في الملف. |
-| `InjectionParamBridgeTests.test_a_synthetic_param_does_not(self)` | 209 | راجع التنفيذ والـcallers في الملف. |
-| `InjectionParamBridgeTests.test_rerun_does_not_duplicate(self)` | 215 | راجع التنفيذ والـcallers في الملف. |
-| `GenericPromotionTests._param(self, scan_id, host_id, path, param)` | 234 | راجع التنفيذ والـcallers في الملف. |
-| `GenericPromotionTests._seed(self, path, param)` | 241 | راجع التنفيذ والـcallers في الملف. |
-| `GenericPromotionTests._ids(self, playbook_id)` | 248 | راجع التنفيذ والـcallers في الملف. |
-| `GenericPromotionTests.test_unexpected_name_on_a_sqli_route_is_promoted(self)` | 252 | راجع التنفيذ والـcallers في الملف. |
-| `GenericPromotionTests.test_a_recorded_database_error_promotes_any_name_on_that_route(self)` | 260 | راجع التنفيذ والـcallers في الملف. |
-| `GenericPromotionTests.test_a_plain_route_without_evidence_is_not_promoted(self)` | 270 | راجع التنفيذ والـcallers في الملف. |
-| `GenericPromotionTests.test_known_family_names_keep_working(self)` | 276 | راجع التنفيذ والـcallers في الملف. |
-| `GenericPromotionTests.test_a_param_on_a_redirect_route_is_promoted(self)` | 283 | راجع التنفيذ والـcallers في الملف. |
-| `GenericPromotionTests.test_a_stored_location_promotes_that_routes_parameters(self)` | 291 | راجع التنفيذ والـcallers في الملف. |
-| `GenericPromotionTests.test_a_plain_route_is_not_promoted_for_redirect(self)` | 303 | راجع التنفيذ والـcallers في الملف. |
+| `OpenRedirectProbeTests._finding(self)` | 61 | راجع التنفيذ والـcallers في الملف. |
+| `OpenRedirectProbeTests._run(self, fake, inputs=None)` | 67 | راجع التنفيذ والـcallers في الملف. |
+| `OpenRedirectProbeTests.test_confirmed_on_canary_location_and_stops_at_first_hit(self)` | 74 | راجع التنفيذ والـcallers في الملف. |
+| `OpenRedirectProbeTests.test_second_variant_can_confirm(self)` | 84 | راجع التنفيذ والـcallers في الملف. |
+| `OpenRedirectProbeTests.test_all_variants_miss_is_not_found_and_bounded(self)` | 91 | راجع التنفيذ والـcallers في الملف. |
+| `OpenRedirectProbeTests.test_full_transport_failure_is_inconclusive(self)` | 100 | راجع التنفيذ والـcallers في الملف. |
+| `OpenRedirectProbeTests.test_every_bypass_shape_can_confirm(self)` | 106 | راجع التنفيذ والـcallers في الملف. |
+| `OpenRedirectProbeTests.test_scope_and_required_fields(self)` | 119 | راجع التنفيذ والـcallers في الملف. |
+| `OpenRedirectProbeTests.test_registry_whitelist_playbook_and_prefill(self)` | 129 | راجع التنفيذ والـcallers في الملف. |
+| `RedirectParamBridgeTests._persist_param(self, scan_id, host_id, host, path, param)` | 151 | راجع التنفيذ والـcallers في الملف. |
+| `RedirectParamBridgeTests._seed(self, param)` | 158 | راجع التنفيذ والـcallers في الملف. |
+| `RedirectParamBridgeTests._matches(self)` | 166 | راجع التنفيذ والـcallers في الملف. |
+| `RedirectParamBridgeTests.test_family_params_get_a_suggestion_and_others_do_not(self)` | 170 | راجع التنفيذ والـcallers في الملف. |
+| `RedirectParamBridgeTests.test_rerun_does_not_duplicate_matches(self)` | 182 | راجع التنفيذ والـcallers في الملف. |
+| `RedirectParamBridgeTests.test_bridge_ignores_other_scans_findings(self)` | 188 | راجع التنفيذ والـcallers في الملف. |
+| `InjectionParamBridgeTests._persist_param(self, scan_id, host_id, host, path, param)` | 204 | راجع التنفيذ والـcallers في الملف. |
+| `InjectionParamBridgeTests._seed(self, param)` | 211 | راجع التنفيذ والـcallers في الملف. |
+| `InjectionParamBridgeTests._matches(self)` | 219 | راجع التنفيذ والـcallers في الملف. |
+| `InjectionParamBridgeTests.test_a_value_shaped_param_gets_a_suggestion(self)` | 223 | راجع التنفيذ والـcallers في الملف. |
+| `InjectionParamBridgeTests.test_a_synthetic_param_does_not(self)` | 232 | راجع التنفيذ والـcallers في الملف. |
+| `InjectionParamBridgeTests.test_rerun_does_not_duplicate(self)` | 238 | راجع التنفيذ والـcallers في الملف. |
+| `GenericPromotionTests._param(self, scan_id, host_id, path, param)` | 257 | راجع التنفيذ والـcallers في الملف. |
+| `GenericPromotionTests._seed(self, path, param)` | 264 | راجع التنفيذ والـcallers في الملف. |
+| `GenericPromotionTests._ids(self, playbook_id)` | 271 | راجع التنفيذ والـcallers في الملف. |
+| `GenericPromotionTests.test_unexpected_name_on_a_sqli_route_is_promoted(self)` | 275 | راجع التنفيذ والـcallers في الملف. |
+| `GenericPromotionTests.test_a_recorded_database_error_promotes_any_name_on_that_route(self)` | 283 | راجع التنفيذ والـcallers في الملف. |
+| `GenericPromotionTests.test_a_plain_route_without_evidence_is_not_promoted(self)` | 293 | راجع التنفيذ والـcallers في الملف. |
+| `GenericPromotionTests.test_known_family_names_keep_working(self)` | 299 | راجع التنفيذ والـcallers في الملف. |
+| `GenericPromotionTests.test_a_param_on_a_redirect_route_is_promoted(self)` | 306 | راجع التنفيذ والـcallers في الملف. |
+| `GenericPromotionTests.test_a_stored_location_promotes_that_routes_parameters(self)` | 314 | راجع التنفيذ والـcallers في الملف. |
+| `GenericPromotionTests.test_a_plain_route_is_not_promoted_for_redirect(self)` | 326 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_a21_cors_hygiene.py
 
@@ -6539,6 +6586,26 @@
 | `ScanHostNoteTests.test_the_budget_refusal_names_the_missing_toolchain(self)` | 772 | راجع التنفيذ والـcallers في الملف. |
 | `SearchsploitUsageExitTests.test_usage_after_exit_two_is_accepted(self)` | 779 | راجع التنفيذ والـcallers في الملف. |
 | `SearchsploitUsageExitTests.test_every_other_tool_still_requires_a_zero_exit(self)` | 782 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_api_schema_exposure_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `Handler.log_message(self, *args)` | 55 | راجع التنفيذ والـcallers في الملف. |
+| `Handler._send(self, status: int, body: str, kind: str='application/json')` | 58 | راجع التنفيذ والـcallers في الملف. |
+| `Handler.do_GET(self)` | 66 | راجع التنفيذ والـcallers في الملف. |
+| `SchemaExposureTests.setUpClass(cls)` | 97 | راجع التنفيذ والـcallers في الملف. |
+| `SchemaExposureTests.tearDownClass(cls)` | 105 | راجع التنفيذ والـcallers في الملف. |
+| `SchemaExposureTests._run(self, mode: str, path: str='', **kwargs)` | 109 | راجع التنفيذ والـcallers في الملف. |
+| `SchemaExposureTests.test_l1_framework_default_is_confirmed_with_public_read(self)` | 115 | راجع التنفيذ والـcallers في الملف. |
+| `SchemaExposureTests.test_l2_second_framework_default_is_found(self)` | 127 | راجع التنفيذ والـcallers في الملف. |
+| `SchemaExposureTests.test_l3_legacy_swagger_under_a_context_prefix(self)` | 134 | راجع التنفيذ والـcallers في الملف. |
+| `SchemaExposureTests.test_credential_gated_definition_is_negative(self)` | 143 | راجع التنفيذ والـcallers في الملف. |
+| `SchemaExposureTests.test_a_json_body_that_is_not_a_definition_is_negative(self)` | 148 | راجع التنفيذ والـcallers في الملف. |
+| `SchemaExposureTests.test_catch_all_handler_is_inconclusive_not_confirmed(self)` | 153 | راجع التنفيذ والـcallers في الملف. |
+| `SchemaExposureTests.test_documented_public_but_denied_is_reported_honestly(self)` | 158 | راجع التنفيذ والـcallers في الملف. |
+| `SchemaExposureTests.test_request_budget_is_respected(self)` | 164 | راجع التنفيذ والـcallers في الملف. |
+| `SchemaExposureTests.test_module_is_anonymous_and_read_only(self)` | 169 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_api_specs.py
 
@@ -7269,6 +7336,26 @@
 | `BolaTransportTests.test_null_graphql_object_for_the_peer_is_a_negative.handler(req, _parts)` | 126 | راجع التنفيذ والـcallers في الملف. |
 | `BolaTransportTests.test_plain_get_still_uses_one_owner_control_and_one_peer_read(self)` | 151 | راجع التنفيذ والـcallers في الملف. |
 
+## tests/test_capability_client_side_path_traversal.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_context(fixture, route='/')` | 15 | راجع التنفيذ والـcallers في الملف. |
+| `_page(script: str)` | 20 | راجع التنفيذ والـcallers في الملف. |
+| `_run(script_body: str, *, page='/', script='/static/app.js', inline=False)` | 24 | راجع التنفيذ والـcallers في الملف. |
+| `ClientSidePathTraversalTests.test_exact_hash_to_fetch_is_a_candidate(self)` | 35 | راجع التنفيذ والـcallers في الملف. |
+| `ClientSidePathTraversalTests.test_renamed_helper_to_axios_is_a_candidate(self)` | 47 | راجع التنفيذ والـcallers في الملف. |
+| `ClientSidePathTraversalTests.test_structural_template_then_fetch_is_a_candidate(self)` | 58 | راجع التنفيذ والـcallers في الملف. |
+| `ClientSidePathTraversalTests.test_inline_script_is_scanned(self)` | 67 | راجع التنفيذ والـcallers في الملف. |
+| `ClientSidePathTraversalTests.test_numeric_guard_is_not_a_candidate(self)` | 74 | راجع التنفيذ والـcallers في الملف. |
+| `ClientSidePathTraversalTests.test_encoding_guard_is_not_a_candidate(self)` | 81 | راجع التنفيذ والـcallers في الملف. |
+| `ClientSidePathTraversalTests.test_constant_path_has_no_source(self)` | 87 | راجع التنفيذ والـcallers في الملف. |
+| `ClientSidePathTraversalTests.test_window_open_is_not_a_network_sink(self)` | 91 | راجع التنفيذ والـcallers في الملف. |
+| `ClientSidePathTraversalTests.test_xhr_open_with_a_method_is_a_candidate(self)` | 96 | راجع التنفيذ والـcallers في الملف. |
+| `ClientSidePathTraversalTests.test_page_without_scripts_is_negative(self)` | 104 | راجع التنفيذ والـcallers في الملف. |
+| `ClientSidePathTraversalTests.test_missing_page_is_blocked(self)` | 111 | راجع التنفيذ والـcallers في الملف. |
+| `ClientSidePathTraversalTests.test_request_budget_is_bounded(self)` | 116 | راجع التنفيذ والـcallers في الملف. |
+
 ## tests/test_capability_coupon_sqli.py
 
 | الدالة / method | السطر | الوصف |
@@ -7422,6 +7509,34 @@
 | `SsrfUrlFetchTests.test_canary_returned_by_the_target_is_confirmed(self)` | 35 | راجع التنفيذ والـcallers في الملف. |
 | `SsrfUrlFetchTests.test_accepted_without_canary_stays_candidate(self)` | 46 | راجع التنفيذ والـcallers في الملف. |
 | `SsrfUrlFetchTests.test_rejected_callback_is_blocked(self)` | 52 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_capability_static_alias_traversal.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `AliasFixture.__init__(self, prefixes=('/static',), *, safe=False, catch_all=False, outside=True, only='')` | 19 | راجع التنفيذ والـcallers في الملف. |
+| `AliasFixture._serves_variant(self, raw: str)` | 28 | راجع التنفيذ والـcallers في الملف. |
+| `AliasFixture.__call__(self, req, timeout=10)` | 39 | راجع التنفيذ والـcallers في الملف. |
+| `_context(fixture, routes)` | 66 | راجع التنفيذ والـcallers في الملف. |
+| `_routes(*paths)` | 70 | راجع التنفيذ والـcallers في الملف. |
+| `StaticAliasTraversalTests.test_off_by_slash_alias_confirms(self)` | 75 | راجع التنفيذ والـcallers في الملف. |
+| `StaticAliasTraversalTests.test_second_and_third_prefixes_confirm(self)` | 89 | راجع التنفيذ والـcallers في الملف. |
+| `StaticAliasTraversalTests.test_safe_trailing_slash_prefix_is_negative(self)` | 97 | راجع التنفيذ والـcallers في الملف. |
+| `StaticAliasTraversalTests.test_catch_all_is_inconclusive_not_confirmed(self)` | 102 | راجع التنفيذ والـcallers في الملف. |
+| `StaticAliasTraversalTests.test_no_reference_file_is_inconclusive(self)` | 107 | راجع التنفيذ والـcallers في الملف. |
+| `StaticAliasTraversalTests.test_no_static_prefix_is_blocked(self)` | 112 | راجع التنفيذ والـcallers في الملف. |
+| `StaticAliasTraversalTests.test_each_traversal_shape_confirms_on_its_own(self)` | 117 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_capability_suggestion.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_finding(capability: str, *, kind: str, value: str, path: str)` | 10 | راجع التنفيذ والـcallers في الملف. |
+| `CapabilitySuggestionTests.setUpClass(cls)` | 24 | راجع التنفيذ والـcallers في الملف. |
+| `CapabilitySuggestionTests.test_cspt_capability_is_a_tier_b_anchor(self)` | 27 | راجع التنفيذ والـcallers في الملف. |
+| `CapabilitySuggestionTests.test_alias_capability_is_a_tier_b_anchor(self)` | 38 | راجع التنفيذ والـcallers في الملف. |
+| `CapabilitySuggestionTests.test_a_plain_finding_without_the_capability_id_does_not_match(self)` | 49 | راجع التنفيذ والـcallers في الملف. |
+| `CapabilitySuggestionTests.test_a_robots_finding_without_the_capability_id_does_not_match(self)` | 58 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_capability_unauth_object_read.py
 
@@ -7991,6 +8106,21 @@
 | `CspWeaknessTests.test_nonce_policy_without_base_uri_is_a_candidate(self)` | 85 | راجع التنفيذ والـcallers في الملف. |
 | `CspWeaknessTests.test_absent_header_is_negative_not_a_bypass(self)` | 91 | راجع التنفيذ والـcallers في الملف. |
 | `CspWeaknessTests.test_report_only_is_not_counted_as_protection(self)` | 96 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_cspt_alias_lab.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_load_lab()` | 17 | راجع التنفيذ والـcallers في الملف. |
+| `_opener(req, timeout=10)` | 24 | راجع التنفيذ والـcallers في الملف. |
+| `CsptAliasLabTests.setUpClass(cls)` | 30 | راجع التنفيذ والـcallers في الملف. |
+| `CsptAliasLabTests.tearDownClass(cls)` | 35 | راجع التنفيذ والـcallers في الملف. |
+| `CsptAliasLabTests._context(self, *, cspt_route=None, routes=None)` | 39 | راجع التنفيذ والـcallers في الملف. |
+| `CsptAliasLabTests.test_cspt_levels_one_two_three(self)` | 44 | راجع التنفيذ والـcallers في الملف. |
+| `CsptAliasLabTests.test_cspt_inline_script(self)` | 52 | راجع التنفيذ والـcallers في الملف. |
+| `CsptAliasLabTests.test_cspt_guarded_control_is_negative(self)` | 57 | راجع التنفيذ والـcallers في الملف. |
+| `CsptAliasLabTests.test_alias_levels_one_two_three(self)` | 61 | راجع التنفيذ والـcallers في الملف. |
+| `CsptAliasLabTests.test_alias_safe_prefix_is_negative(self)` | 69 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_csrf_phpinfo_second_order.py
 
@@ -9729,6 +9859,23 @@
 | `OnboardingMediaTests.test_field_check_multipart_and_id_verification(self)` | 292 | راجع التنفيذ والـcallers في الملف. |
 | `OnboardingMediaTests.test_existing_field_value_skips_the_post(self)` | 308 | راجع التنفيذ والـcallers في الملف. |
 | `OnboardingMediaTests.test_sequence_stops_after_a_failed_action(self)` | 315 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_open_redirect_bypass_levels.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `Handler.log_message(self, *args)` | 27 | راجع التنفيذ والـcallers في الملف. |
+| `Handler._send(self, status: int, location: str='')` | 30 | راجع التنفيذ والـcallers في الملف. |
+| `Handler.do_GET(self)` | 40 | راجع التنفيذ والـcallers في الملف. |
+| `OpenRedirectLevels.setUpClass(cls)` | 68 | راجع التنفيذ والـcallers في الملف. |
+| `OpenRedirectLevels.tearDownClass(cls)` | 74 | راجع التنفيذ والـcallers في الملف. |
+| `OpenRedirectLevels.setUp(self)` | 78 | راجع التنفيذ والـcallers في الملف. |
+| `OpenRedirectLevels._finding(self)` | 87 | راجع التنفيذ والـcallers في الملف. |
+| `OpenRedirectLevels._run(self, path: str, variants=None)` | 93 | راجع التنفيذ والـcallers في الملف. |
+| `OpenRedirectLevels.test_legacy_three_spellings_catch_one_level_of_three(self)` | 103 | راجع التنفيذ والـcallers في الملف. |
+| `OpenRedirectLevels.test_eight_spellings_catch_all_three_levels(self)` | 117 | راجع التنفيذ والـcallers في الملف. |
+| `OpenRedirectLevels.test_the_levels_are_caught_by_different_spellings(self)` | 126 | راجع التنفيذ والـcallers في الملف. |
+| `OpenRedirectLevels.test_on_origin_control_is_not_flagged(self)` | 134 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_open_redirect_precondition.py
 
@@ -14317,6 +14464,18 @@
 | `CrawlerScopeSignalTests.test_scope_refusal_is_not_an_empty_crawl(self)` | 50 | راجع التنفيذ والـcallers في الملف. |
 | `CrawlerScopeSignalTests.test_transport_failure_is_still_per_url(self)` | 57 | راجع التنفيذ والـcallers في الملف. |
 
+## tests/test_source_map_inline.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_base64_map()` | 25 | راجع التنفيذ والـcallers في الملف. |
+| `_page(script: str='/static/app.js')` | 31 | راجع التنفيذ والـcallers في الملف. |
+| `_context(fixture)` | 36 | راجع التنفيذ والـcallers في الملف. |
+| `InlineSourceMapTests.test_base64_inline_map_is_a_candidate_without_a_fetch(self)` | 42 | راجع التنفيذ والـcallers في الملف. |
+| `InlineSourceMapTests.test_url_encoded_inline_map_is_read(self)` | 56 | راجع التنفيذ والـcallers في الملف. |
+| `InlineSourceMapTests.test_inline_data_that_is_not_a_map_is_negative(self)` | 68 | راجع التنفيذ والـcallers في الملف. |
+| `InlineSourceMapTests.test_inline_map_never_requests_the_data_uri(self)` | 77 | راجع التنفيذ والـcallers في الملف. |
+
 ## tests/test_source_map_probe.py
 
 | الدالة / method | السطر | الوصف |
@@ -14614,28 +14773,28 @@
 |---|---:|---|
 | `_pack()` | 27 | راجع التنفيذ والـcallers في الملف. |
 | `SeedPackTests.test_seed_packs_load_and_are_honest_drafts(self)` | 58 | راجع التنفيذ والـcallers في الملف. |
-| `SeedPackTests.test_load_is_deterministic(self)` | 77 | راجع التنفيذ والـcallers في الملف. |
-| `PromotionTests.test_tested_without_fixture_is_rejected(self)` | 86 | راجع التنفيذ والـcallers في الملف. |
-| `PromotionTests.test_tested_with_existing_fixture_is_runnable(self)` | 93 | راجع التنفيذ والـcallers في الملف. |
-| `PromotionTests.test_trusted_requires_false_positive_notes(self)` | 103 | راجع التنفيذ والـcallers في الملف. |
-| `PromotionTests.test_fixture_cannot_escape_the_root(self)` | 117 | راجع التنفيذ والـcallers في الملف. |
-| `PromotionTests.test_missing_fixture_is_rejected(self)` | 124 | راجع التنفيذ والـcallers في الملف. |
-| `SchemaTests.test_control_is_mandatory(self)` | 135 | راجع التنفيذ والـcallers في الملف. |
-| `SchemaTests.test_oracle_needs_expect_and_control(self)` | 141 | راجع التنفيذ والـcallers في الملف. |
-| `SchemaTests.test_unknown_probe_type_is_rejected(self)` | 148 | راجع التنفيذ والـcallers في الملف. |
-| `SchemaTests.test_unknown_top_level_key_is_rejected(self)` | 154 | راجع التنفيذ والـcallers في الملف. |
-| `SchemaTests.test_bad_category_is_rejected(self)` | 161 | راجع التنفيذ والـcallers في الملف. |
-| `SchemaTests.test_secret_in_mutation_is_rejected(self)` | 167 | راجع التنفيذ والـcallers في الملف. |
-| `SchemaTests.test_state_change_is_critical_and_never_runnable(self)` | 181 | راجع التنفيذ والـcallers في الملف. |
-| `SchemaTests.test_read_only_cannot_declare_a_write_method(self)` | 190 | راجع التنفيذ والـcallers في الملف. |
-| `SchemaTests.test_state_change_may_use_delete_but_stays_a_dossier(self)` | 197 | راجع التنفيذ والـcallers في الملف. |
-| `SchemaTests.test_auth_attempt_allows_post_but_rejects_put(self)` | 212 | راجع التنفيذ والـcallers في الملف. |
-| `SchemaTests.test_authn_tested_is_runnable_with_second_confirmation(self)` | 224 | راجع التنفيذ والـcallers في الملف. |
-| `SchemaTests.test_lint_returns_errors_without_raising(self)` | 239 | راجع التنفيذ والـcallers في الملف. |
-| `LoaderTests.test_duplicate_ids_and_bad_yaml_are_reported(self)` | 248 | راجع التنفيذ والـcallers في الملف. |
-| `LoaderTests.test_missing_directory_is_an_error(self)` | 274 | راجع التنفيذ والـcallers في الملف. |
-| `LoaderTests.test_load_pack_reports_the_file(self)` | 278 | راجع التنفيذ والـcallers في الملف. |
-| `LoaderTests.test_no_network_imports(self)` | 286 | راجع التنفيذ والـcallers في الملف. |
+| `SeedPackTests.test_load_is_deterministic(self)` | 79 | راجع التنفيذ والـcallers في الملف. |
+| `PromotionTests.test_tested_without_fixture_is_rejected(self)` | 88 | راجع التنفيذ والـcallers في الملف. |
+| `PromotionTests.test_tested_with_existing_fixture_is_runnable(self)` | 95 | راجع التنفيذ والـcallers في الملف. |
+| `PromotionTests.test_trusted_requires_false_positive_notes(self)` | 105 | راجع التنفيذ والـcallers في الملف. |
+| `PromotionTests.test_fixture_cannot_escape_the_root(self)` | 119 | راجع التنفيذ والـcallers في الملف. |
+| `PromotionTests.test_missing_fixture_is_rejected(self)` | 126 | راجع التنفيذ والـcallers في الملف. |
+| `SchemaTests.test_control_is_mandatory(self)` | 137 | راجع التنفيذ والـcallers في الملف. |
+| `SchemaTests.test_oracle_needs_expect_and_control(self)` | 143 | راجع التنفيذ والـcallers في الملف. |
+| `SchemaTests.test_unknown_probe_type_is_rejected(self)` | 150 | راجع التنفيذ والـcallers في الملف. |
+| `SchemaTests.test_unknown_top_level_key_is_rejected(self)` | 156 | راجع التنفيذ والـcallers في الملف. |
+| `SchemaTests.test_bad_category_is_rejected(self)` | 163 | راجع التنفيذ والـcallers في الملف. |
+| `SchemaTests.test_secret_in_mutation_is_rejected(self)` | 169 | راجع التنفيذ والـcallers في الملف. |
+| `SchemaTests.test_state_change_is_critical_and_never_runnable(self)` | 183 | راجع التنفيذ والـcallers في الملف. |
+| `SchemaTests.test_read_only_cannot_declare_a_write_method(self)` | 192 | راجع التنفيذ والـcallers في الملف. |
+| `SchemaTests.test_state_change_may_use_delete_but_stays_a_dossier(self)` | 199 | راجع التنفيذ والـcallers في الملف. |
+| `SchemaTests.test_auth_attempt_allows_post_but_rejects_put(self)` | 214 | راجع التنفيذ والـcallers في الملف. |
+| `SchemaTests.test_authn_tested_is_runnable_with_second_confirmation(self)` | 226 | راجع التنفيذ والـcallers في الملف. |
+| `SchemaTests.test_lint_returns_errors_without_raising(self)` | 241 | راجع التنفيذ والـcallers في الملف. |
+| `LoaderTests.test_duplicate_ids_and_bad_yaml_are_reported(self)` | 250 | راجع التنفيذ والـcallers في الملف. |
+| `LoaderTests.test_missing_directory_is_an_error(self)` | 276 | راجع التنفيذ والـcallers في الملف. |
+| `LoaderTests.test_load_pack_reports_the_file(self)` | 280 | راجع التنفيذ والـcallers في الملف. |
+| `LoaderTests.test_no_network_imports(self)` | 288 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_tls_hygiene_probe.py
 
@@ -14811,15 +14970,22 @@
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `Handler.log_message(self, *args)` | 16 | راجع التنفيذ والـcallers في الملف. |
-| `Handler.do_GET(self)` | 19 | راجع التنفيذ والـcallers في الملف. |
-| `VcsTests.setUpClass(cls)` | 43 | راجع التنفيذ والـcallers في الملف. |
-| `VcsTests.tearDownClass(cls)` | 50 | راجع التنفيذ والـcallers في الملف. |
-| `VcsTests.run_at(self, base)` | 54 | راجع التنفيذ والـcallers في الملف. |
-| `VcsTests.test_git_head_is_confirmed(self)` | 57 | راجع التنفيذ والـcallers في الملف. |
-| `VcsTests.test_a_soft_404_is_inconclusive(self)` | 62 | راجع التنفيذ والـcallers في الملف. |
-| `VcsTests.test_a_clean_host_is_negative(self)` | 66 | راجع التنفيذ والـcallers في الملف. |
-| `VcsTests.test_every_candidate_is_probed(self)` | 71 | راجع التنفيذ والـcallers في الملف. |
+| `Handler.log_message(self, *args)` | 20 | راجع التنفيذ والـcallers في الملف. |
+| `Handler.do_GET(self)` | 23 | راجع التنفيذ والـcallers في الملف. |
+| `VcsTests.setUpClass(cls)` | 57 | راجع التنفيذ والـcallers في الملف. |
+| `VcsTests.tearDownClass(cls)` | 64 | راجع التنفيذ والـcallers في الملف. |
+| `VcsTests.run_at(self, base)` | 68 | راجع التنفيذ والـcallers في الملف. |
+| `VcsTests.test_git_head_is_confirmed(self)` | 71 | راجع التنفيذ والـcallers في الملف. |
+| `VcsTests.test_a_soft_404_is_inconclusive(self)` | 76 | راجع التنفيذ والـcallers في الملف. |
+| `VcsTests.test_a_clean_host_is_negative(self)` | 80 | راجع التنفيذ والـcallers في الملف. |
+| `VcsTests.test_every_candidate_is_probed(self)` | 85 | راجع التنفيذ والـcallers في الملف. |
+| `VcsTests.test_svn_working_copy_database_is_confirmed(self)` | 92 | راجع التنفيذ والـcallers في الملف. |
+| `VcsTests.test_bazaar_branch_metadata_is_confirmed(self)` | 97 | راجع التنفيذ والـcallers في الملف. |
+| `VcsTests.test_cvs_entries_is_confirmed(self)` | 102 | راجع التنفيذ والـcallers في الملف. |
+| `VcsTests.test_servlet_descriptor_is_confirmed(self)` | 107 | راجع التنفيذ والـcallers في الملف. |
+| `VcsTests.test_a_403_where_the_control_is_404_is_a_candidate(self)` | 112 | راجع التنفيذ والـcallers في الملف. |
+| `VcsTests.test_legacy_four_candidates_catch_one_of_five_surfaces(self)` | 119 | راجع التنفيذ والـcallers في الملف. |
+| `VcsTests.test_full_table_catches_all_five_surfaces(self)` | 132 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_verbose_error_probe.py
 

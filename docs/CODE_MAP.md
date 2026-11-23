@@ -70,6 +70,7 @@
 - `app/capabilities/_query.py` — Locate a GET route and one query parameter for input-shape probes.
 - `app/capabilities/account_lockout_scope_probe.py` — Is the account lockout tied to the account, or only to the caller's address?
 - `app/capabilities/admin_bfla.py` — Admin route BFLA: is an admin-looking route reachable by a restricted user?
+- `app/capabilities/api_schema_exposure_probe.py` — An API schema served to an anonymous caller.
 - `app/capabilities/api_version_rollback.py` — Older API versions of a protected route are still served.
 - `app/capabilities/authenticated_cache_probe.py` — Is an authenticated page storable by a shared cache?
 - `app/capabilities/balance_inflation.py` — Balance inflation: does an order update accept a client quantity before a refund?
@@ -79,6 +80,7 @@
 - `app/capabilities/browser_client_probe.py` — Client-side classes that only a browser can prove.
 - `app/capabilities/bucket_listing_probe.py` — An object store that answers a listing request.
 - `app/capabilities/cache_deception_probe.py` — Does a private page become cacheable when a static suffix is appended?
+- `app/capabilities/client_side_path_traversal_probe.py` — Does a served script build a request path from a location value?
 - `app/capabilities/coupon_sqli.py` — Coupon SQL injection: does one quote turn a clean rejection into a DB error?
 - `app/capabilities/credential_stuffing_probe.py` — Is the failed-login counter shared across usernames and source addresses?
 - `app/capabilities/crlf_reflection_probe.py` — Does an encoded CRLF in one parameter reach the response header block?
@@ -139,6 +141,7 @@
 - `app/capabilities/source_map_probe.py` — Do the shipped scripts reference a readable source map?
 - `app/capabilities/ssi_injection_probe.py` — Server-side includes: does a directive in user input get evaluated?
 - `app/capabilities/ssrf_url_fetch.py` — SSRF URL fetch: does a URL-accepting field make the server fetch our canary?
+- `app/capabilities/static_alias_traversal_probe.py` — Does a static prefix escape its directory through an nginx/Apache alias?
 - `app/capabilities/tabnabbing_probe.py` — A link that opens a new tab and hands it a reference to this page.
 - `app/capabilities/tls_hygiene_probe.py` — Does the endpoint negotiate an obsolete TLS version or an untrusted certificate?
 - `app/capabilities/token_randomness_probe.py` — Are the tokens the application hands out distinguishable from a counter?
@@ -147,7 +150,7 @@
 - `app/capabilities/unicode_normalization_probe.py` — Does the application fold a value into a different form after reading it?
 - `app/capabilities/username_enum_probe.py` — Username enumeration by response differential.
 - `app/capabilities/uuid_insecurity_probe.py` — Identifiers that carry a timestamp, so the next one can be guessed.
-- `app/capabilities/vcs_exposure_probe.py` — Version-control metadata served by the web root.
+- `app/capabilities/vcs_exposure_probe.py` — Version-control metadata and deployment artifacts served by the web root.
 - `app/capabilities/verbose_error_probe.py` — Does a malformed request buy the caller a stack trace?
 - `app/capabilities/weak_password_policy_probe.py` — Does registration accept a password any policy should refuse?
 - `app/capabilities/websocket_origin_probe.py` — Does the WebSocket handshake validate Origin? (CSWSH precondition)
@@ -596,6 +599,7 @@
 - `tests/test_active_web_graphql_post.py` — GraphQL introspection on a POST-only endpoint, without opening the gate.
 - `tests/test_active_web_meta_refresh.py` — Regression: open redirect must see an HTML meta refresh, not only 3xx.
 - `tests/test_adapters.py` — Phase 17 decision 6 — adapter contracts: bounded local probes, pinned
+- `tests/test_api_schema_exposure_probe.py` — API schema exposure: three spellings of the same disclosure, plus controls.
 - `tests/test_api_specs.py` — Phase 17 decision 9 — API schema import (OpenAPI / GraphQL / .well-known)
 - `tests/test_api_version_rollback.py` — Older version, unknown-version control and hardened twin for the version probe.
 - `tests/test_auth_crawl_har.py` — Phase 17 decision 8 — authenticated crawling + role-diff + passive HAR import.
@@ -631,6 +635,7 @@
 - `tests/test_capability_bola_object_read.py` — BOLA object read: peer 2xx is a candidate, peer 403 is a negative.
 - `tests/test_capability_bola_query_read.py` — BOLA query read: owner/peer replay of an id-named query parameter.
 - `tests/test_capability_bola_transport.py` — BOLA reads follow the transport the server advertises, or prove ownership.
+- `tests/test_capability_client_side_path_traversal.py` — Client-side path traversal: source + sink + prefix, and the guards that stop it.
 - `tests/test_capability_coupon_sqli.py` — Coupon SQLi: a quote-triggered database error is confirmed, a clean echo is not.
 - `tests/test_capability_dynamic_price.py` — Dynamic price: catalog first, create response second, profile last.
 - `tests/test_capability_excessive_data.py` — Excessive data: peer object PII fields are reported, values are not.
@@ -642,6 +647,8 @@
 - `tests/test_capability_otp_reset_flow.py` — OTP reset: gated by default; a disclosed code is confirmed, not guessed.
 - `tests/test_capability_refund_without_return.py` — Refund without return: dossier by default, exact credit delta when allowed.
 - `tests/test_capability_ssrf_url_fetch.py` — SSRF: dossier by default; the callback canary is the only confirmation.
+- `tests/test_capability_static_alias_traversal.py` — Static alias traversal: a real outside file, a control, and the safe form.
+- `tests/test_capability_suggestion.py` — A capability finding admits its playbook as a suggestion, not just a finding.
 - `tests/test_capability_unauth_object_read.py` — Anonymous object read: no Authorization header, empty JSON is not evidence.
 - `tests/test_captcha_reuse.py` — Fixtures for the captcha-reuse check (2026-11-12).
 - `tests/test_capture_contradiction.py` — The capture may contradict a draft's own confirmation rule.
@@ -665,6 +672,7 @@
 - `tests/test_crlf_reflection_probe.py` — CRLF reflection: canary-only header, a header that always fires, a hardened twin.
 - `tests/test_crossdomain_policy_probe.py` — Policy surfaces: wildcard, named origins, absent, empty, unparsable, fallback.
 - `tests/test_csp_weakness_probe.py` — CSP: unsafe-inline plus a wildcard, a nonce policy, and an absent header.
+- `tests/test_cspt_alias_lab.py` — Run both detectors against the loopback CSPT/alias lab on three levels each.
 - `tests/test_csrf_phpinfo_second_order.py` — Three read-only verdicts, each judged from the response it actually read.
 - `tests/test_csrf_token_suppression.py` — A draft that says "no anti-CSRF token" must not fire when one is visible.
 - `tests/test_csv_injection_probe.py` — Three exports: armed, guarded, and one that drops the field.
@@ -747,6 +755,7 @@
 - `tests/test_oauth_request_review_probe.py` — OAuth authorize review: missing state/PKCE, implicit flow, bad redirects.
 - `tests/test_object_ids.py` — Regression tests for the generic object-identifier grammar.
 - `tests/test_onboarding.py` — Regression tests for the one-shot, gated onboarding POST.
+- `tests/test_open_redirect_bypass_levels.py` — Before/after: the open-redirect spellings against three filter shapes.
 - `tests/test_open_redirect_precondition.py` — A form field named `url` is not, by itself, a redirect sink.
 - `tests/test_oracles.py` — Regression tests for app.oracles: every branch of the decision rule.
 - `tests/test_origins.py` — بدون وصف على مستوى الملف
@@ -1064,6 +1073,7 @@
 - `tests/test_session_ipv6.py` — IPv6 targets must be able to hold a session.
 - `tests/test_signal_overrides.py` — Deterministic signal overrides (operator directive, 2026-10-21).
 - `tests/test_silent_failures.py` — Infrastructure failures must be loud, not an empty result (2026-10-28).
+- `tests/test_source_map_inline.py` — A source map embedded in the bundle is readable without a second request.
 - `tests/test_source_map_probe.py` — Source maps: a readable map with sourcesContent, a 404, and no reference.
 - `tests/test_ssi_injection_probe.py` — Three SSI surfaces: evaluating, echoing, and dropping the directive.
 - `tests/test_ssrf_xxe.py` — A-17: SSRF/XXE OAST-assisted probes.
@@ -1091,7 +1101,7 @@
 - `tests/test_upload_logout_detectors.py` — Fixtures for the upload-canary and logout-invalidation detectors (2026-11-11).
 - `tests/test_username_enum_probe.py` — Username enumeration: a leaky login, a hardened twin and the opt-in gate.
 - `tests/test_uuid_insecurity_probe.py` — Three identifier surfaces: v1, v4, and none.
-- `tests/test_vcs_exposure_probe.py` — Four VCS surfaces: git, svn, hg, and a soft-404 catch-all.
+- `tests/test_vcs_exposure_probe.py` — Eight VCS/artifact surfaces, a 403-where-404 case, and a soft-404 catch-all.
 - `tests/test_verbose_error_probe.py` — Verbose errors: a full trace, a single marker, and a generic answer.
 - `tests/test_wayback_origin.py` — بدون وصف على مستوى الملف
 - `tests/test_weak_password_policy_probe.py` — Weak password policy: dossier, an accepted weak password, a policy message.
@@ -1608,6 +1618,7 @@ CREATE TABLE IF NOT EXISTS playbook_experience (
 - `playbooks/boolean-param-access.yaml`
 - `playbooks/cache-poisoning-probe.yaml`
 - `playbooks/captcha-reuse.yaml`
+- `playbooks/client-side-path-traversal.yaml`
 - `playbooks/command-injection-probe.yaml`
 - `playbooks/cors-live-probe.yaml`
 - `playbooks/csrf-detection-methodology-state-changing-endpoint-with-no-a.yaml`
@@ -1651,6 +1662,7 @@ CREATE TABLE IF NOT EXISTS playbook_experience (
 - `playbooks/sqlmap-injection-probe.yaml`
 - `playbooks/ssrf-oob-probe.yaml`
 - `playbooks/ssti-probe.yaml`
+- `playbooks/static-alias-traversal.yaml`
 - `playbooks/stored-header-markup.yaml`
 - `playbooks/stored-markup-probe.yaml`
 - `playbooks/timing-attack-user-enum.yaml`

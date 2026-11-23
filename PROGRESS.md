@@ -7069,3 +7069,66 @@ after that test was added, agent-1's run measured:
 **Earlier post-fix run.** Before the matrix budget test was added, agent-2
 measured `Ran 3949 tests in 1232.755s`, `OK (skipped=2)`; the 3,950 run above
 is the final gate.
+
+## 2026-11-23 — write-up-trained detectors: CSPT, static alias, inline maps
+
+**Scope.** agent-1 read PortSwigger Research, Google Project Zero, Assetnote
+and Trail of Bits; nine patterns were extracted and recorded with their links
+in `docs/WRITEUP-PATTERNS-2026-11-23-agent1.md`.  Three became generic
+detectors; six stayed pending/dossier-only (JSON duplicate keys, cookie
+`$Version`, cache deception, CRLF desync, XS-Leaks, SAML — already covered —
+and browser-only client-side template injection).  No live site was scanned.
+
+**Client-side path traversal.** `client_side_path_traversal_probe` reads a
+page, up to six same-origin scripts (external and inline), and looks for a
+location source (`hash`/`search`/`pathname`, `document.URL`, `window.name`), a
+network sink (`fetch`, XHR `open` with an HTTP method, `axios`, `$.get/ajax/post`)
+and a path prefix joined to the value in one bounded window.  A numeric cast,
+`encodeURIComponent`, `encodeURI` or an allow-list in that window refuses the
+claim.  The verdict is `candidate` only: the scanner never builds or sends the
+traversed request.  GET only, at most seven requests, anonymous.
+
+**Static alias traversal.** `static_alias_traversal_probe` discovers a static
+prefix from an asset the inventory already serves, fetches one public
+reference file outside the root (`/robots.txt`, `/favicon.ico`,
+`/sitemap.xml`), and tries the off-by-slash, encoded-slash and encoded-dot
+shapes.  `confirmed` requires the same bytes/hash, the reference file not
+being served under the static prefix, and a random control under the same
+shape being refused; a catch-all becomes `inconclusive`; a 2xx with different
+bytes is `candidate`.  GET only, at most 24 requests, anonymous.
+
+**Inline source maps.** `source_map_probe` now decodes a `data:`
+`sourceMappingURL` in memory (base64 or percent-encoded, 2 MB cap) instead of
+skipping it; the bundle already carries the map, so no second request is made.
+`raw["inline"]` records the shape.
+
+**Wiring.** Both probes are in the default `bypass_probes` plan, and
+`capabilities` admits modules that declare `ANONYMOUS` when no owner session is
+bound.  A capability finding carries a reserved `capability<module>` token;
+`playbook_engine` treats that namespace as Tier B evidence, so the suggestion
+card names the detector without restating its mechanism.  The two suggestion
+cards (`playbooks/`) are `tier: tested`, `auto_try: false`; the two technique
+packs are `read_only` drafts with controls.  The alias card deliberately keeps
+the vendor word `apache` out of its evidence text: adding it lowered
+`cve-2021-41773` from 0.3553 to 0.3401 (below 0.35) only by raising that
+token's document frequency, and the known-class test is a regression gate.
+
+**Lab evidence.** `labs/cspt-alias-lab` (loopback, in-memory) returned
+`candidate` for CSPT exact/renamed/structural/inline shapes, `negative` for
+the numeric control, `confirmed` for `/static`, `/assets`, `/media`, and
+`negative` for `/safe`; the full output and hashes are in
+`docs/CSPT-ALIAS-EVIDENCE-2026-11-23.md`.  `labs/cspt-alias-lab/run_detectors.py`
+reproduces it.
+
+**Tests.** 55 focused tests (CSPT 12, alias 7, inline maps 4, loopback lab 6,
+suggestion 4, techniques 22) passed.  Full suite on Kali `192.168.8.112`:
+`Ran 4032 tests in 1209.277s`, `OK (skipped=2)`, zero failures, under
+`Agent Talk/SUITE_LOCK.md`.  `scripts/update_docs.py --check` and
+`scripts/build_curriculum_index.py --check` are current.  Two commits, no
+push; `main` untouched.
+
+**Limitations.** The CSPT claim is static: a real browser confirmation is
+still required, and an encoded value that reaches the server unchanged is a
+server-normalisation question.  The alias claim covers one directory above the
+prefix and public reference files only; no credential or configuration file
+is requested.  Six patterns remain pending/dossier-only in the pattern note.
