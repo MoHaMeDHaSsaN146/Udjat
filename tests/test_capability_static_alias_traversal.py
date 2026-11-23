@@ -11,16 +11,19 @@ from tests.capability_support import Response
 BASE = "http://127.0.0.1:9"
 ROBOTS = b"User-agent: *\nDisallow: /udjat-canary\n"
 CSS = b"body { color: #111; }\n"
+GENERIC = b"<html><body><div id=\"app\">loading</div></body></html>\n"
 
 
 class AliasFixture:
     """An opener that models one or more nginx alias prefixes."""
 
     def __init__(self, prefixes=("/static",), *, safe=False,
-                 catch_all=False, outside=True, only=""):
+                 catch_all=False, generic_catch_all=False, outside=True,
+                 only=""):
         self.prefixes = prefixes
         self.safe = safe
         self.catch_all = catch_all
+        self.generic_catch_all = generic_catch_all
         self.outside = outside
         self.only = only
         self.calls: list[str] = []
@@ -45,6 +48,12 @@ class AliasFixture:
                     if self.outside else Response(404))
         if decoded in ("/favicon.ico", "/sitemap.xml"):
             return Response(404)
+        if self.generic_catch_all and not any(
+                decoded == prefix + "/a.css" for prefix in self.prefixes) \
+                and not (self.safe and decoded == "/safe/a.css"):
+            # A SPA shell or soft-404: every unknown path, including the
+            # traversal variants and the random control, gets the same page.
+            return Response(200, body=GENERIC, ctype="text/html")
         for prefix in self.prefixes:
             if decoded == prefix + "/a.css":
                 return Response(200, body=CSS, ctype="text/css")
@@ -103,6 +112,14 @@ class StaticAliasTraversalTests(unittest.TestCase):
         fixture = AliasFixture(prefixes=("/static",), catch_all=True)
         results = module.run(_context(fixture, _routes("/static/a.css")))
         self.assertEqual([r.verdict for r in results], ["inconclusive"])
+
+    def test_generic_catch_all_is_inconclusive_not_candidate(self):
+        # Regression for F2: the control does not echo the reference file, so
+        # comparing the variant to the reference alone used to yield candidate.
+        fixture = AliasFixture(prefixes=("/static",), generic_catch_all=True)
+        results = module.run(_context(fixture, _routes("/static/a.css")))
+        self.assertEqual([r.verdict for r in results], ["inconclusive"])
+        self.assertNotIn("candidate", [r.verdict for r in results])
 
     def test_no_reference_file_is_inconclusive(self):
         fixture = AliasFixture(prefixes=("/static",), outside=False)

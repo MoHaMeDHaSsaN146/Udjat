@@ -24,7 +24,7 @@ On Linux/macOS use `.venv/bin/python`. Open `http://127.0.0.1:8000`. The default
 
 The **System** page (`/system`) restarts the server in place: it respawns with the exact command it was launched with and the fresh interpreter reloads edited Python sources, so code changes never need a manual kill/start on the box. The restart is refused while scans or fuzz jobs are running unless the operator ticks force. Both `python -m app.web` and uvicorn launches are handled.
 
-`UDJAT_DISABLE_SCHEDULER=1` disables the background scheduler for testing. Optional integrations use `GITHUB_TOKEN`, `NVD_API_KEY`, `LLM_API_BASE`, `LLM_API_KEY`, `LLM_MODEL`, `NOTIFY_WEBHOOK_URL` and `NOTIFY_ON`; see the generated code map for consumers. LLM settings are optional for recon.
+`UDJAT_DISABLE_SCHEDULER=1` disables the background scheduler for testing. Optional integrations use `GITHUB_TOKEN`, `UDJAT_NVD_API_KEY` (legacy `NVD_API_KEY` is still read), `LLM_API_BASE`, `LLM_API_KEY`, `LLM_MODEL`, `NOTIFY_WEBHOOK_URL` and `NOTIFY_ON`; see the generated code map for consumers. NVD key handling, the 6-second/50-per-30-second limits, the two-hour floor and the required attribution are in `docs/NVD-FEED.md`. LLM settings are optional for recon.
 
 ```text
 python -m app --list-collectors

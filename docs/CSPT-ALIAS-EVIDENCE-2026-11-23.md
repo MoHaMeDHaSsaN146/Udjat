@@ -22,20 +22,21 @@ cd ~/hgfs/Udjat
 | Alias | `/static` | prefix 1 | `confirmed` | variant `off-by-slash` |
 | Alias | `/assets` | prefix 2 | `confirmed` | variant `off-by-slash` |
 | Alias | `/media` | prefix 3 | `confirmed` | variant `off-by-slash` |
-| Alias | `/safe` | control | `negative` | no prefix |
+| Alias | `/safe` | control | `negative` | trailing-slash prefix; all three variants refused |
 
 The alias confirmation compares SHA-256 prefixes of the response bodies, not
 status codes: `/static../robots.txt` must equal `/robots.txt`, while
 `/static/robots.txt` and `/static../udjat-<random>.txt` must both be refused.
-A catch-all route returns `inconclusive` (tested separately).
+A catch-all route returns `inconclusive` (tested separately): both a control
+that echoes the reference file and a generic 200 page/soft-404 are covered.
 
 ## Focused tests (Kali)
 
 ```
 tests.test_capability_client_side_path_traversal   12
-tests.test_capability_static_alias_traversal        7
+tests.test_capability_static_alias_traversal        8
 tests.test_source_map_inline                        4
-tests.test_cspt_alias_lab                           6
+tests.test_cspt_alias_lab                           5
 tests.test_capability_suggestion                    4
 tests.test_techniques                              22
                                      total         55   OK

@@ -7073,11 +7073,12 @@ is the final gate.
 ## 2026-11-23 — write-up-trained detectors: CSPT, static alias, inline maps
 
 **Scope.** agent-1 read PortSwigger Research, Google Project Zero, Assetnote
-and Trail of Bits; nine patterns were extracted and recorded with their links
-in `docs/WRITEUP-PATTERNS-2026-11-23-agent1.md`.  Three became generic
-detectors; six stayed pending/dossier-only (JSON duplicate keys, cookie
+and Trail of Bits; twelve pattern rows were recorded with their links in
+`docs/WRITEUP-PATTERNS-2026-11-23-agent1.md`.  Three became generic
+detectors; nine stayed pending/dossier-only (JSON duplicate keys, cookie
 `$Version`, cache deception, CRLF desync, XS-Leaks, SAML — already covered —
-and browser-only client-side template injection).  No live site was scanned.
+browser-only client-side template injection, server-side prototype pollution,
+and WebSocket per-message authorization).  No live site was scanned.
 
 **Client-side path traversal.** `client_side_path_traversal_probe` reads a
 page, up to six same-origin scripts (external and inline), and looks for a
@@ -7094,8 +7095,10 @@ reference file outside the root (`/robots.txt`, `/favicon.ico`,
 `/sitemap.xml`), and tries the off-by-slash, encoded-slash and encoded-dot
 shapes.  `confirmed` requires the same bytes/hash, the reference file not
 being served under the static prefix, and a random control under the same
-shape being refused; a catch-all becomes `inconclusive`; a 2xx with different
-bytes is `candidate`.  GET only, at most 24 requests, anonymous.
+shape being refused; a catch-all becomes `inconclusive` (both the control
+that echoes the reference file and a generic 200/soft-404 are compared
+against the control's own body); a 2xx with different bytes is `candidate`.
+GET only, at most 24 requests, anonymous.
 
 **Inline source maps.** `source_map_probe` now decodes a `data:`
 `sourceMappingURL` in memory (base64 or percent-encoded, 2 MB cap) instead of
@@ -7120,7 +7123,7 @@ the numeric control, `confirmed` for `/static`, `/assets`, `/media`, and
 `docs/CSPT-ALIAS-EVIDENCE-2026-11-23.md`.  `labs/cspt-alias-lab/run_detectors.py`
 reproduces it.
 
-**Tests.** 55 focused tests (CSPT 12, alias 7, inline maps 4, loopback lab 6,
+**Tests.** 55 focused tests (CSPT 12, alias 8, inline maps 4, loopback lab 5,
 suggestion 4, techniques 22) passed.  Full suite on Kali `192.168.8.112`:
 `Ran 4032 tests in 1209.277s`, `OK (skipped=2)`, zero failures, under
 `Agent Talk/SUITE_LOCK.md`.  `scripts/update_docs.py --check` and
@@ -7132,3 +7135,88 @@ still required, and an encoded value that reaches the server unchanged is a
 server-normalisation question.  The alias claim covers one directory above the
 prefix and public reference files only; no credential or configuration file
 is requested.  Six patterns remain pending/dossier-only in the pattern note.
+
+## 2026-11-23 (round 2) — Bugcrowd/PT patterns and catch-all control fix
+
+**Scope.** agent-1 read Bugcrowd (TE.0 request smuggling; sink-first RCE
+pathways) and Positive Technologies (Standoff Bug Bounty 2025 review) as full
+articles, not indexes.  The source table, dates and extracted patterns are in
+`docs/WRITEUP-PATTERNS-2026-11-23-agent1-round2.md`.  PT is reachable from the
+external reader (HTTP 200) but still returns no connection from the Kali VM,
+so it is recorded as available outside Kali only.
+
+**Extraction result.** TE.0 stays a dossier: the confirming request can be
+processed for another user, so it is not automated.  The RCE article is a
+sink-first taxonomy; command injection, SSTI, upload and LFI are already
+covered, and the only new read-only candidate (an arithmetic canary on
+expression-like parameters) is recorded as pending rather than added without
+a control pair.  PT's 58% access-control share supports the existing
+BOLA/authz-matrix direction; no new detector follows from the statistics.
+
+**F2 fix (catch-all control).** `static_alias_traversal_probe` now compares
+each traversal-shaped 200 with the random control's own body, not only with
+the reference file.  A generic 200 page or soft-404 therefore becomes
+`inconclusive`, while the echo-the-reference control still does.  Regression:
+`tests.test_capability_static_alias_traversal` gained
+`test_generic_catch_all_is_inconclusive_not_candidate`; the focused module is
+8 tests.
+
+**Documentation corrections (F1, F4–F7).** The pattern note now says twelve
+rows (three implemented, nine pending), marks category-root links as topic
+indexes, and records server-side prototype pollution as a dossier
+(`docs/CHECK_DOSSIER_sspp-and-swagger-ui-2026-11-23.md`) rather than a probe.
+The evidence note now gives `/safe` its actual reason (`negative`: a
+trailing-slash prefix whose three variants were refused), states that both an
+echo and a generic catch-all become `inconclusive`, and reports the measured
+counts (alias 8, lab 5, total 55).  Both new detectors' docstrings state the
+shared 160-request `bypass_probes` context, so a `blocked` verdict from budget
+exhaustion is not read as a clean result.
+
+**Checks.** Focused on Kali: `Ran 25 tests ... OK` for
+`test_capability_static_alias_traversal`, `test_capability_client_side_path_traversal`
+and `test_cspt_alias_lab`.  The loopback reproducer still returns
+`candidate` for the four CSPT shapes, `negative` for the numeric control,
+`confirmed` for `/static`, `/assets`, `/media`, and `negative` for `/safe`.
+
+## 2026-11-23 (round 2) — NVD CVE API 2.0 gateway
+
+**Module.** `app/nvd_feed.py` is the only place that builds an NVD request.
+The watchlist's existing matcher (`app/watchlist/sync.py`) calls it for
+transport, so the per-software CPE/version matching and `alerts` rows are
+unchanged.  The key is read from `UDJAT_NVD_API_KEY`, the legacy
+`NVD_API_KEY`, or `data/nvd_key` (gitignored); it is sent only as the
+`apiKey` header and is excluded from `repr`, state, `status()`, logs and
+exception text.  `data/nvd_key` is not tracked (`.gitignore: /data/`).
+
+**Limits.** `MIN_INTERVAL = 6.0 s` between every request even with a key; a
+sliding 50-request/30-second window; a two-hour `UPDATE_FLOOR`; a
+cross-process file lock (`fcntl`/`msvcrt`) so two callers cannot use the key
+concurrently; a 120-day cap on `lastMod` windows and a 2-minute overlap.
+`refresh()` uses `lastModStartDate`/`lastModEndDate` from the stored
+`last_mod_end`; `first_load(days=0)` asks for the full keyword history
+(default 30 days, `max_pages` caps the expensive form).
+
+**Watchlist wiring.** `sync_all()` asks `nvd_feed.due()` before the NVD
+branch.  Inside the two-hour floor it skips NVD only
+(`summary["nvd_skipped"]`) and still runs searchsploit/OSV/KEV/EPSS; after at
+least one successful NVD row with no NVD errors it calls
+`nvd_feed.mark_run()`.  A failed `refresh()`/`first_load()` no longer
+advances the watermark.
+
+**Live evidence (agent-2, Kali).** 3 keyed requests, 6 seconds apart, 7 CVEs
+stored; `status` after the run: `key_configured=true`, `requests=3`,
+`min_interval=6.0`, `floor_hours=2.0`.  `due()` on that live state returned
+`False` with the next permitted time, proving the floor gate reads the real
+watermark.  Key-string search over tracked files: zero matches.
+
+**Review fixes.** Agent-1's independent review found two blockers (the
+watchlist path bypassed the two-hour floor; a failed refresh advanced the
+watermark) plus the key-name mismatch and the test import.  All four are
+fixed with regressions; `tests.test_nvd_feed` is **28/28 OK** on Kali.
+Remaining notes: the Windows `msvcrt` lock branch is not exercised by the
+Kali suite, and `first_load`'s default is still a 30-day recent window
+(`days=0` is the full baseline).
+
+**Attribution.** The exact NVD sentence is in `docs/NVD-FEED.md`, in
+`app/nvd_feed.ATTRIBUTION`, and at the end of the Markdown report:
+“This product uses the NVD API but is not endorsed or certified by the NVD.”

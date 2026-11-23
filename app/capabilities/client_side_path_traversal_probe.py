@@ -27,7 +27,10 @@ operator gets the script, line, sink, source and prefix to confirm in a browser
 with a harmless canary.
 
 GET only; one page + at most six scripts; no request is ever built from the
-source value, and no script text is stored.
+source value, and no script text is stored.  ``bypass_probes`` runs eight
+modules against one shared 160-request context, so a ``blocked`` verdict with
+"request budget exhausted" means the module never got to look — it is not a
+clean result.
 """
 from __future__ import annotations
 

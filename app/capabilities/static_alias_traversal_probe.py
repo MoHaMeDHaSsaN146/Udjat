@@ -25,7 +25,10 @@ public file can be compared the verdict is ``inconclusive``, never ``negative``:
 an untested prefix is not a clean one.
 
 GET only, at most four prefixes and 24 requests; bodies are compared and
-hashed, never stored.
+hashed, never stored.  ``bypass_probes`` runs eight modules against one
+shared 160-request context, so an earlier module can exhaust the budget and
+leave this one ``blocked`` with "request budget exhausted" — that is a
+missing verdict, not a clean prefix.
 """
 from __future__ import annotations
 
@@ -212,6 +215,16 @@ def run(ctx: Context) -> list[Result]:
                          "inside_status": inside_status,
                          "control_status": int(control.get("status") or 0),
                          "content_type": ctype})]
+            if 200 <= status < 300 and body and _compare(body, control_body):
+                # The random control and the traversal-shaped path return the
+                # same page: the route is a generic catch-all, so a 200 here
+                # says nothing about an alias.  Comparing against the
+                # reference file alone missed this shape (candidate noise).
+                indeterminate = True
+                evidence.append(
+                    f"{prefix} {label}: same page as the random control "
+                    f"(status={status}, bytes={len(body)}); a catch-all")
+                continue
             if 200 <= status < 300 and body:
                 candidates.append(Result(
                     NAME, CATEGORY, "candidate",
