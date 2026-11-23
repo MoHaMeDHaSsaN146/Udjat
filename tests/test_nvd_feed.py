@@ -205,6 +205,18 @@ class IncrementalTests(Base):
         self.assertNotIn("lastModStartDate", fake.calls[0][0])
         self.assertIn("keywordSearch=log4j", fake.calls[0][0])
 
+    def test_first_load_feeds_the_watchlist(self):
+        from app.watchlist import sync
+
+        client, _ = self.client([
+            {"totalResults": 1, "vulnerabilities": [self._cve("CVE-1")]}])
+        with mock.patch.object(sync, "ingest",
+                               return_value={"alerts": 1, "rows": 1,
+                                             "skipped": 0}) as ingest:
+            summary = nvd_feed.first_load(["log4j"], client=client)
+        self.assertEqual(summary["alerts"], 1)
+        self.assertEqual(len(ingest.call_args[0][0]), 1)
+
     def test_refresh_inside_the_floor_makes_no_request(self):
         client, fake = self.client([])
         client.mark_run(last_mod_end=nvd_feed.datetime.now(nvd_feed.timezone.utc))
@@ -248,6 +260,8 @@ class FailureTests(Base):
             client.get({"cveId": "CVE-1"})
         self.assertIn(nvd_feed.BACKOFF_429, self.clock.sleeps)
         self.assertEqual(client.state()["requests"], 0)
+        # A failed attempt still counts for pacing, so a retry cannot hammer.
+        self.assertGreater(client.state()["last_request"], 0)
 
     def test_refresh_failure_keeps_the_watermark(self):
         old = "2026-11-01T00:00:00.000"
@@ -402,6 +416,36 @@ class ReportAttribution(ProjectCase):
         text = report.to_markdown(rep)
         last = [line for line in text.splitlines() if line.strip()][-1]
         self.assertIn(nvd_feed.ATTRIBUTION, last)
+
+
+class WatchlistFeedTests(unittest.TestCase):
+    """The gateway's fetch must become watchlist alerts, not only a cache."""
+
+    def test_ingest_adds_an_alert_for_a_matching_row(self):
+        from app.watchlist import store, sync
+
+        row = {"id": 7, "software_name": "log4j", "version": "2.14.1"}
+        items = [{"cve": {"id": "CVE-X", "descriptions": [
+            {"lang": "en", "value": "log4j"}]}}]
+        with mock.patch.object(store, "list_tech", return_value=[row]), \
+                mock.patch.object(store, "add_alert", return_value=1) as add, \
+                mock.patch.object(sync, "_cpe_products",
+                                  return_value={"log4j"}), \
+                mock.patch.object(sync, "_cve_matches", return_value=True):
+            result = sync.ingest(items)
+        self.assertEqual(result, {"rows": 1, "alerts": 1, "skipped": 0})
+        add.assert_called_once()
+
+    def test_ingest_skips_items_without_cpe(self):
+        from app.watchlist import store, sync
+
+        row = {"id": 7, "software_name": "log4j", "version": None}
+        items = [{"cve": {"id": "CVE-X"}}]
+        with mock.patch.object(store, "list_tech", return_value=[row]), \
+                mock.patch.object(sync, "_cpe_products", return_value=set()):
+            result = sync.ingest(items)
+        self.assertEqual(result["alerts"], 0)
+        self.assertEqual(result["skipped"], 1)
 
 
 if __name__ == "__main__":

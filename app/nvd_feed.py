@@ -149,6 +149,9 @@ class _FileLock:
                 flags = fcntl.LOCK_EX | (0 if blocking else fcntl.LOCK_NB)
                 fcntl.flock(handle.fileno(), flags)
             else:  # pragma: no cover - Windows
+                # msvcrt locks a byte range from the current position; a+b
+                # starts at EOF, so lock byte 0 explicitly.
+                handle.seek(0)
                 mode = msvcrt.LK_LOCK if blocking else msvcrt.LK_NBLCK
                 msvcrt.locking(handle.fileno(), mode, 1)
         except OSError:
@@ -238,6 +241,16 @@ class NvdClient:
             window = [stamp for stamp in window if now - stamp < WINDOW_SECONDS]
         state["window"] = window
 
+    def _record(self, state: dict, *, success: bool) -> None:
+        """A failed attempt still counts for pacing; only success counts as a request."""
+        stamp = self.now()
+        state["last_request"] = stamp
+        state["window"] = [float(s) for s in state.get("window") or []
+                           if stamp - float(s) < WINDOW_SECONDS] + [stamp]
+        if success:
+            state["requests"] = int(state.get("requests") or 0) + 1
+        self._save(state)
+
     # -- transport -----------------------------------------------------
     def get(self, params: dict, *, blocking: bool = False,
             allow_without_key: bool = False) -> dict:
@@ -263,20 +276,18 @@ class NvdClient:
             except urllib.error.HTTPError as exc:
                 if exc.code == 429:
                     self.sleeper(BACKOFF_429)
+                    self._record(state, success=False)
                     raise NvdError("NVD rate limit (429); one backoff spent, "
                                    "watermark unchanged") from exc
+                self._record(state, success=False)
                 if exc.code in (403, 404):
                     raise NvdError(f"NVD rejected the request (HTTP {exc.code})"
                                    "; the key or the query is wrong") from exc
                 raise NvdError(f"NVD request failed (HTTP {exc.code})") from exc
             except (OSError, ValueError, TimeoutError) as exc:
+                self._record(state, success=False)
                 raise NvdError(f"NVD request failed: {exc}") from exc
-            stamp = self.now()
-            state["last_request"] = stamp
-            state["window"] = [float(s) for s in state.get("window") or []
-                               if stamp - float(s) < WINDOW_SECONDS] + [stamp]
-            state["requests"] = int(state.get("requests") or 0) + 1
-            self._save(state)
+            self._record(state, success=True)
             if not isinstance(payload, dict):
                 raise NvdError("NVD returned a non-object body")
             return payload
@@ -470,6 +481,18 @@ def mark_run(last_mod_end: datetime | None = None) -> None:
     client().mark_run(last_mod_end=last_mod_end)
 
 
+def _alerts(items: list[dict]) -> int:
+    """Feed fetched CVEs into the watchlist; a bad row must not lose the data."""
+    if not items:
+        return 0
+    try:
+        from app.watchlist import sync as watch_sync
+        return int(watch_sync.ingest(items).get("alerts") or 0)
+    except Exception as exc:  # noqa: BLE001 - the cache is already written
+        log.warning("watchlist ingest skipped: %s", exc)
+        return 0
+
+
 def _keywords(explicit: list[str] | None) -> list[str]:
     if explicit:
         return [str(k).strip() for k in explicit if str(k).strip()]
@@ -502,7 +525,7 @@ def first_load(keywords: list[str] | None = None, *, days: int = 30,
              else end - timedelta(days=max(1, min(days, MAX_RANGE.days))))
     before = int(client.state().get("requests") or 0)
     summary = {"mode": "first_load", "keywords": names, "requests": 0,
-               "cves": 0, "errors": [],
+               "cves": 0, "alerts": 0, "errors": [],
                "window": ["full" if start is None else _iso(start), _iso(end)]}
     if not names:
         summary["skipped"] = "the watchlist has no software names yet"
@@ -511,6 +534,7 @@ def first_load(keywords: list[str] | None = None, *, days: int = 30,
         try:
             items = client.fetch_window(name, start, end, max_pages=max_pages)
             summary["cves"] += store(items)
+            summary["alerts"] += _alerts(items)
         except NvdError as exc:
             summary["errors"].append(f"{name}: {exc}")
             break  # a rejected key or a busy lock stops the run, not retries
@@ -537,7 +561,7 @@ def refresh(keywords: list[str] | None = None, *, force: bool = False,
     names = _keywords(keywords)
     before = int(client.state().get("requests") or 0)
     summary = {"mode": "refresh", "keywords": names, "requests": 0,
-               "cves": 0, "errors": [], "window": [_iso(start), _iso(now)]}
+               "cves": 0, "alerts": 0, "errors": [], "window": [_iso(start), _iso(now)]}
     if not names:
         summary["skipped"] = "the watchlist has no software names yet"
         return summary
@@ -545,6 +569,7 @@ def refresh(keywords: list[str] | None = None, *, force: bool = False,
         try:
             items = client.fetch_window(name, start, now, max_pages=max_pages)
             summary["cves"] += store(items)
+            summary["alerts"] += _alerts(items)
         except NvdError as exc:
             summary["errors"].append(f"{name}: {exc}")
             break

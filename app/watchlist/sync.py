@@ -165,6 +165,46 @@ def _cve_matches(cve: dict, software: str, version: str | None) -> bool:
     return False
 
 
+def match_items(row: dict, items: list[dict]) -> tuple[int, list[str], int]:
+    """Match raw NVD ``vulnerabilities`` items against one watchlist row.
+
+    The single matcher used by the per-row sync and by the gateway's
+    first-load/refresh path, so a CVE stored by the feed becomes an alert by
+    exactly the same rule that a sync uses.
+    """
+    software, version = row['software_name'], row.get('version')
+    new, matched, skipped = 0, [], 0
+    for item in items:
+        cve = item.get('cve', {}) if isinstance(item, dict) else {}
+        if not cve.get('id'):
+            continue
+        if not _cpe_products(cve):
+            skipped += 1
+            continue
+        if not _cve_matches(cve, software, version):
+            continue
+        matched.append(cve['id'])
+        descs = [d.get('value', '') for d in cve.get('descriptions', [])
+                 if d.get('lang') == 'en']
+        title = (descs[0] if descs else cve['id'])[:300]
+        if store.add_alert(row['id'], 'nvd', cve['id'], title,
+                           _cve_severity(cve)) is not None:
+            new += 1
+    return new, matched, skipped
+
+
+def ingest(items: list[dict]) -> dict:
+    """Feed raw NVD items into every watchlist row; returns alert counts."""
+    total = {"rows": 0, "alerts": 0, "skipped": 0}
+    for row in store.list_tech():
+        new, matched, skipped = match_items(row, items)
+        total["alerts"] += new
+        total["skipped"] += skipped
+        if matched:
+            total["rows"] += 1
+    return total
+
+
 def _sync_nvd_row(row: dict, since_iso: str | None) -> tuple[int, list[str], int]:
     """Exhaust all pages/windows; raise on source failure to retain watermark."""
     software, version = row['software_name'], row.get('version')
@@ -181,20 +221,10 @@ def _sync_nvd_row(row: dict, since_iso: str | None) -> tuple[int, list[str], int
             if data is None:
                 raise RuntimeError(f'NVD sync failed for {software}; last_checked unchanged')
             items = data.get('vulnerabilities', [])
-            for item in items:
-                cve = item.get('cve', {})
-                if not cve.get('id'):
-                    continue
-                if not _cpe_products(cve):
-                    skipped += 1
-                    continue
-                if not _cve_matches(cve, software, version):
-                    continue
-                matched.append(cve['id'])
-                descs = [d.get('value','') for d in cve.get('descriptions',[]) if d.get('lang') == 'en']
-                title = (descs[0] if descs else cve['id'])[:300]
-                if store.add_alert(row['id'], 'nvd', cve['id'], title, _cve_severity(cve)) is not None:
-                    new += 1
+            page_new, page_matched, page_skipped = match_items(row, items)
+            new += page_new
+            matched.extend(page_matched)
+            skipped += page_skipped
             total = int(data.get('totalResults', len(items)))
             offset += len(items)
             if offset >= total:

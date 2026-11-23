@@ -23,8 +23,9 @@ it in `README.md`, a report, a commit message or a shared chat.
 | At most 50 requests per 30 seconds with a key | sliding window in `NvdClient._pace`; a caller that would exceed it sleeps |
 | At least 6 seconds between requests, even with a key | `MIN_INTERVAL = 6.0`, measured from the last request timestamp |
 | No more than one refresh every two hours | `UPDATE_FLOOR = 2h`; `refresh()` refuses inside it, and `sync_all()` skips its NVD branch via `due()` |
-| No concurrent use of the key | cross-process `_FileLock` (`fcntl` on POSIX, `msvcrt` on Windows); a second process gets `NvdBusy` instead of a parallel request |
+| No concurrent use of the key | cross-process `_FileLock` (`fcntl` on POSIX, `msvcrt` on Windows — byte 0 is locked explicitly); a second process gets `NvdBusy` instead of a parallel request |
 | A failed request keeps the watermark | `refresh()`/`first_load()` call `mark_run()` only when `errors` is empty |
+| A failed attempt still paces | `_record(state, success=False)` writes the timestamp for every attempt; only a success increments `requests` |
 
 A 429 spends one 30-second backoff and raises; it never retries in a loop.
 
@@ -41,6 +42,11 @@ A 429 spends one 30-second backoff and raises; it never retries in a loop.
   calls the gateway for transport; `due()` gates the NVD branch so repeated
   Sync clicks inside the two-hour floor do not spend the key.  The branch is
   skipped for NVD only — searchsploit, OSV, KEV and EPSS still run.
+- `sync.match_items(row, items)` is the single matcher, and
+  `sync.ingest(items)` runs it across every watchlist row.  `first_load()` and
+  `refresh()` call it after caching, so a CVE the feed fetched becomes a
+  watchlist alert by the same rule as a manual sync; their summaries carry
+  `alerts` next to `cves`.
 
 ## Status and evidence
 
@@ -52,7 +58,14 @@ python -m app.nvd_feed refresh
 
 The 2026-11-23 live check on Kali made **3 keyed requests** (6 seconds apart),
 stored **7 CVEs**, and left `last_run` set; the key was read from
-`data/nvd_key` and never appeared in the state file or output.
+`data/nvd_key` and never appeared in the state file or output.  Measured
+details: the second request started **7.22 s** after the first, the immediate
+`refresh()` was refused with `skipped: two-hour floor`, a forked process got
+`BUSY`, `due()` returned `[false, "2026-11-23T13:42:12.000"]`, and a `grep`
+for the key in `data/nvd/state.json` and `data/nvd/nvd.db` returned 0.
+
+`tests/test_nvd_feed.py` covers all of the above offline (injected transport
+and clock): 31 tests.
 
 ## Attribution
 

@@ -4990,30 +4990,32 @@
 | `_parse(value: str | None)` | 123 | راجع التنفيذ والـcallers في الملف. |
 | `_FileLock.__init__(self, path: Path)` | 138 | راجع التنفيذ والـcallers في الملف. |
 | `_FileLock.acquire(self, blocking: bool=True)` | 142 | راجع التنفيذ والـcallers في الملف. |
-| `_FileLock.release(self)` | 160 | راجع التنفيذ والـcallers في الملف. |
-| `_default_transport(url: str, headers: dict, timeout: int)` | 180 | راجع التنفيذ والـcallers في الملف. |
-| `NvdClient._load(self)` | 198 | راجع التنفيذ والـcallers في الملف. |
-| `NvdClient._save(self, state: dict)` | 212 | راجع التنفيذ والـcallers في الملف. |
-| `NvdClient.state(self)` | 219 | راجع التنفيذ والـcallers في الملف. |
-| `NvdClient._pace(self, state: dict)` | 225 | راجع التنفيذ والـcallers في الملف. |
-| `NvdClient.get(self, params: dict, *, blocking: bool=False, allow_without_key: bool=False)` | 242 | راجع التنفيذ والـcallers في الملف. |
-| `NvdClient.fetch_window(self, keyword: str, start: datetime | None, end: datetime | None, *, max_pages: int | None=None)` | 287 | Fetch one keyword.  ``start=None`` asks for the full history. |
-| `NvdClient.mark_run(self, *, last_mod_end: datetime | None=None)` | 323 | راجع التنفيذ والـcallers في الملف. |
-| `due(client: NvdClient | None=None, *, now: datetime | None=None)` | 331 | Whether the two-hour floor permits another NVD run. |
-| `_db_path()` | 366 | راجع التنفيذ والـcallers في الملف. |
-| `_connect()` | 370 | راجع التنفيذ والـcallers في الملف. |
-| `_metric(cve: dict)` | 379 | راجع التنفيذ والـcallers في الملف. |
-| `_description(cve: dict)` | 392 | راجع التنفيذ والـcallers في الملف. |
-| `store(items: list[dict])` | 399 | Upsert NVD ``vulnerabilities`` rows; returns the number of CVEs written. |
-| `lookup(cve_id: str)` | 430 | راجع التنفيذ والـcallers في الملف. |
-| `counts()` | 442 | راجع التنفيذ والـcallers في الملف. |
-| `client()` | 459 | The process-wide client; the file lock still serialises processes. |
-| `mark_run(last_mod_end: datetime | None=None)` | 468 | Record a successful watchlist NVD pass on the shared client. |
-| `_keywords(explicit: list[str] | None)` | 473 | راجع التنفيذ والـcallers في الملف. |
-| `first_load(keywords: list[str] | None=None, *, days: int=30, client: NvdClient | None=None, max_pages: int | None=None)` | 489 | The one-time load: a bounded window per watchlist software name. |
-| `refresh(keywords: list[str] | None=None, *, force: bool=False, client: NvdClient | None=None, max_pages: int | None=None)` | 523 | Incremental update: only what changed since the last run. |
-| `status()` | 557 | راجع التنفيذ والـcallers في الملف. |
-| `main(argv: list[str] | None=None)` | 571 | راجع التنفيذ والـcallers في الملف. |
+| `_FileLock.release(self)` | 163 | راجع التنفيذ والـcallers في الملف. |
+| `_default_transport(url: str, headers: dict, timeout: int)` | 183 | راجع التنفيذ والـcallers في الملف. |
+| `NvdClient._load(self)` | 201 | راجع التنفيذ والـcallers في الملف. |
+| `NvdClient._save(self, state: dict)` | 215 | راجع التنفيذ والـcallers في الملف. |
+| `NvdClient.state(self)` | 222 | راجع التنفيذ والـcallers في الملف. |
+| `NvdClient._pace(self, state: dict)` | 228 | راجع التنفيذ والـcallers في الملف. |
+| `NvdClient._record(self, state: dict, *, success: bool)` | 244 | A failed attempt still counts for pacing; only success counts as a request. |
+| `NvdClient.get(self, params: dict, *, blocking: bool=False, allow_without_key: bool=False)` | 255 | راجع التنفيذ والـcallers في الملف. |
+| `NvdClient.fetch_window(self, keyword: str, start: datetime | None, end: datetime | None, *, max_pages: int | None=None)` | 298 | Fetch one keyword.  ``start=None`` asks for the full history. |
+| `NvdClient.mark_run(self, *, last_mod_end: datetime | None=None)` | 334 | راجع التنفيذ والـcallers في الملف. |
+| `due(client: NvdClient | None=None, *, now: datetime | None=None)` | 342 | Whether the two-hour floor permits another NVD run. |
+| `_db_path()` | 377 | راجع التنفيذ والـcallers في الملف. |
+| `_connect()` | 381 | راجع التنفيذ والـcallers في الملف. |
+| `_metric(cve: dict)` | 390 | راجع التنفيذ والـcallers في الملف. |
+| `_description(cve: dict)` | 403 | راجع التنفيذ والـcallers في الملف. |
+| `store(items: list[dict])` | 410 | Upsert NVD ``vulnerabilities`` rows; returns the number of CVEs written. |
+| `lookup(cve_id: str)` | 441 | راجع التنفيذ والـcallers في الملف. |
+| `counts()` | 453 | راجع التنفيذ والـcallers في الملف. |
+| `client()` | 470 | The process-wide client; the file lock still serialises processes. |
+| `mark_run(last_mod_end: datetime | None=None)` | 479 | Record a successful watchlist NVD pass on the shared client. |
+| `_alerts(items: list[dict])` | 484 | Feed fetched CVEs into the watchlist; a bad row must not lose the data. |
+| `_keywords(explicit: list[str] | None)` | 496 | راجع التنفيذ والـcallers في الملف. |
+| `first_load(keywords: list[str] | None=None, *, days: int=30, client: NvdClient | None=None, max_pages: int | None=None)` | 512 | The one-time load: a bounded window per watchlist software name. |
+| `refresh(keywords: list[str] | None=None, *, force: bool=False, client: NvdClient | None=None, max_pages: int | None=None)` | 547 | Incremental update: only what changed since the last run. |
+| `status()` | 582 | راجع التنفيذ والـcallers في الملف. |
+| `main(argv: list[str] | None=None)` | 596 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/oast.py
 
@@ -5780,15 +5782,17 @@
 | `_cpe_products(cve: dict)` | 104 | Vendor/product tokens from the CVE's CPE configuration (NVD 2.0). |
 | `_cve_matches(cve: dict, software: str, version: str | None)` | 126 | Match vulnerable product CPEs and structured inclusive/exclusive bounds. |
 | `_cve_matches.walk(node)` | 131 | راجع التنفيذ والـcallers في الملف. |
-| `_sync_nvd_row(row: dict, since_iso: str | None)` | 168 | Exhaust all pages/windows; raise on source failure to retain watermark. |
-| `_sync_searchsploit_row(row: dict)` | 208 | راجع التنفيذ والـcallers في الملف. |
-| `fetch_kev()` | 234 | CISA KEV catalog -> set of CVE ids. Empty set on any failure. |
-| `_osv_post(payload: dict)` | 257 | One OSV.dev query. None = transport failure (caller retains watermark). |
-| `_osv_matches(affected: list, version: str | None)` | 275 | Client-side range check mirroring the NVD bound discipline. |
-| `_osv_severity(vuln: dict)` | 331 | راجع التنفيذ والـcallers في الملف. |
-| `_sync_osv_row(row: dict)` | 338 | Query npm/PyPI/Go for one fingerprint. Raises on source failure so |
-| `fetch_epss(cve_ids: set[str])` | 382 | FIRST EPSS scores for CVE ids (batched, 100/request). Empty on failure. |
-| `sync_all(progress=None)` | 429 | One full pass over every fingerprint. Never raises. |
+| `match_items(row: dict, items: list[dict])` | 168 | Match raw NVD ``vulnerabilities`` items against one watchlist row. |
+| `ingest(items: list[dict])` | 196 | Feed raw NVD items into every watchlist row; returns alert counts. |
+| `_sync_nvd_row(row: dict, since_iso: str | None)` | 208 | Exhaust all pages/windows; raise on source failure to retain watermark. |
+| `_sync_searchsploit_row(row: dict)` | 238 | راجع التنفيذ والـcallers في الملف. |
+| `fetch_kev()` | 264 | CISA KEV catalog -> set of CVE ids. Empty set on any failure. |
+| `_osv_post(payload: dict)` | 287 | One OSV.dev query. None = transport failure (caller retains watermark). |
+| `_osv_matches(affected: list, version: str | None)` | 305 | Client-side range check mirroring the NVD bound discipline. |
+| `_osv_severity(vuln: dict)` | 361 | راجع التنفيذ والـcallers في الملف. |
+| `_sync_osv_row(row: dict)` | 368 | Query npm/PyPI/Go for one fingerprint. Raises on source failure so |
+| `fetch_epss(cve_ids: set[str])` | 412 | FIRST EPSS scores for CVE ids (batched, 100/request). Empty on failure. |
+| `sync_all(progress=None)` | 459 | One full pass over every fingerprint. Never raises. |
 
 ## app/web.py
 
@@ -9848,30 +9852,33 @@
 | `IncrementalTests.test_fetch_window_paginates_and_uses_the_lastmod_parameters(self)` | 170 | راجع التنفيذ والـcallers في الملف. |
 | `IncrementalTests.test_first_load_stores_cves_and_starts_the_clock(self)` | 187 | راجع التنفيذ والـcallers في الملف. |
 | `IncrementalTests.test_first_load_with_zero_days_asks_for_the_full_history(self)` | 200 | راجع التنفيذ والـcallers في الملف. |
-| `IncrementalTests.test_refresh_inside_the_floor_makes_no_request(self)` | 208 | راجع التنفيذ والـcallers في الملف. |
-| `IncrementalTests.test_refresh_after_the_floor_uses_the_incremental_window(self)` | 216 | راجع التنفيذ والـcallers في الملف. |
-| `FailureTests.test_429_spends_one_backoff_and_keeps_the_watermark(self)` | 239 | راجع التنفيذ والـcallers في الملف. |
-| `FailureTests.test_429_spends_one_backoff_and_keeps_the_watermark.boom(url, headers, timeout)` | 240 | راجع التنفيذ والـcallers في الملف. |
-| `FailureTests.test_refresh_failure_keeps_the_watermark(self)` | 252 | راجع التنفيذ والـcallers في الملف. |
-| `FailureTests.test_refresh_failure_keeps_the_watermark.boom(url, headers, timeout)` | 259 | راجع التنفيذ والـcallers في الملف. |
-| `FailureTests.test_first_load_failure_keeps_the_watermark(self)` | 270 | راجع التنفيذ والـcallers في الملف. |
-| `FailureTests.test_first_load_failure_keeps_the_watermark.boom(url, headers, timeout)` | 276 | راجع التنفيذ والـcallers في الملف. |
-| `FailureTests.test_403_names_the_key_not_the_value(self)` | 287 | راجع التنفيذ والـcallers في الملف. |
-| `FailureTests.test_403_names_the_key_not_the_value.boom(url, headers, timeout)` | 288 | راجع التنفيذ والـcallers في الملف. |
-| `FailureTests.test_attribution_is_the_required_sentence(self)` | 300 | راجع التنفيذ والـcallers في الملف. |
-| `FailureTests.test_status_has_no_key_material(self)` | 306 | راجع التنفيذ والـcallers في الملف. |
-| `SyncDelegation.test_nvd_sleep_is_the_gateway_interval(self)` | 314 | راجع التنفيذ والـcallers في الملف. |
-| `SyncDelegation.test_nvd_get_uses_the_gateway_client(self)` | 318 | راجع التنفيذ والـcallers في الملف. |
-| `SyncDelegation.test_nvd_get_uses_the_gateway_client.FakeClient.get(self, params, **kw)` | 323 | راجع التنفيذ والـcallers في الملف. |
-| `SyncDelegation.test_nvd_get_returns_none_when_the_gateway_is_busy(self)` | 331 | راجع التنفيذ والـcallers في الملف. |
-| `SyncDelegation.test_nvd_get_returns_none_when_the_gateway_is_busy.Busy.get(self, params, **kw)` | 335 | راجع التنفيذ والـcallers في الملف. |
-| `SyncFloor._Conn.execute(self, *args, **kwargs)` | 347 | راجع التنفيذ والـcallers في الملف. |
-| `SyncFloor._Conn.fetchall(self)` | 350 | راجع التنفيذ والـcallers في الملف. |
-| `SyncFloor._Conn.close(self)` | 353 | راجع التنفيذ والـcallers في الملف. |
-| `SyncFloor._run(self, allowed)` | 356 | راجع التنفيذ والـcallers في الملف. |
-| `SyncFloor.test_closed_floor_skips_the_nvd_branch(self)` | 383 | راجع التنفيذ والـcallers في الملف. |
-| `SyncFloor.test_open_floor_runs_and_marks_after_success(self)` | 389 | راجع التنفيذ والـcallers في الملف. |
-| `ReportAttribution.test_markdown_ends_with_the_nvd_attribution(self)` | 397 | راجع التنفيذ والـcallers في الملف. |
+| `IncrementalTests.test_first_load_feeds_the_watchlist(self)` | 208 | راجع التنفيذ والـcallers في الملف. |
+| `IncrementalTests.test_refresh_inside_the_floor_makes_no_request(self)` | 220 | راجع التنفيذ والـcallers في الملف. |
+| `IncrementalTests.test_refresh_after_the_floor_uses_the_incremental_window(self)` | 228 | راجع التنفيذ والـcallers في الملف. |
+| `FailureTests.test_429_spends_one_backoff_and_keeps_the_watermark(self)` | 251 | راجع التنفيذ والـcallers في الملف. |
+| `FailureTests.test_429_spends_one_backoff_and_keeps_the_watermark.boom(url, headers, timeout)` | 252 | راجع التنفيذ والـcallers في الملف. |
+| `FailureTests.test_refresh_failure_keeps_the_watermark(self)` | 266 | راجع التنفيذ والـcallers في الملف. |
+| `FailureTests.test_refresh_failure_keeps_the_watermark.boom(url, headers, timeout)` | 273 | راجع التنفيذ والـcallers في الملف. |
+| `FailureTests.test_first_load_failure_keeps_the_watermark(self)` | 284 | راجع التنفيذ والـcallers في الملف. |
+| `FailureTests.test_first_load_failure_keeps_the_watermark.boom(url, headers, timeout)` | 290 | راجع التنفيذ والـcallers في الملف. |
+| `FailureTests.test_403_names_the_key_not_the_value(self)` | 301 | راجع التنفيذ والـcallers في الملف. |
+| `FailureTests.test_403_names_the_key_not_the_value.boom(url, headers, timeout)` | 302 | راجع التنفيذ والـcallers في الملف. |
+| `FailureTests.test_attribution_is_the_required_sentence(self)` | 314 | راجع التنفيذ والـcallers في الملف. |
+| `FailureTests.test_status_has_no_key_material(self)` | 320 | راجع التنفيذ والـcallers في الملف. |
+| `SyncDelegation.test_nvd_sleep_is_the_gateway_interval(self)` | 328 | راجع التنفيذ والـcallers في الملف. |
+| `SyncDelegation.test_nvd_get_uses_the_gateway_client(self)` | 332 | راجع التنفيذ والـcallers في الملف. |
+| `SyncDelegation.test_nvd_get_uses_the_gateway_client.FakeClient.get(self, params, **kw)` | 337 | راجع التنفيذ والـcallers في الملف. |
+| `SyncDelegation.test_nvd_get_returns_none_when_the_gateway_is_busy(self)` | 345 | راجع التنفيذ والـcallers في الملف. |
+| `SyncDelegation.test_nvd_get_returns_none_when_the_gateway_is_busy.Busy.get(self, params, **kw)` | 349 | راجع التنفيذ والـcallers في الملف. |
+| `SyncFloor._Conn.execute(self, *args, **kwargs)` | 361 | راجع التنفيذ والـcallers في الملف. |
+| `SyncFloor._Conn.fetchall(self)` | 364 | راجع التنفيذ والـcallers في الملف. |
+| `SyncFloor._Conn.close(self)` | 367 | راجع التنفيذ والـcallers في الملف. |
+| `SyncFloor._run(self, allowed)` | 370 | راجع التنفيذ والـcallers في الملف. |
+| `SyncFloor.test_closed_floor_skips_the_nvd_branch(self)` | 397 | راجع التنفيذ والـcallers في الملف. |
+| `SyncFloor.test_open_floor_runs_and_marks_after_success(self)` | 403 | راجع التنفيذ والـcallers في الملف. |
+| `ReportAttribution.test_markdown_ends_with_the_nvd_attribution(self)` | 411 | راجع التنفيذ والـcallers في الملف. |
+| `WatchlistFeedTests.test_ingest_adds_an_alert_for_a_matching_row(self)` | 424 | راجع التنفيذ والـcallers في الملف. |
+| `WatchlistFeedTests.test_ingest_skips_items_without_cpe(self)` | 439 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_oast.py
 
