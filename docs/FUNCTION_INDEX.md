@@ -771,16 +771,16 @@
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `_page(ctx: Context)` | 79 | راجع التنفيذ والـcallers في الملف. |
-| `_origin(url: str)` | 95 | راجع التنفيذ والـcallers في الملف. |
-| `_scripts(body: str, page_url: str)` | 100 | (label, url-or-inline-text) for same-origin external and inline blocks. |
-| `_source_kind(expr: str)` | 122 | راجع التنفيذ والـcallers في الملف. |
-| `_tainted_names(body: str)` | 131 | Variable names that can carry a location value, one hop deep. |
-| `_is_safe(window: str)` | 161 | راجع التنفيذ والـcallers في الملف. |
-| `_prefix(window: str)` | 168 | راجع التنفيذ والـcallers في الملف. |
-| `_sink_label(raw: str)` | 178 | راجع التنفيذ والـcallers في الملف. |
-| `_scan(label: str, body: str, tainted: set[str])` | 185 | راجع التنفيذ والـcallers في الملف. |
-| `run(ctx: Context)` | 217 | راجع التنفيذ والـcallers في الملف. |
+| `_page(ctx: Context)` | 82 | راجع التنفيذ والـcallers في الملف. |
+| `_origin(url: str)` | 98 | راجع التنفيذ والـcallers في الملف. |
+| `_scripts(body: str, page_url: str)` | 103 | (label, url-or-inline-text) for same-origin external and inline blocks. |
+| `_source_kind(expr: str)` | 125 | راجع التنفيذ والـcallers في الملف. |
+| `_tainted_names(body: str)` | 134 | Variable names that can carry a location value, one hop deep. |
+| `_is_safe(window: str)` | 164 | راجع التنفيذ والـcallers في الملف. |
+| `_prefix(window: str)` | 171 | راجع التنفيذ والـcallers في الملف. |
+| `_sink_label(raw: str)` | 181 | راجع التنفيذ والـcallers في الملف. |
+| `_scan(label: str, body: str, tainted: set[str])` | 188 | راجع التنفيذ والـcallers في الملف. |
+| `run(ctx: Context)` | 220 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/capabilities/coupon_sqli.py
 
@@ -1262,14 +1262,14 @@
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `_digest(body: bytes)` | 56 | راجع التنفيذ والـcallers في الملف. |
-| `_body(resp: dict | None)` | 60 | راجع التنفيذ والـcallers في الملف. |
-| `_prefixes(ctx: Context)` | 67 | Static prefixes the site itself demonstrates with a real asset. |
-| `_outside_file(fetch, ctx: Context)` | 100 | راجع التنفيذ والـcallers في الملف. |
-| `_compare(left: bytes, right: bytes)` | 114 | راجع التنفيذ والـcallers في الملف. |
-| `_variant_paths(prefix: str, file_path: str)` | 122 | راجع التنفيذ والـcallers في الملف. |
-| `run(ctx: Context)` | 130 | راجع التنفيذ والـcallers في الملف. |
-| `run.fetch(url: str)` | 135 | راجع التنفيذ والـcallers في الملف. |
+| `_digest(body: bytes)` | 59 | راجع التنفيذ والـcallers في الملف. |
+| `_body(resp: dict | None)` | 63 | راجع التنفيذ والـcallers في الملف. |
+| `_prefixes(ctx: Context)` | 70 | Static prefixes the site itself demonstrates with a real asset. |
+| `_outside_file(fetch, ctx: Context)` | 103 | راجع التنفيذ والـcallers في الملف. |
+| `_compare(left: bytes, right: bytes)` | 117 | راجع التنفيذ والـcallers في الملف. |
+| `_variant_paths(prefix: str, file_path: str)` | 125 | راجع التنفيذ والـcallers في الملف. |
+| `run(ctx: Context)` | 133 | راجع التنفيذ والـcallers في الملف. |
+| `run.fetch(url: str)` | 138 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/capabilities/tabnabbing_probe.py
 
@@ -4978,6 +4978,43 @@
 | `send(event: str, text: str, extra: dict | None=None)` | 38 | POST {"event", "text", ...extra}. Returns True if delivered. |
 | `alert_summary(project: str, kev: int, unack: int)` | 59 | راجع التنفيذ والـcallers في الملف. |
 
+## app/nvd_feed.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `data_dir()` | 91 | راجع التنفيذ والـcallers في الملف. |
+| `key_file()` | 95 | راجع التنفيذ والـcallers في الملف. |
+| `api_key()` | 99 | Resolve the key without ever logging it. |
+| `attribution()` | 115 | راجع التنفيذ والـcallers في الملف. |
+| `_iso(value: datetime)` | 119 | راجع التنفيذ والـcallers في الملف. |
+| `_parse(value: str | None)` | 123 | راجع التنفيذ والـcallers في الملف. |
+| `_FileLock.__init__(self, path: Path)` | 138 | راجع التنفيذ والـcallers في الملف. |
+| `_FileLock.acquire(self, blocking: bool=True)` | 142 | راجع التنفيذ والـcallers في الملف. |
+| `_FileLock.release(self)` | 160 | راجع التنفيذ والـcallers في الملف. |
+| `_default_transport(url: str, headers: dict, timeout: int)` | 180 | راجع التنفيذ والـcallers في الملف. |
+| `NvdClient._load(self)` | 198 | راجع التنفيذ والـcallers في الملف. |
+| `NvdClient._save(self, state: dict)` | 212 | راجع التنفيذ والـcallers في الملف. |
+| `NvdClient.state(self)` | 219 | راجع التنفيذ والـcallers في الملف. |
+| `NvdClient._pace(self, state: dict)` | 225 | راجع التنفيذ والـcallers في الملف. |
+| `NvdClient.get(self, params: dict, *, blocking: bool=False, allow_without_key: bool=False)` | 242 | راجع التنفيذ والـcallers في الملف. |
+| `NvdClient.fetch_window(self, keyword: str, start: datetime | None, end: datetime | None, *, max_pages: int | None=None)` | 287 | Fetch one keyword.  ``start=None`` asks for the full history. |
+| `NvdClient.mark_run(self, *, last_mod_end: datetime | None=None)` | 323 | راجع التنفيذ والـcallers في الملف. |
+| `due(client: NvdClient | None=None, *, now: datetime | None=None)` | 331 | Whether the two-hour floor permits another NVD run. |
+| `_db_path()` | 366 | راجع التنفيذ والـcallers في الملف. |
+| `_connect()` | 370 | راجع التنفيذ والـcallers في الملف. |
+| `_metric(cve: dict)` | 379 | راجع التنفيذ والـcallers في الملف. |
+| `_description(cve: dict)` | 392 | راجع التنفيذ والـcallers في الملف. |
+| `store(items: list[dict])` | 399 | Upsert NVD ``vulnerabilities`` rows; returns the number of CVEs written. |
+| `lookup(cve_id: str)` | 430 | راجع التنفيذ والـcallers في الملف. |
+| `counts()` | 442 | راجع التنفيذ والـcallers في الملف. |
+| `client()` | 459 | The process-wide client; the file lock still serialises processes. |
+| `mark_run(last_mod_end: datetime | None=None)` | 468 | Record a successful watchlist NVD pass on the shared client. |
+| `_keywords(explicit: list[str] | None)` | 473 | راجع التنفيذ والـcallers في الملف. |
+| `first_load(keywords: list[str] | None=None, *, days: int=30, client: NvdClient | None=None, max_pages: int | None=None)` | 489 | The one-time load: a bounded window per watchlist software name. |
+| `refresh(keywords: list[str] | None=None, *, force: bool=False, client: NvdClient | None=None, max_pages: int | None=None)` | 523 | Incremental update: only what changed since the last run. |
+| `status()` | 557 | راجع التنفيذ والـcallers في الملف. |
+| `main(argv: list[str] | None=None)` | 571 | راجع التنفيذ والـcallers في الملف. |
+
 ## app/oast.py
 
 | الدالة / method | السطر | الوصف |
@@ -5278,16 +5315,16 @@
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `_redact_cell(value)` | 26 | One report cell, redacted for secrets (best-effort, never raises). |
-| `build_report(project)` | 37 | Assemble everything worth reporting. Read-only, never raises. |
-| `to_markdown(rep: dict)` | 125 | Render the report dict as Markdown. |
-| `_finding_scan(rep: dict, finding_id: int)` | 192 | راجع التنفيذ والـcallers في الملف. |
-| `_flat_rows(rep: dict)` | 200 | راجع التنفيذ والـcallers في الملف. |
-| `_latest_retest_by_finding(rep: dict)` | 207 | راجع التنفيذ والـcallers في الملف. |
-| `_csv_safe(value)` | 221 | CSV formula-injection guard: leading =,+,-,@,tab,CR are prefixed. |
-| `export_csv(rep: dict)` | 229 | Local CSV export of the report, formula-safe and secret-redacted. |
-| `_priority_band(score: str)` | 247 | راجع التنفيذ والـcallers في الملف. |
-| `export_jira_csv(rep: dict)` | 261 | Jira-compatible CSV import file, generated LOCALLY. |
+| `_redact_cell(value)` | 27 | One report cell, redacted for secrets (best-effort, never raises). |
+| `build_report(project)` | 38 | Assemble everything worth reporting. Read-only, never raises. |
+| `to_markdown(rep: dict)` | 127 | Render the report dict as Markdown. |
+| `_finding_scan(rep: dict, finding_id: int)` | 195 | راجع التنفيذ والـcallers في الملف. |
+| `_flat_rows(rep: dict)` | 203 | راجع التنفيذ والـcallers في الملف. |
+| `_latest_retest_by_finding(rep: dict)` | 210 | راجع التنفيذ والـcallers في الملف. |
+| `_csv_safe(value)` | 224 | CSV formula-injection guard: leading =,+,-,@,tab,CR are prefixed. |
+| `export_csv(rep: dict)` | 232 | Local CSV export of the report, formula-safe and secret-redacted. |
+| `_priority_band(score: str)` | 250 | راجع التنفيذ والـcallers في الملف. |
+| `export_jira_csv(rep: dict)` | 264 | Jira-compatible CSV import file, generated LOCALLY. |
 
 ## app/request_model.py
 
@@ -5736,22 +5773,22 @@
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `_nvd_get(params: dict)` | 54 | راجع التنفيذ والـcallers في الملف. |
-| `_nvd_window(since_iso: str | None)` | 85 | راجع التنفيذ والـcallers في الملف. |
-| `_nvd_window.fmt(dt: datetime)` | 90 | راجع التنفيذ والـcallers في الملف. |
-| `_cve_severity(cve: dict)` | 108 | راجع التنفيذ والـcallers في الملف. |
-| `_cpe_products(cve: dict)` | 123 | Vendor/product tokens from the CVE's CPE configuration (NVD 2.0). |
-| `_cve_matches(cve: dict, software: str, version: str | None)` | 145 | Match vulnerable product CPEs and structured inclusive/exclusive bounds. |
-| `_cve_matches.walk(node)` | 150 | راجع التنفيذ والـcallers في الملف. |
-| `_sync_nvd_row(row: dict, since_iso: str | None)` | 187 | Exhaust all pages/windows; raise on source failure to retain watermark. |
-| `_sync_searchsploit_row(row: dict)` | 230 | راجع التنفيذ والـcallers في الملف. |
-| `fetch_kev()` | 256 | CISA KEV catalog -> set of CVE ids. Empty set on any failure. |
-| `_osv_post(payload: dict)` | 279 | One OSV.dev query. None = transport failure (caller retains watermark). |
-| `_osv_matches(affected: list, version: str | None)` | 297 | Client-side range check mirroring the NVD bound discipline. |
-| `_osv_severity(vuln: dict)` | 353 | راجع التنفيذ والـcallers في الملف. |
-| `_sync_osv_row(row: dict)` | 360 | Query npm/PyPI/Go for one fingerprint. Raises on source failure so |
-| `fetch_epss(cve_ids: set[str])` | 404 | FIRST EPSS scores for CVE ids (batched, 100/request). Empty on failure. |
-| `sync_all(progress=None)` | 451 | One full pass over every fingerprint. Never raises. |
+| `_nvd_get(params: dict)` | 57 | راجع التنفيذ والـcallers في الملف. |
+| `_nvd_window(since_iso: str | None)` | 66 | راجع التنفيذ والـcallers في الملف. |
+| `_nvd_window.fmt(dt: datetime)` | 71 | راجع التنفيذ والـcallers في الملف. |
+| `_cve_severity(cve: dict)` | 89 | راجع التنفيذ والـcallers في الملف. |
+| `_cpe_products(cve: dict)` | 104 | Vendor/product tokens from the CVE's CPE configuration (NVD 2.0). |
+| `_cve_matches(cve: dict, software: str, version: str | None)` | 126 | Match vulnerable product CPEs and structured inclusive/exclusive bounds. |
+| `_cve_matches.walk(node)` | 131 | راجع التنفيذ والـcallers في الملف. |
+| `_sync_nvd_row(row: dict, since_iso: str | None)` | 168 | Exhaust all pages/windows; raise on source failure to retain watermark. |
+| `_sync_searchsploit_row(row: dict)` | 208 | راجع التنفيذ والـcallers في الملف. |
+| `fetch_kev()` | 234 | CISA KEV catalog -> set of CVE ids. Empty set on any failure. |
+| `_osv_post(payload: dict)` | 257 | One OSV.dev query. None = transport failure (caller retains watermark). |
+| `_osv_matches(affected: list, version: str | None)` | 275 | Client-side range check mirroring the NVD bound discipline. |
+| `_osv_severity(vuln: dict)` | 331 | راجع التنفيذ والـcallers في الملف. |
+| `_sync_osv_row(row: dict)` | 338 | Query npm/PyPI/Go for one fingerprint. Raises on source failure so |
+| `fetch_epss(cve_ids: set[str])` | 382 | FIRST EPSS scores for CVE ids (batched, 100/request). Empty on failure. |
+| `sync_all(progress=None)` | 429 | One full pass over every fingerprint. Never raises. |
 
 ## app/web.py
 
@@ -7517,18 +7554,19 @@
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `AliasFixture.__init__(self, prefixes=('/static',), *, safe=False, catch_all=False, outside=True, only='')` | 19 | راجع التنفيذ والـcallers في الملف. |
-| `AliasFixture._serves_variant(self, raw: str)` | 28 | راجع التنفيذ والـcallers في الملف. |
-| `AliasFixture.__call__(self, req, timeout=10)` | 39 | راجع التنفيذ والـcallers في الملف. |
-| `_context(fixture, routes)` | 66 | راجع التنفيذ والـcallers في الملف. |
-| `_routes(*paths)` | 70 | راجع التنفيذ والـcallers في الملف. |
-| `StaticAliasTraversalTests.test_off_by_slash_alias_confirms(self)` | 75 | راجع التنفيذ والـcallers في الملف. |
-| `StaticAliasTraversalTests.test_second_and_third_prefixes_confirm(self)` | 89 | راجع التنفيذ والـcallers في الملف. |
-| `StaticAliasTraversalTests.test_safe_trailing_slash_prefix_is_negative(self)` | 97 | راجع التنفيذ والـcallers في الملف. |
-| `StaticAliasTraversalTests.test_catch_all_is_inconclusive_not_confirmed(self)` | 102 | راجع التنفيذ والـcallers في الملف. |
-| `StaticAliasTraversalTests.test_no_reference_file_is_inconclusive(self)` | 107 | راجع التنفيذ والـcallers في الملف. |
-| `StaticAliasTraversalTests.test_no_static_prefix_is_blocked(self)` | 112 | راجع التنفيذ والـcallers في الملف. |
-| `StaticAliasTraversalTests.test_each_traversal_shape_confirms_on_its_own(self)` | 117 | راجع التنفيذ والـcallers في الملف. |
+| `AliasFixture.__init__(self, prefixes=('/static',), *, safe=False, catch_all=False, generic_catch_all=False, outside=True, only='')` | 20 | راجع التنفيذ والـcallers في الملف. |
+| `AliasFixture._serves_variant(self, raw: str)` | 31 | راجع التنفيذ والـcallers في الملف. |
+| `AliasFixture.__call__(self, req, timeout=10)` | 42 | راجع التنفيذ والـcallers في الملف. |
+| `_context(fixture, routes)` | 75 | راجع التنفيذ والـcallers في الملف. |
+| `_routes(*paths)` | 79 | راجع التنفيذ والـcallers في الملف. |
+| `StaticAliasTraversalTests.test_off_by_slash_alias_confirms(self)` | 84 | راجع التنفيذ والـcallers في الملف. |
+| `StaticAliasTraversalTests.test_second_and_third_prefixes_confirm(self)` | 98 | راجع التنفيذ والـcallers في الملف. |
+| `StaticAliasTraversalTests.test_safe_trailing_slash_prefix_is_negative(self)` | 106 | راجع التنفيذ والـcallers في الملف. |
+| `StaticAliasTraversalTests.test_catch_all_is_inconclusive_not_confirmed(self)` | 111 | راجع التنفيذ والـcallers في الملف. |
+| `StaticAliasTraversalTests.test_generic_catch_all_is_inconclusive_not_candidate(self)` | 116 | راجع التنفيذ والـcallers في الملف. |
+| `StaticAliasTraversalTests.test_no_reference_file_is_inconclusive(self)` | 124 | راجع التنفيذ والـcallers في الملف. |
+| `StaticAliasTraversalTests.test_no_static_prefix_is_blocked(self)` | 129 | راجع التنفيذ والـcallers في الملف. |
+| `StaticAliasTraversalTests.test_each_traversal_shape_confirms_on_its_own(self)` | 134 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_capability_suggestion.py
 
@@ -9783,6 +9821,57 @@
 | `NumericBoundsTests.test_a_strict_range_is_negative(self)` | 66 | راجع التنفيذ والـcallers في الملف. |
 | `NumericBoundsTests.test_a_rejected_baseline_is_inconclusive(self)` | 70 | راجع التنفيذ والـcallers في الملف. |
 | `NumericBoundsTests.test_without_a_route_it_refuses(self)` | 74 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_nvd_feed.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `Clock.__init__(self, start: float=1000.0)` | 23 | راجع التنفيذ والـcallers في الملف. |
+| `Clock.now(self)` | 27 | راجع التنفيذ والـcallers في الملف. |
+| `Clock.sleep(self, seconds: float)` | 30 | راجع التنفيذ والـcallers في الملف. |
+| `Fake.__init__(self, pages: list[dict] | None=None)` | 36 | راجع التنفيذ والـcallers في الملف. |
+| `Fake.__call__(self, url: str, headers: dict, timeout: int)` | 40 | راجع التنفيذ والـcallers في الملف. |
+| `Base.setUp(self)` | 48 | راجع التنفيذ والـcallers في الملف. |
+| `Base.client(self, pages=None, **kw)` | 61 | راجع التنفيذ والـcallers في الملف. |
+| `KeyTests.test_key_is_sent_as_a_header(self)` | 72 | راجع التنفيذ والـcallers في الملف. |
+| `KeyTests.test_key_never_reaches_the_state_file_or_a_repr(self)` | 77 | راجع التنفيذ والـcallers في الملف. |
+| `KeyTests.test_missing_key_is_refused_before_any_request(self)` | 84 | راجع التنفيذ والـcallers في الملف. |
+| `KeyTests.test_anonymous_request_is_possible_only_when_asked(self)` | 90 | راجع التنفيذ والـcallers في الملف. |
+| `KeyTests.test_key_file_is_read_when_the_env_is_empty(self)` | 96 | راجع التنفيذ والـcallers في الملف. |
+| `PacingTests.test_six_seconds_between_requests_even_with_a_key(self)` | 102 | راجع التنفيذ والـcallers في الملف. |
+| `PacingTests.test_the_window_caps_a_burst_even_at_zero_interval(self)` | 112 | راجع التنفيذ والـcallers في الملف. |
+| `FloorTests.test_due_blocks_inside_the_floor(self)` | 125 | راجع التنفيذ والـcallers في الملف. |
+| `FloorTests.test_due_allows_an_old_run(self)` | 132 | راجع التنفيذ والـcallers في الملف. |
+| `FloorTests.test_legacy_key_name_is_accepted(self)` | 142 | راجع التنفيذ والـcallers في الملف. |
+| `LockTests.test_a_second_holder_gets_busy_instead_of_a_second_request(self)` | 148 | راجع التنفيذ والـcallers في الملف. |
+| `IncrementalTests._cve(self, cve_id: str)` | 163 | راجع التنفيذ والـcallers في الملف. |
+| `IncrementalTests.test_fetch_window_paginates_and_uses_the_lastmod_parameters(self)` | 170 | راجع التنفيذ والـcallers في الملف. |
+| `IncrementalTests.test_first_load_stores_cves_and_starts_the_clock(self)` | 187 | راجع التنفيذ والـcallers في الملف. |
+| `IncrementalTests.test_first_load_with_zero_days_asks_for_the_full_history(self)` | 200 | راجع التنفيذ والـcallers في الملف. |
+| `IncrementalTests.test_refresh_inside_the_floor_makes_no_request(self)` | 208 | راجع التنفيذ والـcallers في الملف. |
+| `IncrementalTests.test_refresh_after_the_floor_uses_the_incremental_window(self)` | 216 | راجع التنفيذ والـcallers في الملف. |
+| `FailureTests.test_429_spends_one_backoff_and_keeps_the_watermark(self)` | 239 | راجع التنفيذ والـcallers في الملف. |
+| `FailureTests.test_429_spends_one_backoff_and_keeps_the_watermark.boom(url, headers, timeout)` | 240 | راجع التنفيذ والـcallers في الملف. |
+| `FailureTests.test_refresh_failure_keeps_the_watermark(self)` | 252 | راجع التنفيذ والـcallers في الملف. |
+| `FailureTests.test_refresh_failure_keeps_the_watermark.boom(url, headers, timeout)` | 259 | راجع التنفيذ والـcallers في الملف. |
+| `FailureTests.test_first_load_failure_keeps_the_watermark(self)` | 270 | راجع التنفيذ والـcallers في الملف. |
+| `FailureTests.test_first_load_failure_keeps_the_watermark.boom(url, headers, timeout)` | 276 | راجع التنفيذ والـcallers في الملف. |
+| `FailureTests.test_403_names_the_key_not_the_value(self)` | 287 | راجع التنفيذ والـcallers في الملف. |
+| `FailureTests.test_403_names_the_key_not_the_value.boom(url, headers, timeout)` | 288 | راجع التنفيذ والـcallers في الملف. |
+| `FailureTests.test_attribution_is_the_required_sentence(self)` | 300 | راجع التنفيذ والـcallers في الملف. |
+| `FailureTests.test_status_has_no_key_material(self)` | 306 | راجع التنفيذ والـcallers في الملف. |
+| `SyncDelegation.test_nvd_sleep_is_the_gateway_interval(self)` | 314 | راجع التنفيذ والـcallers في الملف. |
+| `SyncDelegation.test_nvd_get_uses_the_gateway_client(self)` | 318 | راجع التنفيذ والـcallers في الملف. |
+| `SyncDelegation.test_nvd_get_uses_the_gateway_client.FakeClient.get(self, params, **kw)` | 323 | راجع التنفيذ والـcallers في الملف. |
+| `SyncDelegation.test_nvd_get_returns_none_when_the_gateway_is_busy(self)` | 331 | راجع التنفيذ والـcallers في الملف. |
+| `SyncDelegation.test_nvd_get_returns_none_when_the_gateway_is_busy.Busy.get(self, params, **kw)` | 335 | راجع التنفيذ والـcallers في الملف. |
+| `SyncFloor._Conn.execute(self, *args, **kwargs)` | 347 | راجع التنفيذ والـcallers في الملف. |
+| `SyncFloor._Conn.fetchall(self)` | 350 | راجع التنفيذ والـcallers في الملف. |
+| `SyncFloor._Conn.close(self)` | 353 | راجع التنفيذ والـcallers في الملف. |
+| `SyncFloor._run(self, allowed)` | 356 | راجع التنفيذ والـcallers في الملف. |
+| `SyncFloor.test_closed_floor_skips_the_nvd_branch(self)` | 383 | راجع التنفيذ والـcallers في الملف. |
+| `SyncFloor.test_open_floor_runs_and_marks_after_success(self)` | 389 | راجع التنفيذ والـcallers في الملف. |
+| `ReportAttribution.test_markdown_ends_with_the_nvd_attribution(self)` | 397 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_oast.py
 

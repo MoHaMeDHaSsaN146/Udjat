@@ -523,6 +523,7 @@
 - `app/mutation.py` — The one gate every state-changing request has to pass.
 - `app/normalize.py` — Conservative endpoint identities; preserve path case, query and trailing slash.
 - `app/notify.py` — Notifications webhook (Phase 9): optional POST on key events, never blocking.
+- `app/nvd_feed.py` — One disciplined gateway to the NVD CVE API 2.0.
 - `app/oast.py` — Opt-in interactsh control client and project-local, redacted correlation.
 - `app/object_ids.py` — Generic object-identifier extraction from JSON bodies and route paths.
 - `app/onboarding.py` — One-shot, gated onboarding POSTs for a bound session.
@@ -750,6 +751,7 @@
 - `tests/test_negative_quantity_probe.py` — Three quote surfaces: a negative total, a rejection, and a flat total.
 - `tests/test_nosql_operator_probe.py` — NoSQL operator: widened result set, literal treatment, a count that never tracks.
 - `tests/test_numeric_bounds_probe.py` — Numeric bounds: an accepted negative, a rejected range, a bad baseline.
+- `tests/test_nvd_feed.py` — NVD gateway: the key, the pacing, the floor and the lock.
 - `tests/test_oast.py` — OAST protocol interoperability fixture, consent, privacy and correlation.
 - `tests/test_oauth_redirect_probe.py` — OAuth redirect_uri: an external Location, a hardened endpoint, a missing client.
 - `tests/test_oauth_request_review_probe.py` — OAuth authorize review: missing state/PKCE, implicit flow, bad redirects.
@@ -1279,7 +1281,6 @@
 - `LOCALAPPDATA` → `app/collectors/nuclei_scan.py`
 - `NOTIFY_ON` → `app/notify.py`
 - `NOTIFY_WEBHOOK_URL` → `app/notify.py`
-- `NVD_API_KEY` → `app/watchlist/sync.py`
 - `PROGRAMFILES` → `app/collectors/nuclei_scan.py`
 - `UDJAT_ACCESS_TOKEN` → `app/security.py`
 - `UDJAT_BRIDGE_QUOTE_PROBE` → `app/scan.py`
