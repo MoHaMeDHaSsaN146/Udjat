@@ -782,6 +782,15 @@
 | `_scan(label: str, body: str, tainted: set[str])` | 188 | راجع التنفيذ والـcallers في الملف. |
 | `run(ctx: Context)` | 220 | راجع التنفيذ والـcallers في الملف. |
 
+## app/capabilities/command_injection_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_params(ctx: Context)` | 46 | راجع التنفيذ والـcallers في الملف. |
+| `_with_param(url: str, name: str, value: str)` | 65 | راجع التنفيذ والـcallers في الملف. |
+| `_error(body: str)` | 75 | راجع التنفيذ والـcallers في الملف. |
+| `run(ctx: Context)` | 80 | راجع التنفيذ والـcallers في الملف. |
+
 ## app/capabilities/coupon_sqli.py
 
 | الدالة / method | السطر | الوصف |
@@ -948,6 +957,17 @@
 |---|---:|---|
 | `run(ctx: Context)` | 17 | راجع التنفيذ والـcallers في الملف. |
 
+## app/capabilities/jquery_extend_pp_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_enabled(ctx: Context)` | 50 | راجع التنفيذ والـcallers في الملف. |
+| `_playwright_error()` | 57 | راجع التنفيذ والـcallers في الملف. |
+| `_page_url(ctx: Context)` | 67 | راجع التنفيذ والـcallers في الملف. |
+| `_inspect(url: str)` | 76 | Load the page in Chromium and run the merge; the only browser call. |
+| `_older_than_340(version: str)` | 90 | راجع التنفيذ والـcallers في الملف. |
+| `run(ctx: Context)` | 100 | راجع التنفيذ والـcallers في الملف. |
+
 ## app/capabilities/jsonp_probe.py
 
 | الدالة / method | السطر | الوصف |
@@ -1067,6 +1087,27 @@
 | `review(url: str)` | 22 | Every binding the request drops, as short sentences. |
 | `review.first(key: str)` | 27 | راجع التنفيذ والـcallers في الملف. |
 | `run(ctx: Context)` | 57 | راجع التنفيذ والـcallers في الملف. |
+
+## app/capabilities/object_existence_oracle.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_route(ctx: Context)` | 53 | راجع التنفيذ والـcallers في الملف. |
+| `_has_resource(resp: dict)` | 76 | Does a 2xx response carry resource data rather than only an envelope? |
+| `_shape(resp: dict)` | 93 | راجع التنفيذ والـcallers في الملف. |
+| `_error(resp: dict)` | 102 | راجع التنفيذ والـcallers في الملف. |
+| `_candidate(ctx: Context, plan: IdentityRead, known: dict, absent: dict, object_id: str, kind: str, reason: str)` | 112 | راجع التنفيذ والـcallers في الملف. |
+| `run(ctx: Context)` | 130 | راجع التنفيذ والـcallers في الملف. |
+
+## app/capabilities/object_existence_oracle_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_route(ctx: Context)` | 31 | راجع التنفيذ والـcallers في الملف. |
+| `_valid_id(ctx: Context)` | 44 | راجع التنفيذ والـcallers في الملف. |
+| `_url(ctx: Context, path: str, value: str)` | 52 | راجع التنفيذ والـcallers في الملف. |
+| `_shape(response: dict)` | 60 | راجع التنفيذ والـcallers في الملف. |
+| `run(ctx: Context)` | 65 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/capabilities/otp_reset_flow.py
 
@@ -1210,6 +1251,14 @@
 | `decode(raw: str)` | 36 | راجع التنفيذ والـcallers في الملف. |
 | `review(xml_bytes: bytes)` | 47 | راجع التنفيذ والـcallers في الملف. |
 | `run(ctx: Context)` | 94 | راجع التنفيذ والـcallers في الملف. |
+
+## app/capabilities/secondary_object_reference.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_route(ctx: Context)` | 39 | راجع التنفيذ والـcallers في الملف. |
+| `_body(ctx: Context)` | 55 | راجع التنفيذ والـcallers في الملف. |
+| `run(ctx: Context)` | 66 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/capabilities/secret_pattern_probe.py
 
@@ -3857,24 +3906,24 @@
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `sink_hits(body: str)` | 69 | sink name -> number of textual hits in one page or script. |
-| `_is_noise(hostname: str)` | 122 | راجع التنفيذ والـcallers في الملف. |
-| `_same_root(candidate: str, root: str)` | 127 | راجع التنفيذ والـcallers في الملف. |
-| `_fetch(url: str, headers: dict[str, str] | None=None)` | 132 | Returns (final_url, lowercased headers, body head ≤ MAX_BYTES). |
-| `_base_for(host: str, cache: dict[str, str | None], base_url: str='')` | 152 | Concrete origin for this host, or None when nothing answers. |
-| `_katana_supported()` | 178 | Flags the installed katana actually supports, or None if absent. |
-| `_via_katana(project: Project, root: str, bases: list[tuple[str, str]], proxy: str | None=None)` | 192 | katana -jc -kf -fx discovery per host; None when the tier is unavailable. |
-| `_sourcemap_url(js_body: str, js_url: str)` | 249 | Matching .map URL from the trailer comment, else the sibling guess. |
-| `_sourcemap_paths(map_body: str, map_url: str)` | 268 | Original (host, path) pairs from a source-map's `sources` array. |
-| `_safe_relative(source: str)` | 300 | Traversal-safe relative store path for a reconstructed source, or None. |
-| `reconstruct_sources(workdir: Path, host: str, map_url: str, map_body: str)` | 324 | Write a map's sourcesContent into the project store as evidence. |
-| `run(project: Project, workdir: Path)` | 396 | راجع التنفيذ والـcallers في الملف. |
-| `run.fetch(url: str)` | 403 | One JS/page fetch with the run's host-bound session attached. |
-| `run.host_id(hostname: str)` | 417 | راجع التنفيذ والـcallers في الملف. |
-| `run.emit_endpoint(target_host: str, url: str, via: str, ref: _jsparse.Ref | None=None)` | 430 | Phase 14.1: same-root JS references are ALSO endpoint discovery. |
-| `run.record(source_host: str, ref: _jsparse.Ref)` | 470 | راجع التنفيذ والـcallers في الملف. |
-| `run.handle_response(source_host: str, url: str, headers: dict, body: str)` | 498 | راجع التنفيذ والـcallers في الملف. |
-| `run.record_sinks(serving_host: str, url: str, body: str, inline: bool)` | 623 | One finding per (url, sink); inventory only, never a suggestion. |
+| `sink_hits(body: str)` | 77 | sink name -> number of textual hits in one page or script. |
+| `_is_noise(hostname: str)` | 130 | راجع التنفيذ والـcallers في الملف. |
+| `_same_root(candidate: str, root: str)` | 135 | راجع التنفيذ والـcallers في الملف. |
+| `_fetch(url: str, headers: dict[str, str] | None=None)` | 140 | Returns (final_url, lowercased headers, body head ≤ MAX_BYTES). |
+| `_base_for(host: str, cache: dict[str, str | None], base_url: str='')` | 160 | Concrete origin for this host, or None when nothing answers. |
+| `_katana_supported()` | 186 | Flags the installed katana actually supports, or None if absent. |
+| `_via_katana(project: Project, root: str, bases: list[tuple[str, str]], proxy: str | None=None)` | 200 | katana -jc -kf -fx discovery per host; None when the tier is unavailable. |
+| `_sourcemap_url(js_body: str, js_url: str)` | 257 | Matching .map URL from the trailer comment, else the sibling guess. |
+| `_sourcemap_paths(map_body: str, map_url: str)` | 276 | Original (host, path) pairs from a source-map's `sources` array. |
+| `_safe_relative(source: str)` | 308 | Traversal-safe relative store path for a reconstructed source, or None. |
+| `reconstruct_sources(workdir: Path, host: str, map_url: str, map_body: str)` | 332 | Write a map's sourcesContent into the project store as evidence. |
+| `run(project: Project, workdir: Path)` | 404 | راجع التنفيذ والـcallers في الملف. |
+| `run.fetch(url: str)` | 411 | One JS/page fetch with the run's host-bound session attached. |
+| `run.host_id(hostname: str)` | 425 | راجع التنفيذ والـcallers في الملف. |
+| `run.emit_endpoint(target_host: str, url: str, via: str, ref: _jsparse.Ref | None=None)` | 438 | Phase 14.1: same-root JS references are ALSO endpoint discovery. |
+| `run.record(source_host: str, ref: _jsparse.Ref)` | 478 | راجع التنفيذ والـcallers في الملف. |
+| `run.handle_response(source_host: str, url: str, headers: dict, body: str)` | 506 | راجع التنفيذ والـcallers في الملف. |
+| `run.record_sinks(serving_host: str, url: str, body: str, inline: bool)` | 631 | One finding per (url, sink); inventory only, never a suggestion. |
 
 ## app/collectors/live_hosts.py
 
@@ -7520,6 +7569,19 @@
 | `JwtPreflightTests.test_preflight_transport_error_blocks(self)` | 66 | راجع التنفيذ والـcallers في الملف. |
 | `JwtPreflightTests.test_preflight_transport_error_blocks.handler(_req, _parts)` | 67 | راجع التنفيذ والـcallers في الملف. |
 
+## tests/test_capability_object_existence_oracle.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `context(opener, **profile)` | 13 | راجع التنفيذ والـcallers في الملف. |
+| `ObjectExistenceOracleTests.test_valid_200_against_random_404_is_a_candidate(self)` | 23 | راجع التنفيذ والـcallers في الملف. |
+| `ObjectExistenceOracleTests.test_403_against_404_is_a_candidate_even_without_data(self)` | 33 | راجع التنفيذ والـcallers في الملف. |
+| `ObjectExistenceOracleTests.test_identical_denials_are_negative(self)` | 41 | راجع التنفيذ والـcallers في الملف. |
+| `ObjectExistenceOracleTests.test_identical_denials_are_negative.Denied.__call__(self, _req, timeout=10)` | 43 | راجع التنفيذ والـcallers في الملف. |
+| `ObjectExistenceOracleTests.test_same_shape_for_every_id_is_blocked_not_a_candidate(self)` | 50 | راجع التنفيذ والـcallers في الملف. |
+| `ObjectExistenceOracleTests.test_same_shape_for_every_id_is_blocked_not_a_candidate.CatchAll.__call__(self, _req, timeout=10)` | 52 | راجع التنفيذ والـcallers في الملف. |
+| `ObjectExistenceOracleTests.test_missing_object_id_sends_nothing(self)` | 59 | راجع التنفيذ والـcallers في الملف. |
+
 ## tests/test_capability_otp_reset_flow.py
 
 | الدالة / method | السطر | الوصف |
@@ -7543,6 +7605,13 @@
 | `RefundWithoutReturnTests.test_rejected_update_is_blocked(self)` | 61 | راجع التنفيذ والـcallers في الملف. |
 | `RefundWithoutReturnTests.test_rejected_update_is_blocked.credit(_req, _parts)` | 64 | راجع التنفيذ والـcallers في الملف. |
 | `RefundWithoutReturnTests.test_rejected_update_is_blocked.create(_req, _parts)` | 67 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_capability_secondary_object_reference.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `SecondaryObjectReferenceTests.test_write_route_produces_a_dossier_with_no_request(self)` | 14 | راجع التنفيذ والـcallers في الملف. |
+| `SecondaryObjectReferenceTests.test_no_write_route_is_blocked_and_sends_nothing(self)` | 33 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_capability_ssrf_url_fetch.py
 
@@ -7850,6 +7919,22 @@
 | `UnmeteredAdapterTests.test_arjun_is_not_spawned_when_it_cannot_be_metered.fake_run(cmd, **kwargs)` | 125 | راجع التنفيذ والـcallers في الملف. |
 | `UnmeteredAdapterTests.test_arjun_is_spawned_when_it_can_be_metered(self)` | 135 | راجع التنفيذ والـcallers في الملف. |
 | `UnmeteredAdapterTests.test_arjun_is_spawned_when_it_can_be_metered.fake_run(cmd, **kwargs)` | 138 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_command_injection_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `Handler.log_message(self, *args)` | 20 | راجع التنفيذ والـcallers في الملف. |
+| `Handler.do_GET(self)` | 23 | راجع التنفيذ والـcallers في الملف. |
+| `CommandInjectionTests.setUpClass(cls)` | 44 | راجع التنفيذ والـcallers في الملف. |
+| `CommandInjectionTests.tearDownClass(cls)` | 50 | راجع التنفيذ والـcallers في الملف. |
+| `CommandInjectionTests._run(self, mode, **kw)` | 54 | راجع التنفيذ والـcallers في الملف. |
+| `CommandInjectionTests.test_a_shell_error_is_a_candidate(self)` | 59 | راجع التنفيذ والـcallers في الملف. |
+| `CommandInjectionTests.test_a_clean_app_is_negative(self)` | 65 | راجع التنفيذ والـcallers في الملف. |
+| `CommandInjectionTests.test_an_application_error_that_looks_like_a_shell_error_is_not_a_hit(self)` | 69 | راجع التنفيذ والـcallers في الملف. |
+| `CommandInjectionTests.test_no_parameter_is_blocked(self)` | 73 | راجع التنفيذ والـcallers في الملف. |
+| `CommandInjectionTests.test_budget_is_one_baseline_plus_four_payloads(self)` | 79 | راجع التنفيذ والـcallers في الملف. |
+| `CommandInjectionTests.test_budget_is_one_baseline_plus_four_payloads.counting(self, url, **kw)` | 83 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_config_surface.py
 
@@ -9259,6 +9344,31 @@
 | `PersistenceTests.test_form_action_and_xhr_endpoint_are_persisted(self)` | 250 | راجع التنفيذ والـcallers في الملف. |
 | `RegistrationTests.test_stage_is_opt_in_only(self)` | 272 | راجع التنفيذ والـcallers في الملف. |
 
+## tests/test_jquery_extend_gadget.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_Quiet.log_message(self, *_args)` | 35 | راجع التنفيذ والـcallers في الملف. |
+| `JqueryExtendGadgetTests.setUpClass(cls)` | 46 | راجع التنفيذ والـcallers في الملف. |
+| `JqueryExtendGadgetTests.tearDownClass(cls)` | 56 | راجع التنفيذ والـcallers في الملف. |
+| `JqueryExtendGadgetTests._open(self)` | 60 | راجع التنفيذ والـcallers في الملف. |
+| `JqueryExtendGadgetTests.test_proto_pollution_reaches_the_html_gadget(self)` | 64 | راجع التنفيذ والـcallers في الملف. |
+| `JqueryExtendGadgetTests.test_clean_hash_does_not_set_the_marker(self)` | 78 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_jquery_extend_pp_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_ctx(**settings)` | 11 | راجع التنفيذ والـcallers في الملف. |
+| `JQueryExtendTests.test_polluted_merge_is_confirmed(self)` | 17 | راجع التنفيذ والـcallers في الملف. |
+| `JQueryExtendTests.test_old_version_that_does_not_pollute_is_a_candidate(self)` | 28 | راجع التنفيذ والـcallers في الملف. |
+| `JQueryExtendTests.test_a_patched_version_is_negative(self)` | 38 | راجع التنفيذ والـcallers في الملف. |
+| `JQueryExtendTests.test_no_jquery_is_negative(self)` | 48 | راجع التنفيذ والـcallers في الملف. |
+| `JQueryExtendTests.test_opt_in_is_required(self)` | 58 | راجع التنفيذ والـcallers في الملف. |
+| `JQueryExtendTests.test_missing_playwright_is_blocked_with_the_real_error(self)` | 63 | راجع التنفيذ والـcallers في الملف. |
+| `JQueryExtendTests.test_a_navigation_failure_is_blocked(self)` | 72 | راجع التنفيذ والـcallers في الملف. |
+| `JQueryExtendTests.test_version_comparison(self)` | 82 | راجع التنفيذ والـcallers في الملف. |
+
 ## tests/test_js_api_extraction.py
 
 | الدالة / method | السطر | الوصف |
@@ -9280,13 +9390,14 @@
 | `SinkPatternTests.test_location_assignment(self)` | 28 | راجع التنفيذ والـcallers في الملف. |
 | `SinkPatternTests.test_prototype_pollution(self)` | 32 | راجع التنفيذ والـcallers في الملف. |
 | `SinkPatternTests.test_postmessage_listener(self)` | 36 | راجع التنفيذ والـcallers في الملف. |
-| `SinkPatternTests.test_equality_is_not_an_assignment(self)` | 40 | راجع التنفيذ والـcallers في الملف. |
-| `SinkPatternTests.test_plain_text_produces_nothing(self)` | 45 | راجع التنفيذ والـcallers في الملف. |
-| `SinkPatternTests.test_empty_body_produces_nothing(self)` | 48 | راجع التنفيذ والـcallers في الملف. |
-| `InventoryIsNotEvidenceTests._sink(self)` | 53 | راجع التنفيذ والـcallers في الملف. |
-| `InventoryIsNotEvidenceTests.test_sink_kind_is_inventory(self)` | 62 | راجع التنفيذ والـcallers في الملف. |
-| `InventoryIsNotEvidenceTests.test_no_playbook_scores_on_a_sink_finding(self)` | 65 | راجع التنفيذ والـcallers في الملف. |
-| `InventoryIsNotEvidenceTests.test_a_sink_does_not_move_another_finding_s_score(self)` | 71 | راجع التنفيذ والـcallers في الملف. |
+| `SinkPatternTests.test_jquery_deep_extend_is_inventory(self)` | 40 | راجع التنفيذ والـcallers في الملف. |
+| `SinkPatternTests.test_equality_is_not_an_assignment(self)` | 50 | راجع التنفيذ والـcallers في الملف. |
+| `SinkPatternTests.test_plain_text_produces_nothing(self)` | 55 | راجع التنفيذ والـcallers في الملف. |
+| `SinkPatternTests.test_empty_body_produces_nothing(self)` | 58 | راجع التنفيذ والـcallers في الملف. |
+| `InventoryIsNotEvidenceTests._sink(self)` | 63 | راجع التنفيذ والـcallers في الملف. |
+| `InventoryIsNotEvidenceTests.test_sink_kind_is_inventory(self)` | 72 | راجع التنفيذ والـcallers في الملف. |
+| `InventoryIsNotEvidenceTests.test_no_playbook_scores_on_a_sink_finding(self)` | 75 | راجع التنفيذ والـcallers في الملف. |
+| `InventoryIsNotEvidenceTests.test_a_sink_does_not_move_another_finding_s_score(self)` | 81 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_js_source_versions.py
 
@@ -9917,6 +10028,24 @@
 | `OAuthRequestReviewTests.test_an_implicit_flow_is_reported(self)` | 33 | راجع التنفيذ والـcallers في الملف. |
 | `OAuthRequestReviewTests.test_a_plaintext_redirect_with_userinfo_is_reported(self)` | 40 | راجع التنفيذ والـcallers في الملف. |
 | `OAuthRequestReviewTests.test_no_url_is_blocked(self)` | 47 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_object_existence_oracle_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `Handler.log_message(self, *args)` | 19 | راجع التنفيذ والـcallers في الملف. |
+| `Handler.do_GET(self)` | 22 | راجع التنفيذ والـcallers في الملف. |
+| `ExistenceOracleTests.setUpClass(cls)` | 42 | راجع التنفيذ والـcallers في الملف. |
+| `ExistenceOracleTests.tearDownClass(cls)` | 48 | راجع التنفيذ والـcallers في الملف. |
+| `ExistenceOracleTests._ctx(self, mode, path='/api/items/{id}', object_id=KNOWN)` | 52 | راجع التنفيذ والـcallers في الملف. |
+| `ExistenceOracleTests.test_a_403_for_known_and_404_for_unknown_is_a_candidate(self)` | 60 | راجع التنفيذ والـcallers في الملف. |
+| `ExistenceOracleTests.test_a_200_for_known_and_404_for_unknown_is_a_candidate(self)` | 66 | راجع التنفيذ والـcallers في الملف. |
+| `ExistenceOracleTests.test_the_same_answer_for_both_is_negative(self)` | 71 | راجع التنفيذ والـcallers في الملف. |
+| `ExistenceOracleTests.test_two_random_ids_that_disagree_are_inconclusive(self)` | 75 | راجع التنفيذ والـcallers في الملف. |
+| `ExistenceOracleTests.test_no_object_id_is_blocked(self)` | 81 | راجع التنفيذ والـcallers في الملف. |
+| `ExistenceOracleTests.test_no_object_route_is_blocked(self)` | 86 | راجع التنفيذ والـcallers في الملف. |
+| `ExistenceOracleTests.test_budget_is_three_requests(self)` | 93 | راجع التنفيذ والـcallers في الملف. |
+| `ExistenceOracleTests.test_budget_is_three_requests.counting(self, url, **kw)` | 97 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_object_ids.py
 

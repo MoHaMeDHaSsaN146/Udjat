@@ -81,6 +81,7 @@
 - `app/capabilities/bucket_listing_probe.py` — An object store that answers a listing request.
 - `app/capabilities/cache_deception_probe.py` — Does a private page become cacheable when a static suffix is appended?
 - `app/capabilities/client_side_path_traversal_probe.py` — Does a served script build a request path from a location value?
+- `app/capabilities/command_injection_probe.py` — Does a parameter reach a shell?  Ask it for a syntax error, not for output.
 - `app/capabilities/coupon_sqli.py` — Coupon SQL injection: does one quote turn a clean rejection into a DB error?
 - `app/capabilities/credential_stuffing_probe.py` — Is the failed-login counter shared across usernames and source addresses?
 - `app/capabilities/crlf_reflection_probe.py` — Does an encoded CRLF in one parameter reach the response header block?
@@ -102,6 +103,7 @@
 - `app/capabilities/host_header_probe.py` — Is an attacker-chosen host reflected into a link the page hands out?
 - `app/capabilities/internal_property_read.py` — Internal property exposure: does an object response carry server-only fields?
 - `app/capabilities/internal_property_update.py` — Internal property update: is a server-only field writable through the object PUT?
+- `app/capabilities/jquery_extend_pp_probe.py` — Does the page's jQuery deep-merge write Object.prototype?
 - `app/capabilities/jsonp_probe.py` — A JSON endpoint that wraps its response in a caller-chosen function name.
 - `app/capabilities/jwt_alg_none.py` — JWT alg=none: does the service accept an unsigned token with a claimed subject?
 - `app/capabilities/jwt_claims_probe.py` — Review the claims of a captured JWT without touching its signature.
@@ -117,6 +119,8 @@
 - `app/capabilities/numeric_bounds_probe.py` — Numbers outside the declared range, on a read-only endpoint.
 - `app/capabilities/oauth_redirect_probe.py` — Does the authorization endpoint redirect to a redirect_uri we chose?
 - `app/capabilities/oauth_request_review_probe.py` — Does a captured authorization request drop the parameters that bind it?
+- `app/capabilities/object_existence_oracle.py` — Object existence oracle: a valid identifier answers differently from a random one.
+- `app/capabilities/object_existence_oracle_probe.py` — Does an object endpoint answer "exists" and "does not exist" differently?
 - `app/capabilities/otp_reset_flow.py` — OTP reset flow: is the one-time code disclosed by the reset response?
 - `app/capabilities/padding_oracle_probe.py` — Does a decrypting endpoint answer a flipped byte differently from garbage?
 - `app/capabilities/parameter_pollution_probe.py` — HTTP parameter pollution, read from the response the application returns.
@@ -135,6 +139,7 @@
 - `app/capabilities/saml_metadata_probe.py` — Does a SAML federation metadata document waive response signing?
 - `app/capabilities/saml_response_probe.py` — Does a captured SAML assertion waive the checks a federation relies on?
 - `app/capabilities/saml_wrap_probe.py` — SAML signature wrapping: does the signed assertion match the used one?
+- `app/capabilities/secondary_object_reference.py` — Secondary feature accepts another user's object reference.
 - `app/capabilities/secret_pattern_probe.py` — Does a served page carry a credential-shaped string?
 - `app/capabilities/serialized_blob_probe.py` — Does the application hand back a serialized object blob?
 - `app/capabilities/session_fixation_probe.py` — Does the session identifier survive a successful login unchanged?
@@ -645,8 +650,10 @@
 - `tests/test_capability_internal_property_update.py` — Internal property update: dossier by default; marker round-trip confirms.
 - `tests/test_capability_jwt_alg_none.py` — JWT alg=none: dossier by default; a matching 2xx for the forged subject confirms.
 - `tests/test_capability_jwt_preflight.py` — JWT preflight: expired or rejected sessions stop the check with a clear message.
+- `tests/test_capability_object_existence_oracle.py` — Object existence oracle: valid vs random id is a candidate, not data access.
 - `tests/test_capability_otp_reset_flow.py` — OTP reset: gated by default; a disclosed code is confirmed, not guessed.
 - `tests/test_capability_refund_without_return.py` — Refund without return: dossier by default, exact credit delta when allowed.
+- `tests/test_capability_secondary_object_reference.py` — Secondary object reference is dossier-only: it must never send the write.
 - `tests/test_capability_ssrf_url_fetch.py` — SSRF: dossier by default; the callback canary is the only confirmation.
 - `tests/test_capability_static_alias_traversal.py` — Static alias traversal: a real outside file, a control, and the safe form.
 - `tests/test_capability_suggestion.py` — A capability finding admits its playbook as a suggestion, not just a finding.
@@ -661,6 +668,7 @@
 - `tests/test_class_detectors_2026_11_14.py` — Fixtures for the 2026-11-14 class detectors.
 - `tests/test_collector_capabilities.py` — Collector helpers: env gating, profile match, origin and finding mapping.
 - `tests/test_collector_preflight.py` — Collector preflight: the tool's own help flag, and what a probe failure means.
+- `tests/test_command_injection_probe.py` — Command injection: a shell error is the signal, never an executed command.
 - `tests/test_config_surface.py` — config_surface: method/WebDAV/framing/policy evidence per route.
 - `tests/test_confirmed_promotion.py` — A confirmed check must survive as a security finding, not just a log line.
 - `tests/test_cookie_evidence.py` — Phase 2 / REQUEST-002: cookie attribute evidence, and its measured FP class.
@@ -718,6 +726,8 @@
 - `tests/test_instrumentation_syntax.py` — The instrumentation module must import without a SyntaxWarning.
 - `tests/test_integration.py` — Local HTTP, persistence, evidence and lifecycle regression tests; no remote traffic.
 - `tests/test_interactive_discovery.py` — Regression controls for the opt-in one-shot interactive form stage.
+- `tests/test_jquery_extend_gadget.py` — jQuery 3.3.1 deep-extend gadget, reproduced in Chromium on Kali.
+- `tests/test_jquery_extend_pp_probe.py` — jQuery extend pollution: the verdict comes from the running library.
 - `tests/test_js_api_extraction.py` — Static JS API extraction: method + body field names, never values.
 - `tests/test_js_sink_inventory.py` — Client-side sinks are inventory, not match evidence.
 - `tests/test_js_source_versions.py` — A version is only useful if the URL shape that carries it is recognised.
@@ -755,6 +765,7 @@
 - `tests/test_oast.py` — OAST protocol interoperability fixture, consent, privacy and correlation.
 - `tests/test_oauth_redirect_probe.py` — OAuth redirect_uri: an external Location, a hardened endpoint, a missing client.
 - `tests/test_oauth_request_review_probe.py` — OAuth authorize review: missing state/PKCE, implicit flow, bad redirects.
+- `tests/test_object_existence_oracle_probe.py` — Existence oracle: the same route must answer a known and an unknown id alike.
 - `tests/test_object_ids.py` — Regression tests for the generic object-identifier grammar.
 - `tests/test_onboarding.py` — Regression tests for the one-shot, gated onboarding POST.
 - `tests/test_open_redirect_bypass_levels.py` — Before/after: the open-redirect spellings against three filter shapes.
@@ -1622,6 +1633,7 @@ CREATE TABLE IF NOT EXISTS playbook_experience (
 - `playbooks/captcha-reuse.yaml`
 - `playbooks/client-side-path-traversal.yaml`
 - `playbooks/command-injection-probe.yaml`
+- `playbooks/command-injection.yaml`
 - `playbooks/cors-live-probe.yaml`
 - `playbooks/csrf-detection-methodology-state-changing-endpoint-with-no-a.yaml`
 - `playbooks/dalfox-xss-probe.yaml`
@@ -1638,6 +1650,8 @@ CREATE TABLE IF NOT EXISTS playbook_experience (
 - `playbooks/idor-swap.yaml`
 - `playbooks/iis-shortname-enum.yaml`
 - `playbooks/java-deserialization-surface.yaml`
+- `playbooks/jquery-extend-gadget.yaml`
+- `playbooks/jquery-extend-pp.yaml`
 - `playbooks/jwt-alg-none-bypass.yaml`
 - `playbooks/ldap-injection.yaml`
 - `playbooks/lfi-canary-probe.yaml`
@@ -1645,6 +1659,7 @@ CREATE TABLE IF NOT EXISTS playbook_experience (
 - `playbooks/login-throttle-probe.yaml`
 - `playbooks/logout-invalidation.yaml`
 - `playbooks/oauth-redirect-uri-check.yaml`
+- `playbooks/object-existence-oracle.yaml`
 - `playbooks/open-redirect-probe.yaml`
 - `playbooks/otp-rate-limit-check.yaml`
 - `playbooks/password-spray-check.yaml`
@@ -1657,6 +1672,7 @@ CREATE TABLE IF NOT EXISTS playbook_experience (
 - `playbooks/robots-txt-disclosure.yaml`
 - `playbooks/role-page-access-probe.yaml`
 - `playbooks/second-order-injection-candidate.yaml`
+- `playbooks/secondary-object-reference.yaml`
 - `playbooks/session-fixation-check.yaml`
 - `playbooks/session-id-in-url.yaml`
 - `playbooks/session-invalidation-replay.yaml`
