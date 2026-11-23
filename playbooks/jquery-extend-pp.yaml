@@ -1,0 +1,28 @@
+id: jquery-extend-pp
+category: CLIENT
+trigger:
+  indicator: "The page's shipped jQuery writes a random marker to Object.prototype through $.extend(true, …)"
+  context: "a page that ships jQuery below 3.4.0 and merges server JSON into a config object; the merge walks a __proto__ key"
+keywords: ["capabilityjqueryextendppprobe", "jquery", "prototype", "extend", "browser"]
+technique: "Load the page in Chromium (the check is opt-in) and ask the shipped library to merge a document with a random __proto__ marker. Read the marker back from a fresh object. A patched build leaves it undefined; a vulnerable build writes it to Object.prototype. The gadget that turns this into XSS is a separate step."
+tool_hint: "Open the page in Chromium DevTools: const m='x'+Math.random(); jQuery.extend(true,{},JSON.parse('{\"__proto__\":{\"'+m+'\":\"1\"}}')); ({} )[m]"
+confidence: high
+severity: high
+auto_try: false
+requires_second_confirmation: false
+source: "writeup: Exploit-DB 52141 (https://www.exploit-db.com/exploits/52141), CVE-2019-11358"
+notes: "A page without a jQuery global (noConflict, ESM build) is negative. A version below 3.4.0 whose merge does not pollute is a candidate, not a confirmation. Do not run a gadget payload against a live page."
+steps:
+  - "Start from the capability finding (capability_confirmed) and the version and marker it names."
+  - "Repeat in a browser with a random marker and confirm ({} )[marker] changes only after the merge."
+  - "Read the bundle's exact version and build; a backported fix can keep the old version string."
+  - "Look for a merge of server JSON into a config object — that is the precondition for the pollution to be reachable."
+  - "Report the version, the marker and the merge site; remediation is jQuery 3.4.0+ (or the project's patch) and a schema-validated merge."
+verification:
+  true_positive: "The marker is undefined before the merge and defined after it, in the shipped library, with a random name."
+  false_positive: "The page defines the marker already, the merge throws before reaching __proto__, or the jQuery global belongs to an extension rather than the page."
+references:
+  - "https://www.exploit-db.com/exploits/52141"
+  - "https://nvd.nist.gov/vuln/detail/CVE-2019-11358"
+  - "https://cwe.mitre.org/data/definitions/1321.html"
+tier: tested
