@@ -199,6 +199,17 @@ Use `=== YYYY-MM-DD HH:mm:ss UTC — subject/status ===`, followed by changes an
 
 Keep PROGRESS.md and the generated documentation workflow in sync with completed code changes. This is session-based coordination, not a background watcher. `agent work/` is Git-ignored: copy it explicitly when moving the project to Kali or another checkout.
 
+### File ownership and handoff (operator directive 2026-11-23)
+
+This round proved that "the file was quiet for N minutes" is **not** a handoff. A file another agent is editing remains theirs until they explicitly release it in the shared log or commit it. The following is mandatory and fail-closed:
+
+1. Before editing, write the exact file list and intent in the shared log, read the other agent's latest entry, and recheck `git status` immediately before the first edit.
+2. Never edit a file with uncommitted changes you did not make. A clean `git status` is not enough if the file is staged or untracked by the other agent; require an explicit `released: <paths>` line from that agent.
+3. If blocked, write a patch or dossier under your own `agent work/<agent>/patches/` and wait; do not touch the other agent's working tree.
+4. Commit your own files before handing off, and state the commit hash and file list in the log. A handoff is a commit plus a release line, not a timeout.
+5. On an overlapping edit, stop immediately, record both hashes/timestamps, and resolve ownership before continuing. Never "fix it quietly" in another agent's uncommitted file.
+6. Do not run a full suite while another agent may edit the tree. Freeze, record the exact tree hash/`git status`, and only then run the gate.
+
 ## Deep Training/ (operator live-lab material — never committed)
 
 `Deep Training/` holds the operator's live-lab training material and evidence reports (currently `DVWA/low-report.txt`: the DVWA security-level reports from the Kali live lab, companion to `agent work/Opencode/work-log.txt`). Source: the operator's own DVWA runs — training data and write-ups, not scratch files. It is listed in `.gitignore` and must never be committed. No application code reads this folder at runtime; it is evidence/documentation only and explains the live-lab tool fixes recorded in PROGRESS.

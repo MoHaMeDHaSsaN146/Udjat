@@ -37,6 +37,16 @@ class SinkPatternTests(unittest.TestCase):
         self.assertIn("postmessage-listener", js_analysis.sink_hits(
             "window.addEventListener('message', onMessage)"))
 
+    def test_jquery_deep_extend_is_inventory(self):
+        # EDB 52141 / CVE-2019-11358: the deep merge is the sink that copies a
+        # __proto__ key; it is not proof that a gadget reads the property.
+        self.assertIn("jquery-extend", js_analysis.sink_hits(
+            "const cfg = $.extend(true, {}, userInput);"))
+        self.assertIn("jquery-extend", js_analysis.sink_hits(
+            "jQuery.extend( true, {}, data );"))
+        self.assertNotIn("jquery-extend", js_analysis.sink_hits(
+            "const cfg = $.extend({}, defaults);"))
+
     def test_equality_is_not_an_assignment(self):
         # `location.href === '/x'` compares; it does not navigate.
         self.assertNotIn("location-assign",

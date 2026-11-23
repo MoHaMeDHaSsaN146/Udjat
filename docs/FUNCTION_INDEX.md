@@ -1088,17 +1088,6 @@
 | `review.first(key: str)` | 27 | راجع التنفيذ والـcallers في الملف. |
 | `run(ctx: Context)` | 57 | راجع التنفيذ والـcallers في الملف. |
 
-## app/capabilities/object_existence_oracle.py
-
-| الدالة / method | السطر | الوصف |
-|---|---:|---|
-| `_route(ctx: Context)` | 53 | راجع التنفيذ والـcallers في الملف. |
-| `_has_resource(resp: dict)` | 76 | Does a 2xx response carry resource data rather than only an envelope? |
-| `_shape(resp: dict)` | 93 | راجع التنفيذ والـcallers في الملف. |
-| `_error(resp: dict)` | 102 | راجع التنفيذ والـcallers في الملف. |
-| `_candidate(ctx: Context, plan: IdentityRead, known: dict, absent: dict, object_id: str, kind: str, reason: str)` | 112 | راجع التنفيذ والـcallers في الملف. |
-| `run(ctx: Context)` | 130 | راجع التنفيذ والـcallers في الملف. |
-
 ## app/capabilities/object_existence_oracle_probe.py
 
 | الدالة / method | السطر | الوصف |
@@ -5393,6 +5382,14 @@
 | `RequestSpec._replace_query(self, payload: str)` | 235 | راجع التنفيذ والـcallers في الملف. |
 | `RequestSpec._effective_headers(self)` | 245 | راجع التنفيذ والـcallers في الملف. |
 
+## app/research_sources.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `load(path: Path | str | None=None)` | 29 | راجع التنفيذ والـcallers في الملف. |
+| `coverage(data: dict | None=None)` | 64 | راجع التنفيذ والـcallers في الملف. |
+| `main(argv: list[str] | None=None)` | 83 | راجع التنفيذ والـcallers في الملف. |
+
 ## app/restart.py
 
 | الدالة / method | السطر | الوصف |
@@ -7568,19 +7565,6 @@
 | `JwtPreflightTests.test_valid_preflight_then_forged_acceptance_still_confirms.handler(req, _parts)` | 58 | راجع التنفيذ والـcallers في الملف. |
 | `JwtPreflightTests.test_preflight_transport_error_blocks(self)` | 66 | راجع التنفيذ والـcallers في الملف. |
 | `JwtPreflightTests.test_preflight_transport_error_blocks.handler(_req, _parts)` | 67 | راجع التنفيذ والـcallers في الملف. |
-
-## tests/test_capability_object_existence_oracle.py
-
-| الدالة / method | السطر | الوصف |
-|---|---:|---|
-| `context(opener, **profile)` | 13 | راجع التنفيذ والـcallers في الملف. |
-| `ObjectExistenceOracleTests.test_valid_200_against_random_404_is_a_candidate(self)` | 23 | راجع التنفيذ والـcallers في الملف. |
-| `ObjectExistenceOracleTests.test_403_against_404_is_a_candidate_even_without_data(self)` | 33 | راجع التنفيذ والـcallers في الملف. |
-| `ObjectExistenceOracleTests.test_identical_denials_are_negative(self)` | 41 | راجع التنفيذ والـcallers في الملف. |
-| `ObjectExistenceOracleTests.test_identical_denials_are_negative.Denied.__call__(self, _req, timeout=10)` | 43 | راجع التنفيذ والـcallers في الملف. |
-| `ObjectExistenceOracleTests.test_same_shape_for_every_id_is_blocked_not_a_candidate(self)` | 50 | راجع التنفيذ والـcallers في الملف. |
-| `ObjectExistenceOracleTests.test_same_shape_for_every_id_is_blocked_not_a_candidate.CatchAll.__call__(self, _req, timeout=10)` | 52 | راجع التنفيذ والـcallers في الملف. |
-| `ObjectExistenceOracleTests.test_missing_object_id_sends_nothing(self)` | 59 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_capability_otp_reset_flow.py
 
@@ -14246,6 +14230,17 @@
 | `SqlmapRequestFileTests.test_json_request_file_has_json_content_type_and_body(self)` | 181 | راجع التنفيذ والـcallers في الملف. |
 | `SqlmapRequestFileTests.test_auth_header_rides_the_request_file(self)` | 194 | راجع التنفيذ والـcallers في الملف. |
 | `SqlmapRequestFileTests.test_header_values_are_included_in_secret_masking(self)` | 204 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_research_sources.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `ResearchSourceTests.setUpClass(cls)` | 23 | راجع التنفيذ والـcallers في الملف. |
+| `ResearchSourceTests.test_every_operator_source_is_present(self)` | 27 | راجع التنفيذ والـcallers في الملف. |
+| `ResearchSourceTests.test_ids_and_urls_are_unique_and_https(self)` | 32 | راجع التنفيذ والـcallers في الملف. |
+| `ResearchSourceTests.test_implemented_and_dossier_patterns_point_at_a_real_file(self)` | 42 | راجع التنفيذ والـcallers في الملف. |
+| `ResearchSourceTests.test_summary_counts_are_consistent(self)` | 53 | راجع التنفيذ والـcallers في الملف. |
+| `ResearchSourceTests.test_old_pentester_land_url_is_documented_as_moved(self)` | 63 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_response_splitting_probe.py
 

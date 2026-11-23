@@ -1,0 +1,27 @@
+id: object-existence-oracle
+category: AUTHZ
+trigger:
+  indicator: "A GET object route with one numeric, UUID or slug identifier answers a known valid id and two random ids differently"
+  context: "REST or GraphQL object lookup, including a guest or peer session that is not allowed to read the object itself"
+keywords: ["object", "identifier", "enumeration", "existence", "idor", "bola", "random-id"]
+technique: "Send the same read with a known valid object id and with two random ids that cannot exist, using one session and one transport. Compare status, error code and whether a resource body appears. A valid id that returns data, a redirect, or a different denial than both random ids is an existence oracle: it enables enumeration but does not prove the caller may read the object."
+tool_hint: "Built-in object-existence-oracle probe (known id + two random ids, read-only GETs); manual equivalent: send the same request with a known id and with random ids and diff status/body."
+confidence: medium
+severity: medium
+auto_try: false
+requires_second_confirmation: false
+source: "writeup: HackerOne #1848176 (TalentMAP API IDOR enumeration, https://hackerone.com/reports/1848176)"
+notes: "Candidate only. A 403 vs 404 split can be intentional policy, a WAF rule, or a soft-404 template; confirm with a second valid id and a second random id before calling it an enumeration channel. Do not turn the oracle into a bulk id sweep: the capability sends exactly three requests (one known id, two random ids)."
+steps:
+  - "Start from the capability candidate and the route/transport it names."
+  - "Repeat with a second valid id and a second random id; the same split must reproduce."
+  - "Use an anonymous request and the operator's own session separately; record which one leaks the distinction."
+  - "Stop at proving the distinction. Do not enumerate ids or retrieve another account's object."
+verification:
+  true_positive: "A valid id consistently gets a resource, redirect or distinct denial while a random id gets a different response, on at least two id pairs and the same transport."
+  false_positive: "Both ids get the same denial/body, the route is a catch-all that returns the same shape for every id, or the difference is only a generic 404 page template."
+references:
+  - "https://hackerone.com/reports/1848176"
+  - "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/05-Authorization_Testing/04-Testing_for_Insecure_Direct_Object_References"
+  - "https://cwe.mitre.org/data/definitions/639.html"
+tier: tested

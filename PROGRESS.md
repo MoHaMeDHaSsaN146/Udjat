@@ -7220,3 +7220,51 @@ Kali suite, and `first_load`'s default is still a 30-day recent window
 **Attribution.** The exact NVD sentence is in `docs/NVD-FEED.md`, in
 `app/nvd_feed.ATTRIBUTION`, and at the end of the Markdown report:
 “This product uses the NVD API but is not endorsed or certified by the NVD.”
+
+## 2026-11-23 (round 3) — source catalog, jQuery lab, existence oracle
+
+**Source catalog.** `app/data/research_sources.yaml` records all **24**
+operator-listed sources, their access result (`18 readable`, `4 partial`,
+`1 moved`, `1 binary`, `0 unavailable`), and **81** extracted patterns:
+`27 implemented`, `16 dossier`, `38 reference_only`.  `app/research_sources.py`
+loads and summarizes it without a network request; `python -m
+app.research_sources` prints the counts.  `docs/RESEARCH-SOURCES-2026-11-23.md`
+is the human record and reconciles the conflicting Kali/agent-fetch results
+(Seebug, Qianxin, PT SWARM) instead of hiding them.
+
+**Object-existence oracle.** Agent-2's `object_existence_oracle_probe` is the
+shipped detector: known id + two random ids, GET only, three requests, the two
+random ids must agree, 7 tests.  Agent-1's earlier two-read
+`object_existence_oracle` duplicate was removed so a scan does not send both.
+`playbooks/object-existence-oracle.yaml` remains the suggestion card.
+
+**Secondary object reference (H1 #2442008).**
+`app/capabilities/secondary_object_reference.py` is dossier-only: it emits the
+ready-to-run request with a `<peer-object-id>` placeholder and sends nothing
+(`tests/test_capability_secondary_object_reference.py` asserts
+`fixture.calls == []`).
+
+**jQuery `$.extend` (EDB 52141).**
+`app/collectors/js_analysis.py` now inventories `jquery-extend` and
+`jquery-html` sinks; `app/browser/cve-db.yaml` carries CVE-2020-7656 beside
+CVE-2019-11358.  The local Chromium lab (`labs/jquery-extend/`, real jQuery
+3.3.1, sha256
+`160a426ff2894252cd7cebbdd6d6b7da8fcd319c65b70468f10b6690c45d02ef`) proves the
+vulnerable hash sets the marker and the clean hash does not:
+`Ran 2 tests ... OK` on Kali.  Agent-2's `jquery_extend_pp_probe` and its
+playbook are the opt-in runtime scanner; the static lab is complementary.
+Agent-1's overlapping `jquery-extend-gadget` playbook was removed so the
+curriculum has one card for this class.
+
+**NVD full baseline.** On 2026-11-23 at 13:36 UTC, after the two-hour floor
+expired: `first-load --keyword jquery --days 0 --max-pages 1` returned
+`requests=1`, `cves=196`, `alerts=0`, `errors=[]`, window `full` to
+`2026-11-23T13:36:21`; the stored count rose from 7 to 203.  This proves the
+`--days 0` full-history path and the one-page bound; it is not a claim that
+all of NVD was downloaded.
+
+**Checks.** Focused on Kali: `tests.test_research_sources` 5/5 OK;
+`tests.test_object_existence_oracle_probe` 7/7 OK;
+`tests.test_jquery_extend_pp_probe` 8/8 OK; `tests.test_jquery_extend_gadget`
+2/2 OK; the combined run was 27/27 OK.  Full suite and generated-doc check are
+pending the frozen tree; do not treat this section as the final gate.

@@ -61,6 +61,14 @@ _SINK_PATTERNS = {
     "location-assign": re.compile(
         r"(?:\blocation\s*=\s*[^=]|\blocation\.(?:href|assign|replace)\s*=\s*[^=])"),
     "proto-pollution": re.compile(r"__proto__|\[\s*['\"]prototype['\"]\s*\]"),
+    # CVE-2019-11358 / EDB 52141: a deep jQuery merge is the sink that copies
+    # an attacker-shaped __proto__ key onto Object.prototype.  This is an
+    # inventory hit, not exploitability; the gadget still has to read the
+    # polluted property into an executable DOM sink.
+    "jquery-extend": re.compile(
+        r"(?:\$|jQuery)\s*\.\s*extend\s*\(\s*true\s*,", re.I),
+    "jquery-html": re.compile(
+        r"(?:\$|jQuery)\s*\([^)]{0,120}\)\s*\.\s*html\s*\(", re.I),
     "postmessage-listener": re.compile(
         r"addEventListener\s*\(\s*['\"]message['\"]", re.I),
 }

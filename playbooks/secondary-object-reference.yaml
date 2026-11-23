@@ -1,0 +1,28 @@
+id: secondary-object-reference
+category: AUTHZ
+trigger:
+  indicator: "A report, summary, draft, comment or attachment feature accepts an object id in a write request, while a separate primary endpoint owns the same object"
+  context: "multi-feature applications where a secondary edit/preview path references uploaded files, reports or drafts by id"
+keywords: ["attachment", "summary", "secondary", "object-id", "reference", "idor", "cross-account"]
+technique: "Create a disposable object with the operator's own account, then replace its id with a declared peer account's object id in the secondary write request while keeping the same session. Compare the secondary response/preview with the primary endpoint's refusal. A secondary path that accepts and previews/stores the peer object is a cross-account reference even when the primary path is correctly protected."
+tool_hint: "Manual only: intercept the secondary edit request, swap attachment_ids/report_id to the peer object, and read the preview; the built-in capability emits the ready-to-run dossier and never sends it."
+confidence: medium
+severity: high
+auto_try: false
+requires_second_confirmation: true
+source: "writeup: HackerOne #2442008 (attachment disclosure via summary report, https://hackerone.com/reports/2442008)"
+notes: "State-changing and potentially destructive: the summary may store or publish the peer object. Dossier-only; use declared test accounts and a disposable object, and delete the summary/reference afterwards. A generic success without the peer object in the response is not proof."
+steps:
+  - "Create a throwaway object with your own declared test account and record its id."
+  - "Confirm the primary endpoint refuses the same id from a second declared test account."
+  - "Edit the secondary feature and substitute the peer id for your own, keeping the same session and body shape."
+  - "Read the preview/response: only a peer object appearing there (or being stored) is the finding."
+  - "Stop at the preview; do not publish, overwrite or delete the peer object; clean up the throwaway reference."
+verification:
+  true_positive: "The secondary endpoint accepts the peer object id and the response or stored summary contains the peer object, while the primary endpoint refuses the same id."
+  false_positive: "The secondary endpoint validates ownership, returns an empty/generic success without the peer object, resolves the id back to the caller's object, or the object is intentionally public/shared."
+references:
+  - "https://hackerone.com/reports/2442008"
+  - "https://cwe.mitre.org/data/definitions/639.html"
+  - "https://owasp.org/API-Security/editions/2023/en/0xa1-broken-object-level-authorization/"
+tier: tested

@@ -119,7 +119,6 @@
 - `app/capabilities/numeric_bounds_probe.py` — Numbers outside the declared range, on a read-only endpoint.
 - `app/capabilities/oauth_redirect_probe.py` — Does the authorization endpoint redirect to a redirect_uri we chose?
 - `app/capabilities/oauth_request_review_probe.py` — Does a captured authorization request drop the parameters that bind it?
-- `app/capabilities/object_existence_oracle.py` — Object existence oracle: a valid identifier answers differently from a random one.
 - `app/capabilities/object_existence_oracle_probe.py` — Does an object endpoint answer "exists" and "does not exist" differently?
 - `app/capabilities/otp_reset_flow.py` — OTP reset flow: is the one-time code disclosed by the reset response?
 - `app/capabilities/padding_oracle_probe.py` — Does a decrypting endpoint answer a flipped byte differently from garbage?
@@ -545,6 +544,7 @@
 - `app/recon_leak_formats.py` — Body formats for the 2026-07 hackbot write-up review (2026-10-28).
 - `app/report.py` — Engagement report (Phase 9): one builder, two renderings.
 - `app/request_model.py` — Request shape for one injectable parameter.
+- `app/research_sources.py` — Research-source catalog: what was read, what became code, what stayed a dossier.
 - `app/restart.py` — Self-restart: reload edited code without an operator on the box.
 - `app/retest.py` — Phase 17.10 (decision 10) — retest lifecycle for findings.
 - `app/role_diff.py` — Role-diff candidates (decision 17.8): crawl A vs crawl B differences.
@@ -650,7 +650,6 @@
 - `tests/test_capability_internal_property_update.py` — Internal property update: dossier by default; marker round-trip confirms.
 - `tests/test_capability_jwt_alg_none.py` — JWT alg=none: dossier by default; a matching 2xx for the forged subject confirms.
 - `tests/test_capability_jwt_preflight.py` — JWT preflight: expired or rejected sessions stop the check with a clear message.
-- `tests/test_capability_object_existence_oracle.py` — Object existence oracle: valid vs random id is a candidate, not data access.
 - `tests/test_capability_otp_reset_flow.py` — OTP reset: gated by default; a disclosed code is confirmed, not guessed.
 - `tests/test_capability_refund_without_return.py` — Refund without return: dossier by default, exact credit delta when allowed.
 - `tests/test_capability_secondary_object_reference.py` — Secondary object reference is dossier-only: it must never send the write.
@@ -1062,6 +1061,7 @@
 - `tests/test_regressions.py` — Offline regressions. No remote target traffic and no writes to engagement databases.
 - `tests/test_remember_token_probe.py` — Five tokens: reversible pair, username, opaque, JWT, and none.
 - `tests/test_request_model.py` — Request model coverage for query, form and JSON carriers.
+- `tests/test_research_sources.py` — The research-source catalog must stay complete and point at real files.
 - `tests/test_response_splitting_probe.py` — Response splitting: a second status line in one response, and an encoding twin.
 - `tests/test_restart.py` — Self-restart (app/restart.py + app/_restart_worker.py): command
 - `tests/test_retest_report.py` — Phase 17 decision 10 — retest lifecycle and report templates.
@@ -1650,7 +1650,6 @@ CREATE TABLE IF NOT EXISTS playbook_experience (
 - `playbooks/idor-swap.yaml`
 - `playbooks/iis-shortname-enum.yaml`
 - `playbooks/java-deserialization-surface.yaml`
-- `playbooks/jquery-extend-gadget.yaml`
 - `playbooks/jquery-extend-pp.yaml`
 - `playbooks/jwt-alg-none-bypass.yaml`
 - `playbooks/ldap-injection.yaml`

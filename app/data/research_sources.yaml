@@ -1,0 +1,478 @@
+# Udjat research-source catalog — operator list, reviewed 2026-11-23.
+#
+# This is not a scraper and not a live feed.  It answers two questions:
+#   1. which sources were actually opened, and which were blocked/moved;
+#   2. which extracted pattern is represented by code, a dossier, or only
+#      reference material.
+#
+# status:
+#   implemented   — a bounded check/capability/collector exists and has tests
+#   dossier       — manual-only evidence (state-changing / critical / exploit)
+#   reference_only— knowledge that does not map to a safe web probe
+# access:
+#   readable | partial | moved | binary | unavailable
+version: 1
+reviewed: "2026-11-23"
+sources:
+  - id: portswigger
+    name: PortSwigger Research
+    url: https://portswigger.net/research
+    kind: research
+    language: en
+    access: readable
+    patterns:
+      - name: http-request-smuggling-and-desync
+        status: implemented
+        mapping: app/desync.py
+      - name: client-side-path-traversal
+        status: implemented
+        mapping: app/capabilities/client_side_path_traversal_probe.py
+      - name: web-cache-deception
+        status: implemented
+        mapping: app/capabilities/cache_deception_probe.py
+      - name: saml-signature-wrapping
+        status: implemented
+        mapping: app/capabilities/saml_wrap_probe.py
+      - name: websocket-origin-cswsh
+        status: implemented
+        mapping: app/capabilities/websocket_origin_probe.py
+      - name: url-validation-bypass
+        status: dossier
+        mapping: playbooks/open-redirect-probe.yaml
+    note: "Index opened; categories include request smuggling, XSS, SSTI, top-10 techniques, SAML and URL validation."
+
+  - id: project-zero
+    name: Google Project Zero
+    url: https://projectzero.google
+    kind: research
+    language: en
+    access: readable
+    patterns:
+      - name: memory-corruption-and-type-confusion
+        status: reference_only
+        mapping: ""
+      - name: race-condition-memory-tracing
+        status: reference_only
+        mapping: ""
+      - name: browser-parser-and-sandbox-escapes
+        status: reference_only
+        mapping: ""
+      - name: fuzzing-and-llm-bug-finding
+        status: reference_only
+        mapping: ""
+    note: "Elite exploit research; not a web probe source. Used for race/parser dossiers and CVE context, never executed."
+
+  - id: assetnote
+    name: Assetnote (now Searchlight Cyber)
+    url: https://www.assetnote.io/resources
+    kind: research
+    language: en
+    access: readable
+    patterns:
+      - name: path-normalization-auth-bypass
+        status: implemented
+        mapping: app/capabilities/path_normalization_bypass.py
+      - name: api-schema-exposure
+        status: implemented
+        mapping: app/capabilities/api_schema_exposure_probe.py
+      - name: debug-and-management-surface
+        status: implemented
+        mapping: app/capabilities/debug_surface_probe.py
+      - name: cve-detection-engineering
+        status: dossier
+        mapping: playbooks/api-schema-exposure.yaml
+    note: "Site now redirects to Searchlight Cyber; research index and detection writeups are readable."
+
+  - id: projectdiscovery
+    name: ProjectDiscovery
+    url: https://projectdiscovery.io/blog
+    kind: tools_research
+    language: en
+    access: partial
+    patterns:
+      - name: nuclei-template-detection
+        status: implemented
+        mapping: app/collectors/nuclei_scan.py
+      - name: recon-and-attack-surface
+        status: implemented
+        mapping: app/collectors
+      - name: interactsh-oob
+        status: dossier
+        mapping: playbooks/ssrf-oob-probe.yaml
+    note: "Blog shell is readable; Nuclei is integrated as a collector rather than reimplemented."
+
+  - id: trail-of-bits
+    name: Trail of Bits Blog
+    url: https://blog.trailofbits.com
+    kind: research
+    language: en
+    access: readable
+    patterns:
+      - name: code-audit-and-static-analysis
+        status: reference_only
+        mapping: ""
+      - name: cryptography-and-protocol-review
+        status: reference_only
+        mapping: ""
+      - name: supply-chain-and-ecosystem-security
+        status: reference_only
+        mapping: ""
+      - name: state-divergence-authorization
+        status: dossier
+        mapping: playbooks/secondary-object-reference.yaml
+    note: "Categories include audits, cryptography, supply chain, memory safety, reversing; mostly dossier/reference for a web scanner."
+
+  - id: hackerone-hacktivity
+    name: HackerOne Hacktivity
+    url: https://hackerone.com/hacktivity
+    kind: reports
+    language: en
+    access: readable
+    patterns:
+      - name: idor-object-enumeration
+        status: implemented
+        mapping: app/capabilities/object_existence_oracle_probe.py
+      - name: bola-object-read
+        status: implemented
+        mapping: app/capabilities/bola_object_read.py
+      - name: secondary-endpoint-object-reference
+        status: dossier
+        mapping: playbooks/secondary-object-reference.yaml
+    note: "Reports #1848176 (TalentMAP IDOR) and #2442008 (attachment summary) were read directly."
+
+  - id: bugcrowd
+    name: Bugcrowd Blog
+    url: https://www.bugcrowd.com/blog/
+    kind: reports
+    language: en
+    access: readable
+    patterns:
+      - name: request-smuggling
+        status: dossier
+        mapping: playbooks/http-smuggling-probe.yaml
+      - name: rce-pathways
+        status: dossier
+        mapping: docs/CHECK_DOSSIER_sspp-and-swagger-ui-2026-11-23.md
+      - name: api-security-testing
+        status: dossier
+        mapping: playbooks/api-schema-exposure.yaml
+    note: "Index opened; includes API security, red teaming, LLM attacks and vulnerability writeups."
+
+  - id: pentester-land
+    name: Pentester Land Writeups
+    url: https://pentester.land/writeups
+    kind: index
+    language: en
+    access: readable
+    patterns:
+      - name: bug-bounty-writeup-index
+        status: reference_only
+        mapping: ""
+      - name: idor-and-access-control-patterns
+        status: reference_only
+        mapping: ""
+      - name: xss-and-ssrf-patterns
+        status: reference_only
+        mapping: ""
+    note: "The operator's old /list-of-bug-bounty-writeups/ URL returns 404; /writeups and /writeups.json are the current index."
+
+  - id: intigriti
+    name: Intigriti Blog
+    url: https://www.intigriti.com/blog
+    kind: reports
+    language: en
+    access: readable
+    patterns:
+      - name: web-and-api-hacking
+        status: reference_only
+        mapping: ""
+      - name: ai-and-llm-security
+        status: dossier
+        mapping: app/capabilities/llm_surface_probe.py
+      - name: recon-and-exposure
+        status: reference_only
+        mapping: ""
+    note: "Index opened; categories include Web & API Hacking, AI Safety, CrowdRecon and business insights."
+
+  - id: hacktricks
+    name: HackTricks
+    url: https://book.hacktricks.wiki/
+    kind: reference
+    language: en
+    access: readable
+    patterns:
+      - name: web-pentesting-methodology
+        status: reference_only
+        mapping: ""
+      - name: auth-and-jwt-patterns
+        status: dossier
+        mapping: playbooks/jwt-alg-none-bypass.yaml
+      - name: cloud-and-container-recon
+        status: reference_only
+        mapping: ""
+      - name: swagger-openapi-surface
+        status: implemented
+        mapping: app/capabilities/api_schema_exposure_probe.py
+    note: "Huge living reference; used to map methodology, not copied into the scanner."
+
+  - id: owasp
+    name: OWASP Foundation
+    url: https://owasp.org/
+    kind: standards
+    language: en
+    access: readable
+    patterns:
+      - name: wstg-categories
+        status: implemented
+        mapping: app/checks.py
+      - name: asvs-verification
+        status: reference_only
+        mapping: ""
+      - name: api-security-top-10
+        status: implemented
+        mapping: app/authz_matrix.py
+      - name: juice-shop-lab
+        status: implemented
+        mapping: tests/lab_app
+    note: "WSTG/ASVS/API Top 10 are the taxonomy and acceptance references; Juice Shop is the local lab."
+
+  - id: payloads-all-the-things
+    name: PayloadsAllTheThings
+    url: https://github.com/swisskyrepo/PayloadsAllTheThings
+    kind: reference
+    language: en
+    access: readable
+    patterns:
+      - name: client-side-path-traversal
+        status: implemented
+        mapping: app/capabilities/client_side_path_traversal_probe.py
+      - name: prototype-pollution
+        status: implemented
+        mapping: app/browser/detectors/prototype_pollution.py
+      - name: web-cache-deception
+        status: implemented
+        mapping: app/capabilities/cache_deception_probe.py
+      - name: idor-and-mass-assignment
+        status: implemented
+        mapping: app/capabilities/mass_assignment_probe.py
+      - name: prompt-injection
+        status: dossier
+        mapping: app/capabilities/llm_surface_probe.py
+    note: "MIT-licensed catalogue; techniques are mapped to bounded probes, payloads are not executed blindly."
+
+  - id: exploit-db
+    name: Exploit Database
+    url: https://www.exploit-db.com/
+    kind: cve_exploit
+    language: en
+    access: readable
+    patterns:
+      - name: cve-and-poc-mapping
+        status: implemented
+        mapping: app/nvd_feed.py
+      - name: jquery-extend-prototype-pollution
+        status: implemented
+        mapping: app/collectors/js_analysis.py
+      - name: local-searchsploit-sync
+        status: implemented
+        mapping: app/watchlist/sync.py
+    note: "EDB 52141 (jQuery 3.3.1) was read; the lab reproduces it locally with Chromium."
+
+  - id: nvd
+    name: NIST NVD
+    url: https://nvd.nist.gov/
+    kind: cve
+    language: en
+    access: readable
+    patterns:
+      - name: cve-cvss-cpe-feed
+        status: implemented
+        mapping: app/nvd_feed.py
+      - name: incremental-lastmod
+        status: implemented
+        mapping: app/nvd_feed.py
+      - name: cisa-kev-cross-reference
+        status: implemented
+        mapping: app/watchlist/sync.py
+    note: "API 2.0 gateway enforces key, 6s pacing, 50/30s, two-hour floor and attribution."
+
+  - id: seebug
+    name: Seebug (Knownsec)
+    url: https://www.seebug.org/
+    kind: cve_exploit
+    language: zh
+    access: partial
+    patterns:
+      - name: chinese-vulnerability-database
+        status: reference_only
+        mapping: ""
+      - name: citrix-netscaler-memory-leak
+        status: reference_only
+        mapping: ""
+      - name: model-context-inspector-unauth
+        status: dossier
+        mapping: app/capabilities/llm_surface_probe.py
+    note: "Discrepancy recorded: the agent fetch read the index (CVE/PoC counters) on 2026-11-23, while agent-2 on Kali got HTTP 521 at the origin. Marked partial; no scraping or live target use."
+
+  - id: 360-netlab
+    name: 360 Netlab
+    url: https://blog.netlab.360.com/
+    kind: threat_intel
+    language: zh
+    access: readable
+    patterns:
+      - name: botnet-and-dns-infrastructure
+        status: reference_only
+        mapping: ""
+      - name: ai-agent-supply-chain
+        status: reference_only
+        mapping: ""
+      - name: phishing-and-credential-theft
+        status: reference_only
+        mapping: ""
+    note: "Threat-intelligence reports; useful context, not a web detection probe."
+
+  - id: tencent-xuanwu
+    name: Tencent Xuanwu Lab
+    url: https://xlab.tencent.com/
+    kind: research
+    language: en_zh
+    access: readable
+    patterns:
+      - name: agentic-coding-supply-chain
+        status: reference_only
+        mapping: ""
+      - name: ai-browser-crawler-security
+        status: reference_only
+        mapping: ""
+      - name: os-and-browser-vulnerabilities
+        status: reference_only
+        mapping: ""
+    note: "Research index readable; OS/browser/agent security is dossier context, not an active web probe."
+
+  - id: knownsec
+    name: Knownsec
+    url: https://www.knownsec.com/
+    kind: research
+    language: zh
+    access: binary
+    patterns:
+      - name: threat-intelligence-and-offensive-research
+        status: reference_only
+        mapping: ""
+      - name: seebug-and-zoomeye-ecosystem
+        status: reference_only
+        mapping: ""
+    note: "The landing response was compressed/binary to the agent reader; agent-2 on Kali saw a 2.5 KB JavaScript-only shell. Recorded as binary/partial and not used as a content extraction."
+
+  - id: qianxin-xlab
+    name: Qianxin XLab / QTI
+    url: https://ti.qianxin.com/
+    kind: threat_intel
+    language: zh
+    access: partial
+    patterns:
+      - name: apt-and-threat-actor-tracking
+        status: reference_only
+        mapping: ""
+      - name: vulnerability-intelligence-and-poc
+        status: dossier
+        mapping: app/nvd_feed.py
+      - name: ai-threat-and-agent-abuse
+        status: reference_only
+        mapping: ""
+    note: "Agent fetch saw a readable index; agent-2 on Kali saw a 1.6 KB JavaScript-only shell. Marked partial; CVE/PoC/APT context only, no feed import from this page."
+
+  - id: securelist
+    name: Kaspersky Securelist
+    url: https://securelist.com/
+    kind: threat_intel
+    language: en
+    access: readable
+    patterns:
+      - name: apt-and-targeted-attacks
+        status: reference_only
+        mapping: ""
+      - name: malware-and-exploit-analysis
+        status: reference_only
+        mapping: ""
+      - name: web-and-phishing-threats
+        status: reference_only
+        mapping: ""
+    note: "Threat research index readable; context for prioritization, not a scanner probe."
+
+  - id: positive-technologies
+    name: Positive Technologies
+    url: https://global.ptsecurity.com/en/research/analytics/
+    aliases:
+      - https://www.ptsecurity.com/ww-en/analytics/
+    kind: research
+    language: en_ru
+    access: readable
+    patterns:
+      - name: web-application-attack-statistics
+        status: reference_only
+        mapping: ""
+      - name: access-control-and-web-vulnerabilities
+        status: dossier
+        mapping: docs/WRITEUP-PATTERNS-2026-11-23-agent1-round2.md
+      - name: incident-response-and-compromise
+        status: reference_only
+        mapping: ""
+    note: "Analytics index readable; the 2025-2026 incident report was used for the web-app/old-CVE pattern, not as a live target."
+
+  - id: bi-zone
+    name: BI.ZONE
+    url: https://bi.zone/
+    kind: threat_intel
+    language: ru
+    access: readable
+    patterns:
+      - name: threat-intelligence-and-dfir
+        status: reference_only
+        mapping: ""
+      - name: email-and-phishing-configuration
+        status: reference_only
+        mapping: ""
+      - name: red-team-and-pentest
+        status: reference_only
+        mapping: ""
+    note: "Russian-language index readable; research/insights context only."
+
+  - id: facct
+    name: F.A.C.C.T. (now F6)
+    url: https://www.facct.ru/
+    aliases:
+      - https://www.f6.ru/
+    kind: threat_intel
+    language: ru
+    access: moved
+    patterns:
+      - name: cybercrime-and-fraud
+        status: reference_only
+        mapping: ""
+      - name: digital-forensics-and-incident-response
+        status: reference_only
+        mapping: ""
+      - name: apt-and-malware-tracking
+        status: reference_only
+        mapping: ""
+    note: "The old domain resolves to F6; recorded as moved, with the F6 research hub as the current landing."
+
+  - id: pt-swarm
+    name: PT SWARM
+    url: https://swarm.ptsecurity.com/
+    kind: research
+    language: en
+    access: partial
+    patterns:
+      - name: product-security-and-rce-chains
+        status: dossier
+        mapping: docs/CHECK_DOSSIER_sspp-and-swagger-ui-2026-11-23.md
+      - name: sql-injection-edge-cases
+        status: implemented
+        mapping: playbooks/sqlmap-injection-probe.yaml
+      - name: clickjacking-and-business-logic
+        status: dossier
+        mapping: playbooks/secondary-object-reference.yaml
+    note: "Agent fetch read the index; agent-2 on Kali got HTTP 000. Marked partial. Product RCE/business-logic chains stay dossiers, not automatic execution."
