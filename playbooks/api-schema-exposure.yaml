@@ -1,0 +1,28 @@
+id: api-schema-exposure
+category: INFO
+trigger:
+  indicator: "A framework-default or prefixed JSON path returns an OpenAPI/Swagger definition to an anonymous caller"
+  context: "the definition names every operation, the servers entry, the security schemes and the operations with no security requirement; a security block describes intent, not enforcement"
+keywords: ["capabilityapischemaexposureprobe", "openapi", "swagger", "schema", "operations"]
+technique: "Request the framework-default definition paths (and the same names under /api and /v1) without a session. Parse only a real document (openapi/swagger plus a non-empty paths object). Mine it for the operation count, the servers entry, the security schemes, and the operations with no security block; then GET up to three of those operations that take no path parameter and report which answered with content. A catch-all handler is inconclusive; a 401 is negative."
+tool_hint: "curl -s -o - -w '%{http_code}' https://<target>/openapi.json ; then repeat for /v3/api-docs and /api/v1/openapi.json, and GET one documented-public operation without cookies"
+confidence: medium
+severity: medium
+auto_try: false
+requires_second_confirmation: false
+source: "writeup: HackTricks Swagger/OpenAPI UI (https://hacktricks.wiki/en/network-services-pentesting/pentesting-web/swagger-openapi-ui.html) + OWASP API9:2023"
+notes: "A public API may publish its definition deliberately, so the report states the disclosure and asks the operator to confirm intent. Never send credentials to a foreign definition loaded by a UI, and never fill a {param} placeholder with a guess."
+steps:
+  - "Start from the capability finding (capability_confirmed) and the definition path, operation count and servers entry it names."
+  - "Fetch the definition directly with curl and confirm it is JSON with openapi/swagger and paths; an HTML UI page is not the definition."
+  - "List the operations with no security requirement and pick one GET without a path parameter."
+  - "Request that operation without cookies or Authorization and compare the body with a 401/403 control; an error envelope with a 200 is not a read."
+  - "Report the servers entry and the security schemes; if a non-production host is named, hand it to the inventory review rather than scanning it."
+verification:
+  true_positive: "The definition is served without a session, parses as a real document, the control path 404s, and at least one documented-public operation returns resource data anonymously."
+  false_positive: "A catch-all returns the same page for every path, the definition is behind a 401, the JSON is an error envelope, or the 'public' operation returns an error document with a 200."
+references:
+  - "https://hacktricks.wiki/en/network-services-pentesting/pentesting-web/swagger-openapi-ui.html"
+  - "https://owasp.org/API-Security/editions/2023/en/0xa9-improper-inventory-management/"
+  - "https://cwe.mitre.org/data/definitions/1059.html"
+tier: tested
