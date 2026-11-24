@@ -59,7 +59,8 @@ class SstiVerdictTests(ProjectCase):
         self.assertNotIn("confirmed", result.summary)
 
     def test_a_page_with_49_that_echoes_each_probe_is_not_ssti(self):
-        probes = {p: f"Price: 49 USD — you sent {p}" for p in checks.SSTI_PROBES}
+        probes = {p[0]: f"Price: 49 USD — you sent {p[0]}"
+                  for p in checks.SSTI_PROBES}
         result = self._run(_FakeHTTP(
             "Price: 49 USD — you searched UdjatProbe7", probes))
         self.assertEqual(result.verdict, "not_found")
@@ -69,7 +70,7 @@ class SstiVerdictTests(ProjectCase):
         fake = _FakeHTTP("Search results for UdjatProbe7", {"{{7*7}}": "result: 49"})
         result = self._run(fake)
         self.assertEqual(result.verdict, "confirmed")
-        self.assertIn("evaluated arithmetic", result.summary)
+        self.assertIn("evaluated 49", result.summary)
 
     def test_one_extra_marker_over_the_baseline_confirms(self):
         # The page carries 49 once; evaluation adds a second occurrence.
@@ -83,6 +84,31 @@ class SstiVerdictTests(ProjectCase):
         result = self._run(fake)
         self.assertEqual(result.verdict, "not_found")
         self.assertIn("not reflected", result.summary)
+
+    def test_a_spring_el_page_is_confirmed_with_its_engine(self):
+        # Only *{7*7} is evaluated; the Jinja/Freemarker payloads stay literal.
+        fake = _FakeHTTP("Search results for UdjatProbe7",
+                         {"*{7*7}": "result: 49"})
+        result = self._run(fake)
+        self.assertEqual(result.verdict, "confirmed")
+        self.assertIn("Spring EL", result.evidence)
+
+    def test_jinja_string_repetition_is_its_own_marker(self):
+        # 7777777 is not a number a page carries by accident, and it proves
+        # Jinja2 rather than Twig (which coerces 7*'7' to 49).
+        fake = _FakeHTTP("Search results for UdjatProbe7",
+                         {"{{7*'7'}}": "result: 7777777"})
+        result = self._run(fake)
+        self.assertEqual(result.verdict, "confirmed")
+        self.assertIn("string repetition", result.evidence)
+
+    def test_the_probe_table_covers_every_engine_family(self):
+        engines = " ".join(p[2] for p in checks.SSTI_PROBES)
+        for family in ("Jinja2", "Twig", "FreeMarker", "Spring", "Thymeleaf",
+                       "ERB", "Smarty"):
+            self.assertIn(family, engines)
+        self.assertEqual(checks.SSTI_MAX_REQUESTS,
+                         1 + len(checks.SSTI_PROBES))
 
 
 if __name__ == "__main__":

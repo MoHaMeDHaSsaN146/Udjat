@@ -1523,9 +1523,25 @@ DALFOX_TIMEOUT = 180
 DALFOX_MAX_PAYLOADS = 80
 COMMIX_TIMEOUT = 300
 SMUGGLER_TIMEOUT = 180
-SSTI_PROBES = ["{{7*7}}", "${7*7}", "#{7*7}", "*{7*7}"]
+SSTI_PROBES = (
+    # (payload, expected arithmetic result, engine hint).  The marker is per
+    # payload: `{{7*'7'}}` is the Jinja2 string-repetition tell (Twig coerces
+    # to 49), and the inline pair proves that `{{ }}` is evaluated rather than
+    # reflected.  `{7*7}` (Smarty) and `<%= %>` (ERB) are different parsers,
+    # not encodings of the same one.
+    ("{{7*7}}", "49", "Jinja2/Twig/Pebble"),
+    ("${7*7}", "49", "FreeMarker/Spring EL"),
+    ("#{7*7}", "49", "FreeMarker (legacy)/Pug"),
+    ("*{7*7}", "49", "Spring EL"),
+    ("[[${7*7}]]", "49", "Thymeleaf (inlining)"),
+    ("<%= 7*7 %>", "49", "ERB"),
+    ("{7*7}", "49", "Smarty"),
+    ("{{7*'7'}}", "7777777", "Jinja2 (string repetition)"),
+    ("{{4*4}}[[5*5]]", "16[[25]]", "Jinja2 (inline pair)"),
+    ("${{7*7}}", "49", "Spring EL (nested)"),
+)
 SSTI_TIMEOUT = 15
-SSTI_MAX_REQUESTS = 1 + 4  # one benign baseline + the fixed probe set
+SSTI_MAX_REQUESTS = 1 + len(SSTI_PROBES)  # one benign baseline + the probe set
 #: The arithmetic result a successful probe produces. It is also an ordinary
 #: number, so it is only ever compared against the baseline's count — never
 #: tested for presence on its own.
@@ -2633,11 +2649,14 @@ def check_dalfox_xss(finding: dict, inputs: dict, project: Project) -> CheckResu
 
 
 def check_ssti_probe(finding: dict, inputs: dict, project: Project) -> CheckResult:
-    """Polyglot SSTI detection with a FIXED 4-payload set (pure Python, no binary).
+    """SSTI detection with a fixed engine table (pure Python, no binary).
 
-    At most SSTI_MAX_REQUESTS requests (1 benign baseline + 4 probes).
-    confirmed = the server evaluated arithmetic (49) instead of echoing the
-    literal probe. Stops at confirmation — never escalates toward RCE.
+    At most SSTI_MAX_REQUESTS requests (1 benign baseline + one per engine
+    probe).  Each probe carries its own marker: 49 for arithmetic, 7777777 for
+    Jinja2's string repetition, 16[[25]] for the inline pair.  confirmed = the
+    server produced more of that marker than the untouched baseline did and
+    did not echo the payload literally.  Stops at confirmation — never
+    escalates toward RCE.
     """
     url = (inputs.get("url") or "").strip()
     param = (inputs.get("param") or "").strip()
@@ -2688,14 +2707,13 @@ def check_ssti_probe(finding: dict, inputs: dict, project: Project) -> CheckResu
                            "baseline marker not reflected — this input is not "
                            "rendered into the response at all",
                            "sent=1", host, _now())
-    # The evaluation result is the number 49, and 49 is an ordinary value: a
+    # The evaluation result is the marker, and 49 is an ordinary value: a
     # price, an id, a date, a count. Confirming on "49 in body" alone reported
     # SSTI on any page that happened to contain it (measured 2026-11-09 while
     # reading this check). The baseline already exists — use it as the control:
-    # a probe confirms only when it produced MORE occurrences of the marker than
-    # the untouched response did.
-    baseline_hits = baseline.count(SSTI_EVAL_MARKER)
-    for i, probe in enumerate(SSTI_PROBES):
+    # a probe confirms only when it produced MORE occurrences of its own marker
+    # than the untouched response did.
+    for i, (probe, marker, engine) in enumerate(SSTI_PROBES):
         try:
             _, body = send(probe)
             sent += 1
@@ -2703,19 +2721,20 @@ def check_ssti_probe(finding: dict, inputs: dict, project: Project) -> CheckResu
             return CheckResult("inconclusive",
                                f"probe {i + 1} failed: {exc} — rerun",
                                f"sent={sent}", host, _now())
-        hits = body.count(SSTI_EVAL_MARKER)
+        baseline_hits = baseline.count(marker)
+        hits = body.count(marker)
         if hits > baseline_hits and probe not in body:
             return CheckResult("confirmed",
-                               f"probe {i + 1} evaluated arithmetic (49) instead of "
-                               "echoing literally — template evaluation confirmed, "
+                               f"probe {i + 1} ({engine}) evaluated {marker} instead "
+                               "of echoing literally — template evaluation confirmed, "
                                "stopping here (no RCE escalation)",
                                f"sent={sent}/{SSTI_MAX_REQUESTS}; "
-                               f"marker 49: baseline={baseline_hits} "
-                               f"probe={hits}", host, _now())
+                               f"marker {marker}: baseline={baseline_hits} "
+                               f"probe={hits}; engine hint={engine}", host, _now())
     return CheckResult("not_found",
-                       "all 4 polyglot probes echoed literally — no evaluation observed",
-                       f"sent={sent}/{SSTI_MAX_REQUESTS}; "
-                       f"marker 49: baseline={baseline_hits}", host, _now())
+                       f"all {len(SSTI_PROBES)} engine probes echoed literally — "
+                       "no evaluation observed",
+                       f"sent={sent}/{SSTI_MAX_REQUESTS}", host, _now())
 
 
 def check_commix_injection(finding: dict, inputs: dict, project: Project) -> CheckResult:
