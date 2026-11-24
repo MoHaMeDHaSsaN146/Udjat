@@ -1,0 +1,32 @@
+id: host-header-reflection
+title: "The application echoes a host header it was given"
+category: CONFIG
+severity: medium
+safety_class: read_only
+preconditions:
+  - page_reachable
+endpoint_archetype: html_document
+probe:
+  type: http
+  method: GET
+  mutate:
+    header.Host: "udjat-<token>.invalid"
+oracle:
+  type: reflection
+  expect: "the canary host appears in the body, in Location, or in Set-Cookie"
+  control: "the untouched baseline request is made first and must not carry the canary"
+controls:
+  - "one baseline GET, then one GET per candidate header; no body, no state change"
+  - "the canary is under .invalid, so it can never resolve to a real service"
+  - "an echo is a candidate: it proves the value is trusted, not that mail is sent"
+false_positive_notes: >
+  Some applications echo the host in a debug block or a footer without ever
+  building an absolute URL from it; the finding names where the echo appears so
+  the operator can judge. A reverse proxy that rewrites Host before the origin
+  sees it produces a negative even when the origin would trust the header,
+  which is why X-Forwarded-Host and X-Host are tried separately. A 400 from a
+  virtual-host front-end is not an echo.
+references:
+  - "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/07-Input_Validation_Testing/17-Testing_for_Host_Header_Injection"
+  - "https://portswigger.net/web-security/host-header"
+tier: draft

@@ -959,6 +959,14 @@
 | `_grpc_messages(body: bytes)` | 206 | راجع التنفيذ والـcallers في الملف. |
 | `run(ctx: Context)` | 221 | راجع التنفيذ والـcallers في الملف. |
 
+## app/capabilities/host_header_injection_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_canary()` | 33 | راجع التنفيذ والـcallers في الملف. |
+| `_echo(response: dict, canary: str)` | 37 | Locations in one response where the canary appears. |
+| `run(ctx: Context)` | 49 | راجع التنفيذ والـcallers في الملف. |
+
 ## app/capabilities/host_header_probe.py
 
 | الدالة / method | السطر | الوصف |
@@ -9262,6 +9270,23 @@
 | `HeadingScopeTest.test_console_at_a_normal_route_is_unchanged(self)` | 55 | راجع التنفيذ والـcallers في الملف. |
 | `HeadingScopeTest.test_heading_only_console_without_structure_is_still_ambiguous(self)` | 59 | راجع التنفيذ والـcallers في الملف. |
 
+## tests/test_host_header_injection_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_NoRedirect.redirect_request(self, req, fp, code, msg, headers, newurl)` | 26 | راجع التنفيذ والـcallers في الملف. |
+| `_Handler.log_message(self, *args)` | 34 | راجع التنفيذ والـcallers في الملف. |
+| `_Handler.do_GET(self)` | 37 | راجع التنفيذ والـcallers في الملف. |
+| `HostHeaderInjectionTests.setUpClass(cls)` | 59 | راجع التنفيذ والـcallers في الملف. |
+| `HostHeaderInjectionTests.tearDownClass(cls)` | 67 | راجع التنفيذ والـcallers في الملف. |
+| `HostHeaderInjectionTests.context(self, path)` | 71 | راجع التنفيذ والـcallers في الملف. |
+| `HostHeaderInjectionTests.test_a_host_echo_in_the_body_is_a_candidate(self)` | 75 | راجع التنفيذ والـcallers في الملف. |
+| `HostHeaderInjectionTests.test_an_echo_of_a_forwarded_header_is_a_candidate(self)` | 80 | راجع التنفيذ والـcallers في الملف. |
+| `HostHeaderInjectionTests.test_an_echo_in_location_is_a_candidate(self)` | 85 | راجع التنفيذ والـcallers في الملف. |
+| `HostHeaderInjectionTests.test_a_page_that_ignores_the_header_is_negative(self)` | 90 | راجع التنفيذ والـcallers في الملف. |
+| `HostHeaderInjectionTests.test_the_canary_is_reserved_and_never_the_real_host(self)` | 94 | راجع التنفيذ والـcallers في الملف. |
+| `HostHeaderInjectionTests.test_an_unreachable_host_is_blocked(self)` | 99 | راجع التنفيذ والـcallers في الملف. |
+
 ## tests/test_host_header_probe.py
 
 | الدالة / method | السطر | الوصف |
@@ -10065,10 +10090,10 @@
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `NewCapabilitySuggestionTests.setUpClass(cls)` | 43 | راجع التنفيذ والـcallers في الملف. |
-| `NewCapabilitySuggestionTests.rows(self, module, category, title, evidence, path)` | 47 | راجع التنفيذ والـcallers في الملف. |
-| `NewCapabilitySuggestionTests.test_every_round_one_capability_matches_its_playbook(self)` | 53 | راجع التنفيذ والـcallers في الملف. |
-| `NewCapabilitySuggestionTests.test_the_capability_name_is_the_evidence_anchor(self)` | 63 | راجع التنفيذ والـcallers في الملف. |
+| `NewCapabilitySuggestionTests.setUpClass(cls)` | 48 | راجع التنفيذ والـcallers في الملف. |
+| `NewCapabilitySuggestionTests.rows(self, module, category, title, evidence, path)` | 52 | راجع التنفيذ والـcallers في الملف. |
+| `NewCapabilitySuggestionTests.test_every_round_one_capability_matches_its_playbook(self)` | 58 | راجع التنفيذ والـcallers في الملف. |
+| `NewCapabilitySuggestionTests.test_the_capability_name_is_the_evidence_anchor(self)` | 68 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_nosql_operator_probe.py
 

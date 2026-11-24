@@ -102,6 +102,7 @@
 - `app/capabilities/graphql_depth_probe.py` — GraphQL depth: does the server cap a recursive selection?
 - `app/capabilities/graphql_suggestion_probe.py` — Does a GraphQL endpoint leak schema names through field suggestions?
 - `app/capabilities/grpc_reflection_probe.py` — gRPC server reflection: the service catalogue answered without auth.
+- `app/capabilities/host_header_injection_probe.py` — Does the application trust the ``Host`` header enough to echo it?
 - `app/capabilities/host_header_probe.py` — Is an attacker-chosen host reflected into a link the page hands out?
 - `app/capabilities/http_methods_surface_probe.py` — Does a plain route advertise write or WebDAV methods?
 - `app/capabilities/internal_property_read.py` — Internal property exposure: does an object response carry server-only fields?
@@ -727,6 +728,7 @@
 - `tests/test_grpc_reflection_probe.py` — gRPC reflection probe: parser proof and a real h2c server.
 - `tests/test_header_route_override.py` — header-route-override: class probe for X-Original-URL-style trust.
 - `tests/test_heading_scope.py` — Heading masking under /docs/ must not swallow a real console.
+- `tests/test_host_header_injection_probe.py` — Host header echo: reflected in the body, in Location, or nowhere.
 - `tests/test_host_header_probe.py` — Host header: forwarded/host reflection, a fixed-host twin and a control header.
 - `tests/test_host_title_gate.py` — “Live host” + HTTP 200 is not a vulnerability signal.
 - `tests/test_http_methods_surface_probe.py` — Methods surface: WebDAV, a write-method list, a read-only route, silence.
@@ -1666,6 +1668,7 @@ CREATE TABLE IF NOT EXISTS playbook_experience (
 - `playbooks/header-route-override.yaml`
 - `playbooks/heartbleed-weak-ssl.yaml`
 - `playbooks/host-header-injection.yaml`
+- `playbooks/host-header-reflection.yaml`
 - `playbooks/http-methods-surface.yaml`
 - `playbooks/http-methods-xst.yaml`
 - `playbooks/http-smuggling-probe.yaml`

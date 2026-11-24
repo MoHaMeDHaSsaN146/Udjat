@@ -1,0 +1,26 @@
+id: host-header-reflection
+category: CONFIG
+trigger:
+  indicator: "A response repeats a host header value supplied by the requester"
+  context: "Password reset, absolute redirects, cache keys or cookie domains built from the request host"
+keywords: ["capabilityhostheaderinjectionprobe", "host", "header", "poisoning", "reset", "reflection", "forwarded"]
+technique: "Send the page once untouched and then once per candidate header (Host, X-Forwarded-Host, X-Host) with a hostname under .invalid, and look for that hostname in the body, in Location or in Set-Cookie. An echo proves the application uses the requester's host as its own, which is the precondition for reset-link poisoning and cache poisoning."
+tool_hint: "Built-in host_header_injection_probe (one baseline plus one GET per header); manual equivalent: repeat the request in Burp with Host: attacker.invalid and compare."
+confidence: medium
+severity: medium
+auto_try: false
+requires_second_confirmation: false
+source: "OWASP WSTG: Testing for Host Header Injection; PortSwigger host header attacks"
+notes: "The echo is the finding, not the exploit: proving that a reset mail is delivered to the attacker host needs a real mailbox, so that step stays manual. A front-end that rejects the unknown host with 400 is not a hit."
+steps:
+  - "Start from the capability candidate and the header it names."
+  - "Repeat with the header on a route that builds an absolute link (login, reset, redirect) rather than the home page."
+  - "Check whether the echoed host lands in a cache key: send the same request twice and see whether the second answer carries the canary."
+  - "Stop at the echo; do not request a password reset for a real account."
+verification:
+  true_positive: "The same canary host appears in the body, in Location, or in a Set-Cookie domain, and the untouched baseline does not contain it."
+  false_positive: "The value is echoed from a static config rather than the request, the page prints the Host header as diagnostic information only, or the front-end rewrites Host before the origin reads it."
+references:
+  - "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/07-Input_Validation_Testing/17-Testing_for_Host_Header_Injection"
+  - "https://portswigger.net/web-security/host-header"
+tier: tested

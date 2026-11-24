@@ -35,6 +35,11 @@ CASES = (
      "GET /: status=200; set_cookie=2; prefixed=1; "
      "__Host-sid[domain,path,secure] breaks host-prefix-with-domain",
      "/"),
+    ("host-header-reflection", "host_header_injection_probe", "CONFIG",
+     "The application echoes a host header it was given",
+     "GET /: baseline=200; canary=udjat-abc.invalid; Host=200; "
+     "Host echoed in body",
+     "/"),
 )
 
 
