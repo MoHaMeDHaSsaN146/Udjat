@@ -981,6 +981,14 @@
 | `_reflects(response: dict, canary: str)` | 23 | راجع التنفيذ والـcallers في الملف. |
 | `run(ctx: Context)` | 30 | راجع التنفيذ والـcallers في الملف. |
 
+## app/capabilities/hpp_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_param(ctx: Context)` | 29 | (route, parameter) — the profile wins, else the first discovered one. |
+| `_with(url: str, param: str, values: list[str])` | 46 | راجع التنفيذ والـcallers في الملف. |
+| `run(ctx: Context)` | 53 | راجع التنفيذ والـcallers في الملف. |
+
 ## app/capabilities/http_methods_surface_probe.py
 
 | الدالة / method | السطر | الوصف |
@@ -1201,8 +1209,8 @@
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
 | `_variants(path: str)` | 29 | راجع التنفيذ والـcallers في الملف. |
-| `_route(ctx: Context)` | 52 | راجع التنفيذ والـcallers في الملف. |
-| `run(ctx: Context)` | 68 | راجع التنفيذ والـcallers في الملف. |
+| `_route(ctx: Context)` | 53 | راجع التنفيذ والـcallers في الملف. |
+| `run(ctx: Context)` | 69 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/capabilities/payment_link_probe.py
 
@@ -9344,6 +9352,22 @@
 | `LiveHostDoesNotSuggestHostWideProbes.test_cache_poisoning_is_not_suggested_from_a_title(self)` | 49 | راجع التنفيذ والـcallers في الملف. |
 | `LiveHostDoesNotSuggestHostWideProbes.test_http_methods_xst_is_not_suggested_from_a_title(self)` | 54 | راجع التنفيذ والـcallers في الملف. |
 
+## tests/test_hpp_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_Handler.log_message(self, *args)` | 19 | راجع التنفيذ والـcallers في الملف. |
+| `_Handler.do_GET(self)` | 22 | راجع التنفيذ والـcallers في الملف. |
+| `HppTests.setUpClass(cls)` | 43 | راجع التنفيذ والـcallers في الملف. |
+| `HppTests.tearDownClass(cls)` | 51 | راجع التنفيذ والـcallers في الملف. |
+| `HppTests.context(self, path)` | 55 | راجع التنفيذ والـcallers في الملف. |
+| `HppTests.test_concatenation_is_a_candidate(self)` | 59 | راجع التنفيذ والـcallers في الملف. |
+| `HppTests.test_last_value_wins_is_negative(self)` | 64 | راجع التنفيذ والـcallers في الملف. |
+| `HppTests.test_first_value_wins_is_negative(self)` | 69 | راجع التنفيذ والـcallers في الملف. |
+| `HppTests.test_a_page_without_reflection_is_negative(self)` | 74 | راجع التنفيذ والـcallers في الملف. |
+| `HppTests.test_only_two_requests_are_sent(self)` | 79 | راجع التنفيذ والـcallers في الملف. |
+| `HppTests.test_an_unreachable_host_is_blocked(self)` | 84 | راجع التنفيذ والـcallers في الملف. |
+
 ## tests/test_http_methods_surface_probe.py
 
 | الدالة / method | السطر | الوصف |
@@ -10144,10 +10168,10 @@
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `NewCapabilitySuggestionTests.setUpClass(cls)` | 56 | راجع التنفيذ والـcallers في الملف. |
-| `NewCapabilitySuggestionTests.rows(self, module, category, title, evidence, path)` | 60 | راجع التنفيذ والـcallers في الملف. |
-| `NewCapabilitySuggestionTests.test_every_round_one_capability_matches_its_playbook(self)` | 66 | راجع التنفيذ والـcallers في الملف. |
-| `NewCapabilitySuggestionTests.test_the_capability_name_is_the_evidence_anchor(self)` | 76 | راجع التنفيذ والـcallers في الملف. |
+| `NewCapabilitySuggestionTests.setUpClass(cls)` | 61 | راجع التنفيذ والـcallers في الملف. |
+| `NewCapabilitySuggestionTests.rows(self, module, category, title, evidence, path)` | 65 | راجع التنفيذ والـcallers في الملف. |
+| `NewCapabilitySuggestionTests.test_every_round_one_capability_matches_its_playbook(self)` | 71 | راجع التنفيذ والـcallers في الملف. |
+| `NewCapabilitySuggestionTests.test_the_capability_name_is_the_evidence_anchor(self)` | 81 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_nosql_operator_probe.py
 
@@ -10528,8 +10552,8 @@
 | `VariantTests.test_a_double_encoded_dot_is_included(self)` | 13 | راجع التنفيذ والـcallers في الملف. |
 | `VariantTests.test_a_fullwidth_slash_is_included(self)` | 16 | راجع التنفيذ والـcallers في الملف. |
 | `VariantTests.test_an_overlong_dot_is_included(self)` | 19 | راجع التنفيذ والـcallers في الملف. |
-| `VariantTests.test_the_earlier_shapes_are_still_present(self)` | 22 | راجع التنفيذ والـcallers في الملف. |
-| `VariantTests.test_names_are_unique(self)` | 28 | راجع التنفيذ والـcallers في الملف. |
+| `VariantTests.test_the_earlier_shapes_are_still_present(self)` | 23 | راجع التنفيذ والـcallers في الملف. |
+| `VariantTests.test_names_are_unique(self)` | 29 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_pattern_text_hygiene.py
 

@@ -105,6 +105,7 @@
 - `app/capabilities/grpc_reflection_probe.py` — gRPC server reflection: the service catalogue answered without auth.
 - `app/capabilities/host_header_injection_probe.py` — Does the application trust the ``Host`` header enough to echo it?
 - `app/capabilities/host_header_probe.py` — Is an attacker-chosen host reflected into a link the page hands out?
+- `app/capabilities/hpp_probe.py` — Does the application concatenate a repeated parameter instead of choosing one?
 - `app/capabilities/http_methods_surface_probe.py` — Does a plain route advertise write or WebDAV methods?
 - `app/capabilities/internal_property_read.py` — Internal property exposure: does an object response carry server-only fields?
 - `app/capabilities/internal_property_update.py` — Internal property update: is a server-only field writable through the object PUT?
@@ -734,6 +735,7 @@
 - `tests/test_host_header_injection_probe.py` — Host header echo: reflected in the body, in Location, or nowhere.
 - `tests/test_host_header_probe.py` — Host header: forwarded/host reflection, a fixed-host twin and a control header.
 - `tests/test_host_title_gate.py` — “Live host” + HTTP 200 is not a vulnerability signal.
+- `tests/test_hpp_probe.py` — HTTP parameter pollution: concatenation is a candidate, last-wins is not.
 - `tests/test_http_methods_surface_probe.py` — Methods surface: WebDAV, a write-method list, a read-only route, silence.
 - `tests/test_identity.py` — Tests for the identity / ownership / matrix planner (Track B).
 - `tests/test_idor_anonymous_read.py` — An object served with no session is a finding; a login page is not.
@@ -1676,6 +1678,7 @@ CREATE TABLE IF NOT EXISTS playbook_experience (
 - `playbooks/host-header-reflection.yaml`
 - `playbooks/http-methods-surface.yaml`
 - `playbooks/http-methods-xst.yaml`
+- `playbooks/http-parameter-pollution.yaml`
 - `playbooks/http-smuggling-probe.yaml`
 - `playbooks/idor-swap.yaml`
 - `playbooks/iis-shortname-enum.yaml`

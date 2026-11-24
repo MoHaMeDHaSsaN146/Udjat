@@ -48,6 +48,11 @@ CASES = (
      "The issued JWT lets the client influence key resolution",
      "GET /: status=200; tokens=1; alg=rs256; token 1: jku claim",
      "/"),
+    ("http-parameter-pollution", "hpp_probe", "INPVAL",
+     "A repeated parameter is concatenated instead of resolved",
+     "GET /search?q=<a> and ?q=<a>&q=<b>: statuses=(200, 200); "
+     "repeated_reflects_a=True; repeated_reflects_b=True",
+     "/search"),
 )
 
 

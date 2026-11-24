@@ -207,6 +207,9 @@ sources:
       - name: esi-edge-side-include
         status: implemented
         mapping: app/capabilities/esi_surface_probe.py
+      - name: http-parameter-pollution
+        status: implemented
+        mapping: app/capabilities/hpp_probe.py
       - name: recon-and-exposure
         status: reference_only
         mapping: ""

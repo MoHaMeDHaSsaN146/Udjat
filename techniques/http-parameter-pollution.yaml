@@ -1,0 +1,31 @@
+id: http-parameter-pollution
+title: "A repeated parameter is concatenated instead of resolved"
+category: INPVAL
+severity: low
+safety_class: read_only
+preconditions:
+  - page_reachable
+  - parameter_reflected
+endpoint_archetype: query_parameter
+probe:
+  type: http
+  method: GET
+  mutate:
+    query.q: "udjat<a>"
+oracle:
+  type: reflection
+  expect: "the response contains both values supplied for the same parameter"
+  control: "the single-value request contains only the first marker"
+controls:
+  - "two GETs, no body, no state change; the markers are random per run"
+  - "a route that does not echo the parameter is reported negative, not blocked"
+  - "a framework that keeps the first or last value is negative and names which"
+false_positive_notes: >
+  A search page that prints the raw query string shows both values without the
+  application ever joining them, which is why the finding names the parameter
+  and the shape rather than an impact. Concatenation only matters when a filter
+  validates the joined value and a later component splits it again; that second
+  half is manual.
+references:
+  - "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/07-Input_Validation_Testing/04-Testing_for_HTTP_Parameter_Pollution"
+tier: draft
