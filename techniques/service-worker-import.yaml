@@ -1,0 +1,26 @@
+id: service-worker-import
+title: "A service worker imports code from another origin"
+category: CLIENT
+severity: high
+safety_class: read_only
+preconditions:
+  - service_worker_served
+endpoint_archetype: static_file
+probe:
+  type: http
+  method: GET
+  mutate: {}
+oracle:
+  type: reflection
+  expect: "an importScripts target whose origin differs from the site's"
+  control: "same-origin importScripts targets in the same file"
+controls:
+  - "four GETs for the usual worker file names; no worker is registered"
+  - "a site with no worker at all is negative, not blocked"
+false_positive_notes: >
+  Bundlers inline same-origin chunks all the time, which is why only a foreign
+  origin is reported. A CDN on a sibling domain still needs the operator to
+  decide whether it is trusted.
+references:
+  - "https://owasp.org/www-project-web-security-testing-guide/latest/15-Client-side/18-Service_Workers"
+tier: draft

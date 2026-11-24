@@ -153,7 +153,9 @@
 - `app/capabilities/saml_wrap_probe.py` — SAML signature wrapping: does the signed assertion match the used one?
 - `app/capabilities/secondary_object_reference.py` — Secondary feature accepts another user's object reference.
 - `app/capabilities/secret_pattern_probe.py` — Does a served page carry a credential-shaped string?
+- `app/capabilities/security_headers_probe.py` — An HTML page without XCTO/CSP/Referrer-Policy trusts the browser too much.
 - `app/capabilities/serialized_blob_probe.py` — Does the application hand back a serialized object blob?
+- `app/capabilities/service_worker_import_probe.py` — Does a service worker pull code from an origin the site does not control?
 - `app/capabilities/session_fixation_probe.py` — Does the session identifier survive a successful login unchanged?
 - `app/capabilities/source_map_probe.py` — Do the shipped scripts reference a readable source map?
 - `app/capabilities/ssi_injection_probe.py` — Server-side includes: does a directive in user input get evaluated?
@@ -1113,7 +1115,9 @@
 - `tests/test_seclists_detection.py` — SecLists is optional; when present it must appear in the inventory.
 - `tests/test_second_order_write.py` — Second-order canary write: one bounded POST, then read-only sink GETs.
 - `tests/test_secret_pattern_probe.py` — Secret shapes: a served key is redacted, a documented example is not a finding.
+- `tests/test_security_headers_probe.py` — Security headers: the finding is the missing name, not the page.
 - `tests/test_serialized_blob_probe.py` — Serialized blobs: a Java cookie, a ViewState form, a plain twin, a gate.
+- `tests/test_service_worker_import_probe.py` — Cross-origin importScripts is the finding; a same-origin import is normal.
 - `tests/test_services.py` — Schema-v3 migration, rollback, service isolation and event accounting.
 - `tests/test_session_fixation_probe.py` — Session fixation: dossier, an identifier that survives login, and rotation.
 - `tests/test_session_ipv6.py` — IPv6 targets must be able to hold a session.
@@ -1720,6 +1724,8 @@ CREATE TABLE IF NOT EXISTS playbook_experience (
 - `playbooks/role-page-access-probe.yaml`
 - `playbooks/second-order-injection-candidate.yaml`
 - `playbooks/secondary-object-reference.yaml`
+- `playbooks/security-headers.yaml`
+- `playbooks/service-worker-import.yaml`
 - `playbooks/session-fixation-check.yaml`
 - `playbooks/session-id-in-url.yaml`
 - `playbooks/session-invalidation-replay.yaml`

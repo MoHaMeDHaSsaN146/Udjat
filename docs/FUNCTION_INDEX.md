@@ -1360,6 +1360,12 @@
 | `scan(body: str)` | 42 | Pattern name -> redacted first match, placeholders excluded. |
 | `run(ctx: Context)` | 55 | راجع التنفيذ والـcallers في الملف. |
 
+## app/capabilities/security_headers_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `run(ctx: Context)` | 20 | راجع التنفيذ والـcallers في الملف. |
+
 ## app/capabilities/serialized_blob_probe.py
 
 | الدالة / method | السطر | الوصف |
@@ -1368,6 +1374,13 @@
 | `_cookie_blob(resp: dict)` | 62 | راجع التنفيذ والـcallers في الملف. |
 | `_body_blob(resp: dict)` | 72 | راجع التنفيذ والـcallers في الملف. |
 | `run(ctx: Context)` | 89 | راجع التنفيذ والـcallers في الملف. |
+
+## app/capabilities/service_worker_import_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_origin(url: str)` | 28 | راجع التنفيذ والـcallers في الملف. |
+| `run(ctx: Context)` | 33 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/capabilities/session_fixation_probe.py
 
@@ -14973,6 +14986,18 @@
 | `SecretPatternTests.test_a_documented_example_value_is_not_a_finding(self)` | 37 | راجع التنفيذ والـcallers في الملف. |
 | `SecretPatternTests.test_redaction_keeps_four_characters_and_the_length(self)` | 41 | راجع التنفيذ والـcallers في الملف. |
 
+## tests/test_security_headers_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `Handler.log_message(self, *args)` | 16 | راجع التنفيذ والـcallers في الملف. |
+| `Handler.do_GET(self)` | 19 | راجع التنفيذ والـcallers في الملف. |
+| `SecurityHeadersTests.setUpClass(cls)` | 34 | راجع التنفيذ والـcallers في الملف. |
+| `SecurityHeadersTests.tearDownClass(cls)` | 40 | راجع التنفيذ والـcallers في الملف. |
+| `SecurityHeadersTests._run(self, mode)` | 44 | راجع التنفيذ والـcallers في الملف. |
+| `SecurityHeadersTests.test_a_bare_page_is_a_candidate(self)` | 48 | راجع التنفيذ والـcallers في الملف. |
+| `SecurityHeadersTests.test_a_hardened_page_is_negative(self)` | 53 | راجع التنفيذ والـcallers في الملف. |
+
 ## tests/test_serialized_blob_probe.py
 
 | الدالة / method | السطر | الوصف |
@@ -14986,6 +15011,18 @@
 | `SerializedBlobTests.test_a_gate_is_blocked(self)` | 43 | راجع التنفيذ والـcallers في الملف. |
 | `SerializedBlobTests.test_a_missing_route_is_blocked(self)` | 47 | راجع التنفيذ والـcallers في الملف. |
 | `SerializedBlobTests.test_an_unreachable_host_is_blocked(self)` | 53 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_service_worker_import_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_Handler.log_message(self, *args)` | 19 | راجع التنفيذ والـcallers في الملف. |
+| `_Handler.do_GET(self)` | 22 | راجع التنفيذ والـcallers في الملف. |
+| `ServiceWorkerImportTests.server(self, mode)` | 38 | راجع التنفيذ والـcallers في الملف. |
+| `ServiceWorkerImportTests.test_cross_origin_import_is_a_candidate(self)` | 47 | راجع التنفيذ والـcallers في الملف. |
+| `ServiceWorkerImportTests.test_same_origin_import_is_negative(self)` | 53 | راجع التنفيذ والـcallers في الملف. |
+| `ServiceWorkerImportTests.test_no_worker_at_all_is_negative(self)` | 58 | راجع التنفيذ والـcallers في الملف. |
+| `ServiceWorkerImportTests.test_at_most_four_requests(self)` | 63 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_services.py
 
