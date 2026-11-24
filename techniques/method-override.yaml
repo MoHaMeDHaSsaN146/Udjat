@@ -1,0 +1,28 @@
+id: method-override
+title: "A request header changes which method the origin applies"
+category: CONFIG
+severity: medium
+safety_class: read_only
+preconditions:
+  - route_reachable
+  - method_refused_differs_from_get
+endpoint_archetype: page
+probe:
+  type: http
+  method: GET
+  mutate:
+    header.X-HTTP-Method-Override: "DELETE"
+oracle:
+  type: content_similarity
+  expect: "the body or status changes only when the override header is present"
+  control: "the same GET without the header, plus a plain DELETE"
+controls:
+  - "GET and DELETE first, then three override headers; no request body"
+  - "a route that answers DELETE exactly like GET is negative, because an override hides nothing there"
+false_positive_notes: >
+  Frameworks honour the header by design; the finding is the mismatch between a
+  proxy that authorised GET and an origin that applied DELETE. Report both
+  statuses so the operator can see which side decided.
+references:
+  - "https://owasp.org/www-project-web-security-testing-guide/latest/06-Configuration_and_Deployment_Management/05-HTTP_Methods"
+tier: draft

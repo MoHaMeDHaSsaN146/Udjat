@@ -122,6 +122,7 @@
 - `app/capabilities/llm_surface_probe.py` — LLM surface: is the model catalogue readable without credentials?
 - `app/capabilities/log_injection_probe.py` — Does a value the application logs reappear, verbatim, in its log view?
 - `app/capabilities/mass_assignment_probe.py` — Are privileged fields on an object writable straight from the request body?
+- `app/capabilities/method_override_probe.py` — Does a header decide the method instead of the request line?
 - `app/capabilities/method_tampering_bypass.py` — Method-based access-control bypass on a protected route.
 - `app/capabilities/mfa_step_skip_probe.py` — Is a route that should need the second factor reachable with the first one?
 - `app/capabilities/middleware_subrequest_bypass.py` — Middleware auth bypass through an internal request header.
@@ -789,6 +790,7 @@
 - `tests/test_matrix_runner.py` — Tests for the matrix runner.
 - `tests/test_matrix_runner_live.py` — Live integration test for the matrix runner.
 - `tests/test_menu_routes.py` — menu_routes: a POST <select> menu declares routes the crawler cannot see.
+- `tests/test_method_override_probe.py` — A header that changes the applied method is the finding.
 - `tests/test_method_tampering_bypass.py` — HEAD-only method tampering, a missing-route control and a hardened twin.
 - `tests/test_mfa_step_skip_probe.py` — MFA step skip: pre-OTP session served, still denied, and an open route.
 - `tests/test_middleware_subrequest_bypass.py` — Three structural shapes of the same middleware bypass, plus controls.
@@ -1717,6 +1719,7 @@ CREATE TABLE IF NOT EXISTS playbook_experience (
 - `playbooks/lfi-wrapper-read.yaml`
 - `playbooks/login-throttle-probe.yaml`
 - `playbooks/logout-invalidation.yaml`
+- `playbooks/method-override.yaml`
 - `playbooks/oauth-redirect-uri-check.yaml`
 - `playbooks/object-existence-oracle.yaml`
 - `playbooks/oidc-discovery.yaml`

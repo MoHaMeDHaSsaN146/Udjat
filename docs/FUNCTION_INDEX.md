@@ -1109,6 +1109,13 @@
 | `_read_back(resp: dict, name: str, value)` | 23 | راجع التنفيذ والـcallers في الملف. |
 | `run(ctx: Context)` | 31 | راجع التنفيذ والـcallers في الملف. |
 
+## app/capabilities/method_override_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_fp(resp: dict)` | 26 | راجع التنفيذ والـcallers في الملف. |
+| `run(ctx: Context)` | 32 | راجع التنفيذ والـcallers في الملف. |
+
 ## app/capabilities/method_tampering_bypass.py
 
 | الدالة / method | السطر | الوصف |
@@ -10187,6 +10194,20 @@
 | `MenuRoutesRunTests.test_menu_after_many_small_forms_is_not_skipped.request(url, headers, data=None)` | 292 | راجع التنفيذ والـcallers في الملف. |
 | `MenuRoutesRunTests.test_largest_menu_gets_the_option_budget_first(self)` | 305 | Discovery must precede submission: with a one-option budget, the |
 | `MenuRoutesRunTests.test_largest_menu_gets_the_option_budget_first.request(url, headers, data=None)` | 337 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_method_override_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_Handler.log_message(self, *args)` | 14 | راجع التنفيذ والـcallers في الملف. |
+| `_Handler._answer(self)` | 17 | راجع التنفيذ والـcallers في الملف. |
+| `MethodOverrideTests.setUpClass(cls)` | 37 | راجع التنفيذ والـcallers في الملف. |
+| `MethodOverrideTests.tearDownClass(cls)` | 44 | راجع التنفيذ والـcallers في الملف. |
+| `MethodOverrideTests.context(self, path)` | 48 | راجع التنفيذ والـcallers في الملف. |
+| `MethodOverrideTests.test_an_override_that_changes_the_body_is_a_candidate(self)` | 52 | راجع التنفيذ والـcallers في الملف. |
+| `MethodOverrideTests.test_a_route_that_ignores_the_header_is_negative(self)` | 57 | راجع التنفيذ والـcallers في الملف. |
+| `MethodOverrideTests.test_get_and_delete_are_sent_before_the_overrides(self)` | 61 | راجع التنفيذ والـcallers في الملف. |
+| `MethodOverrideTests.test_unreachable_host_is_blocked(self)` | 66 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_method_tampering_bypass.py
 
