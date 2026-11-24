@@ -1,0 +1,26 @@
+id: dotenv-exposure
+title: ".env is served with secret key names"
+category: INFO
+severity: critical
+safety_class: read_only
+preconditions:
+  - http_target
+endpoint_archetype: static_file
+probe:
+  type: http
+  method: GET
+  mutate: {}
+oracle:
+  type: content_similarity
+  expect: "KEY=VALUE lines with APP_KEY/DB_PASSWORD/SECRET names"
+  control: "a 404 or an HTML page on the same path"
+controls:
+  - "only the key names are reported; values are never stored"
+  - "two paths only: /.env and /.env.local"
+false_positive_notes: >
+  An HTML page served for /.env is the control.  A .env with only DB_HOST is
+  not a secret; the finding needs a sensitive key name.
+references:
+  - "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/02-Configuration_and_Deployment_Management_Testing/05-Enumerate_Infrastructure_and_Application_Admin_Interfaces"
+  - "https://cwe.mitre.org/data/definitions/538.html"
+tier: draft

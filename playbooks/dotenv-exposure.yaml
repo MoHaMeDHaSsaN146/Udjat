@@ -1,0 +1,25 @@
+id: dotenv-exposure
+category: INFO
+trigger:
+  indicator: "/.env returns KEY=VALUE lines with a secret key name"
+  context: "a document root that serves the project directory"
+keywords: ["capabilitydotenvexposureprobe", "env", "secrets", "disclosure"]
+technique: "Fetch /.env and /.env.local. A 200 text body with APP_KEY, DB_PASSWORD or SECRET names proves the file is public. Report the key names only; do not copy the values into the report or a chat."
+tool_hint: "curl -s -o /dev/null -w '%{http_code} %{content_type}\\n' https://<target>/.env"
+confidence: high
+severity: critical
+auto_try: false
+requires_second_confirmation: false
+source: "OWASP WSTG configuration testing"
+notes: "Key names only. The values must be treated as a live incident."
+steps:
+  - "Start from the capability finding and its key names."
+  - "Confirm the content type is text/plain, not HTML."
+  - "Do not paste values anywhere; rotate the keys."
+  - "Report the path and the key names."
+verification:
+  true_positive: "A text/plain body with KEY=VALUE and a sensitive key name."
+  false_positive: "An HTML page, a 404, or only non-secret keys."
+references:
+  - "https://cwe.mitre.org/data/definitions/538.html"
+tier: tested
