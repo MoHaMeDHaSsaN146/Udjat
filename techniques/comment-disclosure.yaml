@@ -1,0 +1,25 @@
+id: comment-disclosure
+title: "Production HTML comments name internals"
+category: INFO
+severity: low
+safety_class: read_only
+preconditions:
+  - http_target
+endpoint_archetype: html_document
+probe:
+  type: http
+  method: GET
+  mutate: {}
+oracle:
+  type: content_similarity
+  expect: "a comment matching password/staging/admin/todo keywords"
+  control: "layout comments with no sensitive keyword"
+controls:
+  - "one GET; only the first 120 chars of a hit are kept"
+false_positive_notes: >
+  A layout comment ("two columns") is the control.  A TODO without an internal
+  name is low value; the report shows the matched text so the operator judges.
+references:
+  - "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/01-Information_Gathering/05-Review_Web_Page_Content_for_Information_Leakage"
+  - "https://cwe.mitre.org/data/definitions/615.html"
+tier: draft

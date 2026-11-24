@@ -1,0 +1,24 @@
+id: comment-disclosure
+category: INFO
+trigger:
+  indicator: "An HTML comment names a staging path, an internal host or a TODO with a credential hint"
+  context: "a template whose comments are shipped to production"
+keywords: ["capabilitycommentdisclosureprobe", "comment", "disclosure", "todo"]
+technique: "Read one page and extract comments; report only those matching a sensitive keyword. The comment text is truncated in the report."
+tool_hint: "curl -s https://<target>/ | grep -o '<!--.*-->'"
+confidence: medium
+severity: low
+auto_try: false
+requires_second_confirmation: false
+source: "OWASP WSTG-INFO-05"
+notes: "Low severity; useful as a lead, not a finding on its own."
+steps:
+  - "Start from the capability finding and the matched text."
+  - "Check whether the named path or host is reachable (separately, within scope)."
+  - "Report the comment and its page; remediation is to strip comments at build time."
+verification:
+  true_positive: "A comment with a sensitive keyword and a concrete internal name."
+  false_positive: "A layout comment, or a generic TODO with no internal detail."
+references:
+  - "https://cwe.mitre.org/data/definitions/615.html"
+tier: tested
