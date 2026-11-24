@@ -1,0 +1,34 @@
+id: jwt-key-source
+title: "The issued JWT lets the client influence key resolution"
+category: CONFIG
+severity: medium
+safety_class: read_only
+preconditions:
+  - page_reachable
+  - token_in_response
+endpoint_archetype: api_or_session
+probe:
+  type: http
+  method: GET
+  mutate: {}
+oracle:
+  type: header_delta
+  expect: "the token header carries jku, an embedded jwk, a path-shaped kid, or alg=none"
+  control: "a plain HS256/RS256 token with a short opaque kid carries none of them"
+controls:
+  - "one GET; the token is read from Set-Cookie or the body, never sent anywhere"
+  - "only the header segment is decoded; the token and its signature are never printed"
+  - "nothing is forged, re-signed or replayed — this is why the pack is CONFIG, not AUTHN"
+false_positive_notes: >
+  A jku claim that points at the application's own fixed keyset and is checked
+  against an allow-list is safe; the finding names the claim so the operator can
+  read the verifier. A kid that contains a slash can be a legitimate namespaced
+  identifier (tenant/uuid) rather than a path, which is why the evidence prints
+  the length and the violation, not a verdict on exploitability. An alg=none
+  token that the server never accepts is a token the client crafted, not one the
+  server issued — the probe only reads tokens that arrived in a response, so a
+  candidate here means the server handed it out.
+references:
+  - "https://portswigger.net/web-security/jwt"
+  - "https://cwe.mitre.org/data/definitions/347.html"
+tier: draft

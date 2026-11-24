@@ -225,6 +225,9 @@ sources:
       - name: auth-and-jwt-patterns
         status: dossier
         mapping: playbooks/jwt-alg-none-bypass.yaml
+      - name: jwt-key-source-claims
+        status: implemented
+        mapping: app/capabilities/jwt_key_source_probe.py
       - name: cloud-and-container-recon
         status: reference_only
         mapping: ""

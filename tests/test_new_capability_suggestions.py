@@ -44,6 +44,10 @@ CASES = (
      "The response comes from an ESI-aware edge",
      "GET /: status=200; signals=2; surrogate-control: content=\"ESI/1.0\"",
      "/"),
+    ("jwt-key-source", "jwt_key_source_probe", "CONFIG",
+     "The issued JWT lets the client influence key resolution",
+     "GET /: status=200; tokens=1; alg=rs256; token 1: jku claim",
+     "/"),
 )
 
 

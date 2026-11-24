@@ -1,0 +1,26 @@
+id: jwt-key-source
+category: CONFIG
+trigger:
+  indicator: "A JWT issued by the application carries a jku or jwk claim, a path-shaped kid, or alg=none"
+  context: "Any endpoint that sets a token-bearing cookie or returns a bearer token"
+keywords: ["capabilityjwtkeysourceprobe", "jwt", "jku", "jwk", "kid", "alg", "token"]
+technique: "Read the token the page already issues (Set-Cookie or a JWT-shaped string in the body) and decode only its header. Report the key-resolution shape: jku pointing anywhere, an embedded jwk, a kid containing path characters, or alg=none. Each of those means the verifier's key comes from data the client can influence."
+tool_hint: "Built-in jwt_key_source_probe (one GET, header decoded locally); manual: paste the token's first segment into a base64url decoder and read alg/jku/kid."
+confidence: medium
+severity: medium
+auto_try: false
+requires_second_confirmation: false
+source: "HackTricks JWT guidance; PortSwigger JWT attacks; CWE-347"
+notes: "The scanner never forges or replays a token. Confirming that a jku URL is actually fetched by the verifier needs a canary host under operator control, and that step is manual by design."
+steps:
+  - "Start from the capability candidate and the claim it names."
+  - "Decide whether the verifier can reach the claim: a fixed keyset with an allow-list is not the bug."
+  - "If a jku is present, host a canary keyset yourself and watch for a fetch — never point it at an internal address."
+  - "Stop at the key-source observation; do not attempt a forged assertion."
+verification:
+  true_positive: "The token arrives from the server, carries the claim, and the verifier demonstrably uses it (its key is fetched from the supplied URL, or a path-shaped kid resolves to a file)."
+  false_positive: "The claim is present but the verifier ignores it, the keyset URL is allow-listed, or the kid is a namespaced identifier that never touches the filesystem."
+references:
+  - "https://portswigger.net/web-security/jwt"
+  - "https://cwe.mitre.org/data/definitions/347.html"
+tier: tested

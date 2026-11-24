@@ -112,6 +112,7 @@
 - `app/capabilities/jsonp_probe.py` — A JSON endpoint that wraps its response in a caller-chosen function name.
 - `app/capabilities/jwt_alg_none.py` — JWT alg=none: does the service accept an unsigned token with a claimed subject?
 - `app/capabilities/jwt_claims_probe.py` — Review the claims of a captured JWT without touching its signature.
+- `app/capabilities/jwt_key_source_probe.py` — Does the application's own JWT leave the key source to the attacker?
 - `app/capabilities/ldap_injection_probe.py` — Does a filter character reach an LDAP parser instead of being matched literally?
 - `app/capabilities/lfi_wrapper_probe.py` — A file parameter that accepts a PHP stream wrapper reads the app's source.
 - `app/capabilities/llm_surface_probe.py` — LLM surface: is the model catalogue readable without credentials?
@@ -752,6 +753,7 @@
 - `tests/test_jsonp_probe.py` — JSONP: a reflected callback, a fixed one, and a JavaScript non-wrapper.
 - `tests/test_jsparse_templates.py` — بدون وصف على مستوى الملف
 - `tests/test_jwt_claims_probe.py` — JWT claim review: alg=none, an external key URL, kid metacharacters, a clean token.
+- `tests/test_jwt_key_source_probe.py` — JWT key source: jku/jwk/path-shaped kid/alg=none are candidates, a plain
 - `tests/test_lab_training_ground_truth.py` — Decision 17.11 acceptance tests: the training-lab ground-truth stage.
 - `tests/test_ldap_idor_detectors.py` — Fixtures for the LDAP-injection and IDOR detectors (2026-11-11).
 - `tests/test_ldap_injection_probe.py` — LDAP filter break: error signal, widened count, hardened and always-error twins.
@@ -1680,6 +1682,7 @@ CREATE TABLE IF NOT EXISTS playbook_experience (
 - `playbooks/java-deserialization-surface.yaml`
 - `playbooks/jquery-extend-pp.yaml`
 - `playbooks/jwt-alg-none-bypass.yaml`
+- `playbooks/jwt-key-source.yaml`
 - `playbooks/ldap-injection.yaml`
 - `playbooks/lfi-canary-probe.yaml`
 - `playbooks/lfi-traversal-probe.yaml`

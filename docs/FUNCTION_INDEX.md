@@ -1036,6 +1036,15 @@
 | `_host(url: str)` | 47 | راجع التنفيذ والـcallers في الملف. |
 | `run(ctx: Context)` | 54 | راجع التنفيذ والـcallers في الملف. |
 
+## app/capabilities/jwt_key_source_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_decode(segment: str)` | 34 | راجع التنفيذ والـcallers في الملف. |
+| `_tokens(response: dict)` | 44 | JWT-shaped strings from the cookies and the body, in that order. |
+| `_findings(header: dict)` | 57 | (violations, shapes) for one decoded header. |
+| `run(ctx: Context)` | 77 | راجع التنفيذ والـcallers في الملف. |
+
 ## app/capabilities/ldap_injection_probe.py
 
 | الدالة / method | السطر | الوصف |
@@ -9659,6 +9668,26 @@
 | `JwtClaimsTests.test_no_token_is_blocked(self)` | 60 | راجع التنفيذ والـcallers في الملف. |
 | `JwtClaimsTests.test_an_opaque_token_is_blocked(self)` | 66 | راجع التنفيذ والـcallers في الملف. |
 
+## tests/test_jwt_key_source_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_seg(payload: dict)` | 21 | راجع التنفيذ والـcallers في الملف. |
+| `_token(header: dict)` | 26 | راجع التنفيذ والـcallers في الملف. |
+| `_Handler.log_message(self, *args)` | 40 | راجع التنفيذ والـcallers في الملف. |
+| `_Handler.do_GET(self)` | 43 | راجع التنفيذ والـcallers في الملف. |
+| `JwtKeySourceTests.setUpClass(cls)` | 57 | راجع التنفيذ والـcallers في الملف. |
+| `JwtKeySourceTests.tearDownClass(cls)` | 65 | راجع التنفيذ والـcallers في الملف. |
+| `JwtKeySourceTests.context(self, path)` | 69 | راجع التنفيذ والـcallers في الملف. |
+| `JwtKeySourceTests.test_a_plain_hs256_token_is_negative(self)` | 73 | راجع التنفيذ والـcallers في الملف. |
+| `JwtKeySourceTests.test_a_jku_claim_is_a_candidate(self)` | 78 | راجع التنفيذ والـcallers في الملف. |
+| `JwtKeySourceTests.test_an_embedded_jwk_is_a_candidate(self)` | 83 | راجع التنفيذ والـcallers في الملف. |
+| `JwtKeySourceTests.test_a_path_shaped_kid_is_a_candidate(self)` | 88 | راجع التنفيذ والـcallers في الملف. |
+| `JwtKeySourceTests.test_alg_none_is_a_candidate(self)` | 93 | راجع التنفيذ والـcallers في الملف. |
+| `JwtKeySourceTests.test_a_page_without_a_token_is_negative(self)` | 98 | راجع التنفيذ والـcallers في الملف. |
+| `JwtKeySourceTests.test_the_token_is_never_printed(self)` | 103 | راجع التنفيذ والـcallers في الملف. |
+| `JwtKeySourceTests.test_an_unreachable_host_is_blocked(self)` | 108 | راجع التنفيذ والـcallers في الملف. |
+
 ## tests/test_lab_training_ground_truth.py
 
 | الدالة / method | السطر | الوصف |
@@ -10115,10 +10144,10 @@
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `NewCapabilitySuggestionTests.setUpClass(cls)` | 52 | راجع التنفيذ والـcallers في الملف. |
-| `NewCapabilitySuggestionTests.rows(self, module, category, title, evidence, path)` | 56 | راجع التنفيذ والـcallers في الملف. |
-| `NewCapabilitySuggestionTests.test_every_round_one_capability_matches_its_playbook(self)` | 62 | راجع التنفيذ والـcallers في الملف. |
-| `NewCapabilitySuggestionTests.test_the_capability_name_is_the_evidence_anchor(self)` | 72 | راجع التنفيذ والـcallers في الملف. |
+| `NewCapabilitySuggestionTests.setUpClass(cls)` | 56 | راجع التنفيذ والـcallers في الملف. |
+| `NewCapabilitySuggestionTests.rows(self, module, category, title, evidence, path)` | 60 | راجع التنفيذ والـcallers في الملف. |
+| `NewCapabilitySuggestionTests.test_every_round_one_capability_matches_its_playbook(self)` | 66 | راجع التنفيذ والـcallers في الملف. |
+| `NewCapabilitySuggestionTests.test_the_capability_name_is_the_evidence_anchor(self)` | 76 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_nosql_operator_probe.py
 
