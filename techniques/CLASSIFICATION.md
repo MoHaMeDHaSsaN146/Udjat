@@ -8,10 +8,10 @@ have to reopen the question or guess.
 
 ## JWT key-source inspection — `CONFIG`, not `AUTHN` (operator, 2026-11-24)
 
-**What the check does:** reads a JWT the application itself just issued (from
-`Set-Cookie` or the response body), base64-decodes the header only, and reports
-the *shape of the key source*: a `jku` URL, an embedded `jwk`, a `kid` that
-contains path characters, or `alg: none`.
+**What the check does:** reads the claims of a JWT the scan already captured
+(`app/capabilities/jwt_claims_probe.py`), base64-decodes the header only, and
+reports the *shape of the key source*: a `jku` URL, an embedded `jwk`, a `kid`
+that contains path characters, or `alg: none`. It sends no request of its own.
 
 **What it never does:** it does not forge a token, does not change `alg`, does
 not re-sign anything, does not replay a modified token, and does not attempt a
@@ -30,6 +30,11 @@ configuration error, so the category follows the weakness, not the token.
 re-signs, or presents a modified token; if it fetches a `jku`/`jwk` URL; or if it
 submits a token to an endpoint to see whether it is accepted. Any of those makes
 it an authentication attempt and it returns to dossier-only.
+
+> **Note (2026-11-24):** a second capability, `jwt_key_source_probe`, was
+> written for the same shape in round 2 and then removed — it duplicated the
+> older `jwt_claims_probe` and sent a redundant request. The surviving probe is
+> the offline one named above; the classification reasoning below is unchanged.
 
 ## Host header echo — `CONFIG`, `candidate` only
 

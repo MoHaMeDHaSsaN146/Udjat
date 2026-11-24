@@ -898,19 +898,19 @@
 |---|---:|---|
 | `run(ctx: Context)` | 32 | راجع التنفيذ والـcallers في الملف. |
 
-## app/capabilities/esi_surface_probe.py
-
-| الدالة / method | السطر | الوصف |
-|---|---:|---|
-| `_signal(value: str)` | 35 | First line of a header value, bounded — enough to identify the vendor. |
-| `run(ctx: Context)` | 40 | راجع التنفيذ والـcallers في الملف. |
-
 ## app/capabilities/excessive_data.py
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
 | `_pii_values(body, exclude: set[str])` | 37 | (path, kind) for PII-shaped string values, never the value itself. |
 | `run(ctx: Context)` | 54 | راجع التنفيذ والـcallers في الملف. |
+
+## app/capabilities/firebase_rules_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_base(ctx: Context)` | 23 | راجع التنفيذ والـcallers في الملف. |
+| `run(ctx: Context)` | 33 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/capabilities/graphql_alias_probe.py
 
@@ -966,28 +966,12 @@
 | `_grpc_messages(body: bytes)` | 206 | راجع التنفيذ والـcallers في الملف. |
 | `run(ctx: Context)` | 221 | راجع التنفيذ والـcallers في الملف. |
 
-## app/capabilities/host_header_injection_probe.py
-
-| الدالة / method | السطر | الوصف |
-|---|---:|---|
-| `_canary()` | 33 | راجع التنفيذ والـcallers في الملف. |
-| `_echo(response: dict, canary: str)` | 37 | Locations in one response where the canary appears. |
-| `run(ctx: Context)` | 49 | راجع التنفيذ والـcallers في الملف. |
-
 ## app/capabilities/host_header_probe.py
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
 | `_reflects(response: dict, canary: str)` | 23 | راجع التنفيذ والـcallers في الملف. |
 | `run(ctx: Context)` | 30 | راجع التنفيذ والـcallers في الملف. |
-
-## app/capabilities/hpp_probe.py
-
-| الدالة / method | السطر | الوصف |
-|---|---:|---|
-| `_param(ctx: Context)` | 29 | (route, parameter) — the profile wins, else the first discovered one. |
-| `_with(url: str, param: str, values: list[str])` | 46 | راجع التنفيذ والـcallers في الملف. |
-| `run(ctx: Context)` | 53 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/capabilities/http_methods_surface_probe.py
 
@@ -1043,15 +1027,6 @@
 | `_part(token_part: str)` | 38 | راجع التنفيذ والـcallers في الملف. |
 | `_host(url: str)` | 47 | راجع التنفيذ والـcallers في الملف. |
 | `run(ctx: Context)` | 54 | راجع التنفيذ والـcallers في الملف. |
-
-## app/capabilities/jwt_key_source_probe.py
-
-| الدالة / method | السطر | الوصف |
-|---|---:|---|
-| `_decode(segment: str)` | 34 | راجع التنفيذ والـcallers في الملف. |
-| `_tokens(response: dict)` | 44 | JWT-shaped strings from the cookies and the body, in that order. |
-| `_findings(header: dict)` | 57 | (violations, shapes) for one decoded header. |
-| `run(ctx: Context)` | 77 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/capabilities/ldap_injection_probe.py
 
@@ -9050,24 +9025,6 @@
 | `EsiMarkerTests.test_a_page_without_echo_is_inconclusive(self)` | 67 | راجع التنفيذ والـcallers في الملف. |
 | `EsiMarkerTests.test_no_parameter_is_blocked(self)` | 71 | راجع التنفيذ والـcallers في الملف. |
 
-## tests/test_esi_surface_probe.py
-
-| الدالة / method | السطر | الوصف |
-|---|---:|---|
-| `_Handler.log_message(self, *args)` | 18 | راجع التنفيذ والـcallers في الملف. |
-| `_Handler.do_GET(self)` | 21 | راجع التنفيذ والـcallers في الملف. |
-| `EsiSurfaceTests.setUpClass(cls)` | 40 | راجع التنفيذ والـcallers في الملف. |
-| `EsiSurfaceTests.tearDownClass(cls)` | 48 | راجع التنفيذ والـcallers في الملف. |
-| `EsiSurfaceTests.context(self, path)` | 52 | راجع التنفيذ والـcallers في الملف. |
-| `EsiSurfaceTests.test_a_surrogate_control_header_is_a_candidate(self)` | 56 | راجع التنفيذ والـcallers في الملف. |
-| `EsiSurfaceTests.test_a_directive_in_the_body_is_a_candidate(self)` | 61 | راجع التنفيذ والـcallers في الملف. |
-| `EsiSurfaceTests.test_the_comment_form_is_a_candidate(self)` | 66 | راجع التنفيذ والـcallers في الملف. |
-| `EsiSurfaceTests.test_prose_about_esi_is_not_a_signal(self)` | 70 | راجع التنفيذ والـcallers في الملف. |
-| `EsiSurfaceTests.test_a_plain_page_is_negative(self)` | 74 | راجع التنفيذ والـcallers في الملف. |
-| `EsiSurfaceTests.test_the_probe_sends_no_directive(self)` | 78 | One GET, and the request carries no ESI tag of any kind. |
-| `EsiSurfaceTests.test_the_probe_sends_no_directive._Spy.do_GET(inner)` | 83 | راجع التنفيذ والـcallers في الملف. |
-| `EsiSurfaceTests.test_an_unreachable_host_is_blocked(self)` | 103 | راجع التنفيذ والـcallers في الملف. |
-
 ## tests/test_evidence.py
 
 | الدالة / method | السطر | الوصف |
@@ -9099,6 +9056,20 @@
 | `ProjectPagingTest.tearDown(self)` | 62 | راجع التنفيذ والـcallers في الملف. |
 | `ProjectPagingTest.test_page_returns_only_that_slice(self)` | 65 | راجع التنفيذ والـcallers في الملف. |
 | `ProjectPagingTest.test_page_is_cheaper_than_the_whole_list(self)` | 74 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_firebase_rules_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `Handler.log_message(self, *args)` | 16 | راجع التنفيذ والـcallers في الملف. |
+| `Handler.do_GET(self)` | 19 | راجع التنفيذ والـcallers في الملف. |
+| `FirebaseRulesTests.setUpClass(cls)` | 36 | راجع التنفيذ والـcallers في الملف. |
+| `FirebaseRulesTests.tearDownClass(cls)` | 42 | راجع التنفيذ والـcallers في الملف. |
+| `FirebaseRulesTests._run(self, mode, firebase_url=None)` | 46 | راجع التنفيذ والـcallers في الملف. |
+| `FirebaseRulesTests.test_an_open_database_is_confirmed(self)` | 52 | راجع التنفيذ والـcallers في الملف. |
+| `FirebaseRulesTests.test_a_denied_read_is_negative(self)` | 57 | راجع التنفيذ والـcallers في الملف. |
+| `FirebaseRulesTests.test_a_non_json_answer_is_inconclusive(self)` | 60 | راجع التنفيذ والـcallers في الملف. |
+| `FirebaseRulesTests.test_a_non_firebase_host_is_blocked(self)` | 63 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_force_gate.py
 
@@ -9312,23 +9283,6 @@
 | `HeadingScopeTest.test_console_at_a_normal_route_is_unchanged(self)` | 55 | راجع التنفيذ والـcallers في الملف. |
 | `HeadingScopeTest.test_heading_only_console_without_structure_is_still_ambiguous(self)` | 59 | راجع التنفيذ والـcallers في الملف. |
 
-## tests/test_host_header_injection_probe.py
-
-| الدالة / method | السطر | الوصف |
-|---|---:|---|
-| `_NoRedirect.redirect_request(self, req, fp, code, msg, headers, newurl)` | 26 | راجع التنفيذ والـcallers في الملف. |
-| `_Handler.log_message(self, *args)` | 34 | راجع التنفيذ والـcallers في الملف. |
-| `_Handler.do_GET(self)` | 37 | راجع التنفيذ والـcallers في الملف. |
-| `HostHeaderInjectionTests.setUpClass(cls)` | 59 | راجع التنفيذ والـcallers في الملف. |
-| `HostHeaderInjectionTests.tearDownClass(cls)` | 67 | راجع التنفيذ والـcallers في الملف. |
-| `HostHeaderInjectionTests.context(self, path)` | 71 | راجع التنفيذ والـcallers في الملف. |
-| `HostHeaderInjectionTests.test_a_host_echo_in_the_body_is_a_candidate(self)` | 75 | راجع التنفيذ والـcallers في الملف. |
-| `HostHeaderInjectionTests.test_an_echo_of_a_forwarded_header_is_a_candidate(self)` | 80 | راجع التنفيذ والـcallers في الملف. |
-| `HostHeaderInjectionTests.test_an_echo_in_location_is_a_candidate(self)` | 85 | راجع التنفيذ والـcallers في الملف. |
-| `HostHeaderInjectionTests.test_a_page_that_ignores_the_header_is_negative(self)` | 90 | راجع التنفيذ والـcallers في الملف. |
-| `HostHeaderInjectionTests.test_the_canary_is_reserved_and_never_the_real_host(self)` | 94 | راجع التنفيذ والـcallers في الملف. |
-| `HostHeaderInjectionTests.test_an_unreachable_host_is_blocked(self)` | 99 | راجع التنفيذ والـcallers في الملف. |
-
 ## tests/test_host_header_probe.py
 
 | الدالة / method | السطر | الوصف |
@@ -9351,22 +9305,6 @@
 | `LiveHostDoesNotSuggestHostWideProbes.setUp(self)` | 39 | راجع التنفيذ والـcallers في الملف. |
 | `LiveHostDoesNotSuggestHostWideProbes.test_cache_poisoning_is_not_suggested_from_a_title(self)` | 49 | راجع التنفيذ والـcallers في الملف. |
 | `LiveHostDoesNotSuggestHostWideProbes.test_http_methods_xst_is_not_suggested_from_a_title(self)` | 54 | راجع التنفيذ والـcallers في الملف. |
-
-## tests/test_hpp_probe.py
-
-| الدالة / method | السطر | الوصف |
-|---|---:|---|
-| `_Handler.log_message(self, *args)` | 19 | راجع التنفيذ والـcallers في الملف. |
-| `_Handler.do_GET(self)` | 22 | راجع التنفيذ والـcallers في الملف. |
-| `HppTests.setUpClass(cls)` | 43 | راجع التنفيذ والـcallers في الملف. |
-| `HppTests.tearDownClass(cls)` | 51 | راجع التنفيذ والـcallers في الملف. |
-| `HppTests.context(self, path)` | 55 | راجع التنفيذ والـcallers في الملف. |
-| `HppTests.test_concatenation_is_a_candidate(self)` | 59 | راجع التنفيذ والـcallers في الملف. |
-| `HppTests.test_last_value_wins_is_negative(self)` | 64 | راجع التنفيذ والـcallers في الملف. |
-| `HppTests.test_first_value_wins_is_negative(self)` | 69 | راجع التنفيذ والـcallers في الملف. |
-| `HppTests.test_a_page_without_reflection_is_negative(self)` | 74 | راجع التنفيذ والـcallers في الملف. |
-| `HppTests.test_only_two_requests_are_sent(self)` | 79 | راجع التنفيذ والـcallers في الملف. |
-| `HppTests.test_an_unreachable_host_is_blocked(self)` | 84 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_http_methods_surface_probe.py
 
@@ -9691,26 +9629,6 @@
 | `JwtClaimsTests.test_a_clean_token_is_negative(self)` | 51 | راجع التنفيذ والـcallers في الملف. |
 | `JwtClaimsTests.test_no_token_is_blocked(self)` | 60 | راجع التنفيذ والـcallers في الملف. |
 | `JwtClaimsTests.test_an_opaque_token_is_blocked(self)` | 66 | راجع التنفيذ والـcallers في الملف. |
-
-## tests/test_jwt_key_source_probe.py
-
-| الدالة / method | السطر | الوصف |
-|---|---:|---|
-| `_seg(payload: dict)` | 21 | راجع التنفيذ والـcallers في الملف. |
-| `_token(header: dict)` | 26 | راجع التنفيذ والـcallers في الملف. |
-| `_Handler.log_message(self, *args)` | 40 | راجع التنفيذ والـcallers في الملف. |
-| `_Handler.do_GET(self)` | 43 | راجع التنفيذ والـcallers في الملف. |
-| `JwtKeySourceTests.setUpClass(cls)` | 57 | راجع التنفيذ والـcallers في الملف. |
-| `JwtKeySourceTests.tearDownClass(cls)` | 65 | راجع التنفيذ والـcallers في الملف. |
-| `JwtKeySourceTests.context(self, path)` | 69 | راجع التنفيذ والـcallers في الملف. |
-| `JwtKeySourceTests.test_a_plain_hs256_token_is_negative(self)` | 73 | راجع التنفيذ والـcallers في الملف. |
-| `JwtKeySourceTests.test_a_jku_claim_is_a_candidate(self)` | 78 | راجع التنفيذ والـcallers في الملف. |
-| `JwtKeySourceTests.test_an_embedded_jwk_is_a_candidate(self)` | 83 | راجع التنفيذ والـcallers في الملف. |
-| `JwtKeySourceTests.test_a_path_shaped_kid_is_a_candidate(self)` | 88 | راجع التنفيذ والـcallers في الملف. |
-| `JwtKeySourceTests.test_alg_none_is_a_candidate(self)` | 93 | راجع التنفيذ والـcallers في الملف. |
-| `JwtKeySourceTests.test_a_page_without_a_token_is_negative(self)` | 98 | راجع التنفيذ والـcallers في الملف. |
-| `JwtKeySourceTests.test_the_token_is_never_printed(self)` | 103 | راجع التنفيذ والـcallers في الملف. |
-| `JwtKeySourceTests.test_an_unreachable_host_is_blocked(self)` | 108 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_lab_training_ground_truth.py
 
@@ -10168,10 +10086,10 @@
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `NewCapabilitySuggestionTests.setUpClass(cls)` | 61 | راجع التنفيذ والـcallers في الملف. |
-| `NewCapabilitySuggestionTests.rows(self, module, category, title, evidence, path)` | 65 | راجع التنفيذ والـcallers في الملف. |
-| `NewCapabilitySuggestionTests.test_every_round_one_capability_matches_its_playbook(self)` | 71 | راجع التنفيذ والـcallers في الملف. |
-| `NewCapabilitySuggestionTests.test_the_capability_name_is_the_evidence_anchor(self)` | 81 | راجع التنفيذ والـcallers في الملف. |
+| `NewCapabilitySuggestionTests.setUpClass(cls)` | 43 | راجع التنفيذ والـcallers في الملف. |
+| `NewCapabilitySuggestionTests.rows(self, module, category, title, evidence, path)` | 47 | راجع التنفيذ والـcallers في الملف. |
+| `NewCapabilitySuggestionTests.test_every_round_one_capability_matches_its_playbook(self)` | 53 | راجع التنفيذ والـcallers في الملف. |
+| `NewCapabilitySuggestionTests.test_the_capability_name_is_the_evidence_anchor(self)` | 63 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_nosql_operator_probe.py
 

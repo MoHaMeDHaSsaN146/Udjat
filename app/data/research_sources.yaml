@@ -204,12 +204,6 @@ sources:
       - name: ai-and-llm-security
         status: dossier
         mapping: app/capabilities/llm_surface_probe.py
-      - name: esi-edge-side-include
-        status: implemented
-        mapping: app/capabilities/esi_surface_probe.py
-      - name: http-parameter-pollution
-        status: implemented
-        mapping: app/capabilities/hpp_probe.py
       - name: recon-and-exposure
         status: reference_only
         mapping: ""
@@ -228,9 +222,6 @@ sources:
       - name: auth-and-jwt-patterns
         status: dossier
         mapping: playbooks/jwt-alg-none-bypass.yaml
-      - name: jwt-key-source-claims
-        status: implemented
-        mapping: app/capabilities/jwt_key_source_probe.py
       - name: cloud-and-container-recon
         status: reference_only
         mapping: ""
@@ -267,9 +258,6 @@ sources:
       - name: http-methods-surface
         status: implemented
         mapping: app/capabilities/http_methods_surface_probe.py
-      - name: host-header-trust
-        status: implemented
-        mapping: app/capabilities/host_header_injection_probe.py
     note: "WSTG/ASVS/API Top 10 are the taxonomy and acceptance references; Juice Shop is the local lab. WSTG-CONF-06 is the source for the OPTIONS methods-surface detector."
 
   - id: payloads-all-the-things

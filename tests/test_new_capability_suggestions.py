@@ -35,24 +35,6 @@ CASES = (
      "GET /: status=200; set_cookie=2; prefixed=1; "
      "__Host-sid[domain,path,secure] breaks host-prefix-with-domain",
      "/"),
-    ("host-header-reflection", "host_header_injection_probe", "CONFIG",
-     "The application echoes a host header it was given",
-     "GET /: baseline=200; canary=udjat-abc.invalid; Host=200; "
-     "Host echoed in body",
-     "/"),
-    ("esi-surface", "esi_surface_probe", "CONFIG",
-     "The response comes from an ESI-aware edge",
-     "GET /: status=200; signals=2; surrogate-control: content=\"ESI/1.0\"",
-     "/"),
-    ("jwt-key-source", "jwt_key_source_probe", "CONFIG",
-     "The issued JWT lets the client influence key resolution",
-     "GET /: status=200; tokens=1; alg=rs256; token 1: jku claim",
-     "/"),
-    ("http-parameter-pollution", "hpp_probe", "INPVAL",
-     "A repeated parameter is concatenated instead of resolved",
-     "GET /search?q=<a> and ?q=<a>&q=<b>: statuses=(200, 200); "
-     "repeated_reflects_a=True; repeated_reflects_b=True",
-     "/search"),
 )
 
 
