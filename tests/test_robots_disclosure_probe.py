@@ -17,7 +17,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
         pass
 
     def do_GET(self):  # noqa: N802
-        if Handler.mode == "missing":
+        if Handler.mode == "sitemap" and self.path == "/sitemap.xml":
+            status, body = 200, "<urlset><url><loc>https://x/admin/panel</loc></url></urlset>"
+        elif Handler.mode == "missing":
             status, body = 404, "not found"
         elif Handler.mode == "sensitive":
             status, body = 200, "User-agent: *\nDisallow: /admin\nDisallow: /backup\n"
@@ -57,6 +59,11 @@ class RobotsTests(unittest.TestCase):
 
     def test_a_missing_file_is_negative(self):
         self.assertEqual(self._run("missing").verdict, "negative")
+
+    def test_a_sitemap_with_a_sensitive_path_is_a_candidate(self):
+        result = self._run("sitemap")
+        self.assertEqual(result.verdict, "candidate", result.evidence)
+        self.assertIn("/admin/panel", result.raw["paths"])
 
 
 if __name__ == "__main__":
