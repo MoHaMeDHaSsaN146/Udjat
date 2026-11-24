@@ -792,6 +792,12 @@
 | `_error(body: str)` | 75 | راجع التنفيذ والـcallers في الملف. |
 | `run(ctx: Context)` | 80 | راجع التنفيذ والـcallers في الملف. |
 
+## app/capabilities/comment_disclosure_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `run(ctx: Context)` | 26 | راجع التنفيذ والـcallers في الملف. |
+
 ## app/capabilities/cookie_prefix_probe.py
 
 | الدالة / method | السطر | الوصف |
@@ -1518,6 +1524,14 @@
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
 | `run(ctx: Context)` | 24 | راجع التنفيذ والـcallers في الملف. |
+
+## app/capabilities/webauthn_rp_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_registrable(host: str)` | 31 | راجع التنفيذ والـcallers في الملف. |
+| `_rp_id(resp: dict)` | 38 | راجع التنفيذ والـcallers في الملف. |
+| `run(ctx: Context)` | 47 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/capabilities/websocket_origin_probe.py
 
@@ -8074,6 +8088,19 @@
 | `CommandInjectionTests.test_no_parameter_is_blocked(self)` | 73 | راجع التنفيذ والـcallers في الملف. |
 | `CommandInjectionTests.test_budget_is_one_baseline_plus_four_payloads(self)` | 79 | راجع التنفيذ والـcallers في الملف. |
 | `CommandInjectionTests.test_budget_is_one_baseline_plus_four_payloads.counting(self, url, **kw)` | 83 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_comment_disclosure_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `Handler.log_message(self, *args)` | 16 | راجع التنفيذ والـcallers في الملف. |
+| `Handler.do_GET(self)` | 19 | راجع التنفيذ والـcallers في الملف. |
+| `CommentTests.setUpClass(cls)` | 36 | راجع التنفيذ والـcallers في الملف. |
+| `CommentTests.tearDownClass(cls)` | 42 | راجع التنفيذ والـcallers في الملف. |
+| `CommentTests._run(self, mode)` | 46 | راجع التنفيذ والـcallers في الملف. |
+| `CommentTests.test_a_sensitive_comment_is_a_candidate(self)` | 50 | راجع التنفيذ والـcallers في الملف. |
+| `CommentTests.test_a_layout_comment_is_negative(self)` | 55 | راجع التنفيذ والـcallers في الملف. |
+| `CommentTests.test_no_comments_is_negative(self)` | 58 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_config_surface.py
 
@@ -15704,6 +15731,19 @@
 | `InterruptedScanReconcileTest.test_a_live_owner_with_a_fresh_heartbeat_is_never_closed(self)` | 95 | راجع التنفيذ والـcallers في الملف. |
 | `InterruptedScanReconcileTest.test_a_dead_owner_that_ticked_just_now_is_left_alone(self)` | 115 | راجع التنفيذ والـcallers في الملف. |
 | `InterruptedScanReconcileTest.test_finished_scans_are_left_alone(self)` | 130 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_webauthn_rp_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_Handler.log_message(self, *args)` | 18 | راجع التنفيذ والـcallers في الملف. |
+| `_Handler.do_GET(self)` | 21 | راجع التنفيذ والـcallers في الملف. |
+| `WebauthnRpTests.server(self, rp_id)` | 40 | راجع التنفيذ والـcallers في الملف. |
+| `WebauthnRpTests.context(self, base)` | 49 | راجع التنفيذ والـcallers في الملف. |
+| `WebauthnRpTests.test_a_page_without_webauthn_is_negative(self)` | 54 | راجع التنفيذ والـcallers في الملف. |
+| `WebauthnRpTests.test_no_advertised_rp_id_is_negative(self)` | 62 | راجع التنفيذ والـcallers في الملف. |
+| `WebauthnRpTests.test_the_category_stays_non_critical(self)` | 70 | راجع التنفيذ والـcallers في الملف. |
+| `WebauthnRpTests.test_an_unreachable_page_is_blocked(self)` | 73 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_websocket_origin_probe.py
 

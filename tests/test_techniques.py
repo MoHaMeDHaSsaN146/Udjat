@@ -58,7 +58,7 @@ class SeedPackTests(unittest.TestCase):
     def test_seed_packs_load_and_are_honest_drafts(self):
         result = load_packs(PACKS_DIR)
         self.assertEqual(result.errors, ())
-        self.assertGreaterEqual(len(result.packs), 25)
+        self.assertGreaterEqual(len(result.packs), 26)
         by_id = result.by_id()
         self.assertIn("idor-numeric-neighbour", by_id)
         self.assertIn("jwt-jwk-header-injection", by_id)

@@ -1,0 +1,26 @@
+id: webauthn-rp
+title: "The WebAuthn relying-party id is not the host serving the page"
+category: CONFIG
+severity: medium
+safety_class: read_only
+preconditions:
+  - page_uses_webauthn
+endpoint_archetype: json_api
+probe:
+  type: http
+  method: GET
+  mutate: {}
+oracle:
+  type: reflection
+  expect: "rp.id advertised by the options route that is not a suffix of the current host"
+  control: "an rp.id equal to the current host"
+controls:
+  - "two GETs; no credential is created and no assertion is produced"
+  - "category CONFIG, not AUTHN, because AGENTS.md makes every AUTHN check dossier-only"
+false_positive_notes: >
+  A front end on a subdomain legitimately advertises the parent domain as RP ID.
+  That is the finding only when another host in the same tree is less trusted;
+  the operator decides.
+references:
+  - "https://owasp.org/www-project-web-security-testing-guide/latest/08-Authentication/40-Passkeys_and_WebAuthn"
+tier: draft

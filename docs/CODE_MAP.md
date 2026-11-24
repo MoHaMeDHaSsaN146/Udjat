@@ -82,6 +82,7 @@
 - `app/capabilities/cache_deception_probe.py` — Does a private page become cacheable when a static suffix is appended?
 - `app/capabilities/client_side_path_traversal_probe.py` — Does a served script build a request path from a location value?
 - `app/capabilities/command_injection_probe.py` — Does a parameter reach a shell?  Ask it for a syntax error, not for output.
+- `app/capabilities/comment_disclosure_probe.py` — HTML comments left in production name internals the page never shows.
 - `app/capabilities/cookie_prefix_probe.py` — Do the ``__Host-`` and ``__Secure-`` cookie prefixes survive the rules?
 - `app/capabilities/coupon_sqli.py` — Coupon SQL injection: does one quote turn a clean rejection into a DB error?
 - `app/capabilities/credential_stuffing_probe.py` — Is the failed-login counter shared across usernames and source addresses?
@@ -173,6 +174,7 @@
 - `app/capabilities/vcs_exposure_probe.py` — Version-control metadata and deployment artifacts served by the web root.
 - `app/capabilities/verbose_error_probe.py` — Does a malformed request buy the caller a stack trace?
 - `app/capabilities/weak_password_policy_probe.py` — Does registration accept a password any policy should refuse?
+- `app/capabilities/webauthn_rp_probe.py` — Is the WebAuthn relying-party id the site the user is actually on?
 - `app/capabilities/websocket_origin_probe.py` — Does the WebSocket handshake validate Origin? (CSWSH precondition)
 - `app/capabilities/websocket_upgrade_probe.py` — Does the endpoint complete a WebSocket handshake?
 - `app/capabilities/xpath_error_probe.py` — Does a quote in a parameter reach an XPath parser?
@@ -687,6 +689,7 @@
 - `tests/test_collector_capabilities.py` — Collector helpers: env gating, profile match, origin and finding mapping.
 - `tests/test_collector_preflight.py` — Collector preflight: the tool's own help flag, and what a probe failure means.
 - `tests/test_command_injection_probe.py` — Command injection: a shell error is the signal, never an executed command.
+- `tests/test_comment_disclosure_probe.py` — Comments: only the sensitive ones are reported, and the text is truncated.
 - `tests/test_config_surface.py` — config_surface: method/WebDAV/framing/policy evidence per route.
 - `tests/test_confirmed_promotion.py` — A confirmed check must survive as a security finding, not just a log line.
 - `tests/test_cookie_evidence.py` — Phase 2 / REQUEST-002: cookie attribute evidence, and its measured FP class.
@@ -1159,6 +1162,7 @@
 - `tests/test_weak_password_policy_probe.py` — Weak password policy: dossier, an accepted weak password, a policy message.
 - `tests/test_web_async_db.py` — Async handlers must not run SQLite on the event loop.
 - `tests/test_web_startup.py` — Startup housekeeping the Kali box needed on 2026-10-26.
+- `tests/test_webauthn_rp_probe.py` — An RP ID is compared with the host that serves the page.
 - `tests/test_websocket_origin_probe.py` — CSWSH Origin probe: open, strict and gated handshake servers.
 - `tests/test_websocket_upgrade_probe.py` — WebSocket surface: a real handshake, a wrong digest, a gate, no upgrade.
 - `tests/test_write_guard.py` — A project DB that cannot be written must stop a scan, not silence it.
@@ -1673,6 +1677,7 @@ CREATE TABLE IF NOT EXISTS playbook_experience (
 - `playbooks/client-side-path-traversal.yaml`
 - `playbooks/command-injection-probe.yaml`
 - `playbooks/command-injection.yaml`
+- `playbooks/comment-disclosure.yaml`
 - `playbooks/cookie-prefix-rules.yaml`
 - `playbooks/cors-live-probe.yaml`
 - `playbooks/csp-nonce-reuse.yaml`
@@ -1743,6 +1748,7 @@ CREATE TABLE IF NOT EXISTS playbook_experience (
 - `playbooks/traversal-file-read.yaml`
 - `playbooks/upload-canary.yaml`
 - `playbooks/weak-session-id-probe.yaml`
+- `playbooks/webauthn-rp.yaml`
 - `playbooks/wsdl-endpoint.yaml`
 - `playbooks/xpath-injection.yaml`
 - `playbooks/xxe-file-read.yaml`
