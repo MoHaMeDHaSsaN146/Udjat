@@ -1,0 +1,24 @@
+id: security-headers
+category: CONFIG
+trigger:
+  indicator: "An HTML response lacks XCTO, Referrer-Policy or CSP"
+  context: "a page served without the browser-hardening header set"
+keywords: ["capabilitysecurityheadersprobe", "headers", "hsts", "csp", "xcto"]
+technique: "Read one HTML response and list the missing hardening headers. Report them as preconditions (sniffing, framing, referrer leak), not as a vulnerability."
+tool_hint: "curl -sI https://<target>/ | grep -iE 'content-type-options|referrer-policy|content-security-policy|strict-transport'"
+confidence: high
+severity: low
+auto_try: false
+requires_second_confirmation: false
+source: "OWASP Secure Headers Project"
+notes: "Low severity; never reported alone as a vulnerability."
+steps:
+  - "Start from the capability finding and the missing names."
+  - "Confirm the response is HTML."
+  - "Report the names and the page; remediation is the header set."
+verification:
+  true_positive: "An HTML 200 missing at least one of the three headers."
+  false_positive: "A non-HTML response or a fully hardened page."
+references:
+  - "https://owasp.org/www-project-secure-headers/"
+tier: tested
