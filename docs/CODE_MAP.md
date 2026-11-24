@@ -131,6 +131,7 @@
 - `app/capabilities/oauth_redirect_probe.py` — Does the authorization endpoint redirect to a redirect_uri we chose?
 - `app/capabilities/oauth_request_review_probe.py` — Does a captured authorization request drop the parameters that bind it?
 - `app/capabilities/object_existence_oracle_probe.py` — Does an object endpoint answer "exists" and "does not exist" differently?
+- `app/capabilities/oidc_discovery_probe.py` — The OpenID discovery document advertises the identity provider's surface.
 - `app/capabilities/orm_injection_probe.py` — A parameter reaches an ORM query language (HQL/JPQL), not just SQL.
 - `app/capabilities/otp_reset_flow.py` — OTP reset flow: is the one-time code disclosed by the reset response?
 - `app/capabilities/padding_oracle_probe.py` — Does a decrypting endpoint answer a flipped byte differently from garbage?
@@ -163,12 +164,14 @@
 - `app/capabilities/ssrf_url_fetch.py` — SSRF URL fetch: does a URL-accepting field make the server fetch our canary?
 - `app/capabilities/static_alias_traversal_probe.py` — Does a static prefix escape its directory through an nginx/Apache alias?
 - `app/capabilities/tabnabbing_probe.py` — A link that opens a new tab and hands it a reference to this page.
+- `app/capabilities/text_interpolation_probe.py` — Commons Text / Commons Configuration interpolate `${prefix:name}` lookups.
 - `app/capabilities/tls_hygiene_probe.py` — Does the endpoint negotiate an obsolete TLS version or an untrusted certificate?
 - `app/capabilities/token_randomness_probe.py` — Are the tokens the application hands out distinguishable from a counter?
 - `app/capabilities/trace_method_probe.py` — Does the server answer TRACE and echo the request back?
 - `app/capabilities/trusted_header_bypass.py` — Trusted-header auth bypass on a protected route.
 - `app/capabilities/unauth_object_read.py` — Unauthenticated object read: replay object routes with no Authorization.
 - `app/capabilities/unicode_normalization_probe.py` — Does the application fold a value into a different form after reading it?
+- `app/capabilities/url_secret_probe.py` — Links on the page carry a token in the query string.
 - `app/capabilities/username_enum_probe.py` — Username enumeration by response differential.
 - `app/capabilities/uuid_insecurity_probe.py` — Identifiers that carry a timestamp, so the next one can be guessed.
 - `app/capabilities/vcs_exposure_probe.py` — Version-control metadata and deployment artifacts served by the web root.
@@ -800,6 +803,7 @@
 - `tests/test_oauth_request_review_probe.py` — OAuth authorize review: missing state/PKCE, implicit flow, bad redirects.
 - `tests/test_object_existence_oracle_probe.py` — Existence oracle: the same route must answer a known and an unknown id alike.
 - `tests/test_object_ids.py` — Regression tests for the generic object-identifier grammar.
+- `tests/test_oidc_discovery_probe.py` — OIDC discovery: a deprecated grant is the finding, not the document.
 - `tests/test_onboarding.py` — Regression tests for the one-shot, gated onboarding POST.
 - `tests/test_open_redirect_bypass_levels.py` — Before/after: the open-redirect spellings against three filter shapes.
 - `tests/test_open_redirect_precondition.py` — A form field named `url` is not, by itself, a redirect sink.
@@ -1145,6 +1149,7 @@
 - `tests/test_technique_runner.py` — Tests for the technique runner (Track D1).
 - `tests/test_technique_safe_methods.py` — RFC 9110 safe methods: OPTIONS and TRACE are read-only, DELETE is not.
 - `tests/test_techniques.py` — Tests for technique packs (Track C).
+- `tests/test_text_interpolation_probe.py` — Text interpolation: the lookup value appears and the literal disappears.
 - `tests/test_tls_hygiene_probe.py` — TLS hygiene: protocol/cipher grading is pure; a plaintext base is blocked.
 - `tests/test_tls_policy.py` — The TLS opt-in must last only for the scans that asked for it.
 - `tests/test_token_randomness_probe.py` — Token randomness: a counter, a repeated value, and random samples.
@@ -1154,6 +1159,7 @@
 - `tests/test_unauth_access.py` — Regression tests for the generic anonymous object-access detector.
 - `tests/test_unicode_normalization_probe.py` — Normalizing and non-normalizing echoes, plus a page that only looks like one.
 - `tests/test_upload_logout_detectors.py` — Fixtures for the upload-canary and logout-invalidation detectors (2026-11-11).
+- `tests/test_url_secret_probe.py` — URL secrets: the parameter name is the finding, never the value.
 - `tests/test_username_enum_probe.py` — Username enumeration: a leaky login, a hardened twin and the opt-in gate.
 - `tests/test_uuid_insecurity_probe.py` — Three identifier surfaces: v1, v4, and none.
 - `tests/test_vcs_exposure_probe.py` — Eight VCS/artifact surfaces, a 403-where-404 case, and a soft-404 catch-all.
@@ -1713,6 +1719,7 @@ CREATE TABLE IF NOT EXISTS playbook_experience (
 - `playbooks/logout-invalidation.yaml`
 - `playbooks/oauth-redirect-uri-check.yaml`
 - `playbooks/object-existence-oracle.yaml`
+- `playbooks/oidc-discovery.yaml`
 - `playbooks/open-redirect-probe.yaml`
 - `playbooks/orm-injection.yaml`
 - `playbooks/otp-rate-limit-check.yaml`
@@ -1741,12 +1748,14 @@ CREATE TABLE IF NOT EXISTS playbook_experience (
 - `playbooks/static-alias-traversal.yaml`
 - `playbooks/stored-header-markup.yaml`
 - `playbooks/stored-markup-probe.yaml`
+- `playbooks/text-interpolation.yaml`
 - `playbooks/timing-attack-user-enum.yaml`
 - `playbooks/trace-method-enabled.yaml`
 - `playbooks/transport-hygiene-check.yaml`
 - `playbooks/traversal-directory-list.yaml`
 - `playbooks/traversal-file-read.yaml`
 - `playbooks/upload-canary.yaml`
+- `playbooks/url-secret.yaml`
 - `playbooks/weak-session-id-probe.yaml`
 - `playbooks/webauthn-rp.yaml`
 - `playbooks/wsdl-endpoint.yaml`

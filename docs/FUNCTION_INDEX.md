@@ -1185,6 +1185,12 @@
 | `_shape(response: dict)` | 60 | راجع التنفيذ والـcallers في الملف. |
 | `run(ctx: Context)` | 65 | راجع التنفيذ والـcallers في الملف. |
 
+## app/capabilities/oidc_discovery_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `run(ctx: Context)` | 23 | راجع التنفيذ والـcallers في الملف. |
+
 ## app/capabilities/orm_injection_probe.py
 
 | الدالة / method | السطر | الوصف |
@@ -1439,6 +1445,14 @@
 | `_external(href: str, host: str)` | 39 | راجع التنفيذ والـcallers في الملف. |
 | `run(ctx: Context)` | 51 | راجع التنفيذ والـcallers في الملف. |
 
+## app/capabilities/text_interpolation_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_param(ctx: Context)` | 23 | راجع التنفيذ والـcallers في الملف. |
+| `_with(url: str, name: str, value: str)` | 40 | راجع التنفيذ والـcallers في الملف. |
+| `run(ctx: Context)` | 49 | راجع التنفيذ والـcallers في الملف. |
+
 ## app/capabilities/tls_hygiene_probe.py
 
 | الدالة / method | السطر | الوصف |
@@ -1482,6 +1496,12 @@
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
 | `run(ctx: Context)` | 40 | راجع التنفيذ والـcallers في الملف. |
+
+## app/capabilities/url_secret_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `run(ctx: Context)` | 25 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/capabilities/username_enum_probe.py
 
@@ -10399,6 +10419,19 @@
 | `ObjectIdGrammarTests.test_field_and_value_shapes_are_strict(self)` | 59 | راجع التنفيذ والـcallers في الملف. |
 | `ObjectIdGrammarTests.test_template_substitution_and_affinity(self)` | 71 | راجع التنفيذ والـcallers في الملف. |
 
+## tests/test_oidc_discovery_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `Handler.log_message(self, *args)` | 16 | راجع التنفيذ والـcallers في الملف. |
+| `Handler.do_GET(self)` | 19 | راجع التنفيذ والـcallers في الملف. |
+| `OidcTests.setUpClass(cls)` | 40 | راجع التنفيذ والـcallers في الملف. |
+| `OidcTests.tearDownClass(cls)` | 46 | راجع التنفيذ والـcallers في الملف. |
+| `OidcTests._run(self, mode)` | 50 | راجع التنفيذ والـcallers في الملف. |
+| `OidcTests.test_an_implicit_grant_is_a_candidate(self)` | 54 | راجع التنفيذ والـcallers في الملف. |
+| `OidcTests.test_a_clean_document_is_negative(self)` | 59 | راجع التنفيذ والـcallers في الملف. |
+| `OidcTests.test_a_missing_document_is_negative(self)` | 62 | راجع التنفيذ والـcallers في الملف. |
+
 ## tests/test_onboarding.py
 
 | الدالة / method | السطر | الوصف |
@@ -15466,6 +15499,19 @@
 | `LoaderTests.test_load_pack_reports_the_file(self)` | 284 | راجع التنفيذ والـcallers في الملف. |
 | `LoaderTests.test_no_network_imports(self)` | 292 | راجع التنفيذ والـcallers في الملف. |
 
+## tests/test_text_interpolation_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `Handler.log_message(self, *args)` | 18 | راجع التنفيذ والـcallers في الملف. |
+| `Handler.do_GET(self)` | 21 | راجع التنفيذ والـcallers في الملف. |
+| `InterpTests.setUpClass(cls)` | 37 | راجع التنفيذ والـcallers في الملف. |
+| `InterpTests.tearDownClass(cls)` | 43 | راجع التنفيذ والـcallers في الملف. |
+| `InterpTests._run(self, mode)` | 47 | راجع التنفيذ والـcallers في الملف. |
+| `InterpTests.test_an_evaluated_lookup_is_a_candidate(self)` | 51 | راجع التنفيذ والـcallers في الملف. |
+| `InterpTests.test_a_reflected_literal_is_negative(self)` | 55 | راجع التنفيذ والـcallers في الملف. |
+| `InterpTests.test_no_parameter_is_blocked(self)` | 58 | راجع التنفيذ والـcallers في الملف. |
+
 ## tests/test_tls_hygiene_probe.py
 
 | الدالة / method | السطر | الوصف |
@@ -15621,6 +15667,18 @@
 | `LogoutInvalidationTest.test_unverified_relogin_never_overwrites_the_session.responder(method, url, kw)` | 173 | راجع التنفيذ والـcallers في الملف. |
 | `LogoutInvalidationTest.test_relogin_restores_the_session_after_logout(self)` | 201 | راجع التنفيذ والـcallers في الملف. |
 | `LogoutInvalidationTest.test_relogin_restores_the_session_after_logout.responder(method, url, kw)` | 204 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_url_secret_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `Handler.log_message(self, *args)` | 16 | راجع التنفيذ والـcallers في الملف. |
+| `Handler.do_GET(self)` | 19 | راجع التنفيذ والـcallers في الملف. |
+| `UrlSecretTests.setUpClass(cls)` | 34 | راجع التنفيذ والـcallers في الملف. |
+| `UrlSecretTests.tearDownClass(cls)` | 40 | راجع التنفيذ والـcallers في الملف. |
+| `UrlSecretTests._run(self, mode)` | 44 | راجع التنفيذ والـcallers في الملف. |
+| `UrlSecretTests.test_a_token_link_is_a_candidate(self)` | 48 | راجع التنفيذ والـcallers في الملف. |
+| `UrlSecretTests.test_a_clean_page_is_negative(self)` | 54 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_username_enum_probe.py
 
