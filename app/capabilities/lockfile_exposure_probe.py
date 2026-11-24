@@ -43,6 +43,9 @@ def run(ctx: Context) -> list[Result]:
                     packages = data.get("packages") or data.get("dependencies")
                     if isinstance(packages, dict):
                         names = list(packages)[:10]
+                        elif isinstance(packages, list):
+                            names = [str(p.get("name")) for p in packages
+                                     if isinstance(p, dict) and p.get("name")][:10]
                     elif isinstance(packages, list):
                         names = [str(p.get("name")) for p in packages
                                  if isinstance(p, dict) and p.get("name")][:10]
