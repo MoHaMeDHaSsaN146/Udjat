@@ -42,6 +42,7 @@ def _variants(path: str) -> list[tuple[str, str]]:
         ("double-encoded-dot", "/%252e" + stripped),
         ("fullwidth-slash", stripped + "%ef%bc%8f"),
         ("overlong-dot", "/%c0%ae" + stripped),
+        ("null-byte", stripped + "%00"),
         ("trailing-slash", stripped + "/"),
         ("trailing-backslash", stripped + "\\"),
         ("encoded-backslash", stripped + "%5c"),

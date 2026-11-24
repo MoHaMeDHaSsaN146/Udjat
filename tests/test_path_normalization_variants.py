@@ -18,6 +18,7 @@ class VariantTests(unittest.TestCase):
 
     def test_an_overlong_dot_is_included(self):
         self.assertEqual(self.variants()["overlong-dot"], "/%c0%ae/admin")
+        self.assertEqual(self.variants()["null-byte"], "/admin%00")
 
     def test_the_earlier_shapes_are_still_present(self):
         for name in ("dot-segment", "semicolon", "encoded-dot",
