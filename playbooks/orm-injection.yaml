@@ -1,0 +1,25 @@
+id: orm-injection
+category: INPVAL
+trigger:
+  indicator: "An unbalanced quote in a parameter produces a Hibernate/JPQL parser error"
+  context: "a search or filter endpoint backed by an ORM query built with string concatenation"
+keywords: ["capabilityorminjectionprobe", "orm", "hibernate", "jpql", "injection"]
+technique: "Send a benign value, then an unbalanced quote, a quote-paren and a quote-comment. An error naming the ORM parser (QuerySyntaxException, JPQL, ANTLR) that the baseline does not carry means the value reaches the query text. Never send a valid OR clause."
+tool_hint: "curl -s 'https://<target>/search?q=%27' and read the stack trace"
+confidence: medium
+severity: high
+auto_try: false
+requires_second_confirmation: false
+source: "HackTricks SQL/ORM injection"
+notes: "Candidate only: an application can echo a stack trace. No row is ever read."
+steps:
+  - "Start from the capability finding and the parameter it names."
+  - "Repeat with curl and compare the error with the benign value."
+  - "Identify the ORM from the exception class; do not attempt a UNION or a data read."
+  - "Report the parameter and the exception; remediation is a parameterised query."
+verification:
+  true_positive: "The ORM parser error appears for an unbalanced quote and not for the baseline."
+  false_positive: "A plain SQL error, a generic 500, or the same trace on every input."
+references:
+  - "https://cwe.mitre.org/data/definitions/89.html"
+tier: tested
