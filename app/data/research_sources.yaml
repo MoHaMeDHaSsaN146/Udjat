@@ -204,6 +204,9 @@ sources:
       - name: ai-and-llm-security
         status: dossier
         mapping: app/capabilities/llm_surface_probe.py
+      - name: esi-edge-side-include
+        status: implemented
+        mapping: app/capabilities/esi_surface_probe.py
       - name: recon-and-exposure
         status: reference_only
         mapping: ""
@@ -527,4 +530,4 @@ rounds:
     new_detectors: 1
     extensions: 1
     ledger: "Agent Talk/11-24-2026/round2-ledger.md"
-    plan: "Agent Talk/11-24-2026/round-plan-2-5.md"
+    plan: "Agent Talk/11-24-2026/rounds-2-5-source-plan.md"

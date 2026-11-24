@@ -40,6 +40,10 @@ CASES = (
      "GET /: baseline=200; canary=udjat-abc.invalid; Host=200; "
      "Host echoed in body",
      "/"),
+    ("esi-surface", "esi_surface_probe", "CONFIG",
+     "The response comes from an ESI-aware edge",
+     "GET /: status=200; signals=2; surrogate-control: content=\"ESI/1.0\"",
+     "/"),
 )
 
 

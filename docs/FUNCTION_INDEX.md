@@ -898,6 +898,13 @@
 |---|---:|---|
 | `run(ctx: Context)` | 32 | راجع التنفيذ والـcallers في الملف. |
 
+## app/capabilities/esi_surface_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_signal(value: str)` | 35 | First line of a header value, bounded — enough to identify the vendor. |
+| `run(ctx: Context)` | 40 | راجع التنفيذ والـcallers في الملف. |
+
 ## app/capabilities/excessive_data.py
 
 | الدالة / method | السطر | الوصف |
@@ -9026,6 +9033,24 @@
 | `EsiMarkerTests.test_a_page_without_echo_is_inconclusive(self)` | 67 | راجع التنفيذ والـcallers في الملف. |
 | `EsiMarkerTests.test_no_parameter_is_blocked(self)` | 71 | راجع التنفيذ والـcallers في الملف. |
 
+## tests/test_esi_surface_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_Handler.log_message(self, *args)` | 18 | راجع التنفيذ والـcallers في الملف. |
+| `_Handler.do_GET(self)` | 21 | راجع التنفيذ والـcallers في الملف. |
+| `EsiSurfaceTests.setUpClass(cls)` | 40 | راجع التنفيذ والـcallers في الملف. |
+| `EsiSurfaceTests.tearDownClass(cls)` | 48 | راجع التنفيذ والـcallers في الملف. |
+| `EsiSurfaceTests.context(self, path)` | 52 | راجع التنفيذ والـcallers في الملف. |
+| `EsiSurfaceTests.test_a_surrogate_control_header_is_a_candidate(self)` | 56 | راجع التنفيذ والـcallers في الملف. |
+| `EsiSurfaceTests.test_a_directive_in_the_body_is_a_candidate(self)` | 61 | راجع التنفيذ والـcallers في الملف. |
+| `EsiSurfaceTests.test_the_comment_form_is_a_candidate(self)` | 66 | راجع التنفيذ والـcallers في الملف. |
+| `EsiSurfaceTests.test_prose_about_esi_is_not_a_signal(self)` | 70 | راجع التنفيذ والـcallers في الملف. |
+| `EsiSurfaceTests.test_a_plain_page_is_negative(self)` | 74 | راجع التنفيذ والـcallers في الملف. |
+| `EsiSurfaceTests.test_the_probe_sends_no_directive(self)` | 78 | One GET, and the request carries no ESI tag of any kind. |
+| `EsiSurfaceTests.test_the_probe_sends_no_directive._Spy.do_GET(inner)` | 83 | راجع التنفيذ والـcallers في الملف. |
+| `EsiSurfaceTests.test_an_unreachable_host_is_blocked(self)` | 103 | راجع التنفيذ والـcallers في الملف. |
+
 ## tests/test_evidence.py
 
 | الدالة / method | السطر | الوصف |
@@ -10090,10 +10115,10 @@
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `NewCapabilitySuggestionTests.setUpClass(cls)` | 48 | راجع التنفيذ والـcallers في الملف. |
-| `NewCapabilitySuggestionTests.rows(self, module, category, title, evidence, path)` | 52 | راجع التنفيذ والـcallers في الملف. |
-| `NewCapabilitySuggestionTests.test_every_round_one_capability_matches_its_playbook(self)` | 58 | راجع التنفيذ والـcallers في الملف. |
-| `NewCapabilitySuggestionTests.test_the_capability_name_is_the_evidence_anchor(self)` | 68 | راجع التنفيذ والـcallers في الملف. |
+| `NewCapabilitySuggestionTests.setUpClass(cls)` | 52 | راجع التنفيذ والـcallers في الملف. |
+| `NewCapabilitySuggestionTests.rows(self, module, category, title, evidence, path)` | 56 | راجع التنفيذ والـcallers في الملف. |
+| `NewCapabilitySuggestionTests.test_every_round_one_capability_matches_its_playbook(self)` | 62 | راجع التنفيذ والـcallers في الملف. |
+| `NewCapabilitySuggestionTests.test_the_capability_name_is_the_evidence_anchor(self)` | 72 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_nosql_operator_probe.py
 

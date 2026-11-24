@@ -1,0 +1,33 @@
+id: esi-surface
+title: "The response comes from an ESI-aware edge"
+category: CONFIG
+severity: medium
+safety_class: read_only
+preconditions:
+  - page_reachable
+  - cdn_or_surrogate_in_front
+endpoint_archetype: html_document
+probe:
+  type: http
+  method: GET
+  mutate: {}
+oracle:
+  type: header_delta
+  expect: "Surrogate-Control, X-ESI or Edge-Control present, or an <esi:/> directive left in the body"
+  control: "a plain page from the same host carries none of them"
+controls:
+  - "one GET; no ESI directive is ever sent by the scanner"
+  - "the body regex matches the tag form, not the words in prose"
+  - "a hit is a candidate: the edge exists, evaluation of client input is manual"
+false_positive_notes: >
+  A page can mention esi:include inside a code sample without being assembled by
+  an edge, which is why the body rule requires the angle-bracket tag or the
+  comment form. A CDN that strips the header at the outer layer while an inner
+  surrogate still speaks ESI reads as negative; the operator sees the same
+  request without the CDN in the path. Surrogate-Control also appears on
+  Fastly-style caches that never evaluate ESI, so the header alone identifies
+  the vendor class, not the exposure.
+references:
+  - "https://owasp.org/www-community/attacks/Edge_Side_Includes_Injection"
+  - "https://www.fastly.com/documentation/reference/http/http-headers/Surrogate-Control/"
+tier: draft

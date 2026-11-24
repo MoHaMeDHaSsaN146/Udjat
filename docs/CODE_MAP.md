@@ -96,6 +96,7 @@
 - `app/capabilities/directory_listing_probe.py` — A directory whose contents are listed instead of denied.
 - `app/capabilities/document_render_probe.py` — Does a field that ends up in a generated document interpret markup?
 - `app/capabilities/esi_marker_probe.py` — Is an ESI marker inside a word processed by the edge?
+- `app/capabilities/esi_surface_probe.py` — Is this response passing through an edge that speaks ESI?
 - `app/capabilities/excessive_data.py` — Excessive data exposure: does a peer object response carry PII?
 - `app/capabilities/graphql_alias_probe.py` — Does one GraphQL request evaluate the same field under three aliases?
 - `app/capabilities/graphql_batching_probe.py` — Does the GraphQL endpoint execute an array of operations in one request?
@@ -715,6 +716,7 @@
 - `tests/test_endpoint_capture.py` — Registration-layer capture: once per endpoint, dual mode, priority backfill.
 - `tests/test_endpoint_inputs.py` — Passive form/parameter extraction, inventory, matcher evidence, gated test.
 - `tests/test_esi_marker_probe.py` — Three ESI surfaces: evaluating, echoing, and dropping the payload.
+- `tests/test_esi_surface_probe.py` — ESI surface: an advertising edge is a candidate, a plain page is not.
 - `tests/test_evidence.py` — Evidence acceptance: secrets before disk, immutable hashes, retention and failure modes.
 - `tests/test_failure_marker_paging.py` — Failure marker outside the DB + paged project list.
 - `tests/test_force_gate.py` — بدون وصف على مستوى الملف
@@ -1662,6 +1664,7 @@ CREATE TABLE IF NOT EXISTS playbook_experience (
 - `playbooks/dalfox-xss-probe.yaml`
 - `playbooks/disclosure-endpoint.yaml`
 - `playbooks/encoding-oracle-probe.yaml`
+- `playbooks/esi-surface.yaml`
 - `playbooks/file-upload-probe.yaml`
 - `playbooks/forged-feedback.yaml`
 - `playbooks/graphql-introspection-exposure.yaml`
