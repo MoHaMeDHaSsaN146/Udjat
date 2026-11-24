@@ -234,6 +234,30 @@ sources:
       - name: php-stream-wrapper-read
         status: implemented
         mapping: app/capabilities/lfi_wrapper_probe.py
+      - name: firebase-open-rules
+        status: implemented
+        mapping: app/capabilities/firebase_rules_probe.py
+      - name: orm-query-parser
+        status: implemented
+        mapping: app/capabilities/orm_injection_probe.py
+      - name: robots-disclosure
+        status: implemented
+        mapping: app/capabilities/robots_disclosure_probe.py
+      - name: email-header-injection
+        status: implemented
+        mapping: app/capabilities/email_header_injection_probe.py
+      - name: security-headers
+        status: implemented
+        mapping: app/capabilities/security_headers_probe.py
+      - name: comment-disclosure
+        status: implemented
+        mapping: app/capabilities/comment_disclosure_probe.py
+      - name: oidc-discovery
+        status: implemented
+        mapping: app/capabilities/oidc_discovery_probe.py
+      - name: url-secret
+        status: implemented
+        mapping: app/capabilities/url_secret_probe.py
     note: "Huge living reference; used to map methodology, not copied into the scanner."
 
   - id: owasp
