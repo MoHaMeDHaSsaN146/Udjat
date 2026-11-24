@@ -927,6 +927,13 @@
 | `_pii_values(body, exclude: set[str])` | 37 | (path, kind) for PII-shaped string values, never the value itself. |
 | `run(ctx: Context)` | 54 | راجع التنفيذ والـcallers في الملف. |
 
+## app/capabilities/feature_flag_bypass_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_fingerprint(resp: dict)` | 29 | راجع التنفيذ والـcallers في الملف. |
+| `run(ctx: Context)` | 35 | راجع التنفيذ والـcallers في الملف. |
+
 ## app/capabilities/firebase_rules_probe.py
 
 | الدالة / method | السطر | الوصف |
@@ -9141,6 +9148,20 @@
 | `ProjectPagingTest.tearDown(self)` | 62 | راجع التنفيذ والـcallers في الملف. |
 | `ProjectPagingTest.test_page_returns_only_that_slice(self)` | 65 | راجع التنفيذ والـcallers في الملف. |
 | `ProjectPagingTest.test_page_is_cheaper_than_the_whole_list(self)` | 74 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_feature_flag_bypass_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_Handler.log_message(self, *args)` | 14 | راجع التنفيذ والـcallers في الملف. |
+| `_Handler.do_GET(self)` | 17 | راجع التنفيذ والـcallers في الملف. |
+| `FeatureFlagTests.setUpClass(cls)` | 37 | راجع التنفيذ والـcallers في الملف. |
+| `FeatureFlagTests.tearDownClass(cls)` | 45 | راجع التنفيذ والـcallers في الملف. |
+| `FeatureFlagTests.context(self, path)` | 49 | راجع التنفيذ والـcallers في الملف. |
+| `FeatureFlagTests.test_a_header_flag_that_changes_the_page_is_a_candidate(self)` | 53 | راجع التنفيذ والـcallers في الملف. |
+| `FeatureFlagTests.test_a_static_page_is_negative(self)` | 58 | راجع التنفيذ والـcallers في الملف. |
+| `FeatureFlagTests.test_three_requests_only(self)` | 63 | راجع التنفيذ والـcallers في الملف. |
+| `FeatureFlagTests.test_unreachable_host_is_blocked(self)` | 68 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_firebase_rules_probe.py
 

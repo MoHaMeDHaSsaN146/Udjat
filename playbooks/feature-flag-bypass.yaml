@@ -1,0 +1,25 @@
+id: feature-flag-bypass
+category: CONFIG
+trigger:
+  indicator: "A client-supplied flag (header, query, cookie) changes what the page exposes"
+  context: "Applications that evaluate feature flags from request input instead of server-side configuration"
+keywords: ["capabilityfeatureflagbypassprobe", "feature", "flag", "toggle", "beta", "canary", "rollout"]
+technique: "Read the route three times: plain, with an invented flag name in a header, and the same name in the query string. A response that changes for a name the application has never seen proves the client decides which flags are on. The probe never toggles a real flag; the name is random."
+tool_hint: "Built-in feature_flag_bypass_probe (three GETs); manual equivalent: add X-Feature-Flag and feature_flag= to Repeater and diff."
+confidence: medium
+severity: medium
+auto_try: false
+requires_second_confirmation: false
+source: "OWASP WSTG v5 06/22 Feature Flag Security Bypass"
+notes: "A change for an invented name is strong evidence. Then map which real flags exist in the JS bundle and test one that gates an admin surface — manually, on your own account."
+steps:
+  - "Start from the capability candidate."
+  - "Grep the JS bundle and cookies for real flag names."
+  - "Send one real flag name with the value that enables it and compare with the disabled view."
+  - "Report the flag name and the surface it unlocks."
+verification:
+  true_positive: "The same route serves functionality for a flag value the client chose, with no server-side override."
+  false_positive: "The response differs because of caching, personalisation, or A/B assignment keyed on a cookie the server sets."
+references:
+  - "https://owasp.org/www-project-web-security-testing-guide/latest/06-Configuration_and_Deployment_Management/22-Feature_Flag_Security_Bypass"
+tier: tested

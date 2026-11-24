@@ -100,6 +100,7 @@
 - `app/capabilities/email_header_injection_probe.py` — An email parameter that accepts a newline reaches the message headers.
 - `app/capabilities/esi_marker_probe.py` — Is an ESI marker inside a word processed by the edge?
 - `app/capabilities/excessive_data.py` — Excessive data exposure: does a peer object response carry PII?
+- `app/capabilities/feature_flag_bypass_probe.py` — Can the client pick which feature flags are on?
 - `app/capabilities/firebase_rules_probe.py` — A Firebase Realtime Database that answers without a token has open rules.
 - `app/capabilities/format_string_probe.py` — Does a printf-style conversion reach a C format function unchanged?
 - `app/capabilities/graphql_alias_probe.py` — Does one GraphQL request evaluate the same field under three aliases?
@@ -726,6 +727,7 @@
 - `tests/test_esi_marker_probe.py` — Three ESI surfaces: evaluating, echoing, and dropping the payload.
 - `tests/test_evidence.py` — Evidence acceptance: secrets before disk, immutable hashes, retention and failure modes.
 - `tests/test_failure_marker_paging.py` — Failure marker outside the DB + paged project list.
+- `tests/test_feature_flag_bypass_probe.py` — An invented flag name that changes the page means the client picks flags.
 - `tests/test_firebase_rules_probe.py` — Firebase rules: a shallow read that succeeds is the proof; a denial is not.
 - `tests/test_force_gate.py` — بدون وصف على مستوى الملف
 - `tests/test_form_probe.py` — form_probe: only GET forms, only real parameters, and a marker that must survive raw.
@@ -1677,6 +1679,7 @@ CREATE TABLE IF NOT EXISTS playbook_experience (
 - `playbooks/dotenv-exposure.yaml`
 - `playbooks/email-header-injection.yaml`
 - `playbooks/encoding-oracle-probe.yaml`
+- `playbooks/feature-flag-bypass.yaml`
 - `playbooks/file-upload-probe.yaml`
 - `playbooks/firebase-open-rules.yaml`
 - `playbooks/forged-feedback.yaml`
