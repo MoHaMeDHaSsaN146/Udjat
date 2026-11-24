@@ -37,9 +37,21 @@ sources:
         status: implemented
         mapping: app/capabilities/websocket_origin_probe.py
       - name: url-validation-bypass
-        status: dossier
-        mapping: playbooks/open-redirect-probe.yaml
-    note: "Index opened; categories include request smuggling, XSS, SSTI, top-10 techniques, SAML and URL validation."
+        status: implemented
+        mapping: app/active_web.py
+      - name: csp-nonce-reuse
+        status: implemented
+        mapping: app/capabilities/csp_nonce_reuse_probe.py
+      - name: path-relative-stylesheet-import
+        status: implemented
+        mapping: app/capabilities/prssi_probe.py
+      - name: trace-method-and-xst
+        status: implemented
+        mapping: app/capabilities/trace_method_probe.py
+      - name: cors-origin-matrix
+        status: implemented
+        mapping: app/active_web.py
+    note: "Read from the sitemap (157 research URLs, 2026-11-24): 100 mapped in round 1, 56 held for round 2. The category pages are client-rendered and list 7-23 links, so the sitemap is the complete index."
 
   - id: project-zero
     name: Google Project Zero
@@ -240,7 +252,10 @@ sources:
       - name: juice-shop-lab
         status: implemented
         mapping: tests/lab_app
-    note: "WSTG/ASVS/API Top 10 are the taxonomy and acceptance references; Juice Shop is the local lab."
+      - name: http-methods-surface
+        status: implemented
+        mapping: app/capabilities/http_methods_surface_probe.py
+    note: "WSTG/ASVS/API Top 10 are the taxonomy and acceptance references; Juice Shop is the local lab. WSTG-CONF-06 is the source for the OPTIONS methods-surface detector."
 
   - id: payloads-all-the-things
     name: PayloadsAllTheThings
@@ -482,3 +497,20 @@ sources:
         status: dossier
         mapping: playbooks/secondary-object-reference.yaml
     note: "Agent fetch read the index; agent-2 on Kali got HTTP 000. Marked partial. Product RCE/business-logic chains stay dossiers, not automatic execution."
+
+# Round ledger for the 5x200 detector sprint. Each round reads 200 items and
+# records what each one became; `pending` is a real status (a named target,
+# worked next round) and `reference_only` is reserved for material that is not
+# a web-application technique. The per-item rows live in Agent Talk/<date>/.
+rounds:
+  - round: 1
+    date: "2026-11-24"
+    sources: ["portswigger", "hackerone-hacktivity"]
+    items: 200
+    new_detectors: 4
+    extensions: 10
+    covered: 57
+    pending: 29
+    dossier: 41
+    reference_only: 22
+    ledger: "Agent Talk/11-24-2026/round1-ledger.md"

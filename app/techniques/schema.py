@@ -38,7 +38,8 @@ TIERS = ("draft", "tested", "trusted")
 SAFETY_CLASSES = ("read_only", "auth_attempt", "state_change")
 SEVERITIES = ("info", "low", "medium", "high", "critical")
 PROBE_TYPES = ("http", "matrix")
-HTTP_METHODS = ("GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS")
+HTTP_METHODS = ("GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS",
+                "TRACE")
 ORACLE_TYPES = (
     "status_delta", "header_delta", "length_delta", "content_similarity",
     "time_delay", "error_signature", "reflection", "oob", "state_delta",
@@ -289,10 +290,15 @@ def parse_pack(data: Any, *, root: Path | str | None = None) -> TechniquePack:
 
     probe = _parse_probe(data.get("probe"))
     method = probe.get("method")
-    if safety_class == "read_only" and method not in (None, "GET", "HEAD"):
+    # RFC 9110 §9.2.1 defines GET, HEAD, OPTIONS and TRACE as safe: they are
+    # read-only by definition, not by our choice.  OPTIONS describes a
+    # resource and TRACE returns the request it received; neither changes
+    # state.  Every other method still needs state_change and a dossier.
+    if safety_class == "read_only" and method not in (
+            None, "GET", "HEAD", "OPTIONS", "TRACE"):
         raise PackError(
-            "a read_only pack must use GET or HEAD; declare state_change "
-            "and a dossier for anything else")
+            "a read_only pack must use a safe method (GET, HEAD, OPTIONS or "
+            "TRACE); declare state_change and a dossier for anything else")
     if safety_class == "auth_attempt" and method not in (
             None, "GET", "HEAD", "POST"):
         raise PackError(

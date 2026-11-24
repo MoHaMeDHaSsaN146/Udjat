@@ -7272,3 +7272,58 @@ curriculum index on the merged tree, the full suite returned
 `update_docs.py --check` and `build_curriculum_index.py --check` are current.
 Committed as `52b48bf` (no push); the jQuery lab stays under locally excluded
 `labs/jquery-extend/` on Kali and the test skips when that file is absent.
+
+## Round 4 — five-round detector sprint, round 1 (2026-11-24)
+
+**The target changed.** The previous round classified sources; this one turns
+each read item into code. Round 1 read 200 items: 100 PortSwigger research URLs
+(the 157-URL sitemap is the only complete index — the category pages are
+client-rendered and list 7–23 links) and 100 disclosed HackerOne reports
+sampled from the public top-report index (XSS 25, SSRF 20, open redirect 20,
+web cache 10, auth 15, IDOR 10). HackerOne hacktivity itself is client-rendered
+and returned zero report links without a session; the index is the substitute
+and the ledger says so. Each of the 200 has a per-item decision in
+`Agent Talk/11-24-2026/round1-ledger.md`: 4 new detectors, 10 extensions, 57
+covered by a detector that already existed, 29 pending with a named target, 41
+dossiers with a technical reason, 22 reference-only (tooling, meta, or a story —
+not a web technique).
+
+**Four new capabilities, each with a test, a technique pack and a playbook.**
+`http_methods_surface_probe` sends one bodyless OPTIONS and reads `Allow`/`DAV`
+(WSTG-CONF-06). `trace_method_probe` sends one TRACE with `Max-Forwards: 0` and
+a canary header and only calls an echo when the canary comes back. `csp_nonce_reuse_probe`
+compares the nonce in two uncached responses and treats an `Age`/cache HIT as
+inconclusive. `prssi_probe` fetches one stylesheet and reports a path-relative
+`@import` (PortSwigger PRSSI research). All four are read-only, send no body and
+name the module in the finding.
+
+**Ten extensions.** `path_normalization_bypass` gained a double-encoded dot, a
+fullwidth solidus and an overlong UTF-8 dot (16 variants, was 13).
+`js_analysis` gained `postmessage-no-origin` (a listener with no `.origin` read
+in the next 500 characters) and `web-storage-token` (a session-shaped value
+written to local/session storage). `active_web._cors` now tests the `null`
+origin and a sibling subdomain in addition to an arbitrary origin, and names
+which shape was reflected. `REDIRECT_PAYLOADS` gained the scheme, explicit-port
+and userinfo spellings.
+
+**A silent blind spot, found by the test.** The shipped userinfo payload was
+`https://github.com/juice-shop/juice-shop@example.org/...`, which `urlsplit`
+parses with host `github.com`; the detector only accepts a redirect whose host
+is the canary, so that payload could never fire. It is now
+`https://github.com@example.org/...` — the validator sees `github.com` in the
+string, the parser sends the browser to the canary host.
+
+**Suggestions are wired, not assumed.** `tests/test_new_capability_suggestions.py`
+turns each capability result into the exact finding row the collector writes
+and scores it with the production matcher (`playbook_engine.match_score`). All
+four match (0.665–0.965) and the module name becomes the structural anchor
+`capability<module>`, so a dead detector fails the test even when its own
+verification passed. The technique schema now accepts OPTIONS and TRACE for a
+`read_only` pack (RFC 9110 §9.2.1 safe methods); POST/PUT/PATCH/DELETE are
+still refused, pinned by `tests/test_technique_safe_methods.py`.
+
+**Known duplication to consolidate.** Open-redirect spellings now live in two
+places: `app/checks.py` (agent-2's five, commit `6cfe201`) and
+`app/active_web.REDIRECT_PAYLOADS` (this round). The suggestion surface is
+single (`open-redirect-probe`), but the payload table should become one import
+in round 2 rather than two lists that drift.

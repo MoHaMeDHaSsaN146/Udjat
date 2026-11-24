@@ -47,8 +47,17 @@ DEFAULT_PASSWORDS = ("admin123", "admin", "password")
 REDIRECT_PAYLOADS = (
     "https://example.org/udjat-active-web",
     "//example.org/udjat-active-web",
-    "https://github.com/juice-shop/juice-shop@example.org/udjat-active-web",
+    # Userinfo spelling: a validator that looks for "github.com" in the
+    # string accepts it, while the parser sends the browser to example.org.
+    "https://github.com@example.org/udjat-active-web",
     "https://example.org/udjat-active-web?x=1",
+    # URL-validation cheat-sheet spellings: the same destination written with
+    # a different scheme, an explicit default port and a userinfo prefix.  A
+    # validator that compares the whole string instead of the parsed host
+    # accepts one of these while rejecting the plain form.
+    "http://example.org/udjat-active-web",
+    "https://example.org:443/udjat-active-web",
+    "https://udjat:web@example.org/udjat-active-web",
 )
 REDIRECT_PATHS = ("/redirect?to=", "/redirect?url=", "/login?next=", "/out?url=")
 _META_TAG_RE = re.compile(r"<meta\b[^>]*>", re.I | re.S)
@@ -464,21 +473,35 @@ def _exposed_paths(probe: Probe, base: str) -> list[dict]:
 
 
 def _cors(probe: Probe, base: str) -> list[dict]:
-    for path in ("/", "/api/Challenges", "/rest/products/search?q=test"):
+    """Three origin shapes, because a policy can trust one and not another.
+
+    ``null`` arrives from a sandboxed frame or a redirect, and a sibling
+    subdomain is what a takeover or an XSS on any subdomain turns into.  A
+    policy that reflects ``null`` with credentials is weaker than one that
+    reflects a single named origin, so the accepted shape is named in the
+    finding instead of being flattened to "arbitrary origin".
+    """
+    host = urllib.parse.urlsplit(base).hostname or ""
+    shapes = [("an arbitrary origin", ORIGIN), ("the null origin", "null")]
+    if host:
+        shapes.append(("a sibling subdomain", f"https://udjat.{host}"))
+    for path in ("/", "/api/Challenges"):
         url = base.rstrip("/") + path
-        resp = probe.request("GET", url, headers={"Origin": ORIGIN})
-        if not resp or resp["status"] not in (200, 204):
-            continue
-        acao = resp["headers"].get("access-control-allow-origin", "")
-        acac = resp["headers"].get("access-control-allow-credentials", "").lower()
-        if acao == ORIGIN or (acao == "*" and acac == "true"):
-            return [_finding(
-                "cors_reflection", "CONFIG",
-                "CORS reflects an arbitrary origin"
-                + (" with credentials" if acac == "true" else ""),
-                url, path, resp["status"],
-                f"GET {path} with Origin {ORIGIN!r} -> ACAO={acao!r}, "
-                f"ACAC={acac!r}")]
+        for label, origin in shapes:
+            resp = probe.request("GET", url, headers={"Origin": origin})
+            if not resp or resp["status"] not in (200, 204):
+                continue
+            acao = resp["headers"].get("access-control-allow-origin", "")
+            acac = resp["headers"].get(
+                "access-control-allow-credentials", "").lower()
+            if acao == origin or (acao == "*" and acac == "true"):
+                return [_finding(
+                    "cors_reflection", "CONFIG",
+                    f"CORS reflects {label}"
+                    + (" with credentials" if acac == "true" else ""),
+                    url, path, resp["status"],
+                    f"GET {path} with Origin {origin!r} -> ACAO={acao!r}, "
+                    f"ACAC={acac!r}")]
     return []
 
 

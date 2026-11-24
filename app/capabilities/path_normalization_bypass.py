@@ -9,7 +9,7 @@ denied), then a small fixed set of normalizations of the *same* route, and
 only confirms when one of them returns a 2xx with different content while an
 unrelated-header control and a header-less recheck both stay denied.
 
-GET only; at most one route and thirteen requests; no body is stored.
+GET only; at most one route and sixteen requests; no body is stored.
 """
 from __future__ import annotations
 
@@ -37,6 +37,11 @@ def _variants(path: str) -> list[tuple[str, str]]:
         ("encoded-slash", stripped + "%2f"),
         ("encoded-segment", stripped.replace("/", "%2f", 1)),
         ("trailing-semicolon", stripped + ";"),
+        # Encodings a WAF normalises once and the origin normalises twice:
+        # a double-encoded dot, a fullwidth solidus and an overlong UTF-8 dot.
+        ("double-encoded-dot", "/%252e" + stripped),
+        ("fullwidth-slash", stripped + "%ef%bc%8f"),
+        ("overlong-dot", "/%c0%ae" + stripped),
         ("trailing-slash", stripped + "/"),
         ("trailing-backslash", stripped + "\\"),
         ("encoded-backslash", stripped + "%5c"),

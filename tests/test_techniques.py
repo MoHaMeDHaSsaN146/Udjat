@@ -58,13 +58,17 @@ class SeedPackTests(unittest.TestCase):
     def test_seed_packs_load_and_are_honest_drafts(self):
         result = load_packs(PACKS_DIR)
         self.assertEqual(result.errors, ())
-        self.assertEqual(len(result.packs), 10)
+        self.assertEqual(len(result.packs), 14)
         by_id = result.by_id()
         self.assertIn("idor-numeric-neighbour", by_id)
         self.assertIn("jwt-jwk-header-injection", by_id)
         self.assertIn("graphql-field-authz", by_id)
         self.assertIn("client-side-path-traversal", by_id)
         self.assertIn("static-alias-traversal", by_id)
+        for pack_id in ("http-methods-surface", "trace-method-enabled",
+                        "csp-nonce-reuse",
+                        "path-relative-stylesheet-import"):
+            self.assertIn(pack_id, by_id)
         self.assertTrue(all(pack.tier == "draft" for pack in result.packs))
         jwt = by_id["jwt-jwk-header-injection"]
         self.assertFalse(jwt.critical)

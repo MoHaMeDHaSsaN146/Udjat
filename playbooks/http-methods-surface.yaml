@@ -1,0 +1,26 @@
+id: http-methods-surface
+category: CONFIG
+trigger:
+  indicator: "A crawlable route answers OPTIONS with an Allow list that includes a write method or a WebDAV class"
+  context: "Public or authenticated route that is only ever read by the application; a reverse proxy or a file store behind the same origin"
+keywords: ["options", "allow", "webdav", "propfind", "put", "delete", "methods", "surface"]
+technique: "Send one bodyless OPTIONS to the route the crawl already knows, and read the server's own Allow and DAV headers. A listed PUT/DELETE/PATCH is a write surface on that URL; PROPFIND/MKCOL/COPY/MOVE is a WebDAV file store. Never try the listed method: the header is the evidence, and a write attempt is a state change that needs the operator's approval and a dossier."
+tool_hint: "Built-in http_methods_surface_probe (one OPTIONS, no body); manual equivalent: curl -X OPTIONS -i <route> and read Allow/DAV."
+confidence: high
+severity: medium
+auto_try: false
+requires_second_confirmation: false
+source: "WSTG-CONF-06 Test HTTP Methods; RFC 9110 §9.3 (OPTIONS)"
+notes: "An advertised method is not an authorisation. A 405 without Allow, or a proxy that answers every route with the same list, cannot support the finding. The probe never exercises the method it reports."
+steps:
+  - "Start from the capability candidate and the route it names."
+  - "Repeat the OPTIONS against a read-only route on the same host; the difference is what makes the surface specific."
+  - "If DAV is present, confirm with a PROPFIND of Depth: 0 only when the operator approves it; otherwise keep the header evidence."
+  - "Record whether an unauthenticated caller sees the same Allow list as the session."
+verification:
+  true_positive: "The same route lists a write or WebDAV method in Allow/DAV while a read-only sibling route does not, on two requests."
+  false_positive: "A proxy or WAF answers OPTIONS uniformly for every path, or the route is an intentional WebDAV mount behind authentication."
+references:
+  - "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/02-Configuration_and_Deployment_Management_Testing/06-Test_HTTP_Methods"
+  - "https://www.rfc-editor.org/rfc/rfc9110.html"
+tier: tested

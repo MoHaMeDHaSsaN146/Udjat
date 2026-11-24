@@ -1,0 +1,26 @@
+id: csp-nonce-reuse
+category: CONFIG
+trigger:
+  indicator: "Two uncached responses of the same page carry the same CSP nonce"
+  context: "Nonce-based script policy; a template that renders a fixed value or a CDN that caches one document"
+keywords: ["csp", "nonce", "content-security-policy", "reuse", "strict-dynamic", "cache"]
+technique: "Fetch the page twice with Cache-Control: no-cache and compare the 'nonce-…' token in the policy (and the nonce attribute when the policy has none). Equal values in two answers that are not cache replays mean the nonce is predictable, so injected markup can carry the same value and the policy stops being a control."
+tool_hint: "Built-in csp_nonce_reuse_probe (two GETs, no-cache); manual equivalent: two browser reloads and compare the nonce in the CSP header."
+confidence: medium
+severity: medium
+auto_try: false
+requires_second_confirmation: false
+source: "PortSwigger research: hunting-nonce-based-csp-bypasses-with-dynamic-analysis"
+notes: "A cache replay is the classic false positive: the Age and X-Cache headers are checked before the verdict. A nonce that rotates per deploy instead of per response is still reusable for the life of that deploy, which is weaker than intended but not the same bug."
+steps:
+  - "Start from the capability candidate and confirm neither response was a cache hit."
+  - "Repeat after a cache purge or with a cache-busting query so the origin renders twice."
+  - "Compare a page with a form and a page without one; a nonce that only changes per template is shared by every visitor of that template."
+  - "Stop at the reuse; do not try to demonstrate injection with the reused value."
+verification:
+  true_positive: "Two origin-rendered responses, with no Age/X-Cache hit, carry the identical nonce; a third fetch after a purge still matches."
+  false_positive: "Both answers came from a shared cache, the nonce is a hash of the body, or one response has no policy."
+references:
+  - "https://portswigger.net/research/hunting-nonce-based-csp-bypasses-with-dynamic-analysis"
+  - "https://cwe.mitre.org/data/definitions/330.html"
+tier: tested

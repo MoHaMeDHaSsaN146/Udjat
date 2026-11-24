@@ -73,14 +73,61 @@ _SINK_PATTERNS = {
         r"addEventListener\s*\(\s*['\"]message['\"]", re.I),
 }
 
+# A message listener that never reads ``event.origin`` accepts a message from
+# any window that can reach the page.  The listener and the check are two
+# different statements, so this needs a window rather than one regex: the
+# origin test may sit in a helper the listener calls, which is why a hit here
+# is an inventory shape and not a finding.
+_POSTMESSAGE_LISTENER = re.compile(
+    r"addEventListener\s*\(\s*['\"]message['\"]", re.I)
+_ORIGIN_READ = re.compile(r"\.origin\b")
+_POSTMESSAGE_WINDOW = 500
+
+# A session-shaped value written into web storage outlives the tab and is
+# readable by any script on the origin, unlike an HttpOnly cookie.  Key and
+# value are both searched: `setItem('cfg', token)` is the same sink as
+# `setItem('token', value)`.
+_STORAGE_WRITE = re.compile(
+    r"(?:localStorage|sessionStorage)\s*\.\s*setItem\s*\(\s*"
+    r"(['\"])([^'\"]{1,80})\1\s*,\s*([^)]{0,200})\)", re.I)
+_TOKEN_WORD = re.compile(
+    r"(token|jwt|bearer|auth|session|credential|api[_-]?key|secret)", re.I)
+
+
+def _message_listener_without_origin(body: str) -> int:
+    """Listeners with no ``.origin`` read in the following window."""
+    hits = 0
+    for match in _POSTMESSAGE_LISTENER.finditer(body):
+        window = body[match.end():match.end() + _POSTMESSAGE_WINDOW]
+        if not _ORIGIN_READ.search(window):
+            hits += 1
+    return hits
+
+
+def _storage_token_writes(body: str) -> int:
+    """``setItem`` calls whose key or value names a session-shaped value."""
+    hits = 0
+    for match in _STORAGE_WRITE.finditer(body):
+        key, value = match.group(2), match.group(3)
+        if _TOKEN_WORD.search(key) or _TOKEN_WORD.search(value):
+            hits += 1
+    return hits
+
 
 def sink_hits(body: str) -> dict[str, int]:
     """sink name -> number of textual hits in one page or script."""
     if not body:
         return {}
-    return {name: len(pattern.findall(body))
+    hits = {name: len(pattern.findall(body))
             for name, pattern in _SINK_PATTERNS.items()
             if pattern.search(body)}
+    listeners = _message_listener_without_origin(body)
+    if listeners:
+        hits["postmessage-no-origin"] = listeners
+    storage = _storage_token_writes(body)
+    if storage:
+        hits["web-storage-token"] = storage
+    return hits
 UA = "Mozilla/5.0 (Udjat phase4)"
 
 # katana enhancement tier (Phase 14.1): JS-crawl + known-files +

@@ -86,6 +86,7 @@
 - `app/capabilities/credential_stuffing_probe.py` — Is the failed-login counter shared across usernames and source addresses?
 - `app/capabilities/crlf_reflection_probe.py` — Does an encoded CRLF in one parameter reach the response header block?
 - `app/capabilities/crossdomain_policy_probe.py` — Capability wrapper over the shared cross-domain policy probe.
+- `app/capabilities/csp_nonce_reuse_probe.py` — Is the CSP nonce the same in two independent responses?
 - `app/capabilities/csp_weakness_probe.py` — Does the page's Content-Security-Policy actually stop script injection?
 - `app/capabilities/csv_injection_probe.py` — A spreadsheet export that keeps a formula at the start of a cell.
 - `app/capabilities/dangling_markup_probe.py` — Markup that opens a tag and never closes it, so the page is swallowed.
@@ -101,6 +102,7 @@
 - `app/capabilities/graphql_suggestion_probe.py` — Does a GraphQL endpoint leak schema names through field suggestions?
 - `app/capabilities/grpc_reflection_probe.py` — gRPC server reflection: the service catalogue answered without auth.
 - `app/capabilities/host_header_probe.py` — Is an attacker-chosen host reflected into a link the page hands out?
+- `app/capabilities/http_methods_surface_probe.py` — Does a plain route advertise write or WebDAV methods?
 - `app/capabilities/internal_property_read.py` — Internal property exposure: does an object response carry server-only fields?
 - `app/capabilities/internal_property_update.py` — Internal property update: is a server-only field writable through the object PUT?
 - `app/capabilities/jquery_extend_pp_probe.py` — Does the page's jQuery deep-merge write Object.prototype?
@@ -129,6 +131,7 @@
 - `app/capabilities/path_normalization_bypass.py` — Path-normalization auth bypass on a protected route.
 - `app/capabilities/payment_link_probe.py` — A payment link that authorizes by possession alone.
 - `app/capabilities/privilege_parameter_probe.py` — Client-supplied privilege flags on a protected GET route.
+- `app/capabilities/prssi_probe.py` — Does a stylesheet import another sheet by a path relative to itself?
 - `app/capabilities/referer_bypass.py` — Referer-based access control: a protected route that trusts the Referer.
 - `app/capabilities/reflected_file_download_probe.py` — A download whose filename is taken from the request, extension included.
 - `app/capabilities/refund_without_return.py` — Refund without return: can an order be marked returned and refunded directly?
@@ -150,6 +153,7 @@
 - `app/capabilities/tabnabbing_probe.py` — A link that opens a new tab and hands it a reference to this page.
 - `app/capabilities/tls_hygiene_probe.py` — Does the endpoint negotiate an obsolete TLS version or an untrusted certificate?
 - `app/capabilities/token_randomness_probe.py` — Are the tokens the application hands out distinguishable from a counter?
+- `app/capabilities/trace_method_probe.py` — Does the server answer TRACE and echo the request back?
 - `app/capabilities/trusted_header_bypass.py` — Trusted-header auth bypass on a protected route.
 - `app/capabilities/unauth_object_read.py` — Unauthenticated object read: replay object routes with no Authorization.
 - `app/capabilities/unicode_normalization_probe.py` — Does the application fold a value into a different form after reading it?
@@ -578,6 +582,7 @@
 - `scripts/build_curriculum_index.py` — Generate curriculum/CURRICULUM_INDEX.md (A1 census + SKILL CARDs).
 - `scripts/check.py` — One local verification command: documentation freshness, tests and template syntax.
 - `scripts/gate.py` — Fast gate for a change: focused tests and generated docs.
+- `scripts/read_round.py` — Round-1 item pipeline: enumerate, fetch, extract, triage, dedupe.
 - `scripts/update_docs.py` — Generate navigation documentation from the current source without importing the app.
 - `tests/_bypass_fixture.py` — Local HTTP fixture for the read-only bypass capabilities.
 - `tests/capability_support.py` — Shared fixture transport for capability regression tests.
@@ -603,6 +608,7 @@
 - `tests/test_account_setup.py` — Generic account provisioning: one explicit POST, never a credential store.
 - `tests/test_active_web.py` — Local-fixture tests for app.active_web: true positives and clean negatives.
 - `tests/test_active_web_controls.py` — Controls for active_web: safe default, per-check toggles, history, API/UI.
+- `tests/test_active_web_cors_matrix.py` — CORS matrix: null and sibling-subdomain reflections, plus the URL spellings.
 - `tests/test_active_web_graphql_post.py` — GraphQL introspection on a POST-only endpoint, without opening the gate.
 - `tests/test_active_web_meta_refresh.py` — Regression: open redirect must see an HTML meta refresh, not only 3xx.
 - `tests/test_adapters.py` — Phase 17 decision 6 — adapter contracts: bounded local probes, pinned
@@ -680,6 +686,7 @@
 - `tests/test_credentials.py` — One credential store for every project, never in the DB or a report.
 - `tests/test_crlf_reflection_probe.py` — CRLF reflection: canary-only header, a header that always fires, a hardened twin.
 - `tests/test_crossdomain_policy_probe.py` — Policy surfaces: wildcard, named origins, absent, empty, unparsable, fallback.
+- `tests/test_csp_nonce_reuse_probe.py` — CSP nonce: a static value is reused, a per-response value is not, cache HIT.
 - `tests/test_csp_weakness_probe.py` — CSP: unsafe-inline plus a wildcard, a nonce policy, and an absent header.
 - `tests/test_cspt_alias_lab.py` — Run both detectors against the loopback CSPT/alias lab on three levels each.
 - `tests/test_csrf_phpinfo_second_order.py` — Three read-only verdicts, each judged from the response it actually read.
@@ -719,6 +726,7 @@
 - `tests/test_heading_scope.py` — Heading masking under /docs/ must not swallow a real console.
 - `tests/test_host_header_probe.py` — Host header: forwarded/host reflection, a fixed-host twin and a control header.
 - `tests/test_host_title_gate.py` — “Live host” + HTTP 200 is not a vulnerability signal.
+- `tests/test_http_methods_surface_probe.py` — Methods surface: WebDAV, a write-method list, a read-only route, silence.
 - `tests/test_identity.py` — Tests for the identity / ownership / matrix planner (Track B).
 - `tests/test_idor_anonymous_read.py` — An object served with no session is a finding; a login page is not.
 - `tests/test_ingestion_batch_second_confirm.py` — Batch lane consent rule: AUTHN/SESS drafts must demand a second confirmation.
@@ -729,6 +737,7 @@
 - `tests/test_jquery_extend_gadget.py` — jQuery 3.3.1 deep-extend gadget, reproduced in Chromium on Kali.
 - `tests/test_jquery_extend_pp_probe.py` — jQuery extend pollution: the verdict comes from the running library.
 - `tests/test_js_api_extraction.py` — Static JS API extraction: method + body field names, never values.
+- `tests/test_js_client_rules.py` — Two client-side shapes: a message listener with no origin check and a
 - `tests/test_js_sink_inventory.py` — Client-side sinks are inventory, not match evidence.
 - `tests/test_js_source_versions.py` — A version is only useful if the URL shape that carries it is recognised.
 - `tests/test_js_version_parse.py` — A version we cannot order must not look like a library with no CVEs.
@@ -760,6 +769,7 @@
 - `tests/test_middleware_subrequest_bypass.py` — Three structural shapes of the same middleware bypass, plus controls.
 - `tests/test_mutation_gate.py` — The mutation gate: deny by default, never approve itself, always audit.
 - `tests/test_negative_quantity_probe.py` — Three quote surfaces: a negative total, a rejection, and a flat total.
+- `tests/test_new_capability_suggestions.py` — A detector that never surfaces is dead code.
 - `tests/test_nosql_operator_probe.py` — NoSQL operator: widened result set, literal treatment, a count that never tracks.
 - `tests/test_numeric_bounds_probe.py` — Numeric bounds: an accepted negative, a rejected range, a bad baseline.
 - `tests/test_nvd_feed.py` — NVD gateway: the key, the pacing, the floor and the lock.
@@ -782,6 +792,7 @@
 - `tests/test_passive_http_checks.py` — passive_http_checks must report what it measured, and only what it measured.
 - `tests/test_password_reset_host_probe.py` — Reset host: dossier, a link built from X-Forwarded-Host, and a fixed link.
 - `tests/test_path_normalization_bypass.py` — Normalization shapes of the same access-control bypass, plus controls.
+- `tests/test_path_normalization_variants.py` — The normalization spellings a WAF and an origin can disagree about.
 - `tests/test_pattern_text_hygiene.py` — Recorded pattern text must not name a product, company or live domain.
 - `tests/test_payment_link_probe.py` — Three payment links: anonymous with data, session-bound, and expired.
 - `tests/test_pending_2026_11_12.py` — Unit regressions for the 2026-11-12 pending-row primitives.
@@ -1050,6 +1061,7 @@
 - `tests/test_probe_capabilities.py` — Generic probe engine, WebSocket probe and ZIP builder tests.
 - `tests/test_project_index_row.py` — The projects index must cost one connection per project, not five.
 - `tests/test_project_settings.py` — بدون وصف على مستوى الملف
+- `tests/test_prssi_probe.py` — PRSSI: a relative @import is a candidate, an absolute one is not.
 - `tests/test_quote_error_signal.py` — A quote that breaks the query IS injection evidence.
 - `tests/test_quote_reject_gate.py` — A value the application refuses is not an injection candidate.
 - `tests/test_race.py` — Race detection acceptance, real parallel sends and atomic budget admission.
@@ -1105,10 +1117,12 @@
 - `tests/test_tech_confidence.py` — Phase 17 decision 7 — confidence-scored tech observations and probe-family
 - `tests/test_tech_product_scope.py` — G-9: a vendor banner names a product, not every product that vendor ships.
 - `tests/test_technique_runner.py` — Tests for the technique runner (Track D1).
+- `tests/test_technique_safe_methods.py` — RFC 9110 safe methods: OPTIONS and TRACE are read-only, DELETE is not.
 - `tests/test_techniques.py` — Tests for technique packs (Track C).
 - `tests/test_tls_hygiene_probe.py` — TLS hygiene: protocol/cipher grading is pure; a plaintext base is blocked.
 - `tests/test_tls_policy.py` — The TLS opt-in must last only for the scans that asked for it.
 - `tests/test_token_randomness_probe.py` — Token randomness: a counter, a repeated value, and random samples.
+- `tests/test_trace_method_probe.py` — TRACE: an echo is a candidate, a 405 is negative, a bare 200 is not enough.
 - `tests/test_transport_profiles.py` — httpx/hakrawler transport profiles: the gate must be passable, not padded.
 - `tests/test_trusted_header_bypass.py` — Three trusted-header shapes, a hardened twin and a specificity control.
 - `tests/test_unauth_access.py` — Regression tests for the generic anonymous object-access detector.
@@ -1637,6 +1651,7 @@ CREATE TABLE IF NOT EXISTS playbook_experience (
 - `playbooks/command-injection-probe.yaml`
 - `playbooks/command-injection.yaml`
 - `playbooks/cors-live-probe.yaml`
+- `playbooks/csp-nonce-reuse.yaml`
 - `playbooks/csrf-detection-methodology-state-changing-endpoint-with-no-a.yaml`
 - `playbooks/dalfox-xss-probe.yaml`
 - `playbooks/disclosure-endpoint.yaml`
@@ -1647,6 +1662,7 @@ CREATE TABLE IF NOT EXISTS playbook_experience (
 - `playbooks/header-route-override.yaml`
 - `playbooks/heartbleed-weak-ssl.yaml`
 - `playbooks/host-header-injection.yaml`
+- `playbooks/http-methods-surface.yaml`
 - `playbooks/http-methods-xst.yaml`
 - `playbooks/http-smuggling-probe.yaml`
 - `playbooks/idor-swap.yaml`
@@ -1665,6 +1681,7 @@ CREATE TABLE IF NOT EXISTS playbook_experience (
 - `playbooks/open-redirect-probe.yaml`
 - `playbooks/otp-rate-limit-check.yaml`
 - `playbooks/password-spray-check.yaml`
+- `playbooks/path-relative-stylesheet-import.yaml`
 - `playbooks/phpinfo-page-exposed.yaml`
 - `playbooks/price-tamper-accepted.yaml`
 - `playbooks/price-tamper-reflect.yaml`
@@ -1686,6 +1703,7 @@ CREATE TABLE IF NOT EXISTS playbook_experience (
 - `playbooks/stored-header-markup.yaml`
 - `playbooks/stored-markup-probe.yaml`
 - `playbooks/timing-attack-user-enum.yaml`
+- `playbooks/trace-method-enabled.yaml`
 - `playbooks/transport-hygiene-check.yaml`
 - `playbooks/traversal-directory-list.yaml`
 - `playbooks/traversal-file-read.yaml`
