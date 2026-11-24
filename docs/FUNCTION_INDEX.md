@@ -900,6 +900,20 @@
 | `_endpoint(ctx: Context)` | 40 | راجع التنفيذ والـcallers في الملف. |
 | `run(ctx: Context)` | 54 | راجع التنفيذ والـcallers في الملف. |
 
+## app/capabilities/dotenv_exposure_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `run(ctx: Context)` | 29 | راجع التنفيذ والـcallers في الملف. |
+
+## app/capabilities/email_header_injection_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_param(ctx: Context)` | 31 | راجع التنفيذ والـcallers في الملف. |
+| `_with(url: str, name: str, raw_value: str)` | 50 | Append the value verbatim: the payload carries its own %0d%0a. |
+| `run(ctx: Context)` | 61 | راجع التنفيذ والـcallers في الملف. |
+
 ## app/capabilities/esi_marker_probe.py
 
 | الدالة / method | السطر | الوصف |
@@ -919,6 +933,13 @@
 |---|---:|---|
 | `_base(ctx: Context)` | 23 | راجع التنفيذ والـcallers في الملف. |
 | `run(ctx: Context)` | 33 | راجع التنفيذ والـcallers في الملف. |
+
+## app/capabilities/format_string_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_route(ctx: Context)` | 32 | راجع التنفيذ والـcallers في الملف. |
+| `run(ctx: Context)` | 45 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/capabilities/graphql_alias_probe.py
 
@@ -1265,6 +1286,12 @@
 |---|---:|---|
 | `_raw_value_url(url: str, param: str, value: str)` | 24 | Set ``param`` to an already-encoded value, keeping the other pairs. |
 | `run(ctx: Context)` | 38 | راجع التنفيذ والـcallers في الملف. |
+
+## app/capabilities/robots_disclosure_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `run(ctx: Context)` | 23 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/capabilities/rounding_probe.py
 
@@ -8827,6 +8854,32 @@
 | `InstrumentationRecordsViolationsTests.test_the_listener_is_installed_and_exposed(self)` | 85 | راجع التنفيذ والـcallers في الملف. |
 | `InstrumentationRecordsViolationsTests.test_the_generated_script_is_valid_javascript(self)` | 91 | راجع التنفيذ والـcallers في الملف. |
 
+## tests/test_dotenv_exposure_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `Handler.log_message(self, *args)` | 16 | راجع التنفيذ والـcallers في الملف. |
+| `Handler.do_GET(self)` | 19 | راجع التنفيذ والـcallers في الملف. |
+| `DotenvTests.setUpClass(cls)` | 35 | راجع التنفيذ والـcallers في الملف. |
+| `DotenvTests.tearDownClass(cls)` | 41 | راجع التنفيذ والـcallers في الملف. |
+| `DotenvTests._run(self, mode)` | 45 | راجع التنفيذ والـcallers في الملف. |
+| `DotenvTests.test_an_exposed_env_is_confirmed_with_key_names(self)` | 49 | راجع التنفيذ والـcallers في الملف. |
+| `DotenvTests.test_an_html_answer_is_negative(self)` | 55 | راجع التنفيذ والـcallers في الملف. |
+| `DotenvTests.test_a_404_is_negative(self)` | 58 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_email_header_injection_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `Handler.log_message(self, *args)` | 17 | راجع التنفيذ والـcallers في الملف. |
+| `Handler.do_GET(self)` | 20 | راجع التنفيذ والـcallers في الملف. |
+| `EmailHeaderTests.setUpClass(cls)` | 35 | راجع التنفيذ والـcallers في الملف. |
+| `EmailHeaderTests.tearDownClass(cls)` | 41 | راجع التنفيذ والـcallers في الملف. |
+| `EmailHeaderTests._run(self, mode)` | 45 | راجع التنفيذ والـcallers في الملف. |
+| `EmailHeaderTests.test_a_reflected_header_is_a_candidate(self)` | 49 | راجع التنفيذ والـcallers في الملف. |
+| `EmailHeaderTests.test_a_sanitised_parameter_is_negative(self)` | 54 | راجع التنفيذ والـcallers في الملف. |
+| `EmailHeaderTests.test_no_email_parameter_is_blocked(self)` | 57 | راجع التنفيذ والـcallers في الملف. |
+
 ## tests/test_encoder.py
 
 | الدالة / method | السطر | الوصف |
@@ -9120,6 +9173,21 @@
 | `FormProbeTest.test_raw_reflection_is_reported_and_post_form_ignored.fake(url, *a, **k)` | 43 | راجع التنفيذ والـcallers في الملف. |
 | `FormProbeTest.test_escaped_reflection_is_not_called_raw(self)` | 63 | راجع التنفيذ والـcallers في الملف. |
 | `FormProbeTest.test_escaped_reflection_is_not_called_raw.fake(url, *a, **k)` | 64 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_format_string_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_Handler.log_message(self, *args)` | 15 | راجع التنفيذ والـcallers في الملف. |
+| `_Handler.do_GET(self)` | 18 | راجع التنفيذ والـcallers في الملف. |
+| `FormatStringTests.setUpClass(cls)` | 39 | راجع التنفيذ والـcallers في الملف. |
+| `FormatStringTests.tearDownClass(cls)` | 47 | راجع التنفيذ والـcallers في الملف. |
+| `FormatStringTests.context(self, path)` | 51 | راجع التنفيذ والـcallers في الملف. |
+| `FormatStringTests.test_a_leaked_word_is_a_candidate(self)` | 55 | راجع التنفيذ والـcallers في الملف. |
+| `FormatStringTests.test_an_escaped_value_is_negative(self)` | 60 | راجع التنفيذ والـcallers في الملف. |
+| `FormatStringTests.test_a_reflecting_page_without_hex_is_negative(self)` | 64 | راجع التنفيذ والـcallers في الملف. |
+| `FormatStringTests.test_two_requests_only(self)` | 68 | راجع التنفيذ والـcallers في الملف. |
+| `FormatStringTests.test_unreachable_host_is_blocked(self)` | 73 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_frame_protection_check.py
 
@@ -14590,6 +14658,19 @@
 | `RetestWebTests.test_web_close_refuses_without_control(self)` | 352 | راجع التنفيذ والـcallers في الملف. |
 | `RetestWebTests.test_web_assessment_saves_and_page_shows_it(self)` | 363 | راجع التنفيذ والـcallers في الملف. |
 | `RetestWebTests.test_web_assessment_rejects_fake_score(self)` | 378 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_robots_disclosure_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `Handler.log_message(self, *args)` | 16 | راجع التنفيذ والـcallers في الملف. |
+| `Handler.do_GET(self)` | 19 | راجع التنفيذ والـcallers في الملف. |
+| `RobotsTests.setUpClass(cls)` | 36 | راجع التنفيذ والـcallers في الملف. |
+| `RobotsTests.tearDownClass(cls)` | 42 | راجع التنفيذ والـcallers في الملف. |
+| `RobotsTests._run(self, mode)` | 46 | راجع التنفيذ والـcallers في الملف. |
+| `RobotsTests.test_a_sensitive_disallow_is_a_candidate(self)` | 50 | راجع التنفيذ والـcallers في الملف. |
+| `RobotsTests.test_an_ordinary_disallow_is_negative(self)` | 55 | راجع التنفيذ والـcallers في الملف. |
+| `RobotsTests.test_a_missing_file_is_negative(self)` | 58 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_robots_evidence.py
 

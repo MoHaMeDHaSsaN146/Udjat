@@ -96,9 +96,12 @@
 - `app/capabilities/default_credentials_probe.py` — Does the login accept one of the operator's declared default pairs?
 - `app/capabilities/directory_listing_probe.py` — A directory whose contents are listed instead of denied.
 - `app/capabilities/document_render_probe.py` — Does a field that ends up in a generated document interpret markup?
+- `app/capabilities/dotenv_exposure_probe.py` — A `.env` file served as static text discloses the application's secrets.
+- `app/capabilities/email_header_injection_probe.py` — An email parameter that accepts a newline reaches the message headers.
 - `app/capabilities/esi_marker_probe.py` — Is an ESI marker inside a word processed by the edge?
 - `app/capabilities/excessive_data.py` — Excessive data exposure: does a peer object response carry PII?
 - `app/capabilities/firebase_rules_probe.py` — A Firebase Realtime Database that answers without a token has open rules.
+- `app/capabilities/format_string_probe.py` — Does a printf-style conversion reach a C format function unchanged?
 - `app/capabilities/graphql_alias_probe.py` — Does one GraphQL request evaluate the same field under three aliases?
 - `app/capabilities/graphql_batching_probe.py` — Does the GraphQL endpoint execute an array of operations in one request?
 - `app/capabilities/graphql_depth_probe.py` — GraphQL depth: does the server cap a recursive selection?
@@ -141,6 +144,7 @@
 - `app/capabilities/refund_without_return.py` — Refund without return: can an order be marked returned and refunded directly?
 - `app/capabilities/remember_token_probe.py` — A "remember me" token that can be read back into an identity.
 - `app/capabilities/response_splitting_probe.py` — Does a CRLF payload write a second status line into one response?
+- `app/capabilities/robots_disclosure_probe.py` — robots.txt names the paths the owner wanted unlisted.
 - `app/capabilities/rounding_probe.py` — Rounding: does a fractional quantity truncate the total in the buyer's favour?
 - `app/capabilities/rsql_injection_probe.py` — A filter operator that is evaluated by the query language, not by the app.
 - `app/capabilities/saml_metadata_probe.py` — Does a SAML federation metadata document waive response signing?
@@ -713,6 +717,8 @@
 - `tests/test_doc_copy_guard.py` — Documentation-copy guard: the artifact vs a quotation of it (2026-10-28).
 - `tests/test_document_render_probe.py` — Four document renderers: raw, escaping, stripping, and one that hides text.
 - `tests/test_dom_xss_csp.py` — A CSP refusal is evidence; a guess between "CSP or inert sink" is not.
+- `tests/test_dotenv_exposure_probe.py` — A public .env is proven by key names, never by copying the values.
+- `tests/test_email_header_injection_probe.py` — Email header injection: reflection is the oracle, never a sent message.
 - `tests/test_encoder.py` — Encoder toolbox tests: codec round-trips, scan reuse, web UI and CLI.
 - `tests/test_encoding_oracle.py` — `encoding-oracle-probe` could not be suggested on ANY target.
 - `tests/test_endpoint_capture.py` — Registration-layer capture: once per endpoint, dual mode, priority backfill.
@@ -723,6 +729,7 @@
 - `tests/test_firebase_rules_probe.py` — Firebase rules: a shallow read that succeeds is the proof; a denial is not.
 - `tests/test_force_gate.py` — بدون وصف على مستوى الملف
 - `tests/test_form_probe.py` — form_probe: only GET forms, only real parameters, and a marker that must survive raw.
+- `tests/test_format_string_probe.py` — A conversion that prints something is the finding; a literal echo is not.
 - `tests/test_frame_protection_check.py` — Clickjacking is judged from headers, and only from a response that can carry them.
 - `tests/test_framework_training.py` — Framework-training ingestion rollout.
 - `tests/test_gate_script.py` — The fast gate must include the focused suites it claims to run.
@@ -1088,6 +1095,7 @@
 - `tests/test_response_splitting_probe.py` — Response splitting: a second status line in one response, and an encoding twin.
 - `tests/test_restart.py` — Self-restart (app/restart.py + app/_restart_worker.py): command
 - `tests/test_retest_report.py` — Phase 17 decision 10 — retest lifecycle and report templates.
+- `tests/test_robots_disclosure_probe.py` — robots.txt: the finding is the disclosed path, not the file's existence.
 - `tests/test_robots_evidence.py` — G-16: a robots.txt is a finding for what it DISALLOWS, not for existing.
 - `tests/test_round3_batch.py` — Round-3 batch contract tests: explicit format claims and chain corpus shape.
 - `tests/test_rounding_probe.py` — Rounding: truncating, rounding-up and integer-only quote endpoints.
@@ -1666,10 +1674,13 @@ CREATE TABLE IF NOT EXISTS playbook_experience (
 - `playbooks/csrf-form-surface.yaml`
 - `playbooks/dalfox-xss-probe.yaml`
 - `playbooks/disclosure-endpoint.yaml`
+- `playbooks/dotenv-exposure.yaml`
+- `playbooks/email-header-injection.yaml`
 - `playbooks/encoding-oracle-probe.yaml`
 - `playbooks/file-upload-probe.yaml`
 - `playbooks/firebase-open-rules.yaml`
 - `playbooks/forged-feedback.yaml`
+- `playbooks/format-string.yaml`
 - `playbooks/graphql-introspection-exposure.yaml`
 - `playbooks/header-route-override.yaml`
 - `playbooks/heartbleed-weak-ssl.yaml`
@@ -1701,6 +1712,7 @@ CREATE TABLE IF NOT EXISTS playbook_experience (
 - `playbooks/product-tampering.yaml`
 - `playbooks/reflected-marker.yaml`
 - `playbooks/reflected-script-xss.yaml`
+- `playbooks/robots-disclosure.yaml`
 - `playbooks/robots-txt-disclosure.yaml`
 - `playbooks/role-page-access-probe.yaml`
 - `playbooks/second-order-injection-candidate.yaml`
