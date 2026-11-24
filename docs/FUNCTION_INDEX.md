@@ -1109,6 +1109,14 @@
 | `_read_back(resp: dict, name: str, value)` | 23 | راجع التنفيذ والـcallers في الملف. |
 | `run(ctx: Context)` | 31 | راجع التنفيذ والـcallers في الملف. |
 
+## app/capabilities/method_access_bypass_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_fp(resp: dict)` | 31 | راجع التنفيذ والـcallers في الملف. |
+| `_loginish(resp: dict)` | 36 | راجع التنفيذ والـcallers في الملف. |
+| `run(ctx: Context)` | 41 | راجع التنفيذ والـcallers في الملف. |
+
 ## app/capabilities/method_override_probe.py
 
 | الدالة / method | السطر | الوصف |
@@ -1317,7 +1325,8 @@
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `run(ctx: Context)` | 23 | راجع التنفيذ والـcallers في الملف. |
+| `_sensitive(entries: list[str])` | 25 | راجع التنفيذ والـcallers في الملف. |
+| `run(ctx: Context)` | 29 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/capabilities/rounding_probe.py
 
@@ -6228,16 +6237,6 @@
 | `print_result(result: dict)` | 64 | راجع التنفيذ والـcallers في الملف. |
 | `main(argv: list[str] | None=None)` | 72 | راجع التنفيذ والـcallers في الملف. |
 
-## scripts/read_round.py
-
-| الدالة / method | السطر | الوصف |
-|---|---:|---|
-| `fetch(url: str)` | 118 | راجع التنفيذ والـcallers في الملف. |
-| `clean(text: str)` | 124 | راجع التنفيذ والـcallers في الملف. |
-| `tokens(body: str, limit: int=6)` | 128 | راجع التنفيذ والـcallers في الملف. |
-| `classify(title: str)` | 139 | راجع التنفيذ والـcallers في الملف. |
-| `main()` | 147 | راجع التنفيذ والـcallers في الملف. |
-
 ## scripts/read_round_gh.py
 
 | الدالة / method | السطر | الوصف |
@@ -10194,6 +10193,25 @@
 | `MenuRoutesRunTests.test_menu_after_many_small_forms_is_not_skipped.request(url, headers, data=None)` | 292 | راجع التنفيذ والـcallers في الملف. |
 | `MenuRoutesRunTests.test_largest_menu_gets_the_option_budget_first(self)` | 305 | Discovery must precede submission: with a one-option budget, the |
 | `MenuRoutesRunTests.test_largest_menu_gets_the_option_budget_first.request(url, headers, data=None)` | 337 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_method_access_bypass_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_Handler.log_message(self, *args)` | 14 | راجع التنفيذ والـcallers في الملف. |
+| `_Handler._respond(self, body: bytes, status: int, location: str='')` | 17 | راجع التنفيذ والـcallers في الملف. |
+| `_Handler.do_GET(self)` | 27 | راجع التنفيذ والـcallers في الملف. |
+| `_Handler.do_HEAD(self)` | 35 | راجع التنفيذ والـcallers في الملف. |
+| `_Handler.do_PROPFIND(self)` | 43 | راجع التنفيذ والـcallers في الملف. |
+| `_Handler._any(self)` | 49 | راجع التنفيذ والـcallers في الملف. |
+| `_NoRedirect.redirect_request(self, *args, **kwargs)` | 58 | راجع التنفيذ والـcallers في الملف. |
+| `MethodAccessBypassTests.setUpClass(cls)` | 67 | راجع التنفيذ والـcallers في الملف. |
+| `MethodAccessBypassTests.tearDownClass(cls)` | 74 | راجع التنفيذ والـcallers في الملف. |
+| `MethodAccessBypassTests.context(self, path)` | 78 | راجع التنفيذ والـcallers في الملف. |
+| `MethodAccessBypassTests.test_head_returning_the_page_is_a_candidate(self)` | 83 | راجع التنفيذ والـcallers في الملف. |
+| `MethodAccessBypassTests.test_webdav_propfind_is_reported(self)` | 88 | راجع التنفيذ والـcallers في الملف. |
+| `MethodAccessBypassTests.test_an_open_page_is_negative(self)` | 92 | راجع التنفيذ والـcallers في الملف. |
+| `MethodAccessBypassTests.test_unreachable_host_is_blocked(self)` | 97 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_method_override_probe.py
 
@@ -14780,12 +14798,13 @@
 |---|---:|---|
 | `Handler.log_message(self, *args)` | 16 | راجع التنفيذ والـcallers في الملف. |
 | `Handler.do_GET(self)` | 19 | راجع التنفيذ والـcallers في الملف. |
-| `RobotsTests.setUpClass(cls)` | 36 | راجع التنفيذ والـcallers في الملف. |
-| `RobotsTests.tearDownClass(cls)` | 42 | راجع التنفيذ والـcallers في الملف. |
-| `RobotsTests._run(self, mode)` | 46 | راجع التنفيذ والـcallers في الملف. |
-| `RobotsTests.test_a_sensitive_disallow_is_a_candidate(self)` | 50 | راجع التنفيذ والـcallers في الملف. |
-| `RobotsTests.test_an_ordinary_disallow_is_negative(self)` | 55 | راجع التنفيذ والـcallers في الملف. |
-| `RobotsTests.test_a_missing_file_is_negative(self)` | 58 | راجع التنفيذ والـcallers في الملف. |
+| `RobotsTests.setUpClass(cls)` | 38 | راجع التنفيذ والـcallers في الملف. |
+| `RobotsTests.tearDownClass(cls)` | 44 | راجع التنفيذ والـcallers في الملف. |
+| `RobotsTests._run(self, mode)` | 48 | راجع التنفيذ والـcallers في الملف. |
+| `RobotsTests.test_a_sensitive_disallow_is_a_candidate(self)` | 52 | راجع التنفيذ والـcallers في الملف. |
+| `RobotsTests.test_an_ordinary_disallow_is_negative(self)` | 57 | راجع التنفيذ والـcallers في الملف. |
+| `RobotsTests.test_a_missing_file_is_negative(self)` | 60 | راجع التنفيذ والـcallers في الملف. |
+| `RobotsTests.test_a_sitemap_with_a_sensitive_path_is_a_candidate(self)` | 63 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_robots_evidence.py
 

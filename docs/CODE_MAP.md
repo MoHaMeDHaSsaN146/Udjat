@@ -122,6 +122,7 @@
 - `app/capabilities/llm_surface_probe.py` — LLM surface: is the model catalogue readable without credentials?
 - `app/capabilities/log_injection_probe.py` — Does a value the application logs reappear, verbatim, in its log view?
 - `app/capabilities/mass_assignment_probe.py` — Are privileged fields on an object writable straight from the request body?
+- `app/capabilities/method_access_bypass_probe.py` — Does a page guarded on GET answer a different method with its content?
 - `app/capabilities/method_override_probe.py` — Does a header decide the method instead of the request line?
 - `app/capabilities/method_tampering_bypass.py` — Method-based access-control bypass on a protected route.
 - `app/capabilities/mfa_step_skip_probe.py` — Is a route that should need the second factor reachable with the first one?
@@ -148,7 +149,7 @@
 - `app/capabilities/refund_without_return.py` — Refund without return: can an order be marked returned and refunded directly?
 - `app/capabilities/remember_token_probe.py` — A "remember me" token that can be read back into an identity.
 - `app/capabilities/response_splitting_probe.py` — Does a CRLF payload write a second status line into one response?
-- `app/capabilities/robots_disclosure_probe.py` — robots.txt names the paths the owner wanted unlisted.
+- `app/capabilities/robots_disclosure_probe.py` — robots.txt and sitemap.xml name the paths the owner wanted unlisted.
 - `app/capabilities/rounding_probe.py` — Rounding: does a fractional quantity truncate the total in the buyer's favour?
 - `app/capabilities/rsql_injection_probe.py` — A filter operator that is evaluated by the query language, not by the app.
 - `app/capabilities/saml_metadata_probe.py` — Does a SAML federation metadata document waive response signing?
@@ -599,7 +600,6 @@
 - `scripts/build_curriculum_index.py` — Generate curriculum/CURRICULUM_INDEX.md (A1 census + SKILL CARDs).
 - `scripts/check.py` — One local verification command: documentation freshness, tests and template syntax.
 - `scripts/gate.py` — Fast gate for a change: focused tests and generated docs.
-- `scripts/read_round.py` — Round-1 item pipeline: enumerate, fetch, extract, triage, dedupe.
 - `scripts/read_round_gh.py` — Round-1 items from the HackTricks source repo (current Markdown, not the
 - `scripts/update_docs.py` — Generate navigation documentation from the current source without importing the app.
 - `tests/_bypass_fixture.py` — Local HTTP fixture for the read-only bypass capabilities.
@@ -790,6 +790,7 @@
 - `tests/test_matrix_runner.py` — Tests for the matrix runner.
 - `tests/test_matrix_runner_live.py` — Live integration test for the matrix runner.
 - `tests/test_menu_routes.py` — menu_routes: a POST <select> menu declares routes the crawler cannot see.
+- `tests/test_method_access_bypass_probe.py` — A guard written against GET only, and WebDAV answering PROPFIND.
 - `tests/test_method_override_probe.py` — A header that changes the applied method is the finding.
 - `tests/test_method_tampering_bypass.py` — HEAD-only method tampering, a missing-route control and a hardened twin.
 - `tests/test_mfa_step_skip_probe.py` — MFA step skip: pre-OTP session served, still denied, and an open route.
@@ -1719,6 +1720,7 @@ CREATE TABLE IF NOT EXISTS playbook_experience (
 - `playbooks/lfi-wrapper-read.yaml`
 - `playbooks/login-throttle-probe.yaml`
 - `playbooks/logout-invalidation.yaml`
+- `playbooks/method-access-bypass.yaml`
 - `playbooks/method-override.yaml`
 - `playbooks/oauth-redirect-uri-check.yaml`
 - `playbooks/object-existence-oracle.yaml`

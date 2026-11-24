@@ -1,0 +1,25 @@
+id: method-access-bypass
+category: CONFIG
+trigger:
+  indicator: "A route that redirects to login on GET answers HEAD or an invented verb with 200"
+  context: "Guards written as if method == GET, and legacy WebDAV still enabled"
+keywords: ["capabilitymethodaccessbypassprobe", "head", "options", "webdav", "propfind", "method bypass", "302"]
+technique: "Read the route with GET first; only a redirect or 401 makes the shape testable. Then HEAD and one invented verb: if either returns the page, the guard covers GET alone, and anything behind it is reachable without a session. Separately, PROPFIND with Depth: 0 answering 207 means WebDAV is still enabled and enumerates resources even with directory browsing off."
+tool_hint: "Built-in method_access_bypass_probe; manual equivalent: HEAD /admin in Repeater, then PROPFIND with Depth: 0."
+confidence: medium
+severity: medium
+auto_try: false
+requires_second_confirmation: false
+source: "OWASP WSTG v5 06/05 HTTP Methods (Access Control Bypass, WebDAV)"
+notes: "PUT/DELETE are deliberately never sent: they write. The check stops at reading."
+steps:
+  - "Start from the capability candidate."
+  - "Confirm the GET control redirects; otherwise the shape does not exist."
+  - "Compare the HEAD body/headers with the redirect target, not just the status."
+  - "Report which method bypassed the guard, or that WebDAV answered PROPFIND."
+verification:
+  true_positive: "The guarded content is returned to a request whose method the guard does not check."
+  false_positive: "The server answers HEAD for any path, or the 200 comes from a static error page."
+references:
+  - "https://wstg.owasp.org/latest/06-Configuration_and_Deployment_Management/05-HTTP_Methods"
+tier: tested
