@@ -11,7 +11,7 @@ probe:
   method: GET
   mutate: {}
 oracle:
-  type: content_signature
+  type: content_similarity
   expect: "Disallow entries naming admin/backup/staging paths"
   control: "no robots.txt, or entries that are all public paths"
 controls:
