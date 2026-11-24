@@ -1125,6 +1125,7 @@
 - `tests/test_seclists_detection.py` — SecLists is optional; when present it must appear in the inventory.
 - `tests/test_second_order_write.py` — Second-order canary write: one bounded POST, then read-only sink GETs.
 - `tests/test_secret_pattern_probe.py` — Secret shapes: a served key is redacted, a documented example is not a finding.
+- `tests/test_security_headers_isolation.py` — WSTG 06/12: a page that opens a window and sends no COOP.
 - `tests/test_security_headers_probe.py` — Security headers: the finding is the missing name, not the page.
 - `tests/test_serialized_blob_probe.py` — Serialized blobs: a Java cookie, a ViewState form, a plain twin, a gate.
 - `tests/test_service_worker_import_probe.py` — Cross-origin importScripts is the finding; a same-origin import is normal.

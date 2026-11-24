@@ -1392,7 +1392,7 @@
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `run(ctx: Context)` | 20 | راجع التنفيذ والـcallers في الملف. |
+| `run(ctx: Context)` | 25 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/capabilities/serialized_blob_probe.py
 
@@ -15085,6 +15085,19 @@
 | `SecretPatternTests.test_a_clean_page_is_negative(self)` | 33 | راجع التنفيذ والـcallers في الملف. |
 | `SecretPatternTests.test_a_documented_example_value_is_not_a_finding(self)` | 37 | راجع التنفيذ والـcallers في الملف. |
 | `SecretPatternTests.test_redaction_keeps_four_characters_and_the_length(self)` | 41 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_security_headers_isolation.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_Handler.log_message(self, *args)` | 20 | راجع التنفيذ والـcallers في الملف. |
+| `_Handler.do_GET(self)` | 23 | راجع التنفيذ والـcallers في الملف. |
+| `IsolationHeaderTests.setUpClass(cls)` | 38 | راجع التنفيذ والـcallers في الملف. |
+| `IsolationHeaderTests.tearDownClass(cls)` | 45 | راجع التنفيذ والـcallers في الملف. |
+| `IsolationHeaderTests.context(self, path)` | 49 | راجع التنفيذ والـcallers في الملف. |
+| `IsolationHeaderTests.test_a_popup_without_coop_is_reported(self)` | 52 | راجع التنفيذ والـcallers في الملف. |
+| `IsolationHeaderTests.test_a_popup_with_coop_is_silent(self)` | 60 | راجع التنفيذ والـcallers في الملف. |
+| `IsolationHeaderTests.test_a_page_without_a_popup_is_silent(self)` | 66 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_security_headers_probe.py
 
