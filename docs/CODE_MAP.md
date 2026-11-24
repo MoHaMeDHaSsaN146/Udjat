@@ -89,6 +89,7 @@
 - `app/capabilities/crossdomain_policy_probe.py` — Capability wrapper over the shared cross-domain policy probe.
 - `app/capabilities/csp_nonce_reuse_probe.py` — Is the CSP nonce the same in two independent responses?
 - `app/capabilities/csp_weakness_probe.py` — Does the page's Content-Security-Policy actually stop script injection?
+- `app/capabilities/csrf_form_surface_probe.py` — Do the page's state-changing forms carry a token at all?
 - `app/capabilities/csv_injection_probe.py` — A spreadsheet export that keeps a formula at the start of a cell.
 - `app/capabilities/dangling_markup_probe.py` — Markup that opens a tag and never closes it, so the page is swallowed.
 - `app/capabilities/debug_surface_probe.py` — Operational surfaces that should never answer on the public listener.
@@ -125,6 +126,7 @@
 - `app/capabilities/oauth_redirect_probe.py` — Does the authorization endpoint redirect to a redirect_uri we chose?
 - `app/capabilities/oauth_request_review_probe.py` — Does a captured authorization request drop the parameters that bind it?
 - `app/capabilities/object_existence_oracle_probe.py` — Does an object endpoint answer "exists" and "does not exist" differently?
+- `app/capabilities/orm_injection_probe.py` — A parameter reaches an ORM query language (HQL/JPQL), not just SQL.
 - `app/capabilities/otp_reset_flow.py` — OTP reset flow: is the one-time code disclosed by the reset response?
 - `app/capabilities/padding_oracle_probe.py` — Does a decrypting endpoint answer a flipped byte differently from garbage?
 - `app/capabilities/parameter_pollution_probe.py` — HTTP parameter pollution, read from the response the application returns.
@@ -693,6 +695,7 @@
 - `tests/test_csp_nonce_reuse_probe.py` — CSP nonce: a static value is reused, a per-response value is not, cache HIT.
 - `tests/test_csp_weakness_probe.py` — CSP: unsafe-inline plus a wildcard, a nonce policy, and an absent header.
 - `tests/test_cspt_alias_lab.py` — Run both detectors against the loopback CSPT/alias lab on three levels each.
+- `tests/test_csrf_form_surface_probe.py` — The CSRF surface is the form's structure, read once and never submitted.
 - `tests/test_csrf_phpinfo_second_order.py` — Three read-only verdicts, each judged from the response it actually read.
 - `tests/test_csrf_token_suppression.py` — A draft that says "no anti-CSRF token" must not fire when one is visible.
 - `tests/test_csv_injection_probe.py` — Three exports: armed, guarded, and one that drops the field.
@@ -788,6 +791,7 @@
 - `tests/test_open_redirect_precondition.py` — A form field named `url` is not, by itself, a redirect sink.
 - `tests/test_oracles.py` — Regression tests for app.oracles: every branch of the decision rule.
 - `tests/test_origins.py` — بدون وصف على مستوى الملف
+- `tests/test_orm_injection_probe.py` — ORM injection: the parser's own error is the signal, never a valid clause.
 - `tests/test_padding_oracle_probe.py` — Padding oracle: dossier, a distinct padding error, and a generic rejection.
 - `tests/test_param_discovery_deadline.py` — بدون وصف على مستوى الملف
 - `tests/test_param_entity_decode.py` — G-14: an escaped ampersand must not invent a parameter.
@@ -1659,10 +1663,12 @@ CREATE TABLE IF NOT EXISTS playbook_experience (
 - `playbooks/cors-live-probe.yaml`
 - `playbooks/csp-nonce-reuse.yaml`
 - `playbooks/csrf-detection-methodology-state-changing-endpoint-with-no-a.yaml`
+- `playbooks/csrf-form-surface.yaml`
 - `playbooks/dalfox-xss-probe.yaml`
 - `playbooks/disclosure-endpoint.yaml`
 - `playbooks/encoding-oracle-probe.yaml`
 - `playbooks/file-upload-probe.yaml`
+- `playbooks/firebase-open-rules.yaml`
 - `playbooks/forged-feedback.yaml`
 - `playbooks/graphql-introspection-exposure.yaml`
 - `playbooks/header-route-override.yaml`
@@ -1685,6 +1691,7 @@ CREATE TABLE IF NOT EXISTS playbook_experience (
 - `playbooks/oauth-redirect-uri-check.yaml`
 - `playbooks/object-existence-oracle.yaml`
 - `playbooks/open-redirect-probe.yaml`
+- `playbooks/orm-injection.yaml`
 - `playbooks/otp-rate-limit-check.yaml`
 - `playbooks/password-spray-check.yaml`
 - `playbooks/path-relative-stylesheet-import.yaml`

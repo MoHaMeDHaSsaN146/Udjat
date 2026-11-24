@@ -1,0 +1,29 @@
+id: csrf-form-surface
+title: "A state-changing form carries no anti-CSRF token"
+category: CONFIG
+severity: low
+safety_class: read_only
+preconditions:
+  - page_reachable
+  - html_form_present
+endpoint_archetype: form_post
+probe:
+  type: http
+  method: GET
+  mutate: {}
+oracle:
+  type: reflection
+  expect: "a POST form with no hidden token-shaped field"
+  control: "a POST form that does carry a hidden token field"
+controls:
+  - "one GET; the probe never submits the form, so nothing changes server-side"
+  - "SameSite=Lax/Strict on the session cookie is reported as the mitigation"
+  - "a page with only GET forms is negative, not blocked"
+false_positive_notes: >
+  A token may be added by client-side script, or the form may be read-only in
+  practice. The finding states the form structure and the cookie's SameSite
+  value; it never claims exploitable CSRF, which needs a forged submit the
+  operator performs manually.
+references:
+  - "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/06-Session_Management_Testing/05-Testing_for_Cross_Site_Request_Forgery"
+tier: draft

@@ -1,0 +1,25 @@
+id: csrf-form-surface
+category: CONFIG
+trigger:
+  indicator: "A POST form on a reachable page has no hidden anti-CSRF token"
+  context: "Session cookie without SameSite, or a token that is present but not bound to the session"
+keywords: ["capabilitycsrfformsurfaceprobe", "csrf", "xsrf", "form", "token", "samesite", "authenticity_token"]
+technique: "Fetch the page once and read its forms rather than submitting them. A POST form whose hidden fields contain nothing token-shaped is the surface; the session cookie's SameSite attribute decides whether a cross-site POST would carry credentials at all. Confirm manually with a token-less submit from a second origin, and only against an account you own."
+tool_hint: "Built-in csrf_form_surface_probe (single GET, no submit); manual equivalent: copy the form into a local HTML file on another origin and submit it while signed in."
+confidence: medium
+severity: low
+auto_try: false
+requires_second_confirmation: true
+source: "OWASP WSTG SESS-05; Pentester Land CSRF write-ups"
+notes: "This probe reports structure only. The forged request is the operator's manual step, because it changes real account state."
+steps:
+  - "Start from the capability candidate and the action it names."
+  - "Check whether the session cookie has SameSite; Lax blocks cross-site POST from most browsers."
+  - "Look for a token that exists but is not tied to the session (reused across users, or accepted twice)."
+  - "Only then attempt a forged submit, from an origin you control, on your own account."
+verification:
+  true_positive: "A token-less POST originating from another site changes account state while the victim's cookie is attached."
+  false_positive: "The token is injected by script, the endpoint re-authenticates, SameSite blocks the cookie, or the action is idempotent read-only."
+references:
+  - "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/06-Session_Management_Testing/05-Testing_for_Cross_Site_Request_Forgery"
+tier: tested

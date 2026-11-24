@@ -849,6 +849,14 @@
 | `_script_policy(directives: dict[str, list[str]])` | 58 | راجع التنفيذ والـcallers في الملف. |
 | `run(ctx: Context)` | 65 | راجع التنفيذ والـcallers في الملف. |
 
+## app/capabilities/csrf_form_surface_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_forms(markup: str)` | 37 | (method, action, hidden field names) for every form on the page. |
+| `_samesite(resp: dict)` | 52 | راجع التنفيذ والـcallers في الملف. |
+| `run(ctx: Context)` | 58 | راجع التنفيذ والـcallers في الملف. |
+
 ## app/capabilities/csv_injection_probe.py
 
 | الدالة / method | السطر | الوصف |
@@ -1142,6 +1150,14 @@
 | `_url(ctx: Context, path: str, value: str)` | 52 | راجع التنفيذ والـcallers في الملف. |
 | `_shape(response: dict)` | 60 | راجع التنفيذ والـcallers في الملف. |
 | `run(ctx: Context)` | 65 | راجع التنفيذ والـcallers في الملف. |
+
+## app/capabilities/orm_injection_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_param(ctx: Context)` | 33 | راجع التنفيذ والـcallers في الملف. |
+| `_with(url: str, name: str, value: str)` | 50 | راجع التنفيذ والـcallers في الملف. |
+| `run(ctx: Context)` | 59 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/capabilities/otp_reset_flow.py
 
@@ -8362,6 +8378,22 @@
 | `CsptAliasLabTests.test_alias_levels_one_two_three(self)` | 61 | راجع التنفيذ والـcallers في الملف. |
 | `CsptAliasLabTests.test_alias_safe_prefix_is_negative(self)` | 69 | راجع التنفيذ والـcallers في الملف. |
 
+## tests/test_csrf_form_surface_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_Handler.log_message(self, *args)` | 28 | راجع التنفيذ والـcallers في الملف. |
+| `_Handler.do_GET(self)` | 31 | راجع التنفيذ والـcallers في الملف. |
+| `CsrfFormSurfaceTests.setUpClass(cls)` | 46 | راجع التنفيذ والـcallers في الملف. |
+| `CsrfFormSurfaceTests.tearDownClass(cls)` | 54 | راجع التنفيذ والـcallers في الملف. |
+| `CsrfFormSurfaceTests.context(self, path)` | 58 | راجع التنفيذ والـcallers في الملف. |
+| `CsrfFormSurfaceTests.test_a_post_form_without_a_token_is_a_candidate(self)` | 62 | راجع التنفيذ والـcallers في الملف. |
+| `CsrfFormSurfaceTests.test_a_guarded_form_is_negative(self)` | 67 | راجع التنفيذ والـcallers في الملف. |
+| `CsrfFormSurfaceTests.test_samesite_lax_is_reported_as_the_mitigation(self)` | 72 | راجع التنفيذ والـcallers في الملف. |
+| `CsrfFormSurfaceTests.test_a_page_with_only_a_get_form_is_negative(self)` | 76 | راجع التنفيذ والـcallers في الملف. |
+| `CsrfFormSurfaceTests.test_exactly_one_request_is_sent(self)` | 81 | راجع التنفيذ والـcallers في الملف. |
+| `CsrfFormSurfaceTests.test_an_unreachable_host_is_blocked(self)` | 86 | راجع التنفيذ والـcallers في الملف. |
+
 ## tests/test_csrf_phpinfo_second_order.py
 
 | الدالة / method | السطر | الوصف |
@@ -10331,6 +10363,19 @@
 | `OriginsTest.tearDown(self)` | 16 | راجع التنفيذ والـcallers في الملف. |
 | `OriginsTest.test_base_url_change_propagates_to_target_and_seed(self)` | 19 | راجع التنفيذ والـcallers في الملف. |
 | `OriginsTest.test_no_declared_origin_keeps_scheme_fallback(self)` | 39 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_orm_injection_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `Handler.log_message(self, *args)` | 19 | راجع التنفيذ والـcallers في الملف. |
+| `Handler.do_GET(self)` | 22 | راجع التنفيذ والـcallers في الملف. |
+| `OrmInjectionTests.setUpClass(cls)` | 40 | راجع التنفيذ والـcallers في الملف. |
+| `OrmInjectionTests.tearDownClass(cls)` | 46 | راجع التنفيذ والـcallers في الملف. |
+| `OrmInjectionTests._run(self, mode)` | 50 | راجع التنفيذ والـcallers في الملف. |
+| `OrmInjectionTests.test_an_orm_parser_error_is_a_candidate(self)` | 54 | راجع التنفيذ والـcallers في الملف. |
+| `OrmInjectionTests.test_a_plain_sql_error_is_not_an_orm_error(self)` | 59 | راجع التنفيذ والـcallers في الملف. |
+| `OrmInjectionTests.test_no_parameter_is_blocked(self)` | 62 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_padding_oracle_probe.py
 
