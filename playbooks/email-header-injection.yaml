@@ -1,0 +1,25 @@
+id: email-header-injection
+category: INPVAL
+trigger:
+  indicator: "An encoded CRLF in an email field puts a Bcc or Content-Type header into the response"
+  context: "a preview, validation echo or error page that rebuilds the message headers"
+keywords: ["capabilityemailheaderinjectionprobe", "email", "smtp", "crlf", "header"]
+technique: "Send a canary address plus %0d%0aBcc: canary. If the response shows the injected header where the benign address shows none, the value reaches the header string. Do not submit a real recipient and do not send a message."
+tool_hint: "curl -s 'https://<target>/invite?email=a%40b.test%0d%0aBcc%3A%20c%40d.test'"
+confidence: medium
+severity: medium
+auto_try: false
+requires_second_confirmation: false
+source: "OWASP WSTG-INPV-10 (IMAP/SMTP injection)"
+notes: "Reflection only. The probe never asks the app to send mail."
+steps:
+  - "Start from the capability finding and the parameter."
+  - "Repeat with curl; compare the header echo with the benign address."
+  - "Do not use a real mailbox; the canary is example.test."
+  - "Report the parameter and the reflected header; remediation is header encoding."
+verification:
+  true_positive: "The injected header name appears for the payload and not for the benign address."
+  false_positive: "A help text that mentions Bcc, or a parameter that strips the newline."
+references:
+  - "https://cwe.mitre.org/data/definitions/93.html"
+tier: tested

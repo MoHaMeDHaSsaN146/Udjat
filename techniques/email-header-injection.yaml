@@ -1,0 +1,27 @@
+id: email-header-injection
+title: "An email field accepts an encoded newline"
+category: INPVAL
+severity: medium
+safety_class: read_only
+preconditions:
+  - email_shaped_parameter
+endpoint_archetype: form_endpoint
+probe:
+  type: http
+  method: GET
+  mutate: {}
+oracle:
+  type: reflection
+  expect: "the injected Bcc/Content-Type header name in the response"
+  control: "the benign address does not produce a header name"
+controls:
+  - "no message is sent: a canary address and a GET only"
+  - "candidate at most; reflection proves the header string, not delivery"
+false_positive_notes: >
+  A page that prints the word Bcc in a help text is the baseline, not a hit.
+  A parameter that rejects the newline answers the benign page and stays
+  negative.
+references:
+  - "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/07-Input_Validation_Testing/10-Testing_for_IMAP_SMTP_Injection"
+  - "https://cwe.mitre.org/data/definitions/93.html"
+tier: draft
