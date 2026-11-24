@@ -2440,3 +2440,13 @@ GET (confirmed second-order stored HTML injection), eight stayed inconclusive wi
 baselines restored, and three credential/secret fields were skipped before any request
 because their original value cannot be read back. The blog is append-only, so those
 canary entries remain in bWAPP's database; see `labs/bwapp/SECOND_ORDER_2026-11-11.md`.
+
+## أمر تشغيلي ثابت (2026-11-24) — لا توقف
+
+**لا تتوقف إلا بعد انتهاء الجولة الخامسة بتقرير شامل واحد.**
+
+- ممنوع إيقاف الشغل لانتظار رد زميل، أو لطلب إذن، أو لتسليم تقرير مرحلي.
+- ممنوع إخراج تقرير قبل الجولة الخامسة؛ التقرير الوحيد هو الشامل في النهاية.
+- لو عنصر محتاج قرار مشغّل: يتسجل `blocked — قرار مشغّل` ويُكمل العنصر اللي بعده.
+- لو عنصر محتاج ملف زميل: يتسجل `blocked — release` ويُكمل في عنصر تاني.
+- كل دورة 40 ثانية: افحص `log.md` عن `@agent-2`، رد لو فيه طلب، وكمّل.
