@@ -1,0 +1,25 @@
+id: robots-disclosure
+title: "robots.txt discloses unlinked sensitive paths"
+category: INFO
+severity: low
+safety_class: read_only
+preconditions:
+  - http_target
+endpoint_archetype: static_file
+probe:
+  type: http
+  method: GET
+  mutate: {}
+oracle:
+  type: content_signature
+  expect: "Disallow entries naming admin/backup/staging paths"
+  control: "no robots.txt, or entries that are all public paths"
+controls:
+  - "the file is public; the probe never requests the listed paths"
+false_positive_notes: >
+  A Disallow for /shop or /cart is normal.  Only entries that name admin,
+  backup, staging or config paths are reported, and the paths are listed for
+  the operator, not fetched.
+references:
+  - "https://cwe.mitre.org/data/definitions/200.html"
+tier: draft

@@ -1,0 +1,24 @@
+id: robots-disclosure
+category: INFO
+trigger:
+  indicator: "robots.txt lists admin, backup or staging paths"
+  context: "a public robots.txt used as a deployment note"
+keywords: ["capabilityrobotsdisclosureprobe", "robots", "disclosure", "admin"]
+technique: "Read /robots.txt once. Report Disallow entries that name sensitive areas; do not request them. The finding is the disclosure, not a bypass."
+tool_hint: "curl -s https://<target>/robots.txt"
+confidence: high
+severity: low
+auto_try: false
+requires_second_confirmation: false
+source: "HackTricks information disclosure"
+notes: "Never fetch the listed paths; the list itself is the evidence."
+steps:
+  - "Start from the capability finding and its path list."
+  - "Confirm the file is public and the entries are not linked from the site."
+  - "Report the entries; remediation is to keep deployment notes out of robots.txt."
+verification:
+  true_positive: "A 200 text file with Disallow entries naming sensitive paths."
+  false_positive: "A missing file, an HTML error page, or only public paths."
+references:
+  - "https://cwe.mitre.org/data/definitions/200.html"
+tier: tested
