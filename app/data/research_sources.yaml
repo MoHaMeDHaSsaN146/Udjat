@@ -48,6 +48,9 @@ sources:
       - name: trace-method-and-xst
         status: implemented
         mapping: app/capabilities/trace_method_probe.py
+      - name: cookie-prefix-rules
+        status: implemented
+        mapping: app/capabilities/cookie_prefix_probe.py
       - name: cors-origin-matrix
         status: implemented
         mapping: app/active_web.py
@@ -506,11 +509,12 @@ rounds:
   - round: 1
     date: "2026-11-24"
     sources: ["portswigger", "hackerone-hacktivity"]
-    items: 200
-    new_detectors: 4
-    extensions: 10
-    covered: 57
-    pending: 29
-    dossier: 41
-    reference_only: 22
+    items: 400
+    new_detectors: 5
+    extensions: 11
+    covered: 226
+    pending: 88
+    dossier: 57
+    reference_only: 13
     ledger: "Agent Talk/11-24-2026/round1-ledger.md"
+    ledger_topup: "Agent Talk/11-24-2026/round1-topup.md"

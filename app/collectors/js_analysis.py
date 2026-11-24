@@ -93,6 +93,14 @@ _STORAGE_WRITE = re.compile(
 _TOKEN_WORD = re.compile(
     r"(token|jwt|bearer|auth|session|credential|api[_-]?key|secret)", re.I)
 
+# A postMessage call whose targetOrigin is the literal "*" hands the message to
+# any window that has a reference to this one, so a page that also reads
+# secrets from its own DOM leaks them across origins.  The receiving side is
+# what a wildcard listener exposes; this is the sending side, and the two are
+# separate bugs.
+_POSTMESSAGE_WILDCARD = re.compile(
+    r"\.postMessage\s*\([^;]{0,300}?,\s*(['\"])\*\1\s*[,)]", re.I)
+
 
 def _message_listener_without_origin(body: str) -> int:
     """Listeners with no ``.origin`` read in the following window."""
@@ -127,6 +135,9 @@ def sink_hits(body: str) -> dict[str, int]:
     storage = _storage_token_writes(body)
     if storage:
         hits["web-storage-token"] = storage
+    wildcard = len(_POSTMESSAGE_WILDCARD.findall(body))
+    if wildcard:
+        hits["postmessage-wildcard-target"] = wildcard
     return hits
 UA = "Mozilla/5.0 (Udjat phase4)"
 

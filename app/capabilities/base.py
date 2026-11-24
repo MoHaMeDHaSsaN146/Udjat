@@ -33,6 +33,20 @@ _DENIED = (401, 403, 404)
 _PLACEHOLDER_RE = re.compile(r"\{([A-Za-z_][A-Za-z0-9_]*)\}|<([A-Za-z_][A-Za-z0-9_]*)>|:([A-Za-z_][A-Za-z0-9_]*)")
 
 
+def _set_cookies(headers) -> list[str]:
+    """Every ``Set-Cookie`` value, in order.
+
+    ``headers.items()`` yields each Set-Cookie separately, but the response
+    dict below keeps only the last one per header name.  A probe that needs to
+    see all of them (the cookie prefix rules) reads this list instead, so a
+    second cookie can never disappear behind the first without a trace.
+    """
+    try:
+        return [str(value) for value in (headers.get_all("Set-Cookie") or [])]
+    except (AttributeError, TypeError):
+        return []
+
+
 @dataclass
 class Result:
     """One capability observation. ``verdict`` is the only claim made."""
@@ -130,6 +144,7 @@ class Context:
                         "headers": {str(k).lower(): str(v)
                                     for k, v in resp.headers.items()},
                         "body": raw,
+                        "set_cookies": _set_cookies(resp.headers),
                         "url": getattr(resp, "geturl", lambda: url)()}
         except urllib.error.HTTPError as exc:
             try:
@@ -140,7 +155,8 @@ class Context:
                 return {"status": int(exc.code),
                         "headers": {str(k).lower(): str(v)
                                     for k, v in (exc.headers or {}).items()},
-                        "body": raw, "url": url}
+                        "body": raw, "url": url,
+                        "set_cookies": _set_cookies(exc.headers)}
             finally:
                 exc.close()
         except (urllib.error.URLError, OSError, ValueError) as exc:

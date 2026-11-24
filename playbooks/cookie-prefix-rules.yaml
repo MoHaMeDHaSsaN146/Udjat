@@ -1,0 +1,26 @@
+id: cookie-prefix-rules
+category: CONFIG
+trigger:
+  indicator: "A Set-Cookie header names a __Host- or __Secure- cookie while breaking that prefix's own rules"
+  context: "Session or CSRF cookie that relies on a prefix so a sibling subdomain cannot overwrite it"
+keywords: ["capabilitycookieprefixprobe", "cookie", "prefix", "host", "secure", "tossing", "set-cookie"]
+technique: "Read every Set-Cookie header of the response and check the prefix contract: __Host- requires Secure, Path=/ and no Domain; __Secure- requires Secure. A prefixed name that breaks a rule is a cookie the browser silently discards, so the prefix protects nothing and any code trusting it for integrity (a session cookie a subdomain must not overwrite) is trusting a name."
+tool_hint: "Built-in cookie_prefix_probe (one GET, all Set-Cookie values); manual equivalent: look at the Set-Cookie headers in Burp and compare the attributes with the prefix table."
+confidence: medium
+severity: medium
+auto_try: false
+requires_second_confirmation: false
+source: "PortSwigger research: cookie-chaos-how-to-bypass-host-and-secure-cookie-prefixes"
+notes: "A prefix that is not used at all is a design note, not a finding. The probe reads the attribute names and never the cookie value; a Secure prefix on plain HTTP is still judged by the attribute, so a TLS-terminating proxy does not hide the shape."
+steps:
+  - "Start from the capability candidate and the prefix it names."
+  - "Confirm the cookie is the one that carries the session or CSRF state, not a preference."
+  - "Check the sibling-subdomain angle by hand: a __Host- cookie cannot be overwritten by a subdomain, a __Secure- cookie can when the domain is shared."
+  - "Stop at the attribute evidence; do not try to demonstrate a fixation chain."
+verification:
+  true_positive: "The Set-Cookie header for the session-shaped cookie uses a prefix and violates that prefix's rule, and the browser (or a header dump) shows the cookie is not stored."
+  false_positive: "The prefixed cookie is a leftover, is never read by the application, or the attribute is present in a second Set-Cookie for the same name."
+references:
+  - "https://portswigger.net/research/cookie-chaos-how-to-bypass-host-and-secure-cookie-prefixes"
+  - "https://datatracker.ietf.org/doc/html/draft-ietf-httpbis-rfc6265bis"
+tier: tested

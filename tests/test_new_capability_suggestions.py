@@ -30,6 +30,11 @@ CASES = (
      "A stylesheet imports another sheet by a relative path",
      "GET /static/app.css: status=200; imports=1; relative=1",
      "/static/app.css"),
+    ("cookie-prefix-rules", "cookie_prefix_probe", "CONFIG",
+     "A security-prefixed cookie ignores its prefix rules",
+     "GET /: status=200; set_cookie=2; prefixed=1; "
+     "__Host-sid[domain,path,secure] breaks host-prefix-with-domain",
+     "/"),
 )
 
 

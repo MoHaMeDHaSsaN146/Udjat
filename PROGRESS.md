@@ -7327,3 +7327,41 @@ places: `app/checks.py` (agent-2's five, commit `6cfe201`) and
 `app/active_web.REDIRECT_PAYLOADS` (this round). The suggestion surface is
 single (`open-redirect-probe`), but the payload table should become one import
 in round 2 rather than two lists that drift.
+
+### Round 1 top-up — 200 items per source (2026-11-24, operator correction)
+
+The round size is **200 items per source**, not 200 split across the two
+sources. Round 1 shipped PortSwigger 100 + HackerOne 100; this batch adds the
+missing 100 of each, so round 1 closes at 400 items. The ledger is
+`Agent Talk/11-24-2026/round1-topup.md`; every row names the detector that
+already covers the shape, or the technical reason it cannot be automated.
+
+**The arithmetic, stated rather than hidden.** PortSwigger's sitemap lists 165
+`/research/<slug>` posts — 1 000 distinct posts do not exist. A PortSwigger item
+is therefore a *technique*: the 51 posts the first half had not used, plus 49
+ranked techniques mined from the eight "Top 10 web hacking techniques of YYYY"
+result pages, which name techniques from other researchers. HackerOne is not
+constrained that way: dedup by report id leaves 6 804 usable reports, so 1 000
+report items are available there.
+
+**One new capability.** `cookie_prefix_probe` reads *every* `Set-Cookie` header
+of one response and checks the prefix contract: `__Host-` needs `Secure`,
+`Path=/` and no `Domain`; `__Secure-` needs `Secure`. A prefixed name that
+breaks a rule is a cookie the browser discards, so the prefix protects nothing.
+The transport used to keep only the last `Set-Cookie` per header name —
+`Context.request` now returns the full `set_cookies` list, because a probe that
+silently misses the second cookie is the same class of blind spot as the
+userinfo payload repaired above. The value is never printed: the finding names
+the cookie and its attributes only.
+
+**One extension.** `js_analysis` gained `postmessage-wildcard-target`: the
+sending side of `postMessage(..., '*')`, which hands a message to any window
+holding a reference to the page. It is a separate rule from
+`postmessage-no-origin` (the receiving side) because either can exist alone.
+
+**Gate policy changed at the operator's direction.** The full suite is no longer
+run per round — it takes ~20 minutes and was gating every round. Each round is
+gated on the focused tests for the files it touches; one full suite runs once,
+when every agent has finished its rounds. Documentation regeneration
+(`scripts/update_docs.py`) still runs per commit. A suite was running when the
+instruction arrived and was stopped by it, not by a failure.

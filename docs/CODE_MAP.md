@@ -82,6 +82,7 @@
 - `app/capabilities/cache_deception_probe.py` — Does a private page become cacheable when a static suffix is appended?
 - `app/capabilities/client_side_path_traversal_probe.py` — Does a served script build a request path from a location value?
 - `app/capabilities/command_injection_probe.py` — Does a parameter reach a shell?  Ask it for a syntax error, not for output.
+- `app/capabilities/cookie_prefix_probe.py` — Do the ``__Host-`` and ``__Secure-`` cookie prefixes survive the rules?
 - `app/capabilities/coupon_sqli.py` — Coupon SQL injection: does one quote turn a clean rejection into a DB error?
 - `app/capabilities/credential_stuffing_probe.py` — Is the failed-login counter shared across usernames and source addresses?
 - `app/capabilities/crlf_reflection_probe.py` — Does an encoded CRLF in one parameter reach the response header block?
@@ -583,6 +584,7 @@
 - `scripts/check.py` — One local verification command: documentation freshness, tests and template syntax.
 - `scripts/gate.py` — Fast gate for a change: focused tests and generated docs.
 - `scripts/read_round.py` — Round-1 item pipeline: enumerate, fetch, extract, triage, dedupe.
+- `scripts/read_round_gh.py` — Round-1 items from the HackTricks source repo (current Markdown, not the
 - `scripts/update_docs.py` — Generate navigation documentation from the current source without importing the app.
 - `tests/_bypass_fixture.py` — Local HTTP fixture for the read-only bypass capabilities.
 - `tests/capability_support.py` — Shared fixture transport for capability regression tests.
@@ -678,6 +680,7 @@
 - `tests/test_config_surface.py` — config_surface: method/WebDAV/framing/policy evidence per route.
 - `tests/test_confirmed_promotion.py` — A confirmed check must survive as a security finding, not just a log line.
 - `tests/test_cookie_evidence.py` — Phase 2 / REQUEST-002: cookie attribute evidence, and its measured FP class.
+- `tests/test_cookie_prefix_probe.py` — Cookie prefix rules: a conforming ``__Host-`` cookie is not a finding, and a
 - `tests/test_coverage.py` — Tests for the service x technique coverage ledger (Track C).
 - `tests/test_crawl_modes.py` — Dual-mode observation (operator rule 2026-10-24): anon + session, both.
 - `tests/test_crawler_gateway.py` — The metered gateway is the transport half of crawler admission.
@@ -1650,6 +1653,7 @@ CREATE TABLE IF NOT EXISTS playbook_experience (
 - `playbooks/client-side-path-traversal.yaml`
 - `playbooks/command-injection-probe.yaml`
 - `playbooks/command-injection.yaml`
+- `playbooks/cookie-prefix-rules.yaml`
 - `playbooks/cors-live-probe.yaml`
 - `playbooks/csp-nonce-reuse.yaml`
 - `playbooks/csrf-detection-methodology-state-changing-endpoint-with-no-a.yaml`

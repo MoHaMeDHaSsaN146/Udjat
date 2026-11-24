@@ -32,6 +32,30 @@ class PostMessageOriginTests(unittest.TestCase):
         self.assertEqual(hits.get("postmessage-no-origin"), 1)
 
 
+class PostMessageTargetTests(unittest.TestCase):
+    """The sending side: a wildcard targetOrigin hands the message to anyone."""
+
+    def test_a_wildcard_target_is_a_hit(self):
+        body = "target.postMessage(payload, '*');"
+        self.assertEqual(
+            js_analysis.sink_hits(body).get("postmessage-wildcard-target"), 1)
+
+    def test_double_quoted_wildcard_is_a_hit(self):
+        body = 'parent.postMessage({token: jwt}, "*");'
+        self.assertEqual(
+            js_analysis.sink_hits(body).get("postmessage-wildcard-target"), 1)
+
+    def test_an_explicit_origin_is_not(self):
+        body = "target.postMessage(payload, 'https://app.example');"
+        self.assertNotIn("postmessage-wildcard-target",
+                         js_analysis.sink_hits(body))
+
+    def test_a_receiving_listener_is_not_a_send(self):
+        body = "window.addEventListener('message', function (e) { go(e.data); });"
+        self.assertNotIn("postmessage-wildcard-target",
+                         js_analysis.sink_hits(body))
+
+
 class WebStorageTokenTests(unittest.TestCase):
     def test_a_token_key_is_a_hit(self):
         body = "localStorage.setItem('access_token', response.token);"

@@ -1,0 +1,33 @@
+id: cookie-prefix-rules
+title: "A security-prefixed cookie ignores its prefix rules"
+category: CONFIG
+severity: medium
+safety_class: read_only
+preconditions:
+  - page_reachable
+  - response_sets_a_cookie
+endpoint_archetype: html_document
+probe:
+  type: http
+  method: GET
+  mutate: {}
+oracle:
+  type: header_delta
+  expect: "a __Host- cookie carries Secure, Path=/ and no Domain, and a __Secure- cookie carries Secure"
+  control: "one GET; a cookie named without a prefix is not judged at all"
+controls:
+  - "one GET with no body and no cookie jar change; the cookie value is never printed"
+  - "every Set-Cookie header is read, not only the last one per header name"
+  - "a prefix that is absent is a design note, not this check"
+false_positive_notes: >
+  A response can set a prefixed cookie over plain HTTP in a lab that terminates
+  TLS upstream; the Secure attribute must still be present for the browser to
+  keep the cookie. A cookie that is deliberately short-lived and scoped to a
+  throwaway path is unlikely to matter, so the finding names the prefix and the
+  broken rule rather than claiming an impact. Application code that reads the
+  cookie server-side still works when the browser drops it, so a working
+  session afterwards is not a refutation.
+references:
+  - "https://portswigger.net/research/cookie-chaos-how-to-bypass-host-and-secure-cookie-prefixes"
+  - "https://datatracker.ietf.org/doc/html/draft-ietf-httpbis-rfc6265bis"
+tier: draft
