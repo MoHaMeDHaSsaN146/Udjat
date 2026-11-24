@@ -1,0 +1,28 @@
+id: lfi-wrapper-read
+category: INPVAL
+trigger:
+  indicator: "A file-shaped parameter returns a base64 blob that decodes to a PHP source header when given a php://filter wrapper"
+  context: "PHP include/require or file read that accepts a path from the request; the wrapper is enabled and not filtered"
+keywords: ["capabilitylfiwrapperprobe", "php", "filter", "wrapper", "include", "source"]
+technique: "Ask the file parameter for `php://filter/convert.base64-encode/resource=<script>`. The wrapper base64-encodes the file before PHP returns it, so the response carries printable source. Confirm only when a blob decodes to `<?php` and the benign baseline does not already carry the same blob. The target is the application's own script, never a sensitive OS file."
+tool_hint: "curl -s 'https://<target>/view?page=php://filter/convert.base64-encode/resource=index.php' | base64 -d | head"
+confidence: high
+severity: high
+auto_try: false
+requires_second_confirmation: false
+source: "writeup: HackTricks file inclusion (https://hacktricks.wiki/en/pentesting-web/file-inclusion/index.html) + PayloadsAllTheThings File Inclusion"
+notes: "The probe is read-only and stops at the application's own source. `data://` needs allow_url_include, `expect://` executes, and `phar://` needs an uploaded archive — none is sent. A blob already present in the baseline is the control and blocks the confirmation."
+steps:
+  - "Start from the capability finding (capability_confirmed) and the parameter it names."
+  - "Repeat the wrapper request with curl and decode the blob; confirm it starts with `<?php`."
+  - "Compare with the benign value: the same blob in the baseline means the page carried it, not the wrapper."
+  - "Do not request /etc/passwd, .env or a key file; the application's own script is enough to prove the read."
+  - "Report the parameter, the wrapper spelling and the decoded header; remediation is a path allow-list, not a string filter."
+verification:
+  true_positive: "The wrapper returns a base64 blob that decodes to `<?php`, and the benign baseline does not carry the same blob."
+  false_positive: "The wrapper is disabled or filtered, the value is resolved as a literal path, or the page already carried the blob."
+references:
+  - "https://hacktricks.wiki/en/pentesting-web/file-inclusion/index.html"
+  - "https://github.com/swisskyrepo/PayloadsAllTheThings/tree/master/File%20Inclusion"
+  - "https://cwe.mitre.org/data/definitions/98.html"
+tier: tested

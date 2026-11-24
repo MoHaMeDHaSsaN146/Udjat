@@ -1,0 +1,32 @@
+id: lfi-wrapper-read
+title: "PHP stream wrapper reads application source"
+category: INPVAL
+severity: high
+safety_class: read_only
+preconditions:
+  - file_shaped_parameter
+  - php_runtime
+endpoint_archetype: file_parameter
+probe:
+  type: http
+  method: GET
+  mutate: {}
+oracle:
+  type: content_similarity
+  expect: "a base64 blob that decodes to a PHP source header"
+  control: "the benign baseline does not carry the same blob"
+controls:
+  - "only convert.base64-encode is used, so the read is printable"
+  - "the target is the application's own script, not /etc/passwd"
+  - "data://, expect:// and phar:// are never sent (include flag, execution, upload)"
+false_positive_notes: >
+  A page that already carries a base64 blob is the control: the wrapper
+  confirmation is refused when the baseline has the same blob.  A wrapper that
+  is disabled (`allow_url_include=0`), filtered, or resolved as a literal path
+  returns no decodable source.  The probe proves a source read, not code
+  execution.
+references:
+  - "https://hacktricks.wiki/en/pentesting-web/file-inclusion/index.html"
+  - "https://github.com/swisskyrepo/PayloadsAllTheThings/tree/master/File%20Inclusion"
+  - "https://cwe.mitre.org/data/definitions/98.html"
+tier: draft

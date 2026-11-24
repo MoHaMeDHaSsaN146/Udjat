@@ -12,7 +12,7 @@
 # access:
 #   readable | partial | moved | binary | unavailable
 version: 1
-reviewed: "2026-11-23"
+reviewed: "2026-11-24"
 sources:
   - id: portswigger
     name: PortSwigger Research
@@ -213,6 +213,12 @@ sources:
       - name: swagger-openapi-surface
         status: implemented
         mapping: app/capabilities/api_schema_exposure_probe.py
+      - name: ssti-engine-table
+        status: implemented
+        mapping: app/checks.py
+      - name: php-stream-wrapper-read
+        status: implemented
+        mapping: app/capabilities/lfi_wrapper_probe.py
     note: "Huge living reference; used to map methodology, not copied into the scanner."
 
   - id: owasp

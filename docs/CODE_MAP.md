@@ -108,6 +108,7 @@
 - `app/capabilities/jwt_alg_none.py` — JWT alg=none: does the service accept an unsigned token with a claimed subject?
 - `app/capabilities/jwt_claims_probe.py` — Review the claims of a captured JWT without touching its signature.
 - `app/capabilities/ldap_injection_probe.py` — Does a filter character reach an LDAP parser instead of being matched literally?
+- `app/capabilities/lfi_wrapper_probe.py` — A file parameter that accepts a PHP stream wrapper reads the app's source.
 - `app/capabilities/llm_surface_probe.py` — LLM surface: is the model catalogue readable without credentials?
 - `app/capabilities/log_injection_probe.py` — Does a value the application logs reappear, verbatim, in its log view?
 - `app/capabilities/mass_assignment_probe.py` — Are privileged fields on an object writable straight from the request body?
@@ -739,6 +740,7 @@
 - `tests/test_ldap_idor_detectors.py` — Fixtures for the LDAP-injection and IDOR detectors (2026-11-11).
 - `tests/test_ldap_injection_probe.py` — LDAP filter break: error signal, widened count, hardened and always-error twins.
 - `tests/test_lfi_probe.py` — A-18: fuzz-hit class bridge + bounded lfi/path-traversal reflect probe.
+- `tests/test_lfi_wrapper_probe.py` — PHP wrapper read: a base64 blob that decodes to `<?php` is the proof.
 - `tests/test_llm_isolation.py` — A reviewer-restored format is evidence for its finding, not for the corpus.
 - `tests/test_llm_surface_probe.py` — LLM surface: open catalogue, gated catalogue, empty catalogue and no route.
 - `tests/test_llm_verdict.py` — The optional Anthropic gray-zone reviewer (app/llm_verdict.py).
@@ -1655,6 +1657,7 @@ CREATE TABLE IF NOT EXISTS playbook_experience (
 - `playbooks/ldap-injection.yaml`
 - `playbooks/lfi-canary-probe.yaml`
 - `playbooks/lfi-traversal-probe.yaml`
+- `playbooks/lfi-wrapper-read.yaml`
 - `playbooks/login-throttle-probe.yaml`
 - `playbooks/logout-invalidation.yaml`
 - `playbooks/oauth-redirect-uri-check.yaml`
