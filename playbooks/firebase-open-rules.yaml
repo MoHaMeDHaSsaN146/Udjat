@@ -1,0 +1,25 @@
+id: firebase-open-rules
+category: INFO
+trigger:
+  indicator: "A Firebase database returns top-level keys to an unauthenticated shallow read"
+  context: "Realtime Database rules with read: true on the root or on a public subtree"
+keywords: ["capabilityfirebaserulesprobe", "firebase", "rules", "database", "shallow"]
+technique: "Request /.json?shallow=true without a token. A 200 JSON object of top-level keys means the rules allow public read; a 401 permission error is the control. Never request the full tree: the key list is enough to prove the rule gap."
+tool_hint: "curl -s 'https://<db>.firebaseio.com/.json?shallow=true'"
+confidence: high
+severity: high
+auto_try: false
+requires_second_confirmation: false
+source: "HackTricks Firebase database (https://hacktricks.wiki/en/pentesting-web/firebase-database.html)"
+notes: "Keys only. Do not enumerate records; a public key list is the finding."
+steps:
+  - "Start from the capability finding (capability_confirmed) and the database host."
+  - "Repeat with curl and confirm the body is a JSON object of keys, not HTML."
+  - "Check a denied path for the 401 control."
+  - "Report the host and the visible top-level keys; remediation is a rules review."
+verification:
+  true_positive: "200 with a JSON object of keys, and a sibling path that returns a permission error."
+  false_positive: "A 200 HTML page, an empty object, or a 401 on every path."
+references:
+  - "https://hacktricks.wiki/en/pentesting-web/firebase-database.html"
+tier: tested
