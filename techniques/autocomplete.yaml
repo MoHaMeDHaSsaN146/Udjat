@@ -1,0 +1,25 @@
+id: autocomplete
+title: "Password input allows browser autofill"
+category: CONFIG
+severity: low
+safety_class: read_only
+preconditions:
+  - html_target
+endpoint_archetype: form_page
+probe:
+  type: http
+  method: GET
+  mutate: {}
+oracle:
+  type: content_similarity
+  expect: "a password input without autocomplete=off/new-password"
+  control: "an input that carries the attribute"
+controls:
+  - "one GET; nothing is submitted"
+false_positive_notes: >
+  A login form that intentionally supports a password manager is a product
+  decision; the finding is the missing control on a shared or admin form.
+references:
+  - "https://owasp.org/www-project-web-security-testing-guide/"
+  - "https://cwe.mitre.org/data/definitions/522.html"
+tier: draft
