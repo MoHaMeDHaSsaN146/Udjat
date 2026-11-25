@@ -93,6 +93,7 @@
 - `app/capabilities/csp_weakness_probe.py` — Does the page's Content-Security-Policy actually stop script injection?
 - `app/capabilities/csrf_form_surface_probe.py` — Do the page's state-changing forms carry a token at all?
 - `app/capabilities/csv_injection_probe.py` — A spreadsheet export that keeps a formula at the start of a cell.
+- `app/capabilities/cypher_injection_probe.py` — A parameter reaches a Neo4j Cypher query and the parser answers.
 - `app/capabilities/dangling_markup_probe.py` — Markup that opens a tag and never closes it, so the page is swallowed.
 - `app/capabilities/debug_surface_probe.py` — Operational surfaces that should never answer on the public listener.
 - `app/capabilities/default_credentials_probe.py` — Does the login accept one of the operator's declared default pairs?
@@ -188,7 +189,7 @@
 - `app/capabilities/websocket_upgrade_probe.py` — Does the endpoint complete a WebSocket handshake?
 - `app/capabilities/xpath_error_probe.py` — Does a quote in a parameter reach an XPath parser?
 - `app/capabilities/xssi_probe.py` — A JSON document a browser will execute as a script from another origin.
-- `app/capabilities/xxe_entity_probe.py` — Does an internal XML entity get expanded by the parser that reads the body?
+- `app/capabilities/xxe_entity_probe.py` — Does an XML entity get expanded by the parser that reads the body?
 - `app/capture_hints.py` — Passive link hints: the few VALUES a response may disclose that pivot to
 - `app/chains.py` — Chain correlation: two or more recognised findings, where a later one is
 - `app/chat.py` — Dashboard assistant: read tools plus operator-enabled, project-bound audited actions.
@@ -604,6 +605,7 @@
 - `scripts/build_curriculum_index.py` — Generate curriculum/CURRICULUM_INDEX.md (A1 census + SKILL CARDs).
 - `scripts/check.py` — One local verification command: documentation freshness, tests and template syntax.
 - `scripts/gate.py` — Fast gate for a change: focused tests and generated docs.
+- `scripts/pat_fetch.py` — Fetch agent-2's PAT half, classify text vs binary, write a manifest.
 - `scripts/read_round_gh.py` — Round-1 items from the HackTricks source repo (current Markdown, not the
 - `scripts/update_docs.py` — Generate navigation documentation from the current source without importing the app.
 - `tests/_bypass_fixture.py` — Local HTTP fixture for the read-only bypass capabilities.
@@ -719,6 +721,7 @@
 - `tests/test_csrf_token_suppression.py` — A draft that says "no anti-CSRF token" must not fire when one is visible.
 - `tests/test_csv_injection_probe.py` — Three exports: armed, guarded, and one that drops the field.
 - `tests/test_curriculum_index.py` — Curriculum census/card regression tests (A1).
+- `tests/test_cypher_injection_probe.py` — Cypher injection: the engine's own error is the signal, never a MATCH.
 - `tests/test_dalfox_verdict.py` — A tool verdict is a count, not an English sentence.
 - `tests/test_dangling_markup_probe.py` — Dangling markup: a swallow, a closed attribute, an encoded tag, no echo.
 - `tests/test_db_query_indexes.py` — Hot-path indexes: presence, query plan, and the lazy upgrade for old DBs.
@@ -1189,6 +1192,7 @@
 - `tests/test_xssi_probe.py` — Four JSON surfaces: bare, prefixed, nosniff, and not JSON.
 - `tests/test_xxe_entity_probe.py` — Internal entity: expanded, DOCTYPE refused, and a route that echoes the body.
 - `tests/test_xxe_file_read.py` — The file-read XXE check must prove a difference, not assert one.
+- `tests/test_xxe_php_wrapper.py` — The XXE wrapper step: only a blob that decodes to a PHP header counts.
 
 ## Routes
 
@@ -1702,7 +1706,9 @@ CREATE TABLE IF NOT EXISTS playbook_experience (
 - `playbooks/csp-nonce-reuse.yaml`
 - `playbooks/csrf-detection-methodology-state-changing-endpoint-with-no-a.yaml`
 - `playbooks/csrf-form-surface.yaml`
+- `playbooks/cypher-injection.yaml`
 - `playbooks/dalfox-xss-probe.yaml`
+- `playbooks/dbms-error-identification.yaml`
 - `playbooks/disclosure-endpoint.yaml`
 - `playbooks/dotenv-exposure.yaml`
 - `playbooks/email-header-injection.yaml`

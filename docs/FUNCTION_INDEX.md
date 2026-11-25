@@ -877,6 +877,14 @@
 | `_cells(body: str)` | 50 | Split the export into cells, keeping a guard character intact. |
 | `run(ctx: Context)` | 74 | راجع التنفيذ والـcallers في الملف. |
 
+## app/capabilities/cypher_injection_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_param(ctx: Context)` | 27 | راجع التنفيذ والـcallers في الملف. |
+| `_with(url: str, name: str, value: str)` | 44 | راجع التنفيذ والـcallers في الملف. |
+| `run(ctx: Context)` | 53 | راجع التنفيذ والـcallers في الملف. |
+
 ## app/capabilities/dangling_markup_probe.py
 
 | الدالة / method | السطر | الوصف |
@@ -1577,8 +1585,10 @@
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `_shapes(base: str, param: str)` | 42 | راجع التنفيذ والـcallers في الملف. |
-| `run(ctx: Context)` | 51 | راجع التنفيذ والـcallers في الملف. |
+| `_unique(items)` | 88 | Ordered de-duplication: a phrase listed twice would count as two |
+| `_engine(hits)` | 105 | The engine whose error vocabulary matched, or '' when none did. |
+| `_shapes(base: str, param: str)` | 113 | راجع التنفيذ والـcallers في الملف. |
+| `run(ctx: Context)` | 122 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/capabilities/weak_password_policy_probe.py
 
@@ -1631,8 +1641,10 @@
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `_body(canary: str, entity: bool)` | 24 | راجع التنفيذ والـcallers في الملف. |
-| `run(ctx: Context)` | 34 | راجع التنفيذ والـcallers في الملف. |
+| `_body(canary: str, entity: bool)` | 29 | راجع التنفيذ والـcallers في الملف. |
+| `_wrapper_body(script: str)` | 39 | The PAT `XXE PHP Wrapper` shape, limited to the app's own script. |
+| `_php_blob(body: str)` | 48 | راجع التنفيذ والـcallers في الملف. |
+| `run(ctx: Context)` | 60 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/capture_hints.py
 
@@ -6263,6 +6275,12 @@
 | `print_result(result: dict)` | 64 | راجع التنفيذ والـcallers في الملف. |
 | `main(argv: list[str] | None=None)` | 72 | راجع التنفيذ والـcallers في الملف. |
 
+## scripts/pat_fetch.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `main()` | 20 | راجع التنفيذ والـcallers في الملف. |
+
 ## scripts/read_round_gh.py
 
 | الدالة / method | السطر | الوصف |
@@ -8634,6 +8652,19 @@
 | `TestCurriculumIndex.test_cards_cover_every_shipped_playbook(self)` | 24 | راجع التنفيذ والـcallers في الملف. |
 | `TestCurriculumIndex.test_zero_input_class_is_explicit(self)` | 33 | راجع التنفيذ والـcallers في الملف. |
 | `TestCurriculumIndex.test_pack_members_load(self)` | 38 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_cypher_injection_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `Handler.log_message(self, *args)` | 20 | راجع التنفيذ والـcallers في الملف. |
+| `Handler.do_GET(self)` | 23 | راجع التنفيذ والـcallers في الملف. |
+| `CypherTests.setUpClass(cls)` | 41 | راجع التنفيذ والـcallers في الملف. |
+| `CypherTests.tearDownClass(cls)` | 47 | راجع التنفيذ والـcallers في الملف. |
+| `CypherTests._run(self, mode)` | 51 | راجع التنفيذ والـcallers في الملف. |
+| `CypherTests.test_a_cypher_error_is_a_candidate(self)` | 55 | راجع التنفيذ والـcallers في الملف. |
+| `CypherTests.test_a_plain_sql_error_is_negative(self)` | 60 | راجع التنفيذ والـcallers في الملف. |
+| `CypherTests.test_no_parameter_is_blocked(self)` | 63 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_dalfox_verdict.py
 
@@ -15866,13 +15897,17 @@
 |---|---:|---|
 | `Handler.log_message(self, *args)` | 18 | راجع التنفيذ والـcallers في الملف. |
 | `Handler.do_GET(self)` | 21 | راجع التنفيذ والـcallers في الملف. |
-| `VerboseErrorTests.setUpClass(cls)` | 40 | راجع التنفيذ والـcallers في الملف. |
-| `VerboseErrorTests.tearDownClass(cls)` | 46 | راجع التنفيذ والـcallers في الملف. |
-| `VerboseErrorTests.verdict(self, path)` | 50 | راجع التنفيذ والـcallers في الملف. |
-| `VerboseErrorTests.test_a_full_trace_is_confirmed(self)` | 56 | راجع التنفيذ والـcallers في الملف. |
-| `VerboseErrorTests.test_one_marker_is_a_candidate(self)` | 61 | راجع التنفيذ والـcallers في الملف. |
-| `VerboseErrorTests.test_a_generic_error_is_negative(self)` | 65 | راجع التنفيذ والـcallers في الملف. |
-| `VerboseErrorTests.test_without_a_route_it_refuses(self)` | 69 | راجع التنفيذ والـcallers في الملف. |
+| `VerboseErrorTests.setUpClass(cls)` | 46 | راجع التنفيذ والـcallers في الملف. |
+| `VerboseErrorTests.tearDownClass(cls)` | 52 | راجع التنفيذ والـcallers في الملف. |
+| `VerboseErrorTests.verdict(self, path)` | 56 | راجع التنفيذ والـcallers في الملف. |
+| `VerboseErrorTests.test_a_full_trace_is_confirmed(self)` | 62 | راجع التنفيذ والـcallers في الملف. |
+| `VerboseErrorTests.test_one_marker_is_a_candidate(self)` | 67 | راجع التنفيذ والـcallers في الملف. |
+| `VerboseErrorTests.test_a_generic_error_is_negative(self)` | 71 | راجع التنفيذ والـcallers في الملف. |
+| `VerboseErrorTests.test_without_a_route_it_refuses(self)` | 75 | راجع التنفيذ والـcallers في الملف. |
+| `VerboseErrorTests.test_one_engine_phrase_names_the_engine(self)` | 79 | A single Oracle code is a candidate, and the evidence says which. |
+| `VerboseErrorTests.test_two_engine_phrases_confirm_and_name_the_engine(self)` | 86 | راجع التنفيذ والـcallers في الملف. |
+| `VerboseErrorTests.test_engine_phrases_are_transcribed_not_invented(self)` | 91 | Every phrase below is copied from the PayloadsAllTheThings table. |
+| `VerboseErrorTests.test_a_marker_counted_once_cannot_confirm_by_itself(self)` | 103 | De-duplication matters: one banner must not read as two markers. |
 
 ## tests/test_wayback_origin.py
 
@@ -16044,4 +16079,12 @@
 | `PayloadShapeTests.test_the_two_arms_use_the_same_entity_name(self)` | 99 | راجع التنفيذ والـcallers في الملف. |
 | `PayloadShapeTests.test_the_missing_arm_is_a_path_that_cannot_exist(self)` | 104 | راجع التنفيذ والـcallers في الملف. |
 | `PayloadShapeTests.test_the_existing_arm_is_the_default_non_sensitive_file(self)` | 108 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_xxe_php_wrapper.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `XxeWrapperTests.test_a_php_blob_is_recognised(self)` | 13 | راجع التنفيذ والـcallers في الملف. |
+| `XxeWrapperTests.test_plain_text_is_not_a_blob(self)` | 16 | راجع التنفيذ والـcallers في الملف. |
+| `XxeWrapperTests.test_the_wrapper_body_targets_the_script_not_a_system_path(self)` | 19 | راجع التنفيذ والـcallers في الملف. |
 

@@ -25,6 +25,12 @@ class Handler(http.server.BaseHTTPRequestHandler):
             status, body = 500, TRACE
         elif path == "/single" and query:
             status, body = 500, "Warning: mysql error near 'x'"
+        elif path == "/ora" and query:
+            status, body = 500, "ORA-01756: quoted string not properly terminated"
+        elif path == "/mssql" and query:
+            status, body = 500, ("Unclosed quotation mark after the "
+                                 "character string ''.<br>"
+                                 "Incorrect syntax near ''.")
         elif path == "/generic":
             status, body = 400, '{"error":"bad request","id":"abc"}'
         raw = body.encode()
@@ -69,6 +75,34 @@ class VerboseErrorTests(unittest.TestCase):
     def test_without_a_route_it_refuses(self):
         ctx = Context(self.base, routes=[], opener=urllib.request.urlopen)
         self.assertEqual(module.run(ctx)[0].verdict, "blocked")
+
+    def test_one_engine_phrase_names_the_engine(self):
+        """A single Oracle code is a candidate, and the evidence says which."""
+        result = self.verdict("/ora")
+        self.assertEqual(result.verdict, "candidate", result.evidence)
+        self.assertEqual(result.raw.get("dbms"), "oracle")
+        self.assertIn("dbms=oracle", result.evidence)
+
+    def test_two_engine_phrases_confirm_and_name_the_engine(self):
+        result = self.verdict("/mssql")
+        self.assertEqual(result.verdict, "confirmed", result.evidence)
+        self.assertEqual(result.raw.get("dbms"), "mssql")
+
+    def test_engine_phrases_are_transcribed_not_invented(self):
+        """Every phrase below is copied from the PayloadsAllTheThings table."""
+        for phrase in ("you have an error in your sql syntax",
+                       "unterminated quoted string",
+                       "unclosed quotation mark after the character string",
+                       "incorrect syntax near",
+                       "ora-01756",
+                       "ora-00933",
+                       "unrecognized token:",
+                       "db2 sql error"):
+            self.assertIn(phrase, module.MARKERS, phrase)
+
+    def test_a_marker_counted_once_cannot_confirm_by_itself(self):
+        """De-duplication matters: one banner must not read as two markers."""
+        self.assertEqual(len(module.MARKERS), len(set(module.MARKERS)))
 
 
 if __name__ == "__main__":

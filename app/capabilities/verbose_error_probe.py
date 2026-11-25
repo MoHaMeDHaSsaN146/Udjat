@@ -10,6 +10,13 @@ reads the bodies for markers that only a trace produces.
 * exactly one marker -> ``candidate`` (a single word can be a coincidence);
 * no marker, or the same generic body for every shape -> ``negative``.
 
+The marker that matched also names the engine when it comes from a database's
+own error vocabulary (PayloadsAllTheThings, "SQL Injection" -> "DBMS
+Identification Error Based", read 2026-11-25): ``ORA-01756`` is Oracle,
+``Unclosed quotation mark after the character string`` is SQL Server. Naming
+the engine is the difference between "an error leaked" and "a query built by
+string concatenation reached MySQL", and the evidence carries it.
+
 GET only, at most four requests (one baseline, three malformed).
 """
 from __future__ import annotations
@@ -20,7 +27,7 @@ NAME = "verbose_error_probe"
 CATEGORY = "INFO"
 MODE = "probe"
 
-MARKERS = (
+_BASE_MARKERS = (
     "traceback (most recent call last)",
     "at java.",
     "at org.springframework",
@@ -37,6 +44,70 @@ MARKERS = (
     "at microsoft.entityframeworkcore",
     "syntax error at or near",
 )
+
+# One entry per engine, each phrase copied from the engine's own error text.
+# A bare product name ("mysql", "postgres") is NOT a marker: a footer or a
+# stack frame would match it on a healthy page.
+_DBMS_MARKERS = (
+    ("mysql", (
+        "check that you have the right to access",
+        "mysql_fetch_assoc()",
+    )),
+    ("postgresql", (
+        "unterminated quoted string",
+        "pg::syntaxerror",
+        "invalid input syntax for type",
+    )),
+    ("mssql", (
+        "unclosed quotation mark after the character string",
+        "incorrect syntax near",
+        "microsoft ole db provider for sql server",
+        "the conversion of the varchar value to data type int",
+        "system.data.sqlclient",
+    )),
+    ("oracle", (
+        "ora-00933",
+        "ora-01756",
+        "ora-00923",
+        "ora-01722",
+        "ora-00904",
+        "ora-06512",
+    )),
+    ("sqlite", (
+        "sqlite error",
+        "sqlite3::exception",
+        "unrecognized token:",
+    )),
+    ("db2", (
+        "db2 sql error",
+        "sqlcode=",
+    )),
+)
+
+
+def _unique(items) -> tuple[str, ...]:
+    """Ordered de-duplication: a phrase listed twice would count as two
+    markers and turn a single banner into a ``confirmed`` verdict."""
+    seen: set[str] = set()
+    out: list[str] = []
+    for item in items:
+        if item not in seen:
+            seen.add(item)
+            out.append(item)
+    return tuple(out)
+
+
+MARKERS = _unique(_BASE_MARKERS
+                  + tuple(phrase for _, group in _DBMS_MARKERS
+                          for phrase in group))
+
+
+def _engine(hits) -> str:
+    """The engine whose error vocabulary matched, or '' when none did."""
+    for name, group in _DBMS_MARKERS:
+        if any(phrase in hits for phrase in group):
+            return name
+    return ""
 
 
 def _shapes(base: str, param: str) -> list[str]:
@@ -78,7 +149,9 @@ def run(ctx: Context) -> list[Result]:
             continue
         if body == baseline_body.lower():
             continue
+        engine = _engine(hits)
         evidence = (f"{path}: status={status}, markers={hits[:3]}, "
+                    f"dbms={engine or 'unknown'}, "
                     f"baseline_markers="
                     f"{[m for m in MARKERS if m in baseline_body.lower()]}, "
                     f"bytes={len(body)}")
@@ -88,12 +161,14 @@ def run(ctx: Context) -> list[Result]:
                 "A malformed request returns a stack trace",
                 evidence + "; the body names internals that a generic error "
                 "never carries",
-                url=probe_url, status=status, raw={"markers": hits})]
+                url=probe_url, status=status,
+                raw={"markers": hits, "dbms": engine})]
         return [Result(
             NAME, CATEGORY, "candidate",
             "A malformed request returns a single trace-like marker",
             evidence + "; one marker can be a coincidence, two or more cannot",
-            url=probe_url, status=status, raw={"markers": hits})]
+            url=probe_url, status=status,
+            raw={"markers": hits, "dbms": engine})]
     return [Result(
         NAME, CATEGORY, "negative",
         "Every malformed shape returned a generic error",
