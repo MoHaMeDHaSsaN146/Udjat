@@ -1,0 +1,25 @@
+id: esi-markers
+category: INPVAL
+trigger:
+  indicator: "A reflected parameter joins the two halves of a word when an ESI comment sits between them"
+  context: "a page cached by an edge that evaluates Edge Side Includes (Varnish, Akamai, Fastly, Squid with ESI)"
+keywords: ["capabilityesimarkerprobe", "esi", "edge", "cache", "inclusion"]
+technique: "Send one marker in a reflected parameter: udjat<token><!--esi-->mark<token>. If the response carries the joined form udjat<token>mark<token>, the edge consumed the tag and evaluates ESI. If it carries the literal comment, the edge does not. If it carries neither, the parameter is not reflected and the case is inconclusive."
+tool_hint: "curl -s 'https://<target>/?q=udjat123<!--esi-->mark123' | grep -o 'udjat123mark123'"
+confidence: medium
+severity: medium
+auto_try: false
+requires_second_confirmation: false
+source: "OWASP Edge Side Includes + ESI injection writeups (read 2026-11-25)"
+notes: "One GET. The marker carries no URL and no variable; <esi:include> is never sent, so no third party is contacted. A template that strips HTML comments produces the same joined text, so the finding states the two forms and the operator decides."
+steps:
+  - "Start from the capability finding; it names the parameter and both forms."
+  - "Repeat the marker with curl and confirm the joined form is present."
+  - "Check that the same parameter without the tag still echoes the word, so the join is not a coincidence."
+  - "Report the parameter and that the edge evaluates ESI; a fetched include is a separate, manual step."
+verification:
+  true_positive: "The joined form appears in the response and the literal comment does not."
+  false_positive: "A comment-stripping template, or a parameter that is not reflected at all."
+references:
+  - "https://owasp.org/www-community/attacks/Edge_Side_Includes"
+  - "https://cwe.mitre.org/data/definitions/97.html"

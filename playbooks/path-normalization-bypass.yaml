@@ -1,0 +1,25 @@
+id: path-normalization-bypass
+category: AUTHZ
+trigger:
+  indicator: "A protected path answers 403/401, and a normalised form of the same path answers 2xx"
+  context: "an authorisation decision made by a proxy in front of the origin, or by two parsers that disagree about the path"
+keywords: ["capabilitypathnormalizationbypass", "path", "bypass", "normalization", "authz"]
+technique: "Read the untouched protected path first and require a denial. Then send a fixed set of normalisations of the same path: dot segment, /..;/, encoded dot, double slash, encoded slash, encoded segment, trailing semicolon, double-encoded dot, fullwidth solidus, overlong dot, null byte, trailing slash, trailing backslash, encoded backslash and upper case. Confirm only when one variant returns 2xx with a body that differs from the denial while an unrelated-header control and a header-less recheck both stay denied."
+tool_hint: "curl -s -o /dev/null -w '%{http_code}\\n' https://<target>/admin ; curl -s -o /dev/null -w '%{http_code}\\n' https://<target>/admin/."
+confidence: medium
+severity: high
+auto_try: false
+requires_second_confirmation: false
+source: "OWASP WSTG 05.02 (bypassing authorization schema) + path confusion writeups (read 2026-11-25)"
+notes: "GET only, one route, at most sixteen requests. The untouched path must be denied, or the case is blocked rather than confirmed. A 200 on every path is an inventory mismatch, not a bypass."
+steps:
+  - "Start from the capability finding; it names the protected route and the variant that answered."
+  - "Repeat the untouched path and the winning variant with curl and diff the two bodies."
+  - "Repeat the variant without the extra header to rule out a header-dependent answer."
+  - "Report the route and the exact variant; remediation is to normalise once, before the authorisation decision."
+verification:
+  true_positive: "The untouched path is denied, the variant is 2xx with a different body, and the recheck without the header stays denied."
+  false_positive: "A WAF challenge page, a login redirect, or a route that answers 200 to every path."
+references:
+  - "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/05-Authorization_Testing/02-Testing_for_Bypassing_Authorization_Schema"
+  - "https://cwe.mitre.org/data/definitions/288.html"

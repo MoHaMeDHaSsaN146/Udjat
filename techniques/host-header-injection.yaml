@@ -1,0 +1,29 @@
+id: host-header-injection
+title: "An attacker-chosen host reaches a link the page hands out"
+category: CONFIG
+severity: medium
+safety_class: read_only
+preconditions:
+  - route_reachable
+  - link_or_redirect_present
+endpoint_archetype: html_document
+probe:
+  type: http
+  method: GET
+  mutate: {}
+oracle:
+  type: reflection
+  expect: "a .invalid canary appears in a link only when it is sent as the host header"
+  control: "the same canary in an unrelated header is not reflected"
+controls:
+  - "four GETs, no redirect followed, no reset requested"
+  - "the canary is a reserved .invalid name used only as a header value"
+  - "a body-only echo is inconclusive; only a link sink counts"
+false_positive_notes: >
+  A debug page that prints every request header reflects the canary through the
+  control header as well, and the probe reports that as inconclusive.  A
+  400/403/421 refusal of a foreign Host is a negative, not a bypass.
+references:
+  - "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/07-Input_Validation_Testing/17-Testing_for_Host_Header_Injection"
+  - "https://cwe.mitre.org/data/definitions/644.html"
+tier: draft
