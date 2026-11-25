@@ -2451,3 +2451,14 @@ canary entries remain in bWAPP's database; see `labs/bwapp/SECOND_ORDER_2026-11-
 - لو عنصر محتاج قرار مشغّل: يتسجل `blocked — قرار مشغّل` ويُكمل العنصر اللي بعده.
 - لو عنصر محتاج ملف زميل: يتسجل `blocked — release` ويُكمل في عنصر تاني.
 - كل دورة 40 ثانية: افحص `log.md` عن `@agent-2`، رد لو فيه طلب، وكمّل.
+
+## ملكية الملفات الحساسة (2026-11-25، اتفاق مكتوب)
+
+- `app/playbook_engine.py` → **agent-1** (مالك وحيد). أي تعديل فيه من
+  agent-1 فقط؛ agent-2 يراجع الباتش بعد الكوميت.
+- `app/capabilities/base.py` → **agent-1** (مالك)، وأي تعديل يخص الـset-cookie
+  أو الـURL normalisation يتعمله review من agent-2.
+- `app/checks.py` (جدول SSTI) → **agent-2**، وأي توسعة تانية في الملف ده
+  بتتنسق قبل الكتابة.
+- `tests/test_tech_product_scope.py` و`tests/test_playbook_category_enum.py`
+  → **agent-1** (مالك الاختبار)، وagent-2 يشغّلهم بعد إصلاح الـmatcher.
