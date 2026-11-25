@@ -817,6 +817,7 @@
 - `tests/test_object_existence_oracle_probe.py` — Existence oracle: the same route must answer a known and an unknown id alike.
 - `tests/test_object_ids.py` — Regression tests for the generic object-identifier grammar.
 - `tests/test_oidc_discovery_probe.py` — OIDC discovery: a deprecated grant is the finding, not the document.
+- `tests/test_oidc_tenant_path.py` — A tenant base path must reach its own discovery document, not the root one.
 - `tests/test_onboarding.py` — Regression tests for the one-shot, gated onboarding POST.
 - `tests/test_open_redirect_bypass_levels.py` — Before/after: the open-redirect spellings against three filter shapes.
 - `tests/test_open_redirect_precondition.py` — A form field named `url` is not, by itself, a redirect sink.

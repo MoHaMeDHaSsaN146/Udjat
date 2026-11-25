@@ -10565,6 +10565,17 @@
 | `OidcTests.test_a_clean_document_is_negative(self)` | 59 | راجع التنفيذ والـcallers في الملف. |
 | `OidcTests.test_a_missing_document_is_negative(self)` | 62 | راجع التنفيذ والـcallers في الملف. |
 
+## tests/test_oidc_tenant_path.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `Handler.log_message(self, *args)` | 20 | راجع التنفيذ والـcallers في الملف. |
+| `Handler.do_GET(self)` | 23 | راجع التنفيذ والـcallers في الملف. |
+| `TenantTests.setUpClass(cls)` | 35 | راجع التنفيذ والـcallers في الملف. |
+| `TenantTests.tearDownClass(cls)` | 41 | راجع التنفيذ والـcallers في الملف. |
+| `TenantTests.test_the_root_document_is_weak(self)` | 45 | راجع التنفيذ والـcallers في الملف. |
+| `TenantTests.test_the_tenant_document_is_clean(self)` | 49 | راجع التنفيذ والـcallers في الملف. |
+
 ## tests/test_onboarding.py
 
 | الدالة / method | السطر | الوصف |
