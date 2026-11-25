@@ -3,7 +3,7 @@ category: CLIENT
 trigger:
   indicator: "A service worker script calls importScripts with a foreign origin"
   context: "Any site whose worker outlives the page and caches responses for its scope"
-keywords: ["capabilityserviceworkerimportprobe", "service worker", "sw.js", "importScripts", "cache", "persistence"]
+keywords: ["capabilityserviceworkerimportprobe", "service-worker", "sw.js", "importScripts", "cache", "persistence"]
 technique: "Fetch the usual worker file names and read importScripts targets. A target on another origin means that origin decides what runs on every navigation in the worker's scope — the persistence half of a stored XSS. Same-origin imports are normal bundler output and are reported negative."
 tool_hint: "Built-in service_worker_import_probe (four GETs); manual equivalent: open /sw.js and read importScripts."
 confidence: medium

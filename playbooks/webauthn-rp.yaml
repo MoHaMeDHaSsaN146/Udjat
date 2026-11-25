@@ -3,7 +3,7 @@ category: CONFIG
 trigger:
   indicator: "A page calls navigator.credentials and its options route advertises rp.id"
   context: "Passkey login where the relying-party id is served by the application"
-keywords: ["capabilitywebauthnrpprobe", "webauthn", "passkey", "rp id", "credential", "scope"]
+keywords: ["capabilitywebauthnrpprobe", "webauthn", "passkey", "rp-id", "credential", "scope"]
 technique: "Read the login page for WebAuthn call sites, then the declared options route for the rp.id it advertises. Compare that id with the host serving the page: equal or a suffix is normal; a parent domain means every host under it can mint assertions for the same credentials."
 tool_hint: "Built-in webauthn_rp_probe (two GETs); manual equivalent: open the options response in DevTools and read rp.id."
 confidence: medium

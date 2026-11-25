@@ -100,6 +100,7 @@
 - `app/capabilities/dotenv_exposure_probe.py` — A `.env` file served as static text discloses the application's secrets.
 - `app/capabilities/email_header_injection_probe.py` — An email parameter that accepts a newline reaches the message headers.
 - `app/capabilities/esi_marker_probe.py` — Is an ESI marker inside a word processed by the edge?
+- `app/capabilities/etag_inode_probe.py` — An Apache ETag of the form "inode-size-mtime" leaks the filesystem.
 - `app/capabilities/excessive_data.py` — Excessive data exposure: does a peer object response carry PII?
 - `app/capabilities/feature_flag_bypass_probe.py` — Can the client pick which feature flags are on?
 - `app/capabilities/firebase_rules_probe.py` — A Firebase Realtime Database that answers without a token has open rules.
@@ -127,6 +128,7 @@
 - `app/capabilities/method_tampering_bypass.py` — Method-based access-control bypass on a protected route.
 - `app/capabilities/mfa_step_skip_probe.py` — Is a route that should need the second factor reachable with the first one?
 - `app/capabilities/middleware_subrequest_bypass.py` — Middleware auth bypass through an internal request header.
+- `app/capabilities/mixed_content_probe.py` — An HTTPS page that pulls a script or posts a form over plain HTTP.
 - `app/capabilities/negative_quantity_probe.py` — A negative quantity accepted by a quote, lowering the total.
 - `app/capabilities/nosql_operator_probe.py` — Does a NoSQL operator in one query parameter widen the result set?
 - `app/capabilities/numeric_bounds_probe.py` — Numbers outside the declared range, on a read-only endpoint.
@@ -162,6 +164,7 @@
 - `app/capabilities/service_worker_import_probe.py` — Does a service worker pull code from an origin the site does not control?
 - `app/capabilities/session_fixation_probe.py` — Does the session identifier survive a successful login unchanged?
 - `app/capabilities/source_map_probe.py` — Do the shipped scripts reference a readable source map?
+- `app/capabilities/sri_probe.py` — Third-party scripts without Subresource Integrity can change under you.
 - `app/capabilities/ssi_injection_probe.py` — Server-side includes: does a directive in user input get evaluated?
 - `app/capabilities/ssrf_url_fetch.py` — SSRF URL fetch: does a URL-accepting field make the server fetch our canary?
 - `app/capabilities/static_alias_traversal_probe.py` — Does a static prefix escape its directory through an nginx/Apache alias?
@@ -734,6 +737,7 @@
 - `tests/test_endpoint_capture.py` — Registration-layer capture: once per endpoint, dual mode, priority backfill.
 - `tests/test_endpoint_inputs.py` — Passive form/parameter extraction, inventory, matcher evidence, gated test.
 - `tests/test_esi_marker_probe.py` — Three ESI surfaces: evaluating, echoing, and dropping the payload.
+- `tests/test_etag_inode_probe.py` — ETag: the inode triple is the finding; a hex ETag is not.
 - `tests/test_evidence.py` — Evidence acceptance: secrets before disk, immutable hashes, retention and failure modes.
 - `tests/test_failure_marker_paging.py` — Failure marker outside the DB + paged project list.
 - `tests/test_feature_flag_bypass_probe.py` — An invented flag name that changes the page means the client picks flags.
@@ -795,6 +799,7 @@
 - `tests/test_method_tampering_bypass.py` — HEAD-only method tampering, a missing-route control and a hardened twin.
 - `tests/test_mfa_step_skip_probe.py` — MFA step skip: pre-OTP session served, still denied, and an open route.
 - `tests/test_middleware_subrequest_bypass.py` — Three structural shapes of the same middleware bypass, plus controls.
+- `tests/test_mixed_content_probe.py` — Mixed content: only an HTTPS page can mix, and the reference is the finding.
 - `tests/test_mutation_gate.py` — The mutation gate: deny by default, never approve itself, always audit.
 - `tests/test_negative_quantity_probe.py` — Three quote surfaces: a negative total, a rejection, and a flat total.
 - `tests/test_new_capability_suggestions.py` — A detector that never surfaces is dead code.
@@ -1136,6 +1141,7 @@
 - `tests/test_silent_failures.py` — Infrastructure failures must be loud, not an empty result (2026-10-28).
 - `tests/test_source_map_inline.py` — A source map embedded in the bundle is readable without a second request.
 - `tests/test_source_map_probe.py` — Source maps: a readable map with sourcesContent, a 404, and no reference.
+- `tests/test_sri_probe.py` — SRI: a cross-origin script without integrity is the finding.
 - `tests/test_ssi_injection_probe.py` — Three SSI surfaces: evaluating, echoing, and dropping the directive.
 - `tests/test_ssrf_xxe.py` — A-17: SSRF/XXE OAST-assisted probes.
 - `tests/test_ssti_verdict.py` — SSTI must not be confirmed by a number that was already on the page.
@@ -1698,6 +1704,7 @@ CREATE TABLE IF NOT EXISTS playbook_experience (
 - `playbooks/dotenv-exposure.yaml`
 - `playbooks/email-header-injection.yaml`
 - `playbooks/encoding-oracle-probe.yaml`
+- `playbooks/etag-inode.yaml`
 - `playbooks/feature-flag-bypass.yaml`
 - `playbooks/file-upload-probe.yaml`
 - `playbooks/firebase-open-rules.yaml`
@@ -1723,6 +1730,7 @@ CREATE TABLE IF NOT EXISTS playbook_experience (
 - `playbooks/logout-invalidation.yaml`
 - `playbooks/method-access-bypass.yaml`
 - `playbooks/method-override.yaml`
+- `playbooks/mixed-content.yaml`
 - `playbooks/oauth-redirect-uri-check.yaml`
 - `playbooks/object-existence-oracle.yaml`
 - `playbooks/oidc-discovery.yaml`
@@ -1749,6 +1757,7 @@ CREATE TABLE IF NOT EXISTS playbook_experience (
 - `playbooks/session-invalidation-replay.yaml`
 - `playbooks/shellshock-cgi-probe.yaml`
 - `playbooks/sqlmap-injection-probe.yaml`
+- `playbooks/sri.yaml`
 - `playbooks/ssrf-oob-probe.yaml`
 - `playbooks/ssti-probe.yaml`
 - `playbooks/static-alias-traversal.yaml`

@@ -23,6 +23,10 @@ from app import playbook_engine as pe  # noqa: E402
 
 MISSING = "csrf-detection-methodology-state-changing-endpoint-with-no-a"
 MISSING_2 = "opencode4-csrf-token-missing"
+# `csrf-form-surface` reads the form and says "no hidden anti-CSRF token"; a
+# visible token denies that premise exactly as it denies the two drafts above,
+# so the scope has to name it too.
+FORM_SURFACE = "csrf-form-surface"
 INVALID = "opencode4-csrf-token-invalid"
 
 # No SameSite on the session cookie is what carries the draft to the threshold
@@ -64,6 +68,7 @@ class CsrfTokenSuppressionTests(unittest.TestCase):
         got = self.hits(1, fields=WITH_TOKEN)
         self.assertNotIn(MISSING, got)
         self.assertNotIn(MISSING_2, got)
+        self.assertNotIn(FORM_SURFACE, got)
 
     def test_no_token_still_reaches_the_draft(self):
         # Positive control: DVWA at `low`/`medium` has no token field, and the
@@ -114,7 +119,7 @@ class CsrfTokenSuppressionTests(unittest.TestCase):
     def test_only_the_two_missing_token_drafts_are_in_scope(self):
         scope = {pb.id for pb in self.pbs.values()
                  if pe._describes_missing_token(pb)}
-        self.assertEqual(scope, {MISSING, MISSING_2})
+        self.assertEqual(scope, {MISSING, MISSING_2, FORM_SURFACE})
 
     def test_a_route_with_no_captured_input_is_not_a_state_change(self):
         # DVWA's `/vulnerabilities/csrf/test_credentials.php` was suggested at

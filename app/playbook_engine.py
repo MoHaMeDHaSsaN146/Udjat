@@ -610,10 +610,25 @@ def _finding_tokens(text: str | None) -> list[str]:
     return out
 
 
+def _safe_url_path(raw: str) -> str:
+    """The path of a URL-shaped span, tolerating text that is not a URL.
+
+    A playbook may document a pattern in a ``tool_hint``
+    (``(src|href)=\"http://[^\"]+``); ``urlsplit`` refuses the unmatched
+    bracket with ``ValueError: Invalid IPv6 URL`` and one such hint used to
+    crash ``build_corpus_model`` for every finding.  The span is documentation,
+    so the unparsable remainder is kept as written instead of raising.
+    """
+    try:
+        return urllib.parse.urlsplit(raw).path
+    except ValueError:
+        return raw.split("://", 1)[-1]
+
+
 def _path_segments(span: str) -> list[str]:
     raw = span
     if "://" in raw:
-        raw = urllib.parse.urlsplit(raw).path
+        raw = _safe_url_path(raw)
     else:
         raw = raw.split("?")[0]
     raw = urllib.parse.unquote(raw).replace("\r", "/").replace("\n", "/")
@@ -627,7 +642,7 @@ def _add_path_evidence(out: dict[str, str], span: str) -> None:
     # dotfile branch below would otherwise be dead code.
     raw = span
     if "://" in raw:
-        raw = urllib.parse.urlsplit(raw).path
+        raw = _safe_url_path(raw)
     else:
         raw = raw.split("?")[0]
     raw = urllib.parse.unquote(raw).replace("\r", "/").replace("\n", "/")
