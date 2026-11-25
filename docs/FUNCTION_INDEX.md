@@ -1341,6 +1341,15 @@
 | `_jwt_payload(token: str)` | 65 | راجع التنفيذ والـcallers في الملف. |
 | `run(ctx: Context)` | 77 | راجع التنفيذ والـcallers في الملف. |
 
+## app/capabilities/response_header_override_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_route(ctx: Context)` | 50 | راجع التنفيذ والـcallers في الملف. |
+| `_with(url: str, name: str, value: str)` | 66 | راجع التنفيذ والـcallers في الملف. |
+| `_header(resp: dict, name: str)` | 71 | راجع التنفيذ والـcallers في الملف. |
+| `run(ctx: Context)` | 75 | راجع التنفيذ والـcallers في الملف. |
+
 ## app/capabilities/response_splitting_probe.py
 
 | الدالة / method | السطر | الوصف |
@@ -14833,6 +14842,21 @@
 | `ResearchSourceTests.test_implemented_and_dossier_patterns_point_at_a_real_file(self)` | 42 | راجع التنفيذ والـcallers في الملف. |
 | `ResearchSourceTests.test_summary_counts_are_consistent(self)` | 53 | راجع التنفيذ والـcallers في الملف. |
 | `ResearchSourceTests.test_old_pentester_land_url_is_documented_as_moved(self)` | 63 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_response_header_override_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_run(base: str, path: str)` | 18 | راجع التنفيذ والـcallers في الملف. |
+| `ResponseHeaderOverrideTests.setUpClass(cls)` | 27 | راجع التنفيذ والـcallers في الملف. |
+| `ResponseHeaderOverrideTests.tearDownClass(cls)` | 31 | راجع التنفيذ والـcallers في الملف. |
+| `ResponseHeaderOverrideTests.test_a_rewritten_content_type_is_confirmed(self)` | 35 | راجع التنفيذ والـcallers في الملف. |
+| `ResponseHeaderOverrideTests.test_an_added_content_disposition_is_confirmed(self)` | 41 | راجع التنفيذ والـcallers في الملف. |
+| `ResponseHeaderOverrideTests.test_an_echoed_cache_directive_is_only_a_candidate(self)` | 47 | راجع التنفيذ والـcallers في الملف. |
+| `ResponseHeaderOverrideTests.test_an_asset_that_ignores_the_parameters_is_negative(self)` | 52 | راجع التنفيذ والـcallers في الملف. |
+| `ResponseHeaderOverrideTests.test_an_html_baseline_cannot_prove_an_override(self)` | 56 | راجع التنفيذ والـcallers في الملف. |
+| `ResponseHeaderOverrideTests.test_no_asset_route_is_blocked_not_guessed(self)` | 72 | راجع التنفيذ والـcallers في الملف. |
+| `ResponseHeaderOverrideTests.test_the_probe_stays_inside_four_requests(self)` | 77 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_response_splitting_probe.py
 

@@ -152,6 +152,7 @@
 - `app/capabilities/reflected_file_download_probe.py` — A download whose filename is taken from the request, extension included.
 - `app/capabilities/refund_without_return.py` — Refund without return: can an order be marked returned and refunded directly?
 - `app/capabilities/remember_token_probe.py` — A "remember me" token that can be read back into an identity.
+- `app/capabilities/response_header_override_probe.py` — Does a URL parameter rewrite the response headers of a static asset?
 - `app/capabilities/response_splitting_probe.py` — Does a CRLF payload write a second status line into one response?
 - `app/capabilities/robots_disclosure_probe.py` — robots.txt and sitemap.xml name the paths the owner wanted unlisted.
 - `app/capabilities/rounding_probe.py` — Rounding: does a fractional quantity truncate the total in the buyer's favour?
@@ -1119,6 +1120,7 @@
 - `tests/test_remember_token_probe.py` — Five tokens: reversible pair, username, opaque, JWT, and none.
 - `tests/test_request_model.py` — Request model coverage for query, form and JSON carriers.
 - `tests/test_research_sources.py` — The research-source catalog must stay complete and point at real files.
+- `tests/test_response_header_override_probe.py` — The header-override probe reads one response against another, nothing else.
 - `tests/test_response_splitting_probe.py` — Response splitting: a second status line in one response, and an encoding twin.
 - `tests/test_restart.py` — Self-restart (app/restart.py + app/_restart_worker.py): command
 - `tests/test_retest_report.py` — Phase 17 decision 10 — retest lifecycle and report templates.
@@ -1758,6 +1760,7 @@ CREATE TABLE IF NOT EXISTS playbook_experience (
 - `playbooks/product-tampering.yaml`
 - `playbooks/reflected-marker.yaml`
 - `playbooks/reflected-script-xss.yaml`
+- `playbooks/response-header-override.yaml`
 - `playbooks/robots-disclosure.yaml`
 - `playbooks/robots-txt-disclosure.yaml`
 - `playbooks/role-page-access-probe.yaml`

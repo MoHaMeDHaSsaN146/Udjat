@@ -1,0 +1,26 @@
+id: response-header-override
+category: CONFIG
+trigger:
+  indicator: "A static asset or download route answers, and the application embeds or links assets from a storage bucket, CDN or image proxy"
+  context: "any asset served through an object store, image optimizer or reverse proxy that forwards query parameters"
+keywords: ["capabilityresponseheaderoverrideprobe", "response-content-type", "response-content-disposition", "response-cache-control", "no-cache"]
+technique: "Read the asset once without parameters, then send it with response-content-type=text/html, with response-content-disposition, and with response-cache-control=no-cache=\"Content-Security-Policy\". A content-type that becomes the requested value, or a disposition the baseline did not carry, means an anonymous caller controls how the response is presented. A cache-control echo alone is a candidate."
+tool_hint: "curl -sI 'https://<target>/assets/app.png' ; curl -sI 'https://<target>/assets/app.png?response-content-type=text/html'"
+confidence: medium
+severity: medium
+auto_try: false
+requires_second_confirmation: false
+source: "writeup: Searchlight Cyber (Assetnote), 'Cache Me If You Can: XSS in Cloudflare's /cdn-cgi/image/' (read 2026-11-25)"
+notes: "The baseline must be a non-HTML asset, otherwise the change cannot be observed and the probe says so instead of guessing. The write-up's own escalation needs a browser cache and a sanitized SVG; this playbook stops at the header control, which is the part one response can prove."
+steps:
+  - "Start from the capability finding and the asset route it names."
+  - "Repeat the baseline and the three override requests with curl -I; the headers must differ."
+  - "Record which header the parameter controls and whether the asset is embedded in an HTML page."
+  - "Stop there: no SVG payload, no cache priming, no second origin. Remediation is to strip response-* parameters at the edge and to serve assets with nosniff."
+verification:
+  true_positive: "A parameter changes Content-Type or adds Content-Disposition on an asset the baseline served as a non-HTML type."
+  false_positive: "An HTML document used as the baseline, a proxy echoing arbitrary parameters into a debug header, or a CDN that normalises the value back to the stored type."
+references:
+  - "https://slcyber.io/research/cache-me-if-you-can-xss-in-cloudflares-cdn-cgi-image"
+  - "https://cwe.mitre.org/data/definitions/79.html"
+tier: tested

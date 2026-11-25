@@ -39,6 +39,9 @@ import urllib.request
 
 PHP_SOURCE = b'<?php\necho "lab";\n// udjat detector-levels fixture\n'
 PHP_BLOB = base64.b64encode(PHP_SOURCE).decode()
+ASSET_PNG = b"lab-png-bytes"
+ASSET_JPEG = b"lab-jpeg-bytes"
+ASSET_PDF = b"%PDF-1.4 lab"
 
 _MYSQL_ERROR = (
     "You have an error in your SQL syntax; check the manual that corresponds "
@@ -124,6 +127,30 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 # renamed: same blob, another parameter name and route
                 return self._send(200, PHP_BLOB.encode())
             return self._send(200, PHP_BLOB.encode())
+
+        # 2b. response-header override --------------------------------------
+        if path in ("/l1/asset.png", "/l2/download/report.pdf",
+                    "/l3/img/photo.jpg", "/h/asset.png"):
+            names = {chunk.partition("=")[0] for chunk in query.split("&")}
+            base_headers = [("Cache-Control", "public, max-age=60")]
+            if path.startswith("/h/"):
+                return self._send(200, ASSET_PNG, "image/png", base_headers)
+            if path.startswith("/l1/") and "response-content-type" in names:
+                return self._send(200, ASSET_PNG,
+                                  self._param(query, "response-content-type"))
+            if path.startswith("/l2/") and "response-content-disposition" in names:
+                return self._send(200, ASSET_PDF, "application/pdf",
+                                  [("Content-Disposition",
+                                    self._param(query,
+                                                "response-content-disposition"))])
+            if path.startswith("/l3/") and "response-cache-control" in names:
+                return self._send(200, ASSET_JPEG, "image/jpeg",
+                                  [("Cache-Control",
+                                    self._param(query,
+                                                "response-cache-control"))])
+            ctype = "application/pdf" if path.startswith("/l2/") else "image/png"
+            body = ASSET_PDF if path.startswith("/l2/") else ASSET_PNG
+            return self._send(200, body, ctype, base_headers)
 
         # 3. cookie prefix rules -------------------------------------------
         if path in ("/l1/", "/l2/", "/l3/", "/h/"):
@@ -278,6 +305,22 @@ CASES = (
             "control": {"url": "/h/", "profile": {}},
         },
         "expect": {"L1": "candidate", "L2": "candidate", "L3": "candidate",
+                   "control": "negative"},
+    },
+    {
+        "id": "response_header_override_probe",
+        "module": "response_header_override_probe",
+        "levels": {
+            "L1": {"profile": {"routes": {"header_override":
+                                          "/l1/asset.png"}}},
+            "L2": {"profile": {"routes": {"header_override":
+                                          "/l2/download/report.pdf"}}},
+            "L3": {"profile": {"routes": {"header_override":
+                                          "/l3/img/photo.jpg"}}},
+            "control": {"profile": {"routes": {"header_override":
+                                               "/h/asset.png"}}},
+        },
+        "expect": {"L1": "confirmed", "L2": "confirmed", "L3": "candidate",
                    "control": "negative"},
     },
     {
