@@ -1,0 +1,24 @@
+id: mixed-content
+category: CONFIG
+trigger:
+  indicator: "An HTTPS page loads a script or posts a form to http://"
+  context: "a template that hardcodes an http:// CDN or API host"
+keywords: ["capabilitymixedcontentprobe", "mixed", "http", "tls", "form"]
+technique: "Read one HTTPS page and list the http:// references in script/link/form/iframe. Do not fetch them; the reference is the finding."
+tool_hint: "curl -s https://<target>/ | grep -oE '(src|href|action)=\"http://[^\"]+'"
+confidence: high
+severity: medium
+auto_try: false
+requires_second_confirmation: false
+source: "MDN Mixed content"
+notes: "A form action over http sends credentials in clear text."
+steps:
+  - "Start from the capability finding and the reference."
+  - "Confirm the tag type (form action is the worst)."
+  - "Report the host; remediation is https everywhere."
+verification:
+  true_positive: "A tag attribute with http:// on an https page."
+  false_positive: "A text mention of http://, or an all-https page."
+references:
+  - "https://cwe.mitre.org/data/definitions/311.html"
+tier: tested

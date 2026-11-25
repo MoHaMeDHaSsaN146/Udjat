@@ -1,0 +1,26 @@
+id: mixed-content
+title: "HTTPS page references a plain-HTTP resource"
+category: CONFIG
+severity: medium
+safety_class: read_only
+preconditions:
+  - https_target
+endpoint_archetype: html_document
+probe:
+  type: http
+  method: GET
+  mutate: {}
+oracle:
+  type: content_similarity
+  expect: "a script/link/form/iframe pointing at http://"
+  control: "a page whose references are all https://"
+controls:
+  - "the http resource is never fetched"
+  - "only judged on an https page"
+false_positive_notes: >
+  An http page is blocked, not negative.  A comment that mentions http:// is
+  not a reference; the regex needs a tag attribute.
+references:
+  - "https://developer.mozilla.org/en-US/docs/Web/Security/Mixed_content"
+  - "https://cwe.mitre.org/data/definitions/311.html"
+tier: draft
