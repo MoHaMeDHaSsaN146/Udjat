@@ -1,0 +1,352 @@
+"""One weakness, four shapes: exact, renamed, structural, and hardened.
+
+A detector that only fires on the exact shape its own docstring describes is a
+lookup table for one lab.  This fixture serves the *same* weakness four times
+so the harness can measure that difference per level:
+
+``L1`` exact
+    the canonical route, parameter and body the technique's write-up shows.
+``L2`` renamed
+    the same weakness under different names (another route prefix, parameter
+    or header) — a detector that matches a name rather than a behaviour fails
+    here.
+``L3`` structural
+    the same weakness carried in a different structure (a JSON envelope, a
+    second ``Set-Cookie``, a decoded blob), where the *location* of the signal
+    changes but the mechanics do not.
+``control`` hardened
+    the weakness removed.  The verdict here must stay ``negative``; a detector
+    that fires anyway is not measuring the technique.
+
+Five cases, each one an improvement the round already made in
+``app/capabilities``: DBMS error identification, the PHP stream wrapper, the
+XXE entity read, the cookie prefix rules, and the path-normalization bypass.
+
+Stdlib only, loopback only, no third-party service.  The module exports
+``serve()`` (a running server plus its base URL) and ``CASES`` (the profiles
+the harness drives); it never imports a detector, so a test can use it for any
+capability module.
+"""
+from __future__ import annotations
+
+import base64
+import http.server
+import importlib
+import json
+import threading
+import urllib.parse
+import urllib.request
+
+PHP_SOURCE = b'<?php\necho "lab";\n// udjat detector-levels fixture\n'
+PHP_BLOB = base64.b64encode(PHP_SOURCE).decode()
+
+_MYSQL_ERROR = (
+    "You have an error in your SQL syntax; check the manual that corresponds "
+    "to your MySQL server version. Warning: mysql_fetch_assoc(): supplied "
+    "argument is not a valid MySQL result resource"
+)
+_PG_ERROR = (
+    "pg::SyntaxError: ERROR: unterminated quoted string at or near \"'1'\" "
+    "LINE 1: SELECT * FROM orders WHERE code = '1'"
+)
+_ORACLE_ERROR = {
+    "ok": False,
+    "detail": "ORA-01756: quoted string not properly terminated",
+    "trace": "ORA-06512: at line 4",
+}
+
+
+class Handler(http.server.BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"
+
+    def log_message(self, *args):  # keep the harness output readable
+        pass
+
+    def _send(self, status: int, body: bytes, ctype: str = "text/plain",
+              headers: list[tuple[str, str]] | None = None) -> None:
+        self.send_response(status)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(len(body)))
+        for key, value in (headers or []):
+            self.send_header(key, value)
+        self.end_headers()
+        if self.command != "HEAD":
+            self.wfile.write(body)
+
+    def _json(self, status: int, node, headers=None) -> None:
+        self._send(status, json.dumps(node).encode(), "application/json",
+                   headers)
+
+    # -- routing ---------------------------------------------------------
+    def do_GET(self):  # noqa: N802
+        path, _, query = self.path.partition("?")
+        lowered = query.lower()
+
+        # 1. verbose errors -------------------------------------------------
+        if path == "/l2/v2/orders":
+            value = self._param(query, "code")
+            if not value or value.isdigit():
+                return self._json(200, {"orders": []})
+            return self._send(500, _PG_ERROR.encode())
+        if path in ("/l1/api/items", "/h/api/items"):
+            value = self._param(query, "id")
+            if not value or value.isdigit():
+                return self._json(200, {"items": []})
+            if path.startswith("/h/"):
+                return self._json(400, {"error": "invalid id",
+                                        "request_id": "req-8f21"})
+            return self._send(500, _MYSQL_ERROR.encode())
+        if path == "/l3/svc":
+            value = self._param(query, "key")
+            if not value or value.isdigit():
+                return self._json(200, {"ok": True})
+            return self._json(200, _ORACLE_ERROR)
+
+        # 2. PHP stream wrapper --------------------------------------------
+        if path in ("/l1/view", "/l2/load", "/l3/tpl", "/h/view"):
+            name = {"l1": "file", "l2": "template", "l3": "doc",
+                    "h": "file"}[path.split("/")[1]]
+            value = self._param(query, name)
+            wrapped = value.startswith("php://filter")
+            if path.startswith("/h/"):
+                if wrapped:
+                    return self._json(400, {"error": "invalid stream"})
+                return self._send(200, b"<html><body>view</body></html>",
+                                  "text/html")
+            if not wrapped:
+                return self._send(200, b"<html><body>view</body></html>",
+                                  "text/html")
+            if path == "/l3/tpl":
+                # structural: the source sits inside a JSON document
+                return self._json(200, {"doc": {"name": value,
+                                                "content": PHP_BLOB}})
+            if path == "/l2/load":
+                # renamed: same blob, another parameter name and route
+                return self._send(200, PHP_BLOB.encode())
+            return self._send(200, PHP_BLOB.encode())
+
+        # 3. cookie prefix rules -------------------------------------------
+        if path in ("/l1/", "/l2/", "/l3/", "/h/"):
+            level = path.split("/")[1]
+            if level == "l1":
+                cookies = [("Set-Cookie", "__Host-sid=abc123; Path=/; "
+                                         "HttpOnly")]
+            elif level == "l2":
+                cookies = [("Set-Cookie", "__Secure-token=abc123; "
+                                         "HttpOnly")]
+            elif level == "l3":
+                # structural: two Set-Cookie headers, the rule-breaking one
+                # second, so a response dict that keeps one value loses it.
+                cookies = [("Set-Cookie", "sid=plain; Path=/"),
+                           ("Set-Cookie", "__Host-csrf=abc123; Path=/app; "
+                                          "Domain=lab.test")]
+            else:
+                cookies = [("Set-Cookie", "__Host-sid=abc123; Secure; "
+                                         "Path=/; HttpOnly")]
+            return self._send(200, b"<html><body>ok</body></html>",
+                              "text/html", cookies)
+
+        # 4. path normalization --------------------------------------------
+        protected = {"/l1/admin": "admin", "/l3/staff/area": "staff",
+                     "/h/admin": "admin"}
+        if path.startswith("/l2/internal/report"):
+            if "..;/" in self.path:
+                return self._send(200, b"internal report body; id=90210")
+            return self._send(403, b"forbidden")
+        if path.startswith("/l1/admin") or path.startswith("/l3/staff/area") \
+                or path.startswith("/h/admin"):
+            if "..;/" in self.path and not path.startswith("/h/"):
+                label = protected.get(path) or protected.get(
+                    path.split("/..;/")[0], "dashboard")
+                return self._send(200, f"{label} console body; id=90210"
+                                  .encode())
+            return self._send(403, b"forbidden")
+
+        self._send(404, b"not found")
+
+    def do_HEAD(self):  # noqa: N802
+        self.do_GET()
+
+    def do_POST(self):  # noqa: N802
+        length = int(self.headers.get("Content-Length") or 0)
+        body = self.rfile.read(length) if length else b""
+        raw = body.decode("utf-8", "replace")
+        path = self.path.split("?")[0]
+
+        # 5. XML entity expansion ------------------------------------------
+        if path in ("/l1/soap", "/l2/import", "/l3/feed", "/h/soap"):
+            if path.startswith("/h/"):
+                return self._json(415, {"error": "only whitelisted fields"})
+            if "php://filter" in raw:
+                # The wrapper entity expands to the encoded script itself, so
+                # the response carries the blob and nothing else is read.
+                if path == "/l3/feed":
+                    return self._json(200, {"result": {"value": PHP_BLOB}})
+                return self._send(200, PHP_BLOB.encode())
+            expanded = _entity_value(raw, "c")
+            if expanded:
+                if path == "/l3/feed":
+                    return self._json(200, {"result": {"value": expanded}})
+                return self._send(200, f"<r><v>{expanded}</v></r>".encode(),
+                                  "application/xml")
+            return self._send(200, b"<ok/>", "application/xml")
+
+        self._send(404, b"not found")
+
+    @staticmethod
+    def _param(query: str, name: str) -> str:
+        """The decoded value of ``name`` — a client percent-encodes a wrapper."""
+        for chunk in query.split("&"):
+            key, _, value = chunk.partition("=")
+            if urllib.parse.unquote_plus(key) == name:
+                return urllib.parse.unquote_plus(value)
+        return ""
+
+
+def _entity_value(raw: str, name: str) -> str:
+    """The text of ``<!ENTITY name "value">`` when the declaration is present."""
+    marker = f'<!ENTITY {name} "'
+    start = raw.find(marker)
+    if start < 0:
+        return ""
+    start += len(marker)
+    end = raw.find('"', start)
+    return raw[start:end] if end > start else ""
+
+
+def serve() -> tuple[http.server.ThreadingHTTPServer, str]:
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    return server, f"http://127.0.0.1:{server.server_port}"
+
+
+# One row per case.  ``levels`` maps a level name to the URL suffix and the
+# profile the detector needs; ``expect`` is the verdict each level must reach.
+CASES = (
+    {
+        "id": "verbose_error_probe",
+        "module": "verbose_error_probe",
+        "levels": {
+            "L1": {"profile": {"routes": {"verbose_error": "/l1/api/items"},
+                               "fields": {"param": "id"}}},
+            "L2": {"profile": {"routes": {"verbose_error": "/l2/v2/orders"},
+                               "fields": {"param": "code"}}},
+            "L3": {"profile": {"routes": {"verbose_error": "/l3/svc"},
+                               "fields": {"param": "key"}}},
+            "control": {"profile": {"routes": {"verbose_error":
+                                               "/h/api/items"},
+                                    "fields": {"param": "id"}}},
+        },
+        "expect": {"L1": "confirmed", "L2": "confirmed", "L3": "confirmed",
+                   "control": "negative"},
+    },
+    {
+        "id": "lfi_wrapper_probe",
+        "module": "lfi_wrapper_probe",
+        "levels": {
+            "L1": {"url": "/l1/view",
+                   "profile": {"settings": {"file_params": ["file"]}}},
+            "L2": {"url": "/l2/load",
+                   "profile": {"settings": {"file_params": ["template"]}}},
+            "L3": {"url": "/l3/tpl",
+                   "profile": {"settings": {"file_params": ["doc"]}}},
+            "control": {"url": "/h/view",
+                        "profile": {"settings": {"file_params": ["file"]}}},
+        },
+        "expect": {"L1": "confirmed", "L2": "confirmed", "L3": "confirmed",
+                   "control": "negative"},
+    },
+    {
+        "id": "xxe_entity_probe",
+        "module": "xxe_entity_probe",
+        "levels": {
+            "L1": {"profile": {"routes": {"xxe": "/l1/soap"}}},
+            "L2": {"profile": {"routes": {"xxe": "/l2/import"}}},
+            "L3": {"profile": {"routes": {"xxe": "/l3/feed"}}},
+            "control": {"profile": {"routes": {"xxe": "/h/soap"}}},
+        },
+        "expect": {"L1": "confirmed", "L2": "confirmed", "L3": "confirmed",
+                   "control": "negative"},
+    },
+    {
+        "id": "cookie_prefix_probe",
+        "module": "cookie_prefix_probe",
+        "levels": {
+            "L1": {"url": "/l1/", "profile": {}},
+            "L2": {"url": "/l2/", "profile": {}},
+            "L3": {"url": "/l3/", "profile": {}},
+            "control": {"url": "/h/", "profile": {}},
+        },
+        "expect": {"L1": "candidate", "L2": "candidate", "L3": "candidate",
+                   "control": "negative"},
+    },
+    {
+        "id": "path_normalization_bypass",
+        "module": "path_normalization_bypass",
+        "levels": {
+            "L1": {"profile": {"routes": {"path_bypass": "/l1/admin"}}},
+            "L2": {"profile": {"routes": {"path_bypass":
+                                          "/l2/internal/report"}}},
+            "L3": {"profile": {"routes": {"path_bypass": "/l3/staff/area"}}},
+            "control": {"profile": {"routes": {"path_bypass": "/h/admin"}}},
+        },
+        "expect": {"L1": "confirmed", "L2": "confirmed", "L3": "confirmed",
+                   "control": "negative"},
+    },
+)
+
+LEVELS = ("L1", "L2", "L3", "control")
+
+
+def run_level(module_name: str, base_url: str, entry: dict,
+              opener=None) -> dict:
+    """Run one capability module against one level and return its verdict."""
+    try:
+        module = importlib.import_module(f"app.capabilities.{module_name}")
+        from app.capabilities.base import Context
+    except ImportError as exc:
+        # A module added after the commit under test is genuinely absent; the
+        # before/after table says so instead of pretending it ran.
+        return {"verdict": f"absent", "evidence": str(exc), "requests": 0}
+    context = Context(base_url.rstrip("/") + entry.get("url", ""),
+                      profile=entry.get("profile") or {},
+                      opener=opener or urllib.request.urlopen)
+    try:
+        results = module.run(context)
+    except Exception as exc:  # a crash is a verdict, not a skip
+        return {"verdict": f"error:{type(exc).__name__}",
+                "evidence": str(exc), "requests": context.requests}
+    first = results[0] if results else None
+    return {
+        "verdict": getattr(first, "verdict", "missing"),
+        "evidence": getattr(first, "evidence", ""),
+        "requests": context.requests,
+    }
+
+
+def run_all(base_url: str, only: tuple[str, ...] = (),
+            opener=None) -> list[dict]:
+    """Every case × level.  ``only`` filters by case id."""
+    rows: list[dict] = []
+    for case in CASES:
+        if only and case["id"] not in only:
+            continue
+        for level in LEVELS:
+            entry = case["levels"][level]
+            got = run_level(case["module"], base_url, entry, opener=opener)
+            want = case["expect"][level]
+            rows.append({
+                "id": case["id"],
+                "module": case["module"],
+                "level": level,
+                "expected": want,
+                "verdict": got["verdict"],
+                "ok": got["verdict"] == want,
+                "requests": got["requests"],
+                "evidence": got["evidence"],
+            })
+    return rows
+
+
+__all__ = ["serve", "CASES", "LEVELS", "run_level", "run_all",
+           "PHP_SOURCE", "PHP_BLOB"]
