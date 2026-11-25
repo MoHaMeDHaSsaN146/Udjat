@@ -3,15 +3,15 @@ category: INPVAL
 trigger:
   indicator: "A POST route parses an XML body, and an internal entity is expanded"
   context: "any XML/SOAP/import endpoint; the finding names the route and the entity form"
-keywords: ["capabilityxxeentityprobe", "xxe", "entity", "php", "filter", "base64"]
-technique: "Send one plain marker in the XML body, then the same marker declared as an internal entity. If only the entity form comes back expanded, the parser resolved it. Only then send one external entity whose system identifier is php://filter/convert.base64-encode on the application's own script, and accept a read only when the returned blob decodes to a PHP source header."
+keywords: ["capabilityxxeentityprobe", "xxe", "entity", "php"]
+technique: "Send one plain marker in the XML body, then the same marker declared as an internal entity. If only the entity form comes back expanded, the parser resolved it. Only then send one external entity whose system identifier is php://filter on the application's own script, and accept a read only when the returned characters decode to a PHP source header."
 tool_hint: "curl -s -X POST 'https://<target>/import' -H 'Content-Type: application/xml' --data-binary @body.xml"
 confidence: medium
 severity: high
 auto_try: false
 requires_second_confirmation: false
 source: "writeup: PayloadsAllTheThings, XXE Injection / PHP Wrapper (read 2026-11-25)"
-notes: "Read-only and bounded at three requests. The target file is the application's own script, never /etc/passwd; no file://, no http://, no nested or parameter entity. A blob that does not decode to a PHP header is not a read."
+notes: "Read-only and bounded at three requests. The target file is the application's own script, never /etc/passwd; no file://, no http://, no nested or parameter entity. Text that does not decode to a PHP header is not a read, and a page that emits encoded text on its own is a different finding."
 steps:
   - "Start from the capability finding; it names the route and whether the entity expanded."
   - "Repeat the plain marker and the internal entity with curl and diff the two bodies."
