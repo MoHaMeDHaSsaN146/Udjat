@@ -1,0 +1,26 @@
+id: xxe-php-wrapper
+title: "An XML entity reads the application's own source"
+category: INPVAL
+severity: high
+safety_class: read_only
+preconditions:
+  - xml_accepting_route
+endpoint_archetype: xml_api
+probe:
+  type: http
+  method: POST
+  mutate: {}
+oracle:
+  type: content_similarity
+  expect: "a base64 blob in the response that decodes to a PHP source header"
+  control: "a plain marker echoed without an entity, and an entity that returns no blob"
+controls:
+  - "only the app's own script (index.php) via php://filter; no file://, no /etc/passwd"
+  - "the wrapper step runs only after the internal entity is confirmed"
+false_positive_notes: >
+  A page that already prints base64 is the control.  The blob must decode to
+  `<?php` or `<?=`; a random base64 string is not a source read.
+references:
+  - "https://github.com/swisskyrepo/PayloadsAllTheThings/blob/master/XXE%20Injection/Files/XXE%20PHP%20Wrapper.xml"
+  - "https://cwe.mitre.org/data/definitions/611.html"
+tier: draft

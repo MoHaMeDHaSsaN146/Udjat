@@ -1,0 +1,25 @@
+id: xxe-php-wrapper
+category: INPVAL
+trigger:
+  indicator: "The internal entity expands, and a php://filter entity returns a base64 blob"
+  context: "a PHP application that parses XML and resolves external entities"
+keywords: ["capabilityxxeentityprobe", "xxe", "php", "filter", "source"]
+technique: "After the internal-entity step confirms expansion, post one document whose entity points at php://filter/convert.base64-encode/resource=index.php. A blob that decodes to `<?php` proves a source read; no other path is touched."
+tool_hint: "The capability sends it; a manual repeat is the same XML with the php://filter entity."
+confidence: high
+severity: high
+auto_try: false
+requires_second_confirmation: false
+source: "PayloadsAllTheThings — XXE PHP Wrapper"
+notes: "Read-only. Never point the entity at /etc/passwd, file:// or an out-of-band host."
+steps:
+  - "Start from the capability finding (signal=php-wrapper) and the route."
+  - "Repeat the same document with curl; decode the blob and check the PHP header."
+  - "Report the route and the fact that the source was readable; do not paste the source."
+  - "Remediation: disable external entities (LIBXML_NOENT off) and the php:// wrapper."
+verification:
+  true_positive: "A response blob that base64-decodes to `<?php`, after the internal entity expanded."
+  false_positive: "A page that prints base64 on its own, or an entity that returns nothing."
+references:
+  - "https://cwe.mitre.org/data/definitions/611.html"
+tier: tested

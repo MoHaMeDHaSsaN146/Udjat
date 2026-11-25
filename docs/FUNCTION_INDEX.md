@@ -16080,6 +16080,16 @@
 | `PayloadShapeTests.test_the_missing_arm_is_a_path_that_cannot_exist(self)` | 104 | راجع التنفيذ والـcallers في الملف. |
 | `PayloadShapeTests.test_the_existing_arm_is_the_default_non_sensitive_file(self)` | 108 | راجع التنفيذ والـcallers في الملف. |
 
+## tests/test_xxe_php_filter_surface.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `XxePhpFilterCardTests.test_card_loads_as_a_read_only_draft(self)` | 25 | راجع التنفيذ والـcallers في الملف. |
+| `XxePhpFilterCardTests.test_card_keeps_the_read_to_the_application_own_script(self)` | 35 | راجع التنفيذ والـcallers في الملف. |
+| `XxePhpFilterCardTests.test_playbook_loads_and_is_not_auto_run(self)` | 42 | راجع التنفيذ والـcallers في الملف. |
+| `XxePhpFilterMatcherTests.setUpClass(cls)` | 54 | راجع التنفيذ والـcallers في الملف. |
+| `XxePhpFilterMatcherTests.test_confirmed_finding_reaches_the_playbook(self)` | 58 | راجع التنفيذ والـcallers في الملف. |
+
 ## tests/test_xxe_php_wrapper.py
 
 | الدالة / method | السطر | الوصف |

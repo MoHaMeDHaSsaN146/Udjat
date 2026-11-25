@@ -1192,6 +1192,7 @@
 - `tests/test_xssi_probe.py` — Four JSON surfaces: bare, prefixed, nosniff, and not JSON.
 - `tests/test_xxe_entity_probe.py` — Internal entity: expanded, DOCTYPE refused, and a route that echoes the body.
 - `tests/test_xxe_file_read.py` — The file-read XXE check must prove a difference, not assert one.
+- `tests/test_xxe_php_filter_surface.py` — The XXE php://filter extension must ship a card and a playbook.
 - `tests/test_xxe_php_wrapper.py` — The XXE wrapper step: only a blob that decodes to a PHP header counts.
 
 ## Routes
@@ -1786,6 +1787,8 @@ CREATE TABLE IF NOT EXISTS playbook_experience (
 - `playbooks/xpath-injection.yaml`
 - `playbooks/xxe-file-read.yaml`
 - `playbooks/xxe-oob-probe.yaml`
+- `playbooks/xxe-php-filter-source.yaml`
+- `playbooks/xxe-php-wrapper.yaml`
 
 ## wordlists
 
