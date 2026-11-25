@@ -604,6 +604,7 @@
 - `app/zip_builder.py` — Deterministic stored-ZIP builder.
 - `scripts/build_curriculum_index.py` — Generate curriculum/CURRICULUM_INDEX.md (A1 census + SKILL CARDs).
 - `scripts/check.py` — One local verification command: documentation freshness, tests and template syntax.
+- `scripts/detector_levels.py` — Run a capability detector against every level of the local fixture.
 - `scripts/gate.py` — Fast gate for a change: focused tests and generated docs.
 - `scripts/pat_fetch.py` — Fetch agent-2's PAT half, classify text vs binary, write a manifest.
 - `scripts/read_round_gh.py` — Round-1 items from the HackTricks source repo (current Markdown, not the
@@ -729,6 +730,7 @@
 - `tests/test_default_credentials_probe.py` — Default credentials: dossier without approval, one pass with it, a denying twin.
 - `tests/test_desync.py` — Bounded framing checks: inert controls, admission, isolation and honest coverage.
 - `tests/test_detection_probes.py` — Regression controls for the live-lab detection gaps; no external network.
+- `tests/test_detector_levels_harness.py` — The four-level detector harness must keep every level where it belongs.
 - `tests/test_differential.py` — Regression tests for app.differential: labels, masking, bounds, secrets.
 - `tests/test_directory_listing_probe.py` — Directory listing: Apache-style, nginx-style, a denial, and derivation.
 - `tests/test_disambiguation.py` — Tests for the probabilistic disambiguation layer.

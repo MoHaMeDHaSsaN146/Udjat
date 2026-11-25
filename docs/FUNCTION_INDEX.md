@@ -6266,6 +6266,12 @@
 |---|---:|---|
 | `main()` | 7 | راجع التنفيذ والـcallers في الملف. |
 
+## scripts/detector_levels.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `main(argv: list[str] | None=None)` | 35 | راجع التنفيذ والـcallers في الملف. |
+
 ## scripts/gate.py
 
 | الدالة / method | السطر | الوصف |
@@ -8822,6 +8828,17 @@
 | `DetectionProbeTests.test_user_agent_detection_does_not_depend_on_names.http(method, url, kw, index)` | 409 | راجع التنفيذ والـcallers في الملف. |
 | `DetectionProbeTests.test_cookie_markup_without_consumer_is_inconclusive(self)` | 418 | راجع التنفيذ والـcallers في الملف. |
 | `DetectionProbeTests.test_cookie_markup_without_consumer_is_inconclusive.http(method, url, kw, index)` | 419 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_detector_levels_harness.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `DetectorLevelsTests.setUpClass(cls)` | 22 | راجع التنفيذ والـcallers في الملف. |
+| `DetectorLevelsTests.tearDownClass(cls)` | 27 | راجع التنفيذ والـcallers في الملف. |
+| `DetectorLevelsTests.test_every_level_reaches_its_expected_verdict(self)` | 31 | راجع التنفيذ والـcallers في الملف. |
+| `DetectorLevelsTests.test_the_control_level_is_never_positive(self)` | 39 | راجع التنفيذ والـcallers في الملف. |
+| `DetectorLevelsTests.test_every_case_covers_all_four_levels(self)` | 46 | راجع التنفيذ والـcallers في الملف. |
+| `DetectorLevelsTests.test_no_level_needs_more_than_the_context_budget(self)` | 52 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_differential.py
 
