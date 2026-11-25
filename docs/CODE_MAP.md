@@ -73,6 +73,7 @@
 - `app/capabilities/api_schema_exposure_probe.py` — An API schema served to an anonymous caller.
 - `app/capabilities/api_version_rollback.py` — Older API versions of a protected route are still served.
 - `app/capabilities/authenticated_cache_probe.py` — Is an authenticated page storable by a shared cache?
+- `app/capabilities/autocomplete_probe.py` — A password field the browser is allowed to remember and autofill.
 - `app/capabilities/balance_inflation.py` — Balance inflation: does an order update accept a client quantity before a refund?
 - `app/capabilities/base.py` — Shared, transport-injectable context for capability modules.
 - `app/capabilities/bola_object_read.py` — BOLA object read: replay one object URL with an owner and a peer session.
@@ -643,6 +644,7 @@
 - `tests/test_authz.py` — Real loopback authorization matrix, denial controls and pre-send refusals.
 - `tests/test_authz_capture_url.py` — The authz bridge must skip malformed capture URLs, not crash the scan.
 - `tests/test_authz_matrix.py` — Regression tests for the GET-only object-id + authorization matrix.
+- `tests/test_autocomplete_probe.py` — Autocomplete: only password inputs without the attribute are reported.
 - `tests/test_backup_wsdl_checks.py` — Fixtures for the backup-file and WSDL checks (2026-11-12).
 - `tests/test_body_format_guard.py` — Response content-type / header guards for body-format evidence (2026-10-27).
 - `tests/test_bridge_queue.py` — The suggestion queue must describe probes, not pages.
@@ -1685,6 +1687,7 @@ CREATE TABLE IF NOT EXISTS playbook_experience (
 
 - `playbooks/api-schema-exposure.yaml`
 - `playbooks/authorization-matrix.yaml`
+- `playbooks/autocomplete.yaml`
 - `playbooks/backup-file-probe.yaml`
 - `playbooks/basket-negative-quantity.yaml`
 - `playbooks/boolean-param-access.yaml`
