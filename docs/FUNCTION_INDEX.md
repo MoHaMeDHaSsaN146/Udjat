@@ -6279,7 +6279,9 @@
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `main(argv: list[str] | None=None)` | 35 | راجع التنفيذ والـcallers في الملف. |
+| `_load_lab(path: str)` | 37 | Import another lab module (its ``serve()`` and ``CASES``) from a file. |
+| `_load_cases(path: str)` | 53 | Read a case file: the same shape as ``CASES``, as JSON. |
+| `main(argv: list[str] | None=None)` | 59 | راجع التنفيذ والـcallers في الملف. |
 
 ## scripts/gate.py
 

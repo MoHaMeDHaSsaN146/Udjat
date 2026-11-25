@@ -29,23 +29,57 @@ for entry in (REPO_ROOT, REPO_ROOT / "tests"):
     if str(entry) not in sys.path:
         sys.path.insert(0, str(entry))
 
-from lab_app.detector_levels import LEVELS, run_all, serve  # noqa: E402
+from lab_app import detector_levels as default_lab  # noqa: E402
+from lab_app.detector_levels import LEVELS as LAB_LEVELS  # noqa: E402
+from lab_app.detector_levels import run_all  # noqa: E402
+
+
+def _load_lab(path: str):
+    """Import another lab module (its ``serve()`` and ``CASES``) from a file.
+
+    ``labs/`` is not in the distributed tree, so a lab another agent keeps
+    outside the package is loaded by path instead of being copied here.
+    """
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("udjat_extra_lab", path)
+    if spec is None or spec.loader is None:
+        raise SystemExit(f"cannot load lab from {path}")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def _load_cases(path: str) -> tuple:
+    """Read a case file: the same shape as ``CASES``, as JSON."""
+    data = json.loads(Path(path).read_text(encoding="utf-8"))
+    return tuple(data["cases"] if isinstance(data, dict) else data)
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--only", action="append", default=[],
                         help="case id to run (repeatable); default: all")
-    parser.add_argument("--levels", nargs="+", default=list(LEVELS),
-                        choices=list(LEVELS))
+    parser.add_argument("--levels", nargs="+", default=list(LAB_LEVELS))
     parser.add_argument("--json", action="store_true",
                         help="machine-readable rows instead of a table")
+    parser.add_argument("--lab", help="path to another lab module with "
+                                       "serve() and CASES")
+    parser.add_argument("--cases", help="path to a JSON case file")
     args = parser.parse_args(argv)
 
-    server, base = serve()
+    lab = _load_lab(args.lab) if args.lab else default_lab
+    cases = _load_cases(args.cases) if args.cases else lab.CASES
+    levels = tuple(LAB_LEVELS)
+    unknown = [level for level in args.levels if level not in levels]
+    if unknown:
+        raise SystemExit(f"unknown level(s) {unknown}; the case file uses "
+                         f"{list(levels)}")
+
+    server, base = lab.serve()
     try:
         requested = tuple(dict.fromkeys(args.only))
-        rows = [row for row in run_all(base, only=requested)
+        rows = [row for row in run_all(base, only=requested, cases=cases)
                 if row["level"] in args.levels]
     finally:
         server.shutdown()

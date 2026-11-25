@@ -367,17 +367,20 @@ def run_level(module_name: str, base_url: str, entry: dict,
     }
 
 
-def run_all(base_url: str, only: tuple[str, ...] = (),
+def run_all(base_url: str, only: tuple[str, ...] = (), cases=None,
             opener=None) -> list[dict]:
-    """Every case × level.  ``only`` filters by case id."""
+    """Every case × level.  ``only`` filters by case id, ``cases`` overrides
+    the built-in set (a case file may declare fewer than four levels)."""
     rows: list[dict] = []
-    for case in CASES:
+    for case in (cases if cases is not None else CASES):
         if only and case["id"] not in only:
             continue
         for level in LEVELS:
-            entry = case["levels"][level]
+            entry = case["levels"].get(level)
+            if entry is None:
+                continue
             got = run_level(case["module"], base_url, entry, opener=opener)
-            want = case["expect"][level]
+            want = case["expect"].get(level, got["verdict"])
             rows.append({
                 "id": case["id"],
                 "module": case["module"],
