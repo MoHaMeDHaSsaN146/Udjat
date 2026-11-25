@@ -209,6 +209,7 @@ This round proved that "the file was quiet for N minutes" is **not** a handoff. 
 4. Commit your own files before handing off, and state the commit hash and file list in the log. A handoff is a commit plus a release line, not a timeout.
 5. On an overlapping edit, stop immediately, record both hashes/timestamps, and resolve ownership before continuing. Never "fix it quietly" in another agent's uncommitted file.
 6. Do not run a full suite while another agent may edit the tree. Freeze, record the exact tree hash/`git status`, and only then run the gate.
+7. **`app/playbook_engine.py` belongs to agent-1** (operator directive 2026-11-25). agent-2 reviews agent-1's changes to it and does not edit it; agent-1 answers review requests with a patch or a commit, never a request to "just test it". The matcher is shared by every detector, so a change there needs a focused run of `test_tech_product_scope` + `test_playbook_category_enum` + `test_phase16` before handoff.
 
 ## Deep Training/ (operator live-lab material — never committed)
 
