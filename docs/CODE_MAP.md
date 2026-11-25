@@ -1719,6 +1719,7 @@ CREATE TABLE IF NOT EXISTS playbook_experience (
 - `playbooks/dotenv-exposure.yaml`
 - `playbooks/email-header-injection.yaml`
 - `playbooks/encoding-oracle-probe.yaml`
+- `playbooks/esi-markers.yaml`
 - `playbooks/etag-inode.yaml`
 - `playbooks/feature-flag-bypass.yaml`
 - `playbooks/file-upload-probe.yaml`
@@ -1753,6 +1754,7 @@ CREATE TABLE IF NOT EXISTS playbook_experience (
 - `playbooks/orm-injection.yaml`
 - `playbooks/otp-rate-limit-check.yaml`
 - `playbooks/password-spray-check.yaml`
+- `playbooks/path-normalization-bypass.yaml`
 - `playbooks/path-relative-stylesheet-import.yaml`
 - `playbooks/phpinfo-page-exposed.yaml`
 - `playbooks/price-tamper-accepted.yaml`
