@@ -47,6 +47,8 @@ Matcher design — 2026-10-22 evidence scoring (replaces count-ratio):
 
 from __future__ import annotations
 
+from functools import lru_cache
+
 import binascii
 import base64
 import json
@@ -2630,6 +2632,7 @@ def _draft_without_identity(pb: "Playbook", finding: dict,
     return not any(tok in hay for tok in identity)
 
 
+@lru_cache(maxsize=4096)
 def _tech_products(text: str | None) -> set[str]:
     """Products a banner (or a draft's identity) actually names.
 
@@ -3228,6 +3231,12 @@ def _describes_missing_token(playbook: Playbook) -> bool:
     text = " ".join([str(playbook.id).replace("-", " "), str(playbook.id),
                      str(playbook.trigger.indicator or ""),
                      str(playbook.trigger.context or "")])
+    return _describes_missing_token_text(text)
+
+
+@lru_cache(maxsize=4096)
+def _describes_missing_token_text(text: str) -> bool:
+    """``_describes_missing_token`` on the draft's text alone (cached)."""
     if not _CSRF_SUBJECT_RE.search(text):
         return False
     if _CSRF_NOT_FORM_RE.search(text):
@@ -3855,6 +3864,10 @@ def match_all(
         draft_hay = _draft_identity_hay(f, evidence)
         draft_formats = {tok[len("body:"):] for tok in evidence
                          if tok.startswith("body:")}
+        # Both are functions of THIS finding, not of the draft: recomputing
+        # them inside the draft loop cost 196k calls for a 2k x 98 pass.
+        finding_identity = _tech_identity_tokens(f)
+        finding_observed = observed_http_facts(f)
         boost, boost_note = boosts.get(host, (1.0, ""))
         for pb, ind_kws, ctx_kws in pbkws:
             # Safety suppression (applies_to / exclude) is NEVER bypassed by
@@ -3877,8 +3890,8 @@ def match_all(
                                          main_tokens, json_tokens,
                                          model=model, evidence=evidence,
                                          evidence_fields=ev_fields,
-                                         identity_tokens=_tech_identity_tokens(f),
-                                         observed=observed_http_facts(f))
+                                         identity_tokens=finding_identity,
+                                         observed=finding_observed)
             if score < SUGGEST_THRESHOLD and not force and not override:
                 continue
             prior, prior_note = _prior_for(stats, pb.id, kind, tech, service_id)
