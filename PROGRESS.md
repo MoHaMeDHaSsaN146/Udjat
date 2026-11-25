@@ -7365,3 +7365,39 @@ gated on the focused tests for the files it touches; one full suite runs once,
 when every agent has finished its rounds. Documentation regeneration
 (`scripts/update_docs.py`) still runs per commit. A suite was running when the
 instruction arrived and was stopped by it, not by a failure.
+
+## Full-suite round, 2026-11-25 (agent-1) — three red gates closed
+
+The full suite ran twice on Kali. First run: `Ran 4224 tests in 1995.717s —
+FAILED (failures=3, skipped=2)`. All three were mine and are fixed in
+**f19ce1d**:
+
+- three playbooks declared keywords containing spaces
+  (`method-access-bypass`, `service-worker-import`, `webauthn-rp`); the schema
+  accepts `[a-z0-9][a-z0-9._-]{0,39}`, so the loader skipped all three files
+  silently. Fixed to `method-bypass`, `service-worker`, `rp-id`.
+- `test_csrf_token_suppression` scope: `csrf-form-surface` does claim "no hidden
+  anti-CSRF token", so the missing-token suppression rule must cover it; it is
+  now in the pinned scope set and asserted to be suppressed when a token is
+  visible.
+- `app/playbook_engine.py`: a playbook may quote a regex in its `tool_hint`
+  (`(src|href|action)="http://[^"]+`), and `urlsplit` raised
+  `Invalid IPv6 URL` inside `build_corpus_model`, taking the matcher down for
+  every finding. `_safe_url_path` keeps the unparsable span as written.
+
+Final run: `Ran 4233 tests in 1501.126s — FAILED (failures=1, skipped=2)`, no
+errors. The single red is
+`test_tech_product_scope.test_httpd_banner_keeps_httpd_drafts`, which went red
+when `playbooks/mixed-content.yaml` (4e44c6a) raised the corpus document
+frequency of the token `apache`; its two httpd drafts match on `apache` alone
+because their version digits (`2-4-49`) are below the tokenizer floor, so the
+pair fell under `SUGGEST_THRESHOLD`. Owner fix belongs to those drafts (explicit
+keyword) or to a version-aware match in the engine.
+
+Two candidate detectors written during this round — cache poisoning (WSTG 06/23)
+and cookie attributes (WSTG 10/02) — were removed after checking `app/checks.py`:
+both shapes already exist as `check_cache_poisoning_probe` (registered
+`cache-poisoning-probe`) and `checks_pilot/opencode_cookie_flags_missing`
+(registered `opencode.cookie_flags_missing`). `round3-owasp.md` rows 23 and 49
+now point at those owners. `tests/test_cache_poisoning_probe.py`, which the
+duplicate had overwritten, was restored from Git.
