@@ -125,6 +125,9 @@ STOPWORDS = frozenset(
 )
 
 _TOKEN_RE = re.compile(r"[a-z0-9]+")
+# A software version (2.4.49, 1.2, 10.0.19041). Kept whole on the finding side
+# because the tokenizer above splits it into parts the floor then discards.
+_VERSION_RE = re.compile(r"\d+(?:\.\d+){1,3}")
 
 # --- 2026-10-22 evidence scoring constants ---------------------------------
 # p = EVIDENCE_BASE * specificity * field_weight * class_multiplier, capped at
@@ -520,10 +523,16 @@ class Playbook(BaseModel):
             tok = str(entry or "").strip().lower()
             if not tok:
                 continue
-            if not re.fullmatch(r"[a-z0-9][a-z0-9._-]{0,39}", tok):
-                raise ValueError(f"bad declared keyword {entry!r}")
-            if tok not in cleaned:
-                cleaned.append(tok)
+            # 2026-11-25: a multi-word keyword is SPLIT, not rejected. The
+            # loader skips a file that fails validation, so one "path
+            # traversal" silently retired a whole draft (three files died on
+            # this rule before it was measured); the words are the tokens the
+            # matcher would use anyway.
+            for part in tok.split():
+                if not re.fullmatch(r"[a-z0-9][a-z0-9._-]{0,39}", part):
+                    raise ValueError(f"bad declared keyword {entry!r}")
+                if part not in cleaned:
+                    cleaned.append(part)
         if len(cleaned) > 20:
             raise ValueError(f"at most 20 declared keywords, got {len(cleaned)}")
         return cleaned
@@ -2310,6 +2319,13 @@ def _finding_evidence(finding: dict) -> dict[str, float]:
         out[tok] = 1.0
     for tok in _finding_tokens(raw):
         out.setdefault(tok, RAW_JSON_WEIGHT)
+    # 2026-11-25: a tech banner observes a PRODUCT and a VERSION, not only the
+    # words its tokenizer keeps. `Apache/2.4.49` names httpd 2.4.49; without
+    # this the version never reaches evidence at all, so a draft gated on
+    # 2.4.49 could only ever fire on the vendor word.
+    if kind_name == "tech":
+        for tok in _tech_identity_tokens(finding):
+            out.setdefault(tok, 1.0)
     # A capability finding is a first-hand observation by a module that ran
     # the technique (the collector writes kind=capability_*).  Its id is a
     # structural anchor, exactly like a header name: a playbook can name the
@@ -2410,6 +2426,10 @@ def _finding_evidence_fields(finding: dict) -> dict[str, set[str]]:
         "path")
     tag(_finding_tokens(raw), "raw")
     tag(structural_tokens(raw).keys(), "raw")
+    # Mirrors the tech identity tokens _finding_evidence adds: same field, so
+    # the tier gate can never see a token the score did not.
+    if str(finding.get("kind") or "").lower() == "tech":
+        tag(_tech_identity_tokens(finding), "value")
     kind_lower = str(finding.get("kind") or "").lower()
     if kind_lower.startswith("capability_"):
         try:
@@ -2950,6 +2970,14 @@ def _tech_identity_tokens(finding: dict) -> set[str]:
     value = str(finding.get("value") or "")
     payload = value.split(":", 1)[1] if ":" in value and "://" not in value else value
     tokens = set(_TOKEN_RE.findall(payload.lower()))
+    # 2026-11-25: version-aware identity. `_TOKEN_RE` splits on every
+    # non-alphanumeric, so `Apache/2.4.49` becomes `2`,`4`,`49` and the 3-char
+    # floor drops the first two — the version names nothing, and a draft gated
+    # on 2.4.49 could never fire on the banner that proves it. The version is
+    # one identity token in both the dotted and the id-dashed spelling.
+    for version in _VERSION_RE.findall(payload):
+        tokens.add(version)
+        tokens.add(version.replace(".", "-"))
     # A banner names its product, not just its vendor: `Apache-Coyote/1.1`
     # also contributes `tomcat`, so a draft scoped to Tomcat can still fire
     # while an httpd/Struts/Superset draft cannot borrow the vendor word.

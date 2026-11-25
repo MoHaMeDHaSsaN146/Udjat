@@ -1,8 +1,8 @@
 id: opencode4-apache-server-status
 category: INFO
 trigger:
-  indicator: Apache server-status exposure
-  context: GET /server-status and confirm the Apache status module is exposed.
+  indicator: Apache HTTP Server /server-status exposure (httpd mod_status)
+  context: GET /server-status on an Apache httpd host and confirm the mod_status page is exposed.
 technique: GET /server-status and confirm the Apache status module is exposed.
 tool_hint: One bounded GET; status, headers, and fixed markers only.
 confidence: low
@@ -28,8 +28,14 @@ references:
 - https://portswigger.net/web-security/information-disclosure
 - https://portswigger.net/web-security/information-disclosure
 tier: draft
+# 2026-11-25: httpd is the identity token a versioned Apache banner exposes
+# (`_tech_products` maps it), and 2.4.49 is the version token the finding now
+# carries; without both the draft could not clear the threshold on the banner
+# that scopes it. server-status/mod_status split to words by the tokenizer.
 keywords:
 - apache
+- httpd
+- 2.4.49
 - server-status
-- exposure
+- mod_status
 needs_structural_signal: false

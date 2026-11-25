@@ -58,6 +58,32 @@ class TechProductTable(unittest.TestCase):
         self.assertEqual(pe._tech_products("Apache build"), set())
 
 
+class TechVersionIdentity(unittest.TestCase):
+    """A version names the draft; it must survive the finding tokenizer.
+
+    Measured 2026-11-25: ``Apache/2.4.49`` tokenized to ``apache``, ``2``,
+    ``4``, ``49``; the 3-char floor dropped two of them and ``49`` matches
+    nothing, so a 2.4.49 draft could never fire on the banner that proves it.
+    """
+
+    def test_version_survives_the_tokenizer_floor(self):
+        tokens = pe._tech_identity_tokens(_tech("Apache/2.4.49"))
+        self.assertIn("2.4.49", tokens, "dotted version must stay one token")
+        self.assertIn("2-4-49", tokens, "id spelling must stay one token")
+        self.assertIn("httpd", tokens)
+
+    def test_multiword_declared_keyword_is_split_not_fatal(self):
+        # A rejected keyword retires the whole file (the loader skips a schema
+        # failure), so "path traversal" must become two tokens, not an error.
+        playbook = pe.Playbook(
+            id="unit-multiword-keyword", category="INFO",
+            trigger={"indicator": "unit test indicator"},
+            keywords=["path traversal"], steps=["one"],
+        )
+        self.assertIn("path", playbook.keywords)
+        self.assertIn("traversal", playbook.keywords)
+
+
 class TechProductScope(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
