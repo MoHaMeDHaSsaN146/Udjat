@@ -74,6 +74,7 @@
 - `app/capabilities/api_version_rollback.py` — Older API versions of a protected route are still served.
 - `app/capabilities/authenticated_cache_probe.py` — Is an authenticated page storable by a shared cache?
 - `app/capabilities/autocomplete_probe.py` — A password field the browser is allowed to remember and autofill.
+- `app/capabilities/backup_file_probe.py` — Is a build or database backup served from the web root?
 - `app/capabilities/balance_inflation.py` — Balance inflation: does an order update accept a client quantity before a refund?
 - `app/capabilities/base.py` — Shared, transport-injectable context for capability modules.
 - `app/capabilities/bola_object_read.py` — BOLA object read: replay one object URL with an owner and a peer session.
@@ -110,6 +111,7 @@
 - `app/capabilities/graphql_alias_probe.py` — Does one GraphQL request evaluate the same field under three aliases?
 - `app/capabilities/graphql_batching_probe.py` — Does the GraphQL endpoint execute an array of operations in one request?
 - `app/capabilities/graphql_depth_probe.py` — GraphQL depth: does the server cap a recursive selection?
+- `app/capabilities/graphql_introspection_probe.py` — Does a GraphQL endpoint answer the introspection query?
 - `app/capabilities/graphql_suggestion_probe.py` — Does a GraphQL endpoint leak schema names through field suggestions?
 - `app/capabilities/grpc_reflection_probe.py` — gRPC server reflection: the service catalogue answered without auth.
 - `app/capabilities/host_header_probe.py` — Is an attacker-chosen host reflected into a link the page hands out?
@@ -138,6 +140,7 @@
 - `app/capabilities/oauth_request_review_probe.py` — Does a captured authorization request drop the parameters that bind it?
 - `app/capabilities/object_existence_oracle_probe.py` — Does an object endpoint answer "exists" and "does not exist" differently?
 - `app/capabilities/oidc_discovery_probe.py` — The OpenID discovery document advertises the identity provider's surface.
+- `app/capabilities/open_redirect_probe.py` — Does a redirect parameter carry an attacker-chosen host?
 - `app/capabilities/orm_injection_probe.py` — A parameter reaches an ORM query language (HQL/JPQL), not just SQL.
 - `app/capabilities/otp_reset_flow.py` — OTP reset flow: is the one-time code disclosed by the reset response?
 - `app/capabilities/padding_oracle_probe.py` — Does a decrypting endpoint answer a flipped byte differently from garbage?
