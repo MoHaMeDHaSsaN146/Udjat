@@ -22,7 +22,8 @@ _WEAK = ("implicit", "password")
 
 def run(ctx: Context) -> list[Result]:
     parts = urllib.parse.urlsplit(ctx.base_url)
-    url = f"{parts.scheme}://{parts.netloc}/.well-known/openid-configuration"
+    prefix = parts.path.rstrip("/")
+    url = f"{parts.scheme}://{parts.netloc}{prefix}/.well-known/openid-configuration"
     response = ctx.get(url)
     status = int(response.get("status") or 0)
     body = text(response)[:200000]
