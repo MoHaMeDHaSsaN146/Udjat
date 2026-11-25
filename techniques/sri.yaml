@@ -1,0 +1,25 @@
+id: sri
+title: "Cross-origin asset loads without Subresource Integrity"
+category: CONFIG
+severity: low
+safety_class: read_only
+preconditions:
+  - html_target
+endpoint_archetype: html_document
+probe:
+  type: http
+  method: GET
+  mutate: {}
+oracle:
+  type: content_similarity
+  expect: "a script/link tag with a foreign host and no integrity attribute"
+  control: "an integrity hash, or a same-origin asset"
+controls:
+  - "one GET; same-origin assets are not judged"
+false_positive_notes: >
+  A same-origin script is the control.  A CDN that pins a version but has no
+  integrity hash is still a finding: the file can change under the version.
+references:
+  - "https://developer.mozilla.org/en-US/docs/Web/Security/Subresource_Integrity"
+  - "https://cwe.mitre.org/data/definitions/353.html"
+tier: draft

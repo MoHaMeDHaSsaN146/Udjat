@@ -1,0 +1,24 @@
+id: sri
+category: CONFIG
+trigger:
+  indicator: "A cross-origin script or stylesheet has no integrity attribute"
+  context: "a page that loads a CDN bundle without SRI"
+keywords: ["capabilitysriprobe", "sri", "integrity", "cdn", "supply-chain"]
+technique: "Read the page once and list the foreign hosts whose script/link tags lack integrity. Report the hosts; remediation is an integrity hash plus crossorigin."
+tool_hint: "curl -s https://<target>/ | grep -oE '<script[^>]+src=\"https?://[^\"]+\"[^>]*>'"
+confidence: high
+severity: low
+auto_try: false
+requires_second_confirmation: false
+source: "MDN Subresource Integrity"
+notes: "Low severity; a supply-chain precondition."
+steps:
+  - "Start from the capability finding and the hosts."
+  - "Confirm the asset is third-party (foreign host)."
+  - "Report the host and the tag; remediation is SRI."
+verification:
+  true_positive: "A foreign script/link tag without integrity."
+  false_positive: "A same-origin asset or a tag with integrity."
+references:
+  - "https://cwe.mitre.org/data/definitions/353.html"
+tier: tested
