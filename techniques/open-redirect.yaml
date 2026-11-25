@@ -1,0 +1,30 @@
+id: open-redirect
+title: "A redirect parameter carries an attacker-chosen host"
+category: INPVAL
+severity: medium
+safety_class: read_only
+preconditions:
+  - redirect_route_reachable
+  - redirect_parameter_accepted
+endpoint_archetype: redirect_endpoint
+probe:
+  type: http
+  method: GET
+  mutate: {}
+oracle:
+  type: reflection
+  expect: "Location carries a reserved .invalid canary only when it is sent in the parameter"
+  control: "the same route without the parameter points elsewhere"
+controls:
+  - "three GETs per parameter, no redirect followed"
+  - "the canary is a reserved .invalid host and is never contacted"
+  - "a meta-refresh or script sink is a candidate, not a confirmation"
+false_positive_notes: >
+  A page that echoes the parameter into a link is not a redirect.  Only a
+  Location header proves the server chose the target; a meta refresh or a
+  script assignment is reported as a candidate because the browser, not the
+  server, performs the navigation.
+references:
+  - "https://cheatsheetseries.owasp.org/cheatsheets/Unvalidated_Redirects_and_Forwards_Cheat_Sheet.html"
+  - "https://cwe.mitre.org/data/definitions/601.html"
+tier: draft

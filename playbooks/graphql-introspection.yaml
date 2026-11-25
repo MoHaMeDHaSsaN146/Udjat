@@ -1,0 +1,23 @@
+id: graphql-introspection
+category: INFO
+trigger:
+  indicator: "a GraphQL endpoint answers {__schema{queryType{name}}} with a schema"
+  context: "a /graphql endpoint that kept the development default in production"
+keywords: ["capabilitygraphqlintrospectionprobe", "graphql", "introspection", "schema"]
+technique: "POST the smallest introspection query and read data.__schema. A queryType name and a type list mean introspection is enabled: the schema can be enumerated field by field. An error that says introspection is disabled is negative, and a non-JSON answer is not an endpoint."
+tool_hint: "curl -s -X POST https://<target>/graphql -H 'Content-Type: application/json' -d '{\"query\":\"{__schema{queryType{name}}}\"}'"
+confidence: high
+severity: medium
+auto_try: false
+requires_second_confirmation: false
+source: "OWASP GraphQL Cheat Sheet (read 2026-11-25)"
+notes: "One read-only query. Nothing from the schema is executed; the report names the endpoint and the type count, not the schema itself."
+steps:
+  - "Start from the capability finding; it names the endpoint and the type count."
+  - "Repeat the query with curl and confirm data.__schema."
+  - "Report the endpoint; remediation is disabling introspection outside development."
+verification:
+  true_positive: "data.__schema with a queryType name in the answer."
+  false_positive: "A GraphQL-looking path that answers HTML, or a schema error with no data."
+references:
+  - "https://cheatsheetseries.owasp.org/cheatsheets/GraphQL_Cheat_Sheet.html"

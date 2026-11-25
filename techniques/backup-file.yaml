@@ -1,0 +1,30 @@
+id: backup-file
+title: "A build or database backup is served from the web root"
+category: INFO
+severity: high
+safety_class: read_only
+preconditions:
+  - web_root_reachable
+  - no_soft_404_on_random_name
+endpoint_archetype: static_file
+probe:
+  type: http
+  method: GET
+  mutate: {}
+oracle:
+  type: content_similarity
+  expect: "the body starts with a ZIP local header, a gzip stream or a SQL dump preamble"
+  control: "a random name in the same directory does not return that signature"
+controls:
+  - "fourteen GETs at most; no body is stored"
+  - "the random control name runs first, so a soft-404 cannot be read as a hit"
+  - "a 200 that carries the application's HTML is rejected"
+false_positive_notes: >
+  A server that answers 200 to every path makes every candidate look present;
+  the control request catches that.  A file that is an archive but not the
+  application's data (a public download) still needs the operator to open it
+  before the finding is written up.
+references:
+  - "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/02-Configuration_and_Deployment_Management_Testing/04-Review_Old_Backup_and_Unreferenced_Files_for_Sensitive_Information"
+  - "https://cwe.mitre.org/data/definitions/530.html"
+tier: draft

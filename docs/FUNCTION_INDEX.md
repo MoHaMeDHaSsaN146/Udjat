@@ -7222,6 +7222,22 @@
 | `AutocompleteTests.test_a_bare_password_input_is_a_candidate(self)` | 48 | راجع التنفيذ والـcallers في الملف. |
 | `AutocompleteTests.test_an_off_attribute_is_negative(self)` | 53 | راجع التنفيذ والـcallers في الملف. |
 
+## tests/test_backup_file_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_handler(files: dict[str, tuple[bytes, int, str]], soft: bool=False)` | 16 | راجع التنفيذ والـcallers في الملف. |
+| `_handler.Handler.log_message(self, *args)` | 18 | راجع التنفيذ والـcallers في الملف. |
+| `_handler.Handler.do_GET(self)` | 21 | راجع التنفيذ والـcallers في الملف. |
+| `_serve(handler)` | 38 | راجع التنفيذ والـcallers في الملف. |
+| `BackupFileTests.setUpClass(cls)` | 46 | راجع التنفيذ والـcallers في الملف. |
+| `BackupFileTests.tearDownClass(cls)` | 58 | راجع التنفيذ والـcallers في الملف. |
+| `BackupFileTests.verdict(self, base)` | 63 | راجع التنفيذ والـcallers في الملف. |
+| `BackupFileTests.test_a_served_zip_is_confirmed(self)` | 69 | راجع التنفيذ والـcallers في الملف. |
+| `BackupFileTests.test_a_clean_404_is_negative(self)` | 74 | راجع التنفيذ والـcallers في الملف. |
+| `BackupFileTests.test_a_soft_404_is_not_a_hit(self)` | 79 | راجع التنفيذ والـcallers في الملف. |
+| `BackupFileTests.test_the_signatures_are_read_from_the_bytes(self)` | 84 | راجع التنفيذ والـcallers في الملف. |
+
 ## tests/test_backup_wsdl_checks.py
 
 | الدالة / method | السطر | الوصف |
@@ -9527,6 +9543,22 @@
 | `GraphQLDepthTests.test_disabled_introspection_is_blocked_with_the_reason(self)` | 98 | راجع التنفيذ والـcallers في الملف. |
 | `GraphQLDepthTests.test_schema_without_a_cycle_is_blocked(self)` | 103 | راجع التنفيذ والـcallers في الملف. |
 
+## tests/test_graphql_introspection_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_handler(mode: str)` | 14 | راجع التنفيذ والـcallers في الملف. |
+| `_handler.Handler.log_message(self, *args)` | 16 | راجع التنفيذ والـcallers في الملف. |
+| `_handler.Handler.do_POST(self)` | 19 | راجع التنفيذ والـcallers في الملف. |
+| `_serve(handler)` | 42 | راجع التنفيذ والـcallers في الملف. |
+| `GraphqlIntrospectionTests.setUpClass(cls)` | 50 | راجع التنفيذ والـcallers في الملف. |
+| `GraphqlIntrospectionTests.tearDownClass(cls)` | 60 | راجع التنفيذ والـcallers في الملف. |
+| `GraphqlIntrospectionTests.verdict(self, base)` | 65 | راجع التنفيذ والـcallers في الملف. |
+| `GraphqlIntrospectionTests.test_an_answered_schema_is_confirmed(self)` | 72 | راجع التنفيذ والـcallers في الملف. |
+| `GraphqlIntrospectionTests.test_a_disabled_introspection_is_negative(self)` | 77 | راجع التنفيذ والـcallers في الملف. |
+| `GraphqlIntrospectionTests.test_a_non_graphql_answer_is_negative(self)` | 81 | راجع التنفيذ والـcallers في الملف. |
+| `GraphqlIntrospectionTests.test_no_route_is_blocked(self)` | 85 | راجع التنفيذ والـcallers في الملف. |
+
 ## tests/test_graphql_probes.py
 
 | الدالة / method | السطر | الوصف |
@@ -10683,6 +10715,21 @@
 | `OpenRedirectPreconditionTests._matches(self)` | 41 | راجع التنفيذ والـcallers في الملف. |
 | `OpenRedirectPreconditionTests.test_a_form_field_name_alone_is_not_queued(self)` | 45 | راجع التنفيذ والـcallers في الملف. |
 | `OpenRedirectPreconditionTests.test_a_url_shaped_value_still_reaches_the_redirect_bridge(self)` | 52 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_open_redirect_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `NoRedirect.redirect_request(self, *args, **kwargs)` | 17 | راجع التنفيذ والـcallers في الملف. |
+| `Handler.log_message(self, *args)` | 25 | راجع التنفيذ والـcallers في الملف. |
+| `Handler.do_GET(self)` | 28 | راجع التنفيذ والـcallers في الملف. |
+| `OpenRedirectTests.setUpClass(cls)` | 54 | راجع التنفيذ والـcallers في الملف. |
+| `OpenRedirectTests.tearDownClass(cls)` | 60 | راجع التنفيذ والـcallers في الملف. |
+| `OpenRedirectTests.verdict(self, path)` | 64 | راجع التنفيذ والـcallers في الملف. |
+| `OpenRedirectTests.test_a_controlled_location_is_confirmed(self)` | 71 | راجع التنفيذ والـcallers في الملف. |
+| `OpenRedirectTests.test_a_meta_refresh_is_only_a_candidate(self)` | 76 | راجع التنفيذ والـcallers في الملف. |
+| `OpenRedirectTests.test_a_missing_route_is_blocked_not_negative(self)` | 81 | راجع التنفيذ والـcallers في الملف. |
+| `OpenRedirectTests.test_no_route_is_blocked(self)` | 88 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_oracles.py
 

@@ -652,6 +652,7 @@
 - `tests/test_authz_capture_url.py` — The authz bridge must skip malformed capture URLs, not crash the scan.
 - `tests/test_authz_matrix.py` — Regression tests for the GET-only object-id + authorization matrix.
 - `tests/test_autocomplete_probe.py` — Autocomplete: only password inputs without the attribute are reported.
+- `tests/test_backup_file_probe.py` — Backup files: a real archive, a clean 404, and a soft-404 that answers HTML.
 - `tests/test_backup_wsdl_checks.py` — Fixtures for the backup-file and WSDL checks (2026-11-12).
 - `tests/test_body_format_guard.py` — Response content-type / header guards for body-format evidence (2026-10-27).
 - `tests/test_bridge_queue.py` — The suggestion queue must describe probes, not pages.
@@ -760,6 +761,7 @@
 - `tests/test_framework_training.py` — Framework-training ingestion rollout.
 - `tests/test_gate_script.py` — The fast gate must include the focused suites it claims to run.
 - `tests/test_graphql_depth_probe.py` — GraphQL depth: schema-driven nesting, an unlimited twin and a limited one.
+- `tests/test_graphql_introspection_probe.py` — GraphQL introspection: enabled, disabled, and an endpoint that is not GraphQL.
 - `tests/test_graphql_probes.py` — GraphQL batching and three-alias amplification: accepted twins and controls.
 - `tests/test_graphql_suggestion_probe.py` — GraphQL suggestions: a leaked field name, a plain error, and a gate.
 - `tests/test_grpc_reflection_probe.py` — gRPC reflection probe: parser proof and a real h2c server.
@@ -827,6 +829,7 @@
 - `tests/test_onboarding.py` — Regression tests for the one-shot, gated onboarding POST.
 - `tests/test_open_redirect_bypass_levels.py` — Before/after: the open-redirect spellings against three filter shapes.
 - `tests/test_open_redirect_precondition.py` — A form field named `url` is not, by itself, a redirect sink.
+- `tests/test_open_redirect_probe.py` — Open redirect: a Location the caller chose, a meta refresh, and a refusal.
 - `tests/test_oracles.py` — Regression tests for app.oracles: every branch of the decision rule.
 - `tests/test_origins.py` — بدون وصف على مستوى الملف
 - `tests/test_orm_injection_probe.py` — ORM injection: the parser's own error is the signal, never a valid clause.
@@ -1702,6 +1705,7 @@ CREATE TABLE IF NOT EXISTS playbook_experience (
 - `playbooks/authorization-matrix.yaml`
 - `playbooks/autocomplete.yaml`
 - `playbooks/backup-file-probe.yaml`
+- `playbooks/backup-file.yaml`
 - `playbooks/basket-negative-quantity.yaml`
 - `playbooks/boolean-param-access.yaml`
 - `playbooks/cache-poisoning-probe.yaml`
@@ -1730,6 +1734,7 @@ CREATE TABLE IF NOT EXISTS playbook_experience (
 - `playbooks/forged-feedback.yaml`
 - `playbooks/format-string.yaml`
 - `playbooks/graphql-introspection-exposure.yaml`
+- `playbooks/graphql-introspection.yaml`
 - `playbooks/header-route-override.yaml`
 - `playbooks/heartbleed-weak-ssl.yaml`
 - `playbooks/host-header-injection.yaml`
@@ -1754,6 +1759,7 @@ CREATE TABLE IF NOT EXISTS playbook_experience (
 - `playbooks/object-existence-oracle.yaml`
 - `playbooks/oidc-discovery.yaml`
 - `playbooks/open-redirect-probe.yaml`
+- `playbooks/open-redirect.yaml`
 - `playbooks/orm-injection.yaml`
 - `playbooks/otp-rate-limit-check.yaml`
 - `playbooks/password-spray-check.yaml`
