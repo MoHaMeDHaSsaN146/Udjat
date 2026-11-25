@@ -1,0 +1,25 @@
+id: cypher-injection
+category: INPVAL
+trigger:
+  indicator: "An unbalanced quote produces Neo.ClientError / Cypher syntax text"
+  context: "a graph search endpoint built with string concatenation"
+keywords: ["capabilitycypherinjectionprobe", "cypher", "neo4j", "graph", "injection"]
+technique: "Send a benign value then an unbalanced quote. A Neo4j/Cypher parser error that the baseline does not carry means the value reaches the query text. Never send a valid MATCH."
+tool_hint: "curl -s 'https://<target>/graph?q=%27' and read the exception class"
+confidence: medium
+severity: high
+auto_try: false
+requires_second_confirmation: false
+source: "HackTricks — Cypher injection (Neo4j)"
+notes: "Candidate only; no node is ever read."
+steps:
+  - "Start from the capability finding and the parameter."
+  - "Repeat with curl and compare with the benign value."
+  - "Identify Neo4j from the exception; do not attempt a MATCH."
+  - "Report the parameter and the exception."
+verification:
+  true_positive: "The Cypher error appears for a quote and not for the baseline."
+  false_positive: "A plain SQL error or the same trace on every input."
+references:
+  - "https://cwe.mitre.org/data/definitions/89.html"
+tier: tested
