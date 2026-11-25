@@ -1,0 +1,25 @@
+id: etag-inode
+title: "Apache ETag discloses inode, size and mtime"
+category: INFO
+severity: low
+safety_class: read_only
+preconditions:
+  - http_target
+endpoint_archetype: static_file
+probe:
+  type: http
+  method: GET
+  mutate: {}
+oracle:
+  type: header_delta
+  expect: 'an ETag of the form "inode-size-mtime"'
+  control: "a hex ETag (nginx) or no ETag"
+controls:
+  - "one GET; only the header is read"
+false_positive_notes: >
+  A hex ETag is the control.  A triple only proves the server format, not that
+  the file is sensitive.
+references:
+  - "https://owasp.org/www-project-web-security-testing-guide/"
+  - "https://cwe.mitre.org/data/definitions/200.html"
+tier: draft

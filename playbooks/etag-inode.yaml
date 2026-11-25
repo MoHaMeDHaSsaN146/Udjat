@@ -1,0 +1,24 @@
+id: etag-inode
+category: INFO
+trigger:
+  indicator: 'ETag header of the form "1234-5678-1699999999"'
+  context: "Apache with FileETag INode enabled"
+keywords: ["capabilityetaginodeprobe", "etag", "inode", "apache", "metadata"]
+technique: "Read one response header. A three-number ETag discloses the inode, size and mtime; report it as metadata, not a vulnerability."
+tool_hint: "curl -sI https://<target>/ | grep -i etag"
+confidence: high
+severity: low
+auto_try: false
+requires_second_confirmation: false
+source: "OWASP WSTG configuration testing"
+notes: "Low severity; useful for correlation across hosts."
+steps:
+  - "Start from the capability finding and the triple."
+  - "Confirm the server is Apache and FileETag includes INode."
+  - "Report the header; remediation is FileETag MTime Size."
+verification:
+  true_positive: "An ETag with three numeric segments."
+  false_positive: "A hex ETag, no ETag, or a quoted hash."
+references:
+  - "https://cwe.mitre.org/data/definitions/200.html"
+tier: tested
