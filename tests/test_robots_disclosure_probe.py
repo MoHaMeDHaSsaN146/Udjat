@@ -17,7 +17,12 @@ class Handler(http.server.BaseHTTPRequestHandler):
         pass
 
     def do_GET(self):  # noqa: N802
-        if Handler.mode == "sitemap" and self.path == "/sitemap.xml":
+        if Handler.mode == "subpath":
+            if self.path == "/sub/robots.txt":
+                status, body = 200, "User-agent: *\nDisallow: /internal\n"
+            else:
+                status, body = 404, "not found"
+        elif Handler.mode == "sitemap" and self.path == "/sitemap.xml":
             status, body = 200, "<urlset><url><loc>https://x/admin/panel</loc></url></urlset>"
         elif Handler.mode == "missing":
             status, body = 404, "not found"
@@ -64,6 +69,18 @@ class RobotsTests(unittest.TestCase):
         result = self._run("sitemap")
         self.assertEqual(result.verdict, "candidate", result.evidence)
         self.assertIn("/admin/panel", result.raw["paths"])
+
+    def test_a_robots_file_under_a_sub_path_is_read(self):
+        # The lab gap: a site mounted under a prefix serves /sub/robots.txt and
+        # returns 404 at the root, so the root-only probe called it negative.
+        Handler.mode = "subpath"
+        ctx = Context(
+            self.base,
+            profile={"settings": {"robots_path": "/sub/robots.txt"}},
+            opener=urllib.request.urlopen)
+        result = module.run(ctx)[0]
+        self.assertEqual(result.verdict, "candidate", result.evidence)
+        self.assertIn("/internal", result.raw["paths"])
 
 
 if __name__ == "__main__":

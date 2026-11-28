@@ -19,12 +19,17 @@ class Handler(http.server.BaseHTTPRequestHandler):
         pass
 
     def do_GET(self):  # noqa: N802
-        value = urllib.parse.parse_qs(
-            urllib.parse.urlsplit(self.path).query).get("q", [""])[0]
+        query = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
+        value = query.get("q", [""])[0]
+        second = query.get("name", [""])[0]
         if Handler.mode == "interp" and value == "${date:yyyy}":
             body = "year: " + str(datetime.datetime.now().year)
+        elif Handler.mode == "interp_second" and second == "${date:yyyy}":
+            # Only the SECOND parameter reaches the interpolator; the first is
+            # echoed. Trying one parameter only would call this negative.
+            body = "year: " + str(datetime.datetime.now().year)
         else:
-            body = "echo: " + value
+            body = "echo: " + value + second
         raw = body.encode()
         self.send_response(200)
         self.send_header("Content-Length", str(len(raw)))
@@ -54,6 +59,12 @@ class InterpTests(unittest.TestCase):
 
     def test_a_reflected_literal_is_negative(self):
         self.assertEqual(self._run("echo").verdict, "negative")
+
+    def test_a_second_parameter_is_probed(self):
+        ctx = Context(self.base + "&name=y", opener=urllib.request.urlopen)
+        Handler.mode = "interp_second"
+        result = module.run(ctx)[0]
+        self.assertEqual(result.verdict, "candidate", result.evidence)
 
     def test_no_parameter_is_blocked(self):
         ctx = Context("http://127.0.0.1:9/", opener=urllib.request.urlopen)

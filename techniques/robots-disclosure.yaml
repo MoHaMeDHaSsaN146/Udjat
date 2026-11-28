@@ -16,6 +16,7 @@ oracle:
   control: "no robots.txt, or entries that are all public paths"
 controls:
   - "the file is public; the probe never requests the listed paths"
+  - "a site mounted under a prefix is read at `settings.robots_path` (e.g. /sub/robots.txt), and its sitemap is read beside it, because the root path answers 404"
 false_positive_notes: >
   A Disallow for /shop or /cart is normal.  Only entries that name admin,
   backup, staging or config paths are reported, and the paths are listed for

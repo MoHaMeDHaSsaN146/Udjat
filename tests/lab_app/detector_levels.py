@@ -30,6 +30,7 @@ capability module.
 from __future__ import annotations
 
 import base64
+import datetime
 import http.server
 import importlib
 import json
@@ -189,6 +190,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
                                   .encode())
             return self._send(403, b"forbidden")
 
+        if self._extra(path, query):
+            return
+
         self._send(404, b"not found")
 
     def do_HEAD(self):  # noqa: N802
@@ -218,7 +222,57 @@ class Handler(http.server.BaseHTTPRequestHandler):
                                   "application/xml")
             return self._send(200, b"<ok/>", "application/xml")
 
+        if self._extra(path, query):
+            return
+
         self._send(404, b"not found")
+
+    # -- extras: SRI, text interpolation, a robots file under a prefix -----
+    def _extra(self, path: str, query: str) -> bool:
+        """Serve the three shapes the 2026-11-28 extensions add; True if sent."""
+        def done(*args) -> bool:
+            self._send(*args)
+            return True
+
+        if path == "/sri/preload":
+            body = ('<html><link rel="preload" as="script" '
+                    'href="https://cdn.test/app.js"></html>')
+            return done(200, body.encode(), "text/html")
+        if path == "/sri/modulepreload":
+            body = ('<html><link rel="modulepreload" '
+                    'href="https://cdn.test/mod.js"></html>')
+            return done(200, body.encode(), "text/html")
+        if path == "/sri/preload-hashed":
+            body = ('<html><link rel="preload" as="script" '
+                    'integrity="sha384-abc" crossorigin '
+                    'href="https://cdn.test/app.js"></html>')
+            return done(200, body.encode(), "text/html")
+        if path == "/sri/preload-style":
+            body = ('<html><link rel="preload" as="style" '
+                    'href="https://cdn.test/theme.css"></html>')
+            return done(200, body.encode(), "text/html")
+        if path == "/sri/local":
+            body = '<html><link rel="preload" as="script" href="/app.js"></html>'
+            return done(200, body.encode(), "text/html")
+        if path.startswith("/interp/second"):
+            name = self._param(query, "name")
+            q = self._param(query, "q")
+            if name == "${date:yyyy}":
+                body = "year: " + str(datetime.datetime.now().year)
+            else:
+                body = f"echo: {q}{name}"
+            return done(200, body.encode(), "text/plain")
+        if path == "/interp/echo":
+            body = "echo: " + self._param(query, "q") \
+                + self._param(query, "name")
+            return done(200, body.encode(), "text/plain")
+        if path == "/sub/robots.txt":
+            return done(
+                200, b"User-agent: *\nDisallow: /internal\n", "text/plain")
+        if path == "/sub/public/robots.txt":
+            return done(
+                200, b"User-agent: *\nDisallow: /shop\n", "text/plain")
+        return False
 
     @staticmethod
     def _param(query: str, name: str) -> str:
@@ -335,6 +389,46 @@ CASES = (
         },
         "expect": {"L1": "confirmed", "L2": "confirmed", "L3": "confirmed",
                    "control": "negative"},
+    },
+    {
+        "id": "sri_probe",
+        "module": "sri_probe",
+        "levels": {
+            "L1": {"url": "/sri/preload"},
+            "L2": {"url": "/sri/modulepreload"},
+            "L3": {"url": "/sri/preload-style"},
+            "control": {"url": "/sri/local"},
+        },
+        "expect": {"L1": "candidate", "L2": "candidate",
+                   "L3": "candidate", "control": "negative"},
+    },
+    {
+        "id": "text_interpolation_probe",
+        "module": "text_interpolation_probe",
+        "levels": {
+            "L1": {"url": "/interp/second?q=x&name=y"},
+            "L2": {"url": "/interp/second-renamed?q=x&name=y"},
+            "L3": {"url": "/interp/second?name=y&q=x"},
+            "control": {"url": "/interp/echo?q=x&name=y"},
+        },
+        "expect": {"L1": "candidate", "L2": "candidate",
+                   "L3": "candidate", "control": "negative"},
+    },
+    {
+        "id": "robots_disclosure_probe",
+        "module": "robots_disclosure_probe",
+        "levels": {
+            "L1": {"profile": {"settings": {
+                "robots_path": "/sub/robots.txt"}}},
+            "L2": {"url": "/sub", "profile": {"settings": {
+                "robots_path": "sub/robots.txt"}}},
+            "L3": {"url": "/deep/page", "profile": {"settings": {
+                "robots_path": "/sub/robots.txt"}}},
+            "control": {"profile": {"settings": {
+                "robots_path": "/sub/public/robots.txt"}}},
+        },
+        "expect": {"L1": "candidate", "L2": "candidate",
+                   "L3": "candidate", "control": "negative"},
     },
 )
 

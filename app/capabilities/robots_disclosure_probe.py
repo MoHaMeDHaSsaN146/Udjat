@@ -29,7 +29,13 @@ def _sensitive(entries: list[str]) -> list[str]:
 def run(ctx: Context) -> list[Result]:
     parts = urllib.parse.urlsplit(ctx.base_url)
     root = f"{parts.scheme}://{parts.netloc}"
-    robots_url = root + "/robots.txt"
+    # A site mounted under a prefix serves its metadata under that prefix; a
+    # root-only read returns 404 and the disclosure is missed (lab gap).
+    robots_path = str(ctx.setting("robots_path") or "/robots.txt")
+    if not robots_path.startswith("/"):
+        robots_path = "/" + robots_path
+    robots_url = root + robots_path
+    prefix = robots_path.rsplit("/", 1)[0]
     response = ctx.get(robots_url)
     status = int(response.get("status") or 0)
     body = text(response)[:8000]
@@ -44,7 +50,7 @@ def run(ctx: Context) -> list[Result]:
     sensitive = _sensitive(entries)
     sitemap_url, sitemap_status, sitemap_hits = "", 0, []
     if not sensitive:
-        sitemap_url = root + "/sitemap.xml"
+        sitemap_url = root + prefix + "/sitemap.xml"
         sitemap = ctx.get(sitemap_url)
         sitemap_status = int(sitemap.get("status") or 0)
         if sitemap_status == 200:

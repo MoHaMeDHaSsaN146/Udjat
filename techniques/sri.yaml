@@ -16,6 +16,7 @@ oracle:
   control: "an integrity hash, or a same-origin asset"
 controls:
   - "one GET; same-origin assets are not judged"
+  - "a <link> counts for stylesheet, modulepreload, and preload whose `as` is script or style; an image preload is not code and is not judged"
 false_positive_notes: >
   A same-origin script is the control.  A CDN that pins a version but has no
   integrity hash is still a finding: the file can change under the version.

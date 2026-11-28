@@ -19,6 +19,15 @@ class Handler(http.server.BaseHTTPRequestHandler):
     def do_GET(self):  # noqa: N802
         if Handler.mode == "bare":
             body = '<html><script src="https://cdn.test/lib.js"></script></html>'
+        elif Handler.mode == "preload":
+            body = ('<html><link rel="preload" as="script" '
+                    'href="https://cdn.test/app.js"></html>')
+        elif Handler.mode == "modulepreload":
+            body = ('<html><link rel="modulepreload" '
+                    'href="https://cdn.test/mod.js"></html>')
+        elif Handler.mode == "preload_image":
+            body = ('<html><link rel="preload" as="image" '
+                    'href="https://cdn.test/hero.png"></html>')
         elif Handler.mode == "hashed":
             body = ('<html><script src="https://cdn.test/lib.js" '
                     'integrity="sha384-abc" crossorigin></script></html>')
@@ -58,6 +67,20 @@ class SriTests(unittest.TestCase):
 
     def test_a_same_origin_script_is_negative(self):
         self.assertEqual(self._run("local").verdict, "negative")
+
+    def test_a_preloaded_cross_origin_script_is_a_candidate(self):
+        # rel=preload as=script still executes later; the missing integrity
+        # hash is the same edge-case the lab recorded for the stylesheet form.
+        result = self._run("preload")
+        self.assertEqual(result.verdict, "candidate", result.evidence)
+
+    def test_a_modulepreload_without_integrity_is_a_candidate(self):
+        result = self._run("modulepreload")
+        self.assertEqual(result.verdict, "candidate", result.evidence)
+
+    def test_a_preloaded_image_is_not_judged(self):
+        # An image is not code: a missing integrity hash there is not this claim.
+        self.assertEqual(self._run("preload_image").verdict, "negative")
 
 
 if __name__ == "__main__":

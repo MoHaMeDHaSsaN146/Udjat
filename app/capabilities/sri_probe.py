@@ -19,6 +19,14 @@ ANONYMOUS = True
 
 _TAG = re.compile(r"<(script|link)\b[^>]*>", re.I)
 _SRC = re.compile(r'(?:src|href)\s*=\s*["\']([^"\']+)["\']', re.I)
+_REL = re.compile(r'rel\s*=\s*["\']([^"\']+)["\']', re.I)
+_AS = re.compile(r'as\s*=\s*["\']([^"\']+)["\']', re.I)
+# A <link> only loads executable code for these relations. `preload` counts
+# only when it names script or style as the destination; an image has no
+# integrity-or-execute claim. Measured gap: the stylesheet-only filter retired
+# a real edge case the lab recorded (`<link rel=preload as=script>`).
+_CODE_RELATIONS = frozenset({"stylesheet", "modulepreload"})
+_PRELOAD_DESTINATIONS = frozenset({"script", "style"})
 
 
 def run(ctx: Context) -> list[Result]:
@@ -32,8 +40,15 @@ def run(ctx: Context) -> list[Result]:
     external = 0
     for tag in _TAG.finditer(text(response)[:300000]):
         raw = tag.group(0)
-        if raw.lower().startswith("<link") and 'stylesheet' not in raw.lower():
-            continue
+        if raw.lower().startswith("<link"):
+            rel = _REL.search(raw)
+            relations = set((rel.group(1) if rel else "").lower().split())
+            if not relations & _CODE_RELATIONS:
+                as_ = _AS.search(raw)
+                destination = (as_.group(1) if as_ else "").lower()
+                if not ("preload" in relations
+                        and destination in _PRELOAD_DESTINATIONS):
+                    continue
         src = _SRC.search(raw)
         if not src:
             continue
