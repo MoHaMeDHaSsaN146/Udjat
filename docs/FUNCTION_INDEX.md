@@ -14397,6 +14397,14 @@
 | `XPathInjectionTests.test_rate_limit_is_inconclusive(self)` | 76 | راجع التنفيذ والـcallers في الملف. |
 | `XPathInjectionTests.test_missing_param_is_error(self)` | 80 | راجع التنفيذ والـcallers في الملف. |
 
+## tests/test_playbook_capability_keywords.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_playbook(name: str)` | 20 | راجع التنفيذ والـcallers في الملف. |
+| `PlaybookCapabilityKeywordTest.test_host_header_injection_reaches_its_capability(self)` | 26 | راجع التنفيذ والـcallers في الملف. |
+| `PlaybookCapabilityKeywordTest.test_xxe_playbook_does_not_call_itself_read_only(self)` | 30 | راجع التنفيذ والـcallers في الملف. |
+
 ## tests/test_playbook_category_enum.py
 
 | الدالة / method | السطر | الوصف |
@@ -15713,6 +15721,14 @@
 | `TechProductScope.test_product_specific_draft_cannot_use_vendor_token(self)` | 138 | راجع التنفيذ والـcallers في الملف. |
 | `TechProductScope.test_generic_banner_draft_is_not_product_scoped(self)` | 147 | راجع التنفيذ والـcallers في الملف. |
 | `TechProductScope.test_guard_only_applies_to_tech_findings(self)` | 153 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_technique_card_catalog.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_load(path: Path)` | 40 | راجع التنفيذ والـcallers في الملف. |
+| `TechniqueCardCatalogTest.test_every_card_parses(self)` | 45 | راجع التنفيذ والـcallers في الملف. |
+| `TechniqueCardCatalogTest.test_every_dossier_class_has_a_card(self)` | 55 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_technique_runner.py
 

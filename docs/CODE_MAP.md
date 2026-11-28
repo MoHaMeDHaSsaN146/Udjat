@@ -1099,6 +1099,7 @@
 - `tests/test_pilot_opencode_xff_bypass.py` — Mocked tests for the opencode XFF-bypass pilot (H1 #1011767).
 - `tests/test_pilot_opencode_xmlrpc_endpoint_enabled.py` — Pilot acceptance: WordPress XML-RPC endpoint enabled.
 - `tests/test_pilot_opencode_xpath_injection.py` — Pilot acceptance: XPath injection error-based differential probe.
+- `tests/test_playbook_capability_keywords.py` — The two cycle-1 playbook defects stay fixed.
 - `tests/test_playbook_category_enum.py` — Guard: no shipped playbook may be silently dead on the category enum.
 - `tests/test_playbook_new_scenario.py` — The UI path for adding one scenario by hand: no write-up, no model call.
 - `tests/test_policy_suite.py` — Policy suite branch controls, cleanup, redaction and bounded execution.
@@ -1172,6 +1173,7 @@
 - `tests/test_target_map.py` — Target Map derives nodes/edges from stored rows; it never invents events.
 - `tests/test_tech_confidence.py` — Phase 17 decision 7 — confidence-scored tech observations and probe-family
 - `tests/test_tech_product_scope.py` — G-9: a vendor banner names a product, not every product that vendor ships.
+- `tests/test_technique_card_catalog.py` — Every technique card in ``techniques/`` parses, and the dossier classes have one.
 - `tests/test_technique_runner.py` — Tests for the technique runner (Track D1).
 - `tests/test_technique_safe_methods.py` — RFC 9110 safe methods: OPTIONS and TRACE are read-only, DELETE is not.
 - `tests/test_techniques.py` — Tests for technique packs (Track C).
@@ -1701,6 +1703,7 @@ CREATE TABLE IF NOT EXISTS playbook_experience (
 
 ## playbooks
 
+- `playbooks/account-lockout-scope.yaml`
 - `playbooks/api-schema-exposure.yaml`
 - `playbooks/authorization-matrix.yaml`
 - `playbooks/autocomplete.yaml`
@@ -1708,6 +1711,8 @@ CREATE TABLE IF NOT EXISTS playbook_experience (
 - `playbooks/backup-file.yaml`
 - `playbooks/basket-negative-quantity.yaml`
 - `playbooks/boolean-param-access.yaml`
+- `playbooks/browser-client.yaml`
+- `playbooks/cache-deception.yaml`
 - `playbooks/cache-poisoning-probe.yaml`
 - `playbooks/captcha-reuse.yaml`
 - `playbooks/client-side-path-traversal.yaml`
@@ -1716,7 +1721,9 @@ CREATE TABLE IF NOT EXISTS playbook_experience (
 - `playbooks/comment-disclosure.yaml`
 - `playbooks/cookie-prefix-rules.yaml`
 - `playbooks/cors-live-probe.yaml`
+- `playbooks/credential-stuffing.yaml`
 - `playbooks/csp-nonce-reuse.yaml`
+- `playbooks/csp-weakness.yaml`
 - `playbooks/csrf-detection-methodology-state-changing-endpoint-with-no-a.yaml`
 - `playbooks/csrf-form-surface.yaml`
 - `playbooks/cypher-injection.yaml`
@@ -1733,8 +1740,11 @@ CREATE TABLE IF NOT EXISTS playbook_experience (
 - `playbooks/firebase-open-rules.yaml`
 - `playbooks/forged-feedback.yaml`
 - `playbooks/format-string.yaml`
+- `playbooks/graphql-depth.yaml`
 - `playbooks/graphql-introspection-exposure.yaml`
 - `playbooks/graphql-introspection.yaml`
+- `playbooks/graphql-suggestion.yaml`
+- `playbooks/grpc-reflection.yaml`
 - `playbooks/header-route-override.yaml`
 - `playbooks/heartbleed-weak-ssl.yaml`
 - `playbooks/host-header-injection.yaml`
@@ -1750,8 +1760,11 @@ CREATE TABLE IF NOT EXISTS playbook_experience (
 - `playbooks/lfi-canary-probe.yaml`
 - `playbooks/lfi-traversal-probe.yaml`
 - `playbooks/lfi-wrapper-read.yaml`
+- `playbooks/llm-surface.yaml`
+- `playbooks/log-injection.yaml`
 - `playbooks/login-throttle-probe.yaml`
 - `playbooks/logout-invalidation.yaml`
+- `playbooks/mass-assignment.yaml`
 - `playbooks/method-access-bypass.yaml`
 - `playbooks/method-override.yaml`
 - `playbooks/mixed-content.yaml`
@@ -1762,6 +1775,8 @@ CREATE TABLE IF NOT EXISTS playbook_experience (
 - `playbooks/open-redirect.yaml`
 - `playbooks/orm-injection.yaml`
 - `playbooks/otp-rate-limit-check.yaml`
+- `playbooks/padding-oracle.yaml`
+- `playbooks/password-reset-host.yaml`
 - `playbooks/password-spray-check.yaml`
 - `playbooks/path-normalization-bypass.yaml`
 - `playbooks/path-relative-stylesheet-import.yaml`
@@ -1769,20 +1784,26 @@ CREATE TABLE IF NOT EXISTS playbook_experience (
 - `playbooks/price-tamper-accepted.yaml`
 - `playbooks/price-tamper-reflect.yaml`
 - `playbooks/product-tampering.yaml`
+- `playbooks/prssi.yaml`
 - `playbooks/reflected-marker.yaml`
 - `playbooks/reflected-script-xss.yaml`
 - `playbooks/response-header-override.yaml`
+- `playbooks/response-splitting.yaml`
 - `playbooks/robots-disclosure.yaml`
 - `playbooks/robots-txt-disclosure.yaml`
 - `playbooks/role-page-access-probe.yaml`
+- `playbooks/rounding.yaml`
+- `playbooks/saml-wrap.yaml`
 - `playbooks/second-order-injection-candidate.yaml`
 - `playbooks/secondary-object-reference.yaml`
 - `playbooks/security-headers.yaml`
 - `playbooks/service-worker-import.yaml`
 - `playbooks/session-fixation-check.yaml`
+- `playbooks/session-fixation.yaml`
 - `playbooks/session-id-in-url.yaml`
 - `playbooks/session-invalidation-replay.yaml`
 - `playbooks/shellshock-cgi-probe.yaml`
+- `playbooks/source-map.yaml`
 - `playbooks/sqlmap-injection-probe.yaml`
 - `playbooks/sri.yaml`
 - `playbooks/ssrf-oob-probe.yaml`
@@ -1793,13 +1814,17 @@ CREATE TABLE IF NOT EXISTS playbook_experience (
 - `playbooks/text-interpolation.yaml`
 - `playbooks/timing-attack-user-enum.yaml`
 - `playbooks/trace-method-enabled.yaml`
+- `playbooks/trace-method.yaml`
 - `playbooks/transport-hygiene-check.yaml`
 - `playbooks/traversal-directory-list.yaml`
 - `playbooks/traversal-file-read.yaml`
 - `playbooks/upload-canary.yaml`
 - `playbooks/url-secret.yaml`
+- `playbooks/username-enum.yaml`
+- `playbooks/weak-password-policy.yaml`
 - `playbooks/weak-session-id-probe.yaml`
 - `playbooks/webauthn-rp.yaml`
+- `playbooks/websocket-origin.yaml`
 - `playbooks/wsdl-endpoint.yaml`
 - `playbooks/xpath-injection.yaml`
 - `playbooks/xxe-file-read.yaml`
