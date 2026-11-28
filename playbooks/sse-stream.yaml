@@ -21,4 +21,4 @@ verification:
   false_positive: "The stream is public by design, or the anonymous request is refused or returns no event."
 references:
   - "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/11-Client-side_Testing/20-Testing_for_Server-Sent_Events"
-tier: draft
+tier: tested

@@ -5,6 +5,7 @@ trigger:
   context: operator-reviewed authenticated web module
 technique: Submit two own random plaintext markers; confirm exact Base64 outputs.
   Reversible encoding is not encryption. No private message recovery.
+keywords: ["encoded-text-blob"]
 tool_hint: built-in encoding-oracle-probe
 confidence: medium
 severity: medium

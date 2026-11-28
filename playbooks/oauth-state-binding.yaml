@@ -22,4 +22,4 @@ verification:
   false_positive: "The client mints state in JavaScript before the redirect, the server rejects the request, or the code is bound to the originating session."
 references:
   - "https://cwe.mitre.org/data/definitions/352.html"
-tier: draft
+tier: tested

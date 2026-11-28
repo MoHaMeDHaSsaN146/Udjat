@@ -1165,6 +1165,9 @@ BODY_FORMATS: dict[str, dict] = {
 # token (or by the draft's own specific evidence) as before.
 STRONG_BODY_FORMATS = frozenset({
     "phpinfo", "git-config", "prometheus", "autoindex", "passwd-file",
+    # A body that decodes to printable text is a deterministic fingerprint, not
+    # a word: it cannot appear by accident the way "json" or "admin" can.
+    "encoded-text-blob",
     "apache-status", "spring-actuator", "rabbitmq-overview", "win-ini",
     # CyberGym batch (2026-10-24). Each of these is strong for the same
     # reason as the list above: the marker group is the document's own
@@ -3438,6 +3441,11 @@ def _score_with(playbook: Playbook, kind: str, tech,
                    for _, token, cls, _ in matched):
             return 0.0, []
     claimed = model.get("trigger_formats", {}).get(playbook.id, set())
+    # A format the draft lists under `keywords:` is declared identity too: the
+    # trigger may describe the class in prose ("encoding message") while the
+    # keyword names the fingerprint the capture must carry.
+    claimed = claimed | {kw.partition(":")[2] if kw.startswith("body:") else kw
+                         for kw in playbook.keywords}
     strong_format = any(
         cls == "body"
         and token.partition(":")[2] in STRONG_BODY_FORMATS
