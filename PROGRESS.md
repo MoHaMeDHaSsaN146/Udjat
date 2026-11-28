@@ -7446,3 +7446,9 @@ lab (`<!ENTITY c=` against the detector's `<!ENTITY c "…"`): `negative ×3` �
 `xxe` candidate→confirmed, null-byte negative→confirmed; the other eight keep
 their verdict on this fixture — their commits changed the evidence, not the
 verdict.
+
+**Full suite** at `1f9ad7b` in a clean worktree: `Ran 4276 tests in 586.591s —
+OK (skipped=4)`. The first attempt at `8444ac4` was red on two curriculum tests
+(`CURRICULUM_INDEX is stale`, `test_cards_cover_every_shipped_playbook`) because
+the three new playbooks were never enrolled: `update_docs.py` does not rebuild
+that index, `scripts/build_curriculum_index.py` does. Rebuilt and re-pinned.
