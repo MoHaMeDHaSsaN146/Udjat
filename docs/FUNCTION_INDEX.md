@@ -1231,6 +1231,13 @@
 | `review.first(key: str)` | 27 | راجع التنفيذ والـcallers في الملف. |
 | `run(ctx: Context)` | 57 | راجع التنفيذ والـcallers في الملف. |
 
+## app/capabilities/oauth_state_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_authorize_urls(base: str, body: str)` | 27 | راجع التنفيذ والـcallers في الملف. |
+| `run(ctx: Context)` | 38 | راجع التنفيذ والـcallers في الملف. |
+
 ## app/capabilities/object_existence_oracle_probe.py
 
 | الدالة / method | السطر | الوصف |
@@ -1554,6 +1561,14 @@
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
 | `run(ctx: Context)` | 28 | راجع التنفيذ والـcallers في الملف. |
+
+## app/capabilities/traversal_read_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_param(ctx: Context)` | 38 | راجع التنفيذ والـcallers في الملف. |
+| `_digest(body: bytes)` | 53 | راجع التنفيذ والـcallers في الملف. |
+| `run(ctx: Context)` | 57 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/capabilities/trusted_header_bypass.py
 
@@ -10606,6 +10621,21 @@
 | `OAuthRequestReviewTests.test_a_plaintext_redirect_with_userinfo_is_reported(self)` | 40 | راجع التنفيذ والـcallers في الملف. |
 | `OAuthRequestReviewTests.test_no_url_is_blocked(self)` | 47 | راجع التنفيذ والـcallers في الملف. |
 
+## tests/test_oauth_state_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `Handler.log_message(self, *args)` | 16 | راجع التنفيذ والـcallers في الملف. |
+| `Handler.do_GET(self)` | 19 | راجع التنفيذ والـcallers في الملف. |
+| `OAuthStateTests.setUpClass(cls)` | 43 | راجع التنفيذ والـcallers في الملف. |
+| `OAuthStateTests.tearDownClass(cls)` | 49 | راجع التنفيذ والـcallers في الملف. |
+| `OAuthStateTests._run(self, mode)` | 53 | راجع التنفيذ والـcallers في الملف. |
+| `OAuthStateTests.test_a_link_without_state_is_a_candidate(self)` | 57 | راجع التنفيذ والـcallers في الملف. |
+| `OAuthStateTests.test_a_form_action_is_found_too(self)` | 62 | راجع التنفيذ والـcallers في الملف. |
+| `OAuthStateTests.test_a_bound_request_is_negative(self)` | 67 | راجع التنفيذ والـcallers في الملف. |
+| `OAuthStateTests.test_a_page_without_oauth_is_negative(self)` | 70 | راجع التنفيذ والـcallers في الملف. |
+| `OAuthStateTests.test_the_url_is_parsed_and_not_followed(self)` | 73 | راجع التنفيذ والـcallers في الملف. |
+
 ## tests/test_object_existence_oracle_probe.py
 
 | الدالة / method | السطر | الوصف |
@@ -15887,6 +15917,22 @@
 | `MeteredDetectionTransportTests.test_ffuf_is_admitted_by_its_loopback_gateway(self)` | 119 | راجع التنفيذ والـcallers في الملف. |
 | `MeteredDetectionTransportTests.test_the_shell_injects_the_declared_gateway_without_a_tool_branch(self)` | 129 | راجع التنفيذ والـcallers في الملف. |
 | `MeteredDetectionTransportTests.test_the_shell_injects_the_declared_gateway_without_a_tool_branch.fake_run(argv, **kwargs)` | 136 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_traversal_read_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_handler(mode: str)` | 16 | راجع التنفيذ والـcallers في الملف. |
+| `_handler.Handler.log_message(self, *args)` | 18 | راجع التنفيذ والـcallers في الملف. |
+| `_handler.Handler.do_GET(self)` | 21 | راجع التنفيذ والـcallers في الملف. |
+| `_serve(handler)` | 40 | راجع التنفيذ والـcallers في الملف. |
+| `TraversalReadTests.setUpClass(cls)` | 48 | راجع التنفيذ والـcallers في الملف. |
+| `TraversalReadTests.tearDownClass(cls)` | 56 | راجع التنفيذ والـcallers في الملف. |
+| `TraversalReadTests.verdict(self, base)` | 61 | راجع التنفيذ والـcallers في الملف. |
+| `TraversalReadTests.test_a_real_climb_is_confirmed(self)` | 68 | راجع التنفيذ والـcallers في الملف. |
+| `TraversalReadTests.test_an_ignored_parameter_is_inconclusive(self)` | 73 | راجع التنفيذ والـcallers في الملف. |
+| `TraversalReadTests.test_no_public_file_is_blocked(self)` | 77 | راجع التنفيذ والـcallers في الملف. |
+| `TraversalReadTests.test_no_parameter_is_blocked(self)` | 84 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_trusted_header_bypass.py
 

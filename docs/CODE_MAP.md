@@ -138,6 +138,7 @@
 - `app/capabilities/numeric_bounds_probe.py` — Numbers outside the declared range, on a read-only endpoint.
 - `app/capabilities/oauth_redirect_probe.py` — Does the authorization endpoint redirect to a redirect_uri we chose?
 - `app/capabilities/oauth_request_review_probe.py` — Does a captured authorization request drop the parameters that bind it?
+- `app/capabilities/oauth_state_probe.py` — Find the authorization request a page publishes and review its bindings.
 - `app/capabilities/object_existence_oracle_probe.py` — Does an object endpoint answer "exists" and "does not exist" differently?
 - `app/capabilities/oidc_discovery_probe.py` — The OpenID discovery document advertises the identity provider's surface.
 - `app/capabilities/open_redirect_probe.py` — Does a redirect parameter carry an attacker-chosen host?
@@ -179,6 +180,7 @@
 - `app/capabilities/tls_hygiene_probe.py` — Does the endpoint negotiate an obsolete TLS version or an untrusted certificate?
 - `app/capabilities/token_randomness_probe.py` — Are the tokens the application hands out distinguishable from a counter?
 - `app/capabilities/trace_method_probe.py` — Does the server answer TRACE and echo the request back?
+- `app/capabilities/traversal_read_probe.py` — Does a file parameter climb out of its directory and read a public file?
 - `app/capabilities/trusted_header_bypass.py` — Trusted-header auth bypass on a protected route.
 - `app/capabilities/unauth_object_read.py` — Unauthenticated object read: replay object routes with no Authorization.
 - `app/capabilities/unicode_normalization_probe.py` — Does the application fold a value into a different form after reading it?
@@ -822,6 +824,7 @@
 - `tests/test_oast.py` — OAST protocol interoperability fixture, consent, privacy and correlation.
 - `tests/test_oauth_redirect_probe.py` — OAuth redirect_uri: an external Location, a hardened endpoint, a missing client.
 - `tests/test_oauth_request_review_probe.py` — OAuth authorize review: missing state/PKCE, implicit flow, bad redirects.
+- `tests/test_oauth_state_probe.py` — OAuth: an authorize request the page publishes is judged by the shared review.
 - `tests/test_object_existence_oracle_probe.py` — Existence oracle: the same route must answer a known and an unknown id alike.
 - `tests/test_object_ids.py` — Regression tests for the generic object-identifier grammar.
 - `tests/test_oidc_discovery_probe.py` — OIDC discovery: a deprecated grant is the finding, not the document.
@@ -1183,6 +1186,7 @@
 - `tests/test_token_randomness_probe.py` — Token randomness: a counter, a repeated value, and random samples.
 - `tests/test_trace_method_probe.py` — TRACE: an echo is a candidate, a 405 is negative, a bare 200 is not enough.
 - `tests/test_transport_profiles.py` — httpx/hakrawler transport profiles: the gate must be passable, not padded.
+- `tests/test_traversal_read_probe.py` — Traversal read: a real climb, an ignored parameter, and a missing oracle.
 - `tests/test_trusted_header_bypass.py` — Three trusted-header shapes, a hardened twin and a specificity control.
 - `tests/test_unauth_access.py` — Regression tests for the generic anonymous object-access detector.
 - `tests/test_unicode_normalization_probe.py` — Normalizing and non-normalizing echoes, plus a page that only looks like one.
@@ -1769,6 +1773,7 @@ CREATE TABLE IF NOT EXISTS playbook_experience (
 - `playbooks/method-override.yaml`
 - `playbooks/mixed-content.yaml`
 - `playbooks/oauth-redirect-uri-check.yaml`
+- `playbooks/oauth-state-binding.yaml`
 - `playbooks/object-existence-oracle.yaml`
 - `playbooks/oidc-discovery.yaml`
 - `playbooks/open-redirect-probe.yaml`
@@ -1818,6 +1823,7 @@ CREATE TABLE IF NOT EXISTS playbook_experience (
 - `playbooks/transport-hygiene-check.yaml`
 - `playbooks/traversal-directory-list.yaml`
 - `playbooks/traversal-file-read.yaml`
+- `playbooks/traversal-read.yaml`
 - `playbooks/upload-canary.yaml`
 - `playbooks/url-secret.yaml`
 - `playbooks/username-enum.yaml`
