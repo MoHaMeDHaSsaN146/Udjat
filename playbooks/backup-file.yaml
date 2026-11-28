@@ -11,7 +11,7 @@ severity: high
 auto_try: false
 requires_second_confirmation: false
 source: "OWASP WSTG-CONF-04 (read 2026-11-25)"
-notes: "Read-only and bounded at fourteen requests. The bytes decide, not the status: a 200 with an HTML body is the page, not a backup."
+notes: "Read-only and bounded at twenty-three requests. The bytes decide, not the status: a 200 with an HTML body is the page, not a backup."
 steps:
   - "Start from the capability finding; it names the path and the signature."
   - "Request the random control name first and confirm it does not answer with the page."

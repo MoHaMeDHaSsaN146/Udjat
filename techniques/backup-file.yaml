@@ -16,7 +16,7 @@ oracle:
   expect: "the body starts with a ZIP local header, a gzip stream or a SQL dump preamble"
   control: "a random name in the same directory does not return that signature"
 controls:
-  - "fourteen GETs at most; no body is stored"
+  - "twenty-three GETs at most; no body is stored"
   - "the random control name runs first, so a soft-404 cannot be read as a hit"
   - "a 200 that carries the application's HTML is rejected"
 false_positive_notes: >

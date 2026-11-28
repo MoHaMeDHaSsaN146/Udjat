@@ -684,9 +684,9 @@
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `_kind(body: bytes)` | 37 | راجع التنفيذ والـcallers في الملف. |
-| `_html(body: bytes)` | 47 | راجع التنفيذ والـcallers في الملف. |
-| `run(ctx: Context)` | 52 | راجع التنفيذ والـcallers في الملف. |
+| `_kind(body: bytes)` | 42 | راجع التنفيذ والـcallers في الملف. |
+| `_html(body: bytes)` | 60 | راجع التنفيذ والـcallers في الملف. |
+| `run(ctx: Context)` | 65 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/capabilities/balance_inflation.py
 
@@ -988,6 +988,12 @@
 |---|---:|---|
 | `_route(ctx: Context)` | 32 | راجع التنفيذ والـcallers في الملف. |
 | `run(ctx: Context)` | 45 | راجع التنفيذ والـcallers في الملف. |
+
+## app/capabilities/frame_protection_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `run(ctx: Context)` | 29 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/capabilities/graphql_alias_probe.py
 
@@ -7255,17 +7261,18 @@
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `_handler(files: dict[str, tuple[bytes, int, str]], soft: bool=False)` | 16 | راجع التنفيذ والـcallers في الملف. |
-| `_handler.Handler.log_message(self, *args)` | 18 | راجع التنفيذ والـcallers في الملف. |
-| `_handler.Handler.do_GET(self)` | 21 | راجع التنفيذ والـcallers في الملف. |
-| `_serve(handler)` | 38 | راجع التنفيذ والـcallers في الملف. |
-| `BackupFileTests.setUpClass(cls)` | 46 | راجع التنفيذ والـcallers في الملف. |
-| `BackupFileTests.tearDownClass(cls)` | 58 | راجع التنفيذ والـcallers في الملف. |
-| `BackupFileTests.verdict(self, base)` | 63 | راجع التنفيذ والـcallers في الملف. |
-| `BackupFileTests.test_a_served_zip_is_confirmed(self)` | 69 | راجع التنفيذ والـcallers في الملف. |
-| `BackupFileTests.test_a_clean_404_is_negative(self)` | 74 | راجع التنفيذ والـcallers في الملف. |
-| `BackupFileTests.test_a_soft_404_is_not_a_hit(self)` | 79 | راجع التنفيذ والـcallers في الملف. |
-| `BackupFileTests.test_the_signatures_are_read_from_the_bytes(self)` | 84 | راجع التنفيذ والـcallers في الملف. |
+| `_handler(files: dict[str, tuple[bytes, int, str]], soft: bool=False)` | 18 | راجع التنفيذ والـcallers في الملف. |
+| `_handler.Handler.log_message(self, *args)` | 20 | راجع التنفيذ والـcallers في الملف. |
+| `_handler.Handler.do_GET(self)` | 23 | راجع التنفيذ والـcallers في الملف. |
+| `_serve(handler)` | 40 | راجع التنفيذ والـcallers في الملف. |
+| `BackupFileTests.setUpClass(cls)` | 48 | راجع التنفيذ والـcallers في الملف. |
+| `BackupFileTests.tearDownClass(cls)` | 60 | راجع التنفيذ والـcallers في الملف. |
+| `BackupFileTests.verdict(self, base)` | 65 | راجع التنفيذ والـcallers في الملف. |
+| `BackupFileTests.test_a_served_zip_is_confirmed(self)` | 71 | راجع التنفيذ والـcallers في الملف. |
+| `BackupFileTests.test_a_clean_404_is_negative(self)` | 76 | راجع التنفيذ والـcallers في الملف. |
+| `BackupFileTests.test_a_soft_404_is_not_a_hit(self)` | 81 | راجع التنفيذ والـcallers في الملف. |
+| `BackupFileTests.test_the_signatures_are_read_from_the_bytes(self)` | 86 | راجع التنفيذ والـcallers في الملف. |
+| `BackupFileTests.test_a_served_access_database_is_confirmed(self)` | 95 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_backup_wsdl_checks.py
 
@@ -9495,6 +9502,22 @@
 | `FrameProtectionRegistrationTest.test_the_draft_playbook_now_has_an_automated_check(self)` | 125 | راجع التنفيذ والـcallers في الملف. |
 | `FrameProtectionRegistrationTest.test_it_asks_for_the_page_and_nothing_that_writes(self)` | 129 | راجع التنفيذ والـcallers في الملف. |
 | `FrameProtectionRegistrationTest.test_no_second_confirmation_is_required_for_a_header_read(self)` | 134 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_frame_protection_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_handler(headers: dict)` | 13 | راجع التنفيذ والـcallers في الملف. |
+| `_handler.Handler.log_message(self, *args)` | 15 | راجع التنفيذ والـcallers في الملف. |
+| `_handler.Handler.do_GET(self)` | 18 | راجع التنفيذ والـcallers في الملف. |
+| `_serve(headers)` | 31 | راجع التنفيذ والـcallers في الملف. |
+| `FrameProtectionTests.setUpClass(cls)` | 39 | راجع التنفيذ والـcallers في الملف. |
+| `FrameProtectionTests.tearDownClass(cls)` | 51 | راجع التنفيذ والـcallers في الملف. |
+| `FrameProtectionTests.verdict(self, base)` | 56 | راجع التنفيذ والـcallers في الملف. |
+| `FrameProtectionTests.test_a_page_without_a_policy_is_a_candidate(self)` | 62 | راجع التنفيذ والـcallers في الملف. |
+| `FrameProtectionTests.test_deny_is_negative(self)` | 66 | راجع التنفيذ والـcallers في الملف. |
+| `FrameProtectionTests.test_frame_ancestors_is_negative(self)` | 70 | راجع التنفيذ والـcallers في الملف. |
+| `FrameProtectionTests.test_allow_from_is_only_a_candidate(self)` | 74 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_framework_training.py
 

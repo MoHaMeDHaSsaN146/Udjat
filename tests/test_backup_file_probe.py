@@ -11,6 +11,8 @@ from app.capabilities.base import Context
 
 ZIP = b"PK\x03\x04" + b"lab-archive" * 8
 SQL = b"-- MySQL dump 10.13\nCREATE TABLE `users` (id int);\n"
+MDB = b"\x00\x01\x00\x00Standard Jet DB\x00" + b"\x00" * 32
+SQLITE = b"SQLite format 3\x00" + b"\x00" * 32
 
 
 def _handler(files: dict[str, tuple[bytes, int, str]], soft: bool = False):
@@ -84,7 +86,21 @@ class BackupFileTests(unittest.TestCase):
     def test_the_signatures_are_read_from_the_bytes(self):
         self.assertEqual(module._kind(ZIP), "zip")
         self.assertEqual(module._kind(SQL), "sql-dump")
+        self.assertEqual(module._kind(MDB), "access-db")
+        self.assertEqual(module._kind(SQLITE), "sqlite")
+        self.assertEqual(module._kind(b"Rar!\x1a\x07\x00"), "rar")
+        self.assertEqual(module._kind(b"7z\xbc\xaf\x27\x1c"), "7z")
         self.assertEqual(module._kind(b"<html>"), "")
+
+    def test_a_served_access_database_is_confirmed(self):
+        server, base = _serve(_handler({"/database.mdb": (MDB, 200, "application/x-msaccess")}))
+        try:
+            result = self.verdict(base)
+            self.assertEqual(result.verdict, "confirmed", result.evidence)
+            self.assertIn("access-db", result.evidence)
+        finally:
+            server.shutdown()
+            server.server_close()
 
 
 if __name__ == "__main__":

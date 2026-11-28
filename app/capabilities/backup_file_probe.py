@@ -12,7 +12,7 @@ name under the same directory.
 * a 200 with a different, non-HTML body -> ``candidate``;
 * every candidate is a soft-404 or a refusal -> ``negative``.
 
-GET only, at most fourteen requests, and no body is stored.
+GET only, at most twenty-three requests, and no body is stored.
 """
 from __future__ import annotations
 
@@ -30,8 +30,13 @@ _CANDIDATES = (
     "/backup.zip", "/backup.tar.gz", "/www.zip", "/site.zip", "/app.zip",
     "/db.sql", "/dump.sql", "/database.sql", "/backup.sql",
     "/app.bak", "/index.php.bak", "/index.php~", "/.index.php.swp",
+    # The 2009-2013 "database disclosure" family: an Access or SQLite file left
+    # in the web root, and the archive names those deployments shipped with.
+    "/database.mdb", "/db.mdb", "/data.mdb", "/database.sqlite", "/db.sqlite",
+    "/backup.rar", "/www.rar", "/web.7z", "/backup.7z",
 )
 _SQL = re.compile(r"(--\s*(mysql|postgresql)\s+dump|create\s+table\s+`?\w+)", re.I)
+_JET = (b"Standard Jet DB", b"Standard ACE DB")
 
 
 def _kind(body: bytes) -> str:
@@ -39,6 +44,14 @@ def _kind(body: bytes) -> str:
         return "zip"
     if body[:2] == b"\x1f\x8b":
         return "gzip"
+    if body[:16] == b"SQLite format 3\x00":
+        return "sqlite"
+    if any(marker in body[:64] for marker in _JET):
+        return "access-db"
+    if body[:6] == b"Rar!\x1a\x07":
+        return "rar"
+    if body[:6] == b"7z\xbc\xaf\x27\x1c":
+        return "7z"
     if _SQL.search(body[:4000].decode("utf-8", "replace")):
         return "sql-dump"
     return ""

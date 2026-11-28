@@ -109,6 +109,7 @@
 - `app/capabilities/feature_flag_bypass_probe.py` — Can the client pick which feature flags are on?
 - `app/capabilities/firebase_rules_probe.py` — A Firebase Realtime Database that answers without a token has open rules.
 - `app/capabilities/format_string_probe.py` — Does a printf-style conversion reach a C format function unchanged?
+- `app/capabilities/frame_protection_probe.py` — Can another site put this page in a frame?
 - `app/capabilities/graphql_alias_probe.py` — Does one GraphQL request evaluate the same field under three aliases?
 - `app/capabilities/graphql_batching_probe.py` — Does the GraphQL endpoint execute an array of operations in one request?
 - `app/capabilities/graphql_depth_probe.py` — GraphQL depth: does the server cap a recursive selection?
@@ -763,6 +764,7 @@
 - `tests/test_form_probe.py` — form_probe: only GET forms, only real parameters, and a marker that must survive raw.
 - `tests/test_format_string_probe.py` — A conversion that prints something is the finding; a literal echo is not.
 - `tests/test_frame_protection_check.py` — Clickjacking is judged from headers, and only from a response that can carry them.
+- `tests/test_frame_protection_probe.py` — Frame protection: no header, DENY, frame-ancestors, and the legacy form.
 - `tests/test_framework_training.py` — Framework-training ingestion rollout.
 - `tests/test_gate_script.py` — The fast gate must include the focused suites it claims to run.
 - `tests/test_graphql_depth_probe.py` — GraphQL depth: schema-driven nesting, an unlimited twin and a limited one.
@@ -1749,6 +1751,7 @@ CREATE TABLE IF NOT EXISTS playbook_experience (
 - `playbooks/firebase-open-rules.yaml`
 - `playbooks/forged-feedback.yaml`
 - `playbooks/format-string.yaml`
+- `playbooks/frame-protection.yaml`
 - `playbooks/graphql-depth.yaml`
 - `playbooks/graphql-introspection-exposure.yaml`
 - `playbooks/graphql-introspection.yaml`
