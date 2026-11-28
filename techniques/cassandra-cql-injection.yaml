@@ -1,0 +1,32 @@
+id: cassandra-cql-injection
+title: "A query parameter reaches a CQL statement without binding"
+category: INPVAL
+severity: high
+safety_class: state_change
+preconditions:
+  - cql_endpoint
+  - query_parameter
+endpoint_archetype: query_parameter
+probe:
+  type: http
+  method: GET
+  mutate: {}
+oracle:
+  type: error_signature
+  expect: "a CQL parser error appears only for the quote-bearing value"
+  control: "a benign value in the same parameter returns the normal document"
+controls:
+  - "dossier only: the quote is read-only, but a CQL parameter can reach a write and the endpoint precondition is unverified, so the runner sends nothing"
+  - "one quote character only; no stacked statement, no ALLOW FILTERING, no write"
+  - "the baseline is read first so a page that already prints an error is not a hit"
+  - "the injected text is a quote and a keyword, never a table name"
+false_positive_notes: >
+  A page whose footer already carries a database error is the control: the
+  quote-shaped request only counts when the baseline is clean. An error page
+  that names Cassandra but comes from the driver's own retry message is still
+  evidence the value reached CQL. Anything the probe cannot distinguish from a
+  generic 500 is inconclusive.
+references:
+  - "https://cwe.mitre.org/data/definitions/943.html"
+  - "https://owasp.org/www-community/attacks/SQL_Injection"
+tier: draft

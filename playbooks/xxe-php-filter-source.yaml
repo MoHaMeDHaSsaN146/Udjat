@@ -11,7 +11,7 @@ severity: high
 auto_try: false
 requires_second_confirmation: false
 source: "writeup: PayloadsAllTheThings, XXE Injection / PHP Wrapper (read 2026-11-25)"
-notes: "Read-only and bounded at three requests. The target file is the application's own script, never /etc/passwd; no file://, no http://, no nested or parameter entity. Text that does not decode to a PHP header is not a read, and a page that emits encoded text on its own is a different finding."
+notes: "Dossier-only: the pack schema never labels a POST body read_only, so the technique card is state_change even though these three requests change no data. Bounded at three requests. The target file is the application's own script, never /etc/passwd; no file://, no http://, no nested or parameter entity. Text that does not decode to a PHP header is not a read, and a page that emits encoded text on its own is a different finding."
 steps:
   - "Start from the capability finding; it names the route and whether the entity expanded."
   - "Repeat the plain marker and the internal entity with curl and diff the two bodies."

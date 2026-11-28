@@ -1,0 +1,33 @@
+id: xslt-injection
+title: "A caller-supplied stylesheet reaches the XSLT processor"
+category: INPVAL
+severity: high
+safety_class: state_change
+preconditions:
+  - xml_transform_endpoint
+  - stylesheet_from_request
+endpoint_archetype: xml_import
+probe:
+  type: http
+  method: POST
+  mutate:
+    body.xml: ""
+oracle:
+  type: content_similarity
+  expect: "a value only the processor can compute appears in the output (a system property or a computed sum)"
+  control: "the same document with the expression as literal text is echoed unchanged"
+controls:
+  - "dossier only: a POST body is a write under the pack schema, so the runner sends nothing"
+  - "one read-only XPath expression; no extension function, no document(), no file read"
+  - "the probe never reaches for an outbound URL or a local file"
+false_positive_notes: >
+  A page that reflects the request body shows the expression back and is
+  inconclusive, not positive: the control request carries the same expression
+  as literal text and must stay literal. A transform that ignores the supplied
+  stylesheet returns its fixed template for both requests and is negative.
+  Extension functions are the RCE-adjacent path and are deliberately not
+  probed; confirming that the processor ran is the finding.
+references:
+  - "https://cwe.mitre.org/data/definitions/91.html"
+  - "https://owasp.org/www-community/attacks/XSLT_Injection"
+tier: draft

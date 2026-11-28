@@ -1,0 +1,33 @@
+id: type-juggling
+title: "A loose comparison in the login path accepts a value of the wrong type"
+category: AUTHN
+severity: high
+safety_class: state_change
+preconditions:
+  - login_form_present
+  - loose_comparison_candidate
+endpoint_archetype: login_form
+probe:
+  type: http
+  method: POST
+  mutate:
+    body.password: ""
+oracle:
+  type: status_delta
+  expect: "a wrong-type value is accepted where the same value as a string is rejected"
+  control: "the identical string value in the same field is rejected"
+controls:
+  - "dossier only: an accepted login is a session, which is a state change"
+  - "one attempt per run on a throwaway account; never a spray"
+  - "the value is a type marker (0e-prefix or an array shape), not a guessed secret"
+false_positive_notes: >
+  A 200 on the login page is not an accepted login: the verdict compares the
+  post-login body and the session cookie against the control attempt. An
+  application that normalises the value to a string before comparison is
+  negative by construction. The finding is the comparison defect, not the
+  account; the operator stops at the first accepted attempt and rotates the
+  throwaway credential.
+references:
+  - "https://cwe.mitre.org/data/definitions/697.html"
+  - "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/04-Authentication_Testing/"
+tier: draft

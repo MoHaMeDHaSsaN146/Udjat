@@ -1,0 +1,32 @@
+id: stored-render-sink
+title: "Uploaded markup is later rendered as active content for another viewer"
+category: INPVAL
+severity: high
+safety_class: state_change
+preconditions:
+  - upload_form_present
+  - later_render_step
+endpoint_archetype: upload_endpoint
+probe:
+  type: http
+  method: POST
+  mutate:
+    body.file: ""
+oracle:
+  type: reflection
+  expect: "the marker element survives in the rendered view with its handler attribute intact"
+  control: "a plain-text upload of the same size is escaped in the same view"
+controls:
+  - "dossier only: a stored object is a write, so the runner sends nothing"
+  - "the marker is a benign onload that writes a fixed string, never a fetch or a cookie read"
+  - "one object per run, deleted by the operator; no second victim, no exfiltration channel"
+false_positive_notes: >
+  An upload that is served back as text/plain is a negative even when the bytes
+  are unchanged, and a view that strips the handler but keeps the element is
+  also negative. The control is the same bytes uploaded as .txt: if that view
+  is escaped and the SVG/HTML view is not, the sink is real. Never test this
+  against a shared viewer other people use; the marker must stay inert.
+references:
+  - "https://cwe.mitre.org/data/definitions/79.html"
+  - "https://owasp.org/www-community/attacks/xss/"
+tier: draft

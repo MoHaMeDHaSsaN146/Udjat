@@ -1,0 +1,32 @@
+id: service-state-divergence
+title: "Two endpoints disagree about whether an object is in a privileged state"
+category: AUTHZ
+severity: high
+safety_class: state_change
+preconditions:
+  - two_views_of_one_object
+  - role_or_state_field
+endpoint_archetype: object_read
+probe:
+  type: http
+  method: POST
+  mutate:
+    body.state: ""
+oracle:
+  type: state_delta
+  expect: "a write the read view said was forbidden is accepted by the second view"
+  control: "the same write is refused when the state field is omitted"
+controls:
+  - "dossier only: the probe writes to an object, so the runner sends nothing"
+  - "one object created for the test, on a throwaway account; never an existing user's record"
+  - "the state is set back and the object deleted when the operator finishes"
+false_positive_notes: >
+  A second endpoint that answers 200 with an error body is not an acceptance;
+  the verdict compares the stored object after the write, not the status alone.
+  A write that succeeds only because the caller owns the object is a normal
+  authorization path, not divergence. The finding needs the read view to deny
+  what the write view allows for the same caller and the same object.
+references:
+  - "https://cwe.mitre.org/data/definitions/863.html"
+  - "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/05-Authorization_Testing/"
+tier: draft

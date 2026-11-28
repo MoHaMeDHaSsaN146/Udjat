@@ -3,6 +3,7 @@ category: CONFIG
 trigger:
   indicator: "an absolute URL (reset link, redirect) is built from the request Host header"
   context: "password-reset, invitation or login flows on any web app"
+keywords: ["capabilityhostheaderprobe", "host-header", "reset-link", "x-forwarded-host"]
 technique: "Two GETs: a baseline, then the same request with a reserved .invalid Host header. Confirmation needs the canary in a URL-shaped sink (Location, Set-Cookie, href/action/src) that the baseline does not carry; a body-only echo is inconclusive, and a 400/403/421 refusal is not_found."
 tool_hint: "built-in host-header-injection check from the matching report page"
 confidence: medium
@@ -10,6 +11,7 @@ severity: medium
 auto_try: false
 requires_second_confirmation: false
 source: "manual"
+keywords: ["capabilityhostheaderprobe", "x-forwarded-host", "reset-poisoning"]
 notes: "Read-only: no state change, no redirect followed. The canary is a reserved .invalid name used only as a header value and is never contacted. Header reflection without a consuming sink is not proof of Host trust."
 steps:
   - "Approve the match (layer 0). No in-check checkbox is required: two ordinary GETs, no body, no credentials."

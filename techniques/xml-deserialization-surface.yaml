@@ -1,0 +1,33 @@
+id: xml-deserialization-surface
+title: "An XML body is decoded into objects rather than read as data"
+category: INPVAL
+severity: high
+safety_class: state_change
+preconditions:
+  - xml_body_accepted
+  - object_mapping_error_visible
+endpoint_archetype: xml_import
+probe:
+  type: http
+  method: POST
+  mutate:
+    body.xml: ""
+oracle:
+  type: error_signature
+  expect: "an unexpected element produces a mapping error that names a class or a property"
+  control: "the same body with a generic element the parser is known to accept stays clean"
+controls:
+  - "dossier only: a POST body is a write under the pack schema, so the runner sends nothing"
+  - "one benign element with an invented name; no gadget, no class path, no payload"
+  - "the probe reads the error text only; it never asks for a file or a URL"
+false_positive_notes: >
+  A schema validator that rejects unknown elements with a generic 400 is the
+  control case and is inconclusive, not positive. The signal is an error that
+  names a concrete class, a setter or a property path — evidence the body was
+  mapped onto an object graph. A parser that echoes the document back proves
+  nothing. The gadget chain that turns mapping into execution is out of scope
+  and belongs to manual work on a copy of the application.
+references:
+  - "https://cwe.mitre.org/data/definitions/502.html"
+  - "https://owasp.org/www-community/vulnerabilities/Deserialization_of_untrusted_data"
+tier: draft

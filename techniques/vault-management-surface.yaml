@@ -1,0 +1,32 @@
+id: vault-management-surface
+title: "A secret manager's management API answers without authentication"
+category: CONFIG
+severity: medium
+safety_class: state_change
+preconditions:
+  - vault_endpoint
+  - api_prefix_present
+endpoint_archetype: api_root
+probe:
+  type: http
+  method: GET
+  mutate: {}
+oracle:
+  type: content_similarity
+  expect: "a JSON document naming the service, its seal state and its auth mounts"
+  control: "the same host's ordinary page does not carry the document"
+controls:
+  - "dossier only: the two GETs are read-only, but the class this card registers (auth-mount and token handling) is dossier-only, so the runner sends nothing"
+  - "two GETs to the documented health and seal-status paths; no token, no write"
+  - "auth-mount enumeration is read only when it answers without a token"
+  - "nothing is unsealed, initialised, or written; the probe never supplies a key"
+false_positive_notes: >
+  The health endpoint is public by design in many deployments, so its presence
+  alone is not a finding: the report names which paths answered anonymously and
+  what they disclosed (version, seal state, mount list). A reverse proxy that
+  returns a generic 200 page for every path is the control case and reads as
+  negative. The probe proves disclosure, not access to any secret.
+references:
+  - "https://cwe.mitre.org/data/definitions/306.html"
+  - "https://developer.hashicorp.com/vault/api-docs/system/health"
+tier: draft

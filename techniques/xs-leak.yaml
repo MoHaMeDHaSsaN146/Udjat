@@ -1,0 +1,31 @@
+id: xs-leak
+title: "A cross-site observable tells one state of the application from another"
+category: CLIENT
+severity: medium
+safety_class: state_change
+preconditions:
+  - victim_browser_available
+  - cross_site_observable
+endpoint_archetype: html_document
+probe:
+  type: http
+  method: GET
+  mutate: {}
+oracle:
+  type: state_delta
+  expect: "the observable differs between the two states for a viewer that is not the caller"
+  control: "the same observable is identical for a signed-out viewer"
+controls:
+  - "dossier only: it needs a victim browser, which the runner does not have"
+  - "two states of one throwaway account, never another person's session"
+  - "no iframe on a third-party site, no cache probing against a shared cache"
+false_positive_notes: >
+  A size or timing difference that also appears for a signed-out viewer is a
+  page-shape difference, not a state leak. The control is the same measurement
+  without the session; the finding needs the delta to exist only for the
+  authenticated state. A response that varies by cache hit is a different
+  class and belongs to the cache-deception probe.
+references:
+  - "https://cwe.mitre.org/data/definitions/203.html"
+  - "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/11-Client-side_Testing/"
+tier: draft
