@@ -7401,3 +7401,48 @@ both shapes already exist as `check_cache_poisoning_probe` (registered
 (registered `opencode.cookie_flags_missing`). `round3-owasp.md` rows 23 and 49
 now point at those owners. `tests/test_cache_poisoning_probe.py`, which the
 duplicate had overwritten, was restored from Git.
+
+## 2026-11-28 — Kali re-homed to 192.168.1.9; three detectors from three sources
+
+**Host move.** Kali answered at `192.168.1.9` (verified before the edit:
+`hostname` = `kali`, `eth0 192.168.1.9/24`, share at `/home/kali/hgfs/Udjat`,
+`git rev-parse --short HEAD` = `8444ac4`). `AGENTS.md` records the new address
+and keeps the chain (`192.168.8.117`, `192.168.8.115`, `192.168.1.13`,
+`192.168.8.81`). Nothing else in the tree hardcodes the host — the only other
+hits are historical entries here and a Juice Shop target that happens to share
+the octets.
+
+**Three detectors from three sources** (`8444ac4`):
+
+- `open_redirect_probe` — a redirect-shaped parameter that controls the
+  `Location` host. The same route without the parameter is the baseline; a
+  meta-refresh or a script assignment is a `candidate`, not a confirmation.
+  Three GETs per parameter and no redirect is followed.
+- `backup_file_probe` — a fixed list of backup names, accepted only when the
+  bytes carry their own header (ZIP local header, gzip stream, SQL dump
+  preamble). A random name in the same directory runs first, so a soft-404 that
+  answers HTML to everything cannot be read as a hit.
+- `graphql_introspection_probe` — the smallest `__schema` query;
+  `data.__schema` with a `queryType` is `confirmed`, an error naming
+  introspection is `negative`. One POST with `READ_ONLY` intent.
+
+Each carries a technique card, a playbook and four regression tests: 12 tests
+OK, `load_packs` → 46 packs / 0 errors.
+
+**Audit gaps closed** (`b7333c7`): the four items `agent1-audit.md` listed —
+`xxe-php-filter-source`, `path-normalization-bypass`, `esi-markers` and
+`host-header-injection` — now have their card and playbook.
+
+**Lab** (`labs/levels3`, git-ignored): `run.py` prints 14 detectors × 3 levels in
+one command; `before_after.py` loads
+`git show <commit>^:app/capabilities/<mod>.py` and runs it against the same lab;
+`serve_tls()` plus a self-signed `lab.pem` give the mixed-content case an https
+page (`blocked` → `candidate`). The XXE case was a one-line matcher bug in the
+lab (`<!ENTITY c=` against the detector's `<!ENTITY c "…"`): `negative ×3` →
+`confirmed ×3`.
+
+**Measured before/after** (11 rows,
+`Agent Talk/11-25-2026/agent2-final-report.md`): `oidc` candidate→negative,
+`xxe` candidate→confirmed, null-byte negative→confirmed; the other eight keep
+their verdict on this fixture — their commits changed the evidence, not the
+verdict.
