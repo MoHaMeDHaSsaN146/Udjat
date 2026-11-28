@@ -1489,7 +1489,7 @@
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `run(ctx: Context)` | 24 | راجع التنفيذ والـcallers في الملف. |
+| `run(ctx: Context)` | 32 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/capabilities/ssi_injection_probe.py
 
@@ -1528,9 +1528,9 @@
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `_param(ctx: Context)` | 23 | راجع التنفيذ والـcallers في الملف. |
-| `_with(url: str, name: str, value: str)` | 40 | راجع التنفيذ والـcallers في الملف. |
-| `run(ctx: Context)` | 49 | راجع التنفيذ والـcallers في الملف. |
+| `_params(ctx: Context)` | 26 | Up to three candidate parameter names, in priority order. |
+| `_with(url: str, name: str, value: str)` | 53 | راجع التنفيذ والـcallers في الملف. |
+| `run(ctx: Context)` | 62 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/capabilities/tls_hygiene_probe.py
 
@@ -15023,13 +15023,14 @@
 |---|---:|---|
 | `Handler.log_message(self, *args)` | 16 | راجع التنفيذ والـcallers في الملف. |
 | `Handler.do_GET(self)` | 19 | راجع التنفيذ والـcallers في الملف. |
-| `RobotsTests.setUpClass(cls)` | 38 | راجع التنفيذ والـcallers في الملف. |
-| `RobotsTests.tearDownClass(cls)` | 44 | راجع التنفيذ والـcallers في الملف. |
-| `RobotsTests._run(self, mode)` | 48 | راجع التنفيذ والـcallers في الملف. |
-| `RobotsTests.test_a_sensitive_disallow_is_a_candidate(self)` | 52 | راجع التنفيذ والـcallers في الملف. |
-| `RobotsTests.test_an_ordinary_disallow_is_negative(self)` | 57 | راجع التنفيذ والـcallers في الملف. |
-| `RobotsTests.test_a_missing_file_is_negative(self)` | 60 | راجع التنفيذ والـcallers في الملف. |
-| `RobotsTests.test_a_sitemap_with_a_sensitive_path_is_a_candidate(self)` | 63 | راجع التنفيذ والـcallers في الملف. |
+| `RobotsTests.setUpClass(cls)` | 43 | راجع التنفيذ والـcallers في الملف. |
+| `RobotsTests.tearDownClass(cls)` | 49 | راجع التنفيذ والـcallers في الملف. |
+| `RobotsTests._run(self, mode)` | 53 | راجع التنفيذ والـcallers في الملف. |
+| `RobotsTests.test_a_sensitive_disallow_is_a_candidate(self)` | 57 | راجع التنفيذ والـcallers في الملف. |
+| `RobotsTests.test_an_ordinary_disallow_is_negative(self)` | 62 | راجع التنفيذ والـcallers في الملف. |
+| `RobotsTests.test_a_missing_file_is_negative(self)` | 65 | راجع التنفيذ والـcallers في الملف. |
+| `RobotsTests.test_a_sitemap_with_a_sensitive_path_is_a_candidate(self)` | 68 | راجع التنفيذ والـcallers في الملف. |
+| `RobotsTests.test_a_robots_file_under_a_sub_path_is_read(self)` | 73 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_robots_evidence.py
 
@@ -15465,12 +15466,15 @@
 |---|---:|---|
 | `Handler.log_message(self, *args)` | 16 | راجع التنفيذ والـcallers في الملف. |
 | `Handler.do_GET(self)` | 19 | راجع التنفيذ والـcallers في الملف. |
-| `SriTests.setUpClass(cls)` | 37 | راجع التنفيذ والـcallers في الملف. |
-| `SriTests.tearDownClass(cls)` | 43 | راجع التنفيذ والـcallers في الملف. |
-| `SriTests._run(self, mode)` | 47 | راجع التنفيذ والـcallers في الملف. |
-| `SriTests.test_a_bare_cdn_script_is_a_candidate(self)` | 51 | راجع التنفيذ والـcallers في الملف. |
-| `SriTests.test_an_integrity_hash_is_negative(self)` | 56 | راجع التنفيذ والـcallers في الملف. |
-| `SriTests.test_a_same_origin_script_is_negative(self)` | 59 | راجع التنفيذ والـcallers في الملف. |
+| `SriTests.setUpClass(cls)` | 46 | راجع التنفيذ والـcallers في الملف. |
+| `SriTests.tearDownClass(cls)` | 52 | راجع التنفيذ والـcallers في الملف. |
+| `SriTests._run(self, mode)` | 56 | راجع التنفيذ والـcallers في الملف. |
+| `SriTests.test_a_bare_cdn_script_is_a_candidate(self)` | 60 | راجع التنفيذ والـcallers في الملف. |
+| `SriTests.test_an_integrity_hash_is_negative(self)` | 65 | راجع التنفيذ والـcallers في الملف. |
+| `SriTests.test_a_same_origin_script_is_negative(self)` | 68 | راجع التنفيذ والـcallers في الملف. |
+| `SriTests.test_a_preloaded_cross_origin_script_is_a_candidate(self)` | 71 | راجع التنفيذ والـcallers في الملف. |
+| `SriTests.test_a_modulepreload_without_integrity_is_a_candidate(self)` | 77 | راجع التنفيذ والـcallers في الملف. |
+| `SriTests.test_a_preloaded_image_is_not_judged(self)` | 81 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_ssi_injection_probe.py
 
@@ -15806,12 +15810,13 @@
 |---|---:|---|
 | `Handler.log_message(self, *args)` | 18 | راجع التنفيذ والـcallers في الملف. |
 | `Handler.do_GET(self)` | 21 | راجع التنفيذ والـcallers في الملف. |
-| `InterpTests.setUpClass(cls)` | 37 | راجع التنفيذ والـcallers في الملف. |
-| `InterpTests.tearDownClass(cls)` | 43 | راجع التنفيذ والـcallers في الملف. |
-| `InterpTests._run(self, mode)` | 47 | راجع التنفيذ والـcallers في الملف. |
-| `InterpTests.test_an_evaluated_lookup_is_a_candidate(self)` | 51 | راجع التنفيذ والـcallers في الملف. |
-| `InterpTests.test_a_reflected_literal_is_negative(self)` | 55 | راجع التنفيذ والـcallers في الملف. |
-| `InterpTests.test_no_parameter_is_blocked(self)` | 58 | راجع التنفيذ والـcallers في الملف. |
+| `InterpTests.setUpClass(cls)` | 42 | راجع التنفيذ والـcallers في الملف. |
+| `InterpTests.tearDownClass(cls)` | 48 | راجع التنفيذ والـcallers في الملف. |
+| `InterpTests._run(self, mode)` | 52 | راجع التنفيذ والـcallers في الملف. |
+| `InterpTests.test_an_evaluated_lookup_is_a_candidate(self)` | 56 | راجع التنفيذ والـcallers في الملف. |
+| `InterpTests.test_a_reflected_literal_is_negative(self)` | 60 | راجع التنفيذ والـcallers في الملف. |
+| `InterpTests.test_a_second_parameter_is_probed(self)` | 63 | راجع التنفيذ والـcallers في الملف. |
+| `InterpTests.test_no_parameter_is_blocked(self)` | 69 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_tls_hygiene_probe.py
 
