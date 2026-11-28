@@ -1,0 +1,29 @@
+id: csp-bypass-gadget
+title: "A CSP that looks strict can be satisfied by a script already on the allowlist"
+category: CONFIG
+severity: high
+safety_class: state_change
+preconditions:
+  - csp_present
+  - allowlisted_host_serves_jsonp_or_upload
+endpoint_archetype: html_document
+probe:
+  type: http
+  method: GET
+  mutate: {}
+oracle:
+  type: reflection
+  expect: "the policy allows a host that reflects a callback parameter or serves user-uploaded script"
+  control: "the same page with 'unsafe-inline' or a nonce-only policy has no gadget"
+controls:
+  - "dossier only: the bypass is shown by executing stored markup, which is a write"
+  - "the policy is read, then one gadget URL is fetched read-only to confirm it reflects"
+  - "no gadget is hosted on a third party; the lab allowlists the operator's own host"
+false_positive_notes: >
+  A host on the allowlist is not a bypass by itself: the host has to serve
+  something the attacker controls (JSONP callback, uploaded file, open redirect
+  to a script). The control is a policy whose only source is a nonce or a hash.
+references:
+  - "https://cwe.mitre.org/data/definitions/1021.html"
+  - "https://portswigger.net/web-security/cross-site-scripting/content-security-policy"
+tier: draft

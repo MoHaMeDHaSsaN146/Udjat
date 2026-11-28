@@ -1,0 +1,30 @@
+id: browser-based-port-scanning
+title: "Page script reaches hosts the user's browser can see and the server cannot"
+category: CLIENT
+severity: medium
+safety_class: state_change
+preconditions:
+  - stored_or_reflected_script
+  - internal_hosts_reachable_from_browser
+endpoint_archetype: html_document
+probe:
+  type: http
+  method: POST
+  mutate:
+    body.html: ""
+oracle:
+  type: state_delta
+  expect: "the injected script's timing or error events differ for an open and a closed port"
+  control: "the same script aimed at a port known to be closed produces the closed-port shape"
+controls:
+  - "dossier only: the scan runs in a victim's browser, which is not the runner's to use"
+  - "lab only, with a listener the operator started and one closed port as the control"
+  - "two hosts at most; a scan is a network action against someone else's machine"
+false_positive_notes: >
+  Timing noise looks like an open port: the verdict needs both shapes from the
+  same origin. A page whose script cannot run cross-origin (CSP, sandbox) is
+  negative, and a browser that blocks the request entirely gives neither shape.
+references:
+  - "https://cwe.mitre.org/data/definitions/79.html"
+  - "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/11-Client-side_Testing/"
+tier: draft

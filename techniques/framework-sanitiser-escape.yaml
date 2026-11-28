@@ -1,0 +1,31 @@
+id: framework-sanitiser-escape
+title: "A framework's own sanitiser or sandbox can be escaped with its markup"
+category: CLIENT
+severity: high
+safety_class: state_change
+preconditions:
+  - framework_markup_sink
+  - binding_or_sanitiser_in_use
+endpoint_archetype: html_document
+probe:
+  type: http
+  method: POST
+  mutate:
+    body.html: ""
+oracle:
+  type: state_delta
+  expect: "the framework evaluates markup it was supposed to sanitise, in the page's own origin"
+  control: "the same markup with the binding removed renders as inert text"
+controls:
+  - "dossier only: proving it needs stored markup plus a browser, both writes"
+  - "one inert marker per run on the operator's own instance; no cookie read, no network call out"
+  - "no third-party copy of the framework's demo page, and no payload aimed at a real user"
+false_positive_notes: >
+  A newer framework version fixes most published escapes, so the version has to
+  be recorded with the finding. Server-side escaping that already neutralises
+  the binding reads as negative; the confirmation is the marker executing, not
+  the markup appearing in the response.
+references:
+  - "https://cwe.mitre.org/data/definitions/79.html"
+  - "https://portswigger.net/web-security/cross-site-scripting/contexts/client-side-template-injection"
+tier: draft
