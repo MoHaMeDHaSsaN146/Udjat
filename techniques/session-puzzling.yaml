@@ -1,0 +1,30 @@
+id: session-puzzling
+title: "A session variable set by one flow is read by another"
+category: AUTHN
+severity: high
+safety_class: state_change
+preconditions:
+  - two_flows_share_a_session
+  - server_side_session_variable
+endpoint_archetype: form_post
+probe:
+  type: http
+  method: POST
+  mutate:
+    body.step: ""
+oracle:
+  type: state_delta
+  expect: "starting flow A writes a variable that flow B then trusts, changing B's decision"
+  control: "flow B on a fresh session decides the same way as B alone"
+controls:
+  - "dossier only: the flows write session state, so the runner sends nothing"
+  - "two flows on one throwaway account, in the operator's own instance"
+  - "the manipulated variable is a fixed harmless value; no privilege change is attempted"
+false_positive_notes: >
+  A variable with the same name in both flows is not the finding; the finding is
+  that B's decision changes because A ran. Replaying B twice in a row shows
+  whether the value persists or is reset, and a fresh session is the control.
+references:
+  - "https://cwe.mitre.org/data/definitions/384.html"
+  - "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/06-Session_Management_Testing/08-Testing_for_Session_Puzzling"
+tier: draft

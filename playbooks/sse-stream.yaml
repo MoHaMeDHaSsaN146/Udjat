@@ -1,0 +1,24 @@
+id: sse-stream
+category: INFO
+trigger:
+  indicator: "A page subscribes to a server-sent event stream with no credentials"
+  context: "realtime pages: notifications, dashboards, build logs, chat presence"
+keywords: ["capabilityssestreamprobe", "eventsource", "sse", "server-sent"]
+technique: "Read the capability finding: it names the stream URL, its content type and how many data events arrived without a cookie. Decide whether the first event carries another user's data, then stop; creating a subscription or rejoining the stream is a write and belongs to a dossier."
+tool_hint: "built-in sse_stream_probe; confirm in a browser with DevTools open on the EventSource frame"
+confidence: medium
+severity: medium
+auto_try: false
+requires_second_confirmation: false
+source: "OWASP WSTG 11.20 (Server-Sent Events) read 2026-11-28"
+notes: "Read-only: one page GET and one stream GET. Do not hold the connection open; the tool closes it after the first event."
+steps:
+  - "Re-request the stream URL by hand with Accept: text/event-stream and no cookies."
+  - "Note the first event's fields and whether they include an account identifier."
+  - "Compare against the same request with a session, to separate a public feed from a per-user one."
+verification:
+  true_positive: "The anonymous response carries an event whose fields belong to a signed-in user."
+  false_positive: "The stream is public by design, or the anonymous request is refused or returns no event."
+references:
+  - "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/11-Client-side_Testing/20-Testing_for_Server-Sent_Events"
+tier: draft

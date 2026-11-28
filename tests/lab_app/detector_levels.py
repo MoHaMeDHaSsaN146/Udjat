@@ -283,6 +283,21 @@ class Handler(http.server.BaseHTTPRequestHandler):
                               b'&client_id=demo&state=abc&code_challenge=xyz'
                               b'&redirect_uri=https://app.example/cb">'
                               b'sign in</a></html>'), "text/html")
+        if path == "/sse/open":
+            return done(200, b'<html><script>new EventSource("/sse/events")'
+                              b'</script></html>', "text/html")
+        if path == "/sse/link":
+            return done(200, b'<html><link rel="alternate" '
+                              b'type="text/event-stream" href="/sse/events">'
+                              b'</html>', "text/html")
+        if path == "/sse/events":
+            return done(200, b'data: {"user": "demo"}\n\n',
+                        "text/event-stream")
+        if path == "/sse/closed":
+            return done(200, b'<html><script>new EventSource("/sse/denied")'
+                              b'</script></html>', "text/html")
+        if path == "/sse/denied":
+            return done(403, b"forbidden", "text/plain")
         if path == "/sub/robots.txt":
             return done(
                 200, b"User-agent: *\nDisallow: /internal\n", "text/plain")
@@ -430,6 +445,18 @@ CASES = (
         },
         "expect": {"L1": "candidate", "L2": "candidate",
                    "L3": "candidate", "control": "negative"},
+    },
+    {
+        "id": "sse_stream_probe",
+        "module": "sse_stream_probe",
+        "levels": {
+            "L1": {"url": "/sse/open"},
+            "L2": {"url": "/sse/link"},
+            "L3": {"url": "/sse/closed"},
+            "control": {"url": "/sse/denied"},
+        },
+        "expect": {"L1": "candidate", "L2": "candidate",
+                   "L3": "negative", "control": "negative"},
     },
     {
         "id": "oauth_state_probe",
