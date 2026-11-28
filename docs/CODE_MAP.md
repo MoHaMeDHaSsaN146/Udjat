@@ -86,6 +86,7 @@
 - `app/capabilities/command_injection_probe.py` — Does a parameter reach a shell?  Ask it for a syntax error, not for output.
 - `app/capabilities/comment_disclosure_probe.py` — HTML comments left in production name internals the page never shows.
 - `app/capabilities/cookie_prefix_probe.py` — Do the ``__Host-`` and ``__Secure-`` cookie prefixes survive the rules?
+- `app/capabilities/cors_misconfig_probe.py` — Does the response let an arbitrary origin read it with the caller's cookies?
 - `app/capabilities/coupon_sqli.py` — Coupon SQL injection: does one quote turn a clean rejection into a DB error?
 - `app/capabilities/credential_stuffing_probe.py` — Is the failed-login counter shared across usernames and source addresses?
 - `app/capabilities/crlf_reflection_probe.py` — Does an encoded CRLF in one parameter reach the response header block?
@@ -172,6 +173,7 @@
 - `app/capabilities/session_fixation_probe.py` — Does the session identifier survive a successful login unchanged?
 - `app/capabilities/source_map_probe.py` — Do the shipped scripts reference a readable source map?
 - `app/capabilities/sri_probe.py` — Third-party scripts without Subresource Integrity can change under you.
+- `app/capabilities/sse_stream_probe.py` — A server-sent event stream the page subscribes to is readable without a session.
 - `app/capabilities/ssi_injection_probe.py` — Server-side includes: does a directive in user input get evaluated?
 - `app/capabilities/ssrf_url_fetch.py` — SSRF URL fetch: does a URL-accepting field make the server fetch our canary?
 - `app/capabilities/static_alias_traversal_probe.py` — Does a static prefix escape its directory through an nginx/Apache alias?
@@ -713,6 +715,7 @@
 - `tests/test_confirmed_promotion.py` — A confirmed check must survive as a security finding, not just a log line.
 - `tests/test_cookie_evidence.py` — Phase 2 / REQUEST-002: cookie attribute evidence, and its measured FP class.
 - `tests/test_cookie_prefix_probe.py` — Cookie prefix rules: a conforming ``__Host-`` cookie is not a finding, and a
+- `tests/test_cors_misconfig_probe.py` — CORS: reflected with credentials, reflected alone, wildcard, and fixed.
 - `tests/test_coverage.py` — Tests for the service x technique coverage ledger (Track C).
 - `tests/test_crawl_modes.py` — Dual-mode observation (operator rule 2026-10-24): anon + session, both.
 - `tests/test_crawler_gateway.py` — The metered gateway is the transport half of crawler admission.
@@ -1162,6 +1165,7 @@
 - `tests/test_source_map_inline.py` — A source map embedded in the bundle is readable without a second request.
 - `tests/test_source_map_probe.py` — Source maps: a readable map with sourcesContent, a 404, and no reference.
 - `tests/test_sri_probe.py` — SRI: a cross-origin script without integrity is the finding.
+- `tests/test_sse_stream_probe.py` — SSE: a stream the page subscribes to is judged by what arrives anonymously.
 - `tests/test_ssi_injection_probe.py` — Three SSI surfaces: evaluating, echoing, and dropping the directive.
 - `tests/test_ssrf_xxe.py` — A-17: SSRF/XXE OAST-assisted probes.
 - `tests/test_ssti_verdict.py` — SSTI must not be confirmed by a number that was already on the page.
@@ -1725,6 +1729,7 @@ CREATE TABLE IF NOT EXISTS playbook_experience (
 - `playbooks/comment-disclosure.yaml`
 - `playbooks/cookie-prefix-rules.yaml`
 - `playbooks/cors-live-probe.yaml`
+- `playbooks/cors-misconfig.yaml`
 - `playbooks/credential-stuffing.yaml`
 - `playbooks/csp-nonce-reuse.yaml`
 - `playbooks/csp-weakness.yaml`
@@ -1811,6 +1816,7 @@ CREATE TABLE IF NOT EXISTS playbook_experience (
 - `playbooks/source-map.yaml`
 - `playbooks/sqlmap-injection-probe.yaml`
 - `playbooks/sri.yaml`
+- `playbooks/sse-stream.yaml`
 - `playbooks/ssrf-oob-probe.yaml`
 - `playbooks/ssti-probe.yaml`
 - `playbooks/static-alias-traversal.yaml`

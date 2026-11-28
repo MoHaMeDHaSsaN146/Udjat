@@ -822,6 +822,13 @@
 | `_describe(cookie: str)` | 63 | Cookie name plus its attribute names, never the value. |
 | `run(ctx: Context)` | 69 | راجع التنفيذ والـcallers في الملف. |
 
+## app/capabilities/cors_misconfig_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_headers(response: dict)` | 35 | راجع التنفيذ والـcallers في الملف. |
+| `run(ctx: Context)` | 41 | راجع التنفيذ والـcallers في الملف. |
+
 ## app/capabilities/coupon_sqli.py
 
 | الدالة / method | السطر | الوصف |
@@ -1496,6 +1503,13 @@
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
+| `run(ctx: Context)` | 32 | راجع التنفيذ والـcallers في الملف. |
+
+## app/capabilities/sse_stream_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_stream_urls(base: str, body: str)` | 21 | راجع التنفيذ والـcallers في الملف. |
 | `run(ctx: Context)` | 32 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/capabilities/ssi_injection_probe.py
@@ -8323,6 +8337,22 @@
 | `CookiePrefixTests.test_no_cookie_at_all_is_negative(self)` | 95 | راجع التنفيذ والـcallers في الملف. |
 | `CookiePrefixTests.test_the_value_is_never_printed(self)` | 101 | راجع التنفيذ والـcallers في الملف. |
 | `CookiePrefixTests.test_an_unreachable_host_is_blocked(self)` | 105 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_cors_misconfig_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_handler(mode: str)` | 13 | راجع التنفيذ والـcallers في الملف. |
+| `_handler.Handler.log_message(self, *args)` | 15 | راجع التنفيذ والـcallers في الملف. |
+| `_handler.Handler.do_GET(self)` | 18 | راجع التنفيذ والـcallers في الملف. |
+| `_serve(handler)` | 40 | راجع التنفيذ والـcallers في الملف. |
+| `CorsTests.setUpClass(cls)` | 48 | راجع التنفيذ والـcallers في الملف. |
+| `CorsTests.tearDownClass(cls)` | 57 | راجع التنفيذ والـcallers في الملف. |
+| `CorsTests.verdict(self, mode)` | 62 | راجع التنفيذ والـcallers في الملف. |
+| `CorsTests.test_reflected_with_credentials_is_confirmed(self)` | 68 | راجع التنفيذ والـcallers في الملف. |
+| `CorsTests.test_reflected_without_credentials_is_a_candidate(self)` | 72 | راجع التنفيذ والـcallers في الملف. |
+| `CorsTests.test_a_wildcard_is_a_candidate(self)` | 76 | راجع التنفيذ والـcallers في الملف. |
+| `CorsTests.test_a_fixed_origin_is_negative(self)` | 80 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_coverage.py
 
@@ -15505,6 +15535,21 @@
 | `SriTests.test_a_preloaded_cross_origin_script_is_a_candidate(self)` | 71 | راجع التنفيذ والـcallers في الملف. |
 | `SriTests.test_a_modulepreload_without_integrity_is_a_candidate(self)` | 77 | راجع التنفيذ والـcallers في الملف. |
 | `SriTests.test_a_preloaded_image_is_not_judged(self)` | 81 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_sse_stream_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `Handler.log_message(self, *args)` | 16 | راجع التنفيذ والـcallers في الملف. |
+| `Handler.do_GET(self)` | 19 | راجع التنفيذ والـcallers في الملف. |
+| `SseStreamTests.setUpClass(cls)` | 51 | راجع التنفيذ والـcallers في الملف. |
+| `SseStreamTests.tearDownClass(cls)` | 57 | راجع التنفيذ والـcallers في الملف. |
+| `SseStreamTests._run(self, mode)` | 61 | راجع التنفيذ والـcallers في الملف. |
+| `SseStreamTests.test_an_anonymous_stream_is_a_candidate(self)` | 65 | راجع التنفيذ والـcallers في الملف. |
+| `SseStreamTests.test_a_link_element_is_found_too(self)` | 70 | راجع التنفيذ والـcallers في الملف. |
+| `SseStreamTests.test_a_refused_stream_is_negative(self)` | 73 | راجع التنفيذ والـcallers في الملف. |
+| `SseStreamTests.test_a_page_without_a_stream_is_negative(self)` | 76 | راجع التنفيذ والـcallers في الملف. |
+| `SseStreamTests.test_two_requests_at_most(self)` | 79 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_ssi_injection_probe.py
 
