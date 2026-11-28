@@ -38,7 +38,7 @@ The long-form evidence is in `PROGRESS.md` and `docs/ASSUMPTION_AUDIT_2026-11-08
 
 ### How execution actually works on this box (verified, not assumed)
 
-- Kali is `192.168.1.9` (moved 2026-11-28; was `192.168.8.117`, `192.168.8.115`,
+- Kali is `10.187.144.1` (moved 2026-11-28; was `192.168.1.9`, `192.168.8.117`, `192.168.8.115`,
   `192.168.1.13`, `192.168.8.81`), reachable over SSH as `kali`/`kali`; the
   Windows edit host is `192.168.1.4`; the dashboard listens on `:8000`; the
   Juice Shop target was `192.168.1.4:3000`. Windows only edits.
