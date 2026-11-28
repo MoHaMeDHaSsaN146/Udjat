@@ -80,15 +80,38 @@ def run(ctx: Context) -> list[Result]:
 
     token = uuid.uuid4().hex[:10]
     canary = f"https://udjat{token}.invalid/"
+    # A transport that follows redirects turns the .invalid canary into a DNS
+    # failure (status 0) and the Location header is lost.  The fallback keeps
+    # the proof inside the same origin: a path only our parameter can produce.
+    local = f"{base.split('?')[0].rstrip('/')}/udjat-{token}"
+    followed = ""
     seen: list[str] = []
     for param in _PARAMS:
         probe = ctx.get(f"{base}{'&' if '?' in base else '?'}{param}={canary}",
                         headers=ctx.headers)
         status = int(probe.get("status") or 0)
         where = _sink(probe, canary)
+        if status == 0 and not followed:
+            probe = ctx.get(f"{base}{'&' if '?' in base else '?'}{param}={local}",
+                            headers=ctx.headers)
+            landed = str(probe.get("url") or "")
+            if token in landed:
+                followed = param
+                where = "location"
+                status = int(probe.get("status") or 0)
         seen.append(f"{param}={status}/{where or 'clean'}")
         if not where:
             continue
+        if followed == param:
+            return [Result(
+                NAME, CATEGORY, "candidate",
+                "The parameter controls the redirect target, but the transport "
+                "followed it",
+                f"GET {path}: baseline clean; " + ", ".join(seen)
+                + f"; the request landed on /udjat-{token}, so the parameter "
+                  "set the target; the host allow-list is unproven because the "
+                  ".invalid canary could not be observed", url=local,
+                status=status, raw={"param": param, "sink": "followed"})]
         if _sink(baseline, canary):
             return [Result(
                 NAME, CATEGORY, "inconclusive",
