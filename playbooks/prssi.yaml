@@ -1,0 +1,23 @@
+id: prssi
+category: CONFIG
+trigger:
+  indicator: "a stylesheet imports another sheet by a path relative to itself"
+  context: "a page that links a CSS file from a path segment an attacker can extend"
+keywords: ["capabilityprssiprobe", "prssi", "stylesheet", "css-import", "relative-path"]
+technique: "One GET of one stylesheet, parsed for import targets. A candidate is a sheet with at least one relative @import — neither absolute nor a full URL. Whether it is exploitable depends on a page that links the sheet from a manipulable path, so the probe reports the shape and never claims execution."
+tool_hint: "curl -s https://<target>/css/app.css | grep -n '@import'"
+confidence: medium
+severity: low
+auto_try: false
+requires_second_confirmation: false
+source: "Path-relative stylesheet import (PRSSI), read 2026-11-28"
+notes: "Read-only: one stylesheet. The finding states the relative import, not that a page can be coerced into loading it."
+steps:
+  - "Start from the capability finding; it names the sheet and the import."
+  - "Fetch the sheet and confirm the relative target."
+  - "Report the sheet and the import path."
+verification:
+  true_positive: "The sheet contains a relative @import."
+  false_positive: "Only absolute or full-URL imports."
+references:
+  - "https://github.com/d0nutptr/sic"

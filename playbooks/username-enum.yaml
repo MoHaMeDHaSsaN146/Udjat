@@ -1,0 +1,27 @@
+id: username-enum
+category: INFO
+trigger:
+  indicator: "a real account and an unknown one get different failure bodies or statuses"
+  context: "a login form that answers 'wrong password' for a real user and 'no such account' otherwise"
+keywords: ["capabilityusernameenumprobe", "username-enumeration", "login", "differential", "authn"]
+technique: "Two failed logins: the operator's known account and a random name. A difference in body, status or a redirect target between the two answers names a real account. Timing is measured elsewhere; this is the body/status differential."
+tool_hint: "curl -s -o /dev/null -w '%{http_code} %{size_download}\\n' -d 'user=known&pass=x' https://<target>/login ; curl -s -o /dev/null -w '%{http_code} %{size_download}\\n' -d 'user=random&pass=x' https://<target>/login"
+confidence: high
+severity: low
+auto_try: false
+requires_second_confirmation: true
+source: "OWASP WSTG-IDNT-04 (account enumeration), read 2026-11-28"
+notes: "Two failed logins only; no account is created and no password is guessed. Gated because it is an authentication attempt."
+steps:
+  - "Start from the capability finding; it shows both answers."
+  - "Repeat in the lab and diff the two bodies."
+  - "Report the differential; remediation is one generic failure message."
+steps:
+  - "Start from the capability finding; it shows both answers."
+  - "Repeat in the lab and diff the two bodies."
+  - "Report the differential; remediation is one generic failure message."
+verification:
+  true_positive: "A stable difference in body, status or redirect between the two answers."
+  false_positive: "An identical generic answer for both, or a captcha that gates the second try."
+references:
+  - "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/03-Identity_Management_Testing/04-Testing_for_Account_Enumeration_and_Guessable_User_Account"

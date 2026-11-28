@@ -1,0 +1,23 @@
+id: llm-surface
+category: INFO
+trigger:
+  indicator: "GET /v1/models answers anonymously on an OpenAI-compatible deployment"
+  context: "a web app that fronts an LLM and exposes the model catalogue without a key"
+keywords: ["capabilityllmsurfaceprobe", "llm", "models", "openai", "catalogue"]
+technique: "One GET to the declared models endpoint. An anonymous 200 with a model list means the catalogue and the API shape are public before any prompt is sent. No chat completion, no tool call and no token is spent."
+tool_hint: "curl -s https://<target>/v1/models | head -c 300"
+confidence: high
+severity: low
+auto_try: false
+requires_second_confirmation: false
+source: "OpenAI-compatible API surface, read 2026-11-28"
+notes: "The route is declared (profile.routes.llm); the probe never guesses an LLM path. Reading the catalogue is the whole claim — prompt-level attacks are out of scope."
+steps:
+  - "Start from the capability finding; it names the endpoint and the model count."
+  - "Repeat the GET with curl and read the JSON."
+  - "Report the endpoint; remediation is a key on the catalogue too."
+verification:
+  true_positive: "An anonymous 200 with a data array of model objects."
+  false_positive: "A 401/403, or a JSON error envelope with no model list."
+references:
+  - "https://platform.openai.com/docs/api-reference/models"

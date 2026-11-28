@@ -3,7 +3,7 @@ category: AUTHZ
 trigger:
   indicator: "A GET object route with one numeric, UUID or slug identifier answers a known valid id and two random ids differently"
   context: "REST or GraphQL object lookup, including a guest or peer session that is not allowed to read the object itself"
-keywords: ["object", "identifier", "enumeration", "existence", "idor", "bola", "random-id"]
+keywords: ["capabilityobjectexistenceoracleprobe", "object", "identifier", "enumeration", "existence", "idor", "bola", "random-id"]
 technique: "Send the same read with a known valid object id and with two random ids that cannot exist, using one session and one transport. Compare status, error code and whether a resource body appears. A valid id that returns data, a redirect, or a different denial than both random ids is an existence oracle: it enables enumeration but does not prove the caller may read the object."
 tool_hint: "Built-in object-existence-oracle probe (known id + two random ids, read-only GETs); manual equivalent: send the same request with a known id and with random ids and diff status/body."
 confidence: medium

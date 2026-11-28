@@ -1,0 +1,23 @@
+id: grpc-reflection
+category: INFO
+trigger:
+  indicator: "the gRPC server answers list_services without credentials"
+  context: "a gRPC listener exposed on the same host as the web app, with server reflection left on"
+keywords: ["capabilitygrpcreflectionprobe", "grpc", "reflection", "protobuf", "catalogue"]
+technique: "One HTTP/2 request to the reflection service: list_services. The answer names every service the server exposes. No application method is called, no message is sent, and the stream closes after the single request/response pair."
+tool_hint: "grpcurl -plaintext <host>:<port> list"
+confidence: high
+severity: medium
+auto_try: false
+requires_second_confirmation: false
+source: "gRPC server reflection protocol, read 2026-11-28"
+notes: "The endpoint is declared (settings.grpc_url); the probe never guesses a gRPC port. A TLS or HTTP/2 handshake failure is blocked, not negative."
+steps:
+  - "Start from the capability finding; it names the host and the service count."
+  - "Repeat with grpcurl list against the lab only."
+  - "Report the catalogue; calling a method is a separate, manual step."
+verification:
+  true_positive: "list_services returns one or more service names anonymously."
+  false_positive: "A server that refuses reflection with an error, or a port that is not gRPC."
+references:
+  - "https://github.com/grpc/grpc/blob/master/doc/server-reflection.md"

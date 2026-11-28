@@ -1,0 +1,23 @@
+id: rounding
+category: BUSLOGIC
+trigger:
+  indicator: "a fractional quantity truncates the total in the buyer's favour"
+  context: "a cart that multiplies unit price by quantity and truncates the result per line"
+keywords: ["capabilityroundingprobe", "rounding", "truncation", "price", "business-logic"]
+technique: "Ask the quote endpoint for a line at quantity 1 and at a fractional quantity that maximises the discarded fraction (for example 0.99 of a cent-heavy unit price), then compare the totals with the arithmetic the seller intended. A total that is lower than price × quantity by a rounding step is a candidate."
+tool_hint: "curl -s 'https://<target>/api/quote?sku=1&qty=0.99' ; curl -s 'https://<target>/api/quote?sku=1&qty=1'"
+confidence: medium
+severity: low
+auto_try: false
+requires_second_confirmation: false
+source: "Business-logic rounding (OWASP WSTG-BUSL), read 2026-11-28"
+notes: "Read-only: quote requests only, no order is placed. The finding states the arithmetic, not a financial loss."
+steps:
+  - "Start from the capability finding; it shows both totals."
+  - "Repeat the two quotes and do the arithmetic by hand."
+  - "Report the line and the discarded fraction."
+verification:
+  true_positive: "The quoted total is below price × quantity by a rounding step."
+  false_positive: "A total that matches the expected arithmetic, or a quote endpoint that rounds half-up."
+references:
+  - "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/10-Business_Logic_Testing/"

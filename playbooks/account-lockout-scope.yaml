@@ -1,0 +1,23 @@
+id: account-lockout-scope
+category: AUTHN
+trigger:
+  indicator: "the same account keeps answering after failures from several source addresses"
+  context: "a login form whose lockout is keyed on the caller address instead of the account"
+keywords: ["capabilityaccountlockoutscopeprobe", "lockout", "brute-force", "rate-limit", "account"]
+technique: "One declared username is tried once from each of several source addresses (X-Forwarded-For). If the account still answers after the first failures and no lockout marker appears, the counter is address-scoped and a distributed attempt is not slowed down. One attempt per address, never a retry."
+tool_hint: "for ip in 10.0.0.1 10.0.0.2 10.0.0.3; do curl -s -o /dev/null -w '%{http_code}\\n' -H \"X-Forwarded-For: $ip\" -d 'user=u&pass=x' https://<target>/login; done"
+confidence: medium
+severity: medium
+auto_try: false
+requires_second_confirmation: true
+source: "OWASP WSTG-ATHN-03 (testing for weak lockout mechanism), read 2026-11-28"
+notes: "Gated: authentication attempts are critical, so the capability sends nothing without allow_state_change. One attempt per address; a lockout marker on any address ends the probe."
+steps:
+  - "Start from the capability finding; it names the username and the addresses used."
+  - "Repeat the series with curl only against the lab, never a live target."
+  - "Report the scope (account vs address) and the number of attempts that were answered."
+verification:
+  true_positive: "Every address receives a normal login answer after the first failures, with no lockout marker."
+  false_positive: "A lockout that fires on the account after the first failure, or a WAF that blocks the series."
+references:
+  - "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/04-Authentication_Testing/03-Testing_for_Weak_Lock_Out_Mechanism"

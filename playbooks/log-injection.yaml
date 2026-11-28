@@ -1,0 +1,23 @@
+id: log-injection
+category: INPVAL
+trigger:
+  indicator: "a value sent to the application reappears verbatim in a log viewer"
+  context: "an application with an admin log view and an input that is written to it unescaped"
+keywords: ["capabilityloginjectionprobe", "log-injection", "log-forging", "crlf", "viewer"]
+technique: "Send one canary to the declared input route, then look it up in the declared log-viewer route with a second canary that was never sent as the control. A canary present in the view while the control is absent means the value was written as data, not escaped."
+tool_hint: "curl -s 'https://<target>/search?q=udjat-canary-123' ; curl -s 'https://<target>/admin/logs' | grep udjat-canary-123"
+confidence: medium
+severity: low
+auto_try: false
+requires_second_confirmation: false
+source: "OWASP WSTG-INPV-03 (testing for log injection), read 2026-11-28"
+notes: "Read-only: two GETs and one control canary. Without a declared viewer there is no remote oracle and the module says so instead of guessing."
+steps:
+  - "Start from the capability finding; it names the input route and the viewer."
+  - "Send the canary and read the viewer; confirm the control canary is absent."
+  - "Report the input and the viewer; log forging is a separate manual step."
+verification:
+  true_positive: "The sent canary appears in the viewer and the never-sent control does not."
+  false_positive: "A viewer that escapes or normalises the value, or a canary that was never written."
+references:
+  - "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/07-Input_Validation_Testing/03-Testing_for_Log_Injection"

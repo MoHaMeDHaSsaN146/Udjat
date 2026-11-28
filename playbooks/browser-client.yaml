@@ -1,0 +1,23 @@
+id: browser-client
+category: CLIENT
+trigger:
+  indicator: "attacker-controlled data reaches an executable sink in the page, not just the markup"
+  context: "a single-page app with DOM sinks, a postMessage listener, or a prototype-pollution surface"
+keywords: ["capabilitybrowserclientprobe", "dom-xss", "postmessage", "prototype-pollution", "client-side"]
+technique: "One browser run per sub-type: a URL parameter is pushed into a markup/code sink and a canary is checked after execution (dom_xss); a URL key writes a per-run property read back from a fresh object (prototype_pollution); a listener is sent a message from a foreign origin (postmessage). A canary that runs is a candidate, never a confirmation of exploitability."
+tool_hint: "open the page with the canary parameter and read the console; the capability prints the sink and the line"
+confidence: medium
+severity: high
+auto_try: false
+requires_second_confirmation: false
+source: "OWASP WSTG-CLNT-01 / PortSwigger DOM XSS, read 2026-11-28"
+notes: "Runs in a real browser layer. The canary is inert; no payload is fetched and no cookie is read. A blocked browser run is reported as blocked, not as clean."
+steps:
+  - "Start from the capability finding; it names the sub-type, the sink and the line."
+  - "Repeat the run in the same browser with the canary and read the console."
+  - "Report the sink and the source; exploitation needs a payload the operator writes."
+verification:
+  true_positive: "The canary executed (dom_xss), the property was written to Object.prototype, or the foreign-origin message was accepted."
+  false_positive: "A canary that only appears in the markup, or a listener that checks event.origin."
+references:
+  - "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/11-Client-side_Testing/01-Testing_for_DOM-based_Cross_Site_Scripting"

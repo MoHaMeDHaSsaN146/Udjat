@@ -3,7 +3,7 @@ category: CONFIG
 trigger:
   indicator: "Two uncached responses of the same page carry the same CSP nonce"
   context: "Nonce-based script policy; a template that renders a fixed value or a CDN that caches one document"
-keywords: ["csp", "nonce", "content-security-policy", "reuse", "strict-dynamic", "cache"]
+keywords: ["capabilitycspnoncereuseprobe", "csp", "nonce", "content-security-policy", "reuse", "strict-dynamic", "cache"]
 technique: "Fetch the page twice with Cache-Control: no-cache and compare the 'nonce-…' token in the policy (and the nonce attribute when the policy has none). Equal values in two answers that are not cache replays mean the nonce is predictable, so injected markup can carry the same value and the policy stops being a control."
 tool_hint: "Built-in csp_nonce_reuse_probe (two GETs, no-cache); manual equivalent: two browser reloads and compare the nonce in the CSP header."
 confidence: medium

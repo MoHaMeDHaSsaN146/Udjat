@@ -3,7 +3,7 @@ category: AUTHZ
 trigger:
   indicator: "A report, summary, draft, comment or attachment feature accepts an object id in a write request, while a separate primary endpoint owns the same object"
   context: "multi-feature applications where a secondary edit/preview path references uploaded files, reports or drafts by id"
-keywords: ["attachment", "summary", "secondary", "object-id", "reference", "idor", "cross-account"]
+keywords: ["capabilitysecondaryobjectreference", "attachment", "summary", "secondary", "object-id", "reference", "idor", "cross-account"]
 technique: "Create a disposable object with the operator's own account, then replace its id with a declared peer account's object id in the secondary write request while keeping the same session. Compare the secondary response/preview with the primary endpoint's refusal. A secondary path that accepts and previews/stores the peer object is a cross-account reference even when the primary path is correctly protected."
 tool_hint: "Manual only: intercept the secondary edit request, swap attachment_ids/report_id to the peer object, and read the preview; the built-in capability emits the ready-to-run dossier and never sends it."
 confidence: medium

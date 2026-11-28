@@ -3,7 +3,7 @@ category: CONFIG
 trigger:
   indicator: "A crawlable route answers OPTIONS with an Allow list that includes a write method or a WebDAV class"
   context: "Public or authenticated route that is only ever read by the application; a reverse proxy or a file store behind the same origin"
-keywords: ["options", "allow", "webdav", "propfind", "put", "delete", "methods", "surface"]
+keywords: ["capabilityhttpmethodssurfaceprobe", "options", "allow", "webdav", "propfind", "put", "delete", "methods", "surface"]
 technique: "Send one bodyless OPTIONS to the route the crawl already knows, and read the server's own Allow and DAV headers. A listed PUT/DELETE/PATCH is a write surface on that URL; PROPFIND/MKCOL/COPY/MOVE is a WebDAV file store. Never try the listed method: the header is the evidence, and a write attempt is a state change that needs the operator's approval and a dossier."
 tool_hint: "Built-in http_methods_surface_probe (one OPTIONS, no body); manual equivalent: curl -X OPTIONS -i <route> and read Allow/DAV."
 confidence: high

@@ -1,0 +1,23 @@
+id: session-fixation
+category: AUTHN
+trigger:
+  indicator: "the session identifier is identical before and after a successful login"
+  context: "a login flow that accepts a caller-supplied session cookie without rotating it"
+keywords: ["capabilitysessionfixationprobe", "session-fixation", "cookie", "login", "rotation"]
+technique: "With approval: read the login page, keep every cookie it sets, log in once with the declared test account while carrying that cookie, then compare the identifier. An unchanged identifier is a candidate; a rotated one is negative. Nothing is retried and the password is not stored."
+tool_hint: "curl -s -c jar https://<target>/login ; curl -s -b jar -c jar -d 'user=u&pass=p' https://<target>/login ; diff <(grep SESSID jar) ..."
+confidence: high
+severity: medium
+auto_try: false
+requires_second_confirmation: true
+source: "OWASP WSTG-SESS-03 (session fixation), read 2026-11-28"
+notes: "Gated: a login is an authentication attempt. Without allow_state_change it returns a dossier. One login, one declared account."
+steps:
+  - "Start from the capability finding; it shows the identifier before and after."
+  - "Repeat in the lab with a throwaway account."
+  - "Report whether the identifier rotated; remediation is a new session on login."
+verification:
+  true_positive: "The pre-login identifier is still the authenticated one."
+  false_positive: "A rotated identifier, or a login that refused the pre-set cookie."
+references:
+  - "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/06-Session_Management_Testing/03-Testing_for_Session_Fixation"
