@@ -266,6 +266,23 @@ class Handler(http.server.BaseHTTPRequestHandler):
             body = "echo: " + self._param(query, "q") \
                 + self._param(query, "name")
             return done(200, body.encode(), "text/plain")
+        if path == "/oauth/start":
+            return done(200, (b'<html><a href="/auth/authorize?response_type=code'
+                              b'&client_id=demo">sign in</a></html>'),
+                        "text/html")
+        if path == "/oauth/form":
+            return done(200, (b'<html><form action="/auth/authorize?response_type=code'
+                              b'&client_id=demo"><button>go</button></form></html>'),
+                        "text/html")
+        if path == "/oauth/implicit":
+            return done(200, (b'<html><a href="/auth/authorize?response_type=token'
+                              b'&client_id=demo&state=abc">sign in</a></html>'),
+                        "text/html")
+        if path == "/oauth/bound":
+            return done(200, (b'<html><a href="/auth/authorize?response_type=code'
+                              b'&client_id=demo&state=abc&code_challenge=xyz'
+                              b'&redirect_uri=https://app.example/cb">'
+                              b'sign in</a></html>'), "text/html")
         if path == "/sub/robots.txt":
             return done(
                 200, b"User-agent: *\nDisallow: /internal\n", "text/plain")
@@ -410,6 +427,18 @@ CASES = (
             "L2": {"url": "/interp/second-renamed?q=x&name=y"},
             "L3": {"url": "/interp/second?name=y&q=x"},
             "control": {"url": "/interp/echo?q=x&name=y"},
+        },
+        "expect": {"L1": "candidate", "L2": "candidate",
+                   "L3": "candidate", "control": "negative"},
+    },
+    {
+        "id": "oauth_state_probe",
+        "module": "oauth_state_probe",
+        "levels": {
+            "L1": {"url": "/oauth/start"},
+            "L2": {"url": "/oauth/form"},
+            "L3": {"url": "/oauth/implicit"},
+            "control": {"url": "/oauth/bound"},
         },
         "expect": {"L1": "candidate", "L2": "candidate",
                    "L3": "candidate", "control": "negative"},

@@ -1,0 +1,32 @@
+id: server-side-prototype-pollution
+title: "A JSON merge writes __proto__ into the object graph the server reuses"
+category: INPVAL
+severity: high
+safety_class: state_change
+preconditions:
+  - json_merge_endpoint
+  - object_reuse_observable
+endpoint_archetype: json_endpoint
+probe:
+  type: http
+  method: POST
+  mutate:
+    body.__proto__: ""
+oracle:
+  type: state_delta
+  expect: "a later response reflects a property that was only set through __proto__"
+  control: "the same key with an ordinary name changes nothing later"
+controls:
+  - "dossier only: a merge writes server state, so the runner sends nothing"
+  - "one harmless property (a fixed string) on a lab instance; no auth bypass, no RCE gadget"
+  - "the polluted property is read once and the lab is restarted when the operator finishes"
+false_positive_notes: >
+  A 200 on the merge proves nothing: the confirmation is a second request whose
+  response carries the property that only the prototype write could have set.
+  A framework that filters __proto__/constructor reads as negative. The
+  privilege-change or RCE step that a real attacker takes is deliberately not
+  probed; this card records the write and its reflection only.
+references:
+  - "https://cwe.mitre.org/data/definitions/1321.html"
+  - "https://portswigger.net/web-security/prototype-pollution"
+tier: draft

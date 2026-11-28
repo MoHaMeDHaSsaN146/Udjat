@@ -1,0 +1,32 @@
+id: dom-clobbering
+title: "Markup a user can inject defines a global the page's script trusts"
+category: CLIENT
+severity: medium
+safety_class: state_change
+preconditions:
+  - html_injection_sink
+  - script_reads_global
+endpoint_archetype: html_document
+probe:
+  type: http
+  method: POST
+  mutate:
+    body.html: ""
+oracle:
+  type: state_delta
+  expect: "the clobbered global changes what the page's own script does with it"
+  control: "the same markup without the colliding id/name leaves the behaviour unchanged"
+controls:
+  - "dossier only: the probe stores markup, which is a write, so the runner sends nothing"
+  - "one inert marker element per run on the operator's own page; no script that reads a cookie"
+  - "the browser run is a local fixture; no third-party site is loaded"
+false_positive_notes: >
+  A page that renders the markup as text never executes the clobber, and a
+  global that the script re-assigns before use restores the real value. The
+  control is the same markup with a random id: if behaviour changes there too,
+  the page is broken independently. Confirming the gadget needs a browser
+  runtime that the HTTP layer does not have.
+references:
+  - "https://cwe.mitre.org/data/definitions/79.html"
+  - "https://portswigger.net/web-security/dom-based/dom-clobbering"
+tier: draft
