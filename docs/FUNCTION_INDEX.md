@@ -5541,16 +5541,16 @@
 | `_gray_zone_metas(finding: dict)` | 3691 | Value-free facts for every format the copy guards refused on this route. |
 | `_apply_llm_reviews(findings: list[dict], reviewer)` | 3741 | Annotate findings with formats the reviewer cleared; never drop evidence. |
 | `match_all(playbooks: list[Playbook], findings: list[dict], tech_map: dict[str, list[str]] | None=None, stats: dict[tuple[str, str], dict] | None=None, boosts: dict[str, tuple[float, str]] | None=None, forced: set[tuple[str, str]] | None=None, llm_reviewer=None)` | 3782 | Match with optional per-host tech (applies_to) and priors (16.2). |
-| `_stat_row(stats: dict[tuple[str, str], dict] | None, playbook_id: str, kind: str, tech: list[str] | None, service_id=None)` | 3940 | Most specific stat row with any signal (executions or dismissals). |
-| `_prior_for(stats: dict[tuple[str, str], dict] | None, playbook_id: str, kind: str, tech: list[str] | None, service_id=None)` | 3960 | (prior, note). Tech-specific row wins, else overall, else neutral. |
-| `_dismiss_factor(stats: dict[tuple[str, str], dict] | None, playbook_id: str, kind: str, tech: list[str] | None, service_id=None)` | 3979 | A-29: operator dismissals downweight ORDERING only (never the score, |
-| `exploit_ordering_boost(project_name: str, software_names, watchlist_path: Path | None=None)` | 3996 | A-28: KEV / EPSS ordering-only boost, bounded by EXPLOIT_BOOST_MAX. |
-| `_suggestion_endpoint_key(finding: dict)` | 4028 | GLM 5.4 canonical key: (scheme, host, lower(path-without-query), param). |
-| `suggestion_slot(match: dict)` | 4058 | The queue's dedupe slot: (host, path, param, playbook). |
-| `fold_suggestions(rows)` | 4082 | Group pending suggestions by slot, anchored on any decided row. |
-| `match_and_record(project: Project, scan_id: int, playbooks_dir: Path | None=None)` | 4124 | Load (hot), match this scan's findings, record status='suggested' rows. |
-| `find_playbook_file(playbook_id: str)` | 4204 | Locate the YAML file behind an id across both library dirs. |
-| `append_exclude_pattern(playbook_id: str, pattern: str)` | 4222 | 16.2 negative memory: THE ONLY runtime YAML-write path in Udjat. |
+| `_stat_row(stats: dict[tuple[str, str], dict] | None, playbook_id: str, kind: str, tech: list[str] | None, service_id=None)` | 3966 | Most specific stat row with any signal (executions or dismissals). |
+| `_prior_for(stats: dict[tuple[str, str], dict] | None, playbook_id: str, kind: str, tech: list[str] | None, service_id=None)` | 3986 | (prior, note). Tech-specific row wins, else overall, else neutral. |
+| `_dismiss_factor(stats: dict[tuple[str, str], dict] | None, playbook_id: str, kind: str, tech: list[str] | None, service_id=None)` | 4005 | A-29: operator dismissals downweight ORDERING only (never the score, |
+| `exploit_ordering_boost(project_name: str, software_names, watchlist_path: Path | None=None)` | 4022 | A-28: KEV / EPSS ordering-only boost, bounded by EXPLOIT_BOOST_MAX. |
+| `_suggestion_endpoint_key(finding: dict)` | 4054 | GLM 5.4 canonical key: (scheme, host, lower(path-without-query), param). |
+| `suggestion_slot(match: dict)` | 4084 | The queue's dedupe slot: (host, path, param, playbook). |
+| `fold_suggestions(rows)` | 4108 | Group pending suggestions by slot, anchored on any decided row. |
+| `match_and_record(project: Project, scan_id: int, playbooks_dir: Path | None=None)` | 4150 | Load (hot), match this scan's findings, record status='suggested' rows. |
+| `find_playbook_file(playbook_id: str)` | 4230 | Locate the YAML file behind an id across both library dirs. |
+| `append_exclude_pattern(playbook_id: str, pattern: str)` | 4248 | 16.2 negative memory: THE ONLY runtime YAML-write path in Udjat. |
 
 ## app/policy_suite.py
 
@@ -10280,6 +10280,19 @@
 | `MassAssignmentTests.test_a_persisted_field_is_a_candidate(self)` | 34 | راجع التنفيذ والـcallers في الملف. |
 | `MassAssignmentTests.test_a_twin_that_ignores_the_body_is_negative(self)` | 39 | راجع التنفيذ والـcallers في الملف. |
 | `MassAssignmentTests.test_no_object_is_blocked(self)` | 43 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_match_all_token_index.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_pb(pid, indicator, context=None, severity='info')` | 17 | راجع التنفيذ والـcallers في الملف. |
+| `_finding(fid, value, kind='body', path=None)` | 26 | راجع التنفيذ والـcallers في الملف. |
+| `library()` | 31 | راجع التنفيذ والـcallers في الملف. |
+| `corpus()` | 50 | راجع التنفيذ والـcallers في الملف. |
+| `_rows(suggestions)` | 67 | راجع التنفيذ والـcallers في الملف. |
+| `TokenIndexEquivalenceTests.test_indexed_scan_equals_full_scan(self)` | 73 | راجع التنفيذ والـcallers في الملف. |
+| `TokenIndexEquivalenceTests.test_unrelated_drafts_are_never_suggested(self)` | 84 | راجع التنفيذ والـcallers في الملف. |
+| `TokenIndexEquivalenceTests.test_forced_pair_without_shared_tokens_still_lands(self)` | 90 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_matcher_evidence.py
 

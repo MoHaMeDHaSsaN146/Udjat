@@ -809,6 +809,7 @@
 - `tests/test_login_identity_slot.py` — Which field a login form uses as the identity slot.
 - `tests/test_logs.py` — Focused checks for the dashboard's redacted terminal log surface.
 - `tests/test_mass_assignment_probe.py` — Mass assignment: dossier, a persisted privileged field, and an ignoring twin.
+- `tests/test_match_all_token_index.py` — PD-2 regression: the token index must pick exactly the pairs a full scan picks.
 - `tests/test_matcher_evidence.py` — Evidence-scoring matcher tests (2026-10-22 redesign).
 - `tests/test_matrix_adapter.py` — Tests for the scope/session matrix adapter (Track D2).
 - `tests/test_matrix_runner.py` — Tests for the matrix runner.

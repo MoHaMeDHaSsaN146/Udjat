@@ -3854,6 +3854,22 @@ def match_all(
             fdf[tok] = fdf.get(tok, 0) + 1
     model["finding_df"] = fdf
     model["finding_n"] = sum(1 for ev in population_evidence if ev is not None)
+    # PD-2: a pair can only score above zero when the playbook's inventory and
+    # the finding's evidence share a token -- `_score_with` appends to `matched`
+    # only for tokens present in BOTH, and every non-zero path (including the
+    # strong-format and strong-form floors) reads that list. So the scan below
+    # walks the finding's own tokens through this index instead of comparing
+    # every finding against every draft. `_OVERRIDE_KINDS` and the force-list
+    # admit a suggestion at score 0, so those finding kinds keep the full scan.
+    token_index: dict[str, list[int]] = {}
+    index_by_id: dict[str, list[int]] = {}
+    for position, (indexed, _ind, _ctx) in enumerate(pbkws):
+        index_by_id.setdefault(indexed.id, []).append(position)
+        for indexed_token in model["inventory"].get(indexed.id) or ():
+            token_index.setdefault(indexed_token, []).append(position)
+    forced_by_kind: dict[str, set[str]] = {}
+    for forced_id, forced_kind in forced:
+        forced_by_kind.setdefault(forced_kind, set()).add(forced_id)
     scored_all: list[tuple[int, float, Suggestion, Playbook]] = []
     for i, f in enumerate(findings):
         host = str(f.get("hostname", "")).lower()
@@ -3877,7 +3893,17 @@ def match_all(
         finding_identity = _tech_identity_tokens(f)
         finding_observed = observed_http_facts(f)
         boost, boost_note = boosts.get(host, (1.0, ""))
-        for pb, ind_kws, ctx_kws in pbkws:
+        if kind in _OVERRIDE_KINDS:
+            candidates = range(len(pbkws))
+        else:
+            positions = set()
+            for evidence_token in evidence:
+                positions.update(token_index.get(evidence_token, ()))
+            for forced_id in forced_by_kind.get(kind, ()):
+                positions.update(index_by_id.get(forced_id, ()))
+            candidates = sorted(positions)
+        for candidate in candidates:
+            pb, ind_kws, ctx_kws = pbkws[candidate]
             # Safety suppression (applies_to / exclude) is NEVER bypassed by
             # the force-list — only the keyword threshold and the prior.
             if _suppressed_tok(pb, kind, tech, main_tokens):

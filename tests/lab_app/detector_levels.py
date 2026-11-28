@@ -491,6 +491,23 @@ CASES = (
 LEVELS = ("L1", "L2", "L3", "control")
 
 
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    """Keep the 3xx answer.
+
+    ``urlopen`` follows a redirect and the ``Location`` header is gone by the
+    time the caller sees the response, so a detector whose whole verdict is
+    that header can only ever answer "candidate". The harness therefore hands
+    every module an opener that stops at the first hop, exactly like the
+    product's own transport (``scope.urlopen(follow_redirects=False)``).
+    """
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+NO_REDIRECT_OPENER = urllib.request.build_opener(_NoRedirect).open
+
+
 def run_level(module_name: str, base_url: str, entry: dict,
               opener=None) -> dict:
     """Run one capability module against one level and return its verdict."""
@@ -503,7 +520,7 @@ def run_level(module_name: str, base_url: str, entry: dict,
         return {"verdict": f"absent", "evidence": str(exc), "requests": 0}
     context = Context(base_url.rstrip("/") + entry.get("url", ""),
                       profile=entry.get("profile") or {},
-                      opener=opener or urllib.request.urlopen)
+                      opener=opener or NO_REDIRECT_OPENER)
     try:
         results = module.run(context)
     except Exception as exc:  # a crash is a verdict, not a skip
