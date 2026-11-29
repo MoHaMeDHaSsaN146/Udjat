@@ -1,0 +1,29 @@
+{
+ "id": "hacktricks-swagger-openapi",
+ "source": "hacktricks",
+ "url": "https://hacktricks.wiki/en/network-services-pentesting/pentesting-web/swagger-openapi-ui.html",
+ "technique": "The API ships its OpenAPI document on the public listener, so the paths, parameters and deprecated versions are readable without a session.",
+ "request": {
+  "method": "GET",
+  "path": "/openapi.json"
+ },
+ "routes": {
+  "/": {
+   "status": 404,
+   "body": "Not Found"
+  },
+  "/openapi.json": {
+   "status": 200,
+   "body_json": {
+    "openapi": "3.0.1",
+    "info": {"title": "internal api", "version": "1.0"},
+    "paths": {
+     "/api/v1/users/{id}": {"get": {}},
+     "/api/v1/admin": {"post": {}}
+    }
+   }
+  }
+ },
+ "detector": "api_schema_exposure_probe",
+ "expected": "confirmed"
+}

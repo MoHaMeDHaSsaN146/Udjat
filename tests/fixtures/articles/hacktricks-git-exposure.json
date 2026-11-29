@@ -1,0 +1,28 @@
+{
+ "id": "hacktricks-git-exposure",
+ "source": "hacktricks",
+ "url": "https://hacktricks.wiki/en/network-services-pentesting/pentesting-web/git.html",
+ "technique": "The web root serves the repository metadata: /.git/config answers as plain text with the remote and the branch, so the whole history is dumpable with a dumper against the same root.",
+ "request": {
+  "method": "GET",
+  "path": "/.git/config"
+ },
+ "routes": {
+  "/": {
+   "status": 200,
+   "headers": {
+    "content-type": "text/html"
+   },
+   "body": "<html><body>app</body></html>"
+  },
+  "/.git/config": {
+   "status": 200,
+   "headers": {
+    "content-type": "text/plain"
+   },
+   "body": "[core]\n\trepositoryformatversion = 0\n[remote \"origin\"]\n\turl = git@example.test:app.git\n[branch \"main\"]\n\tremote = origin\n"
+  }
+ },
+ "detector": "vcs_exposure_probe",
+ "expected": "confirmed"
+}

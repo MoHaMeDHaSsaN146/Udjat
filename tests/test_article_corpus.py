@@ -21,6 +21,8 @@ A response spec may be static (``status``/``headers``/``body``) or reactive:
 """
 from __future__ import annotations
 
+import base64
+import hashlib
 import http.server
 import importlib
 import json
@@ -58,6 +60,17 @@ def _load() -> list[dict]:
     return items
 
 
+def _with_base(value, base: str):
+    """Fill the ``{base}`` placeholder, so a profile can name its own server."""
+    if isinstance(value, str):
+        return value.replace("{base}", base)
+    if isinstance(value, dict):
+        return {key: _with_base(item, base) for key, item in value.items()}
+    if isinstance(value, list):
+        return [_with_base(item, base) for item in value]
+    return value
+
+
 def _spec_for(fixture: dict, path: str) -> dict:
     routes = {str(k): v for k, v in (fixture.get("routes") or {}).items()}
     spec = routes.get(path) or routes.get("*") or fixture.get("response") or {}
@@ -75,6 +88,71 @@ def _handler(fixture: dict):
             spec = _spec_for(fixture, path)
             headers = {str(k): str(v) for k, v in (spec.get("headers") or {}).items()}
             behaviour = str(spec.get("behaviour") or "")
+            if behaviour == "header_echo":
+                # The value is written into the header block, so a CRLF splits
+                # the response and adds a header the server never set.
+                raw = urllib.parse.unquote(split.query)
+                extra = {}
+                for line in raw.replace("\r\n", "\n").split("\n")[1:]:
+                    if ":" in line:
+                        name, _, value = line.partition(":")
+                        extra[name.strip()] = value.strip()
+                body = b"<html>ok</html>"
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html")
+                for name, value in extra.items():
+                    self.send_header(name, value)
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+                return
+            if behaviour == "echo_param":
+                # The parameter comes back in the body unchanged, the shape a
+                # reflection or preview endpoint shows.
+                value = urllib.parse.unquote(split.query)
+                body = f"<html><body>preview: {value}</body></html>".encode()
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+                return
+            if behaviour == "ssti_eval":
+                # The template engine evaluates what the parameter carries:
+                # {{7*7}} comes back as 49 in the rendered page.
+                value = urllib.parse.unquote(split.query)
+                import datetime
+                rendered = (value.replace("{{7*7}}", "49")
+                                 .replace("${7*7}", "49")
+                                 .replace("${date:yyyy}",
+                                          str(datetime.date.today().year)))
+                body = f"<html><body>{rendered}</body></html>".encode()
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+                return
+            if behaviour == "websocket_upgrade":
+                # A handshake the server completes for any Origin.
+                if (self.headers.get("Upgrade") or "").lower() == "websocket":
+                    self.send_response(101)
+                    self.send_header("Upgrade", "websocket")
+                    self.send_header("Connection", "Upgrade")
+                    key = (self.headers.get("Sec-WebSocket-Key") or "").strip()
+                    accept = base64.b64encode(hashlib.sha1(
+                        (key + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11").encode()
+                    ).digest()).decode()
+                    self.send_header("Sec-WebSocket-Accept", accept)
+                    self.end_headers()
+                    return
+                body = b"<html>ok</html>"
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+                return
             if behaviour == "error_on_quote":
                 # A parser that receives an unbalanced quote answers with its
                 # own error text; the same request without it stays 200.
@@ -158,6 +236,12 @@ def _handler(fixture: dict):
                 value = self.headers.get(str(source))
                 if value:
                     headers[str(name)] = value
+            if str(headers.get("sec-websocket-accept") or "").lower() == "auto":
+                key = str(self.headers.get("Sec-WebSocket-Key") or "")
+                digest = hashlib.sha1(
+                    (key + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11").encode()
+                ).digest()
+                headers["Sec-WebSocket-Accept"] = base64.b64encode(digest).decode()
             if behaviour == "crlf_header" and re.search(r"%0d%0a|%0D%0A", self.path):
                 headers[str(spec.get("header") or "X-Udjat-Crlf")] = str(
                     spec.get("value") or "mark")
@@ -166,7 +250,18 @@ def _handler(fixture: dict):
                 value = (query.get(str(spec.get("param") or "url")) or [""])[0]
                 if value:
                     headers[str(spec.get("header") or "Location")] = value
-            if spec.get("body_from_header"):
+            if spec.get("body_from_query"):
+                cfg = spec["body_from_query"]
+                query = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
+                values = query.get(str(cfg.get("param") or "")) or []
+                if values and str(cfg.get("pick") or "last") == "first":
+                    value = values[0]
+                else:
+                    value = values[-1] if values else ""
+                body = str(cfg.get("template") or "{value}").replace(
+                    "{value}", value).encode()
+                headers.setdefault("Content-Type", "text/html")
+            elif spec.get("body_from_header"):
                 body = str(self.headers.get(str(spec["body_from_header"]))
                            or spec.get("fallback_body") or "").encode()
                 headers.setdefault("Content-Type", "text/html")

@@ -1,0 +1,27 @@
+{
+ "id": "hacktricks-commons-text-string-interpolation",
+ "source": "hacktricks",
+ "url": "https://hacktricks.wiki/en/pentesting-web/commons-text-string-interpolation.html",
+ "technique": "The parameter is evaluated by a string-interpolation engine, so an arithmetic expression comes back as its result instead of its text.",
+ "request": {
+  "method": "GET",
+  "path": "/",
+  "query": "name=x"
+ },
+ "response": {
+  "status": 200,
+  "behaviour": "ssti_eval"
+ },
+ "detector": "text_interpolation_probe",
+ "profile": {
+  "routes": {
+   "interpolation": "/?name=x"
+  },
+  "settings": {
+   "interp_params": [
+    "name"
+   ]
+  }
+ },
+ "expected": "candidate"
+}

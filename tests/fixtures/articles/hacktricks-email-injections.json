@@ -1,0 +1,24 @@
+{
+ "id": "hacktricks-email-injections",
+ "source": "hacktricks",
+ "url": "https://hacktricks.wiki/en/pentesting-web/email-injections.html",
+ "technique": "A contact form puts the email field into the message headers, so an encoded newline adds a Bcc the form never offered; the preview reflects the header.",
+ "request": {
+  "method": "POST",
+  "path": "/contact",
+  "query": "email=test@example.tld"
+ },
+ "response": {
+  "status": 200,
+  "behaviour": "echo_param"
+ },
+ "detector": "email_header_injection_probe",
+ "profile": {
+  "settings": {
+   "email_params": [
+    "email"
+   ]
+  }
+ },
+ "expected": "candidate"
+}

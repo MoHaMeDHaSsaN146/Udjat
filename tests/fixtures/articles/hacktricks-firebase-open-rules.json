@@ -8,8 +8,8 @@
   "path": "/.json"
  },
  "profile": {
-  "routes": {
-   "firebase": "/.json"
+  "settings": {
+   "firebase_url": "{base}"
   }
  },
  "routes": {

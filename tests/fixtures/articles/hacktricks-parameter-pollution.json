@@ -9,7 +9,7 @@
  },
  "profile": {
   "routes": {
-   "hpp": {
+   "parameter_pollution": {
     "path": "/search",
     "param": "search"
    }
@@ -21,7 +21,11 @@
    "headers": {
     "content-type": "text/html"
    },
-   "body": "<html><body>results for one</body></html>"
+   "body_from_query": {
+    "param": "search",
+    "pick": "first",
+    "template": "<html><body>results for {value}</body></html>"
+   }
   }
  },
  "detector": "parameter_pollution_probe",

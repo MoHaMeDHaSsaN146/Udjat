@@ -1,0 +1,21 @@
+{
+ "id": "hacktricks-web-sockets",
+ "source": "hacktricks",
+ "url": "https://hacktricks.wiki/en/pentesting-web/web-sockets.html",
+ "technique": "The WebSocket handshake completes for any Origin and authenticates by cookie, so a page the victim visits can open the socket for them.",
+ "request": {
+  "method": "GET",
+  "path": "/ws"
+ },
+ "response": {
+  "status": 200,
+  "behaviour": "websocket_upgrade"
+ },
+ "detector": "websocket_origin_probe",
+ "profile": {
+  "routes": {
+   "websocket": "/ws"
+  }
+ },
+ "expected": "confirmed"
+}

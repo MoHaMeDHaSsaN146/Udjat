@@ -1,0 +1,22 @@
+{
+ "id": "hacktricks-crlf-0d-0a",
+ "source": "hacktricks",
+ "url": "https://hacktricks.wiki/en/pentesting-web/crlf-0d-0a.html",
+ "technique": "The redirect target is written into the header block without stripping CRLF, so an encoded newline adds a header the server never set.",
+ "request": {
+  "method": "GET",
+  "path": "/redirect",
+  "query": "url=/next"
+ },
+ "response": {
+  "status": 200,
+  "behaviour": "header_echo"
+ },
+ "detector": "crlf_reflection_probe",
+ "profile": {
+  "routes": {
+   "crlf": "/redirect?url=/next"
+  }
+ },
+ "expected": "candidate"
+}
