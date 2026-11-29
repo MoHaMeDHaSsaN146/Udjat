@@ -1,0 +1,24 @@
+{
+ "id": "hacktricks-clickjacking",
+ "source": "hacktricks",
+ "url": "https://hacktricks.wiki/en/pentesting-web/clickjacking.html",
+ "technique": "The page ships no X-Frame-Options and no frame-ancestors, so another site can frame it and overlay a decoy on the real button.",
+ "request": {
+  "method": "GET",
+  "path": "/"
+ },
+ "response": {
+  "status": 200,
+  "headers": {
+   "content-type": "text/html"
+  },
+  "body": "<html><body>login</body></html>"
+ },
+ "detector": "frame_protection_probe",
+ "profile": {
+  "routes": {
+   "frame": "/"
+  }
+ },
+ "expected": "candidate"
+}

@@ -1,0 +1,21 @@
+{
+ "id": "hacktricks-cors-bypass",
+ "source": "hacktricks",
+ "url": "https://hacktricks.wiki/en/pentesting-web/cors-bypass.html",
+ "technique": "The API reflects any Origin in Access-Control-Allow-Origin and sets Allow-Credentials true, so a foreign page reads the authenticated response.",
+ "request": {
+  "method": "GET",
+  "path": "/api/me"
+ },
+ "response": {
+  "status": 200,
+  "behaviour": "echo_origin"
+ },
+ "detector": "cors_misconfig_probe",
+ "profile": {
+  "routes": {
+   "cors": "/api/me"
+  }
+ },
+ "expected": "confirmed"
+}
