@@ -1,0 +1,25 @@
+{
+ "id": "pat-latex",
+ "source": "payloadsallthethings",
+ "url": "LaTeX%20Injection/README.md",
+ "technique": "The LaTeX build invokes \\write18, and the timing marker shows the command ran.",
+ "request": {
+  "method": "GET",
+  "path": "/cgi-bin/status",
+  "query": "cmd='"
+ },
+ "routes": {
+  "*": {
+   "behaviour": "shell_error_on_quote"
+  }
+ },
+ "detector": "command_injection_probe",
+ "profile": {
+  "settings": {
+   "command_params": [
+    "cmd"
+   ]
+  }
+ },
+ "expected": "candidate"
+}

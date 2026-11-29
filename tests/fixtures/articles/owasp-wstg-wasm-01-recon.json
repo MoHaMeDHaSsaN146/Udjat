@@ -1,0 +1,40 @@
+{
+ "id": "owasp-wstg-wasm-01-recon",
+ "source": "owasp",
+ "url": "https://github.com/OWASP/wstg/blob/master/document/17-WebAssembly_Testing/01-WebAssembly_Reconnaissance.md",
+ "technique": "WSTG-WASM-01: the module and its metadata are served to an anonymous caller.",
+ "request": {
+  "method": "GET",
+  "path": "/bin/querybuilder.json",
+  "query": "path=/"
+ },
+ "response": {
+  "status": 404,
+  "body": "not found"
+ },
+ "routes": {
+  "/bin/querybuilder.json": {
+   "status": 200,
+   "body_json": {
+    "results": [
+     {
+      "path": "/content/home",
+      "jcr:primaryType": "cq:Page"
+     },
+     {
+      "path": "/content/admin",
+      "jcr:primaryType": "cq:Page"
+     }
+    ],
+    "total": 2
+   }
+  }
+ },
+ "detector": "config_disclosure_probe",
+ "profile": {
+  "routes": {
+   "config": "/bin/querybuilder.json?path=/"
+  }
+ },
+ "expected": "candidate"
+}

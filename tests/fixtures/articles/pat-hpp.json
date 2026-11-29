@@ -1,0 +1,32 @@
+{
+ "id": "pat-hpp",
+ "source": "payloadsallthethings",
+ "url": "https://github.com/swisskyrepo/PayloadsAllTheThings/blob/master/HTTP%20Parameter%20Pollution/README.md",
+ "technique": "The duplicated parameter overrides a value the server should set.",
+ "request": {
+  "method": "PUT",
+  "path": "/api/users/1",
+  "query": ""
+ },
+ "routes": {
+  "*": {
+   "behaviour": "writable_object",
+   "bind": [
+    "username",
+    "password",
+    "-"
+   ]
+  }
+ },
+ "detector": "mass_assignment_probe",
+ "profile": {
+  "routes": {
+   "object": "/api/users/{id}"
+  },
+  "objects": {
+   "object": 1
+  }
+ },
+ "allow_state_change": true,
+ "expected": "candidate"
+}

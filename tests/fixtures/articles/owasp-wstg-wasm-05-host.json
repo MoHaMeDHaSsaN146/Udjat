@@ -1,0 +1,32 @@
+{
+ "id": "owasp-wstg-wasm-05-host",
+ "source": "owasp",
+ "url": "https://github.com/OWASP/wstg/blob/master/document/17-WebAssembly_Testing/05-WebAssembly_Host_Boundary_and_WASI_Misconfigurations.md",
+ "technique": "WSTG-WASM-05: a host import fetches the supplied URL from the server.",
+ "request": {
+  "method": "POST",
+  "path": "/proxy",
+  "body": {
+   "url": "http://169.254.169.254/latest/meta-data/"
+  }
+ },
+ "routes": {
+  "*": {
+   "behaviour": "ssrf_fetch"
+  }
+ },
+ "detector": "ssrf_url_fetch",
+ "profile": {
+  "routes": {
+   "ssrf": "/proxy"
+  },
+  "fields": {
+   "url_field": "url"
+  },
+  "objects": {
+   "callback_url": "https://callback.example/udjat"
+  }
+ },
+ "allow_state_change": true,
+ "expected": "confirmed"
+}
