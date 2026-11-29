@@ -1,0 +1,13 @@
+{
+ "id": "portswigger-graphql-batching",
+ "source": "portswigger",
+ "url": "https://portswigger.net/web-security/graphql/lab-graphql-bypass-rate-limiting-with-batching",
+ "technique": "The lab sends an array of GraphQL operations in one HTTP request, so a rate limit that counts requests undercounts the resolver runs; the probe sends two operations in an array and checks that both executed.",
+ "request": {"method": "POST", "path": "/graphql"},
+ "routes": {
+  "/graphql": {"status": 200, "behaviour": "graphql_stub"}
+ },
+ "detector": "graphql_batching_probe",
+ "profile": {"routes": {"graphql": "/graphql"}},
+ "expected": "candidate"
+}
