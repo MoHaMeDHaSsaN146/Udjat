@@ -1,0 +1,26 @@
+{
+ "id": "hacktricks-dom-clobbering",
+ "source": "hacktricks",
+ "url": "https://book.hacktricks.wiki/en/pentesting-web/xss-cross-site-scripting/dom-clobbering.html",
+ "technique": "Injected markup shadows a DOM global the script then reads.",
+ "request": {
+  "method": "GET",
+  "path": "/suggestions",
+  "query": "stockrecommendation=udjat<b>udjatmark</b>"
+ },
+ "routes": {
+  "*": {
+   "behaviour": "echo_param"
+  }
+ },
+ "detector": "reflection_probe",
+ "profile": {
+  "routes": {
+   "reflection": {
+    "path": "/suggestions",
+    "param": "stockrecommendation"
+   }
+  }
+ },
+ "expected": "candidate"
+}
