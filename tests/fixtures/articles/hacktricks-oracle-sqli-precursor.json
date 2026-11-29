@@ -1,0 +1,25 @@
+{
+ "id": "hacktricks-oracle-sqli-precursor",
+ "source": "hacktricks",
+ "url": "https://hacktricks.wiki/en/pentesting-web/sql-injection/oracle-injection.html",
+ "technique": "The identifier is concatenated into an Oracle query: a non-numeric value produces ORA-01756, the parser error the article uses as its first oracle. [precursor: verbose_error_probe]",
+ "request": {
+  "method": "GET",
+  "path": "/item",
+  "query": "id=udjat-non-numeric"
+ },
+ "response": {
+  "behaviour": "db_error_on_non_numeric",
+  "error": "ORA-01756: quoted string not properly terminated"
+ },
+ "detector": "verbose_error_probe",
+ "profile": {
+  "routes": {
+   "verbose_error": "/item"
+  },
+  "fields": {
+   "param": "id"
+  }
+ },
+ "expected": "candidate"
+}

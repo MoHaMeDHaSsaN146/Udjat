@@ -1,0 +1,25 @@
+{
+ "id": "hacktricks-postgresql-sqli-precursor",
+ "source": "hacktricks",
+ "url": "https://hacktricks.wiki/en/pentesting-web/sql-injection/postgresql-injection/index.html",
+ "technique": "The identifier is cast to an integer inside the query: a non-numeric value makes PostgreSQL report the invalid input syntax, the error oracle the article builds on. [precursor: verbose_error_probe]",
+ "request": {
+  "method": "GET",
+  "path": "/item",
+  "query": "id=udjat-non-numeric"
+ },
+ "response": {
+  "behaviour": "db_error_on_non_numeric",
+  "error": "ERROR: invalid input syntax for type integer: \"udjat-non-numeric\""
+ },
+ "detector": "verbose_error_probe",
+ "profile": {
+  "routes": {
+   "verbose_error": "/item"
+  },
+  "fields": {
+   "param": "id"
+  }
+ },
+ "expected": "candidate"
+}

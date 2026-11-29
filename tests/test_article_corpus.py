@@ -532,6 +532,36 @@ def _handler(fixture: dict):
 
                 return
 
+            if behaviour == "db_error_on_non_numeric":
+
+                # The identifier is concatenated into a query: a non-numeric
+                # value produces the database's own error text, a numeric one
+                # returns the row.  The spec carries the engine's message.
+                values = urllib.parse.parse_qs(split.query).get("id")
+
+                value = values[0] if values else ""
+
+                valid = not values or (value.isdigit() and len(value) < 10)
+
+                if valid:
+                    body = b"<html><body>item</body></html>"
+                    status = 200
+                else:
+                    body = str(spec.get("error") or "database error").encode()
+                    status = 500
+
+                self.send_response(status)
+
+                self.send_header("Content-Type", "text/plain")
+
+                self.send_header("Content-Length", str(len(body)))
+
+                self.end_headers()
+
+                self.wfile.write(body)
+
+                return
+
             if behaviour == "websocket_upgrade":
 
                 # A handshake the server completes for any Origin.

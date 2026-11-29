@@ -1,0 +1,25 @@
+{
+ "id": "hacktricks-sqlite-sqli-precursor",
+ "source": "hacktricks",
+ "url": "https://hacktricks.wiki/en/pentesting-web/sql-injection/sqlite-injection.html",
+ "technique": "The identifier is concatenated into a SQLite statement: a non-numeric value is an unrecognized token, and the error names the engine, the article's SQLite fingerprint. [precursor: verbose_error_probe]",
+ "request": {
+  "method": "GET",
+  "path": "/item",
+  "query": "id=udjat-non-numeric"
+ },
+ "response": {
+  "behaviour": "db_error_on_non_numeric",
+  "error": "SQLite error: unrecognized token: \"udjat-non-numeric\""
+ },
+ "detector": "verbose_error_probe",
+ "profile": {
+  "routes": {
+   "verbose_error": "/item"
+  },
+  "fields": {
+   "param": "id"
+  }
+ },
+ "expected": "confirmed"
+}
