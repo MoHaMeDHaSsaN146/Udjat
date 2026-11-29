@@ -1,7 +1,7 @@
 {
  "id": "owasp-wstg-injt-04-sqli",
  "source": "owasp",
- "url": "https://github.com/OWASP/wstg/blob/master/document/11-Injection/04-Testing_for_SQL_Injection.md",
+ "url": "https://github.com/OWASP/wstg/blob/master/document/11-Injection/04-SQL_Injection.md",
  "technique": "WSTG-INJT-04: the coupon handler concatenates a JSON body field into its query, so a benign code comes back as a clean rejection and one added quote returns the parser's own SQLSTATE error; no stacked statement and no data extracted.",
  "request": {"method": "POST", "path": "/checkout/coupon"},
  "routes": {

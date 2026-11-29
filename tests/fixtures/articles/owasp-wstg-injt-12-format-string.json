@@ -1,7 +1,7 @@
 {
  "id": "owasp-wstg-injt-12-format-string",
  "source": "owasp",
- "url": "https://github.com/OWASP/wstg/blob/master/document/11-Injection/12-Testing_for_Format_String_Injection.md",
+ "url": "https://github.com/OWASP/wstg/blob/master/document/11-Injection/12-Format_String_Injection.md",
  "technique": "WSTG-INJT-12: a preview handler that passes the caller's value to a printf-style formatter substitutes conversions instead of printing them, so a benign marker stays literal while `%s`/`%x`/`%p` come back as stack remnants and hex words.",
  "request": {"method": "GET", "path": "/preview", "query": "q=udjat"},
  "routes": {
