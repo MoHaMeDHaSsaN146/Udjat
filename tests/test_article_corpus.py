@@ -226,6 +226,17 @@ def _handler(fixture: dict):
                 self.end_headers()
                 self.wfile.write(body)
                 return
+            if behaviour == "method_override" and self.headers.get(
+                    "X-HTTP-Method-Override"):
+                # The article's shape: the request line says POST, the header
+                # decides the method, and the override is what the app runs.
+                body = b'{"id": 7, "email": "victim@example.test"}'
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+                return
             if behaviour == "echo_origin":
                 origin = self.headers.get("Origin")
                 if origin:
