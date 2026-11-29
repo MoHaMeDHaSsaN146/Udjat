@@ -38,6 +38,11 @@ class Handler(http.server.BaseHTTPRequestHandler):
             status = 200
             body = ('{"packages":[{"name":"moodle/moodle",'
                     '"version":"4.3.2"}]}')
+        elif path == "/pma/phpmyadmin/":
+            status = 200
+            body = ('<html><title>phpMyAdmin</title>'
+                    '<form name="login_form"><input name="pma_username">'
+                    '</form></html>')
         elif path == "/mention/API/PersonaBar/GetStatus":
             # a marketing page that names the product but is not its status
             # endpoint: the signature check has to refuse it
@@ -105,6 +110,11 @@ class DebugSurfaceTests(unittest.TestCase):
     def test_a_page_that_merely_names_the_product_is_not_confirmed(self):
         result = self.run_at(self.base + "/mention")
         self.assertNotEqual(result.verdict, "confirmed", result.evidence)
+
+    def test_phpmyadmin_console_is_confirmed(self):
+        result = self.run_at(self.base + "/pma")
+        self.assertEqual(result.verdict, "confirmed", result.evidence)
+        self.assertIn("phpmyadmin", result.title.lower())
 
 
 if __name__ == "__main__":

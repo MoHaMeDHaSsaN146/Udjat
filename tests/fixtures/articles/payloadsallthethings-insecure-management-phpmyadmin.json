@@ -1,0 +1,25 @@
+{
+ "id": "payloadsallthethings-insecure-management-phpmyadmin",
+ "source": "payloadsallthethings",
+ "url": "https://github.com/swisskyrepo/PayloadsAllTheThings/blob/master/Insecure%20Management%20Interface/README.md",
+ "technique": "The database console is left on the public listener at its default path and answers an anonymous caller with the phpMyAdmin login page, the management interface the article says to look for at default locations before any credential is tried.",
+ "request": {
+  "method": "GET",
+  "path": "/phpmyadmin/"
+ },
+ "routes": {
+  "/phpmyadmin/": {
+   "status": 200,
+   "headers": {
+    "content-type": "text/html"
+   },
+   "body": "<html><head><title>phpMyAdmin</title></head><body><form id=\"login_form\" name=\"login_form\"><input name=\"pma_username\"><input name=\"pma_password\"></form></body></html>"
+  },
+  "*": {
+   "status": 404,
+   "body": "not found"
+  }
+ },
+ "detector": "debug_surface_probe",
+ "expected": "confirmed"
+}
