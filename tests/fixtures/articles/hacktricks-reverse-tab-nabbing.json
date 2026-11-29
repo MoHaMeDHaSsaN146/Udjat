@@ -1,0 +1,20 @@
+{
+ "id": "hacktricks-reverse-tab-nabbing",
+ "source": "hacktricks",
+ "url": "https://hacktricks.wiki/en/pentesting-web/reverse-tab-nabbing.html",
+ "technique": "A cross-origin link opens with target=_blank and no rel=noopener, so the destination page can rewrite this tab through window.opener.",
+ "request": {
+  "method": "GET",
+  "path": "/"
+ },
+ "response": {
+  "status": 200,
+  "headers": {
+   "content-type": "text/html"
+  },
+  "body": "<html><body><a href=\"https://elsewhere.example/\" target=\"_blank\">docs</a></body></html>"
+ },
+ "detector": "tabnabbing_probe",
+ "profile": {},
+ "expected": "confirmed"
+}

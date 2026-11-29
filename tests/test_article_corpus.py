@@ -74,6 +74,20 @@ def _handler(fixture: dict):
             spec = _spec_for(fixture, path)
             headers = {str(k): str(v) for k, v in (spec.get("headers") or {}).items()}
             behaviour = str(spec.get("behaviour") or "")
+            if behaviour == "echo_filename":
+                # The article's download route names the file after the
+                # caller's parameter; the stub echoes it the same way.
+                value = urllib.parse.parse_qs(split.query).get(
+                    str(spec.get("param") or "file"), [""])[0]
+                body = b"@echo off"
+                self.send_response(200)
+                self.send_header("Content-Type", "application/octet-stream")
+                self.send_header("Content-Disposition",
+                                 f'attachment; filename="{value}"')
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+                return
             if behaviour == "traversal_read":
                 # The article's download route joins the parameter to its
                 # directory: a value with parent segments reaches the root file.

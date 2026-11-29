@@ -1,0 +1,23 @@
+{
+ "id": "hacktricks-reflected-file-download",
+ "source": "hacktricks",
+ "url": "https://hacktricks.wiki/en/pentesting-web/reflected-file-download.html",
+ "technique": "A download route names the file after the caller's parameter and marks it attachment, so a crafted name is saved with the extension the attacker chose.",
+ "request": {
+  "method": "GET",
+  "path": "/download",
+  "query": "file=report.bat"
+ },
+ "response": {
+  "status": 200,
+  "behaviour": "echo_filename",
+  "param": "file"
+ },
+ "detector": "reflected_file_download_probe",
+ "profile": {
+  "routes": {
+   "reflected_download": "/download?file="
+  }
+ },
+ "expected": "candidate"
+}
