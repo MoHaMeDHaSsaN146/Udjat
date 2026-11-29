@@ -1,0 +1,13 @@
+{
+ "id": "portswigger-deserialization-phar",
+ "source": "portswigger",
+ "url": "https://portswigger.net/web-security/deserialization/exploiting/lab-deserialization-using-phar-deserialization-to-deploy-a-custom-gadget-chain",
+ "technique": "The lab reaches unserialize through a PHAR archive's metadata rather than a cookie, which is the same PHP object signature in a different carrier; the unit records the signature and stops.",
+ "request": {"method": "GET", "path": "/profile"},
+ "routes": {
+  "*": {"behaviour": "php_blob"}
+ },
+ "detector": "serialized_blob_probe",
+ "profile": {"routes": {"deser": "/profile"}},
+ "expected": "candidate"
+}
