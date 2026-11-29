@@ -1,0 +1,17 @@
+{
+ "id": "owasp-wstg-clnt-06-resource-manipulation",
+ "source": "owasp",
+ "url": "https://github.com/OWASP/wstg/blob/master/document/15-Client-side/06-Client-side_Resource_Manipulation.md",
+ "technique": "WSTG-CLNT-06: the page links a stylesheet whose own imports are relative, so when the sheet is requested from a path the caller can extend, the relative import resolves against that path and the caller decides which sheet is pulled in.",
+ "request": {"method": "GET", "path": "/assets/theme.css"},
+ "routes": {
+  "/assets/theme.css": {
+   "status": 200,
+   "headers": {"content-type": "text/css"},
+   "body": "@import url(\"palette.css\");\n@import \"layout/shell.css\";\nbody { font-family: system-ui, sans-serif; }\n"
+  }
+ },
+ "detector": "prssi_probe",
+ "profile": {"routes": {"prssi": "/assets/theme.css"}},
+ "expected": "candidate"
+}
