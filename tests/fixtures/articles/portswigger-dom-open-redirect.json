@@ -1,0 +1,11 @@
+{
+ "id": "portswigger-dom-open-redirect",
+ "source": "portswigger",
+ "url": "https://portswigger.net/web-security/dom-based",
+ "technique": "The return path is copied from the query into Location without validation, so a value naming another host sends the visitor off the site from a link that starts on it.",
+ "request": {"method": "GET", "path": "/login", "query": "next=/account"},
+ "response": {"status": 302, "behaviour": "echo_query_location", "param": "next"},
+ "detector": "open_redirect_probe",
+ "profile": {"routes": {"open_redirect": "/login"}},
+ "expected": "confirmed"
+}

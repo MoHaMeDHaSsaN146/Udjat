@@ -1,0 +1,11 @@
+{
+ "id": "portswigger-deserialization-blob",
+ "source": "portswigger",
+ "url": "https://portswigger.net/web-security/insecure-deserialization",
+ "technique": "The app stores its state as a Java serialized stream and hands it back in a cookie, so the client holds a blob the server will deserialize on the next request.",
+ "request": {"method": "GET", "path": "/api/state"},
+ "response": {"status": 200, "headers": {"content-type": "text/html", "set-cookie": "state=rO0ABXNyABdqYXZhLnV0aWwuUHJpb3JpdHlRdWV1ZQ; Path=/"}, "body": "<html>ok</html>"},
+ "detector": "serialized_blob_probe",
+ "profile": {"routes": {"deser": "/api/state"}},
+ "expected": "candidate"
+}

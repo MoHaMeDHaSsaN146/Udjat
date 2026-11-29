@@ -1,0 +1,14 @@
+{
+ "id": "portswigger-info-disclosure-directory-listing",
+ "source": "portswigger",
+ "url": "https://portswigger.net/web-security/information-disclosure/exploiting",
+ "technique": "The backup directory is served with autoindex on, so a plain GET returns the parent link and every archive name it holds instead of a denial.",
+ "request": {"method": "GET", "path": "/backup/"},
+ "profile": {"routes": {"directory_listing": "/backup/"}},
+ "routes": {
+  "/": {"status": 200, "headers": {"content-type": "text/html"}, "body": "<html><body>shop</body></html>"},
+  "/backup/": {"status": 200, "headers": {"content-type": "text/html"}, "body": "<html><head><title>Index of /backup</title></head><body><h1>Index of /backup</h1><a href=\"../\">Parent Directory</a><a href=\"orders-2025.sql\">orders-2025.sql</a></body></html>"}
+ },
+ "detector": "directory_listing_probe",
+ "expected": "confirmed"
+}

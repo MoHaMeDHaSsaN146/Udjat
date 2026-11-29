@@ -1,0 +1,11 @@
+{
+ "id": "portswigger-info-disclosure-webdav",
+ "source": "portswigger",
+ "url": "https://portswigger.net/web-security/information-disclosure/exploiting",
+ "technique": "The static directory answers OPTIONS with a write method and a DAV class, so the web root also accepts file writes that nothing in the UI advertises.",
+ "request": {"method": "OPTIONS", "path": "/dav/"},
+ "response": {"status": 200, "headers": {"allow": "OPTIONS, GET, HEAD, PUT, DELETE, PROPFIND", "dav": "1, 2"}, "body": ""},
+ "detector": "http_methods_surface_probe",
+ "profile": {"routes": {"methods": "/dav/"}},
+ "expected": "candidate"
+}

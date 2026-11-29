@@ -1,0 +1,10 @@
+{
+ "id": "portswigger-info-disclosure-comments",
+ "source": "portswigger",
+ "url": "https://portswigger.net/web-security/information-disclosure/exploiting",
+ "technique": "A template comment survives into the production HTML and carries a TODO that names the admin path and the staging host the developer meant to remove before shipping.",
+ "request": {"method": "GET", "path": "/"},
+ "response": {"status": 200, "headers": {"content-type": "text/html"}, "body": "<html><body>shop<!-- TODO: remove before shipping - admin panel at /admin-8f2c, staging db at staging.example.test --></body></html>"},
+ "detector": "comment_disclosure_probe",
+ "expected": "candidate"
+}

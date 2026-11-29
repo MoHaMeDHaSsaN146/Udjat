@@ -1,0 +1,13 @@
+{
+ "id": "portswigger-info-disclosure-debug-page",
+ "source": "portswigger",
+ "url": "https://portswigger.net/web-security/information-disclosure",
+ "technique": "The actuator endpoints answer on the public listener, so the configuration properties page hands out the datasource URL and the mail credentials without a session.",
+ "request": {"method": "GET", "path": "/actuator/configprops"},
+ "routes": {
+  "*": {"status": 404, "body": "{\"status\":404,\"error\":\"Not Found\"}"},
+  "/actuator/configprops": {"status": 200, "body_json": {"contexts": {"application": {"configprops": {"spring.datasource.url": "jdbc:postgresql://db:5432/shop", "spring.mail.password": "s3cret"}}}}}
+ },
+ "detector": "debug_surface_probe",
+ "expected": "confirmed"
+}

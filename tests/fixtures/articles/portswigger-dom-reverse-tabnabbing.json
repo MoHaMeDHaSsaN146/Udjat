@@ -1,0 +1,11 @@
+{
+ "id": "portswigger-dom-reverse-tabnabbing",
+ "source": "portswigger",
+ "url": "https://portswigger.net/web-security/dom-based",
+ "technique": "A cross-origin link opens with target=_blank and no rel=noopener, so the destination page holds window.opener and can rewrite the tab the visitor came from.",
+ "request": {"method": "GET", "path": "/"},
+ "response": {"status": 200, "headers": {"content-type": "text/html"}, "body": "<html><body><a href=\"https://partner.example/\" target=\"_blank\">partner</a></body></html>"},
+ "detector": "tabnabbing_probe",
+ "profile": {},
+ "expected": "confirmed"
+}

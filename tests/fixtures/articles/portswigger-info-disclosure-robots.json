@@ -1,0 +1,13 @@
+{
+ "id": "portswigger-info-disclosure-robots",
+ "source": "portswigger",
+ "url": "https://portswigger.net/web-security/information-disclosure/exploiting",
+ "technique": "robots.txt is public by design, and the entries it uses to keep crawlers away name the admin panel, the staging host and the internal backup path.",
+ "request": {"method": "GET", "path": "/robots.txt"},
+ "routes": {
+  "/": {"status": 200, "headers": {"content-type": "text/html"}, "body": "<html><body>shop</body></html>"},
+  "/robots.txt": {"status": 200, "headers": {"content-type": "text/plain"}, "body": "User-agent: *\nDisallow: /administrator-panel\nDisallow: /staging\nDisallow: /internal/backups\n"}
+ },
+ "detector": "robots_disclosure_probe",
+ "expected": "candidate"
+}

@@ -1,0 +1,11 @@
+{
+ "id": "portswigger-os-command-injection",
+ "source": "portswigger",
+ "url": "https://portswigger.net/web-security/os-command-injection",
+ "technique": "The store-id parameter is concatenated into a shell command, so an unbalanced quote reaches the shell and the interpreter rejects the whole line before any command runs.",
+ "request": {"method": "GET", "path": "/product/stock", "query": "storeId=1"},
+ "routes": {"*": {"behaviour": "shell_error_on_quote"}},
+ "detector": "command_injection_probe",
+ "profile": {"settings": {"command_params": ["storeId"]}},
+ "expected": "candidate"
+}

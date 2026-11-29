@@ -1,0 +1,16 @@
+{
+ "id": "portswigger-access-control-path-bypass",
+ "source": "portswigger",
+ "url": "https://portswigger.net/web-security/access-control",
+ "technique": "The platform rule denies /admin exactly, while the origin normalises a trailing slash and serves the panel, so the ACL and the router disagree about the same path.",
+ "request": {"method": "GET", "path": "/admin"},
+ "response": {"status": 403, "body": "forbidden"},
+ "routes": {
+  "/admin": {"status": 403, "body": "forbidden"},
+  "/admin/": {"status": 200, "headers": {"content-type": "text/html"}, "body": "<html><body>admin panel</body></html>"},
+  "*": {"status": 403, "body": "forbidden"}
+ },
+ "detector": "path_normalization_bypass",
+ "profile": {"routes": {"path_bypass": "/admin"}},
+ "expected": "confirmed"
+}

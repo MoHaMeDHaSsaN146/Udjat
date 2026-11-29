@@ -1,0 +1,13 @@
+{
+ "id": "portswigger-api-testing-schema",
+ "source": "portswigger",
+ "url": "https://portswigger.net/web-security/api-testing",
+ "technique": "The API publishes its machine-readable document on the public listener, so every path, parameter and deprecated version is readable without a session.",
+ "request": {"method": "GET", "path": "/api/openapi.json"},
+ "routes": {
+  "/": {"status": 404, "body": "Not Found"},
+  "/api/openapi.json": {"status": 200, "body_json": {"openapi": "3.0.1", "info": {"title": "shop api", "version": "2.1"}, "paths": {"/api/v1/users/{id}": {"get": {}}, "/api/v1/admin": {"delete": {}}}}}
+ },
+ "detector": "api_schema_exposure_probe",
+ "expected": "confirmed"
+}
