@@ -1,0 +1,25 @@
+{
+ "id": "pat-postgres-injection",
+ "source": "payloadsallthethings",
+ "url": "https://github.com/swisskyrepo/PayloadsAllTheThings/blob/master/SQL%20Injection/PostgreSQL%20Injection.md",
+ "technique": "The PostgreSQL error text is returned.",
+ "request": {
+  "method": "GET",
+  "path": "/catalog/item",
+  "query": "id=1"
+ },
+ "routes": {
+  "*": {
+   "behaviour": "db_error_on_non_numeric",
+   "param": "id",
+   "error": "Microsoft JET Database Engine error '80040e07'\nData type mismatch in criteria expression.\n/checkout/item.asp, line 42"
+  }
+ },
+ "detector": "verbose_error_probe",
+ "profile": {
+  "routes": {
+   "verbose_error": "/catalog/item"
+  }
+ },
+ "expected": "confirmed"
+}

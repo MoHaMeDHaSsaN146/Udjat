@@ -1,0 +1,26 @@
+{
+ "id": "pat-nosql-injection",
+ "source": "payloadsallthethings",
+ "url": "https://github.com/swisskyrepo/PayloadsAllTheThings/blob/master/NoSQL%20Injection/README.md",
+ "technique": "The operator object in the body bypasses the filter.",
+ "request": {
+  "method": "GET",
+  "path": "/search",
+  "query": "q[$ne]=udjat"
+ },
+ "routes": {
+  "*": {
+   "behaviour": "nosql_count"
+  }
+ },
+ "detector": "nosql_operator_probe",
+ "profile": {
+  "routes": {
+   "nosql": {
+    "path": "/search",
+    "param": "q"
+   }
+  }
+ },
+ "expected": "candidate"
+}
