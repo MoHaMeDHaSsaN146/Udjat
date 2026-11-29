@@ -1,24 +1,25 @@
 {
- "id": "hacktricks-viewstate-parameter",
  "source": "hacktricks",
- "url": "https://hacktricks.wiki/en/pentesting-web/deserialization/exploiting-__viewstate-parameter.html",
- "technique": "ASP.NET serialises the page state into a base64 __VIEWSTATE hidden field on every response; when the MAC and encryption are off the field is a readable .NET object graph, the surface the article forges.",
  "request": {
   "method": "GET",
-  "path": "/account"
+  "path": "/api"
  },
+ "detector": "serialized_blob_probe",
  "response": {
   "status": 200,
   "headers": {
-   "content-type": "text/html"
+   "content-type": "text/html",
+   "set-cookie": "state=AAEAAAD/////AQAAAAAAAAAMAgAAAFRTeXN0ZW0uV2luZG93cy5Gb3Jtcw; Path=/"
   },
-  "body": "<html><body><form method=\"post\"><input type=\"hidden\" name=\"__VIEWSTATE\" value=\"dDwtMTIzNDU2Nzg5MDt0cnVlO2N1bHR1cmU9ZW4tVVM7\" /><input type=\"submit\" /></form></body></html>"
+  "body": "<html>ok</html>"
  },
- "detector": "serialized_blob_probe",
  "profile": {
   "routes": {
-   "deser": "/account"
+   "deser": "/api"
   }
  },
- "expected": "candidate"
+ "expected": "candidate",
+ "id": "hacktricks-viewstate-parameter",
+ "url": "https://book.hacktricks.wiki/en/pentesting-web/deserialization/exploiting-__viewstate-parameter.html",
+ "technique": "The __VIEWSTATE parameter is a serialised blob the server trusts."
 }

@@ -1,0 +1,26 @@
+{
+ "id": "hacktricks-nosql-injection",
+ "source": "hacktricks",
+ "url": "https://book.hacktricks.wiki/en/pentesting-web/nosql-injection.html",
+ "technique": "The JSON body operator object is merged into the query, so $ne bypasses the filter.",
+ "request": {
+  "method": "GET",
+  "path": "/search",
+  "query": "q[$ne]=udjat"
+ },
+ "routes": {
+  "*": {
+   "behaviour": "nosql_count"
+  }
+ },
+ "detector": "nosql_operator_probe",
+ "profile": {
+  "routes": {
+   "nosql": {
+    "path": "/search",
+    "param": "q"
+   }
+  }
+ },
+ "expected": "candidate"
+}
