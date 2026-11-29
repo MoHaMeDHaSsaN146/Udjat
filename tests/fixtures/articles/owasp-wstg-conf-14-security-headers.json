@@ -1,0 +1,17 @@
+{
+ "id": "owasp-wstg-conf-14-security-headers",
+ "source": "owasp",
+ "url": "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/02-Configuration_and_Deployment_Management/14-Other_HTTP_Security_Header_Misconfigurations",
+ "technique": "WSTG-CONF-14 lists the headers whose absence leaves a page trusting the browser: X-Content-Type-Options for sniffing, Referrer-Policy for referrer leakage and CSP for injection. A page that serves HTML with none of them is the misconfiguration the section names.",
+ "request": {"method": "GET", "path": "/"},
+ "routes": {
+  "*": {
+   "behaviour": "static",
+   "body": "<html><body><h1>Shop</h1></body></html>",
+   "headers": {"Content-Type": "text/html"}
+  }
+ },
+ "detector": "security_headers_probe",
+ "profile": {},
+ "expected": "candidate"
+}

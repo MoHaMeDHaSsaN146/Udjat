@@ -1,0 +1,22 @@
+{
+ "id": "owasp-wstg-conf-15-feature-flag",
+ "source": "owasp",
+ "url": "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/02-Configuration_and_Deployment_Management/15-Feature_Flag_Security_Bypass",
+ "technique": "When a flag is evaluated on the client (header, query or cookie), a caller-supplied value decides whether functionality is on. WSTG-CONF-15's test is response diffing: the same route answers differently once a flag-shaped value is sent, even for a flag name the application has never seen.",
+ "request": {"method": "GET", "path": "/account"},
+ "routes": {
+  "*": {
+   "behaviour": "gate_allow",
+   "gate": {
+    "status": 404,
+    "body": "<html><body>Feature disabled</body></html>",
+    "allow_status": 200,
+    "allow_body": "<html><body>Beta admin panel</body></html>",
+    "allow": {"header": {"X-Feature-Flag": ""}}
+   }
+  }
+ },
+ "detector": "feature_flag_bypass_probe",
+ "profile": {},
+ "expected": "candidate"
+}
