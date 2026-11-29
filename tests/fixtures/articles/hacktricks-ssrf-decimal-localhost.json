@@ -1,0 +1,32 @@
+{
+ "id": "hacktricks-ssrf-decimal-localhost",
+ "source": "hacktricks",
+ "url": "https://hacktricks.wiki/en/pentesting-web/ssrf-server-side-request-forgery/url-format-bypass.html",
+ "technique": "The URL field is filtered on its text, so the decimal spelling of 127.0.0.1 (2130706433) is accepted and the server fetches the loopback address the filter meant to block - the article's localhost payload list, where only the encoding changes.",
+ "request": {
+  "method": "POST",
+  "path": "/api/import",
+  "body": {
+   "target": "http://2130706433/udjat-callback"
+  }
+ },
+ "routes": {
+  "*": {
+   "behaviour": "ssrf_fetch"
+  }
+ },
+ "detector": "ssrf_url_fetch",
+ "profile": {
+  "routes": {
+   "ssrf": "/api/import"
+  },
+  "fields": {
+   "url_field": "target"
+  },
+  "objects": {
+   "callback_url": "http://2130706433/udjat-callback"
+  }
+ },
+ "allow_state_change": true,
+ "expected": "confirmed"
+}
