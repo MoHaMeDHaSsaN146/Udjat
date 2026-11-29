@@ -1,0 +1,31 @@
+{
+ "id": "hacktricks-spring-actuators",
+ "source": "hacktricks",
+ "url": "https://hacktricks.wiki/en/network-services-pentesting/pentesting-web/spring-actuators.html",
+ "technique": "The actuator endpoints are exposed to everyone, so /actuator/configprops answers with the application's configuration properties — including the datasource URL and the mail credentials.",
+ "request": {
+  "method": "GET",
+  "path": "/actuator/configprops"
+ },
+ "routes": {
+  "*": {
+   "status": 404,
+   "body": "{\"timestamp\":\"2026-11-29\",\"status\":404,\"error\":\"Not Found\",\"path\":\"/actuator\"}"
+  },
+  "/actuator/configprops": {
+   "status": 200,
+   "body_json": {
+    "contexts": {
+     "application": {
+      "beans": {
+       "dataSource": {"properties": {"url": "jdbc:postgresql://db:5432/app"}}
+      },
+      "configprops": {"spring.datasource.url": "jdbc:postgresql://db:5432/app"}
+     }
+    }
+   }
+  }
+ },
+ "detector": "debug_surface_probe",
+ "expected": "confirmed"
+}
