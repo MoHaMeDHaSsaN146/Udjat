@@ -1,0 +1,19 @@
+{
+ "id": "owasp-wstg-injt-14-response-splitting",
+ "source": "owasp",
+ "url": "https://github.com/OWASP/wstg/blob/master/document/11-Injection/14-HTTP_Response_Splitting.md",
+ "technique": "WSTG-INJT-14 injects CR and LF into a value that is written into a response header; when the encoded sequence closes the header line and opens a new one, the single response can be read as two.",
+ "request": {"method": "GET", "path": "/search?q=term"},
+ "routes": {
+  "*": {
+   "behaviour": "crlf_header",
+   "header": "X-Udjat-Crlf",
+   "value": "mark",
+   "body": "<html><body>no results</body></html>",
+   "headers": {"Content-Type": "text/html"}
+  }
+ },
+ "detector": "crlf_reflection_probe",
+ "profile": {"routes": {"crlf": {"path": "/search", "param": "q"}}},
+ "expected": "candidate"
+}

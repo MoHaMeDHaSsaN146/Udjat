@@ -1,0 +1,18 @@
+{
+ "id": "owasp-wstg-injt-18-ssrf",
+ "source": "owasp",
+ "url": "https://github.com/OWASP/wstg/blob/master/document/11-Injection/18-Server-Side_Request_Forgery.md",
+ "technique": "WSTG-INJT-18 has the server load a resource the caller names. When the parameter is a URL and the answer carries the fetched body, the request was made by the server to an address the request chose.",
+ "request": {"method": "POST", "path": "/fetch", "body": {"url": "http://callback.example/udjat"}},
+ "routes": {
+  "*": {"behaviour": "ssrf_fetch"}
+ },
+ "detector": "ssrf_url_fetch",
+ "profile": {
+  "routes": {"ssrf": "/fetch"},
+  "fields": {"url_field": "url"},
+  "objects": {"callback_url": "http://callback.example/udjat"}
+ },
+ "allow_state_change": true,
+ "expected": "confirmed"
+}

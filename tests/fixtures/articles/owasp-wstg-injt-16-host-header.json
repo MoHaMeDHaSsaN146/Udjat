@@ -1,0 +1,18 @@
+{
+ "id": "owasp-wstg-injt-16-host-header",
+ "source": "owasp",
+ "url": "https://github.com/OWASP/wstg/blob/master/document/11-Injection/16-Host_Header_Injection.md",
+ "technique": "WSTG-INJT-16's first effects come from a header value the application parses dynamically: a reset page that writes the forwarding host into its own link hands the attacker a domain of their choosing, while the baseline page carries none.",
+ "request": {"method": "GET", "path": "/reset"},
+ "routes": {
+  "*": {
+   "behaviour": "static",
+   "body": "<html><body>Check your mail</body></html>",
+   "body_from_header": "X-Forwarded-Host",
+   "headers": {"Content-Type": "text/html"}
+  }
+ },
+ "detector": "host_header_probe",
+ "profile": {"routes": {"host_header": "/reset"}},
+ "expected": "candidate"
+}

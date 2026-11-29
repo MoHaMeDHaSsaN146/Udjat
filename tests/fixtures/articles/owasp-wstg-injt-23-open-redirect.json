@@ -1,0 +1,19 @@
+{
+ "id": "owasp-wstg-injt-23-open-redirect",
+ "source": "owasp",
+ "url": "https://github.com/OWASP/wstg/blob/master/document/11-Injection/23-Server-side_URL_Redirect.md",
+ "technique": "WSTG-INJT-23's `/login?next=/account` shape: the destination comes from the request and lands in the `Location` of the redirect. Replacing it with a host the caller controls turns the trusted domain into a hop to that host.",
+ "request": {"method": "GET", "path": "/login?next=/account"},
+ "routes": {
+  "*": {
+   "behaviour": "echo_query_location",
+   "param": "next",
+   "header": "Location",
+   "status": 302,
+   "body": ""
+  }
+ },
+ "detector": "open_redirect_probe",
+ "profile": {"routes": {"open_redirect": "/login"}},
+ "expected": "confirmed"
+}
