@@ -45,8 +45,8 @@ from __future__ import annotations
 
 
 import base64
-
 import hashlib
+from decimal import ROUND_DOWN, Decimal
 
 import http.server
 
@@ -1199,26 +1199,119 @@ def _handler(fixture: dict):
                 self.wfile.write(body)
                 return
 
-            if behaviour == "quote_total":
+            if behaviour == "format_eval":
 
-                # A preview that prices a basket: total = unit price * the
-                # quantity it is given, with no lower bound on the quantity.
+                # A preview endpoint that hands the value to a printf-like
+                # formatter: the conversions are substituted, the rest of the
+                # string stays literal.
 
                 values = urllib.parse.parse_qs(split.query, keep_blank_values=True)
 
-                raw = (values.get(str(spec.get("param") or "quantity")) or [""])[0]
+                raw = (values.get(str(spec.get("param") or "q")) or [""])[0]
+
+                rendered = (raw.replace("%s", "udjat-fmt ")
+
+                               .replace("%x", "7ffd3c1a ")
+
+                               .replace("%p", "0x7ffd3c1a ")).strip()
+
+                body = ("preview: " + rendered).encode()
+
+                self.send_response(200)
+
+                self.send_header("Content-Type", "text/html")
+
+                self.send_header("Content-Length", str(len(body)))
+
+                self.end_headers()
+
+                self.wfile.write(body)
+
+                return
+
+            if behaviour == "error_on_quote_body":
+
+                # A handler that concatenates a JSON body field into a query:
+                # one quote returns the parser's own error text, the same way
+                # error_on_quote does for a query parameter.
+
+                length = int(self.headers.get("Content-Length") or 0)
+
+                raw = self.rfile.read(length) if length else b""
+
+                text_raw = raw.decode("utf-8", "replace")
+
+                if "'" in text_raw:
+
+                    body = str(spec.get("error_body") or
+
+                               "SQLSTATE[42000]: Syntax error or access violation").encode()
+
+                    self.send_response(int(spec.get("error_status") or 500))
+
+                else:
+
+                    body = b'{"ok":true,"coupon":"invalid"}'
+
+                    self.send_response(200)
+
+                self.send_header("Content-Type", "application/json")
+
+                self.send_header("Content-Length", str(len(body)))
+
+                self.end_headers()
+
+                self.wfile.write(body)
+
+                return
+
+            if behaviour == "quote_total":
+
+                # A preview that prices a basket: total = unit price * the
+                # quantity it is given, with no lower bound on the quantity and
+                # no rounding up — a fractional quantity is truncated, which is
+                # the shortfall the rounding probe looks for.
+
+                values = urllib.parse.parse_qs(split.query, keep_blank_values=True)
+
+                name = str(spec.get("param") or "quantity")
+
+                raw = (values.get(name) or [""])[0]
+
+                length = int(self.headers.get("Content-Length") or 0)
+
+                if length:
+
+                    payload = self.rfile.read(length).decode("utf-8", "replace")
+
+                    try:
+
+                        node = json.loads(payload or "{}")
+
+                    except ValueError:
+
+                        node = {key: item[0] for key, item in
+                                urllib.parse.parse_qs(payload).items() if item}
+
+                    if isinstance(node, dict) and name in node:
+
+                        raw = str(node.get(name))
 
                 try:
 
-                    quantity = int(raw)
+                    quantity = Decimal(raw)
 
-                except ValueError:
+                except (ValueError, ArithmeticError):
 
-                    quantity = 1
+                    quantity = Decimal(1)
 
-                price = float(spec.get("price") or 9.99)
+                price = Decimal(str(spec.get("price") or "9.99"))
 
-                body = json.dumps({"total": round(price * quantity, 2)}).encode()
+                total = (price * quantity).quantize(Decimal("0.01"),
+
+                                                    rounding=ROUND_DOWN)
+
+                body = json.dumps({"total": float(total)}).encode()
 
                 self.send_response(200)
 
