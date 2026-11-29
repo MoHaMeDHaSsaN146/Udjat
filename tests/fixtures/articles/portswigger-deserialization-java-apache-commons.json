@@ -1,0 +1,15 @@
+{
+ "id": "portswigger-deserialization-java-apache-commons",
+ "source": "portswigger",
+ "url": "https://portswigger.net/web-security/deserialization/exploiting/lab-deserialization-exploiting-java-deserialization-with-apache-commons",
+ "technique": "The lab accepts a Java serialized stream built with a library already on the classpath, which is the precondition for the documented gadget; the unit records the stream and does not send a gadget.",
+ "request": {"method": "GET", "path": "/"},
+ "response": {
+  "status": 200,
+  "headers": {"content-type": "text/html", "set-cookie": "session=rO0ABXNyABdqYXZhLnV0aWwuUHJpb3JpdHlRdWV1ZQ; Path=/"},
+  "body": "<html>ok</html>"
+ },
+ "detector": "serialized_blob_probe",
+ "profile": {"routes": {"deser": "/"}},
+ "expected": "candidate"
+}

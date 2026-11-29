@@ -1,0 +1,13 @@
+{
+ "id": "portswigger-deserialization-php-prebuilt-chain",
+ "source": "portswigger",
+ "url": "https://portswigger.net/web-security/deserialization/exploiting/lab-deserialization-exploiting-php-deserialization-with-a-pre-built-gadget-chain",
+ "technique": "The lab rebuilds a PHP object from what the client returns, so a pre-built chain in the project is enough once the signature is recognised; the unit records the `O:4:\"User\"` blob only.",
+ "request": {"method": "GET", "path": "/profile"},
+ "routes": {
+  "*": {"behaviour": "php_blob"}
+ },
+ "detector": "serialized_blob_probe",
+ "profile": {"routes": {"deser": "/profile"}},
+ "expected": "candidate"
+}

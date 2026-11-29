@@ -1,0 +1,15 @@
+{
+ "id": "portswigger-deserialization-modify-object",
+ "source": "portswigger",
+ "url": "https://portswigger.net/web-security/deserialization/exploiting/lab-deserialization-modifying-serialized-objects",
+ "technique": "The lab hands the client a Java serialized object and trusts the attributes inside it on the way back, so editing the blob is enough to change the outcome; the unit records the `rO0AB` stream the page returns.",
+ "request": {"method": "GET", "path": "/"},
+ "response": {
+  "status": 200,
+  "headers": {"content-type": "text/html", "set-cookie": "session=rO0ABXNyABNqYXZhLnV0aWwuQXJyYXlMaXN0eIHSHZnHYZ0DAAFJAARzaXpleHAAAAABdwQAAAABdAAFYWRtaW54; Path=/"},
+  "body": "<html>ok</html>"
+ },
+ "detector": "serialized_blob_probe",
+ "profile": {"routes": {"deser": "/"}},
+ "expected": "candidate"
+}

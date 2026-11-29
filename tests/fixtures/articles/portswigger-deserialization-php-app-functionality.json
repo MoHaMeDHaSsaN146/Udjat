@@ -1,0 +1,13 @@
+{
+ "id": "portswigger-deserialization-php-app-functionality",
+ "source": "portswigger",
+ "url": "https://portswigger.net/web-security/deserialization/exploiting/lab-deserialization-using-application-functionality-to-exploit-insecure-deserialization",
+ "technique": "The lab reaches the unserialize call through a normal feature that stores a PHP object the client controls, so the same `O:` signature arrives by a different route; the unit records the signature and stops.",
+ "request": {"method": "GET", "path": "/profile"},
+ "routes": {
+  "*": {"behaviour": "php_blob"}
+ },
+ "detector": "serialized_blob_probe",
+ "profile": {"routes": {"deser": "/profile"}},
+ "expected": "candidate"
+}
