@@ -1,0 +1,30 @@
+{
+ "id": "payloadsallthethings-csrf-form-without-token",
+ "source": "payloadsallthethings",
+ "url": "https://github.com/swisskyrepo/PayloadsAllTheThings/blob/master/Cross-Site%20Request%20Forgery/README.md",
+ "technique": "The profile page ships a state-changing form with no hidden anti-CSRF field, so another site can post the same body with the visitor's cookie attached - the article's text/plain form that needs no preflight.",
+ "request": {
+  "method": "GET",
+  "path": "/settings/profile"
+ },
+ "routes": {
+  "/settings/profile": {
+   "status": 200,
+   "headers": {
+    "content-type": "text/html"
+   },
+   "body": "<html><body><form action=\"/api/setusername\" method=\"POST\" enctype=\"text/plain\"><input name=\"username\" value=\"\"><button>Save</button></form></body></html>"
+  },
+  "*": {
+   "status": 404,
+   "body": "not found"
+  }
+ },
+ "detector": "csrf_form_surface_probe",
+ "profile": {
+  "routes": {
+   "csrf": "/settings/profile"
+  }
+ },
+ "expected": "candidate"
+}

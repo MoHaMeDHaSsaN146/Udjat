@@ -1,0 +1,32 @@
+{
+ "id": "payloadsallthethings-svn-entries-exposure",
+ "source": "payloadsallthethings",
+ "url": "https://github.com/swisskyrepo/PayloadsAllTheThings/blob/master/Insecure%20Source%20Code%20Management/README.md",
+ "technique": "The web root serves Subversion's metadata: /.svn/entries answers as a work-copy entry file naming the repository URL - the SVN half of the article's exposed SCM folders, a different artefact from .git/config.",
+ "request": {
+  "method": "GET",
+  "path": "/.svn/entries"
+ },
+ "routes": {
+  "/": {
+   "status": 200,
+   "headers": {
+    "content-type": "text/html"
+   },
+   "body": "<html><body>app</body></html>"
+  },
+  "/.svn/entries": {
+   "status": 200,
+   "headers": {
+    "content-type": "text/xml"
+   },
+   "body": "<?xml version=\"1.0\"?>\n<wc-entries xmlns=\"svn:\">\n<entry revision=\"42\" url=\"https://svn.example.test/app\" kind=\"dir\"/>\n</wc-entries>\n"
+  },
+  "*": {
+   "status": 404,
+   "body": "not found"
+  }
+ },
+ "detector": "vcs_exposure_probe",
+ "expected": "confirmed"
+}

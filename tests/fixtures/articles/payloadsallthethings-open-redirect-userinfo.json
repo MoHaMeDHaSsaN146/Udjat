@@ -1,0 +1,24 @@
+{
+ "id": "payloadsallthethings-open-redirect-userinfo",
+ "source": "payloadsallthethings",
+ "url": "https://github.com/swisskyrepo/PayloadsAllTheThings/blob/master/Open%20Redirect/README.md",
+ "technique": "The next parameter is copied into Location, so the userinfo spelling https://trusted.example@evil.example/ leaves the site: the browser reads the part after @ as the host while a naive validator sees the trusted name in the string.",
+ "request": {
+  "method": "GET",
+  "path": "/login/continue",
+  "query": "next=https://trusted.example@evil.example/"
+ },
+ "routes": {
+  "*": {
+   "behaviour": "echo_query_location",
+   "param": "next"
+  }
+ },
+ "detector": "open_redirect_probe",
+ "profile": {
+  "routes": {
+   "open_redirect": "/login/continue"
+  }
+ },
+ "expected": "confirmed"
+}
