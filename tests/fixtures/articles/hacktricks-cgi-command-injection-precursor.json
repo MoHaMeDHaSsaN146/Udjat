@@ -1,0 +1,25 @@
+{
+ "id": "hacktricks-cgi-command-injection-precursor",
+ "source": "hacktricks",
+ "url": "https://hacktricks.wiki/en/network-services-pentesting/pentesting-web/cgi.html",
+ "technique": "A CGI parameter reaches a shell-backed handler (the ShellShock/PHP-CGI family); an unbalanced quote is rejected by the shell before anything runs and the response carries the interpreter's syntax error.",
+ "request": {
+  "method": "GET",
+  "path": "/cgi-bin/status",
+  "query": "cmd='"
+ },
+ "routes": {
+  "*": {
+   "behaviour": "shell_error_on_quote"
+  }
+ },
+ "detector": "command_injection_probe",
+ "profile": {
+  "settings": {
+   "command_params": [
+    "cmd"
+   ]
+  }
+ },
+ "expected": "candidate"
+}

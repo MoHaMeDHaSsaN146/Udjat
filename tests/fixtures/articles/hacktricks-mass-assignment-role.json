@@ -1,0 +1,30 @@
+{
+ "id": "hacktricks-mass-assignment-role",
+ "source": "hacktricks",
+ "url": "https://hacktricks.wiki/en/pentesting-web/mass-assignment-cwe-915.html",
+ "technique": "The update endpoint binds every JSON field to the model: sending role and is_admin alongside the profile fields persists them, and the follow-up read returns role=admin.",
+ "request": {
+  "method": "PUT",
+  "path": "/api/users/7",
+  "body": {
+   "role": "admin",
+   "is_admin": true
+  }
+ },
+ "routes": {
+  "*": {
+   "behaviour": "writable_object"
+  }
+ },
+ "detector": "mass_assignment_probe",
+ "profile": {
+  "routes": {
+   "object": "/api/users/{id}"
+  },
+  "objects": {
+   "object": "7"
+  }
+ },
+ "allow_state_change": true,
+ "expected": "candidate"
+}

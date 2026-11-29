@@ -158,6 +158,9 @@ def _spec_for(fixture: dict, path: str) -> dict:
 
 def _handler(fixture: dict):
 
+    state = {"id": 7, "role": "user", "is_admin": False, "verified": False,
+             "tenant_id": "tenant-a", "balance": 10}
+
     class Handler(http.server.BaseHTTPRequestHandler):
 
         def log_message(self, *args):
@@ -560,6 +563,27 @@ def _handler(fixture: dict):
 
                 self.wfile.write(body)
 
+                return
+
+            if behaviour == "writable_object":
+
+                # One object the caller may update: the privileged fields are
+                # bound straight from the JSON body and survive the read-back.
+                if self.command == "PUT":
+                    length = int(self.headers.get("Content-Length") or 0)
+                    raw = self.rfile.read(length) if length else b"{}"
+                    try:
+                        update = json.loads(raw.decode("utf-8", "replace"))
+                    except ValueError:
+                        update = {}
+                    if isinstance(update, dict):
+                        state.update(update)
+                body = json.dumps(state).encode()
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
                 return
 
             if behaviour == "websocket_upgrade":

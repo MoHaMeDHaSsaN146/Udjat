@@ -1,0 +1,25 @@
+{
+ "id": "hacktricks-node-child-process-precursor",
+ "source": "hacktricks",
+ "url": "https://hacktricks.wiki/en/network-services-pentesting/pentesting-web/nodejs-express.html",
+ "technique": "child_process.exec receives a request value; the shell parses it, so an unbalanced quote is rejected before any command runs, the article's exec-vs-execFile distinction.",
+ "request": {
+  "method": "GET",
+  "path": "/ping",
+  "query": "host='"
+ },
+ "routes": {
+  "*": {
+   "behaviour": "shell_error_on_quote"
+  }
+ },
+ "detector": "command_injection_probe",
+ "profile": {
+  "settings": {
+   "command_params": [
+    "host"
+   ]
+  }
+ },
+ "expected": "candidate"
+}

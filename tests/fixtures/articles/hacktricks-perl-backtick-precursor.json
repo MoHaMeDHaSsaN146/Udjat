@@ -1,0 +1,25 @@
+{
+ "id": "hacktricks-perl-backtick-precursor",
+ "source": "hacktricks",
+ "url": "https://hacktricks.wiki/en/network-services-pentesting/pentesting-web/perl-tricks.html",
+ "technique": "A mod_perl handler interpolates a query value into backticks/qx//; an unbalanced quote is a shell syntax error before any command executes, the article's Perl sink.",
+ "request": {
+  "method": "GET",
+  "path": "/perl/run",
+  "query": "q='"
+ },
+ "routes": {
+  "*": {
+   "behaviour": "shell_error_on_quote"
+  }
+ },
+ "detector": "command_injection_probe",
+ "profile": {
+  "settings": {
+   "command_params": [
+    "q"
+   ]
+  }
+ },
+ "expected": "candidate"
+}

@@ -7071,10 +7071,10 @@
 | `_with_base(value, base: str)` | 125 | Fill the ``{base}`` placeholder, so a profile can name its own server. |
 | `_spec_for(fixture: dict, path: str)` | 147 | راجع التنفيذ والـcallers في الملف. |
 | `_handler(fixture: dict)` | 159 | راجع التنفيذ والـcallers في الملف. |
-| `_handler.Handler.log_message(self, *args)` | 163 | راجع التنفيذ والـcallers في الملف. |
-| `_handler.Handler._serve(self)` | 169 | راجع التنفيذ والـcallers في الملف. |
-| `ArticleCorpusTests.test_every_fixture_is_well_formed(self)` | 917 | راجع التنفيذ والـcallers في الملف. |
-| `ArticleCorpusTests.test_every_fixture_reaches_its_verdict(self)` | 935 | راجع التنفيذ والـcallers في الملف. |
+| `_handler.Handler.log_message(self, *args)` | 166 | راجع التنفيذ والـcallers في الملف. |
+| `_handler.Handler._serve(self)` | 172 | راجع التنفيذ والـcallers في الملف. |
+| `ArticleCorpusTests.test_every_fixture_is_well_formed(self)` | 941 | راجع التنفيذ والـcallers في الملف. |
+| `ArticleCorpusTests.test_every_fixture_reaches_its_verdict(self)` | 959 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_auth_crawl_har.py
 
