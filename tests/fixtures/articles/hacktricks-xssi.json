@@ -1,0 +1,29 @@
+{
+ "id": "hacktricks-xssi",
+ "source": "hacktricks",
+ "url": "https://hacktricks.wiki/en/pentesting-web/xssi-cross-site-script-inclusion.html",
+ "technique": "The profile endpoint answers a bare JSON object with an application/json content type and no anti-hijacking prefix, so a foreign page can include it as a script and read the values it assigns.",
+ "request": {
+  "method": "GET",
+  "path": "/api/me.json"
+ },
+ "profile": {
+  "routes": {
+   "xssi": "/api/me.json"
+  }
+ },
+ "routes": {
+  "/api/me.json": {
+   "status": 200,
+   "headers": {
+    "content-type": "application/json"
+   },
+   "body_json": {
+    "email": "victim@example.test",
+    "api_key": "sk-live-0000"
+   }
+  }
+ },
+ "detector": "xssi_probe",
+ "expected": "candidate"
+}
