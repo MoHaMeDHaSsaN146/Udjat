@@ -1,0 +1,33 @@
+{
+ "id": "hacktricks-csv-formula-export",
+ "source": "hacktricks",
+ "url": "https://hacktricks.wiki/en/pentesting-web/formula-csv-doc-latex-ghostscript-injection.html",
+ "technique": "The export writes the customer's name into a CSV cell without quoting or prefixing it, so a name that starts with an equals sign is evaluated by the spreadsheet that opens the file.",
+ "request": {
+  "method": "GET",
+  "path": "/export.csv"
+ },
+ "profile": {
+  "routes": {
+   "csv_export": {
+    "path": "/export.csv",
+    "param": "name"
+   }
+  }
+ },
+ "routes": {
+  "/export.csv": {
+   "status": 200,
+   "headers": {
+    "content-type": "text/csv"
+   },
+   "body_from_query": {
+    "param": "name",
+    "pick": "last",
+    "template": "id,name,total\n1,{value},10\n2,alice,12\n"
+   }
+  }
+ },
+ "detector": "csv_injection_probe",
+ "expected": "candidate"
+}
