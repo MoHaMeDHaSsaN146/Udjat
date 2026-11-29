@@ -7066,15 +7066,15 @@
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `_NoRedirect.redirect_request(self, req, fp, code, msg, headers, newurl)` | 89 | راجع التنفيذ والـcallers في الملف. |
-| `_load()` | 103 | راجع التنفيذ والـcallers في الملف. |
-| `_with_base(value, base: str)` | 125 | Fill the ``{base}`` placeholder, so a profile can name its own server. |
-| `_spec_for(fixture: dict, path: str)` | 147 | راجع التنفيذ والـcallers في الملف. |
-| `_handler(fixture: dict)` | 159 | راجع التنفيذ والـcallers في الملف. |
-| `_handler.Handler.log_message(self, *args)` | 166 | راجع التنفيذ والـcallers في الملف. |
-| `_handler.Handler._serve(self)` | 172 | راجع التنفيذ والـcallers في الملف. |
-| `ArticleCorpusTests.test_every_fixture_is_well_formed(self)` | 941 | راجع التنفيذ والـcallers في الملف. |
-| `ArticleCorpusTests.test_every_fixture_reaches_its_verdict(self)` | 959 | راجع التنفيذ والـcallers في الملف. |
+| `_NoRedirect.redirect_request(self, req, fp, code, msg, headers, newurl)` | 92 | راجع التنفيذ والـcallers في الملف. |
+| `_load()` | 106 | راجع التنفيذ والـcallers في الملف. |
+| `_with_base(value, base: str)` | 128 | Fill the ``{base}`` placeholder, so a profile can name its own server. |
+| `_spec_for(fixture: dict, path: str)` | 150 | راجع التنفيذ والـcallers في الملف. |
+| `_handler(fixture: dict)` | 162 | راجع التنفيذ والـcallers في الملف. |
+| `_handler.Handler.log_message(self, *args)` | 169 | راجع التنفيذ والـcallers في الملف. |
+| `_handler.Handler._serve(self)` | 175 | راجع التنفيذ والـcallers في الملف. |
+| `ArticleCorpusTests.test_every_fixture_is_well_formed(self)` | 1099 | راجع التنفيذ والـcallers في الملف. |
+| `ArticleCorpusTests.test_every_fixture_reaches_its_verdict(self)` | 1117 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_auth_crawl_har.py
 

@@ -1,0 +1,25 @@
+{
+ "id": "hacktricks-graphql-alias-amplification",
+ "source": "hacktricks",
+ "url": "https://hacktricks.wiki/en/pentesting-web/graphql.html",
+ "technique": "One GraphQL request evaluates the same field under several aliases; three aliases of __typename are accepted and the response grows with the alias count, the article's alias-amplification primitive.",
+ "request": {
+  "method": "POST",
+  "path": "/graphql",
+  "body": {
+   "query": "{ a: __typename b: __typename c: __typename }"
+  }
+ },
+ "routes": {
+  "*": {
+   "behaviour": "graphql_stub"
+  }
+ },
+ "detector": "graphql_alias_probe",
+ "profile": {
+  "routes": {
+   "graphql": "/graphql"
+  }
+ },
+ "expected": "candidate"
+}

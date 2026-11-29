@@ -1,0 +1,30 @@
+{
+ "id": "hacktricks-graphql-batching",
+ "source": "hacktricks",
+ "url": "https://hacktricks.wiki/en/pentesting-web/graphql.html",
+ "technique": "The endpoint executes a JSON array of operations in one request, so one HTTP request becomes N resolver runs — the batching primitive the article lists next to aliases and depth.",
+ "request": {
+  "method": "POST",
+  "path": "/graphql",
+  "body": [
+   {
+    "query": "{__typename}"
+   },
+   {
+    "query": "{__typename}"
+   }
+  ]
+ },
+ "routes": {
+  "*": {
+   "behaviour": "graphql_stub"
+  }
+ },
+ "detector": "graphql_batching_probe",
+ "profile": {
+  "routes": {
+   "graphql": "/graphql"
+  }
+ },
+ "expected": "candidate"
+}

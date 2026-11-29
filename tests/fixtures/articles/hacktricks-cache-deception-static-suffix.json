@@ -1,0 +1,26 @@
+{
+ "id": "hacktricks-cache-deception-static-suffix",
+ "source": "hacktricks",
+ "url": "https://hacktricks.wiki/en/pentesting-web/cache-deception/index.html",
+ "technique": "A private account page is stored under a static-looking suffix: the cache treats /account/udjatwcd.css as static, while the origin still renders the account page, so the entry is replayed anonymously.",
+ "request": {
+  "method": "GET",
+  "path": "/account/udjatwcd.css"
+ },
+ "routes": {
+  "*": {
+   "behaviour": "cache_deception"
+  }
+ },
+ "detector": "cache_deception_probe",
+ "profile": {
+  "routes": {
+   "cache_deception": "/account"
+  }
+ },
+ "headers": {
+  "Cookie": "session=udjat-owner"
+ },
+ "allow_state_change": true,
+ "expected": "candidate"
+}

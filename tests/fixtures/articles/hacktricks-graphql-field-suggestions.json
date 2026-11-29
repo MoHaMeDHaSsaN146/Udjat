@@ -1,0 +1,25 @@
+{
+ "id": "hacktricks-graphql-field-suggestions",
+ "source": "hacktricks",
+ "url": "https://hacktricks.wiki/en/pentesting-web/graphql.html",
+ "technique": "Introspection can be off and the endpoint still answers a misspelled field with 'Did you mean productInformation?', naming schema fields without a schema request — the article's suggestion oracle.",
+ "request": {
+  "method": "POST",
+  "path": "/graphql",
+  "body": {
+   "query": "{ udjatNoSuchField }"
+  }
+ },
+ "routes": {
+  "*": {
+   "behaviour": "graphql_stub"
+  }
+ },
+ "detector": "graphql_suggestion_probe",
+ "profile": {
+  "routes": {
+   "graphql": "/graphql"
+  }
+ },
+ "expected": "candidate"
+}

@@ -1,0 +1,32 @@
+{
+ "id": "hacktricks-jwt-alg-none-accepted",
+ "source": "hacktricks",
+ "url": "https://hacktricks.wiki/en/pentesting-web/hacking-jwt-json-web-tokens.html",
+ "technique": "The service accepts an unsigned token whose claims name a subject: the alg=none variant built from the captured token answers the same 200 as the signed session, the article's first quick win.",
+ "request": {
+  "method": "GET",
+  "path": "/api/me",
+  "headers": {
+   "Authorization": "Bearer <captured>"
+  }
+ },
+ "routes": {
+  "*": {
+   "behaviour": "jwt_none_accept"
+  }
+ },
+ "detector": "jwt_alg_none",
+ "profile": {
+  "objects": {
+   "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ1ZGphdC11c2VyIiwiZXhwIjo0MTAyNDQ0ODAwfQ.signature"
+  },
+  "routes": {
+   "jwt_check": "/api/me"
+  }
+ },
+ "headers": {
+  "Authorization": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ1ZGphdC11c2VyIiwiZXhwIjo0MTAyNDQ0ODAwfQ.signature"
+ },
+ "allow_critical": true,
+ "expected": "confirmed"
+}

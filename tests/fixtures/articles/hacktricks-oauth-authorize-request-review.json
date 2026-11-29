@@ -1,0 +1,18 @@
+{
+ "id": "hacktricks-oauth-authorize-request-review",
+ "source": "hacktricks",
+ "url": "https://hacktricks.wiki/en/pentesting-web/oauth-to-account-takeover.html",
+ "technique": "The article's own authorization request uses response_type=code and a state value but carries no code_challenge, so the code flow is not bound to the client with PKCE — a review-only finding, nothing is followed.",
+ "request": {
+  "method": "GET",
+  "path": "/auth",
+  "note": "offline review of the authorize URL"
+ },
+ "detector": "oauth_request_review_probe",
+ "profile": {
+  "objects": {
+   "oauth_authorize_url": "https://idp.example/auth?response_type=code&client_id=example_clientId&redirect_uri=https%3A%2F%2Fapp.example%2Fcallback&scope=readPosts&state=randomString123"
+  }
+ },
+ "expected": "candidate"
+}
