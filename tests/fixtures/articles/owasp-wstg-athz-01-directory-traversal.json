@@ -1,0 +1,14 @@
+{
+ "id": "owasp-wstg-athz-01-directory-traversal",
+ "source": "owasp",
+ "url": "https://github.com/OWASP/wstg/blob/master/document/09-Authorization/01-Directory_Traversal_File_Include.md",
+ "technique": "WSTG-ATHZ-01: the file parameter is appended to a directory without normalisation, so parent segments climb out of it and a file at the served root comes back through the same route.",
+ "request": {"method": "GET", "path": "/loadImage", "query": "file=photo.png"},
+ "routes": {
+  "/robots.txt": {"status": 200, "headers": {"content-type": "text/plain"}, "body": "User-agent: *\nDisallow: /admin\n"},
+  "*": {"behaviour": "traversal_read"}
+ },
+ "detector": "traversal_read_probe",
+ "profile": {"settings": {"file_params": ["file"]}},
+ "expected": "confirmed"
+}

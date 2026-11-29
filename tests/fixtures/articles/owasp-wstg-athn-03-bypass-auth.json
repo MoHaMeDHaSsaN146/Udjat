@@ -1,0 +1,13 @@
+{
+ "id": "owasp-wstg-athn-03-bypass-auth",
+ "source": "owasp",
+ "url": "https://github.com/OWASP/wstg/blob/master/document/08-Authentication/03-Bypassing_Authentication_Schema.md",
+ "technique": "WSTG-ATHN-03's request tampering: the proxy in front of the application trusts a caller-supplied forwarding address, so a loopback value makes the backend treat the request as coming from inside and serve the protected page without a login.",
+ "request": {"method": "GET", "path": "/admin", "headers": {"X-Forwarded-For": "127.0.0.1"}},
+ "routes": {
+  "*": {"behaviour": "xff_bypass"}
+ },
+ "detector": "trusted_header_bypass",
+ "profile": {"routes": {"header_bypass": "/admin"}},
+ "expected": "confirmed"
+}

@@ -1,0 +1,13 @@
+{
+ "id": "owasp-wstg-injt-07-ssi",
+ "source": "owasp",
+ "url": "https://github.com/OWASP/wstg/blob/master/document/11-Injection/07-SSI_Injection.md",
+ "technique": "WSTG-INJT-07: the server parses SSI directives in the page before serving it, so a value containing `<!--#echo var=\"DATE_LOCAL\" -->` is replaced by the server's date instead of being printed as text.",
+ "request": {"method": "GET", "path": "/page", "query": "name=guest"},
+ "routes": {
+  "*": {"behaviour": "ssi_eval"}
+ },
+ "detector": "ssi_injection_probe",
+ "profile": {"routes": {"ssi_injection": {"path": "/page", "param": "name"}}},
+ "expected": "candidate"
+}

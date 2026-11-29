@@ -1,0 +1,17 @@
+{
+ "id": "owasp-wstg-athn-08-reset-host",
+ "source": "owasp",
+ "url": "https://github.com/OWASP/wstg/blob/master/document/08-Authentication/08-Weak_Password_Change_or_Reset_Functionalities.md",
+ "technique": "WSTG-ATHN-08 treats the reset flow as a direct route to account takeover: the reset page builds its link from the request, so a caller-supplied forwarding host lands inside the link the victim would click.",
+ "request": {"method": "POST", "path": "/forgot", "headers": {"X-Forwarded-Host": "udjat-reset.invalid"}, "body": {"email": "tester@udjat.invalid"}},
+ "routes": {
+  "*": {"behaviour": "reset_host_echo", "headers": {"Content-Type": "text/html"}}
+ },
+ "detector": "password_reset_host_probe",
+ "profile": {
+  "routes": {"reset": "/forgot"},
+  "objects": {"test_email": "tester@udjat.invalid"}
+ },
+ "allow_state_change": true,
+ "expected": "candidate"
+}
