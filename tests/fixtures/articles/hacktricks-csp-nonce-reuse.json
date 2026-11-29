@@ -1,0 +1,25 @@
+{
+ "id": "hacktricks-csp-nonce-reuse",
+ "source": "hacktricks",
+ "url": "https://hacktricks.wiki/en/pentesting-web/content-security-policy-csp-bypass.html",
+ "technique": "The CSP nonce is a fixed value: two independent responses carry the same `nonce-...` in the policy, so a nonce an attacker can predict does not protect injected markup.",
+ "request": {
+  "method": "GET",
+  "path": "/"
+ },
+ "response": {
+  "status": 200,
+  "headers": {
+   "content-type": "text/html",
+   "content-security-policy": "default-src 'self'; script-src 'nonce-udjatNonce1234567890'"
+  },
+  "body": "<html><body><script nonce=\"udjatNonce1234567890\">console.log('app')</script></body></html>"
+ },
+ "detector": "csp_nonce_reuse_probe",
+ "profile": {
+  "routes": {
+   "csp_nonce": "/"
+  }
+ },
+ "expected": "candidate"
+}

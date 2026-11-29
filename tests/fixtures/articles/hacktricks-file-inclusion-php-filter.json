@@ -1,0 +1,25 @@
+{
+ "id": "hacktricks-file-inclusion-php-filter",
+ "source": "hacktricks",
+ "url": "https://hacktricks.wiki/en/pentesting-web/file-inclusion/index.html",
+ "technique": "The file parameter accepts the php://filter wrapper: convert.base64-encode returns the application's own script as a base64 blob that decodes to `<?php`, so the source is readable without executing it.",
+ "request": {
+  "method": "GET",
+  "path": "/page.php",
+  "query": "file=php://filter/convert.base64-encode/resource=page.php"
+ },
+ "routes": {
+  "*": {
+   "behaviour": "php_filter_source"
+  }
+ },
+ "detector": "lfi_wrapper_probe",
+ "profile": {
+  "settings": {
+   "file_params": [
+    "file"
+   ]
+  }
+ },
+ "expected": "confirmed"
+}

@@ -744,6 +744,30 @@ def _handler(fixture: dict):
 
                 return
 
+            if behaviour == "php_filter_source":
+
+                # php://filter turns a file read into printable text; the
+                # response is the base64 of the script's own source header.
+                value = urllib.parse.unquote(split.query)
+
+                if "php://filter" in value:
+                    body = base64.b64encode(
+                        b'<?php echo "ok"; ?>').decode().encode()
+                else:
+                    body = b"ok"
+
+                self.send_response(200)
+
+                self.send_header("Content-Type", "text/plain")
+
+                self.send_header("Content-Length", str(len(body)))
+
+                self.end_headers()
+
+                self.wfile.write(body)
+
+                return
+
             if behaviour == "websocket_upgrade":
 
                 # A handshake the server completes for any Origin.
