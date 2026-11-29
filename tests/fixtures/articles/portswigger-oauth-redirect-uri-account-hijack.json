@@ -1,0 +1,11 @@
+{
+ "id": "portswigger-oauth-redirect-uri-account-hijack",
+ "source": "portswigger",
+ "url": "https://portswigger.net/web-security/oauth/lab-oauth-account-hijacking-via-redirect-uri",
+ "technique": "The authorize endpoint redirects to whatever redirect_uri it is handed, so a code issued for the victim's session lands on an attacker-registered host and is exchanged for the victim's account.",
+ "request": {"method": "GET", "path": "/auth", "query": "response_type=code"},
+ "response": {"status": 302, "behaviour": "echo_query_location", "param": "redirect_uri"},
+ "detector": "oauth_redirect_probe",
+ "profile": {"routes": {"oauth_authorize": "/auth"}, "fields": {"oauth_client_id": "shop-client"}},
+ "expected": "candidate"
+}
