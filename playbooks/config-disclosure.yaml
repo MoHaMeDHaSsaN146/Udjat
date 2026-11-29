@@ -1,0 +1,28 @@
+id: config-disclosure
+category: CONFIG
+trigger:
+  indicator: "A declared configuration route returns a JSON/YAML/properties document with a credential-shaped key"
+  context: "the document is readable without a session, and a random sibling path does not return the same body"
+keywords: ["capabilityconfigdisclosureprobe", "config", "disclosure", "credentials", "yaml"]
+technique: "GET the declared configuration route and a random sibling path. If the sibling returns the same body the route is a catch-all and the result is blocked. If the body parses as JSON/YAML/properties, list the credential-shaped key names (password, secret, token, db_password, ...); a value-bearing key confirms the disclosure, a structured document without one is a candidate. Values are never stored."
+tool_hint: "curl -s https://<target>/config/sync/swiftmailer.transport.yml; curl -s https://<target>/api/index.php/v1/config/application?public=true"
+confidence: high
+severity: high
+auto_try: false
+requires_second_confirmation: false
+source: "writeup: HackTricks Drupal config sync + Joomla API config (https://hacktricks.wiki/en/network-services-pentesting/pentesting-web/drupal/index.html, .../joomla.html)"
+notes: "A configuration document can carry live credentials. Report key names only, never values, and do not use a found credential against any service."
+steps:
+  - "Start from the capability finding (capability_confirmed) and the route it names."
+  - "Repeat the GET and confirm the body is structured, not an HTML error page."
+  - "Request a random sibling path; an identical body means a catch-all and the result is blocked."
+  - "List credential-shaped key names; do not copy values into the report."
+  - "Hand the route to the operator for rotation and access review."
+verification:
+  true_positive: "The declared route returns a structured document with at least one credential-shaped key carrying a value, and a random sibling path does not return the same body."
+  false_positive: "The route is a catch-all, the body is HTML, the key is empty or a documented placeholder, or the document is intentionally public and carries no secret."
+references:
+  - "https://hacktricks.wiki/en/network-services-pentesting/pentesting-web/drupal/index.html"
+  - "https://hacktricks.wiki/en/network-services-pentesting/pentesting-web/joomla.html"
+  - "https://cwe.mitre.org/data/definitions/538.html"
+tier: draft

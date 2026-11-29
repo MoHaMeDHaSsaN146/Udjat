@@ -1,0 +1,30 @@
+{
+ "id": "hacktricks-drupal-config-sync",
+ "source": "hacktricks",
+ "url": "https://hacktricks.wiki/en/network-services-pentesting/pentesting-web/drupal/index.html",
+ "technique": "Drupal's configuration-sync directory is web-served: swiftmailer.transport.yml returns the mail transport's host, username and password without a session, the article's exposed config-sync case.",
+ "request": {
+  "method": "GET",
+  "path": "/config/sync/swiftmailer.transport.yml"
+ },
+ "response": {
+  "status": 404,
+  "body": "not found"
+ },
+ "routes": {
+  "/config/sync/swiftmailer.transport.yml": {
+   "status": 200,
+   "headers": {
+    "content-type": "text/yaml"
+   },
+   "body": "transport: smtp\nhost: smtp.example.test\nusername: mailer\npassword: udjat-smtp-pass\n"
+  }
+ },
+ "detector": "config_disclosure_probe",
+ "profile": {
+  "routes": {
+   "config": "/config/sync/swiftmailer.transport.yml"
+  }
+ },
+ "expected": "confirmed"
+}

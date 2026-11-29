@@ -142,6 +142,19 @@ class Handler(http.server.BaseHTTPRequestHandler):
                               f"<html><body>{value}</body></html>")
             return self._send(200, body.encode(), "text/html")
 
+        # 1d. configuration documents --------------------------------------
+        if path == "/l1/config.json":
+            return self._json(200, {"db_password": "lab-pass",
+                                    "db_host": "db.internal"})
+        if path == "/l2/settings.yml":
+            return self._send(200, b"database:\n  password: lab-pass\n",
+                              "text/yaml")
+        if path == "/l3/app.properties":
+            return self._send(200, b"mail.password=lab-pass\n", "text/plain")
+        if path == "/h/config.html":
+            return self._send(200, b"<html><body>config</body></html>",
+                              "text/html")
+
         # 2. PHP stream wrapper --------------------------------------------
         if path in ("/l1/view", "/l2/load", "/l3/tpl", "/h/view"):
             name = {"l1": "file", "l2": "template", "l3": "doc",
@@ -489,6 +502,18 @@ CASES = (
         },
         "expect": {"L1": "candidate", "L2": "candidate",
                    "L3": "candidate", "control": "negative"},
+    },
+    {
+        "id": "config_disclosure_probe",
+        "module": "config_disclosure_probe",
+        "levels": {
+            "L1": {"profile": {"routes": {"config": "/l1/config.json"}}},
+            "L2": {"profile": {"routes": {"config": "/l2/settings.yml"}}},
+            "L3": {"profile": {"routes": {"config": "/l3/app.properties"}}},
+            "control": {"profile": {"routes": {"config": "/h/config.html"}}},
+        },
+        "expect": {"L1": "confirmed", "L2": "confirmed",
+                   "L3": "confirmed", "control": "negative"},
     },
     {
         "id": "sri_probe",

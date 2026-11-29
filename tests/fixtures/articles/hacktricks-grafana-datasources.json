@@ -1,0 +1,37 @@
+{
+ "id": "hacktricks-grafana-datasources",
+ "source": "hacktricks",
+ "url": "https://hacktricks.wiki/en/network-services-pentesting/pentesting-web/grafana.html",
+ "technique": "Grafana's datasource API answers without a session: /api/datasources returns each datasource's URL, user and password, the article's looting-datasources case.",
+ "request": {
+  "method": "GET",
+  "path": "/api/datasources"
+ },
+ "response": {
+  "status": 404,
+  "body": "not found"
+ },
+ "routes": {
+  "/api/datasources": {
+   "status": 200,
+   "body_json": [
+    {
+     "id": 1,
+     "name": "prom",
+     "type": "prometheus",
+     "url": "http://prom.internal:9090",
+     "user": "grafana",
+     "password": "udjat-graf-pass",
+     "basicAuth": true
+    }
+   ]
+  }
+ },
+ "detector": "config_disclosure_probe",
+ "profile": {
+  "routes": {
+   "config": "/api/datasources"
+  }
+ },
+ "expected": "confirmed"
+}

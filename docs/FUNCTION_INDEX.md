@@ -812,6 +812,16 @@
 |---|---:|---|
 | `run(ctx: Context)` | 26 | راجع التنفيذ والـcallers في الملف. |
 
+## app/capabilities/config_disclosure_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_route(ctx: Context)` | 37 | راجع التنفيذ والـcallers في الملف. |
+| `_walk_json(node, found: list[str], depth: int=0)` | 46 | راجع التنفيذ والـcallers في الملف. |
+| `_credential_keys(body: str)` | 59 | راجع التنفيذ والـcallers في الملف. |
+| `_structured(body: str)` | 85 | راجع التنفيذ والـcallers في الملف. |
+| `run(ctx: Context)` | 96 | راجع التنفيذ والـcallers في الملف. |
+
 ## app/capabilities/cookie_prefix_probe.py
 
 | الدالة / method | السطر | الوصف |
@@ -8301,6 +8311,24 @@
 | `CommentTests.test_a_sensitive_comment_is_a_candidate(self)` | 50 | راجع التنفيذ والـcallers في الملف. |
 | `CommentTests.test_a_layout_comment_is_negative(self)` | 55 | راجع التنفيذ والـcallers في الملف. |
 | `CommentTests.test_no_comments_is_negative(self)` | 58 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_config_disclosure_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `Handler.log_message(self, *args)` | 15 | راجع التنفيذ والـcallers في الملف. |
+| `Handler._send(self, body: str, ctype: str='application/json')` | 18 | راجع التنفيذ والـcallers في الملف. |
+| `Handler.do_GET(self)` | 26 | راجع التنفيذ والـcallers في الملف. |
+| `ConfigDisclosureTests.setUpClass(cls)` | 49 | راجع التنفيذ والـcallers في الملف. |
+| `ConfigDisclosureTests.tearDownClass(cls)` | 55 | راجع التنفيذ والـcallers في الملف. |
+| `ConfigDisclosureTests._run(self, path)` | 59 | راجع التنفيذ والـcallers في الملف. |
+| `ConfigDisclosureTests.test_json_with_a_password_is_confirmed(self)` | 64 | راجع التنفيذ والـcallers في الملف. |
+| `ConfigDisclosureTests.test_yaml_with_a_password_is_confirmed(self)` | 69 | راجع التنفيذ والـcallers في الملف. |
+| `ConfigDisclosureTests.test_properties_with_a_password_is_confirmed(self)` | 73 | راجع التنفيذ والـcallers في الملف. |
+| `ConfigDisclosureTests.test_public_json_is_only_a_candidate(self)` | 77 | راجع التنفيذ والـcallers في الملف. |
+| `ConfigDisclosureTests.test_html_is_negative(self)` | 80 | راجع التنفيذ والـcallers في الملف. |
+| `ConfigDisclosureTests.test_a_catch_all_is_blocked(self)` | 83 | راجع التنفيذ والـcallers في الملف. |
+| `ConfigDisclosureTests.test_no_route_is_blocked(self)` | 86 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_config_surface.py
 

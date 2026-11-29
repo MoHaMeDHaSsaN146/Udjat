@@ -85,6 +85,7 @@
 - `app/capabilities/client_side_path_traversal_probe.py` — Does a served script build a request path from a location value?
 - `app/capabilities/command_injection_probe.py` — Does a parameter reach a shell?  Ask it for a syntax error, not for output.
 - `app/capabilities/comment_disclosure_probe.py` — HTML comments left in production name internals the page never shows.
+- `app/capabilities/config_disclosure_probe.py` — Is a configuration document served without a session?
 - `app/capabilities/cookie_prefix_probe.py` — Do the ``__Host-`` and ``__Secure-`` cookie prefixes survive the rules?
 - `app/capabilities/cors_misconfig_probe.py` — Does the response let an arbitrary origin read it with the caller's cookies?
 - `app/capabilities/coupon_sqli.py` — Coupon SQL injection: does one quote turn a clean rejection into a DB error?
@@ -715,6 +716,7 @@
 - `tests/test_collector_preflight.py` — Collector preflight: the tool's own help flag, and what a probe failure means.
 - `tests/test_command_injection_probe.py` — Command injection: a shell error is the signal, never an executed command.
 - `tests/test_comment_disclosure_probe.py` — Comments: only the sensitive ones are reported, and the text is truncated.
+- `tests/test_config_disclosure_probe.py` — Config disclosure: JSON, YAML, properties, public JSON, HTML, catch-all.
 - `tests/test_config_surface.py` — config_surface: method/WebDAV/framing/policy evidence per route.
 - `tests/test_confirmed_promotion.py` — A confirmed check must survive as a security finding, not just a log line.
 - `tests/test_cookie_evidence.py` — Phase 2 / REQUEST-002: cookie attribute evidence, and its measured FP class.
@@ -1735,6 +1737,7 @@ CREATE TABLE IF NOT EXISTS playbook_experience (
 - `playbooks/command-injection-probe.yaml`
 - `playbooks/command-injection.yaml`
 - `playbooks/comment-disclosure.yaml`
+- `playbooks/config-disclosure.yaml`
 - `playbooks/cookie-prefix-rules.yaml`
 - `playbooks/cors-live-probe.yaml`
 - `playbooks/cors-misconfig.yaml`

