@@ -1165,8 +1165,8 @@
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `_read_back(resp: dict, name: str, value)` | 25 | راجع التنفيذ والـcallers في الملف. |
-| `run(ctx: Context)` | 33 | راجع التنفيذ والـcallers في الملف. |
+| `_read_back(resp: dict, name: str, value)` | 28 | راجع التنفيذ والـcallers في الملف. |
+| `run(ctx: Context)` | 36 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/capabilities/method_access_bypass_probe.py
 
@@ -7098,8 +7098,8 @@
 | `_handler(fixture: dict)` | 162 | راجع التنفيذ والـcallers في الملف. |
 | `_handler.Handler.log_message(self, *args)` | 169 | راجع التنفيذ والـcallers في الملف. |
 | `_handler.Handler._serve(self)` | 175 | راجع التنفيذ والـcallers في الملف. |
-| `ArticleCorpusTests.test_every_fixture_is_well_formed(self)` | 1556 | راجع التنفيذ والـcallers في الملف. |
-| `ArticleCorpusTests.test_every_fixture_reaches_its_verdict(self)` | 1574 | راجع التنفيذ والـcallers في الملف. |
+| `ArticleCorpusTests.test_every_fixture_is_well_formed(self)` | 1563 | راجع التنفيذ والـcallers في الملف. |
+| `ArticleCorpusTests.test_every_fixture_reaches_its_verdict(self)` | 1581 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_auth_crawl_har.py
 
@@ -10357,7 +10357,8 @@
 | `MassAssignmentTests.test_without_approval_it_is_a_dossier(self)` | 28 | راجع التنفيذ والـcallers في الملف. |
 | `MassAssignmentTests.test_a_persisted_field_is_a_candidate(self)` | 34 | راجع التنفيذ والـcallers في الملف. |
 | `MassAssignmentTests.test_a_twin_that_ignores_the_body_is_negative(self)` | 40 | راجع التنفيذ والـcallers في الملف. |
-| `MassAssignmentTests.test_no_object_is_blocked(self)` | 44 | راجع التنفيذ والـcallers في الملف. |
+| `MassAssignmentTests.test_the_go_dash_field_is_offered(self)` | 44 | راجع التنفيذ والـcallers في الملف. |
+| `MassAssignmentTests.test_no_object_is_blocked(self)` | 48 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_match_all_token_index.py
 

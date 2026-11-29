@@ -1,0 +1,32 @@
+{
+ "id": "hacktricks-go-json-dash-field",
+ "source": "hacktricks",
+ "url": "https://hacktricks.wiki/en/network-services-pentesting/pentesting-web/json-xml-yaml-hacking.html",
+ "technique": "A Go struct field tagged json:\"-,omitempty\" is not protected: the decoder names the field \"-\" and takes the omitempty option, so a request body key of \"-\" sets the field the author meant to hide while every other privileged name is dropped by the binder.",
+ "request": {
+  "method": "PUT",
+  "path": "/api/users/1",
+  "query": ""
+ },
+ "routes": {
+  "*": {
+   "behaviour": "writable_object",
+   "bind": [
+    "username",
+    "password",
+    "-"
+   ]
+  }
+ },
+ "detector": "mass_assignment_probe",
+ "profile": {
+  "routes": {
+   "object": "/api/users/{id}"
+  },
+  "objects": {
+   "object": 1
+  }
+ },
+ "allow_state_change": true,
+ "expected": "candidate"
+}

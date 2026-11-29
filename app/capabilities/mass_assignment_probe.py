@@ -18,8 +18,11 @@ MODE = "gated"
 
 # Numeric role ids are as common as the boolean/name flags: academy and real
 # profile forms bind ``roleid``/``role_id`` straight from the update body.
+# ``-`` is the Go decoder case: a field tagged ``json:"-,omitempty"`` is named
+# ``-``, so a body key of ``-`` sets a field the author meant to protect.
 FIELDS = (("role", "admin"), ("is_admin", True), ("verified", True),
-          ("roleid", 2), ("tenant_id", "udjat-tenant"), ("balance", 999999))
+          ("roleid", 2), ("tenant_id", "udjat-tenant"), ("balance", 999999),
+          ("-", True))
 
 
 def _read_back(resp: dict, name: str, value) -> bool:

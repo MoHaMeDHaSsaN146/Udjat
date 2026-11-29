@@ -670,6 +670,13 @@ def _handler(fixture: dict):
                     except ValueError:
                         update = {}
                     if isinstance(update, dict):
+                        bind = spec.get("bind")
+                        if isinstance(bind, list):
+                            # A binder that drops the keys it does not know is
+                            # the normal case; the bug is the one field that
+                            # should have been dropped and is not.
+                            update = {key: value for key, value in update.items()
+                                      if key in bind}
                         state.update(update)
                 body = json.dumps(state).encode()
                 self.send_response(200)

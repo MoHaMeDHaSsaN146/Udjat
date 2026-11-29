@@ -41,6 +41,10 @@ class MassAssignmentTests(unittest.TestCase):
         result = module.run(self.context("/mass/hardened/1", allow=True))[0]
         self.assertEqual(result.verdict, "negative", result.evidence)
 
+    def test_the_go_dash_field_is_offered(self):
+        # json:"-,omitempty" names the field "-", so the body key is "-".
+        self.assertIn(("-", True), module.FIELDS)
+
     def test_no_object_is_blocked(self):
         ctx = Context(self.base,
                       profile={"routes": {"object": "/mass/object/1"}},
