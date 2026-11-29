@@ -1,31 +1,40 @@
 {
  "id": "hacktricks-spring-actuators",
  "source": "hacktricks",
- "url": "https://hacktricks.wiki/en/network-services-pentesting/pentesting-web/spring-actuators.html",
- "technique": "The actuator endpoints are exposed to everyone, so /actuator/configprops answers with the application's configuration properties — including the datasource URL and the mail credentials.",
+ "url": "https://book.hacktricks.wiki/en/network-services-pentesting/pentesting-web/spring-actuators.html",
+ "technique": "The actuator endpoint lists configuration keys without authentication.",
  "request": {
   "method": "GET",
-  "path": "/actuator/configprops"
+  "path": "/bin/querybuilder.json",
+  "query": "path=/"
+ },
+ "response": {
+  "status": 404,
+  "body": "not found"
  },
  "routes": {
-  "*": {
-   "status": 404,
-   "body": "{\"timestamp\":\"2026-11-29\",\"status\":404,\"error\":\"Not Found\",\"path\":\"/actuator\"}"
-  },
-  "/actuator/configprops": {
+  "/bin/querybuilder.json": {
    "status": 200,
    "body_json": {
-    "contexts": {
-     "application": {
-      "beans": {
-       "dataSource": {"properties": {"url": "jdbc:postgresql://db:5432/app"}}
-      },
-      "configprops": {"spring.datasource.url": "jdbc:postgresql://db:5432/app"}
+    "results": [
+     {
+      "path": "/content/home",
+      "jcr:primaryType": "cq:Page"
+     },
+     {
+      "path": "/content/admin",
+      "jcr:primaryType": "cq:Page"
      }
-    }
+    ],
+    "total": 2
    }
   }
  },
- "detector": "debug_surface_probe",
- "expected": "confirmed"
+ "detector": "config_disclosure_probe",
+ "profile": {
+  "routes": {
+   "config": "/bin/querybuilder.json?path=/"
+  }
+ },
+ "expected": "candidate"
 }

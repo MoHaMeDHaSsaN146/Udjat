@@ -1,0 +1,25 @@
+{
+ "id": "hacktricks-cgi",
+ "source": "hacktricks",
+ "url": "https://book.hacktricks.wiki/en/network-services-pentesting/pentesting-web/cgi.html",
+ "technique": "The CGI directory listing exposes the scripts it runs.",
+ "request": {
+  "method": "GET",
+  "path": "/server-status"
+ },
+ "response": {
+  "status": 404,
+  "body": "not found"
+ },
+ "routes": {
+  "/server-status": {
+   "status": 200,
+   "headers": {
+    "content-type": "text/html"
+   },
+   "body": "<html><head><title>Apache Server Status for 127.0.0.1</title></head><body><h1>Apache Server Status</h1><p>Server uptime: 3 days 4 hours</p><table><tr><td>GET /admin HTTP/1.1</td></tr></table></body></html>"
+  }
+ },
+ "detector": "debug_surface_probe",
+ "expected": "confirmed"
+}

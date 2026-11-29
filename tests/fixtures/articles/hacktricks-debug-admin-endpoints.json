@@ -1,25 +1,23 @@
 {
  "id": "hacktricks-debug-admin-endpoints",
  "source": "hacktricks",
- "url": "https://hacktricks.wiki/en/network-services-pentesting/pentesting-web/debug-and-admin-endpoints.html",
- "technique": "A Spring Boot app ships the actuator endpoints to the public listener, so /actuator/env answers with its property sources and active profiles instead of a 404.",
+ "url": "https://book.hacktricks.wiki/en/network-services-pentesting/pentesting-web/debug-and-admin-endpoints.html",
+ "technique": "The debug endpoint answers anonymously with runtime detail.",
  "request": {
   "method": "GET",
-  "path": "/actuator/env"
+  "path": "/server-status"
+ },
+ "response": {
+  "status": 404,
+  "body": "not found"
  },
  "routes": {
-  "*": {
-   "status": 404,
-   "body": "<html><body>Not Found</body></html>"
-  },
-  "/actuator/env": {
+  "/server-status": {
    "status": 200,
-   "body_json": {
-    "activeProfiles": ["prod"],
-    "propertySources": [
-     {"name": "systemEnvironment", "properties": {"JAVA_HOME": {"value": "/usr/lib/jvm"}}}
-    ]
-   }
+   "headers": {
+    "content-type": "text/html"
+   },
+   "body": "<html><head><title>Apache Server Status for 127.0.0.1</title></head><body><h1>Apache Server Status</h1><p>Server uptime: 3 days 4 hours</p><table><tr><td>GET /admin HTTP/1.1</td></tr></table></body></html>"
   }
  },
  "detector": "debug_surface_probe",

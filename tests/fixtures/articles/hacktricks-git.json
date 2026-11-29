@@ -1,0 +1,28 @@
+{
+ "id": "hacktricks-git",
+ "source": "hacktricks",
+ "url": "https://book.hacktricks.wiki/en/network-services-pentesting/pentesting-web/git.html",
+ "technique": "The .git directory is reachable, so the repository objects are readable.",
+ "request": {
+  "method": "GET",
+  "path": "/.git/config"
+ },
+ "routes": {
+  "/": {
+   "status": 200,
+   "headers": {
+    "content-type": "text/html"
+   },
+   "body": "<html><body>app</body></html>"
+  },
+  "/.git/config": {
+   "status": 200,
+   "headers": {
+    "content-type": "text/plain"
+   },
+   "body": "[core]\n\trepositoryformatversion = 0\n[remote \"origin\"]\n\turl = git@example.test:app.git\n[branch \"main\"]\n\tremote = origin\n"
+  }
+ },
+ "detector": "vcs_exposure_probe",
+ "expected": "confirmed"
+}
