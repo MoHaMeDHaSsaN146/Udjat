@@ -1,0 +1,28 @@
+{
+ "id": "hacktricks-uuid-insecurities",
+ "source": "hacktricks",
+ "url": "https://hacktricks.wiki/en/pentesting-web/uuid-insecurities.html",
+ "technique": "The object listing hands out version-1 identifiers, which embed the node and the clock: two of them order the whole collection by creation time, and the sequence inside them makes the next identifier predictable.",
+ "request": {
+  "method": "GET",
+  "path": "/api/items"
+ },
+ "profile": {
+  "routes": {
+   "uuid": "/api/items"
+  }
+ },
+ "routes": {
+  "/api/items": {
+  "status": 200,
+  "body_json": {
+   "items": [
+    {"id": "6f1a3c8e-1c2b-11ef-9b2a-0242ac120002"},
+    {"id": "6f1a3d10-1c2b-11ef-9b2a-0242ac120002"}
+   ]
+  }
+ }
+ },
+ "detector": "uuid_insecurity_probe",
+ "expected": "candidate"
+}
