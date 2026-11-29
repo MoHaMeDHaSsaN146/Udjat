@@ -1,0 +1,30 @@
+{
+ "id": "hacktricks-roundcube-config-dsn",
+ "source": "hacktricks",
+ "url": "https://hacktricks.wiki/en/network-services-pentesting/pentesting-web/roundcube.html",
+ "technique": "The Roundcube configuration is web-served: config/config.inc.php returns the database DSN with its password and the 24-byte des_key, the file the article says holds the DB DSN and encryption key.",
+ "request": {
+  "method": "GET",
+  "path": "/config/config.inc.php"
+ },
+ "response": {
+  "status": 404,
+  "body": "not found"
+ },
+ "routes": {
+  "/config/config.inc.php": {
+   "status": 200,
+   "headers": {
+    "content-type": "text/plain"
+   },
+   "body": "<?php\n$config['db_dsnw'] = 'mysql://roundcube:udjat-db-pass@localhost/roundcube';\n$config['des_key'] = 'rcmail-!24ByteDESkey*Str';\n$config['plugins'] = ['archive', 'zipdownload'];\n"
+  }
+ },
+ "detector": "config_disclosure_probe",
+ "profile": {
+  "routes": {
+   "config": "/config/config.inc.php"
+  }
+ },
+ "expected": "confirmed"
+}

@@ -38,6 +38,8 @@ _KEY_VALUE = re.compile(r"^\s*[\"']?([A-Za-z0-9_.-]{2,64})[\"']?\s*[:=]\s*(.+)$"
 # Credentials are often embedded inside a connection string rather than a
 # dedicated key: Server=...;User Id=...;Password=...;
 _EMBEDDED = re.compile(r"(?i)\b(password|pwd|secret|token|api[_-]?key)\s*=\s*[^;\s]+")
+# A DSN carries the credential as user:password@host, not as a key=value pair.
+_DSN = re.compile(r"[a-z][a-z0-9+.-]*://[^/\s:@]+:[^@\s]+@", re.I)
 
 
 def _route(ctx: Context) -> str:
@@ -83,6 +85,12 @@ def _walk_xml(node, found: list[str], depth: int = 0) -> None:
         _walk_xml(child, found, depth + 1)
 
 
+def _with_dsn(found: list[str], body: str) -> list[str]:
+    if _DSN.search(body[:60000]) and "value:dsn" not in found:
+        found.append("value:dsn")
+    return found
+
+
 def _credential_keys(body: str) -> tuple[list[str], str]:
     stripped = body.strip()
     if stripped.startswith(("{", "[")):
@@ -93,7 +101,7 @@ def _credential_keys(body: str) -> tuple[list[str], str]:
         if node is not None:
             found: list[str] = []
             _walk_json(node, found)
-            return found, "json"
+            return _with_dsn(found, body), "json"
     if stripped.startswith("<") and not stripped.lower().startswith(
             ("<!doctype html", "<html")):
         try:
@@ -103,7 +111,7 @@ def _credential_keys(body: str) -> tuple[list[str], str]:
         if root is not None:
             found: list[str] = []
             _walk_xml(root, found)
-            return found, "xml"
+            return _with_dsn(found, body), "xml"
     found = []
     for line in body.splitlines()[:500]:
         match = _KEY_VALUE.match(line)
@@ -115,8 +123,8 @@ def _credential_keys(body: str) -> tuple[list[str], str]:
         if len(found) >= 50:
             break
     if found:
-        return found, "yaml-properties"
-    return [], ""
+        return _with_dsn(found, body), "yaml-properties"
+    return _with_dsn([], body), ""
 
 
 def _structured(body: str) -> bool:

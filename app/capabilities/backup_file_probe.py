@@ -74,8 +74,13 @@ def run(ctx: Context) -> list[Result]:
             "The control request could not be made",
             f"{base}: {control.get('error') or 'no response'}")]
 
+    extra = ctx.setting("backup_names") or []
+    if isinstance(extra, str):
+        extra = [extra]
+    candidates = tuple(_CANDIDATES) + tuple(
+        str(name) for name in extra if str(name).startswith("/"))
     seen: list[str] = []
-    for path in _CANDIDATES:
+    for path in candidates:
         response = ctx.get(base + path)
         status = int(response.get("status") or 0)
         body = response.get("body") or b""

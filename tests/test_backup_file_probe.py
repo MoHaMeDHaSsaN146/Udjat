@@ -13,6 +13,7 @@ ZIP = b"PK\x03\x04" + b"lab-archive" * 8
 SQL = b"-- MySQL dump 10.13\nCREATE TABLE `users` (id int);\n"
 MDB = b"\x00\x01\x00\x00Standard Jet DB\x00" + b"\x00" * 32
 SQLITE = b"SQLite format 3\x00" + b"\x00" * 32
+GZIP = b"\x1f\x8b\x08\x00" + b"lab-gzip" * 4
 
 
 def _handler(files: dict[str, tuple[bytes, int, str]], soft: bool = False):
@@ -61,6 +62,18 @@ class BackupFileTests(unittest.TestCase):
         for server in cls.servers:
             server.shutdown()
             server.server_close()
+
+    def test_a_profile_declared_backup_name_is_read(self):
+        server, base = _serve(_handler({
+            "/pve-host-backup.tar.gz": (GZIP, 200, "application/gzip")}))
+        self.addCleanup(server.shutdown)
+        self.addCleanup(server.server_close)
+        ctx = Context(base, profile={"settings": {
+            "backup_names": ["/pve-host-backup.tar.gz"]}},
+            opener=urllib.request.urlopen)
+        result = module.run(ctx)[0]
+        self.assertEqual(result.verdict, "confirmed", result.evidence)
+        self.assertEqual(result.raw["kind"], "gzip")
 
     def verdict(self, base):
         ctx = Context(base, opener=urllib.request.urlopen)

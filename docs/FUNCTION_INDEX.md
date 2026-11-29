@@ -816,12 +816,13 @@
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `_route(ctx: Context)` | 43 | راجع التنفيذ والـcallers في الملف. |
-| `_walk_json(node, found: list[str], depth: int=0)` | 52 | راجع التنفيذ والـcallers في الملف. |
-| `_walk_xml(node, found: list[str], depth: int=0)` | 69 | راجع التنفيذ والـcallers في الملف. |
-| `_credential_keys(body: str)` | 86 | راجع التنفيذ والـcallers في الملف. |
-| `_structured(body: str)` | 122 | راجع التنفيذ والـcallers في الملف. |
-| `run(ctx: Context)` | 141 | راجع التنفيذ والـcallers في الملف. |
+| `_route(ctx: Context)` | 45 | راجع التنفيذ والـcallers في الملف. |
+| `_walk_json(node, found: list[str], depth: int=0)` | 54 | راجع التنفيذ والـcallers في الملف. |
+| `_walk_xml(node, found: list[str], depth: int=0)` | 71 | راجع التنفيذ والـcallers في الملف. |
+| `_with_dsn(found: list[str], body: str)` | 88 | راجع التنفيذ والـcallers في الملف. |
+| `_credential_keys(body: str)` | 94 | راجع التنفيذ والـcallers في الملف. |
+| `_structured(body: str)` | 130 | راجع التنفيذ والـcallers في الملف. |
+| `run(ctx: Context)` | 149 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/capabilities/cookie_prefix_probe.py
 
@@ -7097,8 +7098,8 @@
 | `_handler(fixture: dict)` | 162 | راجع التنفيذ والـcallers في الملف. |
 | `_handler.Handler.log_message(self, *args)` | 169 | راجع التنفيذ والـcallers في الملف. |
 | `_handler.Handler._serve(self)` | 175 | راجع التنفيذ والـcallers في الملف. |
-| `ArticleCorpusTests.test_every_fixture_is_well_formed(self)` | 1476 | راجع التنفيذ والـcallers في الملف. |
-| `ArticleCorpusTests.test_every_fixture_reaches_its_verdict(self)` | 1494 | راجع التنفيذ والـcallers في الملف. |
+| `ArticleCorpusTests.test_every_fixture_is_well_formed(self)` | 1478 | راجع التنفيذ والـcallers في الملف. |
+| `ArticleCorpusTests.test_every_fixture_reaches_its_verdict(self)` | 1496 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_auth_crawl_har.py
 
@@ -7299,18 +7300,19 @@
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `_handler(files: dict[str, tuple[bytes, int, str]], soft: bool=False)` | 18 | راجع التنفيذ والـcallers في الملف. |
-| `_handler.Handler.log_message(self, *args)` | 20 | راجع التنفيذ والـcallers في الملف. |
-| `_handler.Handler.do_GET(self)` | 23 | راجع التنفيذ والـcallers في الملف. |
-| `_serve(handler)` | 40 | راجع التنفيذ والـcallers في الملف. |
-| `BackupFileTests.setUpClass(cls)` | 48 | راجع التنفيذ والـcallers في الملف. |
-| `BackupFileTests.tearDownClass(cls)` | 60 | راجع التنفيذ والـcallers في الملف. |
-| `BackupFileTests.verdict(self, base)` | 65 | راجع التنفيذ والـcallers في الملف. |
-| `BackupFileTests.test_a_served_zip_is_confirmed(self)` | 71 | راجع التنفيذ والـcallers في الملف. |
-| `BackupFileTests.test_a_clean_404_is_negative(self)` | 76 | راجع التنفيذ والـcallers في الملف. |
-| `BackupFileTests.test_a_soft_404_is_not_a_hit(self)` | 81 | راجع التنفيذ والـcallers في الملف. |
-| `BackupFileTests.test_the_signatures_are_read_from_the_bytes(self)` | 86 | راجع التنفيذ والـcallers في الملف. |
-| `BackupFileTests.test_a_served_access_database_is_confirmed(self)` | 95 | راجع التنفيذ والـcallers في الملف. |
+| `_handler(files: dict[str, tuple[bytes, int, str]], soft: bool=False)` | 19 | راجع التنفيذ والـcallers في الملف. |
+| `_handler.Handler.log_message(self, *args)` | 21 | راجع التنفيذ والـcallers في الملف. |
+| `_handler.Handler.do_GET(self)` | 24 | راجع التنفيذ والـcallers في الملف. |
+| `_serve(handler)` | 41 | راجع التنفيذ والـcallers في الملف. |
+| `BackupFileTests.setUpClass(cls)` | 49 | راجع التنفيذ والـcallers في الملف. |
+| `BackupFileTests.tearDownClass(cls)` | 61 | راجع التنفيذ والـcallers في الملف. |
+| `BackupFileTests.test_a_profile_declared_backup_name_is_read(self)` | 66 | راجع التنفيذ والـcallers في الملف. |
+| `BackupFileTests.verdict(self, base)` | 78 | راجع التنفيذ والـcallers في الملف. |
+| `BackupFileTests.test_a_served_zip_is_confirmed(self)` | 84 | راجع التنفيذ والـcallers في الملف. |
+| `BackupFileTests.test_a_clean_404_is_negative(self)` | 89 | راجع التنفيذ والـcallers في الملف. |
+| `BackupFileTests.test_a_soft_404_is_not_a_hit(self)` | 94 | راجع التنفيذ والـcallers في الملف. |
+| `BackupFileTests.test_the_signatures_are_read_from_the_bytes(self)` | 99 | راجع التنفيذ والـcallers في الملف. |
+| `BackupFileTests.test_a_served_access_database_is_confirmed(self)` | 108 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_backup_wsdl_checks.py
 

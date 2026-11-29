@@ -1,0 +1,32 @@
+{
+ "id": "hacktricks-proxmox-host-backup",
+ "source": "hacktricks",
+ "url": "https://hacktricks.wiki/en/network-services-pentesting/pentesting-web/proxmox-ve.html",
+ "technique": "A Proxmox host-configuration archive is readable from a web-served directory: pve-host-backup.tar.gz starts with a gzip stream and can reproduce /etc/pve/priv/authkey.key — the article's exposed host-backup lead.",
+ "request": {
+  "method": "GET",
+  "path": "/backups/pve-host-backup.tar.gz"
+ },
+ "response": {
+  "status": 404,
+  "body": "not found"
+ },
+ "routes": {
+  "/backups/pve-host-backup.tar.gz": {
+   "status": 200,
+   "headers": {
+    "content-type": "application/gzip"
+   },
+   "body_hex": "1f8b080075646a61742d70726f786d6f782d6261636b7570"
+  }
+ },
+ "detector": "backup_file_probe",
+ "profile": {
+  "settings": {
+   "backup_names": [
+    "/backups/pve-host-backup.tar.gz"
+   ]
+  }
+ },
+ "expected": "confirmed"
+}

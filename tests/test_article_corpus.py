@@ -1419,6 +1419,8 @@ def _handler(fixture: dict):
 
                 headers.setdefault("Content-Type", "text/html")
 
+            elif "body_hex" in spec:
+                body = bytes.fromhex(str(spec["body_hex"]))
             elif "body_json" in spec:
 
                 body = json.dumps(spec["body_json"]).encode()
