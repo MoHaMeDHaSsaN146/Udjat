@@ -26,4 +26,4 @@ references:
   - "https://github.com/swisskyrepo/PayloadsAllTheThings/blob/master/XSS%20Injection/README.md"
   - "https://owasp.org/www-community/attacks/xss/"
   - "https://cwe.mitre.org/data/definitions/79.html"
-tier: draft
+tier: tested

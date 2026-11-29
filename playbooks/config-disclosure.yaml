@@ -25,4 +25,4 @@ references:
   - "https://hacktricks.wiki/en/network-services-pentesting/pentesting-web/drupal/index.html"
   - "https://hacktricks.wiki/en/network-services-pentesting/pentesting-web/joomla.html"
   - "https://cwe.mitre.org/data/definitions/538.html"
-tier: draft
+tier: tested

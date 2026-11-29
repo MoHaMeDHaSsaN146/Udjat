@@ -25,4 +25,4 @@ references:
   - "https://github.com/swisskyrepo/PayloadsAllTheThings/blob/master/Server%20Side%20Template%20Injection/README.md"
   - "https://portswigger.net/knowledgebase/papers/serversidetemplateinjection.pdf"
   - "https://cwe.mitre.org/data/definitions/1336.html"
-tier: draft
+tier: tested
