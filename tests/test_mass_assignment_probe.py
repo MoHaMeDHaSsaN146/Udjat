@@ -35,6 +35,7 @@ class MassAssignmentTests(unittest.TestCase):
         result = module.run(self.context(allow=True))[0]
         self.assertEqual(result.verdict, "candidate", result.evidence)
         self.assertIn("role", result.raw["persisted"])
+        self.assertIn("roleid", result.raw["persisted"])
 
     def test_a_twin_that_ignores_the_body_is_negative(self):
         result = module.run(self.context("/mass/hardened/1", allow=True))[0]

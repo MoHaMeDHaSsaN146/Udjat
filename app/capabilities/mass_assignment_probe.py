@@ -16,8 +16,10 @@ NAME = "mass_assignment_probe"
 CATEGORY = "AUTHZ"
 MODE = "gated"
 
+# Numeric role ids are as common as the boolean/name flags: academy and real
+# profile forms bind ``roleid``/``role_id`` straight from the update body.
 FIELDS = (("role", "admin"), ("is_admin", True), ("verified", True),
-          ("tenant_id", "udjat-tenant"), ("balance", 999999))
+          ("roleid", 2), ("tenant_id", "udjat-tenant"), ("balance", 999999))
 
 
 def _read_back(resp: dict, name: str, value) -> bool:

@@ -1,0 +1,17 @@
+{
+ "id": "portswigger-user-role-modified-profile",
+ "source": "portswigger",
+ "url": "https://portswigger.net/web-security/access-control/lab-user-role-can-be-modified-in-user-profile",
+ "technique": "The profile update binds every field in the JSON body, including the numeric role id: the email-only update returns roleid 1, and the same request carrying roleid 2 comes back with the role changed, so the admin panel that requires roleid 2 opens for the same session.",
+ "request": {"method": "PUT", "path": "/my-account"},
+ "routes": {
+  "*": {"behaviour": "writable_object"}
+ },
+ "allow_state_change": true,
+ "detector": "mass_assignment_probe",
+ "profile": {
+  "routes": {"object": "/my-account"},
+  "objects": {"object": "wiener"}
+ },
+ "expected": "candidate"
+}
