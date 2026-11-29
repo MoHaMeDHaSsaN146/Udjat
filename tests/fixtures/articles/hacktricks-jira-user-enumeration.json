@@ -1,0 +1,26 @@
+{
+ "id": "hacktricks-jira-user-enumeration",
+ "source": "hacktricks",
+ "url": "https://hacktricks.wiki/en/network-services-pentesting/pentesting-web/jira.html",
+ "technique": "ViewUserHover.jspa answers a known username with the user-hover fragment and an unknown one with 404, so an unauthenticated caller learns which accounts exist — the article's CVE-2020-14181 enumeration.",
+ "request": {
+  "method": "GET",
+  "path": "/secure/ViewUserHover.jspa",
+  "query": "username=admin"
+ },
+ "routes": {
+  "*": {
+   "behaviour": "user_hover"
+  }
+ },
+ "detector": "object_existence_oracle_probe",
+ "profile": {
+  "routes": {
+   "object": "/secure/ViewUserHover.jspa?username={id}"
+  },
+  "objects": {
+   "object": "admin"
+  }
+ },
+ "expected": "candidate"
+}

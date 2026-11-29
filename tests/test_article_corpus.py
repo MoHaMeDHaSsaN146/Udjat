@@ -1010,6 +1010,63 @@ def _handler(fixture: dict):
 
                 return
 
+            if behaviour == "log_store":
+
+                # The pre-auth form writes its value to the diagnostic log and
+                # the viewer prints the log back verbatim.
+                if self.command == "POST":
+                    length = int(self.headers.get("Content-Length") or 0)
+                    raw = self.rfile.read(length) if length else b"{}"
+                    try:
+                        node = json.loads(raw.decode("utf-8", "replace"))
+                    except ValueError:
+                        node = {}
+                    state["log"] = str((node or {}).get("q") or "")
+                    body = b'{"ok":true}'
+                    status = 200
+                else:
+                    body = ("<html><body><pre>"
+                            + str(state.get("log") or "")
+                            + "</pre></body></html>").encode()
+                    status = 200
+                self.send_response(status)
+                self.send_header("Content-Type", "text/html")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+                return
+
+            if behaviour == "user_hover":
+
+                # A known username returns the hover fragment; an unknown one
+                # is a 404, the existence oracle the article enumerates.
+                values = urllib.parse.parse_qs(split.query, keep_blank_values=True)
+                user = (values.get("username") or [""])[0]
+                if user == "admin":
+                    body = b'<div class="user-hover-details">admin</div>'
+                    status = 200
+                else:
+                    body = b"not found"
+                    status = 404
+                self.send_response(status)
+                self.send_header("Content-Type", "text/html")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+                return
+
+            if behaviour == "no_lockout":
+
+                # Every failed login is rejected with the same message; the
+                # account is not locked across the three source addresses.
+                body = b'{"error":"invalid credentials"}'
+                self.send_response(401)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+                return
+
             if behaviour == "websocket_upgrade":
 
                 # A handshake the server completes for any Origin.

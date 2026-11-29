@@ -1,0 +1,29 @@
+{
+ "id": "hacktricks-citrix-log-poisoning",
+ "source": "hacktricks",
+ "url": "https://hacktricks.wiki/en/network-services-pentesting/pentesting-web/citrix-netscaler.html",
+ "technique": "The pre-auth form writes a caller-supplied value into NetScaler's diagnostic log, and the log view prints it back verbatim; the article's log-to-shell chain starts from that unescaped log line before the diagnostic script parses it.",
+ "request": {
+  "method": "POST",
+  "path": "/nf/auth/doAuthentication.do",
+  "body": {
+   "q": "udjat-log-line"
+  }
+ },
+ "routes": {
+  "*": {
+   "behaviour": "log_store"
+  }
+ },
+ "detector": "log_injection_probe",
+ "profile": {
+  "routes": {
+   "log_sink": "/nf/auth/doAuthentication.do",
+   "log_viewer": "/admin/logs"
+  },
+  "methods": [
+   "POST"
+  ]
+ },
+ "expected": "candidate"
+}
