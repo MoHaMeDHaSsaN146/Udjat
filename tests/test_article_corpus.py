@@ -1197,15 +1197,23 @@ def _handler(fixture: dict):
 
                 # A parser that receives an unbalanced quote answers with its
 
-                # own error text; the same request without it stays 200.
+                # own error text; the same request without it stays 200. The
+
+                # text belongs to the parser, so a route may declare it:
+
+                # ``error_body`` (XPath text is the default).
 
                 value = urllib.parse.unquote(split.query)
 
                 if "'" in value or "%27" in split.query:
 
-                    body = b"XPathException: invalid expression near '"
+                    text_body = str(spec.get("error_body")
 
-                    self.send_response(500)
+                                    or "XPathException: invalid expression near '")
+
+                    body = text_body.encode()
+
+                    self.send_response(int(spec.get("error_status") or 500))
 
                 else:
 

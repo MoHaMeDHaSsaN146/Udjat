@@ -29,7 +29,7 @@ _ORM_ERROR = re.compile(
     r"InvalidDataAccessApiUsageException|antlr|unexpected token|"
     r"Named query not known|org\.springframework\.dao|"
     r"django\.core\.exceptions|FieldError|Cannot resolve keyword|"
-    r"SequelizeDatabaseError|sequelize)", re.I)
+    r"SequelizeDatabaseError|sequelize|PGRST|PostgREST)", re.I)
 
 
 def _param(ctx: Context) -> str:
@@ -84,8 +84,9 @@ def run(ctx: Context) -> list[Result]:
     if hits:
         return [Result(NAME, CATEGORY, "candidate",
                        "A quote shape produced an ORM parser error",
-                       evidence + "; the error names the ORM query parser, so the "
-                       "value reaches an HQL/JPQL query: " + "; ".join(hits),
+                       evidence + "; the error names the query builder's own "
+                       "parser (HQL/JPQL, Django, Sequelize or PostgREST), so the "
+                       "value reaches a structured query: " + "; ".join(hits),
                        url=_with(base, param, "'"), status=status,
                        raw={"parameter": param, "hits": hits})]
     return [Result(NAME, CATEGORY, "negative",

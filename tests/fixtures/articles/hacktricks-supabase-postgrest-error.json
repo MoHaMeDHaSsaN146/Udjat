@@ -1,0 +1,30 @@
+{
+ "id": "hacktricks-supabase-postgrest-error",
+ "source": "hacktricks",
+ "url": "https://hacktricks.wiki/en/network-services-pentesting/pentesting-web/supabase-postgrest.html",
+ "technique": "A filter value is interpolated into a PostgREST filter string, so an unbalanced quote makes PostgREST answer with its own PGRST1xx parse error; the article uses exactly that code to show the input reaches a PostgREST query rather than a plain SQL layer.",
+ "request": {
+  "method": "GET",
+  "path": "/rest/v1/people",
+  "query": "age=eq.18"
+ },
+ "routes": {
+  "*": {
+   "behaviour": "error_on_quote",
+   "error_status": 400,
+   "error_body": "{\"code\":\"PGRST100\",\"message\":\"failed to parse filter (line 1, column 8)\",\"details\":\"unexpected end of input\"}",
+   "headers": {
+    "Content-Type": "application/json"
+   }
+  }
+ },
+ "detector": "orm_injection_probe",
+ "profile": {
+  "settings": {
+   "orm_params": [
+    "age"
+   ]
+  }
+ },
+ "expected": "candidate"
+}
