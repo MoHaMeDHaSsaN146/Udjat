@@ -1,0 +1,26 @@
+{
+ "id": "portswigger-pp-sanitization",
+ "source": "portswigger",
+ "url": "https://portswigger.net/web-security/prototype-pollution/client-side/lab-prototype-pollution-client-side-prototype-pollution-via-flawed-sanitization",
+ "technique": "Reflection survives the sanitiser, which is the lab precondition.",
+ "request": {
+  "method": "GET",
+  "path": "/",
+  "query": "q=udjat"
+ },
+ "routes": {
+  "*": {
+   "behaviour": "echo_param"
+  }
+ },
+ "detector": "reflection_probe",
+ "profile": {
+  "routes": {
+   "reflection": {
+    "path": "/",
+    "param": "q"
+   }
+  }
+ },
+ "expected": "candidate"
+}
