@@ -1,0 +1,20 @@
+{
+ "id": "portswigger-cookie-prefix-bypass",
+ "source": "portswigger",
+ "url": "https://portswigger.net/research/cookie-chaos-how-to-bypass-host-and-secure-cookie-prefixes",
+ "technique": "The `__Host-` guarantee is enforced by the browser at parse time, not by the backend. A server that sets a `__Host-` cookie carrying a `Domain` attribute breaks every rule behind the name, so the browser refuses the cookie while any code path that trusted the prefix for integrity still believes the name is a guarantee.",
+ "request": {"method": "GET", "path": "/login"},
+ "routes": {
+  "*": {
+   "behaviour": "static",
+   "body": "<html><body>Signed in</body></html>",
+   "headers": {
+    "Content-Type": "text/html",
+    "Set-Cookie": "__Host-session=abc123; Domain=example.test; Path=/; Secure"
+   }
+  }
+ },
+ "detector": "cookie_prefix_probe",
+ "profile": {},
+ "expected": "candidate"
+}

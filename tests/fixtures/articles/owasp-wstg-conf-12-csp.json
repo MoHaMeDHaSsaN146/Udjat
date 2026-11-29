@@ -1,0 +1,20 @@
+{
+ "id": "owasp-wstg-conf-12-csp",
+ "source": "owasp",
+ "url": "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/02-Configuration_and_Deployment_Management/12-Content_Security_Policy",
+ "technique": "WSTG-CONF-12 asks whether the policy meaningfully reduces the attack surface, not whether a header exists: `unsafe-inline` and `unsafe-eval` re-enable inline and dynamic script, and a scheme-wide source lets any host on that scheme serve the payload.",
+ "request": {"method": "GET", "path": "/"},
+ "routes": {
+  "*": {
+   "behaviour": "static",
+   "body": "<html><body><h1>Shop</h1></body></html>",
+   "headers": {
+    "Content-Type": "text/html",
+    "Content-Security-Policy": "default-src 'self'; script-src 'unsafe-inline' https: 'unsafe-eval'"
+   }
+  }
+ },
+ "detector": "csp_weakness_probe",
+ "profile": {},
+ "expected": "candidate"
+}
