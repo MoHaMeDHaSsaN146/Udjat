@@ -922,15 +922,15 @@
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `run(ctx: Context)` | 36 | راجع التنفيذ والـcallers في الملف. |
+| `run(ctx: Context)` | 41 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/capabilities/default_credentials_probe.py
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `_declared_pairs(ctx: Context)` | 25 | راجع التنفيذ والـcallers في الملف. |
-| `_accepted(resp: dict)` | 42 | راجع التنفيذ والـcallers في الملف. |
-| `run(ctx: Context)` | 65 | راجع التنفيذ والـcallers في الملف. |
+| `_declared_pairs(ctx: Context)` | 26 | راجع التنفيذ والـcallers في الملف. |
+| `_accepted(resp: dict)` | 43 | راجع التنفيذ والـcallers في الملف. |
+| `run(ctx: Context)` | 66 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/capabilities/directory_listing_probe.py
 
@@ -6402,18 +6402,18 @@
 | `_opens_for_flag(query: str, headers)` | 40 | راجع التنفيذ والـcallers في الملف. |
 | `Handler.log_message(self, *args)` | 53 | راجع التنفيذ والـcallers في الملف. |
 | `Handler.do_GET(self)` | 56 | راجع التنفيذ والـcallers في الملف. |
-| `Handler.do_POST(self)` | 116 | راجع التنفيذ والـcallers في الملف. |
-| `Handler._json(self, status, node, cookie='')` | 148 | راجع التنفيذ والـcallers في الملف. |
-| `Handler._login(self, raw, headers)` | 158 | Login twins: open, throttled per address, fixed and rotated session. |
-| `Handler.do_PUT(self)` | 181 | راجع التنفيذ والـcallers في الملف. |
-| `Handler._xxe(self, raw, body)` | 201 | XML twins: internal entity expanded, DOCTYPE refused, echo control. |
-| `Handler.post_route(raw, node)` | 227 | GraphQL twins plus a login that accepts one declared pair. |
-| `Handler._deser(self, raw)` | 275 | Serialized-object surfaces: a Java cookie, a ViewState form, a plain twin. |
-| `Handler._saml(self, raw)` | 310 | Federation metadata: signing waived, SHA-1 only, a hardened twin. |
-| `Handler._oauth(self, raw, query)` | 347 | Authorize endpoint: external redirect_uri honoured, or a login page. |
-| `Handler.do_HEAD(self)` | 365 | راجع التنفيذ والـcallers في الملف. |
-| `Handler.route(raw, headers, query='', head=False)` | 374 | راجع التنفيذ والـcallers في الملف. |
-| `start()` | 558 | راجع التنفيذ والـcallers في الملف. |
+| `Handler.do_POST(self)` | 134 | راجع التنفيذ والـcallers في الملف. |
+| `Handler._json(self, status, node, cookie='')` | 166 | راجع التنفيذ والـcallers في الملف. |
+| `Handler._login(self, raw, headers)` | 176 | Login twins: open, throttled per address, fixed and rotated session. |
+| `Handler.do_PUT(self)` | 199 | راجع التنفيذ والـcallers في الملف. |
+| `Handler._xxe(self, raw, body)` | 219 | XML twins: internal entity expanded, DOCTYPE refused, echo control. |
+| `Handler.post_route(raw, node)` | 245 | GraphQL twins plus a login that accepts one declared pair. |
+| `Handler._deser(self, raw)` | 293 | Serialized-object surfaces: a Java cookie, a ViewState form, a plain twin. |
+| `Handler._saml(self, raw)` | 328 | Federation metadata: signing waived, SHA-1 only, a hardened twin. |
+| `Handler._oauth(self, raw, query)` | 365 | Authorize endpoint: external redirect_uri honoured, or a login page. |
+| `Handler.do_HEAD(self)` | 383 | راجع التنفيذ والـcallers في الملف. |
+| `Handler.route(raw, headers, query='', head=False)` | 392 | راجع التنفيذ والـcallers في الملف. |
+| `start()` | 576 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/capability_support.py
 
@@ -7097,8 +7097,8 @@
 | `_handler(fixture: dict)` | 162 | راجع التنفيذ والـcallers في الملف. |
 | `_handler.Handler.log_message(self, *args)` | 169 | راجع التنفيذ والـcallers في الملف. |
 | `_handler.Handler._serve(self)` | 175 | راجع التنفيذ والـcallers في الملف. |
-| `ArticleCorpusTests.test_every_fixture_is_well_formed(self)` | 1422 | راجع التنفيذ والـcallers في الملف. |
-| `ArticleCorpusTests.test_every_fixture_reaches_its_verdict(self)` | 1440 | راجع التنفيذ والـcallers في الملف. |
+| `ArticleCorpusTests.test_every_fixture_is_well_formed(self)` | 1443 | راجع التنفيذ والـcallers في الملف. |
+| `ArticleCorpusTests.test_every_fixture_reaches_its_verdict(self)` | 1461 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_auth_crawl_har.py
 
@@ -8876,13 +8876,14 @@
 |---|---:|---|
 | `Handler.log_message(self, *args)` | 14 | راجع التنفيذ والـcallers في الملف. |
 | `Handler.do_GET(self)` | 17 | راجع التنفيذ والـcallers في الملف. |
-| `DebugSurfaceTests.setUpClass(cls)` | 40 | راجع التنفيذ والـcallers في الملف. |
-| `DebugSurfaceTests.tearDownClass(cls)` | 47 | راجع التنفيذ والـcallers في الملف. |
-| `DebugSurfaceTests.run_at(self, base)` | 51 | راجع التنفيذ والـcallers في الملف. |
-| `DebugSurfaceTests.test_actuator_env_is_confirmed(self)` | 54 | راجع التنفيذ والـcallers في الملف. |
-| `DebugSurfaceTests.test_pprof_is_confirmed_when_env_is_absent(self)` | 59 | راجع التنفيذ والـcallers في الملف. |
-| `DebugSurfaceTests.test_a_catch_all_is_inconclusive(self)` | 66 | راجع التنفيذ والـcallers في الملف. |
-| `DebugSurfaceTests.test_a_clean_host_is_negative(self)` | 70 | راجع التنفيذ والـcallers في الملف. |
+| `DebugSurfaceTests.setUpClass(cls)` | 43 | راجع التنفيذ والـcallers في الملف. |
+| `DebugSurfaceTests.tearDownClass(cls)` | 50 | راجع التنفيذ والـcallers في الملف. |
+| `DebugSurfaceTests.run_at(self, base)` | 54 | راجع التنفيذ والـcallers في الملف. |
+| `DebugSurfaceTests.test_actuator_env_is_confirmed(self)` | 57 | راجع التنفيذ والـcallers في الملف. |
+| `DebugSurfaceTests.test_jboss_jmx_console_is_confirmed(self)` | 62 | راجع التنفيذ والـcallers في الملف. |
+| `DebugSurfaceTests.test_pprof_is_confirmed_when_env_is_absent(self)` | 67 | راجع التنفيذ والـcallers في الملف. |
+| `DebugSurfaceTests.test_a_catch_all_is_inconclusive(self)` | 74 | راجع التنفيذ والـcallers في الملف. |
+| `DebugSurfaceTests.test_a_clean_host_is_negative(self)` | 78 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_default_credentials_probe.py
 
@@ -8894,15 +8895,17 @@
 | `DefaultCredentialsTests.test_without_approval_it_is_a_dossier_and_sends_nothing(self)` | 29 | راجع التنفيذ والـcallers في الملف. |
 | `DefaultCredentialsTests.test_with_approval_a_declared_pair_is_reported(self)` | 36 | راجع التنفيذ والـcallers في الملف. |
 | `DefaultCredentialsTests.test_a_hardened_login_is_negative(self)` | 41 | راجع التنفيذ والـcallers في الملف. |
-| `DefaultCredentialsTests.test_no_declared_pairs_is_blocked(self)` | 47 | راجع التنفيذ والـcallers في الملف. |
-| `RedirectingLoginTests.setUpClass(cls)` | 64 | راجع التنفيذ والـcallers في الملف. |
-| `RedirectingLoginTests.setUpClass.Handler.log_message(self, *args)` | 69 | راجع التنفيذ والـcallers في الملف. |
-| `RedirectingLoginTests.setUpClass.Handler.do_POST(self)` | 72 | راجع التنفيذ والـcallers في الملف. |
-| `RedirectingLoginTests.tearDownClass(cls)` | 84 | راجع التنفيذ والـcallers في الملف. |
-| `RedirectingLoginTests.test_a_redirect_with_a_cookie_is_accepted(self)` | 88 | راجع التنفيذ والـcallers في الملف. |
-| `RedirectingLoginTests.test_a_redirect_with_a_cookie_is_accepted._NoRedirect.redirect_request(self, req, fp, code, msg, headers, newurl)` | 92 | راجع التنفيذ والـcallers في الملف. |
-| `RedirectingLoginTests.test_a_redirect_with_a_cookie_is_accepted._NoRedirect.http_error_302(self, req, fp, code, msg, headers)` | 95 | راجع التنفيذ والـcallers في الملف. |
-| `RedirectingLoginTests.test_a_redirect_back_to_the_form_is_not_accepted(self)` | 106 | راجع التنفيذ والـcallers في الملف. |
+| `DefaultCredentialsTests.test_basic_auth_pair_is_reported(self)` | 47 | راجع التنفيذ والـcallers في الملف. |
+| `DefaultCredentialsTests.test_basic_auth_rejects_unknown_pairs(self)` | 52 | راجع التنفيذ والـcallers في الملف. |
+| `DefaultCredentialsTests.test_no_declared_pairs_is_blocked(self)` | 58 | راجع التنفيذ والـcallers في الملف. |
+| `RedirectingLoginTests.setUpClass(cls)` | 75 | راجع التنفيذ والـcallers في الملف. |
+| `RedirectingLoginTests.setUpClass.Handler.log_message(self, *args)` | 80 | راجع التنفيذ والـcallers في الملف. |
+| `RedirectingLoginTests.setUpClass.Handler.do_POST(self)` | 83 | راجع التنفيذ والـcallers في الملف. |
+| `RedirectingLoginTests.tearDownClass(cls)` | 95 | راجع التنفيذ والـcallers في الملف. |
+| `RedirectingLoginTests.test_a_redirect_with_a_cookie_is_accepted(self)` | 99 | راجع التنفيذ والـcallers في الملف. |
+| `RedirectingLoginTests.test_a_redirect_with_a_cookie_is_accepted._NoRedirect.redirect_request(self, req, fp, code, msg, headers, newurl)` | 103 | راجع التنفيذ والـcallers في الملف. |
+| `RedirectingLoginTests.test_a_redirect_with_a_cookie_is_accepted._NoRedirect.http_error_302(self, req, fp, code, msg, headers)` | 106 | راجع التنفيذ والـcallers في الملف. |
+| `RedirectingLoginTests.test_a_redirect_back_to_the_form_is_not_accepted(self)` | 117 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_desync.py
 

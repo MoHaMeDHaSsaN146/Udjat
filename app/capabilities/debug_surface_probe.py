@@ -7,7 +7,7 @@ framework profiler, and ``/server-status`` is the web server's own page.  The
 signature is checked against the body, not the status code, because a catch-all
 404 page also returns 200 on many deployments.
 
-GET only, at most seven requests.
+GET only, at most twelve requests.
 """
 from __future__ import annotations
 
@@ -30,6 +30,11 @@ SURFACES = (
      "framework profiler UI"),
     ("/server-status", ("apache server status", "server uptime"),
      "web server status page"),
+    ("/jmx-console/", ("jboss", "jmx"), "JBoss JMX console"),
+    ("/web-console/", ("jboss", "web console"), "JBoss web console"),
+    ("/manager/html", ("tomcat", "manager"), "Tomcat manager"),
+    ("/host-manager/html", ("tomcat", "host manager"),
+     "Tomcat host manager"),
 )
 
 

@@ -1,0 +1,31 @@
+{
+ "id": "hacktricks-tomcat-manager-basic",
+ "source": "hacktricks",
+ "url": "https://hacktricks.wiki/en/network-services-pentesting/pentesting-web/tomcat/index.html",
+ "technique": "The Tomcat manager is exposed behind HTTP Basic and accepts the vendor's documented admin:admin pair, so the WAR-deployment console is reachable — the article's default-credentials table for /manager/html.",
+ "request": {
+  "method": "GET",
+  "path": "/manager/html",
+  "headers": {
+   "Authorization": "Basic YWRtaW46YWRtaW4="
+  }
+ },
+ "routes": {
+  "*": {
+   "behaviour": "basic_manager"
+  }
+ },
+ "detector": "default_credentials_probe",
+ "profile": {
+  "routes": {
+   "login": "/manager/html"
+  },
+  "settings": {
+   "default_credentials": [
+    "admin:admin"
+   ]
+  }
+ },
+ "allow_state_change": true,
+ "expected": "candidate"
+}

@@ -9,6 +9,7 @@ passwords and never retries a pair.
 """
 from __future__ import annotations
 
+import base64
 import re
 
 from app.capabilities.base import (Context, ReadyRequest, Result, dossier, ok,
@@ -104,6 +105,31 @@ def run(ctx: Context) -> list[Result]:
             limits=["At most three pairs, one attempt each.",
                     "Repeated attempts can lock the account or trigger alerts.",
                     "Never run this against a discovered user account."])]
+
+    # HTTP Basic: a manager console answers 401 with a Basic challenge, not a
+    # JSON login form.  The same declared pairs are tried once each.
+    basic = ctx.get(url, headers=ctx.headers)
+    challenge = str((basic.get("headers") or {}).get("www-authenticate") or "")
+    if int(basic.get("status") or 0) == 401 and "basic" in challenge.lower():
+        for user, password in pairs:
+            token = base64.b64encode(f"{user}:{password}".encode()).decode()
+            response = ctx.get(url, headers={**ctx.headers,
+                                            "Authorization": "Basic " + token})
+            status = int(response.get("status") or 0)
+            if ok(response) and not _BAD_MARKERS.search(text(response)):
+                return [Result(
+                    NAME, CATEGORY, "candidate",
+                    "A declared default pair was accepted over HTTP Basic",
+                    f"GET {route}: {user} -> {status}; the Basic challenge was "
+                    "answered with a declared pair; credential values are not "
+                    "stored", url=url, status=status, critical=True,
+                    raw={"transport": "basic", "accepted_username": user})]
+        return [Result(
+            NAME, CATEGORY, "negative",
+            "No declared default pair was accepted over HTTP Basic",
+            f"GET {route}: {len(pairs)} Basic attempt(s), every pair rejected",
+            url=url, critical=True, raw={"transport": "basic",
+                                         "attempts": len(pairs)})]
 
     attempted: list[str] = []
     for user, password in pairs:

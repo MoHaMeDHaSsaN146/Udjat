@@ -44,6 +44,17 @@ class DefaultCredentialsTests(unittest.TestCase):
         self.assertEqual(result.verdict, "negative", result.evidence)
         self.assertEqual(result.raw["attempts"], 2)
 
+    def test_basic_auth_pair_is_reported(self):
+        result = module.run(self.context(path="/basic/manager", allow=True))[0]
+        self.assertEqual(result.verdict, "candidate", result.evidence)
+        self.assertEqual(result.raw["transport"], "basic")
+
+    def test_basic_auth_rejects_unknown_pairs(self):
+        result = module.run(self.context(path="/basic/manager", allow=True,
+                                         pairs=["guest:guest"]))[0]
+        self.assertEqual(result.verdict, "negative", result.evidence)
+        self.assertEqual(result.raw["transport"], "basic")
+
     def test_no_declared_pairs_is_blocked(self):
         profile = {"routes": {"login": "/login"}, "settings": {}}
         ctx = Context(self.base, profile=profile, allow_state_change=True,

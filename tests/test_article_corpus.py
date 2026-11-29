@@ -1067,6 +1067,27 @@ def _handler(fixture: dict):
                 self.wfile.write(body)
                 return
 
+            if behaviour == "basic_manager":
+
+                # The manager console answers a Basic challenge; only the
+                # declared pair is accepted.
+                expected = "Basic " + base64.b64encode(
+                    b"admin:admin").decode()
+                if str(self.headers.get("Authorization") or "") == expected:
+                    body = b"<html><body>Tomcat Web Application Manager</body></html>"
+                    status = 200
+                else:
+                    body = b"denied"
+                    status = 401
+                self.send_response(status)
+                self.send_header("Content-Type", "text/html")
+                if status == 401:
+                    self.send_header("WWW-Authenticate", 'Basic realm="manager"')
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+                return
+
             if behaviour == "websocket_upgrade":
 
                 # A handshake the server completes for any Origin.

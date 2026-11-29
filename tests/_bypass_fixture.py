@@ -55,6 +55,24 @@ class Handler(http.server.BaseHTTPRequestHandler):
 
     def do_GET(self):  # noqa: N802 - http.server contract
         raw, _, query = self.path.partition("?")
+        if raw == "/basic/manager":
+            import base64 as _b64
+            expected = "Basic " + _b64.b64encode(b"admin:admin").decode()
+            if (self.headers.get("Authorization") or "") == expected:
+                body = b"<html><body>Tomcat Web Application Manager</body></html>"
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+                return
+            body = b"denied"
+            self.send_response(401)
+            self.send_header("WWW-Authenticate", 'Basic realm="manager"')
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+            return
         if raw in ("/login/fixation", "/login/rotate"):
             body = b"<html>login</html>"
             self.send_response(200)

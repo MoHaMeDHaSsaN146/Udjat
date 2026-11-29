@@ -23,6 +23,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
         elif path == "/debug/pprof/":
             status, body = 200, ("<html>Types of profiles available:"
                                  "<a href='profile?seconds=30'>profile</a>")
+        elif path == "/jboss-only/jmx-console/":
+            status, body = 200, ("<html><title>JBoss JMX Management Console"
+                                 "</title><h1>JBoss</h1></html>")
         elif path == "/bare/actuator/env":
             status, body = 200, "<html>welcome</html>"
         elif path.startswith("/bare/"):
@@ -55,6 +58,11 @@ class DebugSurfaceTests(unittest.TestCase):
         result = self.run_at(self.base)
         self.assertEqual(result.verdict, "confirmed", result.evidence)
         self.assertIn("actuator", result.title.lower())
+
+    def test_jboss_jmx_console_is_confirmed(self):
+        result = self.run_at(self.base + "/jboss-only")
+        self.assertEqual(result.verdict, "confirmed", result.evidence)
+        self.assertIn("jmx", result.title.lower())
 
     def test_pprof_is_confirmed_when_env_is_absent(self):
         result = module.run(Context(self.base + "/pprof-only",

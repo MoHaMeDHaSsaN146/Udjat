@@ -1,0 +1,35 @@
+{
+ "id": "hacktricks-jboss-management-api",
+ "source": "hacktricks",
+ "url": "https://hacktricks.wiki/en/network-services-pentesting/pentesting-web/jboss.html",
+ "technique": "The WildFly/EAP management API answers without a session: /management returns the server's structured model, the read-only attribute source the article says to query before any authenticated check (same article as the JMX row, second unit).",
+ "request": {
+  "method": "GET",
+  "path": "/management"
+ },
+ "response": {
+  "status": 404,
+  "body": "not found"
+ },
+ "routes": {
+  "/management": {
+   "status": 200,
+   "body_json": {
+    "outcome": "success",
+    "result": {
+     "server-state": "running",
+     "product-name": "WildFly Full",
+     "product-version": "26.1.3.Final",
+     "launch-type": "STANDALONE"
+    }
+   }
+  }
+ },
+ "detector": "config_disclosure_probe",
+ "profile": {
+  "routes": {
+   "config": "/management"
+  }
+ },
+ "expected": "candidate"
+}

@@ -1,0 +1,25 @@
+{
+ "id": "hacktricks-tomcat-manager-surface",
+ "source": "hacktricks",
+ "url": "https://hacktricks.wiki/en/network-services-pentesting/pentesting-web/tomcat/index.html",
+ "technique": "The manager console answers on the public listener: /manager/html returns the Tomcat Web Application Manager page, the WAR-deployment surface the article says leads to code execution (same article as the Basic-auth row, second unit).",
+ "request": {
+  "method": "GET",
+  "path": "/manager/html"
+ },
+ "response": {
+  "status": 404,
+  "body": "not found"
+ },
+ "routes": {
+  "/manager/html": {
+   "status": 200,
+   "headers": {
+    "content-type": "text/html"
+   },
+   "body": "<html><head><title>Tomcat Web Application Manager</title></head><body><h1>Tomcat</h1></body></html>"
+  }
+ },
+ "detector": "debug_surface_probe",
+ "expected": "confirmed"
+}
