@@ -1,0 +1,43 @@
+{
+ "id": "hacktricks-angular-sourcemap",
+ "source": "hacktricks",
+ "url": "https://hacktricks.wiki/en/network-services-pentesting/pentesting-web/angular.html",
+ "technique": "The deployed Angular build keeps its source map next to the bundle: the script ends with a sourceMappingURL comment and that .map answers 200 with sources, so the unminified project layout is readable.",
+ "request": {
+  "method": "GET",
+  "path": "/"
+ },
+ "profile": {
+  "routes": {
+   "source_map": "/"
+  }
+ },
+ "routes": {
+  "/": {
+   "status": 200,
+   "headers": {
+    "content-type": "text/html"
+   },
+   "body": "<html><body><app-root></app-root><script src=\"/main.js\"></script></body></html>"
+  },
+  "/main.js": {
+   "status": 200,
+   "headers": {
+    "content-type": "application/javascript"
+   },
+   "body": "!function(){console.log(\"app\")}();\n//# sourceMappingURL=main.js.map"
+  },
+  "/main.js.map": {
+   "status": 200,
+   "body_json": {
+    "version": 3,
+    "file": "main.js",
+    "sources": ["src/app/app.component.ts", "src/app/admin/admin.service.ts"],
+    "names": [],
+    "mappings": ""
+   }
+  }
+ },
+ "detector": "source_map_probe",
+ "expected": "candidate"
+}
