@@ -1,0 +1,26 @@
+{
+ "id": "portswigger-cache-poison-targeted",
+ "source": "portswigger",
+ "url": "https://portswigger.net/web-security/web-cache-poisoning/lab-targeted-web-cache-poisoning",
+ "technique": "The poisoned entry is served to one target, so the cache is the delivery path.",
+ "request": {
+  "method": "GET",
+  "path": "/account/udjatwcd.css"
+ },
+ "routes": {
+  "*": {
+   "behaviour": "cache_deception"
+  }
+ },
+ "detector": "cache_deception_probe",
+ "profile": {
+  "routes": {
+   "cache_deception": "/account"
+  }
+ },
+ "headers": {
+  "Cookie": "session=udjat-owner"
+ },
+ "allow_state_change": true,
+ "expected": "candidate"
+}
