@@ -1,0 +1,11 @@
+{
+ "id": "portswigger-clickjacking-dom-xss",
+ "source": "portswigger",
+ "url": "https://portswigger.net/web-security/clickjacking/lab-exploiting-to-trigger-dom-based-xss",
+ "technique": "The page is frameable and a DOM sink consumes the feedback the framed form submits, so a click delivers markup the page then renders.",
+ "request": {"method": "GET", "path": "/feedback"},
+ "response": {"status": 200, "headers": {"content-type": "text/html"}, "body": "<html><body><form method=post action=/feedback><textarea name=message></textarea></form></body></html>"},
+ "detector": "frame_protection_probe",
+ "profile": {"routes": {"frame": "/feedback"}},
+ "expected": "candidate"
+}

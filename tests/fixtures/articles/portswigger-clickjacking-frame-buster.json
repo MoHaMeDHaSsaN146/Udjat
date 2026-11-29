@@ -1,0 +1,11 @@
+{
+ "id": "portswigger-clickjacking-frame-buster",
+ "source": "portswigger",
+ "url": "https://portswigger.net/web-security/clickjacking/lab-frame-buster-script",
+ "technique": "Frame busting is done in JavaScript only, with no X-Frame-Options, so a sandboxed iframe that blocks script leaves the page frameable.",
+ "request": {"method": "GET", "path": "/my-account"},
+ "response": {"status": 200, "headers": {"content-type": "text/html"}, "body": "<html><body><script>if(top!=self){top.location=self.location}</script><form method=post action=/my-account/change-email><input name=email></form></body></html>"},
+ "detector": "frame_protection_probe",
+ "profile": {"routes": {"frame": "/my-account"}},
+ "expected": "candidate"
+}

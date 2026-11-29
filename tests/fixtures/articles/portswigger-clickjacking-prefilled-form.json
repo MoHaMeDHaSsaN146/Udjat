@@ -1,0 +1,11 @@
+{
+ "id": "portswigger-clickjacking-prefilled-form",
+ "source": "portswigger",
+ "url": "https://portswigger.net/web-security/clickjacking/lab-prefilled-form-input",
+ "technique": "The form is prefilled from the query string and the page carries no frame protection, so the attacker frames it with their own values already in the fields.",
+ "request": {"method": "GET", "path": "/feedback?email=a@b.test&message=hi"},
+ "response": {"status": 200, "headers": {"content-type": "text/html"}, "body": "<html><body><form method=post action=/feedback><input name=email value=a@b.test><textarea name=message>hi</textarea></form></body></html>"},
+ "detector": "frame_protection_probe",
+ "profile": {"routes": {"frame": "/feedback"}},
+ "expected": "candidate"
+}
