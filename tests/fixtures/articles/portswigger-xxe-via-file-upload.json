@@ -1,0 +1,11 @@
+{
+ "id": "portswigger-xxe-via-file-upload",
+ "source": "portswigger",
+ "url": "https://portswigger.net/web-security/xxe/lab-xxe-via-file-upload",
+ "technique": "The avatar upload parses the XML inside the file rather than treating it as an image, so an entity defined in a DOCTYPE is resolved and its value reaches the response.",
+ "request": {"method": "POST", "path": "/post/comment/upload"},
+ "response": {"status": 200, "behaviour": "xxe_echo"},
+ "detector": "xxe_entity_probe",
+ "profile": {"routes": {"xxe": "/post/comment/upload"}},
+ "expected": "candidate"
+}
