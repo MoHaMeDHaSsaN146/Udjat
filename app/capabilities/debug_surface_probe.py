@@ -7,7 +7,7 @@ framework profiler, and ``/server-status`` is the web server's own page.  The
 signature is checked against the body, not the status code, because a catch-all
 404 page also returns 200 on many deployments.
 
-GET only, at most nineteen requests.
+GET only, at most twenty requests.
 """
 from __future__ import annotations
 
@@ -51,6 +51,7 @@ SURFACES = (
     ("/Telerik.Web.UI.WebResource.axd", ("telerik",),
      "Telerik WebResource handler"),
     ("/s/sfsites/aura", ("aura",), "Salesforce Aura endpoint"),
+    ("/bolt", ("bolt", "sign in"), "Bolt CMS back end"),
 )
 
 

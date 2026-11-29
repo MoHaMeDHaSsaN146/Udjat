@@ -43,6 +43,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
             body = ('<html><title>phpMyAdmin</title>'
                     '<form name="login_form"><input name="pma_username">'
                     '</form></html>')
+        elif path == "/bolt/bolt":
+            status = 200
+            body = "<html><title>Bolt</title><h1>Sign in to Bolt</h1></html>"
         elif path == "/tel/Telerik.Web.UI.WebResource.axd":
             status = 200
             body = "var Telerik = Telerik || {};"
@@ -131,6 +134,11 @@ class DebugSurfaceTests(unittest.TestCase):
         result = self.run_at(self.base + "/pma")
         self.assertEqual(result.verdict, "confirmed", result.evidence)
         self.assertIn("phpmyadmin", result.title.lower())
+
+    def test_bolt_backend_is_confirmed(self):
+        result = self.run_at(self.base + "/bolt")
+        self.assertEqual(result.verdict, "confirmed", result.evidence)
+        self.assertIn("bolt", result.title.lower())
 
     def test_telerik_handler_is_confirmed(self):
         result = self.run_at(self.base + "/tel")

@@ -1,0 +1,25 @@
+{
+ "id": "hacktricks-bolt-backend-login",
+ "source": "hacktricks",
+ "url": "https://hacktricks.wiki/en/network-services-pentesting/pentesting-web/bolt-cms.html",
+ "technique": "The Bolt back end answers anonymously at its documented /bolt path with its own sign-in page, the entry point the article uses before reaching the theme editor that turns an edit into Twig execution.",
+ "request": {
+  "method": "GET",
+  "path": "/bolt"
+ },
+ "routes": {
+  "/bolt": {
+   "status": 200,
+   "headers": {
+    "content-type": "text/html"
+   },
+   "body": "<html><head><title>Bolt</title></head><body><h1>Sign in to Bolt</h1><form id=\"login\"><input name=\"username\"><input name=\"password\"></form></body></html>"
+  },
+  "*": {
+   "status": 404,
+   "body": "not found"
+  }
+ },
+ "detector": "debug_surface_probe",
+ "expected": "confirmed"
+}
