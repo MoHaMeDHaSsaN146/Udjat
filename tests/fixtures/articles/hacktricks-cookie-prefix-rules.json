@@ -1,0 +1,20 @@
+{
+ "id": "hacktricks-cookie-prefix-rules",
+ "source": "hacktricks",
+ "url": "https://hacktricks.wiki/en/pentesting-web/hacking-with-cookies/cookie-tossing.html",
+ "technique": "The __Host- prefix is meant to make a cookie host-only, but the response sets __Host-session with a Domain attribute and without Secure; a browser drops that cookie, so the prefix protects nothing against a sibling subdomain.",
+ "request": {
+  "method": "GET",
+  "path": "/"
+ },
+ "response": {
+  "status": 200,
+  "headers": {
+   "content-type": "text/html",
+   "set-cookie": "__Host-session=udjat-value; Domain=example.test; Path=/"
+  },
+  "body": "<html><body>signed in</body></html>"
+ },
+ "detector": "cookie_prefix_probe",
+ "expected": "candidate"
+}

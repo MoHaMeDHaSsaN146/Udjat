@@ -1,0 +1,26 @@
+{
+ "id": "hacktricks-esi-marker",
+ "source": "hacktricks",
+ "url": "https://hacktricks.wiki/en/pentesting-web/server-side-inclusion-edge-side-inclusion-injection.html",
+ "technique": "The edge evaluates ESI: hell<!--esi-->o comes back as hello, so a tag inside cached content is consumed by the cache before the page reaches the browser.",
+ "request": {
+  "method": "GET",
+  "path": "/page",
+  "query": "name=hell<!--esi-->o"
+ },
+ "routes": {
+  "*": {
+   "behaviour": "esi_consume"
+  }
+ },
+ "detector": "esi_marker_probe",
+ "profile": {
+  "routes": {
+   "esi_marker": {
+    "path": "/page",
+    "param": "name"
+   }
+  }
+ },
+ "expected": "candidate"
+}

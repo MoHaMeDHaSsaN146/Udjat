@@ -1,0 +1,18 @@
+{
+ "id": "hacktricks-jwt-claims",
+ "source": "hacktricks",
+ "url": "https://hacktricks.wiki/en/pentesting-web/hacking-jwt-json-web-tokens.html",
+ "technique": "The captured token is a plain JWS with alg=none and no exp or aud: it is presented without a signature and is not bound to a service or a lifetime, the claim shapes the article's quick wins start from.",
+ "request": {
+  "method": "GET",
+  "path": "/",
+  "note": "offline review; no request is sent"
+ },
+ "detector": "jwt_claims_probe",
+ "profile": {
+  "objects": {
+   "token": "eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJzdWIiOiJ1ZGphdC11c2VyIn0."
+  }
+ },
+ "expected": "candidate"
+}

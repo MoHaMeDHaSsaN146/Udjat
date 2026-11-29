@@ -1,0 +1,24 @@
+{
+ "id": "hacktricks-client-side-path-traversal",
+ "source": "hacktricks",
+ "url": "https://hacktricks.wiki/en/pentesting-web/client-side-path-traversal.html",
+ "technique": "A served script glues location.hash onto an API prefix and hands it to fetch: /api/notes/<value> becomes /api/<other-endpoint> after the browser resolves ../, so the request leaves as a different same-origin path with the victim's cookies.",
+ "request": {
+  "method": "GET",
+  "path": "/"
+ },
+ "response": {
+  "status": 200,
+  "headers": {
+   "content-type": "text/html"
+  },
+  "body": "<html><body><div id=\"note\"></div><script>\nconst url = \"/api/notes/\" + location.hash.slice(1);\nfetch(url).then((r) => r.text());\n</script></body></html>"
+ },
+ "detector": "client_side_path_traversal_probe",
+ "profile": {
+  "routes": {
+   "cspt": "/"
+  }
+ },
+ "expected": "candidate"
+}

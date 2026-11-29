@@ -420,6 +420,60 @@ def _handler(fixture: dict):
 
                 return
 
+            if behaviour in ("ssi_eval", "esi_consume"):
+
+                # The edge or the server evaluates the directive: SSI replaces
+                # it with its value, ESI consumes the marker between two words.
+                value = urllib.parse.unquote_plus(split.query).split("=", 1)[-1]
+
+                if behaviour == "ssi_eval":
+                    rendered = value.replace(
+                        '<!--#echo var="DATE_LOCAL" -->',
+                        "Tuesday, 15-Jan-2013 19:28:54 EST")
+                else:
+                    rendered = value.replace("<!--esi-->", "")
+
+                body = f"<html><body>{rendered}</body></html>".encode()
+
+                self.send_response(200)
+
+                self.send_header("Content-Type", "text/html")
+
+                self.send_header("Content-Length", str(len(body)))
+
+                self.end_headers()
+
+                self.wfile.write(body)
+
+                return
+
+            if behaviour == "nosql_count":
+
+                # A bracket operator is read as an operator document by the
+                # query parser: $ne widens the set, a suffixed literal is empty.
+                query = urllib.parse.parse_qs(split.query, keep_blank_values=True)
+
+                widened = any(key.endswith("[$ne]") for key in query)
+
+                value = next(iter(query.values()), [""])[0]
+
+                rows = 5 if widened else (0 if str(value).endswith("-nosuch") else 1)
+
+                body = json.dumps({"total": rows,
+                                   "items": [{"id": i} for i in range(rows)]}).encode()
+
+                self.send_response(200)
+
+                self.send_header("Content-Type", "application/json")
+
+                self.send_header("Content-Length", str(len(body)))
+
+                self.end_headers()
+
+                self.wfile.write(body)
+
+                return
+
             if behaviour == "websocket_upgrade":
 
                 # A handshake the server completes for any Origin.

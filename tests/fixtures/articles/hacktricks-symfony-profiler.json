@@ -1,0 +1,25 @@
+{
+ "id": "hacktricks-symfony-profiler",
+ "source": "hacktricks",
+ "url": "https://hacktricks.wiki/en/network-services-pentesting/pentesting-web/symphony.html",
+ "technique": "A Symfony deployment leaves /_profiler/ on the public listener; the profiler page names the framework and exposes request history, configuration and the service container.",
+ "request": {
+  "method": "GET",
+  "path": "/_profiler/"
+ },
+ "response": {
+  "status": 404,
+  "body": "not found"
+ },
+ "routes": {
+  "/_profiler/": {
+   "status": 200,
+   "headers": {
+    "content-type": "text/html"
+   },
+   "body": "<html><head><title>Symfony Profiler</title></head><body><h1>Profiler</h1><p>Request history and configuration</p></body></html>"
+  }
+ },
+ "detector": "debug_surface_probe",
+ "expected": "confirmed"
+}

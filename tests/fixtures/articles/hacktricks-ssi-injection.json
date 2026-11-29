@@ -1,0 +1,26 @@
+{
+ "id": "hacktricks-ssi-injection",
+ "source": "hacktricks",
+ "url": "https://hacktricks.wiki/en/pentesting-web/server-side-inclusion-edge-side-inclusion-injection.html",
+ "technique": "The page is assembled by a server that still honours SSI: a value containing <!--#echo var=\"DATE_LOCAL\" --> is evaluated and replaced with the server's date instead of being printed.",
+ "request": {
+  "method": "GET",
+  "path": "/page",
+  "query": "name=<!--#echo var=\"DATE_LOCAL\" -->"
+ },
+ "routes": {
+  "*": {
+   "behaviour": "ssi_eval"
+  }
+ },
+ "detector": "ssi_injection_probe",
+ "profile": {
+  "routes": {
+   "ssi_injection": {
+    "path": "/page",
+    "param": "name"
+   }
+  }
+ },
+ "expected": "candidate"
+}

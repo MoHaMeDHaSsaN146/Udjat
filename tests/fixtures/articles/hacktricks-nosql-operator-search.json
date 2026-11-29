@@ -1,0 +1,26 @@
+{
+ "id": "hacktricks-nosql-operator-search",
+ "source": "hacktricks",
+ "url": "https://hacktricks.wiki/en/pentesting-web/nosql-injection.html",
+ "technique": "A bracket operator in the query string is read as an operator document instead of a string: q[$ne]=token matches every record while the literal token matches one and a suffixed token matches none.",
+ "request": {
+  "method": "GET",
+  "path": "/search",
+  "query": "q[$ne]=udjat"
+ },
+ "routes": {
+  "*": {
+   "behaviour": "nosql_count"
+  }
+ },
+ "detector": "nosql_operator_probe",
+ "profile": {
+  "routes": {
+   "nosql": {
+    "path": "/search",
+    "param": "q"
+   }
+  }
+ },
+ "expected": "candidate"
+}
