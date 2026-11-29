@@ -1,0 +1,26 @@
+{
+ "id": "pat-ssti-php",
+ "source": "payloadsallthethings",
+ "url": "https://github.com/swisskyrepo/PayloadsAllTheThings/blob/master/Server%20Side%20Template%20Injection/PHP.md",
+ "technique": "The PHP template engine evaluates the probe instead of printing it.",
+ "request": {
+  "method": "GET",
+  "path": "/preview",
+  "query": "name=udjat"
+ },
+ "routes": {
+  "*": {
+   "behaviour": "ssti_jinja"
+  }
+ },
+ "detector": "ssti_probe",
+ "profile": {
+  "routes": {
+   "ssti": {
+    "path": "/preview",
+    "param": "name"
+   }
+  }
+ },
+ "expected": "candidate"
+}

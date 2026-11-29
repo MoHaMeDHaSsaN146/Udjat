@@ -1,0 +1,26 @@
+{
+ "id": "pat-ssti-js",
+ "source": "payloadsallthethings",
+ "url": "https://github.com/swisskyrepo/PayloadsAllTheThings/blob/master/Server%20Side%20Template%20Injection/JavaScript.md",
+ "technique": "The JavaScript template engine evaluates the probe.",
+ "request": {
+  "method": "GET",
+  "path": "/preview",
+  "query": "name=udjat"
+ },
+ "routes": {
+  "*": {
+   "behaviour": "ssti_jinja"
+  }
+ },
+ "detector": "ssti_probe",
+ "profile": {
+  "routes": {
+   "ssti": {
+    "path": "/preview",
+    "param": "name"
+   }
+  }
+ },
+ "expected": "candidate"
+}
