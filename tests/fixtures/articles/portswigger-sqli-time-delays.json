@@ -1,0 +1,25 @@
+{
+ "id": "portswigger-sqli-time-delays",
+ "source": "portswigger",
+ "url": "https://portswigger.net/web-security/sql-injection/blind/lab-time-delays",
+ "technique": "Blind time-delay variant: same concatenation; the fixture records the error-visible twin instead of a delay.",
+ "request": {
+  "method": "GET",
+  "path": "/item",
+  "query": "id=udjat-non-numeric"
+ },
+ "response": {
+  "behaviour": "db_error_on_non_numeric",
+  "error": "You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near 'udjat-non-numeric'' at line 1"
+ },
+ "detector": "verbose_error_probe",
+ "profile": {
+  "routes": {
+   "verbose_error": "/item"
+  },
+  "fields": {
+   "param": "id"
+  }
+ },
+ "expected": "candidate"
+}
