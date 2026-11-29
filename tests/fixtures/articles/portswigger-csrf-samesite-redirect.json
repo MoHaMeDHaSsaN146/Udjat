@@ -1,0 +1,26 @@
+{
+ "id": "portswigger-csrf-samesite-redirect",
+ "source": "owasp",
+ "url": "https://portswigger.net/web-security/csrf/bypassing-samesite-restrictions/lab-samesite-strict-bypass-via-client-side-redirect",
+ "technique": "Strict SameSite is bypassed through a client-side redirect; the form itself still lacks a per-session token.",
+ "request": {
+  "method": "GET",
+  "path": "/my-account"
+ },
+ "routes": {
+  "*": {
+   "behaviour": "static",
+   "body": "<html><form method=post action=/my-account/change-email><input name=email></form></html>",
+   "headers": {
+    "Content-Type": "text/html"
+   }
+  }
+ },
+ "detector": "csrf_form_surface_probe",
+ "profile": {
+  "routes": {
+   "csrf": "/my-account"
+  }
+ },
+ "expected": "candidate"
+}

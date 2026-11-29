@@ -1,0 +1,26 @@
+{
+ "id": "portswigger-csrf-token-cookie",
+ "source": "owasp",
+ "url": "https://portswigger.net/web-security/csrf/bypassing-token-validation/lab-token-duplicated-in-cookie",
+ "technique": "The token is duplicated in a cookie, so any value can be forged; the fixture models the tokenless twin.",
+ "request": {
+  "method": "GET",
+  "path": "/my-account"
+ },
+ "routes": {
+  "*": {
+   "behaviour": "static",
+   "body": "<html><form method=post action=/my-account/change-email><input name=email></form></html>",
+   "headers": {
+    "Content-Type": "text/html"
+   }
+  }
+ },
+ "detector": "csrf_form_surface_probe",
+ "profile": {
+  "routes": {
+   "csrf": "/my-account"
+  }
+ },
+ "expected": "candidate"
+}
