@@ -1,0 +1,13 @@
+{
+ "id": "portswigger-logic-flaw-high-level",
+ "source": "portswigger",
+ "url": "https://portswigger.net/web-security/logic-flaws/examples/lab-logic-flaws-high-level",
+ "technique": "The lab's high-level flaw is that the shop multiplies the unit price by whatever quantity the client sends, so a negative quantity makes the total negative and the cart drops below the credit the store thinks it needs.",
+ "request": {"method": "GET", "path": "/cart/price?quantity=1"},
+ "routes": {
+  "/cart/price": {"behaviour": "quote_total", "param": "quantity", "price": 1337.0}
+ },
+ "detector": "negative_quantity_probe",
+ "profile": {"routes": {"quote": {"path": "/cart/price", "param": "quantity"}}},
+ "expected": "candidate"
+}
