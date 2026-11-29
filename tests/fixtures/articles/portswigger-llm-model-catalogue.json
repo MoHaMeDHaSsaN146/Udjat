@@ -1,0 +1,22 @@
+{
+ "id": "portswigger-llm-model-catalogue",
+ "source": "portswigger",
+ "url": "https://portswigger.net/web-security/llm-attacks",
+ "technique": "The first stage of a web LLM attack is mapping the APIs the model can reach. An OpenAI-compatible deployment answers its model catalogue anonymously, so the model names and the API shape are public before any prompt is sent.",
+ "request": {"method": "GET", "path": "/v1/models"},
+ "routes": {
+  "*": {
+   "behaviour": "static",
+   "body_json": {
+    "object": "list",
+    "data": [
+     {"id": "gpt-4o-mini", "object": "model"},
+     {"id": "text-embedding-3-small", "object": "model"}
+    ]
+   }
+  }
+ },
+ "detector": "llm_surface_probe",
+ "profile": {"routes": {"llm": "/v1/models"}},
+ "expected": "confirmed"
+}
