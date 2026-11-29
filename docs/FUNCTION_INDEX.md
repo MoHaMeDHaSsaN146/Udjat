@@ -1335,8 +1335,8 @@
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
 | `_variants(path: str)` | 29 | راجع التنفيذ والـcallers في الملف. |
-| `_route(ctx: Context)` | 53 | راجع التنفيذ والـcallers في الملف. |
-| `run(ctx: Context)` | 69 | راجع التنفيذ والـcallers في الملف. |
+| `_route(ctx: Context)` | 59 | راجع التنفيذ والـcallers في الملف. |
+| `run(ctx: Context)` | 75 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/capabilities/payment_link_probe.py
 
@@ -7098,8 +7098,8 @@
 | `_handler(fixture: dict)` | 162 | راجع التنفيذ والـcallers في الملف. |
 | `_handler.Handler.log_message(self, *args)` | 169 | راجع التنفيذ والـcallers في الملف. |
 | `_handler.Handler._serve(self)` | 175 | راجع التنفيذ والـcallers في الملف. |
-| `ArticleCorpusTests.test_every_fixture_is_well_formed(self)` | 1518 | راجع التنفيذ والـcallers في الملف. |
-| `ArticleCorpusTests.test_every_fixture_reaches_its_verdict(self)` | 1536 | راجع التنفيذ والـcallers في الملف. |
+| `ArticleCorpusTests.test_every_fixture_is_well_formed(self)` | 1556 | راجع التنفيذ والـcallers في الملف. |
+| `ArticleCorpusTests.test_every_fixture_reaches_its_verdict(self)` | 1574 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_auth_crawl_har.py
 
@@ -11096,7 +11096,8 @@
 | `VariantTests.test_a_fullwidth_slash_is_included(self)` | 16 | راجع التنفيذ والـcallers في الملف. |
 | `VariantTests.test_an_overlong_dot_is_included(self)` | 19 | راجع التنفيذ والـcallers في الملف. |
 | `VariantTests.test_the_earlier_shapes_are_still_present(self)` | 23 | راجع التنفيذ والـcallers في الملف. |
-| `VariantTests.test_names_are_unique(self)` | 29 | راجع التنفيذ والـcallers في الملف. |
+| `VariantTests.test_an_allow_listed_prefix_is_walked_back_out_of(self)` | 29 | راجع التنفيذ والـcallers في الملف. |
+| `VariantTests.test_names_are_unique(self)` | 38 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_pattern_text_hygiene.py
 

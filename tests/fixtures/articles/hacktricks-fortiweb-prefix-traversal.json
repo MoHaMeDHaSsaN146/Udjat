@@ -1,0 +1,24 @@
+{
+ "id": "hacktricks-fortiweb-prefix-traversal",
+ "source": "hacktricks",
+ "url": "https://hacktricks.wiki/en/network-services-pentesting/pentesting-web/fortinet-fortiweb.html",
+ "technique": "FortiWeb allows requests whose path starts with a valid API prefix and leaves the dot segments to the origin, so /api/v2.0/cmdb/../../cgi-bin/fwbcgi reaches the CGI dispatcher that answers 403 when it is requested directly (CVE-2025-64446, first half of the chain).",
+ "request": {
+  "method": "GET",
+  "path": "/cgi-bin/fwbcgi"
+ },
+ "routes": {
+  "*": {
+   "behaviour": "prefix_traversal_bypass",
+   "protected": "/cgi-bin/fwbcgi",
+   "body": "{\"result\":\"ok\"}"
+  }
+ },
+ "detector": "path_normalization_bypass",
+ "profile": {
+  "routes": {
+   "path_bypass": "/cgi-bin/fwbcgi"
+  }
+ },
+ "expected": "confirmed"
+}

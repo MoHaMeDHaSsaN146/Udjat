@@ -1136,6 +1136,44 @@ def _handler(fixture: dict):
                 self.wfile.write(body)
                 return
 
+            if behaviour == "prefix_traversal_bypass":
+
+                # A front end allow-lists a public prefix and leaves the dot
+
+                # segments to the origin, so the protected resource is served
+
+                # only when a traversal resolves to it. The literal path and
+
+                # every spelling without ``..`` stay denied, which is what
+
+                # stops a plain 200 from confirming the bypass.
+
+                protected = str(spec.get("protected") or "/cgi-bin/fwbcgi")
+
+                if split.path.endswith(protected) and ".." in split.path:
+
+                    body = str(spec.get("body") or "{}").encode()
+
+                    status = 200
+
+                else:
+
+                    body = b"denied"
+
+                    status = 403
+
+                self.send_response(status)
+
+                self.send_header("Content-Type", "text/html")
+
+                self.send_header("Content-Length", str(len(body)))
+
+                self.end_headers()
+
+                self.wfile.write(body)
+
+                return
+
             if behaviour == "encoded_slash_bypass":
 
                 # The dispatcher denies the literal path but an encoded first

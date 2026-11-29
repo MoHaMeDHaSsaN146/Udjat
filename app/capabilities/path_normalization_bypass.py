@@ -9,7 +9,7 @@ denied), then a small fixed set of normalizations of the *same* route, and
 only confirms when one of them returns a 2xx with different content while an
 unrelated-header control and a header-less recheck both stay denied.
 
-GET only; at most one route and sixteen requests; no body is stored.
+GET only; at most one route and nineteen requests; no body is stored.
 """
 from __future__ import annotations
 
@@ -47,6 +47,12 @@ def _variants(path: str) -> list[tuple[str, str]]:
         ("trailing-backslash", stripped + "\\"),
         ("encoded-backslash", stripped + "%5c"),
         ("case", stripped.upper()),
+        # A front end that allow-lists a public prefix and leaves the dot
+        # segments to the origin: the prefix is what the gate trusts, and the
+        # traversal walks back out of it to the protected path.
+        ("api-prefix-traversal", "/api/../" + stripped.lstrip("/")),
+        ("static-prefix-traversal", "/static/../" + stripped.lstrip("/")),
+        ("api-version-traversal", "/api/v1/../../" + stripped.lstrip("/")),
     ]
 
 

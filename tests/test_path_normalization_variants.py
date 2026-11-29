@@ -26,6 +26,15 @@ class VariantTests(unittest.TestCase):
             with self.subTest(name=name):
                 self.assertIn(name, self.variants())
 
+    def test_an_allow_listed_prefix_is_walked_back_out_of(self):
+        # FortiWeb: the gate trusts /api/... and the origin resolves the dots.
+        self.assertEqual(self.variants()["api-prefix-traversal"],
+                         "/api/../admin")
+        self.assertEqual(self.variants()["static-prefix-traversal"],
+                         "/static/../admin")
+        self.assertEqual(self.variants()["api-version-traversal"],
+                         "/api/v1/../../admin")
+
     def test_names_are_unique(self):
         names = [name for name, _path in module._variants("/admin")]
         self.assertEqual(len(names), len(set(names)))
