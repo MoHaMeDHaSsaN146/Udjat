@@ -1,0 +1,26 @@
+{
+ "id": "owasp-wstg-inpv-01-reflected-xss",
+ "source": "owasp",
+ "url": "https://github.com/OWASP/wstg/blob/master/document/11-Injection/01-Reflected_Cross_Site_XSS.md",
+ "technique": "WSTG-INPV-01: the parameter is echoed back into the HTML without encoding, which is the reflection the test records.",
+ "request": {
+  "method": "GET",
+  "path": "/suggestions",
+  "query": "stockrecommendation=udjat<b>udjatmark</b>"
+ },
+ "routes": {
+  "*": {
+   "behaviour": "echo_param"
+  }
+ },
+ "detector": "reflection_probe",
+ "profile": {
+  "routes": {
+   "reflection": {
+    "path": "/suggestions",
+    "param": "stockrecommendation"
+   }
+  }
+ },
+ "expected": "candidate"
+}

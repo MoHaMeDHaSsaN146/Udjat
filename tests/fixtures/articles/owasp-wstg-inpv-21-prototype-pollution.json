@@ -1,0 +1,26 @@
+{
+ "id": "owasp-wstg-inpv-21-prototype-pollution",
+ "source": "owasp",
+ "url": "https://github.com/OWASP/wstg/blob/master/document/11-Injection/21-Prototype_Pollution.md",
+ "technique": "WSTG-INPV-21: the crafted key is reflected into the page and merged client-side, which is what the test observes.",
+ "request": {
+  "method": "GET",
+  "path": "/suggestions",
+  "query": "stockrecommendation=udjat<b>udjatmark</b>"
+ },
+ "routes": {
+  "*": {
+   "behaviour": "echo_param"
+  }
+ },
+ "detector": "reflection_probe",
+ "profile": {
+  "routes": {
+   "reflection": {
+    "path": "/suggestions",
+    "param": "stockrecommendation"
+   }
+  }
+ },
+ "expected": "candidate"
+}

@@ -1,0 +1,30 @@
+{
+ "id": "owasp-wstg-athn-06-weak-methods",
+ "source": "owasp",
+ "url": "https://github.com/OWASP/wstg/blob/master/document/08-Authentication/06-Weak_Authentication_Methods.md",
+ "technique": "WSTG-ATHN-06: the alternative credential check accepts repeated guesses with no attempt cap.",
+ "request": {
+  "method": "POST",
+  "path": "/api/login",
+  "body": {
+   "username": "udjat-tester",
+   "password": "wrong"
+  }
+ },
+ "routes": {
+  "*": {
+   "behaviour": "no_lockout"
+  }
+ },
+ "detector": "account_lockout_scope_probe",
+ "profile": {
+  "routes": {
+   "login": "/api/login"
+  },
+  "objects": {
+   "test_username": "udjat-tester"
+  }
+ },
+ "allow_state_change": true,
+ "expected": "candidate"
+}

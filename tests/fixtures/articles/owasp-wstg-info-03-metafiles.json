@@ -1,18 +1,25 @@
 {
  "id": "owasp-wstg-info-03-metafiles",
  "source": "owasp",
- "url": "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/01-Information_Gathering/03-Review_Webserver_Metafiles_for_Information_Leakage",
- "technique": "robots.txt is public and names the directories the owner wanted crawlers to skip; WSTG-INFO-03 treats those Disallow entries as a map of admin, backup and internal paths that are not linked from anywhere.",
- "request": {"method": "GET", "path": "/robots.txt"},
+ "url": "https://github.com/OWASP/wstg/blob/master/document/05-Information_Gathering/03-Review_Webserver_Metafiles_for_Information_Leakage.md",
+ "technique": "WSTG-INFO-03: a server metafile left reachable lists paths the site never links, and the page is served anonymously.",
+ "request": {
+  "method": "GET",
+  "path": "/server-status"
+ },
+ "response": {
+  "status": 404,
+  "body": "not found"
+ },
  "routes": {
-  "*": {"behaviour": "static", "status": 404, "body": "Not Found"},
-  "/robots.txt": {
-   "behaviour": "static",
-   "body": "User-agent: *\nDisallow: /Admin\nDisallow: /backup\nDisallow: /internal\nDisallow: /uploads\n",
-   "headers": {"Content-Type": "text/plain"}
+  "/server-status": {
+   "status": 200,
+   "headers": {
+    "content-type": "text/html"
+   },
+   "body": "<html><head><title>Apache Server Status for 127.0.0.1</title></head><body><h1>Apache Server Status</h1><p>Server uptime: 3 days 4 hours</p><table><tr><td>GET /admin HTTP/1.1</td></tr></table></body></html>"
   }
  },
- "detector": "robots_disclosure_probe",
- "profile": {},
- "expected": "candidate"
+ "detector": "debug_surface_probe",
+ "expected": "confirmed"
 }

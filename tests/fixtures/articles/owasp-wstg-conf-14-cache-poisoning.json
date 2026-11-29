@@ -1,0 +1,26 @@
+{
+ "id": "owasp-wstg-conf-14-cache-poisoning",
+ "source": "owasp",
+ "url": "https://github.com/OWASP/wstg/blob/master/document/06-Configuration_and_Deployment_Management/14-Web_Cache_Poisoning.md",
+ "technique": "WSTG-CONF-14: an unkeyed input reaches a shared cache entry, so one response is served to later callers; the stored entry is the observation.",
+ "request": {
+  "method": "GET",
+  "path": "/account/udjatwcd.css"
+ },
+ "routes": {
+  "*": {
+   "behaviour": "cache_deception"
+  }
+ },
+ "detector": "cache_deception_probe",
+ "profile": {
+  "routes": {
+   "cache_deception": "/account"
+  }
+ },
+ "headers": {
+  "Cookie": "session=udjat-owner"
+ },
+ "allow_state_change": true,
+ "expected": "candidate"
+}
