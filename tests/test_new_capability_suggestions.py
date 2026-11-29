@@ -41,6 +41,12 @@ CASES = (
      "78 bytes; this endpoint exposes configuration, runtime state or "
      "profiling data that is not part of the app",
      "/API/PersonaBar/GetStatus"),
+    ("dbms-error-identification", "verbose_error_probe", "INFO",
+     "A malformed request returns a stack trace",
+     "/catalog/item: status=500, markers=['microsoft jet database engine', "
+     "'data type mismatch in criteria expression'], dbms=msaccess, "
+     "baseline_markers=[], bytes=117",
+     "/catalog/item"),
 )
 
 

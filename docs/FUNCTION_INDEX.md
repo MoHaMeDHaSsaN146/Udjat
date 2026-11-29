@@ -1675,10 +1675,10 @@
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `_unique(items)` | 88 | Ordered de-duplication: a phrase listed twice would count as two |
-| `_engine(hits)` | 105 | The engine whose error vocabulary matched, or '' when none did. |
-| `_shapes(base: str, param: str)` | 113 | راجع التنفيذ والـcallers في الملف. |
-| `run(ctx: Context)` | 122 | راجع التنفيذ والـcallers في الملف. |
+| `_unique(items)` | 97 | Ordered de-duplication: a phrase listed twice would count as two |
+| `_engine(hits)` | 114 | The engine whose error vocabulary matched, or '' when none did. |
+| `_shapes(base: str, param: str)` | 122 | راجع التنفيذ والـcallers في الملف. |
+| `run(ctx: Context)` | 131 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/capabilities/weak_password_policy_probe.py
 
@@ -10642,10 +10642,10 @@
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `NewCapabilitySuggestionTests.setUpClass(cls)` | 49 | راجع التنفيذ والـcallers في الملف. |
-| `NewCapabilitySuggestionTests.rows(self, module, category, title, evidence, path)` | 53 | راجع التنفيذ والـcallers في الملف. |
-| `NewCapabilitySuggestionTests.test_every_round_one_capability_matches_its_playbook(self)` | 59 | راجع التنفيذ والـcallers في الملف. |
-| `NewCapabilitySuggestionTests.test_the_capability_name_is_the_evidence_anchor(self)` | 69 | راجع التنفيذ والـcallers في الملف. |
+| `NewCapabilitySuggestionTests.setUpClass(cls)` | 55 | راجع التنفيذ والـcallers في الملف. |
+| `NewCapabilitySuggestionTests.rows(self, module, category, title, evidence, path)` | 59 | راجع التنفيذ والـcallers في الملف. |
+| `NewCapabilitySuggestionTests.test_every_round_one_capability_matches_its_playbook(self)` | 65 | راجع التنفيذ والـcallers في الملف. |
+| `NewCapabilitySuggestionTests.test_the_capability_name_is_the_evidence_anchor(self)` | 75 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_nosql_operator_probe.py
 
@@ -16295,7 +16295,8 @@
 | `VerboseErrorTests.test_one_engine_phrase_names_the_engine(self)` | 79 | A single Oracle code is a candidate, and the evidence says which. |
 | `VerboseErrorTests.test_two_engine_phrases_confirm_and_name_the_engine(self)` | 86 | راجع التنفيذ والـcallers في الملف. |
 | `VerboseErrorTests.test_engine_phrases_are_transcribed_not_invented(self)` | 91 | Every phrase below is copied from the PayloadsAllTheThings table. |
-| `VerboseErrorTests.test_a_marker_counted_once_cannot_confirm_by_itself(self)` | 103 | De-duplication matters: one banner must not read as two markers. |
+| `VerboseErrorTests.test_the_jet_phrases_come_from_the_access_page(self)` | 103 | راجع التنفيذ والـcallers في الملف. |
+| `VerboseErrorTests.test_a_marker_counted_once_cannot_confirm_by_itself(self)` | 110 | De-duplication matters: one banner must not read as two markers. |
 
 ## tests/test_wayback_origin.py
 

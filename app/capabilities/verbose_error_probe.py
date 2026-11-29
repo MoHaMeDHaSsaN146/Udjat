@@ -82,6 +82,15 @@ _DBMS_MARKERS = (
         "db2 sql error",
         "sqlcode=",
     )),
+    # Jet/ACE (MS Access) is reached through the Access ODBC driver, and its
+    # errors are the only thing that names it: the HackTricks Access page says
+    # there is no comment delimiter and no stacked query, so the engine's own
+    # text is the whole read-only oracle.
+    ("msaccess", (
+        "microsoft jet database engine",
+        "data type mismatch in criteria expression",
+        "syntax error (missing operator) in query expression",
+    )),
 )
 
 

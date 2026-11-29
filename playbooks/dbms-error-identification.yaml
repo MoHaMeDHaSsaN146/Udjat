@@ -1,9 +1,9 @@
 id: dbms-error-identification
 category: INFO
 trigger:
-  indicator: "A malformed value in a parameter returns an error naming the database engine (ORA-, SQL Server, PostgreSQL, MySQL, SQLite, DB2)"
+  indicator: "A malformed value in a parameter returns an error naming the database engine (ORA-, SQL Server, PostgreSQL, MySQL, SQLite, DB2, Jet/ACE)"
   context: "any endpoint whose parameter reaches a query; the finding names the engine and the parameter"
-keywords: ["dbms", "sql", "ora-", "sqlstate", "syntax", "quoted", "error"]
+keywords: ["capabilityverboseerrorprobe", "dbms", "sql", "ora-", "sqlstate", "syntax", "quoted", "error", "jet", "access"]
 technique: "Send one benign value, then three malformed shapes (non-numeric, negative, oversized). Two distinct engine error phrases that the benign baseline does not carry confirm that the value reaches the query text; the matched phrase names the engine. Nothing is read from the database."
 tool_hint: "curl -s 'https://<target>/search?id=%27' and read the error text; compare with '?id=1'"
 confidence: medium

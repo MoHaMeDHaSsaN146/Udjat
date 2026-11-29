@@ -100,6 +100,13 @@ class VerboseErrorTests(unittest.TestCase):
                        "db2 sql error"):
             self.assertIn(phrase, module.MARKERS, phrase)
 
+    def test_the_jet_phrases_come_from_the_access_page(self):
+        # HackTricks, MS Access SQL injection: the engine names itself.
+        for phrase in ("microsoft jet database engine",
+                       "data type mismatch in criteria expression",
+                       "syntax error (missing operator) in query expression"):
+            self.assertIn(phrase, module.MARKERS, phrase)
+
     def test_a_marker_counted_once_cannot_confirm_by_itself(self):
         """De-duplication matters: one banner must not read as two markers."""
         self.assertEqual(len(module.MARKERS), len(set(module.MARKERS)))
