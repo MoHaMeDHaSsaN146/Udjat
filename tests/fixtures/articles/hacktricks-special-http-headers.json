@@ -18,7 +18,8 @@
    "headers": {
     "allow": "GET, POST"
    },
-   "body": "method not allowed"
+   "body": "method not allowed",
+   "behaviour": "method_override"
   }
  },
  "detector": "method_override_probe",
