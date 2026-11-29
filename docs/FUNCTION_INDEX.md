@@ -919,7 +919,7 @@
 |---|---:|---|
 | `_declared_pairs(ctx: Context)` | 25 | راجع التنفيذ والـcallers في الملف. |
 | `_accepted(resp: dict)` | 42 | راجع التنفيذ والـcallers في الملف. |
-| `run(ctx: Context)` | 57 | راجع التنفيذ والـcallers في الملف. |
+| `run(ctx: Context)` | 65 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/capabilities/directory_listing_probe.py
 
@@ -7062,6 +7062,20 @@
 | `ApiVersionRollbackTests.test_unknown_version_answering_is_only_a_candidate(self)` | 41 | راجع التنفيذ والـcallers في الملف. |
 | `ApiVersionRollbackTests.test_unversioned_route_is_blocked(self)` | 46 | راجع التنفيذ والـcallers في الملف. |
 
+## tests/test_article_corpus.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_NoRedirect.redirect_request(self, req, fp, code, msg, headers, newurl)` | 89 | راجع التنفيذ والـcallers في الملف. |
+| `_load()` | 103 | راجع التنفيذ والـcallers في الملف. |
+| `_with_base(value, base: str)` | 125 | Fill the ``{base}`` placeholder, so a profile can name its own server. |
+| `_spec_for(fixture: dict, path: str)` | 147 | راجع التنفيذ والـcallers في الملف. |
+| `_handler(fixture: dict)` | 159 | راجع التنفيذ والـcallers في الملف. |
+| `_handler.Handler.log_message(self, *args)` | 163 | راجع التنفيذ والـcallers في الملف. |
+| `_handler.Handler._serve(self)` | 169 | راجع التنفيذ والـcallers في الملف. |
+| `ArticleCorpusTests.test_every_fixture_is_well_formed(self)` | 679 | راجع التنفيذ والـcallers في الملف. |
+| `ArticleCorpusTests.test_every_fixture_reaches_its_verdict(self)` | 697 | راجع التنفيذ والـcallers في الملف. |
+
 ## tests/test_auth_crawl_har.py
 
 | الدالة / method | السطر | الوصف |
@@ -8837,6 +8851,14 @@
 | `DefaultCredentialsTests.test_with_approval_a_declared_pair_is_reported(self)` | 36 | راجع التنفيذ والـcallers في الملف. |
 | `DefaultCredentialsTests.test_a_hardened_login_is_negative(self)` | 41 | راجع التنفيذ والـcallers في الملف. |
 | `DefaultCredentialsTests.test_no_declared_pairs_is_blocked(self)` | 47 | راجع التنفيذ والـcallers في الملف. |
+| `RedirectingLoginTests.setUpClass(cls)` | 64 | راجع التنفيذ والـcallers في الملف. |
+| `RedirectingLoginTests.setUpClass.Handler.log_message(self, *args)` | 69 | راجع التنفيذ والـcallers في الملف. |
+| `RedirectingLoginTests.setUpClass.Handler.do_POST(self)` | 72 | راجع التنفيذ والـcallers في الملف. |
+| `RedirectingLoginTests.tearDownClass(cls)` | 84 | راجع التنفيذ والـcallers في الملف. |
+| `RedirectingLoginTests.test_a_redirect_with_a_cookie_is_accepted(self)` | 88 | راجع التنفيذ والـcallers في الملف. |
+| `RedirectingLoginTests.test_a_redirect_with_a_cookie_is_accepted._NoRedirect.redirect_request(self, req, fp, code, msg, headers, newurl)` | 92 | راجع التنفيذ والـcallers في الملف. |
+| `RedirectingLoginTests.test_a_redirect_with_a_cookie_is_accepted._NoRedirect.http_error_302(self, req, fp, code, msg, headers)` | 95 | راجع التنفيذ والـcallers في الملف. |
+| `RedirectingLoginTests.test_a_redirect_back_to_the_form_is_not_accepted(self)` | 106 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_desync.py
 

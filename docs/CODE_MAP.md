@@ -649,6 +649,7 @@
 - `tests/test_api_schema_exposure_probe.py` — API schema exposure: three spellings of the same disclosure, plus controls.
 - `tests/test_api_specs.py` — Phase 17 decision 9 — API schema import (OpenAPI / GraphQL / .well-known)
 - `tests/test_api_version_rollback.py` — Older version, unknown-version control and hardened twin for the version probe.
+- `tests/test_article_corpus.py` — One parametrized test over every article fixture.
 - `tests/test_auth_crawl_har.py` — Phase 17 decision 8 — authenticated crawling + role-diff + passive HAR import.
 - `tests/test_auth_stage.py` — Regression tests for the run-scoped authenticated-request stage.
 - `tests/test_authenticated_cache_probe.py` — Five authenticated pages: private, shareable, silent, revalidated, denied.
