@@ -74,6 +74,19 @@ def _handler(fixture: dict):
             spec = _spec_for(fixture, path)
             headers = {str(k): str(v) for k, v in (spec.get("headers") or {}).items()}
             behaviour = str(spec.get("behaviour") or "")
+            if behaviour == "dangling_reflect":
+                # The page reflects the parameter inside an unclosed attribute,
+                # exactly the shape the article describes.
+                value = urllib.parse.parse_qs(split.query).get(
+                    str(spec.get("param") or "q"), [""])[0]
+                body = (f"<html><img src='https://victim.example/track?q={value}"
+                        f"</html>").encode()
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+                return
             if behaviour == "echo_filename":
                 # The article's download route names the file after the
                 # caller's parameter; the stub echoes it the same way.
@@ -117,7 +130,11 @@ def _handler(fixture: dict):
                 value = (query.get(str(spec.get("param") or "url")) or [""])[0]
                 if value:
                     headers[str(spec.get("header") or "Location")] = value
-            if "body_json" in spec:
+            if spec.get("body_from_header"):
+                body = str(self.headers.get(str(spec["body_from_header"]))
+                           or spec.get("fallback_body") or "").encode()
+                headers.setdefault("Content-Type", "text/html")
+            elif "body_json" in spec:
                 body = json.dumps(spec["body_json"]).encode()
                 headers.setdefault("Content-Type", "application/json")
             else:
@@ -163,6 +180,7 @@ class ArticleCorpusTests(unittest.TestCase):
                                          .replace("{base}", base))
                     context = Context(
                         base, profile=profile, opener=OPENER,
+                        headers=dict(fixture.get("headers") or {}),
                         allow_state_change=bool(fixture.get("allow_state_change")),
                         allow_critical=bool(fixture.get("allow_critical")))
                     results = module.run(context)
