@@ -1,0 +1,26 @@
+{
+ "id": "portswigger-xss-href-blocked",
+ "source": "portswigger",
+ "url": "https://portswigger.net/web-security/cross-site-scripting/contexts/lab-event-handlers-and-href-attributes-blocked",
+ "technique": "The value is reflected into an attribute context and the lab is about which attributes survive, so the reflection itself is the observable.",
+ "request": {
+  "method": "GET",
+  "path": "/",
+  "query": "q=udjat"
+ },
+ "routes": {
+  "*": {
+   "behaviour": "echo_param"
+  }
+ },
+ "detector": "reflection_probe",
+ "profile": {
+  "routes": {
+   "reflection": {
+    "path": "/",
+    "param": "q"
+   }
+  }
+ },
+ "expected": "candidate"
+}
