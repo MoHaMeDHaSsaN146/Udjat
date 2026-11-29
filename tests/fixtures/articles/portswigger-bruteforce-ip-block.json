@@ -1,0 +1,30 @@
+{
+ "id": "portswigger-bruteforce-ip-block",
+ "source": "owasp",
+ "url": "https://portswigger.net/web-security/authentication/password-based/lab-broken-bruteforce-protection-ip-block",
+ "technique": "The lockout is scoped to the source address only, so the same account can be tried again from another address; the login here never locks across sources.",
+ "request": {
+  "method": "POST",
+  "path": "/login",
+  "body": {
+   "username": "udjat-tester",
+   "password": "wrong"
+  }
+ },
+ "routes": {
+  "*": {
+   "behaviour": "no_lockout"
+  }
+ },
+ "detector": "account_lockout_scope_probe",
+ "profile": {
+  "routes": {
+   "login": "/login"
+  },
+  "objects": {
+   "test_username": "udjat-tester"
+  }
+ },
+ "allow_state_change": true,
+ "expected": "candidate"
+}
