@@ -1,0 +1,28 @@
+{
+ "id": "payloadsallthethings-cors-null-origin",
+ "source": "payloadsallthethings",
+ "url": "https://github.com/swisskyrepo/PayloadsAllTheThings/blob/master/CORS%20Misconfiguration/README.md",
+ "technique": "The API echoes the literal null origin and allows credentials; a sandboxed iframe sends Origin: null, so any page can read the response with the visitor's session — the article's Null Origin case.",
+ "request": {
+  "method": "GET",
+  "path": "/api/account",
+  "headers": {
+   "Origin": "null"
+  }
+ },
+ "response": {
+  "status": 200,
+  "behaviour": "cors_null",
+  "headers": {
+   "content-type": "application/json"
+  },
+  "body": "{\"email\":\"owner@example.test\"}"
+ },
+ "detector": "cors_misconfig_probe",
+ "profile": {
+  "routes": {
+   "cors": "/api/account"
+  }
+ },
+ "expected": "candidate"
+}

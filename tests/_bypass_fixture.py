@@ -282,6 +282,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
         elif raw == "/deser/viewstate":
             body = (b'<form><input type="hidden" name="__VIEWSTATE" '
                     b'value="AAAA" /></form>')
+        elif raw == "/deser/php":
+            body = (b'<html>profile: O:4:"User":1:{s:2:"id";i:7;}</html>')
         elif raw != "/deser/gate":
             self.send_response(404)
             self.send_header("Content-Type", "text/plain")

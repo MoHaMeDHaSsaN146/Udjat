@@ -1,0 +1,26 @@
+{
+ "id": "payloadsallthethings-hpp-concatenation",
+ "source": "payloadsallthethings",
+ "url": "https://github.com/swisskyrepo/PayloadsAllTheThings/blob/master/HTTP%20Parameter%20Pollution/README.md",
+ "technique": "The stack keeps both occurrences of a duplicated parameter (`debug=false&debug=true` becomes `false,true`), the ASP.NET/IIS row of the article's parameter-pollution table, so a filter and a handler can read different values.",
+ "request": {
+  "method": "GET",
+  "path": "/app",
+  "query": "debug=false&debug=true"
+ },
+ "routes": {
+  "*": {
+   "behaviour": "echo_param"
+  }
+ },
+ "detector": "parameter_pollution_probe",
+ "profile": {
+  "routes": {
+   "parameter_pollution": {
+    "path": "/app",
+    "param": "debug"
+   }
+  }
+ },
+ "expected": "candidate"
+}

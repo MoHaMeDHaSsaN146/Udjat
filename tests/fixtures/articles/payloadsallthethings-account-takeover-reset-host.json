@@ -1,0 +1,34 @@
+{
+ "id": "payloadsallthethings-account-takeover-reset-host",
+ "source": "payloadsallthethings",
+ "url": "https://github.com/swisskyrepo/PayloadsAllTheThings/blob/master/Account%20Takeover/README.md",
+ "technique": "The reset page builds its link from the request host, so a caller-supplied X-Forwarded-Host lands inside the link — the article's password-reset poisoning path to account takeover.",
+ "request": {
+  "method": "POST",
+  "path": "/forgot",
+  "headers": {
+   "X-Forwarded-Host": "udjat-reset.invalid"
+  },
+  "body": {
+   "email": "tester@udjat.invalid"
+  }
+ },
+ "response": {
+  "status": 200,
+  "behaviour": "reset_host_echo",
+  "headers": {
+   "content-type": "text/html"
+  }
+ },
+ "detector": "password_reset_host_probe",
+ "profile": {
+  "routes": {
+   "reset": "/forgot"
+  },
+  "objects": {
+   "test_email": "tester@udjat.invalid"
+  }
+ },
+ "allow_state_change": true,
+ "expected": "candidate"
+}

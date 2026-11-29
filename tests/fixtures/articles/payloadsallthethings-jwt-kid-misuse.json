@@ -1,0 +1,18 @@
+{
+ "id": "payloadsallthethings-jwt-kid-misuse",
+ "source": "payloadsallthethings",
+ "url": "https://github.com/swisskyrepo/PayloadsAllTheThings/blob/master/JSON%20Web%20Token/README.md",
+ "technique": "The captured JWT carries a kid with parent-directory segments (`../../../../dev/null`); the article's kid-misuse case uses that path to select a key file the attacker controls, so the claim is worth manual verification.",
+ "request": {
+  "method": "GET",
+  "path": "/api/me",
+  "note": "offline claims review"
+ },
+ "detector": "jwt_claims_probe",
+ "profile": {
+  "objects": {
+   "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6Ii4uLy4uLy4uLy4uL2Rldi9udWxsIn0.eyJzdWIiOiJ1ZGphdC11c2VyIiwiYXVkIjoiYXBwIiwiZXhwIjo0MTAyNDQ0ODAwfQ.signature"
+  }
+ },
+ "expected": "candidate"
+}

@@ -1,0 +1,22 @@
+{
+ "id": "payloadsallthethings-insecure-randomness-counter",
+ "source": "payloadsallthethings",
+ "url": "https://github.com/swisskyrepo/PayloadsAllTheThings/blob/master/Insecure%20Randomness/README.md",
+ "technique": "The CSRF endpoint issues a token that only increments between requests (1001, 1002, ...), the predictable-RNG case the article describes for time-seeded and uniqid-style generators.",
+ "request": {
+  "method": "GET",
+  "path": "/api/csrf"
+ },
+ "routes": {
+  "*": {
+   "behaviour": "token_counter"
+  }
+ },
+ "detector": "token_randomness_probe",
+ "profile": {
+  "routes": {
+   "token": "/api/csrf"
+  }
+ },
+ "expected": "candidate"
+}

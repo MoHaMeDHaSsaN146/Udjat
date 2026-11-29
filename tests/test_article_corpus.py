@@ -560,7 +560,8 @@ def _handler(fixture: dict):
 
                 # A debug deployment answers a bad identifier with its own
                 # traceback; a valid or absent one returns the item page.
-                values = urllib.parse.parse_qs(split.query).get("id")
+                values = urllib.parse.parse_qs(split.query).get(
+                    str(spec.get("param") or "id"))
 
                 value = values[0] if values else ""
 
@@ -594,7 +595,8 @@ def _handler(fixture: dict):
                 # The identifier is concatenated into a query: a non-numeric
                 # value produces the database's own error text, a numeric one
                 # returns the row.  The spec carries the engine's message.
-                values = urllib.parse.parse_qs(split.query).get("id")
+                values = urllib.parse.parse_qs(split.query).get(
+                    str(spec.get("param") or "id"))
 
                 value = values[0] if values else ""
 
@@ -766,6 +768,75 @@ def _handler(fixture: dict):
 
                 self.wfile.write(body)
 
+                return
+
+            if behaviour == "cors_null":
+
+                # A sandboxed frame sends Origin: null; this deployment echoes
+                # that value and allows credentials, while other origins get
+                # no CORS headers at all.
+                if str(self.headers.get("Origin") or "") == "null":
+                    headers["Access-Control-Allow-Origin"] = "null"
+                    headers["Access-Control-Allow-Credentials"] = "true"
+
+            if behaviour == "reset_host_echo":
+
+                # The reset page builds its link from the request host, so the
+                # caller-supplied forwarded host appears in the body.
+                host = str(self.headers.get("X-Forwarded-Host") or "")
+                body = (f"<html><body>Reset link: https://{host}/reset?token=udjat"
+                        "</body></html>").encode()
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+                return
+
+            if behaviour == "token_counter":
+
+                # The token is a counter: each response increments it, so six
+                # samples are one step apart.
+                state["token"] = int(state.get("token") or 100000) + 1
+                body = json.dumps({"token": str(state["token"])}).encode()
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+                return
+
+            if behaviour == "php_blob":
+
+                # A PHP serialize() object comes back in the page, the wire
+                # signature the deserialization identifier table lists.
+                body = (b'<html><body>profile: '
+                        b'O:4:"User":2:{s:2:"id";i:7;s:4:"role";s:4:"user";}'
+                        b"</body></html>")
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+                return
+
+            if behaviour == "numeric_profile":
+
+                # The profile route answers only the known numeric id; every
+                # other number is 404, the existence oracle IDOR enumeration
+                # relies on.
+                last = split.path.rstrip("/").rsplit("/", 1)[-1]
+                if last == "123":
+                    body = b'{"id":123,"email":"owner@example.test"}'
+                    status = 200
+                else:
+                    body = b'{"error":"not found"}'
+                    status = 404
+                self.send_response(status)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
                 return
 
             if behaviour == "websocket_upgrade":

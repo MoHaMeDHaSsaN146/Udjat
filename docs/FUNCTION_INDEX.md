@@ -1475,10 +1475,10 @@
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `_identify(value: str)` | 53 | Return ``(format, label)`` for a blob-shaped string, else ``("", "")``. |
-| `_cookie_blob(resp: dict)` | 62 | راجع التنفيذ والـcallers في الملف. |
-| `_body_blob(resp: dict)` | 72 | راجع التنفيذ والـcallers في الملف. |
-| `run(ctx: Context)` | 89 | راجع التنفيذ والـcallers في الملف. |
+| `_identify(value: str)` | 56 | Return ``(format, label)`` for a blob-shaped string, else ``("", "")``. |
+| `_cookie_blob(resp: dict)` | 65 | راجع التنفيذ والـcallers في الملف. |
+| `_body_blob(resp: dict)` | 75 | راجع التنفيذ والـcallers في الملف. |
+| `run(ctx: Context)` | 97 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/capabilities/service_worker_import_probe.py
 
@@ -6385,11 +6385,11 @@
 | `Handler._xxe(self, raw, body)` | 200 | XML twins: internal entity expanded, DOCTYPE refused, echo control. |
 | `Handler.post_route(raw, node)` | 226 | GraphQL twins plus a login that accepts one declared pair. |
 | `Handler._deser(self, raw)` | 274 | Serialized-object surfaces: a Java cookie, a ViewState form, a plain twin. |
-| `Handler._saml(self, raw)` | 307 | Federation metadata: signing waived, SHA-1 only, a hardened twin. |
-| `Handler._oauth(self, raw, query)` | 344 | Authorize endpoint: external redirect_uri honoured, or a login page. |
-| `Handler.do_HEAD(self)` | 362 | راجع التنفيذ والـcallers في الملف. |
-| `Handler.route(raw, headers, query='', head=False)` | 371 | راجع التنفيذ والـcallers في الملف. |
-| `start()` | 545 | راجع التنفيذ والـcallers في الملف. |
+| `Handler._saml(self, raw)` | 309 | Federation metadata: signing waived, SHA-1 only, a hardened twin. |
+| `Handler._oauth(self, raw, query)` | 346 | Authorize endpoint: external redirect_uri honoured, or a login page. |
+| `Handler.do_HEAD(self)` | 364 | راجع التنفيذ والـcallers في الملف. |
+| `Handler.route(raw, headers, query='', head=False)` | 373 | راجع التنفيذ والـcallers في الملف. |
+| `start()` | 547 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/capability_support.py
 
@@ -7073,8 +7073,8 @@
 | `_handler(fixture: dict)` | 162 | راجع التنفيذ والـcallers في الملف. |
 | `_handler.Handler.log_message(self, *args)` | 169 | راجع التنفيذ والـcallers في الملف. |
 | `_handler.Handler._serve(self)` | 175 | راجع التنفيذ والـcallers في الملف. |
-| `ArticleCorpusTests.test_every_fixture_is_well_formed(self)` | 1123 | راجع التنفيذ والـcallers في الملف. |
-| `ArticleCorpusTests.test_every_fixture_reaches_its_verdict(self)` | 1141 | راجع التنفيذ والـcallers في الملف. |
+| `ArticleCorpusTests.test_every_fixture_is_well_formed(self)` | 1194 | راجع التنفيذ والـcallers في الملف. |
+| `ArticleCorpusTests.test_every_fixture_reaches_its_verdict(self)` | 1212 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_auth_crawl_har.py
 
@@ -15464,10 +15464,11 @@
 | `SerializedBlobTests.context(self, path='/deser/java-cookie')` | 22 | راجع التنفيذ والـcallers في الملف. |
 | `SerializedBlobTests.test_a_java_cookie_is_a_candidate(self)` | 26 | راجع التنفيذ والـcallers في الملف. |
 | `SerializedBlobTests.test_a_viewstate_field_is_a_candidate(self)` | 33 | راجع التنفيذ والـcallers في الملف. |
-| `SerializedBlobTests.test_a_plain_session_is_negative(self)` | 39 | راجع التنفيذ والـcallers في الملف. |
-| `SerializedBlobTests.test_a_gate_is_blocked(self)` | 43 | راجع التنفيذ والـcallers في الملف. |
-| `SerializedBlobTests.test_a_missing_route_is_blocked(self)` | 47 | راجع التنفيذ والـcallers في الملف. |
-| `SerializedBlobTests.test_an_unreachable_host_is_blocked(self)` | 53 | راجع التنفيذ والـcallers في الملف. |
+| `SerializedBlobTests.test_a_php_object_in_the_body_is_a_candidate(self)` | 39 | راجع التنفيذ والـcallers في الملف. |
+| `SerializedBlobTests.test_a_plain_session_is_negative(self)` | 45 | راجع التنفيذ والـcallers في الملف. |
+| `SerializedBlobTests.test_a_gate_is_blocked(self)` | 49 | راجع التنفيذ والـcallers في الملف. |
+| `SerializedBlobTests.test_a_missing_route_is_blocked(self)` | 53 | راجع التنفيذ والـcallers في الملف. |
+| `SerializedBlobTests.test_an_unreachable_host_is_blocked(self)` | 59 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_service_worker_import_probe.py
 

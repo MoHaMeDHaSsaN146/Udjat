@@ -1,0 +1,24 @@
+{
+ "id": "payloadsallthethings-api-key-hardcoded",
+ "source": "payloadsallthethings",
+ "url": "https://github.com/swisskyrepo/PayloadsAllTheThings/blob/master/API%20Key%20Leaks/README.md",
+ "technique": "A shipped script hardcodes a cloud access key (`AKIA...`), the article's first cause of leaks: the credential reaches every visitor in the bundle.",
+ "request": {
+  "method": "GET",
+  "path": "/static/app.js"
+ },
+ "response": {
+  "status": 200,
+  "headers": {
+   "content-type": "application/javascript"
+  },
+  "body": "const region = \"eu-west-1\";\nconst key = \"AKIA1234567890ABCDEF\";\nfetch(\"/api/config\");\n"
+ },
+ "detector": "secret_pattern_probe",
+ "profile": {
+  "routes": {
+   "secrets": "/static/app.js"
+  }
+ },
+ "expected": "candidate"
+}

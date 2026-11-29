@@ -1,0 +1,25 @@
+{
+ "id": "payloadsallthethings-cspt-query-param",
+ "source": "payloadsallthethings",
+ "url": "https://github.com/swisskyrepo/PayloadsAllTheThings/blob/master/Client%20Side%20Path%20Traversal/README.md",
+ "technique": "The page reads newsitemid from the query string and glues it onto /newsitems/ before fetch; a value of ../pricing/default.js?cb=alert(1)// moves the request to another endpoint — the article's CSPT-to-XSS example.",
+ "request": {
+  "method": "GET",
+  "path": "/static/cms/news.html",
+  "query": "newsitemid=../pricing/default.js?cb=alert(1)//"
+ },
+ "response": {
+  "status": 200,
+  "headers": {
+   "content-type": "text/html"
+  },
+  "body": "<html><body><script>\nconst id = new URLSearchParams(location.search).get(\"newsitemid\");\nfetch(\"/newsitems/\" + id).then((r) => r.text());\n</script></body></html>"
+ },
+ "detector": "client_side_path_traversal_probe",
+ "profile": {
+  "routes": {
+   "cspt": "/static/cms/news.html"
+  }
+ },
+ "expected": "candidate"
+}

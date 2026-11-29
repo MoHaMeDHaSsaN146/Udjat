@@ -1,0 +1,24 @@
+{
+ "id": "payloadsallthethings-deserialization-php-blob",
+ "source": "payloadsallthethings",
+ "url": "https://github.com/swisskyrepo/PayloadsAllTheThings/blob/master/Insecure%20Deserialization/README.md",
+ "technique": "The page returns a PHP serialize() object (`O:4:\"User\":...`) in the response, the wire signature the article's Deserialization Identifier table lists for PHP object injection.",
+ "request": {
+  "method": "GET",
+  "path": "/profile"
+ },
+ "response": {
+  "status": 200,
+  "behaviour": "php_blob",
+  "headers": {
+   "content-type": "text/html"
+  }
+ },
+ "detector": "serialized_blob_probe",
+ "profile": {
+  "routes": {
+   "deser": "/profile"
+  }
+ },
+ "expected": "candidate"
+}

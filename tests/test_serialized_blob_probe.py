@@ -36,6 +36,12 @@ class SerializedBlobTests(unittest.TestCase):
         self.assertEqual(results[0].raw["format"], "dotnet")
         self.assertEqual(results[0].raw["surface"], "body")
 
+    def test_a_php_object_in_the_body_is_a_candidate(self):
+        results = module.run(self.context("/deser/php"))
+        self.assertEqual(results[0].verdict, "candidate", results[0].evidence)
+        self.assertEqual(results[0].raw["format"], "php")
+        self.assertEqual(results[0].raw["surface"], "body")
+
     def test_a_plain_session_is_negative(self):
         results = module.run(self.context("/deser/plain"))
         self.assertEqual(results[0].verdict, "negative", results[0].evidence)

@@ -47,6 +47,9 @@ _SIGNATURES = (
 
 _B64_RUN = re.compile(r"[A-Za-z0-9+/=_-]{16,}")
 _VIEWSTATE = re.compile(r"""name\s*=\s*["']__VIEWSTATE["']""", re.I)
+# A PHP object can be served as plain text (a debug page, a cookie echoed into
+# the body); it is not a base64 run, so the run scan above cannot see it.
+_PHP_RAW = re.compile(r"(?:^|[\s,;\"'=])((?:a|O|s|i|b|d):\d+[:;{}])")
 _GATE = (401, 403, 429)
 
 
@@ -77,6 +80,11 @@ def _body_blob(resp: dict) -> tuple[str, str]:
         return "dotnet", ".NET Web Forms ViewState field"
     for run in _B64_RUN.findall(body[:60000]):
         name, label = _identify(run)
+        if name:
+            return name, label
+    match = _PHP_RAW.search(body[:60000])
+    if match:
+        name, label = _identify(match.group(1))
         if name:
             return name, label
     meal = body[:60000]

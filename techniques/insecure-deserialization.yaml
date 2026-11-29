@@ -23,7 +23,10 @@ false_positive_notes: >
   A parser that names its library is not proof of a gadget chain: the stack, the
   version and the available classes decide that.  The card records the surface
   (which endpoint accepts which format) and stops there, because a working chain
-  is remote code execution.
+  is remote code execution.  A PHP serialize() object served as plain text
+  (`O:4:"User":...`) is the same kind of surface, not a finding on its own: the
+  blob is readable, but whether the server deserializes a caller-supplied one is
+  a separate, state-changing test.
 references:
   - "https://owasp.org/www-community/vulnerabilities/Deserialization_of_untrusted_data"
   - "https://cwe.mitre.org/data/definitions/502.html"
