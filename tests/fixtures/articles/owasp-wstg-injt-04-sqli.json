@@ -1,0 +1,14 @@
+{
+ "id": "owasp-wstg-injt-04-sqli",
+ "source": "owasp",
+ "url": "https://github.com/OWASP/wstg/blob/master/document/11-Injection/04-Testing_for_SQL_Injection.md",
+ "technique": "WSTG-INJT-04: the coupon handler concatenates a JSON body field into its query, so a benign code comes back as a clean rejection and one added quote returns the parser's own SQLSTATE error; no stacked statement and no data extracted.",
+ "request": {"method": "POST", "path": "/checkout/coupon"},
+ "routes": {
+  "/checkout/coupon": {"behaviour": "error_on_quote_body", "error_status": 500,
+                       "error_body": "SQLSTATE[42000]: Syntax error or access violation: 1064 You have an error in your SQL syntax"}
+ },
+ "detector": "coupon_sqli",
+ "profile": {"routes": {"coupon": "/checkout/coupon"}},
+ "expected": "confirmed"
+}
