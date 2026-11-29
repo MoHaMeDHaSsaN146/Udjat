@@ -1,0 +1,15 @@
+{
+ "id": "owasp-wstg-authz-04-idor",
+ "source": "owasp",
+ "url": "https://github.com/OWASP/wstg/blob/master/document/09-Authorization/04-Insecure_Direct_Object_References.md",
+ "technique": "WSTG-AUTHZ-04: the invoice route carries the object id in the path and answers a full record with no Authorization header at all, so the object reference is both direct and unauthenticated.",
+ "request": {"method": "GET", "path": "/api/invoices/1"},
+ "routes": {
+  "/api/invoices/1": {"status": 200,
+                      "headers": {"content-type": "application/json"},
+                      "body": "{\"id\":1,\"owner\":\"alice\",\"total\":120.5,\"email\":\"alice@example.test\"}"}
+ },
+ "detector": "unauth_object_read",
+ "profile": {"routes": {"unauth": "/api/invoices/1"}},
+ "expected": "confirmed"
+}
