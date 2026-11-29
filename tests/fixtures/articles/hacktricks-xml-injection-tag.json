@@ -1,0 +1,26 @@
+{
+ "id": "hacktricks-xml-injection-tag",
+ "source": "hacktricks",
+ "url": "https://hacktricks.wiki/en/pentesting-web/xml-injection.html",
+ "technique": "The export builds an XML record from the submitted value without escaping, so a closing element plus a marker element the caller writes comes back as markup - the article's tag injection, which changes the document structure even with entities and DTDs disabled.",
+ "request": {
+  "method": "GET",
+  "path": "/export",
+  "query": "name=udjat"
+ },
+ "routes": {
+  "*": {
+   "behaviour": "echo_param"
+  }
+ },
+ "detector": "xml_tag_injection_probe",
+ "profile": {
+  "routes": {
+   "xml": {
+    "path": "/export",
+    "param": "name"
+   }
+  }
+ },
+ "expected": "confirmed"
+}

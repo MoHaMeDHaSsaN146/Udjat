@@ -1,0 +1,28 @@
+id: xml-tag-injection
+title: "A value reaches a server-built XML document without escaping"
+category: INPVAL
+severity: medium
+safety_class: read_only
+preconditions:
+  - parameter_reaches_server_built_xml
+endpoint_archetype: xml_builder
+probe:
+  type: http
+  method: GET
+  mutate: {}
+oracle:
+  type: error_signature
+  expect: "the XML parser's own error (SAXParseException, not well-formed, XMLSyntaxError) or the injected element coming back as markup"
+  control: "a benign value first; a value that comes back as &lt; is escaped and is negative"
+controls:
+  - "three GETs: one baseline, two payloads; no body stored"
+  - "no entity, no DTD and no external reference is sent — this is tag injection, not XXE"
+  - "the injected element is a marker, never a field the consumer acts on"
+false_positive_notes: >
+  A generic 500 that names no XML parser is not this finding, and a page that
+  reflects the value inside a text node is not markup.  An error already present
+  in the baseline is ignored.  A value entity-encoded back to &lt; is negative.
+references:
+  - "https://hacktricks.wiki/en/pentesting-web/xml-injection.html"
+  - "https://cwe.mitre.org/data/definitions/91.html"
+tier: draft

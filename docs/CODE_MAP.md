@@ -199,6 +199,7 @@
 - `app/capabilities/webauthn_rp_probe.py` — Is the WebAuthn relying-party id the site the user is actually on?
 - `app/capabilities/websocket_origin_probe.py` — Does the WebSocket handshake validate Origin? (CSWSH precondition)
 - `app/capabilities/websocket_upgrade_probe.py` — Does the endpoint complete a WebSocket handshake?
+- `app/capabilities/xml_tag_injection_probe.py` — Does a value reach a server-built XML document without escaping?
 - `app/capabilities/xpath_error_probe.py` — Does a quote in a parameter reach an XPath parser?
 - `app/capabilities/xssi_probe.py` — A JSON document a browser will execute as a script from another origin.
 - `app/capabilities/xxe_entity_probe.py` — Does an XML entity get expanded by the parser that reads the body?
@@ -1218,6 +1219,7 @@
 - `tests/test_websocket_origin_probe.py` — CSWSH Origin probe: open, strict and gated handshake servers.
 - `tests/test_websocket_upgrade_probe.py` — WebSocket surface: a real handshake, a wrong digest, a gate, no upgrade.
 - `tests/test_write_guard.py` — A project DB that cannot be written must stop a scan, not silence it.
+- `tests/test_xml_tag_injection_probe.py` — XML tag injection: a parser error, a reflected element, an escaped control.
 - `tests/test_xpath_error_probe.py` — XPath errors: quote-only marker, a marker that always fires, a hardened twin.
 - `tests/test_xpath_probe.py` — XPath injection: an error differential, never a guessed verdict.
 - `tests/test_xssi_probe.py` — Four JSON surfaces: bare, prefixed, nosniff, and not JSON.
@@ -1853,6 +1855,7 @@ CREATE TABLE IF NOT EXISTS playbook_experience (
 - `playbooks/webauthn-rp.yaml`
 - `playbooks/websocket-origin.yaml`
 - `playbooks/wsdl-endpoint.yaml`
+- `playbooks/xml-tag-injection.yaml`
 - `playbooks/xpath-injection.yaml`
 - `playbooks/xxe-file-read.yaml`
 - `playbooks/xxe-oob-probe.yaml`

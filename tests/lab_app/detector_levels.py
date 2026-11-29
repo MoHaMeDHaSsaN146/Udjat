@@ -142,6 +142,30 @@ class Handler(http.server.BaseHTTPRequestHandler):
                               f"<html><body>{value}</body></html>")
             return self._send(200, body.encode(), "text/html")
 
+        # 1e. XML tag injection --------------------------------------------
+        if path in ("/l1/xml", "/l2/record", "/l3/envelope", "/h/xml"):
+            name = {"l1": "name", "l2": "field", "l3": "doc",
+                    "h": "name"}[path.split("/")[1]]
+            value = self._param(query, name)
+            escaped = (value.replace("<", "&lt;").replace(">", "&gt;"))
+            if path.startswith("/h/"):
+                return self._send(200,
+                                  f"<user><name>{escaped}</name></user>".encode(),
+                                  "application/xml")
+            if "<" in value:
+                if path.startswith("/l3/"):
+                    return self._json(500, {
+                        "error": "SAXParseException: The element type must be "
+                                 "terminated by the matching end-tag"})
+                return self._send(
+                    500,
+                    b"SAXParseException: The element type must be terminated "
+                    b"by the matching end-tag", "text/plain")
+            if path.startswith("/l3/"):
+                return self._json(200, {"xml": f"<user><name>{value}</name></user>"})
+            return self._send(200, f"<user><name>{value}</name></user>".encode(),
+                              "application/xml")
+
         # 1d. configuration documents --------------------------------------
         if path == "/l1/config.json":
             return self._json(200, {"db_password": "lab-pass",
@@ -476,6 +500,22 @@ CASES = (
         },
         "expect": {"L1": "confirmed", "L2": "confirmed", "L3": "confirmed",
                    "control": "negative"},
+    },
+    {
+        "id": "xml_tag_injection_probe",
+        "module": "xml_tag_injection_probe",
+        "levels": {
+            "L1": {"profile": {"routes": {"xml": {
+                "path": "/l1/xml", "param": "name"}}}},
+            "L2": {"profile": {"routes": {"xml": {
+                "path": "/l2/record", "param": "field"}}}},
+            "L3": {"profile": {"routes": {"xml": {
+                "path": "/l3/envelope", "param": "doc"}}}},
+            "control": {"profile": {"routes": {"xml": {
+                "path": "/h/xml", "param": "name"}}}},
+        },
+        "expect": {"L1": "confirmed", "L2": "confirmed",
+                   "L3": "confirmed", "control": "negative"},
     },
     {
         "id": "reflection_probe",

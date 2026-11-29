@@ -41,6 +41,11 @@ CASES = (
      "78 bytes; this endpoint exposes configuration, runtime state or "
      "profiling data that is not part of the app",
      "/API/PersonaBar/GetStatus"),
+    ("xml-tag-injection", "xml_tag_injection_probe", "INPVAL",
+     "A value reaches an XML document without escaping",
+     "parameter='name'; baseline=200; lt=500 [SAXParseException]; "
+     "element=200; the parser rejected the injected markup",
+     "/export"),
     ("dbms-error-identification", "verbose_error_probe", "INFO",
      "A malformed request returns a stack trace",
      "/catalog/item: status=500, markers=['microsoft jet database engine', "

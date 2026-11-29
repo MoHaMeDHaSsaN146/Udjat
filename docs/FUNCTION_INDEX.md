@@ -1714,6 +1714,14 @@
 | `_accept_for(key: str)` | 88 | راجع التنفيذ والـcallers في الملف. |
 | `run(ctx: Context)` | 93 | راجع التنفيذ والـcallers في الملف. |
 
+## app/capabilities/xml_tag_injection_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_param(ctx: Context)` | 39 | راجع التنفيذ والـcallers في الملف. |
+| `_with(url: str, name: str, value: str)` | 52 | راجع التنفيذ والـcallers في الملف. |
+| `run(ctx: Context)` | 63 | راجع التنفيذ والـcallers في الملف. |
+
 ## app/capabilities/xpath_error_probe.py
 
 | الدالة / method | السطر | الوصف |
@@ -10648,10 +10656,10 @@
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `NewCapabilitySuggestionTests.setUpClass(cls)` | 55 | راجع التنفيذ والـcallers في الملف. |
-| `NewCapabilitySuggestionTests.rows(self, module, category, title, evidence, path)` | 59 | راجع التنفيذ والـcallers في الملف. |
-| `NewCapabilitySuggestionTests.test_every_round_one_capability_matches_its_playbook(self)` | 65 | راجع التنفيذ والـcallers في الملف. |
-| `NewCapabilitySuggestionTests.test_the_capability_name_is_the_evidence_anchor(self)` | 75 | راجع التنفيذ والـcallers في الملف. |
+| `NewCapabilitySuggestionTests.setUpClass(cls)` | 60 | راجع التنفيذ والـcallers في الملف. |
+| `NewCapabilitySuggestionTests.rows(self, module, category, title, evidence, path)` | 64 | راجع التنفيذ والـcallers في الملف. |
+| `NewCapabilitySuggestionTests.test_every_round_one_capability_matches_its_playbook(self)` | 70 | راجع التنفيذ والـcallers في الملف. |
+| `NewCapabilitySuggestionTests.test_the_capability_name_is_the_evidence_anchor(self)` | 80 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_nosql_operator_probe.py
 
@@ -16402,6 +16410,20 @@
 | `ProbeWriteTest.tearDown(self)` | 17 | راجع التنفيذ والـcallers في الملف. |
 | `ProbeWriteTest.test_writable_database_passes(self)` | 25 | راجع التنفيذ والـcallers في الملف. |
 | `ProbeWriteTest.test_readonly_wal_is_repaired_or_refused(self)` | 29 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_xml_tag_injection_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `Handler.log_message(self, *args)` | 15 | راجع التنفيذ والـcallers في الملف. |
+| `Handler.do_GET(self)` | 18 | راجع التنفيذ والـcallers في الملف. |
+| `XmlTagInjectionTests.setUpClass(cls)` | 43 | راجع التنفيذ والـcallers في الملف. |
+| `XmlTagInjectionTests.tearDownClass(cls)` | 49 | راجع التنفيذ والـcallers في الملف. |
+| `XmlTagInjectionTests.verdict(self, prefix)` | 53 | راجع التنفيذ والـcallers في الملف. |
+| `XmlTagInjectionTests.test_a_parser_error_confirms(self)` | 59 | راجع التنفيذ والـcallers في الملف. |
+| `XmlTagInjectionTests.test_a_reflected_element_confirms_without_an_error(self)` | 64 | راجع التنفيذ والـcallers في الملف. |
+| `XmlTagInjectionTests.test_an_escaped_value_is_negative(self)` | 69 | راجع التنفيذ والـcallers في الملف. |
+| `XmlTagInjectionTests.test_without_a_route_it_refuses(self)` | 73 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_xpath_error_probe.py
 

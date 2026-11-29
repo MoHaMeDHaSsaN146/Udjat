@@ -1,0 +1,25 @@
+id: xml-tag-injection
+category: INPVAL
+trigger:
+  indicator: "A value reaches a server-built XML document without escaping, so a < breaks the parser or adds an element"
+  context: "a record, feed or backend request the server builds from the caller's value; the benign baseline is the control"
+keywords: ["capabilityxmltaginjectionprobe", "xml", "tag", "injection", "parser", "markup"]
+technique: "Send one benign value, then a value carrying < and a value carrying a closing element plus a marker element. A parser error naming the XML engine, or the marker element coming back as markup, confirms that the value is interpolated into the document. No entity, DTD or external reference is sent: this is tag injection, not XXE."
+tool_hint: "curl -s 'https://<target>/export?name=udjat%3Cx'; curl -s 'https://<target>/export?name=udjat%3C/v%3E%3Cudjat%3Emarker%3C/udjat%3E'"
+confidence: medium
+severity: medium
+auto_try: false
+requires_second_confirmation: false
+source: "writeup: HackTricks XML Injection (Tag Injection) — https://hacktricks.wiki/en/pentesting-web/xml-injection.html"
+notes: "Read-only: three GETs, no entity declared and no file read. The element the caller adds is a marker, so the finding is that the document accepts markup, not that any consumer acted on it."
+steps:
+  - "Start from the capability finding; it names the parameter and the parser error or the element."
+  - "Repeat the two payloads and confirm the benign baseline carries neither."
+  - "Report the parameter and the parser that answered; leave the consumer's behaviour as a manual step."
+verification:
+  true_positive: "A value with < produces the XML parser's own error, or the marker element comes back as markup, while the benign value does neither."
+  false_positive: "A generic 500 with no XML vocabulary, a value escaped to &lt;, or an error the baseline already carried."
+references:
+  - "https://hacktricks.wiki/en/pentesting-web/xml-injection.html"
+  - "https://cwe.mitre.org/data/definitions/91.html"
+tier: tested
