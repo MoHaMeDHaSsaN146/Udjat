@@ -1,0 +1,26 @@
+{
+ "id": "portswigger-xss-most-tags-blocked",
+ "source": "portswigger",
+ "url": "https://portswigger.net/web-security/cross-site-scripting/contexts/lab-html-context-with-most-tags-and-attributes-blocked",
+ "technique": "The term is reflected into the body; the lab narrows which tags and attributes the filter lets through.",
+ "request": {
+  "method": "GET",
+  "path": "/",
+  "query": "q=udjat"
+ },
+ "routes": {
+  "*": {
+   "behaviour": "echo_param"
+  }
+ },
+ "detector": "reflection_probe",
+ "profile": {
+  "routes": {
+   "reflection": {
+    "path": "/",
+    "param": "q"
+   }
+  }
+ },
+ "expected": "candidate"
+}

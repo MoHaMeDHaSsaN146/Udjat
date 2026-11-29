@@ -1,0 +1,26 @@
+{
+ "id": "portswigger-xss-js-url-blocked",
+ "source": "portswigger",
+ "url": "https://portswigger.net/web-security/cross-site-scripting/contexts/lab-javascript-url-some-characters-blocked",
+ "technique": "The value lands in a javascript: URL context, so the reflection is what the probe records and the lab is about which characters survive.",
+ "request": {
+  "method": "GET",
+  "path": "/",
+  "query": "q=udjat"
+ },
+ "routes": {
+  "*": {
+   "behaviour": "echo_param"
+  }
+ },
+ "detector": "reflection_probe",
+ "profile": {
+  "routes": {
+   "reflection": {
+    "path": "/",
+    "param": "q"
+   }
+  }
+ },
+ "expected": "candidate"
+}

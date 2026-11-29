@@ -1,0 +1,26 @@
+{
+ "id": "portswigger-xss-stored-html",
+ "source": "portswigger",
+ "url": "https://portswigger.net/web-security/cross-site-scripting/stored/lab-html-context-nothing-encoded",
+ "technique": "The comment is stored and rendered back into the HTML body with no encoding, the stored form of the same reflection.",
+ "request": {
+  "method": "GET",
+  "path": "/",
+  "query": "q=udjat"
+ },
+ "routes": {
+  "*": {
+   "behaviour": "echo_param"
+  }
+ },
+ "detector": "reflection_probe",
+ "profile": {
+  "routes": {
+   "reflection": {
+    "path": "/",
+    "param": "q"
+   }
+  }
+ },
+ "expected": "candidate"
+}
