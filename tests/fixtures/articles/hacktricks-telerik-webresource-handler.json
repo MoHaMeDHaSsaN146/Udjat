@@ -1,0 +1,25 @@
+{
+ "id": "hacktricks-telerik-webresource-handler",
+ "source": "hacktricks",
+ "url": "https://hacktricks.wiki/en/network-services-pentesting/pentesting-web/telerik-ui-aspnet-ajax-unsafe-reflection-webresource-axd.html",
+ "technique": "The Telerik WebResource handler answers anonymously at its fixed .axd path and names the library in its own script, which is the surface the article's unsafe-reflection chain starts from.",
+ "request": {
+  "method": "GET",
+  "path": "/Telerik.Web.UI.WebResource.axd"
+ },
+ "routes": {
+  "/Telerik.Web.UI.WebResource.axd": {
+   "status": 200,
+   "headers": {
+    "content-type": "text/javascript"
+   },
+   "body": "var Telerik = Telerik || {}; Telerik.Web.UI.WebResource = { version: '2020.1.114' };"
+  },
+  "*": {
+   "status": 404,
+   "body": "not found"
+  }
+ },
+ "detector": "debug_surface_probe",
+ "expected": "confirmed"
+}

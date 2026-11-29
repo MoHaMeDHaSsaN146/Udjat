@@ -1,0 +1,31 @@
+{
+ "id": "hacktricks-salesforce-aura-endpoint",
+ "source": "hacktricks",
+ "url": "https://hacktricks.wiki/en/network-services-pentesting/pentesting-web/salesforce.html",
+ "technique": "The Aura endpoint answers an anonymous caller with the framework's own response envelope, so the descriptor surface the article enumerates with aura-inspector is public before any session exists.",
+ "request": {
+  "method": "GET",
+  "path": "/s/sfsites/aura"
+ },
+ "routes": {
+  "/s/sfsites/aura": {
+   "status": 200,
+   "headers": {
+    "content-type": "application/json"
+   },
+   "body_json": {
+    "actions": [],
+    "aura:token": "udjat",
+    "context": {
+     "mode": "PROD"
+    }
+   }
+  },
+  "*": {
+   "status": 404,
+   "body": "not found"
+  }
+ },
+ "detector": "debug_surface_probe",
+ "expected": "confirmed"
+}

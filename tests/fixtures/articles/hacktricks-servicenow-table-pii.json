@@ -1,0 +1,38 @@
+{
+ "id": "hacktricks-servicenow-table-pii",
+ "source": "hacktricks",
+ "url": "https://hacktricks.wiki/en/network-services-pentesting/pentesting-web/servicenow.html",
+ "technique": "The table API returns a user record with its email, phone and name to a low-privilege session, the PII the article reads straight out of /api/now/table/sys_user.",
+ "request": {
+  "method": "GET",
+  "path": "/api/now/table/sys_user/6816f79cc0a8016401c5a33be04be441"
+ },
+ "routes": {
+  "*": {
+   "behaviour": "peer_session",
+   "object_id": "6816f79cc0a8016401c5a33be04be441",
+   "id_param": "sys_id",
+   "owner_body": "{\"sys_id\":\"6816f79cc0a8016401c5a33be04be441\",\"user_name\":\"alice\",\"email\":\"alice@example.test\",\"phone\":\"+15550100\",\"first_name\":\"Alice\"}"
+  }
+ },
+ "detector": "excessive_data",
+ "profile": {
+  "routes": {
+   "excessive_data": "/api/now/table/sys_user/{id}"
+  },
+  "objects": {
+   "order": "6816f79cc0a8016401c5a33be04be441"
+  },
+  "values": {
+   "peer_subject": "bob",
+   "peer_email": "bob@example.test"
+  }
+ },
+ "headers": {
+  "Cookie": "session=owner"
+ },
+ "peer_headers": {
+  "Cookie": "session=peer"
+ },
+ "expected": "confirmed"
+}
