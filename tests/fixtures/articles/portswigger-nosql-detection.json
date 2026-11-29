@@ -1,0 +1,11 @@
+{
+ "id": "portswigger-nosql-detection",
+ "source": "portswigger",
+ "url": "https://portswigger.net/web-security/nosql-injection/lab-nosql-injection-detection",
+ "technique": "A product search sends the term as a query value; a bracket operator in the parameter name is read as an operator document, so the result count jumps past the literal term while a term that cannot match returns nothing.",
+ "request": {"method": "GET", "path": "/search", "query": "q=udjat"},
+ "routes": {"*": {"behaviour": "nosql_count"}},
+ "detector": "nosql_operator_probe",
+ "profile": {"routes": {"nosql": {"path": "/search", "param": "q"}}},
+ "expected": "candidate"
+}

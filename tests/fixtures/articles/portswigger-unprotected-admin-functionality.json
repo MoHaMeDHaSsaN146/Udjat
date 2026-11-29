@@ -1,0 +1,14 @@
+{
+ "id": "portswigger-unprotected-admin-functionality",
+ "source": "portswigger",
+ "url": "https://portswigger.net/web-security/access-control/lab-unprotected-admin-functionality",
+ "technique": "The admin panel is served at a predictable path with no authorization check, so the restricted session reaches the admin delete endpoint instead of a denial.",
+ "request": {"method": "OPTIONS", "path": "/admin/delete"},
+ "routes": {"*": {"status": 200, "headers": {"allow": "GET, DELETE"}, "body": "<html>admin</html>"}},
+ "detector": "admin_bfla",
+ "profile": {
+  "routes": {"admin_route": "/admin/delete/{username}"},
+  "objects": {"test_object_id": "carlos"}
+ },
+ "expected": "candidate"
+}

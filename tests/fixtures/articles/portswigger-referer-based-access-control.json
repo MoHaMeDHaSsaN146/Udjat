@@ -1,0 +1,21 @@
+{
+ "id": "portswigger-referer-based-access-control",
+ "source": "portswigger",
+ "url": "https://portswigger.net/web-security/access-control/lab-referer-based-access-control",
+ "technique": "The admin route authorizes on the page the browser says it came from: a bare request is denied, while the same request carrying the admin page as Referer is served.",
+ "request": {"method": "GET", "path": "/admin"},
+ "routes": {
+  "*": {
+   "behaviour": "gate_allow",
+   "gate": {
+    "status": 401,
+    "body": "<html><body>Unauthorized</body></html>",
+    "allow_body": "<html><body>Admin panel</body></html>",
+    "allow": {"referer_same": true}
+   }
+  }
+ },
+ "detector": "referer_bypass",
+ "profile": {"routes": {"referer_bypass": "/admin"}},
+ "expected": "confirmed"
+}

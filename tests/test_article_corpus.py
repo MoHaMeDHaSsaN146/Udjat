@@ -221,6 +221,43 @@ def _handler(fixture: dict):
                 self.end_headers()
                 self.wfile.write(body)
                 return
+            if behaviour == "gate_allow":
+                # A gate that trusts one request attribute: the protected route
+                # denies everything except the shape the application was told
+                # to accept (a Referer, a query flag, a cookie, a header).
+                gate = spec.get("gate") or {}
+                allow = gate.get("allow") or {}
+                query = urllib.parse.parse_qs(split.query, keep_blank_values=True)
+                cookies = {}
+                for part in str(self.headers.get("Cookie") or "").split(";"):
+                    key, _, value = part.partition("=")
+                    if key.strip():
+                        cookies[key.strip()] = value.strip()
+                conditions = []
+                for name, value in (allow.get("query") or {}).items():
+                    conditions.append(str(value) in query.get(str(name), []))
+                for name, value in (allow.get("cookie") or {}).items():
+                    conditions.append(cookies.get(str(name)) == str(value))
+                for name, value in (allow.get("header") or {}).items():
+                    present = str(self.headers.get(name) or "")
+                    conditions.append(bool(present)
+                                      and (not value or present == str(value)))
+                if allow.get("referer_same"):
+                    own = f"http://{self.headers.get('Host')}"
+                    referer = str(self.headers.get("Referer") or "")
+                    conditions.append(referer == own + self.path
+                                      or referer == own + "/")
+                permitted = all(conditions) if conditions else True
+                body = str(gate.get("allow_body") if permitted
+                           else gate.get("body") or "Unauthorized").encode()
+                self.send_response(int(gate.get("allow_status") or 200)
+                                   if permitted else int(gate.get("status") or 401))
+                self.send_header("Content-Type", "text/html")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+                return
+
             if behaviour == "error_on_filter":
 
                 # An LDAP filter that receives a stray parenthesis answers with

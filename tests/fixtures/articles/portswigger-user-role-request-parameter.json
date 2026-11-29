@@ -1,0 +1,21 @@
+{
+ "id": "portswigger-user-role-request-parameter",
+ "source": "portswigger",
+ "url": "https://portswigger.net/web-security/access-control/lab-user-role-controlled-by-request-parameter",
+ "technique": "The admin panel decides the role from ordinary request input: the panel denies the plain request and serves it once a client-supplied role flag says admin, while an unrelated parameter stays denied.",
+ "request": {"method": "GET", "path": "/admin"},
+ "routes": {
+  "*": {
+   "behaviour": "gate_allow",
+   "gate": {
+    "status": 401,
+    "body": "<html><body>Unauthorized</body></html>",
+    "allow_body": "<html><body>Admin panel</body></html>",
+    "allow": {"query": {"admin": "true"}}
+   }
+  }
+ },
+ "detector": "privilege_parameter_probe",
+ "profile": {"routes": {"privilege_parameter": "/admin"}},
+ "expected": "confirmed"
+}

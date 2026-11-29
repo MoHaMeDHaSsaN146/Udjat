@@ -1,0 +1,16 @@
+{
+ "id": "portswigger-jwt-unverified-signature",
+ "source": "portswigger",
+ "url": "https://portswigger.net/web-security/jwt/lab-jwt-authentication-bypass-via-unverified-signature",
+ "technique": "The session is a JWT and the server never verifies its signature, so the same claims re-encoded without a valid signature are accepted and the profile page answers as the claimed subject.",
+ "request": {"method": "GET", "path": "/my-account"},
+ "routes": {"*": {"behaviour": "jwt_none_accept"}},
+ "detector": "jwt_alg_none",
+ "profile": {
+  "objects": {"token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ1ZGphdC11c2VyIiwiZXhwIjo0MTAyNDQ0ODAwfQ.signature"},
+  "routes": {"jwt_check": "/my-account"}
+ },
+ "headers": {"Authorization": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ1ZGphdC11c2VyIiwiZXhwIjo0MTAyNDQ0ODAwfQ.signature"},
+ "allow_critical": true,
+ "expected": "confirmed"
+}

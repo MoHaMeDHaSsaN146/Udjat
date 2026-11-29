@@ -1,0 +1,16 @@
+{
+ "id": "portswigger-infoleak-error-messages",
+ "source": "portswigger",
+ "url": "https://portswigger.net/web-security/information-disclosure/exploiting/lab-infoleak-in-error-messages",
+ "technique": "A product page takes an integer identifier; sending a non-integer instead reaches the framework's exception handler, and the response is a full stack trace that names the framework and its version rather than a generic error page.",
+ "request": {"method": "GET", "path": "/product", "query": "productId=example"},
+ "routes": {
+  "*": {"behaviour": "verbose_error_on_non_numeric", "param": "productId"}
+ },
+ "detector": "verbose_error_probe",
+ "profile": {
+  "routes": {"verbose_error": "/product"},
+  "fields": {"param": "productId"}
+ },
+ "expected": "confirmed"
+}
