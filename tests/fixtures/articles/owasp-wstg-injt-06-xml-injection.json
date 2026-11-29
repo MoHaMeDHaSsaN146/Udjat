@@ -1,0 +1,11 @@
+{
+ "id": "owasp-wstg-injt-06-xml-injection",
+ "source": "owasp",
+ "url": "https://github.com/OWASP/wstg/blob/master/document/11-Injection/06-XML_Injection.md",
+ "technique": "WSTG-INJT-06: the service parses the posted XML without restricting the document type, so a DOCTYPE the caller supplies makes the parser fetch a file path and the parsed document carries that file's contents back.",
+ "request": {"method": "POST", "path": "/api/orders/xml"},
+ "response": {"status": 200, "behaviour": "xxe_echo"},
+ "detector": "xxe_entity_probe",
+ "profile": {"routes": {"xxe": "/api/orders/xml"}},
+ "expected": "candidate"
+}
