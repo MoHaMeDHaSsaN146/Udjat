@@ -1,0 +1,25 @@
+{
+ "id": "payloadsallthethings-orm-leak-django",
+ "source": "payloadsallthethings",
+ "url": "https://github.com/swisskyrepo/PayloadsAllTheThings/blob/master/ORM%20Leak/README.md",
+ "technique": "A filter value reaches a Django ORM query and a quote makes the ORM name the unknown keyword, the error-based ORM leak the article uses to enumerate model fields.",
+ "request": {
+  "method": "GET",
+  "path": "/search",
+  "query": "q='"
+ },
+ "routes": {
+  "*": {
+   "behaviour": "django_error_on_quote"
+  }
+ },
+ "detector": "orm_injection_probe",
+ "profile": {
+  "settings": {
+   "orm_params": [
+    "q"
+   ]
+  }
+ },
+ "expected": "candidate"
+}

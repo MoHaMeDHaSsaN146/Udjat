@@ -1,0 +1,23 @@
+{
+ "id": "payloadsallthethings-external-variable-authenticated",
+ "source": "payloadsallthethings",
+ "url": "https://github.com/swisskyrepo/PayloadsAllTheThings/blob/master/External%20Variable%20Modification/README.md",
+ "technique": "extract($_GET) imports the caller's `authenticated` value over the local false flag, so `?authenticated=true` reaches the granted branch — the article's overwrite of a critical variable.",
+ "request": {
+  "method": "GET",
+  "path": "/vuln.php",
+  "query": "authenticated=true"
+ },
+ "routes": {
+  "*": {
+   "behaviour": "authenticated_flag"
+  }
+ },
+ "detector": "privilege_parameter_probe",
+ "profile": {
+  "routes": {
+   "privilege_parameter": "/vuln.php"
+  }
+ },
+ "expected": "confirmed"
+}

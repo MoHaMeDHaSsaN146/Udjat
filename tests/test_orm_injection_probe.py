@@ -11,6 +11,8 @@ from app.capabilities import orm_injection_probe as module
 from app.capabilities.base import Context
 
 ERROR = "org.hibernate.QuerySyntaxException: unexpected token: '"
+DJANGO = ("django.core.exceptions.FieldError: Cannot resolve keyword "
+          "'udjat' into field. Choices are: id, email")
 
 
 class Handler(http.server.BaseHTTPRequestHandler):
@@ -24,6 +26,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
             urllib.parse.urlsplit(self.path).query).get("q", [""])[0]
         if Handler.mode == "orm" and "'" in value:
             status, body = 500, ERROR
+        elif Handler.mode == "django" and "'" in value:
+            status, body = 500, DJANGO
         elif Handler.mode == "plain" and "'" in value:
             status, body = 500, "SQL syntax error near '"
         else:
@@ -55,6 +59,11 @@ class OrmInjectionTests(unittest.TestCase):
         result = self._run("orm")
         self.assertEqual(result.verdict, "candidate", result.evidence)
         self.assertIn("hibernate", result.evidence.lower())
+
+    def test_a_django_field_error_is_a_candidate(self):
+        result = self._run("django")
+        self.assertEqual(result.verdict, "candidate", result.evidence)
+        self.assertIn("django", result.evidence.lower())
 
     def test_a_plain_sql_error_is_not_an_orm_error(self):
         self.assertEqual(self._run("plain").verdict, "negative")

@@ -66,6 +66,7 @@ def run(ctx: Context) -> list[Result]:
     for label, target in (
             ("baseline", with_value(url, param, token)),
             ("operator", with_value(url, param + "[$ne]", token)),
+            ("operator-regex", with_value(url, param + "[$regex]", ".*")),
             ("control", with_value(url, param, token + "-nosuch"))):
         response = ctx.get(target, headers=ctx.headers)
         status = int(response.get("status") or 0)
@@ -82,15 +83,18 @@ def run(ctx: Context) -> list[Result]:
         count, where = _measure(response)
         attempts.append((label, status, count, where))
 
-    baseline, operator, control = attempts
-    if baseline[2] < 0 or operator[2] < 0 or control[2] < 0:
+    baseline, operator, operator_regex, control = attempts
+    if baseline[2] < 0 or operator[2] < 0 or operator_regex[2] < 0 \
+            or control[2] < 0:
         return [Result(
             NAME, CATEGORY, "blocked",
             "The response does not expose a countable result set",
             ", ".join(f"{label}={status}" for label, status, _c, _w in attempts)
             + "; no list or count/total field to compare", url=url)]
+    widened = max(operator[2], operator_regex[2])
     evidence = (f"{param}: baseline={baseline[2]}, operator[$ne]={operator[2]}, "
-                f"control={control[2]} ({operator[3] or baseline[3]})")
+                f"operator[$regex]={operator_regex[2]}, control={control[2]} "
+                f"({operator[3] or baseline[3]})")
     if baseline[2] <= 0:
         return [Result(
             NAME, CATEGORY, "blocked",
@@ -101,16 +105,17 @@ def run(ctx: Context) -> list[Result]:
             NAME, CATEGORY, "inconclusive",
             "The control search also matched, so the count does not track the query",
             evidence, url=url)]
-    if operator[2] > baseline[2]:
+    if widened > baseline[2]:
         return [Result(
             NAME, CATEGORY, "candidate",
             "A bracket operator widened the search beyond the literal token",
-            evidence + "; the control matches nothing and the operator matches "
+            evidence + "; the control matches nothing and an operator matches "
             "more than the baseline, so the value reached a query parser as an "
             "operator; no document was extracted",
             url=url, status=operator[1],
             raw={"param": param, "counts": {"baseline": baseline[2],
                                             "operator": operator[2],
+                                            "operator_regex": operator_regex[2],
                                             "control": control[2]}})]
     return [Result(
         NAME, CATEGORY, "negative",

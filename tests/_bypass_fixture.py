@@ -33,7 +33,8 @@ HEADER_OPEN = {
     "/internal/reports": ("X-Rewrite-URL", "/internal/reports"),
 }
 PRIVILEGE_FLAGS = {"admin": "true", "is_admin": "1", "role": "admin",
-                   "debug": "1", "internal": "1"}
+                   "debug": "1", "internal": "1",
+                   "authenticated": "true"}
 
 
 def _opens_for_flag(query: str, headers) -> bool:
@@ -534,6 +535,16 @@ class Handler(http.server.BaseHTTPRequestHandler):
             values = urllib.parse.parse_qs(query, keep_blank_values=True)
             token = (values.get("q") or [""])[0]
             count = 0 if token.endswith("-nosuch") else (2 if token else 0)
+            return 200, json.dumps({"count": count, "items": ["a"]})
+        if raw == "/nosql/regex":
+            values = urllib.parse.parse_qs(query, keep_blank_values=True)
+            token = (values.get("q") or [""])[0]
+            if "q[$regex]" in values:
+                count = 6
+            elif token.endswith("-nosuch"):
+                count = 0
+            else:
+                count = 2
             return 200, json.dumps({"count": count, "items": ["a"]})
         if raw == "/nosql/any":
             return 200, json.dumps({"count": 6, "items": ["a"]})

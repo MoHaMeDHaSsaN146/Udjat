@@ -876,6 +876,107 @@ def _handler(fixture: dict):
                 self.wfile.write(body)
                 return
 
+            if behaviour == "authenticated_flag":
+
+                # extract($_GET) imports the caller's authenticated flag over
+                # the local one; only that exact name opens the page.
+                values = urllib.parse.parse_qs(split.query, keep_blank_values=True)
+
+                if values.get("authenticated") == ["true"]:
+                    body = b"<html><body>Access granted!</body></html>"
+                    status = 200
+                else:
+                    body = b"<html><body>Access denied</body></html>"
+                    status = 403
+
+                self.send_response(status)
+
+                self.send_header("Content-Type", "text/html")
+
+                self.send_header("Content-Length", str(len(body)))
+
+                self.end_headers()
+
+                self.wfile.write(body)
+
+                return
+
+            if behaviour == "nosql_regex":
+
+                # Only the $regex operator widens the set; the literal token
+                # matches one row and the suffixed control matches none.
+                query = urllib.parse.parse_qs(split.query, keep_blank_values=True)
+
+                widened = any(key.endswith("[$regex]") for key in query)
+
+                value = next(iter(query.values()), [""])[0]
+
+                rows = 6 if widened else (0 if str(value).endswith("-nosuch") else 1)
+
+                body = json.dumps({"total": rows,
+                                   "items": [{"id": i} for i in range(rows)]}).encode()
+
+                self.send_response(200)
+
+                self.send_header("Content-Type", "application/json")
+
+                self.send_header("Content-Length", str(len(body)))
+
+                self.end_headers()
+
+                self.wfile.write(body)
+
+                return
+
+            if behaviour == "django_error_on_quote":
+
+                # A quote reaches a Django ORM filter and the ORM names the
+                # unknown keyword; a benign value returns the list page.
+                value = urllib.parse.unquote(split.query).split("=", 1)[-1]
+
+                if "'" in value:
+                    body = (b"django.core.exceptions.FieldError: Cannot resolve "
+                            b"keyword 'udjat' into field. Choices are: id, email")
+                    status = 500
+                else:
+                    body = b"<html>ok</html>"
+                    status = 200
+
+                self.send_response(status)
+
+                self.send_header("Content-Type", "text/plain")
+
+                self.send_header("Content-Length", str(len(body)))
+
+                self.end_headers()
+
+                self.wfile.write(body)
+
+                return
+
+            if behaviour == "xff_bypass":
+
+                # The proxy trusts X-Forwarded-For: a loopback value opens the
+                # protected route, every other value stays denied.
+                if str(self.headers.get("X-Forwarded-For") or "") == "127.0.0.1":
+                    body = b"<html><body>admin panel</body></html>"
+                    status = 200
+                else:
+                    body = b"denied"
+                    status = 403
+
+                self.send_response(status)
+
+                self.send_header("Content-Type", "text/html")
+
+                self.send_header("Content-Length", str(len(body)))
+
+                self.end_headers()
+
+                self.wfile.write(body)
+
+                return
+
             if behaviour == "websocket_upgrade":
 
                 # A handshake the server completes for any Origin.

@@ -34,6 +34,12 @@ class NosqlOperatorTests(unittest.TestCase):
         results = module.run(self.context("/nosql/hardened"))
         self.assertEqual(results[0].verdict, "negative", results[0].evidence)
 
+    def test_a_regex_operator_that_widens_is_a_candidate(self):
+        results = module.run(self.context("/nosql/regex"))
+        self.assertEqual(results[0].verdict, "candidate", results[0].evidence)
+        self.assertGreater(results[0].raw["counts"]["operator_regex"],
+                           results[0].raw["counts"]["baseline"])
+
     def test_a_count_that_never_tracks_the_query_is_inconclusive(self):
         results = module.run(self.context("/nosql/any"))
         self.assertEqual(results[0].verdict, "inconclusive", results[0].evidence)

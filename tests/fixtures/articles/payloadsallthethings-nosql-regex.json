@@ -1,0 +1,26 @@
+{
+ "id": "payloadsallthethings-nosql-regex",
+ "source": "payloadsallthethings",
+ "url": "https://github.com/swisskyrepo/PayloadsAllTheThings/blob/master/NoSQL%20Injection/README.md",
+ "technique": "A `$regex` operator in the query string is read as an operator document: `q[$regex]=.*` matches every record while the literal token matches one and the suffixed control matches none — the article's regex-based extraction primitive.",
+ "request": {
+  "method": "GET",
+  "path": "/search",
+  "query": "q[$regex]=.*"
+ },
+ "routes": {
+  "*": {
+   "behaviour": "nosql_regex"
+  }
+ },
+ "detector": "nosql_operator_probe",
+ "profile": {
+  "routes": {
+   "nosql": {
+    "path": "/search",
+    "param": "q"
+   }
+  }
+ },
+ "expected": "candidate"
+}

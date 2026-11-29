@@ -25,7 +25,8 @@ MODE = "probe"
 _PROTECTED = re.compile(r"(admin|internal|staff|dashboard|manage|private|console)",
                         re.I)
 FLAGS = (("admin", "true"), ("is_admin", "1"), ("role", "admin"),
-         ("debug", "1"), ("internal", "1"))
+         ("debug", "1"), ("internal", "1"),
+         ("authenticated", "true"))
 CONTROL_PARAM = "udjat_probe"
 
 

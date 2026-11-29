@@ -1278,9 +1278,9 @@
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `_param(ctx: Context)` | 33 | راجع التنفيذ والـcallers في الملف. |
-| `_with(url: str, name: str, value: str)` | 50 | راجع التنفيذ والـcallers في الملف. |
-| `run(ctx: Context)` | 59 | راجع التنفيذ والـcallers في الملف. |
+| `_param(ctx: Context)` | 35 | راجع التنفيذ والـcallers في الملف. |
+| `_with(url: str, name: str, value: str)` | 52 | راجع التنفيذ والـcallers في الملف. |
+| `run(ctx: Context)` | 61 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/capabilities/otp_reset_flow.py
 
@@ -1337,10 +1337,10 @@
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `_append(url: str, key: str, value: str)` | 32 | راجع التنفيذ والـcallers في الملف. |
-| `_route(ctx: Context)` | 39 | راجع التنفيذ والـcallers في الملف. |
-| `_cookie(headers: dict)` | 55 | راجع التنفيذ والـcallers في الملف. |
-| `run(ctx: Context)` | 62 | راجع التنفيذ والـcallers في الملف. |
+| `_append(url: str, key: str, value: str)` | 33 | راجع التنفيذ والـcallers في الملف. |
+| `_route(ctx: Context)` | 40 | راجع التنفيذ والـcallers في الملف. |
+| `_cookie(headers: dict)` | 56 | راجع التنفيذ والـcallers في الملف. |
+| `run(ctx: Context)` | 63 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/capabilities/prssi_probe.py
 
@@ -6375,21 +6375,21 @@
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `_opens_for_flag(query: str, headers)` | 39 | راجع التنفيذ والـcallers في الملف. |
-| `Handler.log_message(self, *args)` | 52 | راجع التنفيذ والـcallers في الملف. |
-| `Handler.do_GET(self)` | 55 | راجع التنفيذ والـcallers في الملف. |
-| `Handler.do_POST(self)` | 115 | راجع التنفيذ والـcallers في الملف. |
-| `Handler._json(self, status, node, cookie='')` | 147 | راجع التنفيذ والـcallers في الملف. |
-| `Handler._login(self, raw, headers)` | 157 | Login twins: open, throttled per address, fixed and rotated session. |
-| `Handler.do_PUT(self)` | 180 | راجع التنفيذ والـcallers في الملف. |
-| `Handler._xxe(self, raw, body)` | 200 | XML twins: internal entity expanded, DOCTYPE refused, echo control. |
-| `Handler.post_route(raw, node)` | 226 | GraphQL twins plus a login that accepts one declared pair. |
-| `Handler._deser(self, raw)` | 274 | Serialized-object surfaces: a Java cookie, a ViewState form, a plain twin. |
-| `Handler._saml(self, raw)` | 309 | Federation metadata: signing waived, SHA-1 only, a hardened twin. |
-| `Handler._oauth(self, raw, query)` | 346 | Authorize endpoint: external redirect_uri honoured, or a login page. |
-| `Handler.do_HEAD(self)` | 364 | راجع التنفيذ والـcallers في الملف. |
-| `Handler.route(raw, headers, query='', head=False)` | 373 | راجع التنفيذ والـcallers في الملف. |
-| `start()` | 547 | راجع التنفيذ والـcallers في الملف. |
+| `_opens_for_flag(query: str, headers)` | 40 | راجع التنفيذ والـcallers في الملف. |
+| `Handler.log_message(self, *args)` | 53 | راجع التنفيذ والـcallers في الملف. |
+| `Handler.do_GET(self)` | 56 | راجع التنفيذ والـcallers في الملف. |
+| `Handler.do_POST(self)` | 116 | راجع التنفيذ والـcallers في الملف. |
+| `Handler._json(self, status, node, cookie='')` | 148 | راجع التنفيذ والـcallers في الملف. |
+| `Handler._login(self, raw, headers)` | 158 | Login twins: open, throttled per address, fixed and rotated session. |
+| `Handler.do_PUT(self)` | 181 | راجع التنفيذ والـcallers في الملف. |
+| `Handler._xxe(self, raw, body)` | 201 | XML twins: internal entity expanded, DOCTYPE refused, echo control. |
+| `Handler.post_route(raw, node)` | 227 | GraphQL twins plus a login that accepts one declared pair. |
+| `Handler._deser(self, raw)` | 275 | Serialized-object surfaces: a Java cookie, a ViewState form, a plain twin. |
+| `Handler._saml(self, raw)` | 310 | Federation metadata: signing waived, SHA-1 only, a hardened twin. |
+| `Handler._oauth(self, raw, query)` | 347 | Authorize endpoint: external redirect_uri honoured, or a login page. |
+| `Handler.do_HEAD(self)` | 365 | راجع التنفيذ والـcallers في الملف. |
+| `Handler.route(raw, headers, query='', head=False)` | 374 | راجع التنفيذ والـcallers في الملف. |
+| `start()` | 558 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/capability_support.py
 
@@ -7073,8 +7073,8 @@
 | `_handler(fixture: dict)` | 162 | راجع التنفيذ والـcallers في الملف. |
 | `_handler.Handler.log_message(self, *args)` | 169 | راجع التنفيذ والـcallers في الملف. |
 | `_handler.Handler._serve(self)` | 175 | راجع التنفيذ والـcallers في الملف. |
-| `ArticleCorpusTests.test_every_fixture_is_well_formed(self)` | 1194 | راجع التنفيذ والـcallers في الملف. |
-| `ArticleCorpusTests.test_every_fixture_reaches_its_verdict(self)` | 1212 | راجع التنفيذ والـcallers في الملف. |
+| `ArticleCorpusTests.test_every_fixture_is_well_formed(self)` | 1332 | راجع التنفيذ والـcallers في الملف. |
+| `ArticleCorpusTests.test_every_fixture_reaches_its_verdict(self)` | 1350 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_auth_crawl_har.py
 
@@ -10599,9 +10599,10 @@
 | `NosqlOperatorTests.context(self, path='/nosql/search', param='q')` | 22 | راجع التنفيذ والـcallers في الملف. |
 | `NosqlOperatorTests.test_a_widened_result_set_is_a_candidate(self)` | 26 | راجع التنفيذ والـcallers في الملف. |
 | `NosqlOperatorTests.test_literal_treatment_is_negative(self)` | 33 | راجع التنفيذ والـcallers في الملف. |
-| `NosqlOperatorTests.test_a_count_that_never_tracks_the_query_is_inconclusive(self)` | 37 | راجع التنفيذ والـcallers في الملف. |
-| `NosqlOperatorTests.test_no_parameter_is_blocked(self)` | 41 | راجع التنفيذ والـcallers في الملف. |
-| `NosqlOperatorTests.test_an_unreachable_host_is_blocked(self)` | 47 | راجع التنفيذ والـcallers في الملف. |
+| `NosqlOperatorTests.test_a_regex_operator_that_widens_is_a_candidate(self)` | 37 | راجع التنفيذ والـcallers في الملف. |
+| `NosqlOperatorTests.test_a_count_that_never_tracks_the_query_is_inconclusive(self)` | 43 | راجع التنفيذ والـcallers في الملف. |
+| `NosqlOperatorTests.test_no_parameter_is_blocked(self)` | 47 | راجع التنفيذ والـcallers في الملف. |
+| `NosqlOperatorTests.test_an_unreachable_host_is_blocked(self)` | 53 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_numeric_bounds_probe.py
 
@@ -10889,14 +10890,15 @@
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `Handler.log_message(self, *args)` | 19 | راجع التنفيذ والـcallers في الملف. |
-| `Handler.do_GET(self)` | 22 | راجع التنفيذ والـcallers في الملف. |
-| `OrmInjectionTests.setUpClass(cls)` | 40 | راجع التنفيذ والـcallers في الملف. |
-| `OrmInjectionTests.tearDownClass(cls)` | 46 | راجع التنفيذ والـcallers في الملف. |
-| `OrmInjectionTests._run(self, mode)` | 50 | راجع التنفيذ والـcallers في الملف. |
-| `OrmInjectionTests.test_an_orm_parser_error_is_a_candidate(self)` | 54 | راجع التنفيذ والـcallers في الملف. |
-| `OrmInjectionTests.test_a_plain_sql_error_is_not_an_orm_error(self)` | 59 | راجع التنفيذ والـcallers في الملف. |
-| `OrmInjectionTests.test_no_parameter_is_blocked(self)` | 62 | راجع التنفيذ والـcallers في الملف. |
+| `Handler.log_message(self, *args)` | 21 | راجع التنفيذ والـcallers في الملف. |
+| `Handler.do_GET(self)` | 24 | راجع التنفيذ والـcallers في الملف. |
+| `OrmInjectionTests.setUpClass(cls)` | 44 | راجع التنفيذ والـcallers في الملف. |
+| `OrmInjectionTests.tearDownClass(cls)` | 50 | راجع التنفيذ والـcallers في الملف. |
+| `OrmInjectionTests._run(self, mode)` | 54 | راجع التنفيذ والـcallers في الملف. |
+| `OrmInjectionTests.test_an_orm_parser_error_is_a_candidate(self)` | 58 | راجع التنفيذ والـcallers في الملف. |
+| `OrmInjectionTests.test_a_django_field_error_is_a_candidate(self)` | 63 | راجع التنفيذ والـcallers في الملف. |
+| `OrmInjectionTests.test_a_plain_sql_error_is_not_an_orm_error(self)` | 68 | راجع التنفيذ والـcallers في الملف. |
+| `OrmInjectionTests.test_no_parameter_is_blocked(self)` | 71 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_padding_oracle_probe.py
 
@@ -14695,10 +14697,11 @@
 | `PrivilegeParameterTests.tearDownClass(cls)` | 21 | راجع التنفيذ والـcallers في الملف. |
 | `PrivilegeParameterTests.verdict(self, path, headers=None)` | 25 | راجع التنفيذ والـcallers في الملف. |
 | `PrivilegeParameterTests.test_admin_flag_is_confirmed(self)` | 32 | راجع التنفيذ والـcallers في الملف. |
-| `PrivilegeParameterTests.test_hardened_twin_stays_negative(self)` | 37 | راجع التنفيذ والـcallers في الملف. |
-| `PrivilegeParameterTests.test_any_parameter_is_only_a_candidate(self)` | 40 | راجع التنفيذ والـcallers في الملف. |
-| `PrivilegeParameterTests.test_public_route_is_blocked(self)` | 44 | راجع التنفيذ والـcallers في الملف. |
-| `PrivilegeParameterTests.test_cookie_flag_is_tried_when_a_session_exists(self)` | 47 | راجع التنفيذ والـcallers في الملف. |
+| `PrivilegeParameterTests.test_authenticated_flag_is_tried(self)` | 37 | راجع التنفيذ والـcallers في الملف. |
+| `PrivilegeParameterTests.test_hardened_twin_stays_negative(self)` | 44 | راجع التنفيذ والـcallers في الملف. |
+| `PrivilegeParameterTests.test_any_parameter_is_only_a_candidate(self)` | 47 | راجع التنفيذ والـcallers في الملف. |
+| `PrivilegeParameterTests.test_public_route_is_blocked(self)` | 51 | راجع التنفيذ والـcallers في الملف. |
+| `PrivilegeParameterTests.test_cookie_flag_is_tried_when_a_session_exists(self)` | 54 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_probe_capabilities.py
 

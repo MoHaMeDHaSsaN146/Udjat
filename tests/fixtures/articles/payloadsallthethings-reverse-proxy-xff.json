@@ -1,0 +1,25 @@
+{
+ "id": "payloadsallthethings-reverse-proxy-xff",
+ "source": "payloadsallthethings",
+ "url": "https://github.com/swisskyrepo/PayloadsAllTheThings/blob/master/Reverse%20Proxy%20Misconfigurations/README.md",
+ "technique": "The reverse proxy trusts a client-supplied X-Forwarded-For: a loopback value makes the backend treat the request as internal and serve the protected admin page, the article's header-trust case.",
+ "request": {
+  "method": "GET",
+  "path": "/admin",
+  "headers": {
+   "X-Forwarded-For": "127.0.0.1"
+  }
+ },
+ "routes": {
+  "*": {
+   "behaviour": "xff_bypass"
+  }
+ },
+ "detector": "trusted_header_bypass",
+ "profile": {
+  "routes": {
+   "header_bypass": "/admin"
+  }
+ },
+ "expected": "confirmed"
+}

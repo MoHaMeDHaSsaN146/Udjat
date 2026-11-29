@@ -27,7 +27,9 @@ PAYLOADS = (
 _ORM_ERROR = re.compile(
     r"(org\.hibernate|hibernate\.Query|QuerySyntaxException|JPQL|"
     r"InvalidDataAccessApiUsageException|antlr|unexpected token|"
-    r"Named query not known|org\.springframework\.dao)", re.I)
+    r"Named query not known|org\.springframework\.dao|"
+    r"django\.core\.exceptions|FieldError|Cannot resolve keyword|"
+    r"SequelizeDatabaseError|sequelize)", re.I)
 
 
 def _param(ctx: Context) -> str:

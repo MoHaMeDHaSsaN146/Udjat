@@ -34,6 +34,13 @@ class PrivilegeParameterTests(unittest.TestCase):
         self.assertEqual(result.verdict, "confirmed")
         self.assertIn("query-admin", result.evidence)
 
+    def test_authenticated_flag_is_tried(self):
+        result = self.verdict("/admin/param")
+        self.assertEqual(result.verdict, "confirmed")
+        # The fixture opens for any declared flag; the probe must include the
+        # boolean session flag the article uses, not only admin/is_admin.
+        self.assertIn(("authenticated", "true"), module.FLAGS)
+
     def test_hardened_twin_stays_negative(self):
         self.assertEqual(self.verdict("/admin/param-hardened").verdict, "negative")
 
