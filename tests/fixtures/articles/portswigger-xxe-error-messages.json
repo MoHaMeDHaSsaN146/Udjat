@@ -1,0 +1,11 @@
+{
+ "id": "portswigger-xxe-error-messages",
+ "source": "portswigger",
+ "url": "https://portswigger.net/web-security/xxe/blind/lab-xxe-with-data-retrieval-via-error-messages",
+ "technique": "The parser resolves the entity and the file contents are carried out inside the parser's own error text, so the response still shows what was read even though the body is empty.",
+ "request": {"method": "POST", "path": "/product/stock"},
+ "response": {"status": 200, "behaviour": "xxe_echo"},
+ "detector": "xxe_entity_probe",
+ "profile": {"routes": {"xxe": "/product/stock"}},
+ "expected": "candidate"
+}

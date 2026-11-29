@@ -1,0 +1,16 @@
+{
+ "id": "portswigger-ssrf-whitelist",
+ "source": "portswigger",
+ "url": "https://portswigger.net/web-security/ssrf/lab-ssrf-with-whitelist-filter",
+ "technique": "The server fetches a caller-supplied URL only when it matches a whitelist, and the whitelist is satisfied by a URL that still resolves to the internal host; this fixture returns no fetched body, so the row is the blind verdict.",
+ "request": {"method": "POST", "path": "/product/stock", "body": {"stockApi": "http://stock.weliketoshop.net@127.0.0.1/admin"}},
+ "routes": {"*": {"behaviour": "ssrf_fetch"}},
+ "detector": "ssrf_url_fetch",
+ "profile": {
+  "routes": {"ssrf": "/product/stock"},
+  "fields": {"url_field": "stockApi"},
+  "objects": {"callback_url": "http://stock.weliketoshop.net@127.0.0.1/admin"}
+ },
+ "allow_state_change": true,
+ "expected": "candidate"
+}

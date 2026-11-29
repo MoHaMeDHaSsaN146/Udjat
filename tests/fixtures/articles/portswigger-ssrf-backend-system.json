@@ -2,15 +2,15 @@
  "id": "portswigger-ssrf-backend-system",
  "source": "portswigger",
  "url": "https://portswigger.net/web-security/ssrf/lab-basic-ssrf-against-backend-system",
- "technique": "The stock-check form takes a URL in stockApi and the server fetches it; pointing it at a host the caller controls returns that host's body, so the server made an outbound request to an address the request chose.",
- "request": {"method": "POST", "path": "/product/stock", "body": {"stockApi": "http://callback.example/udjat"}},
+ "technique": "The fetch is made from the server's own network position, so a private address that the client cannot route still answers; this fixture returns no fetched body, so the row is the blind verdict.",
+ "request": {"method": "POST", "path": "/product/stock", "body": {"stockApi": "http://192.168.0.68/admin"}},
  "routes": {"*": {"behaviour": "ssrf_fetch"}},
  "detector": "ssrf_url_fetch",
  "profile": {
   "routes": {"ssrf": "/product/stock"},
   "fields": {"url_field": "stockApi"},
-  "objects": {"callback_url": "http://callback.example/udjat"}
+  "objects": {"callback_url": "http://192.168.0.68/admin"}
  },
  "allow_state_change": true,
- "expected": "confirmed"
+ "expected": "candidate"
 }
