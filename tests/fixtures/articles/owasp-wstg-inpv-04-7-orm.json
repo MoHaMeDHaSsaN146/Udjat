@@ -1,0 +1,25 @@
+{
+ "id": "owasp-wstg-inpv-04-7-orm",
+ "source": "owasp",
+ "url": "https://github.com/OWASP/wstg/blob/master/document/11-Injection/04.7-ORM_Injection.md",
+ "technique": "WSTG-INPV-04.7: a crafted value changes the ORM predicate, so the query returns rows the filter was meant to exclude.",
+ "request": {
+  "method": "GET",
+  "path": "/",
+  "query": "title='"
+ },
+ "routes": {
+  "*": {
+   "behaviour": "orm_error_on_quote"
+  }
+ },
+ "detector": "orm_injection_probe",
+ "profile": {
+  "settings": {
+   "orm_params": [
+    "title"
+   ]
+  }
+ },
+ "expected": "candidate"
+}

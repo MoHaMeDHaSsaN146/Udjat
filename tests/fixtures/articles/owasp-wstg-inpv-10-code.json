@@ -1,0 +1,25 @@
+{
+ "id": "owasp-wstg-inpv-10-code",
+ "source": "owasp",
+ "url": "https://github.com/OWASP/wstg/blob/master/document/11-Injection/10-Code_Injection.md",
+ "technique": "WSTG-INPV-10: the parameter reaches a system call, and the timing marker shows the injected command ran.",
+ "request": {
+  "method": "GET",
+  "path": "/cgi-bin/status",
+  "query": "cmd='"
+ },
+ "routes": {
+  "*": {
+   "behaviour": "shell_error_on_quote"
+  }
+ },
+ "detector": "command_injection_probe",
+ "profile": {
+  "settings": {
+   "command_params": [
+    "cmd"
+   ]
+  }
+ },
+ "expected": "candidate"
+}

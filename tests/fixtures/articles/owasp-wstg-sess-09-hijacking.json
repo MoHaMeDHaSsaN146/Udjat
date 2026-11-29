@@ -1,0 +1,26 @@
+{
+ "id": "owasp-wstg-sess-09-hijacking",
+ "source": "owasp",
+ "url": "https://github.com/OWASP/wstg/blob/master/document/10-Session_Management/09-Session_Hijacking.md",
+ "technique": "WSTG-SESS-09: the identifier is exposed in a page body, so a copy of it is enough to read the session data.",
+ "request": {
+  "method": "GET",
+  "path": "/api/invoices/1"
+ },
+ "routes": {
+  "/api/invoices/1": {
+   "status": 200,
+   "headers": {
+    "content-type": "application/json"
+   },
+   "body": "{\"id\":1,\"owner\":\"alice\",\"total\":120.5,\"email\":\"alice@example.test\"}"
+  }
+ },
+ "detector": "unauth_object_read",
+ "profile": {
+  "routes": {
+   "unauth": "/api/invoices/1"
+  }
+ },
+ "expected": "confirmed"
+}

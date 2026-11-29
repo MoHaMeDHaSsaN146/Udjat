@@ -1,0 +1,25 @@
+{
+ "id": "owasp-wstg-conf-01-network-config",
+ "source": "owasp",
+ "url": "https://github.com/OWASP/wstg/blob/master/document/06-Configuration_and_Deployment_Management/01-Network_Infrastructure_Configuration.md",
+ "technique": "WSTG-CONF-01: the infrastructure front page exposes a status/config view with no authentication.",
+ "request": {
+  "method": "GET",
+  "path": "/server-status"
+ },
+ "response": {
+  "status": 404,
+  "body": "not found"
+ },
+ "routes": {
+  "/server-status": {
+   "status": 200,
+   "headers": {
+    "content-type": "text/html"
+   },
+   "body": "<html><head><title>Apache Server Status for 127.0.0.1</title></head><body><h1>Apache Server Status</h1><p>Server uptime: 3 days 4 hours</p><table><tr><td>GET /admin HTTP/1.1</td></tr></table></body></html>"
+  }
+ },
+ "detector": "debug_surface_probe",
+ "expected": "confirmed"
+}

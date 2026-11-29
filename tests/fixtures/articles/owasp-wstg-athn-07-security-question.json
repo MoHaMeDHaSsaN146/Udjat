@@ -1,0 +1,33 @@
+{
+ "id": "owasp-wstg-athn-07-security-question",
+ "source": "owasp",
+ "url": "https://github.com/OWASP/wstg/blob/master/document/08-Authentication/07-Weak_Security_Question_Answer.md",
+ "technique": "WSTG-ATHN-07: the security-question step answers differently for a real account, which enumerates users.",
+ "request": {
+  "method": "POST",
+  "path": "/login"
+ },
+ "routes": {
+  "/login": {
+   "behaviour": "differential_body",
+   "differential_body": {
+    "needle": "udjat-nobody",
+    "match_body": "<html><body>Invalid username or password</body></html>",
+    "else_body": "<html><body>Incorrect password</body></html>"
+   }
+  }
+ },
+ "detector": "username_enum_probe",
+ "profile": {
+  "settings": {
+   "username_enum": {
+    "path": "/login",
+    "known": "wiener",
+    "unknown": "udjat-nobody",
+    "content_type": "json"
+   }
+  }
+ },
+ "allow_state_change": true,
+ "expected": "confirmed"
+}
