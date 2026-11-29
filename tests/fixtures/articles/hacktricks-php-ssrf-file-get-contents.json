@@ -1,0 +1,32 @@
+{
+ "id": "hacktricks-php-ssrf-file-get-contents",
+ "source": "hacktricks",
+ "url": "https://hacktricks.wiki/en/network-services-pentesting/pentesting-web/php-tricks-esp/php-ssrf.html",
+ "technique": "file_get_contents() accepts a remote URL when the HTTP wrapper is enabled, so a page that passes a request parameter straight to it makes the server fetch the caller's address.",
+ "request": {
+  "method": "POST",
+  "path": "/view.php",
+  "body": {
+   "url": "https://callback.example/udjat"
+  }
+ },
+ "routes": {
+  "*": {
+   "behaviour": "ssrf_fetch"
+  }
+ },
+ "detector": "ssrf_url_fetch",
+ "profile": {
+  "routes": {
+   "ssrf": "/view.php"
+  },
+  "fields": {
+   "url_field": "url"
+  },
+  "objects": {
+   "callback_url": "https://callback.example/udjat"
+  }
+ },
+ "allow_state_change": true,
+ "expected": "confirmed"
+}

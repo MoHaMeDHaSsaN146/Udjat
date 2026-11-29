@@ -1,0 +1,25 @@
+{
+ "id": "hacktricks-shiro-rememberme-blob",
+ "source": "hacktricks",
+ "url": "https://hacktricks.wiki/en/pentesting-web/deserialization/java-apache-shiro-rememberme.html",
+ "technique": "Apache Shiro stores the rememberMe identity as a base64 Java serialized stream in the cookie; the Set-Cookie value starts with rO0A, so the client holds a serialized object the server deserializes on the next request.",
+ "request": {
+  "method": "GET",
+  "path": "/"
+ },
+ "response": {
+  "status": 200,
+  "headers": {
+   "content-type": "text/html",
+   "set-cookie": "rememberMe=rO0ABXNyABFqYXZhLnV0aWwuSGFzaE1hcAAAAAAAAAABAwAAeHBkAA==; Path=/; HttpOnly"
+  },
+  "body": "<html><body>home</body></html>"
+ },
+ "detector": "serialized_blob_probe",
+ "profile": {
+  "routes": {
+   "deser": "/"
+  }
+ },
+ "expected": "candidate"
+}

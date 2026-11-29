@@ -1,0 +1,32 @@
+{
+ "id": "hacktricks-ssrf-url-fetch",
+ "source": "hacktricks",
+ "url": "https://hacktricks.wiki/en/pentesting-web/ssrf-server-side-request-forgery/index.html",
+ "technique": "A URL-accepting field makes the server fetch the operator's callback and return what it served, so the canary in the response proves the server reached an address the caller chose.",
+ "request": {
+  "method": "POST",
+  "path": "/api/fetch",
+  "body": {
+   "url": "https://callback.example/udjat"
+  }
+ },
+ "routes": {
+  "*": {
+   "behaviour": "ssrf_fetch"
+  }
+ },
+ "detector": "ssrf_url_fetch",
+ "profile": {
+  "routes": {
+   "ssrf": "/api/fetch"
+  },
+  "fields": {
+   "url_field": "url"
+  },
+  "objects": {
+   "callback_url": "https://callback.example/udjat"
+  }
+ },
+ "allow_state_change": true,
+ "expected": "confirmed"
+}

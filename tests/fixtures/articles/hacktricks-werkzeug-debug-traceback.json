@@ -1,0 +1,26 @@
+{
+ "id": "hacktricks-werkzeug-debug-traceback",
+ "source": "hacktricks",
+ "url": "https://hacktricks.wiki/en/network-services-pentesting/pentesting-web/werkzeug.html",
+ "technique": "Werkzeug's debugger is enabled: a bad identifier produces the interactive traceback page, which names the source file, the frame and the exception instead of a generic error.",
+ "request": {
+  "method": "GET",
+  "path": "/items",
+  "query": "id=udjat-non-numeric"
+ },
+ "routes": {
+  "*": {
+   "behaviour": "verbose_error_on_non_numeric"
+  }
+ },
+ "detector": "verbose_error_probe",
+ "profile": {
+  "routes": {
+   "verbose_error": "/items"
+  },
+  "fields": {
+   "param": "id"
+  }
+ },
+ "expected": "confirmed"
+}

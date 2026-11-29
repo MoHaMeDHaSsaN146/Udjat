@@ -1,0 +1,32 @@
+{
+ "id": "hacktricks-cloud-ssrf-metadata",
+ "source": "hacktricks",
+ "url": "https://hacktricks.wiki/en/pentesting-web/ssrf-server-side-request-forgery/cloud-ssrf.html",
+ "technique": "The proxy fetches any URL it is given, including the instance metadata address; the article's cloud path starts from a server-side fetch that returns the metadata document to the caller.",
+ "request": {
+  "method": "POST",
+  "path": "/proxy",
+  "body": {
+   "url": "http://169.254.169.254/latest/meta-data/"
+  }
+ },
+ "routes": {
+  "*": {
+   "behaviour": "ssrf_fetch"
+  }
+ },
+ "detector": "ssrf_url_fetch",
+ "profile": {
+  "routes": {
+   "ssrf": "/proxy"
+  },
+  "fields": {
+   "url_field": "url"
+  },
+  "objects": {
+   "callback_url": "https://callback.example/udjat"
+  }
+ },
+ "allow_state_change": true,
+ "expected": "confirmed"
+}

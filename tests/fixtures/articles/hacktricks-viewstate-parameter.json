@@ -1,0 +1,24 @@
+{
+ "id": "hacktricks-viewstate-parameter",
+ "source": "hacktricks",
+ "url": "https://hacktricks.wiki/en/pentesting-web/deserialization/exploiting-__viewstate-parameter.html",
+ "technique": "ASP.NET serialises the page state into a base64 __VIEWSTATE hidden field on every response; when the MAC and encryption are off the field is a readable .NET object graph, the surface the article forges.",
+ "request": {
+  "method": "GET",
+  "path": "/account"
+ },
+ "response": {
+  "status": 200,
+  "headers": {
+   "content-type": "text/html"
+  },
+  "body": "<html><body><form method=\"post\"><input type=\"hidden\" name=\"__VIEWSTATE\" value=\"dDwtMTIzNDU2Nzg5MDt0cnVlO2N1bHR1cmU9ZW4tVVM7\" /><input type=\"submit\" /></form></body></html>"
+ },
+ "detector": "serialized_blob_probe",
+ "profile": {
+  "routes": {
+   "deser": "/account"
+  }
+ },
+ "expected": "candidate"
+}

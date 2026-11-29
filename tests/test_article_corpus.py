@@ -474,6 +474,64 @@ def _handler(fixture: dict):
 
                 return
 
+            if behaviour == "ssrf_fetch":
+
+                # The server fetched the operator's callback and returned what
+                # that callback served; the canary is the proof of the fetch.
+                length = int(self.headers.get("Content-Length") or 0)
+
+                payload = self.rfile.read(length) if length else b""
+
+                seen = b"callback" in payload or b"url" in payload.lower()
+
+                body = (b'{"ok":true,"content":"udjat-ssrf-canary"}'
+                        if seen else b'{"ok":true}')
+
+                self.send_response(200)
+
+                self.send_header("Content-Type", "application/json")
+
+                self.send_header("Content-Length", str(len(body)))
+
+                self.end_headers()
+
+                self.wfile.write(body)
+
+                return
+
+            if behaviour == "verbose_error_on_non_numeric":
+
+                # A debug deployment answers a bad identifier with its own
+                # traceback; a valid or absent one returns the item page.
+                values = urllib.parse.parse_qs(split.query).get("id")
+
+                value = values[0] if values else ""
+
+                valid = not values or (value.isdigit() and len(value) < 10)
+
+                if valid:
+                    body = b"<html><body>item</body></html>"
+                    status = 200
+                else:
+                    body = (b"Traceback (most recent call last):\n"
+                            b'  File "/srv/app/views.py", line 42, in get_item\n'
+                            b"    item = items[int(item_id)]\n"
+                            b"ValueError: invalid literal for int() with base "
+                            b"10: 'udjat-non-numeric'")
+                    status = 500
+
+                self.send_response(status)
+
+                self.send_header("Content-Type", "text/html")
+
+                self.send_header("Content-Length", str(len(body)))
+
+                self.end_headers()
+
+                self.wfile.write(body)
+
+                return
+
             if behaviour == "websocket_upgrade":
 
                 # A handshake the server completes for any Origin.
