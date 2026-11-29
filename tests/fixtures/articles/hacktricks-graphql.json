@@ -1,0 +1,37 @@
+{
+ "id": "hacktricks-graphql",
+ "source": "hacktricks",
+ "url": "https://hacktricks.wiki/en/pentesting-web/graphql.html",
+ "technique": "Introspection is left enabled, so a single __schema query returns the whole type system without credentials.",
+ "request": {
+  "method": "POST",
+  "path": "/graphql"
+ },
+ "response": {
+  "status": 200,
+  "body_json": {
+   "data": {
+    "__schema": {
+     "queryType": {
+      "name": "Query"
+     },
+     "types": [
+      {
+       "name": "User"
+      },
+      {
+       "name": "Order"
+      }
+     ]
+    }
+   }
+  }
+ },
+ "detector": "graphql_introspection_probe",
+ "profile": {
+  "routes": {
+   "graphql": "/graphql"
+  }
+ },
+ "expected": "confirmed"
+}
