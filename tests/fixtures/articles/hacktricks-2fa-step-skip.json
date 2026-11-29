@@ -1,0 +1,25 @@
+{
+ "id": "hacktricks-2fa-step-skip",
+ "source": "hacktricks",
+ "url": "https://hacktricks.wiki/en/pentesting-web/2fa-bypass.html",
+ "technique": "The post-login route is served to the session that exists before the OTP step, so the second factor is enforced by the UI's navigation rather than by the server — the article's direct-endpoint-access check.",
+ "request": {
+  "method": "GET",
+  "path": "/dashboard"
+ },
+ "headers": {
+  "Cookie": "preauth=udjat"
+ },
+ "routes": {
+  "*": {
+   "behaviour": "session_gate"
+  }
+ },
+ "detector": "mfa_step_skip_probe",
+ "profile": {
+  "routes": {
+   "post_mfa": "/dashboard"
+  }
+ },
+ "expected": "candidate"
+}

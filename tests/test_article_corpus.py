@@ -1074,6 +1074,62 @@ def _handler(fixture: dict):
                 self.wfile.write(body)
                 return
 
+            if behaviour == "form_login":
+
+                # A vendor login form: the spec declares the field names and
+                # the one documented default pair, and only that pair gets a
+                # session. Every other pair re-renders the form with a marker
+                # the probe reads as a rejection.
+
+                length = int(self.headers.get("Content-Length") or 0)
+
+                raw = self.rfile.read(length) if length else b""
+
+                user_field = str(spec.get("user_field") or "username")
+
+                pass_field = str(spec.get("pass_field") or "password")
+
+                accept = spec.get("accept") or ["admin", "admin"]
+
+                text_raw = raw.decode("utf-8", "replace")
+
+                try:
+
+                    node = json.loads(text_raw or "{}")
+
+                except ValueError:
+
+                    node = {}
+
+                if not isinstance(node, dict) or not node:
+
+                    node = {key: values[0] for key, values in
+                            urllib.parse.parse_qs(text_raw).items() if values}
+
+                accepted = (str(node.get(user_field)) == str(accept[0])
+
+                            and str(node.get(pass_field)) == str(accept[1]))
+
+                body = (b"<html><body>dashboard</body></html>" if accepted
+
+                        else b"<html><body>Invalid login</body></html>")
+
+                self.send_response(200)
+
+                self.send_header("Content-Type", "text/html")
+
+                if accepted:
+
+                    self.send_header("Set-Cookie", "session=udjat; Path=/")
+
+                self.send_header("Content-Length", str(len(body)))
+
+                self.end_headers()
+
+                self.wfile.write(body)
+
+                return
+
             if behaviour == "basic_manager":
 
                 # The manager console answers a Basic challenge; only the
