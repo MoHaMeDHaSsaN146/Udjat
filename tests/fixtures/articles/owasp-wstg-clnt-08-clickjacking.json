@@ -1,0 +1,17 @@
+{
+ "id": "owasp-wstg-clnt-08-clickjacking",
+ "source": "owasp",
+ "url": "https://github.com/OWASP/wstg/blob/master/document/15-Client-side/08-Clickjacking.md",
+ "technique": "WSTG-CLNT-08 frames the application from an attacker page and overlays a decoy. A response with neither `X-Frame-Options` nor a CSP `frame-ancestors` directive is the precondition it relies on.",
+ "request": {"method": "GET", "path": "/"},
+ "routes": {
+  "*": {
+   "behaviour": "static",
+   "body": "<html><body><form action=\"/account/delete\"><button>Delete account</button></form></body></html>",
+   "headers": {"Content-Type": "text/html"}
+  }
+ },
+ "detector": "frame_protection_probe",
+ "profile": {"routes": {"frame": "/"}},
+ "expected": "candidate"
+}

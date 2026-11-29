@@ -1,0 +1,17 @@
+{
+ "id": "owasp-wstg-clnt-07-cors",
+ "source": "owasp",
+ "url": "https://github.com/OWASP/wstg/blob/master/document/15-Client-side/07-Cross_Origin_Resource_Sharing.md",
+ "technique": "WSTG-CLNT-07 names the reflection case: the server returns the request's `Origin` in `Access-Control-Allow-Origin` without a check, so any site can read the response the browser attaches credentials to.",
+ "request": {"method": "GET", "path": "/api/profile"},
+ "routes": {
+  "*": {
+   "behaviour": "echo_origin",
+   "allow_credentials": true,
+   "body_json": {"email": "victim@example.test", "role": "user"}
+  }
+ },
+ "detector": "cors_misconfig_probe",
+ "profile": {"routes": {"cors": "/api/profile"}},
+ "expected": "confirmed"
+}
