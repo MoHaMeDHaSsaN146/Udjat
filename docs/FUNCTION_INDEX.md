@@ -1366,6 +1366,13 @@
 | `_endpoint(ctx: Context)` | 34 | راجع التنفيذ والـcallers في الملف. |
 | `run(ctx: Context)` | 48 | راجع التنفيذ والـcallers في الملف. |
 
+## app/capabilities/reflection_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_endpoint(ctx: Context)` | 38 | راجع التنفيذ والـcallers في الملف. |
+| `run(ctx: Context)` | 54 | راجع التنفيذ والـcallers في الملف. |
+
 ## app/capabilities/refund_without_return.py
 
 | الدالة / method | السطر | الوصف |
@@ -14918,6 +14925,21 @@
 | `OperatorCookieTests.test_the_operator_cookie_is_sent_on_every_request(self)` | 61 | راجع التنفيذ والـcallers في الملف. |
 | `OperatorCookieTests.test_the_bound_session_is_still_used_without_an_operator_cookie(self)` | 71 | راجع التنفيذ والـcallers في الملف. |
 | `OperatorCookieTests.test_no_session_is_reported_as_none(self)` | 79 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_reflection_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `Handler.log_message(self, *args)` | 18 | راجع التنفيذ والـcallers في الملف. |
+| `Handler.do_GET(self)` | 21 | راجع التنفيذ والـcallers في الملف. |
+| `ReflectionProbeTests.setUpClass(cls)` | 43 | راجع التنفيذ والـcallers في الملف. |
+| `ReflectionProbeTests.tearDownClass(cls)` | 49 | راجع التنفيذ والـcallers في الملف. |
+| `ReflectionProbeTests._run(self, mode)` | 53 | راجع التنفيذ والـcallers في الملف. |
+| `ReflectionProbeTests.test_raw_markup_is_a_candidate(self)` | 59 | راجع التنفيذ والـcallers في الملف. |
+| `ReflectionProbeTests.test_escaped_markup_is_negative(self)` | 64 | راجع التنفيذ والـcallers في الملف. |
+| `ReflectionProbeTests.test_attribute_breakout_is_a_candidate(self)` | 67 | راجع التنفيذ والـcallers في الملف. |
+| `ReflectionProbeTests.test_absent_frame_is_inconclusive(self)` | 72 | راجع التنفيذ والـcallers في الملف. |
+| `ReflectionProbeTests.test_no_parameter_is_blocked(self)` | 75 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_reflection_xxe_detectors.py
 

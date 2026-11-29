@@ -31,6 +31,7 @@ from __future__ import annotations
 
 import base64
 import datetime
+import html
 import http.server
 import importlib
 import json
@@ -105,6 +106,19 @@ class Handler(http.server.BaseHTTPRequestHandler):
             if not value or value.isdigit():
                 return self._json(200, {"ok": True})
             return self._json(200, _ORACLE_ERROR)
+
+        # 1b. reflected markup ---------------------------------------------
+        if path in ("/l1/comment", "/l2/feedback", "/l3/render", "/h/comment"):
+            name = {"l1": "q", "l2": "message", "l3": "doc",
+                    "h": "q"}[path.split("/")[1]]
+            value = self._param(query, name)
+            if path.startswith("/h/"):
+                body = f"<html><body>{html.escape(value)}</body></html>"
+                return self._send(200, body.encode(), "text/html")
+            if path.startswith("/l3/"):
+                return self._json(200, {"html": f"<div>{value}</div>"})
+            body = f"<html><body>{value}</body></html>"
+            return self._send(200, body.encode(), "text/html")
 
         # 2. PHP stream wrapper --------------------------------------------
         if path in ("/l1/view", "/l2/load", "/l3/tpl", "/h/view"):
@@ -421,6 +435,22 @@ CASES = (
         },
         "expect": {"L1": "confirmed", "L2": "confirmed", "L3": "confirmed",
                    "control": "negative"},
+    },
+    {
+        "id": "reflection_probe",
+        "module": "reflection_probe",
+        "levels": {
+            "L1": {"profile": {"routes": {"reflection": {
+                "path": "/l1/comment", "param": "q"}}}},
+            "L2": {"profile": {"routes": {"reflection": {
+                "path": "/l2/feedback", "param": "message"}}}},
+            "L3": {"profile": {"routes": {"reflection": {
+                "path": "/l3/render", "param": "doc"}}}},
+            "control": {"profile": {"routes": {"reflection": {
+                "path": "/h/comment", "param": "q"}}}},
+        },
+        "expect": {"L1": "candidate", "L2": "candidate",
+                   "L3": "candidate", "control": "negative"},
     },
     {
         "id": "sri_probe",

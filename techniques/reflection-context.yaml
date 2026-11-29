@@ -1,0 +1,33 @@
+id: reflection-context
+title: "A parameter is reflected into HTML without encoding"
+category: INPVAL
+severity: medium
+safety_class: read_only
+preconditions:
+  - parameter_is_reflected
+  - response_is_html
+endpoint_archetype: reflected_parameter
+probe:
+  type: http
+  method: GET
+  mutate: {}
+oracle:
+  type: reflection
+  expect: "a framed <b> marker comes back with its tag intact"
+  control: "a benign frame is reflected and the same page encodes the tag as an entity"
+controls:
+  - "only a <b> marker and an attribute-breaking quote are sent; no script, event handler or URL"
+  - "the benign frame must be reflected first, so a page that ignores the parameter is inconclusive"
+  - "an entity-encoded tag is negative; a stripped tag with the frame left is inconclusive"
+false_positive_notes: >
+  Reflection is the precondition of a reflected XSS, not the execution.  The
+  browser context, a CSP, a client-side sanitizer or a framework's escaping at
+  a later sink can still stop a payload; the finding names the context (HTML or
+  attribute) and asks for a manual browser confirmation.  A page that reflects
+  the value inside a JSON string is reported only when the tag itself survives,
+  because the consumer may still render it.
+references:
+  - "https://github.com/swisskyrepo/PayloadsAllTheThings/blob/master/XSS%20Injection/README.md"
+  - "https://owasp.org/www-community/attacks/xss/"
+  - "https://cwe.mitre.org/data/definitions/79.html"
+tier: draft

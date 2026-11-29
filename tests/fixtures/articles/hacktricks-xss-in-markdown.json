@@ -1,0 +1,26 @@
+{
+ "id": "hacktricks-xss-in-markdown",
+ "source": "hacktricks",
+ "url": "https://hacktricks.wiki/en/pentesting-web/xss-cross-site-scripting/xss-in-markdown.html",
+ "technique": "The markdown preview renders raw HTML: CommonMark passes a <b> tag through to the response, the article's most direct markdown-to-HTML case before any sanitizer runs.",
+ "request": {
+  "method": "GET",
+  "path": "/preview",
+  "query": "md=udjat<b>udjatmark</b>"
+ },
+ "routes": {
+  "*": {
+   "behaviour": "echo_param"
+  }
+ },
+ "detector": "reflection_probe",
+ "profile": {
+  "routes": {
+   "reflection": {
+    "path": "/preview",
+    "param": "md"
+   }
+  }
+ },
+ "expected": "candidate"
+}

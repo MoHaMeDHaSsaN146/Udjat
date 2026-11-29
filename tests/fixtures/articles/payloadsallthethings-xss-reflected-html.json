@@ -1,0 +1,26 @@
+{
+ "id": "payloadsallthethings-xss-reflected-html",
+ "source": "payloadsallthethings",
+ "url": "https://github.com/swisskyrepo/PayloadsAllTheThings/blob/master/XSS%20Injection/README.md",
+ "technique": "The search page writes the query value into the HTML body without encoding: the article's raw-HTML reflection context, where a <b> marker comes back as a tag rather than an entity.",
+ "request": {
+  "method": "GET",
+  "path": "/search",
+  "query": "q=udjat<b>udjatmark</b>"
+ },
+ "routes": {
+  "*": {
+   "behaviour": "echo_param"
+  }
+ },
+ "detector": "reflection_probe",
+ "profile": {
+  "routes": {
+   "reflection": {
+    "path": "/search",
+    "param": "q"
+   }
+  }
+ },
+ "expected": "candidate"
+}

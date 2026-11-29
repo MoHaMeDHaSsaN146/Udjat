@@ -156,6 +156,7 @@
 - `app/capabilities/prssi_probe.py` — Does a stylesheet import another sheet by a path relative to itself?
 - `app/capabilities/referer_bypass.py` — Referer-based access control: a protected route that trusts the Referer.
 - `app/capabilities/reflected_file_download_probe.py` — A download whose filename is taken from the request, extension included.
+- `app/capabilities/reflection_probe.py` — Does a parameter come back as markup instead of text?
 - `app/capabilities/refund_without_return.py` — Refund without return: can an order be marked returned and refunded directly?
 - `app/capabilities/remember_token_probe.py` — A "remember me" token that can be read back into an identity.
 - `app/capabilities/response_header_override_probe.py` — Does a URL parameter rewrite the response headers of a static asset?
@@ -1132,6 +1133,7 @@
 - `tests/test_reflected_file_download_probe.py` — Three download surfaces: reflected filename, fixed filename, and inline.
 - `tests/test_reflected_json_verdict.py` — Escaped in JSON is not the same as safe.
 - `tests/test_reflected_script_cookie.py` — The operator's session cookie must actually reach the request.
+- `tests/test_reflection_probe.py` — Reflection probe: raw HTML, attribute breakout, escaped twin, absent frame.
 - `tests/test_reflection_xxe_detectors.py` — Fixtures for the reflection and XXE detectors (2026-11-11).
 - `tests/test_regressions.py` — Offline regressions. No remote target traffic and no writes to engagement databases.
 - `tests/test_remember_token_probe.py` — Five tokens: reversible pair, username, opaque, JWT, and none.
@@ -1802,6 +1804,7 @@ CREATE TABLE IF NOT EXISTS playbook_experience (
 - `playbooks/prssi.yaml`
 - `playbooks/reflected-marker.yaml`
 - `playbooks/reflected-script-xss.yaml`
+- `playbooks/reflection-context.yaml`
 - `playbooks/response-header-override.yaml`
 - `playbooks/response-splitting.yaml`
 - `playbooks/robots-disclosure.yaml`

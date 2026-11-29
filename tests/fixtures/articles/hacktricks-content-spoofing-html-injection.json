@@ -1,0 +1,26 @@
+{
+ "id": "hacktricks-content-spoofing-html-injection",
+ "source": "hacktricks",
+ "url": "https://hacktricks.wiki/en/pentesting-web/content-spoofing-text-injection.html",
+ "technique": "The suggestions page prints the caller's recommendation as HTML; the article's HTML-injection form begins when < and > come back unencoded, so the value can draw a form or a link on the trusted domain.",
+ "request": {
+  "method": "GET",
+  "path": "/suggestions",
+  "query": "stockrecommendation=udjat<b>udjatmark</b>"
+ },
+ "routes": {
+  "*": {
+   "behaviour": "echo_param"
+  }
+ },
+ "detector": "reflection_probe",
+ "profile": {
+  "routes": {
+   "reflection": {
+    "path": "/suggestions",
+    "param": "stockrecommendation"
+   }
+  }
+ },
+ "expected": "candidate"
+}
