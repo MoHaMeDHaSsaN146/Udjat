@@ -1,0 +1,26 @@
+{
+ "id": "hacktricks-pdf-injection",
+ "source": "hacktricks",
+ "url": "https://book.hacktricks.wiki/en/pentesting-web/xss-cross-site-scripting/pdf-injection.html",
+ "technique": "The PDF generator keeps the injected markup, and the rendered document carries it.",
+ "request": {
+  "method": "GET",
+  "path": "/suggestions",
+  "query": "stockrecommendation=udjat<b>udjatmark</b>"
+ },
+ "routes": {
+  "*": {
+   "behaviour": "echo_param"
+  }
+ },
+ "detector": "reflection_probe",
+ "profile": {
+  "routes": {
+   "reflection": {
+    "path": "/suggestions",
+    "param": "stockrecommendation"
+   }
+  }
+ },
+ "expected": "candidate"
+}

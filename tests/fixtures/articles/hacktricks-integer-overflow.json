@@ -1,0 +1,26 @@
+{
+ "id": "hacktricks-integer-overflow",
+ "source": "hacktricks",
+ "url": "https://book.hacktricks.wiki/en/pentesting-web/xss-cross-site-scripting/integer-overflow.html",
+ "technique": "The length check overflows and the reflected value is written past the intended bound.",
+ "request": {
+  "method": "GET",
+  "path": "/suggestions",
+  "query": "stockrecommendation=udjat<b>udjatmark</b>"
+ },
+ "routes": {
+  "*": {
+   "behaviour": "echo_param"
+  }
+ },
+ "detector": "reflection_probe",
+ "profile": {
+  "routes": {
+   "reflection": {
+    "path": "/suggestions",
+    "param": "stockrecommendation"
+   }
+  }
+ },
+ "expected": "candidate"
+}
