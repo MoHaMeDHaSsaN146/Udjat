@@ -1,0 +1,13 @@
+{
+ "id": "owasp-wstg-clnt-03-html-injection",
+ "source": "owasp",
+ "url": "https://github.com/OWASP/wstg/blob/master/document/15-Client-side/03-HTML_Injection.md",
+ "technique": "WSTG-CLNT-03: the value the caller sends is written into the page without encoding, so the browser parses the caller's markup as part of the document and the visible content can be rewritten.",
+ "request": {"method": "GET", "path": "/gallery", "query": "caption=holiday"},
+ "routes": {
+  "*": {"behaviour": "echo_param"}
+ },
+ "detector": "reflection_probe",
+ "profile": {"routes": {"reflection": {"path": "/gallery", "param": "caption"}}},
+ "expected": "candidate"
+}

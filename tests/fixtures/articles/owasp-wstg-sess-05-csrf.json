@@ -1,0 +1,17 @@
+{
+ "id": "owasp-wstg-sess-05-csrf",
+ "source": "owasp",
+ "url": "https://github.com/OWASP/wstg/blob/master/document/10-Session_Management/05-Cross_Site_Request_Forgery.md",
+ "technique": "WSTG-SESS-05 relies on the state-changing form carrying nothing that binds the submission to the victim's session: this form posts an email change with no per-session token, so a page on another site submits it with the victim's cookie.",
+ "request": {"method": "GET", "path": "/my-account"},
+ "routes": {
+  "*": {
+   "behaviour": "static",
+   "body": "<html><form method=post action=/my-account/change-email><input name=email></form></html>",
+   "headers": {"Content-Type": "text/html"}
+  }
+ },
+ "detector": "csrf_form_surface_probe",
+ "profile": {"routes": {"csrf": "/my-account"}},
+ "expected": "candidate"
+}
