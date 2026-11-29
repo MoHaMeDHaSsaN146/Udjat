@@ -1,0 +1,25 @@
+{
+ "id": "hacktricks-laravel-dotenv-appkey",
+ "source": "hacktricks",
+ "url": "https://hacktricks.wiki/en/network-services-pentesting/pentesting-web/laravel.html",
+ "technique": "A Laravel deployment whose document root is the project root serves .env, and the file carries APP_KEY — the AES-256-CBC key the article uses to craft an encrypted PHP serialized object that any decrypt() sink will unserialize (the CVE-2024-55555 pattern).",
+ "request": {
+  "method": "GET",
+  "path": "/.env"
+ },
+ "routes": {
+  "/.env": {
+   "status": 200,
+   "headers": {
+    "content-type": "text/plain"
+   },
+   "body": "APP_NAME=Udjat\nAPP_ENV=production\nAPP_KEY=base64:udjat-encryption-key-value=\nDB_CONNECTION=mysql\nDB_PASSWORD=udjat-db-pass\n"
+  },
+  "/.env.local": {
+   "status": 404,
+   "body": "not found"
+  }
+ },
+ "detector": "dotenv_exposure_probe",
+ "expected": "confirmed"
+}
