@@ -1,0 +1,24 @@
+{
+ "id": "owasp-wstg-buslog-02-forge-requests",
+ "source": "owasp",
+ "url": "https://github.com/OWASP/wstg/blob/master/document/14-Business_Logic/02-Ability_to_Forge_Requests.md",
+ "technique": "WSTG-BUSLOG-02: the state-changing form carries nothing bound to the session, so it can be replayed from another site.",
+ "request": {
+  "method": "GET",
+  "path": "/"
+ },
+ "response": {
+  "status": 200,
+  "headers": {
+   "content-type": "text/html"
+  },
+  "body": "<html><form method=post action=/profile><input name=email></form></html>"
+ },
+ "detector": "csrf_form_surface_probe",
+ "profile": {
+  "routes": {
+   "csrf": "/"
+  }
+ },
+ "expected": "candidate"
+}
