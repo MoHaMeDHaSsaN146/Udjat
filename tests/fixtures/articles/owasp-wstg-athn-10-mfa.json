@@ -1,0 +1,14 @@
+{
+ "id": "owasp-wstg-athn-10-mfa",
+ "source": "owasp",
+ "url": "https://github.com/OWASP/wstg/blob/master/document/08-Authentication/10-Multi-Factor_Authentication.md",
+ "technique": "WSTG-ATHN-10 asks whether the second factor can be skipped: the post-login page answers to the pre-OTP session cookie alone, so the OTP step is not what gates it.",
+ "request": {"method": "GET", "path": "/my-account"},
+ "routes": {
+  "*": {"status": 200, "behaviour": "session_gate"}
+ },
+ "detector": "mfa_step_skip_probe",
+ "profile": {"routes": {"post_mfa": "/my-account"}},
+ "headers": {"Cookie": "session=pre-otp"},
+ "expected": "candidate"
+}
