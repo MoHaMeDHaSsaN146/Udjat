@@ -1,0 +1,16 @@
+{
+ "id": "owasp-wstg-authz-02-version-rollback",
+ "source": "owasp",
+ "url": "https://github.com/OWASP/wstg/blob/master/document/09-Authorization/02-Bypassing_Authorization_Schema.md",
+ "technique": "WSTG-AUTHZ-02 asks whether the same protected function is reachable under a different schema: the current API version enforces the admin check, the previous one is still mounted and answers the same request, while an unknown version and the unversioned path stay denied.",
+ "request": {"method": "GET", "path": "/api/v2/admin/users"},
+ "routes": {
+  "/api/v2/admin/users": {"status": 403, "body": "{\"error\":\"forbidden\"}"},
+  "/api/v1/admin/users": {"status": 200, "body": "{\"users\":[{\"id\":1,\"email\":\"admin@example.test\"}]}"},
+  "/api/v999/admin/users": {"status": 404, "body": "{\"error\":\"unknown version\"}"},
+  "/api/admin/users": {"status": 404, "body": "{\"error\":\"not found\"}"}
+ },
+ "detector": "api_version_rollback",
+ "profile": {"routes": {"api_version": "/api/v2/admin/users"}},
+ "expected": "confirmed"
+}
