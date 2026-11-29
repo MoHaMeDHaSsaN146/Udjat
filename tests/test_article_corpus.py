@@ -977,6 +977,39 @@ def _handler(fixture: dict):
 
                 return
 
+            if behaviour in ("ssti_jinja", "ssti_el", "ssti_erb"):
+
+                # The page renders one template syntax: the expression comes
+                # back as its product, while the other syntaxes stay literal.
+                value = urllib.parse.unquote_plus(split.query).split("=", 1)[-1]
+
+                if behaviour == "ssti_jinja":
+                    rendered = re.sub(
+                        r"\{\{(\d+)\*(\d+)\}\}",
+                        lambda m: str(int(m.group(1)) * int(m.group(2))), value)
+                elif behaviour == "ssti_el":
+                    rendered = re.sub(
+                        r"\$\{(\d+)\*(\d+)\}",
+                        lambda m: str(int(m.group(1)) * int(m.group(2))), value)
+                else:
+                    rendered = re.sub(
+                        r"<%= (\d+)\*(\d+) %>",
+                        lambda m: str(int(m.group(1)) * int(m.group(2))), value)
+
+                body = f"<html><body>{rendered}</body></html>".encode()
+
+                self.send_response(200)
+
+                self.send_header("Content-Type", "text/html")
+
+                self.send_header("Content-Length", str(len(body)))
+
+                self.end_headers()
+
+                self.wfile.write(body)
+
+                return
+
             if behaviour == "websocket_upgrade":
 
                 # A handshake the server completes for any Origin.

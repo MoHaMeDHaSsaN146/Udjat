@@ -33,6 +33,7 @@ import base64
 import datetime
 import html
 import http.server
+import re
 import importlib
 import json
 import threading
@@ -118,6 +119,27 @@ class Handler(http.server.BaseHTTPRequestHandler):
             if path.startswith("/l3/"):
                 return self._json(200, {"html": f"<div>{value}</div>"})
             body = f"<html><body>{value}</body></html>"
+            return self._send(200, body.encode(), "text/html")
+
+        # 1c. template arithmetic -------------------------------------------
+        if path in ("/l1/greet", "/l2/render", "/l3/mail", "/h/greet"):
+            name = {"l1": "name", "l2": "tpl", "l3": "body",
+                    "h": "name"}[path.split("/")[1]]
+            value = self._param(query, name)
+            if path.startswith("/h/"):
+                body = f"<html><body>{value}</body></html>"
+            elif path.startswith("/l1/"):
+                body = re.sub(r"\{\{(\d+)\*(\d+)\}\}",
+                              lambda m: str(int(m.group(1)) * int(m.group(2))),
+                              f"<html><body>{value}</body></html>")
+            elif path.startswith("/l2/"):
+                body = re.sub(r"\$\{(\d+)\*(\d+)\}",
+                              lambda m: str(int(m.group(1)) * int(m.group(2))),
+                              f"<html><body>{value}</body></html>")
+            else:
+                body = re.sub(r"<%= (\d+)\*(\d+) %>",
+                              lambda m: str(int(m.group(1)) * int(m.group(2))),
+                              f"<html><body>{value}</body></html>")
             return self._send(200, body.encode(), "text/html")
 
         # 2. PHP stream wrapper --------------------------------------------
@@ -448,6 +470,22 @@ CASES = (
                 "path": "/l3/render", "param": "doc"}}}},
             "control": {"profile": {"routes": {"reflection": {
                 "path": "/h/comment", "param": "q"}}}},
+        },
+        "expect": {"L1": "candidate", "L2": "candidate",
+                   "L3": "candidate", "control": "negative"},
+    },
+    {
+        "id": "ssti_probe",
+        "module": "ssti_probe",
+        "levels": {
+            "L1": {"profile": {"routes": {"ssti": {
+                "path": "/l1/greet", "param": "name"}}}},
+            "L2": {"profile": {"routes": {"ssti": {
+                "path": "/l2/render", "param": "tpl"}}}},
+            "L3": {"profile": {"routes": {"ssti": {
+                "path": "/l3/mail", "param": "body"}}}},
+            "control": {"profile": {"routes": {"ssti": {
+                "path": "/h/greet", "param": "name"}}}},
         },
         "expect": {"L1": "candidate", "L2": "candidate",
                    "L3": "candidate", "control": "negative"},

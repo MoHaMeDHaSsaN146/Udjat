@@ -178,6 +178,7 @@
 - `app/capabilities/sse_stream_probe.py` — A server-sent event stream the page subscribes to is readable without a session.
 - `app/capabilities/ssi_injection_probe.py` — Server-side includes: does a directive in user input get evaluated?
 - `app/capabilities/ssrf_url_fetch.py` — SSRF URL fetch: does a URL-accepting field make the server fetch our canary?
+- `app/capabilities/ssti_probe.py` — Does a parameter reach a server-side template engine?
 - `app/capabilities/static_alias_traversal_probe.py` — Does a static prefix escape its directory through an nginx/Apache alias?
 - `app/capabilities/tabnabbing_probe.py` — A link that opens a new tab and hands it a reference to this page.
 - `app/capabilities/text_interpolation_probe.py` — Commons Text / Commons Configuration interpolate `${prefix:name}` lookups.
@@ -1174,6 +1175,7 @@
 - `tests/test_sse_stream_probe.py` — SSE: a stream the page subscribes to is judged by what arrives anonymously.
 - `tests/test_ssi_injection_probe.py` — Three SSI surfaces: evaluating, echoing, and dropping the directive.
 - `tests/test_ssrf_xxe.py` — A-17: SSRF/XXE OAST-assisted probes.
+- `tests/test_ssti_probe.py` — SSTI probe: three engine syntaxes, a literal twin and an absent field.
 - `tests/test_ssti_verdict.py` — SSTI must not be confirmed by a number that was already on the page.
 - `tests/test_step8_completion.py` — STEP8 negative controls: policy claims, authenticated replay and remote-mode edges.
 - `tests/test_step8_operations.py` — Local diagnostics and operator tool-layout regression tests.
@@ -1826,6 +1828,7 @@ CREATE TABLE IF NOT EXISTS playbook_experience (
 - `playbooks/sri.yaml`
 - `playbooks/sse-stream.yaml`
 - `playbooks/ssrf-oob-probe.yaml`
+- `playbooks/ssti-evaluation.yaml`
 - `playbooks/ssti-probe.yaml`
 - `playbooks/static-alias-traversal.yaml`
 - `playbooks/stored-header-markup.yaml`

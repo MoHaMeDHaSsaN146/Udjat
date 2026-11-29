@@ -1,0 +1,32 @@
+id: ssti-evaluation
+title: "A parameter is evaluated by a server-side template engine"
+category: INPVAL
+severity: high
+safety_class: read_only
+preconditions:
+  - parameter_reaches_a_template
+  - rendered_or_reflected_output
+endpoint_archetype: rendered_parameter
+probe:
+  type: http
+  method: GET
+  mutate: {}
+oracle:
+  type: reflection
+  expect: "a multiplication written in template syntax comes back as its product, not as the literal expression"
+  control: "a benign baseline does not contain the product, and a literal echo is negative"
+controls:
+  - "only arithmetic is sent; no object traversal, filter, command or file read"
+  - "three syntaxes are tried separately, so one engine's literal is not read as another's evaluation"
+  - "the product must be absent from the baseline, so a page that already prints the number is not a hit"
+false_positive_notes: >
+  A product in the response proves the engine evaluated the expression, not that
+  an attacker can reach a dangerous object or command.  Client-side template
+  evaluation, a WAF that rewrites the payload, or a page that already prints the
+  number can mimic the signal; the baseline and the literal check separate
+  those.  Escalation to code execution is a manual, dossier-only step.
+references:
+  - "https://github.com/swisskyrepo/PayloadsAllTheThings/blob/master/Server%20Side%20Template%20Injection/README.md"
+  - "https://portswigger.net/knowledgebase/papers/serversidetemplateinjection.pdf"
+  - "https://cwe.mitre.org/data/definitions/1336.html"
+tier: draft

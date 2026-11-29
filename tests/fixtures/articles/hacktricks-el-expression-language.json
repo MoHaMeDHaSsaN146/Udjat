@@ -1,0 +1,26 @@
+{
+ "id": "hacktricks-el-expression-language",
+ "source": "hacktricks",
+ "url": "https://hacktricks.wiki/en/pentesting-web/ssti-server-side-template-injection/el-expression-language.html",
+ "technique": "A Java EL field renders ${731*17} as 12427; the article's Expression Language detection uses the same arithmetic before it reaches bean or class access.",
+ "request": {
+  "method": "GET",
+  "path": "/welcome",
+  "query": "name=${731*17}"
+ },
+ "routes": {
+  "*": {
+   "behaviour": "ssti_el"
+  }
+ },
+ "detector": "ssti_probe",
+ "profile": {
+  "routes": {
+   "ssti": {
+    "path": "/welcome",
+    "param": "name"
+   }
+  }
+ },
+ "expected": "candidate"
+}

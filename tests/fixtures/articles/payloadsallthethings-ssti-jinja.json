@@ -1,0 +1,26 @@
+{
+ "id": "payloadsallthethings-ssti-jinja",
+ "source": "payloadsallthethings",
+ "url": "https://github.com/swisskyrepo/PayloadsAllTheThings/blob/master/Server%20Side%20Template%20Injection/README.md",
+ "technique": "The rendered page evaluates a Jinja-style multiplication: {{731*17}} comes back as 12427 while the literal disappears, the article's Rendered detection technique.",
+ "request": {
+  "method": "GET",
+  "path": "/greet",
+  "query": "name={{731*17}}"
+ },
+ "routes": {
+  "*": {
+   "behaviour": "ssti_jinja"
+  }
+ },
+ "detector": "ssti_probe",
+ "profile": {
+  "routes": {
+   "ssti": {
+    "path": "/greet",
+    "param": "name"
+   }
+  }
+ },
+ "expected": "candidate"
+}

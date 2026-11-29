@@ -1,0 +1,26 @@
+{
+ "id": "hacktricks-jinja2-ssti",
+ "source": "hacktricks",
+ "url": "https://hacktricks.wiki/en/pentesting-web/ssti-server-side-template-injection/jinja2-ssti.html",
+ "technique": "A Flask/Jinja2 field renders {{731*17}} as 12427; the article's Jinja2 detection step is exactly this arithmetic before any object traversal.",
+ "request": {
+  "method": "GET",
+  "path": "/hello",
+  "query": "name={{731*17}}"
+ },
+ "routes": {
+  "*": {
+   "behaviour": "ssti_jinja"
+  }
+ },
+ "detector": "ssti_probe",
+ "profile": {
+  "routes": {
+   "ssti": {
+    "path": "/hello",
+    "param": "name"
+   }
+  }
+ },
+ "expected": "candidate"
+}

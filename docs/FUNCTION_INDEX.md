@@ -1537,6 +1537,12 @@
 |---|---:|---|
 | `run(ctx: Context)` | 22 | راجع التنفيذ والـcallers في الملف. |
 
+## app/capabilities/ssti_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `run(ctx: Context)` | 45 | راجع التنفيذ والـcallers في الملف. |
+
 ## app/capabilities/static_alias_traversal_probe.py
 
 | الدالة / method | السطر | الوصف |
@@ -7080,8 +7086,8 @@
 | `_handler(fixture: dict)` | 162 | راجع التنفيذ والـcallers في الملف. |
 | `_handler.Handler.log_message(self, *args)` | 169 | راجع التنفيذ والـcallers في الملف. |
 | `_handler.Handler._serve(self)` | 175 | راجع التنفيذ والـcallers في الملف. |
-| `ArticleCorpusTests.test_every_fixture_is_well_formed(self)` | 1332 | راجع التنفيذ والـcallers في الملف. |
-| `ArticleCorpusTests.test_every_fixture_reaches_its_verdict(self)` | 1350 | راجع التنفيذ والـcallers في الملف. |
+| `ArticleCorpusTests.test_every_fixture_is_well_formed(self)` | 1365 | راجع التنفيذ والـcallers في الملف. |
+| `ArticleCorpusTests.test_every_fixture_reaches_its_verdict(self)` | 1383 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_auth_crawl_har.py
 
@@ -15686,6 +15692,23 @@
 | `SsrfTransportFailureTests._run(self, fake)` | 316 | راجع التنفيذ والـcallers في الملف. |
 | `SsrfTransportFailureTests.test_a_transport_failure_claims_nothing_about_the_target(self)` | 327 | راجع التنفيذ والـcallers في الملف. |
 | `SsrfTransportFailureTests.test_a_reflection_signal_keeps_its_own_explanation(self)` | 334 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_ssti_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `Handler.log_message(self, *args)` | 20 | راجع التنفيذ والـcallers في الملف. |
+| `Handler._render(self, value: str)` | 23 | راجع التنفيذ والـcallers في الملف. |
+| `Handler.do_GET(self)` | 35 | راجع التنفيذ والـcallers في الملف. |
+| `SstiProbeTests.setUpClass(cls)` | 52 | راجع التنفيذ والـcallers في الملف. |
+| `SstiProbeTests.tearDownClass(cls)` | 58 | راجع التنفيذ والـcallers في الملف. |
+| `SstiProbeTests._run(self, mode)` | 62 | راجع التنفيذ والـcallers في الملف. |
+| `SstiProbeTests.test_jinja_syntax_is_a_candidate(self)` | 68 | راجع التنفيذ والـcallers في الملف. |
+| `SstiProbeTests.test_el_syntax_is_a_candidate(self)` | 73 | راجع التنفيذ والـcallers في الملف. |
+| `SstiProbeTests.test_erb_syntax_is_a_candidate(self)` | 78 | راجع التنفيذ والـcallers في الملف. |
+| `SstiProbeTests.test_literal_echo_is_negative(self)` | 83 | راجع التنفيذ والـcallers في الملف. |
+| `SstiProbeTests.test_absent_field_is_inconclusive(self)` | 86 | راجع التنفيذ والـcallers في الملف. |
+| `SstiProbeTests.test_no_parameter_is_blocked(self)` | 89 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_ssti_verdict.py
 
