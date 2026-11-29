@@ -1,0 +1,30 @@
+{
+ "id": "portswigger-username-enum-account-lock",
+ "source": "portswigger",
+ "url": "https://portswigger.net/web-security/authentication/password-based/lab-username-enumeration-via-account-lock",
+ "technique": "The login endpoint locks an account after a few wrong passwords and says so, so a real username can be told apart from an unknown one by the lock message the response carries.",
+ "request": {"method": "POST", "path": "/login"},
+ "routes": {
+  "/login": {
+   "behaviour": "differential_body",
+   "differential_body": {
+    "needle": "udjat-nobody",
+    "match_body": "<html><body>Invalid username or password</body></html>",
+    "else_body": "<html><body>You have made too many incorrect login attempts. Please try again in 1 minute.</body></html>"
+   }
+  }
+ },
+ "detector": "username_enum_probe",
+ "profile": {
+  "settings": {
+   "username_enum": {
+    "path": "/login",
+    "known": "wiener",
+    "unknown": "udjat-nobody",
+    "content_type": "json"
+   }
+  }
+ },
+ "allow_state_change": true,
+ "expected": "confirmed"
+}
