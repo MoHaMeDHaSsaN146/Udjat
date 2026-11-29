@@ -1,0 +1,13 @@
+{
+ "id": "portswigger-deserialization-php-object-injection",
+ "source": "portswigger",
+ "url": "https://portswigger.net/web-security/deserialization/exploiting/lab-deserialization-arbitrary-object-injection-in-php",
+ "technique": "The lab hands the client a PHP-serialized object and unserializes whatever comes back, so a class the application never creates can be placed in the stream; the probe records the `O:4:\"User\"` signature in what the page returns and stops there.",
+ "request": {"method": "GET", "path": "/profile"},
+ "routes": {
+  "*": {"behaviour": "php_blob"}
+ },
+ "detector": "serialized_blob_probe",
+ "profile": {"routes": {"deser": "/profile"}},
+ "expected": "candidate"
+}
