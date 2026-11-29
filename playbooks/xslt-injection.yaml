@@ -9,9 +9,9 @@ tool_hint: "curl -s 'https://<target>/report?sheet=%3Cxsl%3Avalue-of+select%3D%2
 confidence: medium
 severity: medium
 auto_try: false
-requires_second_confirmation: false
+requires_second_confirmation: true
 source: "writeup: HackTricks XSLT Server Side Injection — https://hacktricks.wiki/en/pentesting-web/xslt-server-side-injection-extensible-stylesheet-language-transformations.html"
-notes: "Read-only: three GETs and only system-property(). Reading a local file through document() is a manual step with its own approval."
+notes: "Dossier-only: the class reads local files through document() and reaches processor extensions, so it never runs automatically. Only the system-property() precursor is automated (three GETs); document(), extension functions and any file read are manual and need their own approval."
 steps:
   - "Start from the capability finding; it names the parameter and the processor."
   - "Repeat the vendor lookup and confirm the baseline carries no processor name."

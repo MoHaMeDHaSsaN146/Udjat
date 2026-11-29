@@ -2,7 +2,7 @@ id: xslt-injection
 title: "A value reaches an XSLT transform the server runs"
 category: INPVAL
 severity: medium
-safety_class: read_only
+safety_class: state_change
 preconditions:
   - parameter_reaches_a_stylesheet
 endpoint_archetype: transform_endpoint
@@ -21,6 +21,9 @@ false_positive_notes: >
   A page that echoes the stylesheet is not a transform.  A vendor name already in
   the baseline (a footer, a stack frame) is ignored.  An arithmetic oracle would
   duplicate the SSTI probe, so this one asks the processor to identify itself.
+  The class is dossier-only because a real stylesheet reads local files through
+  document() and can reach the processor's extension functions; only the
+  system-property precursor is automated, and that is the read-only half.
 references:
   - "https://hacktricks.wiki/en/pentesting-web/xslt-server-side-injection-extensible-stylesheet-language-transformations.html"
   - "https://cwe.mitre.org/data/definitions/91.html"
