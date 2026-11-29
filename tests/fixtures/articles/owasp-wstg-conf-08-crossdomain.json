@@ -1,0 +1,17 @@
+{
+ "id": "owasp-wstg-conf-08-crossdomain",
+ "source": "owasp",
+ "url": "https://github.com/OWASP/wstg/blob/master/document/4-Web_Application_Security_Testing/02-Configuration_and_Deployment_Management/08-RIA_Cross_Domain_Policy.md",
+ "technique": "WSTG-CONF-08: the host publishes `/crossdomain.xml` so a rich client can ask permission before a cross-origin read; the policy grants `domain=\"*\"` with no restriction, so every origin that reads the file is allowed to read every response this host serves.",
+ "request": {"method": "GET", "path": "/crossdomain.xml"},
+ "routes": {
+  "/crossdomain.xml": {
+   "status": 200,
+   "headers": {"content-type": "text/x-cross-domain-policy"},
+   "body": "<?xml version=\"1.0\"?><cross-domain-policy><allow-access-from domain=\"*\" to-ports=\"80,443\"/></cross-domain-policy>"
+  },
+  "*": {"status": 404, "body": "not found"}
+ },
+ "detector": "crossdomain_policy_probe",
+ "expected": "candidate"
+}

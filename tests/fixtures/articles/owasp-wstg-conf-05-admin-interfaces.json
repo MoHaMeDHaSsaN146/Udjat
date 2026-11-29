@@ -1,0 +1,17 @@
+{
+ "id": "owasp-wstg-conf-05-admin-interfaces",
+ "source": "owasp",
+ "url": "https://github.com/OWASP/wstg/blob/master/document/4-Web_Application_Security_Testing/02-Configuration_and_Deployment_Management/05-Enumerate_Infrastructure_and_Application_Admin_Interfaces.md",
+ "technique": "WSTG-CONF-05: the application's management interface is left on the public listener, and `/actuator/env` answers anonymously with its property sources — configuration and runtime state reachable without the administrative session it was installed for.",
+ "request": {"method": "GET", "path": "/actuator/env"},
+ "routes": {
+  "/actuator/env": {
+   "status": 200,
+   "headers": {"Content-Type": "application/json"},
+   "body": "{\"activeProfiles\":[\"prod\"],\"propertySources\":[{\"name\":\"systemEnvironment\",\"properties\":{\"DB_PASSWORD\":{\"value\":\"******\"}}}]}"
+  },
+  "*": {"status": 404, "body": "not found"}
+ },
+ "detector": "debug_surface_probe",
+ "expected": "confirmed"
+}
