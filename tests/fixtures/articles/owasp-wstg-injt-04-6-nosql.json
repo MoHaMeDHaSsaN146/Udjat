@@ -1,0 +1,13 @@
+{
+ "id": "owasp-wstg-injt-04-6-nosql",
+ "source": "owasp",
+ "url": "https://github.com/OWASP/wstg/blob/master/document/11-Injection/04.6-NoSQL_Injection.md",
+ "technique": "WSTG-INJT-04.6's MongoDB section: a query value the caller sends is copied into a document the database evaluates, so an operator document in place of a literal changes which records match — the count leaves the literal term behind.",
+ "request": {"method": "GET", "path": "/search", "query": "q=udjat"},
+ "routes": {
+  "*": {"behaviour": "nosql_count"}
+ },
+ "detector": "nosql_operator_probe",
+ "profile": {"routes": {"nosql": {"path": "/search", "param": "q"}}},
+ "expected": "candidate"
+}

@@ -1,0 +1,13 @@
+{
+ "id": "owasp-wstg-injt-10-1-file-inclusion",
+ "source": "owasp",
+ "url": "https://github.com/OWASP/wstg/blob/master/document/11-Injection/10.1-File_Inclusion.md",
+ "technique": "The inclusion page receives a path in its input and hands it to the interpreter. When the value is a wrapper the interpreter understands (`php://filter/convert.base64-encode/resource=...`), the page returns its own script as a base64 blob instead of the file it meant to show.",
+ "request": {"method": "GET", "path": "/page.php", "query": "file=home"},
+ "routes": {
+  "*": {"behaviour": "php_filter_source"}
+ },
+ "detector": "lfi_wrapper_probe",
+ "profile": {"settings": {"file_params": ["file"]}},
+ "expected": "confirmed"
+}

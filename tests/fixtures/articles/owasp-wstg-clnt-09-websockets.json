@@ -1,0 +1,13 @@
+{
+ "id": "owasp-wstg-clnt-09-websockets",
+ "source": "owasp",
+ "url": "https://github.com/OWASP/wstg/blob/master/document/15-Client-side/09-WebSockets.md",
+ "technique": "WSTG-CLNT-09 puts Origin validation on the server: this handshake completes for a page on another site, and the socket authorises by cookie, so that page talks to the socket with the visitor's session (CSWSH).",
+ "request": {"method": "GET", "path": "/chat", "headers": {"Upgrade": "websocket", "Connection": "Upgrade", "Sec-WebSocket-Key": "dGhlIHNhbXBsZSBub25jZQ==", "Sec-WebSocket-Version": "13"}},
+ "routes": {
+  "/chat": {"status": 101, "headers": {"upgrade": "websocket", "connection": "Upgrade", "sec-websocket-accept": "auto"}, "body": ""}
+ },
+ "detector": "websocket_origin_probe",
+ "profile": {"routes": {"websocket": "/chat"}},
+ "expected": "confirmed"
+}
