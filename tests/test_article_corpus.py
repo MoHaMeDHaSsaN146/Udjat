@@ -1199,6 +1199,83 @@ def _handler(fixture: dict):
                 self.wfile.write(body)
                 return
 
+            if behaviour == "peer_session":
+
+                # One object served by session: the owner's cookie gets the
+                # owner's shape, a peer's cookie gets the same object unless
+                # the route is the hardened twin, and no session is denied.
+
+                cookie = str(self.headers.get("Cookie") or "")
+
+                owner_cookie = str(spec.get("owner_cookie") or "session=owner")
+
+                peer_cookie = str(spec.get("peer_cookie") or "session=peer")
+
+                owner_body = str(spec.get("owner_body") or
+
+                                 '{"id":1,"owner":"owner","email":"owner@example.test"}')
+
+                # The object is bound to its own id: any other id is absent,
+                # which is what lets the probe use a random id as a control.
+
+                wanted = spec.get("object_id")
+
+                id_param = str(spec.get("id_param") or "report_id")
+
+                if wanted is not None:
+
+                    asked = (urllib.parse.parse_qs(split.query,
+
+                                                   keep_blank_values=True)
+
+                             .get(id_param) or [""])[0]
+
+                    if str(asked) != str(wanted):
+
+                        body = b'{"error":"not found"}'
+
+                        self.send_response(404)
+
+                        self.send_header("Content-Type", "application/json")
+
+                        self.send_header("Content-Length", str(len(body)))
+
+                        self.end_headers()
+
+                        self.wfile.write(body)
+
+                        return
+
+                if owner_cookie in cookie:
+
+                    body = owner_body.encode()
+
+                    status = 200
+
+                elif peer_cookie in cookie:
+
+                    body = str(spec.get("peer_body") or owner_body).encode()
+
+                    status = int(spec.get("peer_status") or 200)
+
+                else:
+
+                    body = b"denied"
+
+                    status = 401
+
+                self.send_response(status)
+
+                self.send_header("Content-Type", "application/json")
+
+                self.send_header("Content-Length", str(len(body)))
+
+                self.end_headers()
+
+                self.wfile.write(body)
+
+                return
+
             if behaviour == "format_eval":
 
                 # A preview endpoint that hands the value to a printf-like
@@ -1789,6 +1866,8 @@ class ArticleCorpusTests(unittest.TestCase):
                         base, profile=profile, opener=OPENER,
 
                         headers=dict(fixture.get("headers") or {}),
+
+                        peer_headers=dict(fixture.get("peer_headers") or {}),
 
                         allow_state_change=bool(fixture.get("allow_state_change")),
 
