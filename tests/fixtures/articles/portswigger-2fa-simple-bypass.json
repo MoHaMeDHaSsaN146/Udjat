@@ -1,0 +1,12 @@
+{
+ "id": "portswigger-2fa-simple-bypass",
+ "source": "portswigger",
+ "url": "https://portswigger.net/web-security/authentication/multi-factor/lab-2fa-simple-bypass",
+ "technique": "The account page answers after the password step alone, so the second factor is skipped by requesting the post-login route directly.",
+ "request": {"method": "GET", "path": "/my-account"},
+ "response": {"status": 200, "behaviour": "session_gate"},
+ "detector": "mfa_step_skip_probe",
+ "profile": {"routes": {"post_mfa": "/my-account"}},
+ "headers": {"Cookie": "session=pre-otp"},
+ "expected": "candidate"
+}

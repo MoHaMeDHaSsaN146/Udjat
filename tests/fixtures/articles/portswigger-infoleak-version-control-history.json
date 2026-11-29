@@ -1,0 +1,13 @@
+{
+ "id": "portswigger-infoleak-version-control-history",
+ "source": "portswigger",
+ "url": "https://portswigger.net/web-security/information-disclosure/exploiting/lab-infoleak-in-version-control-history",
+ "technique": "The repository metadata is reachable from the web root, so a dumper against .git/config reconstructs the history and reads the admin password from an old commit.",
+ "request": {"method": "GET", "path": "/.git/config"},
+ "routes": {
+  "/": {"status": 200, "headers": {"content-type": "text/html"}, "body": "<html><body>shop</body></html>"},
+  "/.git/config": {"status": 200, "headers": {"content-type": "text/plain"}, "body": "[core]\n\trepositoryformatversion = 0\n[remote origin]\n\turl = git@example.test:shop.git\n[branch main]\n\tremote = origin\n"}
+ },
+ "detector": "vcs_exposure_probe",
+ "expected": "confirmed"
+}

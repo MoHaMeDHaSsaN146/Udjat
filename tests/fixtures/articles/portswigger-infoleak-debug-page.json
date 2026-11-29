@@ -1,0 +1,13 @@
+{
+ "id": "portswigger-infoleak-debug-page",
+ "source": "portswigger",
+ "url": "https://portswigger.net/web-security/information-disclosure/exploiting/lab-infoleak-on-debug-page",
+ "technique": "A debug surface answers on the public listener and hands out the application's configuration, including the database URL and a credential.",
+ "request": {"method": "GET", "path": "/actuator/configprops"},
+ "routes": {
+  "*": {"status": 404, "body": "{\"status\":404,\"error\":\"Not Found\"}"},
+  "/actuator/configprops": {"status": 200, "body_json": {"contexts": {"application": {"configprops": {"spring.datasource.url": "jdbc:postgresql://db:5432/shop", "spring.datasource.password": "s3cret"}}}}}
+ },
+ "detector": "debug_surface_probe",
+ "expected": "confirmed"
+}

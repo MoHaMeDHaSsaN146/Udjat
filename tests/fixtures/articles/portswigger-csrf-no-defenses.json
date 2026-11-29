@@ -1,0 +1,11 @@
+{
+ "id": "portswigger-csrf-no-defenses",
+ "source": "portswigger",
+ "url": "https://portswigger.net/web-security/csrf/lab-no-defenses",
+ "technique": "The change-email form has no token and the session cookie is sent on the cross-site POST, so a page the victim visits changes the address.",
+ "request": {"method": "GET", "path": "/my-account"},
+ "response": {"status": 200, "headers": {"content-type": "text/html"}, "body": "<html><form method=post action=/my-account/change-email><input name=email></form></html>"},
+ "detector": "csrf_form_surface_probe",
+ "profile": {"routes": {"csrf": "/my-account"}},
+ "expected": "candidate"
+}

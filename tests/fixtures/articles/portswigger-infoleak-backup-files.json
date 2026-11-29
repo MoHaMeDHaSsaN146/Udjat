@@ -1,0 +1,11 @@
+{
+ "id": "portswigger-infoleak-backup-files",
+ "source": "portswigger",
+ "url": "https://portswigger.net/web-security/information-disclosure/exploiting/lab-infoleak-via-backup-files",
+ "technique": "An editor backup sits beside a served script, so the response carries the archive's own header and the source behind the page is readable.",
+ "request": {"method": "GET", "path": "/backup.zip"},
+ "response": {"status": 404, "body": "not found"},
+ "routes": {"/backup.zip": {"status": 200, "headers": {"content-type": "application/zip"}, "body": "PK\u0003\u0004udjat-infoleak-backup"}},
+ "detector": "backup_file_probe",
+ "expected": "confirmed"
+}

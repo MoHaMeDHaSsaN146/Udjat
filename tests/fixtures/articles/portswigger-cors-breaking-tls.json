@@ -1,0 +1,11 @@
+{
+ "id": "portswigger-cors-breaking-tls",
+ "source": "portswigger",
+ "url": "https://portswigger.net/web-security/cors/lab-breaking-https-attack",
+ "technique": "A plain-HTTP subdomain is on the CORS allow-list, so a response injected into that subdomain's traffic is trusted by the HTTPS site and can read its API.",
+ "request": {"method": "GET", "path": "/accountDetails"},
+ "response": {"status": 200, "behaviour": "echo_origin", "allow_credentials": true, "body_json": {"username": "wiener"}},
+ "detector": "cors_misconfig_probe",
+ "profile": {"routes": {"cors": "/accountDetails"}},
+ "expected": "confirmed"
+}

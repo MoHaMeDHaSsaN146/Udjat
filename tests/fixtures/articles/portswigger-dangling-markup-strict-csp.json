@@ -1,0 +1,11 @@
+{
+ "id": "portswigger-dangling-markup-strict-csp",
+ "source": "portswigger",
+ "url": "https://portswigger.net/web-security/cross-site-scripting/content-security-policy/lab-very-strict-csp-with-dangling-markup-attack",
+ "technique": "A strict CSP blocks script, so the injection uses a form whose action attribute is left open and the browser is made to submit the CSRF token to a host the attacker reads.",
+ "request": {"method": "GET", "path": "/?search=x"},
+ "response": {"status": 200, "behaviour": "dangling_reflect", "param": "search"},
+ "detector": "dangling_markup_probe",
+ "profile": {"routes": {"dangling": "/?search=x"}},
+ "expected": "confirmed"
+}

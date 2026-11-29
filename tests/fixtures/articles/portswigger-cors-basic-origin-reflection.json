@@ -1,0 +1,11 @@
+{
+ "id": "portswigger-cors-basic-origin-reflection",
+ "source": "portswigger",
+ "url": "https://portswigger.net/web-security/cors/lab-basic-origin-reflection-attack",
+ "technique": "The account API answers ACAO with whatever Origin asked and Allow-Credentials true, so a page on any site reads the victim's own key.",
+ "request": {"method": "GET", "path": "/accountDetails"},
+ "response": {"status": 200, "behaviour": "echo_origin", "allow_credentials": true, "body_json": {"username": "wiener", "apikey": "k-1234"}},
+ "detector": "cors_misconfig_probe",
+ "profile": {"routes": {"cors": "/accountDetails"}},
+ "expected": "confirmed"
+}

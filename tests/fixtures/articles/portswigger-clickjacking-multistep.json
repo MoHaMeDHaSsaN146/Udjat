@@ -1,0 +1,11 @@
+{
+ "id": "portswigger-clickjacking-multistep",
+ "source": "portswigger",
+ "url": "https://portswigger.net/web-security/clickjacking/lab-multistep",
+ "technique": "A two-step confirmation flow is framed the same way as a single step, so the second click is placed under the decoy after the first one has already committed the change.",
+ "request": {"method": "GET", "path": "/my-account"},
+ "response": {"status": 200, "headers": {"content-type": "text/html"}, "body": "<html><body><button id=step1>Update email</button><button id=step2>Confirm</button></body></html>"},
+ "detector": "frame_protection_probe",
+ "profile": {"routes": {"frame": "/my-account"}},
+ "expected": "candidate"
+}

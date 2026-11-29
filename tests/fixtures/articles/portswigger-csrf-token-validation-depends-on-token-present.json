@@ -1,0 +1,11 @@
+{
+ "id": "portswigger-csrf-token-validation-depends-on-token-present",
+ "source": "portswigger",
+ "url": "https://portswigger.net/web-security/csrf/bypassing-token-validation/lab-token-validation-depends-on-token-being-present",
+ "technique": "The handler validates the token only when the parameter is there, so dropping the parameter from the submitted form is accepted and the change still happens.",
+ "request": {"method": "GET", "path": "/change-email"},
+ "response": {"status": 200, "headers": {"content-type": "text/html"}, "body": "<html><form method=post action=/change-email><input name=email></form></html>"},
+ "detector": "csrf_form_surface_probe",
+ "profile": {"routes": {"csrf": "/change-email"}},
+ "expected": "candidate"
+}

@@ -1,0 +1,11 @@
+{
+ "id": "portswigger-cswsh",
+ "source": "portswigger",
+ "url": "https://portswigger.net/web-security/websockets/cross-site-websocket-hijacking/lab",
+ "technique": "The chat socket upgrades for any Origin and authorises by the session cookie the browser attaches, so another site's script opens it for the visitor and reads the transcript.",
+ "request": {"method": "GET", "path": "/chat", "headers": {"Upgrade": "websocket", "Connection": "Upgrade", "Sec-WebSocket-Key": "dGhlIHNhbXBsZSBub25jZQ==", "Sec-WebSocket-Version": "13"}},
+ "profile": {"routes": {"websocket": "/chat"}},
+ "routes": {"/chat": {"status": 101, "headers": {"upgrade": "websocket", "connection": "Upgrade", "sec-websocket-accept": "auto"}, "body": ""}},
+ "detector": "websocket_origin_probe",
+ "expected": "confirmed"
+}

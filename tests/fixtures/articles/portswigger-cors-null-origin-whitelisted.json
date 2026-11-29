@@ -1,0 +1,11 @@
+{
+ "id": "portswigger-cors-null-origin-whitelisted",
+ "source": "portswigger",
+ "url": "https://portswigger.net/web-security/cors/lab-null-origin-whitelisted-attack",
+ "technique": "The server whitelists the literal null origin, so a sandboxed iframe that sends Origin: null is answered with ACAO: null and credentials, and the framed page reads the data.",
+ "request": {"method": "GET", "path": "/accountDetails"},
+ "response": {"status": 200, "behaviour": "echo_origin", "allow_credentials": true, "body_json": {"username": "wiener", "apikey": "k-1234"}},
+ "detector": "cors_misconfig_probe",
+ "profile": {"routes": {"cors": "/accountDetails"}},
+ "expected": "confirmed"
+}

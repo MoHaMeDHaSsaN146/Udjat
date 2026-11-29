@@ -1,0 +1,11 @@
+{
+ "id": "portswigger-host-header-basic-reset-poisoning",
+ "source": "portswigger",
+ "url": "https://portswigger.net/web-security/host-header/exploiting/password-reset-poisoning/lab-host-header-basic-password-reset-poisoning",
+ "technique": "The reset mail is built from the host header instead of a configured origin, so a forged host sends the victim a link that carries the token to the attacker's server.",
+ "request": {"method": "GET", "path": "/forgot-password"},
+ "profile": {"routes": {"host_header": "/forgot-password"}},
+ "routes": {"/forgot-password": {"status": 200, "headers": {"content-type": "text/html"}, "body_from_header": "X-Forwarded-Host", "fallback_body": "<html><body><form action='/forgot-password' method='post'></form></body></html>"}},
+ "detector": "host_header_probe",
+ "expected": "candidate"
+}
