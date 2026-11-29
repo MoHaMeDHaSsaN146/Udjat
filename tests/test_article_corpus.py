@@ -1121,6 +1121,21 @@ def _handler(fixture: dict):
                 self.wfile.write(body)
                 return
 
+            if behaviour == "overflow_quote":
+
+                # The quote clamps ordinary values but an int32 overflow wraps
+                # the total negative, the price-distortion case.
+                values = urllib.parse.parse_qs(split.query, keep_blank_values=True)
+                value = (values.get("quantity") or [""])[0]
+                total = -2147483648 if value == "2147483648" else 9.99
+                body = json.dumps({"total": total}).encode()
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+                return
+
             if behaviour == "websocket_upgrade":
 
                 # A handshake the server completes for any Origin.

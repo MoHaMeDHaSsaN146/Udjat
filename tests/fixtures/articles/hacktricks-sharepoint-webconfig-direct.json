@@ -1,0 +1,30 @@
+{
+ "id": "hacktricks-sharepoint-webconfig-direct",
+ "source": "hacktricks",
+ "url": "https://hacktricks.wiki/en/network-services-pentesting/pentesting-web/microsoft-sharepoint.html",
+ "technique": "The ASP.NET web.config is served directly from the site root, exposing the machineKey — the key material the article uses to forge ViewState (same article as the ToolPane row, second unit).",
+ "request": {
+  "method": "GET",
+  "path": "/web.config"
+ },
+ "response": {
+  "status": 404,
+  "body": "not found"
+ },
+ "routes": {
+  "/web.config": {
+   "status": 200,
+   "headers": {
+    "content-type": "text/xml"
+   },
+   "body": "<configuration>\n  <system.web>\n    <machineKey validationKey=\"ABCDEF0123456789\" decryptionKey=\"9876543210FEDCBA\" />\n  </system.web>\n</configuration>"
+  }
+ },
+ "detector": "config_disclosure_probe",
+ "profile": {
+  "routes": {
+   "config": "/web.config"
+  }
+ },
+ "expected": "confirmed"
+}

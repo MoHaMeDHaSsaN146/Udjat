@@ -1,0 +1,30 @@
+{
+ "id": "hacktricks-iis-connectionstrings-config",
+ "source": "hacktricks",
+ "url": "https://hacktricks.wiki/en/network-services-pentesting/pentesting-web/iis-internet-information-services.html",
+ "technique": "The deployment leaves connectionstrings.config in the web root; the XML carries the database connection string with its password — the IIS-specific file the article lists next to web.config (same article as the appsettings row, second unit).",
+ "request": {
+  "method": "GET",
+  "path": "/connectionstrings.config"
+ },
+ "response": {
+  "status": 404,
+  "body": "not found"
+ },
+ "routes": {
+  "/connectionstrings.config": {
+   "status": 200,
+   "headers": {
+    "content-type": "text/xml"
+   },
+   "body": "<connectionStrings><add name=\"db\" connectionString=\"Server=db;User Id=iisapp;Password=udjat-iis-pass;\"/></connectionStrings>"
+  }
+ },
+ "detector": "config_disclosure_probe",
+ "profile": {
+  "routes": {
+   "config": "/connectionstrings.config"
+  }
+ },
+ "expected": "confirmed"
+}

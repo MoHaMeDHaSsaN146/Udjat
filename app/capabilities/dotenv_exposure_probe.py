@@ -22,8 +22,9 @@ PATHS = ("/.env", "/.env.local")
 _KEY = re.compile(
     r"^\s*([A-Z][A-Z0-9_]{2,})\s*=", re.M)
 _SENSITIVE = re.compile(
-    r"^(APP_KEY|DB_PASSWORD|DB_USERNAME|SECRET|AWS_|MAIL_PASSWORD|"
-    r"JWT_SECRET|STRIPE_|REDIS_PASSWORD|API_KEY)", re.I)
+    r"^(APP_KEY|APP_SECRET|DB_PASSWORD|DB_USERNAME|DATABASE_URL|DB_DSN|"
+    r"SECRET|AWS_|MAIL_PASSWORD|MAILER_DSN|JWT_SECRET|STRIPE_|"
+    r"REDIS_PASSWORD|API_KEY)", re.I)
 
 
 def run(ctx: Context) -> list[Result]:

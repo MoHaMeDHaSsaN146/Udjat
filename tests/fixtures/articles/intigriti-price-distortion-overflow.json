@@ -1,0 +1,26 @@
+{
+ "id": "intigriti-price-distortion-overflow",
+ "source": "intigriti",
+ "url": "https://www.intigriti.com/blog/business-insights/black-friday-and-cyber-monday-price-distortion-identification",
+ "technique": "The quote accepts a quantity above the signed 32-bit ceiling and wraps the total negative instead of rejecting it, the article's integer-overflow price-distortion case (the dangerous checkout step stays manual).",
+ "request": {
+  "method": "GET",
+  "path": "/quote",
+  "query": "quantity=2147483648"
+ },
+ "routes": {
+  "*": {
+   "behaviour": "overflow_quote"
+  }
+ },
+ "detector": "numeric_bounds_probe",
+ "profile": {
+  "routes": {
+   "numeric_bounds": {
+    "path": "/quote",
+    "param": "quantity"
+   }
+  }
+ },
+ "expected": "candidate"
+}

@@ -1,0 +1,25 @@
+{
+ "id": "hacktricks-symfony-dotenv",
+ "source": "hacktricks",
+ "url": "https://hacktricks.wiki/en/network-services-pentesting/pentesting-web/symphony.html",
+ "technique": "The Symfony deployment serves its .env file: the response carries APP_SECRET and the DATABASE_URL with its password — the file the article lists among the framework's interesting endpoints (same article as the profiler row, second unit).",
+ "request": {
+  "method": "GET",
+  "path": "/.env"
+ },
+ "response": {
+  "status": 404,
+  "body": "not found"
+ },
+ "routes": {
+  "/.env": {
+   "status": 200,
+   "headers": {
+    "content-type": "text/plain"
+   },
+   "body": "APP_ENV=prod\nAPP_SECRET=udjat-secret-value\nDATABASE_URL=mysql://app:udjat-db-pass@db/app\n"
+  }
+ },
+ "detector": "dotenv_exposure_probe",
+ "expected": "confirmed"
+}

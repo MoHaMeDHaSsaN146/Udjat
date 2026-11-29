@@ -951,7 +951,7 @@
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `run(ctx: Context)` | 29 | راجع التنفيذ والـcallers في الملف. |
+| `run(ctx: Context)` | 30 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/capabilities/email_header_injection_probe.py
 
@@ -7098,8 +7098,8 @@
 | `_handler(fixture: dict)` | 162 | راجع التنفيذ والـcallers في الملف. |
 | `_handler.Handler.log_message(self, *args)` | 169 | راجع التنفيذ والـcallers في الملف. |
 | `_handler.Handler._serve(self)` | 175 | راجع التنفيذ والـcallers في الملف. |
-| `ArticleCorpusTests.test_every_fixture_is_well_formed(self)` | 1478 | راجع التنفيذ والـcallers في الملف. |
-| `ArticleCorpusTests.test_every_fixture_reaches_its_verdict(self)` | 1496 | راجع التنفيذ والـcallers في الملف. |
+| `ArticleCorpusTests.test_every_fixture_is_well_formed(self)` | 1493 | راجع التنفيذ والـcallers في الملف. |
+| `ArticleCorpusTests.test_every_fixture_reaches_its_verdict(self)` | 1511 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_auth_crawl_har.py
 
@@ -9194,12 +9194,13 @@
 |---|---:|---|
 | `Handler.log_message(self, *args)` | 16 | راجع التنفيذ والـcallers في الملف. |
 | `Handler.do_GET(self)` | 19 | راجع التنفيذ والـcallers في الملف. |
-| `DotenvTests.setUpClass(cls)` | 35 | راجع التنفيذ والـcallers في الملف. |
-| `DotenvTests.tearDownClass(cls)` | 41 | راجع التنفيذ والـcallers في الملف. |
-| `DotenvTests._run(self, mode)` | 45 | راجع التنفيذ والـcallers في الملف. |
-| `DotenvTests.test_an_exposed_env_is_confirmed_with_key_names(self)` | 49 | راجع التنفيذ والـcallers في الملف. |
-| `DotenvTests.test_an_html_answer_is_negative(self)` | 55 | راجع التنفيذ والـcallers في الملف. |
-| `DotenvTests.test_a_404_is_negative(self)` | 58 | راجع التنفيذ والـcallers في الملف. |
+| `DotenvTests.setUpClass(cls)` | 38 | راجع التنفيذ والـcallers في الملف. |
+| `DotenvTests.tearDownClass(cls)` | 44 | راجع التنفيذ والـcallers في الملف. |
+| `DotenvTests._run(self, mode)` | 48 | راجع التنفيذ والـcallers في الملف. |
+| `DotenvTests.test_an_exposed_env_is_confirmed_with_key_names(self)` | 52 | راجع التنفيذ والـcallers في الملف. |
+| `DotenvTests.test_symfony_keys_are_recognised(self)` | 58 | راجع التنفيذ والـcallers في الملف. |
+| `DotenvTests.test_an_html_answer_is_negative(self)` | 64 | راجع التنفيذ والـcallers في الملف. |
+| `DotenvTests.test_a_404_is_negative(self)` | 67 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_email_header_injection_probe.py
 

@@ -19,6 +19,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
     def do_GET(self):  # noqa: N802
         if Handler.mode == "exposed" and self.path.startswith("/.env"):
             status, body = 200, "APP_KEY=base64:AAAA\nDB_PASSWORD=hunter2\nDB_HOST=db\n"
+        elif Handler.mode == "symfony" and self.path.startswith("/.env"):
+            status, body = 200, ("APP_ENV=prod\nAPP_SECRET=udjat-secret\n"
+                                 "DATABASE_URL=mysql://app:pass@db/app\n")
         elif Handler.mode == "html" and self.path.startswith("/.env"):
             status, body = 200, "<html>welcome</html>"
         else:
@@ -51,6 +54,12 @@ class DotenvTests(unittest.TestCase):
         self.assertEqual(result.verdict, "confirmed", result.evidence)
         self.assertIn("APP_KEY", result.raw["keys"])
         self.assertNotIn("hunter2", result.evidence)
+
+    def test_symfony_keys_are_recognised(self):
+        result = self._run("symfony")
+        self.assertEqual(result.verdict, "confirmed", result.evidence)
+        self.assertIn("APP_SECRET", result.raw["keys"])
+        self.assertIn("DATABASE_URL", result.raw["keys"])
 
     def test_an_html_answer_is_negative(self):
         self.assertEqual(self._run("html").verdict, "negative")
