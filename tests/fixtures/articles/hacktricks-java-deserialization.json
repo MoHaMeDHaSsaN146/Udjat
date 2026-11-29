@@ -1,0 +1,25 @@
+{
+ "source": "hacktricks",
+ "request": {
+  "method": "GET",
+  "path": "/api"
+ },
+ "detector": "serialized_blob_probe",
+ "response": {
+  "status": 200,
+  "headers": {
+   "content-type": "text/html",
+   "set-cookie": "state=rO0ABXNyABdqYXZhLnV0aWwuUHJpb3JpdHlRdWV1ZQ; Path=/"
+  },
+  "body": "<html>ok</html>"
+ },
+ "profile": {
+  "routes": {
+   "deser": "/api"
+  }
+ },
+ "expected": "candidate",
+ "id": "hacktricks-java-deserialization",
+ "url": "https://hacktricks.wiki/en/pentesting-web/deserialization/basic-java-deserialization-objectinputstream-readobject.html",
+ "technique": "The endpoint reads the body with ObjectInputStream, so a serialized stream is parsed by the server and a malformed one names the Java deserializer."
+}

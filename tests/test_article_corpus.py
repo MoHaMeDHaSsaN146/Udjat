@@ -178,6 +178,43 @@ def _handler(fixture: dict):
 
             behaviour = str(spec.get("behaviour") or "")
 
+            if behaviour == "deser_error":
+                # The endpoint hands the body to a deserializer, which names
+                # itself when the stream is malformed.
+                body = b"<html>ok</html>"
+                status = 200
+                length = int(self.headers.get("Content-Length") or 0)
+                payload = self.rfile.read(length) if length else b""
+                if b"rO0A" in payload or b"aced0005" in payload:
+                    body, status = b"java.io.StreamCorruptedException: invalid stream header", 500
+                elif b"AAEAAAD" in payload:
+                    body, status = b"System.Runtime.Serialization.SerializationException: Binary stream", 500
+                elif b"O:8:" in payload or b"a:2:" in payload:
+                    body, status = b"PHP Fatal error: Uncaught Error: Class not found in unserialize()", 500
+                elif b"!!python" in payload:
+                    body, status = b"yaml.constructor.ConstructorError: could not determine a constructor", 500
+                self.send_response(status)
+                self.send_header("Content-Type", "text/html")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+                return
+            if behaviour == "xxe_echo":
+                # The parser resolves an internal entity and the value comes
+                # back in the response.
+                length = int(self.headers.get("Content-Length") or 0)
+                payload = self.rfile.read(length) if length else b""
+                text = payload.decode("utf-8", "replace")
+                import re as _re
+                match = _re.search(r'<!ENTITY\s+\w+\s+"([^"]+)"', text)
+                value = match.group(1) if match else ""
+                body = f"<r><v>{value}</v></r>".encode()
+                self.send_response(200)
+                self.send_header("Content-Type", "application/xml")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+                return
             if behaviour == "error_on_filter":
 
                 # An LDAP filter that receives a stray parenthesis answers with

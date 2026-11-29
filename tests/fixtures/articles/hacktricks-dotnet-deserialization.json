@@ -1,0 +1,25 @@
+{
+ "source": "hacktricks",
+ "request": {
+  "method": "GET",
+  "path": "/api"
+ },
+ "detector": "serialized_blob_probe",
+ "response": {
+  "status": 200,
+  "headers": {
+   "content-type": "text/html",
+   "set-cookie": "state=AAEAAAD/////AQAAAAAAAAAMAgAAAFRTeXN0ZW0uV2luZG93cy5Gb3Jtcw; Path=/"
+  },
+  "body": "<html>ok</html>"
+ },
+ "profile": {
+  "routes": {
+   "deser": "/api"
+  }
+ },
+ "expected": "candidate",
+ "id": "hacktricks-dotnet-deserialization",
+ "url": "https://hacktricks.wiki/en/pentesting-web/deserialization/basic-.net-deserialization-objectdataprovider-gadgets-expandedwrapper-and-json.net.html",
+ "technique": "The endpoint hands the caller's blob to BinaryFormatter, so a serialized .NET stream is parsed and a malformed one names the serializer."
+}

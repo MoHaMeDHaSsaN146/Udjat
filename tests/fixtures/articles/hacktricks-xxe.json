@@ -1,0 +1,21 @@
+{
+ "id": "hacktricks-xxe",
+ "source": "hacktricks",
+ "url": "https://hacktricks.wiki/en/pentesting-web/xxe-xee-xml-external-entity.html",
+ "technique": "The XML parser resolves internal entities, so a DOCTYPE the caller supplies is expanded and its value comes back in the response.",
+ "request": {
+  "method": "POST",
+  "path": "/api"
+ },
+ "response": {
+  "status": 200,
+  "behaviour": "xxe_echo"
+ },
+ "detector": "xxe_entity_probe",
+ "profile": {
+  "routes": {
+   "xxe": "/api"
+  }
+ },
+ "expected": "candidate"
+}
