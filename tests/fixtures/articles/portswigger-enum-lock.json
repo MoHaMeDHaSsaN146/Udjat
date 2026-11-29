@@ -1,0 +1,30 @@
+{
+ "id": "portswigger-enum-lock",
+ "source": "owasp",
+ "url": "https://portswigger.net/web-security/authentication/password-based/lab-username-enumeration-via-account-lock",
+ "technique": "Account lock is observable, which is the enumeration oracle; the same login endpoint is the surface.",
+ "request": {
+  "method": "POST",
+  "path": "/login",
+  "body": {
+   "username": "udjat-tester",
+   "password": "wrong"
+  }
+ },
+ "routes": {
+  "*": {
+   "behaviour": "no_lockout"
+  }
+ },
+ "detector": "account_lockout_scope_probe",
+ "profile": {
+  "routes": {
+   "login": "/login"
+  },
+  "objects": {
+   "test_username": "udjat-tester"
+  }
+ },
+ "allow_state_change": true,
+ "expected": "candidate"
+}

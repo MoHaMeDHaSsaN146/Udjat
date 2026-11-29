@@ -1,0 +1,30 @@
+{
+ "id": "portswigger-stayloggedin-cookie",
+ "source": "owasp",
+ "url": "https://portswigger.net/web-security/authentication/other-mechanisms/lab-brute-forcing-a-stay-logged-in-cookie",
+ "technique": "The stay-logged-in cookie is a predictable credential the endpoint accepts repeatedly, with no lockout on the check.",
+ "request": {
+  "method": "POST",
+  "path": "/login",
+  "body": {
+   "username": "udjat-tester",
+   "password": "wrong"
+  }
+ },
+ "routes": {
+  "*": {
+   "behaviour": "no_lockout"
+  }
+ },
+ "detector": "account_lockout_scope_probe",
+ "profile": {
+  "routes": {
+   "login": "/login"
+  },
+  "objects": {
+   "test_username": "udjat-tester"
+  }
+ },
+ "allow_state_change": true,
+ "expected": "candidate"
+}

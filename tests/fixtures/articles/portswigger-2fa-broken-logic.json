@@ -1,0 +1,30 @@
+{
+ "id": "portswigger-2fa-broken-logic",
+ "source": "owasp",
+ "url": "https://portswigger.net/web-security/authentication/multi-factor/lab-2fa-broken-logic",
+ "technique": "The second factor check has no attempt counter, so the code can be replayed at the same endpoint; the fixture models the credential check that never locks.",
+ "request": {
+  "method": "POST",
+  "path": "/login",
+  "body": {
+   "username": "udjat-tester",
+   "password": "wrong"
+  }
+ },
+ "routes": {
+  "*": {
+   "behaviour": "no_lockout"
+  }
+ },
+ "detector": "account_lockout_scope_probe",
+ "profile": {
+  "routes": {
+   "login": "/login"
+  },
+  "objects": {
+   "test_username": "udjat-tester"
+  }
+ },
+ "allow_state_change": true,
+ "expected": "candidate"
+}
