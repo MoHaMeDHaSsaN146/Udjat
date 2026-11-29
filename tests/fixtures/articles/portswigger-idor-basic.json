@@ -1,0 +1,26 @@
+{
+ "id": "portswigger-idor-basic",
+ "source": "owasp",
+ "url": "https://portswigger.net/web-security/access-control/lab-insecure-direct-object-references",
+ "technique": "The chat transcript is fetched by an id the client supplies, and the record comes back with no authorization check.",
+ "request": {
+  "method": "GET",
+  "path": "/api/invoices/1"
+ },
+ "routes": {
+  "/api/invoices/1": {
+   "status": 200,
+   "headers": {
+    "content-type": "application/json"
+   },
+   "body": "{\"id\":1,\"owner\":\"alice\",\"total\":120.5,\"email\":\"alice@example.test\"}"
+  }
+ },
+ "detector": "unauth_object_read",
+ "profile": {
+  "routes": {
+   "unauth": "/api/invoices/1"
+  }
+ },
+ "expected": "confirmed"
+}
