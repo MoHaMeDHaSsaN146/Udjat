@@ -1,0 +1,36 @@
+{
+ "id": "hacktricks-traefik",
+ "source": "hacktricks",
+ "url": "https://book.hacktricks.wiki/en/network-services-pentesting/pentesting-web/traefik.html",
+ "technique": "The Traefik dashboard API answers without authentication.",
+ "request": {
+  "method": "GET",
+  "path": "/openapi.json"
+ },
+ "routes": {
+  "/": {
+   "status": 404,
+   "body": "Not Found"
+  },
+  "/openapi.json": {
+   "status": 200,
+   "body_json": {
+    "openapi": "3.0.1",
+    "info": {
+     "title": "internal api",
+     "version": "1.0"
+    },
+    "paths": {
+     "/api/v1/users/{id}": {
+      "get": {}
+     },
+     "/api/v1/admin": {
+      "post": {}
+     }
+    }
+   }
+  }
+ },
+ "detector": "api_schema_exposure_probe",
+ "expected": "confirmed"
+}
