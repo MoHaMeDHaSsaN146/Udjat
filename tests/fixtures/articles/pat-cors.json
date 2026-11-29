@@ -1,0 +1,22 @@
+{
+ "id": "pat-cors",
+ "source": "payloadsallthethings",
+ "url": "https://github.com/swisskyrepo/PayloadsAllTheThings/blob/master/CORS%20Misconfiguration/README.md",
+ "technique": "The response reflects the supplied Origin and allows credentials.",
+ "request": {
+  "method": "GET",
+  "path": "/api/me"
+ },
+ "response": {
+  "status": 200,
+  "behaviour": "echo_origin",
+  "allow_credentials": true
+ },
+ "detector": "cors_misconfig_probe",
+ "profile": {
+  "routes": {
+   "cors": "/api/me"
+  }
+ },
+ "expected": "confirmed"
+}

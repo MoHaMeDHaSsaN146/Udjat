@@ -1,0 +1,24 @@
+{
+ "id": "pat-clickjacking",
+ "source": "payloadsallthethings",
+ "url": "https://github.com/swisskyrepo/PayloadsAllTheThings/blob/master/Clickjacking/README.md",
+ "technique": "The page sets no frame-ancestors rule, so it can be framed.",
+ "request": {
+  "method": "GET",
+  "path": "/"
+ },
+ "response": {
+  "status": 200,
+  "headers": {
+   "content-type": "text/html"
+  },
+  "body": "<html><body>login</body></html>"
+ },
+ "detector": "frame_protection_probe",
+ "profile": {
+  "routes": {
+   "frame": "/"
+  }
+ },
+ "expected": "candidate"
+}

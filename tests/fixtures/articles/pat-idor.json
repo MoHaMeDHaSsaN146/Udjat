@@ -1,0 +1,26 @@
+{
+ "id": "pat-idor",
+ "source": "payloadsallthethings",
+ "url": "https://github.com/swisskyrepo/PayloadsAllTheThings/blob/master/Insecure%20Direct%20Object%20References/README.md",
+ "technique": "The record is fetched by a client-supplied id without an authorization check.",
+ "request": {
+  "method": "GET",
+  "path": "/api/invoices/1"
+ },
+ "routes": {
+  "/api/invoices/1": {
+   "status": 200,
+   "headers": {
+    "content-type": "application/json"
+   },
+   "body": "{\"id\":1,\"owner\":\"alice\",\"total\":120.5,\"email\":\"alice@example.test\"}"
+  }
+ },
+ "detector": "unauth_object_read",
+ "profile": {
+  "routes": {
+   "unauth": "/api/invoices/1"
+  }
+ },
+ "expected": "confirmed"
+}

@@ -1,0 +1,20 @@
+{
+ "id": "pat-tabnabbing",
+ "source": "payloadsallthethings",
+ "url": "https://github.com/swisskyrepo/PayloadsAllTheThings/blob/master/Tabnabbing/README.md",
+ "technique": "The link opens with the opener kept, so the new tab can rewrite the page.",
+ "request": {
+  "method": "GET",
+  "path": "/"
+ },
+ "response": {
+  "status": 200,
+  "headers": {
+   "content-type": "text/html"
+  },
+  "body": "<html><body><a href=\"https://elsewhere.example/\" target=\"_blank\">docs</a></body></html>"
+ },
+ "detector": "tabnabbing_probe",
+ "profile": {},
+ "expected": "confirmed"
+}
