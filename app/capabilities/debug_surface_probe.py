@@ -7,7 +7,7 @@ framework profiler, and ``/server-status`` is the web server's own page.  The
 signature is checked against the body, not the status code, because a catch-all
 404 page also returns 200 on many deployments.
 
-GET only, at most sixteen requests.
+GET only, at most seventeen requests.
 """
 from __future__ import annotations
 
@@ -46,6 +46,8 @@ SURFACES = (
     ("/phpmyadmin/", ("phpmyadmin", "pma_"), "phpMyAdmin console"),
     ("/CFIDE/administrator/", ("coldfusion administrator",),
      "ColdFusion administrator console"),
+    ("/sitecore/admin/login.aspx", ("sitecore",),
+     "Sitecore admin login"),
 )
 
 

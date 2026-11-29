@@ -1,0 +1,25 @@
+{
+ "id": "hacktricks-sitecore-admin-login",
+ "source": "hacktricks",
+ "url": "https://hacktricks.wiki/en/network-services-pentesting/pentesting-web/sitecore/index.html",
+ "technique": "The admin site login answers anonymously at its fixed /sitecore/admin/login.aspx path, the alternate shell login the article uses because it has no database attribute and therefore authenticates where the normal shell rejects the user (CVE-2025-34509).",
+ "request": {
+  "method": "GET",
+  "path": "/sitecore/admin/login.aspx"
+ },
+ "routes": {
+  "/sitecore/admin/login.aspx": {
+   "status": 200,
+   "headers": {
+    "content-type": "text/html"
+   },
+   "body": "<html><head><title>Sitecore</title></head><body><form id=\"LoginForm\"><input name=\"UserName\"><input name=\"Password\"></form></body></html>"
+  },
+  "*": {
+   "status": 404,
+   "body": "not found"
+  }
+ },
+ "detector": "debug_surface_probe",
+ "expected": "confirmed"
+}

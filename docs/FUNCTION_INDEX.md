@@ -923,7 +923,7 @@
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `run(ctx: Context)` | 52 | راجع التنفيذ والـcallers في الملف. |
+| `run(ctx: Context)` | 54 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/capabilities/default_credentials_probe.py
 
@@ -8878,19 +8878,20 @@
 |---|---:|---|
 | `Handler.log_message(self, *args)` | 14 | راجع التنفيذ والـcallers في الملف. |
 | `Handler.do_GET(self)` | 17 | راجع التنفيذ والـcallers في الملف. |
-| `DebugSurfaceTests.setUpClass(cls)` | 65 | راجع التنفيذ والـcallers في الملف. |
-| `DebugSurfaceTests.tearDownClass(cls)` | 72 | راجع التنفيذ والـcallers في الملف. |
-| `DebugSurfaceTests.run_at(self, base)` | 76 | راجع التنفيذ والـcallers في الملف. |
-| `DebugSurfaceTests.test_actuator_env_is_confirmed(self)` | 79 | راجع التنفيذ والـcallers في الملف. |
-| `DebugSurfaceTests.test_jboss_jmx_console_is_confirmed(self)` | 84 | راجع التنفيذ والـcallers في الملف. |
-| `DebugSurfaceTests.test_pprof_is_confirmed_when_env_is_absent(self)` | 89 | راجع التنفيذ والـcallers في الملف. |
-| `DebugSurfaceTests.test_a_catch_all_is_inconclusive(self)` | 96 | راجع التنفيذ والـcallers في الملف. |
-| `DebugSurfaceTests.test_a_clean_host_is_negative(self)` | 100 | راجع التنفيذ والـcallers في الملف. |
-| `DebugSurfaceTests.test_personabar_status_is_confirmed(self)` | 105 | راجع التنفيذ والـcallers في الملف. |
-| `DebugSurfaceTests.test_moodle_composer_manifest_is_confirmed(self)` | 110 | راجع التنفيذ والـcallers في الملف. |
-| `DebugSurfaceTests.test_a_page_that_merely_names_the_product_is_not_confirmed(self)` | 115 | راجع التنفيذ والـcallers في الملف. |
-| `DebugSurfaceTests.test_phpmyadmin_console_is_confirmed(self)` | 119 | راجع التنفيذ والـcallers في الملف. |
-| `DebugSurfaceTests.test_coldfusion_administrator_is_confirmed(self)` | 124 | راجع التنفيذ والـcallers في الملف. |
+| `DebugSurfaceTests.setUpClass(cls)` | 70 | راجع التنفيذ والـcallers في الملف. |
+| `DebugSurfaceTests.tearDownClass(cls)` | 77 | راجع التنفيذ والـcallers في الملف. |
+| `DebugSurfaceTests.run_at(self, base)` | 81 | راجع التنفيذ والـcallers في الملف. |
+| `DebugSurfaceTests.test_actuator_env_is_confirmed(self)` | 84 | راجع التنفيذ والـcallers في الملف. |
+| `DebugSurfaceTests.test_jboss_jmx_console_is_confirmed(self)` | 89 | راجع التنفيذ والـcallers في الملف. |
+| `DebugSurfaceTests.test_pprof_is_confirmed_when_env_is_absent(self)` | 94 | راجع التنفيذ والـcallers في الملف. |
+| `DebugSurfaceTests.test_a_catch_all_is_inconclusive(self)` | 101 | راجع التنفيذ والـcallers في الملف. |
+| `DebugSurfaceTests.test_a_clean_host_is_negative(self)` | 105 | راجع التنفيذ والـcallers في الملف. |
+| `DebugSurfaceTests.test_personabar_status_is_confirmed(self)` | 110 | راجع التنفيذ والـcallers في الملف. |
+| `DebugSurfaceTests.test_moodle_composer_manifest_is_confirmed(self)` | 115 | راجع التنفيذ والـcallers في الملف. |
+| `DebugSurfaceTests.test_a_page_that_merely_names_the_product_is_not_confirmed(self)` | 120 | راجع التنفيذ والـcallers في الملف. |
+| `DebugSurfaceTests.test_phpmyadmin_console_is_confirmed(self)` | 124 | راجع التنفيذ والـcallers في الملف. |
+| `DebugSurfaceTests.test_sitecore_admin_login_is_confirmed(self)` | 129 | راجع التنفيذ والـcallers في الملف. |
+| `DebugSurfaceTests.test_coldfusion_administrator_is_confirmed(self)` | 134 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_default_credentials_probe.py
 

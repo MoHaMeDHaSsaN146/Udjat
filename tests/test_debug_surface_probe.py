@@ -43,6 +43,11 @@ class Handler(http.server.BaseHTTPRequestHandler):
             body = ('<html><title>phpMyAdmin</title>'
                     '<form name="login_form"><input name="pma_username">'
                     '</form></html>')
+        elif path == "/sc/sitecore/admin/login.aspx":
+            status = 200
+            body = ('<html><title>Sitecore</title>'
+                    '<form id="LoginForm"><input name="UserName">'
+                    '</form></html>')
         elif path == "/cf/CFIDE/administrator/":
             status = 200
             body = ('<html><title>ColdFusion Administrator</title>'
@@ -120,6 +125,11 @@ class DebugSurfaceTests(unittest.TestCase):
         result = self.run_at(self.base + "/pma")
         self.assertEqual(result.verdict, "confirmed", result.evidence)
         self.assertIn("phpmyadmin", result.title.lower())
+
+    def test_sitecore_admin_login_is_confirmed(self):
+        result = self.run_at(self.base + "/sc")
+        self.assertEqual(result.verdict, "confirmed", result.evidence)
+        self.assertIn("sitecore", result.title.lower())
 
     def test_coldfusion_administrator_is_confirmed(self):
         result = self.run_at(self.base + "/cf")
