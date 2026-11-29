@@ -1,0 +1,22 @@
+{
+ "id": "hacktricks-aem-dispatcher-encoded-slash",
+ "source": "hacktricks",
+ "url": "https://hacktricks.wiki/en/network-services-pentesting/pentesting-web/aem-adobe-experience-cloud.html",
+ "technique": "The AEM Dispatcher denies /bin/querybuilder.json but an encoded first slash (/%2fbin/querybuilder.json) reaches the same servlet and returns JSON — the article's 2025 encoded-slash dispatcher bypass.",
+ "request": {
+  "method": "GET",
+  "path": "/%2fbin/querybuilder.json"
+ },
+ "routes": {
+  "*": {
+   "behaviour": "encoded_slash_bypass"
+  }
+ },
+ "detector": "path_normalization_bypass",
+ "profile": {
+  "routes": {
+   "path_bypass": "/bin/querybuilder.json"
+  }
+ },
+ "expected": "confirmed"
+}

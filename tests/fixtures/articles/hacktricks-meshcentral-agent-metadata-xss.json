@@ -1,0 +1,26 @@
+{
+ "id": "hacktricks-meshcentral-agent-metadata-xss",
+ "source": "hacktricks",
+ "url": "https://hacktricks.wiki/en/network-services-pentesting/pentesting-web/meshcentral.html",
+ "technique": "The device details panel renders agent-supplied metadata (osdesc) without encoding, so a rogue agent's value becomes stored HTML in the admin origin — the article's 2026 chain; the read-only check only proves the field is reflected raw.",
+ "request": {
+  "method": "GET",
+  "path": "/device",
+  "query": "osdesc=udjat<b>udjatmark</b>"
+ },
+ "routes": {
+  "*": {
+   "behaviour": "echo_param"
+  }
+ },
+ "detector": "reflection_probe",
+ "profile": {
+  "routes": {
+   "reflection": {
+    "path": "/device",
+    "param": "osdesc"
+   }
+  }
+ },
+ "expected": "candidate"
+}

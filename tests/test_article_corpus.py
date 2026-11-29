@@ -1136,6 +1136,23 @@ def _handler(fixture: dict):
                 self.wfile.write(body)
                 return
 
+            if behaviour == "encoded_slash_bypass":
+
+                # The dispatcher denies the literal path but an encoded first
+                # slash reaches the same servlet.
+                if split.path == "/%2fbin/querybuilder.json":
+                    body = b'{"results":[{"path":"/content/home"}]}'
+                    status = 200
+                else:
+                    body = b"denied"
+                    status = 403
+                self.send_response(status)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+                return
+
             if behaviour == "websocket_upgrade":
 
                 # A handshake the server completes for any Origin.
