@@ -1,0 +1,22 @@
+{
+ "id": "owasp-wstg-cryp-04-weak-primitives",
+ "source": "owasp",
+ "url": "https://github.com/OWASP/wstg/blob/master/document/13-Weak_Cryptography/04-Weak_Cryptographic_Primitives.md",
+ "technique": "WSTG-CRYP-04 covers weak primitives and their misuse; the object identifiers this API hands out are version-1 UUIDs, so the clock and node are recoverable and the next identifier is ordered by creation time.",
+ "request": {"method": "GET", "path": "/api/items"},
+ "routes": {
+  "/api/items": {
+   "status": 200,
+   "headers": {"content-type": "application/json"},
+   "body_json": {
+    "items": [
+     {"id": "c0a8012e-8f14-11ef-9a2b-005056a3f1d2", "name": "cable"},
+     {"id": "c0a8012e-8f15-11ef-9a2b-005056a3f1d2", "name": "adapter"}
+    ]
+   }
+  }
+ },
+ "detector": "uuid_insecurity_probe",
+ "profile": {"routes": {"uuid": "/api/items"}},
+ "expected": "candidate"
+}

@@ -1,0 +1,17 @@
+{
+ "id": "owasp-wstg-busl-10-payment-link",
+ "source": "owasp",
+ "url": "https://github.com/OWASP/wstg/blob/master/document/14-Business_Logic/10-Payment_Functionality.md",
+ "technique": "WSTG-BUSL-10: the merchant's payment page is a URL that renders the order — items, amount, address — to whoever holds it, so possession of the link is the only credential and a forwarded or logged link exposes the purchase.",
+ "request": {"method": "GET", "path": "/pay/8f14e45fceea"},
+ "routes": {
+  "/pay/8f14e45fceea": {
+   "status": 200,
+   "headers": {"content-type": "text/html"},
+   "body": "<html><body><h1>Order A-1042</h1><p>Total: 42.00 USD</p><p>Ship to: 12 Example Street</p><form action=\"/pay/8f14e45fceea/confirm\" method=\"post\"><button>Pay now</button></form></body></html>"
+  }
+ },
+ "detector": "payment_link_probe",
+ "profile": {"routes": {"payment_link": "/pay/8f14e45fceea"}},
+ "expected": "candidate"
+}

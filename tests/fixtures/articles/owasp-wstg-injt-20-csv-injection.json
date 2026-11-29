@@ -1,0 +1,25 @@
+{
+ "id": "owasp-wstg-injt-20-csv-injection",
+ "source": "owasp",
+ "url": "https://github.com/OWASP/wstg/blob/master/document/11-Injection/20-CSV_Injection.md",
+ "technique": "WSTG-INJT-20: the order export writes the caller's own value into a CSV cell without quoting or prefixing it, so a value that starts with a formula character is evaluated by the spreadsheet that opens the file.",
+ "request": {"method": "GET", "path": "/orders/export.csv"},
+ "profile": {
+  "routes": {
+   "csv_export": {"path": "/orders/export.csv", "param": "customer"}
+  }
+ },
+ "routes": {
+  "/orders/export.csv": {
+   "status": 200,
+   "headers": {"content-type": "text/csv"},
+   "body_from_query": {
+    "param": "customer",
+    "pick": "last",
+    "template": "order,customer,total\nA-1042,{value},42.00\nA-1043,bob,17.50\n"
+   }
+  }
+ },
+ "detector": "csv_injection_probe",
+ "expected": "candidate"
+}

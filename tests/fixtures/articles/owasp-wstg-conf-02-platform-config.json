@@ -1,0 +1,18 @@
+{
+ "id": "owasp-wstg-conf-02-platform-config",
+ "source": "owasp",
+ "url": "https://github.com/OWASP/wstg/blob/master/document/06-Configuration_and_Deployment_Management/02-Application_Platform_Configuration.md",
+ "technique": "WSTG-CONF-02 asks whether the platform still ships the files a default install leaves behind; this deployment serves its configuration document to anyone, and the document carries the database password by name.",
+ "request": {"method": "GET", "path": "/config/settings.yaml"},
+ "routes": {
+  "/config/settings.yaml": {
+   "status": 200,
+   "headers": {"content-type": "text/yaml"},
+   "body": "app_name: inventory\nlisten: 0.0.0.0:8080\ndebug: false\ndb_host: db.internal\ndb_user: inventory\ndb_password: hunter2\n"
+  },
+  "*": {"status": 404, "body": "Not Found"}
+ },
+ "detector": "config_disclosure_probe",
+ "profile": {"routes": {"config": "/config/settings.yaml"}},
+ "expected": "confirmed"
+}
