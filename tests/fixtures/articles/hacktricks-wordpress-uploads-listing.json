@@ -1,0 +1,33 @@
+{
+ "id": "hacktricks-wordpress-uploads-listing",
+ "source": "hacktricks",
+ "url": "https://hacktricks.wiki/en/network-services-pentesting/pentesting-web/wordpress.html",
+ "technique": "The web server leaves autoindex on for wp-content/uploads, so the month directory lists every uploaded file by name — the plugin's exports and other users' documents included.",
+ "request": {
+  "method": "GET",
+  "path": "/wp-content/uploads/2026/"
+ },
+ "profile": {
+  "routes": {
+   "directory_listing": "/wp-content/uploads/2026/"
+  }
+ },
+ "routes": {
+  "/": {
+   "status": 200,
+   "headers": {
+    "content-type": "text/html"
+   },
+   "body": "<html><body>wordpress</body></html>"
+  },
+  "/wp-content/uploads/2026/": {
+   "status": 200,
+   "headers": {
+    "content-type": "text/html"
+   },
+   "body": "<html><head><title>Index of /wp-content/uploads/2026</title></head><body><h1>Index of /wp-content/uploads/2026</h1><a href=\"../\">Parent Directory</a><a href=\"customer-export.csv\">customer-export.csv</a></body></html>"
+  }
+ },
+ "detector": "directory_listing_probe",
+ "expected": "confirmed"
+}
