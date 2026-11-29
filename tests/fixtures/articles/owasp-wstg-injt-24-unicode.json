@@ -1,0 +1,13 @@
+{
+ "id": "owasp-wstg-injt-24-unicode",
+ "source": "owasp",
+ "url": "https://github.com/OWASP/wstg/blob/master/document/11-Injection/24-Unicode_Normalization_and_Case_Mapping.md",
+ "technique": "WSTG-INJT-24's bypass: a filter sees the fullwidth `＜` (U+FF1C) and lets it through, then the compatibility form NFKC runs and the code behind it receives `<`. The echo alone shows which form the application folds into.",
+ "request": {"method": "GET", "path": "/search", "query": "term=udjat＜mark"},
+ "routes": {
+  "*": {"behaviour": "nfkc_echo"}
+ },
+ "detector": "unicode_normalization_probe",
+ "profile": {"routes": {"unicode_normalization": {"path": "/search", "param": "term"}}},
+ "expected": "candidate"
+}
