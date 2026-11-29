@@ -1,0 +1,26 @@
+{
+ "id": "hacktricks-react-api-raw-markup",
+ "source": "hacktricks",
+ "url": "https://hacktricks.wiki/en/network-services-pentesting/pentesting-web/react.html",
+ "technique": "React escapes text bindings but not dangerouslySetInnerHTML, so the article's black-box step is to send event-handler markup straight to the API the component renders: the API returns the value unencoded and the client writes it into innerHTML.",
+ "request": {
+  "method": "GET",
+  "path": "/api/reviews",
+  "query": "body=udjat-react"
+ },
+ "routes": {
+  "*": {
+   "behaviour": "echo_param"
+  }
+ },
+ "detector": "reflection_probe",
+ "profile": {
+  "routes": {
+   "reflection": {
+    "path": "/api/reviews",
+    "param": "body"
+   }
+  }
+ },
+ "expected": "candidate"
+}

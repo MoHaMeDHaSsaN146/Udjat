@@ -1,0 +1,26 @@
+{
+ "id": "hacktricks-account-takeover-unicode-email",
+ "source": "hacktricks",
+ "url": "https://hacktricks.wiki/en/pentesting-web/account-takeover.html",
+ "technique": "Registration folds the submitted address into its compatibility form, so an account created as vićtim@example.test is stored as victim@example.test - the article's unicode-email takeover where the platform normalizes what the identity provider did not.",
+ "request": {
+  "method": "GET",
+  "path": "/register/check",
+  "query": "email=vićtim@example.test"
+ },
+ "routes": {
+  "*": {
+   "behaviour": "nfkc_echo"
+  }
+ },
+ "detector": "unicode_normalization_probe",
+ "profile": {
+  "routes": {
+   "unicode_normalization": {
+    "path": "/register/check",
+    "param": "email"
+   }
+  }
+ },
+ "expected": "candidate"
+}
