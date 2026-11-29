@@ -1,0 +1,13 @@
+{
+ "id": "owasp-wstg-sess-01-session-schema",
+ "source": "owasp",
+ "url": "https://github.com/OWASP/wstg/blob/master/document/10-Session_Management/01-Session_Management_Schema.md",
+ "technique": "WSTG-SESS-01 asks whether session tokens are created in a secure and unpredictable way; here the issued token only increments between requests, so the next value can be guessed from the last one.",
+ "request": {"method": "GET", "path": "/api/csrf"},
+ "routes": {
+  "*": {"behaviour": "token_counter"}
+ },
+ "detector": "token_randomness_probe",
+ "profile": {"routes": {"token": "/api/csrf"}},
+ "expected": "candidate"
+}
