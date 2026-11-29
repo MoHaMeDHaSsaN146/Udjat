@@ -1,0 +1,30 @@
+{
+ "id": "hacktricks-firebase-open-rules",
+ "source": "hacktricks",
+ "url": "https://hacktricks.wiki/en/pentesting-web/firebase-realtime-database.html",
+ "technique": "The Realtime Database rules allow read for everyone, so the REST path that ends in .json returns the whole tree to an unauthenticated caller; adding ?auth= is unnecessary, which is what proves the rules are open.",
+ "request": {
+  "method": "GET",
+  "path": "/.json"
+ },
+ "profile": {
+  "routes": {
+   "firebase": "/.json"
+  }
+ },
+ "routes": {
+  "/.json": {
+   "status": 200,
+   "headers": {
+    "content-type": "application/json; charset=utf-8"
+   },
+   "body_json": {
+    "users": {
+     "u1": {"email": "victim@example.test", "role": "admin"}
+    }
+   }
+  }
+ },
+ "detector": "firebase_rules_probe",
+ "expected": "confirmed"
+}

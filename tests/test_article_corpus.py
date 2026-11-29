@@ -25,6 +25,7 @@ import http.server
 import importlib
 import json
 import pathlib
+import re
 import threading
 import unittest
 import urllib.parse
@@ -74,6 +75,21 @@ def _handler(fixture: dict):
             spec = _spec_for(fixture, path)
             headers = {str(k): str(v) for k, v in (spec.get("headers") or {}).items()}
             behaviour = str(spec.get("behaviour") or "")
+            if behaviour == "error_on_quote":
+                # A parser that receives an unbalanced quote answers with its
+                # own error text; the same request without it stays 200.
+                value = urllib.parse.unquote(split.query)
+                if "'" in value or "%27" in split.query:
+                    body = b"XPathException: invalid expression near '"
+                    self.send_response(500)
+                else:
+                    body = b"<html>ok</html>"
+                    self.send_response(200)
+                self.send_header("Content-Type", "text/html")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+                return
             if behaviour == "session_gate":
                 # A page that answers only to a session: 200 with the cookie,
                 # 302 to the login form without it.
@@ -142,6 +158,9 @@ def _handler(fixture: dict):
                 value = self.headers.get(str(source))
                 if value:
                     headers[str(name)] = value
+            if behaviour == "crlf_header" and re.search(r"%0d%0a|%0D%0A", self.path):
+                headers[str(spec.get("header") or "X-Udjat-Crlf")] = str(
+                    spec.get("value") or "mark")
             if behaviour == "echo_query_location":
                 query = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
                 value = (query.get(str(spec.get("param") or "url")) or [""])[0]

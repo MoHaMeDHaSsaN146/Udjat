@@ -1,0 +1,34 @@
+{
+ "id": "hacktricks-websocket-origin",
+ "source": "hacktricks",
+ "url": "https://hacktricks.wiki/en/pentesting-web/websocket-attacks.html",
+ "technique": "The socket completes its upgrade without reading Origin, so a page on another site can open it with the visitor's cookies and read the messages — the cross-site WebSocket hijacking precondition.",
+ "request": {
+  "method": "GET",
+  "path": "/ws",
+  "headers": {
+   "Upgrade": "websocket",
+   "Connection": "Upgrade",
+   "Sec-WebSocket-Key": "dGhlIHNhbXBsZSBub25jZQ==",
+   "Sec-WebSocket-Version": "13"
+  }
+ },
+ "profile": {
+  "routes": {
+   "websocket": "/ws"
+  }
+ },
+ "routes": {
+  "/ws": {
+   "status": 101,
+   "headers": {
+    "upgrade": "websocket",
+    "connection": "Upgrade",
+    "sec-websocket-accept": "s3pPLMBiTxaQ9kYGzzhZRbK+xOo="
+   },
+   "body": ""
+  }
+ },
+ "detector": "websocket_origin_probe",
+ "expected": "candidate"
+}

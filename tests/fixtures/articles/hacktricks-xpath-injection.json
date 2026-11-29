@@ -1,0 +1,22 @@
+{
+ "id": "hacktricks-xpath-injection",
+ "source": "hacktricks",
+ "url": "https://hacktricks.wiki/en/pentesting-web/xpath-injection.html",
+ "technique": "The search parameter is concatenated into an XPath expression, so a single quote breaks the expression and the parser error names the failure.",
+ "request": {
+  "method": "GET",
+  "path": "/search",
+  "query": "q=admin"
+ },
+ "response": {
+  "status": 200,
+  "behaviour": "error_on_quote"
+ },
+ "detector": "xpath_error_probe",
+ "profile": {
+  "routes": {
+   "xpath": "/search?q=admin"
+  }
+ },
+ "expected": "candidate"
+}
