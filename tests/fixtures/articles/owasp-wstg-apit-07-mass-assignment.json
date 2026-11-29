@@ -1,0 +1,17 @@
+{
+ "id": "owasp-wstg-apit-07-mass-assignment",
+ "source": "owasp",
+ "url": "https://github.com/OWASP/wstg/blob/master/document/16-API_Testing/07-API_Mass_Assignment.md",
+ "technique": "WSTG-APIT-07's API-specific vector: a PATCH on a JSON object binds every property the caller sends, so a field the GET response never offered (role, balance) is written and read back from the same object.",
+ "request": {"method": "PATCH", "path": "/api/users/1", "body": {"role": "admin"}},
+ "routes": {
+  "*": {"behaviour": "writable_object"}
+ },
+ "allow_state_change": true,
+ "detector": "mass_assignment_probe",
+ "profile": {
+  "routes": {"object": "/api/users/1"},
+  "objects": {"object": "1"}
+ },
+ "expected": "candidate"
+}

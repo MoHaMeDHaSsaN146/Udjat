@@ -1,0 +1,17 @@
+{
+ "id": "owasp-wstg-athn-02-lockout",
+ "source": "owasp",
+ "url": "https://github.com/OWASP/wstg/blob/master/document/08-Authentication/02-Weak_Lock_Out_Mechanism.md",
+ "technique": "WSTG-ATHN-02: the lockout must survive distributed attempts, and this login answers every failed attempt from three different source addresses with the same message and never locks the account, so the protection is address-scoped or absent.",
+ "request": {"method": "POST", "path": "/login", "body": {"username": "udjat-tester", "password": "wrong"}},
+ "routes": {
+  "*": {"behaviour": "no_lockout"}
+ },
+ "detector": "account_lockout_scope_probe",
+ "profile": {
+  "routes": {"login": "/login"},
+  "objects": {"test_username": "udjat-tester"}
+ },
+ "allow_state_change": true,
+ "expected": "candidate"
+}
