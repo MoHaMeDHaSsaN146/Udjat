@@ -1,0 +1,27 @@
+{
+ "id": "portswigger-host-header-reset-dangling",
+ "source": "hacktricks",
+ "url": "https://portswigger.net/web-security/host-header/exploiting/password-reset-poisoning/lab-host-header-password-reset-poisoning-via-dangling-markup",
+ "technique": "The reset mail builds its link from the request host, so a supplied header puts the attacker host inside the message; the baseline page prints the site own host.",
+ "request": {
+  "method": "GET",
+  "path": "/accounts/password_reset/"
+ },
+ "profile": {
+  "routes": {
+   "host_header": "/accounts/password_reset/"
+  }
+ },
+ "routes": {
+  "/accounts/password_reset/": {
+   "status": 200,
+   "headers": {
+    "content-type": "text/html"
+   },
+   "body_from_header": "X-Forwarded-Host",
+   "fallback_body": "<html><body><form action=\"/accounts/password_reset/\" method=\"post\"></form></body></html>"
+  }
+ },
+ "detector": "host_header_probe",
+ "expected": "candidate"
+}
