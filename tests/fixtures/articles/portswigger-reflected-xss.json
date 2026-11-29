@@ -1,0 +1,15 @@
+{
+ "id": "portswigger-reflected-xss",
+ "source": "portswigger",
+ "url": "https://portswigger.net/web-security/cross-site-scripting/reflected",
+ "technique": "A search term arrives in the query string and the page writes it straight into the HTML body: the response carries the caller's markup as markup, so any tag placed after the term renders in the visitor's session.",
+ "request": {"method": "GET", "path": "/search?term=gift"},
+ "routes": {
+  "*": {"behaviour": "echo_param"}
+ },
+ "detector": "reflection_probe",
+ "profile": {
+  "routes": {"reflection": {"path": "/search", "param": "term"}}
+ },
+ "expected": "candidate"
+}
