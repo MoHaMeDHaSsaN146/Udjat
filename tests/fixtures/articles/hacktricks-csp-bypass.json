@@ -1,0 +1,26 @@
+{
+ "id": "hacktricks-csp-bypass",
+ "source": "hacktricks",
+ "url": "https://book.hacktricks.wiki/en/pentesting-web/content-security-policy-csp-bypass/index.html",
+ "technique": "The reflected value reaches a context the policy still permits.",
+ "request": {
+  "method": "GET",
+  "path": "/suggestions",
+  "query": "stockrecommendation=udjat<b>udjatmark</b>"
+ },
+ "routes": {
+  "*": {
+   "behaviour": "echo_param"
+  }
+ },
+ "detector": "reflection_probe",
+ "profile": {
+  "routes": {
+   "reflection": {
+    "path": "/suggestions",
+    "param": "stockrecommendation"
+   }
+  }
+ },
+ "expected": "candidate"
+}

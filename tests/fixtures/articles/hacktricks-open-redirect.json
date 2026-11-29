@@ -1,8 +1,8 @@
 {
  "id": "hacktricks-open-redirect",
  "source": "hacktricks",
- "url": "https://hacktricks.wiki/en/pentesting-web/open-redirect.html",
- "technique": "A redirect parameter reaches Location unchanged, so a protocol-relative value leaves the site.",
+ "url": "https://book.hacktricks.wiki/en/pentesting-web/open-redirect.html",
+ "technique": "The next parameter is used as the Location target without an allow-list.",
  "request": {
   "method": "GET",
   "path": "/redirect",

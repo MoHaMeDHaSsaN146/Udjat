@@ -1,32 +1,25 @@
 {
  "id": "hacktricks-login-bypass",
  "source": "hacktricks",
- "url": "https://hacktricks.wiki/en/pentesting-web/login-bypass.html",
- "technique": "The login form accepts the default administrative pair and answers with a session cookie, so the deployment never changed its seed credentials (run only against the declared test account).",
+ "url": "https://book.hacktricks.wiki/en/pentesting-web/login-bypass/sql-login-bypass.html",
+ "technique": "The login query error appears in the response for a malformed identifier.",
  "request": {
-  "method": "POST",
-  "path": "/login"
+  "method": "GET",
+  "path": "/catalog/item",
+  "query": "id=1"
  },
- "response": {
-  "status": 302,
-  "headers": {
-   "content-type": "text/html",
-   "set-cookie": "session=abc123; Path=/",
-   "location": "/dashboard"
-  },
-  "body": ""
- },
- "detector": "default_credentials_probe",
- "profile": {
-  "routes": {
-   "login": "/login"
-  },
-  "settings": {
-   "default_credentials": [
-    "admin:admin"
-   ]
+ "routes": {
+  "*": {
+   "behaviour": "db_error_on_non_numeric",
+   "param": "id",
+   "error": "Microsoft JET Database Engine error '80040e07'\nData type mismatch in criteria expression.\n/checkout/item.asp, line 42"
   }
  },
- "expected": "candidate",
- "allow_state_change": true
+ "detector": "verbose_error_probe",
+ "profile": {
+  "routes": {
+   "verbose_error": "/catalog/item"
+  }
+ },
+ "expected": "confirmed"
 }
