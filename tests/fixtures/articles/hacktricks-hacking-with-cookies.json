@@ -1,0 +1,21 @@
+{
+ "id": "hacktricks-hacking-with-cookies",
+ "source": "hacktricks",
+ "url": "https://hacktricks.wiki/en/pentesting-web/hacking-with-cookies/index.html",
+ "technique": "The server sets a __Host- prefixed cookie without Secure, so the browser drops it and the prefix guarantee is void.",
+ "request": {
+  "method": "GET",
+  "path": "/"
+ },
+ "response": {
+  "status": 200,
+  "headers": {
+   "content-type": "text/html",
+   "set-cookie": "__Host-session=abc; Path=/"
+  },
+  "body": "<html>ok</html>"
+ },
+ "detector": "cookie_prefix_probe",
+ "profile": {},
+ "expected": "candidate"
+}

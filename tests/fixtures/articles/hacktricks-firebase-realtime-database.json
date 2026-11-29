@@ -1,0 +1,25 @@
+{
+ "id": "hacktricks-firebase-realtime-database",
+ "source": "hacktricks",
+ "url": "https://hacktricks.wiki/en/pentesting-web/firebase-realtime-database.html",
+ "technique": "The Realtime Database answers /.json without a token, so the key tree is readable anonymously.",
+ "request": {
+  "method": "GET",
+  "path": "/.json",
+  "query": "shallow=true"
+ },
+ "response": {
+  "status": 200,
+  "headers": {
+   "content-type": "application/json"
+  },
+  "body": "{\"users\":true,\"orders\":true}"
+ },
+ "detector": "firebase_rules_probe",
+ "profile": {
+  "settings": {
+   "firebase_url": "{base}"
+  }
+ },
+ "expected": "confirmed"
+}

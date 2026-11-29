@@ -1,14 +1,28 @@
 """One parametrized test over every article fixture.
 
-Each fixture records what the article shows — the request and the response the
-server gave — and the verdict the technique implies.  The stub replays that
-response, the detector runs against it, and the verdict is compared.  The
-fixture is never adjusted to match the detector: a mismatch is a detector gap,
-reported as a failure here and fixed by a general improvement.
+Each fixture records what the article shows — the request the technique sends
+and the response the server gave — and the verdict that technique implies.  The
+stub replays that response, the detector runs against it, and the verdict is
+compared.  The fixture is never adjusted to match the detector: a mismatch is a
+detector gap, reported as a failure here and fixed by a general improvement.
+
+A response spec may be static (``status``/``headers``/``body``) or reactive:
+
+* ``echo_headers``: response header -> request header whose value is copied, so
+  a technique that reflects the caller's ``Origin`` or ``Host`` is modelled
+  faithfully instead of being frozen at one value;
+* ``behaviour: echo_origin``: the CORS shape — echo ``Origin`` into
+  ``Access-Control-Allow-Origin``, and add ``Access-Control-Allow-Credentials``
+  when the spec sets ``allow_credentials``;
+* ``body_json``: a JSON body, serialised with the matching content type.
+
+``routes`` maps a path to its own spec; ``*`` is the fallback, and
+``fixture["response"]`` is the default when neither matches.
 """
 from __future__ import annotations
 
 import http.server
+import importlib
 import json
 import pathlib
 import threading
@@ -19,16 +33,17 @@ import urllib.request
 from app.capabilities.base import Context
 
 FIXTURES = pathlib.Path("tests/fixtures/articles")
+VERDICTS = ("confirmed", "candidate", "negative", "inconclusive", "blocked")
 
 
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
-    """Keep the 3xx: a redirect's whole evidence is the Location header."""
+    """The production transport reads the first hop instead of following it."""
 
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         return None
 
 
-OPENER = urllib.request.build_opener(_NoRedirect)
+OPENER = urllib.request.build_opener(_NoRedirect).open
 
 
 def _load() -> list[dict]:
@@ -42,10 +57,13 @@ def _load() -> list[dict]:
     return items
 
 
-def _handler(fixture: dict):
-    default = fixture.get("response") or {}
+def _spec_for(fixture: dict, path: str) -> dict:
     routes = {str(k): v for k, v in (fixture.get("routes") or {}).items()}
+    spec = routes.get(path) or routes.get("*") or fixture.get("response") or {}
+    return spec if isinstance(spec, dict) else {}
 
+
+def _handler(fixture: dict):
     class Handler(http.server.BaseHTTPRequestHandler):
         def log_message(self, *args):
             pass
@@ -53,33 +71,46 @@ def _handler(fixture: dict):
         def _serve(self):
             split = urllib.parse.urlsplit(self.path)
             path = split.path
-            spec = routes.get(path) or routes.get("*") or default
-            behaviour = str(spec.get("behaviour") or "static")
-            if behaviour == "echo_query_location":
-                # The article's server sends the caller's value back as the
-                # redirect target; the stub reproduces that one behaviour.
-                param = str(spec.get("param") or "url")
-                value = urllib.parse.parse_qs(split.query).get(param, [""])[0]
-                self.send_response(302)
-                self.send_header("Location", value or "/")
-                self.send_header("Content-Length", "0")
+            spec = _spec_for(fixture, path)
+            headers = {str(k): str(v) for k, v in (spec.get("headers") or {}).items()}
+            behaviour = str(spec.get("behaviour") or "")
+            if behaviour == "traversal_read":
+                # The article's download route joins the parameter to its
+                # directory: a value with parent segments reaches the root file.
+                value = urllib.parse.parse_qs(split.query).get("file", [""])[0]
+                if ".." in value and value.endswith("robots.txt"):
+                    body, status = b"User-agent: *\nDisallow: /admin\n", 200
+                else:
+                    body, status = b"not found", 404
+                self.send_response(status)
+                self.send_header("Content-Type", "text/plain")
+                self.send_header("Content-Length", str(len(body)))
                 self.end_headers()
+                self.wfile.write(body)
                 return
             if behaviour == "echo_origin":
-                origin = self.headers.get("Origin") or ""
-                self.send_response(200)
-                self.send_header("Content-Type", "application/json")
+                origin = self.headers.get("Origin")
                 if origin:
-                    self.send_header("Access-Control-Allow-Origin", origin)
-                    self.send_header("Access-Control-Allow-Credentials", "true")
-                self.send_header("Content-Length", "2")
-                self.end_headers()
-                self.wfile.write(b"{}")
-                return
-            body = str(spec.get("body") or "").encode()
+                    headers["Access-Control-Allow-Origin"] = origin
+                    if spec.get("allow_credentials"):
+                        headers["Access-Control-Allow-Credentials"] = "true"
+            for name, source in (spec.get("echo_headers") or {}).items():
+                value = self.headers.get(str(source))
+                if value:
+                    headers[str(name)] = value
+            if behaviour == "echo_query_location":
+                query = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
+                value = (query.get(str(spec.get("param") or "url")) or [""])[0]
+                if value:
+                    headers[str(spec.get("header") or "Location")] = value
+            if "body_json" in spec:
+                body = json.dumps(spec["body_json"]).encode()
+                headers.setdefault("Content-Type", "application/json")
+            else:
+                body = str(spec.get("body") or "").encode()
             self.send_response(int(spec.get("status") or 200))
-            for key, value in (spec.get("headers") or {}).items():
-                self.send_header(str(key), str(value))
+            for key, value in headers.items():
+                self.send_header(key, value)
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()
             self.wfile.write(body)
@@ -87,6 +118,7 @@ def _handler(fixture: dict):
         do_GET = _serve
         do_POST = _serve
         do_HEAD = _serve
+        do_PUT = _serve
 
     return Handler
 
@@ -99,21 +131,23 @@ class ArticleCorpusTests(unittest.TestCase):
             with self.subTest(fixture=fixture["_file"]):
                 for key in ("id", "source", "url", "technique", "detector", "expected"):
                     self.assertIn(key, fixture, fixture["_file"])
-                self.assertIn(fixture["expected"],
-                              ("confirmed", "candidate", "negative", "inconclusive", "blocked"))
+                self.assertIn(fixture["expected"], VERDICTS, fixture["_file"])
+                self.assertTrue((FIXTURES.parent.parent.parent /
+                                 "app" / "capabilities").is_dir())
 
     def test_every_fixture_reaches_its_verdict(self):
-        import importlib
-
         for fixture in self.fixtures:
             with self.subTest(fixture=fixture["_file"]):
-                module = importlib.import_module(f"app.capabilities.{fixture['detector']}")
-                server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), _handler(fixture))
+                module = importlib.import_module(
+                    f"app.capabilities.{fixture['detector']}")
+                server = http.server.ThreadingHTTPServer(
+                    ("127.0.0.1", 0), _handler(fixture))
                 threading.Thread(target=server.serve_forever, daemon=True).start()
                 try:
                     base = f"http://127.0.0.1:{server.server_port}"
-                    profile = fixture.get("profile") or {}
-                    context = Context(base, profile=profile, opener=OPENER.open)
+                    profile = json.loads(json.dumps(fixture.get("profile") or {})
+                                         .replace("{base}", base))
+                    context = Context(base, profile=profile, opener=OPENER)
                     results = module.run(context)
                     verdicts = {str(r.verdict) for r in results}
                     self.assertIn(fixture["expected"], verdicts,

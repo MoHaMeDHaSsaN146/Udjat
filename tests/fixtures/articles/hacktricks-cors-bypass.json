@@ -9,7 +9,8 @@
  },
  "response": {
   "status": 200,
-  "behaviour": "echo_origin"
+  "behaviour": "echo_origin",
+  "allow_credentials": true
  },
  "detector": "cors_misconfig_probe",
  "profile": {
