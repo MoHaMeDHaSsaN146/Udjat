@@ -1,0 +1,11 @@
+{
+ "id": "portswigger-xss-canonical-link-tag",
+ "source": "portswigger",
+ "url": "https://portswigger.net/web-security/cross-site-scripting/contexts/lab-canonical-link-tag",
+ "technique": "The page writes the request path into a canonical link tag, so markup that closes the attribute is reflected into an element the browser parses as part of the page head.",
+ "request": {"method": "GET", "path": "/", "query": "q=udjat"},
+ "routes": {"*": {"behaviour": "echo_param"}},
+ "detector": "reflection_probe",
+ "profile": {"routes": {"reflection": {"path": "/", "param": "q"}}},
+ "expected": "candidate"
+}

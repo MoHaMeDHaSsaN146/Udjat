@@ -1,0 +1,11 @@
+{
+ "id": "portswigger-xss-reflected-html-context",
+ "source": "portswigger",
+ "url": "https://portswigger.net/web-security/cross-site-scripting/reflected/lab-html-context-nothing-encoded",
+ "technique": "The search term is written into the HTML body with no encoding at all, which is the lab's baseline case for reflected markup reaching the parser.",
+ "request": {"method": "GET", "path": "/", "query": "search=udjat<b>udjatmark</b>"},
+ "routes": {"*": {"behaviour": "echo_param"}},
+ "detector": "reflection_probe",
+ "profile": {"routes": {"reflection": {"path": "/", "param": "search"}}},
+ "expected": "candidate"
+}
