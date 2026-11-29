@@ -1,0 +1,25 @@
+id: xslt-injection
+category: INPVAL
+trigger:
+  indicator: "A value reaches an XSLT transform the server runs, and the processor reports its own vendor"
+  context: "a report, feed, print view or export that applies a stylesheet; the benign string is the control"
+keywords: ["capabilityxsltinjectionprobe", "xslt", "transform", "stylesheet", "injection", "xml"]
+technique: "Send one benign stylesheet string, then system-property('xsl:vendor') and system-property('xsl:version'). A processor name (libxslt, Saxon, Xalan, MSXML) that the baseline does not carry proves the caller's stylesheet ran. No document(), no file read, no external reference."
+tool_hint: "curl -s 'https://<target>/report?sheet=%3Cxsl%3Avalue-of+select%3D%22system-property(%27xsl%3Avendor%27)%22%2F%3E'"
+confidence: medium
+severity: medium
+auto_try: false
+requires_second_confirmation: false
+source: "writeup: HackTricks XSLT Server Side Injection — https://hacktricks.wiki/en/pentesting-web/xslt-server-side-injection-extensible-stylesheet-language-transformations.html"
+notes: "Read-only: three GETs and only system-property(). Reading a local file through document() is a manual step with its own approval."
+steps:
+  - "Start from the capability finding; it names the parameter and the processor."
+  - "Repeat the vendor lookup and confirm the baseline carries no processor name."
+  - "Report the parameter and processor; leave document() and extension functions manual."
+verification:
+  true_positive: "The response names an XSLT processor that the benign baseline does not carry."
+  false_positive: "A reflected stylesheet, a footer that names a processor, or an escaped value."
+references:
+  - "https://hacktricks.wiki/en/pentesting-web/xslt-server-side-injection-extensible-stylesheet-language-transformations.html"
+  - "https://cwe.mitre.org/data/definitions/91.html"
+tier: tested

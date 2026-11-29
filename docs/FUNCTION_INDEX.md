@@ -1728,6 +1728,14 @@
 |---|---:|---|
 | `run(ctx: Context)` | 34 | راجع التنفيذ والـcallers في الملف. |
 
+## app/capabilities/xslt_injection_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_param(ctx: Context)` | 35 | راجع التنفيذ والـcallers في الملف. |
+| `_with(url: str, name: str, value: str)` | 48 | راجع التنفيذ والـcallers في الملف. |
+| `run(ctx: Context)` | 59 | راجع التنفيذ والـcallers في الملف. |
+
 ## app/capabilities/xssi_probe.py
 
 | الدالة / method | السطر | الوصف |
@@ -7106,8 +7114,8 @@
 | `_handler(fixture: dict)` | 162 | راجع التنفيذ والـcallers في الملف. |
 | `_handler.Handler.log_message(self, *args)` | 169 | راجع التنفيذ والـcallers في الملف. |
 | `_handler.Handler._serve(self)` | 175 | راجع التنفيذ والـcallers في الملف. |
-| `ArticleCorpusTests.test_every_fixture_is_well_formed(self)` | 1828 | راجع التنفيذ والـcallers في الملف. |
-| `ArticleCorpusTests.test_every_fixture_reaches_its_verdict(self)` | 1846 | راجع التنفيذ والـcallers في الملف. |
+| `ArticleCorpusTests.test_every_fixture_is_well_formed(self)` | 1857 | راجع التنفيذ والـcallers في الملف. |
+| `ArticleCorpusTests.test_every_fixture_reaches_its_verdict(self)` | 1875 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_auth_crawl_har.py
 
@@ -10656,10 +10664,10 @@
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `NewCapabilitySuggestionTests.setUpClass(cls)` | 60 | راجع التنفيذ والـcallers في الملف. |
-| `NewCapabilitySuggestionTests.rows(self, module, category, title, evidence, path)` | 64 | راجع التنفيذ والـcallers في الملف. |
-| `NewCapabilitySuggestionTests.test_every_round_one_capability_matches_its_playbook(self)` | 70 | راجع التنفيذ والـcallers في الملف. |
-| `NewCapabilitySuggestionTests.test_the_capability_name_is_the_evidence_anchor(self)` | 80 | راجع التنفيذ والـcallers في الملف. |
+| `NewCapabilitySuggestionTests.setUpClass(cls)` | 65 | راجع التنفيذ والـcallers في الملف. |
+| `NewCapabilitySuggestionTests.rows(self, module, category, title, evidence, path)` | 69 | راجع التنفيذ والـcallers في الملف. |
+| `NewCapabilitySuggestionTests.test_every_round_one_capability_matches_its_playbook(self)` | 75 | راجع التنفيذ والـcallers في الملف. |
+| `NewCapabilitySuggestionTests.test_the_capability_name_is_the_evidence_anchor(self)` | 85 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_nosql_operator_probe.py
 
@@ -16450,6 +16458,19 @@
 | `XPathProbeTests.test_baseline_error_cannot_be_attributed_to_the_quote(self)` | 43 | راجع التنفيذ والـcallers في الملف. |
 | `XPathProbeTests.test_unexplained_5xx_is_not_confirmed(self)` | 48 | راجع التنفيذ والـcallers في الملف. |
 | `XPathProbeTests.test_registry_and_input_spec_are_wired(self)` | 53 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_xslt_injection_probe.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `Handler.log_message(self, *args)` | 15 | راجع التنفيذ والـcallers في الملف. |
+| `Handler.do_GET(self)` | 18 | راجع التنفيذ والـcallers في الملف. |
+| `XsltInjectionTests.setUpClass(cls)` | 37 | راجع التنفيذ والـcallers في الملف. |
+| `XsltInjectionTests.tearDownClass(cls)` | 43 | راجع التنفيذ والـcallers في الملف. |
+| `XsltInjectionTests.verdict(self, prefix='')` | 47 | راجع التنفيذ والـcallers في الملف. |
+| `XsltInjectionTests.test_a_reporting_processor_confirms(self)` | 53 | راجع التنفيذ والـcallers في الملف. |
+| `XsltInjectionTests.test_an_escaped_stylesheet_is_negative(self)` | 58 | راجع التنفيذ والـcallers في الملف. |
+| `XsltInjectionTests.test_without_a_route_it_refuses(self)` | 62 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_xssi_probe.py
 

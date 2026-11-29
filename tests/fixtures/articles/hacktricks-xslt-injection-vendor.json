@@ -1,0 +1,27 @@
+{
+ "id": "hacktricks-xslt-injection-vendor",
+ "source": "hacktricks",
+ "url": "https://hacktricks.wiki/en/pentesting-web/xslt-server-side-injection-extensible-stylesheet-language-transformations.html",
+ "technique": "The report endpoint runs the caller's stylesheet, so system-property('xsl:vendor') comes back with the processor's own name \u2014 the article's first step, which proves the transform executes before any document() read is attempted.",
+ "request": {
+  "method": "GET",
+  "path": "/report",
+  "query": "sheet=udjat"
+ },
+ "routes": {
+  "*": {
+   "behaviour": "xslt_transform",
+   "param": "sheet"
+  }
+ },
+ "detector": "xslt_injection_probe",
+ "profile": {
+  "routes": {
+   "xslt": {
+    "path": "/report",
+    "param": "sheet"
+   }
+  }
+ },
+ "expected": "confirmed"
+}

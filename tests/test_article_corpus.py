@@ -1348,6 +1348,35 @@ def _handler(fixture: dict):
 
                 return
 
+            if behaviour == "xslt_transform":
+
+                # The endpoint runs the caller's stylesheet: a system-property
+                # lookup reports the processor, anything else renders empty.
+
+                values = urllib.parse.parse_qs(split.query, keep_blank_values=True)
+
+                raw = (values.get(str(spec.get("param") or "sheet")) or [""])[0]
+
+                if "system-property" in raw and "xsl:vendor" in raw:
+
+                    body = str(spec.get("vendor") or "libxslt 1.1.35").encode()
+
+                else:
+
+                    body = b"<empty/>"
+
+                self.send_response(200)
+
+                self.send_header("Content-Type", "text/html")
+
+                self.send_header("Content-Length", str(len(body)))
+
+                self.end_headers()
+
+                self.wfile.write(body)
+
+                return
+
             if behaviour == "quote_total":
 
                 # A preview that prices a basket: total = unit price * the

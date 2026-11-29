@@ -201,6 +201,7 @@
 - `app/capabilities/websocket_upgrade_probe.py` — Does the endpoint complete a WebSocket handshake?
 - `app/capabilities/xml_tag_injection_probe.py` — Does a value reach a server-built XML document without escaping?
 - `app/capabilities/xpath_error_probe.py` — Does a quote in a parameter reach an XPath parser?
+- `app/capabilities/xslt_injection_probe.py` — Does a value reach an XSLT transform the server runs?
 - `app/capabilities/xssi_probe.py` — A JSON document a browser will execute as a script from another origin.
 - `app/capabilities/xxe_entity_probe.py` — Does an XML entity get expanded by the parser that reads the body?
 - `app/capture_hints.py` — Passive link hints: the few VALUES a response may disclose that pivot to
@@ -1222,6 +1223,7 @@
 - `tests/test_xml_tag_injection_probe.py` — XML tag injection: a parser error, a reflected element, an escaped control.
 - `tests/test_xpath_error_probe.py` — XPath errors: quote-only marker, a marker that always fires, a hardened twin.
 - `tests/test_xpath_probe.py` — XPath injection: an error differential, never a guessed verdict.
+- `tests/test_xslt_injection_probe.py` — XSLT injection: the processor reports itself, and an escaped control.
 - `tests/test_xssi_probe.py` — Four JSON surfaces: bare, prefixed, nosniff, and not JSON.
 - `tests/test_xxe_entity_probe.py` — Internal entity: expanded, DOCTYPE refused, and a route that echoes the body.
 - `tests/test_xxe_file_read.py` — The file-read XXE check must prove a difference, not assert one.
@@ -1857,6 +1859,7 @@ CREATE TABLE IF NOT EXISTS playbook_experience (
 - `playbooks/wsdl-endpoint.yaml`
 - `playbooks/xml-tag-injection.yaml`
 - `playbooks/xpath-injection.yaml`
+- `playbooks/xslt-injection.yaml`
 - `playbooks/xxe-file-read.yaml`
 - `playbooks/xxe-oob-probe.yaml`
 - `playbooks/xxe-php-filter-source.yaml`

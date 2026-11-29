@@ -41,6 +41,11 @@ CASES = (
      "78 bytes; this endpoint exposes configuration, runtime state or "
      "profiling data that is not part of the app",
      "/API/PersonaBar/GetStatus"),
+    ("xslt-injection", "xslt_injection_probe", "INPVAL",
+     "The caller's XSLT is executed by the server",
+     "parameter='sheet'; baseline=200; vendor=200 [libxslt]; "
+     "system-property() reported the processor's own vendor",
+     "/report"),
     ("xml-tag-injection", "xml_tag_injection_probe", "INPVAL",
      "A value reaches an XML document without escaping",
      "parameter='name'; baseline=200; lt=500 [SAXParseException]; "

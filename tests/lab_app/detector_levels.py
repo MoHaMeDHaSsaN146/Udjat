@@ -142,6 +142,28 @@ class Handler(http.server.BaseHTTPRequestHandler):
                               f"<html><body>{value}</body></html>")
             return self._send(200, body.encode(), "text/html")
 
+        # 1f. XSLT transform -----------------------------------------------
+        if path in ("/l1/xslt", "/l2/transform", "/l3/transform", "/h/xslt"):
+            name = {"l1": "sheet", "l2": "template", "l3": "doc",
+                    "h": "sheet"}[path.split("/")[1]]
+            value = self._param(query, name)
+            if path.startswith("/h/"):
+                escaped = value.replace("<", "&lt;").replace(">", "&gt;")
+                return self._send(200,
+                                  f"<html><body>{escaped}</body></html>".encode(),
+                                  "text/html")
+            if "system-property" in value and "xsl:vendor" in value:
+                vendor = "Saxon-HE" if path.startswith("/l2/") else "libxslt"
+                if path.startswith("/l3/"):
+                    return self._json(200, {"output": vendor + " 1.1"})
+                return self._send(
+                    200, f"<html><body>{vendor}</body></html>".encode(),
+                    "text/html")
+            if path.startswith("/l3/"):
+                return self._json(200, {"output": "<empty/>"})
+            return self._send(200, b"<html><body><empty/></body></html>",
+                              "text/html")
+
         # 1e. XML tag injection --------------------------------------------
         if path in ("/l1/xml", "/l2/record", "/l3/envelope", "/h/xml"):
             name = {"l1": "name", "l2": "field", "l3": "doc",
@@ -500,6 +522,22 @@ CASES = (
         },
         "expect": {"L1": "confirmed", "L2": "confirmed", "L3": "confirmed",
                    "control": "negative"},
+    },
+    {
+        "id": "xslt_injection_probe",
+        "module": "xslt_injection_probe",
+        "levels": {
+            "L1": {"profile": {"routes": {"xslt": {
+                "path": "/l1/xslt", "param": "sheet"}}}},
+            "L2": {"profile": {"routes": {"xslt": {
+                "path": "/l2/transform", "param": "template"}}}},
+            "L3": {"profile": {"routes": {"xslt": {
+                "path": "/l3/transform", "param": "doc"}}}},
+            "control": {"profile": {"routes": {"xslt": {
+                "path": "/h/xslt", "param": "sheet"}}}},
+        },
+        "expect": {"L1": "confirmed", "L2": "confirmed",
+                   "L3": "confirmed", "control": "negative"},
     },
     {
         "id": "xml_tag_injection_probe",
