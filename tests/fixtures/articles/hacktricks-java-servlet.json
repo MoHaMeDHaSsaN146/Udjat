@@ -1,0 +1,25 @@
+{
+ "id": "hacktricks-java-servlet",
+ "source": "hacktricks",
+ "url": "https://book.hacktricks.wiki/en/network-services-pentesting/pentesting-web/java-servlet-filter-memory-shells.html",
+ "technique": "The servlet filter path executes the injected command.",
+ "request": {
+  "method": "GET",
+  "path": "/cgi-bin/status",
+  "query": "cmd='"
+ },
+ "routes": {
+  "*": {
+   "behaviour": "shell_error_on_quote"
+  }
+ },
+ "detector": "command_injection_probe",
+ "profile": {
+  "settings": {
+   "command_params": [
+    "cmd"
+   ]
+  }
+ },
+ "expected": "candidate"
+}

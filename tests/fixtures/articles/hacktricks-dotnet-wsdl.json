@@ -1,0 +1,21 @@
+{
+ "id": "hacktricks-dotnet-wsdl",
+ "source": "hacktricks",
+ "url": "https://book.hacktricks.wiki/en/network-services-pentesting/pentesting-web/dotnet-soap-wsdl-client-exploitation.html",
+ "technique": "The SOAP client resolves the external entity in the request body.",
+ "request": {
+  "method": "POST",
+  "path": "/api"
+ },
+ "response": {
+  "status": 200,
+  "behaviour": "xxe_echo"
+ },
+ "detector": "xxe_entity_probe",
+ "profile": {
+  "routes": {
+   "xxe": "/api"
+  }
+ },
+ "expected": "candidate"
+}
