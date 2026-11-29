@@ -1,0 +1,15 @@
+{
+ "id": "portswigger-deserialization-ruby",
+ "source": "portswigger",
+ "url": "https://portswigger.net/web-security/deserialization/exploiting/lab-deserialization-exploiting-ruby-deserialization-using-a-documented-gadget-chain",
+ "technique": "The lab hands the client a Ruby Marshal stream in a cookie and loads whatever comes back, which is what makes the documented gadget usable; the unit records the `BAhJ` signature and builds nothing.",
+ "request": {"method": "GET", "path": "/"},
+ "response": {
+  "status": 200,
+  "headers": {"content-type": "text/html", "set-cookie": "session=BAhJIhNVc2VyOjpQcm9maWxlBjoGRVQ=--9a2f1c; Path=/"},
+  "body": "<html>ok</html>"
+ },
+ "detector": "serialized_blob_probe",
+ "profile": {"routes": {"deser": "/"}},
+ "expected": "candidate"
+}

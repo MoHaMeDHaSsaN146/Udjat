@@ -1,0 +1,11 @@
+{
+ "id": "portswigger-xxe-ssrf",
+ "source": "portswigger",
+ "url": "https://portswigger.net/web-security/xxe/lab-exploiting-xxe-to-perform-ssrf",
+ "technique": "The XML parser resolves an external entity whose URL points at another host, so the server itself makes the request and returns what it fetched.",
+ "request": {"method": "POST", "path": "/product/stock"},
+ "response": {"status": 200, "behaviour": "xxe_echo"},
+ "detector": "xxe_entity_probe",
+ "profile": {"routes": {"xxe": "/product/stock"}},
+ "expected": "candidate"
+}
