@@ -1,0 +1,28 @@
+{
+ "id": "payloadsallthethings-negative-quantity",
+ "source": "payloadsallthethings",
+ "url": "https://github.com/swisskyrepo/PayloadsAllTheThings/blob/master/Business%20Logic%20Errors/README.md",
+ "technique": "The cart preview prices a basket as unit price times the quantity it is given and never rejects a negative quantity, so quantity=-1 makes the server compute a total below zero instead of refusing it.",
+ "request": {
+  "method": "GET",
+  "path": "/cart/quote",
+  "query": "quantity=1"
+ },
+ "routes": {
+  "*": {
+   "behaviour": "quote_total",
+   "param": "quantity",
+   "price": 9.99
+  }
+ },
+ "detector": "negative_quantity_probe",
+ "profile": {
+  "routes": {
+   "quote": {
+    "path": "/cart/quote",
+    "param": "quantity"
+   }
+  }
+ },
+ "expected": "candidate"
+}

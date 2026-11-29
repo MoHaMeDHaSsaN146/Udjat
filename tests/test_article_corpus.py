@@ -1199,6 +1199,39 @@ def _handler(fixture: dict):
                 self.wfile.write(body)
                 return
 
+            if behaviour == "quote_total":
+
+                # A preview that prices a basket: total = unit price * the
+                # quantity it is given, with no lower bound on the quantity.
+
+                values = urllib.parse.parse_qs(split.query, keep_blank_values=True)
+
+                raw = (values.get(str(spec.get("param") or "quantity")) or [""])[0]
+
+                try:
+
+                    quantity = int(raw)
+
+                except ValueError:
+
+                    quantity = 1
+
+                price = float(spec.get("price") or 9.99)
+
+                body = json.dumps({"total": round(price * quantity, 2)}).encode()
+
+                self.send_response(200)
+
+                self.send_header("Content-Type", "application/json")
+
+                self.send_header("Content-Length", str(len(body)))
+
+                self.end_headers()
+
+                self.wfile.write(body)
+
+                return
+
             if behaviour == "prefix_traversal_bypass":
 
                 # A front end allow-lists a public prefix and leaves the dot
