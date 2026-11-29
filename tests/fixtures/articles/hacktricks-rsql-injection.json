@@ -1,0 +1,25 @@
+{
+ "id": "hacktricks-rsql-injection",
+ "source": "hacktricks",
+ "url": "https://hacktricks.wiki/en/pentesting-web/rsql-injection.html",
+ "technique": "The filter string is passed to the query layer, so a wildcard changes the number of rows the endpoint returns.",
+ "request": {
+  "method": "GET",
+  "path": "/api/items",
+  "query": "filter=name==a"
+ },
+ "response": {
+  "status": 200,
+  "behaviour": "count_by_wildcard"
+ },
+ "detector": "rsql_injection_probe",
+ "profile": {
+  "routes": {
+   "rsql": {
+    "path": "/api/items",
+    "param": "filter"
+   }
+  }
+ },
+ "expected": "candidate"
+}

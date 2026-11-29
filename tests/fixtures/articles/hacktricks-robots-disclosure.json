@@ -1,0 +1,28 @@
+{
+ "id": "hacktricks-robots-disclosure",
+ "source": "hacktricks",
+ "url": "https://hacktricks.wiki/en/network-services-pentesting/pentesting-web/index.html",
+ "technique": "robots.txt is meant to keep crawlers out of a path, but the list itself is public and names the admin panels, the staging directory and the backup folder — the map the owner did not want to publish.",
+ "request": {
+  "method": "GET",
+  "path": "/robots.txt"
+ },
+ "routes": {
+  "/": {
+   "status": 200,
+   "headers": {
+    "content-type": "text/html"
+   },
+   "body": "<html><body>app</body></html>"
+  },
+  "/robots.txt": {
+   "status": 200,
+   "headers": {
+    "content-type": "text/plain"
+   },
+   "body": "User-agent: *\nDisallow: /admin/\nDisallow: /staging/\nDisallow: /backup/\n"
+  }
+ },
+ "detector": "robots_disclosure_probe",
+ "expected": "candidate"
+}

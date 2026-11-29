@@ -1,0 +1,33 @@
+{
+ "id": "hacktricks-directory-listing",
+ "source": "hacktricks",
+ "url": "https://hacktricks.wiki/en/network-services-pentesting/pentesting-web/index.html",
+ "technique": "The uploads directory has autoindex on, so a plain GET returns the parent-directory link and every filename it holds, including the invoices of other users.",
+ "request": {
+  "method": "GET",
+  "path": "/uploads/"
+ },
+ "profile": {
+  "routes": {
+   "directory_listing": "/uploads/"
+  }
+ },
+ "routes": {
+  "/": {
+   "status": 200,
+   "headers": {
+    "content-type": "text/html"
+   },
+   "body": "<html><body>app</body></html>"
+  },
+  "/uploads/": {
+   "status": 200,
+   "headers": {
+    "content-type": "text/html"
+   },
+   "body": "<html><head><title>Index of /uploads</title></head><body><h1>Index of /uploads</h1><a href=\"../\">Parent Directory</a><a href=\"invoice-2026-01.pdf\">invoice-2026-01.pdf</a></body></html>"
+  }
+ },
+ "detector": "directory_listing_probe",
+ "expected": "confirmed"
+}

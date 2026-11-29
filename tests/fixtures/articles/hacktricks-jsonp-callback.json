@@ -1,0 +1,33 @@
+{
+ "id": "hacktricks-jsonp-callback",
+ "source": "hacktricks",
+ "url": "https://hacktricks.wiki/en/pentesting-web/json-xml-yaml-hacking.html",
+ "technique": "The API accepts a callback parameter and wraps its JSON in it, so a foreign page loads the answer as a script and reads the object through the function it names.",
+ "request": {
+  "method": "GET",
+  "path": "/api/user?callback=cb"
+ },
+ "profile": {
+  "routes": {
+   "jsonp": {
+    "path": "/api/user",
+    "param": "callback"
+   }
+  }
+ },
+ "routes": {
+  "/api/user": {
+   "status": 200,
+   "headers": {
+    "content-type": "application/javascript"
+   },
+   "body_from_query": {
+    "param": "callback",
+    "pick": "last",
+    "template": "{value}({\"email\": \"victim@example.test\"});"
+   }
+  }
+ },
+ "detector": "jsonp_probe",
+ "expected": "confirmed"
+}

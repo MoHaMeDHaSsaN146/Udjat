@@ -1,0 +1,22 @@
+{
+ "id": "hacktricks-ldap-injection",
+ "source": "hacktricks",
+ "url": "https://hacktricks.wiki/en/pentesting-web/ldap-injection.html",
+ "technique": "The login filter is concatenated from the username, so a stray parenthesis breaks the filter and the directory returns its own error.",
+ "request": {
+  "method": "GET",
+  "path": "/search",
+  "query": "user=admin"
+ },
+ "response": {
+  "status": 200,
+  "behaviour": "error_on_filter"
+ },
+ "detector": "ldap_injection_probe",
+ "profile": {
+  "routes": {
+   "ldap": "/search?user=admin"
+  }
+ },
+ "expected": "candidate"
+}

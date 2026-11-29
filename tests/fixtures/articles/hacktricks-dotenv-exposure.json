@@ -1,0 +1,28 @@
+{
+ "id": "hacktricks-dotenv-exposure",
+ "source": "hacktricks",
+ "url": "https://hacktricks.wiki/en/network-services-pentesting/pentesting-web/index.html",
+ "technique": "The deployment copied the environment file into the document root, so /.env answers as plain text with the database URL, the application key and the mail password.",
+ "request": {
+  "method": "GET",
+  "path": "/.env"
+ },
+ "routes": {
+  "/": {
+   "status": 200,
+   "headers": {
+    "content-type": "text/html"
+   },
+   "body": "<html><body>app</body></html>"
+  },
+  "/.env": {
+   "status": 200,
+   "headers": {
+    "content-type": "text/plain"
+   },
+   "body": "APP_ENV=production\nAPP_KEY=base64:1f2c3d4e5f\nDB_HOST=db.internal\nDB_PASSWORD=changeme\nMAIL_PASSWORD=smtp-secret\n"
+  }
+ },
+ "detector": "dotenv_exposure_probe",
+ "expected": "confirmed"
+}

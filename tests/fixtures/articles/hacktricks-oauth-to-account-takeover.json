@@ -1,0 +1,26 @@
+{
+ "id": "hacktricks-oauth-to-account-takeover",
+ "source": "hacktricks",
+ "url": "https://hacktricks.wiki/en/pentesting-web/oauth-to-account-takeover.html",
+ "technique": "The authorize endpoint accepts any redirect_uri without checking the registration, so the code is delivered to an attacker host.",
+ "request": {
+  "method": "GET",
+  "path": "/authorize",
+  "query": "redirect_uri=https://app.example/cb"
+ },
+ "response": {
+  "status": 302,
+  "behaviour": "echo_query_location",
+  "param": "redirect_uri"
+ },
+ "detector": "oauth_redirect_probe",
+ "profile": {
+  "routes": {
+   "oauth_authorize": "/authorize?redirect_uri=https://app.example/cb"
+  },
+  "fields": {
+   "oauth_client_id": "udjat-client"
+  }
+ },
+ "expected": "candidate"
+}

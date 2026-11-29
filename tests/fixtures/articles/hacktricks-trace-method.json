@@ -1,0 +1,21 @@
+{
+ "id": "hacktricks-trace-method",
+ "source": "hacktricks",
+ "url": "https://hacktricks.wiki/en/pentesting-web/special-http-headers.html",
+ "technique": "TRACE is enabled: the server answers with the request it received, message/http included, so a script in the browser can read the headers of a cross-site request that carried a cookie or an authorization header.",
+ "request": {
+  "method": "TRACE",
+  "path": "/"
+ },
+ "routes": {
+  "/": {
+   "status": 200,
+   "headers": {
+    "content-type": "message/http"
+     },
+  "behaviour": "echo_request"
+  }
+ },
+ "detector": "trace_method_probe",
+ "expected": "candidate"
+}
