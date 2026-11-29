@@ -1,0 +1,33 @@
+id: management-surface
+title: "A management or status endpoint answers without a session"
+category: CONFIG
+severity: medium
+safety_class: read_only
+preconditions:
+  - fixed_management_paths_only
+  - product_signature_in_body
+endpoint_archetype: management_console
+probe:
+  type: http
+  method: GET
+  mutate: {}
+oracle:
+  type: content_similarity
+  expect: "the product's own token is in the body (actuator property sources, pprof profile types, PersonaBar dnnVersion, a Moodle composer manifest)"
+  control: "a random path that answers 2xx without the token is a catch-all and is reported as inconclusive, never confirmed"
+controls:
+  - "the probe reads a fixed table of known management paths; it never guesses a product path"
+  - "the signature is checked in the body, not the status code, because a catch-all 404 page also answers 200"
+  - "one GET per path, at most fourteen per run; no login, no credential is sent"
+false_positive_notes: >
+  A page that merely mentions the product is not its status endpoint: the token
+  has to be the product's own field name or package id.  A 2xx without the token
+  is inconclusive (catch-all), not a finding.  A login form that answers 200 is
+  a console surface only when the product's token is in the body; the exposure
+  alone is a candidate, and what the console lets an anonymous caller do stays
+  manual.
+references:
+  - "https://hacktricks.wiki/en/network-services-pentesting/pentesting-web/dotnetnuke-dnn.html"
+  - "https://hacktricks.wiki/en/network-services-pentesting/pentesting-web/moodle.html"
+  - "https://cwe.mitre.org/data/definitions/497.html"
+tier: draft

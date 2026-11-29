@@ -30,6 +30,18 @@ class Handler(http.server.BaseHTTPRequestHandler):
             status, body = 200, "<html>welcome</html>"
         elif path.startswith("/bare/"):
             status, body = 200, "<html>welcome</html>"
+        elif path == "/dnn/API/PersonaBar/GetStatus":
+            status = 200
+            body = ('{"dnnVersion":"09.13.00","personaBarVersion":"09.13.00",'
+                    '"isHost":false}')
+        elif path == "/moodle/composer.lock":
+            status = 200
+            body = ('{"packages":[{"name":"moodle/moodle",'
+                    '"version":"4.3.2"}]}')
+        elif path == "/mention/API/PersonaBar/GetStatus":
+            # a marketing page that names the product but is not its status
+            # endpoint: the signature check has to refuse it
+            status, body = 200, "<html>Our DNN portal status page</html>"
         raw = body.encode("utf-8")
         self.send_response(status)
         self.send_header("Content-Type", "application/json")
@@ -79,6 +91,20 @@ class DebugSurfaceTests(unittest.TestCase):
         result = self.run_at(self.base + "/nowhere")
         self.assertEqual(result.verdict, "negative", result.evidence)
         self.assertIn("non-2xx", result.evidence)
+
+    def test_personabar_status_is_confirmed(self):
+        result = self.run_at(self.base + "/dnn")
+        self.assertEqual(result.verdict, "confirmed", result.evidence)
+        self.assertIn("personabar", result.title.lower())
+
+    def test_moodle_composer_manifest_is_confirmed(self):
+        result = self.run_at(self.base + "/moodle")
+        self.assertEqual(result.verdict, "confirmed", result.evidence)
+        self.assertIn("moodle", result.title.lower())
+
+    def test_a_page_that_merely_names_the_product_is_not_confirmed(self):
+        result = self.run_at(self.base + "/mention")
+        self.assertNotEqual(result.verdict, "confirmed", result.evidence)
 
 
 if __name__ == "__main__":

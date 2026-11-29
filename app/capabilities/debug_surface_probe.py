@@ -7,7 +7,7 @@ framework profiler, and ``/server-status`` is the web server's own page.  The
 signature is checked against the body, not the status code, because a catch-all
 404 page also returns 200 on many deployments.
 
-GET only, at most twelve requests.
+GET only, at most fourteen requests.
 """
 from __future__ import annotations
 
@@ -35,6 +35,14 @@ SURFACES = (
     ("/manager/html", ("tomcat", "manager"), "Tomcat manager"),
     ("/host-manager/html", ("tomcat", "host manager"),
      "Tomcat host manager"),
+    # Product status/manifest endpoints that answer without a session.  Each
+    # signature is the product's own token, not a generic word: PersonaBar
+    # returns ``dnnVersion``, and a Moodle checkout's composer manifest names
+    # ``moodle/moodle``.  A page that merely mentions the product does not
+    # carry either token.
+    ("/API/PersonaBar/GetStatus", ("dnnversion", "personabar"),
+     "DotNetNuke PersonaBar status"),
+    ("/composer.lock", ("moodle/moodle",), "Moodle composer manifest"),
 )
 
 

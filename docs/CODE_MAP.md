@@ -1785,6 +1785,7 @@ CREATE TABLE IF NOT EXISTS playbook_experience (
 - `playbooks/log-injection.yaml`
 - `playbooks/login-throttle-probe.yaml`
 - `playbooks/logout-invalidation.yaml`
+- `playbooks/management-surface.yaml`
 - `playbooks/mass-assignment.yaml`
 - `playbooks/method-access-bypass.yaml`
 - `playbooks/method-override.yaml`

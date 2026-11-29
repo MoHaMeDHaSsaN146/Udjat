@@ -1,0 +1,25 @@
+{
+ "id": "hacktricks-dnn-personabar-status",
+ "source": "hacktricks",
+ "url": "https://hacktricks.wiki/en/network-services-pentesting/pentesting-web/dotnetnuke-dnn.html",
+ "technique": "DotNetNuke answers /API/PersonaBar/GetStatus to an unauthenticated caller with a JSON document whose dnnVersion field names the exact platform build — the article's low-privilege version oracle that selects which published DNN bug applies.",
+ "request": {
+  "method": "GET",
+  "path": "/API/PersonaBar/GetStatus"
+ },
+ "routes": {
+  "/API/PersonaBar/GetStatus": {
+   "body_json": {
+    "dnnVersion": "09.13.00",
+    "personaBarVersion": "09.13.00",
+    "isHost": false
+   }
+  },
+  "*": {
+   "status": 404,
+   "body": "Not Found"
+  }
+ },
+ "detector": "debug_surface_probe",
+ "expected": "confirmed"
+}

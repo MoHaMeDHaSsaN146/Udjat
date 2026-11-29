@@ -923,7 +923,7 @@
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `run(ctx: Context)` | 41 | راجع التنفيذ والـcallers في الملف. |
+| `run(ctx: Context)` | 49 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/capabilities/default_credentials_probe.py
 
@@ -7098,8 +7098,8 @@
 | `_handler(fixture: dict)` | 162 | راجع التنفيذ والـcallers في الملف. |
 | `_handler.Handler.log_message(self, *args)` | 169 | راجع التنفيذ والـcallers في الملف. |
 | `_handler.Handler._serve(self)` | 175 | راجع التنفيذ والـcallers في الملف. |
-| `ArticleCorpusTests.test_every_fixture_is_well_formed(self)` | 1510 | راجع التنفيذ والـcallers في الملف. |
-| `ArticleCorpusTests.test_every_fixture_reaches_its_verdict(self)` | 1528 | راجع التنفيذ والـcallers في الملف. |
+| `ArticleCorpusTests.test_every_fixture_is_well_formed(self)` | 1518 | راجع التنفيذ والـcallers في الملف. |
+| `ArticleCorpusTests.test_every_fixture_reaches_its_verdict(self)` | 1536 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_auth_crawl_har.py
 
@@ -8878,14 +8878,17 @@
 |---|---:|---|
 | `Handler.log_message(self, *args)` | 14 | راجع التنفيذ والـcallers في الملف. |
 | `Handler.do_GET(self)` | 17 | راجع التنفيذ والـcallers في الملف. |
-| `DebugSurfaceTests.setUpClass(cls)` | 43 | راجع التنفيذ والـcallers في الملف. |
-| `DebugSurfaceTests.tearDownClass(cls)` | 50 | راجع التنفيذ والـcallers في الملف. |
-| `DebugSurfaceTests.run_at(self, base)` | 54 | راجع التنفيذ والـcallers في الملف. |
-| `DebugSurfaceTests.test_actuator_env_is_confirmed(self)` | 57 | راجع التنفيذ والـcallers في الملف. |
-| `DebugSurfaceTests.test_jboss_jmx_console_is_confirmed(self)` | 62 | راجع التنفيذ والـcallers في الملف. |
-| `DebugSurfaceTests.test_pprof_is_confirmed_when_env_is_absent(self)` | 67 | راجع التنفيذ والـcallers في الملف. |
-| `DebugSurfaceTests.test_a_catch_all_is_inconclusive(self)` | 74 | راجع التنفيذ والـcallers في الملف. |
-| `DebugSurfaceTests.test_a_clean_host_is_negative(self)` | 78 | راجع التنفيذ والـcallers في الملف. |
+| `DebugSurfaceTests.setUpClass(cls)` | 55 | راجع التنفيذ والـcallers في الملف. |
+| `DebugSurfaceTests.tearDownClass(cls)` | 62 | راجع التنفيذ والـcallers في الملف. |
+| `DebugSurfaceTests.run_at(self, base)` | 66 | راجع التنفيذ والـcallers في الملف. |
+| `DebugSurfaceTests.test_actuator_env_is_confirmed(self)` | 69 | راجع التنفيذ والـcallers في الملف. |
+| `DebugSurfaceTests.test_jboss_jmx_console_is_confirmed(self)` | 74 | راجع التنفيذ والـcallers في الملف. |
+| `DebugSurfaceTests.test_pprof_is_confirmed_when_env_is_absent(self)` | 79 | راجع التنفيذ والـcallers في الملف. |
+| `DebugSurfaceTests.test_a_catch_all_is_inconclusive(self)` | 86 | راجع التنفيذ والـcallers في الملف. |
+| `DebugSurfaceTests.test_a_clean_host_is_negative(self)` | 90 | راجع التنفيذ والـcallers في الملف. |
+| `DebugSurfaceTests.test_personabar_status_is_confirmed(self)` | 95 | راجع التنفيذ والـcallers في الملف. |
+| `DebugSurfaceTests.test_moodle_composer_manifest_is_confirmed(self)` | 100 | راجع التنفيذ والـcallers في الملف. |
+| `DebugSurfaceTests.test_a_page_that_merely_names_the_product_is_not_confirmed(self)` | 105 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_default_credentials_probe.py
 
@@ -10638,10 +10641,10 @@
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `NewCapabilitySuggestionTests.setUpClass(cls)` | 43 | راجع التنفيذ والـcallers في الملف. |
-| `NewCapabilitySuggestionTests.rows(self, module, category, title, evidence, path)` | 47 | راجع التنفيذ والـcallers في الملف. |
-| `NewCapabilitySuggestionTests.test_every_round_one_capability_matches_its_playbook(self)` | 53 | راجع التنفيذ والـcallers في الملف. |
-| `NewCapabilitySuggestionTests.test_the_capability_name_is_the_evidence_anchor(self)` | 63 | راجع التنفيذ والـcallers في الملف. |
+| `NewCapabilitySuggestionTests.setUpClass(cls)` | 49 | راجع التنفيذ والـcallers في الملف. |
+| `NewCapabilitySuggestionTests.rows(self, module, category, title, evidence, path)` | 53 | راجع التنفيذ والـcallers في الملف. |
+| `NewCapabilitySuggestionTests.test_every_round_one_capability_matches_its_playbook(self)` | 59 | راجع التنفيذ والـcallers في الملف. |
+| `NewCapabilitySuggestionTests.test_the_capability_name_is_the_evidence_anchor(self)` | 69 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_nosql_operator_probe.py
 
@@ -10943,15 +10946,16 @@
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `Handler.log_message(self, *args)` | 21 | راجع التنفيذ والـcallers في الملف. |
-| `Handler.do_GET(self)` | 24 | راجع التنفيذ والـcallers في الملف. |
-| `OrmInjectionTests.setUpClass(cls)` | 44 | راجع التنفيذ والـcallers في الملف. |
-| `OrmInjectionTests.tearDownClass(cls)` | 50 | راجع التنفيذ والـcallers في الملف. |
-| `OrmInjectionTests._run(self, mode)` | 54 | راجع التنفيذ والـcallers في الملف. |
-| `OrmInjectionTests.test_an_orm_parser_error_is_a_candidate(self)` | 58 | راجع التنفيذ والـcallers في الملف. |
-| `OrmInjectionTests.test_a_django_field_error_is_a_candidate(self)` | 63 | راجع التنفيذ والـcallers في الملف. |
-| `OrmInjectionTests.test_a_plain_sql_error_is_not_an_orm_error(self)` | 68 | راجع التنفيذ والـcallers في الملف. |
-| `OrmInjectionTests.test_no_parameter_is_blocked(self)` | 71 | راجع التنفيذ والـcallers في الملف. |
+| `Handler.log_message(self, *args)` | 23 | راجع التنفيذ والـcallers في الملف. |
+| `Handler.do_GET(self)` | 26 | راجع التنفيذ والـcallers في الملف. |
+| `OrmInjectionTests.setUpClass(cls)` | 48 | راجع التنفيذ والـcallers في الملف. |
+| `OrmInjectionTests.tearDownClass(cls)` | 54 | راجع التنفيذ والـcallers في الملف. |
+| `OrmInjectionTests._run(self, mode)` | 58 | راجع التنفيذ والـcallers في الملف. |
+| `OrmInjectionTests.test_an_orm_parser_error_is_a_candidate(self)` | 62 | راجع التنفيذ والـcallers في الملف. |
+| `OrmInjectionTests.test_a_django_field_error_is_a_candidate(self)` | 67 | راجع التنفيذ والـcallers في الملف. |
+| `OrmInjectionTests.test_a_postgrest_filter_error_is_a_candidate(self)` | 72 | راجع التنفيذ والـcallers في الملف. |
+| `OrmInjectionTests.test_a_plain_sql_error_is_not_an_orm_error(self)` | 77 | راجع التنفيذ والـcallers في الملف. |
+| `OrmInjectionTests.test_no_parameter_is_blocked(self)` | 80 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_padding_oracle_probe.py
 

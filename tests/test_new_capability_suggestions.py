@@ -35,6 +35,12 @@ CASES = (
      "GET /: status=200; set_cookie=2; prefixed=1; "
      "__Host-sid[domain,path,secure] breaks host-prefix-with-domain",
      "/"),
+    ("management-surface", "debug_surface_probe", "CONFIG",
+     "Management surface reachable: DotNetNuke PersonaBar status",
+     "/API/PersonaBar/GetStatus: status=200, matched='dnnversion', "
+     "78 bytes; this endpoint exposes configuration, runtime state or "
+     "profiling data that is not part of the app",
+     "/API/PersonaBar/GetStatus"),
 )
 
 

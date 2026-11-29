@@ -1,0 +1,28 @@
+{
+ "id": "hacktricks-moodle-composer-manifest",
+ "source": "hacktricks",
+ "url": "https://hacktricks.wiki/en/network-services-pentesting/pentesting-web/moodle.html",
+ "technique": "A Moodle deployment leaves its composer manifest in the web root, and the document names the moodle/moodle package with its exact version — the file the article lists among the world-readable artefacts used to fingerprint the branch before a version-specific check.",
+ "request": {
+  "method": "GET",
+  "path": "/composer.lock"
+ },
+ "routes": {
+  "/composer.lock": {
+   "body_json": {
+    "packages": [
+     {
+      "name": "moodle/moodle",
+      "version": "4.3.2"
+     }
+    ]
+   }
+  },
+  "*": {
+   "status": 404,
+   "body": "Not Found"
+  }
+ },
+ "detector": "debug_surface_probe",
+ "expected": "confirmed"
+}
