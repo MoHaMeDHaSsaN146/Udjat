@@ -1,0 +1,15 @@
+{
+ "id": "portswigger-jwt-header-injection",
+ "source": "portswigger",
+ "url": "https://portswigger.net/web-security/jwt",
+ "technique": "The token header is ordinary base64url JSON that the verifier reads before checking the signature, so `jku` names a key set outside the target and `kid` carries parent-directory segments; the payload also has no `exp` and no `aud`, so nothing binds it to a lifetime or a recipient.",
+ "request": {"method": "GET", "path": "/"},
+ "routes": {},
+ "detector": "jwt_claims_probe",
+ "profile": {
+  "objects": {
+   "token": "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6Ii4uLy4uL2V0Yy9wYXNzd2QiLCJqa3UiOiJodHRwczovL2tleXMuYXR0YWNrZXIuaW52YWxpZC9qd2tzLmpzb24ifQ.eyJzdWIiOiJjYXJsb3MiLCJyb2xlIjoidXNlciIsImlhdCI6MTcwMDAwMDAwMH0.eyJzaWciOiJ1ZGphdCJ9"
+  }
+ },
+ "expected": "candidate"
+}

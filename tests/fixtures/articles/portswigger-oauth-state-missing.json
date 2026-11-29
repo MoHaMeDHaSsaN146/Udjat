@@ -1,0 +1,17 @@
+{
+ "id": "portswigger-oauth-state-missing",
+ "source": "portswigger",
+ "url": "https://portswigger.net/web-security/oauth",
+ "technique": "The login page publishes its authorization request with client_id, redirect_uri and response_type but no state, so the callback is not tied to the request that started the flow and the client has no CSRF token for the account binding.",
+ "request": {"method": "GET", "path": "/login"},
+ "routes": {
+  "/": {
+   "behaviour": "static",
+   "body": "<html><body><a href=\"/authorization?client_id=12345&redirect_uri=https%3A%2F%2Fclient-app.example%2Fcallback&response_type=token&scope=openid%20profile\">Sign in with social</a></body></html>",
+   "headers": {"Content-Type": "text/html"}
+  }
+ },
+ "detector": "oauth_state_probe",
+ "profile": {},
+ "expected": "candidate"
+}
